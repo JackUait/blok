@@ -505,6 +505,31 @@ public sealed class JintBlokRuntimeTests
     Assert.Contains("level 999", output, StringComparison.Ordinal);
   }
 
+  /// <summary>
+  /// The shared fixture asks for 2300 levels to HTML. Code that is not yet
+  /// optimized takes more stack per level, so the stack needs room above that.
+  /// The allocation budget is raised, because by default it stops HTML near 2400.
+  /// </summary>
+  [Fact]
+  public async Task HasStackForMoreLevelsThanTheSharedFixtureAsksFor()
+  {
+    var runtime = JintBlokRuntime.FromEmbeddedResource(
+        poolSize: 1,
+        timeout: TimeSpan.FromMinutes(5),
+        allocationBudgetBytes: 2L << 30);
+    var blocks = Enumerable.Range(0, 3000).Select(depth => new
+    {
+      id = $"n{depth}",
+      parent = depth == 0 ? null : $"n{depth - 1}",
+      type = "list",
+      data = new { style = "unordered", text = $"level {depth}" },
+    });
+
+    var output = await runtime.InvokeAsync("blocksToHtml", JsonSerializer.Serialize(new { blocks }));
+
+    Assert.Contains("level 2999", output, StringComparison.Ordinal);
+  }
+
 #pragma warning disable xUnit1031 // The call must start on the caller's own spent stack, not on an await continuation.
   private static string Convert(JintBlokRuntime runtime, string input) =>
       runtime.InvokeAsync("blocksToHtml", input).AsTask().GetAwaiter().GetResult();

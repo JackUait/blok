@@ -480,12 +480,13 @@ internal sealed class JintBlokRuntime : IBlokRuntime
    * nest depended on how deep the caller already was and on JIT tiering:
    * 26 to 175 outline levels to HTML, measured, against a fixture that needs
    * 120. Every call runs on a fresh thread of its own fixed stack instead,
-   * where the reachable depth no longer depends on the caller. 32 MiB, as
-   * the Rust server's engine thread; it converted 2405 levels to HTML
-   * whatever ran before it (16 MiB reached 2020). A thread costs about
-   * 0.1 ms to start, against about 0.35 ms for the smallest conversion.
+   * where the reachable depth no longer depends on the caller. It still
+   * depends on JIT tiering: 32 MiB reached about 2400 levels to HTML and now
+   * and then fewer than the 2300 of the shared fixture. 64 MiB leaves room.
+   * A thread costs about 0.1 ms to start, against about 0.35 ms for the
+   * smallest conversion.
    */
-  private const int EngineStackBytes = 32 << 20;
+  private const int EngineStackBytes = 64 << 20;
 
   private static Task<JsValue> OnEngineStack(Func<JsValue> run)
   {

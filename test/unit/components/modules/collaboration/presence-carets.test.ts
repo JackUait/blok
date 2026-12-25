@@ -20,6 +20,7 @@ import {
   type CaretLayer,
   type CaretPeer,
 } from '../../../../../src/components/modules/collaboration/presence-carets';
+import { MAX_PEERS } from '../../../../../src/components/modules/collaboration/presence';
 
 const CARET_ATTR = 'data-blok-presence-caret';
 const IDLE_ATTR = 'data-blok-presence-caret-idle';
@@ -77,7 +78,7 @@ const makeHolder = (blockId: string, inputCount: number): HTMLElement => {
   return holder;
 };
 
-const setup = (options: { blockIds?: string[]; inputCount?: number; restAfterMs?: number } = {}): Harness => {
+const setup = (options: { blockIds?: string[]; inputCount?: number; restAfterMs?: number; onRead?: () => void } = {}): Harness => {
   const holders = new Map<string, HTMLElement>();
 
   (options.blockIds ?? ['block-1', 'block-2']).forEach((blockId) => {
@@ -89,7 +90,11 @@ const setup = (options: { blockIds?: string[]; inputCount?: number; restAfterMs?
 
   const layer = createCaretLayer({
     resolveHolder: (blockId) => holders.get(blockId) ?? null,
-    resolveInputs: inputsOf,
+    resolveInputs: (blockId) => {
+      options.onRead?.();
+
+      return inputsOf(blockId);
+    },
     restAfterMs: options.restAfterMs,
   });
 
@@ -1368,5 +1373,59 @@ describe('caret layer — an edit between a message and its draw', () => {
     harness.layer.reposition();
 
     expect(harness.caretsIn('block-1')[0]?.style.left).toBe('40px');
+  });
+});
+
+describe('caret layer — messages while nothing is drawn', () => {
+  /** A remote edit reads the text once for every position the layer holds. */
+  const countHeld = (options: { leave: boolean }): number => {
+    const reads = { count: 0 };
+    const { layer } = setup({ onRead: () => {
+      reads.count += 1;
+    } });
+
+    for (let clientId = 1; clientId <= 5000; clientId += 1) {
+      layer.hear(clientId, at('block-1', 2));
+      layer.remoteEdit('block-1');
+      if (options.leave) {
+        layer.forget([clientId]);
+      }
+    }
+    reads.count = 0;
+    layer.remoteEdit('block-1');
+
+    return reads.count;
+  };
+
+  it('holds no more positions than people it can draw', () => {
+    expect(countHeld({ leave: false })).toBe(MAX_PEERS);
+  });
+
+  it('holds nothing for people who left', () => {
+    expect(countHeld({ leave: true })).toBe(0);
+  });
+
+  it('greets a person who left and came back before the draw', () => {
+    const harness = setup();
+
+    harness.layer.render([peer(1)]);
+    vi.advanceTimersByTime(3500);
+    expect(harness.labelsIn('block-1')[0]?.hasAttribute(SHOWN_ATTR)).toBe(false);
+
+    harness.layer.forget([1]);
+    harness.layer.hear(1, at('block-1', 3));
+    harness.layer.render([peer(1)]);
+    expect(harness.labelsIn('block-1')[0]?.hasAttribute(SHOWN_ATTR)).toBe(true);
+  });
+
+  it('gives a second greeting its full time', () => {
+    const harness = setup();
+
+    harness.layer.render([peer(1)]);
+    vi.advanceTimersByTime(2000);
+    harness.layer.forget([1]);
+    harness.layer.render([peer(1)]);
+    vi.advanceTimersByTime(2000);
+    expect(harness.labelsIn('block-1')[0]?.hasAttribute(SHOWN_ATTR)).toBe(true);
   });
 });

@@ -561,6 +561,7 @@ export const createPresence = (options: PresenceOptions): Presence => {
       .some((clientId) => clientId !== state.localClientId);
 
     if (touchedSomeoneElse) {
+      renderer?.forget(changes.removed);
       hear([...changes.added, ...changes.updated]);
       state.peersChanged = true;
       draw();

@@ -4,7 +4,7 @@ import { describeTextEdit } from '../blockManager/remote-edit-caret';
 
 import { measureLine, measureSelection, type CaretPosition, type LineBox, type SelectionRect } from './caret-position';
 import { createFarHolders, isInReach } from './far-holders';
-import { PRESENCE_COLOR_PROPERTY } from './presence';
+import { MAX_PEERS, PRESENCE_COLOR_PROPERTY } from './presence';
 
 /** What the caret layer needs to know about a peer, after sanitization. */
 export interface CaretPeer {
@@ -56,6 +56,12 @@ export interface CaretLayer {
    * @param caret - what they published
    */
   hear(clientId: number, caret: CaretPosition | null): void;
+  /**
+   * These people left. Drops what is held for them at once; their marks go
+   * with the next `render`.
+   * @param clientIds - who left
+   */
+  forget(clientIds: number[]): void;
   /**
    * Somebody else's edit to this block is on its way into the DOM. Carets in
    * it stop being carried until it lands — see `carry`.
@@ -206,14 +212,24 @@ export const createCaretLayer = (options: CaretLayerOptions): CaretLayer => {
   const greeted = new Set<number>();
   const state = { peers: [] as CaretPeer[] };
 
-  /** Positions published since the last `render`, with the text they count into. */
-  const heard = new Map<number, { caret: CaretPosition | null; text: string }>();
+  /**
+   * Positions published since the last `render`, with the text they count into.
+   * A hidden tab gets no frames, so nothing may rely on a draw to empty it.
+   */
+  const heard = new Map<number, { caret: CaretPosition; text: string }>();
 
   /**
    * The text a peer's block held when somebody else's edit to it was announced,
    * while that edit has still not reached the DOM.
    */
   const awaiting = new Map<number, TextThen>();
+
+  /** Never more rows than people a pass can draw: peers choose their own ids. */
+  const keep = <T>(rows: Map<number, T>, clientId: number, row: T): void => {
+    if (rows.has(clientId) || rows.size < MAX_PEERS) {
+      rows.set(clientId, row);
+    }
+  };
 
   const textAt = (caret: CaretPosition | null): string =>
     (caret === null ? undefined : resolveInputs(caret.blockId)[caret.inputIndex])?.textContent ?? '';
@@ -614,6 +630,12 @@ export const createCaretLayer = (options: CaretLayerOptions): CaretLayer => {
     }
 
     greeted.add(clientId);
+
+    // Somebody who left and came back may still have the first one running.
+    if (entry.greetTimer !== null) {
+      clearTimeout(entry.greetTimer);
+    }
+
     entry.greetTimer = setTimeout(() => {
       entry.greetTimer = null;
       applyFlag(entry);
@@ -706,12 +728,33 @@ export const createCaretLayer = (options: CaretLayerOptions): CaretLayer => {
     measure,
 
     hear(clientId: number, caret: CaretPosition | null): void {
+      if (caret === null) {
+        heard.delete(clientId);
+
+        return;
+      }
+
       const news = heard.get(clientId);
 
       // A state also changes without the caret moving. The first text stays.
       if (news === undefined || positionKey(news.caret) !== positionKey(caret)) {
-        heard.set(clientId, { caret, text: textAt(caret) });
+        keep(heard, clientId, { caret, text: textAt(caret) });
       }
+    },
+
+    forget(clientIds: number[]): void {
+      clientIds.forEach((clientId) => {
+        const entry = drawn.get(clientId);
+
+        heard.delete(clientId);
+        awaiting.delete(clientId);
+        greeted.delete(clientId);
+
+        // Their marks go with the next draw. Back before that, they count as moved.
+        if (entry !== undefined) {
+          entry.key = '';
+        }
+      });
     },
 
     remoteEdit(blockId: string): void {
@@ -729,7 +772,7 @@ export const createCaretLayer = (options: CaretLayerOptions): CaretLayer => {
         // unchanged knows the edit is still in flight; the first pass that
         // finds it different knows it has arrived, and starts a fresh baseline
         // from the peer's published number.
-        awaiting.set(clientId, { blockId, inputIndex: caret.inputIndex, text: textAt(caret) });
+        keep(awaiting, clientId, { blockId, inputIndex: caret.inputIndex, text: textAt(caret) });
       });
     },
 

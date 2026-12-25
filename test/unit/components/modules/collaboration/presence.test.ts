@@ -22,7 +22,7 @@ import {
 } from '../../../../../src/components/modules/collaboration/presence';
 import type { CaretPosition } from '../../../../../src/components/modules/collaboration/caret-position';
 import { Encoder } from '../../../../../src/components/modules/collaboration/wire-encoding';
-import type { PresenceRenderer } from '../../../../../src/components/modules/collaboration/presence-renderer';
+import { createPresenceRenderer, type PresenceRenderer } from '../../../../../src/components/modules/collaboration/presence-renderer';
 import { DocumentStore } from '../../../../../src/components/modules/yjs/document-store';
 import { YBlockSerializer } from '../../../../../src/components/modules/yjs/serializer';
 import type { AwarenessChange } from '../../../../../src/components/modules/yjs/types';
@@ -99,6 +99,12 @@ class FakeAwareness implements PresenceSeam {
     this.emit(this.changeListeners, { added: [clientId], updated: [], removed: [] }, 'remote');
   }
 
+  /** A peer leaves. */
+  public leave(clientId: number): void {
+    this.states.delete(clientId);
+    this.emit(this.changeListeners, { added: [], updated: [], removed: [clientId] }, 'remote');
+  }
+
   /**
    * Every remote state goes at once — what `clearRemoteAwarenessStates` does on
    * a disconnect. y-protocols tags that removal `'local'`, which is exactly the
@@ -163,6 +169,7 @@ const fakeRenderer = (): PresenceRenderer & {
       heard.push(...states);
     },
     heard,
+    forget: () => {},
     clear: () => {
       state.cleared += 1;
     },
@@ -1164,5 +1171,75 @@ describe('presence — redraw for late blocks', () => {
     await nextFrame();
 
     expect(renderer.renders).toHaveLength(0);
+  });
+});
+
+describe('presence — a hidden tab', () => {
+  const frames: FrameRequestCallback[] = [];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    // The browser gives a hidden tab no frames.
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => frames.push(callback));
+  });
+
+  afterEach(() => {
+    started.splice(0).forEach((presence) => presence.stop());
+    frames.splice(0);
+    document.body.replaceChildren();
+    vi.restoreAllMocks();
+  });
+
+  it('holds nothing of the crowd that came and went, and shows who is there when it returns', () => {
+    const holder = document.createElement('div');
+    const input = document.createElement('div');
+    const reads = { count: 0 };
+    const seam = new FakeAwareness();
+
+    input.textContent = 'hello world';
+    holder.append(input);
+    document.body.append(holder);
+
+    const renderer = createPresenceRenderer({
+      host: document.body,
+      resolveHolder: () => holder,
+      resolveInputs: () => {
+        reads.count += 1;
+
+        return [input];
+      },
+    });
+    const presence = createPresence({
+      yjs: seam,
+      currentBlockId: () => null,
+      eventTarget: new EventTarget(),
+      renderer,
+    });
+    const stateOf = (name: string, head: number): Record<string, unknown> => ({ user: { name }, caret: at('block-1', head) });
+
+    started.push(presence);
+    presence.start();
+    seam.join(7, stateOf('Grace', 1));
+
+    for (let clientId = 1000; clientId < 6000; clientId += 1) {
+      seam.join(clientId, stateOf('Junk', 2));
+      renderer.remoteEdit('block-1');
+      seam.leave(clientId);
+    }
+    seam.join(7, stateOf('Grace', 5));
+    seam.join(8, stateOf('Linus', 3));
+
+    reads.count = 0;
+    renderer.remoteEdit('block-1');
+    // The two who are there.
+    expect(reads.count).toBe(2);
+
+    expect(frames).toHaveLength(1);
+    frames.splice(0).forEach((frame) => frame(0));
+
+    const names = Array.from(holder.querySelectorAll('[data-blok-presence-caret-label]'), (label) =>
+      label.getAttribute('data-blok-presence-caret-label'));
+
+    expect(names).toEqual(['Grace', 'Linus']);
   });
 });

@@ -18,6 +18,7 @@ import {
   readCaretPosition,
   resolveCaretRange,
 } from '../../../../../src/components/modules/collaboration/caret-position';
+import { MAX_AGENT_ID_LENGTH } from '../../../../../src/components/modules/collaboration/remote-agents';
 
 const mounted: HTMLElement[] = [];
 
@@ -499,5 +500,14 @@ describe('measureLine', () => {
     // Carets reposition on every keystroke of every peer, so the extra Range
     // is built only where the cheap measurement came back empty.
     expect(rects).not.toHaveBeenCalled();
+  });
+});
+
+describe('readCaret — a block id that is too long', () => {
+  it('takes the longest id an agent cursor may carry, and nothing longer', () => {
+    const caret = { inputIndex: 0, anchor: 0, head: 0 };
+
+    expect(readCaret({ ...caret, blockId: 'a'.repeat(MAX_AGENT_ID_LENGTH) })).not.toBeNull();
+    expect(readCaret({ ...caret, blockId: 'a'.repeat(MAX_AGENT_ID_LENGTH + 1) })).toBeNull();
   });
 });

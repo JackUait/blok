@@ -19,7 +19,8 @@ export interface RemoteAgentCursor {
 /** Ids are hashed and compared, and a peer can publish megabytes. */
 export const MAX_AGENT_ID_LENGTH = 256;
 
-const isId = (value: unknown): value is string =>
+/** An id that arrived from another browser and is short enough to keep. */
+export const isId = (value: unknown): value is string =>
   typeof value === 'string' && value !== '' && value.length <= MAX_AGENT_ID_LENGTH;
 
 const isOffset = (value: unknown): value is number =>

@@ -80,6 +80,8 @@ export interface PresenceRenderer {
    * @param states - only the ones that arrived, already selected
    */
   hear(states: DrawableState[]): void;
+  /** These clients left: drop what is held for them, without waiting for a draw. */
+  forget(clientIds: number[]): void;
   /**
    * A peer's edit to this block is on its way into the DOM. Their caret stops
    * being carried across local edits until it lands.
@@ -434,6 +436,11 @@ export const createPresenceRenderer = (options: PresenceRendererOptions): Presen
         carets.hear(clientId, readCaret(published.caret));
         agentCarets.hear(clientId, placement?.kind === 'caret' ? placement.caret : null);
       });
+    },
+
+    forget(clientIds: number[]): void {
+      carets.forget(clientIds);
+      agentCarets.forget(clientIds);
     },
 
     // Not gated on `isHidden`: a chromeless editor has no carets drawn, so

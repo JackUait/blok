@@ -23,6 +23,7 @@ declare global {
   interface Window {
     blokInstance?: Blok;
     enginePaintProbe?: EnginePaintProbe;
+    changedBlocks?: string[];
   }
 }
 
@@ -94,12 +95,22 @@ const resetBlok = async (page: Page): Promise<void> => {
   }, { holder: HOLDER_ID });
 };
 
-const createBlokWithBlocks = async (page: Page, blocks: OutputData['blocks']): Promise<void> => {
+const createBlokWithBlocks = async (page: Page, blocks: OutputData['blocks'], withClearFormat = false): Promise<void> => {
   await resetBlok(page);
-  await page.evaluate(async ({ holder, blocks: blokBlocks }) => {
+  await page.evaluate(async ({ holder, blocks: blokBlocks, clears }) => {
+    // The test page leaves this tool out. A non-literal specifier: the built bundle has no types here.
+    const toolsUrl = '/dist/tools.mjs?_v=1';
+    const extra = clears ? await import(toolsUrl) as Record<string, unknown> : {};
+    const changed: string[] = [];
+
+    window.changedBlocks = changed;
     const blok = new window.Blok({
       holder,
       data: { blocks: blokBlocks },
+      onChange: (_api: unknown, event: CustomEvent<{ target: { id: string } }> | Array<CustomEvent<{ target: { id: string } }>>) => {
+        changed.push(...[event].flat().map(({ detail }) => detail.target.id));
+      },
+      ...(clears ? { tools: { clearFormat: { class: extra.ClearFormat } } } : {}),
     });
 
     window.blokInstance = blok;
@@ -107,6 +118,7 @@ const createBlokWithBlocks = async (page: Page, blocks: OutputData['blocks']): P
   }, {
     holder: HOLDER_ID,
     blocks,
+    clears: withClearFormat,
   });
 };
 
@@ -862,6 +874,43 @@ test.describe('cross-block text selection', () => {
       '<strong>Second block text</strong>',
       '<strong>Third </strong>block text',
     ]);
+  });
+
+  test('inline code over several blocks keeps all the text', async ({ page }) => {
+    const texts = ['First block text', 'Second block text', 'Third block text'];
+    const mod = await modKey(page);
+
+    await createBlokWithBlocks(page, createParagraphs(texts));
+    await dragBetweenCharacters(
+      page,
+      { editable: editableByIndex(page, 0), offset: 6 },
+      { editable: editableByIndex(page, 2), offset: 6 }
+    );
+
+    await page.keyboard.press(`${mod}+e`);
+    expect(await saveTexts(page)).toStrictEqual([
+      'First <code>block text</code>',
+      '<code>Second block text</code>',
+      '<code>Third </code>block text',
+    ]);
+
+    await page.keyboard.press(`${mod}+e`);
+    expect(await saveTexts(page)).toStrictEqual(texts);
+  });
+
+  test('clearing formatting over several blocks keeps all the text and tells the host about each block', async ({ page }) => {
+    const texts = ['First <b>block</b> text', 'Second block text', 'Third <b>block</b> text', 'Fourth <b>block</b> text'];
+
+    await createBlokWithBlocks(page, createParagraphs(texts), true);
+    await dragBetweenCharacters(
+      page,
+      { editable: editableByIndex(page, 0), offset: 6 },
+      { editable: editableByIndex(page, 3), offset: 12 }
+    );
+    await page.getByTestId('inline-toolbar').locator('[data-blok-item-name="clearFormat"]').click();
+
+    await expect.poll(() => saveTexts(page)).toStrictEqual(texts.map((text) => text.replace(/<\/?b>/g, '')));
+    await expect.poll(() => page.evaluate(() => new Set(window.changedBlocks).size)).toBe(4);
   });
 
   /**

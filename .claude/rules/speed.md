@@ -61,7 +61,8 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - Never call `indexOf`, `filter` or `find` over all blocks once per block. Use `indexIn`, `childrenIn`, `knownChildren` and `nearestChildBefore` from `src/components/utils/block-structure.ts`, or build one `Map` before the loop.
 - Never read a block's `contentIds` or the root order straight from the shared document on a write path. Use `OrderMirror`, and write order arrays only through it.
 - Never start a timer per block. Each ends in a task of its own, and what watches the page then works once per block. Use `delayTogether` (`delay-together.ts`). Law: `block-timer-law.test.ts`.
-- Never add a listener per block that does work for every change. Check cheaply, then do the work once per task (`oncePerTask`).
+- Never add a listener per block that does work for every change. Check cheaply, then do the work once per task (`oncePerTask`). A tool that waits for added or removed blocks uses `onBlockListChange` (`src/tools/block-list-changes.ts`): one listener for the whole editor.
+- Code that runs on every key or caret move never reads `selectedBlocks` and never adds an element to the page to measure it. Ask `anyBlockSelected`; answer from the text first.
 - Work done per mouse move must only look near the pointer or between the two ends of a selection. Remember what does not change during the gesture; `structureStamp` says when a block moved. To find blocks at a height, use `blocksBetween`: never measure every holder.
 - In a move handler, ask the browser what is under the pointer and measure first, then write. A mark, line or ghost moved before that makes the next read lay the page out again.
 - Never hang a `*` rule, or an inherited property such as `cursor`, off a mark on the editor root: setting the mark restyles every element. Mark the parts near the pointer, as `DragCursor` does.

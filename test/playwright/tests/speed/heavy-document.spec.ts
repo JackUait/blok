@@ -39,6 +39,11 @@ const WHOLE = 6.5;
  */
 const EACH_PLACE = 4.5;
 const RARE = 800;
+/**
+ * For keys a person holds down: no pass over the blocks for the caret, and none
+ * for every tool that waits for a new block.
+ */
+const PER_BLOCK_ON_HELD_KEY = 4;
 
 const TARGET = 'b11';
 
@@ -163,6 +168,8 @@ interface Scenario {
   before: (page: Page) => Promise<void>;
   /** `size` is for a scenario that brings its own document. */
   act: (page: Page, size: number) => Promise<void>;
+  /** Code runs it may add for each further block; PER_BLOCK when left out. */
+  perBlock?: number;
 }
 
 const inTarget = (page: Page): Promise<void> => caretIn(page, TARGET);
@@ -245,7 +252,9 @@ const typeStart = async (page: Page, start: string): Promise<void> => {
 };
 
 const ONE_BLOCK: Scenario[] = [
-  { name: 'typing a letter', before: inTarget, act: (page) => press(page, 'a') },
+  { name: 'typing a letter', before: inTarget, act: (page) => press(page, 'a'), perBlock: PER_BLOCK_ON_HELD_KEY },
+  { name: 'deleting a letter', before: inTarget, act: (page) => press(page, 'Backspace'), perBlock: PER_BLOCK_ON_HELD_KEY },
+  { name: 'moving the caret by a letter', before: inTarget, act: (page) => press(page, 'ArrowLeft'), perBlock: PER_BLOCK_ON_HELD_KEY },
   { name: 'Enter', before: inTarget, act: (page) => press(page, 'Enter') },
   { name: 'Tab', before: (page) => caretIn(page, 'b12'), act: (page) => press(page, 'Tab') },
   { name: 'moving the caret down', before: inTarget, act: (page) => press(page, 'ArrowDown') },
@@ -493,8 +502,9 @@ test.describe('a heavy document stays fast', () => {
   for (const scenario of [...ONE_BLOCK, ...ONE_CELL]) {
     test(`${scenario.name} costs the same in a long document`, async ({ browser }) => {
       const perBlock: Growth = (short, long) => (total(long) - total(short)) / (LONG - SHORT);
+      const limit = scenario.perBlock ?? PER_BLOCK;
 
-      expect(await lowestGrowth(browser, scenario, perBlock, PER_BLOCK)).toBeLessThan(PER_BLOCK);
+      expect(await lowestGrowth(browser, scenario, perBlock, limit)).toBeLessThan(limit);
     });
   }
 

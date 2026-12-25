@@ -32,13 +32,27 @@ export const BlockChildren = (props: BlockChildrenProps): HTMLElement => {
   const slot = document.createElement('div');
   const passes = solid.cell(0);
   const order: { observer: MutationObserver | null } = { observer: null };
+  const next = { isQueued: false };
 
   slot.setAttribute('data-blok-nested-blocks', '');
 
   const watcher: ContainerWatcher = {
     id: block.id,
-    // Untracked: a host's effect that adds a block would else run again forever.
-    onChange: () => solid.later(() => passes.set(solid.untrack(() => passes.get()) + 1)),
+    // One pass for all changes of a tick: a pass goes over every child.
+    onChange: () => {
+      if (next.isQueued) {
+        return;
+      }
+      next.isQueued = true;
+      // Also leaves the effect of a host that adds a block: a read in there would run it again forever.
+      queueMicrotask(() =>
+        solid.later(() => {
+          // Not before: the observer reports the same changes in between.
+          next.isQueued = false;
+          passes.set(passes.get() + 1);
+        })
+      );
+    },
   };
 
   const place = (): BlockAPI[] => {

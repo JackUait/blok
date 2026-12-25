@@ -348,9 +348,7 @@ describe('a document in a store', () => {
       get data() {
         return store.doc;
       },
-      onSave: (saved) => edit((draft) => {
-        draft.doc = saved;
-      }),
+      onSave: (saved) => edit((draft) => void Object.assign(draft, { doc: saved })),
     };
     const { blok } = await start({ config });
 
@@ -358,9 +356,7 @@ describe('a document in a store', () => {
     await settle();
     expect(rendered(blok)).toEqual([]);
 
-    edit((draft) => {
-      draft.doc.blocks[0].data = { text: 'by the host' };
-    });
+    edit((draft) => void Object.assign(draft.doc.blocks[0], { data: { text: 'by the host' } }));
     await settle();
     edit((draft) => {
       draft.doc.blocks.push(...doc('more', 'b').blocks);
@@ -373,9 +369,7 @@ describe('a document in a store', () => {
 
   it('keeps the next document when the store takes it in place', async () => {
     const { store, edit } = makeStore(doc('A'));
-    const put = (next: OutputData): void => edit((draft) => {
-      draft.blocks = next.blocks;
-    });
+    const put = (next: OutputData): void => edit((draft) => void Object.assign(draft, { blocks: next.blocks }));
     const config: CreateBlokConfig = {
       get data() {
         return store;

@@ -60,7 +60,7 @@ const createTitleConfig = (read: ReadConfig): TitleConfig => {
  * @param read - reads the host's current config
  * @param built - the config the editor is built with
  */
-export const createFixedCallbacks = (read: ReadConfig, built: CreateBlokConfig): Partial<CreateBlokConfig> => {
+export const createFixedCallbacks = (read: ReadConfig, built: CreateBlokConfig): Omit<CreateBlokConfig, 'onSave'> => {
   const { resolveUser, notifier, pageTitle } = built;
 
   return {

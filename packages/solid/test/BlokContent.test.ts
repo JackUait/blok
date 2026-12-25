@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Blok } from '@/types';
-import { BlockEntry, createBlockRegistry, type EntryComponent } from '../src/block-registry';
+import { BlockEntry, createBlockRegistry } from '../src/block-registry';
 import { BlokContent } from '../src/BlokContent';
 import { setHolder } from '../src/holder-map';
 import { getRegistry, setRegistry } from '../src/registry-map';
@@ -128,7 +128,7 @@ describe('block components', () => {
       'a',
       new BlockEntry({
         hostEl,
-        component: InstanceProbe as EntryComponent,
+        component: InstanceProbe,
         props: { onEditor: (editor: Blok | null) => editors.push(editor) },
       })
     );

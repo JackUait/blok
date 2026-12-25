@@ -405,9 +405,7 @@ describe('live keys', () => {
     const { view, blok } = await start({ config: { style: { tokens } } });
 
     expect(blok.tokens.set).not.toHaveBeenCalled();
-    edit((draft) => {
-      draft['--blok-x'] = '2';
-    });
+    edit((draft) => void Object.assign(draft, { '--blok-x': '2' }));
     await settle();
     expect(blok.tokens.set).toHaveBeenLastCalledWith({ '--blok-x': '2' });
     view.set({ config: { style: { tokens: {} } } });
@@ -421,14 +419,10 @@ describe('live keys', () => {
     const { blok } = await start({ config: { i18n } });
 
     expect(blok.i18n.update).not.toHaveBeenCalled();
-    edit((draft) => {
-      draft.locale = 'fr';
-    });
+    edit((draft) => void Object.assign(draft, { locale: 'fr' }));
     await settle();
     expect(blok.i18n.update).toHaveBeenLastCalledWith({ locale: 'fr', messages: { a: 'one' } });
-    edit((draft) => {
-      draft.messages.a = 'two';
-    });
+    edit((draft) => void Object.assign(draft.messages, { a: 'two' }));
     await settle();
     expect(blok.i18n.update).toHaveBeenLastCalledWith({ locale: 'fr', messages: { a: 'two' } });
   });
@@ -718,9 +712,7 @@ describe('data', () => {
     const { store: data, edit } = makeStore(doc('x'));
     const { blok } = await start({ config: { data } });
 
-    edit((draft) => {
-      draft.blocks[0].data = { text: 'y' };
-    });
+    edit((draft) => void Object.assign(draft.blocks[0], { data: { text: 'y' } }));
     await settle();
     expect(blok.render).toHaveBeenCalledWith(doc('y'));
   });
@@ -802,9 +794,7 @@ describe('tools', () => {
     expect(push).not.toHaveBeenCalled();
     view.set({ config: { tools: { card: { class: Card, options: config } } } });
     await settle();
-    edit((draft) => {
-      draft.x = 2;
-    });
+    edit((draft) => void Object.assign(draft, { x: 2 }));
     await settle();
     expect(push).toHaveBeenLastCalledWith('card', { options: { x: 2, tags: new Set(['a']) } });
     view.set({ config: { tools: { card: { class: Card, x: 2, tags: new Set(['b']) } } } });

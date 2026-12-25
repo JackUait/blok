@@ -61,7 +61,8 @@ export const readLive = (read: ReadConfig): LiveValues => {
   };
 };
 
-const applyReadOnly = ({ blok, applied }: Session, { readOnly }: LiveValues): unknown => {
+const applyReadOnly = (session: Session, { readOnly }: LiveValues): unknown => {
+  const { blok, applied } = session;
   const { enabled, hideControls, hasOptions } = readOnly;
   const before = applied.readOnly;
 
@@ -74,7 +75,8 @@ const applyReadOnly = ({ blok, applied }: Session, { readOnly }: LiveValues): un
   return hasOptions || before.hideControls ? blok.readOnly.set(enabled, { hideControls }) : blok.readOnly.set(enabled);
 };
 
-const applyI18n = ({ blok, applied }: Session, { i18n }: LiveValues): unknown => {
+const applyI18n = (session: Session, { i18n }: LiveValues): unknown => {
+  const { blok, applied } = session;
   const hadDirection = applied.i18n?.direction !== undefined;
 
   if ((i18n === undefined && !hadDirection) || sameConfig(i18n, applied.i18n)) {
@@ -114,7 +116,8 @@ const applyToolboxes = ({ blok, applied, resolveToolbox }: Session, { toolboxes,
   });
 
 /** Only presence is pushed: each wrapper already calls the current handler of the host. */
-const applyHandlers = ({ blok, applied, handlers }: Session, next: LiveValues): void => {
+const applyHandlers = (session: Session, next: LiveValues): void => {
+  const { blok, applied, handlers } = session;
   const changed = LIVE_HANDLER_KEYS.filter((key) => next.handlers.has(key) !== applied.handlers.has(key));
 
   if (changed.length === 0) {
@@ -132,11 +135,12 @@ type SimpleKey = 'toolbarPosition' | 'theme' | 'contrast' | 'width' | 'placehold
 
 /** Push a value that changed. Undefined has no setter: the editor keeps what it has. */
 const applyValue = <K extends SimpleKey>(
-  { applied }: Session,
+  session: Session,
   next: LiveValues,
   key: K,
   set: (value: NonNullable<LiveValues[K]>) => unknown
 ): unknown => {
+  const { applied } = session;
   const value = next[key];
 
   if (Object.is(value, applied[key])) {
@@ -149,7 +153,9 @@ const applyValue = <K extends SimpleKey>(
 
 const STEPS: Record<string, (session: Session, next: LiveValues) => unknown> = {
   readOnly: applyReadOnly,
-  hideToolbar: ({ blok, applied }, { hideToolbar }) => {
+  hideToolbar: (session, { hideToolbar }) => {
+    const { blok, applied } = session;
+
     if (hideToolbar === applied.hideToolbar) {
       return;
     }
@@ -164,7 +170,8 @@ const STEPS: Record<string, (session: Session, next: LiveValues) => unknown> = {
   width: (session, next) => applyValue(session, next, 'width', (value) => session.blok.width.set(value)),
   // `false` is a value here: it clears the placeholder.
   placeholder: (session, next) => applyValue(session, next, 'placeholder', (value) => session.blok.placeholder.set(value)),
-  autofocus: ({ blok, applied }, { autofocus }) => {
+  autofocus: (session, { autofocus }) => {
+    const { blok, applied } = session;
     const turnsOn = autofocus === true && applied.autofocus !== true;
 
     applied.autofocus = autofocus;
@@ -172,14 +179,18 @@ const STEPS: Record<string, (session: Session, next: LiveValues) => unknown> = {
       blok.focus();
     }
   },
-  style: ({ blok, applied }, { tokens }) => {
+  style: (session, { tokens }) => {
+    const { blok, applied } = session;
+
     if (tokens !== undefined && !sameConfig(tokens, applied.tokens)) {
       applied.tokens = tokens;
       blok.tokens.set({ ...tokens });
     }
   },
   i18n: applyI18n,
-  inlineToolbar: ({ blok, applied }, { inlineToolbar }) => {
+  inlineToolbar: (session, { inlineToolbar }) => {
+    const { blok, applied } = session;
+
     if (inlineToolbar !== undefined && !sameConfig(inlineToolbar, applied.inlineToolbar)) {
       applied.inlineToolbar = inlineToolbar;
       blok.tools.setInlineToolbar(inlineToolbar);

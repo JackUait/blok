@@ -30,10 +30,13 @@ interface BuildOptions {
 
 const readBuildConfig = ({ read, keys, pickDocument }: BuildOptions): CreateBlokConfig => {
   const entries = [...keys]
-    .filter((key) => key !== 'holder' && key !== 'data')
-    .map((key): [string, unknown] => [key, toPlain<unknown>(read(key as keyof CreateBlokConfig))]);
+    .filter((key) => key !== 'holder')
+    .map((key): [string, unknown] => [
+      key,
+      key === 'data' ? pickDocument(toPlain(read('data'))) : toPlain<unknown>(read(key as keyof CreateBlokConfig)),
+    ]);
 
-  return Object.fromEntries([...entries, ['data', pickDocument(toPlain(read('data')))]].filter(([, value]) => value !== undefined));
+  return Object.fromEntries(entries.filter(([, value]) => value !== undefined));
 };
 
 /** Build an editor from the config as it is now. Call it untracked, and never inside an effect: Solid 2 makes no roots there. */

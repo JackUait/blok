@@ -49,7 +49,7 @@ export const DOCS_HUB_SUMMARIES: Record<Locale, Record<string, string>> = {
     'dev-override-seam': 'How the development override in every published entry works, and how to remove it.',
     'output-data': 'The data structure that saving the editor returns.',
     'block-data': 'The shape of each block in the saved blocks array.',
-    'blok-editor': 'The ready-made editor component for React, Vue, and Angular.',
+    'blok-editor': 'The ready-made editor component for React, Vue, Svelte, and Angular.',
     'use-blocks': 'A live view of the block tree with methods to change it, for framework adapters.',
     'use-blok-ready': 'Know when the editors inside a part of the page are ready to use.',
     paragraph: 'The default text block with bold, italic, links, and color.',

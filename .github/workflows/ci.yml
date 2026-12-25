@@ -98,6 +98,11 @@ jobs:
             node_modules/.cache/blok-lint.tsbuildinfo
           key: ${{ steps.lint-cache.outputs.cache-primary-key }}
 
+      # After the cache save: tsc and ESLint do not read .svelte files.
+      - name: Svelte types
+        if: success() || steps.eslint.conclusion == 'failure'
+        run: yarn lint:svelte
+
       # The Rust conformance runs live here, not in a job of their own: a new
       # job takes a slot of the 20-job cap, and Lint has the most room under
       # the 7-minute budget. They come after TypeScript, whose include globs
@@ -697,6 +702,9 @@ jobs:
       - name: Run @bloklabs/react Unit Tests
         run: yarn workspace @bloklabs/react test
 
+      - name: Run @bloklabs/svelte Unit Tests
+        run: yarn workspace @bloklabs/svelte test
+
       - name: Run @bloklabs/presets Unit Tests
         run: yarn workspace @bloklabs/presets test
 
@@ -811,6 +819,7 @@ jobs:
         run: |
           node scripts/build-react-vendor.mjs
           node scripts/build-vue-vendor.mjs
+          node scripts/build-svelte-vendor.mjs
           node scripts/build-angular-vendor.mjs
           node scripts/override/sync.mjs
 
@@ -828,6 +837,7 @@ jobs:
             dist/
             packages/react/dist/
             packages/vue/dist/
+            packages/svelte/dist/
             packages/angular/dist/
             test/playwright/fixtures/vendor/
             override-extension/payload/

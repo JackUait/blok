@@ -85,7 +85,7 @@ const card = async () => {
     <div class="glow"></div>
     ${logo.replace('<svg ', '<svg class="logo" ')}
     <h1>Build beautiful<br><span>block-based editors</span></h1>
-    <p>The headless block editor for React, Vue and Angular.</p>
+    <p>The headless block editor for React, Vue, Svelte and Angular.</p>
     <p class="site">blokeditor.com</p>
     ${markSvg(INK).replace('<svg ', '<svg class="mark" ')}
     <div class="bar"></div>

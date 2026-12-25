@@ -99,6 +99,7 @@ const REACTIVE_CONTRACT: Record<string, {
 const ADAPTER_SYNC_SURFACES: Record<string, string | string[]> = {
   react: 'packages/react/src/useBlok.ts',
   vue: 'packages/vue/src/useBlok.ts',
+  svelte: 'packages/svelte/src/useBlok.svelte.ts',
   // The setter calls live in live-options.ts; config-input.test.ts proves the component uses it.
   angular: ['packages/angular/src/blok-editor.component.ts', 'packages/angular/src/live-options.ts'],
 };

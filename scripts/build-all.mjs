@@ -6,11 +6,11 @@
  *   fonts ─→ main ─→ iife / umd / locales / angular   (dist/ writers: main
  *                                                       empties dist/, so they
  *                                                       must follow it)
- *   react, vue, cli, server-runtime                    (own out dirs, core is
+ *   react, vue, svelte, cli, server-runtime            (own out dirs, core is
  *                                                       external — fully
  *                                                       independent)
- *   react-vendor ─→ vue-vendor / angular-vendor       (test mode only:
- *                                                       react-vendor rm -rf's
+ *   react-vendor ─→ vue-vendor / svelte-vendor /      (test mode only:
+ *                   angular-vendor                      react-vendor rm -rf's
  *                                                       the shared fixtures
  *                                                       vendor dir, so the
  *                                                       other writers wait)
@@ -45,6 +45,7 @@ export function buildTasks({ mode = 'production', withCli = false } = {}) {
     { name: 'angular', cmd: 'node scripts/build-angular.mjs', deps: ['main'] },
     { name: 'react', cmd: 'yarn workspace @bloklabs/react build', deps: ['fonts'] },
     { name: 'vue', cmd: 'yarn workspace @bloklabs/vue build', deps: ['fonts'] },
+    { name: 'svelte', cmd: 'yarn workspace @bloklabs/svelte build', deps: ['fonts'] },
     { name: 'presets', cmd: 'yarn workspace @bloklabs/presets build', deps: [] },
     { name: 'server', cmd: 'yarn workspace @bloklabs/server build', deps: [] },
     { name: 'server-runtime', cmd: 'node scripts/build-server-runtime.mjs', deps: [] },
@@ -64,6 +65,8 @@ export function buildTasks({ mode = 'production', withCli = false } = {}) {
     tasks.push(
       { name: 'react-vendor', cmd: 'node scripts/build-react-vendor.mjs', deps: ['fonts'] },
       { name: 'vue-vendor', cmd: 'node scripts/build-vue-vendor.mjs', deps: ['react-vendor'] },
+      // Compiles the built Svelte package, so that comes first too.
+      { name: 'svelte-vendor', cmd: 'node scripts/build-svelte-vendor.mjs', deps: ['react-vendor', 'svelte'] },
       { name: 'angular-vendor', cmd: 'node scripts/build-angular-vendor.mjs', deps: ['react-vendor'] },
       // The override e2e loads the unpacked extension. The payload builds
       // straight from src, but sync.mjs also mirrors dist/ into the extension

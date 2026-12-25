@@ -135,6 +135,14 @@ describe('isTestBuildFresh', () => {
     expect(isTestBuildFresh(root)).toBe(true);
   });
 
+  it('ignores the working files svelte-package leaves beside the source', () => {
+    writeAllInputs(epoch);
+    writeAllArtifacts(epoch + HOUR_MS);
+    writeFileAt(root, join('packages', 'svelte', '.svelte-kit', '__package__', 'index.js'), epoch + 2 * HOUR_MS);
+
+    expect(isTestBuildFresh(root)).toBe(true);
+  });
+
   it('covers the bundles the e2e fixtures actually load', () => {
     // test.html loads dist/blok.mjs + dist/tools.mjs; adapter fixtures load
     // the workspace dists and the vendor bundles; iife/umd/locales have
@@ -147,9 +155,11 @@ describe('isTestBuildFresh', () => {
       'dist/blok.umd.js',
       'packages/react/dist/index.mjs',
       'packages/vue/dist/index.mjs',
+      'packages/svelte/dist/index.js',
       'packages/angular/dist/package.json',
       'test/playwright/fixtures/vendor/react.mjs',
       'test/playwright/fixtures/vendor/vue.mjs',
+      'test/playwright/fixtures/vendor/svelte-app.mjs',
       'test/playwright/fixtures/vendor/angular/app.mjs',
     ]) {
       expect(REQUIRED_TEST_ARTIFACTS, `${expected} must be a required artifact`).toContain(expected);

@@ -87,6 +87,27 @@ describe('@blok scope rename', () => {
     expect(vuePkg.peerDependenciesMeta).toBeUndefined();
   });
 
+  it('@bloklabs/svelte is a workspace with hard peers; core has no ./svelte export', () => {
+    const pkg = JSON.parse(readFileSync('package.json', 'utf-8')) as {
+      exports: Record<string, unknown>;
+    };
+
+    expect(pkg.exports['./svelte']).toBeUndefined();
+
+    const sveltePkg = JSON.parse(readFileSync('packages/svelte/package.json', 'utf-8')) as {
+      name: string;
+      peerDependencies?: Record<string, string>;
+      peerDependenciesMeta?: unknown;
+    };
+
+    expect(sveltePkg.name).toBe('@bloklabs/svelte');
+    expect(sveltePkg.peerDependencies).toMatchObject({
+      'svelte': expect.any(String) as string,
+      '@bloklabs/core': expect.any(String) as string,
+    });
+    expect(sveltePkg.peerDependenciesMeta).toBeUndefined();
+  });
+
   it('@bloklabs/angular is a workspace with hard peers; core has no ./angular export', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf-8')) as {
       exports: Record<string, unknown>;

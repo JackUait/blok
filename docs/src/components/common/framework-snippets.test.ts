@@ -4,6 +4,7 @@ import {
   QUICK_START_SNIPPETS,
   CONFIG_SNIPPETS,
   EDITOR_ACCESS_SNIPPETS,
+  TUTORIAL_MOUNT_SNIPPETS,
 } from './framework-snippets';
 
 describe('framework-snippets', () => {
@@ -38,6 +39,9 @@ describe('framework-snippets', () => {
     expect(EDITOR_ACCESS_SNIPPETS.react.code).toContain('editor?.');
     // Vue returns a ref, unwrapped with .value.
     expect(EDITOR_ACCESS_SNIPPETS.vue.code).toContain('editor.value');
+    // Svelte takes the config as a function and reads the editor from .current.
+    expect(EDITOR_ACCESS_SNIPPETS.svelte.code).toContain('useBlok(() =>');
+    expect(EDITOR_ACCESS_SNIPPETS.svelte.code).toContain('.current?.');
     // Angular hands the instance over through its (ready) output.
     expect(EDITOR_ACCESS_SNIPPETS.angular.code).toContain('ready');
   });
@@ -45,9 +49,35 @@ describe('framework-snippets', () => {
   it('imports the matching adapter entry point per framework', () => {
     expect(QUICK_START_SNIPPETS.react.create.code).toContain('@bloklabs/react');
     expect(QUICK_START_SNIPPETS.vue.create.code).toContain('@bloklabs/vue');
+    expect(QUICK_START_SNIPPETS.svelte.create.code).toContain('@bloklabs/svelte');
     expect(QUICK_START_SNIPPETS.angular.create.code).toContain('@bloklabs/angular');
     // Vanilla uses the core package, not a framework adapter sub-path.
     expect(QUICK_START_SNIPPETS.vanilla.create.code).not.toContain('/react');
     expect(QUICK_START_SNIPPETS.vanilla.create.code).toContain('new Blok(');
+  });
+
+  it('keeps the Svelte document in $state.raw and binds it', () => {
+    const { code } = QUICK_START_SNIPPETS.svelte.save;
+
+    // A deep $state wraps the whole document in proxies, which makes each save slower.
+    expect(code).toContain('$state.raw<OutputData>');
+    expect(code).not.toMatch(/\$state[(<]/);
+    expect(code).toContain('bind:data={doc}');
+  });
+
+  it('writes Svelte examples as .svelte files with Svelte 5 syntax', () => {
+    const files = [
+      QUICK_START_SNIPPETS.svelte.create,
+      QUICK_START_SNIPPETS.svelte.save,
+      CONFIG_SNIPPETS.svelte,
+      TUTORIAL_MOUNT_SNIPPETS.svelte,
+    ];
+
+    for (const { code, language } of files) {
+      expect(language).toBe('svelte');
+      expect(code).toMatch(/^<script lang="ts">\n/);
+      expect(code).toContain('<BlokEditor');
+      expect(code).not.toMatch(/export let|on:[a-z]/);
+    }
   });
 });

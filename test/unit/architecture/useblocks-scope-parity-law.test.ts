@@ -6,9 +6,9 @@
  * only its own children still re-rendered on each keystroke in an unrelated
  * block, and a page of N containers turned one keystroke into N re-renders.
  *
- * The filter lives ONCE, in the shared `changeTouchesSubtree` core, and all three
- * adapters must expose it — a reactivity escape hatch that exists in React but
- * not Vue/Angular is exactly the drift the shared core was built to prevent. The
+ * The filter lives ONCE, in the shared `changeTouchesSubtree` core, and every
+ * adapter must expose it — a reactivity escape hatch that exists in React but
+ * not in the others is exactly the drift the shared core was built to prevent. The
  * hand-authored published `.d.ts` files must declare it too: a runtime option no
  * declaration mentions is unreachable for a TypeScript consumer (the same way
  * `renderLatex` was).
@@ -30,6 +30,7 @@ describe('useBlocks subtree scope — adapter parity', () => {
   it.each([
     ['packages/react/src/useBlocks.ts', 'UseBlocksOptions'],
     ['packages/vue/src/useBlocks.ts', 'UseBlocksOptions'],
+    ['packages/svelte/src/useBlocks.svelte.ts', 'UseBlocksOptions'],
     ['packages/angular/src/useBlocks.ts', 'InjectBlocksOptions'],
   ])('%s takes a scope option and applies it through the shared filter', (path, optionsType) => {
     const source = read(path);
@@ -43,9 +44,10 @@ describe('useBlocks subtree scope — adapter parity', () => {
   it.each([
     ['packages/react/types/index.d.ts', 'useBlocks'],
     ['packages/vue/types/index.d.ts', 'useBlocks'],
+    ['packages/svelte/types/index.d.ts', 'useBlocks'],
   ])('%s publishes the scope option on %s', (path, fnName) => {
     const declaration = read(path);
-    const signature = new RegExp(`declare function ${fnName}\\([^)]*\\)`, 's').exec(declaration)?.[0] ?? '';
+    const signature = new RegExp(`declare function ${fnName}\\([^;]*;`).exec(declaration)?.[0] ?? '';
 
     expect(signature, `${path} declares ${fnName} with no options parameter`).toContain('options');
     expect(declaration, `${path} does not publish the scope option type`).toMatch(/within\?:/);

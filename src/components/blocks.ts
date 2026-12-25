@@ -586,9 +586,10 @@ export class Blocks {
   /**
    * Returns the block with the passed id; with duplicate ids, the first one
    * in array order.
+   * An arrow function: `this` is the store itself, not its proxy, which is much slower to read.
    * @param id - block id
    */
-  public getById(id: string): Block | undefined {
+  public readonly getById = (id: string): Block | undefined => {
     const matches = this.byId.get(id);
 
     if (matches === undefined) {
@@ -598,7 +599,7 @@ export class Blocks {
     return matches.length === 1
       ? matches[0]
       : this.blocks.find((block) => block.id === id);
-  }
+  };
 
   /**
    * Replaces the array's order with `order`, which must hold the same blocks.

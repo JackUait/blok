@@ -25,12 +25,17 @@ const mount = async (page: Page, text: string): Promise<void> => {
   await page.evaluate(async (content) => {
     const app = document.createElement('div');
     const sidebar = document.createElement('nav');
+    const row = document.createElement('div');
     const main = document.createElement('main');
     const holder = document.createElement('div');
 
     app.style.cssText = 'display:flex;height:600px';
     sidebar.style.cssText = 'width:200px';
     sidebar.setAttribute('data-blok-testid', 'host-sidebar');
+    row.style.cssText = 'height:200px';
+    row.setAttribute('role', 'treeitem');
+    row.setAttribute('data-blok-testid', 'host-row');
+    sidebar.append(row);
     main.style.cssText = 'flex:1;padding:0 120px';
     main.append(holder);
     app.append(sidebar, main);
@@ -119,17 +124,17 @@ test.describe('Menu timing', () => {
     expect(await page.evaluate(() => window.cardFades)).toBe(0);
   });
 
-  test('a drag that starts in a sidebar beside the page draws no selection box', async ({ page }) => {
+  test('a drag of a sidebar row beside the page draws no selection box', async ({ page }) => {
     await mount(page, 'Beside the sidebar');
-    const sidebar = await page.getByTestId('host-sidebar').boundingBox();
+    const row = await page.getByTestId('host-row').boundingBox();
 
-    if (sidebar === null) {
-      throw new Error('The sidebar has no box');
+    if (row === null) {
+      throw new Error('The row has no box');
     }
 
-    await page.mouse.move(sidebar.x + 50, sidebar.y + 20);
+    await page.mouse.move(row.x + 50, row.y + 60);
     await page.mouse.down();
-    await page.mouse.move(sidebar.x + 500, sidebar.y + 120, { steps: 10 });
+    await page.mouse.move(row.x + 500, row.y + 5, { steps: 10 });
 
     await expect(page.getByTestId('overlay-rectangle')).toBeHidden();
     await page.mouse.up();

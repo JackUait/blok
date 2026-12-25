@@ -162,6 +162,7 @@ import { DatabaseFileDrop } from './database-file-drop';
 import type { FileDropPlace } from './database-file-drop';
 import type { MenuConfigItem } from '../../../types/tools/menu-config';
 import { databasePageHost, movedDatabases, rowMoveHost, subtreeOf } from '../page/database-page-move';
+import { discardPage } from '../page/turn-into-page';
 import type { PagePicker } from '../page/page-picker';
 import { menuFrom, openMovePicker, pointerFrom, type MovePickerFrom } from './database-move-picker';
 import { createdId } from '../page/page-values';
@@ -3056,7 +3057,11 @@ export class DatabaseTool implements BlockTool {
 
     if (pageId === null) return;
     // The save and the host were async: the database may be gone or locked by now.
-    if (this.destroyed || this.readOnly || this.api.blocks.getById(id) === null) return;
+    if (this.destroyed || this.readOnly || this.api.blocks.getById(id) === null) {
+      await discardPage(host.config, pageId);
+
+      return;
+    }
     this.inOneStep(() => {
       // research-live-notion.md §4: the new link row stays selected.
       this.api.blocks.insertAt(host.name, { pageId, kind: 'database' }, { position: { before: id }, select: true });

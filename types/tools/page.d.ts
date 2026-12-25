@@ -135,7 +135,7 @@ export interface PageCreateInit {
   pageId: string;
   /** The page's starting content. */
   document?: OutputData;
-  /** The page's title: the "@" menu's typed text, or the database's title from "Turn into page". */
+  /** The page's title: the "@" menu's typed text, the database's title from "Turn into page", or the block's text from Turn into. */
   title?: string;
   /** The page to put it under. Missing means the page this editor shows. */
   parentId?: string;
@@ -164,6 +164,21 @@ export interface PageConfig {
    * step here. Undo leaves the new page as it is.
    */
   databasePages?: boolean;
+  /**
+   * Offers "Page" in Turn into, on one block with text. Default false. Turn it
+   * on only when `create` stores `title` and `document`.
+   *
+   * The block's text, without formatting, is the title. The blocks inside it
+   * are the content, with the same ids. The first line of a callout is its
+   * title. A link takes the block's place as one undo step here; undo leaves
+   * the new page as it is.
+   *
+   * When `create` throws, nothing changes. When only the text changed before
+   * `create` answered, `rename` gets the newer text and the link goes in.
+   * After any other change, or without `rename`, the block stays, the user
+   * sees that it was not converted, and `discard` gets the page.
+   */
+  turnIntoPage?: boolean;
   /**
    * Offers a "New page" section in the "@" menu: a sub-page of the current
    * page, or a page under one the user picks. Default false. Turn it on only
@@ -261,6 +276,14 @@ export interface PageConfig {
    * host's title.
    */
   rename?(pageId: string, title: string): void | Promise<void>;
+  /**
+   * Gets a page that `create` made from a block here (`turnIntoPage`) or a
+   * database ("Turn into page" with `databasePages`), when no link to it could
+   * be put in: the block was changed or deleted meanwhile. Nothing here points
+   * at the page, and its content is still in this document, so delete it.
+   * Not called when `create` throws, or on undo.
+   */
+  discard?(pageId: string): void | Promise<void>;
   /**
    * Saves a new icon picked in the block menu's Edit icon. `null` removes it.
    * Without it, Edit icon is not offered. Settles like `rename`.

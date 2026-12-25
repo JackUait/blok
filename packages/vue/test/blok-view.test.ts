@@ -6,6 +6,7 @@ import { blocksToHtml } from '@bloklabs/core/view';
 
 import { BlokView } from '../src/BlokView';
 import { useBlokView } from '../src/useBlokView';
+import { rootOf } from './root-of';
 
 const paragraph = (text: string): OutputData => ({ blocks: [{ type: 'paragraph', data: { text } }] });
 
@@ -42,7 +43,7 @@ describe('BlokView', () => {
     const options = { classes, blockIds: true, toolAttributes: true };
     const wrapper = mount(BlokView, { props: { data: ARTICLE, ...options } });
 
-    expect(wrapper.element.innerHTML).toBe(parsed(blocksToHtml(ARTICLE, options)));
+    expect(rootOf(wrapper).innerHTML).toBe(parsed(blocksToHtml(ARTICLE, options)));
     expect(warn).not.toHaveBeenCalled();
   });
 
@@ -52,7 +53,7 @@ describe('BlokView', () => {
       attrs: { class: 'rich', id: 'article', title: 'Tooltip' },
     });
 
-    expect(wrapper.element.tagName).toBe('DIV');
+    expect(rootOf(wrapper).tagName).toBe('DIV');
     expect(wrapper.attributes()).toEqual({
       'data-blok-interface': 'view', dir: 'rtl', class: 'rich', id: 'article', title: 'Tooltip',
     });
@@ -66,7 +67,7 @@ describe('BlokView', () => {
   });
 
   it('removes unsafe markup', () => {
-    const { element } = mount(BlokView, { props: { data: paragraph('safe<img src=x onerror="alert(1)"><script>1</script>') } });
+    const element = rootOf(mount(BlokView, { props: { data: paragraph('safe<img src=x onerror="alert(1)"><script>1</script>') } }));
 
     expect(element.querySelector('img, script')).toBeNull();
     expect(element.textContent).toContain('safe');
@@ -81,20 +82,20 @@ describe('BlokView', () => {
   });
 
   it('draws the page icon as real SVG', () => {
-    const svg = mount(BlokView, { props: { data: ARTICLE } }).element.querySelector('svg');
+    const svg = rootOf(mount(BlokView, { props: { data: ARTICLE } })).querySelector('svg');
 
     expect(svg?.namespaceURI).toBe('http://www.w3.org/2000/svg');
     expect(svg?.getAttribute('viewBox')).toBe('0 0 20 20');
   });
 
   it('uses the renderers and the URL rewrite of the host', () => {
-    const { element } = mount(BlokView, {
+    const element = rootOf(mount(BlokView, {
       props: {
         data: { blocks: [{ type: 'shout', data: { text: 'loud' } }, { type: 'image', data: { url: '/a.png' } }] },
         renderers: { shout: (data, context) => `<my-shout some-prop="x">${context.sanitizeInline(String(data.text))}</my-shout>` },
         transformUrl: (url) => `https://cdn.test${url}`,
       },
-    });
+    }));
 
     expect(element.querySelector('my-shout')?.getAttribute('some-prop')).toBe('x');
     expect(element.querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/a.png');
@@ -115,7 +116,7 @@ describe('BlokView', () => {
   });
 
   it('is empty without data', () => {
-    expect(mount(BlokView, { props: { data: null } }).element.innerHTML).toBe('');
+    expect(rootOf(mount(BlokView, { props: { data: null } })).innerHTML).toBe('');
   });
 });
 
@@ -129,10 +130,10 @@ describe('useBlokView', () => {
     });
     const wrapper = mount(Label);
 
-    expect(wrapper.element.innerHTML).toBe('<p><b>hi</b></p>');
+    expect(rootOf(wrapper).innerHTML).toBe('<p><b>hi</b></p>');
     data.value = paragraph('next');
     await nextTick();
-    expect(wrapper.element.innerHTML).toBe('<p>next</p>');
+    expect(rootOf(wrapper).innerHTML).toBe('<p>next</p>');
   });
 
   it('works as a component in a template, more than once', () => {

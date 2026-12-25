@@ -3,13 +3,14 @@ import { expect, it, vi } from 'vitest';
 import type { ViewNode } from '@bloklabs/core/view';
 
 import { viewNodesToVue } from '../src/view-nodes-to-vue';
+import { rootOf } from './root-of';
 
 const draw = (nodes: ViewNode[]) => mount((props: { nodes: ViewNode[] }) => viewNodesToVue(props.nodes), { props: { nodes } });
 
 /** Vue reads `^onclick` as the attribute `onclick`, and `.srcdoc` as a property. */
 it('leaves out attribute names that mean something to Vue', () => {
   const attrs = { '^onclick': 'alert(1)', '.title': 'x', key: 'k', ref: 'r', id: 'ok' };
-  const { element } = draw([{ tag: 'p', attrs, children: [] }]);
+  const element = rootOf(draw([{ tag: 'p', attrs, children: [] }]));
 
   expect(element.querySelector('p')?.outerHTML).toBe('<p id="ok"></p>');
   expect(element.querySelector('p')?.title).toBe('');
@@ -17,7 +18,7 @@ it('leaves out attribute names that mean something to Vue', () => {
 
 it.each(['innerHTML', 'textContent', 'children', 'onClick', 'onVnodeMounted'])('leaves out %s and keeps the content', (name) => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  const { element } = draw([{ tag: 'p', attrs: { [name]: '<img src=x>' }, children: [{ text: 'kept' }] }]);
+  const element = rootOf(draw([{ tag: 'p', attrs: { [name]: '<img src=x>' }, children: [{ text: 'kept' }] }]));
 
   expect(element.querySelector('p')?.outerHTML).toBe('<p>kept</p>');
   expect(warn).not.toHaveBeenCalled();

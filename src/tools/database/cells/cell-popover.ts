@@ -72,6 +72,8 @@ const TABLE_EDITOR_CLASS = 'blok-database-table-cell-editor';
 const POINT_EDITOR_CLASS = 'blok-database-point-editor';
 /** On the anchor while its editor is open. */
 const EDITOR_OPEN_ATTR = 'data-blok-database-editor-open';
+/** On a table cell while its editor lies over it; its ring hides (database.css). */
+const COVERED_ATTR = 'data-blok-database-cell-covered';
 
 /**
  * research/22 §4: the box's corner sits 1px past the cell's, so its 1px ring
@@ -266,6 +268,7 @@ export class CellPopover {
     window.addEventListener('keydown', this.handleEscape, true);
     // database.css hides the anchor cell's hover box while this is set.
     anchor.setAttribute(EDITOR_OPEN_ATTR, '');
+    if (cover === true && this.options.below !== true) anchor.setAttribute(COVERED_ATTR, '');
     popover.show();
   }
 
@@ -309,6 +312,7 @@ export class CellPopover {
 
   private teardown(): void {
     this.options.anchor.removeAttribute(EDITOR_OPEN_ATTR);
+    this.options.anchor.removeAttribute(COVERED_ATTR);
     this.popover = null;
     this.held = false;
     window.removeEventListener('keydown', this.handleEscape, true);

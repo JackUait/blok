@@ -25,6 +25,7 @@ import {
 import { CAPTURE_TIMEOUT_MS, TYPING_WINDOW_MS } from './serializer';
 import { putBackOrder } from './put-back-order';
 import type { BlockPlacement, CaretSnapshot, CaretHistoryEntry, MoveHistoryEntry, MoveReplayCallback, OutsideResult, OutsideStepEffects, SingleMoveEntry, UndoScopeType } from './types';
+import { structureStamp } from '../../utils/block-structure';
 import { logLabeled } from '../../utils/logger';
 
 type StackItem = Y.UndoManager['undoStack'][number];
@@ -455,6 +456,9 @@ export class UndoHistory {
    * start sets its `after`: the caret is still where this gesture left it.
    */
   private openEntry: CaretHistoryEntry | null = null;
+
+  /** Whether the page had a comment thread, as of a structure stamp. */
+  private annotationsSeen: { stamp: number | null; hasAny: boolean } | null = null;
 
   /** Watches the redactor for `toolSelection` marks. See {@link hasToolSelectionMark}. */
   private toolMarks: AttributeWatch | null = null;
@@ -1392,7 +1396,7 @@ export class UndoHistory {
   private blockHoldsPeerContent(blockId: string, visited = new Set<string>()): boolean {
     const blocks = this.blocksScope;
 
-    if (blocks === null || visited.has(blockId)) {
+    if (blocks === null || visited.has(blockId) || this.isAllOurs(blocks)) {
       return false;
     }
     visited.add(blockId);
@@ -1400,6 +1404,29 @@ export class UndoHistory {
     const block = blocks.get(blockId);
 
     return block instanceof Y.Map && this.holdsPeerItem(block, visited);
+  }
+
+  /**
+   * Whether this client wrote the whole document and it has no comment thread.
+   * Then no block holds peer content, and a big block need not be searched once
+   * for each item a replay takes out of it.
+   */
+  private isAllOurs(blocks: Y.AbstractType<unknown>): boolean {
+    const { doc } = blocks;
+
+    if (doc === null || Array.from(doc.store.clients.keys()).some((client) => client !== doc.clientID)) {
+      return false;
+    }
+
+    const memory = this.blok?.BlockManager?.blocks ?? [];
+    const stamp = structureStamp(memory);
+
+    // An unregistered list reports no change, so it is read each time.
+    if (stamp === null || this.annotationsSeen?.stamp !== stamp) {
+      this.annotationsSeen = { stamp, hasAny: memory.some((block) => block.isAnnotation) };
+    }
+
+    return !this.annotationsSeen.hasAny;
   }
 
   /**

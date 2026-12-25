@@ -477,6 +477,20 @@ describe('BlockYjsSync', () => {
         expect(lookUp.mock.calls.length).toBeLessThan(count * 40);
       });
 
+      // A paste opens one window for each block it adds, and none names its block.
+      it('looks up no waiting block while a window over the whole page is open', () => {
+        // Stays open for a frame after its body, as a paste's does.
+        yjsSync.withAtomicOperation(() => undefined, { extendThroughRAF: true });
+        repository.blocks.forEach((block) => yjsSync.noteSuppressedMutation(block));
+        yjsSync.withAtomicOperation(() => undefined);
+
+        const lookUp = vi.spyOn(repository, 'getBlockById');
+
+        yjsSync.withAtomicOperation(() => undefined);
+
+        expect(lookUp).not.toHaveBeenCalled();
+      });
+
       it('does not update when block not found', () => {
         mockGetBlockById(mockYjsManager).mockReturnValue(undefined);
 

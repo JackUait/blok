@@ -622,10 +622,10 @@ export class BlockYjsSync {
    */
   private drainSuppressedMutations(): void {
     const order = orderStamp();
-    // A block with a window of its own is still held. That holds only while no block came or went:
-    // the record of a removed block goes at once.
+    // A block with a window of its own, or any block under a window over the page, is still held.
+    // That holds only while no block came or went: the record of a removed block goes at once.
     const isSettled = order === this.drainedAtOrder;
-    const isHeld = (blockId: string): boolean => isSettled && this.reconcilingBlocks.has(blockId);
+    const isHeld = (blockId: string): boolean => isSettled && (this.unscopedSyncCount > 0 || this.reconcilingBlocks.has(blockId));
 
     this.drainedAtOrder = order;
 

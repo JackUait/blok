@@ -289,3 +289,29 @@ describe('concurrent undo — a remote insert beside a block this editor moved',
     expect((b1?.data as { text?: string } | undefined)?.text).toBe('one');
   });
 });
+
+describe('redo of a deletion nobody else wrote in', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('does not search the deleted block for a peer once for each of its parts', () => {
+    const store = createStore(1);
+    const history = new UndoHistory(store.undoScope, createMockBlok());
+    const items = Array.from({ length: 300 }, (_, index) => ({ content: `item ${index}` }));
+
+    store.fromJSON([paragraph('b1', 'First')]);
+    store.addBlock({ id: 'l', type: 'list', data: { style: 'unordered', items } });
+    history.undo();
+    expect(idsOf(store)).toEqual(['b1']);
+
+    const search = vi.spyOn(UndoHistory.prototype as unknown as { holdsPeerItem: () => boolean }, 'holdsPeerItem');
+
+    history.redo();
+    expect(dataOf(store, 'l').items).toHaveLength(300);
+    history.undo();
+
+    expect(idsOf(store)).toEqual(['b1']);
+    expect(search.mock.calls.length).toBeLessThan(1000);
+  });
+});

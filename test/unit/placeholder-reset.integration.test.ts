@@ -1,25 +1,33 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { BlokConfig } from '../../types';
+import type { BlokConfig, Blok as PublicBlok } from '../../types';
 import { Blok } from '../../src/blok';
 import { Paragraph } from '../../src/tools/paragraph';
 
 const TIMEOUT = 60_000;
 const DEFAULT_HINT = 'Write something or press / to select a tool';
 
-const editors: Blok[] = [];
+const editors: PublicBlok[] = [];
 
-const open = async (config: Partial<BlokConfig>): Promise<{ editor: Blok; hints: () => (string | null)[] }> => {
+/** The class in `src` gets its public API at runtime, so its own type lacks it. */
+const create = (config: BlokConfig): PublicBlok => {
+  const editor = new Blok(config) as unknown as PublicBlok;
+
+  editors.push(editor);
+
+  return editor;
+};
+
+const open = async (config: Partial<BlokConfig>): Promise<{ editor: PublicBlok; hints: () => (string | null)[] }> => {
   const holder = document.createElement('div');
 
   document.body.append(holder);
-  const editor = new Blok({
+  const editor = create({
     holder,
     tools: { paragraph: { class: Paragraph } },
     data: { blocks: [{ id: 'p1', type: 'paragraph', data: { text: '' } }] },
     ...config,
   });
 
-  editors.push(editor);
   await editor.isReady;
 
   return {
@@ -60,9 +68,8 @@ describe('placeholder.set(undefined)', () => {
     const holder = document.createElement('div');
 
     document.body.append(holder);
-    const editor = new Blok({ holder, placeholder: 'Write here', tools: { paragraph: { class: Paragraph } } });
+    const editor = create({ holder, placeholder: 'Write here', tools: { paragraph: { class: Paragraph } } });
 
-    editors.push(editor);
     editor.placeholder.set(undefined);
     expect(editor.placeholder.get()).toBe(false);
     await editor.isReady;

@@ -171,7 +171,8 @@ const STEPS: Record<string, (session: Session, next: LiveValues) => unknown> = {
   theme: (session, next) => applyValue(session, next, 'theme', (value) => session.blok.theme.set(value), 'auto'),
   contrast: (session, next) => applyValue(session, next, 'contrast', (value) => session.blok.contrast.set(value), 'auto'),
   width: (session, next) => applyValue(session, next, 'width', (value) => session.blok.width.set(value), 'narrow'),
-  placeholder: ({ blok, applied }, next) => {
+  placeholder: (session, next) => {
+    const { blok, applied } = session;
     const placeholder = next.placeholder ?? undefined;
 
     // `false` clears the hint. `undefined` brings the default one back.

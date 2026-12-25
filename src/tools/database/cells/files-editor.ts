@@ -34,9 +34,6 @@ type PanelTab = 'upload' | 'link';
 
 const tabIds = { next: 0 };
 
-/** On the table cell while the files box covers it; its ring hides (database.css). */
-const COVERED_ATTR = 'data-blok-database-cell-covered';
-
 /**
  * The files panel: the current files with a remove button each, then
  * Notion's "Add a file or image" tabs, Upload (only with a host uploader)
@@ -70,8 +67,6 @@ class FilesEditor implements CellEditorHandle {
     this.root.setAttribute('data-blok-database-files-editor', '');
     this.list.setAttribute('data-blok-database-files-list', '');
     if (this.boxed) {
-      // The box's rounded corner would leave the cell's ring showing at its corner.
-      anchor.setAttribute(COVERED_ATTR, '');
       this.popover = this.buildTable(anchor);
       this.renderList();
       this.popover.show();
@@ -118,7 +113,6 @@ class FilesEditor implements CellEditorHandle {
   private finish(closePopover: boolean): void {
     if (!this.open) return;
     this.open = false;
-    this.anchor.removeAttribute(COVERED_ATTR);
     this.dropPanel();
     this.closeFileMenu();
     if (closePopover) this.popover.close();

@@ -359,7 +359,9 @@
 /* The blank page glyph before a title being edited (feel findings B09),
    and the lines glyph of a page with a body (notion-motion.md, Round 45 gap 2). */
 [data-blok-database-card-edit-glyph],
+[data-blok-database-card] > [data-blok-database-page-icon],
 [data-blok-database-card] > [data-blok-database-page-icon-placeholder],
+[data-blok-database-gallery-card] > [data-blok-database-page-icon],
 [data-blok-database-gallery-card] > [data-blok-database-page-icon-placeholder] {
   display: inline-flex;
   align-items: center;
@@ -379,10 +381,20 @@
   block-size: 20px;
 }
 
-[data-blok-database-page-icon] + [data-blok-database-card-title-input] {
-  width: calc(100% - 22px);
+/* A chosen icon draws at 18 in its 20 box, as on a timeline bar. */
+[data-blok-database-card] > [data-blok-database-page-icon],
+[data-blok-database-gallery-card] > [data-blok-database-page-icon] {
+  font-size: 18px;
+  line-height: 22.5px;
 }
 
+/* Beside the float, the name (a flow root) keeps all its lines clear of the icon. */
+[data-blok-database-card] > [data-blok-database-page-icon],
+[data-blok-database-card] > [data-blok-database-page-icon-placeholder] {
+  float: inline-start;
+}
+
+[data-blok-database-page-icon] + [data-blok-database-card-title-input],
 [data-blok-database-card-edit-glyph] + [data-blok-database-card-title-input],
 [data-blok-database-page-icon-placeholder] + [data-blok-database-card-title-input] {
   width: calc(100% - 26px);
@@ -695,6 +707,7 @@
  * Card title text — clamp to two lines.
  */
 [data-blok-database-card-title] {
+  display: flow-root;
   padding: 0 var(--blok-space-0-25);
   color: var(--blok-text);
   font-size: 15px;
@@ -1334,16 +1347,10 @@
   margin-inline-end: var(--blok-space-1);
 }
 
-[data-blok-database-page-icon] + [data-blok-database-card-title],
-[data-blok-database-page-icon] + [data-blok-database-gallery-title],
-[data-blok-database-page-icon-placeholder] + [data-blok-database-card-title] {
-  display: inline;
-}
-
 /* Calendar, timeline and feed icon boxes, measured in Notion (research/16 §2). */
 [data-blok-database-calendar-event] > [data-blok-database-page-icon],
 [data-blok-database-calendar-event] > [data-blok-database-page-icon-placeholder],
-[data-blok-database-timeline-bar] > [data-blok-database-page-icon],
+[data-blok-database-timeline-bar-content] > [data-blok-database-page-icon],
 [data-blok-database-feed-head] > [data-blok-database-page-icon] {
   display: inline-flex;
   flex: none;
@@ -1374,8 +1381,8 @@
   max-block-size: none;
 }
 
-/* Measured gap is 6px: the bar's flex gap alone. */
-[data-blok-database-timeline-bar] > [data-blok-database-page-icon] {
+/* Measured gap is 6px: the flex gap alone. */
+[data-blok-database-timeline-bar-content] > [data-blok-database-page-icon] {
   inline-size: 20px;
   block-size: 20px;
   margin-inline-end: 0;
@@ -7238,8 +7245,16 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
   display: inline-flex;
   align-items: center;
   gap: var(--blok-space-1-5);
-  min-width: 0;
+  /* The name is bare text: a chip that shrinks lets it run over the next person. */
+  flex: none;
   white-space: nowrap;
+}
+
+/* A name longer than its editor's field is read in full there. */
+[data-blok-database-person-editor] [data-blok-database-person-chip] {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 [data-blok-database-person-avatar],
@@ -9916,6 +9931,14 @@ textarea[data-blok-database-cell-input] {
 [data-blok-database-table-cell][data-wrap] > [data-blok-database-cell] {
   flex-wrap: wrap;
   white-space: pre-wrap;
+}
+
+[data-blok-database-table-cell][data-wrap][data-type="person"] > [data-blok-database-cell] > [data-blok-database-person-chip] {
+  height: auto;
+  min-height: 20px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* notion-spec-2 §20.1: a time never wraps and is cut with no "…", in a wrapped column too. Same weight as the rule above, so it comes after it. */
@@ -15556,12 +15579,14 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 /* notion-motion.md, Round 45: the glyph at x 11 and the title at x 36, as on a board card.
    The card is a flex column: the negative end margin lays the title over the glyph's line. */
+[data-blok-database-gallery-card] > [data-blok-database-page-icon],
 [data-blok-database-gallery-card] > [data-blok-database-page-icon-placeholder] {
   align-self: flex-start;
   margin-block: var(--blok-space-2) calc(-22.5px - var(--blok-space-2));
   margin-inline-start: calc(var(--blok-space-2-5) + var(--blok-space-0-25));
 }
 
+[data-blok-database-page-icon] + [data-blok-database-gallery-title],
 [data-blok-database-page-icon-placeholder] + [data-blok-database-gallery-title] {
   /* 11 to the glyph, its 18 box, then 7. */
   padding-inline-start: calc(var(--blok-space-2-75) + var(--blok-space-4-5) + var(--blok-space-1-75));
@@ -17464,14 +17489,42 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 /* notion-motion.md Round 71 §3: no chip while the name is typed, so the field starts at +6.
    The field lives only while focused: blur commits it back to a title. */
-[data-blok-database-timeline-bar][data-clipped-start]:has(> [data-blok-database-timeline-title-input]) > [data-blok-database-timeline-bar-chip="start"] {
+[data-blok-database-timeline-bar][data-clipped-start]:has([data-blok-database-timeline-title-input]) > [data-blok-database-timeline-bar-chip="start"] {
   display: none;
 }
 
-[data-blok-database-timeline-bar][data-clipped-start] > [data-blok-database-timeline-bar-title] {
+/* The name takes the end of the screen: the chip would lie over it. */
+[data-blok-database-timeline-bar][data-clipped-end][data-name-at-end] > [data-blok-database-timeline-bar-chip="end"] {
+  display: none;
+}
+
+/* The icon, the title and the values, moved as one. */
+[data-blok-database-timeline-bar-content] {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--blok-space-1-5);
+}
+
+[data-blok-database-timeline-bar][data-clipped-start] > [data-blok-database-timeline-bar-content] {
   position: sticky;
+  /* Sticky stops at the bar's end; without this a part longer than the bar slides back under the chip. */
+  margin-inline-end: -9999px;
   /* notion-motion.md Round 48 A5: the title 3px after the chip (558). */
   inset-inline-start: calc(var(--blok-space-2) + 16px + var(--blok-space-0-75));
+}
+
+/* The off-screen chip stands where the end of the name would still show. Clipped, not hidden: the bar's name comes from it. */
+[data-blok-database-timeline-bar][data-before-screen] > [data-blok-database-timeline-bar-content] {
+  clip-path: inset(100%);
+}
+
+/* As specific as the cut-start rule, so it comes after it. */
+[data-blok-database-timeline-bar] > [data-blok-database-timeline-bar-content]:has(> [data-blok-database-timeline-title-input]) {
+  position: static;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  margin-inline-end: 0;
 }
 
 [data-blok-database-timeline-bar-title] {
@@ -18339,9 +18392,13 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   object-position: left top;
 }
 
-/* The files box's rounded corner sits over the cell's corner; the cell's ring would show past it. */
+/* The editor's rounded corner sits over the cell's corner; the cell's ring would show past it. */
 [data-blok-database-table-cell][data-blok-database-table-cell-anchor][data-blok-database-cell-covered] {
   box-shadow: none;
+}
+
+[data-blok-database-table-cell][data-blok-database-table-cell-anchor][data-blok-database-cell-covered][data-frozen-edge] {
+  box-shadow: var(--_blok-database-frozen-shadow);
 }
 
 /* notion-spec-2 §22.3: each file row ends in a 24x24 "⋯", radius 6, shown at rest. */

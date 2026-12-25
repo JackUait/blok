@@ -1,4 +1,5 @@
 import { failure } from './errors';
+import { canonicalJson, hashText } from './revision';
 
 import type { OutputBlockData, OutputData } from '../../../types/data-formats/output-data';
 import type { PageCover, PageIcon } from '../../../types/tools/page';
@@ -86,7 +87,52 @@ const cellPosition = (rows: unknown, member: string): { row: number; col: number
   return null;
 };
 
+/** The texts of a block, kept for as long as nothing writes to it. */
+interface BlockTexts { output?: string; canonical?: string; depth?: number }
+
+const blockTexts = new WeakMap<SnapBlock, BlockTexts>();
+
+const textsOf = (block: SnapBlock): BlockTexts => {
+  const known = blockTexts.get(block);
+
+  if (known !== undefined) {
+    return known;
+  }
+  const texts: BlockTexts = {};
+
+  blockTexts.set(block, texts);
+
+  return texts;
+};
+
+const outputOf = (block: SnapBlock, copy: (value: Record<string, unknown>) => Record<string, unknown>): OutputBlockData => ({
+  ...copy(block.rest),
+  id: block.id,
+  type: block.type,
+  data: copy(block.data),
+  ...(block.tunes !== undefined && { tunes: copy(block.tunes) }),
+  ...(block.parent !== null && { parent: block.parent }),
+  ...(block.content.length > 0 && { content: [...block.content] }),
+});
+
+// Only for writing text from it: the block's own values are in there.
+const asIs = (value: Record<string, unknown>): Record<string, unknown> => value;
+
+/** Levels of objects and arrays in a JSON value. */
+export const depthOf = (value: unknown): number => {
+  if (typeof value !== 'object' || value === null) {
+    return 0;
+  }
+
+  return 1 + (isArray(value) ? value : Object.values(value)).reduce((deepest: number, item) => Math.max(deepest, depthOf(item)), 0);
+};
+
 export class DocSnapshot {
+  /** Blocks no other snapshot holds. Any other block is shared: `edit` copies it before a write. */
+  private readonly own = new Set<string>();
+  /** readingOrder(null), until a block is added, removed or moved. */
+  private order: ReadonlyArray<{ id: string; depth: number }> | null = null;
+
   public title?: string;
   public icon?: PageIcon;
   public cover?: PageCover;
@@ -204,48 +250,80 @@ export class DocSnapshot {
   }
 
   public toOutput(): OutputData {
-    const blocks = this.readingOrder(null).map(({ id }): OutputBlockData => {
+    return { ...this.fields(), blocks: this.placed().map(block => outputOf(block, copyRecord)) };
+  }
+
+  /** `JSON.stringify(this.toOutput())`. A block nobody wrote to since the last time is not written again. */
+  public outputText(): string {
+    const fields = JSON.stringify(this.fields());
+    const blocks = this.placed().map((block) => {
+      const texts = textsOf(block);
+
+      texts.output ??= JSON.stringify(outputOf(block, asIs));
+
+      return texts.output;
+    });
+
+    return `${fields === '{}' ? '{' : `${fields.slice(0, -1)},`}"blocks":[${blocks.join(',')}]}`;
+  }
+
+  /** `contentRevision(this.toOutput())`, kept per block as outputText. */
+  public revision(): string {
+    const fields = this.fields();
+    const blocks = this.placed().map((block) => {
+      const texts = textsOf(block);
+
+      texts.canonical ??= canonicalJson(outputOf(block, asIs));
+
+      return texts.canonical;
+    });
+    const parts = [...Object.keys(fields), 'blocks'].sort().filter(key => key === 'blocks' || fields[key] !== undefined)
+      .map(key => `${JSON.stringify(key)}:${key === 'blocks' ? `[${blocks.join(',')}]` : canonicalJson(fields[key])}`);
+
+    return hashText(`{${parts.join(',')}}`);
+  }
+
+  /** Levels of objects and arrays in `toOutput()`. */
+  public nesting(): number {
+    const blocks = this.placed().reduce((deepest, block) => {
+      const texts = textsOf(block);
+
+      texts.depth ??= depthOf(outputOf(block, asIs));
+
+      return Math.max(deepest, texts.depth);
+    }, 0);
+
+    return Math.max(depthOf(this.fields()), 2 + blocks);
+  }
+
+  private fields(): Record<string, unknown> {
+    return {
+      ...copyRecord(this.head),
+      ...(this.title !== undefined && { title: this.title }),
+      ...(this.icon !== undefined && { icon: copyIcon(this.icon) }),
+      ...(this.cover !== undefined && { cover: copyCover(this.cover) }),
+    };
+  }
+
+  private placed(): SnapBlock[] {
+    return this.readingOrder(null).map(({ id }) => {
       const block = this.blocks.get(id);
 
       if (block === undefined) {
         throw failure('INVALID_ARGS', `Block "${id}" disappeared from the snapshot.`, { path: '/blocks' });
       }
 
-      return {
-        ...copyRecord(block.rest),
-        id: block.id,
-        type: block.type,
-        data: copyRecord(block.data),
-        ...(block.tunes !== undefined && { tunes: copyRecord(block.tunes) }),
-        ...(block.parent !== null && { parent: block.parent }),
-        ...(block.content.length > 0 && { content: [...block.content] }),
-      };
+      return block;
     });
-
-    return {
-      ...copyRecord(this.head),
-      ...(this.title !== undefined && { title: this.title }),
-      ...(this.icon !== undefined && { icon: copyIcon(this.icon) }),
-      ...(this.cover !== undefined && { cover: copyCover(this.cover) }),
-      blocks,
-    };
   }
 
+  /** A second snapshot of the same blocks. Neither sees what is later written through the other's `edit`. */
   public clone(): DocSnapshot {
-    const blocks = new Map<string, SnapBlock>();
+    const snapshot = new DocSnapshot(new Map(this.blocks), [...this.root], copyRecord(this.head));
 
-    for (const [id, block] of this.blocks) {
-      blocks.set(id, {
-        ...block,
-        data: copyRecord(block.data),
-        ...(block.tunes !== undefined && { tunes: copyRecord(block.tunes) }),
-        content: [...block.content],
-        rest: copyRecord(block.rest),
-      });
-    }
-
-    const snapshot = new DocSnapshot(blocks, [...this.root], copyRecord(this.head));
-
+    // Shared from here on, so this snapshot copies before it writes too.
+    this.own.clear();
+    snapshot.order = this.order;
     snapshot.title = this.title;
     snapshot.icon = this.icon === undefined ? undefined : copyIcon(this.icon);
     snapshot.cover = this.cover === undefined ? undefined : copyCover(this.cover);
@@ -257,8 +335,34 @@ export class DocSnapshot {
     return this.blocks.has(id);
   }
 
+  /** For reading only: other snapshots may hold the same block. */
   public get(id: string): SnapBlock | undefined {
     return this.blocks.get(id);
+  }
+
+  /** The block, for writing to it now. Ask again after a clone. */
+  public edit(id: string): SnapBlock | undefined {
+    const block = this.blocks.get(id);
+
+    if (block === undefined || this.own.has(id)) {
+      if (block !== undefined) {
+        blockTexts.delete(block);
+      }
+
+      return block;
+    }
+    const copy: SnapBlock = {
+      ...block,
+      data: copyRecord(block.data),
+      ...(block.tunes !== undefined && { tunes: copyRecord(block.tunes) }),
+      content: [...block.content],
+      rest: copyRecord(block.rest),
+    };
+
+    this.blocks.set(id, copy);
+    this.own.add(id);
+
+    return copy;
   }
 
   public ids(): string[] {
@@ -292,7 +396,16 @@ export class DocSnapshot {
     return [id, ...this.readingOrder(id).map(block => block.id)];
   }
 
-  public readingOrder(rootId: string | null): Array<{ id: string; depth: number }> {
+  public readingOrder(rootId: string | null): ReadonlyArray<{ id: string; depth: number }> {
+    if (rootId !== null) {
+      return this.walk(rootId);
+    }
+    this.order ??= this.walk(null);
+
+    return this.order;
+  }
+
+  private walk(rootId: string | null): Array<{ id: string; depth: number }> {
     const result: Array<{ id: string; depth: number }> = [];
     const stack = this.childrenOf(rootId).map(id => ({ id, depth: 0 })).reverse();
     const seen = new Set<string>();
@@ -333,33 +446,44 @@ export class DocSnapshot {
   }
 
   public put(block: SnapBlock): void {
+    this.order = null;
     this.blocks.set(block.id, block);
+    this.own.add(block.id);
+    blockTexts.delete(block);
   }
 
   public drop(id: string): void {
     this.unlink(id);
+    this.order = null;
     this.blocks.delete(id);
+    this.own.delete(id);
   }
 
   public link(id: string, parentId: string | null, afterId: string | null): void {
-    const block = this.blocks.get(id);
-    const order = parentId === null ? this.root : this.blocks.get(parentId)?.content;
+    if (!this.blocks.has(id) || (parentId !== null && !this.blocks.has(parentId))) {
+      return;
+    }
+    const block = this.edit(id);
+    const order = parentId === null ? this.root : this.edit(parentId)?.content;
 
     if (block === undefined || order === undefined) {
       return;
     }
+    this.order = null;
     order.splice(afterId === null ? 0 : order.indexOf(afterId) + 1, 0, id);
     block.parent = parentId;
   }
 
   public unlink(id: string): void {
-    const block = this.blocks.get(id);
+    const block = this.edit(id);
 
     if (block === undefined) {
       return;
     }
-    const order = block.parent === null ? this.root : this.blocks.get(block.parent)?.content;
+    const order = block.parent === null ? this.root : this.edit(block.parent)?.content;
     const index = order?.indexOf(id) ?? -1;
+
+    this.order = null;
 
     if (order !== undefined && index >= 0) {
       order.splice(index, 1);

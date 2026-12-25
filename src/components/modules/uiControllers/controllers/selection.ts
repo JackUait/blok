@@ -157,6 +157,7 @@ export class SelectionController extends Controller {
    * Main selection change handler
    */
   private handleSelectionChange(): void {
+    console.log(`TRACE ${performance.now().toFixed(1)} handleSelectionChange opened=${String(this.Blok.InlineToolbar.opened)} direct=${String(this.Blok.InlineToolbar.hasDirectMenuOpen)} range=${String(Selection.range?.toString())}`);
     const { CrossBlockSelection, BlockSelection } = this.Blok;
     const focusedElement = Selection.anchorElement;
 

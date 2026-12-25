@@ -1621,6 +1621,7 @@ export class LinkInlineTool implements InlineTool {
    * @param {boolean} needFocus - on link creation we need to focus input. On editing - nope.
    */
   private openActions(needFocus = false): void {
+    console.log(`TRACE ${performance.now().toFixed(1)} link openActions`);
     if (!this.nodes.input) {
       return;
     }
@@ -1811,6 +1812,7 @@ export class LinkInlineTool implements InlineTool {
    *                                        on toggle-clicks on the icon of opened Toolbar
    */
   private closeActions(clearSavedSelection = true): void {
+    console.log(`TRACE ${performance.now().toFixed(1)} link closeActions`);
     const shouldRestoreSelection = this.selection.isFakeBackgroundEnabled ||
       (clearSavedSelection && !!this.selection.savedSelectionRange);
 

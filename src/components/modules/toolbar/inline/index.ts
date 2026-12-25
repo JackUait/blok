@@ -75,6 +75,13 @@ type RangePoints = Pick<Range, 'startContainer' | 'startOffset' | 'endContainer'
  * |   B  i [link] [mark]   |
  * |________________________|
  */
+/** Diagnostic only: prints each step with its time, and who asked for it. */
+const traceStep = (text: string, withCaller = false): void => {
+  const caller = withCaller ? ` < ${(new Error().stack ?? '').split('\n').slice(2, 7).map((line) => line.trim().slice(0, 90)).join(' < ')}` : '';
+
+  console.log(`TRACE ${performance.now().toFixed(1)} ${text}${caller}`);
+};
+
 export class InlineToolbar extends Module<InlineToolbarNodes> {
 
   /**
@@ -293,6 +300,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
    * @param [needToClose] - pass true to close toolbar if it is not allowed.
    */
   public async tryToShow(needToClose = false): Promise<void> {
+    traceStep(`tryToShow close=${String(needToClose)}`);
     if (needToClose) {
       this.close();
     }
@@ -517,6 +525,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
    * @param fade - leave a fading copy behind; off when the caller already left one
    */
   public close(fade = true): void {
+    traceStep(`close opened=${String(this.opened)}`, true);
     if (!this.opened) {
       return;
     }
@@ -667,6 +676,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
    * Shows Inline Toolbar
    */
   private async open(): Promise<void> {
+    traceStep(`open opened=${String(this.opened)} direct=${String(this.directToolName)}`);
     if (this.opened) {
       return;
     }
@@ -707,6 +717,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
       ? await this.buildDirectMenuItems(directName)
       : await this.buildPopoverItems();
 
+    traceStep(`built direct=${String(directName)} items=${popoverItems.length} stale=${String(this.closeCount !== closeCountAtStart)}`);
     if (this.closeCount !== closeCountAtStart) {
       return;
     }
@@ -1051,7 +1062,8 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
      * shortcut is a no-op at a collapsed caret.
      */
     const allowCollapsed = this.Blok.Tools.inlineTools.get(toolName)?.allowCaretShortcut ?? false;
-    const { allowed } = this.selectionValidator.canShow({ allowCollapsed });
+    const { allowed, reason } = this.selectionValidator.canShow({ allowCollapsed });
+    traceStep(`direct ${toolName} allowed=${String(allowed)} ${String(reason)}`);
 
     if (!allowed) {
       return;
@@ -1062,7 +1074,8 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
 
     try {
       await this.openingPromise;
-    } catch {
+    } catch (error) {
+      traceStep(`direct threw ${String(error)} ${error instanceof Error ? String(error.stack) : ''}`);
       this.destroyToolsInstances();
       this.opened = false;
       this.directToolName = null;

@@ -165,6 +165,8 @@ export type PopoverDesktopParams = PopoverParams & {
   asideFlip?: boolean;
   /** With `placeLeftOfAnchor`: the top sits this far below the anchor's top instead of centred on it. */
   asideTopOffset?: number;
+  /** Follow the trigger while something around it moves, such as a menu that still scales in. */
+  followTrigger?: boolean;
 };
 
 export class PopoverDesktop extends PopoverAbstract {
@@ -403,6 +405,9 @@ export class PopoverDesktop extends PopoverAbstract {
 
   private asideFlip: boolean | undefined;
 
+  /** See {@link PopoverDesktopParams.followTrigger}. */
+  private followTrigger = false;
+
   private asideTopOffset: number | undefined;
 
   /**
@@ -478,6 +483,7 @@ export class PopoverDesktop extends PopoverAbstract {
     this.asideStayMargin = params.asideStayMargin;
     this.asideFlip = params.asideFlip;
     this.asideTopOffset = params.asideTopOffset;
+    this.followTrigger = params.followTrigger === true;
 
     if (params.trigger) {
       this.trigger = params.trigger;
@@ -841,7 +847,7 @@ export class PopoverDesktop extends PopoverAbstract {
         }
 
         this.reposition();
-      });
+      }, this.followTrigger ? this.trigger : undefined);
       this.positionTracker.attach();
     }
 

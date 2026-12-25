@@ -43,6 +43,10 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | Job | Part |
 |---|---|
 | Children of a container tool | `src/tools/nested-blocks.ts` |
+| Scroll to a block, a caret, or back after a redraw | `src/components/utils/reveal-block.ts` |
+| The box that scrolls | `src/components/modules/drag/utils/findScrollableAncestor.ts` |
+| Gap and plate marks of a block | `src/shared/neighbor-marks.ts`; `block-neighbors.ts` writes them on the page |
+| Heights and places of rows | `src/components/utils/window/height-list.ts` |
 | Order, parents, children | `src/components/utils/block-structure.ts`, `tree-order.ts` |
 | Type guards | `src/components/utils/type-guards.ts`, `src/shared/type-guards.ts` |
 | Clean HTML or an address | `src/components/utils/sanitizer.ts`, `src/shared/sanitize-url.ts` |

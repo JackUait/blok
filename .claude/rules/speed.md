@@ -34,6 +34,7 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 
 - `block-structure.ts`: order, children and parents of blocks without a walk.
 - `blocks-between.ts`: blocks at a height. For anything that follows the pointer.
+- `window/height-list.ts`: heights and places of rows, a million at the cost of a few. `blocks-between.ts` guesses with it. The page window must use it next.
 - `page-selection.ts`: read or hold the browser selection without a layout.
 - `selected-blocks.ts`: change which blocks are selected.
 - `near-viewport.ts`: start something when it comes near the screen. For every picture, player and preview.

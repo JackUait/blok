@@ -2,6 +2,7 @@ import type { LooseOutputData, OutputData } from '../../types';
 import { isPagePointer } from '../shared/page-pointer';
 import { PAGE_REFERENCE_ATTR } from '../shared/page-reference';
 
+import { walkBlocks } from './block-walk';
 import { collectPageIndexBlocks, referencedCellIds } from './blocks-to-plain-text';
 import { buildDocumentModel } from './document-model';
 import type { ViewBlock } from './document-model';
@@ -99,9 +100,9 @@ export const pageIndex = (data: OutputData | LooseOutputData | null | undefined)
     }
 
     const rows = repairedTableRows(table.data.content);
-    const addChild = (child: ViewBlock): void => {
+    const addChildren = (blocks: ViewBlock[]): void => walkBlocks(blocks, null, (child, context) => {
       if (child.id !== undefined && seen.has(child.id)) {
-        return;
+        return { children: [], context };
       }
       if (child.id !== undefined) {
         seen.add(child.id);
@@ -113,15 +114,17 @@ export const pageIndex = (data: OutputData | LooseOutputData | null | undefined)
         addBlock(child, order);
       }
       if (isPagePointer(child.type, child.data) || child.type === 'page-link') {
-        return;
+        return { children: [], context };
       }
 
       const referenced = child.type === 'table' ? referencedCellIds(child) : undefined;
 
-      model.childrenOf(child.id)
-        .filter((descendant) => referenced === undefined || descendant.id === undefined || !referenced.has(descendant.id))
-        .forEach(addChild);
-    };
+      return {
+        children: model.childrenOf(child.id)
+          .filter((descendant) => referenced === undefined || descendant.id === undefined || !referenced.has(descendant.id)),
+        context,
+      };
+    });
 
     rows.forEach((_, rowIndex) => {
       for (const { shown: cell } of sourceCellsInDisplayOrder(rows, rowIndex)) {
@@ -150,7 +153,7 @@ export const pageIndex = (data: OutputData | LooseOutputData | null | undefined)
           addHtml(cell.text, sourceId(table), order);
         } else {
           addHtml(leadingCellText(cell), sourceId(table), order);
-          children.forEach(addChild);
+          addChildren(children);
         }
         claimedCellTexts(cell).forEach(value => addHtml(value, sourceId(table), order));
       }

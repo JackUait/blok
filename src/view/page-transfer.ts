@@ -29,12 +29,13 @@ const validateHierarchy = (byId: Map<string, OutputBlockData>, label: 'source' |
   const visited = new Set<string>();
   const visiting = new Set<string>();
 
-  const visit = (id: string): void => {
+  /** Check one block and open its children; null when it was checked before. */
+  const open = (id: string): { id: string; children: string[]; at: number } | null => {
     if (visiting.has(id)) {
       throw new Error(`${label} hierarchy cycle`);
     }
     if (visited.has(id)) {
-      return;
+      return null;
     }
 
     const block = byId.get(id);
@@ -48,19 +49,41 @@ const validateHierarchy = (byId: Map<string, OutputBlockData>, label: 'source' |
     }
 
     visiting.add(id);
-    for (const childId of children) {
+
+    return { id, children, at: 0 };
+  };
+
+  // An explicit stack: blocks can nest deeper than the call stack.
+  const visit = (rootId: string): void => {
+    const root = open(rootId);
+    const levels = root === null ? [] : [root];
+
+    while (levels.length > 0) {
+      const level = levels[levels.length - 1];
+
+      if (level.at >= level.children.length) {
+        visiting.delete(level.id);
+        visited.add(level.id);
+        levels.pop();
+        continue;
+      }
+
+      const childId = level.children[level.at++];
       const child = byId.get(childId);
 
       if (!child) {
         throw new Error(`Missing ${label} child block`);
       }
-      if (child.parent !== id) {
+      if (child.parent !== level.id) {
         throw new Error(`Broken ${label} child link`);
       }
-      visit(childId);
+
+      const next = open(childId);
+
+      if (next !== null) {
+        levels.push(next);
+      }
     }
-    visiting.delete(id);
-    visited.add(id);
   };
 
   for (const [id, block] of byId) {
@@ -92,7 +115,11 @@ export function movePageBlocks(
   const selected = new Set<string>();
   const movedIds: string[] = [];
 
-  const visit = (id: string): void => {
+  // Reversed, so the stack gives the blocks back in document order.
+  const pending = [...roots].reverse();
+
+  while (pending.length > 0) {
+    const id = pending.pop() ?? '';
     const block = sourceById.get(id);
 
     if (!block) {
@@ -105,13 +132,11 @@ export function movePageBlocks(
     selected.add(id);
     movedIds.push(id);
 
-    for (const childId of block.content ?? []) {
-      visit(childId);
-    }
-  };
+    (block.content ?? []).reduceRight((stack, childId) => {
+      stack.push(childId);
 
-  for (const root of roots) {
-    visit(root);
+      return stack;
+    }, pending);
   }
 
   for (const id of movedIds) {
@@ -154,15 +179,22 @@ export function movePageBlocks(
   }
 
   const isInsideTableOrDatabase = (id: string): boolean => {
-    const parentId = sourceById.get(id)?.parent;
+    const chain = [id];
 
-    if (!parentId) {
-      return false;
+    // for...of also visits parents pushed during the loop.
+    for (const at of chain) {
+      const parentId = sourceById.get(at)?.parent;
+      const parentType = parentId ? sourceById.get(parentId)?.type : undefined;
+
+      if (parentType === 'table' || parentType === 'database') {
+        return true;
+      }
+      if (parentId) {
+        chain.push(parentId);
+      }
     }
 
-    const parentType = sourceById.get(parentId)?.type;
-
-    return parentType === 'table' || parentType === 'database' || isInsideTableOrDatabase(parentId);
+    return false;
   };
 
   for (const rootId of roots) {
@@ -203,17 +235,17 @@ export function movePageBlocks(
     return copy;
   });
 
-  const descendantEnd = (id: string): number => {
-    const block = targetById.get(id);
+  /** Index of the last block in the subtree of `rootId`. */
+  const descendantEnd = (rootId: string): number => {
+    const positions = new Map(target.blocks.map((block, index) => [block.id, index]));
+    const subtree = [rootId];
 
-    if (!block) {
-      throw new Error('Target block missing');
+    // for...of also visits children pushed during the loop.
+    for (const id of subtree) {
+      targetById.get(id)?.content?.forEach((childId) => subtree.push(childId));
     }
 
-    return Math.max(
-      target.blocks.findIndex((item) => item.id === id),
-      ...(block.content ?? []).map(descendantEnd)
-    );
+    return subtree.reduce((end, id) => Math.max(end, positions.get(id) ?? -1), -1);
   };
 
   const siblings = parent

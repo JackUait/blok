@@ -24,6 +24,7 @@ const OTHER_NAMES: Partial<Record<string, string>> = {
   style: 'styleTokens',
   onReady: 'ready',
   onSave: 'save',
+  onSaveWithKey: 'saveWithKey',
   onChange: 'change',
   onAfterRender: 'afterRender',
   onThemeChange: 'themeChange',
@@ -73,7 +74,7 @@ describe('config keys of <blok-editor>', () => {
     expect(names).toContain(OTHER_NAMES[key] ?? key);
   });
 
-  it.each(CONFIG_INPUT_KEYS.filter((key) => !['onEnter', 'onSubmit', 'resolveUser', 'pageTitle'].includes(key)))(
+  it.each(CONFIG_INPUT_KEYS.filter((key) => !['onEnter', 'onSubmit', 'resolveUser', 'pageTitle', 'notifier'].includes(key)))(
     '[%s] reaches the editor and wins over [config]',
     async (key) => {
       const own = { own: key };
@@ -107,6 +108,23 @@ describe('config keys of <blok-editor>', () => {
     fixture.componentRef.setInput('onSubmit', undefined);
     await settle(fixture);
     expect(handlers.set.mock.calls).toEqual([[{ onSubmit: undefined }]]);
+  });
+
+  it('[notifier] wins over [config], and the latest function is called', async () => {
+    const fromConfig = vi.fn();
+    const first = vi.fn();
+    const second = vi.fn();
+    const fixture = await mount({ config: { notifier: fromConfig }, notifier: first });
+    const { notifier } = blokRegistry.last.config as { notifier(options: { message: string }): void };
+
+    notifier({ message: 'one' });
+    fixture.componentRef.setInput('notifier', second);
+    await settle(fixture);
+    notifier({ message: 'two' });
+
+    expect(fromConfig).not.toHaveBeenCalled();
+    expect(first.mock.calls).toEqual([[{ message: 'one' }]]);
+    expect(second.mock.calls).toEqual([[{ message: 'two' }]]);
   });
 
   it('[pageTitle] and [resolveUser] call the latest function', async () => {

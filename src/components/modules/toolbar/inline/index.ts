@@ -593,6 +593,14 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
   }
 
   /**
+   * The start failed and the host may never call destroy(): stop waiting for the other modules
+   */
+  public stopRetries(): void {
+    this.lifecycleManager.stopRetries();
+    this.shortcutManager.stopRetries();
+  }
+
+  /**
    * Removes UI and its components
    */
   public destroy(): void {
@@ -615,6 +623,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
       openPopover.destroy?.();
     }
 
+    this.lifecycleManager.destroy();
     this.shortcutManager.destroy();
     this.removeAllNodes();
     InlineToolEventManager.release(this);

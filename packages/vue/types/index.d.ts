@@ -32,16 +32,31 @@ import type {
 import type { BlockTuneData } from '@bloklabs/core';
 import type { MarkdownImportConfig } from '@bloklabs/core/markdown';
 
+/** What `onSaveWithKey` and the `save-with-key` event get. */
+export interface SavedWithKey {
+  /** The whole document, as `onSave` gets it. */
+  data: OutputData;
+  /**
+   * The `recreateKey` the saving editor was built with. After a document switch
+   * it still names the old document, while your own id ref names the new one.
+   */
+  recreateKey: unknown;
+}
+
 /**
  * Configuration for the `useBlok` composable and `<BlokEditor>`.
  * Accepts all `BlokConfig` properties except `holder` (managed by the adapter),
- * plus a reactive `width` prop.
+ * plus the Vue-only `width` and `onSaveWithKey`.
  *
- * Reactive props (sync after mount without recreation):
+ * Reactive props (sync after mount without recreation). `hideToolbar`,
+ * `toolbarPosition`, `inlineToolbar`, `theme`, `contrast`, `width` and
+ * `style.tokens` go back to the default of core when they are taken away.
+ * `placeholder` keeps its last text; pass `false` to clear it. With several
+ * editors open, the page then shows the last theme another editor asked for:
  * - `readOnly` — calls `editor.readOnly.set(enabled, { hideControls })`; the
  *   object form's `hideControls` is live too (toggles in place — see
  *   `editor.readOnly.togglesInPlace`)
- * - `hideToolbar` — calls `editor.toolbar.setHidden(value)` (undefined → false)
+ * - `hideToolbar` — calls `editor.toolbar.setHidden(value)`
  * - `toolbarPosition` — calls `editor.toolbar.setPosition(value)`
  * - `inlineToolbar` — calls `editor.tools.setInlineToolbar(value)`
  *   (content-compared, so a fresh array with the same names is a no-op)
@@ -57,7 +72,8 @@ import type { MarkdownImportConfig } from '@bloklabs/core/markdown';
  *   and undo history survive a language switch). `defaultLocale` is not
  *   forwarded — it only affects the initial locale resolution.
  * - `data` — re-renders via `editor.render(value)` when content changes
- *   (deep-equal–deduped and serialized; seeds the initial content at creation)
+ *   (deep-equal–deduped and serialized; seeds the initial content at creation).
+ *   A failed render goes to `app.config.errorHandler`, or to the console
  * - `onChange`, `onSave`, `onEnter`, `onSubmit`, `onBeforeRender`,
  *   `onAfterRender` — calls `editor.handlers.set({ ... })` when a callback
  *   APPEARS or DISAPPEARS. Callback presence is load-bearing in core (an
@@ -65,18 +81,26 @@ import type { MarkdownImportConfig } from '@bloklabs/core/markdown';
  *   change pipeline), so dropping the prop UNSETS the handler rather than
  *   leaving a stale one behind. Callback IDENTITY is always live — the adapter
  *   forwards to the latest render, so you never need to memoize them.
+ * - `onSaveWithKey` — live like `onSave`: adding or removing it turns saving on or off
  *
- * `onBeforePaste`, `onThemeChange` and `onContrastChange` always call the newest
- * function. So do `onError`, `onImageFailure` and `resolveUser`, but only when one
- * was passed at creation: adding the first one later needs a new editor.
+ * `onBeforePaste`, `onError`, `onImageFailure`, `onThemeChange` and
+ * `onContrastChange` always call the newest function. So do `resolveUser` and
+ * `notifier`, but only when one was passed at creation: adding the first one later
+ * needs a new editor. Take `notifier` away and the one from creation is called.
  *
  * When `recreateKey` changes, the old editor's last callbacks go to the config
  * it had before the change. A handler that reads the document id from a ref when
- * it runs still sees the new id, so read the id when you build the config.
+ * it runs still sees the new id. Read the id when you build the config, or use
+ * `onSaveWithKey`.
  *
  * All other config is consumed once at editor creation.
  */
 export interface UseBlokConfig extends Omit<BlokConfig, 'holder'> {
+  /**
+   * Called on every save, with the `recreateKey` of the editor that saved. Turns
+   * saving on by itself. When `onSave` is given too, `onSave` runs first.
+   */
+  onSaveWithKey?(saved: SavedWithKey): void;
   /** Editor content width mode. Synced reactively after mount via `editor.width.set()`. */
   width?: EditorWidth;
 }
@@ -133,7 +157,7 @@ export type BreadcrumbsProps = Omit<BreadcrumbsOptions, 'holder'>;
 
 /**
  * Notion's breadcrumb bar in a `<div>` of your own: the core `Breadcrumbs`,
- * kept in step with the props. A new `trail` array is drawn in place; a new
+ * kept in step with the props. A new or edited `trail` array is drawn in place; a new
  * `trail` function is read again. `pages` hooks are read live. A change to
  * `look`, `navigator`, `label`, `messages` or `nonce` rebuilds the bar.
  * Slot content is not rendered.
@@ -147,12 +171,12 @@ export declare const Breadcrumbs: DefineComponent<BreadcrumbsProps>;
 
 /**
  * Props for `<BlokEditor>` — every `UseBlokConfig` option except the callbacks
- * surfaced as emits (`onReady`/`onChange`/`onSave`/`onAfterRender`/`onThemeChange`/`onContrastChange`),
+ * surfaced as emits (`onReady`/`onChange`/`onSave`/`onSaveWithKey`/`onAfterRender`/`onThemeChange`/`onContrastChange`),
  * plus `recreateKey`. The return-valued transform hooks (`onBeforeRender`,
  * `onBeforePaste`) stay props. Any extra attribute falls through to the container.
  */
 export interface BlokEditorProps
-  extends Partial<Omit<UseBlokConfig, 'onReady' | 'onChange' | 'onSave' | 'onAfterRender' | 'onThemeChange' | 'onContrastChange'>> {
+  extends Partial<Omit<UseBlokConfig, 'onReady' | 'onChange' | 'onSave' | 'onSaveWithKey' | 'onAfterRender' | 'onThemeChange' | 'onContrastChange'>> {
   /** Changing this prop's identity destroys and recreates the editor. */
   recreateKey?: unknown;
   /** Short for `i18n.locale`. It wins over the one in `i18n`, and changes the language in place. */
@@ -169,9 +193,12 @@ export interface BlokEditorEmits {
    * Full serialized content on every change (notification half). An edit still
    * unsaved when `recreateKey` changes goes to the listener of the old key. An
    * inline template handler reads refs when it runs, so `docId` in it is the new
-   * one by then. Bind a function made for one id instead: `:onSave="saveTo(docId)"`.
+   * one by then. Listen to `save-with-key`, or bind a function made for one id:
+   * `:onSave="saveTo(docId)"`.
    */
   (event: 'save', data: OutputData): void;
+  /** Every save, after `save`, with the `recreateKey` of the editor that saved. */
+  (event: 'save-with-key', saved: SavedWithKey): void;
   /**
    * Two-way `v-model:data` update half. Not fired for the old editor's last edit
    * when `data` changed together with `recreateKey`: the model holds the next
@@ -803,7 +830,7 @@ export type VueBlockViewProps<Data, Config = Record<string, unknown>> = Omit<
 >;
 
 /** Spec for {@link createVueBlock}. Authored as a `.ts` render function (no SFC). */
-export interface CreateVueBlockSpec<Data extends BlockToolData = BlockToolData, Config = Record<string, unknown>> {
+export interface CreateVueBlockSpec<Data = BlockToolData, Config = Record<string, unknown>> {
   type: string;
   /** Its entry, or entries, in the toolbox. `icon` and `title` may be drawn by Vue. */
   toolbox?: VueToolboxConfig;
@@ -847,7 +874,8 @@ export interface CreateVueBlockSpec<Data extends BlockToolData = BlockToolData, 
   /**
    * Cmd/Ctrl+Enter on this block while it is selected — core's
    * `onNavigationActivate` hook (open a page, start a viewer). Return true
-   * when it acted. Without it, Cmd+Enter goes to `onNavigationEnter`.
+   * when it acted. Without it, Cmd+Enter goes to `onNavigationEnter`, except in
+   * read-only.
    * @param event - the keydown
    * @param block - this block's per-block API
    */
@@ -1003,7 +1031,7 @@ export interface VueBlockMountedContext {
  * });
  * ```
  */
-export declare function createVueBlock<Data extends BlockToolData = BlockToolData, Config = Record<string, unknown>>(
+export declare function createVueBlock<Data = BlockToolData, Config = Record<string, unknown>>(
   spec: CreateVueBlockSpec<Data, Config>
 ): BlockToolConstructable;
 

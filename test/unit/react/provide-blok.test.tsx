@@ -95,8 +95,8 @@ describe('React provideBlok / BlokProvider', () => {
 
     const tools = instances[0].config.tools as Record<string, unknown>;
 
-    expect(tools.shared).toBe(sharedTool);
-    expect(tools.local).toBe(localTool);
+    expect(tools.shared).toEqual(sharedTool);
+    expect(tools.local).toEqual(localTool);
   });
 
   it('leaves config untouched when no provider is present', async () => {

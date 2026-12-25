@@ -363,7 +363,8 @@ export interface CreateVueBlockSpec<Data = BlockToolData, Config = Record<string
   /**
    * Cmd/Ctrl+Enter on this block while it is selected — core's
    * `onNavigationActivate` hook (open a page, start a viewer). Return true
-   * when it acted. Without it, Cmd+Enter goes to `onNavigationEnter`.
+   * when it acted. Without it, Cmd+Enter goes to `onNavigationEnter`, except in
+   * read-only.
    * @param event - the keydown
    * @param block - this block's per-block API
    */
@@ -836,7 +837,11 @@ export function createVueBlock<Data = BlockToolData, Config = Record<string, unk
       // Vue's reconciliation never registers as a user edit.
       host.setAttribute('data-blok-mutation-free', 'true');
       this.hostEl = host;
-      this.mount(host);
+
+      // Core only reads a probe's data, so its component must not run effects.
+      if (this.origin !== 'probe') {
+        this.mount(host);
+      }
 
       // Returned synchronously; Vue flushes the teleport on the next tick.
       return host;
@@ -1001,11 +1006,16 @@ export function createVueBlock<Data = BlockToolData, Config = Record<string, unk
       return spec.onNavigationEnter?.(event, this.blockApi) === true;
     }
 
-    /** Core's Cmd/Ctrl+Enter hook. A spec without it gets its Enter hook, as before. Only a real `true` counts. */
+    /** Core's Cmd/Ctrl+Enter hook. Only a real `true` counts. */
     public onNavigationActivate(event: KeyboardEvent): boolean {
-      const hook = spec.onNavigationActivate ?? spec.onNavigationEnter;
+      if (spec.onNavigationActivate !== undefined) {
+        const handled: unknown = spec.onNavigationActivate(event, this.blockApi);
 
-      return hook?.(event, this.blockApi) === true;
+        return handled === true;
+      }
+
+      // Same rule as in core for a tool without this hook: `onNavigationEnter` opens an editor.
+      return !this.readOnlyRef.value && this.onNavigationEnter(event);
     }
 
     /** Core's Space hook. Only a real `true` counts. */

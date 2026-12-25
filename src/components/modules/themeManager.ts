@@ -10,11 +10,15 @@ const ATTR = 'data-blok-theme';
  */
 const state = { activeInstances: 0 };
 
+/** The open editors with a mode of their own. The page shows the last one. */
+const ownModes = new Map<ThemeManager, Exclude<ThemeMode, 'auto'>>();
+
 /**
  * Reset the instance counter. Exported for testing only.
  */
 export function resetActiveInstances(): void {
   state.activeInstances = 0;
+  ownModes.clear();
 }
 
 /**
@@ -27,6 +31,8 @@ export class ThemeManager extends Module {
   private mode: ThemeMode = 'auto';
   private resolved: ResolvedTheme = 'light';
   private mediaQuery: MediaQueryList | null = null;
+  /** Whether prepare() ran. A start that failed earlier must not take another editor off the shared count. */
+  private counted = false;
   private readonly onMediaChange = (e: MediaQueryListEvent): void => {
     const newResolved: ResolvedTheme = e.matches ? 'dark' : 'light';
 
@@ -41,6 +47,7 @@ export class ThemeManager extends Module {
    */
   public prepare(): void {
     state.activeInstances++;
+    this.counted = true;
     this.mode = this.config.theme ?? 'auto';
     this.applyAttribute(false);
     this.resolved = this.deriveResolved();
@@ -92,7 +99,12 @@ export class ThemeManager extends Module {
    */
   public destroy(): void {
     this.removeMediaListener();
-    state.activeInstances--;
+    ownModes.delete(this);
+
+    if (this.counted) {
+      this.counted = false;
+      state.activeInstances--;
+    }
 
     if (state.activeInstances <= 0) {
       state.activeInstances = 0;
@@ -114,15 +126,31 @@ export class ThemeManager extends Module {
       return;
     }
 
-    if (this.mode === 'auto') {
-      if (state.activeInstances <= 1) {
-        this.removeAttribute();
-      }
-    } else {
+    const hadOwnMode = ownModes.delete(this);
+
+    if (this.mode !== 'auto') {
       if (!explicit && state.activeInstances > 1 && document.documentElement.hasAttribute(ATTR)) {
+        // It never showed, so it goes before the modes that did.
+        const shown = [...ownModes];
+
+        ownModes.clear();
+        ownModes.set(this, this.mode);
+        shown.forEach(([editor, mode]) => ownModes.set(editor, mode));
+
         return;
       }
+      ownModes.set(this, this.mode);
       document.documentElement.setAttribute(ATTR, this.mode);
+
+      return;
+    }
+
+    const last = [...ownModes.values()].pop();
+
+    if (state.activeInstances <= 1 || (hadOwnMode && last === undefined)) {
+      this.removeAttribute();
+    } else if (hadOwnMode && last !== undefined) {
+      document.documentElement.setAttribute(ATTR, last);
     }
   }
 

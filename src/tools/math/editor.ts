@@ -4,6 +4,7 @@ import { createPositionTracker } from '../../components/utils/popover/anchored-p
 import { IconReturn16 } from '../../components/icons';
 import { applyPrismHighlight, ensurePrismStyles } from '../code/prism-applier';
 import { tokenizePrism } from '../code/prism-loader';
+import { releasePrismStyles, retainPrismStyles } from '../code/prism-users';
 import { safeHref } from '../../shared/sanitize-url';
 import type { I18nInstance } from '../../components/utils/tools';
 
@@ -153,6 +154,7 @@ export const openMathEditor = (opts: OpenMathEditorOptions): MathEditorHandle =>
     tracker.detach();
     cardObserver?.disconnect();
     dialog.close();
+    releasePrismStyles(box);
     opts.onClose(reason);
   };
 
@@ -217,6 +219,7 @@ export const openMathEditor = (opts: OpenMathEditorOptions): MathEditorHandle =>
     if (box.innerHTML === `${html}\n`) {
       return;
     }
+    retainPrismStyles(box);
     ensurePrismStyles();
     applyPrismHighlight(box, html, 'latex');
     // The markup is the source alone: a source ending in a line break would pass for the sentinel.

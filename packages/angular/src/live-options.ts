@@ -53,23 +53,31 @@ export const LIVE_OPTION_KEYS: readonly LiveOptionKey[] = [
 /** Sends one value to the editor. Returns false when there was nothing to send. */
 type Push<Value> = (editor: Blok, value: Value, previous: Value) => boolean;
 
-/** An option with no value left alone: core has no "back to the default" call for it. */
-const whenDefined = <Value>(send: (editor: Blok, value: NonNullable<Value>) => void): Push<Value> =>
-  (editor, value) => {
-    if (value === undefined || value === null) {
+/**
+ * An option that was taken away goes back to the default of core. One that never
+ * had a value sends nothing, so it cannot undo what the host set through the editor.
+ * @param coreDefault - what core uses for an option that has no value
+ * @param send - hands the value to the editor
+ */
+const orDefault = <Value>(
+  coreDefault: NonNullable<Value>,
+  send: (editor: Blok, value: NonNullable<Value>) => void
+): Push<Value> =>
+  (editor, value, previous) => {
+    if ((value ?? previous ?? undefined) === undefined) {
       return false;
     }
-    send(editor, value);
+    send(editor, value ?? coreDefault);
 
     return true;
   };
 
 const PUSH: { readonly [Key in LiveOptionKey]: Push<LiveOptions[Key]> } = {
-  readOnly: (editor, value) => {
+  readOnly: (editor, value, previous) => {
     const { enabled, hideControls } = normalizeReadOnlyConfig(value);
 
-    // The boolean form takes one argument, so it never clears a hideControls set earlier.
-    if (typeof value === 'object' && value !== null) {
+    // Core keeps the last hideControls it got, so a plain boolean must reset it.
+    if ((typeof value === 'object' && value !== null) || normalizeReadOnlyConfig(previous).hideControls) {
       void editor.readOnly.set(enabled, { hideControls });
     } else {
       void editor.readOnly.set(enabled);
@@ -77,14 +85,30 @@ const PUSH: { readonly [Key in LiveOptionKey]: Push<LiveOptions[Key]> } = {
 
     return true;
   },
-  hideToolbar: whenDefined((editor, value) => editor.toolbar.setHidden(value)),
-  toolbarPosition: whenDefined((editor, value) => editor.toolbar.setPosition(value)),
-  inlineToolbar: whenDefined((editor, value) => editor.tools.setInlineToolbar(value)),
-  theme: whenDefined((editor, value) => editor.theme.set(value)),
-  contrast: whenDefined((editor, value) => editor.contrast.set(value)),
-  width: whenDefined((editor, value) => editor.width.set(value)),
-  placeholder: whenDefined((editor, value) => editor.placeholder.set(value)),
-  tokens: whenDefined((editor, value) => editor.tokens.set(value)),
+  hideToolbar: (editor, value, previous) => {
+    // A dropped option matters only while the toolbar is hidden.
+    if ((value ?? undefined) === undefined && previous !== true) {
+      return false;
+    }
+    editor.toolbar.setHidden(value ?? false);
+
+    return true;
+  },
+  toolbarPosition: orDefault<LiveOptions['toolbarPosition']>('left', (editor, value) => editor.toolbar.setPosition(value)),
+  inlineToolbar: orDefault<LiveOptions['inlineToolbar']>(true, (editor, value) => editor.tools.setInlineToolbar(value)),
+  theme: orDefault<LiveOptions['theme']>('auto', (editor, value) => editor.theme.set(value)),
+  contrast: orDefault<LiveOptions['contrast']>('auto', (editor, value) => editor.contrast.set(value)),
+  width: orDefault<LiveOptions['width']>('narrow', (editor, value) => editor.width.set(value)),
+  placeholder: (editor, value) => {
+    // Taken away, it keeps the last text: `set(false)` would blank the hint, not restore the default one.
+    if (value === undefined || value === null) {
+      return false;
+    }
+    editor.placeholder.set(value);
+
+    return true;
+  },
+  tokens: orDefault<LiveOptions['tokens']>({}, (editor, value) => editor.tokens.set(value)),
   i18n: (editor, value, previous) => {
     if (value === undefined && previous?.direction === undefined) {
       return false;
@@ -113,7 +137,8 @@ export class LiveOptionSync {
    * @param constructed - the config that editor was built from
    */
   public constructor(private readonly editor: Blok, constructed: Partial<BlokAngularConfig>) {
-    this.applied = clonePlain(readLiveOptions(constructed));
+    // The core constructor does not read `width`, so a new editor does not have it yet.
+    this.applied = { ...clonePlain(readLiveOptions(constructed)), width: undefined };
   }
 
   /**
@@ -159,9 +184,9 @@ const titleHooks = ({ pageTitle }: Partial<BlokAngularConfig>): TitleConfig =>
   typeof pageTitle === 'object' && pageTitle !== null ? pageTitle : {};
 
 /**
- * Hooks core reads once, wrapped to call the latest one. The theme and contrast
- * hooks are always installed, so the host can add one later. The others are
- * wrapped only when present now, because core acts on the presence of some.
+ * Hooks core reads once, wrapped to call the latest one. Most are always
+ * installed, so the host can add one later. `resolveUser`, `notifier` and
+ * `pageTitle` are wrapped only when present now, because core acts on their presence.
  * @param initial - the config the editor is built from
  * @param latest - reads the host's current config
  */
@@ -169,21 +194,19 @@ export const bindLatestHooks = (
   initial: Partial<BlokAngularConfig>,
   latest: () => Partial<BlokAngularConfig>
 ): Partial<BlokAngularConfig> => ({
-  ...(initial.onBeforePaste === undefined ? {} : {
-    onBeforePaste: (html): string | null => {
-      const hook = latest().onBeforePaste;
+  onBeforePaste: (html): string | null => {
+    const hook = latest().onBeforePaste;
 
-      return hook === undefined ? html : hook(html);
-    },
-  }),
-  ...(initial.onError === undefined ? {} : {
-    onError: (...args): void => latest().onError?.(...args),
-  }),
-  ...(initial.onImageFailure === undefined ? {} : {
-    onImageFailure: (...args): boolean | void => latest().onImageFailure?.(...args),
-  }),
+    return hook === undefined ? html : hook(html);
+  },
+  onError: (...args): void => latest().onError?.(...args),
+  onImageFailure: (...args): boolean | void => latest().onImageFailure?.(...args),
   ...(initial.resolveUser === undefined ? {} : {
     resolveUser: (id) => latest().resolveUser?.(id) ?? null,
+  }),
+  ...(initial.notifier === undefined ? {} : {
+    // Falls back to the first one: core cannot return to its own notifier.
+    notifier: (options): void => (latest().notifier ?? initial.notifier)?.(options),
   }),
   ...(initial.onReady === undefined ? {} : {
     onReady: (...args): void => latest().onReady?.(...args),

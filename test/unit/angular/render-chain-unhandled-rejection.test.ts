@@ -52,7 +52,10 @@ describe('BlokEditorComponent render chain', () => {
     editor.resolveReady();
     await settle(fixture);
 
-    editor.render.mockRejectedValue(new Error('render failed'));
+    const error = new Error('render failed');
+    const report = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    editor.render.mockRejectedValue(error);
 
     fixture.componentRef.setInput('data', doc('b'));
     await settle(fixture);
@@ -62,7 +65,44 @@ describe('BlokEditorComponent render chain', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(unhandled).toEqual([]);
+    expect(report.mock.calls).toEqual([['[Blok] Rendering `data` failed.', error]]);
     expect(editor.render).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['the component is destroyed', (fixture: ComponentFixture<BlokEditorComponent>): void => fixture.destroy()],
+    ['a new editor replaces it', (fixture: ComponentFixture<BlokEditorComponent>): void => {
+      fixture.componentRef.setInput('recreateKey', 'next');
+      fixture.detectChanges();
+    }],
+  ])('does not report a render that fails after %s', async (_when, end) => {
+    const fixture = TestBed.createComponent(BlokEditorComponent);
+
+    fixture.componentRef.setInput('data', doc('a'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const editor = blokRegistry.last;
+
+    editor.resolveReady();
+    await settle(fixture);
+
+    const report = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let failRender = (_error: Error): void => undefined;
+
+    editor.render.mockImplementationOnce(() => new Promise<void>((_resolve, reject) => {
+      failRender = reject;
+    }));
+    fixture.componentRef.setInput('data', doc('b'));
+    await settle(fixture);
+    expect(editor.render).toHaveBeenCalledTimes(1);
+
+    end(fixture);
+    failRender(new Error('editor is gone'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(report).not.toHaveBeenCalled();
+    expect(unhandled).toEqual([]);
   });
 
   it('still renders the next data change after a failed one', async () => {

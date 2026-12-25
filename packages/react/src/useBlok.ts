@@ -12,7 +12,7 @@ import {
 } from './block-portal-registry';
 import { setRegistry, removeRegistry } from './registry-map';
 import { setContentBaseline, removeContentBaseline } from './content-baseline-map';
-import { bindLiveToolConfigFunctions, buildLiveBlockConfig } from './live-tool-config';
+import { bindLiveToolConfigFunctions, buildLiveBlockConfig, toolConfigOf } from './live-tool-config';
 import {
   createEmittedEchoWindow,
   equalsOutputData,
@@ -20,6 +20,7 @@ import {
   toRenderableData,
 } from '@bloklabs/core/adapters';
 import type { Blok, LiveHandlers, OutputData, TitleConfig } from '@/types';
+import type { ToolboxConfig, ToolboxConfigEntry } from '@/types/tools';
 import { insideReactEffect } from './effect-scope';
 import { equalsLiveConfig } from './live-config-equal';
 import type { UseBlokConfig } from './types';
@@ -31,6 +32,10 @@ import type { UseBlokConfig } from './types';
  */
 interface ConfigBox {
   current: UseBlokConfig;
+  /** The `deps` this box was made for. */
+  readonly deps: DependencyList | undefined;
+  /** The last `notifier` that was set. */
+  notifier?: UseBlokConfig['notifier'];
 }
 
 /** Content of an editor that React destroyed without `deps` changing. */
@@ -73,6 +78,42 @@ const swapsDocument = (old: ConfigBox, live: ConfigBox): boolean => {
   const { data } = live.current;
 
   return old !== live && data !== undefined && data !== null && !deepEqual(data, old.current.data);
+};
+
+/** What core uses for an option that has no value. */
+const CORE_DEFAULTS = {
+  hideToolbar: false,
+  toolbarPosition: 'left',
+  inlineToolbar: true,
+  theme: 'auto',
+  contrast: 'auto',
+  width: 'narrow',
+} as const satisfies Partial<UseBlokConfig>;
+
+type ResettableOption = keyof typeof CORE_DEFAULTS;
+
+const RESETTABLE_OPTIONS = Object.keys(CORE_DEFAULTS) as ResettableOption[];
+
+/**
+ * The value to send to the editor. An option that was taken away goes back to
+ * the default of core. One that never had a value sends nothing, so it cannot
+ * undo what the host set through the editor.
+ * @param sent - the options that have a value now; updated here
+ * @param key - the option
+ * @param value - its value in the latest render
+ */
+const valueToSend = <Key extends ResettableOption>(
+  sent: Set<ResettableOption>,
+  key: Key,
+  value: UseBlokConfig[Key]
+): UseBlokConfig[Key] | (typeof CORE_DEFAULTS)[Key] => {
+  if (value !== undefined) {
+    sent.add(key);
+
+    return value;
+  }
+
+  return sent.delete(key) ? CORE_DEFAULTS[key] : undefined;
 };
 
 /**
@@ -141,11 +182,45 @@ const portalToolboxOf = (
 };
 
 /**
- * Callbacks core takes from the config once, each calling the latest render's
- * function. `onError`, `onImageFailure` and `resolveUser` stay off the config
- * when the prop is omitted: core reads their presence.
+ * The toolbox setting core gets. Core reads the class for whatever a setting
+ * leaves out, and the class has no element title, so that one is added here.
  */
-const liveCallbacks = (box: ConfigBox): Partial<UseBlokConfig> => ({
+const toolboxFor = (
+  setting: unknown,
+  entry: unknown,
+  name: string,
+  registry: BlockPortalRegistry | null,
+  built: Map<string, unknown>
+): unknown => {
+  if (setting === undefined) {
+    return portalToolboxOf(entry, name, registry, built);
+  }
+
+  if (typeof setting !== 'object' || setting === null) {
+    return setting;
+  }
+
+  const portal = portalToolboxOf(entry, name, registry, built) as ToolboxConfig | undefined;
+  const withTitle = (own: ToolboxConfigEntry, titled: ToolboxConfigEntry | undefined): ToolboxConfigEntry =>
+    titled?.titleEl === undefined || own.title !== undefined || own.titleEl !== undefined || own.titleKey !== undefined
+      ? own
+      : { ...own, titleEl: titled.titleEl };
+  const own = setting as ToolboxConfig;
+
+  // Core merges two lists or two single entries. It takes a mixed setting as it is.
+  if (Array.isArray(own)) {
+    return Array.isArray(portal) ? own.map((item, index) => withTitle(item, portal[index])) : own;
+  }
+
+  return Array.isArray(portal) ? own : withTitle(own, portal);
+};
+
+/**
+ * Callbacks core takes from the config once, each calling the latest render's
+ * function. `resolveUser` and `notifier` turn a core default off, so they stay
+ * off the config when the prop is omitted.
+ */
+const liveCallbacks = (box: ConfigBox, { notifier, resolveUser }: UseBlokConfig): Partial<UseBlokConfig> => ({
   onThemeChange: (theme) => box.current.onThemeChange?.(theme),
   onContrastChange: (contrast) => box.current.onContrastChange?.(contrast),
   onBeforePaste: (html) => {
@@ -153,15 +228,28 @@ const liveCallbacks = (box: ConfigBox): Partial<UseBlokConfig> => ({
 
     return onBeforePaste === undefined ? html : onBeforePaste(html);
   },
-  ...(box.current.onError === undefined ? {} : {
-    onError: (error: Error, context: Parameters<NonNullable<UseBlokConfig['onError']>>[1]): void => box.current.onError?.(error, context),
+  onError: (error, context) => box.current.onError?.(error, context),
+  onImageFailure: (report) => box.current.onImageFailure?.(report),
+  ...(notifier === undefined ? {} : {
+    // Core has no toast of its own here, so a dropped prop keeps the last function.
+    notifier: (options: Parameters<NonNullable<UseBlokConfig['notifier']>>[0]): void => (box.notifier ?? notifier)(options),
   }),
-  ...(box.current.onImageFailure === undefined ? {} : {
-    onImageFailure: (report: Parameters<NonNullable<UseBlokConfig['onImageFailure']>>[0]): boolean | void => box.current.onImageFailure?.(report),
-  }),
-  ...(box.current.resolveUser === undefined ? {} : {
+  ...(resolveUser === undefined ? {} : {
     resolveUser: (id: string): ReturnType<NonNullable<UseBlokConfig['resolveUser']>> => box.current.resolveUser?.(id),
   }),
+});
+
+/**
+ * Which handlers core needs for this config. A handler that is present changes
+ * what core does, so an absent one must stay absent.
+ */
+const handlerPresenceOf = (config: UseBlokConfig): Record<keyof LiveHandlers, boolean> => ({
+  onChange: config.onChange !== undefined,
+  onSave: config.onSave !== undefined || config.onSaveWithKey !== undefined,
+  onEnter: config.onEnter !== undefined,
+  onSubmit: config.onSubmit !== undefined,
+  onBeforeRender: config.onBeforeRender !== undefined,
+  onAfterRender: config.onAfterRender !== undefined,
 });
 
 const injectPortalRegistry = (
@@ -193,10 +281,10 @@ const injectPortalRegistry = (
 
     // Undefined = no ReactElement titles, so the static string/`toolNames.*`
     // path is left untouched.
-    const portalToolbox = base.toolbox === undefined ? portalToolboxOf(entry, name, registry, portalToolboxes) : undefined;
+    const toolbox = toolboxFor(base.toolbox, entry, name, registry, portalToolboxes);
 
-    if (portalToolbox !== undefined) {
-      base.toolbox = portalToolbox;
+    if (toolbox !== undefined) {
+      base.toolbox = toolbox;
     }
 
     result[name] = base;
@@ -228,9 +316,10 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // A new box is created only when deps change (useMemo compares deps).
   // StrictMode re-runs see the SAME box. Deps changes produce a NEW box.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const box = useMemo<ConfigBox>(() => ({ current: config }), deps ?? []);
+  const box = useMemo<ConfigBox>(() => ({ current: config, deps }), deps ?? []);
 
   box.current = config;
+  box.notifier = config.notifier ?? box.notifier;
 
   const stateRef = useRef<EditorInstanceState>({
     editor: null,
@@ -297,6 +386,9 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // The tokens and i18n the live editor has, from its constructor or a later push.
   const appliedTokensRef = useRef<Record<string, string> | undefined>(config.style?.tokens);
   const appliedI18nRef = useRef<UseBlokConfig['i18n']>(config.i18n);
+  // What the live editor was last told: core keeps it, so a dropped prop must undo it.
+  const hidesControlsRef = useRef(false);
+  const sentOptionsRef = useRef<Set<ResettableOption>>(new Set());
   // Live block-config channel (see the sync effect below): the current editor's
   // portal registry, its construction-time wrapped tools (stable function
   // wrappers), and the last config pushed per tool name (dedupe baseline).
@@ -405,6 +497,8 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
     renderChainRef.current = Promise.resolve();
     appliedTokensRef.current = currentConfig.style?.tokens;
     appliedI18nRef.current = currentConfig.i18n;
+    hidesControlsRef.current = normalizeReadOnlyConfig(currentConfig.readOnly).hideControls;
+    sentOptionsRef.current = new Set(RESETTABLE_OPTIONS.filter((key) => currentConfig[key] !== undefined));
 
     // Per-editor portal registry for `createReactBlock` tools: injected into
     // each react-block tool's config (so the core-constructed tool can reach
@@ -442,19 +536,26 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
         box.current.onChange?.(...args);
       },
       onSave: (...args: Parameters<NonNullable<UseBlokConfig['onSave']>>): void => {
+        const [data] = args;
+
         // Record the editor's own serialized output as the rendered baseline so a
         // controlled consumer echoing it straight back into `data` is a no-op —
         // no redundant render(), no caret reset, no round-trip recursion.
         // An async save can land after `deps` built the next editor, whose
         // content it does not describe.
         if (state.editor === blok) {
-          lastRenderedDataRef.current = args[0];
-          echoWindowRef.current.record(args[0]);
+          lastRenderedDataRef.current = data;
+          echoWindowRef.current.record(data);
         }
         if (swapsDocument(box, liveBoxRef.current)) {
-          leftBehindRef.current = { content: args[0], seen: false };
+          leftBehindRef.current = { content: data, seen: false };
         }
-        box.current.onSave?.(...args);
+        // A throwing onSave must not cost the other handler its save.
+        try {
+          box.current.onSave?.(...args);
+        } finally {
+          box.current.onSaveWithKey?.({ data, recreateKey: box.deps });
+        }
       },
       // Forward the return value: it is the "handled" signal the core acts on.
       onEnter: (...args: Parameters<NonNullable<UseBlokConfig['onEnter']>>): boolean | void =>
@@ -478,14 +579,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
     // prop must leave the key absent. Attach only the wrappers whose prop the
     // consumer actually passed, and record what was installed so the effect
     // below can push later presence flips instead of recreating the editor.
-    const handlerPresence: Record<keyof LiveHandlers, boolean> = {
-      onChange: currentConfig.onChange !== undefined,
-      onSave: currentConfig.onSave !== undefined,
-      onEnter: currentConfig.onEnter !== undefined,
-      onSubmit: currentConfig.onSubmit !== undefined,
-      onBeforeRender: currentConfig.onBeforeRender !== undefined,
-      onAfterRender: currentConfig.onAfterRender !== undefined,
-    };
+    const handlerPresence = handlerPresenceOf(currentConfig);
 
     appliedHandlerPresenceRef.current = handlerPresence;
 
@@ -518,9 +612,11 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
         }
       : undefined;
 
+    // Core does not know this key: its save comes through onSave.
+    const { onSaveWithKey: _onSaveWithKey, ...coreConfig } = currentConfig;
     const blokConfig = {
-      ...currentConfig,
-      ...liveCallbacks(box),
+      ...coreConfig,
+      ...liveCallbacks(box, currentConfig),
       ...(restored === undefined ? {} : { data: restored }),
       ...(livePageTitle === undefined ? {} : { pageTitle: livePageTitle }),
       ...(liveTools === undefined ? {} : { tools: liveTools as UseBlokConfig['tools'] }),
@@ -620,15 +716,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
         continue;
       }
 
-      const latestConfig =
-        typeof entry === 'function' ? {} : ((entry as { config?: unknown }).config ?? {});
-      const wrappedEntry = wrappedTools?.[name];
-      const wrappedConfig =
-        wrappedEntry !== null && typeof wrappedEntry === 'object'
-          ? (wrappedEntry as { config?: unknown }).config
-          : undefined;
-
-      const candidate = buildLiveBlockConfig(wrappedConfig, latestConfig);
+      const candidate = buildLiveBlockConfig(toolConfigOf(wrappedTools?.[name]), toolConfigOf(entry));
       const pushed = pushedBlockConfigsRef.current.get(name);
 
       if (pushed !== undefined && equalsLiveConfig(candidate, pushed)) {
@@ -681,9 +769,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
       (state.editor as unknown as {
         tools?: { update: (toolName: string, config: Record<string, unknown>) => void };
       }).tools?.update(name, {
-        // Unset means the tool's own toolbox, and only this editor's portal
-        // toolbox carries its element titles.
-        toolbox: latest === undefined ? portalToolboxOf(entry, name, liveRegistryRef.current, portalToolboxesRef.current) : latest,
+        toolbox: toolboxFor(latest, entry, name, liveRegistryRef.current, portalToolboxesRef.current),
       });
     }
   });
@@ -715,13 +801,13 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
       return;
     }
 
-    const latest = box.current;
+    const latest = handlerPresenceOf(box.current);
     const applied = appliedHandlerPresenceRef.current;
     const diff: LiveHandlers = {};
     const changed: { value: boolean } = { value: false };
 
     const sync = <K extends keyof LiveHandlers>(key: K, write: (value: LiveHandlers[K]) => void): void => {
-      const present = latest[key] !== undefined;
+      const present = latest[key];
 
       if (present === applied[key]) {
         return;
@@ -758,8 +844,8 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
 
   // Reactive: readOnly (object form normalized so the effect deps are stable booleans).
   // The object form additionally syncs `hideControls` through the options
-  // parameter of `readOnly.set` — a plain boolean prop keeps the historical
-  // boolean-only call so it never overwrites a construction-time object form.
+  // parameter of `readOnly.set`. A plain boolean passes no options, unless the
+  // controls are hidden: core keeps the last `hideControls` it got.
   const readOnlyIsObjectForm = typeof config.readOnly === 'object' && config.readOnly !== null;
   const { enabled: readOnlyEnabled, hideControls: readOnlyHideControls } = normalizeReadOnlyConfig(config.readOnly);
   useEffect(() => {
@@ -767,8 +853,12 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
       return;
     }
 
+    const passesOptions = readOnlyIsObjectForm || hidesControlsRef.current;
+
+    hidesControlsRef.current = readOnlyHideControls;
+
     insideReactEffect(() => {
-      if (readOnlyIsObjectForm) {
+      if (passesOptions) {
         void editor.readOnly.set(readOnlyEnabled, { hideControls: readOnlyHideControls });
       } else {
         void editor.readOnly.set(readOnlyEnabled);
@@ -779,28 +869,34 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // Reactive: hideToolbar — `toolbar.setHidden` writes `config.hideToolbar`
   // (read live by the toolbar's open guards) AND toggles the wrapper's
   // toolbar-hidden attribute (the CSS hook that collapses the gutter), so a
-  // prop flip takes effect in place. Guarded on `undefined` so a consumer who
-  // never sets the prop gets no call at all (mirrors theme/width).
+  // prop flip takes effect in place.
   const { hideToolbar } = config;
   useEffect(() => {
-    if (editor === null || !drives(stateRef.current, editor) || hideToolbar === undefined) {
+    if (editor === null || !drives(stateRef.current, editor)) {
       return;
     }
-    editor.toolbar.setHidden(hideToolbar);
+    const next = valueToSend(sentOptionsRef.current, 'hideToolbar', hideToolbar);
+
+    if (next !== undefined) {
+      editor.toolbar.setHidden(next);
+    }
   }, [editor, hideToolbar]);
 
   // Reactive: toolbarPosition — `toolbar.setPosition` writes
   // `config.toolbarPosition` (read live by the layout paths CSS cannot mirror)
   // AND re-stamps the wrapper's toolbar-position attribute (the CSS hook that
   // swaps the gutter and the actions bar), so a prop flip moves the controls in
-  // place. Guarded on `undefined` so a consumer who never sets the prop gets no
-  // call at all (mirrors hideToolbar).
+  // place.
   const { toolbarPosition } = config;
   useEffect(() => {
-    if (editor === null || !drives(stateRef.current, editor) || toolbarPosition === undefined) {
+    if (editor === null || !drives(stateRef.current, editor)) {
       return;
     }
-    editor.toolbar.setPosition(toolbarPosition);
+    const next = valueToSend(sentOptionsRef.current, 'toolbarPosition', toolbarPosition);
+
+    if (next !== undefined) {
+      editor.toolbar.setPosition(next);
+    }
   }, [editor, toolbarPosition]);
 
   // Reactive: inlineToolbar — `tools.setInlineToolbar` re-assigns every block
@@ -811,10 +907,14 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   const { inlineToolbar } = config;
   const inlineToolbarKey = inlineToolbar === undefined ? undefined : JSON.stringify(inlineToolbar);
   useEffect(() => {
-    if (editor === null || !drives(stateRef.current, editor) || inlineToolbar === undefined) {
+    if (editor === null || !drives(stateRef.current, editor)) {
       return;
     }
-    editor.tools.setInlineToolbar(inlineToolbar);
+    const next = valueToSend(sentOptionsRef.current, 'inlineToolbar', inlineToolbar);
+
+    if (next !== undefined) {
+      editor.tools.setInlineToolbar(next);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- inlineToolbar is deliberately depped by CONTENT (inlineToolbarKey) so a re-created array literal with the same entries does not thrash the setter
   }, [editor, inlineToolbarKey]);
 
@@ -830,28 +930,40 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // Reactive: theme
   const { theme } = config;
   useEffect(() => {
-    if (editor === null || !drives(stateRef.current, editor) || theme === undefined) {
+    if (editor === null || !drives(stateRef.current, editor)) {
       return;
     }
-    editor.theme.set(theme);
+    const next = valueToSend(sentOptionsRef.current, 'theme', theme);
+
+    if (next !== undefined) {
+      editor.theme.set(next);
+    }
   }, [editor, theme]);
 
   // Reactive: contrast
   const { contrast } = config;
   useEffect(() => {
-    if (editor === null || !drives(stateRef.current, editor) || contrast === undefined) {
+    if (editor === null || !drives(stateRef.current, editor)) {
       return;
     }
-    editor.contrast.set(contrast);
+    const next = valueToSend(sentOptionsRef.current, 'contrast', contrast);
+
+    if (next !== undefined) {
+      editor.contrast.set(next);
+    }
   }, [editor, contrast]);
 
   // Reactive: width
   const { width } = config;
   useEffect(() => {
-    if (editor === null || !drives(stateRef.current, editor) || width === undefined) {
+    if (editor === null || !drives(stateRef.current, editor)) {
       return;
     }
-    editor.width.set(width);
+    const next = valueToSend(sentOptionsRef.current, 'width', width);
+
+    if (next !== undefined) {
+      editor.width.set(next);
+    }
   }, [editor, width]);
 
   // Reactive: style.tokens
@@ -863,7 +975,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // `tokens` is almost always a fresh object literal each render.
   const styleTokens = config.style?.tokens;
   useEffect(() => {
-    if (editor === null || !drives(stateRef.current, editor) || styleTokens === undefined) {
+    if (editor === null || !drives(stateRef.current, editor)) {
       return;
     }
 
@@ -872,7 +984,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
     }
 
     appliedTokensRef.current = styleTokens;
-    editor.tokens.set(styleTokens);
+    editor.tokens.set(styleTokens ?? {});
   }, [editor, styleTokens]);
 
   // Reactive: i18n
@@ -915,6 +1027,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // Reactive: placeholder
   const { placeholder } = config;
   useEffect(() => {
+    // Taken away, it keeps the last text: `set(false)` would blank the hint, not restore the default one.
     if (editor === null || !drives(stateRef.current, editor) || placeholder === undefined) {
       return;
     }
@@ -1054,10 +1167,13 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
             lastRenderedDataRef.current = data;
           }
         },
-        () => {
+        (error: unknown) => {
           // render failed: keep the last successful baseline so a later identical
           // or corrected `data` re-renders instead of being deduped. Owning the
           // rejection here also keeps it off the unhandled-rejection path.
+          if (drives(stateRef.current, editor)) {
+            console.error('[Blok] Rendering `data` failed.', error);
+          }
         }
       )
       .then(() => {

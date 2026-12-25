@@ -50,6 +50,40 @@ const data = ref<OutputData>();
 </template>
 ```
 
+### Switching documents
+
+An edit still unsaved at a document switch is saved after `docId` has changed. A handler that reads `docId` then writes the old document under the new id. A `:key` on `<BlokEditor>` alone does not help. Use one of these instead.
+
+Pass the document id as `recreate-key` and listen to `save-with-key`. It fires on every save and names the editor that saved:
+
+```vue
+<BlokEditor :recreate-key="docId" :data="docs[docId]" @save-with-key="onSaveWithKey" />
+```
+
+```ts
+import type { SavedWithKey } from '@bloklabs/vue';
+
+const onSaveWithKey = ({ data, recreateKey }: SavedWithKey) => put(String(recreateKey), data);
+```
+
+`useBlok` has the same callback in its config:
+
+```ts
+const editor = useBlok(() => ({ data: docs[docId.value], onSaveWithKey }), docId);
+```
+
+Or give each document its own `save` handler. It works with `:key` and with `:recreate-key`:
+
+```vue
+<BlokEditor :key="docId" :data="docs[docId]" :onSave="saveTo(docId)" />
+```
+
+```ts
+const saveTo = (id: string) => (data: OutputData) => put(id, data);
+```
+
+You need only one of them. If you use both, `save` runs first. `recreateKey` is `undefined` when the editor has no `recreate-key`. Vue does not show a component its own `:key`, so set `recreate-key` too if you use `:key` and need `recreateKey`.
+
 ## Page title
 
 `BlokTitle` puts the page title in a place you choose, such as above your own page metadata. The editor needs `pageTitle` set: `BlokTitle` only moves the title. When `BlokTitle` unmounts, the title goes back above the first block.
@@ -133,6 +167,9 @@ Any component inside the icon can call `useInlineTool()` for the same `active`, 
 - `useBlok(config, recreateKey?)` — the composable behind the component. Returns a `Ref<Blok | null>`.
 - `BlokContent` — the mount-point element, if you want to wire the composable yourself.
 - `BlokTitle` — places the page title in your own layout.
+- `Breadcrumbs` — the breadcrumb bar, kept in step with its props.
+- `useBlokReady(options?)` — a boolean ref: true once the editors on the page, or inside one element, are ready.
+- `useBlokInstance()` — the editor a component is rendered inside, as a ref. Use it in your own blocks.
 - `useBlocks(editor)` — a reactive snapshot of the block tree plus a manipulation API.
 - `createVueBlock` — author block tools as Vue components. See below.
 - `createVueInlineTool` / `useInlineTool` — author inline tools whose icon is drawn by Vue. See below.

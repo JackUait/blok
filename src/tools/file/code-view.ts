@@ -2,6 +2,7 @@ import { IconCopy16 } from '../../components/icons';
 import { measureLineRows, rowHeight } from '../code/line-geometry';
 import { applyPrismHighlight } from '../code/prism-applier';
 import { isHighlightable, tokenizePrism } from '../code/prism-loader';
+import { releasePrismStyles, retainPrismStyles } from '../code/prism-users';
 import { humanFileSize } from './format';
 import { barButton, barSpacer, barText, buildBar, copyButton, type PreviewChrome } from './preview-chrome';
 import { counted } from './preview-labels';
@@ -234,7 +235,10 @@ export async function renderCode(chrome: PreviewChrome, text: string, lang: stri
 
   if (isHighlightable(lang)) {
     const html = await tokenizePrism(text, lang);
-    if (html !== null) {
+    // Closed while tokenizing: the colors would stay on the page with nobody to release them.
+    if (html !== null && !chrome.isClosed()) {
+      retainPrismStyles(chrome);
+      chrome.onRelease(() => releasePrismStyles(chrome));
       applyPrismHighlight(code, html, lang);
     }
   }

@@ -64,6 +64,43 @@ describe('Breadcrumbs (React)', () => {
     expect(host().querySelector('nav')).toBe(nav);
   });
 
+  it('draws a trail array that was edited in place', () => {
+    const trail = [page('Home')];
+    const { rerender } = render(<Breadcrumbs data-testid="crumbs" trail={trail} />);
+
+    trail.push(page('Ideas'));
+    rerender(<Breadcrumbs data-testid="crumbs" trail={trail} />);
+    expect(crumbTexts()).toEqual(['Home', 'Ideas']);
+
+    trail[1].title = 'Plans';
+    rerender(<Breadcrumbs data-testid="crumbs" trail={trail} />);
+    expect(crumbTexts()).toEqual(['Home', 'Plans']);
+  });
+
+  it('draws a new array whose page objects were renamed in place', () => {
+    class PageModel implements PageSearchResult {
+      public pageId = 'home';
+      public title = 'Home';
+    }
+    const model = new PageModel();
+    const { rerender } = render(<Breadcrumbs data-testid="crumbs" trail={[model]} />);
+
+    model.title = 'Start';
+    rerender(<Breadcrumbs data-testid="crumbs" trail={[model]} />);
+
+    expect(crumbTexts()).toEqual(['Start']);
+  });
+
+  it('draws pages that point back at their parent', () => {
+    const home = { ...page('Home'), children: [] as PageSearchResult[] };
+    const plans = { ...page('Plans'), parent: home };
+
+    home.children.push(plans);
+    render(<Breadcrumbs data-testid="crumbs" trail={[home, plans]} />);
+
+    expect(crumbTexts()).toEqual(['Home', 'Plans']);
+  });
+
   it('reads a function trail once on mount', async () => {
     const trail = vi.fn(() => [page('Home')]);
 

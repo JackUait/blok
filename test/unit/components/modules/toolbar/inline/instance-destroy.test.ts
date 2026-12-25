@@ -20,6 +20,7 @@ vi.mock('../../../../../../src/components/modules/toolbar/inline/lifecycle-manag
     isInitialized = true;
     markInitialized = vi.fn();
     schedule = vi.fn();
+    destroy = vi.fn();
   },
 }));
 

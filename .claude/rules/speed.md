@@ -8,7 +8,7 @@ paths:
 ### Speed rules
 Every action must be fast in a heavy document, not only on a demo page (USER, 2026-12-24). Measure at 4,000 blocks.
 
-**The limit (USER, 2026-12-26):** any action takes 80 ms or less. Only heavy work on 1,000 or more elements may take up to 250 ms: pasting, deleting, duplicating, moving or converting them, or loading the document. Selecting, navigating, coloring, formatting, applying a rule and opening a menu get 80 ms at any size. So does an action on one block in a long document.
+**The limit (USER, 2026-12-26):** any action takes 80 ms or less. Only heavy work on 1,000 or more elements may take up to 200 ms: pasting, deleting, duplicating, moving or converting them, or loading the document. Selecting, navigating, coloring, formatting, applying a rule and opening a menu get 80 ms at any size. So does an action on one block in a long document.
 
 **120 FPS (USER, 2026-12-26):** only where something on screen has to keep up with a moving hand or a held key. In a heavy document each frame has 8.3 ms for script, style and layout together. This covers:
 - typing, held Backspace and held arrow keys in text;

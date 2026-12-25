@@ -186,6 +186,7 @@ describe('InlineToolbar (mutation coverage)', () => {
     popoverHolder.factory = defaultPopoverStub;
 
     uiWrapper = document.createElement('div');
+    uiWrapper.setAttribute(DATA_ATTR.editor, '');
     redactor = document.createElement('div');
     redactor.setAttribute(DATA_ATTR.redactor, '');
     blockHolder = document.createElement('div');
@@ -218,6 +219,7 @@ describe('InlineToolbar (mutation coverage)', () => {
         contentRect: new DOMRect(0, 0, 1000, 600),
       },
       Toolbar: { hideBlockActions },
+      BlockSelection: { anyBlockSelected: false },
       CrossBlockSelection: { textSelection: null },
       Tools: {
         inlineTools: registeredInlineTools,
@@ -379,6 +381,27 @@ describe('InlineToolbar (mutation coverage)', () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyB', metaKey: true, bubbles: true }));
 
       expect(applyShortcut).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('format keys while the toolbar is open', () => {
+    const pressBold = (): boolean => {
+      const event = new KeyboardEvent('keydown', { code: 'KeyB', metaKey: true, bubbles: true, cancelable: true });
+
+      document.dispatchEvent(event);
+
+      return event.defaultPrevented;
+    };
+
+    it('takes the key with the caret outside the text only while it is open', async () => {
+      await toolbar.tryToShow();
+      window.getSelection()?.removeAllRanges();
+      expect(toolbar.opened).toBe(true);
+      expect(pressBold()).toBe(true);
+
+      toolbar.close();
+      window.getSelection()?.removeAllRanges();
+      expect(pressBold()).toBe(false);
     });
   });
 

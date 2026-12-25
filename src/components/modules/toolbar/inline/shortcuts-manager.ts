@@ -28,6 +28,12 @@ export class InlineShortcutManager {
   private onShortcutPressed: (toolName: string) => Promise<void>;
 
   /**
+   * Tells whether the inline toolbar is open. The toolbar owns this manager,
+   * and its modules do not include the toolbar itself.
+   */
+  private isToolbarOpened: () => boolean;
+
+  /**
    * Map of tool name to shortcut string for registered shortcuts
    */
   private registeredShortcuts: Map<string, string> = new Map();
@@ -44,9 +50,11 @@ export class InlineShortcutManager {
 
   constructor(
     getBlok: () => BlokModules,
-    onShortcutPressed: (toolName: string) => Promise<void>
+    onShortcutPressed: (toolName: string) => Promise<void>,
+    isToolbarOpened: () => boolean
   ) {
     this.getBlok = getBlok;
+    this.isToolbarOpened = isToolbarOpened;
     this.onShortcutPressed = onShortcutPressed;
   }
 
@@ -182,7 +190,7 @@ export class InlineShortcutManager {
         if (isInsideKeyboardOwner(event.target) || isInsideKeyboardOwner(anchorElement)) {
           return;
         }
-        const { BlockManager, BlockSelection, InlineToolbar, Tools } = this.getBlok();
+        const { BlockManager, BlockSelection, Tools } = this.getBlok();
 
         // Whole blocks have no text range to format: selection-format handles their mark keys.
         if (BlockSelection.anyBlockSelected) {
@@ -199,7 +207,7 @@ export class InlineShortcutManager {
         // selection when a field outside takes the focus, so the field comes first.
         const textPlace = Dom.isNativeInput(event.target) ? event.target : anchorElement;
 
-        if (!InlineToolbar.opened && !textPlace?.closest(createSelector(DATA_ATTR.editor))) {
+        if (!this.isToolbarOpened() && !textPlace?.closest(createSelector(DATA_ATTR.editor))) {
           return;
         }
         const block = BlockManager.currentBlock

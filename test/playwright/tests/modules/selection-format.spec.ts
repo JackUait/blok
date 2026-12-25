@@ -413,7 +413,7 @@ test.describe('modules/selection-format: format shortcuts act on every selected 
       });
       await page.keyboard.press(key);
 
-      return await page.locator('html').getAttribute('data-key-taken') === 'true';
+      return await page.evaluate(() => document.documentElement.getAttribute('data-key-taken')) === 'true';
     };
 
     for (const key of [`${MOD}+k`, `${MOD}+Shift+e`]) {
@@ -471,6 +471,7 @@ test.describe('modules/selection-format: format shortcuts act on every selected 
     test('Cmd+K on selected text still opens the link menu', async ({ page }) => {
       await createBlok(page, TEXTS);
       await page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`).first().dblclick();
+      await expect(page.getByTestId('inline-toolbar')).toBeVisible();
 
       expect(await isTaken(page, `${MOD}+k`)).toBe(true);
       await expect(page.locator(LINK_INPUT)).toBeVisible();

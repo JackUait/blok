@@ -61,7 +61,6 @@ interface BlokHost {
     getBlockByChildNode: (node: Node) => unknown;
   };
   BlockSelection: { anyBlockSelected: boolean };
-  InlineToolbar: { opened: boolean };
 }
 
 const createAdapter = (options: {
@@ -94,12 +93,12 @@ const createHost = (options: {
     getBlockByChildNode: () => undefined,
   },
   BlockSelection: { anyBlockSelected: false },
-  InlineToolbar: { opened: false },
 });
 
 const managers: InlineShortcutManager[] = [];
 let windowErrors: string[] = [];
 let onShortcutPressed: ReturnType<typeof vi.fn>;
+let toolbarOpened = false;
 
 const recordError = (event: ErrorEvent): void => {
   windowErrors.push(event.message);
@@ -111,7 +110,7 @@ const recordError = (event: ErrorEvent): void => {
  */
 const createManager = (host: BlokHost): InlineShortcutManager => {
   const getBlok = (): BlokModules => host as unknown as BlokModules;
-  const manager = new InlineShortcutManager(getBlok, onShortcutPressed as (name: string) => Promise<void>);
+  const manager = new InlineShortcutManager(getBlok, onShortcutPressed as (name: string) => Promise<void>, () => toolbarOpened);
 
   managers.push(manager);
 
@@ -173,6 +172,7 @@ const placeCaret = (): void => {
 beforeEach(() => {
   vi.clearAllMocks();
   windowErrors = [];
+  toolbarOpened = false;
   onShortcutPressed = vi.fn(() => Promise.resolve());
   window.addEventListener('error', recordError);
   placeCaret();
@@ -357,7 +357,7 @@ describe('InlineShortcutManager — missing modules', () => {
     getBlok.mockImplementationOnce(() => ({ ...host,
       Tools: undefined }) as unknown as BlokModules);
 
-    const manager = new InlineShortcutManager(getBlok, onShortcutPressed as (name: string) => Promise<void>);
+    const manager = new InlineShortcutManager(getBlok, onShortcutPressed as (name: string) => Promise<void>, () => toolbarOpened);
 
     managers.push(manager);
     manager.tryRegisterShortcuts();
@@ -423,7 +423,7 @@ describe('InlineShortcutManager — missing modules', () => {
 
     getBlok.mockImplementationOnce(() => host as unknown as BlokModules);
 
-    const manager = new InlineShortcutManager(getBlok, onShortcutPressed as (name: string) => Promise<void>);
+    const manager = new InlineShortcutManager(getBlok, onShortcutPressed as (name: string) => Promise<void>, () => toolbarOpened);
 
     managers.push(manager);
 
@@ -594,10 +594,9 @@ describe('InlineShortcutManager — no text to act on', () => {
   });
 
   it('keeps the key while its own menu is open, whose field holds the caret', () => {
-    const host = setup();
-
+    setup();
     window.getSelection()?.removeAllRanges();
-    host.InlineToolbar.opened = true;
+    toolbarOpened = true;
 
     expect(pressLink()).toBe(true);
     expect(onShortcutPressed).toHaveBeenCalledWith('link');

@@ -30,7 +30,7 @@ import { modificationsObserverBatchTimeout } from '../../../../../src/components
  */
 
 interface BlockManagerPrivateAccess {
-  yjsSync: { isSyncingFromYjs: boolean; isMaterializing: (block: Block) => boolean };
+  yjsSync: { isSyncingFromYjs: boolean; isMaterializing: (block: Block) => boolean; settleMaterialization: (blockId: string) => void };
   repository: BlockRepository;
   blockDidMutated: (mutationType: string, block: unknown, detail: Record<string, unknown>) => unknown;
 }
@@ -112,7 +112,7 @@ const createHarness = (seed: SeedBlock[]): Harness => {
 
   const priv = blockManager as unknown as BlockManagerPrivateAccess;
 
-  priv.yjsSync = { isSyncingFromYjs: false, isMaterializing: (): boolean => false };
+  priv.yjsSync = { isSyncingFromYjs: false, isMaterializing: (): boolean => false, settleMaterialization: (): void => undefined };
 
   const workingArea = document.createElement('div');
 
@@ -210,6 +210,20 @@ const createHarness = (seed: SeedBlock[]): Harness => {
     },
   };
 };
+
+/** The write path catches its own errors and only logs them, so a broken double stays green. */
+const loggedErrors: unknown[][] = [];
+
+beforeEach(() => {
+  loggedErrors.length = 0;
+  vi.spyOn(console, 'error').mockImplementation((...args) => {
+    loggedErrors.push(args);
+  });
+});
+
+afterEach(() => {
+  expect(loggedErrors).toEqual([]);
+});
 
 describe('full-save flush prunes dropped top-level data keys', () => {
   beforeEach(() => {

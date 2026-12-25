@@ -6,6 +6,7 @@ import type { I18nDictionary } from '../../../types/configs';
 import { analyzeDataFormat, expandToHierarchical, collapseToLegacy } from '../../../src/components/utils/data-model-transform';
 import type { OutputBlockData } from '../../../types';
 import { REPARENT_IN_PLACE } from '../../../src/components/utils/index-move-neighbours';
+import '../helpers/editor-color-picker';
 
 /**
  * Creates a mock API object for testing with custom dictionary

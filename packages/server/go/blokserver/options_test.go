@@ -180,6 +180,8 @@ func TestDefaultOptionsMatchTheCSharpDefaults(t *testing.T) {
 	}
 	got := fromCSharp(t, defaults)
 	want := DefaultOptions()
+	// Only in Go. TestReplayMemoryIsTheHostsToSet has its default.
+	want.CollabReplayMemoryBytes = nil
 	// An empty list or map in C# is nil in Go.
 	for _, o := range []*Options{&got, &want} {
 		if len(o.AllowedOrigins) == 0 {
@@ -214,5 +216,25 @@ func TestTheZeroOptionsAreTheCSharpDefaults(t *testing.T) {
 	off := Options{CollabKeepAliveInterval: new(time.Duration(0))}
 	if resolved := off.resolve(); resolved.CollabKeepAliveInterval != 0 {
 		t.Fatalf("an explicit 0 became %v", resolved.CollabKeepAliveInterval)
+	}
+}
+
+func TestReplayMemoryIsTheHostsToSet(t *testing.T) {
+	for name, c := range map[string]struct {
+		set  *int64
+		want int64
+	}{"not set": {nil, 64 << 20}, "larger": {new(int64(192 << 20)), 192 << 20}, "off": {new(int64(0)), 0}} {
+		o := Options{CollabReplayMemoryBytes: c.set}
+		resolved := o.resolve()
+		if got := resolved.roomOptions(time.Now).ReplayMemoryBytes; got != c.want {
+			t.Errorf("%s: %d, want %d", name, got, c.want)
+		}
+		if err := o.Validate(); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	err := (&Options{CollabReplayMemoryBytes: new(int64(-1))}).Validate()
+	if want := "CollabReplayMemoryBytes must be zero (off) or greater (got -1)"; err == nil || err.Error() != want {
+		t.Errorf("%v, want %s", err, want)
 	}
 }

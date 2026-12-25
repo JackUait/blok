@@ -62,7 +62,7 @@
 }
 [data-blok-page-icon-row][data-has-icon] {
   min-height: 0;
-  margin-block: calc(var(--blok-space-4) - var(--_blok-page-icon-overhang)) 0;
+  margin-block: calc(var(--blok-space-4) - var(--_blok-page-icon-overhang)) var(--blok-space-1);
 }
 [data-blok-page-header]:has(> [data-blok-page-cover]) > [data-blok-page-icon-row][data-has-icon] {
   margin-block-start: calc((var(--blok-space-2) + var(--_blok-cover-icon-overlap) + var(--_blok-page-icon-overhang)) * -1);
@@ -71,7 +71,7 @@
 [data-blok-page-icon-row] > [data-blok-page-icon] {
   position: relative;
   margin-inline-end: calc(100% - var(--blok-page-icon-box) + var(--_blok-page-icon-overhang));
-  margin-block-end: calc(var(--blok-space-3) - var(--_blok-page-icon-overhang));
+  margin-block-end: calc(var(--blok-space-2) - var(--_blok-page-icon-overhang));
 }
 
 [data-blok-page-icon] {
@@ -193,13 +193,13 @@
   [data-blok-page-title] { --blok-page-title-size: var(--blok-phone-page-title); }
 }
 
-/* Page cover (TitleConfig.cover). Notion: the full frame width, 280 tall (a page cover;
+/* Page cover (TitleConfig.cover). Notion: the full frame width, 30% of the window up to 280 tall (a page cover;
    a database peek's is 143.4),
    under the top bar, no motion when it comes or goes. The strip cancels the
    header's gutter padding so it spans the whole header. */
 [data-blok-page-cover] {
   position: relative;
-  block-size: 280px;
+  block-size: min(30vh, 280px);
   margin-inline: calc(var(--blok-editor-gutter-start, 0px) * -1) calc(var(--blok-editor-gutter-end, 0px) * -1);
   margin-block-end: var(--blok-space-2);
   overflow: hidden;

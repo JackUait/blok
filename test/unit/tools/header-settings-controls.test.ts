@@ -4,6 +4,7 @@ import type { API, BlockAPI } from '../../../types';
 import type { MenuConfigItem } from '../../../types/tools';
 import { PopoverDesktop } from '../../../src/components/utils/popover';
 import { createMemoryViewState } from '../../helpers/view-state';
+import '../helpers/editor-color-picker';
 
 const popovers: PopoverDesktop[] = [];
 

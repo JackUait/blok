@@ -11,6 +11,7 @@ import type { ToggleItemData } from '../../../../src/tools/toggle/types';
 import { blockFillVar, colorVarName } from '../../../../src/components/shared/color-presets';
 import { TOGGLE_ATTR } from '../../../../src/tools/toggle/constants';
 import { createMemoryViewState } from '../../../helpers/view-state';
+import '../../helpers/editor-color-picker';
 
 const createApi = (): API => ({
   i18n: { t: (key: string) => key, has: () => false },

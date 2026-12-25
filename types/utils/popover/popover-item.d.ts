@@ -289,6 +289,12 @@ export interface PopoverItemDefaultBaseParams {
   searchSuffix?: string;
 
   /**
+   * Leaves the row out of the submenu it belongs to; the search of the menu
+   * above still finds it. A phone's menu has no search, so it lists the row.
+   */
+  searchOnly?: boolean;
+
+  /**
    * True if item should be highlighted as active
    */
   isActive?: boolean | (() => boolean);

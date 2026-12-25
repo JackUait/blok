@@ -13,8 +13,9 @@ import type { MenuConfig } from '../../../types/tools';
 import { PopoverItemType } from '@/types/utils/popover/popover-item-type';
 import { DATA_ATTR } from '../constants/data-attributes';
 import { IconPaintRoller20 } from '../icons';
-import { createColorPicker, formatSwatchLabel, getActivePresets } from './color-picker';
+import { formatSwatchLabel, getActivePresets } from './color-swatches';
 import { lazyColorPicker } from './lazy-color-picker';
+import { providedColorPicker } from './provided-color-picker';
 import { COLOR_PRESETS, COLOR_PRESETS_DARK, blockFillVar, colorVarName } from './color-presets';
 import { rememberColor } from './last-used-color';
 
@@ -196,11 +197,17 @@ const presetNameFromCss = (color: string, field: 'text' | 'bg'): string | undefi
  * Build the single "Color" block-settings entry: a submenu hosting the shared
  * tabbed (Text color / Background) swatch picker used by the marker and
  * table cells — mirroring Notion's block color menu. Spread the result into a
- * tool's `renderSettings()` output.
+ * tool's `renderSettings()` output. It is empty where no editor gave a picker.
  * @param options - data, i18n and the persistence callback
  */
 export const buildBlockColorTunes = (options: BlockColorTuneOptions): MenuConfig => {
   const { data, i18n, onPick } = options;
+  const createColorPicker = providedColorPicker();
+
+  if (createColorPicker === null) {
+    return [];
+  }
+
   const activePresets = getActivePresets();
 
   const cssFor = (name: string | undefined, field: 'text' | 'bg'): string | null => {
@@ -214,6 +221,7 @@ export const buildBlockColorTunes = (options: BlockColorTuneOptions): MenuConfig
   const handle = lazyColorPicker(() => createColorPicker({
     i18n,
     testIdPrefix: 'block-color',
+    layout: 'list',
     modes: [
       { key: 'textColor', labelKey: 'tools.marker.textColor', presetField: 'text' },
       { key: 'backgroundColor', labelKey: 'tools.marker.background', presetField: 'bg' },

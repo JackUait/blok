@@ -36,7 +36,7 @@ for (const width of [1280, 390]) {
       await expect(page.getByRole('heading', { name: 'Keep this anchor', level: 4 })).toHaveAttribute('id', 'keep-anchor');
     });
 
-    test('conversion lists every heading as a stacked row, with no search field', async ({ page }) => {
+    test('conversion lists heading levels 1 to 4 as stacked rows, with no search field', async ({ page }) => {
       const paragraph = page.getByTestId('block-wrapper').filter({ hasText: 'Choose a new shape.' })
         .locator('[contenteditable="true"]');
 
@@ -46,10 +46,15 @@ for (const width of [1280, 390]) {
 
       await expect(menu).toBeVisible();
       await expect(menu).toHaveCSS('transform', 'none');
-      const names = [1, 2, 3, 4, 5, 6].flatMap(level => [`Heading ${level}`, `Toggle heading ${level}`]);
+      const named = (levels: number[]): string[] => levels.flatMap(level => [`Heading ${level}`, `Toggle heading ${level}`]);
+      const names = named([1, 2, 3, 4]);
 
       for (const name of names) {
         await expect(menu.getByRole('menuitem', { name, exact: true })).toBeVisible();
+      }
+      // Only a search finds these levels, and this list has none.
+      for (const name of named([5, 6])) {
+        await expect(menu.getByRole('menuitem', { name, exact: true })).toHaveCount(0);
       }
       await expect(menu.getByRole('tab', { includeHidden: true })).toHaveCount(0);
       const rows = await menu.locator('[data-blok-convert-item]').evaluateAll(elements => elements.map(element => {

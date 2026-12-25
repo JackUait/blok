@@ -161,6 +161,7 @@ import { DatabaseFileDrop } from './database-file-drop';
 import type { FileDropPlace } from './database-file-drop';
 import type { MenuConfigItem } from '../../../types/tools/menu-config';
 import { databasePageHost, movedDatabases, rowMoveHost, subtreeOf } from '../page/database-page-move';
+import { discardPage } from '../page/turn-into-page';
 import type { PagePicker } from '../page/page-picker';
 import { menuFrom, openMovePicker, pointerFrom, type MovePickerFrom } from './database-move-picker';
 import { createdId } from '../page/page-values';
@@ -1377,7 +1378,7 @@ export class DatabaseTool implements BlockTool {
     };
 
     if (source.rowId === null) {
-      // The title may be mounted outside the editor; then the page reads "Untitled".
+      // The title may be mounted outside the editor; then the page reads "New page".
       const title = root.querySelector(`[${DATA_ATTR.pageTitle}]`)?.textContent?.trim() ?? '';
 
       return {
@@ -1897,7 +1898,7 @@ export class DatabaseTool implements BlockTool {
   /** The databases a linked view can show, each with the page it sits on. */
   private pickerSources(): LinkedPickerSource[] {
     const root = this.element?.closest<HTMLElement>(`[${DATA_ATTR.editor}]`) ?? null;
-    // The title may be mounted outside the editor; then the page reads "Untitled".
+    // The title may be mounted outside the editor; then the page reads "New page".
     const pageTitle = root?.querySelector(`[${DATA_ATTR.pageTitle}]`)?.textContent?.trim() ?? '';
     const untitled = this.api.i18n.t('tools.database.relationUntitled');
 
@@ -3096,7 +3097,11 @@ export class DatabaseTool implements BlockTool {
 
     if (pageId === null) return;
     // The save and the host were async: the database may be gone or locked by now.
-    if (this.destroyed || this.readOnly || this.api.blocks.getById(id) === null) return;
+    if (this.destroyed || this.readOnly || this.api.blocks.getById(id) === null) {
+      await discardPage(host.config, pageId);
+
+      return;
+    }
     this.inOneStep(() => {
       // research-live-notion.md §4: the new link row stays selected.
       this.api.blocks.insertAt(host.name, { pageId, kind: 'database' }, { position: { before: id }, select: true });
@@ -10429,7 +10434,9 @@ export class DatabaseTool implements BlockTool {
     if (this.source !== undefined || this.destroyed) return;
     const link = readRowPageHash();
     const drawer = this.cardDrawer;
-    const shownFull = drawer?.isOpen === true && drawer.openMode === 'full' ? drawer.openRowId : null;
+    // Asked first, so the close below does not step back once more.
+    const tookBack = drawer?.tookBack() === true;
+    const shownFull = drawer?.isOpen === true && (tookBack || drawer.inPlace || drawer.openMode === 'full') ? drawer.openRowId : null;
     const wanted = link?.full === true && this.model.getRow(link.rowId) !== undefined ? link.rowId : null;
 
     if (shownFull === wanted) return;
@@ -12192,6 +12199,7 @@ export class DatabaseTool implements BlockTool {
         },
         peekHost: () => this.element?.closest<HTMLElement>(`[${DATA_ATTR.editor}]`) ?? null,
         peekPush: () => peekPushOf(this.config.peekPush),
+        phoneRowPage: this.config.phoneRowPage,
         onPageLayoutChange: (edit, visibility, tabs) => {
           if (this.readOnly || this.structureLocked()) return;
           this.applyPageLayout(edit, visibility, tabs);

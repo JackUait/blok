@@ -102,7 +102,7 @@ export const tableGrip = async (page: Page, axis: 'row' | 'col'): Promise<Locato
   return openedPopover(page);
 };
 
-/** A shared color picker (block menu Color, inline color): two columns of tile rows. */
+/** A shared color picker with named rows. The table's has two columns, the block menu's one. */
 export const colorPicker = (prefix: string): MenuParts => ({
   rows: `[data-blok-testid="${prefix}-picker"] [data-blok-testid="${prefix}-title"] + div > button`,
   icon: `:scope > [data-blok-testid="${prefix}-tile"]`,

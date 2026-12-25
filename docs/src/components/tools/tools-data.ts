@@ -449,6 +449,13 @@ const editor = new Blok({
           'How far the page moves aside when a row opens in a side peek, in px. The page keeps its width. The part the peek still covers scrolls sideways.\n\n`\'all\'` moves it as far as the window allows. People using the editor cannot change it.',
       },
       {
+        option: 'phoneRowPage',
+        type: "'window' | 'page'",
+        default: "'window'",
+        description:
+          'Where a row\'s page opens on a phone, up to 650px wide.\n\n`\'window\'` lays it over the whole window. `\'page\'` puts it in the place of the blocks, so the bars of your app stay around it.',
+      },
+      {
         option: 'openFullPage',
         type: '(input: { databaseId: string; viewId: string }) => void',
         default: 'undefined',
@@ -1210,6 +1217,20 @@ const editor = new Blok({
         default: 'false',
         description:
           'Offers "Database - Full page" in the toolbox\'s Database section. It makes a sub-page that holds a new database and opens it. The link shows a table glyph until the page gets an icon.\n\nIt also adds two items to the block menu:\n\n- "Turn into page" on an inline database moves it, with its rows and their pages, to a new page made by `create`. A link takes its place.\n- "Turn into inline database" on a database page link does the reverse. It needs `loadDocument`. Add `canMoveInto` to refuse a page first: a link\'s page id is block data any collaborator can set.\n\nA board card dragged out of an inline database onto the page around it becomes a page there. `create` gets the row\'s title and body as `document`, and a link takes the drop slot.\n\nEach one is a single undo step. The page\'s document stays as it was, so undo can bring the link back.\n\nTurn it on only when `create` stores `document` as the new page\'s content and the `database` tool is registered.',
+      },
+      {
+        option: 'discard',
+        type: '(pageId: string) => void | Promise<void>',
+        default: 'undefined',
+        description:
+          'Gets a page that `create` made from a block or a database here, when no link to it could be put in. This happens when the block was changed or deleted meanwhile.\n\nNothing here points at the page, and its content is still in this document, so delete it. It is not called when `create` throws, or on undo.',
+      },
+      {
+        option: 'turnIntoPage',
+        type: 'boolean',
+        default: 'false',
+        description:
+          'Offers Page in "Turn into", in the block menu and the text toolbar, on one block with text.\n\nThe block\'s text, without formatting, becomes the title. The blocks inside it become the content, with the same ids. The first line of a callout is its title. A link takes the block\'s place as one undo step. Undo leaves the new page as it is.\n\nWhen `create` throws, nothing changes. When only the text changed before `create` answered, `rename` gets the newer text. After any other change, or without `rename`, the block stays, the user sees that it was not converted, and `discard` gets the page.\n\nTurn it on only when `create` stores `title` and `document`.',
       },
       {
         option: 'createFromMention',

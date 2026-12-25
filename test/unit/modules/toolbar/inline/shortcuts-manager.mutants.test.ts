@@ -90,7 +90,6 @@ describe('InlineShortcutManager (mutants)', () => {
         getBlockByChildNode: vi.fn(() => undefined),
       },
       BlockSelection: { anyBlockSelected: false },
-      InlineToolbar: { opened: false },
     } as unknown as BlokModules;
   };
 
@@ -137,7 +136,7 @@ describe('InlineShortcutManager (mutants)', () => {
     getBlok = vi.fn((): BlokModules => modules);
     onShortcutPressed = vi.fn(async (_toolName: string): Promise<void> => {});
 
-    manager = new InlineShortcutManager(getBlok, onShortcutPressed);
+    manager = new InlineShortcutManager(getBlok, onShortcutPressed, () => false);
   });
 
   afterEach(() => {

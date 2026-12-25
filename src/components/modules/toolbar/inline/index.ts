@@ -213,8 +213,10 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     const getBlok = () => this.Blok;
 
     // Initialize helpers that need Blok modules
-    this.shortcutManager = new InlineShortcutManager(getBlok, (toolName) =>
-      this.activateToolByShortcut(toolName)
+    this.shortcutManager = new InlineShortcutManager(
+      getBlok,
+      (toolName) => this.activateToolByShortcut(toolName),
+      () => this.opened
     );
     this.toolsManager = new InlineToolsManager(getBlok);
     this.selectionValidator = new InlineSelectionValidator(getBlok);

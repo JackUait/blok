@@ -86,6 +86,8 @@ export interface GridCallbacks {
   selectionChanged: () => void;
   /** A paste or fill: cell writes, then new rows (property values by id). One undo step. */
   commitCells?: (changes: CellChange[], newRows: Array<Record<string, PropertyValue>>) => void;
+  /** Runs many `commitCell` calls as one batch. It adds no undo step of its own. */
+  batchCells?: (write: () => void) => void;
   /** Cmd/Ctrl+/ on selected rows: edit them all at once. */
   bulkEdit?: (rowIds: string[]) => void;
   /** Cmd/Ctrl+Shift+M or P on one selected row: its Comment or Move to. True when it acted. */
@@ -1350,16 +1352,21 @@ export class DatabaseTableGrid {
     if (this.readOnly) {
       return;
     }
-    for (const ref of this.rangeRefs()) {
-      const property = this.columns.find((p) => p.id === ref.propertyId);
+    const write = (): void => {
+      for (const ref of this.rangeRefs()) {
+        const property = this.columns.find((p) => p.id === ref.propertyId);
 
-      const empty = property === undefined ? undefined : emptyValueOf(property);
-      const current = this.rows.get(ref.rowId)?.properties[ref.propertyId];
+        const empty = property === undefined ? undefined : emptyValueOf(property);
+        const current = this.rows.get(ref.rowId)?.properties[ref.propertyId];
 
-      if (property !== undefined && empty !== undefined && JSON.stringify(current ?? empty) !== JSON.stringify(empty)) {
-        this.commit(ref, empty);
+        if (property !== undefined && empty !== undefined && JSON.stringify(current ?? empty) !== JSON.stringify(empty)) {
+          this.commit(ref, empty);
+        }
       }
-    }
+    };
+
+    if (this.callbacks.batchCells === undefined) write();
+    else this.callbacks.batchCells(write);
     this.paint();
     this.callbacks.editEnded();
   }

@@ -209,6 +209,8 @@ export interface TableHandlers {
   bulkEdit: (rowIds: string[], anchor: HTMLElement) => void;
   /** A paste, fill or bulk edit: cell writes, then new rows. One undo step. `whenIdle`: redraw once the view is idle. */
   commitCells: (changes: CellChange[], newRows: Array<Record<string, PropertyValue>>, whenIdle?: boolean) => void;
+  /** Runs many `commitCell` calls as one batch. It adds no undo step of its own. */
+  batchCells?: (write: () => void) => void;
   editFilters: (anchor: HTMLElement) => void;
   /** Whether a search is on: an empty result then offers "Clear search". */
   searching?: () => boolean;
@@ -622,6 +624,10 @@ export class DatabaseTableView implements DatabaseViewRenderer {
         duplicateRows: (rowIds) => rowIds.forEach((rowId) => this.handlers?.duplicateRow(rowId)),
         selectionChanged: () => this.syncSelectionChrome(),
         commitCells: (changes, newRows) => this.handlers?.commitCells(changes, newRows),
+        batchCells: (write) => {
+          if (this.handlers?.batchCells === undefined) write();
+          else this.handlers.batchCells(write);
+        },
         bulkEdit: (rowIds) => this.openBulkPicker(rowIds),
         rowCommand: (rowId, command) => this.rowCommand(rowId, command),
         rowsEscaped: () => this.handlers?.rowsEscaped?.(),

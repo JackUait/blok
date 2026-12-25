@@ -8232,6 +8232,32 @@ describe('DatabaseTool — property operations', () => {
       expect(reads(rows)).toBeLessThanOrEqual(5 * N);
     });
 
+    it('clearing a column of cells does not read every row again per cell', () => {
+      const rows = manyRows();
+      const options = createDatabaseOptions(
+        { schema, views: [{ id: 'view-1', name: 'Table', type: 'table', position: 'a0', sorts: [], filters: [], visibleProperties: [] }] },
+        {},
+        { childBlocks: rows.map((row) => row.block) },
+      );
+      const root = new DatabaseTool(options).render();
+      const press = (target: Element | null, key: string, init: KeyboardEventInit = {}): void => {
+        target?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
+      };
+
+      document.body.appendChild(root);
+      root.querySelector<HTMLElement>('[data-row-id="r1"] [data-property-id="prop-n"]')?.click();
+      press(document.querySelector('[data-blok-database-cell-input]'), 'Escape');
+      const grid = root.querySelector('[role="grid"]');
+
+      Array.from({ length: N }).forEach(() => press(grid, 'ArrowDown', { shiftKey: true }));
+      rows.forEach((row) => vi.mocked(row.block.call).mockClear());
+      press(grid, 'Backspace');
+      root.remove();
+
+      expect(rows.map((row) => row.tool.getProperties()['prop-n'] ?? null)).toEqual(rows.map((_, i) => (i === 0 ? 0 : null)));
+      expect(reads(rows)).toBeLessThanOrEqual(5 * N);
+    });
+
     it('a later write to the same cell compares with the earlier one', () => {
       const rows = manyRows();
       const { tool } = build(rows);

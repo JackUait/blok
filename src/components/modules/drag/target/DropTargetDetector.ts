@@ -14,8 +14,9 @@ import { DEFAULT_BLOCK_INDENT_STEP, getBlockNestingDepth, getListItemDepth } fro
 import { deepestLegalStructuralDepth, type StructuralParentCandidate } from '../utils/structuralParent';
 import { blockHasContent } from '../utils/blockHasContent';
 import { tableGridRect } from '../utils/tableGrid';
-import { childrenIn, nearestChildBefore } from '../../../utils/block-structure';
+import { childrenIn, nearestChildBefore, structureStamp } from '../../../utils/block-structure';
 import { blocksBetween } from '../../../utils/blocks-between';
+import { largest, smallest } from '../../../../shared/large-arrays';
 import { isChildToolAllowed } from '../../../utils/child-tools';
 import { isBlockReadOnly } from '../../../utils/read-only-blocks';
 import {
@@ -199,6 +200,8 @@ export class DropTargetDetector {
   /** The gutter's tree walks, per drag; each entry is checked against the list on read. */
   private beforeCache = new WeakMap<Block, { at: number; index: number; block: Block }>();
   private endCache = new WeakMap<Block, { at: number; end: number; last: Block; after: Block | undefined }>();
+  /** How far the blocks reach sideways, from the first block's left edge, and the layout that is for. */
+  private span: { layout: string; left: number; right: number } | null = null;
   private dragOriginX: number | null = null;
   private touchDrag = false;
   private blockIndentStep = DEFAULT_BLOCK_INDENT_STEP;
@@ -220,6 +223,7 @@ export class DropTargetDetector {
     this.indexCache = new WeakMap();
     this.beforeCache = new WeakMap();
     this.endCache = new WeakMap();
+    this.span = null;
   }
 
   /**
@@ -392,12 +396,52 @@ export class DropTargetDetector {
   private findBlockAcrossSeam(clientX: number, clientY: number): Block | null {
     const spans = (rect: DOMRect): boolean => clientX >= rect.left && clientX <= rect.right;
     const { blocks } = this.blockManager;
+
+    if (this.isBesideEveryBlock(clientX)) {
+      return null;
+    }
+
     const { from, to } = blocksBetween(blocks, clientY, clientY, (_, rect) => spans(rect));
     const candidates = blocks.slice(from, to)
       .map(block => ({ block, rect: block.holder.getBoundingClientRect() }))
       .filter(({ rect }) => spans(rect));
 
     return resolveSeamBlock(candidates, clientY);
+  }
+
+  /**
+   * Whether no block, at any height, reaches a horizontal position. Beside the
+   * content, the search for one above and one below would measure every block on
+   * every move, so how far they reach is measured once per drag and layout.
+   */
+  private isBesideEveryBlock(clientX: number): boolean {
+    const { blocks } = this.blockManager;
+    const stamp = structureStamp(blocks);
+
+    if (stamp === null || blocks.length === 0) {
+      return false;
+    }
+
+    const first = blocks[0].holder.getBoundingClientRect();
+
+    if (clientX >= first.left && clientX <= first.right) {
+      return false;
+    }
+
+    const layout = `${stamp},${first.width}`;
+
+    if (this.span?.layout !== layout) {
+      // A hidden block has no place.
+      const rects = blocks.map(block => block.holder.getBoundingClientRect()).filter(rect => rect.width > 0);
+
+      this.span = {
+        layout,
+        left: smallest(rects.map(rect => rect.left)) - first.left,
+        right: largest(rects.map(rect => rect.right)) - first.left,
+      };
+    }
+
+    return clientX < first.left + this.span.left || clientX > first.left + this.span.right;
   }
 
   /**

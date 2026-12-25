@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, it, expect, vi, type Mock } from 'vitest';
 import { DropTargetDetector } from '../../../../../../src/components/modules/drag/target/DropTargetDetector';
 import type { Block } from '../../../../../../src/components/block';
+import { registerBlockArray } from '../../../../../../src/components/utils/block-structure';
 import { DATA_ATTR } from '../../../../../../src/components/constants';
 import type { BlockManagerAdapter, DropTarget } from '../../../../../../src/components/modules/drag/target/DropTargetDetector';
 
@@ -266,6 +267,29 @@ describe('DropTargetDetector', () => {
 
       expect(det.findBlockInGutterDropZone(730, 60)).toBe(child);
       expect(det.findBlockInGutterDropZone(730, 20)).toBe(toggle);
+    });
+
+    it('measures every block once, not on each move, while the pointer is beside all of them', () => {
+      const blocks = Array.from({ length: 200 }, (_, index) => createMockBlock(`b${index}`));
+      const reads = { count: 0 };
+
+      blocks.forEach((block, index) => {
+        vi.spyOn(block.holder, 'getBoundingClientRect').mockImplementation(() => {
+          reads.count++;
+
+          return holderRect(index * 30, index * 30 + 30);
+        });
+      });
+      mockBlockManager.blocks = blocks;
+      registerBlockArray(blocks);
+
+      const det = new DropTargetDetector({ contentRect: { left: 300, right: 700 } }, mockBlockManager);
+
+      det.setSourceBlocks(blocks);
+      expect(det.findDropTargetBlock(document.body, 200, 1000).block).toBeUndefined();
+      reads.count = 0;
+      expect(det.findDropTargetBlock(document.body, 200, 1030).block).toBeUndefined();
+      expect(reads.count).toBeLessThan(20);
     });
 
     it('finds the block in the left and the right margin, up to 200px out', () => {

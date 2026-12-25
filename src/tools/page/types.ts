@@ -95,6 +95,8 @@ export interface PageView {
 export interface PageConfig {
   /** Offers "Database - Full page" and "Turn into page"; with `loadDocument`, "Turn into inline database". Needs a `create` that stores `document`. */
   databasePages?: boolean;
+  /** Offers "Page" in Turn into. Needs a `create` that stores `title` and `document`. */
+  turnIntoPage?: boolean;
   /** Offers "New page" in the "@" menu. Needs a `create` that stores `title` and `parentId`. */
   createFromMention?: boolean;
   /** Searches visible pages for an inline reference. `''` asks for recent pages. */

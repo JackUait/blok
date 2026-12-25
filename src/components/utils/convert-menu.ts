@@ -70,16 +70,19 @@ const notionRank = (toolName: string, group: ConvertMenuEntry['group']): number 
  * entries entirely.
  * @param convertibleTools - tools the current block(s) can convert to
  * @param i18n - i18n instance for title resolution
+ * @param pageTool - the page tool, when this block can become a page
  */
 export const buildConvertMenuEntries = (
   convertibleTools: BlockToolAdapter[],
   i18n: ConvertMenuI18n,
+  pageTool: BlockToolAdapter | null = null,
 ): ConvertMenuEntry[] => {
   const entries: { entry: ConvertMenuEntry; rank: number; section: number }[] = [];
 
-  convertibleTools.forEach((tool) => {
+  [...convertibleTools, ...(pageTool === null ? [] : [pageTool])].forEach((tool) => {
     tool.toolbox?.forEach((toolboxItem) => {
-      if (toolboxItem.icon === undefined) {
+      // The entry with data makes a database page, not a page of this block.
+      if (toolboxItem.icon === undefined || (tool === pageTool && toolboxItem.data !== undefined)) {
         return;
       }
 

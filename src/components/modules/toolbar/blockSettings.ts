@@ -33,6 +33,7 @@ import { deleteWithTrashToast, showTrashToast } from '../../utils/trash-toast';
 import { askBeforeDelete } from '../../utils/delete-confirm';
 import { assertCanMoveAll, type BlockTree } from '../api/block-placement';
 import { PagePicker } from '../../../tools/page/page-picker';
+import { pageToolFor, turnIntoPage } from '../../../tools/page/turn-into-page';
 import { filterMoveTargets, hasMoveTarget, listMoveTargets } from './move-to';
 import { copyBlockLinks } from '../../block-tunes/block-tune-copy-link';
 import { layoutFirstGroups, takesBlockColor, titleEntryFor } from './block-menu-frame';
@@ -794,14 +795,27 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
       : getConvertibleToolsForBlock(new BlockAPI(currentBlock, this.Blok.API), cellTools, { keepCurrentVariant: true }));
     const convertibleTools = everyRootTurns ? await findConvertibleTools() : [];
 
+    const pageTool = hasMultipleBlocksSelected ? null : pageToolFor(this.Blok.API.methods, allBlockTools, currentBlock.id);
+
     const convertToItems = buildConvertMenuItems(
-      buildConvertMenuEntries(convertibleTools, this.Blok.I18n),
+      buildConvertMenuEntries(convertibleTools, this.Blok.I18n, pageTool),
       async (entry) => {
         const { Caret, Toolbar } = this.Blok;
 
         // Several blocks: the check is only the first block's kind, so the rest still turn.
         if (entry.isCurrent && !hasMultipleBlocksSelected) {
           Toolbar.close();
+
+          return;
+        }
+
+        if (pageTool !== null && entry.toolName === pageTool.name) {
+          const turned = await runConvert(this.Blok.API.methods, () => turnIntoPage(this.Blok.API.methods, pageTool, currentBlock.id));
+
+          Toolbar.close();
+          if (turned === true) {
+            announceConversion(this.Blok.I18n, pageTool, {});
+          }
 
           return;
         }

@@ -2586,6 +2586,9 @@
           "databasePages": {
             "description": "Offers \"Database - Full page\" in the toolbox's Database section. It makes a sub-page that holds a new database and opens it. The link shows a table glyph until the page gets an icon.\n\nIt also adds two items to the block menu:\n\n- \"Turn into page\" on an inline database moves it, with its rows and their pages, to a new page made by `create`. A link takes its place.\n- \"Turn into inline database\" on a database page link does the reverse. It needs `loadDocument`. Add `canMoveInto` to refuse a page first: a link's page id is block data any collaborator can set.\n\nEach one is a single undo step. The page's document stays as it was, so undo can bring the link back.\n\nTurn it on only when `create` stores `document` as the new page's content and the `database` tool is registered."
           },
+          "turnIntoPage": {
+            "description": "Offers Page in \"Turn into\", in the block menu and the text toolbar, on one block with text.\n\nThe block's text, without formatting, becomes the title. The blocks inside it become the content, with the same ids. The first line of a callout is its title. A link takes the block's place as one undo step. Undo leaves the new page as it is.\n\nWhen `create` throws, nothing changes. When the block was changed before `create` answered, it stays, and the user sees that it was not converted. The new page then has no link here.\n\nTurn it on only when `create` stores `title` and `document`."
+          },
           "createFromMention": {
             "description": "Offers a New page section in the `@` menu. It has two items: a sub-page of the current page, and a page under one the user picks. Each makes a page titled with the typed text and mentions it.\n\nTurn it on only when `create` stores `title` and `parentId`."
           },

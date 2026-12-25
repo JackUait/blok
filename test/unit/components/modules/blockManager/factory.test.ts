@@ -717,10 +717,7 @@ describe('BlockFactory', () => {
       });
 
       expect(block.name).toBe('paragraph');
-      // Wait for the setTimeout in the polyfill to execute
-      await new Promise(resolve => setTimeout(resolve, 10));
-
-      expect(bindBlockEventsFn).toHaveBeenCalledTimes(1);
+      await vi.waitFor(() => expect(bindBlockEventsFn).toHaveBeenCalledTimes(1));
     });
   });
 });

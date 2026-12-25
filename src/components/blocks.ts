@@ -930,6 +930,11 @@ export class Blocks {
    * @param blockIndex - Current index of the block in this.blocks
    */
   private resortNestedBlocks(block: Block, blockIndex: number): void {
+    // Most blocks hold no other block, so only the rest ask about the whole document.
+    if (block.holder.querySelector(`[${DATA_ATTR.element}]`) === null) {
+      return;
+    }
+
     const nested: Block[] = [];
     const indices: number[] = [];
 

@@ -26,6 +26,7 @@ describe('Blocks', () => {
   const createMockBlock = (id: string, name: string = 'paragraph', parentId: string | null = null): Block => {
     const holder = document.createElement('div');
 
+    holder.setAttribute('data-blok-element', '');
     holder.setAttribute('data-blok-testid', 'block-wrapper');
     holder.setAttribute('data-blok-id', id);
 
@@ -311,6 +312,21 @@ describe('Blocks', () => {
       expect(blocks.blocks[0]).toBe(block3);
       expect(blocks.blocks[1]).toBe(block1);
       expect(blocks.blocks[2]).toBe(block2);
+    });
+
+    // Dragging many blocks moves them one by one.
+    it('does not ask every block whether it is inside a moved block that holds none', () => {
+      const blocks = createBlocks();
+      const all = Array.from({ length: 50 }, (_, index) => createMockBlock(`block-${index}`));
+
+      all.forEach((block) => blocks.push(block));
+
+      const contains = vi.spyOn(all[40].holder, 'contains');
+
+      blocks.move(3, 40);
+
+      expect(blocks.blocks[3]).toBe(all[40]);
+      expect(contains.mock.calls.length).toBeLessThan(5);
     });
 
     it('should move block to beginning (index 0)', () => {

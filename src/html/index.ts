@@ -3,6 +3,7 @@
  */
 import { Parser } from './parser';
 import { readPlainInline } from './plain-inline';
+import { NS } from './tags';
 import type { Document, DocumentFragment, Element } from './tree';
 
 /** Parses a whole document, as parse5's `parse` does with its default options. */
@@ -15,16 +16,18 @@ export const parse = (html: string): Document => Parser.parse(html);
 export function parseFragment(html: string): DocumentFragment;
 export function parseFragment(context: Element, html: string): DocumentFragment;
 export function parseFragment(contextOrHtml: Element | string, html?: string): DocumentFragment {
-  const plain = typeof contextOrHtml === 'string' ? readPlainInline(contextOrHtml) : null;
+  const [context, source] = typeof contextOrHtml === 'string' ? [null, contextOrHtml] : [contextOrHtml, html ?? ''];
+  // Both contexts read inline markup as a body does. Others, like a select or a foreign element, do not.
+  const readsAsBody = context === null || (context.tagName === 'div' && context.namespaceURI === NS.HTML);
+  const plain = readsAsBody ? readPlainInline(source) : null;
 
   if (plain !== null) {
     return plain;
   }
 
-  const context = typeof contextOrHtml === 'string' ? null : contextOrHtml;
   const parser = Parser.getFragmentParser(context);
 
-  parser.tokenizer.write(typeof contextOrHtml === 'string' ? contextOrHtml : html ?? '');
+  parser.tokenizer.write(source);
 
   return parser.getFragment();
 }

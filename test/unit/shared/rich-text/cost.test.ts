@@ -25,6 +25,32 @@ describe('runs without marks', () => {
   });
 });
 
+describe('a single run', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('is written without comparing its marks to another', () => {
+    const stringify = vi.spyOn(JSON, 'stringify');
+
+    expect(segmentsToHtml([{ text: 'a', marks: { link: { href: 'https://b.c' }, bold: true } }])).toBe('<a href="https://b.c"><strong>a</strong></a>');
+    expect(stringify).not.toHaveBeenCalled();
+  });
+
+  it('without marks skips the search for them', () => {
+    const search = vi.spyOn(Array.prototype, 'flatMap');
+
+    expect(segmentsToHtml([{ text: 'a < b\nc' }])).toBe('a &lt; b<br>c');
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it('keeps the rules of a list of runs', () => {
+    expect(segmentsToHtml([{ text: 'a\n' }])).toBe('a<br><br>');
+    expect(segmentsToHtml([null] as never)).toBe('');
+    expect(segmentsToHtml([{ text: 'a', marks: null }] as never)).toBe('a');
+  });
+});
+
 describe('a run with one mark', () => {
   it('is not looked up under every mark there is', () => {
     const read: string[] = [];

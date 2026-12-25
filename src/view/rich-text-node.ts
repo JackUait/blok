@@ -55,5 +55,9 @@ const toNodes = (nodes: ChildNode[]): InlineNode[] => {
 /** Inline HTML → parser-neutral tree, without a DOM (Node, server runtime). */
 export const parseInlineHtmlNode = (html: string): InlineNode[] => toNodes(parseFragment(html).childNodes);
 
+/** HTML that opens no tag and no reference, and holds nothing the parser rewrites. LOCKSTEP with the servers: plain-html.json. */
+const OWN_TEXT = /^[^<&\n\r\0]+$/;
+
 /** Inline HTML → canonical segments, without a DOM. */
-export const htmlToSegmentsNode = (html: string): RichText => inlineTreeToSegments(parseInlineHtmlNode(html));
+export const htmlToSegmentsNode = (html: string): RichText =>
+  (OWN_TEXT.test(html) ? [{ text: html }] : inlineTreeToSegments(parseInlineHtmlNode(html)));

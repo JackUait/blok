@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Table } from '../../../../src/tools/table';
 import type { TableData, TableConfig } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 const createMockAPI = (): API => {
   return {
@@ -21,6 +22,7 @@ const createMockAPI = (): API => {
     },
     blocks: {
       delete: () => {},
+      insertMany: insertManyViaInsert,
       insert: () => {
         const holder = document.createElement('div');
 

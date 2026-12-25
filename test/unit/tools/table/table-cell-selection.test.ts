@@ -2558,6 +2558,16 @@ describe('TableCellSelection', () => {
       expect(observedElements).toHaveLength(4);
     });
 
+    it('observes a growing selection with one observer, each cell once', () => {
+      const made = resizeCallbacks.length;
+
+      simulateDrag(grid, 0, 0, 2, 2);
+
+      expect(resizeCallbacks.length - made).toBe(1);
+      expect(observedElements).toHaveLength(9);
+      expect(new Set(observedElements).size).toBe(9);
+    });
+
     it('disconnects observer when selection is cleared', () => {
       simulateDrag(grid, 0, 0, 1, 1);
 

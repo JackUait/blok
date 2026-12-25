@@ -36,13 +36,14 @@ import {
   readCopiedTableLayout,
   readPastedCell,
 } from './table-cell-clipboard';
-import { TableGrid, ROW_ATTR, CELL_ATTR, CELL_ROW_ATTR, CELL_COL_ATTR, ownCells } from './table-core';
+import { TableGrid, ROW_ATTR, CELL_ATTR, CELL_ROW_ATTR, CELL_COL_ATTR, cellInRow, ownCells } from './table-core';
 import {
   applyCellColors,
   applyCellPlacements,
   applyFluidWidths,
   applyPixelWidths,
   computeInitialColWidth,
+  findCellsToKeep,
   getBlockIdsInColumn,
   getBlockIdsInRow,
   mountCellBlocksReadOnly,
@@ -464,6 +465,7 @@ export class Table implements BlockTool {
     }
 
     const order = this.api.blocks.getChildren(tableId).map(child => child.id);
+    const known = new Set(order);
 
     content.flat().forEach(cell => {
       if (!isCellWithBlocks(cell) || cell.mergedInto !== undefined) {
@@ -472,9 +474,14 @@ export class Table implements BlockTool {
 
       cell.blocks.forEach((id, i) => {
         const prev = cell.blocks[i - 1];
+
+        if (i === 0 || !known.has(id) || !known.has(prev)) {
+          return;
+        }
+
         const at = order.indexOf(id);
 
-        if (i === 0 || at === -1 || !order.includes(prev) || order[at - 1] === prev) {
+        if (order[at - 1] === prev) {
           return;
         }
 
@@ -550,6 +557,7 @@ export class Table implements BlockTool {
     blockHolders: Map<string, HTMLElement>
   ): void {
     const mounted = new Set<string>();
+    const rows = Array.from(newTbody.children);
     const topLevel = new Set(content.flat().flatMap(cell => (isCellWithBlocks(cell) ? cell.blocks : [])));
     // A nested list item is mounted as a flat sibling right after its parent,
     // and only top-level ids are in the model. Read these trailers before any
@@ -579,9 +587,7 @@ export class Table implements BlockTool {
           return;
         }
 
-        const newCell = newTbody.querySelector(
-          `:scope > [${ROW_ATTR}] > [${CELL_ATTR}][${CELL_ROW_ATTR}="${r}"][${CELL_COL_ATTR}="${c}"]`
-        );
+        const newCell = rows[r] === undefined ? null : cellInRow(rows[r], c);
 
         if (!newCell) {
           return;
@@ -1515,6 +1521,9 @@ export class Table implements BlockTool {
       });
     }
 
+    // Pending content means the grid on screen was never filled.
+    const isGridFilled = !this.readOnly && this.initialContent === null;
+
     this.initialContent = normalized.content;
     this.model.replaceAll(normalized);
 
@@ -1565,9 +1574,15 @@ export class Table implements BlockTool {
     this.teardownSubsystems();
 
     const oldGrid = this.gridElement;
-    const newElement = this.render();
+    const kept = isGridFilled && oldGrid !== null
+      ? findCellsToKeep(oldGrid, this.withModelBlocks(normalized.content), this.api, this.blockId ?? '')
+      : new Map<string, HTMLTableCellElement>();
 
-    oldElement.parentNode.replaceChild(newElement, oldElement);
+    if (kept.size > 0 && oldGrid !== null) {
+      this.patchGrid(oldGrid, kept);
+    } else {
+      oldElement.parentNode.replaceChild(this.render(), oldElement);
+    }
 
     const gridEl = this.gridElement;
 
@@ -1597,7 +1612,10 @@ export class Table implements BlockTool {
     const isSyncReplay = this.api.blocks.isSyncingFromYjs;
 
     this.runStructuralOp(() => {
-      const setDataContent = this.cellBlocks?.initializeCells(this.withModelBlocks(this.initialContent ?? [])) ?? this.initialContent ?? [];
+      const setDataContent = this.cellBlocks?.initializeCells(
+        this.withModelBlocks(this.initialContent ?? []),
+        new Set(kept.keys())
+      ) ?? this.initialContent ?? [];
 
       // Check generation after initializeCells — if a re-entrant setData
       // was triggered during block insertion inside initializeCells, bail
@@ -1691,6 +1709,26 @@ export class Table implements BlockTool {
         this.fillUnresolvedCellsAfterSync(currentGeneration, SYNC_SETTLE_MAX_FRAMES, restoredIds, paddedCells);
       });
     }
+  }
+
+  /**
+   * Draw the model on the grid already on screen. Same result as render(),
+   * but the kept cells, their lines and the wrapper stay as they are.
+   */
+  private patchGrid(gridEl: HTMLElement, kept: ReadonlyMap<string, HTMLTableCellElement>): void {
+    this.isNewTable = false;
+    this.grid.patchFromModel(gridEl, this.model, kept);
+
+    if (this.model.colWidths) {
+      applyPixelWidths(gridEl, this.model.colWidths);
+    } else {
+      applyFluidWidths(gridEl);
+    }
+    updateHeadingStyles(gridEl, this.model.withHeadings);
+    updateHeadingColumnStyles(gridEl, this.model.withHeadingColumn);
+    updateTextSizeStyles(gridEl, this.model.textSize);
+    this.initCellBlocks(gridEl);
+    this.keyboardNavCleanup = setupKeyboardNavigation(gridEl, this.cellBlocks);
   }
 
   /**

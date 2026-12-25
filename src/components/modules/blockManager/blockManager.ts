@@ -873,7 +873,7 @@ export class BlockManager extends Module {
     blocks: Block[],
     index = 0,
     { notify = false, skipYjsSync = false, yjsSync = 'replace' }: {
-      notify?: boolean;
+      notify?: boolean | 'each';
       skipYjsSync?: boolean;
       yjsSync?: 'replace' | 'add';
     } = {}
@@ -969,11 +969,10 @@ export class BlockManager extends Module {
     // fires ONE for the whole atomic batch — enough to bump a subscription
     // version without an event storm. Gated on `notify` so the render/seed path
     // (Renderer.render) stays silent (it has its own block:rendered events).
-    if (notify && blocks.length > 0) {
-      this.blockDidMutated(BlockAddedMutationType, blocks[0], {
-        index,
-        parentId: blocks[0].parentId,
-      });
+    // 'each' is for a caller that once inserted them one by one: hosts keep their events.
+    if (notify !== false) {
+      blocks.slice(0, notify === 'each' ? undefined : 1).forEach((block, i) =>
+        this.blockDidMutated(BlockAddedMutationType, block, { index: index + i, parentId: block.parentId }));
     }
   }
 
@@ -2716,13 +2715,17 @@ export class BlockManager extends Module {
 
     const parentId = given;
     // Unit harnesses dispatch on a BlockManager that was never prepared.
-    const blocks = (this.repository as BlockRepository | undefined)?.blocks ?? [];
+    const repository = this.repository as BlockRepository | undefined;
+    const blocks = repository?.blocks ?? [];
     // In depth-first order the nearest earlier block with the same parent is
     // the previous sibling, unless the parent itself comes first.
-    const index = blocks.indexOf(block);
-    const previous = index <= 0
-      ? undefined
-      : blocks.slice(0, index).reverse().find(candidate => candidate.id === parentId || candidate.parentId === parentId);
+    const cursor = { index: (repository?.getBlockIndex(block) ?? 0) - 1 };
+
+    while (cursor.index >= 0 && blocks[cursor.index].id !== parentId && blocks[cursor.index].parentId !== parentId) {
+      cursor.index--;
+    }
+
+    const previous = cursor.index < 0 ? undefined : blocks[cursor.index];
     const previousSiblingId = previous === undefined || previous.id === parentId ? null : previous.id;
 
     return { parentId, previousSiblingId };

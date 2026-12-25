@@ -13,6 +13,7 @@ import { Table } from '../../../../src/tools/table';
 import { isCellWithBlocks } from '../../../../src/tools/table/types';
 import type { CellContent, TableData, TableConfig } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 interface FakeBlock {
   id: string;
@@ -47,6 +48,7 @@ const createFakeEditor = (): FakeEditor => {
     },
     i18n: { t: (key: string) => key },
     blocks: {
+      insertMany: insertManyViaInsert,
       insert: (
         tool = 'paragraph',
         data: Record<string, unknown> = {},

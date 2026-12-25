@@ -5,7 +5,7 @@ import { hide as hideTooltip, showReadout } from '../../components/utils/tooltip
 import { twMerge } from '../../components/utils/tw';
 
 import type { CellColorMode } from './table-cell-color-picker';
-import { BORDER_WIDTH, CELL_ATTR, CELL_COL_ATTR, CELL_ROW_ATTR, ownRows } from './table-core';
+import { BORDER_WIDTH, CELL_ATTR, CELL_COL_ATTR, CELL_ROW_ATTR, isOwnRow, ownRows } from './table-core';
 import { colEdgeX, gridX } from './table-direction';
 import { collapseGrip, createGripDotsSvg, expandGrip, GRIP_PILL_LENGTH, sizeGrip } from './table-grip-visuals';
 import { getCumulativeColEdges, TableRowColDrag, type DropPoint } from './table-row-col-drag';
@@ -958,7 +958,7 @@ export class TableRowColControls {
       return null;
     }
 
-    if (Array.from(ownRows(this.grid)).includes(row)) {
+    if (isOwnRow(this.grid, row)) {
       return cell;
     }
 

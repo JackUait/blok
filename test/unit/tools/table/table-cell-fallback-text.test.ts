@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Table } from '../../../../src/tools/table';
 import type { TableConfig, TableData } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 /**
  * A cell whose block ids never arrive shows its saved `text` once the sync
@@ -20,6 +21,7 @@ const createOptions = (): { options: BlockToolConstructorOptions<TableData, Tabl
     isApplyingRemoteChange: false,
     delete: vi.fn(),
     getChildren: vi.fn().mockReturnValue([]),
+    insertMany: insertManyViaInsert,
     insert: vi.fn().mockImplementation(() => {
       const holder = document.createElement('div');
       const id = `mock-${Math.random().toString(36).slice(2, 8)}`;

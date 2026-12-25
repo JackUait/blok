@@ -21,7 +21,7 @@ use tokio::time::{Instant, sleep_until};
 use crate::awareness::{self, Awareness};
 use crate::bundle::{Bundle, BundleInvoker, Obj};
 use crate::errors::{Fault, HostError};
-use crate::held_document::HeldDocument;
+use crate::held_document::{self, HeldDocument};
 use crate::live::Tickets;
 use crate::outbound::Outbound;
 use crate::ws::{self, Event, Refused, Socket};
@@ -171,6 +171,7 @@ pub struct ExecuteInput {
 }
 
 enum Command {
+    Prepare,
     Execute(ExecuteInput, oneshot::Sender<Result<Executed, Fault>>),
     Read(Value, Value, oneshot::Sender<Result<String, Fault>>),
     IsEmpty(oneshot::Sender<Result<bool, Fault>>),
@@ -245,6 +246,11 @@ impl RemoteRoom {
             .map_err(|_| Fault::Internal("the room is gone".to_owned()))?
     }
 
+    /// Lets an engine read the document once `start` is called.
+    pub(crate) fn preparing(&self) -> Preparing {
+        Preparing(self.commands.downgrade())
+    }
+
     /// `{ unsavedBatches, hostRecordLags }`, after the room said goodbye.
     pub async fn close(&self) -> Value {
         let (reply, answer) = oneshot::channel();
@@ -254,6 +260,18 @@ impl RemoteRoom {
         answer.await.unwrap_or_else(
             |_| json!({ "unsavedBatches": 0, "hostRecordLags": self.protocol == Protocol::V2 }),
         )
+    }
+}
+
+/// Starts a room's reading ahead of its first call. Weak, so that it does not
+/// keep a closed room running.
+pub(crate) struct Preparing(mpsc::WeakUnboundedSender<Command>);
+
+impl Preparing {
+    pub(crate) fn start(self) {
+        if let Some(commands) = self.0.upgrade() {
+            let _ = commands.send(Command::Prepare);
+        }
     }
 }
 
@@ -619,6 +637,16 @@ impl Room {
                     Some(Command::Read(view, actor, reply)) => {
                         let answer = self.read(&view, &actor).await;
                         let _ = reply.send(answer);
+                    }
+                    Some(Command::Prepare) => {
+                        if self.end.is_none()
+                            && let Ok(held) = self.held().await
+                        {
+                            let mut mcp = self.shared.flags.clone();
+                            mcp["mode"] = json!("live");
+                            mcp["write"] = json!(!self.read_only);
+                            held.prepare(self.shared.bundle.clone(), mcp);
+                        }
                     }
                     Some(Command::IsEmpty(reply)) => {
                         let answer = match self.end.clone() {
@@ -1540,9 +1568,11 @@ impl Room {
             None
         };
         let held = self.held().await?;
+        let next_key = held_document::new_key();
         let mut call = self
             .session_input(!self.read_only, &input.actor)
             .val("batch", &input.batch)
+            .str("nextDocumentKey", &next_key)
             .val("approval", &input.approval);
         if let Some(history) = &version_history {
             call = call.val("versionHistory", history);
@@ -1582,14 +1612,25 @@ impl Room {
         }
         let edits = out.text("edits").unwrap_or("[]").to_owned();
         if edits != "[]" {
-            self.apply(
-                &edits,
-                out.text("document").unwrap_or("{}"),
-                &result_text,
-                &document,
-                comments_only(&input.batch),
-            )
-            .await?;
+            let exported = self
+                .apply(
+                    &edits,
+                    out.text("document").unwrap_or("{}"),
+                    &result_text,
+                    held.document(),
+                    comments_only(&input.batch),
+                )
+                .await?;
+            if let Some(exported) = exported {
+                self.held = Some((
+                    self.count.load(Ordering::SeqCst),
+                    Arc::new(HeldDocument::of_room_kept_as(
+                        &next_key,
+                        out.text("document").unwrap_or("{}"),
+                        &exported,
+                    )),
+                ));
+            }
             // A comment batch leaves the undo history alone, as Node's executor does.
             if !comments_only(&input.batch) {
                 self.marks_past.push(Mark::Own);
@@ -1694,6 +1735,7 @@ impl Room {
         })
     }
 
+    /// Writes the edits to the room and answers its document after them.
     async fn apply(
         &mut self,
         edits: &str,
@@ -1701,22 +1743,19 @@ impl Room {
         result: &str,
         before: &str,
         comments: bool,
-    ) -> Result<(), Fault> {
+    ) -> Result<Option<String>, Fault> {
         let ops = blok_blokagent::translate(&parse(edits)?, &parse(after)?, &parse(result)?)
             .map_err(|e| Fault::Internal(format!("{e:?}")))?;
         let before_blocks = blocks_of(before);
         let edits: Value = serde_json::from_str(edits).unwrap_or(Value::Null);
         if comments {
             // A person's comment is no undo step, so neither is the agent's.
-            return self
-                .shared
-                .converter
-                .apply_ops(&self.doc, &ops)
-                .await
-                .map_err(|err| {
-                    self.read_only = true;
-                    Fault::Internal(err.to_string())
-                });
+            let applied = self.shared.converter.apply_ops(&self.doc, &ops).await;
+            if let Err(err) = applied {
+                self.read_only = true;
+                return Err(Fault::Internal(err.to_string()));
+            }
+            return Ok(self.export().await.ok());
         }
         let mut step = Step {
             serial: None,
@@ -1745,7 +1784,8 @@ impl Room {
                 "failed for a test after the room write".to_owned(),
             ));
         }
-        let after_blocks = blocks_of(&self.export().await?);
+        let exported = self.export().await?;
+        let after_blocks = blocks_of(&exported);
         for block in before_blocks.iter().chain(after_blocks.iter()) {
             if let Some(id) = str_of(block, "id")
                 && step.ids.contains(id)
@@ -1765,7 +1805,7 @@ impl Room {
                 self.doc.forget_step(serial);
             }
         }
-        Ok(())
+        Ok(Some(exported))
     }
 
     /// history.undo / history.redo: the bundle checks the call, then the

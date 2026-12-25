@@ -26,6 +26,11 @@ internal interface IHandleSession
 
   /// <returns><c>{ unsavedBatches, hostRecordLags }</c>.</returns>
   Task<JsonObject> CloseAsync(string reason);
+
+  /// <summary>Lets an engine read the document ahead of the first call. Returns at once.</summary>
+  void Prepare(CancellationToken cancellationToken)
+  {
+  }
 }
 
 /// <summary>A stored document: loaded from a source, saved after every changing batch.</summary>
@@ -139,6 +144,8 @@ internal sealed class StoredSession : IHandleSession
       ["exists"] = exists,
     };
   }
+
+  public void Prepare(CancellationToken cancellationToken) => bundle.Prepare(held, mcp, cancellationToken);
 
   public async Task<JsonObject> ReadAsync(JsonNode? view, CancellationToken cancellationToken)
   {

@@ -47,6 +47,7 @@ internal sealed class McpBundle(IBlokRuntime runtime, long? allocationBudgetByte
 
   private async Task<JsonObject> CallHeldAsync(HeldDocument document, string operation, JsonObject input, CancellationToken cancellationToken)
   {
+    await document.Ready.WaitAsync(cancellationToken);
     var rest = McpJson.Write(input)[1..];
     var named = $"{{\"documentKey\":\"{document.Key}\",";
 
@@ -65,6 +66,30 @@ internal sealed class McpBundle(IBlokRuntime runtime, long? allocationBudgetByte
     document.Sent = true;
 
     return ReadHeld(operation, whole);
+  }
+
+  /// <summary>
+  /// Lets an engine read the document before the first call on it, which then waits for no more than
+  /// what is left. A failure is that call's to report.
+  /// </summary>
+  internal void Prepare(HeldDocument document, JsonObject flags, CancellationToken cancellationToken)
+  {
+    if (document.Sent || !document.Ready.IsCompleted)
+    {
+      return;
+    }
+    document.Ready = Task.Run(async () =>
+    {
+      try
+      {
+        await CallTextAsync("agentKeepDocument", $"{{\"documentKey\":\"{document.Key}\",\"mcp\":{McpJson.Write(flags)},\"document\":{document.Document}}}", cancellationToken);
+        document.Sent = true;
+      }
+      catch (Exception)
+      {
+        // The first call sends the document itself.
+      }
+    }, CancellationToken.None);
   }
 
   // The document and its steps stay text: only the engine reads them.

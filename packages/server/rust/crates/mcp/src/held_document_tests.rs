@@ -75,6 +75,22 @@ fn history(name: &str) -> Value {
     json!([{ "name": format!("history.{name}"), "args": {} }])
 }
 
+/// Without what differs between two runs of one batch: its time, and the
+/// hashes over it.
+fn timeless(text: &str) -> String {
+    text.split('"')
+        .map(|part| {
+            let hash = part.strip_prefix('h').unwrap_or(part);
+            let hashed = hash.len() >= 8 && hash.bytes().all(|b| b.is_ascii_hexdigit());
+            let time = part.len() > 10 && part.as_bytes()[4] == b'-' && part.contains("T");
+            let millis =
+                part.starts_with(':') && part.bytes().filter(u8::is_ascii_digit).count() == 13;
+            if hashed || time || millis { "-" } else { part }
+        })
+        .collect::<Vec<_>>()
+        .join("\"")
+}
+
 fn named(op: &str) -> (String, bool) {
     (op.to_owned(), false)
 }
@@ -86,7 +102,11 @@ fn whole(op: &str) -> (String, bool) {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_handle_sends_its_document_to_an_engine_once() {
     let handle = Handle::new().await;
-    assert_eq!(handle.calls(), [whole("agentExecute")]);
+    // An engine reads the document as soon as it is open.
+    assert_eq!(
+        handle.calls(),
+        [whole("agentKeepDocument"), named("agentExecute")]
+    );
     let first = handle.read().await;
     assert_eq!(handle.read().await, first);
     for step in [insert("a", "more "), insert("b", "again "), history("undo")] {
@@ -148,10 +168,10 @@ async fn a_kept_handle_saves_and_undoes_as_one_that_sends_everything() {
             step[0]["args"]["id"] != "gone",
             "{answer}"
         );
-        assert_eq!(answer, sent.run(step).await);
+        assert_eq!(timeless(&answer), timeless(&sent.run(step).await));
         assert_eq!(sent.calls(), [named("agentExecute"), whole("agentExecute")]);
-        assert_eq!(kept.saved(), sent.saved());
-        assert_eq!(kept.read().await, sent.read().await);
+        assert_eq!(timeless(&kept.saved()), timeless(&sent.saved()));
+        assert_eq!(timeless(&kept.read().await), timeless(&sent.read().await));
     }
 }
 
@@ -201,11 +221,21 @@ async fn a_live_room_sends_its_document_again_only_after_a_change() {
     assert_eq!(call(&mcp, "blok_read", read.clone()).await.unwrap(), first);
     assert_eq!(
         *bundle.held_calls.lock().unwrap(),
-        [whole("mcpRead"), named("mcpRead")]
+        [named("mcpRead"), named("mcpRead")]
     );
     let written = json!({ "handle": handle, "commands": insert("a", "more ") });
     let written = call(&mcp, "blok_execute", written).await.unwrap();
     assert_eq!(written["ok"], true, "{written}");
     let after = call(&mcp, "blok_read", read).await.unwrap().to_string();
     assert!(after.contains("more one"), "{after}");
+    // The engine kept what the write made, which is what the room holds.
+    assert_eq!(
+        *bundle.held_calls.lock().unwrap(),
+        [
+            named("mcpRead"),
+            named("mcpRead"),
+            named("agentExecute"),
+            named("mcpRead")
+        ]
+    );
 }

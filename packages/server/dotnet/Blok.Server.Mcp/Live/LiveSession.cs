@@ -102,6 +102,27 @@ internal sealed class LiveSession : IHandleSession
     return described;
   }
 
+  public void Prepare(CancellationToken cancellationToken)
+  {
+    _ = room.Loop.RunAsync(async () =>
+    {
+      try
+      {
+        if (room.End is null)
+        {
+          await HoldingAsync(cancellationToken);
+          bundle.Prepare(exported!.Value.Document, Flags(), cancellationToken);
+        }
+      }
+      catch (Exception)
+      {
+        // The first call exports the room itself, and reports the error.
+      }
+
+      return true;
+    });
+  }
+
   public Task<JsonObject> ReadAsync(JsonNode? view, CancellationToken cancellationToken)
   {
     return room.Loop.RunAsync(async () =>
@@ -179,6 +200,7 @@ internal sealed class LiveSession : IHandleSession
     {
       var holding = await HoldingAsync(cancellationToken);
       var before = exported!.Value.Document;
+      var nextKey = HeldDocument.NewKey();
       var input = SessionInput();
       var replay = HistoryCommand(batch);
       // Undo and redo: the bundle checks the batch and asks what the step unlocks or shares, then the room replays it.
@@ -196,6 +218,7 @@ internal sealed class LiveSession : IHandleSession
         }
       }
       input["batch"] = batch?.DeepClone();
+      input["nextDocumentKey"] = nextKey;
       if (approval is not null)
       {
         input["approval"] = ApprovalInput(approval);
@@ -311,6 +334,10 @@ internal sealed class LiveSession : IHandleSession
             room.WriteLocal(AgentOrigin, _ => YDocConverter.ApplyOps(room.Doc, ops, html));
           }
         }, new JsonObject { ["document"] = after.DeepClone(), ["history"] = ran["history"]?.DeepClone() });
+        }
+        if (html is not null)
+        {
+          await KeepWrittenAsync(nextKey, after);
         }
       }
       else if (McpJson.Bool(result["ok"]) == true && ran["history"]?["past"] is JsonArray { Count: > 0 } marks && McpJson.String(marks[^1]) == "other")
@@ -504,16 +531,35 @@ internal sealed class LiveSession : IHandleSession
     return bundle.Holding(last.Document);
   }
 
-  private JsonObject SessionInput()
+  /// <summary>The engine holds what the batch made: the next call can name it when the room holds the same.</summary>
+  private async Task KeepWrittenAsync(string key, JsonObject written)
+  {
+    try
+    {
+      exported = (room.Doc, room.UpdateCount, HeldDocument.KeptAs(key, written, await Converter.ExportAsync(room.Doc, CancellationToken.None)));
+    }
+    catch (Exception)
+    {
+      // The batch is written, so it must not fail here. The next call exports the room and reports the error.
+      exported = null;
+    }
+  }
+
+  private JsonObject Flags()
   {
     var mcp = (JsonObject)flags.DeepClone();
 
     mcp["mode"] = "live";
     mcp["write"] = !readOnly;
 
+    return mcp;
+  }
+
+  private JsonObject SessionInput()
+  {
     return new JsonObject
     {
-      ["mcp"] = mcp,
+      ["mcp"] = Flags(),
       ["actor"] = actor.DeepClone(),
       ["revision"] = new JsonObject { ["now"] = room.Revision, ["afterWrite"] = $"l{room.UpdateCount + 1}" },
     };

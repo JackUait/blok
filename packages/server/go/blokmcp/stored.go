@@ -73,6 +73,13 @@ func (s *Server) openStored(ctx context.Context, documentID string, write bool, 
 	}, nil
 }
 
+// prepare does nothing for a shared handle: another process may serve it.
+func (st *storedSession) prepare() {
+	if st.server.shared == nil {
+		st.server.bundle.prepare(st.server.stopped, st.held, st.server.mcpFlags("stored", st.write))
+	}
+}
+
 func (st *storedSession) openInfo() map[string]any {
 	return map[string]any{
 		"mode": "stored", "write": st.write, "durability": "saved-on-execute",

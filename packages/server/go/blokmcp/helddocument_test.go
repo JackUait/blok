@@ -1,14 +1,17 @@
 package blokmcp
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/yjs"
 )
 
 // countingRuntime records which calls carried a whole document.
@@ -113,6 +116,20 @@ func TestAHandleSendsItsDocumentToAnEngineOnce(t *testing.T) {
 	}
 }
 
+func TestAnOpenedDocumentIsReadBeforeTheFirstCall(t *testing.T) {
+	f := newHeldFixture(t, twoParagraphs)
+	f.session.prepare()
+	if view := f.read(); !strings.Contains(view, "one") {
+		t.Fatalf("the first read answered %s", view)
+	}
+	if answer := f.execute(insertA); !strings.Contains(answer, `"ok":true`) {
+		t.Fatalf("the first write answered %s", answer)
+	}
+	if len(f.runtime.whole) != 1 || f.runtime.whole[0] != "agentKeepDocument" || len(f.runtime.named) != 2 {
+		t.Fatalf("whole documents went with %v, names with %v", f.runtime.whole, f.runtime.named)
+	}
+}
+
 func TestAKeptHandleSavesAndUndoesAsOneThatSendsEverything(t *testing.T) {
 	kept, sent := newHeldFixture(t, twoParagraphs), newHeldFixture(t, twoParagraphs)
 	for _, step := range []string{insertA, insertB, undo, undo, redo, insertB, undo, redo, `{"name":"text.insert","args":{"id":"gone","at":0,"text":"x"}}`, undo, undo} {
@@ -125,10 +142,10 @@ func TestAKeptHandleSavesAndUndoesAsOneThatSendsEverything(t *testing.T) {
 		if canonical(t, left) != canonical(t, right) {
 			t.Fatalf("%s answered\n%s\nnot\n%s", step, left, right)
 		}
-		if kept.saved() != sent.saved() {
+		if timeless(kept.saved()) != timeless(sent.saved()) {
 			t.Fatalf("%s saved\n%s\nnot\n%s", step, kept.saved(), sent.saved())
 		}
-		if !bytes.Equal(kept.session.held.document, sent.session.held.document) {
+		if timeless(string(kept.session.held.document)) != timeless(string(sent.session.held.document)) {
 			t.Fatalf("%s left\n%s\nnot\n%s", step, kept.session.held.document, sent.session.held.document)
 		}
 		left, right = string(kept.session.held.history.json()), string(sent.session.held.history.json())
@@ -138,8 +155,14 @@ func TestAKeptHandleSavesAndUndoesAsOneThatSendsEverything(t *testing.T) {
 	}
 }
 
+// timed is what differs between two runs of one batch: its time, and the hashes over it.
+var timed = regexp.MustCompile(`"(\d{4}-\d\d-\d\dT[^"]+|h?[0-9a-f]{8,64})"|\b\d{13}\b`)
+
+func timeless(text string) string { return timed.ReplaceAllString(text, `"-"`) }
+
 func canonical(t *testing.T, text string) string {
 	t.Helper()
+	text = timeless(text)
 	var value any
 	if err := json.Unmarshal([]byte(text), &value); err != nil {
 		t.Fatal(err)
@@ -179,8 +202,27 @@ func TestARefusedSaveDropsTheKeptWork(t *testing.T) {
 	}
 }
 
+func TestSameDocumentComparesValues(t *testing.T) {
+	document := `{"title":"T","blocks":[{"id":"a","type":"paragraph","data":{"text":"\u00e9","level":1}}]}`
+	for other, same := range map[string]bool{
+		`{"blocks":[{"type":"paragraph","id":"a","data":{"level":1.0,"text":"é"}}],"title":"T"}`:            true,
+		`{"title":"T","blocks":[{"id":"a","type":"paragraph","data":{"text":"e","level":1}}]}`:              false,
+		`{"title":"T","blocks":[{"id":"a","type":"paragraph","data":{"text":"é","level":1},"parent":"b"}]}`: false,
+		`{"blocks":[{"id":"a","type":"paragraph","data":{"text":"é","level":1}}]}`:                          false,
+		`{"title":"T","blocks":[]}`: false,
+		`{"title":"T"}`:             false,
+	} {
+		if sameDocument(json.RawMessage(document), json.RawMessage(other)) != same {
+			t.Fatalf("%s is the same: %v", other, !same)
+		}
+	}
+}
+
 func TestALiveRoomSendsItsDocumentAgainOnlyAfterAChange(t *testing.T) {
 	live := liveOrphanServer(t, twoParagraphs)
+	if _, err := live.writer.dispatch("blok_read", map[string]any{"handle": live.handle}); err != nil {
+		t.Fatal(err)
+	}
 	runtime := &countingRuntime{inner: live.runtime}
 	live.writer.server.bundle.runtime = runtime
 	read := func() string {
@@ -195,7 +237,7 @@ func TestALiveRoomSendsItsDocumentAgainOnlyAfterAChange(t *testing.T) {
 	if again := read(); again != first {
 		t.Fatalf("the second read answered %s, not %s", again, first)
 	}
-	if len(runtime.whole) != 1 || len(runtime.named) != 1 {
+	if len(runtime.whole) != 0 || len(runtime.named) != 2 {
 		t.Fatalf("whole documents went with %v, names with %v", runtime.whole, runtime.named)
 	}
 	written := live.execute(t, map[string]any{"name": "text.insert", "args": map[string]any{"id": "a", "at": 0, "text": "more "}})
@@ -204,5 +246,21 @@ func TestALiveRoomSendsItsDocumentAgainOnlyAfterAChange(t *testing.T) {
 	}
 	if after := read(); !strings.Contains(after, "more one") {
 		t.Fatalf("a read after a write answered %s", after)
+	}
+	// The engine kept what the write made, which is what the room holds.
+	if len(runtime.whole) != 0 || len(runtime.named) != 4 {
+		t.Fatalf("after a write whole documents went with %v, names with %v", runtime.whole, runtime.named)
+	}
+	room := live.live.room
+	room.mu.Lock()
+	room.doc.Transact(func(tr *yjs.Transaction) {
+		room.doc.GetMap(jsjson.FromString("page")).Set(tr, jsjson.FromString("title"), jsjson.FromString("From a person"))
+	})
+	room.mu.Unlock()
+	if after := read(); !strings.Contains(after, "From a person") {
+		t.Fatalf("a read after a person's change answered %s", after)
+	}
+	if len(runtime.whole) != 1 {
+		t.Fatalf("after a person's change whole documents went with %v", runtime.whole)
 	}
 }

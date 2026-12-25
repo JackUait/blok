@@ -28,6 +28,9 @@ internal sealed class HeldDocument
   /// <summary>Set once an engine got the document. Before that no engine can hold it, unless it has <see cref="From"/>.</summary>
   internal bool Sent { get; set; }
 
+  /// <summary>Ends when an engine has read the document ahead of the first call (<see cref="McpBundle.Prepare"/>).</summary>
+  internal Task Ready { get; set; } = Task.CompletedTask;
+
   internal string Document { get; }
 
   internal HeldHistory History { get; }
@@ -76,6 +79,15 @@ internal sealed class HeldDocument
         : new HeldHistory(answer.History ?? "{}");
 
     return new HeldDocument(nextKey, answer.Document, history) { Sent = true };
+  }
+
+  /// <summary>
+  /// A room's fresh export, named by the key an engine keeps <paramref name="document"/> under when both
+  /// are the same document. Otherwise the next call sends it.
+  /// </summary>
+  internal static HeldDocument KeptAs(string key, JsonNode document, JsonNode exported)
+  {
+    return JsonNode.DeepEquals(document, exported) ? Known(key, McpJson.Write(exported), "{}") : Of(exported);
   }
 
   /// <summary>

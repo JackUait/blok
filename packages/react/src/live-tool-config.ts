@@ -219,6 +219,7 @@ export const bindLiveToolConfigFunctions = (tools: unknown, getLatestTools: () =
       return node;
     };
 
+    // Always a copy: core writes a runtime `toolbox` and `config` into the entry it gets.
     result[name] = {
       ...entry,
       ...Object.fromEntries(optionKeys(entry).map((key) => [key, wrapNode(entry[key], [key], [], true)])),

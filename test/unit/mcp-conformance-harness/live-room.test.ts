@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { connect, createServer, Socket, type Server } from 'node:net';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { FrameProxy } from './live-room';
+import { FrameProxy } from '../mcp-conformance/live-room';
 
 /** A close with code 1000, as a client sends it: masked, with a zero key. */
 const CLIENT_CLOSE = Buffer.from([0x88, 0x82, 0, 0, 0, 0, 0x03, 0xe8]);

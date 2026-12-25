@@ -481,11 +481,11 @@ export class FrameProxy {
         }
         if (connection.holding) {
           connection.held.push(frame.raw);
-        } else {
-          upstream.write(frame.raw);
-          if (frame.opcode === 8) {
-            this.leaving.add(connection);
-          }
+          continue;
+        }
+        upstream.write(frame.raw);
+        if (frame.opcode === 8) {
+          this.leaving.add(connection);
         }
       }
     };

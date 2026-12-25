@@ -1061,7 +1061,7 @@ describe('TableCellSelection — mutation gaps', () => {
       caret.atEnd = true;
       stubSelection({ anchorNode: caretIn(cellAt(grid, 1, 1)) });
 
-      grid.style.userSelect = 'none';
+      grid.toggleAttribute('data-blok-gesture-owner', true);
 
       const event = pressKey({ key: 'ArrowRight', shiftKey: true });
 
@@ -1374,7 +1374,7 @@ describe('TableCellSelection — mutation gaps', () => {
       sendPointer('pointermove', cellAt(grid, 0, 2));
 
       expect(onSelectionActiveChange).toHaveBeenCalledWith(true, true);
-      expect(grid.style.userSelect).toBe('none');
+      expect(grid.hasAttribute('data-blok-gesture-owner')).toBe(true);
 
       sendPointer('pointerup', document);
 
@@ -1385,7 +1385,7 @@ describe('TableCellSelection — mutation gaps', () => {
         maxCol: 2,
       });
       // Drag finished: the native text-selection lock is released again.
-      expect(grid.style.userSelect).toBe('');
+      expect(grid.hasAttribute('data-blok-gesture-owner')).toBe(false);
       expect(onSelectionRangeChange).toHaveBeenCalledTimes(1);
     });
 
@@ -1558,7 +1558,7 @@ describe('TableCellSelection — mutation gaps', () => {
       grid = createGrid(3, 3);
       selection = makeSelection();
 
-      grid.style.userSelect = 'none';
+      grid.toggleAttribute('data-blok-gesture-owner', true);
 
       sendPointer('pointerdown', cellAt(grid, 1, 1));
       sendPointer('pointerup', document);
@@ -2119,13 +2119,13 @@ describe('TableCellSelection — mutation gaps', () => {
       selection = makeSelection({ onPointerDragActiveChange });
 
       sendPointer('pointerdown', cellAt(grid, 0, 0));
-      grid.style.userSelect = 'none';
+      grid.toggleAttribute('data-blok-gesture-owner', true);
       onPointerDragActiveChange.mockClear();
 
       selection.destroy();
 
       expect(onPointerDragActiveChange).toHaveBeenCalledWith(false);
-      expect(grid.style.userSelect).toBe('');
+      expect(grid.hasAttribute('data-blok-gesture-owner')).toBe(false);
     });
 
     it('does not report a drag release when nothing was armed', () => {

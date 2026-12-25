@@ -53,13 +53,21 @@ export const LIVE_OPTION_KEYS: readonly LiveOptionKey[] = [
 /** Sends one value to the editor. Returns false when there was nothing to send. */
 type Push<Value> = (editor: Blok, value: Value, previous: Value) => boolean;
 
-/** An option with no value left alone: core has no "back to the default" call for it. */
-const whenDefined = <Value>(send: (editor: Blok, value: NonNullable<Value>) => void): Push<Value> =>
-  (editor, value) => {
-    if (value === undefined || value === null) {
+/**
+ * An option that was taken away goes back to the default of core. One that never
+ * had a value sends nothing, so it cannot undo what the host set through the editor.
+ * @param coreDefault - what core uses for an option that has no value
+ * @param send - hands the value to the editor
+ */
+const orDefault = <Value>(
+  coreDefault: NonNullable<Value>,
+  send: (editor: Blok, value: NonNullable<Value>) => void
+): Push<Value> =>
+  (editor, value, previous) => {
+    if ((value ?? previous ?? undefined) === undefined) {
       return false;
     }
-    send(editor, value);
+    send(editor, value ?? coreDefault);
 
     return true;
   };
@@ -86,13 +94,21 @@ const PUSH: { readonly [Key in LiveOptionKey]: Push<LiveOptions[Key]> } = {
 
     return true;
   },
-  toolbarPosition: whenDefined((editor, value) => editor.toolbar.setPosition(value)),
-  inlineToolbar: whenDefined((editor, value) => editor.tools.setInlineToolbar(value)),
-  theme: whenDefined((editor, value) => editor.theme.set(value)),
-  contrast: whenDefined((editor, value) => editor.contrast.set(value)),
-  width: whenDefined((editor, value) => editor.width.set(value)),
-  placeholder: whenDefined((editor, value) => editor.placeholder.set(value)),
-  tokens: whenDefined((editor, value) => editor.tokens.set(value)),
+  toolbarPosition: orDefault<LiveOptions['toolbarPosition']>('left', (editor, value) => editor.toolbar.setPosition(value)),
+  inlineToolbar: orDefault<LiveOptions['inlineToolbar']>(true, (editor, value) => editor.tools.setInlineToolbar(value)),
+  theme: orDefault<LiveOptions['theme']>('auto', (editor, value) => editor.theme.set(value)),
+  contrast: orDefault<LiveOptions['contrast']>('auto', (editor, value) => editor.contrast.set(value)),
+  width: orDefault<LiveOptions['width']>('narrow', (editor, value) => editor.width.set(value)),
+  placeholder: (editor, value) => {
+    // Taken away, it keeps the last text: `set(false)` would blank the hint, not restore the default one.
+    if (value === undefined || value === null) {
+      return false;
+    }
+    editor.placeholder.set(value);
+
+    return true;
+  },
+  tokens: orDefault<LiveOptions['tokens']>({}, (editor, value) => editor.tokens.set(value)),
   i18n: (editor, value, previous) => {
     if (value === undefined && previous?.direction === undefined) {
       return false;
@@ -121,7 +137,8 @@ export class LiveOptionSync {
    * @param constructed - the config that editor was built from
    */
   public constructor(private readonly editor: Blok, constructed: Partial<BlokAngularConfig>) {
-    this.applied = clonePlain(readLiveOptions(constructed));
+    // The core constructor does not read `width`, so a new editor does not have it yet.
+    this.applied = { ...clonePlain(readLiveOptions(constructed)), width: undefined };
   }
 
   /**

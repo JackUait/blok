@@ -80,6 +80,42 @@ const swapsDocument = (old: ConfigBox, live: ConfigBox): boolean => {
   return old !== live && data !== undefined && data !== null && !deepEqual(data, old.current.data);
 };
 
+/** What core uses for an option that has no value. */
+const CORE_DEFAULTS = {
+  hideToolbar: false,
+  toolbarPosition: 'left',
+  inlineToolbar: true,
+  theme: 'auto',
+  contrast: 'auto',
+  width: 'narrow',
+} as const satisfies Partial<UseBlokConfig>;
+
+type ResettableOption = keyof typeof CORE_DEFAULTS;
+
+const RESETTABLE_OPTIONS = Object.keys(CORE_DEFAULTS) as ResettableOption[];
+
+/**
+ * The value to send to the editor. An option that was taken away goes back to
+ * the default of core. One that never had a value sends nothing, so it cannot
+ * undo what the host set through the editor.
+ * @param sent - the options that have a value now; updated here
+ * @param key - the option
+ * @param value - its value in the latest render
+ */
+const valueToSend = <Key extends ResettableOption>(
+  sent: Set<ResettableOption>,
+  key: Key,
+  value: UseBlokConfig[Key]
+): UseBlokConfig[Key] | (typeof CORE_DEFAULTS)[Key] => {
+  if (value !== undefined) {
+    sent.add(key);
+
+    return value;
+  }
+
+  return sent.delete(key) ? CORE_DEFAULTS[key] : undefined;
+};
+
 /**
  * Warning text for a controlled `data` change the adapter refuses to render
  * under collaboration. Kept verbatim in all three adapters (they share no code).
@@ -352,7 +388,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   const appliedI18nRef = useRef<UseBlokConfig['i18n']>(config.i18n);
   // What the live editor was last told: core keeps it, so a dropped prop must undo it.
   const hidesControlsRef = useRef(false);
-  const hideToolbarSetRef = useRef(false);
+  const sentOptionsRef = useRef<Set<ResettableOption>>(new Set());
   // Live block-config channel (see the sync effect below): the current editor's
   // portal registry, its construction-time wrapped tools (stable function
   // wrappers), and the last config pushed per tool name (dedupe baseline).
@@ -462,7 +498,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
     appliedTokensRef.current = currentConfig.style?.tokens;
     appliedI18nRef.current = currentConfig.i18n;
     hidesControlsRef.current = normalizeReadOnlyConfig(currentConfig.readOnly).hideControls;
-    hideToolbarSetRef.current = currentConfig.hideToolbar !== undefined;
+    sentOptionsRef.current = new Set(RESETTABLE_OPTIONS.filter((key) => currentConfig[key] !== undefined));
 
     // Per-editor portal registry for `createReactBlock` tools: injected into
     // each react-block tool's config (so the core-constructed tool can reach
@@ -833,29 +869,34 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // Reactive: hideToolbar — `toolbar.setHidden` writes `config.hideToolbar`
   // (read live by the toolbar's open guards) AND toggles the wrapper's
   // toolbar-hidden attribute (the CSS hook that collapses the gutter), so a
-  // prop flip takes effect in place. Unset is a value only after it was set: then
-  // the toolbar comes back.
+  // prop flip takes effect in place.
   const { hideToolbar } = config;
   useEffect(() => {
-    if (editor === null || !drives(stateRef.current, editor) || (hideToolbar === undefined && !hideToolbarSetRef.current)) {
+    if (editor === null || !drives(stateRef.current, editor)) {
       return;
     }
-    hideToolbarSetRef.current = hideToolbar !== undefined;
-    editor.toolbar.setHidden(hideToolbar ?? false);
+    const next = valueToSend(sentOptionsRef.current, 'hideToolbar', hideToolbar);
+
+    if (next !== undefined) {
+      editor.toolbar.setHidden(next);
+    }
   }, [editor, hideToolbar]);
 
   // Reactive: toolbarPosition — `toolbar.setPosition` writes
   // `config.toolbarPosition` (read live by the layout paths CSS cannot mirror)
   // AND re-stamps the wrapper's toolbar-position attribute (the CSS hook that
   // swaps the gutter and the actions bar), so a prop flip moves the controls in
-  // place. Guarded on `undefined` so a consumer who never sets the prop gets no
-  // call at all (mirrors hideToolbar).
+  // place.
   const { toolbarPosition } = config;
   useEffect(() => {
-    if (editor === null || !drives(stateRef.current, editor) || toolbarPosition === undefined) {
+    if (editor === null || !drives(stateRef.current, editor)) {
       return;
     }
-    editor.toolbar.setPosition(toolbarPosition);
+    const next = valueToSend(sentOptionsRef.current, 'toolbarPosition', toolbarPosition);
+
+    if (next !== undefined) {
+      editor.toolbar.setPosition(next);
+    }
   }, [editor, toolbarPosition]);
 
   // Reactive: inlineToolbar — `tools.setInlineToolbar` re-assigns every block
@@ -866,10 +907,14 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   const { inlineToolbar } = config;
   const inlineToolbarKey = inlineToolbar === undefined ? undefined : JSON.stringify(inlineToolbar);
   useEffect(() => {
-    if (editor === null || !drives(stateRef.current, editor) || inlineToolbar === undefined) {
+    if (editor === null || !drives(stateRef.current, editor)) {
       return;
     }
-    editor.tools.setInlineToolbar(inlineToolbar);
+    const next = valueToSend(sentOptionsRef.current, 'inlineToolbar', inlineToolbar);
+
+    if (next !== undefined) {
+      editor.tools.setInlineToolbar(next);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- inlineToolbar is deliberately depped by CONTENT (inlineToolbarKey) so a re-created array literal with the same entries does not thrash the setter
   }, [editor, inlineToolbarKey]);
 
@@ -885,28 +930,40 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // Reactive: theme
   const { theme } = config;
   useEffect(() => {
-    if (editor === null || !drives(stateRef.current, editor) || theme === undefined) {
+    if (editor === null || !drives(stateRef.current, editor)) {
       return;
     }
-    editor.theme.set(theme);
+    const next = valueToSend(sentOptionsRef.current, 'theme', theme);
+
+    if (next !== undefined) {
+      editor.theme.set(next);
+    }
   }, [editor, theme]);
 
   // Reactive: contrast
   const { contrast } = config;
   useEffect(() => {
-    if (editor === null || !drives(stateRef.current, editor) || contrast === undefined) {
+    if (editor === null || !drives(stateRef.current, editor)) {
       return;
     }
-    editor.contrast.set(contrast);
+    const next = valueToSend(sentOptionsRef.current, 'contrast', contrast);
+
+    if (next !== undefined) {
+      editor.contrast.set(next);
+    }
   }, [editor, contrast]);
 
   // Reactive: width
   const { width } = config;
   useEffect(() => {
-    if (editor === null || !drives(stateRef.current, editor) || width === undefined) {
+    if (editor === null || !drives(stateRef.current, editor)) {
       return;
     }
-    editor.width.set(width);
+    const next = valueToSend(sentOptionsRef.current, 'width', width);
+
+    if (next !== undefined) {
+      editor.width.set(next);
+    }
   }, [editor, width]);
 
   // Reactive: style.tokens
@@ -918,7 +975,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // `tokens` is almost always a fresh object literal each render.
   const styleTokens = config.style?.tokens;
   useEffect(() => {
-    if (editor === null || !drives(stateRef.current, editor) || styleTokens === undefined) {
+    if (editor === null || !drives(stateRef.current, editor)) {
       return;
     }
 
@@ -927,7 +984,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
     }
 
     appliedTokensRef.current = styleTokens;
-    editor.tokens.set(styleTokens);
+    editor.tokens.set(styleTokens ?? {});
   }, [editor, styleTokens]);
 
   // Reactive: i18n
@@ -970,6 +1027,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // Reactive: placeholder
   const { placeholder } = config;
   useEffect(() => {
+    // Taken away, it keeps the last text: `set(false)` would blank the hint, not restore the default one.
     if (editor === null || !drives(stateRef.current, editor) || placeholder === undefined) {
       return;
     }

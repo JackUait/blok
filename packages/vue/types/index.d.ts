@@ -48,12 +48,16 @@ export interface SavedWithKey {
  * Accepts all `BlokConfig` properties except `holder` (managed by the adapter),
  * plus the Vue-only `width` and `onSaveWithKey`.
  *
- * Reactive props (sync after mount without recreation):
+ * Reactive props (sync after mount without recreation). `hideToolbar`,
+ * `toolbarPosition`, `inlineToolbar`, `theme`, `contrast`, `width` and
+ * `style.tokens` go back to the default of core when they are taken away.
+ * `placeholder` keeps its last text; pass `false` to clear it. While more than
+ * one editor is open, the page keeps its last light or dark look when `theme`
+ * goes back to `auto`; pass `light` or `dark` to change it:
  * - `readOnly` — calls `editor.readOnly.set(enabled, { hideControls })`; the
  *   object form's `hideControls` is live too (toggles in place — see
  *   `editor.readOnly.togglesInPlace`)
- * - `hideToolbar` — calls `editor.toolbar.setHidden(value)` (once set,
- *   undefined shows the toolbar again)
+ * - `hideToolbar` — calls `editor.toolbar.setHidden(value)`
  * - `toolbarPosition` — calls `editor.toolbar.setPosition(value)`
  * - `inlineToolbar` — calls `editor.tools.setInlineToolbar(value)`
  *   (content-compared, so a fresh array with the same names is a no-op)

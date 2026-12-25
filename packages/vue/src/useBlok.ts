@@ -61,6 +61,20 @@ type FixedCallbacks = Required<
   Pick<UseBlokConfig, (typeof ALWAYS_PASSED_CALLBACKS)[number] | (typeof OPT_IN_CALLBACKS)[number]>
 >;
 
+/** What core uses for an option that has no value. */
+const CORE_DEFAULTS = {
+  hideToolbar: false,
+  toolbarPosition: 'left',
+  inlineToolbar: true,
+  theme: 'auto',
+  contrast: 'auto',
+  width: 'narrow',
+} as const satisfies Partial<UseBlokConfig>;
+
+type ResettableOption = keyof typeof CORE_DEFAULTS;
+
+const RESETTABLE_OPTIONS = Object.keys(CORE_DEFAULTS) as ResettableOption[];
+
 /**
  * One editor's link to the host. Destroying an editor delivers its last save
  * after the props already describe the next document, so each editor keeps the
@@ -78,8 +92,8 @@ interface EditorSession {
   presence: HandlerPresence;
   /** The last `hideControls` it got: core keeps it until told otherwise. */
   hidesControls: boolean;
-  /** Whether `hideToolbar` had a value, so unsetting it has to show the toolbar. */
-  hideToolbarSet: boolean;
+  /** The options that have a value now, so taking one away has to undo it. */
+  readonly sentOptions: Set<ResettableOption>;
   /** Its `tools`, kept in step with the host. */
   tools: LiveTools | null;
 }
@@ -289,7 +303,7 @@ export function useBlok(
       handlers: createHandlers(() => session),
       presence: readHandlerPresence(config),
       hidesControls: normalizeReadOnlyConfig(config.readOnly).hideControls,
-      hideToolbarSet: config.hideToolbar !== undefined,
+      sentOptions: new Set(RESETTABLE_OPTIONS.filter((key) => config[key] !== undefined)),
       tools: null,
     };
 
@@ -465,8 +479,6 @@ export function useBlok(
 
   // Reactive prop sync. Each watcher also depends on the editor, so it re-applies
   // once the instance appears (the Vue analog of React's `editor` effect-dep).
-  // `theme`/`width`/`placeholder` guard on `=== undefined` (NOT falsiness) so a
-  // real `placeholder: false` (clear) still propagates.
   // readOnly syncs the full normalized pair: `enabled` always, `hideControls`
   // for the object form and to reset it after that form (`readOnly.set` toggles IN PLACE — see
   // `readOnly.togglesInPlace` — so no recreation is ever needed).
@@ -490,66 +502,45 @@ export function useBlok(
     { immediate: true }
   );
 
-  // hideToolbar toggles the hover toolbar and its gutter in place. Unset stays
-  // unset, except after a value: then the toolbar comes back.
-  watch(
-    [currentEditor, () => mergedConfig().hideToolbar],
-    ([ed, hideToolbar]) => {
-      const { session } = state;
+  /**
+   * Sends one option to the live editor when it changes. An option that was
+   * taken away goes back to the default of core. One that never had a value
+   * sends nothing, so it cannot undo what the host set through the editor.
+   * @param key - the option
+   * @param send - hands the value to the editor
+   */
+  const syncOption = <Key extends ResettableOption>(
+    key: Key,
+    send: (ed: Blok, value: NonNullable<UseBlokConfig[Key]> | (typeof CORE_DEFAULTS)[Key]) => void
+  ): void => {
+    watch(
+      [currentEditor, () => mergedConfig()[key]],
+      ([ed]) => {
+        const sent = state.session?.sentOptions;
+        const value = mergedConfig()[key];
 
-      if (!ed || session === null || (hideToolbar === undefined && !session.hideToolbarSet)) {
-        return;
-      }
+        if (!ed || sent === undefined) {
+          return;
+        }
 
-      session.hideToolbarSet = hideToolbar !== undefined;
-      ed.toolbar.setHidden(Boolean(hideToolbar));
-    },
-    { immediate: true }
-  );
+        if (value !== undefined && value !== null) {
+          sent.add(key);
+          send(ed, value);
+        } else if (sent.delete(key)) {
+          send(ed, CORE_DEFAULTS[key]);
+        }
+      },
+      { immediate: true }
+    );
+  };
 
-  // toolbarPosition moves the controls between the start/end gutters in place.
-  // Unset stays unset (no call), so an app that never passes the prop keeps
-  // core's own default rather than having it re-asserted on every boot.
-  watch(
-    [currentEditor, () => mergedConfig().toolbarPosition],
-    ([ed, toolbarPosition]) => {
-      if (ed && toolbarPosition !== undefined) {
-        ed.toolbar.setPosition(toolbarPosition);
-      }
-    },
-    { immediate: true }
-  );
+  syncOption('hideToolbar', (ed, value) => ed.toolbar.setHidden(value));
+  syncOption('toolbarPosition', (ed, value) => ed.toolbar.setPosition(value));
+  syncOption('theme', (ed, value) => ed.theme.set(value));
+  syncOption('contrast', (ed, value) => ed.contrast.set(value));
+  syncOption('width', (ed, value) => ed.width.set(value));
 
-  watch(
-    [currentEditor, () => mergedConfig().theme],
-    ([ed, theme]) => {
-      if (ed && theme !== undefined) {
-        ed.theme.set(theme);
-      }
-    },
-    { immediate: true }
-  );
-
-  watch(
-    [currentEditor, () => mergedConfig().contrast],
-    ([ed, contrast]) => {
-      if (ed && contrast !== undefined) {
-        ed.contrast.set(contrast);
-      }
-    },
-    { immediate: true }
-  );
-
-  watch(
-    [currentEditor, () => mergedConfig().width],
-    ([ed, width]) => {
-      if (ed && width !== undefined) {
-        ed.width.set(width);
-      }
-    },
-    { immediate: true }
-  );
-
+  // Taken away, it keeps the last text: `set(false)` would blank the hint, not restore the default one.
   watch(
     [currentEditor, () => mergedConfig().placeholder],
     ([ed, placeholder]) => {
@@ -567,12 +558,12 @@ export function useBlok(
   watch(
     [currentEditor, () => mergedConfig().style?.tokens],
     ([ed, tokens]) => {
-      if (!ed || tokens === undefined || deepEqual(tokens, appliedTokens.value)) {
+      if (!ed || deepEqual(tokens, appliedTokens.value)) {
         return;
       }
 
-      appliedTokens.value = { ...tokens };
-      ed.tokens.set(tokens);
+      appliedTokens.value = tokens === undefined ? undefined : { ...tokens };
+      ed.tokens.set(tokens ?? {});
     },
     { immediate: true, deep: true }
   );
@@ -624,16 +615,28 @@ export function useBlok(
   watch(
     [currentEditor, () => mergedConfig().inlineToolbar],
     ([ed, inlineToolbar]) => {
-      if (!ed || inlineToolbar === undefined) {
+      const sent = state.session?.sentOptions;
+
+      if (!ed || sent === undefined) {
         return;
       }
 
-      if (appliedInlineToolbar.editor === ed && deepEqual(inlineToolbar, appliedInlineToolbar.value)) {
+      const wasSet = sent.delete('inlineToolbar');
+
+      if (inlineToolbar !== undefined) {
+        sent.add('inlineToolbar');
+      } else if (!wasSet) {
+        return;
+      }
+
+      const next = inlineToolbar ?? CORE_DEFAULTS.inlineToolbar;
+
+      if (appliedInlineToolbar.editor === ed && deepEqual(next, appliedInlineToolbar.value)) {
         return;
       }
 
       // De-proxy: copy an array so no Vue reactive proxy reaches core.
-      const plain = Array.isArray(inlineToolbar) ? [...inlineToolbar] : inlineToolbar;
+      const plain = Array.isArray(next) ? [...next] : next;
 
       appliedInlineToolbar.editor = ed;
       appliedInlineToolbar.value = plain;

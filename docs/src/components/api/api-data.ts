@@ -4699,6 +4699,13 @@ bootstrapApplication(AppComponent, {
           "The output half of the controlled component. It fires (debounced) with the full serialized document on every content change, so there is no manual save() polling. Wiring onSave={setData} is safe and recursion-free.\n- The `(data, api)` arity is React's, where the prop is passed straight through to the core config.\n- Vue maps it to the `save` emit and Angular to the `save` output.\n  - Both carry `OutputData` only: `@save=\"(data) => …\"` / `(save)=\"…\"`.\n\nYou can also use `v-model:data` / `[(data)]`, backed by Vue's `update:data` emit and Angular's `dataChange` output.",
       },
       {
+        option: "onSaveWithKey",
+        type: "(saved: SavedWithKey) => void",
+        default: "—",
+        description:
+          "Tells you which document a save belongs to. Use it when one editor component switches between documents: the last save of the old document can arrive after the switch.\n\nIt fires with every save and gets `{ data, recreateKey }`. The key is that of the editor that saved.\n- React: `onSaveWithKey`. `recreateKey` is the `deps` array, or `undefined` without `deps`.\n- Vue: `@save-with-key`. `useBlok` takes it as `onSaveWithKey`.\n- Angular: `(saveWithKey)`, on `<blok-editor>` and `[blokContent]`.\n\n`onSave` does not change. You need only one of the two.",
+      },
+      {
         option: "onChange",
         type: "(api: API, event: BlockMutationEvent | BlockMutationEvent[]) => void",
         default: "—",

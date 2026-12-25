@@ -204,8 +204,11 @@ test('a timeline name that reaches the end of the screen is not under the end ch
     }, start - (screen.x + screen.width - room));
   };
 
-  await leave(100);
-  await expect(bar).toHaveAttribute('data-clipped-end', '');
+  // A scroll that reaches the first loaded day stops there, and earlier days load: scroll again.
+  await expect(async () => {
+    await leave(100);
+    await expect(bar).toHaveAttribute('data-clipped-end', '', { timeout: 500 });
+  }).toPass({ timeout: 10_000 });
   await expect(chip).toBeHidden();
 });
 

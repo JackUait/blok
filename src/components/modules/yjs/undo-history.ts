@@ -1396,7 +1396,7 @@ export class UndoHistory {
   private blockHoldsPeerContent(blockId: string, visited = new Set<string>()): boolean {
     const blocks = this.blocksScope;
 
-    if (blocks === null || visited.has(blockId) || this.isAllOurs(blocks)) {
+    if (blocks === null || visited.has(blockId) || this.isAllOurs(blocks.doc)) {
       return false;
     }
     visited.add(blockId);
@@ -1411,9 +1411,7 @@ export class UndoHistory {
    * Then no block holds peer content, and a big block need not be searched once
    * for each item a replay takes out of it.
    */
-  private isAllOurs(blocks: Y.AbstractType<unknown>): boolean {
-    const { doc } = blocks;
-
+  private isAllOurs(doc: Y.Doc | null): boolean {
     if (doc === null || Array.from(doc.store.clients.keys()).some((client) => client !== doc.clientID)) {
       return false;
     }

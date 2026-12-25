@@ -950,8 +950,23 @@ describe('timeline off-screen chips sit 8px in from the chart edges (Round 48 A5
     const chip = ruleBody('[data-blok-database-timeline-bar][data-clipped-start] > [data-blok-database-timeline-bar-chip="start"]');
 
     expect(chip).toContain('inset-inline-start: var(--blok-space-2)');
-    expect(ruleBody('[data-blok-database-timeline-bar][data-clipped-start] > [data-blok-database-timeline-bar-title]'))
+    expect(ruleBody('[data-blok-database-timeline-bar][data-clipped-start] > [data-blok-database-timeline-bar-content]'))
       .toContain('inset-inline-start: calc(var(--blok-space-2) + 16px + var(--blok-space-0-75))');
+  });
+
+  it('moves the icon, the title and the values of a cut bar as one, also when they are longer than the bar', () => {
+    const content = ruleBody('[data-blok-database-timeline-bar][data-clipped-start] > [data-blok-database-timeline-bar-content]');
+
+    expect(content).toContain('position: sticky');
+    expect(content).toMatch(/margin-inline-end: -\d{4,}px/);
+  });
+
+  it('gives the end of the screen to a name that reaches it, not to the chip', () => {
+    expect(ruleBody('[data-blok-database-timeline-bar][data-clipped-end][data-name-at-end] > [data-blok-database-timeline-bar-chip="end"]')).toContain('display: none');
+  });
+
+  it('draws nothing of a bar under the chip that points to it', () => {
+    expect(ruleBody('[data-blok-database-timeline-bar][data-before-screen] > [data-blok-database-timeline-bar-content]')).toContain('clip-path: inset(100%)');
   });
 });
 
@@ -1056,7 +1071,15 @@ describe('timeline Week and Bi-week weekday letters (Round 48 A4)', () => {
 
   // notion-motion.md Round 71 §3 "Draft card while typing": no "←" chip while the name field is focused, so the text sits at +6.
   it('hides the start chip while a bar\'s name field is focused', () => {
-    expect(ruleBody('[data-blok-database-timeline-bar][data-clipped-start]:has(> [data-blok-database-timeline-title-input]) > [data-blok-database-timeline-bar-chip="start"]')).toContain('display: none');
+    expect(ruleBody('[data-blok-database-timeline-bar][data-clipped-start]:has([data-blok-database-timeline-title-input]) > [data-blok-database-timeline-bar-chip="start"]')).toContain('display: none');
+  });
+
+  it('gives the name field the room of the bar', () => {
+    const content = ruleBody('[data-blok-database-timeline-bar] > [data-blok-database-timeline-bar-content]:has(> [data-blok-database-timeline-title-input])');
+
+    expect(content).toContain('flex: 1 1 auto');
+    expect(content).toContain('margin-inline-end: 0');
+    expect(content).toContain('position: static');
   });
 
   // notion-motion.md Round 71 §1 "Bottom with one lane": the block ends 4 under "+ New"; the view's 16px bottom padding put the next block 22 under.

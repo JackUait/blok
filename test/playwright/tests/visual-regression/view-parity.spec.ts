@@ -57,6 +57,15 @@ const REPO_ROOT = path.resolve(__dirname, '../../../..');
 const CONTAINER_WIDTH = 650;
 
 /**
+ * Up to 650px a window is a phone, with sizes of its own. A frame is a window too, so it must be
+ * on the same side of that width as the page around the editor.
+ */
+const WINDOWS = [
+  { name: 'desktop', page: 1280, frame: 900 },
+  { name: 'phone', page: CONTAINER_WIDTH, frame: CONTAINER_WIDTH },
+] as const;
+
+/**
  * Page-y where the view iframe is stacked, below the editor. An INTEGER so its
  * sub-pixel offset (0) matches the editor's y=0 and text baselines round the
  * same on both sides; clear of the editor's content so they never overlap.
@@ -134,7 +143,8 @@ const mountViewIframe = async (
   page: Page,
   html: string,
   css: string,
-  fontsCss: string
+  fontsCss: string,
+  frameWidth: number
 ): Promise<void> => {
   // Read live, not copied: a hard-coded stack went stale when the default font changed.
   const editorFontStack = await page
@@ -142,13 +152,13 @@ const mountViewIframe = async (
     .evaluate((el) => getComputedStyle(el).fontFamily);
 
   await page.evaluate(
-    ({ viewHtml, viewCss, fonts, width, fontStack, frameTop }) => {
+    ({ viewHtml, viewCss, fonts, width, windowWidth, fontStack, frameTop }) => {
       document.getElementById('view-frame')?.remove();
       const frame = document.createElement('iframe');
 
       frame.id = 'view-frame';
       frame.setAttribute('data-blok-testid', 'parity-view-frame');
-      frame.style.width = `${width}px`;
+      frame.style.width = `${windowWidth}px`;
       frame.style.border = '0';
       // Stacked BELOW #editor at an integer y-origin (same fractional offset, 0,
       // as #editor's y=0) so baseline rounding matches, and at x=0 so the clip
@@ -164,12 +174,12 @@ const mountViewIframe = async (
         '<!doctype html><html><head>' +
         `<style>${fonts}</style>` +
         '<style>html,body{margin:0;padding:0}' +
-        `[data-blok-interface="view"]{font-family:${fontStack}}</style>` +
+        `[data-blok-interface="view"]{width:${width}px;font-family:${fontStack}}</style>` +
         `<style>${viewCss}</style>` +
         `</head><body>${viewHtml}</body></html>`;
       document.body.appendChild(frame);
     },
-    { viewHtml: html, viewCss: css, fonts: fontsCss, width: CONTAINER_WIDTH, fontStack: editorFontStack, frameTop: VIEW_FRAME_TOP }
+    { viewHtml: html, viewCss: css, fonts: fontsCss, width: CONTAINER_WIDTH, windowWidth: frameWidth, fontStack: editorFontStack, frameTop: VIEW_FRAME_TOP }
   );
 
   // Wait for the iframe document to parse and its view root to exist.
@@ -258,59 +268,62 @@ test.describe('view <-> read-only visual parity', () => {
     await page.goto(TEST_PAGE_URL);
   });
 
-  test('view.css reproduces the read-only editor render pixel-for-pixel', async ({ page }) => {
-    await mountReadOnlyEditor(page, FIXTURE);
+  for (const { name, page: pageWidth, frame } of WINDOWS) {
+    test(`view.css reproduces the read-only editor render pixel-for-pixel, ${name}`, async ({ page }) => {
+      await page.setViewportSize({ width: pageWidth, height: 720 });
+      await mountReadOnlyEditor(page, FIXTURE);
 
-    const viewHtml = blocksToHtml({ blocks: FIXTURE }, {
-      root: true,
-      classes: true,
-      toolAttributes: true,
-    });
-    const viewCss = readFileSync(path.join(REPO_ROOT, 'view.css'), 'utf-8');
-    const fontsCss = readFileSync(path.join(REPO_ROOT, 'src/styles/fonts.css'), 'utf-8');
+      const viewHtml = blocksToHtml({ blocks: FIXTURE }, {
+        root: true,
+        classes: true,
+        toolAttributes: true,
+      });
+      const viewCss = readFileSync(path.join(REPO_ROOT, 'view.css'), 'utf-8');
+      const fontsCss = readFileSync(path.join(REPO_ROOT, 'src/styles/fonts.css'), 'utf-8');
 
-    await mountViewIframe(page, viewHtml, viewCss, fontsCss);
+      await mountViewIframe(page, viewHtml, viewCss, fontsCss, frame);
 
-    await expect(page.locator('[data-blok-testid="parity-editor"]')).toBeVisible();
-    await expect(
-      page.frameLocator('[data-blok-testid="parity-view-frame"]').locator('[data-blok-interface="view"]')
-    ).toBeVisible();
+      await expect(page.locator('[data-blok-testid="parity-editor"]')).toBeVisible();
+      await expect(
+        page.frameLocator('[data-blok-testid="parity-view-frame"]').locator('[data-blok-interface="view"]')
+      ).toBeVisible();
 
-    // Hide the fixture page's own content (the "Blok test page" heading) so it
-    // does not bleed into the absolutely-positioned editor's clip region.
-    await page.evaluate(() => {
-      for (const child of Array.from(document.body.children)) {
-        if (child.id !== 'editor' && child.id !== 'view-frame') {
-          (child as HTMLElement).style.display = 'none';
+      // Hide the fixture page's own content (the "Blok test page" heading) so it
+      // does not bleed into the absolutely-positioned editor's clip region.
+      await page.evaluate(() => {
+        for (const child of Array.from(document.body.children)) {
+          if (child.id !== 'editor' && child.id !== 'view-frame') {
+            (child as HTMLElement).style.display = 'none';
+          }
         }
-      }
+      });
+
+      /**
+       * Fixed, identical clip boxes for both renders. Element screenshots would
+       * differ in size by a rounding pixel (the two container boxes round their
+       * height independently), which alone fails an exact compare; a shared clip
+       * makes the two buffers the same dimensions so the pixel diff is meaningful.
+       * The editor sits at page-y 0, the view iframe at VIEW_FRAME_TOP; both are
+       * integer origins so baseline rounding matches, and both at x=0 so neither
+       * clip runs past the viewport width.
+       */
+      const CLIP_HEIGHT = 230;
+      const shots = await Promise.all([
+        page.screenshot({ ...SCREENSHOT_OPTIONS, clip: { x: 0, y: 0, width: CONTAINER_WIDTH, height: CLIP_HEIGHT } }),
+        page.screenshot({ ...SCREENSHOT_OPTIONS, clip: { x: 0, y: VIEW_FRAME_TOP, width: CONTAINER_WIDTH, height: CLIP_HEIGHT } }),
+      ]);
+
+      /**
+       * Every block lands on the same device pixel (asserted while authoring), so
+       * the only legitimate residual is cross-document font anti-aliasing. Compare
+       * the two LIVE renders directly — no committed baseline that could bake in a
+       * mismatch — and allow only that sub-pixel smoothing. A real gap (the grey
+       * quote bar and collapsed block padding this gate already caught) moves far
+       * more than 0.5% of pixels.
+       */
+      const ratio = await pixelDiffRatio(page, shots[0], shots[1]);
+
+      expect(ratio, `read-only editor and view render differ (${(ratio * 100).toFixed(3)}% of pixels)`).toBeLessThan(0.005);
     });
-
-    /**
-     * Fixed, identical clip boxes for both renders. Element screenshots would
-     * differ in size by a rounding pixel (the two container boxes round their
-     * height independently), which alone fails an exact compare; a shared clip
-     * makes the two buffers the same dimensions so the pixel diff is meaningful.
-     * The editor sits at page-y 0, the view iframe at VIEW_FRAME_TOP; both are
-     * integer origins so baseline rounding matches, and both at x=0 so neither
-     * clip runs past the viewport width.
-     */
-    const CLIP_HEIGHT = 230;
-    const shots = await Promise.all([
-      page.screenshot({ ...SCREENSHOT_OPTIONS, clip: { x: 0, y: 0, width: CONTAINER_WIDTH, height: CLIP_HEIGHT } }),
-      page.screenshot({ ...SCREENSHOT_OPTIONS, clip: { x: 0, y: VIEW_FRAME_TOP, width: CONTAINER_WIDTH, height: CLIP_HEIGHT } }),
-    ]);
-
-    /**
-     * Every block lands on the same device pixel (asserted while authoring), so
-     * the only legitimate residual is cross-document font anti-aliasing. Compare
-     * the two LIVE renders directly — no committed baseline that could bake in a
-     * mismatch — and allow only that sub-pixel smoothing. A real gap (the grey
-     * quote bar and collapsed block padding this gate already caught) moves far
-     * more than 0.5% of pixels.
-     */
-    const ratio = await pixelDiffRatio(page, shots[0], shots[1]);
-
-    expect(ratio, `read-only editor and view render differ (${(ratio * 100).toFixed(3)}% of pixels)`).toBeLessThan(0.005);
-  });
+  }
 });

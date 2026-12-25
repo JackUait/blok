@@ -147,6 +147,9 @@ export const stripNulIfString = (value: unknown): unknown =>
  */
 const MAX_TO_JSON_SUBSTITUTIONS = 32;
 
+/** A value JSON leaves out of an object. Yjs throws on it, which would stop the whole document from loading. */
+const isLeftOutOfJson = (value: unknown): boolean => typeof value === 'function' || typeof value === 'symbol';
+
 /**
  * The JSON-shaped stand-in for an object Yjs cannot carry, or the value itself
  * when it needs none.
@@ -184,6 +187,8 @@ const MAX_TO_JSON_SUBSTITUTIONS = 32;
  * object or a string — and their CONTENTS re-enter through the callers'
  * per-element recursion.
  *
+ * A function or a symbol becomes `undefined`, as in JSON.
+ *
  * Left ALONE: a Yjs shared type (it is stored as itself) and a class instance
  * with NO `toJSON` — `Object.entries` reads its own fields correctly and
  * deep-merges them per field.
@@ -207,6 +212,10 @@ const MAX_TO_JSON_SUBSTITUTIONS = 32;
  * have to learn.
  */
 export const toSerializableValue = (value: unknown, substitutions = 0): unknown => {
+  if (isLeftOutOfJson(value)) {
+    return undefined;
+  }
+
   if (value === null || typeof value !== 'object' || Array.isArray(value) ||
     value instanceof Y.AbstractType) {
     return value;
@@ -619,6 +628,10 @@ export class YBlockSerializer {
     const ymap = new Y.Map<unknown>();
 
     for (const [key, value] of Object.entries(data)) {
+      if (isLeftOutOfJson(value)) {
+        continue;
+      }
+
       const dataKey = stripNul(key);
 
       ymap.set(dataKey, this.mintDataValue(type, dataKey, value));
@@ -680,6 +693,10 @@ export class YBlockSerializer {
     const ymap = new Y.Map<unknown>();
 
     for (const [key, value] of Object.entries(obj)) {
+      if (isLeftOutOfJson(value)) {
+        continue;
+      }
+
       const mapKey = stripNul(key);
 
       if ((listSlots || mapKey === 'definitions' || mapKey === 'triggers' || mapKey === 'actions') &&
@@ -706,7 +723,7 @@ export class YBlockSerializer {
   public plainToYArray(value: unknown[]): Y.Array<unknown> {
     const yarray = new Y.Array<unknown>();
 
-    yarray.push(value.map((element) => this.plainToYValue(element)));
+    yarray.push(value.map((element) => this.plainToYElement(element)));
 
     return yarray;
   }
@@ -908,7 +925,7 @@ export class YBlockSerializer {
     if (this.isConvertibleArray(value)) {
       const yarray = new Y.Array<unknown>();
 
-      yarray.push(value.map((element) => this.plainToYValue(element)));
+      yarray.push(value.map((element) => this.plainToYElement(element)));
 
       return yarray;
     }
@@ -918,6 +935,14 @@ export class YBlockSerializer {
     }
 
     return stripNulDeep(value);
+  }
+
+  /**
+   * `plainToYValue` for an element of a Y.Array, which throws on `undefined`.
+   * JSON writes `null` there too.
+   */
+  public plainToYElement(input: unknown): unknown {
+    return this.plainToYValue(input) ?? null;
   }
 
   /**

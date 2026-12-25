@@ -466,6 +466,27 @@ public sealed class JintBlokRuntimeTests
   }
 
   /// <summary>
+  /// On a fresh runtime, because the first call reaches less deep than later
+  /// ones.
+  /// </summary>
+  [Fact]
+  public async Task ConvertsFourThousandOutlineLevelsToHtmlOnTheFirstCall()
+  {
+    var runtime = JintBlokRuntime.FromEmbeddedResource(poolSize: 1, timeout: TimeSpan.FromMinutes(2));
+    var blocks = Enumerable.Range(0, 4000).Select(depth => new
+    {
+      id = $"n{depth}",
+      parent = depth == 0 ? null : $"n{depth - 1}",
+      type = "list",
+      data = new { style = "unordered", text = $"level {depth}" },
+    });
+
+    var html = await runtime.InvokeAsync("blocksToHtml", JsonSerializer.Serialize(new { blocks }));
+
+    Assert.Contains("level 3999", html, StringComparison.Ordinal);
+  }
+
+  /// <summary>
   /// How deep a document may nest must not depend on who calls. The stack
   /// guard measures the calling thread's native stack, so a call from a thread
   /// that had already spent 512 KiB stopped at about 100

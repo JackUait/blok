@@ -6,6 +6,7 @@ import { loadTextPreview } from './text-preview';
 import { extToPrismLang } from './code-languages';
 import { tokenizePrism } from '../code/prism-loader';
 import { applyPrismHighlight, ensurePrismStyles } from '../code/prism-applier';
+import { releasePrismStyles, retainPrismStyles } from '../code/prism-users';
 import { IconCross20, IconDownload20, IconLinkExternal20 } from '../../components/icons';
 import { buildErrorInto, buildExternalNoticeInto, createTypedPdfUrl } from './preview-error';
 import { renderCode } from './code-view';
@@ -186,6 +187,8 @@ async function renderMarkdown(chrome: PreviewChrome, text: string, opts: FilePre
     }
   });
 
+  retainPrismStyles(chrome);
+  chrome.onRelease(() => releasePrismStyles(chrome));
   ensurePrismStyles();
   const { markdownToHtml } = await import('../../markdown/markdownToHtml');
   renderView.innerHTML = await markdownToHtml(text, {
@@ -200,7 +203,8 @@ async function renderMarkdown(chrome: PreviewChrome, text: string, opts: FilePre
   }
 
   const mdRaw = await tokenizePrism(text, 'markdown');
-  if (mdRaw !== null) {
+  // Closed while tokenizing: the colors would stay on the page with nobody to release them.
+  if (mdRaw !== null && !chrome.isClosed()) {
     applyPrismHighlight(rawCode, mdRaw, 'markdown');
   }
 }

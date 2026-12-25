@@ -586,7 +586,7 @@
   border: 0;
   border-bottom: 1px solid var(--blok-icon-soft);
   background: transparent;
-  font: 500 13px/1 var(--blok-font-family, system-ui, sans-serif);
+  font: 500 max(13px, var(--blok-touch-text))/1 var(--blok-font-family, system-ui, sans-serif);
   font-variant-numeric: tabular-nums;
   text-align: end;
   color: var(--blok-text);
@@ -676,7 +676,7 @@
 .blok-darkroom__dial-box--inline .blok-darkroom__dial-input {
   top: var(--blok-space-1-5);
   inset-inline-end: var(--blok-space-1);
-  font-size: 12px;
+  font-size: max(12px, var(--blok-touch-text));
 }
 
 /* Looks: six family words, then that family's looks three across, Original always first. */

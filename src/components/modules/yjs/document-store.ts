@@ -1975,7 +1975,7 @@ export class DocumentStore {
 
       sourceSlice.forEach((element, offset) => {
         if (assignment[offset] === null) {
-          target.insert(prefix + offset, [this.serializer.plainToYValue(element)]);
+          target.insert(prefix + offset, [this.serializer.plainToYElement(element)]);
         } else {
           this.assignYArrayElement(target, prefix + offset, element, seen);
         }
@@ -1993,7 +1993,7 @@ export class DocumentStore {
     if (sourceMiddle > 0) {
       target.insert(
         prefix,
-        source.slice(prefix, prefix + sourceMiddle).map((element) => this.serializer.plainToYValue(element))
+        source.slice(prefix, prefix + sourceMiddle).map((element) => this.serializer.plainToYElement(element))
       );
     }
   }
@@ -2041,7 +2041,7 @@ export class DocumentStore {
     }
 
     target.delete(index, 1);
-    target.insert(index, [this.serializer.plainToYValue(value)]);
+    target.insert(index, [this.serializer.plainToYElement(value)]);
   }
 
   /**

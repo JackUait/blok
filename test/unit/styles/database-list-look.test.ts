@@ -327,7 +327,7 @@ describe('list title edit (findings-listgallery L05)', () => {
     const body = ruleBody(database, '[data-blok-database-list-title-input]');
 
     expect(body).toContain('flex: 1 1 auto');
-    expect(body).toContain('font-size: 14px');
+    expect(body).toContain('font-size: max(14px, var(--blok-touch-text))');
     expect(body).toContain('line-height: 21px');
     expect(body).toContain('font-weight: 500');
     expect(body).toContain('border: none');

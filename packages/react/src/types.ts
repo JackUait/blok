@@ -18,7 +18,11 @@ export interface SavedWithKey {
  * Same as BlokConfig but without `holder` (managed by BlokContent), plus a
  * React-only reactive `width` prop.
  *
- * Reactive props (sync after mount without recreation):
+ * Reactive props (sync after mount without recreation). `hideToolbar`,
+ * `toolbarPosition`, `inlineToolbar`, `theme`, `contrast`, `width` and
+ * `style.tokens` go back to the default of core when they are taken away.
+ * `placeholder` keeps its last text; pass `false` to clear it. With several
+ * editors open, the page then shows the last theme another editor asked for:
  * - `readOnly` — calls `editor.readOnly.set(value)`; the object form also
  *   syncs `hideControls` via `editor.readOnly.set(enabled, { hideControls })`
  * - `hideToolbar` — calls `editor.toolbar.setHidden(value)`

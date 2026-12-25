@@ -108,6 +108,9 @@ export class Core {
         .catch((error) => {
           log(`Blok is not ready because of ${error}`, 'error');
 
+          // Optional: the start can fail before the modules exist.
+          (this.moduleInstances as Partial<BlokModules>).InlineToolbar?.stopRetries?.();
+
           /**
            * Reject this.isReady promise
            */

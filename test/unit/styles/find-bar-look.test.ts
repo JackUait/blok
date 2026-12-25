@@ -35,7 +35,7 @@ describe('find bar look', () => {
   });
 
   it('sets both fields and both Replace buttons in 14px text, and the counter in 13px', () => {
-    expect(rule('[data-blok-find-field] > input')).toContain('font-size: var(--blok-font-size-body);');
+    expect(rule('[data-blok-find-field] > input')).toContain('font-size: max(var(--blok-font-size-body), var(--blok-touch-text));');
     expect(rule('[data-blok-find-text-button]')).toContain('font-size: var(--blok-font-size-body);');
     expect(rule('[data-blok-find-counter]')).toContain('font-size: var(--blok-font-size-ui-label);');
   });

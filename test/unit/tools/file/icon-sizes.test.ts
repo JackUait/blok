@@ -12,6 +12,7 @@ vi.mock('../../../../src/tools/code/prism-loader', () => ({
 vi.mock('../../../../src/tools/code/prism-applier', () => ({
   applyPrismHighlight: vi.fn(),
   ensurePrismStyles: vi.fn(),
+  disposePrismStyles: vi.fn(),
 }));
 vi.mock('../../../../src/tools/code/line-geometry', () => ({
   rowHeight: vi.fn().mockReturnValue(0),

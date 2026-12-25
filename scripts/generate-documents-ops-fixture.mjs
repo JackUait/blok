@@ -467,9 +467,8 @@ const buildCases = async (invoke) => {
   add('big.url.bookmark.markdown', 'blocksToMarkdown', bigUrl('bookmark', 'https://example.com/?q='));
   add('big.fromMarkdown', 'markdownToBlocks', bigMarkdown);
   // C# converts these at its default budget, so every server must (C# stops
-  // a 28 MiB bookmark, a 64 MiB image to Markdown and 48 MiB to HTML, and
-  // 2400 HTML levels; on a cold first call it stops plain text at 7000
-  // levels, deeper once warm).
+  // a 28 MiB bookmark, a 64 MiB image to Markdown and 48 MiB to HTML; on a
+  // cold first call it stops plain text at 7000 levels, deeper once warm).
   add('big.default.bookmark.24mib.markdown', 'blocksToMarkdown', bigUrlOf('bookmark', 'https://example.com/?q=', 24));
   add('big.default.image.56mib.markdown', 'blocksToMarkdown', bigUrlOf('image', 'data:image/png;base64,', 56));
   add('big.default.image.40mib.html', 'blocksToHtml', bigUrlOf('image', 'data:image/png;base64,', 40));

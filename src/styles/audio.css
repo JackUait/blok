@@ -727,6 +727,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   letter-spacing: inherit;
   font-variant-numeric: inherit;
   outline: none;

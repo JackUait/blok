@@ -346,10 +346,17 @@ const hoistTabsStrays = (topLevel: ViewBlock[], children: Map<string, ViewBlock[
   const tabsBlocks: ViewBlock[] = [];
   const seen = new Set<ViewBlock>();
 
-  const walk = (block: ViewBlock, parent: ViewBlock | null): void => {
-    if (seen.has(block)) {
-      return;
+  /** A loop, not a call per level: a deep outline overflows the stack of a server engine. */
+  const waiting: Array<{ block: ViewBlock; parent: ViewBlock | null }> = topLevel.map((block) => ({ block, parent: null })).reverse();
+
+  while (waiting.length > 0) {
+    const next = waiting.pop();
+
+    if (next === undefined || seen.has(next.block)) {
+      continue;
     }
+
+    const { block, parent } = next;
 
     seen.add(block);
     parentOf.set(block, parent);
@@ -358,10 +365,10 @@ const hoistTabsStrays = (topLevel: ViewBlock[], children: Map<string, ViewBlock[
       tabsBlocks.push(block);
     }
 
-    (block.id === undefined ? [] : children.get(block.id) ?? []).forEach((child) => walk(child, block));
-  };
+    const below = block.id === undefined ? [] : children.get(block.id) ?? [];
 
-  topLevel.forEach((block) => walk(block, null));
+    [...below].reverse().forEach((child) => waiting.push({ block: child, parent: block }));
+  }
 
   for (const tabs of tabsBlocks) {
     const own = tabs.id === undefined ? [] : children.get(tabs.id) ?? [];
@@ -393,13 +400,18 @@ const hoistTabsStrays = (topLevel: ViewBlock[], children: Map<string, ViewBlock[
  * @param byId - blocks by id
  */
 const dropAnnotations = (topLevel: ViewBlock[], children: Map<string, ViewBlock[]>, byId: Map<string, ViewBlock>): void => {
-  const drop = (block: ViewBlock): void => {
-    if (block.id === undefined) return;
-    const below = children.get(block.id) ?? [];
+  const drop = (root: ViewBlock): void => {
+    const pending = [root];
 
-    children.delete(block.id);
-    byId.delete(block.id);
-    below.forEach(drop);
+    // for...of also visits blocks pushed during the loop.
+    for (const block of pending) {
+      if (block.id === undefined) continue;
+      const below = children.get(block.id) ?? [];
+
+      children.delete(block.id);
+      byId.delete(block.id);
+      below.forEach((child) => pending.push(child));
+    }
   };
   const keep = (list: ViewBlock[]): ViewBlock[] => list.filter((block) => {
     if (!isAnnotationType(block.type)) return true;
@@ -547,33 +559,42 @@ export const buildDocumentModel = (
 
   const claimedParent = new Map<string, string>();
 
+  /** A block above each id already walked, so a long chain is not walked again. */
+  const shortcuts = new Map<string, string>();
+
   /**
-   * Whether making `parentId` the parent of `childId` would close a loop —
-   * two containers each naming the other in `content[]` is enough to hang the
-   * renderer's descent.
-   * @param childId - the block being claimed
-   * @param parentId - the container claiming it
-   * @param seen - ancestors already walked, guarding a pre-existing loop
+   * The last block up the parent chain of `id`. A loop of explicit parents
+   * has no top; any block of the loop is returned.
+   * @param id - block to start from
    */
-  const wouldCycle = (childId: string, parentId: string, seen: Set<string> = new Set()): boolean => {
-    if (parentId === childId) {
-      return true;
+  const topOf = (id: string): string => {
+    const path = new Set([id]);
+
+    // for...of also visits ids added during the loop, and a Set adds each once.
+    for (const at of path) {
+      const next = shortcuts.get(at) ?? explicitParent.get(at) ?? claimedParent.get(at);
+
+      if (next !== undefined) {
+        path.add(next);
+      }
     }
 
-    if (seen.has(parentId)) {
-      return false;
-    }
+    const top = [...path][path.size - 1];
 
-    seen.add(parentId);
+    path.forEach((at) => {
+      if (at !== top) {
+        shortcuts.set(at, top);
+      }
+    });
 
-    const next = explicitParent.get(parentId) ?? claimedParent.get(parentId);
-
-    return next !== undefined && wouldCycle(childId, next, seen);
+    return top;
   };
 
   /**
    * Give `childId` to the container that names it, unless something better
-   * already owns it or the edge is unusable.
+   * already owns it or the edge would close a loop: two containers naming each
+   * other in `content[]` would hang the renderer's descent. A claimable child
+   * has no parent yet, so it is above `parentId` only as its top.
    * @param parentId - the container naming the child in its `content[]`
    * @param childId - the named child
    */
@@ -581,7 +602,7 @@ export const buildDocumentModel = (
     const claimable = byId.has(childId)
       && !explicitParent.has(childId)
       && !claimedParent.has(childId)
-      && !wouldCycle(childId, parentId);
+      && topOf(parentId) !== childId;
 
     if (claimable) {
       claimedParent.set(childId, parentId);

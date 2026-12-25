@@ -1795,6 +1795,7 @@
         <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/spacing" data-section="spacing" aria-controls="tab-spacing"><span class="pg-ds-tab__icon" data-icon="IconSpacer16" aria-hidden="true"></span>Spacing</a>
         <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/highlights" data-section="highlights" aria-controls="tab-highlights"><span class="pg-ds-tab__icon" data-icon="IconHighlighter16" aria-hidden="true"></span>Highlights</a>
         <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/selection" data-section="selection" aria-controls="tab-selection"><span class="pg-ds-tab__icon" data-icon="IconBlockHandle16" aria-hidden="true"></span>Selection</a>
+        <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/mobile" data-section="mobile" aria-controls="tab-mobile"><span class="pg-ds-tab__icon" data-icon="IconPhone16" aria-hidden="true"></span>Mobile</a>
         <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/previews" data-section="previews" aria-controls="tab-previews"><span class="pg-ds-tab__icon" data-icon="IconPreview16" aria-hidden="true"></span>Previews</a>
         <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/menus" data-section="menus" aria-controls="tab-menus"><span class="pg-ds-tab__icon" data-icon="IconMenu16" aria-hidden="true"></span>Menus</a>
         <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/mascots" data-section="mascots" aria-controls="tab-mascots"><span class="pg-ds-tab__icon" data-icon="IconEmojiSmile16" aria-hidden="true"></span>Mascots</a>
@@ -1828,6 +1829,11 @@
       <!-- Selection tab: the block selection rules on real blocks (selection-gallery.ts) -->
       <div id="tab-selection" class="hidden" role="tabpanel">
         <div class="pg-sheet selection-gallery max-md:px-5" id="selection-gallery"></div>
+      </div>
+
+      <!-- Mobile tab: phone and finger sizes, and live parts in phone-wide frames -->
+      <div id="tab-mobile" class="hidden" role="tabpanel">
+        <div class="pg-sheet max-md:px-5" id="mobile-gallery"></div>
       </div>
 
       <!-- Previews tab: every toolbox hover card, laid out in place -->
@@ -1999,6 +2005,8 @@
     import { renderColorGallery } from './src/playground/color-gallery.ts';
     import colorRamps from './src/playground/color-ramps.json';
     import { renderHighlightGallery } from './src/playground/highlight-gallery.ts';
+    import { renderMobileGallery } from './src/playground/mobile-gallery.ts';
+    import phoneTokensCss from './src/styles/phone-tokens.css?raw';
     import { renderSelectionGallery } from './src/playground/selection-gallery.ts';
     import { renderPreviewGallery } from './src/playground/preview-gallery.ts';
     import { renderMenuGallery } from './src/playground/menu-gallery.ts';
@@ -2768,6 +2776,7 @@
     let gapGalleryHandle = null;
     let colorGalleryMounted = false;
     let highlightGalleryHandle = null;
+    let mobileGalleryMounted = false;
     let selectionGalleryMounted = false;
 
     const designPage = document.getElementById('tab-design-system');
@@ -2880,6 +2889,11 @@
         } else {
           requestAnimationFrame(() => highlightGalleryHandle.refresh());
         }
+      }
+
+      if (page === 'mobile' && !mobileGalleryMounted) {
+        mobileGalleryMounted = true;
+        queueMicrotask(() => renderMobileGallery(document.getElementById('mobile-gallery'), phoneTokensCss));
       }
 
       // One real editor, made only when the page is first opened.

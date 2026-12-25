@@ -52,7 +52,7 @@ export const cssInline = {
 
   // Fixed tracks, so extra tools start a new row of five instead of widening the card.
   // Phones get 40px tracks: 28px-tall cells are too small to tap.
-  items: 'grid grid-cols-[repeat(5,2rem)] mobile:grid-cols-[repeat(5,2.5rem)] gap-1 pt-0 pb-0',
+  items: 'grid grid-cols-[repeat(5,2rem)] mobile:grid-cols-[repeat(5,var(--blok-phone-tool))] gap-1 pt-0 pb-0',
 
   // The shared opened state sets px and pb-0. Per-side classes, because the
   // house twMerge does not let a later p-2 override px/pb.

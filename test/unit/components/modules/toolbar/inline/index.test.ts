@@ -439,13 +439,14 @@ describe('InlineToolbar.tryToShow error recovery', () => {
     });
   });
 
-  it('leaves a fading copy of the card when it closes', async () => {
+  it('goes at once when it closes, with no fading copy', async () => {
     await inlineToolbar.tryToShow();
     ghostHolder.mount.mockClear();
 
     inlineToolbar.close();
 
-    expect(ghostHolder.mount).toHaveBeenCalledTimes(1);
+    expect(ghostHolder.mount).not.toHaveBeenCalled();
+    expect(inlineToolbar.opened).toBe(false);
   });
 
   it('takes the card out before destroying its popover, so no exit box is measured', async () => {
@@ -468,26 +469,12 @@ describe('InlineToolbar.tryToShow error recovery', () => {
     });
     document.body.appendChild(wrapperNode(inlineToolbar));
     await inlineToolbar.tryToShow();
-    ghostHolder.mount.mockImplementation((card: HTMLElement) => {
-      seen.ghost = card.isConnected;
-    });
 
     inlineToolbar.close();
 
-    expect(seen).toEqual({ ghost: true, hide: true, destroy: false });
+    expect(seen).toEqual({ hide: true, destroy: false });
     expect(wrapperNode(inlineToolbar).childElementCount).toBe(0);
-    ghostHolder.mount.mockReset();
     wrapperNode(inlineToolbar).remove();
-  });
-
-  it('closes without a fading copy when the caller already left one', async () => {
-    await inlineToolbar.tryToShow();
-    ghostHolder.mount.mockClear();
-
-    inlineToolbar.close(false);
-
-    expect(ghostHolder.mount).not.toHaveBeenCalled();
-    expect(inlineToolbar.opened).toBe(false);
   });
 
   it('stays closed when close() lands while open() awaits its items', async () => {

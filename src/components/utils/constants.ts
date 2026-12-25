@@ -54,6 +54,6 @@ export const mouseButtons = {
 } as const;
 
 /**
- * All screens below this width will be treated as mobile
+ * A window of this width or less is a phone. The stylesheets copy it: phone-breakpoint-law.test.ts compares them.
  */
 export const MOBILE_SCREEN_BREAKPOINT = 650;

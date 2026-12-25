@@ -143,3 +143,39 @@ describe('destroy() after a failed start', () => {
     otherHolder.remove();
   }, 60_000);
 });
+
+describe('a failed start that the host never destroys', () => {
+  let holder: HTMLDivElement;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    holder = document.createElement('div');
+    document.body.appendChild(holder);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    holder.remove();
+  });
+
+  it.each(FAILURES)('stops its retry timers after %s', async (_name, configOf, message) => {
+    const editor = new Blok(configOf(holder));
+
+    await expect(editor.isReady).rejects.toThrow(message);
+
+    const timers = vi.spyOn(window, 'setTimeout');
+
+    try {
+      await vi.waitFor(async () => {
+        timers.mockClear();
+        await wait(50);
+        expect(timers).toHaveBeenCalledTimes(1);
+      }, { timeout: 5_000 });
+    } finally {
+      editor.destroy();
+    }
+  }, 60_000);
+});

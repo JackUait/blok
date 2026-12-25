@@ -39,7 +39,7 @@ export const cssInline = {
   /**
    * Item in inline context - more compact styling
    */
-  item: 'h-7 max-h-none min-w-0 px-0 py-0 mb-0 shrink-0 mobile:h-10 transition-[background-color,scale] duration-[20ms] ease-in active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100',
+  item: 'h-7 max-h-none min-w-0 px-0 py-0 mb-0 shrink-0 mobile:h-(--blok-phone-tool) transition-[background-color,scale] duration-[20ms] ease-in active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100',
   itemIconOnly: 'justify-center',
   itemWithTitle: 'px-2',
 };

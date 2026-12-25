@@ -43,6 +43,9 @@ export class InlineShortcutManager {
   /** The pending retry, so destroy() can stop it */
   private retryTimer: number | null = null;
 
+  /** Set when the start failed: the tools never load after that, so waiting is over. */
+  private retriesStopped = false;
+
   constructor(
     getBlok: () => BlokModules,
     onShortcutPressed: (toolName: string) => Promise<void>
@@ -95,6 +98,13 @@ export class InlineShortcutManager {
    */
   public hasShortcut(toolName: string): boolean {
     return this.registeredShortcuts.has(toolName);
+  }
+
+  /**
+   * Let a try that is already queued run, and queue no more
+   */
+  public stopRetries(): void {
+    this.retriesStopped = true;
   }
 
   /**
@@ -244,7 +254,7 @@ export class InlineShortcutManager {
    * Schedules a retry for shortcut registration
    */
   private scheduleShortcutRegistration(): void {
-    if (this.shortcutsRegistered || this.shortcutRegistrationScheduled) {
+    if (this.retriesStopped || this.shortcutsRegistered || this.shortcutRegistrationScheduled) {
       return;
     }
 

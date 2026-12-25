@@ -188,7 +188,7 @@
 }
 /* A phone is a small window, not a narrow header. After the tiers, so it wins. */
 @media (max-width: 650px) {
-  [data-blok-page-title] { --blok-page-title-size: 28px; }
+  [data-blok-page-title] { --blok-page-title-size: var(--blok-phone-page-title); }
 }
 
 /* Page cover (TitleConfig.cover). Notion: the full frame width, 280 tall (a page cover;

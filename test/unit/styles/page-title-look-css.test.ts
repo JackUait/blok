@@ -67,7 +67,7 @@ describe('page header look', () => {
   });
 
   it('writes the title in 28px on a phone, whatever the width of the header', () => {
-    expect(valueOf('[data-blok-page-title]', '--blok-page-title-size', '@media (max-width: 650px)')).toBe('28px');
+    expect(valueOf('[data-blok-page-title]', '--blok-page-title-size', '@media (max-width: 650px)')).toBe('var(--blok-phone-page-title)');
   });
 
   it.each(TOOLS)('writes %s in the quiet text ink, on one line', (tool) => {

@@ -2,6 +2,7 @@ import { fireEvent, getAllByRole, getByRole, queryByRole } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildBlockColorTunes } from '../../../src/components/shared/block-color';
 import { PopoverMobile } from '../../../src/components/utils/popover/popover-mobile';
+import * as browser from '../../../src/components/utils/browser';
 import type { I18n } from '../../../types/api';
 
 const translations: Record<string, string> = {
@@ -46,6 +47,7 @@ const openColors = async (): Promise<PopoverMobile> => {
 describe('PopoverMobile native color keyboard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(browser, 'isMobileScreen').mockReturnValue(true);
   });
 
   afterEach(() => {

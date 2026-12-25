@@ -28,7 +28,9 @@ const render = (view: () => unknown): string => renderToString(() => view() as s
 const html = (component: unknown, props: object = {}): string =>
   render(() => solid.component(component, props))
     .replace(/ (?:_hk|data-hk)=(?:"[^"]*"|[^\s>]+)/g, '')
-    .replace(/<!--.*?-->/g, '')
+    .split('<!--')
+    .map((part, index) => (index === 0 ? part : part.slice(part.indexOf('-->') + 3)))
+    .join('')
     .replace(/\s+(?=\s|"|\/?>)/g, '');
 
 /** One block whose markup is `markup`. */

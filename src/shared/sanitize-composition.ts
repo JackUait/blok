@@ -82,13 +82,22 @@ const claimOf = (rule: unknown): AttributeMap | true | undefined => {
   return isAttributeMap(rule) && Object.values(rule).some(value => value !== false) ? rule : undefined;
 };
 
-/** Adds the styles the tool kept on its copy to the ones the block's rule kept. */
-const addStyles = (element: HTMLElement, copy: HTMLElement): void => {
-  const namesOf = ({ style }: HTMLElement): string[] => Array.from({ length: style.length }, (_, index) => style.item(index));
-  const present = namesOf(element);
+const styleNamesOf = (element: Element): string[] => {
+  const { style } = element as HTMLElement;
 
-  for (const name of namesOf(copy)) {
-    if (!present.includes(name)) {
+  return Array.from({ length: style.length }, (_, index) => style.item(index));
+};
+
+/**
+ * Adds the styles the tool kept on its copy to the ones the block's rule kept.
+ * @param original - names of the styles the element came with. A style the tool made up is not added:
+ * the marker rule writes a see-through background, which must not reach the saved text.
+ */
+const addStyles = (element: HTMLElement, copy: HTMLElement, original: string[]): void => {
+  const present = styleNamesOf(element);
+
+  for (const name of original) {
+    if (!present.includes(name) && copy.style.getPropertyValue(name) !== '') {
       element.style.setProperty(name, copy.style.getPropertyValue(name));
     }
   }
@@ -103,6 +112,7 @@ const combinedFunctionRule = (own: (el: Element) => TagConfig, tool: (el: Elemen
   const copy = element.cloneNode(false) as HTMLElement;
   const claim = claimOf(tool(copy));
   const claimed = claim === undefined ? {} : claimedBy(claim, copy);
+  const originalStyles = claimed.style === true ? styleNamesOf(element) : [];
   const ownVerdict: TagConfig = own(element) ?? {};
 
   if ((claim !== true && Object.keys(claimed).length === 0) || ownVerdict === true) {
@@ -120,7 +130,7 @@ const combinedFunctionRule = (own: (el: Element) => TagConfig, tool: (el: Elemen
     }
   }
   if (claimed.style === true && verdict.style === true) {
-    addStyles(element as HTMLElement, copy);
+    addStyles(element as HTMLElement, copy, originalStyles);
   }
 
   return { ...claimed, ...verdict };

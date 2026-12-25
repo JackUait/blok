@@ -118,6 +118,26 @@ describe('custom inline tool rules on a tag the block rules: what must not chang
       .toBe('<span title="clean" class="hint" style="width: 1px;">x</span>');
   });
 
+  it('does not write the see-through background of the marker rule on colored text', () => {
+    const html = '<mark style="color: #d44c47;">red</mark>';
+    const rules = fieldRules('paragraph', 'text', markSanitizerConfig({ tag: 'mark', style: {
+      color: (value: string): string => value,
+      'background-color': (value: string): string => value,
+    } }));
+    const adding: SanitizerConfig = {
+      mark: (element: Element) => {
+        (element as HTMLElement).style.setProperty('background-color', 'transparent');
+
+        return { style: true };
+      },
+    };
+
+    expect(editorClean(html, fieldRules('paragraph', 'text'))).toBe(html);
+    expect(editorClean(html, rules)).toBe(html);
+    expect(editorClean(html, fieldRules('paragraph', 'text', adding))).toBe(html);
+    expect(sanitizeHtmlFragment(html, fieldRules('paragraph', 'text', adding))).toBe(html);
+  });
+
   it('never lets a function rule revive data-blok-* attributes', () => {
     const custom: SanitizerConfig = { span: () => ({ 'data-blok-x': true, class: true }) };
 

@@ -4,6 +4,7 @@ import { registerLayer } from '../../../components/utils/dismissable-layer';
 import { findTextMatches } from '../../../shared/text-match';
 import { hintButton, pillDivider, pillText, type PreviewChrome } from '../preview-chrome';
 import type { PdfDocumentLike } from './pdf-types';
+import { isModKey } from '../../../components/utils/mod-key';
 
 /** What find needs from the page view. */
 export interface PdfFindView {
@@ -365,7 +366,7 @@ export function mountPdfFind(
     if (state.destroyed) {
       return;
     }
-    const mod = event.metaKey || event.ctrlKey;
+    const mod = isModKey(event);
     if (mod && !event.altKey && !event.shiftKey && event.code === 'KeyF') {
       event.preventDefault();
       open();

@@ -9,6 +9,7 @@ import { resolve } from 'node:path';
 import { expect, gotoTestPage, test } from './helpers/shared-page';
 import { savedAsHtml } from './helpers/saved-as-html';
 import { openFixtureToggles } from './helpers/toggle-open';
+import { modKey } from './helpers/mod-key';
 
 const HOLDER_ID = 'blok';
 const BLOCK_SELECTOR = `${BLOK_INTERFACE_SELECTOR} [data-blok-testid="block-wrapper"]`;
@@ -799,12 +800,11 @@ test.describe('copy and paste', () => {
       const secondParagraph = getParagraphByIndex(page, 1);
 
       await secondParagraph.click();
-      const commandModifier = await getCommandModifierKey(page);
 
       // Cmd+A is a 3-stage escalation: text → this block → all blocks.
-      await page.keyboard.press(`${commandModifier}+A`);
-      await page.keyboard.press(`${commandModifier}+A`);
-      await page.keyboard.press(`${commandModifier}+A`);
+      await page.keyboard.press(`${await modKey(page)}+A`);
+      await page.keyboard.press(`${await modKey(page)}+A`);
+      await page.keyboard.press(`${await modKey(page)}+A`);
 
       const clipboardData = await copyFromElement(secondParagraph);
 
@@ -1167,7 +1167,6 @@ test.describe('copy and paste', () => {
 
         const source = await saveBlok(page);
         const editable = page.locator(`${BLOCK_SELECTOR} [contenteditable="true"]`).first();
-        const commandModifier = await getCommandModifierKey(page);
 
         const box = await editable.boundingBox();
 
@@ -1177,9 +1176,9 @@ test.describe('copy and paste', () => {
 
         // Firefox hangs on a click into URL text, so click past its end.
         await editable.click({ position: { x: box.width - 4, y: box.height / 2 } });
-        await page.keyboard.press(`${commandModifier}+A`);
-        await page.keyboard.press(`${commandModifier}+A`);
-        await page.keyboard.press(`${commandModifier}+A`);
+        await page.keyboard.press(`${await modKey(page)}+A`);
+        await page.keyboard.press(`${await modKey(page)}+A`);
+        await page.keyboard.press(`${await modKey(page)}+A`);
 
         const clipboardData = await copyFromElement(editable);
 
@@ -1273,8 +1272,8 @@ test.describe('copy and paste', () => {
       const sourceIds = new Set((await saveBlok(page)).blocks.map((block) => block.id ?? ''));
 
       await page.locator(`[data-blok-id="${id}"] [contenteditable="true"]`).first().click();
-      await page.keyboard.press('ControlOrMeta+a');
-      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.press(`${await modKey(page)}+a`);
+      await page.keyboard.press(`${await modKey(page)}+a`);
       await expect(page.locator(`[data-blok-id="${id}"][data-blok-selected="true"]`)).toBeVisible();
 
       const clipboardData = await withClipboardEvent(page.locator(`[data-blok-id="${id}"]`), kind);
@@ -1837,8 +1836,8 @@ test.describe('copy and paste', () => {
         await createBlok(page, { data: { blocks: doc }, dataModel: 'hierarchical' });
 
         await page.locator('[data-blok-id="u2"] [contenteditable="true"]').first().click();
-        await page.keyboard.press('ControlOrMeta+a');
-        await page.keyboard.press('ControlOrMeta+a');
+        await page.keyboard.press(`${await modKey(page)}+a`);
+        await page.keyboard.press(`${await modKey(page)}+a`);
         await expect(page.locator('[data-blok-id="u2"][data-blok-selected="true"]')).toBeVisible();
 
         const clipboardData = await copyFromElement(page.locator('[data-blok-id="u2"]'));
@@ -1893,8 +1892,8 @@ test.describe('copy and paste', () => {
         await createBlok(page, { data: { blocks: doc }, dataModel: 'hierarchical' });
 
         await page.locator('[data-blok-id="u1"] [contenteditable="true"]').first().click();
-        await page.keyboard.press('ControlOrMeta+a');
-        await page.keyboard.press('ControlOrMeta+a');
+        await page.keyboard.press(`${await modKey(page)}+a`);
+        await page.keyboard.press(`${await modKey(page)}+a`);
         await expect(page.locator('[data-blok-id="u1"][data-blok-selected="true"]')).toBeVisible();
 
         const copied = await copyFromElement(page.locator('[data-blok-id="u1"]'));
@@ -1926,8 +1925,8 @@ test.describe('copy and paste', () => {
         const firstId = blocks[0].id ?? '';
 
         await page.locator(`[data-blok-id="${firstId}"] [contenteditable="true"]`).first().click();
-        await page.keyboard.press('ControlOrMeta+a');
-        await page.keyboard.press('ControlOrMeta+a');
+        await page.keyboard.press(`${await modKey(page)}+a`);
+        await page.keyboard.press(`${await modKey(page)}+a`);
         const recopied = await copyFromElement(page.locator(`[data-blok-id="${firstId}"]`));
 
         expect((JSON.parse(recopied['application/x-blok']) as unknown[]).length).toBe(4);
@@ -2161,11 +2160,9 @@ test.describe('copy and paste', () => {
     await createBlok(page, { data: { blocks: doc }, dataModel: 'hierarchical' });
     await openFixtureToggles(page, { blocks: doc });
 
-    const modifier = await getCommandModifierKey(page);
-
     await page.locator('[data-blok-id="tog"] [contenteditable="true"]').first().click();
-    await page.keyboard.press(`${modifier}+A`);
-    await page.keyboard.press(`${modifier}+A`);
+    await page.keyboard.press(`${await modKey(page)}+A`);
+    await page.keyboard.press(`${await modKey(page)}+A`);
     await expect(page.locator('[data-blok-id="tog"][data-blok-selected="true"]')).toBeVisible();
 
     const clipboardData = await copyFromElement(page.locator('[data-blok-id="tog"]'));
@@ -2214,11 +2211,9 @@ test.describe('copy and paste', () => {
     await createBlok(page, { data: { blocks: doc }, dataModel: 'hierarchical' });
     await openFixtureToggles(page, { blocks: doc });
 
-    const modifier = await getCommandModifierKey(page);
-
     await page.locator('[data-blok-id="tog"] [contenteditable="true"]').first().click();
-    await page.keyboard.press(`${modifier}+A`);
-    await page.keyboard.press(`${modifier}+A`);
+    await page.keyboard.press(`${await modKey(page)}+A`);
+    await page.keyboard.press(`${await modKey(page)}+A`);
     await expect(page.locator('[data-blok-id="tog"][data-blok-selected="true"]')).toBeVisible();
 
     const { 'application/x-blok': blokData, ...htmlOnly } = await copyFromElement(page.locator('[data-blok-id="tog"]'));
@@ -3122,11 +3117,10 @@ test.describe('copy and paste', () => {
     test('a select-all selection keeps its blocks, and the paste lands after them', async ({ page }) => {
       await createBlokWithElements(page, doc.slice(0, 2));
       const clipboardData = await copyFirstTwo(page);
-      const commandModifier = await getCommandModifierKey(page);
 
       await editable(page, 'a').click();
       for (let i = 0; i < 3; i++) {
-        await page.keyboard.press(`${commandModifier}+A`);
+        await page.keyboard.press(`${await modKey(page)}+A`);
       }
       expect(await selectedIds(page)).toEqual(['a', 'b']);
 
@@ -3225,11 +3219,10 @@ test.describe('copy and paste', () => {
       await page.keyboard.press('End');
       await page.keyboard.press('Enter');
       await page.keyboard.type('A1b');
-      const commandModifier = await getCommandModifierKey(page);
 
       // Cmd+A twice in a cell line selects that line as a block.
-      await page.keyboard.press(`${commandModifier}+A`);
-      await page.keyboard.press(`${commandModifier}+A`);
+      await page.keyboard.press(`${await modKey(page)}+A`);
+      await page.keyboard.press(`${await modKey(page)}+A`);
       const cellIds = await cell.locator('[data-blok-id]').evaluateAll((els) => els.map((el) => el.getAttribute('data-blok-id') ?? ''));
 
       expect(await selectedIds(page)).toEqual([cellIds[1]]);
@@ -3311,12 +3304,11 @@ test.describe('copy and paste', () => {
 
     const copyAllBlocks = async (page: Page, text: string): Promise<Record<string, string>> => {
       const editable = page.getByText(text, { exact: true });
-      const commandModifier = await getCommandModifierKey(page);
 
       await editable.click();
-      await page.keyboard.press(`${commandModifier}+A`);
-      await page.keyboard.press(`${commandModifier}+A`);
-      await page.keyboard.press(`${commandModifier}+A`);
+      await page.keyboard.press(`${await modKey(page)}+A`);
+      await page.keyboard.press(`${await modKey(page)}+A`);
+      await page.keyboard.press(`${await modKey(page)}+A`);
 
       const clipboardData = await copyFromElement(editable);
 
@@ -3399,12 +3391,11 @@ test.describe('copy and paste', () => {
       const secondParagraph = getParagraphByIndex(page, 1);
 
       await secondParagraph.click();
-      const commandModifier = await getCommandModifierKey(page);
 
       // Cmd+A is a 3-stage escalation: text → this block → all blocks.
-      await page.keyboard.press(`${commandModifier}+A`);
-      await page.keyboard.press(`${commandModifier}+A`);
-      await page.keyboard.press(`${commandModifier}+A`);
+      await page.keyboard.press(`${await modKey(page)}+A`);
+      await page.keyboard.press(`${await modKey(page)}+A`);
+      await page.keyboard.press(`${await modKey(page)}+A`);
 
       const clipboardData = await cutFromElement(secondParagraph);
 
@@ -3442,9 +3433,9 @@ test.describe('copy and paste', () => {
 
       await firstParagraph.click();
       // Cmd+A is a 3-stage escalation: text → this block → all blocks.
-      await page.keyboard.press('Control+A');
-      await page.keyboard.press('Control+A');
-      await page.keyboard.press('Control+A');
+      await page.keyboard.press(`${await modKey(page)}+A`);
+      await page.keyboard.press(`${await modKey(page)}+A`);
+      await page.keyboard.press(`${await modKey(page)}+A`);
 
       const clipboardData = await cutFromElement(firstParagraph);
       const serializedBlocks = clipboardData['application/x-blok'];
@@ -3907,7 +3898,7 @@ test.describe('copy and paste', () => {
     test('Cmd+A after clicking a block selects every block and copy carries them', async ({ page }) => {
       await createBlok(page, { data: { blocks: doc }, readOnly: true });
       await page.getByText('RO-END', { exact: true }).click();
-      await page.keyboard.press(`${await getCommandModifierKey(page)}+A`);
+      await page.keyboard.press(`${await modKey(page)}+A`);
 
       await expect(page.locator('[data-blok-id="last"][data-blok-selected="true"]')).toBeVisible();
       await expect(page.locator('[data-blok-id="h"][data-blok-selected="true"]')).toBeVisible();
@@ -3927,7 +3918,7 @@ test.describe('copy and paste', () => {
       const modifier = await getCommandModifierKey(page);
       const selectAll = async (): Promise<void> => {
         await page.getByText('RO-END', { exact: true }).click();
-        await page.keyboard.press(`${modifier}+A`);
+        await page.keyboard.press(`${await modKey(page)}+A`);
         await expect(page.locator('[data-blok-id="h"][data-blok-selected="true"]')).toBeVisible();
       };
 
@@ -3947,7 +3938,7 @@ test.describe('copy and paste', () => {
     test('a click after Cmd+A clears the block selection', async ({ page }) => {
       await createBlok(page, { data: { blocks: doc }, readOnly: true });
       await page.getByText('RO-END', { exact: true }).click();
-      await page.keyboard.press(`${await getCommandModifierKey(page)}+A`);
+      await page.keyboard.press(`${await modKey(page)}+A`);
       await expect(page.locator('[data-blok-id="h"][data-blok-selected="true"]')).toBeVisible();
 
       await page.getByText('RO heading', { exact: true }).click();
@@ -3968,7 +3959,7 @@ test.describe('copy and paste', () => {
       const outside = page.getByRole('textbox', { name: 'outside field' });
 
       await outside.focus();
-      await page.keyboard.press(`${await getCommandModifierKey(page)}+A`);
+      await page.keyboard.press(`${await modKey(page)}+A`);
 
       await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(0);
       await outside.evaluate((element) => element.remove());

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import {
   array,
   getFileExtension,
@@ -13,6 +13,29 @@ import {
 } from '../../../../src/components/utils/browser';
 
 describe('browser', () => {
+  describe('under a content policy that refuses eval', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    });
+
+    it('still knows the window and the device', async () => {
+      vi.stubGlobal('Function', class {
+        constructor() {
+          throw new EvalError('Refused to evaluate a string as JavaScript');
+        }
+      });
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)');
+      vi.resetModules();
+
+      const strict = await import('../../../../src/components/utils/browser');
+
+      expect(strict.getGlobalWindow()).toBe(window);
+      expect(strict.getUserOS().mac).toBe(true);
+      expect(strict.isIosDevice).toBe(true);
+    });
+  });
+
   describe('array', () => {
     it('should convert array-like collection to array', () => {
       const arrayLike = { 0: 'a', 1: 'b', 2: 'c', length: 3 } as ArrayLike<string>;

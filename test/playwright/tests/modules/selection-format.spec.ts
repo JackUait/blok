@@ -179,23 +179,21 @@ test.describe('modules/selection-format: format shortcuts act on every selected 
       await expect(page.locator(SELECTED)).toHaveCount(2);
     });
 
-    for (const chord of ['Control+Shift', 'Meta+Shift']) {
-      test(`${chord}+5/6/7 make lists on a selection, as they do at a caret`, async ({ page }) => {
-        await createBlok(page, [
-          { type: 'paragraph', data: { text: 'One' } },
-          { type: 'header', data: { text: 'Two', level: 2 } },
-        ]);
+    test('Cmd/Ctrl+Shift+5/6/7 make lists on a selection, as they do at a caret', async ({ page }) => {
+      await createBlok(page, [
+        { type: 'paragraph', data: { text: 'One' } },
+        { type: 'header', data: { text: 'Two', level: 2 } },
+      ]);
 
-        await selectFirst(page, 2);
+      await selectFirst(page, 2);
 
-        for (const [digit, style] of [[5, 'unordered'], [6, 'ordered'], [7, 'checklist']] as const) {
-          await page.keyboard.press(`${chord}+Digit${digit}`);
+      for (const [digit, style] of [[5, 'unordered'], [6, 'ordered'], [7, 'checklist']] as const) {
+        await page.keyboard.press(`${MOD}+Shift+Digit${digit}`);
 
-          await expect.poll(() => shapes(page, ['style'])).toEqual([{ type: 'list', style }, { type: 'list', style }]);
-          await expect(page.locator(SELECTED)).toHaveCount(2);
-        }
-      });
-    }
+        await expect.poll(() => shapes(page, ['style'])).toEqual([{ type: 'list', style }, { type: 'list', style }]);
+        await expect(page.locator(SELECTED)).toHaveCount(2);
+      }
+    });
 
     test('digit 8 turns two text blocks into code', async ({ page }) => {
       await createBlok(page, [

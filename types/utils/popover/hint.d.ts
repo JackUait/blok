@@ -16,6 +16,11 @@ export interface HintParams {
    * Horizontal alignment of the hint content. Default is 'start'
    */
   alignment?: HintTextAlignment;
+
+  /**
+   * Side of the item the hint stands on. Defaults to the side its menu uses.
+   */
+  position?: HintPosition;
 }
 
 /**

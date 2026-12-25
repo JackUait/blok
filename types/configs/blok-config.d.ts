@@ -2,7 +2,7 @@ import type { ThemeMode, ResolvedTheme } from '../api/theme';
 import type { ContrastMode, ResolvedContrast } from '../api/contrast';
 import type { TitleConfig } from '../api/title';
 import {ToolConstructable, ToolSettings} from '../tools';
-import {API, Blok, LogLevels, LooseOutputData, OutputBlockData, OutputData} from '../index';
+import {API, Blok, DownloadOfflinePageInput, LogLevels, LooseOutputData, OutputBlockData, OutputData} from '../index';
 import {SanitizerConfig} from './sanitizer-config';
 import {I18nConfig} from './i18n-config';
 import { BlockMutationEvent } from '../events/block';
@@ -902,6 +902,16 @@ export interface BlokMountOptions {
      * is, untouched and unread.
      */
     offlineScope?: string;
+
+    /**
+     * Opens the live connection. Default: the browser's own `WebSocket`.
+     *
+     * For a host whose page has no network of its own, such as an editor
+     * inside a phone app. It gets the address and the subprotocols, and gives
+     * back a line that behaves like a `WebSocket`. Give the same function for
+     * as long as the editor lives.
+     */
+    socketFactory?: DownloadOfflinePageInput['socketFactory'];
   };
 
   /**
@@ -1444,6 +1454,15 @@ export interface BlokMountOptions {
    * offers no people.
    */
   people?: MentionPeople;
+
+  /**
+   * Whether "@" offers dates and a to-do offers "Add due date". Set `false`
+   * when your app has its own dates. Dates already in the document still show,
+   * save and open their picker.
+   *
+   * @default true
+   */
+  dates?: boolean;
 
   /**
    * Resolves a user ID to display information.

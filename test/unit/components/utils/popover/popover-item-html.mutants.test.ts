@@ -184,19 +184,19 @@ describe('PopoverItemHtml mutants', () => {
       );
     });
 
-    it('centres the hint content when render params omit the alignment', () => {
+    it('starts the lines of a hint at one edge when render params omit the alignment', () => {
       createItem(htmlParams({ hint: { title: 'Custom hint' } }));
 
-      expect(lastHintElement().getAttribute('data-alignment')).toBe('center');
+      expect(lastHintElement().getAttribute('data-alignment')).toBe('start');
     });
 
-    it('honours an explicit start alignment from render params', () => {
+    it('honours an explicit centre alignment from render params', () => {
       createItem(
         htmlParams({ hint: { title: 'Custom hint' } }),
-        { hint: { alignment: 'start' } }
+        { hint: { alignment: 'center' } }
       );
 
-      expect(lastHintElement().getAttribute('data-alignment')).toBe('start');
+      expect(lastHintElement().getAttribute('data-alignment')).toBe('center');
     });
   });
 });

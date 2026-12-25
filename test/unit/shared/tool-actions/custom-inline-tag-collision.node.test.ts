@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { markSanitizerConfig } from '../../../../src/components/marks/mark-engine';
 import { composeToolSanitize } from '../../../../src/shared/tool-actions/runtime';
 import { BUILT_IN_BLOCK_SANITIZE } from '../../../../src/shared/tool-descriptions/sanitize/blocks';
 import { BUILT_IN_INLINE_SANITIZE } from '../../../../src/shared/tool-descriptions/sanitize/inline';
@@ -34,6 +35,11 @@ describe('headless: a custom inline tool on a tag the block tool also rules', ()
   it('keeps the span the custom tool declares', () => {
     expect(sanitizeHtmlFragment('a <span class="cdx-x">x</span> b', paragraphText({ span: { class: 'cdx-x' } })))
       .toBe('a <span class="cdx-x">x</span> b');
+  });
+
+  it('keeps the span of a tool whose rule is a function', () => {
+    expect(sanitizeHtmlFragment('a <span class="hint other">x</span> <span class="other">y</span> b', paragraphText(markSanitizerConfig({ tag: 'span', className: 'hint' }))))
+      .toBe('a <span class="hint">x</span> y b');
   });
 
   it('still unwraps a bare span and a span with another class', () => {

@@ -196,15 +196,20 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
 
     super.show();
 
+    this.fitVisibleSpace();
+    window.visualViewport?.addEventListener('resize', this.fitVisibleSpace);
+    window.visualViewport?.addEventListener('scroll', this.fitVisibleSpace);
+
     // Apply mobile opened state classes AFTER super.show() to override base class styles
-    // For mobile, we use max-h-none instead of max-h-(--max-height) since mobile popovers
-    // should expand to fit their content
+    // The sheet fits its content up to the visible space, less a strip of the
+    // page above it, where a tap closes the sheet. Then its items scroll.
     // Use z-4 to ensure container is above the overlay (z-[3])
     this.nodes.popoverContainer.className = twMerge(
       css.popoverContainer,
       css.popoverContainerMobile,
       css.popoverContainerOpened,
-      'max-h-none z-4'
+      css.popoverContainerMobileFit,
+      'z-4'
     );
 
     this.isHidden = false;
@@ -219,6 +224,28 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
     // Take real DOM focus so keydowns target the sheet (not the block behind
     // it) and AT perceives focus as inside the dialog.
     this.nodes.items.focus();
+  }
+
+  /**
+   * Hands the visible part of the window to the stylesheet: a keyboard laid
+   * over the page changes only the visual viewport, not the window.
+   */
+  private readonly fitVisibleSpace = (): void => {
+    const view = window.visualViewport;
+    // A pinch zoom makes the visible part smaller too, with no keyboard to clear.
+    const visible = view === null || view === undefined || view.scale > 1.01
+      ? { height: window.innerHeight, offsetTop: 0 }
+      : view;
+    const covered = Math.max(0, window.innerHeight - visible.offsetTop - visible.height);
+    const { style } = this.nodes.popoverContainer;
+
+    style.setProperty('--_blok-sheet-space', `${visible.height}px`);
+    style.setProperty('--_blok-sheet-covered', `${covered}px`);
+  };
+
+  private stopFittingVisibleSpace(): void {
+    window.visualViewport?.removeEventListener('resize', this.fitVisibleSpace);
+    window.visualViewport?.removeEventListener('scroll', this.fitVisibleSpace);
   }
 
   /**
@@ -263,6 +290,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
 
     super.hide();
 
+    this.stopFittingVisibleSpace();
     this.flipper.deactivate();
     this.setSheetInert(true);
 
@@ -286,6 +314,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
    * Clears memory
    */
   public destroy(): void {
+    this.stopFittingVisibleSpace();
     this.flipper.deactivate();
 
     this.restorePreviousFocus();

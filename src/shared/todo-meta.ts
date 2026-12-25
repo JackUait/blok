@@ -33,3 +33,6 @@ export const todoMetaFields = (style: unknown, assignees: unknown, due: unknown)
 
 /** On a tool's api: whether the editor has `people` to assign. Blok's own list tool reads it. */
 export const TODO_PEOPLE = Symbol.for('blok.todoPeople');
+
+/** The same for due dates: false when the host turned `dates` off. */
+export const TODO_DATES = Symbol.for('blok.todoDates');

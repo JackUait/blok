@@ -21,9 +21,13 @@ export interface MockBlokRecord {
   resolveReady: () => void;
   rejectReady: (reason?: unknown) => void;
   destroy: ReturnType<typeof vi.fn>;
-  readOnly: { set: ReturnType<typeof vi.fn>; togglesInPlace: true };
+  readOnly: { set: ReturnType<typeof vi.fn>; togglesInPlace: true; isEnabled: boolean };
   toolbar: { setHidden: ReturnType<typeof vi.fn>; setPosition: ReturnType<typeof vi.fn> };
-  tools: { setInlineToolbar: ReturnType<typeof vi.fn> };
+  tools: {
+    setInlineToolbar: ReturnType<typeof vi.fn>;
+    update: ReturnType<typeof vi.fn>;
+    isInstalled: ReturnType<typeof vi.fn>;
+  };
   handlers: { set: ReturnType<typeof vi.fn> };
   theme: { set: ReturnType<typeof vi.fn> };
   contrast: { set: ReturnType<typeof vi.fn> };
@@ -35,6 +39,7 @@ export interface MockBlokRecord {
   save: ReturnType<typeof vi.fn>;
   confirmLeave: ReturnType<typeof vi.fn>;
   render: ReturnType<typeof vi.fn>;
+  clear: ReturnType<typeof vi.fn>;
   on: ReturnType<typeof vi.fn>;
   off: ReturnType<typeof vi.fn>;
   emit: ReturnType<typeof vi.fn>;
@@ -53,9 +58,9 @@ export const blokRegistry = {
 export class MockBlok {
   public isReady: Promise<unknown>;
   public destroy = vi.fn();
-  public readOnly = { set: vi.fn().mockResolvedValue(false), togglesInPlace: true as const };
+  public readOnly = { set: vi.fn().mockResolvedValue(false), togglesInPlace: true as const, isEnabled: false };
   public toolbar = { setHidden: vi.fn(), setPosition: vi.fn() };
-  public tools = { setInlineToolbar: vi.fn() };
+  public tools = { setInlineToolbar: vi.fn(), update: vi.fn(), isInstalled: vi.fn().mockReturnValue(true) };
   public handlers = { set: vi.fn() };
   public theme = { set: vi.fn() };
   public contrast = { set: vi.fn() };
@@ -68,6 +73,7 @@ export class MockBlok {
   public save = vi.fn().mockResolvedValue({ time: 0, blocks: [], version: '0' });
   public confirmLeave = vi.fn().mockResolvedValue(false);
   public render = vi.fn().mockResolvedValue(undefined);
+  public clear = vi.fn().mockResolvedValue(undefined);
   public on = vi.fn();
   public off = vi.fn();
   public emit = vi.fn();
@@ -101,6 +107,7 @@ export class MockBlok {
       save: this.save,
       confirmLeave: this.confirmLeave,
       render: this.render,
+      clear: this.clear,
       on: this.on,
       off: this.off,
       emit: this.emit,

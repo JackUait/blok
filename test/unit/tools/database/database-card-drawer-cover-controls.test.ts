@@ -108,7 +108,7 @@ describe('row page cover controls', () => {
     drawer.destroy();
   });
 
-  // notion-motion.md Round 60 §1: hovering Download shows a "Download" hint above it. The delay is the 500ms hint law.
+  // notion-motion.md Round 60 §1: hovering Download shows a "Download" hint above it. The delay is the hint law.
   it('shows a "Download" hint 6px above Download on hover, after the hint delay', () => {
     destroyTooltip();
     vi.useFakeTimers();

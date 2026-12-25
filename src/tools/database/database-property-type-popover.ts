@@ -247,7 +247,7 @@ export class DatabasePropertyTypePopover {
         text.className = 'text-start';
         text.textContent = this.i18n?.t(helpKey) ?? helpKey;
         // notion-motion.md Round 27 §1: 6 right of the "?".
-        onHover(help, text, { placement: 'right', gap: 6 });
+        onHover(help, text, { placement: 'right' });
         item.appendChild(help);
       }
 

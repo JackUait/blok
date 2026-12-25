@@ -249,8 +249,8 @@ test.describe('annotation (Hint) inline tool', () => {
       return entered === undefined || opened === undefined ? -1 : opened - entered;
     });
 
-    // MIN_HINT_DELAY is 300. Firefox rounds performance.now, so allow a few ms.
-    expect(waited).toBeGreaterThanOrEqual(295);
+    // HINT_DELAY is 180. Firefox rounds performance.now, so allow a few ms.
+    expect(waited).toBeGreaterThanOrEqual(175);
     await expect(page.getByTestId('annotation-card-text')).toHaveText('The step that limits the whole chain.');
     await expect(page.getByTestId('annotation-card-subtitle')).toHaveText('Glossary');
   });
@@ -375,8 +375,8 @@ test.describe('annotation (Hint) inline tool', () => {
     const plain = await background();
 
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    // eslint-disable-next-line playwright/no-wait-for-timeout -- reads the hover gray before the card opens at 300ms
-    await page.waitForTimeout(150);
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- reads the hover gray before the card opens at 180ms
+    await page.waitForTimeout(100);
     const hovered = await background();
 
     expect(hovered).not.toBe(plain);

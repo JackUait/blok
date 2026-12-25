@@ -6,6 +6,7 @@ import type { BlokModules } from '../../../../../src/types-internal/blok-modules
 import type { ToolbarNodes } from '../../../../../src/components/modules/toolbar/types';
 
 vi.mock('../../../../../src/components/utils/tooltip', () => ({
+  PASSING_HINT_DELAY: 330,
   hide: vi.fn(),
   onHover: vi.fn(),
 }));

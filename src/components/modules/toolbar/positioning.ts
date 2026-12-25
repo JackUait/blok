@@ -1,8 +1,47 @@
 import { DATA_ATTR } from '../../constants';
 import type { Block } from '../../block';
+import { getElementDirection } from '../../utils/direction';
 
 import { POSITION_TOLERANCE } from './constants';
 import type { PositioningOptions, ToolbarNodes } from './types';
+
+/** The room around a block on a phone, in viewport px. */
+interface PhoneRoom {
+  /** The block's content column. */
+  content: DOMRect;
+  /** Its lines of text, top to bottom. */
+  lines: DOMRect[];
+  barWidth: number;
+  windowWidth: number;
+  rtl: boolean;
+  /** The host docks the buttons past the far edge: no use of the near margin. */
+  dockedToEnd?: boolean;
+}
+
+interface PhoneDock {
+  dock: 'margin' | 'line-end';
+  /** Which line of text the buttons sit on. */
+  line: number;
+}
+
+/** One box per line of text: marks split a line into several rects. */
+const textLines = (element: Element): DOMRect[] => {
+  const range = document.createRange();
+
+  range.selectNodeContents(element);
+
+  return [...range.getClientRects()].filter((rect) => rect.width > 0).reduce<DOMRect[]>((lines, rect) => {
+    const line = lines.at(-1);
+
+    if (line === undefined || rect.top >= line.bottom - rect.height / 2) {
+      return [...lines, rect];
+    }
+    const left = Math.min(line.left, rect.left);
+    const top = Math.min(line.top, rect.top);
+
+    return [...lines.slice(0, -1), new DOMRect(left, top, Math.max(line.right, rect.right) - left, Math.max(line.bottom, rect.bottom) - top)];
+  }, []);
+};
 
 /**
  * ToolbarPositioner handles toolbar positioning calculations and movements.
@@ -25,6 +64,9 @@ export class ToolbarPositioner {
    * toolbar can recompute Y + content offset mid-drag (e.g. image resize).
    */
   private targetResizeObserver: ResizeObserver | null = null;
+
+  /** Where the last placement put the phone buttons; null on a wide screen. */
+  private phoneDock: PhoneDock['dock'] | null = null;
 
   /**
    * Gets the current last toolbar Y position
@@ -135,14 +177,50 @@ export class ToolbarPositioner {
     const lineHeight = parseFloat(contentStyle.lineHeight) || 24;
     const toolbarHeight = parseInt(window.getComputedStyle(plusButton).height, 10);
 
-    if (isMobile) {
-      return contentOffset - toolbarHeight;
-    }
+    const lines = isMobile ? textLines(contentElement) : [];
+    const { dock, line } = isMobile
+      ? this.dockOnPhone({
+        content: (targetBlockHolder.querySelector(`[${DATA_ATTR.elementContent}]`) ?? targetBlockHolder).getBoundingClientRect(),
+        lines,
+        barWidth: plusButton.offsetWidth * 2,
+        windowWidth: window.innerWidth,
+        rtl: getElementDirection(targetBlockHolder.parentElement) === 'rtl',
+        dockedToEnd: options.dockedToEnd,
+      })
+      : { dock: null, line: 0 };
 
-    const firstLineTop = contentOffset + contentPaddingTop;
+    this.phoneDock = dock;
+
+    const lineShift = line === 0 ? 0 : lines[line].top - lines[0].top;
+    const firstLineTop = contentOffset + contentPaddingTop + lineShift;
     const firstLineCenterY = firstLineTop + (lineHeight / 2);
 
     return firstLineCenterY - (toolbarHeight / 2);
+  }
+
+  /**
+   * Where the phone buttons go so that they cover no text: in the margin beside
+   * the column when they fit, else at the end of a line of the block's own text
+   * with free room, the first line before the last one.
+   */
+  public dockOnPhone(room: PhoneRoom): PhoneDock {
+    const { content, lines, barWidth, windowWidth, rtl } = room;
+    const margin = rtl ? windowWidth - content.right : content.left;
+
+    if (margin >= barWidth && room.dockedToEnd !== true) {
+      return { dock: 'margin', line: 0 };
+    }
+
+    const isFree = (line: DOMRect | undefined): boolean =>
+      line === undefined || (rtl ? line.left - content.left : content.right - line.right) >= barWidth;
+    const last = Math.max(0, lines.length - 1);
+
+    return { dock: 'line-end', line: !isFree(lines[0]) && isFree(lines[last]) ? last : 0 };
+  }
+
+  /** On a phone with no margin the buttons lie inside the block's own column. */
+  public get isInsideColumn(): boolean {
+    return this.phoneDock === 'line-end';
   }
 
   /**
@@ -238,7 +316,13 @@ export class ToolbarPositioner {
       return;
     }
 
-    if (!this.hoveredTarget || dockedToEnd) {
+    const onPhone = this.phoneDock !== null;
+    const phoneInset = this.phoneDock === 'margin' ? '100%' : '0';
+
+    actions.style.insetInlineEnd = onPhone ? phoneInset : '';
+    actions.style.paddingInlineEnd = onPhone ? '0' : '';
+
+    if (!this.hoveredTarget || dockedToEnd || this.phoneDock === 'line-end') {
       actions.style.transform = '';
 
       return;

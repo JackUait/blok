@@ -99,13 +99,11 @@ describe("server wiring config keys", () => {
     expect(row("collaboration")?.description).toContain("collaboration:status");
   });
 
-  // Angular declares a curated input list and everything else flows through
-  // [config]; collaboration is in the second group, and a reader hunting for a
-  // [collaboration] input finds nothing unless the escape hatch names it.
+  // A reader of any framework must find how to pass it there.
   it("routes collaboration through the frameworks the way each one takes it", () => {
     expect(row("collaboration")?.description).toMatch(/React and Vue/);
-    expect(row("collaboration")?.description).toMatch(/\[config\]/);
-    expect(section("blok-editor").description).toMatch(/collaboration/);
+    expect(row("collaboration")?.description).toMatch(/\[collaboration\]/);
+    expect(section("blok-editor").description).toMatch(/In Angular every config option has an input/);
   });
 });
 

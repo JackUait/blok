@@ -12,6 +12,7 @@ import type { Block } from '../../../../src/components/block';
 import { clean } from '../../../../src/components/utils/sanitizer';
 import { announce } from '../../../../src/components/utils/announcer';
 import { KEYBOARD_OWNER_EDGE_EVENT } from '../../../../src/components/constants/data-attributes';
+import { usePlatform } from '../../helpers/platform';
 
 vi.mock('../../../../src/components/utils/announcer', () => ({
   announce: vi.fn(),
@@ -1567,8 +1568,8 @@ describe('BlockSelection', () => {
   });
 
   describe('Cmd+A in read-only that lands outside the redactor', () => {
-    const pressCommandA = (target: EventTarget): KeyboardEvent => {
-      const event = new KeyboardEvent('keydown', { code: 'KeyA', key: 'a', metaKey: true, bubbles: true, cancelable: true });
+    const pressCommandA = (target: EventTarget, held: KeyboardEventInit = { metaKey: true }): KeyboardEvent => {
+      const event = new KeyboardEvent('keydown', { code: 'KeyA', key: 'a', ...held, bubbles: true, cancelable: true });
 
       target.dispatchEvent(event);
 
@@ -1599,6 +1600,21 @@ describe('BlockSelection', () => {
 
       expect(blocks.every((block) => block.selected)).toBe(true);
       expect(event.defaultPrevented).toBe(true);
+      teardown(blockSelection);
+    });
+
+    it('on a Mac, Control+A is the text\'s: no block is selected', () => {
+      usePlatform('mac');
+      const { blockSelection, blocks, redactor } = setup();
+
+      window.getSelection()?.collapse(redactor.firstChild, 2);
+
+      expect(pressCommandA(document.body, { ctrlKey: true }).defaultPrevented).toBe(false);
+      expect(blocks.some((block) => block.selected)).toBe(false);
+
+      pressCommandA(document.body);
+
+      expect(blocks.every((block) => block.selected)).toBe(true);
       teardown(blockSelection);
     });
 

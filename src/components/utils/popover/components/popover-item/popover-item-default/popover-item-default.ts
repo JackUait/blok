@@ -353,8 +353,8 @@ export class PopoverItemDefault extends PopoverItem {
     if (shouldAddHint && params.hint !== undefined) {
       this.addHint(root, {
         ...params.hint,
-        position: renderParams?.hint?.position || 'right',
-        alignment: renderParams?.hint?.alignment || 'center',
+        position: params.hint.position ?? renderParams?.hint?.position ?? 'right',
+        alignment: renderParams?.hint?.alignment ?? 'start',
       });
     }
 
@@ -447,6 +447,8 @@ export class PopoverItemDefault extends PopoverItem {
        * flag only suppresses the hover tooltip, not the need for a name.
        */
       root.setAttribute('aria-label', params.hint.title);
+    } else if (params.ariaLabel !== undefined) {
+      root.setAttribute('aria-label', params.ariaLabel);
     }
 
     // Secondary label

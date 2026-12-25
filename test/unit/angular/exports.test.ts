@@ -1,31 +1,40 @@
-import { describe, it, expect } from 'vitest';
-import * as AngularApi from '../../../packages/angular/src/index';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * The barrel imports `@bloklabs/core/view` and `@bloklabs/core/locales`. The
+ * root vitest config has no alias for them, so the source is read instead. The
+ * E2E fixture imports the built package.
+ */
+const source = readFileSync(join(__dirname, '../../../packages/angular/src/index.ts'), 'utf-8');
+
+const exported = new Map(
+  Array.from(source.matchAll(/export \{([^}]*)\} from '([^']+)'/g)).flatMap(([, names, from]) =>
+    names.split(',').map((name) => name.trim()).filter(Boolean).map((name) => [name, from] as const)
+  )
+);
 
 describe('@bloklabs/angular exports', () => {
-  it('exports BlokEditorComponent, BlokContentDirective, provideBlok, and BLOK_DEFAULT_CONFIG', () => {
-    expect(AngularApi.BlokEditorComponent).toBeDefined();
-    expect(AngularApi.BlokContentDirective).toBeDefined();
-    expect(typeof AngularApi.provideBlok).toBe('function');
-    expect(AngularApi.BLOK_DEFAULT_CONFIG).toBeDefined();
-  });
-
-  it('exports the block-authoring surface', () => {
-    expect(typeof AngularApi.createAngularBlock).toBe('function');
-    expect(typeof AngularApi.injectBlocks).toBe('function');
-    expect(typeof AngularApi.injectBlokReady).toBe('function');
-    expect(AngularApi.BLOK_BLOCK_CONTEXT).toBeDefined();
-  });
-
-  it('exports the editor-instance injection surface', () => {
-    expect(typeof AngularApi.injectBlokInstance).toBe('function');
-    expect(AngularApi.BLOK_EDITOR_INSTANCE).toBeDefined();
-  });
-
-  it('exports BlokTitleComponent (places the page title)', () => {
-    expect(AngularApi.BlokTitleComponent).toBeDefined();
-  });
-
-  it('exports BreadcrumbsComponent (the breadcrumb bar)', () => {
-    expect(AngularApi.BreadcrumbsComponent).toBeDefined();
+  it.each([
+    ['BlokEditorComponent', './blok-editor.component'],
+    ['BlokContentDirective', './blok-content.directive'],
+    ['BlokViewComponent', './blok-view.component'],
+    ['BlokTitleComponent', './blok-title.component'],
+    ['BreadcrumbsComponent', './breadcrumbs.component'],
+    ['provideBlok', './provide-blok'],
+    ['BLOK_DEFAULT_CONFIG', './provide-blok'],
+    ['createAngularBlock', './createAngularBlock'],
+    ['createAngularInlineTool', './createAngularInlineTool'],
+    ['injectInlineTool', './createAngularInlineTool'],
+    ['injectBlocks', './useBlocks'],
+    ['injectBlokReady', './useBlokReady'],
+    ['injectBlokInstance', './blok-instance'],
+    ['BLOK_EDITOR_INSTANCE', './blok-instance'],
+    ['BLOK_BLOCK_CONTEXT', './block-context'],
+    ['getDirection', '@bloklabs/core/locales'],
+    ['normalizeLocale', '@bloklabs/core/locales'],
+  ])('%s comes from %s', (name, from) => {
+    expect(exported.get(name)).toBe(from);
   });
 });

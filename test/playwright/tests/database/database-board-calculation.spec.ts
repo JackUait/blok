@@ -89,7 +89,7 @@ test.beforeEach(async ({ page }) => {
   await expect(count(page, 'o-todo')).toHaveText('3');
 });
 
-// Longer than the 500ms hint delay.
+// Longer than the hint delay.
 const outwaitHintDelay = (page: Page): Promise<void> => page.evaluate(() => new Promise<void>((resolve) => {
   setTimeout(resolve, 900);
 }));

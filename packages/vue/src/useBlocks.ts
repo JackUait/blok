@@ -11,6 +11,7 @@ import {
 import type { Blok } from '@/types';
 import { changeTouchesSubtree, createBlocksApiForEditor, EMPTY_API } from '@bloklabs/core/adapters';
 
+import { safeOff } from './safe-off';
 import type { UseBlocksApi } from './blocks-snapshot';
 
 const BLOCK_CHANGED_EVENT = 'block changed';
@@ -99,11 +100,14 @@ export function useBlocks(
   const sub: { editor: Blok | null; handler: ((payload?: unknown) => void) | null } = { editor: null, handler: null };
 
   const unsubscribe = (): void => {
-    if (sub.editor !== null && sub.handler !== null) {
-      sub.editor.off(BLOCK_CHANGED_EVENT, sub.handler);
-    }
+    const { editor: previous, handler } = sub;
+
     sub.editor = null;
     sub.handler = null;
+
+    if (previous !== null && handler !== null) {
+      safeOff(previous, BLOCK_CHANGED_EVENT, handler);
+    }
   };
 
   watch(

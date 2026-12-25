@@ -4,7 +4,7 @@
  * so this function may not use imports, closures or helpers defined outside it.
  */
 
-export type RoundRole = 'card' | 'inline-card' | 'dialog' | 'tabs' | 'selection' | 'row' | 'field' | 'checkbox' | 'mark' | 'block-fill' | 'cell-selection' | 'other';
+export type RoundRole = 'card' | 'hint' | 'inline-card' | 'dialog' | 'tabs' | 'selection' | 'row' | 'field' | 'checkbox' | 'mark' | 'block-fill' | 'cell-selection' | 'other';
 
 export interface RoundBox {
   /** Border-box size in CSS px. */
@@ -40,6 +40,9 @@ export const expectedRadius = (box: RoundBox, parent: RoundParent | null): Round
   }
   if (box.role === 'card') {
     return { expected: 10, why: 'card' };
+  }
+  if (box.role === 'hint') {
+    return { expected: 6, why: 'hint' };
   }
   if (box.role === 'inline-card') {
     return { expected: 14, why: 'inline toolbar card' };

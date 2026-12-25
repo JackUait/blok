@@ -56,6 +56,10 @@ const EMOJI_GRID_COLUMNS = 10;
  */
 const EMOJI_HIGHLIGHT_CLASSES = ['bg-neutral-100', 'theme-dark:bg-neutral-800', 'ring-2', 'ring-neutral-300/60', 'theme-dark:ring-neutral-600/60'];
 
+function isTouchDevice(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+}
+
 function isInsertOrDeleteText(inputType: string): boolean {
   return inputType.startsWith('insert') || inputType.startsWith('delete');
 }
@@ -261,7 +265,9 @@ export class EmojiTrigger extends BlockEventComposer {
    * @returns true when the menu is open after handling this event
    */
   public async handleInput(event: InputEvent): Promise<boolean> {
-    if (event.isComposing || !isInsertOrDeleteText(event.inputType)) {
+    // A desktop input method shows its own list, so composed text opens no menu there.
+    // Android composes every word up to its space, when ":query" is over, so on touch it must open one.
+    if ((event.isComposing && !this.opened && !isTouchDevice()) || !isInsertOrDeleteText(event.inputType)) {
       return false;
     }
 
@@ -368,7 +374,8 @@ export class EmojiTrigger extends BlockEventComposer {
    * @returns true when this event was claimed by the open menu
    */
   public handleKeydown(event: KeyboardEvent): boolean {
-    if (!this.opened) {
+    // A key pressed while composing belongs to the input method.
+    if (!this.opened || event.isComposing) {
       return false;
     }
 
@@ -460,14 +467,16 @@ export class EmojiTrigger extends BlockEventComposer {
    * at the block's start.
    */
   private insertNative(native: string, swallowClosingColon = false): void {
-    const currentBlock = this.Blok.BlockManager.currentBlock;
+    const selection = window.getSelection();
+    const caretNode = selection?.anchorNode ?? null;
+    // A tap on the menu is a click outside the editor, which clears the current block. The caret is still in it.
+    const currentBlock = this.Blok.BlockManager.currentBlock ??
+      (caretNode === null ? undefined : this.Blok.BlockManager.setCurrentBlockByChildNode(caretNode));
     const currentInput = currentBlock?.currentInput;
 
     if (currentBlock === undefined || currentInput === undefined) {
       return;
     }
-
-    const selection = window.getSelection();
 
     if (selection === null || !selection.isCollapsed || selection.rangeCount === 0) {
       return;

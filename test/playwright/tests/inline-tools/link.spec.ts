@@ -4,6 +4,7 @@ import type { OutputData } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { BLOK_INTERFACE_SELECTOR, INLINE_TOOLBAR_INTERFACE_SELECTOR } from '../../../../src/components/constants';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
+import { modKey } from '../helpers/mod-key';
 
 const HOLDER_ID = 'blok';
 const PARAGRAPH_CONTENT_SELECTOR = `${BLOK_INTERFACE_SELECTOR} [data-blok-component="paragraph"] [contenteditable]`;
@@ -567,7 +568,7 @@ test.describe('inline tool link', () => {
 
     await expect(page.locator(INLINE_TOOLBAR_SELECTOR)).toBeVisible();
 
-    await page.keyboard.press('ControlOrMeta+k');
+    await page.keyboard.press(`${await modKey(page)}+k`);
 
     const linkInput = page.locator(LINK_INPUT_SELECTOR);
 
@@ -596,7 +597,7 @@ test.describe('inline tool link', () => {
 
     await expect(page.locator(INLINE_TOOLBAR_SELECTOR)).toBeVisible();
 
-    await page.keyboard.press('ControlOrMeta+k');
+    await page.keyboard.press(`${await modKey(page)}+k`);
 
     const linkInput = page.locator(LINK_INPUT_SELECTOR);
 
@@ -631,7 +632,7 @@ test.describe('inline tool link', () => {
       return range ? range.getBoundingClientRect().bottom : -1;
     });
 
-    await page.keyboard.press('ControlOrMeta+k');
+    await page.keyboard.press(`${await modKey(page)}+k`);
 
     const menu = page.locator(`${INLINE_TOOLBAR_SELECTOR} [data-blok-popover-container]`);
 
@@ -917,7 +918,7 @@ test.describe('inline tool link', () => {
     // Ensure inline toolbar is not visible initially
     await expect(page.locator(INLINE_TOOLBAR_SELECTOR)).toBeHidden();
 
-    await page.keyboard.press('ControlOrMeta+k');
+    await page.keyboard.press(`${await modKey(page)}+k`);
 
     // Should still be hidden because there is no range
     await expect(page.locator(INLINE_TOOLBAR_SELECTOR)).toBeHidden();

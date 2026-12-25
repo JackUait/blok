@@ -470,6 +470,13 @@ const editor = new Blok(config);`,
           "Inline emoji menu. Typing `:` followed by a name in a text block opens it, for example `:fire`. Picking an emoji replaces the typed `:query` with the character.\n\nThe colon opens the menu only at the start of a word. That means at the start of the block, or right after a space. `10:30`, `http://` and `Note: this` do not open it. At least one character must follow the colon.\n\nTyping a closing `:` can insert the emoji right away. That only happens when the query is an exact shortcode. `:fire:` gives 🔥 without the menu ever opening. Any other query is left as typed text.\n\nEscape closes the menu. It leaves the typed text unchanged. The page does not scroll while the menu is open. The menu's own grid still scrolls.\n\nThe menu has no search field, no random button, and no remove button. It also has no curated section. Those stay on the Callout tool's own emoji picker, which this option does not affect.\n\n`false` turns the menu off. An absent key keeps it on.",
       },
       {
+        option: "recentBlocks",
+        type: "boolean | { storageKey: string }",
+        default: "true",
+        description:
+          "The \"Suggested\" group on top of the insert menu: the last four blocks the person picked. The group is empty before the first pick.\n\nBlok keeps the names of those menu entries, and nothing else, in the browser's `localStorage`. Set `false` to store and show nothing. Pass `{ storageKey }` to use your own key, for example one per signed-in person, or to clear it when they sign out.",
+      },
+      {
         option: "find",
         type: "boolean | FindConfig",
         default: "true",

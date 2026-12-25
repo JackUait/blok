@@ -3620,6 +3620,23 @@ describe('Toolbox', () => {
         expect(names().slice(1, 5)).toEqual(['suggested-paragraph', 'suggested-table', 'suggested-code', 'suggested-image']);
       });
 
+      it('stores nothing and shows nothing when the host turns it off', () => {
+        localStorage.setItem('blok-recent-blocks', '["table"]');
+        new Toolbox({ api: mocks.api, tools: buildTools(), i18nLabels, i18n: mockI18n, recentsKey: null });
+
+        expect(names()).not.toContain('suggested-table');
+        pick('quote');
+        expect(localStorage.getItem('blok-recent-blocks')).toBe('["table"]');
+      });
+
+      it('keeps only entry names, under the key the host gives', () => {
+        new Toolbox({ api: mocks.api, tools: buildTools(), i18nLabels, i18n: mockI18n, recentsKey: 'host:person-1' });
+        pick('quote');
+
+        expect(localStorage.getItem('host:person-1')).toBe('["quote"]');
+        expect(localStorage.getItem('blok-recent-blocks')).toBeNull();
+      });
+
       it('takes a pick into the open editor once its menu is closed', async () => {
         const toolbox = build();
 

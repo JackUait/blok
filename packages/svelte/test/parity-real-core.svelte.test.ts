@@ -20,7 +20,7 @@ const tools: BlokEditorProps['tools'] = {
   rows: List,
   database: Database,
   'database-row': DatabaseRow,
-} as BlokEditorProps['tools'];
+};
 
 const start = async (data: OutputData) => {
   const view = renderComponent(BlokEditor, { tools, data });

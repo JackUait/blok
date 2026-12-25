@@ -41,6 +41,8 @@ interface Family {
   /** False once the store held a block that does not report its parent changes. */
   complete: boolean;
   byParent: Map<string | null, Set<Placed>>;
+  /** Extra copies of a block the store holds more than once. */
+  copies: Map<Placed, number>;
 }
 
 const families = new WeakMap<readonly Placed[], Family>();
@@ -51,7 +53,7 @@ const indexes = new WeakMap<readonly Placed[], ChildIndex | null>();
 /** Lets {@link childrenIn} and {@link knownChildren} index this live array. */
 export const registerBlockArray = (blocks: readonly Placed[]): void => {
   indexes.set(blocks, null);
-  families.set(blocks, { complete: true, byParent: new Map() });
+  families.set(blocks, { complete: true, byParent: new Map(), copies: new Map() });
 };
 
 const buildIndex = (blocks: readonly Placed[]): ChildIndex => {
@@ -150,9 +152,21 @@ const leave = (family: Family, block: Placed, parentId: string | null): void => 
   }
 };
 
-/** Must be called for every block a store adds to its registered array. */
-export const noteBlockAdded = (blocks: readonly Placed[], block: Placed): void => {
+/** Where each block was last seen. Only a hint: {@link indexIn} checks it. */
+const lastIndex = new WeakMap<Placed, number>();
+
+/**
+ * Must be called for every block a store adds to its registered array.
+ * @param blocks - the store's array
+ * @param block - the block that joined
+ * @param index - where it joined, so that {@link indexIn} finds it at once
+ */
+export const noteBlockAdded = (blocks: readonly Placed[], block: Placed, index?: number): void => {
   const family = families.get(blocks);
+
+  if (index !== undefined) {
+    lastIndex.set(block, index);
+  }
 
   if (family === undefined) {
     return;
@@ -164,19 +178,34 @@ export const noteBlockAdded = (blocks: readonly Placed[], block: Placed): void =
   if (!(holder instanceof Element) || holders.get(holder) !== block) {
     family.complete = false;
     family.byParent.clear();
+    family.copies.clear();
   }
-  if (family.complete) {
-    familyOf.set(block, family);
-    join(family, block);
+  if (!family.complete) {
+    return;
   }
+  if (familyOf.get(block) === family) {
+    family.copies.set(block, (family.copies.get(block) ?? 0) + 1);
+
+    return;
+  }
+
+  familyOf.set(block, family);
+  join(family, block);
 };
 
 /** Must be called for every block that left a registered array, after it left. */
 export const noteBlockRemoved = (blocks: readonly Placed[], block: Placed): void => {
   const family = families.get(blocks);
 
-  // A store may hold one block twice.
-  if (family?.complete !== true || familyOf.get(block) !== family || blocks.includes(block)) {
+  if (family?.complete !== true || familyOf.get(block) !== family) {
+    return;
+  }
+
+  const copies = family.copies.get(block) ?? 0;
+
+  if (copies > 0) {
+    copies === 1 ? family.copies.delete(block) : family.copies.set(block, copies - 1);
+
     return;
   }
 
@@ -190,6 +219,7 @@ export const noteBlocksCleared = (blocks: readonly Placed[]): void => {
 
   family?.byParent.forEach((children) => children.forEach((block) => familyOf.delete(block)));
   family?.byParent.clear();
+  family?.copies.clear();
 };
 
 /** Must be called after a block took a new parent. */
@@ -222,8 +252,6 @@ export const knownChildren = <T extends Placed>(blocks: readonly T[], parentId: 
   return (family.byParent.get(parentId) ?? NO_CHILDREN) as ReadonlySet<T>;
 };
 
-/** Where each block was last seen. Only a hint: {@link indexIn} checks it. */
-const lastIndex = new WeakMap<Placed, number>();
 const NEAR = 32;
 
 const nearHint = (blocks: readonly Placed[], block: Placed, hint: number): number => {
@@ -283,3 +311,24 @@ export const nearestChildBefore = <T extends Placed>(blocks: readonly T[], paren
  * @param holder - a block's holder element
  */
 export const blockOfHolder = (holder: Element): Block | undefined => holders.get(holder);
+
+/**
+ * The block of this store that owns `holder`, without a walk over the document.
+ * @param blocks - a store's live array, or any list of blocks
+ * @param holder - a block's holder element
+ */
+export const blockAtHolder = <T extends Placed & { holder: Element }>(blocks: readonly T[], holder: Element | null | undefined): T | undefined => {
+  if (holder === null || holder === undefined) {
+    return undefined;
+  }
+
+  const family = families.get(blocks);
+
+  if (family?.complete !== true) {
+    return blocks.find((block) => block.holder === holder);
+  }
+
+  const owner: Placed | undefined = holders.get(holder);
+
+  return owner !== undefined && familyOf.get(owner) === family ? owner as T : undefined;
+};

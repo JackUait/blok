@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Block } from '../../../../src/components/block';
 import {
-  byIdIn, childrenIn, indexIn, knownChildren, nearestChildBefore, noteBlockAdded, noteBlockRemoved, noteParentChange, noteStructureChange,
+  blockAtHolder, byIdIn, childrenIn, indexIn, knownChildren, nearestChildBefore, noteBlockAdded, noteBlockRemoved, noteBlocksCleared, noteParentChange, noteStructureChange,
   registerBlockArray, registerBlockHolder, structureStamp,
 } from '../../../../src/components/utils/block-structure';
 
@@ -83,6 +83,17 @@ describe('indexIn', () => {
     expect(blocks.every((block, index) => indexIn(blocks, block) === index)).toBe(true);
   });
 
+  it('finds a block at the index it was added at without a search', () => {
+    const blocks = [live('a', null), live('b', null)];
+
+    registerBlockArray(blocks);
+    blocks.forEach((block, index) => noteBlockAdded(blocks, block, index));
+    const search = vi.spyOn(blocks, 'indexOf');
+
+    expect(blocks.map((block) => indexIn(blocks, block))).toEqual([0, 1]);
+    expect(search).not.toHaveBeenCalled();
+  });
+
   it('answers -1 for a block that left', () => {
     const blocks = list(['a', null], ['b', null]);
     const [gone] = [blocks[1]];
@@ -93,14 +104,94 @@ describe('indexIn', () => {
   });
 });
 
+/** A block that registered its holder, as a real one does. */
+const live = (id: string, parentId: string | null): Fake & { holder: HTMLElement } => {
+  const block = { id, parentId, holder: document.createElement('div') };
+
+  registerBlockHolder(block.holder, block as unknown as Block);
+
+  return block;
+};
+
+/** A store's array that counts whole-array searches. */
+const store = <T extends Fake>(blocks: T[]): { blocks: T[]; searches: () => number } => {
+  const spies = (['includes', 'indexOf', 'find'] as const).map((method) => vi.spyOn(blocks, method));
+
+  registerBlockArray(blocks);
+  blocks.forEach((block) => noteBlockAdded(blocks, block));
+
+  return { blocks, searches: () => spies.reduce((sum, spy) => sum + spy.mock.calls.length, 0) };
+};
+
+describe('noteBlockRemoved', () => {
+  it('forgets the block without a search over the document', () => {
+    const { blocks, searches } = store([live('a', null), live('b', 'a')]);
+    const [gone] = blocks.splice(1, 1);
+
+    noteBlockRemoved(blocks, gone);
+
+    expect(knownChildren(blocks, 'a')?.size).toBe(0);
+    expect(searches()).toBe(0);
+  });
+
+  it('keeps a block that the store holds twice until its last copy leaves', () => {
+    const twice = live('a', null);
+    const { blocks } = store([twice, twice]);
+
+    blocks.pop();
+    noteBlockRemoved(blocks, twice);
+    expect([...knownChildren(blocks, null) ?? []]).toEqual([twice]);
+
+    blocks.pop();
+    noteBlockRemoved(blocks, twice);
+    expect(knownChildren(blocks, null)?.size).toBe(0);
+  });
+
+  it('starts from nothing after every block left at once', () => {
+    const twice = live('a', null);
+    const { blocks } = store([twice, twice]);
+
+    noteBlocksCleared(blocks);
+    blocks.length = 0;
+    blocks.push(twice);
+    noteBlockAdded(blocks, twice);
+    blocks.pop();
+    noteBlockRemoved(blocks, twice);
+
+    expect(knownChildren(blocks, null)?.size).toBe(0);
+  });
+});
+
+describe('blockAtHolder', () => {
+  it('finds a block of the store without a search over the document', () => {
+    const { blocks, searches } = store([live('a', null), live('b', 'a')]);
+
+    expect(blockAtHolder(blocks, blocks[1].holder)).toBe(blocks[1]);
+    expect(blockAtHolder(blocks, document.createElement('div'))).toBeUndefined();
+    expect(blockAtHolder(blocks, null)).toBeUndefined();
+    expect(searches()).toBe(0);
+  });
+
+  it('knows nothing about a block of another store, or one that left', () => {
+    const { blocks } = store([live('a', null), live('b', null)]);
+    const other = store([live('c', null)]);
+    const [gone] = blocks.splice(1, 1);
+
+    noteBlockRemoved(blocks, gone);
+
+    expect(blockAtHolder(blocks, gone.holder)).toBeUndefined();
+    expect(blockAtHolder(blocks, other.blocks[0].holder)).toBeUndefined();
+  });
+
+  it('searches a list no store registered', () => {
+    const block = { id: 'a', parentId: null, holder: document.createElement('div') };
+
+    expect(blockAtHolder([block], block.holder)).toBe(block);
+    expect(blockAtHolder([block], document.createElement('div'))).toBeUndefined();
+  });
+});
+
 describe('knownChildren', () => {
-  const live = (id: string, parentId: string | null): Fake => {
-    const block: Fake & { holder: HTMLElement } = { id, parentId, holder: document.createElement('div') };
-
-    registerBlockHolder(block.holder, block as unknown as Block);
-
-    return block;
-  };
   const reparent = (block: Fake, parentId: string | null): void => {
     const previous = block.parentId;
 

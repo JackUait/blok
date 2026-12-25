@@ -4,7 +4,7 @@ import { BlockToolAPI } from '../../block';
 import type { Block } from '../../block';
 import { DATA_ATTR } from '../../constants';
 import { announce } from '../../utils/announcer';
-import { childrenIn, structureStamp } from '../../utils/block-structure';
+import { blockAtHolder, childrenIn, structureStamp } from '../../utils/block-structure';
 import { getElementDirection } from '../../utils/direction';
 import { flashBlock } from '../../utils/flash-block';
 import { followsSibling } from '../../utils/follows-sibling';
@@ -213,7 +213,7 @@ export class DragController extends Module {
     }
 
     const holder = target.closest(`[${DATA_ATTR.element}]`);
-    const block = holder === null ? undefined : this.Blok.BlockManager.blocks.find(candidate => candidate.holder === holder);
+    const block = blockAtHolder(this.Blok.BlockManager.blocks, holder);
 
     if (block === undefined) {
       return;
@@ -1779,7 +1779,7 @@ export class DragController extends Module {
       .filter(holder => holder.getBoundingClientRect().height > 0);
     const last = holders[holders.length - 1];
 
-    return (last === undefined ? undefined : this.Blok.BlockManager.blocks.find(candidate => candidate.holder === last)) ?? block;
+    return blockAtHolder(this.Blok.BlockManager.blocks, last) ?? block;
   }
 
   private toggleChainOf(block: Block): Block[] {
@@ -2505,9 +2505,7 @@ export class DragController extends Module {
 
     const holder = document.elementFromPoint(point.x, point.y)?.closest(`[${DATA_ATTR.element}]`);
 
-    return holder === null || holder === undefined
-      ? undefined
-      : this.Blok.BlockManager.blocks.find(block => block.holder === holder);
+    return blockAtHolder(this.Blok.BlockManager.blocks, holder);
   }
 
   /**

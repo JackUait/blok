@@ -223,13 +223,13 @@ describe('DatabaseBoardView card parity', () => {
       vi.advanceTimersByTime(HINT_DELAY - 1);
       expect(shownHint()).toBeNull();
       vi.advanceTimersByTime(1);
-      expect(shownHint()?.text).toBe('tools.database.galleryCardEdit');
+      expect(shownHint()).toEqual({ text: 'tools.database.galleryCardEdit', placement: 'top' });
       edit?.dispatchEvent(new MouseEvent('mouseleave'));
       vi.advanceTimersByTime(HINT_DELAY);
 
       hover(more);
       vi.advanceTimersByTime(HINT_DELAY);
-      expect(shownHint()?.text).toBe('tools.database.galleryCardMore');
+      expect(shownHint()).toEqual({ text: 'tools.database.galleryCardMore', placement: 'top' });
       more?.dispatchEvent(new MouseEvent('mouseleave'));
       vi.advanceTimersByTime(HINT_DELAY);
 

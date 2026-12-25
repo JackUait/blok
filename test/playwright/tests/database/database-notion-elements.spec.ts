@@ -8,6 +8,7 @@ import type { Locator, Page } from '@playwright/test';
 
 import type { Blok, OutputBlockData } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
+import { hintWait, LEAST_HINT_WAIT } from '../helpers/hint-wait';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
 declare global {
@@ -263,7 +264,7 @@ for (const path of paths) {
       await expect(close).toHaveCSS('color', look.closeGlyph);
       await close.hover();
       await expect(close).toHaveCSS('background-color', look.closeHover);
-      // Notion shows no hint here. Wait past the 500ms hint delay, then look.
+      // Notion shows no hint here. Wait past the hint delay, then look.
       await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 700)));
       await expect(page.getByTestId('tooltip-content').filter({ visible: true })).toHaveCount(0);
 
@@ -517,9 +518,7 @@ test.describe('property header menu: Edit property opens one level at a time (re
     expect((iconBox?.x ?? 0)).toBeGreaterThan((nameBox?.x ?? 0) + (nameBox?.width ?? 0) - 1);
 
     // The empty right part of the header carries the hint too, after Blok's hint delay.
-    await hover();
-    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 200)));
-    await expect(hint).not.toHaveAttribute('data-blok-shown', 'true');
+    expect(await hintWait(header, hover)).toBeGreaterThanOrEqual(LEAST_HINT_WAIT);
     await expect(hint).toHaveAttribute('data-blok-shown', 'true');
     await expect(hintText).toHaveText('AmountShort one');
     const short = await hint.boundingBox();
@@ -530,7 +529,7 @@ test.describe('property header menu: Edit property opens one level at a time (re
     expect(short?.x).toBeCloseTo(headerBox?.x ?? -1, 1);
     // Sub-pixel: the tooltip places itself with the whole-pixel clientHeight.
     expect((short?.y ?? 0) + (short?.height ?? 0)).toBeCloseTo((headerBox?.y ?? 0) - 6, 0);
-    await expect(hint).toHaveCSS('border-radius', '10px');
+    await expect(hint).toHaveCSS('border-radius', '6px');
     expect(await hintLines()).toEqual([
       { text: 'Amount', size: '12px', weight: '400' },
       { text: 'Short one', size: '12px', weight: '400' },

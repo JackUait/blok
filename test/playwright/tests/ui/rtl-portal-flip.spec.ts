@@ -268,11 +268,11 @@ test.describe('tool surfaces after a runtime flip to RTL', () => {
   });
 
   test('an open tooltip closes, since its anchor moved', async ({ page }) => {
-    // Empty, so the toggle takes the editor direction and its arrow mirrors.
-    await createBlok(page, 'ltr', [{ type: 'toggle', data: { text: '' } }]);
-    const button = page.locator('[data-blok-toggle-arrow]');
+    await createBlok(page, 'ltr', [{ type: 'paragraph', data: { text: '' } }]);
+    const button = page.getByTestId('plus-button');
     const tooltip = page.getByTestId('tooltip');
 
+    await page.locator('[data-blok-tool="paragraph"]').hover();
     await button.hover();
     await expect(tooltip).toHaveAttribute('data-blok-shown', 'true');
     const before = await box(button);

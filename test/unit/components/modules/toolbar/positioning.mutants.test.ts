@@ -133,12 +133,12 @@ describe('ToolbarPositioner — recorded mutants', () => {
       expect(positioner.calculateToolbarY(options(), plusButton)).toBe(50);
     });
 
-    it('subtracts the whole toolbar height on mobile', () => {
+    it('centers on the first line on mobile too: above it the buttons cover the block before', () => {
       setRect(holder, 100);
       setRect(pluginsContent, 150);
       styles.set(pluginsContent, { paddingTop: '8px', lineHeight: '24', height: '40px' });
 
-      expect(positioner.calculateToolbarY(options({ isMobile: true }), plusButton)).toBe(10);
+      expect(positioner.calculateToolbarY(options({ isMobile: true }), plusButton)).toBe(50);
     });
 
     it('centers on the tool anchor, not on a hovered list item with no text to edit (a database list row or card)', () => {

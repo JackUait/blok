@@ -788,7 +788,7 @@ export class Toolbar extends Module<ToolbarNodes> {
     const { isMobile } = this.Blok.UI;
 
     const toolbarY = this.positioner.calculateToolbarY(
-      { targetBlock, hoveredTarget: target ?? null, isMobile },
+      { targetBlock, hoveredTarget: target ?? null, isMobile, dockedToEnd: this.isPositionedRight },
       plusButton
     );
 
@@ -899,9 +899,10 @@ export class Toolbar extends Module<ToolbarNodes> {
     const visualOffset = computeVisualContentOffset(targetBlockHolder, contentRect, wrapperRect);
     const actionsWidth = this.nodes.actions?.offsetWidth ?? 0;
     const contentWidth = resolveVisualContentWidth(targetBlockHolder, contentRect, wrapperRect);
-    const effectiveOffset = this.isDockedPhysicallyRight
+    const clampedOffset = this.isDockedPhysicallyRight
       ? this.clampOffsetForRightDock(visualOffset, contentWidth, actionsWidth, wrapperRect)
       : this.clampOffsetForLeftDock(visualOffset, actionsWidth, wrapperRect);
+    const effectiveOffset = this.positioner.isInsideColumn ? visualOffset : clampedOffset;
 
     this.nodes.content.style.marginLeft = `${effectiveOffset}px`;
     this.nodes.content.style.maxWidth = `${contentWidth}px`;

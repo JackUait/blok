@@ -149,6 +149,60 @@ describe('EmojiTrigger — opening and closing', () => {
     expect(trigger.opened).toBe(false);
   });
 
+  describe('a word the keyboard composes', () => {
+    const typed = async (text: string, isComposing: boolean, from?: EmojiTrigger): Promise<EmojiTrigger> => {
+      document.body.replaceChildren();
+      const block = createBlock(text);
+
+      document.body.appendChild(block.holder);
+      setCaret(block, text.length);
+      const trigger = from ?? new EmojiTrigger(createBlokModules(block));
+
+      currentTrigger = trigger;
+      await trigger.handleInput(createInputEvent({ isComposing, inputType: isComposing ? 'insertCompositionText' : 'insertText' }));
+
+      return trigger;
+    };
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    // Android composes every word and ends it only at the space, when ":fi " is no query any more.
+    it('opens the menu on a touch device while the word is still composed', async () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(hover: none) and (pointer: coarse)' }));
+
+      expect((await typed(':fi', true)).opened).toBe(true);
+    });
+
+    it('keeps an open menu and gives it the new query', async () => {
+      const block = createBlock(':f');
+
+      document.body.appendChild(block.holder);
+      setCaret(block, 2);
+      const trigger = new EmojiTrigger(createBlokModules(block));
+
+      currentTrigger = trigger;
+      await trigger.handleInput(createInputEvent({ data: 'f' }));
+      const { currentInput } = block;
+
+      if (currentInput === undefined) throw new Error('no input');
+      currentInput.textContent = ':fi';
+      setCaret(block, 3);
+      await trigger.handleInput(createInputEvent({ isComposing: true, inputType: 'insertCompositionText' }));
+
+      expect(trigger.opened).toBe(true);
+      expect(mockPickerSetQuery).toHaveBeenLastCalledWith('fi');
+    });
+
+    it('leaves Enter to the keyboard until the word is done', async () => {
+      const trigger = await typed(':fi', false);
+
+      expect(trigger.handleKeydown(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true }))).toBe(false);
+      expect(trigger.opened).toBe(true);
+    });
+  });
+
   it('closes when a space is typed into the query', async () => {
     const block = createBlock(':fi');
 

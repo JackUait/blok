@@ -95,7 +95,7 @@ describe('database toolbar hints', () => {
 
     expect(calls.length).toBeGreaterThan(0);
     for (const [, , options] of calls) {
-      expect(options).toMatchObject({ placement: 'top', gap: 6 });
+      expect(options).toEqual({ placement: 'top' });
     }
   });
 });

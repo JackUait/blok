@@ -2229,14 +2229,14 @@ describe('UI module — mutants', () => {
       target.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
     };
 
-    it('shows the card over a hint only after the shortest hint delay', () => {
+    it('shows the card over a hint only after the hint delay', () => {
       vi.useFakeTimers();
 
       const { ui, redactor } = createHintUI();
       const hint = addHint(redactor, 'A quote');
 
       hint.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
-      vi.advanceTimersByTime(299);
+      vi.advanceTimersByTime(179);
 
       expect(cardOf(ui)?.anchor).toBeNull();
 

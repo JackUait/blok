@@ -3,7 +3,7 @@ import type { DatabaseCommentAttachment, DatabaseCommentMention } from '../../..
 import { IconArrowUp20, IconAt20, IconCheck16, IconCross16, IconDotsHorizontal16, IconPaperclip20, IconPaperclip16 } from '../../components/icons';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { markEscapeConsumed } from '../../components/utils/consumed-escape';
-import { onHover, type HintOptions } from '../../components/utils/tooltip';
+import { onHover } from '../../components/utils/tooltip';
 import { safeDownloadHref, safeHref } from '../../shared/sanitize-url';
 import { keptAttachments, keptMentions, relocateMentions } from '../../shared/database-comment-mentions';
 import type { PageSearchResult } from '../page/types';
@@ -93,25 +93,21 @@ export const commentTime = (at: number, now: number, locale: string, justNow: st
   return new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(new Date(at));
 };
 
-const iconButton = (attr: string, label: string, icon: string, hint?: HintOptions): HTMLButtonElement => {
+const iconButton = (attr: string, label: string, icon: string): HTMLButtonElement => {
   const button = document.createElement('button');
 
   button.type = 'button';
   button.setAttribute(attr, '');
   button.setAttribute('aria-label', label);
   button.innerHTML = icon;
-  if (hint === undefined) onHover(button, label);
-  else onHover(button, label, hint);
+  onHover(button, label, { placement: 'top' });
 
   return button;
 };
 
-/** notion-motion.md Round 62 §2: a composer button's hint sits 6 above it, centred. */
-const COMPOSER_HINT: HintOptions = { placement: 'top', gap: 6 };
-
 /** A composer button; pressing it leaves the focus, and the caret, in the text. */
 const composerButton = (attr: string, label: string, icon: string): HTMLButtonElement => {
-  const button = iconButton(attr, label, icon, COMPOSER_HINT);
+  const button = iconButton(attr, label, icon);
 
   button.addEventListener('mousedown', (event) => event.preventDefault());
 

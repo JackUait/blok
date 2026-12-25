@@ -16,7 +16,7 @@ const installPausedClock = async (page: Page): Promise<void> => {
 };
 
 /**
- * The hint is a 300ms setTimeout, which the fake clock drives exactly. A parked
+ * The hint is a setTimeout, which the fake clock drives exactly. A parked
  * real pointer does not survive that: any real-time layout move under it (the
  * picker repositions on ResizeObserver, which no fake clock controls) fires a
  * mouseleave, and that CANCELS the pending reveal for good. Driving the tool's

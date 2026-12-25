@@ -79,8 +79,9 @@ const DRAWER_TRANSITION_FALLBACK_MS = 300;
 const DETAILS_DOCK_WIDTH = 385;
 /** Space between the narrowed full page and the panel. Blok's; Notion's page padding was 96px. */
 const DETAILS_DOCK_GAP = 24;
-/** Side peek width and drag limits (research/22 §10). */
-const PEEK_WIDTH = 756;
+/** The side peek opens at half the window, but not under this: 600 was measured at a 900px window. */
+const PEEK_NARROW_WIDTH = 600;
+/** Drag limits (research/22 §10). */
 const PEEK_MIN_WIDTH = 564;
 const PEEK_MAX_WIDTH = 1008;
 /** The side peek's details panel. It widens the peek by its own width. Must match database.css. */
@@ -456,7 +457,7 @@ const clampPeekWidth = (width: number): number => Math.round(Math.min(peekMaxWid
 const storedPeekWidth = (): number => {
   const stored = Number.parseFloat(readStorage(PEEK_WIDTH_KEY) ?? '');
 
-  return clampPeekWidth(Number.isFinite(stored) ? stored : PEEK_WIDTH);
+  return clampPeekWidth(Number.isFinite(stored) ? stored : Math.max(PEEK_NARROW_WIDTH, window.innerWidth / 2));
 };
 
 const isEmptyValue = (value: PropertyValue): boolean =>
@@ -603,7 +604,7 @@ export class DatabaseCardDrawer {
   /** "View details". Closed on every open, as in Notion (research/09 §9). */
   private detailsOpen = false;
   /** The side peek's width, with the panel's 280px while it widens the peek. */
-  private peekWidth = PEEK_WIDTH;
+  private peekWidth = PEEK_MIN_WIDTH;
   private peekWidened = false;
   /** Folds of this session. Local storage holds them across reloads when it can (plan Q3). */
   private readonly collapsedSections = new Set<string>();

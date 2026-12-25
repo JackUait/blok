@@ -31,10 +31,13 @@ test.beforeAll(() => {
   ensureBlokBundleBuilt();
 });
 
-for (const text of ['One', 'One more word']) {
+/** `word` hits the text, `space` the empty rest of the line, where a click without a position lands. */
+for (const place of ['word', 'space']) {
+  const text = 'One';
+
   for (const wait of [0, 20, 60, 120, 200, 400]) {
     for (const round of [1, 2, 3]) {
-      test(`"${text}" wait ${wait} round ${round}`, async ({ page }) => {
+      test(`${place} wait ${wait} round ${round}`, async ({ page }) => {
         await gotoTestPage(page);
         const lines: string[] = [];
         const listen = (message: { text: () => string }): void => {
@@ -45,7 +48,8 @@ for (const text of ['One', 'One more word']) {
 
         page.on('console', listen);
         await create(page, [text, 'Two']);
-        await page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`).first().dblclick({ position: { x: 8, y: 12 } });
+        await page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`).first().dblclick(place === 'word' ? { position: { x: 8, y: 12 } } : {});
+        const selectedAtKey = await page.evaluate(() => `"${window.getSelection()?.toString()}" type=${window.getSelection()?.type}`);
         if (wait > 0) {
           await page.waitForTimeout(wait);
         }
@@ -59,7 +63,7 @@ for (const text of ['One', 'One more word']) {
         }));
 
         page.off('console', listen);
-        console.log(`RESULT "${text}" wait=${wait} round=${round} ${JSON.stringify(state)}\n${lines.join('\n')}`);
+        console.log(`RESULT ${place} before=${selectedAtKey} wait=${wait} round=${round} ${JSON.stringify(state)}\n${lines.join('\n')}`);
       });
     }
   }

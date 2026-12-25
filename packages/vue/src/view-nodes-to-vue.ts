@@ -1,12 +1,15 @@
 import { h, type VNode } from 'vue';
 import type { ViewNode } from '@bloklabs/core/view';
 
+/** Names that Vue keeps for itself, or sets as a property of the element. */
+const RESERVED = new Set(['key', 'ref', 'children', 'innerHTML', 'textContent']);
+
 /**
- * Vue keeps `key` and `ref` for itself. It reads `^name` as the attribute
- * `name`, and `.name` as a property, so those would get past the sanitizer.
+ * Vue reads `^name` as the attribute `name`, `.name` as a property and `onName`
+ * as a listener, so those would get past the sanitizer.
  * @param name - attribute name from the view tree
  */
-const isPlainName = (name: string): boolean => name !== 'key' && name !== 'ref' && !/^[.^]/.test(name);
+const isPlainName = (name: string): boolean => !RESERVED.has(name) && !/^([.^]|on[A-Z])/.test(name);
 
 /**
  * Makes Vue elements from the view tree of core, never through `innerHTML`.

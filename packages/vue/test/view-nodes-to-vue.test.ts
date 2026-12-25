@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import type { ViewNode } from '@bloklabs/core/view';
 
 import { viewNodesToVue } from '../src/view-nodes-to-vue';
@@ -13,6 +13,15 @@ it('leaves out attribute names that mean something to Vue', () => {
 
   expect(element.querySelector('p')?.outerHTML).toBe('<p id="ok"></p>');
   expect(element.querySelector('p')?.title).toBe('');
+});
+
+it.each(['innerHTML', 'textContent', 'children', 'onClick', 'onVnodeMounted'])('leaves out %s and keeps the content', (name) => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const { element } = draw([{ tag: 'p', attrs: { [name]: '<img src=x>' }, children: [{ text: 'kept' }] }]);
+
+  expect(element.querySelector('p')?.outerHTML).toBe('<p>kept</p>');
+  expect(warn).not.toHaveBeenCalled();
+  warn.mockRestore();
 });
 
 /** A new `sandbox` counts only for the next load, so a used iframe must not get it. */

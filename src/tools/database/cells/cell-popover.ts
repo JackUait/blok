@@ -158,6 +158,18 @@ export const coverMinWidth = (anchor: HTMLElement, cover: boolean | 'value' | un
   return `${Math.max(width, floor)}px`;
 };
 
+/** A title's editor narrower than this is too small to type in: it covers OPEN instead. */
+const TITLE_MIN_WIDTH = 120;
+
+/** Without hover OPEN always stands at the end of a title cell. The editor ends before it, so one tap still opens the row. */
+export const coverTitleWidth = (anchor: HTMLElement, cover: boolean | 'value' | undefined, floor: number): string => {
+  const touch = typeof window.matchMedia === 'function' && window.matchMedia('(hover: none)').matches;
+  const open = touch && cover === true ? anchor.querySelector('[data-blok-database-table-open]') : null;
+  const free = open === null ? 0 : anchor.getBoundingClientRect().width - open.getBoundingClientRect().width;
+
+  return free >= TITLE_MIN_WIDTH ? `${free}px` : coverMinWidth(anchor, cover, floor);
+};
+
 /**
  * notion-motion.md Round 35: a table cell editor reaches from 1px over the
  * cell down to its bottom line (240x80 on a 79px row), so it is never shorter.

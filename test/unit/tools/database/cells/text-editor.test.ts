@@ -41,6 +41,37 @@ describe('cell text editors', () => {
     expect(editorRoot()?.hasAttribute('data-blok-keyboard-owner')).toBe(true);
   });
 
+  describe('over a title cell', () => {
+    /** The width of the editor's box over a title cell `width` wide, with a 44px OPEN at its end. */
+    const boxWidth = (width: number, hover: boolean): string | undefined => {
+      const anchor = makeAnchor();
+      const open = document.createElement('button');
+
+      open.setAttribute('data-blok-database-table-open', '');
+      anchor.append(open);
+      vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, width, 38));
+      vi.spyOn(open, 'getBoundingClientRect').mockReturnValue(new DOMRect(width - 44, 0, 44, 38));
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(hover: none)' && !hover, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+      openCellEditor(makeProperty('title'), 'a', anchor, makeEditorContext({ coverCell: true }));
+
+      return editorRoot()?.closest<HTMLElement>('[data-blok-popover]')?.style.getPropertyValue('--width');
+    };
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('leaves OPEN free where there is no hover, so one tap still opens the row', () => {
+      expect(boxWidth(280, false)).toBe('236px');
+    });
+
+    it('covers the whole cell with a mouse', () => {
+      expect(boxWidth(280, true)).toBe('280px');
+    });
+
+    it('covers OPEN in a column too narrow to type beside it', () => {
+      expect(boxWidth(150, false)).toBe('240px');
+    });
+  });
+
   it('Enter commits the typed text and closes', () => {
     const ctx = makeEditorContext();
     const handle = openCellEditor(makeProperty('text'), 'a', makeAnchor(), ctx);

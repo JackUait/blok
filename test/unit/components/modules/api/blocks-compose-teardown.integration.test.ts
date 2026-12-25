@@ -45,7 +45,7 @@ class HoldingTool {
     calls('rendered', this.tool);
   }
 
-  public save(): Record<string, unknown> | Promise<Record<string, unknown>> {
+  public save(): Record<string, unknown> {
     return { tool: this.tool };
   }
 
@@ -64,10 +64,11 @@ class HoldingTool {
 const slow: { finish: (() => void) | null } = { finish: null };
 
 class SlowSaveTool extends HoldingTool {
-  public save(): Promise<Record<string, unknown>> {
+  /** Core waits for a promise, though the type names only the data. */
+  public save(): Record<string, unknown> {
     return new Promise((resolve) => {
       slow.finish = (): void => resolve({ slow: true });
-    });
+    }) as unknown as Record<string, unknown>;
   }
 }
 

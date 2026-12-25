@@ -1,13 +1,13 @@
 import type { OutputBlockData } from '../../../types';
 
 /** A literal, an `Object.create(null)` or one from another realm. Not a class instance. */
-const isPlainObject = (value: object): boolean => {
+const isPlainObject = (value: WeakKey): boolean => {
   const prototype: unknown = Object.getPrototypeOf(value);
 
   return prototype === null || Object.getPrototypeOf(prototype) === null;
 };
 
-const copyValue = (value: unknown, seen: Map<object, unknown>): unknown => {
+const copyValue = (value: unknown, seen: Map<WeakKey, unknown>): unknown => {
   if (typeof value !== 'object' || value === null) {
     return value;
   }

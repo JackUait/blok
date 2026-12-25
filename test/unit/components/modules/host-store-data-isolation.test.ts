@@ -14,8 +14,8 @@ const historyOf = (editor: Blok): History => (editor as unknown as { history: Hi
 const saverOf = (editor: Blok): Saver => (editor as unknown as { saver: Saver }).saver;
 
 /** A deep store: nested objects come back as proxies too, one per object. */
-const createStore = <T extends object>(target: T): T => {
-  const proxies = new WeakMap<object, object>();
+const createStore = <T extends WeakKey>(target: T): T => {
+  const proxies = new WeakMap<WeakKey, WeakKey>();
   const wrap = <V>(value: V): V => {
     if (typeof value !== 'object' || value === null) {
       return value;
@@ -27,13 +27,13 @@ const createStore = <T extends object>(target: T): T => {
       return known as V;
     }
 
-    const proxy: object = new Proxy<object>(value, {
+    const proxy = new Proxy(value, {
       get: (source, key, receiver): unknown => wrap<unknown>(Reflect.get(source, key, receiver)),
     });
 
     proxies.set(value, proxy);
 
-    return proxy as V;
+    return proxy;
   };
 
   return wrap(target);
@@ -77,7 +77,7 @@ class MarkTune {
     return { title: 'Mark' };
   }
 
-  public save(): object {
+  public save(): Data {
     return this.data;
   }
 }
@@ -88,6 +88,13 @@ const createDocument = (): OutputData => ({
     { id: 'gone', type: 'missing', data: { nested: { list: [ 'one' ] } } },
   ],
 });
+
+/** The host goes on writing into its own document. */
+const writeLate = (source: OutputData): void => {
+  for (const { data } of source.blocks) {
+    (data as { nested: { list: string[] } }).nested.list.push('late');
+  }
+};
 
 const TUNES = { mark: { style: { hue: 120 } } };
 
@@ -126,7 +133,7 @@ describe('host-owned data stays apart from the editor', () => {
 
     // The constructor reads its config one microtask later.
     await Promise.resolve();
-    source.blocks.forEach((block) => block.data.nested.list.push('late'));
+    writeLate(source);
     await blok.isReady;
 
     expect(await savedData(blok)).toEqual([
@@ -140,7 +147,7 @@ describe('host-owned data stays apart from the editor', () => {
     const blok = boot(source);
 
     await blok.isReady;
-    source.blocks.forEach((block) => block.data.nested.list.push('late'));
+    writeLate(source);
 
     expect(await savedData(blok)).toEqual([
       { nested: { list: [ 'one' ] } },
@@ -156,7 +163,7 @@ describe('host-owned data stays apart from the editor', () => {
     const source = createStore(createDocument());
 
     await blocksApiOf(blok).render(source);
-    source.blocks.forEach((block) => block.data.nested.list.push('late'));
+    writeLate(source);
 
     expect(await savedData(blok)).toEqual([
       { nested: { list: [ 'one' ] } },

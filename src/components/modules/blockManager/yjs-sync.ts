@@ -12,8 +12,10 @@ import type { Block } from '../../block';
 import { modificationsObserverBatchTimeout } from '../../constants';
 import { DATA_ATTR } from '../../constants/data-attributes';
 import { logLabeled } from '../../utils';
+import { indexIn } from '../../utils/block-structure';
 import { acceptsChildren, isChildToolAllowed } from '../../utils/child-tools';
 import { moveElementAfter, moveElementBefore } from '../../utils/html';
+import { longestRun } from '../../utils/longest-run';
 import { equals } from '../../utils/object';
 import { pageSelection } from '../../utils/page-selection';
 import { sanitizeBlocks, stripUnsafeUrlsDeep } from '../../utils/sanitizer';
@@ -2786,31 +2788,76 @@ export class BlockYjsSync {
     };
     const before = childOrder();
 
-    // Asking the store for each block's index is a scan per block, quadratic
-    // per resync. Index once, and again only after a move: `Blocks.move`
-    // also re-sorts the moved block's nested blocks, so the array after a
-    // move cannot be predicted from the two indices alone.
-    orderedBlocks.reduce((positions, block, targetIndex) => {
-      const currentIndex = positions.get(block);
+    const previous = [...this.repository.blocks];
 
-      if (currentIndex === undefined || currentIndex === targetIndex) {
-        return positions;
+    this.moveMisplaced(orderedBlocks);
+
+    // Puts right what a container carried along with it. In order already, it moves nothing.
+    orderedBlocks.forEach((block, targetIndex) => {
+      if (this.repository.blocks[targetIndex] !== block) {
+        this.replayMove(block, targetIndex);
       }
+    });
 
-      // An unmounted holder stays unmounted: a peer's table child waits for its cell.
-      this.blocksStore.move(targetIndex, currentIndex, block.holder.parentElement === null, true);
-      block.call(BlockToolAPI.MOVED, { fromIndex: currentIndex, toIndex: targetIndex, [REPLAYED_ORDER]: true });
-
-      return this.indexBlockPositions();
-    }, this.indexBlockPositions());
+    this.tellFollowers(previous);
 
     const after = childOrder();
 
     return new Set([...after.keys()].filter(parentId => after.get(parentId) !== before.get(parentId)));
   }
 
-  private indexBlockPositions(): Map<Block, number> {
-    return new Map(this.repository.blocks.map((block, index) => [block, index]));
+  /**
+   * Moves the fewest blocks that give `ordered`: one block dragged over the
+   * whole page is one move back, not one for every block it passed.
+   */
+  private moveMisplaced(ordered: readonly Block[]): void {
+    const { blocks } = this.repository;
+
+    if (ordered.every((block, index) => blocks[index] === block)) {
+      return;
+    }
+
+    const places = new Map(blocks.map((block, index) => [block, index]));
+    const kept = longestRun(ordered.flatMap((block) => places.get(block) ?? []));
+
+    ordered.forEach((block, index) => {
+      if (kept.has(places.get(block) ?? -1)) {
+        return;
+      }
+
+      const from = indexIn(blocks, block);
+      const above = index === 0 ? -1 : indexIn(blocks, ordered[index - 1]);
+      const target = from < above ? above : above + 1;
+      const next = blocks[from <= target ? target + 1 : target];
+
+      // Next to a block inside another one, the holder would land in there too: leave it to the pass after this.
+      if (from !== target && (next === undefined || next.holder.parentElement === block.holder.parentElement || next.parentId === null)) {
+        this.replayMove(block, target);
+      }
+    });
+  }
+
+  /** Tells the blocks that got another block above them: a list counts on from the block above. */
+  private tellFollowers(previous: readonly Block[]): void {
+    const above = new Map(previous.map((block, index) => [block, previous[index - 1]]));
+
+    this.repository.blocks
+      .map((block, index, blocks) => ({ block, index, isNew: blocks[index - 1] !== above.get(block) }))
+      .filter(({ isNew }) => isNew)
+      .forEach(({ block, index }) => {
+        block.call(BlockToolAPI.MOVED, { fromIndex: previous.indexOf(block), toIndex: index, [REPLAYED_ORDER]: true });
+      });
+  }
+
+  private replayMove(block: Block, toIndex: number): void {
+    const fromIndex = indexIn(this.repository.blocks, block);
+
+    if (fromIndex === -1 || fromIndex === toIndex) {
+      return;
+    }
+
+    // An unmounted holder stays unmounted: a peer's table child waits for its cell.
+    this.blocksStore.move(toIndex, fromIndex, block.holder.parentElement === null, true);
   }
 
   /**

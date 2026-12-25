@@ -61,6 +61,16 @@ jobs:
           rm test/unit/view/same-as-before.test.ts
           node_modules/.bin/tsc --noEmit && echo "TYPES ok"
 
+      - name: The toggle test fails with the first loop
+        if: ${{ !cancelled() }}
+        run: |
+          git checkout c89311bee1 -- src
+          node scripts/build-server-runtime.mjs
+          code=0
+          (cd packages/server/go && go test ./internal/jsruntime -run TestConvertsDeepTogglesInToggles -count=1) || code=$?
+          git checkout HEAD -- src packages/server/go/internal/jsruntime/blok-server-runtime.js
+          [ "$code" = 1 ] && echo "RED ok"
+
       - name: Build the bundle
         run: |
           git diff --exit-code HEAD -- src
@@ -92,7 +102,7 @@ jobs:
 
       - name: Go
         if: ${{ !cancelled() }}
-        run: cd packages/server/go && go test ./internal/jsruntime -run TestDepthProbe -count=1 -v
+        run: cd packages/server/go && go test ./internal/jsruntime -count=1 && go test ./internal/jsruntime -run "TestDepthProbe|TestConvertsDeepTogglesInToggles" -count=1 -v
 
       - name: Rust
         if: ${{ !cancelled() }}

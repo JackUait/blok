@@ -453,6 +453,22 @@ func TestConvertsAsManyOutlineLevelsAsCSharpForEachReader(t *testing.T) {
 	}
 }
 
+// A toggle still takes frames a level. One more call a level lands here first.
+func TestConvertsDeepTogglesInTogglesToHTML(t *testing.T) {
+	if testing.Short() || raceEnabled {
+		t.Skip("slow")
+	}
+	p, err := NewPool(Options{PoolSize: new(1), Timeout: new(2 * time.Minute)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	toggles := strings.ReplaceAll(nestedOutline(2100), `"type":"list"`, `"type":"toggle"`)
+	got, err := p.Invoke(context.Background(), "blocksToHtml", toggles, nil)
+	if err != nil || !strings.Contains(got, "level 2099") {
+		t.Fatalf("err = %v, has level 2099 = %v", err, strings.Contains(got, "level 2099"))
+	}
+}
+
 // Raising one reader's cap must not leave it raised for the next call on the
 // same engine: HTML still stops where its own cap is.
 func TestResetsTheFrameCapForEachCall(t *testing.T) {

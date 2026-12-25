@@ -178,6 +178,7 @@ import {
   localizeDatabaseSelectOptions,
   localizeDatabaseViews,
 } from './database-localization';
+import { isModKey } from '../../components/utils/mod-key';
 import {
   renderBoardPreview,
   renderCalendarViewPreview,
@@ -12266,8 +12267,10 @@ export class DatabaseTool implements BlockTool {
         if (rowId !== null) {
           e.preventDefault();
           e.stopPropagation();
-          this.cardDragFromOptionId = cardEl.closest('[data-blok-database-column]')?.getAttribute('data-option-id') ?? null;
-          this.cardDragFromSubGroup = cardEl.closest('[data-blok-database-column]')?.getAttribute('data-sub-group') ?? null;
+        }
+        // A finger drags only after a hold: see the touchstart listener.
+        if (rowId !== null && e.pointerType !== 'touch') {
+          this.rememberCardPlace(cardEl);
           this.cardDrag?.beginTracking(rowId, e.clientX, e.clientY, cardEl);
         }
 
@@ -12287,6 +12290,35 @@ export class DatabaseTool implements BlockTool {
         }
       }
     });
+
+    if (this.cardDrag !== null) {
+      boardEl.addEventListener('touchstart', (e) => this.holdCard(e), { passive: true });
+    }
+  }
+
+  /** A held card drags with the finger. Held and let go in place, it opens the menu a right-click opens. */
+  private holdCard(e: TouchEvent): void {
+    const target = e.target instanceof Element ? e.target : null;
+    const cardEl = target?.closest<HTMLElement>('[data-blok-database-card]') ?? null;
+    const rowId = cardEl?.getAttribute('data-row-id') ?? null;
+
+    // A field being edited keeps the platform's own press, for its text selection.
+    if (target === null || cardEl === null || rowId === null || target.closest('input, textarea, [contenteditable="true"]') !== null) {
+      return;
+    }
+
+    this.rememberCardPlace(cardEl);
+    this.cardDrag?.beginTouch(e, rowId, cardEl, ({ clientX, clientY }) => {
+      cardEl.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY }));
+    });
+  }
+
+  /** Where the dragged card comes from, for its drop. */
+  private rememberCardPlace(cardEl: HTMLElement): void {
+    const column = cardEl.closest('[data-blok-database-column]');
+
+    this.cardDragFromOptionId = column?.getAttribute('data-option-id') ?? null;
+    this.cardDragFromSubGroup = column?.getAttribute('data-sub-group') ?? null;
   }
 
   private makeColumnHeadersEditable(boardEl: HTMLDivElement): void {
@@ -13311,7 +13343,7 @@ export class DatabaseTool implements BlockTool {
     if (this.rowSelection.size === 0 || (target !== null && (target.isContentEditable || target.matches('input, textarea, select')))) {
       return;
     }
-    const mod = event.metaKey || event.ctrlKey;
+    const mod = isModKey(event);
     const key = event.key.toLowerCase();
     const act = (run: () => void): void => {
       event.preventDefault();
@@ -13327,7 +13359,7 @@ export class DatabaseTool implements BlockTool {
       this.rowShortcut([...this.rowSelection][0], key === 'm' ? 'comment' : 'moveTo', act);
     } else if (mod && key === 'd') {
       act(() => this.duplicateSelection());
-    } else if (!mod && (key === 'backspace' || key === 'delete')) {
+    } else if (!event.metaKey && !event.ctrlKey && (key === 'backspace' || key === 'delete')) {
       act(() => this.trashSelectionFromKeys());
     } else if (mod && key === '/' && (this.shownView()?.type === 'board' || this.shownView()?.type === 'gallery')) {
       act(() => this.openSelectionMenu());

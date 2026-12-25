@@ -35,6 +35,7 @@ import { isCellWithBlocks } from './types';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { menuWidthPx } from '../../components/utils/popover/menu-width';
+import { isModKey } from '../../components/utils/mod-key';
 
 const SELECTED_ATTR = 'data-blok-table-cell-selected';
 
@@ -297,7 +298,7 @@ const resolveArrowDirection = (e: KeyboardEvent, grid: Element): ArrowDirection 
  * Keys mirror the inline tools' own `static shortcut` declarations.
  */
 const resolveMarkShortcut = (e: KeyboardEvent): CellMark | null => {
-  if ((!e.metaKey && !e.ctrlKey) || e.altKey) {
+  if (!isModKey(e) || e.altKey) {
     return null;
   }
 
@@ -331,7 +332,7 @@ const resolveMarkShortcut = (e: KeyboardEvent): CellMark | null => {
  * plain carets keep the global binding.
  */
 const resolveFillShortcut = (e: KeyboardEvent): FillDirection | null => {
-  if ((!e.metaKey && !e.ctrlKey) || e.altKey || e.shiftKey) {
+  if (!isModKey(e) || e.altKey || e.shiftKey) {
     return null;
   }
 

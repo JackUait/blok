@@ -1,5 +1,5 @@
 // src/vue/block-portal-registry.ts
-import { markRaw, reactive, type Component } from 'vue';
+import { markRaw, reactive, shallowRef, type Component, type ShallowRef } from 'vue';
 
 /**
  * Tool-config key carrying the editor's portal registry into a `createVueBlock`
@@ -8,6 +8,9 @@ import { markRaw, reactive, type Component } from 'vue';
  * vue-block tool's `config`, and the tool reads it here.
  */
 export const BLOK_PORTAL_REGISTRY_CONFIG_KEY = '__blokPortalRegistry';
+
+/** Tool-config key with the name the tool has in the host's `tools` map. */
+export const BLOK_TOOL_NAME_CONFIG_KEY = '__blokToolName';
 
 /**
  * One mounted Vue block in the portal registry. `hostEl` is the Blok-owned
@@ -30,6 +33,8 @@ export interface BlockPortalEntry {
 export interface BlockPortalRegistry {
   /** Reactive set of entries the host iterates (keyed by block id). */
   readonly entries: ReadonlyMap<string, BlockPortalEntry>;
+  /** The options of each Vue tool, by tool name. `useBlok` keeps them up to date. */
+  readonly toolConfigs: Map<string, ShallowRef<Record<string, unknown>>>;
   /**
    * Register (or replace) the entry for `id`. Idempotent: a second register
    * for the same id replaces the entry rather than mounting a duplicate.
@@ -62,6 +67,7 @@ export const createBlockPortalRegistry = (): BlockPortalRegistry => {
 
   return {
     entries: entries,
+    toolConfigs: new Map(),
     register(id: string, entry: BlockPortalEntry): void {
       // markRaw so the reactive Map (which must still track add/delete) does NOT
       // deep-proxy the entry — a proxied component DEFINITION or DOM host would
@@ -90,4 +96,29 @@ export const createBlockPortalRegistry = (): BlockPortalRegistry => {
       Object.assign(entry.props, props);
     },
   };
+};
+
+/** What `useBlok` handed to a Vue tool through its `config`. */
+export interface ToolBridge {
+  registry: BlockPortalRegistry | undefined;
+  toolName: string | undefined;
+  /** The tool's options, live under `useBlok`, without the adapter's own keys. */
+  config: ShallowRef<Record<string, unknown>>;
+}
+
+/**
+ * Reads the bridge from the `config` core gives a tool's constructor.
+ * @param options - the constructor's `config`
+ */
+export const readBridge = (options: Record<string, unknown> | undefined): ToolBridge => {
+  const {
+    [BLOK_PORTAL_REGISTRY_CONFIG_KEY]: registryValue,
+    [BLOK_TOOL_NAME_CONFIG_KEY]: name,
+    ...ownConfig
+  } = options ?? {};
+  const registry = registryValue as BlockPortalRegistry | undefined;
+  const toolName = typeof name === 'string' ? name : undefined;
+  const live = toolName === undefined ? undefined : registry?.toolConfigs.get(toolName);
+
+  return { registry, toolName, config: live ?? shallowRef(ownConfig) };
 };

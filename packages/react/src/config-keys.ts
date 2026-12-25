@@ -52,6 +52,7 @@ export const USE_BLOK_CONFIG_KEYS = [
   'user',
   'resolveUser',
   'people',
+  'dates',
   'notifierPosition',
   'notifier',
   'width',

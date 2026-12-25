@@ -90,7 +90,7 @@ const meta: Meta<TooltipArgs> = {
   args: {
     placement: 'bottom',
     content: 'This is a tooltip',
-    delay: 500,
+    delay: 180,
   },
   argTypes: {
     placement: {
@@ -103,7 +103,7 @@ const meta: Meta<TooltipArgs> = {
       description: 'Tooltip content text',
     },
     delay: {
-      control: { type: 'number', min: 300, max: 1000, step: 50 },
+      control: { type: 'number', min: 180, max: 1000, step: 10 },
       description: 'Delay before showing tooltip (ms)',
     },
   },
@@ -119,7 +119,7 @@ export const TooltipStates: Story = {
   args: {
     placement: 'bottom',
     content: 'This is a tooltip',
-    delay: 500,
+    delay: 180,
   },
   render: createAllStatesDemo,
   parameters: {
@@ -173,7 +173,7 @@ export const WithHTMLContent: Story = {
   args: {
     placement: 'bottom',
     content: '<strong>Bold</strong> tooltip',
-    delay: 500,
+    delay: 180,
   },
   parameters: {
     chromatic: { delay: 500 },

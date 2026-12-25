@@ -683,7 +683,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     if (this.options.handlers !== undefined) {
       const open = createOpenButton();
 
-      paintOpenButton(open, this.options.peek?.rowId() === row.id, this.options.i18n);
+      paintOpenButton(open, this.options.peek?.rowId() === row.id, this.options.view.openPagesIn ?? 'side', this.options.i18n);
       cell.appendChild(open);
     }
   }
@@ -2502,7 +2502,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     this.root?.querySelectorAll<HTMLElement>('[data-blok-database-timeline-table-row] [data-blok-database-table-open]').forEach((button) => {
       const rowId = button.closest('[data-row-id]')?.getAttribute('data-row-id');
 
-      paintOpenButton(button, rowId !== null && rowId !== undefined && this.options.peek?.rowId() === rowId, this.options.i18n);
+      paintOpenButton(button, rowId !== null && rowId !== undefined && this.options.peek?.rowId() === rowId, this.options.view.openPagesIn ?? 'side', this.options.i18n);
     });
   }
 

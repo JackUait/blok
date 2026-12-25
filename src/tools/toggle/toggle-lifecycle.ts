@@ -10,20 +10,9 @@ import { mountChildBlocks, withSlotlessDescendants } from '../nested-blocks';
 import { isTextBlankWithoutChrome } from '../../components/utils/own-element';
 import { setupPlaceholder } from '../../components/utils/placeholder';
 
-import { hide as hideTooltip, show as showTooltip } from '../../components/utils/tooltip';
-
 import { TOGGLE_ATTR } from './constants';
 import { buildToggleItem } from './dom-builder';
-import type { ArrowTooltip, ToggleDOMBuilderContext } from './dom-builder';
-
-/**
- * Tooltip callbacks for the disclosure arrow. delay 500 matches the editor's
- * other chrome controls (plus button, settings toggler).
- */
-export const createArrowTooltip = (): ArrowTooltip => ({
-  show: (element, content) => showTooltip(element, content, { delay: 500 }),
-  hide: hideTooltip,
-});
+import type { ToggleDOMBuilderContext } from './dom-builder';
 
 /**
  * Whether a click on a read-only toggle's title should open or close it.

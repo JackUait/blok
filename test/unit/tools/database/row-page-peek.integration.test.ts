@@ -5,6 +5,7 @@ import { Paragraph } from '../../../../src/tools/paragraph';
 import { DatabaseTool } from '../../../../src/tools/database';
 import { DatabaseRowTool } from '../../../../src/tools/database-row';
 import type { OutputBlockData, OutputData } from '../../../../types';
+import { hover, shownHint } from './hint-harness';
 
 interface TestEditor {
   isReady: Promise<unknown>;
@@ -221,6 +222,16 @@ describe('row page peek modes', () => {
       expect(isOpen()).toBe(false);
       expect(label('r1')).toBe('Open');
       expect(button('r1')?.hasAttribute('data-peeked')).toBe(false);
+    });
+
+    it('says above itself how the page opens', async () => {
+      const blocks = timelineDoc();
+      const data = blocks[0].data as { views: Array<Record<string, unknown>> };
+
+      data.views[0].openPagesIn = 'center';
+      await make(blocks);
+      hover(button('r2'));
+      await vi.waitFor(() => expect(shownHint()).toEqual({ text: 'Open in center peek', placement: 'top' }));
     });
   });
 

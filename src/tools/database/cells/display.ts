@@ -275,7 +275,7 @@ const attachPersonCard = (chip: HTMLElement, person: DatabasePerson, ctx: CellCo
   name.setAttribute('data-blok-database-person-card-name', '');
   name.textContent = person.id === ctx.me ? ctx.i18n.t('tools.database.personYou').replace('{name}', person.name) : person.name;
   card.append(avatar, name);
-  onHover(chip, card, { placement: 'top', gap: 6, surface: true, keepOnPress: true });
+  onHover(chip, card, { placement: 'top', surface: true, keepOnPress: true });
 };
 
 const renderPeople = (cell: HTMLElement, value: PropertyValue | undefined, ctx: CellContext): void => {
@@ -350,7 +350,7 @@ export const bindFileNameHint = (chip: HTMLElement): void => {
     const popover = document.querySelector('[data-blok-popover-opened="true"]');
 
     if (pointer.touch || (popover !== null && !popover.contains(chip)) || name.scrollWidth <= name.clientWidth) return;
-    showHint(chip, name.textContent ?? '', { placement: 'bottom', gap: 6 });
+    showHint(chip, name.textContent ?? '', { placement: 'bottom' });
   });
   chip.addEventListener('mouseleave', hideHint);
   // A press opens the editor, which the hint would cover.
@@ -475,7 +475,6 @@ const attachPlaceCard = (cell: HTMLElement, place: PlaceValue, ctx: CellContext)
   onHover(cell, card, {
     placement: 'bottom',
     align: 'start',
-    gap: 6,
     surface: true,
     anchor: (trigger) => trigger.closest<HTMLElement>('[data-blok-database-table-cell]') ?? trigger,
   });

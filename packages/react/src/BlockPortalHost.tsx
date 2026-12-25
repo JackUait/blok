@@ -1,14 +1,28 @@
 import { Component, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { BlockPortalRegistry } from './block-portal-registry';
+import { DATA_ATTR, syncContentDirection } from '@bloklabs/core/adapters';
+import type { BlockPortalEntry, BlockPortalRegistry } from './block-portal-registry';
+
+/**
+ * Core stamps the text direction before React draws, and skips what changes in
+ * the host later. A toolbox title is no block and has no holder.
+ */
+const syncDirection = ({ hostEl, props }: BlockPortalEntry): void => {
+  const holder = hostEl.closest<HTMLElement>(`[${DATA_ATTR.element}]`);
+  const content = hostEl.closest<HTMLElement>(`[${DATA_ATTR.elementContent}]`);
+
+  if (holder !== null && content !== null) {
+    syncContentDirection(content, hostEl, holder, props.readOnly === true);
+  }
+};
 
 interface BoundaryState {
   failed: boolean;
 }
 
 interface BoundaryProps {
-  /** The block's props. The registry replaces the object on every change. */
-  resetKey: unknown;
+  /** The registry replaces `props` on every change of the block. */
+  entry: BlockPortalEntry;
   children: ReactNode;
 }
 
@@ -28,9 +42,21 @@ class BlockErrorBoundary extends Component<BoundaryProps, BoundaryState> {
     // Swallowed: one broken block must not unmount its siblings.
   }
 
+  public componentDidMount(): void {
+    syncDirection(this.props.entry);
+  }
+
   public componentDidUpdate(previousProps: BoundaryProps, previousState: BoundaryState): void {
+    const { failed } = this.state;
+    const changed = previousProps.entry.props !== this.props.entry.props;
+
+    // Runs for every block when any block changes, so only the changed one may read its text.
+    if (changed || previousState.failed !== failed) {
+      syncDirection(this.props.entry);
+    }
+
     // `previousState`: without it the update that caused the failure would draw, and throw, once more.
-    if (this.state.failed && previousState.failed && previousProps.resetKey !== this.props.resetKey) {
+    if (failed && previousState.failed && changed) {
       this.setState({ failed: false });
     }
   }
@@ -60,7 +86,7 @@ export function BlockPortalHost({ registry }: BlockPortalHostProps): ReactElemen
         const BlockComponent = entry.component;
 
         return createPortal(
-          <BlockErrorBoundary resetKey={entry.props}>
+          <BlockErrorBoundary entry={entry}>
             <BlockComponent {...entry.props} />
           </BlockErrorBoundary>,
           entry.hostEl,

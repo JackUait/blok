@@ -3,22 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 import type { API } from '../../../../types';
 
 import * as domBuilder from '../../../../src/tools/toggle/dom-builder';
-import * as tooltipModule from '../../../../src/components/utils/tooltip';
 import { TOGGLE_ATTR } from '../../../../src/tools/toggle/constants';
 import {
-  createArrowTooltip,
   renderToggleItem,
   updateArrowState,
   updateBodyPlaceholderVisibility,
   updateChildrenVisibility,
   updateToggleEmptyState,
 } from '../../../../src/tools/toggle/toggle-lifecycle';
-
-vi.mock('../../../../src/components/utils/tooltip', async (importOriginal) => {
-  const actual = await importOriginal<typeof tooltipModule>();
-
-  return { ...actual, show: vi.fn(), hide: vi.fn() };
-});
 
 vi.mock('../../../../src/tools/toggle/dom-builder', async (importOriginal) => {
   const actual = await importOriginal<typeof domBuilder>();
@@ -69,36 +61,6 @@ describe('Toggle Lifecycle — mutant coverage', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-  });
-
-  describe('createArrowTooltip', () => {
-    it('returns exactly a show/hide pair whose hide is the tooltip module hide', () => {
-      const tooltip = createArrowTooltip();
-
-      expect(Object.keys(tooltip)).toStrictEqual(['show', 'hide']);
-      expect(tooltip.hide).toBe(tooltipModule.hide);
-    });
-
-    it('forwards element and content to the tooltip module with a 500ms delay', () => {
-      const tooltip = createArrowTooltip();
-      const arrow: HTMLElement = document.createElement('span');
-
-      tooltip.show(arrow, 'Collapse');
-
-      const calls = vi.mocked(tooltipModule.show).mock.calls;
-
-      expect(calls).toHaveLength(1);
-      expect(calls[0]?.[0]).toBe(arrow);
-      expect(calls[0]?.slice(1)).toStrictEqual(['Collapse', { delay: 500 }]);
-    });
-
-    it('hides through the tooltip module with no arguments', () => {
-      const tooltip = createArrowTooltip();
-
-      tooltip.hide();
-
-      expect(vi.mocked(tooltipModule.hide).mock.calls).toStrictEqual([[]]);
-    });
   });
 
   describe('updateToggleEmptyState', () => {

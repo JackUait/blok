@@ -1289,6 +1289,12 @@ describe('TableAddControls', () => {
   });
 
   describe('tooltip', () => {
+    const anchorOf = (button: HTMLElement): HTMLElement | undefined => {
+      const options = mockOnHover.mock.calls.find(([element]) => element === button)?.[2] as HintOptions | undefined;
+
+      return options?.anchor?.(button);
+    };
+
     it('registers a custom tooltip on the add-row button via onHover', () => {
       ({ wrapper, grid } = createGridAndWrapper(2, 2));
 
@@ -1307,8 +1313,10 @@ describe('TableAddControls', () => {
       expect(mockOnHover).toHaveBeenCalledWith(
         addRowBtn,
         expect.anything(),
-        expect.objectContaining({ placement: 'bottom', marginTop: -16 }),
+        { placement: 'bottom', atOnce: true, anchor: expect.any(Function) },
       );
+      // 6px under the bar that shows, not under the taller strip that takes the pointer.
+      expect(anchorOf(addRowBtn)).toBe(addRowBtn.firstElementChild);
     });
 
     it('registers a custom tooltip on the add-column button via onHover', () => {
@@ -1329,8 +1337,9 @@ describe('TableAddControls', () => {
       expect(mockOnHover).toHaveBeenCalledWith(
         addColBtn,
         expect.anything(),
-        expect.objectContaining({ placement: 'bottom' }),
+        { placement: 'bottom', atOnce: true, anchor: expect.any(Function) },
       );
+      expect(anchorOf(addColBtn)).toBe(addColBtn.firstElementChild);
     });
 
     it('creates tooltip content with Click and Drag lines for the row button', () => {

@@ -1,17 +1,25 @@
 // src/vue/BlockPortalHost.ts
-import { defineComponent, h, Teleport, Fragment, onErrorCaptured, type PropType } from 'vue';
+import { defineComponent, Fragment, getCurrentInstance, h, onErrorCaptured, Teleport, type PropType } from 'vue';
 
 import type { BlockPortalRegistry } from './block-portal-registry';
+import { reportError } from './report-error';
 
 /**
  * Wraps a single block's render so a throw inside it can't tear down the whole
- * editor's render tree. `onErrorCaptured` returning false stops propagation.
+ * editor's render tree. `onErrorCaptured` returning false stops propagation, and
+ * Vue's own reporting with it, so the boundary reports the error itself.
  * Authored as a render function (no `.vue` SFC) per the adapter invariant.
  */
 const BlockErrorBoundary = defineComponent({
   name: 'BlockErrorBoundary',
   setup(_props, { slots }) {
-    onErrorCaptured(() => false);
+    const appContext = getCurrentInstance()?.appContext;
+
+    onErrorCaptured((error, component, info) => {
+      reportError(error, appContext, component, info);
+
+      return false;
+    });
 
     return () => slots.default?.();
   },

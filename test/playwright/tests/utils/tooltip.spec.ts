@@ -97,7 +97,7 @@ test.describe('tooltip API', () => {
           priority: string;
         }> => {
           window.blokInstance?.tooltip?.show(target, content);
-          // Direction is written when the bubble reveals, after the 500ms hint delay.
+          // Direction is written when the bubble reveals, after the hint delay.
           await new Promise((resolve) => setTimeout(resolve, 600));
 
           const tooltip = document.querySelector<HTMLElement>(tooltipSelector);

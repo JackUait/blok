@@ -10,6 +10,7 @@ import type { Locator, Page } from '@playwright/test';
 
 import type { Blok, OutputBlockData } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
+import { hintWait, LEAST_HINT_WAIT } from '../helpers/hint-wait';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
 declare global {
@@ -249,9 +250,9 @@ test.describe('editable table', () => {
 
   test('the pill hints show only after a hover delay', async ({ page }) => {
     await cell(page, 'r1', 'p-link').hover();
-    await cell(page, 'r1', 'p-link').getByRole('button', { name: 'Copy to clipboard' }).hover();
+    const copy = cell(page, 'r1', 'p-link').getByRole('button', { name: 'Copy to clipboard' });
 
-    await expect(page.getByRole('tooltip')).toHaveCount(0);
+    expect(await hintWait(copy, () => copy.hover())).toBeGreaterThanOrEqual(LEAST_HINT_WAIT);
     await expect(page.getByRole('tooltip')).toHaveText('Copy to clipboard', { timeout: 2000 });
   });
 

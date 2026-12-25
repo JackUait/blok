@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GestureController } from '../../../../../../src/components/modules/uiControllers/controllers/gesture';
 import type { BlokModules } from '../../../../../../src/types-internal/blok-modules';
 import type { ModuleConfig } from '../../../../../../src/types-internal/module-config';
+import { usePlatform } from '../../../../helpers/platform';
 
 describe('GestureController', () => {
   let wrapper: HTMLElement;
@@ -176,6 +177,13 @@ describe('GestureController', () => {
     key({ key: 'e', code: 'KeyE', metaKey: true });
 
     expect(yjs.beginGesture).toHaveBeenCalledWith('typing');
+  });
+
+  it('on a Mac, Control+E is no mark shortcut', () => {
+    usePlatform('mac');
+    key({ key: 'e', code: 'KeyE', ctrlKey: true });
+
+    expect(yjs.beginGesture).not.toHaveBeenCalledWith('typing');
   });
 
   it('treats the same mark shortcut over selected text as discrete', () => {

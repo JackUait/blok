@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blok Vue Tools E2E Test</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "vue": "/test/playwright/fixtures/vendor/vue.mjs",
+      "@bloklabs/core": "/dist/blok.mjs?_v=1",
+      "@bloklabs/core/adapters": "/dist/adapters.mjs?_v=1"
+    }
+  }
+  </script>
+  <style>
+    body { font-family: sans-serif; padding: 20px 80px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="module">
+    import { createApp, h, inject, provide, ref, shallowRef } from 'vue';
+    import { BlokEditor, createVueBlock, createVueInlineTool } from '/packages/vue/dist/index.mjs?_v=1';
+
+    const { Paragraph } = await import('/dist/tools.mjs?_v=1');
+
+    const noteName = ref('Vue note');
+    const asked = ref([]);
+
+    const Note = createVueBlock({
+      type: 'note',
+      propSchema: { text: { default: '' } },
+      // Core joins two kinds of blocks only when both name their text.
+      statics: { conversionConfig: { import: 'text', export: 'text' } },
+      toolbox: { icon: h('svg', { width: 20, height: 20 }), title: { render: () => noteName.value }, titleKey: 'note' },
+      setup: ({ data, commit, config }) => () => h('div', [
+        h('b', { 'data-blok-testid': 'label' }, config.value.label),
+        h('button', {
+          'data-blok-testid': 'pick',
+          onClick: () => commit({ text: config.value.pick() }),
+        }, 'Pick'),
+        h('p', {
+          'data-blok-testid': 'note',
+          contenteditable: 'true',
+          onInput: (event) => commit({ text: event.target.textContent }),
+        }, data.value.text),
+      ]),
+      viewSetup: ({ data }) => () => h('p', { 'data-blok-testid': 'note-view' }, data.value.text),
+      merge: ({ data, commit }, joined) => commit({ text: `${data.text}+${joined.text}` }),
+      renderSettings: ({ data, commit }) => ({
+        title: `Clear ${data.text}`,
+        name: 'clear-note',
+        closeOnActivate: true,
+        onActivate: () => commit({ text: 'cleared' }),
+      }),
+      confirmDelete: (_context, blockIds) => {
+        asked.value = [...asked.value, blockIds.join()];
+
+        return false;
+      },
+    });
+
+    const Highlight = createVueInlineTool({
+      type: 'highlight',
+      title: 'Highlight',
+      mark: { tag: 'span', className: 'note-highlight' },
+      setup: ({ active, config }) => {
+        const team = inject('team');
+
+        return () => h('b', { 'data-blok-testid': 'highlight-icon' }, `${team} ${config.value.color} ${active.value ? 'on' : 'off'}`);
+      },
+    });
+
+    const App = {
+      setup() {
+        const editor = ref(null);
+        const step = ref(1);
+        const locale = ref('en');
+        const toolbox = shallowRef(undefined);
+        const ready = ref(0);
+        const shownLocale = ref('en');
+        const output = ref('');
+        const data = shallowRef({
+          blocks: [
+            { id: 'note1', type: 'note', data: { text: 'note one' } },
+            { id: 'text1', type: 'paragraph', data: { text: 'body one' } },
+          ],
+        });
+
+        provide('team', 'team');
+
+        const control = (name, onClick) => h('button', { 'data-blok-testid': name, onClick }, name);
+
+        return () => {
+          const now = step.value;
+
+          return h('main', [
+            control('next-step', () => { step.value += 1; }),
+            control('rename', () => { noteName.value = 'Vue Notiz'; }),
+            control('hide-note', () => { toolbox.value = false; }),
+            control('show-note', () => { toolbox.value = undefined; }),
+            control('german', () => { locale.value = 'de'; }),
+            control('switch-read-only', () => editor.value.setReadOnly()),
+            control('clear', () => editor.value.clear()),
+            control('save', async () => { output.value = JSON.stringify(await editor.value.save()); }),
+            h('output', { 'data-blok-testid': 'ready-count' }, String(ready.value)),
+            h('output', { 'data-blok-testid': 'shown-locale' }, shownLocale.value),
+            h('output', { 'data-blok-testid': 'asked' }, JSON.stringify(asked.value)),
+            h('output', { 'data-blok-testid': 'output' }, output.value),
+            h(BlokEditor, {
+              ref: editor,
+              'data-blok-testid': 'editor-container',
+              locale: locale.value,
+              tools: {
+                paragraph: { class: Paragraph, inlineToolbar: ['highlight'] },
+                highlight: { class: Highlight, config: { color: `color${now}` } },
+                note: {
+                  class: Note,
+                  config: { label: `label ${now}`, pick: () => `picked ${now}` },
+                  ...(toolbox.value === undefined ? {} : { toolbox: toolbox.value }),
+                },
+              },
+              data: data.value,
+              onReady: (blok) => {
+                ready.value += 1;
+                blok.events.on('i18n:changed', (change) => { shownLocale.value = change.locale; });
+              },
+              'onUpdate:data': (next) => { data.value = next; },
+            }),
+          ]);
+        };
+      },
+    };
+
+    createApp(App).mount('#root');
+  </script>
+</body>
+</html>

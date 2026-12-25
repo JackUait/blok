@@ -1129,7 +1129,7 @@ test.describe('Paste into existing table cell — content integrity', () => {
     await expect(sourceCellEditable).toBeFocused({ timeout: 2000 });
 
     // Select all text in source cell
-    await page.keyboard.press('Control+a');
+    await page.keyboard.press('ControlOrMeta+a');
 
     // Capture the clipboard HTML that the browser would produce for this selection.
     // We use a synthetic copy event to intercept the data without actually

@@ -45,6 +45,7 @@ export const BLOK_EDITOR_CONFIG_KEYS = [
   'user',
   'resolveUser',
   'people',
+  'dates',
   'notifierPosition',
   'notifier',
   'width',

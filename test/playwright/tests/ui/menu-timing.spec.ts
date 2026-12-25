@@ -30,7 +30,7 @@ const mount = async (page: Page, text: string): Promise<void> => {
 
     app.style.cssText = 'display:flex;height:600px';
     sidebar.style.cssText = 'width:200px';
-    sidebar.setAttribute('data-testid', 'host-sidebar');
+    sidebar.setAttribute('data-blok-testid', 'host-sidebar');
     main.style.cssText = 'flex:1;padding:0 120px';
     main.append(holder);
     app.append(sidebar, main);

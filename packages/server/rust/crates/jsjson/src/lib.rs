@@ -15,6 +15,7 @@ mod error;
 mod node;
 mod number;
 mod parse;
+mod same;
 mod str;
 mod value;
 

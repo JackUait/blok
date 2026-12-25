@@ -43,6 +43,13 @@ describe('Slash search input styling (src/styles/main.css)', () => {
     expect(body).not.toMatch(/font-size\s*:/);
   });
 
+  it('draws the hint as a placeholder: its tone, and the weight of the text', () => {
+    const body = findRuleBody(css, '[data-blok-slash-search]::after');
+
+    expect(body).toMatch(/\btext-text-faint\b/);
+    expect(body).not.toMatch(/\bfont-(?:medium|semibold|bold)\b|font-weight\s*:/);
+  });
+
   it('reaches past the editable\'s sides instead of padding them, so the text does not shift sideways', () => {
     const base = findRuleBody(css, '[data-blok-slash-search]:focus-visible');
     const pill = findRuleBody(css, '[data-blok-slash-search][contenteditable]::before');

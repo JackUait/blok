@@ -31,6 +31,7 @@ import type {
   Flipper as FlipperHandle,
 } from '@/types/utils/popover/popover';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
+import { visibleArea } from '../visible-area';
 
 
 /**
@@ -950,7 +951,7 @@ export class PopoverDesktop extends PopoverAbstract {
    */
   private applyNonTriggerPosition(measuredSize: { height: number; width: number }): void {
     const containerRect = this.nodes.popoverContainer.getBoundingClientRect();
-    const viewportSize = { width: window.innerWidth, height: window.innerHeight };
+    const viewportSize = { width: window.innerWidth, height: visibleArea().bottom };
     const scopeBounds = resolveBoundaryRect(this.scopeElement, viewportSize);
     // offset: 0 because the visual gap is handled by CSS calc (0.5rem), not pixel positioning
     const { openTop, openLeft } = resolvePosition({
@@ -1042,7 +1043,7 @@ export class PopoverDesktop extends PopoverAbstract {
     const leftAlignRect = explicitPosition === undefined
       ? this.leftAlignElement?.getBoundingClientRect()
       : undefined;
-    const viewportSize = { width: window.innerWidth, height: window.innerHeight };
+    const viewportSize = { width: window.innerWidth, height: visibleArea().bottom };
     const scopeBounds = resolveBoundaryRect(this.scopeElement, viewportSize);
     const scrollOffset = this.anchorIsFixed ? { x: 0, y: 0 } : { x: window.scrollX, y: window.scrollY };
 
@@ -2206,7 +2207,7 @@ export class PopoverDesktop extends PopoverAbstract {
         nestedWidth,
         nestedHeight,
         viewportWidth: window.innerWidth,
-        viewportHeight: window.innerHeight,
+        viewportHeight: visibleArea().bottom,
         gap: flush === undefined || over !== undefined ? undefined : 0,
         margin,
       });
@@ -2300,7 +2301,7 @@ export class PopoverDesktop extends PopoverAbstract {
       const { top: clampedTop } = clampNestedPopoverTop({
         desiredTop,
         nestedHeight,
-        viewportHeight: window.innerHeight,
+        viewportHeight: visibleArea().bottom,
       });
 
       nestedContainer.style.top = `${clampedTop - parentRootRect.top}px`;

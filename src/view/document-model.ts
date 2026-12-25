@@ -346,30 +346,28 @@ const hoistTabsStrays = (topLevel: ViewBlock[], children: Map<string, ViewBlock[
   const tabsBlocks: ViewBlock[] = [];
   const seen = new Set<ViewBlock>();
 
-  // Reversed, so the stack gives the blocks back in document order.
-  const pending = topLevel.map((block): [ViewBlock, ViewBlock | null] => [block, null]).reverse();
+  /** A loop, not a call per level: a deep outline overflows the stack of a server engine. */
+  const waiting: Array<{ block: ViewBlock; parent: ViewBlock | null }> = topLevel.map((block) => ({ block, parent: null })).reverse();
 
-  while (pending.length > 0) {
-    const [block, parent] = pending.pop() ?? [];
+  while (waiting.length > 0) {
+    const next = waiting.pop();
 
-    if (block === undefined || seen.has(block)) {
+    if (next === undefined || seen.has(next.block)) {
       continue;
     }
 
+    const { block, parent } = next;
+
     seen.add(block);
-    parentOf.set(block, parent ?? null);
+    parentOf.set(block, parent);
 
     if (block.type === 'tabs') {
       tabsBlocks.push(block);
     }
 
-    const own = block.id === undefined ? [] : children.get(block.id) ?? [];
+    const below = block.id === undefined ? [] : children.get(block.id) ?? [];
 
-    own.reduceRight((stack, child) => {
-      stack.push([child, block]);
-
-      return stack;
-    }, pending);
+    [...below].reverse().forEach((child) => waiting.push({ block: child, parent: block }));
   }
 
   for (const tabs of tabsBlocks) {

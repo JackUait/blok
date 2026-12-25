@@ -19,7 +19,7 @@
   box-shadow: none;
   color: var(--blok-text);
   font: inherit;
-  font-size: 13px;
+  font-size: max(13px, var(--blok-touch-text));
   line-height: 22px;
 
   /* Only the text input's focus counts: a button inside the box (submit,
@@ -53,11 +53,12 @@
     background: transparent;
     color: inherit;
     font: inherit;
+    font-size: max(1em, var(--blok-touch-text));
   }
 
   /* Phones: tall enough to tap. */
   @media (max-width: 650px) {
-    min-height: 36px;
+    min-height: var(--blok-phone-field);
   }
 }
 
@@ -68,7 +69,7 @@ input[data-blok-field] {
   height: 28px;
 
   @media (max-width: 650px) {
-    height: 36px;
+    height: var(--blok-phone-field);
   }
 }
 

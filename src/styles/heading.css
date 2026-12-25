@@ -87,3 +87,22 @@
   font-size: var(--blok-heading-6-font-size, 0.875rem);
   margin-top: var(--blok-heading-margin-top, 0px);
 }
+
+/* Smaller on a phone. A size the host sets still wins. assistant.css repeats these for its preview. */
+@media (max-width: 650px) {
+  :where([data-blok-tool="header"][data-blok-heading-level])[data-blok-heading-level="1"] {
+    font-size: var(--blok-heading-1-font-size, var(--blok-phone-heading-1));
+  }
+
+  :where([data-blok-tool="header"][data-blok-heading-level])[data-blok-heading-level="2"] {
+    font-size: var(--blok-heading-2-font-size, var(--blok-phone-heading-2));
+  }
+
+  :where([data-blok-tool="header"][data-blok-heading-level])[data-blok-heading-level="3"] {
+    font-size: var(--blok-heading-3-font-size, var(--blok-phone-heading-3));
+  }
+
+  :where([data-blok-tool="header"][data-blok-heading-level])[data-blok-heading-level="4"] {
+    font-size: var(--blok-heading-4-font-size, var(--blok-phone-heading-4));
+  }
+}

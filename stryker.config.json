@@ -25,6 +25,7 @@
   },
   "ignorePatterns": [
     "docs/**",
+    "!docs/src/components/api/api-data.ts",
     "storybook-static/**",
     "playwright-report/**",
     "test-results/**",

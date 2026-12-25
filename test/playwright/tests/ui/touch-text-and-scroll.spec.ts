@@ -28,6 +28,15 @@ test.describe('on a phone', () => {
     await expect(field(page)).toHaveCSS('font-size', '16px');
   });
 
+  // The input is see-through over a copy of its text, so another size moves the caret off its letter.
+  test('a link field and the text drawn under it are both 16px', async ({ page }) => {
+    await openBlok(page, [{ id: 'embed', type: 'embed', data: {} }]);
+    const sizes = await page.locator('[data-blok-tool="embed"] [data-blok-field]').evaluate((node) => ['input', '.blok-media-empty__embed-mirror']
+      .map((part) => getComputedStyle(node.querySelector(part) ?? document.body).fontSize));
+
+    expect(sizes).toEqual(['16px', '16px']);
+  });
+
   test('a long press on a board card selects no text', async ({ page }) => {
     await openBlok(page, garden('board'));
     await expect(page.locator('[data-blok-database-card]').first()).toHaveCSS('user-select', 'none');

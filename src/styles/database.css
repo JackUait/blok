@@ -340,7 +340,7 @@
 
 /* The title edits in place at its own size, with no underline (research/36 §4, feel findings B22). */
 [data-blok-database-card-title-input] {
-  font-size: 15px;
+  font-size: max(15px, var(--blok-touch-text));
   font-weight: 500;
   line-height: 22.5px;
   background: none;
@@ -359,7 +359,9 @@
 /* The blank page glyph before a title being edited (feel findings B09),
    and the lines glyph of a page with a body (notion-motion.md, Round 45 gap 2). */
 [data-blok-database-card-edit-glyph],
+[data-blok-database-card] > [data-blok-database-page-icon],
 [data-blok-database-card] > [data-blok-database-page-icon-placeholder],
+[data-blok-database-gallery-card] > [data-blok-database-page-icon],
 [data-blok-database-gallery-card] > [data-blok-database-page-icon-placeholder] {
   display: inline-flex;
   align-items: center;
@@ -379,10 +381,20 @@
   block-size: 20px;
 }
 
-[data-blok-database-page-icon] + [data-blok-database-card-title-input] {
-  width: calc(100% - 22px);
+/* A chosen icon draws at 18 in its 20 box, as on a timeline bar. */
+[data-blok-database-card] > [data-blok-database-page-icon],
+[data-blok-database-gallery-card] > [data-blok-database-page-icon] {
+  font-size: 18px;
+  line-height: 22.5px;
 }
 
+/* Beside the float, the name (a flow root) keeps all its lines clear of the icon. */
+[data-blok-database-card] > [data-blok-database-page-icon],
+[data-blok-database-card] > [data-blok-database-page-icon-placeholder] {
+  float: inline-start;
+}
+
+[data-blok-database-page-icon] + [data-blok-database-card-title-input],
 [data-blok-database-card-edit-glyph] + [data-blok-database-card-title-input],
 [data-blok-database-page-icon-placeholder] + [data-blok-database-card-title-input] {
   width: calc(100% - 26px);
@@ -695,6 +707,7 @@
  * Card title text — clamp to two lines.
  */
 [data-blok-database-card-title] {
+  display: flow-root;
   padding: 0 var(--blok-space-0-25);
   color: var(--blok-text);
   font-size: 15px;
@@ -834,6 +847,14 @@
   width: min(var(--_blok-peek-width, 756px), calc(100vw * 2 / 3));
   overflow: hidden;
   color: inherit;
+}
+
+/* A phone shows every row page over the whole window (database-card-drawer.ts opens it as a side peek). */
+@media (max-width: 650px) {
+  [data-blok-database-drawer][data-peek-mode="side"],
+  [data-blok-database-drawer][data-peek-mode="side"][data-blok-top-layer][popover] {
+    width: 100%;
+  }
 }
 
 [data-blok-database-drawer][data-peek-mode="center"][data-blok-top-layer][popover] {
@@ -1315,6 +1336,17 @@
   margin-bottom: 9px;
 }
 
+/* The 8px gutters count toward both sides: text starts 26 from the window and ends 26 before it. */
+@media (max-width: 650px) {
+  [data-blok-database-drawer][data-peek-mode="side"] [data-blok-database-drawer-content] {
+    padding-inline: var(--blok-space-3) var(--blok-space-4-5);
+  }
+
+  [data-blok-database-drawer][data-peek-mode="side"] [data-blok-database-drawer-title] {
+    font-size: max(var(--blok-phone-page-title), var(--blok-touch-text));
+  }
+}
+
 /* Round 84b §9: a full page's first property row starts 8 under the title (Notion: h1 156 + 48, row 212). */
 [data-blok-database-drawer][data-peek-mode="full"] [data-blok-database-drawer-title] {
   margin-bottom: var(--blok-space-2);
@@ -1334,16 +1366,10 @@
   margin-inline-end: var(--blok-space-1);
 }
 
-[data-blok-database-page-icon] + [data-blok-database-card-title],
-[data-blok-database-page-icon] + [data-blok-database-gallery-title],
-[data-blok-database-page-icon-placeholder] + [data-blok-database-card-title] {
-  display: inline;
-}
-
 /* Calendar, timeline and feed icon boxes, measured in Notion (research/16 §2). */
 [data-blok-database-calendar-event] > [data-blok-database-page-icon],
 [data-blok-database-calendar-event] > [data-blok-database-page-icon-placeholder],
-[data-blok-database-timeline-bar] > [data-blok-database-page-icon],
+[data-blok-database-timeline-bar-content] > [data-blok-database-page-icon],
 [data-blok-database-feed-head] > [data-blok-database-page-icon] {
   display: inline-flex;
   flex: none;
@@ -1374,8 +1400,8 @@
   max-block-size: none;
 }
 
-/* Measured gap is 6px: the bar's flex gap alone. */
-[data-blok-database-timeline-bar] > [data-blok-database-page-icon] {
+/* Measured gap is 6px: the flex gap alone. */
+[data-blok-database-timeline-bar-content] > [data-blok-database-page-icon] {
   inline-size: 20px;
   block-size: 20px;
   margin-inline-end: 0;
@@ -1844,6 +1870,12 @@
   padding-inline: var(--blok-space-1-5);
   border-radius: var(--blok-radius-control);
   transition: background-color 20ms ease-in;
+}
+
+@media (max-width: 650px) {
+  [data-blok-database-drawer-prop-row]:not([data-blok-database-drawer-pin]) > [data-blok-database-drawer-prop-head] {
+    min-inline-size: var(--blok-phone-page-name);
+  }
 }
 
 [data-blok-database-drawer-prop-row]:not([data-blok-database-drawer-pin]) > [data-blok-database-drawer-prop-head] > [data-blok-database-drawer-prop-icon] {
@@ -2552,7 +2584,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-move-menu'] [data-blok-field] input {
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   line-height: 20px;
 }
 
@@ -2920,7 +2952,7 @@ button[data-blok-database-board-lane-count]:hover {
 
 /* No glyph: the placeholder starts on the field's text spot. Only the menu's own field: a submenu is a popover of its own. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] > [data-blok-popover-container] > [data-blok-field='search'] {
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] > [data-blok-popover-container] > [data-blok-field='search']::before {
@@ -3390,7 +3422,7 @@ button[data-blok-database-board-lane-count]:hover {
   border: 1px solid var(--blok-line);
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   padding: var(--blok-space-0-5) var(--blok-space-1-5);
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   font-family: inherit;
   background: var(--blok-popover-fill);
   color: var(--blok-text);
@@ -3680,7 +3712,7 @@ button[data-blok-database-board-lane-count]:hover {
   border: none;
   outline: none;
   background: none;
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   line-height: 21px;
   font-weight: 500;
   color: var(--blok-text);
@@ -4896,7 +4928,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   background: none;
   color: var(--blok-text);
   font: inherit;
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   outline: none;
 }
 
@@ -5292,6 +5324,13 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 
 [data-blok-database-drawer-columns] > [data-blok-database-drawer-details] {
   flex: 1 1 240px;
+}
+
+/* A phone's page has thinner sides, so both would fit in one line up to 650px. */
+@media (max-width: 650px) {
+  [data-blok-database-drawer-columns] > [data-blok-database-drawer-details] {
+    flex-basis: 100%;
+  }
 }
 
 [data-blok-database-drawer-details] {
@@ -6469,6 +6508,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   background-color: var(--blok-fill-hover-overlay);
   color: var(--blok-text);
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   resize: vertical;
   outline: none;
 }
@@ -7238,8 +7278,16 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
   display: inline-flex;
   align-items: center;
   gap: var(--blok-space-1-5);
-  min-width: 0;
+  /* The name is bare text: a chip that shrinks lets it run over the next person. */
+  flex: none;
   white-space: nowrap;
+}
+
+/* A name longer than its editor's field is read in full there. */
+[data-blok-database-person-editor] [data-blok-database-person-chip] {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 [data-blok-database-person-avatar],
@@ -7503,7 +7551,7 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
    notion-motion.md Round 81 §1 (r81-n-hdrmenu.raw): the name is 14px. */
 [data-blok-database-property-menu-name] > [data-blok-database-property-menu-name-input] {
   width: 0;
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   border-color: var(--blok-line-overlay);
   background-color: var(--blok-fill-soft-overlay);
 }
@@ -7530,7 +7578,7 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
   border-color: var(--blok-line-overlay);
   border-radius: var(--blok-radius-field);
   background-color: var(--blok-fill-soft-overlay);
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   color: var(--blok-text);
 }
 
@@ -7600,7 +7648,7 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
 textarea[data-blok-database-property-description][data-blok-field] {
   min-height: 26px;
   padding: var(--blok-space-0-75) var(--blok-space-1-5);
-  font-size: 13px;
+  font-size: max(13px, var(--blok-touch-text));
   line-height: 20px;
   field-sizing: content;
   /* research/35 §5: three 20px lines, then it scrolls. */
@@ -7769,7 +7817,8 @@ textarea[data-blok-database-property-description][data-blok-field] {
   outline: none;
   background: transparent;
   font: inherit;
-  /* After `font`, which resets it. */
+  /* After `font`, which resets them. */
+  font-size: max(1em, var(--blok-touch-text));
   line-height: 21px;
   color: inherit;
   resize: none;
@@ -7794,14 +7843,6 @@ textarea[data-blok-database-cell-input] {
 [data-blok-popover-custom-class~='blok-database-value-editor'] [data-blok-database-cell-input],
 [data-blok-popover-custom-class~='blok-database-point-editor'] [data-blok-database-cell-input] {
   min-height: 38px;
-}
-
-/* iOS Safari zooms the page into a focused field under 16px. */
-@media (hover: none) and (pointer: coarse) {
-  [data-blok-database-cell-input],
-  [data-blok-database-select-search] {
-    font-size: 16px;
-  }
 }
 
 [data-blok-database-cell-input][aria-invalid="true"] {
@@ -7927,6 +7968,7 @@ textarea[data-blok-database-cell-input] {
   outline: none;
   background: transparent;
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   color: inherit;
 }
 
@@ -8078,7 +8120,7 @@ textarea[data-blok-database-cell-input] {
 
 /* notion-motion.md Round 83 §4: "Filter formats…" is 14px. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-format-list'] > [data-blok-popover-container] > [data-blok-field='search'] > input {
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
 }
 
 /* §17.10: the row holding the current value opens in the hover tint. Literals: the selected-state law rejects an alias of an alias. */
@@ -8882,7 +8924,7 @@ textarea[data-blok-database-cell-input] {
 /* The box is field.css's look; Notion's text is 14px/16.8px. */
 [data-blok-database-date-field][data-blok-field],
 [data-blok-database-chip-date-field][data-blok-field] {
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   line-height: 16.8px;
 }
 
@@ -9352,7 +9394,7 @@ textarea[data-blok-database-cell-input] {
   margin: var(--blok-menu-plate-pad) var(--blok-menu-plate-pad) 0;
   width: calc(100% - 2 * var(--blok-menu-plate-pad));
   padding-inline: var(--blok-menu-field-pad);
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   line-height: 20px;
 }
 
@@ -9918,6 +9960,14 @@ textarea[data-blok-database-cell-input] {
   white-space: pre-wrap;
 }
 
+[data-blok-database-table-cell][data-wrap][data-type="person"] > [data-blok-database-cell] > [data-blok-database-person-chip] {
+  height: auto;
+  min-height: 20px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* notion-spec-2 §20.1: a time never wraps and is cut with no "…", in a wrapped column too. Same weight as the rule above, so it comes after it. */
 [data-blok-database-table-cell] > [data-blok-database-cell]:is([data-blok-database-cell="createdTime"], [data-blok-database-cell="lastEditedTime"]) {
   flex-wrap: nowrap;
@@ -10143,6 +10193,37 @@ textarea[data-blok-database-cell-input] {
 
 [data-blok-database-table-open]:not([data-compact]):active::before {
   background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+}
+
+/* No hover brings OPEN up on a touch screen, and a tap on the title edits it. So every row shows it, as an
+   icon in room of its own at the cell's end, the whole cell high. The label stays, hidden, as its name. */
+@media (hover: none) {
+  [data-blok-database-table-row] > [data-blok-database-table-cell][data-type="title"] {
+    padding-inline-end: var(--blok-touch-target);
+  }
+
+  [data-blok-database-table-row] > [data-blok-database-table-cell] > [data-blok-database-table-open],
+  [data-blok-database-table-row] > [data-blok-database-table-cell] > [data-blok-database-table-open][data-compact] {
+    display: inline-flex;
+    justify-content: center;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: var(--blok-touch-target);
+    height: auto;
+    padding: 0;
+    background-color: transparent;
+    box-shadow: none;
+    pointer-events: auto;
+  }
+
+  [data-blok-database-table-row] > [data-blok-database-table-cell] > [data-blok-database-table-open] > span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* ─── URL, email and phone cells: hover pill with Comment and Copy (research/16 §4) ─── */
@@ -10381,6 +10462,7 @@ textarea[data-blok-database-cell-input] {
   background: transparent;
   color: inherit;
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   resize: none;
   field-sizing: content;
 }
@@ -11988,7 +12070,7 @@ button[data-blok-database-table-group-count]:hover {
   border: none;
   background: transparent;
   color: var(--blok-text);
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   outline: none;
   transition: inline-size 0.2s ease, opacity 0.2s ease;
 }
@@ -12437,6 +12519,7 @@ button[data-blok-database-table-group-count]:hover {
   background-color: transparent;
   color: var(--blok-text);
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
 }
 
 [data-blok-database-chip-select] {
@@ -12808,7 +12891,7 @@ button[data-blok-database-table-group-count]:hover {
   background: transparent;
   color: var(--blok-text);
   font: inherit;
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   line-height: 20px;
   /* Two lines: the placeholder wraps, and the box stays 56 tall. */
   min-height: 40px;
@@ -13368,7 +13451,7 @@ button[data-blok-database-table-group-count]:hover {
   background-color: var(--blok-fill-raised);
   color: var(--blok-text);
   font: inherit;
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   outline: none;
 }
 
@@ -13889,6 +13972,7 @@ button[data-blok-database-table-group-count]:hover {
   background-color: var(--blok-fill-soft-overlay);
   color: var(--blok-text);
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   outline: none;
   /* A long list below would squeeze the field under 28px. */
   flex-shrink: 0;
@@ -15556,12 +15640,14 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 /* notion-motion.md, Round 45: the glyph at x 11 and the title at x 36, as on a board card.
    The card is a flex column: the negative end margin lays the title over the glyph's line. */
+[data-blok-database-gallery-card] > [data-blok-database-page-icon],
 [data-blok-database-gallery-card] > [data-blok-database-page-icon-placeholder] {
   align-self: flex-start;
   margin-block: var(--blok-space-2) calc(-22.5px - var(--blok-space-2));
   margin-inline-start: calc(var(--blok-space-2-5) + var(--blok-space-0-25));
 }
 
+[data-blok-database-page-icon] + [data-blok-database-gallery-title],
 [data-blok-database-page-icon-placeholder] + [data-blok-database-gallery-title] {
   /* 11 to the glyph, its 18 box, then 7. */
   padding-inline-start: calc(var(--blok-space-2-75) + var(--blok-space-4-5) + var(--blok-space-1-75));
@@ -17464,14 +17550,42 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 /* notion-motion.md Round 71 §3: no chip while the name is typed, so the field starts at +6.
    The field lives only while focused: blur commits it back to a title. */
-[data-blok-database-timeline-bar][data-clipped-start]:has(> [data-blok-database-timeline-title-input]) > [data-blok-database-timeline-bar-chip="start"] {
+[data-blok-database-timeline-bar][data-clipped-start]:has([data-blok-database-timeline-title-input]) > [data-blok-database-timeline-bar-chip="start"] {
   display: none;
 }
 
-[data-blok-database-timeline-bar][data-clipped-start] > [data-blok-database-timeline-bar-title] {
+/* The name takes the end of the screen: the chip would lie over it. */
+[data-blok-database-timeline-bar][data-clipped-end][data-name-at-end] > [data-blok-database-timeline-bar-chip="end"] {
+  display: none;
+}
+
+/* The icon, the title and the values, moved as one. */
+[data-blok-database-timeline-bar-content] {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--blok-space-1-5);
+}
+
+[data-blok-database-timeline-bar][data-clipped-start] > [data-blok-database-timeline-bar-content] {
   position: sticky;
+  /* Sticky stops at the bar's end; without this a part longer than the bar slides back under the chip. */
+  margin-inline-end: -9999px;
   /* notion-motion.md Round 48 A5: the title 3px after the chip (558). */
   inset-inline-start: calc(var(--blok-space-2) + 16px + var(--blok-space-0-75));
+}
+
+/* The off-screen chip stands where the end of the name would still show. Clipped, not hidden: the bar's name comes from it. */
+[data-blok-database-timeline-bar][data-before-screen] > [data-blok-database-timeline-bar-content] {
+  clip-path: inset(100%);
+}
+
+/* As specific as the cut-start rule, so it comes after it. */
+[data-blok-database-timeline-bar] > [data-blok-database-timeline-bar-content]:has(> [data-blok-database-timeline-title-input]) {
+  position: static;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  margin-inline-end: 0;
 }
 
 [data-blok-database-timeline-bar-title] {
@@ -17491,7 +17605,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   line-height: 21px;
   font-weight: 500;
 }
@@ -17978,6 +18092,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   border: 0;
   background: transparent;
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   color: inherit;
   outline: none;
 }
@@ -18339,9 +18454,13 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   object-position: left top;
 }
 
-/* The files box's rounded corner sits over the cell's corner; the cell's ring would show past it. */
+/* The editor's rounded corner sits over the cell's corner; the cell's ring would show past it. */
 [data-blok-database-table-cell][data-blok-database-table-cell-anchor][data-blok-database-cell-covered] {
   box-shadow: none;
+}
+
+[data-blok-database-table-cell][data-blok-database-table-cell-anchor][data-blok-database-cell-covered][data-frozen-edge] {
+  box-shadow: var(--_blok-database-frozen-shadow);
 }
 
 /* notion-spec-2 §22.3: each file row ends in a 24x24 "⋯", radius 6, shown at rest. */
@@ -19400,7 +19519,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   border: none;
   background: transparent;
   color: var(--blok-text);
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   outline: none;
 }
 
@@ -20332,6 +20451,7 @@ button[data-blok-database-feed-reaction]:hover,
   background: transparent;
   color: inherit;
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
 }
 
 [data-blok-database-template-cadence-row] input,
@@ -20904,6 +21024,7 @@ button[data-blok-database-feed-reaction]:hover,
   background: transparent;
   color: var(--blok-text);
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   outline: none;
 }
 
@@ -21366,6 +21487,7 @@ button[data-blok-database-feed-reaction]:hover,
   background-color: transparent;
   color: var(--blok-text);
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
 }
 
 /* A picker answer is a button, not a field: its 38px height takes the large corner. */
@@ -21469,6 +21591,7 @@ button[data-blok-database-feed-reaction]:hover,
   background: transparent;
   color: var(--blok-text);
   font: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   outline: none;
 }
 
@@ -22026,7 +22149,7 @@ button[data-blok-database-feed-reaction]:hover,
   margin: var(--blok-menu-plate-pad) var(--blok-menu-plate-pad) var(--blok-space-3);
   width: auto;
   padding-inline: var(--blok-menu-field-pad);
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
 }
 
 /* notion-motion.md Round 52 §2: rows 28 tall, pitch 29; a 20 icon box at +8, text at +36; hover 20ms ease-in. */

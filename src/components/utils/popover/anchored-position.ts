@@ -1,6 +1,7 @@
 import { getElementDirection, type TextDirection } from '../direction';
 import { resolvePosition } from './popover-position';
 import { clampNestedPopoverTop, resolveNestedPopoverSide } from './popover-nested-position';
+import { visibleArea, watchVisibleArea } from '../visible-area';
 
 /**
  * Side of the anchor the content is placed on (Radix Popper `side` contract).
@@ -137,7 +138,7 @@ function positionVertical(
     anchor: anchorRect,
     popoverSize: size,
     scopeBounds: boundaryRect,
-    viewportSize: { width: window.innerWidth, height: window.innerHeight },
+    viewportSize: { width: window.innerWidth, height: visibleArea().bottom },
     scrollOffset: { x: window.scrollX, y: window.scrollY },
     offset,
     direction,
@@ -196,7 +197,7 @@ function positionHorizontal(
   const boundaryLeft = Math.max(0, boundaryRect.left);
   const boundaryRight = Math.min(window.innerWidth, boundaryRect.right);
   const boundaryTop = Math.max(0, boundaryRect.top);
-  const boundaryBottom = Math.min(window.innerHeight, boundaryRect.bottom);
+  const boundaryBottom = Math.min(visibleArea().bottom, boundaryRect.bottom);
 
   // The pure side-resolver reasons in a 0..viewportWidth space; shift the
   // anchor into boundary-local coordinates so its space checks respect the
@@ -259,7 +260,7 @@ export function positionAnchored(
 
   const anchorRect = toRect(anchor);
   const size = measureContent(content);
-  const viewportSize = { width: window.innerWidth, height: window.innerHeight };
+  const viewportSize = { width: window.innerWidth, height: visibleArea().bottom };
   const boundaryRect = resolveBoundaryRect(boundary, viewportSize);
 
   const resolved = isHorizontal
@@ -342,8 +343,9 @@ export function createPositionTracker(
   reposition: (event?: Event) => void,
   anchor?: Element
 ): PositionTracker {
-  const state: { attached: boolean; resizeObserver: ResizeObserver | null; frame: number | null } = {
+  const state: { attached: boolean; resizeObserver: ResizeObserver | null; frame: number | null; stopWatchingArea: (() => void) | null } = {
     attached: false,
+    stopWatchingArea: null,
     resizeObserver: null,
     frame: null,
   };
@@ -397,6 +399,7 @@ export function createPositionTracker(
       window.addEventListener('scroll', onScroll, scrollOptions);
       window.addEventListener('resize', onResize);
       document.addEventListener('transitionend', onTransitionEnd, true);
+      state.stopWatchingArea = watchVisibleArea(onResize);
 
       if (typeof ResizeObserver !== 'undefined') {
         state.resizeObserver = new ResizeObserver(() => reposition());
@@ -421,6 +424,8 @@ export function createPositionTracker(
 
       window.removeEventListener('scroll', onScroll, scrollOptions);
       window.removeEventListener('resize', onResize);
+      state.stopWatchingArea?.();
+      state.stopWatchingArea = null;
       document.removeEventListener('transitionend', onTransitionEnd, true);
 
       state.resizeObserver?.disconnect();

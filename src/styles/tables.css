@@ -881,3 +881,9 @@
     opacity: 1;
   }
 }
+
+/* A drag over cells selects cells, not text. */
+[data-blok-tool="table"] [data-blok-gesture-owner] {
+  -webkit-user-select: none;
+  user-select: none;
+}

@@ -14,7 +14,7 @@ for (const [width, height] of [[844, 390], [1024, 420]] as const) {
     await page.keyboard.press('End');
     await page.keyboard.press('Enter');
     await page.keyboard.type('/');
-    const card = page.locator('[data-blok-testid="toolbox-popover"][data-blok-popover-opened="true"] > [data-blok-popover-container]');
+    const card = page.locator('[data-blok-testid="toolbox-popover"][data-blok-popover-opened="true"]').locator('[data-blok-popover-container]').first();
 
     await expect(card).toBeVisible();
     await card.evaluate((node) => Promise.all(node.getAnimations({ subtree: true }).map((animation) => animation.finished)));

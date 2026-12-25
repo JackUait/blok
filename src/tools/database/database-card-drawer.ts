@@ -990,6 +990,10 @@ export class DatabaseCardDrawer {
     // The peek sits inside the database's block holder, whose keydown turns an unclaimed Escape into a block selection.
     drawer.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') this.escapeHandler?.(e);
+      // Tab outside the row's own blocks is the browser's: that holder would move the database under the block above.
+      if (e.key === 'Tab' && !(e.target instanceof Element && drawer.contains(e.target.closest(`[${DATA_ATTR.element}]`)))) {
+        e.stopPropagation();
+      }
     });
     this.resizeHandler = (): void => {
       if (isMobileScreen() !== this.onPhone) {

@@ -276,6 +276,15 @@ const dropSelectionPlate = (root) => {
   });
 };
 
+/** The editor marks a block's place in its container; the static view has no script and always draws every block. */
+const PLACE_SELECTORS = { first: ':first-child', second: ':nth-child(2)', last: ':last-child' };
+
+const usePositionSelectors = (root) => {
+  root.walkRules((rule) => {
+    rule.selector = rule.selector.replace(/\[data-blok-place~=["']?(first|second|last)["']?\]/g, (_, place) => PLACE_SELECTORS[place]);
+  });
+};
+
 /** At-rules kept wholesale: they define reusable values, not element styling. */
 const KEPT_AT_RULES = new Set(['keyframes', '-webkit-keyframes', 'property', 'layer', 'media', 'supports', 'charset']);
 
@@ -686,6 +695,8 @@ const main = async () => {
   });
 
   const parsed = postcss.parse(compiler.build(candidates));
+
+  usePositionSelectors(parsed);
 
   dropSelectionPlate(parsed);
   prune(parsed, root);

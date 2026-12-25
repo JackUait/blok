@@ -14,7 +14,9 @@ import { measureGaps, measureLineToBlock, measureNeighbours, measureOwnGaps } fr
 import NOTION from '../../fixtures/block-gaps/notion-gaps.json';
 import SEQUENCE from '../../fixtures/block-gaps/sequence.json';
 import { BLOCK_SPACES } from '../../fixtures/block-gaps/spaces';
-import { LEAF_FIXTURES } from '../../fixtures/selection-paint-fixtures';
+import { CONTAINER_FIXTURES, isImpossiblePair, LEAF_FIXTURES } from '../../fixtures/selection-paint-fixtures';
+import type { MarkBlock } from '../../../../src/shared/neighbor-marks';
+import { levelsOf, neighborMarks, placeMark, rowsOfList } from '../../../../src/shared/neighbor-marks';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
 import { openFixtureToggles } from '../helpers/toggle-open';
 
@@ -44,16 +46,63 @@ const oracle = (context: GapContext): Record<string, number> => {
   return Object.fromEntries(Object.entries(callout).map(([pair, gap]) => [pair, pair.split('>').includes('TOC') ? toggle[pair] : gap]));
 };
 
+/** What each built-in container does with its children. A block that is not here draws them after itself, in its own list. */
+const CHILD_SLOTS: Record<string, MarkBlock['children']> = {
+  toggle: 'body', callout: 'body', quote: 'slot', column_list: 'slot', column: 'slot', tabs: 'slot', tab: 'slot', table: 'cells', database: 'cells', 'database-row': 'cells',
+};
+const LAYOUTS = new Set(['column_list', 'column', 'tab']);
+
+/** The marks worked out from the saved blocks alone must be the ones on the page, and a place mark the real position. */
+const expectMarksFromData = async (page: Page): Promise<void> => {
+  const saved = await page.evaluate(async () => (await window.blokInstance?.save())?.blocks ?? []);
+  const blocks = saved.map((block): MarkBlock => ({
+    id: block.id ?? '',
+    tool: block.type,
+    parent: block.parent ?? null,
+    children: block.data.isToggleable === true ? 'body' : CHILD_SLOTS[block.type] ?? 'none',
+    isLayout: LAYOUTS.has(block.type),
+  }));
+  const owners = [null, ...blocks.filter(({ children }) => children === 'body' || children === 'slot').map(({ id }) => id)];
+  const fromData = Object.fromEntries(owners.flatMap((owner) => {
+    const rows = rowsOfList(blocks, owner);
+    const tool = blocks.find(({ id }) => id === owner)?.tool ?? null;
+
+    return neighborMarks(rows, levelsOf(rows).levels, tool, [0, rows.length]).map((marks, index) => [
+      rows[index].id,
+      {
+        ...marks,
+        // The bar between two columns is an element of their list too, so no column is the second one.
+        'data-blok-place': owner === null ? null : placeMark(index === 0, index === 1 && tool !== 'column_list', index === rows.length - 1),
+        'data-blok-depth': String(rows[index].depth),
+      },
+    ]);
+  }));
+  const onPage = await page.evaluate(({ ids, names }) => Object.fromEntries(ids.map((id) => {
+    const holder = document.querySelector(`[data-blok-element][data-blok-id="${id}"]`);
+
+    // No depth attribute means 0.
+    return [id, Object.fromEntries(names.map((name) => [name, holder?.getAttribute(name) ?? (name === 'data-blok-depth' ? '0' : null)]))];
+  })), { ids: Object.keys(fromData), names: Object.keys(Object.values(fromData)[0] ?? {}) });
+  const misplaced = await page.evaluate(() => [...document.querySelectorAll('[data-blok-nested-blocks]:not([data-blok-table-cell-blocks]) > [data-blok-element]')]
+    .filter((el) => ([['first', ':first-child'], ['second', ':nth-child(2)'], ['last', ':last-child']] as const)
+      .some(([word, position]) => el.matches(`[data-blok-place~="${word}"]`) !== el.matches(position)))
+    .map((el) => el.getAttribute('data-blok-id')));
+
+  expect(onPage).toEqual(fromData);
+  expect(misplaced).toEqual([]);
+};
+
 const mount = async (page: Page, blocks: OutputData['blocks']): Promise<void> => {
   await page.evaluate(async (data) => {
     const host = document.createElement('div');
 
     host.id = 'blok';
     document.body.appendChild(host);
+    // A flat document is saved in the old format otherwise, where a toggle has another name.
     // test.html leaves page-link out of the default tools. A variable keeps tsc from resolving the built bundle.
     const toolsUrl = '/dist/tools.mjs?_v=1';
     const { PageLink } = (await import(toolsUrl)) as { PageLink: unknown };
-    const blok = new window.Blok({ holder: 'blok', data: { blocks: data }, tools: { 'page-link': { class: PageLink } } });
+    const blok = new window.Blok({ holder: 'blok', data: { blocks: data }, dataModel: 'hierarchical', tools: { 'page-link': { class: PageLink } } });
 
     window.blokInstance = blok;
     await blok.isReady;
@@ -67,6 +116,7 @@ const mount = async (page: Page, blocks: OutputData['blocks']): Promise<void> =>
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     });
   });
+  await expectMarksFromData(page);
 };
 
 test.use({ viewport: { width: 1400, height: 1000 } });
@@ -778,3 +828,19 @@ test('an inline page mention never makes its line taller', async ({ page }) => {
     step: step(`${kind}-page`) - step(`${kind}-plain`),
   }]))).toEqual(Object.fromEntries(kinds.map(([kind]) => [kind, { height: 0, step: 0 }])));
 });
+
+for (const container of [null, ...CONTAINER_FIXTURES]) {
+  test(`the marks of every block come from the data alone: ${container?.tool ?? 'the page'}`, async ({ page }) => {
+    const parentId = container?.childParentId('box') ?? null;
+    const leaves = LEAF_FIXTURES.filter((leaf) => container === null || !isImpossiblePair(container.tool, leaf.tool));
+    const children = leaves.flatMap((leaf) => leaf.blocks(parentId, `leaf-${leaf.tool}`));
+    const childIds = children.filter((block) => (block.parent ?? null) === parentId).map((block) => block.id ?? '');
+
+    await page.route('https://codepen.io/**', (route) => route.fulfill({ contentType: 'text/html', body: '' }));
+    await page.goto(TEST_PAGE_URL);
+    await page.waitForFunction(() => typeof window.Blok === 'function');
+    await mount(page, [...(container?.blocks('box', childIds) ?? []), ...children]);
+
+    expect(await page.locator('[data-blok-element]').count()).toBeGreaterThan(leaves.length);
+  });
+}

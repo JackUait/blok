@@ -5,6 +5,7 @@ import { convertStringToBlockData } from '../../components/utils/blocks';
 import { linkToHtml } from '../../components/utils/copy-as-link';
 import { getElementDirection, logicalArrow } from '../../components/utils/direction';
 import { parseUntrustedHtml } from '../../components/utils/inert-html';
+import { restoreScroll } from '../../components/utils/reveal-block';
 import {
   isCaretAtStartOfInput,
   isCaretAtEndOfInput,
@@ -2804,9 +2805,7 @@ export class TableCellBlocks {
     const deletePromises = this.signalOnce(() => blockIndices.map(index => this.api.blocks.delete(index, setCaret)));
 
     void Promise.all(deletePromises).then(() => {
-      if (window.scrollY !== savedScrollY) {
-        window.scrollTo(0, savedScrollY);
-      }
+      restoreScroll(savedScrollY);
     });
   }
 

@@ -27,6 +27,7 @@ import { extendSelection, rangeSelection } from './blockEvents/composers/selecti
 import { SelectionTree } from '../utils/selection-tree';
 import { pressDragsSurface } from './drag/utils/dragSurface';
 import { AutoScroll, notionSelectionScrollSpeed } from './drag/utils/AutoScroll';
+import { showNearest } from '../utils/reveal-block';
 import { findScrollableAncestor } from './drag/utils/findScrollableAncestor';
 import { largest, smallest } from '../../shared/large-arrays';
 
@@ -647,9 +648,7 @@ export class CrossBlockSelection extends Module {
      */
     this.Blok.Toolbar.close();
 
-    result.pivot.holder.scrollIntoView({
-      block: 'nearest',
-    });
+    showNearest(result.pivot.holder, { glide: false });
 
     /**
      * Show toolbar for multi-block selection

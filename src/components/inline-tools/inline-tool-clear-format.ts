@@ -55,11 +55,6 @@ export class ClearFormatInlineTool implements InlineTool {
   public static shortcut = 'CMD+BACKSLASH';
 
   /**
-   * At a plain caret there is no text to change, so the shortcut stays free
-   */
-  public static needsSelection = true;
-
-  /**
    * This tool introduces no tags of its own
    */
   public static get sanitize(): SanitizerConfig {

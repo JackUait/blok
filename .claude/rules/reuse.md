@@ -50,6 +50,7 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | Heights and places of rows | `src/components/utils/window/height-list.ts` |
 | Order, parents, children | `src/components/utils/block-structure.ts`, `tree-order.ts` |
 | What a text selection over blocks covers | `src/components/selection/cross-block-range.ts`: `planTextSelection` (what goes), `blocksOfRange` (blocks between the ends), `splitRangeByEditingHost` (each block's share); `rangeCutter` in `src/components/utils/range-cut.ts` (what a copy keeps) |
+| Replace an element with its children | `src/components/utils/unwrap-element.ts` |
 | Type guards | `src/components/utils/type-guards.ts`, `src/shared/type-guards.ts` |
 | Clean HTML or an address | `src/components/utils/sanitizer.ts`, `src/shared/sanitize-url.ts` |
 | Code the editor, the servers and MCP all need | `src/shared` |

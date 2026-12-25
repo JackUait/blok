@@ -1,4 +1,5 @@
 import { Dom as $ } from '../../dom';
+import { unwrapElement } from '../../utils/unwrap-element';
 
 import { FakeBackgroundShadows } from './shadows';
 import { FakeBackgroundTextNodes } from './text-nodes';
@@ -128,16 +129,6 @@ export class FakeBackgroundWrappers {
    * @param element - wrapper element
    */
   static unwrapFakeBackground(element: HTMLElement): void {
-    const parent = element.parentNode;
-
-    if (!parent) {
-      return;
-    }
-
-    while (element.firstChild) {
-      parent.insertBefore(element.firstChild, element);
-    }
-
-    parent.removeChild(element);
+    unwrapElement(element);
   }
 }

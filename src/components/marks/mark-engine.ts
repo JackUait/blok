@@ -7,6 +7,7 @@ import {
   findFormattingAncestor,
   isRangeFormatted,
 } from '../inline-tools/utils/formatting-range-utils';
+import { unwrapElement } from '../utils/unwrap-element';
 
 /**
  * Range-aware inline-mark engine.
@@ -235,24 +236,6 @@ const isBareWrapper = (element: HTMLElement): boolean => {
   return Array.from(element.attributes).every((attribute) => {
     return attribute.name === 'style' || attribute.name === 'class';
   });
-};
-
-/**
- * Unwrap an element, moving its children to its parent
- * @param element - element to unwrap
- */
-const unwrapElement = (element: HTMLElement): void => {
-  const parent = element.parentNode;
-
-  if (!parent) {
-    return;
-  }
-
-  while (element.firstChild) {
-    parent.insertBefore(element.firstChild, element);
-  }
-
-  parent.removeChild(element);
 };
 
 /**

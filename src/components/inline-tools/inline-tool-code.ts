@@ -2,6 +2,7 @@ import { BUILT_IN_INLINE_DESCRIPTIONS } from '../../shared/tool-descriptions/inl
 import { inlineCodeSanitize } from '../../shared/tool-descriptions/sanitize/inline';
 import type { InlineTool, SanitizerConfig } from '../../../types';
 import type { MenuConfig } from '../../../types/tools';
+import { unwrapElement } from '../utils/unwrap-element';
 import { IconCode20 } from '../icons';
 
 import {
@@ -253,7 +254,7 @@ export class CodeInlineTool implements InlineTool {
     const firstChild = marker.firstChild;
     const lastChild = marker.lastChild;
 
-    this.unwrapElement(marker);
+    unwrapElement(marker);
 
     const finalRange = firstChild && lastChild ? (() => {
       const newRange = document.createRange();
@@ -318,28 +319,8 @@ export class CodeInlineTool implements InlineTool {
     const codeNodes = root.querySelectorAll('code');
 
     codeNodes.forEach((node) => {
-      this.unwrapElement(node);
+      unwrapElement(node);
     });
-  }
-
-  /**
-   * Unwrap an element by moving its children to the parent
-   * @param element - The element to unwrap
-   */
-  private unwrapElement(element: Element): void {
-    const parent = element.parentNode;
-
-    if (!parent) {
-      element.remove();
-
-      return;
-    }
-
-    while (element.firstChild) {
-      parent.insertBefore(element.firstChild, element);
-    }
-
-    parent.removeChild(element);
   }
 
   /**

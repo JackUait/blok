@@ -3,7 +3,7 @@ import { RendererFactory2 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OutputData } from '@/types';
-import { drawViewNodes } from '../../../packages/angular/src/draw-view-nodes';
+import { drawViewNodes } from '../../../packages/angular/src/view/draw-view-nodes';
 import { blocksToHtml, blocksToViewNodes, type BlocksToHtmlOptions } from '../../../src/view/index';
 
 const doc = (...blocks: Array<[type: string, data: Record<string, unknown>]>): OutputData => ({

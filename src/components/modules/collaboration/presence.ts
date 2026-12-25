@@ -1,4 +1,5 @@
 import { throttle } from '../../utils/functional';
+import { oncePerFrame } from '../../utils/once-per-frame';
 import type { AwarenessChange } from '../yjs/types';
 
 import type { CaretPosition } from './caret-position';
@@ -321,7 +322,8 @@ export const createPresence = (options: PresenceOptions): Presence => {
     unhookAwareness: null as (() => void) | null,
     unhookAwarenessUpdate: null as (() => void) | null,
     onCaretMove: null as (() => void) | null,
-    redrawQueued: false,
+    /** Somebody else's state changed since the last draw. */
+    peersChanged: false,
   };
 
   const publishBlockId = (): void => {
@@ -451,6 +453,8 @@ export const createPresence = (options: PresenceOptions): Presence => {
   };
 
   const notify = (): void => {
+    state.peersChanged = false;
+
     if (renderer === undefined) {
       return;
     }
@@ -460,6 +464,42 @@ export const createPresence = (options: PresenceOptions): Presence => {
     const peers = selectDrawableStates(asPresenceStates(yjs.getAwarenessStates()), state.localClientId);
 
     renderer.render(peers, state.localClientId);
+  };
+
+  /**
+   * Every message and every caret move asks for this. Drawing measures the page,
+   * so a room that talks at once is drawn once, right before the paint.
+   */
+  const draw = oncePerFrame(() => {
+    if (state.peersChanged) {
+      notify();
+    } else {
+      renderer?.reposition();
+    }
+  });
+
+  /**
+   * Tell the renderer which states just arrived, at the cost of those states
+   * alone. Offsets count into the text of this moment, not of the next frame.
+   * @param clientIds - the clients that were added or updated
+   */
+  const hear = (clientIds: number[]): void => {
+    if (renderer === undefined) {
+      return;
+    }
+
+    const states = yjs.getAwarenessStates();
+    const arrived = function* (): Generator<PresenceState> {
+      for (const clientId of clientIds) {
+        const arrivedState = states.get(clientId);
+
+        if (arrivedState !== undefined) {
+          yield { clientId, state: arrivedState };
+        }
+      }
+    };
+
+    renderer.hear(selectDrawableStates(arrived(), state.localClientId));
   };
 
   /**
@@ -521,7 +561,9 @@ export const createPresence = (options: PresenceOptions): Presence => {
       .some((clientId) => clientId !== state.localClientId);
 
     if (touchedSomeoneElse) {
-      notify();
+      hear([...changes.added, ...changes.updated]);
+      state.peersChanged = true;
+      draw();
     }
   };
 
@@ -583,7 +625,9 @@ export const createPresence = (options: PresenceOptions): Presence => {
         // into. Nothing on the wire announces that — the peers did not move,
         // the text under them did — so the re-measure has to ride the local
         // caret, not an awareness change.
-        renderer?.reposition();
+        if (state.running) {
+          draw();
+        }
       }, waitMs);
 
       state.onCaretMove = () => {
@@ -604,6 +648,7 @@ export const createPresence = (options: PresenceOptions): Presence => {
       // Before the listeners go: `throttle` has no `cancel`, so a trailing call
       // can still land after teardown. `running` is what makes it a no-op.
       state.running = false;
+      draw.cancel();
 
       if (state.onCaretMove !== null) {
         target.removeEventListener('selectionchange', state.onCaretMove);
@@ -628,19 +673,10 @@ export const createPresence = (options: PresenceOptions): Presence => {
     },
 
     redraw(): void {
-      if (!state.running || state.redrawQueued) {
-        return;
+      if (state.running) {
+        state.peersChanged = true;
+        draw();
       }
-
-      state.redrawQueued = true;
-      // Drawing measures the page. Peers' blocks arrive one task each, many per frame.
-      requestAnimationFrame(() => {
-        state.redrawQueued = false;
-
-        if (state.running) {
-          notify();
-        }
-      });
     },
   };
 };

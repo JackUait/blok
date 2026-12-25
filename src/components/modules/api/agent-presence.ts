@@ -1,6 +1,7 @@
 import type { ChangedSet, TextRangeRef } from '../../../../types/agent';
 import type { AgentIdentity } from '../../../../types/api';
 import { flashBlock } from '../../utils/flash-block';
+import { oncePerFrame } from '../../utils/once-per-frame';
 import { createAgentMarkerLayer } from '../collaboration/agent-marker-layer';
 import { placeAgent, type AgentTarget } from '../collaboration/agent-placement';
 import { agentColorFor, capPresenceName, isPresenceColor } from '../collaboration/presence';
@@ -115,6 +116,9 @@ export function createAgentPresence(options: AgentPresenceOptions): AgentPresenc
     state.stopFollowing = null;
   };
 
+  // Not inside the key event: measuring there lays the page out twice per letter.
+  const followText = oncePerFrame(() => carets.reposition());
+
   // Single-player has no collaboration renderer to tell the caret layer to re-measure.
   const watch = (): void => {
     if (state.reflow === null && typeof ResizeObserver !== 'undefined') {
@@ -123,12 +127,13 @@ export function createAgentPresence(options: AgentPresenceOptions): AgentPresenc
     }
 
     if (state.onInput === null) {
-      state.onInput = (): void => carets.reposition();
+      state.onInput = followText;
       options.host.addEventListener('input', state.onInput);
     }
   };
 
   const unwatch = (): void => {
+    followText.cancel();
     state.reflow?.disconnect();
     state.reflow = null;
 

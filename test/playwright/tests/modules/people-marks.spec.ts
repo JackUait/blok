@@ -1,0 +1,135 @@
+import { expect, test, type Page } from '@playwright/test';
+
+import type { OutputBlockData } from '@/types';
+
+import { gotoCollabPage, mountCollabEditor } from '../helpers/collab';
+import { caretMessage, insertBlocks, people, sendToRoom, type Person } from '../helpers/people';
+
+/** Where other people's carets and selections are drawn, in the places a plain page does not cover. */
+const NAME = 'reader';
+const TEXT = 'Some words to point at';
+const CELLS = [['c00', 'c01'], ['c10', 'c11']];
+
+const DOCUMENT: OutputBlockData[] = [
+  { id: 'plain', type: 'paragraph', data: { text: TEXT } },
+  { id: 'open', type: 'toggle', data: { text: TEXT, isOpen: true }, content: ['inner'] },
+  { id: 'inner', type: 'toggle', data: { text: TEXT, isOpen: true }, parent: 'open', content: ['deep'] },
+  { id: 'deep', type: 'paragraph', data: { text: `${TEXT} <b>and bold ones</b>` }, parent: 'inner' },
+  { id: 'table', type: 'table', data: { withHeadings: false, content: CELLS.map((row) => row.map((id) => ({ blocks: [id] }))) }, content: CELLS.flat() },
+  ...CELLS.flat().map((id) => ({ id, type: 'paragraph', data: { text: TEXT }, parent: 'table' })),
+];
+const PLACES = ['plain', 'open', 'inner', 'deep', 'c11'];
+
+/** How far the drawn caret is from the character it stands before; null when there is no caret. */
+const missOf = (page: Page, id: string, offset: number): Promise<{ x: number; y: number } | null> => page.evaluate(([block, at, words]) => {
+  const holder = document.querySelector(`[data-blok-id="${block}"]`);
+  const caret = holder?.querySelector(':scope > [data-blok-presence-caret]');
+  const text = holder === null ? null : document.createTreeWalker(holder, NodeFilter.SHOW_TEXT, (node) =>
+    (node.textContent?.includes(words) === true ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP)).nextNode();
+
+  if (caret === null || caret === undefined || text === null) {
+    return null;
+  }
+
+  const range = document.createRange();
+
+  range.setStart(text, at);
+  range.collapse(true);
+
+  const wanted = range.getBoundingClientRect();
+  const drawn = caret.getBoundingClientRect();
+
+  return { x: Math.abs(drawn.left + drawn.width / 2 - wanted.left), y: Math.abs(drawn.top - wanted.top) };
+}, [id, offset, TEXT] as const);
+
+const expectCaretAt = async (page: Page, id: string, offset: number): Promise<void> => {
+  await expect.poll(async () => {
+    const miss = await missOf(page, id, offset);
+
+    return miss === null ? 'no caret' : miss.x < 1.5 && miss.y < 1.5 ? 'in place' : JSON.stringify(miss);
+  }, { message: `the caret in ${id}` }).toBe('in place');
+};
+
+const openWithPeople = async (page: Page, doc: string, direction?: 'rtl'): Promise<Person[]> => {
+  const room = people(PLACES.length);
+
+  await gotoCollabPage(page);
+  await mountCollabEditor(page, { doc, name: NAME, seedsEmptyRoom: true, direction });
+  await insertBlocks(page, NAME, DOCUMENT);
+  await sendToRoom(page, doc, room.map((person, index) => caretMessage(person, PLACES[index], 5, 1)));
+
+  return room;
+};
+
+const expectAllInPlace = async (page: Page): Promise<void> => {
+  for (const id of PLACES) {
+    await expectCaretAt(page, id, 5);
+    await expect(page.locator(`[data-blok-id="${id}"] > [data-blok-presence-selection]`)).toHaveCount(1);
+  }
+};
+
+test.describe('marks of other people', () => {
+  test('stand on their characters in toggles and table cells, also after the page changes above and in width', async ({ page }) => {
+    const doc = `marks-${Date.now()}`;
+
+    await openWithPeople(page, doc);
+    await expectAllInPlace(page);
+
+    await page.evaluate((name) => {
+      window.__collabEditors?.[name].blocks.insert('paragraph', { text: 'A new line above' }, undefined, 0);
+    }, NAME);
+    await expectAllInPlace(page);
+
+    await page.setViewportSize({ width: 700, height: 700 });
+    await expectAllInPlace(page);
+  });
+
+  test('move with the text the reader types in front of them', async ({ page }) => {
+    const doc = `typing-${Date.now()}`;
+
+    await openWithPeople(page, doc);
+
+    for (const id of ['plain', 'deep', 'c11']) {
+      await page.locator(`[data-blok-id="${id}"]`).getByText(TEXT).first().click();
+      await page.keyboard.press('Home');
+      await page.keyboard.type('abc');
+      await expectCaretAt(page, id, 8);
+    }
+  });
+
+  test('come back when a closed toggle opens', async ({ page }) => {
+    const doc = `toggle-${Date.now()}`;
+
+    await openWithPeople(page, doc);
+
+    const caret = page.locator('[data-blok-id="deep"] > [data-blok-presence-caret]');
+    const arrow = page.locator('[data-blok-id="open"]').getByRole('button', { expanded: true }).first();
+
+    await expect(caret).toBeVisible();
+    await arrow.click();
+    await expect(caret).toBeHidden();
+    await page.locator('[data-blok-id="open"]').getByRole('button', { expanded: false }).first().click();
+    await expect(caret).toBeVisible();
+    await expectCaretAt(page, 'deep', 5);
+  });
+
+  test('stand on their characters in a right-to-left editor', async ({ page }) => {
+    const doc = `rtl-${Date.now()}`;
+
+    await openWithPeople(page, doc, 'rtl');
+    await expectAllInPlace(page);
+  });
+
+  test('are drawn and move for a reader who may not edit', async ({ page }) => {
+    const doc = `view-${Date.now()}`;
+
+    const room = await openWithPeople(page, doc);
+
+    await page.evaluate((name) => window.__collabEditors?.[name].readOnly.toggle(true), NAME);
+    await sendToRoom(page, doc, room.map((person, index) => caretMessage(person, PLACES[index], 7)));
+
+    for (const id of PLACES) {
+      await expectCaretAt(page, id, 7);
+    }
+  });
+});

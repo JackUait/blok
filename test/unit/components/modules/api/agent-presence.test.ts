@@ -186,7 +186,7 @@ describe('agent presence — test 5', () => {
     presence.stop();
   });
 
-  it('re-measures the caret when the user types in the editor', () => {
+  it('re-measures the caret in the next frame when the user types in the editor', async () => {
     const { holder } = addBlock('b1');
     const presence = createAgentPresence(options());
 
@@ -196,6 +196,10 @@ describe('agent presence — test 5', () => {
 
     stubRangeRect(40);
     document.body.dispatchEvent(new Event('input'));
+    expect(holder.querySelector<HTMLElement>('[data-blok-presence-caret]')?.style.left).toBe('10px');
+    await new Promise((resolve) => {
+      requestAnimationFrame(resolve);
+    });
 
     expect(holder.querySelector<HTMLElement>('[data-blok-presence-caret]')?.style.left).toBe('40px');
     presence.stop();

@@ -59,6 +59,7 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | Whether blocks may move under a parent, one or many | `moveAllChecker` in `src/components/modules/api/block-placement.ts` |
 | A delay for each of many blocks that ends in one task | `src/components/utils/delay-together.ts` |
 | Work that can wait for an idle page, in small parts | `src/components/utils/slices.ts` |
+| Run once for many calls in one frame | `src/components/utils/once-per-frame.ts` |
 | Change a long list, or find its smallest or largest number | `src/shared/large-arrays.ts` |
 | Scroll while the pointer is held near an edge | `AutoScroll` in `src/components/modules/drag/utils/AutoScroll.ts`; where the band starts: `visibleBand` |
 | Find an equal value among many | `equalityKey` in `src/components/utils/object.ts` |

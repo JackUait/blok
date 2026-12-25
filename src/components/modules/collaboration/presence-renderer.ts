@@ -1,5 +1,7 @@
+import { oncePerFrame } from '../../utils/once-per-frame';
+
 import { createAgentMarkerLayer, type AgentMarker } from './agent-marker-layer';
-import { placeAgent } from './agent-placement';
+import { placeAgent, type AgentPlacement } from './agent-placement';
 import {
   ANONYMOUS_LABEL_KEYS,
   assignAnonymousGlyphs,
@@ -16,7 +18,7 @@ import {
 } from './presence';
 import { createAvatarLayer, type AvatarLayer } from './presence-avatars';
 import { createCaretLayer, type CaretLayer, type CaretPeer } from './presence-carets';
-import { readAgentCursor, readAgentField, type RemoteAgent } from './remote-agents';
+import { readAgentCursor, readAgentField, type RemoteAgent, type RemoteAgentCursor } from './remote-agents';
 
 export interface PresenceRendererOptions {
   /**
@@ -72,6 +74,12 @@ export interface PresenceRenderer {
    * with no awareness traffic to ride on.
    */
   reposition(): void;
+  /**
+   * These states just arrived and will be in a later `render`. Costs as much as
+   * the states given, not as the room.
+   * @param states - only the ones that arrived, already selected
+   */
+  hear(states: DrawableState[]): void;
   /**
    * A peer's edit to this block is on its way into the DOM. Their caret stops
    * being carried across local edits until it lands.
@@ -231,15 +239,21 @@ const labelAgents = (
 export const createPresenceRenderer = (options: PresenceRendererOptions): PresenceRenderer => {
   const { host } = options;
 
+  const nearDraw = { run: (): void => undefined };
+  // One pass for all the layers, however many blocks came near.
+  const drawNear = oncePerFrame(() => nearDraw.run());
+
   const carets: CaretLayer = createCaretLayer({
     resolveHolder: options.resolveHolder,
     resolveInputs: options.resolveInputs,
     restAfterMs: options.restAfterMs,
+    onNear: drawNear,
   });
 
   const avatars: AvatarLayer = createAvatarLayer({
     resolveHolder: options.resolveHolder,
     resolveInputs: options.resolveInputs,
+    onNear: drawNear,
   });
 
   // Separate from `carets`: that layer is keyed by client id, and a person and
@@ -249,6 +263,7 @@ export const createPresenceRenderer = (options: PresenceRendererOptions): Presen
     resolveHolder: options.resolveHolder,
     resolveInputs: options.resolveInputs,
     restAfterMs: options.restAfterMs,
+    onNear: drawNear,
   });
   const agentMarkers = createAgentMarkerLayer({ resolveHolder: options.resolveHolder });
 
@@ -268,12 +283,20 @@ export const createPresenceRenderer = (options: PresenceRendererOptions): Presen
       : options.translate('presence.agentFor', { agent: agentName, person: owner.name });
   };
 
+  const placementOf = (cursor: RemoteAgentCursor): AgentPlacement => placeAgent(cursor, {
+    resolveInputs: options.resolveInputs,
+    inputIndexFor: options.resolveAgentInput ?? ((): null => null),
+  });
+
   /**
-   * Draw each peer's `agentCursor`. `selected` and `peers` share indexes.
+   * What to draw for each peer's `agentCursor`. `selected` and `peers` share indexes.
    * @param selected - the states this pass draws
    * @param peers - the same states, made safe
    */
-  const drawAgents = (selected: DrawableState[], peers: DrawablePeer[]): void => {
+  const placeAgents = (
+    selected: DrawableState[],
+    peers: DrawablePeer[]
+  ): { caretPeers: CaretPeer[]; markers: AgentMarker[] } => {
     const caretPeers: CaretPeer[] = [];
     const markers: AgentMarker[] = [];
 
@@ -287,10 +310,7 @@ export const createPresenceRenderer = (options: PresenceRendererOptions): Presen
 
       const name = agentLabel(owner, cursor.name);
       const color = cursor.color ?? agentColorFor(cursor.actorId);
-      const placement = placeAgent(cursor, {
-        resolveInputs: options.resolveInputs,
-        inputIndexFor: options.resolveAgentInput ?? ((): null => null),
-      });
+      const placement = placementOf(cursor);
 
       if (placement.kind === 'caret') {
         caretPeers.push({ clientId: entry.clientId, name, color, caret: placement.caret });
@@ -299,9 +319,23 @@ export const createPresenceRenderer = (options: PresenceRendererOptions): Presen
       }
     });
 
-    agentCarets.render(caretPeers);
-    agentMarkers.render(markers);
+    return { caretPeers, markers };
   };
+
+  /**
+   * Every layer reads before any layer writes: a read after a write makes the
+   * browser lay the page out again, once per person.
+   */
+  const repositionCarets = (): void => {
+    [carets.measure(), agentCarets.measure()].forEach((write) => write());
+  };
+
+  /** Faces too: one of their blocks may have come near the screen. */
+  const redrawAll = (): void => {
+    [avatars.measure(), carets.measure(), agentCarets.measure()].forEach((write) => write());
+  };
+
+  nearDraw.run = redrawAll;
 
   const state = {
     reflow: null as ResizeObserver | null,
@@ -322,10 +356,7 @@ export const createPresenceRenderer = (options: PresenceRendererOptions): Presen
       return;
     }
 
-    state.reflow = new ResizeObserver(() => {
-      carets.reposition();
-      agentCarets.reposition();
-    });
+    state.reflow = new ResizeObserver(redrawAll);
     state.reflow.observe(host);
 
     // A web font swapping in moves every line sideways without changing the
@@ -341,15 +372,13 @@ export const createPresenceRenderer = (options: PresenceRendererOptions): Presen
     const fonts: FontFaceSet | undefined = document.fonts;
 
     if (fonts !== undefined) {
-      state.fontsDone = (): void => {
-        carets.reposition();
-        agentCarets.reposition();
-      };
+      state.fontsDone = repositionCarets;
       fonts.addEventListener('loadingdone', state.fontsDone);
     }
   };
 
   const clear = (): void => {
+    drawNear.cancel();
     carets.clear();
     avatars.clear();
     agentCarets.clear();
@@ -378,9 +407,10 @@ export const createPresenceRenderer = (options: PresenceRendererOptions): Presen
       const selected = selectDrawableStates(states, localClientId);
       const peers = labelAgents(nameTheNameless(selected.map(readPeer), localClientId, options), options);
 
-      avatars.render(peers);
-      carets.render(peers);
-      drawAgents(selected, peers);
+      const { caretPeers, markers } = placeAgents(selected, peers);
+
+      [avatars.measure(peers), carets.measure(peers), agentCarets.measure(caretPeers)].forEach((write) => write());
+      agentMarkers.render(markers);
       watchReflow();
     },
 
@@ -389,8 +419,21 @@ export const createPresenceRenderer = (options: PresenceRendererOptions): Presen
         return;
       }
 
-      carets.reposition();
-      agentCarets.reposition();
+      repositionCarets();
+    },
+
+    hear(states: DrawableState[]): void {
+      if (options.isHidden?.() === true) {
+        return;
+      }
+
+      states.forEach(({ clientId, state: published }) => {
+        const cursor = readAgentCursor(published.agentCursor);
+        const placement = cursor === null ? null : placementOf(cursor);
+
+        carets.hear(clientId, readCaret(published.caret));
+        agentCarets.hear(clientId, placement?.kind === 'caret' ? placement.caret : null);
+      });
     },
 
     // Not gated on `isHidden`: a chromeless editor has no carets drawn, so

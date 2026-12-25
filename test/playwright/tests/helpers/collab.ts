@@ -400,6 +400,8 @@ export interface MountOptions {
   seedsEmptyRoom: boolean;
   /** Display name shown to peers. */
   user?: string;
+  /** The editor's text direction. */
+  direction?: 'ltr' | 'rtl';
 }
 
 /** Pages whose init script is already registered — it survives reloads by itself. */
@@ -445,7 +447,7 @@ export const mountCollabEditor = async (page: Page, options: MountOptions): Prom
   members.add(options.name);
   roomMembers.set(options.doc, members);
 
-  await page.evaluate(async ({ doc, name, seedsEmptyRoom, user }: MountOptions) => {
+  await page.evaluate(async ({ doc, name, seedsEmptyRoom, user, direction }: MountOptions) => {
     const holder = document.createElement('div');
 
     holder.id = name;
@@ -463,6 +465,7 @@ export const mountCollabEditor = async (page: Page, options: MountOptions): Prom
     const editor = new window.Blok({
       holder: name,
       server: '/collab',
+      ...(direction === undefined ? {} : { i18n: { direction } }),
       collaboration: {
         doc,
         user: { name: user ?? name },

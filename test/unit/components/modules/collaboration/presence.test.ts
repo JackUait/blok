@@ -142,8 +142,10 @@ const fakeRenderer = (): PresenceRenderer & {
   renders: Array<{ states: PresenceState[]; localClientId: number | null }>;
   cleared: number;
   repositioned: number;
+  heard: PresenceState[];
 } => {
   const renders: Array<{ states: PresenceState[]; localClientId: number | null }> = [];
+  const heard: PresenceState[] = [];
   const state = { cleared: 0, repositioned: 0 };
 
   return {
@@ -157,6 +159,10 @@ const fakeRenderer = (): PresenceRenderer & {
     // collaboration module to the renderer, and this seam has nothing to say
     // about it.
     remoteEdit: () => {},
+    hear: (states) => {
+      heard.push(...states);
+    },
+    heard,
     clear: () => {
       state.cleared += 1;
     },
@@ -171,6 +177,11 @@ const fakeRenderer = (): PresenceRenderer & {
 };
 
 const started: Presence[] = [];
+
+/** Runs the frame that is waiting, under fake timers. */
+const paint = (): void => {
+  vi.advanceTimersByTime(20);
+};
 
 /**
  * A real Map that counts how many entries a walk pulled out of it, so the cost
@@ -758,6 +769,7 @@ describe('presence — local awareness upkeep', () => {
 
       presence.start();
       seam.join(99, { user: { name: 'Grace' }, blockId: 'block-2' });
+      paint();
 
       const last = renderer.renders.at(-1);
 
@@ -774,8 +786,45 @@ describe('presence — local awareness upkeep', () => {
 
       caret.blockId = 'block-2';
       moveCaret(target);
+      paint();
 
       expect(renderer.renders.length).toBe(before);
+    });
+
+    it('draws a room that talks at once one time, before the next paint', () => {
+      const { seam, renderer, target, presence } = setup({ user: { name: 'Ada' } });
+
+      presence.start();
+
+      const { renders } = renderer;
+      const before = renders.length;
+      const { repositioned } = renderer;
+
+      for (let clientId = 100; clientId < 150; clientId += 1) {
+        seam.join(clientId, { user: { name: `Peer ${clientId}` }, blockId: 'block-2' });
+      }
+      moveCaret(target);
+
+      expect(renders.length).toBe(before);
+
+      paint();
+
+      // The pass over the peers measures every caret, so the local caret's own
+      // re-measure is part of it.
+      expect(renders.length).toBe(before + 1);
+      expect(renders.at(-1)?.states).toHaveLength(MAX_PEERS);
+      expect(renderer.repositioned).toBe(repositioned);
+    });
+
+    it('tells the renderer about the arrived state at once, and about nobody else', () => {
+      const { seam, renderer, presence } = setup({ user: { name: 'Ada' } });
+
+      presence.start();
+      seam.join(98, { user: { name: 'Lin' }, blockId: 'block-1' });
+      renderer.heard.splice(0);
+      seam.join(99, { user: { name: 'Grace' }, blockId: 'block-2' });
+
+      expect(renderer.heard.map(({ clientId }) => clientId)).toEqual([99]);
     });
 
     it('repaints when a disconnect drops every peer, even though that is tagged local', () => {
@@ -783,10 +832,12 @@ describe('presence — local awareness upkeep', () => {
 
       presence.start();
       seam.join(99, { user: { name: 'Grace' }, blockId: 'block-2' });
+      paint();
 
       const before = renderer.renders.length;
 
       seam.dropRemotes();
+      paint();
 
       expect(renderer.renders.length).toBe(before + 1);
       expect(renderer.renders.at(-1)?.states).toEqual([]);
@@ -812,6 +863,7 @@ describe('presence — local awareness upkeep', () => {
       const before = scanned();
 
       notifyRemote();
+      paint();
 
       const walked = scanned() - before;
 
@@ -834,6 +886,7 @@ describe('presence — local awareness upkeep', () => {
 
       presence.start();
       notifyRemote();
+      paint();
 
       expect(renderer.renders.at(-1)?.states).toHaveLength(MAX_PEERS);
     });

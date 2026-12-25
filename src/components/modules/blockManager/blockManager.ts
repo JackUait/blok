@@ -2537,6 +2537,11 @@ export class BlockManager extends Module {
    * Cleans up all the block tools' resources
    */
   public async destroy(): Promise<void> {
+    // An editor whose start failed before prepare() has no blocks and no services.
+    if (this._blocks === null) {
+      return;
+    }
+
     // Unregister keyboard shortcuts
     this.shortcuts.unregister();
 

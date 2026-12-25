@@ -1,4 +1,5 @@
 import {
+  getCurrentInstance,
   inject,
   onBeforeUnmount,
   onMounted,
@@ -22,6 +23,7 @@ import {
 import { BLOK_DEFAULT_CONFIG, mergeBlokDefaults } from './provide-blok';
 import { createBlockPortalRegistry } from './block-portal-registry';
 import { setRegistry, removeRegistry } from './registry-map';
+import { reportError } from './report-error';
 import { takeSnapshot } from './snapshot';
 import { createLiveTools, trackTools, type LiveTools } from './tool-bridge';
 import type { Blok, BlokConfig, LiveHandlers, LooseOutputData, OutputData, TitleConfig } from '@/types';
@@ -40,7 +42,7 @@ type HandlerPresence = Record<keyof LiveHandlers, boolean>;
  */
 const readHandlerPresence = (config: UseBlokConfig): HandlerPresence => ({
   onChange: config.onChange !== undefined,
-  onSave: config.onSave !== undefined,
+  onSave: config.onSave !== undefined || config.onSaveWithKey !== undefined,
   onEnter: config.onEnter !== undefined,
   onSubmit: config.onSubmit !== undefined,
   onBeforeRender: config.onBeforeRender !== undefined,
@@ -49,15 +51,29 @@ const readHandlerPresence = (config: UseBlokConfig): HandlerPresence => ({
 
 /**
  * Callbacks core reads from its config on each use, with no way to replace them
- * later. Core changes behavior when one of the `OPT_IN` ones is set, so those are
+ * later. An `OPT_IN` one turns a core default off just by being set, so those are
  * passed only when the host gave one at creation.
  */
-const ALWAYS_PASSED_CALLBACKS = ['onBeforePaste', 'onThemeChange', 'onContrastChange'] as const satisfies readonly (keyof UseBlokConfig)[];
-const OPT_IN_CALLBACKS = ['onError', 'onImageFailure', 'resolveUser'] as const satisfies readonly (keyof UseBlokConfig)[];
+const ALWAYS_PASSED_CALLBACKS = ['onBeforePaste', 'onError', 'onImageFailure', 'onThemeChange', 'onContrastChange'] as const satisfies readonly (keyof UseBlokConfig)[];
+const OPT_IN_CALLBACKS = ['resolveUser', 'notifier'] as const satisfies readonly (keyof UseBlokConfig)[];
 
 type FixedCallbacks = Required<
   Pick<UseBlokConfig, (typeof ALWAYS_PASSED_CALLBACKS)[number] | (typeof OPT_IN_CALLBACKS)[number]>
 >;
+
+/** What core uses for an option that has no value. */
+const CORE_DEFAULTS = {
+  hideToolbar: false,
+  toolbarPosition: 'left',
+  inlineToolbar: true,
+  theme: 'auto',
+  contrast: 'auto',
+  width: 'narrow',
+} as const satisfies Partial<UseBlokConfig>;
+
+type ResettableOption = keyof typeof CORE_DEFAULTS;
+
+const RESETTABLE_OPTIONS = Object.keys(CORE_DEFAULTS) as ResettableOption[];
 
 /**
  * One editor's link to the host. Destroying an editor delivers its last save
@@ -74,6 +90,10 @@ interface EditorSession {
   handlers: Required<LiveHandlers>;
   /** Which live callbacks the editor has now. */
   presence: HandlerPresence;
+  /** The last `hideControls` it got: core keeps it until told otherwise. */
+  hidesControls: boolean;
+  /** The options that have a value now, so taking one away has to undo it. */
+  readonly sentOptions: Set<ResettableOption>;
   /** Its `tools`, kept in step with the host. */
   tools: LiveTools | null;
 }
@@ -118,6 +138,7 @@ export function useBlok(
   // honors them exactly like `<BlokEditor>`. `inject` must run synchronously in
   // `setup`, hence at the top of the composable.
   const defaults = inject(BLOK_DEFAULT_CONFIG, {});
+  const host = getCurrentInstance();
 
   /** Per-instance config with `provideBlok` defaults merged under it (instance wins). */
   const mergedConfig = (): UseBlokConfig => mergeBlokDefaults(defaults, toValue(config));
@@ -201,17 +222,27 @@ export function useBlok(
       session().latestConfig().onChange?.(...args);
     },
     onSave: (...args: Parameters<NonNullable<UseBlokConfig['onSave']>>): void => {
+      const [data] = args;
+
       // Record the editor's own serialized output as the dedup baseline BEFORE
       // notifying the consumer, so a controlled `update:data -> data` echo
       // content-equals it and never re-renders. A replaced editor's late save
       // says nothing about what the current one shows.
       if (state.session === session()) {
-        const emitted = takeSnapshot(args[0]);
+        const emitted = takeSnapshot(data);
 
         state.lastRenderedData = emitted;
         emittedEcho.record(emitted);
       }
-      session().latestConfig().onSave?.(...args);
+
+      const latest = session().latestConfig();
+
+      // A throwing onSave must not cost the other handler its save.
+      try {
+        latest.onSave?.(...args);
+      } finally {
+        latest.onSaveWithKey?.({ data, recreateKey: session().key });
+      }
     },
     // Forward the return value: it is the "handled" signal the core acts on.
     onEnter: (...args: Parameters<NonNullable<UseBlokConfig['onEnter']>>): boolean | void =>
@@ -230,10 +261,12 @@ export function useBlok(
 
   /**
    * Wrappers for the callbacks core cannot swap. A callback the host took away
-   * after mount answers as if it was never there.
+   * after mount answers as if it was never there. Not `notifier`: core shows
+   * nothing itself once it has one, so the one from creation stays in charge.
    * @param session - the editor's session
+   * @param builtNotifier - the `notifier` the editor is built with
    */
-  const createFixedCallbacks = (session: EditorSession): FixedCallbacks => ({
+  const createFixedCallbacks = (session: EditorSession, builtNotifier: UseBlokConfig['notifier']): FixedCallbacks => ({
     onBeforePaste: (html) => {
       const { onBeforePaste } = session.latestConfig();
 
@@ -244,6 +277,9 @@ export function useBlok(
     },
     onImageFailure: (...args) => session.latestConfig().onImageFailure?.(...args),
     resolveUser: (id) => session.latestConfig().resolveUser?.(id),
+    notifier: (options) => {
+      (session.latestConfig().notifier ?? builtNotifier)?.(options);
+    },
     onThemeChange: (...args) => {
       session.latestConfig().onThemeChange?.(...args);
     },
@@ -266,6 +302,8 @@ export function useBlok(
       },
       handlers: createHandlers(() => session),
       presence: readHandlerPresence(config),
+      hidesControls: normalizeReadOnlyConfig(config.readOnly).hideControls,
+      sentOptions: new Set(RESETTABLE_OPTIONS.filter((key) => config[key] !== undefined)),
       tools: null,
     };
 
@@ -285,6 +323,8 @@ export function useBlok(
     const snapshot = { ...mergeBlokDefaults(toRaw(defaults), toRaw(toValue(config))) } as Record<string, unknown>;
 
     delete snapshot.holder;
+    // Core does not know this key: its save comes through onSave.
+    delete snapshot.onSaveWithKey;
 
     if (snapshot.data !== undefined) {
       snapshot.data = toRaw(snapshot.data);
@@ -343,7 +383,7 @@ export function useBlok(
     snapshot.onBeforeRender = presence.onBeforeRender ? handlers.onBeforeRender : undefined;
     snapshot.onAfterRender = presence.onAfterRender ? handlers.onAfterRender : undefined;
 
-    const fixedCallbacks = createFixedCallbacks(session);
+    const fixedCallbacks = createFixedCallbacks(session, session.config.notifier);
 
     for (const key of ALWAYS_PASSED_CALLBACKS) {
       snapshot[key] = fixedCallbacks[key];
@@ -439,10 +479,8 @@ export function useBlok(
 
   // Reactive prop sync. Each watcher also depends on the editor, so it re-applies
   // once the instance appears (the Vue analog of React's `editor` effect-dep).
-  // `theme`/`width`/`placeholder` guard on `=== undefined` (NOT falsiness) so a
-  // real `placeholder: false` (clear) still propagates.
   // readOnly syncs the full normalized pair: `enabled` always, `hideControls`
-  // only for the object form (`readOnly.set` toggles IN PLACE — see
+  // for the object form and to reset it after that form (`readOnly.set` toggles IN PLACE — see
   // `readOnly.togglesInPlace` — so no recreation is ever needed).
   watch(
     [
@@ -452,68 +490,57 @@ export function useBlok(
       () => typeof mergedConfig().readOnly === 'object',
     ],
     ([ed, readOnlyEnabled, hideControls, isObjectForm]) => {
-      if (ed) {
-        void (isObjectForm ? ed.readOnly.set(readOnlyEnabled, { hideControls }) : ed.readOnly.set(readOnlyEnabled));
+      const { session } = state;
+
+      if (ed && session !== null) {
+        const passesOptions = isObjectForm || session.hidesControls;
+
+        session.hidesControls = hideControls;
+        void (passesOptions ? ed.readOnly.set(readOnlyEnabled, { hideControls }) : ed.readOnly.set(readOnlyEnabled));
       }
     },
     { immediate: true }
   );
 
-  // hideToolbar toggles the hover toolbar and its gutter in place. Coerces
-  // undefined to false (like readOnly) so clearing the option propagates.
-  watch(
-    [currentEditor, () => mergedConfig().hideToolbar],
-    ([ed, hideToolbar]) => {
-      if (ed) {
-        ed.toolbar.setHidden(Boolean(hideToolbar));
-      }
-    },
-    { immediate: true }
-  );
+  /**
+   * Sends one option to the live editor when it changes. An option that was
+   * taken away goes back to the default of core. One that never had a value
+   * sends nothing, so it cannot undo what the host set through the editor.
+   * @param key - the option
+   * @param send - hands the value to the editor
+   */
+  const syncOption = <Key extends ResettableOption>(
+    key: Key,
+    send: (ed: Blok, value: NonNullable<UseBlokConfig[Key]> | (typeof CORE_DEFAULTS)[Key]) => void
+  ): void => {
+    watch(
+      [currentEditor, () => mergedConfig()[key]],
+      ([ed]) => {
+        const sent = state.session?.sentOptions;
+        const value = mergedConfig()[key];
 
-  // toolbarPosition moves the controls between the start/end gutters in place.
-  // Unset stays unset (no call), so an app that never passes the prop keeps
-  // core's own default rather than having it re-asserted on every boot.
-  watch(
-    [currentEditor, () => mergedConfig().toolbarPosition],
-    ([ed, toolbarPosition]) => {
-      if (ed && toolbarPosition !== undefined) {
-        ed.toolbar.setPosition(toolbarPosition);
-      }
-    },
-    { immediate: true }
-  );
+        if (!ed || sent === undefined) {
+          return;
+        }
 
-  watch(
-    [currentEditor, () => mergedConfig().theme],
-    ([ed, theme]) => {
-      if (ed && theme !== undefined) {
-        ed.theme.set(theme);
-      }
-    },
-    { immediate: true }
-  );
+        if (value !== undefined && value !== null) {
+          sent.add(key);
+          send(ed, value);
+        } else if (sent.delete(key)) {
+          send(ed, CORE_DEFAULTS[key]);
+        }
+      },
+      { immediate: true }
+    );
+  };
 
-  watch(
-    [currentEditor, () => mergedConfig().contrast],
-    ([ed, contrast]) => {
-      if (ed && contrast !== undefined) {
-        ed.contrast.set(contrast);
-      }
-    },
-    { immediate: true }
-  );
+  syncOption('hideToolbar', (ed, value) => ed.toolbar.setHidden(value));
+  syncOption('toolbarPosition', (ed, value) => ed.toolbar.setPosition(value));
+  syncOption('theme', (ed, value) => ed.theme.set(value));
+  syncOption('contrast', (ed, value) => ed.contrast.set(value));
+  syncOption('width', (ed, value) => ed.width.set(value));
 
-  watch(
-    [currentEditor, () => mergedConfig().width],
-    ([ed, width]) => {
-      if (ed && width !== undefined) {
-        ed.width.set(width);
-      }
-    },
-    { immediate: true }
-  );
-
+  // Taken away, it keeps the last text: `set(false)` would blank the hint, not restore the default one.
   watch(
     [currentEditor, () => mergedConfig().placeholder],
     ([ed, placeholder]) => {
@@ -531,12 +558,12 @@ export function useBlok(
   watch(
     [currentEditor, () => mergedConfig().style?.tokens],
     ([ed, tokens]) => {
-      if (!ed || tokens === undefined || deepEqual(tokens, appliedTokens.value)) {
+      if (!ed || deepEqual(tokens, appliedTokens.value)) {
         return;
       }
 
-      appliedTokens.value = { ...tokens };
-      ed.tokens.set(tokens);
+      appliedTokens.value = tokens === undefined ? undefined : { ...tokens };
+      ed.tokens.set(tokens ?? {});
     },
     { immediate: true, deep: true }
   );
@@ -588,16 +615,28 @@ export function useBlok(
   watch(
     [currentEditor, () => mergedConfig().inlineToolbar],
     ([ed, inlineToolbar]) => {
-      if (!ed || inlineToolbar === undefined) {
+      const sent = state.session?.sentOptions;
+
+      if (!ed || sent === undefined) {
         return;
       }
 
-      if (appliedInlineToolbar.editor === ed && deepEqual(inlineToolbar, appliedInlineToolbar.value)) {
+      const wasSet = sent.delete('inlineToolbar');
+
+      if (inlineToolbar !== undefined) {
+        sent.add('inlineToolbar');
+      } else if (!wasSet) {
+        return;
+      }
+
+      const next = inlineToolbar ?? CORE_DEFAULTS.inlineToolbar;
+
+      if (appliedInlineToolbar.editor === ed && deepEqual(next, appliedInlineToolbar.value)) {
         return;
       }
 
       // De-proxy: copy an array so no Vue reactive proxy reaches core.
-      const plain = Array.isArray(inlineToolbar) ? [...inlineToolbar] : inlineToolbar;
+      const plain = Array.isArray(next) ? [...next] : next;
 
       appliedInlineToolbar.editor = ed;
       appliedInlineToolbar.value = plain;
@@ -800,7 +839,12 @@ export function useBlok(
               state.lastRenderedData = queued;
             }
           },
-          () => undefined
+          (error: unknown) => {
+            // An editor that is gone rejects because it is gone.
+            if (state.current === ed) {
+              reportError(error, host?.appContext, host?.proxy, 'blok data render');
+            }
+          }
         )
         .then(() => {
           // Clear the in-flight marker once settled, unless a newer render has

@@ -8,6 +8,9 @@ import { useMergedRef } from './use-merged-ref';
 import type { Blok } from '@/types';
 import type { BlokContentProps } from './types';
 
+/** Editors whose hash scroll is done: showing one again must not move the page. */
+const scrolled = new WeakSet();
+
 /**
  * Re-drive the boot-time URL-hash scroll now that the editor's holder is in the
  * document. Reads the current hash, decodes it (falling back to the raw value on
@@ -17,9 +20,10 @@ import type { BlokContentProps } from './types';
  * @param editor - the ready Blok instance whose holder just connected
  */
 function drainDeferredHashScroll(editor: Blok): void {
-  if (typeof window === 'undefined') {
+  if (typeof window === 'undefined' || scrolled.has(editor)) {
     return;
   }
+  scrolled.add(editor);
 
   const raw = window.location.hash.slice(1);
 
@@ -56,7 +60,9 @@ export const BlokContent = forwardRef<HTMLDivElement, BlokContentProps>(
     const setRefs = useMergedRef(containerRef, ref);
 
     useEffect(() => {
-      if (editor === null || containerRef.current === null) {
+      const container = containerRef.current;
+
+      if (editor === null || container === null) {
         return;
       }
 
@@ -66,8 +72,8 @@ export const BlokContent = forwardRef<HTMLDivElement, BlokContentProps>(
         return;
       }
 
-      containerRef.current.appendChild(holder);
-      setContainer(editor, containerRef.current);
+      container.appendChild(holder);
+      setContainer(editor, container);
 
       // The editor rendered its seeded content into this holder while it was
       // still detached from the document, so the boot-time URL-hash scroll —
@@ -78,7 +84,10 @@ export const BlokContent = forwardRef<HTMLDivElement, BlokContentProps>(
       drainDeferredHashScroll(editor);
 
       return (): void => {
-        holder.remove();
+        // Another BlokContent may have taken the holder already.
+        if (holder.parentElement === container) {
+          holder.remove();
+        }
       };
     }, [editor]);
 

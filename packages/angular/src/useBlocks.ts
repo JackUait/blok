@@ -1,5 +1,5 @@
 // packages/angular/src/useBlocks.ts
-import { DestroyRef, effect, inject, signal, type Signal } from '@angular/core';
+import { DestroyRef, effect, inject, signal, untracked, type Signal } from '@angular/core';
 
 import type { Blok } from '@/types';
 import { changeTouchesSubtree, createBlocksApiForEditor, EMPTY_API } from '@bloklabs/core/adapters';
@@ -128,8 +128,10 @@ export function injectBlocks(
       return;
     }
 
+    // Core calls this inside `insert()` and the like, so inside the caller's effect.
+    // A tracked read would run an effect that only writes again on a `within` change.
     const handler = (payload?: unknown): void => {
-      const within = resolveWithin();
+      const within = untracked(resolveWithin);
 
       if (within !== null && !changeTouchesSubtree(ed, payload, within)) {
         return;

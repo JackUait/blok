@@ -24,8 +24,8 @@ import {
   withMarkdownTitle
 } from '../markdown/blocks-to-markdown-core';
 import type { FootnoteSink, InlineBackend, MarkdownDegradation, SerializableBlock, TextEscaper } from '../markdown/blocks-to-markdown-core';
+import { walkBlocks } from './block-walk';
 import { buildDocumentModel } from './document-model';
-import type { ViewBlock } from './document-model';
 import { needsTokenizing, parseInlineFragment } from './html-text';
 
 import type { LooseOutputData, OutputData } from '../../types';
@@ -309,16 +309,12 @@ const flattenDocument = (data: OutputData | LooseOutputData | null | undefined):
   const out: SerializableBlock[] = [];
   const seen = new Set<string>();
 
-  /**
-   * Append one block and its descendants.
-   * @param block - block to append
-   * @param parentId - id of its structural parent
-   * @param indent - parent-chain depth
-   */
-  const visit = (block: ViewBlock, parentId: string | null, indent: number): void => {
+  walkBlocks(model.topLevel, { parentId: null, indent: 0 }, (block, { parentId, indent }: { parentId: string | null; indent: number }) => {
+    const context = { parentId: block.id ?? null, indent: indent + 1 };
+
     if (block.id !== undefined) {
       if (seen.has(block.id)) {
-        return;
+        return { children: [], context };
       }
       seen.add(block.id);
     }
@@ -333,18 +329,8 @@ const flattenDocument = (data: OutputData | LooseOutputData | null | undefined):
       indent,
       ...(unresolvedChildIds.length > 0 ? { unresolvedChildIds } : {}) });
 
-    if (leafPage) {
-      return;
-    }
-
-    for (const child of model.childrenOf(block.id)) {
-      visit(child, block.id ?? null, indent + 1);
-    }
-  };
-
-  for (const block of model.topLevel) {
-    visit(block, null, 0);
-  }
+    return { children: leafPage ? [] : model.childrenOf(block.id), context };
+  });
 
   return out;
 };

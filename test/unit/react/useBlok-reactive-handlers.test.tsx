@@ -161,6 +161,59 @@ describe('useBlok reactive handler presence', () => {
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 
+  it('arms onSave for onSaveWithKey alone, calls the latest one, and clears it with the prop', async () => {
+    const old = vi.fn();
+    const latest = vi.fn();
+    const { rerender } = render(<Harness config={{}} />);
+    const show = async (config: UseBlokConfig): Promise<void> => {
+      rerender(<Harness config={config} />);
+      await act(async () => {
+        await Promise.resolve();
+      });
+    };
+
+    await show({});
+    expect(instances[0].config.onSave).toBeUndefined();
+
+    await show({ onSaveWithKey: old });
+    const { onSave } = appliedHandlers(instances[0]);
+
+    await show({ onSaveWithKey: latest });
+    onSave?.({ blocks: [] }, instances[0] as never);
+    expect(old).not.toHaveBeenCalled();
+    expect(latest.mock.calls).toEqual([[{ data: { blocks: [] }, recreateKey: undefined }]]);
+
+    await show({});
+    expect(instances).toHaveLength(1);
+    expect(instances[0].handlers.set.mock.calls).toEqual([[{ onSave }], [{ onSave: undefined }]]);
+  });
+
+  it('keeps saving on while one of the two save callbacks is left', async () => {
+    const { rerender } = render(<Harness config={{ onSave: vi.fn(), onSaveWithKey: vi.fn() }} />);
+
+    for (const config of [{ onSaveWithKey: vi.fn() }, { onSave: vi.fn() }]) {
+      rerender(<Harness config={config} />);
+      await act(async () => {
+        await Promise.resolve();
+      });
+    }
+
+    expect(typeof instances[0].config.onSave).toBe('function');
+    expect(instances[0].handlers.set).not.toHaveBeenCalled();
+  });
+
+  it('calls onSaveWithKey also when onSave throws', () => {
+    const onSaveWithKey = vi.fn();
+    const onSave = (): void => {
+      throw new Error('host');
+    };
+
+    render(<Harness config={{ onSave, onSaveWithKey }} />);
+
+    expect(() => instances[0].config.onSave?.({ blocks: [] }, instances[0] as never)).toThrow('host');
+    expect(onSaveWithKey).toHaveBeenCalledTimes(1);
+  });
+
   it('does not re-push when presence is unchanged across renders', async () => {
     const onSubmit = vi.fn();
     const { rerender } = render(<Harness config={{ onSubmit }} />);

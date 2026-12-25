@@ -251,6 +251,19 @@ describe('BlokEditor', () => {
     expect(host.hasAttribute('onsave')).toBe(false);
   });
 
+  it('keeps onSaveWithKey off the core config and off the container', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    render(<BlokEditor data-testid="host" onSaveWithKey={vi.fn()} />);
+    await act(async () => { await Promise.resolve(); });
+
+    expect(typeof instances[0]?.config.onSave).toBe('function');
+    expect(instances[0]?.config).not.toHaveProperty('onSaveWithKey');
+    expect(screen.getByTestId('host').hasAttribute('onsavewithkey')).toBe(false);
+    // React warns about an unknown event handler that reaches a div.
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
   it('routes onEnter to the editor config, not onto the container as an attribute', async () => {
     // Typed prop: (event, api) => boolean is accepted by BlokEditor
     const onEnter = vi.fn((_event: KeyboardEvent): boolean => true);

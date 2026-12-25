@@ -132,6 +132,9 @@ export class UI extends Module<UINodes> {
 
   private loading: LoadingController | null = null;
 
+  /** Whether this editor holds a reference to the shared announcer. */
+  private announcerRegistered = false;
+
   /**
    * Handlers for simple event behaviors
    */
@@ -250,6 +253,7 @@ export class UI extends Module<UINodes> {
      * for proper multi-instance cleanup
      */
     registerAnnouncer();
+    this.announcerRegistered = true;
 
     /**
      * Initialize controllers after Blok modules are ready
@@ -436,7 +440,12 @@ export class UI extends Module<UINodes> {
     /**
      * Re-bind on idle to preserve historical behavior when additional nodes appear later.
      */
-    idleCallback(bindListeners, {
+    idleCallback(() => {
+      // destroy() can come first: listeners bound after it are never removed.
+      if (!this.isDestroyed) {
+        bindListeners();
+      }
+    }, {
       timeout: 2000,
     });
   }
@@ -645,7 +654,12 @@ export class UI extends Module<UINodes> {
     this.stopBlockNeighbors = null;
     this.loading?.destroy();
     this.loading = null;
-    this.nodes.holder.innerHTML = '';
+    // Undefined when the editor's start failed before the UI was made.
+    const holder: HTMLElement | undefined = this.nodes.holder;
+
+    if (holder !== undefined) {
+      holder.innerHTML = '';
+    }
 
     this.unbindReadOnlyInsensitiveListeners();
     this.unbindReadOnlySensitiveListeners();
@@ -666,8 +680,11 @@ export class UI extends Module<UINodes> {
     // Remove the per-instance theme token style tag to prevent leaks in SPAs
     this.removeThemeTokenStyleTag();
 
-    // Clean up accessibility announcer
-    destroyAnnouncer();
+    // The count is shared by every editor on the page: give back only what this one took.
+    if (this.announcerRegistered) {
+      this.announcerRegistered = false;
+      destroyAnnouncer();
+    }
   }
 
   /**

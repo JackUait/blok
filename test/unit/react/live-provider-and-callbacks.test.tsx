@@ -87,11 +87,11 @@ describe('callbacks passed to core', () => {
     expect(callFromCore(config, 'onBeforePaste', '<b>x</b>')).toBe('<b>x</b>');
   });
 
-  // Core changes behavior on these being set, so an omitted one must stay off the config.
-  it.each(['onError', 'onImageFailure', 'resolveUser'])('leaves %s off the config when the prop is omitted', async (key) => {
+  // Core changes behavior on it being set, so an omitted one must stay off the config.
+  it('leaves resolveUser off the config when the prop is omitted', async () => {
     render(<BlokEditor />);
 
-    expect((await boot())[key]).toBeUndefined();
+    expect((await boot()).resolveUser).toBeUndefined();
   });
 });
 

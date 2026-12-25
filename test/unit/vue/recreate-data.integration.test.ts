@@ -133,4 +133,61 @@ describe('recreating the editor with the real core', () => {
 
     expect(JSON.stringify(onSave.mock.calls)).toContain('docA edited');
   }, TIMEOUT);
+
+  it('gives a @save listener only the data, also in the last save of the old document', async () => {
+    const id = ref('docA');
+    const onReady = vi.fn();
+    const saves: unknown[][] = [];
+    const wrapper = mount(defineComponent({
+      setup: () => () => h(BlokEditor, {
+        tools,
+        data: doc(id.value),
+        recreateKey: id.value,
+        onReady,
+        onSave: (...args: unknown[]) => { saves.push(args); },
+      }),
+    }), { attachTo: document.body });
+
+    await until(() => expect(onReady).toHaveBeenCalledTimes(1));
+    await settle();
+    type(wrapper, 'docA edited');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    id.value = 'docB';
+    await until(() => expect(onReady).toHaveBeenCalledTimes(2));
+    await settle();
+
+    const last = saves.filter(([data]) => JSON.stringify(data).includes('docA edited'));
+
+    expect(last.map((args) => args.length)).toEqual([1]);
+  }, TIMEOUT);
+
+  it('saves under the old document from a keyed editor with a handler made for one id', async () => {
+    const id = ref('docA');
+    const onReady = vi.fn();
+    const inline: string[] = [];
+    const bound: string[] = [];
+    const saveTo = (target: string) => (data: OutputData): void => {
+      if (JSON.stringify(data).includes('docA edited')) {
+        bound.push(target);
+        inline.push(id.value);
+      }
+    };
+    const wrapper = mount(defineComponent({
+      setup: () => () => h('div', [
+        h(BlokEditor, { key: id.value, tools, data: doc(id.value), onReady, onSave: saveTo(id.value) }),
+      ]),
+    }), { attachTo: document.body });
+
+    await until(() => expect(onReady).toHaveBeenCalledTimes(1));
+    await settle();
+    type(wrapper, 'docA edited');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    id.value = 'docB';
+    await until(() => expect(onReady).toHaveBeenCalledTimes(2));
+    await settle();
+
+    expect(bound).toEqual(['docA']);
+    // Reading the ref late is the mistake the README warns about.
+    expect(inline).toEqual(['docB']);
+  }, TIMEOUT);
 });

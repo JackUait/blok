@@ -55,7 +55,8 @@ import { renderLatex } from '../../shared/katex';
 import { renderMermaid } from './mermaid-loader';
 import { tokenizePrism, isHighlightable } from './prism-loader';
 import { LineGroups } from './line-groups';
-import { applyPrismHighlight, disposePrismStyles } from './prism-applier';
+import { applyPrismHighlight } from './prism-applier';
+import { releasePrismStyles, retainPrismStyles } from './prism-users';
 import {
   buildLanguagePickerItems as buildPickerItems,
   loadLanguageLogos,
@@ -1270,6 +1271,7 @@ export class CodeTool implements BlockTool {
       this._highlightCleanup = null;
     }
 
+    retainPrismStyles(this);
     this._highlightCleanup = applyPrismHighlight(this._dom.codeElement, html, lang, (next) => this.lineGroups?.write(next));
     this._highlightedLang = lang;
 
@@ -1394,7 +1396,7 @@ export class CodeTool implements BlockTool {
     }
     this._highlightedLang = null;
 
-    disposePrismStyles();
+    releasePrismStyles(this);
 
     if (this._highlightRafId !== null) {
       cancelAnimationFrame(this._highlightRafId);

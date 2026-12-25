@@ -19,7 +19,7 @@ import { applyBlockMigration } from '../../migration/block-migrations';
 import { announce } from '../../utils/announcer';
 import { prefersReducedMotion } from '../../utils/reduced-motion';
 import { childrenIn } from '../../utils/block-structure';
-import { cloneOutputBlocks } from '../../utils/clone-output-blocks';
+import { cloneOutputBlocks, copyHostData } from '../../utils/clone-output-blocks';
 import { normalizeTableChildParents } from '../../utils/data-model-transform';
 import { withUniqueBlockIds } from '../../utils/unique-block-ids';
 import { equalsOutputData, normalizeOutputBlocks } from '../../../shared/output-data';
@@ -40,6 +40,14 @@ import { logLabeled } from './../../utils';
 export class BlocksAPI extends Module {
   /** Where the open `transactWithoutCapture` scope's data comes from, if it has a source. */
   private derivedFrom: DerivedSource | null = null;
+
+  /** Blocks of `composeBlockData` that still wait for their `rendered()` or `save()`. */
+  private readonly probes = new Set<Block>();
+
+  /** Frees the probes whose frame did not come before the editor went away. */
+  public destroy(): void {
+    this.probes.forEach((probe) => this.freeProbe(probe));
+  }
 
   /**
    * Available methods
@@ -618,7 +626,7 @@ export class BlocksAPI extends Module {
       index,
       needToFocus,
       replace,
-      tunes,
+      tunes: copyHostData(tunes),
       origin,
       inferParent: true,
       ...(typeof parentId === 'string' && { parentId }),
@@ -703,7 +711,7 @@ export class BlocksAPI extends Module {
       tool: type,
       data: data === undefined ? data : this.hostBlockDataForTool(type ?? this.config.defaultBlock ?? 'paragraph', data),
       needToFocus: focus,
-      tunes,
+      tunes: copyHostData(tunes),
       origin,
       placement: { parentId: null, afterId: placement.afterId },
     });
@@ -753,15 +761,36 @@ export class BlocksAPI extends Module {
       readOnly: true,
       data: {},
       tunesData: {},
-      // OFF-TREE probe: this Block is never inserted, never destroyed, yet it
-      // still runs render() and (a frame later) rendered(). Labelling it lets a
+      // OFF-TREE probe: this Block is never inserted, yet it still runs
+      // render() and (a frame later) rendered(). Labelling it lets a
       // container tool bail instead of seeding children into a document its
       // block is not even part of.
       origin: 'probe',
     });
+    const data = block.data;
 
-    return block.data;
+    this.probes.add(block);
+    // destroy() cancels a queued rendered(), so it has to wait for `ready`.
+    void Promise.allSettled([block.ready, data]).then(() => this.freeProbe(block));
+
+    return data;
   };
+
+  /**
+   * Only destroy(): the tool's removed() means that a user took the block out.
+   * @param probe - a block of `composeBlockData`
+   */
+  private freeProbe(probe: Block): void {
+    if (!this.probes.delete(probe)) {
+      return;
+    }
+
+    try {
+      probe.destroy();
+    } catch (error) {
+      logLabeled(`${probe.name}: destroy() of a composed block threw`, 'warn', error);
+    }
+  }
 
   /**
    * Updates block data by id
@@ -784,7 +813,7 @@ export class BlocksAPI extends Module {
     if (derivedFrom === undefined) {
       this.Blok.YjsManager.beginApiCall();
     }
-    const updatedBlock = await BlockManager.update(block, data === undefined ? data : this.hostDataForTool(block.name, data), tunes, derivedFrom, undefined, untracked);
+    const updatedBlock = await BlockManager.update(block, data === undefined ? data : this.hostDataForTool(block.name, data), copyHostData(tunes), derivedFrom, undefined, untracked);
 
     return new BlockAPI(updatedBlock, this.Blok.API);
   };
@@ -868,7 +897,7 @@ export class BlocksAPI extends Module {
         id,
         tool,
         data: this.hostBlockDataForTool(tool, data),
-        tunes,
+        tunes: copyHostData(tunes),
         parentId: parent,
         contentIds: content,
         lastEditedAt,
@@ -924,7 +953,13 @@ export class BlocksAPI extends Module {
     }
 
     const data = childData === undefined ? childData : this.hostBlockDataForTool(toolName ?? this.config.defaultBlock ?? 'paragraph', childData);
-    const newBlock = this.Blok.BlockManager.insertInsideParent(parentId, insertIndex, data, toolName, options);
+    const newBlock = this.Blok.BlockManager.insertInsideParent(
+      parentId,
+      insertIndex,
+      data,
+      toolName,
+      options?.tunes === undefined ? options : { ...options, tunes: copyHostData(options.tunes) }
+    );
 
     // NOTE: Do NOT call stopCapturing in a trailing microtask. Late
     // mutation-observer writes from deferred DOM callbacks belong to this
@@ -1111,9 +1146,9 @@ export class BlocksAPI extends Module {
       // Both halves are written to the Yjs document as given, before any factory runs.
       const newBlock = this.Blok.BlockManager.splitBlockWithData(
         currentBlockId,
-        currentBlockName === undefined ? currentBlockData : this.richTextToHtml(currentBlockName, currentBlockData),
+        copyHostData(currentBlockName === undefined ? currentBlockData : this.richTextToHtml(currentBlockName, currentBlockData)),
         newBlockType,
-        this.richTextToHtml(newBlockType, newBlockData),
+        copyHostData(this.richTextToHtml(newBlockType, newBlockData)),
         insertIndex
       );
 

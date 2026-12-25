@@ -523,8 +523,7 @@ export const StepsTool = createAngularBlock<{ title: string }>({
   },
 };
 
-// Inline (selection) tools authored as components. Vue and Angular ship no
-// inline-tool factory, so the section renders for these two only.
+// Inline (selection) tools authored as components. Vanilla has no factory to show.
 const INLINE_TOOL_AUTHORING_CODE: Partial<Record<string, AuthoringSnippet>> = {
   react: {
     language: 'tsx',
@@ -573,6 +572,8 @@ export const TextColor = createReactInlineTool({
       {PALETTE.map((color) => <Swatch key={color} color={color} />)}
     </ColorMenu>
   ),
+  // The swatches set the mark. Without this, the click also toggles the mark off.
+  surround: () => undefined,
   mark: colorMark,
 });
 
@@ -580,6 +581,61 @@ export const TextColor = createReactInlineTool({
 // mark derivation, and both receive the editor api as a second argument:
 //   surround: (range, api) => api?.marks.toggle(colorMark, { color: '#d97706' }),
 //   checkState: (selection, api) => api?.marks.has(colorMark) ?? false,
+
+// Register like any tool: tools: { highlight: Highlight, textColor: TextColor }`,
+  },
+  vue: {
+    language: 'typescript',
+    code: `import { defineComponent, h } from 'vue';
+import { createVueInlineTool, useInlineTool } from '@bloklabs/vue';
+import HighlightIcon from './HighlightIcon.vue';
+
+// A single-class toggle is just a mark spec. surround (toggle), checkState
+// (whole-range coverage) and sanitize are all derived from it, running
+// through the editor's range-aware mark engine (api.marks).
+export const Highlight = createVueInlineTool({
+  type: 'highlight',
+  title: 'Highlight',
+  // i18n: the toolbar label resolves via toolNames.highlight in your
+  // i18n.messages.
+  titleKey: 'highlight',
+  shortcut: 'CMD+SHIFT+H',
+  // Draws the toolbar icon. Read \`active.value\` inside the render function.
+  setup: ({ active }) => () => h(HighlightIcon, { active: active.value }),
+  mark: { tag: 'span', className: 'my-highlight' },
+});
+
+const PALETTE = ['#d97706', '#2563eb'];
+
+// Live active state, the tool config, the editor api, and the spec's mark
+// operations bound to the live selection. Nested components can call it too.
+const ColorMenu = defineComponent(() => {
+  const { active, mark } = useInlineTool<Record<string, never>, { color: string }>();
+
+  return () =>
+    h('span', { class: ['color-menu', { active: active.value }] }, PALETTE.map((color) =>
+      h('button', {
+        key: color,
+        'aria-label': color,
+        style: { background: color },
+        onClick: () => mark?.apply({ color }),
+      })
+    ));
+});
+
+// Function-form values are excluded from the mark's identity, so a color
+// picker is one mark updating in place — not N mutually-cancelling marks.
+export const TextColor = createVueInlineTool({
+  type: 'textColor',
+  titleKey: 'textColor',
+  setup: () => () => h(ColorMenu),
+  // The swatches set the mark. Without this, the click also toggles the mark off.
+  surround: () => undefined,
+  mark: {
+    tag: 'mark',
+    style: { color: (state: { color: string }) => state.color },
+  },
+});
 
 // Register like any tool: tools: { highlight: Highlight, textColor: TextColor }`,
   },
@@ -632,6 +688,73 @@ export const Highlight = createSvelteInlineTool({
 // Function-form values are excluded from the mark's identity, so a color
 // picker is one mark updating in place — not N mutually-cancelling marks.
 export const TextColor = createSvelteInlineTool({
+  type: 'textColor',
+  titleKey: 'textColor',
+  component: ColorMenu,
+  // The swatches set the mark. Without this, the click also toggles the mark off.
+  surround: () => undefined,
+  mark: {
+    tag: 'mark',
+    style: { color: (state: { color: string }) => state.color },
+  },
+});
+
+// Register like any tool: tools: { highlight: Highlight, textColor: TextColor }`,
+  },
+  angular: {
+    language: 'typescript',
+    code: `import { Component } from '@angular/core';
+import { createAngularInlineTool, injectInlineTool } from '@bloklabs/angular';
+
+// The toolbar icon is a standalone component. \`active\` is a signal.
+@Component({
+  selector: 'app-highlight-icon',
+  standalone: true,
+  template: \`<span [class.active]="tool.active()">H</span>\`,
+})
+export class HighlightIcon {
+  readonly tool = injectInlineTool();
+}
+
+// A single-class toggle is just a mark spec. surround (toggle), checkState
+// (whole-range coverage) and sanitize are all derived from it, running
+// through the editor's range-aware mark engine (api.marks).
+export const Highlight = createAngularInlineTool({
+  type: 'highlight',
+  title: 'Highlight',
+  // i18n: the toolbar label resolves via toolNames.highlight in your
+  // i18n.messages.
+  titleKey: 'highlight',
+  shortcut: 'CMD+SHIFT+H',
+  component: HighlightIcon,
+  mark: { tag: 'span', className: 'my-highlight' },
+});
+
+// Live active state, the tool config, the editor api, and the spec's mark
+// operations bound to the live selection. Nested components can call it too.
+@Component({
+  selector: 'app-color-menu',
+  standalone: true,
+  template: \`
+    <span class="color-menu" [class.active]="tool.active()">
+      @for (color of palette; track color) {
+        <button
+          [attr.aria-label]="color"
+          [style.background]="color"
+          (click)="tool.mark?.apply({ color: color })"
+        ></button>
+      }
+    </span>
+  \`,
+})
+export class ColorMenu {
+  readonly tool = injectInlineTool<Record<string, never>, { color: string }>();
+  readonly palette = ['#d97706', '#2563eb'];
+}
+
+// Function-form values are excluded from the mark's identity, so a color
+// picker is one mark updating in place — not N mutually-cancelling marks.
+export const TextColor = createAngularInlineTool({
   type: 'textColor',
   titleKey: 'textColor',
   component: ColorMenu,
@@ -736,7 +859,7 @@ export const HowToCustomToolContent: React.FC = () => {
         );
       })()}
 
-      {/* Inline tool authoring — react and svelte only */}
+      {/* Inline tool authoring — adapters only */}
       {(() => {
         const snippet = INLINE_TOOL_AUTHORING_CODE[framework];
         if (snippet === undefined) {

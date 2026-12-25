@@ -10,6 +10,7 @@
  */
 import type { LooseOutputData, OutputBlockData, OutputData } from '../../types';
 import { orderByContent } from '../shared/content-order';
+import { ownEntry } from '../shared/own-entry';
 import { isAnnotationType } from '../shared/annotation-blocks';
 import { viewBlocksToHtml } from './rich-text-input';
 import {
@@ -399,13 +400,18 @@ const hoistTabsStrays = (topLevel: ViewBlock[], children: Map<string, ViewBlock[
  * @param byId - blocks by id
  */
 const dropAnnotations = (topLevel: ViewBlock[], children: Map<string, ViewBlock[]>, byId: Map<string, ViewBlock>): void => {
-  const drop = (block: ViewBlock): void => {
-    if (block.id === undefined) return;
-    const below = children.get(block.id) ?? [];
+  const drop = (root: ViewBlock): void => {
+    const pending = [root];
 
-    children.delete(block.id);
-    byId.delete(block.id);
-    below.forEach(drop);
+    // for...of also visits blocks pushed during the loop.
+    for (const block of pending) {
+      if (block.id === undefined) continue;
+      const below = children.get(block.id) ?? [];
+
+      children.delete(block.id);
+      byId.delete(block.id);
+      below.forEach((child) => pending.push(child));
+    }
   };
   const keep = (list: ViewBlock[]): ViewBlock[] => list.filter((block) => {
     if (!isAnnotationType(block.type)) return true;
@@ -420,13 +426,19 @@ const dropAnnotations = (topLevel: ViewBlock[], children: Map<string, ViewBlock[
   }
 };
 
+/** Legacy types the view reads as another type. The rest keep their name and get their current shape. */
+export const isRenamedType = (block: ViewBlock): boolean =>
+  block.type === 'checklist' || withCurrentShape(block).type !== block.type;
+
 /**
  * Build the document model for one render run.
  * @param input - saved document, tolerant of the loose wire shape and nullish input
+ * @param options - `renderers`: the host's own block renderers. A legacy block
+ * whose saved type has one keeps its type and data, or that renderer is never found.
  */
 export const buildDocumentModel = (
   input: OutputData | LooseOutputData | null | undefined,
-  options: { content?: boolean } = {}
+  options: { content?: boolean; renderers?: Record<string, unknown> } = {}
 ): DocumentModel => {
   const rawBlocks: unknown[] = Array.isArray(input?.blocks) ? viewBlocksToHtml(input.blocks as OutputBlockData[]) : [];
 
@@ -479,7 +491,8 @@ export const buildDocumentModel = (
     }
 
     const parentId = nestedParentId ?? parentIdOf(raw);
-    const group = legacyItemGroup(normalized);
+    const keepsSavedShape = ownEntry(options.renderers ?? {}, normalized.type) !== undefined && isRenamedType(normalized);
+    const group = keepsSavedShape ? null : legacyItemGroup(normalized);
 
     /** A list block that is only a wrapper for its items IS those items. */
     if (group !== null) {
@@ -494,8 +507,9 @@ export const buildDocumentModel = (
       return;
     }
 
-    const children = legacyChildren(normalized);
-    const block = withCurrentShape(withLegacyEmbedSource(normalized));
+    // A kept block still holds its title and items as data. Only a body is made of blocks.
+    const children = keepsSavedShape && !LEGACY_BODY_TYPES.has(normalized.type) ? [] : legacyChildren(normalized);
+    const block = keepsSavedShape ? normalized : withCurrentShape(withLegacyEmbedSource(normalized));
 
     /**
      * Anything that came out of a legacy container needs an id even when it has
@@ -545,33 +559,42 @@ export const buildDocumentModel = (
 
   const claimedParent = new Map<string, string>();
 
+  /** A block above each id already walked, so a long chain is not walked again. */
+  const shortcuts = new Map<string, string>();
+
   /**
-   * Whether making `parentId` the parent of `childId` would close a loop —
-   * two containers each naming the other in `content[]` is enough to hang the
-   * renderer's descent.
-   * @param childId - the block being claimed
-   * @param parentId - the container claiming it
-   * @param seen - ancestors already walked, guarding a pre-existing loop
+   * The last block up the parent chain of `id`. A loop of explicit parents
+   * has no top; any block of the loop is returned.
+   * @param id - block to start from
    */
-  const wouldCycle = (childId: string, parentId: string, seen: Set<string> = new Set()): boolean => {
-    if (parentId === childId) {
-      return true;
+  const topOf = (id: string): string => {
+    const path = new Set([id]);
+
+    // for...of also visits ids added during the loop, and a Set adds each once.
+    for (const at of path) {
+      const next = shortcuts.get(at) ?? explicitParent.get(at) ?? claimedParent.get(at);
+
+      if (next !== undefined) {
+        path.add(next);
+      }
     }
 
-    if (seen.has(parentId)) {
-      return false;
-    }
+    const top = [...path][path.size - 1];
 
-    seen.add(parentId);
+    path.forEach((at) => {
+      if (at !== top) {
+        shortcuts.set(at, top);
+      }
+    });
 
-    const next = explicitParent.get(parentId) ?? claimedParent.get(parentId);
-
-    return next !== undefined && wouldCycle(childId, next, seen);
+    return top;
   };
 
   /**
    * Give `childId` to the container that names it, unless something better
-   * already owns it or the edge is unusable.
+   * already owns it or the edge would close a loop: two containers naming each
+   * other in `content[]` would hang the renderer's descent. A claimable child
+   * has no parent yet, so it is above `parentId` only as its top.
    * @param parentId - the container naming the child in its `content[]`
    * @param childId - the named child
    */
@@ -579,7 +602,7 @@ export const buildDocumentModel = (
     const claimable = byId.has(childId)
       && !explicitParent.has(childId)
       && !claimedParent.has(childId)
-      && !wouldCycle(childId, parentId);
+      && topOf(parentId) !== childId;
 
     if (claimable) {
       claimedParent.set(childId, parentId);

@@ -15,6 +15,7 @@ import {
   effect,
   inject,
   signal,
+  type DoCheck,
   type OnChanges,
   type OnDestroy,
 } from '@angular/core';
@@ -24,7 +25,8 @@ import { isPlatformBrowser } from '@angular/common';
 import { Blok as BlokRuntime, type Blok, type LiveHandlers } from '@bloklabs/core';
 import { bindLatestHooks, diffLiveHandlers, LIVE_OPTION_KEYS, LiveOptionSync, readLiveOptions } from './live-options';
 import { BLOK_DEFAULT_CONFIG, mergeBlokDefaults } from './provide-blok';
-import type { BlokAngularConfig } from './types';
+import { emitToHandlers, SaveEmitter } from './save-emitter';
+import type { BlokAngularConfig, SavedWithKey } from './types';
 import { createBlockPortalRegistry, type BlockPortalRegistry } from './block-portal-registry';
 import { LiveTools } from './live-tools';
 import { removeRegistry, setRegistry } from './registry-map';
@@ -44,6 +46,13 @@ const constructedConfigs = new WeakMap<WeakKey, Partial<BlokAngularConfig>>();
  */
 export function getConstructedConfig(editor: WeakKey): Partial<BlokAngularConfig> {
   return constructedConfigs.get(editor) ?? {};
+}
+
+/** What one editor's hooks read. */
+interface LiveEditor {
+  config: Partial<BlokAngularConfig>;
+  /** Stable, so a new host `onSave` needs no new handler. */
+  readonly onSave: NonNullable<LiveHandlers['onSave']>;
 }
 
 /**
@@ -68,7 +77,7 @@ export function getConstructedConfig(editor: WeakKey): Partial<BlokAngularConfig
   selector: '[blokContent]',
   standalone: true,
 })
-export class BlokContentDirective implements OnChanges, OnDestroy {
+export class BlokContentDirective implements OnChanges, DoCheck, OnDestroy {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly ngZone = inject(NgZone);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -121,6 +130,17 @@ export class BlokContentDirective implements OnChanges, OnDestroy {
   /** Emits the live Blok instance once it is ready, after `instance` is populated. */
   @Output() readonly ready = new EventEmitter<Blok>();
 
+  /**
+   * Fires with every save and names the `recreateKey` of the editor that made
+   * it. `onSave` in `[config]` is called too, first.
+   */
+  @Output() readonly saveWithKey: EventEmitter<SavedWithKey> = new SaveEmitter<SavedWithKey>();
+
+  /** `saveWithKey.observed` as a signal, for the config sync. */
+  private readonly savesWithKey = signal(false);
+  /** Listeners read at destroy, for a last save that comes after Angular removed them. */
+  private savedListenersAtDestroy: Array<(saved: SavedWithKey) => void> | null = null;
+
   /** The live Blok instance, or null before `isReady` resolves / after destroy. */
   readonly instance = signal<Blok | null>(null);
 
@@ -131,7 +151,7 @@ export class BlokContentDirective implements OnChanges, OnDestroy {
   private currentKey: unknown;
   private rebuildDue = false;
   /** The config the current editor's hooks read. A replaced editor keeps its last one. */
-  private live: { config: Partial<BlokAngularConfig> } = { config: {} };
+  private live: LiveEditor = this.createLive({}, undefined);
 
   private tools: LiveTools | null = null;
 
@@ -180,6 +200,43 @@ export class BlokContentDirective implements OnChanges, OnDestroy {
     this.live.config = this.mergedConfig();
   }
 
+  ngDoCheck(): void {
+    this.savesWithKey.set(this.saveWithKey.observed);
+  }
+
+  private createLive(config: Partial<BlokAngularConfig>, recreateKey: unknown): LiveEditor {
+    const live: LiveEditor = {
+      config,
+      onSave: (data, api) => {
+        // A throwing onSave must not cost the other handler its save.
+        try {
+          live.config.onSave?.(data, api);
+        } finally {
+          this.emitSaved({ data, recreateKey });
+        }
+      },
+    };
+
+    return live;
+  }
+
+  private emitSaved(saved: SavedWithKey): void {
+    const listeners = this.savedListenersAtDestroy;
+
+    this.ngZone.run(() => {
+      if (listeners === null) {
+        this.saveWithKey.emit(saved);
+      } else {
+        emitToHandlers(listeners, saved);
+      }
+    });
+  }
+
+  /** The host's `onSave` as it is, unless `(saveWithKey)` listens too. */
+  private wiredConfig({ config, onSave }: LiveEditor): Partial<BlokAngularConfig> {
+    return this.saveWithKey.observed ? { ...config, onSave } : config;
+  }
+
   private rebuildIfDue(): void {
     if (!this.rebuildDue || this.destroyed) {
       return;
@@ -205,6 +262,8 @@ export class BlokContentDirective implements OnChanges, OnDestroy {
       const editor = this.instance();
       const config = this.mergedConfig();
 
+      // Only makes this effect run again.
+      this.savesWithKey();
       if (editor === null || this.rebuildDue) {
         return;
       }
@@ -221,9 +280,10 @@ export class BlokContentDirective implements OnChanges, OnDestroy {
 
       LIVE_OPTION_KEYS.forEach((key) => state.options?.sync(key, options[key]));
 
-      const handlers = diffLiveHandlers(config, state.handlers);
+      const wired = this.wiredConfig(this.live);
+      const handlers = diffLiveHandlers(wired, state.handlers);
 
-      state.handlers = config;
+      state.handlers = wired;
       if (handlers !== null) {
         editor.handlers.set(handlers);
       }
@@ -240,7 +300,8 @@ export class BlokContentDirective implements OnChanges, OnDestroy {
     this.registry?.destroyAll();
 
     const merged = this.mergedConfig();
-    const live = { config: merged };
+    const live = this.createLive(merged, this.currentKey);
+    const wired = this.wiredConfig(live);
 
     this.live = live;
     this.builtKey.set(this.currentKey);
@@ -262,7 +323,7 @@ export class BlokContentDirective implements OnChanges, OnDestroy {
     this.registry = registry;
     this.tools = new LiveTools(merged.tools, registry, () => live.config.tools);
     const constructed: Partial<BlokAngularConfig> = {
-      ...merged,
+      ...wired,
       ...bindLatestHooks(merged, () => live.config),
       tools: this.tools.constructed,
     };
@@ -278,7 +339,7 @@ export class BlokContentDirective implements OnChanges, OnDestroy {
     );
 
     this.current = blok;
-    constructedConfigs.set(blok, merged);
+    constructedConfigs.set(blok, wired);
     setRegistry(blok, registry);
 
     void blok.isReady.then(() =>
@@ -314,6 +375,7 @@ export class BlokContentDirective implements OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.savedListenersAtDestroy = this.saveWithKey instanceof SaveEmitter ? this.saveWithKey.liveHandlers() : [];
     this.registry?.destroyAll();
 
     if (this.current !== null) {

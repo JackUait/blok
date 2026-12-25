@@ -4,7 +4,7 @@ import { mount, flushPromises } from '@vue/test-utils';
 
 vi.mock('../../../src/blok', async () => await import('./mock-blok'));
 
-import { blokRegistry } from './mock-blok';
+import { blokRegistry, lastBlok } from './mock-blok';
 import { useBlok } from '../../../packages/vue/src/useBlok';
 import { BlokEditor } from '../../../packages/vue/src/BlokEditor';
 import type { UseBlokConfig } from '../../../packages/vue/src/types';
@@ -99,6 +99,30 @@ describe('useBlok reactive props', () => {
     expect(instance.toolbar.setHidden).toHaveBeenLastCalledWith(false);
 
     expect(blokRegistry.instances).toHaveLength(1);
+  });
+
+  it('shows the controls again when readOnly goes from hideControls to a plain true', async () => {
+    const { config } = await mountReady({ readOnly: { hideControls: true } });
+
+    config.readOnly = true;
+    await nextTick();
+
+    // Without the option core keeps the last hideControls it got.
+    expect(lastBlok().readOnly.set).toHaveBeenLastCalledWith(true, { hideControls: false });
+  });
+
+  it('leaves hideToolbar alone until it is set, and shows the toolbar once it is unset again', async () => {
+    const { config } = await mountReady({});
+    const { setHidden } = lastBlok().toolbar;
+
+    expect(setHidden).not.toHaveBeenCalled();
+
+    config.hideToolbar = true;
+    await nextTick();
+    config.hideToolbar = undefined;
+    await nextTick();
+
+    expect(setHidden.mock.calls).toEqual([[true], [false]]);
   });
 
   it('syncs toolbarPosition via toolbar.setPosition without recreation', async () => {

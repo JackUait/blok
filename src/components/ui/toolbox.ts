@@ -396,8 +396,8 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
   /** Where the last picks are kept; null turns the suggested group off. */
   private readonly recentsKey: string | null;
 
-  /** A pick changed the suggested group since the menu was built. */
-  private suggestionsOutdated = false;
+  /** Entries a suggested group can show. Empty when the menu has no groups. */
+  private suggestableNames = new Set<string>();
 
   /** Whether the block the menu opened in can be turned into another type. */
   private canTurnIntoHere = false;
@@ -1118,7 +1118,6 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
         onActivate: (): void => {
           if (this.recentsKey !== null) {
             recordRecentEntry(this.recentsKey, name);
-            this.suggestionsOutdated = true;
           }
           void this.toolButtonActivated(tool.name, toolboxItem.data);
         },
@@ -1189,6 +1188,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     this.turnIntoEntryNames = turnIntoNames;
     this.searchOnlyEntries = searchOnlyEntries;
     this.suggestedEntries = [];
+    this.suggestableNames = new Set();
 
     /**
      * Sectioning is opt-in per entry: with no declared sections the toolbox
@@ -1234,7 +1234,6 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     }
 
     this._toolboxItemsToBeDisplayed = result;
-    this.suggestionsOutdated = false;
 
     return result;
   }
@@ -1311,9 +1310,9 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
    * @param entries - flat toolbox entries
    */
   private buildSuggestedItems(entries: SectionedToolboxEntry[]): PopoverItemParams[] {
-    const picked = (this.recentsKey === null ? [] : recentEntryNames(this.recentsKey))
-      .flatMap((recent) => entries.find(({ name }) => name === recent) ?? [])
-      .slice(0, Toolbox.SUGGESTED_LIMIT);
+    this.suggestableNames = new Set(entries.map(({ name }) => name));
+
+    const picked = this.lastPicks().flatMap((recent) => entries.find(({ name }) => name === recent) ?? []);
 
     if (picked.length === 0) {
       return [];
@@ -1337,18 +1336,28 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     ];
   }
 
+  /** The picks this menu can show, newest first. */
+  private lastPicks(): string[] {
+    return this.recentsKey === null
+      ? []
+      : recentEntryNames(this.recentsKey).filter((name) => this.suggestableNames.has(name)).slice(0, Toolbox.SUGGESTED_LIMIT);
+  }
+
   /**
-   * Rebuilds the closed menu after a pick, when the browser is idle.
+   * Rebuilds the closed menu when the browser is idle, if the last picks
+   * changed, here or in another editor.
    */
   private refreshSuggestions(): void {
-    if (!this.suggestionsOutdated) {
+    if (this.recentsKey === null) {
       return;
     }
 
     // Later than the longest closing motion, which a rebuild would cut off.
     setTimeout(() => {
       whenIdle(() => {
-        if (!this.suggestionsOutdated || this.opened || this.popover === null) {
+        const shown = this.suggestedEntries.map(({ name }) => name.slice('suggested-'.length));
+
+        if (this.opened || this.popover === null || this.lastPicks().join() === shown.join()) {
           return;
         }
 

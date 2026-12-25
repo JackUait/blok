@@ -3666,6 +3666,86 @@ describe('Toolbox', () => {
         }
       });
 
+      it('does not build the menu again when the order stays the same', () => {
+        localStorage.setItem('blok-recent-blocks', '["image"]');
+        vi.useFakeTimers();
+        try {
+          const toolbox = build();
+          const before = lastPopoverItems.value;
+
+          toolbox.open();
+          pick('suggested-image');
+          toolbox.close();
+          vi.advanceTimersByTime(1000);
+          expect(lastPopoverItems.value).toBe(before);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+      it('takes over a pick made in another editor once its own menu closes', () => {
+        vi.useFakeTimers();
+        try {
+          const toolbox = build();
+
+          toolbox.open();
+          localStorage.setItem('blok-recent-blocks', '["code"]');
+          toolbox.close();
+          vi.advanceTimersByTime(1000);
+          expect(names()).toContain('suggested-code');
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+      it('leaves a menu without groups alone', () => {
+        vi.useFakeTimers();
+        try {
+          const toolbox = new Toolbox({
+            api: mocks.api,
+            tools: createToolsCollection([['image', insertable('image', { title: 'Image', icon: svg })]]),
+            i18nLabels,
+            i18n: mockI18n,
+          });
+          const before = lastPopoverItems.value;
+
+          toolbox.open();
+          pick('image');
+          toolbox.close();
+          vi.advanceTimersByTime(1000);
+          expect(lastPopoverItems.value).toBe(before);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+      it('inserts the same block, with its data', () => {
+        localStorage.setItem('blok-recent-blocks', '["header-2"]');
+        const toolbox = new Toolbox({
+          api: mocks.api,
+          tools: createToolsCollection([['header', insertable('header', [
+            { title: 'Heading 1', icon: svg, name: 'header-1', section: 'basic', data: { level: 1 } },
+            { title: 'Heading 2', icon: svg, name: 'header-2', section: 'basic', data: { level: 2 } },
+          ])]]),
+          i18nLabels,
+          i18n: mockI18n,
+        });
+        const inserted = vi.spyOn(toolbox, 'toolButtonActivated').mockResolvedValue(undefined);
+
+        pick('suggested-header-2');
+        expect(inserted).toHaveBeenCalledWith('header', { level: 2 });
+      });
+
+      it('has no line above it; the group below it has one', () => {
+        localStorage.setItem('blok-recent-blocks', '["image"]');
+        build();
+        const line = (name: string): Element | null | undefined =>
+          (lastPopoverItems.value as Array<Row & { element?: HTMLElement }>).find((row) => row.name === name)?.element?.querySelector('[data-blok-testid="toolbox-section-divider"]');
+
+        expect(line('toolbox-section-suggested')).toBeNull();
+        expect(line('toolbox-section-basic')).toBeInstanceOf(HTMLElement);
+      });
+
       it('gives a live title to the row in its own group only', () => {
         build();
         pick('quote');
@@ -3695,6 +3775,7 @@ describe('Toolbox', () => {
           editable.dispatchEvent(new Event('input', { bubbles: true }));
         }
         expect(last('suggested-quote')).toEqual(['suggested-quote', true]);
+        expect(last('toolbox-section-suggested')).toEqual(['toolbox-section-suggested', true]);
       });
 
       it.each(['not json', '{"a":1}', '[1,null,"gone","image"]'])('reads past stored picks it does not know: %s', (stored) => {

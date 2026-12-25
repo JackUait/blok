@@ -1767,6 +1767,48 @@ describe('DropTargetDetector', () => {
         expect(det.determineDropTarget(block.holder, 360, 40 + 460, source)).toMatchObject({ block: next, edge: 'bottom' });
         expect(det.determineDropTarget(block.holder, 360, 40 + 461, source)).toMatchObject({ block, edge: 'bottom' });
       });
+
+      it.each([
+        ['is the last block', ['source', 'above', 'tall']],
+        ['is followed by the dragged block', ['above', 'tall', 'source']],
+      ])('keeps the old split mid-width on a picture that %s: no empty stretch, no line above again', (_case, order) => {
+        const blocks = order.map(id => createToggleTestBlock({ id, name: id === 'tall' ? 'image' : 'paragraph' }));
+        const [image, above, source] = ['tall', 'above', 'source'].map(id => blocks.find(block => block.id === id) as Block);
+        const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager(blocks));
+
+        det.setSourceBlocks([source]);
+        vi.spyOn(above.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 720, 40));
+        vi.spyOn(image.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 40, 720, 486));
+        vi.spyOn(source.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, order[0] === 'source' ? -40 : 526, 720, 40));
+        document.body.append(...blocks.map(block => block.holder));
+
+        [126, 300, 400, 401, 460].forEach((y) => {
+          expect(det.determineDropTarget(image.holder, 360, 40 + y, source)).toMatchObject({ block: above, edge: 'bottom' });
+        });
+        expect(det.determineDropTarget(image.holder, 360, 40 + 461, source)).toMatchObject({ block: image, edge: 'bottom' });
+      });
+
+      it('leaves a tall closed toggle with children to its onto drop mid-width, as below the band', () => {
+        const above = createToggleTestBlock({ id: 'above' });
+        const toggle = createToggleTestBlock({ id: 'tg', toggleOpen: false, contentIds: ['c1'], name: 'toggle' });
+        const child = createToggleTestBlock({ id: 'c1', parentId: 'tg' });
+        const next = createToggleTestBlock({ id: 'next' });
+        const source = createToggleTestBlock({ id: 'source' });
+        const det = new DropTargetDetector(createToggleUIAdapter(), createToggleBlockManager([above, toggle, child, next, source]));
+
+        det.setSourceBlocks([source]);
+        vi.spyOn(above.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 720, 40));
+        vi.spyOn(toggle.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 40, 720, 136));
+        vi.spyOn(next.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 176, 720, 40));
+        vi.spyOn(source.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 2000, 720, 40));
+        document.body.append(above.holder, toggle.holder, next.holder, source.holder);
+
+        const inner = toggle.holder.querySelector('[data-blok-toggle-open]') ?? toggle.holder;
+
+        [60, 88, 89, 100, 110, 128].forEach((y) => {
+          expect(det.determineDropTarget(inner, 360, 40 + y, source)).toMatchObject({ block: toggle, onto: true });
+        });
+      });
     });
 
     it('gives a flat nested child\'s side bar to its root parent, so the column takes the whole subtree (Notion r14)', () => {

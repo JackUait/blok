@@ -601,12 +601,6 @@ export class DropTargetDetector {
       return tallBand;
     }
 
-    // A closed toggle takes Notion's onto drop from the middle of its block box.
-    // The box is the holder less the selection plate's pulls: by a list sibling
-    // it stops at the seam (main.css "Block selection").
-    // An empty toggle is the empty-toggle rule's (USER): its title's top still drops above it.
-    const hasChildren = (): boolean => targetBlock.contentIds.length > 0 || this.blockManager.blocks.some(block => block.parentId === targetBlock.id);
-
     // A page block takes the drop into its page from the same band (Notion's walk: 10px in, 5px out).
     const ownPage = ownPageId(targetBlock);
     const pageDrop = ownPage === null || !this.inOntoBand(blockHolder, holderRect, clientY, DRAG_CONFIG.pageOntoTopBand)
@@ -617,7 +611,11 @@ export class DropTargetDetector {
       return pageDrop;
     }
 
-    if (isCollapsedToggleBlock(targetBlock) && hasChildren() && this.inOntoBand(blockHolder, holderRect, clientY)) {
+    // A closed toggle takes Notion's onto drop from the middle of its block box.
+    // The box is the holder less the selection plate's pulls: by a list sibling
+    // it stops at the seam (main.css "Block selection").
+    // An empty toggle is the empty-toggle rule's (USER): its title's top still drops above it.
+    if (this.isClosedToggleWithChildren(targetBlock) && this.inOntoBand(blockHolder, holderRect, clientY)) {
       const onto = this.dropIntoTarget(targetBlock, sourceBlock);
 
       if (onto !== null) {
@@ -1883,11 +1881,29 @@ export class DropTargetDetector {
       }
     }
 
-    if (isPicture && clientY < holderRect.bottom - DRAG_CONFIG.pictureNextLineReach) {
+    // A block that takes an onto drop keeps it mid-width (Notion not measured on a tall one).
+    if (this.takesOntoDrop(block)) {
+      return undefined;
+    }
+
+    const underNext = this.lineUnderNextBlock(block, elementUnderCursor);
+
+    // Without a line under the next block the whole band falls back to the split.
+    if (underNext !== undefined && isPicture && clientY < holderRect.bottom - DRAG_CONFIG.pictureNextLineReach) {
       return null;
     }
 
-    return this.lineUnderNextBlock(block, elementUnderCursor);
+    return underNext;
+  }
+
+  /** Whether the block takes an onto drop: a closed toggle with children, or a page block. */
+  private takesOntoDrop(block: Block): boolean {
+    return ownPageId(block) !== null || this.isClosedToggleWithChildren(block);
+  }
+
+  private isClosedToggleWithChildren(block: Block): boolean {
+    return isCollapsedToggleBlock(block)
+      && (block.contentIds.length > 0 || this.blockManager.blocks.some(child => child.parentId === block.id));
   }
 
   /**

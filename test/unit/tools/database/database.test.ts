@@ -8197,6 +8197,54 @@ describe('DatabaseTool — property operations', () => {
     expect(one.tool.getProperties()[copy?.id ?? '']).toBe(5);
   });
 
+  describe('many row writes at once', () => {
+    const N = 30;
+    const manyRows = (): Array<ReturnType<typeof realRow>> =>
+      Array.from({ length: N }, (_, i) => realRow(`r${i}`, { 'prop-title': `T${i}`, 'prop-n': i }));
+    // One full read of the rows is N reads; one per written row is N * N.
+    const reads = (rows: Array<ReturnType<typeof realRow>>): number =>
+      rows.reduce((sum, row) => sum + vi.mocked(row.block.call).mock.calls.filter(([method]) => method === 'readData').length, 0);
+    type Writer = { commitTableCells: (changes: Array<{ rowId: string; propertyId: string; value: PropertyValue }>, newRows: []) => void };
+
+    it('duplicating a property does not read every row again per row', () => {
+      const rows = manyRows();
+      const { tool } = build(rows);
+
+      rows.forEach((row) => vi.mocked(row.block.call).mockClear());
+      const copy = tool.duplicateProperty('prop-n');
+
+      expect(rows.map((row) => row.tool.getProperties()[copy?.id ?? ''])).toEqual(rows.map((_, i) => i));
+      expect(reads(rows)).toBeLessThanOrEqual(5 * N);
+    });
+
+    it('writing a column of cells does not read every row again per cell', () => {
+      const rows = manyRows();
+      const { tool } = build(rows);
+
+      rows.forEach((row) => vi.mocked(row.block.call).mockClear());
+      (tool as unknown as Writer).commitTableCells([
+        ...rows.map((_, i) => ({ rowId: `r${i}`, propertyId: 'prop-n', value: 7 })),
+        ...rows.map((_, i) => ({ rowId: `r${i}`, propertyId: 'prop-title', value: 'same' })),
+      ], []);
+
+      expect(rows.map((row) => row.tool.getProperties()['prop-n'])).toEqual(rows.map(() => 7));
+      expect(rows.map((row) => row.tool.getProperties()['prop-title'])).toEqual(rows.map(() => 'same'));
+      expect(reads(rows)).toBeLessThanOrEqual(5 * N);
+    });
+
+    it('a later write to the same cell compares with the earlier one', () => {
+      const rows = manyRows();
+      const { tool } = build(rows);
+
+      (tool as unknown as Writer).commitTableCells([
+        { rowId: 'r3', propertyId: 'prop-n', value: 7 },
+        { rowId: 'r3', propertyId: 'prop-n', value: 3 },
+      ], []);
+
+      expect(rows[3].tool.getProperties()['prop-n']).toBe(3);
+    });
+  });
+
   it('deletes a property but keeps its row values (D9)', () => {
     const one = realRow('r1', { 'prop-title': 'A', 'prop-n': 5 });
     const { tool } = build([one]);

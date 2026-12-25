@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"time"
 
 	"github.com/JackUait/blok/packages/server/go/v3/internal/jsruntime"
@@ -94,8 +95,46 @@ var rawEscapes = map[string]string{
 }
 
 // call runs op on input and decodes the answer into out (a pointer), unless
-// out is nil. The raw answer is returned too.
+// out is nil. The raw answer is returned too. A heldDocument in the input is
+// sent only to an engine that does not hold it.
 func (b bundle) call(ctx context.Context, op string, input any, out any) (json.RawMessage, error) {
+	members, _ := input.(map[string]any)
+	held, ok := members["document"].(*heldDocument)
+	if !ok {
+		return b.invoke(ctx, op, input, out)
+	}
+	wire := maps.Clone(members)
+	delete(wire, "document")
+	wire["documentKey"] = held.key
+	if held.from != "" {
+		wire["documentFrom"] = held.from
+	}
+	if held.sent {
+		answer, err := b.invoke(ctx, op, wire, nil)
+		if err != nil {
+			return nil, err
+		}
+		if !bytes.Equal(answer, documentNotKept) {
+			return answer, decodeAnswer(op, answer, out)
+		}
+	}
+	delete(wire, "documentFrom")
+	wire["document"] = held.document
+	if held.history != nil {
+		wire["history"] = held.history.json()
+	}
+	answer, err := b.invoke(ctx, op, wire, out)
+	if err == nil {
+		held.sent = true
+	}
+	return answer, err
+}
+
+// documentNotKept is the bundle's answer from an engine that does not hold
+// the named document (src/view/server-runtime.ts).
+var documentNotKept = []byte(`{"documentNotKept":true}`)
+
+func (b bundle) invoke(ctx context.Context, op string, input any, out any) (json.RawMessage, error) {
 	written, err := marshal(input)
 	if err != nil {
 		return nil, err
@@ -116,10 +155,18 @@ func (b bundle) call(ctx context.Context, op string, input any, out any) (json.R
 		return nil, fmt.Errorf("blok-mcp: bundle operation %s failed: %w", op, err)
 	}
 	raw := json.RawMessage(answer)
-	if out != nil {
-		if err := json.Unmarshal(raw, out); err != nil {
-			return nil, fmt.Errorf("blok-mcp: bundle operation %s answered unreadable JSON: %w", op, err)
-		}
+	if err := decodeAnswer(op, raw, out); err != nil {
+		return nil, err
 	}
 	return raw, nil
+}
+
+func decodeAnswer(op string, raw json.RawMessage, out any) error {
+	if out == nil {
+		return nil
+	}
+	if err := json.Unmarshal(raw, out); err != nil {
+		return fmt.Errorf("blok-mcp: bundle operation %s answered unreadable JSON: %w", op, err)
+	}
+	return nil
 }

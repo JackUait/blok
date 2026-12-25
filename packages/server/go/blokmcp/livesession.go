@@ -227,20 +227,23 @@ func (l *liveSession) notSaved() []int {
 
 // exportLocked is the room document as the bundle reads it, with the
 // revision it reports. Call with mu held.
-func (l *liveSession) exportLocked(ctx context.Context) (json.RawMessage, map[string]string, error) {
-	exported, err := l.room.converter.Export(ctx, l.room.doc)
-	if err != nil {
-		return nil, nil, err
-	}
-	written, err := docendpoint.Serialize(exported)
-	if err != nil {
-		return nil, nil, err
+func (l *liveSession) exportLocked(ctx context.Context) (*heldDocument, map[string]string, error) {
+	if l.room.held == nil {
+		exported, err := l.room.converter.Export(ctx, l.room.doc)
+		if err != nil {
+			return nil, nil, err
+		}
+		written, err := docendpoint.Serialize(exported)
+		if err != nil {
+			return nil, nil, err
+		}
+		l.room.held = &heldDocument{key: newDocumentKey(), document: written}
 	}
 	revision := map[string]string{"now": fmt.Sprintf("l%d", l.room.count), "afterWrite": fmt.Sprintf("l%d", l.room.count+1)}
-	return written, revision, nil
+	return l.room.held, revision, nil
 }
 
-func (l *liveSession) sessionInput(call *callContext, document json.RawMessage, revision map[string]string) map[string]any {
+func (l *liveSession) sessionInput(call *callContext, document *heldDocument, revision map[string]string) map[string]any {
 	return map[string]any{
 		"mcp":      l.server.mcpFlags("live", l.write && !l.readOnly),
 		"document": document,
@@ -363,7 +366,7 @@ func (l *liveSession) parentNow(ctx context.Context) json.RawMessage {
 	if err != nil {
 		return nil
 	}
-	return document
+	return document.document
 }
 
 // orphaned fails the batch for refused, reporting pages as orphaned.
@@ -510,7 +513,7 @@ func (l *liveSession) execute(ctx context.Context, call *callContext, batch json
 		// A comment is no undo step, so it leaves the history marks alone,
 		// as Node's executor does.
 		if !comments {
-			l.recordStep(stepFor(out.Edits, document), document, after, stacked)
+			l.recordStep(stepFor(out.Edits, document.document), document.document, after.document, stacked)
 			l.marksPast = append(l.marksPast, historyMark{})
 			l.marksFuture = nil
 		}

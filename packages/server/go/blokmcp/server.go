@@ -62,6 +62,8 @@ type Server struct {
 	liveFields *convert.RichTextFields
 	// localFiles reads upload paths under Uploads.Root.
 	localFiles *localReader
+	// heldKeys names the kept documents of handles in shared.
+	heldKeys heldKeys
 }
 
 // New builds a Server. When Options.Runtime (or Options.Rooms) is set, the

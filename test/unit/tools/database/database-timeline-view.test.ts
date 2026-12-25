@@ -1607,9 +1607,51 @@ describe('DatabaseTimelineView', () => {
       expect(bar(root, 'r1').hasAttribute('data-clipped-start')).toBe(false);
       const chip = bar(root, 'r2').querySelector<HTMLElement>('[data-blok-database-timeline-bar-chip]');
 
-      expect(chip?.nextElementSibling?.hasAttribute('data-blok-database-timeline-bar-title')).toBe(true);
+      expect(chip?.nextElementSibling?.firstElementChild?.hasAttribute('data-blok-database-timeline-bar-title')).toBe(true);
       chip?.click();
       expect(el.scrollLeft).toBeLessThan(px('2026-10-13'));
+    });
+
+    it('keeps the icon, the title and the values of a bar in one part, in that order', () => {
+      const { root } = mount({
+        view: timelineView({ properties: [{ id: 'p-notes', visible: true }] }),
+        groups: single([{ ...row('r1', 'Trip', '2026-10-09', { 'p-notes': 'Bring snacks' }), icon: '🧭' }]),
+      });
+      const content = bar(root, 'r1').querySelector('[data-blok-database-timeline-bar-content]');
+
+      expect([...(content?.children ?? [])].map((el) => el.textContent)).toEqual(['🧭', 'Trip', 'Bring snacks']);
+    });
+
+    it.each([
+      { name: 'a name with room before the "→" chip', width: 40, marked: false },
+      { name: 'a name that reaches the "→" chip', width: 60, marked: true },
+    ])('$name: marked $marked', ({ width, marked }) => {
+      const { root, view } = mount();
+      const el = scroller(root);
+      const content = bar(root, 'r2').querySelector('[data-blok-database-timeline-bar-content]');
+
+      Object.defineProperty(el, 'clientWidth', { value: 400, configurable: true });
+      if (content !== null) Object.defineProperty(content, 'offsetWidth', { value: width, configurable: true });
+      el.scrollLeft = px('2026-10-04');
+      view.refreshOffscreen();
+
+      expect(bar(root, 'r2').hasAttribute('data-clipped-end')).toBe(true);
+      expect(bar(root, 'r2').hasAttribute('data-name-at-end')).toBe(marked);
+    });
+
+    it('marks a bar that lies wholly before the screen, until it is back', () => {
+      const { root, view } = mount();
+      const el = scroller(root);
+
+      Object.defineProperty(el, 'clientWidth', { value: 400, configurable: true });
+      el.scrollLeft = px('2026-10-11');
+      view.refreshOffscreen();
+      expect(bar(root, 'r1').hasAttribute('data-before-screen')).toBe(true);
+      expect(bar(root, 'r2').hasAttribute('data-before-screen')).toBe(false);
+
+      el.scrollLeft = px('2026-10-08');
+      view.refreshOffscreen();
+      expect(bar(root, 'r1').hasAttribute('data-before-screen')).toBe(false);
     });
 
     // notion-motion.md Timeline (tlcollapse.png, Gamma): a bar cut by the screen's end shows a "→" chip at that end.

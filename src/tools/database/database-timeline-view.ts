@@ -180,6 +180,9 @@ const HOURS_BAR_START = 2;
 const FAR_BAR_INSET = 2;
 const FAR_BAR_TRIM = 3;
 const FAR_BAR_MIN = 11;
+/** The 16px chip and the 8px between it and the screen's edge, and a bar's own padding (database.css). */
+const BAR_CHIP_ROOM = 24;
+const BAR_PADDING = 6;
 /** findings C07: Notion's "+ New" made a 5-day bar. */
 const NEW_BAR_DAYS = 5;
 /** notion-motion.md Round 90 §1 #2: the lane ghost's days at each zoom. Hours and Day draw a timed ghost instead. */
@@ -872,7 +875,13 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
           escaped.value = event.key === 'Escape';
         });
       },
-      buildRestored: (title) => this.createBarTitle(title),
+      buildRestored: (title) => {
+        const content = barEl.querySelector<HTMLElement>('[data-blok-database-timeline-bar-content]');
+
+        if (content !== null) this.contentWidths.delete(content);
+
+        return this.createBarTitle(title);
+      },
       onCommit: (title) => {
         if (title !== original) {
           this.options.handlers?.renameRow?.(rowId, title);
@@ -1302,10 +1311,14 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     const titleEl = this.createBarTitle(title);
     const icon = showsPageIcon(this.options.view) ? pageIconElement(row) : null;
 
+    const content = document.createElement('span');
+
+    content.setAttribute('data-blok-database-timeline-bar-content', '');
     if (icon !== null) {
-      el.appendChild(icon);
+      content.appendChild(icon);
     }
-    el.appendChild(titleEl);
+    content.appendChild(titleEl);
+    el.appendChild(content);
 
     for (const property of this.barProperties()) {
       const cell = renderCellValue(property, readPropertyValue(row, property), {
@@ -1325,7 +1338,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
         item.setAttribute('data-blok-database-timeline-bar-property', '');
         item.setAttribute('data-property-id', property.id);
         item.appendChild(cell);
-        el.appendChild(item);
+        content.appendChild(item);
       }
     }
 
@@ -1433,40 +1446,63 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     this.refreshOffscreen();
   }
 
+  /** Read once for each drawn bar. A name typed in the bar drops its entry. */
+  private readonly contentWidths = new WeakMap<HTMLElement, number>();
+
   /** Shows the arrow on each row whose bar lies off screen. */
   refreshOffscreen(): void {
     if (this.scroller === null) {
       return;
     }
 
-    const range = visibleRange({
-      scrollStart: this.scrollStart,
-      viewport: this.scroller.clientWidth,
-      windowStart: this.window.start,
-      zoom: this.zoom,
-    });
+    const scrollStart = this.scrollStart;
+    const viewport = this.scroller.clientWidth;
+    const range = visibleRange({ scrollStart, viewport, windowStart: this.window.start, zoom: this.zoom });
 
     const month = this.root?.querySelector('[data-blok-database-timeline-month]');
 
-    if (month !== null && month !== undefined && this.scroller.clientWidth > 0) {
+    if (month !== null && month !== undefined && viewport > 0) {
       month.textContent = this.monthLabel(range.first);
     }
 
-    for (const line of this.rowsOf('[data-blok-database-timeline-row]')) {
+    // All reads come before the writes, so a scroll lays the page out at most once.
+    const lines = this.rowsOf('[data-blok-database-timeline-row]').map((line) => {
       const row = this.findRow(line.getAttribute('data-row-id') ?? '');
       const span = row === undefined ? null : this.spanOf(row);
-      const side = span === null || row === undefined || this.scroller.clientWidth === 0 ? null : offscreenSide(this.drawnSpan(span, this.valuesOf(row)), range);
+      const side = span === null || row === undefined || viewport === 0 ? null : offscreenSide(this.drawnSpan(span, this.valuesOf(row)), range);
 
-      line.querySelectorAll('[data-blok-database-timeline-offscreen]').forEach((arrow) => {
-        arrow.toggleAttribute('hidden', arrow.getAttribute('data-blok-database-timeline-offscreen') !== side);
-      });
       const geometry = row === undefined || span === null ? null : this.geometryOf(span, this.valuesOf(row));
       const barEl = line.querySelector('[data-blok-database-timeline-bar]');
       const shown = geometry !== null && side === null;
+      const cutStart = shown && geometry.offset < scrollStart;
+      const cutEnd = shown && geometry.offset + geometry.width > scrollStart + viewport;
 
-      barEl?.toggleAttribute('data-clipped-start', shown && geometry.offset < this.scrollStart);
-      barEl?.toggleAttribute('data-clipped-end', shown && geometry.offset + geometry.width > this.scrollStart + this.scroller.clientWidth);
+      return { line, side, barEl, cutStart, cutEnd, nameAtEnd: cutEnd && this.contentEnd(barEl, geometry.offset - scrollStart, cutStart) > viewport - BAR_CHIP_ROOM };
+    });
+
+    for (const { line, side, barEl, cutStart, cutEnd, nameAtEnd } of lines) {
+      line.querySelectorAll('[data-blok-database-timeline-offscreen]').forEach((arrow) => {
+        arrow.toggleAttribute('hidden', arrow.getAttribute('data-blok-database-timeline-offscreen') !== side);
+      });
+      barEl?.toggleAttribute('data-before-screen', side === 'before');
+      barEl?.toggleAttribute('data-clipped-start', cutStart);
+      barEl?.toggleAttribute('data-clipped-end', cutEnd);
+      barEl?.toggleAttribute('data-name-at-end', nameAtEnd);
     }
+  }
+
+  /** Where the bar's icon, title and values end, from the screen's start. `x` is the bar's own start. */
+  private contentEnd(barEl: Element | null, x: number, cutStart: boolean): number {
+    const content = barEl?.querySelector<HTMLElement>('[data-blok-database-timeline-bar-content]') ?? null;
+
+    if (content === null) {
+      return 0;
+    }
+    const width = this.contentWidths.get(content) ?? content.offsetWidth;
+
+    this.contentWidths.set(content, width);
+
+    return (cutStart ? BAR_CHIP_ROOM : x) + BAR_PADDING + width;
   }
 
   private readonly onScroll = (): void => {

@@ -32,6 +32,13 @@ const PER_BLOCK = 80;
  * hearing of every change.
  */
 const WHOLE = 6.5;
+/**
+ * Opening is so much work that a square in one function hides in the total, so
+ * each function is held to its own growth. Functions that run less than
+ * RARE times in the short document are too few to tell.
+ */
+const EACH_PLACE = 4.5;
+const RARE = 800;
 
 const TARGET = 'b11';
 
@@ -62,6 +69,20 @@ const tableOf = (cells: number): OutputBlockData[] => {
   ];
 };
 
+const toggleOf = (children: number): OutputBlockData[] => {
+  const ids = Array.from({ length: children }, (_, at) => `c${at}`);
+
+  return [
+    { id: 'toggle', type: 'toggle', data: { text: 'Line', isOpen: true }, content: ids },
+    ...ids.map((id) => ({ id, type: 'paragraph', data: { text: 'Line' }, parent: 'toggle' })),
+  ];
+};
+
+/** Each callout gets its first line while the page opens. */
+const calloutsOf = (size: number): OutputBlockData[] => Array.from({ length: size / 2 }, (_, at) => (
+  { id: `c${at}`, type: 'callout', data: {} }
+));
+
 const settle = (page: Page): Promise<void> => page.evaluate(() => new Promise<void>((resolve) => {
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 300)));
 }));
@@ -88,26 +109,34 @@ const withoutDevChecks = async (page: Page): Promise<() => boolean> => {
   return () => found.any;
 };
 
-const open = async (page: Page, documentBlocks: OutputBlockData[]): Promise<void> => {
-  const turnedOff = await withoutDevChecks(page);
-
-  await page.goto(TEST_PAGE_URL);
-  await page.waitForFunction(() => typeof window.Blok === 'function');
+/** Puts an editor with these blocks on the page, in place of the one there. */
+const mount = async (page: Page, documentBlocks: OutputBlockData[]): Promise<void> => {
   await page.evaluate(async (blocks) => {
+    window.blokInstance?.destroy();
+    document.getElementById('speed')?.remove();
+
     // A variable keeps TypeScript from resolving the built file.
     const toolsUrl = '/dist/tools.mjs';
-    const { Paragraph, Header, List, Quote, Toggle, Table } = await import(toolsUrl) as Record<string, unknown>;
+    const { Paragraph, Header, List, Quote, Toggle, Table, Callout } = await import(toolsUrl) as Record<string, unknown>;
     const holder = document.createElement('div');
 
     holder.id = 'speed';
     document.body.appendChild(holder);
     window.blokInstance = new window.Blok({
       holder,
-      tools: { paragraph: Paragraph, header: Header, list: List, quote: Quote, toggle: Toggle, table: Table } as never,
+      tools: { paragraph: Paragraph, header: Header, list: List, quote: Quote, toggle: Toggle, table: Table, callout: Callout } as never,
       data: { blocks },
     });
     await window.blokInstance.isReady;
   }, documentBlocks);
+};
+
+const open = async (page: Page, documentBlocks: OutputBlockData[]): Promise<void> => {
+  const turnedOff = await withoutDevChecks(page);
+
+  await page.goto(TEST_PAGE_URL);
+  await page.waitForFunction(() => typeof window.Blok === 'function');
+  await mount(page, documentBlocks);
   expect(turnedOff(), 'the build no longer has the switch of the development checks (resolveRuntimeEnv)').toBe(true);
   await settle(page);
 };
@@ -132,7 +161,8 @@ interface Scenario {
   /** The document at a size; a mix of blocks when left out. */
   document?: (size: number) => OutputBlockData[];
   before: (page: Page) => Promise<void>;
-  act: (page: Page) => Promise<void>;
+  /** `size` is for a scenario that brings its own document. */
+  act: (page: Page, size: number) => Promise<void>;
 }
 
 const inTarget = (page: Page): Promise<void> => caretIn(page, TARGET);
@@ -307,8 +337,20 @@ const EVERY_BLOCK: Scenario[] = [
   },
 ];
 
+const OPENING = Object.entries({
+  'a page': documentOf,
+  'a big table': tableOf,
+  'a toggle with many children': toggleOf,
+  'a page of callouts': calloutsOf,
+}).map(([name, document]): Scenario => ({
+  name: `opening ${name}`,
+  document: () => [{ id: 'first', type: 'paragraph', data: { text: 'Line' } }],
+  before: nothing,
+  act: (page, size) => mount(page, document(size)),
+}));
+
 /** A page of its own per count: on a reused page Chrome misses loops it compiled before. */
-const workAt = async (browser: Browser, size: number, { document = documentOf, before, act }: Scenario): Promise<number> => {
+const workAt = async (browser: Browser, size: number, { document = documentOf, before, act }: Scenario): Promise<Map<string, number>> => {
   const context = await browser.newContext();
   const page = await context.newPage();
 
@@ -317,7 +359,7 @@ const workAt = async (browser: Browser, size: number, { document = documentOf, b
   await settle(page);
 
   const work = await countWork(page, async () => {
-    await act(page);
+    await act(page, size);
     await settle(page);
   });
 
@@ -325,6 +367,10 @@ const workAt = async (browser: Browser, size: number, { document = documentOf, b
 
   return work;
 };
+
+type Growth = (short: Map<string, number>, long: Map<string, number>) => number;
+
+const total = (work: Map<string, number>): number => [...work.values()].reduce((sum, count) => sum + count, 0);
 
 /**
  * How the work grows with the document. A few handlers run once per frame or per
@@ -334,7 +380,7 @@ const workAt = async (browser: Browser, size: number, { document = documentOf, b
 const lowestGrowth = async (
   browser: Browser,
   scenario: Scenario,
-  growth: (short: number, long: number) => number,
+  growth: Growth,
   limit: number
 ): Promise<number> => {
   const short = await workAt(browser, SHORT, scenario);
@@ -344,7 +390,7 @@ const lowestGrowth = async (
     return measured < limit || triesLeft === 0 ? measured : Math.min(measured, await attempt(triesLeft - 1));
   };
 
-  expect(short).toBeGreaterThan(0);
+  expect(total(short)).toBeGreaterThan(0);
 
   return attempt(2);
 };
@@ -360,7 +406,7 @@ test.describe('a heavy document stays fast', () => {
 
   for (const scenario of [...ONE_BLOCK, ...ONE_CELL]) {
     test(`${scenario.name} costs the same in a long document`, async ({ browser }) => {
-      const perBlock = (short: number, long: number): number => (long - short) / (LONG - SHORT);
+      const perBlock: Growth = (short, long) => (total(long) - total(short)) / (LONG - SHORT);
 
       expect(await lowestGrowth(browser, scenario, perBlock, PER_BLOCK)).toBeLessThan(PER_BLOCK);
     });
@@ -368,9 +414,18 @@ test.describe('a heavy document stays fast', () => {
 
   for (const scenario of EVERY_BLOCK) {
     test(`${scenario.name} grows no faster than the document`, async ({ browser }) => {
-      const times = (short: number, long: number): number => long / short;
+      const times: Growth = (short, long) => total(long) / total(short);
 
       expect(await lowestGrowth(browser, scenario, times, WHOLE)).toBeLessThan(WHOLE);
+    });
+  }
+
+  for (const scenario of OPENING) {
+    test(`no part of ${scenario.name} grows faster than the document`, async ({ browser }) => {
+      const steepest: Growth = (short, long) =>
+        Math.max(...[...long].map(([place, count]) => count / Math.max(short.get(place) ?? 0, RARE)));
+
+      expect(await lowestGrowth(browser, scenario, steepest, EACH_PLACE)).toBeLessThan(EACH_PLACE);
     });
   }
 });

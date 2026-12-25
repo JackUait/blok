@@ -54,7 +54,8 @@ import type { CodeViewMode } from './constants';
 import { renderLatex } from '../../shared/katex';
 import { renderMermaid } from './mermaid-loader';
 import { tokenizePrism, isHighlightable } from './prism-loader';
-import { applyPrismHighlight, disposePrismStyles } from './prism-applier';
+import { applyPrismHighlight } from './prism-applier';
+import { releasePrismStyles, retainPrismStyles } from './prism-users';
 import {
   buildLanguagePickerItems as buildPickerItems,
   loadLanguageLogos,
@@ -97,9 +98,6 @@ function findTextPosition(root: Node, targetOffset: number): { node: Node; offse
 
   return step(0);
 }
-
-/** Users of the token colors, one stylesheet for the whole page. */
-const highlightedTools = new Set<CodeTool>();
 
 export class CodeTool implements BlockTool {
   public static get 'blok.runtimePartsOwner'(): string {
@@ -1261,7 +1259,7 @@ export class CodeTool implements BlockTool {
       this._highlightCleanup = null;
     }
 
-    highlightedTools.add(this);
+    retainPrismStyles(this);
     this._highlightCleanup = applyPrismHighlight(this._dom.codeElement, html, lang);
     this._highlightedLang = lang;
 
@@ -1386,10 +1384,7 @@ export class CodeTool implements BlockTool {
     }
     this._highlightedLang = null;
 
-    // An instance that never highlighted must not take the colors from the rest.
-    if (highlightedTools.delete(this) && highlightedTools.size === 0) {
-      disposePrismStyles();
-    }
+    releasePrismStyles(this);
 
     if (this._highlightRafId !== null) {
       cancelAnimationFrame(this._highlightRafId);

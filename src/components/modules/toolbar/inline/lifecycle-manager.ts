@@ -33,6 +33,9 @@ export class InlineLifecycleManager {
   /** Set by destroy(). An editor whose start failed never gets a UI wrapper, so the retry would run forever. */
   private destroyed = false;
 
+  /** Set when the start failed: no module gets ready after that, so waiting is over. */
+  private retriesStopped = false;
+
   constructor(
     getBlok: () => BlokModules,
     initialize: () => void
@@ -70,10 +73,17 @@ export class InlineLifecycleManager {
   }
 
   /**
+   * Let a try that is already queued run, and queue no more
+   */
+  public stopRetries(): void {
+    this.retriesStopped = true;
+  }
+
+  /**
    * Schedule initialization with retry
    */
   public schedule(): void {
-    if (this.destroyed || this.initialized || this.initializationScheduled) {
+    if (this.destroyed || this.retriesStopped || this.initialized || this.initializationScheduled) {
       return;
     }
 

@@ -36,6 +36,7 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | Arrow keys in a group | `src/components/utils/roving-tabindex.ts`, `roving-radio-group.ts` |
 | Empty state of a media block | `src/components/utils/media-empty-state.ts` |
 | Upload | `src/components/utils/asset-uploader.ts` |
+| Picture in the document | `createLazyImage` in `src/components/utils/near-viewport.ts` |
 | Date and person cards, avatar | `src/components/ui` |
 
 **Behavior and data**

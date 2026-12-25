@@ -12,7 +12,7 @@ import type { Block } from '../../block';
 import { modificationsObserverBatchTimeout } from '../../constants';
 import { DATA_ATTR } from '../../constants/data-attributes';
 import { logLabeled } from '../../utils';
-import { indexIn } from '../../utils/block-structure';
+import { indexIn, orderStamp } from '../../utils/block-structure';
 import { acceptsChildren, isChildToolAllowed } from '../../utils/child-tools';
 import { moveElementAfter, moveElementBefore } from '../../utils/html';
 import { longestRun } from '../../utils/longest-run';
@@ -206,6 +206,9 @@ export class BlockYjsSync {
    * costs one save and adds no undo step; a keystroke reaches the document.
    */
   private readonly suppressedMutations = new Set<string>();
+
+  /** The order stamp at the last {@link drainSuppressedMutations}. */
+  private drainedAtOrder: number | null = null;
 
   /**
    * Blocks the user typed into while their reconcile window was open.
@@ -618,7 +621,19 @@ export class BlockYjsSync {
    * nothing is consumed and the record survives to be replayed when it closes.
    */
   private drainSuppressedMutations(): void {
+    const order = orderStamp();
+    // A block with a window of its own is still held. That holds only while no block came or went:
+    // the record of a removed block goes at once.
+    const isSettled = order === this.drainedAtOrder;
+    const isHeld = (blockId: string): boolean => isSettled && this.reconcilingBlocks.has(blockId);
+
+    this.drainedAtOrder = order;
+
     this.announcedChanges.forEach((_data, blockId) => {
+      if (isHeld(blockId)) {
+        return;
+      }
+
       const block = this.repository.getBlockById(blockId);
 
       if (block === undefined || !this.isReconciling(block)) {
@@ -626,12 +641,17 @@ export class BlockYjsSync {
       }
     });
 
-    const pending = new Set([
-      ...this.suppressedMutations,
-      ...this.deferredMutations,
-      ...this.userTypedWhileReconciling,
-      ...this.rewrittenFromDocument.keys(),
-    ]);
+    const pending = new Set<string>();
+    const collect = (blockId: string): void => {
+      if (!isHeld(blockId)) {
+        pending.add(blockId);
+      }
+    };
+
+    this.suppressedMutations.forEach(collect);
+    this.deferredMutations.forEach(collect);
+    this.userTypedWhileReconciling.forEach(collect);
+    this.rewrittenFromDocument.forEach((_data, blockId) => collect(blockId));
 
     pending.forEach((blockId) => {
       // Looked up fresh: a rematerialise replaces the instance that mutated,

@@ -39,6 +39,7 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - To move blocks in the flat order, use `relocate` of the store: it touches only what moves. `reorder` rewrites the whole array. `blocksInside` gives the blocks in a holder.
 - `blocks-between.ts`: blocks at a height. For anything that follows the pointer.
 - `window/height-list.ts`: heights and places of rows, a million at the cost of a few. `blocks-between.ts` guesses with it. The page window must use it next.
+- `blocksOfRange` in `cross-block-range.ts`: the blocks between the ends of a selection, by their order. Never ask the browser's range which blocks it touches: it misses a block that is off the page, and a cut then loses it.
 - `page-selection.ts`: read or hold the browser selection without a layout.
 - `selected-blocks.ts`: change which blocks are selected.
 - `slices.ts`: work that can wait. `whenIdle` runs it in parts of 5 ms while the page is idle. Give a longest wait only to short steps: they then run on a busy page too, in parts of 2 ms; `setupSlicesOf(editor)` holds what one editor must have done when its `isReady` resolves, and `finishInParts` waits for it without a long task. `requestIdleCallback` itself is banned by `idle-work-law.test.ts`. The sliced load, save and find must use it too.

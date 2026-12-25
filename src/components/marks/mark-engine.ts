@@ -1,6 +1,6 @@
 import type { SanitizerConfig } from '../../../types';
 import type { MarkSnapshot, MarkSpec, MarkValue } from '../../../types/api';
-import { applyDirectedSpanningSelection, splitRangeByEditingHost } from '../selection/cross-block-range';
+import { applyDirectedSpanningSelection, reportOffPageEdits, splitRangeByEditingHost } from '../selection/cross-block-range';
 import {
   collectFormattingAncestors,
   extendRangeToTrailingWhitespace,
@@ -852,6 +852,7 @@ export const applyMark = <State>(spec: MarkSpec<State>, state: State | undefined
 
   const applied = slices.flatMap((slice) => applyMarkWithinHost(spec, state, slice));
 
+  reportOffPageEdits(slices.map((slice) => slice.startContainer));
   reselectAcrossHosts(slices, backward);
 
   return applied;
@@ -876,6 +877,7 @@ export const removeMark = <State>(spec: MarkSpec<State>, range: Range): HTMLElem
 
   const removed = slices.flatMap((slice) => removeMarkWithinHost(spec, slice));
 
+  reportOffPageEdits(slices.map((slice) => slice.startContainer));
   reselectAcrossHosts(slices, backward);
 
   return removed;

@@ -955,4 +955,41 @@ test.describe('cross-block text selection', () => {
     await expect(page.locator(BLOCK_WRAPPER_SELECTOR)).toHaveCount(1);
     expect(await saveTexts(page)).toStrictEqual(['First Xblock text']);
   });
+
+  test.describe('with a middle block that is off the page', () => {
+    const texts = ['First block text', 'Second block text', 'Third block text'];
+
+    test.beforeEach(async ({ page }) => {
+      await createBlokWithBlocks(page, createParagraphs(texts));
+      await dragBetweenCharacters(
+        page,
+        { editable: editableByIndex(page, 0), offset: 6 },
+        { editable: editableByIndex(page, 2), offset: 6 }
+      );
+      await page.locator(BLOCK_WRAPPER_SELECTOR).nth(1).evaluate((holder) => holder.remove());
+    });
+
+    test('a cut copies it, removes it, and one undo brings it back', async ({ page }) => {
+      const clipboard = await clipboardFromEvent(page.locator(BLOCK_WRAPPER_SELECTOR).first(), 'cut');
+
+      expect(clipboard['text/plain']).toBe('block text\n\nSecond block text\n\nThird ');
+      await expect(page.locator(BLOCK_WRAPPER_SELECTOR)).toHaveCount(1);
+      expect(await saveTexts(page)).toStrictEqual(['First block text']);
+
+      await page.keyboard.press((await historyKeys(page)).undo);
+
+      await expect(page.locator(BLOCK_WRAPPER_SELECTOR)).toHaveCount(3);
+      expect(await saveTexts(page)).toStrictEqual(texts);
+    });
+
+    test('a mark reaches it too', async ({ page }) => {
+      await page.keyboard.press(`${await modKey(page)}+b`);
+
+      expect(await saveTexts(page)).toStrictEqual([
+        'First <strong>block text</strong>',
+        '<strong>Second block text</strong>',
+        '<strong>Third </strong>block text',
+      ]);
+    });
+  });
 });

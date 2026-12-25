@@ -4,7 +4,7 @@ import { describeTextEdit } from '../blockManager/remote-edit-caret';
 
 import { measureLine, measureSelection, type CaretPosition, type LineBox, type SelectionRect } from './caret-position';
 import { createFarHolders, isInReach } from './far-holders';
-import { MAX_PEERS, PRESENCE_COLOR_PROPERTY } from './presence';
+import { PRESENCE_COLOR_PROPERTY } from './presence';
 
 /** What the caret layer needs to know about a peer, after sanitization. */
 export interface CaretPeer {
@@ -57,11 +57,11 @@ export interface CaretLayer {
    */
   hear(clientId: number, caret: CaretPosition | null): void;
   /**
-   * These people left. Drops what is held for them at once; their marks go
-   * with the next `render`.
-   * @param clientIds - who left
+   * Only these people can be in the next `render`. Drops what is held for
+   * anybody else at once; their marks go with that render.
+   * @param clientIds - who would be drawn now
    */
-  forget(clientIds: number[]): void;
+  retain(clientIds: ReadonlySet<number>): void;
   /**
    * Somebody else's edit to this block is on its way into the DOM. Carets in
    * it stop being carried until it lands — see `carry`.
@@ -214,7 +214,7 @@ export const createCaretLayer = (options: CaretLayerOptions): CaretLayer => {
 
   /**
    * Positions published since the last `render`, with the text they count into.
-   * A hidden tab gets no frames, so nothing may rely on a draw to empty it.
+   * Bounded by `retain`, not by the draw, which a hidden tab does late.
    */
   const heard = new Map<number, { caret: CaretPosition; text: string }>();
 
@@ -223,13 +223,6 @@ export const createCaretLayer = (options: CaretLayerOptions): CaretLayer => {
    * while that edit has still not reached the DOM.
    */
   const awaiting = new Map<number, TextThen>();
-
-  /** Never more rows than people a pass can draw: peers choose their own ids. */
-  const keep = <T>(rows: Map<number, T>, clientId: number, row: T): void => {
-    if (rows.has(clientId) || rows.size < MAX_PEERS) {
-      rows.set(clientId, row);
-    }
-  };
 
   const textAt = (caret: CaretPosition | null): string =>
     (caret === null ? undefined : resolveInputs(caret.blockId)[caret.inputIndex])?.textContent ?? '';
@@ -738,20 +731,22 @@ export const createCaretLayer = (options: CaretLayerOptions): CaretLayer => {
 
       // A state also changes without the caret moving. The first text stays.
       if (news === undefined || positionKey(news.caret) !== positionKey(caret)) {
-        keep(heard, clientId, { caret, text: textAt(caret) });
+        heard.set(clientId, { caret, text: textAt(caret) });
       }
     },
 
-    forget(clientIds: number[]): void {
-      clientIds.forEach((clientId) => {
-        const entry = drawn.get(clientId);
+    retain(clientIds: ReadonlySet<number>): void {
+      state.peers = state.peers.filter(({ clientId }) => clientIds.has(clientId));
 
-        heard.delete(clientId);
-        awaiting.delete(clientId);
-        greeted.delete(clientId);
+      [heard, awaiting, greeted].forEach((rows) => {
+        [...rows.keys()].filter((clientId) => !clientIds.has(clientId)).forEach((clientId) => rows.delete(clientId));
+      });
 
-        // Their marks go with the next draw. Back before that, they count as moved.
-        if (entry !== undefined) {
+      // Back before the next draw, they count as moved.
+      drawn.forEach((row, clientId) => {
+        const entry = row;
+
+        if (!clientIds.has(clientId)) {
           entry.key = '';
         }
       });
@@ -772,7 +767,7 @@ export const createCaretLayer = (options: CaretLayerOptions): CaretLayer => {
         // unchanged knows the edit is still in flight; the first pass that
         // finds it different knows it has arrived, and starts a fresh baseline
         // from the peer's published number.
-        keep(awaiting, clientId, { blockId, inputIndex: caret.inputIndex, text: textAt(caret) });
+        awaiting.set(clientId, { blockId, inputIndex: caret.inputIndex, text: textAt(caret) });
       });
     },
 

@@ -165,11 +165,10 @@ const fakeRenderer = (): PresenceRenderer & {
     // collaboration module to the renderer, and this seam has nothing to say
     // about it.
     remoteEdit: () => {},
-    hear: (states) => {
-      heard.push(...states);
+    hear: (_drawable, news) => {
+      heard.push(...news);
     },
     heard,
-    forget: () => {},
     clear: () => {
       state.cleared += 1;
     },
@@ -1174,27 +1173,40 @@ describe('presence — redraw for late blocks', () => {
   });
 });
 
-describe('presence — a hidden tab', () => {
+describe('presence — messages before the draw', () => {
   const frames: FrameRequestCallback[] = [];
+  const LOCAL_ID = 42;
 
   beforeEach(() => {
     vi.clearAllMocks();
-    // The browser gives a hidden tab no frames.
+    vi.useFakeTimers();
+    // Frames come only when a test says so, as in a hidden tab.
     vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => frames.push(callback));
+    vi.spyOn(Range.prototype, 'getBoundingClientRect').mockImplementation(function measured(this: Range): DOMRect {
+      return new DOMRect(this.startOffset * 10, 0, 0, 18);
+    });
   });
 
   afterEach(() => {
     started.splice(0).forEach((presence) => presence.stop());
     frames.splice(0);
     document.body.replaceChildren();
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
-  it('holds nothing of the crowd that came and went, and shows who is there when it returns', () => {
+  const drawFrame = (): void => {
+    frames.splice(0).forEach((frame) => frame(0));
+  };
+
+  const stateOf = (clientId: number, head: number): Record<string, unknown> =>
+    ({ user: { name: `Peer ${clientId}` }, caret: at('block-1', head) });
+
+  const setupRoom = () => {
     const holder = document.createElement('div');
     const input = document.createElement('div');
     const reads = { count: 0 };
-    const seam = new FakeAwareness();
+    const seam = new FakeAwareness(LOCAL_ID);
 
     input.textContent = 'hello world';
     holder.append(input);
@@ -1215,31 +1227,92 @@ describe('presence — a hidden tab', () => {
       eventTarget: new EventTarget(),
       renderer,
     });
-    const stateOf = (name: string, head: number): Record<string, unknown> => ({ user: { name }, caret: at('block-1', head) });
 
     started.push(presence);
     presence.start();
-    seam.join(7, stateOf('Grace', 1));
 
+    return {
+      seam,
+      input,
+      /** A remote edit reads the text once for every position that is held. */
+      countHeld: (): number => {
+        reads.count = 0;
+        renderer.remoteEdit('block-1');
+
+        return reads.count;
+      },
+      lefts: () => Array.from(holder.querySelectorAll<HTMLElement>('[data-blok-presence-caret]'), ({ style }) => style.left),
+      names: () => Array.from(holder.querySelectorAll('[data-blok-presence-caret-label]'), (label) =>
+        label.getAttribute('data-blok-presence-caret-label')),
+    };
+  };
+
+  it('holds nothing of a crowd that came and went, and shows who is there', () => {
+    const { seam, countHeld, names } = setupRoom();
+
+    seam.join(7, stateOf(7, 1));
     for (let clientId = 1000; clientId < 6000; clientId += 1) {
-      seam.join(clientId, stateOf('Junk', 2));
-      renderer.remoteEdit('block-1');
+      seam.join(clientId, stateOf(clientId, 2));
+      countHeld();
       seam.leave(clientId);
     }
-    seam.join(7, stateOf('Grace', 5));
-    seam.join(8, stateOf('Linus', 3));
+    seam.join(7, stateOf(7, 5));
+    seam.join(8, stateOf(8, 3));
 
-    reads.count = 0;
-    renderer.remoteEdit('block-1');
-    // The two who are there.
-    expect(reads.count).toBe(2);
+    expect(countHeld()).toBe(2);
+    drawFrame();
+    expect(names()).toEqual(['Peer 7', 'Peer 8']);
+  });
 
-    expect(frames).toHaveLength(1);
-    frames.splice(0).forEach((frame) => frame(0));
+  it('holds only the people it draws of a crowd that stays', () => {
+    const { seam, countHeld } = setupRoom();
 
-    const names = Array.from(holder.querySelectorAll('[data-blok-presence-caret-label]'), (label) =>
-      label.getAttribute('data-blok-presence-caret-label'));
+    for (let clientId = 1000; clientId < 1500; clientId += 1) {
+      seam.join(clientId, stateOf(clientId, 2));
+      countHeld();
+    }
 
-    expect(names).toEqual(['Grace', 'Linus']);
+    expect(countHeld()).toBe(MAX_PEERS);
+  });
+
+  it('keeps every drawn caret on its character among 60 people, whoever spoke first', () => {
+    const { seam, input, lefts } = setupRoom();
+    const room = Array.from({ length: 60 }, (_, index) => 100 + index);
+
+    room.forEach((clientId) => seam.join(clientId, stateOf(clientId, 2)));
+    drawFrame();
+    // The ones past the cap speak first.
+    [...room].reverse().forEach((clientId) => seam.join(clientId, stateOf(clientId, 4)));
+    input.textContent = 'abchello world';
+    drawFrame();
+
+    expect(lefts()).toEqual(Array.from({ length: MAX_PEERS }, () => '70px'));
+  });
+
+  it('keeps the caret of a person who takes a free place on its character', () => {
+    const { seam, input, lefts } = setupRoom();
+    const room = Array.from({ length: MAX_PEERS + 1 }, (_, index) => 100 + index);
+
+    room.forEach((clientId) => seam.join(clientId, stateOf(clientId, 4)));
+    drawFrame();
+    seam.leave(100);
+    input.textContent = 'abchello world';
+    drawFrame();
+
+    expect(lefts()).toEqual(Array.from({ length: MAX_PEERS }, () => '70px'));
+  });
+
+  it('in a hidden tab the name of somebody who came long ago is gone, as before', () => {
+    const { seam, names } = setupRoom();
+    const shown = (): number => document.querySelectorAll('[data-blok-presence-caret-shown]').length;
+
+    seam.join(7, stateOf(7, 1));
+    vi.advanceTimersByTime(1000);
+    expect(names()).toEqual(['Peer 7']);
+    expect(shown()).toBe(1);
+
+    vi.advanceTimersByTime(10_000);
+    drawFrame();
+    expect(shown()).toBe(0);
   });
 });

@@ -31,6 +31,20 @@ describe('oncePerFrame', () => {
     expect(run).toHaveBeenCalledTimes(2);
   });
 
+  it('runs once a second in a hidden tab, which gets no frames', () => {
+    const run = vi.fn();
+    const call = oncePerFrame(run);
+
+    vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1);
+    call();
+    call();
+    vi.advanceTimersByTime(1000);
+    expect(run).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(5000);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
   it('does not run after a cancel, and can be asked again', () => {
     const run = vi.fn();
     const call = oncePerFrame(run);

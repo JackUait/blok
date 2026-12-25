@@ -1,7 +1,5 @@
 import { Dom } from '../../dom';
 
-import { isId } from './remote-agents';
-
 /**
  * Where one client's caret sits, in the only coordinate system this document
  * format can express.
@@ -126,7 +124,7 @@ export const readCaret = (value: unknown): CaretPosition | null => {
 
   const { blockId, inputIndex, anchor, head } = value as Record<string, unknown>;
 
-  if (!isId(blockId) || !isOffset(inputIndex)) {
+  if (typeof blockId !== 'string' || blockId === '' || !isOffset(inputIndex)) {
     return null;
   }
 

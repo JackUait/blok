@@ -75,13 +75,12 @@ export interface PresenceRenderer {
    */
   reposition(): void;
   /**
-   * These states just arrived and will be in a later `render`. Costs as much as
-   * the states given, not as the room.
-   * @param states - only the ones that arrived, already selected
+   * Somebody's state changed, and a later `render` will draw it. Holds nothing
+   * for people who are not in `drawable`.
+   * @param drawable - everybody that `render` would get now
+   * @param news - the ones in it that were not heard yet
    */
-  hear(states: DrawableState[]): void;
-  /** These clients left: drop what is held for them, without waiting for a draw. */
-  forget(clientIds: number[]): void;
+  hear(drawable: DrawableState[], news: DrawableState[]): void;
   /**
    * A peer's edit to this block is on its way into the DOM. Their caret stops
    * being carried across local edits until it lands.
@@ -424,23 +423,26 @@ export const createPresenceRenderer = (options: PresenceRendererOptions): Presen
       repositionCarets();
     },
 
-    hear(states: DrawableState[]): void {
+    hear(drawable: DrawableState[], news: DrawableState[]): void {
       if (options.isHidden?.() === true) {
         return;
       }
 
-      states.forEach(({ clientId, state: published }) => {
+      const agentSpots = new Map(news.map(({ clientId, state: published }) => {
         const cursor = readAgentCursor(published.agentCursor);
         const placement = cursor === null ? null : placementOf(cursor);
 
-        carets.hear(clientId, readCaret(published.caret));
-        agentCarets.hear(clientId, placement?.kind === 'caret' ? placement.caret : null);
-      });
-    },
+        return [clientId, placement?.kind === 'caret' ? placement.caret : null];
+      }));
+      const people = drawable.map(({ clientId }) => clientId);
 
-    forget(clientIds: number[]): void {
-      carets.forget(clientIds);
-      agentCarets.forget(clientIds);
+      carets.retain(new Set(people));
+      agentCarets.retain(new Set(people.filter((clientId) => agentSpots.get(clientId) !== null)));
+
+      news.forEach(({ clientId, state: published }) => {
+        carets.hear(clientId, readCaret(published.caret));
+        agentCarets.hear(clientId, agentSpots.get(clientId) ?? null);
+      });
     },
 
     // Not gated on `isHidden`: a chromeless editor has no carets drawn, so

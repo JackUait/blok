@@ -20,7 +20,6 @@ import {
   type CaretLayer,
   type CaretPeer,
 } from '../../../../../src/components/modules/collaboration/presence-carets';
-import { MAX_PEERS } from '../../../../../src/components/modules/collaboration/presence';
 
 const CARET_ATTR = 'data-blok-presence-caret';
 const IDLE_ATTR = 'data-blok-presence-caret-idle';
@@ -1376,43 +1375,31 @@ describe('caret layer — an edit between a message and its draw', () => {
   });
 });
 
-describe('caret layer — messages while nothing is drawn', () => {
-  /** A remote edit reads the text once for every position the layer holds. */
-  const countHeld = (options: { leave: boolean }): number => {
+describe('caret layer — people who left before the draw', () => {
+  it('holds nothing for them', () => {
     const reads = { count: 0 };
     const { layer } = setup({ onRead: () => {
       reads.count += 1;
     } });
 
-    for (let clientId = 1; clientId <= 5000; clientId += 1) {
-      layer.hear(clientId, at('block-1', 2));
-      layer.remoteEdit('block-1');
-      if (options.leave) {
-        layer.forget([clientId]);
-      }
-    }
-    reads.count = 0;
+    layer.hear(1, at('block-1', 2));
+    layer.hear(2, at('block-1', 3));
     layer.remoteEdit('block-1');
-
-    return reads.count;
-  };
-
-  it('holds no more positions than people it can draw', () => {
-    expect(countHeld({ leave: false })).toBe(MAX_PEERS);
+    layer.retain(new Set([2]));
+    reads.count = 0;
+    // Reads the text once for every position the layer holds.
+    layer.remoteEdit('block-1');
+    expect(reads.count).toBe(1);
   });
 
-  it('holds nothing for people who left', () => {
-    expect(countHeld({ leave: true })).toBe(0);
-  });
-
-  it('greets a person who left and came back before the draw', () => {
+  it('greets a person who left and came back', () => {
     const harness = setup();
 
     harness.layer.render([peer(1)]);
     vi.advanceTimersByTime(3500);
     expect(harness.labelsIn('block-1')[0]?.hasAttribute(SHOWN_ATTR)).toBe(false);
 
-    harness.layer.forget([1]);
+    harness.layer.retain(new Set());
     harness.layer.hear(1, at('block-1', 3));
     harness.layer.render([peer(1)]);
     expect(harness.labelsIn('block-1')[0]?.hasAttribute(SHOWN_ATTR)).toBe(true);
@@ -1423,7 +1410,7 @@ describe('caret layer — messages while nothing is drawn', () => {
 
     harness.layer.render([peer(1)]);
     vi.advanceTimersByTime(2000);
-    harness.layer.forget([1]);
+    harness.layer.retain(new Set());
     harness.layer.render([peer(1)]);
     vi.advanceTimersByTime(2000);
     expect(harness.labelsIn('block-1')[0]?.hasAttribute(SHOWN_ATTR)).toBe(true);

@@ -324,6 +324,8 @@ export const createPresence = (options: PresenceOptions): Presence => {
     onCaretMove: null as (() => void) | null,
     /** Somebody else's state changed since the last draw. */
     peersChanged: false,
+    /** The states the renderer was told about, for the people a draw would show. */
+    heard: new Map<number, PresenceState['state']>(),
   };
 
   const publishBlockId = (): void => {
@@ -479,27 +481,20 @@ export const createPresence = (options: PresenceOptions): Presence => {
   });
 
   /**
-   * Tell the renderer which states just arrived, at the cost of those states
-   * alone. Offsets count into the text of this moment, not of the next frame.
-   * @param clientIds - the clients that were added or updated
+   * Tell the renderer at once who a draw would show, and which of their states
+   * are new. Offsets count into the text of this moment, not of the next frame.
+   * The same pick as the draw makes: nobody it shows may be missing here.
    */
-  const hear = (clientIds: number[]): void => {
+  const hear = (): void => {
     if (renderer === undefined) {
       return;
     }
 
-    const states = yjs.getAwarenessStates();
-    const arrived = function* (): Generator<PresenceState> {
-      for (const clientId of clientIds) {
-        const arrivedState = states.get(clientId);
+    const drawable = selectDrawableStates(asPresenceStates(yjs.getAwarenessStates()), state.localClientId);
+    const known = state.heard;
 
-        if (arrivedState !== undefined) {
-          yield { clientId, state: arrivedState };
-        }
-      }
-    };
-
-    renderer.hear(selectDrawableStates(arrived(), state.localClientId));
+    state.heard = new Map(drawable.map((entry) => [entry.clientId, entry.state]));
+    renderer.hear(drawable, drawable.filter((entry) => known.get(entry.clientId) !== entry.state));
   };
 
   /**
@@ -561,8 +556,7 @@ export const createPresence = (options: PresenceOptions): Presence => {
       .some((clientId) => clientId !== state.localClientId);
 
     if (touchedSomeoneElse) {
-      renderer?.forget(changes.removed);
-      hear([...changes.added, ...changes.updated]);
+      hear();
       state.peersChanged = true;
       draw();
     }
@@ -666,6 +660,7 @@ export const createPresence = (options: PresenceOptions): Presence => {
       // client id. Forgetting it here is what lets the next `start()` latch the
       // new one instead of filtering peers against a dead number.
       state.localClientId = null;
+      state.heard = new Map();
 
       // Not "let the states expire": awareness prunes an absent peer after 30
       // seconds, and a closed session must not leave a ghost outline for half a

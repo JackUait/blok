@@ -1,28 +1,31 @@
+/** A hidden tab gets no frames. Long enough that a shown tab paints first. */
+const WITHOUT_FRAMES_MS = 1000;
+
 /**
  * Wraps `run` so that many calls run it once, before the next paint.
  * For what follows the page but must not measure it in the middle of an event.
- * A hidden tab paints no frame, so nothing runs there until it is shown.
+ * In a hidden tab it runs about once a second.
  * `cancel` drops a queued run.
  */
 export const oncePerFrame = (run: () => void): (() => void) & { cancel: () => void } => {
-  const state = { frame: null as number | null };
+  const state = { queued: null as { frame: number; timer: ReturnType<typeof setTimeout> } | null };
 
-  const call = (): void => {
-    if (state.frame !== null) {
-      return;
+  const cancel = (): void => {
+    if (state.queued !== null) {
+      cancelAnimationFrame(state.queued.frame);
+      clearTimeout(state.queued.timer);
+      state.queued = null;
     }
-    state.frame = requestAnimationFrame(() => {
-      state.frame = null;
-      run();
-    });
   };
 
-  return Object.assign(call, {
-    cancel: (): void => {
-      if (state.frame !== null) {
-        cancelAnimationFrame(state.frame);
-        state.frame = null;
-      }
-    },
-  });
+  const start = (): void => {
+    cancel();
+    run();
+  };
+
+  const call = (): void => {
+    state.queued ??= { frame: requestAnimationFrame(start), timer: setTimeout(start, WITHOUT_FRAMES_MS) };
+  };
+
+  return Object.assign(call, { cancel });
 };

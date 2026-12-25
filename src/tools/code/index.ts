@@ -75,6 +75,8 @@ const COPIED_FEEDBACK_DURATION = 1500;
 
 /** What `key` says for a key that begins a composed word or an accent. */
 const COMPOSING_KEYS = new Set(['Process', 'Dead', 'Unidentified']);
+/** Keys that can remove or add a line break. */
+const JOINING_KEYS = new Set(['Enter', 'Tab', 'Backspace', 'Delete']);
 
 export class CodeTool implements BlockTool {
   public static get 'blok.runtimePartsOwner'(): string {
@@ -236,7 +238,8 @@ export class CodeTool implements BlockTool {
         const isText = event.key.length === 1 || COMPOSING_KEYS.has(event.key);
 
         // A composed word replaces the selection, and nothing may move once it has begun.
-        if (event.key === 'Enter' || event.key === 'Tab' || (isText && !event.metaKey && !event.ctrlKey)) {
+        // Safari picks what Backspace and Delete remove before `beforeinput`.
+        if (JOINING_KEYS.has(event.key) || (isText && !event.metaKey && !event.ctrlKey)) {
           this.lineGroups?.joinAtSelection(isText);
         }
 

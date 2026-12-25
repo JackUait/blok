@@ -79,6 +79,16 @@ export class InlineToolAdapter extends BaseToolAdapter<ToolType.Inline, IInlineT
   }
 
   /**
+   * Whether the tool does nothing without selected text (Marker, Clear
+   * formatting), so its shortcut is left to the page at a plain caret.
+   */
+  public get needsSelection(): boolean {
+    const constructable = this.constructable as (InlineToolConstructable & { needsSelection?: boolean }) | undefined;
+
+    return constructable?.needsSelection ?? false;
+  }
+
+  /**
    * Whether the tool's toolbar button closes the toolbar and opens only the
    * tool's menu, as its shortcut does.
    */

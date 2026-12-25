@@ -34,6 +34,11 @@ export class InlineShortcutManager {
   private isToolbarOpened: () => boolean;
 
   /**
+   * Tells whether a tool can do nothing at a plain caret
+   */
+  private needsSelection: (toolName: string) => boolean;
+
+  /**
    * Map of tool name to shortcut string for registered shortcuts
    */
   private registeredShortcuts: Map<string, string> = new Map();
@@ -51,10 +56,12 @@ export class InlineShortcutManager {
   constructor(
     getBlok: () => BlokModules,
     onShortcutPressed: (toolName: string) => Promise<void>,
-    isToolbarOpened: () => boolean
+    isToolbarOpened: () => boolean,
+    needsSelection: (toolName: string) => boolean
   ) {
     this.getBlok = getBlok;
     this.isToolbarOpened = isToolbarOpened;
+    this.needsSelection = needsSelection;
     this.onShortcutPressed = onShortcutPressed;
   }
 
@@ -232,6 +239,11 @@ export class InlineShortcutManager {
         const isCollapsedCaret = !selection || selection.rangeCount === 0 || selection.getRangeAt(0).collapsed;
 
         if (isCollapsedCaret && (Tools.inlineTools.get(toolName)?.nativeCaretShortcut ?? false)) {
+          return;
+        }
+
+        // A key that would do nothing here belongs to the page around the editor.
+        if (isCollapsedCaret && !this.isToolbarOpened() && this.needsSelection(toolName)) {
           return;
         }
 

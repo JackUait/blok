@@ -8,6 +8,8 @@ paths:
 ### Speed rules
 Every action must be fast in a heavy document, not only on a demo page (USER, 2026-12-24). Measure at 4,000 blocks.
 
+**The limit (USER, 2026-12-25):** any action takes 100 ms or less. Only heavy work on 1,000 or more elements may take up to 250 ms: pasting, deleting, duplicating, moving or converting them, or loading the document. Selecting, navigating, coloring, formatting, applying a rule and opening a menu get 100 ms at any size. So does an action on one block in a long document.
+
 **The law:** `test/playwright/tests/speed/heavy-document.spec.ts`. It counts how often Blok's code runs, at 400 and at 1,200 blocks.
 
 - An action on one block costs the same in a long document.

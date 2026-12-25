@@ -748,8 +748,20 @@ export const renderHighlightGallery = ({ container, mount }: { container: HTMLEl
     },
   });
 
-  // The handle fades in on hover: read it after the fade.
-  column.stage.addEventListener('mouseover', () => setTimeout(column.redraw, 300));
+  // The handle fades in on hover, and comes late on a busy page. A pointer that rests sends no
+  // second event, so read again until the handle shows.
+  const handleRead: { timer?: ReturnType<typeof setTimeout> } = {};
+  const readHandle = (triesLeft: number): void => {
+    clearTimeout(handleRead.timer);
+    handleRead.timer = setTimeout(() => {
+      const handle = column.stage.querySelector(HANDLES[0].selector);
+
+      column.redraw();
+      if (triesLeft > 0 && (handle === null || !isShown(handle))) readHandle(triesLeft - 1);
+    }, 300);
+  };
+
+  column.stage.addEventListener('mouseover', () => readHandle(15));
 
   // Picture plates hug the picture at any width.
   measured('Picture plates', 'A picture or a player shows its plate over the picture and its caption, not over the row: the gap out on every side, and the frame\'s corner plus the gap. A narrow one keeps a narrow plate.', PICTURE_BLOCKS, {

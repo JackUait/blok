@@ -40,6 +40,27 @@ const declared = (element: HTMLElement, property: string): string[] => {
   return found;
 };
 
+describe('insert menu names', () => {
+  it('are as large as the names in the block menu and in "Turn into", on a desktop', () => {
+    const { root: element, card } = menu('toolbox-popover', true);
+    const rows = document.createElement('div');
+    const row = document.createElement('div');
+    const name = document.createElement('div');
+
+    rows.setAttribute('data-blok-popover-items', '');
+    row.setAttribute('data-blok-popover-item', '');
+    name.setAttribute('data-blok-popover-item-title', '');
+    row.append(name);
+    rows.append(row);
+    card.append(rows);
+
+    expect(declared(name, 'font-size')).toEqual(['(min-width: 651px): 14px']);
+    element.setAttribute('data-blok-testid', 'other-menu');
+    element.setAttribute('data-blok-popover-dense', '');
+    expect(declared(name, 'font-size')).toEqual([]);
+  });
+});
+
 describe('insert menu size', () => {
   it('keeps the shared row and height unless a host sets its own', () => {
     const { root: element } = menu('toolbox-popover', true);

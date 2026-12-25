@@ -120,7 +120,7 @@
 }
 
 /* The cursor fill shows on open; the ring waits for a navigation key
-   (data-blok-keyboard-navigated, stamped by PopoverDesktop.onFlip).
+   (data-blok-keyboard-navigated, stamped by both popovers on a flip).
    The item attribute sits in :not(:not()) so a modality switch restyles only
    the focused row, not every row. */
 :root:not([data-blok-modality="pointer"]) [data-blok-keyboard-navigated] [data-blok-focused='true']:not(:not([data-blok-popover-item])) {
@@ -155,6 +155,13 @@
 /* The "/" menu and the tab menu name things in regular weight, like the block menu. */
 :is([data-blok-testid='toolbox-popover'], [data-blok-popover-dense]) > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item] > [data-blok-popover-item-title] {
   font-weight: 400;
+}
+
+/* The same size as in the block menu and "Turn into". A phone has one size for all its menus. */
+[data-blok-testid='toolbox-popover'] > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item] > [data-blok-popover-item-title] {
+  @media (min-width: 651px) {
+    font-size: 14px;
+  }
 }
 
 /* The block menu's quiet look: regular labels, icons in the label ink, a soft field without a glyph.

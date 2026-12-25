@@ -3,6 +3,7 @@ import type { Blok, OutputData } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
+import { waitUntilStill } from '../helpers/wait-until-still';
 
 const HOLDER_ID = 'blok';
 const UNDO_SHORTCUT = process.platform === 'darwin' ? 'Meta+z' : 'Control+z';
@@ -56,6 +57,7 @@ const openTunesOn = async (page: Page, id: string): Promise<void> => {
   await page.locator(`[data-blok-id="${id}"]`).hover({ position: { x: 10, y: 10 } });
   await page.locator(SETTINGS_BUTTON).click();
   await expect(page.locator(TUNES_POPOVER)).toBeVisible();
+  await waitUntilStill(page.locator(TUNES_POPOVER));
 };
 
 const tuneItem = (page: Page, name: string): ReturnType<Page['locator']> =>

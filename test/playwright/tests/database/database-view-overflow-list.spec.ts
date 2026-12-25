@@ -79,6 +79,8 @@ const openList = async (page: Page): Promise<Locator> => {
   const list = page.locator('[data-blok-database-tab-overflow-dropdown]');
 
   await expect(list).toBeVisible();
+  // It grows as it opens, and a menu opened beside it takes its place from the edge at that moment.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 
   return list;
 };

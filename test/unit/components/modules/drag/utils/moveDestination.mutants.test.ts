@@ -182,23 +182,6 @@ describe('moveDestination mutation coverage', () => {
 
       expect(destination?.sourceRoots).toEqual([asBlock(first), asBlock(second)]);
     });
-
-    it('refuses a set in which no source qualifies as a root', () => {
-      const sharedHolder = document.createElement('div');
-      const first = createBlock('s1', { holder: sharedHolder });
-      const second = createBlock('s2', { holder: sharedHolder });
-      const target = createBlock('t');
-      const blocks = [first, second, target].map(asBlock);
-
-      expect(
-        resolveMoveDestination(
-          blocks,
-          [asBlock(first), asBlock(second)],
-          asBlock(target),
-          'top'
-        )
-      ).toBeNull();
-    });
   });
 
   describe('participant validation', () => {

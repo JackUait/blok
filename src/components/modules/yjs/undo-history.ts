@@ -3852,7 +3852,14 @@ export class UndoHistory {
    * middle of the step's writes, while the selection is still being cleared.
    */
   private blockSelectionSnapshot(): CaretSnapshot | null {
-    const ids = (this.blok?.BlockSelection?.selectedBlocks ?? []).map((block) => block.id);
+    const selection = this.blok?.BlockSelection;
+
+    // Asked on every key and caret move: `selectedBlocks` walks the whole document.
+    if (selection === undefined || !selection.anyBlockSelected) {
+      return null;
+    }
+
+    const ids = selection.selectedBlocks.map((block) => block.id);
     const [first] = ids;
 
     return first === undefined ? null : { blockId: first, inputIndex: 0, offset: 0, blocks: ids };

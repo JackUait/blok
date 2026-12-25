@@ -123,6 +123,17 @@ describe('UndoHistory: the selection at the undo press', () => {
     vi.restoreAllMocks();
   });
 
+  it('a key in the text does not look through the blocks for selected ones', () => {
+    const lookedThrough = vi.spyOn(blok.BlockSelection, 'selectedBlocks', 'get');
+
+    putCaret(blocks[0], 5);
+    history.beginGesture('typing');
+    write('Alpha one');
+    putCaret(blocks[2], 5);
+
+    expect(lookedThrough).not.toHaveBeenCalled();
+  });
+
   it('redo puts the caret where it was at the matching undo press, not at the end of the edit', () => {
     putCaret(blocks[0], 5);
     history.beginGesture('typing');

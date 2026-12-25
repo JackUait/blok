@@ -9,7 +9,7 @@ import { Dom as $ } from '../../dom';
 import { BlockSettingsClosed, BlockSettingsOpened, BlokMobileLayoutToggled } from '../../events';
 import { Flipper } from '../../flipper';
 import { IconColumns20, IconCopy20, IconDotsHorizontal20, IconLink20, IconMoveTo20, IconReplace20, IconTrash20 } from '../../icons';
-import { resolveColumnWrapRoots, wrapBlocksInColumns } from '../../../tools/column-drop';
+import { columnsToolFor, resolveColumnWrapRoots, turnIntoColumns, wrapBlocksInColumns } from '../../../tools/column-drop';
 import { SelectionUtils } from '../../selection/index';
 import type { BlockToolAdapter } from '../../tools/block';
 import { isMobileScreen, keyCodes } from '../../utils';
@@ -797,8 +797,13 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
 
     const pageTool = hasMultipleBlocksSelected ? null : pageToolFor(this.Blok.API.methods, allBlockTools, currentBlock.id);
 
+    // Only where Turn into has other rows: a picture has none.
+    const columnsTool = hasMultipleBlocksSelected || convertibleTools.length === 0
+      ? null
+      : columnsToolFor(this.Blok.API.methods, allBlockTools, currentBlock.id);
+
     const convertToItems = buildConvertMenuItems(
-      buildConvertMenuEntries(convertibleTools, this.Blok.I18n, pageTool),
+      buildConvertMenuEntries(columnsTool === null ? convertibleTools : [...convertibleTools, columnsTool], this.Blok.I18n, pageTool),
       async (entry) => {
         const { Caret, Toolbar } = this.Blok;
 
@@ -816,6 +821,15 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
           if (turned === true) {
             announceConversion(this.Blok.I18n, pageTool, {});
           }
+
+          return;
+        }
+
+        if (columnsTool !== null && entry.toolName === columnsTool.name) {
+          turnIntoColumns(this.Blok.API.methods, currentBlock.id, Number(entry.data?.columnCount));
+          Toolbar.close();
+          this.selectResult([currentBlock]);
+          announceConversion(this.Blok.I18n, columnsTool, entry.data ?? {});
 
           return;
         }

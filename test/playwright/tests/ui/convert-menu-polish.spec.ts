@@ -72,6 +72,7 @@ const LIST_ORDER = [
   // Notion's Turn into order (selection lab RULES M13).
   'Bulleted list', 'Numbered list', 'To-do list', 'Toggle list', 'Code', 'Quote', 'Callout',
   'Toggle heading 1', 'Toggle heading 2', 'Toggle heading 3', 'Toggle heading 4',
+  '2 columns', '3 columns', '4 columns', '5 columns',
 ];
 
 /** A phone's block menu has no search, so its sheet lists the rarer levels too. */

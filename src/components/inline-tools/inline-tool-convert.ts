@@ -11,6 +11,7 @@ import { getConvertibleToolsForBlock } from '../utils/blocks';
 import { buildConvertMenuEntries, buildConvertMenuItems, type ConvertMenuI18n } from '../utils/convert-menu';
 import { menuWidthPx } from '../utils/popover/menu-width';
 import { runConvert } from '../utils/convert-refusal';
+import { columnsToolFor, turnIntoColumns } from '../../tools/column-drop';
 import { pageToolFor, turnIntoPage } from '../../tools/page/turn-into-page';
 import { translateToolTitle, translateToolName } from '../utils/tools';
 
@@ -110,8 +111,10 @@ export class ConvertInlineTool implements InlineTool {
     const allBlockTools = this.toolsAPI.getBlockTools() as BlockToolAdapter[];
     const convertibleTools = await getConvertibleToolsForBlock(currentBlock, allBlockTools, { keepCurrentVariant: true });
 
-    const pageTool = this.rangeTypeCount() > 1 ? null : pageToolFor(this.api, allBlockTools, currentBlock.id);
-    const entries = buildConvertMenuEntries(convertibleTools, this.i18nInstance, pageTool);
+    const isOneType = this.rangeTypeCount() <= 1;
+    const pageTool = isOneType ? pageToolFor(this.api, allBlockTools, currentBlock.id) : null;
+    const columnsTool = isOneType && convertibleTools.length > 0 ? columnsToolFor(this.api, allBlockTools, currentBlock.id) : null;
+    const entries = buildConvertMenuEntries(columnsTool === null ? convertibleTools : [...convertibleTools, columnsTool], this.i18nInstance, pageTool);
 
     // The current type alone is not a choice.
     if (entries.every(entry => entry.isCurrent)) {
@@ -127,6 +130,13 @@ export class ConvertInlineTool implements InlineTool {
 
         if (pageTool !== null && entry.toolName === pageTool.name) {
           await runConvert(this.api, () => turnIntoPage(this.api, pageTool, currentBlock.id));
+
+          return;
+        }
+
+        if (columnsTool !== null && entry.toolName === columnsTool.name) {
+          turnIntoColumns(this.api, currentBlock.id, Number(entry.data?.columnCount));
+          this.caretAPI.setToBlock(currentBlock.id, 'default', caretOffset);
 
           return;
         }

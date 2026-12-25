@@ -1,4 +1,4 @@
-import { selectionChangeDebounceTimeout } from '../../../constants';
+import { inlineToolbarShowDelay, selectionChangeDebounceTimeout } from '../../../constants';
 import { Dom as $ } from '../../../dom';
 import { SelectionUtils as Selection } from '../../../selection/index';
 import { debounce } from '../../../utils';
@@ -29,6 +29,20 @@ export class SelectionController extends Controller {
     }
   }, selectionChangeDebounceTimeout);
 
+  /** Runs from the release, or from the first key step of a selection, until the toolbar shows. */
+  private toolbarTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private onSelectionChange = (): void => {
+    // Counted here, not in the debounced handler: each new step would put that off again.
+    if (Selection.get()?.isCollapsed !== false) {
+      this.cancelToolbarWait();
+    } else if (!this.isPointerDown && !this.Blok.InlineToolbar.opened) {
+      this.startToolbarWait();
+    }
+
+    this.selectionChangeDebounced();
+  };
+
   private isEnabled = false;
 
   /**
@@ -52,8 +66,25 @@ export class SelectionController extends Controller {
     this.rightPress = false;
   };
 
+  private startToolbarWait(): void {
+    this.toolbarTimer ??= setTimeout(() => {
+      this.toolbarTimer = null;
+      if (this.isEnabled && !this.Blok.InlineToolbar.opened) {
+        this.handleSelectionChange(true);
+      }
+    }, inlineToolbarShowDelay);
+  }
+
+  private cancelToolbarWait(): void {
+    if (this.toolbarTimer !== null) {
+      clearTimeout(this.toolbarTimer);
+      this.toolbarTimer = null;
+    }
+  }
+
   private handlePointerDown = (event: Event): void => {
     this.isPointerDown = true;
+    this.cancelToolbarWait();
     this.rightPress = event instanceof MouseEvent && event.button === 2;
 
     // A fresh gesture retires any Escape dismissal, so re-selecting the very
@@ -104,6 +135,10 @@ export class SelectionController extends Controller {
       return;
     }
 
+    if (!this.Blok.InlineToolbar.opened) {
+      this.startToolbarWait();
+    }
+
     // Mouseup can collapse the old selection after pointerup has fired.
     this.pointerUpFrame = requestAnimationFrame(() => {
       this.pointerUpFrame = null;
@@ -130,7 +165,7 @@ export class SelectionController extends Controller {
    */
   public override enable(): void {
     this.isEnabled = true;
-    this.listeners.on(document, 'selectionchange', this.selectionChangeDebounced);
+    this.listeners.on(document, 'selectionchange', this.onSelectionChange);
     this.listeners.on(document, 'pointerdown', this.handlePointerDown);
     this.listeners.on(document, 'pointerup', this.handlePointerUp);
     this.listeners.on(document, 'pointercancel', this.handlePointerCancel);
@@ -143,6 +178,7 @@ export class SelectionController extends Controller {
   public override disable(): void {
     this.isEnabled = false;
     this.selectionChangeDebounced.cancel();
+    this.cancelToolbarWait();
     this.isPointerDown = false;
     this.rightPress = false;
     this.pointerSelection = null;
@@ -155,8 +191,9 @@ export class SelectionController extends Controller {
 
   /**
    * Main selection change handler
+   * @param toolbarDue - the wait before the toolbar is over
    */
-  private handleSelectionChange(): void {
+  private handleSelectionChange(toolbarDue = false): void {
     const { CrossBlockSelection, BlockSelection } = this.Blok;
     const focusedElement = Selection.anchorElement;
 
@@ -274,6 +311,12 @@ export class SelectionController extends Controller {
      * mid-drag.
      */
     if (this.isPointerDown || this.rightPress) {
+      return;
+    }
+
+    if (!toolbarDue && !this.Blok.InlineToolbar.opened && Selection.get()?.isCollapsed === false) {
+      this.startToolbarWait();
+
       return;
     }
 

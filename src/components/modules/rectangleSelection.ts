@@ -31,6 +31,9 @@ const BOX_PRESS_DRAGS = true;
 /** Fired on a {@link DATA_ATTR.selectionOwner} element; see its doc. */
 const LASSO_EVENT = 'blok-lasso';
 
+/** Host elements with a press or a drag of their own. */
+const HOST_CONTROL_SELECTOR = 'a[href], button, input, select, textarea, [contenteditable="true"], [draggable="true"], [role="button"], [role="link"], [role="treeitem"]';
+
 /** The band in client coordinates. */
 interface LassoRect {
   left: number;
@@ -223,6 +226,25 @@ export class RectangleSelection extends Module {
   }
 
   /**
+   * Whether a press belongs to the host, not to the editor or the page margin
+   * around it: a control or a row the host drags, or anything outside the
+   * scroll box that holds the page, such as a sidebar.
+   * @param pressed - the element under the pointer
+   * @param redactor - the editor's own area
+   */
+  private belongsToHost(pressed: Element, redactor: HTMLElement): boolean {
+    if (redactor.contains(pressed) || pressed.contains(redactor)) {
+      return false;
+    }
+
+    // A card around the editor may be draggable itself: its padding is still margin.
+    const control = pressed.closest(HOST_CONTROL_SELECTOR);
+
+    return (control !== null && !control.contains(redactor))
+      || findScrollableAncestor(redactor)?.contains(pressed) === false;
+  }
+
+  /**
    * Init rect params
    * @param {number} pageX - X coord of mouse
    * @param {number} pageY - Y coord of mouse
@@ -243,7 +265,9 @@ export class RectangleSelection extends Module {
     // Check if pointer is within editor's vertical bounds
     const withinEditorVertically = pointerY >= editorRect.top && pointerY <= editorRect.bottom;
 
-    if (!withinEditorVertically && !this.isInTitleGap(pageX - this.getScrollLeft(), pointerY, editorRect)) {
+    const startsInTitleGap = !withinEditorVertically && this.isInTitleGap(pageX - this.getScrollLeft(), pointerY, editorRect);
+
+    if (!withinEditorVertically && !startsInTitleGap) {
       return;
     }
 
@@ -282,6 +306,10 @@ export class RectangleSelection extends Module {
       this.Blok.BlockSelection.disableNavigationMode();
       this.clearSelection();
       this.stackOfSelected = [];
+    }
+
+    if (!startsInTitleGap && !startsInsideToolbar && this.belongsToHost(elemWhereSelectionStart, redactor)) {
+      return;
     }
 
     const selectorsToAvoid = [

@@ -12,6 +12,9 @@ test.beforeAll(() => {
 
 const KEYBOARD_TOP = 844 - 336;
 
+// Not the box on screen: the card is still growing to its size when it is first seen.
+const layoutHeight = (row: Locator): Promise<number> => row.evaluate((node) => (node as HTMLElement).offsetHeight);
+
 const startLine = async (page: Page): Promise<Locator> => {
   await openBlok(page, [{ id: 'a', type: 'paragraph', data: { text: '' } }], 0);
   const line = page.locator('[contenteditable="true"]').first();
@@ -38,7 +41,7 @@ test('a typed slash filters beside the text, above the keyboard', async ({ page 
   expect(box?.height ?? 999).toBeLessThanOrEqual(211.5);
   expect((box?.y ?? 0) + (box?.height ?? 999)).toBeLessThanOrEqual(KEYBOARD_TOP);
   expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
-  expect((await rows.first().boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(await layoutHeight(rows.first())).toBeGreaterThanOrEqual(44);
 
   await typeOnScreen(page, 'quote');
   await expect(line).toBeFocused();
@@ -58,5 +61,5 @@ test('the list of pages to mention stays above the keyboard', async ({ page }) =
 
   expect((box?.y ?? 0) + (box?.height ?? 999)).toBeLessThanOrEqual(KEYBOARD_TOP);
   expect(box?.height ?? 999).toBeLessThanOrEqual(253.5);
-  expect((await option.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(await layoutHeight(option)).toBeGreaterThanOrEqual(44);
 });

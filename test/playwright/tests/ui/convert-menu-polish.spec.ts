@@ -145,7 +145,12 @@ for (const surface of ['settings', 'inline'] as const) {
 
         const box = await menu.boundingBox();
 
-        expect.soft(box?.width).toBeLessThanOrEqual(menuWidth(surface === 'settings' ? 'block-menu-turn-into' : 'inline-turn-into'));
+        if (surface === 'settings' && width < 651) {
+          // On a phone the list takes the whole sheet it opens from, 5px off each side.
+          await expect.poll(async () => (await menu.boundingBox())?.width).toBe(width - 10);
+        } else {
+          expect.soft(box?.width).toBeLessThanOrEqual(menuWidth(surface === 'settings' ? 'block-menu-turn-into' : 'inline-turn-into'));
+        }
         expect.soft(box?.x).toBeGreaterThanOrEqual(0);
         expect.soft((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
         expect.soft(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);

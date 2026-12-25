@@ -65,7 +65,7 @@ describe('database date reminder css', () => {
     expect(rulesFor('[data-blok-database-date-zone-menu][data-blok-top-layer][popover]')).not.toMatch(/(?:^|[;\s])(?:min-)?width:/);
     expect(rulesFor('[data-blok-database-date-zone-list]')).toContain('overflow-y: auto');
     expect(rulesFor('[data-blok-database-date-setting-menu="timeZone"][data-blok-top-layer][popover]')).not.toContain('overflow-y');
-    expect(rulesFor('[data-blok-database-date-zone-search][data-blok-field]')).toContain('font-size: 14px');
+    expect(rulesFor('[data-blok-database-date-zone-search][data-blok-field]')).toContain('font-size: max(14px, var(--blok-touch-text))');
     expect(rulesFor('[data-blok-database-date-zone-heading]')).toContain('font-weight: 500');
     expect(rulesFor('[data-blok-database-date-zone-offset]')).toContain('color: var(--blok-text-soft)');
     expect(rulesFor('[data-blok-database-date-setting-option][data-active]')).toContain('background-color: var(--blok-fill-row-hover-overlay)');

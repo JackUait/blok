@@ -139,13 +139,14 @@ describe('buildTasks', () => {
     expect(tasks.get('react-vendor')?.cmd).toBe('node scripts/build-react-vendor.mjs');
     expect(tasks.get('vue-vendor')?.cmd).toBe('node scripts/build-vue-vendor.mjs');
     expect(tasks.get('svelte-vendor')?.cmd).toBe('node scripts/build-svelte-vendor.mjs');
+    expect(tasks.get('solid-vendor')?.cmd).toBe('node scripts/build-solid-vendor.mjs');
     expect(tasks.get('angular-vendor')?.cmd).toBe('node scripts/build-angular-vendor.mjs');
     expect(tasks.get('override-entries')?.cmd).toBe('node scripts/override/generate-override-entries.mjs');
     expect(tasks.get('override-payload')?.cmd).toBe('node scripts/override/sync.mjs');
     expect(tasks.get('presets')?.cmd).toBe('yarn workspace @bloklabs/presets build');
     expect(tasks.get('server')?.cmd).toBe('yarn workspace @bloklabs/server build');
     expect(tasks.get('server-runtime')?.cmd).toBe('node scripts/build-server-runtime.mjs');
-    expect(buildTasks({ mode: 'test' })).toHaveLength(19);
+    expect(buildTasks({ mode: 'test' })).toHaveLength(20);
   });
 
   it('test mode stages the override payload only after every dist writer', () => {
@@ -163,11 +164,15 @@ describe('buildTasks', () => {
 
     expect(tasks.get('vue-vendor')?.deps).toContain('react-vendor');
     expect(tasks.get('svelte-vendor')?.deps).toContain('react-vendor');
+    expect(tasks.get('solid-vendor')?.deps).toContain('react-vendor');
     expect(tasks.get('angular-vendor')?.deps).toContain('react-vendor');
   });
 
-  it('test mode compiles the Svelte fixture only after the package it loads is built', () => {
-    expect(byName(buildTasks({ mode: 'test' })).get('svelte-vendor')?.deps).toContain('svelte');
+  it('test mode compiles the Svelte and Solid fixtures only after the packages they load are built', () => {
+    const tasks = byName(buildTasks({ mode: 'test' }));
+
+    expect(tasks.get('svelte-vendor')?.deps).toContain('svelte');
+    expect(tasks.get('solid-vendor')?.deps).toContain('solid');
   });
 
   it('test mode starts vendor bundles only after fonts, the sole src/ writer', () => {

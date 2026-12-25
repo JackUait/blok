@@ -828,7 +828,7 @@ jobs:
           node scripts/build-react-vendor.mjs
           node scripts/build-vue-vendor.mjs
           node scripts/build-svelte-vendor.mjs
-          if [ -f scripts/build-solid-vendor.mjs ]; then node scripts/build-solid-vendor.mjs; fi
+          node scripts/build-solid-vendor.mjs
           node scripts/build-angular-vendor.mjs
           node scripts/override/sync.mjs
 

@@ -17,6 +17,7 @@ import { Shortcuts } from '../utils/shortcuts';
 import { translateToolTitle, type I18nInstance } from '../utils/tools';
 import { menuWidthPx } from '../utils/popover/menu-width';
 import { ToolboxPreview } from './toolbox-preview';
+import { recentEntryNames, recordRecentEntry } from './toolbox-recents';
 import { getBlockColorToolboxEntries, type BlockColorData } from '../shared/block-color';
 
 import type { API, BlockToolData, ToolboxConfigEntry, ToolboxPreviewConfig, PopoverItemParams, BlockAPI } from '@/types';
@@ -74,8 +75,9 @@ type ToolboxTextLabelsKeys = 'filter' | 'nothingFound' | 'slashSearchPlaceholder
  * (undefined = trailing unlabeled group).
  */
 type SectionedToolboxEntry = {
-  params: PopoverItemParams;
+  params: PopoverItemDefaultBaseParams;
   name: string;
+  toolName: string;
   section: string | undefined;
 };
 
@@ -388,6 +390,12 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
   /** Entries that only a typed query shows (`searchOnly`). */
   private searchOnlyEntries: Array<{ name: string; toolName: string }> = [];
 
+  /** Rows of the suggested group. A query hides them: their entries are found in the list. */
+  private suggestedEntries: Array<{ name: string; toolName: string }> = [];
+
+  /** A pick changed the suggested group since the menu was built. */
+  private suggestionsOutdated = false;
+
   /** Whether the block the menu opened in can be turned into another type. */
   private canTurnIntoHere = false;
 
@@ -672,6 +680,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
 
     this.opened = false;
     this.emit(ToolboxEvent.Closed);
+    this.refreshSuggestions();
   }
 
   /**
@@ -851,6 +860,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     this.stopListeningToBlockInput({ deferFilterReset: true });
     this.opened = false;
     this.emit(ToolboxEvent.Closed);
+    this.refreshSuggestions();
   };
 
   /**
@@ -1101,6 +1111,8 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
         titleEl: toolboxItem.titleEl,
         name,
         onActivate: (): void => {
+          recordRecentEntry(name);
+          this.suggestionsOutdated = true;
           void this.toolButtonActivated(tool.name, toolboxItem.data);
         },
         secondaryLabel: shortcut ? beautifyShortcut(shortcut) : '',
@@ -1132,6 +1144,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
               ? { ...params, searchSuffix: this.i18n.t(Toolbox.SECTION_TITLE_KEYS[section]) }
               : params,
             name: item.name ?? tool.name,
+            toolName: tool.name,
             section,
           });
 
@@ -1154,6 +1167,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
                 },
               },
               name,
+              toolName: tool.name,
               section,
             });
           }
@@ -1167,6 +1181,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     this.hiddenSectionHeaders = new Set();
     this.turnIntoEntryNames = turnIntoNames;
     this.searchOnlyEntries = searchOnlyEntries;
+    this.suggestedEntries = [];
 
     /**
      * Sectioning is opt-in per entry: with no declared sections the toolbox
@@ -1212,9 +1227,13 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     }
 
     this._toolboxItemsToBeDisplayed = result;
+    this.suggestionsOutdated = false;
 
     return result;
   }
+
+  /** Rows in the suggested group. */
+  private static readonly SUGGESTED_LIMIT = 4;
 
   /**
    * Fixed render order of the labeled toolbox sections.
@@ -1233,6 +1252,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
    * ToolboxSection union.
    */
   private static readonly SECTION_TITLE_KEYS: Record<string, string> = {
+    suggested: 'toolbox.sectionSuggested',
     basic: 'toolbox.sectionBasic',
     media: 'toolbox.sectionMedia',
     database: 'toolbox.sectionDatabase',
@@ -1255,7 +1275,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
    * @param entries - flat toolbox entries with their resolved section
    */
   private buildSectionedItems(entries: SectionedToolboxEntry[]): PopoverItemParams[] {
-    const result: PopoverItemParams[] = [];
+    const result: PopoverItemParams[] = this.buildSuggestedItems(entries);
 
     for (const section of Toolbox.SECTION_ORDER) {
       const sectionEntries = entries.filter((entry) => entry.section === section);
@@ -1277,6 +1297,59 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     }
 
     return result;
+  }
+
+  /**
+   * The group of last picks on top of the menu, empty before the first pick.
+   * @param entries - flat toolbox entries
+   */
+  private buildSuggestedItems(entries: SectionedToolboxEntry[]): PopoverItemParams[] {
+    const picked = recentEntryNames()
+      .flatMap((recent) => entries.find(({ name }) => name === recent) ?? [])
+      .slice(0, Toolbox.SUGGESTED_LIMIT);
+
+    if (picked.length === 0) {
+      return [];
+    }
+
+    this.suggestedEntries = picked.map(({ name, toolName }) => ({ name: `suggested-${name}`, toolName }));
+    this.sectionEntryNames.set('suggested', this.suggestedEntries.map(({ name }) => name));
+
+    return [
+      this.buildSectionHeaderItem('suggested', true),
+      ...picked.map(({ params, name }) => {
+        const preview = this.previewConfigs.get(name);
+
+        if (preview !== undefined) {
+          this.previewConfigs.set(`suggested-${name}`, preview);
+        }
+
+        // A live title is one element, so it stays with the row in its own group.
+        return { ...params, name: `suggested-${name}`, titleEl: undefined };
+      }),
+    ];
+  }
+
+  /**
+   * Rebuilds the closed menu after a pick, when the browser is idle.
+   */
+  private refreshSuggestions(): void {
+    if (!this.suggestionsOutdated) {
+      return;
+    }
+
+    // Later than the longest closing motion, which a rebuild would cut off.
+    setTimeout(() => {
+      whenIdle(() => {
+        if (!this.suggestionsOutdated || this.opened || this.popover === null) {
+          return;
+        }
+
+        this._toolboxItemsToBeDisplayed = undefined;
+        this.destroyPopover();
+        this.initPopover();
+      });
+    }, 400);
   }
 
   /**
@@ -2072,6 +2145,13 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     }
     for (const { name, toolName } of this.searchOnlyEntries) {
       const hidden = query.trim() === '' || this.restrictedToolNames.includes(toolName);
+
+      if (hidden !== this.hiddenEntryNames.has(name)) {
+        this.toggleEntryHidden(name, hidden);
+      }
+    }
+    for (const { name, toolName } of this.suggestedEntries) {
+      const hidden = query.trim() !== '' || this.restrictedToolNames.includes(toolName);
 
       if (hidden !== this.hiddenEntryNames.has(name)) {
         this.toggleEntryHidden(name, hidden);

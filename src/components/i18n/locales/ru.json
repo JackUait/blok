@@ -8,6 +8,7 @@
   "toolbox.ctrlAddAbove": "Ctrl + щелчок — добавить выше",
   "toolbox.typeToSearch": "Введите запрос для поиска",
   "toolbox.closeMenu": "Закрыть меню",
+  "toolbox.sectionSuggested": "Рекомендуемые",
   "toolbox.sectionBasic": "Основные блоки",
   "toolbox.sectionMedia": "Медиа",
   "toolbox.sectionDatabase": "База данных",

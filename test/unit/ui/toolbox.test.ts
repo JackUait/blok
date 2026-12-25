@@ -3581,6 +3581,113 @@ describe('Toolbox', () => {
       expect(mockPopoverInstance.toggleItemHiddenByName.mock.calls.filter(([name]) => name === 'table').at(-1)).toEqual(['table', true]);
     });
 
+    describe('suggested group', () => {
+      type Row = { name?: string; title?: string; titleEl?: HTMLElement; onActivate?: () => void };
+
+      const names = (): Array<string | undefined> => (lastPopoverItems.value as Row[]).map(({ name }) => name);
+      const pick = (name: string): void => (lastPopoverItems.value as Row[]).find((row) => row.name === name)?.onActivate?.();
+      const insertable = (name: string, toolbox: unknown): BlockToolAdapter =>
+        ({ name, toolbox, prepareInsert: () => undefined } as unknown as BlockToolAdapter);
+      const buildTools = (): ToolsCollection<BlockToolAdapter> => createToolsCollection([
+        ['paragraph', insertable('paragraph', { title: 'Text', icon: svg, section: 'basic' })],
+        ['quote', insertable('quote', { title: 'Quote', icon: svg, section: 'basic', titleEl: document.createElement('b') })],
+        ['table', insertable('table', { title: 'Table', icon: svg, section: 'basic' })],
+        ['image', insertable('image', { title: 'Image', icon: svg, section: 'media' })],
+        ['code', insertable('code', { title: 'Code', icon: svg, section: 'media' })],
+      ]);
+      const build = (): Toolbox => new Toolbox({ api: mocks.api, tools: buildTools(), i18nLabels, i18n: mockI18n });
+
+      beforeEach(() => localStorage.clear());
+      afterEach(() => localStorage.clear());
+
+      it('is not there before the first pick', () => {
+        build();
+
+        expect(names()).not.toContain('toolbox-section-suggested');
+      });
+
+      it('leads with the last four picks, newest first, and keeps them in their own groups too', () => {
+        build();
+        ['quote', 'table', 'image', 'code', 'table'].forEach(pick);
+        build();
+
+        expect(names().slice(0, 6)).toEqual([
+          'toolbox-section-suggested', 'suggested-table', 'suggested-code', 'suggested-image', 'suggested-quote', 'toolbox-section-basic',
+        ]);
+        expect(names()).toContain('table');
+        pick('paragraph');
+        build();
+        expect(names().slice(1, 5)).toEqual(['suggested-paragraph', 'suggested-table', 'suggested-code', 'suggested-image']);
+      });
+
+      it('takes a pick into the open editor once its menu is closed', async () => {
+        const toolbox = build();
+
+        toolbox.open();
+        pick('image');
+        expect(names()).not.toContain('suggested-image');
+        toolbox.close();
+
+        await vi.waitFor(() => expect(names()).toContain('suggested-image'));
+      });
+
+      it('keeps the menu it closes until its closing motion has ended', () => {
+        vi.useFakeTimers();
+        try {
+          const toolbox = build();
+
+          toolbox.open();
+          pick('image');
+          toolbox.close();
+          mockPopoverInstance.destroy.mockClear();
+          vi.advanceTimersByTime(300);
+          expect(mockPopoverInstance.destroy).not.toHaveBeenCalled();
+          vi.advanceTimersByTime(300);
+          expect(mockPopoverInstance.destroy).toHaveBeenCalledTimes(1);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+      it('gives a live title to the row in its own group only', () => {
+        build();
+        pick('quote');
+        build();
+        const rows = lastPopoverItems.value as Row[];
+
+        expect(rows.find(({ name }) => name === 'suggested-quote')).toMatchObject({ title: 'Quote', titleEl: undefined });
+        expect(rows.find(({ name }) => name === 'quote')?.titleEl).toBeInstanceOf(HTMLElement);
+      });
+
+      it('leaves while a query is typed, so no row shows twice, and where its tool is not allowed', () => {
+        build();
+        ['quote', 'table'].forEach(pick);
+        const cell = document.createElement('div');
+
+        cell.setAttribute('data-blok-table-cell-blocks', '');
+        cell.appendChild(mocks.blockAPI.holder);
+        const toolbox = build();
+        const last = (name: string): unknown => mockPopoverInstance.toggleItemHiddenByName.mock.calls.filter(([row]) => row === name).at(-1);
+        const editable = mocks.blockAPI.holder.querySelector('[contenteditable="true"]');
+
+        toolbox.open(false);
+        expect(last('suggested-table')).toEqual(['suggested-table', true]);
+        expect(last('suggested-quote')).toBeUndefined();
+        if (editable !== null) {
+          editable.textContent = 'quo';
+          editable.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        expect(last('suggested-quote')).toEqual(['suggested-quote', true]);
+      });
+
+      it.each(['not json', '{"a":1}', '[1,null,"gone","image"]'])('reads past stored picks it does not know: %s', (stored) => {
+        localStorage.setItem('blok-recent-blocks', stored);
+        build();
+
+        expect(names().filter((name) => name?.startsWith('suggested-'))).toEqual(stored.includes('image') ? ['suggested-image'] : []);
+      });
+    });
+
     it('restores the hidden section header when the toolbox closes', () => {
       const tools = createToolsCollection([
         ['paragraph', makeTool('paragraph', { title: 'Text', icon: svg, section: 'basic' })],

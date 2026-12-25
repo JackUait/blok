@@ -255,6 +255,46 @@ describe('ContrastManager', () => {
       second.destroy();
     });
 
+    it('clears the page once no open editor has a mode of its own', () => {
+      const { manager: first } = createContrastManager({ contrast: 'high' });
+      const { manager: second } = createContrastManager({ contrast: 'high' });
+      const { manager: third } = createContrastManager({});
+
+      first.prepare();
+      second.prepare();
+      third.prepare();
+
+      first.setMode('auto');
+      expect(document.documentElement.getAttribute('data-blok-contrast')).toBe('high');
+
+      second.setMode('auto');
+      expect(document.documentElement.hasAttribute('data-blok-contrast')).toBe(false);
+
+      [first, second, third].forEach((manager) => manager.destroy());
+    });
+
+    it('gives the page back the mode another open editor asked for last', () => {
+      const { manager: first } = createContrastManager({ contrast: 'high' });
+      const { manager: nested } = createContrastManager({ contrast: 'normal' });
+      const { manager: last } = createContrastManager({});
+
+      first.prepare();
+      nested.prepare();
+      last.prepare();
+
+      last.setMode('normal');
+      expect(document.documentElement.getAttribute('data-blok-contrast')).toBe('normal');
+
+      last.setMode('auto');
+      expect(document.documentElement.getAttribute('data-blok-contrast')).toBe('high');
+
+      first.destroy();
+      nested.setMode('auto');
+      expect(document.documentElement.hasAttribute('data-blok-contrast')).toBe(false);
+
+      [nested, last].forEach((manager) => manager.destroy());
+    });
+
     it('should add matchMedia listener when switching to auto', () => {
       const { manager, stub } = createContrastManager({ contrast: 'high' });
       manager.prepare();

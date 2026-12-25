@@ -230,7 +230,8 @@ export interface CreateAngularBlockSpec<Data = BlockToolData, Config = Record<st
   /**
    * Cmd/Ctrl+Enter on this block while it is selected — core's
    * `onNavigationActivate` hook (open a page, start a viewer). Return true
-   * when it acted. Without it, Cmd+Enter goes to `onNavigationEnter`.
+   * when it acted. Without it, Cmd+Enter goes to `onNavigationEnter`, but not
+   * in read-only mode.
    * @param event - the keydown
    * @param block - this block's per-block API
    */
@@ -535,6 +536,11 @@ export function createAngularBlock<Data = BlockToolData, Config = Record<string,
     }
 
     private mountComponent(host: HTMLElement): void {
+      // A probe is never shown, so it needs no component.
+      if (this.origin === 'probe') {
+        return;
+      }
+
       // Angular takes a component's own element out of the page when it destroys the component.
       const mountEl = spec.viewComponent === undefined ? host : host.appendChild(document.createElement('div'));
 
@@ -580,7 +586,7 @@ export function createAngularBlock<Data = BlockToolData, Config = Record<string,
       // registry (vanilla core, no directive) nothing was ever mounted, so
       // there is no settle to report — matching React/Vue, where the signal
       // originates in the component itself.
-      if (this.registry === undefined || this.mountSignalled) {
+      if (this.registry === undefined || this.origin === 'probe' || this.mountSignalled) {
         return;
       }
 
@@ -692,11 +698,14 @@ export function createAngularBlock<Data = BlockToolData, Config = Record<string,
       return spec.onNavigationEnter?.(event, this.blockApi) === true;
     }
 
-    /** Core's Cmd/Ctrl+Enter hook. A spec without it gets its Enter hook, as before. Only a real `true` counts. */
+    /** Core's Cmd/Ctrl+Enter hook. Only a real `true` counts. */
     public onNavigationActivate(event: KeyboardEvent): boolean {
-      const hook = spec.onNavigationActivate ?? spec.onNavigationEnter;
+      if (spec.onNavigationActivate !== undefined) {
+        return spec.onNavigationActivate(event, this.blockApi) === true;
+      }
 
-      return hook?.(event, this.blockApi) === true;
+      // Same rule as in core for a tool without this hook: `onNavigationEnter` opens an editor.
+      return !untracked(this.readOnlySig) && this.onNavigationEnter(event);
     }
 
     /** Core's Space hook. Only a real `true` counts. */

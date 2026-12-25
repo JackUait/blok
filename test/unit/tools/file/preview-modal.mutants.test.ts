@@ -28,6 +28,7 @@ vi.mock('../../../../src/tools/code/prism-loader', () => ({
 vi.mock('../../../../src/tools/code/prism-applier', () => ({
   applyPrismHighlight: vi.fn(),
   ensurePrismStyles: vi.fn(),
+  disposePrismStyles: vi.fn(),
 }));
 
 import { openFilePreview, type FilePreviewOptions } from '../../../../src/tools/file/preview-modal';

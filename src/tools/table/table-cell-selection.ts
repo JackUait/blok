@@ -21,7 +21,7 @@ import { isCaretAtEndOfInput, isCaretAtStartOfInput } from '../../components/uti
 import { getElementDirection, logicalArrow } from '../../components/utils/direction';
 import { hasCrossHostSelectionWithin } from '../../components/selection/cross-block-range';
 
-import { CELL_ATTR, CELL_COL_ATTR, CELL_ROW_ATTR, ROW_ATTR } from './table-core';
+import { CELL_ATTR, CELL_COL_ATTR, CELL_ROW_ATTR, ROW_ATTR, ownRows, rowCells } from './table-core';
 import { CELL_BLOCKS_ATTR } from './table-cell-blocks';
 import { createCellColorPicker } from './table-cell-color-picker';
 import type { CellColorMode } from './table-cell-color-picker';
@@ -1810,12 +1810,6 @@ export class TableCellSelection {
       return;
     }
 
-    // Clear previous cell markers
-    this.selectedCells.forEach(cell => {
-      cell.removeAttribute(SELECTED_ATTR);
-    });
-    this.selectedCells = [];
-
     // Compute rectangle bounds
     const minRow = Math.min(this.anchorCell.row, this.extentCell.row);
     const maxRow = Math.max(this.anchorCell.row, this.extentCell.row);
@@ -1828,11 +1822,14 @@ export class TableCellSelection {
 
     const rows = this.ownRows();
 
-    // Mark selected cells
+    const before = this.selectedCells;
+
     this.selectedCells = this.collectCellsInRange(rows, expandedMinRow, expandedMaxRow, expandedMinCol, expandedMaxCol);
-    this.selectedCells.forEach(cell => {
-      cell.setAttribute(SELECTED_ATTR, '');
-    });
+
+    const selected = new Set(this.selectedCells);
+
+    before.filter(cell => !selected.has(cell)).forEach(cell => cell.removeAttribute(SELECTED_ATTR));
+    this.selectedCells.filter(cell => !cell.hasAttribute(SELECTED_ATTR)).forEach(cell => cell.setAttribute(SELECTED_ATTR, ''));
 
     if (this.selectedCells.length > 1) {
       this.grid.setAttribute(DATA_ATTR.toolSelection, JSON.stringify(this.lastPaintedRange));
@@ -2334,12 +2331,7 @@ export class TableCellSelection {
   }
 
   private ownRows(): Element[] {
-    return Array.from(this.grid.querySelectorAll(`[${ROW_ATTR}]`)).filter(row => this.isOwnElement(row));
-  }
-
-  private ownCellsIn(root: Element): HTMLElement[] {
-    return Array.from(root.querySelectorAll(`[${CELL_ATTR}]`))
-      .filter((cell): cell is HTMLElement => cell instanceof HTMLElement && this.isOwnElement(cell));
+    return ownRows(this.grid);
   }
 
   /**
@@ -2397,7 +2389,7 @@ export class TableCellSelection {
       return null;
     }
 
-    const colIndex = this.ownCellsIn(row).indexOf(cell);
+    const colIndex = rowCells(row).findIndex(own => own === cell);
 
     if (colIndex < 0) {
       return null;
@@ -2445,10 +2437,13 @@ export class TableCellSelection {
       // Fallback: index-based lookup for grids without coordinate attributes
       return rows
         .slice(minRow, maxRow + 1)
-        .flatMap(row => this.ownCellsIn(row).slice(minCol, maxCol + 1));
+        .flatMap(row => rowCells(row).slice(minCol, maxCol + 1));
     }
 
-    return this.ownCellsIn(this.grid).filter(cell => {
+    // The range already covers its merges, so nothing above it reaches in.
+    const near = rows.slice(this.getCellSpan ? minRow : 0, maxRow + 1);
+
+    return near.flatMap(rowCells).filter(cell => {
       const rowAttr = cell.getAttribute(CELL_ROW_ATTR);
       const colAttr = cell.getAttribute(CELL_COL_ATTR);
 
@@ -2458,9 +2453,8 @@ export class TableCellSelection {
 
       const cellRow = Number(rowAttr);
       const cellCol = Number(colAttr);
-      const td = cell as HTMLTableCellElement;
-      const cellMaxRow = cellRow + (td.rowSpan || 1) - 1;
-      const cellMaxCol = cellCol + (td.colSpan || 1) - 1;
+      const cellMaxRow = cellRow + (cell.rowSpan || 1) - 1;
+      const cellMaxCol = cellCol + (cell.colSpan || 1) - 1;
 
       // Include if the cell's area overlaps the selection range
       return cellRow <= maxRow && cellMaxRow >= minRow
@@ -2489,7 +2483,7 @@ export class TableCellSelection {
     row: number,
     col: number,
   ): HTMLElement | undefined {
-    const coordCell = this.ownCellsIn(this.grid).find(cell =>
+    const coordCell = rows.slice(row, row + 1).flatMap(rowCells).find(cell =>
       cell.getAttribute(CELL_ROW_ATTR) === String(row) && cell.getAttribute(CELL_COL_ATTR) === String(col)
     );
 
@@ -2500,19 +2494,18 @@ export class TableCellSelection {
     const hasCoordAttrs = this.grid.querySelector(`[${CELL_ROW_ATTR}]`) !== null;
 
     if (hasCoordAttrs) {
-      return this.ownCellsIn(this.grid).find(cell => {
+      return rows.flatMap(rowCells).find(cell => {
         const cellRow = Number(cell.getAttribute(CELL_ROW_ATTR));
         const cellCol = Number(cell.getAttribute(CELL_COL_ATTR));
-        const td = cell as HTMLTableCellElement;
 
-        return cellRow <= row && cellRow + (td.rowSpan || 1) - 1 >= row
-          && cellCol <= col && cellCol + (td.colSpan || 1) - 1 >= col;
+        return cellRow <= row && cellRow + (cell.rowSpan || 1) - 1 >= row
+          && cellCol <= col && cellCol + (cell.colSpan || 1) - 1 >= col;
       });
     }
 
     const physicalRow = rows[row];
 
-    return physicalRow === undefined ? undefined : this.ownCellsIn(physicalRow)[col];
+    return physicalRow === undefined ? undefined : rowCells(physicalRow)[col];
   }
 
   /**
@@ -2529,7 +2522,7 @@ export class TableCellSelection {
 
     const firstRow = this.ownRows()[0];
 
-    return firstRow === undefined ? 0 : this.ownCellsIn(firstRow).length;
+    return firstRow === undefined ? 0 : rowCells(firstRow).length;
   }
 
   /**

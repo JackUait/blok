@@ -54,6 +54,23 @@ describe('use3DTilt', () => {
     expect(result.current.isHovered).toBe(true);
   });
 
+  it('leaves no timer behind when it unmounts while hovered', () => {
+    vi.useFakeTimers();
+    try {
+      const { result, unmount } = renderHook(() => use3DTilt());
+
+      act(() => {
+        result.current.onMouseEnter();
+      });
+      expect(vi.getTimerCount()).toBe(1);
+
+      unmount();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('should reset to initial state on mouse leave', () => {
     const { result } = renderHook(() => use3DTilt());
 

@@ -28,7 +28,7 @@ describe('callbacks replaced after mount', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it.each(['onBeforePaste', 'onError', 'onImageFailure', 'resolveUser'])('calls the newest %s and returns its answer', async (key) => {
+  it.each(['onBeforePaste', 'onError', 'onImageFailure', 'resolveUser', 'notifier'])('calls the newest %s and returns its answer', async (key) => {
     const first = vi.fn(() => 'first');
     const second = vi.fn(() => 'second');
     const wrapper = mount(BlokEditor, { props: { [key]: first } });
@@ -40,8 +40,8 @@ describe('callbacks replaced after mount', () => {
 
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledWith('argument');
-    // onError returns nothing.
-    expect(answer).toBe(key === 'onError' ? undefined : 'second');
+    // onError and notifier return nothing.
+    expect(answer).toBe(key === 'onError' || key === 'notifier' ? undefined : 'second');
   });
 
   it('pastes the HTML as it came once onBeforePaste is taken away', async () => {
@@ -75,7 +75,7 @@ describe('callbacks replaced after mount', () => {
     expect(calls).toEqual(['second']);
   });
 
-  it.each(['onThemeChange', 'onContrastChange', 'onBeforePaste'])('calls %s added after mount', async (key) => {
+  it.each(['onThemeChange', 'onContrastChange', 'onBeforePaste', 'onError', 'onImageFailure'])('calls %s added after mount', async (key) => {
     const late = vi.fn();
     const wrapper = mount(BlokEditor);
 
@@ -86,8 +86,19 @@ describe('callbacks replaced after mount', () => {
     expect(late).toHaveBeenCalledWith('x');
   });
 
+  it('keeps showing messages through the notifier from creation once the prop is taken away', async () => {
+    const notifier = vi.fn();
+    const wrapper = mount(BlokEditor, { props: { notifier } });
+
+    await ready();
+    await wrapper.setProps({ notifier: undefined });
+    callConfig('notifier', { message: 'Saved' });
+
+    expect(notifier).toHaveBeenCalledWith({ message: 'Saved' });
+  });
+
   // Core changes behavior when these are set.
-  it.each(['onError', 'onImageFailure', 'resolveUser'])('leaves %s out when the host passes none', (key) => {
+  it.each(['resolveUser', 'notifier'])('leaves %s out when the host passes none', (key) => {
     mount(BlokEditor);
 
     expect(lastBlok().config[key]).toBeUndefined();

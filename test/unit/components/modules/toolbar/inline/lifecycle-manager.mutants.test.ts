@@ -128,4 +128,22 @@ describe('inline toolbar lifecycle mutants', () => {
     expect(failure).toBeUndefined();
     expect(initialize).toHaveBeenCalledTimes(1);
   });
+
+  it('tries once and stops when the window is gone before the UI came up', () => {
+    const { manager, initialize } = build({});
+    let failure: unknown;
+
+    vi.stubGlobal('window', undefined);
+    try {
+      manager.schedule();
+    } catch (error) {
+      failure = error;
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    expect(failure).toBeUndefined();
+    expect(initialize).not.toHaveBeenCalled();
+    expect(manager.isScheduled).toBe(false);
+  });
 });

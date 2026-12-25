@@ -108,6 +108,15 @@ export class BoldNormalizationPass {
     const bElements: HTMLElement[] = [];
     const strongElements: HTMLElement[] = [];
 
+    // Runs on every selection change, and the scope can be the whole editor.
+    if (!this.options.normalizeWhitespace) {
+      [scope, ...scope.querySelectorAll('b, strong')].forEach((element) => {
+        this.processNode(element, bElements, strongElements);
+      });
+
+      return { bElements, strongElements };
+    }
+
     const walker = document.createTreeWalker(
       scope,
       NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,

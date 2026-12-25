@@ -271,6 +271,31 @@ describe('Dom helper utilities', () => {
       expect(Dom.isEmpty(wrapper)).toBe(false);
     });
 
+    it('stops isEmpty() at the first text, however many elements follow', () => {
+      const wrapper = document.createElement('div');
+
+      wrapper.innerHTML = '<span>a</span>'.repeat(500);
+
+      const isLeaf = vi.spyOn(Dom, 'isLeaf');
+
+      expect(Dom.isEmpty(wrapper)).toBe(false);
+      expect(isLeaf.mock.calls.length).toBeLessThan(5);
+      isLeaf.mockRestore();
+    });
+
+    it('finds content at any depth with isEmpty()', () => {
+      const wrapper = document.createElement('div');
+
+      wrapper.innerHTML = '<p><b></b><br></p><p><i><u></u></i></p>';
+      expect(Dom.isEmpty(wrapper)).toBe(true);
+
+      wrapper.querySelector('u')?.append('deep');
+      expect(Dom.isEmpty(wrapper)).toBe(false);
+
+      wrapper.innerHTML = '<p></p><p><img></p>';
+      expect(Dom.isEmpty(wrapper)).toBe(false);
+    });
+
     it('checks leaf nodes', () => {
       const leaf = document.createElement('span');
       const parent = document.createElement('div');
@@ -444,6 +469,20 @@ describe('Dom helper utilities', () => {
       toggleEmptyMark(element);
       expect(element).toHaveAttribute('data-blok-empty', 'false');
     });
+
+    it('leaves a mark that is already right alone (a table marks every cell on each change)', () => {
+      const element = document.createElement('div');
+
+      toggleEmptyMark(element);
+      const write = vi.spyOn(element, 'setAttribute');
+
+      toggleEmptyMark(element);
+      expect(write).not.toHaveBeenCalled();
+
+      element.textContent = 'filled';
+      toggleEmptyMark(element);
+      expect(write).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('contenteditable="plaintext-only" support', () => {
@@ -495,5 +534,20 @@ describe('Dom helper utilities', () => {
       expect(Dom.canSetCaret(el)).toBe(true);
     });
   });
-});
 
+  it('tells highlighted code from block content with one simple search', () => {
+    const code = document.createElement('code');
+
+    code.innerHTML = '<span class="token">a<span>b</span></span><br>'.repeat(20);
+    const search = vi.spyOn(code, 'querySelector');
+
+    expect(Dom.containsOnlyInlineElements(code)).toBe(true);
+    expect(search).toHaveBeenCalledTimes(1);
+
+    code.lastElementChild?.before(document.createElement('b'));
+    expect(Dom.containsOnlyInlineElements(code)).toBe(true);
+
+    code.querySelector('b')?.append(document.createElement('p'));
+    expect(Dom.containsOnlyInlineElements(code)).toBe(false);
+  });
+});

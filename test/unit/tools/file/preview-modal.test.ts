@@ -22,6 +22,7 @@ vi.mock('../../../../src/tools/code/prism-applier', () => ({
   // eslint-disable-next-line no-param-reassign
   applyPrismHighlight: vi.fn((el: HTMLElement, html: string) => { el.innerHTML = html; return () => {}; }),
   ensurePrismStyles: vi.fn(),
+  disposePrismStyles: vi.fn(),
 }));
 
 vi.mock('../../../../src/tools/code/line-geometry', () => ({

@@ -22,6 +22,7 @@ import { BlokConfigInputs } from './config-inputs';
 import { safeOff } from './editor-events';
 import { diffLiveHandlers, LiveOptionSync, readLiveOptions, type LiveOptionKey, type LiveOptions } from './live-options';
 import { BLOK_DEFAULT_CONFIG, mergeBlokDefaults } from './provide-blok';
+import { emitToHandlers, SaveEmitter } from './save-emitter';
 import { createEmittedEchoWindow } from '@bloklabs/core/adapters';
 import { EMPTY_OUTPUT_DATA } from '@bloklabs/core/adapters';
 import { deepEqual } from '@bloklabs/core/adapters';
@@ -45,7 +46,7 @@ import type {
   ThemeMode,
   TitleConfig,
 } from '@bloklabs/core';
-import type { BlokAngularConfig } from './types';
+import type { BlokAngularConfig, SavedWithKey } from './types';
 
 /**
  * Warning text for a controlled `data` change the adapter refuses to render
@@ -59,38 +60,6 @@ const collaborationDataIgnoredMessage = (doc?: string): string =>
   `To replace the whole document, call POST /sync/${doc ?? '{doc}'}/reset on your server — ` +
   'it reloads the document from your own document endpoint and every open editor picks it up. ' +
   'To change part of it, use the blocks API (insert/update/delete).';
-
-/**
- * An EventEmitter that remembers its subscribed handlers. Core's final save on
- * destroy settles after Angular has unsubscribed the template listeners when a
- * tool saves asynchronously, so the component reads the handlers it saw at
- * destroy and calls them directly.
- */
-class SaveEmitter<T> extends EventEmitter<T> {
-  private readonly handlers = new Set<(value: T) => void>();
-
-  override subscribe(observerOrNext?: unknown, error?: unknown, complete?: unknown): ReturnType<EventEmitter<T>['subscribe']> {
-    const subscription = super.subscribe(observerOrNext, error, complete);
-    const next = typeof observerOrNext === 'function'
-      ? observerOrNext
-      : (observerOrNext as { next?: unknown } | null | undefined)?.next;
-
-    if (typeof next === 'function') {
-      const handler = (value: T): void => {
-        next.call(observerOrNext, value);
-      };
-
-      this.handlers.add(handler);
-      subscription.add(() => this.handlers.delete(handler));
-    }
-
-    return subscription;
-  }
-
-  liveHandlers(): Array<(value: T) => void> {
-    return [...this.handlers];
-  }
-}
 
 type EditorData = OutputData | LooseOutputData | null;
 
@@ -137,6 +106,7 @@ interface EditorSession {
 interface SaveTargets {
   dataChange: Array<(data: OutputData) => void>;
   save: Array<(data: OutputData) => void>;
+  saveWithKey: Array<(saved: SavedWithKey) => void>;
   forms: Array<(data: OutputData) => void>;
 }
 
@@ -202,6 +172,12 @@ export class BlokEditorComponent extends BlokConfigInputs implements AfterViewIn
 
   /** Fires with the full serialized content on every change (notification half). */
   @Output() readonly save: EventEmitter<OutputData> = new SaveEmitter<OutputData>();
+
+  /**
+   * Fires with every save, like `(save)`, and names the `recreateKey` of the
+   * editor that made it. Use it when the page switches documents.
+   */
+  @Output() readonly saveWithKey: EventEmitter<SavedWithKey> = new SaveEmitter<SavedWithKey>();
 
   /** Raw block mutation channel (core `onChange`). */
   @Output() readonly change = new EventEmitter<{
@@ -441,16 +417,18 @@ export class BlokEditorComponent extends BlokConfigInputs implements AfterViewIn
     // A replaced editor may still save, but not over a document opened after it.
     const writesModel = this.isCurrent(session) || !this.hostOpenedAnotherDocument(session);
     const targets = this.saveTargetsAtDestroy;
+    const saved: SavedWithKey = { data, recreateKey: session.key };
 
     if (targets !== null) {
-      const handlers = [
+      const handlers: Array<(content: OutputData) => void> = [
         ...(writesModel ? targets.dataChange : []),
         ...targets.save,
+        ...targets.saveWithKey.map((handler) => (): void => handler(saved)),
         ...(writesModel ? targets.forms : []),
       ];
 
       if (handlers.length > 0) {
-        this.ngZone.run(() => handlers.forEach((handler) => handler(data)));
+        this.ngZone.run(() => emitToHandlers(handlers, data));
 
         return;
       }
@@ -467,6 +445,7 @@ export class BlokEditorComponent extends BlokConfigInputs implements AfterViewIn
         this.dataChange.emit(data);
       }
       this.save.emit(data);
+      this.saveWithKey.emit(saved);
       this.notifyForm(session, data, writesModel);
     });
   }
@@ -511,7 +490,12 @@ export class BlokEditorComponent extends BlokConfigInputs implements AfterViewIn
 
   /** True when an output, a two-way binding or Angular forms consumes `onSave`. */
   private hasSaveConsumer(): boolean {
-    return this.dataChange.observed || this.save.observed || this.cvaOnChange !== undefined;
+    return (
+      this.dataChange.observed ||
+      this.save.observed ||
+      this.saveWithKey.observed ||
+      this.cvaOnChange !== undefined
+    );
   }
 
   /**
@@ -757,12 +741,13 @@ export class BlokEditorComponent extends BlokConfigInputs implements AfterViewIn
   // the forms directive swaps the registered CVA callbacks for noops.
   ngOnDestroy(): void {
     const { cvaOnChange, cvaOnTouched } = this;
-    const handlersOf = (emitter: EventEmitter<OutputData>): Array<(data: OutputData) => void> =>
+    const handlersOf = <T>(emitter: EventEmitter<T>): Array<(value: T) => void> =>
       emitter instanceof SaveEmitter ? emitter.liveHandlers() : [];
 
     this.saveTargetsAtDestroy = {
       dataChange: handlersOf(this.dataChange),
       save: handlersOf(this.save),
+      saveWithKey: handlersOf(this.saveWithKey),
       forms: cvaOnChange === undefined
         ? []
         : [(data: OutputData): void => {
@@ -1017,8 +1002,13 @@ export class BlokEditorComponent extends BlokConfigInputs implements AfterViewIn
           await editor.render(toRenderableData(data));
           session.baseline = data;
         })
-        // Swallowed so the next queued render still runs. The baseline did not move.
-        .catch(() => undefined)
+        // Not rethrown, so the next queued render still runs. The baseline did not move.
+        .catch((error: unknown) => {
+          // A render cut short by destroying its editor is not a failure.
+          if (this.instance() === editor) {
+            console.error('[Blok] Rendering `data` failed.', error);
+          }
+        })
         .then(() => {
           // A newer render clears its own marker.
           if (session.pending === pending) {

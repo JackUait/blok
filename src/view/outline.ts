@@ -8,6 +8,7 @@
  *
  * PURITY CONTRACT: only pure imports (src/shared/*, src/view/*).
  */
+import { walkBlocks } from './block-walk';
 import { buildDocumentModel } from './document-model';
 import type { DocumentModel, ViewBlock } from './document-model';
 import { htmlTextContent } from './html-text';
@@ -54,9 +55,6 @@ export const outlineFromOutputData = (
   const model: DocumentModel = buildDocumentModel(data, { content: true });
   const outline: OutlineItem[] = [];
 
-  /** Ids currently on the walk stack — breaks parent-reference cycles. */
-  const active = new Set<string>();
-
   /** Append an outline item for a header block with non-empty text. */
   const collectHeader = (block: ViewBlock): void => {
     if (block.type !== 'header') {
@@ -76,30 +74,12 @@ export const outlineFromOutputData = (
     });
   };
 
-  const visit = (block: ViewBlock): void => {
-    if (block.id !== undefined && active.has(block.id)) {
-      return;
-    }
+  walkBlocks(model.topLevel, null, (block, context) => {
+    collectHeader(block);
 
-    if (block.id !== undefined) {
-      active.add(block.id);
-    }
-
-    try {
-      collectHeader(block);
-
-      /** A page's body lives in another document; children here are malformed. */
-      if (!isPagePointer(block.type, block.data)) {
-        model.childrenOf(block.id).forEach(visit);
-      }
-    } finally {
-      if (block.id !== undefined) {
-        active.delete(block.id);
-      }
-    }
-  };
-
-  model.topLevel.forEach(visit);
+    /** A page's body lives in another document; children here are malformed. */
+    return { children: isPagePointer(block.type, block.data) ? [] : model.childrenOf(block.id), context };
+  });
 
   return outline;
 };
@@ -125,42 +105,24 @@ export interface TocEntry {
  */
 export const tableOfContents = (model: DocumentModel): TocEntry[] | null => {
   const candidates: Array<{ block: ViewBlock; target: string }> = [];
-  const active = new Set<string>();
   const tocBlocks: ViewBlock[] = [];
 
-  const visit = (block: ViewBlock, onOutline: boolean): void => {
-    if (block.id !== undefined && active.has(block.id)) {
-      return;
+  walkBlocks(model.topLevel, true, (block, onOutline) => {
+    if (block.type === 'table_of_contents') {
+      tocBlocks.push(block);
     }
 
-    if (block.id !== undefined) {
-      active.add(block.id);
+    const target = normalizeHeadingAnchor(block.data.anchor) ?? block.id;
+
+    if (onOutline && block.type === 'header' && target !== undefined) {
+      candidates.push({ block, target });
     }
 
-    try {
-      if (block.type === 'table_of_contents') {
-        tocBlocks.push(block);
-      }
-
-      const target = normalizeHeadingAnchor(block.data.anchor) ?? block.id;
-
-      if (onOutline && block.type === 'header' && target !== undefined) {
-        candidates.push({ block, target });
-      }
-
-      if (!isPagePointer(block.type, block.data)) {
-        const childrenOnOutline = onOutline && OUTLINE_CONTAINERS.has(block.type);
-
-        model.childrenOf(block.id).forEach((child) => visit(child, childrenOnOutline));
-      }
-    } finally {
-      if (block.id !== undefined) {
-        active.delete(block.id);
-      }
-    }
-  };
-
-  model.topLevel.forEach((block) => visit(block, true));
+    return {
+      children: isPagePointer(block.type, block.data) ? [] : model.childrenOf(block.id),
+      context: onOutline && OUTLINE_CONTAINERS.has(block.type),
+    };
+  });
 
   if (tocBlocks.length === 0) {
     return null;

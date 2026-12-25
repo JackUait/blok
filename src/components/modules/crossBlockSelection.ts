@@ -1708,9 +1708,7 @@ export class CrossBlockSelection extends Module {
       return;
     }
 
-    BlockManager.blocks.forEach((_, index) => {
-      BlockManager.blocks[index].selected = false;
-    });
+    selectOnly(BlockManager.blocks, new Set());
 
     BlockSelection.clearCache();
   }

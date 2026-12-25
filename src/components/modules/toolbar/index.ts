@@ -469,6 +469,11 @@ export class Toolbar extends Module<ToolbarNodes> {
      */
     if (this.nodes.wrapper === undefined) {
       window.requestIdleCallback(async () => {
+        // destroy() can come first: a toolbar drawn after it is never removed.
+        if (this.isDestroyed) {
+          return;
+        }
+
         await this.drawUI();
         this.enableModuleBindings();
         this.applyReadOnlyToPlusButton(readOnlyEnabled);

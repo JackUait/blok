@@ -83,6 +83,8 @@ export class AutoScroll {
   private coord = 0;
   /** Time of the last step; null until the loop's first frame. */
   private lastStep: number | null = null;
+  /** Scroll asked for but not applied yet: Firefox keeps whole pixels, so a slow step's fraction is carried. */
+  private pending = 0;
   /** Whether the previous pointer position was in the band (armOnSecondMove). */
   private wasInBand = false;
 
@@ -144,6 +146,7 @@ export class AutoScroll {
     }
     this.scrollDirection = null;
     this.lastStep = null;
+    this.pending = 0;
     this.wasInBand = false;
   }
 
@@ -175,6 +178,7 @@ export class AutoScroll {
     if (velocity === 0) {
       this.animationFrameId = null;
       this.lastStep = null;
+      this.pending = 0;
 
       return;
     }
@@ -198,20 +202,29 @@ export class AutoScroll {
   /** True when the scroll position changed. */
   private scrollBy(axis: 'x' | 'y', delta: number): boolean {
     const el = this.scrollContainer;
+    const want = this.pending + delta;
+    const read = (): number => {
+      if (el !== null) {
+        return axis === 'y' ? el.scrollTop : el.scrollLeft;
+      }
+
+      return axis === 'y' ? window.scrollY : window.scrollX;
+    };
+    const before = read();
 
     if (el === null) {
-      const before = axis === 'y' ? window.scrollY : window.scrollX;
-
-      window.scrollBy(axis === 'x' ? delta : 0, axis === 'y' ? delta : 0);
-
-      return (axis === 'y' ? window.scrollY : window.scrollX) !== before;
+      window.scrollBy(axis === 'x' ? want : 0, axis === 'y' ? want : 0);
+    } else if (axis === 'y') {
+      el.scrollTop = before + want;
+    } else {
+      el.scrollLeft = before + want;
     }
-    const key = axis === 'y' ? 'scrollTop' : 'scrollLeft';
-    const before = el[key];
+    const moved = read() - before;
 
-    el[key] = before + delta;
+    // A whole pixel asked for and none moved: the scroller is at its end, so drop the carry.
+    this.pending = moved === 0 && Math.abs(want) >= 1 ? 0 : want - moved;
 
-    return el[key] !== before;
+    return moved !== 0;
   }
 
   /**

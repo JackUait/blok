@@ -33,6 +33,7 @@ describe("configuration section: mount options vs live state", () => {
     expect(description).toContain("React");
     expect(description).toContain("Vue");
     expect(description).toContain("Svelte");
+    expect(description).toContain("Solid");
     expect(description).toContain("Angular");
   });
 

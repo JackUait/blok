@@ -5,7 +5,7 @@
  * config fields that are LIVE — every key declared there MUST have a public
  * runtime setter on the editor API. This test holds the single source-of-truth
  * map from state key → setter path; the adapters phase extends this contract
- * (each BlokState field must get a reactive path in all three adapters).
+ * (each BlokState field must get a reactive path in every adapter).
  *
  * If you add a field to BlokState: add its setter here AND implement it.
  * If you add a runtime setter for a config field: declare the field in
@@ -100,6 +100,7 @@ const ADAPTER_SYNC_SURFACES: Record<string, string | string[]> = {
   react: 'packages/react/src/useBlok.ts',
   vue: 'packages/vue/src/useBlok.ts',
   svelte: 'packages/svelte/src/useBlok.svelte.ts',
+  solid: 'packages/solid/src/config-sync.ts',
   // The setter calls live in live-options.ts; config-input.test.ts proves the component uses it.
   angular: ['packages/angular/src/blok-editor.component.ts', 'packages/angular/src/live-options.ts'],
 };

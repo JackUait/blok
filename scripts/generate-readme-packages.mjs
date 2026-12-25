@@ -19,7 +19,8 @@ export const GROUPS = [
     { id: 'react', name: '@bloklabs/react', icon: 'react', url: `${NPM}@bloklabs/react`, line: 'React components and hooks' },
     { id: 'vue', name: '@bloklabs/vue', icon: 'vue', url: `${NPM}@bloklabs/vue`, line: 'Vue 3 components, composables' },
   ], [
-    { id: 'svelte', name: '@bloklabs/svelte', icon: 'svelte', url: `${NPM}@bloklabs/svelte`, line: 'Svelte 5 components and rune helpers' },
+    { id: 'svelte', name: '@bloklabs/svelte', icon: 'svelte', url: `${NPM}@bloklabs/svelte`, line: 'Svelte 5 components and runes' },
+    { id: 'solid', name: '@bloklabs/solid', icon: 'solid', url: `${NPM}@bloklabs/solid`, line: 'Solid 2 and 1.9 components' },
     { id: 'angular', name: '@bloklabs/angular', icon: 'angular', url: `${NPM}@bloklabs/angular`, line: 'Standalone Angular components' },
   ]] },
   { label: 'Server', rows: [[
@@ -58,11 +59,11 @@ const GAP = 8;
 const THEMES = {
   light: {
     fill: '#f7f6f4', ink: '#1f2328', muted: '#6b6a65', pink: '#d83a61', pinkPlate: '#fdeef2',
-    brand: { react: '#149eca', vue: '#41b883', svelte: '#ff3e00', docker: '#2496ed', go: '#00add8', dotnet: '#512bd4', nuget: '#004880' },
+    brand: { react: '#149eca', vue: '#41b883', svelte: '#ff3e00', solid: '#2c4f7c', docker: '#2496ed', go: '#00add8', dotnet: '#512bd4', nuget: '#004880' },
   },
   dark: {
     fill: '#161b22', ink: '#f0f6fc', muted: '#9198a1', pink: '#f2698a', pinkPlate: '#2b1d22',
-    brand: { react: '#61dafb', vue: '#41b883', svelte: '#ff3e00', docker: '#2496ed', go: '#00add8', dotnet: '#9c86f0', nuget: '#5aa9e6' },
+    brand: { react: '#61dafb', vue: '#41b883', svelte: '#ff3e00', solid: '#76b3e1', docker: '#2496ed', go: '#00add8', dotnet: '#9c86f0', nuget: '#5aa9e6' },
   },
 };
 

@@ -28,6 +28,7 @@ describe('release family manifest', () => {
       ['@bloklabs/react', '@dodopizza/blok-react'],
       ['@bloklabs/vue', '@dodopizza/blok-vue'],
       ['@bloklabs/svelte', '@dodopizza/blok-svelte'],
+      ['@bloklabs/solid', '@dodopizza/blok-solid'],
       ['@bloklabs/angular', '@dodopizza/blok-angular'],
       ['@bloklabs/cli', '@dodopizza/blok-cli'],
       ['@bloklabs/presets', '@dodopizza/blok-presets'],

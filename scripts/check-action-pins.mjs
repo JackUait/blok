@@ -6,8 +6,9 @@ import { fileURLToPath } from 'node:url';
 const SHA = /^[0-9a-f]{40}$/;
 const USES = /^\s*(?:-\s+)?uses:\s*['"]?([^'"\s#]+)/gm;
 
-const RETRIES = 3;
-const RETRY_DELAY_MS = 500;
+const RETRIES = 6;
+/** Doubles each time: 31 seconds in all, enough for a short GitHub outage. */
+const RETRY_DELAY_MS = 1000;
 
 export function collectUses(source) {
   return Array.from(source.matchAll(USES), (match) => match[1]);
@@ -76,13 +77,13 @@ const sleep = (ms) => new Promise((done) => {
  * which has no nested steps to check. Anything else must throw: a swallowed
  * network error would turn this gate into a green no-op.
  */
-async function fetchActionYaml({ owner, repo, subpath, ref }) {
+export async function fetchActionYaml({ owner, repo, subpath, ref }) {
   const directory = subpath === '' ? '' : `${subpath}/`;
   let lastError = null;
 
   for (let attempt = 0; attempt < RETRIES; attempt += 1) {
     if (attempt > 0) {
-      await sleep(RETRY_DELAY_MS * attempt);
+      await sleep(RETRY_DELAY_MS * 2 ** (attempt - 1));
     }
 
     try {

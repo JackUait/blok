@@ -118,7 +118,7 @@ describe('docs release verification', () => {
     ]);
   });
 
-  it('does not require Svelte from 3.0.2, which shipped before the package existed', async () => {
+  it('does not require Svelte or Solid from 3.0.2, which shipped before the packages existed', async () => {
     const { verifyPublishedPackageVersions } = await loadVerifier();
     const checkedNames: string[] = [];
 
@@ -131,10 +131,10 @@ describe('docs release verification', () => {
       },
     });
 
-    expect(checkedNames).toEqual(FAMILY.map(({ npmName }) => npmName).filter((name) => name !== '@bloklabs/svelte'));
+    expect(checkedNames).toEqual(FAMILY.map(({ npmName }) => npmName).filter((name) => !['@bloklabs/svelte', '@bloklabs/solid'].includes(name)));
   });
 
-  it('requires every family package, Svelte included, after 3.0.2', async () => {
+  it('requires every family package, Svelte and Solid included, after 3.0.2', async () => {
     const { verifyPublishedPackageVersions } = await loadVerifier();
     const checkedNames: string[] = [];
 

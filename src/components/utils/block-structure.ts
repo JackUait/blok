@@ -43,6 +43,8 @@ interface Family {
   byParent: Map<string | null, Set<Placed>>;
   /** Extra copies of a block the store holds more than once. */
   copies: Map<Placed, number>;
+  /** How many blocks were reported, copies included. */
+  held: number;
 }
 
 const families = new WeakMap<readonly Placed[], Family>();
@@ -53,7 +55,7 @@ const indexes = new WeakMap<readonly Placed[], ChildIndex | null>();
 /** Lets {@link childrenIn} and {@link knownChildren} index this live array. */
 export const registerBlockArray = (blocks: readonly Placed[]): void => {
   indexes.set(blocks, null);
-  families.set(blocks, { complete: true, byParent: new Map(), copies: new Map() });
+  families.set(blocks, { complete: true, byParent: new Map(), copies: new Map(), held: 0 });
 };
 
 const buildIndex = (blocks: readonly Placed[]): ChildIndex => {
@@ -72,6 +74,28 @@ const buildIndex = (blocks: readonly Placed[]): ChildIndex => {
   return { revision: structure.revision, length: blocks.length, byParent };
 };
 
+/** Up to this many children, a search for each costs less than a walk over the document. */
+const FEW_CHILDREN = 16;
+
+/** The children in array order without a walk over the document. Null when there are many, or nobody knows them. */
+const fewChildren = (blocks: readonly Placed[], parentId: string | null): readonly Placed[] | null => {
+  const family = families.get(blocks);
+
+  if (family?.complete !== true || family.held !== blocks.length || family.copies.size > 0) {
+    return null;
+  }
+
+  const children = [...family.byParent.get(parentId) ?? []];
+
+  if (children.length > FEW_CHILDREN) {
+    return null;
+  }
+
+  return children.length < 2
+    ? children
+    : children.map((block) => ({ block, index: indexIn(blocks, block) })).sort((a, b) => a.index - b.index).map(({ block }) => block);
+};
+
 /**
  * The blocks whose parent is `parentId` (null = the root), in array order.
  * The result is shared: never change it.
@@ -85,11 +109,16 @@ export const childrenIn = <T extends Placed>(blocks: readonly T[], parentId: str
     return blocks.filter((block) => block.parentId === parentId);
   }
 
-  const index = known !== null && known.revision === structure.revision && known.length === blocks.length
-    ? known
-    : buildIndex(blocks);
+  const fresh = known !== null && known.revision === structure.revision && known.length === blocks.length;
+  const few = fresh ? null : fewChildren(blocks, parentId);
 
-  if (index !== known) {
+  if (few !== null) {
+    return few as readonly T[];
+  }
+
+  const index = fresh ? known : buildIndex(blocks);
+
+  if (!fresh) {
     indexes.set(blocks, index);
   }
 
@@ -183,6 +212,7 @@ export const noteBlockAdded = (blocks: readonly Placed[], block: Placed, index?:
   if (!family.complete) {
     return;
   }
+  family.held++;
   if (familyOf.get(block) === family) {
     family.copies.set(block, (family.copies.get(block) ?? 0) + 1);
 
@@ -201,6 +231,7 @@ export const noteBlockRemoved = (blocks: readonly Placed[], block: Placed): void
     return;
   }
 
+  family.held--;
   const copies = family.copies.get(block) ?? 0;
 
   if (copies > 0) {
@@ -217,9 +248,14 @@ export const noteBlockRemoved = (blocks: readonly Placed[], block: Placed): void
 export const noteBlocksCleared = (blocks: readonly Placed[]): void => {
   const family = families.get(blocks);
 
-  family?.byParent.forEach((children) => children.forEach((block) => familyOf.delete(block)));
-  family?.byParent.clear();
-  family?.copies.clear();
+  if (family === undefined) {
+    return;
+  }
+
+  family.byParent.forEach((children) => children.forEach((block) => familyOf.delete(block)));
+  family.byParent.clear();
+  family.copies.clear();
+  family.held = 0;
 };
 
 /** Must be called after a block took a new parent. */
@@ -323,12 +359,12 @@ export const blockAtHolder = <T extends Placed & { holder: Element }>(blocks: re
   }
 
   const family = families.get(blocks);
+  const owner: Placed | undefined = holders.get(holder);
 
-  if (family?.complete !== true) {
+  // Every real block registers its holder: for one nobody did, only the list can tell.
+  if (family?.complete !== true || owner === undefined) {
     return blocks.find((block) => block.holder === holder);
   }
 
-  const owner: Placed | undefined = holders.get(holder);
-
-  return owner !== undefined && familyOf.get(owner) === family ? owner as T : undefined;
+  return familyOf.get(owner) === family ? owner as T : undefined;
 };

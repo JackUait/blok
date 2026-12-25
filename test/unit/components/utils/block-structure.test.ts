@@ -123,6 +123,31 @@ const store = <T extends Fake>(blocks: T[]): { blocks: T[]; searches: () => numb
   return { blocks, searches: () => spies.reduce((sum, spy) => sum + spy.mock.calls.length, 0) };
 };
 
+describe('childrenIn after a write', () => {
+  it('answers about a few children without a walk over the document', () => {
+    const { blocks } = store([live('a', null), live('a1', 'a'), live('a2', 'a'), ...Array.from({ length: 40 }, (_, at) => live(`b${at}`, 'b'))]);
+    const [first] = blocks.splice(1, 1);
+
+    noteBlockRemoved(blocks, first);
+    blocks.push(first);
+    noteBlockAdded(blocks, first);
+    noteStructureChange();
+    const walk = vi.spyOn(blocks, Symbol.iterator);
+
+    expect(childrenIn(blocks, 'a').map(({ id }) => id)).toEqual(['a2', 'a1']);
+    expect(childrenIn(blocks, 'missing')).toEqual([]);
+    expect(walk).not.toHaveBeenCalled();
+    expect(childrenIn(blocks, 'b')).toHaveLength(40);
+  });
+
+  it('counts every copy of a block that the store holds twice', () => {
+    const twice = live('a1', 'a');
+    const { blocks } = store([live('a', null), twice, twice]);
+
+    expect(childrenIn(blocks, 'a')).toEqual([twice, twice]);
+  });
+});
+
 describe('noteBlockRemoved', () => {
   it('forgets the block without a search over the document', () => {
     const { blocks, searches } = store([live('a', null), live('b', 'a')]);
@@ -167,9 +192,9 @@ describe('blockAtHolder', () => {
     const { blocks, searches } = store([live('a', null), live('b', 'a')]);
 
     expect(blockAtHolder(blocks, blocks[1].holder)).toBe(blocks[1]);
-    expect(blockAtHolder(blocks, document.createElement('div'))).toBeUndefined();
     expect(blockAtHolder(blocks, null)).toBeUndefined();
     expect(searches()).toBe(0);
+    expect(blockAtHolder(blocks, document.createElement('div'))).toBeUndefined();
   });
 
   it('knows nothing about a block of another store, or one that left', () => {
@@ -225,7 +250,7 @@ describe('knownChildren', () => {
   });
 
   it('knows nothing once a block that does not report its parent joined', () => {
-    const blocks = [live('a', null)];
+    const blocks: Fake[] = [live('a', null)];
 
     registerBlockArray(blocks);
     noteBlockAdded(blocks, blocks[0]);

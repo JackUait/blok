@@ -1,6 +1,5 @@
-import { DocSnapshot } from '../shared/agent/snapshot';
-
 import type { CarriedHistory } from '../shared/agent/document-session';
+import type { DocSnapshot } from '../shared/agent/snapshot';
 
 type Step = DocSnapshot | 'other';
 

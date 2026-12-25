@@ -11,11 +11,12 @@ const stateOf = (text: string, extra: Partial<DocumentState> = {}): DocumentStat
 });
 
 describe('documents a server engine keeps', () => {
-  let kept: typeof import('../../../src/view/kept-documents');
+  const load = () => import('../../../src/view/kept-documents');
+  let kept: Awaited<ReturnType<typeof load>>;
 
   beforeEach(async () => {
     vi.resetModules();
-    kept = await import('../../../src/view/kept-documents');
+    kept = await load();
   });
 
   it('gives a state back under its key only', () => {

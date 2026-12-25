@@ -131,6 +131,10 @@ const contentOrder = (snap: DocSnapshot, rootId: string | null, ctx: ViewContext
   const hidden = new Set<string>();
   const order = snap.readingOrder(rootId);
 
+  if (![...snap.types()].some(isAnnotationIn(ctx))) {
+    return order;
+  }
+
   for (const { id } of order) {
     const block = snap.get(id);
 

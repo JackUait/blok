@@ -1,4 +1,4 @@
-import { validateAgainst } from '../schema/validate';
+import { validateAgainstFixed } from '../schema/validate';
 import { agentAttribution } from './attribution';
 import { plannerContextFrom } from './context';
 import { describeContract } from './describe';
@@ -68,6 +68,27 @@ export const createPageMapBackend = (
 
 const snapshotOf = (document: OutputData | DocSnapshot): DocSnapshot =>
   document instanceof DocSnapshot ? document : DocSnapshot.fromOutput(document);
+
+/** Kept past a session: a session never writes to a snapshot it holds, and a server hands them to the next one. */
+const revisions = new WeakMap<DocSnapshot, string>();
+
+export const revisionOf = (snapshot: DocSnapshot): string => {
+  const revision = revisions.get(snapshot) ?? snapshot.revision();
+
+  revisions.set(snapshot, revision);
+
+  return revision;
+};
+
+const sizes = new WeakMap<DocSnapshot, number>();
+
+const sizeOf = (snapshot: DocSnapshot): number => {
+  const size = sizes.get(snapshot) ?? snapshot.outputText().length;
+
+  sizes.set(snapshot, size);
+
+  return size;
+};
 
 const sessionCount = { value: 0 };
 
@@ -147,15 +168,7 @@ export const createDocumentAgentSession = (input: {
     closed: false,
     batchNo: 0,
   };
-  const hashed: { snapshot: DocSnapshot | null; revision: string } = { snapshot: null, revision: '' };
-  const hashOf = (): string => {
-    if (hashed.snapshot !== state.current) {
-      hashed.revision = state.current.revision();
-      hashed.snapshot = state.current;
-    }
-
-    return hashed.revision;
-  };
+  const hashOf = (): string => revisionOf(state.current);
   // Every write, undo and redo replaces state.current, so this is the document as opened.
   const opened = state.current;
   const services: Partial<Record<string, unknown>> = { ...(input.services ?? {}) };
@@ -163,7 +176,7 @@ export const createDocumentAgentSession = (input: {
   if (input.pageTitles === 'page-map' && input.ports.openPageDocument !== undefined) {
     services.pageBackend = createPageMapBackend(input.ports.openPageDocument, input.actor, blockId => state.current.get(blockId));
   }
-  const ctx = plannerContextFrom(input.contract, input.tools, input.ports, input.validate ?? validateAgainst, services);
+  const ctx = plannerContextFrom(input.contract, input.tools, input.ports, input.validate ?? validateAgainstFixed, services);
   const createPage = input.pageTitles === 'page-map' ? input.ports.createPageDocument : undefined;
 
   const applier: AgentApplier = {
@@ -243,19 +256,6 @@ export const createDocumentAgentSession = (input: {
     seed(input.history.future, future, marks.future);
   }
 
-  const sizes = new WeakMap<DocSnapshot, number>();
-  const sizeOf = (snapshot: DocSnapshot): number => {
-    const known = sizes.get(snapshot);
-
-    if (known !== undefined) {
-      return known;
-    }
-    const size = snapshot.outputText().length;
-
-    sizes.set(snapshot, size);
-
-    return size;
-  };
   // Runs after the executor marked the batch, so marks and snapshots move together.
   const trimHistory = (): void => {
     const marks = marksOf(applier);

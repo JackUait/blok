@@ -1498,10 +1498,10 @@ describe('DatabaseFormView builder answers', () => {
       const handle = rows[1]?.querySelector<HTMLElement>('[data-blok-database-form-option-handle]');
 
       hover(handle);
-      vi.advanceTimersByTime(300);
+      vi.advanceTimersByTime(HINT_DELAY / 2);
       handle?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientY: 310, button: 0 }));
       expect(shownHint()).toBeNull();
-      vi.advanceTimersByTime(HINT_DELAY - 300);
+      vi.advanceTimersByTime(HINT_DELAY / 2);
       expect(shownHint()).toEqual({ text: 'blockSettings.dragToMove', placement: 'left' });
       document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientY: 310 }));
     } finally {

@@ -910,7 +910,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
       unpin.innerHTML = IconPinFilled16;
       // Round 26 §1 (r26-lock-strip.raw): locked, Unpin keeps its pointer, hover and hint; the tool ignores the click.
       if (this.settings.structureLocked === true) unpin.setAttribute('aria-disabled', 'true');
-      onHover(unpin, this.i18n.t('tools.database.groupUnpin'));
+      onHover(unpin, this.i18n.t('tools.database.groupUnpin'), { placement: 'top' });
       line.append(open, unpin);
       section.appendChild(line);
     }
@@ -1000,6 +1000,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
     newPage.setAttribute('data-option-id', optionId);
     newPage.setAttribute('aria-label', this.i18n.t('tools.database.newPage'));
     newPage.innerHTML = IconPlus16;
+    onHover(newPage, this.i18n.t('tools.database.newPage'), { placement: 'top' });
 
     const menu = document.createElement('button');
 
@@ -1081,7 +1082,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
 
       editHint.setAttribute('data-blok-database-edit-card-hint', '');
       editHint.textContent = this.i18n.t('tools.database.galleryCardEdit');
-      onHover(editBtn, editHint);
+      onHover(editBtn, editHint, { placement: 'top' });
       this.editHints.set(cardEl, editHint);
       // While editing, the button is Open in side peek: keep the caret in the title until the click lands.
       editBtn.addEventListener('mousedown', (e) => {
@@ -1104,7 +1105,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
       menuBtn.setAttribute('data-row-id', row.id);
       menuBtn.setAttribute('aria-label', this.i18n.t('tools.database.cardMenuLabel'));
       menuBtn.innerHTML = IconDotsHorizontal16;
-      onHover(menuBtn, this.i18n.t('tools.database.galleryCardMore'));
+      onHover(menuBtn, this.i18n.t('tools.database.galleryCardMore'), { placement: 'top' });
 
       actionsEl.appendChild(editBtn);
       actionsEl.appendChild(menuBtn);

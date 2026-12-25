@@ -856,13 +856,17 @@ describe('UI module — mutants', () => {
   });
 
   describe('setIsMobile()', () => {
-    it('treats the breakpoint width itself as desktop', () => {
+    it('treats the breakpoint width itself as a phone, like the stylesheets, and one more as desktop', () => {
       const { ui } = createBareUI();
+      const check = (width: number): boolean => {
+        window.innerWidth = width;
+        (ui as unknown as { setIsMobile: () => void }).setIsMobile();
 
-      window.innerWidth = 650;
-      (ui as unknown as { setIsMobile: () => void }).setIsMobile();
+        return ui.isMobile;
+      };
 
-      expect(ui.isMobile).toBe(false);
+      expect(check(650)).toBe(true);
+      expect(check(651)).toBe(false);
     });
 
     it('emits the layout toggle only when the mode actually changes', () => {
@@ -2229,14 +2233,14 @@ describe('UI module — mutants', () => {
       target.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
     };
 
-    it('shows the card over a hint only after the shortest hint delay', () => {
+    it('shows the card over a hint only after the hint delay', () => {
       vi.useFakeTimers();
 
       const { ui, redactor } = createHintUI();
       const hint = addHint(redactor, 'A quote');
 
       hint.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
-      vi.advanceTimersByTime(299);
+      vi.advanceTimersByTime(179);
 
       expect(cardOf(ui)?.anchor).toBeNull();
 

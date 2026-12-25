@@ -15,7 +15,7 @@ import { IconArrowDiagonal20, IconCheck20, IconChevronDown20, IconChevronLeft20,
 import { PopoverDesktop } from '../../components/utils/popover';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
-import { getUserOS } from '../../components/utils/browser';
+import { getUserOS, isMobileScreen } from '../../components/utils/browser';
 import { DATABASE_MENU_CLASS, DATABASE_SUBMENU_CLOSE_DELAY_MS, DATABASE_SUBMENU_OPEN_DELAY_MS } from './database-group-menu';
 import { DATABASE_HEADER_MENU_CLASS, rowActionItems, rowFooter } from './database-table-menus';
 import type { RowActionContext, RowFavorite, RowMenuContext } from './database-table-menus';
@@ -620,7 +620,11 @@ export class DatabaseCardDrawer {
   private propsCollapsed = false;
   /** Properties the page hides are shown for now. Kept across rows; a reload resets it (research/09 "Other checks"). */
   private showHiddenProps = false;
+  /** The form on screen. */
   private mode: OpenPagesIn = 'side';
+  /** The form that was asked for. A phone shows every form as one page and never changes this. */
+  private wanted: OpenPagesIn = 'side';
+  private onPhone = false;
   private backdrop: HTMLElement | null = null;
   private modeMenu: PopoverDesktop | null = null;
   /** The row whose holder is the shown page body. */
@@ -747,19 +751,19 @@ export class DatabaseCardDrawer {
     return rowDescription(row, this.schema, this.descriptionPropertyId);
   }
 
-  /** How the open page shows: side peek, center peek or full page. */
+  /** How the page was asked to open: side peek, center peek or full page. */
   get openMode(): OpenPagesIn {
-    return this.mode;
+    return this.wanted;
   }
 
-  open(row: DatabaseRow, mode: OpenPagesIn = this.drawer === null ? 'side' : this.mode): void {
+  open(row: DatabaseRow, mode: OpenPagesIn = this.drawer === null ? 'side' : this.wanted): void {
     this.show(row, mode);
     this.onShown?.();
   }
 
   private show(row: DatabaseRow, mode: OpenPagesIn): void {
     if (this.drawer) {
-      if (mode !== this.mode) {
+      if (mode !== this.wanted) {
         this.applyMode(mode);
       }
       if (row.id === this.currentRowId) {
@@ -966,7 +970,14 @@ export class DatabaseCardDrawer {
     drawer.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') this.escapeHandler?.(e);
     });
-    this.resizeHandler = (): void => this.syncDetailsDock();
+    this.resizeHandler = (): void => {
+      if (isMobileScreen() !== this.onPhone) {
+        // The width on a phone was clamped to its window.
+        this.setPeekWidth(storedPeekWidth());
+        this.applyMode(this.wanted);
+      }
+      this.syncDetailsDock();
+    };
     window.addEventListener('resize', this.resizeHandler);
 
     this.outsideClickHandler = (e: MouseEvent): void => {
@@ -1337,7 +1348,7 @@ export class DatabaseCardDrawer {
    * What the peek still covers pans (peek-page-pan.ts).
    */
   private narrowPeekHost(): void {
-    const host = this.findPeekHost?.() ?? null;
+    const host = this.onPhone ? null : this.findPeekHost?.() ?? null;
 
     if (host === null) {
       return;
@@ -1422,7 +1433,7 @@ export class DatabaseCardDrawer {
         download.type = 'button';
         download.setAttribute('data-blok-database-drawer-download-cover', '');
         download.setAttribute('aria-label', this.label('tools.database.downloadCover'));
-        onHover(download, this.label('tools.image.download'), { placement: 'top', gap: 6 });
+        onHover(download, this.label('tools.image.download'), { placement: 'top' });
         // A trusted constant from the icon module.
         download.innerHTML = IconDownload16;
         download.addEventListener('click', () => void downloadImage(src));
@@ -2113,7 +2124,7 @@ export class DatabaseCardDrawer {
   }
 
   private switchMode(mode: OpenPagesIn): void {
-    if (this.drawer !== null && mode !== this.mode) {
+    if (this.drawer !== null && mode !== this.wanted) {
       this.applyMode(mode);
       this.onShown?.();
     }
@@ -2360,10 +2371,16 @@ export class DatabaseCardDrawer {
    * Side: a complementary panel at the inline end, the page beside it inset.
    * Center: a modal over a backdrop, with no open animation (research/08).
    * Full: the page takes the database's place; its close button reads "Back".
+   * On a phone all three are the side panel, as wide as the window, with "Back".
    */
-  private applyMode(mode: OpenPagesIn): void {
+  private applyMode(wanted: OpenPagesIn): void {
     const drawer = this.drawer;
+    const phone = isMobileScreen();
+    const mode = phone ? 'side' : wanted;
+    const back = phone || mode === 'full';
 
+    this.wanted = wanted;
+    this.onPhone = phone;
     this.mode = mode;
     if (drawer === null) {
       return;
@@ -2398,17 +2415,17 @@ export class DatabaseCardDrawer {
     if (mode === 'side' && drawer.hasAttribute('data-open')) {
       this.narrowPeekHost();
     }
-    if (mode !== 'side') this.releasePeekHost();
+    if (mode !== 'side' || phone) this.releasePeekHost();
 
     const close = drawer.querySelector<HTMLElement>('[data-blok-database-drawer-close]');
 
     if (close !== null) {
-      close.innerHTML = mode === 'full' ? IconChevronLeft20 : IconChevronDoubleRight20;
-      close.setAttribute('aria-label', this.label(mode === 'full' ? 'tools.database.peekBack' : 'tools.database.close'));
+      close.innerHTML = back ? IconChevronLeft20 : IconChevronDoubleRight20;
+      close.setAttribute('aria-label', this.label(back ? 'tools.database.peekBack' : 'tools.database.close'));
       // Notion's center peek has no close button: Escape and the backdrop close it (R18).
       close.hidden = mode === 'center';
       // "Close · Esc" (R06); a full page's Back has no shortcut.
-      onHover(close, mode === 'full' ? this.label('tools.database.peekBack') : createTooltipContent([[
+      onHover(close, back ? this.label('tools.database.peekBack') : createTooltipContent([[
         { text: this.label('tools.database.close'), highlight: true },
         { text: ' ', highlight: false },
         { text: 'Esc', highlight: false, direction: 'ltr' },
@@ -2421,13 +2438,13 @@ export class DatabaseCardDrawer {
     const titleInput = drawer.querySelector<HTMLTextAreaElement>('[data-blok-database-drawer-title]');
 
     if (titleInput !== null) this.autoResizeTitle(titleInput);
-    // A full page has no mode switcher and no row steps (R17).
+    // A full page has no mode switcher and no row steps (R17). A phone has one form, so none either.
     drawer.querySelectorAll<HTMLElement>('[data-blok-database-peek-mode], [data-blok-database-peek-separator], [data-blok-database-peek-prev], [data-blok-database-peek-next]')
-      .forEach((el) => el.toggleAttribute('hidden', mode === 'full'));
+      .forEach((el) => el.toggleAttribute('hidden', back));
     this.syncCrumbs();
     this.syncCopyLinkButton();
-    drawer.querySelector<HTMLElement>('[data-blok-database-peek-expand]')?.toggleAttribute('hidden', mode === 'full');
-    drawer.querySelector<HTMLElement>('[data-blok-database-peek-resize]')?.toggleAttribute('hidden', mode !== 'side');
+    drawer.querySelector<HTMLElement>('[data-blok-database-peek-expand]')?.toggleAttribute('hidden', back);
+    drawer.querySelector<HTMLElement>('[data-blok-database-peek-resize]')?.toggleAttribute('hidden', phone || mode !== 'side');
     this.syncStepButtons();
     this.syncActionsButton();
     this.syncFavoriteButton();
@@ -3837,7 +3854,7 @@ export class DatabaseCardDrawer {
       pill.setAttribute('data-blok-database-drawer-prop-pill', '');
       // notion-spec-2 §15.1: measured on Select and Multi-select only.
       if (def.type === 'select' || def.type === 'multiSelect') {
-        onHover(pill, pill.textContent ?? '', { placement: 'top', gap: 6 });
+        onHover(pill, pill.textContent ?? '', { placement: 'top' });
       }
     });
     // R29: the page glyph before a file name, as the table draws it.
@@ -4129,7 +4146,7 @@ export class DatabaseCardDrawer {
 
     head.setAttribute('data-blok-database-drawer-prop-head', '');
     // research/35 §4: the name, plus the description. Notion puts it 6px outside the cell, clear of the icon.
-    onPropertyHover(head, def.name, def.description, 6);
+    onPropertyHover(head, def.name, def.description);
     // Outside the label: callers read the label's text as the property name.
     if (this.propertyIcons) {
       head.appendChild(this.propertyIcon(def));

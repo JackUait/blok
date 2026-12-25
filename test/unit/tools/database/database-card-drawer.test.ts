@@ -214,6 +214,73 @@ describe('DatabaseCardDrawer', () => {
   });
 
   // The page keeps its width: it slides aside by at most the push, never past the 96px margin, and pans the rest.
+  describe('on a phone', () => {
+    const HIDDEN = ['mode', 'separator', 'prev', 'next', 'expand', 'resize'].map((name) => `[data-blok-database-peek-${name}]`).join(', ');
+    const atWidth = (width: number): void => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: width <= Number(/max-width: (\d+)px/.exec(query)?.[1] ?? 0),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
+      vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(width);
+      window.dispatchEvent(new Event('resize'));
+    };
+    const shown = (wrapper: HTMLElement): { mode: string | null | undefined; close: string | null | undefined; tools: boolean[] } => ({
+      mode: wrapper.querySelector('[data-blok-database-drawer]')?.getAttribute('data-peek-mode'),
+      close: wrapper.querySelector('[data-blok-database-drawer-close]')?.getAttribute('aria-label'),
+      tools: [...new Set(Array.from(wrapper.querySelectorAll<HTMLElement>(HIDDEN)).map((el) => el.hasAttribute('hidden')))],
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it.each(['side', 'center', 'full'] as const)('shows a page opened as %s in one form, with Back and no window tools', (mode) => {
+      atWidth(390);
+      const options = createOptions();
+      const drawer = new DatabaseCardDrawer(options);
+
+      drawer.open(makeRow(), mode);
+
+      expect(shown(options.wrapper)).toEqual({ mode: 'side', close: 'Back', tools: [true] });
+      expect(options.wrapper.querySelector<HTMLElement>('[data-blok-database-drawer-close]')?.hidden).toBe(false);
+      expect(drawer.openMode).toBe(mode);
+      drawer.destroy();
+    });
+
+    it('takes the form that was asked for when the window grows, and gives it up when it shrinks', () => {
+      atWidth(390);
+      const options = createOptions();
+      const drawer = new DatabaseCardDrawer(options);
+
+      drawer.open(makeRow(), 'center');
+      atWidth(1512);
+      expect(shown(options.wrapper).mode).toBe('center');
+      expect(options.wrapper.querySelector('[data-blok-database-peek-mode]')?.hasAttribute('hidden')).toBe(false);
+      atWidth(390);
+      expect(shown(options.wrapper)).toEqual({ mode: 'side', close: 'Back', tools: [true] });
+      drawer.destroy();
+    });
+
+    it('leaves the page under it where it is', () => {
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+        cb(0);
+
+        return 0;
+      });
+      atWidth(390);
+      const host = document.createElement('div');
+      const options = createOptions({ peekHost: () => host });
+      const drawer = new DatabaseCardDrawer(options);
+
+      drawer.open(makeRow());
+
+      expect(options.wrapper.querySelector('[data-blok-database-drawer]')?.hasAttribute('data-open')).toBe(true);
+      expect(host.hasAttribute('data-blok-database-peek')).toBe(false);
+      drawer.destroy();
+    });
+  });
+
   describe('side peek moves the page aside', () => {
     const openWithHost = (
       hostRect: { left: number; right: number },
@@ -730,9 +797,9 @@ describe('DatabaseCardDrawer', () => {
       const { drawer, handle } = openSide();
 
       pointer(handle, 'pointerenter', 360);
-      vi.advanceTimersByTime(299);
+      vi.advanceTimersByTime(HINT_DELAY - 1);
       expect(shown()).toBe(false);
-      vi.advanceTimersByTime(300);
+      vi.advanceTimersByTime(1);
 
       expect(shown()).toBe(true);
       expect([...(tooltip()?.querySelector('[data-blok-testid="tooltip-content"] > div')?.children ?? [])].map((line) => line.textContent)).toEqual(['Close Click', 'Resize Drag']);
@@ -767,9 +834,9 @@ describe('DatabaseCardDrawer', () => {
       const { drawer, handle } = openSide();
 
       pointer(handle, 'pointerenter', 300);
-      vi.advanceTimersByTime(400);
+      vi.advanceTimersByTime(HINT_DELAY - 80);
       pointer(handle, 'pointermove', 320);
-      vi.advanceTimersByTime(200);
+      vi.advanceTimersByTime(80);
 
       expect(shown()).toBe(true);
       drawer.destroy();
@@ -1033,7 +1100,9 @@ describe('DatabaseCardDrawer', () => {
 
         // jsdom gives the bubble no width: its right edge is its left, 6px before the cell at x=600.
         expect(document.querySelector<HTMLElement>('[data-blok-testid="tooltip"]')?.style.left).toBe('594px');
-        expect(head?.getAttribute('aria-describedby')).not.toBeNull();
+        expect(document.querySelector('[data-blok-testid="tooltip"]')?.getAttribute('data-blok-shown')).toBe('true');
+        // It only repeats the name, so a screen reader is not told twice.
+        expect(head?.hasAttribute('aria-describedby')).toBe(false);
       } finally {
         vi.useRealTimers();
         document.body.innerHTML = '';

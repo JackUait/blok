@@ -18,7 +18,7 @@ import { viewNodesToReact } from './view-nodes-to-react';
  * bindings map from remains `@experimental` — but consumers of this hook never
  * touch it directly.
  * @param data - saved document (strict or loose wire shape; nullish tolerated)
- * @param options - schema / renderers / inlineRenderers / unknown-block policy / toolAttributes / blockIds / transformUrl / pageHref / pageInfo
+ * @param options - schema / renderers / inlineRenderers / unknown-block policy / toolAttributes / blockIds / transformUrl / pageHref / pageInfo / title
  */
 export const useBlokView = (
   data: OutputData | LooseOutputData | null | undefined,
@@ -35,6 +35,7 @@ export const useBlokView = (
   const pageInfo = options?.pageInfo;
   const classes = options?.classes;
   const direction = options?.direction;
+  const title = options?.title;
 
   return useMemo(() => {
     return createElement(
@@ -63,8 +64,9 @@ export const useBlokView = (
            */
           classes,
           direction,
+          title,
         })
       )
     );
-  }, [data, schema, renderers, onUnknownBlock, toolAttributes, blockIds, transformUrl, inlineRenderers, pageHref, pageInfo, classes, direction]);
+  }, [data, schema, renderers, onUnknownBlock, toolAttributes, blockIds, transformUrl, inlineRenderers, pageHref, pageInfo, classes, direction, title]);
 };

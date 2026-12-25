@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
 import type { PageConfig, PageData, PageIcon, PageInfo } from '../../../../src/tools/page/types';
+import { usePlatform } from '../../helpers/platform';
 
 const picker = vi.hoisted(() => ({
   open: vi.fn(),
@@ -248,6 +249,15 @@ describe('Page tool actions', () => {
       expect(root.querySelector('[data-blok-testid="page-rename-input"]')).not.toBeNull();
     });
 
+    it('on a Mac does not start on Control+Shift+R', async () => {
+      usePlatform('mac');
+      const { root } = await mount(allHooks(), undefined, { selected: true });
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', code: 'KeyR', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+
+      expect(root.querySelector('[data-blok-testid="page-rename-input"]')).toBeNull();
+    });
+
     it('leaves Cmd+Shift+R to the browser when the block is not selected', async () => {
       const { root } = await mount(allHooks());
       const event = new KeyboardEvent('keydown', { key: 'r', code: 'KeyR', metaKey: true, shiftKey: true, bubbles: true, cancelable: true });
@@ -307,6 +317,16 @@ describe('Page tool actions', () => {
       expect(opened).toHaveBeenCalledWith('https://workspace.test/pages/p1', '_blank', 'noopener,noreferrer');
       expect(open).not.toHaveBeenCalled();
     });
+  });
+
+  it('on a Mac Control+Shift+Enter opens no new tab', async () => {
+    usePlatform('mac');
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    const { tool } = await mount({ ...allHooks(), open: vi.fn() });
+
+    tool.onNavigationActivate(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, ctrlKey: true }));
+
+    expect(opened).not.toHaveBeenCalled();
   });
 
   describe('side peek', () => {

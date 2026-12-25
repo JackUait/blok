@@ -496,7 +496,7 @@ describe('cell editor CSS', () => {
 
     it('draws the field with the shared look on a 14px/16.8px line', () => {
       expect(declared('[data-blok-database-date-field]', 'border')).toEqual([]);
-      expect(declared('[data-blok-database-date-field][data-blok-field]', 'font-size')).toEqual(['14px']);
+      expect(declared('[data-blok-database-date-field][data-blok-field]', 'font-size')).toEqual(['max(14px, var(--blok-touch-text))']);
       expect(declared('[data-blok-database-date-field][data-blok-field]', 'line-height')).toEqual(['16.8px']);
     });
 
@@ -918,7 +918,7 @@ describe('cell editor CSS', () => {
     });
 
     it('types the query at 14/20', () => {
-      expect(declared(`${MOVE} [data-blok-field] input`, 'font-size')).toEqual(['14px']);
+      expect(declared(`${MOVE} [data-blok-field] input`, 'font-size')).toEqual(['max(14px, var(--blok-touch-text))']);
       expect(declared(`${MOVE} [data-blok-field] input`, 'line-height')).toEqual(['20px']);
     });
   });

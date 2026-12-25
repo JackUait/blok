@@ -12,6 +12,7 @@ import { applyMark, removeMark } from '../marks/mark-engine';
 import { SelectionUtils } from '../selection/index';
 import { lightAnnotationPhrase } from '../utils/annotation-highlight';
 import { PopoverItemType } from '../utils/popover';
+import { isModKey } from '../utils/mod-key';
 
 /** Any span carrying the attribute is the mark; its value is the hint text. */
 const ANNOTATION_MARK: MarkSpec<string> = {
@@ -317,12 +318,12 @@ export class AnnotationInlineTool implements InlineTool {
     text.rows = 1;
     text.placeholder = this.i18n.t('tools.annotation.placeholder');
     text.setAttribute('aria-label', this.i18n.t('toolNames.annotation'));
-    text.className = 'block w-0 min-w-full m-0 p-0 resize-none overflow-hidden bg-transparent border-0 outline-hidden appearance-none font-[inherit] text-[15px] leading-[22px] text-text placeholder:text-text-off-overlay';
+    text.className = 'block w-0 min-w-full m-0 p-0 resize-none overflow-hidden bg-transparent border-0 outline-hidden appearance-none font-[inherit] text-[length:max(15px,var(--blok-touch-text))] leading-[22px] text-text placeholder:text-text-off-overlay';
     text.setAttribute('data-blok-testid', 'inline-annotation-text');
     text.addEventListener('input', () => this.fitText());
     text.addEventListener('keydown', (event: KeyboardEvent) => {
       // A plain Enter is a line break in the hint.
-      if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+      if (event.key === 'Enter' && isModKey(event)) {
         event.preventDefault();
         this.confirm();
       }
@@ -334,7 +335,7 @@ export class AnnotationInlineTool implements InlineTool {
     subtitle.placeholder = this.i18n.t('tools.annotation.subtitle');
     subtitle.setAttribute('aria-label', this.i18n.t('tools.annotation.subtitle'));
     subtitle.enterKeyHint = 'done';
-    subtitle.className = 'block w-full m-0 p-0 bg-transparent border-0 outline-hidden appearance-none font-[inherit] text-[12px] leading-[1.5] text-text-soft placeholder:text-text-off-overlay';
+    subtitle.className = 'block w-full m-0 p-0 bg-transparent border-0 outline-hidden appearance-none font-[inherit] text-[length:max(12px,var(--blok-touch-text))] leading-[1.5] text-text-soft placeholder:text-text-off-overlay';
     subtitle.setAttribute('data-blok-testid', 'inline-annotation-subtitle');
     subtitle.addEventListener('keydown', (event: KeyboardEvent) => {
       if (event.key === 'Enter') {

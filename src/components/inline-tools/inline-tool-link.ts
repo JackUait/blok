@@ -37,7 +37,7 @@ const SUGGESTION_ROW_VALID = `${SUGGESTION_ROW_BASE} cursor-pointer bg-fill-hove
 const SUGGESTION_ROW_INVALID = `${SUGGESTION_ROW_BASE} bg-transparent pointer-events-none`;
 
 /** The leading sign sits in the menus' icon box, on the 20px first line. A phone keeps its 24px box. */
-const TYPED_ROW_ICON = 'flex items-center justify-center size-(--blok-menu-icon-box) shrink-0 [&_svg]:size-4 mobile:size-6 mobile:-mt-0.5';
+const TYPED_ROW_ICON = 'flex items-center justify-center size-(--blok-menu-icon-box) shrink-0 [&_svg]:size-4 mobile:size-(--blok-phone-link-icon) mobile:-mt-0.5';
 const SUGGESTION_ICON_CLASSES = `${TYPED_ROW_ICON} text-icon-soft transition-opacity duration-150`;
 // The type of the Recents and Pages rows.
 const TYPED_ROW_TITLE = 'block text-sm leading-5 min-w-0 overflow-x-clip text-ellipsis whitespace-nowrap';
@@ -84,7 +84,7 @@ interface HeadingTarget {
  * Rows cascade in with the suggestion row's keyframes. Each row sets its own
  * animation-delay; motion-safe drops the whole cascade for reduced motion.
  */
-const OPTION_ROW_CLASSES = 'group flex items-start gap-(--blok-menu-icon-gap) w-full min-h-(--blok-menu-row) py-1 px-(--blok-menu-plate-pad) mobile:gap-2.5 mobile:min-h-8 mobile:py-[5px] mobile:ps-1 mobile:pe-2 rounded-(--blok-radius-inner,var(--blok-radius-control)) cursor-pointer can-hover:hover:bg-fill-row-hover-overlay aria-selected:bg-fill-row-hover-overlay transition-colors motion-safe:animate-[blok-link-reveal_160ms_ease-out_both]';
+const OPTION_ROW_CLASSES = 'group flex items-start gap-(--blok-menu-icon-gap) w-full min-h-(--blok-menu-row) py-1 px-(--blok-menu-plate-pad) mobile:gap-2.5 mobile:min-h-(--blok-phone-link-row) mobile:py-[5px] mobile:ps-1 mobile:pe-2 rounded-(--blok-radius-inner,var(--blok-radius-control)) cursor-pointer can-hover:hover:bg-fill-row-hover-overlay aria-selected:bg-fill-row-hover-overlay transition-colors motion-safe:animate-[blok-link-reveal_160ms_ease-out_both]';
 // The title, with where it leads on a second line under it.
 const OPTION_TEXT_CLASSES = 'flex-1 min-w-0 flex flex-col';
 const OPTION_TITLE_CLASSES = 'min-w-0 text-sm leading-5 text-text overflow-x-clip text-ellipsis whitespace-nowrap';

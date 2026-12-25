@@ -160,8 +160,9 @@ describe('media empty state: link field (CSS)', () => {
   });
 
   it('draws the mirror and the input at the same size, so the caret stays on its glyph', () => {
-    expect(decl('.blok-media-empty__embed-mirror', 'font-size')).toBe('14px');
-    expect(decl('.blok-media-empty__embed-bar .blok-media-empty__embed-input', 'font-size')).toBe('14px');
+    expect(decl('.blok-media-empty__embed-mirror', 'font-size')).toBe('max(14px, var(--blok-touch-text))');
+    expect(decl('.blok-media-empty__embed-bar .blok-media-empty__embed-input', 'font-size')).toBe('max(14px, var(--blok-touch-text))');
+    expect(decl('.blok-embed-empty__bar > .blok-media-empty__embed-mirror', 'font-size')).toBe('max(1em, var(--blok-touch-text))');
     expect(decl('.blok-media-empty__embed-mirror', 'line-height')).toBe(decl('.blok-media-empty__embed-bar .blok-media-empty__embed-input', 'line-height'));
   });
 });

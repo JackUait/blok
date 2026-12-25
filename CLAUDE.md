@@ -152,9 +152,10 @@ DOM nesting per block: `holder` → `contentElement` → `toolRenderedElement`
 
 Detailed rules live in `.claude/rules/`. They load by themselves when you read or edit a matching file. Piped, recursive and multi-file shell reads do not load them, so read the file yourself before you work in its area. Older notes and code comments that say "CLAUDE.md" for one of these mean the rule file.
 
-- **`ui-look.md`**: colors, selected states, icon ink, hover, hints, menu geometry and gaps, corners, scrollbars, the block menu, speed. Never write a raw color, radius or menu number by hand; use the token. Never paint a selected state blue. Never fade an icon. Never show a hint instantly or on focus. Never let a native scrollbar show inside a rounded card. Never pair siblings with `+` or `~` where children change.
+- **`ui-look.md`**: colors, selected states, icon ink, hover, hints, menu geometry and gaps, corners, scrollbars, the block menu, speed. Never write a raw color, radius or menu number by hand; use the token. Never paint a selected state blue. Never fade an icon. Never show a pointer a hint instantly, nor on a focus that a press caused. Never let a native scrollbar show inside a rounded card. Never pair siblings with `+` or `~` where children change.
 - **`selection.md`**: selection plate, highlights, flash, drag paint, selection keys and menu. A block never paints its own selection or highlight; core does.
 - **`block-gaps.md`**: the space between blocks. Never write a gap by hand or put a vertical margin on a tool root.
+- **`phone.md`**: the phone breakpoint, phone and finger sizes, touch gestures. Never write a phone size or a breakpoint by hand.
 - **`tools-and-paste.md`**: container contracts, paste sanitizing, table cells, drag, child holders. Every attribute `onPaste` reads must be in `pasteConfig`, or data is lost with no error. Never add extra tags to `pasteConfig.tags`. Never write at or below a child's tool root, and never wrap a child holder.
 - **`icons.md`**: drawing, sizing and registering icons. Read it before you add or change one.
 - **`published-types.md`**: nothing under `types/` may import or re-export from `src/`.

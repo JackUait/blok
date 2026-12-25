@@ -208,8 +208,6 @@ export interface AltPillOptions {
   i18n?: I18nInstance;
 }
 
-const ALT_HINT_DELAY_MS = 350;
-
 export function renderAltPill(opts: AltPillOptions): HTMLButtonElement {
   const hasAlt = Boolean(opts.alt);
   const btn = document.createElement('button');
@@ -240,7 +238,7 @@ export function renderAltPill(opts: AltPillOptions): HTMLButtonElement {
   // Bound by hand, not via tooltipOnHover: its binding cannot be vetoed while the alt editor is open.
   const showHint = (): void => {
     if (opts.isEditorOpen()) return;
-    tooltipShow(btn, hint, { delay: ALT_HINT_DELAY_MS, align: 'start', gap: 4 });
+    tooltipShow(btn, hint, { align: 'start', gap: 4 });
   };
   btn.addEventListener('mouseenter', showHint);
   btn.addEventListener('mouseleave', () => tooltipHide());
@@ -1220,7 +1218,7 @@ export function renderOverlay(opts: OverlayOptions): HTMLElement {
   more.setAttribute('aria-haspopup', 'menu');
   more.setAttribute('aria-expanded', 'false');
   more.innerHTML = IconDotsHorizontal16;
-  tooltipOnHover(more, moreLabel);
+  tooltipOnHover(more, moreLabel, { placement: 'top' });
   view.appendChild(more);
 
   // Delete is reachable from the popover; expose an invisible legacy button for consumers/tests.
@@ -1255,7 +1253,7 @@ function appendAlignCtrl(parent: HTMLElement, opts: OverlayOptions): void {
   trigger.setAttribute('aria-haspopup', 'true');
   trigger.setAttribute('aria-expanded', 'false');
   trigger.innerHTML = ALIGN_ICON[current];
-  tooltipOnHover(trigger, alignmentText);
+  tooltipOnHover(trigger, alignmentText, { placement: 'top' });
   wrapper.appendChild(trigger);
 
   const popover = document.createElement('div');
@@ -1273,7 +1271,7 @@ function appendAlignCtrl(parent: HTMLElement, opts: OverlayOptions): void {
     option.setAttribute('aria-label', label);
     option.setAttribute('aria-pressed', current === value ? 'true' : 'false');
     option.innerHTML = ALIGN_ICON[value];
-    tooltipOnHover(option, label);
+    tooltipOnHover(option, label, { placement: 'top' });
     option.addEventListener('click', (event) => {
       event.stopPropagation();
       tooltipHide();
@@ -1354,7 +1352,7 @@ function appendSimpleButton(parent: HTMLElement, spec: SimpleButtonSpec): void {
     btn.setAttribute('aria-pressed', spec.pressed ? 'true' : 'false');
   }
   btn.innerHTML = spec.icon;
-  tooltipOnHover(btn, spec.label);
+  tooltipOnHover(btn, spec.label, { placement: 'top' });
   btn.addEventListener('click', (event) => {
     event.stopPropagation();
     tooltipHide();

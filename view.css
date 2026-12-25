@@ -17,6 +17,35 @@
 @layer theme, base, components, utilities;
 /*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */
 @layer properties;
+:where([data-blok-interface]), :where([data-blok-popover]), :where([data-blok-top-layer]:not([data-blok-interface] *)) {
+  --blok-phone-menu-row: 44px;
+  --blok-phone-field: 36px;
+  --blok-phone-card: 324px;
+  --blok-phone-card-height: 211px;
+  --blok-phone-mention-height: 253px;
+  --blok-phone-tool: 2.5rem;
+  --blok-phone-gutter: 24px;
+  --blok-phone-face: 20px;
+  --blok-phone-heading-1: 1.5rem;
+  --blok-phone-heading-2: 1.25rem;
+  --blok-phone-heading-3: 1.17rem;
+  --blok-phone-heading-4: 1.1rem;
+  --blok-phone-page-name: 120px;
+  --blok-phone-page-title: 28px;
+  --blok-phone-link-row: 2rem;
+  --blok-phone-link-icon: 1.5rem;
+  --blok-phone-link-label: 32px;
+  --blok-touch-target: 44px;
+  --blok-touch-text: 0px;
+  --blok-touch-rail: 24px;
+  --blok-touch-thumb: 4px;
+  --blok-touch-thumb-held: 6px;
+}
+@media (hover: none) and (pointer: coarse) {
+  :where([data-blok-interface]), :where([data-blok-popover]), :where([data-blok-top-layer]:not([data-blok-interface] *)) {
+    --blok-touch-text: 16px;
+  }
+}
 :root, :host {
   --font-mono: var(--blok-font-mono, 'JetBrains Mono', 'Fira Code', ui-monospace, Menlo, Monaco, 'Courier New', monospace);
   --color-gray-200: oklch(92.8% 0.006 264.531);
@@ -513,8 +542,14 @@
     max-width: 100%;
     height: auto;
   }
-  :where([data-blok-interface], [data-blok-popover]) :is(button, input, select, optgroup, textarea, ::file-selector-button) {
+  :where([data-blok-interface], [data-blok-popover]) :is(button, select, optgroup, ::file-selector-button) {
     font: inherit;
+  }
+  :where([data-blok-interface], [data-blok-popover]) :is(input, textarea) {
+    font: inherit;
+    font-size: max(1em, var(--blok-touch-text));
+  }
+  :where([data-blok-interface], [data-blok-popover]) :is(button, input, select, optgroup, textarea, ::file-selector-button) {
     font-feature-settings: inherit;
     font-variation-settings: inherit;
     letter-spacing: inherit;
@@ -1382,6 +1417,12 @@
   --blok-editor-gutter-start: 0px;
   --blok-editor-gutter-end: 56px;
 }
+@media (max-width: 650px) {
+  :where([data-blok-interface]) {
+    --blok-editor-gutter-start: var(--blok-phone-gutter);
+    --blok-editor-gutter-end: var(--blok-phone-gutter);
+  }
+}
 :where([data-blok-controls-hidden]) {
   --blok-editor-gutter-start: 0px;
   --blok-editor-gutter-end: 0px;
@@ -1431,6 +1472,17 @@
 [data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > :first-child h3) {
   --_blok-callout-heading-size: var(--blok-heading-3-font-size, 1.25rem);
 }
+@media (max-width: 650px) {
+  [data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > :first-child h1) {
+    --_blok-callout-heading-size: var(--blok-heading-1-font-size, var(--blok-phone-heading-1));
+  }
+  [data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > :first-child h2) {
+    --_blok-callout-heading-size: var(--blok-heading-2-font-size, var(--blok-phone-heading-2));
+  }
+  [data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > :first-child h3) {
+    --_blok-callout-heading-size: var(--blok-heading-3-font-size, var(--blok-phone-heading-3));
+  }
+}
 @property --emoji-stage-wash {
   syntax: '<color>';
   inherits: true;
@@ -1479,6 +1531,20 @@
 :where([data-blok-tool="header"])[data-blok-heading-level="6"] {
   font-size: var(--blok-heading-6-font-size, 0.875rem);
   margin-top: var(--blok-heading-margin-top, 0px);
+}
+@media (max-width: 650px) {
+  :where([data-blok-tool="header"][data-blok-heading-level])[data-blok-heading-level="1"] {
+    font-size: var(--blok-heading-1-font-size, var(--blok-phone-heading-1));
+  }
+  :where([data-blok-tool="header"][data-blok-heading-level])[data-blok-heading-level="2"] {
+    font-size: var(--blok-heading-2-font-size, var(--blok-phone-heading-2));
+  }
+  :where([data-blok-tool="header"][data-blok-heading-level])[data-blok-heading-level="3"] {
+    font-size: var(--blok-heading-3-font-size, var(--blok-phone-heading-3));
+  }
+  :where([data-blok-tool="header"][data-blok-heading-level])[data-blok-heading-level="4"] {
+    font-size: var(--blok-heading-4-font-size, var(--blok-phone-heading-4));
+  }
 }
 [data-blok-columns] {
   --blok-column-gutter: min(46px, 4vw);
@@ -1563,6 +1629,11 @@
 [data-blok-component="header"]:has(> [data-blok-element-content] > :is([data-blok-heading-level="3"], [data-blok-heading-level="4"], [data-blok-heading-level="5"], [data-blok-heading-level="6"]), > [data-blok-element-content] > * > * > :is([data-blok-heading-level="3"], [data-blok-heading-level="4"], [data-blok-heading-level="5"], [data-blok-heading-level="6"])) {
   --_blok-gap-top: calc(var(--blok-gap-heading-3-above) - 7.75px);
   --_blok-gap-bottom: calc(var(--blok-gap-heading-3-below) - 8.75px);
+}
+@media (max-width: 650px) {
+  [data-blok-component="header"]:has(> [data-blok-element-content] > [data-blok-heading-level="4"], > [data-blok-element-content] > * > * > [data-blok-heading-level="4"]) {
+    --_blok-gap-top: calc(var(--blok-gap-heading-3-above) - 11.75px);
+  }
 }
 [data-blok-component="list"], [data-blok-component="toggle"] {
   --_blok-gap-top: calc(var(--blok-gap-list-above) - 9.5px);

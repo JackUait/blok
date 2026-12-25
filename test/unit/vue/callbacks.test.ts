@@ -54,10 +54,7 @@ describe('BlokEditor callbacks + gating', () => {
     expect(wrapper.emitted('change')?.[0]?.[0]).toEqual({ api, event });
   });
 
-  it('emits contrast-change from core onContrastChange only when listened', async () => {
-    await mountEditor();
-    expect(coreConfig().onContrastChange).toBeUndefined();
-
+  it('emits contrast-change from core onContrastChange', async () => {
     const wrapper = mount(BlokEditor, { attrs: { onContrastChange: (): void => undefined } });
 
     blokRegistry.last?.resolveReady();

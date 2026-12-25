@@ -19,9 +19,10 @@ import { EQUATION_SOURCE_ATTR } from '../shared/equation-mark';
 import { PAGE_REFERENCE_ATTR, PAGE_REFERENCE_FALLBACK } from '../shared/page-reference';
 import { buildDocumentModel, normalizeViewBlock } from './document-model';
 import type { DocumentModel, ViewBlock } from './document-model';
-import { builtinEmitters, renderListRun } from './emitters';
-import type { EmitterEnv } from './emitters';
+import { builtinEmitters, listRunPieces } from './emitters';
+import type { EmitterEnv, ListRunPiece } from './emitters';
 import { htmlTextContent, proseTextContent } from './html-text';
+import { viewBlocksToHtml } from './rich-text-input';
 import { tableOfContents } from './outline';
 import type { TocEntry } from './outline';
 import { applyInlineRenderers } from './inline-renderers';
@@ -287,6 +288,9 @@ const documentDirection = (options: BlocksToHtmlOptions): 'ltr' | 'rtl' | undefi
 /** One rendering unit of a sibling run: a block, or a grouped run of `list` blocks. */
 type Segment = { kind: 'block'; block: ViewBlock } | { kind: 'list'; run: ViewBlock[] };
 
+/** What `renderList` has still to write: a part of a list, or a whole block. */
+type Piece = ListRunPiece | { block: ViewBlock; mark: string | null };
+
 /**
  * Insert a `name="value"` attribute onto the first opening tag of
  * Blok-generated markup. Operates only on our own emitter output (which always
@@ -544,7 +548,7 @@ export const createHtmlRenderer = (model: DocumentModel, options: BlocksToHtmlOp
     plainText: (html) => htmlTextContent(typeof html === 'string' ? html : ''),
     renderBlocks: (blocks) => {
       const normalized = Array.isArray(blocks)
-        ? blocks.map(normalizeViewBlock).filter((candidate): candidate is ViewBlock => candidate !== null)
+        ? viewBlocksToHtml(blocks as OutputBlockData[]).map(normalizeViewBlock).filter((candidate): candidate is ViewBlock => candidate !== null)
         : [];
 
       return renderList(normalized);
@@ -715,19 +719,15 @@ export const createHtmlRenderer = (model: DocumentModel, options: BlocksToHtmlOp
     return block.type === 'toggle' && (aboveType === 'list' || aboveType === 'toggle') ? 'list' : null;
   };
 
-  const renderList = (blocks: ViewBlock[]): string => {
+  const piecesOf = (blocks: ViewBlock[]): Piece[] => {
     const segments = segmentsOf(blocks);
 
-    return segments.map((segment, index) => {
+    return segments.flatMap((segment, index): Piece[] => {
       if (segment.kind === 'block') {
-        const html = renderGuarded(segment.block);
-        const mark = classes ? followsMark(segments[index - 1], segment.block) : null;
-
-        return mark === null ? html : stampAttr(html, 'data-blok-follows', mark);
+        return [{ block: segment.block, mark: classes ? followsMark(segments[index - 1], segment.block) : null }];
       }
 
-      const run = segment.run.filter((item) => item.id === undefined || !active.has(item.id));
-      const listHtml = renderListRun(run, env);
+      const pieces = listRunPieces(segment.run.filter((item) => item.id === undefined || !active.has(item.id)), env);
 
       /**
        * Under parity each `<li>` carries the tool hook itself (every list item
@@ -735,8 +735,54 @@ export const createHtmlRenderer = (model: DocumentModel, options: BlocksToHtmlOp
        * and break one-to-one pairing against the editor's flat item blocks.
        * Without parity the legacy run-level hook is preserved unchanged.
        */
-      return toolAttributes && !classes ? stampAttr(listHtml, 'data-blok-tool', 'list') : listHtml;
-    }).join('');
+      return toolAttributes && !classes
+        ? pieces.map((piece, at) => (at === 0 && typeof piece === 'string' ? stampAttr(piece, 'data-blok-tool', 'list') : piece))
+        : pieces;
+    });
+  };
+
+  /**
+   * Lists in lists go through one loop: a call per level overflows the stack of
+   * a server engine on a deep outline, and joining per level copies the whole
+   * inner markup each time. Other blocks are rendered from the loop itself, so
+   * toggles in toggles spend as few calls per level as they can.
+   * @param blocks - sibling run
+   */
+  const renderList = (blocks: ViewBlock[]): string => {
+    const out: string[] = [];
+    /** What is still to write, the next piece last. `leave` ends an item's children. */
+    const waiting: Array<Piece | { leave: string }> = piecesOf(blocks).reverse();
+    /** Two blocks with one id can put a list inside itself, and the loop would never end. */
+    const inside = new Set<string>();
+
+    while (waiting.length > 0) {
+      const piece = waiting.pop() ?? '';
+
+      if (typeof piece === 'string') {
+        out.push(piece);
+        continue;
+      }
+      if ('block' in piece) {
+        const html = renderGuarded(piece.block);
+
+        out.push(piece.mark === null ? html : stampAttr(html, 'data-blok-follows', piece.mark));
+        continue;
+      }
+      if ('leave' in piece) {
+        inside.delete(piece.leave);
+        continue;
+      }
+
+      const children = inside.has(piece.childrenOf) ? [] : model.childrenOf(piece.childrenOf);
+
+      if (children.length > 0) {
+        inside.add(piece.childrenOf);
+        waiting.push({ leave: piece.childrenOf });
+        piecesOf(children).reverse().forEach((next) => waiting.push(next));
+      }
+    }
+
+    return out.join('');
   };
 
   return {

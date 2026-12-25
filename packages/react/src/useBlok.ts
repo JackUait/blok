@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo, useContext, type DependencyList } from 'react';
 import { Blok as BlokRuntime } from '@bloklabs/core';
+import { getContainer } from './container-map';
 import { setHolder, removeHolder } from './holder-map';
 import { deepEqual } from './deep-equal';
 import { BlokDefaultsContext, mergeBlokDefaults } from './provide-blok';
@@ -18,8 +19,27 @@ import {
   normalizeReadOnlyConfig,
   toRenderableData,
 } from '@bloklabs/core/adapters';
-import type { Blok, LiveHandlers, TitleConfig } from '@/types';
+import type { Blok, LiveHandlers, OutputData, TitleConfig } from '@/types';
+import { insideReactEffect } from './effect-scope';
+import { equalsLiveConfig } from './live-config-equal';
 import type { UseBlokConfig } from './types';
+
+/**
+ * The latest config rendered under one set of `deps`. Each editor's callbacks
+ * read their own box, so an edit flushed while `deps` swap the document reaches
+ * the host callback it was typed under, not the next document's.
+ */
+interface ConfigBox {
+  current: UseBlokConfig;
+}
+
+/** Content of an editor that React destroyed without `deps` changing. */
+interface ContentSnapshot {
+  box: ConfigBox;
+  /** The `data` prop it was typed over: a changed prop wins over the snapshot. */
+  data: UseBlokConfig['data'];
+  content: OutputData;
+}
 
 interface EditorInstanceState {
   editor: Blok | null;
@@ -28,9 +48,32 @@ interface EditorInstanceState {
   isDestroyed: boolean;
   /** True once `editor.isReady` has resolved and its API surface is attached. */
   isEditorReady: boolean;
-  /** Opaque token identifying which deps cycle created this editor */
-  depsToken: Record<string, unknown> | null;
+  /** The config box of the deps cycle that created this editor */
+  box: ConfigBox | null;
+  /**
+   * The `data` prop this editor was last given. The box may already hold a
+   * newer one: a hidden tree renders new props and runs no effects.
+   */
+  data: UseBlokConfig['data'];
 }
+
+/**
+ * Whether `editor` is still the one this hook drives. A commit that changes
+ * `deps` destroys the old editor in the lifecycle effect, and the effects after
+ * it still hold that editor. The new one is built with the new props already.
+ */
+const drives = (state: EditorInstanceState, editor: Blok): boolean => state.editor === editor && !state.isDestroyed;
+
+/**
+ * Whether `deps` moved on to a document of its own. Not so when `data` stayed
+ * the same or is still loading: then the old editor's last save is the newest
+ * version of the document on screen.
+ */
+const swapsDocument = (old: ConfigBox, live: ConfigBox): boolean => {
+  const { data } = live.current;
+
+  return old !== live && data !== undefined && data !== null && !deepEqual(data, old.current.data);
+};
 
 /**
  * Warning text for a controlled `data` change the adapter refuses to render
@@ -71,7 +114,61 @@ const isReactInlineToolEntry = (entry: unknown): boolean => {
   );
 };
 
-const injectPortalRegistry = (tools: unknown, registry: BlockPortalRegistry): unknown => {
+/**
+ * The toolbox of a React block whose title is a ReactElement: a live portal
+ * that only this editor's registry can host. Built once per editor and tool, so
+ * a `toolbox: false` that is lifted gets the same title back.
+ */
+const portalToolboxOf = (
+  entry: unknown,
+  name: string,
+  registry: BlockPortalRegistry | null,
+  built: Map<string, unknown>
+): unknown => {
+  if (built.has(name) || registry === null) {
+    return built.get(name);
+  }
+
+  const toolClass = typeof entry === 'function' ? entry : (entry as { class?: unknown } | undefined)?.class;
+  const build = (toolClass as {
+    __buildPortalToolbox?: (r: BlockPortalRegistry, n: string) => unknown;
+  } | undefined)?.__buildPortalToolbox;
+  const toolbox = typeof build === 'function' ? build(registry, name) : undefined;
+
+  built.set(name, toolbox);
+
+  return toolbox;
+};
+
+/**
+ * Callbacks core takes from the config once, each calling the latest render's
+ * function. `onError`, `onImageFailure` and `resolveUser` stay off the config
+ * when the prop is omitted: core reads their presence.
+ */
+const liveCallbacks = (box: ConfigBox): Partial<UseBlokConfig> => ({
+  onThemeChange: (theme) => box.current.onThemeChange?.(theme),
+  onContrastChange: (contrast) => box.current.onContrastChange?.(contrast),
+  onBeforePaste: (html) => {
+    const { onBeforePaste } = box.current;
+
+    return onBeforePaste === undefined ? html : onBeforePaste(html);
+  },
+  ...(box.current.onError === undefined ? {} : {
+    onError: (error: Error, context: Parameters<NonNullable<UseBlokConfig['onError']>>[1]): void => box.current.onError?.(error, context),
+  }),
+  ...(box.current.onImageFailure === undefined ? {} : {
+    onImageFailure: (report: Parameters<NonNullable<UseBlokConfig['onImageFailure']>>[0]): boolean | void => box.current.onImageFailure?.(report),
+  }),
+  ...(box.current.resolveUser === undefined ? {} : {
+    resolveUser: (id: string): ReturnType<NonNullable<UseBlokConfig['resolveUser']>> => box.current.resolveUser?.(id),
+  }),
+});
+
+const injectPortalRegistry = (
+  tools: unknown,
+  registry: BlockPortalRegistry,
+  portalToolboxes: Map<string, unknown>
+): unknown => {
   if (tools === null || typeof tools !== 'object') {
     return tools;
   }
@@ -94,18 +191,9 @@ const injectPortalRegistry = (tools: unknown, registry: BlockPortalRegistry): un
       [BLOK_TOOL_NAME_CONFIG_KEY]: name,
     };
 
-    // A React block tool whose toolbox title is a ReactElement needs a live
-    // portal that only the editor's registry can host. Build a per-editor
-    // toolbox override (element-title hosts registered now) and let core's
-    // per-tool `toolbox` setting carry it. Undefined = no ReactElement titles,
-    // so the static string/`toolNames.*` path is left untouched.
-    const buildPortalToolbox = (base.class as {
-      __buildPortalToolbox?: (r: BlockPortalRegistry, n: string) => unknown;
-    }).__buildPortalToolbox;
-
-    const portalToolbox = typeof buildPortalToolbox === 'function' && base.toolbox === undefined
-      ? buildPortalToolbox(registry, name)
-      : undefined;
+    // Undefined = no ReactElement titles, so the static string/`toolNames.*`
+    // path is left untouched.
+    const portalToolbox = base.toolbox === undefined ? portalToolboxOf(entry, name, registry, portalToolboxes) : undefined;
 
     if (portalToolbox !== undefined) {
       base.toolbox = portalToolbox;
@@ -136,8 +224,13 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   const config = mergeBlokDefaults(defaults, configInput);
 
   const [editor, setEditor] = useState<Blok | null>(null);
-  const configRef = useRef(config);
-  configRef.current = config;
+
+  // A new box is created only when deps change (useMemo compares deps).
+  // StrictMode re-runs see the SAME box. Deps changes produce a NEW box.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const box = useMemo<ConfigBox>(() => ({ current: config }), deps ?? []);
+
+  box.current = config;
 
   const stateRef = useRef<EditorInstanceState>({
     editor: null,
@@ -145,13 +238,9 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
     destroyTimeout: null,
     isDestroyed: false,
     isEditorReady: false,
-    depsToken: null,
+    box: null,
+    data: undefined,
   });
-
-  // A new token is created only when deps change (useMemo compares deps).
-  // StrictMode re-runs see the SAME token. Deps changes produce a NEW token.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const depsToken = useMemo(() => ({}), deps ?? []);
 
   // Tracks the data the editor currently reflects — set when content is seeded
   // or rendered (the reactive `data` effect below), when the editor emits its
@@ -196,7 +285,18 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // Used to dedupe a re-queue of the same in-flight content without advancing the
   // success baseline — so a failed render can't strand the baseline on content
   // the editor never actually showed.
-  const pendingDataRef = useRef<UseBlokConfig['data']>(undefined);
+  const pendingDataRef = useRef<{ data: UseBlokConfig['data'] } | null>(null);
+  const snapshotRef = useRef<ContentSnapshot | null>(null);
+  // The box of the latest commit, for an old editor that still saves.
+  const liveBoxRef = useRef(box);
+  // The last save of an editor whose document was swapped for another one. A
+  // host with one `setData` for every document hands it back as `data`, and
+  // drawing it would put the old document into the new one's editor. Only the
+  // first time (`seen`): asked for again later, it is a real change.
+  const leftBehindRef = useRef<{ content: OutputData; seen: boolean } | null>(null);
+  // The tokens and i18n the live editor has, from its constructor or a later push.
+  const appliedTokensRef = useRef<Record<string, string> | undefined>(config.style?.tokens);
+  const appliedI18nRef = useRef<UseBlokConfig['i18n']>(config.i18n);
   // Live block-config channel (see the sync effect below): the current editor's
   // portal registry, its construction-time wrapped tools (stable function
   // wrappers), and the last config pushed per tool name (dedupe baseline).
@@ -206,9 +306,11 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // Last-applied tool-level `toolbox` setting per tool name (dedupe baseline for
   // the reactive toolbox effect below). Seeded from the construction-time tools.
   const appliedToolboxRef = useRef<Map<string, unknown>>(new Map());
+  // Per tool: the toolbox whose element titles live in this editor's registry.
+  const portalToolboxesRef = useRef<Map<string, unknown>>(new Map());
   // Live callback channel (see the handler-presence effect below): the current
   // editor's stable per-handler wrappers (each forwards to the LATEST render's
-  // prop through `configRef`, so their identity never changes) and the presence
+  // prop through `box`, so their identity never changes) and the presence
   // actually installed on that editor — the dedupe baseline.
   const handlerWrappersRef = useRef<LiveHandlers | null>(null);
   const appliedHandlerPresenceRef = useRef<Record<keyof LiveHandlers, boolean>>({
@@ -245,15 +347,19 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
     // once it's actually known-ready — otherwise leave `editor` as-is and let
     // the still-pending `isReady.then()` from the original construction (never
     // torn down, since only its destroy was deferred) publish it for real.
-    if (state.editor !== null && !state.isDestroyed && state.depsToken === depsToken) {
+    if (state.editor !== null && !state.isDestroyed && state.box === box) {
       if (state.isEditorReady) {
         setEditor(state.editor);
       }
 
       return (): void => {
-        deferDestroy(state, setEditor);
+        deferDestroy(state, setEditor, snapshotRef);
       };
     }
+
+    // Before the destroy below: it flushes the old editor's last save.
+    liveBoxRef.current = box;
+    leftBehindRef.current = null;
 
     // Destroy leftover editor from a previous deps cycle
     if (state.editor !== null && !state.isDestroyed) {
@@ -277,10 +383,28 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
     state.holder = holder;
     state.isDestroyed = false;
     state.isEditorReady = false;
-    state.depsToken = depsToken;
+    state.box = box;
 
     // Wrap callbacks via ref so they never go stale
-    const currentConfig = configRef.current;
+    const currentConfig = box.current;
+    const restored = restorableContent(snapshotRef.current, box, echoWindowRef.current);
+
+    // Kept until the restored editor is ready: hidden before that, it has
+    // nothing to read and the next one is built from the same snapshot.
+    if (restored === undefined) {
+      snapshotRef.current = null;
+    }
+
+    // The old editor's teardown may have saved into these, so reset them here.
+    // A restored editor shows what they already describe.
+    if (restored === undefined) {
+      echoWindowRef.current.clear();
+      lastRenderedDataRef.current = currentConfig.data;
+    }
+    pendingDataRef.current = null;
+    renderChainRef.current = Promise.resolve();
+    appliedTokensRef.current = currentConfig.style?.tokens;
+    appliedI18nRef.current = currentConfig.i18n;
 
     // Per-editor portal registry for `createReactBlock` tools: injected into
     // each react-block tool's config (so the core-constructed tool can reach
@@ -289,16 +413,18 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
     // wrappers that always call the latest render's closure — so consumers
     // never need to freeze identities or recreate the editor to update them.
     const registry = createBlockPortalRegistry();
+    const portalToolboxes = new Map<string, unknown>();
     const wrappedTools =
       currentConfig.tools === undefined
         ? undefined
-        : bindLiveToolConfigFunctions(currentConfig.tools, () => configRef.current.tools);
-    const liveTools = wrappedTools === undefined ? undefined : injectPortalRegistry(wrappedTools, registry);
+        : bindLiveToolConfigFunctions(currentConfig.tools, () => box.current.tools);
+    const liveTools = wrappedTools === undefined ? undefined : injectPortalRegistry(wrappedTools, registry, portalToolboxes);
 
     // Reset the live block-config channel for this editor: the sync effect below
     // reads these to push changed non-function config VALUES to mounted blocks.
     liveRegistryRef.current = registry;
     wrappedToolsRef.current = wrappedTools;
+    portalToolboxesRef.current = portalToolboxes;
     pushedBlockConfigsRef.current = new Map();
     appliedToolboxRef.current = new Map(
       Object.entries((currentConfig.tools ?? {}) as Record<string, unknown>).map(([name, entry]) => [
@@ -308,33 +434,40 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
     );
 
     // Stable per-editor wrappers for the live callback config. Each forwards to
-    // the LATEST render's prop through `configRef`, so a consumer never has to
+    // the LATEST render's prop through `box`, so a consumer never has to
     // freeze callback identities — and, because identity is fixed for the
     // editor's life, only PRESENCE has to be synced afterwards (below).
     const handlerWrappers: LiveHandlers = {
       onChange: (...args: Parameters<NonNullable<UseBlokConfig['onChange']>>): void => {
-        configRef.current.onChange?.(...args);
+        box.current.onChange?.(...args);
       },
       onSave: (...args: Parameters<NonNullable<UseBlokConfig['onSave']>>): void => {
         // Record the editor's own serialized output as the rendered baseline so a
         // controlled consumer echoing it straight back into `data` is a no-op —
         // no redundant render(), no caret reset, no round-trip recursion.
-        lastRenderedDataRef.current = args[0];
-        echoWindowRef.current.record(args[0]);
-        configRef.current.onSave?.(...args);
+        // An async save can land after `deps` built the next editor, whose
+        // content it does not describe.
+        if (state.editor === blok) {
+          lastRenderedDataRef.current = args[0];
+          echoWindowRef.current.record(args[0]);
+        }
+        if (swapsDocument(box, liveBoxRef.current)) {
+          leftBehindRef.current = { content: args[0], seen: false };
+        }
+        box.current.onSave?.(...args);
       },
       // Forward the return value: it is the "handled" signal the core acts on.
       onEnter: (...args: Parameters<NonNullable<UseBlokConfig['onEnter']>>): boolean | void =>
-        configRef.current.onEnter?.(...args),
+        box.current.onEnter?.(...args),
       onSubmit: (...args: Parameters<NonNullable<UseBlokConfig['onSubmit']>>): void => {
-        configRef.current.onSubmit?.(...args);
+        box.current.onSubmit?.(...args);
       },
       onBeforeRender: (
         ...args: Parameters<NonNullable<UseBlokConfig['onBeforeRender']>>
       ): ReturnType<NonNullable<UseBlokConfig['onBeforeRender']>> =>
-        configRef.current.onBeforeRender?.(...args) ?? args[0],
+        box.current.onBeforeRender?.(...args) ?? args[0],
       onAfterRender: (...args: Parameters<NonNullable<UseBlokConfig['onAfterRender']>>): void => {
-        configRef.current.onAfterRender?.(...args);
+        box.current.onAfterRender?.(...args);
       },
     };
 
@@ -362,21 +495,21 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
       ? {
           ...(typeof currentConfig.pageTitle === 'object' ? currentConfig.pageTitle : {}),
           onChange: (...args: Parameters<NonNullable<TitleConfig['onChange']>>): void => {
-            const latest = configRef.current.pageTitle;
+            const latest = box.current.pageTitle;
 
             if (latest !== null && typeof latest === 'object') {
               latest.onChange?.(...args);
             }
           },
           onIconChange: (...args: Parameters<NonNullable<TitleConfig['onIconChange']>>): void => {
-            const latest = configRef.current.pageTitle;
+            const latest = box.current.pageTitle;
 
             if (latest !== null && typeof latest === 'object') {
               latest.onIconChange?.(...args);
             }
           },
           onCoverChange: (...args: Parameters<NonNullable<TitleConfig['onCoverChange']>>): void => {
-            const latest = configRef.current.pageTitle;
+            const latest = box.current.pageTitle;
 
             if (latest !== null && typeof latest === 'object') {
               latest.onCoverChange?.(...args);
@@ -387,11 +520,13 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
 
     const blokConfig = {
       ...currentConfig,
+      ...liveCallbacks(box),
+      ...(restored === undefined ? {} : { data: restored }),
       ...(livePageTitle === undefined ? {} : { pageTitle: livePageTitle }),
       ...(liveTools === undefined ? {} : { tools: liveTools as UseBlokConfig['tools'] }),
       holder,
       onReady: (...args: Parameters<NonNullable<UseBlokConfig['onReady']>>): void => {
-        configRef.current.onReady?.(...args);
+        box.current.onReady?.(...args);
       },
       ...(handlerPresence.onChange ? { onChange: handlerWrappers.onChange } : {}),
       ...(handlerPresence.onSave ? { onSave: handlerWrappers.onSave } : {}),
@@ -406,6 +541,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
     // Remember what this editor was seeded with so the reactive-`data` effect can
     // tell a genuine post-construction change from the construction value itself.
     constructedDataRef.current = currentConfig.data;
+    state.data = currentConfig.data;
     constructedCollaborationRef.current = currentConfig.collaboration;
     setHolder(blok, holder);
     setRegistry(blok, registry);
@@ -419,7 +555,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
       markRendered: (content): void => {
         echoWindowRef.current.clear();
         lastRenderedDataRef.current = content;
-        pendingDataRef.current = undefined;
+        pendingDataRef.current = null;
       },
     });
 
@@ -427,6 +563,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
       .then(() => {
         if (state.editor === blok && !state.isDestroyed) {
           state.isEditorReady = true;
+          snapshotRef.current = null;
           setEditor(blok);
         }
       })
@@ -449,11 +586,11 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
       });
 
     return (): void => {
-      deferDestroy(state, setEditor);
+      deferDestroy(state, setEditor, snapshotRef);
     };
-  }, [depsToken]);
+  }, [box]);
 
-  // Live tool-config VALUES for react blocks. Function slots are already live
+  // Live tool-config VALUES for react blocks and inline tools. Function slots are already live
   // via the stable wrappers, but non-function values (permissions, URLs,
   // locale…) were snapshotted at construction — which forced consumers to put
   // them in `deps` and recreate the whole editor to change them. Instead, this
@@ -470,7 +607,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
       return;
     }
 
-    const latestTools = configRef.current.tools as Record<string, unknown> | undefined;
+    const latestTools = box.current.tools as Record<string, unknown> | undefined;
 
     if (latestTools === null || typeof latestTools !== 'object') {
       return;
@@ -479,7 +616,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
     const wrappedTools = wrappedToolsRef.current as Record<string, unknown> | undefined;
 
     for (const [name, entry] of Object.entries(latestTools)) {
-      if (!isReactBlockEntry(entry)) {
+      if (!isReactBlockEntry(entry) && !isReactInlineToolEntry(entry)) {
         continue;
       }
 
@@ -494,7 +631,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
       const candidate = buildLiveBlockConfig(wrappedConfig, latestConfig);
       const pushed = pushedBlockConfigsRef.current.get(name);
 
-      if (pushed !== undefined && deepEqual(candidate, pushed)) {
+      if (pushed !== undefined && equalsLiveConfig(candidate, pushed)) {
         continue;
       }
 
@@ -520,7 +657,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
       return;
     }
 
-    const latestTools = configRef.current.tools as Record<string, unknown> | undefined;
+    const latestTools = box.current.tools as Record<string, unknown> | undefined;
 
     if (latestTools === null || typeof latestTools !== 'object') {
       return;
@@ -543,7 +680,11 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
       appliedToolboxRef.current.set(name, latest);
       (state.editor as unknown as {
         tools?: { update: (toolName: string, config: Record<string, unknown>) => void };
-      }).tools?.update(name, { toolbox: latest });
+      }).tools?.update(name, {
+        // Unset means the tool's own toolbox, and only this editor's portal
+        // toolbox carries its element titles.
+        toolbox: latest === undefined ? portalToolboxOf(entry, name, liveRegistryRef.current, portalToolboxesRef.current) : latest,
+      });
     }
   });
 
@@ -563,7 +704,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // what is installed and push genuine flips through the runtime `handlers.set`
   // API — passing `undefined` for a prop that disappeared, which is what makes
   // the change reversible rather than a one-way latch. Identity never changes
-  // (the wrappers forward through `configRef`), so only presence is diffed.
+  // (the wrappers forward through `box`), so only presence is diffed.
   // Applies once the editor is ready — module APIs attach at isReady — and the
   // ready transition re-renders, so a flip made earlier is not lost.
   useEffect(() => {
@@ -574,7 +715,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
       return;
     }
 
-    const latest = configRef.current;
+    const latest = box.current;
     const applied = appliedHandlerPresenceRef.current;
     const diff: LiveHandlers = {};
     const changed: { value: boolean } = { value: false };
@@ -622,15 +763,17 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   const readOnlyIsObjectForm = typeof config.readOnly === 'object' && config.readOnly !== null;
   const { enabled: readOnlyEnabled, hideControls: readOnlyHideControls } = normalizeReadOnlyConfig(config.readOnly);
   useEffect(() => {
-    if (editor === null) {
+    if (editor === null || !drives(stateRef.current, editor)) {
       return;
     }
 
-    if (readOnlyIsObjectForm) {
-      void editor.readOnly.set(readOnlyEnabled, { hideControls: readOnlyHideControls });
-    } else {
-      void editor.readOnly.set(readOnlyEnabled);
-    }
+    insideReactEffect(() => {
+      if (readOnlyIsObjectForm) {
+        void editor.readOnly.set(readOnlyEnabled, { hideControls: readOnlyHideControls });
+      } else {
+        void editor.readOnly.set(readOnlyEnabled);
+      }
+    });
   }, [editor, readOnlyEnabled, readOnlyHideControls, readOnlyIsObjectForm]);
 
   // Reactive: hideToolbar — `toolbar.setHidden` writes `config.hideToolbar`
@@ -640,7 +783,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // never sets the prop gets no call at all (mirrors theme/width).
   const { hideToolbar } = config;
   useEffect(() => {
-    if (editor === null || hideToolbar === undefined) {
+    if (editor === null || !drives(stateRef.current, editor) || hideToolbar === undefined) {
       return;
     }
     editor.toolbar.setHidden(hideToolbar);
@@ -654,7 +797,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // call at all (mirrors hideToolbar).
   const { toolbarPosition } = config;
   useEffect(() => {
-    if (editor === null || toolbarPosition === undefined) {
+    if (editor === null || !drives(stateRef.current, editor) || toolbarPosition === undefined) {
       return;
     }
     editor.toolbar.setPosition(toolbarPosition);
@@ -668,7 +811,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   const { inlineToolbar } = config;
   const inlineToolbarKey = inlineToolbar === undefined ? undefined : JSON.stringify(inlineToolbar);
   useEffect(() => {
-    if (editor === null || inlineToolbar === undefined) {
+    if (editor === null || !drives(stateRef.current, editor) || inlineToolbar === undefined) {
       return;
     }
     editor.tools.setInlineToolbar(inlineToolbar);
@@ -678,7 +821,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // Reactive: autofocus
   const { autofocus } = config;
   useEffect(() => {
-    if (editor === null || !autofocus) {
+    if (editor === null || !drives(stateRef.current, editor) || !autofocus) {
       return;
     }
     editor.focus();
@@ -687,7 +830,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // Reactive: theme
   const { theme } = config;
   useEffect(() => {
-    if (editor === null || theme === undefined) {
+    if (editor === null || !drives(stateRef.current, editor) || theme === undefined) {
       return;
     }
     editor.theme.set(theme);
@@ -696,7 +839,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // Reactive: contrast
   const { contrast } = config;
   useEffect(() => {
-    if (editor === null || contrast === undefined) {
+    if (editor === null || !drives(stateRef.current, editor) || contrast === undefined) {
       return;
     }
     editor.contrast.set(contrast);
@@ -705,7 +848,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // Reactive: width
   const { width } = config;
   useEffect(() => {
-    if (editor === null || width === undefined) {
+    if (editor === null || !drives(stateRef.current, editor) || width === undefined) {
       return;
     }
     editor.width.set(width);
@@ -719,14 +862,8 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // through the runtime `tokens` API instead, deep-equal–deduped because
   // `tokens` is almost always a fresh object literal each render.
   const styleTokens = config.style?.tokens;
-  /*
-   * Seeded with the mount-time value: construction already injected those
-   * tokens, so the first effect run is a no-op and only genuine changes push.
-   */
-  const appliedTokensRef = useRef<Record<string, string> | undefined>(config.style?.tokens);
-
   useEffect(() => {
-    if (editor === null || styleTokens === undefined) {
+    if (editor === null || !drives(stateRef.current, editor) || styleTokens === undefined) {
       return;
     }
 
@@ -751,16 +888,10 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // `defaultLocale` is deliberately not forwarded: it only decides the
   // fallback while resolving the INITIAL locale, so it is inert after mount.
   const { i18n } = config;
-  /*
-   * Seeded with the mount-time value: construction already applied it, so the
-   * first effect run is a no-op and only genuine changes push.
-   */
-  const appliedI18nRef = useRef<UseBlokConfig['i18n']>(config.i18n);
-
   useEffect(() => {
     const previous = appliedI18nRef.current;
 
-    if (editor === null || (i18n === undefined && previous?.direction === undefined)) {
+    if (editor === null || !drives(stateRef.current, editor) || (i18n === undefined && previous?.direction === undefined)) {
       return;
     }
 
@@ -784,7 +915,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // Reactive: placeholder
   const { placeholder } = config;
   useEffect(() => {
-    if (editor === null || placeholder === undefined) {
+    if (editor === null || !drives(stateRef.current, editor) || placeholder === undefined) {
       return;
     }
     editor.placeholder.set(placeholder);
@@ -802,7 +933,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // won't clobber the caret. Renders are serialized so rapid changes can't overlap.
   const { data } = config;
   useEffect(() => {
-    if (editor === null || data === undefined) {
+    if (editor === null) {
       return;
     }
 
@@ -813,30 +944,35 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
     // that stale handle would target a destroyed editor — and the new instance is
     // already seeded with the new `data` at construction. Skip unless this closure
     // still owns the live editor, mirroring the isReady guard above.
-    const state = stateRef.current;
-
-    if (state.editor !== editor || state.isDestroyed) {
+    if (!drives(stateRef.current, editor)) {
       return;
     }
 
-    // First time observing this editor: it was seeded at construction with
-    // `constructedDataRef`. When the current prop still matches that seed, just
-    // record the baseline and skip the redundant render. When it has diverged
+    // First time observing this editor. When the prop still matches what it was
+    // constructed with, there is nothing to render. When it has diverged
     // (undefined-at-mount then loaded, or changed before the editor finished
     // initializing), fall through and render so the editor reflects the prop.
-    if (seededEditorRef.current !== editor) {
-      seededEditorRef.current = editor;
-      // A render still pending on a PRIOR editor is moot for this fresh instance;
-      // clear it so its content can't dedupe a needed render on the new editor.
-      pendingDataRef.current = undefined;
-      // Payloads emitted by a PRIOR editor are likewise moot for this one.
-      echoWindowRef.current.clear();
+    // Marked even while `data` is undefined: a later first document is a change,
+    // and the payloads saved until then still count as echoes.
+    const isFirstLook = seededEditorRef.current !== editor;
 
-      if (deepEqual(data, constructedDataRef.current)) {
-        lastRenderedDataRef.current = data;
+    seededEditorRef.current = editor;
+    stateRef.current.data = data;
 
-        return;
-      }
+    if (data === undefined || (isFirstLook && deepEqual(data, constructedDataRef.current))) {
+      return;
+    }
+
+    const leftBehind = leftBehindRef.current;
+
+    if (leftBehind !== null && equalsOutputData(data, leftBehind.content)) {
+      leftBehind.seen = true;
+
+      return;
+    }
+
+    if (leftBehind?.seen === true) {
+      leftBehindRef.current = null;
     }
 
     // Skip when the editor already reflects this content (last SUCCESSFUL render)
@@ -849,21 +985,23 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
     // dropped ids, no `lastEditedAt` stamp — is still echoing content the editor
     // already shows. `undefined` means "nothing recorded yet", which is NOT an
     // empty document, so it must never match.
-    const baseline = lastRenderedDataRef.current;
     const inFlight = pendingDataRef.current;
 
-    if (
-      (baseline !== undefined && equalsOutputData(data, baseline)) ||
-      (inFlight !== undefined && equalsOutputData(data, inFlight))
-    ) {
-      return;
-    }
+    // While a render is in flight the editor is about to show THAT content, so
+    // neither the last baseline nor a saved payload says what it reflects.
+    if (inFlight !== null) {
+      if (equalsOutputData(data, inFlight.data)) {
+        return;
+      }
+    } else {
+      const baseline = lastRenderedDataRef.current;
 
-    // Skip stale echoes: content the editor itself emitted via `onSave` recently,
-    // arriving back reshaped (fresh envelope, stripped ids) and/or late — after a
-    // newer save already replaced the baseline above.
-    if (echoWindowRef.current.matches(data)) {
-      return;
+      // The echo window: content the editor itself emitted via `onSave`
+      // recently, arriving back reshaped (fresh envelope, stripped ids) and/or
+      // late — after a newer save already replaced the baseline.
+      if ((baseline !== undefined && equalsOutputData(data, baseline)) || echoWindowRef.current.matches(data)) {
+        return;
+      }
     }
 
     // Under collaboration the document belongs to the sync service, and render()
@@ -886,13 +1024,16 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
     // Genuinely external content takes over: earlier emitted payloads are moot,
     // and keeping them could wrongly no-op a later deliberate revert to one.
     echoWindowRef.current.clear();
+    leftBehindRef.current = null;
 
     // Mark the content in-flight, but DON'T advance the success baseline until the
     // render actually resolves. A failed render leaves the editor on its last
     // successful content, so the baseline must keep pointing there — otherwise a
     // run of consecutive failures (e.g. successive malformed `data`) would strand
     // the baseline on a never-rendered payload and wrongly dedupe a later retry.
-    pendingDataRef.current = data;
+    const pending = { data };
+
+    pendingDataRef.current = pending;
     renderChainRef.current = renderChainRef.current
       .catch(() => undefined)
       // `data` may be null here (a controlled "clear to empty"); render() throws
@@ -900,14 +1041,12 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
       // A render queued behind a slow one may run after this editor was
       // destroyed or replaced; it must not reach the dead editor.
       .then(async () => {
-        const live = stateRef.current;
-
-        if (live.editor !== editor || live.isDestroyed) {
+        if (!drives(stateRef.current, editor)) {
           return false;
         }
         await editor.render(toRenderableData(data));
 
-        return true;
+        return drives(stateRef.current, editor);
       })
       .then(
         (rendered) => {
@@ -924,8 +1063,8 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
       .then(() => {
         // Clear the in-flight marker once settled, unless a newer render has since
         // claimed it (then that newer render owns the clear).
-        if (pendingDataRef.current === data) {
-          pendingDataRef.current = undefined;
+        if (pendingDataRef.current === pending) {
+          pendingDataRef.current = null;
         }
       });
   }, [editor, data]);
@@ -933,13 +1072,64 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   return editor;
 }
 
+/**
+ * The whole document, read synchronously from an editor about to be destroyed.
+ * Undefined when it cannot be read at once (a tool saves asynchronously).
+ */
+const readBeforeDestroy = (editor: Blok): OutputData | undefined => {
+  const { module } = editor as unknown as {
+    module?: { saver?: { saveSyncBeforeTeardown?: () => OutputData | undefined } };
+  };
+
+  return module?.saver?.saveSyncBeforeTeardown?.();
+};
+
+/**
+ * What to build an editor from when React destroyed the last one without
+ * `deps` changing: `<Activity>` runs effect cleanups when it hides. Undefined
+ * when `data` changed meanwhile, unless to a payload that editor saved itself.
+ */
+const restorableContent = (
+  snapshot: ContentSnapshot | null,
+  box: ConfigBox,
+  echoes: ReturnType<typeof createEmittedEchoWindow>
+): OutputData | undefined => {
+  if (snapshot === null || snapshot.box !== box) {
+    return undefined;
+  }
+
+  return deepEqual(box.current.data, snapshot.data) || echoes.matches(box.current.data) ? snapshot.content : undefined;
+};
+
+const takeSnapshot = (state: EditorInstanceState): ContentSnapshot | null => {
+  const { editor, box, data } = state;
+
+  // A document kept elsewhere is loaded from there again, and a container that
+  // left the page is a real unmount: reading a long document would be wasted.
+  if (
+    editor === null || box === null ||
+    box.current.collaboration !== undefined || box.current.persistence !== undefined ||
+    getContainer(editor)?.isConnected === false
+  ) {
+    return null;
+  }
+
+  const content = readBeforeDestroy(editor);
+
+  return content === undefined ? null : { box, data, content };
+};
+
 function deferDestroy(
   state: EditorInstanceState,
-  setEditorState: React.Dispatch<React.SetStateAction<Blok | null>>
+  setEditorState: React.Dispatch<React.SetStateAction<Blok | null>>,
+  snapshotRef: React.RefObject<ContentSnapshot | null>
 ): void {
   /* eslint-disable no-param-reassign -- intentional mutation of shared state ref */
   state.destroyTimeout = setTimeout(() => {
     if (state.editor !== null) {
+      if (state.isEditorReady) {
+        snapshotRef.current = takeSnapshot(state);
+      }
       removeHolder(state.editor);
       removeRegistry(state.editor);
       removeContentBaseline(state.editor);

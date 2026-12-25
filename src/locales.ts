@@ -47,8 +47,12 @@ export {
   clearLocaleCache,
 } from './components/i18n/locales';
 
+// Emoji names and search words, one language at a time
+export { loadEmojiNames } from './components/i18n/locales/emoji-names';
+
 // ============================================================================
 // Re-export types
 // ============================================================================
 
 export type { LocaleConfig, LocaleRegistry, SupportedLocale } from '../types/configs/i18n-config';
+export type { EmojiName, EmojiNames } from '../types/locales';

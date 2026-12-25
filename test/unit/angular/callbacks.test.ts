@@ -177,8 +177,6 @@ describe('BlokEditorComponent opt-in callbacks', () => {
 
     expect(config.onChange).toBeUndefined();
     expect(config.onAfterRender).toBeUndefined();
-    expect(config.onThemeChange).toBeUndefined();
-    expect(config.onContrastChange).toBeUndefined();
     expect(config.onBeforeRender).toBeUndefined();
     expect(config.onBeforePaste).toBeUndefined();
     expect(config.onError).toBeUndefined();

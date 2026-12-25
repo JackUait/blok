@@ -276,7 +276,7 @@ export class EquationInlineTool implements InlineTool {
     input.type = 'text';
     input.placeholder = this.i18n.t('tools.equation.placeholder');
     input.enterKeyHint = 'done';
-    input.className = 'flex-1 min-w-0 m-0 p-0 font-mono text-sm leading-[22px] text-text bg-transparent border-0 outline-hidden appearance-none placeholder:text-text-off-overlay';
+    input.className = 'flex-1 min-w-0 m-0 p-0 font-mono text-[length:max(0.875rem,var(--blok-touch-text))] leading-[22px] text-text bg-transparent border-0 outline-hidden appearance-none placeholder:text-text-off-overlay';
     input.setAttribute('data-blok-testid', 'inline-equation-input');
 
     const done = document.createElement('button');

@@ -13,7 +13,7 @@ import { cloneOutputBlocks } from './utils/clone-output-blocks';
 import { BOOT_SHEET_WAIT_MS, loadSheet, loadSheets, sheetsOfTools, waitAtMost, whenIdle, writeLoadedSheets, type LazySheet } from './utils/lazy-styles';
 import { expandPersistenceConfig, unwrapPersistedDocument } from './utils/persistence';
 import { expandServerConfig } from './utils/server-config';
-import { normalizeOutputBlocks } from '../shared/output-data';
+import { normalizeOutputBlocks, pageFieldsOf } from '../shared/output-data';
 import { EventsDispatcher } from './utils/events';
 
 /**
@@ -317,13 +317,12 @@ export class Core {
       this.config.collaboration === undefined &&
       (isEmpty(this.config.data) || this.config.data.blocks.length === 0)
     ) {
-      const { id, title, icon } = this.config.data;
+      const { id } = this.config.data;
 
       // Keep the id and page fields: the Saver and boot seed read them from here.
       this.config.data = {
         ...(typeof id === 'string' && id !== '' ? { id } : {}),
-        ...(title !== undefined && { title }),
-        ...(icon !== undefined && { icon }),
+        ...pageFieldsOf(this.config.data),
         blocks: [ defaultBlockData ],
       };
     }
@@ -553,6 +552,11 @@ export class Core {
 
       // Before the blocks check: a title-only page saves with no blocks.
       if (loaded !== null) {
+        // The Saver reads the document id from here. Tab sync trusts only a persisted id.
+        if (typeof loaded.id === 'string' && loaded.id !== '') {
+          this.config.data = { ...data, id: loaded.id };
+          this.loadedFromPersistence = true;
+        }
         this.moduleInstances.YjsManager.loadPage({ title: loaded.title ?? undefined, icon: loaded.icon ?? undefined, cover: loaded.cover ?? undefined });
         this.moduleInstances.PageTitle?.refresh();
       }

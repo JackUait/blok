@@ -6,6 +6,7 @@ import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
 import { manyPagesPdf } from '../../fixtures/pdf/make-fixtures.mjs';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
+import { modKey } from '../helpers/mod-key';
 
 // Made by test/playwright/fixtures/pdf/make-fixtures.mjs.
 const PDF_FIXTURES = join(process.cwd(), 'test/playwright/fixtures/pdf');
@@ -128,7 +129,7 @@ test.describe('PDF preview', () => {
     const counter = dialog.locator('[data-role="file-preview-page"]');
     await expect(dialog.getByRole('region', { name: 'Page 1', exact: true }).getByText('Blok PDF page 1')).toBeVisible();
 
-    await page.keyboard.press('ControlOrMeta+f');
+    await page.keyboard.press(`${await modKey(page)}+f`);
     const find = dialog.getByRole('textbox', { name: 'Find in page' });
     await expect(find).toBeFocused();
     await find.fill('blok pdf');

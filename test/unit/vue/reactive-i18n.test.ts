@@ -57,6 +57,23 @@ describe('useBlok reactive i18n', () => {
     expect(instance.i18n.update).toHaveBeenLastCalledWith({ locale: 'ru' });
   });
 
+  it('pushes a config edited in place, at the top level and in messages', async () => {
+    const { config } = await mountReady({ i18n: { locale: 'en', messages: { 'a11y.insertBlock': 'Add' } } });
+    const instance = blokRegistry.last;
+
+    if (config.i18n?.messages === undefined) {
+      throw new Error('the harness lost i18n');
+    }
+
+    config.i18n.locale = 'fr';
+    await nextTick();
+    expect(instance?.i18n.update).toHaveBeenLastCalledWith({ locale: 'fr', messages: { 'a11y.insertBlock': 'Add' } });
+
+    config.i18n.messages['a11y.insertBlock'] = 'Ajouter';
+    await nextTick();
+    expect(instance?.i18n.update).toHaveBeenLastCalledWith({ locale: 'fr', messages: { 'a11y.insertBlock': 'Ajouter' } });
+  });
+
   it('pushes changed host messages', async () => {
     const { config } = await mountReady({ i18n: { locale: 'en' } });
     const instance = blokRegistry.last!;

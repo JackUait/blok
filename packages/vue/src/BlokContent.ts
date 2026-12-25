@@ -16,6 +16,36 @@ import { BlockPortalHost } from './BlockPortalHost';
 import { BLOK_EDITOR_INSTANCE } from './blok-instance';
 import type { Blok } from '@/types';
 
+/** Editors that already did their deep-link scroll, so a move does not scroll the reader again. */
+const deepLinked = new WeakSet();
+
+const decodeHash = (raw: string): string => {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+};
+
+/**
+ * Scrolls to the block named in the URL hash. Core tries this while it starts,
+ * but the holder is not in the page yet, so there is nothing to scroll to.
+ * @param editor - the editor whose holder was just placed
+ */
+const scrollToHash = (editor: Blok): void => {
+  if (deepLinked.has(editor)) {
+    return;
+  }
+
+  deepLinked.add(editor);
+
+  const raw = window.location.hash.slice(1);
+
+  if (raw !== '') {
+    editor.blocks.scrollToBlock?.(decodeHash(raw));
+  }
+};
+
 /**
  * Provides the DOM mount point for a Blok editor. Renders a `<div>` and adopts
  * the editor's detached holder element into it (the Vue analog of React's
@@ -50,6 +80,9 @@ export const BlokContent = defineComponent({
       computed(() => (props.editor === null ? null : toRaw(props.editor)))
     );
 
+    // Kept here, not looked up again: useBlok forgets the holder of a destroyed editor.
+    const adopted: { holder: HTMLElement | null } = { holder: null };
+
     const adopt = (editor: Blok | null): void => {
       if (container.value === null || editor === null) {
         return;
@@ -62,14 +95,16 @@ export const BlokContent = defineComponent({
       }
 
       container.value.appendChild(holder);
+      adopted.holder = holder;
+      scrollToHash(toRaw(editor));
     };
 
-    const detach = (editor: Blok | null): void => {
-      if (editor === null) {
-        return;
+    const detach = (): void => {
+      // Another container may have taken the holder since.
+      if (adopted.holder?.parentElement === container.value) {
+        adopted.holder?.remove();
       }
-
-      getHolder(toRaw(editor))?.remove();
+      adopted.holder = null;
     };
 
     onMounted(() => {
@@ -78,15 +113,13 @@ export const BlokContent = defineComponent({
 
     watch(
       () => props.editor,
-      (next, previous) => {
-        detach(previous ?? null);
+      (next) => {
+        detach();
         adopt(next);
       }
     );
 
-    onBeforeUnmount(() => {
-      detach(props.editor);
-    });
+    onBeforeUnmount(detach);
 
     return () => {
       const editorVal = props.editor;

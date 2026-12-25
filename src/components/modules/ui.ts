@@ -495,6 +495,11 @@ export class UI extends Module<UINodes> {
   public setWidthMode(mode: EditorWidth): void {
     this.widthMode = mode;
 
+    // Called before prepare(): Blok sets the buffered mode again once ready.
+    if (this.nodes?.wrapper === undefined) {
+      return;
+    }
+
     if (mode === 'full') {
       this.nodes.wrapper.setAttribute(DATA_ATTR.width, 'full');
     } else {
@@ -807,7 +812,7 @@ export class UI extends Module<UINodes> {
    * Check for mobile mode and save the result
    */
   private setIsMobile(): void {
-    const isMobile = window.innerWidth < mobileScreenBreakpoint;
+    const isMobile = window.innerWidth <= mobileScreenBreakpoint;
 
     if (isMobile !== this.isMobile) {
       /**

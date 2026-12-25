@@ -1,6 +1,7 @@
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { IconArrowDiagonal20, IconCalendar20, IconChevronRight20, IconPage20, IconPlus20, IconTable20 } from '../../components/icons';
 import { PopoverDesktop } from '../../components/utils/popover';
+import { isMobileScreen } from '../../components/utils/browser';
 import { prefersReducedMotion } from '../../components/utils/reduced-motion';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { SearchInput, SearchInputEvent } from '../../components/utils/popover/components/search-input';
@@ -324,6 +325,10 @@ export class PagePicker {
         ...(look.at.flipBy !== undefined ? { coverFlipOffset: look.at.flipBy } : {}),
         ...(look.at.margin !== undefined ? { viewportMargin: look.at.margin } : {}),
       });
+    if (options.searchField === undefined && isMobileScreen()) {
+      this.popover.getElement().setAttribute('data-blok-phone-card', '');
+      this.popover.getElement().style.setProperty('--max-height', 'var(--blok-phone-mention-height)');
+    }
     this.popover.on(PopoverEvent.Closed, () => this.close());
     if (options.searchField !== undefined) {
       this.mountSearchField(this.popover, options.searchField);

@@ -8,9 +8,10 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 import { resolveThemed } from './helpers/notion-color';
+import { withPhoneTokens } from './helpers/phone-tokens';
 
 const read = (file: string): string => readFileSync(resolve(__dirname, '../../../src/styles', file), 'utf-8');
-const tables = read('tables.css');
+const tables = withPhoneTokens(read('tables.css'));
 const colors = read('colors.css');
 const shared = read('slash-search.css');
 
@@ -22,7 +23,7 @@ const ruleBody = (css: string, selector: string): string =>
 
 /** The part of tables.css inside `@media (hover: none)`. */
 const touch = ((): string => {
-  const start = tables.indexOf('@media (hover: none)');
+  const start = tables.indexOf('@media (hover: none) {');
 
   return start === -1 ? '' : tables.slice(start, tables.indexOf('\n}\n', start));
 })();

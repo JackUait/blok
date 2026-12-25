@@ -1914,7 +1914,7 @@ export class KeyboardNavigation extends BlockEventComposer {
      * would hit it and fall back to offset 0. It reopens on the new selection.
      */
     if (this.Blok.InlineToolbar.opened && focusHost !== null && isCaretAtLastLine(focusHost)) {
-      this.Blok.InlineToolbar.close(false);
+      this.Blok.InlineToolbar.close();
     }
 
     /** Shift only selects: it must never append a block, so no undo step appears. */
@@ -2006,7 +2006,7 @@ export class KeyboardNavigation extends BlockEventComposer {
 
     /** An open inline toolbar can cover the previous block and break the column lookup. */
     if (this.Blok.InlineToolbar.opened && focusHost !== null && isCaretAtFirstLine(focusHost)) {
-      this.Blok.InlineToolbar.close(false);
+      this.Blok.InlineToolbar.close();
     }
 
     if (!Caret.navigateVerticalPrevious()) {

@@ -360,6 +360,30 @@ export const collabClientId = async (page: Page, doc: string): Promise<number> =
 };
 
 /**
+ * Makes every Yjs client id this page draws fall in one half of the range, so
+ * a spec chooses which of two pages holds the lower id. Yjs draws an id as one
+ * 32-bit number from `crypto`, and binds that function as the bundle loads:
+ * call this before the page is opened.
+ * @param page - the page to install into
+ * @param half - the half of the range its ids come from
+ */
+export const drawClientIdsFrom = async (page: Page, half: 'lower' | 'upper'): Promise<void> => {
+  await page.addInitScript((upper: boolean) => {
+    const draw = crypto.getRandomValues.bind(crypto);
+
+    crypto.getRandomValues = (array) => {
+      draw(array);
+
+      if (array instanceof Uint32Array && array.length === 1) {
+        array.set([upper ? (array[0] | 0x80000000) >>> 0 : array[0] & 0x7fffffff]);
+      }
+
+      return array;
+    };
+  }, half === 'upper');
+};
+
+/**
  * The client ids of every update frame this page sent in `doc`.
  * @param page - the page the editor is on
  * @param doc - the room
@@ -383,9 +407,6 @@ const relayed = new WeakSet<Page>();
 
 /** Which editor names are currently in each room. At most two — see the file docstring. */
 const roomMembers = new Map<string, Set<string>>();
-
-/** Which room each mounted name belongs to, so an unmount can leave it. */
-const roomOfName = new Map<string, string>();
 
 /**
  * Opens the shared test page with the relay installed. Safe to call again on a
@@ -423,7 +444,6 @@ export const mountCollabEditor = async (page: Page, options: MountOptions): Prom
   }
   members.add(options.name);
   roomMembers.set(options.doc, members);
-  roomOfName.set(options.name, options.doc);
 
   await page.evaluate(async ({ doc, name, seedsEmptyRoom, user }: MountOptions) => {
     const holder = document.createElement('div');
@@ -462,40 +482,6 @@ export const mountCollabEditor = async (page: Page, options: MountOptions): Prom
       document.getElementById(name)?.querySelector('[data-blok-collab="connected"]') !== null,
     options.name
   );
-};
-
-/**
- * Tears one mounted editor down: destroys it (which closes its relay socket —
- * a live one would keep answering SyncStep1 for a room it has left), drops its
- * holder, forgets it here and in the fixture's `__blokInstances` list, and
- * frees its seat in the room. Without this the spec can never move to the
- * shared-page fixture, which drains `__blokInstances` and nothing else.
- * @param page - the page the editor is on
- * @param name - the editor's harness name
- */
-export const unmountCollabEditor = async (page: Page, name: string): Promise<void> => {
-  const doc = roomOfName.get(name);
-
-  if (doc !== undefined) {
-    roomMembers.get(doc)?.delete(name);
-    roomOfName.delete(name);
-  }
-
-  await page.evaluate(async (editorName: string) => {
-    const editor = window.__collabEditors?.[editorName];
-
-    if (editor === undefined) {
-      return;
-    }
-
-    await editor.destroy();
-
-    const { [editorName]: _removed, ...rest } = window.__collabEditors ?? {};
-
-    window.__collabEditors = rest;
-    window.__blokInstances = window.__blokInstances?.filter((instance) => instance !== editor);
-    document.getElementById(editorName)?.remove();
-  }, name);
 };
 
 /** One editor's saved blocks — the WHOLE saved block, plus a readable `text`. */

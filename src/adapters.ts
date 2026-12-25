@@ -23,3 +23,6 @@ export { DATA_ATTR } from './components/constants/data-attributes';
 // The settle signal every adapter emits after mounting a container's child
 // holders — single-sourced here so the three adapters cannot drift on the name.
 export { BlockChildrenMounted } from './components/events/BlockChildrenMounted';
+// A framework draws a block after core stamped its direction, and core skips
+// changes in a mutation-free host, so an adapter stamps it again.
+export { syncContentDirection } from './components/block/content-direction';

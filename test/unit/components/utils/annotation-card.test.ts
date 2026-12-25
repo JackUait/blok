@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { AnnotationCard } from '../../../../src/components/utils/annotation-card';
+import { HINT_DELAY } from '../../../../src/components/utils/tooltip';
 
 const CARD = '[data-blok-testid="annotation-card"]';
 const TEXT = '[data-blok-testid="annotation-card-text"]';
@@ -48,11 +49,11 @@ describe('AnnotationCard', () => {
   });
 
   describe('hover', () => {
-    it('waits the shortest hint delay before showing, and no longer', () => {
+    it('waits the hint delay before showing, and no longer', () => {
       const anchor = createAnchor('A quote');
 
       card.show(anchor);
-      vi.advanceTimersByTime(299);
+      vi.advanceTimersByTime(HINT_DELAY - 1);
 
       expect(card.anchor).toBeNull();
 
@@ -91,7 +92,7 @@ describe('AnnotationCard', () => {
       const anchor = createAnchor('A quote');
 
       card.show(anchor);
-      vi.advanceTimersByTime(200);
+      vi.advanceTimersByTime(HINT_DELAY - 1);
       card.pointerLeft();
       vi.advanceTimersByTime(1000);
 
@@ -101,7 +102,7 @@ describe('AnnotationCard', () => {
 
     it('closes the moment the pointer leaves, with no linger', () => {
       card.show(createAnchor('A quote'));
-      // 300ms hover wait, then one frame for the card to open
+      // The hover wait, then one frame for the card to open
       vi.advanceTimersByTime(350);
       expect(isOpen()).toBe(true);
 

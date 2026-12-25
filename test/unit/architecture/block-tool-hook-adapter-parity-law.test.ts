@@ -28,6 +28,22 @@ const PUBLISHED_SPECS = [
   'packages/vue/types/index.d.ts',
 ];
 
+/**
+ * Hooks whose presence core reads (a tool with `merge` is mergeable, one with
+ * `onPaste` gets pasted tags). A factory adds one to the class only when the
+ * spec has it, and calls it with a tool context before core's arguments.
+ */
+const OPTIONAL_HOOKS = ['onPaste', 'merge', 'validate', 'renderSettings', 'getContentOffset', 'onNavigationEscape', 'pageHeaderActions', 'confirmDelete', 'contentBlockIds', 'isLocked'];
+
+const INLINE_STATICS = ['describe', 'allowCaretShortcut', 'replacesToolbar', 'tetheredMenu', 'nativeCaretShortcut', 'hydrate'];
+
+/** One line per adapter that offers the optional hooks. Angular's published types are built from its source. */
+const OPTIONAL_HOOK_ADAPTERS = [
+  { factory: 'packages/react/src/createReactBlock.tsx', inlineFactory: 'packages/react/src/createReactInlineTool.tsx', spec: 'packages/react/types/index.d.ts', inlineSpec: 'packages/react/types/index.d.ts' },
+  { factory: 'packages/vue/src/createVueBlock.ts', inlineFactory: 'packages/vue/src/createVueInlineTool.ts', spec: 'packages/vue/types/index.d.ts', inlineSpec: 'packages/vue/types/index.d.ts' },
+  { factory: 'packages/angular/src/createAngularBlock.ts', inlineFactory: 'packages/angular/src/createAngularInlineTool.ts', spec: 'packages/angular/src/createAngularBlock.ts', inlineSpec: 'packages/angular/src/createAngularInlineTool.ts' },
+];
+
 describe('core BlockTool hooks reach every framework adapter', () => {
   it.each(HOOKS)('core declares %s on BlockTool', (hook) => {
     expect(read('types/tools/block-tool.d.ts')).toMatch(new RegExp(`\\n\\s+${hook}\\?\\(`));
@@ -59,5 +75,36 @@ describe('core BlockTool hooks reach every framework adapter', () => {
 
   it.each(PUBLISHED_SPECS)('%s publishes onRemoved with the removal argument', (path) => {
     expect(read(path)).toMatch(/\n\s+onRemoved\?: \(block: BlockAPI, removal\?: \{ deleted: boolean \}\) => void/);
+  });
+});
+
+describe('optional BlockTool hooks', () => {
+  it.each(OPTIONAL_HOOKS)('core declares %s on BlockTool', (hook) => {
+    expect(read('types/tools/block-tool.d.ts')).toMatch(new RegExp(`\\n\\s+${hook}\\?\\(`));
+  });
+
+  it.each(OPTIONAL_HOOK_ADAPTERS.flatMap(({ factory, spec }) => OPTIONAL_HOOKS.map((hook) => [factory, spec, hook])))('%s forwards and %s publishes %s', (factory, spec, hook) => {
+    const inSpec = new RegExp(`\\n\\s+${hook}\\?: \\(\\s*context: `);
+    const source = read(factory);
+
+    expect(source, `${factory} has no ${hook}(context, ...) in its spec`).toMatch(inSpec);
+    expect(source.replace(inSpec, ''), `${factory} never installs ${hook}`).toMatch(new RegExp(`\\b${hook}\\b`));
+    expect(source, `${factory} always has ${hook}, so core thinks every block supports it`).not.toMatch(new RegExp(`public ${hook}\\(`));
+    expect(read(spec), `${spec} does not publish ${hook}`).toMatch(inSpec);
+  });
+
+  it.each(OPTIONAL_HOOK_ADAPTERS)('$factory passes the move event and the replay source on', ({ factory, spec }) => {
+    expect(read(factory)).toMatch(/spec\.onMoved\?\.\(this\.blockApi, event\)/);
+    [factory, spec].forEach((path) => {
+      expect(read(path), path).toMatch(/\n\s+onMoved\?: \(block: BlockAPI, event: MoveEvent\) => void/);
+      expect(read(path), path).toMatch(/\n\s+replaySource\?: /);
+    });
+  });
+
+  it.each(OPTIONAL_HOOK_ADAPTERS.flatMap(({ inlineFactory, inlineSpec }) => INLINE_STATICS.map((name) => [inlineFactory, inlineSpec, name])))('%s and %s offer the inline static %s', (inlineFactory, spec, name) => {
+    expect(read('types/tools/inline-tool.d.ts')).toMatch(new RegExp(`\\n\\s+${name}\\?[:(]`));
+    [inlineFactory, spec].forEach((path) => {
+      expect(read(path), path).toMatch(new RegExp(`InlineToolStatics = [^;]*'${name}'`));
+    });
   });
 });

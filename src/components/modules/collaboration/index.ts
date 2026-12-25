@@ -33,9 +33,8 @@ import type {
 
 /**
  * The `collaboration` block as this module reads it: the published shape plus
- * injection points that are deliberately NOT in `types/`. A test (and the node
- * conformance tier) has to hand the provider a transport and a deterministic
- * clock; the published config surface must not grow a WebSocket-shaped key.
+ * injection points that are deliberately NOT in `types/`: a test has to hand the
+ * provider a deterministic clock.
  */
 export interface CollaborationConfig {
   /** The document id shared with the sync service. One path segment. */
@@ -58,7 +57,7 @@ export interface CollaborationConfig {
    * person on the same browser.
    */
   offlineScope?: string;
-  /** @internal Opens the transport; defaults to the global `WebSocket`. */
+  /** Opens the transport; defaults to the global `WebSocket`. */
   socketFactory?: CollabSocketFactory;
   /** @internal How long to wait for the server's control frame. */
   handshakeTimeoutMs?: number;
@@ -307,6 +306,9 @@ export class Collaboration extends Module {
 
   /** The filtered tap: this editor's own edits, for the outbox. */
   private outboxUnhook: (() => void) | null = null;
+
+  /** The store writes in order, so when this one is done all are. */
+  private newestWrite: Promise<void> = Promise.resolve();
 
   /**
    * Whether the cache already holds this lineage's history. Rows can only be
@@ -680,11 +682,29 @@ export class Collaboration extends Module {
     });
   }
 
+  /** Resolves when everything typed so far is in the copy on this device. */
+  public async flush(): Promise<void> {
+    if (this.settings === null) {
+      return;
+    }
+    // A key press of this moment reaches the editor in the next microtask.
+    await Promise.resolve();
+    await new Promise<void>((resolve) => {
+      this.Blok.YjsManager.onPendingBlockWritesSettled(resolve);
+    });
+    // What the saves above gave is still in the write buffer.
+    this.Blok.YjsManager.flushPendingBlockWrites();
+    await this.newestWrite;
+    if (this.durabilityLost) {
+      throw new Error('The copy on this device could not be written.');
+    }
+  }
+
   /**
    * @param write - a store write already in flight
    */
   private captured(write: Promise<unknown>): void {
-    void write.catch((thrown) => this.loseDurability(thrown));
+    this.newestWrite = write.then(() => undefined, (thrown) => this.loseDurability(thrown));
   }
 
   /**

@@ -106,6 +106,25 @@ describe('EmojiTrigger — insertion', () => {
     expect(block.currentInput?.textContent).toBe('🔥');
   });
 
+  it('replaces the span and closes the menu when the tap that picks has cleared the current block', async () => {
+    const block = createBlock(':fi');
+
+    document.body.appendChild(block.holder);
+    setCaret(block, 3);
+    const modules = createBlokModules(block);
+    const trigger = new EmojiTrigger(modules);
+
+    await trigger.handleInput({ inputType: 'insertText', data: 'i', isComposing: false } as InputEvent);
+    Object.assign(modules.BlockManager, {
+      currentBlock: undefined,
+      setCurrentBlockByChildNode: (node: Node) => block.holder.contains(node) ? block : undefined,
+    });
+    mockPickerConstructor.mock.calls[0][0].onSelect('🔥');
+
+    expect(block.currentInput?.textContent).toBe('🔥');
+    expect(trigger.opened).toBe(false);
+  });
+
   it('keeps the text before and after the span', async () => {
     const block = createBlock('a :fi b');
 

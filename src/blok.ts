@@ -405,19 +405,20 @@ class Blok {
      * so host apps can call instance.width.set('full') before isReady without a
      * silent no-op. The chosen mode is buffered and replayed once UI is ready.
      */
-    const widthBuffer = { pendingMode: null as EditorWidth | null };
+    const widthBuffer = { ready: false, pendingMode: null as EditorWidth | null };
 
     const getUIModule = (): BlokModules['UI'] | undefined =>
       (blok.moduleInstances as Partial<BlokModules>).UI;
 
     const readWidthMode = (): EditorWidth => {
-      const ui = getUIModule();
-
-      return ui !== undefined ? ui.getWidthMode() : (widthBuffer.pendingMode ?? 'narrow');
+      // The buffer first: the UI module may exist but not have the replayed mode yet.
+      return widthBuffer.pendingMode ?? getUIModule()?.getWidthMode() ?? 'narrow';
     };
 
     const applyWidthMode = (mode: EditorWidth): void => {
-      widthBuffer.pendingMode = mode;
+      if (!widthBuffer.ready) {
+        widthBuffer.pendingMode = mode;
+      }
 
       const ui = getUIModule();
 
@@ -665,6 +666,7 @@ class Blok {
         }
         widthBuffer.pendingMode = null;
       }
+      widthBuffer.ready = true;
 
       // Apply any theme tokens buffered before isReady resolved. UI.prepare()
       // has already injected config.style.tokens, so this replaces them with
@@ -685,7 +687,7 @@ class Blok {
         if (bm !== undefined) {
           bm.setPlaceholder(placeholderBuffer.pending);
         }
-        placeholderBuffer.pending = null;
+        // Not cleared: placeholder.get() reads the current value from it.
       }
 
       titleBuffer.ready = true;

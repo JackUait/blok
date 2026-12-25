@@ -193,6 +193,9 @@ describe('ConvertInlineTool', () => {
 
     const menuConfig = config as MenuConfigWithChildren;
 
+    // Its name shows, so it has no hint. The key must be there: the toolbar gives a hint to a tool without one.
+    expect(Object.entries(menuConfig)).toContainEqual(['hint', undefined]);
+
     // the convert row leads with the current block type's icon (like "T Normal Text")
     expect((menuConfig as { icon?: string }).icon).toBe('<svg>current</svg>');
 

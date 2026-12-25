@@ -14,6 +14,10 @@
   --blok-phone-tool: 2.5rem; /* a button in the text tools */
   --blok-phone-gutter: 24px; /* the free space on both sides of the editor */
   --blok-phone-face: 20px; /* the face of a person beside a block, inside that space */
+  --blok-phone-heading-1: 1.5rem; /* a level 1 heading */
+  --blok-phone-heading-2: 1.25rem; /* a level 2 heading */
+  --blok-phone-heading-3: 1.17rem; /* a level 3 heading */
+  --blok-phone-heading-4: 1.1rem; /* a level 4 heading */
   --blok-phone-page-name: 120px; /* the names of a row page's properties */
   --blok-phone-page-title: 28px; /* the title of a row page */
   --blok-phone-link-row: 2rem; /* a result in the link card, at least */

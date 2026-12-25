@@ -106,6 +106,7 @@ export async function downloadOfflinePage(input: DownloadOfflinePageInput): Prom
         onAwarenessChange: callback => document.onAwarenessChange(callback),
         onAwarenessUpdate: callback => document.onAwarenessUpdate(callback),
         encodeAwarenessUpdate: clients => document.encodeAwarenessUpdate(clients),
+        encodeLocalAwarenessUpdate: () => document.encodeLocalAwarenessUpdate(),
         encodeLocalAwarenessDeparture: () => document.encodeLocalAwarenessDeparture(),
         applyAwarenessUpdate: (update, origin) => document.applyAwarenessUpdate(update, origin),
         clearRemoteAwarenessStates: () => document.clearRemoteAwarenessStates(),

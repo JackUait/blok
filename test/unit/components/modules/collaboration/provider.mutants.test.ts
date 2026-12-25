@@ -297,6 +297,7 @@ const createHarness = (config: HarnessConfig = {}): Harness => {
 
       return store.encodeAwarenessUpdate(clients);
     },
+    encodeLocalAwarenessUpdate: () => store.encodeLocalAwarenessUpdate(),
     encodeLocalAwarenessDeparture: () =>
       config.departure === undefined ? store.encodeLocalAwarenessDeparture() : config.departure,
     applyAwarenessUpdate: (update, origin) => store.applyAwarenessUpdate(update, origin),

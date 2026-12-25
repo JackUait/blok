@@ -738,7 +738,8 @@ test.describe('table tool', () => {
       const addColBtn = page.locator('[data-blok-table-add-col]');
 
       for (let i = 0; i < 3; i++) {
-        await hoverNearRightEdge(page, table);
+        // The grid grows past the table's own box, so hover its last cell. Away from it the button fades out.
+        await hoverNearRightEdge(page, page.locator('[data-blok-table-row]').first().locator(CELL_SELECTOR).last());
         await expect(addColBtn).toBeVisible();
         await addColBtn.click();
       }

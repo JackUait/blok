@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test';
 
 /**
+ * Launch Chromium with this for `countWork`. It misses calls of code that the
+ * compiler has optimized: one key press counted 46,000 to 95,000, and really is
+ * 210,000 every time.
+ */
+export const EXACT_COUNTS = '--js-flags=--no-opt --no-maglev';
+
+/**
  * How much work the page's scripts do while `action` runs: how many times each
  * function and each loop body runs, added up. Unlike a time, it is the same on
  * a busy machine, so a test can compare it between two document sizes. Work

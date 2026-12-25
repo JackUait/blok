@@ -33,6 +33,7 @@ import type { SavedData } from '../../../types/data-formats';
 import { protectPageReferenceAnchor } from '../../shared/page-reference';
 import { cleanHtml, isMarkupFree, type CleanerTags } from './html-cleaner';
 import { createInertDiv, parseUntrustedHtml } from './inert-html';
+import type { LastRunMemo } from './last-run-memo';
 import { isSafeAttribute, PLAINTEXT } from '../../shared/sanitize-rules';
 import {
   cloneSanitizerConfig,
@@ -47,6 +48,7 @@ import {
   type RuleMerger,
   type StringCleaner,
 } from '../../shared/sanitize-walk';
+import { arePureRules } from '../../shared/pure-sanitize-rules';
 import { hasUnsafeUrlProtocol, isScriptCarryingAttribute, mayHoldUrlAttribute } from '../../shared/url-policy';
 import { deepMerge, isBoolean, isEmpty, isFunction, isObject, isString } from '../utils';
 import { normalizeInlineMarkupHtml, renameLegacyBoldHtml } from './inline-normalization';
@@ -64,7 +66,7 @@ export { isSafeAttribute, PLAINTEXT };
  * @param blocksData - blocks' data to sanitize
  * @param sanitizeConfig — sanitize config to use or function to get config for Tool
  * @param globalSanitizer — global sanitizer config defined on blok level
- * @param cleaner - {@link createTextCleaner}, shared by calls that clean one document block by block
+ * @param cleaner - {@link createTextCleaner}, shared by calls that clean one document
  */
 export const sanitizeBlocks = (
   blocksData: Array<Pick<SavedData, 'data' | 'tool'>>,
@@ -172,11 +174,25 @@ const cleanOneItem = (
   return normalizeInlineMarkupHtml(stripUnsafeUrls(taintString));
 };
 
-/** Cleans the texts of one run, merging the rules of each field once. Make a new one per run, with one set of global rules. */
-export const createTextCleaner = (): StringCleaner => {
+/**
+ * Cleans the texts of one run, merging the rules of each field once. Make a new
+ * one per run, with one set of global rules.
+ * @param memo - texts cleaned before under the same rules. Not asked where a rule of the host could answer anew
+ */
+export const createTextCleaner = (memo?: LastRunMemo<string>): StringCleaner => {
   const mergeRules = createRuleMerger();
+  const pure = new Map<DeepSanitizerRule, boolean>();
+  const isPure = (rule: DeepSanitizerRule): boolean => {
+    const known = pure.get(rule) ?? (isObject(rule) && arePureRules(rule as SanitizerConfig));
 
-  return (text, rule, globalRules) => cleanOneItem(text, rule, globalRules, mergeRules);
+    pure.set(rule, known);
+
+    return known;
+  };
+
+  return (text, rule, globalRules) => memo === undefined || isMarkupFree(text) || !isEmpty(globalRules) || !isPure(rule)
+    ? cleanOneItem(text, rule, globalRules, mergeRules)
+    : memo.get(rule, text, () => cleanOneItem(text, rule, globalRules, mergeRules));
 };
 
 /**

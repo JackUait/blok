@@ -46,6 +46,13 @@ describe('adaptExample — api-call', () => {
     });
   });
 
+  it('calls the accessor once behind a guard for solid', () => {
+    expect(adaptExample(code, 'solid')).toEqual({
+      code: 'const blok = editor();\nif (blok) {\n  // Move current block to top\n  blok.blocks.move(0);\n}',
+      language: 'typescript',
+    });
+  });
+
   it('adapts every editor reference, not just the first', () => {
     const multi = 'editor.focus();\neditor.focus(true);';
     expect(adaptExample(multi, 'react').code).toBe(
@@ -75,9 +82,16 @@ describe('adaptExample — api-call', () => {
     );
   });
 
+  it('names createBlok in the solid teardown note, not useBlok', () => {
+    const out = adaptExample('editor.destroy();', 'solid').code;
+
+    expect(out).toContain('createBlok');
+    expect(out).not.toContain('useBlok');
+  });
+
   it('replaces the adapter-owned destroy() example with a note, not a call', () => {
     const destroy = '// Clean up on component unmount\neditor.destroy();';
-    for (const fw of ['react', 'vue', 'svelte', 'angular'] as const) {
+    for (const fw of ['react', 'vue', 'svelte', 'solid', 'angular'] as const) {
       const out = adaptExample(destroy, fw).code;
       // The note is comment-only — no live destroy() call on the editor handle.
       expect(out).not.toMatch(/editor[.?]/);
@@ -116,11 +130,12 @@ describe('adaptExample — agnostic', () => {
     expect(adaptExample(json, 'react', 'json').code).toBe(json);
     expect(adaptExample(json, 'vue', 'json').code).toBe(json);
     expect(adaptExample(json, 'svelte', 'json').code).toBe(json);
+    expect(adaptExample(json, 'solid', 'json').code).toBe(json);
     expect(adaptExample(json, 'angular', 'json').code).toBe(json);
   });
 
   it('keeps the supplied base language for every framework', () => {
-    for (const fw of ['vanilla', 'react', 'vue', 'svelte', 'angular'] as const) {
+    for (const fw of ['vanilla', 'react', 'vue', 'svelte', 'solid', 'angular'] as const) {
       expect(adaptExample(json, fw, 'json').language).toBe('json');
     }
   });
@@ -189,6 +204,27 @@ const editor = new Blok({
     });
   });
 
+  it('builds a solid component that passes the config as a function', () => {
+    expect(adaptExample(setup, 'solid')).toEqual({
+      language: 'tsx',
+      code: `import { createBlok, BlokContent } from '@bloklabs/solid';
+import { Paragraph } from '@bloklabs/core/tools';
+
+export function Editor() {
+  const editor = createBlok(() => ({
+    tools: {
+      paragraph: {
+        class: Paragraph,
+        placeholder: 'Start writing…',
+      },
+    },
+  }));
+
+  return <BlokContent editor={editor()} />;
+}`,
+    });
+  });
+
   it('builds an angular component, lifting tools to a class field', () => {
     const { code, language } = adaptExample(setup, 'angular');
     expect(language).toBe('typescript');
@@ -239,7 +275,7 @@ const editor = new Blok({
     },
   },
 });`;
-    for (const fw of ['react', 'vue', 'svelte', 'angular'] as const) {
+    for (const fw of ['react', 'vue', 'svelte', 'solid', 'angular'] as const) {
       const out = adaptExample(withUploader, fw).code;
       expect(out).toContain('async uploadByFile(file) {');
       expect(out).toContain('const url = await myUpload(file);');

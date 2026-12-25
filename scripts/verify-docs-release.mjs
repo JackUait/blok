@@ -8,6 +8,7 @@ export const RELEASE_PACKAGES = [
   { name: '@bloklabs/react', manifestPath: 'packages/react/package.json' },
   { name: '@bloklabs/vue', manifestPath: 'packages/vue/package.json' },
   { name: '@bloklabs/svelte', manifestPath: 'packages/svelte/package.json', after: '3.0.2' },
+  { name: '@bloklabs/solid', manifestPath: 'packages/solid/package.json', after: '3.0.2' },
   { name: '@bloklabs/angular', manifestPath: 'packages/angular/package.json' },
   { name: '@bloklabs/cli', manifestPath: 'packages/cli/package.json' },
   { name: '@bloklabs/presets', manifestPath: 'packages/presets/package.json' },

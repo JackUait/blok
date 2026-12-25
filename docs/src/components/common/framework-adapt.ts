@@ -7,15 +7,16 @@ import type { Snippet } from './framework-snippets';
  *
  * Examples fall into three shapes, detected automatically:
  * - **setup**    — constructs the editor (`new Blok({...})`). Regenerated as the
- *   real per-framework mount: `useBlok` + `<BlokContent>` for react/vue/svelte, an
- *   `@Component` with `<blok-editor>` for angular.
+ *   real per-framework mount: `useBlok` + `<BlokContent>` for react/vue/svelte,
+ *   `createBlok` + `<BlokContent>` for solid, an `@Component` with
+ *   `<blok-editor>` for angular.
  * - **api-call** — calls into an existing `editor` instance. The handle is
  *   nullable in the adapters (`useBlok` returns `Blok | null`), so the body is
  *   guarded once rather than optional-chaining every access — otherwise the
  *   call's result is `undefined` and downstream `data.blocks` no longer
  *   type-checks. React narrows with `if (editor) { … }`, vue captures
  *   `editor.value` into a local const first, svelte does the same with
- *   `blok.current`, and angular wraps the body in an
+ *   `blok.current` and solid with `editor()`, and angular wraps the body in an
  *   `onReady(editor)` handler. Lifecycle-owned teardown (`destroy()`) is
  *   adapter-managed, so it is replaced with a note instead of a call.
  * - **agnostic** — no editor at all (JSON shapes, types, a tool class). Returned
@@ -78,7 +79,7 @@ const adaptApiCall = (code: string, framework: Framework): Snippet => {
     const note =
       framework === 'angular'
         ? '// The <blok-editor> component destroys the editor for you when Angular\n// destroys the component — never call destroy() yourself.'
-        : '// The editor is destroyed for you when the component unmounts —\n// useBlok owns teardown, so you never call destroy() yourself.';
+        : `// The editor is destroyed for you when the component unmounts —\n// ${framework === 'solid' ? 'createBlok' : 'useBlok'} owns teardown, so you never call destroy() yourself.`;
     return { code: note, language: 'typescript' };
   }
 
@@ -87,11 +88,12 @@ const adaptApiCall = (code: string, framework: Framework): Snippet => {
       // `editor` is a `const` (`Blok | null`); narrowing it once persists across
       // the whole block, so the call's result keeps its non-nullable type.
       return { code: `if (editor) {\n${indent(code, 2)}\n}`, language: 'typescript' };
-    case 'vue': {
-      // Capture the ref's `.value` into a local const so narrowing survives the
-      // intervening method calls (property-access narrowing would reset).
+    case 'vue':
+    case 'solid': {
+      // Read the ref or the accessor into a local const, so narrowing survives
+      // the method calls (a second read would reset it).
       const body = indent(code.replace(/\beditor\./g, 'blok.'), 2);
-      return { code: `const blok = editor.value;\nif (blok) {\n${body}\n}`, language: 'typescript' };
+      return { code: `const blok = ${framework === 'vue' ? 'editor.value' : 'editor()'};\nif (blok) {\n${body}\n}`, language: 'typescript' };
     }
     case 'svelte':
       // Read the reactive getter once, so narrowing holds across the calls.
@@ -210,6 +212,23 @@ const buildSvelteSetup = (parsed: ParsedSetup): Snippet => {
   return { code, language: 'svelte' };
 };
 
+const buildSolidSetup = (parsed: ParsedSetup): Snippet => {
+  const code = [
+    ...parsed.leadingComment,
+    "import { createBlok, BlokContent } from '@bloklabs/solid';",
+    ...parsed.toolImports,
+    '',
+    'export function Editor() {',
+    '  const editor = createBlok(() => ({',
+    indent(parsed.configWithoutHolder, 2),
+    '  }));',
+    '',
+    '  return <BlokContent editor={editor()} />;',
+    '}',
+  ].join('\n');
+  return { code, language: 'tsx' };
+};
+
 const buildAngularSetup = (parsed: ParsedSetup): Snippet => {
   const hasTools = parsed.toolsLiteral !== null;
   const template = hasTools
@@ -248,6 +267,8 @@ const adaptSetup = (code: string, framework: Framework): Snippet => {
       return buildVueSetup(parsed);
     case 'svelte':
       return buildSvelteSetup(parsed);
+    case 'solid':
+      return buildSolidSetup(parsed);
     case 'angular':
       return buildAngularSetup(parsed);
     default:

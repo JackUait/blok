@@ -101,7 +101,7 @@ describe("server wiring config keys", () => {
 
   // A reader of any framework must find how to pass it there.
   it("routes collaboration through the frameworks the way each one takes it", () => {
-    expect(row("collaboration")?.description).toMatch(/React, Vue and Svelte/);
+    expect(row("collaboration")?.description).toMatch(/React, Vue, Svelte and Solid/);
     expect(row("collaboration")?.description).toMatch(/\[collaboration\]/);
     expect(section("blok-editor").description).toMatch(/In Angular every config option has an input/);
   });

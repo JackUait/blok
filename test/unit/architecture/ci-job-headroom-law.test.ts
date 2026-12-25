@@ -24,7 +24,6 @@ const HEADROOM = 0.75;
 // Jobs over the headroom when this law landed (2026-12-09). Debt: fix one and
 // delete its line. Never add one.
 const OVER_HEADROOM: Record<string, string> = {
-  'Lint': 'a dependency change lints cold (ESLint ~450s + tsc ~120s); 736s was the 3.0.2 release, fixed by 53d681c4',
   'MCP Conformance (csharp 1/5)': 'one suite (`live`) fills the shard',
   'MCP Conformance (csharp 2/5)': 'C# shards are uneven',
   'MCP Conformance (csharp 3/5)': 'C# shards are uneven',

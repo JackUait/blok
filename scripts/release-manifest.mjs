@@ -38,6 +38,12 @@ export const FAMILY = [
     packDir: 'packages/svelte',
   },
   {
+    npmName: '@bloklabs/solid',
+    gprName: '@dodopizza/blok-solid',
+    manifestPath: 'packages/solid/package.json',
+    packDir: 'packages/solid',
+  },
+  {
     // The publishable Angular artifact is the ng-packagr APF output — its
     // generated manifest (version-stamped peers) is the one that ships.
     npmName: '@bloklabs/angular',

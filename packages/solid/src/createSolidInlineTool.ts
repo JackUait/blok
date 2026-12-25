@@ -64,19 +64,28 @@ const nextKey = (toolName: string): string => {
   return `inline-tool:${toolName}:${serial.last}`;
 };
 
-const bindMark = <State>(api: API | undefined, mark: MarkSpec<State> | undefined): InlineToolMarkOps<State> | null => {
+const bindMark = <State>(
+  api: API | undefined,
+  mark: MarkSpec<State> | undefined,
+  onChange: () => void
+): InlineToolMarkOps<State> | null => {
   // A unit test may pass an `api` without marks.
   const marks = api?.marks;
 
   if (mark === undefined || marks === undefined) {
     return null;
   }
+  const changed = <T>(result: T): T => {
+    onChange();
+
+    return result;
+  };
 
   return {
     has: () => marks.has(mark),
-    toggle: (state) => marks.toggle(mark, state),
-    apply: (state) => marks.apply(mark, state),
-    remove: () => marks.remove(mark),
+    toggle: (state) => changed(marks.toggle(mark, state)),
+    apply: (state) => changed(marks.apply(mark, state)),
+    remove: () => changed(marks.remove(mark)),
     read: () => marks.read(mark),
   };
 };
@@ -141,7 +150,8 @@ export function createSolidInlineTool<Config = Record<string, unknown>, State = 
       this.toolName = typeof toolName === 'string' ? toolName : spec.type;
       this.toolConfig = publicConfigOf(config);
       this.key = nextKey(this.toolName);
-      this.mark = bindMark(this.api, spec.mark);
+      // Core asks for the state on its own click handler. On Solid 1 that runs before the icon's `onClick`.
+      this.mark = bindMark(this.api, spec.mark, () => this.refreshActive());
     }
 
     public render(): MenuConfig {

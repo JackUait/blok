@@ -119,6 +119,19 @@ describe('createSolidInlineTool', () => {
     expect(marks.apply).toHaveBeenCalledWith(mark, { color: 'red' });
   });
 
+  it('shows the new state when the icon itself sets the mark, before core asks for it', () => {
+    const item = itemOf(new (make({ mark, surround: () => undefined }))(options()));
+
+    marks.apply.mockImplementationOnce(() => {
+      marks.has.mockReturnValue(true);
+
+      return [];
+    });
+    item.icon.querySelector<HTMLElement>('.nested')?.click();
+
+    expect(text(item, '.nested')).toBe('true:');
+  });
+
   it('has no mark operations without a mark', () => {
     const item = itemOf(new (make())(options()));
 

@@ -43,6 +43,27 @@ describe('a document the engine keeps', () => {
     expect(undone.historySteps).toMatchObject({ past: [{ past: 0 }], future: ['before'] });
   });
 
+  it('takes a document before the first call on it, and then answers only what that call changed', async () => {
+    const loaded = { blocks: [{ id: 'a', type: 'paragraph', data: { text: [{ text: 'one' }] } }] };
+
+    await expect(call('agentKeepDocument', { documentKey: 'k0', document: loaded })).resolves.toEqual({});
+    const written = await call('agentExecute', { documentKey: 'k0', nextDocumentKey: 'k1', batch: insert('two ') });
+    const whole = await call('agentExecute', { document: loaded, history: {}, batch: insert('two ') });
+
+    expect(written.document).toEqual(whole.document);
+    expect(written.historySteps).toMatchObject({ past: ['before'], future: [] });
+  });
+
+  it('gives back a document it had to repair', async () => {
+    const broken = { blocks: [{ id: 'a', type: 'paragraph', data: { text: 'one' }, parent: 'gone' }] };
+
+    await call('agentKeepDocument', { documentKey: 'r0', document: broken });
+    const written = await call('agentExecute', { documentKey: 'r0', nextDocumentKey: 'r1', batch: insert('two ') });
+    const whole = await call('agentExecute', { document: broken, history: {}, batch: insert('two ') });
+
+    expect(written.history).toEqual(whole.history);
+  });
+
   it('leaves the state of a call the host could not save', async () => {
     await call('agentExecute', { documentKey: 's0', nextDocumentKey: 's1', document, history: {}, batch: insert('lost ') });
     const again = await call('agentExecute', { documentKey: 's0', nextDocumentKey: 's2', batch: insert('saved ') });
@@ -59,6 +80,21 @@ describe('a document the engine keeps', () => {
     expect(refused).toMatchObject({ unchanged: true, save: false, result: { ok: false, error: { code: 'READ_ONLY' } } });
     expect(read).not.toHaveProperty('document');
     expect(refused).not.toHaveProperty('document');
+  });
+
+  it('keeps the document of a live room without steps, since the room holds those', async () => {
+    const live = { mcp: { mode: 'live', write: true } };
+    const written = await call('agentExecute', { ...live, documentKey: 'l0', nextDocumentKey: 'l1', document, batch: insert('two ') });
+    const next = { ...live, documentKey: 'l1', nextDocumentKey: 'l2' };
+    const read = await call('agentExecute', { ...next, batch: { commands: [{ name: 'doc.read', args: {} }] } });
+    const undone = await call('agentExecute', { ...next, batch: history('history.undo') });
+    const again = await call('agentExecute', { ...next, batch: insert('three ') });
+
+    expect(written.document).toMatchObject({ blocks: [{ data: { text: [{ text: 'two one' }] } }] });
+    expect(read).toMatchObject({ unchanged: true, result: { ok: true } });
+    expect(undone).toMatchObject({ result: { ok: false, error: { code: 'NOTHING_TO_UNDO' } } });
+    expect(again.document).toMatchObject({ blocks: [{ data: { text: [{ text: 'three two one' }] } }] });
+    expect(again).not.toHaveProperty('historySteps');
   });
 
   it('refuses undo past a write to another document', async () => {

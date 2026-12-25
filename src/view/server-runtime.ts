@@ -865,7 +865,7 @@ const documentStateOf = (input: Record<string, unknown>, size: number, wrong: st
   if (typeof key === 'string' && document === undefined) {
     return keptDocument(key) ?? (typeof from === 'string' ? withOtherStep(from, key) : undefined);
   }
-  if (!isStoredDocument(document) || !isAgentActor(input.actor)) {
+  if (!isStoredDocument(document)) {
     throw new TypeError(wrong);
   }
   const { richTextFieldsFor } = isRecord(input.mcp) ? mcpSetup(input.mcp) : serverSetup(input);
@@ -889,38 +889,79 @@ const documentStateOf = (input: Record<string, unknown>, size: number, wrong: st
   return state;
 };
 
+/** `{ ...session.history(), revision }` as JSON, from the texts the blocks keep. */
+const historyText = (session: ReturnType<typeof createDocumentAgentSession>): string => {
+  const { past, future, lost } = session.snapshots();
+  const list = (steps: typeof past): string => `[${steps.map(step => step === 'other' ? '"other"' : step.outputText()).join(',')}]`;
+
+  return `{"past":${list(past)},"future":${list(future)}${lost === true ? ',"lost":true' : ''},"revision":${JSON.stringify(session.contentRevision())}}`;
+};
+
+/** What a batch left of the document and of its steps, as JSON members. */
+interface LeftOver { document: string; history?: string }
+
+const UNCHANGED: LeftOver = { document: '"unchanged":true' };
+
 /**
- * What a batch left of the document, as JSON members. A host that names no states gets the whole document
- * and its steps. A host that does gets them once, since loading can repair what it sent; after that it gets
- * only what changed, and its steps by name.
+ * A host that names no states gets the whole document and its steps. A host that does gets them once,
+ * since loading can repair what it sent; after that it gets only what changed, and its steps by name.
  */
-const documentAnswer = (
+const leftOver = (
   input: Record<string, unknown>, state: DocumentState, session: ReturnType<typeof createDocumentAgentSession>
-): string => {
+): LeftOver => {
   const { documentKey: key, nextDocumentKey: nextKey } = input;
-  const revision = session.contentRevision();
+  const { document, past, future, lost } = session.snapshots();
+  // Only a session host asks for its steps back; a plain call keeps none.
+  const whole = (): LeftOver => ({
+    document: `"document":${document.outputText()}`, ...('history' in input && { history: `"history":${historyText(session)}` }),
+  });
 
   if (typeof key !== 'string' || typeof nextKey !== 'string') {
-    // Only a session host asks for its steps back; a plain call keeps none.
-    const history = 'history' in input ? `,"history":${JSON.stringify({ ...session.history(), revision })}` : '';
-
-    return `"document":${session.outputText()}${history}`;
+    return whole();
   }
-  const { document, past, future, lost } = session.snapshots();
   const after: DocumentState = {
     document, past, future, lost: lost === true, hostHasText: true, madeFrom: key,
     size: Math.max(state.size, document.outputText().length),
   };
 
+  // A live room holds the steps itself, and compares the document with its own.
+  if (isRecord(input.mcp) && input.mcp.mode === 'live') {
+    if (document === state.document) {
+      return UNCHANGED;
+    }
+    keepDocument(nextKey, { ...after, past: [], future: [], lost: false, hostHasText: false });
+
+    return whole();
+  }
   if (state.hostHasText && isSameState(state, after)) {
-    return '"unchanged":true';
+    return UNCHANGED;
   }
   keepDocument(nextKey, after);
-  if (!state.hostHasText) {
-    return `"document":${document.outputText()},"history":${JSON.stringify({ ...session.history(), revision })}`;
-  }
 
-  return `"document":${document.outputText()},"historySteps":${JSON.stringify({ ...nameSteps(state, after), revision })}`;
+  return {
+    document: `"document":${document.outputText()}`,
+    history: state.hostHasText
+      ? `"historySteps":${JSON.stringify({ ...nameSteps(state, after), revision: session.contentRevision() })}`
+      : `"history":${historyText(session)}`,
+  };
+};
+
+/**
+ * Reads a document before the first call on it, and writes its texts once, so that call finds both.
+ * A document that loads as it was sent needs no copy in the first write's answer.
+ */
+const agentKeepDocumentResult = (inputJson: string): string => {
+  const input = parseRecord(inputJson);
+  const state = documentStateOf(input, inputJson.length, 'agentKeepDocument input requires a `document` with a valid `blocks` array.');
+
+  if (state === undefined) {
+    return DOCUMENT_NOT_KEPT;
+  }
+  state.document.revision();
+  state.document.nesting();
+  state.hostHasText = state.document.outputText() === JSON.stringify(input.document);
+
+  return '{}';
 };
 
 const createServerAgentSession = (
@@ -1067,14 +1108,15 @@ const agentExecuteResult = async (inputJson: string): Promise<string> => {
     const save = writes === true && result.ok && session.contentRevision() !== before;
     const text = save ? documentTextOf(input.documentText, session.output()) : undefined;
 
+    const left = leftOver(input, state, session);
     const rest = JSON.stringify({
-      result, edits: session.lastEdits(),
       ...(result.ok && restoring.version !== undefined && { restore: restoring.version }),
       ...(writes !== undefined && { writes, save }),
       ...(text !== undefined && { documentText: text }),
-    });
+    }).slice(1, -1);
+    const members = [`"result":${JSON.stringify(result)}`, left.document, `"edits":${JSON.stringify(session.lastEdits())}`, left.history, rest];
 
-    return `${rest.slice(0, -1)},${documentAnswer(input, state, session)}}`;
+    return `{${members.filter(member => member !== undefined && member !== '').join(',')}}`;
   } finally {
     session.close();
   }
@@ -1350,6 +1392,8 @@ export const invoke = async (operation: string, inputJson: string): Promise<stri
       })));
     case 'agentExecute':
       return agentExecuteResult(inputJson);
+    case 'agentKeepDocument':
+      return agentKeepDocumentResult(inputJson);
     case 'agentPlanHost':
       return agentPlanHostResult(inputJson);
     case 'agentPagesNeeded':

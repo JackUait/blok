@@ -92,9 +92,12 @@ type signalHub struct {
 	read    func(ctx context.Context, docID, lineage string, sequence, since uint64, maxRecords int) (HistoryChanges, error)
 	logf    func(string)
 
-	mu     sync.Mutex
-	open   map[string]*signalWindow
-	edited map[editedKey]time.Time
+	mu   sync.Mutex
+	open map[string]*signalWindow
+	// replays belongs to the pump: one signal is done before the next begins.
+	// Nil when the host keeps none.
+	replays *replays
+	edited  map[editedKey]time.Time
 
 	queueMu sync.Mutex
 	queue   []func()
@@ -113,11 +116,16 @@ func newSignalHub(observer ActivityObserver, m *Manager) *signalHub {
 	if changes == nil && audit == nil {
 		return nil
 	}
+	var keep *replays
+	if limit := m.options.ReplayMemoryBytes; limit > 0 {
+		keep = &replays{limit: limit, timers: m.options.Timers}
+	}
 	return &signalHub{
+		replays: keep,
 		changes: changes, audit: audit, length: SignalWindowOf(m.options.ChangeSignalWindow), now: m.options.Now,
 		timers: m.options.Timers, logf: m.logf, open: map[string]*signalWindow{}, edited: map[editedKey]time.Time{},
 		read: func(ctx context.Context, docID, lineage string, sequence, since uint64, maxRecords int) (HistoryChanges, error) {
-			return m.Changes(ctx, docID, lineage, sequence, since, maxRecords, MaxChangeBytes)
+			return m.changesKeeping(ctx, docID, lineage, sequence, since, maxRecords, MaxChangeBytes, keep)
 		},
 	}
 }
@@ -203,6 +211,7 @@ func (h *signalHub) forget(docID string) {
 	if h == nil {
 		return
 	}
+	h.replays.forget(docID)
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if window := h.open[docID]; window != nil {
@@ -299,6 +308,9 @@ func (h *signalHub) signal(docID string, window *signalWindow) {
 			note = &found
 		}
 		records[i] = signalRecordOf(window.lineage, record, note)
+	}
+	if result.done != nil {
+		result.done()
 	}
 	signal := CollapseSignal(docID, window.start, window.start.Add(h.length), records)
 	if signal == nil {

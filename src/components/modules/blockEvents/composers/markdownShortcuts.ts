@@ -1,6 +1,7 @@
 import type { Block } from '../../../block';
 import { HEADER_PATTERN, CHECKLIST_PATTERN, UNORDERED_LIST_PATTERN, ORDERED_LIST_PATTERN, ALPHA_ORDERED_LIST_PATTERN, TOGGLE_HEADER_PATTERN, TOGGLE_PATTERN, HEADER_TOOL_NAME, LIST_TOOL_NAME, TOGGLE_TOOL_NAME, DIVIDER_TOOL_NAME, DIVIDER_PATTERN, QUOTE_TOOL_NAME, QUOTE_PATTERN, CODE_TOOL_NAME, CODE_PATTERN } from '../constants';
 import { hasUnsafeScheme } from '../../../utils/sanitize-url';
+import { withoutLazyMarks } from '../../../utils/near-viewport';
 import { htmlToPlainText } from '../../../utils/plain-text';
 import { isSamePageLink } from '../../../../tools/link/registry';
 import { announceConversion } from '../../../utils/conversion-announcement';
@@ -1027,7 +1028,7 @@ export class MarkdownShortcuts extends BlockEventComposer {
    * Extract HTML content after a shortcut prefix.
    */
   private extractRemainingHtml(input: HTMLElement, shortcutLength: number): string {
-    const innerHTML = input.innerHTML || '';
+    const innerHTML = withoutLazyMarks(input.innerHTML || '');
 
     const temp = document.createElement('div');
 

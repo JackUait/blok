@@ -1,3 +1,5 @@
+import { createInertDiv } from './inert-html';
+
 // Starts about a screen early, so media is ready by the time it scrolls in.
 const NEAR_MARGIN = '1000px 0px';
 const ON_SCREEN_MARGIN = '0px';
@@ -126,4 +128,44 @@ export const createLazyImage = (src: string): HTMLImageElement => {
   image.alt = '';
 
   return image;
+};
+
+const HAS_IMAGE = /<img\b/i;
+
+/**
+ * Fills `el` with saved HTML whose pictures load only near the screen.
+ * Reading the HTML back needs `withoutLazyMarks`.
+ * @param target - an element of the page
+ * @param html - HTML that was already sanitized
+ */
+export const fillWithLazyImages = (target: HTMLElement, html: string): void => {
+  const el = target;
+
+  if (!HAS_IMAGE.test(html)) {
+    el.innerHTML = html;
+
+    return;
+  }
+  // Parsed in the page, a picture would start before it could be marked.
+  const parsed = createInertDiv();
+
+  parsed.innerHTML = html;
+  parsed.querySelectorAll('img').forEach((image) => image.setAttribute('loading', 'lazy'));
+  el.replaceChildren(...parsed.childNodes);
+};
+
+/**
+ * The HTML without the marks of `fillWithLazyImages`, for saving.
+ * @param html - HTML read from the page
+ */
+export const withoutLazyMarks = (html: string): string => {
+  if (!HAS_IMAGE.test(html)) {
+    return html;
+  }
+  const parsed = createInertDiv();
+
+  parsed.innerHTML = html;
+  parsed.querySelectorAll('img').forEach((image) => image.removeAttribute('loading'));
+
+  return parsed.innerHTML;
 };

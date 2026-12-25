@@ -4,6 +4,7 @@ import { Typo } from "../common/Typo";
 import { useI18n } from "../../contexts/I18nContext";
 import { useFramework } from "../../contexts/FrameworkContext";
 import { adaptExample } from "../common/framework-adapt";
+import type { Snippet } from "../common/framework-snippets";
 import { Prose } from "../common/Prose";
 
 const TOOL_CLASS_CODE = `// callout-tool.ts
@@ -109,10 +110,15 @@ const editor = new Blok({
   },
 });`;
 
+interface AuthoringSnippet extends Snippet {
+  /** The component, for a framework that keeps it in a file of its own. */
+  component?: Snippet;
+}
+
 // Framework-native alternative to the class: each adapter ships a factory that
 // turns a component into a `BlockToolConstructable`. Shown only when the
 // framework toggle is on an adapter (vanilla has no factory to show).
-const COMPONENT_AUTHORING_CODE: Partial<Record<string, { code: string; language: string }>> = {
+const COMPONENT_AUTHORING_CODE: Partial<Record<string, AuthoringSnippet>> = {
   react: {
     language: 'tsx',
     code: `import { createReactBlock } from '@bloklabs/react';
@@ -161,6 +167,35 @@ export const CalloutTool = createVueBlock<{ text: string }>({
     }),
 });`,
   },
+  svelte: {
+    component: {
+      language: 'svelte',
+      code: `<!-- Callout.svelte -->
+<script>
+  // \`config\` is the tool's config from your \`tools\` map, and it stays live.
+  let { data, commit, config } = $props();
+</script>
+
+<input
+  class="callout"
+  style:border-color={config.accent}
+  value={data.text}
+  oninput={(event) => commit({ text: event.currentTarget.value })}
+/>`,
+    },
+    language: 'typescript',
+    code: `// callout-tool.ts
+import { createSvelteBlock } from '@bloklabs/svelte';
+import Callout from './Callout.svelte';
+
+export const CalloutTool = createSvelteBlock<{ text: string }, { accent: string }>({
+  type: 'callout',
+  toolbox: { title: 'Callout', icon: '💡' },
+  // Declares the saved data shape and its defaults — this is your save() schema.
+  propSchema: { text: { default: '' } },
+  component: Callout,
+});`,
+  },
   angular: {
     language: 'typescript',
     code: `import { Component, inject } from '@angular/core';
@@ -198,7 +233,7 @@ export const CalloutTool = createAngularBlock<{ text: string }>({
 // Container blocks: the parts of the core tool contract a component-authored
 // block reaches through the adapter — class statics, the toolbar anchor, the
 // editor api/instance, and per-child decoration of the mounted holders.
-const CONTAINER_AUTHORING_CODE: Partial<Record<string, { code: string; language: string }>> = {
+const CONTAINER_AUTHORING_CODE: Partial<Record<string, AuthoringSnippet>> = {
   react: {
     language: 'tsx',
     code: `import { createReactBlock, useBlocks, useBlokInstance } from '@bloklabs/react';
@@ -229,7 +264,7 @@ export const StepsTool = createReactBlock<{ title: string }>({
   // \`context.origin\` here only for finer decisions.
   onCreated: (block, { api }) => {
     if (block.getChildren().length === 0) {
-      api.blocks.insertInsideParent(block.id);
+      api.blocks.insertAt('paragraph', { text: '' }, { parentId: block.id });
     }
   },
   component: ({ data, block, api, BlockChildren, toolbarAnchorRef }) => {
@@ -268,7 +303,7 @@ export const StepsTool = createReactBlock<{ title: string }>({
           })}
         />
         <button
-          onClick={() => api.blocks.insertInsideParent(block.id, steps.length)}
+          onClick={() => api.blocks.insertAt('paragraph', { text: '' }, { parentId: block.id })}
         >
           Add step
         </button>
@@ -301,7 +336,7 @@ export const StepsTool = createVueBlock<{ title: string }>({
   // api and turn-into paths.
   onCreated: (block, { api }) => {
     if (block.getChildren().length === 0) {
-      api.blocks.insertInsideParent(block.id);
+      api.blocks.insertAt('paragraph', { text: '' }, { parentId: block.id });
     }
   },
   setup({ data, block, api, BlockChildren, toolbarAnchorRef }) {
@@ -336,10 +371,77 @@ export const StepsTool = createVueBlock<{ title: string }>({
         }),
         h(
           'button',
-          { onClick: () => api.blocks.insertInsideParent(block.id, steps.value.length) },
+          { onClick: () => api.blocks.insertAt('paragraph', { text: '' }, { parentId: block.id }) },
           'Add step'
         ),
       ]);
+  },
+});`,
+  },
+  svelte: {
+    component: {
+      language: 'svelte',
+      code: `<!-- Steps.svelte -->
+<script>
+  import { useBlocks, useBlokInstance } from '@bloklabs/svelte';
+
+  let { data, block, api, BlockChildren, toolbarAnchor } = $props();
+
+  // The block's own editor, straight from context — no host plumbing.
+  // \`within\` scopes reactivity to THIS subtree; unscoped, the container
+  // reads again on every keystroke anywhere in the document.
+  const editor = useBlokInstance();
+  const blocks = useBlocks(() => editor.current, { within: () => block.id });
+  const steps = $derived(blocks.getChildren(block.id));
+</script>
+
+<section>
+  <!-- Name the toolbar anchor from inside the component. Without one the
+       toolbar centers on the first [contenteditable] under the host, which for
+       a container is its first child block. -->
+  <header {@attach toolbarAnchor}>{data.title} — {steps.length} steps</header>
+
+  <!-- Named per-child hooks instead of positional :nth-child() CSS. They are
+       written on each child's holder, which stays a direct child of the slot.
+       childContentAttributes writes one level in, where the child's own text
+       box begins, so a numbered rail lines up with the text. -->
+  <BlockChildren
+    childAttributes={(child, index) => ({
+      'data-step-index': String(index + 1),
+      'data-step-last': String(index === steps.length - 1),
+    })}
+    childContentAttributes={(child, index) => ({
+      'data-step-body': String(index + 1),
+    })}
+  />
+
+  <button onclick={() => api.blocks.insertAt('paragraph', { text: '' }, { parentId: block.id })}>
+    Add step
+  </button>
+</section>`,
+    },
+    language: 'typescript',
+    code: `// steps-tool.ts
+import { createSvelteBlock } from '@bloklabs/svelte';
+import Steps from './Steps.svelte';
+
+export const StepsTool = createSvelteBlock<{ title: string }>({
+  type: 'steps',
+  propSchema: { title: { default: '' } },
+  component: Steps,
+  // Everything core reads off the tool class, under the vanilla names.
+  // keepsChildrenOnEnter keeps Enter on the empty last step inside the
+  // container; without it that line escapes to the container's parent.
+  statics: { ownsChildren: true, keepsChildrenOnEnter: true },
+  // The seeding hook. Fires once, when this block's DOM (and its adopted child
+  // holders) exists — and only for a genuine creation (a keystroke,
+  // \`api.blocks.insert\`, a turn-into), never on a load/undo/paste replay. Do
+  // not hand-roll it in \`onMounted\` by accepting only the keystroke origin:
+  // that gate drops the api and turn-into paths.
+  onCreated: (block, { api }) => {
+    if (block.getChildren().length === 0) {
+      api.blocks.insertAt('paragraph', { text: '' }, { parentId: block.id });
+    }
   },
 });`,
   },
@@ -393,7 +495,7 @@ export class StepsComponent implements AfterViewInit {
   }
 
   add() {
-    this.ctx.api.blocks.insertInsideParent(this.ctx.block.id, this.steps().length);
+    this.ctx.api.blocks.insertAt('paragraph', { text: '' }, { parentId: this.ctx.block.id });
   }
 }
 
@@ -414,7 +516,7 @@ export const StepsTool = createAngularBlock<{ title: string }>({
   // keystroke origin: that gate drops the api and turn-into paths.
   onCreated: (block, { api }) => {
     if (block.getChildren().length === 0) {
-      api.blocks.insertInsideParent(block.id);
+      api.blocks.insertAt('paragraph', { text: '' }, { parentId: block.id });
     }
   },
 });`,
@@ -422,7 +524,7 @@ export const StepsTool = createAngularBlock<{ title: string }>({
 };
 
 // Inline (selection) tools authored as components. Vanilla has no factory to show.
-const INLINE_TOOL_AUTHORING_CODE: Partial<Record<string, { code: string; language: string }>> = {
+const INLINE_TOOL_AUTHORING_CODE: Partial<Record<string, AuthoringSnippet>> = {
   react: {
     language: 'tsx',
     code: `import { createReactInlineTool, useInlineTool } from '@bloklabs/react';
@@ -537,6 +639,68 @@ export const TextColor = createVueInlineTool({
 
 // Register like any tool: tools: { highlight: Highlight, textColor: TextColor }`,
   },
+  svelte: {
+    component: {
+      language: 'svelte',
+      code: `<!-- ColorMenu.svelte -->
+<script>
+  import { useInlineTool } from '@bloklabs/svelte';
+
+  let { active } = $props();
+
+  // Live active state, the tool config, the editor api, and the spec's mark
+  // operations bound to the live selection. Nested components can call it too.
+  const tool = useInlineTool();
+  const palette = ['#d97706', '#2563eb'];
+</script>
+
+<span class={['color-menu', { active }]}>
+  {#each palette as color (color)}
+    <button
+      aria-label={color}
+      style:background={color}
+      onclick={() => tool.mark?.apply({ color })}
+    ></button>
+  {/each}
+</span>`,
+    },
+    language: 'typescript',
+    code: `// inline-tools.ts
+import { createSvelteInlineTool } from '@bloklabs/svelte';
+import ColorMenu from './ColorMenu.svelte';
+import HighlightIcon from './HighlightIcon.svelte';
+
+// A single-class toggle is just a mark spec. surround (toggle), checkState
+// (whole-range coverage) and sanitize are all derived from it, running
+// through the editor's range-aware mark engine (api.marks).
+export const Highlight = createSvelteInlineTool({
+  type: 'highlight',
+  title: 'Highlight',
+  // i18n: the toolbar label resolves via toolNames.highlight in your
+  // i18n.messages.
+  titleKey: 'highlight',
+  shortcut: 'CMD+SHIFT+H',
+  // The toolbar icon is a Svelte component. It gets \`active\` as a prop.
+  component: HighlightIcon,
+  mark: { tag: 'span', className: 'my-highlight' },
+});
+
+// Function-form values are excluded from the mark's identity, so a color
+// picker is one mark updating in place — not N mutually-cancelling marks.
+export const TextColor = createSvelteInlineTool({
+  type: 'textColor',
+  titleKey: 'textColor',
+  component: ColorMenu,
+  // The swatches set the mark. Without this, the click also toggles the mark off.
+  surround: () => undefined,
+  mark: {
+    tag: 'mark',
+    style: { color: (state: { color: string }) => state.color },
+  },
+});
+
+// Register like any tool: tools: { highlight: Highlight, textColor: TextColor }`,
+  },
   angular: {
     language: 'typescript',
     code: `import { Component } from '@angular/core';
@@ -619,6 +783,16 @@ const STEPS: HowToStep[] = [
 ];
 
 
+/** The component file first, when there is one, then the tool that uses it. */
+const AuthoringCode: React.FC<{ snippet: AuthoringSnippet }> = ({ snippet }) => (
+  <>
+    {snippet.component !== undefined && (
+      <CodeBlock code={snippet.component.code} language={snippet.component.language} />
+    )}
+    <CodeBlock code={snippet.code} language={snippet.language} />
+  </>
+);
+
 export const HowToCustomToolContent: React.FC = () => {
   const { t } = useI18n();
   const { framework } = useFramework();
@@ -661,7 +835,7 @@ export const HowToCustomToolContent: React.FC = () => {
               <Typo>{t('api.howToCustomTool.component.title')}</Typo>
             </h2>
             <Prose text={t(`api.howToCustomTool.component.body.${framework}`)} className="d-prose" />
-            <CodeBlock code={snippet.code} language={snippet.language} />
+            <AuthoringCode snippet={snippet} />
             <Prose text={t('api.howToCustomTool.component.registerNote')} className="d-prose" />
           </div>
         );
@@ -679,7 +853,7 @@ export const HowToCustomToolContent: React.FC = () => {
               <Typo>{t('api.howToCustomTool.container.title')}</Typo>
             </h2>
             <Prose text={t(`api.howToCustomTool.container.body.${framework}`)} className="d-prose" />
-            <CodeBlock code={snippet.code} language={snippet.language} />
+            <AuthoringCode snippet={snippet} />
             <Prose text={t('api.howToCustomTool.container.holderNote')} className="d-prose" />
           </div>
         );
@@ -697,7 +871,7 @@ export const HowToCustomToolContent: React.FC = () => {
               <Typo>{t('api.howToCustomTool.inlineTool.title')}</Typo>
             </h2>
             <Prose text={t(`api.howToCustomTool.inlineTool.body.${framework}`)} className="d-prose" />
-            <CodeBlock code={snippet.code} language={snippet.language} />
+            <AuthoringCode snippet={snippet} />
           </div>
         );
       })()}

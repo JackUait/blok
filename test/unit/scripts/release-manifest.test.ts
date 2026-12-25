@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FAMILY, prepareManifestForGpr, rewriteSpecifiersForGpr } from '../../../scripts/release-manifest.mjs';
 
@@ -25,6 +27,7 @@ describe('release family manifest', () => {
       ['@bloklabs/core', '@dodopizza/blok'],
       ['@bloklabs/react', '@dodopizza/blok-react'],
       ['@bloklabs/vue', '@dodopizza/blok-vue'],
+      ['@bloklabs/svelte', '@dodopizza/blok-svelte'],
       ['@bloklabs/angular', '@dodopizza/blok-angular'],
       ['@bloklabs/cli', '@dodopizza/blok-cli'],
       ['@bloklabs/presets', '@dodopizza/blok-presets'],
@@ -40,6 +43,19 @@ describe('release family manifest', () => {
       manifestPath: 'packages/mcp/package.json',
       packDir: 'packages/mcp',
     });
+  });
+
+  // A package missing from this list ships the previous version number.
+  it('release.mjs stamps the version into every package of the family', () => {
+    const source = readFileSync(join(process.cwd(), 'scripts/release.mjs'), 'utf8');
+    const list = /const WORKSPACE_MANIFESTS = \[([^\]]*)\]/.exec(source)?.[1] ?? '';
+    const stamped = Array.from(list.matchAll(/'([^']+)'/g), (match) => match[1]);
+    const expected = FAMILY
+      .filter((entry) => entry.packDir !== '.')
+      // Angular packs a generated manifest, made from the one in its source folder.
+      .map((entry) => entry.manifestPath.replace('/dist/', '/'));
+
+    expect(stamped).toEqual(expected);
   });
 
   it('every entry declares its manifest and pack directories', () => {

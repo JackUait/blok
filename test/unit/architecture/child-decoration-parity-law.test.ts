@@ -15,7 +15,7 @@
  * changes.
  *
  * The law: ONE implementation of the decoration pass, in the shared core, wired
- * by all three adapters — the pass had been copy-pasted into each of them, which
+ * by every adapter — the pass had been copy-pasted into each of them, which
  * is exactly how "React clears a dropped hook but Vue doesn't" happens.
  */
 import { readFileSync } from 'node:fs';
@@ -28,6 +28,7 @@ const read = (relative: string): string => readFileSync(join(REPO_ROOT, relative
 const ADAPTER_SOURCES = [
   'packages/react/src/createReactBlock.tsx',
   'packages/vue/src/createVueBlock.ts',
+  'packages/svelte/src/BlockChildren.svelte',
   'packages/angular/src/createAngularBlock.ts',
 ];
 
@@ -55,7 +56,7 @@ describe('per-child decoration — adapter parity', () => {
     expect(source, `${path} does not call the shared pass`).toContain('applyChildDecoration');
     expect(
       source,
-      `${path} still carries its own copy of the decoration pass — the three will drift`
+      `${path} still carries its own copy of the decoration pass — the adapters will drift`
     ).not.toMatch(/const applyChildAttributes\s*=/);
   });
 
@@ -67,6 +68,7 @@ describe('per-child decoration — adapter parity', () => {
   it.each([
     ['packages/react/types/index.d.ts'],
     ['packages/vue/types/index.d.ts'],
+    ['packages/svelte/types/index.d.ts'],
     ['packages/angular/src/block-context.ts'],
   ])('%s publishes the content-wrapper half', (path) => {
     expect(read(path), `${path} does not publish childContentAttributes`)

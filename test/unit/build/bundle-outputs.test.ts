@@ -257,6 +257,30 @@ describe('CJS bundle outputs', () => {
   })
 })
 
+describe('@bloklabs/svelte package output', () => {
+  const svelteDist = resolve(repoRoot, 'packages/svelte/dist')
+  const files = (): string[] => readdirSync(svelteDist, { recursive: true, encoding: 'utf-8' })
+    .filter((file) => /\.(js|svelte)$/.test(file))
+    .map((file) => join(svelteDist, file))
+
+  it('ships its components uncompiled, so the app\'s own Svelte compiles them', () => {
+    expect(files().map((file) => basename(file))).toEqual(
+      expect.arrayContaining(['index.js', 'useBlok.svelte.js', 'BlokEditor.svelte'])
+    )
+    expect(files().filter((file) => readFileSync(file, 'utf-8').includes('svelte/internal'))).toEqual([])
+  })
+
+  it('every relative import in the package names a file that ships', () => {
+    const missing = files().flatMap((file) =>
+      Array.from(readFileSync(file, 'utf-8').matchAll(/from\s*['"](\.[^'"]+)['"]/g), (match) => resolve(dirname(file), match[1]))
+        .filter((target) => !existsSync(target))
+        .map((target) => `${relative(svelteDist, file)} -> ${relative(svelteDist, target)}`)
+    )
+
+    expect(missing).toEqual([])
+  })
+})
+
 describe('IIFE bundle output', () => {
   it('produces blok.iife.js', () => {
     expect(existsSync(resolve(dist, 'blok.iife.js'))).toBe(true)

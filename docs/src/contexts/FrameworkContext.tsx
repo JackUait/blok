@@ -10,10 +10,10 @@ import {
 import { useSearchParams } from 'react-router';
 
 /** The integration entry points Blok ships an adapter (or core API) for. */
-export type Framework = 'vanilla' | 'react' | 'vue' | 'angular';
+export type Framework = 'vanilla' | 'react' | 'vue' | 'svelte' | 'angular';
 
 /** Canonical order — drives the toggle layout and the snippet maps. */
-export const FRAMEWORK_IDS: Framework[] = ['vanilla', 'react', 'vue', 'angular'];
+export const FRAMEWORK_IDS: Framework[] = ['vanilla', 'react', 'vue', 'svelte', 'angular'];
 
 interface FrameworkContextType {
   framework: Framework;

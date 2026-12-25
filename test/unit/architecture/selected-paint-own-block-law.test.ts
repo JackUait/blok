@@ -182,7 +182,7 @@ const listSources = (dir: string): string[] => readdirSync(dir, { withFileTypes:
     return [ 'node_modules', 'dist' ].includes(entry.name) ? [] : listSources(full);
   }
 
-  return /\.(ts|tsx|vue)$/.test(entry.name) && !entry.name.endsWith('.d.ts') ? [ full ] : [];
+  return /\.(ts|tsx|vue|svelte)$/.test(entry.name) && !entry.name.endsWith('.d.ts') ? [ full ] : [];
 });
 
 const offenders = (): string[] => listCss(SRC).flatMap((file) => cssOffenders(readFileSync(file, 'utf8'), relative(SRC, file)));

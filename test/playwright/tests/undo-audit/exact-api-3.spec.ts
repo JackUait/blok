@@ -6,6 +6,7 @@ import {
   expectExactUndoE2E, mountExact, pause, snapshotExact, UNDO, REDO, type ExactSnapshot,
 } from '../helpers/undo-exactness';
 import { gotoCollabPage, mountCollabEditor, seedDocument, savedBlocks } from '../helpers/collab';
+import { SVELTE_COMMIT_APP } from '../helpers/svelte-undo-app';
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
@@ -378,7 +379,7 @@ test.describe('API part 3: undo restores the exact document (Chromium)', () => {
   });
 });
 
-/* ---------------- framework adapters (real React / Vue / Angular in Chromium) ---------------- */
+/* ---------------- framework adapters (real React / Vue / Svelte / Angular in Chromium) ---------------- */
 
 const IMPORT_MAP = JSON.stringify({
   imports: {
@@ -458,10 +459,12 @@ createApp({
 const adapterPage = (app: string): string => `<!DOCTYPE html><html><head><meta charset="utf-8"><script type="importmap">${IMPORT_MAP}</script></head>
 <body><div id="root"></div><script type="module">${app}</script></body></html>`;
 
-const openAdapter = async (page: Page, kind: 'react' | 'vue'): Promise<void> => {
+const APPS = { react: REACT_APP, vue: VUE_APP, svelte: SVELTE_COMMIT_APP };
+
+const openAdapter = async (page: Page, kind: keyof typeof APPS): Promise<void> => {
   const url = `http://localhost:4444/test/playwright/fixtures/__api3-${kind}.html`;
 
-  await page.route(`${url}*`, route => route.fulfill({ contentType: 'text/html', body: adapterPage(kind === 'react' ? REACT_APP : VUE_APP) }));
+  await page.route(`${url}*`, route => route.fulfill({ contentType: 'text/html', body: adapterPage(APPS[kind]) }));
   await page.goto(url);
   await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready === true);
   await pause(page);
@@ -491,9 +494,7 @@ isolatedTest.describe('API part 3: framework adapter commits (Chromium)', () => 
     ensureBlokBundleBuilt();
   });
 
-  for (const kind of ['react', 'vue'] as const) {
-    const id = kind === 'react' ? 'API-87' : 'API-88';
-
+  for (const [id, kind] of [['API-87', 'react'], ['API-88', 'vue'], ['API-88b', 'svelte']] as const) {
     isolatedTest(`${id} a ${kind} block's commit from a click is one exact step`, async ({ page }) => {
       await openAdapter(page, kind);
       const { after } = await expectExactUndoE2E(page, async () => {

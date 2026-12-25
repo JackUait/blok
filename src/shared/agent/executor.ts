@@ -719,10 +719,10 @@ export const runBatch = async (input: BatchInput): Promise<AgentResult> => {
     checkRevision(batch, current, () => snapshot, input.ctx);
 
     // Only concrete warnings refer to the IDs that will be applied.
-    // A read with nothing prepared, on the same snapshot object, would plan the same again, and a read
-    // computes every row of a database. Relies on appliers never editing a snapshot in place
-    // (document-session.ts); appliers that build a new snapshot per call always plan again.
-    const reused = !checked.writes && !pre.pending && preparations.size === 0 && snapshot === pre.snapshot;
+    // With nothing prepared, the same snapshot object gives the same plan. Relies on appliers never
+    // editing a snapshot in place (document-session.ts); one that builds a new snapshot per call
+    // always plans again.
+    const reused = !pre.pending && preparations.size === 0 && snapshot === pre.snapshot;
 
     if (!reused) {
       warnings.splice(0, warnings.length, ...corrected);

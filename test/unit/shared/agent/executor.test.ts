@@ -747,6 +747,9 @@ describe('runBatch contract', () => {
       },
     }) });
     const applier = memoryApplier();
+
+    // A new snapshot per call, so the batch is planned a second time.
+    applier.snapshot = () => applier.current.clone();
     const result = await run({ commands: [
       { name: 'block.insert', args: { type: 'paragraph' } },
     ] }, applier, { ctx, signal: stopped.signal });

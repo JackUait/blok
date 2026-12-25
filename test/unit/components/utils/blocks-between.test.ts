@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Block } from '../../../../src/components/block';
-import { noteStructureChange, registerBlockArray } from '../../../../src/components/utils/block-structure';
+import { noteBlockAdded, noteBlockRemoved, noteStructureChange, registerBlockArray, registerBlockHolder } from '../../../../src/components/utils/block-structure';
 import { blocksBetween } from '../../../../src/components/utils/blocks-between';
 
 interface Row {
@@ -23,7 +23,17 @@ const block = (id: string, parentId: string | null, rect: DOMRect): Block => {
     return rect;
   });
 
-  return { id, parentId, holder } as unknown as Block;
+  const made = { id, parentId, holder } as unknown as Block;
+
+  registerBlockHolder(holder, made);
+
+  return made;
+};
+
+/** Registers the array and reports every block in it, as a store does. */
+const register = (blocks: Block[]): void => {
+  registerBlockArray(blocks);
+  blocks.forEach((one, at) => noteBlockAdded(blocks, one, at));
 };
 
 /** Rows stacked from y = 100 with a 2px gap; a row of height 0 is hidden. */
@@ -44,7 +54,7 @@ const page = (rows: Row[]): Block[] => {
   });
 
   document.body.replaceChildren(...blocks.filter(({ parentId }) => parentId === null).map(({ holder }) => holder));
-  registerBlockArray(blocks);
+  register(blocks);
 
   return blocks;
 };
@@ -124,9 +134,20 @@ describe('blocksBetween', () => {
     // Two above, one below, and a hidden one between them.
     expect(readsAt(100_000)).toBeLessThanOrEqual(5);
     expect(readsAt(100_100)).toBeLessThanOrEqual(7);
-    blocks.splice(10, 1)[0].holder.remove();
+    const compared = vi.spyOn(Node.prototype, 'compareDocumentPosition');
+    const [ gone ] = blocks.splice(10, 1);
+
+    gone.holder.remove();
     noteStructureChange();
+    noteBlockRemoved(blocks, gone);
     expect(readsAt(100_100)).toBeLessThanOrEqual(8);
+    // The page's order is checked beside the change, not again for every block.
+    blocks[20].holder.before(gone.holder);
+    blocks.splice(20, 0, gone);
+    noteStructureChange();
+    noteBlockAdded(blocks, gone, 20);
+    expect(readsAt(100_100)).toBeLessThanOrEqual(8);
+    expect(compared.mock.calls.length).toBeLessThanOrEqual(2);
   });
 
   it('answers as a look at every block does while heights change, blocks come and go, and the page scrolls', () => {
@@ -142,6 +163,7 @@ describe('blocksBetween', () => {
       const holder = document.createElement('div');
       const made = { id: `b${id}`, parentId: null, holder } as unknown as Block;
 
+      registerBlockHolder(holder, made);
       rows.set(made, random(4) === 0 ? 0 : 5 + random(60));
       vi.spyOn(holder, 'getBoundingClientRect').mockImplementation(() => {
         const above = blocks.slice(0, blocks.indexOf(made)).reduce((total, one) => total + (rows.get(one) ?? 0), 0);
@@ -155,7 +177,7 @@ describe('blocksBetween', () => {
 
     blocks.push(...Array.from({ length: 120 }, (_, id) => make(id)));
     document.body.replaceChildren(...blocks.map(({ holder }) => holder));
-    registerBlockArray(blocks);
+    register(blocks);
 
     /** The same answer from every rect. */
     const plain = (top: number, bottom: number): { from: number; to: number } => {
@@ -178,9 +200,13 @@ describe('blocksBetween', () => {
         blocks[at].holder.before(added.holder);
         blocks.splice(at, 0, added);
         noteStructureChange();
+        noteBlockAdded(blocks, added, at);
       } else if (kind === 2) {
-        blocks.splice(at, 1)[0].holder.remove();
+        const [ gone ] = blocks.splice(at, 1);
+
+        gone.holder.remove();
         noteStructureChange();
+        noteBlockRemoved(blocks, gone);
       } else if (kind === 3) {
         scroll.y = random(4000);
       }

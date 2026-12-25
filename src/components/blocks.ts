@@ -4,9 +4,10 @@ import { DATA_ATTR } from './constants/data-attributes';
 import { BlockRendered } from './events';
 import type { BlokEventMap } from './events';
 import {
-  blockOfHolder, indexIn, noteBlockAdded, noteBlockRemoved, noteBlocksCleared, noteStructureChange, registerBlockArray,
+  blockOfHolder, indexIn, noteBlockAdded, noteBlockRemoved, noteBlocksCleared, noteBlocksMoved, noteStructureChange, registerBlockArray,
 } from './utils/block-structure';
 import type { EventsDispatcher } from './utils/events';
+import { movedBetween } from './utils/moved-between';
 import { moveElementBefore, moveElementToEnd } from './utils/html';
 import { pageSelection } from './utils/page-selection';
 import { isDeletedLocally } from './utils/local-delete';
@@ -25,7 +26,8 @@ const NEXT_BLOCKS = 8;
 export class Blocks {
   /**
    * Array of Block instances in order of addition. Call noteStructureChange()
-   * after every write: childrenIn() indexes this array.
+   * after every write, and say which blocks came, left or moved: childrenIn()
+   * keeps its lists from those reports.
    */
   public blocks: Block[];
 
@@ -206,6 +208,7 @@ export class Blocks {
     // move in array
     this.blocks.splice(toIndex, 0, block);
     noteStructureChange();
+    noteBlocksMoved(this.blocks, [ block ]);
 
     // Re-sort any nested blocks (whose holders live inside block.holder) so they
     // immediately follow the moved block in the flat array, matching DOM nesting.
@@ -611,8 +614,11 @@ export class Blocks {
    * @param order - the same blocks in their new order
    */
   public reorder(order: Block[]): void {
+    const moved = movedBetween(this.blocks, order);
+
     replaceAll(this.blocks, order);
     noteStructureChange();
+    noteBlocksMoved(this.blocks, moved?.items ?? null, moved?.isRun);
   }
 
   /**
@@ -966,6 +972,7 @@ export class Blocks {
 
     insertAll(this.blocks, newIdx + 1, nested);
     noteStructureChange();
+    noteBlocksMoved(this.blocks, nested);
   }
 
 }

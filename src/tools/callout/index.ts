@@ -43,6 +43,7 @@ import {
   EDITABLE_CHILDREN_CURSOR,
 } from './constants';
 import { overrideStatic } from '../../components/utils/override-static';
+import { whenIdle } from '../../components/utils/slices';
 
 /**
  * Resolve emoji from legacy callout data fields
@@ -310,19 +311,9 @@ export class CalloutTool implements BlockTool {
 
   /** Runs `prefetch` when the page is idle; cancelled with the editable listeners. */
   private scheduleIdlePrefetch(prefetch: () => void): void {
-    if (typeof window.requestIdleCallback === 'function') {
-      // Idle may never come on a busy main thread; the timeout caps the wait.
-      const handle = window.requestIdleCallback(prefetch, { timeout: 2000 });
+    const task = whenIdle(prefetch);
 
-      this._editableTeardown.push(() => window.cancelIdleCallback(handle));
-
-      return;
-    }
-
-    // Safari has no requestIdleCallback.
-    const handle = setTimeout(prefetch, 0);
-
-    this._editableTeardown.push(() => clearTimeout(handle));
+    this._editableTeardown.push(() => task.cancel());
   }
 
   /** Registers a listener and remembers how to take it back off. */

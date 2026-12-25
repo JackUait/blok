@@ -37,6 +37,7 @@ import { isTitleToggleClick, updateArrowState, updateBodyPlaceholderVisibility, 
 import { handleHeaderToggleEnter, handleHeaderToggleBackspace } from './header-toggle-keyboard';
 import { renderHeadingPreview, renderToggleHeadingPreview } from './preview';
 import { overrideStatic } from '../../components/utils/override-static';
+import { offBlockListChange, onBlockListChange } from '../block-list-changes';
 
 /**
  * Toggle-heading icon per level. Keyed 1-6 so toggle headings stay one-to-one
@@ -330,7 +331,7 @@ export class Header implements BlockTool {
     this.applyAnchorId();
 
     if (!readOnly && this._data.isToggleable) {
-      this.api.events.on('block changed', this.handleBlockChanged);
+      onBlockListChange(this.api.events, this.refreshBodyState);
     }
   }
 
@@ -505,7 +506,7 @@ export class Header implements BlockTool {
    * Called when the block is removed. Cleans up event listeners.
    */
   public removed(): void {
-    this.api.events.off('block changed', this.handleBlockChanged);
+    offBlockListChange(this.api.events, this.refreshBodyState);
     this.refreshBodyState.cancel();
     this._element.removeEventListener('keydown', this.handleKeyDown);
     this.stopFollowingPersonalOpen();
@@ -542,7 +543,7 @@ export class Header implements BlockTool {
       this._bodyPlaceholderElement?.removeEventListener('click', this.handleBodyPlaceholderClick);
 
       if (!wasReadOnly) {
-        this.api.events.off('block changed', this.handleBlockChanged);
+        offBlockListChange(this.api.events, this.refreshBodyState);
         this.refreshBodyState.cancel();
       }
 
@@ -561,7 +562,7 @@ export class Header implements BlockTool {
       this._bodyPlaceholderElement?.addEventListener('click', this.handleBodyPlaceholderClick);
 
       if (wasReadOnly && this._data.isToggleable) {
-        this.api.events.on('block changed', this.handleBlockChanged);
+        onBlockListChange(this.api.events, this.refreshBodyState);
       }
 
       const translatedName = this.api.i18n.t(this.currentLevel.nameKey);
@@ -1288,36 +1289,8 @@ export class Header implements BlockTool {
     this._bodyPlaceholderElement?.classList.add('hidden');
   };
 
-  /**
-   * Handle 'block changed' events to refresh body placeholder visibility.
-   */
   /** Once per batch, before paint: deleting many blocks reports each one to every toggle. */
   private readonly refreshBodyState = oncePerTask(() => this.updateBodyPlaceholderVisibility());
-
-  private handleBlockChanged = (data: unknown): void => {
-    if (!this.isBlockChangedPayload(data)) {
-      return;
-    }
-
-    if (data.event.type === 'block-removed' || data.event.type === 'block-added') {
-      this.refreshBodyState();
-    }
-  };
-
-  /**
-   * Type guard for block changed payload.
-   */
-  private isBlockChangedPayload(data: unknown): data is { event: { type: string } } {
-    return (
-      typeof data === 'object' &&
-      data !== null &&
-      'event' in data &&
-      typeof (data).event === 'object' &&
-      (data).event !== null &&
-      'type' in (data as { event: { type: unknown } }).event &&
-      typeof (data as { event: { type: unknown } }).event.type === 'string'
-    );
-  }
 
   /**
    * Map a level the config does not allow to the nearest allowed one, the

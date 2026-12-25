@@ -37,6 +37,7 @@ import { isTitleToggleClick, renderToggleItem, updateArrowState, updateChildrenV
 import { handleToggleEnter, handleToggleBackspace } from './toggle-keyboard';
 import type { ToggleItemData, ToggleItemConfig } from './types';
 import { overrideStatic } from '../../components/utils/override-static';
+import { offBlockListChange, onBlockListChange } from '../block-list-changes';
 import { TOGGLE_READ_ONLY_TITLE_CLASS } from '../../shared/tool-classes/toggle';
 
 export class ToggleItem implements BlockTool {
@@ -78,7 +79,7 @@ export class ToggleItem implements BlockTool {
     this._isOpen = this.readPersonalOpen();
 
     if (!readOnly) {
-      this.api.events.on('block changed', this.handleBlockChanged);
+      onBlockListChange(this.api.events, this.refreshBodyState);
     }
   }
 
@@ -345,10 +346,10 @@ export class ToggleItem implements BlockTool {
 
     // Manage block changed event subscription
     if (state && !wasReadOnly) {
-      this.api.events.off('block changed', this.handleBlockChanged);
+      offBlockListChange(this.api.events, this.refreshBodyState);
       this.refreshBodyState.cancel();
     } else if (!state && wasReadOnly) {
-      this.api.events.on('block changed', this.handleBlockChanged);
+      onBlockListChange(this.api.events, this.refreshBodyState);
     }
 
     // Update body placeholder visibility (hidden in read-only mode)
@@ -356,7 +357,7 @@ export class ToggleItem implements BlockTool {
   }
 
   public removed(): void {
-    this.api.events.off('block changed', this.handleBlockChanged);
+    offBlockListChange(this.api.events, this.refreshBodyState);
     this.refreshBodyState.cancel();
     this.stopFollowingPersonalOpen();
   }
@@ -389,28 +390,6 @@ export class ToggleItem implements BlockTool {
 
   /** Once per batch, before paint: deleting many blocks reports each one to every toggle. */
   private readonly refreshBodyState = oncePerTask(() => this.updateBodyPlaceholderVisibility());
-
-  private handleBlockChanged = (data: unknown): void => {
-    if (!this.isBlockChangedPayload(data)) {
-      return;
-    }
-
-    if (data.event.type === 'block-removed' || data.event.type === 'block-added') {
-      this.refreshBodyState();
-    }
-  };
-
-  private isBlockChangedPayload(data: unknown): data is { event: { type: string } } {
-    return (
-      typeof data === 'object' &&
-      data !== null &&
-      'event' in data &&
-      typeof (data).event === 'object' &&
-      (data).event !== null &&
-      'type' in (data as { event: { type: unknown } }).event &&
-      typeof (data as { event: { type: unknown } }).event.type === 'string'
-    );
-  }
 
   private getContentElement(): HTMLElement | null {
     return this._contentElement;

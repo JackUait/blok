@@ -46,6 +46,13 @@ describe('EventsAPI', () => {
     expect(offSpy).toHaveBeenCalledWith(BlockChanged, handler);
   });
 
+  it('gives every tool of an editor the same object, so tools can share a listener', () => {
+    const { eventsApi } = createEventsApi();
+
+    expect(eventsApi.methods).toBe(eventsApi.methods);
+    expect(eventsApi.methods).not.toBe(createEventsApi().eventsApi.methods);
+  });
+
   it('subscribes to events via dispatcher on()', () => {
     const { eventsApi, eventsDispatcher } = createEventsApi();
     const dispatcherSpy = vi.spyOn(eventsDispatcher, 'on');

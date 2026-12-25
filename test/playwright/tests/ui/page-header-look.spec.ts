@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { gotoTestPage } from '../helpers/shared-page';
+import { PHONE } from '../helpers/touch';
 
 const COVER = { type: 'gallery', id: 'blue' };
 const ICON = { type: 'emoji', value: '🌿' };
@@ -135,3 +136,180 @@ for (const [width, size] of [[360, '28px'], [430, '28px'], [650, '28px'], [1400,
     await expect(page.getByTestId('page-header-title')).toHaveCSS('font-size', size);
   });
 }
+
+interface RowCase {
+  data?: Record<string, unknown>;
+  style?: { contentAlign: 'left' | 'center' | 'right' };
+  rtl?: boolean;
+  readOnly?: boolean;
+  /** Buttons the page's first block puts in the row. */
+  actions?: string[];
+  width?: number;
+}
+
+/** A page whose first block adds its own buttons to the row over the title. */
+const openWithActions = async (page: Page, { data = { icon: ICON }, style, rtl = false, readOnly = false, actions = ['note'], width = 1400 }: RowCase): Promise<void> => {
+  await page.setViewportSize({ width, height: 900 });
+  await gotoTestPage(page);
+  await page.waitForFunction(() => typeof window.Blok === 'function');
+  await page.evaluate(async (given) => {
+    const holder = document.createElement('div');
+
+    holder.id = 'page-header-look';
+    document.body.replaceChildren(holder);
+
+    class Host {
+      public static get isReadOnlySupported(): boolean {
+        return true;
+      }
+
+      public render(): HTMLElement {
+        return document.createElement('div');
+      }
+
+      public save(): Record<string, never> {
+        return {};
+      }
+
+      public pageHeaderActions(): Array<{ name: string; label: string; onActivate: () => void }> {
+        return given.actions.map((name) => ({ name, label: `Add ${name}`, onActivate: () => undefined }));
+      }
+    }
+    const config = {
+      holder,
+      pageTitle: { cover: true },
+      readOnly: given.readOnly,
+      tools: { host: Host },
+      ...(given.style === undefined ? {} : { style: given.style }),
+      ...(given.rtl ? { i18n: { direction: 'rtl' as const } } : {}),
+      data: { title: 'Plans', ...given.data, blocks: [{ type: 'host', data: {} }] },
+    };
+
+    await new window.Blok(config).isReady;
+  }, { data, style, rtl, readOnly, actions });
+};
+
+/** Boxes of the parts, from the start edge of the title's text: left to right, or right to left. */
+const rowParts = (page: Page): Promise<{ pictureEnd: number; tools: Array<{ top: number; bottom: number; start: number; opacity: string }>; titleTop: number; titleMiddle: number; scrolls: boolean }> => page.evaluate(() => {
+  const title = document.querySelector('[data-blok-testid="page-header-title"]');
+  const icon = document.querySelector('[data-blok-testid="page-header-icon"]');
+
+  if (title === null) {
+    throw new Error('no title');
+  }
+  const rtl = getComputedStyle(title).direction === 'rtl';
+  const range = document.createRange();
+
+  range.selectNodeContents(title);
+  const text = range.getBoundingClientRect();
+  const iconBox = icon?.getBoundingClientRect();
+  const room = icon === null || iconBox === undefined ? 0 : (iconBox.height - parseFloat(getComputedStyle(icon).fontSize)) / 2;
+  const titleBox = title.getBoundingClientRect();
+
+  return {
+    pictureEnd: iconBox === undefined ? NaN : iconBox.bottom - room,
+    tools: Array.from(document.querySelectorAll('[data-blok-testid="page-header-add-cover"], [data-blok-page-header-action]'))
+      .filter((tool) => tool.getClientRects().length > 0)
+      .map((tool) => {
+        const box = tool.getBoundingClientRect();
+        const padding = parseFloat(getComputedStyle(tool).paddingInlineStart);
+
+        return {
+          top: box.top,
+          bottom: box.bottom,
+          start: rtl ? text.right - (box.right - padding) : box.left + padding - text.left,
+          opacity: getComputedStyle(tool).opacity,
+        };
+      }),
+    titleTop: titleBox.top,
+    titleMiddle: (titleBox.top + titleBox.bottom) / 2,
+    scrolls: document.documentElement.scrollWidth > window.innerWidth,
+  };
+});
+
+const rows: Array<[string, RowCase]> = [
+  ['at the left', {}],
+  ['under a cover', { data: { icon: ICON, cover: COVER } }],
+  ['in the centre', { style: { contentAlign: 'center' } }],
+  ['at the right', { style: { contentAlign: 'right' } }],
+  ['right to left', { rtl: true }],
+  ['right to left, at the right', { rtl: true, style: { contentAlign: 'right' } }],
+  ['at 390', { width: 390 }],
+];
+
+for (const [name, given] of rows) {
+  test(`the buttons share one row under the icon, from the start of the text: ${name}`, async ({ page }) => {
+    await openWithActions(page, given);
+    const at = await rowParts(page);
+    const [first, ...others] = at.tools;
+
+    // Add cover goes once there is a cover.
+    expect(others).toHaveLength(given.data === undefined ? 1 : 0);
+    expect(first.top - at.pictureEnd).toBeCloseTo(8, 0);
+    expect(at.titleTop - first.bottom).toBeCloseTo(4, 0);
+    expect(first.start).toBeCloseTo(0, 0);
+    expect(others.map((tool) => tool.top - first.top)).toEqual(others.map(() => 0));
+    expect(at.scrolls).toBe(false);
+  });
+}
+
+test('buttons that do not fit at 320 go on under each other, off the icon and the title', async ({ page }) => {
+  await openWithActions(page, { width: 320, actions: ['a longer note', 'a description'] });
+  const at = await rowParts(page);
+
+  expect(at.tools).toHaveLength(3);
+  expect(Math.min(...at.tools.map((tool) => tool.top)) - at.pictureEnd).toBeCloseTo(8, 0);
+  expect(at.titleTop - Math.max(...at.tools.map((tool) => tool.bottom))).toBeCloseTo(4, 0);
+  expect(at.scrolls).toBe(false);
+});
+
+for (const [name, given] of [
+  ['read only', { readOnly: true }],
+  ['read only, with a cover', { readOnly: true, data: { icon: ICON, cover: COVER } }],
+  ['with a cover and no button of the page', { actions: [], data: { icon: ICON, cover: COVER } }],
+] satisfies Array<[string, RowCase]>) {
+  test(`no empty row stays under the icon: ${name}`, async ({ page }) => {
+    await openWithActions(page, given);
+    const at = await rowParts(page);
+
+    expect(at.tools).toHaveLength(0);
+    expect(at.titleTop - at.pictureEnd).toBeCloseTo(12, 0);
+  });
+}
+
+test('the page does not move when the buttons under the icon show', async ({ page }) => {
+  await openWithActions(page, {});
+  const before = await rowParts(page);
+
+  expect(before.tools.map((tool) => tool.opacity)).toEqual(['0', '0']);
+  await page.getByTestId('page-header-title').hover();
+  await expect(page.getByTestId('page-header-add-cover')).toHaveCSS('opacity', '1');
+  await expect(page.locator('[data-blok-page-header-action="note"]')).toHaveCSS('opacity', '1');
+  const after = await rowParts(page);
+
+  expect({ ...after, tools: after.tools.map((tool) => tool.top) }).toEqual({ ...before, tools: before.tools.map((tool) => tool.top) });
+});
+
+test('Tab goes from the icon to its buttons and on to the title', async ({ page }) => {
+  await openWithActions(page, {});
+  await page.getByTestId('page-header-icon').focus();
+  await page.keyboard.press('Tab');
+  await expect(page.getByTestId('page-header-add-cover')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('[data-blok-page-header-action="note"]')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByTestId('page-header-title')).toBeFocused();
+});
+
+test.describe('by touch', () => {
+  test.use(PHONE);
+
+  test('the buttons under the icon always show, and a tap over them stays off the title', async ({ page }) => {
+    await openWithActions(page, { width: 390 });
+    const at = await rowParts(page);
+
+    expect(at.tools.map((tool) => tool.opacity)).toEqual(['1', '1']);
+    expect(at.tools[0].top - at.pictureEnd).toBeCloseTo(8, 0);
+    expect(at.titleTop - at.tools[0].bottom).toBeCloseTo(4, 0);
+  });
+});

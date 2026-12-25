@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { BoldNormalizationPass } from '../../../../../src/components/inline-tools/services/bold-normalization-pass';
 
 describe('BoldNormalizationPass', () => {
@@ -409,5 +409,26 @@ describe('BoldNormalizationPass', () => {
       expect(() => pass.run(container)).not.toThrow();
       expect(container.querySelectorAll('strong')).toHaveLength(0);
     });
+  });
+
+  it('does not visit the rest of a long document to find its bold tags', () => {
+    const host = document.createElement('div');
+
+    host.innerHTML = `${'<p>line</p>'.repeat(50)}<p><b>one<b>two</b></b><strong>three</strong><strong></strong></p>`;
+    document.body.appendChild(host);
+
+    const walked = vi.spyOn(TreeWalker.prototype, 'nextNode');
+
+    new BoldNormalizationPass({ normalizeWhitespace: false }).run(host);
+
+    const visits = walked.mock.calls.length;
+
+    walked.mockRestore();
+    host.remove();
+
+    expect(visits).toBe(0);
+    expect(host.querySelector('b')).toBeNull();
+    expect(host.lastElementChild?.textContent).toBe('onetwothree');
+    expect(host.querySelectorAll('strong:empty')).toHaveLength(0);
   });
 });

@@ -38,6 +38,8 @@ describe('TableCellBlocks — signalling a table data change on cell-block remov
   afterEach(() => vi.restoreAllMocks());
 
   const setup = (): {
+    instance: TableCellBlocks;
+    deleteBlock: ReturnType<typeof vi.fn>;
     handler: (data: unknown) => void;
     dispatchChange: ReturnType<typeof vi.fn>;
     destroy: () => void;
@@ -62,10 +64,13 @@ describe('TableCellBlocks — signalling a table data change on cell-block remov
 
     const eventsApi = { on: vi.fn(), off: vi.fn() };
     const dispatchChange = vi.fn();
+    const deleteBlock = vi.fn(() => Promise.resolve());
     const api = {
       blocks: {
         insert: vi.fn(),
-        getBlockIndex: vi.fn(() => undefined),
+        delete: deleteBlock,
+        getChildren: vi.fn(() => []),
+        getBlockIndex: vi.fn((id: string) => /^c\d+$/.test(id) ? Number(id.slice(1)) : undefined),
         getBlockByIndex: vi.fn(() => undefined),
         getCurrentBlockIndex: vi.fn().mockReturnValue(-1),
         getBlocksCount: vi.fn().mockReturnValue(2),
@@ -90,6 +95,8 @@ describe('TableCellBlocks — signalling a table data change on cell-block remov
     });
 
     return {
+      instance,
+      deleteBlock,
       handler: blockChangedHandler(eventsApi.on),
       dispatchChange,
       destroy: () => instance.destroy(),
@@ -116,6 +123,27 @@ describe('TableCellBlocks — signalling a table data change on cell-block remov
       event: { type: 'block-moved', detail: { target: { id: 'cell-block', holder: document.createElement('div') } } },
     });
 
+    expect(dispatchChange).toHaveBeenCalledTimes(1);
+
+    await Promise.resolve();
+    destroy();
+  });
+
+  // Each signal makes the table look through all its cells.
+  it('dispatches one table change when many cell blocks go together', async () => {
+    const { instance, deleteBlock, handler, dispatchChange, destroy } = setup();
+
+    deleteBlock.mockImplementation(() => {
+      handler({
+        event: { type: 'block-removed', detail: { target: { id: 'cell-block', holder: document.createElement('div') }, index: 1 } },
+      });
+
+      return Promise.resolve();
+    });
+
+    instance.deleteBlocks(['c1', 'c2', 'c3']);
+
+    expect(deleteBlock).toHaveBeenCalledTimes(3);
     expect(dispatchChange).toHaveBeenCalledTimes(1);
 
     await Promise.resolve();

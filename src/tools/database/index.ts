@@ -609,12 +609,17 @@ const unknownKeys = (data: DatabaseData | undefined): Record<string, unknown> =>
  * DatabaseBackendSync (adapter), and a DatabaseTabBar for view switching.
  */
 /** A row block's creation and edit metadata, without absent fields. */
-const rowMetaOf = (child: BlockAPI): DatabaseRowMeta => ({
-  ...(typeof child.createdAt === 'number' ? { createdAt: child.createdAt } : {}),
-  ...(typeof child.createdBy === 'string' ? { createdBy: child.createdBy } : {}),
-  ...(typeof child.lastEditedAt === 'number' ? { lastEditedAt: child.lastEditedAt } : {}),
-  ...(typeof child.lastEditedBy === 'string' ? { lastEditedBy: child.lastEditedBy } : {}),
-});
+const rowMetaOf = (child: BlockAPI): DatabaseRowMeta => {
+  // Each getter asks the shared document, so read it once.
+  const { createdAt, createdBy, lastEditedAt, lastEditedBy } = child;
+
+  return {
+    ...(typeof createdAt === 'number' ? { createdAt } : {}),
+    ...(typeof createdBy === 'string' ? { createdBy } : {}),
+    ...(typeof lastEditedAt === 'number' ? { lastEditedAt } : {}),
+    ...(typeof lastEditedBy === 'string' ? { lastEditedBy } : {}),
+  };
+};
 
 /** An anonymous answer's metadata: no author ids, even ones an older save left behind. */
 const anonymousRowMeta = ({ createdBy: _createdBy, lastEditedBy: _lastEditedBy, ...meta }: DatabaseRowMeta): DatabaseRowMeta =>

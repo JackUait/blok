@@ -1,5 +1,5 @@
 import { INDENT_UNIT } from './constants';
-import { positionIn, textRuns } from './line-geometry';
+import { positionIn, textOffset, textPosition, textRuns } from './line-geometry';
 
 /**
  * Handle keydown events inside the code block.
@@ -52,8 +52,8 @@ function insertNewline(codeElement: HTMLElement): void {
 
   const range = selection.getRangeAt(0);
 
-  const startOffset = computeCaretOffset(codeElement, range.startContainer, range.startOffset);
-  const endOffset = computeCaretOffset(codeElement, range.endContainer, range.endOffset);
+  const startOffset = textOffset(codeElement, range.startContainer, range.startOffset);
+  const endOffset = textOffset(codeElement, range.endContainer, range.endOffset);
 
   const text = codeElement.textContent ?? '';
   const before = text.substring(0, startOffset);
@@ -103,15 +103,6 @@ function computeNewlineInsertion(opts: {
     inserted: `\n${indent}`,
     caretDelta: 1 + indent.length,
   };
-}
-
-function computeCaretOffset(root: HTMLElement, container: Node, offset: number): number {
-  const range = document.createRange();
-
-  range.selectNodeContents(root);
-  range.setEnd(container, offset);
-
-  return range.toString().length;
 }
 
 function insertTab(): void {
@@ -211,7 +202,7 @@ function replaceText(codeElement: HTMLElement, start: number, end: number, inser
 
 function restoreCaretOffset(element: HTMLElement, offset: number): void {
   const selection = window.getSelection();
-  const position = positionIn(textRuns(element), offset);
+  const position = textPosition(element, offset);
 
   if (!selection || !position) return;
 

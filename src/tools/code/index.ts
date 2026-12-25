@@ -17,7 +17,7 @@ import type { CodeData } from '../../../types/tools/code';
 import { IconCodeBlock20, IconCheck20, IconCopy20, IconWand20 } from '../../components/icons';
 import { buildCodeDOM, setActiveViewMode, setBreadcrumb, setFilenameDisplay } from './dom-builder';
 import { codeBreadcrumb } from './breadcrumb';
-import { caretLineIndex, measureLineRows, rowHeight } from './line-geometry';
+import { caretLineIndex, LineRowMeter, rowHeight, textPosition } from './line-geometry';
 import type { CodeDOMRefs } from './dom-builder';
 import { handleCodeKeydown } from './code-keyboard';
 import { PopoverDesktop } from '../../components/utils/popover';
@@ -54,6 +54,7 @@ import type { CodeViewMode } from './constants';
 import { renderLatex } from '../../shared/katex';
 import { renderMermaid } from './mermaid-loader';
 import { tokenizePrism, isHighlightable } from './prism-loader';
+import { LineGroups } from './line-groups';
 import { applyPrismHighlight } from './prism-applier';
 import { releasePrismStyles, retainPrismStyles } from './prism-users';
 import {
@@ -73,31 +74,10 @@ import { menuWidthPx } from '../../components/utils/popover/menu-width';
 
 const COPIED_FEEDBACK_DURATION = 1500;
 
-/**
- * Walk text nodes under root to resolve a flat character offset into a
- * (node, offset) pair usable with Range. Recurses instead of mutating locals.
- */
-function findTextPosition(root: Node, targetOffset: number): { node: Node; offset: number } {
-  const doc = root.ownerDocument ?? document;
-  const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  const step = (consumed: number): { node: Node; offset: number } => {
-    const next = walker.nextNode() as Text | null;
-
-    if (!next) {
-      return { node: root, offset: 0 };
-    }
-
-    const len = next.nodeValue?.length ?? 0;
-
-    if (consumed + len >= targetOffset) {
-      return { node: next, offset: targetOffset - consumed };
-    }
-
-    return step(consumed + len);
-  };
-
-  return step(0);
-}
+/** What `key` says for a key that begins a composed word or an accent. */
+const COMPOSING_KEYS = new Set(['Process', 'Dead', 'Unidentified']);
+/** Keys that can remove or add a line break. */
+const JOINING_KEYS = new Set(['Enter', 'Tab', 'Backspace', 'Delete']);
 
 export class CodeTool implements BlockTool {
   public static get 'blok.runtimePartsOwner'(): string {
@@ -128,6 +108,9 @@ export class CodeTool implements BlockTool {
   private _highlightRafId: number | null = null;
   private _detectedLanguage: string | null = null;
   private _detectionTimeoutId: ReturnType<typeof setTimeout> | null = null;
+  private _detectionRun = 0;
+  private _lineGroups: { of: HTMLElement; groups: LineGroups } | null = null;
+  private readonly _lineRowMeter = new LineRowMeter();
   private _highlightCleanup: (() => void) | null = null;
   private _highlightedLang: string | null = null;
   private _lineRows: number[] = [];
@@ -250,7 +233,17 @@ export class CodeTool implements BlockTool {
         this.focusLineEnd(idx);
       });
 
+      dom.codeElement.addEventListener('beforeinput', (event) => this.lineGroups?.beforeInput(event));
+
       dom.codeElement.addEventListener('keydown', (event: KeyboardEvent) => {
+        const isText = event.key.length === 1 || COMPOSING_KEYS.has(event.key);
+
+        // A composed word replaces the selection, and nothing may move once it has begun.
+        // Safari picks what Backspace and Delete remove before `beforeinput`.
+        if (JOINING_KEYS.has(event.key) || (isText && !event.metaKey && !event.ctrlKey)) {
+          this.lineGroups?.joinAtSelection(isText);
+        }
+
         const handled = handleCodeKeydown(event, dom.codeElement, () => this.exitBlock());
 
         if (handled) {
@@ -1071,7 +1064,7 @@ export class CodeTool implements BlockTool {
       return;
     }
 
-    const rows = measureLineRows(this._dom.codeElement);
+    const rows = this._lineRowMeter.measure(this._dom.codeElement);
     const changed = rows.length !== this._lineRows.length || rows.some((r, i) => r !== this._lineRows[i]);
     const row = rowHeight(this._dom.codeElement);
 
@@ -1204,6 +1197,19 @@ export class CodeTool implements BlockTool {
     sel.addRange(fixed);
   }
 
+  private get lineGroups(): LineGroups | null {
+    const code = this._dom?.codeElement;
+
+    if (!code) {
+      return null;
+    }
+    if (this._lineGroups?.of !== code) {
+      this._lineGroups = { of: code, groups: new LineGroups(code) };
+    }
+
+    return this._lineGroups.groups;
+  }
+
   private scheduleHighlight(): void {
     if (this._highlightRafId !== null) {
       return;
@@ -1220,11 +1226,17 @@ export class CodeTool implements BlockTool {
       clearTimeout(this._detectionTimeoutId);
     }
 
+    this._detectionRun++;
+
+    const run = this._detectionRun;
+    // A newer edit has its own detection on the way.
+    const isStale = (): boolean => run !== this._detectionRun || this._dom === null;
+
     this._detectionTimeoutId = setTimeout(() => {
       this._detectionTimeoutId = null;
       const code = this._dom?.codeElement.textContent ?? '';
-      void detectLanguage(code).then((detected) => {
-        if (detected === this._detectedLanguage) {
+      void detectLanguage(code, isStale).then((detected) => {
+        if (isStale() || detected === this._detectedLanguage) {
           return;
         }
         this._detectedLanguage = detected;
@@ -1260,7 +1272,7 @@ export class CodeTool implements BlockTool {
     }
 
     retainPrismStyles(this);
-    this._highlightCleanup = applyPrismHighlight(this._dom.codeElement, html, lang);
+    this._highlightCleanup = applyPrismHighlight(this._dom.codeElement, html, lang, (next) => this.lineGroups?.write(next));
     this._highlightedLang = lang;
 
     // applyPrismHighlight rewrites innerHTML, dropping the trailing <br>
@@ -1302,7 +1314,7 @@ export class CodeTool implements BlockTool {
       return;
     }
 
-    const position = findTextPosition(codeEl, offset);
+    const position = textPosition(codeEl, offset) ?? { node: codeEl, offset: 0 };
     const range = codeEl.ownerDocument.createRange();
 
     range.setStart(position.node, position.offset);
@@ -1327,7 +1339,7 @@ export class CodeTool implements BlockTool {
       .slice(0, clamped)
       .reduce((acc, line) => acc + line.length + 1, 0) + lines[clamped].length;
 
-    const position = findTextPosition(codeEl, targetOffset);
+    const position = textPosition(codeEl, targetOffset) ?? { node: codeEl, offset: 0 };
     const range = codeEl.ownerDocument.createRange();
 
     range.setStart(position.node, position.offset);

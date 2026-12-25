@@ -149,7 +149,29 @@ describe('block drop line follows Notion', () => {
   });
 
   it('the cursor reads grabbing everywhere in the editor while a block is dragged', () => {
-    expect(declOf(main, '[data-blok-interface][data-blok-dragging="true"] *', 'cursor')).toBe('grabbing !important');
     expect(declOf(main, '[data-blok-interface][data-blok-dragging="true"]', 'cursor')).toBe('grabbing !important');
+    expect(declOf(main, '[data-blok-drag-cursor]', 'cursor')).toBe('grabbing !important');
+    expect(declOf(main, '[data-blok-drag-cursor] *', 'cursor')).toBe('grabbing !important');
+  });
+
+  // Moving a selected block makes the browser recheck whatever this rule names in every later block.
+  it('joined corners of selected cell lines name the selected content only', () => {
+    const joined: string[] = [];
+
+    read('src/styles/tables.css').walkRules((rule) => {
+      joined.push(...rule.selectors.filter((selector) => selector.includes('+ [data-blok-selected="true"]')));
+    });
+    expect(joined).toHaveLength(2);
+    joined.forEach((selector) => expect(selector.endsWith('> [data-blok-plate="in"]')).toBe(true));
+  });
+
+  it('no drag rule covers every element of the editor: that restyles the whole document', () => {
+    const everything: string[] = [];
+
+    main.walkRules((rule) => {
+      everything.push(...rule.selectors.filter((selector) => selector.includes('[data-blok-dragging="true"]') && selector.includes('*')));
+    });
+    expect(everything).toEqual([]);
+    expect(declOf(main, '[data-blok-interface][data-blok-dragging="true"] [data-blok-element]:not([data-blok-drag-cursor])', 'cursor')).toBe('auto');
   });
 });

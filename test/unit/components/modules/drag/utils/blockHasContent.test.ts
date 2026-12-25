@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { blockHasContent, type ContentBlock } from '../../../../../../src/components/modules/drag/utils/blockHasContent';
+import { registerBlockArray } from '../../../../../../src/components/utils/block-structure';
 
 /** A block whose holder holds one editable with `text`, or no editable at all. */
 const makeBlock = (id: string, options: { text?: string; parentId?: string; isEmpty?: boolean; holder?: HTMLDivElement } = {}): ContentBlock => {
@@ -77,5 +78,32 @@ describe('blockHasContent', () => {
     toggle.holder.appendChild(child.holder);
 
     expect(blockHasContent(toggle, [ toggle, child ])).toBe(true);
+  });
+
+  it('finds the children without asking every block, once it knows the array', () => {
+    const asked = { count: 0 };
+    const blocks = Array.from({ length: 40 }, (_, index) => {
+      const holder = document.createElement('div');
+
+      holder.innerHTML = '<div contenteditable="true"></div>';
+
+      return {
+        id: `b${index}`,
+        get parentId(): string | null {
+          asked.count++;
+
+          return index === 1 ? 'b0' : null;
+        },
+        holder,
+        isEmpty: index !== 1,
+      };
+    });
+
+    registerBlockArray(blocks);
+    expect(blockHasContent(blocks[0], blocks)).toBe(true);
+    asked.count = 0;
+    expect(blockHasContent(blocks[0], blocks)).toBe(true);
+    expect(blockHasContent(blocks[2], blocks)).toBe(false);
+    expect(asked.count).toBe(0);
   });
 });

@@ -989,7 +989,13 @@ export class BlockManager extends Module {
     const placedById = new Map([...underExistingParents].map(([block, placement]) => [block.id, placement]));
     const contentById = new Map(blockDataArray.map((blockData) => [blockData.id, blockData.content ?? []]));
     const written = new Set<string>();
-    const previous = { root: lastChildBefore({ blocks: this.blocks, getBlockById: (id) => this.getBlockById(id) }, null, index) };
+    const previous: { root?: string | null } = {};
+    // Asked only for a root block: from inside a long table it walks back over every cell.
+    const previousRoot = (): string | null => {
+      previous.root ??= lastChildBefore({ blocks: this.blocks, getBlockById: (id) => this.getBlockById(id) }, null, index);
+
+      return previous.root;
+    };
 
     const placementOf = (blockData: OutputBlockData, id: string): TreePlacement => {
       const placed = placedById.get(id);
@@ -999,7 +1005,7 @@ export class BlockManager extends Module {
       }
 
       if (blockData.parent === undefined || blockData.parent === null) {
-        return { parentId: null, afterId: previous.root };
+        return { parentId: null, afterId: previousRoot() };
       }
 
       const siblings = contentById.get(blockData.parent) ?? [];

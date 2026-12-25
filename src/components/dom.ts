@@ -404,28 +404,21 @@ export class Dom {
   }
 
   /**
-   * breadth-first search (BFS)
-   * {@link https://en.wikipedia.org/wiki/Breadth-first_search}
-   * @description Pushes to stack all DOM leafs and checks for emptiness
+   * Checks every leaf of a tree for emptiness, up to the first one with content.
    * @param {Node} node - node to check
    * @param {string} [ignoreChars] - char or substring to treat as empty
    * @returns {boolean}
    */
   public static isEmpty(node: Node, ignoreChars?: string): boolean {
-    const treeWalker = [ node ];
+    if (this.isLeaf(node)) {
+      return this.isNodeEmpty(node, ignoreChars);
+    }
 
-    while (treeWalker.length > 0) {
-      const currentNode = treeWalker.shift();
-
-      if (!currentNode) {
-        continue;
-      }
-
-      if (this.isLeaf(currentNode) && !this.isNodeEmpty(currentNode, ignoreChars)) {
+    // Stops early: this runs after every letter, and highlighted code is tens of thousands of elements.
+    for (const child of node.childNodes) {
+      if (!this.isEmpty(child, ignoreChars)) {
         return false;
       }
-
-      treeWalker.push(...Array.from(currentNode.childNodes));
     }
 
     return true;
@@ -513,7 +506,9 @@ export class Dom {
   public static containsOnlyInlineElements(data: string | HTMLElement): boolean {
     const wrapper = isString(data) ? parseUntrustedHtml(data) : data;
 
-    return wrapper.querySelector(Dom.blockElements.join(',')) === null;
+    // Highlighted code is tens of thousands of spans, and this runs after every letter.
+    return wrapper.querySelector(':not(span, br)') === null
+      || wrapper.querySelector(Dom.blockElements.join(',')) === null;
   }
 
   /**
@@ -752,5 +747,10 @@ export const calculateBaseline = (element: Element): number => {
  * @param element - The element to toggle the [data-blok-empty] attribute on
  */
 export const toggleEmptyMark = (element: HTMLElement): void => {
-  element.setAttribute('data-blok-empty', Dom.isEmpty(element) ? 'true' : 'false');
+  const mark = Dom.isEmpty(element) ? 'true' : 'false';
+
+  // A table marks every cell on each change, and each write is a record the editor's observer walks.
+  if (element.getAttribute('data-blok-empty') !== mark) {
+    element.setAttribute('data-blok-empty', mark);
+  }
 };

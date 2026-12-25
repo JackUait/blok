@@ -42,6 +42,8 @@ export class StructureWatch {
   /** Transactions whose changes are not counted yet: nothing is remembered. */
   private readonly open = new Set<Y.Transaction>();
   private treeOrder: TreeOrder | null = null;
+  /** The order as read while a transaction was open, and how much was written by then. */
+  private midway: { written: string; order: TreeOrder } | null = null;
   private snapshot: StructuralSnapshot | null = null;
   private checked = false;
 
@@ -52,10 +54,12 @@ export class StructureWatch {
   ) {
     doc.on('beforeTransaction', (transaction) => {
       this.open.add(transaction);
+      this.midway = null;
     });
     // Before any observer runs, so an observer never reads an old answer.
     doc.on('beforeObserverCalls', (transaction) => {
       this.open.delete(transaction);
+      this.midway = null;
       if (Array.from(transaction.changed).some(([type, keys]) => this.isStructural(type, keys)) && !this.grow(transaction)) {
         this.treeOrder = null;
         this.snapshot = null;
@@ -75,11 +79,37 @@ export class StructureWatch {
    */
   public keepOrder(compute: () => TreeOrder): TreeOrder {
     if (this.open.size > 0) {
-      return compute();
+      return this.keepMidway(compute);
     }
     this.treeOrder ??= compute();
 
     return this.treeOrder;
+  }
+
+  private keepMidway(compute: () => TreeOrder): TreeOrder {
+    const written = this.written();
+
+    if (this.midway?.written === written) {
+      return this.midway.order;
+    }
+
+    const order = compute();
+
+    // Read again: a reader may write.
+    this.midway = this.written() === written ? { written, order } : null;
+
+    return order;
+  }
+
+  /** Changes with every write: Yjs only ever adds items and marks items deleted. */
+  private written(): string {
+    const clients = Array.from(this.doc.store.clients.keys());
+    const added = clients.reduce((sum, client) => sum + Y.getState(this.doc.store, client), 0);
+    const deleted = Array.from(this.open)
+      .flatMap((transaction) => Array.from(transaction.deleteSet.clients.values()))
+      .reduce((sum, items) => sum + items.length, 0);
+
+    return `${added} ${deleted}`;
   }
 
   /** Same as `keepOrder`, for the order arrays. */

@@ -191,7 +191,7 @@ new Blok({
 Change them later with `editor.tokens.set()`, for example on a switch to a dark theme.\
 Every variable is in the [API reference](https://blokeditor.com/docs).
 
-Blok keeps a 56px gutter beside the text for its + and ⋮⋮ buttons. It drops the gutter when the buttons are hidden (`readOnly: { hideControls: true }`). To change it, set `--blok-editor-gutter-start` (or `--blok-editor-gutter-end`) in CSS. `style.tokens` skips these two.
+Blok keeps a 56px gutter beside the text for its + and ⋮⋮ buttons. In a window up to 650px wide it keeps 24px on both sides. It drops the gutter when the buttons are hidden (`readOnly: { hideControls: true }`). To change it, set `--blok-editor-gutter-start` (or `--blok-editor-gutter-end`) in CSS. `style.tokens` skips these two.
 
 ```css
 [data-blok-interface] {

@@ -632,6 +632,15 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   --blok-editor-gutter-end: 56px;
 }
 
+/* A phone keeps the same space on both sides: its controls sit at the end of a line, not beside the text.
+   After the two rules above, before the collapses below. */
+@media (max-width: 650px) {
+  :where([data-blok-interface]) {
+    --blok-editor-gutter-start: var(--blok-phone-gutter);
+    --blok-editor-gutter-end: var(--blok-phone-gutter);
+  }
+}
+
 /*
  * The + and drag handles ride the open block's sideways scroller (a wide table),
  * 1px per 1px scrolled. A scroll timeline runs on the compositor, in the same
@@ -1369,6 +1378,19 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 }
 [data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > :first-child h3) {
   --_blok-callout-heading-size: var(--blok-heading-3-font-size, 1.25rem);
+}
+@media (max-width: 650px) {
+  [data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > :first-child h1) {
+    --_blok-callout-heading-size: var(--blok-heading-1-font-size, var(--blok-phone-heading-1));
+  }
+
+  [data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > :first-child h2) {
+    --_blok-callout-heading-size: var(--blok-heading-2-font-size, var(--blok-phone-heading-2));
+  }
+
+  [data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > :first-child h3) {
+    --_blok-callout-heading-size: var(--blok-heading-3-font-size, var(--blok-phone-heading-3));
+  }
 }
 
 /* An empty editable gets its line only while the browser treats it as editable:

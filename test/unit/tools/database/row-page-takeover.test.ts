@@ -97,6 +97,71 @@ describe('RowPageTakeover — a full row page takes over its editor', () => {
     expect(window.location.hash).toBe('');
   });
 
+  describe('when only the width of the window changes the form', () => {
+    it('names the row in the entry that is there, and gives it back without a step', () => {
+      const { wrapper } = buildPage();
+      const back = vi.spyOn(history, 'back');
+      const entries = history.length;
+      const takeover = new RowPageTakeover(wrapper);
+
+      takeover.enter('r1', { resized: true });
+      expect(window.location.hash).toBe('#r1?full');
+      takeover.suspend();
+
+      expect(window.location.hash).toBe('');
+      expect(history.length).toBe(entries);
+      expect(back).not.toHaveBeenCalled();
+    });
+
+    it('keeps the entry of a page opened full, and drops it when the page closes', () => {
+      const { wrapper, header } = buildPage();
+      const back = vi.spyOn(history, 'back').mockImplementation(() => undefined);
+      const takeover = new RowPageTakeover(wrapper);
+
+      takeover.enter('r1');
+      const entries = history.length;
+
+      takeover.suspend();
+      expect(header.hidden).toBe(false);
+      expect(window.location.hash).toBe('');
+      takeover.enter('r1', { resized: true });
+      expect(window.location.hash).toBe('#r1?full');
+      takeover.suspend();
+      expect(history.length).toBe(entries);
+      expect(back).not.toHaveBeenCalled();
+      takeover.leave();
+      expect(back).toHaveBeenCalledTimes(1);
+    });
+
+    it('tells once that Back took the kept entry', () => {
+      const { wrapper } = buildPage();
+      const back = vi.spyOn(history, 'back');
+      const takeover = new RowPageTakeover(wrapper);
+
+      expect(takeover.tookBack()).toBe(false);
+      takeover.enter('r1');
+      takeover.suspend();
+      expect(takeover.tookBack()).toBe(true);
+      expect(takeover.tookBack()).toBe(false);
+      takeover.leave();
+      expect(back).not.toHaveBeenCalled();
+    });
+
+    it('leaves the history alone once the host added an entry of its own', () => {
+      const { wrapper } = buildPage();
+      const back = vi.spyOn(history, 'back');
+      const takeover = new RowPageTakeover(wrapper);
+
+      takeover.enter('r1');
+      takeover.suspend();
+      history.pushState(null, '', '/editor?next');
+      expect(takeover.tookBack()).toBe(false);
+      takeover.leave();
+      expect(back).not.toHaveBeenCalled();
+      expect(window.location.search).toBe('?next');
+    });
+  });
+
   it('on release (a re-render, not a close) unmarks but keeps the URL naming the row', () => {
     const { wrapper, editor } = buildPage();
     const back = vi.spyOn(history, 'back');

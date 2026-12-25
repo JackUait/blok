@@ -1663,6 +1663,11 @@ export interface DatabaseConfig {
    */
   peekPush?: number | 'all';
   /**
+   * Where a row's page opens on a phone (up to 650px wide). `'window'`: over the whole window.
+   * `'page'`: in the place of the blocks, as a full page, so your own bars stay around it. Default: `'window'`.
+   */
+  phoneRowPage?: 'window' | 'page';
+  /**
    * ⤢ "Open as full page" on an inline database: show it on the host's own
    * page. Without it, the database takes over the editor and the URL gets
    * `#<databaseId>?full`, so Back returns and a reload reopens it.

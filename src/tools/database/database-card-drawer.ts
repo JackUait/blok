@@ -4,7 +4,7 @@ import type { ToolsConfig } from '../../../types/api/tools';
 import { startListReorder } from '../../components/utils/list-reorder';
 import { restUntilPointerMoves } from './rest-after-drop';
 import { databaseEnglish } from './database-english';
-import type { DatabaseRow, DatabaseRowPages, DateReminderOffset, OpenPagesIn, PageVisibility, PropertyDefinition, PropertyType, PropertyValue, SelectOption } from './types';
+import type { DatabaseConfig, DatabaseRow, DatabaseRowPages, DateReminderOffset, OpenPagesIn, PageVisibility, PropertyDefinition, PropertyType, PropertyValue, SelectOption } from './types';
 import { bindFileNameHint, openCellEditor, renderCellValue } from './cells';
 import type { CellContext , CellEditorHandle } from './cells';
 import type { DateDisplayChange } from './cells/date-format';
@@ -374,6 +374,8 @@ export interface CardDrawerOptions {
   peekHost?: () => HTMLElement | null;
   /** How far the page beside the side peek may slide aside, in px; the rest pans. Absent: as far as it can. */
   peekPush?: () => number;
+  /** Where a page opens on a phone: over the window, or in the place of the blocks. */
+  phoneRowPage?: DatabaseConfig['phoneRowPage'];
   /**
    * "Apply to all pages" or a reset. The tool applies the edit to the model's
    * own layout, so a peer's change the drawer has not seen yet survives.
@@ -521,6 +523,9 @@ export class DatabaseCardDrawer {
   private readonly wrapper: HTMLElement;
   private readonly findPeekHost: (() => HTMLElement | null) | undefined;
   private readonly findPeekPush: (() => number) | undefined;
+  private readonly phoneMode: OpenPagesIn;
+  /** What had the focus in the database when the page opened. */
+  private opener: HTMLElement | null = null;
   private readonly pagePan = new PeekPagePan();
   /** The page the open drawer moved, so close and destroy undo that one. */
   private peekHost: HTMLElement | null = null;
@@ -665,6 +670,7 @@ export class DatabaseCardDrawer {
     this.takeover = new RowPageTakeover(options.wrapper);
     this.findPeekHost = options.peekHost;
     this.findPeekPush = options.peekPush;
+    this.phoneMode = options.phoneRowPage === 'page' ? 'full' : 'side';
     this.readOnly = options.readOnly;
     this.i18n = options.i18n;
     this.toolsConfig = options.toolsConfig;
@@ -755,6 +761,16 @@ export class DatabaseCardDrawer {
   /** How the page was asked to open: side peek, center peek or full page. */
   get openMode(): OpenPagesIn {
     return this.wanted;
+  }
+
+  /** The page stands in the place of the blocks now, whatever form was asked for. */
+  get inPlace(): boolean {
+    return this.mode === 'full';
+  }
+
+  /** On a popstate: whether Back took the entry of an open page that a wider or narrower window made a peek. */
+  tookBack(): boolean {
+    return this.takeover.tookBack();
   }
 
   open(row: DatabaseRow, mode: OpenPagesIn = this.drawer === null ? 'side' : this.wanted): void {
@@ -901,6 +917,7 @@ export class DatabaseCardDrawer {
     drawer.appendChild(this.buildPeekResizeHandle(drawer));
     this.wrapper.appendChild(drawer);
     this.drawer = drawer;
+    this.opener = document.activeElement instanceof HTMLElement && this.wrapper.contains(document.activeElement) ? document.activeElement : null;
     this.setPeekWidth(this.peekWidth);
     this.renderRegions(row);
     this.applyMode(mode);
@@ -922,6 +939,9 @@ export class DatabaseCardDrawer {
 
     this.initNestedEditor(editorHolder, row);
 
+    // On a phone every form is one page, and Escape closes it.
+    const leftByButton = (): boolean => this.mode === 'full' && !this.onPhone;
+
     this.escapeHandler = (e: KeyboardEvent): void => {
       const step = stepOf(e);
 
@@ -936,14 +956,14 @@ export class DatabaseCardDrawer {
       if (e.key === 'Escape' && this.coverReposition !== null && !isEscapeConsumed(e)) {
         e.preventDefault();
         this.coverReposition.cancel();
-        if (this.mode === 'full' || this.draft !== null) {
+        if (leftByButton() || this.draft !== null) {
           markEscapeConsumed(e);
 
           return;
         }
       }
       // A full page is left with its back button, not Escape. Customize layout is left with Cancel or Apply (research/10 §2).
-      if (e.key !== 'Escape' || this.mode === 'full' || this.draft !== null) {
+      if (e.key !== 'Escape' || leftByButton() || this.draft !== null) {
         return;
       }
 
@@ -975,7 +995,7 @@ export class DatabaseCardDrawer {
       if (isMobileScreen() !== this.onPhone) {
         // The width on a phone was clamped to its window.
         this.setPeekWidth(storedPeekWidth());
-        this.applyMode(this.wanted);
+        this.resizeForm();
       }
       this.syncDetailsDock();
     };
@@ -1041,7 +1061,8 @@ export class DatabaseCardDrawer {
 
     this.currentRowId = row.id;
     this.currentRow = row;
-    this.syncTakeover();
+    // A peek keeps the entry it may have: leaving here would step back under the open page.
+    this.syncTakeover(this.mode !== 'full');
     this.updateActiveCard(row.id);
     this.syncStepButtons();
     this.syncActionsButton();
@@ -1117,6 +1138,12 @@ export class DatabaseCardDrawer {
 
     // Only the side peek slides out; center and full page leave at once.
     if (this.drawer !== null && this.mode !== 'side') {
+      const focused = document.activeElement;
+      const rowId = this.currentRowId;
+
+      if (this.mode === 'full' && this.onPhone && rowId !== null && (focused === document.body || this.drawer.contains(focused))) {
+        this.focusRow(rowId);
+      }
       this.drawer.remove();
       this.drawer = null;
     }
@@ -1992,7 +2019,7 @@ export class DatabaseCardDrawer {
     const crumbs = this.drawer?.querySelector<HTMLElement>('[data-blok-database-peek-crumbs]');
 
     if (crumbs === null || crumbs === undefined) return;
-    crumbs.hidden = this.mode !== 'full';
+    crumbs.hidden = this.mode !== 'full' || this.onPhone;
     const database = crumbs.querySelector<HTMLElement>('[data-blok-database-peek-crumb="database"]');
     const page = crumbs.querySelector<HTMLElement>('[data-blok-database-peek-crumb="page"]');
     const title = this.drawer?.querySelector<HTMLTextAreaElement>('[data-blok-database-drawer-title]')?.value ?? '';
@@ -2372,12 +2399,12 @@ export class DatabaseCardDrawer {
    * Side: a complementary panel at the inline end, the page beside it inset.
    * Center: a modal over a backdrop, with no open animation (research/08).
    * Full: the page takes the database's place; its close button reads "Back".
-   * On a phone all three are the side panel, as wide as the window, with "Back".
+   * On a phone all three are one form with "Back": the side panel, as wide as the window, or the full page (`phoneRowPage`).
    */
-  private applyMode(wanted: OpenPagesIn): void {
+  private applyMode(wanted: OpenPagesIn, resized = false): void {
     const drawer = this.drawer;
     const phone = isMobileScreen();
-    const mode = phone ? 'side' : wanted;
+    const mode = phone ? this.phoneMode : wanted;
     const back = phone || mode === 'full';
 
     this.wanted = wanted;
@@ -2394,7 +2421,7 @@ export class DatabaseCardDrawer {
       drawer.setAttribute('aria-modal', 'true');
     }
     this.wrapper.toggleAttribute('data-blok-database-full-page', mode === 'full');
-    this.syncTakeover();
+    this.syncTakeover(resized);
 
     if (mode === 'center') {
       this.ensureBackdrop(drawer);
@@ -2452,10 +2479,52 @@ export class DatabaseCardDrawer {
     this.syncDetailsDock();
   }
 
+  /** Back to the control that opened the page, or to its row when a redraw replaced it. */
+  private focusRow(rowId: string): void {
+    if (this.opener?.isConnected === true) {
+      this.opener.focus();
+
+      return;
+    }
+    const row = Array.from(this.wrapper.querySelectorAll<HTMLElement>(`[data-row-id="${CSS.escape(rowId)}"]`))
+      .find((el) => this.drawer?.contains(el) !== true);
+
+    (row?.matches('[tabindex]') === true ? row : row?.querySelector<HTMLElement>('button, [tabindex]'))?.focus();
+  }
+
+  /** The width crossed the phone limit. A peek and a full page scroll in different boxes, so the place is carried over. */
+  private resizeForm(): void {
+    const before = this.mode;
+    const place = this.placeInView();
+
+    this.applyMode(this.wanted, true);
+    if (this.mode !== before && (this.mode === 'full' || before === 'full')) {
+      place?.scrollIntoView?.({ block: 'center' });
+    }
+  }
+
+  /** What the user looks at: the text with the caret while it is on screen, else what is in the middle. */
+  private placeInView(): Element | null {
+    const drawer = this.drawer;
+    const caret = document.activeElement instanceof HTMLTextAreaElement || document.activeElement instanceof HTMLInputElement
+      ? document.activeElement
+      : window.getSelection()?.focusNode?.parentElement ?? null;
+    const top = caret?.getBoundingClientRect().top ?? -1;
+
+    if (drawer === null) return null;
+    if (caret !== null && drawer.contains(caret) && top >= 0 && top < window.innerHeight) return caret;
+    const box = drawer.getBoundingClientRect();
+    const middle = document.elementFromPoint?.(box.left + box.width / 2, window.innerHeight / 2) ?? null;
+
+    return middle !== null && middle !== drawer && drawer.contains(middle) ? middle : null;
+  }
+
   /** A full page takes over its editor and the URL (row-page-takeover.ts); a peek gives both back. */
-  private syncTakeover(): void {
+  private syncTakeover(resized = false): void {
     if (this.mode === 'full' && this.drawer !== null && this.currentRowId !== null) {
-      this.takeover.enter(this.currentRowId);
+      this.takeover.enter(this.currentRowId, { resized });
+    } else if (resized) {
+      this.takeover.suspend();
     } else {
       this.takeover.leave();
     }
@@ -3145,7 +3214,7 @@ export class DatabaseCardDrawer {
     const toolbar = drawer.querySelector<HTMLElement>('[data-blok-database-drawer-toolbar]');
 
     drawer.style.setProperty('--_blok-peek-toolbar-size', `${toolbar?.offsetHeight ?? 0}px`);
-    if (this.mode !== 'full' || !drawer.hasAttribute('data-details-open')) {
+    if (this.mode !== 'full' || this.onPhone || !drawer.hasAttribute('data-details-open')) {
       return;
     }
     const rect = drawer.getBoundingClientRect();

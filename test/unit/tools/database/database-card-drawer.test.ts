@@ -262,6 +262,33 @@ describe('DatabaseCardDrawer', () => {
       drawer.destroy();
     });
 
+    it.each(['side', 'center', 'full'] as const)('shows a page opened as %s in the place of the blocks when the host keeps it there', (mode) => {
+      atWidth(390);
+      const options = createOptions({ phoneRowPage: 'page' });
+      const drawer = new DatabaseCardDrawer(options);
+
+      drawer.open(makeRow(), mode);
+
+      expect(shown(options.wrapper)).toEqual({ mode: 'full', close: 'Back', tools: [true] });
+      expect(options.wrapper.querySelector('[data-blok-database-drawer]')?.hasAttribute('data-blok-top-layer')).toBe(false);
+      expect(options.wrapper.querySelector('[data-blok-database-peek-backdrop]')).toBeNull();
+      expect(drawer.openMode).toBe(mode);
+      drawer.destroy();
+    });
+
+    it.each(['side', 'center', 'full'] as const)('gives a page in the place of the blocks its %s form back when the window grows', (mode) => {
+      atWidth(390);
+      const options = createOptions({ phoneRowPage: 'page' });
+      const drawer = new DatabaseCardDrawer(options);
+
+      drawer.open(makeRow(), mode);
+      atWidth(1024);
+      expect(shown(options.wrapper).mode).toBe(mode);
+      atWidth(390);
+      expect(shown(options.wrapper)).toEqual({ mode: 'full', close: 'Back', tools: [true] });
+      drawer.destroy();
+    });
+
     it('leaves the page under it where it is', () => {
       vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
         cb(0);

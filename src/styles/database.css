@@ -1342,8 +1342,9 @@
     padding-inline: var(--blok-space-3) var(--blok-space-4-5);
   }
 
-  [data-blok-database-drawer][data-peek-mode="side"] [data-blok-database-drawer-title] {
+  [data-blok-database-drawer]:is([data-peek-mode="side"], [data-peek-mode="full"]) [data-blok-database-drawer-title] {
     font-size: max(var(--blok-phone-page-title), var(--blok-touch-text));
+    line-height: 1.2;
   }
 }
 
@@ -1673,6 +1674,23 @@
 [data-blok-database-drawer][data-peek-mode="full"] [data-blok-database-drawer-page-head]:first-child:not(:has(> :is([data-blok-database-drawer-cover], [data-blok-database-drawer-icon]))) {
   margin-block-start: calc(-1 * var(--blok-space-10));
   padding-block-start: calc(2 * var(--blok-space-10));
+}
+
+/* A phone's page between the host's own bars (`phoneRowPage`): they stay over it, and the title stands near the top. */
+@media (max-width: 650px) {
+  [data-blok-database-drawer][data-peek-mode="full"] {
+    z-index: 0;
+  }
+
+  [data-blok-database-drawer][data-peek-mode="full"] [data-blok-database-drawer-page-head]:not(:has(> :is([data-blok-database-drawer-cover], [data-blok-database-drawer-icon]))) {
+    padding-block-start: 0;
+  }
+
+  /* 4 under the bar, as over the window: the content keeps 40 for a cover or an icon. */
+  [data-blok-database-drawer][data-peek-mode="full"] [data-blok-database-drawer-page-head]:first-child:not(:has(> :is([data-blok-database-drawer-cover], [data-blok-database-drawer-icon]))) {
+    margin-block-start: calc(var(--blok-space-1) - var(--blok-space-10));
+    padding-block-start: 0;
+  }
 }
 
 [data-blok-database-drawer]:is([data-peek-mode="side"], [data-peek-mode="center"]) [data-blok-database-drawer-page-head] {
@@ -5345,18 +5363,20 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   background-color: var(--blok-fill-soft-overlay);
 }
 
-/* research/09 §9, full page: a 385px column at the window's inline end, full height. 385 is DETAILS_DOCK_WIDTH in database-card-drawer.ts. */
-[data-blok-database-drawer][data-peek-mode="full"] [data-blok-database-drawer-details] {
-  position: fixed;
-  inset-block: 0;
-  inset-inline-end: 0;
-  z-index: var(--blok-z-drawer);
-  inline-size: 385px;
-  margin: 0;
-  overflow-y: auto;
-  border-inline-start: 1px solid var(--blok-line);
-  border-radius: 0;
-  background-color: var(--blok-fill-page);
+/* research/09 §9, full page: a 385px column at the window's inline end, full height. 385 is DETAILS_DOCK_WIDTH in database-card-drawer.ts. A phone keeps it in the page. */
+@media not all and (max-width: 650px) {
+  [data-blok-database-drawer][data-peek-mode="full"] [data-blok-database-drawer-details] {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-end: 0;
+    z-index: var(--blok-z-drawer);
+    inline-size: 385px;
+    margin: 0;
+    overflow-y: auto;
+    border-inline-start: 1px solid var(--blok-line);
+    border-radius: 0;
+    background-color: var(--blok-fill-page);
+  }
 }
 
 /* research/09 §9, center peek: a 280px column inside the modal, below its toolbar; the page narrows beside it. */

@@ -10391,7 +10391,9 @@ export class DatabaseTool implements BlockTool {
     if (this.source !== undefined || this.destroyed) return;
     const link = readRowPageHash();
     const drawer = this.cardDrawer;
-    const shownFull = drawer?.isOpen === true && drawer.openMode === 'full' ? drawer.openRowId : null;
+    // Asked first, so the close below does not step back once more.
+    const tookBack = drawer?.tookBack() === true;
+    const shownFull = drawer?.isOpen === true && (tookBack || drawer.inPlace || drawer.openMode === 'full') ? drawer.openRowId : null;
     const wanted = link?.full === true && this.model.getRow(link.rowId) !== undefined ? link.rowId : null;
 
     if (shownFull === wanted) return;
@@ -12153,6 +12155,7 @@ export class DatabaseTool implements BlockTool {
         },
         peekHost: () => this.element?.closest<HTMLElement>(`[${DATA_ATTR.editor}]`) ?? null,
         peekPush: () => peekPushOf(this.config.peekPush),
+        phoneRowPage: this.config.phoneRowPage,
         onPageLayoutChange: (edit, visibility, tabs) => {
           if (this.readOnly || this.structureLocked()) return;
           this.applyPageLayout(edit, visibility, tabs);

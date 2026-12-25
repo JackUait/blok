@@ -449,6 +449,13 @@ const editor = new Blok({
           'How far the page moves aside when a row opens in a side peek, in px. The page keeps its width. The part the peek still covers scrolls sideways.\n\n`\'all\'` moves it as far as the window allows. People using the editor cannot change it.',
       },
       {
+        option: 'phoneRowPage',
+        type: "'window' | 'page'",
+        default: "'window'",
+        description:
+          'Where a row\'s page opens on a phone, up to 650px wide.\n\n`\'window\'` lays it over the whole window. `\'page\'` puts it in the place of the blocks, so the bars of your app stay around it.',
+      },
+      {
         option: 'openFullPage',
         type: '(input: { databaseId: string; viewId: string }) => void',
         default: 'undefined',

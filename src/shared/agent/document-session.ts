@@ -6,7 +6,6 @@ import { buildDocumentView } from './document-view';
 import { checkEnvelope } from './envelope';
 import { AgentFailure, failure, notPreparedHere } from './errors';
 import { marksOf, planHostBatch, runBatch, type AgentApplier, type HistoryBound, type HistoryMark, type HostBatchPlan } from './executor';
-import { contentRevision } from './revision';
 import { DocSnapshot } from './snapshot';
 
 import type { AgentActor, AgentExecuteOptions, AgentResult, AgentSession, CommandLogEntry, DocumentView, Edit, ViewArgs } from '../../../types/agent';
@@ -67,6 +66,9 @@ export const createPageMapBackend = (
   };
 };
 
+const snapshotOf = (document: OutputData | DocSnapshot): DocSnapshot =>
+  document instanceof DocSnapshot ? document : DocSnapshot.fromOutput(document);
+
 const sessionCount = { value: 0 };
 
 /**
@@ -81,9 +83,9 @@ type HistoryMarksList = HistoryMark[];
 const lostHistory = (): Error => failure('CONFLICT', "Someone else saved this document after this session's last step, so its steps can no longer be undone or redone. Read the document again.");
 
 /** A session's undo and redo steps, oldest first: the document before a step, or 'other' when a step wrote elsewhere. */
-export interface CarriedHistory {
-  past: Array<OutputData | 'other'>;
-  future: Array<OutputData | 'other'>;
+export interface CarriedHistory<Step = OutputData> {
+  past: Array<Step | 'other'>;
+  future: Array<Step | 'other'>;
   /** Someone else wrote after an earlier step, so the steps before it were dropped. */
   lost?: boolean;
 }
@@ -102,7 +104,8 @@ export const pagePrepareInsert = (
 };
 
 export const createDocumentAgentSession = (input: {
-  document: OutputData;
+  /** A snapshot is used as it is, and never written to. */
+  document: OutputData | DocSnapshot;
   tools: ToolRuntimeRegistry;
   contract: AgentContract;
   actor: AgentActor;
@@ -112,7 +115,7 @@ export const createDocumentAgentSession = (input: {
   validate?: SchemaValidator;
   runtime?: 'node' | 'jint';
   /** Steps an earlier session of this agent left. */
-  history?: CarriedHistory;
+  history?: CarriedHistory<OutputData | DocSnapshot>;
   /**
    * The revision a host counts itself, as a live room counts its updates: `now` until the
    * session changes the document, then `afterWrite`. Absent: the content hash.
@@ -120,11 +123,17 @@ export const createDocumentAgentSession = (input: {
   hostRevision?: { now: string; afterWrite: string };
 }): AgentSession & {
   output(): OutputData;
+  /** `JSON.stringify(output())`. Unchanged blocks are not written again. */
+  outputText(): string;
+  /** Levels of objects and arrays in `output()`. */
+  nesting(): number;
   revision(): string;
   /** The content hash, whatever revision the host counts. */
   contentRevision(): string;
   lastEdits(): readonly Edit[];
   history(): CarriedHistory;
+  /** The document and its steps as they are now, to start another session from. */
+  snapshots(): { document: DocSnapshot } & CarriedHistory<DocSnapshot>;
   execute(batch: unknown, options?: AgentExecuteOptions): Promise<AgentResult>;
   planHost(batch: unknown, options?: { signal?: AbortSignal }): Promise<HostBatchPlan & { view?: DocumentView }>;
 } => {
@@ -134,14 +143,14 @@ export const createDocumentAgentSession = (input: {
   const future: DocSnapshot[] = [];
   const applied: { edits: readonly Edit[] } = { edits: [] };
   const state = {
-    current: DocSnapshot.fromOutput(input.document),
+    current: snapshotOf(input.document),
     closed: false,
     batchNo: 0,
   };
   const hashed: { snapshot: DocSnapshot | null; revision: string } = { snapshot: null, revision: '' };
   const hashOf = (): string => {
     if (hashed.snapshot !== state.current) {
-      hashed.revision = contentRevision(state.current.toOutput());
+      hashed.revision = state.current.revision();
       hashed.snapshot = state.current;
     }
 
@@ -221,11 +230,11 @@ export const createDocumentAgentSession = (input: {
 
   if (input.history !== undefined) {
     const marks = marksOf(applier);
-    const seed = (entries: CarriedHistory['past'], snapshots: DocSnapshot[], kinds: HistoryMarksList): void => {
+    const seed = (entries: CarriedHistory<OutputData | DocSnapshot>['past'], snapshots: DocSnapshot[], kinds: HistoryMarksList): void => {
       for (const entry of entries) {
         kinds.push(entry === 'other' ? 'other' : 'own');
         if (entry !== 'other') {
-          snapshots.push(DocSnapshot.fromOutput(entry));
+          snapshots.push(snapshotOf(entry));
         }
       }
     };
@@ -241,7 +250,7 @@ export const createDocumentAgentSession = (input: {
     if (known !== undefined) {
       return known;
     }
-    const size = JSON.stringify(snapshot.toOutput()).length;
+    const size = snapshot.outputText().length;
 
     sizes.set(snapshot, size);
 
@@ -264,7 +273,7 @@ export const createDocumentAgentSession = (input: {
 
   trimHistory();
 
-  const carried = (kinds: HistoryMarksList, snapshots: readonly DocSnapshot[]): CarriedHistory['past'] => {
+  const carried = (kinds: HistoryMarksList, snapshots: readonly DocSnapshot[]): CarriedHistory<DocSnapshot>['past'] => {
     const next = { index: 0 };
 
     return kinds.map(kind => {
@@ -275,8 +284,16 @@ export const createDocumentAgentSession = (input: {
         throw new Error('Each own step has a snapshot.');
       }
 
-      return snapshot?.toOutput() ?? 'other';
+      return snapshot ?? 'other';
     });
+  };
+  const steps = (): CarriedHistory<DocSnapshot> => {
+    const marks = marksOf(applier);
+
+    return {
+      past: carried(marks.past, past), future: carried(marks.future, future),
+      ...(input.history?.lost === true && { lost: true }),
+    };
   };
 
   return {
@@ -288,13 +305,12 @@ export const createDocumentAgentSession = (input: {
       return buildDocumentView(state.current, args, ctx, applier.revision(), agentAttribution(input.actor).by);
     },
     history: () => {
-      const marks = marksOf(applier);
+      const { past: back, future: ahead, ...rest } = steps();
+      const written = (step: DocSnapshot | 'other'): OutputData | 'other' => step === 'other' ? step : step.toOutput();
 
-      return {
-        past: carried(marks.past, past), future: carried(marks.future, future),
-        ...(input.history?.lost === true && { lost: true }),
-      };
+      return { past: back.map(written), future: ahead.map(written), ...rest };
     },
+    snapshots: () => ({ document: state.current, ...steps() }),
     describe: query => describeContract(input.contract, query),
     execute: async (batch: unknown, options: AgentExecuteOptions = {}) => {
       applied.edits = [];
@@ -330,6 +346,8 @@ export const createDocumentAgentSession = (input: {
       state.closed = true;
     },
     output: () => state.current.toOutput(),
+    outputText: () => state.current.outputText(),
+    nesting: () => state.current.nesting(),
     revision: () => applier.revision(),
     contentRevision: hashOf,
     lastEdits: () => applied.edits,

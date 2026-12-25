@@ -356,7 +356,7 @@ describe('stored document session', () => {
   it('hashes each document state once across a write, a failed write and the reads after them', async () => {
     const session = track(open());
     const before = session.revision();
-    const toOutput = vi.spyOn(DocSnapshot.prototype, 'toOutput');
+    const hash = vi.spyOn(DocSnapshot.prototype, 'revision');
 
     expect(session.revision()).toBe(before);
     const written = await session.execute({ commands: [{ name: 'block.insert', args: { type: 'paragraph', data: { text: 'new' } } }] });
@@ -365,7 +365,7 @@ describe('stored document session', () => {
 
     expect(written.ok).toBe(true);
     expect(failed).toMatchObject({ ok: false, error: { code: 'BLOCK_NOT_FOUND' } });
-    expect(toOutput).toHaveBeenCalledTimes(1);
+    expect(hash).toHaveBeenCalledTimes(1);
     expect(read.revision).not.toBe(before);
     expect(session.revision()).toBe(read.revision);
     expect(read.revision).toBe(contentRevision(session.output()));

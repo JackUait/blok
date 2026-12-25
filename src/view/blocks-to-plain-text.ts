@@ -7,10 +7,10 @@
  * PURITY CONTRACT: only pure imports (src/shared/*, src/view/*).
  */
 import { databaseRowTitle, inRowOrder, isTemplateRow, titlePropertyIdOf } from '../shared/database-rows';
-import { buildDocumentModel } from './document-model';
+import { buildDocumentModel, isRenamedType } from './document-model';
 import type { DocumentModel, ViewBlock } from './document-model';
 import { createHtmlRenderer } from './blocks-to-html';
-import type { BlocksToHtmlOptions } from './blocks-to-html';
+import type { BlocksToHtmlOptions, ViewBlockRenderer } from './blocks-to-html';
 import { blokDocumentSchema } from './document-schema';
 import { htmlTextContent } from './html-text';
 import { claimedCellTexts, isSyntheticCell, leadingCellText, repairedTableRows } from './table-grid';
@@ -159,7 +159,7 @@ const readPlainText = (
   options: BlocksToPlainTextOptions,
   onBlock?: (visit: IndexBlockVisit) => void
 ): PlainTextResult => {
-  const model: DocumentModel = buildDocumentModel(data, { content: true });
+  const model: DocumentModel = buildDocumentModel(data, { content: true, renderers: options.renderers });
   const sourceBlockId = (block: ViewBlock): string | null =>
     block.id !== undefined && !model.syntheticIds.has(block.id) ? block.id : null;
   const renderers = options.renderers ?? {};
@@ -283,6 +283,27 @@ const readPlainText = (
     }
   };
 
+  /** A custom renderer's output for the block as text. */
+  const customText = (block: ViewBlock, custom: ViewBlockRenderer): string =>
+    htmlTextContent(custom(block.data, htmlRenderer.ctxFor(block)));
+
+  /**
+   * One table-cell block's own text. Custom renderers for current types are
+   * not used in cells. A legacy type is only left here for its custom
+   * renderer, and `ownText` cannot read it.
+   * @param block - block to read
+   * @param tableOrder - order of the table that holds the cell
+   */
+  const cellBlockText = (block: ViewBlock, tableOrder: number): string => {
+    const custom = ownEntry(renderers, block.type);
+
+    if (custom !== undefined && isRenamedType(block)) {
+      return customText(block, custom);
+    }
+
+    return block.type === 'table' ? tableText(block, tableOrder) : ownText(block);
+  };
+
   /**
    * Deep text of one block and its descendants, joined with single newlines —
    * used for table cell content.
@@ -302,7 +323,7 @@ const readPlainText = (
       noteUnreadable(block);
 
       const pointer = isPagePointer(block.type, block.data) || block.type === 'page-link';
-      const text = block.type === 'table' ? tableText(block, tableOrder) : ownText(block);
+      const text = cellBlockText(block, tableOrder);
       const displayedText = pointer && onBlock !== undefined ? '' : text;
 
       if (pointer && onBlock !== undefined && block.id !== undefined && !indexedTablePointers.has(block.id)) {
@@ -382,7 +403,7 @@ const readPlainText = (
     const custom = ownEntry(renderers, block.type);
 
     if (custom !== undefined) {
-      const text = htmlTextContent(custom(block.data, htmlRenderer.ctxFor(block)));
+      const text = customText(block, custom);
 
       return text === '' ? [] : [{ text, isList: false }];
     }

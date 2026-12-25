@@ -20,6 +20,7 @@ export const CONFIG_INPUT_KEYS = [
   'onSubmit',
   'inlineEmoji',
   'find',
+  'recentBlocks',
   'tunes',
   'scrollToBlock',
   'user',
@@ -80,6 +81,8 @@ export abstract class BlokConfigInputs {
   @Input() inlineEmoji?: BlokAngularConfig['inlineEmoji'];
   /** The find bar on Cmd/Ctrl+F. */
   @Input() find?: BlokAngularConfig['find'];
+  /** The blocks used last, first in the insert menu. `false` turns them off. */
+  @Input() recentBlocks?: BlokAngularConfig['recentBlocks'];
   /** Tunes for every block whose tool does not list its own. */
   @Input() tunes?: BlokAngularConfig['tunes'];
   /** How the editor scrolls to the block in the URL hash. */

@@ -7,6 +7,7 @@ import { Dom as $ } from '../../../dom';
 import { IconDotsHorizontal20 } from '../../../icons';
 import { InlineToolEventManager } from '../../../inline-tools/services/inline-tool-event-manager';
 import { SelectionUtils } from '../../../selection/index';
+import { setupSlicesOf } from '../../../utils/slices';
 import type { InlineToolAdapter } from '../../../tools/inline';
 import { isMobileScreen } from '../../../utils';
 import { getElementDirection } from '../../../utils/direction';
@@ -224,7 +225,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
       () => this.close(),
       () => this.Blok.CrossBlockSelection.textSelection !== null
     );
-    this.lifecycleManager = new InlineLifecycleManager(getBlok, () => this.initialize());
+    this.lifecycleManager = new InlineLifecycleManager(getBlok, () => this.initialize(), setupSlicesOf(this.eventsDispatcher));
 
     /**
      * Handle arrow key events for inline toolbar

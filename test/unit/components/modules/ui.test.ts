@@ -802,10 +802,11 @@ describe("UI module", () => {
       ui.toggleReadOnly(false);
 
       expect(bindSpy).toHaveBeenCalledTimes(1);
-      expect(idleCallback).toHaveBeenCalledWith(expect.any(Function), {
-        timeout: 2000,
-      });
-      const scheduled = idleCallback.mock.calls[0][0] as () => void;
+      const [scheduled, options] = idleCallback.mock.calls[0] as [() => void, { timeout: number }];
+
+      // Older work in the page's queue can only bring it forward.
+      expect(options.timeout).toBeGreaterThan(0);
+      expect(options.timeout).toBeLessThanOrEqual(2000);
 
       bindSpy.mockClear();
       scheduled();

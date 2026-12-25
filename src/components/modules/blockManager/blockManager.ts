@@ -55,7 +55,7 @@ import { agentAttribution, type Attribution } from '../../../shared/agent/attrib
 import { REPARENT_IN_PLACE } from '../../utils/index-move-neighbours';
 import { announce } from '../../utils/announcer';
 import { blockOfHolder, indexIn } from '../../utils/block-structure';
-import { setupSlices } from '../../utils/slices';
+import { setupSlicesOf } from '../../utils/slices';
 import { SelectionTree } from '../../utils/selection-tree';
 import { planSelectionMove } from '../blockEvents/composers/selection-move';
 
@@ -581,7 +581,7 @@ export class BlockManager extends Module {
       getBlockIndex: (block) => this.repository.getBlockIndex(block),
       onBlockMutated: this.blockDidMutated.bind(this),
       finishSetupAt: (event: Event) => {
-        if (!setupSlices.pending) {
+        if (!setupSlicesOf(this.eventsDispatcher).pending) {
           return;
         }
         event.composedPath().forEach((node) => {

@@ -1,3 +1,6 @@
+import type { BlokEventMap } from '../events';
+import type { EventsDispatcher } from './events';
+
 /**
  * Work that can wait for the page: one queue for the whole page, run in small
  * parts while the browser is idle. Oldest first.
@@ -5,9 +8,11 @@
 
 /** The most one part may take. A frame has 8.3 ms, and typing or scrolling needs the rest. */
 export const SLICE_MS = 5;
+/** The most a part may take when the page is busy: a person is typing or scrolling in that frame. */
+export const BUSY_SLICE_MS = 2;
 /** Queued work starts by then, even on a page that is never idle. */
 const WAIT_MS = 2000;
-/** At most one forced part per frame, so late work cannot hold frames back. */
+/** Overdue work asks for one part per frame at most. */
 const FRAME_MS = 16;
 
 /** A step returns this to be called again. It keeps its place in the queue. */
@@ -25,10 +30,15 @@ export interface SliceTask {
 
 export interface Slices {
   readonly pending: boolean;
-  /** `waitMs` is the longest wait on a busy page. */
+  /** `waitMs` is the longest wait on a busy page, 2 seconds at most. */
   add(step: Step, waitMs?: number): SliceTask;
   /** Runs everything queued so far, in order. */
   finishNow(): void;
+  /**
+   * Runs everything queued so far in parts, with a pause for input and frames between them.
+   * Then calls `done`: at once if one part was enough.
+   */
+  finishInParts(done: () => void): void;
   cancel(): void;
 }
 
@@ -36,7 +46,7 @@ interface Queued {
   step: Step;
   owner: Set<Queued>;
   order: number;
-  running: boolean;
+  dueAt: number;
 }
 
 interface Request {
@@ -45,21 +55,24 @@ interface Request {
 }
 
 const queue = new Set<Queued>();
-const state: { added: number; dueAt: number; slicing: boolean; request: Request | null } = {
+/** The few tasks that wait less than the others. The rest are due in the order they came. */
+const urgent = new Set<Queued>();
+const running = new Set<Queued>();
+const state: { added: number; slicing: boolean; request: Request | null } = {
   added: 0,
-  dueAt: 0,
   slicing: false,
   request: null,
 };
 
 const drop = (task: Queued): void => {
   queue.delete(task);
+  urgent.delete(task);
   task.owner.delete(task);
 };
 
 /** Runs one step. An error is reported, and the steps after it still run. */
 const runStep = (task: Queued): void => {
-  task.running = true;
+  running.add(task);
   try {
     if (task.step() !== MORE) {
       drop(task);
@@ -70,20 +83,21 @@ const runStep = (task: Queued): void => {
       throw error;
     });
   } finally {
-    task.running = false;
+    running.delete(task);
   }
 };
 
 const finish = (task: Queued): void => {
   // A step that asks to finish itself is already on its way.
-  while (!task.running && queue.has(task)) {
+  while (!running.has(task) && queue.has(task)) {
     runStep(task);
   }
 };
 
-const runSlice = (deadline: IdleDeadline | undefined): void => {
+/** Runs the tasks up to number `newest`, in order. False when time ran out before the last one. */
+const runPart = (tasks: Set<Queued>, newest: number, deadline?: IdleDeadline): boolean => {
   const startedAt = performance.now();
-  const newest = state.added;
+  const budget = deadline?.didTimeout === true ? BUSY_SLICE_MS : SLICE_MS;
   const spent = { steps: 0, slowest: 0 };
 
   // Counts on the next step taking as long as the slowest one so far.
@@ -91,16 +105,18 @@ const runSlice = (deadline: IdleDeadline | undefined): void => {
     if (spent.steps === 0) {
       return true;
     }
-    if (performance.now() - startedAt + spent.slowest > SLICE_MS) {
+    if (performance.now() - startedAt + spent.slowest > budget) {
       return false;
     }
 
     return deadline === undefined || deadline.didTimeout || deadline.timeRemaining() > spent.slowest;
   };
 
-  for (const task of queue) {
-    // Work added by this slice waits for the next one.
-    while (task.order <= newest && queue.has(task) && hasTime()) {
+  for (const task of tasks) {
+    if (task.order > newest) {
+      return true;
+    }
+    while (!running.has(task) && queue.has(task) && hasTime()) {
       const stepAt = performance.now();
 
       runStep(task);
@@ -108,14 +124,23 @@ const runSlice = (deadline: IdleDeadline | undefined): void => {
       spent.slowest = Math.max(spent.slowest, performance.now() - stepAt);
     }
     if (queue.has(task)) {
-      return;
+      return false;
     }
   }
+
+  return true;
 };
 
-const requestSlice = (): void => {
+/** When the next part must run. An urgent step pulls everything before it along. */
+const nextDueAt = (): number => {
+  const [oldest] = queue;
+
+  return Math.min(oldest.dueAt, ...Array.from(urgent, (task) => task.dueAt));
+};
+
+const requestSlice = (now: number): void => {
   const via = window.requestIdleCallback;
-  const request: Request = { via, dueAt: state.dueAt };
+  const request: Request = { via, dueAt: nextDueAt() };
 
   const run = (deadline?: IdleDeadline): void => {
     if (state.request !== request) {
@@ -128,37 +153,37 @@ const requestSlice = (): void => {
     }
 
     state.slicing = true;
-    runSlice(deadline);
+    // Work added by this part waits for the next one.
+    runPart(queue, state.added, deadline);
     state.slicing = false;
 
     if (queue.size > 0) {
-      requestSlice();
+      requestSlice(performance.now());
     }
   };
 
   state.request = request;
   if (typeof via === 'function') {
-    window.requestIdleCallback(run, { timeout: Math.max(FRAME_MS, Math.round(state.dueAt - performance.now())) });
+    window.requestIdleCallback(run, { timeout: Math.max(FRAME_MS, Math.round(request.dueAt - now)) });
   } else {
     window.setTimeout(run, 0);
   }
 };
 
-const enqueue = (task: Queued, waitMs: number): void => {
-  const dueAt = performance.now() + waitMs;
-
-  // Order is kept, so an urgent step pulls everything before it along.
-  state.dueAt = queue.size === 0 ? dueAt : Math.min(state.dueAt, dueAt);
+const enqueue = (task: Queued, now: number): void => {
   queue.add(task);
   task.owner.add(task);
+  if (task.dueAt < now + WAIT_MS) {
+    urgent.add(task);
+  }
 
   // A page can swap requestIdleCallback; what was asked of the old one may never come.
   const asked = state.request !== null
     && state.request.via === window.requestIdleCallback
-    && state.request.dueAt <= state.dueAt;
+    && state.request.dueAt <= task.dueAt;
 
   if (!state.slicing && !asked) {
-    requestSlice();
+    requestSlice(now);
   }
 };
 
@@ -173,11 +198,12 @@ export const createSlices = (): Slices => {
     add: (step, waitMs = WAIT_MS) => {
       state.added += 1;
 
-      const task: Queued = { step, owner: own, order: state.added, running: false };
+      const now = performance.now();
+      const task: Queued = { step, owner: own, order: state.added, dueAt: now + Math.min(waitMs, WAIT_MS) };
 
       // Without a window there is no page to wait for.
       if (typeof window !== 'undefined') {
-        enqueue(task, waitMs);
+        enqueue(task, now);
       }
 
       return {
@@ -189,12 +215,44 @@ export const createSlices = (): Slices => {
       };
     },
     finishNow: () => [...own].forEach(finish),
+    finishInParts: (done) => {
+      const newest = state.added;
+
+      const part = (): void => {
+        // Tests take the window away before a late timer.
+        if (typeof window === 'undefined') {
+          return;
+        }
+        // A hidden tab has no frames to protect, and browsers slow its timers down.
+        if (document.hidden) {
+          [...own].filter((task) => task.order <= newest).forEach(finish);
+        }
+        if (runPart(own, newest)) {
+          done();
+        } else {
+          window.setTimeout(part, 0);
+        }
+      };
+
+      part();
+    },
     cancel: () => [...own].forEach(drop),
   };
 };
 
-/** What an editor must have done when `isReady` resolves. The Renderer finishes it then. */
-export const setupSlices = createSlices();
+const setups = new WeakMap<EventsDispatcher<BlokEventMap>, Slices>();
+
+/**
+ * What one editor must have done when its `isReady` resolves: the Renderer waits for it.
+ * @param editor - the event bus of the editor
+ */
+export const setupSlicesOf = (editor: EventsDispatcher<BlokEventMap>): Slices => {
+  const known = setups.get(editor) ?? createSlices();
+
+  setups.set(editor, known);
+
+  return known;
+};
 
 const idleSlices = createSlices();
 

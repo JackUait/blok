@@ -39,7 +39,7 @@ import { ToggleShortcuts } from '../../tools/toggle/toggle-shortcuts';
 import { ANNOTATION_ATTR } from '../../shared/annotation-mark';
 import { EQUATION_SOURCE_ATTR } from '../../shared/equation-mark';
 import { watchBlockNeighbors } from '../utils/block-neighbors';
-import { setupSlices, type SliceTask } from '../utils/slices';
+import { setupSlicesOf, type SliceTask } from '../utils/slices';
 
 /**
  * Classes that hide an empty, focused block's placeholder while the toolbox is open.
@@ -440,7 +440,7 @@ export class UI extends Module<UINodes> {
     /**
      * Re-bind on idle to preserve historical behavior when additional nodes appear later.
      */
-    this.lateRebind = setupSlices.add(() => {
+    this.lateRebind = setupSlicesOf(this.eventsDispatcher).add(() => {
       // destroy() can come first: listeners bound after it are never removed.
       if (!this.isDestroyed) {
         bindListeners();

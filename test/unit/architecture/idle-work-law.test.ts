@@ -2,7 +2,7 @@
  * Law: work that waits for an idle page goes through `src/components/utils/slices.ts`.
  *
  * One idle callback per block or feature has no common budget and no order.
- * If this fails, use `whenIdle` or `setupSlices` instead of the browser call.
+ * If this fails, use `whenIdle` or `setupSlicesOf` instead of the browser call.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';

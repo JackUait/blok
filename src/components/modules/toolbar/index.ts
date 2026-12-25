@@ -15,7 +15,7 @@ import { getUserOS, isMobileScreen, log } from '../../utils';
 import { getElementDirection } from '../../utils/direction';
 import { isHiddenInTree } from '../blockManager/new-block-placement';
 import { RovingTabindexController } from '../../utils/roving-tabindex';
-import { setupSlices, type SliceTask } from '../../utils/slices';
+import { setupSlicesOf, type SliceTask } from '../../utils/slices';
 import { hide } from '../../utils/tooltip';
 
 /**
@@ -472,7 +472,7 @@ export class Toolbar extends Module<ToolbarNodes> {
     if (this.nodes.wrapper === undefined) {
       // A second toggle before it is drawn must not draw a second toolbar.
       this.lateDraw?.cancel();
-      this.lateDraw = setupSlices.add(() => {
+      this.lateDraw = setupSlicesOf(this.eventsDispatcher).add(() => {
         // destroy() can come first: a toolbar drawn after it is never removed.
         if (!this.isDestroyed) {
           void this.drawFirstTime(readOnlyEnabled);

@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { BlokEventMap } from '../../../../src/components/events';
+import { EventsDispatcher } from '../../../../src/components/utils/events';
 import type * as Slices from '../../../../src/components/utils/slices';
 
 /** A page whose clock moves only when a step works, and whose idle time the test hands out. */
@@ -79,9 +81,9 @@ describe('slices', () => {
     expect(page.idle(2.5)).toBe(2);
   });
 
-  it('keeps moving on a busy page: one part per step of time, never the whole queue', async () => {
+  it('keeps moving on a busy page in parts that leave the frame to the person', async () => {
     const page = fakePage();
-    const { whenIdle, SLICE_MS } = await load();
+    const { whenIdle, BUSY_SLICE_MS } = await load();
 
     Array.from({ length: 100 }, () => whenIdle(() => {
       page.clock.now += 1;
@@ -89,9 +91,26 @@ describe('slices', () => {
     expect(page.asked[0].timeout).toBe(2000);
 
     page.clock.now = 2100;
-    expect(page.idle(0, true)).toBe(SLICE_MS);
+    expect(page.idle(0, true)).toBe(BUSY_SLICE_MS);
     // Overdue, but a frame still gets its turn first.
     expect(page.asked[0].timeout).toBe(16);
+    expect(page.idle(0, true)).toBe(BUSY_SLICE_MS);
+  });
+
+  it('gives the other steps their own wait back once an urgent one is done', async () => {
+    const page = fakePage();
+    const { whenIdle } = await load();
+    const urgent = vi.fn();
+
+    whenIdle(urgent, 200);
+    Array.from({ length: 100 }, () => whenIdle(() => {
+      page.clock.now += 1;
+    }));
+
+    page.clock.now = 200;
+    page.idle(0, true);
+    expect(urgent).toHaveBeenCalledTimes(1);
+    expect(page.asked[0].timeout).toBe(2000 - page.clock.now);
   });
 
   it('asks again when a more urgent step joins', async () => {
@@ -131,11 +150,13 @@ describe('slices', () => {
     const { whenIdle, MORE, SLICE_MS } = await load();
     const ran: string[] = [];
 
-    whenIdle(() => {
+    whenIdle((): typeof Slices.MORE | void => {
       page.clock.now += 2;
       ran.push('long');
 
-      return ran.length < 5 ? MORE : undefined;
+      if (ran.length < 5) {
+        return MORE;
+      }
     });
     whenIdle(() => {
       ran.push('next');
@@ -156,10 +177,12 @@ describe('slices', () => {
     const other = vi.fn();
 
     whenIdle(other);
-    group.add(() => {
+    group.add((): typeof Slices.MORE | void => {
       ran.push('a');
 
-      return ran.length < 3 ? MORE : undefined;
+      if (ran.length < 3) {
+        return MORE;
+      }
     });
     group.add(() => {
       ran.push('b');
@@ -174,6 +197,103 @@ describe('slices', () => {
     page.idle();
     expect(ran).toHaveLength(4);
     expect(other).toHaveBeenCalledTimes(1);
+  });
+
+  it('finishes one group in parts, with a pause between them, then says so', async () => {
+    const page = fakePage();
+    const { createSlices, whenIdle, SLICE_MS } = await load();
+    const group = createSlices();
+    const other = vi.fn();
+    const done = vi.fn();
+    const ran: number[] = [];
+
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    whenIdle(other);
+    Array.from({ length: 100 }, (_, step) => group.add(() => {
+      page.clock.now += 1;
+      ran.push(step);
+    }));
+    group.finishInParts(done);
+    const late = vi.fn();
+
+    group.add(late);
+
+    const parts = [page.clock.now];
+
+    while (vi.getTimerCount() > 0) {
+      expect(done).not.toHaveBeenCalled();
+      const from = page.clock.now;
+
+      vi.runOnlyPendingTimers();
+      parts.push(page.clock.now - from);
+    }
+
+    expect(Math.max(...parts)).toBeLessThanOrEqual(SLICE_MS);
+    expect(ran).toEqual(Array.from({ length: 100 }, (_, step) => step));
+    expect(done).toHaveBeenCalledTimes(1);
+    expect(other).not.toHaveBeenCalled();
+    expect(late).not.toHaveBeenCalled();
+  });
+
+  it('says so at once when one part is enough, or nothing is left', async () => {
+    fakePage();
+    const { createSlices } = await load();
+    const group = createSlices();
+    const step = vi.fn();
+    const done = vi.fn();
+
+    group.finishInParts(done);
+    expect(done).toHaveBeenCalledTimes(1);
+
+    group.add(step);
+    group.finishInParts(done);
+    expect(step).toHaveBeenCalledTimes(1);
+    expect(done).toHaveBeenCalledTimes(2);
+  });
+
+  it('still says so when the rest is canceled between two parts', async () => {
+    const page = fakePage();
+    const { createSlices } = await load();
+    const group = createSlices();
+    const done = vi.fn();
+    const step = vi.fn(() => {
+      page.clock.now += 10;
+    });
+
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    Array.from({ length: 3 }, () => group.add(step));
+    group.finishInParts(done);
+    group.cancel();
+    vi.runAllTimers();
+
+    expect(step).toHaveBeenCalledTimes(1);
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not pause in a hidden tab, where the browser slows timers down', async () => {
+    const page = fakePage();
+    const { createSlices } = await load();
+    const group = createSlices();
+    const done = vi.fn();
+
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    Array.from({ length: 100 }, () => group.add(() => {
+      page.clock.now += 1;
+    }));
+    group.finishInParts(done);
+
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps one group per editor', async () => {
+    fakePage();
+    const { setupSlicesOf } = await load();
+    const [one, two] = [new EventsDispatcher<BlokEventMap>(), new EventsDispatcher<BlokEventMap>()];
+
+    setupSlicesOf(one).add(vi.fn());
+
+    expect(setupSlicesOf(one).pending).toBe(true);
+    expect(setupSlicesOf(two).pending).toBe(false);
   });
 
   it('finishes one step now, once', async () => {
@@ -210,7 +330,8 @@ describe('slices', () => {
 
   it('reports an error and still runs the steps after it', async () => {
     const page = fakePage();
-    const { setupSlices, whenIdle } = await load();
+    const { createSlices, whenIdle } = await load();
+    const group = createSlices();
     const reported: unknown[] = [];
     const after = vi.fn();
     const fail = (): void => {
@@ -228,9 +349,9 @@ describe('slices', () => {
     whenIdle(fail);
     whenIdle(after);
     page.idle();
-    setupSlices.add(fail);
-    setupSlices.add(after);
-    setupSlices.finishNow();
+    group.add(fail);
+    group.add(after);
+    group.finishNow();
 
     expect(reported).toHaveLength(2);
     expect(after).toHaveBeenCalledTimes(2);

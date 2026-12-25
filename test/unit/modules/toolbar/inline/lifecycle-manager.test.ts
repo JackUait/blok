@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { InlineLifecycleManager } from '../../../../../src/components/modules/toolbar/inline/index';
+import { createSlices } from '../../../../../src/components/utils/slices';
 import type { BlokModules } from '../../../../../src/types-internal/blok-modules';
 
 describe('InlineLifecycleManager', () => {
@@ -42,7 +43,7 @@ describe('InlineLifecycleManager', () => {
     } as unknown as BlokModules;
 
     const getBlok = () => mockBlok;
-    lifecycleManager = new InlineLifecycleManager(getBlok, initializeCallback);
+    lifecycleManager = new InlineLifecycleManager(getBlok, initializeCallback, createSlices());
   });
 
   afterEach(() => {
@@ -109,10 +110,11 @@ describe('InlineLifecycleManager', () => {
     it('should schedule initialization when requestIdleCallback is available', () => {
       lifecycleManager.schedule();
 
-      expect(window.requestIdleCallback).toHaveBeenCalledWith(
-        expect.any(Function),
-        { timeout: 2000 }
-      );
+      const [, options] = vi.mocked(window.requestIdleCallback).mock.calls[0];
+
+      // Older work in the page's queue can only bring it forward.
+      expect(options?.timeout).toBeGreaterThan(0);
+      expect(options?.timeout).toBeLessThanOrEqual(2000);
     });
 
     it('should fallback to setTimeout when requestIdleCallback is not available', () => {
@@ -123,7 +125,7 @@ describe('InlineLifecycleManager', () => {
         clearTimeout,
       });
 
-      const newLifecycleManager = new InlineLifecycleManager(() => mockBlok, initializeCallback);
+      const newLifecycleManager = new InlineLifecycleManager(() => mockBlok, initializeCallback, createSlices());
       const setTimeoutSpy = vi.spyOn(window, 'setTimeout');
 
       newLifecycleManager.schedule();
@@ -185,7 +187,7 @@ describe('InlineLifecycleManager', () => {
       mockBlok.UI.nodes.wrapper = wrapper;
 
       // Create new lifecycle manager since the previous one won't reschedule automatically
-      const newLifecycleManager = new InlineLifecycleManager(() => mockBlok, initializeCallback);
+      const newLifecycleManager = new InlineLifecycleManager(() => mockBlok, initializeCallback, createSlices());
       newLifecycleManager.schedule();
 
       // Run timers

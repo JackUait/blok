@@ -25,10 +25,10 @@ const runHeld = (): void => {
   held.splice(0).forEach((callback) => callback());
 };
 
-const holdIdle = (): void => {
+const holdIdle = (left = 50): void => {
   held.length = 0;
   vi.stubGlobal('requestIdleCallback', (callback: IdleRequestCallback) =>
-    held.push(() => callback({ didTimeout: false, timeRemaining: () => 50 })));
+    held.push(() => callback({ didTimeout: false, timeRemaining: () => left })));
 };
 
 const paragraphs = (count: number, prefix = 'p'): OutputData['blocks'] => Array.from({ length: count }, (_, i) => ({
@@ -39,6 +39,7 @@ const paragraphs = (count: number, prefix = 'p'): OutputData['blocks'] => Array.
 
 describe('late block setup', () => {
   const mounted: { editor?: TestEditor; holder?: HTMLElement } = {};
+  const others: Array<{ editor: TestEditor; holder: HTMLElement }> = [];
 
   const input = (id: string): HTMLElement => {
     const element = mounted.holder?.querySelector<HTMLElement>(`[data-blok-id="${id}"] [contenteditable="true"]`);
@@ -50,19 +51,51 @@ describe('late block setup', () => {
     return element;
   };
 
-  const mount = (count: number): TestEditor => {
+  const build = (count: number, prefix?: string): { editor: TestEditor; holder: HTMLElement } => {
     const holder = document.createElement('div');
 
     document.body.appendChild(holder);
     const editor = new Blok({
       holder,
       tools: { paragraph: Paragraph },
-      data: { blocks: paragraphs(count) },
+      data: { blocks: paragraphs(count, prefix) },
     }) as unknown as TestEditor;
 
-    Object.assign(mounted, { editor, holder });
+    return { editor, holder };
+  };
 
-    return editor;
+  const mount = (count: number): TestEditor => {
+    Object.assign(mounted, build(count));
+
+    if (!mounted.editor) {
+      throw new Error('no editor');
+    }
+
+    return mounted.editor;
+  };
+
+  /** How many blocks each task set up. A microtask ends the count of a task. */
+  const countPerTask = (): number[] => {
+    const tasks: number[] = [];
+    const task = { open: false };
+    const original = EventTarget.prototype.addEventListener;
+
+    vi.spyOn(EventTarget.prototype, 'addEventListener').mockImplementation(function (this: EventTarget, ...args: Parameters<typeof original>) {
+      original.apply(this, args);
+      if (args[0] !== 'focus' || !(this instanceof HTMLElement) || this.getAttribute('contenteditable') !== 'true') {
+        return;
+      }
+      if (!task.open) {
+        task.open = true;
+        tasks.push(0);
+        queueMicrotask(() => {
+          task.open = false;
+        });
+      }
+      tasks[tasks.length - 1] += 1;
+    });
+
+    return tasks;
   };
 
   const pressEnter = (id: string): KeyboardEvent => {
@@ -99,6 +132,10 @@ describe('late block setup', () => {
     vi.restoreAllMocks();
     mounted.editor?.destroy();
     mounted.holder?.remove();
+    others.splice(0).forEach(({ editor, holder }) => {
+      editor.destroy();
+      holder.remove();
+    });
   });
 
   it('is done for every block when isReady resolves, even if idle time ran out before', async () => {
@@ -116,6 +153,44 @@ describe('late block setup', () => {
     expect(pressEnter('p29').defaultPrevented).toBe(true);
   });
 
+  it('lets the page have a turn between blocks while a document loads', async () => {
+    const clock = { now: 0 };
+    const perTask = countPerTask();
+
+    vi.spyOn(performance, 'now').mockImplementation(() => (clock.now += 10));
+    const editor = mount(30);
+
+    await editor.isReady;
+
+    // Two listeners a block: the input's own and the block's.
+    expect(perTask.reduce((sum, count) => sum + count, 0)).toBeGreaterThanOrEqual(30);
+    expect(Math.max(...perTask)).toBeLessThanOrEqual(2);
+  });
+
+  it('does not finish the work of another editor when one gets ready', async () => {
+    const big = mount(1);
+
+    await big.isReady;
+    holdIdle(0);
+    big.blocks.insertMany(paragraphs(300, 'big'));
+
+    const small = build(1, 'small');
+
+    others.push(small);
+    const ready = vi.fn();
+
+    void small.editor.isReady.then(ready);
+    await vi.waitFor(() => {
+      if (small.holder.querySelector('[data-blok-id="small0"]') !== null) {
+        runHeld();
+      }
+      expect(ready).toHaveBeenCalled();
+    }, { timeout: 20000 });
+
+    expect(small.holder.querySelector('[data-blok-id="small0"] [contenteditable="true"]')?.getAttribute('data-blok-empty')).toBe('true');
+    expect(input('big299').hasAttribute('data-blok-empty')).toBe(false);
+  });
+
   it('asks the browser once for many blocks', async () => {
     const editor = mount(1);
 
@@ -124,7 +199,10 @@ describe('late block setup', () => {
     editor.blocks.insertMany(paragraphs(200, 'new'));
 
     expect(held).toHaveLength(1);
-    runHeld();
+    while (held.length > 0) {
+      expect(held).toHaveLength(1);
+      runHeld();
+    }
     expect(input('new199').getAttribute('data-blok-empty')).toBe('true');
   });
 

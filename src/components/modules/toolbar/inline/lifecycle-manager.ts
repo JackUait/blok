@@ -1,5 +1,5 @@
 import type { BlokModules } from '../../../../types-internal/blok-modules';
-import { setupSlices } from '../../../utils/slices';
+import type { Slices } from '../../../utils/slices';
 
 /**
  * InlineLifecycleManager coordinates initialization with retry logic.
@@ -39,7 +39,8 @@ export class InlineLifecycleManager {
 
   constructor(
     getBlok: () => BlokModules,
-    initialize: () => void
+    initialize: () => void,
+    private readonly setup: Pick<Slices, 'add'>
   ) {
     this.getBlok = getBlok;
     this.initialize = initialize;
@@ -110,7 +111,7 @@ export class InlineLifecycleManager {
     };
 
     if (typeof window !== 'undefined') {
-      setupSlices.add(scheduleWithTimeout);
+      this.setup.add(scheduleWithTimeout);
     } else {
       scheduleWithTimeout();
     }

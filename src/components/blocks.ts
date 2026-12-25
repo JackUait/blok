@@ -150,9 +150,11 @@ export class Blocks {
    * @param {Block} block - Block to add
    */
   public push(block: Block): void {
+    const index = this.length;
+
     this.blocks.push(block);
     noteStructureChange();
-    this.track(block, this.blocks.length - 1);
+    this.track(block, index);
     this.insertToDOM(block);
   }
 

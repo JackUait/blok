@@ -1184,7 +1184,7 @@ describe("UI module", () => {
         },
       }));
       const { ui, wrapper } = createUI({
-        configOverrides: { loader: { skeleton: ["heading", "paragraph"], delay: 0 } } as Partial<BlokConfig>,
+        configOverrides: { loader: { skeleton: ["heading", "paragraph"], delay: 0 } },
         blokOverrides: {
           BlockManager: { blocks } as unknown as UI["Blok"]["BlockManager"],
           I18n: { t: (key: string) => key } as unknown as UI["Blok"]["I18n"],

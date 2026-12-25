@@ -8,6 +8,8 @@
  */
 import { Module } from '../../__module';
 import type { Block } from '../../block';
+import { blockOfHolder, indexIn } from '../../utils/block-structure';
+import { blocksBetween } from '../../utils/blocks-between';
 import { getUserOS } from '../../utils/browser';
 import { hiddenAncestors } from '../blockManager/new-block-placement';
 import { syncPortalDirection } from '../../utils/portal-direction';
@@ -1153,6 +1155,8 @@ export class Find extends Module {
 
       return clip;
     };
+    const { blocks } = this.Blok.BlockManager;
+    const near = blocksBetween(blocks, view.top, view.bottom);
     const hostOf = (range: Range): MarkHost | null => {
       const node = range.startContainer;
       const element = node instanceof Element ? node : node.parentElement;
@@ -1166,6 +1170,16 @@ export class Find extends Module {
 
       if (known !== undefined) {
         return known;
+      }
+
+      const block = blockOfHolder(host);
+      const index = block === undefined ? -1 : indexIn(blocks, block);
+
+      // A match outside this editor's blocks says where it is by itself.
+      if (index !== -1 && (index < near.from || index >= near.to)) {
+        hosts.set(host, null);
+
+        return null;
       }
 
       const box = host.getBoundingClientRect();

@@ -134,6 +134,9 @@ type liveRoom struct {
 	wholeRoomOwed      bool
 	lastActivitySentAt time.Time
 
+	// held is doc as exported last; nil once doc changed.
+	held *heldDocument
+
 	// session is the lineage appends are stamped with: set when a sync
 	// completes, dropped when that lineage is quarantined.
 	session        *string
@@ -177,8 +180,10 @@ func (r *liveRoom) resetDoc() {
 			r.aware.setLocal(fields, true)
 		}
 	}
+	r.held = nil
 	r.unhookDoc = r.doc.OnUpdate(func(event yjs.UpdateEvent) {
 		r.count++
+		r.held = nil
 		r.changed.Broadcast()
 		if event.Local {
 			r.onLocalUpdate(event.Update)

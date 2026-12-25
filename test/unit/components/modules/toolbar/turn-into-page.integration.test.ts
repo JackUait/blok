@@ -6,9 +6,9 @@ import { Callout, Code, Toggle } from '../../../../../src/tools';
 import { ConvertInlineTool } from '../../../../../src/components/inline-tools/inline-tool-convert';
 import { Header } from '../../../../../src/tools/header';
 import { PageTool } from '../../../../../src/tools/page';
-import type { PageConfig } from '../../../../../src/tools/page/types';
+import type { PageConfig, PageCreateInit } from '../../../../../src/tools/page/types';
 import { Paragraph } from '../../../../../src/tools/paragraph';
-import type { API, OutputBlockData, OutputData, PageCreateInit } from '../../../../../types';
+import type { API, OutputBlockData, OutputData } from '../../../../../types';
 
 interface Row { name?: string; title?: string; onActivate?: () => unknown; children?: { items: Row[] } }
 

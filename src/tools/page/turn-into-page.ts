@@ -16,8 +16,8 @@ const toolsOf = (api: API): BlockToolAdapter[] => api.tools.getBlockTools() as B
 /** The block whose words name the page: the block itself, or the first line of a callout. */
 const titleBlockOf = (api: API, block: BlockAPI): BlockAPI | null => {
   const tools = toolsOf(api);
-  const hasWords = (candidate: BlockAPI | undefined): candidate is BlockAPI => {
-    const tool = tools.find(({ name }) => name === candidate?.name);
+  const hasWords = (candidate: BlockAPI): boolean => {
+    const tool = tools.find(({ name }) => name === candidate.name);
 
     return tool !== undefined && isToolConvertable(tool, 'export') && tool.richTextFields.includes('text');
   };
@@ -25,9 +25,9 @@ const titleBlockOf = (api: API, block: BlockAPI): BlockAPI | null => {
 
   if (own === undefined || !isToolConvertable(own, 'export')) return null;
   if (hasWords(block)) return block;
-  const [first] = api.blocks.getChildren(block.id);
+  const first = api.blocks.getChildren(block.id).at(0);
 
-  return hasWords(first) ? first : null;
+  return first !== undefined && hasWords(first) ? first : null;
 };
 
 /** The page tool that can take this block, or null when the menu must not offer it. */

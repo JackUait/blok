@@ -23,6 +23,7 @@ import {
   namesOnlyPaddingCells,
 } from './grid-padding';
 import { CAPTURE_TIMEOUT_MS, TYPING_WINDOW_MS } from './serializer';
+import { putBackOrder } from './put-back-order';
 import type { BlockPlacement, CaretSnapshot, CaretHistoryEntry, MoveHistoryEntry, MoveReplayCallback, OutsideResult, OutsideStepEffects, SingleMoveEntry, UndoScopeType } from './types';
 import { logLabeled } from '../../utils/logger';
 
@@ -1784,7 +1785,6 @@ export class UndoHistory {
       return;
     }
 
-    const pending = [...recorded.keys()];
     const transactions: Y.Transaction[] = [];
     const collect = (transaction: Y.Transaction): void => {
       transactions.push(transaction);
@@ -1794,15 +1794,7 @@ export class UndoHistory {
 
     doc.on('afterTransaction', collect);
     try {
-      while (pending.length > 0) {
-        // Place a block before any block recorded right after it.
-        const ready = pending.findIndex((id) => {
-          const afterId = recorded.get(id)?.afterId ?? null;
-
-          return afterId === null || !pending.includes(afterId);
-        });
-        const [id] = pending.splice(Math.max(ready, 0), 1);
-
+      for (const id of putBackOrder(recorded)) {
         const moved = this.putBackRestoredBlock(id, reader.placementOf(id), recorded.get(id), direction);
 
         reader.placementOf = moved ? this.placementReader() : reader.placementOf;

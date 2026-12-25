@@ -44,7 +44,7 @@ describe('tool options written beside class', () => {
     const Block = createReactBlock<Record<string, never>, { max: number; min: number; label: () => string }>({
       type: 'c',
       propSchema: {},
-      component: ({ config }) => <b data-testid="c" onClick={() => clicked(config.label?.())}>{`${config.min}-${config.max}`}</b>,
+      component: ({ config }) => <b data-testid="c" onClick={() => { clicked(config.label?.()); }}>{`${config.min}-${config.max}`}</b>,
     });
     const data = blockDoc('c');
     const { view, show } = await mount((step) => ({

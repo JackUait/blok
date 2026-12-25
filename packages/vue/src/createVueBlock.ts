@@ -838,7 +838,7 @@ export function createVueBlock<Data = BlockToolData, Config = Record<string, unk
       host.setAttribute('data-blok-mutation-free', 'true');
       this.hostEl = host;
 
-      // Core never destroys a probe, so a component in it would live forever.
+      // Core only reads a probe's data, so its component must not run effects.
       if (this.origin !== 'probe') {
         this.mount(host);
       }
@@ -1009,7 +1009,9 @@ export function createVueBlock<Data = BlockToolData, Config = Record<string, unk
     /** Core's Cmd/Ctrl+Enter hook. Only a real `true` counts. */
     public onNavigationActivate(event: KeyboardEvent): boolean {
       if (spec.onNavigationActivate !== undefined) {
-        return spec.onNavigationActivate(event, this.blockApi) === true;
+        const handled: unknown = spec.onNavigationActivate(event, this.blockApi);
+
+        return handled === true;
       }
 
       // Same rule as in core for a tool without this hook: `onNavigationEnter` opens an editor.

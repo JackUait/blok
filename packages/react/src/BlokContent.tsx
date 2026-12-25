@@ -9,7 +9,7 @@ import type { Blok } from '@/types';
 import type { BlokContentProps } from './types';
 
 /** Editors whose hash scroll is done: showing one again must not move the page. */
-const scrolled = new WeakSet<WeakKey>();
+const scrolled = new WeakSet();
 
 /**
  * Re-drive the boot-time URL-hash scroll now that the editor's holder is in the

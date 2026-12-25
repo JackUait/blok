@@ -131,7 +131,7 @@ export const BlokEditor = forwardRef<Blok | null, BlokEditorProps>(
     // object each render is fine: that path is deep-equal–deduped.
     if (locale !== undefined) {
       // The provider's messages too: an own `i18n` replaces the provided one.
-      config.i18n = { ...((config.i18n as UseBlokConfig['i18n']) ?? defaults.i18n), locale };
+      config.i18n = { ...(config.i18n ?? defaults.i18n), locale };
     }
 
     const editor = useBlok(config, deps);

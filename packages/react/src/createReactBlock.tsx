@@ -1043,7 +1043,7 @@ export function createReactBlock<Data = BlockToolData, Config = Record<string, u
       host.setAttribute('data-blok-mutation-free', 'true');
       this.hostEl = host;
 
-      // Core never destroys a probe, so a component in it would stay mounted.
+      // Core only reads a probe's data, so its component must not run effects.
       if (this.origin === 'probe') {
         return host;
       }
@@ -1141,7 +1141,9 @@ export function createReactBlock<Data = BlockToolData, Config = Record<string, u
     /** Core's Cmd/Ctrl+Enter hook. Only a real `true` counts. */
     public onNavigationActivate(event: KeyboardEvent): boolean {
       if (spec.onNavigationActivate !== undefined) {
-        return spec.onNavigationActivate(event, this.blockApi) === true;
+        const handled: unknown = spec.onNavigationActivate(event, this.blockApi);
+
+        return handled === true;
       }
 
       // Core's rule for a tool without this hook: `onNavigationEnter` opens an editor.

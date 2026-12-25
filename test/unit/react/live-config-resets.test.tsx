@@ -223,7 +223,7 @@ describe('tool options written beside class', () => {
   }
 
   const optionsFor = async <Options extends Record<string, unknown>>(options: Options): Promise<Options> => {
-    render(<BlokEditor tools={{ t: { class: Tool, ...options } } as BlokEditorProps['tools']} />);
+    render(<BlokEditor tools={{ t: { class: Tool, ...options } }} />);
 
     return ((await boot()).config.tools as { t: Options }).t;
   };

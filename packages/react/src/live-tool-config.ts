@@ -204,13 +204,14 @@ export const bindLiveToolConfigFunctions = (tools: unknown, getLatestTools: () =
       if (isConfigRecord(node)) {
         const wrapped: Record<string, unknown> = {};
 
-        for (const key of Object.keys(node)) {
+        Object.keys(node).forEach((key) => {
           if (shared && !holdsFunction(Object.getOwnPropertyDescriptor(node, key)?.value)) {
             shareSlot(wrapped, node, key);
-          } else {
-            wrapped[key] = wrapNode(node[key], [...path, key], [...parents, node], shared);
+
+            return;
           }
-        }
+          wrapped[key] = wrapNode(node[key], [...path, key], [...parents, node], shared);
+        });
 
         return wrapped;
       }

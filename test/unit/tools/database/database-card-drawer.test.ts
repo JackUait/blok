@@ -532,6 +532,22 @@ describe('DatabaseCardDrawer', () => {
       drawer.destroy();
     });
 
+    it.each([[1440, 720], [1512, 756], [1920, 960], [2560, 1008]])('opens at half of a %d wide window, within its limits', (windowWidth, expected) => {
+      vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(windowWidth);
+      const { el, handle, drawer } = openSide();
+
+      expect(width(el)).toBe(`${expected}px`);
+      expect(handle.getAttribute('aria-valuenow')).toBe(String(expected));
+      drawer.destroy();
+    });
+
+    it('keeps a dragged width when the window has another size', () => {
+      window.localStorage.setItem(KEY, '700');
+      vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1920);
+
+      expect(width(openSide().el)).toBe('700px');
+    });
+
     it('opens at 756px with a focusable vertical separator on its inner edge', () => {
       const { el, handle, drawer } = openSide();
 

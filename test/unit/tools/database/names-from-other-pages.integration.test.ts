@@ -79,7 +79,7 @@ it('a relation to another document shows the new title when the host says it cha
   }));
   const watch = watcher();
 
-  await mount({ relations: { resolve, subscribe: watch.subscribe } as DatabaseConfig['relations'] });
+  await mount({ relations: { resolve, subscribe: watch.subscribe } });
   await vi.waitFor(() => expect(resolve).toHaveBeenCalledOnce());
   answers[0]();
   await vi.waitFor(() => expect(holder.textContent).toContain('Lisbon'));
@@ -104,7 +104,7 @@ it('asks again for a relation title that did not load, when the host says someth
     .mockResolvedValue([{ id: 'far-row', title: 'Lisbon' }]);
   const watch = watcher();
 
-  await mount({ relations: { resolve, subscribe: watch.subscribe } as DatabaseConfig['relations'] });
+  await mount({ relations: { resolve, subscribe: watch.subscribe } });
   await vi.waitFor(() => expect(resolve).toHaveBeenCalledOnce());
   watch.tell();
   await vi.waitFor(() => expect(holder.textContent).toContain('Lisbon'));
@@ -115,7 +115,7 @@ it('the backlinks of an open row are asked for again when the host says they cha
   const list = vi.fn(() => Promise.resolve(links.map((link) => ({ ...link }))));
   const watch = watcher();
 
-  await mount({ relations: { resolve: () => Promise.resolve([]) }, backlinks: { list, open: () => undefined, subscribe: watch.subscribe } as DatabaseConfig['backlinks'] });
+  await mount({ relations: { resolve: () => Promise.resolve([]) }, backlinks: { list, open: () => undefined, subscribe: watch.subscribe } });
   editor?.blocks.getById('db')?.call('openRow', { rowId: 'r1' });
   await vi.waitFor(() => expect(list).toHaveBeenCalledOnce());
   await vi.waitFor(() => expect(document.querySelector('[data-blok-database-drawer-backlinks]')).not.toBeNull());

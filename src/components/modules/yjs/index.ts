@@ -1642,6 +1642,11 @@ export class YjsManager extends Module {
     return this.documentStore.encodeAwarenessUpdate(clients);
   }
 
+  /** Encode this client's own state alone, or null when it has none. */
+  public encodeLocalAwarenessUpdate(): Uint8Array | null {
+    return this.documentStore.encodeLocalAwarenessUpdate();
+  }
+
   /**
    * Encode the frame that withdraws this client's presence, or null when
    * there is none to withdraw.

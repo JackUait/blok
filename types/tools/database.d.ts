@@ -501,6 +501,12 @@ export interface DatabaseBacklinks {
   list(input: { databaseId: string; rowId: string; pageId?: string }): Promise<DatabaseBacklink[]>;
   /** Opens a page from the list at its mention. */
   open(backlink: DatabaseBacklink): void;
+  /**
+   * Hears about changes to the mentions of the open row. Call `onChange` and
+   * Blok calls `list` again. Return a function that stops it when the row's
+   * page closes.
+   */
+  subscribe?(input: { databaseId: string; rowId: string; pageId?: string }, onChange: () => void): (() => void) | void;
 }
 
 /**
@@ -608,6 +614,12 @@ export interface ResolvedRelationRow {
 /** Host lever for relations to a database in another document. */
 export interface DatabaseRelations {
   resolve(input: { documentId: string; databaseId: string; rowIds: string[] }): Promise<ResolvedRelationRow[]>;
+  /**
+   * Hears about changed row titles in the related database. Call `onChange` and
+   * Blok calls `resolve` again. Return a function that stops it when the block
+   * goes away.
+   */
+  subscribe?(input: { documentId: string; databaseId: string }, onChange: () => void): (() => void) | void;
 }
 
 /**

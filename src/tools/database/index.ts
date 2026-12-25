@@ -815,6 +815,7 @@ export class DatabaseTool implements BlockTool {
   private remoteReads = 0;
   /** The source the host subscription listens to, and how to stop it. */
   private remoteWatch: { key: string; stop: () => void } | null = null;
+  private backlinksWatch: { rowId: string; stop: () => void } | null = null;
   /** The blank view a remote pick shows until the host answers; then it copies the source's first table view. */
   private remotePlaceholderView: string | null = null;
   /** Rows whose sub-item toggle is open. This person's, for this session. */
@@ -1313,9 +1314,11 @@ export class DatabaseTool implements BlockTool {
     const lever = this.config.backlinks;
 
     if (lever === undefined) return;
-    const request = { rowId, items: [] as Awaited<ReturnType<typeof lever.list>> };
+    // The old list stays until the new one is here.
+    const request = { rowId, items: this.hostBacklinks?.rowId === rowId ? this.hostBacklinks.items : [] };
 
     this.hostBacklinks = request;
+    this.watchHostBacklinks(rowId, pageId);
     try {
       const items = await lever.list({ databaseId: this.dataId, rowId, ...(pageId === undefined ? {} : { pageId }) });
 
@@ -1325,6 +1328,39 @@ export class DatabaseTool implements BlockTool {
       return;
     }
     if (this.cardDrawer?.openRowId === rowId) this.cardDrawer.refreshBacklinks();
+  }
+
+  /** Listens for one row at a time: the open one. */
+  private watchHostBacklinks(rowId: string, pageId: string | undefined): void {
+    if (this.backlinksWatch?.rowId === rowId || this.destroyed) return;
+    this.unwatchHostBacklinks();
+    const watch = { rowId, stop: (): void => undefined };
+
+    this.backlinksWatch = watch;
+    watch.stop = DatabaseTool.subscribed(() => this.config.backlinks?.subscribe?.(
+      { databaseId: this.dataId, rowId, ...(pageId === undefined ? {} : { pageId }) },
+      () => {
+        if (this.backlinksWatch === watch) void this.loadHostBacklinks(rowId, pageId);
+      }
+    ));
+  }
+
+  private unwatchHostBacklinks(): void {
+    this.backlinksWatch?.stop();
+    this.backlinksWatch = null;
+  }
+
+  /** @returns what stops the subscription. A host that throws just sends no updates. */
+  private static subscribed(subscribe: () => (() => void) | void): () => void {
+    try {
+      const stop = subscribe();
+
+      if (typeof stop === 'function') return stop;
+    } catch {
+      // The names just stop updating, like `linkedSources.subscribe`.
+    }
+
+    return () => undefined;
   }
 
   /** A page of this document that mentions the row: another row's page, or the document itself. */
@@ -3375,6 +3411,9 @@ export class DatabaseTool implements BlockTool {
     this.iconPicker?.getElement().remove();
     this.iconPicker = null;
     this.stopComments?.();
+    this.unwatchHostBacklinks();
+    this.titleWatches.forEach((stop) => stop());
+    this.titleWatches.clear();
     this.remoteWatch?.stop();
     this.remoteWatch = null;
     this.builtInComments.destroy();
@@ -11996,6 +12035,7 @@ export class DatabaseTool implements BlockTool {
           this.openedRowLink = null;
           // The next open asks the host again.
           this.hostBacklinks = null;
+          this.unwatchHostBacklinks();
           this.view?.rowPageClosed?.();
           // Last: the picker held under the peek takes its keys back.
           this.endRelatedPeek();
@@ -13626,7 +13666,13 @@ export class DatabaseTool implements BlockTool {
 
   /** Titles of rows in another document, from the host's `relations.resolve`. */
   private readonly remoteTitles = new Map<string, string>();
-  private readonly remoteRequested = new Set<string>();
+  /** Row id to the related database it was asked from. */
+  private readonly remoteRequested = new Map<string, string>();
+  /** Row id to the number of the request its title came from. */
+  private readonly remoteTitleReads = new Map<string, number>();
+  private titleReads = 0;
+  /** What stops listening to each related database in another document. */
+  private readonly titleWatches = new Map<string, () => void>();
 
   /** The database a relation points at: this one, another block of this document, or none. */
   private relatedSource(property: PropertyDefinition): DatabaseSource | undefined {
@@ -13673,18 +13719,43 @@ export class DatabaseTool implements BlockTool {
   /** Asks the host once per row for titles in another document, then redraws. */
   private requestRemoteTitles(property: PropertyDefinition, rowIds: string[]): void {
     const settings = property.relation;
-    const resolver = this.config.relations;
     const missing = rowIds.filter((id) => !this.remoteRequested.has(id));
 
-    if (settings?.targetDocumentId === undefined || resolver === undefined || missing.length === 0) return;
-    missing.forEach((id) => this.remoteRequested.add(id));
-    void resolver.resolve({ documentId: settings.targetDocumentId, databaseId: settings.targetDatabaseId, rowIds: missing })
+    if (settings?.targetDocumentId === undefined || this.config.relations === undefined || missing.length === 0) return;
+    const source = { documentId: settings.targetDocumentId, databaseId: settings.targetDatabaseId };
+    const key = `${source.documentId}\u0000${source.databaseId}`;
+
+    missing.forEach((id) => this.remoteRequested.set(id, key));
+    this.watchRemoteTitles(source, key);
+    this.loadRemoteTitles(source, missing);
+  }
+
+  private loadRemoteTitles(source: { documentId: string; databaseId: string }, rowIds: string[]): void {
+    const read = ++this.titleReads;
+
+    void this.config.relations?.resolve({ ...source, rowIds })
       .then((rows) => {
         if (this.destroyed) return;
-        rows.forEach((row) => this.remoteTitles.set(row.id, row.title));
+        rows.forEach((row) => {
+          // An older answer can come in after a newer one.
+          if ((this.remoteTitleReads.get(row.id) ?? 0) > read) return;
+          this.remoteTitleReads.set(row.id, read);
+          this.remoteTitles.set(row.id, row.title);
+        });
         this.rerenderView({ keepDrawer: true });
       })
       .catch(() => undefined);
+  }
+
+  /** A change asks again for every row of that database, in one request. */
+  private watchRemoteTitles(source: { documentId: string; databaseId: string }, key: string): void {
+    if (this.titleWatches.has(key) || this.destroyed) return;
+    // Set first: the host may call back at once.
+    this.titleWatches.set(key, () => undefined);
+    this.titleWatches.set(key, DatabaseTool.subscribed(() => this.config.relations?.subscribe?.({ ...source }, () => {
+      if (!this.titleWatches.has(key)) return;
+      this.loadRemoteTitles(source, [...this.remoteRequested].filter(([, from]) => from === key).map(([id]) => id));
+    })));
   }
 
   /** The related database's title, for a form's page picker. */

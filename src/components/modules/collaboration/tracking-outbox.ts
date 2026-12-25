@@ -40,6 +40,10 @@ export class TrackingOutbox implements CollabOutbox {
     return this.inner.oldestPending();
   }
 
+  public unsent(): CollabOutboxRow[] {
+    return this.inner.unsent?.() ?? [];
+  }
+
   public async acknowledge(operationId: string): Promise<void> {
     await this.inner.acknowledge(operationId);
     if (this.fates.get(operationId)?.state === 'pending') {

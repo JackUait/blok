@@ -4,7 +4,7 @@ import { toPlain } from './plain';
 import type { Accessor } from './runtime-contract';
 import { solid } from './solid-runtime';
 import type { BlokViewContentProps, BlokViewProps } from './types';
-import { drawViewNodes } from './view-nodes';
+import { parseNodes, writeNodes } from './view-nodes';
 
 type Option = Exclude<keyof BlokViewContentProps, 'data' | 'documentTitle'>;
 
@@ -80,9 +80,14 @@ export const BlokView = (props: BlokViewProps): unknown => {
 export const BlokViewContent = (props: BlokViewContentProps): unknown => {
   const input = readInput(props);
 
-  return solid.memo(() => {
+  // A string, so a new document that is equal keeps the elements, and what a reader did with them.
+  const html = solid.memo(() => {
     const { data, options } = input();
 
-    return drawViewNodes(blocksToViewNodes(data, options));
+    // As nodes first: an end tag too many from a renderer of the host would close the page around it.
+    return solid.isServer ? writeNodes(blocksToViewNodes(data, options)) : blocksToHtml(data, options);
   });
+
+  // The elements of the server stay on hydration: Solid keeps what it finds when it is given new ones.
+  return solid.memo(() => (solid.isServer ? solid.serverHtml(html()) : parseNodes(html())));
 };

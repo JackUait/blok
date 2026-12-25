@@ -95,8 +95,29 @@ describe('on the server', () => {
     const page = html(BlokViewContent, raw('&lt;script&gt;1&lt;/script&gt;<a style="--x:&quot;><i>&quot;" title="&quot;><i>">x</a>'));
 
     // A quote that is not escaped would end the value, and the rest would be markup.
-    expect(page.replace(/"[^"]*"/g, '""')).toBe('&lt;script>1&lt;/script><a style="" title="">x</a>');
+    expect(page.replace(/"[^"]*"/g, '""')).toBe('&lt;script&gt;1&lt;/script&gt;<a style="" title="">x</a>');
     expect(page.match(/&quot;/g)).toHaveLength(3);
+  });
+
+  it('writes elements nested deeper than the call stack', () => {
+    const markup = `${'<div>'.repeat(4000)}deep${'</div>'.repeat(4000)}`;
+
+    expect(html(BlokViewContent, raw(markup))).toBe(markup);
+  });
+
+  it('closes what the markup of a host leaves open, and drops an end tag too many', () => {
+    expect(html(BlokViewContent, raw('</label><p>a<b>b'))).toBe('<p>a<b>b</b></p>');
+  });
+
+  it('writes raw text as it is only where a browser reads it as it is', () => {
+    expect(render(() => solid.component(BlokViewContent, raw('<style>a > b { c: "&" }</style>')))).toBe('<style>a > b { c: "&" }</style>');
+    // The browser reads this style as markup, so the text must not become an element.
+    expect(html(BlokViewContent, raw('<svg><style>&lt;/style&gt;&lt;img src=x&gt;</style></svg>'))).not.toContain('<img');
+  });
+
+  it('keeps the first empty line of a pre', () => {
+    // A browser drops one line break after the start tag.
+    expect(render(() => solid.component(BlokViewContent, raw('<pre>\n\na</pre>')))).toBe('<pre>\n\na</pre>');
   });
 
   it('writes a boolean attribute, and leaves no end tag on an element without one', () => {

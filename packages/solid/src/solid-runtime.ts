@@ -25,7 +25,7 @@ import {
   useContext,
 } from 'solid-js';
 import type { Element as SolidElement, Owner } from 'solid-js';
-import { dynamic, insert, isServer, registerDelegatedContainer, unregisterDelegatedContainer } from '@solidjs/web';
+import { dynamic, insert, isServer, registerDelegatedContainer, ssr, unregisterDelegatedContainer } from '@solidjs/web';
 import { isPlainObject } from './copy-object';
 import type { MountedRoot, Scope, SolidRuntime } from './runtime-contract';
 
@@ -108,9 +108,6 @@ const tagComponent = (tag: string): AnyComponent => {
   return made;
 };
 
-/** Solid writes these as properties, and there an empty string is false. */
-const STATE_ATTRIBUTES: ReadonlySet<string> = new Set(['checked', 'selected', 'muted']);
-
 const rootOwner = (): Owner | null => createRoot((_dispose) => getOwner());
 
 /**
@@ -165,16 +162,7 @@ export const solid: SolidRuntime = {
   div: (attributes, ref) =>
     createComponent(tagComponent('div'), ref === undefined ? (attributes as Props) : merge(attributes as Props, { ref })),
   element: (tag, props) => createComponent(tagComponent(tag), props as Props),
-  markup: (tag, attributes, children) => {
-    const props: Props = Object.fromEntries(
-      Object.entries(attributes).map(([name, value]) => [name, value === '' && STATE_ATTRIBUTES.has(name) ? true : value])
-    );
-
-    return createComponent(
-      tagComponent(tag),
-      children === undefined ? props : Object.defineProperty(props, 'children', { enumerable: true, get: children })
-    );
-  },
+  serverHtml: (html) => ssr(html),
   merge: (...sources) => merge(...(sources as Props[])),
   omit: (props, keys) => omit(props as Props, ...keys),
   giveRef: (ref, value) => {

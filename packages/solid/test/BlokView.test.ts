@@ -13,7 +13,7 @@ const todo = (checked: boolean): Data => ({
   blocks: [{ type: 'list', data: { style: 'checklist', text: 'Do it', checked } }],
 });
 /** One block whose markup is `html`, as a renderer of the host gives it. */
-const raw = (html: string): BlokViewContentProps => ({
+const raw = (html: string): Pick<BlokViewContentProps, 'data' | 'renderers'> => ({
   data: { blocks: [{ type: 'raw', data: {} }] },
   renderers: { raw: () => html },
 });
@@ -135,6 +135,47 @@ describe.each(both)('%s', (_name, draw) => {
   });
 });
 
+describe.each(both)('%s with the markup of a host', (_name, draw) => {
+  it('draws elements nested deeper than the call stack', () => {
+    const depth = 1000;
+    const { target } = draw(raw(`${'<section>'.repeat(depth)}deep${'</section>'.repeat(depth)}`));
+
+    expect(target.querySelectorAll('section')).toHaveLength(depth);
+    expect(target.textContent).toBe('deep');
+  });
+
+  it('puts every element of an svg in its namespace', () => {
+    const { target } = draw(raw('<svg width="9"><title>T</title><a href="/x"><text y="1">q</text></a></svg><a href="/y">h</a>'));
+
+    expect([...target.querySelectorAll('svg, svg *')].map((node) => node.namespaceURI)).toEqual(
+      Array.from({ length: 4 }, () => 'http://www.w3.org/2000/svg')
+    );
+    expect(target.querySelector('a[href="/y"]')?.namespaceURI).toBe('http://www.w3.org/1999/xhtml');
+  });
+
+  it('keeps names that Solid reads as its own as attributes', () => {
+    const { target } = draw(
+      raw('<a href="/ok" prop:href="X" attr:href="Y" on:click="x" onclick="z" ref="r" children="c" class:a="1" bool:b=""></a>')
+    );
+    const link = target.querySelector('a');
+
+    expect(link?.getAttribute('href')).toBe('/ok');
+    expect(link?.textContent).toBe('');
+    expect(link?.getAttributeNames()).toEqual(
+      ['href', 'prop:href', 'attr:href', 'on:click', 'onclick', 'ref', 'children', 'class:a', 'bool:b']
+    );
+  });
+
+  it('keeps its elements for a new document that is equal', () => {
+    const view = draw({ data: doc('one') });
+    const before = view.target.querySelector('p');
+
+    view.set({ data: doc('one') });
+    expect(before).not.toBeNull();
+    expect(view.target.querySelector('p')).toBe(before);
+  });
+});
+
 describe('BlokView', () => {
   it('draws the document in one div, at once', () => {
     const { target, root } = show({ data: doc('Body <b>bold</b>'), class: 'rich', id: 'x', title: 'Tip' });
@@ -199,6 +240,12 @@ describe('BlokViewContent', () => {
     expect(target.innerHTML).toBe('<label><p>Body <b>bold</b></p></label>');
   });
 
+  it('leaves comments out', () => {
+    const { target } = showContent({ data: { blocks: [{ type: 'nobody', data: {} }] }, onUnknownBlock: 'comment' });
+
+    expect(target.innerHTML).not.toContain('nobody');
+  });
+
   it('draws the editor classes only with classes', () => {
     const view = showContent({ data: doc('x'), classes: false });
 
@@ -221,7 +268,8 @@ describe('BlokViewContent', () => {
     expect(target.querySelector('a')?.className).toBe('one two');
     expect(target.querySelector('my-card')?.getAttribute('heading')).toBe('h');
     expect([target.querySelector('input')?.checked, target.querySelector('input')?.disabled]).toEqual([true, true]);
-    expect([target.querySelector('video')?.controls, target.querySelector('video')?.muted]).toEqual([true, true]);
+    // jsdom does not read `muted` from the attribute, as browsers do for parsed markup.
+    expect([target.querySelector('video')?.controls, target.querySelector('video')?.hasAttribute('muted')]).toEqual([true, true]);
   });
 
   it('puts svg and math in their namespaces', () => {

@@ -62,10 +62,11 @@ describe('a page from the server', () => {
     // The server's own nodes, and nothing twice.
     expect(nodes.length).toBeGreaterThan(10);
     expect(nodes.filter((node) => !node.isConnected)).toEqual([]);
-    expect(find('main').children).toHaveLength(7);
+    expect(find('main').children).toHaveLength(8);
     expect(find('footer').textContent).toBe('after');
     expect(find('#view').innerHTML).toContain('a &lt;b&gt; <i>c</i> d');
     expect(find('label').textContent).toBe('a <b> c dDo it');
+    expect(find('aside').textContent).toBe('a <b> c dDo itbetweena <b> c dDo it');
 
     // The editors are in the divs of the server, and their blocks see the contexts of the app.
     expect(find('#editor [data-testid="note"]').textContent).toBe('dark first 0');
@@ -84,6 +85,7 @@ describe('a page from the server', () => {
     await settle();
     expect(find('#view').textContent).toBe('newDo it');
     expect(find('label').textContent).toBe('newDo it');
+    expect(find('aside').textContent).toBe('newDo itbetweennewDo it');
     expect(find('footer').textContent).toBe('after');
 
     said.forEach((spy) => expect(spy).not.toHaveBeenCalled());

@@ -63,6 +63,13 @@ const OwnEditor = (): unknown => {
   ]);
 };
 
+const Content = (props: AppPageProps): unknown =>
+  solid.component(BlokViewContent, {
+    get data() {
+      return props.data;
+    },
+  });
+
 export const AppPage = (props: AppPageProps): unknown =>
   provideTheme('dark', () =>
     el('main', {}, () => [
@@ -85,13 +92,8 @@ export const AppPage = (props: AppPageProps): unknown =>
           return props.data;
         },
       }),
-      el('label', {}, () =>
-        solid.component(BlokViewContent, {
-          get data() {
-            return props.data;
-          },
-        })
-      ),
+      el('label', {}, () => Content(props)),
+      el('aside', {}, () => [Content(props), el('b', {}, () => 'between'), Content(props)]),
       el('footer', {}, () => 'after'),
     ])
   );

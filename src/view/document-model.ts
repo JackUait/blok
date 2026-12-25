@@ -441,12 +441,13 @@ export const isRenamedType = (block: ViewBlock): boolean =>
  * @param input - saved document, tolerant of the loose wire shape and nullish input
  * @param options - `renderers`: the host's own block renderers. A legacy block
  * whose saved type has one keeps its type and data, or that renderer is never found.
+ * `unmarkedTypes`: see `viewBlocksToHtml`.
  */
 export const buildDocumentModel = (
   input: OutputData | LooseOutputData | null | undefined,
-  options: { content?: boolean; renderers?: Record<string, unknown> } = {}
+  options: { content?: boolean; renderers?: Record<string, unknown>; unmarkedTypes?: ReadonlySet<string> } = {}
 ): DocumentModel => {
-  const rawBlocks: unknown[] = Array.isArray(input?.blocks) ? viewBlocksToHtml(input.blocks as OutputBlockData[]) : [];
+  const rawBlocks: unknown[] = Array.isArray(input?.blocks) ? viewBlocksToHtml(input.blocks as OutputBlockData[], options.unmarkedTypes) : [];
 
   const entries: Array<{ block: ViewBlock; parentId: string | null }> = [];
   const byId = new Map<string, ViewBlock>();

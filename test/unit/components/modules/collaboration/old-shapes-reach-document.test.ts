@@ -1,7 +1,7 @@
 /**
  * A stored page can hold blocks in an old shape that keeps the text of its
- * children in itself. The editor that opens it gives them blocks of their own.
- * Those blocks must be in the document too, or what is typed in them is lost.
+ * children in itself. Blocks made from it in memory only lose what is typed in
+ * them, so on a shared page such a block is shown and cannot be edited.
  */
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,8 +15,9 @@ import { Bookmark } from '../../../../../src/tools/link/bookmark';
 import { CalloutTool } from '../../../../../src/tools/callout';
 import { ListItem } from '../../../../../src/tools/list';
 import { Paragraph } from '../../../../../src/tools/paragraph';
-import { Table } from '../../../../../src/tools/table';
+import { Quote } from '../../../../../src/tools/quote';
 import { ToggleItem } from '../../../../../src/tools/toggle';
+import type { OutputBlockData } from '../../../../../types';
 import type { BlockToolConstructable } from '../../../../../types/tools';
 import { reflectContentEditable } from '../../../tools/table/data-loss/roundtrip-harness';
 
@@ -101,9 +102,11 @@ const settle = async (): Promise<void> => {
   }
 };
 
-interface Way { spoken: string; offline: boolean; plainTool: boolean }
+interface Way { plainTool: boolean; readOnly?: boolean }
 
-const boot = async (room: DocumentStore, { spoken, offline, plainTool }: Way): Promise<Core> => {
+const live: RoomSocket[] = [];
+
+const boot = async (room: DocumentStore, { plainTool, readOnly = false }: Way): Promise<Core> => {
   const holder = document.createElement('div');
 
   document.body.appendChild(holder);
@@ -113,21 +116,21 @@ const boot = async (room: DocumentStore, { spoken, offline, plainTool }: Way): P
   const core = new Core({
     holder,
     minHeight: 50,
+    readOnly,
     tools: {
       bookmark: { class: Bookmark },
       callout: { class: CalloutTool as unknown as BlockToolConstructable },
       list: { class: ListItem as unknown as BlockToolConstructable },
       paragraph: { class: Paragraph },
-      table: { class: Table as unknown as BlockToolConstructable },
+      quote: { class: Quote as unknown as BlockToolConstructable },
       toggle: { class: ToggleItem as unknown as BlockToolConstructable },
       ...(plainTool ? { plain: { class: PlainTool as unknown as BlockToolConstructable } } : {}),
     },
     server: 'https://sync.test/api/',
     collaboration: {
       doc: 'doc-1',
-      ...(offline ? { offline: true, offlineScope: 'me' } : {}),
       socketFactory: () => {
-        const socket = new RoomSocket(room, spoken);
+        const socket = new RoomSocket(room, 'blok-sync.v2');
 
         sockets.push(socket);
 
@@ -142,41 +145,78 @@ const boot = async (room: DocumentStore, { spoken, offline, plainTool }: Way): P
 
   const socket = sockets[0];
 
+  live.push(socket);
+
   socket.open();
   socket.deliver({ type: 'control', tag: { format: 2, epoch: 0, lineage: LINEAGE } });
   socket.deliver({ type: 'syncStep2', update: room.encodeStateAsUpdate(core.moduleInstances.YjsManager.getStateVector()) });
-  await vi.waitFor(() => expect(core.moduleInstances.ReadOnly.isEnabled).toBe(false), 15000);
+  if (!readOnly) {
+    await vi.waitFor(() => expect(core.moduleInstances.ReadOnly.isEnabled).toBe(false), 15000);
+  }
   await settle();
 
   return core;
 };
 
-interface OldShape { name: string; block: { id: string; type: string; data: Record<string, unknown> }; words: string[]; typedIn: string }
+type StoredBlock = OutputBlockData & { id: string };
 
-const inBody = (text: string): { blocks: unknown[] } => ({ blocks: [{ id: 'inner-1', type: 'paragraph', data: { text } }] });
+interface OldShape { name: string; block: StoredBlock; words: string[] }
+
+const inBody = (...blocks: unknown[]): { blocks: unknown[] } => ({ blocks });
+const text = (id: string, words: string): StoredBlock => ({ id, type: 'paragraph', data: { text: words } });
+const nestedList = { style: 'unordered', items: [{ content: 'Outer', items: [{ content: 'In &amp; <b>out</b>', items: [] }] }, { content: 'Next', items: [] }] };
 
 const shapes: OldShape[] = [
-  { name: 'a table with plain cells', block: { id: 'old-1', type: 'table', data: { withHeadings: false, content: [['Name', 'Place'], ['Boat', 'Harbour']] } }, words: ['Name', 'Place', 'Boat', 'Harbour'], typedIn: 'Harbour' },
-  { name: 'a nested list', block: { id: 'old-1', type: 'list', data: { style: 'unordered', items: [{ content: 'Outer', items: [{ content: 'Inner', items: [] }] }, { content: 'Next', items: [] }] } }, words: ['Outer', 'Inner', 'Next'], typedIn: 'Inner' },
-  { name: 'a callout with a body', block: { id: 'old-1', type: 'callout', data: { title: 'Heading', body: inBody('Inside'), variant: 'general', emoji: '' } }, words: ['Heading', 'Inside'], typedIn: 'Inside' },
-  { name: 'a toggle with a body', block: { id: 'old-1', type: 'toggleList', data: { title: 'Heading', isExpanded: true, body: inBody('Inside') } }, words: ['Heading', 'Inside'], typedIn: 'Inside' },
+  { name: 'a nested list', block: { id: 'old-1', type: 'list', data: nestedList }, words: ['Outer', 'In & out', 'Next'] },
+  { name: 'a list with one item', block: { id: 'old-1', type: 'list', data: { style: 'ordered', items: ['Only'] } }, words: ['Only'] },
+  { name: 'a checklist', block: { id: 'old-1', type: 'checklist', data: { items: [{ text: 'Milk', checked: true }, { text: 'Bread', checked: false }] } }, words: ['Milk', 'Bread'] },
+  { name: 'a callout with a body', block: { id: 'old-1', type: 'callout', data: { title: 'Heading', body: inBody(text('inner-1', 'Inside')), variant: 'general', emoji: '' } }, words: ['Heading', 'Inside'] },
+  { name: 'a toggle with a body', block: { id: 'old-1', type: 'toggleList', data: { title: 'Heading', isExpanded: true, body: inBody(text('inner-1', 'Inside')) } }, words: ['Heading', 'Inside'] },
+  { name: 'a list in a toggle in a callout', block: { id: 'old-1', type: 'callout', data: { title: 'Heading', body: inBody({ id: 'inner-1', type: 'toggleList', data: { title: 'Fold', body: inBody({ id: 'inner-2', type: 'list', data: nestedList }) } }) } }, words: ['Heading', 'Fold', 'Outer', 'In & out', 'Next'] },
+  { name: 'a quote with a caption', block: { id: 'old-1', type: 'quote', data: { text: 'Said', caption: 'Somebody', alignment: 'left' } }, words: ['Said', 'Somebody'] },
+  { name: 'a warning', block: { id: 'old-1', type: 'warning', data: { title: 'Careful', message: 'Wet floor' } }, words: ['Careful', 'Wet floor'] },
 ];
 
-const roomWith = (block: OldShape['block']): DocumentStore => {
+const roomWith = (blocks: StoredBlock[]): DocumentStore => {
   const room = new DocumentStore(new YBlockSerializer());
 
-  room.fromJSON([block]);
+  room.fromJSON(blocks);
 
   return room;
 };
 
-const shownWords = (core: Core, words: string[]): string[] => {
-  const text = core.moduleInstances.UI.nodes.redactor.textContent ?? '';
+const pageOf = (core: Core): HTMLElement => core.moduleInstances.UI.nodes.redactor;
 
-  return words.filter((word) => text.includes(word));
+const missingIn = (core: Core, words: string[]): string[] => {
+  const shown = pageOf(core).textContent ?? '';
+
+  return words.filter((word) => !shown.includes(word));
 };
 
-describe('collaboration: a stored page with old shapes is opened, typed in and opened again', { timeout: 60000 }, () => {
+const linesOf = (core: Core): Array<string | null> =>
+  Array.from(pageOf(core).querySelectorAll<HTMLElement>('[contenteditable="true"]')).map((line) => line.textContent);
+
+const typeIn = async (core: Core, word: string): Promise<void> => {
+  const line = Array.from(pageOf(core).querySelectorAll<HTMLElement>('[contenteditable="true"]')).find((one) => one.textContent === word);
+
+  if (line === undefined) {
+    throw new Error(`no line says ${word}`);
+  }
+  line.focus();
+  line.textContent = `${word} typed`;
+  line.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: 'd' }));
+  await settle();
+  core.moduleInstances.YjsManager.flushPendingBlockWrites();
+  await settle();
+};
+
+const stored = (room: DocumentStore, id: string): unknown => {
+  const { type, data } = room.toJSON().find((block) => block.id === id) ?? {};
+
+  return { type, data };
+};
+
+describe('collaboration: a shared page with blocks in an old shape', { timeout: 60000 }, () => {
   reflectContentEditable();
 
   beforeEach(() => {
@@ -187,6 +227,7 @@ describe('collaboration: a stored page with old shapes is opened, typed in and o
   afterEach(() => {
     booted.splice(0).forEach(destroyCore);
     holders.splice(0).forEach((holder) => holder.remove());
+    live.splice(0);
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -195,26 +236,48 @@ describe('collaboration: a stored page with old shapes is opened, typed in and o
     { redraw: 'each block changes in place', plainTool: false },
     { redraw: 'the page is drawn again', plainTool: true },
   ])('$redraw', ({ plainTool }) => {
-    it.each(shapes)('keeps every word of $name', async ({ block, words, typedIn }) => {
-      const room = roomWith(block);
-      const first = await boot(room, { spoken: 'blok-sync.v2', offline: false, plainTool });
-      const shown = shownWords(first, words);
-      const line = Array.from(holders[0].querySelectorAll<HTMLElement>('[contenteditable="true"]'))
-        .find((one) => one.textContent === typedIn);
+    it.each(shapes)('$name shows every word, takes no typing and stays as it is stored', async ({ block, words }) => {
+      const room = roomWith([text('above', 'Above'), block, text('below', 'Below')]);
+      const before = stored(room, 'old-1');
+      const first = await boot(room, { plainTool });
 
-      if (line !== undefined) {
-        line.focus();
-        line.textContent = `${typedIn} typed`;
-        line.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: 'd' }));
-      }
+      expect(missingIn(first, words)).toEqual([]);
+      expect(linesOf(first)).toEqual(['Above', 'Below']);
+      await typeIn(first, 'Below');
+
+      const second = await boot(room, { plainTool });
+
+      expect(missingIn(second, [...words, 'Below typed'])).toEqual([]);
+      expect(stored(room, 'old-1')).toEqual(before);
+      expect(room.toJSON().map(({ id }) => id)).toEqual(['above', 'old-1', 'below']);
+      room.destroy();
+    });
+
+    it('shows the words to a reader who may not edit, and writes nothing', async () => {
+      const room = roomWith(shapes.map(({ block }, index) => ({ ...block, id: `old-${index}` })));
+      const before = JSON.stringify(room.toJSON());
+      const reader = await boot(room, { plainTool, readOnly: true });
+
+      expect(missingIn(reader, shapes.flatMap(({ words }) => words))).toEqual([]);
+      expect(JSON.stringify(room.toJSON())).toBe(before);
+      room.destroy();
+    });
+
+    it('becomes a real callout when the document gets its new shape', async () => {
+      const room = roomWith([shapes[3].block]);
+      const core = await boot(room, { plainTool });
+      const known = room.getStateVector();
+
+      room.transactWithoutCapture(() => {
+        room.replaceBlockContent('old-1', 'callout', { emoji: '', textColor: null, backgroundColor: null });
+        room.addBlockAt({ id: 'child-1', type: 'paragraph', data: { text: 'Inside' } }, { parentId: 'old-1', afterId: null });
+      });
+      live[0].deliver({ type: 'update', update: room.encodeStateAsUpdate(known) });
       await settle();
-      first.moduleInstances.YjsManager.flushPendingBlockWrites();
-      await settle();
 
-      const second = await boot(room, { spoken: 'blok-sync.v2', offline: false, plainTool });
-
-      expect({ shown, found: line !== undefined, again: shownWords(second, [...words, `${typedIn} typed`]) })
-        .toEqual({ shown: words, found: true, again: [...words, `${typedIn} typed`] });
+      expect(linesOf(core)).toEqual(['Inside']);
+      await typeIn(core, 'Inside');
+      expect(stored(room, 'child-1')).toEqual({ type: 'paragraph', data: { text: 'Inside typed' } });
       room.destroy();
     });
   });

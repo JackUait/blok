@@ -5,6 +5,10 @@ import { Dom as $ } from '../../components/dom';
 export interface StubData extends BlockToolData {
   title: string;
   savedData: BlockToolData;
+  /** Translation key of the title, when there is one */
+  titleKey?: string;
+  /** The words of a block that is only shown, one entry per line */
+  words?: Array<{ text: string; depth: number }>;
 }
 
 /**
@@ -40,6 +44,11 @@ export class Stub implements BlockTool {
   private readonly subtitle: string;
 
   /**
+   * Words to show in place of the hint
+   */
+  private readonly words: NonNullable<StubData['words']>;
+
+  /**
    * Original Tool data
    */
   private readonly savedData: BlockToolData;
@@ -51,8 +60,12 @@ export class Stub implements BlockTool {
    */
   constructor({ data, api }: BlockToolConstructorOptions<StubData>) {
     this.api = api;
-    this.title = data.title || this.api.i18n.t('tools.stub.error');
-    this.subtitle = this.api.i18n.t('tools.stub.blockCannotBeDisplayed');
+    this.words = data.words ?? [];
+    this.title = data.titleKey === undefined
+      ? data.title || this.api.i18n.t('tools.stub.error')
+      : this.api.i18n.t(data.titleKey);
+    // A block with words is on screen; it only takes no typing.
+    this.subtitle = this.api.i18n.t(this.words.length > 0 ? 'tools.database.lockedButton' : 'tools.stub.blockCannotBeDisplayed');
     this.savedData = data.savedData;
 
     this.wrapper = this.make();
@@ -112,10 +125,18 @@ export class Stub implements BlockTool {
     wrapper.setAttribute(DATA_ATTR.stub, '');
     // "This block cannot be displayed" is information, not an interruption, so
     // the placeholder is a polite status rather than an alert.
-    wrapper.setAttribute('role', 'status');
+    wrapper.setAttribute('role', this.words.length > 0 ? 'note' : 'status');
     infoContainer.setAttribute(DATA_ATTR.stubInfo, '');
     title.setAttribute(DATA_ATTR.stubTitle, '');
     subtitle.setAttribute(DATA_ATTR.stubSubtitle, '');
+
+    for (const { text, depth } of this.words) {
+      const line = $.make('div', 'whitespace-pre-wrap break-words text-base text-(--blok-text)', { textContent: text });
+
+      line.dir = 'auto';
+      line.style.paddingInlineStart = `calc(${depth} * var(--blok-space-6))`;
+      infoContainer.appendChild(line);
+    }
 
     infoContainer.appendChild(subtitle);
 

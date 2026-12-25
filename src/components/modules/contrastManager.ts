@@ -10,11 +10,15 @@ const ATTR = 'data-blok-contrast';
  */
 const state = { activeInstances: 0 };
 
+/** The open editors with a mode of their own. The page shows the last one. */
+const ownModes = new Map<ContrastManager, Exclude<ContrastMode, 'auto'>>();
+
 /**
  * Reset the instance counter. Exported for testing only.
  */
 export function resetActiveInstances(): void {
   state.activeInstances = 0;
+  ownModes.clear();
 }
 
 /**
@@ -95,6 +99,7 @@ export class ContrastManager extends Module {
    */
   public destroy(): void {
     this.removeMediaListener();
+    ownModes.delete(this);
 
     if (this.counted) {
       this.counted = false;
@@ -121,15 +126,31 @@ export class ContrastManager extends Module {
       return;
     }
 
-    if (this.mode === 'auto') {
-      if (state.activeInstances <= 1) {
-        this.removeAttribute();
-      }
-    } else {
+    const hadOwnMode = ownModes.delete(this);
+
+    if (this.mode !== 'auto') {
       if (!explicit && state.activeInstances > 1 && document.documentElement.hasAttribute(ATTR)) {
+        // It never showed, so it goes before the modes that did.
+        const shown = [...ownModes];
+
+        ownModes.clear();
+        ownModes.set(this, this.mode);
+        shown.forEach(([editor, mode]) => ownModes.set(editor, mode));
+
         return;
       }
+      ownModes.set(this, this.mode);
       document.documentElement.setAttribute(ATTR, this.mode);
+
+      return;
+    }
+
+    const last = [...ownModes.values()].pop();
+
+    if (state.activeInstances <= 1 || (hadOwnMode && last === undefined)) {
+      this.removeAttribute();
+    } else if (hadOwnMode && last !== undefined) {
+      document.documentElement.setAttribute(ATTR, last);
     }
   }
 

@@ -239,6 +239,46 @@ describe('ThemeManager', () => {
       second.destroy();
     });
 
+    it('clears the page once no open editor has a mode of its own', () => {
+      const { manager: first } = createThemeManager({ theme: 'dark' });
+      const { manager: second } = createThemeManager({ theme: 'dark' });
+      const { manager: third } = createThemeManager({});
+
+      first.prepare();
+      second.prepare();
+      third.prepare();
+
+      first.setMode('auto');
+      expect(document.documentElement.getAttribute('data-blok-theme')).toBe('dark');
+
+      second.setMode('auto');
+      expect(document.documentElement.hasAttribute('data-blok-theme')).toBe(false);
+
+      [first, second, third].forEach((manager) => manager.destroy());
+    });
+
+    it('gives the page back the mode another open editor asked for last', () => {
+      const { manager: first } = createThemeManager({ theme: 'dark' });
+      const { manager: nested } = createThemeManager({ theme: 'light' });
+      const { manager: last } = createThemeManager({});
+
+      first.prepare();
+      nested.prepare();
+      last.prepare();
+
+      last.setMode('light');
+      expect(document.documentElement.getAttribute('data-blok-theme')).toBe('light');
+
+      last.setMode('auto');
+      expect(document.documentElement.getAttribute('data-blok-theme')).toBe('dark');
+
+      first.destroy();
+      nested.setMode('auto');
+      expect(document.documentElement.hasAttribute('data-blok-theme')).toBe(false);
+
+      [nested, last].forEach((manager) => manager.destroy());
+    });
+
     it('should add matchMedia listener when switching to auto', () => {
       const { manager, stub } = createThemeManager({ theme: 'dark' });
       manager.prepare();

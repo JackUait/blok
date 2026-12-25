@@ -38,7 +38,7 @@ export class EditorComponent {
 
 These options update the open editor, both as inputs and inside `[config]`: `readOnly`, `theme`, `contrast`, `width`, `placeholder`, `hideToolbar`, `toolbarPosition`, `inlineToolbar`, `i18n`, `tools` (see below), the style tokens (`[styleTokens]`, or `style.tokens` in `[config]`) and the callbacks. `[data]` updates it too, but `data` inside `[config]` is read once.
 
-Take a theme, contrast, width, toolbar or style tokens option away (`undefined`) and it goes back to the value of `provideBlok()`, or to the default. Without a value in `provideBlok()`, `placeholder` keeps its last text; pass `false` to clear it. While more than one editor is open, the page keeps its last light or dark look when `theme` goes back to `auto`; pass `light` or `dark` to change it.
+Take a theme, contrast, width, toolbar or style tokens option away (`undefined`) and it goes back to the value of `provideBlok()`, or to the default. Without a value in `provideBlok()`, `placeholder` keeps its last text; pass `false` to clear it. With several editors open, the page then shows the last theme another editor asked for, if there is one.
 
 `[locale]` changes the language and keeps the messages of `i18n`. It is only an input: in `[config]`, write `i18n.locale`.
 

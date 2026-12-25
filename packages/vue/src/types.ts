@@ -19,9 +19,8 @@ export interface SavedWithKey {
  * Reactive props (sync after mount without recreation). `hideToolbar`,
  * `toolbarPosition`, `inlineToolbar`, `theme`, `contrast`, `width` and
  * `style.tokens` go back to the default of core when they are taken away.
- * `placeholder` keeps its last text; pass `false` to clear it. While more than
- * one editor is open, the page keeps its last light or dark look when `theme`
- * goes back to `auto`; pass `light` or `dark` to change it:
+ * `placeholder` keeps its last text; pass `false` to clear it. With several
+ * editors open, the page then shows the last theme another editor asked for:
  * - `readOnly` — calls `editor.readOnly.set(enabled, { hideControls })`; the
  *   object form's `hideControls` is live too (toggles in place — see
  *   `editor.readOnly.togglesInPlace`)

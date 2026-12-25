@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Blok } from '../../src/blok';
 import { Bookmark, File, Paragraph } from '../../src/tools';
 import type { BlokConfig } from '../../types';
+import type { Tools } from '../../types/api';
 
 const SERVER = 'https://blok.example.com';
 
@@ -38,7 +39,9 @@ describe('starting an editor with `server`', () => {
   ])('is ready when only a paragraph is registered, with %s', async (_name, extra) => {
     const instance = await start({ ...extra, tools: { paragraph: Paragraph } });
 
-    expect(instance.tools.getBlockTools().map((tool) => tool.name)).not.toContain('bookmark');
+    const { tools } = instance as unknown as { tools: Tools };
+
+    expect(tools.getBlockTools().map((tool) => tool.name)).not.toContain('bookmark');
   }, 60_000);
 
   it('is ready with a bookmark and a file registered, and both get their server endpoints', async () => {

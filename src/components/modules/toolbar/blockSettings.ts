@@ -3,6 +3,7 @@ import type { ToolbarBlockSettingsOptions } from '../../../../types/api';
 import type { BlockTuneRenderContext } from '../../../../types/block-tunes/block-tune';
 import type { UserInfo } from '../../../../types/configs/user-info';
 import { Module } from '../../__module';
+import type { ModuleConfig } from '../../../types-internal/module-config';
 import type { Block } from '../../block';
 import { BlockAPI } from '../../block/api';
 import { Dom as $ } from '../../dom';
@@ -38,6 +39,8 @@ import { filterMoveTargets, hasMoveTarget, listMoveTargets } from './move-to';
 import { copyBlockLinks } from '../../block-tunes/block-tune-copy-link';
 import { layoutFirstGroups, takesBlockColor, titleEntryFor } from './block-menu-frame';
 import { buildBlockColorTunes } from '../../shared/block-color';
+import { createColorPicker } from '../../shared/color-picker';
+import { provideColorPicker } from '../../shared/provided-color-picker';
 
 import type { PopoverParams } from '@/types/utils/popover/popover';
 import { DATA_ATTR } from '../../constants';
@@ -203,6 +206,12 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
 
   /** Stops watching for clicks inside the open menu. */
   private stopClickWatch: () => void = () => undefined;
+
+  /** Here, not in open(): the toolbar reads a block's tunes on the first hover. */
+  constructor(options: ModuleConfig) {
+    super(options);
+    provideColorPicker(createColorPicker);
+  }
 
   /**
    * Panel with block settings with 2 sections:

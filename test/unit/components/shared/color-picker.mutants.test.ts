@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fireEvent } from '@testing-library/dom';
-import { createColorPicker, getActivePresets } from '../../../../src/components/shared/color-picker';
+import { createColorPicker } from '../../../../src/components/shared/color-picker';
+import { getActivePresets } from '../../../../src/components/shared/color-swatches';
 import type { ColorPickerOptions } from '../../../../src/components/shared/color-picker';
 import { COLOR_PRESETS, COLOR_PRESETS_DARK } from '../../../../src/components/shared/color-presets';
 import type { ColorPreset } from '../../../../src/components/shared/color-presets';

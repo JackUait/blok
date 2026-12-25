@@ -7,6 +7,7 @@ import { buildBlockColorTunes } from '../../../../src/components/shared/block-co
 import { MarkerInlineTool } from '../../../../src/components/inline-tools/inline-tool-marker';
 import * as browser from '../../../../src/components/utils/browser';
 import type { I18n } from '../../../../types/api';
+import '../../helpers/editor-color-picker';
 
 const translations: Record<string, string> = {
   'tools.colorPicker.defaultSwatchLabel': '{default} {mode}',

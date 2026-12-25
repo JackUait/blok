@@ -4,6 +4,7 @@ import { buildBlockColorTunes } from '../../../src/components/shared/block-color
 import { PopoverMobile } from '../../../src/components/utils/popover/popover-mobile';
 import * as browser from '../../../src/components/utils/browser';
 import type { I18n } from '../../../types/api';
+import '../helpers/editor-color-picker';
 
 const translations: Record<string, string> = {
   'toolNames.marker': 'Color',

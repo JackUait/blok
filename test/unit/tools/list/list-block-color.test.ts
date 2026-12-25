@@ -8,6 +8,7 @@ import type { API } from '../../../../types';
 import { ListItem } from '../../../../src/tools/list';
 import type { ListItemData, ListItemStyle } from '../../../../src/tools/list/types';
 import { blockFillVar, colorVarName } from '../../../../src/components/shared/color-presets';
+import '../../helpers/editor-color-picker';
 
 const createApi = (): API => ({
   i18n: { t: (key: string) => key, has: () => false },

@@ -7,6 +7,7 @@ import { show as tooltipShow } from '../../../src/components/utils/tooltip';
 import type { API, BlockToolConstructorOptions, SanitizerConfig } from '../../../types';
 import type { MenuConfig } from '../../../types/tools/menu-config';
 import { createMemoryViewState } from '../../helpers/view-state';
+import '../helpers/editor-color-picker';
 
 vi.mock('../../../src/components/utils/tooltip', () => ({
   show: vi.fn(),

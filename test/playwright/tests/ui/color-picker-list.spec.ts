@@ -180,6 +180,14 @@ test.describe('color picker, named rows', () => {
     await expect(red).toHaveAttribute('aria-pressed', 'true');
     await expect(red.getByTestId('marker-tile')).toHaveCSS('outline-style', 'solid');
     await expect(picker.getByTestId('marker-swatch-color-default').getByTestId('marker-tile')).toHaveCSS('outline-style', 'none');
+
+    const orange = picker.getByRole('button', { name: 'Orange background', exact: true });
+
+    await orange.click();
+    await expect(orange).toHaveAttribute('aria-pressed', 'true');
+    await expect(orange.getByTestId('marker-tile')).toHaveCSS('outline-style', 'solid');
+    await expect(picker.getByTestId('marker-swatch-background-color-default').getByTestId('marker-tile')).toHaveCSS('outline-style', 'none');
+    await expect(red.getByTestId('marker-tile')).toHaveCSS('outline-style', 'solid');
   });
 
   test('every tile starts on its section title\'s left edge', async ({ page }) => {

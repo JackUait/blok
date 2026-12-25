@@ -237,6 +237,8 @@ export class FrameProxy {
   private readonly holdUsers = new Set<string>();
   /** Connections an injection closed; their client socket waits for the agent's answering close. */
   private readonly closing = new Set<Connection>();
+  /** Connections whose close frame is at the host: its answer can come after the client is gone. */
+  private readonly leaving = new Set<Connection>();
 
   public constructor(private readonly target: { host: string; port: number }) {}
 
@@ -276,6 +278,8 @@ export class FrameProxy {
   }
 
   private track(socket: Socket): void {
+    // Else a second small frame waits for the other side's delayed ACK, about 40 ms.
+    socket.setNoDelay(true);
     this.sockets.add(socket);
     socket.once('close', () => this.sockets.delete(socket));
     socket.on('error', () => undefined);
@@ -379,7 +383,11 @@ export class FrameProxy {
     this.connections.push(connection);
     upstream.write(Buffer.concat([head, rest]));
     this.pipeResponse(connection);
-    client.once('close', () => upstream.destroy());
+    client.once('close', () => {
+      if (!this.leaving.has(connection)) {
+        upstream.destroy();
+      }
+    });
     upstream.once('close', () => {
       if (!this.closing.has(connection)) {
         client.destroy();
@@ -473,8 +481,11 @@ export class FrameProxy {
         }
         if (connection.holding) {
           connection.held.push(frame.raw);
-        } else {
-          upstream.write(frame.raw);
+          continue;
+        }
+        upstream.write(frame.raw);
+        if (frame.opcode === 8) {
+          this.leaving.add(connection);
         }
       }
     };
@@ -637,6 +648,7 @@ const seamFor = (store: DocumentStore): CollabDocSeam => ({
   onAwarenessChange: (callback) => store.onAwarenessChange(callback),
   onAwarenessUpdate: (callback) => store.onAwarenessUpdate(callback),
   encodeAwarenessUpdate: (clients) => store.encodeAwarenessUpdate(clients),
+  encodeLocalAwarenessUpdate: () => store.encodeLocalAwarenessUpdate(),
   encodeLocalAwarenessDeparture: () => store.encodeLocalAwarenessDeparture(),
   applyAwarenessUpdate: (update, origin) => store.applyAwarenessUpdate(update, origin),
   clearRemoteAwarenessStates: () => store.clearRemoteAwarenessStates(),

@@ -48,6 +48,8 @@ test('"Turn into" keeps the width of the block menu and leaves the strip above i
   const sheet = page.getByTestId('block-tunes-popover').locator('[data-blok-popover-container]').first();
 
   await expect(sheet).toBeVisible();
+  // The sheet opens from a smaller scale, so a box read too early is too narrow.
+  await sheet.evaluate((node) => Promise.allSettled(node.getAnimations().map((animation) => animation.finished)));
   const menu = await sheet.boundingBox();
 
   await sheet.locator('[data-blok-item-name="convert-to"]').tap();

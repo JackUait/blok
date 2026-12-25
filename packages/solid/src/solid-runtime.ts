@@ -163,7 +163,8 @@ export const solid: SolidRuntime = {
   isStore: (value) => $PROXY in (value as Props),
   mapList: (list, map) => mapArray(list, (item) => map(item)),
   settle: flushHost,
-  later: (write) => onFlush(write),
+  // No owner: a block may commit in its cleanup, and Solid warns about `onFlush` under one.
+  later: (write) => runWithOwner(null, () => onFlush(write)),
   mountRoot: (scope, host, view, onError): MountedRoot => {
     const root: { dispose: (() => void) | null; drawAgain: (() => void) | null; ended: boolean } = {
       dispose: null,

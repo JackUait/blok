@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { onCleanup } from 'solid-js';
 import type { BlockAPI } from '@/types';
 import type { SolidBlockRenderProps } from '../src/block-types';
 import { BlockChildren } from '../src/BlockChildren';
@@ -13,6 +14,7 @@ import {
   type CounterData,
   type ListData,
 } from './fixtures/components';
+import { el } from './fixtures/element';
 import { cleanup, hostEffect, renderComponent, renderView, settle } from './fixtures/harness';
 import { appScope, fakeEditor, makeChild, type FakeEditor } from './fixtures/tool-options';
 
@@ -249,6 +251,28 @@ describe('createSolidBlock', () => {
       tool.setReadOnly(false);
       expect(host.querySelector('.read-view')).toBeNull();
       expect(pick(host, '.view').textContent).toBe('n:0');
+    });
+
+    it('keeps what the component commits as it leaves for the view', async () => {
+      const Tool = createSolidBlock<CounterData>({
+        ...counterSpec,
+        component: (props: SolidBlockRenderProps<CounterData>) => {
+          onCleanup(() => props.commit({ label: 'draft' }));
+
+          return null;
+        },
+        viewComponent: (props) => el('em', { class: 'read-view' }, () => () => props.data.label),
+      });
+      const options = editor.options();
+      const tool = new Tool(options);
+      const host = place(tool);
+
+      tool.setReadOnly(true);
+      await settle();
+
+      expect(pick(host, '.read-view').textContent).toBe('draft');
+      expect(tool.save()).toStrictEqual({ count: 0, label: 'draft' });
+      expect(options.dispatchChange).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -595,6 +619,27 @@ describe('createSolidBlock', () => {
 
       expect([b.holder.dataset.stepIndex, a.holder.dataset.stepIndex]).toEqual(['0', '1']);
       expect(editor.emit).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([1, 100])('looks at the children once for %i changes in one tick', async (count) => {
+      const options = editor.options();
+      const host = place(new Container(options));
+
+      await settle();
+      const tell = vi.mocked(options.api.events.on).mock.calls[0][1];
+      const added = Array.from({ length: count }, (_, index) => makeChild(`c${index}`));
+
+      editor.emit.mockClear();
+      added.forEach((child, index) => {
+        editor.children.b1 = added.slice(0, index + 1);
+        // As core does, before it tells about the block.
+        pick(host, '[data-blok-nested-blocks]').appendChild(child.holder);
+        tell({ event: { type: 'block-added', detail: { target: { id: options.block.id } } } });
+      });
+      await settle();
+
+      expect(editor.emit).toHaveBeenCalledTimes(1);
+      expect(added.map(({ holder }) => holder.dataset.stepIndex)).toEqual(added.map((_, index) => String(index)));
     });
 
     it('works only in a block', () => {

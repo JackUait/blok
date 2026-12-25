@@ -1074,6 +1074,21 @@ describe('Angular adapter APF output', () => {
     expect(code).not.toMatch(/class BlockManager\b/)
   })
 
+  it('keeps the view and the locale helpers in the ./view entry', () => {
+    const manifest = JSON.parse(readFileSync(angularPkgPath, 'utf-8')) as {
+      exports: Record<string, { types: string; default: string }>
+    }
+    const view = manifest.exports['./view']
+
+    expect(existsSync(resolve(angularDist, view.types))).toBe(true)
+
+    const code = readFileSync(resolve(angularDist, view.default), 'utf-8')
+
+    expect(code).toMatch(/from ['"]@bloklabs\/core\/view['"]/)
+    expect(code).toMatch(/from ['"]@bloklabs\/core\/locales['"]/)
+    expect(readFileSync(fesm, 'utf-8')).not.toMatch(/from ['"]@bloklabs\/core\//)
+  })
+
   it('declares @bloklabs/core as an exact-version peer in its own manifest', () => {
     const manifest = JSON.parse(readFileSync(angularPkgPath, 'utf-8')) as {
       version: string

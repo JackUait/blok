@@ -27,7 +27,7 @@
 
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs';
+import { cpSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'fs';
 import { assertNoLeakedCoreTypeImports } from './angular-staging-guard.mjs';
 import { execFileSync } from 'child_process';
 import { rollup } from 'rollup';
@@ -79,6 +79,17 @@ cpSync(path.resolve(root, 'packages/angular/src'), path.resolve(stagingDir, 'ang
   recursive: true,
   filter: (src) => !src.endsWith('.json'),
 });
+
+// `@bloklabs/angular/view` is an entry of its own: ng-packagr makes one from each
+// folder with an ng-package.json. In the main entry its core imports would stop
+// an app that has an import map and no bundler. It cannot import from `angular/`,
+// which is outside its rootDir.
+renameSync(path.resolve(stagingDir, 'angular/view'), path.resolve(stagingDir, 'view'));
+writeFileSync(
+  path.resolve(stagingDir, 'view/ng-package.json'),
+  JSON.stringify({ lib: { entryFile: 'index.ts' } }, null, 2),
+  'utf8'
+);
 cpSync(path.resolve(root, 'src/shared'), path.resolve(stagingDir, 'shared'), { recursive: true });
 
 // Helpers shared with the core (injectBlocks, createAngularBlock). These files

@@ -792,10 +792,9 @@ export class DatabaseTool implements BlockTool {
   private linkPicker: boolean;
   /** The open "New database" / "New view" panel of a linked view. */
   private sourcePicker: DatabasePanel | null = null;
-  /** The open Move to picker and its row. */
   /** Set while many rows are written: their blocks by id, the cells written, and whether the model is behind. */
   private rowBatch: { stale: boolean; cells: Set<string>; blocks?: Map<string, BlockAPI> } | null = null;
-
+  /** The open Move to picker and its row. */
   private movePicker: { picker: PagePicker; rowId: string } | null = null;
   /** Rows waiting on the host's `create` for a move to a page: a second pick must not make a second page. */
   private readonly pageMoves = new Set<string>();

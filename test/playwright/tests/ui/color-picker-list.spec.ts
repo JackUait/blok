@@ -111,11 +111,11 @@ test.describe('color picker, named rows', () => {
     expect((await box(card(picker))).width).toBeCloseTo(220, 0);
   });
 
-  test('the block menu lists three last used, the text colors, then the backgrounds, under each other', async ({ page }) => {
+  test('the block menu lists the last used, the text colors, then the backgrounds, under each other', async ({ page }) => {
     await boot(page, EIGHT_RECENTS);
     const picker = await openBlockColors(page);
 
-    expect(await recentIds(picker)).toHaveLength(3);
+    expect(await recentIds(picker)).toHaveLength(1);
     const [recent, text, background] = await Promise.all(['recent', 'textColor', 'backgroundColor']
       .map((section) => box(picker.getByTestId(`block-color-section-${section}`))));
 
@@ -123,6 +123,14 @@ test.describe('color picker, named rows', () => {
     expect(background.x).toBeCloseTo(recent.x, 1);
     expect(text.y).toBeGreaterThan(recent.y + recent.height);
     expect(background.y).toBeGreaterThan(text.y + text.height);
+    const lines = await Promise.all(['recent', 'textColor', 'backgroundColor'].map((section) => picker.getByTestId(`block-color-section-${section}`)
+      .evaluate((el) => {
+        const host = el.parentElement?.hasAttribute('data-blok-color-picker') === true ? el : el.parentElement;
+
+        return host === null ? '' : getComputedStyle(host, '::after').height;
+      })));
+
+    expect(lines).toEqual(['1px', '1px', 'auto']);
   });
 
   test('in a low window the list scrolls to the row the keyboard reaches', async ({ page }) => {
@@ -346,7 +354,7 @@ test.describe('color picker, named rows', () => {
     await expect(picker).toBeHidden();
     const reopened = await openBlockColors(page);
 
-    expect(await recentIds(reopened)).toEqual(['block-color-swatch-recent-text-pink', ...before.slice(0, 2)]);
+    expect(await recentIds(reopened)).toEqual(['block-color-swatch-recent-text-pink']);
   });
 
   test('the inline color panel also waits for its next open', async ({ page }) => {

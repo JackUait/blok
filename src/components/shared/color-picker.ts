@@ -88,13 +88,13 @@ const WRAPPER_CLASSES: Record<ColorPickerLayout, string> = {
   // Desktop: under the recents' line, the row gap plus the label's own top padding make 12.
   columns: 'grid w-76 grid-cols-2 gap-x-2 gap-y-2.5 not-mobile:gap-y-[calc(var(--blok-menu-line-label)-var(--blok-menu-label-top)+var(--blok-menu-plate-inset))] p-0 mobile:w-full',
   // With the card's 4px on each side: 220 wide.
-  list: 'flex w-53 flex-col gap-y-1',
+  list: 'flex w-53 flex-col gap-y-[calc(var(--blok-menu-line-label)-var(--blok-menu-label-top)+var(--blok-menu-plate-inset))]',
   // Five steps of 34, and the 4 that puts the first tile on the menu's edge of 12.
   swatches: 'flex w-44.5 flex-col gap-y-1',
 };
 
 /** How many last used colors each shape shows. */
-const RECENTS_SHOWN: Record<ColorPickerLayout, number> = { columns: 8, list: 3, swatches: SWATCHES_PER_ROW };
+const RECENTS_SHOWN: Record<ColorPickerLayout, number> = { columns: 8, list: 1, swatches: SWATCHES_PER_ROW };
 
 /**
  * Options for the shared color picker factory
@@ -327,8 +327,13 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
 
   const recentSectionHost = document.createElement('div');
 
-  // Desktop: a line 9 under the recents opens the labeled columns (menu gap rule 5).
-  recentSectionHost.className = layout !== 'columns' ? '' : "col-span-2 not-mobile:after:block not-mobile:after:h-px not-mobile:after:mx-2 not-mobile:after:mt-(--blok-menu-group-line) not-mobile:after:bg-line-soft-overlay not-mobile:after:content-['']";
+  // Desktop: a line 9 under a group opens the next labeled one (menu gap rule 5).
+  const groupLineClassName = "not-mobile:after:block not-mobile:after:h-px not-mobile:after:mx-2 not-mobile:after:mt-(--blok-menu-group-line) not-mobile:after:bg-line-soft-overlay not-mobile:after:content-['']";
+
+  // The section's own row gap already stands above its line.
+  const sectionLineClassName = 'not-mobile:after:mt-[calc(var(--blok-menu-group-line)-var(--blok-menu-row-gap))]';
+
+  recentSectionHost.className = { columns: twMerge('col-span-2', groupLineClassName), list: groupLineClassName, swatches: '' }[layout];
 
   const createName = (text: string): HTMLSpanElement => {
     const name = document.createElement('span');
@@ -404,7 +409,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
       paintTile(tile, entry.field, preset);
       swatch.appendChild(tile);
       if (layout === 'list') {
-        // The group mixes text and background colors, so the row says which.
+        // The group can hold a text or a background color, so the row says which.
         swatch.appendChild(createName(label));
       }
 
@@ -441,7 +446,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
     section.setAttribute('data-blok-testid', `${testIdPrefix}-section-${mode.key}`);
     section.setAttribute('role', 'group');
     section.setAttribute('aria-labelledby', title.id);
-    section.className = modeIndex === 0 && layout === 'columns' ? twMerge(sectionClassName, columnLineClassName) : sectionClassName;
+    section.className = modeIndex === 0 ? twMerge(sectionClassName, { columns: columnLineClassName, list: twMerge(groupLineClassName, sectionLineClassName), swatches: '' }[layout]) : sectionClassName;
 
     grid.className = layout === 'swatches' ? swatchGridClassName : 'flex flex-col gap-px';
     sectionGrids.push(grid);

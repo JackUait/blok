@@ -533,7 +533,7 @@ describe('RectangleSelection', () => {
       expect(pressBeside('sidebar', { pageScrolls: true })).toBe(false);
     });
 
-    it.each([
+    it.each<{ on: string; attributes: Record<string, string> }>([
       { on: 'a', attributes: { href: '#page' } },
       { on: 'button', attributes: {} },
       { on: 'div', attributes: { draggable: 'true' } },

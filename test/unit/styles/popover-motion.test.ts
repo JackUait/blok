@@ -27,7 +27,7 @@ const card = (attributes: Record<string, string>): HTMLElement => {
 };
 
 describe('menu card motion (popover-animation.css)', () => {
-  it.each([
+  it.each<{ state: string; attributes: Record<string, string>; still: boolean }>([
     { state: 'closed with no motion of its own', attributes: { 'data-state': 'closed' }, still: true },
     { state: 'open', attributes: { 'data-state': 'open', 'data-blok-popover-opened': 'true', popover: 'manual' }, still: false },
     { state: 'open where the page has no top layer', attributes: { 'data-state': 'open', 'data-blok-popover-opened': 'true' }, still: false },

@@ -10,14 +10,14 @@ import { DATE_MENTION_CLASSES } from '../../shared/tool-classes/date-mention';
 import type { DateDisplay, DateFormat, PropertyDefinition, TimeFormat } from '../../shared/database/types';
 import { applyDateDisplayChange, formatDateDisplay, HOUR_CYCLES } from '../../tools/database/cells/date-format';
 import type { CellEditorHandle } from '../../tools/database/cells/types';
-import { mayAddMatch } from '../utils/added-match';
 import { loadSheet } from '../utils/lazy-styles';
+import { MatchSet } from '../utils/match-set';
 import { DateMentionCard } from '../ui/date-mention-card';
 import { PERSON_MENTION_ATTR } from '../../shared/person-mention';
 import { PERSON_CHIP_SELECTOR } from './personMentions';
 import { TODO_ASSIGNEE_SELECTOR } from './todoMeta';
 
-// One scan for every kind of chip, and a to-do's assignees: this observer runs on every keystroke.
+// One set for every kind of chip, and a to-do's assignees: this observer runs on every keystroke.
 const CHIPS_SELECTOR = `time[${DATE_MENTION_ATTR}], ${PERSON_CHIP_SELECTOR}, ${TODO_ASSIGNEE_SELECTOR}`;
 
 /** A chip with no Date format shows the relative one: Notion's "@today" stores `relative`. */
@@ -42,8 +42,7 @@ export class DateMentions extends Module {
   private observer: MutationObserver | null = null;
   private picker: CellEditorHandle | null = null;
 
-  /** Whether the last scan found a chip. Without one, only an added chip needs a new scan. */
-  private hasChips = false;
+  private chips: MatchSet | null = null;
 
   // Notion's card shows the form the chip does not: the full date under a
   // relative label, the relative day under any other format.
@@ -61,8 +60,14 @@ export class DateMentions extends Module {
   public prepare(): void {
     const wrapper = this.Blok.UI.nodes.wrapper;
 
+    const chips = new MatchSet(wrapper, CHIPS_SELECTOR);
+
+    this.chips = chips;
     this.observer = new MutationObserver((records) => {
-      if (this.hasChips || mayAddMatch(records, CHIPS_SELECTOR)) {
+      const had = chips.size > 0;
+
+      chips.note(records);
+      if (had || chips.size > 0) {
         this.sync();
       }
     });
@@ -133,12 +138,9 @@ export class DateMentions extends Module {
     const people: HTMLElement[] = [];
     const assignees: HTMLElement[] = [];
 
-    const chips = wrapper.querySelectorAll<HTMLElement>(CHIPS_SELECTOR);
-
-    this.hasChips = chips.length > 0;
-    for (const chip of chips) {
+    for (const chip of this.chips?.elements ?? []) {
       // A nested editor paints its own.
-      if (chip.closest(`[${DATA_ATTR.editor}]`) !== wrapper) {
+      if (!(chip instanceof HTMLElement) || chip.closest(`[${DATA_ATTR.editor}]`) !== wrapper) {
         continue;
       }
       if (chip.tagName === 'TIME') {

@@ -13,7 +13,7 @@ import {
 import { PAGE_REFERENCE_DRAFT_CLASSES, PAGE_REFERENCE_HOVER_CLASSES } from '../../tools/page/constants';
 import { Module } from '../__module';
 import { DATA_ATTR } from '../constants/data-attributes';
-import { mayAddMatch } from '../utils/added-match';
+import { MatchSet } from '../utils/match-set';
 import { safeHref } from '../utils/sanitize-url';
 
 const ICON_TESTID = 'page-reference-icon';
@@ -90,15 +90,21 @@ interface PageEntry {
 export class PageReferences extends Module {
   private readonly entries = new Map<string, PageEntry>();
   private observer: MutationObserver | null = null;
+  private anchors: MatchSet | null = null;
   private page: PageConfig | null = null;
 
   public prepare(): void {
     const wrapper = this.Blok.UI.nodes.wrapper;
 
     this.page = this.Blok.Tools.blockTools.get('page')?.settings as PageConfig | undefined ?? null;
+    const anchors = new MatchSet(wrapper, REFERENCE_SELECTOR);
+
+    this.anchors = anchors;
     this.observer = new MutationObserver((records) => {
-      // With no reference tracked, only an added one can change anything.
-      if (this.entries.size > 0 || mayAddMatch(records, REFERENCE_SELECTOR)) {
+      const had = anchors.size > 0;
+
+      anchors.note(records);
+      if (had || anchors.size > 0) {
         this.sync();
       }
     });
@@ -157,8 +163,8 @@ export class PageReferences extends Module {
     const grouped = new Map<string, Set<HTMLAnchorElement>>();
     const wrapper = this.Blok.UI.nodes.wrapper;
 
-    for (const anchor of wrapper.querySelectorAll<HTMLAnchorElement>(REFERENCE_SELECTOR)) {
-      if (anchor.closest(`[${DATA_ATTR.editor}]`) !== wrapper) {
+    for (const anchor of this.anchors?.elements ?? []) {
+      if (!(anchor instanceof HTMLAnchorElement) || anchor.closest(`[${DATA_ATTR.editor}]`) !== wrapper) {
         continue;
       }
       const pageId = anchor.getAttribute(PAGE_REFERENCE_ATTR);

@@ -69,6 +69,11 @@ export class MarkerInlineTool implements InlineTool {
   public static shortcut = 'CMD+SHIFT+H';
 
   /**
+   * At a plain caret there is no text to change, so the shortcut stays free
+   */
+  public static needsSelection = true;
+
+  /**
    * Last color picked from the swatch picker, persisted across tool instances
    * (a fresh instance is created on every shortcut press) so the shortcut can
    * re-apply it directly. Null until the user picks a color at least once.

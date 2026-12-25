@@ -216,7 +216,8 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     this.shortcutManager = new InlineShortcutManager(
       getBlok,
       (toolName) => this.activateToolByShortcut(toolName),
-      () => this.opened
+      () => this.opened,
+      (toolName) => this.toolNeedsSelection(toolName)
     );
     this.toolsManager = new InlineToolsManager(getBlok);
     this.selectionValidator = new InlineSelectionValidator(getBlok);
@@ -1004,6 +1005,34 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     destroyToolInstance(instance);
 
     return true;
+  }
+
+  /**
+   * Whether the named tool can do nothing at a plain caret: it says so itself,
+   * or its shortcut opens a menu that `openToolMenuDirect` refuses there.
+   * @param toolName - inline tool name
+   */
+  private toolNeedsSelection(toolName: string): boolean {
+    const tool = this.Blok.Tools.inlineTools.get(toolName);
+
+    if (tool === undefined) {
+      return false;
+    }
+
+    if (tool.needsSelection) {
+      return true;
+    }
+
+    if (tool.allowCaretShortcut) {
+      return false;
+    }
+
+    const instance = tool.create();
+    const appliesDirectly = hasApplyShortcut(instance);
+
+    destroyToolInstance(instance);
+
+    return !appliesDirectly && this.toolOpensPopover(toolName);
   }
 
   /**

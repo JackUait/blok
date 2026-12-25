@@ -110,7 +110,7 @@ const recordError = (event: ErrorEvent): void => {
  */
 const createManager = (host: BlokHost): InlineShortcutManager => {
   const getBlok = (): BlokModules => host as unknown as BlokModules;
-  const manager = new InlineShortcutManager(getBlok, onShortcutPressed as (name: string) => Promise<void>, () => toolbarOpened);
+  const manager = new InlineShortcutManager(getBlok, onShortcutPressed as (name: string) => Promise<void>, () => toolbarOpened, () => false);
 
   managers.push(manager);
 
@@ -357,7 +357,7 @@ describe('InlineShortcutManager — missing modules', () => {
     getBlok.mockImplementationOnce(() => ({ ...host,
       Tools: undefined }) as unknown as BlokModules);
 
-    const manager = new InlineShortcutManager(getBlok, onShortcutPressed as (name: string) => Promise<void>, () => toolbarOpened);
+    const manager = new InlineShortcutManager(getBlok, onShortcutPressed as (name: string) => Promise<void>, () => toolbarOpened, () => false);
 
     managers.push(manager);
     manager.tryRegisterShortcuts();
@@ -423,7 +423,7 @@ describe('InlineShortcutManager — missing modules', () => {
 
     getBlok.mockImplementationOnce(() => host as unknown as BlokModules);
 
-    const manager = new InlineShortcutManager(getBlok, onShortcutPressed as (name: string) => Promise<void>, () => toolbarOpened);
+    const manager = new InlineShortcutManager(getBlok, onShortcutPressed as (name: string) => Promise<void>, () => toolbarOpened, () => false);
 
     managers.push(manager);
 

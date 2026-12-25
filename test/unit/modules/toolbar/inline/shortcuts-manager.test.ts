@@ -56,7 +56,7 @@ describe('InlineShortcutManager', () => {
     } as unknown as BlokModules;
 
     const getBlok = () => mockBlok;
-    shortcutManager = new InlineShortcutManager(getBlok, onShortcutPressedCallback, () => false);
+    shortcutManager = new InlineShortcutManager(getBlok, onShortcutPressedCallback, () => false, () => false);
 
     // Setup window setTimeout for scheduling
     if (typeof window === 'undefined') {

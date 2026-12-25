@@ -136,7 +136,7 @@ describe('InlineShortcutManager (mutants)', () => {
     getBlok = vi.fn((): BlokModules => modules);
     onShortcutPressed = vi.fn(async (_toolName: string): Promise<void> => {});
 
-    manager = new InlineShortcutManager(getBlok, onShortcutPressed, () => false);
+    manager = new InlineShortcutManager(getBlok, onShortcutPressed, () => false, () => false);
   });
 
   afterEach(() => {

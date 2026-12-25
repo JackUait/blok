@@ -466,6 +466,44 @@ test.describe('modules/selection-format: format shortcuts act on every selected 
       await expect(page.locator(LINK_INPUT)).toHaveCount(0);
     });
 
+    for (const key of [`${MOD}+k`, `${MOD}+Shift+h`, `${MOD}+Backslash`]) {
+      test(`${key} at a plain caret, where its tool cannot act`, async ({ page }) => {
+        await createBlok(page, TEXTS);
+        const before = await shapes(page);
+
+        await page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`).first().click();
+
+        expect(await isTaken(page, key)).toBe(false);
+        await settle(page);
+        await expect(page.locator(LINK_INPUT)).toHaveCount(0);
+        expect(await shapes(page)).toEqual(before);
+      });
+    }
+
+    test('Cmd+K at a caret inside a link, which its tool cannot open there', async ({ page }) => {
+      await createBlok(page, [{ type: 'paragraph', data: { text: '<a href="https://inside.example">inside</a>' } }]);
+      await page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`).first().click();
+      await page.keyboard.press('Home');
+      await page.keyboard.press('ArrowRight');
+
+      expect(await isTaken(page, `${MOD}+k`)).toBe(false);
+      await expect(page.locator(LINK_INPUT)).toHaveCount(0);
+    });
+
+    for (const [key, tag] of [[`${MOD}+u`, 'u'], [`${MOD}+e`, 'code']]) {
+      test(`${key} at a plain caret still marks the next letters`, async ({ page }) => {
+        await createBlok(page, TEXTS);
+        const text = page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`).first();
+
+        await text.click();
+        await page.keyboard.press('End');
+
+        expect(await isTaken(page, key)).toBe(true);
+        await page.keyboard.type('x');
+        expect(await text.innerHTML()).toMatch(new RegExp(`<${tag}[^>]*>[^<]*x`));
+      });
+    }
+
     test('Cmd+K on selected text still opens the link menu', async ({ page }) => {
       await createBlok(page, TEXTS);
       await page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`).first().click();

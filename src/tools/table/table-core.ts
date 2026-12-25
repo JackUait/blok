@@ -1,5 +1,6 @@
 import { twMerge } from '../../components/utils/tw';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
+import { setAttributeIfChanged } from '../../components/utils/write-if-changed';
 
 import { CELL_BLOCKS_ATTR } from './table-cell-blocks';
 import type { TableModel } from './table-model';
@@ -18,11 +19,6 @@ export const CELL_ATTR = 'data-blok-table-cell';
 /** A row's own cells, read from its children: a `:scope >` query walks every cell's content. */
 export const rowCells = (row: Element): HTMLTableCellElement[] =>
   Array.from(row.children).filter((child): child is HTMLTableCellElement => child instanceof HTMLElement && child.hasAttribute(CELL_ATTR));
-const setIfChanged = (element: Element, name: string, value: string): void => {
-  if (element.getAttribute(name) !== value) {
-    element.setAttribute(name, value);
-  }
-};
 /** Grid-relative selector for this table's own cells; a nested table's cells sit inside ours. */
 export const ownCells = (tail = ''): string =>
   `:scope > tbody > [${ROW_ATTR}] > [${CELL_ATTR}]${tail}, :scope > [${ROW_ATTR}] > [${CELL_ATTR}]${tail}`;
@@ -552,8 +548,8 @@ export class TableGrid {
 
         // Unchanged values are not rewritten: every write is a DOM record the
         // editor's observer walks, and growing a big table touches every cell.
-        setIfChanged(cell, CELL_ROW_ATTR, String(r));
-        setIfChanged(cell, CELL_COL_ATTR, String(col));
+        setAttributeIfChanged(cell, CELL_ROW_ATTR, String(r));
+        setAttributeIfChanged(cell, CELL_COL_ATTR, String(col));
 
         const colSpan = tdCell.colSpan || 1;
         const rowSpan = tdCell.rowSpan || 1;
@@ -598,7 +594,7 @@ export class TableGrid {
         ].filter(Boolean).join(' ');
 
         if (corners) {
-          setIfChanged(cell, CORNER_ATTR, corners);
+          setAttributeIfChanged(cell, CORNER_ATTR, corners);
         } else if (cell.hasAttribute(CORNER_ATTR)) {
           cell.removeAttribute(CORNER_ATTR);
         }

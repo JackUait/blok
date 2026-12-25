@@ -12,6 +12,7 @@ import { homeSlotElement, resolveHomeSlot } from '../../utils/home-slot';
 import { findOwn } from '../../utils/own-element';
 import { childrenInTreeOrder, dfsOrder, flatIndexForPlacement, isRunInPlace, placementImpliedByFlat } from '../../utils/tree-order';
 import type { TreePlacement } from '../../utils/tree-order';
+import { setAttributeIfChanged, setStyleIfChanged } from '../../utils/write-if-changed';
 import type { Blocks } from '../../blocks';
 
 import { hideUnderCollapsedParent, isHiddenByCollapsedParent, slotlessRun } from './new-block-placement';
@@ -52,20 +53,6 @@ const isListedAfter = (ids: readonly string[], id: string, afterId: string | nul
   const at = ids.indexOf(id);
 
   return at !== -1 && (at === 0 ? afterId === null : ids[at - 1] === afterId) && ids.lastIndexOf(id) === at;
-};
-
-// A same-value setAttribute still queues a mutation record. A table fill
-// indents each of its 10k new holders twice.
-const setDepthIfChanged = (holder: HTMLElement, depth: string): void => {
-  if (holder.getAttribute('data-blok-depth') !== depth) {
-    holder.setAttribute('data-blok-depth', depth);
-  }
-};
-
-const setStyleIfChanged = (holder: HTMLElement, property: string, value: string): void => {
-  if (holder.style.getPropertyValue(property) !== value) {
-    holder.style.setProperty(property, value);
-  }
 };
 
 /**
@@ -1157,7 +1144,7 @@ export class BlockHierarchy {
     // The parent-child relationship is semantic (data tracking), not visual.
     if (holder.closest('[data-blok-table-cell-blocks]')) {
       setStyleIfChanged(holder, DEPTH_MULTIPLIER_PROPERTY, '0');
-      setDepthIfChanged(holder, '0');
+      setAttributeIfChanged(holder, 'data-blok-depth', '0');
 
       return;
     }
@@ -1169,7 +1156,7 @@ export class BlockHierarchy {
     // and still expose the structural depth via data-blok-depth.
     if (block.name === 'list') {
       setStyleIfChanged(holder, DEPTH_MULTIPLIER_PROPERTY, '0');
-      setDepthIfChanged(holder, String(this.getBlockDepth(block)));
+      setAttributeIfChanged(holder, 'data-blok-depth', String(this.getBlockDepth(block)));
 
       return;
     }
@@ -1179,7 +1166,7 @@ export class BlockHierarchy {
     if (holder.closest('[data-blok-toggle-children]')) {
       setStyleIfChanged(holder, DEPTH_MULTIPLIER_PROPERTY, '0');
       setStyleIfChanged(holder, SLOT_DEPTH_PROPERTY, String(this.getSlotDepth(block)));
-      setDepthIfChanged(holder, String(this.getBlockDepth(block)));
+      setAttributeIfChanged(holder, 'data-blok-depth', String(this.getBlockDepth(block)));
 
       return;
     }
@@ -1202,7 +1189,7 @@ export class BlockHierarchy {
       this.hasLayoutAncestor(block)
     ) {
       setStyleIfChanged(holder, DEPTH_MULTIPLIER_PROPERTY, '0');
-      setDepthIfChanged(holder, '0');
+      setAttributeIfChanged(holder, 'data-blok-depth', '0');
 
       return;
     }
@@ -1214,6 +1201,6 @@ export class BlockHierarchy {
     // that opts the step back in still gets depth x step, not more.
     setStyleIfChanged(holder, SLOT_DEPTH_PROPERTY, String(slotDepth));
     setStyleIfChanged(holder, DEPTH_MULTIPLIER_PROPERTY, String(depth - slotDepth));
-    setDepthIfChanged(holder, depth.toString());
+    setAttributeIfChanged(holder, 'data-blok-depth', depth.toString());
   }
 }

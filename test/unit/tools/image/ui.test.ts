@@ -682,9 +682,9 @@ describe('renderOverlay', () => {
         const btn = overlay.querySelector<HTMLElement>(`[data-action="${action}"]`);
         if (!btn) throw new Error(`button missing: ${action}`);
         const called = vi.mocked(tooltip.onHover).mock.calls.some(
-          ([el, content]) => el === btn && content === label
+          ([el, content, options]) => el === btn && content === label && options?.placement === 'top'
         );
-        expect(called, `onHover not registered for ${action}`).toBe(true);
+        expect(called, `no hint above ${action}`).toBe(true);
       }
     });
 
@@ -700,9 +700,9 @@ describe('renderOverlay', () => {
         const btn = overlay.querySelector<HTMLElement>(`[data-action="${action}"]`);
         if (!btn) throw new Error(`option missing: ${action}`);
         const called = vi.mocked(tooltip.onHover).mock.calls.some(
-          ([el, content]) => el === btn && content === label
+          ([el, content, options]) => el === btn && content === label && options?.placement === 'top'
         );
-        expect(called, `onHover not registered for ${action}`).toBe(true);
+        expect(called, `no hint above ${action}`).toBe(true);
       }
     });
   });

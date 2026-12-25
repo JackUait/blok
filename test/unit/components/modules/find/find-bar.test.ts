@@ -263,8 +263,6 @@ describe('FindBar', () => {
 
   describe('close button tooltip', () => {
     // The tooltip is a singleton; afterEach empties <body> and detaches it. The bar binds on construction.
-    // Matches the delay FindBar passes to onHover.
-    const FIND_HINT_DELAY = 400;
     const closeTooltipText = (isMac: boolean): string => {
       bar.destroy();
       destroyTooltip();
@@ -272,7 +270,7 @@ describe('FindBar', () => {
       vi.useFakeTimers();
       try {
         byTestId<HTMLButtonElement>(bar.element, 'find-close').dispatchEvent(new MouseEvent('mouseenter'));
-        vi.advanceTimersByTime(FIND_HINT_DELAY);
+        vi.advanceTimersByTime(HINT_DELAY);
       } finally {
         vi.useRealTimers();
       }

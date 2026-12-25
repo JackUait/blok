@@ -31,6 +31,11 @@ describe('expectedRadius', () => {
     expect(expectedRadius(box(24, 4, { width: 24 }), inside(10, 12)).expected).toBe(6);
   });
 
+  it('gives a hint 6 at any height, since a hint is not a card', () => {
+    expect([22, 26.8, 43.6].map((height) => expectedRadius(box(height, 10, { role: 'hint' }), null).expected)).toEqual([6, 6, 6]);
+    expect(expectedRadius(box(43.6, 10, { role: 'card' }), null).expected).toBe(10);
+  });
+
   it('gives a field 7', () => {
     expect(expectedRadius(box(28, 6, { role: 'field' }), inside(10, 12)).expected).toBe(7);
   });

@@ -5,7 +5,7 @@ import { Dom as $ } from '../../dom';
 import { IconBlockHandle20 } from '../../icons';
 import { getUserOS } from '../../utils';
 import { PopoverRegistry } from '../../utils/popover/popover-registry';
-import { hide, onHover } from '../../utils/tooltip';
+import { hide, onHover, PASSING_HINT_DELAY } from '../../utils/tooltip';
 import { twJoin } from '../../utils/tw';
 
 import type { ClickDragHandler } from './click-handler';
@@ -278,7 +278,7 @@ export class SettingsTogglerHandler {
       ];
 
     onHover(this.settingsTogglerElement, createTooltipContent(lines), {
-      delay: 500,
+      delay: PASSING_HINT_DELAY,
     });
   }
 

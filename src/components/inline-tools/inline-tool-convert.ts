@@ -148,9 +148,8 @@ export class ConvertInlineTool implements InlineTool {
       name: 'convert-to',
       icon: currentBlockToolboxItem?.icon,
       title,
-       hint: {
-        title: this.i18nAPI.t('popover.convertTo'),
-      },
+      // Its name shows. The key must be there: the toolbar gives a hint to a tool without one.
+      hint: undefined,
       children: {
         placement: 'beside',
         items: convertToItems,

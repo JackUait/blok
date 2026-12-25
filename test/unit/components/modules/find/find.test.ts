@@ -4,6 +4,7 @@ import { EventsDispatcher } from '../../../../../src/components/utils/events';
 import type { BlokEventMap } from '../../../../../src/components/events';
 import type { BlokConfig } from '../../../../../types';
 import type { BlokModules } from '../../../../../src/types-internal/blok-modules';
+import { usePlatform } from '../../../helpers/platform';
 
 class FakeHighlight extends Set<Range> {
   public priority = 0;
@@ -506,6 +507,25 @@ describe('Find module', () => {
     typeQuery(wrapper, 'apple');
 
     expect(press(searchInput(), { key: 'g', code: 'KeyG', ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(activeText()).toBe('apple two');
+  });
+
+  // On a Mac Control+F moves the caret one letter forward.
+  it('on a Mac opens on Command+F, not on Control+F, and steps on Command+G, not on Control+G', async () => {
+    usePlatform('mac');
+    const { wrapper, redactor } = editor([{ id: 'a', text: 'apple one' }, { id: 'b', text: 'apple two' }]);
+
+    expect(press(redactor, { key: 'f', code: 'KeyF', ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(press(redactor, { key: 'f', code: 'KeyF', ctrlKey: true, metaKey: true }).defaultPrevented).toBe(false);
+    expect(press(redactor, { key: 'f', code: 'KeyF', metaKey: true }).defaultPrevented).toBe(true);
+    await settle();
+    typeQuery(wrapper, 'apple');
+
+    expect(press(searchInput(), { key: 'g', code: 'KeyG', ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(activeText()).toBe('apple one');
+
+    press(searchInput(), { key: 'g', code: 'KeyG', metaKey: true });
+
     expect(activeText()).toBe('apple two');
   });
 

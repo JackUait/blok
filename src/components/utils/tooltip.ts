@@ -1,5 +1,6 @@
 import { DATA_ATTR, TOOLTIP_INTERFACE_VALUE } from '../constants';
 
+import { isKeyboardModality } from './input-modality';
 import { shouldFlip } from './popover/popover-position';
 import { syncPortalDirection } from './portal-direction';
 import {
@@ -19,7 +20,7 @@ export type { TooltipContent, TooltipOptions };
 export interface HintOptions extends TooltipOptions {
   /** `start`: the bubble's start edge lines up with the trigger's; on the left or right, their tops line up. */
   align?: 'center' | 'start';
-  /** Px between trigger and bubble. Defaults to 10. */
+  /** Px between trigger and bubble. Defaults to 6; test/unit/architecture/hint-place-law.test.ts lists who may differ. */
   gap?: number;
   /** Px a centred top or bottom bubble moves along the inline axis; negative is toward the start. */
   shift?: number;
@@ -27,6 +28,8 @@ export interface HintOptions extends TooltipOptions {
   bare?: boolean;
   /** The content paints its own surface: the bubble drops its fill, shadow, padding and ink. */
   surface?: boolean;
+  /** Shows with no wait: for a control that is itself only shown near the pointer. */
+  atOnce?: boolean;
   /** The element the bubble is placed against, read on each show. Defaults to the trigger. */
   anchor?: (trigger: HTMLElement) => HTMLElement;
   /** A press on the trigger keeps an already shown bubble open. It still cancels one that has not shown yet. */
@@ -35,22 +38,27 @@ export interface HintOptions extends TooltipOptions {
   keepPendingOnPress?: boolean;
 }
 
-const DEFAULT_OFFSET = 10;
+const DEFAULT_OFFSET = 6;
+/** Px a bubble keeps clear of the window's edges. */
+const WINDOW_EDGE = 4;
 /**
- * Hints never show instantly: a hover hint waits {@link HINT_DELAY} ms unless
- * the caller asks for longer, and never less than {@link MIN_HINT_DELAY} ms.
- * Only {@link showReadout} skips the wait. Pinned by
- * test/unit/architecture/hint-delay-law.test.ts.
+ * The only hint times in Blok (USER, 2026-12-24). A pointer never gets one instantly:
+ * a host can ask for longer, never for less. Only {@link showReadout}, {@link HintOptions.atOnce}
+ * and keyboard focus skip the wait. Pinned by test/unit/architecture/hint-delay-law.test.ts.
  */
-export const HINT_DELAY = 500;
-export const MIN_HINT_DELAY = 300;
+export const HINT_DELAY = 180;
+export const MIN_HINT_DELAY = HINT_DELAY;
+/** For the plus button and the block handle: the pointer crosses them on its way to the text. */
+export const PASSING_HINT_DELAY = 330;
+/** For a view tab: its name already shows, so the hint is only for a pointer that rests. */
+export const TAB_HINT_DELAY = 510;
 /**
  * Grace period (ms) between the pointer leaving the trigger and the tooltip
  * hiding. Smooths brief exits/re-entries of the trigger so the bubble does
  * not flicker; the bubble itself is click-transparent (`pointer-events-none`),
  * so this timer — not bubble hover — is the only thing keeping it open.
  */
-const GRACE_HIDE_DURATION = 100;
+const GRACE_HIDE_DURATION = 60;
 const TOOLTIP_ID = 'blok-tooltip';
 const ARIA_DESCRIBEDBY_ATTRIBUTE = 'aria-describedby';
 const TOOLTIP_ROLE = 'tooltip';
@@ -102,14 +110,14 @@ class Tooltip {
          * exactly like the `visibility` case in updateTooltipVisibility().
          */
         'select-none',
-        'rounded-(--blok-radius-surface) shadow-tooltip',
+        'rounded-(--blok-radius-control) shadow-tooltip',
         // Tailwind's `ease-out` is a cubic-bezier; Notion fades with the plain keyword.
         'transition-opacity duration-[50ms] ease-[ease-out]',
         'mobile:hidden'
       ).split(' '),
       tooltipContent: twJoin(
         'px-[8px] py-[5px]',
-        'text-text-on-accent text-xs text-center',
+        'text-text-on-accent text-xs text-start',
         'leading-[16.8px]',
         /**
          * The width cap lives here, not on the wrapper: the top-layer reset sets
@@ -319,7 +327,7 @@ class Tooltip {
       this.hide();
     }
 
-    const delay = Math.max(showingOptions.delay ?? HINT_DELAY, MIN_HINT_DELAY);
+    const delay = showingOptions.atOnce === true ? 0 : Math.max(showingOptions.delay ?? HINT_DELAY, MIN_HINT_DELAY);
 
     this.pendingTarget = element;
     this.showingTimeout = setTimeout(() => {
@@ -332,7 +340,9 @@ class Tooltip {
        */
       // A hint never covers its trigger's own open submenu, which opens on hover before the delay ends.
       // A pointer can rest on a control not revealed yet (a table's full screen button after a drop).
-      const unseen = getComputedStyle(element).opacity === '0';
+      // Keyboard focus is what reveals such a control, so it may still be fading in.
+      const focusedByKey = isKeyboardModality() && document.activeElement === element;
+      const unseen = !focusedByKey && getComputedStyle(element).opacity === '0' && !this.isFading(element);
 
       if (unseen || !this.canAnchorTo(element) || this.isBehindOpenPopover(element) || element.getAttribute(DATA_ATTR.popoverItemChildrenOpen) === 'true') {
         this.hide();
@@ -372,7 +382,7 @@ class Tooltip {
     syncPortalDirection(this.nodes.wrapper, { source: element, onResync: () => this.hide() });
 
     this.place(element, showingOptions);
-    this.setDescribedBy(element);
+    this.setDescribedBy(element, this.nodes.content.textContent);
     this.reveal();
   }
 
@@ -463,18 +473,36 @@ class Tooltip {
   }
 
   /**
+   * A control hidden at rest runs no fade, so opacity 0 with a fade means it is coming in.
+   * Without this a hint with no wait is lost when the pointer goes straight to such a control.
+   * @param {HTMLElement} element - the trigger
+   */
+  private isFading(element: HTMLElement): boolean {
+    // jsdom has no getAnimations.
+    return typeof element.getAnimations === 'function'
+      && element.getAnimations().some((animation) => 'transitionProperty' in animation && animation.transitionProperty === 'opacity');
+  }
+
+  /**
    * Point the target's `aria-describedby` at the singleton tooltip. Clears the
    * attribute from any previously-described element first, since the singleton
    * can describe only one target at a time.
+   * A hint that only repeats the name is left out: a screen reader would say it twice.
    * @param {HTMLElement} element - the element the tooltip now describes
+   * @param {string} text - what the tooltip says
    */
-  private setDescribedBy(element: HTMLElement): void {
+  private setDescribedBy(element: HTMLElement, text: string): void {
     if (this.currentTarget && this.currentTarget !== element) {
       this.currentTarget.removeAttribute(ARIA_DESCRIBEDBY_ATTRIBUTE);
     }
 
     this.currentTarget = element;
-    element.setAttribute(ARIA_DESCRIBEDBY_ATTRIBUTE, TOOLTIP_ID);
+
+    if (text.trim() === (element.getAttribute('aria-label') ?? element.textContent).trim()) {
+      element.removeAttribute(ARIA_DESCRIBEDBY_ATTRIBUTE);
+    } else {
+      element.setAttribute(ARIA_DESCRIBEDBY_ATTRIBUTE, TOOLTIP_ID);
+    }
   }
 
   /**
@@ -667,17 +695,51 @@ class Tooltip {
       this.hide();
     };
 
-    // No focus listener on purpose: hints show on hover only, so a click that focuses the trigger shows nothing.
+    // Enter and Space arrive as a click with no pointer behind it.
+    const handleKeyPress = (event: MouseEvent): void => {
+      if (event.detail === 0) {
+        handlePointerDown();
+      }
+    };
+    const focusState = { windowLeft: false };
+    // A press focuses its target too, so only a focus by key shows the hint.
+    const handleFocus = (): void => {
+      const returned = focusState.windowLeft;
+
+      focusState.windowLeft = false;
+      if (returned || options.surface === true || !isKeyboardModality()) {
+        return;
+      }
+
+      // Through the timer, so that a menu closing in this same task is gone when it is checked.
+      this.show(element, content, { ...options, atOnce: true });
+    };
+    const handleBlur = (): void => {
+      // When the whole window loses the focus, the control stays the active element.
+      focusState.windowLeft = document.activeElement === element;
+      const waiting = this.showingTimeout !== null && this.pendingTarget === element;
+
+      if (waiting || this.currentTarget === element) {
+        this.hide();
+      }
+    };
+
     element.addEventListener('pointerenter', handlePointerEnter);
     element.addEventListener('mouseenter', handleMouseEnter);
     element.addEventListener('mouseleave', handleMouseLeave);
     element.addEventListener('pointerdown', handlePointerDown, { capture: true });
+    element.addEventListener('click', handleKeyPress, { capture: true });
+    element.addEventListener('focus', handleFocus);
+    element.addEventListener('blur', handleBlur);
 
     this.hoverBindings.set(element, () => {
       element.removeEventListener('pointerenter', handlePointerEnter);
       element.removeEventListener('mouseenter', handleMouseEnter);
       element.removeEventListener('mouseleave', handleMouseLeave);
       element.removeEventListener('pointerdown', handlePointerDown, { capture: true });
+      element.removeEventListener('click', handleKeyPress, { capture: true });
+      element.removeEventListener('focus', handleFocus);
+      element.removeEventListener('blur', handleBlur);
     });
   }
 
@@ -1028,13 +1090,12 @@ class Tooltip {
     }
 
     /**
-     * Clamp both axes to the viewport so the bubble never spills off-screen
-     * near an edge. Uses the same viewport-edge clamp philosophy as the
+     * Clamp both axes so the bubble stays clear of the window's edges. Uses the same viewport-edge clamp philosophy as the
      * popover positioner; `fixed` positioning keeps these coords
      * viewport-relative.
      */
-    const clampedLeft = Math.max(0, Math.min(left, window.innerWidth - this.nodes.wrapper.offsetWidth));
-    const clampedTop = Math.max(0, Math.min(top, window.innerHeight - this.nodes.wrapper.offsetHeight));
+    const clampedLeft = Math.max(WINDOW_EDGE, Math.min(left, window.innerWidth - this.nodes.wrapper.offsetWidth - WINDOW_EDGE));
+    const clampedTop = Math.max(WINDOW_EDGE, Math.min(top, window.innerHeight - this.nodes.wrapper.offsetHeight - WINDOW_EDGE));
 
     if (this.nodes.wrapper.style.left !== `${clampedLeft}px`) {
       this.nodes.wrapper.style.left = `${clampedLeft}px`;
@@ -1136,7 +1197,7 @@ export const hide = (): void => {
 };
 
 /**
- * Show tooltip on hover (mouseenter/mouseleave)
+ * Show tooltip on hover after its wait, and on keyboard focus at once
  * @param {HTMLElement} element - target element to place tooltip near
  * @param {TooltipContent} content - tooltip content
  * @param {TooltipOptions} options - tooltip options

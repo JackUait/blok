@@ -1798,6 +1798,7 @@
         <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/previews" data-section="previews" aria-controls="tab-previews"><span class="pg-ds-tab__icon" data-icon="IconPreview16" aria-hidden="true"></span>Previews</a>
         <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/menus" data-section="menus" aria-controls="tab-menus"><span class="pg-ds-tab__icon" data-icon="IconMenu16" aria-hidden="true"></span>Menus</a>
         <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/mascots" data-section="mascots" aria-controls="tab-mascots"><span class="pg-ds-tab__icon" data-icon="IconEmojiSmile16" aria-hidden="true"></span>Mascots</a>
+        <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/hints" data-section="hints" aria-controls="tab-hints"><span class="pg-ds-tab__icon" data-icon="IconInfo16" aria-hidden="true"></span>Hints</a>
       </nav>
 
       <!-- Icons tab -->
@@ -1842,6 +1843,11 @@
       <!-- Mascots tab: the saved 3D looks of Blok, live in a frame -->
       <div id="tab-mascots" class="hidden" role="tabpanel">
         <div class="pg-sheet mascot-gallery max-md:px-5" id="mascot-gallery"></div>
+      </div>
+
+      <!-- Hints tab: how long a hint waits, on the real tooltip -->
+      <div id="tab-hints" class="hidden" role="tabpanel">
+        <div class="pg-sheet max-md:px-5" id="hint-gallery"></div>
       </div>
     </div>
 
@@ -1997,6 +2003,7 @@
     import { renderPreviewGallery } from './src/playground/preview-gallery.ts';
     import { renderMenuGallery } from './src/playground/menu-gallery.ts';
     import { renderMascotGallery } from './src/playground/mascot-gallery.ts';
+    import { renderHintGallery } from './src/playground/hint-gallery.ts';
     import { DESIGN_SECTIONS, parseRoute, sectionPath } from './src/playground/route.ts';
     import enMessagesModule from './src/components/i18n/locales/en.json';
     import * as BuiltInTools from './src/tools/index.ts';
@@ -2757,6 +2764,7 @@
     let blockStatesHandle = null;
     let menuGalleryHandle = null;
     let mascotGalleryMounted = false;
+    let hintGalleryMounted = false;
     let gapGalleryHandle = null;
     let colorGalleryMounted = false;
     let highlightGalleryHandle = null;
@@ -2792,6 +2800,11 @@
       if (page === 'design-system') page = section;
 
       // The frame starts WebGL, so it is made only when the page is first opened.
+      if (page === 'hints' && !hintGalleryMounted) {
+        hintGalleryMounted = true;
+        renderHintGallery(document.getElementById('hint-gallery'));
+      }
+
       if (page === 'mascots' && !mascotGalleryMounted) {
         mascotGalleryMounted = true;
         renderMascotGallery({ container: document.getElementById('mascot-gallery') });

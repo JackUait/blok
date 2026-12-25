@@ -60,6 +60,7 @@ import type { PageConfig, PageData, PageIcon, PageInfo } from './types';
 import { createdId, readIcon } from './page-values';
 import { movedDatabases, subtreeOf } from './database-page-move';
 import { overrideStatic } from '../../components/utils/override-static';
+import { isModKey } from '../../components/utils/mod-key';
 
 const isOutputBlock = (value: unknown): value is OutputBlockData =>
   typeof value === 'object' && value !== null && typeof Reflect.get(value, 'type') === 'string'
@@ -119,7 +120,7 @@ const databasePageDocument = (): OutputData => ({
 });
 
 const isRenameShortcut = (event: KeyboardEvent): boolean =>
-  event.code === 'KeyR' && event.shiftKey && !event.altKey && (event.metaKey || event.ctrlKey);
+  event.code === 'KeyR' && event.shiftKey && !event.altKey && isModKey(event);
 
 /** A page block points to a host-owned page. Only its ID is saved. */
 export class PageTool implements BlockTool {
@@ -447,7 +448,7 @@ export class PageTool implements BlockTool {
 
     // Cmd/Ctrl+Shift+Enter is "Open in new tab" from the block menu, so it
     // wins over the host's own open.
-    const newTab = event.shiftKey && (event.metaKey || event.ctrlKey)
+    const newTab = event.shiftKey && isModKey(event)
       ? PageTool.copyAsLink(this.save(), this.config)
       : null;
 

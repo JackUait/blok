@@ -44,7 +44,7 @@ describe('DatabasePropertyTypePopover', () => {
   });
 
   // notion-motion.md Round 26 §5 (r26-type-qtip.raw): a "?" on the type row hints what the type does. Only Number's
-  // text was recorded, so only Number has one. The hint waits Blok's 500ms, on hover only.
+  // text was recorded, so only Number has one. The hint waits Blok's hint delay, on hover only.
   describe('type help', () => {
     const help = (type: string): HTMLElement | null =>
       document.querySelector<HTMLElement>(`[data-blok-database-property-type-option="${type}"] [data-blok-database-property-type-help]`);

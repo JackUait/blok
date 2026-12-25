@@ -130,7 +130,7 @@
             onChangeOnce: () => { firstChanges.value += 1; },
             'onUpdate:data': (data) => { model.value = data; },
             onSave: (data) => {
-              saves.value = [...saves.value, `${id}: ${data.blocks[0].data.text}`];
+              saves.value = [...saves.value, `${id}: ${data.blocks[0].data.text.map(({ text }) => text).join('')}`];
             },
           });
         };

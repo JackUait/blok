@@ -5,13 +5,13 @@ import type { RichText } from '../../../../types/rich-text';
 import {
   collabClientId,
   collabUpdateClients,
+  drawClientIdsFrom,
   gotoCollabPage,
   holdCollabDocFrames,
   mountCollabEditor,
   releaseCollabDocFrames,
   savedBlocks,
   seedDocument,
-  unmountCollabEditor,
   waitForHeldDocFramesToSettle,
 } from '../helpers/collab';
 
@@ -58,9 +58,7 @@ const seededSegments = async (page: Page, name: string): Promise<RichText> =>
   (await savedBlocks(page, name)).find((block) => block.id === SEEDED)?.data.text as RichText;
 
 /**
- * Opens a room: alpha seeds one paragraph, beta joins and shows it. Remounts
- * on a new doc until the client ids come out in the wanted order (Yjs picks
- * them at random).
+ * Opens a room: alpha seeds one paragraph, beta joins and shows it.
  * @param context - the browser context
  * @param html - the seeded paragraph
  * @param lower - which editor must hold the lower client id
@@ -69,36 +67,29 @@ const openRoom = async (context: BrowserContext, html: string, lower: LowerId): 
   const pageA = await context.newPage();
   const pageB = await context.newPage();
 
+  const doc = newDoc();
+
+  await drawClientIdsFrom(pageA, lower === 'alpha' ? 'lower' : 'upper');
+  await drawClientIdsFrom(pageB, lower === 'beta' ? 'lower' : 'upper');
   await gotoCollabPage(pageA);
   await gotoCollabPage(pageB);
 
-  for (let attempt = 0; attempt < 12; attempt += 1) {
-    const doc = newDoc();
+  await mountCollabEditor(pageA, { doc,
+    name: 'alpha',
+    seedsEmptyRoom: true });
+  await seedDocument(pageA, 'alpha', [{ id: SEEDED,
+    data: { text: html } }]);
+  await mountCollabEditor(pageB, { doc,
+    name: 'beta',
+    seedsEmptyRoom: false });
+  await expect(paragraph(pageA, 'alpha')).not.toHaveText('');
+  await expect(paragraph(pageB, 'beta')).toHaveText(await paragraph(pageA, 'alpha').innerText());
 
-    await mountCollabEditor(pageA, { doc,
-      name: 'alpha',
-      seedsEmptyRoom: true });
-    await seedDocument(pageA, 'alpha', [{ id: SEEDED,
-      data: { text: html } }]);
-    await mountCollabEditor(pageB, { doc,
-      name: 'beta',
-      seedsEmptyRoom: false });
-    await expect(paragraph(pageA, 'alpha')).not.toHaveText('');
-    await expect(paragraph(pageB, 'beta')).toHaveText(await paragraph(pageA, 'alpha').innerText());
+  expect(await collabClientId(pageA, doc) < await collabClientId(pageB, doc)).toBe(lower === 'alpha');
 
-    const [alphaId, betaId] = [await collabClientId(pageA, doc), await collabClientId(pageB, doc)];
-
-    if ((alphaId < betaId) === (lower === 'alpha')) {
-      return { doc,
-        pageA,
-        pageB };
-    }
-
-    await unmountCollabEditor(pageB, 'beta');
-    await unmountCollabEditor(pageA, 'alpha');
-  }
-
-  throw new Error(`no room gave ${lower} the lower client id in 12 tries`);
+  return { doc,
+    pageA,
+    pageB };
 };
 
 /**

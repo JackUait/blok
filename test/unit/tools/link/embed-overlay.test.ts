@@ -56,7 +56,7 @@ describe('renderEmbedOverlay', () => {
 
     // The editor-wide link card skips any anchor inside a link owner.
     expect(anchor?.hasAttribute(DATA_ATTR.linkOwner)).toBe(true);
-    expect(tooltip.onHover).toHaveBeenCalledWith(anchor, 'tools.embed.openOriginal');
+    expect(tooltip.onHover).toHaveBeenCalledWith(anchor, 'tools.embed.openOriginal', { placement: 'top' });
   });
 
   it('reflects caption visibility on the toggle', () => {

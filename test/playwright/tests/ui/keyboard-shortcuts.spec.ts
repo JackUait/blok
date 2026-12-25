@@ -4,10 +4,11 @@ import path from 'node:path';
 import type { Blok } from '@/types';
 import type { OutputData } from '@/types';
 import type { BlockToolConstructable, InlineToolConstructable } from '@/types/tools';
-import { BLOK_INTERFACE_SELECTOR, MODIFIER_KEY } from '../../../../src/components/constants';
+import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 import { savedAsHtml } from '../helpers/saved-as-html';
+import { modKey } from '../helpers/mod-key';
 
 const BLOK_BUNDLE_PATH = path.resolve(__dirname, '../../../../dist/editorjs.umd.js');
 
@@ -301,7 +302,7 @@ test.describe('keyboard shortcuts', () => {
     await paragraphInput.click();
     await paragraphInput.type(' — activated');
 
-    const combo = `${MODIFIER_KEY}+Shift+KeyM`;
+    const combo = `${await modKey(page)}+Shift+KeyM`;
 
     await page.keyboard.press(combo);
 
@@ -323,7 +324,7 @@ test.describe('keyboard shortcuts', () => {
     });
 
     // Mac = Cmd+Opt+digit, Win/Linux = Ctrl+Shift+digit (matched on Digit code).
-    const isMac = process.platform === 'darwin';
+    const isMac = await modKey(page) === 'Meta';
     const turnIntoCombo = (digit: number): string =>
       isMac ? `Meta+Alt+Digit${digit}` : `Control+Shift+Digit${digit}`;
 
@@ -367,7 +368,7 @@ test.describe('keyboard shortcuts', () => {
       },
     });
 
-    const isMac = process.platform === 'darwin';
+    const isMac = await modKey(page) === 'Meta';
     const turnIntoCombo = (digit: number): string =>
       isMac ? `Meta+Alt+Digit${digit}` : `Control+Shift+Digit${digit}`;
 
@@ -432,15 +433,13 @@ test.describe('keyboard shortcuts', () => {
       ],
     });
 
-    const isMacPlatform = process.platform === 'darwin';
+    const isMacPlatform = await modKey(page) === 'Meta';
 
     const paragraph = page.locator(PARAGRAPH_SELECTOR, { hasText: 'Platform modifier paragraph' });
     const paragraphInput = paragraph.locator('[contenteditable="true"]');
 
     await expect(paragraph).toHaveCount(1);
     await paragraphInput.click();
-
-    expect(MODIFIER_KEY).toBe(isMacPlatform ? 'Meta' : 'Control');
 
     await page.evaluate(() => {
       window.__lastShortcutEvent = null;
@@ -461,7 +460,7 @@ test.describe('keyboard shortcuts', () => {
       document.addEventListener('keydown', handler, true);
     });
 
-    const combo = `${MODIFIER_KEY}+Shift+KeyY`;
+    const combo = `${await modKey(page)}+Shift+KeyY`;
 
     await page.keyboard.press(combo);
 

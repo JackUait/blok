@@ -7,12 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { API } from '../../../../types';
 import { ListItem } from '../../../../src/tools/list';
 import type { ListItemData } from '../../../../src/tools/list/types';
-import { TODO_PEOPLE } from '../../../../src/shared/todo-meta';
+import { TODO_DATES, TODO_PEOPLE } from '../../../../src/shared/todo-meta';
 
 const t = (key: string, vars?: Record<string, string | number>): string =>
   vars === undefined ? key : `${key} ${Object.values(vars).join(',')}`;
 
-const createApi = (people: boolean): API => ({
+const createApi = (people: boolean, dates: boolean): API => ({
   i18n: { t, has: () => false, getLocale: () => 'en-US' },
   events: { on: vi.fn(), off: vi.fn(), emit: vi.fn() },
   blocks: {
@@ -23,12 +23,13 @@ const createApi = (people: boolean): API => ({
     getCurrentBlockIndex: vi.fn().mockReturnValue(0),
   },
   [TODO_PEOPLE]: people,
+  [TODO_DATES]: dates,
 } as unknown as API);
 
-const createItem = (data: Partial<ListItemData>, options: { people?: boolean; readOnly?: boolean } = {}): ListItem => new ListItem({
+const createItem = (data: Partial<ListItemData>, options: { people?: boolean; dates?: boolean; readOnly?: boolean } = {}): ListItem => new ListItem({
   data: { text: 'Item', style: 'checklist', ...data },
   config: {},
-  api: createApi(options.people ?? true),
+  api: createApi(options.people ?? true, options.dates ?? true),
   readOnly: options.readOnly ?? false,
   block: { id: 'l', dispatchChange: vi.fn() } as never,
 });
@@ -94,6 +95,16 @@ describe('to-do assignee and due date box', () => {
 
   it('offers only Add due date without people', () => {
     expect(labels(boxOf(createItem({}, { people: false }).render()))).toEqual(['tools.list.addDueDate']);
+  });
+
+  it('offers no Add due date with dates off', () => {
+    expect(labels(boxOf(createItem({}, { dates: false }).render()))).toEqual(['tools.list.addAssignee']);
+  });
+
+  it('still shows a due date that is set, with dates off', () => {
+    const box = boxOf(createItem({ due: '2026-12-24' }, { dates: false }).render());
+
+    expect(box.querySelector('[data-blok-todo-due]')?.textContent).toBe('Dec 24');
   });
 
   it('offers no Add button when read-only', () => {

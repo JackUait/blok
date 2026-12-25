@@ -8,19 +8,10 @@ type UniversalScope = {
   navigator?: Navigator;
 };
 
-const globalScope: UniversalScope | undefined = (() => {
-  try {
-    // Use indirect eval to get the global object in any environment
-    // eslint-disable-next-line no-new-func
-    const globalFactory = new Function('return this') as () => unknown;
+// Never `new Function`: a content policy without 'unsafe-eval' refuses it, and then no device is known.
+const globalScope: UniversalScope = globalThis;
 
-    return globalFactory() as UniversalScope;
-  } catch {
-    return undefined;
-  }
-})();
-
-if (globalScope && typeof globalScope.window === 'undefined') {
+if (typeof globalScope.window === 'undefined') {
   (globalScope as Record<string, unknown>).window = globalScope;
 }
 
@@ -28,7 +19,7 @@ if (globalScope && typeof globalScope.window === 'undefined') {
  * Returns globally available window object if it exists.
  */
 const getGlobalWindow = (): Window | undefined => {
-  if (globalScope?.window) {
+  if (globalScope.window) {
     return globalScope.window;
   }
 
@@ -39,7 +30,7 @@ const getGlobalWindow = (): Window | undefined => {
  * Returns globally available navigator object if it exists.
  */
 const getGlobalNavigator = (): Navigator | undefined => {
-  if (globalScope?.navigator) {
+  if (globalScope.navigator) {
     return globalScope.navigator;
   }
 

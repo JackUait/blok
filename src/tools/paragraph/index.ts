@@ -354,10 +354,10 @@ export class Paragraph implements BlockTool {
    * Updates internal state always; writes the live attribute only when editable
    * and rendered. A read-only block picks up the new text on the next edit toggle.
    *
-   * @param value - new placeholder text, or false to clear it
+   * @param value - new placeholder text, false to clear it, undefined for the default hint
    */
-  public setPlaceholder(value: string | false): void {
-    this._placeholder = value === false ? '' : value;
+  public setPlaceholder(value: string | false | undefined): void {
+    this._placeholder = value === false ? '' : value ?? Paragraph.DEFAULT_PLACEHOLDER;
 
     if (!this._element || this.readOnly) {
       return;

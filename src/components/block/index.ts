@@ -1034,10 +1034,10 @@ export class Block extends EventsDispatcher<BlockEvents> {
   /**
    * Update the block's placeholder in place (reactive editor.placeholder API).
    * Delegates to the tool instance if it implements `setPlaceholder`. No-op otherwise.
-   * @param value - new placeholder text, or false to clear it
+   * @param value - new placeholder text, false to clear it, undefined for the tool's default
    */
-  public setPlaceholder(value: string | false): void {
-    const tool = this.toolInstance as unknown as { setPlaceholder?: (v: string | false) => void };
+  public setPlaceholder(value: string | false | undefined): void {
+    const tool = this.toolInstance as unknown as { setPlaceholder?: (v: string | false | undefined) => void };
 
     if (typeof tool.setPlaceholder === 'function') {
       tool.setPlaceholder(value);

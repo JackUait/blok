@@ -318,6 +318,14 @@ describe('live keys', () => {
     expect(blok[key].set).toHaveBeenCalledTimes(2);
   });
 
+  it('hands the placeholder back to core when it is taken away', async () => {
+    const { view, blok } = await start({ config: { placeholder: 'one' } });
+
+    view.set({ config: {} });
+    await settle();
+    expect(blok.placeholder.set.mock.calls).toEqual([[undefined]]);
+  });
+
   it('applies a value that changed during the boot once ready, and pushes no built value again', async () => {
     const view = await boot({ config: { theme: 'light', contrast: 'high', readOnly: true, hideToolbar: true, placeholder: 'p', autofocus: true } });
     const blok = lastBlok();

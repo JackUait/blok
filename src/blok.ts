@@ -443,13 +443,13 @@ class Blok {
      * can call instance.placeholder.set(...) before isReady without a silent
      * no-op. The value is buffered and replayed once BlockManager is ready.
      */
-    const placeholderBuffer = { pending: null as string | false | null };
+    const placeholderBuffer = { pending: null as { value: string | false | undefined } | null };
 
     const getBlockManager = (): BlokModules['BlockManager'] | undefined =>
       (blok.moduleInstances as Partial<BlokModules>).BlockManager;
 
-    const applyPlaceholder = (value: string | false): void => {
-      placeholderBuffer.pending = value;
+    const applyPlaceholder = (value: string | false | undefined): void => {
+      placeholderBuffer.pending = { value };
 
       const bm = getBlockManager();
 
@@ -461,14 +461,14 @@ class Blok {
     (this as Record<string, unknown>).placeholder = {
       get: (): string | false => {
         if (placeholderBuffer.pending !== null) {
-          return placeholderBuffer.pending;
+          return placeholderBuffer.pending.value ?? false;
         }
 
         const cfg = this.initialConfiguration;
 
         return isObject(cfg) ? ((cfg as BlokConfig).placeholder ?? false) : false;
       },
-      set: (value: string | false): void => applyPlaceholder(value),
+      set: (value: string | false | undefined): void => applyPlaceholder(value),
     };
 
     // Buffered until the isReady replay. The module exists one microtask after
@@ -685,7 +685,7 @@ class Blok {
         const bm = (blok.moduleInstances as Partial<BlokModules>).BlockManager;
 
         if (bm !== undefined) {
-          bm.setPlaceholder(placeholderBuffer.pending);
+          bm.setPlaceholder(placeholderBuffer.pending.value);
         }
         // Not cleared: placeholder.get() reads the current value from it.
       }

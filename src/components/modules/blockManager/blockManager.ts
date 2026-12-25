@@ -54,6 +54,7 @@ import { captureDataKeySnapshot, type DataKeySnapshot } from '../yjs/document-st
 import { agentAttribution, type Attribution } from '../../../shared/agent/attribution';
 import { REPARENT_IN_PLACE } from '../../utils/index-move-neighbours';
 import { announce } from '../../utils/announcer';
+import { assistantPlaceholder } from '../../utils/placeholder';
 import { indexIn } from '../../utils/block-structure';
 import { SelectionTree } from '../../utils/selection-tree';
 import { planSelectionMove } from '../blockEvents/composers/selection-move';
@@ -102,6 +103,13 @@ interface SyncBlockDataOptions {
    */
   heldUserEdit?: boolean;
 }
+
+/** The hint from the options of the block's tool, if they have one. */
+const ownPlaceholder = (block: Block): string | false | undefined => {
+  const { placeholder } = block.tool.settings;
+
+  return typeof placeholder === 'string' || placeholder === false ? placeholder : undefined;
+};
 
 /**
  * @typedef {BlockManager} BlockManager
@@ -288,14 +296,14 @@ export class BlockManager extends Module {
    * Backs the reactive `editor.placeholder` API: mutates the shared config,
    * updates the default tool adapter (so blocks created afterward use it), and
    * sweeps existing blocks for an in-place update.
-   * @param value - new placeholder text, or false to clear it
+   * @param value - new placeholder text, false to clear it, undefined for the default hint
    */
-  public setPlaceholder(value: string | false): void {
-    this.config.placeholder = value;
+  public setPlaceholder(value: string | false | undefined): void {
+    this.config.placeholder = value ?? false;
 
     const defaultToolName = this.config.defaultBlock ?? 'paragraph';
 
-    this.Blok.Tools.blockTools.get(defaultToolName)?.setDefaultPlaceholder(value);
+    this.Blok.Tools.blockTools.get(defaultToolName)?.setDefaultPlaceholder(value ?? assistantPlaceholder(this.config));
 
     // Called before prepare(): there are no blocks yet, and new ones read the config.
     if (this._blocks === null) {
@@ -303,7 +311,8 @@ export class BlockManager extends Module {
     }
 
     for (const block of this.blocks) {
-      block.setPlaceholder(value);
+      // Without a value, the hint a new block of this tool would get.
+      block.setPlaceholder(value ?? ownPlaceholder(block));
     }
   }
 

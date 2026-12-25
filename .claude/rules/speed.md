@@ -10,6 +10,8 @@ Every action must be fast in a heavy document, not only on a demo page (USER, 20
 
 **The limit (USER, 2026-12-25):** any action takes 100 ms or less. Only heavy work on 1,000 or more elements may take up to 250 ms: pasting, deleting, duplicating, moving or converting them, or loading the document. Selecting, navigating, coloring, formatting, applying a rule and opening a menu get 100 ms at any size. So does an action on one block in a long document.
 
+**MCP (USER, 2026-12-25):** every MCP call answers in under 70 ms, whatever the call and the size of the document, in Go, C# and Rust.
+
 **The law:** `test/playwright/tests/speed/heavy-document.spec.ts`. It counts how often Blok's code runs, at 400 and at 1,200 blocks.
 
 - An action on one block costs the same in a long document.

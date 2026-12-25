@@ -17,8 +17,8 @@ use crate::exportcache::ExportCache;
 use crate::fields::RichTextFields;
 use crate::htmlreader::{HtmlReader, MAX_EDIT_HTML_CHARS};
 use crate::migrate::{collect_legacy_rich_text, migrate_rich_text};
-use crate::richtextinput::RichTextInput;
-use crate::seed::{SourceValue, collect_seed_html, seed, strict_value};
+use crate::richtextinput::{RichTextInput, plain_segments};
+use crate::seed::{SourceValue, compose, strict_value};
 
 /// The one-time budget a seed and a migration read HTML with: they may read
 /// a field far larger than any edit sends.
@@ -92,8 +92,18 @@ impl<R: HtmlReader + Sync> DocConverter<R> {
             Some(blocks) if blocks.kind == Kind::Array => blocks,
             _ => return Err(DataError::new("collab: the document has no blocks array.").into()),
         };
-        let found = collect_seed_html(&blocks.items, self.fields())?;
-        let read = self.read(&found, Some(MIGRATION_READ_TIMEOUT)).await?;
+        let mut input = RichTextInput::collecting(self.fields());
+        let mut composed = compose(&blocks.items, &mut input)?;
+        if input.needs_runtime {
+            drop(composed);
+            let read = self
+                .read(input.found(), Some(MIGRATION_READ_TIMEOUT))
+                .await?;
+            composed = compose(
+                &blocks.items,
+                &mut RichTextInput::converting(self.fields(), read),
+            )?;
+        }
         let mut page = Object::new();
         for key in ["title", "icon", "cover"] {
             let value = match member(output_data, key).map_err(Error::NotUnicode)? {
@@ -102,12 +112,7 @@ impl<R: HtmlReader + Sync> DocConverter<R> {
             };
             page.set(Str::from(key), value);
         }
-        seed(
-            doc,
-            &blocks.items,
-            &mut RichTextInput::converting(self.fields(), read),
-            Some(&page),
-        )
+        composed.write(doc, Some(&page))
     }
 
     /// Applies edit ops, reading their HTML first. Collecting plans the
@@ -256,19 +261,25 @@ impl<R: HtmlReader + Sync> DocConverter<R> {
     }
 
     /// Each distinct non-empty HTML string's segments; "" is an empty text.
-    async fn read(
+    pub(crate) async fn read(
         &self,
         found: &[RichTextHtml],
         timeout: Option<Duration>,
     ) -> Result<HashMap<Str, Vec<Value>>, Error> {
         let mut distinct = Vec::new();
         let mut seen = HashSet::new();
+        let mut read = HashMap::from([(Str::from(""), Vec::new())]);
         for field in found {
-            if !field.html.is_empty() && seen.insert(field.html.clone()) {
-                distinct.push(field.clone());
+            if field.html.is_empty() || !seen.insert(field.html.clone()) {
+                continue;
+            }
+            match plain_segments(&field.html) {
+                Some(plain) => {
+                    read.insert(field.html.clone(), plain);
+                }
+                None => distinct.push(field.clone()),
             }
         }
-        let mut read = HashMap::from([(Str::from(""), Vec::new())]);
         if distinct.is_empty() {
             return Ok(read);
         }

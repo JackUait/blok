@@ -17,7 +17,8 @@ use crate::error::Error;
 use crate::export::{DataError, RichTextHtml};
 use crate::fields::{RichTextFieldEntry, RichTextFields};
 use crate::htmlreader::{HtmlReader, MAX_EDIT_HTML_CHARS, RuntimeHtmlReader};
-use crate::seed_test::reader;
+use crate::seed::replace_row_keys;
+use crate::seed_test::{reader, row_key_counter};
 
 pub(crate) const FIXED_NOW_MS: u64 = 1_793_588_645_006;
 
@@ -548,7 +549,7 @@ fn update_text(text: &str) -> String {
 #[test]
 fn an_edit_html_field_past_the_cap_is_refused_as_too_large_before_any_read() {
     let c = converter(RecordingReader::default());
-    let at_cap = "x".repeat(MAX_EDIT_HTML_CHARS);
+    let at_cap = format!("<{}", "x".repeat(MAX_EDIT_HTML_CHARS - 1));
     block_on(c.apply_ops(&legacy_html_doc(), &ops(&[&update_text(&at_cap)])))
         .unwrap_or_else(|err| panic!("{err}"));
     let edit = edit_error(block_on(c.apply_ops(
@@ -689,6 +690,72 @@ fn each_distinct_html_is_read_once() {
     });
     block_on(c.export(&doc)).unwrap_or_else(|err| panic!("{err}"));
     assert_eq!(c.html.fields.load(Ordering::SeqCst), 1);
+}
+
+// fixtures/plain-html.json is shared with C#, Go and the client's reader:
+// plain HTML is its own text, and starting the engine for it costs a cold join.
+#[test]
+fn plain_text_needs_no_runtime() {
+    let fixture = blok_collab_collabtest::read("plain-html.json");
+    let field = |html: Str| RichTextHtml {
+        kind: s("paragraph"),
+        field: s("text"),
+        html,
+    };
+    let fields = |key: &str| -> Vec<RichTextHtml> {
+        match blok_yjs_yjstest::field(&fixture, key) {
+            Some(Value::Array(items)) => items
+                .iter()
+                .map(|item| match item {
+                    Value::String(html) => field(html.clone()),
+                    other => panic!("{other:?}"),
+                })
+                .collect(),
+            other => panic!("{key}: {other:?}"),
+        }
+    };
+    let c = converter(CountingReader {
+        inner: reader(),
+        fields: AtomicUsize::new(0),
+    });
+    let plain = fields("plain");
+    let read = block_on(c.read(&plain, None)).unwrap_or_else(|err| panic!("{err}"));
+    assert!(!plain.is_empty());
+    assert_eq!(c.html.fields.load(Ordering::SeqCst), 0);
+    let answers = block_on(reader().read(&plain, None)).unwrap_or_else(|err| panic!("{err}"));
+    for (field, answer) in plain.iter().zip(answers) {
+        assert_eq!(
+            json(&Value::Array(read[&field.html].clone())),
+            json(&Value::Array(answer))
+        );
+    }
+    let mut markup = fields("markup");
+    markup.push(field(Str::from(vec![0x61, 0xd800])));
+    markup.push(field(Str::from(vec![0xdc00, 0xd800])));
+    block_on(c.read(&markup, None)).unwrap_or_else(|err| panic!("{err}"));
+    assert_eq!(c.html.fields.load(Ordering::SeqCst), markup.len());
+}
+
+// Every minted row key is one more walk of the same row.
+#[test]
+fn a_seed_without_markup_builds_each_block_once() {
+    let minted = Arc::new(AtomicUsize::new(0));
+    let count = minted.clone();
+    let mut next = row_key_counter("r");
+    let _keys = replace_row_keys(move || {
+        count.fetch_add(1, Ordering::SeqCst);
+        next()
+    });
+    let c = converter(CountingReader {
+        inner: reader(),
+        fields: AtomicUsize::new(0),
+    });
+    let node = parse(
+        r#"{"blocks":[{"id":"t","type":"table","data":{"content":[["a","b"],["c","d"]]}},{"id":"p","type":"paragraph","data":{"text":"plain"}}]}"#,
+    );
+    block_on(c.seed(&Doc::new(Options::default()), &node)).unwrap_or_else(|err| panic!("{err}"));
+    assert_eq!(minted.load(Ordering::SeqCst), 2);
+    assert_eq!(c.html.fields.load(Ordering::SeqCst), 0);
 }
 
 // The room spawns these on tokio, so their futures must be Send.

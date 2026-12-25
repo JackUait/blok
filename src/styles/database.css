@@ -5364,7 +5364,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 }
 
 /* research/09 §9, full page: a 385px column at the window's inline end, full height. 385 is DETAILS_DOCK_WIDTH in database-card-drawer.ts. A phone keeps it in the page. */
-@media not all and (max-width: 650px) {
+@media (min-width: 651px) {
   [data-blok-database-drawer][data-peek-mode="full"] [data-blok-database-drawer-details] {
     position: fixed;
     inset-block: 0;

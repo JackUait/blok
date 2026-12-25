@@ -135,6 +135,7 @@ const { wrapBlocksInColumnsMock, resolveColumnWrapRootsMock } = vi.hoisted(() =>
 vi.mock('../../../../../src/tools/column-drop', () => ({
   wrapBlocksInColumns: wrapBlocksInColumnsMock,
   resolveColumnWrapRoots: resolveColumnWrapRootsMock,
+  columnsToolFor: () => null,
 }));
 
 /* --------------------------------------------------------------- fixtures */

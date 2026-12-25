@@ -74,6 +74,13 @@ const LIST_ORDER = [
   'Toggle heading 1', 'Toggle heading 2', 'Toggle heading 3', 'Toggle heading 4',
 ];
 
+/** A phone's block menu has no search, so its sheet lists the rarer levels too. */
+const SHEET_ORDER = LIST_ORDER.flatMap((title) => {
+  const kind = title.match(/^(Heading|Toggle heading) 4$/)?.[1];
+
+  return kind === undefined ? [title] : [title, `${kind} 5`, `${kind} 6`];
+});
+
 const conversionMenu = (page: Page): Locator =>
   page.getByTestId('popover-container').filter({ has: page.locator('[data-blok-convert-item]') }).last();
 
@@ -101,7 +108,7 @@ for (const surface of ['settings', 'inline'] as const) {
         const rows = menu.locator('[data-blok-convert-item]');
 
         await expect.poll(() => rows.evaluateAll(elements => elements.map(element => element.getAttribute('aria-label') ?? element.textContent?.trim())))
-          .toEqual(LIST_ORDER);
+          .toEqual(surface === 'settings' && width <= 650 ? SHEET_ORDER : LIST_ORDER);
 
         const measurements = await rows.evaluateAll(elements => elements.map(element => {
           if (!(element instanceof HTMLElement)) {

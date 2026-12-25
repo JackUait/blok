@@ -13839,7 +13839,11 @@ span[data-blok-slash-search] {
 }
 
 [data-blok-database-drawer-editor]:has(> [data-blok-element]) {
-  margin-inline-start: 0;
+  margin-inline: var(--blok-space-1);
+}
+
+[data-blok-database-drawer][data-peek-mode="center"] [data-blok-database-drawer-editor]:has(> [data-blok-element]) {
+  margin-inline: var(--blok-space-1-5);
 }
 
 [data-blok-database-row-body]:has(> :not([data-blok-annotation])) ~ [data-blok-database-row-empty] {

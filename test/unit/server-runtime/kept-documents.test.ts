@@ -1,0 +1,70 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+
+import { invoke } from '../../../src/view/server-runtime';
+
+type Answer = Record<string, unknown>;
+
+const mcp = { mode: 'stored', write: true };
+const actor = { id: 'agent:c', name: 'c', kind: 'agent' };
+const document = { blocks: [{ id: 'a', type: 'paragraph', data: { text: 'one' } }] };
+
+const call = async (op: string, input: Record<string, unknown>): Promise<Answer> =>
+  JSON.parse(await invoke(op, JSON.stringify({ mcp, actor, ...input }))) as Answer;
+
+const insert = (text: string): Record<string, unknown> => ({ commands: [{ name: 'text.insert', args: { id: 'a', at: 0, text } }] });
+const history = (name: string): Record<string, unknown> => ({ commands: [{ name, args: {} }] });
+
+describe('a document the engine keeps', () => {
+  it('asks for a document it does not hold', async () => {
+    await expect(call('mcpRead', { documentKey: 'never-sent', view: {} })).resolves.toEqual({ documentNotKept: true });
+    await expect(call('agentExecute', { documentKey: 'never-sent', batch: insert('x') })).resolves.toEqual({ documentNotKept: true });
+  });
+
+  it('reads the same with only its key', async () => {
+    const whole = await call('mcpRead', { documentKey: 'read', document, history: {}, view: { detail: 'full' } });
+
+    await expect(call('mcpRead', { documentKey: 'read', view: { detail: 'full' } })).resolves.toEqual(whole);
+  });
+
+  it('answers what a call with the whole document answers, and only what changed of it', async () => {
+    const first = await call('agentExecute', { documentKey: 'w0', nextDocumentKey: 'w1', document, history: {}, batch: insert('two ') });
+    const second = await call('agentExecute', { documentKey: 'w1', nextDocumentKey: 'w2', batch: insert('three ') });
+    const whole = await call('agentExecute', { document: first.document, history: first.history, batch: insert('three ') });
+
+    expect(second.result).toEqual(whole.result);
+    expect(second.document).toEqual(whole.document);
+    expect(second.historySteps).toMatchObject({ past: [{ past: 0 }, 'before'], future: [] });
+    expect(second).not.toHaveProperty('history');
+
+    const undone = await call('agentExecute', { documentKey: 'w2', nextDocumentKey: 'w3', batch: history('history.undo') });
+
+    expect(undone.document).toEqual(first.document);
+    expect(undone.historySteps).toMatchObject({ past: [{ past: 0 }], future: ['before'] });
+  });
+
+  it('leaves the state of a call the host could not save', async () => {
+    await call('agentExecute', { documentKey: 's0', nextDocumentKey: 's1', document, history: {}, batch: insert('lost ') });
+    const again = await call('agentExecute', { documentKey: 's0', nextDocumentKey: 's2', batch: insert('saved ') });
+
+    expect(again.document).toMatchObject({ blocks: [{ data: { text: [{ text: 'saved one' }] } }] });
+  });
+
+  it('answers a batch that changed nothing with no document', async () => {
+    await call('agentExecute', { documentKey: 'n0', nextDocumentKey: 'n1', document, history: {}, batch: insert('two ') });
+    const read = await call('agentExecute', { documentKey: 'n1', nextDocumentKey: 'n2', batch: { commands: [{ name: 'doc.read', args: {} }] } });
+    const refused = await call('agentExecute', { mcp: { ...mcp, write: false }, documentKey: 'n1', nextDocumentKey: 'n3', batch: insert('x') });
+
+    expect(read).toMatchObject({ unchanged: true, save: false, result: { ok: true } });
+    expect(refused).toMatchObject({ unchanged: true, save: false, result: { ok: false, error: { code: 'READ_ONLY' } } });
+    expect(read).not.toHaveProperty('document');
+    expect(refused).not.toHaveProperty('document');
+  });
+
+  it('refuses undo past a write to another document', async () => {
+    await call('agentExecute', { documentKey: 'o0', nextDocumentKey: 'o1', document, history: {}, batch: insert('two ') });
+    const undone = await call('agentExecute', { documentKey: 'o2', documentFrom: 'o1', nextDocumentKey: 'o3', batch: history('history.undo') });
+
+    expect(undone).toMatchObject({ result: { ok: false, error: { code: 'UNDO_OTHER_DOCUMENT' } } });
+  });
+});

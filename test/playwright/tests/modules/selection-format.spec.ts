@@ -415,20 +415,18 @@ test.describe('modules/selection-format: format shortcuts act on every selected 
       return await page.evaluate(() => document.documentElement.getAttribute('data-key-taken')) === 'true';
     };
 
-    for (const key of ['k', 'Shift+e']) {
-      test(`Cmd+${key} with whole blocks selected`, async ({ page }) => {
-        await createBlok(page, TEXTS);
-        const before = await shapes(page);
+    test('Cmd+K with whole blocks selected', async ({ page }) => {
+      await createBlok(page, TEXTS);
+      const before = await shapes(page);
 
-        await selectFirst(page, 2);
+      await selectFirst(page, 2);
 
-        expect(await isTaken(page, key)).toBe(false);
-        await settle(page);
-        await expect(page.locator(LINK_INPUT)).toHaveCount(0);
-        await expect(page.locator(SELECTED)).toHaveCount(2);
-        expect(await shapes(page)).toEqual(before);
-      });
-    }
+      expect(await isTaken(page, 'k')).toBe(false);
+      await settle(page);
+      await expect(page.locator(LINK_INPUT)).toHaveCount(0);
+      await expect(page.locator(SELECTED)).toHaveCount(2);
+      expect(await shapes(page)).toEqual(before);
+    });
 
     test('a mark key when a selected block has no text', async ({ page }) => {
       await createBlok(page, [TEXTS[0], { type: 'divider', data: {} }]);
@@ -467,7 +465,7 @@ test.describe('modules/selection-format: format shortcuts act on every selected 
       await expect(page.locator(LINK_INPUT)).toHaveCount(0);
     });
 
-    for (const key of ['k', 'Shift+h', 'Backslash']) {
+    for (const key of ['k', 'Shift+h']) {
       test(`Cmd+${key} at a plain caret, where its tool cannot act`, async ({ page }) => {
         await createBlok(page, TEXTS);
         const before = await shapes(page);

@@ -17,6 +17,7 @@ import { Shortcuts } from '../utils/shortcuts';
 import { translateToolTitle, type I18nInstance } from '../utils/tools';
 import { menuWidthPx } from '../utils/popover/menu-width';
 import { ToolboxPreview } from './toolbox-preview';
+import { recentEntryNames, recentsKeyOf, recordRecentEntry } from './toolbox-recents';
 import { getBlockColorToolboxEntries, type BlockColorData } from '../shared/block-color';
 
 import type { API, BlockToolData, ToolboxConfigEntry, ToolboxPreviewConfig, PopoverItemParams, BlockAPI } from '@/types';
@@ -74,8 +75,9 @@ type ToolboxTextLabelsKeys = 'filter' | 'nothingFound' | 'slashSearchPlaceholder
  * (undefined = trailing unlabeled group).
  */
 type SectionedToolboxEntry = {
-  params: PopoverItemParams;
+  params: PopoverItemDefaultBaseParams;
   name: string;
+  toolName: string;
   section: string | undefined;
 };
 
@@ -385,6 +387,18 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
   /** Popover names of the "· Turn into" rows. */
   private turnIntoEntryNames: string[] = [];
 
+  /** Entries that only a typed query shows (`searchOnly`). */
+  private searchOnlyEntries: Array<{ name: string; toolName: string }> = [];
+
+  /** Rows of the suggested group. A query hides them: their entries are found in the list. */
+  private suggestedEntries: Array<{ name: string; toolName: string }> = [];
+
+  /** Where the last picks are kept; null turns the suggested group off. */
+  private readonly recentsKey: string | null;
+
+  /** Entries a suggested group can show. Empty when the menu has no groups. */
+  private suggestableNames = new Set<string>();
+
   /** Whether the block the menu opened in can be turned into another type. */
   private canTurnIntoHere = false;
 
@@ -397,7 +411,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
    * @param options.triggerElement - Element relative to which the popover should be positioned
    * @param options.leftAlignElement - Element whose left edge is used for horizontal popover alignment
    */
-  constructor({ api, tools, i18nLabels, i18n, triggerElement, leftAlignElement, listboxId, selectBlock, holdStep }: {
+  constructor({ api, tools, i18nLabels, i18n, triggerElement, leftAlignElement, listboxId, selectBlock, holdStep, recentsKey = recentsKeyOf(undefined) }: {
     api: API;
     tools: ToolsCollection<BlockToolAdapter>;
     i18nLabels: Record<ToolboxTextLabelsKeys, string>;
@@ -407,6 +421,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     listboxId?: string;
     selectBlock?: (block: BlockAPI) => void;
     holdStep?: () => () => void;
+    recentsKey?: string | null;
   }) {
     super();
 
@@ -420,6 +435,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     this.triggerElement = triggerElement;
     this.leftAlignElement = leftAlignElement;
     this.listboxId = listboxId;
+    this.recentsKey = recentsKey;
 
     this.enableShortcuts();
 
@@ -571,7 +587,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
      * can become another type (a text block, not an image or a table).
      */
     this.canTurnIntoHere = this.blockTurnsIntoOthers(currentBlock);
-    this.syncTurnIntoRows('');
+    this.syncSearchOnlyRows('');
 
     /**
      * Always anchor the popover to a rect derived from the current context,
@@ -671,6 +687,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
 
     this.opened = false;
     this.emit(ToolboxEvent.Closed);
+    this.refreshSuggestions();
   }
 
   /**
@@ -784,7 +801,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
       // A rebuilt or destroyed menu drops this one.
       whenIdle(() => {
         if (this.popover === popover && !this.opened) {
-          this.syncTurnIntoRows('');
+          this.syncSearchOnlyRows('');
           popover.prewarmSize();
           // Its own idle task: each of the two styles the whole menu.
           whenIdle(() => {
@@ -869,6 +886,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     this.stopListeningToBlockInput({ deferFilterReset: true });
     this.opened = false;
     this.emit(ToolboxEvent.Closed);
+    this.refreshSuggestions();
   };
 
   /**
@@ -1119,6 +1137,9 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
         titleEl: toolboxItem.titleEl,
         name,
         onActivate: (): void => {
+          if (this.recentsKey !== null) {
+            recordRecentEntry(this.recentsKey, name);
+          }
           void this.toolButtonActivated(tool.name, toolboxItem.data);
         },
         secondaryLabel: shortcut ? beautifyShortcut(shortcut) : '',
@@ -1128,6 +1149,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     };
 
     const turnIntoNames: string[] = [];
+    const searchOnlyEntries: Array<{ name: string; toolName: string }> = [];
     const entriesWithSections = this.toolsToBeDisplayed
       .reduce<SectionedToolboxEntry[]>((acc, tool) => {
         const { toolbox } = tool;
@@ -1149,8 +1171,13 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
               ? { ...params, searchSuffix: this.i18n.t(Toolbox.SECTION_TITLE_KEYS[section]) }
               : params,
             name: item.name ?? tool.name,
+            toolName: tool.name,
             section,
           });
+
+          if (item.searchOnly === true) {
+            searchOnlyEntries.push({ name: item.name ?? tool.name, toolName: tool.name });
+          }
 
           if (index === 0 && Toolbox.TURN_INTO_ROW_TOOLS.has(tool.name)) {
             const name = `${tool.name}-turn-into`;
@@ -1167,6 +1194,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
                 },
               },
               name,
+              toolName: tool.name,
               section,
             });
           }
@@ -1179,6 +1207,9 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     this.hiddenEntryNames = new Set();
     this.hiddenSectionHeaders = new Set();
     this.turnIntoEntryNames = turnIntoNames;
+    this.searchOnlyEntries = searchOnlyEntries;
+    this.suggestedEntries = [];
+    this.suggestableNames = new Set();
 
     /**
      * Sectioning is opt-in per entry: with no declared sections the toolbox
@@ -1228,6 +1259,9 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     return result;
   }
 
+  /** Rows in the suggested group. */
+  private static readonly SUGGESTED_LIMIT = 4;
+
   /**
    * Fixed render order of the labeled toolbox sections.
    */
@@ -1245,6 +1279,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
    * ToolboxSection union.
    */
   private static readonly SECTION_TITLE_KEYS: Record<string, string> = {
+    suggested: 'toolbox.sectionSuggested',
     basic: 'toolbox.sectionBasic',
     media: 'toolbox.sectionMedia',
     database: 'toolbox.sectionDatabase',
@@ -1267,7 +1302,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
    * @param entries - flat toolbox entries with their resolved section
    */
   private buildSectionedItems(entries: SectionedToolboxEntry[]): PopoverItemParams[] {
-    const result: PopoverItemParams[] = [];
+    const result: PopoverItemParams[] = this.buildSuggestedItems(entries);
 
     for (const section of Toolbox.SECTION_ORDER) {
       const sectionEntries = entries.filter((entry) => entry.section === section);
@@ -1289,6 +1324,69 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     }
 
     return result;
+  }
+
+  /**
+   * The group of last picks on top of the menu, empty before the first pick.
+   * @param entries - flat toolbox entries
+   */
+  private buildSuggestedItems(entries: SectionedToolboxEntry[]): PopoverItemParams[] {
+    this.suggestableNames = new Set(entries.map(({ name }) => name));
+
+    const picked = this.lastPicks().flatMap((recent) => entries.find(({ name }) => name === recent) ?? []);
+
+    if (picked.length === 0) {
+      return [];
+    }
+
+    this.suggestedEntries = picked.map(({ name, toolName }) => ({ name: `suggested-${name}`, toolName }));
+    this.sectionEntryNames.set('suggested', this.suggestedEntries.map(({ name }) => name));
+
+    return [
+      this.buildSectionHeaderItem('suggested', true),
+      ...picked.map(({ params, name }) => {
+        const preview = this.previewConfigs.get(name);
+
+        if (preview !== undefined) {
+          this.previewConfigs.set(`suggested-${name}`, preview);
+        }
+
+        // A live title is one element, so it stays with the row in its own group.
+        return { ...params, name: `suggested-${name}`, titleEl: undefined };
+      }),
+    ];
+  }
+
+  /** The picks this menu can show, newest first. */
+  private lastPicks(): string[] {
+    return this.recentsKey === null
+      ? []
+      : recentEntryNames(this.recentsKey).filter((name) => this.suggestableNames.has(name)).slice(0, Toolbox.SUGGESTED_LIMIT);
+  }
+
+  /**
+   * Rebuilds the closed menu when the browser is idle, if the last picks
+   * changed, here or in another editor.
+   */
+  private refreshSuggestions(): void {
+    if (this.recentsKey === null) {
+      return;
+    }
+
+    // Later than the longest closing motion, which a rebuild would cut off.
+    setTimeout(() => {
+      whenIdle(() => {
+        const shown = this.suggestedEntries.map(({ name }) => name.slice('suggested-'.length));
+
+        if (this.opened || this.popover === null || this.lastPicks().join() === shown.join()) {
+          return;
+        }
+
+        this._toolboxItemsToBeDisplayed = undefined;
+        this.destroyPopover();
+        this.initPopover();
+      });
+    }, 400);
   }
 
   /**
@@ -2064,19 +2162,33 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
       );
     }
 
-    this.syncTurnIntoRows(query);
+    this.syncSearchOnlyRows(query);
     this.popover?.filterItems(query);
   };
 
   /**
-   * Shows the "· Turn into" rows only while a query is typed, as in Notion,
-   * and never for a tool the menu hides here.
+   * Shows the "· Turn into" rows and the search-only entries only while a
+   * query is typed, and never for a tool the menu hides here.
    * @param query - the text typed after "/"
    */
-  private syncTurnIntoRows(query: string): void {
+  private syncSearchOnlyRows(query: string): void {
     for (const name of this.turnIntoEntryNames) {
       const toolName = name.slice(0, -'-turn-into'.length);
       const hidden = query.trim() === '' || !this.canTurnIntoHere || this.restrictedToolNames.includes(toolName);
+
+      if (hidden !== this.hiddenEntryNames.has(name)) {
+        this.toggleEntryHidden(name, hidden);
+      }
+    }
+    for (const { name, toolName } of this.searchOnlyEntries) {
+      const hidden = query.trim() === '' || this.restrictedToolNames.includes(toolName);
+
+      if (hidden !== this.hiddenEntryNames.has(name)) {
+        this.toggleEntryHidden(name, hidden);
+      }
+    }
+    for (const { name, toolName } of this.suggestedEntries) {
+      const hidden = query.trim() !== '' || this.restrictedToolNames.includes(toolName);
 
       if (hidden !== this.hiddenEntryNames.has(name)) {
         this.toggleEntryHidden(name, hidden);

@@ -973,6 +973,16 @@ export interface BlokMountOptions {
   inlineEmoji?: boolean;
 
   /**
+   * The "Suggested" group on top of the insert menu: the last four blocks the
+   * person picked. Blok keeps the names of those menu entries, and nothing
+   * else, in the browser's `localStorage`. Set `false` to store and show
+   * nothing. Pass a `storageKey` to keep one list per signed-in person.
+   *
+   * @default true
+   */
+  recentBlocks?: boolean | { storageKey: string };
+
+  /**
    * Find in page: Cmd/Ctrl+F opens Blok's own find bar instead of the browser's.
    * It searches text across the page, including other editors and collapsed
    * toggles. Replace affects only this editor (Cmd+Option+F on macOS, Ctrl+H

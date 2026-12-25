@@ -39,6 +39,9 @@ type cachedBlock struct {
 	content   []any
 }
 
+// Reads counts the blocks read from the doc so far.
+func (c *ExportCache) Reads() int { return c.reads }
+
 // PageTouched reports whether a page or values field may have changed since
 // it was last asked.
 func (c *ExportCache) PageTouched() bool {

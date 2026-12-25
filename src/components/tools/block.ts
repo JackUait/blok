@@ -613,7 +613,8 @@ export class BlockToolAdapter extends BaseToolAdapter<ToolType.Block, IBlockTool
       }
 
       return levels.includes(entryData.level);
-    });
+      // The host named these levels itself, so none hides behind the search.
+    }).map(entry => entry.searchOnly === true ? { ...entry, searchOnly: false } : entry);
   }
 
   /**

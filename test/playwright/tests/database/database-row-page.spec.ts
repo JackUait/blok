@@ -308,12 +308,12 @@ test.describe('page body as child blocks', () => {
 });
 
 test.describe('peek modes', () => {
-  // research/22 §10: 756px by default.
-  test('a table opens a 756px side peek', async ({ page }) => {
+  // research/22 §10: 756px in a 1512 window, which is half of it.
+  test('a table opens a side peek of half the window', async ({ page }) => {
     await mount(page, blocks());
     await openRow(page, 'r1');
     await expect(peek(page)).toHaveAttribute('data-peek-mode', 'side');
-    await expect.poll(async () => Math.round((await peek(page).boundingBox())?.width ?? 0)).toBe(756);
+    await expect.poll(async () => Math.round((await peek(page).boundingBox())?.width ?? 0)).toBe(700);
   });
 
   test('a center peek is a 960px modal over a 60% backdrop, with no slide', async ({ page }) => {

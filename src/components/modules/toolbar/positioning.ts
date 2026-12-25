@@ -1,6 +1,7 @@
 import { DATA_ATTR } from '../../constants';
 import type { Block } from '../../block';
 import { getElementDirection } from '../../utils/direction';
+import { findScrollableAncestor } from '../drag/utils/findScrollableAncestor';
 
 import { POSITION_TOLERANCE } from './constants';
 import type { PositioningOptions, ToolbarNodes } from './types';
@@ -41,6 +42,15 @@ const textLines = (element: Element): DOMRect[] => {
 
     return [...lines.slice(0, -1), new DOMRect(left, top, Math.max(line.right, rect.right) - left, Math.max(line.bottom, rect.bottom) - top)];
   }, []);
+};
+
+/** The page above an element, up to where its scroller starts: nothing can be reached past that. */
+const roomAbove = (element: HTMLElement, rect: DOMRect): number => {
+  const scroller = findScrollableAncestor(element);
+
+  return Math.max(0, scroller === null
+    ? rect.top + window.scrollY
+    : rect.top - scroller.getBoundingClientRect().top + scroller.scrollTop);
 };
 
 /**
@@ -190,6 +200,13 @@ export class ToolbarPositioner {
       : { dock: null, line: 0 };
 
     this.phoneDock = dock;
+
+    // A table has its own buttons at its end and text in every cell, so there is no free spot inside it.
+    if (dock === 'line-end' && targetBlock.name === 'table') {
+      const tableRect = pluginsContent.getBoundingClientRect();
+
+      return tableRect.top - holderRect.top - Math.min(toolbarHeight, roomAbove(targetBlockHolder, tableRect));
+    }
 
     const lineShift = line === 0 ? 0 : lines[line].top - lines[0].top;
     const firstLineTop = contentOffset + contentPaddingTop + lineShift;

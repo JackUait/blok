@@ -137,6 +137,30 @@ describe('EmojiPicker Spotlight + Showcase layout', () => {
     expect(query('[data-emoji-section="nature"]').style.getPropertyValue('--emoji-rows')).toBe('2');
   });
 
+  it('marks the current icon for a screen reader, also after a search and a reopen with another', async () => {
+    const marked = (): Array<string | null> => [...element.querySelectorAll('[data-emoji-native][aria-current="true"]')].map((node) => node.getAttribute('data-emoji-native'));
+
+    await picker.open(anchor, undefined, { onSelect, onRemove: vi.fn(), current: '😀' });
+    expect(marked()).toEqual(['😀']);
+
+    const search = query<HTMLInputElement>('input');
+
+    search.value = 'wav';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(marked()).toEqual([]);
+    search.value = '';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(marked()).toEqual(['😀']);
+
+    picker.close();
+    await picker.open(anchor, undefined, { onSelect, onRemove: vi.fn(), current: '👋' });
+    expect(marked()).toEqual(['👋']);
+
+    picker.close();
+    await picker.open(anchor, undefined, { onSelect, onRemove: vi.fn(), current: '' });
+    expect(marked()).toEqual([]);
+  });
+
   it('shows the current icon on the stage while nothing is pointed at', async () => {
     await picker.open(anchor, undefined, { onSelect, onRemove: vi.fn(), current: '😀' });
 

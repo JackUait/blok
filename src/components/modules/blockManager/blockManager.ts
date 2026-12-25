@@ -16,6 +16,7 @@ import { BlockChangedMutationType } from '../../../../types/events/block/BlockCh
 import { BlockMovedMutationType } from '../../../../types/events/block/BlockMoved';
 import { BlockRemovedMutationType } from '../../../../types/events/block/BlockRemoved';
 import { Module } from '../../__module';
+import { runtimePartsOwnerOf } from '../../tools/runtime-parts-owner';
 import type { Block } from '../../block';
 import { BlockToolAPI } from '../../block';
 import { BlockAPI } from '../../block/api';
@@ -58,6 +59,15 @@ import { assistantPlaceholder } from '../../utils/placeholder';
 import { indexIn } from '../../utils/block-structure';
 import { SelectionTree } from '../../utils/selection-tree';
 import { planSelectionMove } from '../blockEvents/composers/selection-move';
+
+/** Whether a saved value has text at any depth. */
+const holdsText = (value: unknown): boolean => {
+  if (typeof value === 'string') {
+    return value !== '';
+  }
+
+  return typeof value === 'object' && value !== null && Object.values(value).some(holdsText);
+};
 
 interface AgentScopeInput {
   ids: ReadonlySet<string>;
@@ -486,8 +496,9 @@ export class BlockManager extends Module {
   /**
    * Per block whose keys are only recorded (see `normalizeBlockData`): the
    * defaults its save() added that the document lacked, as JSON. The editor's
-   * own untracked writes skip exactly these values. Any other value is a
-   * user's edit (a replayed one too), and dropping it loses it for peers.
+   * own untracked writes skip exactly these values, and an edit writes them
+   * only next to a real difference (see `isFixedDefault`). Any other value is
+   * a user's edit (a replayed one too), and dropping it loses it for peers.
    */
   private readonly recordedDefaults = new Map<string, Map<string, string>>();
 
@@ -3218,21 +3229,30 @@ export class BlockManager extends Module {
     const emitted = this.recordEmittedKeys(block, options.savedKeys);
     // A local step that set the block's type (a convert) still owns its defaults.
     const joinsStep = options.derivedFrom !== undefined || options.joinStep !== undefined;
-    const ownWrite = options.isMaterializing && !joinsStep && options.joinTypeStep !== true;
+    const plainWrite = !joinsStep && options.joinTypeStep !== true;
+    const ownWrite = options.isMaterializing && plainWrite;
+    const lacksKey = (key: string): boolean => !(documentData instanceof YMap && documentData.has(key));
 
     const write = (): void => {
+      const heldDefaults: Array<[string, unknown]> = [];
+
       for (const [key, value] of entries) {
         if (derivedKeys.has(key) || !keptKeys.has(key)) {
           continue;
         }
 
-        if (options.onlyMissingKeys === true && documentData instanceof YMap && documentData.has(key)) {
+        if (options.onlyMissingKeys === true && !lacksKey(key)) {
           continue;
         }
 
         // The editor's own write must not add a default to a block another
         // client authored: undo cannot take it back, and it races the author.
-        if (ownWrite && !(documentData instanceof YMap && documentData.has(key)) && this.isRecordedDefault(block.id, key, value)) {
+        if (ownWrite && lacksKey(key) && this.isRecordedDefault(block.id, key, value)) {
+          continue;
+        }
+
+        if (!options.isMaterializing && plainWrite && lacksKey(key) && this.isFixedDefault(block, key, value)) {
+          heldDefaults.push([key, value]);
           continue;
         }
 
@@ -3251,6 +3271,11 @@ export class BlockManager extends Module {
         if (this.Blok.YjsManager.pruneBlockData(block.id, keptKeys, seenEmitted)) {
           dataChangedRef.value = true;
         }
+      }
+
+      // Alone they are nobody's edit: opening a row or a code block reports a change too.
+      if (dataChangedRef.value) {
+        heldDefaults.forEach(([key, value]) => this.Blok.YjsManager.updateBlockData(block.id, key, value, options.seenNestedKeys));
       }
 
       // The editor's own write is not an edit.
@@ -3333,6 +3358,25 @@ export class BlockManager extends Module {
     const recorded = this.recordedDefaults.get(blockId)?.get(key);
 
     return recorded !== undefined && recorded === JSON.stringify(value);
+  }
+
+  /**
+   * Whether `value` is a recorded default that every client fills in alike, so
+   * the document can go without it. Text may be an id made up here (a column, a
+   * cell's block) that other blocks point at, and held back it is lost. Only a
+   * built-in tool's own text field is known to be none.
+   * @param block - the saved block
+   * @param key - top-level data key
+   * @param value - the value about to be written
+   */
+  private isFixedDefault(block: Block, key: string, value: unknown): boolean {
+    if (!this.isRecordedDefault(block.id, key, value)) {
+      return false;
+    }
+
+    return typeof value === 'string'
+      ? value === '' || runtimePartsOwnerOf(block.tool.toolClass) !== undefined
+      : !holdsText(value);
   }
 
   /**

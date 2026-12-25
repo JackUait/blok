@@ -654,6 +654,8 @@ for (const theme of THEMES) {
 
     test('five bars wrap: 6px between lines, equal bars per line, a lone last item spans the line with its bar at 160', async ({ page }) => {
       await mount(page, peekListBlocks([ 100, 2469, 1554, 1776, 1998 ]));
+      // The peek is half the window: 756 holds four of the bars in a line.
+      await page.setViewportSize({ width: 1512, height: 900 });
       const { rowLeft, rowRight, boxHeight, items } = await peekItems(peekValue(await openPeekOf(page, 'r1'), 'p-bars'));
       const lines = linesOf(items);
 

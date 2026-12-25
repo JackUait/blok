@@ -100,6 +100,8 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
     // Keep the scroll region focusable for accessibility checks while inert
     // keeps the closed sheet out of sequential focus navigation.
     this.nodes.items.tabIndex = 0;
+    // The card would cut the list's own ring. The row under the cursor has it.
+    this.nodes.items.classList.add('outline-hidden');
     this.setSheetInert(true);
 
     this.flipper = new Flipper({
@@ -120,6 +122,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
       // the header back button: step out of a nested page.
       onArrowLeft: () => this.navigateBack(),
     });
+    this.flipper.onFlip(() => this.nodes.popover.setAttribute(DATA_ATTR.keyboardNavigated, ''));
   }
 
   protected override onTabsChange(): void {
@@ -282,6 +285,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
 
     this.stopFittingVisibleSpace?.();
     this.flipper.deactivate();
+    this.nodes.popover.removeAttribute(DATA_ATTR.keyboardNavigated);
     this.setSheetInert(true);
 
     this.restorePreviousFocus();

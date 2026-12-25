@@ -38,6 +38,12 @@ export function calloutEmojiButtonLabel(
   return emoji === '' ? addEmojiLabel : `${editEmojiLabel} ${emoji}`;
 }
 
+/** Without an icon the button has no width, so Tab must not stop on it: the block menu adds one. */
+export function describeEmojiButton(button: HTMLButtonElement, emoji: string, addEmojiLabel: string, editEmojiLabel: string): void {
+  button.setAttribute('aria-label', calloutEmojiButtonLabel(emoji, addEmojiLabel, editEmojiLabel));
+  button.setAttribute('tabindex', emoji === '' ? '-1' : '0');
+}
+
 export function buildCalloutDOM(options: BuildCalloutDOMOptions): CalloutDOMRefs {
   const { emoji, readOnly, addEmojiLabel } = options;
   const editEmojiLabel = options.editEmojiLabel ?? addEmojiLabel;
@@ -63,7 +69,7 @@ export function buildCalloutDOM(options: BuildCalloutDOMOptions): CalloutDOMRefs
   emojiFace.setAttribute('data-blok-testid', 'callout-emoji-face');
   emojiButton.appendChild(emojiFace);
 
-  emojiButton.setAttribute('aria-label', calloutEmojiButtonLabel(emoji, addEmojiLabel, editEmojiLabel));
+  describeEmojiButton(emojiButton, emoji, addEmojiLabel, editEmojiLabel);
   emojiButton.setAttribute('data-blok-testid', 'callout-emoji-btn');
 
   if (readOnly) {

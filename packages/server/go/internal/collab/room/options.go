@@ -38,6 +38,9 @@ type Options struct {
 	// ChangeSignalWindow: how long one change window runs from a
 	// document's first journalled write. Used only with a ChangeObserver.
 	ChangeSignalWindow time.Duration
+	// ReplayMemoryBytes: about how much memory the documents kept between
+	// change signals may take together. 0 keeps none.
+	ReplayMemoryBytes int64
 }
 
 // Timers runs f once d has passed on its clock. stop cancels f and reports
@@ -79,6 +82,7 @@ func DefaultOptions() Options {
 		RetryBackoffCap:              60 * time.Second,
 		CommitTimeout:                10 * time.Second,
 		ChangeSignalWindow:           60 * time.Second,
+		ReplayMemoryBytes:            64 << 20,
 	}
 }
 

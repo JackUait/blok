@@ -193,6 +193,23 @@ describe('Turn into page on an inline database', () => {
     expect(create).toHaveBeenCalledTimes(1);
   }, 30_000);
 
+  it('gives the host the page when the database was deleted before the page was made', async () => {
+    const answer: { give?: () => void } = {};
+    const create = vi.fn(() => new Promise<{ pageId: string }>((resolve) => {
+      answer.give = () => resolve({ pageId: 'made' });
+    }));
+    const discard = vi.fn();
+    const instance = await boot({ databasePages: true, create, discard });
+
+    void turnIntoPage(instance)?.onActivate?.();
+    await vi.waitFor(() => expect(create).toHaveBeenCalled());
+    await instance.blocks.delete(1, false);
+    answer.give?.();
+    await settleFrame();
+
+    expect(discard.mock.calls).toEqual([['made']]);
+  }, 30_000);
+
   it('leaves the link inside the same parent', async () => {
     const nested: OutputBlockData[] = [
       { id: 'tg', type: 'toggle', data: { text: 'box' }, content: ['a', 'db', 'z'] },

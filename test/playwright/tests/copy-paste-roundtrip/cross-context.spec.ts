@@ -283,9 +283,10 @@ const layoutOf = async (page: Page, holderId: string, blocks: Blocks): Promise<L
 
     // Player controls are not block text. Their time readout fades out after
     // mount, so a read during the fade would see it on one side only.
+    // The logo of an empty equation is drawn once KaTeX has loaded.
     const hideChrome = document.createElement('style');
 
-    hideChrome.textContent = '[data-role="video-controls"], [data-role="audio-controls"] { display: none !important; }';
+    hideChrome.textContent = '[data-role="video-controls"], [data-role="audio-controls"], [data-blok-math-logo] { display: none !important; }';
     document.head.appendChild(hideChrome);
 
     // Toolbars and popovers mount in the container too; read block holders only.

@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Core } from '../../../../src/components/core';
+import { markSanitizerConfig } from '../../../../src/components/marks/mark-engine';
 import { Paragraph } from '../../../../src/tools/paragraph';
 import type { OutputBlockData } from '../../../../types';
 
@@ -20,6 +21,16 @@ class LegacyMarker {
   public static isInline = true;
   public static title = 'Marker';
   public static sanitize = { mark: { class: 'cdx-marker' } };
+  public render(): HTMLElement {
+    return document.createElement('button');
+  }
+}
+
+/** A tool made from a mark description: its rule is a function that also prunes the element. */
+class MarkSpecSpan {
+  public static isInline = true;
+  public static title = 'Hint';
+  public static sanitize = markSanitizerConfig({ tag: 'span', className: 'hint', style: { 'font-weight': '700' } });
   public render(): HTMLElement {
     return document.createElement('button');
   }
@@ -67,6 +78,16 @@ describe('a custom inline tool on a tag the block tool also rules', { timeout: 3
       { text: 'a ' },
       { text: 'x', marks: { 'tag:span': { class: 'cdx-x' } } },
       { text: ' b' },
+    ]);
+  });
+
+  it('keeps the span of a tool whose rule is a function', async () => {
+    const core = await boot('a <span class="hint other" style="font-weight: 700; color: red">x</span> <span class="other">y</span> b', { hint: { class: MarkSpecSpan } });
+
+    expect(await savedText(core)).toEqual([
+      { text: 'a ' },
+      { text: 'x', marks: { 'tag:span': { class: 'hint', style: 'font-weight: 700;' } } },
+      { text: ' y b' },
     ]);
   });
 

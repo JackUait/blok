@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { defineComponent, h, ref } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
 
 vi.mock('../../../src/blok', async () => await import('./mock-blok'));
@@ -66,17 +67,21 @@ describe('BlokEditor rendered-lifecycle events', () => {
     expect(blokRegistry.last!.on).not.toHaveBeenCalled();
   });
 
-  it('unsubscribes via editor.off on unmount', async () => {
-    const wrapper = mount(BlokEditor, { attrs: { onBlocksRendered: (): void => undefined } });
+  it('unsubscribes via editor.off when the listener goes away', async () => {
+    const listening = ref(true);
 
-    blokRegistry.last!.resolveReady();
+    mount(defineComponent({
+      setup: () => () => h(BlokEditor, listening.value ? { onBlocksRendered: (): void => undefined } : {}),
+    }));
+
+    blokRegistry.last?.resolveReady();
     await flushPromises();
 
-    const instance = blokRegistry.last!;
     const handler = registeredHandler('blocks:rendered');
 
-    wrapper.unmount();
+    listening.value = false;
+    await flushPromises();
 
-    expect(instance.off).toHaveBeenCalledWith('blocks:rendered', handler);
+    expect(blokRegistry.last?.off).toHaveBeenCalledWith('blocks:rendered', handler);
   });
 });

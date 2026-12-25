@@ -55,7 +55,7 @@ const makeRegistry = (): BlockPortalRegistry & {
   flush: ReturnType<typeof vi.fn>;
   destroyAll: ReturnType<typeof vi.fn>;
 } =>
-  ({ register: vi.fn(), unregister: vi.fn(), flush: vi.fn(), destroyAll: vi.fn() } as never);
+  ({ register: vi.fn(), unregister: vi.fn(), flush: vi.fn(), watch: vi.fn(), destroyAll: vi.fn() } as never);
 
 const makeTool = (
   data: Partial<CounterData>,
@@ -315,6 +315,38 @@ describe('createAngularBlock — commit + drag-deferred dispatch', () => {
     expect(block.dispatchChange).not.toHaveBeenCalled();
     expect(registry.flush).not.toHaveBeenCalled();
     expect(tool.save()).toEqual({ count: 1, label: 'n' });
+  });
+
+  it('commit() saves every change of an array the component edits in place', () => {
+    const Tool = createAngularBlock<{ items: number[] }>({
+      type: 'ng-items',
+      propSchema: { items: { default: [] } },
+      component: CounterComponent,
+    });
+    const registry = makeRegistry();
+    const block = makeBlockApi();
+    const tool = new Tool({
+      data: { items: [] } as BlockToolData,
+      block,
+      api: makeApi(),
+      readOnly: false,
+      config: { [REGISTRY_CONFIG_KEY]: registry },
+    } as BlockToolConstructorOptions);
+
+    tool.render();
+    const ctx = (registry.register.mock.calls[0][1] as { context: AngularBlockRenderContext<{ items: number[] }> }).context;
+    const items: number[] = [];
+
+    items.push(1);
+    ctx.commit({ items });
+    items.push(2);
+    expect(tool.save()).toEqual({ items: [1] });
+    ctx.commit({ items });
+
+    expect(tool.save()).toEqual({ items: [1, 2] });
+    expect(block.dispatchChange).toHaveBeenCalledTimes(2);
+    // The component keeps its own objects, so an @for tracked by identity keeps its DOM.
+    expect(ctx.data().items).toBe(items);
   });
 
   it('commit() defers dispatchChange while a pointer drag is active', () => {

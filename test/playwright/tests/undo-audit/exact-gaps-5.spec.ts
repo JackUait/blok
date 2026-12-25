@@ -263,7 +263,8 @@ test.describe('GAPS part 5: grid paste (e2e)', () => {
       await until(page, has('"right"'));
     });
 
-    expect(JSON.stringify((after.saved as Saved[]).find(b => b.id !== 'before' && JSON.stringify(b).includes('p1')))).toContain('see ');
+    // With its quotes: a random block id can contain p1.
+    expect(JSON.stringify((after.saved as Saved[]).find(b => b.id !== 'before' && JSON.stringify(b).includes('"p1"')))).toContain('see ');
   });
 
   test('TABLE-60 paste cells with a page reference the host grants after a delay (top)', async ({ page }) => {

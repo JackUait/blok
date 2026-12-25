@@ -20,6 +20,14 @@
   --blok-presence-face-line: 1.5rem;
 }
 
+/* A face fits in the space a phone keeps beside the text (--blok-phone-gutter). */
+@media (max-width: 650px) {
+  [data-blok-interface] {
+    --blok-presence-face-size: var(--blok-phone-face);
+    --blok-presence-gap: var(--blok-space-0-5);
+  }
+}
+
 /* Holder-relative coordinates keep carets out of the text layout. */
 [data-blok-presence-caret] {
   position: absolute;

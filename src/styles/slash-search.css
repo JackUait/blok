@@ -55,7 +55,7 @@ span[data-blok-slash-search] {
 [data-blok-redactor] [data-blok-slash-search][contenteditable]:not([contenteditable="false"]):empty::after,
 [data-blok-slash-search]::after {
   content: attr(data-blok-slash-search);
-  @apply text-text-soft font-medium pointer-events-none;
+  @apply text-text-faint pointer-events-none;
 }
 
 /* Suppress the default paragraph empty-state ::before placeholder */

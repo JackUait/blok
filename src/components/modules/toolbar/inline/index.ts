@@ -513,10 +513,9 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
   }
 
   /**
-   * Hides Inline Toolbar
-   * @param fade - leave a fading copy behind; off when the caller already left one
+   * Hides Inline Toolbar at once
    */
-  public close(fade = true): void {
+  public close(): void {
     if (!this.opened) {
       return;
     }
@@ -546,12 +545,6 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
 
     // Hide and destroy popover
     if (this.popover) {
-      const shownRoot = this.popover.getElement?.();
-
-      if (fade && shownRoot && this.nodes.wrapper) {
-        // Fade the card out instead of cutting it.
-        mountToolbarGhost(shownRoot, this.nodes.wrapper, null);
-      }
       this.popover.hide?.();
       // Out before destroy(): the wrapper is emptied below anyway, and a
       // connected card makes destroy() measure it for an exit motion.
@@ -1049,9 +1042,9 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
   private async openToolMenuDirect(toolName: string, from: 'toolbar' | 'shortcut' = 'shortcut'): Promise<void> {
     this.directMenuEntrance = { from, originX: from === 'toolbar' ? this.leaveToolbarGhost(toolName) : null };
 
-    // Tear down whatever is open (full toolbar or a previous menu) first. No
-    // fade: from the toolbar the hand-off ghost above already covers it.
-    this.close(false);
+    // Tear down whatever is open (full toolbar or a previous menu) first.
+    // From the toolbar the hand-off ghost above covers the cut.
+    this.close();
     this.initialize();
 
     /**

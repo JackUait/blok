@@ -7,6 +7,7 @@ import type { Popover } from '../../../src/components/utils/popover';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
 import { BlokMobileLayoutToggled } from '../../../src/components/events';
 import { Shortcuts } from '../../../src/components/utils/shortcuts';
+import { isMobileScreen } from '../../../src/components/utils';
 import { menuWidthPx } from '../../../src/components/utils/popover/menu-width';
 
 /**
@@ -66,6 +67,9 @@ const lastPopoverItems = vi.hoisted(() => ({ value: [] as unknown[] }));
  */
 const lastPopoverParams = vi.hoisted<{ value: Record<string, unknown> }>(() => ({ value: {} }));
 
+/** The kinds of menu made, in order */
+const madePopovers = vi.hoisted<string[]>(() => []);
+
 vi.mock('../../../src/components/dom', () => ({
   Dom: {
     make: vi.fn((tag: string, classNames: string) => {
@@ -84,6 +88,7 @@ vi.mock('../../../src/components/utils/popover', () => {
       constructor(params: { items?: unknown[]; [key: string]: unknown }) {
         lastPopoverItems.value = params.items ?? [];
         lastPopoverParams.value = params;
+        madePopovers.push('card');
       }
       public show = mockPopoverInstance.show;
       public hide = mockPopoverInstance.hide;
@@ -104,6 +109,9 @@ vi.mock('../../../src/components/utils/popover', () => {
       public premountClosed = vi.fn();
     },
     PopoverMobile: class MockPopoverMobile {
+      constructor() {
+        madePopovers.push('sheet');
+      }
       public show = mockPopoverInstance.show;
       public hide = mockPopoverInstance.hide;
       public destroy = mockPopoverInstance.destroy;
@@ -595,6 +603,47 @@ describe('Toolbox', () => {
       expect(mockPopoverInstance.show).not.toHaveBeenCalled();
       expect(toolbox.opened).toBe(false);
       expect(emitSpy).not.toHaveBeenCalled();
+    });
+
+    describe('on a phone', () => {
+      beforeEach(() => {
+        madePopovers.length = 0;
+        vi.mocked(isMobileScreen).mockReturnValue(true);
+      });
+
+      afterEach(() => {
+        vi.mocked(isMobileScreen).mockReturnValue(false);
+      });
+
+      const make = (): Toolbox => new Toolbox({ api: mocks.api, tools: mocks.tools, i18nLabels, i18n: mockI18n });
+
+      it('a typed slash opens a card at the caret, so the text keeps the focus', () => {
+        const card = document.createElement('div');
+
+        mockPopoverInstance.getElement.mockReturnValue(card);
+        make().open();
+
+        expect(madePopovers.at(-1)).toBe('card');
+        expect(lastPopoverParams.value.width).toBe('min(var(--blok-phone-card), 100vw - 24px)');
+        expect(card.style.getPropertyValue('--max-height')).toBe('var(--blok-phone-card-height)');
+        expect(card).toHaveAttribute('data-blok-phone-card');
+        expect(mockPopoverInstance.updatePosition).toHaveBeenCalled();
+        expect(mockPopoverInstance.show).toHaveBeenCalledTimes(1);
+        mockPopoverInstance.getElement.mockImplementation(() => document.createElement('div'));
+      });
+
+      it('the plus button opens the sheet, also after a slash', () => {
+        const toolbox = make();
+
+        toolbox.open(false);
+        expect(madePopovers).toEqual(['sheet']);
+
+        toolbox.close();
+        toolbox.open();
+        toolbox.close();
+        toolbox.open(false);
+        expect(madePopovers).toEqual(['sheet', 'card', 'sheet']);
+      });
     });
 
     it('positions popover at caret rect when trigger element is off-screen above viewport', () => {

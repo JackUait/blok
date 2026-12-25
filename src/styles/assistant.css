@@ -214,7 +214,7 @@
   background: transparent;
   field-sizing: content;
   resize: none;
-  font-size: inherit;
+  font-size: max(1em, var(--blok-touch-text));
   line-height: inherit;
   /* The bar is the field's box: field.css draws its focus ring in this colour. */
   --_blok-field-ring: transparent;
@@ -919,6 +919,24 @@
 :where([data-blok-ai-preview]) [data-blok-heading-level="6"] {
   font-size: var(--blok-heading-6-font-size, 0.875rem);
   margin-top: var(--blok-heading-margin-top, 0px);
+}
+
+@media (max-width: 650px) {
+  :where([data-blok-ai-preview] [data-blok-heading-level])[data-blok-heading-level="1"] {
+    font-size: var(--blok-heading-1-font-size, var(--blok-phone-heading-1));
+  }
+
+  :where([data-blok-ai-preview] [data-blok-heading-level])[data-blok-heading-level="2"] {
+    font-size: var(--blok-heading-2-font-size, var(--blok-phone-heading-2));
+  }
+
+  :where([data-blok-ai-preview] [data-blok-heading-level])[data-blok-heading-level="3"] {
+    font-size: var(--blok-heading-3-font-size, var(--blok-phone-heading-3));
+  }
+
+  :where([data-blok-ai-preview] [data-blok-heading-level])[data-blok-heading-level="4"] {
+    font-size: var(--blok-heading-4-font-size, var(--blok-phone-heading-4));
+  }
 }
 
 [data-blok-ai-slot] {

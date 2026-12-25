@@ -92,4 +92,20 @@ describe('CellPopover placement', () => {
     expect(params.position).toBeUndefined();
     popover.close();
   });
+
+  it.each([
+    { name: 'over its cell', options: { cover: true as const }, covered: true },
+    { name: 'under its cell', options: { cover: true as const, below: true }, covered: false },
+    { name: 'over a value of a row page', options: { cover: 'value' as const }, covered: false },
+    { name: 'as a panel', options: {}, covered: false },
+  ])('an editor $name marks the cell as covered: $covered', ({ options, covered }) => {
+    const anchor = anchorAt(new DOMRect(100, 100, 200, 37));
+    const popover = new CellPopover({ anchor, content: document.createElement('div'), onEscape: vi.fn(), onDismiss: vi.fn(), ...options });
+
+    popover.show();
+    expect(anchor.hasAttribute('data-blok-database-cell-covered')).toBe(covered);
+
+    popover.close();
+    expect(anchor.hasAttribute('data-blok-database-cell-covered')).toBe(false);
+  });
 });

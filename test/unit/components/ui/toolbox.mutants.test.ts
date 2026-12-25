@@ -635,7 +635,7 @@ describe('Toolbox — surviving-mutant coverage', () => {
       expect(popoverSpies.updatePosition.mock.calls[0][1]).toStrictEqual({ positionContext: block.holder });
     });
 
-    it('never positions a mobile popover, which has no updatePosition to call', () => {
+    it('never positions the sheet of a phone, which has no updatePosition to call', () => {
       screenState.mobile = true;
 
       const { block } = createBlock({ holderRect: HOLDER_RECT,
@@ -654,9 +654,34 @@ describe('Toolbox — surviving-mutant coverage', () => {
           has: () => false },
       });
 
-      toolbox.open();
+      toolbox.open(false);
 
       expect(popoverSpies.updatePosition).not.toHaveBeenCalled();
+      expect(popoverSpies.show).toHaveBeenCalled();
+    });
+
+    it('positions the card that a typed slash opens on a phone', () => {
+      screenState.mobile = true;
+
+      const { block } = createBlock({ holderRect: HOLDER_RECT,
+        contentRect: CONTENT_RECT });
+      const api = createApi();
+
+      api.getBlockByIndex.mockReturnValue(block);
+      selectionState.rect = new DOMRect(50, 60, 70, 80);
+
+      const toolbox = new Toolbox({
+        api: api.api,
+        tools: createToolsCollection([['testTool', createTool('testTool', { title: 'Test',
+          icon: '<svg />' })]]),
+        i18nLabels: I18N_LABELS,
+        i18n: { t: (key: string) => key,
+          has: () => false },
+      });
+
+      toolbox.open(true);
+
+      expect(popoverSpies.updatePosition).toHaveBeenCalled();
       expect(popoverSpies.show).toHaveBeenCalled();
     });
 

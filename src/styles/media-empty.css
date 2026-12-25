@@ -478,7 +478,7 @@
    only, never weight or size: the caret must stay on its glyph. ----- */
 /* The mirror and the input are stacked in one cell. */
 .blok-media-empty__embed-mirror,
-.blok-media-empty__embed-bar .blok-media-empty__embed-input { grid-row: 1; grid-column: 2; font-size: 14px; line-height: 24px; }
+.blok-media-empty__embed-bar .blok-media-empty__embed-input { grid-row: 1; grid-column: 2; font-size: max(14px, var(--blok-touch-text)); line-height: 24px; }
 .blok-media-empty__embed-mirror {
   min-width: 0;
   display: flex;
@@ -487,7 +487,7 @@
   pointer-events: none;
   white-space: pre;
   font: inherit;
-  font-size: 14px;
+  font-size: max(14px, var(--blok-touch-text));
   line-height: 24px;
 }
 .blok-media-empty__embed-mirror-text { transform: translateX(calc(var(--scroll, 0) * -1px)); }

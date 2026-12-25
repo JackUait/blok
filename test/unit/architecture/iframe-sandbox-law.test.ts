@@ -33,6 +33,9 @@ const EXEMPTIONS: Record<string, string> = {
   'playground/mascot-gallery.ts » sandbox':
     'Dev playground only, never shipped. The frame is our own page and reads window.parent.document, ' +
     'so it must share the origin; it also saves and copies PNGs. A sandbox would break all three.',
+  'playground/mobile-gallery.ts » sandbox':
+    'Dev playground only, never shipped. The frame is our own fixed page. In a sandbox without the ' +
+    'origin the dev server refuses its module scripts (CORS), so no editor shows.',
 };
 
 /** Tokens that would let a generic page out of its box. A prefix match also catches the -by-user-activation forms. */

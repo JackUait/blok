@@ -25,10 +25,10 @@ const (
 	// program allocated 6 MiB (measured), so 8 MiB still loads.
 	MinimumMemoryBudget int64 = 8 << 20
 	// MaxCallStackSize stops runaway recursion before it eats the heap. It is
-	// set for HTML, about 8 frames an outline level: 19500 converts 2436
-	// levels, where C# stops at 2400 on its allocation budget (both
-	// measured). Markdown, about 3 frames a level, reaches 6498 levels, past
-	// C#'s 1454.
+	// set for HTML of blocks in blocks, such as toggles: 19500 converts at
+	// least 2165 levels (tested), where C# reaches about 2500. Lists in lists
+	// take no frames a level. Markdown reaches 10000 levels of an outline,
+	// past C#'s 1454 (all measured).
 	MaxCallStackSize = 19500
 	// PlainTextCallStackSize is the cap of the plain-text readers, about 3
 	// frames a level: it converts 11164 levels, where C# converts 11049

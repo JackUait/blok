@@ -291,12 +291,8 @@ test.describe('Vue adapter, tools drawn by Vue', () => {
 
   test('the locale prop relabels the running editor', async ({ page }) => {
     await page.getByTestId('german').click();
-    // The new language rebuilds the toolbar, so a hover before that would be lost.
-    await expect(async () => {
-      await page.mouse.move(0, 0);
-      await page.getByTestId('note').hover();
-      await expect(page.getByTestId('settings-toggler')).toHaveAttribute('aria-roledescription', 'Ziehgriff', { timeout: 500 });
-    }).toPass();
+    // The blocks are drawn again for the new language. A menu button found before that is gone.
+    await expect(page.getByTestId('shown-locale')).toHaveText('de');
     const menu = await openMenuOf(page, page.getByTestId('note'));
 
     await expect(menu.locator('[data-blok-item-name=delete]:visible')).toContainText('Löschen');

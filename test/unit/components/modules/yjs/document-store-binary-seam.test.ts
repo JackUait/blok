@@ -55,6 +55,39 @@ describe('DocumentStore binary provider seam', () => {
     vi.restoreAllMocks();
   });
 
+  describe('a document that holds a part of the page', () => {
+    it('gives out no state until it is whole again', () => {
+      storeA.addBlock(paragraph('a1', 'Hello'));
+      storeA.isPartial = true;
+
+      expect(() => storeA.encodeStateAsUpdate()).toThrow('only a part of the page');
+      expect(() => storeA.encodeStateAsUpdate(storeB.getStateVector())).toThrow('only a part of the page');
+
+      storeA.isPartial = false;
+      storeB.applyRemoteUpdate(storeA.encodeStateAsUpdate());
+
+      expect(storeB.toJSON().map((block) => block.id)).toEqual(['a1']);
+    });
+
+    it('still sends each edit made in it', () => {
+      const updates: Uint8Array[] = [];
+
+      storeA.isPartial = true;
+      storeA.onUpdate((update) => updates.push(update));
+      storeA.addBlock(paragraph('a1', 'typed'));
+      updates.forEach((update) => storeB.applyRemoteUpdate(update));
+
+      expect(storeB.toJSON().map((block) => block.id)).toEqual(['a1']);
+    });
+
+    it('is whole again after a reset', () => {
+      storeA.isPartial = true;
+      storeA.resetForRelineage();
+
+      expect(storeA.isPartial).toBe(false);
+    });
+  });
+
   describe('state-vector round-trip', () => {
     it('converges an empty peer through encodeStateAsUpdate(peer state vector)', () => {
       storeA.addBlock(paragraph('a1', 'Hello'));

@@ -1649,6 +1649,18 @@ describe('collaboration — sync-first load', () => {
      * `db === null`. Encoding the whole document for that costs a full
      * serialisation on the first-sync critical path and buys nothing.
      */
+    it('keeps no offline copy of a part of the page', async () => {
+      vi.stubGlobal('indexedDB', new IDBFactory());
+      const harness = await boot({ offline: true });
+
+      harness.core.moduleInstances.YjsManager.isPartial = true;
+      firstSync(harness, [{ id: 'b1', type: 'paragraph', data: { text: 'from the room' } }], V2);
+      await waitFor(() => collabAttr(harness.core) === 'connected', 'connected');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect((await readStore()).updates).toEqual([]);
+    }, 20_000);
+
     it('encodes no snapshot for a session that keeps no local copy', async () => {
       const encode = vi.spyOn(YjsManager.prototype, 'encodeStateAsUpdate');
 
@@ -2228,6 +2240,18 @@ describe('collaboration — sync-first load', () => {
   });
 
   describe('empty document after the first sync', () => {
+    it('seeds nothing while the document holds a part of the page', async () => {
+      const harness = await boot();
+
+      harness.core.moduleInstances.YjsManager.isPartial = true;
+      firstSync(harness, []);
+      await waitFor(() => collabAttr(harness.core) === 'connected', 'connected');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(harness.core.moduleInstances.YjsManager.toJSON()).toEqual([]);
+      expect(harness.core.moduleInstances.BlockManager.blocks).toHaveLength(0);
+    });
+
     it('seeds exactly one default block, with an id of its own', async () => {
       const first = await boot({ doc: 'shared' });
       const second = await boot({ doc: 'shared' });

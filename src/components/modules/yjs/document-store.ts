@@ -140,6 +140,13 @@ export class DocumentStore {
   private ydoc: Y.Doc = new Y.Doc();
 
   /**
+   * True while the document holds only a part of the page. The rest counts as
+   * deleted in it, so its state deletes the rest wherever it is applied: it must
+   * not be sent or kept. Today's join brings the whole page, so nothing sets it.
+   */
+  public isPartial = false;
+
+  /**
    * id → per-block Y.Map. Membership lives here; order lives in the order
    * arrays (`yRootOrder` + each block's `contentIds`).
    */
@@ -2655,6 +2662,10 @@ export class DocumentStore {
    *   vector is missing are encoded; otherwise the full document.
    */
   public encodeStateAsUpdate(stateVector?: Uint8Array): Uint8Array {
+    if (this.isPartial) {
+      throw new Error('This document holds only a part of the page; its state would delete the rest.');
+    }
+
     return Y.encodeStateAsUpdate(this.ydoc, stateVector);
   }
 
@@ -2914,6 +2925,7 @@ export class DocumentStore {
     this.yPage = this.ydoc.getMap('page');
     this.structure = new StructureWatch(this.ydoc, this.yBlocksMap, this.yRootOrder);
     this.orders = new OrderMirror(this.ydoc, this.yBlocksMap, this.yRootOrder);
+    this.isPartial = false;
 
     previous.destroy();
 

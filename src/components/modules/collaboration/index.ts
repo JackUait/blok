@@ -1175,6 +1175,7 @@ export class Collaboration extends Module {
       onAnyDocUpdate: (callback) => yjs.onAnyDocUpdate(callback),
       getStateVector: () => yjs.getStateVector(),
       encodeStateAsUpdate: (stateVector) => yjs.encodeStateAsUpdate(stateVector),
+      isPartial: () => yjs.isPartial,
       enableAwareness: () => yjs.enableAwareness(),
       setAwarenessField: (field, value) => yjs.setAwarenessField(field, value),
       getAwarenessStates: () => yjs.getAwarenessStates(),
@@ -1395,7 +1396,8 @@ export class Collaboration extends Module {
     const store = this.store;
     const tag = this.provider?.tag;
 
-    if (status !== 'connected' || store === null || tag === undefined || tag === null) {
+    // A part of the page is no copy to start from offline.
+    if (status !== 'connected' || store === null || tag === undefined || tag === null || this.Blok.YjsManager.isPartial) {
       return;
     }
 
@@ -1539,7 +1541,7 @@ export class Collaboration extends Module {
 
     const yjs = this.Blok.YjsManager;
 
-    if (yjs.toJSON().length > 0) {
+    if (yjs.isPartial || yjs.toJSON().length > 0) {
       return;
     }
 

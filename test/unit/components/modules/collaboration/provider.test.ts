@@ -149,6 +149,7 @@ const seamFor = (store: DocumentStore): CollabDocSeam => ({
   applyAwarenessUpdate: (update, origin) => store.applyAwarenessUpdate(update, origin),
   clearRemoteAwarenessStates: () => store.clearRemoteAwarenessStates(),
   resetForRelineage: () => store.resetForRelineage(),
+  isPartial: () => store.isPartial,
 });
 
 interface StatusEntry {
@@ -2779,6 +2780,23 @@ describe('createCollabProvider', () => {
       applied.applyRemoteUpdate(frames[1].update, {});
 
       expect(applied.toJSON().map((block) => block.id)).toEqual(['residual']);
+    });
+
+    it('a part of the page never answers the server with what it is missing', async () => {
+      const outbox = new FakeOutbox(LINEAGE_A);
+      const peer = newPeer();
+      const { harness, socket } = v2Handshake(outbox);
+
+      harness.store.addBlock({ id: 'residual', type: 'paragraph', data: { text: 'kept' } });
+      harness.store.isPartial = true;
+      serverFirstSync(harness, socket, peer);
+      await settle();
+      socket.deliver({ type: 'syncStep1', stateVector: peer.getStateVector() });
+      await settle();
+
+      expect(outbox.appended).toEqual([]);
+      expect(socket.frameTypes).not.toContain('syncStep2');
+      expect(socket.closedWith).toBeNull();
     });
 
     it('a residual answer that lands while an operation is out is not enveloped, so that work is not sent twice', async () => {

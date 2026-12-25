@@ -100,6 +100,24 @@ describe('TabSync — roles, leader lock and join', () => {
     vi.restoreAllMocks();
   });
 
+  it('stays solo and posts nothing while the document holds a part of the page', async () => {
+    const platform = createFakePlatform();
+    const seen = listen(platform);
+    const tab = makeTab(platform);
+
+    Object.assign(tab.fake.YjsManager, { isPartial: true });
+    await tab.sync.start(CONTEXT);
+    await settle();
+
+    expect(tab.sync.role).toBe('solo');
+    expect(seen).toEqual([]);
+
+    Object.assign(tab.fake.YjsManager, { isPartial: false });
+    await tab.sync.start(CONTEXT);
+
+    expect(tab.sync.role).toBe('leader');
+  });
+
   it('stays solo, posts nothing and reports no role when tab sync cannot run', async () => {
     const platform = createFakePlatform();
     const seen = listen(platform);

@@ -411,9 +411,12 @@ export class TabSync extends Module {
     this.postOutboxAfterRender();
   }
 
-  /** Off with `tabSync: false` and with `collaboration`, whose server already syncs tabs. */
+  /**
+   * Off with `tabSync: false` and with `collaboration`, whose server already syncs tabs.
+   * Off for a part of a page: another tab would take the rest as deleted.
+   */
   private isAllowed(): boolean {
-    return this.config.tabSync !== false && this.config.collaboration === undefined;
+    return this.config.tabSync !== false && this.config.collaboration === undefined && !this.Blok.YjsManager.isPartial;
   }
 
   /**

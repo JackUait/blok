@@ -8,6 +8,7 @@ import {
   createRenderEffect,
   createRoot,
   createSignal,
+  deep,
   Errored,
   flush,
   getOwner,
@@ -25,10 +26,30 @@ import {
 } from 'solid-js';
 import type { Element as SolidElement, Owner } from 'solid-js';
 import { dynamic, insert, isServer, registerDelegatedContainer, unregisterDelegatedContainer } from '@solidjs/web';
+import { isPlainObject } from './copy-object';
 import type { MountedRoot, Scope, SolidRuntime } from './runtime-contract';
 
 type Props = Record<PropertyKey, unknown>;
 type AnyComponent = (props: Props) => SolidElement;
+
+const hasGetter = (value: unknown): boolean =>
+  (Array.isArray(value) || isPlainObject(value)) &&
+  Object.keys(value).some((key) => {
+    const held = Object.getOwnPropertyDescriptor(value, key);
+
+    return held?.get !== undefined || hasGetter(held?.value);
+  });
+
+/** A plain copy that tracks each key. */
+const copyByKey = (value: unknown): unknown => {
+  if (typeof value !== 'object' || value === null || !($PROXY in value)) {
+    return value;
+  }
+
+  return Array.isArray(value)
+    ? value.map(copyByKey)
+    : Object.fromEntries(Object.entries(value).map(([key, item]) => [key, copyByKey(item)]));
+};
 
 /** How deep we are in effects of our own. `flush()` there does nothing and warns in the console of the host. */
 const running = { depth: 0 };
@@ -161,6 +182,12 @@ export const solid: SolidRuntime = {
     runWithOwner(null, () => untrack(() => callRef(ref, value)));
   },
   isStore: (value) => $PROXY in (value as Props),
+  deep: (value) => {
+    const plain: unknown = deep(value as Props);
+
+    // `deep` leaves a getter of the host as it is, and does not track what it reads.
+    return hasGetter(plain) ? copyByKey(value) : plain;
+  },
   mapList: (list, map) => mapArray(list, (item) => map(item)),
   settle: flushHost,
   // No owner: a block may commit in its cleanup, and Solid warns about `onFlush` under one.

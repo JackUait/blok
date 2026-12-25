@@ -62,6 +62,8 @@ export interface SolidRuntime {
   giveRef(ref: unknown, value: unknown): void;
   /** Whether this is a store proxy, not the object behind it. */
   isStore(value: WeakKey): boolean;
+  /** A store as plain data, tracked whole. One source for each object, not for each key: a large document has too many. */
+  deep(value: unknown): unknown;
   /** One `map` call per item reference. A kept item keeps its result. */
   mapList<T, R>(list: () => readonly T[], map: (item: T) => R): Accessor<R[]>;
   /** Land all pending writes and draw them. Inside an effect the DOM is right only when it ends. */

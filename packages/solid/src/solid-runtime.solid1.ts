@@ -1,6 +1,7 @@
 /** Solid 1. The build writes `solid-js` for `solid-js-1`. The twin of `solid-runtime.ts`. */
 import {
   $PROXY,
+  $TRACK,
   createComponent,
   createContext,
   createEffect,
@@ -21,11 +22,38 @@ import {
   useContext,
 } from 'solid-js-1';
 import type { JSX, Owner } from 'solid-js-1';
+import { unwrap } from 'solid-js-1/store';
 import { Dynamic, getNextElement, insert, isServer, spread } from 'solid-js-1/web';
 import type { MountedRoot, Scope, SolidRuntime } from './runtime-contract';
 
 type Props = Record<PropertyKey, unknown>;
 type AnyComponent = (props: Props) => JSX.Element;
+
+const isObject = (value: unknown): value is Props => typeof value === 'object' && value !== null;
+
+/** `$PROXY in value` is also true for the object behind a store. Only the proxy answers with itself. */
+const isStore = (value: WeakKey): boolean => Reflect.get(value, $PROXY) === value;
+
+const deep = (value: unknown): unknown => {
+  if (!isObject(value) || !isStore(value)) {
+    return value;
+  }
+  // One signal for the object: it hears each write to a key of it.
+  Reflect.get(value, $TRACK);
+
+  const source = unwrap(value);
+  const entries = Object.keys(source).map((key): [string, unknown] => {
+    const held = Object.getOwnPropertyDescriptor(source, key);
+
+    if (held?.get !== undefined) {
+      return [key, deep(value[key])];
+    }
+
+    return [key, isObject(held?.value) ? deep(untrack(() => value[key])) : held?.value];
+  });
+
+  return Array.isArray(source) ? entries.map(([, item]) => item) : Object.fromEntries(entries);
+};
 
 const dynamicTag = Dynamic as unknown as AnyComponent;
 
@@ -81,9 +109,7 @@ const MATH_TAGS: ReadonlySet<string> = new Set(
 const mathTag =
   (tag: string): AnyComponent =>
   (props) => {
-    const element = getNextElement(
-      (() => document.createElementNS('http://www.w3.org/1998/Math/MathML', tag)) as unknown as HTMLTemplateElement
-    );
+    const element = getNextElement(() => document.createElementNS('http://www.w3.org/1998/Math/MathML', tag));
 
     spread(element, props, true);
 
@@ -146,8 +172,8 @@ export const solid: SolidRuntime = {
   merge: (...sources) => mergeProps(...(sources as Props[])),
   omit: (props, keys) => splitProps(props as Props, keys)[1],
   giveRef: (ref, value) => untrack(() => callRef(ref, value)),
-  // `$PROXY in value` is also true for the object behind a store. Only the proxy answers with itself.
-  isStore: (value) => Reflect.get(value as Props, $PROXY) === value,
+  isStore,
+  deep,
   mapList: (list, map) => createMemo(mapArray(list, (item) => map(item))),
   // A write is in the DOM at once here, unless an effect or a batch is running.
   settle: () => undefined,

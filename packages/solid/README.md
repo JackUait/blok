@@ -300,7 +300,7 @@ Import from one entry only. The wrong entry for your Solid version fails in the 
   />
   ```
 
-- Keep a large document in a signal, not in a store. A store works, also when you edit inside it, but Blok has to follow each block of it.
+- Keep a large document in a signal, not in a store. A store works, also when you edit inside it, but Blok has to follow each block of it again after every save.
 - Write a block's component as a named function at the top level of a file. With hot reload, a function written inline in the spec keeps its old code.
 
 ## Docs

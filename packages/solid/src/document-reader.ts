@@ -12,15 +12,28 @@ export interface DocumentRead {
   readonly plain: Document | undefined;
 }
 
+/** Solid 2 warns about a computation with 2,000 sources, and each block is a few. */
+const GROUP = 50;
+
 /**
- * Follow a store with one memo per block: an edit in place then walks one block,
- * not the whole document.
+ * Follow a store with one memo per group of blocks: an edit in place then walks
+ * one group, not the whole document.
  */
 const followStore = (store: Exclude<Document, null>): Accessor<Document> => {
-  const blocks = solid.mapList(
-    // A document from a server may have no list yet.
-    () => (Array.isArray(store.blocks) ? (store.blocks as readonly unknown[]) : []),
-    (block) => solid.memo(() => toPlain(block))
+  // A document from a server may have no list yet.
+  const list = (): readonly unknown[] => (Array.isArray(store.blocks) ? (store.blocks as readonly unknown[]) : []);
+  const count = solid.memo(() => Math.ceil(list().length / GROUP));
+  const groups = solid.mapList(
+    () => Array.from({ length: count() }, (_, group) => group),
+    (group) =>
+      solid.memo(() => {
+        const blocks = list();
+
+        // Not up to `length`: each group would then run again for one block at the end.
+        return Array.from({ length: GROUP }, (_, index) => blocks[group * GROUP + index])
+          .filter((block) => block !== undefined)
+          .map((block) => solid.deep(block));
+      })
   );
   const page = solid.memo(() => {
     const { blocks: _blocks, ...rest } = store;
@@ -28,7 +41,7 @@ const followStore = (store: Exclude<Document, null>): Accessor<Document> => {
     return toPlain(rest);
   });
 
-  return () => ({ ...page(), blocks: blocks().map((block) => block()) }) as Exclude<Document, null>;
+  return () => ({ ...page(), blocks: groups().flatMap((group) => group()) }) as Exclude<Document, null>;
 };
 
 /**
@@ -41,9 +54,11 @@ export const createDocumentReader = (
   read: () => Document | undefined,
   isOwnSave: (raw: unknown) => boolean
 ): Accessor<DocumentRead> => {
-  // In a memo of its own: an edit in place must not make the block memos again.
+  // Memos of their own: neither another config object nor an edit in place may
+  // make the groups again.
+  const given = solid.memo(read);
   const source = solid.memo((): { raw: Document | undefined; follow: Accessor<Document | undefined> } => {
-    const raw = read();
+    const raw = given();
 
     if (raw === undefined || raw === null) {
       return { raw, follow: () => raw };

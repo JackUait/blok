@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { BlockManager } from '../../../../../src/components/modules/blockManager/blockManager';
+import * as blockPlacement from '../../../../../src/components/modules/api/block-placement';
 import type { Block } from '../../../../../src/components/block';
 import type { TreePlacement } from '../../../../../src/components/utils/tree-order';
 import { Blocks } from '../../../../../src/components/blocks';
@@ -1596,6 +1597,25 @@ describe('BlockManager.insertMany serialization and side effects', () => {
     harness.blockManager.insertMany([plain], 0, { skipYjsSync: true });
 
     expect(harness.store).toEqual([plain]);
+  });
+
+  it('does not look for the last root block when everything goes into a parent', () => {
+    const cells = Array.from({ length: 30 }, (_, index) => createBlockStub({ id: `cell${index}`, parentId: 'table' }));
+    const table = createBlockStub({ id: 'table', contentIds: cells.map(({ id }) => id) });
+    const added = createBlockStub({ id: 'added', parentId: 'table' });
+    const harness = createHarness({
+      blocks: [table, ...cells],
+      hierarchy: { placeRunInPlace: vi.fn(() => true), announceChildPlaced: vi.fn() },
+    });
+    const search = vi.spyOn(blockPlacement, 'lastChildBefore');
+
+    harness.blockManager.insertMany([added], 20, { yjsSync: 'add' });
+
+    expect(search.mock.calls.filter(([, parentId]) => parentId === null)).toEqual([]);
+    expect(harness.yjs.addBlocksAt).toHaveBeenCalledWith(
+      [expect.objectContaining({ id: 'added' })],
+      expect.objectContaining({ parentId: 'table' })
+    );
   });
 
   /**

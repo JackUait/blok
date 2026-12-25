@@ -131,9 +131,10 @@ export class Blocks {
    */
   public static get(instance: Blocks, property: PropertyKey): unknown {
     /**
-     * If property is not a number, get it via Reflect object
+     * If property is not a number, get it via Reflect object.
+     * `in` first: turning a name into a number costs more than the lookup, and every lookup by id asks.
      */
-    if (isNaN(Number(property))) {
+    if (property in instance || isNaN(Number(property))) {
       return Reflect.get(instance, property);
     }
 
@@ -585,9 +586,10 @@ export class Blocks {
   /**
    * Returns the block with the passed id; with duplicate ids, the first one
    * in array order.
+   * An arrow function: `this` is the store itself, not its proxy, which is much slower to read.
    * @param id - block id
    */
-  public getById(id: string): Block | undefined {
+  public readonly getById = (id: string): Block | undefined => {
     const matches = this.byId.get(id);
 
     if (matches === undefined) {
@@ -597,7 +599,7 @@ export class Blocks {
     return matches.length === 1
       ? matches[0]
       : this.blocks.find((block) => block.id === id);
-  }
+  };
 
   /**
    * Replaces the array's order with `order`, which must hold the same blocks.
@@ -666,15 +668,43 @@ export class Blocks {
     return later.length === 0 ? undefined : this.blocks[Math.min(...later)].holder;
   }
 
+  /**
+   * The top-level holder that follows the block before `index`. Asks the page
+   * first: a table's end can be thousands of cells away in the array.
+   * @param index - the place in the array
+   * @param from - the first block that may count as following
+   */
+  private nextAtRoot(index: number, from: number): Element | undefined {
+    const root = this.workingArea;
+    const step = { element: this.blocks[Math.min(index, this.blocks.length) - 1]?.holder as Element | null | undefined };
+
+    while (step.element && step.element.parentElement !== root) {
+      step.element = step.element.parentElement;
+    }
+
+    if (step.element) {
+      const next = step.element.nextElementSibling;
+      const block = next === null ? undefined : blockOfHolder(next);
+
+      if (next === null || (block !== undefined && this.indexOf(block) >= from)) {
+        return next ?? undefined;
+      }
+    }
+
+    return this.firstHolderIn(root, from, this.blocks.length);
+  }
+
   /** The first holder directly in `target` among the blocks from `from` up to `end`. */
   private firstHolderIn(target: Element, from: number, end: number): HTMLElement | undefined {
+    // Read once: `this` is a proxy, and it would run for every block passed.
+    const { blocks } = this;
     const cursor = { index: from };
 
-    while (cursor.index < end && this.blocks[cursor.index].holder.parentElement !== target) {
+    while (cursor.index < end && blocks[cursor.index].holder.parentElement !== target) {
       cursor.index++;
     }
 
-    return cursor.index < end ? this.blocks[cursor.index].holder : undefined;
+    return cursor.index < end ? blocks[cursor.index].holder : undefined;
   }
 
   /**
@@ -820,7 +850,7 @@ export class Blocks {
    * sibling follows. Keeps DOM parent aligned with `parentId === null`.
    */
   private insertAtRootLevel(block: Block, insertIndex: number): void {
-    const nextTopLevel = this.firstHolderIn(this.workingArea, insertIndex + 1, this.blocks.length);
+    const nextTopLevel = this.nextAtRoot(insertIndex, insertIndex + 1);
 
     if (nextTopLevel !== undefined) {
       nextTopLevel.insertAdjacentElement('beforebegin', block.holder);
@@ -851,7 +881,7 @@ export class Blocks {
    * insertion index and insert before it, or append to workingArea if none.
    */
   private insertAfterNestedBlock(fragment: DocumentFragment, index: number): void {
-    const nextTopLevel = this.firstHolderIn(this.workingArea, index, this.blocks.length);
+    const nextTopLevel = this.nextAtRoot(index, index);
 
     if (nextTopLevel !== undefined) {
       nextTopLevel.before(fragment);
@@ -902,6 +932,11 @@ export class Blocks {
    * @param blockIndex - Current index of the block in this.blocks
    */
   private resortNestedBlocks(block: Block, blockIndex: number): void {
+    // Most blocks hold no other block, so only the rest ask about the whole document.
+    if (block.holder.querySelector(`[${DATA_ATTR.element}]`) === null) {
+      return;
+    }
+
     const nested: Block[] = [];
     const indices: number[] = [];
 

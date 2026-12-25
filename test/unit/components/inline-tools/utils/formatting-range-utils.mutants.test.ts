@@ -101,6 +101,42 @@ describe('formatting range utils mutants', () => {
     });
   });
 
+  describe('createRangeTextWalker in a long document', () => {
+    it('asks only about the text from the start of the range to its end', () => {
+      const root = host(Array.from({ length: 60 }, (_, index) => `<p><i>${index}</i> </p>`).join(''));
+      const range = over(textHolding(root, '30'), 0, textHolding(root, '32'), 1);
+      const asked = vi.spyOn(range, 'intersectsNode');
+
+      expect(walked(range)).toStrictEqual(['30', ' ', '31', ' ', '32']);
+      expect(asked.mock.calls.length).toBeLessThan(8);
+    });
+
+    it('finds the same text for every range as asking about each text node', () => {
+      const root = host('a<i>b<b></b><u>c</u></i><!--x--><p></p>d<i><b>e</b></i>');
+      const points: Array<[Node, number]> = [];
+      const texts: Text[] = [];
+      const nodes = document.createTreeWalker(root, NodeFilter.SHOW_ALL);
+
+      for (let node: Node | null = nodes.currentNode; node !== null; node = nodes.nextNode()) {
+        const size = node.nodeType === Node.ELEMENT_NODE ? node.childNodes.length : (node.textContent ?? '').length;
+
+        points.push(...Array.from({ length: size + 1 }, (_, offset): [Node, number] => [node, offset]));
+        if (node.nodeType === Node.TEXT_NODE) {
+          texts.push(node as Text);
+        }
+      }
+
+      points.forEach((start, from) => points.slice(from).forEach((end) => {
+        const range = over(...start, ...end);
+        const inside = range.commonAncestorContainer.nodeType === Node.COMMENT_NODE
+          ? []
+          : texts.filter((text) => range.intersectsNode(text));
+
+        expect(walked(range)).toStrictEqual(inside.map((text) => text.data));
+      }));
+    });
+  });
+
   describe('findFormattingAncestor', () => {
     it('finds the wrapper above a text node', () => {
       const root = host('<b>bold</b>');

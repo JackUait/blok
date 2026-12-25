@@ -1,5 +1,6 @@
 import type { Block } from '../../../block';
 import { DATA_ATTR } from '../../../constants/data-attributes';
+import { blocksBetween } from '../../../utils/blocks-between';
 import { getElementDirection } from '../../../utils/direction';
 import { BlockHovered } from '../../../events/BlockHovered';
 import { throttle } from '../../../utils';
@@ -443,16 +444,16 @@ export class BlockHoverController extends Controller {
      * spans the full editor column, while a nested child's is indented and
      * would shrink the zone. findNearestBlock itself considers nested blocks.
      */
-    const topLevelBlocks = blocks.filter(block =>
+    const anchor = blocks.find(block =>
       !BlockHoverController.isLayoutBlock(block)
       && block.holder.closest('[data-blok-table-cell-blocks], [data-blok-toggle-children]') === null
     );
 
-    if (topLevelBlocks.length === 0) {
+    if (anchor === undefined) {
       return false;
     }
 
-    const contentEl = topLevelBlocks[0].holder.querySelector<HTMLElement>('[data-blok-element-content]');
+    const contentEl = anchor.holder.querySelector<HTMLElement>('[data-blok-element-content]');
 
     if (!contentEl) {
       return true;
@@ -487,7 +488,8 @@ export class BlockHoverController extends Controller {
      * itself a candidate), and hidden blocks (collapsed toggle children) have
      * zero-size rects that would otherwise win near the viewport origin.
      */
-    const candidates = blocks
+    const { from, to } = blocksBetween(blocks, clientY, clientY, block => !this.isLayoutPiece(block));
+    const candidates = blocks.slice(from, to)
       .map(block => ({ block, rect: block.holder.getBoundingClientRect() }))
       .filter(({ block, rect }) =>
         !this.isLayoutPiece(block)

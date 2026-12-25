@@ -12,8 +12,10 @@ import type { Block } from '../../block';
 import { modificationsObserverBatchTimeout } from '../../constants';
 import { DATA_ATTR } from '../../constants/data-attributes';
 import { logLabeled } from '../../utils';
+import { indexIn, orderStamp } from '../../utils/block-structure';
 import { acceptsChildren, isChildToolAllowed } from '../../utils/child-tools';
 import { moveElementAfter, moveElementBefore } from '../../utils/html';
+import { longestRun } from '../../utils/longest-run';
 import { equals } from '../../utils/object';
 import { pageSelection } from '../../utils/page-selection';
 import { sanitizeBlocks, stripUnsafeUrlsDeep } from '../../utils/sanitizer';
@@ -204,6 +206,9 @@ export class BlockYjsSync {
    * costs one save and adds no undo step; a keystroke reaches the document.
    */
   private readonly suppressedMutations = new Set<string>();
+
+  /** The order stamp at the last {@link drainSuppressedMutations}. */
+  private drainedAtOrder: number | null = null;
 
   /**
    * Blocks the user typed into while their reconcile window was open.
@@ -616,7 +621,19 @@ export class BlockYjsSync {
    * nothing is consumed and the record survives to be replayed when it closes.
    */
   private drainSuppressedMutations(): void {
+    const order = orderStamp();
+    // A block with a window of its own, or any block under a window over the page, is still held.
+    // That holds only while no block came or went: the record of a removed block goes at once.
+    const isSettled = order === this.drainedAtOrder;
+    const isHeld = (blockId: string): boolean => isSettled && (this.unscopedSyncCount > 0 || this.reconcilingBlocks.has(blockId));
+
+    this.drainedAtOrder = order;
+
     this.announcedChanges.forEach((_data, blockId) => {
+      if (isHeld(blockId)) {
+        return;
+      }
+
       const block = this.repository.getBlockById(blockId);
 
       if (block === undefined || !this.isReconciling(block)) {
@@ -624,12 +641,17 @@ export class BlockYjsSync {
       }
     });
 
-    const pending = new Set([
-      ...this.suppressedMutations,
-      ...this.deferredMutations,
-      ...this.userTypedWhileReconciling,
-      ...this.rewrittenFromDocument.keys(),
-    ]);
+    const pending = new Set<string>();
+    const collect = (blockId: string): void => {
+      if (!isHeld(blockId)) {
+        pending.add(blockId);
+      }
+    };
+
+    this.suppressedMutations.forEach(collect);
+    this.deferredMutations.forEach(collect);
+    this.userTypedWhileReconciling.forEach(collect);
+    this.rewrittenFromDocument.forEach((_data, blockId) => collect(blockId));
 
     pending.forEach((blockId) => {
       // Looked up fresh: a rematerialise replaces the instance that mutated,
@@ -1765,10 +1787,8 @@ export class BlockYjsSync {
    * @param materializing - ids being created right now, so not yet in memory
    */
   private docOrderKnownToMemory(materializing?: ReadonlySet<string>): string[] {
-    const inMemory = new Set(this.repository.blocks.map((block) => block.id));
-
     return this.dependencies.YjsManager.orderedIds()
-      .filter((id) => inMemory.has(id) || materializing?.has(id) === true);
+      .filter((id) => this.repository.getBlockById(id) !== undefined || materializing?.has(id) === true);
   }
 
   /**
@@ -1784,17 +1804,18 @@ export class BlockYjsSync {
    * @param docParentId - its doc parent (null = root)
    * @param order - the doc order known to memory, including `blockId`; a
    *   batch computes it once
+   * @param slot - where `blockId` is in `order`
    */
   private docPlacementInMemory(
     blockId: string,
     docParentId: string | null,
-    order: string[] = this.docOrderKnownToMemory(new Set([blockId]))
+    order: string[] = this.docOrderKnownToMemory(new Set([blockId])),
+    slot: number = order.indexOf(blockId)
   ): TreePlacement | undefined {
     const getBlock = (id: string): Block | undefined => this.repository.getBlockById(id);
     const parent = docParentId === null ? undefined : getBlock(docParentId);
     const block = getBlock(blockId);
     const oldParent = block === undefined || block.parentId === null ? undefined : getBlock(block.parentId);
-    const slot = order.indexOf(blockId);
 
     if (
       slot === -1
@@ -1824,11 +1845,15 @@ export class BlockYjsSync {
         && (typeof raw === 'string' ? raw : null) === docParentId
         && !isUnderBlock(sibling);
     };
-    const earlier = order.slice(0, slot).reverse();
-    const parentAt = docParentId === null ? -1 : earlier.indexOf(docParentId);
-    const afterId = (parentAt === -1 ? earlier : earlier.slice(0, parentAt)).find(isDocSibling);
+    const cursor = { at: slot - 1 };
 
-    return { parentId: docParentId, afterId: afterId ?? null };
+    while (cursor.at >= 0 && order[cursor.at] !== docParentId && !isDocSibling(order[cursor.at])) {
+      cursor.at--;
+    }
+
+    const afterId = order[cursor.at];
+
+    return { parentId: docParentId, afterId: afterId === undefined || afterId === docParentId ? null : afterId };
   }
 
   /**
@@ -2340,8 +2365,9 @@ export class BlockYjsSync {
     // inserts into the memory array as it goes, so a per-block recompute would
     // shift the indices of the blocks still to come.
     const order = this.docOrderKnownToMemory(new Set(candidates.map((entry) => entry.blockId)));
+    const places = new Map(order.map((id, index) => [id, index]));
     const toCreate = candidates
-      .map((entry) => ({ ...entry, docIndex: order.indexOf(entry.blockId) }))
+      .map((entry) => ({ ...entry, docIndex: places.get(entry.blockId) ?? -1 }))
       .filter((entry) => entry.docIndex !== -1);
 
     if (toCreate.length === 0) {
@@ -2367,7 +2393,7 @@ export class BlockYjsSync {
       for (const entry of toCreate) {
         // Against the live array: earlier entries of this batch are in it and
         // may be this entry's doc neighbour.
-        const placement = this.docPlacementInMemory(entry.blockId, entry.parentId ?? null, order);
+        const placement = this.docPlacementInMemory(entry.blockId, entry.parentId ?? null, order, entry.docIndex);
         const targetIndex = placement !== undefined
           ? this.flatIndexFor(placement)
           : this.memoryIndexFromDocNeighbour(entry.blockId, entry.parentId, order);
@@ -2780,31 +2806,76 @@ export class BlockYjsSync {
     };
     const before = childOrder();
 
-    // Asking the store for each block's index is a scan per block, quadratic
-    // per resync. Index once, and again only after a move: `Blocks.move`
-    // also re-sorts the moved block's nested blocks, so the array after a
-    // move cannot be predicted from the two indices alone.
-    orderedBlocks.reduce((positions, block, targetIndex) => {
-      const currentIndex = positions.get(block);
+    const previous = [...this.repository.blocks];
 
-      if (currentIndex === undefined || currentIndex === targetIndex) {
-        return positions;
+    this.moveMisplaced(orderedBlocks);
+
+    // Puts right what a container carried along with it. In order already, it moves nothing.
+    orderedBlocks.forEach((block, targetIndex) => {
+      if (this.repository.blocks[targetIndex] !== block) {
+        this.replayMove(block, targetIndex);
       }
+    });
 
-      // An unmounted holder stays unmounted: a peer's table child waits for its cell.
-      this.blocksStore.move(targetIndex, currentIndex, block.holder.parentElement === null, true);
-      block.call(BlockToolAPI.MOVED, { fromIndex: currentIndex, toIndex: targetIndex, [REPLAYED_ORDER]: true });
-
-      return this.indexBlockPositions();
-    }, this.indexBlockPositions());
+    this.tellFollowers(previous);
 
     const after = childOrder();
 
     return new Set([...after.keys()].filter(parentId => after.get(parentId) !== before.get(parentId)));
   }
 
-  private indexBlockPositions(): Map<Block, number> {
-    return new Map(this.repository.blocks.map((block, index) => [block, index]));
+  /**
+   * Moves the fewest blocks that give `ordered`: one block dragged over the
+   * whole page is one move back, not one for every block it passed.
+   */
+  private moveMisplaced(ordered: readonly Block[]): void {
+    const { blocks } = this.repository;
+
+    if (ordered.every((block, index) => blocks[index] === block)) {
+      return;
+    }
+
+    const places = new Map(blocks.map((block, index) => [block, index]));
+    const kept = longestRun(ordered.flatMap((block) => places.get(block) ?? []));
+
+    ordered.forEach((block, index) => {
+      if (kept.has(places.get(block) ?? -1)) {
+        return;
+      }
+
+      const from = indexIn(blocks, block);
+      const above = index === 0 ? -1 : indexIn(blocks, ordered[index - 1]);
+      const target = from < above ? above : above + 1;
+      const next = blocks[from <= target ? target + 1 : target];
+
+      // Next to a block inside another one, the holder would land in there too: leave it to the pass after this.
+      if (from !== target && (next === undefined || next.holder.parentElement === block.holder.parentElement || next.parentId === null)) {
+        this.replayMove(block, target);
+      }
+    });
+  }
+
+  /** Tells the blocks that got another block above them: a list counts on from the block above. */
+  private tellFollowers(previous: readonly Block[]): void {
+    const above = new Map(previous.map((block, index) => [block, previous[index - 1]]));
+
+    this.repository.blocks
+      .map((block, index, blocks) => ({ block, index, isNew: blocks[index - 1] !== above.get(block) }))
+      .filter(({ isNew }) => isNew)
+      .forEach(({ block, index }) => {
+        block.call(BlockToolAPI.MOVED, { fromIndex: previous.indexOf(block), toIndex: index, [REPLAYED_ORDER]: true });
+      });
+  }
+
+  private replayMove(block: Block, toIndex: number): void {
+    const fromIndex = indexIn(this.repository.blocks, block);
+
+    if (fromIndex === -1 || fromIndex === toIndex) {
+      return;
+    }
+
+    // An unmounted holder stays unmounted: a peer's table child waits for its cell.
+    this.blocksStore.move(toIndex, fromIndex, block.holder.parentElement === null, true);
   }
 
   /**

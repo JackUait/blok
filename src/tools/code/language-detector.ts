@@ -22,6 +22,9 @@ export const DETECTION_CANDIDATE_LANGUAGES = [
   'php',
 ] as const;
 
+/** From this length on, the page gets a turn between languages: each one reads the whole file. */
+const LONG_CODE_LENGTH = 5000;
+
 /** Minimum code length (characters) before attempting detection. */
 const MIN_CODE_LENGTH = 20;
 
@@ -77,25 +80,36 @@ async function scoreLanguage(code: string, lang: string): Promise<number | null>
   return types.size / matches.length;
 }
 
+async function scoreInTurns(code: string, isStale: () => boolean): Promise<Array<{ lang: string; score: number | null }>> {
+  const results: Array<{ lang: string; score: number | null }> = [];
+
+  for (const lang of DETECTION_CANDIDATE_LANGUAGES) {
+    if (isStale()) {
+      return [];
+    }
+    results.push({ lang, score: await scoreLanguage(code, lang) });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+
+  return results;
+}
+
 /**
  * Detects the most likely programming language for the given code.
  * Returns a language ID from DETECTION_CANDIDATE_LANGUAGES, or null if:
  * - code is too short
  * - prism isn't loaded yet
  * - no language scores clearly better than plain text
+ * - `isStale` said the answer is no longer needed
  */
-export async function detectLanguage(code: string): Promise<string | null> {
+export async function detectLanguage(code: string, isStale: () => boolean = () => false): Promise<string | null> {
   if (code.length < MIN_CODE_LENGTH) {
     return null;
   }
 
-  // Score all candidate languages concurrently
-  const results = await Promise.all(
-    DETECTION_CANDIDATE_LANGUAGES.map(async (lang) => {
-      const score = await scoreLanguage(code, lang);
-      return { lang, score };
-    })
-  );
+  const results = code.length < LONG_CODE_LENGTH
+    ? await Promise.all(DETECTION_CANDIDATE_LANGUAGES.map(async (lang) => ({ lang, score: await scoreLanguage(code, lang) })))
+    : await scoreInTurns(code, isStale);
 
   const best = results.reduce<{ lang: string | null; score: number }>(
     (acc, { lang, score }) => {

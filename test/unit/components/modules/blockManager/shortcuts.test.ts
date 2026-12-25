@@ -360,6 +360,36 @@ describe('BlockShortcuts', () => {
       });
     });
 
+    it('leaves a key that a keyboard owner has taken, and still runs one it let through', () => {
+      const owner = document.createElement('div');
+      const taken = { value: true };
+
+      owner.setAttribute('data-blok-keyboard-owner', '');
+      owner.addEventListener('keydown', (event) => {
+        if (taken.value) event.preventDefault();
+      });
+      wrapper.appendChild(owner);
+      shortcuts.register();
+      const press = (shiftKey: boolean): boolean => owner.dispatchEvent(
+        new KeyboardEvent('keydown', { code: 'KeyD', key: 'd', metaKey: true, ctrlKey: true, shiftKey, bubbles: true, cancelable: true }));
+
+      return new Promise<void>(resolve => {
+        setTimeout(() => {
+          press(false);
+          press(true);
+          expect(handlers.onDuplicate).not.toHaveBeenCalled();
+          expect(handlers.onDuplicateWithoutContent).not.toHaveBeenCalled();
+
+          taken.value = false;
+          press(false);
+          press(true);
+          expect(handlers.onDuplicate).toHaveBeenCalledTimes(1);
+          expect(handlers.onDuplicateWithoutContent).toHaveBeenCalledTimes(1);
+          resolve();
+        }, ASYNC_TIMEOUT);
+      });
+    });
+
     it('a move key from a keyboard-owner subtree still moves a selected block', () => {
       const owner = document.createElement('div');
       const selectedBlock = document.createElement('div');

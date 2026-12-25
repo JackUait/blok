@@ -205,6 +205,29 @@ describe('one action on many rows of a table', () => {
     expect(six.reads / 10).toBeLessThanOrEqual(one.reads / 5);
   }, 30_000);
 
+  it('leaves Cmd/Ctrl+D to the table: the editor does not copy the database too', async () => {
+    const { Blok, holder } = await boot(seed(4));
+    const databases = (): number => Blok.BlockManager.blocks.filter((block) => block.name === 'database').length;
+    const duplicate = { key: 'd', code: 'KeyD', ctrlKey: true };
+
+    await settled();
+    rows(holder)[0].querySelector<HTMLElement>('[role="gridcell"][data-property-id="t"]')?.click();
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await settled();
+    Blok.BlockManager.setCurrentBlockByChildNode(grid(holder));
+    press(holder, { key: 'ArrowDown', shiftKey: true });
+    press(holder, duplicate);
+    await settled();
+    expect(rows(holder)[1].textContent).toContain('Row 0');
+    expect(databases()).toBe(1);
+
+    pick(holder, 2);
+    press(holder, duplicate);
+    await settled();
+    expect(rows(holder)).toHaveLength(6);
+    expect(databases()).toBe(1);
+  }, 30_000);
+
   it('turns sub-items on with one write in each row, not one for each side of the pair', async () => {
     const { Blok } = await boot(seed(5));
 

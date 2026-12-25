@@ -459,3 +459,108 @@ test.describe('Code block Enter — auto-indent and bracket expansion', () => {
     expect(await codeCaretOffset(page)).toBe(14);
   });
 });
+
+/** Long code is drawn in groups of lines. An edit where two groups meet must read as one text. */
+test.describe('editing long code where two groups of lines meet', () => {
+  const LONG_CODE = Array.from({ length: 480 }, (_, index) => `row${index} = ${index};`).join('\n');
+
+  /** The offset where the second group ends, once the code is drawn in groups. */
+  const openLongCode = async (page: Page): Promise<number> => {
+    await gotoTestPage(page);
+    await createBlok(page, { blocks: [{ type: 'code', data: { code: LONG_CODE, language: 'javascript' } }, { type: 'paragraph', data: { text: 'after' } }] });
+    await page.waitForFunction(() => document.querySelectorAll('[data-line-group]').length > 3);
+    // A real click, so the editor knows which block the keys are for.
+    await page.getByTestId('code-content').click({ position: { x: 60, y: 30 } });
+
+    return page.evaluate(() => Array.from(document.querySelectorAll('[data-line-group]')).slice(0, 2)
+      .reduce((sum, group) => sum + (group.textContent?.length ?? 0), 0));
+  };
+
+  const select = (page: Page, anchor: number, focus = anchor): Promise<void> => page.evaluate(([from, to]) => {
+    const code = document.querySelector<HTMLElement>('[data-blok-testid="code-content"]');
+
+    if (code === null) {
+      throw new Error('no code element');
+    }
+
+    const at = (target: number): [Text, number] => {
+      const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+      const place = { left: target };
+
+      while (walker.nextNode()) {
+        const text = walker.currentNode as Text;
+
+        if (place.left < text.length) {
+          return [text, place.left];
+        }
+        place.left -= text.length;
+      }
+
+      throw new Error('offset past end');
+    };
+
+    code.focus();
+    getSelection()?.setBaseAndExtent(...at(from), ...at(to));
+  }, [anchor, focus]);
+
+  test('Backspace and Delete join the two lines, and typing goes on at the join', async ({ page }) => {
+    const seam = await openLongCode(page);
+    const joined = LONG_CODE.slice(0, seam - 1) + LONG_CODE.slice(seam);
+
+    await select(page, seam);
+    await page.keyboard.press('Backspace');
+    await expect.poll(() => getCodeText(page)).toBe(joined);
+    expect(await codeCaretOffset(page)).toBe(seam - 1);
+
+    await page.keyboard.type('x');
+    await expect.poll(() => getCodeText(page)).toBe(`${joined.slice(0, seam - 1)}x${joined.slice(seam - 1)}`);
+
+    const second = await openLongCode(page);
+
+    await select(page, second - 1);
+    await page.keyboard.press('Delete');
+    await expect.poll(() => getCodeText(page)).toBe(joined);
+    expect(await codeCaretOffset(page)).toBe(second - 1);
+  });
+
+  test('Enter adds one line, and typing goes on in it', async ({ page }) => {
+    const seam = await openLongCode(page);
+
+    await select(page, seam);
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('x');
+    await expect.poll(() => getCodeText(page)).toBe(`${LONG_CODE.slice(0, seam)}\nx${LONG_CODE.slice(seam)}`);
+
+    const second = await openLongCode(page);
+
+    await select(page, second - 1);
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('x');
+    await expect.poll(() => getCodeText(page)).toBe(`${LONG_CODE.slice(0, second - 1)}\nx${LONG_CODE.slice(second - 1)}`);
+  });
+
+  test('typing over a selection leaves one line', async ({ page }) => {
+    const seam = await openLongCode(page);
+
+    await select(page, seam + 3, seam - 3);
+    await page.keyboard.type('zq');
+    await expect.poll(() => getCodeText(page)).toBe(`${LONG_CODE.slice(0, seam - 3)}zq${LONG_CODE.slice(seam + 3)}`);
+  });
+
+  test('the arrow keys move one line and one letter', async ({ page }) => {
+    const seam = await openLongCode(page);
+    const lineBefore = LONG_CODE.lastIndexOf('\n', seam - 2) + 1;
+
+    await select(page, seam + 2);
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(() => codeCaretOffset(page)).toBe(lineBefore + 2);
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => codeCaretOffset(page)).toBe(seam + 2);
+
+    await select(page, seam);
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(() => codeCaretOffset(page)).toBe(seam - 1);
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => codeCaretOffset(page)).toBe(seam);
+  });
+});

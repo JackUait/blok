@@ -1,5 +1,9 @@
 /** Whether the current task already saw this page without a selection. */
-const none = { known: false };
+const none = { known: false, holds: 0 };
+
+const forget = (): void => {
+  none.known = false;
+};
 
 /**
  * The page's selection, or null when it has no range.
@@ -28,9 +32,30 @@ export const pageSelection = (): Selection | null => {
   if (!none.known) {
     none.known = true;
     queueMicrotask(() => {
-      none.known = false;
+      if (none.holds === 0) {
+        forget();
+      }
     });
   }
 
   return null;
+};
+
+/**
+ * Remembers "no selection" across the awaits of `work`, which changes many
+ * blocks: each read after a change would lay the whole page out again.
+ */
+export const holdNoSelection = async <T>(work: () => Promise<T>): Promise<T> => {
+  none.holds++;
+  document.addEventListener('selectionchange', forget);
+
+  try {
+    return await work();
+  } finally {
+    none.holds--;
+    if (none.holds === 0) {
+      document.removeEventListener('selectionchange', forget);
+      forget();
+    }
+  }
 };

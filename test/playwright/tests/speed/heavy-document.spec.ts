@@ -6,7 +6,7 @@
  * cannot fail it. On a failure, look for a walk over every block or a DOM write
  * to every block. See .claude/rules/speed.md.
  */
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import type { Blok, OutputBlockData } from '@/types';
 import { MODIFIER_KEY } from '../../../../src/components/constants';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
@@ -52,6 +52,16 @@ const documentOf = (size: number): OutputBlockData[] => Array.from({ length: Mat
   ];
 }).flat();
 
+const tableOf = (cells: number): OutputBlockData[] => {
+  const cellId = (row: number, column: number): string => `r${row}c${column}`;
+  const rows = Array.from({ length: cells / 10 }, (_, row) => Array.from({ length: 10 }, (_cell, column) => cellId(row, column)));
+
+  return [
+    { id: 'table', type: 'table', data: { withHeadings: false, content: rows.map((row) => row.map((id) => ({ blocks: [id] }))) }, content: rows.flat() },
+    ...rows.flat().map((id) => ({ id, type: 'paragraph', data: { text: 'Line' }, parent: 'table' })),
+  ];
+};
+
 const settle = (page: Page): Promise<void> => page.evaluate(() => new Promise<void>((resolve) => {
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 300)));
 }));
@@ -78,7 +88,7 @@ const withoutDevChecks = async (page: Page): Promise<() => boolean> => {
   return () => found.any;
 };
 
-const open = async (page: Page, size: number): Promise<void> => {
+const open = async (page: Page, documentBlocks: OutputBlockData[]): Promise<void> => {
   const turnedOff = await withoutDevChecks(page);
 
   await page.goto(TEST_PAGE_URL);
@@ -86,18 +96,18 @@ const open = async (page: Page, size: number): Promise<void> => {
   await page.evaluate(async (blocks) => {
     // A variable keeps TypeScript from resolving the built file.
     const toolsUrl = '/dist/tools.mjs';
-    const { Paragraph, Header, List, Quote, Toggle } = await import(toolsUrl) as Record<string, unknown>;
+    const { Paragraph, Header, List, Quote, Toggle, Table } = await import(toolsUrl) as Record<string, unknown>;
     const holder = document.createElement('div');
 
     holder.id = 'speed';
     document.body.appendChild(holder);
     window.blokInstance = new window.Blok({
       holder,
-      tools: { paragraph: Paragraph, header: Header, list: List, quote: Quote, toggle: Toggle } as never,
+      tools: { paragraph: Paragraph, header: Header, list: List, quote: Quote, toggle: Toggle, table: Table } as never,
       data: { blocks },
     });
     await window.blokInstance.isReady;
-  }, documentOf(size));
+  }, documentBlocks);
   expect(turnedOff(), 'the build no longer has the switch of the development checks (resolveRuntimeEnv)').toBe(true);
   await settle(page);
 };
@@ -119,6 +129,8 @@ const selectAll = async (page: Page): Promise<void> => {
 
 interface Scenario {
   name: string;
+  /** The document at a size; a mix of blocks when left out. */
+  document?: (size: number) => OutputBlockData[];
   before: (page: Page) => Promise<void>;
   act: (page: Page) => Promise<void>;
 }
@@ -127,6 +139,25 @@ const inTarget = (page: Page): Promise<void> => caretIn(page, TARGET);
 const inSelection = async (page: Page): Promise<void> => {
   await caretIn(page, TARGET);
   await press(page, 'Escape', 'Shift+ArrowDown');
+};
+const boxOf = async (locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> => {
+  const box = await locator.boundingBox();
+
+  if (box === null) {
+    throw new Error('nothing to drag');
+  }
+
+  return box;
+};
+
+/** Presses at `from` and drags down 180px in a few moves: work per move is what grows with the document. */
+const dragDown = async (page: Page, from: { x: number; y: number }, steps = [1, 2, 3, 4, 5, 6]): Promise<void> => {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  for (const step of steps) {
+    await page.mouse.move(from.x + step * 5, from.y + step * 30);
+  }
+  await page.mouse.up();
 };
 const nothing = (): Promise<void> => Promise.resolve();
 
@@ -149,12 +180,68 @@ const ONE_BLOCK: Scenario[] = [
     act: (page) => page.locator('[data-blok-id="b8"]').getByRole('button').first().click(),
   },
   {
+    name: 'selecting text over blocks with the mouse',
+    before: inTarget,
+    act: async (page) => {
+      const box = await boxOf(page.locator('[data-blok-id="b1"]').getByText('Line').first());
+
+      await dragDown(page, { x: box.x + 5, y: box.y + box.height / 2 });
+    },
+  },
+  {
+    name: 'drawing a selection box',
+    before: nothing,
+    act: async (page) => {
+      const box = await boxOf(page.locator('[data-blok-id="b1"]'));
+
+      // Each move measures every block once, so two moves are enough to tell that from more.
+      await dragDown(page, { x: Math.max(1, box.x - 60), y: box.y + 2 }, [3, 6]);
+    },
+  },
+  {
+    name: 'moving the mouse beside the text',
+    before: inTarget,
+    act: async (page) => {
+      const box = await boxOf(page.locator('[data-blok-id="b1"]').getByText('Line').first());
+
+      for (const step of [1, 2, 3, 4, 5, 6]) {
+        await page.mouse.move(Math.max(1, box.x - 30), box.y + step * 30);
+        // Hover listens at most once per 20ms.
+        await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 40)));
+      }
+    },
+  },
+  {
+    name: 'dragging a block',
+    before: (page) => page.locator('[data-blok-id="b1"]').getByText('Line').first().hover(),
+    act: async (page) => {
+      const box = await boxOf(page.getByTestId('settings-toggler'));
+
+      await dragDown(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    },
+  },
+  {
     name: 'undo of a letter',
     before: async (page) => {
       await caretIn(page, TARGET);
       await press(page, 'a');
     },
     act: (page) => press(page, `${MODIFIER_KEY}+z`),
+  },
+];
+
+const ONE_CELL: Scenario[] = [
+  { name: 'typing in a table cell', document: tableOf, before: (page) => caretIn(page, 'r2c1'), act: (page) => press(page, 'a') },
+  { name: 'Tab to the next cell', document: tableOf, before: (page) => caretIn(page, 'r2c1'), act: (page) => press(page, 'Tab') },
+  {
+    name: 'selecting table cells',
+    document: tableOf,
+    before: nothing,
+    act: async (page) => {
+      const box = await boxOf(page.locator('[data-blok-id="r2c1"]'));
+
+      await dragDown(page, { x: box.x + 5, y: box.y + box.height / 2 });
+    },
   },
 ];
 
@@ -181,11 +268,11 @@ const EVERY_BLOCK: Scenario[] = [
 ];
 
 /** A page of its own per count: on a reused page Chrome misses loops it compiled before. */
-const workAt = async (browser: Browser, size: number, { before, act }: Scenario): Promise<number> => {
+const workAt = async (browser: Browser, size: number, { document = documentOf, before, act }: Scenario): Promise<number> => {
   const context = await browser.newContext();
   const page = await context.newPage();
 
-  await open(page, size);
+  await open(page, document(size));
   await before(page);
   await settle(page);
 
@@ -229,7 +316,7 @@ test.describe('a heavy document stays fast', () => {
     ensureBlokBundleBuilt();
   });
 
-  for (const scenario of ONE_BLOCK) {
+  for (const scenario of [...ONE_BLOCK, ...ONE_CELL]) {
     test(`${scenario.name} costs the same in a long document`, async ({ browser }) => {
       const perBlock = (short: number, long: number): number => (long - short) / (LONG - SHORT);
 

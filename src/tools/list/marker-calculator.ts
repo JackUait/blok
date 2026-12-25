@@ -5,6 +5,7 @@
  * making it testable in isolation without DOM rendering.
  */
 
+import { orderStamp } from '../../components/utils/block-structure';
 import { TOOL_NAME } from './constants';
 import type { ListItemStyle } from './types';
 import { numberToLowerAlpha, numberToLowerRoman } from './utils';
@@ -32,6 +33,9 @@ export interface MarkerOptions {
   /** Start value for the list (defaults to 1) */
   start?: number;
 }
+
+/** Where the run of list blocks around an index starts, until a block is added, removed or moved. */
+const runStarts = new WeakMap<BlocksAPI, { order: number; starts: Map<number, number> }>();
 
 /**
  * Calculates marker text and sibling indices for list items.
@@ -200,20 +204,27 @@ export class ListMarkerCalculator {
    * @returns The depth of the first list item in the run
    */
   getGroupBaseDepth(blockIndex: number): number {
-    const findFirstListIndex = (index: number): number => {
-      if (index <= 0) {
-        return 0;
-      }
-      const prevBlock = this.blocks.getBlockByIndex(index - 1);
-      if (!prevBlock || prevBlock.name !== TOOL_NAME) {
-        return index;
-      }
-      return findFirstListIndex(index - 1);
-    };
+    return this.getBlockDepth(this.blocks.getBlockByIndex(this.findRunStart(blockIndex)));
+  }
 
-    const firstListIndex = findFirstListIndex(blockIndex);
-    const firstBlock = this.blocks.getBlockByIndex(firstListIndex);
-    return this.getBlockDepth(firstBlock);
+  /** The index of the first block in the unbroken run of list blocks that ends at `blockIndex`. */
+  private findRunStart(blockIndex: number): number {
+    const order = orderStamp();
+    const known = runStarts.get(this.blocks);
+    const starts = known?.order === order ? known.starts : new Map<number, number>();
+    const cursor = { index: Math.max(0, blockIndex) };
+
+    // Every item of a long list asks, one after another: go back only to one that was asked before.
+    while (cursor.index > 0 && !starts.has(cursor.index) && this.blocks.getBlockByIndex(cursor.index - 1)?.name === TOOL_NAME) {
+      cursor.index--;
+    }
+
+    const start = starts.get(cursor.index) ?? cursor.index;
+
+    starts.set(blockIndex, start);
+    runStarts.set(this.blocks, { order, starts });
+
+    return start;
   }
 
   /**

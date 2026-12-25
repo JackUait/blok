@@ -21,6 +21,7 @@ import { isInsideTableCell, isRestrictedInTableCell } from '../../../tools/table
 import { buildConvertMenuEntries, buildConvertMenuItems } from '../../utils/convert-menu';
 import { announceConversion } from '../../utils/conversion-announcement';
 import { announceDeletedRoots, selectionRoots } from '../../utils/selection-roots';
+import { holdNoSelection } from '../../utils/page-selection';
 import { runConvert } from '../../utils/convert-refusal';
 import type { PopoverItemParams, Popover } from '../../utils/popover';
 import { PopoverDesktop, PopoverMobile, PopoverItemType } from '../../utils/popover';
@@ -1777,7 +1778,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     /**
      * Convert each block individually, maintaining them as separate blocks
      */
-    const converted = await this.convertBlocksIndividually(convertibleBlocks, targetToolName, toolboxData);
+    const converted = await holdNoSelection(() => this.convertBlocksIndividually(convertibleBlocks, targetToolName, toolboxData));
 
     return { block: converted.at(-1) ?? null, count: converted.length, selected: converted };
   }

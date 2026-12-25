@@ -448,6 +448,49 @@ describe('BlockYjsSync', () => {
         expect(block.setData).toHaveBeenCalledWith({ text: 'new text', level: 2 });
       });
 
+      // Undoing a change of the whole page updates every block at once.
+      it('does not look up every waiting block each time one is done', async () => {
+        const count = 200;
+        const ids = Array.from({ length: count }, (_, index) => `b${index}`);
+        const store = createBlocksStore(ids.map((id) => createMockBlock({ id, data: { text: 'old' } })));
+
+        repository = new BlockRepository();
+        repository.initialize(store);
+        yjsSync = new BlockYjsSync(createMockDependencies(mockYjsManager), repository, factory, mockHandlers, store);
+        mockOnBlocksChanged(mockYjsManager).mockImplementation((cb) => {
+          callback = cb as (event: BlockChangeEvent) => void;
+
+          return vi.fn();
+        });
+        yjsSync.subscribe();
+        mockGetBlockById(mockYjsManager).mockReturnValue(createMockYMap({ type: 'paragraph', data: createMockYMap({ text: 'new' }) }));
+
+        const lookUp = vi.spyOn(repository, 'getBlockById');
+
+        ids.forEach((blockId) => callback({ blockId, type: 'update', origin: 'undo' }));
+        await vi.waitFor(() => expect(ids.some((id) => {
+          const block = repository.getBlockById(id);
+
+          return block !== undefined && yjsSync.isReconciling(block);
+        })).toBe(false));
+
+        expect(lookUp.mock.calls.length).toBeLessThan(count * 40);
+      });
+
+      // A paste opens one window for each block it adds, and none names its block.
+      it('looks up no waiting block while a window over the whole page is open', () => {
+        // Stays open for a frame after its body, as a paste's does.
+        yjsSync.withAtomicOperation(() => undefined, { extendThroughRAF: true });
+        repository.blocks.forEach((block) => yjsSync.noteSuppressedMutation(block));
+        yjsSync.withAtomicOperation(() => undefined);
+
+        const lookUp = vi.spyOn(repository, 'getBlockById');
+
+        yjsSync.withAtomicOperation(() => undefined);
+
+        expect(lookUp).not.toHaveBeenCalled();
+      });
+
       it('does not update when block not found', () => {
         mockGetBlockById(mockYjsManager).mockReturnValue(undefined);
 

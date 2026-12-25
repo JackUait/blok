@@ -2,6 +2,7 @@
  * One frame of the Mobile page: a real editor that shows one part as a phone does.
  * URL: mobile-frame.html?part=<PHONE_PARTS>&theme=<light|dark>.
  */
+import type { API } from '../../types';
 import { Blok } from '../blok';
 import { Bold, Convert, Header, Italic, Link, List, Marker, Paragraph, Quote, Table, Toggle } from '../tools';
 
@@ -54,14 +55,17 @@ const run = async (): Promise<void> => {
   });
 
   await editor.isReady;
+  // The editor gets its API at run time, so the source class does not declare it.
+  const { caret, toolbar } = editor as unknown as Pick<API, 'caret' | 'toolbar'>;
+
   if (part === 'block-menu' || part === 'insert-menu') {
-    editor.caret.setToBlock('text', 'end');
+    caret.setToBlock('text', 'end');
   }
   if (part === 'block-menu') {
-    editor.toolbar.toggleBlockSettings(true);
+    toolbar.toggleBlockSettings(true);
   }
   if (part === 'insert-menu') {
-    editor.toolbar.toggleToolbox(true);
+    toolbar.toggleToolbox(true);
   }
 };
 

@@ -23,30 +23,44 @@ interface ConvertContext {
 }
 
 /**
- * A rich field built twice, as the HTML tools store and as the tree segments
- * are read from, so segments never need an HTML parser.
+ * A rich field in two forms: the HTML tools store, and the tree segments are
+ * read from, so segments never need an HTML parser. Each is built when read:
+ * one import writes only one of them.
  */
 interface Rich {
-  html: string;
-  tree: InlineNode[];
+  readonly html: string;
+  readonly tree: InlineNode[];
 }
 
 const EMPTY: Rich = { html: '', tree: [] };
 
+function rich(html: () => string, tree: () => InlineNode[]): Rich {
+  const built: { html?: string; tree?: InlineNode[] } = {};
+
+  return {
+    get html() {
+      return built.html ??= html();
+    },
+    get tree() {
+      return built.tree ??= tree();
+    },
+  };
+}
+
 function phrasing(nodes: PhrasingContent[], { definitions, pageIdFor }: ConvertContext): Rich {
-  return { html: phrasingToHtml(nodes, definitions, pageIdFor), tree: phrasingToTree(nodes, definitions) };
+  return rich(() => phrasingToHtml(nodes, definitions, pageIdFor), () => phrasingToTree(nodes, definitions));
 }
 
 function literal(text: string): Rich {
-  return { html: escapeHtml(text), tree: literalTree(text) };
+  return rich(() => escapeHtml(text), () => literalTree(text));
 }
 
 /** Lines joined by hard breaks. */
 function lines(parts: Rich[]): Rich {
-  return {
-    html: parts.map(part => part.html).join('<br>'),
-    tree: parts.flatMap((part, index) => (index === 0 ? part.tree : [BREAK, ...part.tree])),
-  };
+  return rich(
+    () => parts.map(part => part.html).join('<br>'),
+    () => parts.flatMap((part, index) => (index === 0 ? part.tree : [BREAK, ...part.tree]))
+  );
 }
 
 /**
@@ -81,7 +95,7 @@ function trimEndRun(tree: InlineNode[]): InlineNode[] {
 
 /** `html.trim()` on both forms. Escaping never turns whitespace into markup. */
 function trim(value: Rich): Rich {
-  return { html: value.html.trim(), tree: trimEndRun(trimStartRun(value.tree)) };
+  return rich(() => value.html.trim(), () => trimEndRun(trimStartRun(value.tree)));
 }
 
 /**

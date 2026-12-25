@@ -140,6 +140,7 @@ export class MarkerInlineTool implements InlineTool {
     this.picker = lazyColorPicker(() => createColorPicker({
       i18n: this.i18n,
       testIdPrefix: 'marker',
+      layout: 'swatches',
       modes: [
         { key: 'color', labelKey: 'tools.marker.textColor', presetField: 'text' },
         { key: 'background-color', labelKey: 'tools.marker.background', presetField: 'bg' },

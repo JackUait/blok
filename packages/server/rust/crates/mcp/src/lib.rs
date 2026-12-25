@@ -21,6 +21,9 @@ pub mod handle_store_files;
 #[cfg(all(test, unix))]
 mod handle_store_files_tests;
 pub mod handles;
+mod held_document;
+#[cfg(test)]
+mod held_document_tests;
 pub mod http;
 pub mod inflight;
 mod lenient;

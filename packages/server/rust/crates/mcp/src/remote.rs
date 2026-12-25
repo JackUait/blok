@@ -21,6 +21,7 @@ use tokio::time::{Instant, sleep_until};
 use crate::awareness::{self, Awareness};
 use crate::bundle::{Bundle, BundleInvoker, Obj};
 use crate::errors::{Fault, HostError};
+use crate::held_document::HeldDocument;
 use crate::live::Tickets;
 use crate::outbound::Outbound;
 use crate::ws::{self, Event, Refused, Socket};
@@ -376,6 +377,8 @@ struct Room {
     doc: Doc,
     local: Arc<Mutex<Vec<Vec<u8>>>>,
     count: Arc<AtomicU64>,
+    /// `doc` as exported last, at that `count`. Dropped when `doc` or `count` is replaced.
+    held: Option<(u64, Arc<HeldDocument>)>,
     awareness: Awareness,
     random: SystemRandom,
     socket: Option<Socket>,
@@ -520,6 +523,7 @@ impl Room {
             doc,
             local,
             count,
+            held: None,
             awareness,
             random: SystemRandom::new(),
             socket: None,
@@ -924,6 +928,7 @@ impl Room {
         doc.enable_undo();
         watch(&doc, &self.local, &self.count);
         self.doc = doc;
+        self.held = None;
         self.lineage = None;
         self.schedule_reconnect(code);
     }
@@ -1083,6 +1088,7 @@ impl Room {
         if let Some(waiting) = self.first_sync.take() {
             // l<n> counts updates from the session's start, not the first sync.
             self.count.store(0, Ordering::SeqCst);
+            self.held = None;
             let _ = waiting.send(Ok(self.protocol));
         }
         self.drain().await;
@@ -1240,6 +1246,7 @@ impl Room {
         doc.enable_undo();
         watch(&doc, &self.local, &self.count);
         self.doc = doc;
+        self.held = None;
         // Their steps lived in the old copy.
         self.done.clear();
         self.undone.clear();
@@ -1436,19 +1443,28 @@ impl Room {
 
     // ---- the agent ----
 
-    fn session_input(&self, write: bool, document: &str, actor: &Value) -> Obj {
+    /// The input of a call on the room; `HeldDocument::call` adds the document.
+    fn session_input(&self, write: bool, actor: &Value) -> Obj {
         let mut mcp = self.shared.flags.clone();
         mcp["mode"] = json!("live");
         mcp["write"] = json!(write);
         let n = self.count.load(Ordering::SeqCst);
-        Obj::new()
-            .val("mcp", &mcp)
-            .raw("document", document)
-            .val("actor", actor)
-            .val(
-                "revision",
-                &json!({ "now": format!("l{n}"), "afterWrite": format!("l{}", n + 1) }),
-            )
+        Obj::new().val("mcp", &mcp).val("actor", actor).val(
+            "revision",
+            &json!({ "now": format!("l{n}"), "afterWrite": format!("l{}", n + 1) }),
+        )
+    }
+
+    async fn held(&mut self) -> Result<Arc<HeldDocument>, Fault> {
+        let count = self.count.load(Ordering::SeqCst);
+        if let Some((at, held)) = &self.held
+            && *at == count
+        {
+            return Ok(held.clone());
+        }
+        let held = Arc::new(HeldDocument::of_room(&self.export().await?));
+        self.held = Some((count, held.clone()));
+        Ok(held)
     }
 
     async fn export(&self) -> Result<String, Fault> {
@@ -1476,25 +1492,24 @@ impl Room {
         if self.end.is_some() || self.read_only {
             return Ok(json!({ "count": 0 }));
         }
-        let document = self.export().await?;
+        let held = self.held().await?;
         let input = self
-            .session_input(!self.read_only, &document, actor)
+            .session_input(!self.read_only, actor)
             .val("batch", batch)
             .val("approval", approval);
-        let input = input.finish();
-        Ok(self.shared.bundle.call("agentPagesNeeded", &input).await?)
+        let needed = held
+            .call(&self.shared.bundle, "agentPagesNeeded", input)
+            .await?;
+        Ok(needed.to_value())
     }
 
     async fn read(&mut self, view: &Value, actor: &Value) -> Result<String, Fault> {
         if let Some(end) = self.end.clone() {
             return Err(self.end_error(&end).into());
         }
-        let document = self.export().await?;
-        let input = self
-            .session_input(!self.read_only, &document, actor)
-            .val("view", view)
-            .finish();
-        let raw = self.shared.bundle.call_raw("mcpRead", &input).await?;
+        let held = self.held().await?;
+        let input = self.session_input(!self.read_only, actor).val("view", view);
+        let raw = held.call(&self.shared.bundle, "mcpRead", input).await?;
         Ok(raw.text("answer").unwrap_or("null").to_owned())
     }
 
@@ -1524,9 +1539,9 @@ impl Room {
         } else {
             None
         };
-        let document = self.export().await?;
+        let held = self.held().await?;
         let mut call = self
-            .session_input(!self.read_only, &document, &input.actor)
+            .session_input(!self.read_only, &input.actor)
             .val("batch", &input.batch)
             .val("approval", &input.approval);
         if let Some(history) = &version_history {
@@ -1544,11 +1559,7 @@ impl Room {
         if !input.page_writes.is_empty() {
             call = call.val("pageWrites", &json!(input.page_writes));
         }
-        let out = self
-            .shared
-            .bundle
-            .call_raw("agentExecute", &call.finish())
-            .await?;
+        let out = held.call(&self.shared.bundle, "agentExecute", call).await?;
         if let Some(ask) = out.value("ask") {
             return Ok(Executed::Ask(ask));
         }
@@ -1766,7 +1777,8 @@ impl Room {
             .call_raw(
                 "agentExecute",
                 &self
-                    .session_input(!self.read_only, r#"{"blocks":[]}"#, &input.actor)
+                    .session_input(!self.read_only, &input.actor)
+                    .raw("document", r#"{"blocks":[]}"#)
                     .val("batch", &input.batch)
                     .finish(),
             )
@@ -1870,6 +1882,7 @@ impl Room {
             step.serial = serial;
             watch(&fork, &self.local, &self.count);
             self.doc = fork;
+            self.held = None;
             if let Some(update) = update {
                 self.local
                     .lock()
@@ -1986,7 +1999,8 @@ impl Room {
             .call_raw(
                 "agentExecute",
                 &self
-                    .session_input(!self.read_only, &document, &input.actor)
+                    .session_input(!self.read_only, &input.actor)
+                    .raw("document", &document)
                     .val("history", &history)
                     .val("batch", &input.batch)
                     .val("approval", &input.approval)

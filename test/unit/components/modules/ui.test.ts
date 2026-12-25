@@ -907,6 +907,18 @@ describe("UI module", () => {
       expect(wrapper.dataset.blokEmpty).toBe("false");
     });
 
+    it("writes the empty mark only when it changes", () => {
+      const { ui, blok, wrapper } = createUI();
+
+      Object.assign(blok.BlockManager, { isBlokEmpty: false });
+      ui.checkEmptiness();
+
+      const written = vi.spyOn(wrapper, "setAttribute");
+
+      ui.checkEmptiness();
+      expect(written).not.toHaveBeenCalled();
+    });
+
     it("invalidates cached content rect on resize and recalculates mobile state", () => {
       const { ui } = createUI();
       const cache = { width: 100 } as DOMRect;

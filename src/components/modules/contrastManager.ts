@@ -27,6 +27,8 @@ export class ContrastManager extends Module {
   private mode: ContrastMode = 'auto';
   private resolved: ResolvedContrast = 'normal';
   private mediaQuery: MediaQueryList | null = null;
+  /** Whether prepare() ran. A start that failed earlier must not take another editor off the shared count. */
+  private counted = false;
   private readonly onMediaChange = (e: MediaQueryListEvent): void => {
     const newResolved: ResolvedContrast = e.matches ? 'high' : 'normal';
 
@@ -41,6 +43,7 @@ export class ContrastManager extends Module {
    */
   public prepare(): void {
     state.activeInstances++;
+    this.counted = true;
     this.mode = this.config.contrast ?? 'auto';
     this.applyAttribute(false);
     this.resolved = this.deriveResolved();
@@ -92,7 +95,11 @@ export class ContrastManager extends Module {
    */
   public destroy(): void {
     this.removeMediaListener();
-    state.activeInstances--;
+
+    if (this.counted) {
+      this.counted = false;
+      state.activeInstances--;
+    }
 
     if (state.activeInstances <= 0) {
       state.activeInstances = 0;

@@ -30,6 +30,9 @@ export class InlineLifecycleManager {
    */
   private initializationScheduled = false;
 
+  /** Set by destroy(). An editor whose start failed never gets a UI wrapper, so the retry would run forever. */
+  private destroyed = false;
+
   constructor(
     getBlok: () => BlokModules,
     initialize: () => void
@@ -60,10 +63,17 @@ export class InlineLifecycleManager {
   }
 
   /**
+   * Stop retrying
+   */
+  public destroy(): void {
+    this.destroyed = true;
+  }
+
+  /**
    * Schedule initialization with retry
    */
   public schedule(): void {
-    if (this.initialized || this.initializationScheduled) {
+    if (this.destroyed || this.initialized || this.initializationScheduled) {
       return;
     }
 
@@ -75,10 +85,16 @@ export class InlineLifecycleManager {
     };
 
     const scheduleWithTimeout = (): void => {
+      if (this.destroyed) {
+        return;
+      }
+
       if (typeof window !== 'undefined') {
         window.setTimeout(callback, 0);
       } else {
-        callback();
+        // The flag stays set during this one try, so it cannot call itself forever.
+        this.doInitialize();
+        this.initializationScheduled = false;
       }
     };
 
@@ -95,7 +111,7 @@ export class InlineLifecycleManager {
    * Ensures toolbar DOM and shortcuts are created
    */
   private doInitialize(): void {
-    if (this.initialized) {
+    if (this.destroyed || this.initialized) {
       return;
     }
 
@@ -107,7 +123,6 @@ export class InlineLifecycleManager {
     const { UI } = this.getBlok();
 
     if (UI?.nodes?.wrapper === undefined) {
-      this.initializationScheduled = false;
       this.schedule();
 
       return;

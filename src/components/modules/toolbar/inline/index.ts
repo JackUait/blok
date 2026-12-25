@@ -610,6 +610,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
       openPopover.destroy?.();
     }
 
+    this.lifecycleManager.destroy();
     this.shortcutManager.destroy();
     this.removeAllNodes();
     InlineToolEventManager.release(this);

@@ -141,7 +141,7 @@ describe('createSolidBlock', () => {
     });
 
     it('sees an edit of a list the block commits again and again', async () => {
-      const options = editor.options({ data: { rows: [{ name: 'a' }] } });
+      const options = editor.options();
       const tool = new List(options);
       const host = place(tool);
 
@@ -150,7 +150,7 @@ describe('createSolidBlock', () => {
       await click(host, '.rename');
 
       expect(options.dispatchChange).toHaveBeenCalledTimes(3);
-      expect(tool.save()).toStrictEqual({ rows: [{ name: 'renamed' }, { name: 'row 1' }, { name: 'row 2' }] });
+      expect(tool.save()).toStrictEqual({ rows: [{ name: 'renamed' }, { name: 'row 1' }] });
       expect(() => structuredClone(tool.save())).not.toThrow();
     });
 
@@ -606,6 +606,7 @@ describe('createSolidBlock', () => {
       await start();
 
       expect(editor.emit).toHaveBeenCalledWith('block:childrenMounted', { blockId: 'b1', childIds: ['a', 'b'] });
+      expect(editor.emit).toHaveBeenCalledTimes(1);
     });
 
     it('takes children that core places after the container was drawn', async () => {

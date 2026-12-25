@@ -94,10 +94,7 @@ export function createSolidBlock<Data = BlockToolData, Config = Record<string, u
 
         Object.defineProperty(this.prototype, name, {
           value(this: SolidBlock, ...args: unknown[]): unknown {
-            const answer = hook(this.toolContext(), ...args);
-
-            // Core waits for `merge`. In an effect of the host the draw comes when that effect ends.
-            return name === 'merge' ? Promise.resolve(answer) : answer;
+            return hook(this.toolContext(), ...args);
           },
           writable: true,
           configurable: true,

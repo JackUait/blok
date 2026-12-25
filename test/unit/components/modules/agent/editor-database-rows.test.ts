@@ -304,4 +304,39 @@ describe('database rows through the editor agent session', () => {
     expect((blocks.get('r2')?.data.properties as Record<string, unknown>).fwd).toEqual([]);
     session.close();
   }, 30_000);
+
+  it('a command that writes every row makes the open database read its rows once, not once per row', async () => {
+    const count = 30;
+    const ids = Array.from({ length: count }, (_, index) => `r${index}`);
+    const Blok = await boot({
+      blocks: [
+        {
+          id: 'db',
+          type: 'database',
+          data: {
+            schema: [{ id: 't', name: 'Title', type: 'title', position: 'a0' }, { id: 'n', name: 'Points', type: 'number', position: 'a1' }],
+            views: [{ id: 'v', name: 'Table', type: 'table', position: 'a0', sorts: [], filters: [], visibleProperties: ['t', 'n'] }],
+            activeViewId: 'v',
+          },
+          content: ids,
+        },
+        ...ids.map((id, index) => rowBlock(id, { t: id, n: index }, `a${String(index).padStart(2, '0')}`)),
+      ],
+    });
+    const session = createEditorAgentSession(Blok, actor);
+    const reads = vi.spyOn(DatabaseRow.prototype, 'readData');
+    const result: AgentResult = await session.execute({ commands: [{ name: 'database.changePropertyType', args: { id: 'db', propertyId: 'n', type: 'text' } }] });
+
+    expect(result.ok).toBe(true);
+    expect(reads.mock.calls.length).toBeLessThanOrEqual(count * 8);
+    expect(saved(Blok).get('r7')?.data.properties).toMatchObject({ n: '7' });
+    const cell = Blok.UI.nodes.wrapper.querySelector('[data-row-id="r7"] [data-property-id="n"]');
+
+    expect(cell?.textContent?.trim()).toBe('7');
+
+    await session.execute({ commands: [{ name: 'history.undo', args: {} }] });
+    expect(saved(Blok).get('r7')?.data.properties).toMatchObject({ n: 7 });
+    expect(saved(Blok).get('r29')?.data.properties).toMatchObject({ n: 29 });
+    session.close();
+  }, 60_000);
 });

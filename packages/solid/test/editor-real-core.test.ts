@@ -282,3 +282,53 @@ describe('createBlok and useBlocks with the real core', () => {
     expect(target.querySelectorAll('[data-blok-interface="blok"]')).toHaveLength(1);
   });
 });
+
+describe('one editor, a place for each document', () => {
+  it('shows the last edit when the host is back before the save lands', async () => {
+    const gate: { isShut: boolean; waiting: Array<() => void> } = { isShut: false, waiting: [] };
+
+    class GatedParagraph extends Paragraph {
+      public override save(element: HTMLDivElement): ReturnType<Paragraph['save']> {
+        const saved = super.save(element);
+
+        return gate.isShut
+          ? (new Promise((resolve) => gate.waiting.push(() => resolve(saved))) as unknown as ReturnType<Paragraph['save']>)
+          : saved;
+      }
+    }
+
+    const docs = solid.cell<Record<string, OutputData>>({ A: doc('A'), B: doc('B') });
+    const id = solid.cell('A');
+    const onChange = vi.fn();
+    const { target } = renderView(() =>
+      solid.component(BlokEditor, {
+        tools: { paragraph: GatedParagraph } as unknown as CreateBlokConfig['tools'],
+        ref: takeRef,
+        get data() {
+          return docs.get()[id.get()];
+        },
+        onChange,
+        onSave: (saved: OutputData) => docs.set({ ...solid.untrack(() => docs.get()), A: saved }),
+      })
+    );
+
+    await ready();
+    // `update` itself waits for a save, so the gate shuts after it.
+    await type('A typed');
+    gate.isShut = true;
+    // The save starts right after `onChange`. Before it, `render` drops the edit.
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalled(), BOOT);
+    await vi.waitFor(() => expect(gate.waiting.length).toBeGreaterThan(0), BOOT);
+    id.set('B');
+    await settle();
+    id.set('A');
+    await settle();
+    gate.isShut = false;
+    gate.waiting.forEach((open) => open());
+
+    await vi.waitFor(() => expect(textOf(solid.untrack(() => docs.get()).A)).toBe('A typed'), BOOT);
+    // Until B is drawn, the typed text is still the old one on the screen.
+    await wait(1000);
+    await vi.waitFor(() => expect(shown(target)).toBe('A typed'), BOOT);
+  });
+});

@@ -1,5 +1,5 @@
 import { equalsOutputData } from '@bloklabs/core/adapters';
-import type { Blok } from '@/types';
+import type { Blok, OutputData } from '@/types';
 import { buildSession, readCallbacks } from './build-session';
 import { applyLive, readLive } from './config-sync';
 import { removeContentBaseline } from './content-baseline-map';
@@ -64,29 +64,44 @@ export const createBlok = (config: () => CreateBlokConfig, recreateKey?: () => u
   const state: {
     session: Session | null;
     isStarted: boolean;
+    /** The host took the editor away for good. */
+    isOver: boolean;
     key: unknown;
     /** Raised to cancel a build that has not begun. */
     ticket: number;
     /** The document that came with the newest key. */
     arrived: Document | undefined;
-  } = { session: null, isStarted: false, key: undefined, ticket: 0, arrived: undefined };
+  } = { session: null, isStarted: false, isOver: false, key: undefined, ticket: 0, arrived: undefined };
 
   const read: ReadConfig = (key) => readBlokConfig(defaults(), given(), key);
-  const leftBehind = createLeftBehind(() => solid.untrack(() => toPlain(read('data'))));
+  /**
+   * `data` for a save that comes on its own time. The host may have nothing to
+   * read by then, and its getter throws. Core drops the error, and the save with it.
+   */
+  const withData = <T>(use: (data: Document | undefined) => T, otherwise: T): T => {
+    try {
+      return solid.untrack(() => use(read('data')));
+    } catch {
+      return otherwise;
+    }
+  };
+  const leftBehind = createLeftBehind(() => withData<Document | undefined>(toPlain, undefined));
   const live = solid.memo(() => readLive(read));
   const document = createDocumentReader(
     () => (current.get() === null ? undefined : read('data')),
     (raw) => raw === state.session?.content.lastEmitted
   );
 
-  const onSaved = (session: Session, saved: Parameters<typeof recordSave>[1]): void => {
-    const isOutgoing =
-      state.session === session
-        ? !recordSave(session.content, saved)
-        : // Back on the old document, its late save is news for the editor that shows it now.
-          !Object.is(state.key, session.key) && isOtherDocument(session, solid.untrack(() => read('data')));
+  const isOutgoing = (session: Session, saved: OutputData): boolean => {
+    if (state.session === session) {
+      return !recordSave(session.content, saved);
+    }
+    // Back on the old document, its late save is news for the editor that shows it now.
+    return !state.isOver && !Object.is(state.key, session.key) && withData((data) => isOtherDocument(session, data), false);
+  };
 
-    if (isOutgoing) {
+  const onSaved = (session: Session, saved: OutputData): void => {
+    if (isOutgoing(session, saved)) {
       leftBehind.expect(saved);
     }
   };
@@ -214,7 +229,11 @@ export const createBlok = (config: () => CreateBlokConfig, recreateKey?: () => u
   // Not `onCleanup`: Solid 2 lets the host write no signal there, and the last save does.
   solid.effect(
     () => undefined,
-    () => stop
+    () => () => {
+      state.isOver = true;
+      leftBehind.forget();
+      stop();
+    }
   );
 
   return () => current.get();

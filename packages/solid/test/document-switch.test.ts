@@ -5,7 +5,7 @@ import type { OutputData } from '@/types';
 import { BlokEditor } from '../src/BlokEditor';
 import { solid } from '../src/solid-runtime';
 import type { CreateBlokConfig, SaveInfo } from '../src/types';
-import { cleanup, renderView, settle } from './fixtures/harness';
+import { cleanup, isSolid2, renderView, settle } from './fixtures/harness';
 import { batched, doc, emitSave, start, wired } from './fixtures/hosts';
 import { makeStore } from './fixtures/make-store';
 import { bloks, lastBlok, type MockBlok } from './fixtures/mock-blok';
@@ -338,6 +338,118 @@ describe('another document in the same editor', () => {
     await settle();
 
     expect(rendered(blok)).toEqual([]);
+  });
+
+  it('shows the last edit when the host is back on the old document before the save lands', async () => {
+    const docs = solid.cell<Record<string, OutputData>>({ A: doc('A'), B: doc('B') });
+    const id = solid.cell('A');
+
+    renderView(() =>
+      solid.component(BlokEditor, {
+        get data() {
+          return docs.get()[id.get()];
+        },
+        onSave: (saved: OutputData) => docs.set({ ...solid.untrack(() => docs.get()), A: saved }),
+      })
+    );
+    const editor = await finishBoot();
+    const landed: { save: () => void } = { save: () => undefined };
+
+    // Core waits for the old document to save before it draws the next one.
+    editor.render.mockImplementationOnce(() => new Promise((resolve) => {
+      landed.save = resolve;
+    }));
+    id.set('B');
+    await settle();
+    id.set('A');
+    await settle();
+    emitSave(editor, doc('A typed'));
+    landed.save();
+    await settle();
+    await settle();
+
+    expect(textOf(solid.untrack(() => docs.get()).A)).toBe('A typed');
+    expect(rendered(editor)).toEqual(['B', 'A', 'A typed']);
+  });
+});
+
+describe('a late save when `data` cannot be read', () => {
+  it('reaches the host after the panel closed, and `data` is not read again', async () => {
+    const note = solid.cell<{ id: string; doc: OutputData } | null>({ id: 'A', doc: doc('A') });
+    const isOpen = solid.cell(true);
+    const reads = { count: 0 };
+    const saves: Array<[unknown, unknown]> = [];
+    const current = (): { id: string; doc: OutputData } => note.get() as { id: string; doc: OutputData };
+
+    renderView(() =>
+      solid.component(Solid.Show, {
+        get when() {
+          return isOpen.get();
+        },
+        get children() {
+          return solid.component(BlokEditor, {
+            get data() {
+              reads.count += 1;
+
+              return current().doc;
+            },
+            get recreateKey() {
+              return current().id;
+            },
+            onSave: (saved: OutputData, _api: unknown, info: SaveInfo) => saves.push([info.recreateKey, textOf(saved)]),
+          });
+        },
+      })
+    );
+    const lastSave = wired('onSave', await finishBoot());
+
+    note.set({ id: 'B', doc: doc('B') });
+    await finishBoot();
+    batched(() => isOpen.set(false));
+    await settle();
+    note.set(null);
+    await settle();
+    reads.count = 0;
+    lastSave(doc('A typed'), {});
+    await settle();
+
+    expect(saves).toEqual([['A', 'A typed']]);
+    expect(reads.count).toBe(0);
+  });
+
+  // Solid 1 has no memo without a value.
+  it.runIf(isSolid2)('reaches the host while `data` still loads', async () => {
+    const isLoading = solid.cell(false);
+    const id = solid.cell('A');
+    const saves: Array<[unknown, unknown]> = [];
+
+    renderView(() => {
+      const loading = Solid.createMemo(() => new Promise<OutputData>(() => undefined));
+
+      return solid.component(Solid.Loading, {
+        get children() {
+          return solid.component(BlokEditor, {
+            get data() {
+              return isLoading.get() ? loading() : doc(id.get());
+            },
+            get recreateKey() {
+              return id.get();
+            },
+            onSave: (saved: OutputData, _api: unknown, info: SaveInfo) => saves.push([info.recreateKey, textOf(saved)]),
+          });
+        },
+      });
+    });
+    const lastSave = wired('onSave', await finishBoot());
+
+    id.set('B');
+    await finishBoot();
+    isLoading.set(true);
+    await settle();
+    lastSave(doc('A typed'), {});
+    await settle();
+
+    expect(saves).toEqual([['A', 'A typed']]);
   });
 });
 

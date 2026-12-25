@@ -1,4 +1,4 @@
-import { createEmittedEchoWindow, equalsOutputData, toRenderableData } from '@bloklabs/core/adapters';
+import { createEmittedEchoWindow, deepEqual, equalsOutputData, toRenderableData } from '@bloklabs/core/adapters';
 import type { Blok, LiveHandlers, OutputData } from '@/types';
 import type { BlockRegistry } from './block-registry';
 import type { LiveValues } from './config-sync';
@@ -69,14 +69,17 @@ export const takeOver = (content: ContentState, shown: Document): void => {
 
 /**
  * Record a document the editor gave to `onSave`.
- * @returns false for the last save of a document that `data` is replacing
+ * @returns false for the last save of a document that another one is replacing
  */
 export const recordSave = (content: ContentState, saved: OutputData): boolean => {
   const state = content;
+  const { baseline, pending } = state;
 
-  // Core saves the outgoing document right before it renders the new one.
-  if (state.pending !== undefined && !equalsOutputData(saved, state.pending)) {
-    return false;
+  // Core saves the outgoing document right before it renders the new one. The
+  // waiting render can also be the way back to that very document: then the save
+  // is news about it, and must be drawn when the host hands it back.
+  if (pending !== undefined && !equalsOutputData(saved, pending)) {
+    return baseline !== undefined && equalsOutputData(pending, baseline);
   }
 
   const copy = snapshot(saved);
@@ -97,7 +100,8 @@ export const alreadyShown = (content: ContentState, next: Document): boolean => 
     return equalsOutputData(next, pending);
   }
 
-  return (baseline !== undefined && equalsOutputData(next, baseline)) || echo.matches(next);
+  // `deepEqual` first: a save that came back is usually equal as it is, and this is the fast compare.
+  return (baseline !== undefined && (deepEqual(next, baseline) || equalsOutputData(next, baseline))) || echo.matches(next);
 };
 
 /**

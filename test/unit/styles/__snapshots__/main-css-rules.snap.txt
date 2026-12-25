@@ -38549,7 +38549,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 
 [data-blok-page-icon-row][data-has-icon] {
   min-height: 0;
-  margin-block: calc(var(--blok-space-4) - var(--_blok-page-icon-overhang)) 0;
+  margin-block: calc(var(--blok-space-4) - var(--_blok-page-icon-overhang)) var(--blok-space-1);
 }
 
 [data-blok-page-header]:has(> [data-blok-page-cover]) > [data-blok-page-icon-row][data-has-icon] {
@@ -38559,7 +38559,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 [data-blok-page-icon-row] > [data-blok-page-icon] {
   position: relative;
   margin-inline-end: calc(100% - var(--blok-page-icon-box) + var(--_blok-page-icon-overhang));
-  margin-block-end: calc(var(--blok-space-3) - var(--_blok-page-icon-overhang));
+  margin-block-end: calc(var(--blok-space-2) - var(--_blok-page-icon-overhang));
 }
 
 [data-blok-page-icon] {
@@ -38696,7 +38696,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 
 [data-blok-page-cover] {
   position: relative;
-  block-size: 280px;
+  block-size: min(30vh, 280px);
   margin-inline: calc(var(--blok-editor-gutter-start, 0px) * -1) calc(var(--blok-editor-gutter-end, 0px) * -1);
   margin-block-end: var(--blok-space-2);
   overflow: hidden;

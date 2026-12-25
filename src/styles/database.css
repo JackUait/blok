@@ -10198,7 +10198,7 @@ textarea[data-blok-database-cell-input] {
    icon in room of its own at the cell's end, the whole cell high. The label stays, hidden, as its name. */
 @media (hover: none) {
   [data-blok-database-table-row] > [data-blok-database-table-cell][data-type="title"] {
-    padding-inline-end: 44px;
+    padding-inline-end: var(--blok-touch-target);
   }
 
   [data-blok-database-table-row] > [data-blok-database-table-cell] > [data-blok-database-table-open],
@@ -10207,7 +10207,7 @@ textarea[data-blok-database-cell-input] {
     justify-content: center;
     inset-block: 0;
     inset-inline-end: 0;
-    width: 44px;
+    width: var(--blok-touch-target);
     height: auto;
     padding: 0;
     background-color: transparent;

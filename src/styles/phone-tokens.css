@@ -24,6 +24,7 @@
   --blok-phone-link-icon: 1.5rem; /* the icon box of a typed address in the link card */
   --blok-phone-link-label: 32px; /* a section label in the link card */
 
+  --blok-touch-target: 44px; /* a button that a finger presses, at least */
   --blok-touch-text: 0px; /* the least size of text in a field. A finger sets it: iOS zooms the page into a focused field under 16px */
   --blok-touch-rail: 24px; /* the strip under a wide table that a finger can drag */
   --blok-touch-thumb: 4px; /* the scroll thumb in that strip */

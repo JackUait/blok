@@ -32,6 +32,8 @@ import type { UseBlokConfig } from './types';
  */
 interface ConfigBox {
   current: UseBlokConfig;
+  /** The `deps` this box was made for. */
+  readonly deps: DependencyList | undefined;
   /** The last `notifier` that was set. */
   notifier?: UseBlokConfig['notifier'];
 }
@@ -201,6 +203,19 @@ const liveCallbacks = (box: ConfigBox, { notifier, resolveUser }: UseBlokConfig)
   }),
 });
 
+/**
+ * Which handlers core needs for this config. A handler that is present changes
+ * what core does, so an absent one must stay absent.
+ */
+const handlerPresenceOf = (config: UseBlokConfig): Record<keyof LiveHandlers, boolean> => ({
+  onChange: config.onChange !== undefined,
+  onSave: config.onSave !== undefined || config.onSaveWithKey !== undefined,
+  onEnter: config.onEnter !== undefined,
+  onSubmit: config.onSubmit !== undefined,
+  onBeforeRender: config.onBeforeRender !== undefined,
+  onAfterRender: config.onAfterRender !== undefined,
+});
+
 const injectPortalRegistry = (
   tools: unknown,
   registry: BlockPortalRegistry,
@@ -265,7 +280,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // A new box is created only when deps change (useMemo compares deps).
   // StrictMode re-runs see the SAME box. Deps changes produce a NEW box.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const box = useMemo<ConfigBox>(() => ({ current: config }), deps ?? []);
+  const box = useMemo<ConfigBox>(() => ({ current: config, deps }), deps ?? []);
 
   box.current = config;
   box.notifier = config.notifier ?? box.notifier;
@@ -485,19 +500,26 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
         box.current.onChange?.(...args);
       },
       onSave: (...args: Parameters<NonNullable<UseBlokConfig['onSave']>>): void => {
+        const [data] = args;
+
         // Record the editor's own serialized output as the rendered baseline so a
         // controlled consumer echoing it straight back into `data` is a no-op —
         // no redundant render(), no caret reset, no round-trip recursion.
         // An async save can land after `deps` built the next editor, whose
         // content it does not describe.
         if (state.editor === blok) {
-          lastRenderedDataRef.current = args[0];
-          echoWindowRef.current.record(args[0]);
+          lastRenderedDataRef.current = data;
+          echoWindowRef.current.record(data);
         }
         if (swapsDocument(box, liveBoxRef.current)) {
-          leftBehindRef.current = { content: args[0], seen: false };
+          leftBehindRef.current = { content: data, seen: false };
         }
-        box.current.onSave?.(...args);
+        // A throwing onSave must not cost the other handler its save.
+        try {
+          box.current.onSave?.(...args);
+        } finally {
+          box.current.onSaveWithKey?.({ data, recreateKey: box.deps });
+        }
       },
       // Forward the return value: it is the "handled" signal the core acts on.
       onEnter: (...args: Parameters<NonNullable<UseBlokConfig['onEnter']>>): boolean | void =>
@@ -521,14 +543,7 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
     // prop must leave the key absent. Attach only the wrappers whose prop the
     // consumer actually passed, and record what was installed so the effect
     // below can push later presence flips instead of recreating the editor.
-    const handlerPresence: Record<keyof LiveHandlers, boolean> = {
-      onChange: currentConfig.onChange !== undefined,
-      onSave: currentConfig.onSave !== undefined,
-      onEnter: currentConfig.onEnter !== undefined,
-      onSubmit: currentConfig.onSubmit !== undefined,
-      onBeforeRender: currentConfig.onBeforeRender !== undefined,
-      onAfterRender: currentConfig.onAfterRender !== undefined,
-    };
+    const handlerPresence = handlerPresenceOf(currentConfig);
 
     appliedHandlerPresenceRef.current = handlerPresence;
 
@@ -561,8 +576,10 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
         }
       : undefined;
 
+    // Core does not know this key: its save comes through onSave.
+    const { onSaveWithKey: _onSaveWithKey, ...coreConfig } = currentConfig;
     const blokConfig = {
-      ...currentConfig,
+      ...coreConfig,
       ...liveCallbacks(box, currentConfig),
       ...(restored === undefined ? {} : { data: restored }),
       ...(livePageTitle === undefined ? {} : { pageTitle: livePageTitle }),
@@ -748,13 +765,13 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
       return;
     }
 
-    const latest = box.current;
+    const latest = handlerPresenceOf(box.current);
     const applied = appliedHandlerPresenceRef.current;
     const diff: LiveHandlers = {};
     const changed: { value: boolean } = { value: false };
 
     const sync = <K extends keyof LiveHandlers>(key: K, write: (value: LiveHandlers[K]) => void): void => {
-      const present = latest[key] !== undefined;
+      const present = latest[key];
 
       if (present === applied[key]) {
         return;

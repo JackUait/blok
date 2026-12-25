@@ -60,7 +60,7 @@ describe('Cmd/Ctrl+Enter', () => {
 });
 
 describe('a probe block', () => {
-  it('draws no component, since core never destroys it', () => {
+  it('draws no component, since core only reads its data', () => {
     const Drawn = (): null => {
       useEffect(() => {
         mounted();

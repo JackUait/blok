@@ -14,9 +14,21 @@ import type React from 'react';
 // self-contained declaration, so this stays free of any `../src` reference.
 export { getDirection, normalizeLocale } from '@bloklabs/core/locales';
 
+/** What `onSaveWithKey` gets. */
+export interface SavedWithKey {
+  /** The whole document, as `onSave` gets it. */
+  data: OutputData;
+  /**
+   * The `deps` array the saving editor was built with, or undefined when it had
+   * none. After a document switch it still names the old document, while your
+   * own ref or store names the new one.
+   */
+  recreateKey: React.DependencyList | undefined;
+}
+
 /**
  * Configuration for the useBlok hook.
- * Accepts all BlokConfig properties except `holder`, plus a React-only `width` prop.
+ * Accepts all BlokConfig properties except `holder`, plus the React-only `width` and `onSaveWithKey` props.
  *
  * Reactive props (sync after mount without recreation):
  * - `readOnly` — calls `editor.readOnly.set(value)`; the object form also
@@ -45,14 +57,24 @@ export { getDirection, normalizeLocale } from '@bloklabs/core/locales';
  *   change pipeline), so dropping the prop UNSETS the handler rather than
  *   leaving a stale one behind. Callback IDENTITY is always live — the adapter
  *   forwards to the latest render, so you never need to memoize them.
+ * - `onSaveWithKey` — live like `onSave`: adding or removing it turns saving on or off
  * - `onError`, `onBeforePaste`, `onImageFailure`, `resolveUser`,
  *   `onThemeChange`, `onContrastChange`, `notifier` — a new function replaces
  *   the old one. `resolveUser` and `notifier` must be set when the editor is
  *   created; adding one later has no effect.
  *
+ * When `deps` change, the old editor's last save goes to the `onSave` it had
+ * before the change. A handler that reads the document id from a ref or a store
+ * when it runs still sees the new id. Use `onSaveWithKey` there.
+ *
  * All other config is consumed once at editor creation.
  */
 export interface UseBlokConfig extends Omit<BlokConfig, 'holder'> {
+  /**
+   * Called on every save, with the `deps` of the editor that saved. Turns saving
+   * on by itself. When `onSave` is given too, `onSave` runs first.
+   */
+  onSaveWithKey?(saved: SavedWithKey): void;
   /** Editor content width mode. Synced reactively after mount. */
   width?: EditorWidth;
 }

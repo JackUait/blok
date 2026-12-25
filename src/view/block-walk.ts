@@ -29,15 +29,17 @@ export const walkBlocks = <Context>(
   active: Set<string> = new Set()
 ): void => {
   const levels: Array<Level<Context>> = [{ blocks: roots, at: 0, context }];
+  const leave = (id: string | undefined): void => {
+    if (id !== undefined) {
+      active.delete(id);
+    }
+  };
 
   while (levels.length > 0) {
     const level = levels[levels.length - 1];
 
     if (level.at >= level.blocks.length) {
-      levels.pop();
-      if (level.ownerId !== undefined) {
-        active.delete(level.ownerId);
-      }
+      leave(levels.pop()?.ownerId);
       continue;
     }
 

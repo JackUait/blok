@@ -301,12 +301,15 @@ const surfaceRefusal = (run: () => unknown): string => {
   }
 };
 
+const listedTitle = (title: unknown): string | null => typeof title === 'string' && title !== '' ? title : null;
+
 const filesList = (input: Input): string => {
   const entries = Array.isArray(input.entries) ? input.entries.filter(isRecord) : [];
   const titled = entries.map(entry => ({
     id: String(entry.id),
-    // A file the host could not read lists without a title.
-    title: typeof entry.text === 'string' ? titleOfText(entry.text) : null,
+    // A host sends the title it read, and a file's text only when its own JSON reader could not take it.
+    // A file it could not read has neither.
+    title: typeof entry.text === 'string' ? titleOfText(entry.text) : listedTitle(entry.title),
   }));
 
   return JSON.stringify(listPage(titled, listRequestOf(input)));

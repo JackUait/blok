@@ -17,7 +17,7 @@ const filled = (page: Page): Promise<string[]> => menu(page).locator('[data-blok
 
 const ringed = (page: Page): Promise<string[]> => menu(page).evaluate((root) => [root, ...root.querySelectorAll('*')]
   .filter((part) => getComputedStyle(part).outlineStyle !== 'none' && parseFloat(getComputedStyle(part).outlineWidth) > 0)
-  .map((part) => part.getAttribute('data-blok-testid') ?? part.tagName));
+  .map((part) => `${part.getAttribute('data-blok-testid') ?? part.tagName}: ${part.textContent?.slice(0, 20) ?? ''}`));
 
 const start = async (page: Page): Promise<void> => {
   await openBlok(page, [{ id: 'empty', type: 'paragraph', data: { text: '' } }]);
@@ -51,7 +51,8 @@ test('with a keyboard, the ring is on the row the arrows reach', async ({ page }
   await page.keyboard.press('ArrowDown');
 
   await expect(menu(page).locator('[data-blok-focused="true"]')).toHaveCount(1);
-  expect(await ringed(page)).toHaveLength(1);
   await expect(menu(page).locator('[data-blok-focused="true"]')).toHaveCSS('outline-style', 'solid');
+  // The row alone: a second ring would be the browser's own, around the list.
+  expect(await ringed(page)).toHaveLength(1);
   expect(await filled(page)).toHaveLength(1);
 });

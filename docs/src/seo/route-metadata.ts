@@ -58,7 +58,7 @@ type Copy = RouteCopy;
 const HOME: Copy = {
   title: 'Blok — Headless Block-Based Rich Text Editor',
   description:
-    'Blok is a headless block-based rich text editor for React, Vue, Svelte, and Angular that stores content as typed JSON instead of HTML.',
+    'Blok is a headless block-based rich text editor for React, Vue, Svelte, Solid, and Angular that stores content as typed JSON instead of HTML.',
   h1: 'Editor people know from Notion, inside your own app',
 };
 
@@ -71,7 +71,7 @@ const STATIC_COPY: Record<string, Copy> = {
     h1: 'Try the Editor',
   },
   '/docs': {
-    title: 'Blok Docs — Block Editor for React, Vue, Svelte & Angular',
+    title: 'Blok Docs — Block Editor for React, Vue, Svelte, Solid & Angular',
     description:
       `Guides, API reference, and ${DOCUMENTED_TOOL_ROUTE_PATHS.length} built-in block and inline tools for Blok. Start in five minutes.`,
     h1: 'Blok documentation',
@@ -155,7 +155,7 @@ const MODULE_COPY: Record<string, Copy> = {
   'quick-start': {
     title: 'Blok Quick Start — Install & Render an Editor',
     description:
-      'Install the package, mount an editor, and save JSON output. Copy-paste setup for JavaScript, React, Vue, Svelte, and Angular.',
+      'Install the package, mount an editor, and save JSON output. Copy-paste setup for JavaScript, React, Vue, Svelte, Solid, and Angular.',
     h1: 'Get started with Blok in five minutes',
   },
   tutorial: {
@@ -387,10 +387,10 @@ const MODULE_COPY: Record<string, Copy> = {
     h1: 'BlockData: the per-block payload',
   },
   'blok-editor': {
-    title: 'BlokEditor Component — React, Vue, Svelte & Angular',
+    title: 'BlokEditor Component — React, Vue, Svelte, Solid & Angular',
     description:
-      'Props and inputs of the all-in-one BlokEditor component in React, Vue, Svelte and Angular: data, tools, readOnly, the [config] escape hatch, and reading the live editor instance.',
-    h1: 'The BlokEditor component for React, Vue, Svelte and Angular',
+      'Props and inputs of the all-in-one BlokEditor component in React, Vue, Svelte, Solid and Angular: data, tools, readOnly, the [config] escape hatch, and reading the live editor instance.',
+    h1: 'The BlokEditor component for React, Vue, Svelte, Solid and Angular',
   },
   'use-blocks': {
     title: 'useBlocks Hook — Blok React API',
@@ -407,7 +407,7 @@ const MODULE_COPY: Record<string, Copy> = {
   'view-api': {
     title: 'Blok View Renderer — Saved JSON to HTML, No Editor',
     description:
-      'Render OutputData to sanitized HTML or plain text with blocksToHtml — DOM-free, SSR-safe, no editor instance — plus BlokView for React, Vue and Svelte.',
+      'Render OutputData to sanitized HTML or plain text with blocksToHtml — DOM-free, SSR-safe, no editor instance — plus BlokView for React, Vue, Svelte and Solid.',
     h1: 'View renderer: display documents without an editor',
   },
 };

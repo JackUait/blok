@@ -156,10 +156,14 @@ describe('isTestBuildFresh', () => {
       'packages/react/dist/index.mjs',
       'packages/vue/dist/index.mjs',
       'packages/svelte/dist/index.js',
+      'packages/solid/dist/index.mjs',
+      'packages/solid/dist/solid1.mjs',
       'packages/angular/dist/package.json',
       'test/playwright/fixtures/vendor/react.mjs',
       'test/playwright/fixtures/vendor/vue.mjs',
       'test/playwright/fixtures/vendor/svelte-app.mjs',
+      'test/playwright/fixtures/vendor/solid-app.mjs',
+      'test/playwright/fixtures/vendor/solid1-app.mjs',
       'test/playwright/fixtures/vendor/angular/app.mjs',
     ]) {
       expect(REQUIRED_TEST_ARTIFACTS, `${expected} must be a required artifact`).toContain(expected);

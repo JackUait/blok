@@ -71,6 +71,24 @@ describe('AutoScroll with a speed option', () => {
     expect(el.scrollTop).toBe(48);
   });
 
+  it('keeps the fractions of slow steps, so a scroller that rounds to whole pixels still moves (Firefox)', () => {
+    const el = scroller();
+    let top = 0;
+
+    // Firefox keeps whole pixels: a 0.32px step alone rounds back to where it was.
+    Object.defineProperty(el, 'scrollTop', { get: () => top, set: (v: number) => { top = Math.max(0, Math.round(v)); }, configurable: true });
+    const auto = new AutoScroll(el, {
+      bounds: () => ({ start: 0, end: 450 }),
+      speed: (distance) => (distance <= 10 ? 0.02 : 0),
+    });
+
+    auto.start(445);
+    for (let frame = 0; frame <= 10; frame++) {
+      runFrame(1000 + frame * 16);
+    }
+    expect(el.scrollTop).toBeGreaterThanOrEqual(3);
+  });
+
   it('with armOnSecondMove, a pointer whose only move lands it in the band does not scroll (Notion)', () => {
     const el = scroller();
 

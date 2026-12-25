@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blok Solid Adapter E2E Test</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "@bloklabs/core": "/dist/blok.mjs?_v=1",
+      "@bloklabs/core/adapters": "/dist/adapters.mjs?_v=1",
+      "@bloklabs/core/locales": "/dist/locales.mjs?_v=1",
+      "@bloklabs/core/view": "/dist/view.mjs?_v=1"
+    }
+  }
+  </script>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    #editor-container { border: 1px solid #ccc; min-height: 200px; padding: 10px; margin: 10px 0; }
+    button { margin-right: 8px; padding: 4px 12px; }
+    pre { white-space: pre-wrap; background: #f5f5f5; padding: 10px; margin-top: 10px; font-family: monospace; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="module">
+    const query = new URLSearchParams(window.location.search);
+    // ?solid1=1 loads the app and the adapter on Solid 1.
+    const app = query.has('solid1') ? 'solid1-app' : 'solid-app';
+    const { start, startDocuments, startFeatures, startHooks } = await import(`/test/playwright/fixtures/vendor/${app}.mjs?_v=1`);
+    const { Paragraph, Header } = await import('/dist/tools.mjs?_v=1');
+
+    const root = document.getElementById('root');
+    const shared = {
+      tools: { paragraph: { class: Paragraph }, header: { class: Header } },
+      onEditor: (editor) => {
+        window.__blokEditor = editor;
+      },
+    };
+
+    /** Its save takes a while, so the last save of a document comes after the next one is drawn. */
+    class SlowParagraph extends Paragraph {
+      async save(...args) {
+        const data = super.save(...args);
+
+        await new Promise((resolve) => {
+          setTimeout(resolve, 400);
+        });
+
+        return data;
+      }
+    }
+
+    // ?documents=1 shows two documents and switches between them with recreateKey.
+    if (query.has('documents')) {
+      startDocuments(root, {
+        ...shared,
+        // ?documents=keyed switches with a keyed Show instead.
+        keyed: query.get('documents') === 'keyed',
+        // ?slow=1 makes each save slow.
+        ...(query.has('slow') ? { tools: { ...shared.tools, paragraph: { class: SlowParagraph } } } : {}),
+      });
+    } else if (query.has('features')) {
+      // ?features=1 shows a block that uses the tool hooks, and a BlokView.
+      startFeatures(root, shared);
+    } else if (query.has('hooks')) {
+      // ?hooks=1 shows a long document through createBlok, and a breadcrumb bar.
+      startHooks(root, shared);
+    } else {
+      start(root, {
+        ...shared,
+        // ?title=1 turns the page title on and places it with BlokTitle.
+        withTitle: query.has('title'),
+        // ?blocks=1 starts with custom blocks in the document.
+        withBlocks: query.has('blocks'),
+      });
+    }
+  </script>
+</body>
+</html>

@@ -505,7 +505,7 @@ export interface Blocks {
    * element with that id is present in the document.
    *
    * Public counterpart of the boot-time URL-hash scroll. Adapters that mount
-   * into a detached holder (React/Vue/Svelte/Angular) render seeded content before the
+   * into a detached holder (React/Vue/Svelte/Solid/Angular) render seeded content before the
    * holder joins the document, so the boot hash scroll defers; they can drain it
    * by calling this once the holder connects.
    *

@@ -123,6 +123,7 @@ const buildArtifactPaths = [
   'packages/react/dist/',
   'packages/vue/dist/',
   'packages/svelte/dist/',
+  'packages/solid/dist/',
   'packages/angular/dist/',
   'test/playwright/fixtures/vendor/',
   'override-extension/payload/',
@@ -133,6 +134,7 @@ const buildE2eFixturesRun = [
   'node scripts/build-react-vendor.mjs',
   'node scripts/build-vue-vendor.mjs',
   'node scripts/build-svelte-vendor.mjs',
+  'node scripts/build-solid-vendor.mjs',
   'node scripts/build-angular-vendor.mjs',
   'node scripts/override/sync.mjs',
 ].join('\n');
@@ -309,6 +311,12 @@ describe('CI critical-path law', () => {
         name: 'Svelte types',
         if: "success() || steps.eslint.conclusion == 'failure'",
         run: 'yarn lint:svelte',
+      },
+      // The Solid 1 half needs `solid-js` to mean Solid 1, which root tsc cannot do.
+      {
+        name: 'Solid types',
+        if: "success() || steps.eslint.conclusion == 'failure'",
+        run: 'yarn lint:solid',
       },
       // The Rust server's conformance: here, so it takes no slot of the
       // 20-job cap, and after TypeScript, whose globs would sweep target/.
@@ -743,6 +751,10 @@ describe('CI critical-path law', () => {
       {
         name: 'Run @bloklabs/svelte Unit Tests',
         run: 'yarn workspace @bloklabs/svelte test',
+      },
+      {
+        name: 'Run @bloklabs/solid Unit Tests',
+        run: 'yarn workspace @bloklabs/solid test',
       },
       {
         name: 'Run @bloklabs/presets Unit Tests',

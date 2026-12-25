@@ -178,7 +178,7 @@ describe("view renderer section", () => {
 
   it("names the import of every adapter that has the view", () => {
     const view = section!.methods!.find((m) => m.name === "BlokView");
-    for (const entry of ["@bloklabs/react", "@bloklabs/vue/view", "@bloklabs/svelte", "@bloklabs/angular/view"]) {
+    for (const entry of ["@bloklabs/react", "@bloklabs/vue/view", "@bloklabs/svelte", "@bloklabs/solid", "@bloklabs/angular/view"]) {
       expect(view!.description).toContain(entry);
     }
     const hook = section!.methods!.find((m) => m.name.startsWith("useBlokView"));

@@ -1161,8 +1161,22 @@ export class EmojiPicker {
     if (scroll) button.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
   }
 
+  /** Tells a screen reader which emoji the host has now: the strip that shows it is hidden from it. */
+  private markCurrent(): void {
+    const native = this.emojiByNative(this._current)?.native;
+
+    this._emojiButtons.forEach((button) => {
+      if (native !== undefined && button.getAttribute('data-emoji-native') === native) {
+        button.setAttribute('aria-current', 'true');
+      } else {
+        button.removeAttribute('aria-current');
+      }
+    });
+  }
+
   /** Back to the first cell after every render: a reopen reuses the old buttons. */
   private resetHighlight(): void {
+    this.markCurrent();
     if (!this._filterKeys) {
       return;
     }

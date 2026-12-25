@@ -11,14 +11,17 @@ const GROUP_LINES = 50;
 
 const countLines = (html: string): number => html.split('\n').length - 1;
 
+/** Whether `html` shows no text: only the start and end of tokens. */
+const isBare = (html: string): boolean => /^(?:<[^>]*>)*$/.test(html);
+
 /** Whether the first line of `html` is empty. */
-const startsEmpty = (html: string): boolean => /^(?:<[^>]*>)*\n/.test(html);
+const startsEmpty = (html: string): boolean => html.includes('\n') && isBare(html.slice(0, html.indexOf('\n')));
 
 /** Whether `html` ends with a whole line that has text in it. */
 const endsWithLine = (html: string): boolean => {
-  const text = html.slice(-2000).replace(/<[^>]*>/g, '');
+  const [rest, last] = html.slice(-2000).split('\n').reverse();
 
-  return text.endsWith('\n') && !text.endsWith('\n\n') && text !== '\n';
+  return last !== undefined && isBare(rest) && !isBare(last);
 };
 
 /**

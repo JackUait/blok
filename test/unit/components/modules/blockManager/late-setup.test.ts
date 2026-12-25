@@ -74,15 +74,17 @@ describe('late block setup', () => {
     return mounted.editor;
   };
 
-  /** How many blocks each task set up. A microtask ends the count of a task. */
+  /** How many blocks each task set up: that writes their first empty mark. A microtask ends the count of a task. */
   const countPerTask = (): number[] => {
     const tasks: number[] = [];
     const task = { open: false };
-    const original = EventTarget.prototype.addEventListener;
+    const original = Element.prototype.setAttribute;
 
-    vi.spyOn(EventTarget.prototype, 'addEventListener').mockImplementation(function (this: EventTarget, ...args: Parameters<typeof original>) {
-      original.apply(this, args);
-      if (args[0] !== 'focus' || !(this instanceof HTMLElement) || this.getAttribute('contenteditable') !== 'true') {
+    vi.spyOn(Element.prototype, 'setAttribute').mockImplementation(function (this: Element, name: string, value: string) {
+      const isSetup = name === 'data-blok-empty' && !this.hasAttribute(name) && this.getAttribute('contenteditable') === 'true';
+
+      original.call(this, name, value);
+      if (!isSetup) {
         return;
       }
       if (!task.open) {
@@ -162,9 +164,7 @@ describe('late block setup', () => {
 
     await editor.isReady;
 
-    // Two listeners a block: the input's own and the block's.
-    expect(perTask.reduce((sum, count) => sum + count, 0)).toBeGreaterThanOrEqual(30);
-    expect(Math.max(...perTask)).toBeLessThanOrEqual(2);
+    expect(perTask).toEqual(Array.from({ length: 30 }, () => 1));
   });
 
   it('does not finish the work of another editor when one gets ready', async () => {

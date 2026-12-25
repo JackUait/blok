@@ -147,7 +147,8 @@ describe('slices', () => {
 
   it('calls a step again while it has more, before the next one', async () => {
     const page = fakePage();
-    const { whenIdle, MORE, SLICE_MS } = await load();
+    const slices = await load();
+    const { whenIdle, SLICE_MS } = slices;
     const ran: string[] = [];
 
     whenIdle((): typeof Slices.MORE | void => {
@@ -155,7 +156,7 @@ describe('slices', () => {
       ran.push('long');
 
       if (ran.length < 5) {
-        return MORE;
+        return slices.MORE;
       }
     });
     whenIdle(() => {
@@ -171,7 +172,8 @@ describe('slices', () => {
 
   it('finishes one group now, in order, and leaves the others waiting', async () => {
     const page = fakePage();
-    const { createSlices, whenIdle, MORE } = await load();
+    const slices = await load();
+    const { createSlices, whenIdle } = slices;
     const group = createSlices();
     const ran: string[] = [];
     const other = vi.fn();
@@ -181,7 +183,7 @@ describe('slices', () => {
       ran.push('a');
 
       if (ran.length < 3) {
-        return MORE;
+        return slices.MORE;
       }
     });
     group.add(() => {

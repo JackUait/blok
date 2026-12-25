@@ -3165,7 +3165,7 @@
                         },
                         "name": {
                           "type": "string",
-                          "description": "callback: what the host should do. addPage: the new page name; empty shows \"Untitled\"."
+                          "description": "callback: what the host should do. addPage: the new page name; empty shows \"New page\"."
                         }
                       }
                     }
@@ -4068,7 +4068,7 @@
                         },
                         "name": {
                           "type": "string",
-                          "description": "callback: what the host should do. addPage: the new page name; empty shows \"Untitled\"."
+                          "description": "callback: what the host should do. addPage: the new page name; empty shows \"New page\"."
                         }
                       }
                     }

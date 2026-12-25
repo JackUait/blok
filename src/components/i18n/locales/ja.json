@@ -2132,7 +2132,7 @@
   "tools.database.filterOperator.any": "いずれかが一致する",
   "tools.database.filterOperator.every": "すべてが一致する",
   "tools.database.filterOperator.none": "いずれも一致しない",
-  "tools.database.relationUntitled": "無題",
+  "tools.database.relationUntitled": "新しいページ",
   "tools.database.relationSearchPlaceholder": "ページを検索…",
   "tools.database.relationHint": "ページをいくつでも選択できます",
   "tools.database.relationHintOne": "ページを1つ選択",

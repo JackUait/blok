@@ -2168,7 +2168,7 @@
   "tools.database.filterOperator.any": "Ľubovoľný",
   "tools.database.filterOperator.every": "Každý",
   "tools.database.filterOperator.none": "Žiadny",
-  "tools.database.relationUntitled": "Bez názvu",
+  "tools.database.relationUntitled": "Nová stránka",
   "tools.database.relationSearchPlaceholder": "Hľadať stránku…",
   "tools.database.relationHint": "Vyberte ľubovoľný počet stránok",
   "tools.database.relationHintOne": "Vyberte jednu stránku",

@@ -2150,7 +2150,7 @@
   "tools.database.filterOperator.any": "Било који",
   "tools.database.filterOperator.every": "Сваки",
   "tools.database.filterOperator.none": "Ниједан",
-  "tools.database.relationUntitled": "Без наслова",
+  "tools.database.relationUntitled": "Нова страница",
   "tools.database.relationSearchPlaceholder": "Претражите странице…",
   "tools.database.relationHint": "Изаберите колико год страница желите",
   "tools.database.relationHintOne": "Изаберите једну страницу",

@@ -2150,7 +2150,7 @@
   "tools.database.filterOperator.any": "Jebkurš",
   "tools.database.filterOperator.every": "Katrs",
   "tools.database.filterOperator.none": "Neviens",
-  "tools.database.relationUntitled": "Bez nosaukuma",
+  "tools.database.relationUntitled": "Jauna lapa",
   "tools.database.relationSearchPlaceholder": "Meklēt lapu…",
   "tools.database.relationHint": "Atlasiet tik lapu, cik vēlaties",
   "tools.database.relationHintOne": "Atlasiet vienu lapu",

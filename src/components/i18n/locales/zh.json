@@ -2132,7 +2132,7 @@
   "tools.database.filterOperator.any": "任一",
   "tools.database.filterOperator.every": "每个",
   "tools.database.filterOperator.none": "无一",
-  "tools.database.relationUntitled": "无标题",
+  "tools.database.relationUntitled": "新页面",
   "tools.database.relationSearchPlaceholder": "搜索页面…",
   "tools.database.relationHint": "可选择任意数量的页面",
   "tools.database.relationHintOne": "选择一个页面",

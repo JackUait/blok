@@ -2168,7 +2168,7 @@
   "tools.database.filterOperator.any": "Katerikoli",
   "tools.database.filterOperator.every": "Vsak",
   "tools.database.filterOperator.none": "Noben",
-  "tools.database.relationUntitled": "Brez naslova",
+  "tools.database.relationUntitled": "Nova stran",
   "tools.database.relationSearchPlaceholder": "Poiščite stran…",
   "tools.database.relationHint": "Izberite poljubno število strani",
   "tools.database.relationHintOne": "Izberite eno stran",

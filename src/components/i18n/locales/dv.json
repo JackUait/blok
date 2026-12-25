@@ -2132,7 +2132,7 @@
   "tools.database.filterOperator.any": "ކޮންމެ އެއްޗެއް",
   "tools.database.filterOperator.every": "ހުރިހާ",
   "tools.database.filterOperator.none": "އެއްވެސް ނޫން",
-  "tools.database.relationUntitled": "ނަމެއް ނެތް",
+  "tools.database.relationUntitled": "އައު ޞަފްޙާ",
   "tools.database.relationSearchPlaceholder": "ޞަފްޙާއެއް ހޯދާ…",
   "tools.database.relationHint": "ބޭނުންވާވަރަކަށް ޞަފްޙާ ހޮވާ",
   "tools.database.relationHintOne": "އެއް ޞަފްޙާ ހޮވާ",

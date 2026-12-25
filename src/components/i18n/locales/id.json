@@ -2132,7 +2132,7 @@
   "tools.database.filterOperator.any": "Salah satu",
   "tools.database.filterOperator.every": "Semua",
   "tools.database.filterOperator.none": "Tidak ada",
-  "tools.database.relationUntitled": "Tanpa judul",
+  "tools.database.relationUntitled": "Halaman baru",
   "tools.database.relationSearchPlaceholder": "Cari halaman…",
   "tools.database.relationHint": "Pilih halaman sebanyak yang Anda inginkan",
   "tools.database.relationHintOne": "Pilih satu halaman",

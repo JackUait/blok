@@ -2132,7 +2132,7 @@
   "tools.database.filterOperator.any": "Mõni",
   "tools.database.filterOperator.every": "Iga",
   "tools.database.filterOperator.none": "Mitte ükski",
-  "tools.database.relationUntitled": "Pealkirjata",
+  "tools.database.relationUntitled": "Uus leht",
   "tools.database.relationSearchPlaceholder": "Otsi lehte…",
   "tools.database.relationHint": "Vali nii palju lehti kui soovid",
   "tools.database.relationHintOne": "Vali üks leht",

@@ -2132,7 +2132,7 @@
   "tools.database.filterOperator.any": "Bất kỳ",
   "tools.database.filterOperator.every": "Tất cả",
   "tools.database.filterOperator.none": "Không mục nào",
-  "tools.database.relationUntitled": "Không có tiêu đề",
+  "tools.database.relationUntitled": "Trang mới",
   "tools.database.relationSearchPlaceholder": "Tìm một trang…",
   "tools.database.relationHint": "Chọn bao nhiêu trang tùy thích",
   "tools.database.relationHintOne": "Chọn một trang",

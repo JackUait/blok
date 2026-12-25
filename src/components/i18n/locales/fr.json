@@ -2150,7 +2150,7 @@
   "tools.database.filterOperator.any": "Au moins un",
   "tools.database.filterOperator.every": "Tous",
   "tools.database.filterOperator.none": "Aucun",
-  "tools.database.relationUntitled": "Sans titre",
+  "tools.database.relationUntitled": "Nouvelle page",
   "tools.database.relationSearchPlaceholder": "Rechercher une page…",
   "tools.database.relationHint": "Sélectionnez autant de pages que vous le souhaitez",
   "tools.database.relationHintOne": "Sélectionnez une page",

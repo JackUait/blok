@@ -2168,7 +2168,7 @@
   "tools.database.filterOperator.any": "Bet kuris",
   "tools.database.filterOperator.every": "Kiekvienas",
   "tools.database.filterOperator.none": "Nė vienas",
-  "tools.database.relationUntitled": "Be pavadinimo",
+  "tools.database.relationUntitled": "Naujas puslapis",
   "tools.database.relationSearchPlaceholder": "Ieškoti puslapio…",
   "tools.database.relationHint": "Pasirinkite tiek puslapių, kiek norite",
   "tools.database.relationHintOne": "Pasirinkite vieną puslapį",

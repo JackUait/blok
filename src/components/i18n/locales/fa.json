@@ -2132,7 +2132,7 @@
   "tools.database.filterOperator.any": "هر کدام",
   "tools.database.filterOperator.every": "همه",
   "tools.database.filterOperator.none": "هیچ‌کدام",
-  "tools.database.relationUntitled": "بدون عنوان",
+  "tools.database.relationUntitled": "صفحه جدید",
   "tools.database.relationSearchPlaceholder": "جستجوی یک صفحه…",
   "tools.database.relationHint": "هر تعداد صفحه که می‌خواهید انتخاب کنید",
   "tools.database.relationHintOne": "یک صفحه انتخاب کنید",

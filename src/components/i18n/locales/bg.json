@@ -2132,7 +2132,7 @@
   "tools.database.filterOperator.any": "Някой",
   "tools.database.filterOperator.every": "Всеки",
   "tools.database.filterOperator.none": "Никой",
-  "tools.database.relationUntitled": "Без заглавие",
+  "tools.database.relationUntitled": "Нова страница",
   "tools.database.relationSearchPlaceholder": "Търсене на страница…",
   "tools.database.relationHint": "Изберете колкото искате страници",
   "tools.database.relationHintOne": "Изберете една страница",

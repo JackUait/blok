@@ -280,7 +280,7 @@ export interface ButtonAddPageAction {
   type: 'addPage';
   /** The database block. Absent means this database. */
   databaseId?: string;
-  /** The new page's name. Empty shows "Untitled". */
+  /** The new page's name. Empty shows "New page". */
   name?: string;
   edits?: ButtonPropertyEdit[];
 }

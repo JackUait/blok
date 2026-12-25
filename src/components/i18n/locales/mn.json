@@ -2132,7 +2132,7 @@
   "tools.database.filterOperator.any": "Аль нэг",
   "tools.database.filterOperator.every": "Бүх",
   "tools.database.filterOperator.none": "Аль нь ч биш",
-  "tools.database.relationUntitled": "Гарчиггүй",
+  "tools.database.relationUntitled": "Шинэ хуудас",
   "tools.database.relationSearchPlaceholder": "Хуудас хайх…",
   "tools.database.relationHint": "Хүссэн хэмжээгээрээ хуудас сонгоно уу",
   "tools.database.relationHintOne": "Нэг хуудас сонгоно уу",

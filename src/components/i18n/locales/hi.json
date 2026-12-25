@@ -2132,7 +2132,7 @@
   "tools.database.filterOperator.any": "कोई भी",
   "tools.database.filterOperator.every": "हर एक",
   "tools.database.filterOperator.none": "कोई नहीं",
-  "tools.database.relationUntitled": "बिना शीर्षक",
+  "tools.database.relationUntitled": "नया पृष्ठ",
   "tools.database.relationSearchPlaceholder": "कोई पृष्ठ खोजें…",
   "tools.database.relationHint": "जितने चाहें उतने पृष्ठ चुनें",
   "tools.database.relationHintOne": "एक पृष्ठ चुनें",

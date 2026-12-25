@@ -2132,7 +2132,7 @@
   "tools.database.filterOperator.any": "ណាមួយ",
   "tools.database.filterOperator.every": "ទាំងអស់",
   "tools.database.filterOperator.none": "គ្មានណាមួយ",
-  "tools.database.relationUntitled": "គ្មានចំណងជើង",
+  "tools.database.relationUntitled": "ទំព័រថ្មី",
   "tools.database.relationSearchPlaceholder": "ស្វែងរកទំព័រ…",
   "tools.database.relationHint": "ជ្រើសរើសទំព័របានច្រើនតាមចិត្ត",
   "tools.database.relationHintOne": "ជ្រើសរើសទំព័រមួយ",

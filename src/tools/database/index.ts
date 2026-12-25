@@ -1379,7 +1379,7 @@ export class DatabaseTool implements BlockTool {
     };
 
     if (source.rowId === null) {
-      // The title may be mounted outside the editor; then the page reads "Untitled".
+      // The title may be mounted outside the editor; then the page reads "New page".
       const title = root.querySelector(`[${DATA_ATTR.pageTitle}]`)?.textContent?.trim() ?? '';
 
       return {
@@ -1899,7 +1899,7 @@ export class DatabaseTool implements BlockTool {
   /** The databases a linked view can show, each with the page it sits on. */
   private pickerSources(): LinkedPickerSource[] {
     const root = this.element?.closest<HTMLElement>(`[${DATA_ATTR.editor}]`) ?? null;
-    // The title may be mounted outside the editor; then the page reads "Untitled".
+    // The title may be mounted outside the editor; then the page reads "New page".
     const pageTitle = root?.querySelector(`[${DATA_ATTR.pageTitle}]`)?.textContent?.trim() ?? '';
     const untitled = this.api.i18n.t('tools.database.relationUntitled');
 

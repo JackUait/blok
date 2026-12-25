@@ -2132,7 +2132,7 @@
   "tools.database.filterOperator.any": "Någon",
   "tools.database.filterOperator.every": "Varje",
   "tools.database.filterOperator.none": "Ingen",
-  "tools.database.relationUntitled": "Namnlös",
+  "tools.database.relationUntitled": "Ny sida",
   "tools.database.relationSearchPlaceholder": "Sök efter en sida…",
   "tools.database.relationHint": "Välj så många sidor du vill",
   "tools.database.relationHintOne": "Välj en sida",

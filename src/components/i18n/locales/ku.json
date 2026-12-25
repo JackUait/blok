@@ -2132,7 +2132,7 @@
   "tools.database.filterOperator.any": "هەر یەکێک",
   "tools.database.filterOperator.every": "هەموو",
   "tools.database.filterOperator.none": "هیچ",
-  "tools.database.relationUntitled": "بێ ناونیشان",
+  "tools.database.relationUntitled": "پەڕەی نوێ",
   "tools.database.relationSearchPlaceholder": "پەڕەیەک بدۆزەرەوە…",
   "tools.database.relationHint": "هەر چەند پەڕەیەکت دەوێت هەڵیبژێرە",
   "tools.database.relationHintOne": "یەک پەڕە هەڵبژێرە",

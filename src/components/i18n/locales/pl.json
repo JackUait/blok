@@ -2168,7 +2168,7 @@
   "tools.database.filterOperator.any": "Dowolny",
   "tools.database.filterOperator.every": "Każdy",
   "tools.database.filterOperator.none": "Żaden",
-  "tools.database.relationUntitled": "Bez tytułu",
+  "tools.database.relationUntitled": "Nowa strona",
   "tools.database.relationSearchPlaceholder": "Wyszukaj stronę…",
   "tools.database.relationHint": "Wybierz dowolną liczbę stron",
   "tools.database.relationHintOne": "Wybierz jedną stronę",

@@ -2132,7 +2132,7 @@
   "tools.database.filterOperator.any": "Herhangi biri",
   "tools.database.filterOperator.every": "Her biri",
   "tools.database.filterOperator.none": "Hiçbiri",
-  "tools.database.relationUntitled": "Adsız",
+  "tools.database.relationUntitled": "Yeni sayfa",
   "tools.database.relationSearchPlaceholder": "Bir sayfa arayın…",
   "tools.database.relationHint": "İstediğiniz kadar sayfa seçin",
   "tools.database.relationHintOne": "Bir sayfa seçin",

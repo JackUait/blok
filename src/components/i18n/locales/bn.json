@@ -2132,7 +2132,7 @@
   "tools.database.filterOperator.any": "যেকোনো",
   "tools.database.filterOperator.every": "প্রতিটি",
   "tools.database.filterOperator.none": "কোনোটিই নয়",
-  "tools.database.relationUntitled": "শিরোনামহীন",
+  "tools.database.relationUntitled": "নতুন পৃষ্ঠা",
   "tools.database.relationSearchPlaceholder": "একটি পৃষ্ঠা খুঁজুন…",
   "tools.database.relationHint": "যত খুশি পৃষ্ঠা নির্বাচন করুন",
   "tools.database.relationHintOne": "একটি পৃষ্ঠা নির্বাচন করুন",

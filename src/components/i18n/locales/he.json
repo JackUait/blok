@@ -2150,7 +2150,7 @@
   "tools.database.filterOperator.any": "כלשהו",
   "tools.database.filterOperator.every": "כל אחד",
   "tools.database.filterOperator.none": "אף אחד",
-  "tools.database.relationUntitled": "ללא כותרת",
+  "tools.database.relationUntitled": "דף חדש",
   "tools.database.relationSearchPlaceholder": "חיפוש דף…",
   "tools.database.relationHint": "אפשר לבחור כמה דפים שרוצים",
   "tools.database.relationHintOne": "בחירת דף אחד",

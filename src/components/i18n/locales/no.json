@@ -2132,7 +2132,7 @@
   "tools.database.filterOperator.any": "Noen",
   "tools.database.filterOperator.every": "Alle",
   "tools.database.filterOperator.none": "Ingen",
-  "tools.database.relationUntitled": "Uten tittel",
+  "tools.database.relationUntitled": "Ny side",
   "tools.database.relationSearchPlaceholder": "Søk etter en side…",
   "tools.database.relationHint": "Velg så mange sider du vil",
   "tools.database.relationHintOne": "Velg én side",

@@ -2132,7 +2132,7 @@
   "tools.database.filterOperator.any": "ใดก็ได้",
   "tools.database.filterOperator.every": "ทุกรายการ",
   "tools.database.filterOperator.none": "ไม่มีเลย",
-  "tools.database.relationUntitled": "ไม่มีชื่อ",
+  "tools.database.relationUntitled": "หน้าใหม่",
   "tools.database.relationSearchPlaceholder": "ค้นหาหน้า…",
   "tools.database.relationHint": "เลือกหน้าได้มากเท่าที่ต้องการ",
   "tools.database.relationHintOne": "เลือกหนึ่งหน้า",

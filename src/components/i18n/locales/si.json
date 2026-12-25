@@ -2132,7 +2132,7 @@
   "tools.database.filterOperator.any": "ඕනෑම",
   "tools.database.filterOperator.every": "සෑම",
   "tools.database.filterOperator.none": "කිසිවක් නැත",
-  "tools.database.relationUntitled": "මාතෘකාවක් නැත",
+  "tools.database.relationUntitled": "නව පිටුව",
   "tools.database.relationSearchPlaceholder": "පිටුවක් සොයන්න…",
   "tools.database.relationHint": "ඔබට අවශ්‍ය තරම් පිටු තෝරන්න",
   "tools.database.relationHintOne": "එක් පිටුවක් තෝරන්න",

@@ -2132,7 +2132,7 @@
   "tools.database.filterOperator.any": "هر یو",
   "tools.database.filterOperator.every": "ټول",
   "tools.database.filterOperator.none": "هېڅ یو",
-  "tools.database.relationUntitled": "بې سرلیکه",
+  "tools.database.relationUntitled": "نوې پاڼه",
   "tools.database.relationSearchPlaceholder": "یوه پاڼه ولټوئ…",
   "tools.database.relationHint": "څومره پاڼې چې غواړئ وټاکئ",
   "tools.database.relationHintOne": "یوه پاڼه وټاکئ",

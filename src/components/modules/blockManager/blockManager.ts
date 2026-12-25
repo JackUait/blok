@@ -2805,6 +2805,8 @@ export class BlockManager extends Module {
    * @param blockById - id→block lookup built from `blocks`
    */
   private reconcileChildrenToParents(blocks: Block[], blockById: Map<string, Block>): void {
+    const listedBy = new Map<Block, Set<string>>();
+
     for (const block of blocks) {
       if (block.parentId === null) {
         continue;
@@ -2819,7 +2821,12 @@ export class BlockManager extends Module {
 
         continue;
       }
-      if (!parent.contentIds.includes(block.id)) {
+
+      const listed = listedBy.get(parent) ?? new Set(parent.contentIds);
+
+      listedBy.set(parent, listed);
+      if (!listed.has(block.id)) {
+        listed.add(block.id);
         parent.contentIds.push(block.id);
       }
     }

@@ -27,6 +27,7 @@ import { putBackOrder } from './put-back-order';
 import type { BlockPlacement, CaretSnapshot, CaretHistoryEntry, MoveHistoryEntry, MoveReplayCallback, OutsideResult, OutsideStepEffects, SingleMoveEntry, UndoScopeType } from './types';
 import { structureStamp } from '../../utils/block-structure';
 import { logLabeled } from '../../utils/logger';
+import { replaceAll } from '../../../shared/large-arrays';
 
 type StackItem = Y.UndoManager['undoStack'][number];
 
@@ -2711,7 +2712,7 @@ export class UndoHistory {
     const liveEntries = new Set(live.map((item) => this.entryByStackItem.get(item)));
     const shed = new Set(entries.filter((entry) => entry.kind !== 'move' && !liveEntries.has(entry)));
 
-    entries.splice(0, entries.length, ...entries.filter((entry) => !shed.has(entry)));
+    replaceAll(entries, entries.filter((entry) => !shed.has(entry)));
 
     const performed = this.poppedStackItem === null ? undefined : this.entryByStackItem.get(this.poppedStackItem);
     const carried = performed ?? [...shed].at(-1);

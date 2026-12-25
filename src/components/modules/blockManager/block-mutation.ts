@@ -38,6 +38,7 @@ import type { BlocksStore, DerivedSource, PlannedConvert } from './types';
 import type { BlockYjsSync } from './yjs-sync';
 import { textOffsetOf } from '../../utils/caret/selection';
 import { Dom as $ } from '../../dom';
+import { appendAll, insertAll } from '../../../shared/large-arrays';
 
 /** Data a turn-into keeps when the tool stays the same and only its variant changes. */
 const SAME_TOOL_KEPT_FIELDS: Readonly<Record<string, readonly string[]>> = {
@@ -219,7 +220,7 @@ const replayIndexMove = (order: Block[], block: Block, toIndex: number): IndexMo
   const nested = order.filter(other => other !== block && block.holder.contains(other.holder));
 
   nested.forEach(other => order.splice(order.indexOf(other), 1));
-  order.splice(order.indexOf(block) + 1, 0, ...nested);
+  insertAll(order, order.indexOf(block) + 1, nested);
 
   return { block, fromIndex, toIndex, resolvedIndex: order.indexOf(block), slotParentId };
 };
@@ -1740,7 +1741,7 @@ export class BlockMutation {
            */
           const childIdsToReparent = [...(liveMerged?.contentIds ?? [])];
 
-          reparented.push(...childIdsToReparent);
+          appendAll(reparented, childIdsToReparent);
           // A collapsed target would hide them, so they stay outside in the
           // merged block's place, one level up. Delete asks the same for a
           // collapsed merged block (user decision).

@@ -23,6 +23,7 @@ import {
   type TreeInsertSpec,
   type UseBlocksApi,
 } from './blocks-tree';
+import { appendAll } from '../../shared/large-arrays';
 
 /** Adapt the live editor to the IndexReader the snapshot helpers expect. */
 export const readerFor = (editor: Blok): IndexReader => {
@@ -249,7 +250,7 @@ export const createBlocksApiForEditor = (
       const kids = childrenOf.get(id);
 
       if (kids !== undefined) {
-        stack.push(...kids);
+        appendAll(stack, kids);
       }
     }
 

@@ -1082,6 +1082,16 @@ describe('Blocks', () => {
     });
   });
 
+  it('takes a new order of more blocks than a call can take as arguments', () => {
+    const blocks = createBlocks();
+    const block = createMockBlock('block');
+
+    blocks.push(block);
+    blocks.reorder(Array.from({ length: 300_000 }, () => block));
+
+    expect(blocks.length).toBe(300_000);
+  });
+
   describe('insertMany', () => {
     it('reads the selection before the blocks are on the page, where the read is cheap', () => {
       const blocks = createBlocks();

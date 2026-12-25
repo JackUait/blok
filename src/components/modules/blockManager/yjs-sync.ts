@@ -30,6 +30,7 @@ import { adjustCaretOffset, captureCaretAcrossMove, captureCaretAcrossRewrite } 
 import type { BlockOperations } from './operations';
 import type { BlockRepository } from './repository';
 import type { BlocksStore, ComposeBlockOptions } from './types';
+import { appendAll, insertAll } from '../../../shared/large-arrays';
 
 
 /**
@@ -1271,7 +1272,7 @@ export class BlockYjsSync {
     const violations = this.repository.idIndexViolations().map(message => `  - ${message}`);
 
     for (const siblings of this.groupByParent().values()) {
-      violations.push(...this.collectDomOrderViolations(siblings));
+      appendAll(violations, this.collectDomOrderViolations(siblings));
     }
 
     if (violations.length === 0) {
@@ -2492,7 +2493,7 @@ export class BlockYjsSync {
       const promoted = block.contentIds.filter(childId => this.repository.getBlockById(childId) !== undefined);
 
       if (grandParent !== undefined && indexInParent >= 0) {
-        grandParent.contentIds.splice(indexInParent, 0, ...promoted.filter(id => !grandParent.contentIds.includes(id)));
+        insertAll(grandParent.contentIds, indexInParent, promoted.filter(id => !grandParent.contentIds.includes(id)));
       }
 
       // Promote children before removing the parent block. Without this,

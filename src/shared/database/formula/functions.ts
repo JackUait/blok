@@ -11,6 +11,7 @@ import type { FormulaDate, FormulaText, FormulaType, FormulaValue } from './type
 import {
   compareValues, formulaValueToText, isEmptyValue, isText, num, plainText, richText, textRuns, valuesEqual,
 } from './values';
+import { largest, smallest } from '../../large-arrays';
 
 export interface RunContext {
   now: number;
@@ -349,8 +350,8 @@ export const FUNCTIONS: Record<string, FunctionDef> = {
   sign: math(Math.sign),
   pi: { params: [], returns: T.number, run: () => Math.PI },
   e: { params: [], returns: T.number, run: () => Math.E },
-  min: aggregate((xs) => Math.min(...xs), null),
-  max: aggregate((xs) => Math.max(...xs), null),
+  min: aggregate((xs) => smallest(xs), null),
+  max: aggregate((xs) => largest(xs), null),
   sum: aggregate((xs) => xs.reduce((a, b) => a + b, 0), 0),
   mean: aggregate((xs) => xs.reduce((a, b) => a + b, 0) / xs.length, null),
   median: aggregate(median, null),

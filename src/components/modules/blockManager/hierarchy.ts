@@ -17,6 +17,7 @@ import type { Blocks } from '../../blocks';
 import { hideUnderCollapsedParent, isHiddenByCollapsedParent, slotlessRun } from './new-block-placement';
 import type { BlockRepository } from './repository';
 import { REPARENT_IN_PLACE } from '../../utils/index-move-neighbours';
+import { insertAll } from '../../../shared/large-arrays';
 
 /**
  * Inline channel for a block's indentation multiplier. main.css renders the
@@ -994,7 +995,7 @@ export class BlockHierarchy {
     }
 
     if (!inPlace) {
-      rest.splice(target, 0, ...moving);
+      insertAll(rest, target, moving);
       this.repository.reorderBlocks(rest);
     }
 

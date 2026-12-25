@@ -10,6 +10,7 @@ import type { EventsDispatcher } from './utils/events';
 import { moveElementBefore, moveElementToEnd } from './utils/html';
 import { pageSelection } from './utils/page-selection';
 import { isDeletedLocally } from './utils/local-delete';
+import { appendAll, insertAll, replaceAll, smallest } from '../shared/large-arrays';
 
 
 /** How many following blocks to look at before asking the slot itself. */
@@ -443,7 +444,7 @@ export class Blocks {
     }
 
     if (!this.length) {
-      this.blocks.push(...blocks);
+      appendAll(this.blocks, blocks);
       noteStructureChange();
       blocks.forEach((block) => this.track(block));
       this.workingArea.appendChild(fragment);
@@ -472,7 +473,7 @@ export class Blocks {
     /**
      * Insert blocks to the array at the specified index
      */
-    this.blocks.splice(index, 0, ...blocks);
+    insertAll(this.blocks, index, blocks);
     noteStructureChange();
     blocks.forEach((block) => this.track(block));
 
@@ -608,7 +609,7 @@ export class Blocks {
    * @param order - the same blocks in their new order
    */
   public reorder(order: Block[]): void {
-    this.blocks.splice(0, this.blocks.length, ...order);
+    replaceAll(this.blocks, order);
     noteStructureChange();
   }
 
@@ -665,7 +666,7 @@ export class Blocks {
 
     const later = places.filter((place) => place > index);
 
-    return later.length === 0 ? undefined : this.blocks[Math.min(...later)].holder;
+    return later.length === 0 ? undefined : this.blocks[smallest(later)].holder;
   }
 
   /**
@@ -958,7 +959,7 @@ export class Blocks {
     // Find block's new index (may have shifted after removals) and re-insert right after it
     const newIdx = this.blocks.indexOf(block);
 
-    this.blocks.splice(newIdx + 1, 0, ...nested);
+    insertAll(this.blocks, newIdx + 1, nested);
     noteStructureChange();
   }
 

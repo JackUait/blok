@@ -20,6 +20,7 @@ import type { LooseOutputData, OutputData } from '../../types';
 import { ownEntry } from '../shared/own-entry';
 import { isPagePointer } from '../shared/page-pointer';
 import { PAGE_REFERENCE_FALLBACK } from '../shared/page-reference';
+import { appendAll } from '../shared/large-arrays';
 
 /**
  * Narrow an unknown value to a plain record.
@@ -456,7 +457,7 @@ const readPlainText = (
     const blockOrder = order.value++;
     const own = ownSegments(block, blockOrder);
 
-    segments.push(...own);
+    appendAll(segments, own);
     onBlock?.({ block, sourceBlockId: sourceBlockId(block), ownText: own[0]?.text ?? '', order: blockOrder, inTable: false });
 
     /**

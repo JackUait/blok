@@ -28,6 +28,7 @@ import { SelectionTree } from '../utils/selection-tree';
 import { pressDragsSurface } from './drag/utils/dragSurface';
 import { AutoScroll, notionSelectionScrollSpeed } from './drag/utils/AutoScroll';
 import { findScrollableAncestor } from './drag/utils/findScrollableAncestor';
+import { largest, smallest } from '../../shared/large-arrays';
 
 /**
  * Capture so a scroll box's own scroll is seen (scroll does not bubble). One
@@ -692,7 +693,7 @@ export class CrossBlockSelection extends Module {
     }
 
     const anchorIndexes = [this.firstSelectedBlock, this.lastSelectedBlock].map((block) => BlockManager.blocks.indexOf(block));
-    const anchorRange = BlockManager.blocks.slice(Math.min(...anchorIndexes), Math.max(...anchorIndexes) + 1);
+    const anchorRange = BlockManager.blocks.slice(smallest(anchorIndexes), largest(anchorIndexes) + 1);
     const selected = BlockSelection.selectedBlocks;
 
     // A plain click also sets the anchors. When a later selection (block menu)

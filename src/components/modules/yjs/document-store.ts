@@ -14,6 +14,7 @@ import { LOCAL_ORIGIN_TAGS, type AwarenessChange, type BlockPlacement, type Loca
 // bundles this file for node.
 import { logLabeled } from '../../utils/logger';
 import { equals } from '../../utils/object';
+import { appendAll } from '../../../shared/large-arrays';
 
 /**
  * Default transaction origin for updates applied through the binary seam
@@ -1099,7 +1100,7 @@ export class DocumentStore {
       yblock?.delete('createdWith');
       yblock?.delete('lastEditedBy');
       yblock?.delete('lastEditedWith');
-      queue.push(...(children.get(next) ?? []).filter((child) => !seen.has(child)));
+      appendAll(queue, (children.get(next) ?? []).filter((child) => !seen.has(child)));
     }
     this.onUnsigned?.(queue);
   }

@@ -20,6 +20,7 @@ import { DATA_ATTR } from '../constants';
 import { composeStubData, resolveBlockTool } from '../utils/stub-tool';
 import { BlocksRendered } from '../events';
 import { SELF_PLACING_PARENTS } from '../../tools/nested-blocks';
+import { appendAll } from '../../shared/large-arrays';
 
 /**
  * Reorders stored blocks into a depth-first walk of their tree: roots in input
@@ -90,7 +91,7 @@ const toDepthFirstOrder = (blocks: OutputBlockData[]): OutputBlockData[] => {
         unlisted.set(block, rest.flatMap(child => typeof child.id === 'string' ? [child.id] : []));
       }
 
-      stack.push(...[...listed, ...rest].reverse());
+      appendAll(stack, [...listed, ...rest].reverse());
     }
   };
 

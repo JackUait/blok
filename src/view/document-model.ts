@@ -20,6 +20,7 @@ import {
   expandLegacyBlocks,
   matchLegacyRule,
 } from '../components/migration/legacy-grammar.mjs';
+import { insertAll, replaceAll } from '../shared/large-arrays';
 
 /**
  * A block after defensive normalization: guaranteed string `type` and object
@@ -384,7 +385,7 @@ const hoistTabsStrays = (topLevel: ViewBlock[], children: Map<string, ViewBlock[
     children.set(tabs.id, own.filter((child) => child.type === 'tab'));
 
     strays.forEach((stray) => parentOf.set(stray, parent));
-    siblings.splice(at + 1, 0, ...strays);
+    insertAll(siblings, at + 1, strays);
 
     if (parent?.type === 'table') {
       parent.data = { ...parent.data, content: withStraysInCell(parent.data.content, tabs.id, strays) };
@@ -420,7 +421,7 @@ const dropAnnotations = (topLevel: ViewBlock[], children: Map<string, ViewBlock[
     return false;
   });
 
-  topLevel.splice(0, topLevel.length, ...keep(topLevel));
+  replaceAll(topLevel, keep(topLevel));
   for (const [parentId, list] of [...children]) {
     if (children.has(parentId)) children.set(parentId, keep(list));
   }

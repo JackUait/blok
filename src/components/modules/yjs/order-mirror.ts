@@ -1,4 +1,5 @@
 import * as Y from 'yjs';
+import { insertAll } from '../../../shared/large-arrays';
 
 type ChangedType = Y.Transaction['changed'] extends Map<infer T, unknown> ? T : never;
 
@@ -67,8 +68,10 @@ export class OrderMirror {
     order.insert(index, ids);
     this.written.add(order);
 
+    const list = this.lists.get(order);
+
     // An array nobody read yet is read when it is asked for.
-    this.lists.get(order)?.splice(index, 0, ...ids);
+    if (list !== undefined) insertAll(list, index, ids);
     ids.forEach((id) => this.place(id, order));
   }
 

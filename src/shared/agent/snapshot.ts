@@ -2,6 +2,7 @@ import { failure } from './errors';
 
 import type { OutputBlockData, OutputData } from '../../../types/data-formats/output-data';
 import type { PageCover, PageIcon } from '../../../types/tools/page';
+import { appendAll } from '../large-arrays';
 
 export interface SnapBlock {
   id: string;
@@ -305,7 +306,7 @@ export class DocSnapshot {
       }
       seen.add(block.id);
       result.push(block);
-      stack.push(...this.childrenOf(block.id).map(id => ({ id, depth: block.depth + 1 })).reverse());
+      appendAll(stack, this.childrenOf(block.id).map(id => ({ id, depth: block.depth + 1 })).reverse());
     }
 
     return result;

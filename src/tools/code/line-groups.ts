@@ -193,8 +193,7 @@ export class LineGroups {
     const start = this.equalAtStart(html, groups);
     const end = this.equalAtEnd(html, groups, start);
     const [last, ...before] = cut(html.slice(start.at, end.at)).reverse();
-    const isEndDrawn = end.count > 0 || end.hasEnd;
-    const parts = (isEndDrawn ? [last, ...before] : before).filter((part) => part !== '').reverse();
+    const parts = (end.hasEnd ? [last, ...before] : before).filter((part) => part !== '').reverse();
     const until = end.hasEnd ? groups.length - end.count : children.length;
     const next = children[until] ?? null;
     const changed = children.slice(start.count, until);
@@ -209,7 +208,7 @@ export class LineGroups {
       this.drawn.set(group, part);
     });
 
-    if (!isEndDrawn) {
+    if (!end.hasEnd) {
       const flat = makeGroup();
 
       flat.innerHTML = last;

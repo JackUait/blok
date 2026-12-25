@@ -9,7 +9,7 @@ declare global {
   interface Window {
     Blok: new (...args: unknown[]) => Blok;
     blokInstance?: Blok;
-    changes?: string[];
+    reportedChanges?: string[];
   }
 }
 
@@ -70,7 +70,7 @@ test.describe('Moving the mouse is not an edit', () => {
           holder,
           data: { blocks: data },
           onChange: (_api: unknown, event: { type: string } | Array<{ type: string }>) => {
-            window.changes?.push(...[event].flat().map(({ type }) => type));
+            window.reportedChanges?.push(...[event].flat().map(({ type }) => type));
           },
         });
         await window.blokInstance.isReady;
@@ -81,7 +81,7 @@ test.describe('Moving the mouse is not an edit', () => {
       await expect(block.getByText('Line').first()).toBeVisible();
       await settle(page);
       await page.evaluate(() => {
-        window.changes = [];
+        window.reportedChanges = [];
       });
 
       const box = await block.boundingBox();
@@ -95,7 +95,7 @@ test.describe('Moving the mouse is not an edit', () => {
       await page.getByText('Line').first().hover();
       await settle(page);
 
-      expect(await page.evaluate(() => window.changes)).toEqual([]);
+      expect(await page.evaluate(() => window.reportedChanges)).toEqual([]);
     });
   }
 });

@@ -9,7 +9,7 @@ declare global {
   interface Window {
     Blok: new (...args: unknown[]) => Blok;
     blokInstance?: Blok;
-    changes?: string[];
+    reportedChanges?: string[];
   }
 }
 
@@ -18,7 +18,7 @@ const cell = (page: Page, id: string): ReturnType<Page['locator']> => page.locat
 /** The block changes reported during `act`, after the change window has closed. */
 const changesDuring = async (page: Page, act: () => Promise<void>): Promise<string[]> => {
   await page.evaluate(() => {
-    window.changes = [];
+    window.reportedChanges = [];
   });
   await act();
   // Lets the batched onChange window deliver what the act produced.
@@ -26,7 +26,7 @@ const changesDuring = async (page: Page, act: () => Promise<void>): Promise<stri
     setTimeout(resolve, 500);
   }));
 
-  return page.evaluate(() => window.changes ?? []);
+  return page.evaluate(() => window.reportedChanges ?? []);
 };
 
 test.beforeAll(ensureBlokBundleBuilt);
@@ -39,7 +39,7 @@ test.beforeEach(async ({ page }) => {
 
     holder.id = 'blok';
     document.body.appendChild(holder);
-    window.changes = [];
+    window.reportedChanges = [];
     window.blokInstance = new window.Blok({
       holder,
       data: {
@@ -49,7 +49,7 @@ test.beforeEach(async ({ page }) => {
         ],
       },
       onChange: (_api: unknown, event: { type: string } | Array<{ type: string }>) => {
-        window.changes?.push(...[event].flat().map(({ type }) => type));
+        window.reportedChanges?.push(...[event].flat().map(({ type }) => type));
       },
     });
     await window.blokInstance.isReady;

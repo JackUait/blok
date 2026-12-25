@@ -1,0 +1,366 @@
+//! One state of a stored handle's document with its undo steps. An engine
+//! keeps the states it worked on under their key, so a call sends the key, and
+//! the document only to an engine that does not hold it. A state never
+//! changes: a write makes another one.
+
+use std::collections::{HashMap, VecDeque};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+
+use serde::Deserialize;
+use serde_json::value::RawValue;
+use sha2::{Digest, Sha256};
+
+use crate::bundle::{Bundle, BundleError, Obj, RawObject};
+
+pub(crate) struct HeldDocument {
+    key: String,
+    /// Set once an engine got the document. Before that no engine can hold it.
+    sent: AtomicBool,
+    document: Arc<str>,
+    /// None in a live room, whose steps are its doc's.
+    history: Option<HeldHistory>,
+}
+
+/// Undo and redo steps, {past, future, lost?, revision}. `text` is as a call
+/// answered or a record holds it, read into steps only when one is added.
+struct HeldHistory {
+    text: OnceLock<String>,
+    steps: OnceLock<Steps>,
+}
+
+struct Steps {
+    past: Vec<Arc<str>>,
+    future: Vec<Arc<str>>,
+    lost: bool,
+    revision: Option<Box<RawValue>>,
+}
+
+/// The bundle's `StepNames` (src/view/kept-documents.ts).
+#[derive(Deserialize)]
+struct StepNames {
+    past: Vec<StepName>,
+    future: Vec<StepName>,
+    #[serde(default)]
+    lost: bool,
+    revision: Box<RawValue>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum StepName {
+    Before,
+    Other,
+    Past(usize),
+    Future(usize),
+}
+
+const OTHER: &str = "\"other\"";
+
+/// The bundle's answer from an engine that does not hold the named document
+/// (src/view/server-runtime.ts).
+const NOT_KEPT: &str = "documentNotKept";
+
+impl HeldDocument {
+    pub(crate) fn new(document: &str, history: &str) -> HeldDocument {
+        HeldDocument::with_key(
+            new_key(),
+            false,
+            document.into(),
+            Some(HeldHistory::of(history)),
+        )
+    }
+
+    pub(crate) fn of_room(document: &str) -> HeldDocument {
+        HeldDocument::with_key(new_key(), false, document.into(), None)
+    }
+
+    fn with_key(
+        key: String,
+        sent: bool,
+        document: Arc<str>,
+        history: Option<HeldHistory>,
+    ) -> HeldDocument {
+        HeldDocument {
+            key,
+            sent: AtomicBool::new(sent),
+            document,
+            history,
+        }
+    }
+
+    pub(crate) fn document(&self) -> &str {
+        &self.document
+    }
+
+    pub(crate) fn history(&self) -> &str {
+        self.history.as_ref().map_or("{}", HeldHistory::text)
+    }
+
+    /// Runs `op` on this document. `members` is the rest of the input.
+    pub(crate) async fn call(
+        &self,
+        bundle: &Bundle,
+        op: &str,
+        members: Obj,
+    ) -> Result<RawObject, BundleError> {
+        let rest = members.finish();
+        let rest = &rest[1..];
+        let key = &self.key;
+        if self.sent.load(Ordering::Relaxed) {
+            let named = format!("{{\"documentKey\":\"{key}\",{rest}");
+            let answer = bundle.call_raw(op, &named).await?;
+            if !answer.has(NOT_KEPT) {
+                return Ok(answer);
+            }
+        }
+        let history = self
+            .history
+            .as_ref()
+            .map(|history| format!("\"history\":{},", history.text()))
+            .unwrap_or_default();
+        let whole = format!(
+            "{{\"documentKey\":\"{key}\",\"document\":{},{history}{rest}",
+            self.document
+        );
+        let answer = bundle.call_raw(op, &whole).await?;
+        self.sent.store(true, Ordering::Relaxed);
+        Ok(answer)
+    }
+
+    /// The state a batch left, under the key the call gave for it. None when
+    /// the batch left this one.
+    pub(crate) fn after(
+        &self,
+        answer: &mut RawObject,
+        next_key: String,
+    ) -> Result<Option<HeldDocument>, BundleError> {
+        let Some(document) = answer.take("document") else {
+            return Ok(None);
+        };
+        let history = match answer.take("historySteps") {
+            None => {
+                let text = answer.take("history");
+                HeldHistory::of(text.as_ref().map_or("{}", |text| text.get()))
+            }
+            Some(names) => {
+                let names: StepNames = serde_json::from_str(names.get())
+                    .map_err(|e| BundleError(format!("agentExecute: {e}")))?;
+                let held = self
+                    .history
+                    .as_ref()
+                    .ok_or_else(|| BundleError("agentExecute named steps of a room".to_owned()))?;
+                held.after(names, &self.document)?
+            }
+        };
+        let document = document.get().into();
+        Ok(Some(HeldDocument::with_key(
+            next_key,
+            true,
+            document,
+            Some(history),
+        )))
+    }
+
+    /// The text a save writes, as the bundle's `documentTextOf`: the document is
+    /// `JSON.stringify`'s text, so indenting it gives
+    /// `JSON.stringify(document, null, 2)`.
+    pub(crate) fn text_for(&self, form: &str) -> String {
+        if form == "file" {
+            let mut text = indented(&self.document);
+            text.push('\n');
+            text
+        } else {
+            self.document.to_string()
+        }
+    }
+}
+
+pub(crate) fn new_key() -> String {
+    let mut random = [0; 16];
+    // Only a system without randomness fails, and it could not serve TLS or tickets either.
+    ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut random)
+        .expect("the system gives random bytes");
+    random.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+impl HeldHistory {
+    fn of(text: &str) -> HeldHistory {
+        HeldHistory {
+            text: OnceLock::from(text.to_owned()),
+            steps: OnceLock::new(),
+        }
+    }
+
+    fn text(&self) -> &str {
+        self.text.get_or_init(|| {
+            let steps = self.steps();
+            let lost = if steps.lost { ",\"lost\":true" } else { "" };
+            let revision = steps
+                .revision
+                .as_ref()
+                .map(|revision| format!(",\"revision\":{}", revision.get()))
+                .unwrap_or_default();
+            format!(
+                "{{\"past\":[{}],\"future\":[{}]{lost}{revision}}}",
+                steps.past.join(","),
+                steps.future.join(",")
+            )
+        })
+    }
+
+    /// A malformed member is no step, as in the bundle.
+    fn steps(&self) -> &Steps {
+        self.steps.get_or_init(|| {
+            let mut members = self
+                .text
+                .get()
+                .and_then(|text| RawObject::parse(text).ok())
+                .unwrap_or_default();
+            let mut list = |key: &str| -> Vec<Arc<str>> {
+                members
+                    .take(key)
+                    .and_then(|raw| serde_json::from_str::<Vec<Box<RawValue>>>(raw.get()).ok())
+                    .unwrap_or_default()
+                    .iter()
+                    .map(|step| step.get().into())
+                    .collect()
+            };
+            Steps {
+                past: list("past"),
+                future: list("future"),
+                lost: members.text("lost") == Some("true"),
+                revision: members.take("revision"),
+            }
+        })
+    }
+
+    fn after(&self, names: StepNames, before: &Arc<str>) -> Result<HeldHistory, BundleError> {
+        let held = self.steps();
+        let named = |names: Vec<StepName>| -> Result<Vec<Arc<str>>, BundleError> {
+            names
+                .into_iter()
+                .map(|name| match name {
+                    StepName::Before => Some(before.clone()),
+                    StepName::Other => Some(OTHER.into()),
+                    StepName::Past(at) => held.past.get(at).cloned(),
+                    StepName::Future(at) => held.future.get(at).cloned(),
+                })
+                .collect::<Option<_>>()
+                .ok_or_else(|| {
+                    BundleError(
+                        "agentExecute named an undo step this handle does not hold".to_owned(),
+                    )
+                })
+        };
+        Ok(HeldHistory {
+            text: OnceLock::new(),
+            steps: OnceLock::from(Steps {
+                past: named(names.past)?,
+                future: named(names.future)?,
+                lost: names.lost,
+                revision: Some(names.revision),
+            }),
+        })
+    }
+}
+
+/// `JSON.stringify`'s compact text as `JSON.stringify(value, null, 2)` writes it.
+fn indented(compact: &str) -> String {
+    let bytes = compact.as_bytes();
+    let mut out = String::with_capacity(compact.len() * 2);
+    let mut depth = 0;
+    let mut at = 0;
+    let line = |out: &mut String, depth: usize| {
+        out.push('\n');
+        out.extend(std::iter::repeat_n("  ", depth));
+    };
+    while at < bytes.len() {
+        match bytes[at] {
+            b'"' => {
+                let mut end = at + 1;
+                while bytes[end] != b'"' {
+                    end += if bytes[end] == b'\\' { 2 } else { 1 };
+                }
+                out.push_str(&compact[at..=end]);
+                at = end;
+            }
+            open @ (b'{' | b'[') => {
+                out.push(char::from(open));
+                if matches!(bytes[at + 1], b'}' | b']') {
+                    at += 1;
+                    out.push(char::from(bytes[at]));
+                } else {
+                    depth += 1;
+                    line(&mut out, depth);
+                }
+            }
+            close @ (b'}' | b']') => {
+                depth -= 1;
+                line(&mut out, depth);
+                out.push(char::from(close));
+            }
+            b',' => {
+                out.push(',');
+                line(&mut out, depth);
+            }
+            b':' => out.push_str(": "),
+            other => out.push(char::from(other)),
+        }
+        at += 1;
+    }
+    out
+}
+
+/// Finds the state of a handle that a shared store brings back: the record
+/// holds no key, so it is found by its text.
+#[derive(Default)]
+pub(crate) struct HeldKeys(Mutex<Known>);
+
+#[derive(Default)]
+struct Known {
+    order: VecDeque<[u8; 32]>,
+    keys: HashMap<[u8; 32], String>,
+}
+
+const MOST_KEYS: usize = 64;
+
+impl HeldKeys {
+    pub(crate) fn remember(&self, held: &HeldDocument) {
+        if !held.sent.load(Ordering::Relaxed) {
+            return;
+        }
+        let name = name_of(held.document(), held.history());
+        let mut known = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if known.keys.insert(name, held.key.clone()).is_none() {
+            known.order.push_back(name);
+        }
+        if known.order.len() > MOST_KEYS
+            && let Some(oldest) = known.order.pop_front()
+        {
+            known.keys.remove(&oldest);
+        }
+    }
+
+    pub(crate) fn restore(&self, document: &str, history: &str) -> HeldDocument {
+        let name = name_of(document, history);
+        let known = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        match known.keys.get(&name) {
+            None => HeldDocument::new(document, history),
+            Some(key) => HeldDocument::with_key(
+                key.clone(),
+                true,
+                document.into(),
+                Some(HeldHistory::of(history)),
+            ),
+        }
+    }
+}
+
+fn name_of(document: &str, history: &str) -> [u8; 32] {
+    Sha256::new()
+        .chain_update(Sha256::digest(document))
+        .chain_update(history)
+        .finalize()
+        .into()
+}

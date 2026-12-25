@@ -79,6 +79,18 @@ export const DRAG_CONFIG = {
   /** Notion: a block taller than this keeps its bottom line for the edge band only. */
   tallBlock: 50,
   tallBlockEdgeBand: 25,
+  /**
+   * Notion r12 fit: a tall block's side band starts this far past its middle
+   * (P5, P8 and both code blocks, within 1px). A picture's starts at
+   * `aboveFirstReach` instead.
+   */
+  tallBandPastMiddle: 20,
+  /**
+   * Notion r12: mid-width on a picture's band nothing shows until this close to
+   * its bottom, then the line under the next block. Fitted on Notion's holder
+   * (bottom 1203.5, whole-px y: 1118 nothing, 1119 the line), so 85, not 84.
+   */
+  pictureNextLineReach: 85,
   /** Notion: the last px of an open toggle heading drop after it (117 of 119, 145 of 147.2, 136 of 138). */
   toggleHeadingAfterBand: 3,
   /** Notion: the last px of an open empty toggle's box drop after it (21 of its 75px box). */

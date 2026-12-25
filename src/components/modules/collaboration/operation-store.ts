@@ -161,6 +161,9 @@ export interface OperationStore {
 
   oldestPending: () => Promise<PendingOperation | null>;
 
+  /** See `CollabOutbox.unsent`. */
+  unsent: () => PendingOperation[];
+
   /** Resolves on transaction completion; an aborted delete keeps the row. */
   acknowledge: (operationId: string) => Promise<void>;
 
@@ -425,6 +428,10 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
     protocol: SessionProtocol | null;
     rows: number;
     memory: PendingOperation[];
+    /** This tab's edits without an acknowledgement, from before they are stored. */
+    own: PendingOperation[];
+    /** The outbox starts with a row from before this tab, or nobody looked yet. */
+    olderWaits: boolean;
     memoryOrder: number;
     memoryQuarantined: number;
     retained: PendingOperation[];
@@ -441,6 +448,8 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
     protocol: null,
     rows: 0,
     memory: [],
+    own: [],
+    olderWaits: true,
     memoryOrder: 0,
     memoryQuarantined: 0,
     retained: [],
@@ -887,6 +896,18 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
       requireOpen();
       state.appends += 1;
 
+      // Made before the queue, so a page that closes can still send it.
+      const operation: PendingOperation = {
+        operationId: newOperationId(),
+        lineage: state.lineage ?? '',
+        format: SUPPORTED_FORMAT,
+        localOrder: 0,
+        bytes: update,
+        createdAt: Date.now(),
+      };
+
+      state.own.push(operation);
+
       try {
         return await enqueue(async () => {
           const lineage = requireLineage();
@@ -895,14 +916,7 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
             throw new Error('Blok collaboration: a v2 operation was appended on a session that is not v2');
           }
 
-          const operation: PendingOperation = {
-            operationId: newOperationId(),
-            lineage,
-            format: SUPPORTED_FORMAT,
-            localOrder: 0,
-            bytes: update,
-            createdAt: Date.now(),
-          };
+          operation.lineage = lineage;
           const db = state.db;
 
           if (db === null) {
@@ -929,6 +943,9 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
 
           return operation;
         });
+      } catch (error) {
+        state.own = state.own.filter((one) => one !== operation);
+        throw error;
       } finally {
         state.appends -= 1;
       }
@@ -1000,17 +1017,24 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
         return state.memory[0] ?? null;
       }
 
+      // Taken before the read: a row stored while it runs is not in its answer.
+      const stored = new Set(state.own.filter((one) => one.localOrder > 0));
       const [store] = idb.transact(db, [OUTBOX_STORE], 'readonly');
       const cursor = await read(store.openCursor());
+      const oldest = cursor === null ? null : toPendingOperation(cursor.key, cursor.value);
+      const before = oldest?.localOrder ?? Infinity;
 
-      if (cursor === null) {
-        return null;
-      }
+      state.olderWaits = oldest !== null && !state.own.some((one) => one.operationId === oldest.operationId);
+      // A stored row that is no longer there was sent by another tab.
+      state.own = state.own.filter((one) => !stored.has(one) || one.localOrder >= before);
 
-      return toPendingOperation(cursor.key, cursor.value);
+      return oldest;
     },
 
+    unsent: () => (state.storageUnavailable || state.poisoned || (state.db !== null && state.olderWaits) ? [] : [ ...state.own ]),
+
     acknowledge: async (operationId) => {
+      state.own = state.own.filter((one) => one.operationId !== operationId);
       await enqueue(async () => {
         const db = state.db;
 
@@ -1050,6 +1074,8 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
       const keepFormat = filter?.keepFormat;
       const moves = (row: PendingOperation): boolean =>
         row.lineage === lineage && row.format !== keepFormat;
+
+      state.own = state.own.filter((row) => !moves(row));
 
       // A quarantined lineage can take no further rows; the caller records the
       // next session before editing resumes. A stale-format sweep keeps the

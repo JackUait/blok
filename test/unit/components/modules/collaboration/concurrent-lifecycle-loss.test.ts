@@ -946,6 +946,27 @@ describe('collaboration lifecycle — losing work across connect, disconnect and
   }, 30_000);
 
   /**
+   * The tab is gone when the handler returns: no store write can finish and
+   * nobody opens the page again. Only the open socket can still save the words.
+   */
+  it('sends words typed right before pagehide in the same turn', async () => {
+    const room = new Room();
+
+    room.seed([{ id: 'b1', type: 'paragraph', data: { text: 'shared' } }]);
+
+    const bob = await bootPeer(room, 'bob');
+
+    await waitConnected(room, bob);
+    await tick(50);
+    for (const text of ['I', 'In', 'Inn', 'Inne', 'Inner']) {
+      bob.core.moduleInstances.YjsManager.updateBlockData('b1', 'text', text);
+    }
+    window.dispatchEvent(new Event('pagehide'));
+
+    expect(room.texts()).toEqual(['Inner']);
+  }, 30_000);
+
+  /**
    * The room does not stand still while a peer is away: a reboot has to carry
    * its own unsent rows AND take the work that landed meanwhile.
    */

@@ -116,6 +116,12 @@ export interface CollabOutbox {
   appendLocal(update: Uint8Array): Promise<CollabOutboxRow>;
   /** Re-read before every send: another tab shares this outbox. */
   oldestPending(): Promise<CollabOutboxRow | null>;
+  /**
+   * This tab's edits the server has not acknowledged, oldest first, read
+   * without waiting: an edit is here before its row is stored. Empty while
+   * older rows wait, because later edits may build on them. For a page that closes.
+   */
+  unsent?(): CollabOutboxRow[];
   /** Deletes exactly one row; an id no row carries is a no-op, not a failure. */
   acknowledge(operationId: string): Promise<void>;
   /** Moves every row of `lineage`, plus a recovery snapshot, to quarantine. */
@@ -166,6 +172,8 @@ export interface CollabDocSeam {
    */
   onAwarenessUpdate(callback: (changes: AwarenessChange, origin: unknown) => void): () => void;
   encodeAwarenessUpdate(clients?: number[]): Uint8Array;
+  /** This client's own state and nobody else's. Null when it has none. */
+  encodeLocalAwarenessUpdate(): Uint8Array | null;
 
   /**
    * The frame that says this client is leaving: its id at its current clock,
@@ -387,6 +395,13 @@ export interface CollabProvider {
    * A no-op unless a synced connection is open. `destroy` calls it first.
    */
   announceDeparture(): void;
+
+  /**
+   * Put every edit the server has not acknowledged on the open socket, on THIS
+   * turn. For `pagehide`: the store write of the last keys cannot finish then.
+   * The rows keep their ids, so one that is sent again later counts once.
+   */
+  sendUnsent(): void;
 
   /**
    * Tell the sync service this client is here, right now. A no-op unless a

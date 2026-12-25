@@ -22,6 +22,7 @@ const FACTORIES: [factory: string, spec: string][] = [
   ['packages/react/src/createReactBlock.tsx', 'packages/react/src/createReactBlock.tsx'],
   ['packages/vue/src/createVueBlock.ts', 'packages/vue/src/createVueBlock.ts'],
   ['packages/svelte/src/createSvelteBlock.ts', 'packages/svelte/src/block-types.ts'],
+  ['packages/solid/src/createSolidBlock.ts', 'packages/solid/src/block-types.ts'],
   ['packages/angular/src/createAngularBlock.ts', 'packages/angular/src/createAngularBlock.ts'],
 ];
 
@@ -29,6 +30,7 @@ const PUBLISHED_SPECS = [
   'packages/react/types/index.d.ts',
   'packages/vue/types/index.d.ts',
   'packages/svelte/types/index.d.ts',
+  'packages/solid/types/common.d.ts',
 ];
 
 /**
@@ -46,6 +48,7 @@ const OPTIONAL_HOOK_ADAPTERS: Array<{ factory: string; factoryTypes?: string; in
   { factory: 'packages/react/src/createReactBlock.tsx', inlineFactory: 'packages/react/src/createReactInlineTool.tsx', spec: 'packages/react/types/index.d.ts', inlineSpec: 'packages/react/types/index.d.ts' },
   { factory: 'packages/vue/src/createVueBlock.ts', inlineFactory: 'packages/vue/src/createVueInlineTool.ts', spec: 'packages/vue/types/index.d.ts', inlineSpec: 'packages/vue/types/index.d.ts' },
   { factory: 'packages/svelte/src/createSvelteBlock.ts', factoryTypes: 'packages/svelte/src/block-types.ts', inlineFactory: 'packages/svelte/src/createSvelteInlineTool.ts', inlineTypes: 'packages/svelte/src/inline-tool.ts', spec: 'packages/svelte/types/index.d.ts', inlineSpec: 'packages/svelte/types/index.d.ts' },
+  { factory: 'packages/solid/src/createSolidBlock.ts', factoryTypes: 'packages/solid/src/block-types.ts', inlineFactory: 'packages/solid/src/createSolidInlineTool.ts', inlineTypes: 'packages/solid/src/inline-tool.ts', spec: 'packages/solid/types/common.d.ts', inlineSpec: 'packages/solid/types/common.d.ts' },
   { factory: 'packages/angular/src/createAngularBlock.ts', inlineFactory: 'packages/angular/src/createAngularInlineTool.ts', spec: 'packages/angular/src/createAngularBlock.ts', inlineSpec: 'packages/angular/src/createAngularInlineTool.ts' },
 ];
 

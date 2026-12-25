@@ -29,6 +29,7 @@ const ADAPTER_SOURCES = [
   'packages/react/src/createReactBlock.tsx',
   'packages/vue/src/createVueBlock.ts',
   'packages/svelte/src/BlockChildren.svelte',
+  'packages/solid/src/BlockChildren.ts',
   'packages/angular/src/createAngularBlock.ts',
 ];
 
@@ -69,6 +70,7 @@ describe('per-child decoration — adapter parity', () => {
     ['packages/react/types/index.d.ts'],
     ['packages/vue/types/index.d.ts'],
     ['packages/svelte/types/index.d.ts'],
+    ['packages/solid/types/common.d.ts'],
     ['packages/angular/src/block-context.ts'],
   ])('%s publishes the content-wrapper half', (path) => {
     expect(read(path), `${path} does not publish childContentAttributes`)

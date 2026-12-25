@@ -406,7 +406,7 @@ test.describe('color picker, named rows', () => {
       await page.getByTestId('block-wrapper').locator('[contenteditable="true"]').click();
       await page.getByTestId('settings-toggler').click();
       await page.locator('[data-blok-item-name="block-color"]').click();
-      const blockPicker = page.getByTestId('cell-color-picker');
+      const blockPicker = page.getByTestId('block-color-picker');
 
       await expect(blockPicker).toBeVisible();
       await expect.poll(() => overflowing(card(blockPicker))).toEqual([]);

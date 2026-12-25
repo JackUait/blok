@@ -70,6 +70,15 @@ const press = (key: string): string => {
 const columnsOf = (root: HTMLElement): boolean => root.classList.contains('grid-cols-2');
 
 describe('color picker shapes', () => {
+  it.each(['columns', 'list', 'swatches'] as const)('%s: the default background tile has no fill, so it is not taken for gray', (layout) => {
+    const { element } = mountPicker({ layout });
+    const fill = (name: string): string => byTestId(byTestId(element, `list-swatch-background-color-${name}`), 'list-tile').style.backgroundColor;
+
+    expect(fill('default')).toBe('var(--blok-popover-fill)');
+    expect(fill('gray')).not.toBe(fill('default'));
+    document.body.replaceChildren();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();

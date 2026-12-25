@@ -140,11 +140,8 @@ export interface ColorPickerHandle {
   focusActiveSwatch: () => void;
 }
 
-/**
- * Neutral background for text-mode swatches so they render as visible buttons.
- * Uses a CSS variable so it adapts to dark mode.
- */
-const SWATCH_NEUTRAL_BG = 'var(--blok-fill-strong)';
+/** The card's own surface, under a letter tile and the Default background. */
+const POPOVER_FILL = 'var(--blok-popover-fill)';
 
 /**
  * The sample letter on a text tile. Drawn by CSS, not as text: real text would
@@ -301,13 +298,14 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
     if (field === 'text') {
       tile.classList.add(TILE_LETTER_CLASS);
       style.color = ink;
-      style.backgroundColor = 'var(--blok-popover-fill)';
+      style.backgroundColor = POPOVER_FILL;
       style.boxShadow = 'inset 0 0 0 1px var(--blok-gray-line-overlay)';
 
       return;
     }
 
-    style.backgroundColor = preset === null ? SWATCH_NEUTRAL_BG : bgSwatch?.(preset.name) ?? preset.bg;
+    // Default is no color: a gray fill would look like the Gray tile.
+    style.backgroundColor = preset === null ? POPOVER_FILL : bgSwatch?.(preset.name) ?? preset.bg;
     // The pale fills need an edge to read on the popover; Notion edges each in its hue's translucent border.
     style.boxShadow = `inset 0 0 0 1px var(--blok-${preset?.name ?? 'gray'}-line-overlay)`;
   };

@@ -1,6 +1,8 @@
 import type { InlineTool as IInlineTool } from '../../../../../types';
 import type { BlokModules } from '../../../../types-internal/blok-modules';
 import { CommonInternalSettings } from '../../../tools/base';
+import { DATA_ATTR, createSelector } from '../../../constants';
+import { Dom } from '../../../dom';
 import { Shortcuts } from '../../../utils/shortcuts';
 import { isInsidePlainTextField } from '../../../inline-tools/services/inline-tool-event-manager';
 import { isInsideKeyboardOwner } from '../../blockEvents/utils/keyboard';
@@ -26,6 +28,17 @@ export class InlineShortcutManager {
   private onShortcutPressed: (toolName: string) => Promise<void>;
 
   /**
+   * Tells whether the inline toolbar is open. The toolbar owns this manager,
+   * and its modules do not include the toolbar itself.
+   */
+  private isToolbarOpened: () => boolean;
+
+  /**
+   * Tells whether a tool can do nothing at a plain caret
+   */
+  private needsSelection: (toolName: string) => boolean;
+
+  /**
    * Map of tool name to shortcut string for registered shortcuts
    */
   private registeredShortcuts: Map<string, string> = new Map();
@@ -42,9 +55,13 @@ export class InlineShortcutManager {
 
   constructor(
     getBlok: () => BlokModules,
-    onShortcutPressed: (toolName: string) => Promise<void>
+    onShortcutPressed: (toolName: string) => Promise<void>,
+    isToolbarOpened: () => boolean,
+    needsSelection: (toolName: string) => boolean
   ) {
     this.getBlok = getBlok;
+    this.isToolbarOpened = isToolbarOpened;
+    this.needsSelection = needsSelection;
     this.onShortcutPressed = onShortcutPressed;
   }
 
@@ -180,13 +197,26 @@ export class InlineShortcutManager {
         if (isInsideKeyboardOwner(event.target) || isInsideKeyboardOwner(anchorElement)) {
           return;
         }
+        const { BlockManager, BlockSelection, Tools } = this.getBlok();
+
+        // Whole blocks have no text range to format: selection-format handles their mark keys.
+        if (BlockSelection.anyBlockSelected) {
+          return;
+        }
         // Block the browser's own bold/italic too: the field would drop it on save.
         if (isInsidePlainTextField(anchorElement)) {
           event.preventDefault();
 
           return;
         }
-        const { BlockManager, Tools } = this.getBlok();
+        // The current block outlives the caret, so it does not prove there is text to act on.
+        // An open menu holds the caret in its own field. Firefox keeps the old
+        // selection when a field outside takes the focus, so the field comes first.
+        const textPlace = Dom.isNativeInput(event.target) ? event.target : anchorElement;
+
+        if (!this.isToolbarOpened() && !textPlace?.closest(createSelector(DATA_ATTR.editor))) {
+          return;
+        }
         const block = BlockManager.currentBlock
           ?? BlockManager.getBlockByChildNode(window.getSelection()?.anchorNode as Node);
 
@@ -209,6 +239,11 @@ export class InlineShortcutManager {
         const isCollapsedCaret = !selection || selection.rangeCount === 0 || selection.getRangeAt(0).collapsed;
 
         if (isCollapsedCaret && (Tools.inlineTools.get(toolName)?.nativeCaretShortcut ?? false)) {
+          return;
+        }
+
+        // A key that would do nothing here belongs to the page around the editor.
+        if (isCollapsedCaret && !this.isToolbarOpened() && this.needsSelection(toolName)) {
           return;
         }
 

@@ -84,6 +84,7 @@ const createBlockStub = (options: BlockStubOptions): Block => {
     preservedData: options.preservedData ?? {},
     save: vi.fn(() => Promise.resolve(options.saveData === undefined ? undefined : { data: options.saveData })),
     call: vi.fn(),
+    finishSetup: vi.fn(),
     destroy: vi.fn(() => Promise.resolve()),
     setPlaceholder: vi.fn(),
   } as unknown as Block;

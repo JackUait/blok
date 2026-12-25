@@ -802,15 +802,34 @@ describe("UI module", () => {
       ui.toggleReadOnly(false);
 
       expect(bindSpy).toHaveBeenCalledTimes(1);
-      expect(idleCallback).toHaveBeenCalledWith(expect.any(Function), {
-        timeout: 2000,
-      });
-      const scheduled = idleCallback.mock.calls[0][0] as () => void;
+      const [scheduled, options] = idleCallback.mock.calls[0] as [() => void, { timeout: number }];
+
+      // Older work in the page's queue can only bring it forward.
+      expect(options.timeout).toBeGreaterThan(0);
+      expect(options.timeout).toBeLessThanOrEqual(2000);
 
       bindSpy.mockClear();
       scheduled();
 
       expect(bindSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not bind the editing listeners again after a switch to read-only", () => {
+      const { ui } = createUI();
+      const bindSpy = vi.spyOn(
+        ui as unknown as { bindReadOnlySensitiveListeners: () => void },
+        "bindReadOnlySensitiveListeners",
+      );
+      const held: Array<() => void> = [];
+
+      (window as { requestIdleCallback: unknown }).requestIdleCallback = (callback: () => void): number => held.push(callback);
+
+      ui.toggleReadOnly(false);
+      ui.toggleReadOnly(true);
+      bindSpy.mockClear();
+      held.forEach((callback) => callback());
+
+      expect(bindSpy).not.toHaveBeenCalled();
     });
 
     it("collapses bottom zone min-height in read-only mode and restores it when editing", () => {

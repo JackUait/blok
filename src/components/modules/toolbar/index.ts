@@ -15,6 +15,7 @@ import { getUserOS, isMobileScreen, log } from '../../utils';
 import { getElementDirection } from '../../utils/direction';
 import { isHiddenInTree } from '../blockManager/new-block-placement';
 import { RovingTabindexController } from '../../utils/roving-tabindex';
+import { setupSlicesOf, type SliceTask } from '../../utils/slices';
 import { hide } from '../../utils/tooltip';
 
 /**
@@ -113,9 +114,11 @@ export class Toolbar extends Module<ToolbarNodes> {
   /** The + and ⋮⋮ let the pointer through: they were shown from a resting column resizer. */
   private controlsDisplayOnly = false;
 
+  private lateDraw: SliceTask | null = null;
+
   /**
    * Toolbox class instance
-   * It will be created in requestIdleCallback so it can be null in some period of time
+   * It will be created when the page is idle, so it can be null in some period of time
    */
   private toolboxInstance: Toolbox | null = null;
 
@@ -467,16 +470,14 @@ export class Toolbar extends Module<ToolbarNodes> {
      * modes. Subsequent toggles just flip plus-button visibility.
      */
     if (this.nodes.wrapper === undefined) {
-      window.requestIdleCallback(async () => {
+      // A second toggle before it is drawn must not draw a second toolbar.
+      this.lateDraw?.cancel();
+      this.lateDraw = setupSlicesOf(this.eventsDispatcher).add(() => {
         // destroy() can come first: a toolbar drawn after it is never removed.
-        if (this.isDestroyed) {
-          return;
+        if (!this.isDestroyed) {
+          void this.drawFirstTime(readOnlyEnabled);
         }
-
-        await this.drawUI();
-        this.enableModuleBindings();
-        this.applyReadOnlyToPlusButton(readOnlyEnabled);
-      }, { timeout: 2000 });
+      });
 
       return;
     }
@@ -493,6 +494,12 @@ export class Toolbar extends Module<ToolbarNodes> {
     if (readOnlyEnabled && this.Blok.ReadOnly.isControlsHidden) {
       this.close();
     }
+  }
+
+  private async drawFirstTime(readOnlyEnabled: boolean): Promise<void> {
+    await this.drawUI();
+    this.enableModuleBindings();
+    this.applyReadOnlyToPlusButton(readOnlyEnabled);
   }
 
   /**
@@ -630,7 +637,7 @@ export class Toolbar extends Module<ToolbarNodes> {
    */
   public moveAndOpen(block?: Block | null, target?: Element | null): void {
     /**
-     * Some UI elements creates inside requestIdleCallback, so the can be not ready yet
+     * Some UI elements are created when the page is idle, so they can be not ready yet
      */
     if (this.toolboxInstance === null)  {
       log('Can\'t open Toolbar since Blok initialization is not finished yet', 'warn');
@@ -999,7 +1006,7 @@ export class Toolbar extends Module<ToolbarNodes> {
     }
 
     /**
-     * Some UI elements creates inside requestIdleCallback, so they can be not ready yet
+     * Some UI elements are created when the page is idle, so they can be not ready yet
      */
     if (this.toolboxInstance === null) {
       log('Can\'t open Toolbar since Blok initialization is not finished yet', 'warn');

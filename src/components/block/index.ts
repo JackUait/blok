@@ -27,6 +27,7 @@ import { syncAnnotationFocus } from '../utils/annotation-focus';
 import { noteParentChange, registerBlockHolder } from '../utils/block-structure';
 import { isSameBlockData } from '../utils/blocks';
 import { joinTouchingMarks } from '../utils/mark-joins';
+import { setupSlicesOf, whenIdle, type SliceTask } from '../utils/slices';
 import { EventsDispatcher } from '../utils/events';
 import { findAllOwn, hasContentMatching, isContentEmpty } from '../utils/own-element';
 
@@ -102,7 +103,7 @@ interface BlockConstructorOptions {
   contentIds?: string[];
 
   /**
-   * When true, bind internal mutation watchers immediately instead of deferring via requestIdleCallback.
+   * When true, bind internal mutation watchers immediately instead of when the page is idle.
    * Use for user-created blocks where mutations need to be tracked right away.
    * Note: This controls Block-internal events (MutationObserver, input focus).
    * Module-level events (keyboard handlers) are controlled separately by BlockManager.
@@ -287,6 +288,11 @@ export class Block extends EventsDispatcher<BlockEvents> {
    * Manages block tunes
    */
   private readonly tunesManager: TunesManager;
+
+  /** Input listeners and what else waits for the page. Null when done at once. */
+  private lateSetup: SliceTask | null = null;
+
+  private readonly afterSetup: Array<() => void> = [];
 
   /**
    * Promise that resolves when the block is ready (rendered)
@@ -505,7 +511,12 @@ export class Block extends EventsDispatcher<BlockEvents> {
       if (bindMutationWatchersImmediately) {
         bindEvents();
       } else {
-        window.requestIdleCallback(bindEvents);
+        const setUp = (): void => {
+          bindEvents();
+          this.afterSetup.splice(0).forEach((run) => run());
+        };
+
+        this.lateSetup = eventBus === undefined ? whenIdle(setUp) : setupSlicesOf(eventBus).add(setUp);
       }
     }
 
@@ -514,6 +525,25 @@ export class Block extends EventsDispatcher<BlockEvents> {
       this.syncContentDirection();
       this.joinTouchingMarks();
     });
+  }
+
+  /**
+   * Runs `run` together with this block's own late setup, or now if that is done.
+   * @param run - work that can wait as long as the input listeners can
+   */
+  public whenSetUp(run: () => void): void {
+    if (this.lateSetup?.pending === true) {
+      this.afterSetup.push(run);
+    } else {
+      run();
+    }
+  }
+
+  /**
+   * Finish the late setup now: a person is about to act in this block.
+   */
+  public finishSetup(): void {
+    this.lateSetup?.finishNow();
   }
 
   /**
@@ -976,6 +1006,7 @@ export class Block extends EventsDispatcher<BlockEvents> {
     this.destroyCallbacks.clear();
     callbacks.forEach((cb) => cb());
 
+    this.lateSetup?.cancel();
     this.toolRenderer.destroy();
     this.mutationHandler.destroy();
     this.inputManager.destroy();

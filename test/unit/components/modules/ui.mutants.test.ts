@@ -695,7 +695,7 @@ describe('UI module — mutants', () => {
       expect(() => ui.toggleReadOnly(false)).not.toThrow();
     });
 
-    it('schedules an idle re-bind with the historical timeout', () => {
+    it('schedules an idle re-bind within the historical timeout', () => {
       const { ui } = createMadeUI();
       const idleCallback = vi.fn();
 
@@ -707,7 +707,11 @@ describe('UI module — mutants', () => {
 
       ui.toggleReadOnly(false);
 
-      expect(idleCallback).toHaveBeenCalledWith(expect.any(Function), { timeout: 2000 });
+      // Older work in the page's queue can only bring it forward.
+      const [, options] = idleCallback.mock.calls[0] as [unknown, { timeout: number }];
+
+      expect(options.timeout).toBeGreaterThan(0);
+      expect(options.timeout).toBeLessThanOrEqual(2000);
     });
 
     it('stamps readonly and controls-hidden attributes on the wrapper', () => {

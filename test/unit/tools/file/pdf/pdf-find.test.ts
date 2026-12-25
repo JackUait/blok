@@ -250,6 +250,8 @@ describe('find in a PDF', () => {
     await idle.runAll();
 
     type(input, 'pdf');
+    // A slow machine must not end the chunk before the idle time does.
+    vi.spyOn(performance, 'now').mockReturnValue(0);
     idle.budget = 9;
     idle.run();
     expect(counter(h)).toBe('1 / 10');

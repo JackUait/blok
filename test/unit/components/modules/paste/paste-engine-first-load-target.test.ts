@@ -6,15 +6,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as Engine from '../../../../../src/components/modules/paste/engine';
-import type * as LazyStyles from '../../../../../src/components/utils/lazy-styles';
+import type * as Slices from '../../../../../src/components/utils/slices';
 import type * as Logger from '../../../../../src/components/utils/logger';
 
 /** Runs while the pipeline loads; `fail` makes the load fail. A paste of `HANG` never settles. */
 const duringLoad = vi.hoisted(() => ({ run: (): void => undefined, fail: false }));
 
 // No idle warm-up: these tests need the first paste to wait for the load.
-vi.mock('../../../../../src/components/utils/lazy-styles', async (importOriginal) => ({
-  ...await importOriginal<typeof LazyStyles>(),
+vi.mock('../../../../../src/components/utils/slices', async (importOriginal) => ({
+  ...await importOriginal<typeof Slices>(),
   whenIdle: (): void => undefined,
 }));
 

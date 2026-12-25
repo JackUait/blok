@@ -1,5 +1,6 @@
 import { DATA_ATTR } from '../../constants/data-attributes';
-import { loadSheet, whenIdle } from '../lazy-styles';
+import { loadSheet } from '../lazy-styles';
+import { whenIdle } from '../slices';
 import { PopoverRegistry } from './popover-registry';
 import { Flipper } from '../../flipper';
 import type { ArrowTarget } from '../../flipper';

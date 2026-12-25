@@ -421,8 +421,7 @@ async fn converts_a_deeply_nested_outline() {
     }
 }
 
-// C# converts 2380 outline levels to HTML and stops at 2400 on its
-// allocation budget (measured); QuickJS's stack must reach as far.
+// The shared fixture big.default.outline.2300.html is nearly this deep.
 #[tokio::test]
 async fn converts_as_many_outline_levels_to_html_as_csharp() {
     let pool = Pool::new(Options {
@@ -436,6 +435,21 @@ async fn converts_as_many_outline_levels_to_html_as_csharp() {
         .await
         .expect("2380 levels to HTML");
     assert!(got.contains("level 2379"));
+}
+
+#[tokio::test]
+async fn converts_four_thousand_outline_levels_to_html() {
+    let pool = Pool::new(Options {
+        pool_size: Some(1),
+        timeout: Some(Duration::from_secs(120)),
+        ..Options::default()
+    })
+    .expect("new");
+    let got = pool
+        .invoke("blocksToHtml", &nested_outline(4000), None)
+        .await
+        .expect("4000 levels to HTML");
+    assert!(got.contains("level 3999"));
 }
 
 #[test]

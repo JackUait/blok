@@ -8,6 +8,7 @@ import { LinkInlineTool } from '../../../../src/components/inline-tools/inline-t
 import { clean } from '../../../../src/components/utils/sanitizer';
 import type { SelectionUtils } from '../../../../src/components/selection';
 import type { API } from '../../../../types';
+import { withPhoneTokens } from '../../styles/helpers/phone-tokens';
 
 type SelectionMock = Pick<SelectionUtils,
   'setFakeBackground' |
@@ -1024,7 +1025,8 @@ describe('LinkInlineTool', () => {
 
       const icon = itemWrapper.querySelector<HTMLElement>('[data-link-suggestion-icon]');
 
-      expect(icon?.className).toContain('size-6');
+      expect(icon?.className).toContain('mobile:size-(--blok-phone-link-icon)');
+      expect(withPhoneTokens('var(--blok-phone-link-icon)')).toBe('1.5rem');
       expect(icon?.className).not.toContain('bg-popover-icon-bg');
       expect(icon?.className).not.toContain('rounded-md');
     });

@@ -146,6 +146,34 @@ describe('Highlights page', () => {
     expect(editable).toEqual(expect.arrayContaining(['tc1', 'cs', 'ic']));
   });
 
+  it('reads the ⋮⋮ handle of the text column also when it shows late', () => {
+    vi.useFakeTimers();
+    const container = document.createElement('div');
+
+    document.body.append(container);
+    renderHighlightGallery({ container, mount: () => Promise.resolve(editor) });
+    const table = container.querySelector<HTMLTableElement>('table[aria-label="Text column"]');
+    const stage = table?.closest('section')?.querySelector<HTMLElement>('.gg-stage');
+    const handleRow = (): string | undefined => [...table?.rows ?? []].find((row) => row.cells[0]?.textContent?.startsWith('⋮⋮'))?.cells[1]?.textContent ?? undefined;
+    const holder = document.createElement('div');
+
+    holder.setAttribute('data-blok-id', 'tc1');
+    stage?.append(holder);
+    stage?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    vi.advanceTimersByTime(1000);
+    expect(handleRow()).toBe('—');
+
+    const handle = document.createElement('span');
+
+    handle.setAttribute('data-blok-testid', 'settings-toggler');
+    vi.spyOn(handle, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 18, 24));
+    stage?.append(handle);
+    vi.advanceTimersByTime(1000);
+    vi.useRealTimers();
+
+    expect(handleRow()).not.toBe('—');
+  });
+
   it('no longer lists highlights Blok now draws in the Notion reference', () => {
     const container = document.createElement('div');
 

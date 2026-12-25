@@ -63,4 +63,11 @@ describe('Ask AI preview heading typography', () => {
     expect(bodyOf('assistant.css', previewSelector)).toBe(real);
     expect(specificity(previewSelector)).toBe(specificity(realSelector));
   });
+
+  it.each([1, 2, 3, 4])('sizes level %i like the real heading on a phone', (level) => {
+    const real = bodyOf('heading.css', `:where([data-blok-tool="header"][data-blok-heading-level])[data-blok-heading-level="${level}"]`);
+
+    expect(real).toBe(`font-size: var(--blok-heading-${level}-font-size, var(--blok-phone-heading-${level}))`);
+    expect(bodyOf('assistant.css', `:where([data-blok-ai-preview] [data-blok-heading-level])[data-blok-heading-level="${level}"]`)).toBe(real);
+  });
 });

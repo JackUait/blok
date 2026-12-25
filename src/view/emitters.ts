@@ -237,134 +237,138 @@ const listStyleOf = (block: ViewBlock): string => {
   return style === 'ordered' || style === 'checklist' ? style : 'unordered';
 };
 
+/** Markup, or an item whose children belong at this place. */
+export type ListRunPiece = string | { childrenOf: string };
+
 /**
- * Render one consecutive run of `list` blocks as nested `<ul>`/`<ol>` markup.
- *
- * Nesting comes from the flat `data.depth` (rebased to the run's first item
- * and clamped to +1 per step, so imported/corrupt depths degrade gracefully);
- * structurally-parented children of an item render inside its `<li>` via the
- * generic children pipeline, which re-enters this builder for nested list
- * runs. Checklists render a disabled checkbox carrying the checked state.
- * @param items - consecutive sibling blocks of tool `list`
+ * One `<li>`'s own content, without its children.
+ * @param item - the list item
  * @param env - emitter environment
  */
-export const renderListRun = (items: ViewBlock[], env: EmitterEnv): string => {
-  if (items.length === 0) {
-    return '';
-  }
+const listItemContent = (item: ViewBlock, env: EmitterEnv): string => {
+  const isChecklist = listStyleOf(item) === 'checklist';
+  const checkbox = isChecklist
+    ? `<input type="checkbox"${item.data.checked === true ? ' checked' : ''} disabled${env.classList(LIST_CHECKBOX_CLASSES)}>`
+    : '';
+  const text = env.inline(item.data.text);
 
-  const base = Math.max(Number(items[0].data.depth ?? 0) || 0, 0);
-  const eff = items.reduce<number[]>((acc, item, index) => {
-    const raw = Math.max((Number(item.data.depth ?? 0) || 0) - base, 0);
-
-    acc.push(index === 0 ? 0 : Math.min(raw, acc[index - 1] + 1));
-
-    return acc;
-  }, []);
-
-  const itemContent = (item: ViewBlock): string => {
-    const isChecklist = listStyleOf(item) === 'checklist';
-    const checkbox = isChecklist
-      ? `<input type="checkbox"${item.data.checked === true ? ' checked' : ''} disabled${env.classList(LIST_CHECKBOX_CLASSES)}>`
-      : '';
-    const text = env.inline(item.data.text);
-    const children = env.renderList(env.childrenOf(item.id));
-
-    if (!env.classesEnabled) {
-      return checkbox + text + children;
-    }
-
-    /**
-     * Under parity the item mirrors the editor's inner layout: a flex row
-     * holding the marker/checkbox beside a content cell. Without it the
-     * checkbox and text do not align the way they do while editing.
-     */
-    const row = isChecklist ? LIST_CHECKLIST_ROW_CLASSES : LIST_ITEM_ROW_CLASSES;
-
-    if (!isChecklist) {
-      return `<div${env.classList(row)}><div${env.classList(LIST_CONTENT_CLASSES)}>${text}</div></div>${children}`;
-    }
-
-    /**
-     * A CHECKED item is struck through and faded, and carries `data-checked` —
-     * which `src/styles/checklist.css` keys its dark-mode rules on. The view
-     * previously rendered completed items as plain text.
-     */
-    const checked = item.data.checked === true;
-    const contentClasses = checked
-      ? [...LIST_CHECKLIST_CONTENT_CLASSES, ...LIST_CHECKED_CLASSES]
-      : LIST_CHECKLIST_CONTENT_CLASSES;
-    const content = `<div${env.classList(contentClasses)} data-checked="${String(checked)}">${text}</div>`;
-
-    return `<div${env.classList(row)}>${checkbox}${content}</div>${children}`;
-  };
-
-  /** One recursion step: the markup produced plus the index to continue from. */
-  interface Step {
-    html: string;
-    next: number;
+  if (!env.classesEnabled) {
+    return checkbox + text;
   }
 
   /**
-   * Consecutive `<li>`s of one list (same depth, same style), each pulling in
-   * its deeper descendants as a nested list. Loops over siblings and recurses
-   * only for depth: a frame per sibling overflows the stack on a long list.
+   * Under parity the item mirrors the editor's inner layout: a flex row
+   * holding the marker/checkbox beside a content cell. Without it the
+   * checkbox and text do not align the way they do while editing.
    */
-  const buildItems = (from: number, depth: number, style: string): Step => {
-    const parts: string[] = [];
-    const cursor = { at: from };
+  const row = isChecklist ? LIST_CHECKLIST_ROW_CLASSES : LIST_ITEM_ROW_CLASSES;
 
-    while (cursor.at < items.length && eff[cursor.at] === depth && listStyleOf(items[cursor.at]) === style) {
-      const { at } = cursor;
-      const nested = at + 1 < items.length && eff[at + 1] === depth + 1
-        ? buildLevel(at + 1, depth + 1)
-        : { html: '', next: at + 1 };
+  if (!isChecklist) {
+    return `<div${env.classList(row)}><div${env.classList(LIST_CONTENT_CLASSES)}>${text}</div></div>`;
+  }
 
-      /**
-       * Each list ITEM is its own block, so the block's root attributes belong on
-       * the `<li>` — not on the grouping `<ul>`/`<ol>`, which has no editor
-       * counterpart (the editor renders a flat item sequence). Keeping them here
-       * is also what lets the parity harness pair view `<li>`s against the
-       * editor's item blocks one-to-one.
-       */
-      parts.push(`<li${env.classesEnabled ? env.rootAttrs(items[at]) : env.idAttr(items[at])}${env.dirAttr(items[at])}>${itemContent(items[at])}${nested.html}</li>`);
-      cursor.at = nested.next;
+  /**
+   * A CHECKED item is struck through and faded, and carries `data-checked` —
+   * which `src/styles/checklist.css` keys its dark-mode rules on. The view
+   * previously rendered completed items as plain text.
+   */
+  const checked = item.data.checked === true;
+  const contentClasses = checked
+    ? [...LIST_CHECKLIST_CONTENT_CLASSES, ...LIST_CHECKED_CLASSES]
+    : LIST_CHECKLIST_CONTENT_CLASSES;
+  const content = `<div${env.classList(contentClasses)} data-checked="${String(checked)}">${text}</div>`;
+
+  return `<div${env.classList(row)}>${checkbox}${content}</div>`;
+};
+
+/**
+ * The opening tag of the list that starts at `first`.
+ *
+ * Under parity the grouping element carries `data-list-style` the way the
+ * editor's list container does. Two stylesheets key on it and would
+ * otherwise never match in a view: `checklist.css` (the whole custom
+ * checkbox appearance — without this the view falls back to the native
+ * browser control) and main.css's `--_blok-list-pad` indirection, which
+ * resolves the public `--blok-list-padding-start` token the `<li>`'s
+ * `ps-[var(--_blok-list-pad,0px)]` reads.
+ * @param first - the list's first item
+ * @param env - emitter environment
+ */
+const listOpenTag = (first: ViewBlock, env: EmitterEnv): string => {
+  const style = listStyleOf(first);
+  const start = style === 'ordered' ? Number(first.data.start) : Number.NaN;
+  const startAttr = Number.isInteger(start) && start > 1 ? ` start="${start}"` : '';
+  const styleAttr = env.classesEnabled ? ` data-list-style="${env.escape(style)}"` : '';
+
+  return `<${style === 'ordered' ? 'ol' : 'ul'}${startAttr}${styleAttr}>`;
+};
+
+/**
+ * Split one consecutive run of `list` blocks into nested `<ul>`/`<ol>` markup
+ * and the places of its items' children.
+ *
+ * Nesting comes from the flat `data.depth` (rebased to the run's first item
+ * and clamped to +1 per step, so imported/corrupt depths degrade gracefully);
+ * structurally-parented children of an item belong inside its `<li>`. The
+ * caller renders them: a call per level here would overflow a server engine's
+ * stack on a deep outline. Checklists render a disabled checkbox carrying the
+ * checked state.
+ * @param items - consecutive sibling blocks of tool `list`
+ * @param env - emitter environment
+ */
+export const listRunPieces = (items: ViewBlock[], env: EmitterEnv): ListRunPiece[] => {
+  const base = Math.max(Number(items[0]?.data.depth ?? 0) || 0, 0);
+  const pieces: ListRunPiece[] = [];
+  /** Styles of the open lists, outermost first. The last item's `<li>` is open too. */
+  const open: string[] = [];
+
+  /** Close the last `</li>` and every list deeper than `depth`. */
+  const closeTo = (depth: number): void => {
+    pieces.push('</li>');
+    while (open.length - 1 > depth) {
+      pieces.push(open.pop() === 'ordered' ? '</ol>' : '</ul>');
+      if (open.length > 0) {
+        pieces.push('</li>');
+      }
     }
-
-    return { html: parts.join(''), next: cursor.at };
   };
 
-  /** One or more sibling lists at this depth (a style switch opens a new list). */
-  const buildLevel = (from: number, depth: number): Step => {
-    const parts: string[] = [];
-    const cursor = { at: from };
+  for (const item of items) {
+    const raw = Math.max(Math.trunc((Number(item.data.depth ?? 0) || 0) - base), 0);
+    /** `open.length` is one level below the item before. */
+    const depth = Math.min(raw, open.length);
+    const style = listStyleOf(item);
 
-    while (cursor.at < items.length && eff[cursor.at] === depth) {
-      const first = items[cursor.at];
-      const style = listStyleOf(first);
-      const start = style === 'ordered' ? Number(first.data.start) : Number.NaN;
-      const startAttr = Number.isInteger(start) && start > 1 ? ` start="${start}"` : '';
-      const tag = style === 'ordered' ? 'ol' : 'ul';
-      const run = buildItems(cursor.at, depth, style);
-      /**
-       * Under parity the grouping element carries `data-list-style` the way the
-       * editor's list container does. Two stylesheets key on it and would
-       * otherwise never match in a view: `checklist.css` (the whole custom
-       * checkbox appearance — without this the view falls back to the native
-       * browser control) and main.css's `--_blok-list-pad` indirection, which
-       * resolves the public `--blok-list-padding-start` token the `<li>`'s
-       * `ps-[var(--_blok-list-pad,0px)]` reads.
-       */
-      const styleAttr = env.classesEnabled ? ` data-list-style="${env.escape(style)}"` : '';
-
-      parts.push(`<${tag}${startAttr}${styleAttr}>${run.html}</${tag}>`);
-      cursor.at = run.next;
+    if (depth < open.length) {
+      closeTo(depth);
+    }
+    /** A style switch opens a new list. */
+    if (depth < open.length && open[depth] !== style) {
+      pieces.push(open.pop() === 'ordered' ? '</ol>' : '</ul>');
+    }
+    if (depth === open.length) {
+      pieces.push(listOpenTag(item, env));
+      open.push(style);
     }
 
-    return { html: parts.join(''), next: cursor.at };
-  };
+    /**
+     * Each list ITEM is its own block, so the block's root attributes belong on
+     * the `<li>` — not on the grouping `<ul>`/`<ol>`, which has no editor
+     * counterpart (the editor renders a flat item sequence). Keeping them here
+     * is also what lets the parity harness pair view `<li>`s against the
+     * editor's item blocks one-to-one.
+     */
+    pieces.push(`<li${env.classesEnabled ? env.rootAttrs(item) : env.idAttr(item)}${env.dirAttr(item)}>${listItemContent(item, env)}`);
+    if (item.id !== undefined) {
+      pieces.push({ childrenOf: item.id });
+    }
+  }
 
-  return buildLevel(0, 0).html;
+  if (items.length > 0) {
+    closeTo(-1);
+  }
+
+  return pieces;
 };
 
 /**
@@ -556,7 +560,7 @@ const emitPage = (block: ViewBlock, env: EmitterEnv): string => {
 /**
  * The built-in tool emitters, keyed by tool name as registered in
  * `defaultBlockTools`. `list` never reaches this map — list runs are grouped
- * by the dispatcher and rendered via {@link renderListRun}.
+ * by the dispatcher and rendered via {@link listRunPieces}.
  */
 /**
  * Some registry id builders call `URLSearchParams`, which the Jint server

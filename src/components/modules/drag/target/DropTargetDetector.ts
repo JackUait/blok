@@ -4,6 +4,7 @@
 
 import type { Block } from '../../../block';
 import { DATA_ATTR, createSelector } from '../../../constants';
+import { MOBILE_SCREEN_BREAKPOINT } from '../../../utils/constants';
 import { getElementDirection, inlineStartOffset, logicalSide, type TextDirection } from '../../../utils/direction';
 import { DRAG_CONFIG } from '../utils/drag.constants';
 import { raisesChildSlot } from '../utils/raisedChildSlot';
@@ -1474,7 +1475,7 @@ export class DropTargetDetector {
     const parent = container.parentId === null ? undefined : this.blockManager.getBlockById(container.parentId);
     const takesSide = parent === undefined || parent.name === 'column' || isToggleBlock(parent);
 
-    if (!takesSide || this.touchDrag || !this.isColumnsEnabled() || window.innerWidth < 651 || !blockHasContent(container, this.blockManager.blocks)) {
+    if (!takesSide || this.touchDrag || !this.isColumnsEnabled() || window.innerWidth <= MOBILE_SCREEN_BREAKPOINT || !blockHasContent(container, this.blockManager.blocks)) {
       return null;
     }
 
@@ -1823,7 +1824,7 @@ export class DropTargetDetector {
     // travel a plain vertical drag from the handle would always make a column.
     return !this.touchDrag
       && this.isColumnsEnabled()
-      && window.innerWidth >= 651
+      && window.innerWidth > MOBILE_SCREEN_BREAKPOINT
       && (this.dragOriginX === null || Math.abs(clientX - this.dragOriginX) >= DRAG_CONFIG.sideDropMinDisplacement);
   }
 
@@ -1881,7 +1882,7 @@ export class DropTargetDetector {
       return null;
     }
 
-    if (!this.isColumnsEnabled() || window.innerWidth < 651) {
+    if (!this.isColumnsEnabled() || window.innerWidth <= MOBILE_SCREEN_BREAKPOINT) {
       return null;
     }
 
@@ -2147,7 +2148,7 @@ export class DropTargetDetector {
    */
   private determineColumnGapTarget(elementUnderCursor: Element, clientX: number, clientY: number): DropTarget | null {
     // Columns stack below this breakpoint — separators are hidden, no gutter.
-    if (window.innerWidth < 651) {
+    if (window.innerWidth <= MOBILE_SCREEN_BREAKPOINT) {
       return null;
     }
 
@@ -2841,7 +2842,7 @@ export class DropTargetDetector {
 
     const tableRect = tableBlock.holder.getBoundingClientRect();
 
-    if (this.isColumnsEnabled() && window.innerWidth >= 651) {
+    if (this.isColumnsEnabled() && window.innerWidth > MOBILE_SCREEN_BREAKPOINT) {
       const grid = tableGridRect(tableBlock.holder) ?? tableRect;
       const edge: 'left' | 'right' = clientX < grid.left + grid.width / 2 ? 'left' : 'right';
 

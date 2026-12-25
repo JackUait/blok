@@ -3359,6 +3359,16 @@ const registry = await buildRegistry(['en', 'ru']);`,
 const ru = getLocaleSync('ru') ?? await loadLocale('ru');`,
       },
       {
+        name: "loadEmojiNames(code)",
+        returnType: "Promise<EmojiNames>",
+        description:
+          "From `@bloklabs/core/locales`. Loads the emoji names and search words of one language, for an emoji picker of your own. Each emoji character maps to `{ name, keywords }`. Nothing is fetched before the first call.\n\nSome names are missing:\n\n- Dhivehi (`dv`), Sorani Kurdish (`ku`) and Yiddish (`yi`) have no data. They get English.\n- Other languages lack some emojis, mostly country flags. Read these from `loadEmojiNames('en')`, which has every emoji of the editor's picker.\n\nThe promise rejects for an unsupported code, and when the file does not load. A later call tries again.",
+        example: `import { loadEmojiNames } from '@bloklabs/core/locales';
+
+const [names, english] = await Promise.all([loadEmojiNames('ru'), loadEmojiNames('en')]);
+const { name, keywords } = names['🔍'] ?? english['🔍'];`,
+      },
+      {
         name: "getDirection(code)",
         returnType: "'ltr' | 'rtl'",
         description:

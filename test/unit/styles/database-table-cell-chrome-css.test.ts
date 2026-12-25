@@ -46,6 +46,47 @@ describe('8px-padded table cells (§18.1)', () => {
   });
 });
 
+// The name is bare text: a chip that shrinks lets it run over the next person.
+describe('several people in one cell', () => {
+  it('never shrink, so the cell cuts them at its edge', () => {
+    const chip = ruleBody('[data-blok-database-person-chip]');
+
+    expect(chip).toContain('flex: none');
+    expect(chip).not.toContain('min-width: 0');
+  });
+});
+
+describe('people in a wrapped cell', () => {
+  it('show a name longer than the cell in full, on more lines', () => {
+    const chip = ruleBody('[data-blok-database-table-cell][data-wrap][data-type="person"] > [data-blok-database-cell] > [data-blok-database-person-chip]');
+
+    for (const part of ['height: auto', 'max-width: 100%', 'white-space: normal', 'overflow-wrap: anywhere']) expect(chip).toContain(part);
+  });
+});
+
+describe('people in the field of their editor', () => {
+  const CHIP = '[data-blok-database-person-editor] [data-blok-database-person-chip]';
+
+  it('shows a name longer than the field in full, on more lines', () => {
+    expect(ruleBody(CHIP)).toContain('max-width: 100%');
+    expect(ruleBody(CHIP)).toContain('white-space: normal');
+    expect(ruleBody(CHIP)).toContain('overflow-wrap: anywhere');
+  });
+});
+
+// The editor's corners are round and the ring's are not.
+describe('a cell under its editor', () => {
+  const COVERED = '[data-blok-database-table-cell][data-blok-database-table-cell-anchor][data-blok-database-cell-covered]';
+
+  it('draws no ring', () => {
+    expect(ruleBody(COVERED)).toContain('box-shadow: none');
+  });
+
+  it('keeps the shadow of the frozen edge', () => {
+    expect(ruleBody(`${COVERED}[data-frozen-edge]`)).toContain('box-shadow: var(--_blok-database-frozen-shadow)');
+  });
+});
+
 describe('table checkbox (§18.1)', () => {
   // notion-motion.md Round 26 §5: the box is rounded 3.
   it('draws a checked box with no border, keeping its 3px radius', () => {

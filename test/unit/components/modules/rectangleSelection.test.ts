@@ -472,6 +472,78 @@ describe('RectangleSelection', () => {
     elementFromPointSpy.mockRestore();
   });
 
+  describe('a press beside the editor', () => {
+    const pressBeside = (pressed: 'sidebar' | 'page' | 'spacer' | 'inside', { pageScrolls, on = 'div', attributes = {} }: {
+      pageScrolls: boolean;
+      on?: string;
+      attributes?: Record<string, string>;
+    }): boolean => {
+      const { rectangleSelection, blokWrapper, holder, blockSelection } = createRectangleSelection();
+      const app = document.createElement('div');
+      const page = document.createElement('main');
+      const places = { sidebar: document.createElement('nav'), page, spacer: document.createElement('div'), inside: blokWrapper };
+      const target = pressed === 'page' ? page : document.createElement(on);
+
+      Object.entries(attributes).forEach(([name, value]) => target.setAttribute(name, value));
+      page.append(places.spacer, holder);
+      app.append(places.sidebar, page);
+      document.body.append(app);
+      if (target !== page) {
+        places[pressed].append(target);
+      }
+      if (pageScrolls) {
+        page.style.overflowY = 'auto';
+        vi.spyOn(page, 'scrollHeight', 'get').mockReturnValue(2000);
+        vi.spyOn(page, 'clientHeight', 'get').mockReturnValue(600);
+      }
+      vi.spyOn(blokWrapper, 'getBoundingClientRect').mockReturnValue(new DOMRect(300, 0, 800, 1000));
+      vi.spyOn(document, 'elementFromPoint').mockReturnValue(target);
+      blockSelection.allBlocksSelected = true;
+
+      rectangleSelection.startSelection(20, 25);
+
+      // A press anywhere still drops the old selection.
+      expect(blockSelection.allBlocksSelected).toBe(false);
+
+      return rectangleSelection.isRectActivated();
+    };
+
+    it.each(['page', 'spacer', 'inside'] as const)('starts a box from empty space: %s', (place) => {
+      expect(pressBeside(place, { pageScrolls: true })).toBe(true);
+      expect(pressBeside(place, { pageScrolls: false })).toBe(true);
+    });
+
+    it('starts a box from the margin inside a draggable card that holds the editor', () => {
+      const { rectangleSelection, blokWrapper, holder } = createRectangleSelection();
+      const card = document.createElement('div');
+      const margin = document.createElement('div');
+
+      card.setAttribute('draggable', 'true');
+      card.append(margin, holder);
+      document.body.append(card);
+      vi.spyOn(blokWrapper, 'getBoundingClientRect').mockReturnValue(new DOMRect(300, 0, 800, 1000));
+      vi.spyOn(document, 'elementFromPoint').mockReturnValue(margin);
+
+      rectangleSelection.startSelection(20, 25);
+
+      expect(rectangleSelection.isRectActivated()).toBe(true);
+    });
+
+    it('starts no box from a sidebar outside the scroll box of the page', () => {
+      expect(pressBeside('sidebar', { pageScrolls: true })).toBe(false);
+    });
+
+    it.each<{ on: string; attributes: Record<string, string> }>([
+      { on: 'a', attributes: { href: '#page' } },
+      { on: 'button', attributes: {} },
+      { on: 'div', attributes: { draggable: 'true' } },
+      { on: 'div', attributes: { role: 'treeitem' } },
+    ])('starts no box from a host control: $on $attributes', (control) => {
+      expect(pressBeside('sidebar', { pageScrolls: false, ...control })).toBe(false);
+      expect(pressBeside('spacer', { pageScrolls: true, ...control })).toBe(false);
+    });
+  });
+
   it('ignores selection attempts on block content or selectors to avoid', () => {
     const {
       rectangleSelection,

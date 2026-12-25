@@ -755,6 +755,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     // and picker (kept out of colors.css, which view.css copies under its own budget);
     // and a full-page database's description line in database.css.
     const PAGE_COVER_BYTES = 9_181;
+    // page-title.css: the icon on its own line and over a cover, room for a finger, the phone title (measured growth).
+    const PAGE_HEADER_ORDER_BYTES = 1_179;
     const AGENT_MARKER_BYTES = 633;
     // find.css: the field's grid-column pin and its comment (read-only find field gap).
     const FIND_FIELD_COLUMN_BYTES = 140;
@@ -2281,6 +2283,7 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + TABS_EMPTY_HINT_BYTES
       + PAGE_TITLE_HEADER_BYTES
       + PAGE_COVER_BYTES
+      + PAGE_HEADER_ORDER_BYTES
       + AGENT_MARKER_BYTES
       + FIND_FIELD_COLUMN_BYTES
       + DATABASE_REDUCED_MOTION_BYTES

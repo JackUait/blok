@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BlockSelectionKeys } from '../../../../../../src/components/modules/blockEvents/composers/blockSelectionKeys';
 import type { BlokModules } from '../../../../../../src/types-internal/blok-modules';
 import { PopoverRegistry } from '../../../../../../src/components/utils/popover/popover-registry';
+import { usePlatform } from '../../../../helpers/platform';
 
 vi.mock('../../../../../../src/components/utils/announcer', () => ({ announce: vi.fn() }));
 
@@ -564,6 +565,67 @@ describe('BlockSelectionKeys.dispatch: one action table for keys on a block sele
         expect(convert).toHaveBeenCalledTimes(1);
       });
       expect(convert).toHaveBeenCalledWith(h.blocks[0], 'header', expect.anything(), expect.anything());
+    });
+  });
+
+  describe('Control on a Mac', () => {
+    beforeEach(() => {
+      usePlatform('mac');
+    });
+
+    it('Control+A does not select more; Command+A does', () => {
+      const h = harness([ block('p1'), block('p2') ]);
+
+      h.select('p1');
+
+      expect(h.keys.dispatch(key({ key: 'a', code: 'KeyA', ctrlKey: true }))).toBe(false);
+      expect(h.modules.BlockSelection.selectNextStage).not.toHaveBeenCalled();
+
+      h.keys.dispatch(key({ key: 'a', code: 'KeyA', metaKey: true }));
+
+      expect(h.modules.BlockSelection.selectNextStage).toHaveBeenCalledTimes(1);
+    });
+
+    // Left to the page, Enter would add a block.
+    it('Control+Enter does nothing', () => {
+      const h = harness([ block('open', { toggle: 'true' }) ]);
+
+      h.select('open');
+      const event = key({ key: 'Enter', ctrlKey: true });
+
+      expect(h.keys.dispatch(event)).toBe(true);
+      expect(event.defaultPrevented).toBe(true);
+      expect(h.blocks[0].call).not.toHaveBeenCalled();
+    });
+
+    it('Control+Tab stays with the browser', () => {
+      const h = harness([ block('p1') ]);
+
+      h.select('p1');
+
+      expect(h.keys.dispatch(key({ key: 'Tab', ctrlKey: true }))).toBe(false);
+    });
+
+    it.each([
+      [ 'B', { metaKey: true }, 1 ],
+      [ 'B', { ctrlKey: true }, 0 ],
+      [ 'M', { ctrlKey: true }, 1 ],
+    ] as const)('%s with %o marks the selected text %i times', (letter, held, times) => {
+      const h = harness([ block('p1') ]);
+      const input = h.blocks[0].holder.querySelector('[contenteditable]');
+      const markTool = (shortcut: string): unknown => ({ shortcut, toolClass: { markSpec: { tag: 'strong', aliasTags: [] } } });
+
+      h.blocks[0].tool.inlineTools.set('bold', markTool('CMD+B'));
+      // A tool of somebody else that names Control.
+      h.blocks[0].tool.inlineTools.set('mine', markTool('CTRL+M'));
+      // jsdom has no isContentEditable.
+      Object.defineProperty(input, 'isContentEditable', { value: true });
+      h.blocks[0].holder.setAttribute('data-blok-element', '');
+      Object.assign(h.blocks[0], { inputs: [ input ] });
+      h.select('p1');
+      h.keys.dispatch(key({ key: letter.toLowerCase(), code: `Key${letter}`, ...held }));
+
+      expect(h.blocks[0].holder.querySelectorAll('strong')).toHaveLength(times);
     });
   });
 

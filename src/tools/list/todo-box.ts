@@ -13,6 +13,8 @@ export interface TodoBoxContext {
   readOnly: boolean;
   /** The editor has `people`: only then can a to-do be assigned. */
   people: boolean;
+  /** The host did not turn `dates` off. A due date that is set shows either way. */
+  dates: boolean;
 }
 
 // The box's size, the hover-only show and its fade live in src/styles/todo-box.css.
@@ -64,7 +66,7 @@ export const paintTodoBox = (box: HTMLElement, data: ListItemData, ctx: TodoBoxC
   if (!ctx.readOnly && ctx.people && assignees.length === 0) {
     parts.push(addButton('assignee', ctx.t(TODO_KEYS.addAssignee), IconUserCircle16));
   }
-  if (!ctx.readOnly && data.due === undefined) {
+  if (!ctx.readOnly && ctx.dates && data.due === undefined) {
     parts.push(addButton('due', ctx.t(TODO_KEYS.addDueDate), IconCalendar16));
   }
   if (assignees.length > 0) {

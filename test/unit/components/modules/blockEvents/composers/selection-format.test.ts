@@ -1,6 +1,7 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 
-import { toggleWholeTextMark, turnIntoTarget } from '../../../../../../src/components/modules/blockEvents/composers/selection-format';
+import { toggleWholeTextMark, turnIntoShortcut, turnIntoTarget } from '../../../../../../src/components/modules/blockEvents/composers/selection-format';
+import { usePlatform } from '../../../../helpers/platform';
 
 const host = (html: string): HTMLElement => {
   const element = document.createElement('div');
@@ -44,6 +45,26 @@ describe('selection-format', () => {
 
     it('has no target for other keys', () => {
       expect(turnIntoTarget('KeyA', 'paragraph')).toBeUndefined();
+    });
+  });
+
+  describe('turnIntoShortcut', () => {
+    const digit = (code: string, held: KeyboardEventInit): KeyboardEvent => new KeyboardEvent('keydown', { code, ...held });
+
+    it('on a Mac takes Command only', () => {
+      usePlatform('mac');
+
+      expect(turnIntoShortcut(digit('Digit1', { metaKey: true, altKey: true }), 'paragraph')).toEqual({ tool: 'header', data: { level: 1 } });
+      expect(turnIntoShortcut(digit('Digit5', { metaKey: true, shiftKey: true }), 'paragraph')).toEqual({ tool: 'list', data: { style: 'unordered' } });
+      expect(turnIntoShortcut(digit('Digit1', { ctrlKey: true, shiftKey: true }), 'paragraph')).toBeUndefined();
+      expect(turnIntoShortcut(digit('Digit5', { ctrlKey: true, shiftKey: true }), 'paragraph')).toBeUndefined();
+    });
+
+    it('on Windows keeps Ctrl+Shift', () => {
+      usePlatform('windows');
+
+      expect(turnIntoShortcut(digit('Digit1', { ctrlKey: true, shiftKey: true }), 'paragraph')).toEqual({ tool: 'header', data: { level: 1 } });
+      expect(turnIntoShortcut(digit('Digit5', { ctrlKey: true, shiftKey: true }), 'paragraph')).toEqual({ tool: 'list', data: { style: 'unordered' } });
     });
   });
 

@@ -39,7 +39,7 @@ import { watchLockedHeaderDrag } from './locked-header-drag';
 import { DatabaseTableFreezeDrag } from './database-table-freeze-drag';
 import { DatabaseTableRowDrag } from './database-table-row-drag';
 import type { TableRowDropResult } from './database-table-row-drag';
-import { offHover, onHover } from '../../components/utils/tooltip';
+import { onHover } from '../../components/utils/tooltip';
 import { prefersReducedMotion } from '../../components/utils/reduced-motion';
 import { propertyHint } from './property-hint';
 import { syncCommentBadge } from './database-comment-badge';
@@ -48,7 +48,7 @@ import { propertyTypeMeta } from './database-property-types';
 import type { PopoverDesktop } from '../../components/utils/popover';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
-import { editPointAnchor, editsAtPoint, pointerMenuPlacement } from './database-list-view';
+import { OPEN_BUTTON, editPointAnchor, editsAtPoint, pointerMenuPlacement } from './database-list-view';
 import { menuFrom, pointerFrom, type MovePickerFrom } from './database-move-picker';
 import { dbMenuWidthPx } from './database-menu-width';
 import {
@@ -140,17 +140,13 @@ export interface RowPeek {
   close: () => void;
 }
 
-/** OPEN reads CLOSE while its row is in the side peek (notion-spec-2 §25.3, notion-motion.md Round 58 §5). */
-export const paintOpenButton = (button: HTMLElement, peeked: boolean, i18n: Pick<I18n, 't'>): void => {
+/** OPEN reads CLOSE while its row is in the side peek (notion-spec-2 §25.3, notion-motion.md Round 58 §5). Its hint says how the page opens. */
+export const paintOpenButton = (button: HTMLElement, peeked: boolean, openPagesIn: OpenPagesIn, i18n: Pick<I18n, 't'>): void => {
   const label = button.lastElementChild;
 
   button.toggleAttribute('data-peeked', peeked);
   if (label !== null) label.textContent = i18n.t(peeked ? 'tools.database.close' : 'tools.database.tableOpen');
-  if (peeked) {
-    onHover(button, i18n.t('tools.database.closeSidePeek'), { placement: 'top' });
-  } else {
-    offHover(button);
-  }
+  onHover(button, i18n.t(peeked ? 'tools.database.closeSidePeek' : OPEN_BUTTON[openPagesIn].key), { placement: 'top' });
 };
 
 /** CLOSE closes the peek; OPEN opens the row. */
@@ -823,7 +819,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
 
   /** notion-spec-2 §25.3: OPEN reads CLOSE, with the hint "Close side peek" above it (62-close-hover.png), while its row is in the side peek. */
   private paintOpen(button: HTMLElement, rowId: string): void {
-    paintOpenButton(button, this.options.peek?.rowId() === rowId, this.options.i18n);
+    paintOpenButton(button, this.options.peek?.rowId() === rowId, this.options.view.openPagesIn ?? 'side', this.options.i18n);
   }
 
   /** The tool calls it when a row page opens in a peek. */
@@ -1039,7 +1035,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     more.setAttribute('data-blok-database-table-property-visibility', '');
     more.setAttribute('aria-label', label);
     more.innerHTML = IconDotsHorizontal20;
-    onHover(more, label);
+    onHover(more, label, { placement: 'top' });
 
     return more;
   }
@@ -1091,7 +1087,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       button.appendChild(info);
       cell.setAttribute('aria-description', property.description);
       // research/31 §1: the whole cell carries one hint, left edges aligned, 6px above.
-      onHover(cell, propertyHint(property.name, property.description), { placement: 'top', align: 'start', gap: 6, bare: true });
+      onHover(cell, propertyHint(property.name, property.description), { placement: 'top', align: 'start', bare: true });
     }
     if (property.type === 'button' && this.options.buttonError?.(property) === true) {
       const warning = document.createElement('span');
@@ -1104,7 +1100,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       warning.setAttribute('aria-label', label);
       warning.innerHTML = IconWarning20;
       button.appendChild(warning);
-      onHover(warning, label);
+      onHover(warning, label, { placement: 'top' });
     }
     if (this.options.autofill !== undefined && property.autofill !== undefined) {
       const sparkle = document.createElement('button');
@@ -1454,6 +1450,9 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     const fillHandle = cell.querySelector('[data-blok-database-table-fill-handle]');
 
     cell.replaceChildren(value);
+    value.querySelectorAll<HTMLElement>('[data-blok-database-option-pill]').forEach((pill) => {
+      onHover(pill, pill.textContent, { placement: 'top' });
+    });
     if (column.property.type === 'files') {
       value.querySelectorAll<HTMLElement>('[data-blok-database-file-chip]').forEach((chip) => {
         chip.prepend(fileChipIcon());
@@ -1539,7 +1538,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       button.setAttribute('data-blok-database-table-cell-action', action);
       button.setAttribute('aria-label', this.t(key));
       button.innerHTML = icon;
-      onHover(button, this.t(key));
+      onHover(button, this.t(key), { placement: 'top' });
       pill.appendChild(button);
     }
 
@@ -1603,7 +1602,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     run.id = `${cell.id}-autofill`;
     run.setAttribute('aria-label', this.t('tools.database.aiAutofillCell'));
     run.innerHTML = IconWand16;
-    onHover(run, this.t('tools.database.aiAutofillCell'));
+    onHover(run, this.t('tools.database.aiAutofillCell'), { placement: 'top' });
 
     return run;
   }
@@ -1725,7 +1724,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     count.setAttribute('data-blok-database-table-group-count', '');
     count.textContent = text;
     if (this.options.groupAggregateHint !== undefined) {
-      onHover(count, this.options.groupAggregateHint, { placement: 'top', gap: 6 });
+      onHover(count, this.options.groupAggregateHint, { placement: 'top' });
     }
 
     return count;

@@ -7,7 +7,7 @@ import { opensSubmenu, PageMenu, type PageMenuOptions, type PageMenuRow } from '
 
 /*
  * Notion's top bar, measured 2026-12-14. These are menus, not hints: USER chose
- * Notion's delays over the 300ms hint minimum.
+ * Notion's delays over the hint minimum.
  */
 /** A crumb's menu opens this long after the pointer reaches it. */
 export const CRUMB_OPEN_DELAY = 115;

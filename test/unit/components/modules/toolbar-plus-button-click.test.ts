@@ -21,6 +21,7 @@ vi.mock('../../../../src/components/selection/index', () => ({
 }));
 
 vi.mock('../../../../src/components/utils/tooltip', () => ({
+  PASSING_HINT_DELAY: 330,
   onHover: vi.fn(),
   hide: vi.fn(),
 }));

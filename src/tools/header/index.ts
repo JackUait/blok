@@ -33,7 +33,7 @@ import { PASTE_FILL_ATTR, readPasteFill } from '../../components/modules/paste/p
 import { normalizeHeadingAnchor } from '../../shared/heading-anchor';
 import { BODY_PLACEHOLDER_STYLES, TOGGLE_ATTR } from '../toggle/constants';
 import { buildArrow } from '../toggle/dom-builder';
-import { createArrowTooltip, isTitleToggleClick, updateArrowState, updateBodyPlaceholderVisibility, updateChildrenVisibility, updateToggleEmptyState } from '../toggle/toggle-lifecycle';
+import { isTitleToggleClick, updateArrowState, updateBodyPlaceholderVisibility, updateChildrenVisibility, updateToggleEmptyState } from '../toggle/toggle-lifecycle';
 import { handleHeaderToggleEnter, handleHeaderToggleBackspace } from './header-toggle-keyboard';
 import { renderHeadingPreview, renderToggleHeadingPreview } from './preview';
 import { overrideStatic } from '../../components/utils/override-static';
@@ -1026,7 +1026,7 @@ export class Header implements BlockTool {
    */
   private buildArrow(): HTMLElement {
     const textSizeClass = this.currentLevel.styles.match(/\btext-(?:xs|sm|base|lg|xl|\dxl)\b/)?.[0] ?? '';
-    const arrow = buildArrow(this._isOpen, () => this.toggleOpen(), { tooltip: createArrowTooltip() }, {
+    const arrow = buildArrow(this._isOpen, () => this.toggleOpen(), {}, {
       collapse: this.api.i18n.t('tools.toggle.ariaLabelCollapse'),
       expand: this.api.i18n.t('tools.toggle.ariaLabelExpand'),
     });

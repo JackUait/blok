@@ -652,7 +652,7 @@ const editor = new Blok(config);`,
       },
       {
         option: "collaboration",
-        type: "{ doc: string; user?: { name: string; color?: string }; offline?: boolean; offlineScope?: string }",
+        type: "{ doc: string; user?: { name: string; color?: string }; offline?: boolean; offlineScope?: string; socketFactory?: (url: string, protocols: string[]) => WebSocketLike }",
         default: "undefined",
         description:
           "Real-time multiplayer editing against the sync service `server` points at. Two editors opened on the same `doc` see each other's edits live.\n\n`doc` is the shared document id, and it becomes one path segment of the sync URL. It must therefore be a single path segment: no `/`, no encoded slash, no `.` or `..`. Anything else is refused at construction rather than failing at the door.\n\n`user` is the display identity the other people see. It is the name on their avatar, and the color of their cursor and of the small face parked in the margin beside the block they are in. It is also what the `user: { id }` option, which records edit attribution, gets named by.\n\nSet both and peers can read \"Last edited by <name>\" on the blocks you edited, because the id rides into the presence state alongside that name. The name is published to the room. `user.name` is not, so a host that sets only `user.name` names itself and nobody else.\n\nEveryone in the room also sees when you were last active, alongside where your cursor is. Set neither and you are present as an anonymous avatar with no id published at all.\n\n`color` is HEX only (`#rgb`, `#rrggbb`, with or without alpha). Anything else is replaced with a color from the built-in palette.\n\n`offline` keeps a copy of the document in that browser, so edits made while disconnected survive a reload. It is off by default, because it writes document content into browser storage, and it is dropped whenever the service resets the document.\n\nIt requires `offlineScope`, an opaque stable id for the signed-in account. Browser storage belongs to the browser rather than to a person, so without a partition the next person on a shared profile is handed the previous one's document.\n\nIt is never an authorization claim, because the server never sees it, and it is never the display identity. Do not derive it from anything that rotates: a new partition on every refresh strands every copy before it.\n\nIt requires `server`, and is mutually exclusive with `persistence`. The sync service owns the whole document round-trip, so a second load/save pair would give the document two owners. Both pairings are refused at construction.\n\nAbsent, it costs nothing: Blok opens no socket. Mount-only: changing it means recreating the editor.\n\n- React, Vue, Svelte and Solid take it as a `collaboration` prop.\n- Angular takes it as the `[collaboration]` input.\n\nConnection state and the people present arrive on the `collaboration:status` event.",
@@ -733,6 +733,13 @@ const editor = new Blok(config);`,
         default: "undefined",
         description:
           "The people \"@\" can mention in text, as in Notion. It is `{ list(), me?(), open?(id) }`.\n\n- `list` returns everyone the menu may offer, as `{ id, name, avatarUrl?, email?, role?, guest?, timeZone? }`. Blok asks once per editor and matches the typed text against the name and the email.\n- The \"@\" menu shows a People section after the dates. Your own row reads \"(You)\": the id comes from `me`, or `user.id` without it. A `guest` gets a Guest badge.\n- A picked person becomes a chip, saved as `<span data-blok-person=\"id\">@Name</span>`. It shows the name `list` gives now, and copies and exports as `@Name`.\n- Hovering the chip shows a profile card with the avatar, `role` and the local time in `timeZone`. Someone else's card has an Email button when `email` is set.\n- A click on the chip calls `open(id)`. Open the person's profile there.\n\nThe same object fits the database's `people` option.",
+      },
+      {
+        option: "dates",
+        type: "boolean",
+        default: "true",
+        description:
+          "Whether \"@\" offers dates and a to-do offers \"Add due date\". Set `false` when your app has its own dates. Dates already in the document still show, save and open their picker.",
       },
       {
         option: "notifierPosition",

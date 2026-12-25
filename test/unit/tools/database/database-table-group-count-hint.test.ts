@@ -61,7 +61,7 @@ describe('table group count hint', () => {
   it('names Count all above the count', () => {
     const { el } = buildDatabase(seed(), 'db', data());
 
-    expect(hintOf(el)).toEqual(['tools.database.calcCountAll', { placement: 'top', gap: 6 }]);
+    expect(hintOf(el)).toEqual(['tools.database.calcCountAll', { placement: 'top' }]);
   });
 
   it('names a property calculation and its property', () => {

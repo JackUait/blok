@@ -191,6 +191,21 @@ describe('PageReferenceTrigger', () => {
     expect(trigger.opened).toBe(false);
   });
 
+  it('keeps the open menu and follows the query while a keyboard composes it', async () => {
+    const { block, search, trigger } = setup('@');
+
+    current = trigger;
+    await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+    expect(trigger.opened).toBe(true);
+
+    (block.currentInput as HTMLElement).textContent = '@ro';
+    setCaret(block, 3);
+    await trigger.handleInput(inputEvent(block.currentInput as HTMLElement, true));
+
+    expect(trigger.opened).toBe(true);
+    expect(search).toHaveBeenLastCalledWith('ro');
+  });
+
   it.each(['a', 'code'])('does not open inside an existing %s span', async (tag) => {
     const { block, search, trigger } = setup('@road');
 
@@ -282,6 +297,28 @@ describe('PageReferenceTrigger', () => {
 
       expect(trigger.opened).toBe(true);
       expect(Array.from(document.querySelectorAll('[role="option"]')).map((row) => row.textContent)).toEqual(['Today']);
+    });
+
+    it('offers no dates when the host turned them off, and still finds pages', async () => {
+      const { block, modules, search } = setup('See @tod');
+      const trigger = new PageReferenceTrigger({ ...modules, DateMentions: { enabled: false } } as unknown as BlokModules);
+
+      current = trigger;
+      search.mockResolvedValue([{ pageId: 'p1', title: 'Todos' }]);
+      await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+
+      expect(document.querySelector('[data-blok-page-picker-section="date"]')).toBeNull();
+      expect(Array.from(document.querySelectorAll('[role="option"]')).map((row) => row.textContent)).toContain('Todos');
+    });
+
+    it('stays closed for "@today" with dates off and no page search', async () => {
+      const { block, modules } = setup('@today');
+      const trigger = new PageReferenceTrigger({ ...modules, DateMentions: { enabled: false }, Tools: { blockTools: new Map() } } as unknown as BlokModules);
+
+      current = trigger;
+      await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+
+      expect(trigger.opened).toBe(false);
     });
   });
 

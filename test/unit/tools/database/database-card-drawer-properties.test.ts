@@ -663,15 +663,21 @@ describe('DatabaseCardDrawer — option pill hints', () => {
     expect(shownHint()).toEqual({ text: name, placement: 'top', top: '355px' });
   });
 
-  it('focus alone shows no pill hint', () => {
+  it('a press on a pill shows no hint, focus by a key shows it at once', () => {
     const options = createOptions({ schema: PILL_SCHEMA });
 
     createDrawer(options).open(PILL_ROW);
     const pill = pillsOf(options, 'prop-select')[0];
 
+    pill.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     pill.dispatchEvent(new FocusEvent('focus'));
     vi.advanceTimersByTime(HINT_DELAY * 2);
     expect(shownHint()).toBeNull();
+
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    pill.dispatchEvent(new FocusEvent('focus'));
+    vi.advanceTimersByTime(0);
+    expect(shownHint()?.text).toBe('Red');
   });
 
   // Notion was measured on Select and Multi-select only.

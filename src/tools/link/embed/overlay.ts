@@ -130,7 +130,7 @@ function appendOpenOriginal(root: HTMLElement, opts: EmbedOverlayOptions): void 
   anchor.setAttribute('aria-label', label);
   // Without it, the editor's link card (URL, copy, Edit) opens on this button.
   anchor.setAttribute(DATA_ATTR.linkOwner, '');
-  tooltipOnHover(anchor, label);
+  tooltipOnHover(anchor, label, { placement: 'top' });
   anchor.innerHTML = IconLinkExternal16;
   anchor.addEventListener('click', (event) => event.stopPropagation());
   root.appendChild(anchor);

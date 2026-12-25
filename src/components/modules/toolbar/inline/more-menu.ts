@@ -3,7 +3,7 @@ import { INLINE_TOOL_MORE_MENU } from '../../../../shared/inline-tool-order';
 import { PopoverItemType } from '../../../utils/popover';
 
 interface MoreMenuOptions {
-  /** Hover hint of the ⋯ button */
+  /** Name of the ⋯ button for screen readers */
   title: string;
   /** Icon of the ⋯ button */
   icon: string;
@@ -51,7 +51,7 @@ const toRows = (item: PopoverItemDefaultParams): PopoverItemDefaultParams[] => {
  * inline toolbar grid into one ⋯ button. The ⋯ button is the last tool, before
  * the Ask AI row. Custom tools and Hint stay in the grid.
  * @param items - the toolbar's popover items, after the replacesToolbar swap
- * @param options - the ⋯ button's hint and icon
+ * @param options - the ⋯ button's name and icon
  */
 export const groupIntoMoreMenu = (items: PopoverItemParams[], options: MoreMenuOptions): PopoverItemParams[] => {
   const moved = items.filter((item): item is PopoverItemDefaultParams =>
@@ -70,7 +70,7 @@ export const groupIntoMoreMenu = (items: PopoverItemParams[], options: MoreMenuO
     type: PopoverItemType.Default,
     name: 'more',
     icon: options.icon,
-    hint: { title: options.title },
+    ariaLabel: options.title,
     isActive: () => rows.some(isOn),
     children: {
       hideChevron: true,

@@ -10,6 +10,7 @@ import type { MarkupPanelState } from '../../../../../src/tools/image/darkroom/m
 import { MARKUP_SIZES } from '../../../../../src/tools/image/markup/model';
 import type * as Freehand from '../../../../../src/tools/image/markup/freehand';
 import { fakeFrameClock } from '../../../helpers/fake-frame-clock';
+import { usePlatform } from '../../../helpers/platform';
 
 const outlineCalls = vi.hoisted(() => ({ sizes: [] as number[] }));
 
@@ -550,6 +551,23 @@ describe('createMarkupEditor', () => {
       expect(editor.isEditingText()).toBe(false);
     });
 
+    it('on a Mac Control+Enter does not commit', () => {
+      usePlatform('mac');
+      const { layer, editor, onCommit } = setup();
+
+      editor.setState({ ...BASE, tool: 'text' });
+      fire(layer, 'pointerdown', 350, 175);
+      fire(layer, 'pointerup', 350, 175);
+      type('Done');
+      const ta = textarea();
+
+      if (!ta) throw new Error('no editor');
+      key(ta, 'Enter', { ctrlKey: true });
+
+      expect(onCommit).not.toHaveBeenCalled();
+      expect(editor.isEditingText()).toBe(true);
+    });
+
     it('a click away commits the text instead of placing another', () => {
       const { layer, editor, onCommit } = setup();
 
@@ -1033,6 +1051,26 @@ describe('createMarkupEditor', () => {
       expect(list).toHaveLength(5);
       expect(list.slice(3).map((m) => m.type)).toStrictEqual(['rect', 'rect']);
       expect(boxes(stage)).toHaveLength(2);
+    });
+
+    it('on a Mac Control+D duplicates nothing', () => {
+      usePlatform('mac');
+      const { layer, stage, onCommit } = selectTool();
+
+      click(layer, 200, 150);
+      key(stage, 'd', { ctrlKey: true });
+
+      expect(onCommit).not.toHaveBeenCalled();
+    });
+
+    // P is the pen's key.
+    it('on a Mac Control+P picks no tool', () => {
+      usePlatform('mac');
+      const { stage, onStateChange } = selectTool();
+
+      key(stage, 'p', { ctrlKey: true });
+
+      expect(onStateChange).not.toHaveBeenCalled();
     });
 
     it('one Escape clears the whole selection, the next goes on', () => {

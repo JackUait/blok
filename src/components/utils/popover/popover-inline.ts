@@ -103,7 +103,6 @@ export class PopoverInline extends PopoverDesktop {
           wrapperTag: 'button',
           hint: {
             position: 'top',
-            alignment: 'center',
             enabled: isHintEnabled,
           },
           /**
@@ -118,7 +117,6 @@ export class PopoverInline extends PopoverDesktop {
         [PopoverItemType.Html]: {
           hint: {
             position: 'top',
-            alignment: 'center',
             enabled: isHintEnabled,
           },
           isInline: true,

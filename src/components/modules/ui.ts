@@ -39,6 +39,7 @@ import { ToggleShortcuts } from '../../tools/toggle/toggle-shortcuts';
 import { ANNOTATION_ATTR } from '../../shared/annotation-mark';
 import { EQUATION_SOURCE_ATTR } from '../../shared/equation-mark';
 import { watchBlockNeighbors } from '../utils/block-neighbors';
+import { setupSlices, type SliceTask } from '../utils/slices';
 
 /**
  * Classes that hide an empty, focused block's placeholder while the toolbox is open.
@@ -114,6 +115,8 @@ export class UI extends Module<UINodes> {
   private selectionController: SelectionController | null = null;
   private blockHoverController: BlockHoverController | null = null;
   private toggleShortcuts: ToggleShortcuts | null = null;
+
+  private lateRebind: SliceTask | null = null;
 
   /**
    * Hoverable card shown when the pointer rests on a link while editing —
@@ -360,6 +363,9 @@ export class UI extends Module<UINodes> {
    * @param {boolean} readOnlyEnabled - "read only" state
    */
   public toggleReadOnly(readOnlyEnabled: boolean): void {
+    // A rebind still queued for editing must not run in read-only mode.
+    this.lateRebind?.cancel();
+
     /**
      * Expose the read-only state in the DOM as a public styling hook.
      */
@@ -431,22 +437,14 @@ export class UI extends Module<UINodes> {
      */
     this.updateBlocksContentEditable(true);
 
-    const idleCallback = window.requestIdleCallback;
-
-    if (typeof idleCallback !== 'function') {
-      return;
-    }
-
     /**
      * Re-bind on idle to preserve historical behavior when additional nodes appear later.
      */
-    idleCallback(() => {
+    this.lateRebind = setupSlices.add(() => {
       // destroy() can come first: listeners bound after it are never removed.
       if (!this.isDestroyed) {
         bindListeners();
       }
-    }, {
-      timeout: 2000,
     });
   }
 

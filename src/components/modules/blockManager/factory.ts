@@ -155,9 +155,7 @@ export class BlockFactory {
     if (bindEventsImmediately) {
       this.bindBlockEvents(block);
     } else {
-      window.requestIdleCallback(() => {
-        this.bindBlockEvents(block);
-      }, { timeout: 2000 });
+      block.whenSetUp(() => this.bindBlockEvents(block));
     }
 
     return block;

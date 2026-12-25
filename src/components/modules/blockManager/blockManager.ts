@@ -54,7 +54,8 @@ import { captureDataKeySnapshot, type DataKeySnapshot } from '../yjs/document-st
 import { agentAttribution, type Attribution } from '../../../shared/agent/attribution';
 import { REPARENT_IN_PLACE } from '../../utils/index-move-neighbours';
 import { announce } from '../../utils/announcer';
-import { indexIn } from '../../utils/block-structure';
+import { blockOfHolder, indexIn } from '../../utils/block-structure';
+import { setupSlices } from '../../utils/slices';
 import { SelectionTree } from '../../utils/selection-tree';
 import { planSelectionMove } from '../blockEvents/composers/selection-move';
 
@@ -579,6 +580,16 @@ export class BlockManager extends Module {
       eventsDispatcher: this.eventsDispatcher,
       getBlockIndex: (block) => this.repository.getBlockIndex(block),
       onBlockMutated: this.blockDidMutated.bind(this),
+      finishSetupAt: (event: Event) => {
+        if (!setupSlices.pending) {
+          return;
+        }
+        event.composedPath().forEach((node) => {
+          if (node instanceof Element) {
+            blockOfHolder(node)?.finishSetup();
+          }
+        });
+      },
       shouldHandleEvent: (event: Event) => {
         const target = event.target;
 
@@ -766,6 +777,8 @@ export class BlockManager extends Module {
     if (!readOnlyEnabled) {
       this.eventBinder.enableBindings(this.blocks);
     } else {
+      // Late setup after this would bind the keys again.
+      this.blocks.forEach((block) => block.finishSetup());
       this.eventBinder.disableBindings();
     }
   }

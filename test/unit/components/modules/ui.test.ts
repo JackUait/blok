@@ -813,6 +813,24 @@ describe("UI module", () => {
       expect(bindSpy).toHaveBeenCalledTimes(1);
     });
 
+    it("does not bind the editing listeners again after a switch to read-only", () => {
+      const { ui } = createUI();
+      const bindSpy = vi.spyOn(
+        ui as unknown as { bindReadOnlySensitiveListeners: () => void },
+        "bindReadOnlySensitiveListeners",
+      );
+      const held: Array<() => void> = [];
+
+      (window as { requestIdleCallback: unknown }).requestIdleCallback = (callback: () => void): number => held.push(callback);
+
+      ui.toggleReadOnly(false);
+      ui.toggleReadOnly(true);
+      bindSpy.mockClear();
+      held.forEach((callback) => callback());
+
+      expect(bindSpy).not.toHaveBeenCalled();
+    });
+
     it("collapses bottom zone min-height in read-only mode and restores it when editing", () => {
       const { ui } = createUI({ configOverrides: { minHeight: 120 } });
       const bottomZone = (ui as { nodes: UI["nodes"] }).nodes.bottomZone;

@@ -16,6 +16,7 @@ import { migrateMarkColors } from '../utils/color-migration';
 import { migrateBlocks } from '../migration/block-migrations';
 import { richTextInputToHtml } from '../utils/rich-text-input';
 import { applyLinkConfig } from '../utils/apply-link-config';
+import { setupSlices } from '../utils/slices';
 import { DATA_ATTR } from '../constants';
 import { composeStubData, resolveBlockTool } from '../utils/stub-tool';
 import { BlocksRendered } from '../events';
@@ -207,6 +208,8 @@ export class Renderer extends Module {
        * Wait till browser will render inserted Blocks and resolve a promise
        */
       window.requestIdleCallback(() => {
+        // Toolbars and block listeners must be there when isReady resolves.
+        setupSlices.finishNow();
         wrapper.setAttribute(DATA_ATTR.rendered, '');
         this.eventsDispatcher.emit(BlocksRendered, { count: renderedCount });
         this.config.onAfterRender?.(this.Blok.API.methods);

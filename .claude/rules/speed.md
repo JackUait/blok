@@ -30,6 +30,16 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - A big table counts as a heavy document too: 2,000 cells are 2,000 blocks.
 - A new action a user can do gets a row there. Never raise a budget to get green: find the walk first.
 
+**One solution, many users (USER, 2026-12-26).** A speed fix is a shared part, never a trick inside one feature. Look for an existing part first and extend it. A new part gets its second user in the same change, or a line here that names who must move to it. Shared parts today:
+
+- `block-structure.ts`: order, children and parents of blocks without a walk.
+- `blocks-between.ts`: blocks at a height. For anything that follows the pointer.
+- `page-selection.ts`: read or hold the browser selection without a layout.
+- `selected-blocks.ts`: change which blocks are selected.
+- `near-viewport.ts`: start something when it comes near the screen. For every picture, player and preview.
+- `src/shared/large-arrays.ts`: append, insert, replace, smallest, largest. For any list that grows with the document: `push(...items)` throws past about 100,000 items.
+- `events/ChangeBatch.ts`: redraw once for many changes. `asChangeBatch` around the writes, the event in what redraws.
+
 **In the editor**
 
 - Never write to the DOM of a block that does not change. Chrome reports an equal attribute or class write as a change, and Blok then routes it. Compare first. Select through `selectOnly`.

@@ -159,7 +159,7 @@ export function createSolidBlock<Data = BlockToolData, Config = Record<string, u
         hostEl: host,
         component: spec.component,
         viewComponent: spec.viewComponent,
-        props: this.buildProps(),
+        ...this.buildProps(),
         toolName: this.toolName,
         scope: {
           block: this.blockApi,
@@ -268,19 +268,22 @@ export function createSolidBlock<Data = BlockToolData, Config = Record<string, u
       this.cancelPendingDispatch();
     }
 
-    private buildProps(): Record<string, unknown> {
-      const props: SolidBlockRenderProps<Data, Config> = {
+    private buildProps(): { props: Record<string, unknown>; fixed: Record<string, unknown> } {
+      type Live = 'data' | 'readOnly' | 'config';
+      const props: Pick<SolidBlockRenderProps<Data, Config>, Live> = {
         data: this.mirror,
+        readOnly: this.readOnly,
+        config: this.toolConfig,
+      };
+      const fixed: Omit<SolidBlockRenderProps<Data, Config>, Live> = {
         commit: this.commit,
         block: this.blockApi,
         api: this.api,
-        readOnly: this.readOnly,
-        config: this.toolConfig,
         BlockChildren,
         toolbarAnchorRef: this.toolbarAnchorRef,
       };
 
-      return { ...props };
+      return { props: { ...props }, fixed: { ...fixed } };
     }
 
     private toolContext(): ToolContext {

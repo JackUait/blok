@@ -110,7 +110,7 @@ export const ContainerBlock = (props: SolidBlockRenderProps<ContainerData, Conta
     ]),
     solid.memo(() =>
       isOpen()
-        ? solid.component(solid.untrack(() => props.BlockChildren), {
+        ? solid.component(props.BlockChildren, {
             childAttributes: (child: BlockAPI, index: number) => ({
               'data-step-index': String(index),
               'data-local': local.get(),

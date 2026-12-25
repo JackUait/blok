@@ -27,6 +27,8 @@ export interface BlockEntryOptions {
   viewComponent?: EntryComponent;
   /** Name every prop here, also one with no value yet: a component cannot follow a prop that is added later. */
   props: Record<string, unknown>;
+  /** Props that never change. They are plain values: Solid 2 warns about a signal read in the body of a component. */
+  fixed?: Record<string, unknown>;
   /** The name the tool is registered under, for live config. */
   toolName?: string;
   /** Null for anything that is not a block: an inline tool, a toolbox title. */
@@ -45,7 +47,7 @@ export class BlockEntry {
   public readonly viewComponent: EntryComponent | undefined;
   public readonly toolName: string | undefined;
   public readonly scope: BlockScope | null;
-  /** Getters, one signal each: a change of `readOnly` does not run again what reads `data`. */
+  /** Getters over a signal each, and the fixed ones as values: a change of `readOnly` does not run again what reads `data`. */
   public readonly props: Record<string, unknown> = {};
   public readonly viewProps: Record<string, unknown> = {};
 
@@ -64,6 +66,7 @@ export class BlockEntry {
     this.toolName = options.toolName;
     this.scope = options.scope ?? null;
     this.onMounted = options.onMounted;
+    Object.entries(options.fixed ?? {}).forEach(([key, value]) => this.expose(key, { enumerable: true, value }));
     this.patch(options.props);
   }
 
@@ -158,15 +161,13 @@ export class BlockEntry {
   private renew(keys: string[]): void {
     keys.forEach((key) => {
       if (!this.cells.has(key)) {
-        this.expose(key);
+        this.expose(key, { enumerable: true, get: () => this.cells.get(key)?.get() });
       }
       this.cells.set(key, solid.cell(this.latest[key]));
     });
   }
 
-  private expose(key: string): void {
-    const descriptor = { enumerable: true, get: () => this.cells.get(key)?.get() };
-
+  private expose(key: string, descriptor: PropertyDescriptor): void {
     Object.defineProperty(this.props, key, descriptor);
     if (!NOT_IN_VIEW.includes(key)) {
       Object.defineProperty(this.viewProps, key, descriptor);

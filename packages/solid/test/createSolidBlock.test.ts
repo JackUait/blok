@@ -74,6 +74,24 @@ describe('createSolidBlock', () => {
   });
 
   describe('drawing and data', () => {
+    // JSX reads `<props.BlockChildren />` in the body, and Solid 2 warns there about a value that can change.
+    it('lets the body of a component read what never changes', () => {
+      const Fixed = (props: SolidBlockRenderProps<CounterData>): unknown => {
+        const found = [props.block.id, typeof props.api, typeof props.commit, typeof props.toolbarAnchorRef].join(' ');
+
+        return [
+          el('i', {}, () => found),
+          solid.component(props.BlockChildren, {}),
+        ];
+      };
+      const FixedBlock = createSolidBlock<CounterData>({ ...counterSpec, component: Fixed });
+      const host = place(new FixedBlock(editor.options({ id: 'fixed' })));
+
+      // The afterEach of setup.ts fails on a warning of Solid.
+      expect(pick(host, 'i').textContent).toBe('fixed object function function');
+      expect(host.querySelector('[data-blok-nested-blocks]')).not.toBeNull();
+    });
+
     it('draws the component at once, in a mutation-free host, with the defaults and the host context', () => {
       const host = place(new Counter(editor.options({ data: { count: 3 } })));
 

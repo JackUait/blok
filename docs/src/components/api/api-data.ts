@@ -4731,7 +4731,7 @@ bootstrapApplication(AppComponent, {
         type: "(saved: SavedWithKey) => void",
         default: "—",
         description:
-          "Tells you which document a save belongs to. Use it when one editor component switches between documents: the last save of the old document can arrive after the switch.\n\nIt fires with every save and gets `{ data, recreateKey }`. The key is that of the editor that saved.\n- React: `onSaveWithKey`. `recreateKey` is the `deps` array, or `undefined` without `deps`.\n- Vue: `@save-with-key`. `useBlok` takes it as `onSaveWithKey`.\n- Angular: `(saveWithKey)`, on `<blok-editor>` and `[blokContent]`.\n\n`onSave` does not change. You need only one of the two.",
+          "Tells you which document a save belongs to. Use it when one editor component switches between documents: the last save of the old document can arrive after the switch.\n\nIt fires with every save and gets `{ data, recreateKey }`. The key is that of the editor that saved.\n- React: `onSaveWithKey`. `recreateKey` is the `deps` array, or `undefined` without `deps`.\n- Vue: `@save-with-key`. `useBlok` takes it as `onSaveWithKey`.\n- Svelte: not needed. `onSave` gets `{ recreateKey }` as its third argument.\n- Angular: `(saveWithKey)`, on `<blok-editor>` and `[blokContent]`.\n\n`onSave` does not change. You need only one of the two.",
       },
       {
         option: "onChange",

@@ -22,6 +22,19 @@ export interface ContentState {
   chain: Promise<void>;
 }
 
+/** What core uses for an option that has no value. */
+export const CORE_DEFAULTS = {
+  hideToolbar: false,
+  toolbarPosition: 'left',
+  theme: 'auto',
+  contrast: 'auto',
+  width: 'narrow',
+} as const satisfies Partial<UseBlokConfig>;
+
+export type ResettableOption = keyof typeof CORE_DEFAULTS;
+
+export const RESETTABLE_OPTIONS = Object.keys(CORE_DEFAULTS) as ResettableOption[];
+
 /**
  * Everything the adapter remembers about one editor. A recreated editor starts
  * with a new one: state shared between editors made the new one skip real data.
@@ -42,7 +55,8 @@ export interface Session {
   i18n: UseBlokConfig['i18n'];
   inlineToolbar: UseBlokConfig['inlineToolbar'];
   hidesControls: boolean;
-  hideToolbarSet: boolean;
+  /** The options with a default in core that have a value now. */
+  readonly sentOptions: Set<ResettableOption>;
   readonly toolboxes: Map<string, unknown>;
   readonly toolConfigs: Map<string, Record<string, unknown>>;
 }

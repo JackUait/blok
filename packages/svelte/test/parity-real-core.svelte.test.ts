@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { OutputData } from '@/types';
 import type { CreateSvelteBlockSpec } from '../src/block-types.js';
 import type { BlokEditorProps } from '../src/types.js';
+import { Database, DatabaseRow } from '../../../src/tools';
 import { Paragraph } from '../../../src/tools/paragraph';
 import { createSvelteBlock } from '../src/createSvelteBlock.js';
 import { BlocksProbe, BlokEditor, ListBlock, ViewBlock, type ListData } from './fixtures/components.js';
@@ -14,7 +15,12 @@ const List = createSvelteBlock<ListData>({
   viewComponent: ViewBlock as unknown as CreateSvelteBlockSpec<ListData>['viewComponent'],
   validate: (_context, data) => data.rows.length > 0,
 });
-const tools: BlokEditorProps['tools'] = { paragraph: Paragraph, rows: List };
+const tools: BlokEditorProps['tools'] = {
+  paragraph: Paragraph,
+  rows: List,
+  database: Database,
+  'database-row': DatabaseRow,
+};
 
 const start = async (data: OutputData) => {
   const view = renderComponent(BlokEditor, { tools, data });
@@ -50,6 +56,25 @@ describe('useBlocks writes with $state values', () => {
 
     expect(saved.blocks[0].data).toEqual({ rows: [{ name: 'one' }, { name: 'two' }] });
     expect(() => structuredClone(saved)).not.toThrow();
+  }, 30_000);
+
+  it('saves a database made of $state values', async () => {
+    const { editor, blocks } = await start({ blocks: [{ id: 'p', type: 'paragraph', data: { text: 'p' } }] });
+    const data = $state({
+      title: 'Tasks',
+      schema: [{ id: 't', name: 'Name', type: 'title', position: 'a0' }],
+      views: [{ id: 'v', name: 'Table', type: 'table', position: 'a0', sorts: [], filters: [], visibleProperties: ['t'] }],
+      activeViewId: 'v',
+    });
+
+    blocks.insert({ id: 'db', type: 'database', data });
+    data.title = 'changed later';
+    await settle();
+
+    const saved = await editor.save();
+
+    expect(() => structuredClone(saved)).not.toThrow();
+    expect(saved.blocks.find(({ id }) => id === 'db')?.data).toMatchObject({ title: 'Tasks', schema: [{ id: 't', name: 'Name' }] });
   }, 30_000);
 
   it('keeps a later edit of the host out of what it inserted', async () => {

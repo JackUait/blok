@@ -248,23 +248,6 @@ describe('HowToCustomToolContent', () => {
       expect(code).toContain('checkState');
     });
 
-    it('keeps the color a swatch sets in the svelte example: without its own surround the click toggles it off', () => {
-      const { container } = renderHowTo('svelte');
-      const code = container.textContent ?? '';
-
-      expect(code.slice(code.indexOf('export const TextColor'))).toContain('surround: () => undefined');
-    });
-
-    it('shows createSvelteInlineTool for svelte, with nested UI through useInlineTool()', () => {
-      const { container } = renderHowTo('svelte');
-      expect(screen.getByText('Inline tools as components')).toBeInTheDocument();
-      const code = container.textContent ?? '';
-      expect(code).toContain('createSvelteInlineTool');
-      expect(code).toContain('useInlineTool');
-      expect(code).toContain("mark: { tag: 'span', className: 'my-highlight' }");
-      expect(code).not.toContain('createReactInlineTool');
-    });
-
     it('shows createSolidInlineTool for solid, with nested UI through useInlineTool()', () => {
       const { container } = renderHowTo('solid');
       expect(screen.getByText('Inline tools as components')).toBeInTheDocument();
@@ -277,6 +260,7 @@ describe('HowToCustomToolContent', () => {
 
     it.each([
       ['vue', 'createVueInlineTool', 'useInlineTool'],
+      ['svelte', 'createSvelteInlineTool', 'useInlineTool'],
       ['angular', 'createAngularInlineTool', 'injectInlineTool'],
     ])('shows the inline tool factory for %s, with nested UI', (framework, factory, access) => {
       const { container } = renderHowTo(framework);

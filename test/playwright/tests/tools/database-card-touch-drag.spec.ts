@@ -23,12 +23,19 @@ test('a held card moves to the next column, and the block that holds the board s
   await finger.move({ x: 370, y: from.y });
   await expect.poll(async () => (await column(page, 'o-bed').boundingBox())?.x ?? 999).toBeLessThan(150);
   await finger.move({ x: 220, y: from.y });
-  // The board may have scrolled past the next column by now.
-  const under = await page.locator('[data-blok-database-column]').evaluateAll((columns) => columns
-    .find((one) => one.closest('[data-blok-testid="drag-preview"]') === null && one.getBoundingClientRect().left <= 220 && one.getBoundingClientRect().right > 220)
-    ?.getAttribute('data-option-id') ?? '');
+  // The board may have scrolled past the next column by now, or stopped with a gap under the finger.
+  const near = await page.locator('[data-blok-database-column]').evaluateAll((columns) => columns
+    .filter((one) => one.closest('[data-blok-testid="drag-preview"]') === null)
+    .map((one) => {
+      const { left, right } = one.getBoundingClientRect();
+
+      return { option: one.getAttribute('data-option-id') ?? '', x: Math.min(Math.max(220, left + 10), right - 10) };
+    })
+    .sort((one, other) => Math.abs(one.x - 220) - Math.abs(other.x - 220))[0]);
+  const under = near.option;
 
   expect(['o-bed', 'o-pick']).toContain(under);
+  await finger.move({ x: near.x, y: from.y });
   await expect(page.locator('[data-blok-interface=blok]')).not.toHaveAttribute('data-blok-dragging', 'true');
   await finger.up();
 

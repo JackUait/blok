@@ -135,7 +135,8 @@ type liveRoom struct {
 	lastActivitySentAt time.Time
 
 	// held is doc as exported last; nil once doc changed.
-	held *heldDocument
+	held   *heldDocument
+	export roomExport
 
 	// session is the lineage appends are stamped with: set when a sync
 	// completes, dropped when that lineage is quarantined.

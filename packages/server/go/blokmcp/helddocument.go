@@ -32,6 +32,8 @@ type heldDocument struct {
 	history *documentHistory
 	// blocks is the document read once, for a live room's steps.
 	blocks []exportedBlock
+	// page is a live room's title, icon and cover, as one object.
+	page json.RawMessage
 }
 
 // exportedBlocks reads the document's blocks the first time only. Nothing may

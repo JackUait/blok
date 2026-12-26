@@ -13,7 +13,6 @@ import (
 
 	"github.com/JackUait/blok/packages/server/go/v3/internal/agentbridge"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/convert"
-	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/docendpoint"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/yjs"
 )
 
@@ -229,15 +228,11 @@ func (l *liveSession) notSaved() []int {
 // revision it reports. Call with mu held.
 func (l *liveSession) exportLocked(ctx context.Context) (*heldDocument, map[string]string, error) {
 	if l.room.held == nil {
-		exported, err := l.room.converter.Export(ctx, l.room.doc)
+		held, err := l.room.export.export(ctx, l.room.converter, l.room.doc)
 		if err != nil {
 			return nil, nil, err
 		}
-		written, err := docendpoint.Serialize(exported)
-		if err != nil {
-			return nil, nil, err
-		}
-		l.room.held = &heldDocument{key: newDocumentKey(), document: written}
+		l.room.held = held
 	}
 	revision := map[string]string{"now": fmt.Sprintf("l%d", l.room.count), "afterWrite": fmt.Sprintf("l%d", l.room.count+1)}
 	return l.room.held, revision, nil
@@ -531,7 +526,7 @@ func (l *liveSession) execute(ctx context.Context, call *callContext, batch json
 			room.flushAppendsLocked()
 			return nil, err
 		}
-		after.keptAs(nextKey, out.Document)
+		room.export.keptAs(after, nextKey, out.Document)
 		// A comment is no undo step, so it leaves the history marks alone,
 		// as Node's executor does.
 		if !comments {

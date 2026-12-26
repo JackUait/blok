@@ -480,7 +480,7 @@ func (l *liveSession) historyBatch(ctx context.Context, call *callContext, batch
 		return answer(result)
 	}
 	if approved.key != "" && l.room.held != nil {
-		l.room.held.keptAs(approved.key, approved.document)
+		l.room.export.keptAs(l.room.held, approved.key, approved.document)
 	}
 	if name == "history.undo" {
 		l.marksFuture = append(l.marksFuture, popMark(&l.marksPast))

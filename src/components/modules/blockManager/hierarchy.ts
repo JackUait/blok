@@ -7,7 +7,7 @@ import type { Block } from '../../block';
 import { DATA_ATTR } from '../../constants/data-attributes';
 import { logLabeled } from '../../utils';
 import { CHILD_SLOT_SELECTOR, SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
-import { indexIn, knownChildren, noteParentWrite } from '../../utils/block-structure';
+import { indexIn, knownChildren, noteParentWrite, structureStamp } from '../../utils/block-structure';
 import { homeSlotElement, resolveHomeSlot } from '../../utils/home-slot';
 import { findOwn } from '../../utils/own-element';
 import { childrenInTreeOrder, dfsOrder, flatIndexForPlacement, isRunInPlace, placementImpliedByFlat } from '../../utils/tree-order';
@@ -47,11 +47,47 @@ const SLOT_DEPTH_PROPERTY = '--_blok-slot-depth';
 /** Up to this many children are looked up one by one. */
 const FEW_CHILDREN = 64;
 
-/** Whether `ids` names `id` once, right after `afterId` (null = first). */
-const isListedAfter = (ids: readonly string[], id: string, afterId: string | null): boolean => {
-  const at = ids.indexOf(id);
+/** -1 for an id named more than once. */
+type IdPlaces = ReadonlyMap<string, number>;
 
-  return at !== -1 && (at === 0 ? afterId === null : ids[at - 1] === afterId) && ids.lastIndexOf(id) === at;
+const placesOf = (ids: readonly string[]): IdPlaces => {
+  const places = new Map<string, number>();
+
+  ids.forEach((id, at) => places.set(id, places.has(id) ? -1 : at));
+
+  return places;
+};
+
+/** Long lists of children asked about since `stamp`. Opening a table asks about the same one for every cell. */
+const longLists = new WeakMap<readonly string[], { stamp: number; length: number; places: IdPlaces | null }>();
+
+/** The index of `id` in `ids` when it is there exactly once, else -1. */
+const onlyPlaceOf = (ids: readonly string[], id: string, stamp: number | null): number => {
+  const known = longLists.get(ids);
+
+  // Made on the second question: for a single one a search costs less.
+  if (known !== undefined && known.stamp === stamp && known.length === ids.length) {
+    known.places ??= placesOf(ids);
+    const at = known.places.get(id) ?? -1;
+
+    if (at === -1 || ids[at] === id) {
+      return at;
+    }
+  }
+  if (stamp !== null && ids.length > FEW_CHILDREN) {
+    longLists.set(ids, { stamp, length: ids.length, places: null });
+  }
+
+  const first = ids.indexOf(id);
+
+  return ids.lastIndexOf(id) === first ? first : -1;
+};
+
+/** Whether `ids` names `id` once, right after `afterId` (null = first). */
+const isListedAfter = (ids: readonly string[], id: string, afterId: string | null, stamp: number | null): boolean => {
+  const at = onlyPlaceOf(ids, id, stamp);
+
+  return at !== -1 && (at === 0 ? afterId === null : ids[at - 1] === afterId);
 };
 
 /**
@@ -950,7 +986,7 @@ export class BlockHierarchy {
     const oldParent = block.parentId === null ? undefined : this.repository.getBlockById(block.parentId);
 
     const newParent = parentId === null ? undefined : this.repository.getBlockById(parentId);
-    const listedInPlace = newParent !== undefined && newParent === oldParent && isListedAfter(newParent.contentIds, block.id, afterId);
+    const listedInPlace = newParent !== undefined && newParent === oldParent && isListedAfter(newParent.contentIds, block.id, afterId, structureStamp(blocks));
 
     if (oldParent !== undefined && !listedInPlace) {
       oldParent.contentIds = oldParent.contentIds.filter(id => id !== block.id);

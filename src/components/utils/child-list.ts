@@ -4,27 +4,52 @@ const MOST_CHANGES = 64;
 /** How far a block may be from where it was last seen before the whole array is searched. */
 const NEAR = 32;
 
-/**
- * `items.indexOf(item)`, looking first around the place `hints` names.
- * @param hints - where each item was last seen; only a hint
- * @param items - the list
- * @param item - the item to find
- */
-export const seek = <T extends WeakKey>(hints: WeakMap<WeakKey, number>, items: readonly T[], item: T): number => {
-  const hint = hints.get(item);
-  const step = { distance: hint === undefined ? NEAR + 1 : 0 };
-  const start = hint ?? 0;
+/** Where items were last seen. Only a hint: {@link seek} checks it. */
+export class Hints {
+  public readonly places = new WeakMap<WeakKey, number>();
+  /** How far the last item that was not {@link NEAR} its hint had moved. Its neighbors moved about as far. */
+  public drift = 0;
+}
+
+/** The index of `item` if it is at most {@link NEAR} away from `start`, else -1. */
+const findNear = <T>(items: readonly T[], item: T, start: number): number => {
+  const step = { distance: 0 };
 
   while (step.distance <= NEAR && items[start + step.distance] !== item && items[start - step.distance] !== item) {
     step.distance++;
   }
+  if (step.distance > NEAR) {
+    return -1;
+  }
 
-  const ahead = start + step.distance;
-  const near = items[ahead] === item ? ahead : start - step.distance;
-  const index = step.distance <= NEAR ? near : items.indexOf(item);
+  return items[start + step.distance] === item ? start + step.distance : start - step.distance;
+};
+
+const findDrifted = <T>(items: readonly T[], item: T, hint: number, hints: Hints): number => {
+  const guess = findNear(items, item, hint + hints.drift);
+  const index = guess === -1 ? items.indexOf(item) : guess;
+
+  if (index !== -1) {
+    // eslint-disable-next-line no-param-reassign
+    hints.drift = index - hint;
+  }
+
+  return index;
+};
+
+/**
+ * `items.indexOf(item)`, looking first around the place `hints` names.
+ * @param hints - where each item was last seen
+ * @param items - the list
+ * @param item - the item to find
+ */
+export const seek = <T extends WeakKey>(hints: Hints, items: readonly T[], item: T): number => {
+  const hint = hints.places.get(item);
+  const near = hint === undefined ? items.indexOf(item) : findNear(items, item, hint);
+  const index = near === -1 && hint !== undefined ? findDrifted(items, item, hint, hints) : near;
 
   if (index !== -1 && index !== hint) {
-    hints.set(item, index);
+    hints.places.set(item, index);
   }
 
   return index;
@@ -40,7 +65,7 @@ interface Placed {
   readonly parentId: string | null;
 }
 
-const seats = new WeakMap<WeakKey, number>();
+const seats = new Hints();
 
 /**
  * The children of one parent in array order. Blocks that join, leave or move are
@@ -117,7 +142,7 @@ export class ChildList<T extends Placed> {
       const at = this.placeFor(block, all, indexOf, waiting);
 
       this.blocks.splice(at, 0, block);
-      seats.set(block, at);
+      seats.places.set(block, at);
       waiting.delete(block);
       edits.push({ at, added: true });
     });

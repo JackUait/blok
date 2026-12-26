@@ -94,6 +94,25 @@ describe('indexIn', () => {
     expect(search).not.toHaveBeenCalled();
   });
 
+  it('searches the list once for many blocks that all slid the same way', () => {
+    const blocks = Array.from({ length: 300 }, (_, at) => live(`b${at}`, null));
+
+    registerBlockArray(blocks);
+    blocks.forEach((block, index) => noteBlockAdded(blocks, block, index));
+    const slid = [...blocks];
+    const search = vi.spyOn(blocks, 'indexOf');
+
+    // One more block comes in above each time, as when a page opens and each callout gets a line.
+    slid.slice(100, 200).forEach((block, step) => {
+      const extra = live(`new${step}`, null);
+
+      blocks.splice(0, 0, ...(step === 0 ? Array.from({ length: 50 }, (_, at) => live(`first${at}`, null)) : []), extra);
+
+      expect(blocks[indexIn(blocks, block)]).toBe(block);
+    });
+    expect(search).toHaveBeenCalledTimes(1);
+  });
+
   it('answers -1 for a block that left', () => {
     const blocks = list(['a', null], ['b', null]);
     const [gone] = [blocks[1]];

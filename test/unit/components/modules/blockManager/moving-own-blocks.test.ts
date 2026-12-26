@@ -179,6 +179,30 @@ describe('moving blocks in a long document', () => {
     expect(workAt(1000).items).toBeLessThan(20);
   });
 
+  it('searches a long list of children at most once to leave each child where it is', () => {
+    const ids = Array.from({ length: 300 }, (_, at) => `c${at}`);
+    const page = build([[ 't', null ], ...ids.map((id): [string, string] => [ id, 't' ])]);
+    const { contentIds } = page.get('t');
+    const searches = [vi.spyOn(contentIds, 'indexOf'), vi.spyOn(contentIds, 'lastIndexOf')];
+
+    ids.forEach((id, at) => page.hierarchy.placeBlock(page.get(id), { parentId: 't', afterId: ids[at - 1] ?? null }));
+
+    expect(page.get('t').contentIds).toBe(contentIds);
+    expect(searches[0].mock.calls.length + searches[1].mock.calls.length).toBeLessThanOrEqual(2);
+  });
+
+  it('still drops a second mention of a child from a long list', () => {
+    const ids = Array.from({ length: 300 }, (_, at) => `c${at}`);
+    const page = build([[ 't', null ], ...ids.map((id): [string, string] => [ id, 't' ])]);
+    const place = (at: number): void => page.hierarchy.placeBlock(page.get(ids[at]), { parentId: 't', afterId: ids[at - 1] });
+
+    [ 1, 2, 3 ].forEach(place);
+    page.get('t').contentIds.push('c4');
+    place(4);
+
+    expect(page.get('t').contentIds).toEqual(ids);
+  });
+
   it('checks each moved holder against its own ancestors, not against every other moved block', () => {
     const holdersFor = (children: number): number => {
       const page = build([

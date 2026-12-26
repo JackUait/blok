@@ -1,6 +1,6 @@
 import type { Block } from '../block';
 import { DATA_ATTR } from '../constants/data-attributes';
-import { ChildList, seek } from './child-list';
+import { ChildList, Hints, seek } from './child-list';
 
 /**
  * Lookups in an editor's flat block array that would otherwise walk the whole
@@ -233,7 +233,7 @@ const leave = (family: Family, block: Placed, parentId: string | null): void => 
 };
 
 /** Where each block was last seen. Only a hint: {@link indexIn} checks it. */
-const lastIndex = new WeakMap<Placed, number>();
+const lastIndex = new Hints();
 
 /**
  * Must be called for every block a store adds to its registered array.
@@ -245,7 +245,7 @@ export const noteBlockAdded = (blocks: readonly Placed[], block: Placed, index?:
   const family = families.get(blocks);
 
   if (index !== undefined) {
-    lastIndex.set(block, index);
+    lastIndex.places.set(block, index);
   }
 
   if (family === undefined) {
@@ -322,7 +322,7 @@ export const noteBlocksMoved = (blocks: readonly Placed[], moved: readonly Place
   const family = families.get(blocks);
 
   if (start !== undefined) {
-    moved?.forEach((block, at) => lastIndex.set(block, start + at));
+    moved?.forEach((block, at) => lastIndex.places.set(block, start + at));
   }
 
   if (family === undefined || moved === null) {

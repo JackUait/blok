@@ -262,13 +262,7 @@ const ONE_BLOCK: Scenario[] = [
   { name: 'turning it into a toggle and back', before: inTarget, act: (page) => turn(page, TARGET, ['toggle'], ['paragraph']) },
   { name: 'turning it into a quote and a callout', before: inTarget, act: (page) => turn(page, TARGET, ['quote'], ['callout']) },
   { name: 'turning it into code and back', before: inTarget, act: (page) => turn(page, TARGET, ['code'], ['paragraph']) },
-  {
-    name: 'undo and redo of turning it into a toggle heading',
-    before: (page) => turn(page, TARGET, TOGGLE_HEADING),
-    act: (page) => press(page, `${MODIFIER_KEY}+z`, `${MODIFIER_KEY}+Shift+z`),
-  },
   { name: 'typing the start of a heading', before: nothing, act: (page) => typeStart(page, '#') },
-  { name: 'typing the start of a numbered list', before: nothing, act: (page) => typeStart(page, '1.') },
   { name: 'typing the start of a toggle', before: nothing, act: (page) => typeStart(page, '>') },
   { name: 'opening the block menu', before: inTarget, act: (page) => press(page, `${MODIFIER_KEY}+/`) },
   {

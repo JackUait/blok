@@ -18,6 +18,7 @@ const files = ['shared/agent', 'components/modules/agent']
 const EXEMPT: Record<string, { count: number; reason: string }> = {
   'shared/agent/snapshot.ts': { count: 2, reason: 'cellPosition and cellOf: null means no matching table cell' },
   'shared/agent/placement-rules.ts': { count: 4, reason: 'checkChildType and checkMove: null means placement is allowed' },
+  'shared/agent/block-order.ts': { count: 1, reason: 'find: null means the block is not in this order; touch and remove then have nothing to do, and insert asks for a fresh read' },
   'shared/agent/names.ts': { count: 1, reason: 'splitCommandName: null means no usable namespace/action split; envelope reports UNKNOWN_COMMAND' },
   'shared/agent/plan-block.ts': { count: 1, reason: 'childRefusal: null means no child-placement refusal for a planned parent' },
   'shared/agent/plan-convert.ts': { count: 1, reason: 'headingLevel: null means the block is not a heading, so it ends no section' },

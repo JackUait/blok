@@ -62,12 +62,12 @@ internal sealed class FaultySource(IDocumentSource real) : IDocumentSource
   }
 }
 
-/// <summary>The real engine, except an operation can be made to throw, or agentExecute to lose its documentText.</summary>
+/// <summary>The real engine, except an operation can be made to throw, or agentExecute to lose its document.</summary>
 internal sealed class FaultyRuntime(IBlokRuntime real) : IBlokRuntime
 {
   internal Func<string, string, bool>? Throws { get; set; }
 
-  internal bool DropDocumentText { get; set; }
+  internal bool DropDocument { get; set; }
 
   public async ValueTask<string> InvokeAsync(string operation, string inputJson, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
   {
@@ -77,9 +77,9 @@ internal sealed class FaultyRuntime(IBlokRuntime real) : IBlokRuntime
     }
     var output = await real.InvokeAsync(operation, inputJson, timeout, cancellationToken);
 
-    if (DropDocumentText && operation == "agentExecute" && JsonNode.Parse(output) is JsonObject ran)
+    if (DropDocument && operation == "agentExecute" && JsonNode.Parse(output) is JsonObject ran)
     {
-      ran.Remove("documentText");
+      ran.Remove("document");
 
       return ran.ToJsonString();
     }

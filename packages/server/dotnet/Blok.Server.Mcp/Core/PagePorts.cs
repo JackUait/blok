@@ -11,6 +11,14 @@ internal sealed class PagePorts
   /// <summary>Set on the run's output when a page write went out but no ack came.</summary>
   internal const string UnconfirmedKey = "pageWriteUnconfirmed";
 
+  private const string WroteOtherKey = "wroteOther";
+
+  /// <summary>Whether a page action wrote only the page's own document.</summary>
+  internal static bool WroteOther(JsonObject ran)
+  {
+    return McpJson.Bool(ran[WroteOtherKey]) == true;
+  }
+
   private static readonly JsonObject Unconfirmed = [];
 
   private const string OpenDocumentMessage = "This page block points at the document you have open. Use doc.setTitle or doc.setIcon instead.";
@@ -315,6 +323,10 @@ internal sealed class PagePorts
       ["save"] = false,
     };
 
+    if (wroteOther)
+    {
+      ran[WroteOtherKey] = true;
+    }
     if (input["history"] is JsonObject carried)
     {
       var history = (JsonObject)carried.DeepClone();

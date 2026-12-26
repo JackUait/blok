@@ -23,10 +23,10 @@ export interface TextMatch {
 
 interface FoldedText {
   value: string;
-  /** Original start offset of each folded code unit. */
-  starts: number[];
+  /** Original start offset of each folded code unit. Absent: each unit is the original's at the same place. */
+  starts?: number[];
   /** Original end offset of each folded code unit. */
-  ends: number[];
+  ends?: number[];
 }
 
 const EQUIVALENTS: Record<string, string> = {
@@ -72,8 +72,29 @@ const foldCodePoint = (char: string, matchCase: boolean): string => {
   return cased.normalize('NFD').replace(DIACRITICS, '').normalize('NFC');
 };
 
-const fold = (text: string, matchCase: boolean): FoldedText => {
-  const folded: FoldedText = { value: '', starts: [], ends: [] };
+/** Characters that fold to themselves or, cased, to one lowercase letter: ASCII, and Russian without its accented letters. */
+const FOLDS_BESIDE_PLAIN = /[^\x20-\x7e\u0410-\u0418\u041a-\u0438\u043a-\u044f]/gu;
+
+/** The folded text when every character folds in place, else null. Saves the walk below on most texts. */
+const foldInPlace = (text: string, matchCase: boolean): string | null => {
+  const inPlace = { value: true };
+  const plain = text.replace(FOLDS_BESIDE_PLAIN, (char) => {
+    const piece = WHITESPACE.test(char) ? ' ' : foldCodePoint(char, matchCase);
+
+    inPlace.value &&= char.length === 1 && piece.length === 1;
+
+    return piece;
+  });
+
+  if (!inPlace.value || plain.includes('  ')) {
+    return null;
+  }
+
+  return matchCase ? plain : plain.toLowerCase();
+};
+
+const foldEach = (text: string, matchCase: boolean): Required<FoldedText> => {
+  const folded: Required<FoldedText> = { value: '', starts: [], ends: [] };
 
   const push = (piece: string, start: number, end: number): void => {
     folded.value += piece;
@@ -106,6 +127,12 @@ const fold = (text: string, matchCase: boolean): FoldedText => {
   }, 0);
 
   return folded;
+};
+
+const fold = (text: string, matchCase: boolean): FoldedText => {
+  const inPlace = foldInPlace(text, matchCase);
+
+  return inPlace === null ? foldEach(text, matchCase) : { value: inPlace };
 };
 
 const isWordCharBefore = (text: string, index: number): boolean => {
@@ -145,11 +172,12 @@ export const findTextMatches = (text: string, query: string, options: FindOption
       break;
     }
 
-    const start = haystack.starts[hit];
-    const end = haystack.ends[hit + needle.length - 1];
     const last = hit + needle.length - 1;
+    const { starts, ends } = haystack;
+    const start = starts?.[hit] ?? hit;
+    const end = ends?.[last] ?? last + 1;
     // A character that folds to several ("…" → "...") matches whole or not at all.
-    const splitsCharacter = haystack.starts[hit - 1] === start || haystack.starts[last + 1] === haystack.starts[last];
+    const splitsCharacter = starts !== undefined && (starts[hit - 1] === start || starts[last + 1] === starts[last]);
     const isWhole = !options.wholeWord || (!isWordCharBefore(text, start) && !isWordCharAfter(text, end));
     const isMatch = isWhole && !splitsCharacter;
 

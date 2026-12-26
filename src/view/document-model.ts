@@ -421,6 +421,11 @@ const dropAnnotations = (topLevel: ViewBlock[], children: Map<string, ViewBlock[
     return false;
   });
 
+  // Most documents have none, and this runs over every block of an export.
+  if (![topLevel, ...children.values()].some(list => list.some(block => isAnnotationType(block.type)))) {
+    return;
+  }
+
   replaceAll(topLevel, keep(topLevel));
   for (const [parentId, list] of [...children]) {
     if (children.has(parentId)) children.set(parentId, keep(list));

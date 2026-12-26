@@ -158,7 +158,7 @@ export const createOpenLive = (deps: OpenLiveDeps) => async (request: OpenReques
       ports: deps.portsFor(caller, actor, async (pageId) => pageId === request.documentId, pages.unconfirmed),
       richTextFieldsFor: deps.contracts.richTextFieldsFor,
       // As the ports' agentExecute: a room this deep is one no port could open.
-      checkDraft: (draft) => tooDeepToSave(draft.toOutput())?.agentError ?? null,
+      checkDraft: (draft) => tooDeepToSave(draft.nesting())?.agentError ?? null,
       ...(deps.pageTitles === 'page-map' && { pageTitles: 'page-map' as const }),
       services: {
         versionHistory: createHttpVersionHistory({ roomUrl: url, origin: deps.sync.origin, tickets: ticketSource, write: request.write }),

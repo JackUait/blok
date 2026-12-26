@@ -4,6 +4,7 @@ import type { AgentContract } from '../../types/tool-manifest';
 
 import { carriedHistory } from '../shared/agent/carried-history';
 import type { CarriedHistory } from '../shared/agent/document-session';
+import { depthOf } from '../shared/agent/snapshot';
 import { tooDeepToSave } from '../shared/mcp/wire-json';
 
 import { orphanedBySave, reportOrphanedPages } from './create-page';
@@ -136,7 +137,7 @@ const storedSession = (input: StoredSessionInput, initial: StoredState, exists: 
         return { ...result, delivery: NO_DELIVERY };
       }
       // A file this deep is one no port could open again. Memory drops the work, as after a refused save.
-      const tooDeep = tooDeepToSave(state.agent.output());
+      const tooDeep = tooDeepToSave(depthOf(state.agent.output()));
 
       if (tooDeep !== null) {
         state.stale = true;

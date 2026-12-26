@@ -10,6 +10,20 @@ describe('findTextMatches', () => {
     expect(findTextMatches('hello   world', '   ')).toEqual([]);
   });
 
+  // The emoji at the end folds in two units, so that text is folded one character at a time.
+  it.each([
+    'Plain words, "quoted" - and (more).', 'don\u2019t \u201cstop\u201d \u2014 2020\u20132021', 'Caf\u00e9 na\u00efve \u00c5ngstr\u00f6m',
+    'Ёлка и Йод, йогурт «ещё»', 'ΟΔΥΣΣΕΥΣ odysseus', 'a\u00a0b\tc\nd', 'two  spaces', 'wait\u2026 what', 'I\u0307stanbul \u0130stanbul', 'soft\u00adhyphen', '\u0000x\u007f',
+  ])('finds the same in %j whichever way it folds the text', (text) => {
+    const queries = [...new Set([...text, ...text.split(/\s/u), text.slice(1, 5), 'odysseus', 'елка', "don't", 'cafe'])];
+
+    for (const options of [{}, { matchCase: true }, { wholeWord: true }, { keepEdgeSpaces: true }]) {
+      for (const query of queries) {
+        expect(findTextMatches(text, query, options), JSON.stringify([query, options])).toEqual(findTextMatches(`${text}|\u{1f600}`, query, options).filter(({ start }) => start < text.length));
+      }
+    }
+  });
+
   it('ignores case by default', () => {
     expect(texts('Apple apple APPLE', 'apple')).toEqual(['Apple', 'apple', 'APPLE']);
   });

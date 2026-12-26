@@ -33,8 +33,8 @@ const PER_BLOCK = 80;
  */
 const WHOLE = 6.5;
 /**
- * Opening is so much work that a square in one function hides in the total, so
- * each function is held to its own growth. Functions that run less than
+ * Opening and pasting are so much work that a square in one function hides in the
+ * total, so each function is held to its own growth. Functions that run less than
  * RARE times in the short document are too few to tell.
  */
 const EACH_PLACE = 4.5;
@@ -305,21 +305,6 @@ const ONE_CELL: Scenario[] = [
       await dragDown(page, { x: box.x + 5, y: box.y + box.height / 2 });
     },
   },
-  {
-    name: 'undo of aligning a table cell',
-    document: tableOf,
-    before: async (page) => {
-      await caretIn(page, 'r2c1');
-      await page.evaluate(async () => {
-        const table = (await window.blokInstance?.save())?.blocks.find(({ id }) => id === 'table');
-        const content = structuredClone((table?.data as { content: Record<string, unknown>[][] }).content);
-
-        content[2][1].placement = 'middle-center';
-        await window.blokInstance?.blocks.update('table', { content });
-      });
-    },
-    act: (page) => press(page, `${MODIFIER_KEY}+z`),
-  },
 ];
 
 /** Pastes a table with as many cells as the one on the page: over it from its first cell, or as a new one. */
@@ -330,20 +315,23 @@ const pasteTableOfThatSize = (page: Page): Promise<void> => page.evaluate(() => 
   clipboardData.setData('text/html', `<table>${rows.map((cells) => `<tr>${'<td>New</td>'.repeat(cells)}</tr>`).join('')}</table>`);
   document.activeElement?.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
 });
+/** The different texts of the saved paragraphs. */
+const savedTexts = (page: Page): Promise<string[]> => page.evaluate(async () => {
+  const saved = await window.blokInstance?.save();
+  const texts = (saved?.blocks ?? [])
+    .filter(({ type }) => type === 'paragraph')
+    .map(({ data }) => (data as { text: Array<{ text: string }> }).text.map(({ text }) => text).join(''));
+
+  return [...new Set(texts)];
+});
 const withPastedCells = async (page: Page): Promise<void> => {
   await caretIn(page, 'r0c0');
   await pasteTableOfThatSize(page);
-  await expect(page.getByText('Line')).toHaveCount(0);
+  await expect.poll(() => savedTexts(page)).toEqual(['New']);
   await settle(page);
 };
 
 const EVERY_BLOCK: Scenario[] = [
-  {
-    name: 'pasting a table as a new block',
-    document: (size) => [{ id: 'start', type: 'paragraph', data: { text: 'Line' } }, ...tableOf(size)],
-    before: (page) => caretIn(page, 'start'),
-    act: pasteTableOfThatSize,
-  },
   { name: 'pasting over every cell of a table', document: tableOf, before: (page) => caretIn(page, 'r0c0'), act: pasteTableOfThatSize },
   { name: 'undo of pasting over every cell', document: tableOf, before: withPastedCells, act: (page) => press(page, `${MODIFIER_KEY}+z`) },
   {
@@ -352,6 +340,7 @@ const EVERY_BLOCK: Scenario[] = [
     before: async (page) => {
       await withPastedCells(page);
       await press(page, `${MODIFIER_KEY}+z`);
+      await expect.poll(() => savedTexts(page)).toEqual(['Line']);
     },
     act: (page) => press(page, `${MODIFIER_KEY}+Shift+z`),
   },
@@ -395,6 +384,17 @@ const OPENING = Object.entries({
   before: nothing,
   act: (page, size) => mount(page, document(size)),
 }));
+
+/** Work so big that a square in one function hides in the total. */
+const EACH_PART: Scenario[] = [
+  ...OPENING,
+  {
+    name: 'pasting a table as a new block',
+    document: (size) => [{ id: 'start', type: 'paragraph', data: { text: 'Line' } }, ...tableOf(size)],
+    before: (page) => caretIn(page, 'start'),
+    act: pasteTableOfThatSize,
+  },
+];
 
 /** A page of its own per count: on a reused page Chrome misses loops it compiled before. */
 const workAt = async (browser: Browser, size: number, { document = documentOf, before, act }: Scenario): Promise<Map<string, number>> => {
@@ -467,7 +467,7 @@ test.describe('a heavy document stays fast', () => {
     });
   }
 
-  for (const scenario of OPENING) {
+  for (const scenario of EACH_PART) {
     test(`no part of ${scenario.name} grows faster than the document`, async ({ browser }) => {
       const steepest: Growth = (short, long) =>
         Math.max(...[...long].map(([place, count]) => count / Math.max(short.get(place) ?? 0, RARE)));

@@ -62,7 +62,7 @@ export interface AutoScrollOptions {
    * starts none.
    */
   pastEdge?: 'window' | 'running';
-  /** The most time one step counts: after a stall the page moves this much, not a jump. */
+  /** The most time one step makes up for, so a stalled frame makes no jump. Default: all of it. */
   longestStepMs?: number;
   /** Whole pixels, moved at once: a host's `scroll-behavior: smooth` would defer the move and read as the end. */
   instant?: boolean;

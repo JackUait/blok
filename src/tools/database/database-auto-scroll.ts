@@ -78,7 +78,8 @@ export const createDatabaseAutoScroll = (
   from: HTMLElement,
   axis: 'x' | 'y',
   speedAt: (distance: number, size: number) => number,
-  onStep: () => void
+  onStep: () => void,
+  longestStepMs?: number
 ): AutoScroll => {
   const scroller = findScrollableAncestor(from, axis);
   const speed = (distance: number): number => {
@@ -94,6 +95,7 @@ export const createDatabaseAutoScroll = (
     axis,
     speed,
     stepMs: STEP_MS,
+    longestStepMs,
     onStep,
     bounds: () => visibleBand(scroller, axis),
     armOnSecondMove: true,

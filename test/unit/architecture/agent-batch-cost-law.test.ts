@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createDocumentAgentSession } from '../../../src/shared/agent';
 import { BlockStore } from '../../../src/shared/agent/block-store';
+import { DocSnapshot } from '../../../src/shared/agent/snapshot';
 import { createHeadlessAgentSetup, loadStoredDocument } from '../../../src/view/agent-runtime';
 
 import type { OutputData } from '../../../types';
@@ -37,7 +38,13 @@ const table = (id: string, rows: number, cols: number): Seeded[] => {
 
 const position = (index: number): string => `a${String(index).padStart(4, '0')}x`;
 
-const database = (id: string, rows: number): Seeded[] => [
+/** What makes a command read more rows: a parent and sub-item pair, or a manual row order kept by the open view. */
+type RowsWith = 'subItems' | 'ownOrder';
+
+const relation = (id: string, role: string, target: string): Record<string, unknown> =>
+  ({ id, name: id, type: 'relation', position: `c${id}`, relation: { targetDatabaseId: target, role } });
+
+const database = (id: string, rows: number, rowsWith?: RowsWith): Seeded[] => [
   {
     id, type: 'database', content: each(rows, index => `${id}-r${index}`),
     data: {
@@ -46,15 +53,16 @@ const database = (id: string, rows: number): Seeded[] => [
         { id: 'num', name: 'Num', type: 'number', position: 'a1' },
         { id: 'st', name: 'State', type: 'select', position: 'a2', config: { options: each(MANY + 5, index => ({ id: `o${index}`, label: `O${index}`, position: position(index) })) } },
         ...each(MANY + 5, index => ({ id: `x${index}`, name: `X${index}`, type: 'text', position: `b${position(index)}` })),
+        ...(rowsWith === 'subItems' ? [relation('up', 'parentItem', id), relation('down', 'subItems', id)] : []),
       ],
-      views: each(MANY + 5, index => ({ id: `v${index}`, name: `V${index}`, type: 'table', position: position(index), sorts: [], filters: [], visibleProperties: [] })),
+      views: each(MANY + 5, index => ({ id: `v${index}`, name: `V${index}`, type: 'table', position: position(index), sorts: [], filters: [], visibleProperties: [], ...(rowsWith === 'ownOrder' && index === 0 && { rowOrder: { [`${id}-r1`]: position(0) } }) })),
       activeViewId: 'v0',
     },
   },
   ...each(rows, (index): Seeded => ({ id: `${id}-r${index}`, type: 'database-row', parent: id, content: [], data: { properties: { name: `Row ${index}`, num: index }, position: position(index) } })),
 ];
 
-const seed = (extra: number, rows = MANY + 5, tableRows = MANY + 5): OutputData => ({ blocks: [
+const seed = (extra: number, rows = MANY + 5, tableRows = MANY + 5, rowsWith?: RowsWith): OutputData => ({ blocks: [
   ...each(MANY + 5, index => text(`p${index}`)),
   ...each(MANY + 5, (index): Seeded[] => [
     { id: `cl${index}`, type: 'column_list', content: each(3, col => `cl${index}-${col}`), data: {} },
@@ -65,7 +73,7 @@ const seed = (extra: number, rows = MANY + 5, tableRows = MANY + 5): OutputData 
   { id: 'im', type: 'image', data: { url: 'https://example.com/a.png', naturalWidth: 1000, naturalHeight: 800 } },
   ...['audio', 'video', 'file', 'embed'].map((type): Seeded => ({ id: type, type, data: type === 'embed' ? {} : { url: `https://example.com/a.${type}` } })),
   ...table('tb', tableRows, 4),
-  ...database('db', rows),
+  ...database('db', rows, rowsWith),
   ...database('db2', 1),
   ...each(extra, index => text(`e${index}`)),
 ] as OutputData['blocks'] });
@@ -186,6 +194,21 @@ const READS_ROWS = [
   'database.changePropertyType', 'database.deleteOption', 'database.deletePropertyPermanently', 'database.duplicateProperty',
 ];
 
+/**
+ * Rows each command reads per row of the database, as it is today: these may only get lower.
+ * The rest of the commands read no more with sub-items or a view's own order than without.
+ */
+const READS_ROWS_WITH: Record<RowsWith, Record<string, number>> = {
+  subItems: { 'database.deleteRow': 3, 'database.duplicateRow': 1, 'database.moveRowTo': 1 },
+  ownOrder: { 'database.addRow, next to a row': 1, 'database.duplicateRow': 1, 'database.moveRow': 1 },
+};
+
+/** The commands about rows, and a new row next to another. */
+const ROW_COMMANDS: Record<string, (index: number, made: string) => AgentCommand | AgentCommand[]> = {
+  ...Object.fromEntries(Object.entries(COMMANDS).filter(([name]) => name.startsWith('database.') && !READS_ROWS.includes(name))),
+  'database.addRow, next to a row': i => db('addRow', { values: { name: 'New' }, after: row(i) }),
+};
+
 const setup = createHeadlessAgentSetup({ runtime: 'node' });
 
 const idsMade = async (session: AgentSession, commands: AgentCommand[]): Promise<string[]> => {
@@ -198,7 +221,7 @@ const idsMade = async (session: AgentSession, commands: AgentCommand[]): Promise
   return result.results.map(item => String(Object.values(item as Record<string, unknown>)[0]));
 };
 
-/** Blocks looked at, and ids listed, by one batch. */
+/** Blocks looked at, and ids and row keys listed, by one batch. */
 const looksOf = async (document: OutputData, name: string, count: number): Promise<number> => {
   const looks = { count: 0 };
   const { get, ids } = BlockStore.prototype;
@@ -215,6 +238,17 @@ const looksOf = async (document: OutputData, name: string, count: number): Promi
 
     return all;
   });
+  const { rowKeys } = DocSnapshot.prototype;
+
+  vi.spyOn(DocSnapshot.prototype, 'rowKeys').mockImplementation(function (this: DocSnapshot, ...of) {
+    return new Proxy(rowKeys.apply(this, of), {
+      get: (list, key): unknown => {
+        looks.count += typeof key === 'string' && /^\d+$/.test(key) ? 1 : 0;
+
+        return Reflect.get(list, key);
+      },
+    });
+  });
   const session = createDocumentAgentSession({
     document: loadStoredDocument(document, setup.richTextFieldsFor), tools: setup.tools, contract: setup.contract,
     actor: { id: 'agent', name: 'Agent', kind: 'agent' }, ports: setup.ports,
@@ -222,7 +256,7 @@ const looksOf = async (document: OutputData, name: string, count: number): Promi
 
   const need = MADE[NEEDS[name] ?? ''];
   const made = need === undefined ? [] : await idsMade(session, each(count, need));
-  const commands = each(count, index => COMMANDS[name]?.(index, made[index] ?? '') ?? []).flat();
+  const commands = each(count, index => (COMMANDS[name] ?? ROW_COMMANDS[name])?.(index, made[index] ?? '') ?? []).flat();
 
   looks.count = 0;
   const result = await session.execute({ commands });
@@ -266,5 +300,13 @@ describe('a command in a batch never walks the document', () => {
 
   it.each(READS_ROWS)('%s reads the rows a few times at most', async (name) => {
     expect(await looksPerCommandAndBlock(name, [seed(1, SMALL), seed(1, 4 * SMALL)], 3 * SMALL)).toBeLessThan(2.5);
+  });
+
+  describe.each(['subItems', 'ownOrder'] as const)('in a database with %s', (rowsWith) => {
+    it.each(Object.keys(ROW_COMMANDS))('%s reads no more rows than it does today', async (name) => {
+      const sizes: [OutputData, OutputData] = [seed(1, SMALL, 2, rowsWith), seed(1, 4 * SMALL, 2, rowsWith)];
+
+      expect(await looksPerCommandAndBlock(name, sizes, 3 * SMALL)).toBeLessThan((READS_ROWS_WITH[rowsWith][name] ?? 0) + 0.1);
+    });
   });
 });

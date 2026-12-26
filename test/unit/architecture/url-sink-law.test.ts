@@ -21,7 +21,7 @@
  * Sinks: `.src`/`.href`/`.poster` assignments (any line layout),
  * `setAttribute`/`setAttributeNS` of src/href/xlink:href/poster (any quote),
  * `window.open(...)`, `location = ...`, `location.assign/replace(...)`,
- * `Object.assign(el, { href })`, and CSS that can carry `url()`:
+ * `Object.assign(el, { href })`, `createLazyImage(...)`, and CSS that can carry `url()`:
  * `style.background`/`backgroundImage`/`cssText`, `style.setProperty` and
  * `Object.assign(el.style, { backgroundImage })`.
  *
@@ -124,6 +124,8 @@ const EXEMPT_SINKS: Record<string, string> = {
     'HTMLImageElement src (failed-image toast tile), set only after SAFE_THUMBNAIL allows blob: or a raster data: image — <img> is not a script-execution sink',
   'tools/image/probe-dimensions.ts » url':
     'HTMLImageElement src (off-DOM dimension probe) — <img> is not a script-execution sink',
+  'components/utils/near-viewport.ts » src':
+    'definition site of createLazyImage: this law checks the argument of every call instead',
   'tools/audio/ui.ts » coverUrl':
     'HTMLImageElement src (cover art) — <img> is not a script-execution sink',
   'tools/audio/ui.ts » data.url':
@@ -403,7 +405,9 @@ function rawSinks(source: ts.SourceFile, inLinkDir: boolean): RawSink[] {
       const method = methodName(node.expression);
       const target = ts.isPropertyAccessExpression(node.expression) ? node.expression.expression : undefined;
 
-      if (method === 'setAttribute' && URL_ATTRIBUTES.has(literalText(first) ?? '')) {
+      if (ts.isIdentifier(node.expression) && node.expression.text === 'createLazyImage') {
+        add(node, 'src', first);
+      } else if (method === 'setAttribute' && URL_ATTRIBUTES.has(literalText(first) ?? '')) {
         add(node, 'setAttribute', second, literalText(first));
       } else if (method === 'setAttributeNS' && URL_ATTRIBUTES.has(literalText(second) ?? '')) {
         add(node, 'setAttributeNS', third, literalText(second));
@@ -489,6 +493,11 @@ describe('URL Sink Law', () => {
       expect(sinks.some((sink) => sink.form === form)).toBe(true);
     }
   );
+
+  it('checks what createLazyImage is given, as it hides the src write from the caller', () => {
+    expect(scanSource('a.ts', 'createLazyImage(data.url);').map(sinkKey)).toEqual(['a.ts » data.url']);
+    expect(scanSource('a.ts', 'createLazyImage(safeImageSrc(data.url));')).toEqual([]);
+  });
 
   it('routes every URL sink through a scheme gate or a reasoned exemption', () => {
     const violations = sinks

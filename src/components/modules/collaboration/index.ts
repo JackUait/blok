@@ -4,7 +4,9 @@ import type { ModuleConfig } from '../../../types-internal/module-config';
 import { Module } from '../../__module';
 import { CollaborationStatusChanged } from '../../events';
 import { createTicketSource, readTicketClaims, type TicketRequest } from '../../utils/access-pass';
+import { WAIT_MS, whenIdle } from '../../utils/slices';
 import { logLabeled } from '../../utils/logger';
+import { holdEarlyMedia } from '../../utils/near-viewport';
 
 import { readCaretPosition } from './caret-position';
 import { buildParticipants } from './participants';
@@ -1022,6 +1024,7 @@ export class Collaboration extends Module {
       for (const update of contents.updates) {
         this.Blok.YjsManager.applyRemoteUpdate(update, CACHE_ORIGIN);
       }
+      this.holdMediaOfFirstScreen();
     } catch (thrown) {
       // A row yjs cannot decode would otherwise fail `load()` on every reload
       // until site data is cleared. The rows before it may already be in the
@@ -1170,6 +1173,7 @@ export class Collaboration extends Module {
 
         this.dropDegradedView();
         yjs.applyRemoteUpdate(update, origin);
+        this.holdMediaOfFirstScreen();
       },
       onDocUpdate: (callback) => yjs.onDocUpdate(callback),
       onAnyDocUpdate: (callback) => yjs.onAnyDocUpdate(callback),
@@ -1191,6 +1195,16 @@ export class Collaboration extends Module {
       // to be a row before it runs — this is the same flush `destroy` performs.
       flushPendingWrites: () => yjs.flushPendingBlockWrites(),
     };
+  }
+
+  /**
+   * The Renderer does this for every other load. Here the blocks come from the
+   * document, after the editor is ready.
+   */
+  private holdMediaOfFirstScreen(): void {
+    if (!this.firstSynced) {
+      whenIdle(holdEarlyMedia(), WAIT_MS);
+    }
   }
 
   /**

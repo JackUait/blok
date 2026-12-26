@@ -16,6 +16,7 @@ import { migrateMarkColors } from '../utils/color-migration';
 import { migrateBlocks } from '../migration/block-migrations';
 import { richTextInputToHtml } from '../utils/rich-text-input';
 import { applyLinkConfig } from '../utils/apply-link-config';
+import { holdEarlyMedia } from '../utils/near-viewport';
 import { setupSlicesOf } from '../utils/slices';
 import { DATA_ATTR } from '../constants';
 import { composeStubData, resolveBlockTool } from '../utils/stub-tool';
@@ -203,6 +204,8 @@ export class Renderer extends Module {
 
     return new Promise((resolve) => {
       const renderedCount = this.insertRenderedBlocks(blocksData, options);
+      // After the insert, which may throw: a hold nobody ends would hold back every editor on the page.
+      const releaseMedia = holdEarlyMedia();
 
       /**
        * Wait till browser will render inserted Blocks and resolve a promise
@@ -210,6 +213,8 @@ export class Renderer extends Module {
       window.requestIdleCallback(() => {
         // Toolbars and block listeners must be there when isReady resolves.
         setupSlicesOf(this.eventsDispatcher).finishInParts(() => {
+          // First: the host's code below may throw.
+          releaseMedia();
           wrapper.setAttribute(DATA_ATTR.rendered, '');
           this.eventsDispatcher.emit(BlocksRendered, { count: renderedCount });
           this.config.onAfterRender?.(this.Blok.API.methods);

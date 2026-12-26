@@ -354,6 +354,7 @@ export class VideoTool implements BlockTool {
    */
   public destroy(): void {
     this.cancelConversionIfGone();
+    this.stopNearWatch();
   }
 
   /**

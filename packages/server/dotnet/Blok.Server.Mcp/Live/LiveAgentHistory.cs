@@ -21,6 +21,7 @@ internal sealed class LiveAgentHistory
   private readonly object origin;
   private readonly Func<RichTextFields> fields;
   private LiveUndoManager undoManager;
+  private (YDoc Doc, int Count, RichTextFields Fields, List<JsonObject> Blocks)? read;
   private readonly List<Step> done = [];
   private readonly List<Step> undone = [];
   private readonly List<Mark> past = [];
@@ -41,6 +42,9 @@ internal sealed class LiveAgentHistory
       undone.Clear();
     };
   }
+
+  /// <summary>How often the whole room was exported for the steps.</summary>
+  internal int Exports { get; private set; }
 
   private LiveUndoManager NewUndoManager()
   {
@@ -361,8 +365,20 @@ internal sealed class LiveAgentHistory
     }
   }
 
-  private List<JsonObject> Blocks() =>
-      [.. YDocConverter.Export(room.Doc, fields(), null, out _).OfType<JsonObject>()];
+  /// <summary>The room's blocks, exported again only after a change. Never write to them.</summary>
+  private List<JsonObject> Blocks()
+  {
+    var known = fields();
+
+    if (read is not { } last || !ReferenceEquals(last.Doc, room.Doc) || last.Count != room.UpdateCount || !ReferenceEquals(last.Fields, known))
+    {
+      last = (room.Doc, room.UpdateCount, known, [.. YDocConverter.Export(room.Doc, known, null, out _).OfType<JsonObject>()]);
+      read = last;
+      Exports += 1;
+    }
+
+    return last.Blocks;
+  }
 
   private static string? Id(JsonObject block) => block["id"] is JsonValue id && id.TryGetValue<string>(out var text) ? text : null;
 

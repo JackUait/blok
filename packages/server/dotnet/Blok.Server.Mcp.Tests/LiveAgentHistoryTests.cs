@@ -37,6 +37,27 @@ public sealed class LiveAgentHistoryTests
   }
 
   [Fact]
+  public async Task AStepExportsTheRoomOnlyAfterAChange()
+  {
+    var (room, _) = await LiveRoomTests.OpenAsync();
+    var origin = new object();
+
+    await room.Loop.RunAsync(() =>
+    {
+      var history = new LiveAgentHistory(room, origin);
+
+      Insert(room, history, origin, "p1", "one");
+      var first = history.Exports;
+
+      Insert(room, history, origin, "p2", "two");
+      Assert.Equal(first + 1, history.Exports);
+      Assert.Null(history.Replay(true));
+      Assert.Equal(first + 2, history.Exports);
+    });
+    await room.CloseAsync();
+  }
+
+  [Fact]
   public async Task APeerRemovingTheStepsBlockIsAConflictAndWritesNothing()
   {
     var (room, _) = await LiveRoomTests.OpenAsync();

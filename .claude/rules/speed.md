@@ -37,7 +37,7 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - `window/height-list.ts`: heights and places of rows, a million at the cost of a few. `blocks-between.ts` guesses with it. The page window must use it next.
 - `page-selection.ts`: read or hold the browser selection without a layout.
 - `selected-blocks.ts`: change which blocks are selected.
-- `slices.ts`: work that can wait. `whenIdle` runs it in parts of 5 ms while the page is idle, and of 2 ms when a busy page kept it waiting for 2 seconds; `setupSlicesOf(editor)` holds what one editor must have done when its `isReady` resolves, and `finishInParts` waits for it without a long task. `requestIdleCallback` itself is banned by `idle-work-law.test.ts`. The sliced load, save and find must use it too.
+- `slices.ts`: work that can wait. `whenIdle` runs it in parts of 5 ms while the page is idle. Give a longest wait only to short steps: they then run on a busy page too, in parts of 2 ms; `setupSlicesOf(editor)` holds what one editor must have done when its `isReady` resolves, and `finishInParts` waits for it without a long task. `requestIdleCallback` itself is banned by `idle-work-law.test.ts`. The sliced load, save and find must use it too.
 - `drag/utils/AutoScroll.ts`: scroll while the pointer is held near an edge, one step a frame. For every drag and selection.
 - `size-watch.ts`: learn that something you measured has a new size. For any kept measurement.
 - `near-viewport.ts`: start something when it comes near the screen. For every picture, player and preview.

@@ -653,8 +653,9 @@ export class TableRowColControls {
 
     // Every read before the first write: a read after one lays out the whole table.
     const centers = this.rowGrips.map((_, i) => this.rowCenter(i, rows));
+    const halves = this.colGrips.map(grip => grip.offsetWidth / 2);
 
-    this.colGrips.forEach((grip, i) => this.placeColGrip(grip, i, edges, direction, frame));
+    this.colGrips.forEach((grip, i) => this.placeColGrip(grip, i, halves[i], edges, direction, frame));
     this.rowGrips.forEach((grip, i) => this.placeRowGrip(grip, centers[i], frame));
   }
 
@@ -671,13 +672,14 @@ export class TableRowColControls {
     if (type === 'row') {
       this.placeRowGrip(grip, this.rowCenter(index, ownRows(this.grid)), frame);
     } else {
-      this.placeColGrip(grip, index, getCumulativeColEdges(this.grid), direction, frame);
+      this.placeColGrip(grip, index, grip.offsetWidth / 2, getCumulativeColEdges(this.grid), direction, frame);
     }
   }
 
   private placeColGrip(
     grip: HTMLElement,
     i: number,
+    half: number,
     edges: number[],
     direction: 'ltr' | 'rtl',
     frame: GripFrame
@@ -708,7 +710,6 @@ export class TableRowColControls {
     // The overlay does not clip, and a hidden grip still takes up layout space.
     // A grip must fit whole inside the visible strip: a top-level scroller ends
     // at the editor's edge, and a grip hanging past it makes the page scroll sideways.
-    const half = grip.offsetWidth / 2;
     const visibleStart = frame.visibleStart + half;
     const visibleEnd = frame.visibleStart + frame.visibleWidth - half;
     const isOutOfView = adjustedX < visibleStart || adjustedX > visibleEnd;

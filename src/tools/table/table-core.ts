@@ -20,15 +20,13 @@ export const isOwnRow = (grid: HTMLElement, row: Element | null): boolean =>
   row?.hasAttribute(ROW_ATTR) === true
     && (row.parentElement === grid || (row.parentElement?.tagName === 'TBODY' && row.parentElement.parentElement === grid));
 
-/** One of {@link ownRows}, without a list of them all when every row sits in the one tbody. */
+/**
+ * One of {@link ownRows}, without a list of them all. The grid also holds a
+ * resize handle a column, so its children are not walked either.
+ */
 export const ownRowAt = (grid: HTMLElement, index: number): HTMLElement | undefined => {
-  const holders = Array.from(grid.children).filter(child => child.tagName === 'TBODY' || child.hasAttribute(ROW_ATTR));
-
-  if (holders.length !== 1 || holders[0].tagName !== 'TBODY') {
-    return ownRows(grid)[index];
-  }
-
-  const row = holders[0].children[index];
+  const bodies = grid instanceof HTMLTableElement ? grid.tBodies : null;
+  const row = bodies?.length === 1 ? bodies[0].children[index] : undefined;
 
   return row instanceof HTMLElement && row.hasAttribute(ROW_ATTR) ? row : ownRows(grid)[index];
 };

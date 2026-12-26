@@ -192,6 +192,38 @@ describe('Table grip overlay', () => {
     });
   });
 
+  it('measures every column grip before it moves one', () => {
+    const table = new Table(createTableOptions({ content: [['A', 'B', 'C'], ['D', 'E', 'F']] }));
+    const element = table.render();
+
+    document.body.appendChild(element);
+    table.rendered();
+
+    const grips = Array.from(element.querySelectorAll<HTMLElement>('[data-blok-table-grip-col]'));
+    const steps: string[] = [];
+
+    grips.forEach(grip => {
+      const { style } = grip;
+
+      Object.defineProperty(grip, 'offsetWidth', { get: () => steps.push('read') });
+      Object.defineProperty(grip, 'style', {
+        value: new Proxy(style, {
+          set: (target, name, value: string) => {
+            steps.push('write');
+
+            return Reflect.set(target, name, value, target);
+          },
+        }),
+      });
+    });
+    element.querySelector('[data-blok-table-scroll]')?.dispatchEvent(new Event('scroll'));
+    element.remove();
+
+    expect(grips).toHaveLength(3);
+    expect(steps.filter(step => step === 'read')).toHaveLength(3);
+    expect(steps.lastIndexOf('read')).toBeLessThan(steps.indexOf('write'));
+  });
+
   describe('caret cell grips', () => {
     it('keep the caret cell grips visible while another cell is hovered', () => {
       const table = new Table(createTableOptions({

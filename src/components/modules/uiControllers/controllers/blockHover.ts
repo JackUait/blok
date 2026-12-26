@@ -489,14 +489,23 @@ export class BlockHoverController extends Controller {
      * zero-size rects that would otherwise win near the viewport origin.
      */
     const { from, to } = blocksBetween(blocks, clientY, clientY, block => !this.isLayoutPiece(block));
+    const underParent = new Map<string, boolean>();
+    const isInCell = (block: Block): boolean => {
+      // Siblings share the answer: a table's cells can hold 10k of them.
+      const known = block.parentId ? underParent.get(block.parentId) : undefined;
+      const answer = known ?? block.holder.closest('[data-blok-table-cell-blocks]') !== null;
+
+      if (block.parentId) {
+        underParent.set(block.parentId, answer);
+      }
+
+      return answer;
+    };
+    // Measured last: the box of an off-screen cell costs a layout of its own.
     const candidates = blocks.slice(from, to)
+      .filter(block => !this.isLayoutPiece(block) && !isInCell(block))
       .map(block => ({ block, rect: block.holder.getBoundingClientRect() }))
-      .filter(({ block, rect }) =>
-        !this.isLayoutPiece(block)
-        && block.holder.closest('[data-blok-table-cell-blocks]') === null
-        && rect.width > 0
-        && rect.height > 0
-      );
+      .filter(({ rect }) => rect.width > 0 && rect.height > 0);
 
     if (candidates.length === 0) {
       return null;

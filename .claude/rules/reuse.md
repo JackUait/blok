@@ -62,6 +62,7 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | Run once for many calls in one task | `src/components/utils/once-per-task.ts` |
 | Move blocks to a parent, one or many | `BlockManager.moveTo`, `moveAllTo`; `moveAllChecker` in `api/block-placement.ts` says whether they may go there |
 | A delay for each of many blocks that ends in one task | `src/components/utils/delay-together.ts` |
+| A layout read or a scroll that waits until the page is laid out for the paint | `src/components/utils/before-paint.ts`, `restoreScrollBeforePaint` in `reveal-block.ts` |
 | Work that can wait for an idle page, in small parts | `src/components/utils/slices.ts` |
 | Run once for many calls in one frame | `src/components/utils/once-per-frame.ts` |
 | Change a long list, or find its smallest or largest number | `src/shared/large-arrays.ts` |

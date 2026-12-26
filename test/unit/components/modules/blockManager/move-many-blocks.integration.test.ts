@@ -262,4 +262,48 @@ describe('moving many blocks into a page', () => {
 
     expect(await writes(40)).toEqual(few);
   });
+
+  it('drops the browser selection and reads the scroll place before the first block moves back', async () => {
+    const ids = ['p0', 'p1', 'p2'];
+    const core = await boot([...ids.map((id) => P(id)), ...database()]);
+    const { BlockManager, BlockSelection, BlockSettings, YjsManager } = core.moduleInstances;
+
+    BlockSelection.selectBlocks(ids.flatMap((id) => BlockManager.getBlockById(id) ?? []));
+    BlockSettings.openMoveTo();
+    const option = await vi.waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-blok-testid="page-picker-option"]');
+
+      if (found === null) throw new Error('picker not filled');
+
+      return found;
+    });
+
+    option.click();
+    await quiet();
+    window.getSelection()?.collapse(document.body, 0);
+
+    const steps: string[] = [];
+    const note = (step: string) => (): void => {
+      steps.push(step);
+    };
+    const { removeAllRanges } = Selection.prototype;
+
+    vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => {
+      steps.push('scroll');
+
+      return 0;
+    });
+    vi.spyOn(Selection.prototype, 'removeAllRanges').mockImplementation(function (this: Selection) {
+      steps.push('drop');
+      removeAllRanges.call(this);
+    });
+    YjsManager.onDocUpdate(note('change'));
+    YjsManager.undo();
+
+    expect(BlockSelection.selectedBlocks.map(({ id }) => id)).toEqual(ids);
+    expect(window.getSelection()?.rangeCount).toBe(0);
+    expect(steps.lastIndexOf('drop')).toBeLessThan(steps.indexOf('change'));
+    expect(steps.lastIndexOf('scroll')).toBeLessThan(steps.indexOf('change'));
+    expect(steps).toContain('drop');
+  });
 });

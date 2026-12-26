@@ -4,6 +4,7 @@ import * as Y from 'yjs';
 
 import { UndoHistory } from '../../../../../src/components/modules/yjs/undo-history';
 import type { BlockPlacement, MoveReplayCallback, SingleMoveEntry, UndoScopeType } from '../../../../../src/components/modules/yjs/types';
+import { restoreScroll } from '../../../../../src/components/utils/reveal-block';
 import type { BlokModules } from '../../../../../src/types-internal/blok-modules';
 
 /** The slice of a Block that UndoHistory actually reads. */
@@ -955,6 +956,12 @@ describe('UndoHistory — mutation coverage', () => {
   });
 
   describe('scroll position around a caret restore', () => {
+    beforeEach(() => {
+      // Drops a restore an earlier test left waiting. A hidden tab waits for no frame.
+      restoreScroll(window.scrollY);
+      vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    });
+
     /** Reports `scroll` as the page offset and captures every scrollTo. */
     const trackScroll = (initial: number): { set: (y: number) => void; scrollTo: MockInstance<typeof window.scrollTo> } => {
       let scroll = initial;

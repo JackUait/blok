@@ -10,6 +10,7 @@ import { expect, test, type Browser, type Locator, type Page } from '@playwright
 import type { Blok, OutputBlockData } from '@/types';
 import { MODIFIER_KEY } from '../../../../src/components/constants';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
+import { countForcedStyles } from '../helpers/style-trace';
 import { countWork, EXACT_COUNTS } from '../helpers/work-count';
 
 declare global {
@@ -550,6 +551,40 @@ const lowestGrowth = async (
 
 test.use({ launchOptions: { args: [EXACT_COUNTS] } });
 
+/**
+ * Undo and redo that leave every block selected. The caret and the scroll place
+ * must be read before the first block changes: a read after that styles the
+ * whole page, and the paint styles it again.
+ */
+const LEAVES_SELECTED: Scenario[] = [
+  { name: 'undo of moving everything into a page', document: pageAndDocumentOf, before: moveIntoPage, act: (page) => press(page, `${MODIFIER_KEY}+z`) },
+  {
+    name: 'redo of moving everything into a page',
+    document: pageAndDocumentOf,
+    before: async (page) => {
+      await moveIntoPage(page);
+      await press(page, `${MODIFIER_KEY}+z`);
+    },
+    act: (page) => press(page, `${MODIFIER_KEY}+Shift+z`),
+  },
+  {
+    name: 'undo of duplicating everything',
+    before: async (page) => {
+      await selectAll(page);
+      await press(page, `${MODIFIER_KEY}+d`);
+    },
+    act: (page) => press(page, `${MODIFIER_KEY}+z`),
+  },
+  {
+    name: 'redo of duplicating everything',
+    before: async (page) => {
+      await selectAll(page);
+      await press(page, `${MODIFIER_KEY}+d`, `${MODIFIER_KEY}+z`);
+    },
+    act: (page) => press(page, `${MODIFIER_KEY}+Shift+z`),
+  },
+];
+
 test.describe('a heavy document stays fast', () => {
   test.describe.configure({ timeout: 120_000 });
 
@@ -571,6 +606,19 @@ test.describe('a heavy document stays fast', () => {
       const times: Growth = (short, long) => total(long) / total(short);
 
       expect(await lowestGrowth(browser, scenario, times, WHOLE)).toBeLessThan(WHOLE);
+    });
+  }
+
+  for (const scenario of LEAVES_SELECTED) {
+    test(`${scenario.name} makes the browser style the page only for the paint`, async ({ page }) => {
+      await mount(page, (scenario.document ?? documentOf)(LONG));
+      await scenario.before(page);
+      await settle(page);
+
+      expect(await countForcedStyles(page, LONG, async () => {
+        await scenario.act(page);
+        await settle(page);
+      })).toBe(0);
     });
   }
 

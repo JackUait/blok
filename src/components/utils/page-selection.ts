@@ -83,3 +83,35 @@ export const keepNoSelection = (work: () => void): void => {
     steady.sawNone = false;
   }
 };
+
+/**
+ * Takes the page's selection away before work that changes many blocks and ends
+ * without a caret. Taken away after the changes, it costs a layout of the whole page.
+ * A focused field keeps its selection: without one, each read during the work would cost a layout.
+ * @returns puts the selection back, if the page still has none
+ */
+export const setSelectionAside = (): (() => void) => {
+  const active = document.activeElement;
+  const selection = active === null || active === document.body ? pageSelection() : null;
+
+  if (selection === null) {
+    return () => undefined;
+  }
+  const range = selection.getRangeAt(0).cloneRange();
+  const backward = !range.collapsed && selection.anchorNode === range.endContainer && selection.anchorOffset === range.endOffset;
+
+  selection.removeAllRanges();
+  // Asked while the page is clean, so the work's own reads find the answer.
+  pageSelection();
+
+  return () => {
+    if (!range.startContainer.isConnected || !range.endContainer.isConnected || pageSelection() !== null) {
+      return;
+    }
+    const start = [range.startContainer, range.startOffset] as const;
+    const end = [range.endContainer, range.endOffset] as const;
+    const [from, to] = backward ? [end, start] : [start, end];
+
+    window.getSelection()?.setBaseAndExtent(...from, ...to);
+  };
+};

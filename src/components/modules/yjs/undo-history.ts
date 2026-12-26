@@ -4,8 +4,8 @@ import { getCaretOffset } from '../../../components/utils/caret/index';
 import { resolveCaretRange } from '../collaboration/caret-position';
 import { applyDirectedSpanningSelection } from '../../selection/cross-block-range';
 import { DATA_ATTR } from '../../constants/data-attributes';
-import { pageSelection } from '../../utils/page-selection';
-import { restoreScroll, showCaret } from '../../utils/reveal-block';
+import { pageSelection, setSelectionAside } from '../../utils/page-selection';
+import { restoreScroll, restoreScrollBeforePaint, scrollPlace, showCaret } from '../../utils/reveal-block';
 import { AttributeWatch } from '../../utils/attribute-watch';
 import { hiddenAncestors, hiddenBlockCheck, isCollapsedContainer } from '../blockManager/new-block-placement';
 import { carriesReadOnly, isBlockReadOnly } from '../../utils/read-only-blocks';
@@ -508,6 +508,9 @@ export class UndoHistory {
   private selectionAtUndoPress: CaretSnapshot | null = null;
   /** The undo in progress came from a key press, not an API call. */
   private undoIsKeyPress = false;
+
+  /** Puts back the browser selection that {@link putSelectionAside} took away. */
+  private bringSelectionBack: (() => void) | null = null;
   /** A text caret was live at the redo press in progress. */
   private caretAtRedoPress = false;
   /** The caret the last undo or redo restored, until the next gesture. */
@@ -2282,7 +2285,7 @@ export class UndoHistory {
     // from the DOM (e.g., undoing an Enter in a table cell removes cell paragraph
     // blocks) can cause the browser to scroll to the top. We restore scroll after
     // caret restoration to catch cases where the referenced block no longer exists.
-    const savedScrollY = window.scrollY;
+    const savedScrollY = scrollPlace();
     const setAside: CaretStackTop[] = [];
     const carriedBefore = this.caretRedoStack.at(-1);
     const applied = ((): boolean => {
@@ -2306,9 +2309,40 @@ export class UndoHistory {
     }
     this.selectionAtUndoPress = null;
     this.undoIsKeyPress = false;
+    this.settleSelectionAside();
     this.restoreScrollIfJumped(savedScrollY);
 
     return applied;
+  }
+
+  /**
+   * Before a replay that ends with blocks selected: drops the browser selection
+   * while the page is still laid out.
+   * @param entry - the step to replay
+   * @param position - the end of the step it goes to
+   */
+  private putSelectionAside(entry: CaretHistoryEntry | undefined, position: 'before' | 'after'): void {
+    if (entry === undefined || entry.outsideEditor === true || this.controlAtPress !== null || this.bringSelectionBack !== null) {
+      return;
+    }
+    const target = position === 'before'
+      ? UndoHistory.undoSelection(entry)
+      : this.selectionAtUndo.get(entry) ?? entry.after ?? entry.before;
+
+    // One block keeps the range: selecting it saves the caret to come back to.
+    if (target?.blocks !== undefined && target.blocks.length > 1) {
+      this.bringSelectionBack = setSelectionAside();
+    }
+  }
+
+  /** After the replay: a step that selected no blocks after all leaves the browser selection as it was. */
+  private settleSelectionAside(): void {
+    const bringBack = this.bringSelectionBack;
+
+    this.bringSelectionBack = null;
+    if (bringBack !== null && this.blok?.BlockSelection?.anyBlockSelected !== true) {
+      bringBack();
+    }
   }
 
   /**
@@ -2356,6 +2390,7 @@ export class UndoHistory {
       return false;
     }
 
+    this.putSelectionAside(this.caretUndoStack.at(-1), 'before');
     const caretEntry = this.replayTrackedEntry('undo', setAside.flatMap((top) => top.item ?? []));
 
     // No item: the caret entries left have none either. The replay shed them
@@ -2395,6 +2430,7 @@ export class UndoHistory {
 
     this.moveRedoStack.push(group);
 
+    this.putSelectionAside(this.caretUndoStack.at(-1), 'before');
     this.replayMoveGroup(group, 'move-undo');
     this.replayedBlocks = new Set(group.map((move) => move.blockId));
     this.replayCarriers = this.replayedBlocks;
@@ -2693,7 +2729,7 @@ export class UndoHistory {
     this.caretAtRedoPress = live !== null && live.blocks === undefined;
 
     // Save scroll position before DOM manipulation (same rationale as undo).
-    const savedScrollY = window.scrollY;
+    const savedScrollY = scrollPlace();
 
     this.controlAtPress = this.focusedBlockControl();
 
@@ -2735,6 +2771,7 @@ export class UndoHistory {
       // Push back to undo stack
       this.moveUndoStack.push(lastMoveGroup);
 
+      this.putSelectionAside(this.caretRedoStack.at(-1), 'after');
       this.replayMoveGroup(lastMoveGroup, 'move-redo');
       const landedHidden = this.landedHidden.get(lastMoveGroup);
 
@@ -2748,12 +2785,15 @@ export class UndoHistory {
 
       this.pushCaretAndRestore(caretEntry, this.caretUndoStack, 'after');
       this.putBackUnderReachedPast(caretEntry, this.caretUndoStack, this.undoManager.undoStack, this.moveUndoStack);
+      this.settleSelectionAside();
       this.restoreScrollIfJumped(savedScrollY);
 
       return true;
     }
 
     const item = this.undoManager.redoStack.at(-1);
+
+    this.putSelectionAside(this.caretRedoStack.at(-1), 'after');
     const caretEntry = this.replayTrackedEntry('redo');
 
     if (this.poppedStackItem !== null || item === undefined) {
@@ -2761,10 +2801,12 @@ export class UndoHistory {
 
       this.pushCaretAndRestore(caretEntry, this.caretUndoStack, 'after');
       this.putBackUnderReachedPast(caretEntry, this.caretUndoStack, this.undoManager.undoStack, this.moveUndoStack);
+      this.settleSelectionAside();
       this.restoreScrollIfJumped(savedScrollY);
 
       return applied;
     }
+    this.settleSelectionAside();
 
     // A spent item left the history and nothing later can depend on it: try
     // the next. One that is waiting stays on top and, like a refused one,
@@ -4679,12 +4721,16 @@ export class UndoHistory {
    * set focus to the first block at the top of the article).
    */
   private restoreScrollIfJumped(savedScrollY: number): void {
-    restoreScroll(savedScrollY, window.innerHeight);
+    const placed = this.caretJustRestored && this.restoredCaret?.blocks === undefined;
 
-    if (this.caretJustRestored) {
-      this.caretJustRestored = false;
-      UndoHistory.revealCaret();
+    this.caretJustRestored = false;
+    if (!placed) {
+      restoreScrollBeforePaint(savedScrollY, () => window.innerHeight);
+
+      return;
     }
+    restoreScroll(savedScrollY, window.innerHeight);
+    UndoHistory.revealCaret();
   }
 
   /**
@@ -4827,6 +4873,11 @@ export class UndoHistory {
 
     if (found.length === 0) {
       return false;
+    }
+
+    // The other blocks of the selection are gone: one block saves the caret, see putSelectionAside.
+    if (found.length === 1) {
+      this.settleSelectionAside();
     }
 
     // One focusable block takes navigation mode back below, so leaving it is

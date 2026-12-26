@@ -10,6 +10,7 @@ const HOLDER_ID = 'blok';
 const UNDO_SHORTCUT = process.platform === 'darwin' ? 'Meta+z' : 'Control+z';
 const REDO_SHORTCUT = process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+Shift+z';
 const SELECT_ALL_SHORTCUT = process.platform === 'darwin' ? 'Meta+a' : 'Control+a';
+const DUPLICATE_SHORTCUT = process.platform === 'darwin' ? 'Meta+d' : 'Control+d';
 const YJS_CAPTURE_TIMEOUT = 800;
 
 declare global {
@@ -315,6 +316,44 @@ test.describe('undo audit — caret, scroll, selection', () => {
     expect(isCaretInViewport(afterUndo)).toBe(true);
     await expect(editableOf(page, 'p119')).toHaveText('Paragraph number 119');
     expect([afterUndo.blockId, afterUndo.offset]).toEqual(['p119', 9]);
+  });
+
+  test('CAR-2c: undo and redo of a duplicated selection never paint the page at another place', async ({ page }) => {
+    await createBlok(page, manyBlocks(120));
+    await placeCaret(page, 'p60', 3);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Shift+ArrowDown');
+    await page.keyboard.press('Shift+ArrowDown');
+    await page.keyboard.press(DUPLICATE_SHORTCUT);
+    await wait(page, YJS_CAPTURE_TIMEOUT);
+
+    const place = await page.evaluate(() => window.scrollY);
+
+    expect(place).toBeGreaterThan(0);
+    // A message from a frame callback arrives after that frame is painted.
+    await page.evaluate(() => {
+      const seen: number[] = [];
+      const { port1, port2 } = new MessageChannel();
+      const next = (): void => {
+        requestAnimationFrame(() => port2.postMessage(null));
+      };
+
+      port1.onmessage = () => {
+        seen.push(window.scrollY);
+        next();
+      };
+      next();
+      Object.assign(window, { seenPlaces: seen });
+    });
+    await undo(page);
+    await wait(page, 400);
+    await page.keyboard.press(REDO_SHORTCUT);
+    await wait(page, 400);
+
+    const seen = await page.evaluate(() => (window as unknown as { seenPlaces: number[] }).seenPlaces);
+
+    expect(seen.length).toBeGreaterThan(5);
+    expect(Math.max(...seen.map((y) => Math.abs(y - place)))).toBeLessThanOrEqual(2);
   });
 
   // Expected source: undo must restore the exact prior state; a highlight next to a live caret is stale UI.

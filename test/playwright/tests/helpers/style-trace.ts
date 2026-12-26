@@ -39,6 +39,46 @@ const markAt = (events: unknown[], label: string): number => {
 };
 
 /**
+ * Runs `action` and hands back the trace events of the categories. Chromium only.
+ */
+const traceOf = async (page: Page, categories: string, action: () => Promise<void>): Promise<unknown[]> => {
+  const cdp = await page.context().newCDPSession(page);
+  const events: unknown[] = [];
+
+  cdp.on('Tracing.dataCollected', ({ value }) => events.push(...value));
+  const done = new Promise(resolve => cdp.once('Tracing.tracingComplete', resolve));
+
+  await cdp.send('Tracing.start', { categories, transferMode: 'ReportEvents' });
+  await action();
+  await cdp.send('Tracing.end');
+  await done;
+  await cdp.detach();
+
+  return events;
+};
+
+/** Whether a script asked for this recalc: the browser's own one before a paint has no stack. */
+const isForced = (event: unknown): boolean => {
+  if (typeof event !== 'object' || event === null || !('args' in event)) {
+    return false;
+  }
+  const { args } = event;
+
+  return typeof args === 'object' && args !== null && 'beginData' in args && typeof args.beginData === 'object' && args.beginData !== null
+    && 'stackTrace' in args.beginData && Array.isArray(args.beginData.stackTrace) && args.beginData.stackTrace.length > 0;
+};
+
+/**
+ * How often a script makes Chrome style at least `atLeast` elements at once
+ * while `action` runs, by reading a size, a place or the selection after a change.
+ */
+export const countForcedStyles = async (page: Page, atLeast: number, action: () => Promise<void>): Promise<number> => {
+  const events = await traceOf(page, 'devtools.timeline,disabled-by-default-devtools.timeline.stack', action);
+
+  return events.filter((event) => isForced(event) && styledIn(event) >= atLeast).length;
+};
+
+/**
  * How many element styles Chrome computes while `action` runs, read from a
  * trace. An element's pseudo-elements and highlights count as more styles.
  * With `marked`, counts only the recalcs between `console.timeStamp(STYLE_MARK_START)`
@@ -46,17 +86,7 @@ const markAt = (events: unknown[], label: string): number => {
  * meanwhile (a lazy sheet landing) is left out. Chromium only.
  */
 export const countStyled = async (page: Page, action: () => Promise<void>, { marked = false } = {}): Promise<number> => {
-  const cdp = await page.context().newCDPSession(page);
-  const events: unknown[] = [];
-
-  cdp.on('Tracing.dataCollected', ({ value }) => events.push(...value));
-  const done = new Promise(resolve => cdp.once('Tracing.tracingComplete', resolve));
-
-  await cdp.send('Tracing.start', { categories: 'devtools.timeline', transferMode: 'ReportEvents' });
-  await action();
-  await cdp.send('Tracing.end');
-  await done;
-  await cdp.detach();
+  const events = await traceOf(page, 'devtools.timeline', action);
 
   if (!marked) {
     return events.reduce<number>((sum, event) => sum + styledIn(event), 0);

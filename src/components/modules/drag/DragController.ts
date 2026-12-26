@@ -1344,8 +1344,7 @@ export class DragController extends Module {
     last: OutputBlockData[],
     triesLeft: number
   ): Promise<OutputBlockData[]> {
-    const saved = await this.Blok.Saver.save();
-    const snapshot = saved === undefined ? [] : blocksForPage(saved.blocks, ids);
+    const snapshot = blocksForPage(await this.Blok.Saver.savePart(ids) ?? [], ids);
     const there = new Set(original.blocks.map(block => block.id));
 
     if (snapshot.length === 0 || JSON.stringify(snapshot) === JSON.stringify(last)) {

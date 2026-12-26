@@ -4,7 +4,7 @@
  * @author Blok Team
  * @version 2.0.0
  */
-import type { OutputData, SanitizerConfig } from '../../../types';
+import type { OutputBlockData, OutputData, SanitizerConfig } from '../../../types';
 import type { BlockTuneData } from '../../../types/block-tunes/block-tune-data';
 import type { BlockToolData } from '../../../types/tools';
 import type { SavedData, ValidatedData } from '../../../types/data-formats';
@@ -14,6 +14,7 @@ import type { Block } from '../block';
 import { NOT_SYNC } from '../block/data-persistence-manager';
 import { BlockChanged, SaveFailed } from '../events';
 import { getBlokVersion, isEmpty, isObject, log, logLabeled } from '../utils';
+import { childrenIn, indexIn } from '../utils/block-structure';
 import { collapseToLegacy, shouldCollapseToLegacy } from '../utils/data-model-transform';
 import {
   resolveRuntimeEnv,
@@ -208,6 +209,37 @@ export class Saver extends Module {
   }
 
   /**
+   * The given blocks and everything under them, as a host save writes them,
+   * without reading any other block. A block whose parent is not among them
+   * comes without `parent`. In the legacy format a child is in the data of its
+   * root, so there the whole page comes back.
+   * @param ids - the blocks to save
+   */
+  public async savePart(ids: ReadonlySet<string>): Promise<OutputBlockData[] | undefined> {
+    // The format is known only once the page is rendered.
+    await this.Blok.Renderer?.pendingRender;
+
+    if (this.isDestroyed) {
+      return undefined;
+    }
+    if (this.savesLegacy()) {
+      return (await this.save())?.blocks;
+    }
+    const output = await this.doSave({ dialect: 'host', only: ids });
+
+    if (output !== undefined) {
+      this.Blok.MediaFailures.onSave();
+    }
+
+    return output?.blocks;
+  }
+
+  /** Whether a host save folds children into the data of their root. */
+  private savesLegacy(): boolean {
+    return shouldCollapseToLegacy(this.config.dataModel || 'auto', this.Blok.Renderer?.getDetectedInputFormat?.() ?? 'flat');
+  }
+
+  /**
    * The teardown save. Call it BEFORE the editor marks its modules destroyed:
    * with no render pending, every tool's `save()` runs synchronously inside
    * this call, so it reads the still-mounted document. Its result is handed
@@ -334,11 +366,13 @@ export class Saver extends Module {
    * @param options - save behaviour, see {@link Saver.save}
    * @param options.dialect - output dialect
    * @param options.outlivesTeardown - see {@link Saver.saveBeforeTeardown}
+   * @param options.only - see {@link Saver.savePart}
    * @returns {OutputData | undefined}
    */
-  private async doSave({ dialect, outlivesTeardown = false }: {
+  private async doSave({ dialect, outlivesTeardown = false, only }: {
     dialect: 'host' | 'internal';
     outlivesTeardown?: boolean;
+    only?: ReadonlySet<string>;
   }): Promise<OutputData | undefined> {
     // Wait for any in-progress render to complete before reading blocks
     const pendingRender = this.Blok.Renderer?.pendingRender;
@@ -352,7 +386,8 @@ export class Saver extends Module {
       return undefined;
     }
 
-    const plan = this.planSave();
+    const part = only === undefined ? undefined : this.withDescendants(only);
+    const plan = this.planSave(part);
 
     if (plan.kind === 'empty') {
       return plan.output;
@@ -379,7 +414,7 @@ export class Saver extends Module {
 
       const extractedData = await Promise.all(chainData);
 
-      return this.serializeExtracted(extractedData, dialect, outlivesTeardown);
+      return this.serializeExtracted(extractedData, dialect, outlivesTeardown, part && new Set(part.map(({ id }) => id)));
     } catch (error: unknown) {
       this.lastSaveError = error;
 
@@ -401,26 +436,47 @@ export class Saver extends Module {
   }
 
   /**
+   * @param ids - ids of blocks
+   * @returns these blocks and every block under them, in page order
+   */
+  private withDescendants(ids: ReadonlySet<string>): Block[] {
+    const { blocks } = this.Blok.BlockManager;
+    const taken = new Set([...ids].flatMap(id => this.Blok.BlockManager.getBlockById(id) ?? []));
+
+    // A Set's loop also visits what is added on the way.
+    for (const block of taken) {
+      childrenIn(blocks, block.id).forEach(child => taken.add(child));
+    }
+
+    return [...taken].sort((left, right) => indexIn(blocks, left) - indexIn(blocks, right));
+  }
+
+  /**
    * The read-only part of a save that runs before any tool is asked for data.
    * Shared by the async and the sync save.
+   * @param part - the only blocks to save, see {@link Saver.savePart}
    * @returns the empty-document output, or the tree to serialize
    */
-  private planSave(): { kind: 'empty'; output: OutputData } | {
+  private planSave(part?: Block[]): { kind: 'empty'; output: OutputData } | {
     kind: 'tree';
     treeOrdered: Block[];
     effectiveParentId: Map<string, string | null>;
     childrenByParent: Map<string, string[]>;
   } {
-    const blocks = this.Blok.BlockManager.blocks;
+    const page = this.Blok.BlockManager.blocks;
+    const blocks = part ?? page;
 
-    this.assertNoStrandedHolders(blocks);
-    this.assertTreePlacement(blocks);
+    // They compare each block with its parent, which a part may leave out.
+    if (part === undefined) {
+      this.assertNoStrandedHolders(blocks);
+      this.assertTreePlacement(blocks);
+    }
 
     /**
      * If there is only one block and it is empty and it's the default tool, return empty blocks array.
      * Non-default blocks (like headers or lists created via shortcuts) should be preserved even when empty.
      */
-    const shouldFilterSingleBlock = blocks.length === 1 && blocks[0].isEmpty && blocks[0].tool.isDefault;
+    const shouldFilterSingleBlock = page.length === 1 && page[0].isEmpty && page[0].tool.isDefault;
 
     if (shouldFilterSingleBlock) {
       return {
@@ -448,6 +504,8 @@ export class Saver extends Module {
      * of shipping output with a parent pointing to a non-existent block.
      */
     const blockIds = new Set(blocks.map(b => b.id));
+    const isLive = (id: string): boolean =>
+      blockIds.has(id) || (part !== undefined && this.Blok.BlockManager.getBlockById(id) !== undefined);
 
     /**
      * Compute an EFFECTIVE parentId per block WITHOUT mutating the live model.
@@ -461,7 +519,7 @@ export class Saver extends Module {
      */
     const effectiveParentId = new Map<string, string | null>();
     for (const block of blocks) {
-      if (block.parentId !== null && !blockIds.has(block.parentId)) {
+      if (block.parentId !== null && !isLive(block.parentId)) {
         logLabeled(`Saver: treating dangling parentId ${block.parentId} on block ${block.id} as root in output`, 'warn');
         effectiveParentId.set(block.id, null);
       } else {
@@ -510,11 +568,13 @@ export class Saver extends Module {
    * @param extractedData - one entry per block, in output order
    * @param dialect - output dialect, see {@link Saver.save}
    * @param outlivesTeardown - see {@link Saver.saveBeforeTeardown}
+   * @param part - ids of the only blocks this save holds, see {@link Saver.savePart}
    */
   private serializeExtracted(
     extractedData: SaverValidatedData[],
     dialect: 'host' | 'internal',
-    outlivesTeardown: boolean
+    outlivesTeardown: boolean,
+    part?: ReadonlySet<string>
   ): OutputData | undefined {
     const sanitizedData = this.sanitizeExtractedData(
       extractedData,
@@ -530,7 +590,7 @@ export class Saver extends Module {
      * {@link enforceTableViewReferenceInvariant} — throws in dev/test,
      * repairs the output in production.
      */
-    const guardedData = this.enforceTableViewReferenceInvariant(normalizedData);
+    const guardedData = this.enforceTableViewReferenceInvariant(normalizedData, part);
 
     /**
      * Table cell order guard: within each grid cell, the saved block order
@@ -545,7 +605,7 @@ export class Saver extends Module {
       return undefined;
     }
 
-    return this.makeOutput(orderGuardedData, dialect);
+    return this.makeOutput(orderGuardedData, dialect, part);
   }
 
   /**
@@ -757,9 +817,14 @@ export class Saver extends Module {
     };
   }
 
-  private enforceTableViewReferenceInvariant(extracted: SaverValidatedData[]): SaverValidatedData[] {
+  private enforceTableViewReferenceInvariant(extracted: SaverValidatedData[], part?: ReadonlySet<string>): SaverValidatedData[] {
     const savedIds = new Set(extracted.map(item => item.id).filter((id): id is string => typeof id === 'string'));
     const liveBlockById = new Map(this.Blok.BlockManager.blocks.map(block => [block.id, block]));
+
+    // A cell may name a block that lives outside the part: it is not missing.
+    if (part !== undefined) {
+      liveBlockById.forEach((_block, id) => part.has(id) || savedIds.add(id));
+    }
     const problems: string[] = [];
     /** Orphan child ids → whether the block is empty. */
     const orphanEmptiness = new Map<string, boolean>();
@@ -1175,9 +1240,10 @@ export class Saver extends Module {
    * Creates output object with saved data, time and version of blok
    * @param {ValidatedData} allExtractedData - data extracted from Blocks
    * @param dialect - output dialect, see {@link Saver.save}
+   * @param part - ids of the only blocks this save holds, see {@link Saver.savePart}
    * @returns {OutputData}
    */
-  private makeOutput(allExtractedData: SaverValidatedData[], dialect: 'host' | 'internal'): OutputData {
+  private makeOutput(allExtractedData: SaverValidatedData[], dialect: 'host' | 'internal', part?: ReadonlySet<string>): OutputData {
     const extractedBlocks: OutputData['blocks'] = [];
 
     allExtractedData.forEach(({ id, tool, data, tunes, isValid, parentId, contentIds, lastEditedAt, lastEditedBy, lastEditedWith, createdAt, createdBy, createdWith }) => {
@@ -1219,7 +1285,7 @@ export class Saver extends Module {
         ...!isTunesEmpty && {
           tunes,
         },
-        ...hasParent && {
+        ...hasParent && (part === undefined || part.has(parentId)) && {
           parent: parentId,
         },
         ...hasContent && {
@@ -1249,9 +1315,6 @@ export class Saver extends Module {
     });
 
     // Apply data model transformation if needed
-    const dataModelConfig = this.config.dataModel || 'auto';
-    const detectedInputFormat = this.Blok.Renderer?.getDetectedInputFormat?.() ?? 'flat';
-
     const resolve = (type: string): string[] => this.Blok.Tools.blockTools.get(type)?.richTextFields ?? [];
 
     // Convert BEFORE the collapse: it moves text into legacy paths (items[].content,
@@ -1260,7 +1323,7 @@ export class Saver extends Module {
       ? outputBlocksToSegments(extractedBlocks, resolve, htmlToSegmentsDom)
       : extractedBlocks;
 
-    const hostBlocks = dialect === 'host' && shouldCollapseToLegacy(dataModelConfig, detectedInputFormat)
+    const hostBlocks = dialect === 'host' && this.savesLegacy()
       ? collapseToLegacy(segmentBlocks)
       : segmentBlocks;
 

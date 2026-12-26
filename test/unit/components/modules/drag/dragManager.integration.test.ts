@@ -5214,7 +5214,7 @@ describe("DragManager - Component Integration", () => {
 
         return Promise.resolve();
       });
-      const save = vi.fn(() => Promise.resolve({ blocks: saved }));
+      const savePart = vi.fn(() => Promise.resolve(saved));
       const setup = createDragManager();
       const crumbBlock = setup.blocks[3];
       const stubRoot = crumbBlock.holder.querySelector("[data-blok-element-content] > div") as HTMLElement;
@@ -5245,7 +5245,7 @@ describe("DragManager - Component Integration", () => {
       // The removal makes the step: before it the top is an older one.
       Object.assign(setup.modules.YjsManager, { topUndoToken: vi.fn(() => (removed.any ? token : undefined)), bindOutsideStep });
       Object.assign(setup.modules, {
-        Saver: { save },
+        Saver: { savePart },
         ReadOnly: { isEnabled: false },
       });
       document.body.appendChild(setup.wrapper);
@@ -5261,7 +5261,7 @@ describe("DragManager - Component Integration", () => {
       ((crumbBlock.holder.querySelector("[data-blok-element-content]") as HTMLElement).getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 200, 100, 44));
       document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 222 }));
 
-      return { ...setup, crumb, crumbBlock, removeBlock, save, token, bindOutsideStep };
+      return { ...setup, crumb, crumbBlock, removeBlock, savePart, token, bindOutsideStep };
     };
 
     // gate r10: a dragged block's nested child went to the page and stayed here too.
@@ -5375,7 +5375,7 @@ describe("DragManager - Component Integration", () => {
     // gate r10: text typed while the host loads the page must reach the page.
     it("saves the dragged blocks as they are after the page loads, not as they were at the drop", async () => {
       const saveDocument = vi.fn(() => Promise.resolve());
-      const typed = { blocks: [{ id: "block-1", type: "paragraph", data: { text: "Alpha typed" } }] };
+      const typed = [{ id: "block-1", type: "paragraph", data: { text: "Alpha typed" } }];
       const edits: { save?: Mock } = {};
       const loadDocument = vi.fn(() => {
         // The user types while the host loads the page.
@@ -5383,9 +5383,9 @@ describe("DragManager - Component Integration", () => {
 
         return { blocks: [] };
       });
-      const { save } = crumbSetup({ loadDocument, saveDocument });
+      const { savePart } = crumbSetup({ loadDocument, saveDocument });
 
-      edits.save = save;
+      edits.save = savePart;
       document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 222 }));
       await vi.runAllTimersAsync();
 

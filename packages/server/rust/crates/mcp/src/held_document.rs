@@ -89,6 +89,12 @@ impl HeldDocument {
         }
     }
 
+    /// What an undo or redo left in a room, under the key an engine keeps it by.
+    pub(crate) fn of_replay(kept_as: Option<String>, document: &str) -> HeldDocument {
+        let sent = kept_as.is_some();
+        HeldDocument::with_key(kept_as.unwrap_or_else(new_key), sent, document.into(), None)
+    }
+
     fn with_key(
         key: String,
         sent: bool,

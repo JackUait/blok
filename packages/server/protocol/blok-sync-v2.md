@@ -939,7 +939,10 @@ server: `operation-id-conflict` (S2), `lineage-mismatch` (S7) and `read-only`
 The reference server can also send `not-synced` and `invalid-update`. **It never
 sends `oversized-update`.** In this implementation that verdict is reached on
 the client, before the frame is sent, against the limit the type-101 frame
-announced. A server MAY send it; a client MUST handle it either way, and every
+announced. An editor then keeps the operation and everything after it in its
+queue, stops editing, and sends them on a connection that announces a limit with
+room for them. After a reload it quarantines them instead if they still do not
+fit. A server MAY send it; a client MUST handle it either way, and every
 implementation MUST accept an unrecognised code as a final rejection.
 
 ## 12. HTTP edit, state and history

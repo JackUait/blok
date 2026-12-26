@@ -46,6 +46,11 @@ export class ReadOnly extends Module {
    */
   private caretBeforeReadOnly: CaretSnapshot | null = null;
 
+  /** The host itself asked for read-only, whatever collaboration says. */
+  public get isRequestedByHost(): boolean {
+    return this.hostRequestedReadOnly;
+  }
+
   /**
    * Collaboration's half of the arbitration: true while editing is impossible
    * whatever the host wants. False (and free) in a single-player editor.

@@ -2448,6 +2448,7 @@ describe('createCollabProvider', () => {
       lineage: string;
       format: number;
       bytes: Uint8Array;
+      createdAt?: number;
     }
 
     /**
@@ -3114,6 +3115,165 @@ describe('createCollabProvider', () => {
         expect(outbox.quarantined.map((entry) => entry.reason)).toEqual([code]);
         expect(socket.closedWith, `a ${code} rejection ended the connection`).toBeNull();
       }
+    });
+
+    describe('an edit over the announced limit, in an editor', () => {
+      const big = new Uint8Array(400).fill(7);
+
+      const heldSession = async (): Promise<{
+        outbox: FakeOutbox; peer: DocumentStore; harness: Harness; socket: MockSocket; held: boolean[];
+      }> => {
+        const outbox = new FakeOutbox(LINEAGE_A);
+        const peer = newPeer();
+        const held: boolean[] = [];
+
+        peer.addBlock({ id: 'room', type: 'paragraph', data: { text: 'in the room' } });
+
+        const { harness, socket } = v2Handshake(outbox, { onOversized: (on) => held.push(on) });
+
+        socket.deliver({ type: 'limits', maxMessageBytes: 300 });
+        serverFirstSync(harness, socket, peer);
+        await settle();
+
+        return { outbox, peer, harness, socket, held };
+      };
+
+      const rejoin = async (harness: Harness, socket: MockSocket, peer: DocumentStore, limit: number): Promise<MockSocket> => {
+        socket.serverClose(1006);
+        advanceToReconnect(harness);
+
+        const next = harness.socket();
+
+        next.open(PROTOCOL_V2);
+        next.deliver(controlFrame());
+        next.deliver({ type: 'limits', maxMessageBytes: limit });
+        serverFirstSync(harness, next, peer);
+        await settle();
+
+        return next;
+      };
+
+      it('stays first in the queue, and nothing after it is sent', async () => {
+        const { outbox, harness, socket, held } = await heldSession();
+        const rows = [outbox.seed(big), outbox.seed(new Uint8Array([1]))];
+
+        harness.provider.drain();
+        await settle();
+        harness.provider.drain();
+        await settle();
+
+        expect(operationFrames(socket)).toEqual([]);
+        expect(outbox.quarantineAttempts).toBe(0);
+        expect(outbox.rows).toEqual(rows);
+        expect(held).toEqual([true]);
+      });
+
+      it('does not replace the document on the next connection', async () => {
+        const { outbox, peer, harness, socket } = await heldSession();
+
+        harness.store.addBlock({ id: 'mine', type: 'paragraph', data: { text: 'mine' } });
+        outbox.seed(big);
+        harness.provider.drain();
+        await settle();
+        await rejoin(harness, socket, peer, 300);
+
+        expect(harness.store.toJSON().map((block) => block.id)).toEqual(['room', 'mine']);
+      });
+
+      it('goes out by itself, before the later edits, once a server takes its size', async () => {
+        const { outbox, peer, harness, socket, held } = await heldSession();
+        const rows = [outbox.seed(big), outbox.seed(new Uint8Array([1]))];
+
+        harness.provider.drain();
+        await settle();
+
+        const small = await rejoin(harness, socket, peer, 300);
+
+        expect(held, 'a connection with the same limit opened the page').toEqual([true]);
+
+        const next = await rejoin(harness, small, peer, 4096);
+
+        for (const [index, row] of rows.entries()) {
+          expect(operationIds(next)).toEqual(rows.slice(0, index + 1).map((one) => one.operationId));
+          expect(held, 'the page opened before everything was taken').toEqual([true]);
+          next.deliver({ type: 'acknowledgement', lineage: LINEAGE_A, operationId: row.operationId, serverSequence: String(index + 1) });
+          await settle();
+        }
+
+        expect(held).toEqual([true, false]);
+      });
+
+      it('is reported at once, while an earlier edit still waits for its answer', async () => {
+        const { outbox, harness, socket, held } = await heldSession();
+
+        outbox.seed(new Uint8Array([1]));
+        harness.provider.drain();
+        await settle();
+        expect(operationFrames(socket)).toHaveLength(1);
+
+        harness.store.addBlock({ id: 'mine', type: 'paragraph', data: { text: 'x'.repeat(400) } });
+        await settle();
+
+        expect(held).toEqual([true]);
+      });
+
+      it('sets a copy of an earlier page load aside, and the page opens from the room', async () => {
+        const { outbox, peer, harness, socket, held } = await heldSession();
+
+        harness.store.addBlock({ id: 'mine', type: 'paragraph', data: { text: 'mine' } });
+        outbox.rows = [{ ...outbox.seed(big), createdAt: 0 }];
+        harness.provider.drain();
+        harness.provider.drain();
+        await settle();
+
+        expect(outbox.quarantined.map((entry) => entry.reason)).toEqual(['oversized-update']);
+        expect(held).toEqual([true]);
+        expect(socket.closedWith, 'the page waited for the next lost connection').not.toBeNull();
+
+        advanceToReconnect(harness);
+        const next = harness.socket();
+
+        next.open(PROTOCOL_V2);
+        next.deliver(controlFrame());
+        next.deliver({ type: 'limits', maxMessageBytes: 300 });
+        expect(next.frames[0].type === 'syncStep1' && clientsIn(next.frames[0].stateVector)).toEqual([]);
+        next.deliver({ type: 'syncStep2', update: peer.encodeStateAsUpdate() });
+        await settle();
+
+        expect(harness.store.toJSON().map((block) => block.id)).toEqual(['room']);
+        expect(held).toEqual([true, false]);
+      });
+
+      it('sends a copy of an earlier page load when the server takes its size by now', async () => {
+        const { outbox, harness, socket, held } = await heldSession();
+
+        socket.deliver({ type: 'limits', maxMessageBytes: 4096 });
+        outbox.rows = [{ ...outbox.seed(big), createdAt: 0 }];
+        harness.provider.drain();
+        await settle();
+
+        expect(operationFrames(socket)).toHaveLength(1);
+        expect(outbox.quarantineAttempts).toBe(0);
+        expect(held).toEqual([]);
+      });
+
+      it('lets the page open when a refused earlier edit takes it out of the queue', async () => {
+        const { outbox, harness, socket, held } = await heldSession();
+        const first = outbox.seed(new Uint8Array([1]));
+
+        harness.provider.drain();
+        await settle();
+        outbox.seed(big);
+        harness.store.addBlock({ id: 'mine', type: 'paragraph', data: { text: 'x'.repeat(400) } });
+        await settle();
+        expect(held).toEqual([true]);
+
+        socket.deliver({ type: 'rejection', lineage: LINEAGE_A, operationId: first.operationId, code: 'invalid-update' });
+        await settle();
+
+        expect(outbox.rows).toEqual([]);
+        expect(held).toEqual([true, false]);
+      });
     });
 
     describe('after a final rejection', () => {

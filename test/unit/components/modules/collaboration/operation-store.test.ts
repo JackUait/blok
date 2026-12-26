@@ -1155,6 +1155,27 @@ describe('collaboration — operation store', () => {
   });
 
   describe('quarantine', () => {
+    it('keeps only the newest quarantines of a reason when asked to', async () => {
+      const store = storeWith();
+      const clock = vi.spyOn(Date, 'now');
+
+      await store.open();
+      clock.mockReturnValue(1);
+      await store.quarantineLineage(LINEAGE_A, 'read-only', updateWith('other', 'other reason'));
+
+      for (const at of [2, 3, 4]) {
+        clock.mockReturnValue(at);
+        await store.recordSession(tagWith(LINEAGE_A), false, 'v2');
+        await store.appendLocal(updateWith(`block-${at}`, 'big'));
+        await store.quarantineLineage(LINEAGE_A, 'oversized-update', updateWith('page', 'page'), { keepNewest: 2 });
+      }
+
+      const rows = await rowsIn('quarantine');
+
+      expect(rows.map((row) => (row as { quarantinedAt: number }).quarantinedAt)).toEqual([1, 3, 3, 4, 4]);
+      await store.close();
+    });
+
     it('lineage quarantine is atomic and not adoptable', async () => {
       const store = storeWith();
 

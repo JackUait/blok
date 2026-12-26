@@ -1245,7 +1245,11 @@ export class DatabaseTool implements BlockTool {
     const rowId = target.id;
 
     if (event?.type === 'block-moved') {
+      const arrived = detail.parentId === this.dataId ? this.liveRowData(rowId) : undefined;
+
       this.leavingRows.delete(rowId);
+      // The model has no such row yet: without this, each value it brought would count as an edit.
+      if (arrived !== undefined) this.changeRun?.written.set(rowId, arrived);
       this.syncAgentRelocation(rowId, detail.oldParentId, detail.parentId);
 
       return;

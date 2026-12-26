@@ -2872,6 +2872,11 @@ export class BlockYjsSync {
     const inDocOrder = [...this.repository.blocks]
       .sort((a, b) => (docRank.get(a.id) ?? unlisted) - (docRank.get(b.id) ?? unlisted));
     const orderedBlocks = dfsOrder({ blocks: inDocOrder, getById: (id) => this.repository.getBlockById(id) });
+
+    if (orderedBlocks.every((block, index) => this.repository.blocks[index] === block)) {
+      return new Set();
+    }
+
     const childOrder = (): Map<string | null, string> => {
       const children = new Map<string | null, string[]>();
 
@@ -2914,11 +2919,6 @@ export class BlockYjsSync {
    */
   private moveMisplaced(ordered: readonly Block[]): void {
     const { blocks } = this.repository;
-
-    if (ordered.every((block, index) => blocks[index] === block)) {
-      return;
-    }
-
     const places = new Map(blocks.map((block, index) => [block, index]));
     const kept = longestRun(ordered.flatMap((block) => places.get(block) ?? []));
 

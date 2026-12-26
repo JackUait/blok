@@ -191,6 +191,15 @@ export class ReadOnly extends Module {
       this.Blok.ModificationsObserver.flushBeforeReadOnly();
     }
 
+    if (state && !oldState && !isInitial && this.supportsInPlaceToggle) {
+      // A block finds only fields that can be edited, and the UI module turns
+      // that off first. Found now, the list lasts through read-only, and other
+      // people's carets have a field to stand in.
+      const blocks = (this.Blok.BlockManager as { blocks?: Array<{ inputs: HTMLElement[] }> }).blocks ?? [];
+
+      blocks.map((block) => block.inputs);
+    }
+
     this.readOnlyEnabled = state;
 
     for (const module of Object.values(this.Blok)) {

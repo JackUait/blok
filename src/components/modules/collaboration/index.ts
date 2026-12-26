@@ -850,7 +850,8 @@ export class Collaboration extends Module {
 
       // Awareness and document frames travel separately, so an agentCursor
       // or a caret can name a block before it syncs. Redraw when it lands.
-      if (event.type === 'add' && event.origin === 'remote') {
+      // A moved block can bring somebody near the screen, whoever moved it.
+      if (event.type === 'move' || (event.type === 'add' && event.origin === 'remote')) {
         this.presence?.redraw();
       }
     });

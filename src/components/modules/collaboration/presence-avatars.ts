@@ -1,8 +1,10 @@
 import { DATA_ATTR } from '../../constants/data-attributes';
 import { loadSheet } from '../../utils/lazy-styles';
+import { oncePerFrame } from '../../utils/once-per-frame';
 import { onHover } from '../../utils/tooltip';
 
 import { measureLine } from './caret-position';
+import { createFarHolders, isInReach } from './far-holders';
 import { PRESENCE_COLOR_PROPERTY, initialsOf } from './presence';
 
 /** The identity half of a peer, as both avatar shapes draw it. */
@@ -37,6 +39,8 @@ export interface AvatarLayerOptions {
   resolveInputs?: (blockId: string) => HTMLElement[];
   /** How many faces one block shows before it starts counting (default 3). */
   maxFaces?: number;
+  /** A block with undrawn faces came near the screen. Draws them when omitted. */
+  onNear?: () => void;
 }
 
 export interface AvatarLayer {
@@ -45,6 +49,12 @@ export interface AvatarLayer {
    * @param peers - sanitized peers, this client's own already filtered out
    */
   render(peers: AvatarPeer[]): void;
+  /**
+   * The reading half of `render`: measures, and returns the writing half. Lets
+   * a caller with several layers read everything before it writes anything.
+   * @param peers - as in `render`; the last ones when omitted
+   */
+  measure(peers?: AvatarPeer[]): () => void;
   /** Undo everything this layer wrote. */
   clear(): void;
 }
@@ -185,6 +195,8 @@ export const createAvatarLayer = (options: AvatarLayerOptions): AvatarLayer => {
    */
   const shown = new WeakMap<HTMLElement, string>();
 
+  const state = { peers: [] as AvatarPeer[] };
+
   const buildFace = (peer: AvatarPeer): HTMLElement => buildAvatar(peer, FACE_ATTR, 'attribute');
 
   const buildOverflow = (hidden: number): HTMLElement => {
@@ -266,56 +278,71 @@ export const createAvatarLayer = (options: AvatarLayerOptions): AvatarLayer => {
     return strip;
   };
 
-  return {
-    render(peers: AvatarPeer[]): void {
-      /** Peers grouped by the block they are in, in the order they arrived. */
-      const byBlock = new Map<string, AvatarPeer[]>();
+  const fill = (strip: HTMLElement, group: AvatarPeer[]): void => {
+    const signature = stripSignature(group, maxFaces);
 
-      peers.forEach((peer) => {
-        const blockId = peer.blockId;
+    if (shown.get(strip) === signature) {
+      return;
+    }
 
-        if (blockId === null || resolveHolder(blockId) === null) {
-          return;
-        }
+    const faces = group.slice(0, maxFaces).map(buildFace);
 
-        const group = byBlock.get(blockId);
+    if (group.length > maxFaces) {
+      faces.push(buildOverflow(group.length - maxFaces));
+    }
 
-        if (group === undefined) {
-          byBlock.set(blockId, [peer]);
-        } else {
-          group.push(peer);
-        }
-      });
+    // Replaced wholesale rather than diffed: a strip holds at most a
+    // handful of spans, and the identity that must survive a pass is the
+    // STRIP's (so the sweep below can tell it apart), not each face's.
+    strip.replaceChildren(...faces);
+    shown.set(strip, signature);
+  };
 
+  /** Heights as last written: the browser may spell the same height another way. */
+  const heights = new WeakMap<HTMLElement, number>();
+
+  const measure = (peers: AvatarPeer[] = state.peers): (() => void) => {
+    state.peers = peers;
+
+    /** Peers grouped by the block they are in, in the order they arrived. */
+    const byBlock = new Map<string, { holder: HTMLElement; group: AvatarPeer[] }>();
+
+    peers.forEach((peer) => {
+      const blockId = peer.blockId;
+      const known = blockId === null ? undefined : byBlock.get(blockId);
+
+      if (known !== undefined) {
+        known.group.push(peer);
+
+        return;
+      }
+
+      const holder = blockId === null ? null : resolveHolder(blockId);
+
+      if (blockId !== null && holder !== null) {
+        byBlock.set(blockId, { holder, group: [peer] });
+      }
+    });
+
+    const blocks = Array.from(byBlock, ([blockId, block]) => ({ blockId, ...block }));
+    const near = blocks.filter(({ holder }) => isInReach(holder));
+    const drawable = near.map((block) => ({ ...block, height: 2 * lineCentreIn(block.blockId, mountFor(block.holder)) }));
+    const nearIds = new Set(near.map(({ blockId }) => blockId));
+
+    return () => {
       const next = new Map<string, HTMLElement>();
 
-      byBlock.forEach((group, blockId) => {
-        const holder = resolveHolder(blockId);
-
-        if (holder === null) {
-          return;
-        }
-
+      drawable.forEach(({ blockId, holder, group, height }) => {
         const strip = stripFor(blockId, holder);
-        const signature = stripSignature(group, maxFaces);
 
-        if (shown.get(strip) !== signature) {
-          const faces = group.slice(0, maxFaces).map(buildFace);
-
-          if (group.length > maxFaces) {
-            faces.push(buildOverflow(group.length - maxFaces));
-          }
-
-          // Replaced wholesale rather than diffed: a strip holds at most a
-          // handful of spans, and the identity that must survive a pass is the
-          // STRIP's (so the sweep below can tell it apart), not each face's.
-          strip.replaceChildren(...faces);
-          shown.set(strip, signature);
-        }
+        fill(strip, group);
 
         // Twice the line centre, with the faces centred inside: that lands them
         // ON the line without a transform, which the hover slide already owns.
-        strip.style.height = `${2 * lineCentreIn(blockId, strip.parentElement ?? holder)}px`;
+        if (heights.get(strip) !== height) {
+          strip.style.height = `${height}px`;
+          heights.set(strip, height);
+        }
 
         next.set(blockId, strip);
       });
@@ -328,9 +355,24 @@ export const createAvatarLayer = (options: AvatarLayerOptions): AvatarLayer => {
 
       strips.clear();
       next.forEach((strip, blockId) => strips.set(blockId, strip));
+      farHolders.waitFor(new Set(blocks.flatMap(({ blockId, holder }) => (nearIds.has(blockId) ? [] : [holder]))));
+    };
+  };
+
+  const drawNear = oncePerFrame(() => measure()());
+  const farHolders = createFarHolders(options.onNear ?? drawNear);
+
+  return {
+    render(peers: AvatarPeer[]): void {
+      measure(peers)();
     },
 
+    measure,
+
     clear(): void {
+      drawNear.cancel();
+      farHolders.waitFor(new Set());
+      state.peers = [];
       strips.forEach((strip) => strip.remove());
       strips.clear();
     },

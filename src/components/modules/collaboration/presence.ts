@@ -1,4 +1,5 @@
 import { throttle } from '../../utils/functional';
+import { oncePerFrame } from '../../utils/once-per-frame';
 import type { AwarenessChange } from '../yjs/types';
 
 import type { CaretPosition } from './caret-position';
@@ -321,7 +322,12 @@ export const createPresence = (options: PresenceOptions): Presence => {
     unhookAwareness: null as (() => void) | null,
     unhookAwarenessUpdate: null as (() => void) | null,
     onCaretMove: null as (() => void) | null,
-    redrawQueued: false,
+    /** Somebody else's state changed since the last draw. */
+    peersChanged: false,
+    /** The states the renderer was told about, for the people a draw would show. */
+    heard: new Map<number, PresenceState['state']>(),
+    /** Picked by the last message, for the draw that follows it. */
+    drawable: null as DrawableState[] | null,
   };
 
   const publishBlockId = (): void => {
@@ -451,15 +457,48 @@ export const createPresence = (options: PresenceOptions): Presence => {
   };
 
   const notify = (): void => {
+    state.peersChanged = false;
+
     if (renderer === undefined) {
       return;
     }
 
     // Lazily, through the generator: `selectDrawableStates` stops at the first
     // cap it hits, and a fabricated map must not be materialised before it does.
-    const peers = selectDrawableStates(asPresenceStates(yjs.getAwarenessStates()), state.localClientId);
+    const peers = state.drawable ?? selectDrawableStates(asPresenceStates(yjs.getAwarenessStates()), state.localClientId);
 
+    state.drawable = null;
     renderer.render(peers, state.localClientId);
+  };
+
+  /**
+   * Every message and every caret move asks for this. Drawing measures the page,
+   * so a room that talks at once is drawn once, right before the paint.
+   */
+  const draw = oncePerFrame(() => {
+    if (state.peersChanged) {
+      notify();
+    } else {
+      renderer?.reposition();
+    }
+  });
+
+  /**
+   * Tell the renderer at once who a draw would show, and which of their states
+   * are new. Offsets count into the text of this moment, not of the next frame.
+   * The same pick as the draw makes: nobody it shows may be missing here.
+   */
+  const hear = (): void => {
+    if (renderer === undefined) {
+      return;
+    }
+
+    const drawable = selectDrawableStates(asPresenceStates(yjs.getAwarenessStates()), state.localClientId);
+    const known = state.heard;
+
+    state.drawable = drawable;
+    state.heard = new Map(drawable.map((entry) => [entry.clientId, entry.state]));
+    renderer.hear(drawable, drawable.filter((entry) => known.get(entry.clientId) !== entry.state));
   };
 
   /**
@@ -479,6 +518,8 @@ export const createPresence = (options: PresenceOptions): Presence => {
 
     if (local !== undefined) {
       state.localClientId = local;
+      // It may hold this client, which was not known as such.
+      state.drawable = null;
     }
   };
 
@@ -521,7 +562,9 @@ export const createPresence = (options: PresenceOptions): Presence => {
       .some((clientId) => clientId !== state.localClientId);
 
     if (touchedSomeoneElse) {
-      notify();
+      hear();
+      state.peersChanged = true;
+      draw();
     }
   };
 
@@ -583,7 +626,9 @@ export const createPresence = (options: PresenceOptions): Presence => {
         // into. Nothing on the wire announces that — the peers did not move,
         // the text under them did — so the re-measure has to ride the local
         // caret, not an awareness change.
-        renderer?.reposition();
+        if (state.running) {
+          draw();
+        }
       }, waitMs);
 
       state.onCaretMove = () => {
@@ -604,6 +649,7 @@ export const createPresence = (options: PresenceOptions): Presence => {
       // Before the listeners go: `throttle` has no `cancel`, so a trailing call
       // can still land after teardown. `running` is what makes it a no-op.
       state.running = false;
+      draw.cancel();
 
       if (state.onCaretMove !== null) {
         target.removeEventListener('selectionchange', state.onCaretMove);
@@ -620,6 +666,8 @@ export const createPresence = (options: PresenceOptions): Presence => {
       // client id. Forgetting it here is what lets the next `start()` latch the
       // new one instead of filtering peers against a dead number.
       state.localClientId = null;
+      state.heard = new Map();
+      state.drawable = null;
 
       // Not "let the states expire": awareness prunes an absent peer after 30
       // seconds, and a closed session must not leave a ghost outline for half a
@@ -628,19 +676,10 @@ export const createPresence = (options: PresenceOptions): Presence => {
     },
 
     redraw(): void {
-      if (!state.running || state.redrawQueued) {
-        return;
+      if (state.running) {
+        state.peersChanged = true;
+        draw();
       }
-
-      state.redrawQueued = true;
-      // Drawing measures the page. Peers' blocks arrive one task each, many per frame.
-      requestAnimationFrame(() => {
-        state.redrawQueued = false;
-
-        if (state.running) {
-          notify();
-        }
-      });
     },
   };
 };

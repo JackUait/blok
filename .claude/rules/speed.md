@@ -49,6 +49,7 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - `match-set.ts`: the elements that match a selector, kept from the reported changes. For an observer that would scan the page after every change.
 - `write-if-changed.ts`: write an attribute or a style only when its value changes. The browser restyles for an equal write too. For anything that writes on every frame or every change.
 - `near-viewport.ts`: media below the screen must not slow the first load. `whenNearViewport` starts a player, preview or script near the screen, `createLazyImage` makes every picture a document can hold, `fillWithLazyImages` is for pictures inside saved HTML. While a page opens, only what is on the screen starts (`holdEarlyMedia`). A picture itself starts as early as the browser's own lazy loading does. Law: `lazy-media-law.test.ts`.
+- `once-per-frame.ts`: draw once for everything that arrived since the last paint. For what follows other people or the text, and must not measure inside an event. Several parts that draw in one frame all read first, then all write (`measure` in `presence-carets.ts`).
 - `src/shared/large-arrays.ts`: append, insert, replace, smallest, largest. For any list that grows with the document: `push(...items)` throws past about 100,000 items.
 - `events/ChangeBatch.ts`: redraw once for many changes. `asChangeBatch` around the writes, the event in what redraws.
 
@@ -65,6 +66,7 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - Never hang a `*` rule, or an inherited property such as `cursor`, off a mark on the editor root: setting the mark restyles every element. Mark the parts near the pointer, as `DragCursor` does.
 - A `[mark] + [mark] > X` rule rechecks every `X` in later blocks when a marked block moves. Name something only marked blocks have.
 - The browser lays out a whole text again on every letter. Long code is drawn in groups of lines (`src/tools/code/line-groups.ts`). Change a group's content, never add or remove a group for one edit: every group after it is styled again.
+- Other people cost the same in every document: `test/playwright/tests/speed/people.spec.ts`. A mark for somebody far from the screen is not drawn until its block comes near. `far-holders.ts` asks on each scroll, before the paint: an observer answers one frame late.
 - One plain pass over the blocks per action is fine. A DOM read or a second loop inside that pass is not.
 
 **On the server** (Go, C# and Rust alike)

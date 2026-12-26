@@ -3,6 +3,7 @@ import type { Block } from '../../../block';
 import type { BlockToolAdapter } from '../../../tools/block';
 import type { BlockColorData } from '../../../shared/block-color';
 import { createSelector, DATA_ATTR } from '../../../constants';
+import { asChangeBatch } from '../../../events/ChangeBatch';
 import { lastUsedColor } from '../../../shared/last-used-color';
 import { ownEditingHosts, reportOffPageEdits } from '../../../selection/cross-block-range';
 import { runConvert } from '../../../utils/convert-refusal';
@@ -269,13 +270,13 @@ export class SelectionFormat extends BlockEventComposer {
     YjsManager.holdCapture();
 
     try {
-      await runConvert(this.Blok.API.methods, () => holdNoSelection(async () => {
+      await runConvert(this.Blok.API.methods, () => asChangeBatch(this.Blok.API.methods.events, () => holdNoSelection(async () => {
         for (const block of roots) {
           if (!(await this.isAlready(block, target))) {
             await BlockManager.convert(block, target.tool, target.data, { skipSectionAdoption: roots.length > 1 });
           }
         }
-      }));
+      })));
     } finally {
       YjsManager.releaseCapture();
     }

@@ -9,6 +9,7 @@ import type { OutputBlockData, OutputData } from '../../../../types';
 interface TestEditor {
   isReady: Promise<unknown>;
   destroy: () => void;
+  module: { blockSelection: { allBlocksSelected: boolean } };
   render: (data: OutputData) => Promise<void>;
   blocks: { insert: (type: string, data: Record<string, unknown>, config: Record<string, unknown>, index: number) => unknown };
 }
@@ -52,6 +53,40 @@ const readsToOpen = async (items: Item[]): Promise<number> => {
   return count;
 };
 
+const press = (code: string, shiftKey: boolean): void => {
+  document.dispatchEvent(new KeyboardEvent('keydown', { code, key: code.slice(-1).toLowerCase(), metaKey: true, shiftKey, bubbles: true, cancelable: true }));
+};
+
+/** How many blocks the numbering looks at while `count` lines of text turn into items, and again on redo. */
+const readsToTurn = async (count: number, code: string): Promise<{ turn: number; redo: number; shown: string[]; redone: string[] }> => {
+  const { editor, markers } = await boot(Array.from({ length: count }, () => null));
+
+  editor.module.blockSelection.allBlocksSelected = true;
+  const spy = vi.spyOn(BlocksAPI.prototype, 'getBlockByIndex');
+  const readsOf = async (act: () => void, items: number): Promise<number> => {
+    spy.mockClear();
+    act();
+    await vi.waitFor(() => expect(markers()).toHaveLength(items), { timeout: 10_000 });
+    await new Promise(resolve => {
+      setTimeout(resolve, 100);
+    });
+
+    return spy.mock.calls.length;
+  };
+  const turn = await readsOf(() => press(code, true), count);
+  const shown = markers();
+
+  await readsOf(() => press('KeyZ', false), 0);
+  const redo = await readsOf(() => press('KeyZ', true), count);
+  const redone = markers();
+
+  spy.mockRestore();
+  editors.splice(0).forEach(booted => booted.destroy());
+  document.body.innerHTML = '';
+
+  return { turn, redo, shown, redone };
+};
+
 describe('numbering a long list', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -59,6 +94,7 @@ describe('numbering a long list', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     editors.splice(0).forEach(editor => editor.destroy());
     document.body.innerHTML = '';
   });
@@ -71,6 +107,19 @@ describe('numbering a long list', () => {
     expect(few).toBeGreaterThan(0);
     expect(many).toBeLessThanOrEqual(few * 5);
   });
+
+  it.each([['Digit6', ['1.', '2.', '3.']], ['Digit5', ['•', '•', '•']]])('turns four times the lines into items with about four times the work (%s)', async (code, first) => {
+    // Chrome ends a task's work after each frame callback. jsdom runs them all in one task.
+    vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => setTimeout(() => run(performance.now()), 16));
+    vi.stubGlobal('cancelAnimationFrame', (id: ReturnType<typeof setTimeout>) => clearTimeout(id));
+    const few = await readsToTurn(20, code);
+    const many = await readsToTurn(80, code);
+
+    expect(few.shown.slice(0, 3)).toEqual(first);
+    expect(many.redone).toEqual(many.shown);
+    expect(many.turn).toBeLessThanOrEqual(few.turn * 5);
+    expect(many.redo).toBeLessThanOrEqual(few.redo * 5);
+  }, 30_000);
 
   it('shows the numbers and bullets of a nested list as soon as it opens', async () => {
     const { markers } = await boot([

@@ -8,6 +8,7 @@ import type { Block } from '../../block';
 import { BlockAPI } from '../../block/api';
 import { Dom as $ } from '../../dom';
 import { BlockSettingsClosed, BlockSettingsOpened, BlokMobileLayoutToggled } from '../../events';
+import { asChangeBatch } from '../../events/ChangeBatch';
 import { Flipper } from '../../flipper';
 import { IconColumns20, IconCopy20, IconDotsHorizontal20, IconLink20, IconMoveTo20, IconReplace20, IconTrash20 } from '../../icons';
 import { columnsToolFor, resolveColumnWrapRoots, turnIntoColumns, wrapBlocksInColumns } from '../../../tools/column-drop';
@@ -1807,7 +1808,10 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     /**
      * Convert each block individually, maintaining them as separate blocks
      */
-    const converted = await holdNoSelection(() => this.convertBlocksIndividually(convertibleBlocks, targetToolName, toolboxData));
+    const converted = await asChangeBatch(
+      this.Blok.API.methods.events,
+      () => holdNoSelection(() => this.convertBlocksIndividually(convertibleBlocks, targetToolName, toolboxData))
+    );
 
     return { block: converted.at(-1) ?? null, count: converted.length, selected: converted };
   }

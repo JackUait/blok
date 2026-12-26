@@ -236,7 +236,8 @@ export class ListMarkerCalculator {
    * @returns The visual depth for marker formatting
    */
   getVisualDepth(blockIndex: number, actualDepth: number): number {
-    return Math.max(0, actualDepth - this.getGroupBaseDepth(blockIndex));
+    // At depth 0 the group's base does not matter, and finding it walks the whole list.
+    return actualDepth <= 0 ? 0 : Math.max(0, actualDepth - this.getGroupBaseDepth(blockIndex));
   }
 
   /**

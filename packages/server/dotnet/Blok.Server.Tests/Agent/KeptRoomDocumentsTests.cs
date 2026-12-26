@@ -94,7 +94,7 @@ public sealed class KeptRoomDocumentsTests
     await using var room = Room(runtime);
 
     await RunAsync(room, Read);
-    await RunAsync(room, Read, new BlokAgentOptions { PageTitles = true });
+    await RunAsync(room, Read, new BlokAgentOptions { BuiltInComments = false });
 
     Assert.Equal(["whole", "whole"], runtime.Sent);
   }
@@ -179,6 +179,30 @@ public sealed class KeptRoomDocumentsTests
       Assert.Equal(same, KeptRoomDocuments.Same(
           JsonNode.Parse("""{"time":1,"blocks":[{"id":"p","data":{"text":"<b>é"}}]}""")!.AsObject(),
           JsonNode.Parse(other)!.AsObject()));
+
+  [Theory]
+  [InlineData("""{"a":1,"a":1}""", """{"a":1,"b":2}""")]
+  [InlineData("""{"b":2,"a":1,"a":1}""", """{"a":1,"b":2,"c":3}""")]
+  [InlineData("""{"a":1,"b":2}""", """{"b":2,"a":2}""")]
+  public void SameGivesEveryKeyItsOwnPartner(string left, string right)
+  {
+    foreach (var (one, two) in new[] { (left, right), (right, left), ($"{{\"data\":{left}}}", $"{{\"data\":{right}}}"), ($"{{\"data\":{right}}}", $"{{\"data\":{left}}}") })
+    {
+      Assert.False(KeptRoomDocuments.Same(JsonNode.Parse(one)!.AsObject(), JsonNode.Parse(two)!.AsObject()));
+    }
+  }
+
+  [Fact]
+  public void SameComparesManyKeysInReverseOrder()
+  {
+    var members = Enumerable.Range(0, 20_000).Select(i => $"\"key{i}\":{i}").ToArray();
+    var left = string.Join(',', members);
+    var right = string.Join(',', members.Reverse());
+
+    Assert.True(KeptRoomDocuments.Same(JsonNode.Parse($"{{{left}}}")!.AsObject(), JsonNode.Parse($"{{{right}}}")!.AsObject()));
+    Assert.True(KeptRoomDocuments.Same(
+        JsonNode.Parse($"{{\"data\":{{{left}}}}}")!.AsObject(), JsonNode.Parse($"{{\"data\":{{{right}}}}}")!.AsObject()));
+  }
 
   [Fact]
   public void KeepsNoMoreThanAnEngine()

@@ -28,19 +28,42 @@ func Same(left, right *Node) bool {
 		}
 	}
 	for i, one := range left.Members {
-		two := right.Members[i].Value
 		if !bytes.Equal(one.raw, right.Members[i].raw) {
-			name, err := one.Key()
-			if err != nil {
-				return false
-			}
-			if two, err = right.Lookup(name.String()); err != nil || two == nil {
-				return false
-			}
+			return sameUnordered(left.Members[i:], right.Members[i:])
 		}
-		if !Same(one.Value, two) {
+		if !Same(one.Value, right.Members[i].Value) {
 			return false
 		}
+	}
+	return true
+}
+
+// sameUnordered reads each key once: a document's writers choose its keys, so
+// a search per key would let them make it cost n x n. A repeated key is never
+// the same, and an entry is used up, so two keys cannot share one partner.
+func sameUnordered(left, right []NodeMember) bool {
+	rest := make(map[string]*Node, len(right))
+	for _, m := range right {
+		name, err := m.Key()
+		if err != nil {
+			return false
+		}
+		rest[name.String()] = m.Value
+	}
+	if len(rest) != len(right) {
+		return false
+	}
+	for _, m := range left {
+		name, err := m.Key()
+		if err != nil {
+			return false
+		}
+		key := name.String()
+		value, ok := rest[key]
+		if !ok || !Same(m.Value, value) {
+			return false
+		}
+		delete(rest, key)
 	}
 	return true
 }

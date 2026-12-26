@@ -134,7 +134,7 @@ async fn a_room_sends_its_document_again_for_other_options() {
     let r = kept_room();
     ok_in(&r.room, "d", READ).await;
     let options = Options {
-        page_titles: true,
+        disable_built_in_comments: true,
         ..Options::default()
     };
     r.room
@@ -221,6 +221,7 @@ fn same_document_skips_time_and_key_order() {
     ] {
         assert!(!same(r#"{"blocks":[{"id":"p"}]}"#, other), "{other}");
     }
+    assert!(!same(r#"{"a":1,"a":1,"time":1}"#, r#"{"a":1,"b":2}"#));
 }
 
 #[test]

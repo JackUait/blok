@@ -91,7 +91,7 @@ func TestARoomSendsADocumentAPersonChanged(t *testing.T) {
 func TestARoomSendsItsDocumentAgainForOtherOptions(t *testing.T) {
 	r, hook := newKeptRoom(t)
 	r.inRoom(t, readBatch, nil)
-	r.inRoom(t, readBatch, &Options{PageTitles: true})
+	r.inRoom(t, readBatch, &Options{DisableBuiltInComments: true})
 	if got := hook.sends(); got != "whole whole" {
 		t.Fatalf("sent %s", got)
 	}

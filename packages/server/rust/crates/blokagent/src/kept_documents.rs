@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use blok_jsjson::{Kind, Node};
+use blok_jsjson::{Kind, Node, NodeMember, same_members};
 
 use crate::cancel::Cancel;
 use crate::errors::Error;
@@ -64,17 +64,14 @@ impl KeptDocuments {
 /// Compares all but time: a room stamps it on every export, and no batch
 /// reads it.
 pub(crate) fn same_document(left: &Node, right: &Node) -> bool {
-    let content = |node: &Node| node.members.iter().filter(|m| m.raw() != b"time").count();
     left.kind == Kind::Object
         && right.kind == Kind::Object
-        && content(left) == content(right)
-        && left.members.iter().filter(|m| m.raw() != b"time").all(|m| {
-            let Ok(name) = m.key() else {
-                return false;
-            };
-            let found = right.lookup(&name.to_string());
-            matches!(found, Ok(Some(found)) if m.value.same(found))
-        })
+        && same_members(&content(left), &content(right))
+}
+
+fn content(document: &Node) -> Vec<&NodeMember> {
+    let members = document.members.iter();
+    members.filter(|m| m.raw() != b"time").collect()
 }
 
 /// Runs a room's batch on `document`. The document is sent only when the

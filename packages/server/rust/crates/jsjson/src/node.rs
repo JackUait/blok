@@ -367,8 +367,15 @@ pub(crate) fn decode_js(raw: &[u8]) -> (Str, bool) {
     (Str(units), invalid)
 }
 
+#[cfg(test)]
+thread_local! {
+    pub(crate) static KEYS_READ: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// Reads a string the way .NET materialises one.
 fn decode_strict(raw: &[u8]) -> Result<Str, Error> {
+    #[cfg(test)]
+    KEYS_READ.set(KEYS_READ.get() + 1);
     let (units, invalid) = decode_js(raw);
     if has_lone(&units) {
         return Err(Error::new(ErrorKind::LoneSurrogate, ""));

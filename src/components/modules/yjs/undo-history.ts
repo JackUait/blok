@@ -4369,6 +4369,15 @@ export class UndoHistory {
     };
   }
 
+  /** Searches the page for `toolSelection` marks before the first key asks. A key that comes earlier does it itself. */
+  public watchToolMarks(): void {
+    const { redactor } = this.blok.UI.nodes;
+
+    if (!this.blok.ReadOnly.isEnabled) {
+      this.hasToolSelectionMark(redactor);
+    }
+  }
+
   /** Whether any element under `root` carries a `toolSelection` mark. Every keystroke asks. */
   private hasToolSelectionMark(root: HTMLElement | Document): boolean {
     if (this.toolMarks?.root !== root) {

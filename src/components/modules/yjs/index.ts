@@ -6,7 +6,9 @@ import type { ModuleConfig } from '../../../types-internal/module-config';
 import type { Attribution } from '../../../shared/agent/attribution';
 import { modificationsObserverBatchTimeout } from '../../constants';
 import { Module } from '../../__module';
+import { BlocksRendered } from '../../events';
 import { logLabeled } from '../../utils';
+import { whenIdle, type SliceTask } from '../../utils/slices';
 
 import { BlockObserver } from './block-observer';
 import { DocumentStore, type DataKeySnapshot } from './document-store';
@@ -177,6 +179,8 @@ export class YjsManager extends Module {
     return this.isDragMoveGroup;
   }
 
+  private lateToolMarks: SliceTask | null = null;
+
   /**
    * Constructor - initializes all components
    */
@@ -218,7 +222,14 @@ export class YjsManager extends Module {
     });
 
     this.observeDocument();
+
+    this.eventsDispatcher.on(BlocksRendered, this.onBlocksRendered);
   }
+
+  private readonly onBlocksRendered = (): void => {
+    this.lateToolMarks?.cancel();
+    this.lateToolMarks = whenIdle(() => this.undoHistory.watchToolMarks());
+  };
 
   /**
    * Point the observer at the store's CURRENT roots and undo manager. Called
@@ -1758,6 +1769,7 @@ export class YjsManager extends Module {
    */
   private finalizeDestroy(): void {
     this.isDocumentDestroyed = true;
+    this.lateToolMarks?.cancel();
     this.writeBuffer.destroy();
 
     this.blockObserver.destroy();

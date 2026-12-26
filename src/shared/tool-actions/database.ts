@@ -30,6 +30,7 @@ import { resolveWrapCells, revealedInLegacyView } from '../database/view-propert
 import { formAnswerProblem, formQuestions } from '../database/form-questions';
 import { MAX_NOTIFY_PEOPLE, runButtonActions } from '../database/button-actions';
 import { plainLine } from '../agent/approval';
+import { peek } from './peek';
 import type { FormAnswerProblem } from '../database/form-questions';
 
 import type { InsertSpec } from '../../../types/agent';
@@ -73,8 +74,8 @@ const lockedSchema = (schema: unknown): boolean => Array.isArray(schema)
 
 /** A database held in another database follows that one's lock, up the chain (the editor's holderLocked). */
 const holderLocked = (ctx: ToolActionContext, id: string, seen: ReadonlySet<string> = new Set([id])): boolean => {
-  const parentId = ctx.read(id)?.parentId ?? null;
-  const parent = parentId === null || seen.has(parentId) ? null : ctx.read(parentId);
+  const parentId = peek(ctx, id)?.parentId ?? null;
+  const parent = parentId === null || seen.has(parentId) ? null : peek(ctx, parentId);
 
   if (parentId === null || parent?.type !== 'database') {
     return false;
@@ -660,22 +661,34 @@ interface RowRef {
   template: boolean;
 }
 
+const rowRef = (row: ReturnType<typeof peek>): RowRef | undefined => {
+  if (row === null || row.type !== 'database-row') {
+    return undefined;
+  }
+  const data: Record<string, unknown> = typeof row.data === 'object' && row.data !== null ? { ...row.data } : {};
+  const properties = data.properties;
+
+  return {
+    id: row.id,
+    position: typeof data.position === 'string' ? data.position : '',
+    properties: typeof properties === 'object' && properties !== null ? { ...properties } : {},
+    template: data.template === true,
+  };
+};
+
 /** Every database-row child, templates included. The order key is `data.position`. */
 const rowBlocksOf = (ctx: ToolActionContext, databaseId: string): RowRef[] =>
-  (ctx.read(databaseId)?.children ?? []).flatMap((rowId) => {
-    const row = ctx.read(rowId);
-    const data: Record<string, unknown> = typeof row?.data === 'object' && row.data !== null ? { ...row.data } : {};
-    const properties = data.properties;
+  (peek(ctx, databaseId)?.children ?? []).flatMap(rowId => rowRef(peek(ctx, rowId)) ?? []);
 
-    return row === null || row.type !== 'database-row'
-      ? []
-      : [{
-        id: rowId,
-        position: typeof data.position === 'string' ? data.position : '',
-        properties: typeof properties === 'object' && properties !== null ? { ...properties } : {},
-        template: data.template === true,
-      }];
-  });
+/** One row or template of the database, without reading the others. */
+const rowBlockOf = (ctx: ToolActionContext, databaseId: string, rowId: string): RowRef | undefined => {
+  const block = peek(ctx, rowId);
+
+  return block?.parentId === databaseId ? rowRef(block) : undefined;
+};
+
+export const hasRow = (ctx: ToolActionContext, databaseId: string, rowId: unknown): boolean =>
+  typeof rowId === 'string' && rowBlockOf(ctx, databaseId, rowId)?.template === false;
 
 /** The database's rows. A template is a row block too, but no view, query or row write sees it (DatabaseTool.syncRowsFromBlocks). */
 export const rowsOf = (ctx: ToolActionContext, databaseId: string): RowRef[] =>
@@ -906,8 +919,7 @@ const missingIds = (ctx: ToolActionContext, databaseId: string, property: Proper
   if (property.type !== 'relation' || property.relation?.targetDocumentId !== undefined || schemaOf(ctx, target) === undefined) {
     return undefined;
   }
-  const rows = new Set(rowsOf(ctx, target).map(each => each.id));
-  const id = relationIdsOf(value).find(each => !rows.has(each));
+  const id = relationIdsOf(value).find(each => !hasRow(ctx, target, each));
 
   return id === undefined ? undefined : { id, where: `Property ${property.id} relates to database ${target}, which has no row ${id}.` };
 };
@@ -970,13 +982,17 @@ const withEmptyLists = (state: DatabaseState, properties: Record<string, unknown
     .map(property => [property.id, []])),
 });
 
-const rowOf = (ctx: ToolActionContext, databaseId: string, rowId: string): RowRef =>
-  rowsOf(ctx, databaseId).find(row => row.id === rowId)
-    ?? ctx.fail('PRECONDITION_FAILED', `Block ${rowId} is not a row of this database.`);
+const rowOf = (ctx: ToolActionContext, databaseId: string, rowId: string): RowRef => {
+  const row = rowBlockOf(ctx, databaseId, rowId);
 
-const templateOf = (ctx: ToolActionContext, databaseId: string, templateId: string): RowRef =>
-  templatesOf(ctx, databaseId).find(row => row.id === templateId)
-    ?? ctx.fail('PRECONDITION_FAILED', `Block ${templateId} is not a template of this database.`);
+  return row === undefined || row.template ? ctx.fail('PRECONDITION_FAILED', `Block ${rowId} is not a row of this database.`) : row;
+};
+
+const templateOf = (ctx: ToolActionContext, databaseId: string, templateId: string): RowRef => {
+  const row = rowBlockOf(ctx, databaseId, templateId);
+
+  return row?.template === true ? row : ctx.fail('PRECONDITION_FAILED', `Block ${templateId} is not a template of this database.`);
+};
 
 /** Page fields a row copies from a template (writeNewRow, applyTemplate). */
 const PAGE_FIELDS = ['icon', 'cover', 'coverPosition', 'fullWidth'] as const;
@@ -1101,7 +1117,7 @@ const pageOf = (ctx: ToolActionContext, blockId: string, state: DatabaseState, f
     if (host === undefined) {
       return ctx.fail('PRECONDITION_FAILED', `Database ${blockId} is not shown on a row page, so page names nothing. Leave page out.`);
     }
-    if (!rowsOf(ctx, host).some(each => each.id === page)) {
+    if (!hasRow(ctx, host, page)) {
       return ctx.fail('PRECONDITION_FAILED', `Block ${page} is not a row of database ${host}, whose row pages show this view.`);
     }
 
@@ -1321,7 +1337,7 @@ const pressButton: ToolActionImpl<{ rowId: string; propertyId: string }> = {
 
         return { schema: other.schema, rows: rowsOf(ctx, home).map(row => ({ id: row.id, position: row.position, properties: row.properties as Record<string, PropertyValue> })) };
       },
-      rowValues: (rowId) => rowsOf(ctx, dataId).find(row => row.id === rowId)?.properties as Record<string, PropertyValue> | undefined,
+      rowValues: (rowId) => (hasRow(ctx, dataId, rowId) ? rowBlockOf(ctx, dataId, rowId)?.properties : undefined) as Record<string, PropertyValue> | undefined,
       notify: (action, to, message) => {
         const recipients = cleanIds(to);
         const text = cleanText(message, MAX_HOOK_MESSAGE);
@@ -1541,7 +1557,7 @@ const setRowValues: ToolActionImpl<{ rowId: string; values: Record<string, unkno
   run: (ctx, args) => {
     const { dataId, state } = rowHome(ctx);
     // Editing a template's values is a row edit too (the editor's template page).
-    const row = rowBlocksOf(ctx, dataId).find(candidate => candidate.id === args.rowId)
+    const row = rowBlockOf(ctx, dataId, args.rowId)
       ?? ctx.fail('PRECONDITION_FAILED', `Block ${args.rowId} is not a row of this database.`);
     const effects: Array<() => void> = [];
     const values = Object.fromEntries(Object.entries(checkedValues(ctx, dataId, state, args.values, row.template)).map(([propertyId, value]) => {
@@ -1608,7 +1624,7 @@ const subtreeOf = (ctx: ToolActionContext, id: string): string[] =>
 const deleteRow: ToolActionImpl<{ rowId: string }, undefined, { removedIds: string[] }> = {
   run: (ctx, args) => {
     const { dataId, state } = rowHome(ctx);
-    const target = rowBlocksOf(ctx, dataId).find(candidate => candidate.id === args.rowId)
+    const target = rowBlockOf(ctx, dataId, args.rowId)
       ?? ctx.fail('PRECONDITION_FAILED', `Block ${args.rowId} is not a row of this database.`);
 
     if (target.template) {

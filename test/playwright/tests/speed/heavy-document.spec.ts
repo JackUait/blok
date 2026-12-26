@@ -260,8 +260,8 @@ const ONE_CELL: Scenario[] = [
   },
 ];
 
-/** Pastes a table of the document's own size over all of its cells. */
-const pasteOverEveryCell = (page: Page): Promise<void> => page.evaluate(() => {
+/** Pastes a table with as many cells as the one on the page: over it from its first cell, or as a new one. */
+const pasteTableOfThatSize = (page: Page): Promise<void> => page.evaluate(() => {
   const rows = Array.from(document.querySelectorAll('[data-blok-table-row]'), (row) => row.querySelectorAll('[data-blok-table-cell]').length);
   const clipboardData = new DataTransfer();
 
@@ -270,13 +270,19 @@ const pasteOverEveryCell = (page: Page): Promise<void> => page.evaluate(() => {
 });
 const withPastedCells = async (page: Page): Promise<void> => {
   await caretIn(page, 'r0c0');
-  await pasteOverEveryCell(page);
+  await pasteTableOfThatSize(page);
   await expect(page.getByText('Line')).toHaveCount(0);
   await settle(page);
 };
 
 const EVERY_BLOCK: Scenario[] = [
-  { name: 'pasting over every cell of a table', document: tableOf, before: (page) => caretIn(page, 'r0c0'), act: pasteOverEveryCell },
+  {
+    name: 'pasting a table as a new block',
+    document: (size) => [{ id: 'start', type: 'paragraph', data: { text: 'Line' } }, ...tableOf(size)],
+    before: (page) => caretIn(page, 'start'),
+    act: pasteTableOfThatSize,
+  },
+  { name: 'pasting over every cell of a table', document: tableOf, before: (page) => caretIn(page, 'r0c0'), act: pasteTableOfThatSize },
   { name: 'undo of pasting over every cell', document: tableOf, before: withPastedCells, act: (page) => press(page, `${MODIFIER_KEY}+z`) },
   {
     name: 'redo of pasting over every cell',

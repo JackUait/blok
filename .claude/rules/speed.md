@@ -33,7 +33,7 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 **One solution, many users (USER, 2026-12-26).** A speed fix is a shared part, never a trick inside one feature. Look for an existing part first and extend it. A new part gets its second user in the same change, or a line here that names who must move to it. Shared parts today:
 
 - `block-structure.ts`: order, children and parents of blocks without a walk.
-- `blocks-between.ts`: blocks at a height. For anything that follows the pointer.
+- `blocks-between.ts`: blocks at a height. For anything that follows the pointer. `outsideCells` drops table cells from that stretch before you measure it.
 - `window/height-list.ts`: heights and places of rows, a million at the cost of a few. `blocks-between.ts` guesses with it. The page window must use it next.
 - `page-selection.ts`: read or hold the browser selection without a layout.
 - `selected-blocks.ts`: change which blocks are selected.

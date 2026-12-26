@@ -44,7 +44,7 @@ const missOf = (page: Page, id: string, offset: number): Promise<{ x: number; y:
 
 /** For each block, whether its caret stands before that character. */
 const standing = async (page: Page, offset: number, ids: string[] = PLACES): Promise<Record<string, string>> => {
-  const states = await Promise.all(ids.map(async (id) => {
+  const states = await Promise.all(ids.map(async (id): Promise<[string, string]> => {
     const miss = await missOf(page, id, offset);
 
     if (miss === null) {

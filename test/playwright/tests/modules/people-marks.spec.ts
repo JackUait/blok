@@ -42,17 +42,27 @@ const missOf = (page: Page, id: string, offset: number): Promise<{ x: number; y:
   return { x: Math.abs(drawn.left + drawn.width / 2 - wanted.left), y: Math.abs(drawn.top - wanted.top) };
 }, [id, offset, TEXT] as const);
 
-const expectCaretAt = async (page: Page, id: string, offset: number): Promise<void> => {
-  await expect.poll(async () => {
+/** For each block, whether its caret stands before that character. */
+const standing = async (page: Page, offset: number, ids: string[] = PLACES): Promise<Record<string, string>> => {
+  const states = await Promise.all(ids.map(async (id) => {
     const miss = await missOf(page, id, offset);
 
     if (miss === null) {
-      return 'no caret';
+      return [id, 'no caret'];
     }
 
-    return miss.x < 1.5 && miss.y < 1.5 ? 'in place' : JSON.stringify(miss);
-  }, { message: `the caret in ${id}` }).toBe('in place');
+    return [id, miss.x < 1.5 && miss.y < 1.5 ? 'in place' : JSON.stringify(miss)];
+  }));
+
+  return Object.fromEntries(states);
 };
+
+const inPlace = (ids: string[] = PLACES): Record<string, string> => Object.fromEntries(ids.map((id) => [id, 'in place']));
+
+/** How many selections are drawn in each block and in what it holds. */
+const selections = (page: Page): Promise<number[]> => Promise.all(PLACES.map((id) =>
+  page.locator(`[data-blok-id="${id}"]`).locator('[data-blok-presence-selection]').count()));
+const EVERY_SELECTION = [1, 3, 2, 1, 1];
 
 const openWithPeople = async (page: Page, doc: string, direction?: 'rtl'): Promise<Person[]> => {
   const room = people(PLACES.length);
@@ -65,27 +75,23 @@ const openWithPeople = async (page: Page, doc: string, direction?: 'rtl'): Promi
   return room;
 };
 
-const expectAllInPlace = async (page: Page): Promise<void> => {
-  for (const id of PLACES) {
-    await expectCaretAt(page, id, 5);
-    await expect(page.locator(`[data-blok-id="${id}"] > [data-blok-presence-selection]`)).toHaveCount(1);
-  }
-};
-
 test.describe('marks of other people', () => {
   test('stand on their characters in toggles and table cells, also after the page changes above and in width', async ({ page }) => {
     const doc = `marks-${Date.now()}`;
 
     await openWithPeople(page, doc);
-    await expectAllInPlace(page);
+    await expect.poll(() => standing(page, 5)).toEqual(inPlace());
+    expect(await selections(page)).toEqual(EVERY_SELECTION);
 
     await page.evaluate((name) => {
       window.__collabEditors?.[name].blocks.insert('paragraph', { text: 'A new line above' }, undefined, 0);
     }, NAME);
-    await expectAllInPlace(page);
+    await expect.poll(() => standing(page, 5)).toEqual(inPlace());
+    expect(await selections(page)).toEqual(EVERY_SELECTION);
 
     await page.setViewportSize({ width: 700, height: 700 });
-    await expectAllInPlace(page);
+    await expect.poll(() => standing(page, 5)).toEqual(inPlace());
+    expect(await selections(page)).toEqual(EVERY_SELECTION);
   });
 
   test('move with the text the reader types in front of them', async ({ page }) => {
@@ -97,7 +103,7 @@ test.describe('marks of other people', () => {
       await page.locator(`[data-blok-id="${id}"]`).getByText(TEXT).first().click();
       await page.keyboard.press('Home');
       await page.keyboard.type('abc');
-      await expectCaretAt(page, id, 8);
+      await expect.poll(() => standing(page, 8, [id])).toEqual(inPlace([id]));
     }
   });
 
@@ -106,7 +112,7 @@ test.describe('marks of other people', () => {
 
     await openWithPeople(page, doc);
 
-    const caret = page.locator('[data-blok-id="deep"] > [data-blok-presence-caret]');
+    const caret = page.locator('[data-blok-id="deep"]').locator('[data-blok-presence-caret]');
     const arrow = page.locator('[data-blok-id="open"]').getByRole('button', { expanded: true }).first();
 
     await expect(caret).toBeVisible();
@@ -114,14 +120,15 @@ test.describe('marks of other people', () => {
     await expect(caret).toBeHidden();
     await page.locator('[data-blok-id="open"]').getByRole('button', { expanded: false }).first().click();
     await expect(caret).toBeVisible();
-    await expectCaretAt(page, 'deep', 5);
+    await expect.poll(() => standing(page, 5, ['deep'])).toEqual(inPlace(['deep']));
   });
 
   test('stand on their characters in a right-to-left editor', async ({ page }) => {
     const doc = `rtl-${Date.now()}`;
 
     await openWithPeople(page, doc, 'rtl');
-    await expectAllInPlace(page);
+    await expect.poll(() => standing(page, 5)).toEqual(inPlace());
+    expect(await selections(page)).toEqual(EVERY_SELECTION);
   });
 
   test('are drawn and move for a reader who may not edit', async ({ page }) => {
@@ -131,9 +138,6 @@ test.describe('marks of other people', () => {
 
     await page.evaluate((name) => window.__collabEditors?.[name].readOnly.toggle(true), NAME);
     await sendToRoom(page, doc, room.map((person, index) => caretMessage(person, PLACES[index], 7)));
-
-    for (const id of PLACES) {
-      await expectCaretAt(page, id, 7);
-    }
+    await expect.poll(() => standing(page, 7)).toEqual(inPlace());
   });
 });

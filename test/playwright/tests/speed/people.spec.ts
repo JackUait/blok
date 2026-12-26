@@ -58,8 +58,6 @@ test.describe('speed with a room full of people', () => {
     ensureBlokBundleBuilt();
   });
 
-  test.skip(({ browserName }) => browserName !== 'chromium', 'layouts are counted through the DevTools protocol');
-
   test('fifty carets that move at once are laid out once per frame', async ({ page }) => {
     const doc = `people-${Date.now()}`;
     const room = people(PEOPLE);

@@ -326,6 +326,8 @@ export const createPresence = (options: PresenceOptions): Presence => {
     peersChanged: false,
     /** The states the renderer was told about, for the people a draw would show. */
     heard: new Map<number, PresenceState['state']>(),
+    /** Picked by the last message, for the draw that follows it. */
+    drawable: null as DrawableState[] | null,
   };
 
   const publishBlockId = (): void => {
@@ -463,8 +465,9 @@ export const createPresence = (options: PresenceOptions): Presence => {
 
     // Lazily, through the generator: `selectDrawableStates` stops at the first
     // cap it hits, and a fabricated map must not be materialised before it does.
-    const peers = selectDrawableStates(asPresenceStates(yjs.getAwarenessStates()), state.localClientId);
+    const peers = state.drawable ?? selectDrawableStates(asPresenceStates(yjs.getAwarenessStates()), state.localClientId);
 
+    state.drawable = null;
     renderer.render(peers, state.localClientId);
   };
 
@@ -493,6 +496,7 @@ export const createPresence = (options: PresenceOptions): Presence => {
     const drawable = selectDrawableStates(asPresenceStates(yjs.getAwarenessStates()), state.localClientId);
     const known = state.heard;
 
+    state.drawable = drawable;
     state.heard = new Map(drawable.map((entry) => [entry.clientId, entry.state]));
     renderer.hear(drawable, drawable.filter((entry) => known.get(entry.clientId) !== entry.state));
   };
@@ -514,6 +518,8 @@ export const createPresence = (options: PresenceOptions): Presence => {
 
     if (local !== undefined) {
       state.localClientId = local;
+      // It may hold this client, which was not known as such.
+      state.drawable = null;
     }
   };
 
@@ -661,6 +667,7 @@ export const createPresence = (options: PresenceOptions): Presence => {
       // new one instead of filtering peers against a dead number.
       state.localClientId = null;
       state.heard = new Map();
+      state.drawable = null;
 
       // Not "let the states expire": awareness prunes an absent peer after 30
       // seconds, and a closed session must not leave a ghost outline for half a

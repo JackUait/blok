@@ -1206,6 +1206,7 @@ describe('presence — messages before the draw', () => {
     const holder = document.createElement('div');
     const input = document.createElement('div');
     const reads = { count: 0 };
+    const target = new EventTarget();
     const seam = new FakeAwareness(LOCAL_ID);
 
     input.textContent = 'hello world';
@@ -1224,7 +1225,7 @@ describe('presence — messages before the draw', () => {
     const presence = createPresence({
       yjs: seam,
       currentBlockId: () => null,
-      eventTarget: new EventTarget(),
+      eventTarget: target,
       renderer,
     });
 
@@ -1233,7 +1234,10 @@ describe('presence — messages before the draw', () => {
 
     return {
       seam,
-      input,
+      typeInFront: (): void => {
+        input.textContent = `abc${input.textContent}`;
+        moveCaret(target);
+      },
       /** A remote edit reads the text once for every position that is held. */
       countHeld: (): number => {
         reads.count = 0;
@@ -1276,27 +1280,27 @@ describe('presence — messages before the draw', () => {
   });
 
   it('keeps every drawn caret on its character among 60 people, whoever spoke first', () => {
-    const { seam, input, lefts } = setupRoom();
+    const { seam, typeInFront, lefts } = setupRoom();
     const room = Array.from({ length: 60 }, (_, index) => 100 + index);
 
     room.forEach((clientId) => seam.join(clientId, stateOf(clientId, 2)));
     drawFrame();
     // The ones past the cap speak first.
     [...room].reverse().forEach((clientId) => seam.join(clientId, stateOf(clientId, 4)));
-    input.textContent = 'abchello world';
+    typeInFront();
     drawFrame();
 
     expect(lefts()).toEqual(Array.from({ length: MAX_PEERS }, () => '70px'));
   });
 
   it('keeps the caret of a person who takes a free place on its character', () => {
-    const { seam, input, lefts } = setupRoom();
+    const { seam, typeInFront, lefts } = setupRoom();
     const room = Array.from({ length: MAX_PEERS + 1 }, (_, index) => 100 + index);
 
     room.forEach((clientId) => seam.join(clientId, stateOf(clientId, 4)));
     drawFrame();
     seam.leave(100);
-    input.textContent = 'abchello world';
+    typeInFront();
     drawFrame();
 
     expect(lefts()).toEqual(Array.from({ length: MAX_PEERS }, () => '70px'));

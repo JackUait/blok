@@ -286,9 +286,11 @@ describe("DragManager - Component Integration", () => {
     // The drop looks under the pointer once more, after the preview is gone.
     const preview = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-blok-testid="drag-preview"]');
     const startDrag = (register: (blocks: Block[]) => void = () => undefined): Block[] => {
-      const { dragManager, blocks } = createDragManager();
+      const { dragManager, blocks, wrapper } = createDragManager();
 
       register(blocks);
+      document.body.appendChild(wrapper);
+      wrapper.append(...blocks.map(({ holder }) => holder));
       const handle = document.createElement("div");
 
       dragManager.setupDragHandle(handle, blocks[0]);
@@ -346,6 +348,40 @@ describe("DragManager - Component Integration", () => {
       document.dispatchEvent(createMouseEvent("mouseup"));
     });
 
+    describe("with a real target on the mouse event", () => {
+      const moveOver = (target: HTMLElement, box: DOMRect): void => {
+        (target.getBoundingClientRect as Mock).mockReturnValue(box);
+        Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: 1000 });
+        Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: 1000 });
+        vi.mocked(document.elementFromPoint).mockClear();
+        target.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 240 }));
+      };
+
+      afterEach(() => {
+        Reflect.deleteProperty(document.documentElement, "clientWidth");
+        Reflect.deleteProperty(document.documentElement, "clientHeight");
+      });
+
+      it("takes what the browser found for the event and does not search the page again", () => {
+        const target = startDrag()[3].holder;
+
+        moveOver(target, new DOMRect(0, 200, 100, 50));
+
+        expect(document.elementFromPoint).not.toHaveBeenCalled();
+        expect(target).toHaveAttribute("data-drop-indicator", "bottom");
+        document.dispatchEvent(createMouseEvent("mouseup"));
+      });
+
+      it("searches when the pointer is outside the target, as for a scroller that captured the mouse", () => {
+        const target = startDrag()[3].holder;
+
+        moveOver(target, new DOMRect(0, 500, 100, 50));
+
+        expect(document.elementFromPoint).toHaveBeenCalledWith(50, 240);
+        document.dispatchEvent(createMouseEvent("mouseup"));
+      });
+    });
+
     it("writes nothing to the target while the drop stays the same", () => {
       const blocks = startDrag(registerBlockArray);
       const target = blocks[3].holder;
@@ -385,18 +421,19 @@ describe("DragManager - Component Integration", () => {
 
     it("moves the ghost after the hit test, which then lays out nothing", () => {
       const blocks = startDrag();
-      const left: string[] = [];
-      const before = preview()?.style.left ?? "";
+      const place = (): string => `${preview()?.style.left} ${preview()?.style.transform}`;
+      const seen: string[] = [];
+      const before = place();
 
       vi.mocked(document.elementFromPoint).mockImplementation(() => {
-        left.push(preview()?.style.left ?? "");
+        seen.push(place());
 
         return blocks[3].holder;
       });
       document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 240 }));
 
-      expect(left).toEqual([before]);
-      expect(preview()?.style.left).not.toBe(before);
+      expect(seen).toEqual([before]);
+      expect(place()).not.toBe(before);
       document.dispatchEvent(createMouseEvent("mouseup"));
     });
 

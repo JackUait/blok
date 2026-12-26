@@ -924,7 +924,6 @@ describe('List Tool - moved() marker refresh', () => {
     const api = createMockAPI();
 
     api.blocks.getById = (id: string) => (tree[id] ?? null) as never;
-    api.blocks.getBlockByIndex = () => undefined;
     api.blocks.getBlockIndex = () => 1;
     api.blocks.getCurrentBlockIndex = () => 1;
     api.blocks.getBlocksCount = () => 2;
@@ -937,6 +936,10 @@ describe('List Tool - moved() marker refresh', () => {
       block: { id: 'child' } as never,
     });
     const element = list.render();
+    const holder = document.createElement('div');
+
+    holder.appendChild(element);
+    api.blocks.getBlockByIndex = (index: number) => [makeListBlock(0), { id: 'child', name: 'list', holder }][index] as never;
     const marker = element.querySelector('[data-list-marker]') as HTMLElement;
 
     // Before the reparent move is processed, the item renders at depth 0 → "1.".

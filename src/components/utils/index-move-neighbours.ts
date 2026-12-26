@@ -35,3 +35,10 @@ export const REPARENT_IN_PLACE: unique symbol = Symbol.for('blok.reparentInPlace
  * neighbours that are still mid-replay.
  */
 export const REPLAYED_ORDER: unique symbol = Symbol.for('blok.replayedOrder');
+
+/**
+ * Core puts an item's own depth from the document here when a replay turns its
+ * parent back from a list into another tool. The item still holds the depth it
+ * took from that parent, and its record did not change, so nothing else says it.
+ */
+export const REPLAYED_DEPTH: unique symbol = Symbol.for('blok.replayedDepth');

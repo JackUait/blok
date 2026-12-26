@@ -881,6 +881,10 @@ export class BlockMutation {
     if (liveBlock.name === 'list' && newTool !== 'list') {
       newBlock.contentIds.forEach((childId) => this.keepListChildDepth(childId));
     }
+    // The other way round they are one level deeper now, and only their hook redraws the number.
+    if (liveBlock.name !== 'list' && newTool === 'list') {
+      this.announceNewDepth(this.blocksOf(newBlock.contentIds));
+    }
 
     this.ctx.assertHierarchyInvariantInDev('replace');
 
@@ -908,6 +912,15 @@ export class BlockMutation {
    */
   private reparentChildren(childIds: string[], newParentId: string): void {
     this.hierarchy.reparentSiblings(this.blocksOf(childIds), newParentId);
+  }
+
+  /** Tell blocks that stay in place that their depth in the tree changed. */
+  private announceNewDepth(blocks: readonly Block[]): void {
+    blocks.forEach(block => {
+      const index = this.repository.getBlockIndex(block);
+
+      block.call(BlockToolAPI.MOVED, { fromIndex: index, toIndex: index, structural: true });
+    });
   }
 
   private blocksOf(ids: readonly string[]): Block[] {
@@ -1778,14 +1791,7 @@ export class BlockMutation {
         // The reparent above runs inside an operation body, where
         // setBlockParent fires no MOVED. A redo fires it, so a list item
         // re-derives its depth there; it must here too.
-        reparented
-          .map(childId => this.repository.getBlockById(childId))
-          .filter((child): child is Block => child !== undefined)
-          .forEach(child => {
-            const index = this.repository.getBlockIndex(child);
-
-            child.call(BlockToolAPI.MOVED, { fromIndex: index, toIndex: index, structural: true });
-          });
+        this.announceNewDepth(this.blocksOf(reparented));
 
         // DOM removal only: Yjs is done above.
         if (liveMerged !== undefined) {

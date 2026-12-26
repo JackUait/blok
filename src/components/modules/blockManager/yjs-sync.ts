@@ -7,7 +7,7 @@ import { Array as YArray, Map as YMap, XmlText as YXmlText } from 'yjs';
 
 import type { BlockToolData, SanitizerConfig } from '../../../../types';
 import { BlockToolAPI } from '../../block';
-import { REPLAYED_ORDER } from '../../utils/index-move-neighbours';
+import { REPLAYED_DEPTH, REPLAYED_ORDER } from '../../utils/index-move-neighbours';
 import type { Block } from '../../block';
 import { modificationsObserverBatchTimeout } from '../../constants';
 import { DATA_ATTR } from '../../constants/data-attributes';
@@ -1528,6 +1528,9 @@ export class BlockYjsSync {
       this.markRewrittenFromDocument(blockId, data);
       this.withAtomicOperation(() => {
         this.rematerialize(block, { tool: yjsType, data, tunes, lastEditedAt, lastEditedBy, lastEditedWith, replaySource: replaySourceOf(origin) });
+        if (block.name === 'list') {
+          this.giveItemsTheirOwnDepth(blockId);
+        }
       }, { extendThroughRAF: true, blockId });
 
       return;
@@ -3058,6 +3061,29 @@ export class BlockYjsSync {
 
     // An unmounted holder stays unmounted: a peer's table child waits for its cell.
     this.blocksStore.move(toIndex, fromIndex, block.holder.parentElement === null, true);
+  }
+
+  /**
+   * The items in a block that is no longer an item take the depth of their own
+   * records again: they still hold the one they took from it.
+   * @param parentId - the block that was an item
+   */
+  private giveItemsTheirOwnDepth(parentId: string): void {
+    const { YjsManager } = this.dependencies;
+
+    this.repository.getBlockById(parentId)?.contentIds.forEach((id) => {
+      const child = this.repository.getBlockById(id);
+      const data = child?.name === 'list' ? YjsManager.getBlockById(id)?.get('data') : undefined;
+
+      if (child === undefined || !(data instanceof YMap)) {
+        return;
+      }
+
+      const index = this.handlers.getBlockIndex(child);
+      const depth: unknown = data.get('depth');
+
+      child.call(BlockToolAPI.MOVED, { fromIndex: index, toIndex: index, structural: true, [REPLAYED_DEPTH]: typeof depth === 'number' ? depth : 0 });
+    });
   }
 
   /**

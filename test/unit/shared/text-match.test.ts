@@ -1,10 +1,25 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { findTextMatches } from '../../../src/shared/text-match';
 
 const texts = (text: string, query: string, options = {}): string[] =>
   findTextMatches(text, query, options).map(({ start, end }) => text.slice(start, end));
 
 describe('findTextMatches', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('folds the query once for many texts, and again when it or the case rule changes', () => {
+    const replace = vi.spyOn(String.prototype, 'replace');
+    const folds = (query: string): number => replace.mock.contexts.filter(text => String(text) === query).length;
+
+    ['One needle', 'two', 'Three NEEDLES'].forEach(text => findTextMatches(text, 'Needle'));
+    expect(folds('Needle')).toBe(1);
+    expect(texts('a Needle, a needle', 'Needle', { matchCase: true })).toEqual(['Needle']);
+    expect(texts('a Needle, a needle', 'Needle')).toEqual(['Needle', 'needle']);
+    expect(texts('a Needle, a pin', 'pin')).toEqual(['pin']);
+  });
+
   it('returns nothing for an empty or whitespace-only query', () => {
     expect(findTextMatches('hello', '')).toEqual([]);
     expect(findTextMatches('hello   world', '   ')).toEqual([]);

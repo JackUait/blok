@@ -135,6 +135,17 @@ const fold = (text: string, matchCase: boolean): FoldedText => {
   return inPlace === null ? foldEach(text, matchCase) : { value: inPlace };
 };
 
+/** The last query folded. A search asks for the same one in every text of a document. */
+const lastNeedle = { query: '', matchCase: false, value: '' };
+
+const foldQuery = (query: string, matchCase: boolean): string => {
+  if (lastNeedle.query !== query || lastNeedle.matchCase !== matchCase) {
+    Object.assign(lastNeedle, { query, matchCase, value: fold(query, matchCase).value });
+  }
+
+  return lastNeedle.value;
+};
+
 const isWordCharBefore = (text: string, index: number): boolean => {
   const before = Array.from(text.slice(Math.max(0, index - 2), index)).pop();
 
@@ -155,7 +166,7 @@ const isWordCharAfter = (text: string, index: number): boolean => {
  */
 export const findTextMatches = (text: string, query: string, options: FindOptions = {}): TextMatch[] => {
   const matchCase = options.matchCase === true;
-  const needle = fold(options.keepEdgeSpaces === true ? query : query.trim(), matchCase).value;
+  const needle = foldQuery(options.keepEdgeSpaces === true ? query : query.trim(), matchCase);
 
   if (needle === '' || text === '') {
     return [];

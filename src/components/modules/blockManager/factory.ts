@@ -12,6 +12,7 @@ import type { ToolsCollection } from '../../tools/collection';
 import type { EventsDispatcher } from '../../utils/events';
 import { log } from '../../utils';
 import { cutSelfReferences } from '../../utils/clone-output-blocks';
+import { isSheetLoaded, loadSheets, toolSheets } from '../../utils/lazy-styles';
 import { composeStubData } from '../../utils/stub-tool';
 import { applyBlockMigration } from '../../migration/block-migrations';
 import type { BlockMigrations } from '../../migration/block-migrations';
@@ -100,6 +101,13 @@ export class BlockFactory {
 
     if (tool === undefined) {
       throw new ToolNotFoundError(name, `Could not compose Block. Tool «${name}» not found.`);
+    }
+
+    const sheets = toolSheets(tool.toolClass);
+
+    // A page that is read loads only the sheets its document needed at first.
+    if (!sheets.every(isSheetLoaded)) {
+      void loadSheets(sheets);
     }
 
     // Give the Tool a chance to upgrade a legacy data shape it once wrote into

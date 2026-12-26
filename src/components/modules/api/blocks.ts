@@ -18,6 +18,7 @@ import { sanitizeBlocks, stripUnsafeUrlsDeep } from '../../utils/sanitizer';
 import { applyBlockMigration } from '../../migration/block-migrations';
 import { announce } from '../../utils/announcer';
 import { jumpToTop } from '../../utils/reveal-block';
+import { readySheets, sheetsOfDocument, sheetsOfTools } from '../../utils/lazy-styles';
 import { childrenIn } from '../../utils/block-structure';
 import { cloneOutputBlocks, copyHostData } from '../../utils/clone-output-blocks';
 import { normalizeTableChildParents } from '../../utils/data-model-transform';
@@ -365,6 +366,11 @@ export class BlocksAPI extends Module {
       throw new Error('Incorrect data passed to the render() method');
     }
 
+    // Reading loads only the sheets its document uses, and this one may use more.
+    if (this.Blok.ReadOnly.isEnabled) {
+      await readySheets(sheetsOfDocument(this.config, data.blocks));
+    }
+
     /**
      * Echo-safety: render() is a full clear-and-rebuild that destroys the
      * caret/selection. When a consumer round-trips editor output through
@@ -450,6 +456,9 @@ export class BlocksAPI extends Module {
     this.refuseWholesaleReplace('renderFromHTML');
     // Before the clear: a failed load must leave the document as it was.
     await this.Blok.Paste.load();
+    if (this.Blok.ReadOnly.isEnabled) {
+      await readySheets(sheetsOfTools(this.config.tools));
+    }
 
     this.Blok.Renderer.markRenderStart();
     // One undo step for the clear and the paste: the paste opens its own group,

@@ -245,6 +245,40 @@ export const sheetsOfTools = (tools: unknown): LazySheet[] => {
   return [...found];
 };
 
+/** Above this, looking for the tools a document uses would slow its first screen. */
+const MAX_BLOCKS_READ = 10_000;
+
+/**
+ * The sheets a document needs to be read: those of the tools its blocks name.
+ * Every tool's when the blocks cannot tell: a host changes them while they
+ * render, a type is not in the `tools` config, or a database can open rows
+ * whose content is not here yet.
+ */
+export const sheetsOfDocument = (
+  config: { tools?: unknown; onBeforeRender?: unknown; migrations?: unknown },
+  blocks: unknown
+): LazySheet[] => {
+  const all = sheetsOfTools(config.tools);
+
+  if (all.length === 0 || config.onBeforeRender !== undefined || config.migrations !== undefined || !Array.isArray(blocks) || blocks.length > MAX_BLOCKS_READ) {
+    return all;
+  }
+
+  const tools = new Map<unknown, unknown>(Object.entries(config.tools ?? {}));
+  const types = [...new Set(blocks.map((block: { type?: unknown } | null) => block?.type))];
+
+  const named = sheetsOfTools(types.map((type) => tools.get(type)));
+
+  return named.includes('database') || !types.every((type) => type === 'paragraph' || tools.has(type)) ? all : named;
+};
+
+/** Loads the sheets and waits for the missing ones, at most as long as boot does. */
+export const readySheets = async (names: readonly LazySheet[]): Promise<void> => {
+  if (!names.every(isSheetLoaded)) {
+    await waitAtMost(loadSheets(names), BOOT_SHEET_WAIT_MS);
+  }
+};
+
 /** Resolves when `promise` does, or after `ms`, whichever comes first. */
 export const waitAtMost = async (promise: Promise<unknown>, ms: number): Promise<void> => {
   const timer: { id?: ReturnType<typeof setTimeout> } = {};

@@ -11,7 +11,7 @@ import { editingKit } from './modules/editing';
 import type { Renderer } from './modules/renderer';
 import { LogLevels, isEmpty, isFunction, isObject, isString, log, setLogLevel } from './utils';
 import { cloneOutputBlocks } from './utils/clone-output-blocks';
-import { BOOT_SHEET_WAIT_MS, loadSheets, sheetsOfTools, waitAtMost, writeLoadedSheets, type LazySheet } from './utils/lazy-styles';
+import { BOOT_SHEET_WAIT_MS, loadSheets, sheetsOfDocument, sheetsOfTools, waitAtMost, writeLoadedSheets, type LazySheet } from './utils/lazy-styles';
 import { expandPersistenceConfig, unwrapPersistedDocument } from './utils/persistence';
 import { normalizeReadOnlyConfig } from './utils/readonly-config';
 import { expandServerConfig } from './utils/server-config';
@@ -446,7 +446,9 @@ export class Core {
     // Same check as AgentAPI.hasAssistant: the Ask AI bar and its inline menu exist only then.
     const askAi: LazySheet[] = typeof this.config.agent?.assistant?.model === 'function' ? ['askai'] : [];
     const reading = normalizeReadOnlyConfig(this.config.readOnly).enabled;
-    const sheets = loadSheets(['fonts', ...askAi, ...sheetsOfTools(this.config.tools)]);
+    // A stored document that is still loading, or one collaboration brings, is not known yet.
+    const isKnown = reading && this.pendingPersistedLoad === null && this.config.collaboration === undefined;
+    const sheets = loadSheets(['fonts', ...askAi, ...(isKnown ? sheetsOfDocument(this.config, this.config.data?.blocks) : sheetsOfTools(this.config.tools))]);
 
     // Started here, so it overlaps the modules' prepare(). ReadOnly waits for it and reports a failure.
     if (!reading) {

@@ -212,6 +212,7 @@ type BlokStub = {
     enable: Mock<() => void>;
     discardPendingChanges: Mock<() => void>;
   };
+  ReadOnly: { isEnabled: boolean };
   Renderer: {
     render: Mock<(blocks: OutputBlockData[]) => Promise<void>>;
     markRenderStart: Mock<() => void>;
@@ -253,6 +254,7 @@ const createBlokStub = (blockManager: BlockManagerMock, overrides: Partial<BlokS
     enable: vi.fn(),
     discardPendingChanges: vi.fn(),
   },
+  ReadOnly: { isEnabled: false },
   Renderer: {
     render: vi.fn(async (_blocks: OutputBlockData[]) => {}),
     markRenderStart: vi.fn(),

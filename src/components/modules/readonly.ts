@@ -1,7 +1,7 @@
 import { Module } from '../__module';
 import { CriticalError } from '../errors/critical';
 import { log } from '../utils';
-import { loadSheet } from '../utils/lazy-styles';
+import { loadSheet, loadSheets, readySheets, sheetsOfTools } from '../utils/lazy-styles';
 import { normalizeReadOnlyConfig } from '../utils/readonly-config';
 import { whenIdle } from '../utils/slices';
 import { restoreScroll } from '../utils/reveal-block';
@@ -176,9 +176,12 @@ export class ReadOnly extends Module {
     }
 
     this.waitsForEditing = true;
-    await editingKit.load().catch((error: unknown) => {
-      log('The editing code did not load, so the page stays read-only. It is tried again when the network is back.', 'warn', error);
-    });
+    await Promise.all([
+      editingKit.load().catch((error: unknown) => {
+        log('The editing code did not load, so the page stays read-only. It is tried again when the network is back.', 'warn', error);
+      }),
+      readySheets(sheetsOfTools(this.config.tools)),
+    ]);
     this.waitsForEditing = false;
 
     if (this.isDestroyed) {
@@ -290,6 +293,10 @@ export class ReadOnly extends Module {
       return this.readOnlyEnabled;
     }
 
+    if (!state) {
+      // Reading loaded only the sheets its document used.
+      void loadSheets(sheetsOfTools(this.config.tools));
+    }
     this.warmEditing();
 
     /**

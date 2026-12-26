@@ -2443,12 +2443,15 @@ export class BlockYjsSync {
         // DOM child container, updates parent's contentIds, and applies indentation.
         if (parentId !== undefined) {
           this.placeOrReparent(block, placement, parentId);
-          if (this.placesItsOwnChildren(parentId)) {
-            sortedLast.add(parentId);
-          } else {
-            this.reconcileParentChildOrderFromDoc(parentId);
-          }
           this.warnIfChildToolDenied(block, parentId);
+        }
+
+        const sortsNow = parentId !== undefined && !this.placesItsOwnChildren(parentId);
+
+        if (sortsNow) {
+          this.reconcileParentChildOrderFromDoc(parentId);
+        } else if (parentId !== undefined) {
+          sortedLast.add(parentId);
         }
       }
 

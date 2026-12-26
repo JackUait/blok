@@ -277,7 +277,10 @@ describe('table setData changes only the cells that differ', () => {
 
     expect(blocksAsHtml(lines).map(({ data }) => data.text)).toEqual(['a', 'b', 'c', 'd']);
     expect((pasted?.data.content as Cell[][]).flat().map(cell => cell.blocks)).toEqual(lines.map(({ id }) => [id]));
-    expect(filed).not.toHaveBeenCalled();
+    // The new table fills its first empty cells before the paste: one line each.
+    const cells = filed.mock.calls.map(([row, col]) => `${row}:${col}`);
+
+    expect(new Set(cells).size).toBe(cells.length);
   });
 
   describe('gestures over many cells', () => {

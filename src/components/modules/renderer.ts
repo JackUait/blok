@@ -207,6 +207,9 @@ export class Renderer extends Module {
       // After the insert, which may throw: a hold nobody ends would hold back every editor on the page.
       const releaseMedia = holdEarlyMedia();
 
+      // Optional: unit fixtures build the Renderer without the module.
+      this.Blok.ModificationsObserver?.awaitTouches();
+
       /**
        * Wait till browser will render inserted Blocks and resolve a promise
        */

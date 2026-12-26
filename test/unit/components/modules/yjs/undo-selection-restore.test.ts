@@ -267,7 +267,7 @@ describe('UndoHistory: the selection at the undo press', () => {
 
     expect(blocks.map((block) => block.selected)).toEqual([true, true, true]);
     // The first one tells the module that a selection stands; the second one was missing.
-    expect(selectBlock.mock.calls.map(([block]) => (block as FakeBlock).id)).toEqual(['a', 'b']);
+    expect(selectBlock.mock.calls.map(([block]) => block.id)).toEqual(['a', 'b']);
     expect(blok.BlockSelection.clearSelection).not.toHaveBeenCalled();
   });
 

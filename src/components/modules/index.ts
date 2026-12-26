@@ -26,7 +26,7 @@ import { ThemeAPI } from './api/theme';
 import { ContrastAPI } from './api/contrast';
 import { ViewStateAPI } from './api/viewState';
 import { Assistant } from './assistant';
-import { BlockEvents } from './blockEvents';
+import { BlockEvents } from './blockEvents/reading';
 import { BlockManager } from './blockManager';
 import { BlockSelection } from './blockSelection';
 import { Caret } from './caret';

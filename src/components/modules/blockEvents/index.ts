@@ -123,6 +123,11 @@ export class BlockEvents extends Module {
     return this._blockSelectionKeys;
   }
 
+  /** The shell's own keys for a block selection, which it used while the page was read. */
+  public shareSelectionKeys(keys: BlockSelectionKeys): void {
+    this._blockSelectionKeys = keys;
+  }
+
   /**
    * Get the KeyboardNavigation composer instance
    */

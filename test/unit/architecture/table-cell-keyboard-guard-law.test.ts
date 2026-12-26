@@ -39,6 +39,8 @@ const COMPOSER = 'components/modules/blockEvents/composers/keyboardNavigation.ts
 const EXEMPTIONS: Record<string, string> = {
   'components/modules/crossBlockSelection.ts':
     'Defines the module itself — it is the callee, not a keyboard entry point.',
+  'components/modules/blockEvents/reading.ts':
+    'A reader has no caret. The key arrives only with blocks already selected, which the guard lets through too.',
 };
 
 const collectSourceFiles = (dir: string): string[] => {

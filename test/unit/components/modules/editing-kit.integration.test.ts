@@ -178,4 +178,21 @@ describe('the editing kit', () => {
 
     await expect(switched).resolves.toBe(true);
   });
+
+  it('Shift+Down on a selected block takes the next one while the page is only read, and Backspace does nothing', async () => {
+    const editor = await open(true, ['p1', 'p2', 'p3']);
+    const press = (key: string, shiftKey = false): void => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, shiftKey, bubbles: true, cancelable: true }));
+    };
+    const selected = (): Array<string | null> =>
+      Array.from(document.querySelectorAll('[data-blok-selected="true"]')).map((node) => node.getAttribute('data-blok-id'));
+
+    (editor as unknown as { module: { blockSelection: { selectBlockByIndex: (index: number) => void } } }).module.blockSelection.selectBlockByIndex(0);
+    press('ArrowDown', true);
+    expect(selected()).toEqual(['p1', 'p2']);
+
+    press('Backspace');
+    expect(editor.blocks.getBlocksCount()).toBe(3);
+    expect(kit.loads).toBe(0);
+  });
 });

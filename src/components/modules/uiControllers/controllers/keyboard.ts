@@ -663,14 +663,14 @@ export class KeyboardController extends Controller {
      * and falls through to `navigationMode.handleEscape`, which does not
      * know about this menu and incorrectly enables navigation mode.
      */
-    if (this.Blok.BlockEvents.emojiTrigger.opened) {
+    if (this.Blok.BlockEvents.emojiTrigger?.opened === true) {
       event.stopPropagation();
       this.Blok.BlockEvents.emojiTrigger.close();
 
       return;
     }
 
-    if (this.Blok.BlockEvents.pageReferenceTrigger.opened) {
+    if (this.Blok.BlockEvents.pageReferenceTrigger?.opened === true) {
       event.stopPropagation();
       this.Blok.BlockEvents.pageReferenceTrigger.close();
 

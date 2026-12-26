@@ -29,7 +29,7 @@ import { Toolbar } from '../components/modules/toolbar/index';
 import { InlineToolbar } from '../components/modules/toolbar/inline/index';
 
 /** . */
-import { BlockEvents } from '../components/modules/blockEvents';
+import { BlockEvents } from '../components/modules/blockEvents/reading';
 import { BlockManager } from '../components/modules/blockManager';
 import { BlockSelection } from '../components/modules/blockSelection';
 import { Caret } from '../components/modules/caret';

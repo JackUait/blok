@@ -18,6 +18,14 @@ const IN_KIT = [
   'src/components/modules/editing/kit.ts',
   'src/components/modules/drag/DragController.ts',
   'src/components/modules/drag/target/DropTargetDetector.ts',
+  'src/components/modules/blockEvents/index.ts',
+  'src/components/modules/blockEvents/composers/emojiTrigger.ts',
+  'src/components/modules/blockEvents/composers/keyboardNavigation.ts',
+  'src/components/modules/blockEvents/composers/markdownShortcuts.ts',
+  'src/components/modules/blockEvents/composers/navigationMode.ts',
+  'src/components/modules/blockEvents/composers/pageReferenceTrigger.ts',
+  'src/components/modules/uiControllers/controllers/gesture.ts',
+  'src/components/modules/uiControllers/controllers/keyboard.ts',
 ];
 
 describe('reader start law', () => {

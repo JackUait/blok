@@ -3,23 +3,26 @@ import type { BlokEventMap } from '../events';
 import { FakeCursorAboutToBeToggled, FakeCursorHaveBeenSet } from '../events';
 import { SelectionUtils } from '../selection/index';
 import { PLATE, PLATE_LEAVING } from '../utils/block-neighbors';
+import { delayTogether } from '../utils/delay-together';
 import type { EventsDispatcher } from '../utils/events';
 import { prefersReducedMotion } from '../utils/reduced-motion';
 
 import type { StyleManager } from './style-manager';
+
+/** Matches the plate's fade-out in main.css. */
+const FADE_OUT_MS = 200;
+
+const afterFade = delayTogether(FADE_OUT_MS);
 
 /**
  * Manages block selection logic including fake cursor behavior.
  * Handles selection state, content styling, and fake cursor coordination.
  */
 export class SelectionManager {
-  /** Matches the plate's fade-out in main.css. */
-  private static readonly FADE_OUT_MS = 200;
-
   /** Mirrors the holder's attribute. Every keystroke asks every block, and a DOM read costs far more. */
   private isSelected = false;
 
-  private leavingTimer: ReturnType<typeof setTimeout> | null = null;
+  private cancelLeaving: (() => void) | null = null;
 
   /**
    * @param holder - Block's holder element
@@ -98,13 +101,13 @@ export class SelectionManager {
     const content = this.getContentElement();
 
     // A second clear during the fade lets the fade finish.
-    if (!selected && !leaving && this.leavingTimer !== null) {
+    if (!selected && !leaving && this.cancelLeaving !== null) {
       return;
     }
 
-    if (this.leavingTimer !== null) {
-      clearTimeout(this.leavingTimer);
-      this.leavingTimer = null;
+    if (this.cancelLeaving !== null) {
+      this.cancelLeaving();
+      this.cancelLeaving = null;
       this.holder.removeAttribute(PLATE_LEAVING);
     }
 
@@ -123,11 +126,11 @@ export class SelectionManager {
     }
 
     this.holder.setAttribute(PLATE_LEAVING, '');
-    this.leavingTimer = setTimeout(() => {
-      this.leavingTimer = null;
+    this.cancelLeaving = afterFade(() => {
+      this.cancelLeaving = null;
       this.holder.removeAttribute(PLATE_LEAVING);
       this.getContentElement()?.removeAttribute(PLATE);
-    }, SelectionManager.FADE_OUT_MS);
+    });
   }
 
   /**

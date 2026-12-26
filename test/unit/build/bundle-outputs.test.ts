@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { isBuiltin } from 'node:module'
 import { basename, resolve, join, dirname, relative } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { init as initLexer, parse as parseModule } from 'es-module-lexer/minimal'
 import postcss from 'postcss'
 import ts from 'typescript'
@@ -13,6 +14,8 @@ const repoRoot = resolve(__dirname, '../../../')
 const dist = resolve(repoRoot, 'dist')
 const typesDir = resolve(repoRoot, 'types')
 const srcDir = resolve(repoRoot, 'src')
+
+const READER_START_BUDGET = 1_745_000
 
 /**
  * Walk every emitted JS file in dist and collect the set of *external* packages
@@ -508,6 +511,16 @@ describe('eager ESM path ships no ES2023+ runtime APIs', () => {
     expect(bytes).toBeLessThan(3.72 * 1024 * 1024)
   })
 
+  // What a page of text that is only read downloads: the core, the tools and the font sheet.
+  // The budget only goes down. Move code to src/components/modules/editing/kit.ts instead of raising it.
+  it('keeps the start of a page that is only read under its gzip budget', async () => {
+    await initLexer()
+    const fonts = listJsFiles(dist).filter((file) => /fonts-[^/]*\.mjs$/.test(file))
+    expect(fonts).toHaveLength(1)
+    const bytes = [...new Set([...staticClosure(['blok', 'tools']), ...fonts])].reduce((sum, file) => sum + gzipSync(readFileSync(file)).byteLength, 0)
+    expect(bytes).toBeLessThan(READER_START_BUDGET)
+  })
+
   // The autolink scheme regex in src/markdown/engine/inline-scan.ts. The entity table is no
   // fingerprint: src/html/entities.ts holds the same table.
   const MARKDOWN_PARSER_FINGERPRINT = String.raw`[A-Za-z][+\-.\dA-Za-z]{1,31}:`
@@ -591,6 +604,8 @@ describe('opt-in subsystems load behind import()', () => {
       fingerprints: ['html.insert runs only in the editor.', 'The insert plan has no created block.'],
       entries: ['blok.mjs', 'full.mjs'],
     },
+    // src/components/modules/editing/kit.ts: a page that is only read never loads it.
+    'the editing kit': { fingerprints: ['deleteByDrag', 'Drop into a page: the page already holds a dragged block'], entries: ['blok.mjs', 'full.mjs'] },
     // full.mjs ships the Callout tool, which imports the picker itself.
     'the emoji picker': { fingerprints: ['EmojiPicker: failed to build required elements'], entries: ['blok.mjs'] },
   }

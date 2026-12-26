@@ -100,11 +100,11 @@ describe('watchBlockNeighbors after small changes', () => {
     vi.restoreAllMocks();
   });
 
-  it.each(Array.from({ length: 12 }, (_, index) => index + 1))('ends with the marks a full pass gives (seed %i)', async (seed) => {
+  it.each(Array.from({ length: 24 }, (_, index) => index + 1))('ends with the marks a full pass gives (seed %i)', async (seed) => {
     const random = randomFrom(seed * 7919);
     const root = document.createElement('div');
-    // Even seeds keep the list a valid tree, so no step falls back to a full pass.
-    const levels = seed % 2 === 0 ? 2 : 3;
+    // Two levels: always a valid tree. Three: often turns flat and back. Five: mostly flat.
+    const levels = [2, 3, 5][seed % 3];
 
     root.setAttribute('data-blok-redactor', '');
     root.append(...Array.from({ length: 25 }, () => holderOf(random, Math.floor(random() * 2))));
@@ -121,7 +121,10 @@ describe('watchBlockNeighbors after small changes', () => {
     stop();
   });
 
-  it('reads a fixed number of holders for one added block, however long the document is', async () => {
+  it.each([
+    ['', '0'],
+    [' in a list that is not a tree', '3'],
+  ])('reads a fixed number of holders for one added block%s, however long the document is', async (_, strayDepth) => {
     const readsFor = async (length: number): Promise<number> => {
       const root = document.createElement('div');
       const paragraph = (): HTMLElement => {
@@ -135,6 +138,7 @@ describe('watchBlockNeighbors after small changes', () => {
 
       root.setAttribute('data-blok-redactor', '');
       root.append(...Array.from({ length }, paragraph));
+      root.children[5].setAttribute('data-blok-depth', strayDepth);
       const stop = watchBlockNeighbors(root);
 
       root.children[length / 2].after(paragraph());

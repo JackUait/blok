@@ -15,7 +15,7 @@
  */
 
 import type { MarkRow, PlateState, Range, RowMarks } from '../../shared/neighbor-marks';
-import { BLOCK_LIST, FOLLOWS, isTreeOrder, levelsOf, neighborMarks, NEST_OUT, NO_MARKS, PLACE, placeMark, PLATE_COVER } from '../../shared/neighbor-marks';
+import { BLOCK_LIST, fitsTree, FOLLOWS, levelsOf, neighborMarks, NEST_OUT, NO_MARKS, PLACE, placeMark, PLATE_COVER } from '../../shared/neighbor-marks';
 import { findOwn } from './own-element';
 
 const HOLDER = '[data-blok-element]';
@@ -115,20 +115,54 @@ const markHolders = (list: Element, holders: HTMLElement[], rows: MarkRow[], lev
 
 const isHolder = (node: Node | null): node is HTMLElement => node instanceof HTMLElement && node.matches(HOLDER);
 
-/** What the last full pass saw, so a small change can be marked on its own. */
-const treeLists = new WeakMap<Element, { base: number }>();
+/**
+ * A list as marked so far, so a small change can be marked on its own. `misfits` are the holders
+ * whose depth cannot follow the one above: while there is one, the whole list is read as flat.
+ * `isFlat` is how the marks on the page were read; a removed holder leaves `misfits` before that.
+ */
+interface MarkedList {
+  base: number;
+  isFlat: boolean;
+  misfits: Set<Node>;
+}
+
+const markedLists = new WeakMap<Element, MarkedList>();
 
 const markList = (list: Element, onGapChange: GapListener): void => {
   const holders = [...list.children].filter(isHolder);
   const rows = holders.map(rowOf);
-  const { levels, isTree, base } = levelsOf(rows);
+  const { levels, misfits, base } = levelsOf(rows);
 
-  if (isTree) {
-    treeLists.set(list, { base });
-  } else {
-    treeLists.delete(list);
-  }
+  markedLists.set(list, { base, isFlat: misfits.length > 0, misfits: new Set(misfits.map((index) => holders[index])) });
   markHolders(list, holders, rows, levels, [0, holders.length], onGapChange);
+};
+
+const holderBeside = (start: Element, side: 'previousElementSibling' | 'nextElementSibling'): HTMLElement | null => {
+  const next = start[side];
+
+  return next === null || isHolder(next) ? next : holderBeside(next, side);
+};
+
+/**
+ * Checks again whether the changed holders and the ones right below them fit a tree.
+ * @returns false when the whole list has to be read another way: as flat, as a tree, or from another base
+ */
+const staysReadable = ({ base, isFlat, misfits }: MarkedList, changed: HTMLElement[]): boolean => {
+  const touched = new Set(changed.flatMap((holder) => [holder, holderBeside(holder, 'nextElementSibling') ?? holder]));
+  const sameBase = [...touched].every((holder) => {
+    const above = holderBeside(holder, 'previousElementSibling');
+    const level = depthOf(holder) - base;
+
+    if (fitsTree(level, above === null ? undefined : depthOf(above) - base)) {
+      misfits.delete(holder);
+    } else {
+      misfits.add(holder);
+    }
+
+    return above !== null || level === 0;
+  });
+
+  return sameBase && isFlat === misfits.size > 0;
 };
 
 /**
@@ -158,45 +192,45 @@ const groupsBeside = (
 /**
  * Marks again only what a change of `changed` can reach: its top-level group
  * (a level-0 holder and what is nested under it) and the group on each side.
- * One more group out on each side is read but not written. Returns false when
- * the list needs a full pass.
+ * One more group out on each side is read but not written.
  * @param done - level-0 holders whose groups this batch already marked
  */
-const markAround = (list: Element, changed: HTMLElement, done: Set<Element>, onGapChange: GapListener): boolean => {
-  const known = treeLists.get(list);
-
-  if (known === undefined || (list.firstElementChild === changed && depthOf(changed) !== known.base)) {
-    return false;
-  }
-
-  const levelOf = (holder: HTMLElement): number => depthOf(holder) - known.base;
+const markAround = (list: Element, { base, isFlat }: MarkedList, changed: HTMLElement, done: Set<Element>, onGapChange: GapListener): void => {
+  const levelOf = (holder: HTMLElement): number => isFlat ? 0 : depthOf(holder) - base;
   const head = levelOf(changed) === 0 ? changed : groupsBeside(changed, 'previousElementSibling', levelOf, 1).holders.at(-1);
 
   if (head !== undefined && done.has(head)) {
-    return true;
+    return;
   }
 
   // Its own group's start, the group above, and the one above that.
   const before = groupsBeside(changed, 'previousElementSibling', levelOf, levelOf(changed) === 0 ? 2 : 3);
   const after = groupsBeside(changed, 'nextElementSibling', levelOf, 3);
   const holders = [...before.holders.reverse(), changed, ...after.holders];
-  const rows = holders.map(rowOf);
-  const levels = rows.map(({ depth }) => depth - known.base);
-
-  if (!isTreeOrder(levels)) {
-    return false;
-  }
+  const levels = holders.map(levelOf);
 
   // An unread holder further out bounds each side; at the list's own edge there is none.
   const from = before.atEdge ? 0 : levels.indexOf(0, 1);
   const to = after.atEdge ? holders.length : holders.length - 1;
 
-  markHolders(list, holders, rows, levels, [from, to], onGapChange);
+  markHolders(list, holders, holders.map(rowOf), levels, [from, to], onGapChange);
   if (head !== undefined) {
     done.add(head);
   }
+};
 
-  return true;
+/** Marks what the changed holders can reach, or the whole list when they change how it is read. */
+const markChanged = (list: Element, changed: HTMLElement[], onGapChange: GapListener): void => {
+  const known = markedLists.get(list);
+
+  if (known === undefined || !staysReadable(known, changed)) {
+    markList(list, onGapChange);
+
+    return;
+  }
+  const done = new Set<Element>();
+
+  changed.forEach((holder) => markAround(list, known, holder, done, onGapChange));
 };
 
 /** Past this many changed holders in one list, one full pass is cheaper. */
@@ -265,6 +299,8 @@ const collectChanges = (record: MutationRecord, changes: Changes, strays: Set<HT
     return;
   }
 
+  record.removedNodes.forEach((node) => node.parentElement !== target && markedLists.get(target)?.misfits.delete(node));
+
   // A holder that has left since is not lost: the record of its leaving names its neighbours.
   const near = [record.previousSibling, record.nextSibling, ...record.addedNodes]
     .filter((node): node is HTMLElement => isHolder(node) && node.parentElement === target);
@@ -301,10 +337,10 @@ export const watchBlockNeighbors = (root: HTMLElement, onGapChange: GapListener 
     records.forEach((record) => collectChanges(record, changes, strays));
     strays.forEach((holder) => isStray(holder) && write(holder, NO_MARKS, onGapChange));
     changes.forEach((holders, list) => {
-      const done = new Set<Element>();
-
-      if (holders === null || ![...holders].every((holder) => holder.parentElement !== list || markAround(list, holder, done, onGapChange))) {
+      if (holders === null) {
         markList(list, onGapChange);
+      } else {
+        markChanged(list, [...holders].filter((holder) => holder.parentElement === list), onGapChange);
       }
     });
   });

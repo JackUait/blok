@@ -87,21 +87,26 @@ const followsMark = (row: MarkRow, sibling: MarkRow | undefined, parent: MarkRow
   return parent === undefined ? null : childMark(row, parent);
 };
 
-/** Starts at 0 and never goes below it or down by more than one level at a time. */
-export const isTreeOrder = (levels: readonly number[]): boolean =>
-  levels.every((level, index) => level >= 0 && level <= (index === 0 ? 0 : levels[index - 1] + 1));
+/**
+ * Whether a row can stand at `level` in a tree: a list starts at 0 and never goes below it or
+ * down by more than one level at a time. It depends on nothing but the row right above.
+ * @param level - the row's level
+ * @param above - the level of the row right above, if there is one
+ */
+export const fitsTree = (level: number, above: number | undefined): boolean =>
+  level >= 0 && level <= (above === undefined ? 0 : above + 1);
 
 /**
  * Each row's level in its list, from 0. Under a layout block (columns, tabs) a list item keeps
  * its depth in the whole document while every other block is 0, so the marks cannot be a tree:
- * then the list is read as flat, the way Blok draws it there.
+ * then the list is read as flat, the way Blok draws it there. `misfits` are the rows that make it so.
  */
-export const levelsOf = (rows: readonly MarkRow[]): { levels: number[]; isTree: boolean; base: number } => {
+export const levelsOf = (rows: readonly MarkRow[]): { levels: number[]; misfits: number[]; base: number } => {
   const base = rows.length === 0 ? 0 : rows[0].depth;
   const levels = rows.map(({ depth }) => depth - base);
-  const isTree = isTreeOrder(levels);
+  const misfits = [...levels.keys()].filter((index) => !fitsTree(levels[index], levels[index - 1]));
 
-  return { levels: isTree ? levels : levels.map(() => 0), isTree, base };
+  return { levels: misfits.length === 0 ? levels : levels.map(() => 0), misfits, base };
 };
 
 /** A list item or toggle edge: 1px by a list sibling, else 0px under a list parent, else the default 2px. */

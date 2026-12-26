@@ -157,7 +157,10 @@ export interface CollabDocSeam {
    */
   onAnyDocUpdate(callback: (update: Uint8Array, origin: unknown) => void): () => void;
   getStateVector(): Uint8Array;
+  /** Throws while {@link isPartial}: a part's state deletes the rest of the page. */
   encodeStateAsUpdate(stateVector?: Uint8Array): Uint8Array;
+  /** The document holds only a part of the page. Absent: never. */
+  isPartial?(): boolean;
   enableAwareness(): void;
   setAwarenessField(field: string, value: unknown): void;
   getAwarenessStates(): Map<number, Record<string, unknown>>;

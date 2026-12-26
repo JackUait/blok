@@ -76,6 +76,9 @@ const KNOWN_BLOCK_TYPES = new Set<string>([
   'columns',
 ]);
 
+/** Types whose rich fields are only read with `inlineText`. Other types show a field as it is stored. */
+const INLINE_TEXT_TYPES: ReadonlySet<string> = new Set(['paragraph', 'header', 'toggle', 'list', 'quote']);
+
 /** A construct the plain-text reader could not carry across as-is. */
 export interface PlainTextDegradation {
   /** What degraded: the block tool's name. */
@@ -161,7 +164,12 @@ const readPlainText = (
   options: BlocksToPlainTextOptions,
   onBlock?: (visit: IndexBlockVisit) => void
 ): PlainTextResult => {
-  const model: DocumentModel = buildDocumentModel(data, { content: true, renderers: options.renderers });
+  const model: DocumentModel = buildDocumentModel(data, {
+    content: true,
+    renderers: options.renderers,
+    // A custom renderer is given the HTML, so its marks must be there.
+    unmarkedTypes: Object.keys(options.renderers ?? {}).length === 0 ? INLINE_TEXT_TYPES : undefined,
+  });
   const sourceBlockId = (block: ViewBlock): string | null =>
     block.id !== undefined && !model.syntheticIds.has(block.id) ? block.id : null;
   const renderers = options.renderers ?? {};

@@ -1579,6 +1579,15 @@ export class YjsManager extends Module {
     return this.documentStore.getStateVector();
   }
 
+  /** See `DocumentStore.isPartial`. */
+  public get isPartial(): boolean {
+    return this.documentStore.isPartial;
+  }
+
+  public set isPartial(isPartial: boolean) {
+    this.documentStore.isPartial = isPartial;
+  }
+
   /**
    * Encode document state as a binary update, optionally as a diff against
    * a peer's state vector.

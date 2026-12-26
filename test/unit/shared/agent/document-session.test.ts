@@ -381,6 +381,18 @@ describe('stored document session', () => {
     expect(result).toMatchObject({ ok: true, results: [{ blocks: [{ id: 'pb', pageTitle: 'Linked page' }] }] });
   });
 
+  it('plans a write batch once: each field is cleaned a single time', async () => {
+    const sanitizeBlockData = vi.fn<AgentPorts['sanitizeBlockData']>((_type, data) => data);
+    const session = track(open(sourceDocument(), { ports: stubPorts({ sanitizeBlockData }) }));
+
+    const result = await session.execute({ commands: [
+      { name: 'block.insert', args: { id: 'one', type: 'paragraph', data: { text: 'one' }, position: 'end' } },
+    ] });
+
+    expect(result).toMatchObject({ ok: true, changed: { created: ['one'] } });
+    expect(sanitizeBlockData).toHaveBeenCalledTimes(1);
+  });
+
   it('exposes exactly the edits applied by the last successful stored batch', async () => {
     const session = track(open());
     const text: RichText = [{ text: 'P', marks: { bold: true } }];

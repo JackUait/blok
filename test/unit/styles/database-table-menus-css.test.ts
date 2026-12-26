@@ -270,7 +270,7 @@ describe('row, card and peek ⋯ menus (Round 35)', () => {
     expect(declared('[data-blok-database-row-menu-footer]', 'line-height')).toEqual(['normal']);
     expect(declared('[data-blok-database-row-menu-footer-label]', 'font-weight')).toEqual(['500']);
     expect(declared('[data-blok-database-row-menu-footer] > [data-blok-database-row-menu-footer-label] + :is([data-blok-database-row-menu-footer-person], [data-blok-database-row-menu-footer-time], [data-blok-database-row-menu-footer-counts])', 'margin-block-start')).toEqual(['var(--blok-menu-note-title)']);
-    expect(declared('[data-blok-database-row-menu-footer] > * + :is([data-blok-database-row-menu-footer-person], [data-blok-database-row-menu-footer-time], [data-blok-database-row-menu-footer-counts])', 'margin-block-start')).toEqual(['var(--blok-menu-note-gap)']);
+    expect(declared('[data-blok-database-row-menu-footer] > :is([data-blok-database-row-menu-footer-person], [data-blok-database-row-menu-footer-time], [data-blok-database-row-menu-footer-counts]):not(:first-child)', 'margin-block-start')).toEqual(['var(--blok-menu-note-gap)']);
     // A bare "* + *" subject is checked on every element and restyles the page on every insert.
     expect(declared('[data-blok-database-row-menu-footer] > * + *', 'margin-block-start')).toEqual([]);
     expect(declared('[data-blok-database-row-menu-footer-person]', 'gap')).toEqual(['var(--blok-space-1)']);

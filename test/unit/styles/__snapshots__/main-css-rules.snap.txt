@@ -13494,7 +13494,7 @@ span[data-blok-slash-search] {
   transition: background 0.1s ease-in-out;
 }
 
-[data-blok-database-drawer-cover-controls] > button + button::before {
+[data-blok-database-drawer-cover-controls] > button:not(:first-child)::before {
   content: '';
   position: absolute;
   inset-block-start: var(--blok-space-1);
@@ -13504,7 +13504,7 @@ span[data-blok-slash-search] {
   background: var(--blok-line-soft);
 }
 
-[data-blok-database-drawer-cover-controls] > button + button {
+[data-blok-database-drawer-cover-controls] > button:not(:first-child) {
   margin-inline-start: calc(var(--blok-space-1) * 2 + var(--blok-border-width-hairline));
 }
 
@@ -13526,11 +13526,11 @@ span[data-blok-slash-search] {
   transition-delay: 0s;
 }
 
-[data-blok-database-drawer-cover-repositioning] > [data-blok-database-drawer-cover-controls] > button + button {
+[data-blok-database-drawer-cover-repositioning] > [data-blok-database-drawer-cover-controls] > button:not(:first-child) {
   margin-inline-start: 0;
 }
 
-[data-blok-database-drawer-cover-repositioning] > [data-blok-database-drawer-cover-controls] > button + button::before {
+[data-blok-database-drawer-cover-repositioning] > [data-blok-database-drawer-cover-controls] > button:not(:first-child)::before {
   content: none;
 }
 
@@ -14655,7 +14655,7 @@ button[data-blok-database-board-lane-count]:hover {
   height: 16px;
 }
 
-[data-blok-database-row-menu-footer] > * + :is([data-blok-database-row-menu-footer-person], [data-blok-database-row-menu-footer-time], [data-blok-database-row-menu-footer-counts]) {
+[data-blok-database-row-menu-footer] > :is([data-blok-database-row-menu-footer-person], [data-blok-database-row-menu-footer-time], [data-blok-database-row-menu-footer-counts]):not(:first-child) {
   margin-block-start: var(--blok-menu-note-gap);
 }
 
@@ -38795,11 +38795,11 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   transition: background 100ms ease-in-out;
 }
 
-[data-blok-page-cover-controls] > button + button {
+[data-blok-page-cover-controls] > button:not(:first-child) {
   margin-inline-start: var(--blok-border-width-hairline);
 }
 
-[data-blok-page-cover-controls] > button + button::before {
+[data-blok-page-cover-controls] > button:not(:first-child)::before {
   content: '';
   position: absolute;
   inset-inline-start: calc(var(--blok-border-width-hairline) * -1);
@@ -44459,7 +44459,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   width: 18px;
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='embed'] [data-part='zoom'] > span + span {
+[data-blok-interface='block-preview'] [data-blok-preview='embed'] [data-part='zoom'] > span:not(:first-child) {
   border-top: 1px solid var(--blok-line-soft);
 }
 

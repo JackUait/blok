@@ -87,6 +87,20 @@ describe('row page cover controls', () => {
     drawer.destroy();
   });
 
+  // database.css draws the line with `button:not(:first-child)`, which needs a group of nothing but buttons.
+  it.each([
+    ['with Reposition', {}, 3],
+    ['without Reposition', { onCoverPositionChange: undefined }, 2],
+  ])('holds nothing but buttons, %s', (_name, options, count) => {
+    const drawer = new DatabaseCardDrawer(createOptions(options));
+
+    drawer.open(ROW);
+
+    expect([...group()?.childNodes ?? []].map((node) => node.nodeName)).toEqual(Array.from({ length: count }, () => 'BUTTON'));
+    expect([...group()?.querySelectorAll(':scope > button:not(:first-child)') ?? []]).toEqual([...group()?.querySelectorAll(':scope > button + button') ?? []]);
+    drawer.destroy();
+  });
+
   it('downloads the cover image from Download', () => {
     const drawer = new DatabaseCardDrawer(createOptions());
 

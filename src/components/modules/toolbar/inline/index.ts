@@ -666,7 +666,12 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     this.nodes.wrapper.setAttribute('aria-label', this.Blok.I18n.t('a11y.textFormatting'));
     this.nodes.wrapper.setAttribute('aria-orientation', 'horizontal');
 
-    $.append(this.Blok.UI.nodes.wrapper, this.nodes.wrapper);
+    const editor = this.Blok.UI.nodes.wrapper;
+    const hoverToolbar = this.Blok.Toolbar.nodes?.wrapper;
+
+    // The hover toolbar stays last: each time it leaves for a block from between
+    // two others, the browser looks for siblings to restyle in the whole page.
+    editor.insertBefore(this.nodes.wrapper, hoverToolbar?.parentElement === editor ? hoverToolbar : null);
   }
 
   /**

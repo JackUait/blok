@@ -9,6 +9,12 @@
  * `[a] + * .b` stay cheap. Give the subject an attribute, or list its kinds in
  * `:where(...)` to keep the specificity.
  *
+ * The same goes for what stands before the `+`/`~`. After a theme change, Chrome
+ * applies a rule like `[a] > button + button` to every button on the page when a
+ * child leaves or joins the middle of the editor. `* + [b]` hits only `[b]`, but
+ * still walks the whole page. Name an attribute or a class before the sign, or
+ * write `[a] > button:not(:first-child)`.
+ *
  * One such rule anywhere is enough, so every sheet and every compiled class is
  * checked.
  */
@@ -132,6 +138,34 @@ const restylesLaterSiblings = (complex: string): boolean => {
   return (combinator === '+' || combinator === '~') && !hasFeature(subject);
 };
 
+/** Whether the compound has a class, id or attribute. A tag does not count: Chrome keeps no sibling set per tag. */
+const hasKey = (compound: string): boolean => {
+  const own = dropFunctional(compound, /:(?:not|has)\(/);
+  const outer = dropFunctional(own, /::?[\w-]+\(/);
+
+  return /(?:^|[^\\])[.#[]/.test(outer) || [ ...own.matchAll(/:(?:is|where)\(/g) ].some(({ index }) => {
+    const inner = own.slice(index).replace(/^:(?:is|where)\(/, '');
+
+    return listItems(splitTopLevel(inner, char => char === ')')[0]).every(item => hasKey(lastStep(item).subject));
+  });
+};
+
+/** Whether the selector pairs any element with what follows it, so Chrome checks it on every child that leaves or joins. */
+const pairsAnyElement = (complex: string): boolean => {
+  const { combinator, subject } = lastStep(complex);
+
+  if (combinator === '') {
+    return false;
+  }
+  const text = complex.trim();
+  const before = text.slice(0, text.length - subject.length).trimEnd();
+  const rest = combinator === ' ' ? before : before.slice(0, -1).trimEnd();
+
+  return ((combinator === '+' || combinator === '~') && rest !== '' && !hasKey(lastStep(rest).subject)) || pairsAnyElement(rest);
+};
+
+const isCostly = (complex: string): boolean => restylesLaterSiblings(complex) || pairsAnyElement(complex);
+
 /** The nearest rule around `node`, past any at-rules. */
 const enclosingRule = (node: Rule): Rule | undefined => {
   let parent: Node['parent'] = node.parent;
@@ -159,7 +193,7 @@ const offendersIn = (css: string, label: string): string[] => {
   const found: string[] = [];
 
   postcss.parse(css).walkRules((rule) => {
-    found.push(...resolvedSelectors(rule).filter(restylesLaterSiblings).map(item => `${label}: ${item}`));
+    found.push(...resolvedSelectors(rule).filter(isCostly).map(item => `${label}: ${item}`));
   });
 
   return found;
@@ -196,6 +230,19 @@ describe('sibling subject invalidation law', () => {
     expect(restylesLaterSiblings('[w] > :not([a])')).toBe(false);
     expect(restylesLaterSiblings('li + li')).toBe(false);
     expect(restylesLaterSiblings('.\\[\\&\\+\\*\\]\\:mt-2 + *')).toBe(true);
+  });
+
+  it('tells a pair that starts at any element from one that starts at a marked one', () => {
+    expect(pairsAnyElement('[a] > button + button')).toBe(true);
+    expect(pairsAnyElement('[a] > button + button::before')).toBe(true);
+    expect(pairsAnyElement('[a] > * + :is([b], [c])')).toBe(true);
+    expect(pairsAnyElement('[a] > :first-child ~ [b] > [c]')).toBe(true);
+    expect(pairsAnyElement('[a] > :is([b], span) + [c]')).toBe(true);
+    expect(pairsAnyElement('[a] + button')).toBe(false);
+    expect(pairsAnyElement('.a ~ [b] > * [c]')).toBe(false);
+    expect(pairsAnyElement(':is([a], .b) + [c]')).toBe(false);
+    expect(pairsAnyElement('[a] > button:not(:first-child)')).toBe(false);
+    expect(pairsAnyElement('button:has(+ [a])')).toBe(false);
   });
 
   it('resolves nested rules before judging them', () => {

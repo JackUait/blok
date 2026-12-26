@@ -1258,7 +1258,7 @@
   width: 18px;
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='embed'] [data-part='zoom'] > span + span {
+[data-blok-interface='block-preview'] [data-blok-preview='embed'] [data-part='zoom'] > span:not(:first-child) {
   border-top: 1px solid var(--blok-line-soft);
 }
 

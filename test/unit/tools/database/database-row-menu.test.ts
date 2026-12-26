@@ -163,6 +163,19 @@ describe('row ⋮⋮ menu (research/08)', () => {
     expect(part('time')).toBe('today 3:02 AM');
     expect(items(context()).some((i) => i.element?.hasAttribute('data-blok-database-row-menu-footer') === true)).toBe(false);
   });
+
+  it.each([
+    ['every note', { lastEdited: { name: 'Jack', time: 'today' }, counts: { words: 1, characters: 2 } }, 3],
+    ['no person', { lastEdited: { time: 'today' }, counts: { words: 1, characters: 2 } }, 2],
+    ['counts alone', { counts: { words: 1, characters: 2 } }, 0],
+  ])('spaces each note after the first one: %s', (_name, extra, count) => {
+    const notes = ':is([data-blok-database-row-menu-footer-person], [data-blok-database-row-menu-footer-time], [data-blok-database-row-menu-footer-counts])';
+    const footer = items(context(extra)).find((i) => i.element?.hasAttribute('data-blok-database-row-menu-footer') === true)?.element;
+    const spaced = [...footer?.querySelectorAll(`:scope > ${notes}:not(:first-child)`) ?? []];
+
+    expect(spaced).toHaveLength(count);
+    expect(spaced).toEqual([...footer?.querySelectorAll(`:scope > * + ${notes}`) ?? []]);
+  });
 });
 
 describe('row ⋮⋮ menu in the table', () => {

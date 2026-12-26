@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "Seiten",
   "tools.database.moveToWorkspace": "Arbeitsbereich",
   "tools.database.movedRowTo": "{title} nach {target} verschoben",
+  "tools.database.rowNotMovedComments": "Nicht verschoben: {title} hat Kommentare",
   "tools.database.searchActions": "Aktionen suchen…",
   "tools.database.rowLastEditedBy": "Zuletzt bearbeitet von {name}",
   "tools.database.rowWordCount": "Wörter: {words}, Zeichen: {characters}",

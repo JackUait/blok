@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "Sider",
   "tools.database.moveToWorkspace": "Arbeidsområde",
   "tools.database.movedRowTo": "{title} flyttet til {target}",
+  "tools.database.rowNotMovedComments": "Ikke flyttet: {title} har kommentarer",
   "tools.database.searchActions": "Søk etter handlinger…",
   "tools.database.rowLastEditedBy": "Sist redigert av {name}",
   "tools.database.rowWordCount": "Ord: {words}, tegn: {characters}",

@@ -1356,6 +1356,7 @@
   "tools.database.moveToPages": "Strony",
   "tools.database.moveToWorkspace": "Obszar roboczy",
   "tools.database.movedRowTo": "Przeniesiono {title} do {target}",
+  "tools.database.rowNotMovedComments": "Nie przeniesiono: {title} ma komentarze",
   "tools.database.searchActions": "Wyszukaj działania…",
   "tools.database.rowLastEditedBy": "Ostatnia edycja: {name}",
   "tools.database.rowWordCount": "Liczba słów: {words}, liczba znaków: {characters}",

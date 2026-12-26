@@ -1356,6 +1356,7 @@
   "tools.database.moveToPages": "Puslapiai",
   "tools.database.moveToWorkspace": "Darbo sritis",
   "tools.database.movedRowTo": "{title} perkeltas į {target}",
+  "tools.database.rowNotMovedComments": "Neperkelta: {title} turi komentarų",
   "tools.database.searchActions": "Ieškoti veiksmų…",
   "tools.database.rowLastEditedBy": "Paskutinį kartą redagavo {name}",
   "tools.database.rowWordCount": "Žodžių: {words}, simbolių: {characters}",

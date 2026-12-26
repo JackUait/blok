@@ -23,7 +23,7 @@ describe('Replay event public types', () => {
 import { BlockReplayed } from '${packageName}';
 import type {
   API, BlokEditorEventMap, BlockMutationType,
-  BlockReplayCapture, BlockReplayChange, BlockReplayNative,
+  BlockReplayCapture, BlockReplayChange, BlockReplayNative, DatabaseRowNotMovedPayload,
 } from '${packageName}';
 
 type IsAny<T> = 0 extends (1 & T) ? true : false;
@@ -63,6 +63,15 @@ const record: BlockReplayCapture = {
   changes: [change],
 };
 const eventName: 'block replayed' = BlockReplayed;
+
+export function observeRows(api: API): void {
+  api.events.on('database:rowNotMoved', (event) => {
+    const inferred: IsAny<typeof event> = false;
+    const reason: DatabaseRowNotMovedPayload['reason'] = event.reason;
+
+    void [inferred, reason];
+  });
+}
 
 export function observe(api: API): void {
   api.events.on(eventName, (capture) => {

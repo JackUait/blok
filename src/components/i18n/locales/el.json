@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "Σελίδες",
   "tools.database.moveToWorkspace": "Χώρος εργασίας",
   "tools.database.movedRowTo": "Το {title} μετακινήθηκε στο {target}",
+  "tools.database.rowNotMovedComments": "Δεν μετακινήθηκε: υπάρχουν σχόλια στο {title}",
   "tools.database.searchActions": "Αναζήτηση ενεργειών…",
   "tools.database.rowLastEditedBy": "Τελευταία επεξεργασία από {name}",
   "tools.database.rowWordCount": "Λέξεις: {words}, χαρακτήρες: {characters}",

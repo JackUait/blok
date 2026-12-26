@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "Sayfalar",
   "tools.database.moveToWorkspace": "Çalışma alanı",
   "tools.database.movedRowTo": "{title}, {target} sayfasına taşındı",
+  "tools.database.rowNotMovedComments": "Taşınmadı: {title} için yorumlar var",
   "tools.database.searchActions": "Eylem arayın…",
   "tools.database.rowLastEditedBy": "Son düzenleyen: {name}",
   "tools.database.rowWordCount": "Sözcük: {words}, karakter: {characters}",

@@ -1778,6 +1778,7 @@ export type BlokMessageKey =
   | 'tools.database.rowLastEdited'
   | 'tools.database.rowLastEditedBy'
   | 'tools.database.rowMenuPage'
+  | 'tools.database.rowNotMovedComments'
   | 'tools.database.rowRemoveFromFavorites'
   | 'tools.database.rowTitlePlaceholder'
   | 'tools.database.rowWordCount'

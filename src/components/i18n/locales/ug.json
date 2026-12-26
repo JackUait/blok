@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "بەتلەر",
   "tools.database.moveToWorkspace": "خىزمەت بوشلۇقى",
   "tools.database.movedRowTo": "{title} {target} غا يۆتكەلدى",
+  "tools.database.rowNotMovedComments": "يۆتكەلمىدى: {title} دا ئىنكاسلار بار",
   "tools.database.searchActions": "مەشغۇلات ئىزدەش…",
   "tools.database.rowLastEditedBy": "{name} ئاخىرقى تەھرىرلىگەن",
   "tools.database.rowWordCount": "سۆز: {words}، ھەرپ: {characters}",

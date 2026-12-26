@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "頁面",
   "tools.database.moveToWorkspace": "工作區",
   "tools.database.movedRowTo": "已將 {title} 移至 {target}",
+  "tools.database.rowNotMovedComments": "未移動：{title} 有留言",
   "tools.database.searchActions": "搜尋動作…",
   "tools.database.rowLastEditedBy": "上次由 {name} 編輯",
   "tools.database.rowWordCount": "字數：{words}，字元數：{characters}",

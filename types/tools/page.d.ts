@@ -160,7 +160,13 @@ export interface PageConfig {
    * A board card dragged out of a database on the page, onto the page around
    * it, becomes a page there the same way: `create` gets the row's title and
    * body as `document`, a link takes the drop slot, and the row leaves the
-   * database in one undo step.
+   * database in one undo step. A finger has to rest clearly outside the
+   * database first. `cardsToPages: false` turns only this off.
+   *
+   * A row with comments stays, and so does one whose content changed before
+   * `create` answered; `discard` then gets the page. Listen to
+   * `database:rowNotMoved` to tell the user why. When only the title changed,
+   * `rename` gets the newer one.
    *
    * With `createFromMention` and `search` too, a database row menu's "Move to"
    * also lists the pages `search` finds. Picking one sends the row's body to
@@ -169,6 +175,12 @@ export interface PageConfig {
    * step here. Undo leaves the new page as it is.
    */
   databasePages?: boolean;
+  /**
+   * Set to `false` to keep board cards in their database while the rest of
+   * `databasePages` stays on. Default true. It does nothing without
+   * `databasePages`.
+   */
+  cardsToPages?: boolean;
   /**
    * Offers "Page" in Turn into, on one block with text. Default false. Turn it
    * on only when `create` stores `title` and `document`.
@@ -282,9 +294,9 @@ export interface PageConfig {
    */
   rename?(pageId: string, title: string): void | Promise<void>;
   /**
-   * Gets a page that `create` made from a block here (`turnIntoPage`) or a
-   * database ("Turn into page" with `databasePages`), when no link to it could
-   * be put in: the block was changed or deleted meanwhile. Nothing here points
+   * Gets a page that `create` made from a block here (`turnIntoPage`), a
+   * database ("Turn into page" with `databasePages`) or a board card, when no
+   * link to it could be put in: the block was changed or deleted meanwhile. Nothing here points
    * at the page, and its content is still in this document, so delete it.
    * Not called when `create` throws, or on undo.
    */

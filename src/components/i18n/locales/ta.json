@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "பக்கங்கள்",
   "tools.database.moveToWorkspace": "பணியிடம்",
   "tools.database.movedRowTo": "{title} {target}-க்கு நகர்த்தப்பட்டது",
+  "tools.database.rowNotMovedComments": "நகர்த்தப்படவில்லை: {title}-இல் கருத்துகள் உள்ளன",
   "tools.database.searchActions": "செயல்களைத் தேடு…",
   "tools.database.rowLastEditedBy": "கடைசியாகத் திருத்தியவர்: {name}",
   "tools.database.rowWordCount": "சொற்கள்: {words}, எழுத்துகள்: {characters}",

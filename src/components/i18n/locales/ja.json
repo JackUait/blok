@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "ページ",
   "tools.database.moveToWorkspace": "ワークスペース",
   "tools.database.movedRowTo": "{title} を {target} に移動しました",
+  "tools.database.rowNotMovedComments": "移動していません: {title} にコメントがあります",
   "tools.database.searchActions": "アクションを検索…",
   "tools.database.rowLastEditedBy": "最終編集者：{name}",
   "tools.database.rowWordCount": "単語数：{words}、文字数：{characters}",

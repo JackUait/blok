@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "पृष्ठहरू",
   "tools.database.moveToWorkspace": "कार्यक्षेत्र",
   "tools.database.movedRowTo": "{title} लाई {target} मा सारियो",
+  "tools.database.rowNotMovedComments": "सारिएन: {title} मा टिप्पणीहरू छन्",
   "tools.database.searchActions": "कार्यहरू खोज्नुहोस्…",
   "tools.database.rowLastEditedBy": "{name} द्वारा अन्तिम सम्पादन",
   "tools.database.rowWordCount": "शब्द: {words}, वर्ण: {characters}",

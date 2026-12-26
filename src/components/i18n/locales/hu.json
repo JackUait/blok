@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "Oldalak",
   "tools.database.moveToWorkspace": "Munkaterület",
   "tools.database.movedRowTo": "{title} áthelyezve ide: {target}",
+  "tools.database.rowNotMovedComments": "Nincs áthelyezve: megjegyzések vannak itt: {title}",
   "tools.database.searchActions": "Műveletek keresése…",
   "tools.database.rowLastEditedBy": "Utoljára szerkesztette: {name}",
   "tools.database.rowWordCount": "Szavak: {words}, karakterek: {characters}",

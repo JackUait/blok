@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "Kurasa",
   "tools.database.moveToWorkspace": "Eneo la kazi",
   "tools.database.movedRowTo": "{title} imehamishiwa {target}",
+  "tools.database.rowNotMovedComments": "Haijahamishwa: {title} ina maoni",
   "tools.database.searchActions": "Tafuta vitendo…",
   "tools.database.rowLastEditedBy": "Kimehaririwa mara ya mwisho na {name}",
   "tools.database.rowWordCount": "Maneno: {words}, herufi: {characters}",

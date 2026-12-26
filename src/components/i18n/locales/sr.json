@@ -1343,6 +1343,7 @@
   "tools.database.moveToPages": "Странице",
   "tools.database.moveToWorkspace": "Радни простор",
   "tools.database.movedRowTo": "{title} премештено у {target}",
+  "tools.database.rowNotMovedComments": "Није премештено: {title} има коментаре",
   "tools.database.searchActions": "Претражите радње…",
   "tools.database.rowLastEditedBy": "Последња измена: {name}",
   "tools.database.rowWordCount": "Речи: {words}, знакова: {characters}",

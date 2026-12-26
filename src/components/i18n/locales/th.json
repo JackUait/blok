@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "หน้า",
   "tools.database.moveToWorkspace": "พื้นที่ทำงาน",
   "tools.database.movedRowTo": "ย้าย {title} ไปที่ {target} แล้ว",
+  "tools.database.rowNotMovedComments": "ไม่ได้ย้าย: {title} มีความคิดเห็น",
   "tools.database.searchActions": "ค้นหาการดำเนินการ…",
   "tools.database.rowLastEditedBy": "แก้ไขล่าสุดโดย {name}",
   "tools.database.rowWordCount": "คำ: {words}, อักขระ: {characters}",

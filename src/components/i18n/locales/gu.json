@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "પેજ",
   "tools.database.moveToWorkspace": "વર્કસ્પેસ",
   "tools.database.movedRowTo": "{title} ને {target} માં ખસેડ્યું",
+  "tools.database.rowNotMovedComments": "ખસેડ્યું નથી: {title} પર ટિપ્પણીઓ છે",
   "tools.database.searchActions": "ક્રિયાઓ શોધો…",
   "tools.database.rowLastEditedBy": "{name} દ્વારા છેલ્લે સંપાદિત",
   "tools.database.rowWordCount": "શબ્દો: {words}, અક્ષરો: {characters}",

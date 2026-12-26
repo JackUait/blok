@@ -1356,6 +1356,7 @@
   "tools.database.moveToPages": "Strani",
   "tools.database.moveToWorkspace": "Delovni prostor",
   "tools.database.movedRowTo": "{title} premaknjeno v {target}",
+  "tools.database.rowNotMovedComments": "Ni premaknjeno: {title} ima komentarje",
   "tools.database.searchActions": "Poiščite dejanja…",
   "tools.database.rowLastEditedBy": "Nazadnje urejeno: {name}",
   "tools.database.rowWordCount": "Besede: {words}, znaki: {characters}",

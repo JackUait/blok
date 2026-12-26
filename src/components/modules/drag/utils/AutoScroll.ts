@@ -18,6 +18,8 @@ export interface AutoScrollOptions {
   speed: (distance: number) => number;
   /** Least time between two steps. Default: every frame. */
   stepMs?: number;
+  /** The most time one step makes up for, so a stalled frame makes no jump. Default: all of it. */
+  longestStepMs?: number;
   /** After a step that moved the scroller: a still pointer fires no move, so re-run hit tests here. */
   onStep?: () => void;
   /**
@@ -194,7 +196,7 @@ export class AutoScroll {
       return;
     }
     this.lastStep = now;
-    if (this.scrollBy(axis, velocity * elapsed)) {
+    if (this.scrollBy(axis, velocity * Math.min(elapsed, options.longestStepMs ?? elapsed))) {
       options.onStep?.();
     }
   };

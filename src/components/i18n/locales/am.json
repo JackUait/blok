@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "ገጾች",
   "tools.database.moveToWorkspace": "የሥራ ቦታ",
   "tools.database.movedRowTo": "{title} ወደ {target} ተንቀሳቅሷል",
+  "tools.database.rowNotMovedComments": "አልተንቀሳቀሰም፦ {title} አስተያየቶች አሉት",
   "tools.database.searchActions": "እርምጃዎችን ፈልግ…",
   "tools.database.rowLastEditedBy": "የመጨረሻው አርትዖት በ{name}",
   "tools.database.rowWordCount": "ቃላት፦ {words}፣ ቁምፊዎች፦ {characters}",

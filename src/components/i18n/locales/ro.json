@@ -1343,6 +1343,7 @@
   "tools.database.moveToPages": "Pagini",
   "tools.database.moveToWorkspace": "Spațiu de lucru",
   "tools.database.movedRowTo": "{title} a fost mutat în {target}",
+  "tools.database.rowNotMovedComments": "Nu a fost mutat: {title} are comentarii",
   "tools.database.searchActions": "Căutați acțiuni…",
   "tools.database.rowLastEditedBy": "Ultima editare de {name}",
   "tools.database.rowWordCount": "Cuvinte: {words}, caractere: {characters}",

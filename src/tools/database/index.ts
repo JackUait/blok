@@ -9,7 +9,7 @@ import { INLINE_TEXT_SANITIZE } from '../../shared/inline-text-sanitize';
 import { clean as cleanHtml } from '../../components/utils/sanitizer';
 import type { API, BlockAPI, BlockTool, BlockToolConstructorOptions, BlockToolData, NavigationStep, OutputBlockData, OutputData, PageHeaderAction, ToolboxConfig, ToolboxConfigEntry, ToolSanitizerConfig } from '../../../types';
 import type { AgentRun } from '../../../types/api';
-import type { BlockReplayCapture } from '../../../types/events/editor-events';
+import type { BlockReplayCapture, DatabaseRowNotMovedPayload } from '../../../types/events/editor-events';
 import { HistoryDraftsCommit, type HistoryDraftsCommitPayload } from '../../components/events/HistoryDraftsCommit';
 import type { HistoryDraft, HistoryStep } from '../../../types/api/history';
 import type { AutofillSettings, ButtonAction, ButtonCallbackAction, ButtonSendNotificationAction, DatabaseAdapter, DatabaseData, DatabaseIcon, FilterConfig, DatabaseSavedAutomations, DatabaseConfig, DatabaseFormSubmission, DatabasePerson, DatabaseRow, DatabaseRowData, DatabaseRowMeta, OpenPagesIn, FormSettings, PropertyDefinition, PropertySettingsV2, PropertyType, DatabaseSourceRef, DatabaseLinkedSourceSnapshot, RelationRole, RelationSettings, TemplateRepeat, ViewType, SelectOption, DatabaseViewConfig, DeletedPropertyDefinition, PropertyValue, DatabasePermissionAction, DashboardWidget, DashboardRow, PageVisibility, DatabaseBacklink, DateReminderOffset, DatabaseMapLngLat, PlaceValue, LoadLimit, ViewCalculation } from './types';
@@ -137,7 +137,7 @@ import { firstStrongDirection } from '../../shared/text-direction';
 import { equalsOutputData } from '../../shared/output-data';
 import type { DatabaseViewRenderer } from './database-view-renderer';
 import { DatabaseBackendSync } from './database-backend-sync';
-import { DatabaseCardDrag, pageSlotAt, type CardDragResult, type CardPageSlot, type PageBlockBox } from './database-card-drag';
+import { DatabaseCardDrag, pageSlotAt, type CardDragResult, type CardPageDrop, type PageBlockBox } from './database-card-drag';
 import { DatabaseColumnDrag } from './database-column-drag';
 import type { GroupDragResult } from './database-column-drag';
 import { DatabaseColumnControls } from './database-column-controls';
@@ -162,6 +162,7 @@ import type { FileDropPlace } from './database-file-drop';
 import type { MenuConfigItem } from '../../../types/tools/menu-config';
 import { databasePageHost, movedDatabases, rowMoveHost, subtreeOf } from '../page/database-page-move';
 import { discardPage } from '../page/turn-into-page';
+import type { PageConfig } from '../page/types';
 import type { PagePicker } from '../page/page-picker';
 import { menuFrom, openMovePicker, pointerFrom, type MovePickerFrom } from './database-move-picker';
 import { createdId } from '../page/page-values';
@@ -516,6 +517,12 @@ const LINKED_NEW_VIEW_KEYS: Readonly<Record<Exclude<ViewType, 'form' | 'dashboar
 
 /** Emitted on the editor's own event bus when a database block's tool goes away. */
 const DATABASE_GONE_EVENT = 'database gone';
+
+interface RowPageContent {
+  name: string;
+  document: OutputData;
+  body: OutputBlockData[];
+}
 
 /** Rows each database deleted from its backend, kept past the tool so an undo can create them again. */
 const deletedBackendRows = new WeakMap<DatabaseAdapter, Map<string, Set<string>>>();
@@ -12248,6 +12255,8 @@ export class DatabaseTool implements BlockTool {
         },
         pageDrop: {
           measure: () => this.pageSlotFinder(),
+          refuses: (rowId) => this.rowHasComments(rowId),
+          onRefused: (rowId) => this.rowNotMoved(rowId, 'comments'),
           onDrop: (rowId, slot) => { void this.dropRowOnPage({ rowId, afterId: slot.afterId }); },
         },
       });
@@ -14608,7 +14617,12 @@ export class DatabaseTool implements BlockTool {
     if (this.readOnly || this.destroyed || this.source !== undefined) return;
     const host = databasePageHost(this.api);
 
-    if (host === null || this.model.getRow(rowId) === undefined || this.pageMoves.has(rowId)) return;
+    if (host === null || host.config.cardsToPages === false || this.model.getRow(rowId) === undefined || this.pageMoves.has(rowId)) return;
+    if (this.rowHasComments(rowId)) {
+      this.rowNotMoved(rowId, 'comments');
+
+      return;
+    }
     this.pageMoves.add(rowId);
     try {
       const content = await this.rowPageContent(rowId);
@@ -14619,8 +14633,18 @@ export class DatabaseTool implements BlockTool {
         .then((answer) => createdId(answer) ?? minted, () => null);
 
       // The save and the host were async: the row or the slot's block may be gone, or the database locked or closed.
-      if (pageId === null || this.destroyed || this.readOnly || this.model.getRow(rowId) === undefined) return;
-      if (afterId !== null && this.api.blocks.getById(afterId) === null) return;
+      if (pageId === null) return;
+      const current = await this.pageCaughtUp({ rowId, pageId, config: host.config, known: content });
+      const gone = this.destroyed || this.readOnly || this.model.getRow(rowId) === undefined || (afterId !== null && this.api.blocks.getById(afterId) === null);
+      const commented = !gone && this.rowHasComments(rowId);
+      const stays = commented || !current;
+
+      if (!gone && stays) this.rowNotMoved(rowId, commented ? 'comments' : 'changed');
+      if (gone || stays) {
+        await discardPage(host.config, pageId);
+
+        return;
+      }
       this.inOneStep(() => {
         this.api.blocks.insertAt(host.name, { pageId }, { parentId: null, position: afterId === null ? 'start' : { after: afterId }, select: true });
         this.takeRowOut(rowId, content.body);
@@ -14637,8 +14661,11 @@ export class DatabaseTool implements BlockTool {
    * drag. Null when a row cannot become a page here. Only a database on the
    * page itself: inside a container the page has no slot beside it.
    */
-  private pageSlotFinder(): ((clientX: number, clientY: number) => CardPageSlot | null) | null {
-    if (this.readOnly || this.source !== undefined || this.block.parentId !== null || databasePageHost(this.api) === null) return null;
+  private pageSlotFinder(): ReturnType<CardPageDrop['measure']> {
+    if (this.readOnly || this.source !== undefined || this.block.parentId !== null) return null;
+    const host = databasePageHost(this.api);
+
+    if (host === null || host.config.cardsToPages === false) return null;
     const holder = this.block.holder;
     const origin = holder.getBoundingClientRect().top;
     // The line overhangs the content box as a block drag's line does (main.css [data-drop-indicator]).
@@ -14652,16 +14679,60 @@ export class DatabaseTool implements BlockTool {
         return { id: block.id, top: box.top - origin, bottom: box.bottom - origin, left: content.left - overhang, width: content.width + overhang * 2 };
       });
 
-    return (_clientX, clientY) => {
+    return (_clientX, clientY, clear) => {
       const top = holder.getBoundingClientRect().top;
-      const slot = pageSlotAt(boxes, this.block.id, clientY - top);
+      const slot = pageSlotAt(boxes, this.block.id, clientY - top, clear);
 
       return slot === null ? null : { ...slot, centerY: slot.centerY + top };
     };
   }
 
+  /**
+   * True once the page holds what the row holds. A newer title goes to the page
+   * through `rename`; anything else that changed cannot, so the row stays.
+   */
+  private async pageCaughtUp(param: { rowId: string; pageId: string; config: PageConfig; known: RowPageContent }): Promise<boolean> {
+    const { rowId, pageId, config, known } = param;
+    // Read only refuses save().
+    const now = this.destroyed || this.readOnly ? undefined : await this.rowPageContent(rowId);
+
+    if (now === undefined) return false;
+    const { title: _knownTitle, ...knownRest } = known.document;
+    const { title: _title, ...rest } = now.document;
+
+    if (JSON.stringify(rest) !== JSON.stringify(knownRest)) return false;
+    if (now.name === known.name) return true;
+    if (config.rename === undefined) return false;
+    const renamed = await Promise.resolve(config.rename(pageId, now.name)).then(() => true, () => false);
+
+    // More may have been typed while the host renamed the page.
+    return renamed && this.pageCaughtUp({ ...param, known: now });
+  }
+
+  /** A comment on the row, open or resolved, here or in the host's own store. */
+  private rowHasComments(rowId: string): boolean {
+    if (this.api.blocks.getChildren(rowId).some((child) => child.name === 'database-comment')) return true;
+    try {
+      return (this.config.comments?.count?.({ databaseId: this.block.id, rowId }) ?? 0) > 0;
+    } catch {
+      return false;
+    }
+  }
+
+  /** The row stayed though it was dropped on the page: the host can say why, and a screen reader does. */
+  private rowNotMoved(rowId: string, reason: DatabaseRowNotMovedPayload['reason']): void {
+    const title = this.model.getRow(rowId)?.properties[this.titlePropertyId()];
+
+    this.api.events.emit('database:rowNotMoved', { databaseId: this.block.id, rowId, reason });
+    if (reason === 'comments') {
+      announce(this.api.i18n.t('tools.database.rowNotMovedComments', {
+        title: typeof title === 'string' && title !== '' ? title : this.api.i18n.t('tools.database.relationUntitled'),
+      }));
+    }
+  }
+
   /** The page a row becomes: its title, icon, cover and body, without its properties or comment threads. */
-  private async rowPageContent(rowId: string): Promise<{ name: string; document: OutputData; body: OutputBlockData[] } | undefined> {
+  private async rowPageContent(rowId: string): Promise<RowPageContent | undefined> {
     const row = this.model.getRow(rowId);
     const [root, ...rest] = subtreeOf((await this.api.saver.save()).blocks, rowId);
 

@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "ໜ້າ",
   "tools.database.moveToWorkspace": "ພື້ນທີ່ເຮັດວຽກ",
   "tools.database.movedRowTo": "ຍ້າຍ {title} ໄປ {target} ແລ້ວ",
+  "tools.database.rowNotMovedComments": "ບໍ່ໄດ້ຍ້າຍ: {title} ມີຄຳເຫັນ",
   "tools.database.searchActions": "ຄົ້ນຫາການດຳເນີນການ…",
   "tools.database.rowLastEditedBy": "ແກ້ໄຂລ່າສຸດໂດຍ {name}",
   "tools.database.rowWordCount": "ຄຳ: {words}, ຕົວອັກສອນ: {characters}",

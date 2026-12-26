@@ -1216,7 +1216,14 @@ const editor = new Blok({
         type: 'boolean',
         default: 'false',
         description:
-          'Offers "Database - Full page" in the toolbox\'s Database section. It makes a sub-page that holds a new database and opens it. The link shows a table glyph until the page gets an icon.\n\nIt also adds two items to the block menu:\n\n- "Turn into page" on an inline database moves it, with its rows and their pages, to a new page made by `create`. A link takes its place.\n- "Turn into inline database" on a database page link does the reverse. It needs `loadDocument`. Add `canMoveInto` to refuse a page first: a link\'s page id is block data any collaborator can set.\n\nA board card dragged out of an inline database onto the page around it becomes a page there. `create` gets the row\'s title and body as `document`, and a link takes the drop slot.\n\nEach one is a single undo step. The page\'s document stays as it was, so undo can bring the link back.\n\nTurn it on only when `create` stores `document` as the new page\'s content and the `database` tool is registered.',
+          'Offers "Database - Full page" in the toolbox\'s Database section. It makes a sub-page that holds a new database and opens it. The link shows a table glyph until the page gets an icon.\n\nIt also adds two items to the block menu:\n\n- "Turn into page" on an inline database moves it, with its rows and their pages, to a new page made by `create`. A link takes its place.\n- "Turn into inline database" on a database page link does the reverse. It needs `loadDocument`. Add `canMoveInto` to refuse a page first: a link\'s page id is block data any collaborator can set.\n\nA board card dragged out of an inline database onto the page around it becomes a page there. `create` gets the row\'s title and body as `document`, and a link takes the drop slot. A row with comments stays, and so does one whose content changed before `create` answered. The `database:rowNotMoved` event says which, so you can tell the user. `cardsToPages: false` turns only this off.\n\nEach one is a single undo step. The page\'s document stays as it was, so undo can bring the link back.\n\nTurn it on only when `create` stores `document` as the new page\'s content and the `database` tool is registered.',
+      },
+      {
+        option: 'cardsToPages',
+        type: 'boolean',
+        default: 'true',
+        description:
+          'Set it to `false` to keep board cards in their database while the rest of `databasePages` stays on. A drag then shows no slot on the page.',
       },
       {
         option: 'discard',

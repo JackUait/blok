@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "בלעטער",
   "tools.database.moveToWorkspace": "אַרבעטס־שטח",
   "tools.database.movedRowTo": "{title} איז באַוועגט צו {target}",
+  "tools.database.rowNotMovedComments": "נישט באַוועגט: {title} האָט קאָמענטאַרן",
   "tools.database.searchActions": "זוכן אַקציעס…",
   "tools.database.rowLastEditedBy": "לעצט רעדאַקטירט דורך {name}",
   "tools.database.rowWordCount": "ווערטער: {words}, צייכנס: {characters}",

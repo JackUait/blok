@@ -1356,6 +1356,7 @@
   "tools.database.moveToPages": "Сторінки",
   "tools.database.moveToWorkspace": "Робочий простір",
   "tools.database.movedRowTo": "{title} переміщено до {target}",
+  "tools.database.rowNotMovedComments": "Не переміщено: {title} має коментарі",
   "tools.database.searchActions": "Шукати дії…",
   "tools.database.rowLastEditedBy": "Останнє редагування: {name}",
   "tools.database.rowWordCount": "Слів: {words}, символів: {characters}",

@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "페이지",
   "tools.database.moveToWorkspace": "워크스페이스",
   "tools.database.movedRowTo": "{title}을(를) {target}(으)로 옮겼습니다",
+  "tools.database.rowNotMovedComments": "옮기지 않음: {title}에 댓글이 있습니다",
   "tools.database.searchActions": "작업 검색…",
   "tools.database.rowLastEditedBy": "{name} 님이 마지막으로 수정",
   "tools.database.rowWordCount": "단어 수: {words}, 문자 수: {characters}",

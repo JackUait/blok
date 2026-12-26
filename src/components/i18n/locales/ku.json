@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "پەڕەکان",
   "tools.database.moveToWorkspace": "شوێنی کار",
   "tools.database.movedRowTo": "{title} گوازرایەوە بۆ {target}",
+  "tools.database.rowNotMovedComments": "نەگوازرایەوە: {title} لێدوانی هەیە",
   "tools.database.searchActions": "گەڕان لە کردارەکان…",
   "tools.database.rowLastEditedBy": "دوایین دەستکاری لەلایەن {name}",
   "tools.database.rowWordCount": "وشەکان: {words}، پیتەکان: {characters}",

@@ -95,6 +95,8 @@ export interface PageView {
 export interface PageConfig {
   /** Offers "Database - Full page", "Turn into page", and a board card dragged onto the page; with `loadDocument`, "Turn into inline database". Needs a `create` that stores `document`. */
   databasePages?: boolean;
+  /** With `databasePages`: `false` keeps board cards in their database. A drag then shows no slot on the page. */
+  cardsToPages?: boolean;
   /** Offers "Page" in Turn into. Needs a `create` that stores `title` and `document`. */
   turnIntoPage?: boolean;
   /** Offers "New page" in the "@" menu. Needs a `create` that stores `title` and `parentId`. */

@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "පිටු",
   "tools.database.moveToWorkspace": "වැඩබිම",
   "tools.database.movedRowTo": "{title} {target} වෙත ගෙන යන ලදී",
+  "tools.database.rowNotMovedComments": "ගෙන ගියේ නැත: {title} හි අදහස් ඇත",
   "tools.database.searchActions": "ක්‍රියා සොයන්න…",
   "tools.database.rowLastEditedBy": "{name} විසින් අවසන් සංස්කරණය",
   "tools.database.rowWordCount": "වචන: {words}, අක්ෂර: {characters}",

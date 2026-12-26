@@ -1356,6 +1356,7 @@
   "tools.database.moveToPages": "Stránky",
   "tools.database.moveToWorkspace": "Pracovný priestor",
   "tools.database.movedRowTo": "{title} presunuté do {target}",
+  "tools.database.rowNotMovedComments": "Nepresunuté: {title} má komentáre",
   "tools.database.searchActions": "Hľadať akcie…",
   "tools.database.rowLastEditedBy": "Autor poslednej úpravy: {name}",
   "tools.database.rowWordCount": "Počet slov: {words}, počet znakov: {characters}",

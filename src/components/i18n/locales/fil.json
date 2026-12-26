@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "Mga pahina",
   "tools.database.moveToWorkspace": "Lugar ng trabaho",
   "tools.database.movedRowTo": "Inilipat ang {title} sa {target}",
+  "tools.database.rowNotMovedComments": "Hindi inilipat: may mga komento ang {title}",
   "tools.database.searchActions": "Maghanap ng aksyon…",
   "tools.database.rowLastEditedBy": "Huling na-edit ni {name}",
   "tools.database.rowWordCount": "Mga salita: {words}, mga karakter: {characters}",

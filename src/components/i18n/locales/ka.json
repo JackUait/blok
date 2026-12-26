@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "გვერდები",
   "tools.database.moveToWorkspace": "სამუშაო სივრცე",
   "tools.database.movedRowTo": "{title} გადატანილია {target}-ში",
+  "tools.database.rowNotMovedComments": "არ გადატანილა: {title} შეიცავს კომენტარებს",
   "tools.database.searchActions": "ქმედებების ძიება…",
   "tools.database.rowLastEditedBy": "ბოლო რედაქტორი: {name}",
   "tools.database.rowWordCount": "სიტყვები: {words}, სიმბოლოები: {characters}",

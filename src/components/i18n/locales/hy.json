@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "Էջեր",
   "tools.database.moveToWorkspace": "Աշխատանքային տարածք",
   "tools.database.movedRowTo": "{title}-ը տեղափոխվեց {target}",
+  "tools.database.rowNotMovedComments": "Չի տեղափոխվել․ {title}-ն ունի մեկնաբանություններ",
   "tools.database.searchActions": "Որոնել գործողություններ…",
   "tools.database.rowLastEditedBy": "Վերջին անգամ խմբագրել է {name}",
   "tools.database.rowWordCount": "Բառեր՝ {words}, նիշեր՝ {characters}",

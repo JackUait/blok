@@ -1343,6 +1343,7 @@
   "tools.database.moveToPages": "דפים",
   "tools.database.moveToWorkspace": "סביבת עבודה",
   "tools.database.movedRowTo": "{title} הועבר אל {target}",
+  "tools.database.rowNotMovedComments": "לא הועבר: יש תגובות על {title}",
   "tools.database.searchActions": "חיפוש פעולות…",
   "tools.database.rowLastEditedBy": "נערך לאחרונה על ידי {name}",
   "tools.database.rowWordCount": "מילים: {words}, תווים: {characters}",

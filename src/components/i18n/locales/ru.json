@@ -1356,6 +1356,7 @@
   "tools.database.moveToPages": "Страницы",
   "tools.database.moveToWorkspace": "Рабочее пространство",
   "tools.database.movedRowTo": "{title} перемещено в {target}",
+  "tools.database.rowNotMovedComments": "Не перемещено: у {title} есть комментарии",
   "tools.database.searchActions": "Поиск действий…",
   "tools.database.rowLastEditedBy": "Автор последнего изменения: {name}",
   "tools.database.rowWordCount": "Слов: {words}, символов: {characters}",

@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "पेज",
   "tools.database.moveToWorkspace": "वर्कस्पेस",
   "tools.database.movedRowTo": "{title} को {target} में ले जाया गया",
+  "tools.database.rowNotMovedComments": "नहीं ले जाया गया: {title} पर टिप्पणियाँ हैं",
   "tools.database.searchActions": "कार्रवाइयाँ खोजें…",
   "tools.database.rowLastEditedBy": "{name} द्वारा अंतिम बार संपादित",
   "tools.database.rowWordCount": "शब्द: {words}, वर्ण: {characters}",

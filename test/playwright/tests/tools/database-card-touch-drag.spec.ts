@@ -58,6 +58,71 @@ test('the board scrolls while a held card waits at its side', async ({ page }) =
   await finger.up();
 });
 
+const sunflower = (page: Page): Promise<unknown> => page.evaluate(async () => (await window.blokInstance?.save())?.blocks
+  .find((block) => block.id === 'row-0')?.data);
+
+const pages = (page: Page): Promise<number> => page.evaluate(async () => (await window.blokInstance?.save())?.blocks
+  .filter((block) => block.type === 'page').length ?? 0);
+
+[320, 344, 390].forEach((width) => {
+  test.describe(`${width} px wide, on a page that takes cards`, () => {
+    let from = { x: 0, y: 0 };
+    let bottom = 0;
+
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await openBlok(page, [...garden('board'), ...paragraphs(6)], 16, {}, true);
+      from = middleOf(await card(page, 'Sunflower').boundingBox());
+      const box = await page.locator('[data-blok-id="garden"]').boundingBox();
+
+      bottom = (box?.y ?? 0) + (box?.height ?? 0);
+    });
+
+    test('a finger that slips below the board while it scrolls keeps the card in the board', async ({ page }) => {
+      const finger = await Finger.down(page, from);
+
+      await finger.hold();
+      await finger.move({ x: width - 14, y: from.y });
+      await finger.move({ x: width - 14, y: bottom + 60 });
+      await finger.up();
+
+      await expect(page.locator('[data-blok-database-ghost]')).toHaveCount(0);
+      await expect(card(page, 'Sunflower')).toHaveCount(1);
+      expect(await pages(page)).toBe(0);
+    });
+
+    test('a finger just below the board keeps the card in the board, however long it rests', async ({ page }) => {
+      const finger = await Finger.down(page, from);
+
+      await finger.hold();
+      await finger.move({ x: width / 2, y: bottom + 16 });
+      await finger.hold();
+      await finger.up();
+
+      await expect(page.locator('[data-blok-database-ghost]')).toHaveCount(0);
+      await expect(card(page, 'Sunflower')).toHaveCount(1);
+      expect(await pages(page)).toBe(0);
+    });
+
+    test('a finger at rest clearly below the board makes a page, and undo brings back the row as it was', async ({ page }) => {
+      const before = await sunflower(page);
+      const finger = await Finger.down(page, from);
+
+      await finger.hold();
+      await finger.move({ x: width / 2, y: bottom + 40 });
+      await finger.hold();
+      await finger.up();
+      await expect.poll(() => pages(page)).toBe(1);
+      await expect(card(page, 'Sunflower')).toHaveCount(0);
+
+      await page.evaluate(() => window.blokInstance?.history.undo());
+      await expect(card(page, 'Sunflower')).toHaveCount(1);
+      expect(await pages(page)).toBe(0);
+      expect(await sunflower(page)).toEqual(before);
+    });
+  });
+});
+
 test('a swipe that starts on a card scrolls and moves no card', async ({ page }) => {
   await openBlok(page, [...garden('board'), ...paragraphs(60)]);
   const from = middleOf(await card(page, 'Sunflower').boundingBox());

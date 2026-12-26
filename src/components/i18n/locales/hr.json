@@ -1343,6 +1343,7 @@
   "tools.database.moveToPages": "Stranice",
   "tools.database.moveToWorkspace": "Radni prostor",
   "tools.database.movedRowTo": "{title} premješteno u {target}",
+  "tools.database.rowNotMovedComments": "Nije premješteno: {title} ima komentare",
   "tools.database.searchActions": "Pretraži radnje…",
   "tools.database.rowLastEditedBy": "Posljednja izmjena: {name}",
   "tools.database.rowWordCount": "Riječi: {words}, znakova: {characters}",

@@ -126,7 +126,8 @@ export const createDatabaseAutoScroll = (
   from: HTMLElement,
   axis: 'x' | 'y',
   speedAt: (distance: number, size: number) => number,
-  onStep: () => void
+  onStep: () => void,
+  longestStepMs?: number
 ): AutoScroll => {
   const scroller = findScrollableAncestor(from, axis);
   const speed = (distance: number): number => {
@@ -157,5 +158,5 @@ export const createDatabaseAutoScroll = (
     return coord >= start && coord <= end && speed(Math.min(end - coord, coord - start)) > 0 ? 'zone' : 'out';
   };
 
-  return new SecondMoveAutoScroll(scroller, { axis, speed, stepMs: STEP_MS, onStep, bounds }, where);
+  return new SecondMoveAutoScroll(scroller, { axis, speed, stepMs: STEP_MS, longestStepMs, onStep, bounds }, where);
 };

@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "ਪੰਨੇ",
   "tools.database.moveToWorkspace": "ਕਾਰਜ-ਖੇਤਰ",
   "tools.database.movedRowTo": "{title} ਨੂੰ {target} ਵਿੱਚ ਭੇਜਿਆ",
+  "tools.database.rowNotMovedComments": "ਨਹੀਂ ਭੇਜਿਆ: {title} ਉੱਤੇ ਟਿੱਪਣੀਆਂ ਹਨ",
   "tools.database.searchActions": "ਕਾਰਵਾਈਆਂ ਲੱਭੋ…",
   "tools.database.rowLastEditedBy": "{name} ਦੁਆਰਾ ਆਖਰੀ ਸੋਧ",
   "tools.database.rowWordCount": "ਸ਼ਬਦ: {words}, ਅੱਖਰ: {characters}",

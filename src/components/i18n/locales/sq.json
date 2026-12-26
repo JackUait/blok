@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "Faqet",
   "tools.database.moveToWorkspace": "Hapësira e punës",
   "tools.database.movedRowTo": "{title} u zhvendos te {target}",
+  "tools.database.rowNotMovedComments": "Nuk u zhvendos: {title} ka komente",
   "tools.database.searchActions": "Kërko veprime…",
   "tools.database.rowLastEditedBy": "Ndryshuar për herë të fundit nga {name}",
   "tools.database.rowWordCount": "Fjalë: {words}, karaktere: {characters}",

@@ -1343,6 +1343,7 @@
   "tools.database.moveToPages": "Páginas",
   "tools.database.moveToWorkspace": "Espaço de trabalho",
   "tools.database.movedRowTo": "{title} movido para {target}",
+  "tools.database.rowNotMovedComments": "Não movido: {title} tem comentários",
   "tools.database.searchActions": "Pesquisar ações…",
   "tools.database.rowLastEditedBy": "Última edição por {name}",
   "tools.database.rowWordCount": "Palavras: {words}, caracteres: {characters}",

@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "Pagina's",
   "tools.database.moveToWorkspace": "Werkruimte",
   "tools.database.movedRowTo": "{title} verplaatst naar {target}",
+  "tools.database.rowNotMovedComments": "Niet verplaatst: {title} heeft opmerkingen",
   "tools.database.searchActions": "Acties zoeken…",
   "tools.database.rowLastEditedBy": "Laatst bewerkt door {name}",
   "tools.database.rowWordCount": "Woorden: {words}, tekens: {characters}",

@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "Halaman",
   "tools.database.moveToWorkspace": "Ruang kerja",
   "tools.database.movedRowTo": "{title} dipindahkan ke {target}",
+  "tools.database.rowNotMovedComments": "Tidak dipindahkan: {title} memiliki komentar",
   "tools.database.searchActions": "Cari tindakan…",
   "tools.database.rowLastEditedBy": "Terakhir diedit oleh {name}",
   "tools.database.rowWordCount": "Kata: {words}, karakter: {characters}",

@@ -1330,6 +1330,7 @@
   "tools.database.moveToPages": "Səhifələr",
   "tools.database.moveToWorkspace": "İş sahəsi",
   "tools.database.movedRowTo": "{title} {target} səhifəsinə köçürüldü",
+  "tools.database.rowNotMovedComments": "Köçürülmədi: {title} üçün şərhlər var",
   "tools.database.searchActions": "Əməliyyatları axtar…",
   "tools.database.rowLastEditedBy": "{name} tərəfindən son redaktə",
   "tools.database.rowWordCount": "Söz sayı: {words}, simvol sayı: {characters}",

@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, it, expect, vi, type Mock } from 'vitest';
 import { DropTargetDetector } from '../../../../../../src/components/modules/drag/target/DropTargetDetector';
 import type { Block } from '../../../../../../src/components/block';
+import { fakeResizeObserver } from '../../../../helpers/fake-resize-observer';
 import { registerBlockArray } from '../../../../../../src/components/utils/block-structure';
 import { DATA_ATTR } from '../../../../../../src/components/constants';
 import type { BlockManagerAdapter, DropTarget } from '../../../../../../src/components/modules/drag/target/DropTargetDetector';
@@ -290,6 +291,82 @@ describe('DropTargetDetector', () => {
       reads.count = 0;
       expect(det.findDropTargetBlock(document.body, 200, 1030).block).toBeUndefined();
       expect(reads.count).toBeLessThan(20);
+    });
+
+    describe('with blocks that come to reach further during the drag', () => {
+      /** Three rows, 300-700 wide; `widen` lets the last two reach 1500. The pointer is far right, between those two. */
+      const page = (): { blocks: Block[]; widen: () => void; at: () => Block | undefined; end: () => void } => {
+        const reach = { right: 700 };
+        const blocks = [0, 1, 2].map((index) => {
+          const block = createMockBlock(`b${index}`);
+
+          vi.spyOn(block.holder, 'getBoundingClientRect')
+            .mockImplementation(() => new DOMRect(300, index * 30, (index === 0 ? 700 : reach.right) - 300, 20));
+          document.body.appendChild(block.holder);
+
+          return block;
+        });
+
+        mockBlockManager.blocks = blocks;
+        registerBlockArray(blocks);
+
+        const det = new DropTargetDetector({ contentRect: { left: 300, right: 700 } }, mockBlockManager);
+
+        det.setSourceBlocks([blocks[0]]);
+
+        return {
+          blocks,
+          widen: () => {
+            reach.right = 1500;
+          },
+          at: () => det.findDropTargetBlock(document.body, 1200, 57).block,
+          end: () => {
+            det.setSourceBlocks([]);
+            blocks.forEach(block => block.holder.remove());
+          },
+        };
+      };
+
+      it('sees it after a scroll inside a block', () => {
+        const { blocks, widen, at, end } = page();
+
+        expect(at()).toBeUndefined();
+        widen();
+        blocks[1].holder.dispatchEvent(new Event('scroll'));
+        expect(at()).toBe(blocks[2]);
+        end();
+      });
+
+      it('sees it after a block changed size', () => {
+        const observer = fakeResizeObserver();
+
+        try {
+          const { blocks, widen, at, end } = page();
+
+          expect(at()).toBeUndefined();
+          widen();
+          observer.report(blocks[2].holder);
+          expect(at()).toBe(blocks[2]);
+          end();
+          expect(observer.watched()).toBe(0);
+        } finally {
+          observer.restore();
+        }
+      });
+
+      it('keeps the measure while the page itself scrolls', () => {
+        const { blocks, at, end } = page();
+
+        at();
+
+        const measure = vi.mocked(blocks[1].holder.getBoundingClientRect);
+
+        measure.mockClear();
+        document.dispatchEvent(new Event('scroll'));
+        at();
+        expect(measure).not.toHaveBeenCalled();
+        end();
+      });
     });
 
     it('finds the block in the left and the right margin, up to 200px out', () => {

@@ -16,6 +16,7 @@ import { announce } from '../utils/announcer';
 import { editorClickLayer, isPlainPress, wrapsOwnInput } from '../utils/click-layer';
 import { childrenIn, structureStamp } from '../utils/block-structure';
 import { blocksBetween } from '../utils/blocks-between';
+import { SizeWatch } from '../utils/size-watch';
 import { keepNoSelection, pageSelection } from '../utils/page-selection';
 import { throttle } from '../utils';
 
@@ -165,6 +166,11 @@ export class RectangleSelection extends Module {
 
   /** The boxes {@link boxReader} measured, and the layout they are for. */
   private boxes: { layout: string; byBlock: Map<Block, KnownBox> } | null = null;
+
+  /** Drops the boxes when a block they are for changes size. */
+  private readonly measured = new SizeWatch(() => {
+    this.boxes = null;
+  });
 
   /** The last answer of {@link blockIndexes}, and the block tree it is for. */
   private knownIndexes: { stamp: number; indexes: Map<Block, number> } | null = null;
@@ -385,7 +391,7 @@ export class RectangleSelection extends Module {
     this.autoScroll?.destroy();
     this.autoScroll = null;
     this.drawn = null;
-    this.boxes = null;
+    this.forgetBoxes();
     this.scroller = null;
     this.stackOfSelected = [];
     this.knownIndexes = null;
@@ -644,7 +650,7 @@ export class RectangleSelection extends Module {
    */
   private processScroll(scrolled: EventTarget | null = null): void {
     if (scrolled !== (this.scroller ?? document)) {
-      this.boxes = null;
+      this.forgetBoxes();
     } else if (this.mousedown && this.isDrawn()) {
       return;
     }
@@ -652,12 +658,18 @@ export class RectangleSelection extends Module {
     this.changingRectangle();
   }
 
+  private forgetBoxes(): void {
+    this.boxes = null;
+    this.measured.clear();
+  }
+
   /** Whether the band was drawn at this scroll position: auto-scroll draws it before its scroll event comes. */
   private isDrawn(): boolean {
     const { drawn } = this;
     const { x, y } = this.anchorPoint();
 
-    return drawn !== null
+    // Without boxes a block changed size, so the band may cross others.
+    return drawn !== null && this.boxes !== null
       && drawn.x === x && drawn.y === y
       && drawn.stamp !== null && drawn.stamp === structureStamp(this.Blok.BlockManager.blocks);
   }
@@ -1170,7 +1182,8 @@ export class RectangleSelection extends Module {
    * Reads block boxes, each one once while the page keeps its layout: a tall
    * band would measure every block under it again on every move. The boxes move
    * with the redactor. Its size and the end of its last block show a change of
-   * layout; a scroll inside a block drops them (see processScroll).
+   * layout at once. A scroll inside a block (see processScroll) and a measured
+   * block with a new size drop them too.
    */
   private boxReader(): (block: Block) => BlockBox {
     const { redactor } = this.Blok.UI.nodes;
@@ -1180,6 +1193,7 @@ export class RectangleSelection extends Module {
     const layout = [stamp, page.width, page.height, end.toFixed(2)].join();
 
     if (this.boxes === null || stamp === null || this.boxes.layout !== layout) {
+      this.forgetBoxes();
       this.boxes = { layout, byBlock: new Map() };
     }
 
@@ -1191,6 +1205,7 @@ export class RectangleSelection extends Module {
       const y = page.top - known.pageTop;
 
       byBlock.set(block, known);
+      this.measured.watch(block.holder, known.rect);
 
       return {
         height: known.rect.height,
@@ -1217,8 +1232,11 @@ export class RectangleSelection extends Module {
 
   private measureReach(block: Block): RowReach {
     const content = block.holder.querySelector<HTMLElement>('[data-blok-element-content]');
-    const { left, right } = (content ?? block.holder).getBoundingClientRect();
+    const rect = (content ?? block.holder).getBoundingClientRect();
+    const { left, right } = rect;
     const row = this.rowHitBounds(block);
+
+    this.measured.watch(content ?? block.holder, rect);
 
     return row === null
       ? { left, right, hasRow: false }

@@ -16,6 +16,7 @@ import { blockHasContent } from '../utils/blockHasContent';
 import { tableGridRect } from '../utils/tableGrid';
 import { childrenIn, nearestChildBefore, structureStamp } from '../../../utils/block-structure';
 import { blocksBetween } from '../../../utils/blocks-between';
+import { SizeWatch } from '../../../utils/size-watch';
 import { largest, smallest } from '../../../../shared/large-arrays';
 import { isChildToolAllowed } from '../../../utils/child-tools';
 import { isBlockReadOnly } from '../../../utils/read-only-blocks';
@@ -202,6 +203,7 @@ export class DropTargetDetector {
   private endCache = new WeakMap<Block, { at: number; end: number; last: Block; after: Block | undefined }>();
   /** How far the blocks reach sideways, from the first block's left edge, and the layout that is for. */
   private span: { layout: string; left: number; right: number } | null = null;
+  private readonly measured = new SizeWatch(() => this.forgetSpan());
   private dragOriginX: number | null = null;
   private touchDrag = false;
   private blockIndentStep = DEFAULT_BLOCK_INDENT_STEP;
@@ -223,8 +225,21 @@ export class DropTargetDetector {
     this.indexCache = new WeakMap();
     this.beforeCache = new WeakMap();
     this.endCache = new WeakMap();
-    this.span = null;
+    this.forgetSpan();
   }
+
+  private forgetSpan(): void {
+    this.span = null;
+    this.measured.clear();
+    document.removeEventListener('scroll', this.onScroll, { capture: true });
+  }
+
+  /** A scroll inside a block (a wide table) moves the blocks in it sideways. The page's scroll moves all alike. */
+  private readonly onScroll = ({ target }: Event): void => {
+    if (target instanceof Element && target.closest(createSelector(DATA_ATTR.element)) !== null) {
+      this.forgetSpan();
+    }
+  };
 
   /**
    * Whether the host can move blocks into `pageId`. Without it every page and
@@ -412,7 +427,8 @@ export class DropTargetDetector {
   /**
    * Whether no block, at any height, reaches a horizontal position. Beside the
    * content, the search for one above and one below would measure every block on
-   * every move, so how far they reach is measured once per drag and layout.
+   * every move, so how far they reach is kept until the list, a block's size or
+   * a scroll inside a block changes.
    */
   private isBesideEveryBlock(clientX: number): boolean {
     const { blocks } = this.blockManager;
@@ -432,8 +448,12 @@ export class DropTargetDetector {
 
     if (this.span?.layout !== layout) {
       // A hidden block has no place.
-      const rects = blocks.map(block => block.holder.getBoundingClientRect()).filter(rect => rect.width > 0);
+      const boxes = blocks.map(({ holder }) => ({ holder, rect: holder.getBoundingClientRect() }));
+      const rects = boxes.map(({ rect }) => rect).filter(rect => rect.width > 0);
 
+      this.forgetSpan();
+      boxes.forEach(({ holder, rect }) => this.measured.watch(holder, rect));
+      document.addEventListener('scroll', this.onScroll, { capture: true, passive: true });
       this.span = {
         layout,
         left: smallest(rects.map(rect => rect.left)) - first.left,

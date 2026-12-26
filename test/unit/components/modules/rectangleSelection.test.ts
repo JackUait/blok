@@ -4,6 +4,7 @@ import { RectangleSelection } from '../../../../src/components/modules/rectangle
 import { AutoScroll } from '../../../../src/components/modules/drag/utils/AutoScroll';
 import { noteStructureChange, registerBlockArray } from '../../../../src/components/utils/block-structure';
 import { EventsDispatcher } from '../../../../src/components/utils/events';
+import { fakeResizeObserver } from '../../helpers/fake-resize-observer';
 import type { BlokEventMap } from '../../../../src/components/events';
 import type { BlokModules } from '../../../../src/types-internal/blok-modules';
 import type { Block as BlockType } from '../../../../src/components/block';
@@ -890,6 +891,7 @@ describe('RectangleSelection', () => {
       move: (clientY: number) => void;
       scroll: (by: number, scrolled?: EventTarget) => void;
       grow: () => void;
+      growInside: () => Element;
       reads: () => number;
       lookups: () => number;
       selected: () => number;
@@ -900,7 +902,7 @@ describe('RectangleSelection', () => {
         processScroll: (scrolled: EventTarget | null) => void;
         mousedown: boolean;
       };
-      const page = { top: 0, extra: 0 };
+      const page = { top: 0, extra: 0, inside: 0 };
       const spies: Mock[] = [];
       const chosen = new Set<number>();
 
@@ -909,7 +911,12 @@ describe('RectangleSelection', () => {
       vi.spyOn(blokWrapper, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, -page.top, 800, ROWS * 20 + page.extra));
       Array.from({ length: ROWS }).forEach((_, index) => {
         const holder = document.createElement('div');
-        const measure = vi.fn(() => new DOMRect(0, index * 20 - page.top + (index > 0 ? page.extra : 0), 800, 20 + (index === 0 ? page.extra : 0)));
+        const measure = vi.fn(() => {
+          const isLast = index === ROWS - 1;
+          const above = index > 0 ? page.extra + (isLast ? 0 : page.inside) : 0;
+
+          return new DOMRect(0, index * 20 - page.top + above, 800, 20 + (index === 0 ? page.extra + page.inside : 0));
+        });
 
         holder.getBoundingClientRect = measure;
         spies.push(measure);
@@ -930,6 +937,12 @@ describe('RectangleSelection', () => {
         },
         grow: () => {
           page.extra += 200;
+        },
+        /** The first block grows, but the page's size and end stay. */
+        growInside: () => {
+          page.inside += 200;
+
+          return blockManager.blocks[0].holder;
         },
         reads: () => spies.reduce((total, spy) => total + spy.mock.calls.length, 0),
         lookups: () => blockManager.getBlockById.mock.calls.length,
@@ -968,6 +981,21 @@ describe('RectangleSelection', () => {
       box.grow();
       box.move((ROWS - 2) * 20 - 5);
       expect(box.selected()).toBeLessThan(selected);
+    });
+
+    it('sees a block change size while the page keeps its size and its end', () => {
+      const observer = fakeResizeObserver();
+
+      try {
+        const box = tallBox();
+        const selected = box.selected();
+
+        observer.report(box.growInside());
+        box.move((ROWS - 2) * 20 - 5);
+        expect(box.selected()).toBeLessThan(selected);
+      } finally {
+        observer.restore();
+      }
     });
   });
 

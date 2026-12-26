@@ -24,8 +24,9 @@ import {
   namesOnlyPaddingCells,
 } from './grid-padding';
 import { CAPTURE_TIMEOUT_MS, TYPING_WINDOW_MS } from './serializer';
+import { moveRuns } from './move-runs';
 import { putBackOrder } from './put-back-order';
-import type { BlockPlacement, CaretSnapshot, CaretHistoryEntry, MoveHistoryEntry, MoveReplayCallback, OutsideResult, OutsideStepEffects, SingleMoveEntry, UndoScopeType } from './types';
+import type { BlockPlacement, CaretSnapshot, CaretHistoryEntry, MoveHistoryEntry, MoveReplayCallback, OutsideResult, OutsideStepEffects, RunReplayCallback, SingleMoveEntry, UndoScopeType } from './types';
 import { structureStamp } from '../../utils/block-structure';
 import { logLabeled } from '../../utils/logger';
 import { replaceAll } from '../../../shared/large-arrays';
@@ -534,6 +535,9 @@ export class UndoHistory {
    * an existing `SingleMoveEntry`. Set by YjsManager.
    */
   private placementCallback: MoveReplayCallback;
+
+  /** Replays neighboring moves of a group in one write. See `setRunCallback`. */
+  private runCallback: RunReplayCallback = () => false;
 
   /** Puts the holders of replayed moves at their places. See {@link setMoveSettler}. */
   private settleReplayedMoves: () => void = () => undefined;
@@ -1584,6 +1588,14 @@ export class UndoHistory {
   }
 
   /**
+   * Set the callback that replays several moves of a group in one write.
+   * @param callback - see {@link RunReplayCallback}
+   */
+  public setRunCallback(callback: RunReplayCallback): void {
+    this.runCallback = callback;
+  }
+
+  /**
    * Set what runs after a replay and before its selection is restored, to put
    * the holders of the moves it replayed at their places.
    */
@@ -2363,17 +2375,27 @@ export class UndoHistory {
     return false;
   }
 
+  /**
+   * Replays a move group: each run of neighbors in one write when it can be,
+   * else each move by its full placement through the one placement callback.
+   * @param group - the recorded moves
+   * @param origin - the direction
+   */
+  private replayMoveGroup(group: MoveHistoryEntry, origin: 'move-undo' | 'move-redo'): void {
+    moveRuns(group, origin === 'move-undo' ? 'from' : 'to').forEach(({ moves, ids, placement }) => {
+      if (group.length === 1 || !this.runCallback(ids, placement, origin)) {
+        moves.forEach((move) => this.placementCallback(move.blockId, move.placement, origin));
+      }
+    });
+  }
+
   /** Reverse the top move group, newest move first. */
   private undoMoveGroup(): void {
     const group = this.moveUndoStack.pop() ?? [];
 
     this.moveRedoStack.push(group);
 
-    // Each entry replays its full FROM placement (parent + preceding
-    // sibling) through the one placement callback.
-    [...group].reverse().forEach((move) => {
-      this.placementCallback(move.blockId, move.from, 'move-undo');
-    });
+    this.replayMoveGroup(group, 'move-undo');
     this.replayedBlocks = new Set(group.map((move) => move.blockId));
     this.replayCarriers = this.replayedBlocks;
 
@@ -2713,11 +2735,7 @@ export class UndoHistory {
       // Push back to undo stack
       this.moveUndoStack.push(lastMoveGroup);
 
-      // Redo all moves in the group, in original order: each entry
-      // replays its full TO placement through the placement callback.
-      for (const move of lastMoveGroup) {
-        this.placementCallback(move.blockId, move.to, 'move-redo');
-      }
+      this.replayMoveGroup(lastMoveGroup, 'move-redo');
       const landedHidden = this.landedHidden.get(lastMoveGroup);
 
       this.replayCarriers = new Set(lastMoveGroup.map((move) => move.blockId));

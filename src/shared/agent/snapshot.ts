@@ -1,3 +1,4 @@
+import { RowKeys, type RowKey } from '../database/row-keys';
 import { appendAll, largest } from '../large-arrays';
 import { BlockOrder } from './block-order';
 import { BlockStore } from './block-store';
@@ -148,6 +149,9 @@ export class DocSnapshot {
   public title?: string;
   public icon?: PageIcon;
   public cover?: PageCover;
+
+  /** Made when first asked for. A clone starts without. */
+  private readonly rows = new Map<string, RowKeys>();
 
   private constructor(
     private readonly blocks: BlockStore,
@@ -379,6 +383,19 @@ export class DocSnapshot {
     return this.blocks.has(id);
   }
 
+  /** The rows of a database, or its templates, in key order. */
+  public rowKeys(databaseId: string, templates: boolean): readonly RowKey[] {
+    const known = this.rows.get(databaseId) ?? new RowKeys(databaseId, id => this.blocks.get(id), () => this.childrenOf(databaseId));
+
+    this.rows.set(databaseId, known);
+
+    return known.sorted(templates);
+  }
+
+  private touch(id: string): void {
+    this.rows.forEach(rows => rows.touch(id));
+  }
+
   /** For reading only: other snapshots may hold the same block. */
   /**
    * This document with some blocks written, some taken out and the root in this order. `page` gives the title,
@@ -429,6 +446,7 @@ export class DocSnapshot {
   public edit(id: string): SnapBlock | undefined {
     const block = this.blocks.get(id);
 
+    this.touch(id);
     this.order?.touch(id);
     if (block === undefined || this.own.has(id)) {
       if (block !== undefined) {
@@ -536,6 +554,7 @@ export class DocSnapshot {
     if (this.blocks.has(block.id)) {
       this.order = null;
     }
+    this.touch(block.id);
     this.blocks.set(block.id, block);
     this.own.add(block.id);
     blockTexts.delete(block);

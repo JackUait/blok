@@ -181,10 +181,9 @@ const NEEDS: Record<string, string> = {
   'database.replyToComment': 'comment', 'database.resolveComment': 'comment',
 };
 
-/** These read every row of their database: an order key goes past the last one, and a changed property or relation rewrites rows. */
+/** These read every row of their database, because each row may hold a value they change. */
 const READS_ROWS = [
-  'database.addRow', 'database.addTemplate', 'database.changePropertyType', 'database.deleteOption', 'database.deletePropertyPermanently',
-  'database.duplicateProperty', 'database.duplicateRow', 'database.moveRow', 'database.moveRowTo',
+  'database.changePropertyType', 'database.deleteOption', 'database.deletePropertyPermanently', 'database.duplicateProperty',
 ];
 
 const setup = createHeadlessAgentSetup({ runtime: 'node' });

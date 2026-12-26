@@ -201,7 +201,7 @@ export const createActionContext = (state: PlanState, block: SnapBlock | undefin
     const found = state.draft.get(id);
 
     return found === undefined ? null : { id, type: found.type, data: found.data, parentId: found.parent, children: found.content };
-  });
+  }, (databaseId, templates) => state.draft.rowKeys(databaseId, templates));
 };
 
 export const planToolAction = (state: PlanState, name: string, args: Record<string, unknown>): unknown => {

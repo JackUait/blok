@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { describe, it, expect, beforeEach, vi, afterEach, type Mock } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { Toolbar } from '../../../../../src/components/modules/toolbar/index';
 import type * as UtilsModule from '../../../../../src/components/utils';
 import { BlockHovered } from '../../../../../src/components/events/BlockHovered';
 import type { BlokModules } from '../../../../../src/types-internal/blok-modules';
 import { cssValue } from '../../../helpers/css-value';
+import { editingKit } from '../../../../../src/components/modules/editing';
 
 /**
  * Lightweight stub class that satisfies `instanceof Block` in the hover handler.
@@ -106,6 +107,11 @@ vi.mock('../../../../../src/components/ui/toolbox', () => {
   }
 
   return { Toolbox, ToolboxEvent };
+});
+
+// The toolbox comes with the editing kit.
+beforeAll(async () => {
+  await editingKit.load();
 });
 
 describe('Toolbar module interactions', () => {
@@ -1891,7 +1897,7 @@ describe('Plus button interactions', () => {
     blok.I18n = { t: (name: string): string => name };
     (toolbar as unknown as { config: { recentBlocks?: unknown } }).config.recentBlocks = recentBlocks;
 
-    (toolbar as unknown as { makeToolbox: () => Element }).makeToolbox();
+    (toolbar as unknown as { makeToolbox: (kit: typeof editingKit.loaded) => Element }).makeToolbox(editingKit.loaded);
 
     expect((toolbar as unknown as { toolboxInstance: { options: Record<string, unknown> } }).toolboxInstance.options.recentsKey).toBe(key);
   });
@@ -1910,7 +1916,7 @@ describe('Plus button interactions', () => {
       blok.I18n = { t: (key: string): string => key };
       blok.YjsManager = { holdCapture: vi.fn(), releaseCapture: vi.fn() };
 
-      (toolbar as unknown as { makeToolbox: () => Element }).makeToolbox();
+      (toolbar as unknown as { makeToolbox: (kit: typeof editingKit.loaded) => Element }).makeToolbox(editingKit.loaded);
 
       const toolboxInstance = (toolbar as unknown as {
         toolboxInstance: { emit: (event: string) => void };
@@ -1937,7 +1943,7 @@ describe('Plus button interactions', () => {
       blok.I18n = { t: (key: string): string => key };
       blok.YjsManager = { holdCapture: vi.fn(), releaseCapture: vi.fn() };
 
-      (toolbar as unknown as { makeToolbox: () => Element }).makeToolbox();
+      (toolbar as unknown as { makeToolbox: (kit: typeof editingKit.loaded) => Element }).makeToolbox(editingKit.loaded);
 
       const toolboxInstance = (toolbar as unknown as {
         toolboxInstance: { emit: (event: string) => void };

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { Toolbar } from '../../../../../src/components/modules/toolbar/index';
 import type { ModuleConfig } from '../../../../../src/types-internal/module-config';
 import type { Block } from '../../../../../src/components/block';
@@ -10,6 +10,7 @@ import { computeVisualContentOffset, resolveVisualContentWidth } from '../../../
 import { getUserOS, isMobileScreen } from '../../../../../src/components/utils';
 import { Toolbox } from '../../../../../src/components/ui/toolbox';
 import { stubFrames } from '../../../helpers/stub-frames';
+import { editingKit } from '../../../../../src/components/modules/editing';
 
 /**
  * Equivalence classifications used in this file (proven against the source):
@@ -262,6 +263,9 @@ vi.mock('../../../../../src/components/utils/roving-tabindex', () => ({
     }
   },
 }));
+
+// Only the toolbox: the other parts need more than the utils mock has.
+vi.mock('../../../../../src/components/modules/editing/kit', () => import('../../../../../src/components/ui/toolbox'));
 
 vi.mock('../../../../../src/components/ui/toolbox', () => ({
   ToolboxEvent: {
@@ -522,7 +526,8 @@ const createToolbar = (options: CreateToolbarOptions = {}): Harness => {
   const ToolboxCtor = Toolbox as unknown as new () => ToolboxDouble;
   const toolbox = new ToolboxCtor();
 
-  intern(toolbar).toolboxInstance = toolbox;
+  // drawUI() builds one of its own.
+  intern(toolbar).toolboxInstance = options.bareNodes === true ? null : toolbox;
 
   return { toolbar, intern: intern(toolbar), blok, dispatcher, positioner, clickDrag, plusButton, settingsToggler, toolbox, registered };
 };
@@ -646,6 +651,11 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+// The toolbox comes with the editing kit.
+beforeAll(async () => {
+  await editingKit.load();
 });
 
 describe('Toolbar constructor callbacks', () => {
@@ -989,6 +999,7 @@ describe('Toolbar.toggleReadOnly', () => {
     const h = createToolbar({ bareNodes: true });
     const idle = holdIdle();
 
+    h.blok.ReadOnly.isEnabled = true;
     h.toolbar.toggleReadOnly(true);
 
     expect(idle.options).toEqual([{ timeout: 2000 }]);
@@ -1282,7 +1293,7 @@ describe('Toolbar.moveAndOpen', () => {
   it('returns early when the toolbar is not initialized yet', () => {
     const h = createToolbar();
 
-    h.intern.toolboxInstance = null;
+    h.toolbar.nodes.wrapper = undefined;
 
     expect(() => h.toolbar.moveAndOpen(makeBlock({ id: 'a' }))).not.toThrow();
     expect(h.toolbar.opened).toBe(false);

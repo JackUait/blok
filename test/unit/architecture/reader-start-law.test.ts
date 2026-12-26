@@ -26,6 +26,7 @@ const IN_KIT = [
   'src/components/modules/blockEvents/composers/pageReferenceTrigger.ts',
   'src/components/modules/uiControllers/controllers/gesture.ts',
   'src/components/modules/uiControllers/controllers/keyboard.ts',
+  'src/components/ui/toolbox.ts',
 ];
 
 describe('reader start law', () => {

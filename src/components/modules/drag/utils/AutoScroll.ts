@@ -5,6 +5,36 @@
 
 import { DRAG_CONFIG } from './drag.constants';
 
+/** The client-px band the zones hug, on one axis. */
+export interface ScrollBand {
+  start: number;
+  end: number;
+  /** Where the window ends. Default: the inner size of the window. */
+  windowEnd?: number;
+}
+
+/**
+ * The part of a scroller the window shows.
+ * @param scroller - what scrolls, or null for the window
+ * @param axis - the scroll direction
+ * @param windowEnd - the window's size on that axis
+ */
+export const visibleBand = (
+  scroller: HTMLElement | null,
+  axis: 'x' | 'y' = 'y',
+  windowEnd = axis === 'y' ? window.innerHeight : window.innerWidth
+): Required<ScrollBand> => {
+  const rect = scroller?.getBoundingClientRect();
+
+  if (rect === undefined) {
+    return { start: 0, end: windowEnd, windowEnd };
+  }
+
+  return axis === 'y'
+    ? { start: Math.max(0, rect.top), end: Math.min(windowEnd, rect.bottom), windowEnd }
+    : { start: Math.max(0, rect.left), end: Math.min(windowEnd, rect.right), windowEnd };
+};
+
 /**
  * Speed-curve mode. Without it, AutoScroll keeps the block drag's fixed
  * 50px zone and 10px per frame.
@@ -13,7 +43,7 @@ export interface AutoScrollOptions {
   /** Default 'y'. */
   axis?: 'x' | 'y';
   /** The client-px band whose edges the zones hug. Default: the window. */
-  bounds?: () => { start: number; end: number };
+  bounds?: () => ScrollBand;
   /** px/ms at a distance from the nearest edge; 0 means out of the zone. */
   speed: (distance: number) => number;
   /** Least time between two steps. Default: every frame. */
@@ -25,6 +55,19 @@ export interface AutoScrollOptions {
    * next move inside it does, and from then on a still pointer keeps scrolling.
    */
   armOnSecondMove?: boolean;
+  /**
+   * A pointer past the scroller's edge scrolls at full speed. With this set, a
+   * pointer still in the window (over a top bar) does not. 'window': one past
+   * the window does. 'running': one past the window keeps a scroll going and
+   * starts none.
+   */
+  pastEdge?: 'window' | 'running';
+  /** The most time one step counts: after a stall the page moves this much, not a jump. */
+  longestStepMs?: number;
+  /** Whole pixels, moved at once: a host's `scroll-behavior: smooth` would defer the move and read as the end. */
+  instant?: boolean;
+  /** At the end of the content, wait for the next move. */
+  stopsAtEnd?: boolean;
 }
 
 /**
@@ -103,6 +146,12 @@ export class AutoScroll {
       const armed = this.options.armOnSecondMove !== true || this.wasInBand;
 
       this.wasInBand = this.options.armOnSecondMove === true && this.velocity() !== 0;
+      // Notion's database drag ends at once; the block drag's next frame ends it.
+      if (this.options.pastEdge === 'running' && !this.wasInBand) {
+        this.stop();
+
+        return;
+      }
       if (armed && this.animationFrameId === null) {
         this.animationFrameId = requestAnimationFrame(this.tick);
       }
@@ -158,11 +207,25 @@ export class AutoScroll {
       return 0;
     }
     const axis = options.axis ?? 'y';
-    const { start, end } = options.bounds?.() ?? { start: 0, end: axis === 'y' ? window.innerHeight : window.innerWidth };
+    const { start, end, windowEnd = axis === 'y' ? window.innerHeight : window.innerWidth } = options.bounds?.() ?? visibleBand(null, axis);
+
+    if (options.pastEdge !== undefined && !this.reaches(options.pastEdge, start, end, windowEnd)) {
+      return 0;
+    }
+
     const toEnd = end - this.coord;
     const toStart = this.coord - start;
 
     return toEnd <= toStart ? options.speed(Math.max(0, toEnd)) : -options.speed(Math.max(0, toStart));
+  }
+
+  /** Whether the pointer may scroll from where it is: see {@link AutoScrollOptions.pastEdge}. */
+  private reaches(pastEdge: 'window' | 'running', start: number, end: number, windowEnd: number): boolean {
+    if (this.coord < 0 || this.coord > windowEnd) {
+      return pastEdge === 'window' || this.animationFrameId !== null;
+    }
+
+    return this.coord >= start && this.coord <= end;
   }
 
   /** One frame of the speed-curve mode. */
@@ -194,15 +257,21 @@ export class AutoScroll {
       return;
     }
     this.lastStep = now;
-    if (this.scrollBy(axis, velocity * elapsed)) {
+
+    const { moved, atEnd } = this.scrollBy(axis, velocity * Math.min(elapsed, options.longestStepMs ?? Infinity));
+
+    if (atEnd && options.stopsAtEnd === true) {
+      this.stop();
+    }
+    if (moved) {
       options.onStep?.();
     }
   };
 
-  /** True when the scroll position changed. */
-  private scrollBy(axis: 'x' | 'y', delta: number): boolean {
+  private scrollBy(axis: 'x' | 'y', delta: number): { moved: boolean; atEnd: boolean } {
     const el = this.scrollContainer;
     const want = this.pending + delta;
+    const step = this.options?.instant === true ? Math.trunc(want) : want;
     const read = (): number => {
       if (el !== null) {
         return axis === 'y' ? el.scrollTop : el.scrollLeft;
@@ -212,19 +281,29 @@ export class AutoScroll {
     };
     const before = read();
 
-    if (el === null) {
-      window.scrollBy(axis === 'x' ? want : 0, axis === 'y' ? want : 0);
+    if (this.options?.instant === true) {
+      this.scrollAtOnce(axis, step);
+    } else if (el === null) {
+      window.scrollBy(axis === 'x' ? step : 0, axis === 'y' ? step : 0);
     } else if (axis === 'y') {
-      el.scrollTop = before + want;
+      el.scrollTop = before + step;
     } else {
-      el.scrollLeft = before + want;
+      el.scrollLeft = before + step;
     }
+
     const moved = read() - before;
-
     // A whole pixel asked for and none moved: the scroller is at its end, so drop the carry.
-    this.pending = moved === 0 && Math.abs(want) >= 1 ? 0 : want - moved;
+    const atEnd = moved === 0 && Math.abs(want) >= 1;
 
-    return moved !== 0;
+    this.pending = atEnd ? 0 : want - moved;
+
+    return { moved: moved !== 0, atEnd };
+  }
+
+  private scrollAtOnce(axis: 'x' | 'y', step: number): void {
+    if (step !== 0) {
+      (this.scrollContainer ?? window).scrollBy({ [axis === 'y' ? 'top' : 'left']: step, behavior: 'instant' });
+    }
   }
 
   /**

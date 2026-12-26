@@ -159,6 +159,31 @@ const dragDown = async (page: Page, from: { x: number; y: number }, steps = [1, 
   }
   await page.mouse.up();
 };
+/** Presses at `from` and holds the pointer at the bottom edge, so the page scrolls under the gesture. */
+const dragAtEdge = async (page: Page, from: { x: number; y: number }): Promise<void> => {
+  const bottom = await page.evaluate(() => window.innerHeight - 4);
+
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 5, from.y + 30);
+  await page.mouse.move(from.x + 10, bottom - 1);
+  await page.mouse.move(from.x + 15, bottom);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+  await page.mouse.up();
+};
+/** Beside the first paragraph, where a press starts a selection box. A press outside the page body starts none. */
+const gutter = async (page: Page): Promise<{ x: number; y: number }> => {
+  const box = await boxOf(page.locator('[data-blok-id="b1"]'));
+
+  return { x: Math.max(12, box.x - 60), y: box.y + 2 };
+};
+const selectedCount = (page: Page): Promise<number> => page.locator('[data-blok-selected="true"]').count();
+/** The middle of the drag handle. */
+const grip = async (page: Page): Promise<{ x: number; y: number }> => {
+  const box = await boxOf(page.getByTestId('settings-toggler'));
+
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+};
 const nothing = (): Promise<void> => Promise.resolve();
 
 const ONE_BLOCK: Scenario[] = [
@@ -192,10 +217,16 @@ const ONE_BLOCK: Scenario[] = [
     name: 'drawing a selection box',
     before: nothing,
     act: async (page) => {
-      const box = await boxOf(page.locator('[data-blok-id="b1"]'));
-
-      // Each move measures every block once, so two moves are enough to tell that from more.
-      await dragDown(page, { x: Math.max(1, box.x - 60), y: box.y + 2 }, [3, 6]);
+      await dragDown(page, await gutter(page));
+      expect(await selectedCount(page)).toBeGreaterThan(2);
+    },
+  },
+  {
+    name: 'drawing a selection box while the page scrolls',
+    before: nothing,
+    act: async (page) => {
+      await dragAtEdge(page, await gutter(page));
+      expect(await selectedCount(page)).toBeGreaterThan(10);
     },
   },
   {
@@ -214,11 +245,12 @@ const ONE_BLOCK: Scenario[] = [
   {
     name: 'dragging a block',
     before: (page) => page.locator('[data-blok-id="b1"]').getByText('Line').first().hover(),
-    act: async (page) => {
-      const box = await boxOf(page.getByTestId('settings-toggler'));
-
-      await dragDown(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
-    },
+    act: async (page) => dragDown(page, await grip(page)),
+  },
+  {
+    name: 'dragging a block while the page scrolls',
+    before: (page) => page.locator('[data-blok-id="b1"]').getByText('Line').first().hover(),
+    act: async (page) => dragAtEdge(page, await grip(page)),
   },
   {
     name: 'undo of a letter',
@@ -249,6 +281,14 @@ const EVERY_BLOCK: Scenario[] = [
   { name: 'selecting everything', before: inTarget, act: selectAll },
   { name: 'indenting everything', before: selectAll, act: (page) => press(page, 'Tab') },
   { name: 'duplicating everything', before: selectAll, act: (page) => press(page, `${MODIFIER_KEY}+d`) },
+  {
+    name: 'dragging everything',
+    before: async (page) => {
+      await selectAll(page);
+      await page.locator('[data-blok-id="b1"]').getByText('Line').first().hover();
+    },
+    act: async (page) => dragDown(page, await grip(page)),
+  },
   { name: 'deleting everything', before: selectAll, act: (page) => press(page, 'Backspace') },
   {
     name: 'undo of deleting everything',

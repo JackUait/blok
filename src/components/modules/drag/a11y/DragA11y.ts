@@ -4,7 +4,7 @@
 
 import type { Block } from '../../../block';
 import { DRAG_CONFIG } from '../utils/drag.constants';
-import { resolveMoveDestination } from '../utils/moveDestination';
+import { resolveMoveDestination, sourcesAreLive } from '../utils/moveDestination';
 
 export interface AnnouncerAdapter {
   announce(message: string, options?: { politeness: 'polite' | 'assertive' }): void;
@@ -59,9 +59,7 @@ export class DragA11y {
     }
 
     const targetIndex = this.blockManager.getBlockIndex(targetBlock);
-    const hasStaleSource = sourceBlocks.some(
-      block => !this.blockManager.blocks.includes(block)
-    );
+    const hasStaleSource = sourceBlocks.length > 0 && !sourcesAreLive(this.blockManager.blocks, sourceBlocks);
 
     if (targetIndex === -1 || hasStaleSource) {
       return;

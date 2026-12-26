@@ -54,6 +54,7 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | Run once for many calls in one task | `src/components/utils/once-per-task.ts` |
 | Work that can wait for an idle page, in small parts | `src/components/utils/slices.ts` |
 | Change a long list, or find its smallest or largest number | `src/shared/large-arrays.ts` |
+| Scroll while the pointer is held near an edge | `AutoScroll` in `src/components/modules/drag/utils/AutoScroll.ts`; where the band starts: `visibleBand` |
 | Reduced motion | `src/components/utils/reduced-motion.ts` |
 
 **Speed:** the list in `speed.md`.

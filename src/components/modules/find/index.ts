@@ -28,23 +28,10 @@ import { findRanges } from './text-index';
 import type { TextPoint } from './text-point';
 import { pointOf, startsAtOrAfter } from './text-point';
 import { isModKey } from '../../utils/mod-key';
+import { onDemand } from '../../utils/on-demand';
 
 /** The bar code. Shared by every editor on the page; loaded on the first Cmd+F. */
-const kit: { loaded: typeof Kit | null; pending: Promise<typeof Kit> | null } = { loaded: null, pending: null };
-
-/** One shared load; a failed one is dropped so the next Cmd+F tries again. */
-const loadKit = (): Promise<typeof Kit> => {
-  kit.pending ??= import('./find-kit').then((loaded) => {
-    kit.loaded = loaded;
-
-    return loaded;
-  }, (error: unknown) => {
-    kit.pending = null;
-    throw error;
-  });
-
-  return kit.pending;
-};
+const kit = /* @__PURE__ */ onDemand(() => import('./find-kit'));
 
 const EDITOR_SELECTOR = '[data-blok-testid="blok-editor"]';
 const editorOf = (node: Node): Element | null =>
@@ -305,7 +292,7 @@ export class Find extends Module {
     if (this.pending !== null) {
       this.pending.replace ||= withReplace;
 
-      return loadKit().then(() => undefined, () => undefined);
+      return kit.load().then(() => undefined, () => undefined);
     }
 
     // Read before the stand-in field takes focus and the selection.
@@ -316,7 +303,7 @@ export class Find extends Module {
     document.body.appendChild(pending.field);
     pending.field.focus({ preventScroll: true });
 
-    return loadKit().then((loaded) => {
+    return kit.load().then((loaded) => {
       pending.loaded = loaded;
       this.adopt(pending);
     }, (error: unknown) => {

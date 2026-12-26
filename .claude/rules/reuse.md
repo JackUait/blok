@@ -67,6 +67,7 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | A layout read or a scroll that waits until the page is laid out for the paint | `src/components/utils/before-paint.ts`, `restoreScrollBeforePaint` in `reveal-block.ts` |
 | Work that can wait for an idle page, in small parts | `src/components/utils/slices.ts` |
 | Run once for many calls in one frame | `src/components/utils/once-per-frame.ts` |
+| Code or data downloaded when first needed | `src/components/utils/on-demand.ts` |
 | Change a long list, or find its smallest or largest number | `src/shared/large-arrays.ts` |
 | Scroll while the pointer is held near an edge | `AutoScroll` in `src/components/modules/drag/utils/AutoScroll.ts`; where the band starts: `visibleBand` |
 | Find an equal value among many | `equalityKey` in `src/components/utils/object.ts` |

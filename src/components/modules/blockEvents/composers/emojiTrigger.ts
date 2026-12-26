@@ -6,6 +6,7 @@ import { loadEmojiData } from '../../../utils/emoji/emoji-data';
 import { isExactShortcodeMatch, searchEmojisRanked } from '../../../utils/emoji/emoji-search-ranked';
 import type { EmojiTriggerSpan } from '../../../utils/emoji/emoji-trigger-span';
 import { resolveEmojiTriggerSpan } from '../../../utils/emoji/emoji-trigger-span';
+import { onDemand } from '../../../utils/on-demand';
 import { ScrollLocker } from '../../../utils/scroll-locker';
 import { isTextLikeBlock } from '../utils/text-like-block';
 
@@ -116,18 +117,11 @@ function rectAtOffset(container: HTMLElement, offset: number): DOMRect | undefin
   return range.getBoundingClientRect();
 }
 
-const pickerLoad: { pending: Promise<typeof EmojiPicker | null> | null } = { pending: null };
+const pickerCode = /* @__PURE__ */ onDemand((): Promise<typeof EmojiPicker> =>
+  import('../../../../tools/callout/emoji-picker').then(({ EmojiPicker: Picker }) => Picker));
 
-/** The picker class, or null when its chunk fails to load. One shared load; a failed one is dropped so the next ":" tries again. */
-const loadPicker = (): Promise<typeof EmojiPicker | null> => {
-  pickerLoad.pending ??= import('../../../../tools/callout/emoji-picker').then(({ EmojiPicker: Picker }) => Picker, () => {
-    pickerLoad.pending = null;
-
-    return null;
-  });
-
-  return pickerLoad.pending;
-};
+/** The picker class, or null when its chunk fails to load. */
+const loadPicker = (): Promise<typeof EmojiPicker | null> => pickerCode.load().catch(() => null);
 
 /**
  * Detects a ":query" span at the caret in a text-like block and opens a

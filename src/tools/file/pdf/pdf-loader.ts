@@ -1,23 +1,17 @@
 import type * as PdfJsModule from 'pdfjs-dist/legacy/build/pdf.mjs';
 
+import { onDemand } from '../../../components/utils/on-demand';
+
 export type PdfJs = typeof PdfJsModule;
 
-const state: { pending: Promise<PdfJs> | null } = { pending: null };
+const pdfJs = /* @__PURE__ */ onDemand((): Promise<PdfJs> =>
+  import('./pdf-runtime').then((runtime) => runtime.boot()));
 
 /**
  * pdf.js and its worker load only when a PDF opens, so an editor that never
  * previews one pays nothing. A failed download is retried by the next open.
  */
-export const loadPdfJs = (): Promise<PdfJs> => {
-  state.pending ??= import('./pdf-runtime')
-    .then((runtime) => runtime.boot())
-    .catch((error: unknown) => {
-      state.pending = null;
-      throw error;
-    });
-
-  return state.pending;
-};
+export const loadPdfJs = (): Promise<PdfJs> => pdfJs.load();
 
 /** The 8-byte header of an empty wasm module. */
 const EMPTY_WASM = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]);

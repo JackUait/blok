@@ -1,3 +1,4 @@
+import { onDemand } from '../../components/utils/on-demand';
 import type { DatabaseIcon, DatabaseRowData, DatabaseStarterId, DatabaseViewConfig, PropertyDefinition, PropertyType, ViewType } from './types';
 
 /**
@@ -634,14 +635,8 @@ export const hiddenPropertyCount = (made: StarterBuild, first = made.views[0]): 
 /** Builds one template's schema, views, rows and row bodies. */
 export type StarterBuilder = (id: StarterId, options: StarterBuildOptions) => StarterBuild;
 
-const builderLoad: { pending: Promise<StarterBuilder> | null } = { pending: null };
+const builder = /* @__PURE__ */ onDemand((): Promise<StarterBuilder> =>
+  import('./database-starter-build').then((module) => module.createStarterBuilder(DATABASE_STARTERS)));
 
-/** The template builder. A failed download is tried again by the next call. */
-export const loadStarterBuilder = (): Promise<StarterBuilder> => {
-  builderLoad.pending ??= import('./database-starter-build').then((module) => module.createStarterBuilder(DATABASE_STARTERS), (error: unknown) => {
-    builderLoad.pending = null;
-    throw error;
-  });
-
-  return builderLoad.pending;
-};
+/** The template builder. */
+export const loadStarterBuilder = (): Promise<StarterBuilder> => builder.load();

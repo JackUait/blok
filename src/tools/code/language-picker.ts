@@ -2,6 +2,7 @@ import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { PopoverItemType } from '@/types/utils/popover/popover-item-type';
 import { IconCheck20 } from '../../components/icons';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
+import { onDemand } from '../../components/utils/on-demand';
 import type { LanguageLogo } from './language-logos';
 import type { DrawnLogo } from './language-logos-own';
 import type { PageTheme } from './page-theme';
@@ -124,26 +125,17 @@ const legibleOn = (hex: string, theme: PageTheme, share = 0): string => {
 };
 
 /** Logos load on first use; the picker shows mono marks until they arrive. */
-const logosState: {
-  promise: Promise<LogoMap> | null;
-  loaded: LogoMap | null;
-} = { promise: null, loaded: null };
+const languageLogos = /* @__PURE__ */ onDemand(async (): Promise<LogoMap> => {
+  const [vendored, own] = await Promise.all([import('./language-logos'), import('./language-logos-own')]);
 
-export function loadLanguageLogos(): Promise<LogoMap> {
-  logosState.promise ??= Promise.all([import('./language-logos'), import('./language-logos-own')]).then(([vendored, own]) => {
-    const logos: LogoMap = { ...vendored.LANGUAGE_LOGOS, ...own.OWN_LANGUAGE_LOGOS };
+  return { ...vendored.LANGUAGE_LOGOS, ...own.OWN_LANGUAGE_LOGOS };
+});
 
-    logosState.loaded = logos;
-
-    return logos;
-  });
-
-  return logosState.promise;
-}
+export const loadLanguageLogos = (): Promise<LogoMap> => languageLogos.load();
 
 /** The logos if they have already loaded, else null. */
 export function loadedLanguageLogos(): LogoMap | null {
-  return logosState.loaded;
+  return languageLogos.loaded;
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';

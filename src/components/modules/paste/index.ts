@@ -9,6 +9,7 @@ import { isSelfPlacedParent } from '../blockManager/new-block-placement';
 import { recordPasteHandling } from '../../utils/paste-continuation';
 import { log } from '../../utils/logger';
 import { waitAtMost } from '../../utils/lazy-styles';
+import { onDemand } from '../../utils/on-demand';
 import { rangeAtTextOffsets, textOffsetOf } from '../../utils/caret/selection';
 import { DropParentTint, nestedToggleHalo } from '../drag/utils/DropParentTint';
 import { ancestorLevel } from '../drag/utils/nestLevel';
@@ -97,8 +98,16 @@ export class Paste extends Module {
   public readonly MIME_TYPE = BLOK_MIME_TYPE;
 
   private toolRegistry!: ToolRegistry;
-  private engineLoad: Promise<PasteEngine> | null = null;
-  private engineLoaded = false;
+  private readonly engineCode = onDemand(async (): Promise<PasteEngine> => {
+    const { PasteEngine: Engine } = await import('./engine');
+    const engine = new Engine(this.Blok, this.config, this.toolRegistry);
+
+    if (this.isDestroyed) {
+      engine.destroy();
+    }
+
+    return engine;
+  });
   /** Pastes made before the pipeline loaded, run one at a time in order. Null when none wait. */
   private firstPastes: Promise<void> | null = null;
 
@@ -126,7 +135,7 @@ export class Paste extends Module {
    * Closes the link paste menu if it is still open.
    */
   public destroy(): void {
-    this.engineLoad?.then(engine => engine.destroy(), () => undefined);
+    this.engineCode.loaded?.destroy();
   }
 
   /**
@@ -178,34 +187,14 @@ export class Paste extends Module {
    * a clipboard once its event is over, and the pipeline may still be loading.
    * @param trustPageIds - only for markup the editor's own code hands in, never a clipboard
    */
-  public async processDataTransfer(dataTransfer: DataTransfer, pasteTarget?: Element, loadedAtEvent = this.engineLoaded, trustPageIds = false): Promise<void> {
+  public async processDataTransfer(dataTransfer: DataTransfer, pasteTarget?: Element, loadedAtEvent = this.engineCode.loaded !== null, trustPageIds = false): Promise<void> {
     const snapshot = snapshotOf(dataTransfer);
 
     await this.withEngine(snapshot, false, loadedAtEvent, engine => engine.processDataTransfer(snapshot, pasteTarget, trustPageIds));
   }
 
-  /** The paste pipeline. One shared load; a failed one is dropped so the next paste tries again. */
   private engine(): Promise<PasteEngine> {
-    if (this.engineLoad !== null) {
-      return this.engineLoad;
-    }
-
-    const load = import('./engine').then(({ PasteEngine: Engine }) => {
-      const engine = new Engine(this.Blok, this.config, this.toolRegistry);
-
-      this.engineLoaded = true;
-
-      return engine;
-    });
-
-    this.engineLoad = load;
-    load.catch(() => {
-      if (this.engineLoad === load) {
-        this.engineLoad = null;
-      }
-    });
-
-    return load;
+    return this.engineCode.load();
   }
 
   /**
@@ -766,7 +755,7 @@ export class Paste extends Module {
       } else {
         const snapshot = snapshotOf(event.dataTransfer);
 
-        await this.withEngine(snapshot, false, this.engineLoaded, engine => engine.processDataTransfer(snapshot, dropTarget, false, placement));
+        await this.withEngine(snapshot, false, this.engineCode.loaded !== null, engine => engine.processDataTransfer(snapshot, dropTarget, false, placement));
       }
       this.selectDropped(BlockManager.blocks.filter(block => !before.has(block.id)));
     }
@@ -838,7 +827,7 @@ export class Paste extends Module {
 
     // Read now: the awaits below can outlive the event, and the browser empties its clipboard then.
     const clipboard = event.clipboardData ? snapshotOf(event.clipboardData) : null;
-    const loadedAtEvent = this.engineLoaded;
+    const loadedAtEvent = this.engineCode.loaded !== null;
     const { BlockManager, BlockEvents, BlockSelection, CrossBlockSelection, Toolbar } = this.Blok;
 
     // Before the first await: a native paste into the focused block must not run as well.

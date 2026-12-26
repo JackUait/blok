@@ -12,7 +12,7 @@ import type { Block } from '../../block';
 import { modificationsObserverBatchTimeout } from '../../constants';
 import { DATA_ATTR } from '../../constants/data-attributes';
 import { logLabeled } from '../../utils';
-import { indexIn, orderStamp } from '../../utils/block-structure';
+import { childrenIn, indexIn, orderStamp } from '../../utils/block-structure';
 import { acceptsChildren, isChildToolAllowed } from '../../utils/child-tools';
 import { moveElementAfter, moveElementBefore } from '../../utils/html';
 import { longestRun } from '../../utils/longest-run';
@@ -20,7 +20,7 @@ import { composeOldShapeData, holdsWordsOfOthers } from '../../utils/old-shape';
 import { equals } from '../../utils/object';
 import { pageSelection } from '../../utils/page-selection';
 import { sanitizeBlocks, stripUnsafeUrlsDeep } from '../../utils/sanitizer';
-import { dfsOrder, flatIndexForPlacement, subtreeEnd, type TreePlacement } from '../../utils/tree-order';
+import { dfsOrder, flatIndexForPlacement, isRunInPlace, subtreeEnd, type TreePlacement } from '../../utils/tree-order';
 import type { YjsManager } from '../yjs';
 import type { BlockChangeEvent, BlockReplayCapture, TransactionOrigin } from '../yjs/types';
 
@@ -133,6 +133,9 @@ export interface SyncHandlers {
    */
   resyncBlockData: (block: Block, options?: { untracked?: boolean; heldUserEdit?: boolean; normalize?: 'all'; derivedFrom?: readonly string[] }) => void;
 }
+
+/** Up to this many moved blocks are checked one by one; past it, one read of the whole order costs less. */
+const FEW_MOVED = 64;
 
 /**
  * BlockYjsSync handles synchronization between DOM blocks and Yjs document
@@ -1231,18 +1234,14 @@ export class BlockYjsSync {
    * @param parentId - the parent whose children just took a replay reparent
    */
   private reconcileHolderOrderForParent(parentId: string | null): void {
-    const siblings = this.groupByParent().get(parentId);
-
-    if (siblings !== undefined) {
-      this.reconcileSiblingOrder(siblings);
-    }
+    this.reconcileSiblingOrder(childrenIn(this.repository.blocks, parentId));
   }
 
   /**
    * Re-assert document order within a single group of true DOM siblings,
    * moving any holder that drifted back after its array-order predecessor.
    */
-  private reconcileSiblingOrder(siblings: Block[]): void {
+  private reconcileSiblingOrder(siblings: readonly Block[]): void {
     siblings.slice(1).forEach((block, index) => {
       const prevHolder = siblings[index].holder;
       const currHolder = block.holder;
@@ -1352,13 +1351,10 @@ export class BlockYjsSync {
       return false;
     }
 
-    const oldParent = block.parentId === null ? undefined : this.repository.getBlockById(block.parentId);
-    const siblings = oldParent === undefined
-      ? this.repository.blocks.filter(candidate => candidate.parentId === null)
-      : oldParent.contentIds.map(id => this.repository.getBlockById(id));
+    const siblings = childrenIn(this.repository.blocks, block.parentId);
     const docParentOf = (id: string): unknown => this.dependencies.YjsManager.getBlockById(id)?.get('parentId') ?? null;
-    const goesAlong = (candidate: Block | undefined): candidate is Block => candidate !== undefined
-      && this.pendingMovedBlockIds.has(candidate.id) && docParentOf(candidate.id) === parentId;
+    const goesAlong = (candidate: Block): boolean =>
+      this.pendingMovedBlockIds.has(candidate.id) && docParentOf(candidate.id) === parentId;
     const at = siblings.indexOf(block);
     const before = siblings.slice(0, at).reverse().findIndex(candidate => !goesAlong(candidate));
     const after = siblings.slice(at).findIndex(candidate => !goesAlong(candidate));
@@ -2843,7 +2839,7 @@ export class BlockYjsSync {
       movedIntoParents.forEach((parentId) => this.reconcileParentChildOrderFromDoc(parentId));
     });
 
-    const reordered = this.syncBlockOrderFromYjs();
+    const reordered = this.isEachInDocPlace(movedIds) ? [] : this.syncBlockOrderFromYjs();
 
     // Holder moves must not echo back to Yjs as fresh local writes, which
     // would pollute the undo/redo stacks — same window the batch reconcile
@@ -2853,6 +2849,29 @@ export class BlockYjsSync {
       // parent's sibling order against the (now correct) array, exactly
       // as the batch reconcile does for a captured reparent.
       new Set([...movedIntoParents, ...reordered]).forEach((parentId) => this.reconcileHolderOrderForParent(parentId));
+    });
+  }
+
+  /**
+   * Whether a few moved blocks already sit where the doc puts them. The others
+   * kept their order, so then all of it is right, and nobody has to read it.
+   * @param movedIds - the blocks a replay moved in the doc
+   */
+  private isEachInDocPlace(movedIds: readonly string[]): boolean {
+    const { blocks } = this.repository;
+    const tree = { blocks, getById: (id: string) => this.repository.getBlockById(id) };
+
+    return movedIds.length <= FEW_MOVED && movedIds.every((id) => {
+      const block = this.repository.getBlockById(id);
+      const placement = this.dependencies.YjsManager.getBlockPlacement(id);
+
+      if (block === undefined || placement === null || block.parentId !== placement.parentId || isSelfPlacedParent(block, tree.getById)) {
+        return false;
+      }
+
+      const index = indexIn(blocks, block);
+
+      return isRunInPlace(tree, index, subtreeEnd(tree, index) - index, placement);
     });
   }
 

@@ -949,7 +949,10 @@ export class BlockHierarchy {
 
     this.blocksStore?.mount(last, this.repository.getBlockIndex(last), slot);
     mounts.slice(0, -1).reduceRight((after, block) => {
-      moveElementBefore(block.holder, after.holder);
+      // Moving a holder to where it is still makes the browser style all of it again.
+      if (block.holder.nextSibling !== after.holder) {
+        moveElementBefore(block.holder, after.holder);
+      }
 
       return block;
     }, last);

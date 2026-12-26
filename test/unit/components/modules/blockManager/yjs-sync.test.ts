@@ -89,6 +89,7 @@ const createMockYjsManager = (): YjsManager => {
     orderedIds: vi.fn((): string[] =>
       toJSON().map((block) => block.id).filter((id): id is string => typeof id === 'string')),
     getBlockById: vi.fn(() => undefined),
+    getBlockPlacement: vi.fn(() => null),
     onBlocksChanged: vi.fn(() => vi.fn()),
     fromJSON: vi.fn(),
     yMapToObject: vi.fn((yMap: YMap<unknown>) => {

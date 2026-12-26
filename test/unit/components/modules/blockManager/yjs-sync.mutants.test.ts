@@ -192,6 +192,7 @@ const createDocHarness = (): DocHarness => {
     addBlockAt,
     transactWithoutCapture,
     orderedIds,
+    getBlockPlacement: vi.fn(() => null),
     onBlocksChanged: vi.fn(() => vi.fn()),
     yMapToObject: vi.fn((map: YMap<unknown>): Record<string, unknown> => map.toJSON()),
     transact: vi.fn((fn: () => void) => fn()),

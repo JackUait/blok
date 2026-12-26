@@ -147,6 +147,51 @@ describe('turning a block that takes, frees or keeps many blocks', () => {
     });
   }
 
+  /** Times a block of the section is put into the page while `action` runs. */
+  const putsOf = async (root: HTMLElement, action: () => void): Promise<number> => {
+    const puts: Node[] = [];
+    const note = (records: MutationRecord[]): void => records.forEach(({ addedNodes }) =>
+      puts.push(...[...addedNodes].filter(node => node instanceof HTMLElement && node.dataset.blokId?.startsWith('s') === true)));
+    const observer = new MutationObserver(note);
+
+    observer.observe(root, { childList: true, subtree: true });
+    action();
+    await settle();
+    note(observer.takeRecords());
+    observer.disconnect();
+
+    return puts.length;
+  };
+
+  it('undo and redo of a heading that takes its section put each block into the page once', async () => {
+    const ids = Array.from({ length: 30 }, (_, at) => `s${at}`);
+    const booted = await boot([heading('h'), ...ids.map(id => P(id, id))]);
+
+    await convert(booted, ['header', { level: 2, isToggleable: true }]);
+    await settle();
+    booted.editor.module.yjsManager.stopCapturing();
+
+    // The last one finds the place for the others, so it can move once more.
+    expect(await putsOf(booted.root, () => booted.editor.history.undo())).toBeLessThanOrEqual(ids.length + 1);
+    expect(await putsOf(booted.root, () => booted.editor.history.redo())).toBeLessThanOrEqual(ids.length + 1);
+  });
+
+  it('undo and redo of a short section do not read the order of the whole document', async () => {
+    const booted = await boot([heading('h'), P('s0', 's0'), P('s1', 's1'), heading('stop'), P('z', 'z')]);
+
+    await convert(booted, ['header', { level: 2, isToggleable: true }]);
+    await settle();
+    booted.editor.module.yjsManager.stopCapturing();
+
+    const reads = vi.spyOn(DocumentStore.prototype, 'orderedIds');
+
+    booted.editor.history.undo();
+    await settle();
+    booted.editor.history.redo();
+    await settle();
+    expect(reads).not.toHaveBeenCalled();
+  });
+
   /** Holders that look for their place, and document writes, for a turn-into, its undo and its redo with `count` blocks in the section. */
   const costOf = async (count: number, open: (ids: string[]) => OutputBlockData, to: Case['to']): Promise<Record<string, number>> => {
     const ids = Array.from({ length: count }, (_, at) => `s${at}`);

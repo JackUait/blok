@@ -3,13 +3,14 @@ import type { ToolbarBlockSettingsOptions } from '../../../../types/api';
 import type { BlockTuneRenderContext } from '../../../../types/block-tunes/block-tune';
 import type { UserInfo } from '../../../../types/configs/user-info';
 import { Module } from '../../__module';
+import type { ModuleConfig } from '../../../types-internal/module-config';
 import type { Block } from '../../block';
 import { BlockAPI } from '../../block/api';
 import { Dom as $ } from '../../dom';
 import { BlockSettingsClosed, BlockSettingsOpened, BlokMobileLayoutToggled } from '../../events';
 import { Flipper } from '../../flipper';
 import { IconColumns20, IconCopy20, IconDotsHorizontal20, IconLink20, IconMoveTo20, IconReplace20, IconTrash20 } from '../../icons';
-import { resolveColumnWrapRoots, wrapBlocksInColumns } from '../../../tools/column-drop';
+import { columnsToolFor, resolveColumnWrapRoots, turnIntoColumns, wrapBlocksInColumns } from '../../../tools/column-drop';
 import { SelectionUtils } from '../../selection/index';
 import type { BlockToolAdapter } from '../../tools/block';
 import { isMobileScreen, keyCodes } from '../../utils';
@@ -34,10 +35,13 @@ import { deleteWithTrashToast, showTrashToast } from '../../utils/trash-toast';
 import { askBeforeDelete } from '../../utils/delete-confirm';
 import { assertCanMoveAll, type BlockTree } from '../api/block-placement';
 import { PagePicker } from '../../../tools/page/page-picker';
+import { pageToolFor, turnIntoPage } from '../../../tools/page/turn-into-page';
 import { filterMoveTargets, hasMoveTarget, listMoveTargets } from './move-to';
 import { copyBlockLinks } from '../../block-tunes/block-tune-copy-link';
 import { layoutFirstGroups, takesBlockColor, titleEntryFor } from './block-menu-frame';
 import { buildBlockColorTunes } from '../../shared/block-color';
+import { createColorPicker } from '../../shared/color-picker';
+import { provideColorPicker } from '../../shared/provided-color-picker';
 
 import type { PopoverParams } from '@/types/utils/popover/popover';
 import { DATA_ATTR } from '../../constants';
@@ -203,6 +207,12 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
 
   /** Stops watching for clicks inside the open menu. */
   private stopClickWatch: () => void = () => undefined;
+
+  /** Here, not in open(): the toolbar reads a block's tunes on the first hover. */
+  constructor(options: ModuleConfig) {
+    super(options);
+    provideColorPicker(createColorPicker);
+  }
 
   /**
    * Panel with block settings with 2 sections:
@@ -795,14 +805,41 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
       : getConvertibleToolsForBlock(new BlockAPI(currentBlock, this.Blok.API), cellTools, { keepCurrentVariant: true }));
     const convertibleTools = everyRootTurns ? await findConvertibleTools() : [];
 
+    const pageTool = hasMultipleBlocksSelected ? null : pageToolFor(this.Blok.API.methods, allBlockTools, currentBlock.id);
+
+    // Only where Turn into has other rows: a picture has none.
+    const columnsTool = hasMultipleBlocksSelected || convertibleTools.length === 0
+      ? null
+      : columnsToolFor(this.Blok.API.methods, allBlockTools, currentBlock.id);
+
     const convertToItems = buildConvertMenuItems(
-      buildConvertMenuEntries(convertibleTools, this.Blok.I18n),
+      buildConvertMenuEntries(columnsTool === null ? convertibleTools : [...convertibleTools, columnsTool], this.Blok.I18n, pageTool),
       async (entry) => {
         const { Caret, Toolbar } = this.Blok;
 
         // Several blocks: the check is only the first block's kind, so the rest still turn.
         if (entry.isCurrent && !hasMultipleBlocksSelected) {
           Toolbar.close();
+
+          return;
+        }
+
+        if (pageTool !== null && entry.toolName === pageTool.name) {
+          const turned = await runConvert(this.Blok.API.methods, () => turnIntoPage(this.Blok.API.methods, pageTool, currentBlock.id));
+
+          Toolbar.close();
+          if (turned === true) {
+            announceConversion(this.Blok.I18n, pageTool, {});
+          }
+
+          return;
+        }
+
+        if (columnsTool !== null && entry.toolName === columnsTool.name) {
+          turnIntoColumns(this.Blok.API.methods, currentBlock.id, Number(entry.data?.columnCount));
+          Toolbar.close();
+          this.selectResult([currentBlock]);
+          announceConversion(this.Blok.I18n, columnsTool, entry.data ?? {});
 
           return;
         }

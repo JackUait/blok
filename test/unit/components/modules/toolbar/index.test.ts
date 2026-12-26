@@ -86,6 +86,8 @@ vi.mock('../../../../../src/components/ui/toolbox', () => {
   class Toolbox {
     private handlers = new Map<string, () => void>();
 
+    constructor(public readonly options: Record<string, unknown> = {}) {}
+
     public on(event: string, cb: () => void): void {
       this.handlers.set(event, cb);
     }
@@ -1800,6 +1802,23 @@ describe('Plus button interactions', () => {
 
       expect((blok.Caret.setToBlock as Mock)).toHaveBeenCalledWith(block, 'end');
     });
+  });
+
+  it.each<{ recentBlocks?: boolean | { storageKey: string }; key: string | null }>([
+    { recentBlocks: undefined, key: 'blok-recent-blocks' },
+    { recentBlocks: false, key: null },
+    { recentBlocks: { storageKey: 'host:person-1' }, key: 'host:person-1' },
+  ])('hands recentBlocks $recentBlocks to the insert menu', ({ recentBlocks, key }) => {
+    const blok = getBlok() as unknown as { API: unknown; Tools: unknown; I18n: unknown };
+
+    blok.API = { methods: {} };
+    blok.Tools = { blockTools: new Map() };
+    blok.I18n = { t: (name: string): string => name };
+    (toolbar as unknown as { config: { recentBlocks?: unknown } }).config.recentBlocks = recentBlocks;
+
+    (toolbar as unknown as { makeToolbox: () => Element }).makeToolbox();
+
+    expect((toolbar as unknown as { toolboxInstance: { options: Record<string, unknown> } }).toolboxInstance.options.recentsKey).toBe(key);
   });
 
   describe('menu-button aria-expanded wiring', () => {

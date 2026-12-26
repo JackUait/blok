@@ -159,6 +159,14 @@ const turnIntoHeading = async (page: Page, level: number): Promise<void> => {
   await page.locator(NESTED_POPOVER_SELECTOR).getByRole('menuitem', { name: `Heading ${level}`, exact: true }).click();
 };
 
+/** Levels 5 and 6 are not in the "Turn into" list: only the search of the block menu finds them. */
+const searchHeading = async (page: Page, level: number): Promise<void> => {
+  const menu = page.getByTestId('block-tunes-popover');
+
+  await menu.getByRole('combobox').fill(`Heading ${level}`);
+  await menu.getByRole('menuitem', { name: `Heading ${level}`, exact: true }).click();
+};
+
 const openBlockTunesViaShortcut = async (page: Page): Promise<void> => {
   await focusHeaderBlock(page);
   await page.keyboard.press(`${MODIFIER_KEY}+/`);
@@ -296,7 +304,7 @@ test.describe('header Tool', () => {
       });
       await openBlockTunesViaToolbar(page);
 
-      await turnIntoHeading(page, 5);
+      await searchHeading(page, 5);
 
       const header = page.getByRole('heading', { level: 5, name: 'Test Header' });
 
@@ -310,7 +318,7 @@ test.describe('header Tool', () => {
       });
       await openBlockTunesViaToolbar(page);
 
-      await turnIntoHeading(page, 6);
+      await searchHeading(page, 6);
 
       const header = page.getByRole('heading', { level: 6, name: 'Test Header' });
 

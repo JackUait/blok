@@ -49,13 +49,14 @@ describe('InlineShortcutManager', () => {
         currentBlock: undefined,
         getBlockByChildNode: vi.fn(() => undefined),
       },
+      BlockSelection: { anyBlockSelected: false },
       I18n: {
         t: vi.fn((key: string) => key),
       },
     } as unknown as BlokModules;
 
     const getBlok = () => mockBlok;
-    shortcutManager = new InlineShortcutManager(getBlok, onShortcutPressedCallback);
+    shortcutManager = new InlineShortcutManager(getBlok, onShortcutPressedCallback, () => false, () => false);
 
     // Setup window setTimeout for scheduling
     if (typeof window === 'undefined') {
@@ -235,6 +236,20 @@ describe('InlineShortcutManager', () => {
   });
 
   describe('shortcut handler', () => {
+    beforeEach(() => {
+      const editor = document.createElement('div');
+
+      editor.setAttribute('data-blok-editor', '');
+      editor.textContent = 'Text';
+      document.body.append(editor);
+      window.getSelection()?.setPosition(editor.firstChild, 0);
+    });
+
+    afterEach(() => {
+      window.getSelection()?.removeAllRanges();
+      document.body.replaceChildren();
+    });
+
     it('should call onShortcutPressed when shortcut is triggered', () => {
       const boldAdapter = createMockInlineToolAdapter('bold', { shortcut: 'CMD+B' });
       mockBlok.Tools.inlineTools.set('bold', boldAdapter);

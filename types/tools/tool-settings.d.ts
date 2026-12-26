@@ -95,6 +95,13 @@ export interface ToolboxConfigEntry {
   section?: ToolboxSection;
 
   /**
+   * Leaves this entry out of the plain list; typing in the menu still finds it.
+   * For rarer variants, such as heading levels 5 and 6. Ignored for a level
+   * the host names in its `levels` config.
+   */
+  searchOnly?: boolean;
+
+  /**
    * Card shown beside this entry while it is hovered or keyboard-focused in
    * the toolbox: a small drawing of the block and a one-line caption.
    * Entries without it show no card.

@@ -18,6 +18,13 @@ describe('buildCalloutDOM', () => {
     expect(result).not.toHaveProperty('dragZone');
   });
 
+  it('is no stop for Tab while it has no icon, so has no width', async () => {
+    const { buildCalloutDOM } = await import('../../../../src/tools/callout/dom-builder');
+
+    expect(buildCalloutDOM({ emoji: '', readOnly: false, addEmojiLabel: 'Add emoji' }).emojiButton.tabIndex).toBe(-1);
+    expect(buildCalloutDOM({ emoji: '💡', readOnly: false, addEmojiLabel: 'Add emoji' }).emojiButton.tabIndex).toBe(0);
+  });
+
   it('drags the callout from a press on its card padding, as Notion', async () => {
     const { buildCalloutDOM } = await import('../../../../src/tools/callout/dom-builder');
     const { wrapper } = buildCalloutDOM({ emoji: '💡', readOnly: false, addEmojiLabel: 'Add emoji' });

@@ -14,6 +14,9 @@
   --blok-menu-label: calc(var(--blok-menu-edge) + var(--blok-menu-icon-box) + var(--blok-menu-icon-gap));
   --blok-menu-row: 28px;
   --blok-menu-row-gap: 1px;
+  /* The insert ("/") menu's own row and greatest height, for a host that wants them roomier. */
+  --blok-insert-menu-row: 28px;
+  --blok-insert-menu-max-height: 400px;
   --blok-menu-line-clear: 4px;
   --blok-menu-field: 28px;
   /* Plus the field's 1px border: the text starts 6px inside the box. */
@@ -117,7 +120,7 @@
 }
 
 /* The cursor fill shows on open; the ring waits for a navigation key
-   (data-blok-keyboard-navigated, stamped by PopoverDesktop.onFlip).
+   (data-blok-keyboard-navigated, stamped by both popovers on a flip).
    The item attribute sits in :not(:not()) so a modality switch restyles only
    the focused row, not every row. */
 :root:not([data-blok-modality="pointer"]) [data-blok-keyboard-navigated] [data-blok-focused='true']:not(:not([data-blok-popover-item])) {
@@ -132,6 +135,18 @@
   }
 }
 
+/* Opened only: a closed card is folded to no height by its own class. */
+[data-blok-popover][data-blok-testid='toolbox-popover'] {
+  @media (min-width: 651px) {
+    --blok-menu-row: var(--blok-insert-menu-row);
+  }
+}
+[data-blok-testid='toolbox-popover'][data-blok-popover-opened='true'] > [data-blok-popover-container] {
+  @media (min-width: 651px) {
+    max-height: min(var(--blok-insert-menu-max-height), calc(100dvh - 16px));
+  }
+}
+
 /* The color picker never scrolls: its card grows to fit it, and only the window caps it. */
 [data-blok-popover-container]:has(> [data-blok-popover-items] > [data-blok-popover-item-html] > [data-blok-color-picker]) {
   max-height: calc(100dvh - 16px);
@@ -140,6 +155,13 @@
 /* The "/" menu and the tab menu name things in regular weight, like the block menu. */
 :is([data-blok-testid='toolbox-popover'], [data-blok-popover-dense]) > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item] > [data-blok-popover-item-title] {
   font-weight: 400;
+}
+
+/* The same size as in the block menu and "Turn into". A phone has one size for all its menus. */
+[data-blok-testid='toolbox-popover'] > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item] > [data-blok-popover-item-title] {
+  @media (min-width: 651px) {
+    font-size: 14px;
+  }
 }
 
 /* The block menu's quiet look: regular labels, icons in the label ink, a soft field without a glyph.

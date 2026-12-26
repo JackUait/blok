@@ -267,7 +267,7 @@ const PROPERTY_SETTINGS = {
               },
             },
             url: { type: 'string', description: 'openPage: a URL. Absent opens the row page.' },
-            name: { type: 'string', description: 'callback: what the host should do. addPage: the new page name; empty shows "Untitled".' },
+            name: { type: 'string', description: 'callback: what the host should do. addPage: the new page name; empty shows "New page".' },
           },
         },
       },

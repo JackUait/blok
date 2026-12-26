@@ -185,6 +185,23 @@ const rowAt = async (page: Page, y: number): Promise<number> => {
   }, { selector: BLOCK_WRAPPER_SELECTOR, pointerY: y, scrollerId: SCROLLER_ID });
 };
 
+/**
+ * How many rows the selection start is from the row at viewport `y`. Both are read
+ * at one moment: with the pointer in the edge band the page scrolls between two reads.
+ * In the gap between two rows, the row above counts.
+ */
+const rowsFromStartTo = async (page: Page, y: number): Promise<number> => {
+  return page.evaluate(({ selector, pointerY }) => {
+    const wrappers = Array.from(document.querySelectorAll(selector));
+    const selection = window.getSelection();
+    const start = selection !== null && selection.rangeCount > 0 ? selection.getRangeAt(0).startContainer : null;
+    const startRow = wrappers.findIndex((wrapper) => wrapper.contains(start));
+    const pointerRow = Math.max(0, wrappers.filter((wrapper) => wrapper.getBoundingClientRect().top <= pointerY).length - 1);
+
+    return startRow === -1 ? Number.POSITIVE_INFINITY : Math.abs(startRow - pointerRow);
+  }, { selector: BLOCK_WRAPPER_SELECTOR, pointerY: y });
+};
+
 /** Lets the engine's own default action on the last input run before reading. */
 const nextFrame = async (page: Page): Promise<void> => {
   await page.evaluate(() => new Promise<void>((resolve) => {
@@ -666,12 +683,11 @@ test.describe('cross-block text selection leaving the editor upward', () => {
 
     await page.mouse.move(x, 30, { steps: 6 });
 
-    const expected = await rowAt(page, 30);
     const held = await readSelectionState(page);
 
     expect(held.collapsed).toBe(false);
     expect(held.endBlock).toBe(22);
-    expect(Math.abs(held.startBlock - expected)).toBeLessThanOrEqual(1);
+    expect(await rowsFromStartTo(page, 30)).toBeLessThanOrEqual(1);
     expect(held.startBlock).toBeLessThan(18);
 
     await page.mouse.up();
@@ -683,7 +699,7 @@ test.describe('cross-block text selection leaving the editor upward', () => {
     expect(released.endBlock).toBe(22);
     // The held pointer is in the edge band, so the page scrolled on until the release.
     expect(released.startBlock).toBeLessThanOrEqual(held.startBlock);
-    expect(Math.abs(released.startBlock - await rowAt(page, 30))).toBeLessThanOrEqual(1);
+    expect(await rowsFromStartTo(page, 30)).toBeLessThanOrEqual(1);
   });
 
   test('a gutter drag on a page whose body is one viewport tall reaches the row level with the pointer', async ({ page }) => {

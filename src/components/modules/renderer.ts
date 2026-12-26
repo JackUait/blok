@@ -293,8 +293,12 @@ export class Renderer extends Module {
     this.detectedInputFormat = analysis.format;
 
     // Transform to hierarchical if config requires it
+    // Not the tables of a shared document: this render writes nothing to it, so
+    // typing in cell blocks made here is lost. The table makes and writes its own.
+    const isLeftToItsTool = (block: OutputBlockData): boolean =>
+      rendersSharedDocument && block.type === 'table';
     const hierarchicalBlocks = shouldExpandToHierarchical(dataModelConfig, analysis.format)
-      ? expandToHierarchical(sourceBlocks)
+      ? expandToHierarchical(sourceBlocks, { keep: isLeftToItsTool })
       : sourceBlocks;
 
     // After expansion: legacy paths (items[].content, toggleList.title, body.blocks)

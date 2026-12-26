@@ -167,6 +167,8 @@ export interface ExpandOptions {
   generateId?: () => string;
   warn?: (blockType: string, field: string, verb: string) => void;
   rules?: LegacyGrammarEntry[];
+  /** Blocks of the given list that stay in their old shape. */
+  keep?: (block: OutputBlockData) => boolean;
 }
 
 /** Inline marks plus the block tags parseCellContentToBlocks reads. */
@@ -182,6 +184,17 @@ export const LEGACY_CELL_SANITIZE = {
 const parseLegacyCell = (html: string): ReturnType<typeof parseCellContentToBlocks> =>
   parseCellContentToBlocks(clean(html, LEGACY_CELL_SANITIZE));
 
+const keepRule = (kept: Set<OutputBlockData>): LegacyGrammarEntry => ({
+  legacyType: '',
+  targetType: '',
+  cardinality: '1:1',
+  contributesNesting: false,
+  lossyFields: [],
+  docNote: '',
+  detect: (block) => kept.has(block),
+  expand: (block) => [{ ...block }],
+});
+
 /**
  * Expand legacy nested format to hierarchical flat-with-references format
  * @param blocks - array of blocks potentially containing nested structures
@@ -192,10 +205,13 @@ export const expandToHierarchical = (
   blocks: OutputBlockData[],
   options: ExpandOptions = {}
 ): OutputBlockData[] => {
+  // A set, not the test itself: the rules also run on the blocks inside a body.
+  const kept = new Set(options.keep === undefined ? [] : blocks.filter(options.keep));
+
   return expandLegacyBlocks(blocks, {
     generateId: options.generateId ?? generateBlockId,
     warn: options.warn ?? createMigrationWarn(),
-    rules: options.rules,
+    rules: kept.size === 0 ? options.rules : [keepRule(kept), ...(options.rules ?? [])],
     // Needs a DOM; a Node caller keeps the one-paragraph-per-cell fallback.
     parseCellContent: typeof document === 'undefined' ? undefined : parseLegacyCell,
   });

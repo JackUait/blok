@@ -11,6 +11,7 @@ import { BlockHovered } from '../../events/BlockHovered';
 import { BlockSettingsClosed } from '../../events/BlockSettingsClosed';
 import { BlockSettingsOpened } from '../../events/BlockSettingsOpened';
 import { Toolbox, ToolboxEvent } from '../../ui/toolbox';
+import { recentsKeyOf } from '../../ui/toolbox-recents';
 import { getUserOS, isMobileScreen, log } from '../../utils';
 import { getElementDirection } from '../../utils/direction';
 import { isHiddenInTree } from '../blockManager/new-block-placement';
@@ -1762,6 +1763,7 @@ export class Toolbar extends Module<ToolbarNodes> {
         }
       },
       holdStep: () => this.Blok.YjsManager.holdStep(),
+      recentsKey: recentsKeyOf(this.config.recentBlocks),
     });
 
     this.toolboxInstance.on(ToolboxEvent.Opened, () => {

@@ -29,6 +29,7 @@ export const CORE_DEFAULTS = {
   theme: 'auto',
   contrast: 'auto',
   width: 'narrow',
+  placeholder: undefined,
 } as const satisfies Partial<UseBlokConfig>;
 
 export type ResettableOption = keyof typeof CORE_DEFAULTS;

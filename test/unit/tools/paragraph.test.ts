@@ -3,6 +3,7 @@ import { Paragraph, type ParagraphConfig, type ParagraphData } from '../../../sr
 import type { API, BlockToolConstructorOptions, PasteEvent } from '../../../types';
 import { PLACEHOLDER_FOCUS_ONLY_CLASSES } from '../../../src/components/utils/placeholder';
 import { sanitizeBlocks } from '../../../src/components/utils/sanitizer';
+import '../helpers/editor-color-picker';
 
 const createMockAPI = (): API => ({
   styles: {

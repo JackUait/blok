@@ -355,6 +355,7 @@ describe('ApiSection', () => {
       ['react', '@bloklabs/react'],
       ['vue', '@bloklabs/vue'],
       ['svelte', '@bloklabs/svelte'],
+      ['solid', '@bloklabs/solid'],
       ['angular', '@bloklabs/angular'],
     ])('install command includes the %s adapter package', (framework, adapterPackage) => {
       localStorage.setItem('blok-docs-framework', framework);
@@ -379,6 +380,26 @@ describe('ApiSection', () => {
       localStorage.setItem('blok-docs-framework', 'svelte');
       render(<Providers><ApiSection section={mockQuickStartSection} /></Providers>);
       expect(codes().join('\n')).toContain('@bloklabs/svelte');
+    });
+
+    it('shows the Solid adapter setup when Solid is selected', () => {
+      localStorage.setItem('blok-docs-framework', 'solid');
+      render(<Providers><ApiSection section={mockQuickStartSection} /></Providers>);
+      expect(codes().join('\n')).toContain('@bloklabs/solid');
+    });
+
+    it('names the Solid 1.9 entry in the install step, for Solid only', () => {
+      localStorage.setItem('blok-docs-framework', 'solid');
+      const { unmount } = render(<Providers><ApiSection section={mockQuickStartSection} /></Providers>);
+      const note = screen.getByTestId('quick-start-solid-versions');
+      expect(note).toHaveTextContent('@bloklabs/solid is for Solid 2.');
+      expect(note).toHaveTextContent('@bloklabs/solid/solid1');
+      expect(note).toHaveTextContent('SolidStart');
+      unmount();
+
+      localStorage.setItem('blok-docs-framework', 'svelte');
+      render(<Providers><ApiSection section={mockQuickStartSection} /></Providers>);
+      expect(screen.queryByTestId('quick-start-solid-versions')).toBeNull();
     });
 
     it('switches the configuration example to the selected framework', () => {
@@ -437,6 +458,12 @@ describe('ApiSection', () => {
 
     it('does not show the #editor container markup for the Svelte adapter', () => {
       localStorage.setItem('blok-docs-framework', 'svelte');
+      render(<Providers><ApiSection section={mockQuickStartSection} /></Providers>);
+      expect(codes().join('\n')).not.toContain('<div id="editor"></div>');
+    });
+
+    it('does not show the #editor container markup for the Solid adapter', () => {
+      localStorage.setItem('blok-docs-framework', 'solid');
       render(<Providers><ApiSection section={mockQuickStartSection} /></Providers>);
       expect(codes().join('\n')).not.toContain('<div id="editor"></div>');
     });

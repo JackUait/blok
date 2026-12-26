@@ -164,6 +164,40 @@ describe('ToolbarPositioner', () => {
       expect(y(true)).toBe(y(false));
     });
 
+    describe('a table on a phone', () => {
+      const place = (tableTop: number, name = 'table'): number | null => {
+        const plusButton = document.createElement('button');
+        const block = Object.create(mockBlock, { name: { value: name } }) as Block;
+
+        const cell = document.createElement('div');
+
+        cell.setAttribute('contenteditable', 'true');
+        block.pluginsContent.removeAttribute('contenteditable');
+        block.pluginsContent.replaceChildren(cell);
+        vi.spyOn(cell, 'getBoundingClientRect').mockReturnValue(new DOMRect(26, tableTop + 6, 100, 24));
+        Object.defineProperty(plusButton, 'offsetWidth', { value: 36 });
+        [block.holder, block.pluginsContent].forEach((element) => {
+          vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(16, tableTop, 358, 120));
+        });
+
+        return positioner.calculateToolbarY({ targetBlock: block, hoveredTarget: null, isMobile: true }, plusButton);
+      };
+
+      it('has the buttons right above it, clear of its own ones', () => {
+        expect(place(200)).toBe(-40);
+        expect(place(200, 'paragraph')).toBeGreaterThanOrEqual(0);
+      });
+
+      it('keeps them on the page when it starts near the top', () => {
+        expect(place(10)).toBe(-10);
+      });
+
+      it('counts the page that is scrolled away', () => {
+        vi.stubGlobal('scrollY', 300);
+        expect(place(-100)).toBe(-40);
+      });
+    });
+
     it('calculates Y position for desktop', () => {
       if (!mockNodes.plusButton) {
         throw new Error('plusButton is undefined');

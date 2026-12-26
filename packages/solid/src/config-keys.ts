@@ -1,0 +1,73 @@
+import type { CreateBlokConfig } from './types';
+
+/**
+ * Every prop `BlokEditor` sends to the editor. Any other prop goes on the
+ * container div. A host that splits props itself reads the list from here.
+ */
+export const BLOK_CONFIG_KEYS = [
+  'autofocus',
+  'defaultBlock',
+  'dataModel',
+  'placeholder',
+  'sanitizer',
+  'hideToolbar',
+  'toolbarPosition',
+  'maxHistoryLength',
+  'historyDebounceTime',
+  'newGroupDelay',
+  'globalUndoRedo',
+  'tools',
+  'data',
+  'minHeight',
+  'loader',
+  'logLevel',
+  'readOnly',
+  'i18n',
+  'link',
+  'linkPaste',
+  'onBeforePaste',
+  'onReady',
+  'onChange',
+  'onSave',
+  'onError',
+  'onImageFailure',
+  'onEnter',
+  'onSubmit',
+  'onBeforeRender',
+  'onAfterRender',
+  'inlineToolbar',
+  'inlineEmoji',
+  'recentBlocks',
+  'find',
+  'tunes',
+  'style',
+  'theme',
+  'onThemeChange',
+  'contrast',
+  'onContrastChange',
+  'scrollToBlock',
+  'user',
+  'resolveUser',
+  'people',
+  'dates',
+  'notifierPosition',
+  'notifier',
+  'width',
+  'migrations',
+  'uploader',
+  'media',
+  'server',
+  'ticket',
+  'persistence',
+  'collaboration',
+  'documentId',
+  'tabSync',
+  'captureClicksBelowEditor',
+  'pageTitle',
+  'agent',
+] as const satisfies readonly (keyof CreateBlokConfig)[];
+
+/** Fails to compile when a `CreateBlokConfig` key is missing above. */
+type MissingConfigKey = Exclude<keyof CreateBlokConfig, (typeof BLOK_CONFIG_KEYS)[number]>;
+
+export const ALL_CONFIG_KEYS_LISTED: MissingConfigKey extends never ? true : never = true;

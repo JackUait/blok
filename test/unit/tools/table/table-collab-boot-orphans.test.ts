@@ -285,6 +285,7 @@ describe('table — collaborative boot writes its cell references', () => {
 
     await bootAgainst(server, { plainTool: true });
 
+    expect(afterFirstBoot).toHaveLength(4);
     expect(childrenOf(server, 'table-1')).toEqual(afterFirstBoot);
     expect([...referencedIds(server, 'table-1')].sort()).toEqual([...afterFirstBoot].sort());
 

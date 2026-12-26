@@ -71,6 +71,9 @@ export interface HeaderData extends BlockToolData, BlockColorData {
   anchor?: string;
 }
 
+/** Deeper levels stay out of the plain insert menu; a search still finds them. */
+const LAST_LISTED_LEVEL = 4;
+
 /**
  * Keys whose change setData cannot apply in place.
  */
@@ -1504,6 +1507,7 @@ export class Header implements BlockTool {
       searchTermKeys: ['title', 'header', 'heading'],
       shortcut: '#'.repeat(level.number),
       section: 'basic' as const,
+      ...(level.number > LAST_LISTED_LEVEL ? { searchOnly: true } : {}),
       preview: {
         render: () => renderHeadingPreview(level.number),
         descriptionKey: `toolbox.preview.heading${level.number}`,
@@ -1521,6 +1525,7 @@ export class Header implements BlockTool {
         searchTermKeys: ['toggle', 'heading', 'collapsible'],
         shortcut: '>' + '#'.repeat(level.number),
         section: 'advanced' as const,
+        ...(level.number > LAST_LISTED_LEVEL ? { searchOnly: true } : {}),
         preview: {
           render: () => renderToggleHeadingPreview(level.number),
           descriptionKey: 'toolbox.preview.toggleHeading',

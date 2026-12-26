@@ -11,6 +11,7 @@ import type { BlockToolAdapter } from '../../tools/block';
 import type { ToolsCollection } from '../../tools/collection';
 import type { EventsDispatcher } from '../../utils/events';
 import { log } from '../../utils';
+import { cutSelfReferences } from '../../utils/clone-output-blocks';
 import { composeStubData } from '../../utils/stub-tool';
 import { applyBlockMigration } from '../../migration/block-migrations';
 import type { BlockMigrations } from '../../migration/block-migrations';
@@ -106,7 +107,7 @@ export class BlockFactory {
     // cannot know about (columns, custom media). No-op unless the Tool declares
     // a static `upgradeData`; a throwing hook falls back to the stored data.
     const resolveTool = (toolName: string): BlockToolAdapter | undefined => this.dependencies.tools.get(toolName);
-    const upgradedData = tool.upgradeData(richTextInputToHtml(tool, data ?? {}, resolveTool));
+    const upgradedData = tool.upgradeData(richTextInputToHtml(tool, cutSelfReferences(data ?? {}), resolveTool));
 
     // Apply the host's own config-level migration for this type on top of the
     // Tool's `upgradeData` — the rules a host declares from the OUTSIDE for a

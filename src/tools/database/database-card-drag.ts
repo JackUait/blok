@@ -31,9 +31,60 @@ export interface CardDragResult {
   afterRowId: string | null;
 }
 
+/** A place between the page's own blocks, and the line that marks it, in client px. */
+export interface CardPageSlot {
+  /** The page block the row lands after; null lands it first. */
+  afterId: string | null;
+  left: number;
+  width: number;
+  centerY: number;
+}
+
+/** A page block's box: top and bottom from the page's top, left and width in client px. */
+export interface PageBlockBox {
+  id: string;
+  top: number;
+  bottom: number;
+  left: number;
+  width: number;
+}
+
+/**
+ * The page slot at `y` (from the page's top), or null over the database.
+ * Notion's page line sits on the seam between two blocks, or on the edge
+ * of the first or last one.
+ */
+export const pageSlotAt = (boxes: PageBlockBox[], databaseId: string, y: number): CardPageSlot | null => {
+  const index = boxes.findIndex((box) => y < box.bottom);
+  const at = index === -1 ? boxes.length - 1 : index;
+  const box = boxes[at];
+
+  if (box === undefined || box.id === databaseId && index !== -1 && y >= box.top) {
+    return null;
+  }
+  const before = index !== -1 && y < (box.top + box.bottom) / 2;
+  const above = before ? boxes[at - 1] : box;
+  const below = before ? box : boxes[at + 1];
+
+  if (above === undefined) {
+    return { afterId: null, left: box.left, width: box.width, centerY: box.top };
+  }
+  const centerY = below === undefined ? above.bottom : (above.bottom + below.top) / 2;
+
+  return { afterId: above.id, left: box.left, width: box.width, centerY };
+};
+
+/** Lets a card leave the board for the page around its database. */
+export interface CardPageDrop {
+  /** Measures the page once, at drag start: the slot at a client point, or null. */
+  measure: () => ((clientX: number, clientY: number) => CardPageSlot | null) | null;
+  onDrop: (rowId: string, slot: CardPageSlot) => void;
+}
+
 export interface CardDragOptions {
   wrapper: HTMLElement;
   onDrop: (result: CardDragResult) => void;
+  pageDrop?: CardPageDrop;
 }
 
 /**
@@ -43,6 +94,8 @@ export interface CardDragOptions {
 export class DatabaseCardDrag {
   private readonly wrapper: HTMLElement;
   private readonly onDrop: (result: CardDragResult) => void;
+  private readonly pageDrop: CardPageDrop | undefined;
+  private pageSlotFinder: ((clientX: number, clientY: number) => CardPageSlot | null) | null = null;
 
   private isDragging = false;
   private rowId = '';
@@ -75,6 +128,7 @@ export class DatabaseCardDrag {
   constructor(options: CardDragOptions) {
     this.wrapper = options.wrapper;
     this.onDrop = options.onDrop;
+    this.pageDrop = options.pageDrop;
     this.dropLine = new DatabaseDropLine(options.wrapper);
 
     this.boundPointerMove = this.handlePointerMove.bind(this);
@@ -147,6 +201,7 @@ export class DatabaseCardDrag {
     this.pageAutoScroll = null;
     this.lastPointer = null;
     this.passed = null;
+    this.pageSlotFinder = null;
 
     this.ghostEl?.remove();
     this.ghostEl = null;
@@ -242,6 +297,8 @@ export class DatabaseCardDrag {
     this.wrapper.setAttribute('data-blok-database-dragging', '');
     this.createGhost(e);
     this.carrySelected(e);
+    // Several cards have no single page to become.
+    this.pageSlotFinder = this.carried.length > 1 ? null : this.pageDrop?.measure() ?? null;
     const follow = (): void => {
       if (this.lastPointer !== null) {
         this.updateDropIndicator(this.lastPointer);
@@ -364,7 +421,19 @@ export class DatabaseCardDrag {
     this.dropTargets = next;
   }
 
+  private pageSlot(e: HeldPoint): CardPageSlot | null {
+    return this.pageSlotFinder?.(e.clientX, e.clientY) ?? null;
+  }
+
   private updateDropIndicator(e: HeldPoint): void {
+    const slot = this.pageSlot(e);
+
+    if (slot !== null) {
+      this.markDropTargets(null);
+      this.dropLine.showHorizontal({ left: slot.left, centerY: slot.centerY, width: slot.width, slot: `page:${slot.afterId ?? ''}` });
+
+      return;
+    }
     const targetColumn = this.findTargetColumn(e.clientX, e.clientY);
 
     this.markDropTargets(targetColumn);
@@ -459,6 +528,13 @@ export class DatabaseCardDrag {
   }
 
   private commitDrop(e: HeldPoint): void {
+    const slot = this.pageSlot(e);
+
+    if (slot !== null) {
+      this.pageDrop?.onDrop(this.rowId, slot);
+
+      return;
+    }
     const targetColumn = this.findTargetColumn(e.clientX, e.clientY);
 
     if (!targetColumn) {

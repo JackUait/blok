@@ -108,17 +108,7 @@ func (s *Server) buildRoomManager() (*room.Manager, error) {
 		Log:    s.collabLog,
 	}
 
-	roomOptions := room.OptionsWith(func(ro *room.Options) {
-		ro.AnnouncedMaxMessageBytes = int64(o.CollabMaxMessageBytes)
-		ro.RestoreTrashesPages = o.CollabRestoreTrashesPages
-		if o.CollabChangeSignalWindow > 0 {
-			ro.ChangeSignalWindow = o.CollabChangeSignalWindow
-		}
-		ro.Now = func() time.Time { return s.clock() }
-		if o.Timers != nil {
-			ro.Timers = o.Timers
-		}
-	})
+	roomOptions := s.options.roomOptions(func() time.Time { return s.clock() })
 	var operations room.OperationStore
 	if o.CollabOperationStore != nil {
 		// Only the built-in journal states its append limit.
@@ -142,6 +132,21 @@ func (s *Server) buildRoomManager() (*room.Manager, error) {
 		Activity:   o.CollabActivityObserver,
 		Notes:      o.CollabRecordNotes,
 	}), nil
+}
+
+func (o *settings) roomOptions(clock func() time.Time) room.Options {
+	return room.OptionsWith(func(ro *room.Options) {
+		ro.AnnouncedMaxMessageBytes = int64(o.CollabMaxMessageBytes)
+		ro.RestoreTrashesPages = o.CollabRestoreTrashesPages
+		if o.CollabChangeSignalWindow > 0 {
+			ro.ChangeSignalWindow = o.CollabChangeSignalWindow
+		}
+		ro.ReplayMemoryBytes = o.CollabReplayMemoryBytes
+		ro.Now = clock
+		if o.Timers != nil {
+			ro.Timers = o.Timers
+		}
+	})
 }
 
 // richTextFieldEntries orders the map by block type: a Go map has no input

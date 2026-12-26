@@ -99,12 +99,12 @@ const PUSH: { readonly [Key in LiveOptionKey]: Push<LiveOptions[Key]> } = {
   theme: orDefault<LiveOptions['theme']>('auto', (editor, value) => editor.theme.set(value)),
   contrast: orDefault<LiveOptions['contrast']>('auto', (editor, value) => editor.contrast.set(value)),
   width: orDefault<LiveOptions['width']>('narrow', (editor, value) => editor.width.set(value)),
-  placeholder: (editor, value) => {
-    // Taken away, it keeps the last text: `set(false)` would blank the hint, not restore the default one.
-    if (value === undefined || value === null) {
+  placeholder: (editor, value, previous) => {
+    if ((value ?? previous ?? undefined) === undefined) {
       return false;
     }
-    editor.placeholder.set(value);
+    // Without a value, core brings its default hint back.
+    editor.placeholder.set(value ?? undefined);
 
     return true;
   },

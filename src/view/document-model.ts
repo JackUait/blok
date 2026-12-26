@@ -333,6 +333,10 @@ const withStraysInCell = (content: unknown, tabsId: string, strays: ViewBlock[])
   })));
 };
 
+/** Most documents hold neither tabs nor annotations, and the passes for them run over every block of an export. */
+const holdsType = (topLevel: ViewBlock[], children: Map<string, ViewBlock[]>, wanted: (type: string) => boolean): boolean =>
+  [topLevel, ...children.values()].some((list) => list.some((block) => wanted(block.type)));
+
 /**
  * Move every non-`tab` child of a `tabs` block out, the way the tabs tool
  * evicts them on load (`scheduleRogueEviction`): each lands in the tabs
@@ -343,6 +347,10 @@ const withStraysInCell = (content: unknown, tabsId: string, strays: ViewBlock[])
  * @param children - children by parent id, mutated in place
  */
 const hoistTabsStrays = (topLevel: ViewBlock[], children: Map<string, ViewBlock[]>): void => {
+  if (!holdsType(topLevel, children, type => type === 'tabs')) {
+    return;
+  }
+
   const parentOf = new Map<ViewBlock, ViewBlock | null>();
   const tabsBlocks: ViewBlock[] = [];
   const seen = new Set<ViewBlock>();
@@ -421,8 +429,7 @@ const dropAnnotations = (topLevel: ViewBlock[], children: Map<string, ViewBlock[
     return false;
   });
 
-  // Most documents have none, and this runs over every block of an export.
-  if (![topLevel, ...children.values()].some(list => list.some(block => isAnnotationType(block.type)))) {
+  if (!holdsType(topLevel, children, isAnnotationType)) {
     return;
   }
 

@@ -1431,6 +1431,16 @@
   --blok-editor-gutter-start: 0px;
   --blok-editor-gutter-end: 0px;
 }
+@property --_blok-block-depth {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --_blok-slot-depth {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
 :where([data-blok-interface=view]) {
   color: var(--blok-text);
 }
@@ -1887,6 +1897,8 @@
       --tw-duration: initial;
       --tw-ease: initial;
       --tw-content: "";
+      --_blok-block-depth: 0;
+      --_blok-slot-depth: 0;
       --blok-image-mend-angle: 0deg;
       --_blok-image-mend-surface: transparent;
       --_blok-image-slot: 0px;

@@ -509,6 +509,12 @@ export class UndoHistory {
   /** The undo in progress came from a key press, not an API call. */
   private undoIsKeyPress = false;
 
+  /**
+   * The scroll place may go back with the next paint. Only for a step no host heard of:
+   * a host that scrolls after its own undo call must win.
+   */
+  private scrollMayWait = false;
+
   /** Puts back the browser selection that {@link putSelectionAside} took away. */
   private bringSelectionBack: (() => void) | null = null;
   /** A text caret was live at the redo press in progress. */
@@ -2279,6 +2285,7 @@ export class UndoHistory {
     // Before the replay moves it.
     this.selectionAtUndoPress = this.liveCaretSnapshot();
     this.undoIsKeyPress = keyPress;
+    this.scrollMayWait = keyPress;
     this.controlAtPress = this.focusedBlockControl();
 
     // Save scroll position before DOM manipulation. Removing focused elements
@@ -2704,9 +2711,11 @@ export class UndoHistory {
    * Redo the last undone operation.
    * Checks move stack first since moves are handled separately from Yjs UndoManager.
    * Restores caret position after the redo operation.
+   * @param expectedToken - redo only this step, only while it is on top
+   * @param keyPress - the user pressed the redo key
    * @returns whether a step applied
    */
-  public redo(expectedToken?: CaretHistoryEntry): boolean {
+  public redo(expectedToken?: CaretHistoryEntry, keyPress = false): boolean {
     // Same barrier as undo: buffered writes must not outlive the replay.
     this.flushPendingWritesHook();
     this.applyHeldAfter();
@@ -2728,6 +2737,7 @@ export class UndoHistory {
 
     this.caretAtRedoPress = live !== null && live.blocks === undefined;
 
+    this.scrollMayWait = keyPress;
     // Save scroll position before DOM manipulation (same rationale as undo).
     const savedScrollY = scrollPlace();
 
@@ -2761,7 +2771,7 @@ export class UndoHistory {
         return false;
       }
       if (displaced) {
-        return this.reachPastRefusedMove(this.caretRedoStack, this.moveRedoStack, () => this.redo());
+        return this.reachPastRefusedMove(this.caretRedoStack, this.moveRedoStack, () => this.redo(undefined, keyPress));
       }
     }
 
@@ -2812,7 +2822,7 @@ export class UndoHistory {
     // the next. One that is waiting stays on top and, like a refused one,
     // holds every later step back.
     if (expectedToken === undefined && !this.undoManager.redoStack.includes(item)) {
-      return this.redo();
+      return this.redo(undefined, keyPress);
     }
 
     return false;
@@ -4724,13 +4734,20 @@ export class UndoHistory {
     const placed = this.caretJustRestored && this.restoredCaret?.blocks === undefined;
 
     this.caretJustRestored = false;
-    if (!placed) {
+    if (!placed && this.scrollMayWait) {
       restoreScrollBeforePaint(savedScrollY, () => window.innerHeight);
 
       return;
     }
     restoreScroll(savedScrollY, window.innerHeight);
-    UndoHistory.revealCaret();
+    if (placed) {
+      UndoHistory.revealCaret();
+    }
+  }
+
+  /** A host callback ran during this undo or redo and may scroll: the scroll place goes back in the call itself. */
+  public noteHostHeard(): void {
+    this.scrollMayWait = false;
   }
 
   /**

@@ -555,6 +555,8 @@ test.use({ launchOptions: { args: [EXACT_COUNTS] } });
  * Undo and redo that leave every block selected. The caret and the scroll place
  * must be read before the first block changes: a read after that styles the
  * whole page, and the paint styles it again.
+ * Undo of deleting everything is not here: the focus is in a block that goes
+ * away, and Chrome styles the page to move it.
  */
 const LEAVES_SELECTED: Scenario[] = [
   { name: 'undo of moving everything into a page', document: pageAndDocumentOf, before: moveIntoPage, act: (page) => press(page, `${MODIFIER_KEY}+z`) },

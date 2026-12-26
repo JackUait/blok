@@ -298,7 +298,7 @@ describe('moving many blocks into a page', () => {
       removeAllRanges.call(this);
     });
     YjsManager.onDocUpdate(note('change'));
-    YjsManager.undo();
+    YjsManager.undo(true);
 
     expect(BlockSelection.selectedBlocks.map(({ id }) => id)).toEqual(ids);
     expect(window.getSelection()?.rangeCount).toBe(0);

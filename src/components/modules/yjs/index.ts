@@ -279,7 +279,12 @@ export class YjsManager extends Module {
     const source = transaction.local ? replay : 'remote';
 
     event.keysChanged.forEach((key: string) => {
-      this.valueListeners.get(key)?.(event.target.get(key), source);
+      const listener = this.valueListeners.get(key);
+
+      if (listener !== undefined) {
+        this.undoHistory.noteHostHeard();
+        listener(event.target.get(key), source);
+      }
     });
   };
 
@@ -1192,12 +1197,13 @@ export class YjsManager extends Module {
 
   /**
    * Redo the last undone operation.
+   * @param keyPress - the user pressed the redo key, not an API call
    * @returns whether a step applied
    */
-  public redo(): boolean {
+  public redo(keyPress = false): boolean {
     this.beforeUserStep.forEach((listener) => listener());
 
-    return this.undoHistory.redo();
+    return this.undoHistory.redo(undefined, keyPress);
   }
 
   /**

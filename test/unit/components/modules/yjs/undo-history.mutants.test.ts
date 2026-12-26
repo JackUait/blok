@@ -4,8 +4,8 @@ import * as Y from 'yjs';
 
 import { UndoHistory } from '../../../../../src/components/modules/yjs/undo-history';
 import type { BlockPlacement, MoveReplayCallback, SingleMoveEntry, UndoScopeType } from '../../../../../src/components/modules/yjs/types';
-import { restoreScroll } from '../../../../../src/components/utils/reveal-block';
 import type { BlokModules } from '../../../../../src/types-internal/blok-modules';
+import { stubFrames } from '../../../helpers/stub-frames';
 
 /** The slice of a Block that UndoHistory actually reads. */
 interface FakeBlock {
@@ -956,12 +956,6 @@ describe('UndoHistory — mutation coverage', () => {
   });
 
   describe('scroll position around a caret restore', () => {
-    beforeEach(() => {
-      // Drops a restore an earlier test left waiting. A hidden tab waits for no frame.
-      restoreScroll(window.scrollY);
-      vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
-    });
-
     /** Reports `scroll` as the page offset and captures every scrollTo. */
     const trackScroll = (initial: number): { set: (y: number) => void; scrollTo: MockInstance<typeof window.scrollTo> } => {
       let scroll = initial;
@@ -1017,6 +1011,46 @@ describe('UndoHistory — mutation coverage', () => {
       h.history.redo();
 
       expect(page.scrollTo).toHaveBeenCalledWith(0, 400);
+    });
+
+    it('is restored inside an undo or redo call, so a host that scrolls next wins', () => {
+      const frames = stubFrames();
+      const page = trackScroll(400);
+
+      h.placement.mockImplementation(() => page.set(400 + window.innerHeight + 1));
+      h.history.recordMove(rootMove('b1', null, 'b2'), false);
+
+      h.history.undo();
+      expect(page.scrollTo.mock.calls).toEqual([[0, 400]]);
+      frames.next();
+      expect(page.scrollTo).toHaveBeenCalledTimes(1);
+
+      page.set(400);
+      h.history.redo();
+      expect(page.scrollTo).toHaveBeenCalledTimes(2);
+      frames.next();
+      expect(page.scrollTo).toHaveBeenCalledTimes(2);
+    });
+
+    it('waits for the paint after a key press, unless a host callback ran', () => {
+      const frames = stubFrames();
+      const page = trackScroll(400);
+
+      h.placement.mockImplementation(() => page.set(400 + window.innerHeight + 1));
+      h.history.recordMove(rootMove('b1', null, 'b2'), false);
+
+      h.history.undo(undefined, true);
+      expect(page.scrollTo).not.toHaveBeenCalled();
+      frames.next();
+      expect(page.scrollTo.mock.calls).toEqual([[0, 400]]);
+
+      page.set(400);
+      h.placement.mockImplementation(() => {
+        page.set(400 + window.innerHeight + 1);
+        h.history.noteHostHeard();
+      });
+      h.history.redo(undefined, true);
+      expect(page.scrollTo).toHaveBeenCalledTimes(2);
     });
 
     it('is left alone when the page did not move a full viewport', () => {

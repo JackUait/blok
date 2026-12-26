@@ -318,6 +318,29 @@ test.describe('undo audit — caret, scroll, selection', () => {
     expect([afterUndo.blockId, afterUndo.offset]).toEqual(['p119', 9]);
   });
 
+  test('CAR-2d: a host that scrolls right after its undo call keeps that place', async ({ page }) => {
+    await createBlok(page, manyBlocks(120));
+    await placeCaret(page, 'p60', 3);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Shift+ArrowDown');
+    await page.keyboard.press(DUPLICATE_SHORTCUT);
+    await wait(page, YJS_CAPTURE_TIMEOUT);
+
+    const wanted = await page.evaluate(() => {
+      const target = document.documentElement.scrollHeight - 2 * window.innerHeight;
+
+      window.scrollTo(0, 0);
+      window.blokInstance?.history.undo();
+      window.scrollTo(0, target);
+
+      return window.scrollY;
+    });
+
+    await wait(page, 400);
+    expect(await page.evaluate(() => window.innerHeight)).toBeLessThan(wanted);
+    expect(await page.evaluate(() => window.scrollY)).toBe(wanted);
+  });
+
   test('CAR-2c: undo and redo of a duplicated selection never paint the page at another place', async ({ page }) => {
     await createBlok(page, manyBlocks(120));
     await placeCaret(page, 'p60', 3);

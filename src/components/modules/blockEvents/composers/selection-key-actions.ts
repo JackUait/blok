@@ -1,4 +1,5 @@
 import type { Block } from '../../../block';
+import { DATA_ATTR } from '../../../constants';
 import { findOwn } from '../../../utils/own-element';
 import { isToolConvertable } from '../../../utils/tools';
 import { carriesReadOnly } from '../../../utils/read-only-blocks';
@@ -130,6 +131,13 @@ export class SelectionKeyActions extends BlockEventComposer {
     // No reason passed: a key as the reason puts a caret at the range's end.
     this.Blok.BlockSelection.clearSelection();
     this.pivotAfterClear = pivot;
+
+    // Left on the block handle, focus would let the next Space or Enter open the menu again.
+    const focused = document.activeElement;
+
+    if (focused instanceof HTMLElement && focused.hasAttribute(DATA_ATTR.settingsToggler)) {
+      focused.blur();
+    }
   }
 
   /**

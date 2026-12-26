@@ -7,6 +7,7 @@ import type { TitleChange, TitleSetOptions } from '../../../../types/api/title';
 import type { PageCover, PageIcon } from '../../../../types/tools/page';
 import { normalizeTitleConfig, type ResolvedTitleConfig } from '../../utils/title-config';
 import { setCaretAtXPosition } from '../../utils/caret';
+import { hasChildAt } from '../../utils/own-element';
 import { buildHeader, findHolder, holderProblem, type HeaderNodes } from './header-dom';
 import { bindTitleKeyboard } from './title-keyboard';
 import { createIconControl } from './icon-control';
@@ -485,7 +486,7 @@ export class PageTitle extends Module {
     // database/index.ts sets this attribute on its root when `fullPage`.
     dom.header.toggleAttribute(
       DATA_ATTR.pageFullDatabase,
-      first?.holder.querySelector(`:scope > [${DATA_ATTR.elementContent}] > [data-blok-database-page]`) != null
+      first !== undefined && hasChildAt(first.holder, [`[${DATA_ATTR.elementContent}]`, '[data-blok-database-page]'])
     );
     this.actionButtons = actions.map((action) => {
       const button = kept.get(action.name) ?? this.createActionButton();

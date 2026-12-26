@@ -105,6 +105,25 @@ describe('page header actions', () => {
     expect(actions()[0]?.textContent).toBe('Hide description');
   });
 
+  // It runs on every change, and a toggle heading at the top can hold the whole page.
+  it('reads none of what the first block holds to see whether it is a full-page database', async () => {
+    blok = create({ holder, pageTitle: true, data: { blocks: [{ id: 'a', type: 'asking', data: {} }] } });
+    await blok.isReady;
+    await rendered();
+
+    const first = holder.querySelector('[data-blok-id="a"]');
+
+    if (first === null) {
+      throw new Error('no block');
+    }
+
+    const search = vi.spyOn(first, 'querySelector');
+
+    header().dispatchEvent(new PointerEvent('pointerenter'));
+
+    expect(search).not.toHaveBeenCalled();
+  });
+
   // notion-motion.md Round 98 §1 #5: a button rebuilt on pointer enter shows at once instead of fading in.
   it('keeps the same button across pointer enters and label changes', async () => {
     blok = create({ holder, pageTitle: true, data: { blocks: [{ id: 'a', type: 'asking', data: {} }] } });

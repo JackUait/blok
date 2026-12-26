@@ -197,6 +197,9 @@ export const byIdIn = <T extends Placed & { id: string }>(blocks: readonly T[]):
   return byId;
 };
 
+/** The live array each block was last added to. A removed block keeps its entry: {@link liveArrayOf} checks. */
+const arrays = new WeakMap<Placed, readonly Placed[]>();
+
 const holders = new WeakMap<Element, Block>();
 
 /** Called once per block, by its constructor: a holder never changes owner. */
@@ -251,6 +254,7 @@ export const noteBlockAdded = (blocks: readonly Placed[], block: Placed, index?:
   if (family === undefined) {
     return;
   }
+  arrays.set(block, blocks);
 
   // Only a real block registers its holder, and only a real block reports a new parent.
   const holder: unknown = Reflect.get(block, 'holder');
@@ -380,6 +384,17 @@ export const knownChildren = <T extends Placed>(blocks: readonly T[], parentId: 
  * @param block - the block to find
  */
 export const indexIn = (blocks: readonly Placed[], block: Placed): number => seek(lastIndex, blocks, block);
+
+/**
+ * The live array of the editor that holds `block`, or null when none does.
+ * For code that gets a DOM range and no editor.
+ * @param block - the block
+ */
+export const liveArrayOf = <T extends Placed>(block: T): readonly T[] | null => {
+  const blocks = arrays.get(block);
+
+  return blocks === undefined || indexIn(blocks, block) === -1 ? null : blocks as readonly T[];
+};
 
 /**
  * The last block before index `end` whose parent is `parentId` (null = the

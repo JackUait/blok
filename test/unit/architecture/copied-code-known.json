@@ -1,10 +1,8 @@
 [
   "src/components/dom.ts#append | src/components/utils/tooltip.ts#append",
   "src/components/inline-tools/inline-tool-bold.ts#isSelectionInsideBlok | src/components/inline-tools/inline-tool-sup-sub.ts#isSelectionInsideBlok",
-  "src/components/inline-tools/inline-tool-clear-format.ts#unwrapElement | src/components/inline-tools/inline-tool-code.ts#unwrapElement",
   "src/components/inline-tools/inline-tool-code.ts#normalizeNbspInElement | src/components/inline-tools/simple-mark-tool.ts#normalizeNbspIn",
   "src/components/inline-tools/inline-tool-marker.ts#restoreSelectionIfSaved | src/components/inline-tools/inline-tool-sup-sub.ts#restoreSelectionIfSaved",
-  "src/components/marks/mark-engine.ts#unwrapElement | src/components/selection/fake-background/wrappers.ts#unwrapFakeBackground",
   "src/components/modules/agent/editor-ports.ts#depthOf | src/components/modules/api/blocks.ts#depthOf",
   "src/components/modules/assistant/live-preview.ts#settled | src/components/modules/assistant/step-status.ts#settled",
   "src/components/modules/blockManager/block-insertion.ts#reparentChildrenTo | src/components/modules/blockManager/block-mutation.ts#reparentChildren",

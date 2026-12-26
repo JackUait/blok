@@ -9,6 +9,7 @@ import {
   focusEdgeForPointer,
   getEditingHost,
   hasEditableContent,
+  holdsEditableText,
   nearestRowIndex,
   pointAtInputBoundary,
   resolveCrossBlockTextSelection,
@@ -1459,7 +1460,7 @@ export class CrossBlockSelection extends Module {
 
     return inside
       .filter((block) => block.parentId === null || !insideIds.has(block.parentId))
-      .every((block) => hasEditableContent(block.holder));
+      .every((block) => holdsEditableText(blocks, block));
   }
 
   /**

@@ -13,13 +13,14 @@ import { Dom as $ } from '../dom';
 import { blocksToMarkdown, type MarkdownPageOptions } from '../../markdown/blocks-to-markdown';
 import { safeHref } from '../utils/sanitize-url';
 import type { PageConfig } from '../../tools/page/types';
-import { textRangeDeletePlan, type CrossBlockTextSelection } from '../selection/cross-block-range';
+import { planTextSelection, type CrossBlockTextSelection } from '../selection/cross-block-range';
 import { SelectionUtils } from '../selection/index';
 import { clean, composeSanitizerConfig } from '../utils/sanitizer';
 import { showNearest } from '../utils/reveal-block';
 import { announce } from '../utils/announcer';
 import { SelectionFakeCursor } from '../selection/fake-cursor';
 import { pageSelection } from '../utils/page-selection';
+import { byIdIn } from '../utils/block-structure';
 import { selectOnly } from '../utils/selected-blocks';
 import { Shortcuts } from '../utils/shortcuts';
 import { translateToolName, translateToolTitle } from '../utils/tools';
@@ -45,7 +46,7 @@ import type { ClipboardBlockData } from '../../tools/table/types';
 import type { TableData } from '../../shared/table/types';
 import { getElementDirection } from '../utils/direction';
 import { isInAnnotation } from './blockManager/new-block-placement';
-import { cutBlockToRange, sliceHtmlByText, type BlockCut } from '../utils/range-cut';
+import { rangeCutter, sliceHtmlByText, type BlockCut } from '../utils/range-cut';
 import { isInsideKeyboardOwner } from './blockEvents/utils/keyboard';
 import { isModKey } from '../utils/mod-key';
 
@@ -794,23 +795,19 @@ export class BlockSelection extends Module {
    * @param selection - the cross-block text selection to serialize
    */
   public copyCrossBlockTextSelection(event: ClipboardEvent, selection: CrossBlockTextSelection): void {
-    const { blocks: all } = this.Blok.BlockManager;
-    const first = selection.subRanges[0].block;
-    const last = selection.subRanges[selection.subRanges.length - 1].block;
     // A host the range only touches contributes no characters to copy.
     const withText = selection.subRanges
       .filter((sub) => sub.range.toString().length > 0)
       .map((sub) => sub.block);
     // A cut removes every block between the ends, even one with no text of its
     // own (a table, tabs), so the copy must carry it. Parents first, for collect.
-    const plan = textRangeDeletePlan(all, first, last);
-    const removed = plan === null || plan.mode === 'none' ? [] : plan.inside;
+    const { blocks: all } = this.Blok.BlockManager;
+    const { first, last, mode, removed } = planTextSelection(all, selection);
+    const cut = new Set([first.block, last.block, ...removed]);
     // A cut copies only what it deletes: not the text of the table cells it keeps.
-    const taken = plan === null || plan.mode === 'none' || event.type !== 'cut'
-      ? withText
-      : withText.filter((block) => block === first || block === last || removed.includes(block));
-    const blocks = [...new Set([...taken, ...removed])]
-      .sort((a, b) => all.indexOf(a) - all.indexOf(b));
+    const taken = mode === 'none' || event.type !== 'cut' ? withText : withText.filter((block) => cut.has(block));
+    const copied = new Set([...taken, ...removed]);
+    const blocks = all.filter((block) => copied.has(block));
 
     // Each block keeps its type, cut to the selected text. handleCut deletes
     // right after this call, so the copy must stay synchronous up to setData.
@@ -1360,10 +1357,10 @@ export class BlockSelection extends Module {
     }
 
     const dropped = new Set<string>();
+    const byId = byIdIn(blocks);
 
     return blocks.filter((block) => {
-      const parentId = block.parentId;
-      const parent = parentId === null ? undefined : blocks.find((candidate) => candidate.id === parentId);
+      const parent = block.parentId === null ? undefined : byId.get(block.parentId);
       const isDropped = parent !== undefined && (dropped.has(parent.id) || links.has(parent) || isPagePointer(parent.name, parent.preservedData));
 
       if (isDropped) {
@@ -1418,8 +1415,9 @@ export class BlockSelection extends Module {
   private cutToRange(blocks: Block[], range: Range): { blocks: Block[]; parts: BlockParts } {
     const parts: BlockParts = new Map();
     const dropped = new Set<string>();
+    const cutOf = rangeCutter(range);
     const kept = blocks.filter((block) => {
-      const cut = cutBlockToRange(block.holder, range);
+      const cut = cutOf(block);
 
       if (cut.kind === 'none') {
         return false;
@@ -1495,11 +1493,13 @@ export class BlockSelection extends Module {
    */
   private withoutTableCellBlocks(blocks: Block[]): Block[] {
     const holders = new Set<Element>(blocks.map((block) => block.holder));
+    const tables = new Set(blocks.filter((block) => block.name === TABLE_TOOL_NAME).map((block) => block.id));
 
     return blocks.filter((block) => {
       const table = block.holder.closest(TABLE_CELL_BLOCKS_SELECTOR)?.closest(BLOCK_HOLDER_SELECTOR);
 
-      return table == null || !holders.has(table);
+      // A line off the page is in no cell element: its parents tell.
+      return table == null ? !this.hasAncestorIn(block, tables) : !holders.has(table);
     });
   }
 

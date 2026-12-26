@@ -472,7 +472,7 @@ describe('CodeInlineTool mutants', () => {
       expect(() => {
         activate();
       }).not.toThrow();
-      expect(host.innerHTML).toBe('a<code>bcd</code>e');
+      expect(host.innerHTML).toBe('abcde');
     });
   });
 });

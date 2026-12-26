@@ -4,6 +4,7 @@ import { TableGrid } from '../../../../src/tools/table/table-core';
 import type { TableData, TableConfig } from '../../../../src/tools/table/types';
 import type { RowColAction } from '../../../../src/tools/table/table-row-col-controls';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 /**
  * Integration regression for H5/H6/H7. The handler unit tests prove the DOM
@@ -31,6 +32,7 @@ const createMockAPI = (): API => ({
   },
   i18n: { t: (key: string) => key },
   blocks: {
+    insertMany: insertManyViaInsert,
     insert: vi.fn().mockImplementation(() => {
       const holder = document.createElement('div');
 

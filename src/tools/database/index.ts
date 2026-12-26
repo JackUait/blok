@@ -222,7 +222,7 @@ import { openCsvImportDialog } from './database-csv-import-dialog';
 import { formatNumberValue } from './cells/number-format';
 import { downloadBlob } from './database-download';
 import { chartExportPage } from './database-chart-export';
-import { LAYOUT_MAKER_ABSENCE_MS, layoutDraftSession, type LayoutDraftSession } from './layout-drafts';
+import { DRAFT_SEARCH_MS, LAYOUT_MAKER_ABSENCE_MS, layoutDraftSession, type LayoutDraftSession } from './layout-drafts';
 import { layoutDraftOf } from '../tabs/draft';
 import { scanBacklinkSources } from './backlinks';
 import type { BacklinkSource } from './backlinks';
@@ -4166,8 +4166,14 @@ export class DatabaseTool implements BlockTool {
   }
 
   private readonly handleCollaborationStatus = (payload: unknown): void => {
-    this.layoutDrafts.notePresence(payload as Parameters<LayoutDraftSession['notePresence']>[0], Date.now());
-    this.queueDraftCleanup();
+    const now = Date.now();
+
+    this.layoutDrafts.notePresence(payload as Parameters<LayoutDraftSession['notePresence']>[0], now);
+    // A status comes with every caret move of every person.
+    if (this.layoutDrafts.roomStamp !== this.draftSearch.room || now - this.draftSearch.at >= DRAFT_SEARCH_MS) {
+      this.draftSearch = { room: this.layoutDrafts.roomStamp, at: now };
+      this.queueDraftCleanup();
+    }
     if (!this.layoutDrafts.connected || this.draftGraceTimer !== null) return;
     // A quiet room sends no status: check again once a maker could have been away the whole window.
     this.draftGraceTimer = setTimeout(() => {
@@ -4176,6 +4182,7 @@ export class DatabaseTool implements BlockTool {
     }, LAYOUT_MAKER_ABSENCE_MS);
   };
 
+  private draftSearch = { room: -1, at: 0 };
   private draftGraceTimer: ReturnType<typeof setTimeout> | null = null;
   private draftCleanupQueued = false;
 

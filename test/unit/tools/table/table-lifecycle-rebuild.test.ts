@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Table } from '../../../../src/tools/table';
 import type { TableData, TableConfig } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions, HTMLPasteEvent } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 /**
  * Tests for unified lifecycle rebuild paths.
@@ -42,6 +43,7 @@ const createMockAPI = (overrides: Partial<Record<string, unknown>> = {}): API =>
     blocks: {
       delete: vi.fn(),
       getChildren: vi.fn().mockReturnValue([]),
+      insertMany: insertManyViaInsert,
       insert: vi.fn().mockImplementation(() => {
         const holder = document.createElement('div');
         const id = `mock-${Math.random().toString(36).slice(2, 8)}`;

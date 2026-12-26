@@ -1,6 +1,7 @@
 import type { API } from '../../../../types';
 import type { TableModel } from '../../../../src/tools/table/table-model';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 const createMockModel = (): TableModel => ({
   findCellForBlock: vi.fn(() => null),
@@ -72,6 +73,7 @@ describe('TableCellBlocks', () => {
   describe('TableCellBlocks class', () => {
     let mockApi: {
       blocks: {
+        insertMany: typeof insertManyViaInsert;
         insert: ReturnType<typeof vi.fn>;
         delete: ReturnType<typeof vi.fn>;
         getBlockByIndex: ReturnType<typeof vi.fn>;
@@ -95,6 +97,7 @@ describe('TableCellBlocks', () => {
 
       mockApi = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: vi.fn().mockReturnValue({ id: 'new-block-id' }),
           delete: vi.fn(),
           getBlockByIndex: vi.fn(),
@@ -1414,7 +1417,7 @@ describe('TableCellBlocks', () => {
       });
 
       const api = {
-        blocks: { insert: mockInsert, getBlockIndex: vi.fn(), getBlocksCount: vi.fn().mockReturnValue(1), setBlockParent: vi.fn(), transactWithoutCapture: vi.fn((fn: () => void) => fn()) },
+        blocks: { insertMany: insertManyViaInsert, insert: mockInsert, getBlockIndex: vi.fn(), getBlocksCount: vi.fn().mockReturnValue(1), setBlockParent: vi.fn(), transactWithoutCapture: vi.fn((fn: () => void) => fn()) },
         events: { on: vi.fn(), off: vi.fn() },
       } as unknown as API;
 
@@ -1456,7 +1459,7 @@ describe('TableCellBlocks', () => {
       const mockInsert = vi.fn().mockReturnValue({ id: 'fill-p', holder: document.createElement('div') });
       const setBlockParent = vi.fn();
       const api = {
-        blocks: { insert: mockInsert, getBlockIndex: vi.fn(), getBlocksCount: vi.fn().mockReturnValue(1), setBlockParent, transactWithoutCapture: vi.fn((fn: () => void) => fn()) },
+        blocks: { insertMany: insertManyViaInsert, insert: mockInsert, getBlockIndex: vi.fn(), getBlocksCount: vi.fn().mockReturnValue(1), setBlockParent, transactWithoutCapture: vi.fn((fn: () => void) => fn()) },
         events: { on: vi.fn(), off: vi.fn() },
       } as unknown as API;
 
@@ -1489,7 +1492,7 @@ describe('TableCellBlocks', () => {
       const transactWithoutCapture = vi.fn((fn: () => void) => fn());
 
       const api = {
-        blocks: { insert: mockInsert, getBlocksCount: vi.fn().mockReturnValue(1), getBlockIndex: vi.fn(() => undefined), setBlockParent: vi.fn(), transactWithoutCapture },
+        blocks: { insertMany: insertManyViaInsert, insert: mockInsert, getBlocksCount: vi.fn().mockReturnValue(1), getBlockIndex: vi.fn(() => undefined), setBlockParent: vi.fn(), transactWithoutCapture },
         events: { on: vi.fn(), off: vi.fn() },
       } as unknown as API;
 
@@ -1524,6 +1527,7 @@ describe('TableCellBlocks', () => {
       const mockInsert = vi.fn().mockReturnValue({ id: 'new-p', holder: document.createElement('div') });
       const api = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: mockInsert,
           getBlocksCount: vi.fn(() => flat.length),
           getBlockIndex: vi.fn((id: string) => {
@@ -1583,6 +1587,7 @@ describe('TableCellBlocks', () => {
 
       const api = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: mockInsert,
           getBlocksCount: vi.fn(() => flat.length),
           getBlockIndex: vi.fn((id: string) => {
@@ -1624,6 +1629,7 @@ describe('TableCellBlocks', () => {
       const setBlockParent = vi.fn();
       const api = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: vi.fn(),
           getBlocksCount: vi.fn(() => 3),
           getBlockIndex: vi.fn(() => 0),
@@ -1683,6 +1689,7 @@ describe('TableCellBlocks', () => {
       copy.setAttribute('data-blok-id', 'x-copy');
       const api = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: vi.fn(() => ({ id: 'x-copy', holder: copy })),
           getBlocksCount: vi.fn(() => 2),
           getBlockIndex: vi.fn((id: string) => (id === 'x' ? 1 : undefined)),
@@ -1726,6 +1733,7 @@ describe('TableCellBlocks', () => {
       const mockInsert = vi.fn();
       const api = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: mockInsert,
           getBlocksCount: vi.fn(() => 1),
           getBlockIndex: vi.fn(() => undefined),
@@ -1772,6 +1780,7 @@ describe('TableCellBlocks', () => {
       const flat = ['late', 'a'];
       const api = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: vi.fn(),
           getBlocksCount: vi.fn(() => flat.length),
           getBlockIndex: vi.fn((id: string) => {
@@ -1818,7 +1827,7 @@ describe('TableCellBlocks', () => {
       const mockInsert = vi.fn();
 
       const api = {
-        blocks: { insert: mockInsert, getBlockIndex: vi.fn(), getBlocksCount: vi.fn().mockReturnValue(1) },
+        blocks: { insertMany: insertManyViaInsert, insert: mockInsert, getBlockIndex: vi.fn(), getBlocksCount: vi.fn().mockReturnValue(1) },
         events: { on: vi.fn(), off: vi.fn() },
       } as unknown as API;
 
@@ -1857,6 +1866,7 @@ describe('TableCellBlocks', () => {
 
       const api = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: mockInsert,
           getBlockIndex: vi.fn(),
           getBlockByIndex: vi.fn(),
@@ -1978,6 +1988,7 @@ describe('TableCellBlocks', () => {
       // After replace: flat list is [list-1 (index 0), sibling-1 (index 1)]
       const api = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: mockInsert,
           getBlockIndex: vi.fn((id: string) => {
             if (id === 'list-1') return 0;
@@ -2097,6 +2108,7 @@ describe('TableCellBlocks', () => {
       // Before replace: flat list was [table(0), para-1(1), other-1(2)]
       const api = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: mockInsert,
           getBlockIndex: vi.fn((id: string) => {
             if (id === 'list-1') return 1;
@@ -2190,7 +2202,7 @@ describe('TableCellBlocks', () => {
       });
 
       const api = {
-        blocks: { insert: mockInsert, getBlockIndex: vi.fn(), getBlocksCount: vi.fn().mockReturnValue(1), setBlockParent: vi.fn() },
+        blocks: { insertMany: insertManyViaInsert, insert: mockInsert, getBlockIndex: vi.fn(), getBlocksCount: vi.fn().mockReturnValue(1), setBlockParent: vi.fn() },
         events: { on: vi.fn(), off: vi.fn() },
       } as unknown as API;
 
@@ -2218,13 +2230,7 @@ describe('TableCellBlocks', () => {
 
       const result = cellBlocks.initializeCells([['']]);
 
-      expect(mockInsert).toHaveBeenCalledWith(
-        'paragraph',
-        { text: '' },
-        expect.anything(),
-        1,
-        false
-      );
+      expect(mockInsert.mock.calls.map((call: unknown[]) => call.slice(0, 2))).toEqual([['paragraph', { text: '' }]]);
       // Result should be normalized to block references
       expect(result[0][0]).toEqual({ blocks: ['block-1'] });
       // Block holder should be mounted in the container
@@ -2241,7 +2247,7 @@ describe('TableCellBlocks', () => {
       });
 
       const api = {
-        blocks: { insert: mockInsert, getBlockIndex: vi.fn(), getBlocksCount: vi.fn().mockReturnValue(1), setBlockParent: vi.fn() },
+        blocks: { insertMany: insertManyViaInsert, insert: mockInsert, getBlockIndex: vi.fn(), getBlocksCount: vi.fn().mockReturnValue(1), setBlockParent: vi.fn() },
         events: { on: vi.fn(), off: vi.fn() },
       } as unknown as API;
 
@@ -2269,13 +2275,7 @@ describe('TableCellBlocks', () => {
 
       const result = cellBlocks.initializeCells([['Hello world']]);
 
-      expect(mockInsert).toHaveBeenCalledWith(
-        'paragraph',
-        { text: 'Hello world' },
-        expect.anything(),
-        1,
-        false
-      );
+      expect(mockInsert.mock.calls.map((call: unknown[]) => call.slice(0, 2))).toEqual([['paragraph', { text: 'Hello world' }]]);
       expect(result[0][0]).toEqual({ blocks: ['migrated-1'] });
     });
 
@@ -2293,7 +2293,7 @@ describe('TableCellBlocks', () => {
       });
 
       const api = {
-        blocks: { insert: mockInsert, getBlockIndex: vi.fn(), getBlocksCount: vi.fn().mockReturnValue(1), setBlockParent: vi.fn() },
+        blocks: { insertMany: insertManyViaInsert, insert: mockInsert, getBlockIndex: vi.fn(), getBlocksCount: vi.fn().mockReturnValue(1), setBlockParent: vi.fn() },
         events: { on: vi.fn(), off: vi.fn() },
       } as unknown as API;
 
@@ -2322,9 +2322,9 @@ describe('TableCellBlocks', () => {
       const result = cellBlocks.initializeCells([['line one<br>line two<br>line three']]);
 
       expect(mockInsert).toHaveBeenCalledTimes(3);
-      expect(mockInsert).toHaveBeenCalledWith('paragraph', { text: 'line one' }, expect.anything(), 1, false);
-      expect(mockInsert).toHaveBeenCalledWith('paragraph', { text: 'line two' }, expect.anything(), 1, false);
-      expect(mockInsert).toHaveBeenCalledWith('paragraph', { text: 'line three' }, expect.anything(), 1, false);
+      expect(mockInsert.mock.calls.map((call: unknown[]) => call.slice(0, 2))).toContainEqual(['paragraph', { text: 'line one' }]);
+      expect(mockInsert.mock.calls.map((call: unknown[]) => call.slice(0, 2))).toContainEqual(['paragraph', { text: 'line two' }]);
+      expect(mockInsert.mock.calls.map((call: unknown[]) => call.slice(0, 2))).toContainEqual(['paragraph', { text: 'line three' }]);
       expect(result[0][0]).toEqual({ blocks: ['block-1', 'block-2', 'block-3'] });
     });
 
@@ -2338,7 +2338,7 @@ describe('TableCellBlocks', () => {
       });
 
       const api = {
-        blocks: { insert: mockInsert, getBlockIndex: vi.fn(), getBlocksCount: vi.fn().mockReturnValue(1), setBlockParent: vi.fn() },
+        blocks: { insertMany: insertManyViaInsert, insert: mockInsert, getBlockIndex: vi.fn(), getBlocksCount: vi.fn().mockReturnValue(1), setBlockParent: vi.fn() },
         events: { on: vi.fn(), off: vi.fn() },
       } as unknown as API;
 
@@ -2367,7 +2367,7 @@ describe('TableCellBlocks', () => {
       const result = cellBlocks.initializeCells([['no line breaks']]);
 
       expect(mockInsert).toHaveBeenCalledTimes(1);
-      expect(mockInsert).toHaveBeenCalledWith('paragraph', { text: 'no line breaks' }, expect.anything(), 1, false);
+      expect(mockInsert.mock.calls.map((call: unknown[]) => call.slice(0, 2))).toContainEqual(['paragraph', { text: 'no line breaks' }]);
       expect(result[0][0]).toEqual({ blocks: ['single-1'] });
     });
 
@@ -2383,6 +2383,7 @@ describe('TableCellBlocks', () => {
 
       const api = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: vi.fn(),
           getBlockIndex: mockGetBlockIndex,
           getBlockByIndex: mockGetBlockByIndex,
@@ -2490,6 +2491,7 @@ describe('TableCellBlocks', () => {
 
       const api = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: mockInsert,
           getBlockIndex: vi.fn(),
           getBlocksCount: vi.fn().mockReturnValue(1),
@@ -2555,6 +2557,7 @@ describe('TableCellBlocks', () => {
 
       const api = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: vi.fn().mockReturnValue({ id: 'fallback-para', holder: fallbackHolder }),
           getBlockIndex: vi.fn((id: string) => {
             if (id === 'original-para-id') return 0;
@@ -2616,6 +2619,7 @@ describe('TableCellBlocks', () => {
 
       const api = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: vi.fn(),
           getBlockIndex: vi.fn((id: string) => {
             if (id === 'original-para-id') return 0;
@@ -2732,6 +2736,7 @@ describe('TableCellBlocks', () => {
 
       const api = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: vi.fn(),
           getBlockIndex: vi.fn((id: string) => {
             if (id === 'para-1') return 0;
@@ -2797,7 +2802,7 @@ describe('TableCellBlocks', () => {
       });
 
       const api = {
-        blocks: { insert: mockInsert, getBlockIndex: vi.fn(), getBlocksCount: vi.fn().mockReturnValue(1), setBlockParent: vi.fn() },
+        blocks: { insertMany: insertManyViaInsert, insert: mockInsert, getBlockIndex: vi.fn(), getBlocksCount: vi.fn().mockReturnValue(1), setBlockParent: vi.fn() },
         events: { on: vi.fn(), off: vi.fn() },
       } as unknown as API;
 
@@ -3118,6 +3123,7 @@ describe('TableCellBlocks', () => {
 
       const api = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: mockInsert,
           getBlockIndex: vi.fn().mockReturnValue(undefined),
           getBlockByIndex: vi.fn().mockReturnValue(undefined),
@@ -3166,6 +3172,7 @@ describe('TableCellBlocks', () => {
 
       const api = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: vi.fn(),
           getBlockIndex: vi.fn((id: string) => {
             if (id === 'existing-1') return 0;
@@ -3229,6 +3236,7 @@ describe('TableCellBlocks', () => {
 
       const api = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: mockInsert,
           getBlockIndex: vi.fn((id: string) => {
             const headerIndex = ['h1', 'h2', 'h3'].indexOf(id);
@@ -3313,6 +3321,7 @@ describe('TableCellBlocks', () => {
 
       const api = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: vi.fn(),
           getBlockIndex: vi.fn((id: string) => {
             if (id === 'block-a') return 0;
@@ -3428,6 +3437,7 @@ describe('TableCellBlocks', () => {
 
       const api = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: vi.fn().mockReturnValue({ id: 'fallback-paragraph', holder: fallbackHolder }),
           getBlockIndex: vi.fn((id: string) => {
             if (id === 'stolen-block') return 0;
@@ -3497,6 +3507,7 @@ describe('TableCellBlocks', () => {
 
       const api = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: vi.fn().mockReturnValue({ id: 'cloned-block', holder: duplicateHolder }),
           getBlockIndex: vi.fn((id: string) => {
             if (id === 'shared-block') return 0;
@@ -3594,6 +3605,7 @@ describe('TableCellBlocks', () => {
 
       const api = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: vi.fn().mockReturnValue({ id: 'duplicate-block', holder: duplicateHolder }),
           getBlockIndex: vi.fn((id: string) => {
             if (id === 'stolen-block') return 0;
@@ -3683,6 +3695,7 @@ describe('TableCellBlocks', () => {
 
       const api = {
         blocks: {
+          insertMany: insertManyViaInsert,
           insert: vi.fn().mockReturnValue({ id: 'duplicate-block', holder: duplicateHolder }),
           getBlockIndex: vi.fn((id: string) => {
             if (id === 'toggle-child-block') return 0;
@@ -3828,6 +3841,7 @@ describe('TableCellBlocks', () => {
             return undefined;
           }),
           getBlocksCount: vi.fn().mockReturnValue(1),
+          insertMany: insertManyViaInsert,
           insert: vi.fn((name: string) => {
             const holder = document.createElement('div');
 

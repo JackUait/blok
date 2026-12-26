@@ -17,6 +17,7 @@ import { SanitizerConfigBuilder } from '../../../../src/components/modules/paste
 import type { BlockToolAdapter } from '../../../../src/components/tools/block';
 import type { ToolsCollection } from '../../../../src/components/tools/collection';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 const createMockAPI = (): API => {
   return {
@@ -36,6 +37,7 @@ const createMockAPI = (): API => {
     },
     blocks: {
       delete: () => {},
+      insertMany: insertManyViaInsert,
       insert: (_tool?: string, data?: { text?: string }) => {
         const holder = document.createElement('div');
         const id = `mock-${Math.random().toString(36).slice(2, 8)}`;

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Block } from '../../../../src/components/block';
 import { noteBlockAdded, noteBlockRemoved, noteStructureChange, registerBlockArray, registerBlockHolder } from '../../../../src/components/utils/block-structure';
-import { blocksBetween } from '../../../../src/components/utils/blocks-between';
+import { blocksBetween, outsideCells } from '../../../../src/components/utils/blocks-between';
 
 interface Row {
   height: number;
@@ -239,5 +239,36 @@ describe('blocksBetween', () => {
 
       expect(touched.filter(({ id }) => !found.has(id)).map(({ id }) => id)).toEqual([]);
     }
+  });
+});
+
+describe('outsideCells', () => {
+  it('drops what sits in a table cell at any depth and measures nothing', () => {
+    const named = (id: string, parent: Element, inCell = false): Block => {
+      const made = block(id, null, rectOf(0, 10));
+      const slot = document.createElement('div');
+
+      if (inCell) {
+        slot.setAttribute('data-blok-table-cell-blocks', '');
+      }
+      parent.appendChild(slot).appendChild(made.holder);
+
+      return made;
+    };
+
+    measured.count = 0;
+
+    const column = named('column', document.body);
+    const table = named('table', column.holder);
+    const callout = named('callout', table.holder, true);
+    const inCallout = named('in callout', callout.holder);
+    const nestedTable = named('nested table', table.holder, true);
+    const nestedCell = named('nested cell', nestedTable.holder, true);
+    const loose = named('a child of the table outside its cells', table.holder);
+    const beside = named('beside', column.holder);
+
+    expect(outsideCells([column, table, callout, inCallout, nestedTable, nestedCell, loose, beside]))
+      .toEqual([column, table, loose, beside]);
+    expect(measured.count).toBe(0);
   });
 });

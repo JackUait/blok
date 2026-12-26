@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Table } from '../../../../src/tools/table';
 import type { TableData, TableConfig, CellContent } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 /**
  * Create a mock API that returns block holders with data-blok-id attributes.
@@ -22,6 +23,7 @@ const createMockAPI = (): API => ({
   blocks: {
     delete: () => {},
     getChildren: () => [],
+    insertMany: insertManyViaInsert,
     insert: () => {
       const id = `mock-${Math.random().toString(36).slice(2, 8)}`;
       const holder = document.createElement('div');

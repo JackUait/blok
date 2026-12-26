@@ -1,7 +1,9 @@
 import { loadSheet } from '../../utils/lazy-styles';
+import { oncePerFrame } from '../../utils/once-per-frame';
 import { describeTextEdit } from '../blockManager/remote-edit-caret';
 
-import { measureLine, measureSelection, type CaretPosition, type LineBox } from './caret-position';
+import { measureLine, measureSelection, type CaretPosition, type LineBox, type SelectionRect } from './caret-position';
+import { createFarHolders, isInReach } from './far-holders';
 import { PRESENCE_COLOR_PROPERTY } from './presence';
 
 /** What the caret layer needs to know about a peer, after sanitization. */
@@ -24,6 +26,8 @@ export interface CaretLayerOptions {
   restAfterMs?: number;
   /** How long an arriving peer's name stays up (default 3000ms). */
   greetForMs?: number;
+  /** A block with an undrawn caret came near the screen. Draws it when omitted. */
+  onNear?: () => void;
 }
 
 export interface CaretLayer {
@@ -37,6 +41,27 @@ export interface CaretLayer {
    * moves a peer's caret with no awareness traffic to ride on.
    */
   reposition(): void;
+  /**
+   * The reading half of `render` and `reposition`: measures, and returns the
+   * writing half. Lets a caller with several layers read everything before it
+   * writes anything.
+   * @param peers - as in `render`; the last ones when omitted
+   */
+  measure(peers?: CaretPeer[]): () => void;
+  /**
+   * A peer published this position, and it will be drawn in a later `render`.
+   * Its offsets count into the text as it is now, so an edit made here before
+   * that draw still carries them.
+   * @param clientId - the peer
+   * @param caret - what they published
+   */
+  hear(clientId: number, caret: CaretPosition | null): void;
+  /**
+   * Only these people can be in the next `render`. Drops what is held for
+   * anybody else at once; their marks go with that render.
+   * @param clientIds - who would be drawn now
+   */
+  retain(clientIds: ReadonlySet<number>): void;
   /**
    * Somebody else's edit to this block is on its way into the DOM. Carets in
    * it stop being carried until it lands — see `carry`.
@@ -98,35 +123,53 @@ interface CarriedCaret {
   text: string;
 }
 
-/** What one pass drew for one peer, so the next pass can undo it exactly. */
-interface Drawn {
+/** What one peer has on the page. */
+interface Marks {
   element: HTMLElement;
   /** One div per wrapped line of the peer's selection. Pooled across passes. */
   selection: HTMLElement[];
   /** The name flag, or null for a peer with no name to say. */
   label: HTMLElement | null;
+  /** Takes the holder's pointer watch back down. */
+  unwatch: (() => void) | null;
+}
+
+/** What the layer keeps for one peer, so the next pass can undo it exactly. */
+interface Drawn {
+  /** Null while the block is far from the screen: the timers below still run. */
+  marks: Marks | null;
   holder: HTMLElement;
   /** The position this caret was last drawn at, as its comparison key. */
   key: string;
   /** Their published position, carried along by every local edit since. */
   carried: CarriedCaret | null;
-  /**
-   * The text this block held when a peer's edit to it was announced, while
-   * that edit has still not reached the DOM. Null when nothing is pending.
-   */
-  awaiting: string | null;
   idleTimer: ReturnType<typeof setTimeout> | null;
+  /** The peer stopped moving. */
+  idle: boolean;
   /** Runs while the arrival greeting is still up. */
   greetTimer: ReturnType<typeof setTimeout> | null;
   /** True while the pointer is within reach of the line. */
   hovered: boolean;
-  /** Takes the holder's pointer watch back down. */
-  unwatch: (() => void) | null;
 }
 
-const positionKey = (peer: CaretPeer): string => {
-  const caret = peer.caret;
+/** One input's text at the moment something was said about it. */
+interface TextThen {
+  blockId: string;
+  inputIndex: number;
+  text: string;
+}
 
+/** Everything one pass measured for one peer. */
+interface Plan {
+  peer: CaretPeer;
+  holder: HTMLElement;
+  key: string;
+  carried: CarriedCaret;
+  /** Null when the block is far from the screen. */
+  spot: { line: LineBox; shades: SelectionRect[] } | null;
+}
+
+const positionKey = (caret: CaretPosition | null): string => {
   // The ANCHOR counts too: dragging a selection back onto the caret moves only
   // the anchor, and a key without it reads that as a peer who never moved.
   return caret === null
@@ -169,6 +212,33 @@ export const createCaretLayer = (options: CaretLayerOptions): CaretLayer => {
   const greeted = new Set<number>();
   const state = { peers: [] as CaretPeer[] };
 
+  /**
+   * Positions published since the last `render`, with the text they count into.
+   * Bounded by `retain`, not by the draw, which a hidden tab does late.
+   */
+  const heard = new Map<number, { caret: CaretPosition; text: string }>();
+
+  /**
+   * The text a peer's block held when somebody else's edit to it was announced,
+   * while that edit has still not reached the DOM.
+   */
+  const awaiting = new Map<number, TextThen>();
+
+  const textAt = (caret: CaretPosition | null): string =>
+    (caret === null ? undefined : resolveInputs(caret.blockId)[caret.inputIndex])?.textContent ?? '';
+
+  /** Takes the peer off the page; the ledger row and its timers stay. */
+  const erase = (target: Drawn): void => {
+    const entry = target;
+
+    entry.marks?.unwatch?.();
+    entry.marks?.element.remove();
+    entry.marks?.label?.remove();
+    entry.marks?.selection.forEach((shade) => shade.remove());
+    entry.marks = null;
+    entry.hovered = false;
+  };
+
   const remove = (entry: Drawn): void => {
     if (entry.idleTimer !== null) {
       clearTimeout(entry.idleTimer);
@@ -178,10 +248,7 @@ export const createCaretLayer = (options: CaretLayerOptions): CaretLayer => {
       clearTimeout(entry.greetTimer);
     }
 
-    entry.unwatch?.();
-    entry.element.remove();
-    entry.label?.remove();
-    entry.selection.splice(0).forEach((shade) => shade.remove());
+    erase(entry);
   };
 
   /** Inert the same way the caret is, and for the same reasons. */
@@ -196,14 +263,10 @@ export const createCaretLayer = (options: CaretLayerOptions): CaretLayer => {
 
   /** Up when the peer has just arrived, or when the pointer is near the line. */
   const applyFlag = (entry: Drawn): void => {
-    if (entry.label === null) {
-      return;
-    }
+    const shown = entry.greetTimer !== null || entry.hovered;
 
-    if (entry.greetTimer !== null || entry.hovered) {
-      entry.label.setAttribute(SHOWN_ATTR, '');
-    } else {
-      entry.label.removeAttribute(SHOWN_ATTR);
+    if (entry.marks?.label?.hasAttribute(SHOWN_ATTR) === !shown) {
+      entry.marks.label.toggleAttribute(SHOWN_ATTR, shown);
     }
   };
 
@@ -214,56 +277,65 @@ export const createCaretLayer = (options: CaretLayerOptions): CaretLayer => {
    * hover target, and it must never become one — `pointer-events` on a line
    * lying in a paragraph would swallow the click that puts your own caret
    * there.
-   * @param entry - the caret being measured against
+   * @param element - the caret being measured against
+   * @param holder - the holder it hangs on
    * @param pointer - where the pointer is, in viewport coordinates
    */
-  const isNear = (entry: Drawn, pointer: MouseEvent): boolean => {
-    const box = entry.holder.getBoundingClientRect();
+  const isNear = (element: HTMLElement, holder: HTMLElement, pointer: MouseEvent): boolean => {
+    const box = holder.getBoundingClientRect();
     const left = pointer.clientX - box.left;
     const top = pointer.clientY - box.top;
-    const caretLeft = parseFloat(entry.element.style.left);
-    const caretTop = parseFloat(entry.element.style.top);
-    const caretHeight = parseFloat(entry.element.style.height);
+    const caretLeft = parseFloat(element.style.left);
+    const caretTop = parseFloat(element.style.top);
+    const caretHeight = parseFloat(element.style.height);
 
     return Math.abs(left - caretLeft) <= HOVER_REACH &&
       top >= caretTop - HOVER_REACH &&
       top <= caretTop + caretHeight + HOVER_REACH;
   };
 
-  const create = (holder: HTMLElement, name: string): Drawn => {
+  const create = (holder: HTMLElement): Drawn => ({
+    marks: null,
+    holder,
+    key: '',
+    carried: null,
+    idleTimer: null,
+    idle: false,
+    greetTimer: null,
+    hovered: false,
+  });
+
+  /** The peer's marks, put on the page if they are not there yet. */
+  const marksOf = (target: Drawn, name: string): Marks => {
+    const entry = target;
+
+    if (entry.marks !== null) {
+      return entry.marks;
+    }
+
+    const { holder } = entry;
     const element = inert(document.createElement('div'));
+    const marks: Marks = { element, selection: [], label: null, unwatch: null };
 
     element.setAttribute(CARET_ATTR, '');
+    element.toggleAttribute(IDLE_ATTR, entry.idle);
 
     // Inert on purpose: out of caret traversal, out of a copied selection, and
     // out of the accessibility tree — a screen reader announcing every remote
     // keystroke would be unusable.
     holder.appendChild(element);
-
-    const entry: Drawn = {
-      element,
-      selection: [],
-      label: null,
-      holder,
-      key: '',
-      carried: null,
-      awaiting: null,
-      idleTimer: null,
-      greetTimer: null,
-      hovered: false,
-      unwatch: null,
-    };
+    entry.marks = marks;
 
     if (name !== '') {
-      entry.label = inert(document.createElement('div'));
-      entry.label.setAttribute(LABEL_ATTR, name);
-      holder.appendChild(entry.label);
+      marks.label = inert(document.createElement('div'));
+      marks.label.setAttribute(LABEL_ATTR, name);
+      holder.appendChild(marks.label);
 
       // On the HOLDER rather than the document: a document listener would be
       // one per editor on the page, and this one already has the element it
       // measures against.
       const onMove = (event: Event): void => {
-        const near = isNear(entry, event as MouseEvent);
+        const near = isNear(element, holder, event as MouseEvent);
 
         if (near !== entry.hovered) {
           entry.hovered = near;
@@ -272,30 +344,64 @@ export const createCaretLayer = (options: CaretLayerOptions): CaretLayer => {
       };
 
       holder.addEventListener('pointermove', onMove, { passive: true });
-      entry.unwatch = () => holder.removeEventListener('pointermove', onMove);
+      marks.unwatch = () => holder.removeEventListener('pointermove', onMove);
     }
 
-    return entry;
+    return marks;
+  };
+
+  const rest = (target: Drawn, idle: boolean): void => {
+    const entry = target;
+
+    entry.idle = idle;
+    entry.marks?.element.toggleAttribute(IDLE_ATTR, idle);
   };
 
   /**
    * Mark the caret as moving and restart its rest timer. Called only when the
    * caret actually MOVED: a repaint caused by somebody else joining must not
    * wake every resting caret in the document.
-   * @param element - the caret being kept awake
-   * @param previous - its running idle timer, if it has one
+   * @param target - the peer who moved
    */
-  const wake = (
-    element: HTMLElement,
-    previous: ReturnType<typeof setTimeout> | null
-  ): ReturnType<typeof setTimeout> => {
-    if (previous !== null) {
-      clearTimeout(previous);
+  const wake = (target: Drawn): void => {
+    const entry = target;
+
+    if (entry.idleTimer !== null) {
+      clearTimeout(entry.idleTimer);
     }
 
-    element.removeAttribute(IDLE_ATTR);
+    rest(entry, false);
+    entry.idleTimer = setTimeout(() => rest(entry, true), lingerMs);
+  };
 
-    return setTimeout(() => element.setAttribute(IDLE_ATTR, ''), lingerMs);
+  /** Where each mark was last put: an equal write still costs a style check. */
+  const placed = new WeakMap<HTMLElement, string>();
+
+  const place = (
+    element: HTMLElement,
+    box: { left: number; top: number; width?: number; height?: number },
+    color: string
+  ): void => {
+    const { style } = element;
+    const position = `${box.left}|${box.top}|${box.width}|${box.height}|${color}`;
+
+    if (placed.get(element) === position) {
+      return;
+    }
+
+    placed.set(element, position);
+    style.left = `${box.left}px`;
+    style.top = `${box.top}px`;
+
+    if (box.width !== undefined) {
+      style.width = `${box.width}px`;
+    }
+
+    if (box.height !== undefined) {
+      style.height = `${box.height}px`;
+    }
+
+    style.setProperty(PRESENCE_COLOR_PROPERTY, color);
   };
 
   /**
@@ -327,41 +433,26 @@ export const createCaretLayer = (options: CaretLayerOptions): CaretLayer => {
    *
    * Pooled rather than rebuilt: a selection grows a line at a time while the
    * peer drags, and tearing the divs down on every pass flickers the shade.
-   * @param entry - the peer's ledger row, which owns the pool
+   * @param pool - the peer's shade divs
    * @param holder - the holder the shade is parented on
-   * @param box - the holder's own box, measured once for the whole pass
-   * @param input - the same element the caret line was measured in
-   * @param caret - the peer's published position
+   * @param rects - the lines, relative to the holder
    * @param color - their already hex-gated colour
    */
-  const shade = (
-    entry: Drawn,
-    holder: HTMLElement,
-    box: DOMRect,
-    input: HTMLElement,
-    caret: CaretPosition,
-    color: string
-  ): void => {
-    const rects = measureSelection(input, caret.anchor, caret.head);
-
-    while (entry.selection.length > rects.length) {
-      entry.selection.pop()?.remove();
+  const shade = (pool: HTMLElement[], holder: HTMLElement, rects: SelectionRect[], color: string): void => {
+    while (pool.length > rects.length) {
+      pool.pop()?.remove();
     }
 
     rects.forEach((rect, index) => {
-      const element = entry.selection[index] ?? inert(document.createElement('div'));
+      const element = pool[index] ?? inert(document.createElement('div'));
 
-      if (entry.selection[index] === undefined) {
+      if (pool[index] === undefined) {
         element.setAttribute(SELECTION_ATTR, '');
         holder.appendChild(element);
-        entry.selection.push(element);
+        pool.push(element);
       }
 
-      element.style.left = `${rect.left - box.left}px`;
-      element.style.top = `${rect.top - box.top}px`;
-      element.style.width = `${rect.width}px`;
-      element.style.height = `${rect.height}px`;
-      element.style.setProperty(PRESENCE_COLOR_PROPERTY, color);
+      place(element, rect, color);
     });
   };
 
@@ -429,112 +520,156 @@ export const createCaretLayer = (options: CaretLayerOptions): CaretLayer => {
         text };
   };
 
-  const draw = (peers: CaretPeer[]): void => {
-    const next = new Map<number, Drawn>();
+  /**
+   * What the peer's published offsets are carried from, or null to take them as
+   * they are.
+   * @param clientId - the peer
+   * @param caret - what they published
+   * @param known - their ledger row on this same holder, if any
+   * @param text - the text in their input right now
+   */
+  const baselineOf = (
+    clientId: number,
+    caret: CaretPosition,
+    known: Drawn | undefined,
+    text: string
+  ): CarriedCaret | null => {
+    const wait = awaiting.get(clientId);
+    const isWaiting = wait !== undefined && wait.blockId === caret.blockId && wait.inputIndex === caret.inputIndex;
 
-    peers.forEach((peer) => {
-      const caret = peer.caret;
+    // Over once the text differs from what it was when the peer's edit was
+    // announced — that difference IS the rewrite arriving. The pass that sees
+    // it arrive still refuses to carry, because that pass is precisely the
+    // one whose diff would be the peer's own typing.
+    if (!isWaiting || wait.text !== text) {
+      awaiting.delete(clientId);
+    }
 
-      if (caret === null) {
-        return;
-      }
+    if (isWaiting) {
+      return null;
+    }
 
-      const holder = resolveHolder(caret.blockId);
+    // The key carries `inputIndex`, so a peer who moved to another field of
+    // the same block is a fresh publish here and never inherits a baseline
+    // whose text came from the field they left.
+    const key = positionKey(caret);
 
-      // An id naming a block this client does not have is ordinary: the peer is
-      // ahead of us, or is in a block we just deleted.
-      if (holder === null) {
-        return;
-      }
+    if (key === known?.key) {
+      return known.carried;
+    }
 
-      const existing = drawn.get(peer.clientId);
-      const entry = existing !== undefined && existing.holder === holder
-        ? existing
-        : create(holder, peer.name);
-      // Resolved once and shared: the line and its shade must measure the
-      // SAME input, or a table cell gets a caret in one cell and a shade in
-      // another.
-      const input = resolveInputs(caret.blockId)[caret.inputIndex];
-      // One holder measurement for the whole peer: the line and the shade are
-      // placed against the same box, and each read forces a layout.
-      const box = holder.getBoundingClientRect();
-      const key = positionKey(peer);
-      const text = input?.textContent ?? '';
-      // Cleared once the text differs from what it was when the peer's edit was
-      // announced — that difference IS the rewrite arriving. The pass that sees
-      // it arrive still refuses to carry, because that pass is precisely the
-      // one whose diff would be the peer's own typing.
-      const awaiting = entry.awaiting === text ? entry.awaiting : null;
-      // The key carries `inputIndex`, so a peer who moved to another field of
-      // the same block is a fresh publish here and never inherits a baseline
-      // whose text came from the field they left.
-      const baseline = entry.awaiting !== null || key !== entry.key ? null : entry.carried;
-      const carried = input === undefined ? null : carry(baseline, caret, text);
-      const shown = carried === null
-        ? caret
-        : { ...caret,
-          anchor: carried.anchor,
-          head: carried.head };
-      const spot = input === undefined ? null : locate(box, input, shown.head);
+    const news = heard.get(clientId);
 
-      if (input === undefined || spot === null) {
-        // Nothing could be drawn, so nothing goes in the ledger — and an entry
-        // that never reaches the ledger is never swept either. It has to come
-        // down WHOLE: the name flag and the holder's pointer watch are only
-        // reachable through here.
-        if (entry !== existing) {
-          remove(entry);
-        }
-
-        return;
-      }
-
-      entry.carried = carried;
-      entry.awaiting = awaiting;
-      entry.element.style.left = `${spot.left}px`;
-      entry.element.style.top = `${spot.top}px`;
-      entry.element.style.height = `${spot.height}px`;
-      entry.element.style.setProperty(PRESENCE_COLOR_PROPERTY, peer.color);
-      shade(entry, holder, box, input, shown, peer.color);
-
-      if (entry.label !== null) {
-        entry.label.style.left = `${spot.left}px`;
-        entry.label.style.top = `${spot.top}px`;
-        entry.label.style.setProperty(PRESENCE_COLOR_PROPERTY, peer.color);
-      }
-
-      if (!greeted.has(peer.clientId)) {
-        greeted.add(peer.clientId);
-        entry.greetTimer = setTimeout(() => {
-          entry.greetTimer = null;
-          applyFlag(entry);
-        }, greetMs);
-      }
-
-      applyFlag(entry);
-
-      if (key !== entry.key) {
-        entry.key = key;
-        entry.idleTimer = wake(entry.element, entry.idleTimer);
-      }
-
-      next.set(peer.clientId, entry);
-    });
-
-    // Compared by identity: a caret reused for an unchanged peer is the same
-    // object in both maps, so only genuinely stale ones come down.
-    drawn.forEach((entry, clientId) => {
-      if (next.get(clientId) !== entry) {
-        remove(entry);
-      }
-    });
-
-    drawn.clear();
-    next.forEach((entry, clientId) => drawn.set(clientId, entry));
+    return news !== undefined && positionKey(news.caret) === key
+      ? { anchor: caret.anchor, head: caret.head, text: news.text }
+      : null;
   };
 
-  return {
-    render(peers: CaretPeer[]): void {
+  /** Measures one peer. Null when there is nowhere to draw them. */
+  const planFor = (peer: CaretPeer): Plan | null => {
+    const caret = peer.caret;
+    const holder = caret === null ? null : resolveHolder(caret.blockId);
+
+    // An id naming a block this client does not have is ordinary: the peer is
+    // ahead of us, or is in a block we just deleted.
+    if (caret === null || holder === null) {
+      return null;
+    }
+
+    // Resolved once and shared: the line and its shade must measure the
+    // SAME input, or a table cell gets a caret in one cell and a shade in
+    // another.
+    const input = resolveInputs(caret.blockId)[caret.inputIndex];
+
+    if (input === undefined) {
+      return null;
+    }
+
+    const existing = drawn.get(peer.clientId);
+    const known = existing?.holder === holder ? existing : undefined;
+    const text = input.textContent ?? '';
+    const carried = carry(baselineOf(peer.clientId, caret, known, text), caret, text);
+    const plan = { peer, holder, key: positionKey(caret), carried };
+    const box = holder.getBoundingClientRect();
+
+    // Before any measuring inside the block: a far block may be one the browser
+    // has not laid out yet, and a Range in it would force that.
+    if (!isInReach(holder, box)) {
+      return { ...plan, spot: null };
+    }
+
+    const line = locate(box, input, carried.head);
+
+    return line === null
+      ? null
+      : {
+        ...plan,
+        spot: {
+          line,
+          shades: measureSelection(input, carried.anchor, carried.head).map((rect) => ({
+            ...rect,
+            left: rect.left - box.left,
+            top: rect.top - box.top,
+          })),
+        },
+      };
+  };
+
+  const greet = (target: Drawn, clientId: number): void => {
+    const entry = target;
+
+    if (greeted.has(clientId)) {
+      return;
+    }
+
+    greeted.add(clientId);
+
+    // Somebody who left and came back may still have the first one running.
+    if (entry.greetTimer !== null) {
+      clearTimeout(entry.greetTimer);
+    }
+
+    entry.greetTimer = setTimeout(() => {
+      entry.greetTimer = null;
+      applyFlag(entry);
+    }, greetMs);
+  };
+
+  const apply = ({ peer, holder, key, carried, spot }: Plan): Drawn => {
+    const existing = drawn.get(peer.clientId);
+    const entry = existing?.holder === holder ? existing : create(holder);
+
+    entry.carried = carried;
+
+    if (spot === null) {
+      erase(entry);
+    } else {
+      const { element, label, selection } = marksOf(entry, peer.name);
+      const { left, top } = spot.line;
+
+      place(element, spot.line, peer.color);
+      shade(selection, holder, spot.shades, peer.color);
+
+      if (label !== null) {
+        place(label, { left, top }, peer.color);
+      }
+    }
+
+    // Also for a far block: a name that is new now must not be new again when
+    // the reader scrolls there.
+    greet(entry, peer.clientId);
+    applyFlag(entry);
+
+    if (key !== entry.key) {
+      entry.key = key;
+      wake(entry);
+    }
+
+    return entry;
+  };
+
+  const measure = (peers?: CaretPeer[]): (() => void) => {
+    if (peers !== undefined) {
       state.peers = peers;
 
       // Anybody no longer in the room is forgotten, so the next time they show
@@ -542,25 +677,89 @@ export const createCaretLayer = (options: CaretLayerOptions): CaretLayer => {
       // caret stay remembered: they never left, they just stopped typing.
       const present = new Set(peers.map((peer) => peer.clientId));
 
-      greeted.forEach((clientId) => {
-        if (!present.has(clientId)) {
-          greeted.delete(clientId);
+      [...greeted, ...awaiting.keys()].filter((clientId) => !present.has(clientId)).forEach((clientId) => {
+        greeted.delete(clientId);
+        awaiting.delete(clientId);
+      });
+    }
+
+    const plans = state.peers.map(planFor).filter((plan): plan is Plan => plan !== null);
+
+    if (peers !== undefined) {
+      heard.clear();
+    }
+
+    return () => {
+      const next = new Map(plans.map((plan) => [plan.peer.clientId, apply(plan)]));
+
+      // Compared by identity: a caret reused for an unchanged peer is the same
+      // object in both maps, so only genuinely stale ones come down.
+      drawn.forEach((entry, clientId) => {
+        if (next.get(clientId) !== entry) {
+          remove(entry);
         }
       });
 
-      draw(peers);
+      drawn.clear();
+      next.forEach((entry, clientId) => drawn.set(clientId, entry));
+      farHolders.waitFor(new Set(plans.flatMap(({ spot, holder }) => (spot === null ? [holder] : []))));
+    };
+  };
+
+  const drawNear = oncePerFrame(() => measure()());
+  const farHolders = createFarHolders(options.onNear ?? drawNear);
+
+  return {
+    render(peers: CaretPeer[]): void {
+      measure(peers)();
     },
 
     reposition(): void {
-      draw(state.peers);
+      measure()();
+    },
+
+    measure,
+
+    hear(clientId: number, caret: CaretPosition | null): void {
+      if (caret === null) {
+        heard.delete(clientId);
+
+        return;
+      }
+
+      const news = heard.get(clientId);
+
+      // A state also changes without the caret moving. The first text stays.
+      if (news === undefined || positionKey(news.caret) !== positionKey(caret)) {
+        heard.set(clientId, { caret, text: textAt(caret) });
+      }
+    },
+
+    retain(clientIds: ReadonlySet<number>): void {
+      state.peers = state.peers.filter(({ clientId }) => clientIds.has(clientId));
+
+      [heard, awaiting, greeted].forEach((rows) => {
+        [...rows.keys()].filter((clientId) => !clientIds.has(clientId)).forEach((clientId) => rows.delete(clientId));
+      });
+
+      // Back before the next draw, they count as moved.
+      drawn.forEach((row, clientId) => {
+        const entry = row;
+
+        if (!clientIds.has(clientId)) {
+          entry.key = '';
+        }
+      });
     },
 
     remoteEdit(blockId: string): void {
-      state.peers.forEach((peer) => {
-        const caret = peer.caret;
-        const entry = drawn.get(peer.clientId);
+      const carets = new Map([
+        ...state.peers.map(({ clientId, caret }) => [clientId, caret] as const),
+        ...Array.from(heard, ([clientId, { caret }]) => [clientId, caret] as const),
+      ]);
 
-        if (caret === null || caret.blockId !== blockId || entry === undefined) {
+      carets.forEach((caret, clientId) => {
+        if (caret === null || caret.blockId !== blockId) {
           return;
         }
 
@@ -568,14 +767,18 @@ export const createCaretLayer = (options: CaretLayerOptions): CaretLayer => {
         // unchanged knows the edit is still in flight; the first pass that
         // finds it different knows it has arrived, and starts a fresh baseline
         // from the peer's published number.
-        entry.awaiting = resolveInputs(blockId)[caret.inputIndex]?.textContent ?? '';
+        awaiting.set(clientId, { blockId, inputIndex: caret.inputIndex, text: textAt(caret) });
       });
     },
 
     clear(): void {
+      drawNear.cancel();
+      farHolders.waitFor(new Set());
       drawn.forEach(remove);
       drawn.clear();
       greeted.clear();
+      heard.clear();
+      awaiting.clear();
       state.peers = [];
     },
   };

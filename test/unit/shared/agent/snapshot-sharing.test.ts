@@ -111,7 +111,8 @@ describe('sharing between snapshots', () => {
     for (const { snapshot, text } of kept) {
       expect(JSON.stringify(snapshot.toOutput())).toBe(text);
     }
-  });
+    // 600 steps, each compared in full: about 1 s alone, over 5 s on a busy CI machine.
+  }, 30_000);
 
   it('reads and writes a document of more blocks than one call takes arguments', () => {
     const count = 150_000;

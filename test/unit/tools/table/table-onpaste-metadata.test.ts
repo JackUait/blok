@@ -6,6 +6,7 @@ import { SanitizerConfigBuilder } from '../../../../src/components/modules/paste
 import type { BlockToolAdapter } from '../../../../src/components/tools/block';
 import type { ToolsCollection } from '../../../../src/components/tools/collection';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 const createMockAPI = (): API => {
   return {
@@ -25,6 +26,7 @@ const createMockAPI = (): API => {
     },
     blocks: {
       delete: () => {},
+      insertMany: insertManyViaInsert,
       insert: () => {
         const holder = document.createElement('div');
 

@@ -528,6 +528,21 @@ const createHarness = (options: HarnessOptions = {}): Harness => {
     insertClipboardBlock: (block: ClipboardBlockData): BlockAPI =>
       api.blocks.insert(block.tool, block.data, {}, order.length, false, false, undefined, block.tunes),
     insertClipboardChildren: vi.fn(),
+    replaceCellContents: (entries: ReadonlyArray<{ cell: HTMLElement; blocks: ClipboardBlockData[] }>): void => {
+      entries.forEach(({ cell, blocks }) => {
+        cellBlocks.deleteBlocks(cellBlocks.getBlockIdsFromCells([cell]));
+        blocks.forEach(line => {
+          const block = cellBlocks.insertClipboardBlock(line);
+
+          cell.querySelector(`[${CELL_BLOCKS_ATTR}]`)?.appendChild(block.holder);
+          api.blocks.setBlockParent(block.id, 'blockId' in options ? options.blockId ?? '' : 'table-1');
+          cellBlocks.insertClipboardChildren(block.id, line.children);
+        });
+        if (blocks.length === 0) {
+          ensureCellHasBlock(cell);
+        }
+      });
+    },
   } as unknown as TableCellBlocks;
 
   const transactions: string[] = [];

@@ -2154,6 +2154,8 @@ describe('BlockHoverController', () => {
         block: tableBlock,
         target: tableBlock.holder,
       });
+      // Each box of an off-screen cell is a layout of its own, on every move of the pointer.
+      expect(vi.spyOn(cellBlock.holder, 'getBoundingClientRect')).not.toHaveBeenCalled();
     });
 
     it('handles case where all blocks are inside table cells gracefully', () => {

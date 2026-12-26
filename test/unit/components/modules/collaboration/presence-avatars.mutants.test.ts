@@ -417,7 +417,7 @@ describe('avatar layer — measurement, and its fallbacks', () => {
   });
 });
 
-describe('avatar layer — the two lookups of a holder', () => {
+describe('avatar layer — the lookup of a holder', () => {
   it('never asks about a peer who named no block', () => {
     const holder = makeHolder('block-1');
     const resolveHolder = vi.fn((_blockId: string): HTMLElement | null => holder);
@@ -443,27 +443,10 @@ describe('avatar layer — the two lookups of a holder', () => {
     layers.push(layer);
     layer.render([peer(1)]);
 
-    // The grouping pass asked once and was told the block is not here. The
-    // paint pass must not ask again — a holder that appeared in between is
-    // somebody else's pass to draw.
+    // Told once that the block is not here. A holder that appears later is for
+    // the next pass to draw.
     expect(resolveHolder).toHaveBeenCalledTimes(1);
     expect(document.querySelectorAll(`[${GUTTER_ATTR}]`)).toHaveLength(0);
-  });
-
-  it('drops a block whose holder vanished between the two passes', () => {
-    const holder = makeHolder('block-1');
-    const resolveHolder = vi.fn((_blockId: string): HTMLElement | null => null);
-
-    resolveHolder.mockReturnValueOnce(holder);
-
-    const layer = createAvatarLayer({ resolveHolder });
-
-    layers.push(layer);
-    layer.render([peer(1)]);
-
-    // The block was deleted between the two lookups — the pass must leave
-    // rather than decorate a holder that is no longer there.
-    expect(holder.querySelector(`[${GUTTER_ATTR}]`)).toBeNull();
   });
 });
 

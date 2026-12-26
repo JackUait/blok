@@ -40,6 +40,7 @@ vi.mock('../../../../src/components/utils/popover', async (importOriginal) => {
 import { Table } from '../../../../src/tools/table';
 import type { TableData, TableConfig } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 const PILL_ATTR = 'data-blok-table-selection-pill';
 const CELL_ROW_ATTR = 'data-blok-table-cell-row';
@@ -59,6 +60,7 @@ const createMockAPI = (): API => ({
   },
   i18n: { t: (key: string) => key, has: () => false },
   blocks: {
+    insertMany: insertManyViaInsert,
     insert: vi.fn().mockImplementation(() => {
       const id = `mock-${Math.random().toString(36).slice(2, 8)}`;
       const holder = document.createElement('div');

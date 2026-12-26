@@ -183,3 +183,12 @@ export const blocksBetween = (
 
   return { from, to };
 };
+
+/**
+ * The blocks that do not sit in a table cell, at any depth. Use it on a
+ * stretch before you measure it: the stretch holds every cell of a table at
+ * that height, and the box of an off-screen cell costs a layout of its own.
+ * @param blocks - the blocks to look through
+ */
+export const outsideCells = (blocks: readonly Block[]): Block[] =>
+  blocks.filter(({ holder }) => holder.closest('[data-blok-table-cell-blocks]') === null);

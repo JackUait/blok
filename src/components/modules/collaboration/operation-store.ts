@@ -375,6 +375,49 @@ const commitTogether = async (
 };
 
 /**
+ * Deletes the oldest quarantines of one reason. The rows of one quarantine share its time.
+ * @param store - the quarantine store, inside the transaction that adds the newest one
+ * @param reason - only quarantines of this reason are counted and deleted
+ * @param limit - how many stay; all without it
+ * @param fail - aborts the transaction
+ */
+const keepNewestQuarantines = (
+  store: IDBObjectStore,
+  reason: string,
+  limit: number | undefined,
+  fail: (error: unknown) => void
+): void => {
+  if (limit === undefined) {
+    return;
+  }
+
+  const kept = new Set<unknown>();
+  const walk = store.openCursor(null, 'prev');
+
+  walk.onsuccess = () => {
+    try {
+      const cursor = walk.result;
+
+      if (cursor === null) {
+        return;
+      }
+
+      const row = cursor.value as { reason?: unknown; quarantinedAt?: unknown };
+
+      if (row.reason === reason && !kept.has(row.quarantinedAt) && kept.size === limit) {
+        cursor.delete();
+      } else if (row.reason === reason) {
+        kept.add(row.quarantinedAt);
+      }
+
+      cursor.continue();
+    } catch (error) {
+      fail(error);
+    }
+  };
+};
+
+/**
  * The lock manager to compact under, or null when the environment has none.
  * @param supplied - a lock manager the caller injected
  */
@@ -1118,6 +1161,8 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
                 bytes: snapshot,
                 quarantinedAt,
               });
+
+              keepNewestQuarantines(quarantineStore, reason, filter?.keepNewest, fail);
 
               return;
             }

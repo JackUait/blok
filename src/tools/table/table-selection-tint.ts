@@ -1,26 +1,6 @@
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { FULLSCREEN_ATTR } from './table-fullscreen';
-
-/** Read by the selection layer in main.css. */
-const SIDES = ['top', 'right', 'bottom', 'left'] as const;
-const varName = (side: typeof SIDES[number]): string => `--_blok-selection-${side}`;
-
-const registration = { done: false };
-
-/** Not inherited, so a write on scroll restyles the selection layer only, not every cell. */
-const registerTintProperties = (): void => {
-  if (registration.done || typeof CSS === 'undefined' || typeof CSS.registerProperty !== 'function') {
-    return;
-  }
-  registration.done = true;
-  SIDES.forEach((side) => {
-    try {
-      CSS.registerProperty({ name: varName(side), syntax: '<length>', inherits: false, initialValue: '0px' });
-    } catch {
-      // Already registered: another Blok bundle on the page did it.
-    }
-  });
-};
+import { TINT_INSETS } from './table-properties';
 
 /**
  * Fits the selected-block tint to the part of the grid a user sees. The scroller
@@ -34,7 +14,6 @@ const registerTintProperties = (): void => {
  * @returns stops watching and clears the writes
  */
 export const watchTableTint = (wrapper: HTMLElement, scroller: HTMLElement): (() => void) => {
-  registerTintProperties();
   const written = { host: null as HTMLElement | null, values: '' };
 
   const write = (host: HTMLElement | null, insets: number[] | null): void => {
@@ -47,14 +26,14 @@ export const watchTableTint = (wrapper: HTMLElement, scroller: HTMLElement): (()
     written.host = host;
     written.values = values;
     if (host !== null && insets !== null) {
-      SIDES.forEach((side, i) => host.style.setProperty(varName(side), `${insets[i]}px`));
+      TINT_INSETS.forEach((name, i) => host.style.setProperty(name, `${insets[i]}px`));
     }
   };
 
   const clear = (): void => {
     const host = written.host;
 
-    SIDES.forEach((side) => host?.style.removeProperty(varName(side)));
+    TINT_INSETS.forEach((name) => host?.style.removeProperty(name));
     written.host = null;
     written.values = '';
   };

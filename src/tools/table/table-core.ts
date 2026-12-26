@@ -15,10 +15,61 @@ export const ROW_ATTR = 'data-blok-table-row';
 export const ownRows = (grid: HTMLElement): HTMLElement[] =>
   Array.from(grid.children).flatMap(child => (child.tagName === 'TBODY' ? Array.from(child.children) : [child]))
     .filter((child): child is HTMLElement => child instanceof HTMLElement && child.hasAttribute(ROW_ATTR));
+
+/** True for one of {@link ownRows}, without a list of them all. */
+export const isOwnRow = (grid: HTMLElement, row: Element | null): boolean =>
+  row?.hasAttribute(ROW_ATTR) === true
+    && (row.parentElement === grid || (row.parentElement?.tagName === 'TBODY' && row.parentElement.parentElement === grid));
+
+/**
+ * One of {@link ownRows}, without a list of them all. The grid also holds a
+ * resize handle a column, so its children are not walked either.
+ */
+export const ownRowAt = (grid: HTMLElement, index: number): HTMLElement | undefined => {
+  const bodies = grid instanceof HTMLTableElement ? grid.tBodies : null;
+  const row = bodies?.length === 1 ? bodies[0].children[index] : undefined;
+
+  return row instanceof HTMLElement && row.hasAttribute(ROW_ATTR) ? row : ownRows(grid)[index];
+};
+
 export const CELL_ATTR = 'data-blok-table-cell';
 /** A row's own cells, read from its children: a `:scope >` query walks every cell's content. */
 export const rowCells = (row: Element): HTMLTableCellElement[] =>
   Array.from(row.children).filter((child): child is HTMLTableCellElement => child instanceof HTMLElement && child.hasAttribute(CELL_ATTR));
+/** A row's cell at a logical column. The child at that index is the answer in every row without a merge. */
+export const cellInRow = (row: Element, col: number): HTMLTableCellElement | null => {
+  const isWanted = (child: Element | undefined): child is HTMLTableCellElement =>
+    child instanceof HTMLElement && child.hasAttribute(CELL_ATTR) && child.getAttribute(CELL_COL_ATTR) === String(col);
+  const direct = row.children[col];
+
+  return isWanted(direct) ? direct : Array.from(row.children).find(isWanted) ?? null;
+};
+/** Leaves `parent` with exactly `wanted`, in order, moving as few of them as it can: a moved node loses its scroll place and frames. */
+const arrangeChildren = (parent: Element, wanted: readonly Element[]): void => {
+  const staying = new Set(wanted);
+
+  Array.from(parent.children).filter(child => !staying.has(child)).forEach(child => child.remove());
+
+  wanted.reduce<Element | null>((cursor, node) => {
+    if (cursor === node) {
+      return node.nextElementSibling;
+    }
+    // One node left its place: take it out, not every node after it.
+    if (cursor !== null && cursor.nextElementSibling === node) {
+      cursor.remove();
+
+      return node.nextElementSibling;
+    }
+    parent.insertBefore(node, cursor);
+
+    return cursor;
+  }, parent.firstElementChild);
+};
+export const setIfChanged = (element: Element, name: string, value: string): void => {
+  if (element.getAttribute(name) !== value) {
+    element.setAttribute(name, value);
+  }
+};
 /** Grid-relative selector for this table's own cells; a nested table's cells sit inside ours. */
 export const ownCells = (tail = ''): string =>
   `:scope > tbody > [${ROW_ATTR}] > [${CELL_ATTR}]${tail}, :scope > [${ROW_ATTR}] > [${CELL_ATTR}]${tail}`;
@@ -176,21 +227,9 @@ export class TableGrid {
       row.setAttribute(ROW_ATTR, '');
 
       Array.from({ length: model.cols }).forEach((__, c) => {
-        if (model.isSpannedCell(r, c)) {
-          return;
+        if (!model.isSpannedCell(r, c)) {
+          row.appendChild(this.createModelCell(model, r, c));
         }
-
-        const cell = this.createCell(r, c) as HTMLTableCellElement;
-        const span = model.getCellSpan(r, c);
-
-        if (span.colspan > 1) {
-          cell.colSpan = span.colspan;
-        }
-        if (span.rowspan > 1) {
-          cell.rowSpan = span.rowspan;
-        }
-
-        row.appendChild(cell);
       });
 
       tbody.appendChild(row);
@@ -200,6 +239,56 @@ export class TableGrid {
     this.markCornerCells(table);
 
     return table;
+  }
+
+  private createModelCell(model: TableModel, r: number, c: number): HTMLTableCellElement {
+    const cell = this.createCell(r, c) as HTMLTableCellElement;
+    const span = model.getCellSpan(r, c);
+
+    if (span.colspan > 1) {
+      cell.colSpan = span.colspan;
+    }
+    if (span.rowspan > 1) {
+      cell.rowSpan = span.rowspan;
+    }
+
+    return cell;
+  }
+
+  /**
+   * Turn a drawn grid into the model's grid around the cells that stay: only
+   * the other cells are made new, and they start empty.
+   * @param table - the drawn grid
+   * @param model - the grid to draw
+   * @param kept - drawn cells to use again, by their new `row:col`
+   */
+  public patchFromModel(table: HTMLElement, model: TableModel, kept: ReadonlyMap<string, HTMLTableCellElement>): void {
+    const tbody = table.querySelector(':scope > tbody') ?? table;
+    const taken = new Set<Element>();
+    // Rows are picked before any cell moves: a cell's own row is known only until then.
+    const rows = Array.from({ length: model.rows }, (_, r) => {
+      const cells = Array.from({ length: model.cols }, (__, c) => c)
+        .filter(c => !model.isSpannedCell(r, c))
+        .map(c => kept.get(`${r}:${c}`) ?? this.createModelCell(model, r, c));
+      const home = cells.map(cell => cell.parentElement).find(parent => parent !== null && !taken.has(parent)) ?? this.createRow(0);
+
+      taken.add(home);
+
+      return { home, cells };
+    });
+
+    rows.forEach(({ home, cells }) => arrangeChildren(home, cells));
+    arrangeChildren(tbody, rows.map(({ home }) => home));
+    this.syncColumnCount(table, model.colWidths?.length ?? model.cols);
+    this.reindexCoordinates(table);
+  }
+
+  private syncColumnCount(table: HTMLElement, count: number): void {
+    const colgroup = table.querySelector(':scope > colgroup');
+    const cols = Array.from(colgroup?.children ?? []);
+
+    cols.slice(count).forEach(col => col.remove());
+    Array.from({ length: count - cols.length }).forEach(() => colgroup?.appendChild(document.createElement('col')));
   }
 
   /**
@@ -667,33 +756,20 @@ export class TableGrid {
    * merged grid it would return the next <td> in the row, a different cell.
    */
   public getCell(table: HTMLElement, row: number, col: number): HTMLElement | null {
-    const rows = this.getRows(table);
-    const cells = rows.flatMap(currentRow => Array.from(currentRow.children).filter(
-      (child): child is HTMLElement => child instanceof HTMLElement && child.hasAttribute(CELL_ATTR)
-    ));
-    const coordCell = cells.find(cell =>
-      cell.getAttribute(CELL_ROW_ATTR) === String(row) && cell.getAttribute(CELL_COL_ATTR) === String(col)
-    );
+    const rowEl = ownRowAt(table, row);
+    const cell = rowEl === undefined ? null : cellInRow(rowEl, col);
 
-    if (coordCell) {
-      return coordCell;
+    if (cell !== null) {
+      return cell;
     }
 
-    if (cells.some(cell => cell.hasAttribute(CELL_ROW_ATTR))) {
-      return null;
+    const stamped = this.getRows(table).flatMap(rowCells).filter(child => child.hasAttribute(CELL_ROW_ATTR));
+
+    if (stamped.length > 0) {
+      return stamped.find(child => child.getAttribute(CELL_ROW_ATTR) === String(row) && child.getAttribute(CELL_COL_ATTR) === String(col)) ?? null;
     }
 
-    const targetRow = rows[row];
-
-    if (!targetRow) {
-      return null;
-    }
-
-    const rowCells = Array.from(targetRow.children).filter(
-      (child): child is HTMLElement => child instanceof HTMLElement && child.hasAttribute(CELL_ATTR)
-    );
-
-    return rowCells[col] ?? null;
+    return rowEl === undefined ? null : rowCells(rowEl)[col] ?? null;
   }
 
   /**

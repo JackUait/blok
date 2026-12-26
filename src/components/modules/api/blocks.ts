@@ -867,7 +867,8 @@ export class BlocksAPI extends Module {
    */
   private insertMany = (
     blocks: OutputBlockData[] | LooseOutputBlockData[],
-    index: number = this.Blok.BlockManager.blocks.length
+    index: number = this.Blok.BlockManager.blocks.length,
+    { announceEach = false }: { announceEach?: boolean } = {}
   ): BlockAPIInterface[] => {
     this.validateIndex(index);
     this.Blok.YjsManager.beginApiCall();
@@ -918,7 +919,7 @@ export class BlocksAPI extends Module {
     // reloads the doc from this batch alone, which silently deleted every other
     // block from Yjs (peers and the next reload) while the in-memory store —
     // and so `save()` — still looked right.
-    this.Blok.BlockManager.insertMany(blocksToInsert, at, { notify: true, yjsSync: 'add' });
+    this.Blok.BlockManager.insertMany(blocksToInsert, at, { notify: announceEach ? 'each' : true, yjsSync: 'add' });
 
     return blocksToInsert.map((block) => new BlockAPI(block, this.Blok.API));
   };

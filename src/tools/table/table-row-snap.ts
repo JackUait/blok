@@ -1,4 +1,5 @@
-const ROW = '[data-blok-table-row]';
+import { ownRows } from './table-core';
+
 const ATTR = 'data-blok-table-row-half';
 
 /**
@@ -34,14 +35,10 @@ export class TableRowSnap {
   private sync(): void {
     const engineRounds = 'userAgentData' in navigator && window.devicePixelRatio % 2 === 0;
 
-    for (const row of this.grid.querySelectorAll<HTMLElement>(ROW)) {
-      if (row.closest('table') !== this.grid) {
-        continue;
-      }
+    // Every read before the first write: a write between two reads lays the page out again for each row.
+    const marks = ownRows(this.grid).map(row =>
+      ({ row, isHalf: engineRounds && Math.abs(Math.abs(row.getBoundingClientRect().top % 1) - 0.5) < 0.01 }));
 
-      const offset = row.getBoundingClientRect().top % 1;
-
-      row.toggleAttribute(ATTR, engineRounds && Math.abs(Math.abs(offset) - 0.5) < 0.01);
-    }
+    marks.forEach(({ row, isHalf }) => row.toggleAttribute(ATTR, isHalf));
   }
 }

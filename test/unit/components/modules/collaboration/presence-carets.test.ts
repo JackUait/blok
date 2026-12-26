@@ -77,7 +77,7 @@ const makeHolder = (blockId: string, inputCount: number): HTMLElement => {
   return holder;
 };
 
-const setup = (options: { blockIds?: string[]; inputCount?: number; restAfterMs?: number } = {}): Harness => {
+const setup = (options: { blockIds?: string[]; inputCount?: number; restAfterMs?: number; onRead?: () => void } = {}): Harness => {
   const holders = new Map<string, HTMLElement>();
 
   (options.blockIds ?? ['block-1', 'block-2']).forEach((blockId) => {
@@ -89,7 +89,11 @@ const setup = (options: { blockIds?: string[]; inputCount?: number; restAfterMs?
 
   const layer = createCaretLayer({
     resolveHolder: (blockId) => holders.get(blockId) ?? null,
-    resolveInputs: inputsOf,
+    resolveInputs: (blockId) => {
+      options.onRead?.();
+
+      return inputsOf(blockId);
+    },
     restAfterMs: options.restAfterMs,
   });
 
@@ -1136,5 +1140,279 @@ describe('caret layer — an edit it cannot read', () => {
     harness.layer.reposition();
 
     expect(harness.caretsIn('block-1')[0]?.style.left).toBe('40px');
+  });
+});
+
+describe('caret layer — what a pass costs', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    layers.splice(0).forEach((layer) => layer.clear());
+    mounted.splice(0).forEach((element) => element.remove());
+  });
+
+  it('reads every caret before it writes any', () => {
+    const harness = setup();
+    const holders = [harness.holderOf('block-1'), harness.holderOf('block-2')];
+    const drawnAtRead: number[] = [];
+
+    vi.spyOn(Range.prototype, 'getBoundingClientRect').mockImplementation(() => {
+      drawnAtRead.push(holders.reduce((sum, holder) => sum + holder.querySelectorAll(`[${CARET_ATTR}]`).length, 0));
+
+      return new DOMRect(10, 0, 0, 18);
+    });
+    harness.layer.render([
+      peer(1, { caret: at('block-1', 2) }),
+      peer(2, { caret: at('block-2', 3) }),
+      peer(3, { caret: at('block-1', 4) }),
+    ]);
+
+    // A read after a write lays the page out again, once per person.
+    expect(drawnAtRead).toEqual([0, 0, 0]);
+    expect(harness.caretsIn('block-1')).toHaveLength(2);
+  });
+
+  it('writes nothing when nothing moved', () => {
+    const harness = setup();
+    const peers = [peer(1, { caret: at('block-1', 2, 5) }), peer(2, { caret: at('block-2', 3) })];
+
+    vi.spyOn(Range.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(10.123456789, 0, 0, 18));
+    harness.layer.render(peers);
+
+    const observer = new MutationObserver(() => undefined);
+
+    [harness.holderOf('block-1'), harness.holderOf('block-2')].forEach((holder) => {
+      observer.observe(holder, { attributes: true, childList: true, subtree: true });
+    });
+    harness.layer.render(peers);
+    harness.layer.reposition();
+
+    expect(observer.takeRecords()).toHaveLength(0);
+    observer.disconnect();
+  });
+});
+
+describe('caret layer — a block far from the screen', () => {
+  const observed = new Map<Element, () => void>();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    observed.clear();
+    vi.stubGlobal('IntersectionObserver', class {
+      public constructor(private readonly callback: (entries: Array<{ isIntersecting: boolean; target: Element }>) => void) {}
+
+      public observe(target: Element): void {
+        observed.set(target, () => this.callback([{ isIntersecting: true, target }]));
+      }
+
+      public unobserve(target: Element): void {
+        observed.delete(target);
+      }
+
+      public disconnect(): void {
+        observed.clear();
+      }
+    });
+  });
+
+  afterEach(() => {
+    layers.splice(0).forEach((layer) => layer.clear());
+    mounted.splice(0).forEach((element) => element.remove());
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const farThenNear = (harness: Harness): (() => void) => {
+    const holder = harness.holderOf('block-1');
+
+    harness.stubRect(holder, { left: 0, top: 50_000, height: 40 });
+
+    return () => {
+      harness.stubRect(holder, { left: 0, top: 900, height: 40 });
+      observed.get(holder)?.();
+      vi.advanceTimersByTime(20);
+    };
+  };
+
+  it('is neither measured inside nor written to', () => {
+    const harness = setup();
+    const range = vi.spyOn(Range.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 0, 0, 18));
+
+    farThenNear(harness);
+    const before = harness.holderOf('block-1').outerHTML;
+
+    harness.layer.render([peer(1, { name: 'Grace', caret: at('block-1', 2, 6) })]);
+
+    expect(range).not.toHaveBeenCalled();
+    expect(harness.holderOf('block-1').outerHTML).toBe(before);
+  });
+
+  it('gets its caret when it comes near', () => {
+    const harness = setup();
+    const comeNear = farThenNear(harness);
+
+    vi.spyOn(Range.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 900, 0, 18));
+    harness.layer.render([peer(1, { name: 'Grace', caret: at('block-1', 2) })]);
+    comeNear();
+
+    expect(harness.caretsIn('block-1')[0]?.style.left).toBe('10px');
+  });
+
+  it('gets it in the frame of the scroll, with no word from the observer', () => {
+    const harness = setup();
+
+    farThenNear(harness);
+    vi.spyOn(Range.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 900, 0, 18));
+    harness.layer.render([peer(1, { name: 'Grace', caret: at('block-1', 2) })]);
+    document.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersByTime(20);
+    expect(harness.caretsIn('block-1')).toHaveLength(0);
+
+    harness.stubRect(harness.holderOf('block-1'), { left: 0, top: 300, height: 40 });
+    document.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersByTime(20);
+    expect(harness.caretsIn('block-1')).toHaveLength(1);
+  });
+
+  it('greets and rests on time, not when the reader gets there', () => {
+    const harness = setup();
+    const comeNear = farThenNear(harness);
+
+    harness.layer.render([peer(1, { name: 'Grace', caret: at('block-1', 2) })]);
+    vi.advanceTimersByTime(4000);
+    comeNear();
+
+    expect(harness.labelsIn('block-1')[0]?.hasAttribute(SHOWN_ATTR)).toBe(false);
+    expect(harness.caretsIn('block-1')[0]?.hasAttribute(IDLE_ATTR)).toBe(true);
+  });
+
+  it('keeps the caret on its characters through an edit made while it was far', () => {
+    const harness = setup();
+    const comeNear = farThenNear(harness);
+
+    vi.spyOn(Range.prototype, 'getBoundingClientRect')
+      .mockImplementation(function measured(this: Range): DOMRect {
+        return new DOMRect(this.startOffset * 10, 900, 0, 18);
+      });
+    harness.layer.render([peer(1, { caret: at('block-1', 2) })]);
+    harness.inputOf('block-1').textContent = 'abchello world';
+    harness.layer.reposition();
+    comeNear();
+
+    expect(harness.caretsIn('block-1')[0]?.style.left).toBe('50px');
+  });
+
+  it('takes the caret off the block the peer left for a far one', () => {
+    const harness = setup();
+
+    farThenNear(harness);
+    harness.layer.render([peer(1, { name: 'Grace', caret: at('block-2', 2) })]);
+    harness.layer.render([peer(1, { name: 'Grace', caret: at('block-1', 2) })]);
+
+    expect(harness.caretsIn('block-2')).toHaveLength(0);
+    expect(harness.labelsIn('block-2')).toHaveLength(0);
+  });
+
+  it('waits for nobody once the peer left', () => {
+    const harness = setup();
+
+    farThenNear(harness);
+    harness.layer.render([peer(1, { caret: at('block-1', 2) })]);
+    expect(observed.size).toBe(1);
+    harness.layer.render([]);
+
+    expect(observed.size).toBe(0);
+  });
+});
+
+/** Passes run once per frame, so text can change between a message and its draw. */
+describe('caret layer — an edit between a message and its draw', () => {
+  const measureByCharacter = (harness: Harness): void => {
+    harness.stubRect(harness.holderOf('block-1'), { left: 0, top: 0, height: 40 });
+    vi.spyOn(Range.prototype, 'getBoundingClientRect')
+      .mockImplementation(function measured(this: Range): DOMRect {
+        return new DOMRect(this.startOffset * 10, 0, 0, 18);
+      });
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    layers.splice(0).forEach((layer) => layer.clear());
+    mounted.splice(0).forEach((element) => element.remove());
+  });
+
+  it('carries the new position across what the local user typed', () => {
+    const harness = setup();
+
+    measureByCharacter(harness);
+    harness.layer.render([peer(1, { caret: at('block-1', 2) })]);
+    harness.layer.hear(1, at('block-1', 4));
+    harness.inputOf('block-1').textContent = 'abchello world';
+    // Another field of the same state changed; the caret did not move.
+    harness.layer.hear(1, at('block-1', 4));
+    harness.layer.render([peer(1, { caret: at('block-1', 4) })]);
+
+    expect(harness.caretsIn('block-1')[0]?.style.left).toBe('70px');
+  });
+
+  it('does not carry it across the peer\'s own edit', () => {
+    const harness = setup();
+
+    measureByCharacter(harness);
+    harness.layer.hear(1, at('block-1', 4));
+    harness.layer.remoteEdit('block-1');
+    harness.layer.render([peer(1, { caret: at('block-1', 4) })]);
+    harness.inputOf('block-1').textContent = 'abchello world';
+    harness.layer.reposition();
+
+    expect(harness.caretsIn('block-1')[0]?.style.left).toBe('40px');
+  });
+});
+
+describe('caret layer — people who left before the draw', () => {
+  it('holds nothing for them', () => {
+    const reads = { count: 0 };
+    const { layer } = setup({ onRead: () => {
+      reads.count += 1;
+    } });
+
+    layer.hear(1, at('block-1', 2));
+    layer.hear(2, at('block-1', 3));
+    layer.remoteEdit('block-1');
+    layer.retain(new Set([2]));
+    reads.count = 0;
+    // Reads the text once for every position the layer holds.
+    layer.remoteEdit('block-1');
+    expect(reads.count).toBe(1);
+  });
+
+  it('greets a person who left and came back', () => {
+    const harness = setup();
+
+    harness.layer.render([peer(1)]);
+    vi.advanceTimersByTime(3500);
+    expect(harness.labelsIn('block-1')[0]?.hasAttribute(SHOWN_ATTR)).toBe(false);
+
+    harness.layer.retain(new Set());
+    harness.layer.hear(1, at('block-1', 3));
+    harness.layer.render([peer(1)]);
+    expect(harness.labelsIn('block-1')[0]?.hasAttribute(SHOWN_ATTR)).toBe(true);
+  });
+
+  it('gives a second greeting its full time', () => {
+    const harness = setup();
+
+    harness.layer.render([peer(1)]);
+    vi.advanceTimersByTime(2000);
+    harness.layer.retain(new Set());
+    harness.layer.render([peer(1)]);
+    vi.advanceTimersByTime(2000);
+    expect(harness.labelsIn('block-1')[0]?.hasAttribute(SHOWN_ATTR)).toBe(true);
   });
 });

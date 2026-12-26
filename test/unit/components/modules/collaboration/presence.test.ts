@@ -22,7 +22,7 @@ import {
 } from '../../../../../src/components/modules/collaboration/presence';
 import type { CaretPosition } from '../../../../../src/components/modules/collaboration/caret-position';
 import { Encoder } from '../../../../../src/components/modules/collaboration/wire-encoding';
-import type { PresenceRenderer } from '../../../../../src/components/modules/collaboration/presence-renderer';
+import { createPresenceRenderer, type PresenceRenderer } from '../../../../../src/components/modules/collaboration/presence-renderer';
 import { DocumentStore } from '../../../../../src/components/modules/yjs/document-store';
 import { YBlockSerializer } from '../../../../../src/components/modules/yjs/serializer';
 import type { AwarenessChange } from '../../../../../src/components/modules/yjs/types';
@@ -99,6 +99,12 @@ class FakeAwareness implements PresenceSeam {
     this.emit(this.changeListeners, { added: [clientId], updated: [], removed: [] }, 'remote');
   }
 
+  /** A peer leaves. */
+  public leave(clientId: number): void {
+    this.states.delete(clientId);
+    this.emit(this.changeListeners, { added: [], updated: [], removed: [clientId] }, 'remote');
+  }
+
   /**
    * Every remote state goes at once — what `clearRemoteAwarenessStates` does on
    * a disconnect. y-protocols tags that removal `'local'`, which is exactly the
@@ -142,8 +148,10 @@ const fakeRenderer = (): PresenceRenderer & {
   renders: Array<{ states: PresenceState[]; localClientId: number | null }>;
   cleared: number;
   repositioned: number;
+  heard: PresenceState[];
 } => {
   const renders: Array<{ states: PresenceState[]; localClientId: number | null }> = [];
+  const heard: PresenceState[] = [];
   const state = { cleared: 0, repositioned: 0 };
 
   return {
@@ -157,6 +165,10 @@ const fakeRenderer = (): PresenceRenderer & {
     // collaboration module to the renderer, and this seam has nothing to say
     // about it.
     remoteEdit: () => {},
+    hear: (_drawable, news) => {
+      heard.push(...news);
+    },
+    heard,
     clear: () => {
       state.cleared += 1;
     },
@@ -171,6 +183,11 @@ const fakeRenderer = (): PresenceRenderer & {
 };
 
 const started: Presence[] = [];
+
+/** Runs the frame that is waiting, under fake timers. */
+const paint = (): void => {
+  vi.advanceTimersByTime(20);
+};
 
 /**
  * A real Map that counts how many entries a walk pulled out of it, so the cost
@@ -758,6 +775,7 @@ describe('presence — local awareness upkeep', () => {
 
       presence.start();
       seam.join(99, { user: { name: 'Grace' }, blockId: 'block-2' });
+      paint();
 
       const last = renderer.renders.at(-1);
 
@@ -774,8 +792,45 @@ describe('presence — local awareness upkeep', () => {
 
       caret.blockId = 'block-2';
       moveCaret(target);
+      paint();
 
       expect(renderer.renders.length).toBe(before);
+    });
+
+    it('draws a room that talks at once one time, before the next paint', () => {
+      const { seam, renderer, target, presence } = setup({ user: { name: 'Ada' } });
+
+      presence.start();
+
+      const { renders } = renderer;
+      const before = renders.length;
+      const { repositioned } = renderer;
+
+      for (let clientId = 100; clientId < 150; clientId += 1) {
+        seam.join(clientId, { user: { name: `Peer ${clientId}` }, blockId: 'block-2' });
+      }
+      moveCaret(target);
+
+      expect(renders.length).toBe(before);
+
+      paint();
+
+      // The pass over the peers measures every caret, so the local caret's own
+      // re-measure is part of it.
+      expect(renders.length).toBe(before + 1);
+      expect(renders.at(-1)?.states).toHaveLength(MAX_PEERS);
+      expect(renderer.repositioned).toBe(repositioned);
+    });
+
+    it('tells the renderer about the arrived state at once, and about nobody else', () => {
+      const { seam, renderer, presence } = setup({ user: { name: 'Ada' } });
+
+      presence.start();
+      seam.join(98, { user: { name: 'Lin' }, blockId: 'block-1' });
+      renderer.heard.splice(0);
+      seam.join(99, { user: { name: 'Grace' }, blockId: 'block-2' });
+
+      expect(renderer.heard.map(({ clientId }) => clientId)).toEqual([99]);
     });
 
     it('repaints when a disconnect drops every peer, even though that is tagged local', () => {
@@ -783,10 +838,12 @@ describe('presence — local awareness upkeep', () => {
 
       presence.start();
       seam.join(99, { user: { name: 'Grace' }, blockId: 'block-2' });
+      paint();
 
       const before = renderer.renders.length;
 
       seam.dropRemotes();
+      paint();
 
       expect(renderer.renders.length).toBe(before + 1);
       expect(renderer.renders.at(-1)?.states).toEqual([]);
@@ -812,6 +869,7 @@ describe('presence — local awareness upkeep', () => {
       const before = scanned();
 
       notifyRemote();
+      paint();
 
       const walked = scanned() - before;
 
@@ -834,6 +892,7 @@ describe('presence — local awareness upkeep', () => {
 
       presence.start();
       notifyRemote();
+      paint();
 
       expect(renderer.renders.at(-1)?.states).toHaveLength(MAX_PEERS);
     });
@@ -1111,5 +1170,153 @@ describe('presence — redraw for late blocks', () => {
     await nextFrame();
 
     expect(renderer.renders).toHaveLength(0);
+  });
+});
+
+describe('presence — messages before the draw', () => {
+  const frames: FrameRequestCallback[] = [];
+  const LOCAL_ID = 42;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    // Frames come only when a test says so, as in a hidden tab.
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => frames.push(callback));
+    vi.spyOn(Range.prototype, 'getBoundingClientRect').mockImplementation(function measured(this: Range): DOMRect {
+      return new DOMRect(this.startOffset * 10, 0, 0, 18);
+    });
+  });
+
+  afterEach(() => {
+    started.splice(0).forEach((presence) => presence.stop());
+    frames.splice(0);
+    document.body.replaceChildren();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const drawFrame = (): void => {
+    frames.splice(0).forEach((frame) => frame(0));
+  };
+
+  const stateOf = (clientId: number, head: number): Record<string, unknown> =>
+    ({ user: { name: `Peer ${clientId}` }, caret: at('block-1', head) });
+
+  const setupRoom = () => {
+    const holder = document.createElement('div');
+    const input = document.createElement('div');
+    const reads = { count: 0 };
+    const target = new EventTarget();
+    const seam = new FakeAwareness(LOCAL_ID);
+
+    input.textContent = 'hello world';
+    holder.append(input);
+    document.body.append(holder);
+
+    const renderer = createPresenceRenderer({
+      host: document.body,
+      resolveHolder: () => holder,
+      resolveInputs: () => {
+        reads.count += 1;
+
+        return [input];
+      },
+    });
+    const presence = createPresence({
+      yjs: seam,
+      currentBlockId: () => null,
+      eventTarget: target,
+      renderer,
+    });
+
+    started.push(presence);
+    presence.start();
+
+    return {
+      seam,
+      typeInFront: (): void => {
+        input.textContent = `abc${input.textContent}`;
+        moveCaret(target);
+      },
+      /** A remote edit reads the text once for every position that is held. */
+      countHeld: (): number => {
+        reads.count = 0;
+        renderer.remoteEdit('block-1');
+
+        return reads.count;
+      },
+      lefts: () => Array.from(holder.querySelectorAll<HTMLElement>('[data-blok-presence-caret]'), ({ style }) => style.left),
+      names: () => Array.from(holder.querySelectorAll('[data-blok-presence-caret-label]'), (label) =>
+        label.getAttribute('data-blok-presence-caret-label')),
+    };
+  };
+
+  it('holds nothing of a crowd that came and went, and shows who is there', () => {
+    const { seam, countHeld, names } = setupRoom();
+
+    seam.join(7, stateOf(7, 1));
+    for (let clientId = 1000; clientId < 6000; clientId += 1) {
+      seam.join(clientId, stateOf(clientId, 2));
+      countHeld();
+      seam.leave(clientId);
+    }
+    seam.join(7, stateOf(7, 5));
+    seam.join(8, stateOf(8, 3));
+
+    expect(countHeld()).toBe(2);
+    drawFrame();
+    expect(names()).toEqual(['Peer 7', 'Peer 8']);
+  });
+
+  it('holds only the people it draws of a crowd that stays', () => {
+    const { seam, countHeld } = setupRoom();
+
+    for (let clientId = 1000; clientId < 1500; clientId += 1) {
+      seam.join(clientId, stateOf(clientId, 2));
+      countHeld();
+    }
+
+    expect(countHeld()).toBe(MAX_PEERS);
+  });
+
+  it('keeps every drawn caret on its character among 60 people, whoever spoke first', () => {
+    const { seam, typeInFront, lefts } = setupRoom();
+    const room = Array.from({ length: 60 }, (_, index) => 100 + index);
+
+    room.forEach((clientId) => seam.join(clientId, stateOf(clientId, 2)));
+    drawFrame();
+    // The ones past the cap speak first.
+    [...room].reverse().forEach((clientId) => seam.join(clientId, stateOf(clientId, 4)));
+    typeInFront();
+    drawFrame();
+
+    expect(lefts()).toEqual(Array.from({ length: MAX_PEERS }, () => '70px'));
+  });
+
+  it('keeps the caret of a person who takes a free place on its character', () => {
+    const { seam, typeInFront, lefts } = setupRoom();
+    const room = Array.from({ length: MAX_PEERS + 1 }, (_, index) => 100 + index);
+
+    room.forEach((clientId) => seam.join(clientId, stateOf(clientId, 4)));
+    drawFrame();
+    seam.leave(100);
+    typeInFront();
+    drawFrame();
+
+    expect(lefts()).toEqual(Array.from({ length: MAX_PEERS }, () => '70px'));
+  });
+
+  it('in a hidden tab the name of somebody who came long ago is gone, as before', () => {
+    const { seam, names } = setupRoom();
+    const shown = (): number => document.querySelectorAll('[data-blok-presence-caret-shown]').length;
+
+    seam.join(7, stateOf(7, 1));
+    vi.advanceTimersByTime(1000);
+    expect(names()).toEqual(['Peer 7']);
+    expect(shown()).toBe(1);
+
+    vi.advanceTimersByTime(10_000);
+    drawFrame();
+    expect(shown()).toBe(0);
   });
 });

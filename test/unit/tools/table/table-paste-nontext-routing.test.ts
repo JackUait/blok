@@ -3,6 +3,7 @@ import { Table } from '../../../../src/tools/table';
 import { buildClipboardHtml } from '../../../../src/tools/table/table-cell-clipboard';
 import type { TableData, TableConfig, TableCellsClipboard } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 // ─── Helpers ───────────────────────────────────────────────────────
 
@@ -21,6 +22,7 @@ const createMockAPI = (): API => {
     },
     i18n: { t: (key: string) => key },
     blocks: {
+      insertMany: insertManyViaInsert,
       insert: vi.fn().mockImplementation(() => {
         const holder = document.createElement('div');
 

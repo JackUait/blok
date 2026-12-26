@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Table } from '../../../../src/tools/table';
 import type { TableData, TableConfig, CellContent } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 /**
  * Reproduction tests for non-editable table cells observed in a deployed KB
@@ -45,6 +46,7 @@ const createMockAPI = (overrides: Partial<Record<string, unknown>> = {}): API =>
       delete: vi.fn(),
       getChildren: vi.fn().mockReturnValue([]),
       getById: vi.fn().mockReturnValue(null),
+      insertMany: insertManyViaInsert,
       insert: vi.fn().mockImplementation(() => {
         const holder = document.createElement('div');
         const id = `mock-${Math.random().toString(36).slice(2, 8)}`;

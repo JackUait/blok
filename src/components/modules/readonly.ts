@@ -46,6 +46,11 @@ export class ReadOnly extends Module {
    */
   private caretBeforeReadOnly: CaretSnapshot | null = null;
 
+  /** The host itself asked for read-only, whatever collaboration says. */
+  public get isRequestedByHost(): boolean {
+    return this.hostRequestedReadOnly;
+  }
+
   /**
    * Collaboration's half of the arbitration: true while editing is impossible
    * whatever the host wants. False (and free) in a single-player editor.
@@ -184,6 +189,15 @@ export class ReadOnly extends Module {
       this.captureCaretBeforeReadOnly();
       // Before the flip: once read-only is on, the pending save is suppressed.
       this.Blok.ModificationsObserver.flushBeforeReadOnly();
+    }
+
+    if (state && !oldState && !isInitial && this.supportsInPlaceToggle) {
+      // A block finds only fields that can be edited, and the UI module turns
+      // that off first. Found now, the list lasts through read-only, and other
+      // people's carets have a field to stand in.
+      const blocks = (this.Blok.BlockManager as { blocks?: Array<{ inputs: HTMLElement[] }> }).blocks ?? [];
+
+      blocks.map((block) => block.inputs);
     }
 
     this.readOnlyEnabled = state;

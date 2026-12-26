@@ -5,6 +5,7 @@ import type { TableData, TableConfig } from '../../../../src/tools/table/types';
 import type { RowColAction } from '../../../../src/tools/table/table-row-col-controls';
 import type { SelectionRange } from '../../../../src/tools/table/table-cell-selection';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 /**
  * Regression: merging cells reset the header row, the heading column, cell
@@ -26,6 +27,7 @@ const createMockAPI = (): API => ({
   },
   i18n: { t: (key: string) => key },
   blocks: {
+    insertMany: insertManyViaInsert,
     insert: vi.fn().mockImplementation(() => {
       const holder = document.createElement('div');
       const id = `mock-${Math.random().toString(36).slice(2, 8)}`;

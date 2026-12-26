@@ -15,24 +15,50 @@ export class TableEmojiLines {
   private readonly observer: MutationObserver;
 
   constructor(private readonly grid: HTMLElement) {
-    this.observer = new MutationObserver(() => this.sync());
+    this.observer = new MutationObserver(records => this.syncTouched(records));
     this.observer.observe(grid, { childList: true, characterData: true, subtree: true });
-    this.sync();
+    this.sync(grid);
   }
 
   public destroy(): void {
     this.observer.disconnect();
   }
 
-  private sync(): void {
-    for (const blocks of this.grid.querySelectorAll<HTMLElement>(BLOCKS)) {
-      if (blocks.closest('table') !== this.grid) {
-        continue;
-      }
+  /** Looks only where something changed: a table can hold thousands of cells, and typing changes one. */
+  private syncTouched(records: MutationRecord[]): void {
+    const touched = new Set<HTMLElement>();
 
-      for (const content of blocks.querySelectorAll<HTMLElement>(CONTENT)) {
-        content.toggleAttribute(ATTR, EMOJI.test(content.textContent ?? ''));
+    for (const { target, addedNodes } of records) {
+      const blocks = this.ownBlocksAround(target);
+
+      if (blocks !== null) {
+        touched.add(blocks);
+      } else {
+        addedNodes.forEach(node => node instanceof HTMLElement && this.sync(node));
       }
+    }
+    touched.forEach(blocks => this.syncBlocks(blocks));
+  }
+
+  /** The cell container of this grid around a node, past any table nested in the cell. */
+  private ownBlocksAround(node: Node | null): HTMLElement | null {
+    const element = node instanceof Element ? node : node?.parentElement;
+    const blocks = element?.closest<HTMLElement>(BLOCKS) ?? null;
+
+    return blocks === null || blocks.closest('table') === this.grid ? blocks : this.ownBlocksAround(blocks.parentElement);
+  }
+
+  private sync(root: HTMLElement): void {
+    for (const blocks of root.querySelectorAll<HTMLElement>(BLOCKS)) {
+      if (blocks.closest('table') === this.grid) {
+        this.syncBlocks(blocks);
+      }
+    }
+  }
+
+  private syncBlocks(blocks: HTMLElement): void {
+    for (const content of blocks.querySelectorAll<HTMLElement>(CONTENT)) {
+      content.toggleAttribute(ATTR, EMOJI.test(content.textContent ?? ''));
     }
   }
 }

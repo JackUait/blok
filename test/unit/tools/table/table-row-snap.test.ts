@@ -53,6 +53,29 @@ describe('TableRowSnap', () => {
     expect(rows.map(r => r.hasAttribute(ATTR))).toEqual([false, false, true, false]);
   });
 
+  it('reads every row before it marks one', async () => {
+    vi.stubGlobal('navigator', { ...navigator, userAgentData: { brands: [] } });
+    const { grid, rows } = buildGrid([10.5, 45.5, 80.5]);
+    const steps: string[] = [];
+
+    rows.forEach((row, i) => {
+      vi.spyOn(row, 'getBoundingClientRect').mockImplementation(() => {
+        steps.push('read');
+
+        return new DOMRect(0, 10.5 + i * 35, 100, 35);
+      });
+      vi.spyOn(row, 'toggleAttribute').mockImplementation(() => {
+        steps.push('write');
+
+        return true;
+      });
+    });
+    snap = new TableRowSnap(grid);
+    await frame();
+
+    expect(steps).toEqual(['read', 'read', 'read', 'write', 'write', 'write']);
+  });
+
   it('leaves every row alone in engines that paint half pixels exactly', async () => {
     const { grid, rows } = buildGrid([10, 45.5]);
 

@@ -353,6 +353,8 @@ export interface Blocks {
   insertMany(
     blocks: OutputBlockData[] | LooseOutputBlockData[],
     index?: number,
+    /** @internal `announceEach`: one block-added event per block, not one per batch. */
+    options?: { announceEach?: boolean },
   ): BlockAPI[];
 
 

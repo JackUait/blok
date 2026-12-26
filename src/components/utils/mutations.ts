@@ -86,7 +86,8 @@ const isChromeWrite = ({ type, attributeName, target, addedNodes, removedNodes }
  * (utils/placeholder.ts; set on the editable host, which tools save by its
  * innerHTML), the joined-fill sides of a mark (utils/mark-joins.ts; the mark
  * sanitizer drops them on save), the focus mark (utils/input-modality.ts;
- * follows focus into every block), a block's place in its container
+ * follows focus into every block), the wait for a stylesheet
+ * (utils/lazy-styles.ts), a block's place in its container
  * (utils/block-neighbors.ts), the toolbox's combobox attributes, the toolbar
  * and the selection of table cells.
  */
@@ -98,6 +99,7 @@ const isTechnicalMutation = (mutationRecord: MutationRecord, { isInChrome, isInT
     || mutationRecord.attributeName === DATA_ATTR.placeholderActive
     || mutationRecord.attributeName === DATA_ATTR.markJoined
     || mutationRecord.attributeName === DATA_ATTR.focusMark
+    || mutationRecord.attributeName === DATA_ATTR.awaitsStyles
     || mutationRecord.attributeName === PLACE
     || mutationRecord.attributeName === 'data-blok-placeholder-visible'
   )) {

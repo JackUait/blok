@@ -19,6 +19,9 @@ vi.mock('../../../../src/components/utils/lazy-styles', async (importOriginal) =
 
     return Promise.resolve();
   },
+  showWithSheets: (_element: HTMLElement, names: readonly string[]): void => {
+    names.forEach((name) => sheets.asked.add(name));
+  },
   readySheets: (names: readonly string[]): Promise<void> => {
     names.forEach((name) => sheets.asked.add(name));
 

@@ -220,4 +220,52 @@ describe('lazy stylesheets', () => {
       vi.useRealTimers();
     }
   });
+
+  describe('an element shown with its sheets', () => {
+    const WAITS = 'data-blok-awaits-styles';
+    const stall = (): void => {
+      vi.doMock('../../../../src/styles/lazy/database.css?inline', () => new Promise(() => undefined));
+    };
+
+    it('waits for them, then shows', async () => {
+      const { showWithSheets, loadSheet } = await lazyStyles();
+      const element = document.createElement('div');
+
+      showWithSheets(element, ['database']);
+      expect(element.hasAttribute(WAITS)).toBe(true);
+
+      await loadSheet('database');
+      await vi.waitFor(() => expect(element.hasAttribute(WAITS)).toBe(false));
+    });
+
+    it('is shown at once when they are in, or when it needs none', async () => {
+      const { showWithSheets, loadSheet } = await lazyStyles();
+      const [styled, plain] = [document.createElement('div'), document.createElement('div')];
+
+      await loadSheet('database');
+      showWithSheets(styled, ['database']);
+      showWithSheets(plain, []);
+      expect([styled, plain].map((element) => element.hasAttribute(WAITS))).toEqual([false, false]);
+    });
+
+    it('is shown when a sheet stalls, and the next one does not wait again', async () => {
+      stall();
+      vi.useFakeTimers();
+      try {
+        const { showWithSheets, BOOT_SHEET_WAIT_MS } = await lazyStyles();
+        const [first, second, third] = ['a', 'b', 'c'].map(() => document.createElement('div'));
+
+        showWithSheets(first, ['database']);
+        await vi.advanceTimersByTimeAsync(BOOT_SHEET_WAIT_MS - 1);
+        showWithSheets(second, ['database']);
+        expect([first, second].map((element) => element.hasAttribute(WAITS))).toEqual([true, true]);
+
+        await vi.advanceTimersByTimeAsync(1);
+        showWithSheets(third, ['database']);
+        expect([first, second, third].map((element) => element.hasAttribute(WAITS))).toEqual([false, false, false]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
 });

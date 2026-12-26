@@ -12,7 +12,7 @@ import type { ToolsCollection } from '../../tools/collection';
 import type { EventsDispatcher } from '../../utils/events';
 import { log } from '../../utils';
 import { cutSelfReferences } from '../../utils/clone-output-blocks';
-import { isSheetLoaded, loadSheets, toolSheets } from '../../utils/lazy-styles';
+import { showWithSheets, toolSheets } from '../../utils/lazy-styles';
 import { composeStubData } from '../../utils/stub-tool';
 import { applyBlockMigration } from '../../migration/block-migrations';
 import type { BlockMigrations } from '../../migration/block-migrations';
@@ -103,13 +103,6 @@ export class BlockFactory {
       throw new ToolNotFoundError(name, `Could not compose Block. Tool «${name}» not found.`);
     }
 
-    const sheets = toolSheets(tool.toolClass);
-
-    // A page that is read loads only the sheets its document needed at first.
-    if (!sheets.every(isSheetLoaded)) {
-      void loadSheets(sheets);
-    }
-
     // Give the Tool a chance to upgrade a legacy data shape it once wrote into
     // the shape it reads today — the per-tool migration core's global grammar
     // cannot know about (columns, custom media). No-op unless the Tool declares
@@ -151,6 +144,8 @@ export class BlockFactory {
       replaySource,
     }, this.dependencies.eventsDispatcher);
 
+    // A page that is read loads only the sheets its document needed at first.
+    showWithSheets(block.holder, toolSheets(tool.toolClass));
     this.dependencies.onComposed?.(block, origin);
 
     if (this.readOnlyState) {

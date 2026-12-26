@@ -27,7 +27,7 @@ import { syncAnnotationFocus } from '../utils/annotation-focus';
 import { noteParentChange, registerBlockHolder } from '../utils/block-structure';
 import { isSameBlockData } from '../utils/blocks';
 import { joinTouchingMarks } from '../utils/mark-joins';
-import { setupSlicesOf, whenIdle, type SliceTask } from '../utils/slices';
+import { setupSlicesOf, WAIT_MS, whenIdle, type SliceTask } from '../utils/slices';
 import { EventsDispatcher } from '../utils/events';
 import { findAllOwn, hasContentMatching, isContentEmpty } from '../utils/own-element';
 
@@ -516,7 +516,7 @@ export class Block extends EventsDispatcher<BlockEvents> {
           this.afterSetup.splice(0).forEach((run) => run());
         };
 
-        this.lateSetup = eventBus === undefined ? whenIdle(setUp) : setupSlicesOf(eventBus).add(setUp);
+        this.lateSetup = eventBus === undefined ? whenIdle(setUp, WAIT_MS) : setupSlicesOf(eventBus).add(setUp);
       }
     }
 

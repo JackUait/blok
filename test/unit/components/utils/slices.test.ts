@@ -83,11 +83,11 @@ describe('slices', () => {
 
   it('keeps moving on a busy page in parts that leave the frame to the person', async () => {
     const page = fakePage();
-    const { whenIdle, BUSY_SLICE_MS } = await load();
+    const { whenIdle, BUSY_SLICE_MS, WAIT_MS } = await load();
 
     Array.from({ length: 100 }, () => whenIdle(() => {
       page.clock.now += 1;
-    }));
+    }, WAIT_MS));
     expect(page.asked[0].timeout).toBe(2000);
 
     page.clock.now = 2100;
@@ -99,13 +99,13 @@ describe('slices', () => {
 
   it('gives the other steps their own wait back once an urgent one is done', async () => {
     const page = fakePage();
-    const { whenIdle } = await load();
+    const { whenIdle, WAIT_MS } = await load();
     const urgent = vi.fn();
 
     whenIdle(urgent, 200);
     Array.from({ length: 100 }, () => whenIdle(() => {
       page.clock.now += 1;
-    }));
+    }, WAIT_MS));
 
     page.clock.now = 200;
     page.idle(0, true);
@@ -115,12 +115,12 @@ describe('slices', () => {
 
   it('asks again when a more urgent step joins', async () => {
     const page = fakePage();
-    const { whenIdle } = await load();
+    const { whenIdle, WAIT_MS } = await load();
     const ran: string[] = [];
 
     whenIdle(() => {
       ran.push('first');
-    });
+    }, WAIT_MS);
     whenIdle(() => {
       ran.push('urgent');
     }, 200);
@@ -128,6 +128,44 @@ describe('slices', () => {
     expect(page.asked.map(({ timeout }) => timeout)).toEqual([2000, 200]);
     page.idle();
     expect(ran).toEqual(['first', 'urgent']);
+  });
+
+  it('leaves a step without a longest wait for idle time, also when another one is overdue', async () => {
+    const page = fakePage();
+    const { whenIdle } = await load();
+    const ran: string[] = [];
+
+    whenIdle(() => {
+      ran.push('long');
+    });
+    expect(page.asked.map(({ timeout }) => timeout)).toEqual([undefined]);
+    whenIdle(() => {
+      ran.push('due');
+    }, 200);
+
+    page.clock.now = 200;
+    page.idle(0, true);
+    expect(ran).toEqual(['due']);
+    expect(page.asked.map(({ timeout }) => timeout)).toEqual([undefined]);
+    page.idle();
+    expect(ran).toEqual(['due', 'long']);
+  });
+
+  it('waits no longer than asked when the clock was set back', async () => {
+    const page = fakePage();
+    const { whenIdle } = await load();
+
+    page.clock.now = 50000;
+    whenIdle(() => {
+      page.clock.now += 3;
+    }, 200);
+    whenIdle(vi.fn(), 200);
+    page.clock.now = 0;
+    whenIdle(vi.fn(), 200).cancel();
+
+    // The first step takes the whole part; the second is asked for again.
+    page.idle(0, true);
+    expect(page.asked.map(({ timeout }) => timeout)).toEqual([200]);
   });
 
   it('gives work queued by a step its own part', async () => {

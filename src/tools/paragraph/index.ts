@@ -24,6 +24,7 @@ import { DATA_ATTR } from '../../components/constants';
 import { IconText20 } from '../../components/icons';
 import { applyBlockColor, buildBlockColorTunes, type BlockColorData } from '../../components/shared/block-color';
 import { PASTE_FILL_ATTR, readPasteFill } from '../../components/modules/paste/paste-fill';
+import { fillWithLazyImages, withoutLazyMarks } from '../../components/utils/near-viewport';
 import { stripFakeBackgroundElements } from '../../components/utils';
 import { getPlaceholderClasses, isContentEmpty, setupPlaceholder } from '../../components/utils/placeholder';
 import { twMerge } from '../../components/utils/tw';
@@ -286,7 +287,7 @@ export class Paragraph implements BlockTool {
     applyBlockColor(div, this._data);
 
     if (this._data.text) {
-      div.innerHTML = this._data.text;
+      fillWithLazyImages(div, this._data.text);
     } else if (this.readOnly) {
       div.innerHTML = '<br>';
     }
@@ -411,7 +412,7 @@ export class Paragraph implements BlockTool {
    */
   public save(toolsContent: HTMLDivElement): ParagraphData {
     const data: ParagraphData = {
-      text: stripFakeBackgroundElements(toolsContent.innerHTML),
+      text: withoutLazyMarks(stripFakeBackgroundElements(toolsContent.innerHTML)),
     };
 
     if (this._data.textColor) {

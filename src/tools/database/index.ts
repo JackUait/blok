@@ -802,6 +802,8 @@ export class DatabaseTool implements BlockTool {
   private linkPicker: boolean;
   /** The open "New database" / "New view" panel of a linked view. */
   private sourcePicker: DatabasePanel | null = null;
+  /** Set while many rows are written: their blocks by id, the cells written, and whether the model is behind. */
+  private rowBatch: { stale: boolean; cells: Set<string>; blocks?: Map<string, BlockAPI> } | null = null;
   /** The open Move to picker and its row. */
   private movePicker: { picker: PagePicker; rowId: string } | null = null;
   /** Rows waiting on the host's `create` for a move to a page: a second pick must not make a second page. */
@@ -851,6 +853,9 @@ export class DatabaseTool implements BlockTool {
   private formPromptAbort: AbortController | null = null;
   /** Automations and AI autofill. Made once: every view switch makes a new sync with it. */
   private readonly hostLevers: DatabaseHostLevers;
+  private hasBackendColumns = false;
+  /** Rows an agent is moving to another database, by the position it gave them. After a failed move the position no longer matches. */
+  private readonly leavingRows = new Map<string, string>();
 
   private element: HTMLDivElement | null = null;
   private titleElement: HTMLElement | null = null;
@@ -1196,6 +1201,7 @@ export class DatabaseTool implements BlockTool {
     const rowId = target.id;
 
     if (event?.type === 'block-moved') {
+      this.leavingRows.delete(rowId);
       this.syncAgentRelocation(rowId, detail.oldParentId, detail.parentId);
 
       return;
@@ -1204,13 +1210,17 @@ export class DatabaseTool implements BlockTool {
       // Read now: the model still holds the values from before this write.
       const before = this.model.getRow(rowId) ?? this.templates.find((template) => template.id === rowId);
       const data = this.liveRowData(rowId);
+      const leavesTo = this.leavesTo(detail.agent);
+      const carried = typeof leavesTo === 'string' && before !== undefined && data !== undefined ? this.carriedValues(before, data, leavesTo) : {};
       const changes = Object.fromEntries(Object.entries(data?.properties ?? {})
-        .filter(([propertyId, value]) => JSON.stringify(value) !== JSON.stringify(before?.properties[propertyId] ?? null)));
+        .filter(([propertyId, value]) => JSON.stringify(value) !== JSON.stringify(before?.properties[propertyId] ?? null)
+          && JSON.stringify(value) !== JSON.stringify(carried[propertyId])));
 
       if (this.destroyed || this.readOnly) return;
+      if (leavesTo !== undefined && typeof data?.position === 'string' && data.position !== before?.position) this.leavingRows.set(rowId, data.position);
       if (Object.keys(changes).length > 0) this.sync.syncUpdateRow({ rowId, properties: changes });
       // A write the same batch then moves to another database is part of that move: the move's delete covers it.
-      if (before !== undefined && typeof data?.position === 'string' && data.position !== before.position && !this.leavesWith(detail.agent)) {
+      if (before !== undefined && typeof data?.position === 'string' && data.position !== before.position && leavesTo === undefined) {
         void this.sync.syncMoveRow({ rowId, position: data.position });
       }
 
@@ -1226,8 +1236,35 @@ export class DatabaseTool implements BlockTool {
     });
   };
 
-  private leavesWith(agent: unknown): boolean {
-    return typeof agent === 'object' && agent !== null && 'movingTo' in agent && agent.movingTo !== this.dataId;
+  /** Where the agent's batch moves the row next (null: top level), or undefined when it stays here. */
+  private leavesTo(agent: unknown): string | null | undefined {
+    if (typeof agent !== 'object' || agent === null || !('movingTo' in agent) || agent.movingTo === this.dataId) return undefined;
+
+    return typeof agent.movingTo === 'string' ? agent.movingTo : null;
+  }
+
+  /** What a move to another database writes into the row by itself (moveRowTo). Any other value is an edit. */
+  private carriedValues(before: DatabaseRow, written: DatabaseRowData, databaseId: string): Record<string, PropertyValue> {
+    const target = this.readDatabaseSource(databaseId);
+
+    if (target === undefined) return {};
+    const properties = mapRowValues(before.properties, this.model.getSchema(), target.schema);
+    const pair = this.model.subItemPair();
+    const targetPair = relationPair(target.schema, databaseId, 'parentItem', 'subItems');
+
+    if (pair !== undefined && targetPair !== undefined) {
+      // Of its parent and sub-items a row keeps those that move along.
+      const kept = (from: string, to: string): PropertyValue => {
+        const moving = new Set(relationIdsOf(written.properties[to]));
+
+        return relationIdsOf(before.properties[from]).filter((id) => moving.has(id)).map((id) => ({ id }));
+      };
+
+      properties[targetPair.forward] = kept(pair.forward, targetPair.forward);
+      properties[targetPair.backward] = kept(pair.backward, targetPair.backward);
+    }
+
+    return withEmptyLists(target.schema, properties);
   }
 
   /** A view's own row order the agent changed goes to the backend, as placeRow sends it. */
@@ -3310,6 +3347,7 @@ export class DatabaseTool implements BlockTool {
     }
 
     this.model.hydrate(data);
+    this.hasBackendColumns = true;
     const views = this.model.getTabViews();
 
     if (views.length > 0 && !views.some((v) => v.id === this.activeViewId)) {
@@ -3317,6 +3355,14 @@ export class DatabaseTool implements BlockTool {
     }
 
     this.rerenderView();
+  }
+
+  /** The columns and views the backend sent. The document gets them with the next edit, so an agent asks here (editor-snapshot.ts). */
+  readUnsavedData(param: { receive: (data: Partial<DatabaseData>) => void }): void {
+    if (!this.hasBackendColumns) return;
+    const { schema, views } = this.model.snapshot();
+
+    param.receive({ schema, views });
   }
 
   save(_blockContent: HTMLElement): DatabaseData {
@@ -3592,6 +3638,11 @@ export class DatabaseTool implements BlockTool {
   // ---------------------------------------------------------------------------
 
   private syncRowsFromBlocks(): void {
+    if (this.rowBatch !== null) {
+      this.rowBatch.stale = true;
+
+      return;
+    }
     if (this.source?.documentId !== undefined) return;
     this.pullLinkedSchema();
     const children = this.sourceMissing() ? [] : this.api.blocks.getChildren(this.dataId);
@@ -3612,9 +3663,10 @@ export class DatabaseTool implements BlockTool {
         // stale, so read the merged value and heal the mirror from it. A row
         // written before `title` existed has none, reads the mirror as before,
         // and is never written to.
-        if (mergedTitle !== undefined && titlePropId !== '') {
-          if (properties[titlePropId] !== mergedTitle) {
-            properties[titlePropId] = mergedTitle;
+        if (mergedTitle !== undefined && titlePropId !== '' && properties[titlePropId] !== mergedTitle) {
+          properties[titlePropId] = mergedTitle;
+          // A row on its way out already has the other database's columns.
+          if (!this.leavingRows.has(child.id) || this.leavingRows.get(child.id) !== rowData?.position) {
             child.call('updateProperties', { [titlePropId]: mergedTitle });
             child.dispatchChange();
           }
@@ -5060,8 +5112,7 @@ export class DatabaseTool implements BlockTool {
    * `properties[titlePropId]` mirror — see DatabaseRowTool.updateTitle.
    */
   private updateRowTitleBlock(rowId: string, titlePropId: string, title: string): void {
-    const children = this.api.blocks.getChildren(this.dataId);
-    const rowBlock = children.find((child) => child.id === rowId);
+    const rowBlock = this.rowBlockOf(rowId);
 
     if (rowBlock !== undefined) {
       rowBlock.call('updateTitle', { title, titlePropertyId: titlePropId });
@@ -5165,9 +5216,63 @@ export class DatabaseTool implements BlockTool {
     }
   }
 
+  /** The block of one row. A batch of writes looks its blocks up in one map. */
+  private rowBlockOf(rowId: string): BlockAPI | undefined {
+    const children = (): BlockAPI[] => this.api.blocks.getChildren(this.dataId);
+
+    if (this.rowBatch === null) return children().find((child) => child.id === rowId);
+    this.rowBatch.blocks ??= new Map(children().map((child) => [child.id, child]));
+
+    return this.rowBatch.blocks.get(rowId);
+  }
+
+  /**
+   * Many row writes with one read of the rows at the end: a read per write
+   * costs every row once per written row. The model is behind until then, so
+   * a step that reads it calls `catchUpRows` first. Never add or remove a row in here.
+   */
+  private batchRowWrites(work: () => void): void {
+    if (this.rowBatch !== null) {
+      work();
+
+      return;
+    }
+    this.rowBatch = { stale: false, cells: new Set() };
+
+    try {
+      work();
+    } finally {
+      this.catchUpRows();
+      this.rowBatch = null;
+    }
+  }
+
+  /** A step of a batch that reads and writes the model by itself: a relation also writes the rows it links. */
+  private outsideRowBatch(work: () => void): void {
+    const batch = this.rowBatch;
+
+    this.catchUpRows();
+    this.rowBatch = null;
+
+    try {
+      work();
+    } finally {
+      this.rowBatch = batch === null ? null : { stale: false, cells: new Set() };
+    }
+  }
+
+  /** Bring the model up to date in the middle of a batch. */
+  private catchUpRows(): void {
+    const batch = this.rowBatch;
+
+    if (batch === null || !batch.stale) return;
+    this.rowBatch = null;
+    this.syncRowsFromBlocks();
+    this.rowBatch = { stale: false, cells: new Set() };
+  }
+
   private updateRowBlock(rowId: string, propertyChanges: Record<string, PropertyValue>): void {
-    const children = this.api.blocks.getChildren(this.dataId);
-    const rowBlock = children.find((child) => child.id === rowId);
+    const rowBlock = this.rowBlockOf(rowId);
     // Formula and rollup values are computed: a write to one (a drop into a
     // formula group, a paste) would shadow the result with stale data.
     // A null list would replace the container peers' adds merge into.
@@ -7693,7 +7798,9 @@ export class DatabaseTool implements BlockTool {
     // A shift and the change that caused it are one undo step.
     this.inOneStep(() => {
       this.updateRowBlock(rowId, changes);
-      shifts.forEach((shift) => this.updateRowBlock(shift.rowId, changesOf(shift.write)));
+      this.batchRowWrites(() => {
+        shifts.forEach((shift) => this.updateRowBlock(shift.rowId, changesOf(shift.write)));
+      });
     });
     this.sync.syncUpdateRow({ rowId, properties: changes });
     shifts.forEach((shift) => this.sync.syncUpdateRow({ rowId: shift.rowId, properties: changesOf(shift.write) }));
@@ -9323,6 +9430,7 @@ export class DatabaseTool implements BlockTool {
       moveRow: (result) => this.handleTableRowDrop(result, context),
       sortedRowDrop: (result) => this.onSortedRowDrop(result, context),
       bulkEdit: () => undefined,
+      batchCells: (write) => this.batchRowWrites(write),
       commitCells: (changes, newRows, whenIdle) => this.commitTableCells(changes, newRows, context, whenIdle),
       editFilters: (anchor) => { if (writable()) (context?.controls ?? this.controls).openSettings(anchor, 'filter'); },
       searching: () => (context?.controls ?? this.controls).search !== '',
@@ -9388,11 +9496,16 @@ export class DatabaseTool implements BlockTool {
   private commitTableCell(rowId: string, propertyId: string, input: PropertyValue): void {
     if (this.readOnly || this.destroyed) return;
     if (this.model.getProperty(propertyId)?.type === 'relation') {
-      this.commitRelation(rowId, propertyId, input);
+      this.outsideRowBatch(() => this.commitRelation(rowId, propertyId, input));
 
       return;
     }
     const value = this.knownOptionsOnly(propertyId, input);
+    const cell = JSON.stringify([rowId, propertyId]);
+
+    // The comparison below needs what an earlier write of this batch left here.
+    if (this.rowBatch?.cells.has(cell) === true) this.catchUpRows();
+    this.rowBatch?.cells.add(cell);
 
     if (JSON.stringify(this.model.getRow(rowId)?.properties[propertyId] ?? null) === JSON.stringify(value)) return;
     const titlePropId = this.titlePropertyId();
@@ -9404,6 +9517,7 @@ export class DatabaseTool implements BlockTool {
     }
     this.sync.syncUpdateRow({ rowId, properties: { [propertyId]: value } });
     if (this.cardDrawer?.openRowId === rowId) {
+      this.catchUpRows();
       this.cardDrawer.syncOpenRow(this.rowOrTemplate(rowId));
     }
   }
@@ -9449,7 +9563,9 @@ export class DatabaseTool implements BlockTool {
   private commitTableCells(changes: CellChange[], newRows: Array<Record<string, PropertyValue>>, context?: NativeWidgetContext, whenIdle = false): void {
     if (this.readOnly || this.destroyed || (context !== undefined && !context.writable()) || (changes.length === 0 && newRows.length === 0)) return;
     const run = (): void => {
-      changes.forEach(({ rowId, propertyId, value }) => this.commitTableCell(rowId, propertyId, value));
+      this.batchRowWrites(() => {
+        changes.forEach(({ rowId, propertyId, value }) => this.commitTableCell(rowId, propertyId, value));
+      });
       newRows.forEach((values) => {
         const titlePropId = this.titlePropertyId();
         const rowData = this.model.createRowData({ ...this.newRowProperties(titlePropId, undefined, NO_VALUE_GROUP_KEY, undefined, context?.view), ...values });
@@ -12927,17 +13043,18 @@ export class DatabaseTool implements BlockTool {
     if (removed.length === 0) return;
     const gone = new Set(removed.map((option) => option.id));
 
-    for (const row of this.model.getOrderedRows()) {
-      const current = row.properties[propertyId];
-      const ids = Array.isArray(current) ? personIdsOf(current) : [];
-      const value = Array.isArray(current) ? ids.filter((id) => !gone.has(id)) : null;
-      const holdsRemoved = typeof current === 'string' ? gone.has(current) : ids.some((id) => gone.has(id));
+    this.batchRowWrites(() => {
+      for (const row of this.model.getOrderedRows()) {
+        const current = row.properties[propertyId];
+        const ids = Array.isArray(current) ? personIdsOf(current) : [];
+        const value = Array.isArray(current) ? ids.filter((id) => !gone.has(id)) : null;
+        const holdsRemoved = typeof current === 'string' ? gone.has(current) : ids.some((id) => gone.has(id));
 
-      if (holdsRemoved) {
+        if (!holdsRemoved) continue;
         this.updateRowBlock(row.id, { [propertyId]: value });
         this.sync.syncUpdateRow({ rowId: row.id, properties: { [propertyId]: value } });
       }
-    }
+    });
   }
 
   /**
@@ -14353,14 +14470,15 @@ export class DatabaseTool implements BlockTool {
     );
 
     this.showInActiveView(copy, context);
-    for (const row of this.model.getOrderedRows()) {
-      const value = row.properties[propertyId];
+    this.batchRowWrites(() => {
+      for (const row of this.model.getOrderedRows()) {
+        const value = row.properties[propertyId];
 
-      if (value !== undefined && value !== null) {
+        if (value === undefined || value === null) continue;
         this.updateRowBlock(row.id, { [copy.id]: structuredClone(value) });
         this.sync.syncUpdateRow({ rowId: row.id, properties: { [copy.id]: value } });
       }
-    }
+    });
     this.writeEmptyLists(copy.id);
     void this.sync.syncCreateProperty({ ...settings, id: copy.id, name: copy.name, type, position: copy.position, ...(config !== undefined ? { config } : {}) });
     this.commitSchema();

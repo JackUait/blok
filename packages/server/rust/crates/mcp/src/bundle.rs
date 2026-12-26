@@ -40,6 +40,9 @@ pub struct Bundle {
     /// Tests only: this op's answer loses this top-level member.
     #[cfg(test)]
     pub(crate) drop_member: std::sync::Mutex<Option<(&'static str, &'static str)>>,
+    /// Tests only: calls on a held document, and whether each sent it whole.
+    #[cfg(test)]
+    pub(crate) held_calls: std::sync::Mutex<Vec<(String, bool)>>,
 }
 
 // A big batch can take seconds; the pool's own 10 s default would cut it.
@@ -93,6 +96,8 @@ impl Bundle {
             fail_room_read: std::sync::atomic::AtomicBool::new(false),
             #[cfg(test)]
             drop_member: std::sync::Mutex::default(),
+            #[cfg(test)]
+            held_calls: std::sync::Mutex::default(),
         }
     }
 
@@ -117,6 +122,11 @@ impl Bundle {
         } else {
             input
         };
+        #[cfg(test)]
+        if input.contains("\"documentKey\":") {
+            let whole = input.contains("\"document\":{");
+            self.held_calls.lock().unwrap().push((op.to_owned(), whole));
+        }
         #[cfg(test)]
         if self.fails(op, input) {
             return Err(BundleError(format!("{op}: failed for a test")));
@@ -195,6 +205,15 @@ impl RawObject {
     pub fn value(&self, key: &str) -> Option<Value> {
         self.get(key)
             .and_then(|raw| serde_json::from_str(raw.get()).ok())
+    }
+
+    pub fn to_value(&self) -> Value {
+        Value::Object(
+            self.0
+                .iter()
+                .filter_map(|(key, raw)| Some((key.clone(), serde_json::from_str(raw.get()).ok()?)))
+                .collect(),
+        )
     }
 
     pub fn text(&self, key: &str) -> Option<&str> {

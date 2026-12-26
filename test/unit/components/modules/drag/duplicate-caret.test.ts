@@ -16,6 +16,7 @@ import { BlockToolAdapter } from '../../../../../src/components/tools/block';
 import type { API } from '../../../../../types';
 import * as tooltip from '../../../../../src/components/utils/tooltip';
 import * as announcer from '../../../../../src/components/utils/announcer';
+import { selectMany } from '../../../helpers/select-many';
 
 vi.mock(
   '../../../../../src/components/modules/drag/utils/ColumnDropAnimation',
@@ -106,6 +107,7 @@ const createSetup = (
     selectedBlocks: [] as Block[],
     clearSelection,
     selectBlock,
+    ...selectMany,
   };
 
   const moveAndOpen = vi.fn();

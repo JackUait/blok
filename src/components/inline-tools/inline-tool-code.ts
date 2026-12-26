@@ -2,6 +2,8 @@ import { BUILT_IN_INLINE_DESCRIPTIONS } from '../../shared/tool-descriptions/inl
 import { inlineCodeSanitize } from '../../shared/tool-descriptions/sanitize/inline';
 import type { InlineTool, SanitizerConfig } from '../../../types';
 import type { MenuConfig } from '../../../types/tools';
+import { editEachHost, hasMark } from '../marks/mark-engine';
+import { unwrapElement } from '../utils/unwrap-element';
 import { IconCode20 } from '../icons';
 
 import {
@@ -18,6 +20,8 @@ import {
 const isCodeTag = (element: Element): boolean => {
   return element.tagName === 'CODE';
 };
+
+const CODE_MARK = { tag: 'code' };
 
 /**
  * Code Inline Tool
@@ -95,12 +99,20 @@ export class CodeInlineTool implements InlineTool {
       return;
     }
 
-    const shouldUnwrap = this.isRangeCode(range, { ignoreWhitespace: true });
+    const shouldUnwrap = hasMark(CODE_MARK, range);
+    const edit = (part: Range): Range | undefined => shouldUnwrap ? this.unwrapCodeTags(part) : this.wrapWithCode(part);
 
-    if (shouldUnwrap) {
-      this.unwrapCodeTags(range);
-    } else {
-      this.wrapWithCode(range);
+    if (editEachHost(range, edit)) {
+      return;
+    }
+
+    const edited = edit(range);
+
+    if (edited) {
+      selection.removeAllRanges();
+      selection.addRange(edited);
+    } else if (shouldUnwrap) {
+      selection.removeAllRanges();
     }
   }
 
@@ -169,28 +181,24 @@ export class CodeInlineTool implements InlineTool {
   /**
    * Wrap selection with <code> tag
    * @param range - The Range object containing the selection to wrap
+   * @returns the range of the new tag's contents
    */
-  private wrapWithCode(range: Range): void {
+  private wrapWithCode(range: Range): Range | undefined {
     extendRangeToTrailingWhitespace(range);
     const html = this.getRangeHtmlWithoutCode(range);
     const insertedRange = this.replaceRangeWithHtml(range, `<code>${html}</code>`);
-    const selection = window.getSelection();
+    const wrapped = insertedRange?.startContainer.childNodes[insertedRange.startOffset];
 
-    if (selection && insertedRange) {
-      const wrappedElement = insertedRange.startContainer.childNodes[insertedRange.startOffset] as HTMLElement | undefined;
-      const newRange = document.createRange();
-
-      if (wrappedElement) {
-        this.normalizeNbspInElement(wrappedElement);
-        newRange.selectNodeContents(wrappedElement);
-      } else {
-        newRange.setStart(insertedRange.startContainer, insertedRange.startOffset);
-        newRange.setEnd(insertedRange.endContainer, insertedRange.endOffset);
-      }
-
-      selection.removeAllRanges();
-      selection.addRange(newRange);
+    if (!(wrapped instanceof HTMLElement)) {
+      return insertedRange;
     }
+
+    const contents = document.createRange();
+
+    this.normalizeNbspInElement(wrapped);
+    contents.selectNodeContents(wrapped);
+
+    return contents;
   }
 
   /**
@@ -217,15 +225,10 @@ export class CodeInlineTool implements InlineTool {
   /**
    * Remove code tags (<code>) while preserving content
    * @param range - The Range object containing the selection to unwrap
+   * @returns the range of the kept content
    */
-  private unwrapCodeTags(range: Range): void {
+  private unwrapCodeTags(range: Range): Range | undefined {
     const codeAncestors = this.collectCodeAncestors(range);
-    const selection = window.getSelection();
-
-    if (!selection) {
-      return;
-    }
-
     const marker = document.createElement('span');
     const fragment = range.extractContents();
 
@@ -233,12 +236,6 @@ export class CodeInlineTool implements InlineTool {
     this.removeNestedCode(marker);
 
     range.insertNode(marker);
-
-    const markerRange = document.createRange();
-
-    markerRange.selectNodeContents(marker);
-    selection.removeAllRanges();
-    selection.addRange(markerRange);
 
     for (; ;) {
       const currentCode = this.findCodeElement(marker);
@@ -253,22 +250,13 @@ export class CodeInlineTool implements InlineTool {
     const firstChild = marker.firstChild;
     const lastChild = marker.lastChild;
 
-    this.unwrapElement(marker);
+    unwrapElement(marker);
 
-    const finalRange = firstChild && lastChild ? (() => {
-      const newRange = document.createRange();
+    const kept = firstChild && lastChild ? document.createRange() : undefined;
 
-      newRange.setStartBefore(firstChild);
-      newRange.setEndAfter(lastChild);
-
-      selection.removeAllRanges();
-      selection.addRange(newRange);
-
-      return newRange;
-    })() : undefined;
-
-    if (!finalRange) {
-      selection.removeAllRanges();
+    if (firstChild && lastChild) {
+      kept?.setStartBefore(firstChild);
+      kept?.setEndAfter(lastChild);
     }
 
     codeAncestors.forEach((element) => {
@@ -276,6 +264,8 @@ export class CodeInlineTool implements InlineTool {
         element.remove();
       }
     });
+
+    return kept;
   }
 
   /**
@@ -318,28 +308,8 @@ export class CodeInlineTool implements InlineTool {
     const codeNodes = root.querySelectorAll('code');
 
     codeNodes.forEach((node) => {
-      this.unwrapElement(node);
+      unwrapElement(node);
     });
-  }
-
-  /**
-   * Unwrap an element by moving its children to the parent
-   * @param element - The element to unwrap
-   */
-  private unwrapElement(element: Element): void {
-    const parent = element.parentNode;
-
-    if (!parent) {
-      element.remove();
-
-      return;
-    }
-
-    while (element.firstChild) {
-      parent.insertBefore(element.firstChild, element);
-    }
-
-    parent.removeChild(element);
   }
 
   /**

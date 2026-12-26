@@ -1,7 +1,6 @@
 import type { OutputData } from '../../../types/data-formats/output-data';
 
 import type { CarriedHistory } from './document-session';
-import { contentRevision } from './revision';
 import { DocSnapshot } from './snapshot';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -15,7 +14,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
  */
 export const carriedHistory = (
   value: unknown,
-  document: OutputData,
+  document: OutputData | DocSnapshot,
   load: (raw: OutputData) => OutputData,
   isDocument: (entry: unknown) => entry is OutputData
 ): CarriedHistory | undefined => {
@@ -28,7 +27,11 @@ export const carriedHistory = (
 
   const lost = value.lost === true;
 
-  if (value.revision !== contentRevision(DocSnapshot.fromOutput(document).toOutput())) {
+  // Nothing to check the revision for, and working it out walks every block.
+  if (past.length + future.length === 0) {
+    return { past, future, lost };
+  }
+  if (value.revision !== (document instanceof DocSnapshot ? document : DocSnapshot.fromOutput(document)).revision()) {
     return { past: [], future: [], lost: lost || past.length + future.length > 0 };
   }
   const loaded = (entry: OutputData | 'other'): OutputData | 'other' => entry === 'other' ? entry : load(entry);

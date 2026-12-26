@@ -56,7 +56,7 @@ const BLOCK_WRITERS: Site[] = [
 
 /** Sites that CONSUME the per-block payload entries (block re-creation). */
 const BLOCK_CONSUMERS: Site[] = [
-  { file: SUBSYSTEMS_FILE, fn: 'pasteCellPayload' },
+  { file: CELL_BLOCKS_FILE, fn: 'replaceCellContents' },
   { file: CELL_BLOCKS_FILE, fn: 'insertClipboardBlock' },
   { file: CLIPBOARD_FILE, fn: 'renderNonTextBlock' },
 ];

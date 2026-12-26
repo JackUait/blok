@@ -25,6 +25,7 @@ import {
   type BookmarkMeta,
 } from '../metadata-fetcher';
 import { renderBookmarkPreview } from './preview';
+import { createLazyImage } from '../../../components/utils/near-viewport';
 import { overrideStatic } from '../../../components/utils/override-static';
 import type { LazySheet } from '../../../components/utils/lazy-styles';
 import { renderMediaEmptyState, type MediaEmptyStateElement } from '../../../components/utils/media-empty-state';
@@ -465,7 +466,7 @@ export class Bookmark implements BlockTool {
       imageContainer.classList.add('blok-bookmark__image');
       imageContainer.setAttribute('data-role', 'bookmark-image');
 
-      const image = this.decorativeImage(this.data.image);
+      const image = createLazyImage(this.data.image);
 
       image.addEventListener('error', () => {
         imageContainer.remove();
@@ -496,13 +497,10 @@ export class Bookmark implements BlockTool {
     addressPill.setAttribute('data-role', 'bookmark-address');
 
     if (this.data.favicon) {
-      const favicon = document.createElement('img');
+      const favicon = createLazyImage(this.data.favicon);
 
       favicon.classList.add('blok-bookmark__favicon');
       favicon.setAttribute('data-role', 'bookmark-favicon');
-      favicon.setAttribute('loading', 'lazy');
-      favicon.src = this.data.favicon;
-      favicon.alt = '';
       addressPill.appendChild(favicon);
     }
 
@@ -533,22 +531,12 @@ export class Bookmark implements BlockTool {
     layer.setAttribute('data-role', 'bookmark-wash');
     layer.setAttribute('aria-hidden', 'true');
 
-    const image = this.decorativeImage(src);
+    const image = createLazyImage(src);
 
     image.addEventListener('error', () => layer.remove(), { once: true });
     layer.appendChild(image);
 
     return [layer];
-  }
-
-  private decorativeImage(src: string): HTMLImageElement {
-    const image = document.createElement('img');
-
-    image.setAttribute('loading', 'lazy');
-    image.src = src;
-    image.alt = '';
-
-    return image;
   }
 
   /** Host in ink, path in gray; an unparseable url is shown as saved. */

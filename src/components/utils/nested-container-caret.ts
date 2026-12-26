@@ -12,20 +12,16 @@ interface CaretRestoreDeps {
  * When every given block lives inside the SAME nested-blocks container
  * (e.g. several lines of one table cell), return that container.
  * Returns null for top-level blocks or blocks spanning several containers.
+ * A line that is off the page is in no element, so the others tell.
  * @param blocks - the blocks to inspect (typically the current selection)
  */
 export function findCommonNestedContainer(blocks: Block[]): HTMLElement | null {
-  if (blocks.length === 0) {
-    return null;
-  }
-
-  const containers = blocks.map(
-    (block) => block.holder.parentElement?.closest<HTMLElement>(`[${DATA_ATTR.nestedBlocks}]`) ?? null
-  );
-
+  const containers = new Set(blocks.flatMap(({ holder }) => holder.parentElement === null
+    ? []
+    : [holder.parentElement.closest<HTMLElement>(`[${DATA_ATTR.nestedBlocks}]`)]));
   const [first] = containers;
 
-  return first !== null && containers.every((container) => container === first) ? first : null;
+  return containers.size === 1 ? first : null;
 }
 
 /**

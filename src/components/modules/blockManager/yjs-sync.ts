@@ -14,6 +14,7 @@ import { DATA_ATTR } from '../../constants/data-attributes';
 import { logLabeled } from '../../utils';
 import { indexIn, orderStamp } from '../../utils/block-structure';
 import { acceptsChildren, isChildToolAllowed } from '../../utils/child-tools';
+import { delayTogether } from '../../utils/delay-together';
 import { moveElementAfter, moveElementBefore } from '../../utils/html';
 import { longestRun } from '../../utils/longest-run';
 import { composeOldShapeData, holdsWordsOfOthers } from '../../utils/old-shape';
@@ -31,6 +32,7 @@ import { adjustCaretOffset, captureCaretAcrossMove, captureCaretAcrossRewrite } 
 import type { BlockOperations } from './operations';
 import type { BlockRepository } from './repository';
 import type { BlocksStore, ComposeBlockOptions } from './types';
+import { appendAll, insertAll } from '../../../shared/large-arrays';
 
 
 /**
@@ -798,7 +800,9 @@ export class BlockYjsSync {
    * weaker because it does not DROP the write — the value still reaches the
    * document, it just does not become an undo step.
    */
-  private readonly settlingBlocks = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly settlingBlocks = new Map<string, () => void>();
+
+  private readonly afterSettling = delayTogether(modificationsObserverBatchTimeout);
 
   /**
    * Whether a write-back for `block` right now belongs to the editor's own
@@ -835,16 +839,8 @@ export class BlockYjsSync {
    * @param blockId - id of the block being materialised
    */
   private markMaterializing(blockId: string): void {
-    const open = this.settlingBlocks.get(blockId);
-
-    if (open !== undefined) {
-      clearTimeout(open);
-    }
-
-    this.settlingBlocks.set(
-      blockId,
-      setTimeout(() => this.settleMaterialization(blockId), modificationsObserverBatchTimeout)
-    );
+    this.settlingBlocks.get(blockId)?.();
+    this.settlingBlocks.set(blockId, this.afterSettling(() => this.settleMaterialization(blockId)));
   }
 
   /**
@@ -862,13 +858,13 @@ export class BlockYjsSync {
    * @param blockId - id of the block that has settled
    */
   public settleMaterialization(blockId: string): void {
-    const timer = this.settlingBlocks.get(blockId);
+    const cancel = this.settlingBlocks.get(blockId);
 
-    if (timer === undefined) {
+    if (cancel === undefined) {
       return;
     }
 
-    clearTimeout(timer);
+    cancel();
     this.settlingBlocks.delete(blockId);
 
     if (this.settlingBlocks.size === 0) {
@@ -1120,7 +1116,7 @@ export class BlockYjsSync {
 
     // Drop the settling timers WITHOUT sealing: a torn-down editor must not
     // reach back into the Yjs manager it no longer owns.
-    this.settlingBlocks.forEach((timer) => clearTimeout(timer));
+    this.settlingBlocks.forEach((cancel) => cancel());
     this.settlingBlocks.clear();
   }
 
@@ -1274,7 +1270,7 @@ export class BlockYjsSync {
     const violations = this.repository.idIndexViolations().map(message => `  - ${message}`);
 
     for (const siblings of this.groupByParent().values()) {
-      violations.push(...this.collectDomOrderViolations(siblings));
+      appendAll(violations, this.collectDomOrderViolations(siblings));
     }
 
     if (violations.length === 0) {
@@ -1921,9 +1917,7 @@ export class BlockYjsSync {
    * @param order - the doc order known to memory, including `blockId`
    * @returns a flat index, or -1 when the doc does not list the block
    */
-  private memoryIndexFromDocNeighbour(blockId: string, parentId: string | undefined, order: string[]): number {
-    const docIndex = order.indexOf(blockId);
-
+  private memoryIndexFromDocNeighbour(blockId: string, parentId: string | undefined, order: string[], docIndex: number = order.indexOf(blockId)): number {
     if (docIndex <= 0) {
       return docIndex;
     }
@@ -1952,8 +1946,9 @@ export class BlockYjsSync {
 
     // Walk back past doc predecessors memory has not put in the parent yet: a
     // redo adds a column before the move that fills its left neighbour.
-    for (const id of order.slice(0, docIndex).reverse()) {
-      const candidate = this.repository.getBlockById(id);
+    // By index: a copy of the order per block is a square for a pasted table.
+    for (const cursor = { at: docIndex - 1 }; cursor.at >= 0; cursor.at--) {
+      const candidate = this.repository.getBlockById(order[cursor.at]);
 
       if (candidate !== undefined && candidate.id === parentId) {
         return blocks.indexOf(candidate) + 1;
@@ -2239,6 +2234,12 @@ export class BlockYjsSync {
     }
   }
 
+  private placesItsOwnChildren(parentId: string): boolean {
+    const parent = this.repository.getBlockById(parentId);
+
+    return parent !== undefined && isSelfPlacedParent(parent, (id) => this.repository.getBlockById(id));
+  }
+
   /**
    * A parent that places its own children (a table) keeps no child order in
    * the doc, so replay adds them in an arbitrary order. The parent tool says
@@ -2419,7 +2420,7 @@ export class BlockYjsSync {
         const placement = this.docPlacementInMemory(entry.blockId, entry.parentId ?? null, order, entry.docIndex);
         const targetIndex = placement !== undefined
           ? this.flatIndexFor(placement)
-          : this.memoryIndexFromDocNeighbour(entry.blockId, entry.parentId, order);
+          : this.memoryIndexFromDocNeighbour(entry.blockId, entry.parentId, order, entry.docIndex);
         const block = this.composeBlockOrStub({
           id: entry.blockId,
           tool: entry.toolName,
@@ -2447,6 +2448,10 @@ export class BlockYjsSync {
         created.push({ block, targetIndex, parentId: entry.parentId, placement });
       }
 
+      // A parent that places its own children (a table) sorts them once, after
+      // the last one: each sort reads all of its cells.
+      const sortedLast = new Set<string>();
+
       // Pass 2 — activate blocks (DOM insert + RENDERED), then emit events
       for (const { block, targetIndex, parentId, placement } of created) {
         this.blocksStore.activateBlock(block);
@@ -2456,10 +2461,19 @@ export class BlockYjsSync {
         // DOM child container, updates parent's contentIds, and applies indentation.
         if (parentId !== undefined) {
           this.placeOrReparent(block, placement, parentId);
-          this.reconcileParentChildOrderFromDoc(parentId);
           this.warnIfChildToolDenied(block, parentId);
         }
+
+        const sortsNow = parentId !== undefined && !this.placesItsOwnChildren(parentId);
+
+        if (sortsNow) {
+          this.reconcileParentChildOrderFromDoc(parentId);
+        } else if (parentId !== undefined) {
+          sortedLast.add(parentId);
+        }
       }
+
+      sortedLast.forEach(parentId => this.reconcileParentChildOrderFromDoc(parentId));
     }, { extendThroughRAF: true });
   }
 
@@ -2515,7 +2529,7 @@ export class BlockYjsSync {
       const promoted = block.contentIds.filter(childId => this.repository.getBlockById(childId) !== undefined);
 
       if (grandParent !== undefined && indexInParent >= 0) {
-        grandParent.contentIds.splice(indexInParent, 0, ...promoted.filter(id => !grandParent.contentIds.includes(id)));
+        insertAll(grandParent.contentIds, indexInParent, promoted.filter(id => !grandParent.contentIds.includes(id)));
       }
 
       // Promote children before removing the parent block. Without this,

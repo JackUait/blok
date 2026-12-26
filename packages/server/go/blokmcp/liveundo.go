@@ -224,7 +224,7 @@ func (l *liveSession) replay(ctx context.Context, name string, gate json.RawMess
 	if !undo {
 		top = l.undo.RedoTop()
 	}
-	if step.shapeOf(document) != step.shape || (step.item != nil && top != step.item) {
+	if step.shapeOf(document.document) != step.shape || (step.item != nil && top != step.item) {
 		verb := "undone"
 		if !undo {
 			verb = "redone"
@@ -258,7 +258,7 @@ func (l *liveSession) replay(ctx context.Context, name string, gate json.RawMess
 	if err != nil {
 		return nil, false, err
 	}
-	step.shape = step.shapeOf(after)
+	step.shape = step.shapeOf(after.document)
 	*from = (*from)[:len(*from)-1]
 	*to = append(*to, step)
 	result, _ := marshal(map[string]any{
@@ -356,7 +356,7 @@ func (l *liveSession) markRefusal(name string) json.RawMessage {
 // outcome, previewed on a copy of the doc, is carried as the session's
 // one step, so undoing a lock asks as database.setLock does. It returns a
 // refusal result, a question, or neither when the replay may run.
-func (l *liveSession) approveReplay(ctx context.Context, call *callContext, name string, batch json.RawMessage, document json.RawMessage, revision map[string]string) (json.RawMessage, *askedQuestion, error) {
+func (l *liveSession) approveReplay(ctx context.Context, call *callContext, name string, batch json.RawMessage, document *heldDocument, revision map[string]string) (json.RawMessage, *askedQuestion, error) {
 	preview, err := l.undo.Preview(name == "history.undo")
 	if err != nil {
 		return nil, nil, err
@@ -369,8 +369,9 @@ func (l *liveSession) approveReplay(ctx context.Context, call *callContext, name
 	if err != nil {
 		return nil, nil, err
 	}
+	// The revision counts the export's time, which an engine's own state may not share.
 	read, err := l.server.answerOf(ctx, "mcpRead", map[string]any{
-		"mcp": l.server.mcpFlags("live", l.write), "document": document, "actor": call.actor, "view": map[string]any{},
+		"mcp": l.server.mcpFlags("live", l.write), "document": document.document, "actor": call.actor, "view": map[string]any{},
 	})
 	if err != nil {
 		return nil, nil, err
@@ -388,7 +389,8 @@ func (l *liveSession) approveReplay(ctx context.Context, call *callContext, name
 		history["future"] = []any{json.RawMessage(target)}
 	}
 	input := l.sessionInput(call, document, revision)
-	input["history"] = history
+	// The call carries its own steps, so it sends the document with them.
+	input["document"], input["history"] = document.document, history
 	input["batch"] = batch
 	if call.approval != nil {
 		input["approval"] = call.approval

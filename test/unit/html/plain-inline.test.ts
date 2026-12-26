@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { parseFragment, type ChildNode, type DocumentFragment } from '../../../src/html';
+import { parseFragment, type ChildNode, type DocumentFragment, type Element } from '../../../src/html';
 import { Parser } from '../../../src/html/parser';
 import { readPlainInline } from '../../../src/html/plain-inline';
 
+const DIV = parseFragment('<div></div>').childNodes[0] as Element;
+
 /** What the full parser builds. */
-const parseInFull = (html: string): DocumentFragment => {
-  const parser = Parser.getFragmentParser(null);
+const parseInFull = (html: string, context: Element | null = null): DocumentFragment => {
+  const parser = Parser.getFragmentParser(context);
 
   parser.tokenizer.write(html);
 
@@ -22,9 +24,14 @@ const shape = (nodes: ChildNode[], parent: unknown): unknown[] => nodes.map((nod
 });
 
 const expectSame = (html: string): void => {
-  const [actual, full] = [parseFragment(html), parseInFull(html)];
+  const pairs = [
+    [parseFragment(html), parseInFull(html)],
+    [parseFragment(DIV, html), parseInFull(html, DIV)],
+  ];
 
-  expect(shape(actual.childNodes, actual), JSON.stringify(html)).toEqual(shape(full.childNodes, full));
+  pairs.forEach(([actual, full]) => {
+    expect(shape(actual.childNodes, actual), JSON.stringify(html)).toEqual(shape(full.childNodes, full));
+  });
 };
 
 describe('plain inline markup', () => {
@@ -43,10 +50,17 @@ describe('plain inline markup', () => {
     const full = vi.spyOn(Parser, 'getFragmentParser');
 
     parseFragment(html);
+    parseFragment(DIV, html);
 
     expect(full).not.toHaveBeenCalled();
     full.mockRestore();
     expectSame(html);
+  });
+
+  it('leaves an element that is no body to the full parser', () => {
+    const select = parseFragment('<select></select>').childNodes[0] as Element;
+
+    expect(shape(parseFragment(select, '<b>x</b>').childNodes, null)).toEqual(shape(parseInFull('<b>x</b>', select).childNodes, null));
   });
 
   it.each([

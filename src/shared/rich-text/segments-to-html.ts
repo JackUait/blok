@@ -165,7 +165,25 @@ const groupRuns = (segments: RichTextSegment[], wrapper: Wrapper): Group[] => {
   return groups;
 };
 
+/** One run needs no grouping: each wrapper it has a mark for goes around it, innermost first. */
+const renderRun = (segment: RichTextSegment, wrappers: Wrapper[], depth: number): string => {
+  const marks = segment.marks;
+
+  if (marks === undefined) {
+    return leaf(segment);
+  }
+
+  return wrappers.reduceRight((inner, wrapper, at) => {
+    const value = at < depth ? undefined : wrapper.read(marks);
+
+    return value === undefined ? inner : `${wrapper.open(value)}${inner}${wrapper.close}`;
+  }, leaf(segment));
+};
+
 const render = (segments: RichTextSegment[], wrappers: Wrapper[], depth: number): string => {
+  if (segments.length === 1) {
+    return renderRun(segments[0], wrappers, depth);
+  }
   if (depth === wrappers.length) {
     return segments.map(leaf).join('');
   }
@@ -195,11 +213,48 @@ const isUsed = (wrapper: Wrapper, marked: RichTextMarks[]): boolean => {
 const isCustomKey = (key: string): key is `tag:${string}` =>
   key.startsWith('tag:') && isSafeName(key.slice('tag:'.length));
 
+/** The one unmarked run most fields are: `leaf` alone writes it. A typed trailing break needs more. */
+const plainRun = (input: RichText): RichTextSegment | undefined => {
+  // A peer can store any value, so the run may be no object at all.
+  const run: RichTextSegment | null | undefined = input[0];
+
+  return input.length === 1 && run && typeof run === 'object' && isTextSegment(run) && run.marks === undefined && !run.text.endsWith('\n') ? run : undefined;
+};
+
+/**
+ * HTML with the same text as {@link segmentsToHtml}, without the marks: one read
+ * for text parses nothing. Undefined when the tags can change the text: an embed,
+ * a mark that writes its own tag, a malformed run, a carriage return the parser
+ * would join with the next run's newline.
+ * @param input - segments
+ */
+export const segmentsToUnmarkedHtml = (input: RichText): string | undefined => {
+  const parts: string[] = [];
+
+  for (const run of input as Array<RichTextSegment | null>) {
+    if (run === null || typeof run !== 'object' || !isTextSegment(run) || run.text.includes('\r') || Object.keys(run.marks ?? NO_MARKS).some(key => key.startsWith('tag:'))) {
+      return undefined;
+    }
+    parts.push(run.text);
+  }
+
+  const text = escapeText(parts.join(''));
+
+  // A newline reads as itself. A typed trailing one is written twice, as in segmentsToHtml.
+  return text.endsWith('\n') ? `${text}\n` : text;
+};
+
 /**
  * Rich text → the inline HTML Blok tools store internally.
  * @param input - segments
  */
 export const segmentsToHtml = (input: RichText): string => {
+  const plain = plainRun(input);
+
+  if (plain !== undefined) {
+    return leaf(plain);
+  }
+
   const rich = canonicalizeSegments(input);
   const marked = rich.flatMap(({ marks }) => marks ?? []);
   const customKeys = new Set(marked.flatMap(marks => Object.keys(marks)).filter(isCustomKey));

@@ -1,0 +1,24 @@
+{
+  "plain": [
+    "just text",
+    " lead and trail ",
+    "  ",
+    "a\t\f  b\u000b\u0001",
+    "it's \"q\" > done /> }",
+    "\u00a0nbsp\ufeff\u2028",
+    "\ud83d\ude00 emoji \u4e2d\u6587 \u05d0 e\u0301",
+    "%26amp;"
+  ],
+  "markup": [
+    "a <b>b</b>",
+    "a < b",
+    "<",
+    "&",
+    "&amp;",
+    "AT&T",
+    "line\nbreak",
+    "line\r\nbreak",
+    "tail\n",
+    "nul\u0000char"
+  ]
+}

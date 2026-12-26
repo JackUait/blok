@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Reflection;
 using System.Threading.Channels;
 using Acornima.Ast;
@@ -9,6 +10,8 @@ using Jint.Native;
 using Jint.Native.Function;
 using Jint.Native.Object;
 using Jint.Runtime;
+using Jint.Runtime.Descriptors;
+using Jint.Runtime.Interop;
 
 namespace Blok.Server.Runtime;
 
@@ -464,6 +467,9 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     try
     {
       engine.Execute(Prelude);
+      AddTextHelper(engine, "blokHashText", HashText);
+      AddTextHelper(engine, "blokHashManifest", HashManifest);
+      AddTextHelper(engine, "blokNestsDeeperThan", NestsDeeperThan);
 
       return first ? engine.Execute(script) : engine.Execute(ready);
     }
@@ -472,6 +478,83 @@ internal sealed class JintBlokRuntime : IBlokRuntime
       memory.End();
       deadline.End();
     }
+  }
+
+  // The bundle's own loops as native code, over UTF-16 units: cyrb53 (src/shared/agent/revision.ts),
+  // fnv1a (src/shared/tool-manifest.ts) and textNestsDeeperThan (src/shared/mcp/wire-json.ts).
+  private static void AddTextHelper(Engine engine, string name, Func<JsValue, JsValue[], JsValue> helper)
+  {
+    engine.Global.FastSetProperty(name, new PropertyDescriptor(new ClrFunction(engine, name, helper), writable: true, enumerable: false, configurable: true));
+  }
+
+  private static JsValue NestsDeeperThan(JsValue self, JsValue[] arguments)
+  {
+    var text = arguments[0].AsString();
+    var limit = arguments[1].AsNumber();
+    var depth = 0;
+    var inString = false;
+
+    for (var at = 0; at < text.Length; at++)
+    {
+      switch (text[at])
+      {
+        case '\\' when inString:
+          at++;
+          break;
+        case '"':
+          inString = !inString;
+          break;
+        case '{' or '[' when !inString:
+          if (++depth > limit)
+          {
+            return JsBoolean.True;
+          }
+          break;
+        case '}' or ']' when !inString:
+          depth--;
+          break;
+      }
+    }
+
+    return JsBoolean.False;
+  }
+
+  private static JsValue HashManifest(JsValue self, JsValue[] arguments)
+  {
+    if (arguments.Length == 0 || !arguments[0].IsString())
+    {
+      return JsValue.Undefined;
+    }
+    var hash = 0x811c9dc5u;
+
+    foreach (var unit in arguments[0].AsString())
+    {
+      hash = unchecked((hash ^ unit) * 0x01000193u);
+    }
+
+    return hash.ToString("x8", CultureInfo.InvariantCulture);
+  }
+
+  private static JsValue HashText(JsValue self, JsValue[] arguments)
+  {
+    if (arguments.Length == 0 || !arguments[0].IsString())
+    {
+      return JsValue.Undefined;
+    }
+    var (h1, h2) = (0xdeadbeefu, 0x41c6ce57u);
+
+    unchecked
+    {
+      foreach (var unit in arguments[0].AsString())
+      {
+        h1 = (h1 ^ unit) * 2654435761u;
+        h2 = (h2 ^ unit) * 1597334677u;
+      }
+      h1 = ((h1 ^ (h1 >> 16)) * 2246822507u) ^ ((h2 ^ (h2 >> 13)) * 3266489909u);
+      h2 = ((h2 ^ (h2 >> 16)) * 2246822507u) ^ ((h1 ^ (h1 >> 13)) * 3266489909u);
+    }
+
+    return (((ulong)(h2 & 0x1fffff) << 32) | h1).ToString("x", CultureInfo.InvariantCulture);
   }
 
   /*

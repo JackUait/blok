@@ -114,7 +114,13 @@ const LINEAGE_MISMATCH_CODE = 'lineage-mismatch';
 export const RELINEAGE_REASON = 'lineage-reset';
 
 /** Recorded with a row this client refused to write because it exceeds the cap. */
-const OVERSIZED_REASON = 'oversized-update';
+export const OVERSIZED_REASON = 'oversized-update';
+
+/** How many copies with an oversized edit one page keeps on the device. */
+const OVERSIZED_COPIES_KEPT = 5;
+
+/** Every operation id has this length, so a frame can be measured before its id exists. */
+const PLACEHOLDER_ID = '0'.repeat(32);
 
 /** Recorded with a row left behind by a quarantine that did not commit. */
 export const STALE_LINEAGE_REASON = 'stale-lineage';
@@ -246,6 +252,15 @@ interface ProviderState {
    * Outlives the connection on purpose.
    */
   rebuild: boolean;
+  /**
+   * The last connection whose limit a local edit was over, or null. Kept across
+   * connections: only one with a higher limit can empty the outbox.
+   */
+  oversizedIn: number | null;
+  /** The copy of an earlier page load is on its way to the quarantine. */
+  settingAside: boolean;
+  /** The room has answered for everything this document held at some point of this page load. */
+  copyTaken: boolean;
   /** This connection opened with an empty state vector, so its first SyncStep2 is the whole room. */
   wholeRoomOwed: boolean;
   /**
@@ -343,12 +358,18 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     drainActedOnHead: false,
     resyncOwed: false,
     residual: 'none',
+    oversizedIn: null,
+    settingAside: false,
+    copyTaken: false,
     rebuild: false,
     wholeRoomOwed: false,
     lastActivitySentAt: null,
   };
 
   /** True once this continuation belongs to a connection nobody is waiting for. */
+  /** Outbox rows older than this were left by an earlier page load, or by another tab. */
+  const startedAt = Date.now();
+
   const isStale = (generation: number): boolean => state.destroyed || generation !== state.generation;
 
   const report = (status: CollabStatus, detail?: CollabStatusDetail): void => {
@@ -515,6 +536,50 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     }, awarenessThrottleMs);
   };
 
+  /** Tells the host once that an edit is too big for this connection. */
+  const holdOversized = (): void => {
+    const wasHeld = state.oversizedIn !== null;
+
+    state.oversizedIn = state.generation;
+
+    if (!wasHeld) {
+      options.onOversized?.(true);
+    }
+  };
+
+  const releaseOversized = (): void => {
+    if (state.oversizedIn === null) {
+      return;
+    }
+
+    state.oversizedIn = null;
+    options.onOversized?.(false);
+  };
+
+  /**
+   * The drain finds a big edit only when its turn comes, and until then the
+   * person would type on behind it.
+   * @param update - a local edit on its way to the outbox
+   */
+  const holdIfOversized = (update: Uint8Array): void => {
+    const { announcedMaxBytes, lineage, generation } = state;
+
+    if (options.onOversized === undefined || announcedMaxBytes === null || lineage === null) {
+      return;
+    }
+
+    if (encode({ type: 'operation', lineage, operationId: PLACEHOLDER_ID, update }).byteLength <= announcedMaxBytes) {
+      return;
+    }
+
+    // Not inside the document's own transaction: the host re-renders on this.
+    queueMicrotask(() => {
+      if (!isStale(generation)) {
+        holdOversized();
+      }
+    });
+  };
+
   /**
    * Wires the seam for one connection. Both directions filter on the connection's
    * own origin: what we applied FROM the server must never be sent back to it.
@@ -530,6 +595,8 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
       // leaves only once the store has committed it, so writing a raw type-0
       // here would put the edit on the wire before that.
       if (state.protocol === 'v2') {
+        holdIfOversized(update);
+
         return;
       }
 
@@ -695,7 +762,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
       await outbox.quarantineLineage(
         lineage,
         reason,
-        options.keepsLocalCopy === true ? yjs.encodeStateAsUpdate() : NO_SNAPSHOT,
+        options.keepsLocalCopy === true && yjs.isPartial?.() !== true ? yjs.encodeStateAsUpdate() : NO_SNAPSHOT,
         filter
       );
 
@@ -777,6 +844,51 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
   };
 
   /**
+   * A copy left by an earlier page load holds an edit the server does not take.
+   * It goes to the quarantine whole, and the next connection brings the room's
+   * document: holding it instead would lock the page after every reload.
+   * @param lineage - the lineage of the copy
+   */
+  const setCopyAside = (lineage: string): void => {
+    holdOversized();
+
+    if (state.settingAside) {
+      return;
+    }
+
+    state.settingAside = true;
+    void quarantineTail(lineage, OVERSIZED_REASON, { keepNewest: OVERSIZED_COPIES_KEPT }).then((moved) => {
+      state.settingAside = false;
+
+      if (!moved || state.destroyed) {
+        return;
+      }
+
+      state.rebuild = true;
+
+      // Without a socket a reconnect is on its way already.
+      if (state.socket !== null) {
+        teardownGeneration(true);
+        scheduleReconnect(undefined, `${docId} set aside a copy with an edit over the server's limit`);
+      }
+    });
+  };
+
+  /**
+   * Ends the session over a limit the server never announced. The next load could
+   * not see that the copy is too big and would end the same way, so the copy goes
+   * aside now.
+   * @param detail - what is reported with the terminal state
+   */
+  const terminateUnannounced = (detail: CollabStatusDetail): void => {
+    if (options.onOversized !== undefined && options.keepsLocalCopy === true && state.lineage !== null) {
+      void quarantineTail(state.lineage, OVERSIZED_REASON, { keepNewest: OVERSIZED_COPIES_KEPT });
+    }
+
+    terminate('oversized-update', detail);
+  };
+
+  /**
    * Writes one operation frame (type 102) and starts its acknowledgement
    * deadline.
    * @param socket - the live transport
@@ -795,6 +907,18 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     // section and the two length prefixes ride the same message, and the
     // server's cap counts the message.
     if (announced !== null && bytes.byteLength > announced) {
+      if (options.onOversized !== undefined && row.createdAt !== undefined && row.createdAt < startedAt) {
+        setCopyAside(row.lineage);
+
+        return;
+      }
+
+      if (options.onOversized !== undefined) {
+        holdOversized();
+
+        return;
+      }
+
       // Quarantined, not terminal, and not retried: the row is DURABLE, so a
       // session that ended here would adopt it on the next boot and end again.
       // Same verdict the server's own `oversized-update` rejection carries.
@@ -882,6 +1006,11 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     }
 
     if (row === null) {
+      // On the connection that was too small, empty means the edit is not stored yet.
+      if (state.oversizedIn !== generation) {
+        releaseOversized();
+      }
+
       requestResidualSync(socket);
 
       return false;
@@ -1016,8 +1145,9 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
 
     state.residual = 'done';
 
-    // The diff would carry the refused write back to the room.
-    if (state.rebuild) {
+    // The diff would carry the refused write back to the room. One from a part of the page
+    // would delete the rest; this user's own edits are in the outbox.
+    if (state.rebuild || yjs.isPartial?.() === true) {
       return;
     }
 
@@ -1143,7 +1273,12 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     // the rejected one, so sending them alone would apply a dependent edit the
     // server has no base for.
     state.rebuild = true;
-    void quarantineTail(lineage, frame.code);
+    void quarantineTail(lineage, frame.code).then((moved) => {
+      // The big edit went with the tail, so nothing waits any more.
+      if (moved && !state.destroyed) {
+        releaseOversized();
+      }
+    });
   };
 
   const markSynced = (): void => {
@@ -1199,10 +1334,20 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
    * @param stateVector - what the server says it already has
    */
   const answerResync = (socket: WebSocketLike, stateVector: Uint8Array): void => {
+    if (yjs.isPartial?.() === true) {
+      return;
+    }
+
     const bytes = encode({ type: 'syncStep2', update: yjs.encodeStateAsUpdate(stateVector) });
     const announced = state.announcedMaxBytes;
 
     if (announced !== null && bytes.byteLength > announced) {
+      if (options.onOversized !== undefined && options.initialLineage !== undefined && !state.copyTaken) {
+        setCopyAside(options.initialLineage);
+
+        return;
+      }
+
       terminate('oversized-update', {
         reason:
           `${docId} cannot be sent: answering the server's resync takes ${bytes.byteLength} bytes, ` +
@@ -1215,7 +1360,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     const refused = state.refusedFrameBytes;
 
     if (refused !== null && bytes.byteLength >= refused) {
-      terminate('oversized-update', {
+      terminateUnannounced({
         reason:
           `${docId} cannot be sent: answering the server's resync takes ${bytes.byteLength} bytes, ` +
           `and it already refused a frame of ${refused} bytes as too big`,
@@ -1225,6 +1370,8 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     }
 
     sendBytes(socket, bytes);
+    state.copyTaken = true;
+    releaseOversized();
     state.refusedFrameBytes = null;
     state.oversizedSinceSync = 0;
   };
@@ -1498,7 +1645,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     }
 
     if (code === CLOSE_MESSAGE_TOO_BIG && state.oversizedSinceSync > 1) {
-      terminate('oversized-update', { code, reason });
+      terminateUnannounced({ code, reason });
 
       return;
     }

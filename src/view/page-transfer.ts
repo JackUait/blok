@@ -1,5 +1,6 @@
 import type { OutputBlockData, OutputData } from '../../types';
 import { isPagePointer } from '../shared/page-pointer';
+import { insertAll } from '../shared/large-arrays';
 
 export interface PageBlockPlacement {
   parentId: string | null;
@@ -271,7 +272,7 @@ export function movePageBlocks(
     return 0;
   };
 
-  nextTarget.blocks.splice(insertionIndex(), 0, ...moved);
+  insertAll(nextTarget.blocks, insertionIndex(), moved);
 
   if (parent) {
     const nextParent = nextTarget.blocks.find((block) => block.id === parent.id);
@@ -281,7 +282,7 @@ export function movePageBlocks(
     }
     const content = [...(nextParent.content ?? [])];
 
-    content.splice(sibling ? content.indexOf(sibling.id ?? '') + 1 : 0, 0, ...roots);
+    insertAll(content, sibling ? content.indexOf(sibling.id ?? '') + 1 : 0, roots);
     nextParent.content = content;
   }
 

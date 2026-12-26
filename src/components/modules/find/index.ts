@@ -14,6 +14,7 @@ import { getUserOS } from '../../utils/browser';
 import { hiddenAncestors } from '../blockManager/new-block-placement';
 import { syncPortalDirection } from '../../utils/portal-direction';
 import { prefersReducedMotion } from '../../utils/reduced-motion';
+import { findScrollableAncestor } from '../drag/utils/findScrollableAncestor';
 import type { FindBar } from './find-bar';
 import type { Cap, FindMarks, MarkRect, MatchBox, MatchMarks } from './find-marks';
 import type { FindPass, PassSide } from './find-pass';
@@ -213,18 +214,6 @@ interface MarkHost {
 
 const rectsOf = (range: Range): DOMRect[] =>
   typeof range.getClientRects === 'function' ? [...range.getClientRects()].filter((rect) => rect.width > 0 || rect.height > 0) : [];
-
-const scrollParentOf = (element: Element): HTMLElement | null => {
-  const parent = element.parentElement;
-
-  if (parent === null) {
-    return null;
-  }
-
-  const isScroller = /(auto|scroll|overlay)/.test(getComputedStyle(parent).overflowY) && parent.scrollHeight > parent.clientHeight;
-
-  return isScroller ? parent : scrollParentOf(parent);
-};
 
 /**
  * @class Find
@@ -1332,7 +1321,7 @@ export class Find extends Module {
 
     const element = range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement;
     const scrollStart = element?.closest(EDITOR_SELECTOR) ?? element ?? this.Blok.UI.nodes.wrapper;
-    const parent = scrollParentOf(scrollStart);
+    const parent = findScrollableAncestor(scrollStart, 'y', { page: true });
     const view = parent?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
     const behavior: ScrollBehavior = prefersReducedMotion() ? 'instant' : 'smooth';
 

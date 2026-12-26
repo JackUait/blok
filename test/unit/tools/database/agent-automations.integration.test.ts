@@ -109,7 +109,7 @@ const spyAdapter = (seed: OutputBlockData[], calls: string[]): DatabaseAdapter =
 const boot = async (
   seed: OutputBlockData[],
   onTrigger?: (trigger: DatabaseAutomationTrigger, ctx: DatabaseAutomationContext) => void,
-  options: { adapter?: boolean; config?: Record<string, unknown> } = {},
+  options: { adapter?: boolean; atOnce?: boolean; config?: Record<string, unknown> } = {},
 ): Promise<{ instance: Core; spies: Spies }> => {
   const spies: Spies = { calls: [], triggers: [] };
 
@@ -143,7 +143,7 @@ const boot = async (
 
   core = instance;
   await instance.isReady;
-  await quiet();
+  if (options.atOnce !== true) await quiet();
 
   return { instance, spies };
 };
@@ -635,6 +635,106 @@ describe('agent row deletes and moves reach the host adapter as a person\'s do',
     await settled();
 
     expect(rowCalls(spies.calls)).toEqual(personCalls);
+  });
+
+  const target = (titleId: string, doneId: string): OutputBlockData[] => withSecondDatabase().map((block) => (block.id === 'db2'
+    ? {
+      ...block,
+      data: {
+        ...block.data,
+        schema: [
+          { id: titleId, name: 'Name', type: 'title', position: 'a0' },
+          { id: doneId, name: 'Done', type: 'checkbox', position: 'a1' },
+        ],
+      },
+    }
+    : block));
+
+  const propertiesOf = async (instance: Core, id: string): Promise<unknown> => {
+    const { blocks: saved } = await instance.moduleInstances.API.methods.saver.save();
+
+    return saved.find((block) => block.id === id)?.data.properties;
+  };
+
+  // The backend gives both databases the columns t, c and notes. The page was saved with these.
+  describe.each([
+    { saved: 'other column ids', seed: target('t2', 'c2') },
+    { saved: 'the same column ids', seed: target('t', 'c') },
+    { saved: 'a column less', seed: withSecondDatabase() },
+  ])('the backend has other columns than the page: saved with $saved', ({ seed }) => {
+    it.each([
+      { when: 'later', edits: [], atOnce: false },
+      { when: 'as soon as the editor is ready', edits: [], atOnce: true },
+      { when: 'after an edit', edits: [{ c: true }], atOnce: false },
+      { when: 'after two edits, as soon as the editor is ready', edits: [{ notes: 'Kept' }, { c: true }], atOnce: true },
+    ])('agent moveRowTo sends and keeps what the person\'s Move to does, $when', async ({ edits, atOnce }) => {
+      const person = await boot(seed, undefined, { adapter: true, atOnce });
+      const database = person.instance.moduleInstances.BlockManager.getBlockById('db');
+
+      edits.forEach((changes) => database?.call('writeRelatedRow', { rowId: 'r1', changes }));
+      database?.call('moveRowTo', { rowId: 'r1', databaseId: 'db2' });
+      await settled();
+      const { calls, triggers } = person.spies;
+      const kept = await propertiesOf(person.instance, 'r1');
+
+      await teardown();
+      const { instance, spies } = await boot(seed, undefined, { adapter: true, atOnce });
+
+      expect(await runAgent(instance, { commands: [
+        ...edits.map((values) => ({ name: 'database.setRowValues' as const, args: { id: 'db', rowId: 'r1', values } })),
+        { name: 'database.moveRowTo' as const, args: { id: 'db', rowId: 'r1', databaseId: 'db2' } },
+      ] })).toBeNull();
+      await settled();
+
+      expect(kept).toEqual({ t: 'One', c: false, ...Object.assign({}, ...edits) });
+      expect({ calls: spies.calls, triggers: spies.triggers, kept: await propertiesOf(instance, 'r1') }).toEqual({ calls, triggers, kept });
+    });
+  });
+
+  it.each([
+    { columns: 'its own ids', seed: target('t2', 'c2'), edits: [] },
+    { columns: 'its own ids, after an edit', seed: target('t2', 'c2'), edits: [{ c: true }] },
+    { columns: 'a column less, after an edit', seed: withSecondDatabase(), edits: [{ c: true }] },
+    { columns: 'the same ids, after an edit', seed: target('t', 'c'), edits: [{ c: true }] },
+  ])('agent moveRowTo fires only what the person\'s Move to fires: the target has $columns', async ({ seed, edits }) => {
+    const person = await boot(seed);
+    const database = person.instance.moduleInstances.BlockManager.getBlockById('db');
+
+    edits.forEach((changes) => database?.call('writeRelatedRow', { rowId: 'r1', changes }));
+    database?.call('moveRowTo', { rowId: 'r1', databaseId: 'db2' });
+    await settled();
+    const { triggers } = person.spies;
+    const kept = await propertiesOf(person.instance, 'r1');
+
+    await teardown();
+    const { instance, spies } = await boot(seed);
+
+    expect(await runAgent(instance, { commands: [
+      ...edits.map((values) => ({ name: 'database.setRowValues' as const, args: { id: 'db', rowId: 'r1', values } })),
+      { name: 'database.moveRowTo' as const, args: { id: 'db', rowId: 'r1', databaseId: 'db2' } },
+    ] })).toBeNull();
+    await settled();
+
+    expect({ triggers: spies.triggers, kept: await propertiesOf(instance, 'r1') }).toEqual({ triggers, kept });
+  });
+
+  it('a new group in the batch that moves the row away still fires its edit, once', async () => {
+    const status = { id: 's', name: 'Status', type: 'select', position: 'a3', config: { options: [{ id: 'todo', label: 'To do', position: 'a0' }] } };
+    const views = [{ id: 'v1', name: 'Board', type: 'board', position: 'a0', sorts: [], filters: [], visibleProperties: [], groupBy: 's' }];
+    const { instance, spies } = await boot(target('t2', 'c2').map((block) => (block.id === 'db'
+      ? { ...block, data: { ...block.data, schema: [...schema, status], views } }
+      : block)));
+
+    // This write holds a value and a position, as the move's own write does.
+    expect(await runAgent(instance, { commands: [
+      { name: 'database.moveRow', args: { id: 'db', rowId: 'r1', after: 'r2', group: 'todo' } },
+      { name: 'database.moveRowTo', args: { id: 'db', rowId: 'r1', databaseId: 'db2' } },
+    ] })).toBeNull();
+    await settled();
+
+    expect(spies.triggers.filter((trigger) => trigger.type === 'propertyEdited'))
+      .toEqual([{ type: 'propertyEdited', rowId: 'r1', propertyId: 's', value: 'todo' }]);
+    expect(await propertiesOf(instance, 'r1')).toEqual({ t2: 'One', c2: false });
   });
 
   it('undoing an agent moveRowTo sends what undoing the person\'s Move to sends', async () => {

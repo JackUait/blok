@@ -306,6 +306,20 @@ describe('MarkdownShortcuts', () => {
       expect(stopCapturing.mock.invocationCallOrder[0]).toBeGreaterThan(replace.mock.invocationCallOrder[0]);
     });
 
+    it('keeps the loading mark of a picture out of the new block', () => {
+      const mockBlock = createBlock();
+      const replace = vi.fn((_block: Block, _tool: string, _data: { text: string }) => mockBlock);
+
+      if (mockBlock.currentInput) {
+        mockBlock.currentInput.innerHTML = '[] Text<img src="https://example.com/a.png" alt="A" loading="lazy">';
+      }
+      new MarkdownShortcuts(createBlokModules({
+        BlockManager: { currentBlock: mockBlock, replace } as unknown as BlokModules['BlockManager'],
+      })).handleInput(createInputEvent());
+
+      expect(replace.mock.calls[0][2].text).toBe('Text<img src="https://example.com/a.png" alt="A">');
+    });
+
     it('converts [x] to checked checklist', () => {
       const mockBlock = createBlock();
       if (mockBlock.currentInput) {

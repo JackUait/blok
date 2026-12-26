@@ -1,6 +1,7 @@
 import type { Block } from '../../../block';
 import { createSelector, DATA_ATTR } from '../../../constants';
 import { byIdIn, indexIn, structureStamp } from '../../../utils/block-structure';
+import { isInsideAny } from '../../../utils/own-element';
 
 export type VerticalDropEdge = 'top' | 'bottom';
 
@@ -16,10 +17,8 @@ interface MoveParticipants {
   targetIndex: number;
   footprint: readonly Block[];
   sourceRoots: readonly Block[];
+  places: readonly number[];
 }
-
-const uniqueBlocks = (blocks: readonly Block[]): Block[] =>
-  blocks.filter((block, index) => blocks.indexOf(block) === index);
 
 const hasSourceIdAncestor = (
   block: Block,
@@ -45,6 +44,34 @@ const hasSourceIdAncestor = (
   return false;
 };
 
+const idSets = new WeakMap<readonly Block[], { length: number; ids: ReadonlySet<string> }>();
+
+/** The ids of the dragged blocks, kept per list: every pointer move asks for the same ones. */
+const idsOf = (sourceBlocks: readonly Block[]): ReadonlySet<string> => {
+  const known = idSets.get(sourceBlocks);
+
+  if (known?.length === sourceBlocks.length) {
+    return known.ids;
+  }
+
+  const ids = new Set(sourceBlocks.map(block => block.id));
+
+  idSets.set(sourceBlocks, { length: sourceBlocks.length, ids });
+
+  return ids;
+};
+
+/**
+ * The blocks whose holder sits in no other listed block's holder. Climbs from
+ * each holder, so the cost follows the nesting, not the number of pairs.
+ * @param blocks - the blocks to pick from
+ */
+export const outermostBlocks = (blocks: readonly Block[]): Block[] => {
+  const holders = new Set<Element>(blocks.map(block => block.holder));
+
+  return blocks.filter(block => !isInsideAny(block.holder, holders));
+};
+
 /**
  * Returns whether `block` has any source block in its logical parent chain.
  * The walk is transitive and cycle-safe so it also handles non-contiguous
@@ -55,17 +82,16 @@ export const hasLogicalSourceAncestor = (
   sourceBlocks: readonly Block[],
   block: Block
 ): boolean =>
-  hasSourceIdAncestor(
-    block,
-    new Set(sourceBlocks.map(source => source.id)),
-    byIdIn(blocks)
-  );
+  hasSourceIdAncestor(block, idsOf(sourceBlocks), byIdIn(blocks));
 
 /** What a drag carries, whatever it is dropped on. Null when a source is gone. */
 interface Carried {
   footprint: readonly Block[];
   sourceRoots: readonly Block[];
   sourceIds: ReadonlySet<string>;
+  members: ReadonlySet<Block>;
+  /** The footprint's places in the document, in order. */
+  places: readonly number[];
 }
 
 const carriedBySources = new WeakMap<
@@ -74,32 +100,31 @@ const carriedBySources = new WeakMap<
 >();
 
 const resolveCarried = (blocks: readonly Block[], sourceBlocks: readonly Block[]): Carried | null => {
-  const deduplicatedSources = uniqueBlocks(sourceBlocks);
-  const hasStaleSource = deduplicatedSources.some(block => !blocks.includes(block));
+  const deduplicatedSources = Array.from(new Set(sourceBlocks));
+  const live = new Map(blocks.map((block, index) => [block, index]));
+  const placeOf = (block: Block): number => live.get(block) ?? -1;
 
-  if (deduplicatedSources.length === 0 || hasStaleSource) {
+  if (deduplicatedSources.length === 0 || deduplicatedSources.some(block => !live.has(block))) {
     return null;
   }
 
-  const sourceRoots = deduplicatedSources
-    .filter(block =>
-      !deduplicatedSources.some(
-        candidate =>
-          candidate !== block && candidate.holder.contains(block.holder)
-      )
-    )
-    .sort((left, right) => blocks.indexOf(left) - blocks.indexOf(right));
+  const sourceRoots = outermostBlocks(deduplicatedSources)
+    .sort((left, right) => placeOf(left) - placeOf(right));
 
   const roots = new Set(sourceRoots);
   // Most dragged blocks hold no element of another block, so only these are asked about the whole document.
   const containers = sourceRoots.filter(root => root.holder.querySelector(createSelector(DATA_ATTR.element)) !== null);
 
+  const footprint = blocks.filter(block =>
+    roots.has(block) || containers.some(root => root.holder.contains(block.holder))
+  );
+
   return {
     sourceRoots,
-    footprint: blocks.filter(block =>
-      roots.has(block) || containers.some(root => root.holder.contains(block.holder))
-    ),
-    sourceIds: new Set(deduplicatedSources.map(block => block.id)),
+    footprint,
+    sourceIds: idsOf(sourceBlocks),
+    members: new Set(footprint),
+    places: footprint.map(placeOf),
   };
 };
 
@@ -121,6 +146,21 @@ const carriedIn = (blocks: readonly Block[], sourceBlocks: readonly Block[]): Ca
   return carried;
 };
 
+/** Whether every dragged block is still in the document. */
+export const sourcesAreLive = (blocks: readonly Block[], sourceBlocks: readonly Block[]): boolean =>
+  carriedIn(blocks, sourceBlocks) !== null;
+
+/** How many of the sorted `places` lie before `index`. */
+const countBefore = (places: readonly number[], index: number, low = 0, high = places.length): number => {
+  if (low >= high) {
+    return low;
+  }
+
+  const middle = Math.floor((low + high) / 2);
+
+  return places[middle] < index ? countBefore(places, index, middle + 1, high) : countBefore(places, index, low, middle);
+};
+
 const resolveMoveParticipants = (
   blocks: readonly Block[],
   sourceBlocks: readonly Block[],
@@ -131,8 +171,7 @@ const resolveMoveParticipants = (
 
   if (
     carried === null
-    || carried.sourceRoots.length === 0
-    || carried.footprint.includes(targetBlock)
+    || carried.members.has(targetBlock)
     || hasSourceIdAncestor(targetBlock, carried.sourceIds, byIdIn(blocks))
   ) {
     return null;
@@ -142,6 +181,7 @@ const resolveMoveParticipants = (
     targetIndex,
     footprint: carried.footprint,
     sourceRoots: carried.sourceRoots,
+    places: carried.places,
   };
 };
 
@@ -179,10 +219,7 @@ export const resolveMoveDestination = (
 
   const rawInsertionIndex =
     participants.targetIndex + (edge === 'bottom' ? 1 : 0);
-  const removedBeforeInsertion = participants.footprint.filter(
-    block => indexIn(blocks, block) < rawInsertionIndex
-  ).length;
-  const finalFirstIndex = rawInsertionIndex - removedBeforeInsertion;
+  const finalFirstIndex = rawInsertionIndex - countBefore(participants.places, rawInsertionIndex);
 
   if (finalFirstIndex < 0 || finalFirstIndex >= blocks.length) {
     return null;

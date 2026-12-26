@@ -95,6 +95,21 @@ const withoutFormat = (own: NumberDisplay | undefined, shape: NumberDisplay | un
 const signatureOf = (schema: PropertyDefinition[]): string =>
   JSON.stringify(schema.map((p) => [p.id, p.name, p.type, p.formula, p.relation, p.rollup]));
 
+type IndexedSource = { source: DatabaseSource; byId: Map<string, DatabaseRow> };
+
+/** Of two rows with one id, the first counts. */
+const indexSource = (source: DatabaseSource): IndexedSource => {
+  const byId = new Map<string, DatabaseRow>();
+
+  source.rows.forEach((row) => {
+    const { id } = row;
+
+    if (!byId.has(id)) byId.set(id, row);
+  });
+
+  return { source, byId };
+};
+
 /**
  * Formula, rollup and relation values, worked out from the row blocks on
  * every sync. Nothing here is written to a row: the values live in
@@ -117,6 +132,8 @@ export class ComputedProperties {
   private readonly busy = new Set<string>();
   private rows = new Map<string, DatabaseRow>();
   private reverse = new Map<string, Map<string, string[]>>();
+  /** Only while `apply` runs: each database read once, its rows by id. Later reads must see live rows. */
+  private sources: Map<string, IndexedSource | undefined> | null = null;
 
   private readonly person = (id: string): { name: string } | undefined => this.ctx.people?.find((p) => p.id === id);
 
@@ -143,6 +160,15 @@ export class ComputedProperties {
     this.pass = passBudget();
     this.rows = new Map(rows.map((r) => [r.id, r]));
     this.reverse = this.buildReverse(schema, rows);
+    this.sources = new Map();
+    try {
+      return this.computeRows(schema, computedProps, rows, ctx);
+    } finally {
+      this.sources = null;
+    }
+  }
+
+  private computeRows(schema: PropertyDefinition[], computedProps: PropertyDefinition[], rows: DatabaseRow[], ctx: ComputeContext): DatabaseRow[] {
     const schemaKey = signatureOf(schema);
     const clock = computedProps.some((p) => p.type === 'formula' && CLOCK.test(p.formula?.expression ?? '')) ? String(ctx.now.getTime()) : '';
     const external = JSON.stringify(computedProps
@@ -262,6 +288,20 @@ export class ComputedProperties {
   }
 
   private source(databaseId: string): DatabaseSource | undefined {
+    return this.sources === null ? this.readSource(databaseId) : this.indexed(databaseId)?.source;
+  }
+
+  private indexed(databaseId: string): IndexedSource | undefined {
+    if (this.sources?.has(databaseId) === true) return this.sources.get(databaseId);
+    const source = this.readSource(databaseId);
+    const indexed = source === undefined ? undefined : indexSource(source);
+
+    this.sources?.set(databaseId, indexed);
+
+    return indexed;
+  }
+
+  private readSource(databaseId: string): DatabaseSource | undefined {
     if (databaseId === this.ctx.databaseId) {
       return { schema: this.schema, rows: [...this.rows.values()], valueProperty: (p) => this.valueProperty(p) };
     }
@@ -293,7 +333,10 @@ export class ComputedProperties {
       const pointers = new Map<string, string[]>();
 
       rows.forEach((row) => relationIdsOf(row.properties[property.id]).forEach((id) => {
-        pointers.set(id, [...(pointers.get(id) ?? []), row.id]);
+        const known = pointers.get(id);
+
+        if (known === undefined) pointers.set(id, [row.id]);
+        else known.push(row.id);
       }));
       reverse.set(property.id, pointers);
     }
@@ -310,12 +353,10 @@ export class ComputedProperties {
     const ids = [...new Set([...stored, ...back])];
 
     if (property.relation?.targetDocumentId !== undefined || databaseId === undefined) return ids;
-    const source = this.source(databaseId);
+    if (ids.length === 0) return ids;
+    const target = this.indexed(databaseId);
 
-    if (source === undefined) return ids;
-    const existing = new Set(source.rows.map((r) => r.id));
-
-    return ids.filter((id) => existing.has(id));
+    return target === undefined ? ids : ids.filter((id) => target.byId.has(id));
   }
 
   private relatedSignature(row: DatabaseRow, computedProps: PropertyDefinition[]): unknown {
@@ -323,10 +364,10 @@ export class ComputedProperties {
       .filter((p) => p.type === 'relation')
       .map((p) => {
         const ids = this.relatedIds(row.id, p);
-        const source = p.relation === undefined ? undefined : this.source(p.relation.targetDatabaseId);
+        const source = p.relation === undefined || ids.length === 0 ? undefined : this.indexed(p.relation.targetDatabaseId);
 
         return ids.map((id) => {
-          const target = source?.rows.find((r) => r.id === id);
+          const target = source?.byId.get(id);
 
           return [id, target?.properties ?? null, target?.computed ?? null];
         });
@@ -374,18 +415,19 @@ export class ComputedProperties {
     const settings = property.rollup;
     const relation = this.schema.find((p) => p.id === settings?.relationPropertyId);
     const databaseId = relation?.relation?.targetDatabaseId;
-    const source = databaseId === undefined ? undefined : this.source(databaseId);
+    const indexed = databaseId === undefined ? undefined : this.indexed(databaseId);
+    const source = indexed?.source;
     const target = source?.schema.find((p) => p.id === settings?.targetPropertyId);
 
     // Rollup of a rollup: H-rr says no, "this could create unintended loops".
-    if (settings === undefined || relation === undefined || source === undefined || target === undefined || target.type === 'rollup') return null;
+    if (settings === undefined || relation === undefined || indexed === undefined || source === undefined || target === undefined || target.type === 'rollup') return null;
     const self = databaseId === this.ctx.databaseId;
     const ids = this.relatedIds(rowId, relation);
 
     // Each page keeps its title, so a text filter or a search on the rollup still reads the names (database-query `pageTitles`).
     if (isPageList(settings.function, target)) {
       return ids.map((id) => {
-        const page = source.rows.find((r) => r.id === id);
+        const page = indexed.byId.get(id);
         const name = page === undefined ? undefined : readPropertyValue(page, target);
 
         return { id, title: typeof name === 'string' ? name : '' };
@@ -393,7 +435,7 @@ export class ComputedProperties {
     }
     const values = ids.map((id) => {
       if (self && COMPUTED.has(target.type)) return this.valueFor(id, target);
-      const row = source.rows.find((r) => r.id === id);
+      const row = indexed.byId.get(id);
 
       return row === undefined ? undefined : readPropertyValue(row, target);
     });
@@ -432,10 +474,8 @@ export class ComputedProperties {
       onLimit: () => this.limits.add(key),
       pass: this.pass,
       relatedValue: (databaseId, relatedRowId, ref) => {
-        const source = this.source(databaseId);
-
         if (databaseId === this.ctx.databaseId && COMPUTED.has(ref.type)) return this.valueFor(relatedRowId, ref);
-        const relatedRow = source?.rows.find((r) => r.id === relatedRowId);
+        const relatedRow = this.indexed(databaseId)?.byId.get(relatedRowId);
 
         return relatedRow === undefined ? undefined : readPropertyValue(relatedRow, ref);
       },

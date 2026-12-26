@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { watchBlockNeighbors } from '../../../../src/components/utils/block-neighbors';
 
 const TOOLS = ['paragraph', 'list', 'toggle', 'page', 'page-link', 'header'];
-const MARKS = /^data-blok-(follows|nest-out|plate-|precedes)/;
+const MARKS = /^data-blok-(follows|nest-out|plate-|precedes|place)/;
 
 const randomFrom = (seed: number): (() => number) => {
   const state = { value: seed };
@@ -32,11 +32,19 @@ const holderOf = (random: () => number, depth: number): HTMLElement => {
     slot.append(...Array.from({ length: 1 + Math.floor(random() * 3) }, () => holderOf(random, 0)));
     holder.firstElementChild?.append(slot);
   }
+  if (tool === 'header' && random() < 0.5) {
+    const cell = document.createElement('div');
+
+    cell.setAttribute('data-blok-nested-blocks', '');
+    cell.setAttribute('data-blok-table-cell-blocks', '');
+    cell.append(holderOf(random, 0));
+    holder.firstElementChild?.append(cell);
+  }
 
   return holder;
 };
 
-/** One random edit: add, remove, select, indent or move a block. */
+/** One random edit: add, remove, select, indent or move a block, or put a list's blocks in a new list. */
 const editOnce = (root: HTMLElement, random: () => number, levels: number): void => {
   const holders = [...root.querySelectorAll('[data-blok-element]')].slice(1);
   const holder = holders[Math.floor(random() * holders.length)];
@@ -51,6 +59,13 @@ const editOnce = (root: HTMLElement, random: () => number, levels: number): void
     holder.getAttribute('data-blok-selected') === 'true'
       ? holder.removeAttribute('data-blok-selected')
       : holder.setAttribute('data-blok-selected', 'true');
+  } else if (kind < 0.75) {
+    const lists = [...root.querySelectorAll('[data-blok-nested-blocks]')];
+    const old = lists.at(Math.floor(random() * lists.length));
+    const next = old?.cloneNode(false) as Element | undefined;
+
+    next?.append(...old?.children ?? []);
+    next !== undefined && old?.replaceWith(next);
   } else if (kind < 0.85) {
     holder.setAttribute('data-blok-depth', String(Math.floor(random() * levels)));
   } else if (!holder.contains(other)) {

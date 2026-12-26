@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { FakeObserver } from '../../helpers/fake-intersection-observer';
 import { VideoTool } from '../../../../src/tools/video';
 import type { VideoData, VideoConfig } from '../../../../types/tools/video';
 import type { API, BlockToolConstructorOptions, BlockAPI, FilePasteEvent, PatternPasteEvent } from '../../../../types';
@@ -778,26 +779,31 @@ describe('VideoTool — editor actions (block settings)', () => {
   });
 
   it('an offscreen player loads and autoplays only once it nears the viewport', () => {
-    const near: Array<(entries: Array<{ isIntersecting: boolean }>) => void> = [];
-
-    vi.stubGlobal('IntersectionObserver', class {
-      constructor(callback: (entries: Array<{ isIntersecting: boolean }>) => void) {
-        near.push(callback);
-      }
-      public observe(): void {}
-      public disconnect(): void {}
-    });
+    vi.stubGlobal('IntersectionObserver', FakeObserver);
     const tool = new VideoTool({ ...createOptions({ url: 'u', autoplay: true, loop: true }), readOnly: true });
     const v = tool.render().querySelector('video');
 
     expect(v?.getAttribute('preload')).toBe('none');
     expect(v?.hasAttribute('autoplay')).toBe(false);
 
-    near.forEach((fire) => fire([{ isIntersecting: true }]));
+    FakeObserver.live().forEach((observer) => observer.show(1, observer.targets.length));
 
     expect(v?.getAttribute('preload')).toBe('metadata');
     expect(v?.hasAttribute('autoplay')).toBe(true);
     expect(v?.muted).toBe(true);
+  });
+
+  it('a waiting player is let go when the editor is destroyed', () => {
+    FakeObserver.all = [];
+    vi.stubGlobal('IntersectionObserver', FakeObserver);
+    const tool = new VideoTool(createOptions({ url: 'u' }));
+
+    tool.render();
+    expect(FakeObserver.live()).toHaveLength(1);
+    // editor.destroy() reaches the tool only through destroy(), never removed().
+    tool.destroy();
+
+    expect(FakeObserver.live()).toEqual([]);
   });
 
   it('does not autoplay in edit mode (autoplay is a read-only viewer affordance)', () => {

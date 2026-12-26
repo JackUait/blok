@@ -5,8 +5,9 @@ import { resolveCaretRange } from '../collaboration/caret-position';
 import { applyDirectedSpanningSelection } from '../../selection/cross-block-range';
 import { DATA_ATTR } from '../../constants/data-attributes';
 import { pageSelection } from '../../utils/page-selection';
+import { restoreScroll, showCaret } from '../../utils/reveal-block';
 import { AttributeWatch } from '../../utils/attribute-watch';
-import { hiddenAncestors, isCollapsedContainer } from '../blockManager/new-block-placement';
+import { hiddenAncestors, hiddenBlockCheck, isCollapsedContainer } from '../blockManager/new-block-placement';
 import { carriesReadOnly, isBlockReadOnly } from '../../utils/read-only-blocks';
 import type { BlokModules } from '../../../types-internal/blok-modules';
 import type { Block } from '../../block';
@@ -27,6 +28,7 @@ import { putBackOrder } from './put-back-order';
 import type { BlockPlacement, CaretSnapshot, CaretHistoryEntry, MoveHistoryEntry, MoveReplayCallback, OutsideResult, OutsideStepEffects, SingleMoveEntry, UndoScopeType } from './types';
 import { structureStamp } from '../../utils/block-structure';
 import { logLabeled } from '../../utils/logger';
+import { replaceAll } from '../../../shared/large-arrays';
 
 type StackItem = Y.UndoManager['undoStack'][number];
 
@@ -2711,7 +2713,7 @@ export class UndoHistory {
     const liveEntries = new Set(live.map((item) => this.entryByStackItem.get(item)));
     const shed = new Set(entries.filter((entry) => entry.kind !== 'move' && !liveEntries.has(entry)));
 
-    entries.splice(0, entries.length, ...entries.filter((entry) => !shed.has(entry)));
+    replaceAll(entries, entries.filter((entry) => !shed.has(entry)));
 
     const performed = this.poppedStackItem === null ? undefined : this.entryByStackItem.get(this.poppedStackItem);
     const carried = performed ?? [...shed].at(-1);
@@ -2924,9 +2926,44 @@ export class UndoHistory {
 
     const restored = snapshot.blocks ?? [snapshot.blockId];
 
+    if (snapshot.blocks !== undefined && this.reselectRebuilt(snapshot.blocks, snapshot.shown ?? [], blockId)) {
+      return;
+    }
+
     if (restored.some((id) => this.isSelfOrInside(id, blockId))) {
       this.restoreCaretSnapshot(snapshot);
     }
+  }
+
+  /**
+   * Selects a rebuilt block again and leaves the rest of the restored selection as it is.
+   * One replay can rebuild many blocks, and selecting all of them each time is quadratic.
+   * @param ids - the restored selection
+   * @param shown - see {@link CaretSnapshot.shown}
+   * @param blockId - the rebuilt block
+   * @returns false when the whole selection has to be restored instead
+   */
+  private reselectRebuilt(ids: readonly string[], shown: readonly string[], blockId: string): boolean {
+    const { BlockManager, BlockSelection } = this.blok;
+    const wanted = new Set(ids);
+
+    // A single block also takes navigation mode, which only the whole restore sets.
+    if (wanted.size < 2 || !wanted.has(blockId) || BlockSelection.selectedBlocks.some(block => !wanted.has(block.id))) {
+      return false;
+    }
+
+    const found = ids.flatMap((id) => BlockManager.getBlockById(id) ?? []);
+
+    if (found.length < 2) {
+      return false;
+    }
+
+    this.reopenShown(shown);
+    BlockManager.currentBlock = found[0];
+    found.filter(block => block.id === blockId || !block.selected).forEach(block => BlockSelection.selectBlock(block));
+    this.blurFocusedBlock();
+
+    return true;
   }
 
   /**
@@ -4110,12 +4147,13 @@ export class UndoHistory {
       return;
     }
 
+    const isHidden = hiddenBlockCheck(parentId => BlockManager.getBlockById(parentId));
     const hidden = entry
       .map(move => move.blockId)
       .filter((id) => {
         const block = BlockManager.getBlockById(id);
 
-        return block !== undefined && hiddenAncestors(block, parentId => BlockManager.getBlockById(parentId)).length > 0;
+        return block !== undefined && isHidden(block);
       });
 
     if (hidden.length > 0) {
@@ -4518,9 +4556,7 @@ export class UndoHistory {
    * set focus to the first block at the top of the article).
    */
   private restoreScrollIfJumped(savedScrollY: number): void {
-    if (Math.abs(window.scrollY - savedScrollY) > window.innerHeight) {
-      window.scrollTo(0, savedScrollY);
-    }
+    restoreScroll(savedScrollY, window.innerHeight);
 
     if (this.caretJustRestored) {
       this.caretJustRestored = false;
@@ -4673,7 +4709,7 @@ export class UndoHistory {
     // One focusable block takes navigation mode back below, so leaving it is
     // not announced. Same condition as adoptSelectionIntoNavigationMode.
     BlockSelection.disableNavigationMode(false, !(found.length === 1 && found[0].focusable));
-    BlockSelection.clearSelection();
+    BlockSelection.clearSelectionExcept(new Set(found));
     // The next edit and the toolbar follow the current block.
     BlockManager.currentBlock = found[0];
     const foundIds = new Set(found.map(block => block.id));
@@ -4683,28 +4719,36 @@ export class UndoHistory {
       return parent !== undefined && (foundIds.has(parent.id) || hasAncestorIn(parent));
     };
 
+    const opened = new Set<string | null>();
+
     found.forEach((block) => {
       // Inside another found block it opens nothing: a collapsed toggle in the selection stays collapsed.
       // Every ancestor counts, not only the hidden ones: a selected database shows, its closed row does not.
-      if (!hasAncestorIn(block)) {
+      if (!opened.has(block.parentId) && !hasAncestorIn(block)) {
+        opened.add(block.parentId);
         hiddenAncestors(block, id => BlockManager.getBlockById(id))
           .reverse()
           .forEach(parent => parent.call('expand'));
       }
-      BlockSelection.selectBlock(block);
     });
+    BlockSelection.selectBlocks(found);
 
     // A focused input gets its caret back after the replay's DOM writes.
     // Focus goes to the body, as after Escape: that is Blok's block-selection
     // focus model. "Never drop focus to the body" (FR4) is for caret steps.
-    const active = document.activeElement;
-
-    if (active instanceof HTMLElement && BlockManager.getBlockByChildNode(active) !== undefined) {
-      active.blur();
-    }
+    this.blurFocusedBlock();
     BlockSelection.adoptSelectionIntoNavigationMode();
 
     return true;
+  }
+
+  /** Takes the focus out of a block, so a block selection holds the keys. */
+  private blurFocusedBlock(): void {
+    const active = document.activeElement;
+
+    if (active instanceof HTMLElement && this.blok.BlockManager.getBlockByChildNode(active) !== undefined) {
+      active.blur();
+    }
   }
 
   /**
@@ -4840,25 +4884,14 @@ export class UndoHistory {
   /**
    * Scroll just enough to show a restored caret. Runs after
    * {@link restoreScrollIfJumped}, which can throw the page back past it.
-   * Same arithmetic as `Caret.set`.
    */
   private static revealCaret(): void {
     const selection = window.getSelection();
 
-    if (selection === null || selection.rangeCount === 0) {
-      return;
-    }
-
-    const margin = 30;
-    const { top, bottom } = selection.getRangeAt(0).getBoundingClientRect();
-
-    if (top < 0) {
-      window.scrollBy(0, top - margin);
-    } else if (bottom > window.innerHeight) {
-      window.scrollBy(0, bottom - window.innerHeight + margin);
+    if (selection !== null && selection.rangeCount > 0) {
+      showCaret(selection.getRangeAt(0).getBoundingClientRect());
     }
   }
-
 
   /**
    * Clear all history stacks (move, caret, and Yjs UndoManager) and pending state.

@@ -11,10 +11,13 @@ import { raisesChildSlot } from '../utils/raisedChildSlot';
 import { NEST_END_STEP } from '../utils/nestLevel';
 import { closesUpOnLastRow, toggleChain } from '../utils/toggleChain';
 import { DEFAULT_BLOCK_INDENT_STEP, getBlockNestingDepth, getListItemDepth } from '../utils/depthUtils';
-import { deepestLegalStructuralDepth } from '../utils/structuralParent';
+import { deepestLegalStructuralDepth, type StructuralParentCandidate } from '../utils/structuralParent';
 import { blockHasContent } from '../utils/blockHasContent';
 import { tableGridRect } from '../utils/tableGrid';
+import { blockAtHolder, childrenIn, nearestChildBefore, structureStamp } from '../../../utils/block-structure';
 import { blocksBetween } from '../../../utils/blocks-between';
+import { SizeWatch } from '../../../utils/size-watch';
+import { largest, smallest } from '../../../../shared/large-arrays';
 import { isChildToolAllowed } from '../../../utils/child-tools';
 import { isBlockReadOnly } from '../../../utils/read-only-blocks';
 import {
@@ -185,15 +188,22 @@ const outsideSideEdge = (
 /** Where a touch drag's list row flips to its child slot, as a share of its height (Notion's phone: 14 of 35px). */
 const TOUCH_ROW_SPLIT = 0.4;
 
+/** Up to this many dragged blocks are measured without asking which are near. */
+const FEW_BLOCKS = 8;
+
 export class DropTargetDetector {
   private ui: UIAdapter;
   private blockManager: BlockManagerAdapter;
   private sourceBlocks: Block[] = [];
+  private dragged: ReadonlySet<Block> = new Set();
   /** Flat-list indexes read by the gutter, checked against the list on each read. */
   private indexCache = new WeakMap<Block, number>();
   /** The gutter's tree walks, per drag; each entry is checked against the list on read. */
   private beforeCache = new WeakMap<Block, { at: number; index: number; block: Block }>();
   private endCache = new WeakMap<Block, { at: number; end: number; last: Block; after: Block | undefined }>();
+  /** How far the blocks reach sideways, from the first block's left edge, and the layout that is for. */
+  private span: { layout: string; left: number; right: number } | null = null;
+  private readonly measured = new SizeWatch(() => this.forgetSpan());
   private dragOriginX: number | null = null;
   private touchDrag = false;
   private blockIndentStep = DEFAULT_BLOCK_INDENT_STEP;
@@ -211,10 +221,25 @@ export class DropTargetDetector {
    */
   setSourceBlocks(blocks: Block[]): void {
     this.sourceBlocks = blocks;
+    this.dragged = new Set(blocks);
     this.indexCache = new WeakMap();
     this.beforeCache = new WeakMap();
     this.endCache = new WeakMap();
+    this.forgetSpan();
   }
+
+  private forgetSpan(): void {
+    this.span = null;
+    this.measured.clear();
+    document.removeEventListener('scroll', this.onScroll, { capture: true });
+  }
+
+  /** A scroll inside a block (a wide table) moves the blocks in it sideways. The page's scroll moves all alike. */
+  private readonly onScroll = ({ target }: Event): void => {
+    if (target instanceof Element && target.closest(createSelector(DATA_ATTR.element)) !== null) {
+      this.forgetSpan();
+    }
+  };
 
   /**
    * Whether the host can move blocks into `pageId`. Without it every page and
@@ -272,7 +297,7 @@ export class DropTargetDetector {
         return { block: undefined, holder: null };
       }
 
-      const block = this.blockManager.blocks.find(b => b.holder === toggleHolder);
+      const block = blockAtHolder(this.blockManager.blocks, toggleHolder);
 
       if (block) {
         return { block, holder: toggleHolder };
@@ -283,7 +308,7 @@ export class DropTargetDetector {
     const directHolder = elementUnderCursor.closest(createSelector(DATA_ATTR.element));
 
     if (directHolder instanceof HTMLElement) {
-      const block = this.blockManager.blocks.find(b => b.holder === directHolder);
+      const block = blockAtHolder(this.blockManager.blocks, directHolder);
 
       return { block, holder: directHolder };
     }
@@ -360,7 +385,13 @@ export class DropTargetDetector {
    */
   private measureAt(clientY: number): MeasuredBlock[] {
     const { blocks } = this.blockManager;
-    const isTarget = (block: Block): boolean => !this.sourceBlocks.includes(block);
+    const isTarget = (block: Block): boolean => !this.dragged.has(block);
+
+    // With every block dragged, blocksBetween would measure all of them to find one that counts.
+    if (!blocks.some(isTarget)) {
+      return [];
+    }
+
     const { from, to } = blocksBetween(blocks, clientY, clientY, isTarget);
 
     return blocks.slice(from, to)
@@ -380,12 +411,57 @@ export class DropTargetDetector {
   private findBlockAcrossSeam(clientX: number, clientY: number): Block | null {
     const spans = (rect: DOMRect): boolean => clientX >= rect.left && clientX <= rect.right;
     const { blocks } = this.blockManager;
+
+    if (this.isBesideEveryBlock(clientX)) {
+      return null;
+    }
+
     const { from, to } = blocksBetween(blocks, clientY, clientY, (_, rect) => spans(rect));
     const candidates = blocks.slice(from, to)
       .map(block => ({ block, rect: block.holder.getBoundingClientRect() }))
       .filter(({ rect }) => spans(rect));
 
     return resolveSeamBlock(candidates, clientY);
+  }
+
+  /**
+   * Whether no block, at any height, reaches a horizontal position. Beside the
+   * content, the search for one above and one below would measure every block on
+   * every move, so how far they reach is kept until the list, a block's size or
+   * a scroll inside a block changes.
+   */
+  private isBesideEveryBlock(clientX: number): boolean {
+    const { blocks } = this.blockManager;
+    const stamp = structureStamp(blocks);
+
+    if (stamp === null || blocks.length === 0) {
+      return false;
+    }
+
+    const first = blocks[0].holder.getBoundingClientRect();
+
+    if (clientX >= first.left && clientX <= first.right) {
+      return false;
+    }
+
+    const layout = `${stamp},${first.width}`;
+
+    if (this.span?.layout !== layout) {
+      // A hidden block has no place.
+      const boxes = blocks.map(({ holder }) => ({ holder, rect: holder.getBoundingClientRect() }));
+      const rects = boxes.map(({ rect }) => rect).filter(rect => rect.width > 0);
+
+      this.forgetSpan();
+      boxes.forEach(({ holder, rect }) => this.measured.watch(holder, rect));
+      document.addEventListener('scroll', this.onScroll, { capture: true, passive: true });
+      this.span = {
+        layout,
+        left: smallest(rects.map(rect => rect.left)) - first.left,
+        right: largest(rects.map(rect => rect.right)) - first.left,
+      };
+    }
+
+    return clientX < first.left + this.span.left || clientX > first.left + this.span.right;
   }
 
   /**
@@ -535,7 +611,7 @@ export class DropTargetDetector {
     const blockHolder = titleOwner?.holder ?? redirected.holder;
 
     // Prevent dropping into the middle of a multi-block selection
-    if (this.sourceBlocks.length > 1 && this.sourceBlocks.includes(targetBlock)) {
+    if (this.sourceBlocks.length > 1 && this.dragged.has(targetBlock)) {
       return null;
     }
 
@@ -590,7 +666,7 @@ export class DropTargetDetector {
     // pointer, never a line above or below the whole row.
     const columnChild = targetBlock.name === 'column_list' ? this.columnRowChildAt(targetBlock, clientX, clientY) : null;
 
-    if (columnChild !== null && columnChild !== sourceBlock && !this.sourceBlocks.includes(columnChild)) {
+    if (columnChild !== null && columnChild !== sourceBlock && !this.dragged.has(columnChild)) {
       return this.determineDropTarget(columnChild.holder, clientX, clientY, sourceBlock);
     }
 
@@ -699,7 +775,7 @@ export class DropTargetDetector {
       && targetBlock.name === 'list'
       && flatFirstChild !== undefined
       && flatFirstChild.parentId === targetBlock.id
-      && !this.sourceBlocks.includes(flatFirstChild)
+      && !this.dragged.has(flatFirstChild)
       && !targetBlock.holder.contains(flatFirstChild.holder)
     ) {
       return { block: flatFirstChild, edge: 'top', depth: this.calculateTargetDepth(flatFirstChild, 'top', sourceBlock, clientX, clientY), parentId: null };
@@ -710,7 +786,7 @@ export class DropTargetDetector {
     // On a quote or callout that slot is its first-child slot; an empty toggle
     // keeps the line above it (USER empty-toggle rule).
     const afterDragged = targetIndex > 0 && previousBlock !== null && previousBlock !== undefined
-      && this.sourceBlocks.includes(previousBlock) && !isToggleBlock(targetBlock);
+      && this.dragged.has(previousBlock) && !isToggleBlock(targetBlock);
     const edge: 'top' | 'bottom' = isTopHalf && !afterDragged ? 'top' : 'bottom';
     const targetDepth = this.calculateTargetDepth(targetBlock, edge, sourceBlock, clientX, clientY);
 
@@ -740,7 +816,7 @@ export class DropTargetDetector {
     // Only normalize within the same toggle context — don't cross toggle boundaries.
     // If previousBlock is inside a toggle and targetBlock is not (or vice versa),
     // normalization would trap the block inside the toggle.
-    const canUsePreviousBlock = !this.sourceBlocks.includes(previousBlock) && previousBlock.parentId === targetBlock.parentId;
+    const canUsePreviousBlock = !this.dragged.has(previousBlock) && previousBlock.parentId === targetBlock.parentId;
 
     // The block above is the last line inside the container before this one:
     // Notion's slot there is the container's own bottom, drawn under it.
@@ -799,7 +875,7 @@ export class DropTargetDetector {
     const parent = container.parentId === null ? undefined : this.blockManager.getBlockById(container.parentId);
     const isToggle = isOpenToggleBlock(container);
 
-    if (this.touchDrag || (parent !== undefined && parent.name !== 'column') || (!isToggle && container.name !== 'callout' && container.name !== 'quote') || this.sourceBlocks.includes(container)) {
+    if (this.touchDrag || (parent !== undefined && parent.name !== 'column') || (!isToggle && container.name !== 'callout' && container.name !== 'quote') || this.dragged.has(container)) {
       return undefined;
     }
     // Over a child's content the pointer is inside the children's band: no rect reads needed.
@@ -873,17 +949,14 @@ export class DropTargetDetector {
 
   /** Whether the pointer is at or below the top of the container's last child. */
   private fromLastChildRow(container: Block, clientY: number): boolean {
-    const last = this.blockManager.blocks.filter(block => block.parentId === container.id).pop();
+    const last = this.lastChildWhere(container, () => true);
 
     return last !== undefined && clientY >= last.holder.getBoundingClientRect().top;
   }
 
   /** Whether the pointer is level with one of the container's shown children (its bottom pixel included). */
   private besideChildRow(container: Block, clientY: number): boolean {
-    return this.blockManager.blocks.some(row => {
-      if (row.parentId !== container.id) {
-        return false;
-      }
+    return childrenIn(this.blockManager.blocks, container.id).some(row => {
       const rect = row.holder.getBoundingClientRect();
 
       return rect.height > 0 && clientY >= rect.top && clientY <= rect.bottom;
@@ -918,7 +991,7 @@ export class DropTargetDetector {
       return { block: container, edge: 'bottom', depth: 0, parentId: container.parentId, after: true };
     }
 
-    if (this.sourceBlocks.includes(this.siblingBefore(container) ?? container)) {
+    if (this.dragged.has(this.siblingBefore(container) ?? container)) {
       return this.gutterBar(container, edge);
     }
 
@@ -928,7 +1001,7 @@ export class DropTargetDetector {
     // The next block's line starts past the holder's middle: read its rect only there.
     const next = clientY > top + holder.height / 2 ? this.siblingAfter(container) : null;
 
-    if (next !== null && !this.sourceBlocks.includes(next)) {
+    if (next !== null && !this.dragged.has(next)) {
       const nextRect = next.holder.getBoundingClientRect();
       // The whole subtree counts: a list item's children are flat holders after it.
       const last = nextRect.height > DRAG_CONFIG.gutterNextMaxHeight ? null : this.lastDescendant(next);
@@ -1190,12 +1263,9 @@ export class DropTargetDetector {
    * toggle) when `previous`, the block just before it, is inside that container.
    */
   private siblingContainerAbove(block: Block, previous: Block): Block | null {
-    const sibling = this.blockManager.blocks
-      .slice(0, this.blockManager.getBlockIndex(block))
-      .reverse()
-      .find(candidate => candidate.parentId === block.parentId);
+    const sibling = nearestChildBefore(this.blockManager.blocks, block.parentId, this.blockManager.getBlockIndex(block));
 
-    if (sibling === undefined || sibling === previous || this.sourceBlocks.includes(sibling) || !sibling.holder.contains(previous.holder)) {
+    if (sibling === undefined || sibling === previous || this.dragged.has(sibling) || !sibling.holder.contains(previous.holder)) {
       return null;
     }
 
@@ -1226,7 +1296,7 @@ export class DropTargetDetector {
    * there, also where a neighbour's holder overlaps it (list rows do).
    */
   private isOnDraggedBlock(clientX: number, clientY: number): boolean {
-    return this.sourceBlocks.some((block) => {
+    return this.draggedNear(clientY).some((block) => {
       const rect = block.holder.getBoundingClientRect();
 
       if (rect.height === 0 || clientX < rect.left || clientX > rect.right) {
@@ -1238,6 +1308,18 @@ export class DropTargetDetector {
       // Notion counts the bottom edge as on the block.
       return clientY >= top && clientY <= bottom;
     });
+  }
+
+  /** The dragged blocks a height can be on: all of them when they are few. */
+  private draggedNear(clientY: number): Block[] {
+    if (this.sourceBlocks.length <= FEW_BLOCKS) {
+      return this.sourceBlocks;
+    }
+
+    const { blocks } = this.blockManager;
+    const { from, to } = blocksBetween(blocks, clientY, clientY);
+
+    return blocks.slice(from, to).filter(block => this.dragged.has(block));
   }
 
   /**
@@ -1258,7 +1340,7 @@ export class DropTargetDetector {
     const index = this.blockManager.getBlockIndex(hit);
     const above = index > 0 ? this.blockManager.getBlockByIndex(index - 1) : undefined;
 
-    if (above === undefined || this.sourceBlocks.includes(above) || above.parentId !== hit.parentId || clientY >= above.holder.getBoundingClientRect().bottom) {
+    if (above === undefined || this.dragged.has(above) || above.parentId !== hit.parentId || clientY >= above.holder.getBoundingClientRect().bottom) {
       return resolved;
     }
 
@@ -1277,12 +1359,14 @@ export class DropTargetDetector {
   ): { block: Block | undefined; holder: HTMLElement | null } {
     const hit = resolved.block;
 
-    if (hit === undefined || (hit !== sourceBlock && !this.sourceBlocks.includes(hit)) || this.isOnDraggedBlock(clientX, clientY)) {
+    if (hit === undefined || (hit !== sourceBlock && !this.dragged.has(hit)) || this.isOnDraggedBlock(clientX, clientY)) {
       return resolved;
     }
 
-    const under = this.blockManager.blocks
-      .filter(block => block !== sourceBlock && !this.sourceBlocks.includes(block))
+    const { blocks } = this.blockManager;
+    const { from, to } = blocksBetween(blocks, clientY, clientY);
+    const under = blocks.slice(from, to)
+      .filter(block => block !== sourceBlock && !this.dragged.has(block))
       .map(block => ({ block, rect: block.holder.getBoundingClientRect() }))
       .filter(({ rect }) => rect.height > 0 && clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY < rect.bottom)
       .reduce<MeasuredBlock | null>((best, entry) => (best === null || entry.rect.height < best.rect.height ? entry : best), null);
@@ -1374,9 +1458,7 @@ export class DropTargetDetector {
     // A callout's card pads its children: Notion's own bottom slot holds its last
     // 10px, below its last child.
     if (clientY > holderRect.bottom - DRAG_CONFIG.framedAfterBand && findOwn(blockHolder, `[${DATA_ATTR.frameSpans}]`) !== null) {
-      const lastChild = this.blockManager.blocks
-        .filter(block => block.parentId === targetBlock.id && blockHolder.contains(block.holder) && block.holder.getBoundingClientRect().height > 0)
-        .pop();
+      const lastChild = this.lastShownChild(targetBlock, blockHolder);
 
       if (lastChild === undefined || clientY > lastChild.holder.getBoundingClientRect().bottom) {
         return { block: targetBlock, edge: 'bottom', depth: 0, parentId: targetBlock.parentId, after: true };
@@ -1390,10 +1472,7 @@ export class DropTargetDetector {
 
     const content = blockHolder.querySelector('[data-blok-element-content]');
     const box = (content instanceof HTMLElement ? content : blockHolder).getBoundingClientRect();
-    const shown = this.blockManager.blocks.filter(
-      block => block.parentId === targetBlock.id && blockHolder.contains(block.holder) && block.holder.getBoundingClientRect().height > 0
-    );
-    const above = shown.filter(block => block.holder.getBoundingClientRect().top <= clientY).pop();
+    const above = this.lastShownChild(targetBlock, blockHolder, rect => rect.top <= clientY);
 
     // Past a callout's or quote's own box the pointer is beside the whole
     // container (Notion). A toggle's children keep the margin beside them.
@@ -1402,14 +1481,14 @@ export class DropTargetDetector {
         return null;
       }
 
-      const beside = above === undefined ? null : this.besideChildrenTarget(targetBlock, box, above, shown, clientX, clientY);
+      const beside = above === undefined ? null : this.besideChildrenTarget(targetBlock, box, above, clientX, clientY);
 
       if (beside !== undefined) {
         return beside;
       }
     }
 
-    if (above === undefined || this.sourceBlocks.includes(above)) {
+    if (above === undefined || this.dragged.has(above)) {
       return null;
     }
 
@@ -1456,7 +1535,6 @@ export class DropTargetDetector {
     container: Block,
     box: DOMRect,
     above: Block,
-    shown: Block[],
     clientX: number,
     clientY: number
   ): DropTarget | null | undefined {
@@ -1471,7 +1549,7 @@ export class DropTargetDetector {
     }
 
     const aboveRect = above.holder.getBoundingClientRect();
-    const underLast = shown[shown.length - 1] === above && clientY > aboveRect.top + aboveRect.height / 2;
+    const underLast = this.lastShownChild(container) === above && clientY > aboveRect.top + aboveRect.height / 2;
     const framed = findOwn(container.holder, `[${DATA_ATTR.frameSpans}]`) !== null;
     if (underLast && !framed && fromBox <= DRAG_CONFIG.sideLineReach) {
       return { block: container, edge: 'bottom', depth: 0, parentId: container.parentId, after: true };
@@ -1556,11 +1634,25 @@ export class DropTargetDetector {
     return { block: parent, edge: 'bottom', depth: 0, parentId: parent.parentId, after: true };
   }
 
-  /** The last child of a container that shows inside its holder, if any. */
-  private lastShownChild(container: Block): Block | undefined {
-    return this.blockManager.blocks
-      .filter(block => block.parentId === container.id && container.holder.contains(block.holder) && block.holder.getBoundingClientRect().height > 0)
-      .pop();
+  /** The last child of a container that shows inside its holder and passes `test`, if any. */
+  private lastShownChild(container: Block, holder: HTMLElement = container.holder, test: (rect: DOMRect) => boolean = () => true): Block | undefined {
+    return this.lastChildWhere(container, (child) => {
+      const rect = holder.contains(child.holder) ? child.holder.getBoundingClientRect() : null;
+
+      return rect !== null && rect.height > 0 && test(rect);
+    });
+  }
+
+  /** The last child, in document order, that passes `test`. Looks from the end, so it measures few children. */
+  private lastChildWhere(container: Block, test: (child: Block) => boolean): Block | undefined {
+    const children = childrenIn(this.blockManager.blocks, container.id);
+    const cursor = { index: children.length - 1 };
+
+    while (cursor.index >= 0 && !test(children[cursor.index])) {
+      cursor.index--;
+    }
+
+    return cursor.index < 0 ? undefined : children[cursor.index];
   }
 
   /**
@@ -1903,7 +1995,7 @@ export class DropTargetDetector {
 
   private isClosedToggleWithChildren(block: Block): boolean {
     return isCollapsedToggleBlock(block)
-      && (block.contentIds.length > 0 || this.blockManager.blocks.some(child => child.parentId === block.id));
+      && (block.contentIds.length > 0 || childrenIn(this.blockManager.blocks, block.id).length > 0);
   }
 
   /**
@@ -1914,7 +2006,7 @@ export class DropTargetDetector {
   private lineUnderNextBlock(block: Block, elementUnderCursor: Element): DropTarget | undefined {
     const next = this.siblingAfter(block);
 
-    if (next === null || this.sourceBlocks.includes(next) || this.lastDescendant(next) !== null) {
+    if (next === null || this.dragged.has(next) || this.lastDescendant(next) !== null) {
       return undefined;
     }
 
@@ -1978,7 +2070,7 @@ export class DropTargetDetector {
       return null;
     }
 
-    const columns = this.blockManager.blocks.filter(block => block.parentId === columnListBlock.id);
+    const columns = childrenIn(this.blockManager.blocks, columnListBlock.id);
     const row = blockHolder.querySelector('[data-blok-columns]') ?? blockHolder;
     const column = logicalSide(edge, getElementDirection(row)) === 'start' ? columns[0] : columns[columns.length - 1];
 
@@ -1986,13 +2078,13 @@ export class DropTargetDetector {
       return null;
     }
 
-    const child = this.blockManager.blocks.find(block => block.parentId === column.id);
+    const children = childrenIn(this.blockManager.blocks, column.id);
 
-    if (child === undefined) {
+    if (children.length === 0) {
       return null;
     }
 
-    return { block: child, edge, depth: 0, parentId: column.id };
+    return { block: children[0], edge, depth: 0, parentId: column.id };
   }
 
   /**
@@ -2080,7 +2172,7 @@ export class DropTargetDetector {
     const childHolder = columnHolder.querySelector(createSelector(DATA_ATTR.element));
 
     return childHolder instanceof HTMLElement
-      ? this.blockManager.blocks.find(block => block.holder === childHolder)
+      ? blockAtHolder(this.blockManager.blocks, childHolder)
       : undefined;
   }
 
@@ -2092,9 +2184,7 @@ export class DropTargetDetector {
    * e.g. list items) confusing a DOM walk.
    */
   private lastChildOfColumn(columnBlock: Block): Block | undefined {
-    const children = this.blockManager.blocks.filter(block => block.parentId === columnBlock.id);
-
-    return children[children.length - 1];
+    return this.lastChildWhere(columnBlock, () => true);
   }
 
   /**
@@ -2123,7 +2213,7 @@ export class DropTargetDetector {
       ? this.blockManager.getBlockById(columnListId)
       : undefined;
 
-    if (columnList === undefined || this.sourceBlocks.includes(columnList)) {
+    if (columnList === undefined || this.dragged.has(columnList)) {
       return null;
     }
 
@@ -2168,7 +2258,7 @@ export class DropTargetDetector {
 
     const lastChild = this.lastChildOfColumn(block);
 
-    if (lastChild === undefined || this.sourceBlocks.includes(lastChild)) {
+    if (lastChild === undefined || this.dragged.has(lastChild)) {
       return { block, holder };
     }
 
@@ -2283,8 +2373,8 @@ export class DropTargetDetector {
       return null;
     }
 
-    const columns = this.blockManager.blocks
-      .filter(block => block.parentId === columnList.id && block.name === 'column')
+    const columns = childrenIn(this.blockManager.blocks, columnList.id)
+      .filter(block => block.name === 'column')
       .map(column => ({ column, rect: column.holder.getBoundingClientRect() }))
       .filter(({ rect }) => rect.width > 0);
     const isRtl = getElementDirection(columnList.holder) === 'rtl';
@@ -2303,9 +2393,8 @@ export class DropTargetDetector {
       return null;
     }
 
-    const children = this.blockManager.blocks.filter(
-      block => block.parentId === nearest.column.id && block.holder.getBoundingClientRect().height > 0
-    );
+    const children = childrenIn(this.blockManager.blocks, nearest.column.id)
+      .filter(block => block.holder.getBoundingClientRect().height > 0);
 
     return children.find(child => clientY <= child.holder.getBoundingClientRect().bottom) ?? children[children.length - 1] ?? null;
   }
@@ -2331,8 +2420,8 @@ export class DropTargetDetector {
       return null;
     }
 
-    const leftColumn = this.blockManager.blocks.find(block => block.holder === leftHolder);
-    const rightColumn = this.blockManager.blocks.find(block => block.holder === rightHolder);
+    const leftColumn = blockAtHolder(this.blockManager.blocks, leftHolder);
+    const rightColumn = blockAtHolder(this.blockManager.blocks, rightHolder);
 
     if (leftColumn === undefined || rightColumn === undefined) {
       return null;
@@ -2482,7 +2571,7 @@ export class DropTargetDetector {
       nextBlock !== undefined
       && nextBlock.parentId === previousBlock.id
       && previousBlock.name === 'list'
-      && !this.sourceBlocks.includes(nextBlock)
+      && !this.dragged.has(nextBlock)
       && !previousBlock.holder.contains(nextBlock.holder)
       && nextDepth !== null
     ) {
@@ -2638,23 +2727,7 @@ export class DropTargetDetector {
       return depth;
     }
 
-    // Read the predecessors through getBlockByIndex — the same accessor the rest
-    // of calculateTargetDepth uses to reach its neighbours. Nearest first.
-    const preceding = Array.from(
-      { length: dropIndex },
-      (_, offset) => this.blockManager.getBlockByIndex(dropIndex - 1 - offset)
-    ).filter((block): block is Block => block !== undefined && !this.sourceBlocks.includes(block));
-
-    // A block's ancestors always precede it, so every candidate's structural
-    // depth is derivable from this set alone.
-    const byId = new Map(preceding.map(block => [block.id, block]));
-    const candidates = preceding.map(block => ({
-      id: block.id,
-      isList: block.name === 'list',
-      acceptsChildren: isChildToolAllowed(block, sourceBlock.name) && !isBlockReadOnly(block, id => this.blockManager.getBlockById(id)),
-      depth: this.structuralDepthOf(block, byId),
-    }));
-
+    const nearest = this.stayingBlockBefore(dropIndex);
     // Measure depth relative to the enclosing non-list container (toggle,
     // callout, column) so a block inside a container matches its sibling list
     // item at relative depth 0 rather than skipping to the container.
@@ -2664,25 +2737,26 @@ export class DropTargetDetector {
         return 0;
       }
       visitedAncestors.add(ancestorId);
-      const ancestor = byId.get(ancestorId) ?? this.blockManager.getBlockById(ancestorId);
+      const ancestor = this.blockManager.getBlockById(ancestorId);
 
       if (ancestor === undefined) {
         return 0;
       }
 
       return ancestor.name !== 'list'
-        ? this.structuralDepthOf(ancestor, byId) + 1
+        ? this.structuralDepthOf(ancestor) + 1
         : findContainerBaseDepth(ancestor.parentId);
     };
-    const containerBaseDepth = findContainerBaseDepth(preceding[0]?.parentId);
+    const containerBaseDepth = findContainerBaseDepth(nearest?.parentId);
 
     if (sourceBlock.name === 'list') {
       // A list item keeps its previewed depth, except right under a block that
       // takes no children, or, when the pointer picks the depth (a real drag),
       // one that is no list item: Notion lands it beside that block. Without a
       // pointer the list tool's own rule applies (a list may begin nested).
-      const parentSlot = candidates.find(candidate => candidate.depth - containerBaseDepth <= depth - 1);
-      const relativeSlotDepth = parentSlot === undefined ? -1 : parentSlot.depth - containerBaseDepth;
+      const parentSlot = this.parentCandidates(dropIndex, containerBaseDepth, sourceBlock.name)
+        .find(candidate => candidate.depth <= depth - 1);
+      const relativeSlotDepth = parentSlot === undefined ? -1 : parentSlot.depth;
       const refuses = parentSlot !== undefined && (!parentSlot.acceptsChildren || (pointerDriven && !parentSlot.isList));
 
       return relativeSlotDepth === depth - 1 && refuses ? relativeSlotDepth : depth;
@@ -2691,10 +2765,49 @@ export class DropTargetDetector {
     // A block in a toggle, callout or quote nests under a list item there as at
     // the top level. Columns keep the page's count: their zones measure from
     // the editor, so a relative count there would nest at any x.
-    const inLayout = preceding[0] !== undefined && this.rowContainer(preceding[0]) === null;
+    const inLayout = nearest !== undefined && this.rowContainer(nearest) === null;
     const base = inLayout ? 0 : containerBaseDepth;
 
-    return deepestLegalStructuralDepth(false, depth, candidates.map(candidate => ({ ...candidate, depth: candidate.depth - base })));
+    return deepestLegalStructuralDepth(false, depth, this.parentCandidates(dropIndex, base, sourceBlock.name));
+  }
+
+  /** The nearest block before `index` that is not dragged. */
+  private stayingBlockBefore(index: number): Block | undefined {
+    const cursor = { index: index - 1 };
+    const isStaying = (block: Block | undefined): boolean => block !== undefined && !this.dragged.has(block);
+
+    while (cursor.index >= 0 && !isStaying(this.blockManager.getBlockByIndex(cursor.index))) {
+      cursor.index--;
+    }
+
+    return cursor.index < 0 ? undefined : this.blockManager.getBlockByIndex(cursor.index);
+  }
+
+  /**
+   * The blocks a drop at `dropIndex` may nest under, nearest first, up to the
+   * first one at depth 0: the nesting rule never looks past it.
+   * @param dropIndex - index of the slot
+   * @param base - the depth the slot's container counts from
+   * @param toolName - the dragged block's tool
+   */
+  private parentCandidates(dropIndex: number, base: number, toolName: string): StructuralParentCandidate[] {
+    const candidates: StructuralParentCandidate[] = [];
+    const cursor = { block: this.stayingBlockBefore(dropIndex) };
+
+    while (cursor.block !== undefined) {
+      const { block } = cursor;
+      const depth = this.structuralDepthOf(block) - base;
+
+      candidates.push({
+        id: block.id,
+        isList: block.name === 'list',
+        acceptsChildren: isChildToolAllowed(block, toolName) && !isBlockReadOnly(block, id => this.blockManager.getBlockById(id)),
+        depth,
+      });
+      cursor.block = depth <= 0 ? undefined : this.stayingBlockBefore(this.blockManager.getBlockIndex(block));
+    }
+
+    return candidates;
   }
 
   /**
@@ -2703,10 +2816,9 @@ export class DropTargetDetector {
    * mirrors it too, so a malformed parent cycle cannot hang the drag.
    *
    * @param block - block to measure
-   * @param byId - the preceding blocks keyed by id (contains every ancestor)
    * @returns depth (0 for a root block)
    */
-  private structuralDepthOf(block: Block, byId: Map<string, Block>): number {
+  private structuralDepthOf(block: Block): number {
     const visited = new Set<string>([block.id]);
 
     const walk = (parentId: string | null | undefined): number => {
@@ -2716,7 +2828,10 @@ export class DropTargetDetector {
 
       visited.add(parentId);
 
-      return 1 + walk(byId.get(parentId)?.parentId ?? null);
+      const parent = this.blockManager.getBlockById(parentId);
+
+      // A dragged ancestor leaves with the drag, so the chain ends at it.
+      return 1 + walk(parent === undefined || this.dragged.has(parent) ? null : parent.parentId);
     };
 
     return walk(block.parentId);
@@ -2741,7 +2856,7 @@ export class DropTargetDetector {
       return null;
     }
     const holder = part.closest(`[${DATA_ATTR.element}]`);
-    const owner = this.blockManager.blocks.find(block => block.holder === holder);
+    const owner = blockAtHolder(this.blockManager.blocks, holder);
 
     return owner === undefined ? null : this.pageTarget(owner, part.getAttribute(DATA_ATTR.dropPage) ?? '', part, sourceBlock);
   }
@@ -2798,7 +2913,7 @@ export class DropTargetDetector {
    * @param sourceBlock - the primary dragged block
    */
   private emptyToggleIntoTarget(block: Block, clientY: number, sourceBlock: Block): DropTarget | null {
-    if (!isToggleBlock(block) || this.blockManager.blocks.some(candidate => candidate.parentId === block.id)) {
+    if (!isToggleBlock(block) || childrenIn(this.blockManager.blocks, block.id).length > 0) {
       return null;
     }
 
@@ -2849,9 +2964,9 @@ export class DropTargetDetector {
     if (edge === 'bottom' && takesDropAsFirstChild(targetBlock)) {
       // Notion draws the first-child slot as a line on top of the first child.
       const firstChildHolder = firstShownNestedChild(targetBlock);
-      const firstChild = firstChildHolder === null ? undefined : this.blockManager.blocks.find(block => block.holder === firstChildHolder);
+      const firstChild = blockAtHolder(this.blockManager.blocks, firstChildHolder);
 
-      if (firstChild !== undefined && !this.sourceBlocks.includes(firstChild)) {
+      if (firstChild !== undefined && !this.dragged.has(firstChild)) {
         return this.isFramedTitle(firstChild)
           ? { block: firstChild, edge: 'bottom', depth: 0, parentId: targetBlock.id }
           : { block: firstChild, edge: 'top', depth: 0, parentId: targetBlock.id };
@@ -2887,9 +3002,7 @@ export class DropTargetDetector {
    */
   private redirectToTableBlock(cellContainer: Element, clientX: number, clientY: number): DropTarget | null {
     const tableHolder = cellContainer.closest(createSelector(DATA_ATTR.element));
-    const tableBlock = tableHolder
-      ? this.blockManager.blocks.find(b => b.holder === tableHolder)
-      : undefined;
+    const tableBlock = blockAtHolder(this.blockManager.blocks, tableHolder);
 
     if (!tableBlock) {
       return null;

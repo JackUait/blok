@@ -10,6 +10,7 @@ import { isCellWithBlocks } from '../../../../src/tools/table/types';
 import { stubTableLayout } from './table-layout-stub';
 import type { RowColAction } from '../../../../src/tools/table/table-row-col-controls';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 /** Drop the minted column/row ids so a test that is not about ids can compare the rest exactly. */
 const withoutIds = (cell: unknown): unknown => {
@@ -3895,13 +3896,12 @@ describe('Table Tool', () => {
         return { id: blockId, holder };
       };
       const mockInsert = vi.fn().mockImplementation(createBlock);
-      const mockInsertMany = vi.fn().mockImplementation((specs: unknown[]) => specs.map(createBlock));
       const mockDelete = vi.fn();
       const mockSetBlockParent = vi.fn();
       const mockApi = createMockAPI({
         blocks: {
           insert: mockInsert,
-          insertMany: mockInsertMany,
+          insertMany: insertManyViaInsert,
           delete: mockDelete,
           getCurrentBlockIndex: vi.fn().mockReturnValue(0),
           getBlocksCount: vi.fn().mockReturnValue(0),

@@ -1,6 +1,7 @@
 package blokmcp
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -14,6 +15,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/JackUait/blok/packages/server/go/v3/internal/jsruntime"
 )
 
 // Lock timings, as Node's files source: a save holds the lock for one read,
@@ -184,7 +187,12 @@ func (s *filesSource) load(ctx context.Context, documentID string) (*loaded, err
 	if err := s.assertExactName(documentID); err != nil {
 		return nil, err
 	}
-	raw, err := s.bundle.call(ctx, "mcpParseDocument", map[string]string{"id": documentID, "text": string(finiteJSON([]byte(decodeUTF8(bytes))))}, nil)
+	version := sha256Hex(bytes)
+	text := string(finiteJSON([]byte(decodeUTF8(bytes))))
+	if document, ok := plainDocument(text); ok {
+		return &loaded{document: document, version: &version}, nil
+	}
+	raw, err := s.bundle.call(ctx, "mcpParseDocument", map[string]string{"id": documentID, "text": text}, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -198,7 +206,6 @@ func (s *filesSource) load(ctx context.Context, documentID string) (*loaded, err
 	if len(answer.Error) > 0 {
 		return nil, rawError(answer.Error)
 	}
-	version := sha256Hex(bytes)
 	return &loaded{document: answer.Document, version: &version}, nil
 }
 
@@ -374,15 +381,22 @@ func (s *filesSource) list(ctx context.Context, request listRequest) (*sourceLis
 		return nil, err
 	}
 	type entry struct {
-		ID   string  `json:"id"`
-		Text *string `json:"text"`
+		ID    string  `json:"id"`
+		Title *string `json:"title,omitempty"`
+		Text  *string `json:"text,omitempty"`
 	}
 	listed := make([]entry, len(ids.IDs))
 	for index, id := range ids.IDs {
 		listed[index] = entry{ID: id}
 		if bytes, readErr := os.ReadFile(filepath.Join(s.dir, id+".json")); readErr == nil {
+			text := decodeUTF8(bytes)
+			title, ok := titleOf(text)
+			if ok {
+				listed[index].Title = title
+				continue
+			}
 			// The bundle's JSON.parse refuses 1e400; Node's reads it, title and all.
-			text := string(finiteJSON([]byte(decodeUTF8(bytes))))
+			text = string(finiteJSON([]byte(text)))
 			listed[index].Text = &text
 		}
 	}
@@ -398,6 +412,50 @@ func (s *filesSource) list(ctx context.Context, request listRequest) (*sourceLis
 		return nil, err
 	}
 	return &listing, nil
+}
+
+// maxDocumentDepth is MAX_JSON_DEPTH (src/shared/mcp/wire-json.ts).
+const maxDocumentDepth = 48
+
+// titleOf reads a file's listed title as titleOfText does
+// (src/shared/mcp/files.ts), nil for none. Not ok is a text for the bundle to
+// judge.
+func titleOf(text string) (title *string, ok bool) {
+	var members map[string]json.RawMessage
+	if jsruntime.NestsDeeperThan(text, maxDocumentDepth) || json.Unmarshal([]byte(text), &members) != nil {
+		return nil, false
+	}
+	raw, named := members["title"]
+	if !named || raw[0] != '"' {
+		return nil, true
+	}
+	var value string
+	if json.Unmarshal(raw, &value) != nil {
+		return nil, false
+	}
+	return &value, true
+}
+
+// plainDocument is parseDocumentText (src/shared/mcp/files.ts) for a text it
+// takes unchanged. Not ok is a text for the bundle: one it refuses, or one
+// with a surrogate escape, which it may have to repair.
+func plainDocument(text string) (json.RawMessage, bool) {
+	if strings.Contains(text, `\ud`) || strings.Contains(text, `\uD`) || jsruntime.NestsDeeperThan(text, maxDocumentDepth) {
+		return nil, false
+	}
+	var members map[string]json.RawMessage
+	if json.Unmarshal([]byte(text), &members) != nil {
+		return nil, false
+	}
+	if blocks := members["blocks"]; len(blocks) == 0 || blocks[0] != '[' {
+		return nil, false
+	}
+	var compact bytes.Buffer
+	compact.Grow(len(text))
+	if json.Compact(&compact, []byte(text)) != nil {
+		return nil, false
+	}
+	return compact.Bytes(), true
 }
 
 // sameDocument is Node's files sameDocument: two ids that save to one file.

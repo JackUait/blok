@@ -6,6 +6,7 @@ import { PREPARE_PENDING } from './plan-state';
 import { removesWithChildren } from './placement-rules';
 import { cloneRecord } from './snapshot';
 import { linkedRowHome } from '../database/linked-source';
+import { allowPeek } from '../tool-actions/peek';
 
 import type { AgentApprovalRequest, InsertSpec, PlannedBlock } from '../../../types/agent';
 import type { ToolActionContext, ToolActionImpl } from '../../../types/tools/tool-description';
@@ -69,7 +70,7 @@ export const createActionContext = (state: PlanState, block: SnapBlock | undefin
     }
   };
 
-  return {
+  const context: RecordingContext = {
     tool,
     ...(block !== undefined && { block: {
       id: block.id, type: block.type, data: cloneRecord(block.data), children: [...block.content],
@@ -195,6 +196,12 @@ export const createActionContext = (state: PlanState, block: SnapBlock | undefin
       }
     },
   };
+
+  return allowPeek(context, (id) => {
+    const found = state.draft.get(id);
+
+    return found === undefined ? null : { id, type: found.type, data: found.data, parentId: found.parent, children: found.content };
+  });
 };
 
 export const planToolAction = (state: PlanState, name: string, args: Record<string, unknown>): unknown => {

@@ -79,9 +79,9 @@ const cellsIn = (rect: SelectionRect): Array<[number, number]> =>
 
 // Same key storedCellTexts uses: a cell's row and column ids.
 const cellKey = (model: TableModel, row: number, col: number): string => {
-  const cell = model.snapshot().content[row]?.[col];
+  const ids = model.getCellIds(row, col);
 
-  return isCellWithBlocks(cell) ? JSON.stringify([cell.rowId, cell.id]) : '';
+  return ids === undefined ? '' : JSON.stringify([ids.rowId, ids.id]);
 };
 
 export const tableTarget = (ctx: ToolActionContext): TargetBlock =>
@@ -137,12 +137,19 @@ export const commitTable = (
  * moves, drag and reload read that order.
  */
 const cellSlot = (ctx: ToolActionContext, model: TableModel, row: number, col: number): BlockPosition => {
-  const upTo = indices(0, row).flatMap(r => indices(0, r === row ? col : model.cols - 1).map((c): [number, number] => [r, c]));
-  const anchor = upTo.reverse()
-    .flatMap(([r, c]) => model.getCellBlocks(r, c).reverse())
-    .find(id => ctx.read(id) !== null);
+  const at = { row, col };
 
-  return anchor === undefined ? 'start' : { after: anchor };
+  while (at.row >= 0) {
+    const anchor = model.getCellBlocks(at.row, at.col).reverse().find(id => ctx.read(id) !== null);
+
+    if (anchor !== undefined) {
+      return { after: anchor };
+    }
+    at.row -= at.col === 0 ? 1 : 0;
+    at.col = (at.col === 0 ? model.cols : at.col) - 1;
+  }
+
+  return 'start';
 };
 
 export const seedCell = (

@@ -1,6 +1,9 @@
 /** Whether the current task already saw this page without a selection. */
 const none = { known: false, holds: 0 };
 
+/** Synchronous work that puts no caret anywhere, and whether it already saw no selection. */
+const steady = { runs: false, sawNone: false };
+
 const forget = (): void => {
   none.known = false;
 };
@@ -20,7 +23,7 @@ export const pageSelection = (): Selection | null => {
 
   const active = document.activeElement;
 
-  if (none.known && (active === null || active === document.body)) {
+  if (steady.sawNone || (none.known && (active === null || active === document.body))) {
     return null;
   }
 
@@ -29,6 +32,7 @@ export const pageSelection = (): Selection | null => {
   if (selection !== null && selection.rangeCount > 0) {
     return selection;
   }
+  steady.sawNone = steady.runs;
   if (!none.known) {
     none.known = true;
     queueMicrotask(() => {
@@ -57,5 +61,25 @@ export const holdNoSelection = async <T>(work: () => Promise<T>): Promise<T> => 
       document.removeEventListener('selectionchange', forget);
       forget();
     }
+  }
+};
+
+/**
+ * Remembers "no selection" while `work` runs, also when a field has the focus.
+ * Only for work that never puts a caret anywhere: it would not be seen.
+ */
+export const keepNoSelection = (work: () => void): void => {
+  if (steady.runs) {
+    work();
+
+    return;
+  }
+  steady.runs = true;
+
+  try {
+    work();
+  } finally {
+    steady.runs = false;
+    steady.sawNone = false;
   }
 };

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Table } from '../../../../src/tools/table/index';
 import type { TableData, TableConfig } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions, BlockAPI } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 /**
  * A collaboration session boots read-only until sync completes
@@ -66,6 +67,7 @@ const createMockAPI = (seed: FakeBlock[] = []): API => {
     },
     i18n: { t: (key: string) => key },
     blocks: {
+      insertMany: insertManyViaInsert,
       insert,
       getBlockIndex: vi.fn((id: string) => {
         const index = blocks.findIndex(block => block.id === id);

@@ -4,7 +4,7 @@ import type { DelimKind } from './inline-emphasis';
 import { resolveEmphasis } from './inline-emphasis';
 import { NextIndex, scanHtml } from './inline-html';
 import type { BracketItem, Item, LinkTarget } from './inline-items';
-import { canPrecedeWww, isEmailAtext, LiteralScanner, linkLiteralsInText } from './inline-literal';
+import { canPrecedeWww, isEmailAtext, literalStarts, LiteralScanner, linkLiteralsInText } from './inline-literal';
 import { isInlineMath } from './inline-math';
 import { lineEndingLength, RunIndex, scanAutolink, stripSpanPadding } from './inline-scan';
 import { scanLinkDestination, scanLinkLabel, scanLinkTitle } from './link-parts';
@@ -84,6 +84,12 @@ class InlineScanner {
   /** Per title closer: from here on no unescaped closer is left. */
   private readonly titleEof = new Map<string, number>();
   private visible: Uint32Array | undefined;
+  /** Finds the next character `step` has a case for. */
+  private readonly special = /[\n\r\\&`*_~<![\]$]/g;
+  /** The first of them after `pos`, kept so a line of `@` searches the rest once. */
+  private nextSpecial = 0;
+  /** Where an autolink literal may start, last first. */
+  private readonly starts: number[];
 
   /**
    * @param src - the leaf's content
@@ -92,6 +98,7 @@ class InlineScanner {
   constructor(private readonly src: string, private readonly context: InlineContext) {
     this.next = new NextIndex(src);
     this.literals = new LiteralScanner(src);
+    this.starts = context.gfm ? literalStarts(src).reverse() : [];
   }
 
   /** Scan, resolve emphasis, build the tree. */
@@ -166,16 +173,30 @@ class InlineScanner {
     this.items.push({ kind: 'node', node });
   }
 
-  /** A plain character, or a GFM autolink literal starting at it. */
+  /** The plain characters from `pos`, or a GFM autolink literal starting there. */
   private plain(): void {
-    const char = this.src[this.pos];
-
-    if (this.context.gfm && this.literal(char)) {
+    if (this.context.gfm && this.literal(this.src[this.pos])) {
       return;
     }
 
-    this.text(char);
-    this.pos++;
+    const end = this.plainEnd();
+
+    this.text(this.src.slice(this.pos, end));
+    this.pos = end;
+  }
+
+  /** The next index after `pos` that is not plainly text. */
+  private plainEnd(): number {
+    if (this.nextSpecial <= this.pos) {
+      this.special.lastIndex = this.pos + 1;
+      this.nextSpecial = this.special.exec(this.src)?.index ?? this.src.length;
+    }
+
+    while (this.starts.length > 0 && this.starts[this.starts.length - 1] <= this.pos) {
+      this.starts.pop();
+    }
+
+    return Math.min(this.nextSpecial, this.starts[this.starts.length - 1] ?? this.nextSpecial);
   }
 
   /**
@@ -751,5 +772,5 @@ export const parseInline = (raw: string, context: InlineContext): PhrasingConten
   // NUL is already U+FFFD: the block parser replaced it in the whole source.
   const children = new InlineScanner(raw, context).parse();
 
-  return context.gfm ? linkLiteralsInText(children) : children;
+  return context.gfm ? linkLiteralsInText(children, raw) : children;
 };

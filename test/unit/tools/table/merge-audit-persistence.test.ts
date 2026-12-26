@@ -8,6 +8,7 @@ import { TableModel } from '../../../../src/tools/table/table-model';
 import type { LegacyCellContent, TableData, TableConfig } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions, OutputBlockData, OutputData } from '../../../../types';
 import { savedAsHtml } from '../../helpers/saved-as-html';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 const TABLE_ID = 'table-1';
 
@@ -457,6 +458,7 @@ const createMockAPI = (): API => ({
   },
   i18n: { t: (key: string) => key },
   blocks: {
+    insertMany: insertManyViaInsert,
     insert: vi.fn().mockImplementation((_tool?: string, data?: { text?: unknown }) => {
       const el = document.createElement('div');
       const id = `mock-${Math.random().toString(36).slice(2, 8)}`;

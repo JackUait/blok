@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as Engine from '../../../../../src/components/modules/paste/engine';
-import type * as LazyStyles from '../../../../../src/components/utils/lazy-styles';
+import type * as Slices from '../../../../../src/components/utils/slices';
 
 const engineLoad = vi.hoisted(() => {
   const state: { open: () => void; opened: Promise<void>; processed: number } = { open: () => undefined, opened: Promise.resolve(), processed: 0 };
@@ -18,8 +18,8 @@ const engineLoad = vi.hoisted(() => {
 });
 
 // No idle warm-up: these tests need the first paste to wait for the load.
-vi.mock('../../../../../src/components/utils/lazy-styles', async (importOriginal) => ({
-  ...await importOriginal<typeof LazyStyles>(),
+vi.mock('../../../../../src/components/utils/slices', async (importOriginal) => ({
+  ...await importOriginal<typeof Slices>(),
   whenIdle: (): void => undefined,
 }));
 

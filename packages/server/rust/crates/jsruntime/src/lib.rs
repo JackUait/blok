@@ -12,6 +12,7 @@ mod pool;
 mod runtime;
 mod worker;
 
+pub use engine::nests_deeper_than;
 pub use pool::{
     ConstraintError, DEFAULT_MEMORY_BUDGET, DEFAULT_TIMEOUT, Failure, InvokeError, Kind,
     MINIMUM_MEMORY_BUDGET, MINIMUM_TIMEOUT, Options, Pool, PoolError, StartupCause, StartupError,

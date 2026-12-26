@@ -88,6 +88,8 @@ export interface CollabOutboxRow {
   format: number;
   /** The raw Yjs update the operation carries. At least one byte. */
   bytes: Uint8Array;
+  /** When the row was journalled, in ms. Tells a row of an earlier page load from this one's. */
+  createdAt?: number;
 }
 
 /** Narrows a lineage quarantine. */
@@ -97,6 +99,8 @@ export interface QuarantineFilter {
    * lineage. Used to sweep stale-format rows out of a lineage still in use.
    */
   keepFormat?: number;
+  /** Deletes the oldest quarantines of the same reason beyond this many. */
+  keepNewest?: number;
 }
 
 /**
@@ -157,7 +161,10 @@ export interface CollabDocSeam {
    */
   onAnyDocUpdate(callback: (update: Uint8Array, origin: unknown) => void): () => void;
   getStateVector(): Uint8Array;
+  /** Throws while {@link isPartial}: a part's state deletes the rest of the page. */
   encodeStateAsUpdate(stateVector?: Uint8Array): Uint8Array;
+  /** The document holds only a part of the page. Absent: never. */
+  isPartial?(): boolean;
   enableAwareness(): void;
   setAwarenessField(field: string, value: unknown): void;
   getAwarenessStates(): Map<number, Record<string, unknown>>;
@@ -360,6 +367,16 @@ export interface CollabProviderOptions {
    * poisoned.
    */
   onOutboxFailure?: (thrown: unknown) => void;
+
+  /**
+   * `true` when a local edit is over the limit the server announced, `false`
+   * once nothing waits any more. An edit of this page load stays first in the
+   * outbox until a connection takes it; one left by an earlier load is
+   * quarantined and the document comes from the room again. The host must stop
+   * editing meanwhile. Without this callback the edit is always quarantined: a
+   * headless member waits for a verdict on each edit.
+   */
+  onOversized?: (held: boolean) => void;
 
   /**
    * The server acknowledged one durable operation, at `serverSequence`.

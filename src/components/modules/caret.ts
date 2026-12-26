@@ -4,6 +4,7 @@ import { Dom as $ } from '../dom';
 import { SelectionUtils as Selection } from '../selection/index';
 import { isHiddenInTree } from './blockManager/new-block-placement';
 import { getCaretXPosition, isCaretAtEndOfInput, isCaretAtFirstLine, isCaretAtLastLine, isCaretAtStartOfInput, setCaretAtXPosition } from '../utils/caret/index';
+import { showCaret } from '../utils/reveal-block';
 
 const ASCII_MAX_CODE_POINT = 0x7f;
 
@@ -612,22 +613,7 @@ export class Caret extends Module {
    * @param {number} offset - offset
    */
   public set(element: HTMLElement, offset = 0): void {
-    const scrollOffset = 30;
-    const { top, bottom } = Selection.setCursor(element, offset);
-    const { innerHeight } = window;
-
-    /**
-     * If new cursor position is not visible, scroll to it
-     */
-    if (top < 0) {
-      window.scrollBy(0, top - scrollOffset);
-
-      return;
-    }
-
-    if (bottom > innerHeight) {
-      window.scrollBy(0, bottom - innerHeight + scrollOffset);
-    }
+    showCaret(Selection.setCursor(element, offset));
   }
 
   /**

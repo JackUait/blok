@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from 'vitest';
 import * as Y from 'yjs';
 import { UndoHistory } from '../../../../../src/components/modules/yjs/undo-history';
 import type { BlokModules } from '../../../../../src/types-internal/blok-modules';
@@ -49,7 +49,7 @@ describe('UndoHistory: the selection at the undo press', () => {
   let blocks: FakeBlock[];
   let blok: BlokModules;
   let caret: { setToInput: ReturnType<typeof vi.fn>; setToBlock: ReturnType<typeof vi.fn>; positions: Record<string, string> };
-  let selectBlock: ReturnType<typeof vi.fn>;
+  let selectBlock: Mock<(block: FakeBlock) => void>;
   let toolbar: { opened: boolean; close: ReturnType<typeof vi.fn>; tryToShow: ReturnType<typeof vi.fn>; followRestoredRange: ReturnType<typeof vi.fn> };
 
   const blockOf = (node: Node): FakeBlock | undefined =>
@@ -98,7 +98,14 @@ describe('UndoHistory: the selection at the undo press', () => {
           return blocks.some((block) => block.selected);
         },
         clearSelection: vi.fn(() => blocks.forEach((block) => Object.assign(block, { selected: false }))),
+        clearSelectionExcept: vi.fn((kept: ReadonlySet<FakeBlock>) => {
+          blocks.filter((block) => !kept.has(block)).forEach((block) => Object.assign(block, { selected: false }));
+        }),
         selectBlock,
+        // As the module does: the first one always, the others if they need it.
+        selectBlocks: vi.fn((found: readonly FakeBlock[]) => {
+          found.filter((block, at) => at === 0 || !block.selected).forEach((block) => selectBlock(block));
+        }),
         adoptSelectionIntoNavigationMode: vi.fn(() => false),
         disableNavigationMode: vi.fn(),
       },
@@ -247,6 +254,23 @@ describe('UndoHistory: the selection at the undo press', () => {
     expect(caret.setToInput).not.toHaveBeenCalled();
   });
 
+  it('undo leaves the blocks that are still selected as they are', () => {
+    window.getSelection()?.removeAllRanges();
+    blocks.forEach((block) => Object.assign(block, { selected: true }));
+    history.beginGesture('discrete');
+    write('checked');
+    // A block selected or cleared since then is still put right.
+    blocks[1].selected = false;
+    selectBlock.mockClear();
+
+    history.undo();
+
+    expect(blocks.map((block) => block.selected)).toEqual([true, true, true]);
+    // The first one tells the module that a selection stands; the second one was missing.
+    expect(selectBlock.mock.calls.map(([block]) => block.id)).toEqual(['a', 'b']);
+    expect(blok.BlockSelection.clearSelection).not.toHaveBeenCalled();
+  });
+
   it('undo of a step marked as made on picked-up blocks (a drag) selects them, not the caret the gesture began with', () => {
     putCaret(blocks[0], 3);
     history.beginGesture('discrete');
@@ -363,6 +387,53 @@ describe('UndoHistory: the selection at the undo press', () => {
 
     expect(rebuilt.selected).toBe(true);
     expect(caret.setToInput).not.toHaveBeenCalled();
+  });
+
+  /** Undoes a step made with these blocks selected, then rebuilds block b as a new, unselected block. */
+  const undoAndRebuild = (selected: string[]): FakeBlock => {
+    window.getSelection()?.removeAllRanges();
+    blocks.forEach((block) => Object.assign(block, { selected: selected.includes(block.id) }));
+    history.beginGesture('discrete');
+    write('indented');
+    history.undo();
+
+    const rebuilt = makeBlock('b', 'Beta');
+
+    blocks[1].holder.remove();
+    blocks[1] = rebuilt;
+    selectBlock.mockClear();
+    vi.mocked(blok.BlockSelection.clearSelection).mockClear();
+
+    return rebuilt;
+  };
+
+  it('selects only the rebuilt block again when the rest of the selection still stands', () => {
+    const rebuilt = undoAndRebuild(['a', 'b', 'c']);
+
+    history.reapplyCaretAfterRebuild('b');
+
+    expect(blocks.map((block) => block.selected)).toEqual([true, true, true]);
+    expect(selectBlock.mock.calls).toEqual([[rebuilt]]);
+    expect(blok.BlockSelection.clearSelection).not.toHaveBeenCalled();
+    expect(blok.BlockManager.currentBlock).toBe(blocks[0]);
+  });
+
+  it('restores the whole selection after a rebuild when another block got selected', () => {
+    undoAndRebuild(['a', 'b']);
+    blocks[2].selected = true;
+
+    history.reapplyCaretAfterRebuild('b');
+
+    expect(blocks.map((block) => block.selected)).toEqual([true, true, false]);
+  });
+
+  it('selects the other blocks again too when a rebuild finds them unselected', () => {
+    undoAndRebuild(['a', 'b', 'c']);
+    blocks[2].selected = false;
+
+    history.reapplyCaretAfterRebuild('b');
+
+    expect(blocks.map((block) => block.selected)).toEqual([true, true, true]);
   });
 
   it('leaves the caret alone after a rebuild when the user has moved it', () => {

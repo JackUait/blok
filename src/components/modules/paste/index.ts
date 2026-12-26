@@ -1,6 +1,7 @@
 import { Module } from '../../__module';
 import { Dom as dom$ } from '../../dom';
 import { findOwn } from '../../utils/own-element';
+import { blockAtHolder, indexIn, nearestChildBefore } from '../../utils/block-structure';
 import { followsSibling } from '../../utils/follows-sibling';
 import { isAskingBeforeDelete } from '../../utils/delete-confirm';
 import { selectionRoots } from '../../utils/selection-roots';
@@ -581,7 +582,7 @@ export class Paste extends Module {
    */
   private tintLandingParent(blockHolder: HTMLElement): void {
     const { BlockManager } = this.Blok;
-    const block = BlockManager.blocks.find(candidate => candidate.holder === blockHolder);
+    const block = blockAtHolder(BlockManager.blocks, blockHolder);
     const parent = block?.parentId == null ? undefined : BlockManager.getBlockById(block.parentId);
     const tinted = parent === undefined || parent.tool.isLayout || parent.name === 'list' || parent.name === 'table' || !parent.holder.contains(blockHolder)
       ? null
@@ -612,7 +613,7 @@ export class Paste extends Module {
   private replacePlate(event: DragEvent, blockHolder: HTMLElement): HTMLElement | null {
     const picture = findOwn(blockHolder, '[data-blok-plate-hug]');
     const item = Array.from(event.dataTransfer?.items ?? []).find(candidate => candidate.kind === 'file');
-    const block = this.Blok.BlockManager.blocks.find(candidate => candidate.holder === blockHolder);
+    const block = blockAtHolder(this.Blok.BlockManager.blocks, blockHolder);
 
     if (!(picture instanceof HTMLElement) || item === undefined || block === undefined) {
       return null;
@@ -629,7 +630,7 @@ export class Paste extends Module {
    */
   private applySeamShift(blockHolder: HTMLElement, edge: 'top' | 'bottom'): void {
     const { BlockManager } = this.Blok;
-    const block = BlockManager.blocks.find(candidate => candidate.holder === blockHolder);
+    const block = blockAtHolder(BlockManager.blocks, blockHolder);
 
     if (edge !== 'top' || block === undefined || !followsSibling(BlockManager.blocks, block)) {
       blockHolder.style.removeProperty('--drop-line-shift');
@@ -655,13 +656,13 @@ export class Paste extends Module {
 
     const { BlockManager } = this.Blok;
     const blocks = BlockManager.blocks;
-    const block = blocks.find(candidate => candidate.holder === holder);
+    const block = blockAtHolder(blocks, holder);
 
     if (block === undefined) {
       return undefined;
     }
 
-    const sibling = blocks.slice(0, blocks.indexOf(block)).reverse().find(previous => previous.parentId === block.parentId);
+    const sibling = nearestChildBefore(blocks, block.parentId, indexIn(blocks, block));
 
     return { parentId: block.parentId, afterId: followsSibling(blocks, block) && sibling !== undefined ? sibling.id : null };
   }

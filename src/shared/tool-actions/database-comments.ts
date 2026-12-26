@@ -1,4 +1,4 @@
-import { databaseTarget, readDatabase, rowsOf } from './database';
+import { databaseTarget, hasRow, readDatabase } from './database';
 
 import type { ToolActionContext } from '../../../types/tools/tool-description';
 import type { AnnotationActionImpl } from '../agent/tool-action-context';
@@ -19,7 +19,7 @@ const textOf = (ctx: ToolActionContext, text: unknown): string => {
 const nowOf = (ctx: ToolActionContext): number => ctx.now ?? Date.now();
 
 const requireRow = (ctx: ToolActionContext, databaseId: string, rowId: unknown): void => {
-  if (!rowsOf(ctx, databaseId).some(row => row.id === rowId)) {
+  if (!hasRow(ctx, databaseId, rowId)) {
     ctx.fail('PRECONDITION_FAILED', `Block ${String(rowId)} is not a row of this database.`);
   }
 };
@@ -38,7 +38,7 @@ const commentOf = (ctx: ToolActionContext, databaseId: string, id: string): Comm
   const thread = parent?.type !== COMMENT;
   const rowId = thread ? block.parentId : parent.parentId;
 
-  if (!rowsOf(ctx, databaseId).some(row => row.id === rowId)) {
+  if (!hasRow(ctx, databaseId, rowId)) {
     ctx.fail('PRECONDITION_FAILED', `Comment ${id} is not on a row of this database.`);
   }
   const threadData = thread ? block.data : parent.data;

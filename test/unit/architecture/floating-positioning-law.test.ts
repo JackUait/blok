@@ -206,7 +206,6 @@ const DYNAMIC_STYLE_ACCESS_CLASSIFICATIONS: Record<string, string> = {
   'tools/image/full-width.ts': 'Writes --_blok-image-bleed-left/right and --blok-image-crop-height custom properties on the image figure; image.css computes layout, never viewport coordinates.',
   'components/modules/collaboration/agent-marker-layer.ts': 'Writes --blok-presence-color on the holder-local agent outline and name flag; presence.css supplies their placement without root mounts or JS coordinates.',
   'components/marks/mark-engine.ts': 'Writes/strips the style properties a MarkSpec declares while applying, splitting and sanitizing marks.',
-  'components/modules/blockManager/hierarchy.ts': 'Writes the block-depth multiplier custom property; the indent itself is resolved by the stylesheet, never as a coordinate.',
   'components/modules/find/find-bar.ts': 'Writes the host-configured --blok-find-offset-x/y custom properties, finite numbers only; which window edge they measure from is decided by find.css.',
   'components/modules/find/find-marks.ts': 'Copies five named theme custom properties from the editor onto the page-mounted stroke layer; none set coordinates.',
   'components/modules/paste/excel-class-styles-preprocessor.ts': 'Copies whitelisted class styles onto detached pasted HTML before sanitizing; it never positions live editor DOM.',
@@ -229,6 +228,7 @@ const DYNAMIC_STYLE_ACCESS_CLASSIFICATIONS: Record<string, string> = {
   'tools/list/dom-builder.ts': 'Writes the item\'s text colour into --_blok-checklist-ink on the to-do box; checklist.css paints the box line and checked fill with it, never a coordinate.',
   'shared/sanitize-composition.ts': 'Copies the styles a custom inline tool keeps from the detached copy of a text mark to the mark; nothing floats.',
   'tools/database/copy-ghost-radius.ts': 'Copies the board and column custom properties a drag ghost names (preview height, group tint/ring/accent) from its source onto the ghost; none set coordinates.',
+  'components/utils/write-if-changed.ts': 'Skips a style write whose value is already there; its one user writes the block-depth custom properties, never a coordinate.',
 };
 
 const SHARED_POSITION_CALL_CLASSIFICATIONS: Record<string, string> = {
@@ -249,6 +249,7 @@ const CAPTURE_SCROLL_CLASSIFICATIONS: Record<string, string> = {
   'tools/database/peek-page-pan.ts': 'Capture-phase listener reads only its own pan bar scroll and moves the page by a relative offset; it places no floating surface.',
   'components/utils/touch-hold.ts': 'Capture-phase scroll listener cancels a pending touch long-press drag when any scroller moves; it places no floating surface.',
   'components/modules/drag/utils/dragCursor.ts': 'Capture-phase scroll listener moves the grabbing cursor to the block that scrolled under a still pointer; it places no floating surface.',
+  'components/modules/drag/target/DropTargetDetector.ts': 'Capture-phase scroll listener, on only during a drag, drops the kept reach of the blocks when something inside a block scrolls; it places no floating surface.',
   'components/ui/toolbox-preview.ts': 'Capture-phase scroll listener re-places the toolbox hover card when the menu list scrolls and closes it on any other scroll.',
   'components/utils/tooltip.ts': 'Capture-phase scroll listener intentionally dismisses the snapshot tooltip.',
   'components/utils/scroll-thumb.ts': 'Capture-phase listener catches its own scroll area (scroll does not bubble, and a part inside it may be the one scrolling) and moves the thumb inside its host card; it places no floating surface.',

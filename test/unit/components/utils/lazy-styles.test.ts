@@ -181,55 +181,6 @@ describe('lazy stylesheets', () => {
     expect(REGISTRY.description).toMatch(/^blok\.lazySheets@.+/);
   });
 
-  it('runs idle work in requestIdleCallback when there is one', async () => {
-    const { whenIdle } = await lazyStyles();
-    const idle: Array<() => void> = [];
-    const task = vi.fn();
-
-    vi.stubGlobal('requestIdleCallback', (callback: () => void) => idle.push(callback));
-    try {
-      whenIdle(task);
-      expect(task).not.toHaveBeenCalled();
-      idle.forEach((callback) => callback());
-      expect(task).toHaveBeenCalledTimes(1);
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it('skips queued idle work when window is torn down before it fires', async () => {
-    const { whenIdle } = await lazyStyles();
-    const idle: Array<() => void> = [];
-    const task = vi.fn();
-
-    vi.stubGlobal('requestIdleCallback', (callback: () => void) => idle.push(callback));
-    try {
-      whenIdle(task);
-      vi.stubGlobal('window', undefined);
-      idle.forEach((callback) => callback());
-      expect(task).not.toHaveBeenCalled();
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it('falls back to a timer for idle work', async () => {
-    const { whenIdle } = await lazyStyles();
-    const task = vi.fn();
-
-    vi.useFakeTimers();
-    vi.stubGlobal('requestIdleCallback', undefined);
-    try {
-      whenIdle(task);
-      expect(task).not.toHaveBeenCalled();
-      vi.runAllTimers();
-      expect(task).toHaveBeenCalledTimes(1);
-    } finally {
-      vi.unstubAllGlobals();
-      vi.useRealTimers();
-    }
-  });
-
   it('waits at most the given time for a stalled promise', async () => {
     const { waitAtMost } = await lazyStyles();
     const settled = { done: false };

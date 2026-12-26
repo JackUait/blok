@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Blok.Server.Tickets;
 using Blok.Server.Yjs;
 
 namespace Blok.Server.Collab;
@@ -48,11 +49,19 @@ internal sealed class RichTextInput
   /// <summary>The HTML met so far, each string once, in the order met.</summary>
   internal IReadOnlyList<RichTextHtml> Found => found ?? [];
 
+  /// <summary>Whether a string read as empty is not empty.</summary>
+  internal bool NeedsRuntime { get; private set; }
+
   internal static RichTextInput Refusing(RichTextFields fields)
   {
     return new RichTextInput(fields, null, collect: false);
   }
 
+  /// <summary>
+  /// Records each HTML string and reads one that needs the runtime as empty.
+  /// While <see cref="NeedsRuntime"/> is false, what was built from it is what
+  /// <see cref="Converting"/> would build.
+  /// </summary>
   internal static RichTextInput Collecting(RichTextFields fields)
   {
     return new RichTextInput(fields, null, collect: true);
@@ -64,6 +73,18 @@ internal sealed class RichTextInput
       RichTextFields fields, IReadOnlyDictionary<string, JsonArray> converted)
   {
     return new RichTextInput(fields, converted, collect: false);
+  }
+
+  /// <summary>
+  /// Answers HTML that is its own text, one run holding the same string,
+  /// without the runtime: it opens no tag and no reference, and holds nothing
+  /// the parser rewrites. Null for any other. plain-html.json pins it in every language.
+  /// </summary>
+  internal static JsonArray? PlainSegments(string html)
+  {
+    return html.AsSpan().IndexOfAny("<&\n\r\0") >= 0 || BlokTicket.HasLoneSurrogate(html)
+      ? null
+      : [new JsonObject { ["text"] = html }];
   }
 
   /// <summary>
@@ -89,6 +110,13 @@ internal sealed class RichTextInput
       {
         found.Add(new RichTextHtml(type, field, html));
       }
+
+      if (PlainSegments(html) is { } plain)
+      {
+        return plain;
+      }
+
+      NeedsRuntime = true;
 
       return [];
     }

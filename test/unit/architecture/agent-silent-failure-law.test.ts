@@ -18,6 +18,7 @@ const files = ['shared/agent', 'components/modules/agent']
 const EXEMPT: Record<string, { count: number; reason: string }> = {
   'shared/agent/snapshot.ts': { count: 2, reason: 'cellPosition and cellOf: null means no matching table cell' },
   'shared/agent/placement-rules.ts': { count: 4, reason: 'checkChildType and checkMove: null means placement is allowed' },
+  'shared/agent/block-order.ts': { count: 1, reason: 'find: null means the block is not in this order; touch and remove then have nothing to do, and insert asks for a fresh read' },
   'shared/agent/names.ts': { count: 1, reason: 'splitCommandName: null means no usable namespace/action split; envelope reports UNKNOWN_COMMAND' },
   'shared/agent/plan-block.ts': { count: 1, reason: 'childRefusal: null means no child-placement refusal for a planned parent' },
   'shared/agent/plan-convert.ts': { count: 1, reason: 'headingLevel: null means the block is not a heading, so it ends no section' },
@@ -27,7 +28,7 @@ const EXEMPT: Record<string, { count: number; reason: string }> = {
   'components/modules/agent/editor-applier.ts': { count: 2, reason: 'pendingUnlocks and pendingShares: [] means no step or not this session\'s, which undo and redo then refuse before anything unlocks or shares' },
   'components/modules/agent/store-applier.ts': { count: 2, reason: 'pendingUnlocks and pendingShares: [] means no step, which undo and redo then refuse with NOTHING_TO_UNDO / NOTHING_TO_REDO' },
   'shared/agent/approval.ts': { count: 3, reason: 'shareSteps: [] means a block that is not a database changes no sharing; restoreTouchesLocked and restoreShares: [] means a databases=keep restore leaves every database as it is, so nothing asks' },
-  'shared/agent/media-gate.ts': { count: 6, reason: 'nestedUrls, htmlUrls, urlCellsOf, writtenHtmlUrls, writtenData and retypedCellProblems: [] means no URL to check (no url key, no HTML read, no url column, an edit that writes no data, or no column turned into url); a refused URL throws DATA_REJECTED' },
+  'shared/agent/media-gate.ts': { count: 7, reason: 'nestedUrls, htmlUrls, urlCellsOf, writtenHtmlUrls, writtenData and retypedCellProblems: [] means no URL to check (no url key, no HTML read, no url column, an edit that writes no data, or no column turned into url); a refused URL throws DATA_REJECTED' },
   'shared/agent/css-urls.ts': { count: 1, reason: 'urlAt: null means the url() regex would not match there; cssUrlMatches still counts that url( name, so the media port refuses CSS it cannot read' },
   'components/modules/agent/editor-ports.ts': { count: 1, reason: 'the media port\'s URL resolve: null means a blank or unparsable URL, which loads nothing, so the hook is not asked' },
   'components/modules/agent/mcp-config.ts': { count: 3, reason: 'a built-in inline tool needs no manifest entry ([]); a skipped host inline tool (null, then []) always pushes a warning that names it' },

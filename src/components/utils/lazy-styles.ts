@@ -214,26 +214,6 @@ export const sheetsOfTools = (tools: unknown): LazySheet[] => {
   return [...found];
 };
 
-/** Runs `task` when the page is idle; no-op without a window. */
-export const whenIdle = (task: () => void): void => {
-  if (typeof window === 'undefined') {
-    return;
-  }
-  const run = (): void => {
-    if (typeof window === 'undefined') {
-      return;
-    }
-    task();
-  };
-
-  if (typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(run);
-
-    return;
-  }
-  setTimeout(run, 1);
-};
-
 /** Resolves when `promise` does, or after `ms`, whichever comes first. */
 export const waitAtMost = async (promise: Promise<unknown>, ms: number): Promise<void> => {
   const timer: { id?: ReturnType<typeof setTimeout> } = {};

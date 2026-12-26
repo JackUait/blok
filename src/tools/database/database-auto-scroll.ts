@@ -1,5 +1,4 @@
-import { AutoScroll } from '../../components/modules/drag/utils/AutoScroll';
-import type { AutoScrollOptions } from '../../components/modules/drag/utils/AutoScroll';
+import { AutoScroll, visibleBand } from '../../components/modules/drag/utils/AutoScroll';
 import { findScrollableAncestor } from '../../components/modules/drag/utils/findScrollableAncestor';
 
 /** notion-motion.md Round 14: Notion scrolls in steps about 24ms apart. */
@@ -71,53 +70,6 @@ export const cardAutoScrollSpeed = (distance: number, width = 630): number => {
  */
 export const cardVerticalAutoScrollSpeed = ramp([[16, 1.5], [17, 1.46], [65, 0.09], [67, 0.09]]);
 
-type Where = 'zone' | 'out' | 'past';
-
-/**
- * notion-motion.md Round 17 §1: the move that enters the zone does not start
- * the scroll; the next move inside it does. Once started it runs with the
- * pointer held still. Leaving the zone resets it. Round 18 §1: past the
- * window edge a running scroll keeps going, but none starts there.
- */
-class SecondMoveAutoScroll extends AutoScroll {
-  private readonly where: (coord: number) => Where;
-  private armed = false;
-  private running = false;
-
-  constructor(scroller: HTMLElement | null, options: AutoScrollOptions, where: (coord: number) => Where) {
-    super(scroller, options);
-    this.where = where;
-  }
-
-  start(coord: number): void {
-    const where = this.where(coord);
-
-    if (where === 'past' && this.running) {
-      super.start(coord);
-
-      return;
-    }
-    if (where !== 'zone') {
-      this.stop();
-
-      return;
-    }
-    if (!this.armed) {
-      this.armed = true;
-
-      return;
-    }
-    this.running = true;
-    super.start(coord);
-  }
-
-  stop(): void {
-    this.armed = false;
-    this.running = false;
-    super.stop();
-  }
-}
-
 /**
  * A drag's auto-scroll on one axis. The zones hug the scroller's edges, cut
  * to the window, or the window's edges when nothing inside the page scrolls.
@@ -135,28 +87,18 @@ export const createDatabaseAutoScroll = (
 
     return speedAt(distance, axis === 'y' ? rect.height : rect.width);
   };
-  const bounds = (): { start: number; end: number } => {
-    const size = axis === 'y' ? window.innerHeight : window.innerWidth;
 
-    if (scroller === null) {
-      return { start: 0, end: size };
-    }
-    const rect = scroller.getBoundingClientRect();
-
-    return axis === 'y'
-      ? { start: Math.max(0, rect.top), end: Math.min(size, rect.bottom) }
-      : { start: Math.max(0, rect.left), end: Math.min(size, rect.right) };
-  };
-  // Round 17 §1: a pointer outside the scroller but in the window (over the top bar) does not scroll.
-  // Round 18 §1: past the window edge Notion keeps its 1px speed; AutoScroll clamps the distance to 0.
-  const where = (coord: number): Where => {
-    const { start, end } = bounds();
-    const size = axis === 'y' ? window.innerHeight : window.innerWidth;
-
-    if (coord < 0 || coord > size) return 'past';
-
-    return coord >= start && coord <= end && speed(Math.min(end - coord, coord - start)) > 0 ? 'zone' : 'out';
-  };
-
-  return new SecondMoveAutoScroll(scroller, { axis, speed, stepMs: STEP_MS, longestStepMs, onStep, bounds }, where);
+  // Round 17 §1: the move that enters the zone does not start the scroll, the next one in it does, and a
+  // pointer outside the scroller but in the window (over the top bar) does not scroll.
+  // Round 18 §1: past the window edge a running scroll keeps its 1px speed, but none starts there.
+  return new AutoScroll(scroller, {
+    axis,
+    speed,
+    stepMs: STEP_MS,
+    longestStepMs,
+    onStep,
+    bounds: () => visibleBand(scroller, axis),
+    armOnSecondMove: true,
+    pastEdge: 'running',
+  });
 };

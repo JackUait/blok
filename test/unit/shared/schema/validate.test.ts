@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SCHEMA_PROFILE_KEYWORDS, unknownKeywords, validateAgainst } from '../../../../src/shared/schema/validate';
+import { SCHEMA_PROFILE_KEYWORDS, unknownKeywords, validateAgainst, validateAgainstFixed } from '../../../../src/shared/schema/validate';
 import { blokDocumentSchema } from '../../../../src/view/document-schema';
 
 type Schema = Readonly<Record<string, unknown>>;
@@ -438,6 +438,33 @@ describe('unknownKeywords', () => {
   });
 });
 
+describe('validateAgainstFixed', () => {
+  it('answers as validateAgainst does, for good and broken schemas', () => {
+    const schemas: Schema[] = [
+      { type: 'object', properties: { a: { type: 'string', pattern: '^x' } }, required: ['a'] },
+      { type: 'object', patternProperties: { '^a': { minimum: 3 } }, additionalProperties: false },
+      { type: 'nothing' },
+    ];
+
+    for (const schema of schemas) {
+      for (const value of [{ a: 'x' }, { a: 'y' }, { a: 5 }, { a: 1 }, {}, { b: 1 }]) {
+        expect(validateAgainstFixed(schema, value)).toEqual(validateAgainst(schema, value));
+        expect(validateAgainstFixed(schema, value)).toEqual(validateAgainst(schema, value));
+      }
+    }
+  });
+
+  it('checks the schema itself once', () => {
+    const described = vi.fn(() => 'Text.');
+    const schema: Schema = { type: 'string', get description() { return described(); } };
+
+    validateAgainstFixed(schema, 'a');
+    validateAgainstFixed(schema, 'b');
+
+    expect(described).toHaveBeenCalledOnce();
+  });
+});
+
 describe('validateAgainst on the shipped schema', () => {
   const defs = blokDocumentSchema.$defs;
 
@@ -457,5 +484,46 @@ describe('validateAgainst on the shipped schema', () => {
     for (const [name, def] of Object.entries(defs)) {
       expect(unknownKeywords(def), name).toEqual([]);
     }
+  });
+});
+
+describe('validateAgainstFixed finds what validateAgainst finds', () => {
+  const values: unknown[] = [
+    undefined, null, true, 0, 1.5, -3, 7, Infinity, NaN, '', 'a', 'red', '💡', '#ff3b30', [], [1], ['a', 'a'], [1, NaN], [[]], [undefined],
+    {}, { a: 1 }, { a: 'x' }, { a: 'x', b: 2 }, { b: 2 }, { a: { b: Infinity } }, { x1: 'q' }, { x1: 4 }, { a: null, x2: 'r' },
+    new Date(0), new Map(), Object.create(null) as unknown, Object.assign(Object.create(null) as Record<string, unknown>, { a: 3 }), { __proto__: null, a: 'x' },
+    { kind: 'one', a: 1 }, { kind: 'two' }, { text: [{ text: 'a', marks: [{ type: 'bold' }] }] }, { content: [[{ blocks: ['b'], id: 'c', rowId: 'r' }]] },
+    { content: [[{ blocks: [3] }]] }, { content: [['old text']] }, { withHeadings: 'yes', content: [] }, { url: 'u' },
+  ];
+  const schemas: Schema[] = [
+    {}, { type: 'object' }, { type: ['string', 'null'] }, { type: 'number' }, { type: 'integer', minimum: 0, maximum: 5 }, { exclusiveMinimum: 0 },
+    { enum: ['a', 1, [1], { a: 1 }] }, { const: null }, { const: { a: 1 } }, { minLength: 1, maxLength: 1 }, { pattern: '^#' },
+    { minItems: 1, maxItems: 1, items: { type: 'string' } }, { items: {} }, { required: ['a'] }, { required: ['toString'] },
+    { properties: { a: { type: 'string' } } }, { properties: { a: { type: 'string' } }, additionalProperties: false },
+    { additionalProperties: { type: 'number' } }, { patternProperties: { '^x': { type: 'string' } }, additionalProperties: false },
+    { properties: { x1: { type: 'number' } }, patternProperties: { '^x': { type: 'string' } } },
+    { oneOf: [{ type: 'string' }, { type: 'number' }, { const: 7 }] }, { anyOf: [{ required: ['a'] }, { required: ['b'] }] },
+    { allOf: [{ required: ['a'] }, { properties: { a: { const: 1 } } }] },
+    { if: { required: ['kind'], properties: { kind: { const: 'one' } } }, then: { required: ['a', 'b'] } }, { if: { type: 'string' } },
+    { type: 'nope' }, { properties: { a: { minimum: 'x' } } },
+    ...Object.values(blokDocumentSchema.$defs),
+  ];
+
+  it.each(schemas.map((schema, index) => ({ index, schema })))('schema $index', ({ schema }) => {
+    values.forEach(value => expect(validateAgainstFixed(schema, value)).toEqual(validateAgainst(schema, value)));
+  });
+
+  it('names no path for data that fits', () => {
+    const schema: Schema = { items: { properties: { id: { type: 'string' } }, additionalProperties: false } };
+    const cells = Array.from({ length: 50 }, (_, index) => ({ id: `c${index}` }));
+
+    validateAgainstFixed(schema, []);
+    const replace = vi.spyOn(String.prototype, 'replace');
+    const problems = validateAgainstFixed(schema, cells);
+    const named = replace.mock.calls.length;
+
+    replace.mockRestore();
+    expect(problems).toEqual([]);
+    expect(named).toBe(0);
   });
 });

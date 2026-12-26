@@ -3,6 +3,7 @@ import { Table } from '../../../../src/tools/table';
 import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 import type { TableData, TableConfig } from '../../../../src/tools/table/types';
 import type { API, BlockAPI, BlockToolConstructorOptions } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 /**
  * Shape of the block-settings items the table exposes.
@@ -31,6 +32,7 @@ const createMockAPI = (): API => {
     },
     blocks: {
       delete: () => {},
+      insertMany: insertManyViaInsert,
       insert: () => {
         const holder = document.createElement('div');
 

@@ -10,9 +10,10 @@ import type { Collaboration } from './modules/collaboration';
 import type { Renderer } from './modules/renderer';
 import { LogLevels, isEmpty, isFunction, isObject, isString, log, setLogLevel } from './utils';
 import { cloneOutputBlocks } from './utils/clone-output-blocks';
-import { BOOT_SHEET_WAIT_MS, loadSheet, loadSheets, sheetsOfTools, waitAtMost, whenIdle, writeLoadedSheets, type LazySheet } from './utils/lazy-styles';
+import { BOOT_SHEET_WAIT_MS, loadSheet, loadSheets, sheetsOfTools, waitAtMost, writeLoadedSheets, type LazySheet } from './utils/lazy-styles';
 import { expandPersistenceConfig, unwrapPersistedDocument } from './utils/persistence';
 import { expandServerConfig } from './utils/server-config';
+import { whenIdle } from './utils/slices';
 import { normalizeOutputBlocks, pageFieldsOf } from '../shared/output-data';
 import { EventsDispatcher } from './utils/events';
 
@@ -83,6 +84,7 @@ export class Core {
           void TabSync?.start({
             loadedFromPersistence: this.loadedFromPersistence,
             isEmpty: BlockManager.blocks.every((block) => block.isEmpty),
+            ...(ModificationsObserver.wasEditedBeforeReady && { edited: true }),
           });
           ModificationsObserver.enable();
 

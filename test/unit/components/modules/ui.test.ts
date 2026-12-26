@@ -802,15 +802,34 @@ describe("UI module", () => {
       ui.toggleReadOnly(false);
 
       expect(bindSpy).toHaveBeenCalledTimes(1);
-      expect(idleCallback).toHaveBeenCalledWith(expect.any(Function), {
-        timeout: 2000,
-      });
-      const scheduled = idleCallback.mock.calls[0][0] as () => void;
+      const [scheduled, options] = idleCallback.mock.calls[0] as [() => void, { timeout: number }];
+
+      // Older work in the page's queue can only bring it forward.
+      expect(options.timeout).toBeGreaterThan(0);
+      expect(options.timeout).toBeLessThanOrEqual(2000);
 
       bindSpy.mockClear();
       scheduled();
 
       expect(bindSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not bind the editing listeners again after a switch to read-only", () => {
+      const { ui } = createUI();
+      const bindSpy = vi.spyOn(
+        ui as unknown as { bindReadOnlySensitiveListeners: () => void },
+        "bindReadOnlySensitiveListeners",
+      );
+      const held: Array<() => void> = [];
+
+      (window as { requestIdleCallback: unknown }).requestIdleCallback = (callback: () => void): number => held.push(callback);
+
+      ui.toggleReadOnly(false);
+      ui.toggleReadOnly(true);
+      bindSpy.mockClear();
+      held.forEach((callback) => callback());
+
+      expect(bindSpy).not.toHaveBeenCalled();
     });
 
     it("collapses bottom zone min-height in read-only mode and restores it when editing", () => {
@@ -1147,6 +1166,36 @@ describe("UI module", () => {
       await expect(ui.hideLoading()).resolves.toBeUndefined();
       expect(wrapper.hasAttribute("aria-busy")).toBe(false);
       expect(warn).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("the end of loading a long document", () => {
+    beforeEach(() => {
+      vi.clearAllMocks();
+    });
+
+    it("asks only the blocks the skeleton has bars for", async () => {
+      const asked = { count: 0 };
+      const blocks = Array.from({ length: 200 }, () => ({
+        get holder() {
+          asked.count += 1;
+
+          return document.createElement("div");
+        },
+      }));
+      const { ui, wrapper } = createUI({
+        configOverrides: { loader: { skeleton: ["heading", "paragraph"], delay: 0 } },
+        blokOverrides: {
+          BlockManager: { blocks } as unknown as UI["Blok"]["BlockManager"],
+          I18n: { t: (key: string) => key } as unknown as UI["Blok"]["I18n"],
+        },
+      });
+
+      ui.showLoading();
+      await ui.hideLoading();
+
+      expect(wrapper.hasAttribute("aria-busy")).toBe(false);
+      expect(asked.count).toBe(2);
     });
   });
 

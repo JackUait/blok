@@ -52,13 +52,19 @@ func (c *DocConverter) Seed(ctx context.Context, doc *yjs.Doc, outputData *jsjso
 	if blocks == nil || blocks.Kind != jsjson.KindArray {
 		return dataError("collab: the document has no blocks array.")
 	}
-	found, err := CollectSeedHTML(blocks.Items, c.fields())
+	input := Collecting(c.fields())
+	composed, err := compose(blocks.Items, input)
 	if err != nil {
 		return err
 	}
-	read, err := c.read(ctx, found, new(MigrationReadTimeout))
-	if err != nil {
-		return err
+	if input.needsRuntime {
+		read, err := c.read(ctx, input.Found(), new(MigrationReadTimeout))
+		if err != nil {
+			return err
+		}
+		if composed, err = compose(blocks.Items, Converting(c.fields(), read)); err != nil {
+			return err
+		}
 	}
 	page := &jsjson.Object{}
 	for _, key := range []string{"title", "icon", "cover"} {
@@ -74,7 +80,7 @@ func (c *DocConverter) Seed(ctx context.Context, doc *yjs.Doc, outputData *jsjso
 		}
 		put(page, key, v)
 	}
-	return Seed(doc, blocks.Items, Converting(c.fields(), read), page)
+	return composed.write(doc, page)
 }
 
 // ApplyOps applies edit ops, reading their HTML first. Collecting plans the
@@ -206,14 +212,20 @@ func IsTooLarge(err error) bool {
 // read is each distinct non-empty HTML string's segments; "" is an empty text.
 func (c *DocConverter) read(ctx context.Context, found []RichTextHTML, timeout *time.Duration) (map[string][]any, error) {
 	var distinct []RichTextHTML
-	seen := map[string]bool{}
-	for _, field := range found {
-		if len(field.HTML) > 0 && !seen[HTMLKey(field.HTML)] {
-			seen[HTMLKey(field.HTML)] = true
-			distinct = append(distinct, field)
-		}
-	}
 	read := map[string][]any{HTMLKey(nil): {}}
+	seen := map[string]bool{HTMLKey(nil): true}
+	for _, field := range found {
+		key := HTMLKey(field.HTML)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		if plain, ok := plainSegments(field.HTML); ok {
+			read[key] = plain
+			continue
+		}
+		distinct = append(distinct, field)
+	}
 	if len(distinct) == 0 {
 		return read, nil
 	}

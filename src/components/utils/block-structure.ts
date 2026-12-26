@@ -1,4 +1,6 @@
 import type { Block } from '../block';
+import { DATA_ATTR } from '../constants/data-attributes';
+import { ChildList, Hints, seek } from './child-list';
 
 /**
  * Lookups in an editor's flat block array that would otherwise walk the whole
@@ -41,7 +43,15 @@ interface Family {
   /** False once the store held a block that does not report its parent changes. */
   complete: boolean;
   byParent: Map<string | null, Set<Placed>>;
+  /** The children in array order, for the parents somebody asked about. */
+  lists: Map<string | null, ChildList<Placed>>;
+  /** Extra copies of a block the store holds more than once. */
+  copies: Map<Placed, number>;
+  /** How many blocks were reported, copies included. */
+  held: number;
 }
+
+const NO_CHILDREN: ReadonlySet<Placed> = new Set();
 
 const families = new WeakMap<readonly Placed[], Family>();
 const familyOf = new WeakMap<Placed, Family>();
@@ -51,7 +61,7 @@ const indexes = new WeakMap<readonly Placed[], ChildIndex | null>();
 /** Lets {@link childrenIn} and {@link knownChildren} index this live array. */
 export const registerBlockArray = (blocks: readonly Placed[]): void => {
   indexes.set(blocks, null);
-  families.set(blocks, { complete: true, byParent: new Map() });
+  families.set(blocks, { complete: true, byParent: new Map(), lists: new Map(), copies: new Map(), held: 0 });
 };
 
 const buildIndex = (blocks: readonly Placed[]): ChildIndex => {
@@ -70,9 +80,66 @@ const buildIndex = (blocks: readonly Placed[]): ChildIndex => {
   return { revision: structure.revision, length: blocks.length, byParent };
 };
 
+/** Up to this many children, a search for each costs less than a walk over the document. */
+const FEW_CHILDREN = 16;
+
+/** False in the middle of a write, when the array and the reports differ, and for a block held twice: it counts twice. */
+const isExact = (family: Family | undefined, blocks: readonly Placed[]): family is Family =>
+  family?.complete === true && family.held === blocks.length && family.copies.size === 0;
+
+const inOrder = (blocks: readonly Placed[], children: ReadonlySet<Placed>): Placed[] =>
+  [ ...children ].map((block) => ({ block, index: indexIn(blocks, block) })).sort((a, b) => a.index - b.index).map(({ block }) => block);
+
+/** One walk makes the missing list of every parent with many children: they are often asked about one after another. */
+const addLongLists = (blocks: readonly Placed[], { byParent, lists }: Family): void => {
+  const long = new Map<string | null, Placed[]>();
+
+  byParent.forEach((children, parentId) => {
+    if (children.size > FEW_CHILDREN && !lists.has(parentId)) {
+      long.set(parentId, []);
+    }
+  });
+  blocks.forEach((block) => long.get(block.parentId)?.push(block));
+  long.forEach((children, parentId) => lists.set(parentId, new ChildList(children)));
+};
+
+/**
+ * The children of `parentId` in array order, with a record of what changed. A
+ * change costs the same at any size: only the lists it touches are fixed.
+ * Null when the store cannot tell what changed.
+ * @param blocks - the store's live array
+ * @param parentId - id of the parent block
+ */
+export const childListIn = <T extends Placed>(blocks: readonly T[], parentId: string | null): ChildList<T> | null => {
+  const family = families.get(blocks);
+
+  if (!isExact(family, blocks)) {
+    return null;
+  }
+
+  const children = family.byParent.get(parentId) ?? NO_CHILDREN;
+  const known = family.lists.get(parentId);
+
+  if (known !== undefined) {
+    known.settle(blocks, (block) => indexIn(blocks, block), (block) => children.has(block));
+
+    return known as unknown as ChildList<T>;
+  }
+  if (children.size === 0) {
+    return new ChildList<T>([]);
+  }
+  if (children.size <= FEW_CHILDREN) {
+    family.lists.set(parentId, new ChildList(inOrder(blocks, children)));
+  } else {
+    addLongLists(blocks, family);
+  }
+
+  return family.lists.get(parentId) as unknown as ChildList<T>;
+};
+
 /**
  * The blocks whose parent is `parentId` (null = the root), in array order.
- * The result is shared: never change it.
+ * The result is live: never change it, and copy it before you move blocks.
  * @param blocks - the store's live array, or any list of blocks
  * @param parentId - id of the parent block
  */
@@ -81,6 +148,12 @@ export const childrenIn = <T extends Placed>(blocks: readonly T[], parentId: str
 
   if (known === undefined) {
     return blocks.filter((block) => block.parentId === parentId);
+  }
+
+  const list = childListIn(blocks, parentId);
+
+  if (list !== null) {
+    return list.rows;
   }
 
   const index = known !== null && known.revision === structure.revision && known.length === blocks.length
@@ -124,6 +197,9 @@ export const byIdIn = <T extends Placed & { id: string }>(blocks: readonly T[]):
   return byId;
 };
 
+/** The live array each block was last added to. A removed block keeps its entry: {@link liveArrayOf} checks. */
+const arrays = new WeakMap<Placed, readonly Placed[]>();
+
 const holders = new WeakMap<Element, Block>();
 
 /** Called once per block, by its constructor: a holder never changes owner. */
@@ -131,7 +207,15 @@ export const registerBlockHolder = (holder: Element, block: Block): void => {
   holders.set(holder, block);
 };
 
+/** Notes in the list of `parentId`, if there is one, that a block joined, left or moved. */
+const mark = (family: Family, parentId: string | null, block: Placed, isListed: boolean): void => {
+  if (family.lists.get(parentId)?.mark(block, isListed) === false) {
+    family.lists.delete(parentId);
+  }
+};
+
 const join = (family: Family, block: Placed): void => {
+  mark(family, block.parentId, block, false);
   const children = family.byParent.get(block.parentId);
 
   if (children === undefined) {
@@ -142,6 +226,7 @@ const join = (family: Family, block: Placed): void => {
 };
 
 const leave = (family: Family, block: Placed, parentId: string | null): void => {
+  mark(family, parentId, block, true);
   const children = family.byParent.get(parentId);
 
   children?.delete(block);
@@ -150,13 +235,26 @@ const leave = (family: Family, block: Placed, parentId: string | null): void => 
   }
 };
 
-/** Must be called for every block a store adds to its registered array. */
-export const noteBlockAdded = (blocks: readonly Placed[], block: Placed): void => {
+/** Where each block was last seen. Only a hint: {@link indexIn} checks it. */
+const lastIndex = new Hints();
+
+/**
+ * Must be called for every block a store adds to its registered array.
+ * @param blocks - the store's array
+ * @param block - the block that joined
+ * @param index - where it joined, so that {@link indexIn} finds it at once
+ */
+export const noteBlockAdded = (blocks: readonly Placed[], block: Placed, index?: number): void => {
   const family = families.get(blocks);
+
+  if (index !== undefined) {
+    lastIndex.places.set(block, index);
+  }
 
   if (family === undefined) {
     return;
   }
+  arrays.set(block, blocks);
 
   // Only a real block registers its holder, and only a real block reports a new parent.
   const holder: unknown = Reflect.get(block, 'holder');
@@ -164,19 +262,37 @@ export const noteBlockAdded = (blocks: readonly Placed[], block: Placed): void =
   if (!(holder instanceof Element) || holders.get(holder) !== block) {
     family.complete = false;
     family.byParent.clear();
+    family.lists.clear();
+    family.copies.clear();
   }
-  if (family.complete) {
-    familyOf.set(block, family);
-    join(family, block);
+  if (!family.complete) {
+    return;
   }
+  family.held++;
+  if (familyOf.get(block) === family) {
+    family.copies.set(block, (family.copies.get(block) ?? 0) + 1);
+
+    return;
+  }
+
+  familyOf.set(block, family);
+  join(family, block);
 };
 
 /** Must be called for every block that left a registered array, after it left. */
 export const noteBlockRemoved = (blocks: readonly Placed[], block: Placed): void => {
   const family = families.get(blocks);
 
-  // A store may hold one block twice.
-  if (family?.complete !== true || familyOf.get(block) !== family || blocks.includes(block)) {
+  if (family?.complete !== true || familyOf.get(block) !== family) {
+    return;
+  }
+
+  family.held--;
+  const copies = family.copies.get(block) ?? 0;
+
+  if (copies > 0) {
+    copies === 1 ? family.copies.delete(block) : family.copies.set(block, copies - 1);
+
     return;
   }
 
@@ -188,8 +304,50 @@ export const noteBlockRemoved = (blocks: readonly Placed[], block: Placed): void
 export const noteBlocksCleared = (blocks: readonly Placed[]): void => {
   const family = families.get(blocks);
 
-  family?.byParent.forEach((children) => children.forEach((block) => familyOf.delete(block)));
-  family?.byParent.clear();
+  if (family === undefined) {
+    return;
+  }
+
+  family.byParent.forEach((children) => children.forEach((block) => familyOf.delete(block)));
+  family.byParent.clear();
+  family.lists.clear();
+  family.copies.clear();
+  family.held = 0;
+};
+
+/**
+ * Must be called after blocks took new places in a registered array.
+ * @param blocks - the store's array
+ * @param moved - the blocks that moved, null when that is not known
+ * @param isRun - whether they kept their order among themselves
+ * @param start - the index of the first one, when they are next to each other now
+ */
+export const noteBlocksMoved = (blocks: readonly Placed[], moved: readonly Placed[] | null, isRun = true, start?: number): void => {
+  const family = families.get(blocks);
+
+  if (start !== undefined) {
+    moved?.forEach((block, at) => lastIndex.places.set(block, start + at));
+  }
+
+  if (family === undefined || moved === null) {
+    family?.lists.clear();
+
+    return;
+  }
+
+  const groups = new Map<string | null, Placed[]>();
+
+  moved.forEach((block) => {
+    const group = groups.get(block.parentId);
+
+    group === undefined ? groups.set(block.parentId, [ block ]) : group.push(block);
+  });
+  groups.forEach((group, parentId) => {
+    // All children of one parent moved together, so their own order is the same.
+    if (!isRun || group.length !== family.byParent.get(parentId)?.size) {
+      group.forEach((block) => mark(family, parentId, block, true));
+    }
+  });
 };
 
 /** Must be called after a block took a new parent. */
@@ -202,8 +360,6 @@ export const noteParentChange = (block: Placed, previous: string | null): void =
     join(family, block);
   }
 };
-
-const NO_CHILDREN: ReadonlySet<Placed> = new Set();
 
 /**
  * The children of `parentId` in no useful order, without a walk over the
@@ -222,38 +378,22 @@ export const knownChildren = <T extends Placed>(blocks: readonly T[], parentId: 
   return (family.byParent.get(parentId) ?? NO_CHILDREN) as ReadonlySet<T>;
 };
 
-/** Where each block was last seen. Only a hint: {@link indexIn} checks it. */
-const lastIndex = new WeakMap<Placed, number>();
-const NEAR = 32;
-
-const nearHint = (blocks: readonly Placed[], block: Placed, hint: number): number => {
-  for (let distance = 0; distance <= NEAR; distance++) { // eslint-disable-line no-restricted-syntax
-    if (blocks[hint + distance] === block) {
-      return hint + distance;
-    }
-    if (blocks[hint - distance] === block) {
-      return hint - distance;
-    }
-  }
-
-  return -1;
-};
-
 /**
  * `blocks.indexOf(block)`, looking first around the place it had last time.
  * @param blocks - the list
  * @param block - the block to find
  */
-export const indexIn = (blocks: readonly Placed[], block: Placed): number => {
-  const hint = lastIndex.get(block);
-  const near = hint === undefined ? -1 : nearHint(blocks, block, hint);
-  const index = near === -1 ? blocks.indexOf(block) : near;
+export const indexIn = (blocks: readonly Placed[], block: Placed): number => seek(lastIndex, blocks, block);
 
-  if (index !== -1 && index !== hint) {
-    lastIndex.set(block, index);
-  }
+/**
+ * The live array of the editor that holds `block`, or null when none does.
+ * For code that gets a DOM range and no editor.
+ * @param block - the block
+ */
+export const liveArrayOf = <T extends Placed>(block: T): readonly T[] | null => {
+  const blocks = arrays.get(block);
 
-  return index;
+  return blocks === undefined || indexIn(blocks, block) === -1 ? null : blocks as readonly T[];
 };
 
 /**
@@ -283,3 +423,56 @@ export const nearestChildBefore = <T extends Placed>(blocks: readonly T[], paren
  * @param holder - a block's holder element
  */
 export const blockOfHolder = (holder: Element): Block | undefined => holders.get(holder);
+
+/**
+ * The block of this store that owns `holder`, without a walk over the document.
+ * @param blocks - a store's live array, or any list of blocks
+ * @param holder - a block's holder element
+ */
+export const blockAtHolder = <T extends Placed & { holder: Element }>(blocks: readonly T[], holder: Element | null | undefined): T | undefined => {
+  if (holder === null || holder === undefined) {
+    return undefined;
+  }
+
+  const family = families.get(blocks);
+  const owner: Placed | undefined = holders.get(holder);
+
+  // Every real block registers its holder: for one nobody did, only the list can tell.
+  if (family?.complete !== true || owner === undefined) {
+    return blocks.find((block) => block.holder === holder);
+  }
+
+  return familyOf.get(owner) === family ? owner as T : undefined;
+};
+
+/**
+ * The blocks of this store whose holders sit inside `holder`, in array order.
+ * Costs what the holder contains, not what the document contains.
+ * @param blocks - a store's live array, or any list of blocks
+ * @param holder - a block's holder element
+ */
+export const blocksInside = <T extends Placed & { holder: Element }>(blocks: readonly T[], holder: Element): T[] => {
+  const nested = holder.querySelectorAll(`[${DATA_ATTR.element}]`);
+
+  if (nested.length === 0) {
+    return [];
+  }
+
+  const family = families.get(blocks);
+
+  if (!isExact(family, blocks)) {
+    return [ ...new Set(blocks.filter((block) => block.holder !== holder && holder.contains(block.holder))) ];
+  }
+
+  const members = new Set<Placed>();
+
+  nested.forEach((element) => {
+    const owner: Placed | undefined = holders.get(element);
+
+    if (owner !== undefined && familyOf.get(owner) === family) {
+      members.add(owner);
+    }
+  });
+
+  return inOrder(blocks, members) as T[];
+};

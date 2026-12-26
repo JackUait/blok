@@ -7,6 +7,7 @@ import { TableModel } from '../../../../src/tools/table/table-model';
 import { CELL_ATTR, ROW_ATTR, CELL_ROW_ATTR, CELL_COL_ATTR } from '../../../../src/tools/table/table-core';
 import { DATA_ATTR } from '../../../../src/components/constants/data-attributes';
 import type { CellContent, LegacyCellContent } from '../../../../src/tools/table/types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 interface InsertCall {
   tool: string | undefined;
@@ -175,6 +176,7 @@ const createStore = (): Store => {
       get isSyncingFromYjs() {
         return state.isSyncingFromYjs;
       },
+      insertMany: insertManyViaInsert,
       insert,
       insertInsideParent: (parentId: string, index?: number): BlockAPI => {
         const created = insert('paragraph', {}, {}, index, true);

@@ -103,4 +103,26 @@ describe('DragCursor', () => {
     expect(under).toHaveBeenCalledTimes(1);
     expect(document.querySelectorAll(`[${MARK}]`)).toHaveLength(0);
   });
+
+  it('looks under the pointer again only when a scroll nears the end of the marked blocks', () => {
+    const { wrapper, redactor, blocks } = build(500);
+    const cursor = new DragCursor(wrapper, redactor);
+    const scroll = { top: 0 };
+    const under = vi.fn((): Element | null => blocks[Math.floor((scroll.top + 400) / 30)]);
+
+    blocks.forEach((block, index) => {
+      vi.spyOn(block, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, index * 30 - scroll.top, 600, 30));
+    });
+    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: under });
+    cursor.moveTo(blocks[13], { x: 7, y: 400 });
+
+    for (let step = 1; step <= 100; step++) {
+      scroll.top = step * 30;
+      redactor.dispatchEvent(new Event('scroll'));
+      expect(blocks[13 + step].hasAttribute(MARK)).toBe(true);
+      expect(blocks[13 + step + 10].hasAttribute(MARK)).toBe(true);
+    }
+
+    expect(under.mock.calls.length).toBeLessThan(10);
+  });
 });

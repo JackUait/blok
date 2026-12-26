@@ -542,6 +542,37 @@ describe('Blok character: the rig', () => {
       expect(scaleOf(part(host, 'all'))[1]).toBeCloseTo(1.055, 1);
     });
 
+    it('writes to the page only what changes', () => {
+      const repeats: string[] = [];
+      const realWrite = Element.prototype.setAttribute;
+
+      vi.spyOn(Element.prototype, 'setAttribute').mockImplementation(function setAttribute(this: Element, name: string, value: string): void {
+        if (this.getAttribute(name) === value) {
+          repeats.push(`${name}=${value}`);
+        }
+        realWrite.call(this, name, value);
+      });
+      run(rig, world, 2);
+
+      expect(repeats).toEqual([]);
+    });
+
+    it('leaves most frames without a write while he only breathes', () => {
+      // Every draw commits a frame of the whole page.
+      const writes = vi.spyOn(Element.prototype, 'setAttribute');
+      const drawn = { frames: 0, all: 0 };
+
+      run(rig, world, 0.5);
+      run(rig, world, 0.5, () => {
+        drawn.all += 1;
+        drawn.frames += writes.mock.calls.length > 0 ? 1 : 0;
+        writes.mockClear();
+      });
+
+      expect(drawn.frames).toBeGreaterThan(0);
+      expect(drawn.frames).toBeLessThan(drawn.all / 4);
+    });
+
     it('settle() puts him in a still pose for the state, with the mark fully drawn', () => {
       rig.setState('listen', world);
       rig.settle(world);

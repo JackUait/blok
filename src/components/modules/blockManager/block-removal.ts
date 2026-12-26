@@ -14,6 +14,7 @@ import { subtreeEnd } from '../../utils/tree-order';
 import type { BlockRepository } from './repository';
 import type { BlockDidMutated, BlockOperationsDependencies, OperationsContext } from './operations-context';
 import type { BlocksStore } from './types';
+import { appendAll, insertAll } from '../../../shared/large-arrays';
 
 /**
  * Every block beneath `block` (excluded), through the live `contentIds` links.
@@ -42,7 +43,7 @@ export const collectDescendants = (block: Block, repository: BlockRepository): B
     }
 
     result.push(childBlock);
-    stack.push(...childBlock.contentIds);
+    appendAll(stack, childBlock.contentIds);
   }
 
   return result;
@@ -140,7 +141,7 @@ export class BlockRemoval {
         // Promote children ONE level — to the removed block's own parent (the
         // grandparent), not unconditionally to root. When the removed block was
         // itself at root (no parent) this falls back to promoting to root.
-        promotedIds.push(...this.promoteChildrenToParent(block, block.contentIds, parentBlock, indexInParent, blocksStore));
+        appendAll(promotedIds, this.promoteChildrenToParent(block, block.contentIds, parentBlock, indexInParent, blocksStore));
       }
 
       markDeletedLocally(block);
@@ -364,7 +365,7 @@ export class BlockRemoval {
     // Slot the promoted children into the grandparent's contentIds where the
     // removed container used to sit, keeping sibling document order intact.
     if (parentBlock !== undefined && !grandIsColumn && indexInParent >= 0 && promotedChildIds.length > 0) {
-      parentBlock.contentIds.splice(indexInParent, 0, ...promotedChildIds);
+      insertAll(parentBlock.contentIds, indexInParent, promotedChildIds);
     }
 
     return promotedChildIds;
@@ -391,7 +392,7 @@ export class BlockRemoval {
       return;
     }
 
-    rest.splice(subtreeEnd({ blocks: rest, getById }, topIndex), 0, ...blocks.filter(candidate => moving.has(candidate)));
+    insertAll(rest, subtreeEnd({ blocks: rest, getById }, topIndex), blocks.filter(candidate => moving.has(candidate)));
     this.repository.reorderBlocks(rest);
 
     // Last first: each mount anchors on the holders after it.

@@ -272,7 +272,7 @@ func (s *Server) createLivePage(ctx context.Context, who *caller) (string, error
 		Title  *json.RawMessage  `json:"title"`
 		Icon   *json.RawMessage  `json:"icon"`
 	}
-	_ = json.Unmarshal(document, &view)
+	_ = json.Unmarshal(document.document, &view)
 	if len(view.Blocks) > 0 || view.Title != nil || view.Icon != nil {
 		return "", withPage(surfaceError("SOURCE_UNAVAILABLE", "The new page id is taken. Try again."))
 	}
@@ -507,29 +507,4 @@ func (s *Server) agentErrorOf(ctx context.Context, err error) (map[string]any, e
 		return nil, fmt.Errorf("blok-mcp: mcpErrorAnswer gave no error")
 	}
 	return parsed.StructuredContent.Error, nil
-}
-
-// withOtherStep marks a batch that wrote only another document in carried
-// history, so history.undo refuses it as Node's executor does. revision is
-// the document's content revision, which a fresh history lacks.
-func withOtherStep(history json.RawMessage, revision json.RawMessage) json.RawMessage {
-	var members map[string]json.RawMessage
-	if json.Unmarshal(history, &members) != nil || members == nil {
-		members = map[string]json.RawMessage{}
-	}
-	var past []json.RawMessage
-	_ = json.Unmarshal(members["past"], &past)
-	past = append(past, quoted("other"))
-	members["past"], _ = marshal(past)
-	if _, ok := members["future"]; !ok {
-		members["future"] = json.RawMessage("[]")
-	}
-	if _, ok := members["revision"]; !ok {
-		members["revision"] = revision
-	}
-	written, err := marshal(members)
-	if err != nil {
-		return history
-	}
-	return written
 }

@@ -7,11 +7,12 @@ import type { Block } from '../../block';
 import { DATA_ATTR } from '../../constants/data-attributes';
 import { logLabeled } from '../../utils';
 import { CHILD_SLOT_SELECTOR, SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
-import { indexIn, knownChildren, noteParentWrite } from '../../utils/block-structure';
+import { indexIn, knownChildren, noteParentWrite, structureStamp } from '../../utils/block-structure';
 import { homeSlotElement, resolveHomeSlot } from '../../utils/home-slot';
-import { findOwn } from '../../utils/own-element';
+import { findOwn, isInsideAny } from '../../utils/own-element';
 import { childrenInTreeOrder, dfsOrder, flatIndexForPlacement, isRunInPlace, placementImpliedByFlat } from '../../utils/tree-order';
 import type { TreePlacement } from '../../utils/tree-order';
+import { setAttributeIfChanged, setStyleIfChanged } from '../../utils/write-if-changed';
 import type { Blocks } from '../../blocks';
 
 import { hideUnderCollapsedParent, isHiddenByCollapsedParent, slotlessRun } from './new-block-placement';
@@ -46,25 +47,47 @@ const SLOT_DEPTH_PROPERTY = '--_blok-slot-depth';
 /** Up to this many children are looked up one by one. */
 const FEW_CHILDREN = 64;
 
+/** -1 for an id named more than once. */
+type IdPlaces = ReadonlyMap<string, number>;
+
+const placesOf = (ids: readonly string[]): IdPlaces => {
+  const places = new Map<string, number>();
+
+  ids.forEach((id, at) => places.set(id, places.has(id) ? -1 : at));
+
+  return places;
+};
+
+/** Long lists of children asked about since `stamp`. Opening a table asks about the same one for every cell. */
+const longLists = new WeakMap<readonly string[], { stamp: number; length: number; places: IdPlaces | null }>();
+
+/** The index of `id` in `ids` when it is there exactly once, else -1. */
+const onlyPlaceOf = (ids: readonly string[], id: string, stamp: number | null): number => {
+  const known = longLists.get(ids);
+
+  // Made on the second question: for a single one a search costs less.
+  if (known !== undefined && known.stamp === stamp && known.length === ids.length) {
+    known.places ??= placesOf(ids);
+    const at = known.places.get(id) ?? -1;
+
+    if (at === -1 || ids[at] === id) {
+      return at;
+    }
+  }
+  if (stamp !== null && ids.length > FEW_CHILDREN) {
+    longLists.set(ids, { stamp, length: ids.length, places: null });
+  }
+
+  const first = ids.indexOf(id);
+
+  return ids.lastIndexOf(id) === first ? first : -1;
+};
+
 /** Whether `ids` names `id` once, right after `afterId` (null = first). */
-const isListedAfter = (ids: readonly string[], id: string, afterId: string | null): boolean => {
-  const at = ids.indexOf(id);
+const isListedAfter = (ids: readonly string[], id: string, afterId: string | null, stamp: number | null): boolean => {
+  const at = onlyPlaceOf(ids, id, stamp);
 
-  return at !== -1 && (at === 0 ? afterId === null : ids[at - 1] === afterId) && ids.lastIndexOf(id) === at;
-};
-
-// A same-value setAttribute still queues a mutation record. A table fill
-// indents each of its 10k new holders twice.
-const setDepthIfChanged = (holder: HTMLElement, depth: string): void => {
-  if (holder.getAttribute('data-blok-depth') !== depth) {
-    holder.setAttribute('data-blok-depth', depth);
-  }
-};
-
-const setStyleIfChanged = (holder: HTMLElement, property: string, value: string): void => {
-  if (holder.style.getPropertyValue(property) !== value) {
-    holder.style.setProperty(property, value);
-  }
+  return at !== -1 && (at === 0 ? afterId === null : ids[at - 1] === afterId);
 };
 
 /**
@@ -767,7 +790,7 @@ export class BlockHierarchy {
     const { parentId, afterId } = placement;
     const parent = parentId === null ? undefined : this.repository.getBlockById(parentId);
     const blocks = this.repository.blocks;
-    const start = run.length > 0 ? blocks.indexOf(run[0]) : -1;
+    const start = run.length > 0 ? indexIn(blocks, run[0]) : -1;
 
     if (parent === undefined || !SELF_PLACING_PARENTS.has(parent.name) || start === -1) {
       return false;
@@ -776,11 +799,10 @@ export class BlockHierarchy {
     const contiguousLeaves = run.every((block, i) =>
       blocks[start + i] === block && block.contentIds.length === 0 && block.parentId === parentId);
     const runIds = new Set(run.map(block => block.id));
-    const rest = [...blocks.slice(0, start), ...blocks.slice(start + run.length)];
     const getById = (id: string): Block | undefined => runIds.has(id) ? undefined : this.repository.getBlockById(id);
-    const tree = { blocks: rest, getById };
+    const tree = { blocks, getById };
 
-    if (!contiguousLeaves || (afterId !== null && runIds.has(afterId)) || flatIndexForPlacement(tree, placement) !== start) {
+    if (!contiguousLeaves || (afterId !== null && runIds.has(afterId)) || flatIndexForPlacement(tree, placement, new Set(run)) !== start) {
       return false;
     }
 
@@ -949,16 +971,11 @@ export class BlockHierarchy {
     // its own children (a drag of a selected list item), and splicing the run
     // in flat order would put a child before its parent.
     const moving = dfsOrder({ blocks: this.subtreeOf(block), getById: getBlock });
-    const movingSet = new Set(moving);
     const isRun = moving.every((member, at) => blocks[index + at] === member);
+    const tree = { blocks, getById: getBlock };
     // Tab, a new table cell, a copied child: the array already has it there.
-    const inPlace = isRun && isRunInPlace({ blocks, getById: getBlock }, index, moving.length, placement);
-    const without = (): Block[] => (isRun
-      ? blocks.slice(0, index).concat(blocks.slice(index + moving.length))
-      : blocks.filter(candidate => !movingSet.has(candidate)));
-    const rest = inPlace ? blocks : without();
-    const tree = { blocks: rest, getById: getBlock };
-    const target = inPlace ? index : flatIndexForPlacement(tree, placement);
+    const inPlace = isRun && isRunInPlace(tree, index, moving.length, placement);
+    const target = inPlace ? index : flatIndexForPlacement(tree, placement, new Set(moving));
     const newHome = resolveHomeSlot(parentId, getBlock);
 
     // Corrupted DOM: mounting would throw mid-move, after the model writes.
@@ -969,7 +986,7 @@ export class BlockHierarchy {
     const oldParent = block.parentId === null ? undefined : this.repository.getBlockById(block.parentId);
 
     const newParent = parentId === null ? undefined : this.repository.getBlockById(parentId);
-    const listedInPlace = newParent !== undefined && newParent === oldParent && isListedAfter(newParent.contentIds, block.id, afterId);
+    const listedInPlace = newParent !== undefined && newParent === oldParent && isListedAfter(newParent.contentIds, block.id, afterId, structureStamp(blocks));
 
     if (oldParent !== undefined && !listedInPlace) {
       oldParent.contentIds = oldParent.contentIds.filter(id => id !== block.id);
@@ -994,21 +1011,21 @@ export class BlockHierarchy {
     }
 
     if (!inPlace) {
-      rest.splice(target, 0, ...moving);
-      this.repository.reorderBlocks(rest);
+      this.repository.relocateBlocks(moving, target);
     }
 
     if (!withDom || store === undefined) {
       return;
     }
 
+    const holders = new Set<Element>(moving.map(member => member.holder));
+
     // Last block first: each mount anchors on holders after it, which must
     // already be in place.
     [...moving].reverse().forEach(member => {
       const home = resolveHomeSlot(member.parentId, getBlock);
-      const ridesAlong = moving.some(other => other !== member && other.holder.contains(member.holder));
 
-      if (ridesAlong) {
+      if (isInsideAny(member.holder, holders)) {
         return;
       }
 
@@ -1156,7 +1173,7 @@ export class BlockHierarchy {
     // The parent-child relationship is semantic (data tracking), not visual.
     if (holder.closest('[data-blok-table-cell-blocks]')) {
       setStyleIfChanged(holder, DEPTH_MULTIPLIER_PROPERTY, '0');
-      setDepthIfChanged(holder, '0');
+      setAttributeIfChanged(holder, 'data-blok-depth', '0');
 
       return;
     }
@@ -1168,7 +1185,7 @@ export class BlockHierarchy {
     // and still expose the structural depth via data-blok-depth.
     if (block.name === 'list') {
       setStyleIfChanged(holder, DEPTH_MULTIPLIER_PROPERTY, '0');
-      setDepthIfChanged(holder, String(this.getBlockDepth(block)));
+      setAttributeIfChanged(holder, 'data-blok-depth', String(this.getBlockDepth(block)));
 
       return;
     }
@@ -1178,7 +1195,7 @@ export class BlockHierarchy {
     if (holder.closest('[data-blok-toggle-children]')) {
       setStyleIfChanged(holder, DEPTH_MULTIPLIER_PROPERTY, '0');
       setStyleIfChanged(holder, SLOT_DEPTH_PROPERTY, String(this.getSlotDepth(block)));
-      setDepthIfChanged(holder, String(this.getBlockDepth(block)));
+      setAttributeIfChanged(holder, 'data-blok-depth', String(this.getBlockDepth(block)));
 
       return;
     }
@@ -1201,7 +1218,7 @@ export class BlockHierarchy {
       this.hasLayoutAncestor(block)
     ) {
       setStyleIfChanged(holder, DEPTH_MULTIPLIER_PROPERTY, '0');
-      setDepthIfChanged(holder, '0');
+      setAttributeIfChanged(holder, 'data-blok-depth', '0');
 
       return;
     }
@@ -1213,6 +1230,6 @@ export class BlockHierarchy {
     // that opts the step back in still gets depth x step, not more.
     setStyleIfChanged(holder, SLOT_DEPTH_PROPERTY, String(slotDepth));
     setStyleIfChanged(holder, DEPTH_MULTIPLIER_PROPERTY, String(depth - slotDepth));
-    setDepthIfChanged(holder, depth.toString());
+    setAttributeIfChanged(holder, 'data-blok-depth', depth.toString());
   }
 }

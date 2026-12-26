@@ -15,10 +15,23 @@ declare global {
   }
 }
 
-// The browser runs on this host, and Blok picks the replace shortcut from the UA.
-const IS_MAC = process.platform === 'darwin';
-const FIND_KEY = 'ControlOrMeta+f';
-const REPLACE_KEY = IS_MAC ? 'Meta+Alt+f' : 'Control+h';
+// Blok picks its shortcuts from the user agent. That is this host's, but WebKit always says it is a Mac.
+const host = { isMac: process.platform === 'darwin' };
+const KEYS = {
+  get mod(): string {
+    return host.isMac ? 'Meta' : 'Control';
+  },
+  get find(): string {
+    return `${KEYS.mod}+f`;
+  },
+  get replace(): string {
+    return host.isMac ? 'Meta+Alt+f' : 'Control+h';
+  },
+};
+
+test.beforeAll(({ browserName }) => {
+  host.isMac ||= browserName === 'webkit';
+});
 
 type Blocks = OutputData['blocks'];
 
@@ -155,7 +168,7 @@ const waitPastOnChangeBatch = (page: Page): Promise<void> =>
   }), modificationsObserverBatchTimeout + 100);
 
 const openFind = async (page: Page, query: string): Promise<void> => {
-  await page.keyboard.press(FIND_KEY);
+  await page.keyboard.press(KEYS.find);
   await expect(page.getByTestId('find-input')).toBeFocused();
   await page.getByTestId('find-input').fill(query);
 };
@@ -231,7 +244,7 @@ test.describe('find in page', () => {
       // The page takes focus back once the pointer leaves the frame. A key sent before that lands in the frame.
       await page.mouse.move(0, 0);
       await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).not.toBe('IFRAME');
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
 
       await expect(page.getByTestId('find-input')).toBeFocused();
       // Handing focus back must not cost the click that the frame got.
@@ -291,7 +304,7 @@ test.describe('find in page', () => {
       await focusParagraph(page, 'alpha');
       await recordNextFKeydown(page);
 
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
 
       await expect(page.getByTestId('find-bar')).toBeVisible();
       await expect(page.getByTestId('find-input')).toBeFocused();
@@ -326,7 +339,7 @@ test.describe('find in page', () => {
 
       await createEditor(page, paragraphs('alpha', 'beta'));
       await focusParagraph(page, 'alpha');
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
       await expect.poll(() => held.length).toBe(1);
       await page.keyboard.type('be');
       await page.keyboard.press('Tab');
@@ -346,7 +359,7 @@ test.describe('find in page', () => {
 
       await createEditor(page, paragraphs('alpha', 'beta'));
       await focusParagraph(page, 'alpha');
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
       await expect.poll(() => held.length).toBe(1);
       await page.getByText('beta', { exact: true }).click();
       const arrived = page.waitForResponse(KIT_CHUNK);
@@ -366,7 +379,7 @@ test.describe('find in page', () => {
 
       await createEditor(page, paragraphs('alpha'));
       await focusParagraph(page, 'alpha');
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
       await expect.poll(() => held.length).toBe(1);
       await page.keyboard.press('Escape');
       // Wait for the chunk itself, so the bar would have opened by now.
@@ -388,14 +401,14 @@ test.describe('find in page', () => {
     test('a second Mod+F inside the find bar stays in the bar and selects the query', async ({ page }) => {
       await createEditor(page, paragraphs('alpha'));
       await focusParagraph(page, 'alpha');
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
       const input = page.getByTestId('find-input');
 
       await input.fill('alp');
       await input.press('End');
       await recordNextFKeydown(page);
 
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
 
       await expect.poll(() => page.evaluate(() => window.__lastFindKey)).toEqual({ code: 'KeyF', prevented: true });
       await expect(page.getByTestId('find-bar')).toBeVisible();
@@ -406,11 +419,11 @@ test.describe('find in page', () => {
     test('Mod+F in the replace field moves to the find field, not the browser find', async ({ page }) => {
       await createEditor(page, paragraphs('alpha'));
       await focusParagraph(page, 'alpha');
-      await page.keyboard.press(REPLACE_KEY);
+      await page.keyboard.press(KEYS.replace);
       await page.getByTestId('find-replace-input').focus();
       await recordNextFKeydown(page);
 
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
 
       await expect.poll(() => page.evaluate(() => window.__lastFindKey)).toEqual({ code: 'KeyF', prevented: true });
       await expect(page.getByTestId('find-input')).toBeFocused();
@@ -430,7 +443,7 @@ test.describe('find in page', () => {
       await page.getByTestId('host-title').focus();
       await recordNextFKeydown(page);
 
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
 
       await expect.poll(() => page.evaluate(() => window.__lastFindKey)).toEqual({ code: 'KeyF', prevented: true });
       await expect(page.getByTestId('find-bar')).toBeVisible();
@@ -457,7 +470,7 @@ test.describe('find in page', () => {
         window.getSelection()?.setBaseAndExtent(text, 0, text, 6);
       });
 
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
 
       await expect(page.getByTestId('find-input')).toHaveValue('Zephyr');
       await expect(page.getByTestId('find-counter')).toHaveText('2 of 2');
@@ -483,7 +496,7 @@ test.describe('find in page', () => {
         window.getSelection()?.setBaseAndExtent(text, 0, text, 3);
       });
 
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
 
       await expect(page.getByTestId('find-counter')).toHaveText('2 of 2');
       expect(await page.evaluate(() => window.__flashedNoResults)).toBe(false);
@@ -498,7 +511,7 @@ test.describe('find in page', () => {
       });
       await expect.poll(() => page.evaluate(() => document.activeElement === document.body)).toBe(true);
 
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
 
       await expect(page.getByTestId('find-bar')).toBeVisible();
       await expect(page.getByTestId('find-input')).toBeFocused();
@@ -508,7 +521,7 @@ test.describe('find in page', () => {
       await createEditor(page, paragraphs('alpha'));
       await focusParagraph(page, 'alpha');
 
-      await page.keyboard.press(REPLACE_KEY);
+      await page.keyboard.press(KEYS.replace);
 
       await expect(page.getByTestId('find-replace-row')).toBeVisible();
       await expect(page.getByTestId('find-replace-toggle')).toHaveAttribute('aria-expanded', 'true');
@@ -517,7 +530,7 @@ test.describe('find in page', () => {
     test('the Replace button opens the replace row and puts the caret in its field', async ({ page }) => {
       await createEditor(page, paragraphs('alpha'));
       await focusParagraph(page, 'alpha');
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
       await expect(page.getByTestId('find-replace-row')).toBeHidden();
 
       await page.getByTestId('find-replace-toggle').click();
@@ -535,7 +548,7 @@ test.describe('find in page', () => {
     test('the Replace button sits between the arrows and the close', async ({ page }) => {
       await createEditor(page, paragraphs('alpha'));
       await focusParagraph(page, 'alpha');
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
       await page.waitForFunction(() =>
         document.getAnimations().every((animation) => animation.playState !== 'running'));
 
@@ -549,7 +562,7 @@ test.describe('find in page', () => {
     test('the replace row lines up under the find row', async ({ page }) => {
       await createEditor(page, paragraphs('foo one', 'foo two'));
       await focusParagraph(page, 'foo one');
-      await page.keyboard.press(REPLACE_KEY);
+      await page.keyboard.press(KEYS.replace);
       await page.getByTestId('find-input').fill('foo');
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 2');
       // The row grows open; measure once it has settled.
@@ -590,7 +603,7 @@ test.describe('find in page', () => {
     test('opening the replace row moves nothing in the find row', async ({ page }) => {
       await createEditor(page, paragraphs('foo one', 'foo two'));
       await focusParagraph(page, 'foo one');
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
       await page.getByTestId('find-input').fill('foo');
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 2');
 
@@ -649,7 +662,7 @@ test.describe('find in page', () => {
         (element as HTMLElement).focus();
         window.getSelection()?.setBaseAndExtent(text, 4, text, 7);
       });
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
 
       await expect(page.getByTestId('find-input')).toHaveValue('bar');
       await expect(page.getByTestId('find-counter')).toHaveText('2 of 2');
@@ -759,10 +772,10 @@ test.describe('find in page', () => {
       await openFind(page, 'foo');
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 3');
 
-      await page.keyboard.press('ControlOrMeta+g');
+      await page.keyboard.press(`${KEYS.mod}+g`);
       await expect(page.getByTestId('find-counter')).toHaveText('2 of 3');
 
-      await page.keyboard.press('Shift+ControlOrMeta+g');
+      await page.keyboard.press(`Shift+${KEYS.mod}+g`);
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 3');
     });
 
@@ -895,7 +908,7 @@ test.describe('find in page', () => {
     test('a click back in the content closes the bar and edits where it landed', async ({ page }) => {
       await createEditor(page, paragraphs('alpha foo', 'beta foo'));
       await focusParagraph(page, 'alpha foo');
-      await page.keyboard.press(REPLACE_KEY);
+      await page.keyboard.press(KEYS.replace);
       await page.getByTestId('find-input').fill('foo');
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 2');
 
@@ -1182,7 +1195,7 @@ test.describe('find in page', () => {
     test('does not count text in the find bar', async ({ page }) => {
       await createEditor(page, paragraphs('Replace this word'));
       await focusParagraph(page, 'Replace this word');
-      await page.keyboard.press(REPLACE_KEY);
+      await page.keyboard.press(KEYS.replace);
       await page.getByTestId('find-input').fill('Replace');
 
       await expect(page.getByTestId('find-replace-row')).toBeVisible();
@@ -1255,7 +1268,7 @@ test.describe('find in page', () => {
         document.body.appendChild(host);
       });
       await focusParagraph(page, 'amberneedle in editor');
-      await page.keyboard.press(REPLACE_KEY);
+      await page.keyboard.press(KEYS.replace);
       await page.getByTestId('find-input').fill('amberneedle');
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 2');
       await page.getByTestId('find-replace-input').fill('changed');
@@ -1646,7 +1659,7 @@ test.describe('find in page', () => {
     test('Enter in the replace field replaces the current match only', async ({ page }) => {
       await createEditor(page, paragraphs('foo one', 'foo two'));
       await focusParagraph(page, 'foo one');
-      await page.keyboard.press(REPLACE_KEY);
+      await page.keyboard.press(KEYS.replace);
       await page.getByTestId('find-input').fill('foo');
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 2');
       await page.getByTestId('find-replace-input').fill('bar');
@@ -1666,7 +1679,7 @@ test.describe('find in page', () => {
         document.body.prepend(note);
       });
       await focusParagraph(page, 'alpha');
-      await page.keyboard.press(REPLACE_KEY);
+      await page.keyboard.press(KEYS.replace);
       await page.getByTestId('find-input').fill('hostneedle');
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 1');
       await expect(page.getByTestId('find-replace-all')).toBeDisabled();
@@ -1679,7 +1692,7 @@ test.describe('find in page', () => {
     test('the Replace button replaces the current match only', async ({ page }) => {
       await createEditor(page, paragraphs('foo one', 'foo two'));
       await focusParagraph(page, 'foo one');
-      await page.keyboard.press(REPLACE_KEY);
+      await page.keyboard.press(KEYS.replace);
       await page.getByTestId('find-input').fill('foo');
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 2');
       await page.getByTestId('find-replace-input').fill('bar');
@@ -1692,12 +1705,12 @@ test.describe('find in page', () => {
     test('Mod+Enter in the replace field replaces every match', async ({ page }) => {
       await createEditor(page, paragraphs('foo one', 'two foo', 'foo three foo'));
       await focusParagraph(page, 'foo one');
-      await page.keyboard.press(REPLACE_KEY);
+      await page.keyboard.press(KEYS.replace);
       await page.getByTestId('find-input').fill('foo');
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 4');
       await page.getByTestId('find-replace-input').fill('bar');
 
-      await page.getByTestId('find-replace-input').press('ControlOrMeta+Enter');
+      await page.getByTestId('find-replace-input').press(`${KEYS.mod}+Enter`);
 
       await expect.poll(() => savedTexts(page)).toEqual(['bar one', 'two bar', 'bar three bar']);
       await expect(page.getByTestId('find-counter')).toHaveText('Not found');
@@ -1708,17 +1721,17 @@ test.describe('find in page', () => {
 
       await createEditor(page, paragraphs(...original));
       await focusParagraph(page, 'foo one');
-      await page.keyboard.press(REPLACE_KEY);
+      await page.keyboard.press(KEYS.replace);
       await page.getByTestId('find-input').fill('foo');
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 4');
       await page.getByTestId('find-replace-input').fill('bar');
-      await page.getByTestId('find-replace-input').press('ControlOrMeta+Enter');
+      await page.getByTestId('find-replace-input').press(`${KEYS.mod}+Enter`);
       await expect.poll(() => savedTexts(page)).toEqual(['bar one', 'two bar', 'bar three bar']);
 
       // No match is left, so Escape hands focus back to the paragraph.
       await page.keyboard.press('Escape');
       await expect(page.getByText('bar one', { exact: true })).toBeFocused();
-      await page.keyboard.press('ControlOrMeta+z');
+      await page.keyboard.press(`${KEYS.mod}+z`);
 
       await expect.poll(() => savedTexts(page)).toEqual(original);
     });
@@ -1727,7 +1740,7 @@ test.describe('find in page', () => {
     test('after the Replace all button, Escape still closes the bar', async ({ page }) => {
       await createEditor(page, paragraphs('foo one', 'two foo'));
       await focusParagraph(page, 'foo one');
-      await page.keyboard.press(REPLACE_KEY);
+      await page.keyboard.press(KEYS.replace);
       await page.getByTestId('find-input').fill('foo');
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 2');
       await page.getByTestId('find-replace-input').fill('bar');
@@ -1767,7 +1780,7 @@ test.describe('find in page', () => {
       // `null` is a keyword, so the repaint has a new span to add.
       await expect.poll(() => code.evaluate((element) => element.querySelector('span') !== null)).toBe(true);
       await code.click();
-      await page.keyboard.press(REPLACE_KEY);
+      await page.keyboard.press(KEYS.replace);
       await page.getByTestId('find-input').fill('hello');
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 2');
       await page.getByTestId('find-replace-input').fill('null');
@@ -1797,7 +1810,7 @@ test.describe('find in page', () => {
     const PREVIEW = '[data-blok-find-preview-clone]';
 
     const typeReplacement = async (page: Page, query: string, replacement: string): Promise<void> => {
-      await page.keyboard.press(REPLACE_KEY);
+      await page.keyboard.press(KEYS.replace);
       await page.getByTestId('find-input').fill(query);
       await page.getByTestId('find-replace-input').fill(replacement);
     };
@@ -1920,7 +1933,7 @@ test.describe('find in page', () => {
       await typeReplacement(page, 'foo', 'bar');
       await expect(page.locator(PREVIEW)).toHaveCount(2);
 
-      await page.getByTestId('find-replace-input').press('ControlOrMeta+Enter');
+      await page.getByTestId('find-replace-input').press(`${KEYS.mod}+Enter`);
 
       await expect.poll(() => savedTexts(page)).toEqual(['bar one', 'two bar']);
       await expect(page.locator(PREVIEW)).toHaveCount(0);
@@ -1945,7 +1958,7 @@ test.describe('find in page', () => {
     test('read-only: find works and the replace toggle is hidden', async ({ page }) => {
       await createEditor(page, paragraphs('foo one', 'foo two'), { config: { readOnly: true } });
 
-      await page.keyboard.press(REPLACE_KEY);
+      await page.keyboard.press(KEYS.replace);
 
       await expect(page.getByTestId('find-replace-toggle')).toBeHidden();
       await expect(page.getByTestId('find-replace-row')).toBeHidden();
@@ -1955,7 +1968,7 @@ test.describe('find in page', () => {
 
     test('read-only: the find field fills the row, with no gap before the controls', async ({ page }) => {
       await createEditor(page, paragraphs('foo one', 'foo two'), { config: { readOnly: true } });
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
       await expect(page.getByTestId('find-input')).toBeVisible();
       await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'));
 
@@ -1975,7 +1988,7 @@ test.describe('find in page', () => {
       await focusParagraph(page, 'alpha');
       await recordNextFKeydown(page);
 
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
 
       await expect.poll(() => page.evaluate(() => window.__lastFindKey)).toEqual({ code: 'KeyF', prevented: false });
       await expect(page.getByTestId('find-dock')).toHaveCount(0);
@@ -1989,7 +2002,7 @@ test.describe('find in page', () => {
       });
       await focusParagraph(page, 'second editor');
 
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
 
       await expect(page.getByTestId('find-dock')).toHaveCount(1);
       await page.getByTestId('find-input').fill('editor');
@@ -2024,7 +2037,7 @@ test.describe('find in page', () => {
     test('opens at the top-right of the window, where browsers put their find bar', async ({ page }) => {
       await createEditor(page, paragraphs('hello there'), { width: '380px' });
       await focusParagraph(page, 'hello there');
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
       await expect(page.getByTestId('find-bar')).toBeVisible();
 
       const box = await barBox(page);
@@ -2043,7 +2056,7 @@ test.describe('find in page', () => {
         cover.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,0.1)';
         document.body.appendChild(cover);
       });
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
       // The bar code loads on the first open; no animation runs until it arrives.
       await expect(page.getByTestId('find-input')).toBeFocused();
       // The bloom clips the bar to a dot at first, so its centre is not hit-testable until it lands.
@@ -2070,7 +2083,7 @@ test.describe('find in page', () => {
         config: { find: { placement: 'bottom-start', offset: { x: 40, y: 30 } } },
       });
       await focusParagraph(page, 'hello there');
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
       await expect(page.getByTestId('find-bar')).toBeVisible();
 
       const placed = await barBox(page);
@@ -2123,7 +2136,7 @@ test.describe('find in page', () => {
         // The editor takes its direction from i18n, not from <html dir>.
         await createEditor(page, paragraphs('hello there'), { config: { find: { placement }, i18n: { direction: dir } } });
         await focusParagraph(page, 'hello there');
-        await page.keyboard.press(FIND_KEY);
+        await page.keyboard.press(KEYS.find);
         // The bar code loads on the first open; no animation runs until it arrives.
         await expect(page.getByTestId('find-input')).toBeFocused();
         await settle(page);
@@ -2155,7 +2168,7 @@ test.describe('find in page', () => {
       test(`a top-end bar blooms from its inline-end corner (${dir})`, async ({ page }) => {
         await createEditor(page, paragraphs('hello there'), { config: { find: { placement: 'top-end' }, i18n: { direction: dir } } });
         await focusParagraph(page, 'hello there');
-        await page.keyboard.press(FIND_KEY);
+        await page.keyboard.press(KEYS.find);
 
         // Polled every frame: one read at the bloom's first frame, once the bar code has loaded.
         const opened = await page.waitForFunction(() => {
@@ -2225,7 +2238,7 @@ test.describe('find in page', () => {
           }
         }).observe(document.body, { childList: true, subtree: true });
       });
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
 
       await expect.poll(() => page.evaluate(() =>
         (window as Window & { __findChips?: Array<{ text: string | null; animated: boolean }> }).__findChips)).toEqual([{ text: 'this', animated: true }]);
@@ -2243,7 +2256,7 @@ test.describe('find in page', () => {
       await createEditor(page, paragraphs('pick this word'));
       await focusParagraph(page, 'pick this word');
       await selectWord(page, 'pick this word', 5, 9);
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
 
       // Read once, without polling: the flight lands on its own soon after, so a poll would pass anyway.
       const readFlight = (): Promise<{ chips: number; hopping: boolean | undefined }> => page.evaluate(() => ({
@@ -2263,7 +2276,7 @@ test.describe('find in page', () => {
       await createEditor(page, paragraphs('pick this word'));
       await focusParagraph(page, 'pick this word');
       await selectWord(page, 'pick this word', 5, 9);
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
 
       // Polled every frame: read on the first frame the bar is open, once its code has loaded.
       const opened = await page.waitForFunction(() => {
@@ -2301,7 +2314,7 @@ test.describe('find in page', () => {
           window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - 12, behavior: 'instant' });
         }
       });
-      await page.keyboard.press(FIND_KEY);
+      await page.keyboard.press(KEYS.find);
       await expect(page.getByTestId('find-bar')).toBeVisible();
 
       // Precondition: the target line starts under the bar, so a reveal has to move it.

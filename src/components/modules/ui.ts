@@ -39,6 +39,7 @@ import { ToggleShortcuts } from '../../tools/toggle/toggle-shortcuts';
 import { ANNOTATION_ATTR } from '../../shared/annotation-mark';
 import { EQUATION_SOURCE_ATTR } from '../../shared/equation-mark';
 import { watchBlockNeighbors } from '../utils/block-neighbors';
+import { setupSlicesOf, type SliceTask } from '../utils/slices';
 
 /**
  * Classes that hide an empty, focused block's placeholder while the toolbox is open.
@@ -114,6 +115,8 @@ export class UI extends Module<UINodes> {
   private selectionController: SelectionController | null = null;
   private blockHoverController: BlockHoverController | null = null;
   private toggleShortcuts: ToggleShortcuts | null = null;
+
+  private lateRebind: SliceTask | null = null;
 
   /**
    * Hoverable card shown when the pointer rests on a link while editing —
@@ -360,6 +363,9 @@ export class UI extends Module<UINodes> {
    * @param {boolean} readOnlyEnabled - "read only" state
    */
   public toggleReadOnly(readOnlyEnabled: boolean): void {
+    // A rebind still queued for editing must not run in read-only mode.
+    this.lateRebind?.cancel();
+
     /**
      * Expose the read-only state in the DOM as a public styling hook.
      */
@@ -431,22 +437,14 @@ export class UI extends Module<UINodes> {
      */
     this.updateBlocksContentEditable(true);
 
-    const idleCallback = window.requestIdleCallback;
-
-    if (typeof idleCallback !== 'function') {
-      return;
-    }
-
     /**
      * Re-bind on idle to preserve historical behavior when additional nodes appear later.
      */
-    idleCallback(() => {
+    this.lateRebind = setupSlicesOf(this.eventsDispatcher).add(() => {
       // destroy() can come first: listeners bound after it are never removed.
       if (!this.isDestroyed) {
         bindListeners();
       }
-    }, {
-      timeout: 2000,
     });
   }
 
@@ -617,13 +615,15 @@ export class UI extends Module<UINodes> {
    * Hands the skeleton off to the blocks now in the redactor.
    */
   public async hideLoading(): Promise<void> {
+    const { loading } = this;
+
     // destroy() may call this before BlockManager is prepared, when blocks cannot be read yet.
-    if (this.loading === null) {
+    if (loading === null) {
       return;
     }
 
     if (this.isDestroyed) {
-      this.loading.destroy();
+      loading.destroy();
 
       return;
     }
@@ -632,7 +632,7 @@ export class UI extends Module<UINodes> {
     const targets = ((): HTMLElement[] => {
       try {
         // Bar i must land on block i's visible content box. Direct child only, so a nested block's box is never picked.
-        return this.Blok.BlockManager.blocks.map(({ holder }) =>
+        return this.Blok.BlockManager.blocks.slice(0, loading.barCount).map(({ holder }) =>
           holder.querySelector<HTMLElement>(`:scope > [${DATA_ATTR.elementContent}]`) ?? holder
         );
       } catch (error) {
@@ -642,7 +642,7 @@ export class UI extends Module<UINodes> {
       }
     })();
 
-    await this.loading.hide(targets);
+    await loading.hide(targets);
   }
 
   /**

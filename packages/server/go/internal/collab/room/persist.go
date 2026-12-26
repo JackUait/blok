@@ -281,6 +281,11 @@ func (r *Room) evictLocked() error {
 		r.scheduleExportLocked()
 		return nil
 	}
+	// A reloaded room is another doc, which would throw the command's plan away.
+	if r.commanded() {
+		r.updateEvictionLocked(-1)
+		return nil
+	}
 	r.closeRoomLocked(nil)
 	return nil
 }

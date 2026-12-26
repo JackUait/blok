@@ -17,7 +17,7 @@ import { richTextInputToHtml } from '../../utils/rich-text-input';
 import { sanitizeBlocks, stripUnsafeUrlsDeep } from '../../utils/sanitizer';
 import { applyBlockMigration } from '../../migration/block-migrations';
 import { announce } from '../../utils/announcer';
-import { prefersReducedMotion } from '../../utils/reduced-motion';
+import { jumpToTop } from '../../utils/reveal-block';
 import { childrenIn } from '../../utils/block-structure';
 import { cloneOutputBlocks, copyHostData } from '../../utils/clone-output-blocks';
 import { normalizeTableChildParents } from '../../utils/data-model-transform';
@@ -867,7 +867,8 @@ export class BlocksAPI extends Module {
    */
   private insertMany = (
     blocks: OutputBlockData[] | LooseOutputBlockData[],
-    index: number = this.Blok.BlockManager.blocks.length
+    index: number = this.Blok.BlockManager.blocks.length,
+    { announceEach = false }: { announceEach?: boolean } = {}
   ): BlockAPIInterface[] => {
     this.validateIndex(index);
     this.Blok.YjsManager.beginApiCall();
@@ -918,7 +919,7 @@ export class BlocksAPI extends Module {
     // reloads the doc from this batch alone, which silently deleted every other
     // block from Yjs (peers and the next reload) while the in-memory store —
     // and so `save()` — still looked right.
-    this.Blok.BlockManager.insertMany(blocksToInsert, at, { notify: true, yjsSync: 'add' });
+    this.Blok.BlockManager.insertMany(blocksToInsert, at, { notify: announceEach ? 'each' : true, yjsSync: 'add' });
 
     return blocksToInsert.map((block) => new BlockAPI(block, this.Blok.API));
   };
@@ -1275,14 +1276,7 @@ export class BlocksAPI extends Module {
       this.Blok.Renderer.pendingHashScroll = null;
     }
 
-    const topOffset = this.config.scrollToBlock?.topOffset ?? 0;
-    const y = el.getBoundingClientRect().top + window.scrollY - topOffset;
-
-    /**
-     * A reader who asked for reduced motion gets the jump, not the glide. Every
-     * other animated affordance in the editor already honours this.
-     */
-    window.scrollTo({ top: y, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+    jumpToTop(el, this.config.scrollToBlock?.topOffset);
 
     const block = target.blockId === null
       ? undefined

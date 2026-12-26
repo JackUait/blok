@@ -922,28 +922,46 @@ describe('Toolbar block tunes toggler', () => {
 });
 
 describe('Toolbar.toggleReadOnly', () => {
+  /** Holds the idle callbacks until the test runs them. */
+  const holdIdle = (): { options: unknown[]; run: () => void } => {
+    const held: Array<() => void> = [];
+    const options: unknown[] = [];
+
+    vi.stubGlobal('requestIdleCallback', (callback: () => void, given?: unknown): number => {
+      options.push(given);
+
+      return held.push(callback);
+    });
+
+    return { options, run: () => held.splice(0).forEach((callback) => callback()) };
+  };
+
   it('defers drawing to the idle callback when the toolbar has not been drawn', async () => {
     const h = createToolbar({ bareNodes: true });
-    const idleOptions: unknown[] = [];
-    let idleCallback: (() => Promise<void>) | undefined;
-
-    vi.stubGlobal('requestIdleCallback', (cb: () => Promise<void>, opts?: unknown): number => {
-      idleCallback = cb;
-      idleOptions.push(opts);
-
-      return 1;
-    });
+    const idle = holdIdle();
 
     h.toolbar.toggleReadOnly(true);
 
-    expect(idleOptions).toEqual([{ timeout: 2000 }]);
+    expect(idle.options).toEqual([{ timeout: 2000 }]);
     expect(h.intern.nodes.wrapper).toBeUndefined();
 
-    await idleCallback?.();
+    idle.run();
 
+    await vi.waitFor(() => expect(h.intern.nodes.plusButton?.style.display).toBe('none'));
     expect(h.intern.nodes.wrapper?.classList.contains('tb-toolbar')).toBe(true);
-    expect(h.intern.nodes.plusButton?.style.display).toBe('none');
     expect(h.dispatcher.on.mock.calls.some((args) => args[0] === BlockHovered)).toBe(true);
+  });
+
+  it('draws one toolbar, for the last mode, when the mode changes before it is drawn', async () => {
+    const h = createToolbar({ bareNodes: true });
+    const idle = holdIdle();
+
+    h.toolbar.toggleReadOnly(false);
+    h.toolbar.toggleReadOnly(true);
+    idle.run();
+
+    await vi.waitFor(() => expect(h.intern.nodes.plusButton?.style.display).toBe('none'));
+    expect(h.dispatcher.on.mock.calls.filter((args) => args[0] === BlockHovered)).toHaveLength(1);
   });
 
   it('closes an open toolbar when read-only hides controls', () => {

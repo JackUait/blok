@@ -25,9 +25,11 @@ import { YBlockSerializer } from '../../../../../src/components/modules/yjs/seri
 import { YjsManager } from '../../../../../src/components/modules/yjs';
 import { Bookmark } from '../../../../../src/tools/link/bookmark';
 import { Paragraph } from '../../../../../src/tools/paragraph';
+import { VideoTool } from '../../../../../src/tools/video';
 import type { API, BlokConfig, OutputBlockData } from '../../../../../types';
 import type { BlockToolConstructable } from '../../../../../types/tools';
 import type { CollaborationStatusChangedPayload } from '../../../../../types/events/editor-events';
+import { FakeObserver } from '../../../helpers/fake-intersection-observer';
 
 const LINEAGE = '0123456789abcdef0123456789abcdef';
 
@@ -645,6 +647,28 @@ describe('collaboration — sync-first load', () => {
       expect(collabAttr(harness.core)).toBe('connected');
     });
 
+    it('starts only on-screen media until the synced blocks are on the screen', async () => {
+      const margins = (): unknown[] => FakeObserver.live().map((observer) => observer.options.rootMargin);
+      const idle: IdleRequestCallback[] = [];
+
+      FakeObserver.all = [];
+      vi.stubGlobal('IntersectionObserver', FakeObserver);
+      const harness = await boot({ tools: { video: { class: VideoTool } } });
+
+      // A page that is never idle: only work with a longest wait runs.
+      vi.stubGlobal('requestIdleCallback', (run: IdleRequestCallback, options?: IdleRequestOptions) =>
+        options?.timeout === undefined ? 0 : idle.push(run));
+      firstSync(harness, [{ type: 'video', data: { url: 'https://example.com/a.mp4' } }]);
+      expect(margins()).toEqual(['0px']);
+
+      // Lifting read-only renders again, which holds once more.
+      await waitFor(() => {
+        idle.splice(0).forEach((run) => run({ didTimeout: true, timeRemaining: () => 0 }));
+
+        return margins().length === 1 && margins()[0] === '1000px 0px';
+      }, 'the early start');
+    });
+
     it('keeps the editor read-only when the host asked for read-only', async () => {
       const harness = await boot({ readOnly: true });
 
@@ -1065,14 +1089,7 @@ describe('collaboration — sync-first load', () => {
       expect(await cachedTexts()).toEqual(['trailing']);
     }, 30_000);
 
-    /**
-     * The oversized update is in the cache too. Every later boot replays it,
-     * the server's SyncStep1 draws it back into the resync answer, and the
-     * announced cap refuses it again: a permanent lockout for this browser.
-     * The terminal has to take the cache with it, so the next load syncs from
-     * the room exactly as the no-cache path does.
-     */
-    it('clears the cache on an oversized-update terminal, so the next boot syncs from the room', async () => {
+    it('keeps the offline copy when a room without receipts cannot take an edit', async () => {
       vi.stubGlobal('indexedDB', new IDBFactory());
 
       const harness = await boot({ offline: true });
@@ -1083,38 +1100,46 @@ describe('collaboration — sync-first load', () => {
       });
 
       const socket = firstSync(harness, [{ id: 'b1', type: 'paragraph', data: { text: 'synced' } }]);
+      const huge = 'x'.repeat(8192);
 
       await waitFor(() => harness.core.moduleInstances.BlockManager.blocks.length === 1, 'first sync');
       await waitForCachedDocument();
 
       socket.deliver({ type: 'limits', maxMessageBytes: 200 });
-      harness.core.moduleInstances.YjsManager.addBlock({
-        id: 'huge',
-        type: 'paragraph',
-        data: { text: 'x'.repeat(8192) },
-      });
+      harness.core.moduleInstances.YjsManager.addBlock({ id: 'huge', type: 'paragraph', data: { text: huge } });
 
       await waitFor(() => collabAttr(harness.core) === 'error', 'the terminal');
 
       expect(seen.at(-1)?.error).toBe('oversized-update');
-      expect(seen.at(-1)?.reason).toContain('offline copy was discarded');
-
-      await waitFor(async () => {
-        const probe = createOperationStore(storeOptions());
-        const contents = await probe.open();
-
-        await probe.close();
-
-        return contents === null;
-      }, 'the cache to be cleared');
+      expect(harness.core.moduleInstances.ReadOnly.isEnabled).toBe(true);
+      await expect(harness.core.moduleInstances.API.methods.saver.save(), 'the host could not get the page out').resolves.toHaveProperty('blocks');
+      await waitFor(async () => (await cachedTexts()).includes(huge), 'the edit in the copy');
 
       destroyCore(booted.splice(booted.indexOf(harness.core), 1)[0]);
 
       const reloaded = await boot({ offline: true });
 
-      expect(reloaded.core.moduleInstances.BlockManager.blocks.length).toBe(0);
-      expect(reloaded.core.moduleInstances.ReadOnly.isEnabled).toBe(true);
-    }, 20_000);
+      expect(blockTexts(reloaded.core)).toEqual(['synced', huge]);
+
+      const room = [{ id: 'b1', type: 'paragraph', data: { text: 'synced' } }];
+      const again = reloaded.socket();
+      const peer = peerWith(room);
+
+      again.open();
+      again.deliver(controlFrame());
+      again.deliver({ type: 'limits', maxMessageBytes: 200 });
+      again.deliver({ type: 'syncStep2', update: new Uint8Array([0, 0]) });
+      again.deliver({ type: 'syncStep1', stateVector: peer.getStateVector() });
+      peer.destroy();
+      await waitFor(() => reloaded.sockets.length === 2, 'the connection that opens the page', 8000);
+
+      const fresh = firstSync(reloaded, room);
+
+      fresh.deliver({ type: 'syncStep1', stateVector: reloaded.core.moduleInstances.YjsManager.getStateVector() });
+      await waitFor(() => !reloaded.core.moduleInstances.ReadOnly.isEnabled, 'the page to open', 5000);
+      expect(blockTexts(reloaded.core)).toEqual(['synced']);
+      expect(await rawRowCount((await indexedDB.databases())[0].name ?? '', 'quarantine'), 'the whole page').toBe(1);
+    }, 40_000);
 
     /**
      * The cache checks a row's TYPE, not its content. One row yjs cannot
@@ -1649,6 +1674,18 @@ describe('collaboration — sync-first load', () => {
      * `db === null`. Encoding the whole document for that costs a full
      * serialisation on the first-sync critical path and buys nothing.
      */
+    it('keeps no offline copy of a part of the page', async () => {
+      vi.stubGlobal('indexedDB', new IDBFactory());
+      const harness = await boot({ offline: true });
+
+      harness.core.moduleInstances.YjsManager.isPartial = true;
+      firstSync(harness, [{ id: 'b1', type: 'paragraph', data: { text: 'from the room' } }], V2);
+      await waitFor(() => collabAttr(harness.core) === 'connected', 'connected');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect((await readStore()).updates).toEqual([]);
+    }, 20_000);
+
     it('encodes no snapshot for a session that keeps no local copy', async () => {
       const encode = vi.spyOn(YjsManager.prototype, 'encodeStateAsUpdate');
 
@@ -2228,6 +2265,18 @@ describe('collaboration — sync-first load', () => {
   });
 
   describe('empty document after the first sync', () => {
+    it('seeds nothing while the document holds a part of the page', async () => {
+      const harness = await boot();
+
+      harness.core.moduleInstances.YjsManager.isPartial = true;
+      firstSync(harness, []);
+      await waitFor(() => collabAttr(harness.core) === 'connected', 'connected');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(harness.core.moduleInstances.YjsManager.toJSON()).toEqual([]);
+      expect(harness.core.moduleInstances.BlockManager.blocks).toHaveLength(0);
+    });
+
     it('seeds exactly one default block, with an id of its own', async () => {
       const first = await boot({ doc: 'shared' });
       const second = await boot({ doc: 'shared' });
@@ -3648,6 +3697,74 @@ describe('collaboration — sync-first load', () => {
       });
       expect(seen[0]?.status).toBe('connecting');
     }, 20_000);
+
+    it.each([{ offline: false }, { offline: true }])('an edit over the limit locks the page and stays in it (offline copy: $offline)', async ({ offline }) => {
+      vi.stubGlobal('indexedDB', new IDBFactory());
+
+      const { harness, seen } = await watched({ offline });
+      const room = [{ id: 'b1', type: 'paragraph', data: { text: 'synced' } }];
+      const socket = firstSync(harness, room, V2);
+      const huge = 'x'.repeat(8192);
+      const { ReadOnly, YjsManager, API } = harness.core.moduleInstances;
+
+      await waitFor(() => harness.core.moduleInstances.BlockManager.blocks.length === 1, 'first sync');
+      await waitFor(() => !ReadOnly.isEnabled, 'the page to open');
+      socket.deliver({ type: 'limits', maxMessageBytes: 300 });
+      YjsManager.updateBlockData('b1', 'text', huge);
+
+      await waitFor(() => seen.at(-1)?.save?.cause === 'oversized-update' && seen.at(-1)?.save?.pendingOperations === 1, 'the true cause', 3000);
+      expect(seen.at(-1)?.save).toMatchObject({ state: 'pending', quarantinedOperations: 0 });
+      expect(seen.at(-1)?.save?.reason).toBeUndefined();
+      expect(seen.at(-1)?.status).toBe('connected');
+      expect(ReadOnly.isEnabled).toBe(true);
+      expect((await API.methods.saver.save()).blocks).toMatchObject([{ id: 'b1', data: { text: [{ text: huge }] } }]);
+
+      await ReadOnly.toggle(true);
+      await expect(API.methods.saver.save(), 'the host asked for read-only itself').rejects.toThrow('read-only');
+
+      socket.serverClose(1006);
+      await waitFor(() => harness.sockets.length === 2, 'the reconnect', 8000);
+      // The room has nothing new: a second peer would be another document.
+      harness.socket().open(V2);
+      harness.socket().deliver(controlFrame());
+      harness.socket().deliver({ type: 'limits', maxMessageBytes: 300 });
+      harness.socket().deliver({ type: 'syncStep2', update: new Uint8Array([0, 0]) });
+      await waitFor(() => seen.at(-1)?.status === 'connected', 'the second connection', 5000);
+      await settle(seen);
+
+      expect(blockTexts(harness.core), 'the reconnect took the edit out of the page').toEqual([huge]);
+      expect(ReadOnly.isEnabled).toBe(true);
+      expect(seen.at(-1)?.save?.cause).toBe('oversized-update');
+
+      destroyCore(booted.splice(booted.indexOf(harness.core), 1)[0]);
+
+      if (!offline) {
+        return;
+      }
+
+      expect(await cachedTexts(), 'the copy on the device lost the edit').toEqual([huge]);
+      expect(await storeCounts()).toEqual({ pending: 1, quarantined: 0 });
+
+      const { harness: reloaded, seen: later } = await watched({ offline });
+
+      reloaded.socket().open(V2);
+      reloaded.socket().deliver(controlFrame());
+      reloaded.socket().deliver({ type: 'limits', maxMessageBytes: 300 });
+      reloaded.socket().deliver({ type: 'syncStep2', update: new Uint8Array([0, 0]) });
+      await waitFor(() => reloaded.sockets.length === 2, 'the connection that opens the page', 8000);
+      firstSync(reloaded, room, V2);
+      await waitFor(() => !reloaded.core.moduleInstances.ReadOnly.isEnabled, 'the page to open', 5000);
+
+      expect(blockTexts(reloaded.core)).toEqual(['synced']);
+      await waitFor(() => later.at(-1)?.save?.state === 'quarantined', 'the report', 3000);
+      expect(later.at(-1)?.save).toMatchObject({ cause: 'oversized-update', pendingOperations: 0, quarantinedOperations: 1 });
+      await waitFor(async () => (await cachedTexts())[0] === 'synced', 'a fresh copy');
+      expect(await storeCounts()).toEqual({ pending: 0, quarantined: 1 });
+      expect(await rawRowCount((await indexedDB.databases())[0].name ?? '', 'quarantine'), 'the edit and the whole page').toBe(2);
+
+      reloaded.core.moduleInstances.YjsManager.updateBlockData('b1', 'text', 'after');
+      await waitFor(() => operationOn(reloaded.socket()) !== undefined, 'the next edit on the wire', 3000);
+    }, 40_000);
 
     it('memory mode arms the beforeunload guard while pending; offline mode does not', async () => {
       const added = vi.spyOn(window, 'addEventListener');

@@ -117,6 +117,13 @@ type commandLine struct {
 	users int
 }
 
+// hasCommands is whether a command on this doc runs or waits.
+func (m *Manager) hasCommands(docID string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.commands[docID] != nil
+}
+
 // QueueCommand waits for this doc's earlier commands and returns the call
 // that lets the next one in. Do not call it again before leave: it would
 // wait for itself.

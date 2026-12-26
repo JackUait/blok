@@ -155,6 +155,7 @@ type Room struct {
 	commitUnavailable bool
 	loadHeldOff       bool
 	onClosed          func(*Room)
+	commanded         func() bool
 }
 
 func newRoom(docID string, m *Manager) *Room {
@@ -169,6 +170,7 @@ func newRoom(docID string, m *Manager) *Room {
 		converter:      m.converter,
 		options:        m.options,
 		log:            m.log,
+		commanded:      func() bool { return m.hasCommands(docID) },
 		activityStamps: map[string]time.Time{},
 		tag:            workingset.Tag{Format: workingset.CurrentFormat, Lineage: workingset.NoLineage},
 	}

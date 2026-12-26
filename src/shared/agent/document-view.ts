@@ -126,8 +126,25 @@ const requireContent = (snap: DocSnapshot, id: string, ctx: ViewContext, path: s
   }
 };
 
-const contentOrder = (snap: DocSnapshot, rootId: string | null, ctx: ViewContext): Array<{ id: string; depth: number }> =>
-  snap.readingOrder(rootId).filter(item => !inAnnotation(snap, item.id, ctx));
+/** Page content in reading order: no comment thread, nor anything under one. A parent comes before its children. */
+const contentOrder = (snap: DocSnapshot, rootId: string | null, ctx: ViewContext): ReadonlyArray<{ id: string; depth: number }> => {
+  const hidden = new Set<string>();
+  const order = snap.readingOrder(rootId);
+
+  if (![...snap.types()].some(isAnnotationIn(ctx))) {
+    return order;
+  }
+
+  for (const { id } of order) {
+    const block = snap.get(id);
+
+    if (block !== undefined && ((block.parent !== null && hidden.has(block.parent)) || ctx.tools.get(block.type)?.entry.children.annotation === true)) {
+      hidden.add(id);
+    }
+  }
+
+  return hidden.size === 0 ? order : order.filter(item => !hidden.has(item.id));
+};
 
 /** Comments one read lists, over all its rows; the rest are counted. */
 const COMMENTS_PER_READ = 200;

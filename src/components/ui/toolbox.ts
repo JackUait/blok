@@ -8,12 +8,12 @@ import { beautifyShortcut, isMobileScreen } from '../utils';
 import { getCaretOffset } from '../utils/caret/selection';
 import { restrictedChildToolNames } from '../utils/child-tools';
 import { EventsDispatcher } from '../utils/events';
-import { whenIdle } from '../utils/lazy-styles';
 import { Listeners } from '../utils/listeners';
 import { findOwn } from '../utils/own-element';
 import type { Popover } from '../utils/popover';
 import { PopoverDesktop, PopoverMobile } from '../utils/popover';
 import { Shortcuts } from '../utils/shortcuts';
+import { whenIdle, type SliceTask } from '../utils/slices';
 import { translateToolTitle, type I18nInstance } from '../utils/tools';
 import { menuWidthPx } from '../utils/popover/menu-width';
 import { ToolboxPreview } from './toolbox-preview';
@@ -524,8 +524,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
   public destroy(): void {
     super.destroy();
     this.pickAbort?.abort();
-    this.filterResetHandle?.cancel();
-    this.filterResetHandle = null;
+    this.filterReset?.cancel();
 
     if (this.nodes && this.nodes.toolbox) {
       this.nodes.toolbox.remove();
@@ -2054,41 +2053,18 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     this.popover?.filterItems('');
   }
 
-  /** Pending idle callback from {@link scheduleFilterReset}. */
-  private filterResetHandle: { cancel: () => void } | null = null;
+  private filterReset: SliceTask | null = null;
 
   private scheduleFilterReset(): void {
-    if (this.filterResetHandle !== null) {
+    if (this.filterReset?.pending === true) {
       return;
     }
-
-    const run = (): void => {
-      this.filterResetHandle = null;
-      this.popover?.filterItems('');
-    };
-
-    // jsdom has no requestIdleCallback.
-    if (typeof window.requestIdleCallback === 'function') {
-      const id = window.requestIdleCallback(run);
-
-      this.filterResetHandle = { cancel: () => window.cancelIdleCallback(id) };
-
-      return;
-    }
-
-    const id = window.setTimeout(run, 0);
-
-    this.filterResetHandle = { cancel: () => window.clearTimeout(id) };
+    this.filterReset = whenIdle(() => this.popover?.filterItems(''));
   }
 
   /** Runs a pending filter reset now, so an opening menu starts unfiltered. */
   private flushFilterReset(): void {
-    if (this.filterResetHandle === null) {
-      return;
-    }
-    this.filterResetHandle.cancel();
-    this.filterResetHandle = null;
-    this.popover?.filterItems('');
+    this.filterReset?.finishNow();
   }
 
   /**

@@ -23,6 +23,8 @@ export interface ScrollThumbOptions {
    * is hidden with the thumb. Content changes are not watched: call `update`.
    */
   axis?: 'x' | 'y';
+  /** False while the card is closed: `updateBeforePaint` then measures nothing. */
+  shown?: () => boolean;
 }
 
 /** A thumb stays grabbable on a very long list. */
@@ -50,6 +52,7 @@ export class ScrollThumb {
   private readonly host: HTMLElement;
   private readonly scroller: HTMLElement;
   private readonly find: () => HTMLElement | null;
+  private readonly shown: () => boolean;
   private readonly ownsThumb: boolean;
   private readonly resizeObserver: ResizeObserver | null;
   private readonly rowsObserver: MutationObserver | null;
@@ -61,11 +64,13 @@ export class ScrollThumb {
   private drag: { start: number; startScroll: number; pointerId: number } | null = null;
   private activityTimeout: ReturnType<typeof setTimeout> | null = null;
   private glideFrame: number | null = null;
+  private updateFrame: number | null = null;
 
-  constructor({ host, scroller, find, thumb, axis }: ScrollThumbOptions) {
+  constructor({ host, scroller, find, thumb, axis, shown }: ScrollThumbOptions) {
     this.host = host;
     this.scroller = scroller;
     this.find = find ?? ((): HTMLElement => scroller);
+    this.shown = shown ?? ((): boolean => true);
     this.sideways = axis === 'x';
     this.ownsThumb = thumb === undefined;
     this.element = thumb ?? document.createElement('div');
@@ -101,8 +106,22 @@ export class ScrollThumb {
       return;
     }
     // Rows can change under a capped height, which resizes nothing.
-    this.rowsObserver = new MutationObserver(() => this.update());
+    this.rowsObserver = new MutationObserver(() => this.updateBeforePaint());
     this.rowsObserver.observe(scroller, { childList: true, subtree: true });
+  }
+
+  /**
+   * `update` once before the next paint, however often this is called. It reads
+   * the layout: right after a change of the page, that lays the whole page out
+   * one time more than the paint needs.
+   */
+  public updateBeforePaint(): void {
+    this.updateFrame ??= requestAnimationFrame(() => {
+      this.updateFrame = null;
+      if (this.shown()) {
+        this.update();
+      }
+    });
   }
 
   /** Sizes and places the thumb from the scroller's metrics. Hides it when the content fits. */
@@ -151,6 +170,10 @@ export class ScrollThumb {
     this.element.removeEventListener('pointerdown', this.startDrag);
     this.endDrag();
     this.stopGlide();
+    if (this.updateFrame !== null) {
+      cancelAnimationFrame(this.updateFrame);
+      this.updateFrame = null;
+    }
     this.resizeObserver?.disconnect();
     this.rowsObserver?.disconnect();
     if (this.activityTimeout !== null) {

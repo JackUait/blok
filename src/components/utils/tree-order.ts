@@ -3,7 +3,7 @@
  * sibling order, and the flat array is expected to be a depth-first walk.
  */
 
-import { indexIn, knownChildren } from './block-structure';
+import { childrenIn, indexIn, knownChildren } from './block-structure';
 
 /** What these functions read from a block. */
 export interface TreeBlock {
@@ -61,8 +61,9 @@ const isUnder = (tree: BlockTreeView, block: TreeBlock, ancestorId: string): boo
  * later block that is not a descendant of `blocks[index]`, or the array end.
  * @param tree - the blocks
  * @param index - where the subtree starts
+ * @param leaving - blocks to pass over, as if the array did not hold them
  */
-export const subtreeEnd = (tree: BlockTreeView, index: number): number => {
+export const subtreeEnd = (tree: BlockTreeView, index: number, leaving?: ReadonlySet<TreeBlock>): number => {
   const { blocks } = tree;
 
   if (index < 0 || index >= blocks.length) {
@@ -73,16 +74,16 @@ export const subtreeEnd = (tree: BlockTreeView, index: number): number => {
   const cursor = { index: index + 1 };
 
   // No copy of the rest of the document: callers ask once per block.
-  while (cursor.index < blocks.length && isUnder(tree, blocks[cursor.index], root.id)) {
+  while (cursor.index < blocks.length && (leaving?.has(blocks[cursor.index]) === true || isUnder(tree, blocks[cursor.index], root.id))) {
     cursor.index++;
   }
 
   return cursor.index;
 };
 
-const indexInArray = (tree: BlockTreeView, id: string, what: string): number => {
+const indexInArray = (tree: BlockTreeView, id: string, what: string, leaving?: ReadonlySet<TreeBlock>): number => {
   const block = tree.getById(id);
-  const index = block === undefined ? -1 : indexIn(tree.blocks, block);
+  const index = block === undefined || leaving?.has(block) === true ? -1 : indexIn(tree.blocks, block);
 
   if (index === -1) {
     throw new Error(`${what} "${id}" is not in the block array`);
@@ -94,26 +95,30 @@ const indexInArray = (tree: BlockTreeView, id: string, what: string): number => 
 /**
  * The flat index a block (with its subtree) goes to for `placement`: right
  * after the parent (or at 0 for the root) when `afterId` is null, else right
- * after `afterId`'s whole subtree. The array must not hold the block being
- * placed.
- * @param tree - the blocks, without the one being placed
+ * after `afterId`'s whole subtree. Name the blocks being placed in `leaving`
+ * when the array holds them: the index is then counted without them.
+ * @param tree - the blocks
  * @param placement - parent + previous sibling
+ * @param leaving - the blocks being placed
  */
-export const flatIndexForPlacement = (tree: BlockTreeView, placement: TreePlacement): number => {
+export const flatIndexForPlacement = (tree: BlockTreeView, placement: TreePlacement, leaving?: ReadonlySet<TreeBlock>): number => {
   const { parentId, afterId } = placement;
-  const parentIndex = parentId === null ? -1 : indexInArray(tree, parentId, 'parent');
+  const parentIndex = parentId === null ? -1 : indexInArray(tree, parentId, 'parent', leaving);
+
+  const withoutLeaving = (index: number): number =>
+    index - [ ...leaving ?? [] ].filter(block => indexIn(tree.blocks, block) < index).length;
 
   if (afterId === null) {
-    return parentIndex + 1;
+    return withoutLeaving(parentIndex + 1);
   }
 
-  const afterIndex = indexInArray(tree, afterId, 'sibling');
+  const afterIndex = indexInArray(tree, afterId, 'sibling', leaving);
 
   if (effectiveParentId(tree, tree.blocks[afterIndex]) !== parentId) {
     throw new Error(`block "${afterId}" is not a child of ${parentId === null ? 'the root' : `"${parentId}"`}`);
   }
 
-  return subtreeEnd(tree, afterIndex);
+  return withoutLeaving(subtreeEnd(tree, afterIndex, leaving));
 };
 
 /**
@@ -162,7 +167,7 @@ export const isRunInPlace = (tree: BlockTreeView, index: number, size: number, p
  * @param parent - the parent
  * @param children - its children in flat order
  */
-const orderChildren = <T extends TreeBlock>(tree: BlockTreeView<T>, parent: TreeBlock, children: T[]): T[] => {
+const orderChildren = <T extends TreeBlock>(tree: BlockTreeView<T>, parent: TreeBlock, children: readonly T[]): T[] => {
   const isChild = new Set(children);
   const listed = new Set(
     parent.contentIds
@@ -179,7 +184,7 @@ const orderChildren = <T extends TreeBlock>(tree: BlockTreeView<T>, parent: Tree
  * @param parent - the parent
  */
 export const childrenInTreeOrder = <T extends TreeBlock>(tree: BlockTreeView<T>, parent: TreeBlock): T[] =>
-  orderChildren(tree, parent, tree.blocks.filter(block => block.parentId === parent.id));
+  orderChildren(tree, parent, childrenIn(tree.blocks, parent.id));
 
 /**
  * The tree's depth-first order. Roots keep array order. A parent's children

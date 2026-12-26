@@ -185,12 +185,19 @@ internal static partial class YDocConverter
     ArgumentNullException.ThrowIfNull(blocks);
     ArgumentNullException.ThrowIfNull(input);
 
-    var blockMap = doc.GetMap(BlocksRoot);
-    var rootOrder = doc.GetArray(OrderRoot);
-
     // Composed BEFORE the transaction opens, because composing is where the
     // NUL and depth guards fire: a refused document leaves the doc as it was.
-    var (prepared, topLevelIds) = Compose(blocks, input);
+    Write(doc, Compose(blocks, input), page);
+  }
+
+  /// <summary>A seed built and screened, not yet written. Its maps join the doc, so it is written once.</summary>
+  internal sealed record ComposedSeed(List<(string Id, YMap Block)> Prepared, List<object?> TopLevelIds);
+
+  internal static void Write(YDoc doc, ComposedSeed composed, JsonObject? page)
+  {
+    var (prepared, topLevelIds) = composed;
+    var blockMap = doc.GetMap(BlocksRoot);
+    var rootOrder = doc.GetArray(OrderRoot);
     var pageFields = page is null ? null : ComposePage(page);
 
     doc.Transact(transaction =>
@@ -433,7 +440,7 @@ internal static partial class YDocConverter
     return input.Found;
   }
 
-  private static (List<(string Id, YMap Block)> Prepared, List<object?> TopLevelIds) Compose(
+  internal static ComposedSeed Compose(
       JsonArray blocks, RichTextInput input)
   {
     var prepared = new List<(string Id, YMap Block)>();
@@ -462,7 +469,7 @@ internal static partial class YDocConverter
       }
     }
 
-    return (prepared, topLevelIds);
+    return new ComposedSeed(prepared, topLevelIds);
   }
 
   /// <summary>

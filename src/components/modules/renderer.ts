@@ -16,11 +16,14 @@ import { migrateMarkColors } from '../utils/color-migration';
 import { migrateBlocks } from '../migration/block-migrations';
 import { richTextInputToHtml } from '../utils/rich-text-input';
 import { applyLinkConfig } from '../utils/apply-link-config';
+import { holdEarlyMedia } from '../utils/near-viewport';
+import { setupSlicesOf } from '../utils/slices';
 import { DATA_ATTR } from '../constants';
 import { composeOldShapeData, holdsWordsOfOthers } from '../utils/old-shape';
 import { composeStubData, resolveBlockTool } from '../utils/stub-tool';
 import { BlocksRendered } from '../events';
 import { SELF_PLACING_PARENTS } from '../../tools/nested-blocks';
+import { appendAll } from '../../shared/large-arrays';
 
 /**
  * Reorders stored blocks into a depth-first walk of their tree: roots in input
@@ -37,7 +40,7 @@ import { SELF_PLACING_PARENTS } from '../../tools/nested-blocks';
  * untouched: the renderer renames them later, so an id would be ambiguous here.
  * @param blocks - stored blocks, already expanded to the flat model
  */
-const toDepthFirstOrder = (blocks: OutputBlockData[]): OutputBlockData[] => {
+export const toDepthFirstOrder = (blocks: OutputBlockData[]): OutputBlockData[] => {
   const ids = blocks.flatMap(block => typeof block.id === 'string' ? [block.id] : []);
   const idSet = new Set(ids);
 
@@ -91,7 +94,7 @@ const toDepthFirstOrder = (blocks: OutputBlockData[]): OutputBlockData[] => {
         unlisted.set(block, rest.flatMap(child => typeof child.id === 'string' ? [child.id] : []));
       }
 
-      stack.push(...[...listed, ...rest].reverse());
+      appendAll(stack, [...listed, ...rest].reverse());
     }
   };
 
@@ -202,15 +205,25 @@ export class Renderer extends Module {
 
     return new Promise((resolve) => {
       const renderedCount = this.insertRenderedBlocks(blocksData, options);
+      // After the insert, which may throw: a hold nobody ends would hold back every editor on the page.
+      const releaseMedia = holdEarlyMedia();
+
+      // Optional: unit fixtures build the Renderer without the module.
+      this.Blok.ModificationsObserver?.awaitTouches();
 
       /**
        * Wait till browser will render inserted Blocks and resolve a promise
        */
       window.requestIdleCallback(() => {
-        wrapper.setAttribute(DATA_ATTR.rendered, '');
-        this.eventsDispatcher.emit(BlocksRendered, { count: renderedCount });
-        this.config.onAfterRender?.(this.Blok.API.methods);
-        resolve();
+        // Toolbars and block listeners must be there when isReady resolves.
+        setupSlicesOf(this.eventsDispatcher).finishInParts(() => {
+          // First: the host's code below may throw.
+          releaseMedia();
+          wrapper.setAttribute(DATA_ATTR.rendered, '');
+          this.eventsDispatcher.emit(BlocksRendered, { count: renderedCount });
+          this.config.onAfterRender?.(this.Blok.API.methods);
+          resolve();
+        });
       }, { timeout: 2000 });
     });
   }

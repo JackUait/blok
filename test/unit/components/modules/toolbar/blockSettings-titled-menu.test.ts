@@ -5,6 +5,7 @@ import type { Block } from '../../../../../src/components/block';
 import type { BlokModules } from '../../../../../src/types-internal/blok-modules';
 import type { MenuConfigItem } from '../../../../../types/tools';
 import type { PopoverItemParams } from '../../../../../types/utils/popover/popover-item';
+import { selectMany } from '../../../helpers/select-many';
 
 type PopoverMock = {
   on: Mock;
@@ -112,6 +113,7 @@ const createBlock = (blockMenu: { titled: boolean; trash: boolean; lead?: string
 const createBlokMock = (): Record<string, unknown> => ({
   BlockSelection: {
     selectBlock: vi.fn(),
+    ...selectMany,
     clearSelection: vi.fn(),
     clearCache: vi.fn(),
     unselectBlock: vi.fn(),

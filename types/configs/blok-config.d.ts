@@ -861,12 +861,13 @@ export interface BlokMountOptions {
      * first successful sync, so an editor that never reached the service still
      * cannot come up editable from a copy of its own.
      *
-     * Three more things about the copy: an `oversized-update` terminal
-     * discards it (the status `reason` says so) so the next load syncs from
-     * the server; a copy that cannot be replayed is discarded with a warning
-     * and the editor boots read-only until synced; and a cached write-denied
-     * verdict is honoured only while `ticket` is configured — without a
-     * ticket source the cached document comes up editable.
+     * Three more things about the copy: a copy with an edit over the server's
+     * message limit is sent on the next load if the server takes it by then,
+     * and is otherwise set aside in this browser (the five newest are kept)
+     * while the page opens from the server; a copy that cannot be replayed is
+     * discarded with a warning and the editor boots read-only until synced; and
+     * a cached write-denied verdict is honoured only while `ticket` is
+     * configured — without a ticket source the cached document comes up editable.
      *
      * The copy is scoped to a person by `offlineScope`, which is REQUIRED
      * whenever this is on — without it the editor refuses to start.

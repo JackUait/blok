@@ -520,4 +520,53 @@ describe('ComputedProperties', () => {
       expect(valueOf(rows, 'p1', open)).toBe(1);
     });
   });
+
+  describe('many rows', () => {
+    /** Rows that count how often their id is read. */
+    const counted = (count: number, properties: (index: number) => Record<string, PropertyValue>): { rows: DatabaseRow[]; reads: () => number } => {
+      const seen = { reads: 0 };
+      const rows = Array.from({ length: count }, (_, index) => Object.defineProperty(row(`r${index}`, properties(index)), 'id', {
+        enumerable: true,
+        get: () => {
+          seen.reads += 1;
+
+          return `r${index}`;
+        },
+      }));
+
+      return { rows, reads: () => seen.reads };
+    };
+
+    it('checks the related rows of its own database without a walk over every row per row', () => {
+      const parent = relation('parent', 'db');
+      const { rows, reads } = counted(200, (index) => ({ parent: index === 0 ? null : [{ id: `r${index - 1}` }] }));
+      const result = new ComputedProperties('db').apply([title, parent], rows, { databaseId: 'db', now: NOW });
+
+      // A one-way relation in one database shows both ways.
+      expect(valueOf(result, 'r5', parent)).toEqual([{ id: 'r4' }, { id: 'r6' }]);
+      expect(reads()).toBeLessThanOrEqual(200 * 20);
+    });
+
+    it('asks for a related database once per pass, and again on the next pass', () => {
+      const tasks = relation('tasks', 'db-tasks');
+      const total = rollup('total', 'tasks', 'amount', 'sum');
+      const live = { amount: 2 };
+      const { rows: taskRows, reads } = counted(200, () => ({}));
+      const resolveDatabase = vi.fn((): DatabaseSource => ({
+        schema: [title, amount],
+        rows: taskRows.map((task) => Object.defineProperties({ ...task }, { ...Object.getOwnPropertyDescriptors(task), properties: { value: { amount: live.amount }, enumerable: true } })),
+      }));
+      const engine = new ComputedProperties('db');
+      const rows = Array.from({ length: 100 }, (_, index) => row(`p${index}`, { tasks: [{ id: `r${index}` }, { id: 'gone' }] }));
+      const first = engine.apply([title, tasks, total], rows, { databaseId: 'db', now: NOW, resolveDatabase });
+
+      expect(valueOf(first, 'p7', tasks)).toEqual([{ id: 'r7' }]);
+      expect(valueOf(first, 'p7', total)).toBe(2);
+      expect(resolveDatabase.mock.calls.length).toBeLessThanOrEqual(5);
+      expect(reads()).toBeLessThanOrEqual(200 * 20);
+
+      live.amount = 5;
+      expect(valueOf(engine.apply([title, tasks, total], rows, { databaseId: 'db', now: NOW, resolveDatabase }), 'p7', total)).toBe(5);
+    });
+  });
 });

@@ -52,10 +52,16 @@ internal sealed class CollabDocConverter(
       throw new InvalidDataException("collab: the document has no blocks array.");
     }
 
-    var found = YDocConverter.CollectSeedHtml(blocks, fields);
-    var input = RichTextInput.Converting(fields, await Read(found, cancellationToken, MigrationReadTimeout));
+    var input = RichTextInput.Collecting(fields);
+    var composed = YDocConverter.Compose(blocks, input);
 
-    YDocConverter.Seed(doc, blocks, input, new JsonObject
+    if (input.NeedsRuntime)
+    {
+      composed = YDocConverter.Compose(blocks, RichTextInput.Converting(
+          fields, await Read(input.Found, cancellationToken, MigrationReadTimeout)));
+    }
+
+    YDocConverter.Write(doc, composed, new JsonObject
     {
       ["title"] = document["title"]?.DeepClone(),
       ["icon"] = document["icon"]?.DeepClone(),
@@ -250,12 +256,23 @@ internal sealed class CollabDocConverter(
       IReadOnlyList<RichTextHtml> found, CancellationToken cancellationToken, TimeSpan? timeout = null)
   {
     // An empty string is an empty text; it needs no runtime.
-    var distinct = found
-        .Where(field => field.Html.Length > 0)
-        .DistinctBy(field => field.Html, StringComparer.Ordinal)
-        .ToList();
-    var segments = distinct.Count == 0 ? [] : await html.ReadAsync(distinct, timeout, cancellationToken);
     var read = new Dictionary<string, JsonArray>(StringComparer.Ordinal) { [""] = [] };
+    var seen = new HashSet<string>(StringComparer.Ordinal) { "" };
+    var distinct = new List<RichTextHtml>();
+
+    foreach (var field in found.Where(field => seen.Add(field.Html)))
+    {
+      if (RichTextInput.PlainSegments(field.Html) is { } plain)
+      {
+        read[field.Html] = plain;
+      }
+      else
+      {
+        distinct.Add(field);
+      }
+    }
+
+    var segments = distinct.Count == 0 ? [] : await html.ReadAsync(distinct, timeout, cancellationToken);
 
     for (var index = 0; index < distinct.Count; index++)
     {

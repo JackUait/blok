@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BlockSelectionKeys } from '../../../../../../src/components/modules/blockEvents/composers/blockSelectionKeys';
 import type { BlokModules } from '../../../../../../src/types-internal/blok-modules';
+import { pageSelection } from '../../../../../../src/components/utils/page-selection';
 import { PopoverRegistry } from '../../../../../../src/components/utils/popover/popover-registry';
 import { usePlatform } from '../../../../helpers/platform';
 
@@ -281,6 +282,28 @@ describe('BlockSelectionKeys.dispatch: one action table for keys on a block sele
 
       expect(h.modules.BlockManager.update).toHaveBeenCalledWith(h.blocks[0], { checked: true });
       expect(h.modules.BlockManager.update).toHaveBeenCalledWith(h.blocks[2], { checked: true });
+    });
+
+    it('asks the page for its selection once while it flips many to-dos', async () => {
+      const todos = Array.from({ length: 20 }, (_, index) => block(`t${index}`, { todo: true }));
+      const h = harness(todos);
+
+      h.select(...todos.map(({ id }) => id));
+      window.getSelection()?.removeAllRanges();
+      const update = vi.mocked(h.modules.BlockManager.update);
+
+      // Updating a block reads the page's selection, and each read lays the page out.
+      update.mockImplementation((updated) => {
+        pageSelection();
+
+        return Promise.resolve(updated);
+      });
+      const read = vi.spyOn(window, 'getSelection');
+
+      h.keys.dispatch(key({ key: 'Enter', metaKey: true }));
+      await vi.waitFor(() => expect(update).toHaveBeenCalledTimes(todos.length));
+
+      expect(read.mock.calls.length).toBeLessThanOrEqual(1);
     });
 
     it('opens a closed toggle and closes an open one', () => {

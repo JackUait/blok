@@ -16,6 +16,7 @@ import type { EditStamp } from './json-applier';
 import type { PlacementTree } from './placement-rules';
 import type { DocSnapshot, SnapBlock } from './snapshot';
 import type { HostEffect, PlannerContext, PlannerTool } from './types';
+import { appendAll } from '../large-arrays';
 
 const pageIdOf = (segment: RichTextSegment): string[] =>
   'embed' in segment && 'page' in segment.embed ? [segment.embed.page.id] : [];
@@ -327,7 +328,7 @@ export class PlanState {
           const ids = edit.withChildren ? this.draft.subtree(edit.id) : [edit.id];
           this.refuseLockedRemoval(ids);
 
-          this.changed.removed.push(...ids);
+          appendAll(this.changed.removed, ids);
           ids.forEach(id => this.touched.delete(id));
           const lifted = edit.withChildren ? [] : this.draft.childrenOf(edit.id);
 

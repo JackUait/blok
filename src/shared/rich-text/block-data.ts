@@ -1,6 +1,6 @@
 import type { OutputBlockData } from '../../../types';
 import { isRichText, readRichTextLeniently } from './guards';
-import { segmentsToHtml } from './segments-to-html';
+import { segmentsToHtml, segmentsToUnmarkedHtml } from './segments-to-html';
 import { canonicalizeSegments } from './html-to-segments';
 import type { RichText } from '../../../types/rich-text';
 
@@ -15,6 +15,8 @@ type Convert = (value: unknown) => unknown;
 export interface ConvertOptions {
   /** Walk `properties.*.blocks`. Only database-row stores documents there; a custom tool's nested data is not ours to rewrite. */
   nestedDocuments?: boolean;
+  /** Leave out marks where the text stays the same. Only for a reader of text alone. */
+  unmarked?: boolean;
   /** The block's type, to walk its legacy `items[]` / `body.blocks`. Only readers of stored documents set it. */
   legacyType?: string;
 }
@@ -187,7 +189,15 @@ export function blockDataToHtml(
   return convertData(
     data,
     fields,
-    value => (Array.isArray(value) ? segmentsToHtml(isRichText(value) ? value : readRichTextLeniently(value)) : value),
+    (value) => {
+      if (!Array.isArray(value)) {
+        return value;
+      }
+
+      const rich = isRichText(value) ? value : readRichTextLeniently(value);
+
+      return (options.unmarked === true ? segmentsToUnmarkedHtml(rich) : undefined) ?? segmentsToHtml(rich);
+    },
     blocks => outputBlocksToHtml(blocks, resolve, nestedOptionsFor(options)),
     options
   );

@@ -56,7 +56,8 @@ import { agentAttribution, type Attribution } from '../../../shared/agent/attrib
 import { REPARENT_IN_PLACE } from '../../utils/index-move-neighbours';
 import { announce } from '../../utils/announcer';
 import { assistantPlaceholder } from '../../utils/placeholder';
-import { indexIn } from '../../utils/block-structure';
+import { blockOfHolder, indexIn } from '../../utils/block-structure';
+import { setupSlicesOf } from '../../utils/slices';
 import { SelectionTree } from '../../utils/selection-tree';
 import { planSelectionMove } from '../blockEvents/composers/selection-move';
 
@@ -599,6 +600,16 @@ export class BlockManager extends Module {
       eventsDispatcher: this.eventsDispatcher,
       getBlockIndex: (block) => this.repository.getBlockIndex(block),
       onBlockMutated: this.blockDidMutated.bind(this),
+      finishSetupAt: (event: Event) => {
+        if (!setupSlicesOf(this.eventsDispatcher).pending) {
+          return;
+        }
+        event.composedPath().forEach((node) => {
+          if (node instanceof Element) {
+            blockOfHolder(node)?.finishSetup();
+          }
+        });
+      },
       shouldHandleEvent: (event: Event) => {
         const target = event.target;
 
@@ -787,6 +798,8 @@ export class BlockManager extends Module {
     if (!readOnlyEnabled) {
       this.eventBinder.enableBindings(this.blocks);
     } else {
+      // Late setup after this would bind the keys again.
+      this.blocks.forEach((block) => block.finishSetup());
       this.eventBinder.disableBindings();
     }
   }
@@ -881,7 +894,7 @@ export class BlockManager extends Module {
     blocks: Block[],
     index = 0,
     { notify = false, skipYjsSync = false, yjsSync = 'replace' }: {
-      notify?: boolean;
+      notify?: boolean | 'each';
       skipYjsSync?: boolean;
       yjsSync?: 'replace' | 'add';
     } = {}
@@ -932,6 +945,8 @@ export class BlockManager extends Module {
      */
     if (!skipYjsSync) {
       if (yjsSync === 'add') {
+        // Inside a sync window the parent's own data (a table's cell references) is written only for these.
+        blocks.forEach((block) => this.yjsSync.noteLocalAddDuringSync(block.id));
         this.addBlocksToDocument(blockDataArray, index, underExistingParents);
       } else {
         this.Blok.YjsManager.fromJSON(blockDataArray);
@@ -977,11 +992,10 @@ export class BlockManager extends Module {
     // fires ONE for the whole atomic batch — enough to bump a subscription
     // version without an event storm. Gated on `notify` so the render/seed path
     // (Renderer.render) stays silent (it has its own block:rendered events).
-    if (notify && blocks.length > 0) {
-      this.blockDidMutated(BlockAddedMutationType, blocks[0], {
-        index,
-        parentId: blocks[0].parentId,
-      });
+    // 'each' is for a caller that once inserted them one by one: hosts keep their events.
+    if (notify !== false) {
+      blocks.slice(0, notify === 'each' ? undefined : 1).forEach((block, i) =>
+        this.blockDidMutated(BlockAddedMutationType, block, { index: index + i, parentId: block.parentId }));
     }
   }
 
@@ -2727,10 +2741,13 @@ export class BlockManager extends Module {
     const blocks = (this.repository as BlockRepository | undefined)?.blocks ?? [];
     // In depth-first order the nearest earlier block with the same parent is
     // the previous sibling, unless the parent itself comes first.
-    const index = blocks.indexOf(block);
-    const previous = index <= 0
-      ? undefined
-      : blocks.slice(0, index).reverse().find(candidate => candidate.id === parentId || candidate.parentId === parentId);
+    const cursor = { index: indexIn(blocks, block) - 1 };
+
+    while (cursor.index >= 0 && blocks[cursor.index].id !== parentId && blocks[cursor.index].parentId !== parentId) {
+      cursor.index--;
+    }
+
+    const previous = cursor.index < 0 ? undefined : blocks[cursor.index];
     const previousSiblingId = previous === undefined || previous.id === parentId ? null : previous.id;
 
     return { parentId, previousSiblingId };
@@ -2793,6 +2810,8 @@ export class BlockManager extends Module {
    * @param blockById - id→block lookup built from `blocks`
    */
   private reconcileChildrenToParents(blocks: Block[], blockById: Map<string, Block>): void {
+    const listedBy = new Map<Block, Set<string>>();
+
     for (const block of blocks) {
       if (block.parentId === null) {
         continue;
@@ -2807,7 +2826,12 @@ export class BlockManager extends Module {
 
         continue;
       }
-      if (!parent.contentIds.includes(block.id)) {
+
+      const listed = listedBy.get(parent) ?? new Set(parent.contentIds);
+
+      listedBy.set(parent, listed);
+      if (!listed.has(block.id)) {
+        listed.add(block.id);
         parent.contentIds.push(block.id);
       }
     }

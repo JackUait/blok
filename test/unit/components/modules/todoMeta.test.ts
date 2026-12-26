@@ -71,6 +71,7 @@ describe('to-do assignees and due date in the editor', () => {
     expect(button?.getAttribute('aria-label')).toBe('Assignee: Ann Lee, Bob Ray');
     expect(button?.children).toHaveLength(2);
     expect(button?.querySelector('img')?.getAttribute('src')).toBe('https://example.com/ann.png');
+    expect(button?.querySelector('img')?.getAttribute('loading')).toBe('lazy');
     expect(button?.children[0].classList.contains('size-[18px]')).toBe(true);
   });
 

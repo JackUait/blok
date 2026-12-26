@@ -14,6 +14,7 @@ import type { BlokModules } from '../../../../../src/types-internal/blok-modules
 import type { API, BlockToolConstructable } from '../../../../../types';
 import en from '../../../../../src/components/i18n/locales/en.json';
 import { announce } from '../../../../../src/components/utils/announcer';
+import { selectMany } from '../../../helpers/select-many';
 
 vi.mock('../../../../../src/components/utils/announcer', () => ({ announce: vi.fn() }));
 
@@ -108,6 +109,7 @@ const buildSettings = (options: { refuse?: boolean; selectTwo?: boolean; refuseS
       isControlsHidden: false },
     BlockSelection: { selectedBlocks,
       selectBlock: vi.fn(),
+      ...selectMany,
       clearSelection: vi.fn(),
       clearCache: vi.fn(),
       unselectBlock: vi.fn() },

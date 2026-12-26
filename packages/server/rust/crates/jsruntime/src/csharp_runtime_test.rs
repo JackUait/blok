@@ -65,11 +65,11 @@ pub(crate) fn long_article() -> (String, String) {
     (paragraphs((0..3600).map(|_| paragraph.clone())), paragraph)
 }
 
-pub(crate) fn marked_up_article() -> String {
+pub(crate) fn marked_up_article(count: usize) -> String {
     const PLAIN: &str = "An entirely ordinary paragraph with no markup at all inside it, ";
     const MARKED: &str =
         "Ships <b>today</b> &amp; see <a href=\"https://example.com/a\">the details</a>, ";
-    paragraphs((0..1800).map(|index| {
+    paragraphs((0..count).map(|index| {
         let piece = if index % 3 == 0 { MARKED } else { PLAIN };
         format!("{}paragraph {index}", piece.repeat(5))
     }))
@@ -349,7 +349,7 @@ async fn converts_a_deeply_nested_outline_csharp() {
 #[tokio::test]
 async fn converts_a_long_article_whose_fields_carry_inline_markup() {
     let pool = embedded(Duration::from_secs(300), 0);
-    let input = marked_up_article();
+    let input = marked_up_article(1800);
     assert!(input.len() > 700_000, "too short: {}", input.len());
     for op in ["blocksToPlainText", "blocksToMarkdown", "blocksToHtml"] {
         let output = pool.invoke(op, &input, None).await;
@@ -378,7 +378,7 @@ async fn converts_the_same_depth_whatever_the_caller_has_spent_of_its_stack() {
 async fn stops_a_conversion_that_outgrows_the_budget_it_was_given() {
     let pool = embedded(Duration::from_secs(300), 64 * 1024 * 1024);
     let result = pool
-        .invoke("blocksToHtml", &marked_up_article(), None)
+        .invoke("blocksToHtml", &marked_up_article(7200), None)
         .await;
     want_kind(result, Kind::DocumentTooLarge);
 }

@@ -3,6 +3,7 @@ import { Table } from '../../../../src/tools/table';
 import type { TableData, TableConfig } from '../../../../src/tools/table/types';
 import { isCellWithBlocks } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 const createMockAPI = (): API => {
   const blockStore = new Map<string, { id: string; holder: HTMLElement; parentId: string | null }>();
@@ -24,6 +25,7 @@ const createMockAPI = (): API => {
     },
     blocks: {
       delete: () => {},
+      insertMany: insertManyViaInsert,
       insert: () => {
         const id = `mock-${Math.random().toString(36).slice(2, 8)}`;
         const holder = document.createElement('div');

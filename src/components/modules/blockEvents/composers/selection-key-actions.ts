@@ -1,6 +1,7 @@
 import type { Block } from '../../../block';
 import { DATA_ATTR } from '../../../constants';
 import { findOwn } from '../../../utils/own-element';
+import { holdNoSelection } from '../../../utils/page-selection';
 import { isToolConvertable } from '../../../utils/tools';
 import { carriesReadOnly } from '../../../utils/read-only-blocks';
 import { isHiddenInTree } from '../../blockManager/new-block-placement';
@@ -93,7 +94,7 @@ export class SelectionKeyActions extends BlockEventComposer {
     const lead = context.roots.find((block) => this.isTodo(block) || this.toggleOpen(block) !== null || block.onNavigationActivate(context.event));
 
     if (lead !== undefined && this.isTodo(lead) && this.canEdit(context)) {
-      void this.flipTodos(context.roots.filter((root) => this.isTodo(root)));
+      void holdNoSelection(() => this.flipTodos(context.roots.filter((root) => this.isTodo(root))));
     }
     if (lead !== undefined && !this.isTodo(lead) && this.toggleOpen(lead) !== null) {
       context.roots.filter((root) => this.toggleOpen(root) !== null).forEach((root) => {
@@ -458,7 +459,9 @@ export class SelectionKeyActions extends BlockEventComposer {
       }
       const updated = await BlockManager.update(block, { checked: !box.checked });
 
-      updated.selected = true;
+      if (!updated.selected) {
+        updated.selected = true;
+      }
     }
     BlockSelection.clearCache();
   }

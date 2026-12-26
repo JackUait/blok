@@ -47,6 +47,7 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - `match-set.ts`: the elements that match a selector, kept from the reported changes. For an observer that would scan the page after every change.
 - `write-if-changed.ts`: write an attribute or a style only when its value changes. The browser restyles for an equal write too. For anything that writes on every frame or every change.
 - `near-viewport.ts`: media below the screen must not slow the first load. `whenNearViewport` starts a player, preview or script near the screen, `createLazyImage` makes every picture a document can hold, `fillWithLazyImages` is for pictures inside saved HTML. While a page opens, only what is on the screen starts (`holdEarlyMedia`). A picture itself starts as early as the browser's own lazy loading does. Law: `lazy-media-law.test.ts`.
+- `BlockManager.setParentOfRun`: a new parent for siblings next to each other. For any loop that would call `setBlockParent` on each of them; it falls back to that loop by itself. A replay uses the same through `SyncHandlers.setParentOfRun`.
 - `src/shared/large-arrays.ts`: append, insert, replace, smallest, largest. For any list that grows with the document: `push(...items)` throws past about 100,000 items.
 - `events/ChangeBatch.ts`: redraw once for many changes. `asChangeBatch` around the writes, the event in what redraws.
 

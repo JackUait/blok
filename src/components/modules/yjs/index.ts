@@ -644,6 +644,16 @@ export class YjsManager extends Module {
   }
 
   /**
+   * {@link applyBlockPlacement} for blocks that go one after another.
+   * @param ids - Block ids, in their new order
+   * @param placement - Target parent and the sibling the first one follows
+   */
+  public applyRunPlacement(ids: readonly string[], placement: BlockPlacement): void {
+    this.flushPendingBlockWrites();
+    this.documentStore.applyRunPlacement(ids, placement, 'local');
+  }
+
+  /**
    * Update a property in block data.
    * @param id - Block id
    * @param key - Data property key

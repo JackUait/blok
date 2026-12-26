@@ -102,6 +102,8 @@ export interface SyncHandlers {
   insertDefaultBlock: (skipYjsSync: boolean, id?: string) => Block;
   /** Called to set the parent of a block, updating contentIds and DOM placement */
   setBlockParent: (block: Block, parentId: string | null) => void;
+  /** {@link setBlockParent} for siblings next to each other. False, with nothing changed, when they must go one by one. */
+  setParentOfRun?: (run: readonly Block[], parentId: string | null) => boolean;
   /**
    * Move a block and its subtree to a tree placement (model, holders,
    * visibility), without writing the document.
@@ -1336,6 +1338,50 @@ export class BlockYjsSync {
   }
 
   /**
+   * Gives `block` the parent the doc has, together with the siblings beside it
+   * that the same undo or redo sends to the same parent: one by one, each of
+   * them reads the order of the whole document. Their own update events then
+   * find the parent in place. The move sync puts them in the doc's order.
+   * @param block - the block whose parent the doc changed
+   * @param parentId - its doc parent (null = root)
+   * @param origin - who changed it; a peer's move keeps the caret block by block
+   * @returns false, with nothing changed, when the block goes on its own
+   */
+  private replayParentOfRun(block: Block, parentId: string | null, origin: TransactionOrigin): boolean {
+    if (origin === 'remote' || this.handlers.setParentOfRun === undefined || this.pendingMovedBlockIds.size < 2) {
+      return false;
+    }
+
+    const oldParent = block.parentId === null ? undefined : this.repository.getBlockById(block.parentId);
+    const siblings = oldParent === undefined
+      ? this.repository.blocks.filter(candidate => candidate.parentId === null)
+      : oldParent.contentIds.map(id => this.repository.getBlockById(id));
+    const docParentOf = (id: string): unknown => this.dependencies.YjsManager.getBlockById(id)?.get('parentId') ?? null;
+    const goesAlong = (candidate: Block | undefined): candidate is Block => candidate !== undefined
+      && this.pendingMovedBlockIds.has(candidate.id) && docParentOf(candidate.id) === parentId;
+    const at = siblings.indexOf(block);
+    const before = siblings.slice(0, at).reverse().findIndex(candidate => !goesAlong(candidate));
+    const after = siblings.slice(at).findIndex(candidate => !goesAlong(candidate));
+    const run = siblings.slice(before === -1 ? 0 : at - before, after === -1 ? undefined : at + after).filter(goesAlong);
+    const placed = { together: false };
+
+    this.withAtomicOperation(() => {
+      placed.together = run.length > 1 && this.handlers.setParentOfRun?.(run, parentId) === true;
+      if (placed.together) {
+        this.reconcileParentChildOrderFromDoc(parentId);
+        run.forEach(moved => this.callStructuralMoved(moved));
+      }
+    });
+
+    if (placed.together) {
+      this.batchReparentedInto.add(parentId);
+      run.forEach(moved => this.warnIfChildToolDenied(moved, parentId));
+    }
+
+    return placed.together;
+  }
+
+  /**
    * Handle block update from Yjs (undo/redo or a remote peer)
    * @param blockId - the block the doc changed
    * @param origin - who changed it, which decides whether the local caret is
@@ -1377,7 +1423,7 @@ export class BlockYjsSync {
       const rawParentId = yblock.get('parentId');
       const remoteParentId = typeof rawParentId === 'string' ? rawParentId : null;
 
-      if (remoteParentId !== block.parentId) {
+      if (remoteParentId !== block.parentId && !this.replayParentOfRun(block, remoteParentId, origin)) {
         const restoreCaret = origin === 'remote' ? captureCaretAcrossMove(block, document.getSelection()) : null;
 
         this.withAtomicOperation(() => {
@@ -1389,6 +1435,8 @@ export class BlockYjsSync {
         this.warnIfChildToolDenied(block, remoteParentId);
         this.revealForMovedCaret(block, restoreCaret);
       }
+    } else if (block.parentId !== null && this.replayParentOfRun(block, null, origin)) {
+      // All of the run is in place.
     } else if (block.parentId !== null || block.holder.closest(`[${DATA_ATTR.nestedBlocks}]`) !== null) {
       // A root block whose holder still sits in a container slot takes this
       // branch too: a removed column promotes its children in memory but lifts
@@ -1761,6 +1809,13 @@ export class BlockYjsSync {
         return;
       }
       visited.add(parentId);
+
+      const leftBehind = parent.contentIds
+        .map(id => this.repository.getBlockById(id))
+        .filter((child): child is Block => child !== undefined && oldHolder.contains(child.holder));
+
+      // Those it cannot take together stay in the old holder, for the loop.
+      this.handlers.setParentOfRun?.(leftBehind, parentId);
 
       for (const childId of [...parent.contentIds]) {
         const child = this.repository.getBlockById(childId);

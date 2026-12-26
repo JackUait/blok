@@ -48,7 +48,7 @@ const createChild = (id: string): Block => ({
 describe('BlockManager.convert — toggle children handling (Notion parity M-5)', () => {
   let blockManager: BlockManager;
   let convertSpy: ReturnType<typeof vi.fn>;
-  let setBlockParentSpy: ReturnType<typeof vi.fn>;
+  let setParentOfRunSpy: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -73,8 +73,8 @@ describe('BlockManager.convert — toggle children handling (Notion parity M-5)'
       (id: string) => createChild(id)
     );
 
-    setBlockParentSpy = vi
-      .spyOn(blockManager, 'setBlockParent')
+    setParentOfRunSpy = vi
+      .spyOn(blockManager, 'setParentOfRun')
       .mockImplementation(() => undefined);
   });
 
@@ -88,7 +88,7 @@ describe('BlockManager.convert — toggle children handling (Notion parity M-5)'
     await blockManager.convert(source, 'paragraph');
 
     // Children must NOT be released to the document root.
-    expect(setBlockParentSpy).not.toHaveBeenCalled();
+    expect(setParentOfRunSpy).not.toHaveBeenCalled();
     // The generic convert path (which re-nests children) still runs.
     expect(convertSpy).toHaveBeenCalledWith(source, 'paragraph', expect.anything(), undefined, undefined, undefined);
   });
@@ -98,7 +98,7 @@ describe('BlockManager.convert — toggle children handling (Notion parity M-5)'
 
     await blockManager.convert(source, 'header', { level: 2 });
 
-    expect(setBlockParentSpy).not.toHaveBeenCalled();
+    expect(setParentOfRunSpy).not.toHaveBeenCalled();
   });
 
   it('keeps children nested when converting a TOGGLE LIST to a bullet list', async () => {
@@ -106,7 +106,7 @@ describe('BlockManager.convert — toggle children handling (Notion parity M-5)'
 
     await blockManager.convert(source, 'list', { style: 'unordered' });
 
-    expect(setBlockParentSpy).not.toHaveBeenCalled();
+    expect(setParentOfRunSpy).not.toHaveBeenCalled();
   });
 
   it('still RELEASES children when converting a TOGGLE HEADING to a paragraph, to the heading\'s own level', async () => {
@@ -125,8 +125,10 @@ describe('BlockManager.convert — toggle children handling (Notion parity M-5)'
 
     await blockManager.convert(source, 'paragraph');
 
-    expect(setBlockParentSpy).toHaveBeenCalledWith(expect.objectContaining({ id: 'c1' }), 'box');
-    expect(setBlockParentSpy).toHaveBeenCalledWith(expect.objectContaining({ id: 'c2' }), 'box');
+    expect(setParentOfRunSpy).toHaveBeenCalledWith([
+      expect.objectContaining({ id: 'c1' }),
+      expect.objectContaining({ id: 'c2' }),
+    ], 'box');
   });
 
   it('does not release children of a container that only HOLDS a toggle child', async () => {
@@ -152,7 +154,7 @@ describe('BlockManager.convert — toggle children handling (Notion parity M-5)'
 
     await blockManager.convert(source, 'paragraph');
 
-    expect(setBlockParentSpy).not.toHaveBeenCalled();
+    expect(setParentOfRunSpy).not.toHaveBeenCalled();
   });
 
   it('does not release children when converting a TOGGLE HEADING into a TOGGLE HEADING', async () => {
@@ -160,7 +162,7 @@ describe('BlockManager.convert — toggle children handling (Notion parity M-5)'
 
     await blockManager.convert(source, 'header', { isToggleable: true });
 
-    expect(setBlockParentSpy).not.toHaveBeenCalled();
+    expect(setParentOfRunSpy).not.toHaveBeenCalled();
   });
 
   describe('a callout source', () => {
@@ -189,8 +191,10 @@ describe('BlockManager.convert — toggle children handling (Notion parity M-5)'
 
       await blockManager.convert(createCallout(), 'paragraph');
 
-      expect(setBlockParentSpy).toHaveBeenNthCalledWith(1, expect.objectContaining({ id: 'c2' }), 'box');
-      expect(setBlockParentSpy).toHaveBeenNthCalledWith(2, expect.objectContaining({ id: 'c1' }), 'box');
+      expect(setParentOfRunSpy).toHaveBeenCalledWith([
+        expect.objectContaining({ id: 'c1' }),
+        expect.objectContaining({ id: 'c2' }),
+      ], 'box');
     });
 
     it('RELEASES its lines when it turns into a plain heading', async () => {
@@ -198,7 +202,7 @@ describe('BlockManager.convert — toggle children handling (Notion parity M-5)'
 
       await blockManager.convert(createCallout(), 'header', { level: 2 });
 
-      expect(setBlockParentSpy).toHaveBeenCalledTimes(2);
+      expect(setParentOfRunSpy).toHaveBeenCalledTimes(1);
     });
 
     it('keeps its lines nested when it turns into a toggle list', async () => {
@@ -206,7 +210,7 @@ describe('BlockManager.convert — toggle children handling (Notion parity M-5)'
 
       await blockManager.convert(createCallout(), 'toggle');
 
-      expect(setBlockParentSpy).not.toHaveBeenCalled();
+      expect(setParentOfRunSpy).not.toHaveBeenCalled();
     });
 
     it('keeps its lines nested when it turns into a toggle heading', async () => {
@@ -214,7 +218,7 @@ describe('BlockManager.convert — toggle children handling (Notion parity M-5)'
 
       await blockManager.convert(createCallout(), 'header', { level: 2, isToggleable: true });
 
-      expect(setBlockParentSpy).not.toHaveBeenCalled();
+      expect(setParentOfRunSpy).not.toHaveBeenCalled();
     });
   });
 });

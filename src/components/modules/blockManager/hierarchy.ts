@@ -10,14 +10,15 @@ import { CHILD_SLOT_SELECTOR, SELF_PLACING_PARENTS } from '../../../tools/nested
 import { indexIn, knownChildren, noteParentWrite, structureStamp } from '../../utils/block-structure';
 import { homeSlotElement, resolveHomeSlot } from '../../utils/home-slot';
 import { findOwn, isInsideAny } from '../../utils/own-element';
-import { childrenInTreeOrder, dfsOrder, flatIndexForPlacement, isRunInPlace, placementImpliedByFlat } from '../../utils/tree-order';
+import { childrenInTreeOrder, dfsOrder, flatIndexForPlacement, isRunInPlace, placementImpliedByFlat, subtreeEnd } from '../../utils/tree-order';
 import type { TreePlacement } from '../../utils/tree-order';
 import { setAttributeIfChanged, setStyleIfChanged } from '../../utils/write-if-changed';
 import type { Blocks } from '../../blocks';
 
-import { hideUnderCollapsedParent, isHiddenByCollapsedParent, slotlessRun } from './new-block-placement';
+import { hideUnderCollapsedParent, isCollapsedContainer, isHiddenByCollapsedParent, isSelfPlacedParent, slotlessRun } from './new-block-placement';
 import type { BlockRepository } from './repository';
 import { REPARENT_IN_PLACE } from '../../utils/index-move-neighbours';
+import { moveElementBefore } from '../../utils/html';
 
 /**
  * Inline channel for a block's indentation multiplier. main.css renders the
@@ -713,6 +714,245 @@ export class BlockHierarchy {
 
     this.syncVisibilityWithParent(block, oldParentId);
     this.announceChildPlaced(sanitizedParentId);
+  }
+
+  /**
+   * {@link setBlockParent} for many siblings at once, when they and their
+   * subtrees keep their places in the flat array: the blocks below a heading
+   * that becomes their parent, or the last children leaving theirs. One by
+   * one, each of them reads the list and the slot the others already joined.
+   * @param run - siblings next to each other, in flat order
+   * @param newParentId - the parent they get, or null for the root
+   * @returns false, with nothing changed, when the run must go one by one
+   */
+  public setParentOfRun(run: readonly Block[], newParentId: string | null): boolean {
+    const plan = this.planRun(run, newParentId);
+
+    if (plan === null) {
+      return false;
+    }
+
+    const { mounts, placement, slot } = plan;
+    const oldParentId = run[0].parentId;
+    const newParent = newParentId === null ? undefined : this.repository.getBlockById(newParentId);
+    const ids = new Set(run.map(block => block.id));
+    const listed = this.listWithAnchor(newParent, placement.afterId).filter(id => !ids.has(id));
+    const at = placement.afterId === null ? 0 : listed.lastIndexOf(placement.afterId) + 1;
+    const oldParent = oldParentId === null || oldParentId === newParentId ? undefined : this.repository.getBlockById(oldParentId);
+
+    if (oldParent !== undefined) {
+      oldParent.contentIds = oldParent.contentIds.filter(id => !ids.has(id));
+    }
+    if (newParent !== undefined) {
+      newParent.contentIds = [...listed.slice(0, at), ...ids, ...listed.slice(at)];
+    }
+    if (oldParentId !== newParentId) {
+      run.forEach(block => {
+        // eslint-disable-next-line no-param-reassign
+        block.parentId = newParentId;
+      });
+      noteParentWrite();
+    }
+
+    this.mountInOrder(mounts, slot);
+    run.forEach(block => this.reindentSubtree(block));
+    // Asked once: takesRun left only the parent's own marker to decide, and each check reads all its children.
+    if (newParent === undefined) {
+      run.forEach(block => this.syncVisibilityWithParent(block, oldParentId));
+    } else if (isCollapsedContainer(newParent)) {
+      run.forEach(block => block.holder.classList.add('hidden'));
+    } else if (oldParentId !== newParentId && run[0].holder.classList.contains('hidden')) {
+      run.flatMap(block => slotlessRun(block, id => this.repository.getBlockById(id)))
+        .forEach(shown => shown.holder.classList.remove('hidden'));
+    }
+    this.announceChildPlaced(newParentId);
+
+    return true;
+  }
+
+  /**
+   * {@link setBlockParent} for siblings: together when they can go together
+   * ({@link setParentOfRun}), else one by one. Memory and page only.
+   * @param run - the siblings, in flat order
+   * @param newParentId - the parent they get, or null for the root
+   */
+  public reparentSiblings(run: readonly Block[], newParentId: string | null): void {
+    if (!this.setParentOfRun(run, newParentId)) {
+      this.inLeavingOrder(run, newParentId).forEach(block => this.setBlockParent(block, newParentId));
+    }
+  }
+
+  /**
+   * The order for siblings that go one by one. One that leaves lands right
+   * after the parent it leaves, so then the last goes first.
+   * @param run - the siblings, in flat order
+   * @param newParentId - the parent they get, or null for the root
+   */
+  public inLeavingOrder(run: readonly Block[], newParentId: string | null): readonly Block[] {
+    const oldParentId = run[0]?.parentId ?? null;
+    const leaves = oldParentId !== null && newParentId === (this.repository.getBlockById(oldParentId)?.parentId ?? null);
+
+    return leaves ? [...run].reverse() : run;
+  }
+
+  /**
+   * The parent's contentIds. A stale list that misses `afterId` is first
+   * completed in tree order (see {@link placeBlock}).
+   * @param parent - the parent, if any
+   * @param afterId - the sibling the list must name (null = none)
+   */
+  private listWithAnchor(parent: Block | undefined, afterId: string | null): string[] {
+    if (parent === undefined || afterId === null || parent.contentIds.includes(afterId)) {
+      return parent?.contentIds ?? [];
+    }
+
+    const tree = { blocks: this.repository.blocks, getById: (id: string) => this.repository.getBlockById(id) };
+
+    return childrenInTreeOrder(tree, parent).map(child => child.id);
+  }
+
+  /**
+   * What {@link setParentOfRun} needs, or null when one of the rules of
+   * {@link setBlockParent} could treat a block of the run on its own.
+   * @param run - the siblings
+   * @param parentId - the parent they get
+   */
+  private planRun(run: readonly Block[], parentId: string | null): {
+    mounts: Block[];
+    placement: TreePlacement;
+    slot: Element | null;
+  } | null {
+    const blocks = this.repository.blocks;
+    const getById = (id: string): Block | undefined => this.repository.getBlockById(id);
+    const tree = { blocks, getById };
+    const first = run.length > 1 && this.blocksStore !== undefined ? indexIn(blocks, run[0]) : -1;
+    const parent = parentId === null ? undefined : getById(parentId);
+    const oldParent = run[0]?.parentId === null || first === -1 ? undefined : getById(run[0].parentId);
+
+    if (first === -1 || (parentId !== null && !this.takesRun(parent, run)) || (oldParent !== undefined && isSelfPlacedParent(oldParent, getById))) {
+      return null;
+    }
+
+    const end = this.endOfRun(run, first);
+    const mounts = end === -1 ? null : this.mountsOfRun(run, blocks.slice(first, end));
+    const home = resolveHomeSlot(parentId, getById);
+
+    if (mounts === null || (home.kind !== 'slot' && home.kind !== 'root') || run.some(block => this.wouldLoop(block, parentId))) {
+      return null;
+    }
+
+    const placement = this.placementForParent(run[0], parentId);
+    const slot = home.kind === 'slot' ? home.slot : null;
+    const next = blocks[end] as Block | undefined;
+    const left = parentId === run[0].parentId ? undefined : this.ancestorWithParent(run[0], parentId);
+    const staysPut = isRunInPlace(tree, first, end - first, placement)
+      && (left === undefined || next === undefined || !this.isUnder(next, left.id));
+
+    return staysPut && run.every(block => this.mayMountHolder(block, parentId))
+      ? { mounts, placement, slot }
+      : null;
+  }
+
+  /**
+   * Whether a run may join `parent`, which is not a table or database, nor in
+   * one, with only the parent's own closed marker to hide it: its hidden
+   * children come back to it, or none of its children is hidden and the run is
+   * all hidden or all in view.
+   * @param parent - the parent
+   * @param run - the siblings
+   */
+  private takesRun(parent: Block | undefined, run: readonly Block[]): boolean {
+    const getById = (id: string): Block | undefined => this.repository.getBlockById(id);
+
+    if (parent === undefined || isSelfPlacedParent(parent, getById)) {
+      return false;
+    }
+
+    const isHidden = (block: Block | undefined): boolean => block?.holder.classList.contains('hidden') === true;
+
+    const isAllHidden = run.every(isHidden);
+
+    return (isAllHidden && run[0].parentId === parent.id)
+      || ((isAllHidden ? !isHidden(parent) : !run.some(isHidden)) && !parent.contentIds.some(id => isHidden(getById(id))));
+  }
+
+  private wouldLoop(block: Block, parentId: string | null): boolean {
+    return parentId !== null && this.wouldFormCycle(block.id, parentId);
+  }
+
+  /**
+   * The index after the run's last subtree, or -1 when the run is not a row
+   * of siblings that hold all their descendants.
+   * @param run - the siblings, in flat order
+   * @param first - the index of the first one
+   */
+  private endOfRun(run: readonly Block[], first: number): number {
+    const blocks = this.repository.blocks;
+    const tree = { blocks, getById: (id: string) => this.repository.getBlockById(id) };
+    const cursor = { index: first };
+    const isRow = run.every(block => {
+      if (blocks[cursor.index] !== block || block.parentId !== run[0].parentId) {
+        return false;
+      }
+      cursor.index = subtreeEnd(tree, cursor.index);
+
+      return true;
+    });
+    // A descendant out of place would stay behind.
+    const holdsAll = (block: Block): boolean => {
+      const children = knownChildren(blocks, block.id);
+
+      return children !== null && [...children].every(child => {
+        const at = indexIn(blocks, child);
+
+        return at > first && at < cursor.index;
+      });
+    };
+
+    return isRow && blocks.slice(first, cursor.index).every(holdsAll) ? cursor.index : -1;
+  }
+
+  /**
+   * The blocks of the run whose holders must move themselves: a holder inside
+   * another one of them rides along. Null when a holder is missing from the
+   * slot its own parent has.
+   * @param run - the siblings
+   * @param members - the siblings and all their descendants, in flat order
+   */
+  private mountsOfRun(run: readonly Block[], members: readonly Block[]): Block[] | null {
+    const moving = new Set(members);
+    const holders = new Set<Element>(members.map(member => member.holder));
+    const mounts = members.filter(member => !isInsideAny(member.holder, holders));
+    const siblings = new Set(run);
+    // A block with no slot has its children beside it, in the slot it is in.
+    const isBesideParent = (block: Block): boolean => {
+      const parent = block.parentId === null ? undefined : this.repository.getBlockById(block.parentId);
+
+      return parent !== undefined && moving.has(parent)
+        && !parent.holder.contains(homeSlotElement(parent.id, id => this.repository.getBlockById(id)));
+    };
+
+    return mounts.every(block => siblings.has(block) || isBesideParent(block)) ? mounts : null;
+  }
+
+  /**
+   * Moves holders into one slot, in order. Only the last one looks for its place.
+   * @param mounts - the blocks, in flat order
+   * @param slot - the slot, or null for the working area
+   */
+  private mountInOrder(mounts: readonly Block[], slot: Element | null): void {
+    const last = mounts.at(-1);
+
+    if (last === undefined) {
+      return;
+    }
+
+    this.blocksStore?.mount(last, this.repository.getBlockIndex(last), slot);
+    mounts.slice(0, -1).reduceRight((after, block) => {
+      moveElementBefore(block.holder, after.holder);
+
+      return block;
+    }, last);
   }
 
   /**

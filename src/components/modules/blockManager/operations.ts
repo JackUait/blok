@@ -42,7 +42,8 @@ export class BlockOperations implements OperationsContext {
   public readonly factory: BlockFactory;
   public readonly hierarchy: BlockHierarchy;
   private _yjsSync!: BlockYjsSync; // Set via setter after initialization
-  private _parentWriter?: (block: Block, parentId: string | null) => void;
+  private _parentWriter?: OperationsContext['parentWriter'];
+  private _runParentWriter?: OperationsContext['runParentWriter'];
   public readonly blockDidMutated: BlockDidMutated;
 
   private readonly insertion: BlockInsertion;
@@ -121,16 +122,24 @@ export class BlockOperations implements OperationsContext {
   /**
    * Set the document-aware reparent (BlockManager.setBlockParent).
    * @param writer - reparent that also writes the shared document
+   * @param runWriter - the same for siblings next to each other
    */
-  public setParentWriter(writer: (block: Block, parentId: string | null) => void): void {
+  public setParentWriter(writer: OperationsContext['parentWriter'], runWriter?: OperationsContext['runParentWriter']): void {
     this._parentWriter = writer;
+    this._runParentWriter = runWriter;
   }
 
   /**
    * Document-aware reparent; memory-only until BlockManager sets one.
    */
-  public get parentWriter(): (block: Block, parentId: string | null) => void {
+  public get parentWriter(): OperationsContext['parentWriter'] {
     return this._parentWriter ?? ((block, parentId) => this.hierarchy.setBlockParent(block, parentId));
+  }
+
+  /** {@link parentWriter} for siblings. */
+  public get runParentWriter(): OperationsContext['runParentWriter'] {
+    return this._runParentWriter
+      ?? ((run, parentId) => this.hierarchy.inLeavingOrder(run, parentId).forEach(block => this.parentWriter(block, parentId)));
   }
 
   /**

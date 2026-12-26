@@ -1,3 +1,4 @@
+import { delayTogether } from './delay-together';
 import { prefersReducedMotion } from './reduced-motion';
 
 /**
@@ -12,6 +13,9 @@ export const FLASH_MS = 950;
 
 /** Reduced motion: no fades, just the plate for 750ms. */
 export const FLASH_REDUCED_MS = 750;
+
+const afterFlash = delayTogether(FLASH_MS);
+const afterReducedFlash = delayTogether(FLASH_REDUCED_MS);
 
 /**
  * Show the plate on a block holder for a moment.
@@ -28,5 +32,7 @@ export function flashBlock(holder: Element): void {
 
   target.setAttribute(FLASH_ATTR, '');
 
-  window.setTimeout(() => target.removeAttribute(FLASH_ATTR), prefersReducedMotion() ? FLASH_REDUCED_MS : FLASH_MS);
+  const later = prefersReducedMotion() ? afterReducedFlash : afterFlash;
+
+  later(() => target.removeAttribute(FLASH_ATTR));
 }

@@ -54,6 +54,8 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | Code the editor, the servers and MCP all need | `src/shared` |
 | Write an attribute or a style only when it changes | `src/components/utils/write-if-changed.ts` |
 | Run once for many calls in one task | `src/components/utils/once-per-task.ts` |
+| Whether blocks may move under a parent, one or many | `moveAllChecker` in `src/components/modules/api/block-placement.ts` |
+| A delay for each of many blocks that ends in one task | `src/components/utils/delay-together.ts` |
 | Work that can wait for an idle page, in small parts | `src/components/utils/slices.ts` |
 | Change a long list, or find its smallest or largest number | `src/shared/large-arrays.ts` |
 | Scroll while the pointer is held near an edge | `AutoScroll` in `src/components/modules/drag/utils/AutoScroll.ts`; where the band starts: `visibleBand` |

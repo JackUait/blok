@@ -1560,6 +1560,33 @@ export class BlockSelection extends Module {
   }
 
   /**
+   * {@link selectBlock} for several blocks, next to the ones already selected.
+   * @param blocks - the blocks to select
+   */
+  public selectBlocks(blocks: readonly Block[]): void {
+    if (blocks.length === 0) {
+      return;
+    }
+
+    this.selectBlock(blocks[0]);
+    selectOnly(blocks.filter(block => !block.selected), new Set(blocks));
+
+    if (blocks.length > 1) {
+      // The caret is gone by now, and there is none to come back to.
+      this.selection.save();
+    }
+  }
+
+  /**
+   * {@link unselectBlock} for several blocks. The others stay as they are.
+   * @param blocks - the blocks to unselect
+   */
+  public unselectBlocks(blocks: readonly Block[]): void {
+    selectOnly(blocks.filter(block => block.selected), new Set());
+    this.clearCache();
+  }
+
+  /**
    * Clear anyBlockSelected cache
    */
   public clearCache(): void {

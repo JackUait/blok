@@ -12,6 +12,7 @@ import type { API, BlockAPI } from '../../../../../types';
 import en from '../../../../../src/components/i18n/locales/en.json';
 import ru from '../../../../../src/components/i18n/locales/ru.json';
 import { createMemoryViewState } from '../../../../helpers/view-state';
+import { selectMany } from '../../../helpers/select-many';
 
 const translations: Record<string, string> = en;
 const settingsInstances: BlockSettings[] = [];
@@ -62,7 +63,7 @@ const createSettings = (data: Partial<HeaderData> = {}, locale: 'en' | 'ru' = 'e
 
   settings.state = {
     ReadOnly: { isEnabled: false, isControlsHidden: false },
-    BlockSelection: { selectedBlocks: [], selectBlock: vi.fn(), clearCache: vi.fn(), unselectBlock: vi.fn() },
+    BlockSelection: { selectedBlocks: [], selectBlock: vi.fn(), ...selectMany, clearCache: vi.fn(), unselectBlock: vi.fn() },
     BlockManager: { currentBlock: block, convert },
     CrossBlockSelection: { isCrossBlockSelectionStarted: false },
     Tools: { blockTools: new Map([['header', tool]]) },

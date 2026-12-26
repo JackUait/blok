@@ -14,6 +14,7 @@ import { DATA_ATTR } from '../../constants/data-attributes';
 import { logLabeled } from '../../utils';
 import { indexIn, orderStamp } from '../../utils/block-structure';
 import { acceptsChildren, isChildToolAllowed } from '../../utils/child-tools';
+import { delayTogether } from '../../utils/delay-together';
 import { moveElementAfter, moveElementBefore } from '../../utils/html';
 import { longestRun } from '../../utils/longest-run';
 import { composeOldShapeData, holdsWordsOfOthers } from '../../utils/old-shape';
@@ -799,7 +800,9 @@ export class BlockYjsSync {
    * weaker because it does not DROP the write — the value still reaches the
    * document, it just does not become an undo step.
    */
-  private readonly settlingBlocks = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly settlingBlocks = new Map<string, () => void>();
+
+  private readonly afterSettling = delayTogether(modificationsObserverBatchTimeout);
 
   /**
    * Whether a write-back for `block` right now belongs to the editor's own
@@ -836,16 +839,8 @@ export class BlockYjsSync {
    * @param blockId - id of the block being materialised
    */
   private markMaterializing(blockId: string): void {
-    const open = this.settlingBlocks.get(blockId);
-
-    if (open !== undefined) {
-      clearTimeout(open);
-    }
-
-    this.settlingBlocks.set(
-      blockId,
-      setTimeout(() => this.settleMaterialization(blockId), modificationsObserverBatchTimeout)
-    );
+    this.settlingBlocks.get(blockId)?.();
+    this.settlingBlocks.set(blockId, this.afterSettling(() => this.settleMaterialization(blockId)));
   }
 
   /**
@@ -863,13 +858,13 @@ export class BlockYjsSync {
    * @param blockId - id of the block that has settled
    */
   public settleMaterialization(blockId: string): void {
-    const timer = this.settlingBlocks.get(blockId);
+    const cancel = this.settlingBlocks.get(blockId);
 
-    if (timer === undefined) {
+    if (cancel === undefined) {
       return;
     }
 
-    clearTimeout(timer);
+    cancel();
     this.settlingBlocks.delete(blockId);
 
     if (this.settlingBlocks.size === 0) {
@@ -1121,7 +1116,7 @@ export class BlockYjsSync {
 
     // Drop the settling timers WITHOUT sealing: a torn-down editor must not
     // reach back into the Yjs manager it no longer owns.
-    this.settlingBlocks.forEach((timer) => clearTimeout(timer));
+    this.settlingBlocks.forEach((cancel) => cancel());
     this.settlingBlocks.clear();
   }
 

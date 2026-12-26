@@ -19,6 +19,7 @@ import type { BlokEventMap } from '../../../../../src/components/events';
 import type { BlokModules } from '../../../../../src/types-internal/blok-modules';
 import type { API, BlockToolConstructable } from '../../../../../types';
 import en from '../../../../../src/components/i18n/locales/en.json';
+import { selectMany } from '../../../helpers/select-many';
 
 const messages: Record<string, string> = en;
 const settingsInstances: BlockSettings[] = [];
@@ -100,6 +101,7 @@ const buildSettings = () => {
       isControlsHidden: false },
     BlockSelection: { selectedBlocks: [],
       selectBlock: vi.fn(),
+      ...selectMany,
       clearCache: vi.fn(),
       unselectBlock: vi.fn() },
     BlockManager: { currentBlock: block,

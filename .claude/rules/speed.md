@@ -40,7 +40,8 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - `blocks-between.ts`: blocks at a height. For anything that follows the pointer.
 - `window/height-list.ts`: heights and places of rows, a million at the cost of a few. `blocks-between.ts` guesses with it. The page window must use it next.
 - `page-selection.ts`: read or hold the browser selection without a layout.
-- `selected-blocks.ts`: change which blocks are selected.
+- `selected-blocks.ts`: change which blocks are selected. `BlockSelection.selectBlocks` and `unselectBlocks` for a list of them, never `selectBlock` in a loop.
+- `delay-together.ts`: a delay for each of many blocks that ends in one task.
 - `slices.ts`: work that can wait. `whenIdle` runs it in parts of 5 ms while the page is idle. Give a longest wait only to short steps: they then run on a busy page too, in parts of 2 ms; `setupSlicesOf(editor)` holds what one editor must have done when its `isReady` resolves, and `finishInParts` waits for it without a long task. `requestIdleCallback` itself is banned by `idle-work-law.test.ts`. The sliced load, save and find must use it too.
 - `drag/utils/AutoScroll.ts`: scroll while the pointer is held near an edge, one step a frame. For every drag and selection.
 - `size-watch.ts`: learn that something you measured has a new size. For any kept measurement.
@@ -56,6 +57,7 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - Never read layout between writes. Read every size first, then write. `getSelection()` also forces layout while nothing is selected: use `pageSelection()`.
 - Never call `indexOf`, `filter` or `find` over all blocks once per block. Use `indexIn`, `childrenIn`, `knownChildren` and `nearestChildBefore` from `src/components/utils/block-structure.ts`, or build one `Map` before the loop.
 - Never read a block's `contentIds` or the root order straight from the shared document on a write path. Use `OrderMirror`, and write order arrays only through it.
+- Never start a timer per block. Each ends in a task of its own, and what watches the page then works once per block. Use `delayTogether` (`delay-together.ts`). Law: `block-timer-law.test.ts`.
 - Never add a listener per block that does work for every change. Check cheaply, then do the work once per task (`oncePerTask`).
 - Work done per mouse move must only look near the pointer or between the two ends of a selection. Remember what does not change during the gesture; `structureStamp` says when a block moved. To find blocks at a height, use `blocksBetween`: never measure every holder.
 - In a move handler, ask the browser what is under the pointer and measure first, then write. A mark, line or ghost moved before that makes the next read lay the page out again.

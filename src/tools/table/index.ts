@@ -65,6 +65,7 @@ import { ownPastedCells, ownPastedRows } from './table-cell-paste';
 import { registerAdditionalRestrictedTools } from './table-restrictions';
 import { TableFullscreen } from './table-fullscreen';
 import { watchTableBleed } from './table-bleed';
+import { registerTableProperties } from './table-properties';
 import { watchTableTint } from './table-selection-tint';
 import { TableSubsystems } from './table-subsystems';
 import type { TableHost } from './table-subsystems';
@@ -100,6 +101,11 @@ const WRAPPER_EDIT_CLASSES = [
 export class Table implements BlockTool {
   public static get 'blok.runtimePartsOwner'(): string {
     return 'table';
+  }
+
+  /** Core calls this before the first block exists. */
+  public static prepare(): void {
+    registerTableProperties();
   }
 
   public static get describe(): typeof describeTable {

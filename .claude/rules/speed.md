@@ -41,6 +41,7 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - `drag/utils/AutoScroll.ts`: scroll while the pointer is held near an edge, one step a frame. For every drag and selection.
 - `size-watch.ts`: learn that something you measured has a new size. For any kept measurement.
 - `match-set.ts`: the elements that match a selector, kept from the reported changes. For an observer that would scan the page after every change.
+- `write-if-changed.ts`: write an attribute or a style only when its value changes. The browser restyles for an equal write too. For anything that writes on every frame or every change.
 - `near-viewport.ts`: start something when it comes near the screen. For every picture, player and preview.
 - `src/shared/large-arrays.ts`: append, insert, replace, smallest, largest. For any list that grows with the document: `push(...items)` throws past about 100,000 items.
 - `events/ChangeBatch.ts`: redraw once for many changes. `asChangeBatch` around the writes, the event in what redraws.

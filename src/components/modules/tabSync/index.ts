@@ -42,7 +42,7 @@ export const TAKEOVER_SETTLE_WAIT_MS = 10_000;
 
 const SAVE_POLL_MS = 50;
 
-interface StartContext { loadedFromPersistence: boolean; isEmpty: boolean }
+interface StartContext { loadedFromPersistence: boolean; isEmpty: boolean; edited?: boolean }
 
 /** One live connection to the other tabs of this document. */
 interface Session { key: string; channel: TabChannel; lock: LeaderLock; recordId: string }
@@ -224,6 +224,9 @@ export class TabSync extends Module {
     if (this.session !== null || this.destroyed || !this.isAllowed()) {
       return;
     }
+
+    // Made before this tab listened, so subscribeOutbound() never sees it.
+    this.editedSinceStart ||= context.edited === true;
 
     try {
       const key = this.resolveKey(context);

@@ -51,6 +51,7 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | Type guards | `src/components/utils/type-guards.ts`, `src/shared/type-guards.ts` |
 | Clean HTML or an address | `src/components/utils/sanitizer.ts`, `src/shared/sanitize-url.ts` |
 | Code the editor, the servers and MCP all need | `src/shared` |
+| Write an attribute or a style only when it changes | `src/components/utils/write-if-changed.ts` |
 | Run once for many calls in one task | `src/components/utils/once-per-task.ts` |
 | Work that can wait for an idle page, in small parts | `src/components/utils/slices.ts` |
 | Change a long list, or find its smallest or largest number | `src/shared/large-arrays.ts` |

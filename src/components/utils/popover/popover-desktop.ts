@@ -3086,7 +3086,7 @@ export class PopoverDesktop extends PopoverAbstract {
 
     // Filtering changes the list height, hence whether/where the thumb sits.
     if (menuChanged && isOpen) {
-      this.updateScrollbar();
+      this.scrollThumb?.updateBeforePaint();
       this.readOpenSize();
     }
 

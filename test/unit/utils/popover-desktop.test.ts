@@ -224,7 +224,7 @@ type PopoverDesktopInternal = PopoverDesktop & {
   };
   nestedPopover: PopoverDesktop | null | undefined;
   nestedPopoverTriggerItem: PopoverItemDefault | null;
-  updateScrollbar: () => void;
+  scrollThumb: { update: () => void };
 };
 
 /**
@@ -426,7 +426,7 @@ describe('PopoverDesktop', () => {
       const instance = popover as unknown as PopoverDesktopInternal;
 
       stubScrollMetrics(instance.nodes.items, { clientHeight: 200, scrollHeight: 120, scrollTop: 0 });
-      instance.updateScrollbar();
+      instance.scrollThumb.update();
 
       expect(instance.nodes.scrollbarThumb.hidden).toBe(true);
     });
@@ -437,7 +437,7 @@ describe('PopoverDesktop', () => {
 
       // Half the content is visible → thumb is half the viewport height.
       stubScrollMetrics(instance.nodes.items, { clientHeight: 200, scrollHeight: 400, scrollTop: 0 });
-      instance.updateScrollbar();
+      instance.scrollThumb.update();
 
       expect(instance.nodes.scrollbarThumb.hidden).toBe(false);
       expect(instance.nodes.scrollbarThumb.style.height).toBe('100px');
@@ -450,7 +450,7 @@ describe('PopoverDesktop', () => {
       // viewport 200, content 400 → thumb 100 tall, travel = 200 - 100 = 100.
       // items sits 40px below the container top; scrolled fully → translateY 140px.
       stubScrollMetrics(instance.nodes.items, { clientHeight: 200, scrollHeight: 400, scrollTop: 200, offsetTop: 40 });
-      instance.updateScrollbar();
+      instance.scrollThumb.update();
 
       expect(instance.nodes.scrollbarThumb.style.transform).toBe('translateY(140px)');
     });
@@ -473,7 +473,7 @@ describe('PopoverDesktop', () => {
         roundCard(instance, 200);
         // The list fills the card: the track is 200 - 12 - 12 = 176, half of it is the thumb.
         stubScrollMetrics(instance.nodes.items, { clientHeight: 200, scrollHeight: 400, scrollTop: 0 });
-        instance.updateScrollbar();
+        instance.scrollThumb.update();
 
         expect(instance.nodes.scrollbarThumb.style.transform).toBe('translateY(12px)');
         expect(instance.nodes.scrollbarThumb.style.height).toBe('88px');
@@ -485,7 +485,7 @@ describe('PopoverDesktop', () => {
 
         roundCard(instance, 200);
         stubScrollMetrics(instance.nodes.items, { clientHeight: 200, scrollHeight: 400, scrollTop: 200 });
-        instance.updateScrollbar();
+        instance.scrollThumb.update();
 
         // Thumb bottom = 100 + 88 = 188 = 200 - 12.
         expect(instance.nodes.scrollbarThumb.style.height).toBe('88px');
@@ -499,7 +499,7 @@ describe('PopoverDesktop', () => {
         roundCard(instance, 260);
         // 40px of field above the list, 20px of footer under it.
         stubScrollMetrics(instance.nodes.items, { clientHeight: 200, scrollHeight: 400, scrollTop: 200, offsetTop: 40 });
-        instance.updateScrollbar();
+        instance.scrollThumb.update();
 
         expect(instance.nodes.scrollbarThumb.style.height).toBe('100px');
         expect(instance.nodes.scrollbarThumb.style.transform).toBe('translateY(140px)');
@@ -512,7 +512,7 @@ describe('PopoverDesktop', () => {
         roundCard(instance, 208);
         // 4px of padding above and under the list: 8px of each corner is left to clear.
         stubScrollMetrics(instance.nodes.items, { clientHeight: 200, scrollHeight: 400, scrollTop: 0, offsetTop: 4 });
-        instance.updateScrollbar();
+        instance.scrollThumb.update();
 
         expect(instance.nodes.scrollbarThumb.style.transform).toBe('translateY(12px)');
         expect(instance.nodes.scrollbarThumb.style.height).toBe('92px');
@@ -532,7 +532,7 @@ describe('PopoverDesktop', () => {
       // The list itself does not overflow; the scroller inside it does.
       stubScrollMetrics(instance.nodes.items, { clientHeight: 300, scrollHeight: 300, scrollTop: 0, offsetTop: 8 });
       stubScrollMetrics(scroller, { clientHeight: 200, scrollHeight: 400, scrollTop: 200, offsetTop: 40 });
-      instance.updateScrollbar();
+      instance.scrollThumb.update();
 
       // Thumb 100 tall at the end of its 100px travel, under the 8px + 40px above the scroller.
       expect(instance.nodes.scrollbarThumb.hidden).toBe(false);
@@ -550,7 +550,7 @@ describe('PopoverDesktop', () => {
       instance.nodes.items.append(scroller);
       stubScrollMetrics(instance.nodes.items, { clientHeight: 300, scrollHeight: 300, scrollTop: 0 });
       stubScrollMetrics(scroller, metrics);
-      instance.updateScrollbar();
+      instance.scrollThumb.update();
 
       expect(instance.nodes.scrollbarThumb.style.transform).toBe('translateY(0px)');
 
@@ -571,7 +571,7 @@ describe('PopoverDesktop', () => {
       instance.nodes.items.append(scroller);
       stubScrollMetrics(instance.nodes.items, { clientHeight: 200, scrollHeight: 400, scrollTop: 0 });
       stubScrollMetrics(scroller, { clientHeight: 0, scrollHeight: 0, scrollTop: 0 });
-      instance.updateScrollbar();
+      instance.scrollThumb.update();
 
       expect(instance.nodes.scrollbarThumb.hidden).toBe(false);
       expect(instance.nodes.scrollbarThumb.style.height).toBe('100px');

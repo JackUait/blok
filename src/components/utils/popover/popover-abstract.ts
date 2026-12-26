@@ -148,6 +148,7 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
         host: this.nodes.popoverContainer,
         scroller: this.nodes.items,
         find: () => this.scroller,
+        shown: () => this.nodes.popover.hasAttribute(DATA_ATTR.popoverOpened),
         thumb: this.nodes.scrollbarThumb,
       });
     }
@@ -302,9 +303,7 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
       this.search.focus();
     }
 
-    // Measure again next frame, once the items container reports its real height.
-    this.updateScrollbar();
-    requestAnimationFrame(() => this.updateScrollbar());
+    this.scrollThumb?.updateBeforePaint();
 
     // Lock before register(): it hides the sibling menu, and that unlock must
     // not drop the shared count to zero mid-handoff.
@@ -758,7 +757,7 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
     }
 
     this.nodes.items.scrollTop = 0;
-    this.updateScrollbar();
+    this.scrollThumb?.updateBeforePaint();
   }
 
   /**
@@ -1180,15 +1179,7 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
   }
 
   /** Draws and drags the custom scrollbar thumb; null until the nodes exist. */
-  private scrollThumb: ScrollThumb | null = null;
-
-  /**
-   * Sizes and positions the custom scrollbar thumb from the items' scroll
-   * metrics. Hidden entirely when the content does not overflow.
-   */
-  protected updateScrollbar(): void {
-    this.scrollThumb?.update();
-  }
+  protected scrollThumb: ScrollThumb | null = null;
 
   /**
    * The element that scrolls. An item may declare a scroll area of its own
@@ -1374,7 +1365,7 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
       : undefined;
 
     // Custom, engine-independent scrollbar thumb. Lives in the (non-scrolling)
-    // container, not inside the scrolling `items`, and is positioned in JS from the items' scroll metrics (updateScrollbar).
+    // container, not inside the scrolling `items`, and is positioned in JS from the items' scroll metrics (utils/scroll-thumb.ts).
     // Hidden until the list overflows.
     const scrollbarThumb = document.createElement('div');
 

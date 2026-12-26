@@ -102,6 +102,22 @@ describe('live inline page references', () => {
     expect(anchors().map(anchor => anchor.textContent)).toEqual(['Страница', 'Страница']);
   });
 
+  it('does not search the whole page after a change when a reference is there', async () => {
+    await createEditor({ resolve: () => ({ title: 'Page' }) }).isReady;
+    await settleFrame();
+    const wrapper = holder?.querySelector('[data-blok-editor]');
+    const scans = vi.spyOn(Element.prototype, 'querySelectorAll');
+
+    anchors()[0].parentElement?.append(document.createElement('br'));
+    const own = scans.mock.calls.length;
+
+    await settle();
+    const pageScans = scans.mock.calls.slice(own).filter(([selector], call) => scans.mock.contexts[own + call] === wrapper && selector === `a[${PAGE_ID_ATTR}]`);
+
+    expect(wrapper).not.toBeNull();
+    expect(pageScans).toEqual([]);
+  });
+
   it('calls a host resolve method with its receiver', async () => {
     const page = {
       title: 'Bound page',

@@ -37,6 +37,9 @@ public sealed class HeldDocumentTests : IClassFixture<BundleFixture>, IDisposabl
 
     internal List<string> Named { get; } = [];
 
+    /// <summary>Calls that carry the blocks of a document without naming it.</summary>
+    internal List<string> Unnamed { get; } = [];
+
     /// <summary>Names every document so that no engine holds it.</summary>
     internal bool Forgets { get; init; }
 
@@ -51,6 +54,10 @@ public sealed class HeldDocumentTests : IClassFixture<BundleFixture>, IDisposabl
         {
           return ValueTask.FromResult("{\"documentNotKept\":true}");
         }
+      }
+      else if (operation != "mcpExecuteAnswer" && inputJson.Contains("\"blocks\":[{", StringComparison.Ordinal))
+      {
+        Unnamed.Add(operation);
       }
 
       return Real.InvokeAsync(operation, inputJson, timeout, cancellationToken);
@@ -191,6 +198,14 @@ public sealed class HeldDocumentTests : IClassFixture<BundleFixture>, IDisposabl
     // The engine kept what the write made, which is what the room holds.
     Assert.Equal(["mcpRead"], runtime.Whole);
     Assert.Equal(["mcpRead", "agentExecute", "mcpRead"], runtime.Named);
+
+    // It also keeps what each undo and redo left.
+    Assert.Contains("\"ok\":true", await RunAsync(session, History("undo")), StringComparison.Ordinal);
+    Assert.DoesNotContain("more one", await ReadAsync(session), StringComparison.Ordinal);
+    Assert.Contains("\"ok\":true", await RunAsync(session, History("redo")), StringComparison.Ordinal);
+    Assert.Contains("more one", await ReadAsync(session), StringComparison.Ordinal);
+    Assert.Equal(["mcpRead"], runtime.Whole);
+    Assert.Empty(runtime.Unnamed);
 
     await room.Loop.RunAsync(() => room.WriteLocal(new object(), _ => YDocConverter.ApplyOps(room.Doc, [new CollabEditOp.Insert("p", Paragraph("from a person"), null, null)])));
     Assert.Contains("from a person", await ReadAsync(session), StringComparison.Ordinal);

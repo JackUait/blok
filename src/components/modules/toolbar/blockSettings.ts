@@ -33,7 +33,7 @@ import { prepareImportString } from '../blockManager/block-mutation';
 import { isBlockReadOnly } from '../../utils/read-only-blocks';
 import { deleteWithTrashToast, showTrashToast } from '../../utils/trash-toast';
 import { askBeforeDelete } from '../../utils/delete-confirm';
-import { moveAllChecker, type BlockTree } from '../api/block-placement';
+import { moveAllChecker, resolvePlacement, type BlockTree } from '../api/block-placement';
 import { PagePicker } from '../../../tools/page/page-picker';
 import { pageToolFor, turnIntoPage } from '../../../tools/page/turn-into-page';
 import { filterMoveTargets, hasMoveTarget, listMoveTargets } from './move-to';
@@ -1275,7 +1275,6 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     rules: { moveCheckFor: (roots: readonly Block[]) => (rowId: string) => boolean; isReadOnly: (block: Block) => boolean }
   ): void {
     const { BlockManager, BlockSelection } = this.Blok;
-    const blocks = this.Blok.API.methods.blocks;
     const row = BlockManager.getBlockById(rowId);
     const roots = rootIds.map((id) => BlockManager.getBlockById(id)).filter((block): block is Block => block !== undefined);
 
@@ -1284,12 +1283,12 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     }
 
     BlockSelection.clearSelection();
-    // A move group, not blocks.transact: transact records the moves as tracked
+    // A move group (moveAllTo opens it), not blocks.transact: transact records the moves as tracked
     // writes, and undo refuses to reverse those on a block another client wrote,
     // which is every block of a reopened document.
-    this.Blok.YjsManager.transactMoves(() => {
-      roots.forEach((root) => blocks.moveTo(root.id, { parentId: rowId, position: 'end' }));
-    });
+    const { afterId } = resolvePlacement({ blocks: BlockManager.blocks, getBlockById: (id) => BlockManager.getBlockById(id) }, rowId, 'end');
+
+    BlockManager.moveAllTo(roots, { parentId: rowId, afterId });
   }
 
   /**

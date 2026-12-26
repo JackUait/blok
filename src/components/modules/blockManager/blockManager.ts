@@ -35,6 +35,7 @@ import type { TreePlacement } from '../../utils/tree-order';
 import { lastChildBefore } from '../api/block-placement';
 import { getBlockNestingDepth } from '../drag/utils/depthUtils';
 import { isInsideTableCell } from '../../../tools/table/table-restrictions';
+import { resolveHomeSlot } from '../../utils/home-slot';
 import { SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
 import { Dom as $ } from '../../dom';
 
@@ -2054,6 +2055,57 @@ export class BlockManager extends Module {
   }
 
   /**
+   * Whether {@link reparentRunFromHistoryReplay} can put these blocks at
+   * `placement` in one write. Not into, out of or inside a table: it places
+   * its cells itself.
+   * @param ids - the blocks
+   * @param placement - where the first one goes
+   */
+  public canReplayRun(ids: readonly string[], placement: TreePlacement): boolean {
+    const { parentId, afterId } = placement;
+    const blocks = ids.map((id) => this.repository.getBlockById(id));
+    const hasOwnHome = (id: string | null): boolean => {
+      const home = resolveHomeSlot(id, (blockId) => this.repository.getBlockById(blockId));
+
+      return home.kind === 'root' || (home.kind === 'slot' && home.slot.closest('[data-blok-table-cell-blocks]') === null);
+    };
+
+    return (parentId === null || this.repository.getBlockById(parentId) !== undefined)
+      && (afterId === null || this.repository.getBlockById(afterId)?.parentId === parentId)
+      && blocks.every((block) => block !== undefined && !isInsideTableCell(block) && this.hierarchy.mayMountHolder(block, parentId))
+      && [ parentId, ...new Set(blocks.map((block) => block?.parentId ?? null)) ].every(hasOwnHome);
+  }
+
+  /**
+   * {@link reparentFromHistoryReplay} for blocks that go one after another.
+   * The caller asked {@link canReplayRun}.
+   * @param ids - the blocks, in their new order
+   * @param placement - where the first one goes
+   * @param origin - undo tells the last block first, as its moves replay
+   */
+  public reparentRunFromHistoryReplay(ids: readonly string[], placement: TreePlacement, origin: 'move-undo' | 'move-redo'): void {
+    const run = ids.map((id) => this.repository.getBlockById(id)).filter((block): block is Block => block !== undefined);
+    const oldParentIds = new Map(run.map((block) => [ block, block.parentId ]));
+    const told = origin === 'move-undo' ? [ ...run ].reverse() : run;
+    const syncVisibility = this.hierarchy.visibilitySyncFor(run, placement.parentId);
+
+    // Same window as reparentFromHistoryReplay.
+    this.yjsSync.withAtomicOperation(() => {
+      this.hierarchy.placeBlocks(run, placement);
+
+      told.forEach((block) => {
+        syncVisibility(block, oldParentIds.get(block) ?? null);
+
+        const index = this.repository.getBlockIndex(block);
+
+        block.call(BlockToolAPI.MOVED, { fromIndex: index, toIndex: index, structural: true });
+        this.hierarchy.reindentSubtree(block);
+      });
+      this.hierarchy.announceChildPlaced(placement.parentId);
+    }, { extendThroughRAF: true });
+  }
+
+  /**
    * Updates the visual indentation of a block based on its depth in the hierarchy.
    * @param block - the block to update indentation for
    */
@@ -2156,6 +2208,24 @@ export class BlockManager extends Module {
    */
   public moveTo(block: Block, placement: TreePlacement): void {
     this.moveCellBlock(block, () => this.operations.moveTo(block, placement, this.blocksStore));
+  }
+
+  /**
+   * {@link moveTo} for several blocks, one after another, as one undo step:
+   * one write of the page and of the document for all of them.
+   * @param roots - the blocks to move, in document order, none inside another
+   * @param placement - their new parent and the first one's previous sibling
+   */
+  public moveAllTo(roots: readonly Block[], placement: TreePlacement): void {
+    const isTogether = roots.every((root) => root.parentId !== placement.parentId && root.id !== placement.afterId);
+
+    this.Blok.YjsManager.transactMoves(() => {
+      if (isTogether) {
+        this.operations.moveAllTo(roots, placement, this.blocksStore);
+      } else {
+        roots.forEach((root, at) => this.moveTo(root, { parentId: placement.parentId, afterId: at === 0 ? placement.afterId : roots[at - 1].id }));
+      }
+    });
   }
 
   private moveCellBlock(block: Block | undefined, move: () => void): void {
@@ -2787,7 +2857,7 @@ export class BlockManager extends Module {
     block: Block,
     detailData: Record<string, unknown>
   ): { parentId?: string | null; previousSiblingId?: string | null; oldParentId?: string | null } {
-    // A move of many blocks brings its sibling: the search below would walk past all of them.
+    // A move of many blocks brings its sibling: the search below would walk past all that landed.
     if ((mutationType !== BlockAddedMutationType && mutationType !== BlockMovedMutationType) || 'previousSiblingId' in detailData) {
       return {};
     }

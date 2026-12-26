@@ -10,16 +10,16 @@ import { CHILD_SLOT_SELECTOR, SELF_PLACING_PARENTS } from '../../../tools/nested
 import { indexIn, knownChildren, noteParentWrite, structureStamp } from '../../utils/block-structure';
 import { listWithout } from '../../utils/child-list';
 import { homeSlotElement, resolveHomeSlot } from '../../utils/home-slot';
+import { moveElementBefore } from '../../utils/html';
 import { findOwn, isInsideAny } from '../../utils/own-element';
 import { childrenInTreeOrder, dfsOrder, flatIndexForPlacement, isRunInPlace, placementImpliedByFlat, subtreeEnd } from '../../utils/tree-order';
 import type { TreePlacement } from '../../utils/tree-order';
 import { setAttributeIfChanged, setStyleIfChanged } from '../../utils/write-if-changed';
 import type { Blocks } from '../../blocks';
 
-import { hideUnderCollapsedParent, isCollapsedContainer, isHiddenByCollapsedParent, isSelfPlacedParent, slotlessRun } from './new-block-placement';
+import { hideUnderCollapsedParent, isCollapsedContainer, isSelfPlacedParent, slotlessRun, visibilityBeside, visibilityForRun, type ParentVisibility } from './new-block-placement';
 import type { BlockRepository } from './repository';
 import { REPARENT_IN_PLACE } from '../../utils/index-move-neighbours';
-import { moveElementBefore } from '../../utils/html';
 
 /**
  * Inline channel for a block's indentation multiplier. main.css renders the
@@ -85,11 +85,13 @@ const onlyPlaceOf = (ids: readonly string[], id: string, stamp: number | null): 
   return ids.lastIndexOf(id) === first ? first : -1;
 };
 
-/** Whether `ids` names `id` once, right after `afterId` (null = first). */
-const isListedAfter = (ids: readonly string[], id: string, afterId: string | null, stamp: number | null): boolean => {
-  const at = onlyPlaceOf(ids, id, stamp);
+/** Whether `ids` names each of `run` once, in a row, right after `afterId` (null = first). */
+const isListedAfter = (ids: readonly string[], run: readonly string[], afterId: string | null, stamp: number | null): boolean => {
+  const at = onlyPlaceOf(ids, run[0], stamp);
 
-  return at !== -1 && (at === 0 ? afterId === null : ids[at - 1] === afterId);
+  return at !== -1 && (at === 0 ? afterId === null : ids[at - 1] === afterId)
+    && run.every((id, step) => ids[at + step] === id)
+    && (run.length === 1 || new Set(ids).size === ids.length);
 };
 
 /**
@@ -229,7 +231,7 @@ export class BlockHierarchy {
    * flat contiguity: callers run on arrays whose runs may be broken.
    * @param block - the subtree root
    */
-  private subtreeOf(block: Block): Block[] {
+  public subtreeOf(block: Block): Block[] {
     if (this.subtreeMemo?.block === block) {
       return this.subtreeMemo.members;
     }
@@ -1107,12 +1109,15 @@ export class BlockHierarchy {
    * has its new parent.
    * @param block - the block, already placed
    * @param oldParentId - its parent before the move
+   * @param visibility - what the new parent shows, when the caller has read it
    */
-  public syncVisibilityWithParent(block: Block, oldParentId: string | null): void {
+  public syncVisibilityWithParent(block: Block, oldParentId: string | null, visibility?: ParentVisibility): void {
     const newParentId = block.parentId;
     const newParent = newParentId !== null ? this.repository.getBlockById(newParentId) : undefined;
 
-    hideUnderCollapsedParent(block, id => this.repository.getBlockById(id));
+    const getBlock = (id: string): Block | undefined => this.repository.getBlockById(id);
+
+    hideUnderCollapsedParent(block, getBlock, visibility);
 
     // Only a block with the flag has anything to drop, so only it pays for
     // the sibling walk: a table row adds a visible child per cell.
@@ -1128,16 +1133,32 @@ export class BlockHierarchy {
     const hiddenByNewParent = newParent !== undefined && (
       (newParent.holder.classList.contains('hidden') && !newParent.holder.contains(block.holder))
       || findOwn(newParent.holder, '[data-blok-toggle-open="false"]') !== null
-      || newParent.contentIds.some(id => {
-        const sibling = id === block.id ? undefined : this.repository.getBlockById(id);
-
-        return sibling !== undefined && isHiddenByCollapsedParent(sibling);
-      })
+      || (visibility ?? visibilityBeside(block, newParent, getBlock)).hidOne()
     );
 
     if (!hiddenByNewParent) {
-      slotlessRun(block, id => this.repository.getBlockById(id)).forEach(shown => shown.holder.classList.remove('hidden'));
+      slotlessRun(block, getBlock).forEach(shown => shown.holder.classList.remove('hidden'));
     }
+  }
+
+  /**
+   * {@link syncVisibilityWithParent} for blocks that joined one parent, called
+   * for each in order. Reads the parent once, not once per block.
+   * @param run - the blocks that join
+   * @param parentId - their new parent, or null for the root
+   */
+  public visibilitySyncFor(run: readonly Block[], parentId: string | null): (block: Block, oldParentId: string | null) => void {
+    const read: { visibility: ReturnType<typeof visibilityForRun> | null } = { visibility: null };
+
+    return (block, oldParentId) => {
+      const parent = parentId === null ? undefined : this.repository.getBlockById(parentId);
+
+      if (run.length > 1 && parent !== undefined) {
+        read.visibility ??= visibilityForRun(run, parent, id => this.repository.getBlockById(id));
+      }
+      this.syncVisibilityWithParent(block, oldParentId, read.visibility ?? undefined);
+      read.visibility?.joined(block);
+    };
   }
 
   /**
@@ -1186,6 +1207,18 @@ export class BlockHierarchy {
    * @param options.reindent - whether to re-indent after mounting (default true)
    */
   public placeBlock(block: Block, placement: TreePlacement, options: { dom?: boolean; reindent?: boolean } = {}): void {
+    this.placeBlocks([ block ], placement, options);
+  }
+
+  /**
+   * {@link placeBlock} for blocks that go one after another: the first after
+   * `placement.afterId`, each next one after the one before it. One write per
+   * child list, one to the flat array, and each holder moves once.
+   * @param run - the blocks in their new order, none inside another
+   * @param placement - where the first one goes
+   * @param options - see {@link placeBlock}
+   */
+  public placeBlocks(run: readonly Block[], placement: TreePlacement, options: { dom?: boolean; reindent?: boolean } = {}): void {
     const withDom = options.dom !== false;
     const store = this.blocksStore;
 
@@ -1195,26 +1228,32 @@ export class BlockHierarchy {
 
     const blocks = this.repository.blocks;
     const { parentId, afterId } = placement;
+    const ids = new Set(run.map(block => block.id));
 
-    const index = indexIn(blocks, block);
+    run.forEach(block => {
+      if (indexIn(blocks, block) === -1) {
+        throw new Error(`BlockHierarchy.placeBlock: block "${block.id}" is not in the store`);
+      }
+      if (parentId !== null && this.wouldFormCycle(block.id, parentId)) {
+        throw new Error(`BlockHierarchy.placeBlock: placing ${block.id} under ${parentId} would form a cycle`);
+      }
+    });
 
-    if (index === -1) {
-      throw new Error(`BlockHierarchy.placeBlock: block "${block.id}" is not in the store`);
-    }
-
-    if (parentId !== null && this.wouldFormCycle(block.id, parentId)) {
-      throw new Error(`BlockHierarchy.placeBlock: placing ${block.id} under ${parentId} would form a cycle`);
-    }
-
-    if (afterId === block.id) {
-      throw new Error(`BlockHierarchy.placeBlock: block "${block.id}" cannot follow itself`);
+    if (afterId !== null && ids.has(afterId)) {
+      throw new Error(`BlockHierarchy.placeBlock: block "${afterId}" cannot follow itself`);
     }
 
     const getBlock = (id: string): Block | undefined => this.repository.getBlockById(id);
     // Tree order, not flat order: a caller may have moved the block alone past
     // its own children (a drag of a selected list item), and splicing the run
     // in flat order would put a child before its parent.
-    const moving = dfsOrder({ blocks: this.subtreeOf(block), getById: getBlock });
+    const moving = run.flatMap(block => dfsOrder({ blocks: this.subtreeOf(block), getById: getBlock }));
+    const index = run.length === 0 ? -1 : indexIn(blocks, run[0]);
+
+    if (index === -1) {
+      return;
+    }
+
     const isRun = moving.every((member, at) => blocks[index + at] === member);
     const tree = { blocks, getById: getBlock };
     // Tab, a new table cell, a copied child: the array already has it there.
@@ -1224,33 +1263,16 @@ export class BlockHierarchy {
 
     // Corrupted DOM: mounting would throw mid-move, after the model writes.
     if (withDom && newHome.kind === 'slot' && moving.some(member => member.holder.contains(newHome.slot))) {
-      throw new Error(`BlockHierarchy.placeBlock: placing ${block.id} under ${String(parentId)} would mount it inside its own holder`);
+      throw new Error(`BlockHierarchy.placeBlock: placing ${run[0].id} under ${String(parentId)} would mount it inside its own holder`);
     }
 
-    const oldParent = block.parentId === null ? undefined : this.repository.getBlockById(block.parentId);
+    this.listRun(run, ids, placement);
 
-    const newParent = parentId === null ? undefined : this.repository.getBlockById(parentId);
-    const listedInPlace = newParent !== undefined && newParent === oldParent && isListedAfter(newParent.contentIds, block.id, afterId, structureStamp(blocks));
-
-    if (oldParent !== undefined && !listedInPlace) {
-      oldParent.contentIds = listWithout(oldParent.contentIds, block.id);
-    }
-
-    if (newParent !== undefined && !listedInPlace) {
-      // A stale list that misses afterId is first completed in tree order,
-      // or the block would land before afterId in tree order.
-      const listed = afterId === null || newParent.contentIds.lastIndexOf(afterId) !== -1
-        ? newParent.contentIds
-        : childrenInTreeOrder(tree, newParent).map(child => child.id);
-      const siblings = listed.includes(block.id) ? listed.filter(id => id !== block.id) : listed;
-      const slot = afterId === null ? 0 : siblings.lastIndexOf(afterId) + 1;
-
-      newParent.contentIds = [...siblings.slice(0, slot), block.id, ...siblings.slice(slot)];
-    }
-
-    if (block.parentId !== parentId) {
-      // eslint-disable-next-line no-param-reassign
-      block.parentId = parentId;
+    if (run.some(block => block.parentId !== parentId)) {
+      run.forEach(block => {
+        // eslint-disable-next-line no-param-reassign
+        block.parentId = parentId;
+      });
       noteParentWrite();
     }
 
@@ -1262,19 +1284,77 @@ export class BlockHierarchy {
       return;
     }
 
-    const holders = new Set<Element>(moving.map(member => member.holder));
+    this.mountMoved(moving);
 
-    // Last block first: each mount anchors on holders after it, which must
-    // already be in place.
-    [...moving].reverse().forEach(member => {
-      const home = resolveHomeSlot(member.parentId, getBlock);
+    if (options.reindent !== false) {
+      run.forEach(block => this.reindentSubtree(block));
+    }
+  }
 
-      if (isInsideAny(member.holder, holders)) {
-        return;
+  /**
+   * The child lists of {@link placeBlocks}: takes the run out of the lists it
+   * leaves and puts it in the new parent's.
+   * @param run - the blocks, their parentId not yet changed
+   * @param ids - their ids
+   * @param placement - where the first one goes
+   */
+  private listRun(run: readonly Block[], ids: ReadonlySet<string>, placement: TreePlacement): void {
+    const { parentId, afterId } = placement;
+    const parentOf = (id: string | null): Block | undefined => id === null ? undefined : this.repository.getBlockById(id);
+    const newParent = parentOf(parentId);
+    const oldParents = new Set([...new Set(run.map(block => block.parentId))].map(parentOf));
+
+    if (newParent !== undefined && oldParents.size === 1 && oldParents.has(newParent) && isListedAfter(newParent.contentIds, [...ids], afterId, structureStamp(this.repository.blocks))) {
+      return;
+    }
+
+    const leave = (list: readonly string[]): string[] => run.length === 1 ? listWithout(list, run[0].id) : list.filter(id => !ids.has(id));
+
+    oldParents.forEach(oldParent => {
+      if (oldParent !== undefined) {
+        // eslint-disable-next-line no-param-reassign
+        oldParent.contentIds = leave(oldParent.contentIds);
       }
+    });
+
+    if (newParent === undefined) {
+      return;
+    }
+
+    // A stale list may still hold the run.
+    const siblings = leave(this.listWithAnchor(newParent, afterId));
+    const slot = afterId === null ? 0 : siblings.lastIndexOf(afterId) + 1;
+
+    newParent.contentIds = [...siblings.slice(0, slot), ...ids, ...siblings.slice(slot)];
+  }
+
+  /**
+   * Puts the holders of moved blocks in their homes. A holder inside another
+   * moved one rides along.
+   * @param moving - the blocks, next to each other in the flat array
+   */
+  private mountMoved(moving: readonly Block[]): void {
+    const getBlock = (id: string): Block | undefined => this.repository.getBlockById(id);
+    const holders = new Set<Element>(moving.map(member => member.holder));
+    const homes = new Map<string | null, ReturnType<typeof resolveHomeSlot>>();
+    const bySlot = new Map<Element | null, Block[]>();
+    const join = (member: Block, slot: Element | null): void => {
+      const together = bySlot.get(slot);
+
+      if (together === undefined) {
+        bySlot.set(slot, [ member ]);
+      } else {
+        together.push(member);
+      }
+    };
+
+    moving.filter(member => !isInsideAny(member.holder, holders)).forEach(member => {
+      const home = homes.get(member.parentId) ?? resolveHomeSlot(member.parentId, getBlock);
+
+      homes.set(member.parentId, home);
 
       if (home.kind === 'slot' || home.kind === 'root') {
-        store.mount(member, this.repository.getBlockIndex(member), home.kind === 'slot' ? home.slot : null);
+        join(member, home.kind === 'slot' ? home.slot : null);
 
         return;
       }
@@ -1285,13 +1365,12 @@ export class BlockHierarchy {
         : undefined;
 
       if (cell !== undefined) {
-        store.mount(member, this.repository.getBlockIndex(member), cell);
+        join(member, cell);
       }
     });
 
-    if (options.reindent !== false) {
-      this.reindentSubtree(block);
-    }
+    // The last slot first: a mount looks for its place next to holders after it.
+    [...bySlot].reverse().forEach(([slot, together]) => this.mountInOrder(together, slot));
   }
 
   /**

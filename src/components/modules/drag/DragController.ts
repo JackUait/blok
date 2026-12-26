@@ -1377,11 +1377,7 @@ export class DragController extends Module {
     if (last !== undefined && !alreadyLast) {
       const oldParentIds = new Set(roots.flatMap(root => (root.parentId === null ? [] : [root.parentId])));
       const run = (): void => YjsManager.transactMoves(() => {
-        roots.reduce((afterId, root) => {
-          BlockManager.moveTo(root, { parentId: null, afterId });
-
-          return root.id;
-        }, last.id);
+        BlockManager.moveAllTo(roots, { parentId: null, afterId: last.id });
         // A column left empty deletes itself on rendered(), as after any drop.
         oldParentIds.forEach(id => BlockManager.getBlockById(id)?.call('rendered'));
       }, true);

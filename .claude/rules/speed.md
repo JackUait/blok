@@ -42,6 +42,7 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - `blocksOfRange` in `cross-block-range.ts`: the blocks between the ends of a selection, by their order. Never ask the browser's range which blocks it touches: it misses a block that is off the page, and a cut then loses it.
 - `page-selection.ts`: read or hold the browser selection without a layout.
 - `selected-blocks.ts`: change which blocks are selected. `BlockSelection.selectBlocks` and `unselectBlocks` for a list of them, never `selectBlock` in a loop.
+- `BlockManager.moveAllTo`: move many blocks to one place with one write of the page and one of the document. Never `moveTo` in a loop. `move-replay.ts` gives the events the single moves would send, `move-runs.ts` puts the moves of an undo or a redo together.
 - `delay-together.ts`: a delay for each of many blocks that ends in one task.
 - `slices.ts`: work that can wait. `whenIdle` runs it in parts of 5 ms while the page is idle. Give a longest wait only to short steps: they then run on a busy page too, in parts of 2 ms; `setupSlicesOf(editor)` holds what one editor must have done when its `isReady` resolves, and `finishInParts` waits for it without a long task. `requestIdleCallback` itself is banned by `idle-work-law.test.ts`. The sliced load, save and find must use it too.
 - `drag/utils/AutoScroll.ts`: scroll while the pointer is held near an edge, one step a frame. For every drag and selection.

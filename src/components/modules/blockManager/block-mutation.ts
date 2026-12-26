@@ -32,6 +32,7 @@ import type { BlockFactory } from './factory';
 import type { BlockHierarchy } from './hierarchy';
 import { hideUnderCollapsedParent, isCollapsedContainer, isHiddenByCollapsedParent } from './new-block-placement';
 import { findOwn } from '../../utils/own-element';
+import { MoveReplay, type IndexMoveReport } from './move-replay';
 import type { BlockRepository } from './repository';
 import type { BlockDidMutated, BlockOperationsDependencies, OperationsContext } from './operations-context';
 import type { BlocksStore, DerivedSource, PlannedConvert } from './types';
@@ -169,18 +170,6 @@ export const prepareImportString = (
   return clean(html, globalRules === undefined ? fieldRules : composeSanitizerConfig(globalRules, fieldRules));
 };
 
-/** One index move as `Blocks.move` ran it, replayed on a copy of the array. */
-interface IndexMoveReport {
-  block: Block;
-  fromIndex: number;
-  /** The index asked for. */
-  toIndex: number;
-  /** Where the block landed: `Blocks.move` re-sorts the blocks nested in its holder after it. */
-  resolvedIndex: number;
-  /** The parent the flat slot implies. */
-  slotParentId: string | null;
-}
-
 /**
  * The parent a block takes when an index move puts it at `toIndex`: the
  * parent of the block at that index before the move. A forward move lands
@@ -224,6 +213,11 @@ const replayIndexMove = (order: Block[], block: Block, toIndex: number): IndexMo
 
   return { block, fromIndex, toIndex, resolvedIndex: order.indexOf(block), slotParentId };
 };
+
+const neighboursAt = (order: readonly Block[], index: number): IndexMoveNeighbours => ({
+  previous: index > 0 ? order[index - 1] : undefined,
+  next: order[index + 1],
+});
 
 /**
  * The table cell a block's holder sits in, or null.
@@ -1239,92 +1233,87 @@ export class BlockMutation {
   }
 
   /**
-   * Moves `block` and its subtree to `placement` as one undo step. The caller
-   * has checked the placement (`assertCanMoveUnder`). Fires what the index
-   * moves plus the reparent that used to do this fired: moved() and
-   * BlockMoved for the block and for each descendant whose flat index they
-   * changed, then for a new parent a second BlockMoved and moved() at the
-   * final index.
-   * @param block - the block to move
-   * @param placement - its new parent and previous sibling; the block itself as the sibling means "where it is"
+   * Moves blocks, each with its subtree, one after another to `placement` as
+   * one undo step: the first after `placement.afterId`, each next one after
+   * the one before it. The caller has checked the placement
+   * (`assertCanMoveUnder`). Fires, for each in turn, what the index moves plus
+   * the reparent that used to do this fired: moved() and BlockMoved for the
+   * block and for each descendant whose flat index they changed, then for a
+   * new parent a second BlockMoved and moved() at the index it had then. The
+   * model already holds every block at its new place when the first one fires.
+   * @param roots - the blocks to move, in document order, none inside another.
+   *   Several only when none of them is under the new parent yet
+   * @param placement - the new parent and the first one's previous sibling; a single block itself as the sibling means "where it is"
    * @param blocksStore - The blocks store to modify
    */
-  public moveTo(block: Block, placement: TreePlacement, blocksStore: BlocksStore): void {
+  public moveTo(roots: readonly Block[], placement: TreePlacement, blocksStore: BlocksStore): void {
+    if (roots.length === 0) {
+      return;
+    }
+
     this.dependencies.YjsManager.transactMoves(() => {
       const blocks = this.repository.blocks;
-      const fromIndex = blocks.indexOf(block);
-      const oldParentId = block.parentId;
-      const members = blocks.filter(candidate => this.isSelfOrDescendant(candidate.id, block.id));
-      const atRoot = new Set(members.filter(member => member.holder.parentElement === blocksStore.workingArea));
+      const [ first ] = roots;
+      const oldParentIds = roots.map(block => block.parentId);
+      const { parentId } = placement;
       const target = {
-        parentId: placement.parentId,
-        afterId: placement.afterId === block.id
-          ? this.placementForIndex(block, fromIndex, placement.parentId).afterId
+        parentId,
+        afterId: placement.afterId === first.id
+          ? this.placementForIndex(first, indexIn(blocks, first), parentId).afterId
           : placement.afterId,
       };
-      // The slot before anything moves; one inside or right after the subtree moves nothing.
-      const slot = this.slotBeforeMove(placement);
-      const movesFlat = slot <= fromIndex || slot > fromIndex + members.length;
       // Replayed before anything moves: the slots read the parents as they were.
-      const steps = movesFlat ? this.replaySubtreeMove(members, fromIndex < slot ? slot - 1 : slot) : [];
+      const replay = new MoveReplay(blocks, this.slotBeforeMove(placement), parentId, block => indexIn(blocks, block));
+      const replayed = roots.map((block, at) => ({
+        block,
+        oldParentId: oldParentIds[at],
+        ...replay.move(this.hierarchy.subtreeOf(block)),
+      }));
+      const atRoot = new Set(replayed.flatMap(({ moves }) => moves.map(({ report }) => report.block))
+        .filter(member => member.holder.parentElement === blocksStore.workingArea));
+      const fire = ({ block, oldParentId, moves }: typeof replayed[number]): void => moves.forEach(({ report, neighbours, previousSiblingId }) => {
+        const { block: member, slotParentId } = report;
+        const ownParentId = member === block ? oldParentId : member.parentId;
 
-      const release = this.ctx.holdStopCapturing();
-
-      try {
-        this.hierarchy.placeBlock(block, target, { reindent: false });
-
-        steps.forEach(({ report, order }) => {
-          const { block: member, slotParentId } = report;
-          const parentId = member === block ? oldParentId : member.parentId;
-
-          this.fireMoveHooks(report, order, atRoot.has(member), blocksStore);
-          this.blockDidMutated(BlockMovedMutationType, member, {
-            fromIndex: report.fromIndex,
-            toIndex: report.resolvedIndex,
-            ...(slotParentId === parentId && { parentId, oldParentId: parentId }),
-          });
-          this.ctx.currentBlockIndexValue = this.repository.getBlockIndex(member);
+        this.fireMoveHooks(report, neighbours, atRoot.has(member), blocksStore);
+        this.blockDidMutated(BlockMovedMutationType, member, {
+          fromIndex: report.fromIndex,
+          toIndex: report.resolvedIndex,
+          ...(slotParentId === ownParentId && { parentId: ownParentId, oldParentId: ownParentId }),
+          ...(previousSiblingId !== undefined && { previousSiblingId }),
         });
+        this.ctx.currentBlockIndexValue = this.repository.getBlockIndex(member);
+      });
+      const syncVisibility = this.hierarchy.visibilitySyncFor(roots, parentId);
+      const announce = ({ block, oldParentId, index }: typeof replayed[number]): void => {
+        if (oldParentId !== parentId) {
+          this.announceReparent(block, oldParentId, roots.length === 1 ? this.repository.getBlockIndex(block) : index, syncVisibility);
+        } else if (parentId !== null) {
+          this.reassertChildren(parentId);
+        }
+      };
+      const ids = roots.map(block => block.id);
 
-        this.dependencies.YjsManager.moveBlockTo(block.id, target);
-      } finally {
-        release();
-      }
+      replayed.forEach((move, at) => {
+        const release = this.ctx.holdStopCapturing();
 
-      if (oldParentId !== target.parentId) {
-        this.announceReparent(block, oldParentId, this.repository.getBlockIndex(block));
-      } else if (target.parentId !== null) {
-        this.reassertChildren(target.parentId);
-      }
+        try {
+          if (at === 0) {
+            this.hierarchy.placeBlocks(roots, target, { reindent: false });
+          }
+          fire(move);
+          if (at === 0 && ids.length === 1) {
+            this.dependencies.YjsManager.moveBlockTo(first.id, target);
+          } else if (at === 0) {
+            this.dependencies.YjsManager.moveBlocksTo(ids, target);
+          }
+        } finally {
+          release();
+        }
+        announce(move);
+      });
 
       this.ctx.assertHierarchyInvariantInDev('move');
-    });
-  }
-
-  /**
-   * The index moves that used to carry a subtree: `Blocks.move` of the root
-   * to `toIndex`, then each descendant it did not carry moved after the
-   * member before it. Replayed on a copy of the array, with the array after
-   * each step, so every event can report the indices it always did.
-   * @param members - the subtree, root first, in flat order
-   * @param toIndex - the root's index after the move
-   */
-  private replaySubtreeMove(members: Block[], toIndex: number): Array<{ report: IndexMoveReport; order: Block[] }> {
-    const order = [...this.repository.blocks];
-
-    return members.flatMap((member, k) => {
-      const anchor = k === 0 ? -1 : order.indexOf(members[k - 1]);
-      const memberFrom = order.indexOf(member);
-
-      if (k > 0 && memberFrom === anchor + 1) {
-        return [];
-      }
-
-      // A descendant goes right after the member before it.
-      const afterAnchor = memberFrom < anchor ? anchor : anchor + 1;
-      const report = replayIndexMove(order, member, k === 0 ? toIndex : afterAnchor);
-
-      return [ { report, order: [...order] } ];
     });
   }
 
@@ -1364,7 +1353,7 @@ export class BlockMutation {
       this.hierarchy.placeBlock(block, placement, { dom: !options.skipDOM, reindent: false });
 
       if (!options.skipMovedHook) {
-        this.fireMoveHooks(report, order, rendered, blocksStore);
+        this.fireMoveHooks(report, neighboursAt(order, report.toIndex), rendered, blocksStore);
       } else if (rendered) {
         blocksStore.callRenderedHook(block);
       }
@@ -1406,19 +1395,14 @@ export class BlockMutation {
    * then moved(). moved() also gets the flat neighbours the index move left
    * the block between (see INDEX_MOVE_NEIGHBOURS).
    * @param report - the move
-   * @param order - the array as the index move left it
+   * @param neighbours - the blocks at the slot's sides after the index move
    * @param atRoot - whether the holder sat in the working area before the move
    * @param blocksStore - The blocks store
    */
-  private fireMoveHooks(report: IndexMoveReport, order: readonly Block[], atRoot: boolean, blocksStore: BlocksStore): void {
+  private fireMoveHooks(report: IndexMoveReport, neighbours: IndexMoveNeighbours, atRoot: boolean, blocksStore: BlocksStore): void {
     if (atRoot) {
       blocksStore.callRenderedHook(report.block);
     }
-
-    const neighbours: IndexMoveNeighbours = {
-      previous: report.toIndex > 0 ? order[report.toIndex - 1] : undefined,
-      next: order[report.toIndex + 1],
-    };
 
     report.block.call(BlockToolAPI.MOVED, {
       fromIndex: report.fromIndex,
@@ -1451,11 +1435,17 @@ export class BlockMutation {
    * replay).
    * @param block - the moved block, already under its new parent
    * @param oldParentId - its parent before the move
-   * @param index - its final flat index
+   * @param index - its flat index after the move
+   * @param syncVisibility - hides or shows it under its new parent
    */
-  private announceReparent(block: Block, oldParentId: string | null, index: number): void {
+  private announceReparent(
+    block: Block,
+    oldParentId: string | null,
+    index: number,
+    syncVisibility = (moved: Block, from: string | null): void => this.hierarchy.syncVisibilityWithParent(moved, from)
+  ): void {
     this.hierarchy.reindentSubtree(block);
-    this.hierarchy.syncVisibilityWithParent(block, oldParentId);
+    syncVisibility(block, oldParentId);
     this.hierarchy.announceChildPlaced(block.parentId);
 
     if (this.yjsSync.isSyncingFromYjs || this.dependencies.YjsManager.isDragMoveGroupActive) {

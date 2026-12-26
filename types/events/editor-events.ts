@@ -315,6 +315,23 @@ export type SettingChangedPayload =
   | { setting: 'width'; value: EditorWidth };
 
 /**
+ * Payload for the `database:rowNotMoved` event: a row should have become
+ * a page, by a drag or by "Move to", and stayed in its database. It is typed on `events.on` itself:
+ * a new key in `BlokEditorEventMap` breaks hosts that list every event.
+ */
+export interface DatabaseRowNotMovedPayload {
+  databaseId: string;
+  rowId: string;
+  /**
+   * `comments`: the row has comments, which a page would lose. Comments your
+   * own `comments` hook keeps count only when it gives `count`.
+   * `changed`: the row was edited while your `create` made the page.
+   * `discard` got that page.
+   */
+  reason: 'comments' | 'changed';
+}
+
+/**
  * Map of editor lifecycle event name -> payload.
  *
  * Subscribers get fully typed payloads for these well-known events while the

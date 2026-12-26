@@ -19,6 +19,7 @@ import { applyLinkConfig } from '../utils/apply-link-config';
 import { holdEarlyMedia } from '../utils/near-viewport';
 import { setupSlicesOf } from '../utils/slices';
 import { DATA_ATTR } from '../constants';
+import { composeOldShapeData, holdsWordsOfOthers } from '../utils/old-shape';
 import { composeStubData, resolveBlockTool } from '../utils/stub-tool';
 import { BlocksRendered } from '../events';
 import { SELF_PLACING_PARENTS } from '../../tools/nested-blocks';
@@ -301,12 +302,14 @@ export class Renderer extends Module {
     this.detectedInputFormat = analysis.format;
 
     // Transform to hierarchical if config requires it
-    // Not the tables of a shared document: this render writes nothing to it, so
-    // typing in cell blocks made here is lost. The table makes and writes its own.
-    const isLeftToItsTool = (block: OutputBlockData): boolean =>
-      rendersSharedDocument && block.type === 'table';
+    // Not in a shared document: this render writes nothing to it, so typing in
+    // blocks made here is lost. A table makes and writes its own cell blocks; the
+    // other blocks are only shown.
+    const isOnlyShown = (block: OutputBlockData): boolean => rendersSharedDocument && holdsWordsOfOthers(block);
+    const isKept = (block: OutputBlockData): boolean =>
+      isOnlyShown(block) || (rendersSharedDocument && block.type === 'table');
     const hierarchicalBlocks = shouldExpandToHierarchical(dataModelConfig, analysis.format)
-      ? expandToHierarchical(sourceBlocks, { keep: isLeftToItsTool })
+      ? expandToHierarchical(sourceBlocks, { keep: isKept })
       : sourceBlocks;
 
     // After expansion: legacy paths (items[].content, toggleList.title, body.blocks)
@@ -369,9 +372,11 @@ export class Renderer extends Module {
 
       const blockToolData = isValidBlockData(blockData.data) ? blockData.data : {};
 
-      const availabilityResult = resolveBlockTool(Tools, (name) => Tools.available.has(name), originalTool, blockToolData, id);
+      const availabilityResult = isOnlyShown(blockData)
+        ? { tool: Tools.stubTool, data: composeOldShapeData(originalTool, blockToolData, id) }
+        : resolveBlockTool(Tools, (name) => Tools.available.has(name), originalTool, blockToolData, id);
 
-      if (availabilityResult.tool === Tools.stubTool && originalTool !== Tools.stubTool) {
+      if (availabilityResult.tool === Tools.stubTool && originalTool !== Tools.stubTool && !isOnlyShown(blockData)) {
         logLabeled(`Tool «${originalTool}» is not found. Check 'tools' property at the Blok config.`, 'warn');
       }
 

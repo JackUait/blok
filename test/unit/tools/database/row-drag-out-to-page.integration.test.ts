@@ -59,10 +59,10 @@ const database = (id: string, title: string, content: string[]): OutputBlockData
 const BLOCKS: OutputBlockData[] = [
   { id: 'p-above', type: 'paragraph', data: { text: 'Above the database.' } },
   database('db', 'Tasks', ['r1', 'r2']),
-  { id: 'r1', type: 'database-row', parent: 'db', data: { properties: { t: 'Alpha', notes: 'short' }, position: 'a0', icon: '🍎' }, content: ['b1', 'c1'] },
+  { id: 'r1', type: 'database-row', parent: 'db', data: { properties: { t: 'Alpha', notes: 'short' }, position: 'a0', icon: '🍎' }, content: ['b1'] },
   { id: 'b1', type: 'paragraph', parent: 'r1', data: { text: 'row body' } },
-  { id: 'c1', type: 'database-comment', parent: 'r1', data: { text: 'a comment', createdAt: 1 } },
-  { id: 'r2', type: 'database-row', parent: 'db', data: { properties: { t: 'Beta' }, position: 'a1' } },
+  { id: 'c1', type: 'database-comment', parent: 'r2', data: { text: 'a comment', createdAt: 1 } },
+  { id: 'r2', type: 'database-row', parent: 'db', data: { properties: { t: 'Beta' }, position: 'a1' }, content: ['c1'] },
   { id: 'p-below', type: 'paragraph', data: { text: 'Below the database.' } },
 ];
 
@@ -126,6 +126,7 @@ describe('database row dropped on the page', () => {
 
     await boot(page);
     const { parent: _parent, ...body } = (await editor?.save())?.blocks.find((block) => block.id === 'b1') ?? {};
+    const rowBefore = (await editor?.save())?.blocks.find((block) => block.id === 'r1');
 
     await dropOnPage('r1', 'p-above');
 
@@ -147,13 +148,157 @@ describe('database row dropped on the page', () => {
     expect(back.filter((block) => block.parent === undefined).map((block) => block.id)).toEqual(['p-above', 'db', 'p-below']);
     expect(back.filter((block) => block.type === 'database-row').map((block) => block.id)).toEqual(['r1', 'r2']);
     expect(back.find((block) => block.id === 'b1')?.parent).toBe('r1');
+    expect(rowBefore?.data).toMatchObject({ properties: { t: 'Alpha', notes: 'short' } });
+    expect(back.find((block) => block.id === 'r1')?.data).toEqual(rowBefore?.data);
   });
 
   it('puts the page first when the slot is above the first block', async () => {
     await boot(host());
-    await dropOnPage('r2', null);
+    await dropOnPage('r1', null);
 
     expect(await topLevel()).toEqual(['page:page', 'paragraph:p-above', 'database:db', 'paragraph:p-below']);
+  });
+
+  it.each([
+    ['row', 'r1'],
+    ['block beside the slot', 'p-above'],
+  ])('gives the page back to the host when the %s is gone by the time it is made', async (_case, gone) => {
+    const discard = vi.fn(async () => undefined);
+    const create = vi.fn(async () => {
+      const index = editor?.blocks.getBlockIndex(gone);
+
+      if (index !== undefined) await editor?.blocks.delete(index);
+
+      return { pageId: 'made' };
+    });
+
+    await boot(host({ create, discard }));
+    await dropOnPage('r1', 'p-above');
+
+    expect(create).toHaveBeenCalledTimes(1);
+    expect((await topLevel()).filter((block) => block.startsWith('page'))).toEqual([]);
+    expect(discard).toHaveBeenCalledWith('made');
+  });
+
+  describe('while the host makes the page', () => {
+    const change = (id: string, data: Record<string, unknown>): Promise<unknown> | undefined => editor?.blocks.update(id, data);
+    const events = (): Array<{ rowId: string; reason: string }> => {
+      const seen: Array<{ rowId: string; reason: string }> = [];
+
+      (editor as unknown as API).events.on('database:rowNotMoved', (event) => { seen.push(event); });
+
+      return seen;
+    };
+
+    it('hands a newer title on through rename, and then takes the row', async () => {
+      const rename = vi.fn(async () => undefined);
+      const create = vi.fn(async () => {
+        editor?.blocks.getById('db')?.call('writeRelatedRow', { rowId: 'r1', changes: { t: 'Alpha two' } });
+        await quiet();
+
+        return { pageId: 'made' };
+      });
+
+      await boot(host({ create, rename }));
+      await dropOnPage('r1', 'p-above');
+
+      expect(rename).toHaveBeenCalledWith('made', 'Alpha two');
+      expect(await rowIds()).toEqual(['r2']);
+    });
+
+    it('keeps the row and gives the page back when its content changed', async () => {
+      const discard = vi.fn(async () => undefined);
+      const create = vi.fn(async () => {
+        await change('b1', { text: 'newer words' });
+        await quiet();
+
+        return { pageId: 'made' };
+      });
+
+      await boot(host({ create, discard, rename: vi.fn() }));
+      const seen = events();
+
+      await dropOnPage('r1', 'p-above');
+
+      expect(await rowIds()).toEqual(['r1', 'r2']);
+      expect((await topLevel()).some((block) => block.startsWith('page'))).toBe(false);
+      expect(discard).toHaveBeenCalledWith('made');
+      expect(seen).toEqual([{ databaseId: 'db', rowId: 'r1', reason: 'changed' }]);
+    });
+
+    it('gives the page back when the page here turned read only', async () => {
+      const discard = vi.fn(async () => undefined);
+      const create = vi.fn(async () => {
+        await (editor as unknown as API).readOnly.toggle(true);
+
+        return { pageId: 'made' };
+      });
+
+      await boot(host({ create, discard }));
+      await dropOnPage('r1', 'p-above');
+
+      expect(discard).toHaveBeenCalledWith('made');
+      expect(editor?.blocks.getById('r1')).not.toBeNull();
+    });
+
+    it('keeps the row when somebody comments on it', async () => {
+      const discard = vi.fn(async () => undefined);
+      const create = vi.fn(async () => {
+        editor?.blocks.insertAt('database-comment', { text: 'wait', createdAt: 3 }, { parentId: 'r1', position: 'end' });
+        await quiet();
+
+        return { pageId: 'made' };
+      });
+
+      await boot(host({ create, discard }));
+      const seen = events();
+
+      await dropOnPage('r1', 'p-above');
+
+      expect(await rowIds()).toEqual(['r1', 'r2']);
+      expect(discard).toHaveBeenCalledWith('made');
+      expect(seen).toEqual([{ databaseId: 'db', rowId: 'r1', reason: 'comments' }]);
+    });
+  });
+
+  it.each([
+    ['an open comment', {}, {}],
+    ['a resolved comment', { resolved: true }, {}],
+    ['a comment the host keeps', undefined, { comments: { open: () => undefined, count: ({ rowId }: { rowId: string }) => rowId === 'r2' ? 1 : 0 } }],
+  ])('keeps a row with %s, and tells the host and a screen reader why', async (_case, comment, databaseConfig) => {
+    const page = host();
+    const said: string[] = [];
+    const seen: unknown[] = [];
+
+    await boot(page, BLOCKS.flatMap((block) => {
+      if (block.id === 'c1') return comment === undefined ? [] : [{ ...block, data: { ...block.data, ...comment } }];
+
+      return [block.id === 'r2' && comment === undefined ? { ...block, content: [] } : block];
+    }), databaseConfig);
+    (editor as unknown as API).events.on('database:rowNotMoved', (event) => { seen.push(event); });
+    const watch = new MutationObserver(() => {
+      said.push(...[...document.querySelectorAll('[aria-live]')].map((region) => region.textContent ?? ''));
+    });
+
+    watch.observe(document.body, { subtree: true, childList: true, characterData: true });
+    await dropOnPage('r2', 'p-above');
+    await settle(200);
+    watch.disconnect();
+
+    expect(page.create).not.toHaveBeenCalled();
+    expect(await rowIds()).toEqual(['r1', 'r2']);
+    expect(seen).toEqual([{ databaseId: 'db', rowId: 'r2', reason: 'comments' }]);
+    expect(said).toContain('Not moved: Beta has comments');
+  });
+
+  it('leaves the row in its database when the host turns only the card drag off', async () => {
+    const page = host({ cardsToPages: false });
+
+    await boot(page);
+    await dropOnPage('r1', 'p-above');
+
+    expect(page.create).not.toHaveBeenCalled();
+    expect(await rowIds()).toEqual(['r1', 'r2']);
   });
 
   it('leaves the row where it is when the host fails to make the page', async () => {

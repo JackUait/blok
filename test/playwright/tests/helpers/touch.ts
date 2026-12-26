@@ -20,11 +20,12 @@ export interface Point { x: number; y: number }
 /**
  * @param side - free space beside the editor, on both sides
  * @param database - the config of the database tool
+ * @param pages - the page tool makes pages, so a card can be dropped on the page
  */
-export const openBlok = async (page: Page, blocks: OutputData['blocks'], side = 16, database: DatabaseConfig = {}): Promise<void> => {
+export const openBlok = async (page: Page, blocks: OutputData['blocks'], side = 16, database: DatabaseConfig = {}, pages = false): Promise<void> => {
   await page.goto(TEST_PAGE_URL);
   await page.waitForFunction(() => typeof window.Blok === 'function');
-  await page.evaluate(async ({ data, padding, databaseConfig }) => {
+  await page.evaluate(async ({ data, padding, databaseConfig, makesPages }) => {
     const viewport = document.createElement('meta');
 
     viewport.name = 'viewport';
@@ -41,6 +42,7 @@ export const openBlok = async (page: Page, blocks: OutputData['blocks'], side = 
       holder,
       data: { blocks: data },
       tools: { database: { class: window.defaultBlockTools.database.class, config: databaseConfig }, page: { class: window.defaultBlockTools.page.class, config: {
+        ...(makesPages ? { databasePages: true, create: () => ({ pageId: 'made' }) } : {}),
         href: (id: string) => `https://workspace.test/pages/${id}`,
         resolve: (id: string) => ({ title: id }),
         search: (query: string) => Promise.resolve(['Harbour', 'Meadow']
@@ -49,7 +51,7 @@ export const openBlok = async (page: Page, blocks: OutputData['blocks'], side = 
       } } },
     });
     await window.blokInstance.isReady;
-  }, { data: blocks, padding: side, databaseConfig: database });
+  }, { data: blocks, padding: side, databaseConfig: database, makesPages: pages });
 };
 
 export const paragraphs = (count: number): OutputData['blocks'] =>

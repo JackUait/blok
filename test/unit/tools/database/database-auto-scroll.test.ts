@@ -80,6 +80,12 @@ describe('database drag auto-scroll speeds (notion-motion.md Round 17 §1)', () 
     expect(Math.abs(cardAutoScrollSpeed(distance, 630) / speed - 1)).toBeLessThan(0.2);
   });
 
+  // The reference by touch, on an emulated phone in a browser, finger 14px from the side: 740, 840 and 1040 px/s
+  // at these widths, steady from the first step. Its app was not measured.
+  it.each([[320, 740], [344, 840], [390, 1040]])('board cards: a %ipx board scrolls no faster than %i px/s at 14px', (width, reference) => {
+    expect(cardAutoScrollSpeed(14, width) * 1000).toBeLessThan(reference);
+  });
+
   it('board cards: nothing at 51px', () => {
     expect(cardAutoScrollSpeed(51)).toBe(0);
     expect(cardAutoScrollSpeed(53)).toBe(0);

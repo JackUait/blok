@@ -82,6 +82,20 @@ describe('Stub tool', () => {
     expect(translator).toHaveBeenCalledWith('tools.stub.blockCannotBeDisplayed');
   });
 
+  it('shows the words it is given, line by line, and says the block is locked', () => {
+    const element = createStub({
+      data: { title: 'List', titleKey: 'toolNames.bulletedList', words: [{ text: 'a < b', depth: 0 }, { text: '<i>c</i>', depth: 1 }] },
+      translator: vi.fn((key: string) => `t:${key}`),
+    }).stub.render();
+    const lines = Array.from(element.querySelectorAll('[data-blok-stub-info] > [dir="auto"]'));
+
+    expect(lines.map((line) => line.textContent)).toEqual(['a < b', '<i>c</i>']);
+    expect(element.querySelector('[data-blok-stub-title]')?.textContent).toBe('t:toolNames.bulletedList');
+    expect(element.querySelector('[data-blok-stub-subtitle]')?.textContent).toBe('t:tools.database.lockedButton');
+    expect(element).toHaveAttribute('role', 'note');
+    expect(element.querySelector('[contenteditable]')).toBeNull();
+  });
+
   it('shows the name on a chip in the text font, as it is given', () => {
     const { stub } = createStub({ data: { title: 'Kanban board' } });
     const titleEl = stub.render().querySelector('[data-blok-stub-title]');

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Block } from '../../../../src/components/block';
 import {
-  blockAtHolder, byIdIn, childrenIn, indexIn, knownChildren, nearestChildBefore, noteBlockAdded, noteBlockRemoved, noteBlocksCleared, noteParentChange, noteStructureChange,
+  blockAtHolder, byIdIn, childListIn, childrenIn, indexIn, knownChildren, nearestChildBefore, noteBlockAdded, noteBlockRemoved, noteBlocksCleared, noteBlocksMoved, noteParentChange, noteStructureChange,
   registerBlockArray, registerBlockHolder, structureStamp,
 } from '../../../../src/components/utils/block-structure';
 
@@ -94,6 +94,25 @@ describe('indexIn', () => {
     expect(search).not.toHaveBeenCalled();
   });
 
+  it('searches the list once for many blocks that all slid the same way', () => {
+    const blocks = Array.from({ length: 300 }, (_, at) => live(`b${at}`, null));
+
+    registerBlockArray(blocks);
+    blocks.forEach((block, index) => noteBlockAdded(blocks, block, index));
+    const slid = [...blocks];
+    const search = vi.spyOn(blocks, 'indexOf');
+
+    // One more block comes in above each time, as when a page opens and each callout gets a line.
+    slid.slice(100, 200).forEach((block, step) => {
+      const extra = live(`new${step}`, null);
+
+      blocks.splice(0, 0, ...(step === 0 ? Array.from({ length: 50 }, (_, at) => live(`first${at}`, null)) : []), extra);
+
+      expect(blocks[indexIn(blocks, block)]).toBe(block);
+    });
+    expect(search).toHaveBeenCalledTimes(1);
+  });
+
   it('answers -1 for a block that left', () => {
     const blocks = list(['a', null], ['b', null]);
     const [gone] = [blocks[1]];
@@ -132,11 +151,13 @@ describe('childrenIn after a write', () => {
     blocks.push(first);
     noteBlockAdded(blocks, first);
     noteStructureChange();
-    const walk = vi.spyOn(blocks, Symbol.iterator);
+    const walk = vi.spyOn(blocks, 'forEach');
+    const step = vi.spyOn(blocks, Symbol.iterator);
 
     expect(childrenIn(blocks, 'a').map(({ id }) => id)).toEqual(['a2', 'a1']);
     expect(childrenIn(blocks, 'missing')).toEqual([]);
     expect(walk).not.toHaveBeenCalled();
+    expect(step).not.toHaveBeenCalled();
     expect(childrenIn(blocks, 'b')).toHaveLength(40);
   });
 
@@ -145,6 +166,159 @@ describe('childrenIn after a write', () => {
     const { blocks } = store([live('a', null), twice, twice]);
 
     expect(childrenIn(blocks, 'a')).toEqual([twice, twice]);
+  });
+});
+
+describe('childrenIn in a long document', () => {
+  /** A store whose blocks count how often their parent is read. */
+  const longStore = (size: number): { blocks: Fake[]; make: (id: string, parentId: string | null) => Fake; reads: { count: number }; walks: () => number } => {
+    const reads = { count: 0 };
+    const make = (id: string, parentId: string | null): Fake => {
+      const at = { parentId };
+      const block = {
+        id,
+        holder: document.createElement('div'),
+        get parentId(): string | null {
+          reads.count++;
+
+          return at.parentId;
+        },
+        set parentId(next: string | null) {
+          const previous = at.parentId;
+
+          at.parentId = next;
+          noteParentChange(block, previous);
+        },
+      };
+
+      registerBlockHolder(block.holder, block as unknown as Block);
+
+      return block;
+    };
+    const blocks = Array.from({ length: size }, (_, at) => make(`b${at}`, at % 4 === 3 ? 'b0' : null));
+    const walks = [ vi.spyOn(blocks, Symbol.iterator), vi.spyOn(blocks, 'forEach') ];
+
+    registerBlockArray(blocks);
+    blocks.forEach((block, at) => noteBlockAdded(blocks, block, at));
+
+    return { blocks, make, reads, walks: () => walks.reduce((sum, spy) => sum + spy.mock.calls.length, 0) };
+  };
+
+  /** Parent reads for one change and the question after it. */
+  const workFor = (size: number): number[] => {
+    const { blocks, make, reads, walks } = longStore(size);
+    const middle = size / 2;
+    const added = make('new', null);
+    const ask = (): void => {
+      childrenIn(blocks, null);
+      childrenIn(blocks, 'b0');
+      childrenIn(blocks, 'b1');
+    };
+    const changes: Array<() => void> = [
+      () => {
+        blocks.splice(middle, 0, added);
+        noteBlockAdded(blocks, added, middle);
+      },
+      () => {
+        blocks[middle + 5].parentId = 'b1';
+      },
+      () => {
+        const [ moved ] = blocks.splice(middle, 1);
+
+        blocks.splice(2, 0, moved);
+        noteBlocksMoved(blocks, [ moved ]);
+      },
+      () => {
+        const [ gone ] = blocks.splice(middle + 9, 1);
+
+        noteBlockRemoved(blocks, gone);
+      },
+    ];
+
+    ask();
+    const before = walks();
+    const work = changes.map((change) => {
+      noteStructureChange();
+      reads.count = 0;
+      change();
+      ask();
+
+      return reads.count;
+    });
+
+    expect(walks()).toBe(before);
+
+    return work;
+  };
+
+  it('does the same work for one change at any size', () => {
+    const short = workFor(1_000);
+
+    expect(workFor(8_000)).toEqual(short);
+    expect(Math.max(...short)).toBeLessThan(40);
+  });
+
+  it.each(Array.from({ length: 40 }, (_, seed) => seed + 1))('answers as a walk over the document does after any changes (seed %i)', (seed) => {
+    const state = { value: seed * 7919 };
+    const random = (below: number): number => {
+      state.value = (state.value * 16807) % 2147483647;
+
+      return state.value % below;
+    };
+    const { blocks, make } = longStore(20 + random(300));
+    const parents = [ null, 'b0', 'b1', 'b2', 'missing' ];
+    const lists = new Map(parents.map((id) => [ id, { list: childListIn(blocks, id), version: 0, copy: [ ...childrenIn(blocks, id) ] } ]));
+
+    lists.forEach((known) => Object.assign(known, { version: known.list?.version ?? 0 }));
+
+    Array.from({ length: 150 }).forEach((_, round) => {
+      const kind = random(7);
+      const at = random(blocks.length);
+      const to = random(blocks.length);
+
+      if (kind === 0) {
+        const added = make(`n${round}`, parents[random(4)]);
+
+        blocks.splice(at, 0, added);
+        noteBlockAdded(blocks, added, at);
+      } else if (kind === 1 && blocks.length > 5) {
+        const [ gone ] = blocks.splice(at, 1);
+
+        noteBlockRemoved(blocks, gone);
+      } else if (kind === 2) {
+        blocks[at].parentId = parents[random(4)];
+      } else if (kind < 5) {
+        const run = blocks.splice(at, 1 + random(kind === 3 ? 1 : 90));
+
+        blocks.splice(Math.min(to, blocks.length), 0, ...run);
+        noteBlocksMoved(blocks, run);
+      } else if (kind === 5) {
+        const part = blocks.splice(at, 6).reverse();
+
+        blocks.splice(at, 0, ...part);
+        noteBlocksMoved(blocks, part, false);
+      }
+      noteStructureChange();
+
+      // Not every change is followed by a question.
+      parents.filter(() => random(3) > 0).forEach((id) => {
+        const children = childrenIn(blocks, id);
+
+        expect(children).toEqual(blocks.filter(({ parentId }) => parentId === id));
+
+        const known = lists.get(id);
+        const list = childListIn(blocks, id);
+        const edits = list !== null && known?.list === list ? list.since(known.version) : null;
+
+        // The list's own record of its changes leads to the same length and places.
+        if (edits !== null && known !== undefined) {
+          edits.forEach(({ at: place, added }) => (added ? known.copy.splice(place, 0, { id: '?', parentId: null }) : known.copy.splice(place, 1)));
+          expect(known.copy).toHaveLength(children.length);
+          known.copy.forEach((one, index) => expect([ '?', children[index].id ]).toContain(one.id));
+        }
+        lists.set(id, { list, version: list?.version ?? 0, copy: [ ...children ] });
+      });
+    });
   });
 });
 

@@ -4,9 +4,10 @@ import { DATA_ATTR } from './constants/data-attributes';
 import { BlockRendered } from './events';
 import type { BlokEventMap } from './events';
 import {
-  blockOfHolder, indexIn, noteBlockAdded, noteBlockRemoved, noteBlocksCleared, noteStructureChange, registerBlockArray,
+  blockOfHolder, blocksInside, indexIn, noteBlockAdded, noteBlockRemoved, noteBlocksCleared, noteBlocksMoved, noteStructureChange, registerBlockArray,
 } from './utils/block-structure';
 import type { EventsDispatcher } from './utils/events';
+import { movedBetween } from './utils/moved-between';
 import { moveElementBefore, moveElementToEnd } from './utils/html';
 import { pageSelection } from './utils/page-selection';
 import { isDeletedLocally } from './utils/local-delete';
@@ -15,6 +16,9 @@ import { appendAll, insertAll, replaceAll, smallest } from '../shared/large-arra
 
 /** How many following blocks to look at before asking the slot itself. */
 const NEXT_BLOCKS = 8;
+
+/** Taking out more separate runs than this costs more than writing the whole array once. */
+const MOST_RUNS = 16;
 
 /**
  * @class Blocks
@@ -25,7 +29,8 @@ const NEXT_BLOCKS = 8;
 export class Blocks {
   /**
    * Array of Block instances in order of addition. Call noteStructureChange()
-   * after every write: childrenIn() indexes this array.
+   * after every write, and say which blocks came, left or moved: childrenIn()
+   * keeps its lists from those reports.
    */
   public blocks: Block[];
 
@@ -206,6 +211,7 @@ export class Blocks {
     // move in array
     this.blocks.splice(toIndex, 0, block);
     noteStructureChange();
+    noteBlocksMoved(this.blocks, [ block ], true, toIndex);
 
     // Re-sort any nested blocks (whose holders live inside block.holder) so they
     // immediately follow the moved block in the flat array, matching DOM nesting.
@@ -611,8 +617,45 @@ export class Blocks {
    * @param order - the same blocks in their new order
    */
   public reorder(order: Block[]): void {
+    const moved = movedBetween(this.blocks, order);
+
     replaceAll(this.blocks, order);
     noteStructureChange();
+    noteBlocksMoved(this.blocks, moved?.items ?? null, moved?.isRun);
+  }
+
+  /**
+   * Takes `moving` out of the array and puts them back next to each other, in
+   * the order given. Costs what moves, not what the document holds.
+   * DOM is not touched.
+   * @param moving - blocks of this store
+   * @param index - where the first one goes, counted without the moving blocks
+   */
+  public relocate(moving: readonly Block[], index: number): void {
+    const places = moving.map((block) => indexIn(this.blocks, block));
+    const sorted = [ ...places ].sort((a, b) => a - b);
+    const starts = sorted.filter((place, at) => at === 0 || place !== sorted[at - 1] + 1);
+
+    if (starts.length > MOST_RUNS) {
+      const leaving = new Set(moving);
+      const rest = this.blocks.filter((block) => !leaving.has(block));
+
+      insertAll(rest, index, moving);
+      replaceAll(this.blocks, rest);
+    } else {
+      // Last run first: taking one out shifts what is after it.
+      starts.reverse().reduce((end, start) => {
+        const size = sorted.filter((place) => place >= start && place < end).length;
+
+        this.blocks.splice(start, size);
+
+        return start;
+      }, Infinity);
+      insertAll(this.blocks, index, moving);
+    }
+
+    noteStructureChange();
+    noteBlocksMoved(this.blocks, moving, places.every((place, at) => place === sorted[at]), index);
   }
 
   /**
@@ -938,34 +981,15 @@ export class Blocks {
    * @param blockIndex - Current index of the block in this.blocks
    */
   private resortNestedBlocks(block: Block, blockIndex: number): void {
-    // Most blocks hold no other block, so only the rest ask about the whole document.
-    if (block.holder.querySelector(`[${DATA_ATTR.element}]`) === null) {
+    const nested = blocksInside(this.blocks, block.holder);
+
+    if (nested.length === 0 || nested.every((inner, at) => this.blocks[blockIndex + 1 + at] === inner)) {
       return;
     }
 
-    const nested: Block[] = [];
-    const indices: number[] = [];
+    const before = nested.filter((inner) => indexIn(this.blocks, inner) < blockIndex).length;
 
-    this.blocks.forEach((b, i) => {
-      if (i !== blockIndex && block.holder.contains(b.holder)) {
-        nested.push(b);
-        indices.push(i);
-      }
-    });
-
-    if (nested.length === 0) {
-      return;
-    }
-
-    // Remove from current positions — highest index first to avoid index shifting
-    [...indices].sort((a, b) => b - a).forEach((i) => this.blocks.splice(i, 1));
-    noteStructureChange();
-
-    // Find block's new index (may have shifted after removals) and re-insert right after it
-    const newIdx = this.indexOf(block);
-
-    insertAll(this.blocks, newIdx + 1, nested);
-    noteStructureChange();
+    this.relocate(nested, blockIndex - before + 1);
   }
 
 }

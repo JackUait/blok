@@ -16,6 +16,7 @@ import { indexIn, orderStamp } from '../../utils/block-structure';
 import { acceptsChildren, isChildToolAllowed } from '../../utils/child-tools';
 import { moveElementAfter, moveElementBefore } from '../../utils/html';
 import { longestRun } from '../../utils/longest-run';
+import { composeOldShapeData, holdsWordsOfOthers } from '../../utils/old-shape';
 import { equals } from '../../utils/object';
 import { pageSelection } from '../../utils/page-selection';
 import { sanitizeBlocks, stripUnsafeUrlsDeep } from '../../utils/sanitizer';
@@ -51,6 +52,8 @@ export interface BlockYjsSyncDependencies {
    * Omitted in harnesses; absent means "writable".
    */
   isReadOnly?: () => boolean;
+  /** Whether other people share the document. Read lazily, like `isReadOnly`. */
+  isShared?: () => boolean;
 }
 
 /**
@@ -1352,8 +1355,9 @@ export class BlockYjsSync {
       return;
     }
 
-    const yjsType = record.type;
-    const documentData = this.dependencies.YjsManager.yMapToObject(record.data);
+    const drawn = this.drawnAs(blockId, record);
+    const yjsType = drawn.tool;
+    const documentData = drawn.data;
     // What the DOM is about to hold — the document's record AFTER this client's
     // sanitizer. `markRewrittenFromDocument` is armed with this value, never
     // with `documentData`, so a replayed write-back that merely echoes the
@@ -2030,6 +2034,23 @@ export class BlockYjsSync {
   }
 
   /**
+   * The tool and data a record is drawn with. On a shared page an old shape is
+   * only shown: blocks made from it here would not be in the document.
+   * @param blockId - the block's id
+   * @param record - the block's record in the document
+   */
+  private drawnAs(blockId: string, record: BlockRecord): { tool: string; data: BlockToolData } {
+    const data = this.dependencies.YjsManager.yMapToObject(record.data);
+
+    if (this.dependencies.isShared?.() !== true || !holdsWordsOfOthers({ type: record.type, data })) {
+      return { tool: record.type, data };
+    }
+
+    // 'stub' is `Tools.stubTool`, read as a literal like Block does.
+    return { tool: 'stub', data: composeOldShapeData(record.type, data, blockId) };
+  }
+
+  /**
    * `childTools` and `acceptsChildren` are enforced on the local insert and
    * move paths only. A child the container denies that arrives through the
    * doc is placed as the doc says — demoting it here would write back and loop against the
@@ -2088,13 +2109,14 @@ export class BlockYjsSync {
       return;
     }
 
-    const toolName = record.type;
+    const drawn = this.drawnAs(blockId, record);
+    const toolName = drawn.tool;
 
     if (!this.canMaterializeTool(toolName)) {
       return;
     }
 
-    const data = this.sanitizeToolData(toolName, this.dependencies.YjsManager.yMapToObject(record.data));
+    const data = this.sanitizeToolData(toolName, drawn.data);
     const tunes = record.tunes !== undefined && record.tunes.size > 0
       ? stripUnsafeUrlsDeep(this.dependencies.YjsManager.yMapToObject(record.tunes))
       : undefined;
@@ -2352,13 +2374,14 @@ export class BlockYjsSync {
         continue;
       }
 
-      const toolName = record.type;
+      const drawn = this.drawnAs(blockId, record);
+      const toolName = drawn.tool;
 
       if (!this.canMaterializeTool(toolName)) {
         continue;
       }
 
-      const data = this.sanitizeToolData(toolName, this.dependencies.YjsManager.yMapToObject(record.data));
+      const data = this.sanitizeToolData(toolName, drawn.data);
       const tunes = record.tunes !== undefined && record.tunes.size > 0
         ? stripUnsafeUrlsDeep(this.dependencies.YjsManager.yMapToObject(record.tunes))
         : undefined;
@@ -2921,6 +2944,11 @@ export class BlockYjsSync {
    * @param data - block data read from the Y.Map
    */
   private sanitizeToolData(tool: string, data: BlockToolData): BlockToolData {
+    // Holds the stored block as it is; its words are written as plain text.
+    if (tool === 'stub') {
+      return data;
+    }
+
     const toolSanitizeConfig = this.factory.getTool(tool)?.sanitizeConfig;
 
     const [sanitized] = sanitizeBlocks(

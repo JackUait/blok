@@ -20,6 +20,7 @@ import type { TreePlacement } from "../../../../../src/components/utils/tree-ord
 import * as tooltip from "../../../../../src/components/utils/tooltip";
 import * as announcer from "../../../../../src/components/utils/announcer";
 import { finishColumnDropAnimations } from "../../../../../src/components/modules/drag/utils/ColumnDropAnimation";
+import { selectMany } from "../../../helpers/select-many";
 
 vi.mock(
   "../../../../../src/components/modules/drag/utils/ColumnDropAnimation",
@@ -165,6 +166,7 @@ const createDragManager = (
     selectedBlocks: [] as Block[],
     clearSelection: vi.fn(),
     selectBlock: vi.fn(),
+    ...selectMany,
   };
 
   const toolbar = {
@@ -4307,6 +4309,7 @@ describe("DragManager - Component Integration", () => {
         selectedBlocks: [paragraphA, paragraphB],
         clearSelection: vi.fn(),
         selectBlock: vi.fn(),
+        ...selectMany,
       };
 
       const { dragManager, wrapper } = createDragManager({
@@ -5104,6 +5107,7 @@ describe("DragManager - Component Integration", () => {
           selectedBlocks: [],
           clearSelection,
           selectBlock: vi.fn((block: Block) => Object.assign(block, { selected: true })),
+          ...selectMany,
         } as unknown as BlokModules["BlockSelection"],
       });
       const [target, source] = blocks;
@@ -5138,6 +5142,7 @@ describe("DragManager - Component Integration", () => {
           selectedBlocks: [],
           clearSelection,
           selectBlock: vi.fn((block: Block) => Object.assign(block, { selected: true })),
+          ...selectMany,
         } as unknown as BlokModules["BlockSelection"],
       });
       const [target, source] = blocks;

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from 'vitest';
 import * as Y from 'yjs';
 import { UndoHistory } from '../../../../../src/components/modules/yjs/undo-history';
 import type { BlokModules } from '../../../../../src/types-internal/blok-modules';
@@ -49,7 +49,7 @@ describe('UndoHistory: the selection at the undo press', () => {
   let blocks: FakeBlock[];
   let blok: BlokModules;
   let caret: { setToInput: ReturnType<typeof vi.fn>; setToBlock: ReturnType<typeof vi.fn>; positions: Record<string, string> };
-  let selectBlock: ReturnType<typeof vi.fn>;
+  let selectBlock: Mock<(block: FakeBlock) => void>;
   let toolbar: { opened: boolean; close: ReturnType<typeof vi.fn>; tryToShow: ReturnType<typeof vi.fn>; followRestoredRange: ReturnType<typeof vi.fn> };
 
   const blockOf = (node: Node): FakeBlock | undefined =>
@@ -102,6 +102,10 @@ describe('UndoHistory: the selection at the undo press', () => {
           blocks.filter((block) => !kept.has(block)).forEach((block) => Object.assign(block, { selected: false }));
         }),
         selectBlock,
+        // As the module does: the first one always, the others if they need it.
+        selectBlocks: vi.fn((found: readonly FakeBlock[]) => {
+          found.filter((block, at) => at === 0 || !block.selected).forEach((block) => selectBlock(block));
+        }),
         adoptSelectionIntoNavigationMode: vi.fn(() => false),
         disableNavigationMode: vi.fn(),
       },

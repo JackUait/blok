@@ -16,7 +16,10 @@ import type { OutputBlockData } from '../../../../../types';
 vi.mock('../../../../../src/components/modules/api/block-placement', async (importOriginal) => {
   const actual = await importOriginal<typeof placement>();
 
-  return { ...actual, assertCanMoveAll: vi.fn(actual.assertCanMoveAll) };
+  return {
+    ...actual,
+    moveAllChecker: vi.fn((...args: Parameters<typeof placement.moveAllChecker>) => vi.fn(actual.moveAllChecker(...args))),
+  };
 });
 
 let holder: HTMLDivElement | undefined;
@@ -78,7 +81,7 @@ describe('block menu "Move to"', () => {
     });
     await core.isReady;
     await quiet();
-    vi.mocked(placement.assertCanMoveAll).mockClear();
+    vi.mocked(placement.moveAllChecker).mockClear();
 
     const paragraph = core.moduleInstances.BlockManager.getBlockById('p');
 
@@ -92,7 +95,8 @@ describe('block menu "Move to"', () => {
       return found;
     });
 
-    expect(placement.assertCanMoveAll).toHaveBeenCalledTimes(1);
+    expect(placement.moveAllChecker).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(placement.moveAllChecker).mock.results[0].value).toHaveBeenCalledTimes(1);
 
     moveTo.click();
     const options = await vi.waitFor(() => {

@@ -21,6 +21,7 @@ import { menuWidthPx } from '../../../../../src/components/utils/popover/menu-wi
 import { DATA_ATTR } from '../../../../../src/components/constants/data-attributes';
 import { UserDirectory } from '../../../../../src/components/modules/userDirectory';
 import type { resolveColumnWrapRoots, wrapBlocksInColumns } from '../../../../../src/tools/column-drop';
+import { selectMany } from '../../../helpers/select-many';
 
 /* ------------------------------------------------------------------ mocks */
 
@@ -273,6 +274,7 @@ const createBlokMock = (config: BlokConfig): BlokMock => ({
     selectedBlocks: [],
     allBlocksSelected: false,
     selectBlock: vi.fn(),
+    ...selectMany,
     unselectBlock: vi.fn(),
     clearSelection: vi.fn(),
     clearCache: vi.fn(),

@@ -10,8 +10,8 @@ export interface MoveToBlock {
 }
 
 interface MoveToRules<B extends MoveToBlock> {
-  /** Core's placement check: false when `roots`, moved in order, may not all go under `rowId`. */
-  canMoveInto: (roots: readonly B[], rowId: string) => boolean;
+  /** Core's placement check for `roots`, read once: false when they, moved in order, may not all go under `rowId`. */
+  moveCheckFor: (roots: readonly B[]) => (rowId: string) => boolean;
   isReadOnly: (block: B) => boolean;
 }
 
@@ -44,20 +44,25 @@ const isLocalRow = (block: MoveToBlock): boolean => {
   return typeof pageId !== 'string' || pageId === '';
 };
 
-const canTake = <B extends MoveToBlock>(row: B, roots: readonly B[], rules: MoveToRules<B>): boolean =>
-  !rules.isReadOnly(row)
-  && !roots.every((root) => root.parentId === row.id)
-  && rules.canMoveInto(roots, row.id);
+const takers = <B extends MoveToBlock>(roots: readonly B[], rules: MoveToRules<B>): (row: B) => boolean => {
+  const check: { canMoveInto: ((rowId: string) => boolean) | null } = { canMoveInto: null };
+
+  return (row) => !rules.isReadOnly(row)
+    && !roots.every((root) => root.parentId === row.id)
+    && (check.canMoveInto ??= rules.moveCheckFor(roots))(row.id);
+};
 
 /**
- * Whether {@link listMoveTargets} would offer any page. Stops at the first
- * one: each core check walks the whole document.
+ * Whether {@link listMoveTargets} would offer any page. Stops at the first one.
  * @param blocks - every block, in document order
  * @param roots - the blocks to move, without their descendants
  * @param rules - core's placement and read-only checks
  */
-export const hasMoveTarget = <B extends MoveToBlock>(blocks: readonly B[], roots: readonly B[], rules: MoveToRules<B>): boolean =>
-  blocks.some((block) => isLocalRow(block) && canTake(block, roots, rules));
+export const hasMoveTarget = <B extends MoveToBlock>(blocks: readonly B[], roots: readonly B[], rules: MoveToRules<B>): boolean => {
+  const canTake = takers(roots, rules);
+
+  return blocks.some((block) => isLocalRow(block) && canTake(block));
+};
 
 /**
  * The pages "Move to" can put `roots` in: database rows whose body is their
@@ -90,7 +95,7 @@ export const listMoveTargets = <B extends MoveToBlock>(blocks: readonly B[], roo
   });
 
   return rows
-    .filter((row) => canTake(row, roots, rules))
+    .filter(takers(roots, rules))
     .map((row, index) => ({ row, index }))
     // Stable: equal recency keeps document order.
     .sort((left, right) => (recency.get(right.row.id) ?? 0) - (recency.get(left.row.id) ?? 0) || left.index - right.index)

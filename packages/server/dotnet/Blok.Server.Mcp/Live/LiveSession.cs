@@ -47,6 +47,7 @@ internal sealed class LiveSession : IHandleSession
   private int batches;
   // The room as exported last, with the doc and the update count it was exported at.
   private (YDoc Doc, int Count, HeldDocument Document)? exported;
+  private readonly RoomExport roomExport = new();
 
   internal LiveSession(
       LiveRoom room, McpBundle bundle, JsonObject flags, McpCaller caller, bool write, string contractRevision,
@@ -222,7 +223,7 @@ internal sealed class LiveSession : IHandleSession
       if (gate is { Document: null })
       {
         replayed = await steps.PreviewAsync(replay == "history.undo", Converter, cancellationToken);
-        input["replay"] = StepChange.Between(before.Node, replayed);
+        input["replay"] = StepChange.Between(before.Blocks, replayed);
       }
       else if (gate is not null)
       {
@@ -310,7 +311,7 @@ internal sealed class LiveSession : IHandleSession
         result["revision"] = room.Revision;
         if (replayed is not null && McpJson.Bool(ran["kept"]) == true)
         {
-          await KeepWrittenAsync(nextKey, replayed);
+          await KeepWrittenAsync(nextKey, McpJson.Write(replayed));
         }
       }
       else if (McpJson.String(ran["restore"]) is { } version)
@@ -353,11 +354,11 @@ internal sealed class LiveSession : IHandleSession
           {
             room.WriteLocal(AgentOrigin, _ => YDocConverter.ApplyOps(room.Doc, ops, html));
           }
-        }, before.Node, after);
+        }, before.Blocks, [.. (after["blocks"] as JsonArray ?? []).OfType<JsonObject>()]);
         }
         if (html is not null)
         {
-          await KeepWrittenAsync(nextKey, after);
+          await KeepWrittenAsync(nextKey, holding.HeldAnswer.Document ?? McpJson.Write(after));
         }
       }
       else if (McpJson.Bool(result["ok"]) == true && ran["history"]?["past"] is JsonArray { Count: > 0 } marks && McpJson.String(marks[^1]) == "other")
@@ -544,7 +545,7 @@ internal sealed class LiveSession : IHandleSession
     {
       var (doc, count) = (room.Doc, room.UpdateCount);
 
-      last = (doc, count, HeldDocument.Of(await Converter.ExportAsync(doc, cancellationToken)));
+      last = (doc, count, await roomExport.ExportAsync(Converter, doc, cancellationToken));
       exported = last;
     }
 
@@ -552,11 +553,14 @@ internal sealed class LiveSession : IHandleSession
   }
 
   /// <summary>The engine holds what the batch made: the next call can name it when the room holds the same.</summary>
-  private async Task KeepWrittenAsync(string key, JsonNode written)
+  private async Task KeepWrittenAsync(string key, string written)
   {
     try
     {
-      exported = (room.Doc, room.UpdateCount, HeldDocument.KeptAs(key, written, await Converter.ExportAsync(room.Doc, CancellationToken.None)));
+      var (doc, count) = (room.Doc, room.UpdateCount);
+      var held = await roomExport.ExportAsync(Converter, doc, CancellationToken.None);
+
+      exported = (doc, count, roomExport.SameAs(held, written) ? held.Named(key) : held);
     }
     catch (Exception)
     {

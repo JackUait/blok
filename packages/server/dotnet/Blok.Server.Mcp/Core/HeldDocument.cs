@@ -12,6 +12,7 @@ namespace Blok.Server.Mcp.Core;
 internal sealed class HeldDocument
 {
   private JsonNode? node;
+  private IReadOnlyList<JsonObject>? blocks;
 
   private HeldDocument(string key, string document, HeldHistory history)
   {
@@ -38,6 +39,9 @@ internal sealed class HeldDocument
   /// <summary>The document to read from. Never write to it.</summary>
   internal JsonNode Node => node ??= McpJson.Parse(Document) ?? new JsonObject();
 
+  /// <summary>The document's blocks to read from. Never write to them.</summary>
+  internal IReadOnlyList<JsonObject> Blocks => blocks ??= [.. (Node["blocks"] as JsonArray ?? []).OfType<JsonObject>()];
+
   internal static string NewKey()
   {
     return Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
@@ -48,9 +52,11 @@ internal sealed class HeldDocument
     return new HeldDocument(NewKey(), McpJson.Write(document), new HeldHistory(McpJson.Write(history ?? new JsonObject())));
   }
 
-  internal static HeldDocument Of(string document)
+  /// <param name="document">The document's text.</param>
+  /// <param name="blocks">Its blocks, when the caller has them already.</param>
+  internal static HeldDocument Of(string document, IReadOnlyList<JsonObject>? blocks = null)
   {
-    return new HeldDocument(NewKey(), document, new HeldHistory("{}"));
+    return new HeldDocument(NewKey(), document, new HeldHistory("{}")) { blocks = blocks };
   }
 
   internal static HeldDocument Known(string key, string document, string history)
@@ -81,23 +87,10 @@ internal sealed class HeldDocument
     return new HeldDocument(nextKey, answer.Document, history) { Sent = true };
   }
 
-  /// <summary>
-  /// A room's fresh export, named by the key an engine keeps <paramref name="document"/> under when both
-  /// are the same document. Otherwise the next call sends it.
-  /// </summary>
-  internal static HeldDocument KeptAs(string key, JsonNode document, JsonNode exported)
+  /// <summary>The same document, under the key an engine keeps it by.</summary>
+  internal HeldDocument Named(string key)
   {
-    return SameDocument(document, exported) ? Known(key, McpJson.Write(exported), "{}") : Of(exported);
-  }
-
-  /// <summary>Equal but for time: a room stamps it on every export, and no call reads it.</summary>
-  private static bool SameDocument(JsonNode left, JsonNode right)
-  {
-    static IEnumerable<KeyValuePair<string, JsonNode?>> Members(JsonNode document) =>
-        document.AsObject().Where(member => member.Key != "time");
-
-    return Members(left).Count() == Members(right).Count()
-        && Members(left).All(member => right.AsObject().TryGetPropertyValue(member.Key, out var other) && JsonNode.DeepEquals(member.Value, other));
+    return new HeldDocument(key, Document, History) { Sent = true, blocks = blocks };
   }
 
   /// <summary>

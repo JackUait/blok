@@ -240,6 +240,16 @@ internal static partial class McpJson
     return members;
   }
 
+  /// <summary>Each item of a list as the text it is. Null when it is no list.</summary>
+  internal static List<string>? ItemTexts(string text)
+  {
+    using var document = JsonDocument.Parse(text, ReadOptions);
+
+    return document.RootElement.ValueKind == JsonValueKind.Array
+        ? [.. document.RootElement.EnumerateArray().Select(item => item.GetRawText())]
+        : null;
+  }
+
   // MAX_JSON_DEPTH (src/shared/mcp/wire-json.ts).
   private static readonly JsonDocumentOptions ReadDocument = new() { MaxDepth = 48 };
 

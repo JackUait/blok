@@ -9,9 +9,9 @@ namespace Blok.Server.Mcp.Live;
 /// </summary>
 internal static class StepChange
 {
-  internal static JsonObject Between(JsonNode now, JsonNode after)
+  internal static JsonObject Between(IReadOnlyList<JsonObject> now, JsonNode after)
   {
-    var left = Blocks(now).ToDictionary(Id, block => block, StringComparer.Ordinal);
+    var left = now.ToDictionary(Id, block => block, StringComparer.Ordinal);
     var changed = new JsonArray();
     var root = new JsonArray();
 

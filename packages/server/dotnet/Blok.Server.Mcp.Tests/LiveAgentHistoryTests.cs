@@ -10,7 +10,7 @@ namespace Blok.Server.Mcp.Tests;
 /// <summary>The agent's live undo steps, as store-applier.ts and the executor's marks keep them.</summary>
 public sealed class LiveAgentHistoryTests
 {
-  private static JsonObject Blocks(params JsonNode[] blocks) => new() { ["blocks"] = new JsonArray([.. blocks]) };
+  private static JsonObject[] Blocks(params JsonObject[] blocks) => blocks;
 
   [Fact]
   public async Task UndoAndRedoReplayTheStepAsOneWriteEach()

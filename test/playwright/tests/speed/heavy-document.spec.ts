@@ -83,6 +83,19 @@ const toggleOf = (children: number): OutputBlockData[] => {
   ];
 };
 
+/** A database with one empty page, then the usual blocks. */
+const pageAndDocumentOf = (size: number): OutputBlockData[] => [
+  {
+    id: 'database', type: 'database', content: ['page'],
+    data: {
+      title: 'Tasks', schema: [{ id: 'title', name: 'Name', type: 'title', position: 'a0' }], activeViewId: 'view',
+      views: [{ id: 'view', name: 'Table', type: 'table', position: 'a0', filters: [], sorts: [], visibleProperties: [] }],
+    },
+  },
+  { id: 'page', type: 'database-row', data: { title: 'Page', properties: { title: 'Page' }, position: 'a0' }, parent: 'database' },
+  ...documentOf(size),
+];
+
 /** Each callout gets its first line while the page opens. */
 const calloutsOf = (size: number): OutputBlockData[] => Array.from({ length: size / 2 }, (_, at) => (
   { id: `c${at}`, type: 'callout', data: {} }
@@ -122,14 +135,14 @@ const mount = async (page: Page, documentBlocks: OutputBlockData[]): Promise<voi
 
     // A variable keeps TypeScript from resolving the built file.
     const toolsUrl = '/dist/tools.mjs';
-    const { Paragraph, Header, List, Quote, Toggle, Table, Callout, Code } = await import(toolsUrl) as Record<string, unknown>;
+    const { Paragraph, Header, List, Quote, Toggle, Table, Callout, Code, Database, DatabaseRow } = await import(toolsUrl) as Record<string, unknown>;
     const holder = document.createElement('div');
 
     holder.id = 'speed';
     document.body.appendChild(holder);
     window.blokInstance = new window.Blok({
       holder,
-      tools: { paragraph: Paragraph, header: Header, list: List, quote: Quote, toggle: Toggle, table: Table, callout: Callout, code: Code } as never,
+      tools: { paragraph: Paragraph, header: Header, list: List, quote: Quote, toggle: Toggle, table: Table, callout: Callout, code: Code, database: Database, 'database-row': DatabaseRow } as never,
       data: { blocks },
     });
     await window.blokInstance.isReady;
@@ -159,6 +172,26 @@ const press = async (page: Page, ...keys: string[]): Promise<void> => {
 const selectAll = async (page: Page): Promise<void> => {
   await caretIn(page, TARGET);
   await press(page, `${MODIFIER_KEY}+a`, `${MODIFIER_KEY}+a`, `${MODIFIER_KEY}+a`);
+};
+
+/** Selects every block below the database, as a person does: the last one with Shift held. */
+const selectBelowDatabase = async (page: Page): Promise<void> => {
+  await caretIn(page, 'b1');
+  await press(page, 'Escape');
+  const last = page.locator('[data-blok-id^="b"]').last();
+
+  await last.scrollIntoViewIfNeeded();
+  await last.click({ modifiers: ['Shift'], position: { x: 40, y: 10 } });
+};
+const openMoveTo = async (page: Page): Promise<void> => {
+  await press(page, `${MODIFIER_KEY}+Shift+p`);
+  await expect(page.getByTestId('page-picker-option').first()).toBeVisible();
+};
+const moveIntoPage = async (page: Page): Promise<void> => {
+  await selectBelowDatabase(page);
+  await openMoveTo(page);
+  await press(page, 'Enter');
+  await expect.poll(() => page.evaluate(() => window.blokInstance?.blocks.getById('b1')?.parentId)).toBe('page');
 };
 
 interface Scenario {
@@ -400,6 +433,31 @@ const EVERY_BLOCK: Scenario[] = [
   },
   { name: 'taking everything out of a toggle heading', before: (page) => turn(page, 'b0', TOP_TOGGLE_HEADING), act: (page) => turn(page, 'b0', ['paragraph']) },
   { name: 'turning everything into headings', before: selectAll, act: (page) => press(page, `${MODIFIER_KEY}+Alt+3`) },
+  { name: 'opening Move to for everything', document: pageAndDocumentOf, before: selectBelowDatabase, act: openMoveTo },
+  {
+    name: 'moving everything into a page',
+    document: pageAndDocumentOf,
+    before: async (page) => {
+      await selectBelowDatabase(page);
+      await openMoveTo(page);
+    },
+    act: (page) => press(page, 'Enter'),
+  },
+  {
+    name: 'undo of moving everything into a page',
+    document: pageAndDocumentOf,
+    before: moveIntoPage,
+    act: (page) => press(page, `${MODIFIER_KEY}+z`),
+  },
+  {
+    name: 'redo of moving everything into a page',
+    document: pageAndDocumentOf,
+    before: async (page) => {
+      await moveIntoPage(page);
+      await press(page, `${MODIFIER_KEY}+z`);
+    },
+    act: (page) => press(page, `${MODIFIER_KEY}+Shift+z`),
+  },
   {
     name: 'saving',
     before: nothing,

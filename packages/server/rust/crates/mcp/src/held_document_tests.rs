@@ -6,6 +6,7 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 
 use crate::bundle::Bundle;
+use crate::held_document::HeldDocument;
 use crate::live_orphans_tests::{ORIGIN, SECRET, call, host};
 use crate::server::Mcp;
 use crate::server::tests::{execute, stored_write_with};
@@ -257,4 +258,19 @@ async fn a_live_room_sends_its_document_again_only_after_a_change() {
             named("mcpRead")
         ]
     );
+}
+
+#[test]
+fn the_blocks_of_a_document_are_read_once() {
+    let text = r#"{"time":1,"blocks":[{"id":"a"},{"id":"b"}]}"#;
+    let held = HeldDocument::of_room(text);
+    let first = held.blocks();
+    assert_eq!(first, [json!({ "id": "a" }), json!({ "id": "b" })]);
+    assert_eq!(held.blocks().as_ptr(), first.as_ptr());
+    // A write hands over the blocks it read, so the next one does not read them.
+    let read = first.to_vec();
+    let place = read.as_ptr();
+    let after = HeldDocument::of_room(text).with_blocks(Some(read));
+    assert_eq!(after.blocks().as_ptr(), place);
+    assert!(HeldDocument::of_room("{}").blocks().is_empty());
 }

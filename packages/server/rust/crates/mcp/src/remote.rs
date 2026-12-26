@@ -1626,18 +1626,21 @@ impl Room {
                     &edits,
                     out.text("document").unwrap_or("{}"),
                     &result_text,
-                    held.document(),
+                    &held,
                     comments_only(&input.batch),
                 )
                 .await?;
-            if let Some(exported) = exported {
+            if let Some((exported, blocks)) = exported {
                 self.held = Some((
                     self.count.load(Ordering::SeqCst),
-                    Arc::new(HeldDocument::of_room_kept_as(
-                        &next_key,
-                        out.text("document").unwrap_or("{}"),
-                        &exported,
-                    )),
+                    Arc::new(
+                        HeldDocument::of_room_kept_as(
+                            &next_key,
+                            out.text("document").unwrap_or("{}"),
+                            &exported,
+                        )
+                        .with_blocks(blocks),
+                    ),
                 ));
             }
             // A comment batch leaves the undo history alone, as Node's executor does.
@@ -1750,12 +1753,11 @@ impl Room {
         edits: &str,
         after: &str,
         result: &str,
-        before: &str,
+        before: &HeldDocument,
         comments: bool,
-    ) -> Result<Option<String>, Fault> {
+    ) -> Result<Option<(String, Option<Vec<Value>>)>, Fault> {
         let ops = blok_blokagent::translate(&parse(edits)?, &parse(after)?, &parse(result)?)
             .map_err(|e| Fault::Internal(format!("{e:?}")))?;
-        let before_blocks = blocks_of(before);
         let edits: Value = serde_json::from_str(edits).unwrap_or(Value::Null);
         if comments {
             // A person's comment is no undo step, so neither is the agent's.
@@ -1764,8 +1766,9 @@ impl Room {
                 self.read_only = true;
                 return Err(Fault::Internal(err.to_string()));
             }
-            return Ok(self.export().await.ok());
+            return Ok(self.export().await.ok().map(|exported| (exported, None)));
         }
+        let before_blocks = before.blocks();
         let mut step = Step {
             serial: None,
             ids: BTreeSet::new(),
@@ -1773,7 +1776,7 @@ impl Room {
             parents: BTreeSet::new(),
             shape: String::new(),
         };
-        step_ids(&edits, &before_blocks, &mut step);
+        step_ids(&edits, before_blocks, &mut step);
         let stacked = self.doc.stack_top(Direction::Undo);
         self.doc.set_capturing(true);
         let applied = self.shared.converter.apply_ops(&self.doc, &ops).await;
@@ -1814,7 +1817,7 @@ impl Room {
                 self.doc.forget_step(serial);
             }
         }
-        Ok(Some(exported))
+        Ok(Some((exported, Some(after_blocks))))
     }
 
     /// history.undo / history.redo: the bundle checks the call, then the
@@ -1915,9 +1918,9 @@ impl Room {
             }
         };
         let mut step = step;
-        let blocks = blocks_of(held.document());
+        let blocks = held.blocks();
         let top = self.doc.stack_top(direction);
-        if shape(&step, &blocks) != step.shape || (step.serial.is_some() && top != step.serial) {
+        if shape(&step, blocks) != step.shape || (step.serial.is_some() && top != step.serial) {
             let word = if undo { "undone" } else { "redone" };
             let message = format!(
                 "Someone else changed the blocks this step added, removed or moved, so it can no longer be {word}. Re-read the document before retrying."
@@ -1928,6 +1931,8 @@ impl Room {
                 delivery: Delivery::None,
             });
         }
+        let target_blocks = blocks_of(&target);
+        step.shape = shape(&step, &target_blocks);
         if let Some((serial, update)) = replayed {
             step.serial = serial;
             watch(&fork, &self.local, &self.count);
@@ -1942,10 +1947,11 @@ impl Room {
             // The doc is the fork now, and `target` is its export.
             self.held = Some((
                 self.count.load(Ordering::SeqCst),
-                Arc::new(HeldDocument::of_replay(kept_as, &target)),
+                Arc::new(
+                    HeldDocument::of_replay(kept_as, &target).with_blocks(Some(target_blocks)),
+                ),
             ));
         }
-        step.shape = shape(&step, &blocks_of(&target));
         if undo {
             self.undone.push(step);
             let mark = self.marks_past.pop().unwrap_or(Mark::Own);
@@ -2553,11 +2559,13 @@ fn step_change(now: &str, after: &str) -> serde_json::Result<String> {
     })
 }
 
-fn blocks_of(document: &str) -> Vec<Value> {
-    serde_json::from_str::<Value>(document)
-        .ok()
-        .and_then(|d| d.get("blocks").and_then(Value::as_array).cloned())
-        .unwrap_or_default()
+pub(crate) fn blocks_of(document: &str) -> Vec<Value> {
+    #[derive(serde::Deserialize)]
+    struct Blocks {
+        #[serde(default)]
+        blocks: Vec<Value>,
+    }
+    serde_json::from_str::<Blocks>(document).map_or_else(|_| Vec::new(), |read| read.blocks)
 }
 
 /// The blocks a batch added, removed or moved (store-applier.ts applyOne).

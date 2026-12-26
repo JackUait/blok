@@ -23,6 +23,8 @@ pub(crate) struct HeldDocument {
     /// Held while an engine reads the document ahead of the first call.
     preparing: Arc<AsyncMutex<()>>,
     document: Arc<str>,
+    /// The document's blocks, read once for a live room's steps.
+    blocks: OnceLock<Vec<Value>>,
     /// None in a live room, whose steps are its doc's.
     history: Option<HeldHistory>,
 }
@@ -107,12 +109,26 @@ impl HeldDocument {
             sent: AtomicBool::new(sent),
             preparing: Arc::default(),
             document,
+            blocks: OnceLock::new(),
             history,
         }
     }
 
     pub(crate) fn document(&self) -> &str {
         &self.document
+    }
+
+    pub(crate) fn blocks(&self) -> &[Value] {
+        self.blocks
+            .get_or_init(|| crate::remote::blocks_of(&self.document))
+    }
+
+    /// The document's blocks, when the caller has read them already.
+    pub(crate) fn with_blocks(self, blocks: Option<Vec<Value>>) -> HeldDocument {
+        if let Some(blocks) = blocks {
+            let _ = self.blocks.set(blocks);
+        }
+        self
     }
 
     pub(crate) fn history(&self) -> &str {

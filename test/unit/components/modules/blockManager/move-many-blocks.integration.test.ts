@@ -215,12 +215,13 @@ describe('moving many blocks into a page', () => {
     expect(actual.at(-1)).toEqual(actual[0]);
   });
 
-  it('writes the document a fixed number of times for a move, its undo and its redo', async () => {
+  it('writes the document and drops the caret a fixed number of times for a move, its undo and its redo', async () => {
     const writes = async (size: number): Promise<number[]> => {
       const ids = Array.from({ length: size }, (_, at) => `p${at}`);
       const core = await boot([...ids.map((id) => P(id)), ...database()]);
       const { BlockManager, BlockSelection, BlockSettings, YjsManager } = core.moduleInstances;
       const count = { value: 0 };
+      const drops = vi.spyOn(Selection.prototype, 'removeAllRanges');
 
       YjsManager.onDocUpdate(() => {
         count.value++;
@@ -242,14 +243,17 @@ describe('moving many blocks into a page', () => {
       expect(BlockManager.getBlockById('p0')?.parentId).toMatch(/^row/);
 
       count.value = 0;
+      drops.mockClear();
       YjsManager.undo();
-      counts.push(count.value);
+      counts.push(count.value, drops.mock.calls.length);
       await quiet();
       expect(BlockManager.getBlockById('p0')?.parentId).toBeNull();
 
       count.value = 0;
+      drops.mockClear();
       YjsManager.redo();
-      counts.push(count.value);
+      counts.push(count.value, drops.mock.calls.length);
+      drops.mockRestore();
 
       return counts;
     };

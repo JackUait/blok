@@ -1,13 +1,15 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
-using Xunit;
 
 namespace Blok.Server.Host.Tests;
 
 /// <summary>Starts the built host as a real child process and reads its stderr.</summary>
 internal static class HostProcess
 {
+  private static readonly ConcurrentDictionary<int, bool> AllocatedPorts = new();
+
   internal static Process Start(
       string[] args,
       IReadOnlyDictionary<string, string?>? environment,
@@ -107,12 +109,38 @@ internal static class HostProcess
     return $"127.0.0.1:{AllocatePort()}";
   }
 
+  /// <summary>
+  /// Finds a free port below the range for outgoing connections. A port from that
+  /// range can be taken again before the host binds it.
+  /// </summary>
   internal static int AllocatePort()
   {
-    using var listener = new TcpListener(IPAddress.Loopback, 0);
-    listener.Start();
-    var endpoint = Assert.IsType<IPEndPoint>(listener.LocalEndpoint);
+    for (var attempt = 0; attempt < 100; attempt++)
+    {
+      var port = Random.Shared.Next(20000, 32000);
 
-    return endpoint.Port;
+      if (AllocatedPorts.TryAdd(port, true) && IsFree(port))
+      {
+        return port;
+      }
+    }
+
+    throw new InvalidOperationException("Could not find a free port for the host");
+  }
+
+  private static bool IsFree(int port)
+  {
+    using var listener = new TcpListener(IPAddress.Loopback, port);
+
+    try
+    {
+      listener.Start();
+
+      return true;
+    }
+    catch (SocketException)
+    {
+      return false;
+    }
   }
 }

@@ -843,6 +843,7 @@ export class DatabaseTool implements BlockTool {
   private formPromptAbort: AbortController | null = null;
   /** Automations and AI autofill. Made once: every view switch makes a new sync with it. */
   private readonly hostLevers: DatabaseHostLevers;
+  private hasBackendColumns = false;
 
   private element: HTMLDivElement | null = null;
   private titleElement: HTMLElement | null = null;
@@ -3302,6 +3303,7 @@ export class DatabaseTool implements BlockTool {
     }
 
     this.model.hydrate(data);
+    this.hasBackendColumns = true;
     const views = this.model.getTabViews();
 
     if (views.length > 0 && !views.some((v) => v.id === this.activeViewId)) {
@@ -3309,6 +3311,14 @@ export class DatabaseTool implements BlockTool {
     }
 
     this.rerenderView();
+  }
+
+  /** The columns and views the backend sent. The document gets them with the next edit, so an agent asks here (editor-snapshot.ts). */
+  readUnsavedData(param: { receive: (data: Partial<DatabaseData>) => void }): void {
+    if (!this.hasBackendColumns) return;
+    const { schema, views } = this.model.snapshot();
+
+    param.receive({ schema, views });
   }
 
   save(_blockContent: HTMLElement): DatabaseData {

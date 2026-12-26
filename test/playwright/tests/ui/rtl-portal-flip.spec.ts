@@ -287,6 +287,8 @@ test.describe('tool surfaces after a runtime flip to RTL', () => {
     await createBlok(page, 'ltr', [{ type: 'paragraph', data: { text: '\u200Fنص <a href="https://example.com">رابط</a>' } }]);
     const link = page.locator('[data-blok-tool="paragraph"] a');
     const card = page.getByTestId('link-hover-card');
+    // A closed card leaves the page, so count open cards instead of reading its state.
+    const openCards = page.locator('[data-blok-testid="link-hover-card"][data-state="open"]');
 
     await link.hover();
     await expect(card).toHaveAttribute('data-state', 'open');
@@ -295,7 +297,7 @@ test.describe('tool surfaces after a runtime flip to RTL', () => {
     await flip(page);
 
     expect(await box(link)).not.toEqual(before);
-    await expect(card).not.toHaveAttribute('data-state', 'open');
+    await expect(openCards).toHaveCount(0);
     await expect(card).not.toBeAttached();
   });
 });

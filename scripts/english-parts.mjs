@@ -60,6 +60,7 @@ export const CORE_DATABASE_KEYS = [
   'tools.database.formWhoNone',
   'tools.database.formWhoPublic',
   'tools.database.formWhoWorkspaceGeneric',
+  'tools.database.lockedButton',
   'tools.database.movedToTrash',
   'tools.database.optionDeleteCancel',
   // The to-do's assignee picker (src/components/modules/todoMeta.ts) opens the person editor.

@@ -181,4 +181,29 @@ test.describe('caret restoration regressions', () => {
     // ...and no caret comes back: Escape on any block selection only clears it.
     expect(await caretIsInEditor(page)).toBe(false);
   });
+
+  test('Space opens nothing after Escape closed the block menu and cleared the block', async ({ page }) => {
+    await createParagraphBlok(page, ['First', 'Second']);
+
+    const second = getBlockWrapper(page, 1);
+    const menu = page.locator('[data-blok-testid="block-tunes-popover"][data-blok-popover-opened="true"]');
+
+    await second.hover();
+    await page.locator('[data-blok-testid="settings-toggler"]').click();
+    await expect(menu).toHaveCount(1);
+
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await expect(second).toHaveAttribute('data-blok-selected', 'true');
+
+    await page.keyboard.press('Escape');
+    await expect(second).not.toHaveAttribute('data-blok-selected', 'true');
+
+    await expect(page.locator('[data-blok-testid="settings-toggler"]')).not.toBeFocused();
+    await page.keyboard.press('Space');
+    // An open menu would take this arrow, so the block stays clear.
+    await page.keyboard.press('ArrowUp');
+    await expect(second).toHaveAttribute('data-blok-selected', 'true');
+    await expect(menu).toHaveCount(0);
+  });
 });

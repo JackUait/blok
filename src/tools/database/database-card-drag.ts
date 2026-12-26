@@ -17,6 +17,15 @@ const DRAG_THRESHOLD = 6;
 const FLIP_DOWN = 0.66;
 const FLIP_UP = 0.64;
 
+/** By a finger the page takes a card only this far outside the database: a finger is not that exact. */
+const PAGE_CLEAR = 24;
+
+/** And only after this long there, so a finger that slips out and lets go keeps the card in the board. */
+const PAGE_REST_MS = 300;
+
+/** The most time one scroll step makes up for under a finger. */
+const LONGEST_STEP_MS = 50;
+
 /** Half the 8px gap between cards, so the line sits in the gap. */
 const HALF_GAP = 4;
 
@@ -49,12 +58,23 @@ export interface PageBlockBox {
   width: number;
 }
 
+/** The point moved toward the database by the clear band, and into the database when it is in that band. */
+const towardDatabase = (database: PageBlockBox | undefined, y: number, clear: number): number => {
+  if (database === undefined || (y >= database.top && y < database.bottom)) {
+    return y;
+  }
+
+  return y < database.top ? Math.min(database.top, y + clear) : Math.max(database.bottom - 1, y - clear);
+};
+
 /**
  * The page slot at `y` (from the page's top), or null over the database.
  * Notion's page line sits on the seam between two blocks, or on the edge
  * of the first or last one.
+ * @param clear - a band around the database that has no slot; the slots start behind it
  */
-export const pageSlotAt = (boxes: PageBlockBox[], databaseId: string, y: number): CardPageSlot | null => {
+export const pageSlotAt = (boxes: PageBlockBox[], databaseId: string, pointerY: number, clear = 0): CardPageSlot | null => {
+  const y = towardDatabase(boxes.find((box) => box.id === databaseId), pointerY, clear);
   const index = boxes.findIndex((box) => y < box.bottom);
   const at = index === -1 ? boxes.length - 1 : index;
   const box = boxes[at];
@@ -74,10 +94,16 @@ export const pageSlotAt = (boxes: PageBlockBox[], databaseId: string, y: number)
   return { afterId: above.id, left: box.left, width: box.width, centerY };
 };
 
+type PageSlotFinder = (clientX: number, clientY: number, clear?: number) => CardPageSlot | null;
+
 /** Lets a card leave the board for the page around its database. */
 export interface CardPageDrop {
-  /** Measures the page once, at drag start: the slot at a client point, or null. */
-  measure: () => ((clientX: number, clientY: number) => CardPageSlot | null) | null;
+  /** Measures the page once, at drag start: the slot at a client point, or null, also closer to the database than `clear`. */
+  measure: () => PageSlotFinder | null;
+  /** True for a row that must stay in its database. Its drag shows no line on the page. */
+  refuses?: (rowId: string) => boolean;
+  /** A card that `refuses` holds back was let go over the page. */
+  onRefused?: (rowId: string) => void;
   onDrop: (rowId: string, slot: CardPageSlot) => void;
 }
 
@@ -95,7 +121,11 @@ export class DatabaseCardDrag {
   private readonly wrapper: HTMLElement;
   private readonly onDrop: (result: CardDragResult) => void;
   private readonly pageDrop: CardPageDrop | undefined;
-  private pageSlotFinder: ((clientX: number, clientY: number) => CardPageSlot | null) | null = null;
+  private pageSlotFinder: PageSlotFinder | null = null;
+  private pageRefuses = false;
+  private byFinger = false;
+  /** Runs while a finger waits outside the database, and stays set once the page may take the card. */
+  private pageRest: { timer: number; over: boolean } | null = null;
 
   private isDragging = false;
   private rowId = '';
@@ -157,6 +187,7 @@ export class DatabaseCardDrag {
     this.touchHold.begin(event, {
       onHold: (point) => {
         this.track(rowId, point.clientX, point.clientY, sourceCard);
+        this.byFinger = true;
         this.startActiveDrag(point);
       },
       onMove: (point) => this.handlePointerMove(point),
@@ -202,6 +233,8 @@ export class DatabaseCardDrag {
     this.lastPointer = null;
     this.passed = null;
     this.pageSlotFinder = null;
+    this.stopPageRest();
+    this.byFinger = false;
 
     this.ghostEl?.remove();
     this.ghostEl = null;
@@ -299,14 +332,22 @@ export class DatabaseCardDrag {
     this.carrySelected(e);
     // Several cards have no single page to become.
     this.pageSlotFinder = this.carried.length > 1 ? null : this.pageDrop?.measure() ?? null;
+    this.pageRefuses = this.pageSlotFinder !== null && this.pageDrop?.refuses?.(this.rowId) === true;
     const follow = (): void => {
       if (this.lastPointer !== null) {
         this.updateDropIndicator(this.lastPointer);
       }
     };
 
-    this.autoScroll = createDatabaseAutoScroll(this.sourceCard ?? this.wrapper, 'x', cardAutoScrollSpeed, follow);
-    this.pageAutoScroll = createDatabaseAutoScroll(this.sourceCard ?? this.wrapper, 'y', cardVerticalAutoScrollSpeed, follow);
+    // While the board scrolls sideways the finger aims at a column, wherever it slips.
+    const followSideways = (): void => {
+      this.stopPageRest();
+      follow();
+    };
+    const longestStep = this.byFinger ? LONGEST_STEP_MS : undefined;
+
+    this.autoScroll = createDatabaseAutoScroll(this.sourceCard ?? this.wrapper, 'x', cardAutoScrollSpeed, followSideways, longestStep);
+    this.pageAutoScroll = createDatabaseAutoScroll(this.sourceCard ?? this.wrapper, 'y', cardVerticalAutoScrollSpeed, follow, longestStep);
   }
 
   private createGhost(e: HeldPoint): void {
@@ -422,11 +463,41 @@ export class DatabaseCardDrag {
   }
 
   private pageSlot(e: HeldPoint): CardPageSlot | null {
-    return this.pageSlotFinder?.(e.clientX, e.clientY) ?? null;
+    if (!this.byFinger) {
+      return this.pageSlotFinder?.(e.clientX, e.clientY) ?? null;
+    }
+
+    return this.pageRest?.over === true ? this.pageSlotFinder?.(e.clientX, e.clientY, PAGE_CLEAR) ?? null : null;
+  }
+
+  /** The page takes a card from a finger only after a wait clearly outside, and shows its line first. */
+  private waitForPage(e: HeldPoint): void {
+    if (!this.byFinger || (this.pageSlotFinder?.(e.clientX, e.clientY, PAGE_CLEAR) ?? null) === null) {
+      this.stopPageRest();
+
+      return;
+    }
+    this.pageRest ??= {
+      over: false,
+      timer: window.setTimeout(() => {
+        if (this.pageRest !== null && this.lastPointer !== null) {
+          this.pageRest.over = true;
+          this.updateDropIndicator(this.lastPointer);
+        }
+      }, PAGE_REST_MS),
+    };
+  }
+
+  private stopPageRest(): void {
+    if (this.pageRest !== null) {
+      window.clearTimeout(this.pageRest.timer);
+      this.pageRest = null;
+    }
   }
 
   private updateDropIndicator(e: HeldPoint): void {
-    const slot = this.pageSlot(e);
+    this.waitForPage(e);
+    const slot = this.pageRefuses ? null : this.pageSlot(e);
 
     if (slot !== null) {
       this.markDropTargets(null);
@@ -482,18 +553,32 @@ export class DatabaseCardDrag {
 
   /** The column under the pointer. Sub-group lanes stack columns, so the row of the pointer picks among them. */
   private findTargetColumn(clientX: number, clientY: number): HTMLElement | null {
-    const columns = Array.from(this.wrapper.querySelectorAll<HTMLElement>('[data-blok-database-column]'))
-      .filter((col) => {
-        const rect = col.getBoundingClientRect();
+    const all = Array.from(this.wrapper.querySelectorAll<HTMLElement>('[data-blok-database-column]'));
+    const x = this.byFinger ? this.outOfGap(all, clientX) : clientX;
+    const columns = all.filter((col) => {
+      const rect = col.getBoundingClientRect();
 
-        return clientX >= rect.left && clientX <= rect.right;
-      });
+      return x >= rect.left && x <= rect.right;
+    });
 
     return columns.find((col) => {
       const rect = col.getBoundingClientRect();
 
       return clientY >= rect.top && clientY <= rect.bottom;
     }) ?? columns[0] ?? null;
+  }
+
+  /** A finger cannot aim at a gap: between two columns it means the nearer one. */
+  private outOfGap(columns: HTMLElement[], x: number): number {
+    const rects = columns.map((col) => col.getBoundingClientRect());
+    const before = Math.max(...rects.map(({ right }) => right).filter((right) => right < x));
+    const after = Math.min(...rects.map(({ left }) => left).filter((left) => left > x));
+
+    if (!Number.isFinite(before) || !Number.isFinite(after) || rects.some(({ left, right }) => x >= left && x <= right)) {
+      return x;
+    }
+
+    return x - before <= after - x ? before : after;
   }
 
   private getDropPosition(column: HTMLElement, clientY: number): { beforeEl: Element | null } {
@@ -530,10 +615,13 @@ export class DatabaseCardDrag {
   private commitDrop(e: HeldPoint): void {
     const slot = this.pageSlot(e);
 
-    if (slot !== null) {
+    if (slot !== null && !this.pageRefuses) {
       this.pageDrop?.onDrop(this.rowId, slot);
 
       return;
+    }
+    if (slot !== null) {
+      this.pageDrop?.onRefused?.(this.rowId);
     }
     const targetColumn = this.findTargetColumn(e.clientX, e.clientY);
 

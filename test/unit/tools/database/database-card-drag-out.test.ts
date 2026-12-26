@@ -69,6 +69,16 @@ describe('pageSlotAt', () => {
   it('gives no slot over the database itself', () => {
     expect(pageSlotAt(boxes, 'db', 200)).toBeNull();
   });
+
+  it.each([7, 29, 401, 423])('gives no slot closer to the database than asked: %i', (y) => {
+    expect(pageSlotAt(boxes, 'db', y, 24)).toBeNull();
+  });
+
+  it('starts with the slot beside the database once a pointer is that far out', () => {
+    expect(pageSlotAt(boxes, 'db', 5, 24)?.afterId).toBe('p-above');
+    expect(pageSlotAt(boxes, 'db', 425, 24)?.afterId).toBe('db');
+    expect(pageSlotAt(boxes, 'db', 445, 24)?.afterId).toBe('p-below');
+  });
 });
 
 describe('DatabaseCardDrag onto the page', () => {
@@ -151,5 +161,139 @@ describe('DatabaseCardDrag onto the page', () => {
     document.dispatchEvent(new PointerEvent('pointerup', { clientX: 50, clientY: -30 }));
 
     expect(onPageDrop).not.toHaveBeenCalled();
+  });
+});
+
+describe('DatabaseCardDrag onto the page by a finger', () => {
+  const slot: CardPageSlot = { afterId: 'db', left: 10, width: 300, centerY: 130 };
+  const onDrop = vi.fn<(result: CardDragResult) => void>();
+  const onPageDrop = vi.fn<(rowId: string, slot: CardPageSlot) => void>();
+  const find = vi.fn((_x: number, y: number, clear = 0) => (y >= 120 + clear ? slot : null));
+  let wrapper: HTMLDivElement;
+  let drag: DatabaseCardDrag;
+  const pageLine = (): HTMLElement | undefined => visibleLines().find((line) => line.style.width === '300px');
+
+  const touch = (type: string, x: number, y: number): void => {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    const point = { clientX: x, clientY: y, identifier: 0, target: wrapper };
+
+    Object.defineProperty(event, 'touches', { value: type === 'touchend' ? [] : [point] });
+    Object.defineProperty(event, 'changedTouches', { value: [point] });
+    wrapper.dispatchEvent(event);
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.clearAllMocks();
+    document.querySelectorAll('[data-blok-database-drop-line]').forEach((line) => line.remove());
+    wrapper = board();
+    const card = wrapper.querySelector<HTMLElement>('[data-row-id="row-0"]') as HTMLElement;
+
+    drag = new DatabaseCardDrag({ wrapper, onDrop, pageDrop: { measure: () => find, onDrop: onPageDrop } });
+    wrapper.addEventListener('touchstart', (event) => drag.beginTouch(event, 'row-0', card, vi.fn()));
+    touch('touchstart', 50, 30);
+    vi.advanceTimersByTime(500);
+  });
+
+  afterEach(() => {
+    drag.destroy();
+    wrapper.remove();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('keeps a card let go just outside the board in the nearest column', () => {
+    touch('touchmove', 50, 140);
+    vi.advanceTimersByTime(2000);
+    expect(pageLine()).toBeUndefined();
+    touch('touchend', 50, 140);
+
+    expect(onPageDrop).not.toHaveBeenCalled();
+    expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ rowId: 'row-0', toOptionId: 'opt-0', afterRowId: 'row-1' }));
+  });
+
+  it('gives the card to the page only after the line on the page is shown', () => {
+    touch('touchmove', 50, 160);
+    expect(pageLine()).toBeUndefined();
+    vi.advanceTimersByTime(300);
+    expect(pageLine()).toBeDefined();
+    touch('touchend', 50, 160);
+
+    expect(onPageDrop).toHaveBeenCalledWith('row-0', slot);
+    expect(onDrop).not.toHaveBeenCalled();
+  });
+
+  it('keeps a card in the board when the finger lets go before that line', () => {
+    touch('touchmove', 50, 160);
+    vi.advanceTimersByTime(200);
+    touch('touchend', 50, 160);
+    vi.advanceTimersByTime(1000);
+
+    expect(onPageDrop).not.toHaveBeenCalled();
+    expect(onDrop).toHaveBeenCalledTimes(1);
+    expect(pageLine()).toBeUndefined();
+  });
+
+  it('starts the wait again after the finger was back over the board', () => {
+    touch('touchmove', 50, 160);
+    vi.advanceTimersByTime(200);
+    touch('touchmove', 50, 100);
+    touch('touchmove', 50, 160);
+    vi.advanceTimersByTime(200);
+    touch('touchend', 50, 160);
+
+    expect(onPageDrop).not.toHaveBeenCalled();
+  });
+});
+
+describe('DatabaseCardDrag with a card the page may not have', () => {
+  const slot: CardPageSlot = { afterId: null, left: 375, width: 720, centerY: -40 };
+  const onDrop = vi.fn<(result: CardDragResult) => void>();
+  const onPageDrop = vi.fn<(rowId: string, slot: CardPageSlot) => void>();
+  const onRefused = vi.fn<(rowId: string) => void>();
+  let wrapper: HTMLDivElement;
+  let drag: DatabaseCardDrag;
+  const move = (y: number): boolean => document.dispatchEvent(new PointerEvent('pointermove', { clientX: 50, clientY: y }));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    document.querySelectorAll('[data-blok-database-drop-line]').forEach((line) => line.remove());
+    wrapper = board();
+    drag = new DatabaseCardDrag({
+      wrapper,
+      onDrop,
+      pageDrop: { measure: () => (_x, y) => (y < 0 ? slot : null), refuses: (rowId) => rowId === 'row-1', onDrop: onPageDrop, onRefused },
+    });
+    drag.beginTracking('row-1', 50, 90);
+  });
+
+  afterEach(() => {
+    drag.destroy();
+    wrapper.remove();
+  });
+
+  it('shows no line on the page, only the one in the nearest column', () => {
+    move(-30);
+
+    expect(visibleLines().map((line) => line.style.width)).toEqual(['200px']);
+  });
+
+  it('puts it in the nearest column and says once that the page did not get it', () => {
+    move(-30);
+    move(-40);
+    document.dispatchEvent(new PointerEvent('pointerup', { clientX: 50, clientY: -40 }));
+
+    expect(onPageDrop).not.toHaveBeenCalled();
+    expect(onRefused).toHaveBeenCalledTimes(1);
+    expect(onRefused).toHaveBeenCalledWith('row-1');
+    expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ rowId: 'row-1', toOptionId: 'opt-0', beforeRowId: 'row-0' }));
+  });
+
+  it('says nothing about a card that only passed over the page', () => {
+    move(-30);
+    move(20);
+    document.dispatchEvent(new PointerEvent('pointerup', { clientX: 50, clientY: 20 }));
+
+    expect(onRefused).not.toHaveBeenCalled();
   });
 });

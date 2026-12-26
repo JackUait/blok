@@ -362,6 +362,15 @@ describe('database confirm dialog css', () => {
     expect(cancel).toContain('color: var(--blok-text)');
   });
 
+  it('gives a finger the full touch size on every button', () => {
+    const desktop = database.indexOf('} [data-blok-database-confirm-action] { width: 100%; height: 32px;');
+    const touch = database.indexOf('@media (hover: none) { [data-blok-database-confirm-action] { height: var(--blok-touch-target); } }');
+
+    expect(desktop).toBeGreaterThan(-1);
+    // Same weight, so the later rule wins.
+    expect(touch).toBeGreaterThan(desktop);
+  });
+
   it('drops the entrance under reduced motion', () => {
     expect(database).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\[data-blok-database-confirm-dialog\][^{]*\{ animation: none; \}/);
   });

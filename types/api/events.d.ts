@@ -1,4 +1,4 @@
-import { BlokEditorEventMap, BlockReplayCapture } from '../events/editor-events';
+import { BlokEditorEventMap, BlockReplayCapture, DatabaseRowNotMovedPayload } from '../events/editor-events';
 
 /**
  * Describes Blok`s events API.
@@ -15,6 +15,7 @@ export interface Events {
    * @param data - payload matching the event
    */
   emit(eventName: 'block replayed', data: BlockReplayCapture): void;
+  emit(eventName: 'database:rowNotMoved', data: DatabaseRowNotMovedPayload): void;
   emit<Name extends keyof BlokEditorEventMap>(eventName: Name, data: BlokEditorEventMap[Name]): void;
 
   /**
@@ -32,6 +33,7 @@ export interface Events {
    * @param callback - the handler to remove
    */
   off(eventName: 'block replayed', callback: (data: BlockReplayCapture) => void): void;
+  off(eventName: 'database:rowNotMoved', callback: (data: DatabaseRowNotMovedPayload) => void): void;
   off<Name extends keyof BlokEditorEventMap>(eventName: Name, callback: (data: BlokEditorEventMap[Name]) => void): void;
 
   /**
@@ -49,6 +51,7 @@ export interface Events {
    * @param callback - receives a typed payload
    */
   on(eventName: 'block replayed', callback: (data: BlockReplayCapture) => void): void;
+  on(eventName: 'database:rowNotMoved', callback: (data: DatabaseRowNotMovedPayload) => void): void;
   on<Name extends keyof BlokEditorEventMap>(eventName: Name, callback: (data: BlokEditorEventMap[Name]) => void): void;
 
   /**

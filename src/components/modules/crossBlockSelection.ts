@@ -688,6 +688,13 @@ export class CrossBlockSelection extends Module {
       return;
     }
 
+    // A plain click sets the anchors too, so the next key comes here with nothing selected.
+    if (!BlockSelection.anyBlockSelected) {
+      this.firstSelectedBlock = this.lastSelectedBlock = null;
+
+      return;
+    }
+
     const anchorIndexes = [this.firstSelectedBlock, this.lastSelectedBlock].map((block) => BlockManager.blocks.indexOf(block));
     const anchorRange = BlockManager.blocks.slice(smallest(anchorIndexes), largest(anchorIndexes) + 1);
     const selected = BlockSelection.selectedBlocks;
@@ -699,7 +706,7 @@ export class CrossBlockSelection extends Module {
       ? anchorIndexes
       : [selected[0], selected.at(-1)].map((block) => (block === undefined ? -1 : BlockManager.blocks.indexOf(block)));
 
-    if (!BlockSelection.anyBlockSelected || fIndex === -1 || lIndex === -1) {
+    if (fIndex === -1 || lIndex === -1) {
       this.firstSelectedBlock = this.lastSelectedBlock = null;
 
       return;

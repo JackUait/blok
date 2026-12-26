@@ -396,7 +396,6 @@ export class DocSnapshot {
     this.rows.forEach(rows => rows.touch(id));
   }
 
-  /** For reading only: other snapshots may hold the same block. */
   /**
    * This document with some blocks written, some taken out and the root in this order. `page` gives the title,
    * icon and cover. `fits`: every parent names its children, and they name it.
@@ -438,6 +437,7 @@ export class DocSnapshot {
     return { document: next, fits };
   }
 
+  /** For reading only: other snapshots may hold the same block. */
   public get(id: string): SnapBlock | undefined {
     return this.blocks.get(id);
   }

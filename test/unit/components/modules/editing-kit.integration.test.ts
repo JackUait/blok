@@ -1,5 +1,5 @@
 /** Editing code is downloaded for editing only, and editing turns on only once it is in. */
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Blok } from '../../../../types';
 
@@ -58,14 +58,33 @@ const open = async (readOnly: boolean, ids = ['p1']): Promise<Blok> => {
   return blok;
 };
 
-/** jsdom keeps contentEditable as a property only. */
+// jsdom keeps contentEditable as a plain property; a browser reflects it to the attribute core queries.
+const reflected = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'contentEditable');
+
 const editable = (): string | undefined => document.querySelector<HTMLElement>('[data-blok-id="p1"] [data-blok-tool="paragraph"]')?.contentEditable;
 
 // A cold transform of the whole editor can outlast one test's timeout.
 beforeAll(async () => {
+  Object.defineProperty(HTMLElement.prototype, 'contentEditable', {
+    configurable: true,
+    get(this: HTMLElement): string {
+      return this.getAttribute('contenteditable') ?? 'inherit';
+    },
+    set(this: HTMLElement, value: string) {
+      this.setAttribute('contenteditable', String(value));
+    },
+  });
   await import('../../../../src/blok');
   await import(KIT);
 }, 60_000);
+
+afterAll(() => {
+  if (reflected === undefined) {
+    Reflect.deleteProperty(HTMLElement.prototype, 'contentEditable');
+  } else {
+    Object.defineProperty(HTMLElement.prototype, 'contentEditable', reflected);
+  }
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -194,5 +213,68 @@ describe('the editing kit', () => {
     press('Backspace');
     expect(editor.blocks.getBlocksCount()).toBe(3);
     expect(kit.loads).toBe(0);
+  });
+
+  describe('a key pressed while it downloads', () => {
+    /** Puts the caret in the block's text, as a click there does. */
+    const click = (id: string): void => {
+      const text = document.querySelector(`[data-blok-id="${id}"] [data-blok-tool="paragraph"]`);
+
+      text?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+      window.getSelection()?.setBaseAndExtent(text?.firstChild ?? document.body, 2, text?.firstChild ?? document.body, 2);
+    };
+    const press = (key: string, target: Element = document.body): KeyboardEvent => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+
+      target.dispatchEvent(event);
+
+      return event;
+    };
+    const texts = (): Array<string | null> => Array.from(document.querySelectorAll('[data-blok-tool="paragraph"]')).map((node) => node.textContent);
+
+    it('works on the text once it is in', async () => {
+      const editor = await open(true);
+      const release = holdKit();
+      // Two calls wait, one key press.
+      const switched = [editor.readOnly.toggle(false), editor.readOnly.toggle(false)];
+
+      click('p1');
+      expect(press('Enter').defaultPrevented).toBe(true);
+      expect(texts()).toEqual(['Text']);
+      release();
+      await Promise.all(switched);
+
+      await vi.waitFor(() => expect(texts()).toEqual(['Te', 'xt']));
+    });
+
+    it('is left alone without a click in the text, in a field, and after the host went back to reading', async () => {
+      const editor = await open(true);
+      const release = holdKit();
+      const switched = editor.readOnly.toggle(false);
+      const field = document.body.appendChild(document.createElement('input'));
+
+      expect(press('Enter').defaultPrevented).toBe(false);
+      click('p1');
+      expect(press('Enter', field).defaultPrevented).toBe(false);
+      await editor.readOnly.toggle(true);
+      expect(press('Enter').defaultPrevented).toBe(false);
+      release();
+      await switched;
+
+      expect(texts()).toEqual(['Text']);
+    });
+
+    it('is forgotten with the editor', async () => {
+      const editor = await open(true);
+      const release = holdKit();
+      const switched = editor.readOnly.toggle(false);
+
+      click('p1');
+      await editor.destroy();
+      editors.length = 0;
+      expect(press('Enter').defaultPrevented).toBe(false);
+      release();
+      await switched;
+    });
   });
 });

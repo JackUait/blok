@@ -7,6 +7,7 @@ import { whenIdle } from '../utils/slices';
 import { restoreScroll } from '../utils/reveal-block';
 
 import { editingKit } from './editing';
+import { EarlyInput } from './editing/early-input';
 import type { CaretSnapshot } from './yjs/types';
 
 /**
@@ -46,6 +47,9 @@ export class ReadOnly extends Module {
 
   /** True while a switch to editing waits for the editing kit. */
   private waitsForEditing = false;
+
+  /** What a person does on the page during that wait. */
+  private earlyInput: EarlyInput | null = null;
 
   /**
    * Where the caret stood when read-only turned on; restored on the way out.
@@ -172,10 +176,15 @@ export class ReadOnly extends Module {
    */
   private async applyWanted(isInitial: boolean): Promise<boolean> {
     if (this.wantedReadOnly || editingKit.loaded !== null) {
+      this.dropEarlyInput();
+
       return this.applyReadOnly(this.wantedReadOnly, isInitial);
     }
 
     this.waitsForEditing = true;
+    if (!isInitial) {
+      this.earlyInput ??= new EarlyInput(this.Blok);
+    }
     await Promise.all([
       editingKit.load().catch((error: unknown) => {
         log('The editing code did not load, so the page stays read-only. It is tried again when the network is back.', 'warn', error);
@@ -190,8 +199,33 @@ export class ReadOnly extends Module {
 
     const state = this.wantedReadOnly || editingKit.loaded === null;
 
+    if (state) {
+      this.dropEarlyInput();
+    }
+
     // A later call may have asked for reading meanwhile: the last one wins, and it has already run.
-    return isInitial || state !== this.readOnlyEnabled ? this.applyReadOnly(state, isInitial) : this.readOnlyEnabled;
+    if (!isInitial && state === this.readOnlyEnabled) {
+      return this.readOnlyEnabled;
+    }
+
+    const early = this.earlyInput;
+
+    this.earlyInput = null;
+    const applied = await this.applyReadOnly(state, isInitial);
+
+    early?.replay();
+
+    return applied;
+  }
+
+  private dropEarlyInput(): void {
+    this.earlyInput?.drop();
+    this.earlyInput = null;
+  }
+
+  public markDestroyed(): void {
+    super.markDestroyed();
+    this.dropEarlyInput();
   }
 
   /**

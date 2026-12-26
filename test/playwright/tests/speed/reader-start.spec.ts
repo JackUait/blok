@@ -3,7 +3,7 @@
  * Editing code is one chunk, from src/components/modules/editing/kit.ts.
  */
 import { expect, test, type Page } from '@playwright/test';
-import type { Blok, OutputBlockData } from '@/types';
+import type { Blok, OutputBlockData, ToolConstructable } from '@/types';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
 
 declare global {
@@ -54,6 +54,64 @@ const sheetsIn = async (page: Page, requests: string[]): Promise<string[]> => {
 
   return named.filter((_path, index) => bodies[index].includes('tailwindcss v'));
 };
+
+/** Holds a chunk back, a sheet only when `isSheet`, until the returned call. */
+const holdBack = async (page: Page, chunk: RegExp, isSheet = false): Promise<() => void> => {
+  const held = { open: (): void => undefined };
+  const gate = new Promise<void>((resolve) => {
+    held.open = resolve;
+  });
+
+  await page.route(chunk, async (route) => {
+    const response = await route.fetch();
+
+    if (!isSheet || (await response.text()).includes('tailwindcss v')) {
+      await gate;
+    }
+    await route.fulfill({ response });
+  });
+
+  return () => held.open();
+};
+
+const ADDED = {
+  image: { url: '/test/playwright/fixtures/image/shot.png' },
+  video: { url: '/public/samples/big-buck-bunny.mp4' },
+  database: { title: 'Tasks', schema: [{ id: 't', name: 'Name', type: 'title', position: 'a0' }], views: [{ id: 'v', name: 'Table', type: 'table', position: 'a0', sorts: [], filters: [], visibleProperties: ['t'] }], activeViewId: 'v' },
+};
+
+/** A host adds one block at the top of the page. */
+const insertWhileReading = (page: Page, type: keyof typeof ADDED): Promise<void> => page.evaluate(({ tool, data }) => {
+  window.blokInstance?.blocks.insert(tool, data, {}, 0, false, false, 'added');
+}, { tool: type, data: ADDED[type] });
+
+/** The block's height in every frame drawn while the rule its sheet replaces was still there. */
+const watchUnstyled = (page: Page, sheet: string): Promise<void> => page.evaluate((name) => {
+  const heights: number[] = [];
+  const marker = new RegExp(`data-blok-sheet=["']?${name}["']?\\]`);
+  const look = (): void => {
+    const added = document.querySelector('[data-blok-id="added"]');
+
+    if (added !== null && marker.test(document.getElementById('blok-styles')?.textContent ?? '')) {
+      heights.push(added.getBoundingClientRect().height);
+    }
+    requestAnimationFrame(look);
+  };
+
+  Object.assign(window, { unstyledHeights: heights });
+  look();
+}, sheet);
+
+const unstyledHeights = (page: Page): Promise<number[]> =>
+  page.evaluate(() => (window as unknown as { unstyledHeights: number[] }).unstyledHeights);
+
+/** Starts the switch to editing without waiting for it. */
+const startEditing = (page: Page): Promise<void> => page.evaluate(() => {
+  Object.assign(window, { switched: window.blokInstance?.readOnly.toggle(false) });
+});
+
+const editingStarted = (page: Page): Promise<boolean> =>
+  page.evaluate(() => (window as unknown as { switched: Promise<boolean> }).switched);
 
 const setReadOnly = (page: Page, state: boolean): Promise<boolean | undefined> =>
   page.evaluate((next) => window.blokInstance?.readOnly.toggle(next), state);
@@ -145,5 +203,145 @@ test.describe('A page that is only read', () => {
     await block(page, 'p0').getByText(TEXT).click();
     await page.keyboard.type('X');
     await expect(block(page, 'p0')).toContainText('X');
+  });
+
+  for (const [type, sheet] of [['image', 'media'], ['video', 'media'], ['database', 'database']] as const) {
+    test(`a host that adds a block (${type}) never shows it without its styles`, async ({ page }) => {
+      const release = await holdBack(page, new RegExp(`/${sheet}-[\\w-]+\\.mjs`), true);
+
+      await open(page, true);
+      await watchUnstyled(page, sheet);
+      await insertWhileReading(page, type);
+      await expect.poll(async () => (await unstyledHeights(page)).length).toBeGreaterThan(5);
+      await expect(block(page, 'added')).toBeAttached();
+      expect(Math.max(...await unstyledHeights(page))).toBe(0);
+
+      release();
+      await expect.poll(() => block(page, 'added').evaluate((node) => node.getBoundingClientRect().height)).toBeGreaterThan(20);
+      await expect(block(page, 'added')).toHaveCSS('visibility', 'visible');
+      expect(Math.max(...await unstyledHeights(page))).toBe(0);
+    });
+  }
+
+  test('shows an added block after a while when its styles stall, and at once when they fail', async ({ page }) => {
+    const height = (): Promise<number> => block(page, 'added').evaluate((node) => node.getBoundingClientRect().height);
+
+    await holdBack(page, /\/media-[\w-]+\.mjs/, true);
+    await open(page, true);
+    await insertWhileReading(page, 'image');
+    expect(await height()).toBe(0);
+    await expect.poll(height, { timeout: 6000 }).toBeGreaterThan(20);
+
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.route(/\/media-[\w-]+\.mjs/, async (route) => {
+      const response = await route.fetch();
+
+      await ((await response.text()).includes('tailwindcss v') ? route.abort() : route.fulfill({ response }));
+    });
+    await open(page, true);
+    await insertWhileReading(page, 'image');
+    await expect.poll(height, { timeout: 1000 }).toBeGreaterThan(20);
+  });
+
+  test('keys and clicks made while the editing code downloads count once it is in', async ({ page }) => {
+    const errors: string[] = [];
+
+    page.on('pageerror', (error) => errors.push(error.message));
+    const release = await holdBack(page, EDITING_KIT);
+
+    await open(page, true, [
+      { id: 'a', type: 'paragraph', data: { text: 'First' } },
+      { id: 'b', type: 'paragraph', data: { text: 'Second word' } },
+      { id: 'todo', type: 'list', data: { text: 'Task', style: 'checklist', checked: false } },
+    ]);
+    // Before the switch a key means nothing.
+    await block(page, 'a').getByText('First').click();
+    await page.keyboard.type('no');
+
+    await startEditing(page);
+    await block(page, 'a').getByText('First').click({ position: { x: 1, y: 8 } });
+    await page.keyboard.type('Oh ');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Xy');
+    await page.keyboard.press('Backspace');
+    // Where the word stands depends on the font.
+    const word = await block(page, 'b').getByText('Second word').evaluate((field) => {
+      const range = document.createRange();
+
+      range.setStart(field.firstChild ?? field, 'Second '.length);
+      range.setEnd(field.firstChild ?? field, 'Second word'.length);
+      const { left, top, width, height } = range.getBoundingClientRect();
+
+      return { x: left + width / 2, y: top + height / 2 };
+    });
+
+    await page.mouse.dblclick(word.x, word.y);
+    await page.keyboard.type('line');
+    await expect(block(page, 'a')).toHaveText('First');
+
+    release();
+    expect(await editingStarted(page)).toBe(false);
+    await page.keyboard.type('!');
+    await expect(page.locator('[data-blok-tool="paragraph"]')).toHaveText(['Oh', 'XFirst', 'Second line!']);
+    const saved = await page.evaluate(async () => JSON.stringify((await window.blokInstance?.save())?.blocks.map(({ data }) => data)));
+
+    ['Oh ', 'XFirst', 'Second line!'].forEach((text) => expect(saved).toContain(JSON.stringify(text)));
+    expect(errors).toEqual([]);
+  });
+
+  test('typing in a field of the host during that wait stays there', async ({ page }) => {
+    const release = await holdBack(page, EDITING_KIT);
+
+    await open(page, true);
+    await page.evaluate(() => {
+      const field = document.createElement('input');
+
+      field.setAttribute('aria-label', 'Title');
+      document.body.prepend(field);
+    });
+    await startEditing(page);
+    await block(page, 'p0').getByText(TEXT).click();
+    await page.getByRole('textbox', { name: 'Title' }).click();
+    await page.keyboard.type('Mine');
+    release();
+    await editingStarted(page);
+
+    await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('Mine');
+    await expect(page.getByRole('textbox', { name: 'Title' })).toBeFocused();
+    await expect(block(page, 'p0')).toHaveText(`0. ${TEXT}`);
+  });
+
+  test('a shortcut of the toolbox works after the first switch to editing', async ({ page }) => {
+    await page.goto(TEST_PAGE_URL);
+    await page.waitForFunction(() => typeof window.Blok === 'function');
+    await page.evaluate(async () => {
+      const holder = document.createElement('div');
+
+      document.body.appendChild(holder);
+      const { Blok } = window;
+      const { Header } = Blok as unknown as { Header: ToolConstructable };
+
+      window.blokInstance = new Blok({
+        holder,
+        readOnly: true,
+        tools: { header: { class: Header, shortcut: 'CMD+SHIFT+H' } },
+        data: { blocks: [{ id: 'a', type: 'paragraph', data: { text: 'Title' } }] },
+      });
+      await window.blokInstance.isReady;
+    });
+    const types = (): Promise<Array<string | undefined>> => page.evaluate(() => {
+      const blocks = window.blokInstance?.blocks;
+
+      return Array.from({ length: blocks?.getBlocksCount() ?? 0 }, (_, index) => blocks?.getBlockByIndex(index)?.name);
+    });
+
+    await block(page, 'a').getByText('Title').click();
+    await page.keyboard.press('ControlOrMeta+Shift+h');
+    expect(await types()).toEqual(['paragraph']);
+
+    await setReadOnly(page, false);
+    await block(page, 'a').getByText('Title').click();
+    await page.keyboard.press('ControlOrMeta+Shift+h');
+    await expect.poll(types).toEqual(['header']);
   });
 });

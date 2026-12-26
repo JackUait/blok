@@ -61,7 +61,7 @@ import { BlockAddedMutationType, BlockAddedEvent } from './events/block/BlockAdd
 import { BlockChangedMutationType, BlockChangedEvent } from './events/block/BlockChanged';
 import { BlockMovedMutationType, BlockMovedEvent } from './events/block/BlockMoved';
 import { BlockRemovedMutationType, BlockRemovedEvent } from './events/block/BlockRemoved';
-import { BlokEditorEventMap, BlockRenderedPayload, BlocksRenderedPayload, BlockChildrenMountedPayload, I18nChangedPayload, SettingChangedPayload, CollaborationParticipant, CollaborationStatusChangedPayload, CollaborationTerminalReason, BlockReplayNative, BlockReplayChange, BlockReplayCapture } from './events/editor-events';
+import { BlokEditorEventMap, BlockRenderedPayload, BlocksRenderedPayload, BlockChildrenMountedPayload, I18nChangedPayload, SettingChangedPayload, DatabaseRowNotMovedPayload, CollaborationParticipant, CollaborationStatusChangedPayload, CollaborationTerminalReason, BlockReplayNative, BlockReplayChange, BlockReplayCapture } from './events/editor-events';
 
 /**
  * Interfaces used for development
@@ -337,6 +337,7 @@ export {
   BlockReplayCapture,
   I18nChangedPayload,
   SettingChangedPayload,
+  DatabaseRowNotMovedPayload,
   CollaborationParticipant,
   CollaborationTerminalReason,
   CollaborationStatusChangedPayload,

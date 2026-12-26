@@ -305,7 +305,7 @@ const getLifecycle = (): ReturnType<typeof deriveLifecycle> => {
 };
 
 describe('current English catalog lifecycle coverage', () => {
-  it('rebuilds a disjoint 2293 + 146 + 635 + 12 closure for all 3086 keys', () => {
+  it('rebuilds a disjoint 2305 + 140 + 634 + 12 closure for all 3091 keys', () => {
     const { lifecycle } = getLifecycle();
     const counts = Object.fromEntries(
       ([
@@ -319,7 +319,7 @@ describe('current English catalog lifecycle coverage', () => {
       ])
     );
 
-    expect(lifecycle.size).toBe(3086);
+    expect(lifecycle.size).toBe(3091);
     expect(counts).toEqual({
       // tools.callout.editIcon moved finite-dynamic -> executable-literal when
       // the callout emoji button stopped being named by the emoji glyph and
@@ -617,7 +617,10 @@ describe('current English catalog lifecycle coverage', () => {
       // +5: the math block calls its four tools.math.* keys and toolbox.preview.math by literal.
       // +1: the table freeze divider's hint (tools.database.tableFreezeDragHint), by literal.
       // +1: the files box's "Download all" row (tools.database.filesDownloadAll), by literal.
-      'executable-literal': 2293,
+      // +5: the "Move to" question and its refusal (tools.database.rowMove* and rowNotMovedComments), by literal.
+      // +7: an old block that is only shown names itself with toolNames.bulletedList, numberedList, todoList,
+      // toggleList, callout and quote (old-shape.ts), and the stub says tools.database.lockedButton under its words.
+      'executable-literal': 2305,
       // +10: the tabs block calls its 9 tools.tabs.* keys and toolbox.preview.tabs by literal.
       // toolNames.page moved here from finite-dynamic when the page-reference picker called it directly.
       // -5: tools.video.back/on/off/speedDecrease/speedIncrease left i18nLabel
@@ -640,7 +643,8 @@ describe('current English catalog lifecycle coverage', () => {
       // +2: the breadcrumb menus' tools.breadcrumb.more_one/_other, via a count.
       // +4: toolNames.math (titleKey) and searchTerms.math, equation, formula.
       // -1: toolNames.database titles the database block menu by literal (blockMenu.titleKey).
-      'finite-dynamic': 146,
+      // -6: the six toolNames.* keys of old-shape.ts above; their toolbox titleKeys still use them too.
+      'finite-dynamic': 140,
       // 12 of the 20 image darkroom keys are called by literal. The 8 filter
       // names stay here: filter-strip.ts builds them from the preset name.
       // +9: the markup tool names; markup-panel.ts builds them from a short key.
@@ -754,7 +758,8 @@ describe('current English catalog lifecycle coverage', () => {
       // +4: tools.video.back, speedDecrease, speedIncrease and speedNormal, above.
       // -9: the nine tools.table.placement* labels, called by literal again (see above).
       // +2: tools.database.tableFreezeColumns_one/_other; the caller passes the base key with a count.
-      'registered-namespace-compatible': 635,
+      // -1: tools.database.lockedButton, called by literal in the stub (see above).
+      'registered-namespace-compatible': 634,
       // +1: Settings › Group's pin button names itself with groupPin through the panel's tools.database. prefix.
       // +1: tools.database.galleryFitImage, above. +1: tools.database.timelineEndBy, above.
       // +2: tools.database.rowLastEditedBy and rowWordCount, above.

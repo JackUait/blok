@@ -682,6 +682,7 @@ export class BlockManager extends Module {
         // veto, and that answer changes over the editor's life (a ticket
         // refresh can revoke write access), so it must be read per call.
         isReadOnly: () => this.Blok.ReadOnly.isEnabled,
+        isShared: () => this.Blok.Collaboration?.isEnabled ?? false,
       },
       this.repository,
       this.factory,

@@ -15,7 +15,7 @@ import { deepestLegalStructuralDepth, type StructuralParentCandidate } from '../
 import { blockHasContent } from '../utils/blockHasContent';
 import { tableGridRect } from '../utils/tableGrid';
 import { blockAtHolder, childrenIn, nearestChildBefore, structureStamp } from '../../../utils/block-structure';
-import { blocksBetween } from '../../../utils/blocks-between';
+import { blocksBetween, outsideCells } from '../../../utils/blocks-between';
 import { SizeWatch } from '../../../utils/size-watch';
 import { largest, smallest } from '../../../../shared/large-arrays';
 import { isChildToolAllowed } from '../../../utils/child-tools';
@@ -380,7 +380,8 @@ export class DropTargetDetector {
   }
 
   /**
-   * The blocks around a height, without the dragged ones.
+   * The blocks around a height, without the dragged ones. A table stands for
+   * the blocks in its cells: it holds them, so it always wins from them here.
    * @param clientY - the height; infinite for the first or last blocks
    */
   private measureAt(clientY: number): MeasuredBlock[] {
@@ -394,8 +395,7 @@ export class DropTargetDetector {
 
     const { from, to } = blocksBetween(blocks, clientY, clientY, isTarget);
 
-    return blocks.slice(from, to)
-      .filter(isTarget)
+    return outsideCells(blocks.slice(from, to).filter(isTarget))
       .map(block => ({ block, rect: block.holder.getBoundingClientRect() }));
   }
 
@@ -417,7 +417,8 @@ export class DropTargetDetector {
     }
 
     const { from, to } = blocksBetween(blocks, clientY, clientY, (_, rect) => spans(rect));
-    const candidates = blocks.slice(from, to)
+    const near = blocks.slice(from, to);
+    const candidates = (this.isLevelWithHiddenCells(near, clientX) ? near : outsideCells(near))
       .map(block => ({ block, rect: block.holder.getBoundingClientRect() }))
       .filter(({ rect }) => spans(rect));
 
@@ -448,11 +449,17 @@ export class DropTargetDetector {
 
     if (this.span?.layout !== layout) {
       // A hidden block has no place.
-      const boxes = blocks.map(({ holder }) => ({ holder, rect: holder.getBoundingClientRect() }));
+      const outside = outsideCells(blocks);
+      // A table's row can grow past the table, so it is watched for the cells in it.
+      const rows = outside
+        .filter(({ name }) => name === 'table')
+        .flatMap(({ holder }) => holder.querySelector('[data-blok-table-row]') ?? []);
+      const boxes = [...outside.map(({ holder }) => holder), ...rows]
+        .map(element => ({ element, rect: element.getBoundingClientRect() }));
       const rects = boxes.map(({ rect }) => rect).filter(rect => rect.width > 0);
 
       this.forgetSpan();
-      boxes.forEach(({ holder, rect }) => this.measured.watch(holder, rect));
+      boxes.forEach(({ element, rect }) => this.measured.watch(element, rect));
       document.addEventListener('scroll', this.onScroll, { capture: true, passive: true });
       this.span = {
         layout,
@@ -1296,7 +1303,7 @@ export class DropTargetDetector {
    * there, also where a neighbour's holder overlaps it (list rows do).
    */
   private isOnDraggedBlock(clientX: number, clientY: number): boolean {
-    return this.draggedNear(clientY).some((block) => {
+    return this.draggedNear(clientX, clientY).some((block) => {
       const rect = block.holder.getBoundingClientRect();
 
       if (rect.height === 0 || clientX < rect.left || clientX > rect.right) {
@@ -1311,7 +1318,7 @@ export class DropTargetDetector {
   }
 
   /** The dragged blocks a height can be on: all of them when they are few. */
-  private draggedNear(clientY: number): Block[] {
+  private draggedNear(clientX: number, clientY: number): Block[] {
     if (this.sourceBlocks.length <= FEW_BLOCKS) {
       return this.sourceBlocks;
     }
@@ -1319,7 +1326,58 @@ export class DropTargetDetector {
     const { blocks } = this.blockManager;
     const { from, to } = blocksBetween(blocks, clientY, clientY);
 
-    return blocks.slice(from, to).filter(block => this.dragged.has(block));
+    const near = blocks.slice(from, to).filter(block => this.dragged.has(block));
+
+    if (this.isLevelWithHiddenCells(near, clientX)) {
+      return near;
+    }
+
+    const outside = new Set(outsideCells(near));
+
+    // A dragged table stands for the blocks in its cells.
+    return near.filter(block => outside.has(block) || !this.isInDraggedParent(block));
+  }
+
+  private isInDraggedParent(block: Block): boolean {
+    const parent = block.parentId === null ? undefined : this.blockManager.getBlockById(block.parentId);
+
+    return parent !== undefined && this.dragged.has(parent) && parent.holder.contains(block.holder);
+  }
+
+  /**
+   * Whether a position is beside a table but on the part of its grid that is
+   * scrolled out of sight. Only there can a cell reach what its table does not.
+   */
+  private isLevelWithHiddenCells(near: readonly Block[], clientX: number): boolean {
+    return outsideCells(near.filter(block => block.name === 'table')).some(({ holder }) => {
+      const box = holder.getBoundingClientRect();
+
+      if (clientX >= box.left && clientX <= box.right) {
+        return false;
+      }
+
+      const grid = tableGridRect(holder);
+
+      return grid !== null && clientX >= grid.left && clientX <= grid.right;
+    });
+  }
+
+  /** The blocks in table cells at a point, also under a dragged row that lies over them. */
+  private cellBlocksAt(near: readonly Block[], clientX: number, clientY: number): Block[] {
+    const outside = new Set(outsideCells(near));
+
+    if (outside.size === near.length) {
+      return [];
+    }
+
+    if (this.isLevelWithHiddenCells(near, clientX)) {
+      return near.filter(block => !outside.has(block));
+    }
+
+    const holders = new Set(document.elementsFromPoint(clientX, clientY)
+      .map(element => element.closest(createSelector(DATA_ATTR.element))));
+
+    return near.filter(block => !outside.has(block) && holders.has(block.holder));
   }
 
   /**
@@ -1365,7 +1423,8 @@ export class DropTargetDetector {
 
     const { blocks } = this.blockManager;
     const { from, to } = blocksBetween(blocks, clientY, clientY);
-    const under = blocks.slice(from, to)
+    const near = blocks.slice(from, to);
+    const under = [...outsideCells(near), ...this.cellBlocksAt(near, clientX, clientY)]
       .filter(block => block !== sourceBlock && !this.dragged.has(block))
       .map(block => ({ block, rect: block.holder.getBoundingClientRect() }))
       .filter(({ rect }) => rect.height > 0 && clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY < rect.bottom)

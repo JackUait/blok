@@ -15,7 +15,7 @@ import { Dom as $ } from '../dom';
 import { announce } from '../utils/announcer';
 import { editorClickLayer, isPlainPress, wrapsOwnInput } from '../utils/click-layer';
 import { childrenIn, structureStamp } from '../utils/block-structure';
-import { blocksBetween } from '../utils/blocks-between';
+import { blocksBetween, outsideCells } from '../utils/blocks-between';
 import { SizeWatch } from '../utils/size-watch';
 import { keepNoSelection, pageSelection } from '../utils/page-selection';
 import { throttle } from '../utils';
@@ -1112,7 +1112,15 @@ export class RectangleSelection extends Module {
 
     const boxOf = this.boxReader();
 
-    blocks.slice(from, to).forEach((block, offset) => {
+    const near = blocks.slice(from, to);
+    // A block in a table cell is no unit, and the box of an off-screen one costs a layout of its own.
+    const outside = new Set(outsideCells(near));
+
+    near.forEach((block, offset) => {
+      if (!outside.has(block)) {
+        return;
+      }
+
       const box = boxOf(block);
 
       if (box.height <= 0 || box.bottom <= minY || box.top >= maxY) {
@@ -1142,7 +1150,7 @@ export class RectangleSelection extends Module {
       }
     });
 
-    this.addColumnListsCrossedEmpty(crossedIndices, band, blocks.slice(from, to));
+    this.addColumnListsCrossedEmpty(crossedIndices, band, near);
 
     const expectedIndices = this.dropRepresentedUnits(crossedIndices, minY, maxY, boxOf);
 

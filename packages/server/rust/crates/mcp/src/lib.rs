@@ -38,6 +38,9 @@ mod reads_ahead;
 #[cfg(test)]
 mod reads_ahead_tests;
 pub mod remote;
+mod room_export;
+#[cfg(test)]
+mod room_export_tests;
 pub mod rooms;
 pub mod server;
 mod shape;

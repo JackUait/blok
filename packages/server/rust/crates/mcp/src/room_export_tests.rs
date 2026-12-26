@@ -1,0 +1,230 @@
+use std::sync::Arc;
+use std::time::{Duration, UNIX_EPOCH};
+
+use blok_collab_convert::{DocConverter, Error, HtmlReader, RichTextHtml};
+use blok_jsjson::{Str, Value as JsValue};
+use blok_yjs::{Array, Doc, In, Map, MapEntry, Options, Transaction};
+use serde_json::{Value, json};
+
+use crate::remote::blocks_of;
+use crate::room_export::RoomExport;
+
+/// Reads legacy HTML as one segment.
+struct Reader;
+
+impl HtmlReader for Reader {
+    async fn read(
+        &self,
+        fields: &[RichTextHtml],
+        _: Option<Duration>,
+    ) -> Result<Vec<Vec<JsValue>>, Error> {
+        Ok(fields
+            .iter()
+            .map(|field| vec![JsValue::String(field.html.clone())])
+            .collect())
+    }
+}
+
+fn converter() -> DocConverter<Reader> {
+    DocConverter {
+        now: Box::new(|| UNIX_EPOCH + Duration::from_millis(1_700_000_000_000)),
+        html: Reader,
+        fields: None,
+        log: None,
+    }
+}
+
+/// Xorshift: the same edits on every run.
+struct Random(u64);
+
+impl Random {
+    fn below(&mut self, limit: usize) -> usize {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        (self.0 % limit as u64) as usize
+    }
+
+    fn id(&mut self) -> String {
+        format!("b{}", self.below(24))
+    }
+}
+
+fn text(value: &str) -> In {
+    In::Any(JsValue::String(Str::from(value)))
+}
+
+fn add_block(doc: &Doc, txn: &Transaction<'_>, id: &str, at: i64) {
+    let block = Map::new(vec![
+        MapEntry::new("id", text(id)),
+        MapEntry::new("type", text("paragraph")),
+        MapEntry::new(
+            "data",
+            Map::new(vec![MapEntry::new("text", text(&format!("<b>{id}</b>")))]),
+        ),
+        MapEntry::new("contentIds", Array::new(Vec::new())),
+    ]);
+    doc.get_map("blocks").unwrap().set(txn, id, block).unwrap();
+    let order = doc.get_array("root").unwrap();
+    order.insert(txn, at, vec![text(id)]).unwrap();
+}
+
+fn room(blocks: usize) -> Doc {
+    let doc = Doc::new(Options::default());
+    doc.transact(|txn| {
+        (0..blocks).for_each(|at| add_block(&doc, txn, &format!("b{at}"), at as i64));
+        Ok(())
+    })
+    .unwrap();
+    doc
+}
+
+fn data_of(doc: &Doc, id: &str) -> Option<Map> {
+    let block = doc.get_map("blocks").unwrap().get(id)?.as_map()?;
+    block.get("data")?.as_map()
+}
+
+/// One change a person makes: typing, a new block, a block taken out or put
+/// under another, the title.
+fn type_something(random: &mut Random, doc: &Doc, txn: &Transaction<'_>) {
+    let blocks = doc.get_map("blocks").unwrap();
+    let order = doc.get_array("root").unwrap();
+    let (id, other) = (random.id(), random.id());
+    let length = order.values().len();
+    match random.below(10) {
+        0..=3 => {
+            if let Some(data) = data_of(doc, &id) {
+                let typed = format!("<i>{}</i> \"é\"\n", random.below(9));
+                data.set(txn, "text", text(&typed)).unwrap();
+            }
+        }
+        4 => {
+            if let Some(data) = data_of(doc, &id) {
+                let level = JsValue::Number(random.below(3) as f64);
+                data.set(txn, "level", In::Any(level)).unwrap();
+            }
+        }
+        5 => add_block(doc, txn, &id, random.below(length + 1) as i64),
+        6 if length > 4 => {
+            order.delete(txn, random.below(length) as i64, 1).unwrap();
+        }
+        7 => {
+            blocks.delete(txn, id.as_str()).unwrap();
+        }
+        8 if id != other => {
+            let block = |id: &str| blocks.get(id).and_then(|held| held.as_map());
+            if let (Some(child), Some(parent)) = (block(&id), block(&other))
+                && let Some(list) = parent.get("contentIds").and_then(|held| held.as_array())
+            {
+                child.set(txn, "parentId", text(&other)).unwrap();
+                list.insert(txn, 0, vec![text(&id)]).unwrap();
+            }
+        }
+        _ => {
+            let title = format!("Title {}", random.below(5));
+            let page = doc.get_map("page").unwrap();
+            page.set(txn, "title", text(&title)).unwrap();
+        }
+    }
+}
+
+async fn full_export(doc: &Doc) -> String {
+    let exported = converter().export(doc).await.unwrap();
+    let bytes = blok_collab_docendpoint::serialize(&JsValue::Object(exported)).unwrap();
+    String::from_utf8(bytes).unwrap()
+}
+
+/// The comparison as it was, over the whole documents.
+fn same_document(left: &str, right: &str) -> bool {
+    let read = |text: &str| {
+        let mut document: serde_json::Map<String, Value> = serde_json::from_str(text).unwrap();
+        document.remove("time");
+        document
+    };
+    read(left) == read(right)
+}
+
+#[tokio::test]
+async fn a_room_export_is_the_full_export_while_two_people_type() {
+    for seed in 1..=40u64 {
+        let mut random = Random(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15));
+        let room = room(20);
+        let state = room.encode_state_as_update(&[]).unwrap();
+        let people = [(); 2].map(|()| {
+            let doc = Doc::new(Options::default());
+            doc.apply_update(&state).unwrap();
+            doc
+        });
+        let mut waiting: [Vec<Vec<u8>>; 2] = Default::default();
+        let mut kept = RoomExport::default();
+        let mut before: Option<String> = None;
+        for step in 0..120 {
+            let who = random.below(3);
+            let writer = people.get(who).unwrap_or(&room);
+            let writes = 1 + random.below(3);
+            let update = writer
+                .transact(|txn| {
+                    (0..writes).for_each(|_| type_something(&mut random, writer, txn));
+                    Ok(())
+                })
+                .unwrap();
+            if let Some(update) = update {
+                for (to, person) in people.iter().enumerate() {
+                    if to != who {
+                        person.apply_update(&update).unwrap();
+                    }
+                }
+                if let Some(waiting) = waiting.get_mut(who) {
+                    waiting.push(update);
+                }
+            }
+            // What the two typed lands later, one's between the other's.
+            for waiting in &mut waiting {
+                if !waiting.is_empty() && random.below(2) == 0 {
+                    let at = random.below(waiting.len());
+                    room.apply_update(&waiting.remove(at)).unwrap();
+                }
+            }
+            let held = kept.export(&converter(), &room).await.unwrap();
+            let want = full_export(&room).await;
+            assert_eq!(held.document(), want, "seed {seed} step {step}");
+            assert_eq!(held.blocks(), blocks_of(&want), "seed {seed} step {step}");
+            // The engine's document, now and then an older one or another.
+            let mut engine = want.replacen("\"time\":1700000000000", "\"time\":5", 1);
+            if let Some(before) = before.take()
+                && random.below(4) == 0
+            {
+                engine = before;
+            }
+            if random.below(4) == 0 {
+                engine = engine.replacen("paragraph", "header", 1);
+            }
+            let same = same_document(&want, &engine);
+            assert_eq!(kept.same_as(&engine), same, "seed {seed} step {step}");
+            before = Some(want);
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_room_export_reads_only_what_changed() {
+    let room = room(300);
+    let mut kept = RoomExport::default();
+    let first = kept.export(&converter(), &room).await.unwrap();
+    assert!(kept.same_as(first.document()));
+    let (writes, compares) = (kept.writes, kept.compares);
+    room.transact(|txn| {
+        let data = data_of(&room, "b7").unwrap();
+        data.set(txn, "text", text("changed")).unwrap();
+        Ok(())
+    })
+    .unwrap();
+    let second = kept.export(&converter(), &room).await.unwrap();
+    assert!(kept.same_as(second.document()));
+    assert_eq!((kept.writes - writes, kept.compares - compares), (1, 1));
+    assert!(Arc::ptr_eq(&first.blocks()[0], &second.blocks()[0]));
+    assert_eq!(
+        second.blocks()[7]["data"],
+        json!({ "text": [{ "text": "changed" }] })
+    );
+}

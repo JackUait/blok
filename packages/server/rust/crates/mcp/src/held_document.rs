@@ -24,7 +24,7 @@ pub(crate) struct HeldDocument {
     preparing: Arc<AsyncMutex<()>>,
     document: Arc<str>,
     /// The document's blocks, read once for a live room's steps.
-    blocks: OnceLock<Vec<Value>>,
+    blocks: OnceLock<Vec<Arc<Value>>>,
     /// None in a live room, whose steps are its doc's.
     history: Option<HeldHistory>,
 }
@@ -82,20 +82,11 @@ impl HeldDocument {
         HeldDocument::with_key(new_key(), false, document.into(), None)
     }
 
-    /// A room's fresh export, named by the key an engine keeps `document`
-    /// under when both are the same document. Otherwise the next call sends it.
-    pub(crate) fn of_room_kept_as(key: &str, document: &str, exported: &str) -> HeldDocument {
-        if same_document(document, exported) {
-            HeldDocument::with_key(key.to_owned(), true, exported.into(), None)
-        } else {
-            HeldDocument::of_room(exported)
-        }
-    }
-
-    /// What an undo or redo left in a room, under the key an engine keeps it by.
-    pub(crate) fn of_replay(kept_as: Option<String>, document: &str) -> HeldDocument {
-        let sent = kept_as.is_some();
-        HeldDocument::with_key(kept_as.unwrap_or_else(new_key), sent, document.into(), None)
+    /// The same document, under the key an engine keeps it by.
+    pub(crate) fn named(mut self, key: &str) -> HeldDocument {
+        self.key = key.to_owned();
+        self.sent = AtomicBool::new(true);
+        self
     }
 
     fn with_key(
@@ -118,16 +109,14 @@ impl HeldDocument {
         &self.document
     }
 
-    pub(crate) fn blocks(&self) -> &[Value] {
+    pub(crate) fn blocks(&self) -> &[Arc<Value>] {
         self.blocks
             .get_or_init(|| crate::remote::blocks_of(&self.document))
     }
 
-    /// The document's blocks, when the caller has read them already.
-    pub(crate) fn with_blocks(self, blocks: Option<Vec<Value>>) -> HeldDocument {
-        if let Some(blocks) = blocks {
-            let _ = self.blocks.set(blocks);
-        }
+    /// The document's blocks, which the caller has read already.
+    pub(crate) fn with_blocks(self, blocks: Vec<Arc<Value>>) -> HeldDocument {
+        let _ = self.blocks.set(blocks);
         self
     }
 
@@ -248,17 +237,6 @@ impl HeldDocument {
             self.document.to_string()
         }
     }
-}
-
-/// Compares two documents as JSON values, but for `time`: a room stamps it on
-/// every export, and no call reads it.
-fn same_document(left: &str, right: &str) -> bool {
-    let read = |text: &str| {
-        let mut document = serde_json::from_str::<serde_json::Map<String, Value>>(text).ok()?;
-        document.remove("time");
-        Some(document)
-    };
-    left == right || matches!((read(left), read(right)), (Some(left), Some(right)) if left == right)
 }
 
 pub(crate) fn new_key() -> String {

@@ -265,12 +265,13 @@ fn the_blocks_of_a_document_are_read_once() {
     let text = r#"{"time":1,"blocks":[{"id":"a"},{"id":"b"}]}"#;
     let held = HeldDocument::of_room(text);
     let first = held.blocks();
-    assert_eq!(first, [json!({ "id": "a" }), json!({ "id": "b" })]);
+    assert_eq!(*first[0], json!({ "id": "a" }));
+    assert_eq!(*first[1], json!({ "id": "b" }));
     assert_eq!(held.blocks().as_ptr(), first.as_ptr());
-    // A write hands over the blocks it read, so the next one does not read them.
+    // An export hands over the blocks it read, so no step reads them.
     let read = first.to_vec();
     let place = read.as_ptr();
-    let after = HeldDocument::of_room(text).with_blocks(Some(read));
+    let after = HeldDocument::of_room(text).with_blocks(read);
     assert_eq!(after.blocks().as_ptr(), place);
     assert!(HeldDocument::of_room("{}").blocks().is_empty());
 }

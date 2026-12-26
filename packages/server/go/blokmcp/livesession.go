@@ -360,6 +360,8 @@ type liveExecuteOutput struct {
 	Edits    json.RawMessage `json:"edits"`
 	Writes   bool            `json:"writes"`
 	Restore  string          `json:"restore"`
+	// Kept: the engine holds what the replayed step leaves under nextDocumentKey.
+	Kept bool `json:"kept"`
 }
 
 func (l *liveSession) failed(ctx context.Context, result json.RawMessage, failure *surfaceErr) (*executed, error) {

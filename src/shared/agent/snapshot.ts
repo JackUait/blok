@@ -134,6 +134,9 @@ export const depthOf = (value: unknown): number => {
   return 1 + (isArray(value) ? value : Object.values(value)).reduce((deepest: number, item) => Math.max(deepest, depthOf(item)), 0);
 };
 
+const sameList = (left: readonly string[], right: readonly string[]): boolean =>
+  left.length === right.length && left.every((id, index) => id === right[index]);
+
 export class DocSnapshot {
   /** Blocks no other snapshot holds. Any other block is shared: `edit` copies it before a write. */
   private readonly own = new Set<string>();
@@ -377,6 +380,47 @@ export class DocSnapshot {
   }
 
   /** For reading only: other snapshots may hold the same block. */
+  /**
+   * This document with some blocks written, some taken out and the root in this order. `page` gives the title,
+   * icon and cover. `fits`: every parent names its children, and they name it.
+   */
+  public rewritten(
+    written: readonly SnapBlock[], removed: readonly string[], root: readonly string[], page: DocSnapshot
+  ): { document: DocSnapshot; fits: boolean } {
+    const next = this.clone();
+    const sameOrder = (block: SnapBlock): boolean => {
+      const before = this.get(block.id);
+
+      return before !== undefined && before.parent === block.parent && sameList(before.content, block.content);
+    };
+
+    if (removed.length > 0 || !sameList(this.root, root) || !written.every(sameOrder)) {
+      next.order = null;
+    }
+    for (const block of written) {
+      const existing = next.edit(block.id);
+
+      if (existing === undefined) {
+        next.put(block);
+      } else {
+        Object.assign(existing, { tunes: undefined }, block);
+      }
+    }
+    for (const id of removed) {
+      next.blocks.delete(id);
+      next.own.delete(id);
+    }
+    next.root = [...root];
+    next.rootShared = false;
+    Object.assign(next, { head: copyRecord(page.head), title: page.title, icon: page.icon, cover: page.cover });
+
+    const lists = new Map([null, ...written.flatMap(block => [block.parent, block.id])].map(id => [id, new Set(next.childrenOf(id))]));
+    const fits = [...lists].every(([parent, ids]) => [...ids].every(id => next.get(id)?.parent === parent))
+      && written.every(block => lists.get(block.parent)?.has(block.id) === true);
+
+    return { document: next, fits };
+  }
+
   public get(id: string): SnapBlock | undefined {
     return this.blocks.get(id);
   }

@@ -19,6 +19,8 @@ type countingRuntime struct {
 	inner invoker
 	whole []string
 	named []string
+	// unnamed calls carried a document no engine keeps.
+	unnamed []string
 	// written is the last batch's answer.
 	written string
 }
@@ -30,6 +32,8 @@ func (c *countingRuntime) Invoke(ctx context.Context, op, input string, timeout 
 		} else {
 			c.named = append(c.named, op)
 		}
+	} else if op != "mcpExecuteAnswer" && strings.Contains(input, `"blocks":[{`) {
+		c.unnamed = append(c.unnamed, op)
 	}
 	answer, err := c.inner.Invoke(ctx, op, input, timeout)
 	if op == "agentExecute" {
@@ -262,7 +266,22 @@ func TestALiveRoomSendsItsDocumentAgainOnlyAfterAChange(t *testing.T) {
 	if undone := live.execute(t, map[string]any{"name": "history.undo", "args": map[string]any{}}); undone["ok"] != true {
 		t.Fatalf("the undo answered %v", undone)
 	}
-	runtime.whole = nil
+	if len(runtime.whole)+len(runtime.unnamed) != 0 {
+		t.Fatalf("an undo sent whole documents with %v and %v", runtime.whole, runtime.unnamed)
+	}
+	if undone := read(); strings.Contains(undone, "more one") {
+		t.Fatalf("a read after an undo answered %s", undone)
+	}
+	if redone := live.execute(t, map[string]any{"name": "history.redo", "args": map[string]any{}}); redone["ok"] != true {
+		t.Fatalf("the redo answered %v", redone)
+	}
+	if again := read(); !strings.Contains(again, "more one") {
+		t.Fatalf("a read after a redo answered %s", again)
+	}
+	// The engine kept what each step left.
+	if len(runtime.whole)+len(runtime.unnamed) != 0 {
+		t.Fatalf("after an undo and a redo whole documents went with %v and %v", runtime.whole, runtime.unnamed)
+	}
 	room := live.live.room
 	room.mu.Lock()
 	room.doc.Transact(func(tr *yjs.Transaction) {

@@ -274,6 +274,15 @@ export class TableModel {
   }
 
   /**
+   * Get the column id and row id of a cell, or undefined outside the grid.
+   */
+  getCellIds(row: number, col: number): Pick<CellContent, 'id' | 'rowId'> | undefined {
+    const cell = this.contentGrid[row]?.[col];
+
+    return cell === undefined ? undefined : { id: cell.id, rowId: cell.rowId };
+  }
+
+  /**
    * Set the background color for a cell. Pass undefined to remove.
    */
   setCellColor(row: number, col: number, color: string | undefined): void {

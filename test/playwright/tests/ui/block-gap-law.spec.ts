@@ -83,7 +83,7 @@ const expectMarksFromData = async (page: Page): Promise<void> => {
     // No depth attribute means 0.
     return [id, Object.fromEntries(names.map((name) => [name, holder?.getAttribute(name) ?? (name === 'data-blok-depth' ? '0' : null)]))];
   })), { ids: Object.keys(fromData), names: Object.keys(Object.values(fromData)[0] ?? {}) });
-  const misplaced = await page.evaluate(() => [...document.querySelectorAll('[data-blok-nested-blocks]:not([data-blok-table-cell-blocks]) > [data-blok-element]')]
+  const misplaced = await page.evaluate(() => [...document.querySelectorAll('[data-blok-nested-blocks]:not([data-blok-table-cell-blocks]):not([data-blok-database-row-pool]) > [data-blok-element]')]
     .filter((el) => ([['first', ':first-child'], ['second', ':nth-child(2)'], ['last', ':last-child']] as const)
       .some(([word, position]) => el.matches(`[data-blok-place~="${word}"]`) !== el.matches(position)))
     .map((el) => el.getAttribute('data-blok-id')));

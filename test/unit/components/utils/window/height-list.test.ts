@@ -16,7 +16,12 @@ const randomFrom = (seed: number): ((below: number) => number) => {
 const plainSum = (heights: number[], end: number): number => heights.slice(0, end).reduce((total, height) => total + height, 0);
 
 const plainRowAt = (heights: number[], y: number): number => {
-  const found = heights.findIndex((_, row) => plainSum(heights, row + 1) > y);
+  const sum = { value: 0 };
+  const found = heights.findIndex((height) => {
+    sum.value += height;
+
+    return sum.value > y;
+  });
 
   return found === -1 ? heights.length - 1 : found;
 };

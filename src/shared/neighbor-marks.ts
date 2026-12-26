@@ -22,6 +22,12 @@ export const PLATE_COVER = 'data-blok-plate-cover';
 /** `first`, `second` and `last` in a container, as words. A position selector would count a spacer. */
 export const PLACE = 'data-blok-place';
 
+/** The container lists whose blocks get no marks: a table's cells keep their own look, and a database draws its rows itself. */
+const UNMARKED_LISTS = ['data-blok-table-cell-blocks', 'data-blok-database-row-pool'];
+
+/** Every list whose blocks get marks. */
+export const BLOCK_LIST = `[data-blok-redactor], [data-blok-nested-blocks]${UNMARKED_LISTS.map((name) => `:not([${name}])`).join('')}`;
+
 /** Whether a selection plate is on a block, or fading out. */
 export type PlateState = 'in' | 'out' | null;
 
@@ -217,12 +223,19 @@ export const neighborMarks = (rows: readonly MarkRow[], levels: readonly number[
   });
 };
 
+const LONE_ROW: MarkRow = { tool: null, depth: 0, plate: null, lastChildTool: () => null, listIndent: () => 0 };
+
+/** No marks at all, for a holder outside every {@link BLOCK_LIST}. */
+export const NO_MARKS: RowMarks = Object.fromEntries(
+  [PLACE, ...Object.keys(neighborMarks([LONE_ROW], [0], null, [0, 1])[0])].map((name) => [name, null])
+);
+
 /** What one block's tool does with its children, for {@link rowsOfList}. */
 export interface MarkBlock {
   readonly id: string;
   readonly tool: string;
   readonly parent: string | null;
-  /** `body`: a toggle's or callout's slot; `slot`: any other slot; `cells`: a table; `none`: its children follow it in its own list. */
+  /** `body`: a toggle's or callout's slot; `slot`: any other slot; `cells`: a table or a database, whose children get no marks; `none`: its children follow it in its own list. */
   readonly children: 'body' | 'slot' | 'cells' | 'none';
   /** A block that places its content itself: a column, a tab. */
   readonly isLayout?: boolean;

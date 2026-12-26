@@ -15,12 +15,11 @@
  */
 
 import type { MarkRow, PlateState, Range, RowMarks } from '../../shared/neighbor-marks';
-import { FOLLOWS, isTreeOrder, levelsOf, neighborMarks, NEST_OUT, PLACE, placeMark, PLATE_COVER } from '../../shared/neighbor-marks';
+import { BLOCK_LIST, FOLLOWS, isTreeOrder, levelsOf, neighborMarks, NEST_OUT, NO_MARKS, PLACE, placeMark, PLATE_COVER } from '../../shared/neighbor-marks';
 import { findOwn } from './own-element';
 
 const HOLDER = '[data-blok-element]';
-// A table cell keeps its own look (tables.css): its blocks are never marked.
-const BLOCK_LIST = '[data-blok-redactor], [data-blok-nested-blocks]:not([data-blok-table-cell-blocks])';
+const MARKED = Object.keys(NO_MARKS).map((name) => `[${name}]`).join(', ');
 const DEPTH = 'data-blok-depth';
 const SELECTED = 'data-blok-selected';
 const CONTAINER_LIST = '[data-blok-nested-blocks]';
@@ -221,7 +220,20 @@ const addChange = (changes: Changes, list: Element, holder: HTMLElement | null):
   }
 };
 
-const collectChanges = (record: MutationRecord, changes: Changes): void => {
+/** A changed last child changes how the owner's next neighbour closes up. */
+const addOwner = (changes: Changes, list: Element): void => {
+  const owner = list.closest(HOLDER);
+
+  if (isHolder(owner) && owner.parentElement?.matches(BLOCK_LIST) === true) {
+    addChange(changes, owner.parentElement, owner);
+  }
+};
+
+/** Whether a holder sits where blocks get no marks: a table cell, a row's open page. */
+const isStray = (node: Node): node is HTMLElement =>
+  isHolder(node) && node.parentElement !== null && !node.parentElement.matches(BLOCK_LIST);
+
+const collectChanges = (record: MutationRecord, changes: Changes, strays: Set<HTMLElement>): void => {
   const target = record.target;
 
   if (!(target instanceof Element)) {
@@ -236,7 +248,20 @@ const collectChanges = (record: MutationRecord, changes: Changes): void => {
 
     return;
   }
+
+  const added = [...record.addedNodes].filter((node): node is Element => node instanceof Element);
+  // A tool may add a list with blocks already in it, so nothing reports those blocks.
+  const lists = added.flatMap((node) => [node, ...node.querySelectorAll(BLOCK_LIST)]).filter((node) => node.matches(BLOCK_LIST));
+
+  lists.forEach((list) => addChange(changes, list, null));
+  // A holder keeps its marks when it moves, and nothing marks it again there.
+  added.flatMap((node) => [node, ...node.querySelectorAll(MARKED)]).filter(isStray).forEach((holder) => strays.add(holder));
+
   if (!target.matches(BLOCK_LIST)) {
+    if (lists.length > 0) {
+      addOwner(changes, target);
+    }
+
     return;
   }
 
@@ -249,18 +274,7 @@ const collectChanges = (record: MutationRecord, changes: Changes): void => {
   }
   near.forEach((holder) => addChange(changes, target, holder));
 
-  // A changed last child changes how the owner's next neighbour closes up.
-  const owner = target.closest(HOLDER);
-
-  if (isHolder(owner) && owner.parentElement?.matches(BLOCK_LIST) === true) {
-    addChange(changes, owner.parentElement, owner);
-  }
-
-  for (const node of record.addedNodes) {
-    if (node instanceof Element) {
-      node.querySelectorAll(BLOCK_LIST).forEach((list) => addChange(changes, list, null));
-    }
-  }
+  addOwner(changes, target);
 };
 
 /**
@@ -282,8 +296,10 @@ export const watchBlockNeighbors = (root: HTMLElement, onGapChange: GapListener 
 
   const observer = new MutationObserver((records) => {
     const changes: Changes = new Map();
+    const strays = new Set<HTMLElement>();
 
-    records.forEach((record) => collectChanges(record, changes));
+    records.forEach((record) => collectChanges(record, changes, strays));
+    strays.forEach((holder) => isStray(holder) && write(holder, NO_MARKS, onGapChange));
     changes.forEach((holders, list) => {
       const done = new Set<Element>();
 

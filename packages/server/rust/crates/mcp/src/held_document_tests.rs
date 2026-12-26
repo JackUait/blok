@@ -238,4 +238,23 @@ async fn a_live_room_sends_its_document_again_only_after_a_change() {
             named("mcpRead")
         ]
     );
+    // It also keeps what each undo and redo left.
+    bundle.held_calls.lock().unwrap().clear();
+    for (step, has) in [("history.undo", false), ("history.redo", true)] {
+        let step = json!({ "handle": handle, "commands": [{ "name": step, "args": {} }] });
+        let replayed = call(&mcp, "blok_execute", step).await.unwrap();
+        assert_eq!(replayed["ok"], true, "{replayed}");
+        let left = json!({ "handle": handle, "detail": "full" });
+        let left = call(&mcp, "blok_read", left).await.unwrap().to_string();
+        assert_eq!(left.contains("more one"), has, "{left}");
+    }
+    assert_eq!(
+        *bundle.held_calls.lock().unwrap(),
+        [
+            named("agentExecute"),
+            named("mcpRead"),
+            named("agentExecute"),
+            named("mcpRead")
+        ]
+    );
 }

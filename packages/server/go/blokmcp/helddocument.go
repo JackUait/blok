@@ -30,6 +30,17 @@ type heldDocument struct {
 	document json.RawMessage
 	// history is nil in a live room, whose steps are its Y doc's.
 	history *documentHistory
+	// blocks is the document read once, for a live room's steps.
+	blocks []exportedBlock
+}
+
+// exportedBlocks reads the document's blocks the first time only. Nothing may
+// change them: every step that asks gets the same ones.
+func (h *heldDocument) exportedBlocks() []exportedBlock {
+	if h.blocks == nil {
+		h.blocks = blocksOf(h.document)
+	}
+	return h.blocks
 }
 
 // documentHistory is the undo and redo steps, {past, future, lost?,

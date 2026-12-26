@@ -535,7 +535,8 @@ func (l *liveSession) execute(ctx context.Context, call *callContext, batch json
 		// A comment is no undo step, so it leaves the history marks alone,
 		// as Node's executor does.
 		if !comments {
-			l.recordStep(stepFor(out.Edits, document.document), document.document, after.document, stacked)
+			before := document.exportedBlocks()
+			l.recordStep(stepFor(out.Edits, before), before, after.exportedBlocks(), stacked)
 			l.marksPast = append(l.marksPast, historyMark{})
 			l.marksFuture = nil
 		}

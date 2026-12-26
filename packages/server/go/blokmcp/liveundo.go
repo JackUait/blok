@@ -58,8 +58,7 @@ func parentKey(parent *string) string {
 
 // shape is the step's blocks as the document has them now (a moved one by
 // its slot), with each parent's order of them: Node's StoreApplier.shape.
-func (step *liveStep) shapeOf(document json.RawMessage) string {
-	blocks := blocksOf(document)
+func (step *liveStep) shapeOf(blocks []exportedBlock) string {
 	byID := map[string]exportedBlock{}
 	var roots []string
 	for _, block := range blocks {
@@ -137,10 +136,10 @@ type plannedBlock struct {
 }
 
 // stepFor reads which blocks a batch's edits added, removed or moved.
-func stepFor(edits json.RawMessage, before json.RawMessage) *liveStep {
+func stepFor(edits json.RawMessage, before []exportedBlock) *liveStep {
 	step := &liveStep{ids: map[string]bool{}, placedOnly: map[string]bool{}, parents: map[string]bool{}}
 	byID := map[string]exportedBlock{}
-	for _, block := range blocksOf(before) {
+	for _, block := range before {
 		byID[block.ID] = block
 	}
 	var list []struct {
@@ -195,9 +194,9 @@ func stepFor(edits json.RawMessage, before json.RawMessage) *liveStep {
 }
 
 // noteParents records the step blocks' parents before and after.
-func (step *liveStep) noteParents(documents ...json.RawMessage) {
-	for _, document := range documents {
-		for _, block := range blocksOf(document) {
+func (step *liveStep) noteParents(documents ...[]exportedBlock) {
+	for _, blocks := range documents {
+		for _, block := range blocks {
 			if step.ids[block.ID] {
 				step.parents[parentKey(block.Parent)] = true
 			}
@@ -225,7 +224,7 @@ func (l *liveSession) replay(ctx context.Context, name string, gate json.RawMess
 	if !undo {
 		top = l.undo.RedoTop()
 	}
-	if step.shapeOf(document.document) != step.shape || (step.item != nil && top != step.item) {
+	if step.shapeOf(document.exportedBlocks()) != step.shape || (step.item != nil && top != step.item) {
 		verb := "undone"
 		if !undo {
 			verb = "redone"
@@ -259,7 +258,7 @@ func (l *liveSession) replay(ctx context.Context, name string, gate json.RawMess
 	if err != nil {
 		return nil, false, err
 	}
-	step.shape = step.shapeOf(after.document)
+	step.shape = step.shapeOf(after.exportedBlocks())
 	*from = (*from)[:len(*from)-1]
 	*to = append(*to, step)
 	result, _ := marshal(map[string]any{
@@ -282,7 +281,7 @@ func historyReplay(batch json.RawMessage) string {
 }
 
 // recordStep keeps a write batch as a step, as StoreApplier.apply does.
-func (l *liveSession) recordStep(step *liveStep, before, after json.RawMessage, stacked *yjs.StackItem) {
+func (l *liveSession) recordStep(step *liveStep, before, after []exportedBlock, stacked *yjs.StackItem) {
 	step.noteParents(before, after)
 	if top := l.undo.UndoTop(); top != stacked {
 		step.item = top
@@ -363,12 +362,12 @@ type stepChange struct {
 	Page    map[string]json.RawMessage `json:"page"`
 }
 
-func replayBetween(now, after json.RawMessage) stepChange {
+func replayBetween(now []exportedBlock, after json.RawMessage) stepChange {
 	change := stepChange{Changed: []json.RawMessage{}, Removed: []string{}, Root: []string{}}
 	_ = json.Unmarshal(after, &change.Page)
 	delete(change.Page, "blocks")
 	before := map[string]json.RawMessage{}
-	for _, block := range blocksOf(now) {
+	for _, block := range now {
 		before[block.ID] = block.Raw
 	}
 	for _, block := range blocksOf(after) {
@@ -414,7 +413,7 @@ func (l *liveSession) approveReplay(ctx context.Context, call *callContext, name
 		return approvedReplay{}, err
 	}
 	input := l.sessionInput(call, document, revision)
-	input["replay"] = replayBetween(document.document, target)
+	input["replay"] = replayBetween(document.exportedBlocks(), target)
 	key := newDocumentKey()
 	input["nextDocumentKey"] = key
 	input["batch"] = batch

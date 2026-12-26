@@ -295,3 +295,17 @@ func TestALiveRoomSendsItsDocumentAgainOnlyAfterAChange(t *testing.T) {
 		t.Fatalf("after a person's change whole documents went with %v", runtime.whole)
 	}
 }
+
+func TestALiveWriteReadsTheBlocksOfADocumentOnce(t *testing.T) {
+	live := liveOrphanServer(t, twoParagraphs)
+	live.execute(t, map[string]any{"name": "text.insert", "args": map[string]any{"id": "a", "at": 0, "text": "more "}})
+	held := live.live.room.held
+	if held == nil || held.blocks == nil {
+		t.Fatal("the write did not leave the blocks it read for the next one")
+	}
+	left := &held.blocks[0]
+	live.execute(t, map[string]any{"name": "text.insert", "args": map[string]any{"id": "b", "at": 0, "text": "more "}})
+	if &held.exportedBlocks()[0] != left {
+		t.Fatal("the next write read the same document again")
+	}
+}

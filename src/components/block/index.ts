@@ -593,7 +593,7 @@ export class Block extends EventsDispatcher<BlockEvents> {
    * @param dragHandle - The element to use as the drag handle
    * @param dragManager - DragManager instance to handle drag operations
    */
-  public setupDraggable(dragHandle: HTMLElement, dragManager: DragController): void {
+  public setupDraggable(dragHandle: HTMLElement, dragManager: Pick<DragController, 'setupDragHandle'>): void {
     /** Clean up any existing draggable */
     this.cleanupDraggable();
 

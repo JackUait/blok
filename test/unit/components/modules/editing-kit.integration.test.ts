@@ -1,0 +1,181 @@
+/** Editing code is downloaded for editing only, and editing turns on only once it is in. */
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { Blok } from '../../../../types';
+
+const KIT = '../../../../src/components/modules/editing/kit';
+
+const kit: { loads: number; gate: Promise<void> | null; failures: number } = { loads: 0, gate: null, failures: 0 };
+const editors: Blok[] = [];
+
+const mockKit = async (importOriginal: () => Promise<unknown>): Promise<unknown> => {
+  kit.loads += 1;
+  await kit.gate;
+  if (kit.failures > 0) {
+    kit.failures -= 1;
+    throw new Error('offline');
+  }
+
+  return importOriginal();
+};
+
+const holdKit = (): (() => void) => {
+  const held = { open: (): void => undefined };
+
+  kit.gate = new Promise<void>((resolve) => {
+    held.open = resolve;
+  });
+
+  return () => held.open();
+};
+
+const settle = (): Promise<void> => new Promise((resolve) => {
+  setTimeout(resolve, 20);
+});
+
+/** A fresh module graph per test, so each one loads the kit anew. */
+const open = async (readOnly: boolean, ids = ['p1']): Promise<Blok> => {
+  vi.resetModules();
+  // Per test: a vi.mock factory result outlives resetModules.
+  vi.doMock(KIT, mockKit);
+  const { Blok: Editor } = await import('../../../../src/blok');
+  const { Paragraph } = await import('../../../../src/tools/paragraph');
+  const holder = document.createElement('div');
+
+  document.body.appendChild(holder);
+  const editor: unknown = new Editor({
+    holder,
+    readOnly,
+    tools: { paragraph: Paragraph },
+    data: { blocks: ids.map((id) => ({ id, type: 'paragraph', data: { text: 'Text' } })) },
+    tabSync: false,
+  });
+  const blok = editor as Blok;
+
+  editors.push(blok);
+  await blok.isReady;
+
+  return blok;
+};
+
+/** jsdom keeps contentEditable as a property only. */
+const editable = (): string | undefined => document.querySelector<HTMLElement>('[data-blok-id="p1"] [data-blok-tool="paragraph"]')?.contentEditable;
+
+// A cold transform of the whole editor can outlast one test's timeout.
+beforeAll(async () => {
+  await import('../../../../src/blok');
+  await import(KIT);
+}, 60_000);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  Object.assign(kit, { loads: 0, gate: null, failures: 0 });
+});
+
+afterEach(async () => {
+  await Promise.all(editors.splice(0).map((editor) => editor.destroy()));
+  document.body.replaceChildren();
+  vi.doUnmock(KIT);
+  vi.restoreAllMocks();
+});
+
+describe('the editing kit', () => {
+  it('is not downloaded by a page that is only read', async () => {
+    const editor = await open(true);
+
+    await settle();
+    expect(kit.loads).toBe(0);
+    expect(editor.readOnly.isEnabled).toBe(true);
+    expect(document.body.textContent).toContain('Text');
+  });
+
+  it('is in before an editable page is ready', async () => {
+    const editor = await open(false);
+
+    expect(kit.loads).toBe(1);
+    expect(editor.readOnly.isEnabled).toBe(false);
+    expect(editable()).toBe('true');
+  });
+
+  it('keeps the page readable until it arrives, then turns editing on', async () => {
+    const editor = await open(true);
+    const release = holdKit();
+    const switched = editor.readOnly.toggle(false);
+
+    await settle();
+    expect(editor.readOnly.isEnabled).toBe(true);
+    expect(editable()).not.toBe('true');
+
+    release();
+    await expect(switched).resolves.toBe(false);
+    expect(editable()).toBe('true');
+  });
+
+  it('turns editing on in the same task once it is in', async () => {
+    const editor = await open(false);
+
+    await editor.readOnly.toggle(true);
+    void editor.readOnly.toggle(false);
+
+    expect(editor.readOnly.isEnabled).toBe(false);
+  });
+
+  it('the last call wins while it downloads', async () => {
+    const editor = await open(true);
+    const release = holdKit();
+    const switched = editor.readOnly.toggle(false);
+
+    await editor.readOnly.toggle(true);
+    release();
+
+    await expect(switched).resolves.toBe(true);
+    expect(editable()).not.toBe('true');
+  });
+
+  it('two bare toggles while it downloads cancel each other', async () => {
+    const editor = await open(true);
+    const release = holdKit();
+    const both = [editor.readOnly.toggle(), editor.readOnly.toggle()];
+
+    release();
+    await Promise.all(both);
+
+    expect(editor.readOnly.isEnabled).toBe(true);
+  });
+
+  it('stays readable when the download fails, and the next switch tries again', async () => {
+    const editor = await open(true);
+
+    kit.failures = 1;
+    await expect(editor.readOnly.toggle(false)).resolves.toBe(true);
+    expect(document.body.textContent).toContain('Text');
+
+    await expect(editor.readOnly.toggle(false)).resolves.toBe(false);
+    expect(editable()).toBe('true');
+  });
+
+  it('an editable page whose download failed opens to read, and edits once the network is back', async () => {
+    // Boot asks twice: once early, once before the switch.
+    kit.failures = 2;
+    const editor = await open(false);
+
+    expect(editor.readOnly.isEnabled).toBe(true);
+    expect(document.body.textContent).toContain('Text');
+
+    window.dispatchEvent(new Event('online'));
+    await settle();
+    expect(editor.readOnly.isEnabled).toBe(false);
+  });
+
+  it('an editor destroyed during the download stays gone', async () => {
+    const editor = await open(true);
+    const release = holdKit();
+    const switched = editor.readOnly.toggle(false);
+
+    await editor.destroy();
+    editors.length = 0;
+    release();
+
+    await expect(switched).resolves.toBe(true);
+  });
+});

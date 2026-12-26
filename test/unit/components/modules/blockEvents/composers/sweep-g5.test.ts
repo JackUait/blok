@@ -31,11 +31,11 @@ interface CurrentSetter { setCurrentBlockByChildNode: (node: Node) => unknown }
 interface DragInternal {
   module: {
     blockManager: { getBlockById: (id: string) => unknown };
-    dragManager: {
+    dragManager: { real: {
       lazyInit: () => void;
       getHierarchyDescendants: (block: unknown) => unknown[];
       handleDrop: (source: unknown, sources: unknown[], target: unknown, edge: 'top' | 'bottom') => void;
-    };
+    } };
   };
 }
 
@@ -481,7 +481,7 @@ describe('sweep G5: move shortcuts inside containers', () => {
         P('z', 'end'),
       ]);
       const b = booted;
-      const { blockManager, dragManager } = (b.editor as unknown as DragInternal).module;
+      const { blockManager, dragManager: { real: dragManager } } = (b.editor as unknown as DragInternal).module;
 
       const { after } = await expectExactUndo(b, async () => {
         dragManager.lazyInit();

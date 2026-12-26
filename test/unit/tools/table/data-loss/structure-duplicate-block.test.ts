@@ -23,7 +23,7 @@ interface TestEditor {
   history: { undo: () => void };
   module: {
     blockManager: { blocks: Block[] };
-    dragManager: { duplicateBlocksInPlace: (block: Block) => Promise<Block[]>; collectDuplicateDescendants?: (block: Block) => Block[]; lazyInit?: () => void };
+    dragManager: { duplicateBlocksInPlace: (block: Block) => Promise<Block[]>; real: { collectDuplicateDescendants: (block: Block) => Block[]; lazyInit: () => void } };
     yjsManager: { stopCapturing: () => void };
   };
 }
@@ -336,10 +336,11 @@ describe('duplicating a table block', () => {
     ]);
     const tg = instance.module.blockManager.blocks.find(b => b.id === 'tg') as Block;
     // duplicateBlocksInPlace runs lazyInit first, which wires the depth-based list walk.
-    instance.module.dragManager.lazyInit?.();
-    const collect = instance.module.dragManager.collectDuplicateDescendants?.bind(instance.module.dragManager);
+    const drag = instance.module.dragManager.real;
 
-    expect(collect?.(tg).map(b => b.id)).toEqual(['tbl', 'a', 'b', 'c', 'd']);
+    drag.lazyInit();
+
+    expect(drag.collectDuplicateDescendants(tg).map(b => b.id)).toEqual(['tbl', 'a', 'b', 'c', 'd']);
   }, 30_000);
 
   it('Cmd+D on a table copies a cell toggle WITH its child, and one undo removes the whole copy', async () => {

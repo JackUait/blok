@@ -55,6 +55,7 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - `once-per-frame.ts`: draw once for everything that arrived since the last paint. For what follows other people or the text, and must not measure inside an event. Several parts that draw in one frame all read first, then all write (`measure` in `presence-carets.ts`).
 - `src/shared/large-arrays.ts`: append, insert, replace, smallest, largest. For any list that grows with the document: `push(...items)` throws past about 100,000 items.
 - `on-demand.ts`: code or data downloaded when first needed.
+- `modules/editing/kit.ts`: code only editing needs. A page that is only read never downloads it. A module moves there as an `EditingModule`: the shell keeps its name, the kit holds its code.
 - `events/ChangeBatch.ts`: redraw once for many changes. `asChangeBatch` around the writes, the event in what redraws. A tool that would count its neighbors after each write waits with `atBatchEnd`.
 
 **In the editor**

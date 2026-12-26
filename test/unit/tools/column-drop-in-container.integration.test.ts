@@ -27,7 +27,7 @@ interface TestEditor {
   module: {
     blockManager: { blocks: Block[]; getBlockById: (id: string) => Block | undefined };
     yjsManager: { stopCapturing: () => void };
-    dragManager: {
+    dragManager: { real: {
       lazyInit: () => void;
       targetDetector: {
         setSourceBlocks: (blocks: Block[]) => void;
@@ -36,7 +36,7 @@ interface TestEditor {
       };
       getHierarchyDescendants: (block: Block) => Block[];
       handleColumnDrop: (source: Block, sources: Block[], target: Block, edge: 'left' | 'right', parentId: string | null) => void;
-    };
+    } };
   };
 }
 
@@ -95,7 +95,8 @@ const sideDrop = async (
   side: 'left' | 'right',
   resolvedId = targetId
 ): Promise<void> => {
-  const { blockManager, dragManager } = instance.module;
+  const { blockManager } = instance.module;
+  const dragManager = instance.module.dragManager.real;
 
   dragManager.lazyInit();
 

@@ -34,7 +34,7 @@ import { BlockManager } from '../components/modules/blockManager';
 import { BlockSelection } from '../components/modules/blockSelection';
 import { Caret } from '../components/modules/caret';
 import { CrossBlockSelection } from '../components/modules/crossBlockSelection';
-import { DragController as DragManager } from '../components/modules/drag/DragController';
+import { DragManager } from '../components/modules/drag';
 import { Find } from '../components/modules/find';
 import { FrameFocus } from '../components/modules/frameFocus';
 import { Assistant } from '../components/modules/assistant';

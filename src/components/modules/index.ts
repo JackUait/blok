@@ -31,7 +31,7 @@ import { BlockManager } from './blockManager';
 import { BlockSelection } from './blockSelection';
 import { Caret } from './caret';
 import { CrossBlockSelection } from './crossBlockSelection';
-import { DragController as DragManager } from './drag/DragController';
+import { DragManager } from './drag';
 import { Find } from './find';
 import { FrameFocus } from './frameFocus';
 import { I18n } from './i18n';

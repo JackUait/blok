@@ -1,9 +1,12 @@
 import { Module } from '../__module';
 import { CriticalError } from '../errors/critical';
 import { log } from '../utils';
+import { loadSheet } from '../utils/lazy-styles';
 import { normalizeReadOnlyConfig } from '../utils/readonly-config';
+import { whenIdle } from '../utils/slices';
 import { restoreScroll } from '../utils/reveal-block';
 
+import { editingKit } from './editing';
 import type { CaretSnapshot } from './yjs/types';
 
 /**
@@ -40,6 +43,9 @@ export class ReadOnly extends Module {
    * lifts, the editor returns to the host's answer rather than to "editable".
    */
   private hostRequestedReadOnly = false;
+
+  /** True while a switch to editing waits for the editing kit. */
+  private waitsForEditing = false;
 
   /**
    * Where the caret stood when read-only turned on; restored on the way out.
@@ -108,6 +114,13 @@ export class ReadOnly extends Module {
       });
 
     this.toolsDontSupportReadOnly = toolsDontSupportReadOnly;
+
+    // After a failed download: editing turns on once the network is back.
+    this.listeners.on(window, 'online', () => {
+      if (editingKit.loaded === null && this.readOnlyEnabled && !this.wantedReadOnly) {
+        void this.applyWanted(false);
+      }
+    });
     this.inPlaceToggleChecked = true;
 
     const { enabled: readOnlyRequested } = normalizeReadOnlyConfig(this.config.readOnly);
@@ -133,7 +146,7 @@ export class ReadOnly extends Module {
    * @param state - (optional) read-only state or toggle
    * @param isInitial - (optional) true when blok is initializing
    */
-  public async toggle(state = !this.readOnlyEnabled, isInitial = false): Promise<boolean> {
+  public async toggle(state = this.waitsForEditing || !this.readOnlyEnabled, isInitial = false): Promise<boolean> {
     // `isInitial` is the boot call, which is the module APPLYING the arbitrated
     // state, not a host asking for one — refusing it would leave boot unapplied.
     if (!state && !isInitial && this.isEditingBlockedByCollaboration) {
@@ -144,7 +157,52 @@ export class ReadOnly extends Module {
 
     this.hostRequestedReadOnly = state;
 
-    return this.applyReadOnly(state || this.isEditingBlockedByCollaboration, isInitial);
+    return this.applyWanted(isInitial);
+  }
+
+  /** What the host and collaboration ask for together. */
+  private get wantedReadOnly(): boolean {
+    return this.hostRequestedReadOnly || this.isEditingBlockedByCollaboration;
+  }
+
+  /**
+   * Applies what the host and collaboration want. Editing turns on only with
+   * its code in, so a key never lands before it. Runs in the caller's task when the code is in already.
+   * @param isInitial - true when blok is initializing
+   */
+  private async applyWanted(isInitial: boolean): Promise<boolean> {
+    if (this.wantedReadOnly || editingKit.loaded !== null) {
+      return this.applyReadOnly(this.wantedReadOnly, isInitial);
+    }
+
+    this.waitsForEditing = true;
+    await editingKit.load().catch((error: unknown) => {
+      log('The editing code did not load, so the page stays read-only. It is tried again when the network is back.', 'warn', error);
+    });
+    this.waitsForEditing = false;
+
+    if (this.isDestroyed) {
+      return this.readOnlyEnabled;
+    }
+
+    const state = this.wantedReadOnly || editingKit.loaded === null;
+
+    // A later call may have asked for reading meanwhile: the last one wins, and it has already run.
+    return isInitial || state !== this.readOnlyEnabled ? this.applyReadOnly(state, isInitial) : this.readOnlyEnabled;
+  }
+
+  /**
+   * Loads, when the browser is idle, what the first edits need. A page that is only read never pays for it.
+   */
+  public warmEditing(): void {
+    if (this.readOnlyEnabled) {
+      return;
+    }
+
+    // Adding a sheet makes the browser restyle the whole page; do it before the first toolbox hover.
+    whenIdle(() => void loadSheet('block-preview'));
+    // So the first paste rarely waits for the paste code. Optional: unit fixtures build modules without it.
+    whenIdle(() => this.Blok.Paste?.warm());
   }
 
   /**
@@ -154,15 +212,13 @@ export class ReadOnly extends Module {
    * it. Called by the Collaboration module; nothing else should.
    */
   public async reapplyCollaborationArbitration(): Promise<boolean> {
-    const derived = this.hostRequestedReadOnly || this.isEditingBlockedByCollaboration;
-
     // A status blip with no state change (an offline flicker while editable)
     // must not run the cascade — BlockSelection would kill a live caret.
-    if (derived === this.readOnlyEnabled) {
+    if (this.wantedReadOnly === this.readOnlyEnabled) {
       return this.readOnlyEnabled;
     }
 
-    return this.applyReadOnly(derived, false);
+    return this.applyWanted(false);
   }
 
   /**
@@ -233,6 +289,8 @@ export class ReadOnly extends Module {
     if (isInitial) {
       return this.readOnlyEnabled;
     }
+
+    this.warmEditing();
 
     /**
      * If all tools support in-place toggle, call setReadOnly on each block

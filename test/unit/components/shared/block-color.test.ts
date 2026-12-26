@@ -8,6 +8,7 @@ import {
   BLOCK_COLOR_SANITIZE,
 } from '../../../../src/components/shared/block-color';
 import { lastUsedColor, resetLastUsedColor } from '../../../../src/components/shared/last-used-color';
+import '../../helpers/editor-color-picker';
 
 /**
  * Russian-style dictionary: templates reorder to "{mode}: {color}" so the tests

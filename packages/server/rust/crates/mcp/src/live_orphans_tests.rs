@@ -10,8 +10,8 @@ use tokio::net::TcpListener;
 use crate::bundle::Bundle;
 use crate::server::{Approval, Caller, Mcp, Outcome};
 
-const SECRET: &str = "a-test-secret-that-is-long-enough-0123456789";
-const ORIGIN: &str = "https://app.example.com";
+pub(crate) const SECRET: &str = "a-test-secret-that-is-long-enough-0123456789";
+pub(crate) const ORIGIN: &str = "https://app.example.com";
 
 async fn serve(handler: impl blok_http::Handler) -> std::net::SocketAddr {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -24,7 +24,7 @@ async fn serve(handler: impl blok_http::Handler) -> std::net::SocketAddr {
 }
 
 /// A collab host whose doc endpoint answers every document empty.
-async fn host(name: &str) -> std::net::SocketAddr {
+pub(crate) async fn host(name: &str) -> std::net::SocketAddr {
     let docs = serve(
         |request: Request, mut response: ResponseWriter| async move {
             if request.method() == "GET" {
@@ -60,7 +60,7 @@ async fn host(name: &str) -> std::net::SocketAddr {
     serve(server.handler("")).await
 }
 
-async fn call(mcp: &Mcp, name: &str, args: Value) -> Result<Value, String> {
+pub(crate) async fn call(mcp: &Mcp, name: &str, args: Value) -> Result<Value, String> {
     let caller = Caller {
         principal: "alice".to_owned(),
         client_name: Some("Desk".to_owned()),

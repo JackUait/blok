@@ -192,6 +192,15 @@ describe('buildToolManifest', () => {
     expect(onWarning).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/Tool "broken".*describe\(\).*JSON.*structural/));
   });
 
+  it('reads each part of a description once', () => {
+    const summary = vi.fn(() => 'A grid.');
+    const description = { ...tableDescription, get summary() { return summary(); } };
+    const manifest = buildToolManifest(snapshot([block('described', { description })]));
+
+    expect(entryFor(manifest, 'described')).toMatchObject({ level: 'described', summary: 'A grid.' });
+    expect(summary).toHaveBeenCalledOnce();
+  });
+
   it('carries a description\'s fillMissing into the manifest entry', () => {
     const description: BlockToolDescription = { ...tableDescription, defaultData: { language: 'plain text' }, fillMissing: ['language'] };
     const manifest = buildToolManifest(snapshot([block('described', { description }), block('plain')]));

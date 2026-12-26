@@ -61,6 +61,9 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 
 - Work per request must not grow with the square of the input. Cap nesting and size before parsing.
 - A speed fix ships in all three, with the same limits.
+- An MCP call names an open document by its key (`src/view/kept-documents.ts`). It sends the whole document only when the engine does not hold it.
+- A batch works on clones of a `DocSnapshot`, which share what nobody wrote to. Never walk every block to see what a batch changed: use `idsUnlike`. Keep text made from the blocks in `BlockOrder.each`, which makes it again only near a write.
+- Never build a schema per command. Validators know a schema by its identity and check it once.
 
 **How to measure**
 

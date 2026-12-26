@@ -11,8 +11,9 @@ export interface Placeholder {
 
   /**
    * Sets the editor placeholder. Updates existing blocks in place and applies to
-   * blocks created afterward. Pass `false` to clear it.
-   * @param value - new placeholder text, or false to disable it
+   * blocks created afterward. Pass `false` to clear it, or `undefined` to bring
+   * the default hint back.
+   * @param value - new placeholder text, false to disable it, undefined for the default
    */
-  set(value: string | false): void;
+  set(value: string | false | undefined): void;
 }

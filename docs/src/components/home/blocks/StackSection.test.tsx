@@ -24,6 +24,7 @@ const FILES = [
   ['React', 'Editor.tsx'],
   ['Vue', 'Editor.vue'],
   ['Svelte', 'Editor.svelte'],
+  ['Solid', 'Editor.tsx'],
   ['Angular', 'editor.component.ts'],
   ['CDN', 'index.html'],
 ] as const;
@@ -45,13 +46,13 @@ describe('StackSection', () => {
     expect(container.querySelector('.b-sec p')).toBeNull();
   });
 
-  it('renders six toggle buttons with the first one pressed', () => {
+  it('renders seven toggle buttons with the first one pressed', () => {
     renderStack();
 
     const buttons = screen.getAllByRole('button', { pressed: false });
 
     expect(screen.getByRole('button', { pressed: true })).toHaveTextContent('Vanilla JS / TypeScript');
-    expect(buttons.map((button) => button.querySelector('b')?.textContent)).toEqual(['React', 'Vue', 'Svelte', 'Angular', 'CDN']);
+    expect(buttons.map((button) => button.querySelector('b')?.textContent)).toEqual(['React', 'Vue', 'Svelte', 'Solid', 'Angular', 'CDN']);
   });
 
   it('gives each block its name, its one-line description and its mark', () => {
@@ -73,10 +74,12 @@ describe('StackSection', () => {
     expect(colorOf(/React/)).toBe('#61DAFB');
     expect(colorOf(/Vue/)).toBe('#4FC08D');
     expect(colorOf(/Svelte/)).toBe('#FF3E00');
+    expect(colorOf(/Solid/)).toBe('#2C4F7C');
     expect(colorOf(/Angular/)).toBe('#DD0031');
     expect(colorOf(/CDN/)).toBe('#E34F26');
     expect(screen.getByRole('button', { name: /Angular/ }).style.getPropertyValue('--ci')).toBe('#fff');
     expect(screen.getByRole('button', { name: /React/ }).style.getPropertyValue('--ci')).toBe('#1c1c1b');
+    expect(screen.getByRole('button', { name: /Solid/ }).style.getPropertyValue('--ci')).toBe('#fff');
     expect(screen.getByRole('button', { name: /Svelte/ }).style.getPropertyValue('--ci')).toBe('#1c1c1b');
   });
 
@@ -144,6 +147,15 @@ describe('StackSection', () => {
     fireEvent.click(screen.getByRole('button', { name: /Svelte/ }));
 
     expect(codeOf(container)).toContain("from '@bloklabs/svelte'");
+    expect(codeOf(container)).toContain('<BlokEditor tools={defaultTools} />');
+  });
+
+  it('mounts the Solid sample through the adapter component', () => {
+    const { container } = renderStack();
+
+    fireEvent.click(screen.getByRole('button', { name: /Solid/ }));
+
+    expect(codeOf(container)).toContain("from '@bloklabs/solid'");
     expect(codeOf(container)).toContain('<BlokEditor tools={defaultTools} />');
   });
 

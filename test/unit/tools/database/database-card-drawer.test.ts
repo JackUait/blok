@@ -262,6 +262,33 @@ describe('DatabaseCardDrawer', () => {
       drawer.destroy();
     });
 
+    it.each(['side', 'center', 'full'] as const)('shows a page opened as %s in the place of the blocks when the host keeps it there', (mode) => {
+      atWidth(390);
+      const options = createOptions({ phoneRowPage: 'page' });
+      const drawer = new DatabaseCardDrawer(options);
+
+      drawer.open(makeRow(), mode);
+
+      expect(shown(options.wrapper)).toEqual({ mode: 'full', close: 'Back', tools: [true] });
+      expect(options.wrapper.querySelector('[data-blok-database-drawer]')?.hasAttribute('data-blok-top-layer')).toBe(false);
+      expect(options.wrapper.querySelector('[data-blok-database-peek-backdrop]')).toBeNull();
+      expect(drawer.openMode).toBe(mode);
+      drawer.destroy();
+    });
+
+    it.each(['side', 'center', 'full'] as const)('gives a page in the place of the blocks its %s form back when the window grows', (mode) => {
+      atWidth(390);
+      const options = createOptions({ phoneRowPage: 'page' });
+      const drawer = new DatabaseCardDrawer(options);
+
+      drawer.open(makeRow(), mode);
+      atWidth(1024);
+      expect(shown(options.wrapper).mode).toBe(mode);
+      atWidth(390);
+      expect(shown(options.wrapper)).toEqual({ mode: 'full', close: 'Back', tools: [true] });
+      drawer.destroy();
+    });
+
     it('leaves the page under it where it is', () => {
       vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
         cb(0);
@@ -530,6 +557,22 @@ describe('DatabaseCardDrawer', () => {
       key(handle, 'End');
       expect(width(el)).toBe('600px');
       drawer.destroy();
+    });
+
+    it.each([[1440, 720], [1512, 756], [1920, 960], [2560, 1008]])('opens at half of a %d wide window, within its limits', (windowWidth, expected) => {
+      vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(windowWidth);
+      const { el, handle, drawer } = openSide();
+
+      expect(width(el)).toBe(`${expected}px`);
+      expect(handle.getAttribute('aria-valuenow')).toBe(String(expected));
+      drawer.destroy();
+    });
+
+    it('keeps a dragged width when the window has another size', () => {
+      window.localStorage.setItem(KEY, '700');
+      vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1920);
+
+      expect(width(openSide().el)).toBe('700px');
     });
 
     it('opens at 756px with a focusable vertical separator on its inner edge', () => {

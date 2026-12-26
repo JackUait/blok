@@ -36,4 +36,15 @@ const cyrb53 = (text: string): string => {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
 };
 
-export const contentRevision = (doc: OutputData): string => `h${cyrb53(canonicalJson(doc))}`;
+type TextHash = (text: string) => string | undefined;
+
+const host: { hash?: TextHash } = {};
+
+/** Gives a host's own cyrb53: the loop above is slow in the servers' engines. It may answer undefined. */
+export const useHostHash = (hash: TextHash): void => {
+  host.hash = hash;
+};
+
+export const hashText = (text: string): string => `h${host.hash?.(text) ?? cyrb53(text)}`;
+
+export const contentRevision = (doc: OutputData): string => hashText(canonicalJson(doc));

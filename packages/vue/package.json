@@ -40,6 +40,11 @@
       "types": "./types/index.d.ts",
       "import": "./dist/index.mjs",
       "require": "./dist/index.cjs"
+    },
+    "./view": {
+      "types": "./types/view.d.ts",
+      "import": "./dist/view.mjs",
+      "require": "./dist/view.cjs"
     }
   },
   "files": [

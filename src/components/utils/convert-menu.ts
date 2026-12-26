@@ -35,6 +35,8 @@ export interface ConvertMenuEntry {
   data?: BlockToolData;
   group?: 'heading' | 'toggle-heading';
   isCurrent?: boolean;
+  /** Only the search of the menu above shows it. */
+  searchOnly?: boolean;
 }
 
 // Same order as the slash menu's sections; entries without a section go last.
@@ -47,7 +49,7 @@ const sectionRank = (section: string | undefined): number => {
 };
 
 // Notion's Turn into order (RULES M13). A tool not named here follows them, by section.
-const NOTION_ORDER = ['paragraph', 'heading', 'page', 'list', 'toggle', 'code', 'quote', 'callout', 'toggle-heading'];
+const NOTION_ORDER = ['paragraph', 'heading', 'page', 'list', 'toggle', 'code', 'quote', 'callout', 'math', 'toggle-heading'];
 
 const notionRank = (toolName: string, group: ConvertMenuEntry['group']): number => {
   const rank = NOTION_ORDER.indexOf(group ?? toolName);
@@ -68,18 +70,23 @@ const notionRank = (toolName: string, group: ConvertMenuEntry['group']): number 
  * entries entirely.
  * @param convertibleTools - tools the current block(s) can convert to
  * @param i18n - i18n instance for title resolution
+ * @param pageTool - the page tool, when this block can become a page
  */
 export const buildConvertMenuEntries = (
   convertibleTools: BlockToolAdapter[],
   i18n: ConvertMenuI18n,
+  pageTool: BlockToolAdapter | null = null,
 ): ConvertMenuEntry[] => {
   const entries: { entry: ConvertMenuEntry; rank: number; section: number }[] = [];
 
-  convertibleTools.forEach((tool) => {
+  [...convertibleTools, ...(pageTool === null ? [] : [pageTool])].forEach((tool) => {
     tool.toolbox?.forEach((toolboxItem) => {
-      if (toolboxItem.icon === undefined) {
+      // The entry with data makes a database page, not a page of this block.
+      if (toolboxItem.icon === undefined || (tool === pageTool && toolboxItem.data !== undefined)) {
         return;
       }
+
+      const isCurrent = CURRENT_CONVERT_VARIANT in toolboxItem && toolboxItem[CURRENT_CONVERT_VARIANT] === true;
 
       const titleKey = toolboxItem.titleKey;
       const resolvedTitleKey = titleKey?.includes('.') ? titleKey : `toolNames.${titleKey}`;
@@ -92,8 +99,6 @@ export const buildConvertMenuEntries = (
       const regularHeadingGroup = headingKind === 'heading' ? 'heading' : undefined;
       const group = headingKind === 'toggleHeading' ? 'toggle-heading' : regularHeadingGroup;
 
-      const isCurrent = CURRENT_CONVERT_VARIANT in toolboxItem && toolboxItem[CURRENT_CONVERT_VARIANT] === true;
-
       entries.push({ rank: notionRank(tool.name, group), section: sectionRank(toolboxItem.section), entry: {
         icon: toolboxItem.icon,
         title: translateToolTitle(i18n, toolboxItem, tool.name),
@@ -104,6 +109,7 @@ export const buildConvertMenuEntries = (
         data: toolboxItem.data,
         group,
         ...(isCurrent ? { isCurrent: true } : {}),
+        ...(toolboxItem.searchOnly === true && !isCurrent ? { searchOnly: true } : {}),
       } });
     });
   });
@@ -127,6 +133,7 @@ export const buildConvertMenuItems = (
     name: entry.name,
     englishTitle: entry.englishTitle,
     searchTerms: entry.searchTerms,
+    ...(entry.searchOnly === true ? { searchOnly: true } : {}),
     ...(entry.isCurrent ? { isActive: true, trailingIcon: IconCheck20 } : {}),
     dataset: { 'blok-convert-item': 'true' },
     closeOnActivate: true,

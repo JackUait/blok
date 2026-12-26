@@ -117,13 +117,20 @@ const QuickStartContent: React.FC = () => {
       title: t('api.quickStartSteps.install.title'),
       description: t('api.quickStartSteps.install.description'),
       code: (
-        <CodeBlock
-          code={getInstallCommand(packageManager)}
-          language="bash"
-          showPackageManagerToggle
-          packageName={installPackages}
-          onPackageManagerChange={setPackageManager}
-        />
+        <>
+          <CodeBlock
+            code={getInstallCommand(packageManager)}
+            language="bash"
+            showPackageManagerToggle
+            packageName={installPackages}
+            onPackageManagerChange={setPackageManager}
+          />
+          {framework === 'solid' && (
+            <p data-blok-testid="quick-start-solid-versions">
+              {renderInline(t('api.quickStartSteps.install.solidVersions'))}
+            </p>
+          )}
+        </>
       ),
     },
     {

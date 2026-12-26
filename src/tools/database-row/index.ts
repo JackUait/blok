@@ -201,6 +201,8 @@ export class DatabaseRowTool implements BlockTool {
 
       create.type = 'button';
       create.setAttribute('data-blok-database-row-create-template', '');
+      // Tab leaves it; the row's block would claim the key.
+      create.setAttribute(DATA_ATTR.keyboardOwner, '');
       create.textContent = t('tools.database.rowBodyCreateTemplate');
       create.addEventListener('click', (event) => {
         event.stopPropagation();

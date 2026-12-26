@@ -146,7 +146,8 @@ export class AutoScroll {
       const armed = this.options.armOnSecondMove !== true || this.wasInBand;
 
       this.wasInBand = this.options.armOnSecondMove === true && this.velocity() !== 0;
-      if (this.options.armOnSecondMove === true && !this.wasInBand) {
+      // Notion's database drag ends at once; the block drag's next frame ends it.
+      if (this.options.pastEdge === 'running' && !this.wasInBand) {
         this.stop();
 
         return;

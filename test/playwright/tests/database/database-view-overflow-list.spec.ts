@@ -79,6 +79,8 @@ const openList = async (page: Page): Promise<Locator> => {
   const list = page.locator('[data-blok-database-tab-overflow-dropdown]');
 
   await expect(list).toBeVisible();
+  // It grows as it opens, and a menu opened beside it takes its place from the edge at that moment.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 
   return list;
 };
@@ -362,6 +364,31 @@ test.describe('database view overflow list', () => {
     await page.keyboard.press('Escape');
     await expect(tile).toBeHidden();
     await expect(list).toBeVisible();
+  });
+
+  test('New view pressed while the list still opens: the flyout ends in the same place', async ({ page }) => {
+    await page.setViewportSize({ width: 1512, height: 717 });
+    await mount(page);
+    // Holds the list at the start of its growth until the flyout stands beside it.
+    await page.addStyleTag({ content: '[data-blok-database-tab-overflow-dropdown] { animation-play-state: paused; }' });
+    await page.getByRole('button', { name: /more…$/ }).click();
+    const list = page.locator('[data-blok-database-tab-overflow-dropdown]');
+
+    await list.getByRole('option', { name: 'New view' }).click();
+    await expect(page.locator('[data-blok-database-view-option="board"]')).toBeVisible();
+    await page.evaluate(() => document.getAnimations().forEach((animation) => animation.play()));
+
+    await expect.poll(() => page.evaluate(() => {
+      const flyout = document.querySelector('[data-blok-database-view-option="board"]')?.closest('[data-blok-popover-container]')?.getBoundingClientRect();
+      const listBox = document.querySelector('[data-blok-database-tab-overflow-dropdown]')?.getBoundingClientRect();
+      const row = document.querySelector('[data-blok-database-tab-overflow-new]')?.getBoundingClientRect();
+
+      return flyout === undefined || listBox === undefined || row === undefined ? null : {
+        listWidth: Math.round(listBox.width),
+        fromList: Math.round(flyout.left - listBox.right),
+        fromCentre: Math.round(flyout.top + flyout.height / 2 - row.top - row.height / 2),
+      };
+    })).toEqual({ listWidth: 290, fromList: -4, fromCentre: 0 });
   });
 
   // Blok moves focus into a popover for a keyboard user (user-approved difference).

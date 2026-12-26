@@ -8,6 +8,11 @@
  *
  * @license MIT
  */
+import type { BlokConfig } from '../../../types';
+
+/** With an assistant, an empty default block says Space opens it (see the Assistant module). */
+export const assistantPlaceholder = (config: BlokConfig): string | undefined =>
+  typeof config.agent?.assistant?.model === 'function' ? 'tools.paragraph.placeholderAi' : undefined;
 
 /**
  * Every array below pairs its `before:content-[attr(…)]` with

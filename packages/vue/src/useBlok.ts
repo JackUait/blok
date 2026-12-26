@@ -69,6 +69,7 @@ const CORE_DEFAULTS = {
   theme: 'auto',
   contrast: 'auto',
   width: 'narrow',
+  placeholder: undefined,
 } as const satisfies Partial<UseBlokConfig>;
 
 type ResettableOption = keyof typeof CORE_DEFAULTS;
@@ -539,17 +540,7 @@ export function useBlok(
   syncOption('theme', (ed, value) => ed.theme.set(value));
   syncOption('contrast', (ed, value) => ed.contrast.set(value));
   syncOption('width', (ed, value) => ed.width.set(value));
-
-  // Taken away, it keeps the last text: `set(false)` would blank the hint, not restore the default one.
-  watch(
-    [currentEditor, () => mergedConfig().placeholder],
-    ([ed, placeholder]) => {
-      if (ed && placeholder !== undefined) {
-        ed.placeholder.set(placeholder);
-      }
-    },
-    { immediate: true }
-  );
+  syncOption('placeholder', (ed, value) => ed.placeholder.set(value));
 
   // Theme tokens were construction-only, so a host with a live light/dark
   // toggle had to recreate the editor or hand-write the global stylesheet Blok

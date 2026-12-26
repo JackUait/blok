@@ -818,6 +818,15 @@ The binary reports its release version on `/health`. A local `go build` reports 
 
 These names never overlap the C# archives or `checksums.txt`. The npm wrapper downloads only the C# archives, and a test fails if it ever names a Go one.
 
+### Memory for change signals
+
+Only the Go server has `Options.CollabReplayMemoryBytes`. If your activity observer implements `ChangeObserver`, the server keeps the documents of the last signals in memory. The next signal then replays only the new edits, not the whole journal.
+
+- The default is 64 MiB for the whole process, on top of the memory of open documents. Zero keeps none.
+- A document counts as 28 times the size of its journal. That is a careful estimate: 19 to 28 was measured. So 64 MiB fits a journal of about 2.4 MB, and one of 5.7 MB needs about 160 MB.
+- A document over the limit is not kept. Its signals still work, and each one replays the whole journal.
+- At most 4 documents are kept, each until 5 minutes without a signal.
+
 ## MCP server
 
 Blok's MCP server lets an MCP client read and edit Blok documents. Besides the Node package, `@bloklabs/mcp`, it comes in three builds next to the servers here. Each ships with every release. All four take the same flags, and one shared suite checks each of them against Node: `node scripts/test-mcp-conformance.mjs --target node|csharp|go|rust`.

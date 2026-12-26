@@ -281,6 +281,34 @@ describe('@bloklabs/svelte package output', () => {
   })
 })
 
+describe('@bloklabs/solid package output', () => {
+  // One source, built once per major. Each file must load only what an app on its major has installed.
+  const entry = (file: string): { externals: string[]; names: string[] } => {
+    const [imports, exports] = parseModule(readFileSync(resolve(repoRoot, 'packages/solid/dist', file), 'utf-8'))
+    return {
+      externals: imports.flatMap(({ n }) => n ?? []).sort(),
+      names: exports.map(({ n }) => n).sort(),
+    }
+  }
+  const core = ['@bloklabs/core', '@bloklabs/core/adapters', '@bloklabs/core/locales', '@bloklabs/core/view']
+
+  it.each([
+    ['index.mjs', ['@solidjs/web', 'solid-js']],
+    ['solid1.mjs', ['solid-js', 'solid-js/store', 'solid-js/web']],
+  ])('%s imports the core and its own Solid, and nothing else', async (file, solid) => {
+    await initLexer()
+
+    expect(entry(file).externals).toEqual([...core, ...solid].sort())
+  })
+
+  it('has the same names in both files', async () => {
+    await initLexer()
+
+    expect(entry('index.mjs').names).toContain('BlokEditor')
+    expect(entry('solid1.mjs').names).toEqual(entry('index.mjs').names)
+  })
+})
+
 describe('IIFE bundle output', () => {
   it('produces blok.iife.js', () => {
     expect(existsSync(resolve(dist, 'blok.iife.js'))).toBe(true)

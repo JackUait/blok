@@ -122,6 +122,21 @@ describe('button settings items — Notion actions', () => {
     vi.restoreAllMocks();
   });
 
+  it('names a database without a title as a database, and a new page without a name as a page', () => {
+    const actions: ButtonAction[] = [
+      { id: 'a', type: 'addPage', databaseId: 'other', edits: [] },
+      { id: 'b', type: 'editPages', target: { type: 'database', databaseId: 'other' }, edits: [] },
+    ];
+    const items = itemsFor(actions, ctxOf(actions, { dataSources: () => [{ id: 'db', title: 'Here' }, { id: 'other', title: '' }] }));
+    const database = 'tools.database.relationUntitledDatabase';
+
+    expect(find(items, 'buttonAction-a', 'buttonAction-a-source')?.valueLabel).toBe(database);
+    expect(find(items, 'buttonAction-a', 'buttonAction-a-source', 'buttonSource-a-other')?.title).toBe(database);
+    expect(find(items, 'buttonAction-b', 'buttonAction-b-target')?.valueLabel).toBe(database);
+    expect(find(items, 'buttonAction-b', 'buttonAction-b-target', 'buttonTarget-b-other')?.title).toBe(database);
+    expect(find(items, 'buttonAction-a', 'buttonAction-a-title')?.element?.querySelector('input')?.placeholder).toBe('tools.database.relationUntitled');
+  });
+
   it('lists the actions in Notion\'s order (research/17 §3b), Blok\'s own two last', () => {
     const add = find(itemsFor([]), 'buttonAddAction')?.children?.items ?? [];
 

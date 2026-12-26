@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
 import type { PageConfig, PageData, PageIcon, PageInfo } from '../../../../src/tools/page/types';
 import { usePlatform } from '../../helpers/platform';
+import '../../helpers/editor-color-picker';
 
 const picker = vi.hoisted(() => ({
   open: vi.fn(),

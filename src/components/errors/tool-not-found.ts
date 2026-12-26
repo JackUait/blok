@@ -2,7 +2,7 @@
  * Thrown when a block tool cannot be resolved during a creation/conversion
  * operation (insert, insertMany/composeBlock, composeBlockData, convert).
  *
- * A typed error lets adapters (React/Vue/Svelte/Angular useBlocks) distinguish a
+ * A typed error lets adapters (React/Vue/Svelte/Solid/Angular useBlocks) distinguish a
  * genuinely-unknown tool — an EXPECTED, recoverable outcome they surface as a
  * `null`/`[]` no-op — from a real bug, WITHOUT brittle `message.includes('not
  * found')` substring matching (which both mis-catches unrelated errors whose

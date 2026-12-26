@@ -125,6 +125,8 @@ export const createOpenButton = (): HTMLButtonElement => {
 
   open.type = 'button';
   open.setAttribute('data-blok-database-table-open', '');
+  // It is shown and hidden on hover, which is not an edit.
+  open.setAttribute('data-blok-mutation-free', 'true');
   open.tabIndex = -1;
   icon.setAttribute('aria-hidden', 'true');
   icon.setAttribute('data-blok-database-table-open-icon', '');

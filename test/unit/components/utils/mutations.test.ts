@@ -52,6 +52,57 @@ describe('isMutationBelongsToElement', () => {
     expect(isMutationBelongsToElement(createMutation({ type: 'attributes', attributeName: 'data-blok-focus-mark', target: editable }), element)).toBe(false);
   });
 
+  it('ignores the toolbar in a block inside a column, and its text', () => {
+    const column = document.createElement('div');
+    const block = document.createElement('div');
+    const toolbar = document.createElement('div');
+    const text = document.createTextNode('+');
+
+    toolbar.setAttribute('data-blok-toolbar', '');
+    toolbar.appendChild(text);
+    column.appendChild(block);
+    block.appendChild(toolbar);
+
+    expect(isMutationBelongsToElement(createMutation({ target: block, addedNodes: toNodeList([toolbar]) }), column)).toBe(false);
+    expect(isMutationBelongsToElement(createMutation({ type: 'attributes', attributeName: 'class', target: toolbar }), column)).toBe(false);
+    expect(isMutationBelongsToElement(createMutation({ type: 'characterData', target: text }), column)).toBe(false);
+    expect(isMutationBelongsToElement(createMutation({ type: 'attributes', attributeName: 'class', target: block }), column)).toBe(true);
+  });
+
+  describe('a selection of table cells', () => {
+    const grid = document.createElement('table');
+    const paint = (name: string): HTMLElement => {
+      const node = document.createElement('div');
+
+      node.setAttribute(name, '');
+      node.appendChild(document.createElement('i'));
+
+      return node;
+    };
+
+    it.each(['data-blok-table-cell-selected', 'data-blok-gesture-owner', 'data-blok-tool-selection'])('ignores %s', (attributeName) => {
+      expect(isMutationBelongsToElement(createMutation({ type: 'attributes', attributeName, target: grid }), grid)).toBe(false);
+    });
+
+    it.each(['data-blok-table-selection-overlay', 'data-blok-table-selection-pill'])('ignores %s: put in, taken out and moved', (name) => {
+      const node = paint(name);
+
+      // Detached: by the time the records arrive it is often gone again.
+      expect(isMutationBelongsToElement(createMutation({ target: grid, removedNodes: toNodeList([node]) }), grid)).toBe(false);
+      grid.appendChild(node);
+      expect(isMutationBelongsToElement(createMutation({ target: grid, addedNodes: toNodeList([node]) }), grid)).toBe(false);
+      expect(isMutationBelongsToElement(createMutation({ type: 'attributes', attributeName: 'style', target: node.children[0] }), grid)).toBe(false);
+    });
+
+    it('keeps a change that comes with something else', () => {
+      const overlay = paint('data-blok-table-selection-overlay');
+      const row = document.createElement('tr');
+
+      expect(isMutationBelongsToElement(createMutation({ target: grid, addedNodes: toNodeList([overlay, row]) }), grid)).toBe(true);
+      expect(isMutationBelongsToElement(createMutation({ type: 'attributes', attributeName: 'style', target: grid }), grid)).toBe(true);
+    });
+  });
+
   it('ignores the joined-fill mark on a <mark>, which is never saved', () => {
     const element = document.createElement('div');
     const mark = document.createElement('mark');

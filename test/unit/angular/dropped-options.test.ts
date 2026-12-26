@@ -1,4 +1,4 @@
-/** An option that is set and then taken away goes back to the default of core. The placeholder keeps its text. */
+/** An option that is set and then taken away goes back to the default of core. */
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -63,9 +63,6 @@ class ConfigHost extends Host {
   override config: Options = OPTIONS;
 }
 
-/** Core has no call that brings the default hint back, so the last text stays. */
-const DROPPED = { ...DEFAULTS, placeholder: 'Write here', hint: 'Write here' };
-
 /** What the live editor shows for each option. */
 const shown = (root: Element, editor: Blok | null): Record<string, unknown> => ({
   theme: editor?.theme.get(),
@@ -116,7 +113,7 @@ describe('an option that is taken away', () => {
 
     host.own = {};
     await refresh(fixture);
-    expect(shown(root, host.editor)).toEqual(DROPPED);
+    expect(shown(root, host.editor)).toEqual(DEFAULTS);
 
     host.own = OPTIONS;
     await refresh(fixture);
@@ -131,7 +128,7 @@ describe('an option that is taken away', () => {
     host.config = {};
     await refresh(fixture);
 
-    expect(shown(root, host.editor)).toEqual(DROPPED);
+    expect(shown(root, host.editor)).toEqual(DEFAULTS);
   });
 
   it('goes back to the value of provideBlok() when there is one', async () => {

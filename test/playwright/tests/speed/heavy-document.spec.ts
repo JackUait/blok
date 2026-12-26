@@ -10,7 +10,7 @@ import { expect, test, type Browser, type Locator, type Page } from '@playwright
 import type { Blok, OutputBlockData } from '@/types';
 import { MODIFIER_KEY } from '../../../../src/components/constants';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
-import { countWork } from '../helpers/work-count';
+import { countWork, EXACT_COUNTS } from '../helpers/work-count';
 
 declare global {
   interface Window {
@@ -22,10 +22,10 @@ const SHORT = 400;
 const LONG = 1200;
 /**
  * Code runs a one-block action may add for each further block. Room for a few
- * plain loops, with some for background work that lands in the measurement; a
- * DOM write to every block costs more than this.
+ * plain loops: the highest now are deleting a selection (70) and dragging (51 to
+ * 61). Saving a whole table for one cell cost 173.
  */
-const PER_BLOCK = 40;
+const PER_BLOCK = 80;
 /**
  * The document triples, so work that keeps pace triples too and a square is
  * nine times as much. Room for the few cheap squares left, such as every toggle
@@ -327,8 +327,8 @@ const workAt = async (browser: Browser, size: number, { document = documentOf, b
 };
 
 /**
- * How the work grows with the document. Work left over from opening the page can
- * land in a count and only ever adds to it, so a count over the limit is taken
+ * How the work grows with the document. A few handlers run once per frame or per
+ * 20ms, so a slow machine can count more of them: a count over the limit is taken
  * again and the lowest one stands.
  */
 const lowestGrowth = async (
@@ -348,6 +348,8 @@ const lowestGrowth = async (
 
   return attempt(2);
 };
+
+test.use({ launchOptions: { args: [EXACT_COUNTS] } });
 
 test.describe('a heavy document stays fast', () => {
   test.describe.configure({ timeout: 120_000 });

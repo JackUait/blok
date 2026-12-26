@@ -193,7 +193,7 @@ describe('createColorPicker', () => {
 
     expect(tile.style.backgroundColor).toBe(cssValue('background-color', COLOR_PRESETS[0].bg));
     expect(tile.style.color).toBe('');
-    expect(defaultTile.style.backgroundColor).toBe('var(--blok-fill-strong)');
+    expect(defaultTile.style.backgroundColor).toBe('var(--blok-popover-fill)');
   });
 
   it('keeps the paint on the tile, not on the row button', () => {

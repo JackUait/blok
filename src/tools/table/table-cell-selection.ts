@@ -352,7 +352,7 @@ const clamp = (value: number, min: number, max: number): number => Math.min(Math
  * cross-cell drag still disables user-select on it.
  */
 const isOtherInteractionActive = (grid: HTMLElement): boolean => {
-  return isGridBusy(grid) || grid.style.userSelect === 'none';
+  return isGridBusy(grid) || grid.hasAttribute(DATA_ATTR.gestureOwner);
 };
 
 /**
@@ -561,7 +561,7 @@ export class TableCellSelection {
     this.destroyPillPopover();
     this.disconnectResizeObserver();
     this.clearSelection();
-    // Ensure Yjs sync suppression and userSelect are cleaned up if destroyed mid-drag.
+    // Ensure Yjs sync suppression and the range drag are cleaned up if destroyed mid-drag.
     if (this.anchorCell) {
       this.onPointerDragActiveChange?.(false);
       this.setRangeDrag(false);
@@ -842,7 +842,7 @@ export class TableCellSelection {
       this.onSelectionActiveChange?.(true, true);
 
       // Prevent native text selection from extending across cell boundaries.
-      // We restore userSelect in handlePointerUp.
+      // handlePointerUp ends it.
       this.setRangeDrag(true);
 
       // Clear any native text selection that may have formed within the anchor cell.
@@ -859,10 +859,10 @@ export class TableCellSelection {
   /**
    * A drag that spans cells is a range, not text: no native selection inside the
    * grid, and Blok's cross-block selection stands down even once the pointer
-   * leaves the table. Notion paints no text highlight there.
+   * leaves the table. Notion paints no text highlight there. `user-select` comes
+   * from tables.css: a style written on the grid would count as an edit.
    */
   private setRangeDrag(on: boolean): void {
-    this.grid.style.userSelect = on ? 'none' : '';
     this.grid.toggleAttribute(DATA_ATTR.gestureOwner, on);
   }
 
@@ -898,7 +898,7 @@ export class TableCellSelection {
     this.onPointerDragActiveChange?.(false);
 
     if (this.isSelecting) {
-      // Restore userSelect that was set in handlePointerMove when crossing cells.
+      // End the range drag that handlePointerMove began when crossing cells.
       this.setRangeDrag(false);
       this.hasSelection = true;
 

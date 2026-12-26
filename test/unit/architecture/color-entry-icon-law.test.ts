@@ -13,6 +13,7 @@ import * as icons from '../../../src/components/icons';
 import { IconPaintRoller20 } from '../../../src/components/icons';
 import { buildBlockColorTunes } from '../../../src/components/shared/block-color';
 import { MarkerInlineTool } from '../../../src/components/inline-tools/inline-tool-marker';
+import '../helpers/editor-color-picker';
 
 const REPO_ROOT = resolve(__dirname, '..', '..', '..');
 const SRC_DIR = join(REPO_ROOT, 'src');

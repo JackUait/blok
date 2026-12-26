@@ -20,7 +20,7 @@ const ROWS: Row[] = [
   { label: 'rowBlocks', cells: ['builtInCount', 'paragraphOnly', 'basicsOnly', 'primitives'] },
   { label: 'rowMarkdown', cells: ['builtIn', 'plugin', 'addOn', 'addOn'] },
   { label: 'rowTypeScript', cells: [true, true, true, true] },
-  { label: 'rowBindings', cells: ['reactVueSvelteAngular', 'community', 'reactVueSvelte', 'react'] },
+  { label: 'rowBindings', cells: ['reactVueSvelteSolidAngular', 'community', 'reactVueSvelte', 'react'] },
   { label: 'rowI18n', cells: ['locales', 'manual', 'manual', 'manual'] },
   { label: 'rowA11y', cells: ['builtIn', 'limited', 'diy', 'firstClass'] },
 ];

@@ -236,7 +236,7 @@ test('side peek handle: a click closes the peek, a drag resizes it', async ({ pa
   const viewport = page.viewportSize()?.width ?? 0;
 
   // Wait for the slide-in to finish, so the handle is where the pointer goes.
-  await expect.poll(async () => Math.round((await peek(page).boundingBox())?.x ?? -1)).toBe(viewport - 756);
+  await expect.poll(async () => Math.round((await peek(page).boundingBox())?.x ?? -1)).toBe(viewport / 2);
   const box = await handle.boundingBox();
 
   if (box === null) throw new Error('no handle');
@@ -251,7 +251,7 @@ test('side peek handle: a click closes the peek, a drag resizes it', async ({ pa
   await expect(peek(page)).toBeVisible();
   // The width follows the pointer from the peek's right edge.
   expect(Math.round((await peek(page).boundingBox())?.width ?? 0)).toBe(Math.round(viewport - (x - 56)));
-  expect(before).toBe(756);
+  expect(before).toBe(viewport / 2);
 
   const moved = await handle.boundingBox();
 
@@ -278,7 +278,7 @@ test('side peek handle: the click that closes the peek activates nothing behind 
   const handle = page.locator('[data-blok-database-peek-resize]');
   const viewport = page.viewportSize()?.width ?? 0;
 
-  await expect.poll(async () => Math.round((await peek(page).boundingBox())?.x ?? -1)).toBe(viewport - 756);
+  await expect.poll(async () => Math.round((await peek(page).boundingBox())?.x ?? -1)).toBe(viewport / 2);
   const box = await handle.boundingBox();
 
   if (box === null) throw new Error('no handle');

@@ -88,6 +88,7 @@ const CORE_DEFAULTS = {
   theme: 'auto',
   contrast: 'auto',
   width: 'narrow',
+  placeholder: undefined,
 } as const satisfies Partial<UseBlokConfig>;
 
 type ResettableOption = keyof typeof CORE_DEFAULTS;
@@ -1027,11 +1028,16 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
   // Reactive: placeholder
   const { placeholder } = config;
   useEffect(() => {
-    // Taken away, it keeps the last text: `set(false)` would blank the hint, not restore the default one.
-    if (editor === null || !drives(stateRef.current, editor) || placeholder === undefined) {
+    if (editor === null || !drives(stateRef.current, editor)) {
       return;
     }
-    editor.placeholder.set(placeholder);
+    const wasSent = sentOptionsRef.current.has('placeholder');
+    const next = valueToSend(sentOptionsRef.current, 'placeholder', placeholder);
+
+    // `undefined` is a value here: it brings the default hint back.
+    if (next !== undefined || wasSent) {
+      editor.placeholder.set(next);
+    }
   }, [editor, placeholder]);
 
   // Reactive: data (controlled content)

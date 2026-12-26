@@ -60,6 +60,7 @@ interface BlokHost {
     currentBlock: unknown;
     getBlockByChildNode: (node: Node) => unknown;
   };
+  BlockSelection: { anyBlockSelected: boolean };
 }
 
 const createAdapter = (options: {
@@ -91,11 +92,13 @@ const createHost = (options: {
     currentBlock: { tool: { enabledInlineTools: options.enabledInlineTools ?? true } },
     getBlockByChildNode: () => undefined,
   },
+  BlockSelection: { anyBlockSelected: false },
 });
 
 const managers: InlineShortcutManager[] = [];
 let windowErrors: string[] = [];
 let onShortcutPressed: ReturnType<typeof vi.fn>;
+let toolbarOpened = false;
 
 const recordError = (event: ErrorEvent): void => {
   windowErrors.push(event.message);
@@ -107,7 +110,7 @@ const recordError = (event: ErrorEvent): void => {
  */
 const createManager = (host: BlokHost): InlineShortcutManager => {
   const getBlok = (): BlokModules => host as unknown as BlokModules;
-  const manager = new InlineShortcutManager(getBlok, onShortcutPressed as (name: string) => Promise<void>);
+  const manager = new InlineShortcutManager(getBlok, onShortcutPressed as (name: string) => Promise<void>, () => toolbarOpened, () => false);
 
   managers.push(manager);
 
@@ -136,6 +139,7 @@ const press = (init: KeyboardEventInit): boolean => {
 const selectSomeText = (): void => {
   const host = document.createElement('div');
 
+  host.setAttribute('data-blok-editor', '');
   host.textContent = 'abcdef';
   document.body.appendChild(host);
 
@@ -159,12 +163,19 @@ const selectSomeText = (): void => {
   selection.addRange(range);
 };
 
+/** Puts a collapsed caret in a text of the editor. */
+const placeCaret = (): void => {
+  selectSomeText();
+  window.getSelection()?.collapseToStart();
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   windowErrors = [];
+  toolbarOpened = false;
   onShortcutPressed = vi.fn(() => Promise.resolve());
   window.addEventListener('error', recordError);
-  window.getSelection()?.removeAllRanges();
+  placeCaret();
 });
 
 afterEach(() => {
@@ -346,7 +357,7 @@ describe('InlineShortcutManager — missing modules', () => {
     getBlok.mockImplementationOnce(() => ({ ...host,
       Tools: undefined }) as unknown as BlokModules);
 
-    const manager = new InlineShortcutManager(getBlok, onShortcutPressed as (name: string) => Promise<void>);
+    const manager = new InlineShortcutManager(getBlok, onShortcutPressed as (name: string) => Promise<void>, () => toolbarOpened, () => false);
 
     managers.push(manager);
     manager.tryRegisterShortcuts();
@@ -412,7 +423,7 @@ describe('InlineShortcutManager — missing modules', () => {
 
     getBlok.mockImplementationOnce(() => host as unknown as BlokModules);
 
-    const manager = new InlineShortcutManager(getBlok, onShortcutPressed as (name: string) => Promise<void>);
+    const manager = new InlineShortcutManager(getBlok, onShortcutPressed as (name: string) => Promise<void>, () => toolbarOpened, () => false);
 
     managers.push(manager);
 
@@ -527,6 +538,68 @@ describe('InlineShortcutManager — native caret shortcuts', () => {
     expect(windowErrors).toEqual([]);
     expect(onShortcutPressed).toHaveBeenCalledWith('bold');
     expect(prevented).toBe(true);
+  });
+});
+
+describe('InlineShortcutManager — no text to act on', () => {
+  const setup = (): BlokHost => {
+    const host = createHost({
+      inlineTools: new Map([['link', createAdapter({ name: 'link',
+        adapterShortcut: 'CMD+K' })]]),
+    });
+
+    createManager(host).tryRegisterShortcuts();
+
+    return host;
+  };
+  const pressLink = (): boolean => press({ code: 'KeyK',
+    ctrlKey: true });
+
+  it('leaves the key alone while whole blocks are selected', () => {
+    const host = setup();
+
+    selectSomeText();
+    host.BlockSelection.anyBlockSelected = true;
+
+    expect(pressLink()).toBe(false);
+    expect(onShortcutPressed).not.toHaveBeenCalled();
+  });
+
+  it('leaves the key alone with no selection, though a block is still current', () => {
+    setup();
+    window.getSelection()?.removeAllRanges();
+
+    expect(pressLink()).toBe(false);
+    expect(onShortcutPressed).not.toHaveBeenCalled();
+  });
+
+  it('leaves the key alone when the selected text is outside the editor', () => {
+    setup();
+    selectSomeText();
+    document.querySelectorAll('[data-blok-editor]').forEach((editor) => editor.removeAttribute('data-blok-editor'));
+
+    expect(pressLink()).toBe(false);
+    expect(onShortcutPressed).not.toHaveBeenCalled();
+  });
+
+  it('leaves the key alone in an outside field, though the editor kept its selection', () => {
+    setup();
+    const field = document.body.appendChild(document.createElement('input'));
+    const event = new KeyboardEvent('keydown', { code: 'KeyK', ctrlKey: true, bubbles: true, cancelable: true });
+
+    field.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(onShortcutPressed).not.toHaveBeenCalled();
+  });
+
+  it('keeps the key while its own menu is open, whose field holds the caret', () => {
+    setup();
+    window.getSelection()?.removeAllRanges();
+    toolbarOpened = true;
+
+    expect(pressLink()).toBe(true);
+    expect(onShortcutPressed).toHaveBeenCalledWith('link');
   });
 });
 

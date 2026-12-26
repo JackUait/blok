@@ -37,6 +37,7 @@ export const BLOK_EDITOR_CONFIG_KEYS = [
   'linkPaste',
   'inlineToolbar',
   'inlineEmoji',
+  'recentBlocks',
   'find',
   'tunes',
   'style',

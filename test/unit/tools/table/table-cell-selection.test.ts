@@ -2429,7 +2429,7 @@ describe('TableCellSelection', () => {
 
       expect(rangeCallback).not.toHaveBeenCalled();
       expect(grid.querySelectorAll(`[${SELECTED_ATTR}]`)).toHaveLength(0);
-      expect(grid.style.userSelect).toBe('');
+      expect(grid.hasAttribute('data-blok-gesture-owner')).toBe(false);
       expect(activeChange).toHaveBeenLastCalledWith(false, false);
     });
 

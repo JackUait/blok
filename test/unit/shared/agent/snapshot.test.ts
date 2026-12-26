@@ -67,6 +67,12 @@ const requireBlock = (snapshot: DocSnapshot, id: string): SnapBlock => {
   return block;
 };
 
+const editBlock = (snapshot: DocSnapshot, id: string): SnapBlock => {
+  requireBlock(snapshot, id);
+
+  return snapshot.edit(id) ?? requireBlock(snapshot, id);
+};
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -277,7 +283,7 @@ describe('DocSnapshot isolation', () => {
   it('keeps the original input unchanged when the working copy is edited', () => {
     const { input } = isolationFixture();
     const snapshot = DocSnapshot.fromOutput(input);
-    const parent = requireBlock(snapshot, 'parent');
+    const parent = editBlock(snapshot, 'parent');
 
     mutateNestedLists(parent.data, parent.tunes, parent.rest);
     parent.rest.lastEditedBy = 'changed-user';
@@ -323,7 +329,7 @@ describe('DocSnapshot isolation', () => {
     const { input } = isolationFixture();
     const source = DocSnapshot.fromOutput(input);
     const copy = source.clone();
-    const parent = requireBlock(copy, 'parent');
+    const parent = editBlock(copy, 'parent');
 
     mutateNestedLists(parent.data, parent.tunes, parent.rest);
     parent.rest.lastEditedBy = 'clone-user';
@@ -347,7 +353,7 @@ describe('DocSnapshot isolation', () => {
     const { input } = isolationFixture();
     const source = DocSnapshot.fromOutput(input);
     const copy = source.clone();
-    const parent = requireBlock(source, 'parent');
+    const parent = editBlock(source, 'parent');
 
     mutateNestedLists(parent.data, parent.tunes, parent.rest);
     parent.content.push('changed');
@@ -371,7 +377,7 @@ describe('DocSnapshot tree queries', () => {
     expect(snapshot.has('missing')).toBe(false);
     expect(snapshot.get('missing')).toBeUndefined();
 
-    const first = requireBlock(snapshot, 'first');
+    const first = editBlock(snapshot, 'first');
 
     first.data.text = [{ text: 'Updated', marks: { bold: true } }];
     first.tunes = { alignment: 'center' };

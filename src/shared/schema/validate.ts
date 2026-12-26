@@ -65,13 +65,29 @@ const sameJson = (a: unknown, b: unknown): boolean => {
     keys.every(key => Object.prototype.hasOwnProperty.call(b, key) && sameJson(a[key], b[key]));
 };
 
+const MAX_PATTERNS = 500;
+const patterns = new Map<string, RegExp>();
+
+/** Compiled once: a big batch checks one schema thousands of times. */
+const patternOf = (source: string): RegExp => {
+  const pattern = patterns.get(source) ?? new RegExp(source, 'u');
+
+  // A host may keep making new schemas.
+  if (patterns.size >= MAX_PATTERNS) {
+    patterns.clear();
+  }
+  patterns.set(source, pattern);
+
+  return pattern;
+};
+
 export const validPattern = (value: unknown): boolean => {
   if (typeof value !== 'string') {
     return false;
   }
 
   try {
-    new RegExp(value, 'u');
+    patternOf(value);
 
     return true;
   } catch {
@@ -267,7 +283,7 @@ const checkString = (schema: Schema, value: string, path: string, out: SchemaPro
     out.push({ path, message: `must have at most ${schema.maxLength} characters` });
   }
 
-  if (typeof schema.pattern === 'string' && !new RegExp(schema.pattern, 'u').test(value)) {
+  if (typeof schema.pattern === 'string' && !patternOf(schema.pattern).test(value)) {
     out.push({ path, message: `must match ${schema.pattern}` });
   }
 };
@@ -288,7 +304,7 @@ const checkArray = (schema: Schema, value: unknown[], path: string, out: SchemaP
 
 const checkObject = (schema: Schema, value: Record<string, unknown>, path: string, out: SchemaProblem[]): void => {
   const properties = isRecord(schema.properties) ? schema.properties : {};
-  const patterns = isRecord(schema.patternProperties) ? Object.entries(schema.patternProperties) : [];
+  const keyPatterns = isRecord(schema.patternProperties) ? Object.entries(schema.patternProperties) : [];
 
   const required = isArray(schema.required) ? schema.required : [];
 
@@ -302,7 +318,7 @@ const checkObject = (schema: Schema, value: Record<string, unknown>, path: strin
     const at = pointer(path, key);
     const declared = Object.prototype.hasOwnProperty.call(properties, key);
     const sub = declared ? properties[key] : undefined;
-    const matched = patterns.filter(([pattern]) => new RegExp(pattern, 'u').test(key));
+    const matched = keyPatterns.filter(([pattern]) => patternOf(pattern).test(key));
 
     if (isRecord(sub)) {
       check(sub, item, at, out);
@@ -433,10 +449,7 @@ const check = (schema: Schema, value: unknown, path: string, out: SchemaProblem[
   }
 };
 
-export const validateAgainst = (schema: Schema, value: unknown): SchemaProblem[] => {
-  // Check every branch before matching; unused invalid branches must also fail.
-  const error = schemaError(schema);
-
+const checkValue = (schema: Schema, value: unknown, error: string | undefined): SchemaProblem[] => {
   if (error !== undefined) {
     return [{ path: '', message: error }];
   }
@@ -446,6 +459,20 @@ export const validateAgainst = (schema: Schema, value: unknown): SchemaProblem[]
   check(schema, value, '', out);
 
   return out;
+};
+
+// Checks every branch of the schema before matching; unused invalid branches must also fail.
+export const validateAgainst = (schema: Schema, value: unknown): SchemaProblem[] => checkValue(schema, value, schemaError(schema));
+
+const fixedSchemas = new WeakMap<Schema, { error?: string }>();
+
+/** validateAgainst for a schema that never changes, such as a contract's: it reads the schema itself once. */
+export const validateAgainstFixed = (schema: Schema, value: unknown): SchemaProblem[] => {
+  const checked = fixedSchemas.get(schema) ?? { error: schemaError(schema) };
+
+  fixedSchemas.set(schema, checked);
+
+  return checkValue(schema, value, checked.error);
 };
 
 const findUnknown = (schema: unknown, path: string): string[] => {

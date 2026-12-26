@@ -87,13 +87,16 @@ type signalBench struct {
 	manager *Manager
 }
 
-func newSignalBench(t *testing.T, observer ActivityObserver, window time.Duration) *signalBench {
+func newSignalBench(t *testing.T, observer ActivityObserver, window time.Duration, more ...func(*Options)) *signalBench {
 	t.Helper()
 	b := &signalBench{histBench: histNewBench(t), clock: newManualClock(), timers: &manualTimers{}}
 	o := OptionsWith(func(o *Options) {
 		o.Now, o.Timers = b.clock.Now, b.timers
 		if window > 0 {
 			o.ChangeSignalWindow = window
+		}
+		for _, set := range more {
+			set(o)
 		}
 	})
 	b.manager = NewManager(ManagerOptions{

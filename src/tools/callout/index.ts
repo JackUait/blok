@@ -18,7 +18,7 @@ import type {
 import type { MenuConfig } from '../../../types/tools/menu-config';
 import { PopoverItemType } from '../../components/utils/popover';
 import type { CalloutData, CalloutConfig } from './types';
-import { buildCalloutDOM, calloutEmojiButtonLabel, type CalloutDOMRefs } from './dom-builder';
+import { buildCalloutDOM, describeEmojiButton, type CalloutDOMRefs } from './dom-builder';
 import { saveCallout } from './block-operations';
 import { calloutColorStyle } from './colors';
 import { mountChildBlocks, withSlotlessDescendants } from '../nested-blocks';
@@ -431,7 +431,7 @@ export class CalloutTool implements BlockTool {
       return;
     }
     this._dom.emojiFace.textContent = native;
-    this._dom.emojiButton.setAttribute('aria-label', calloutEmojiButtonLabel(native, this.api.i18n.t(ADD_EMOJI_KEY), this.api.i18n.t(EDIT_ICON_KEY)));
+    describeEmojiButton(this._dom.emojiButton, native, this.api.i18n.t(ADD_EMOJI_KEY), this.api.i18n.t(EDIT_ICON_KEY));
   }
 
   public renderSettings(): MenuConfig {
@@ -439,6 +439,7 @@ export class CalloutTool implements BlockTool {
     const picker = createColorPicker({
       i18n: this.api.i18n,
       testIdPrefix: 'callout-color',
+      layout: 'list',
       modes: [
         { key: 'color', labelKey: 'tools.marker.textColor', presetField: 'text' },
         { key: 'background-color', labelKey: 'tools.marker.background', presetField: 'bg' },
@@ -667,14 +668,7 @@ export class CalloutTool implements BlockTool {
       this.animateEmojiSwap(previous, native);
     }
 
-    this._dom.emojiButton.setAttribute(
-      'aria-label',
-      calloutEmojiButtonLabel(
-        native,
-        this.api.i18n.t(ADD_EMOJI_KEY),
-        this.api.i18n.t(EDIT_ICON_KEY)
-      )
-    );
+    describeEmojiButton(this._dom.emojiButton, native, this.api.i18n.t(ADD_EMOJI_KEY), this.api.i18n.t(EDIT_ICON_KEY));
   }
 
   /**

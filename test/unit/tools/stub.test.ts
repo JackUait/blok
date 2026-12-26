@@ -227,6 +227,21 @@ describe('Stub tool save output through editor.save()', () => {
     });
   };
 
+  it('an unknown block whose data contains itself does not stop the editor', async () => {
+    const data: Record<string, unknown> = { text: 'original' };
+
+    data.self = data;
+    editor = createEditor({ blocks: [{ id: 'mystery-1', type: 'mystery', data }] });
+    await editor.isReady;
+
+    if (!isSaveableBlok(editor)) {
+      throw new Error('editor did not expose save() after isReady');
+    }
+
+    expect((await editor.save()).blocks).toMatchObject([{ id: 'mystery-1', type: 'mystery', data: { text: 'original' } }]);
+    expect(JSON.stringify(await editor.save())).toContain('original');
+  });
+
   it('mutating a save() result does not corrupt subsequent saves', async () => {
     editor = createEditor(buildDocument());
     await editor.isReady;

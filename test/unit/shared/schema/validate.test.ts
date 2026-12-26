@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SCHEMA_PROFILE_KEYWORDS, unknownKeywords, validateAgainst } from '../../../../src/shared/schema/validate';
+import { SCHEMA_PROFILE_KEYWORDS, unknownKeywords, validateAgainst, validateAgainstFixed } from '../../../../src/shared/schema/validate';
 import { blokDocumentSchema } from '../../../../src/view/document-schema';
 
 type Schema = Readonly<Record<string, unknown>>;
@@ -435,6 +435,33 @@ describe('unknownKeywords', () => {
       'minLength', 'maxLength', 'minItems', 'maxItems', 'pattern', 'deprecated', 'description',
       'default', 'examples',
     ].sort());
+  });
+});
+
+describe('validateAgainstFixed', () => {
+  it('answers as validateAgainst does, for good and broken schemas', () => {
+    const schemas: Schema[] = [
+      { type: 'object', properties: { a: { type: 'string', pattern: '^x' } }, required: ['a'] },
+      { type: 'object', patternProperties: { '^a': { minimum: 3 } }, additionalProperties: false },
+      { type: 'nothing' },
+    ];
+
+    for (const schema of schemas) {
+      for (const value of [{ a: 'x' }, { a: 'y' }, { a: 5 }, { a: 1 }, {}, { b: 1 }]) {
+        expect(validateAgainstFixed(schema, value)).toEqual(validateAgainst(schema, value));
+        expect(validateAgainstFixed(schema, value)).toEqual(validateAgainst(schema, value));
+      }
+    }
+  });
+
+  it('checks the schema itself once', () => {
+    const described = vi.fn(() => 'Text.');
+    const schema: Schema = { type: 'string', get description() { return described(); } };
+
+    validateAgainstFixed(schema, 'a');
+    validateAgainstFixed(schema, 'b');
+
+    expect(described).toHaveBeenCalledOnce();
   });
 });
 

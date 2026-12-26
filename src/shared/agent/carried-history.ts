@@ -27,7 +27,7 @@ export const carriedHistory = (
 
   const lost = value.lost === true;
 
-  // Nothing to check the revision for, and it takes a walk of the whole document.
+  // Nothing to check the revision for, and working it out walks every block.
   if (past.length + future.length === 0) {
     return { past, future, lost };
   }

@@ -316,6 +316,10 @@ const retypedCellProblems = (edit: Edit, commandIndex: number, blockOf: BlockOf)
     .filter(([id, type]) => type === 'url' && before.get(id) !== 'url')
     .map(([id]) => id);
 
+  if (retyped.length === 0) {
+    return [];
+  }
+
   return (database.content ?? []).flatMap((rowId) => {
     const row = blockOf(rowId);
     const properties = row?.type === 'database-row' ? row.data.properties : undefined;

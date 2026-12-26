@@ -343,6 +343,36 @@ describe('ReadOnly module', () => {
       expect(mocks.modificationsObserver.enable).toHaveBeenCalled();
     });
 
+    it('lets each block find its fields while they can still be edited', async () => {
+      const field = document.createElement('div');
+      const found: Array<string | null> = [];
+
+      field.setAttribute('contenteditable', 'true');
+
+      const block = {
+        setReadOnly: vi.fn(),
+        get inputs(): HTMLElement[] {
+          found.push(field.getAttribute('contenteditable'));
+
+          return [field];
+        },
+      };
+      const { readOnly, mocks } = createReadOnly({
+        config: { readOnly: false },
+        blockTools: [['paragraph', { isReadOnlySupported: true, supportsInPlaceReadOnly: true }]],
+      });
+
+      mocks.blockManager.blocks = [block];
+      // The UI module does this before any block is told.
+      mocks.toolbar.toggleReadOnly.mockImplementation((state) => field.setAttribute('contenteditable', String(!state)));
+
+      await readOnly.prepare();
+      found.splice(0);
+      await readOnly.toggle(true);
+
+      expect(found[0]).toBe('true');
+    });
+
     it('falls back to full re-render when a tool lacks setReadOnly', async () => {
       const { readOnly, mocks } = createReadOnly({
         config: { readOnly: false },

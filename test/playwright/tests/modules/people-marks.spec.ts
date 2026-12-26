@@ -131,13 +131,21 @@ test.describe('marks of other people', () => {
     expect(await selections(page)).toEqual(EVERY_SELECTION);
   });
 
-  test('are drawn and move for a reader who may not edit', async ({ page }) => {
+  test('stay after a switch to read-only, move there, and stay after the switch back', async ({ page }) => {
     const doc = `view-${Date.now()}`;
 
     const room = await openWithPeople(page, doc);
 
     await page.evaluate((name) => window.__collabEditors?.[name].readOnly.toggle(true), NAME);
+    // Long enough for a draw: a lost caret goes with the first one after the switch.
+    await page.evaluate(() => new Promise((resolve) => {
+      setTimeout(resolve, 500);
+    }));
+    expect(await standing(page, 5)).toEqual(inPlace());
     await sendToRoom(page, doc, room.map((person, index) => caretMessage(person, PLACES[index], 7)));
+    await expect.poll(() => standing(page, 7)).toEqual(inPlace());
+
+    await page.evaluate((name) => window.__collabEditors?.[name].readOnly.toggle(false), NAME);
     await expect.poll(() => standing(page, 7)).toEqual(inPlace());
   });
 });

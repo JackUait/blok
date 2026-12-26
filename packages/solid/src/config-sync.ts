@@ -131,29 +131,27 @@ const applyHandlers = (session: Session, next: LiveValues): void => {
   blok.handlers.set(diff);
 };
 
-type SimpleKey = 'toolbarPosition' | 'theme' | 'contrast' | 'width' | 'placeholder';
+type SimpleKey = 'toolbarPosition' | 'theme' | 'contrast' | 'width';
 
 /**
  * Push a value that changed. A value that was taken away goes back to `coreDefault`.
- * Without one the editor keeps what it has.
  */
 const applyValue = <K extends SimpleKey>(
   session: Session,
   next: LiveValues,
   key: K,
   set: (value: NonNullable<LiveValues[K]>) => unknown,
-  coreDefault?: NonNullable<LiveValues[K]>
+  coreDefault: NonNullable<LiveValues[K]>
 ): unknown => {
   const { applied } = session;
   const value = next[key];
-  const toSend = value ?? coreDefault;
 
   if (Object.is(value ?? undefined, applied[key] ?? undefined)) {
     return undefined;
   }
   applied[key] = value;
 
-  return toSend === undefined || toSend === null ? undefined : set(toSend);
+  return set(value ?? coreDefault);
 };
 
 const STEPS: Record<string, (session: Session, next: LiveValues) => unknown> = {
@@ -173,8 +171,16 @@ const STEPS: Record<string, (session: Session, next: LiveValues) => unknown> = {
   theme: (session, next) => applyValue(session, next, 'theme', (value) => session.blok.theme.set(value), 'auto'),
   contrast: (session, next) => applyValue(session, next, 'contrast', (value) => session.blok.contrast.set(value), 'auto'),
   width: (session, next) => applyValue(session, next, 'width', (value) => session.blok.width.set(value), 'narrow'),
-  // `false` is a value here: it clears the placeholder. No default: core cannot bring its own hint back.
-  placeholder: (session, next) => applyValue(session, next, 'placeholder', (value) => session.blok.placeholder.set(value)),
+  placeholder: (session, next) => {
+    const { blok, applied } = session;
+    const placeholder = next.placeholder ?? undefined;
+
+    // `false` clears the hint. `undefined` brings the default one back.
+    if (placeholder !== (applied.placeholder ?? undefined)) {
+      applied.placeholder = placeholder;
+      blok.placeholder.set(placeholder);
+    }
+  },
   autofocus: (session, { autofocus }) => {
     const { blok, applied } = session;
     const turnsOn = autofocus === true && applied.autofocus !== true;

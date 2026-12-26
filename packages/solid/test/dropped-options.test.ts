@@ -1,4 +1,4 @@
-/** An option that is set and then taken away goes back to the default of core. The placeholder keeps its text. */
+/** An option that is set and then taken away goes back to the default of core. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Blok } from '@/types';
 import { Paragraph } from '../../../src/tools/paragraph';
@@ -78,8 +78,7 @@ describe('an option that is taken away', () => {
 
     expect(look()).toEqual(SET);
     await change(TAKEN_AWAY);
-    // Core has no call that brings the default hint back, so the last text stays.
-    expect(look()).toEqual({ ...DEFAULTS, hint: 'Write here' });
+    expect(look()).toEqual(DEFAULTS);
     await change(OPTIONS);
     expect(look()).toEqual(SET);
   });

@@ -95,7 +95,7 @@ The key must be a stable value, such as an id, a string or a counter. Do not wri
 
 Most settings reach the open editor when they change: `readOnly`, `theme`, `contrast`, `width`, `placeholder`, `hideToolbar`, `toolbarPosition`, `inlineToolbar`, `i18n`, `style.tokens`, the callbacks and the config of your tools.
 
-Set `theme`, `contrast`, `width`, `hideToolbar`, `toolbarPosition`, `inlineToolbar` or `style.tokens` to `undefined` and it goes back to the value of `BlokProvider`, or to the default. `placeholder` keeps its last text; pass `false` to clear it.
+Set `theme`, `contrast`, `width`, `hideToolbar`, `toolbarPosition`, `inlineToolbar`, `placeholder` or `style.tokens` to `undefined` and it goes back to the value of `BlokProvider`, or to the default.
 
 ## The editor instance
 

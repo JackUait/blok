@@ -33,6 +33,18 @@ describe('blocksToMarkdown', () => {
     expect(blocksToMarkdown([{ tool: 'list', data: { text: 'child', style: 'unordered', depth: 1 } }])).toBe('    - child');
   });
 
+  it('writes a list item whose stored depth is not a usable number', () => {
+    const item = (depth: unknown): string => blocksToMarkdown([{ tool: 'list', data: { text: 'a', style: 'unordered', depth } }]);
+
+    // JSON.parse('1e999') gives Infinity, so a stored document can hold one.
+    expect(item(Infinity)).toBe('- a');
+    expect(item(NaN)).toBe('- a');
+    expect(item('deep')).toBe('- a');
+    expect(item(-2)).toBe('- a');
+    expect(item('2')).toBe('        - a');
+    expect(item(1e9)).toMatch(/^ {1024}- a$/);
+  });
+
   it('indents nested list items by their STRUCTURAL indent (parentId chain), not data.depth', () => {
     // A keyboard/drag-nested list item carries its nesting via the structural
     // tree, serialized as `indent` (the parentId-chain depth) — mirroring how

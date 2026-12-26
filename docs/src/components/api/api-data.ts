@@ -2984,7 +2984,7 @@ console.log(editor.theme.getResolved()); // 'dark' on a dark-mode OS`,
         name: "placeholder.set(value)",
         returnType: "void",
         description:
-          "Sets the editor placeholder. It updates existing blocks in place and applies to blocks created afterward. Pass false to disable. Available synchronously after construction: pre-ready calls are buffered and replayed.",
+          "Sets the editor placeholder. It updates existing blocks in place and applies to blocks created afterward. Pass false to disable, or undefined to bring the default hint back. Available synchronously after construction: pre-ready calls are buffered and replayed.",
         example: `const editor = new Blok({ holder: 'blok' });
 
 // Safe before isReady — buffered and replayed once the editor boots

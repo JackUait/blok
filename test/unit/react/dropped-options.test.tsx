@@ -1,4 +1,4 @@
-/** An option that is set and then taken away goes back to the default of core. The placeholder keeps its text. */
+/** An option that is set and then taken away goes back to the default of core. */
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Blok } from '../../../types';
@@ -44,9 +44,6 @@ const DEFAULTS = {
   inlineToolbar: true,
   tokens: {},
 };
-
-/** Core has no call that brings the default hint back, so the last text stays. */
-const DROPPED = { ...DEFAULTS, placeholder: 'Write here', hint: 'Write here' };
 
 /** What the live editor shows for each option. */
 const shown = (root: Element, editor: Blok): Record<string, unknown> => ({
@@ -108,7 +105,7 @@ describe('an option that is taken away', () => {
 
     expect(look()).toEqual(SET);
     change({});
-    expect(look()).toEqual(DROPPED);
+    expect(look()).toEqual(DEFAULTS);
     change(OPTIONS);
     expect(look()).toEqual(SET);
   }, TIMEOUT);

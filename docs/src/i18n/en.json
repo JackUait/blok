@@ -998,7 +998,7 @@
             "note": "Returns the current placeholder text, or `false` when it is disabled."
           },
           "set": {
-            "note": "Updates existing blocks in place and applies to blocks created afterwards. Pass `false` to clear it."
+            "note": "Updates existing blocks in place and applies to blocks created afterwards. Pass `false` to clear it, or `undefined` to bring the default hint back."
           }
         }
       }

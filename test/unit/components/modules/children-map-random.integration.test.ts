@@ -5,7 +5,7 @@ import { DocumentStore } from '../../../../src/components/modules/yjs/document-s
 import { YBlockSerializer } from '../../../../src/components/modules/yjs/serializer';
 import { childListIn, childrenIn } from '../../../../src/components/utils/block-structure';
 import { Paragraph } from '../../../../src/tools/paragraph';
-import { Toggle } from '../../../../src/tools/toggle';
+import { ToggleItem } from '../../../../src/tools/toggle';
 
 const SLOW = 120_000;
 
@@ -26,7 +26,7 @@ const boot = async (): Promise<Core> => {
 
   const core = new Core({
     holder,
-    tools: { paragraph: { class: Paragraph }, toggle: { class: Toggle } },
+    tools: { paragraph: { class: Paragraph }, toggle: { class: ToggleItem } },
     data: {
       blocks: Array.from({ length: 60 }, (_, at) => (at % 6 === 0
         ? { id: `t${at}`, type: 'toggle', data: { text: `Toggle ${at}`, isOpen: true }, content: [ `p${at + 1}`, `p${at + 2}` ] }

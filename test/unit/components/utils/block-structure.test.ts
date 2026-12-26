@@ -258,67 +258,65 @@ describe('childrenIn in a long document', () => {
     expect(Math.max(...short)).toBeLessThan(40);
   });
 
-  it('answers as a walk over the document does after any changes', () => {
-    Array.from({ length: 40 }, (_, seed) => seed + 1).forEach((seed) => {
-      const state = { value: seed * 7919 };
-      const random = (below: number): number => {
-        state.value = (state.value * 16807) % 2147483647;
+  it.each(Array.from({ length: 40 }, (_, seed) => seed + 1))('answers as a walk over the document does after any changes (seed %i)', (seed) => {
+    const state = { value: seed * 7919 };
+    const random = (below: number): number => {
+      state.value = (state.value * 16807) % 2147483647;
 
-        return state.value % below;
-      };
-      const { blocks, make } = longStore(20 + random(300));
-      const parents = [ null, 'b0', 'b1', 'b2', 'missing' ];
-      const lists = new Map(parents.map((id) => [ id, { list: childListIn(blocks, id), version: 0, copy: [ ...childrenIn(blocks, id) ] } ]));
+      return state.value % below;
+    };
+    const { blocks, make } = longStore(20 + random(300));
+    const parents = [ null, 'b0', 'b1', 'b2', 'missing' ];
+    const lists = new Map(parents.map((id) => [ id, { list: childListIn(blocks, id), version: 0, copy: [ ...childrenIn(blocks, id) ] } ]));
 
-      lists.forEach((known) => Object.assign(known, { version: known.list?.version ?? 0 }));
+    lists.forEach((known) => Object.assign(known, { version: known.list?.version ?? 0 }));
 
-      Array.from({ length: 150 }).forEach((_, round) => {
-        const kind = random(7);
-        const at = random(blocks.length);
-        const to = random(blocks.length);
+    Array.from({ length: 150 }).forEach((_, round) => {
+      const kind = random(7);
+      const at = random(blocks.length);
+      const to = random(blocks.length);
 
-        if (kind === 0) {
-          const added = make(`n${round}`, parents[random(4)]);
+      if (kind === 0) {
+        const added = make(`n${round}`, parents[random(4)]);
 
-          blocks.splice(at, 0, added);
-          noteBlockAdded(blocks, added, at);
-        } else if (kind === 1 && blocks.length > 5) {
-          const [ gone ] = blocks.splice(at, 1);
+        blocks.splice(at, 0, added);
+        noteBlockAdded(blocks, added, at);
+      } else if (kind === 1 && blocks.length > 5) {
+        const [ gone ] = blocks.splice(at, 1);
 
-          noteBlockRemoved(blocks, gone);
-        } else if (kind === 2) {
-          blocks[at].parentId = parents[random(4)];
-        } else if (kind < 5) {
-          const run = blocks.splice(at, 1 + random(kind === 3 ? 1 : 90));
+        noteBlockRemoved(blocks, gone);
+      } else if (kind === 2) {
+        blocks[at].parentId = parents[random(4)];
+      } else if (kind < 5) {
+        const run = blocks.splice(at, 1 + random(kind === 3 ? 1 : 90));
 
-          blocks.splice(Math.min(to, blocks.length), 0, ...run);
-          noteBlocksMoved(blocks, run);
-        } else if (kind === 5) {
-          const part = blocks.splice(at, 6).reverse();
+        blocks.splice(Math.min(to, blocks.length), 0, ...run);
+        noteBlocksMoved(blocks, run);
+      } else if (kind === 5) {
+        const part = blocks.splice(at, 6).reverse();
 
-          blocks.splice(at, 0, ...part);
-          noteBlocksMoved(blocks, part, false);
+        blocks.splice(at, 0, ...part);
+        noteBlocksMoved(blocks, part, false);
+      }
+      noteStructureChange();
+
+      // Not every change is followed by a question.
+      parents.filter(() => random(3) > 0).forEach((id) => {
+        const children = childrenIn(blocks, id);
+
+        expect(children).toEqual(blocks.filter(({ parentId }) => parentId === id));
+
+        const known = lists.get(id);
+        const list = childListIn(blocks, id);
+        const edits = list !== null && known?.list === list ? list.since(known.version) : null;
+
+        // The list's own record of its changes leads to the same length and places.
+        if (edits !== null && known !== undefined) {
+          edits.forEach(({ at: place, added }) => (added ? known.copy.splice(place, 0, { id: '?', parentId: null }) : known.copy.splice(place, 1)));
+          expect(known.copy).toHaveLength(children.length);
+          known.copy.forEach((one, index) => expect([ '?', children[index].id ]).toContain(one.id));
         }
-        noteStructureChange();
-
-        // Not every change is followed by a question.
-        parents.filter(() => random(3) > 0).forEach((id) => {
-          const children = childrenIn(blocks, id);
-
-          expect(children).toEqual(blocks.filter(({ parentId }) => parentId === id));
-
-          const known = lists.get(id);
-          const list = childListIn(blocks, id);
-          const edits = list !== null && known?.list === list ? list.since(known.version) : null;
-
-          // The list's own record of its changes leads to the same length and places.
-          if (edits !== null && known !== undefined) {
-            edits.forEach(({ at: place, added }) => (added ? known.copy.splice(place, 0, { id: '?', parentId: null }) : known.copy.splice(place, 1)));
-            expect(known.copy).toHaveLength(children.length);
-            known.copy.forEach((one, index) => expect([ '?', children[index].id ]).toContain(one.id));
-          }
-          lists.set(id, { list, version: list?.version ?? 0, copy: [ ...children ] });
-        });
+        lists.set(id, { list, version: list?.version ?? 0, copy: [ ...children ] });
       });
     });
   });

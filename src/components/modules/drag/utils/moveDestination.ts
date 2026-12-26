@@ -1,6 +1,7 @@
 import type { Block } from '../../../block';
 import { createSelector, DATA_ATTR } from '../../../constants';
 import { byIdIn, indexIn, structureStamp } from '../../../utils/block-structure';
+import { isInsideAny } from '../../../utils/own-element';
 
 export type VerticalDropEdge = 'top' | 'bottom';
 
@@ -67,17 +68,8 @@ const idsOf = (sourceBlocks: readonly Block[]): ReadonlySet<string> => {
  */
 export const outermostBlocks = (blocks: readonly Block[]): Block[] => {
   const holders = new Set<Element>(blocks.map(block => block.holder));
-  const isInside = (holder: Element): boolean => {
-    const cursor = { element: holder.parentElement };
 
-    while (cursor.element !== null && !holders.has(cursor.element)) {
-      cursor.element = cursor.element.parentElement;
-    }
-
-    return cursor.element !== null;
-  };
-
-  return blocks.filter(block => !isInside(block.holder));
+  return blocks.filter(block => !isInsideAny(block.holder, holders));
 };
 
 /**

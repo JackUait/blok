@@ -9,7 +9,7 @@ import { logLabeled } from '../../utils';
 import { CHILD_SLOT_SELECTOR, SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
 import { indexIn, knownChildren, noteParentWrite, structureStamp } from '../../utils/block-structure';
 import { homeSlotElement, resolveHomeSlot } from '../../utils/home-slot';
-import { findOwn } from '../../utils/own-element';
+import { findOwn, isInsideAny } from '../../utils/own-element';
 import { childrenInTreeOrder, dfsOrder, flatIndexForPlacement, isRunInPlace, placementImpliedByFlat } from '../../utils/tree-order';
 import type { TreePlacement } from '../../utils/tree-order';
 import { setAttributeIfChanged, setStyleIfChanged } from '../../utils/write-if-changed';
@@ -1018,23 +1018,14 @@ export class BlockHierarchy {
       return;
     }
 
-    const holders = new Set<Element | null>(moving.map(member => member.holder));
-    const isInMoved = (holder: Element): boolean => {
-      const cursor = { element: holder.parentElement };
-
-      while (cursor.element !== null && !holders.has(cursor.element)) {
-        cursor.element = cursor.element.parentElement;
-      }
-
-      return cursor.element !== null;
-    };
+    const holders = new Set<Element>(moving.map(member => member.holder));
 
     // Last block first: each mount anchors on holders after it, which must
     // already be in place.
     [...moving].reverse().forEach(member => {
       const home = resolveHomeSlot(member.parentId, getBlock);
 
-      if (isInMoved(member.holder)) {
+      if (isInsideAny(member.holder, holders)) {
         return;
       }
 

@@ -22,7 +22,7 @@ interface Page {
   workOf: (action: () => void) => Work;
 }
 
-const makeBlock = (id: string, parentId: string | null, work: Work): Block => {
+const makeBlock = (id: string, parentId: string | null, onHolderRead: () => void): Block => {
   const holder = document.createElement('div');
   const at = { parentId };
 
@@ -33,7 +33,7 @@ const makeBlock = (id: string, parentId: string | null, work: Work): Block => {
     id,
     name: 'toggle',
     get holder(): HTMLElement {
-      work.holders++;
+      onHolderRead();
 
       return holder;
     },
@@ -63,7 +63,9 @@ const build = (rows: Array<[string, string | null]>): Page => {
   const store = new Blocks(workingArea);
 
   rows.forEach(([ id, parentId ]) => {
-    const block = makeBlock(id, parentId, work);
+    const block = makeBlock(id, parentId, () => {
+      work.holders++;
+    });
     const parent = parentId === null ? undefined : store.getById(parentId);
 
     store.addToArray(store.length, block);

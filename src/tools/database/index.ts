@@ -844,6 +844,8 @@ export class DatabaseTool implements BlockTool {
   /** Automations and AI autofill. Made once: every view switch makes a new sync with it. */
   private readonly hostLevers: DatabaseHostLevers;
   private hasBackendColumns = false;
+  /** Rows an agent is moving to another database, by the position it gave them. After a failed move the position no longer matches. */
+  private readonly leavingRows = new Map<string, string>();
 
   private element: HTMLDivElement | null = null;
   private titleElement: HTMLElement | null = null;
@@ -1189,6 +1191,7 @@ export class DatabaseTool implements BlockTool {
     const rowId = target.id;
 
     if (event?.type === 'block-moved') {
+      this.leavingRows.delete(rowId);
       this.syncAgentRelocation(rowId, detail.oldParentId, detail.parentId);
 
       return;
@@ -1197,13 +1200,17 @@ export class DatabaseTool implements BlockTool {
       // Read now: the model still holds the values from before this write.
       const before = this.model.getRow(rowId) ?? this.templates.find((template) => template.id === rowId);
       const data = this.liveRowData(rowId);
+      const leavesTo = this.leavesTo(detail.agent);
+      const carried = typeof leavesTo === 'string' && before !== undefined && data !== undefined ? this.carriedValues(before, data, leavesTo) : {};
       const changes = Object.fromEntries(Object.entries(data?.properties ?? {})
-        .filter(([propertyId, value]) => JSON.stringify(value) !== JSON.stringify(before?.properties[propertyId] ?? null)));
+        .filter(([propertyId, value]) => JSON.stringify(value) !== JSON.stringify(before?.properties[propertyId] ?? null)
+          && JSON.stringify(value) !== JSON.stringify(carried[propertyId])));
 
       if (this.destroyed || this.readOnly) return;
+      if (leavesTo !== undefined && typeof data?.position === 'string' && data.position !== before?.position) this.leavingRows.set(rowId, data.position);
       if (Object.keys(changes).length > 0) this.sync.syncUpdateRow({ rowId, properties: changes });
       // A write the same batch then moves to another database is part of that move: the move's delete covers it.
-      if (before !== undefined && typeof data?.position === 'string' && data.position !== before.position && !this.leavesWith(detail.agent)) {
+      if (before !== undefined && typeof data?.position === 'string' && data.position !== before.position && leavesTo === undefined) {
         void this.sync.syncMoveRow({ rowId, position: data.position });
       }
 
@@ -1219,8 +1226,35 @@ export class DatabaseTool implements BlockTool {
     });
   };
 
-  private leavesWith(agent: unknown): boolean {
-    return typeof agent === 'object' && agent !== null && 'movingTo' in agent && agent.movingTo !== this.dataId;
+  /** Where the agent's batch moves the row next (null: top level), or undefined when it stays here. */
+  private leavesTo(agent: unknown): string | null | undefined {
+    if (typeof agent !== 'object' || agent === null || !('movingTo' in agent) || agent.movingTo === this.dataId) return undefined;
+
+    return typeof agent.movingTo === 'string' ? agent.movingTo : null;
+  }
+
+  /** What a move to another database writes into the row by itself (moveRowTo). Any other value is an edit. */
+  private carriedValues(before: DatabaseRow, written: DatabaseRowData, databaseId: string): Record<string, PropertyValue> {
+    const target = this.readDatabaseSource(databaseId);
+
+    if (target === undefined) return {};
+    const properties = mapRowValues(before.properties, this.model.getSchema(), target.schema);
+    const pair = this.model.subItemPair();
+    const targetPair = relationPair(target.schema, databaseId, 'parentItem', 'subItems');
+
+    if (pair !== undefined && targetPair !== undefined) {
+      // Of its parent and sub-items a row keeps those that move along.
+      const kept = (from: string, to: string): PropertyValue => {
+        const moving = new Set(relationIdsOf(written.properties[to]));
+
+        return relationIdsOf(before.properties[from]).filter((id) => moving.has(id)).map((id) => ({ id }));
+      };
+
+      properties[targetPair.forward] = kept(pair.forward, targetPair.forward);
+      properties[targetPair.backward] = kept(pair.backward, targetPair.backward);
+    }
+
+    return withEmptyLists(target.schema, properties);
   }
 
   /** A view's own row order the agent changed goes to the backend, as placeRow sends it. */
@@ -3619,9 +3653,10 @@ export class DatabaseTool implements BlockTool {
         // stale, so read the merged value and heal the mirror from it. A row
         // written before `title` existed has none, reads the mirror as before,
         // and is never written to.
-        if (mergedTitle !== undefined && titlePropId !== '') {
-          if (properties[titlePropId] !== mergedTitle) {
-            properties[titlePropId] = mergedTitle;
+        if (mergedTitle !== undefined && titlePropId !== '' && properties[titlePropId] !== mergedTitle) {
+          properties[titlePropId] = mergedTitle;
+          // A row on its way out already has the other database's columns.
+          if (!this.leavingRows.has(child.id) || this.leavingRows.get(child.id) !== rowData?.position) {
             child.call('updateProperties', { [titlePropId]: mergedTitle });
             child.dispatchChange();
           }

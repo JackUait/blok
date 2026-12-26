@@ -691,6 +691,52 @@ describe('agent row deletes and moves reach the host adapter as a person\'s do',
     });
   });
 
+  it.each([
+    { columns: 'its own ids', seed: target('t2', 'c2'), edits: [] },
+    { columns: 'its own ids, after an edit', seed: target('t2', 'c2'), edits: [{ c: true }] },
+    { columns: 'a column less, after an edit', seed: withSecondDatabase(), edits: [{ c: true }] },
+    { columns: 'the same ids, after an edit', seed: target('t', 'c'), edits: [{ c: true }] },
+  ])('agent moveRowTo fires only what the person\'s Move to fires: the target has $columns', async ({ seed, edits }) => {
+    const person = await boot(seed);
+    const database = person.instance.moduleInstances.BlockManager.getBlockById('db');
+
+    edits.forEach((changes) => database?.call('writeRelatedRow', { rowId: 'r1', changes }));
+    database?.call('moveRowTo', { rowId: 'r1', databaseId: 'db2' });
+    await settled();
+    const { triggers } = person.spies;
+    const kept = await propertiesOf(person.instance, 'r1');
+
+    await teardown();
+    const { instance, spies } = await boot(seed);
+
+    expect(await runAgent(instance, { commands: [
+      ...edits.map((values) => ({ name: 'database.setRowValues' as const, args: { id: 'db', rowId: 'r1', values } })),
+      { name: 'database.moveRowTo' as const, args: { id: 'db', rowId: 'r1', databaseId: 'db2' } },
+    ] })).toBeNull();
+    await settled();
+
+    expect({ triggers: spies.triggers, kept: await propertiesOf(instance, 'r1') }).toEqual({ triggers, kept });
+  });
+
+  it('a new group in the batch that moves the row away still fires its edit, once', async () => {
+    const status = { id: 's', name: 'Status', type: 'select', position: 'a3', config: { options: [{ id: 'todo', label: 'To do', position: 'a0' }] } };
+    const views = [{ id: 'v1', name: 'Board', type: 'board', position: 'a0', sorts: [], filters: [], visibleProperties: [], groupBy: 's' }];
+    const { instance, spies } = await boot(target('t2', 'c2').map((block) => (block.id === 'db'
+      ? { ...block, data: { ...block.data, schema: [...schema, status], views } }
+      : block)));
+
+    // This write holds a value and a position, as the move's own write does.
+    expect(await runAgent(instance, { commands: [
+      { name: 'database.moveRow', args: { id: 'db', rowId: 'r1', after: 'r2', group: 'todo' } },
+      { name: 'database.moveRowTo', args: { id: 'db', rowId: 'r1', databaseId: 'db2' } },
+    ] })).toBeNull();
+    await settled();
+
+    expect(spies.triggers.filter((trigger) => trigger.type === 'propertyEdited'))
+      .toEqual([{ type: 'propertyEdited', rowId: 'r1', propertyId: 's', value: 'todo' }]);
+    expect(await propertiesOf(instance, 'r1')).toEqual({ t2: 'One', c2: false });
+  });
+
   it('undoing an agent moveRowTo sends what undoing the person\'s Move to sends', async () => {
     const person = await boot(withSecondDatabase(), undefined, { adapter: true });
 

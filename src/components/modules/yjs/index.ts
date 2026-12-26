@@ -419,7 +419,7 @@ export class YjsManager extends Module {
    */
   public addBlock(blockData: YjsOutputBlockData, index?: number): Y.Map<unknown> {
     this.flushPendingBlockWrites();
-    this.undoHistory.markCaretBeforeChange();
+    this.markCaretBeforeWrite();
 
     return this.documentStore.addBlock(this.withCreationStamp(blockData, blockData.parent), index);
   }
@@ -516,7 +516,7 @@ export class YjsManager extends Module {
    */
   public addBlockAt(blockData: YjsOutputBlockData, placement: BlockPlacement): Y.Map<unknown> {
     this.flushPendingBlockWrites();
-    this.undoHistory.markCaretBeforeChange();
+    this.markCaretBeforeWrite();
 
     return this.documentStore.addBlockAt(this.withCreationStamp(blockData, placement.parentId), placement);
   }
@@ -528,7 +528,7 @@ export class YjsManager extends Module {
    */
   public addBlocksAt(blockDatas: YjsOutputBlockData[], placement: BlockPlacement): void {
     this.flushPendingBlockWrites();
-    this.undoHistory.markCaretBeforeChange();
+    this.markCaretBeforeWrite();
     this.documentStore.addBlocksAt(blockDatas.map(blockData => this.withCreationStamp(blockData, placement.parentId)), placement);
   }
 
@@ -538,7 +538,7 @@ export class YjsManager extends Module {
    */
   public removeBlock(id: string): void {
     this.flushPendingBlockWrites();
-    this.undoHistory.markCaretBeforeChange();
+    this.markCaretBeforeWrite();
 
     this.documentStore.removeBlock(id);
   }
@@ -549,7 +549,7 @@ export class YjsManager extends Module {
    */
   public removeBlocks(ids: readonly string[]): void {
     this.flushPendingBlockWrites();
-    this.undoHistory.markCaretBeforeChange();
+    this.markCaretBeforeWrite();
 
     this.documentStore.removeBlocks(ids);
   }
@@ -566,7 +566,7 @@ export class YjsManager extends Module {
    */
   public replaceBlockContent(id: string, type: string, data: Record<string, unknown>): boolean {
     this.flushPendingBlockWrites();
-    this.undoHistory.markCaretBeforeChange();
+    this.markCaretBeforeWrite();
 
     return this.documentStore.replaceBlockContent(id, type, data);
   }
@@ -659,7 +659,7 @@ export class YjsManager extends Module {
     // value. The flush body calls this method itself, but the buffer's
     // dispatch guard makes that nested drain a no-op, not a recursion.
     this.flushPendingBlockWrites();
-    this.undoHistory.markCaretBeforeChange();
+    this.markCaretBeforeWrite();
 
     return this.documentStore.updateBlockData(id, key, value, seen);
   }
@@ -692,7 +692,7 @@ export class YjsManager extends Module {
     // non-flush-body write — buffered typing must land first so the tune
     // change never reorders ahead of the text it followed.
     this.flushPendingBlockWrites();
-    this.undoHistory.markCaretBeforeChange();
+    this.markCaretBeforeWrite();
 
     this.documentStore.updateBlockTune(id, tuneName, tuneData);
   }
@@ -1321,6 +1321,17 @@ export class YjsManager extends Module {
       this.stepHolds--;
       this.releaseCapture();
     };
+  }
+
+  /**
+   * The mark for the undo step a write may open. An untracked write opens none
+   * and its mark is dropped, but taking it searches the whole editor, and a
+   * page load writes every block.
+   */
+  private markCaretBeforeWrite(): void {
+    if (!this.documentStore.isTransactingWithoutCapture) {
+      this.undoHistory.markCaretBeforeChange();
+    }
   }
 
   /**

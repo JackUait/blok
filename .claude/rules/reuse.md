@@ -56,6 +56,7 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | Work that can wait for an idle page, in small parts | `src/components/utils/slices.ts` |
 | Change a long list, or find its smallest or largest number | `src/shared/large-arrays.ts` |
 | Scroll while the pointer is held near an edge | `AutoScroll` in `src/components/modules/drag/utils/AutoScroll.ts`; where the band starts: `visibleBand` |
+| Find an equal value among many | `equalityKey` in `src/components/utils/object.ts` |
 | Reduced motion | `src/components/utils/reduced-motion.ts` |
 
 **Speed:** the list in `speed.md`.

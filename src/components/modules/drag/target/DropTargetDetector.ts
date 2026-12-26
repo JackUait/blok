@@ -14,7 +14,7 @@ import { DEFAULT_BLOCK_INDENT_STEP, getBlockNestingDepth, getListItemDepth } fro
 import { deepestLegalStructuralDepth, type StructuralParentCandidate } from '../utils/structuralParent';
 import { blockHasContent } from '../utils/blockHasContent';
 import { tableGridRect } from '../utils/tableGrid';
-import { childrenIn, nearestChildBefore, structureStamp } from '../../../utils/block-structure';
+import { blockAtHolder, childrenIn, nearestChildBefore, structureStamp } from '../../../utils/block-structure';
 import { blocksBetween } from '../../../utils/blocks-between';
 import { SizeWatch } from '../../../utils/size-watch';
 import { largest, smallest } from '../../../../shared/large-arrays';
@@ -297,7 +297,7 @@ export class DropTargetDetector {
         return { block: undefined, holder: null };
       }
 
-      const block = this.blockManager.blocks.find(b => b.holder === toggleHolder);
+      const block = blockAtHolder(this.blockManager.blocks, toggleHolder);
 
       if (block) {
         return { block, holder: toggleHolder };
@@ -308,7 +308,7 @@ export class DropTargetDetector {
     const directHolder = elementUnderCursor.closest(createSelector(DATA_ATTR.element));
 
     if (directHolder instanceof HTMLElement) {
-      const block = this.blockManager.blocks.find(b => b.holder === directHolder);
+      const block = blockAtHolder(this.blockManager.blocks, directHolder);
 
       return { block, holder: directHolder };
     }
@@ -2172,7 +2172,7 @@ export class DropTargetDetector {
     const childHolder = columnHolder.querySelector(createSelector(DATA_ATTR.element));
 
     return childHolder instanceof HTMLElement
-      ? this.blockManager.blocks.find(block => block.holder === childHolder)
+      ? blockAtHolder(this.blockManager.blocks, childHolder)
       : undefined;
   }
 
@@ -2420,8 +2420,8 @@ export class DropTargetDetector {
       return null;
     }
 
-    const leftColumn = this.blockManager.blocks.find(block => block.holder === leftHolder);
-    const rightColumn = this.blockManager.blocks.find(block => block.holder === rightHolder);
+    const leftColumn = blockAtHolder(this.blockManager.blocks, leftHolder);
+    const rightColumn = blockAtHolder(this.blockManager.blocks, rightHolder);
 
     if (leftColumn === undefined || rightColumn === undefined) {
       return null;
@@ -2856,7 +2856,7 @@ export class DropTargetDetector {
       return null;
     }
     const holder = part.closest(`[${DATA_ATTR.element}]`);
-    const owner = this.blockManager.blocks.find(block => block.holder === holder);
+    const owner = blockAtHolder(this.blockManager.blocks, holder);
 
     return owner === undefined ? null : this.pageTarget(owner, part.getAttribute(DATA_ATTR.dropPage) ?? '', part, sourceBlock);
   }
@@ -2964,7 +2964,7 @@ export class DropTargetDetector {
     if (edge === 'bottom' && takesDropAsFirstChild(targetBlock)) {
       // Notion draws the first-child slot as a line on top of the first child.
       const firstChildHolder = firstShownNestedChild(targetBlock);
-      const firstChild = firstChildHolder === null ? undefined : this.blockManager.blocks.find(block => block.holder === firstChildHolder);
+      const firstChild = blockAtHolder(this.blockManager.blocks, firstChildHolder);
 
       if (firstChild !== undefined && !this.dragged.has(firstChild)) {
         return this.isFramedTitle(firstChild)
@@ -3002,9 +3002,7 @@ export class DropTargetDetector {
    */
   private redirectToTableBlock(cellContainer: Element, clientX: number, clientY: number): DropTarget | null {
     const tableHolder = cellContainer.closest(createSelector(DATA_ATTR.element));
-    const tableBlock = tableHolder
-      ? this.blockManager.blocks.find(b => b.holder === tableHolder)
-      : undefined;
+    const tableBlock = blockAtHolder(this.blockManager.blocks, tableHolder);
 
     if (!tableBlock) {
       return null;

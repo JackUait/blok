@@ -2739,10 +2739,13 @@ export class BlockManager extends Module {
     const blocks = (this.repository as BlockRepository | undefined)?.blocks ?? [];
     // In depth-first order the nearest earlier block with the same parent is
     // the previous sibling, unless the parent itself comes first.
-    const index = blocks.indexOf(block);
-    const previous = index <= 0
-      ? undefined
-      : blocks.slice(0, index).reverse().find(candidate => candidate.id === parentId || candidate.parentId === parentId);
+    const cursor = { index: indexIn(blocks, block) - 1 };
+
+    while (cursor.index >= 0 && blocks[cursor.index].id !== parentId && blocks[cursor.index].parentId !== parentId) {
+      cursor.index--;
+    }
+
+    const previous = cursor.index < 0 ? undefined : blocks[cursor.index];
     const previousSiblingId = previous === undefined || previous.id === parentId ? null : previous.id;
 
     return { parentId, previousSiblingId };
@@ -2805,6 +2808,8 @@ export class BlockManager extends Module {
    * @param blockById - id→block lookup built from `blocks`
    */
   private reconcileChildrenToParents(blocks: Block[], blockById: Map<string, Block>): void {
+    const listedBy = new Map<Block, Set<string>>();
+
     for (const block of blocks) {
       if (block.parentId === null) {
         continue;
@@ -2819,7 +2824,12 @@ export class BlockManager extends Module {
 
         continue;
       }
-      if (!parent.contentIds.includes(block.id)) {
+
+      const listed = listedBy.get(parent) ?? new Set(parent.contentIds);
+
+      listedBy.set(parent, listed);
+      if (!listed.has(block.id)) {
+        listed.add(block.id);
         parent.contentIds.push(block.id);
       }
     }

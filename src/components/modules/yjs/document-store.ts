@@ -13,7 +13,7 @@ import { LOCAL_ORIGIN_TAGS, type AwarenessChange, type BlockPlacement, type Loca
 // The narrow module, not the utils barrel: the collab fixture generator
 // bundles this file for node.
 import { logLabeled } from '../../utils/logger';
-import { equals } from '../../utils/object';
+import { equalityKey, equals } from '../../utils/object';
 import { appendAll } from '../../../shared/large-arrays';
 
 /**
@@ -2231,9 +2231,23 @@ export class DocumentStore {
     const middleSources = range(source.length).filter((index) => assignment[index] === null);
     const middleTargets = range(current.length).filter((index) => !takenTarget.has(index));
 
+    // Free targets by content: a pair-by-pair search costs the rows' square.
+    const freeTargets = new Map<string, number[]>();
+
+    // Backwards, so that pop() gives the first one.
+    for (const index of middleSources.length === 0 ? [] : [...middleTargets].reverse()) {
+      const key = equalityKey(current[index]);
+      const same = freeTargets.get(key);
+
+      if (same === undefined) {
+        freeTargets.set(key, [index]);
+      } else {
+        same.push(index);
+      }
+    }
+
     for (const sourceIndex of middleSources) {
-      const match = middleTargets
-        .find((index) => !takenTarget.has(index) && equals(current[index], source[sourceIndex]));
+      const match = freeTargets.get(equalityKey(source[sourceIndex]))?.pop();
 
       if (match !== undefined) {
         pair(sourceIndex, match);

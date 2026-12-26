@@ -1431,6 +1431,85 @@ describe('Blocks', () => {
     });
   });
 
+  describe('the cost of one block in a long document', () => {
+    beforeEach(() => {
+      vi.clearAllMocks();
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    const realBlock = (id: string): Block => {
+      const block = createMockBlock(id);
+
+      registerBlockHolder(block.holder, block);
+
+      return block;
+    };
+
+    /** Counts the searches and copies that walk the whole array. */
+    const walksOf = (blocks: Blocks): (() => number) => {
+      const spies = (['includes', 'indexOf', 'find', 'slice'] as const).map((method) => vi.spyOn(blocks.blocks, method));
+
+      return () => spies.reduce((sum, spy) => sum + spy.mock.calls.length, 0);
+    };
+
+    it('removes blocks without a walk over the rest', () => {
+      const blocks = createBlocks();
+
+      blocks.insertMany(Array.from({ length: 50 }, (_, index) => realBlock(`b${index}`)), 0);
+      const walks = walksOf(blocks);
+
+      while (blocks.length > 0) {
+        blocks.remove(0);
+      }
+
+      expect(walks()).toBe(0);
+      expect(workingArea.children).toHaveLength(0);
+    });
+
+    it('activates blocks that joined the array together without a walk over it', () => {
+      const blocks = createBlocks();
+      const added = Array.from({ length: 50 }, (_, index) => realBlock(`b${index}`));
+
+      added.forEach((block, index) => blocks.addToArray(index, block));
+      const walks = walksOf(blocks);
+
+      added.forEach((block) => blocks.activateBlock(block));
+
+      expect(walks()).toBe(0);
+      expect(Array.from(workingArea.children)).toEqual(added.map((block) => block.holder));
+    });
+
+    it('activates a first child without a copy of the document', () => {
+      const blocks = createBlocks();
+      const child = createMockBlock('child', 'paragraph', 'gone');
+      const next = realBlock('next');
+
+      blocks.push(next);
+      blocks.addToArray(0, child);
+      const walks = walksOf(blocks);
+
+      blocks.activateBlock(child);
+
+      expect(walks()).toBe(0);
+      expect(Array.from(workingArea.children)).toEqual([child.holder, next.holder]);
+    });
+
+    it('moves a block without a walk over the document', () => {
+      const blocks = createBlocks();
+
+      blocks.insertMany(Array.from({ length: 5 }, (_, index) => realBlock(`b${index}`)), 0);
+      const walks = walksOf(blocks);
+
+      blocks.move(3, 1);
+
+      expect(walks()).toBe(0);
+      expect(blocks.array.map((block) => block.id)).toEqual(['b0', 'b2', 'b3', 'b1', 'b4']);
+    });
+  });
+
   describe('removeAll', () => {
     it('should remove all blocks', () => {
       const blocks = createBlocks();

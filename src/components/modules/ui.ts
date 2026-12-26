@@ -615,13 +615,15 @@ export class UI extends Module<UINodes> {
    * Hands the skeleton off to the blocks now in the redactor.
    */
   public async hideLoading(): Promise<void> {
+    const { loading } = this;
+
     // destroy() may call this before BlockManager is prepared, when blocks cannot be read yet.
-    if (this.loading === null) {
+    if (loading === null) {
       return;
     }
 
     if (this.isDestroyed) {
-      this.loading.destroy();
+      loading.destroy();
 
       return;
     }
@@ -630,7 +632,7 @@ export class UI extends Module<UINodes> {
     const targets = ((): HTMLElement[] => {
       try {
         // Bar i must land on block i's visible content box. Direct child only, so a nested block's box is never picked.
-        return this.Blok.BlockManager.blocks.map(({ holder }) =>
+        return this.Blok.BlockManager.blocks.slice(0, loading.barCount).map(({ holder }) =>
           holder.querySelector<HTMLElement>(`:scope > [${DATA_ATTR.elementContent}]`) ?? holder
         );
       } catch (error) {
@@ -640,7 +642,7 @@ export class UI extends Module<UINodes> {
       }
     })();
 
-    await this.loading.hide(targets);
+    await loading.hide(targets);
   }
 
   /**

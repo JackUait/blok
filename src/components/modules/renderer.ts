@@ -38,7 +38,7 @@ import { appendAll } from '../../shared/large-arrays';
  * untouched: the renderer renames them later, so an id would be ambiguous here.
  * @param blocks - stored blocks, already expanded to the flat model
  */
-const toDepthFirstOrder = (blocks: OutputBlockData[]): OutputBlockData[] => {
+export const toDepthFirstOrder = (blocks: OutputBlockData[]): OutputBlockData[] => {
   const ids = blocks.flatMap(block => typeof block.id === 'string' ? [block.id] : []);
   const idSet = new Set(ids);
 

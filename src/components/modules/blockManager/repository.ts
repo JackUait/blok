@@ -7,7 +7,7 @@ import type { Block } from '../../block';
 import { DATA_ATTR, createSelector } from '../../constants';
 import { Dom as $ } from '../../dom';
 
-import { blockOfHolder, childrenIn } from '../../utils/block-structure';
+import { blockAtHolder, childrenIn } from '../../utils/block-structure';
 
 import type { BlocksStore } from './types';
 
@@ -162,7 +162,7 @@ export class BlockRepository {
       return undefined;
     }
 
-    return this.blockAtHolder(firstLevelBlock);
+    return blockAtHolder(this.blocks, firstLevelBlock);
   }
 
   /**
@@ -190,18 +190,7 @@ export class BlockRepository {
       return undefined;
     }
 
-    return this.blockAtHolder(firstLevelBlock);
-  }
-
-  private blockAtHolder(holder: Element): Block | undefined {
-    const owner = blockOfHolder(holder);
-
-    // The holder may belong to another editor or to a block that was removed.
-    if (owner !== undefined && this.getBlockById(owner.id) === owner) {
-      return owner;
-    }
-
-    return this.blocks.find((block) => block.holder === holder);
+    return blockAtHolder(this.blocks, firstLevelBlock);
   }
 
   /**

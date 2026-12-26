@@ -14,7 +14,7 @@ import { ToolNotFoundError } from '../../errors/tool-not-found';
 import { richTextInputToHtml } from '../../utils/rich-text-input';
 import { isInsideTableCell, isRestrictedInTableCell } from '../../../tools/table/table-restrictions';
 import { acceptsChildren, resolveChildTool } from '../../utils/child-tools';
-import { nearestChildBefore } from '../../utils/block-structure';
+import { indexIn, nearestChildBefore } from '../../utils/block-structure';
 import { subtreeEndIndex } from '../../utils/blocks-tree';
 import { SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
 import { findOwn } from '../../utils/own-element';
@@ -1139,7 +1139,7 @@ export class BlockInsertion {
    */
   private clampIntoSubtree(parent: Block, index: number): number {
     const blocks = this.repository.blocks;
-    const first = blocks.indexOf(parent) + 1;
+    const first = indexIn(blocks, parent) + 1;
 
     if (index <= first) {
       return first;
@@ -1184,7 +1184,7 @@ export class BlockInsertion {
   private subtreeEnd(parent: Block): number {
     const blocks = this.repository.blocks;
 
-    return subtreeEnd({ blocks, getById: id => this.repository.getBlockById(id) }, blocks.indexOf(parent));
+    return subtreeEnd({ blocks, getById: id => this.repository.getBlockById(id) }, indexIn(blocks, parent));
   }
 
   /**

@@ -1,64 +1,68 @@
 import type { Block } from '../block';
-import { childrenIn, indexIn, structureStamp } from './block-structure';
+import { childListIn, childrenIn, indexIn, structureStamp } from './block-structure';
+import type { ChildList, ListEdit } from './child-list';
 import { HeightList } from './window/height-list';
 
 const isShown = (rect: DOMRect): boolean => rect.width > 0 && rect.height > 0;
 
-const stacks = new WeakMap<readonly Block[], { stamp: number; roots: readonly Block[] | null }>();
-
-/** The top-level blocks when the page shows them in array order, else null. Checked once after each change. */
-const stackedRoots = (blocks: readonly Block[]): readonly Block[] | null => {
-  const stamp = structureStamp(blocks);
-  const known = stacks.get(blocks);
-
-  if (stamp === null) {
-    return null;
-  }
-  if (known?.stamp === stamp) {
-    return known.roots;
-  }
-
-  const roots = childrenIn(blocks, null);
-  const isStacked = roots.every(({ holder }, at) =>
-    at === 0 || roots[at - 1].holder.compareDocumentPosition(holder) === Node.DOCUMENT_POSITION_FOLLOWING);
-
-  stacks.set(blocks, { stamp, roots: isStacked ? roots : null });
-
-  return isStacked ? roots : null;
-};
-
-/** What earlier looks learned about the heights of the top-level blocks. Only a guess: every answer is checked on the page. */
+/** What earlier looks learned about the top-level blocks. The heights are only a guess: every answer is checked on the page. */
 interface Known {
+  stamp: number;
+  list: ChildList<Block> | null;
+  version: number;
   roots: readonly Block[];
+  /** Whether the page shows the top-level blocks in array order. */
+  isStacked: boolean;
   heights: HeightList;
   /** Client y of the first one, as far as the last look can tell; null before the first look. */
   origin: number | null;
 }
 
-const knownHeights = new WeakMap<readonly Block[], Known>();
+const lastKnown = new WeakMap<readonly Block[], Known>();
 
-/** Keeps what is known about the blocks before and after the ones that came or went. */
-const heightsOf = (blocks: readonly Block[], roots: readonly Block[]): Known => {
-  const known = knownHeights.get(blocks) ?? { roots: [], heights: new HeightList(), origin: null };
+const isBelow = (roots: readonly Block[], at: number): boolean =>
+  at <= 0 || at >= roots.length
+  || roots[at - 1].holder.compareDocumentPosition(roots[at].holder) === Node.DOCUMENT_POSITION_FOLLOWING;
 
-  if (known.roots === roots) {
-    return known;
+/** Where the added blocks are after all edits. */
+const addedAt = (edits: readonly ListEdit[]): number[] => edits.reduce<number[]>((places, { at, added }) => {
+  const shifted = places.filter((place) => added || place !== at).map((place) => {
+    if (added) {
+      return place >= at ? place + 1 : place;
+    }
+
+    return place > at ? place - 1 : place;
+  });
+
+  return added ? [ ...shifted, at ] : shifted;
+}, []);
+
+/** Follows the changes to the top-level blocks, so a change costs the same in a long document. Null for a list no store registered. */
+const knownAbout = (blocks: readonly Block[]): Known | null => {
+  const stamp = structureStamp(blocks);
+  const last = lastKnown.get(blocks);
+
+  if (stamp === null) {
+    return null;
+  }
+  if (last?.stamp === stamp) {
+    return last;
   }
 
-  const old = known.roots;
-  const shorter = Math.min(old.length, roots.length);
-  const same = { before: 0, after: 0 };
+  const list = childListIn(blocks, null);
+  const roots = list?.rows ?? childrenIn(blocks, null);
+  const edits = list !== null && last?.list === list ? list.since(last.version) : null;
+  const kept = edits === null ? undefined : last;
+  const heights = kept?.heights ?? new HeightList(roots.length);
 
-  while (same.before < shorter && old[same.before] === roots[same.before]) {
-    same.before++;
-  }
-  while (same.after < shorter - same.before && old[old.length - 1 - same.after] === roots[roots.length - 1 - same.after]) {
-    same.after++;
-  }
-  known.heights.remove(same.before, old.length - same.before - same.after);
-  known.heights.insert(same.before, roots.length - same.before - same.after);
-  known.roots = roots;
-  knownHeights.set(blocks, known);
+  edits?.forEach(({ at, added }) => (added ? heights.insert(at, 1) : heights.remove(at, 1)));
+
+  const isStacked = edits !== null && kept?.isStacked === true
+    ? addedAt(edits).every((at) => isBelow(roots, at) && isBelow(roots, at + 1))
+    : roots.every((_, at) => isBelow(roots, at));
+  const known = { stamp, list, version: list?.version ?? 0, roots, isStacked, heights, origin: kept?.origin ?? null };
+
+  lastKnown.set(blocks, known);
 
   return known;
 };
@@ -83,13 +87,13 @@ export const blocksBetween = (
   bottom: number,
   counts: (block: Block, rect: DOMRect) => boolean = () => true
 ): { from: number; to: number } => {
-  const roots = stackedRoots(blocks);
+  const known = knownAbout(blocks);
 
-  if (roots === null) {
+  if (known === null || !known.isStacked) {
     return { from: 0, to: blocks.length };
   }
 
-  const known = heightsOf(blocks, roots);
+  const { roots } = known;
   const rects = new Map<number, DOMRect>();
   const rectOf = (at: number): DOMRect => {
     const rect = rects.get(at) ?? roots[at].holder.getBoundingClientRect();

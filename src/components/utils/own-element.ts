@@ -22,6 +22,22 @@ const isOwnedBy = (holder: Element, element: Element): boolean => {
 };
 
 /**
+ * Whether `element` sits in one of `holders`. Climbs from the element, so the
+ * cost follows the nesting, not how many holders there are.
+ * @param element - the element; being one of the holders itself does not count
+ * @param holders - the holders
+ */
+export const isInsideAny = (element: Element, holders: ReadonlySet<Element>): boolean => {
+  const cursor = { element: element.parentElement };
+
+  while (cursor.element !== null && !holders.has(cursor.element)) {
+    cursor.element = cursor.element.parentElement;
+  }
+
+  return cursor.element !== null;
+};
+
+/**
  * The first element matching `selector` that belongs to the block itself.
  *
  * Use this instead of `holder.querySelector` for any marker nested blocks also

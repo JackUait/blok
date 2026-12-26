@@ -13,7 +13,7 @@ import type { BlocksStore } from './types';
 
 /**
  * BlockRepository provides read access to blocks.
- * Every method except reorderBlocks is a query without side effects.
+ * Every method except reorderBlocks and relocateBlocks is a query without side effects.
  */
 export class BlockRepository {
   /**
@@ -129,6 +129,16 @@ export class BlockRepository {
    */
   public reorderBlocks(order: Block[]): void {
     this.blocksStore.reorder(order);
+  }
+
+  /**
+   * Moves blocks next to each other in the flat order, without a walk over the
+   * document. Goes through the store, as {@link reorderBlocks} does.
+   * @param moving - blocks of the store, in their new order
+   * @param index - where the first one goes, counted without the moving blocks
+   */
+  public relocateBlocks(moving: readonly Block[], index: number): void {
+    this.blocksStore.relocate(moving, index);
   }
 
   /**

@@ -920,6 +920,18 @@ const replayedDocument = (document: DocSnapshot, input: Record<string, unknown>,
   return { document: target, exact: fits && asSent };
 };
 
+/** Keeps what the room's replay leaves under the key of the next call. False when the call names no keys. */
+const keepReplayed = (input: Record<string, unknown>, held: DocumentState, document: DocSnapshot): boolean => {
+  const { documentKey: madeFrom, nextDocumentKey: nextKey } = input;
+
+  if (typeof nextKey !== 'string' || typeof madeFrom !== 'string') {
+    return false;
+  }
+  keepDocument(nextKey, { ...held, document, hostHasText: false, madeFrom });
+
+  return true;
+};
+
 /** The state with that document as its one step to undo or redo, for the approval. */
 const withReplay = (state: DocumentState, target: DocSnapshot, batch: unknown): DocumentState => {
   const [first]: unknown[] = isRecord(batch) && isArray(batch.commands) ? batch.commands : [];
@@ -1147,12 +1159,7 @@ const agentExecuteResult = async (inputJson: string): Promise<string> => {
     }
     // The room replays the step itself, and then finds the document it leaves under the next key.
     if (replay !== undefined) {
-      const { documentKey: madeFrom, nextDocumentKey: nextKey } = input;
-      const kept = result.ok && replay.exact && typeof nextKey === 'string' && typeof madeFrom === 'string';
-
-      if (kept) {
-        keepDocument(nextKey, { ...held, document: replay.document, hostHasText: false, madeFrom });
-      }
+      const kept = result.ok && replay.exact && keepReplayed(input, held, replay.document);
 
       return JSON.stringify({ result, unchanged: true, edits: [], writes, ...(kept && { kept }) });
     }

@@ -945,6 +945,8 @@ export class BlockManager extends Module {
      */
     if (!skipYjsSync) {
       if (yjsSync === 'add') {
+        // Inside a sync window the parent's own data (a table's cell references) is written only for these.
+        blocks.forEach((block) => this.yjsSync.noteLocalAddDuringSync(block.id));
         this.addBlocksToDocument(blockDataArray, index, underExistingParents);
       } else {
         this.Blok.YjsManager.fromJSON(blockDataArray);

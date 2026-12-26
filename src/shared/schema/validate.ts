@@ -451,7 +451,7 @@ const check = (schema: Schema, value: unknown, path: string, out: SchemaProblem[
 
 type Fits = (value: unknown) => boolean;
 
-const own = (value: object, key: string): boolean => Object.prototype.hasOwnProperty.call(value, key);
+const own = (value: Record<string, unknown>, key: string): boolean => Object.prototype.hasOwnProperty.call(value, key);
 
 const fitsType = (types: readonly unknown[]): Fits => {
   const names = new Set(types.includes('number') ? [...types, 'integer'] : types);

@@ -252,7 +252,7 @@ describe('a command in a batch never walks the document', () => {
   });
 
   it('has a case for every command the servers run', () => {
-    const offered = setup.contract.commands.filter(command => command.available !== false).map(command => command.name);
+    const offered = setup.contract.commands.filter(command => command.available).map(command => command.name);
 
     expect([...Object.keys(COMMANDS), ...NOT_BATCHED].sort()).toEqual(offered.sort());
   });

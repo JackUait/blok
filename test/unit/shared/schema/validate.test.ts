@@ -491,7 +491,7 @@ describe('validateAgainstFixed finds what validateAgainst finds', () => {
   const values: unknown[] = [
     undefined, null, true, 0, 1.5, -3, 7, Infinity, NaN, '', 'a', 'red', '💡', '#ff3b30', [], [1], ['a', 'a'], [1, NaN], [[]], [undefined],
     {}, { a: 1 }, { a: 'x' }, { a: 'x', b: 2 }, { b: 2 }, { a: { b: Infinity } }, { x1: 'q' }, { x1: 4 }, { a: null, x2: 'r' },
-    new Date(0), new Map(), Object.create(null) as unknown, Object.assign(Object.create(null) as object, { a: 3 }), { __proto__: null, a: 'x' },
+    new Date(0), new Map(), Object.create(null) as unknown, Object.assign(Object.create(null) as Record<string, unknown>, { a: 3 }), { __proto__: null, a: 'x' },
     { kind: 'one', a: 1 }, { kind: 'two' }, { text: [{ text: 'a', marks: [{ type: 'bold' }] }] }, { content: [[{ blocks: ['b'], id: 'c', rowId: 'r' }]] },
     { content: [[{ blocks: [3] }]] }, { content: [['old text']] }, { withHeadings: 'yes', content: [] }, { url: 'u' },
   ];

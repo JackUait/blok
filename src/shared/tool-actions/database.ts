@@ -1612,7 +1612,7 @@ const setRowValues: ToolActionImpl<{ rowId: string; values: Record<string, unkno
 };
 
 /** As DatabaseTool.unlinkDeletedRow: the row leaves the relations of this database that point at it, and their other sides. */
-const unlinkRow = (ctx: ToolActionContext, databaseId: string, schema: PropertyDefinition[], rowId: string): void => {
+const unlinkRow = (ctx: ToolActionContext, databaseId: string, schema: PropertyDefinition[], rowId: string, rows: readonly RowRef[]): void => {
   const values = liveValues(ctx, databaseId, rowId) ?? {};
 
   for (const property of schema) {
@@ -1627,8 +1627,11 @@ const unlinkRow = (ctx: ToolActionContext, databaseId: string, schema: PropertyD
       relationIdsOf(values[property.id]).forEach(id => writeRelated(ctx, settings.targetDatabaseId, id, synced, current => removeRelated(current, rowId)));
     }
     if (settings.targetDatabaseId === databaseId) {
-      rowsOf(ctx, databaseId)
-        .filter(other => other.id !== rowId && relationIdsOf(other.properties[property.id]).includes(rowId))
+      const holds = (values: Record<string, unknown> | undefined): boolean => relationIdsOf(values?.[property.id]).includes(rowId);
+
+      // A delete only takes links away, so `rows` may be older than the writes: what holds the link now held it then.
+      rows
+        .filter(other => other.id !== rowId && holds(other.properties) && holds(liveValues(ctx, databaseId, other.id)))
         .forEach(other => writeRelated(ctx, databaseId, other.id, property.id, current => removeRelated(current, rowId)));
     }
   }
@@ -1668,12 +1671,14 @@ const deleteRow: ToolActionImpl<{ rowId: string }, undefined, { removedIds: stri
       return { removedIds };
     }
     const pair = relationPair(state.schema, dataId, 'parentItem', 'subItems');
-    const subItems = pair === undefined ? [] : descendantsOf(target.id, rowsOf(ctx, dataId), pair.forward);
+    const relatesItself = state.schema.some(property => property.type === 'relation' && property.relation?.targetDatabaseId === dataId);
+    const rows = relatesItself ? rowsOf(ctx, dataId) : [];
+    const subItems = pair === undefined ? [] : descendantsOf(target.id, rows, pair.forward);
     const doomed = [...[...subItems].reverse(), target.id];
     const removedIds = [target.id, ...subItems].flatMap(id => subtreeOf(ctx, id));
 
     doomed.forEach((id) => {
-      unlinkRow(ctx, dataId, state.schema, id);
+      unlinkRow(ctx, dataId, state.schema, id, rows);
       ctx.remove(id, { withChildren: true });
     });
 

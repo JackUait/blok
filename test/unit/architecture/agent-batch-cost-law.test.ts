@@ -199,7 +199,7 @@ const READS_ROWS = [
  * The rest of the commands read no more with sub-items or a view's own order than without.
  */
 const READS_ROWS_WITH: Record<RowsWith, Record<string, number>> = {
-  subItems: { 'database.deleteRow': 3, 'database.duplicateRow': 1, 'database.moveRowTo': 1 },
+  subItems: { 'database.deleteRow': 1, 'database.duplicateRow': 1, 'database.moveRowTo': 1 },
   ownOrder: { 'database.addRow, next to a row': 1, 'database.duplicateRow': 1, 'database.moveRow': 1 },
 };
 

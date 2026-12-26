@@ -410,6 +410,68 @@ describe('watchBlockNeighbors: plate marks', () => {
     expect(places(slot)).toEqual([null, 'second last']);
   });
 
+  it('takes the marks off a block that moves into a table cell', async () => {
+    const { block, slot } = container();
+    const cell = document.createElement('div');
+    const moved = holder('list', 'b');
+
+    cell.setAttribute('data-blok-nested-blocks', '');
+    cell.setAttribute('data-blok-table-cell-blocks', '');
+    slot.append(holder('list', 'a'), moved);
+    root.append(block, cell);
+    stop = watchBlockNeighbors(root);
+    expect([moved.getAttribute('data-blok-place'), moved.getAttribute('data-blok-follows')]).toEqual(['second last', 'list']);
+
+    cell.append(moved);
+    await settle();
+    expect(moved.getAttributeNames().sort()).toEqual(['data-blok-component', 'data-blok-element', 'data-blok-id']);
+  });
+
+  it('takes the marks off blocks that come back inside a new table', async () => {
+    const { block, slot } = container();
+    const table = document.createElement('div');
+
+    table.innerHTML = '<div data-blok-nested-blocks data-blok-table-cell-blocks></div>';
+    slot.append(holder('paragraph', 'a'));
+    root.append(block);
+    stop = watchBlockNeighbors(root);
+
+    const [ moved ] = slot.children;
+
+    table.firstElementChild?.append(moved);
+    root.append(table);
+    await settle();
+    expect(moved.hasAttribute('data-blok-place')).toBe(false);
+  });
+
+  it('marks blocks that arrive inside a new slot of their container', async () => {
+    const { block, slot } = container();
+
+    slot.remove();
+    root.append(block);
+    stop = watchBlockNeighbors(root);
+
+    slot.append(holder('paragraph', 'a'), holder('paragraph', 'b'));
+    block.append(slot);
+    await settle();
+    expect(places(slot)).toEqual(['first', 'second last']);
+  });
+
+  // An open row's holder is in its page, so the rows left behind would get another place.
+  it('gives the rows of a database no marks, also while one of them is open', async () => {
+    const { block, slot } = container();
+
+    slot.setAttribute('data-blok-database-row-pool', '');
+    slot.append(holder('database-row', 'a'), holder('database-row', 'b'));
+    root.append(block);
+    stop = watchBlockNeighbors(root);
+    expect(places(slot)).toEqual([null, null]);
+
+    block.append(slot.children[0]);
+    await settle();
+    expect(places(slot)).toEqual([null]);
+  });
+
   it('tells which holders got another space, and not when only a plate changed', async () => {
     const changed = vi.fn();
 

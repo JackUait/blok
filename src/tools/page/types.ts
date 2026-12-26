@@ -1,4 +1,7 @@
 import type { BlockToolData, OutputBlockData, OutputData } from '../../../types';
+import type { PageRow, PageRowComment } from '../../../types/tools/page';
+
+export type { PageRow, PageRowComment };
 
 /** What `create` may answer: the id the host gave the page, or nothing to keep Blok's. */
 export type PageCreateResult = void | { pageId: string };
@@ -12,6 +15,8 @@ export interface PageCreateInit {
   title?: string;
   /** Where the page goes. Missing means the page this editor shows. */
   parentId?: string;
+  /** Set when a database row becomes this page. */
+  row?: PageRow;
 }
 
 /** A page's icon: an emoji, or an image at a URL. */
@@ -97,6 +102,8 @@ export interface PageConfig {
   databasePages?: boolean;
   /** With `databasePages`: `false` keeps board cards in their database. A drag then shows no slot on the page. */
   cardsToPages?: boolean;
+  /** `create` stores `row.comments`. Without it a row with comments is not dragged out, and "Move to" asks first. */
+  keepsRowComments?: boolean;
   /** Offers "Page" in Turn into. Needs a `create` that stores `title` and `document`. */
   turnIntoPage?: boolean;
   /** Offers "New page" in the "@" menu. Needs a `create` that stores `title` and `parentId`. */

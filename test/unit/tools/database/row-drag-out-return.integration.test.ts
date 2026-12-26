@@ -82,7 +82,7 @@ describe('a row dropped on the page, afterwards', () => {
         database: DatabaseTool,
         'database-row': DatabaseRowTool,
         'database-comment': DatabaseCommentTool,
-        page: { class: PageTool, config: { databasePages: true, createFromMention: true, search: async () => [], create } },
+        page: { class: PageTool, config: { databasePages: true, createFromMention: true, search: async () => [], keepsRowComments: true, create } },
       },
       data: { blocks: structuredClone(data) },
       ...more,

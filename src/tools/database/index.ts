@@ -162,7 +162,8 @@ import type { FileDropPlace } from './database-file-drop';
 import type { MenuConfigItem } from '../../../types/tools/menu-config';
 import { databasePageHost, movedDatabases, rowMoveHost, subtreeOf } from '../page/database-page-move';
 import { discardPage } from '../page/turn-into-page';
-import type { PageConfig } from '../page/types';
+import type { PageConfig, PageRow, PageRowComment } from '../page/types';
+import type { DatabaseCommentData } from '../../../types/tools/database-comment';
 import type { PagePicker } from '../page/page-picker';
 import { menuFrom, openMovePicker, pointerFrom, type MovePickerFrom } from './database-move-picker';
 import { createdId } from '../page/page-values';
@@ -522,6 +523,8 @@ interface RowPageContent {
   name: string;
   document: OutputData;
   body: OutputBlockData[];
+  values: Record<string, PropertyValue>;
+  comments: PageRow['comments'];
 }
 
 /** Rows each database deleted from its backend, kept past the tool so an undo can create them again. */
@@ -12255,7 +12258,7 @@ export class DatabaseTool implements BlockTool {
         },
         pageDrop: {
           measure: () => this.pageSlotFinder(),
-          refuses: (rowId) => this.rowHasComments(rowId),
+          refuses: (rowId) => databasePageHost(this.api)?.config.keepsRowComments !== true && this.rowHasComments(rowId),
           onRefused: (rowId) => this.rowNotMoved(rowId, 'comments'),
           onDrop: (rowId, slot) => { void this.dropRowOnPage({ rowId, afterId: slot.afterId }); },
         },
@@ -14567,8 +14570,9 @@ export class DatabaseTool implements BlockTool {
   /**
    * Move to a page (notion-motion.md Round 62 §1): the row becomes a plain page
    * under `pageId`, made by the host's `create` with the row's body, and leaves
-   * the database in one undo step. Its properties are dropped, as in Notion.
-   * Its comment threads stay with the removed row: a plain page has no thread UI.
+   * the database in one undo step. The host gets its properties and comments
+   * beside the body. A host that does not promise to keep the comments
+   * (`keepsRowComments`) makes the user say yes first.
    * Undo brings the row back here; the new page is left as it is.
    */
   async moveRowToPage(param: { rowId: string; pageId: string; title: string }): Promise<void> {
@@ -14581,20 +14585,17 @@ export class DatabaseTool implements BlockTool {
       return;
     }
     const host = rowMoveHost(this.api);
-    const row = this.model.getRow(rowId);
 
-    if (host === null || row === undefined || this.pageMoves.has(rowId)) return;
+    if (host === null || this.model.getRow(rowId) === undefined || this.pageMoves.has(rowId)) return;
     this.pageMoves.add(rowId);
     try {
-      const content = await this.rowPageContent(rowId);
+      if (host.config.keepsRowComments !== true && this.rowHasComments(rowId) && !await this.confirmRowMove(rowId, title)) return;
+      const made = await this.makePageOfRow(rowId, host.config, { parentId: pageId });
 
-      if (content === undefined) return;
-      const { name, document } = content;
-      const made = await Promise.resolve(host.config.create?.({ pageId: generateBlockId(), title: name, document, parentId: pageId }))
-        .then(() => true, () => false);
+      if (made === null) return;
+      const { content } = made;
+      const { name } = content;
 
-      // The save and the host were async: the row may be gone, or the database locked or closed.
-      if (!made || this.destroyed || this.readOnly || this.model.getRow(rowId) === undefined) return;
       this.inOneStep(() => this.takeRowOut(rowId, content.body));
       this.syncRowsFromBlocks();
       this.rerenderView({ keepDrawer: true });
@@ -14608,8 +14609,8 @@ export class DatabaseTool implements BlockTool {
    * A card dropped on the page around this database (USER DECISION 2026-12-25,
    * db-card-drag-out-to-page): the row becomes a page block after `afterId`
    * (first when null), made by the host's `create` with the row's body, and
-   * leaves the database in one undo step, as Notion. Its properties are dropped,
-   * as with Move to a page.
+   * leaves the database in one undo step, as Notion. The host gets its
+   * properties and comments, as with Move to a page.
    */
   async dropRowOnPage(param: { rowId: string; afterId: string | null }): Promise<void> {
     const { rowId, afterId } = param;
@@ -14618,33 +14619,19 @@ export class DatabaseTool implements BlockTool {
     const host = databasePageHost(this.api);
 
     if (host === null || host.config.cardsToPages === false || this.model.getRow(rowId) === undefined || this.pageMoves.has(rowId)) return;
-    if (this.rowHasComments(rowId)) {
+    if (host.config.keepsRowComments !== true && this.rowHasComments(rowId)) {
       this.rowNotMoved(rowId, 'comments');
 
       return;
     }
     this.pageMoves.add(rowId);
     try {
-      const content = await this.rowPageContent(rowId);
+      const slotGone = (): boolean => afterId !== null && this.api.blocks.getById(afterId) === null;
+      const made = await this.makePageOfRow(rowId, host.config, {}, slotGone);
 
-      if (content === undefined) return;
-      const minted = generateBlockId();
-      const pageId = await Promise.resolve(host.config.create?.({ pageId: minted, title: content.name, document: content.document }))
-        .then((answer) => createdId(answer) ?? minted, () => null);
+      if (made === null) return;
+      const { pageId, content } = made;
 
-      // The save and the host were async: the row or the slot's block may be gone, or the database locked or closed.
-      if (pageId === null) return;
-      const current = await this.pageCaughtUp({ rowId, pageId, config: host.config, known: content });
-      const gone = this.destroyed || this.readOnly || this.model.getRow(rowId) === undefined || (afterId !== null && this.api.blocks.getById(afterId) === null);
-      const commented = !gone && this.rowHasComments(rowId);
-      const stays = commented || !current;
-
-      if (!gone && stays) this.rowNotMoved(rowId, commented ? 'comments' : 'changed');
-      if (gone || stays) {
-        await discardPage(host.config, pageId);
-
-        return;
-      }
       this.inOneStep(() => {
         this.api.blocks.insertAt(host.name, { pageId }, { parentId: null, position: afterId === null ? 'start' : { after: afterId }, select: true });
         this.takeRowOut(rowId, content.body);
@@ -14688,6 +14675,73 @@ export class DatabaseTool implements BlockTool {
   }
 
   /**
+   * Makes the page of a row and waits until it holds what the row holds. Null
+   * when the row has to stay: the host failed, or the row changed meanwhile.
+   */
+  private async makePageOfRow(
+    rowId: string,
+    config: PageConfig,
+    init: { parentId?: string },
+    slotGone: () => boolean = () => false,
+  ): Promise<{ pageId: string; content: RowPageContent } | null> {
+    if (this.destroyed || this.readOnly) return null;
+    const hadComments = this.rowHasComments(rowId);
+    const content = await this.rowPageContent(rowId);
+
+    if (content === undefined) return null;
+    const minted = generateBlockId();
+    const row: PageRow = {
+      moveId: generateBlockId(),
+      databaseId: this.block.id,
+      rowId,
+      properties: this.model.getSchema().map((property) => ({ ...property, value: content.values[property.id] ?? null })),
+      comments: content.comments,
+    };
+    const pageId = await Promise.resolve()
+      .then(() => config.create?.({ pageId: minted, title: content.name, document: content.document, ...init, row }))
+      .then((answer) => createdId(answer) ?? minted, () => null);
+
+    if (pageId === null) return null;
+    const current = await this.pageCaughtUp({ rowId, pageId, config, known: content });
+    // The save and the host were async: the row or the slot's block may be gone, or the database locked or closed.
+    const gone = this.destroyed || this.readOnly || this.model.getRow(rowId) === undefined || slotGone();
+    const commented = !gone && !hadComments && config.keepsRowComments !== true && this.rowHasComments(rowId);
+
+    if (!gone && !commented && current) return { pageId, content };
+    await discardPage(config, pageId);
+    if (!gone) this.rowNotMoved(rowId, commented ? 'comments' : 'changed');
+
+    return null;
+  }
+
+  /** Asks before a row leaves its comments behind. */
+  private async confirmRowMove(rowId: string, target: string): Promise<boolean> {
+    const values = this.model.getRow(rowId)?.properties ?? {};
+    const hasValues = this.model.getSchema().some(({ id, type }) => {
+      const value = values[id] ?? null;
+
+      return type !== 'title' && value !== null && value !== '' && value !== false && !(Array.isArray(value) && value.length === 0);
+    });
+    const confirmed = await openDatabaseConfirm({
+      title: this.api.i18n.t('tools.database.rowMoveConfirm', { title: this.rowTitle(rowId), target }),
+      description: this.api.i18n.t(hasValues ? 'tools.database.rowMoveNoCommentsOrProperties' : 'tools.database.rowMoveNoComments'),
+      confirmLabel: this.api.i18n.t('tools.database.rowMoveAnyway'),
+      cancelLabel: this.api.i18n.t('tools.database.layoutCancel'),
+      destructive: true,
+      filled: true,
+      directionSource: this.element,
+    });
+
+    return confirmed && !this.destroyed && !this.readOnly;
+  }
+
+  private rowTitle(rowId: string): string {
+    const title = this.model.getRow(rowId)?.properties[this.titlePropertyId()];
+
+    return typeof title === 'string' && title !== '' ? title : this.api.i18n.t('tools.database.relationUntitled');
+  }
+
+  /**
    * True once the page holds what the row holds. A newer title goes to the page
    * through `rename`; anything else that changed cannot, so the row stays.
    */
@@ -14700,13 +14754,22 @@ export class DatabaseTool implements BlockTool {
     const { title: _knownTitle, ...knownRest } = known.document;
     const { title: _title, ...rest } = now.document;
 
-    if (JSON.stringify(rest) !== JSON.stringify(knownRest)) return false;
+    const same = [[rest, knownRest], [this.valuesButTitle(now), this.valuesButTitle(known)], [now.comments, known.comments]]
+      .every(([one, other]) => JSON.stringify(one) === JSON.stringify(other));
+
+    if (!same) return false;
     if (now.name === known.name) return true;
     if (config.rename === undefined) return false;
     const renamed = await Promise.resolve(config.rename(pageId, now.name)).then(() => true, () => false);
 
     // More may have been typed while the host renamed the page.
     return renamed && this.pageCaughtUp({ ...param, known: now });
+  }
+
+  private valuesButTitle(content: RowPageContent): Array<[string, PropertyValue]> {
+    const titleId = this.titlePropertyId();
+
+    return Object.entries(content.values).filter(([id]) => id !== titleId).sort(([a], [b]) => a.localeCompare(b));
   }
 
   /** A comment on the row, open or resolved, here or in the host's own store. */
@@ -14721,17 +14784,13 @@ export class DatabaseTool implements BlockTool {
 
   /** The row stayed though it was dropped on the page: the host can say why, and a screen reader does. */
   private rowNotMoved(rowId: string, reason: DatabaseRowNotMovedPayload['reason']): void {
-    const title = this.model.getRow(rowId)?.properties[this.titlePropertyId()];
-
     this.api.events.emit('database:rowNotMoved', { databaseId: this.block.id, rowId, reason });
     if (reason === 'comments') {
-      announce(this.api.i18n.t('tools.database.rowNotMovedComments', {
-        title: typeof title === 'string' && title !== '' ? title : this.api.i18n.t('tools.database.relationUntitled'),
-      }));
+      announce(this.api.i18n.t('tools.database.rowNotMovedComments', { title: this.rowTitle(rowId) }));
     }
   }
 
-  /** The page a row becomes: its title, icon, cover and body, without its properties or comment threads. */
+  /** The page a row becomes: its title, icon, cover and body, with its property values and comment threads beside it. */
   private async rowPageContent(rowId: string): Promise<RowPageContent | undefined> {
     const row = this.model.getRow(rowId);
     const [root, ...rest] = subtreeOf((await this.api.saver.save()).blocks, rowId);
@@ -14762,7 +14821,17 @@ export class DatabaseTool implements BlockTool {
       blocks: body,
     };
 
-    return { name, document, body };
+    const threads = (parent: string): PageRowComment[] => rest
+      .filter((block) => block.type === 'database-comment' && block.parent === parent)
+      .map((block) => ({ id: block.id ?? '', data: block.data as DatabaseCommentData }));
+
+    return {
+      name,
+      document,
+      body,
+      values: { ...row.properties },
+      comments: threads(rowId).map((thread) => ({ ...thread, replies: threads(thread.id) })),
+    };
   }
 
   /** Removes a row that became a page. Call inside one undo step. */

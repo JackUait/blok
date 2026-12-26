@@ -305,7 +305,7 @@ const getLifecycle = (): ReturnType<typeof deriveLifecycle> => {
 };
 
 describe('current English catalog lifecycle coverage', () => {
-  it('rebuilds a disjoint 2294 + 146 + 635 + 12 closure for all 3087 keys', () => {
+  it('rebuilds a disjoint 2298 + 146 + 635 + 12 closure for all 3091 keys', () => {
     const { lifecycle } = getLifecycle();
     const counts = Object.fromEntries(
       ([
@@ -319,7 +319,7 @@ describe('current English catalog lifecycle coverage', () => {
       ])
     );
 
-    expect(lifecycle.size).toBe(3087);
+    expect(lifecycle.size).toBe(3091);
     expect(counts).toEqual({
       // tools.callout.editIcon moved finite-dynamic -> executable-literal when
       // the callout emoji button stopped being named by the emoji glyph and
@@ -617,7 +617,7 @@ describe('current English catalog lifecycle coverage', () => {
       // +5: the math block calls its four tools.math.* keys and toolbox.preview.math by literal.
       // +1: the table freeze divider's hint (tools.database.tableFreezeDragHint), by literal.
       // +1: the files box's "Download all" row (tools.database.filesDownloadAll), by literal.
-      'executable-literal': 2294,
+      'executable-literal': 2298,
       // +10: the tabs block calls its 9 tools.tabs.* keys and toolbox.preview.tabs by literal.
       // toolNames.page moved here from finite-dynamic when the page-reference picker called it directly.
       // -5: tools.video.back/on/off/speedDecrease/speedIncrease left i18nLabel

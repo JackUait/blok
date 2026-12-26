@@ -79,6 +79,8 @@ const PAGES = [
 const host = (overrides: Partial<PageConfig> = {}): PageConfig & { create: ReturnType<typeof vi.fn> } => ({
   databasePages: true,
   createFromMention: true,
+  // Row r1 has a comment: without this promise Move to asks first (row-page-comments).
+  keepsRowComments: true,
   search: vi.fn(async (query: string) => PAGES.filter((page) => page.title.toLowerCase().includes(query.toLowerCase()))),
   create: vi.fn(async (_init: PageCreateInit) => undefined),
   ...overrides,
@@ -213,7 +215,7 @@ describe('row menu › Move to a page', () => {
 
     expect(init.parentId).toBe('p-a');
     expect(init.title).toBe('Alpha');
-    // Notion drops every property; the comment thread is not page content.
+    // Properties and comments go beside the page's content, not into it (row-page-comments).
     expect(init.document).toEqual({ title: 'Alpha', icon: { type: 'emoji', value: '🍎' }, blocks: [body] });
     expect(document.querySelector('[data-blok-database-move-picker]')).toBeNull();
     expect(await rowIds()).toEqual(['r2']);

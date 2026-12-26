@@ -2,6 +2,8 @@ import { ConversionConfig, SanitizerConfig } from '../configs';
 import { BlockTool, BlockToolConstructorOptions } from './block-tool';
 import { BlockToolData } from './block-tool-data';
 import { OutputBlockData, OutputData } from '../data-formats/output-data';
+import { PropertyDefinition, PropertyValue } from './database';
+import { DatabaseCommentData } from './database-comment';
 import { ToolboxConfig, ToolboxConfigEntry } from './tool-settings';
 
 /** What `create` may answer: the id the host gave the page, or nothing to keep Blok's. */
@@ -139,6 +141,39 @@ export interface PageCreateInit {
   title?: string;
   /** The page to put it under. Missing means the page this editor shows. */
   parentId?: string;
+  /** Set when a database row becomes this page. */
+  row?: PageRow;
+}
+
+/** One comment of a row, as Blok saves it. */
+export interface PageRowComment {
+  id: string;
+  data: DatabaseCommentData;
+}
+
+/**
+ * What a database row held beside its title and body, when it becomes a page.
+ *
+ * It comes from the user's browser. Check on your server that this user may
+ * read the row and write the page. Take a comment's author and dates from your
+ * own copy of the row, never from here: they can be forged.
+ */
+export interface PageRow {
+  /**
+   * One key for one move. Blok calls `create` once for each move. If you send
+   * your request again after a lost connection, use this key so that it makes
+   * no second page and no second set of comments.
+   */
+  moveId: string;
+  databaseId: string;
+  rowId: string;
+  /** Every property of the database, in its order, with the row's stored value, or `null`. A computed one has no stored value. */
+  properties: Array<PropertyDefinition & { value: PropertyValue }>;
+  /**
+   * The comment threads in the document, open and resolved. Comments that your
+   * own `comments` hook keeps are not here: move them by `databaseId` and `rowId`.
+   */
+  comments: Array<PageRowComment & { replies: PageRowComment[] }>;
 }
 
 /**
@@ -163,16 +198,19 @@ export interface PageConfig {
    * database in one undo step. A finger has to rest clearly outside the
    * database first. `cardsToPages: false` turns only this off.
    *
-   * A row with comments stays, and so does one whose content changed before
-   * `create` answered; `discard` then gets the page. Listen to
-   * `database:rowNotMoved` to tell the user why. When only the title changed,
+   * A row with comments stays, unless `keepsRowComments` is on. So does one
+   * that changed before `create` answered; `discard` then gets the page.
+   * Listen to `database:rowNotMoved` to tell the user why. When only the title changed,
    * `rename` gets the newer one.
    *
    * With `createFromMention` and `search` too, a database row menu's "Move to"
    * also lists the pages `search` finds. Picking one sends the row's body to
-   * `create` (with `title`, `document` and `parentId`: the picked page) as a
-   * plain page, without the row's properties, and removes the row as one undo
-   * step here. Undo leaves the new page as it is.
+   * `create` (with `title`, `document` and `parentId`: the picked page) and,
+   * once that succeeded, removes the row as one undo step here. Undo leaves
+   * the new page as it is.
+   *
+   * Both ways give `create` the row's properties and comments as `row`. The
+   * page shows none of them by itself, so store what you want to keep.
    */
   databasePages?: boolean;
   /**
@@ -181,6 +219,15 @@ export interface PageConfig {
    * `databasePages`.
    */
   cardsToPages?: boolean;
+  /**
+   * A promise that `create` stores `row.comments` with the page, and moves the
+   * comments your own `comments` hook keeps for the row. Default false. When it
+   * cannot keep them once, `create` must throw: the row then stays.
+   *
+   * Without it, a row with comments cannot be dragged onto the page, and
+   * "Move to" asks the user first.
+   */
+  keepsRowComments?: boolean;
   /**
    * Offers "Page" in Turn into, on one block with text. Default false. Turn it
    * on only when `create` stores `title` and `document`.

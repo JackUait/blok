@@ -90,3 +90,27 @@ describe('placeholder.set(undefined)', () => {
     expect(hints()).not.toEqual([DEFAULT_HINT]);
   }, TIMEOUT);
 });
+
+describe('placeholder.set(false)', () => {
+  afterEach(() => {
+    editors.splice(0).forEach((editor) => editor.destroy());
+    document.body.innerHTML = '';
+  });
+
+  it('clears the hint in old blocks and new ones', async () => {
+    const { editor, hints } = await open({ placeholder: 'Write here' });
+
+    editor.placeholder.set(false);
+    editor.blocks.insert('paragraph', { text: '' });
+
+    expect(hints()).toEqual(['', '']);
+  }, TIMEOUT);
+
+  it('is not what `placeholder: false` in the config means: that keeps the default hint', async () => {
+    const { editor, hints } = await open({ placeholder: false });
+
+    editor.blocks.insert('paragraph', { text: '' });
+
+    expect(hints()).toEqual([DEFAULT_HINT, DEFAULT_HINT]);
+  }, TIMEOUT);
+});

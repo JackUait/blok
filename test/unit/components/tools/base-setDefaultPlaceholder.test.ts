@@ -37,9 +37,15 @@ describe('BaseToolAdapter.setDefaultPlaceholder', () => {
     expect(adapter.settings.placeholder).toBe('New');
   });
 
-  it('drops the placeholder from settings when set to false', () => {
+  it('gives new blocks an empty placeholder when set to false', () => {
     const adapter = makeAdapter('Old');
     adapter.setDefaultPlaceholder(false);
+    expect(adapter.settings.placeholder).toBe('');
+  });
+
+  it('drops the placeholder from settings when set to undefined', () => {
+    const adapter = makeAdapter('Old');
+    adapter.setDefaultPlaceholder(undefined);
     expect('placeholder' in adapter.settings).toBe(false);
   });
 });

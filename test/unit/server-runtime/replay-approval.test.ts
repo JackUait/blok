@@ -155,4 +155,24 @@ describe('the approval of a live undo or redo', () => {
     expect(undone).not.toHaveProperty('kept');
     expect(await call('mcpRead', { documentKey: `not ${name}`, view: {} })).toEqual({ documentNotKept: true });
   });
+
+  it('refuses a step that brings back a block no document may hold, as the whole document does', async () => {
+    const deep = Array.from({ length: 60 }).reduce<unknown>(value => ({ a: value }), 'end');
+    const after = [...FEW, { ...paragraph('deep', 'x'), data: { text: [{ text: 'x' }], deep } }];
+    const batch = { commands: [{ name: 'history.undo', args: {} }] };
+
+    await call('agentKeepDocument', { documentKey: 'flat', document: { blocks: FEW } });
+    const undone = await call('agentExecute', { documentKey: 'flat', nextDocumentKey: 'too deep', revision, batch, replay: changeBetween(FEW, after) });
+
+    expect(undone).toMatchObject({ result: { ok: false, error: { code: 'INVALID_ARGS' } }, writes: true, save: false });
+    expect(undone).not.toHaveProperty('kept');
+  });
+
+  it('says that the call writes', async () => {
+    const batch = { commands: [{ name: 'history.undo', args: {} }] };
+
+    await call('agentKeepDocument', { documentKey: 'writes', document: { blocks: FEW } });
+    expect(await call('agentExecute', { documentKey: 'writes', revision, batch, replay: changeBetween(FEW, FEW.slice(1)) }))
+      .toMatchObject({ result: { ok: true }, writes: true });
+  });
 });

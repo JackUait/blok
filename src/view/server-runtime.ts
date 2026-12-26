@@ -1125,17 +1125,6 @@ const agentExecuteResult = async (inputJson: string): Promise<string> => {
     if (question !== undefined) {
       return JSON.stringify({ ask: { key: approvalKey(question), ...approvalQuestion(question, approval?.clientName ?? '') } });
     }
-    // The room replays the step itself, and then finds the document it leaves under the next key.
-    if (replay !== undefined) {
-      const { documentKey: madeFrom, nextDocumentKey: nextKey } = input;
-      const kept = ran.ok && replay.exact && typeof nextKey === 'string' && typeof madeFrom === 'string';
-
-      if (kept) {
-        keepDocument(nextKey, { ...held, document: replay.document, hostHasText: false, madeFrom });
-      }
-
-      return JSON.stringify({ result: ran, unchanged: true, edits: [], ...(kept && { kept }) });
-    }
     const hostUpload = uploads?.next();
 
     // Stopped in a prepare step, before anything was written: the host runs the call and sends the batch again.
@@ -1155,6 +1144,17 @@ const agentExecuteResult = async (inputJson: string): Promise<string> => {
         result, ...untouched, edits: [], ...('history' in input && { history: input.history }),
         ...(writes !== undefined && { writes, save: false }),
       });
+    }
+    // The room replays the step itself, and then finds the document it leaves under the next key.
+    if (replay !== undefined) {
+      const { documentKey: madeFrom, nextDocumentKey: nextKey } = input;
+      const kept = result.ok && replay.exact && typeof nextKey === 'string' && typeof madeFrom === 'string';
+
+      if (kept) {
+        keepDocument(nextKey, { ...held, document: replay.document, hostHasText: false, madeFrom });
+      }
+
+      return JSON.stringify({ result, unchanged: true, edits: [], writes, ...(kept && { kept }) });
     }
     // As src/mcp/stored-session.ts: a failed, reading or unchanged batch saves nothing.
     const save = writes === true && result.ok && session.contentRevision() !== before;

@@ -313,7 +313,7 @@ test.describe('annotation (Hint) inline tool', () => {
     expect(await openCards.count()).toBe(1);
 
     await page.mouse.move(5, 5);
-    await expect(card).not.toHaveAttribute('data-state', 'open');
+    await expect(openCards).toHaveCount(0);
 
     await hover();
     await page.mouse.move(x, phrase.y - 40);
@@ -401,6 +401,7 @@ test.describe('annotation (Hint) inline tool', () => {
 
     const hint = page.locator(HINT_SELECTOR);
     const card = page.getByTestId('annotation-card');
+    const openCards = page.locator('[data-blok-testid="annotation-card"][data-state="open"]');
     const stem = page.getByTestId('annotation-card-stem');
 
     await hint.click();
@@ -446,7 +447,7 @@ test.describe('annotation (Hint) inline tool', () => {
     expect(underline).toEqual({ style: 'solid', offset: '2px', rest: '2px' });
 
     await page.keyboard.press('Escape');
-    await expect(card).not.toHaveAttribute('data-state', 'open');
+    await expect(openCards).toHaveCount(0);
     expect(await page.evaluate(() => CSS.highlights.has('blok-annotation-open'))).toBe(false);
   });
 

@@ -6211,6 +6211,12 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   transition: background-color 0.02s ease-in;
 }
 
+@media (hover: none) {
+  [data-blok-database-confirm-action] {
+    height: var(--blok-touch-target);
+  }
+}
+
 [data-blok-database-confirm-action]:hover {
   background-color: var(--blok-fill-row-hover-overlay);
 }

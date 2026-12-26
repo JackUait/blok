@@ -495,6 +495,24 @@ describe('BlockSelectionKeys.dispatch: one action table for keys on a block sele
       expect(h.modules.BlockSelection.navigateTo).toHaveBeenLastCalledWith(h.blocks[1]);
     });
 
+    it.each([
+      { place: 'the block handle', attribute: 'data-blok-settings-toggler', keeps: false },
+      { place: 'a control that is not a handle', attribute: 'data-blok-other', keeps: true },
+    ])('Escape with focus on $place leaves it there: $keeps', ({ attribute, keeps }) => {
+      const h = harness([ block('p1') ]);
+      const control = document.createElement('span');
+
+      control.setAttribute(attribute, '');
+      control.tabIndex = -1;
+      h.modules.UI.nodes.wrapper.appendChild(control);
+      control.focus();
+      h.select('p1');
+      h.keys.dispatch(key({ key: 'Escape' }));
+
+      expect(h.blocks[0].selected).toBe(false);
+      expect(document.activeElement === control).toBe(keeps);
+    });
+
     it('with the pivot gone, Up selects the last top-level block and Down the first (K13)', () => {
       const h = harness([ block('p1'), block('p2'), block('kid', { parentId: 'p2' }), block('p3') ]);
 

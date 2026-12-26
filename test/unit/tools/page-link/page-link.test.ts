@@ -252,6 +252,12 @@ describe('PageLink', () => {
       expect(await arrowOf({ title: 'Roadmap', icon: { type: 'image', url: 'https://example.com/i.png' } })).not.toBeNull();
     });
 
+    it('loads an image icon only near the screen', async () => {
+      const arrow = await arrowOf({ title: 'Roadmap', icon: { type: 'image', url: 'https://example.com/i.png' } });
+
+      expect(arrow?.closest('a')?.querySelector('img')?.getAttribute('loading')).toBe('lazy');
+    });
+
     it('lays it on the bare sheet of an empty page', async () => {
       const link = new PageLink(options({ pageId: 'p1' }, { resolve: () => ({ title: 'Roadmap', empty: true }) }));
       const root = link.render();

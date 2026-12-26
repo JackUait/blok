@@ -288,7 +288,7 @@ export function manageBlok(
    */
   const followOption = <K extends ResettableOption>(
     name: K,
-    send: (editor: Blok, value: NonNullable<UseBlokConfig[K]>) => void
+    send: (editor: Blok, value: NonNullable<UseBlokConfig[K]> | (typeof CORE_DEFAULTS)[K]) => void
   ): void => {
     const option = $derived(read(name));
 
@@ -313,19 +313,7 @@ export function manageBlok(
   followOption('theme', (ed, mode) => ed.theme.set(mode));
   followOption('contrast', (ed, mode) => ed.contrast.set(mode));
   followOption('width', (ed, mode) => ed.width.set(mode));
-
-  const placeholder = $derived(read('placeholder'));
-
-  $effect(() => {
-    const ed = readySession()?.blok;
-    const text = placeholder;
-
-    // `false` clears the placeholder. Core cannot bring its default hint back,
-    // so a placeholder that is taken away keeps its last text.
-    if (ed !== undefined && text !== undefined) {
-      untrack(() => ed.placeholder.set(text));
-    }
-  });
+  followOption('placeholder', (ed, text) => ed.placeholder.set(text));
 
   const autofocus = $derived(read('autofocus'));
 

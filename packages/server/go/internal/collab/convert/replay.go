@@ -53,6 +53,11 @@ func StepReplay(ctx context.Context, baseline [][]byte, records iter.Seq2[operat
 	if err := visit(nil, doc); err != nil {
 		return err
 	}
+	return StepRecords(ctx, doc, records, visit)
+}
+
+// StepRecords goes on with a doc that StepReplay left.
+func StepRecords(ctx context.Context, doc *yjs.Doc, records iter.Seq2[operation.Record, error], visit func(*operation.Record, *yjs.Doc) error) error {
 	for record, err := range records {
 		if err != nil {
 			return err

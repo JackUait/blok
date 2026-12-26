@@ -29,7 +29,7 @@ const SIGNED_KEYS = ['createdBy', 'createdWith', 'lastEditedBy', 'lastEditedWith
 
 // A block moved into an anonymous answer drops the ids it was made with, as DocumentStore.applyPlacement does.
 const unsignTree = (snap: DocSnapshot, id: string, seen = new Set<string>()): void => {
-  const block = seen.has(id) ? undefined : snap.get(id);
+  const block = seen.has(id) ? undefined : snap.edit(id);
 
   if (block === undefined) {
     return;
@@ -122,7 +122,7 @@ const removeBlock = (snap: DocSnapshot, edit: Extract<Edit, { op: 'remove' }>, s
   [...block.content].reduce<string | null>((after, child) => {
     snap.unlink(child);
     snap.link(child, parentId, after);
-    stampOn(snap, snap.get(child), stamp);
+    stampOn(snap, snap.edit(child), stamp);
 
     return child;
   }, previous);
@@ -130,7 +130,7 @@ const removeBlock = (snap: DocSnapshot, edit: Extract<Edit, { op: 'remove' }>, s
 };
 
 const setData = (snap: DocSnapshot, edit: Extract<Edit, { op: 'setData' }>, stamp: EditStamp | null): void => {
-  const block = snap.get(edit.id);
+  const block = snap.edit(edit.id);
 
   if (block === undefined) {
     return;
@@ -151,7 +151,7 @@ const setData = (snap: DocSnapshot, edit: Extract<Edit, { op: 'setData' }>, stam
 };
 
 const setRichText = (snap: DocSnapshot, edit: Extract<Edit, { op: 'setRichText' }>, stamp: EditStamp | null): void => {
-  const block = snap.get(edit.id);
+  const block = snap.edit(edit.id);
 
   if (block !== undefined) {
     Object.defineProperty(block.data, edit.field, {
@@ -165,7 +165,7 @@ const setRichText = (snap: DocSnapshot, edit: Extract<Edit, { op: 'setRichText' 
 };
 
 const setTunes = (snap: DocSnapshot, edit: Extract<Edit, { op: 'setTunes' }>, stamp: EditStamp | null): void => {
-  const block = snap.get(edit.id);
+  const block = snap.edit(edit.id);
 
   if (block === undefined) {
     return;
@@ -189,7 +189,7 @@ const setTunes = (snap: DocSnapshot, edit: Extract<Edit, { op: 'setTunes' }>, st
 };
 
 const replaceType = (snap: DocSnapshot, edit: Extract<Edit, { op: 'replaceType' }>, stamp: EditStamp | null): void => {
-  const block = snap.get(edit.id);
+  const block = snap.edit(edit.id);
 
   if (block !== undefined) {
     block.type = edit.type;
@@ -230,7 +230,7 @@ export const applyEdits = (snap: DocSnapshot, edits: readonly Edit[], stamp: Edi
         snap.unlink(edit.id);
         snap.link(edit.id, edit.parentId, edit.afterId);
         unsignIfAnonymous(snap, edit.id);
-        stampOn(snap, snap.get(edit.id), stamp);
+        stampOn(snap, snap.edit(edit.id), stamp);
         break;
       case 'setData':
         setData(snap, edit, stamp);

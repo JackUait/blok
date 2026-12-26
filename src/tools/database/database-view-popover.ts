@@ -145,7 +145,8 @@ export class DatabaseViewPopover {
       trigger: anchor,
       // motion-addview.json: Notion's card starts 4px under the "+".
       offset: aside ? 0 : 4,
-      ...(aside ? { placeLeftOfAnchor: true, asideSide: placement === 'aside-left' ? 'left' as const : 'right' as const, viewportMargin: ASIDE_WINDOW_MARGIN } : {}),
+      // The list it opens beside may still be scaling in.
+      ...(aside ? { followTrigger: true, placeLeftOfAnchor: true, asideSide: placement === 'aside-left' ? 'left' as const : 'right' as const, viewportMargin: ASIDE_WINDOW_MARGIN } : {}),
       ...(placement === 'aside-over' ? { asideStayMargin: ASIDE_OVER_WINDOW_MARGIN } : {}),
       width: `${ADD_VIEW_MENU_WIDTH}px`,
       // A keyboard user lands on the first tile.

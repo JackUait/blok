@@ -327,9 +327,9 @@ export abstract class BaseToolAdapter<
   /**
    * Update the editor-level default placeholder. Used by the reactive
    * `editor.placeholder` API so blocks created AFTER the change use the new value.
-   * @param value - new default placeholder, or false to disable it
+   * @param value - new default placeholder, false to disable it, undefined for the tool's own
    */
-  public setDefaultPlaceholder(value: string | false): void {
+  public setDefaultPlaceholder(value: string | false | undefined): void {
     this.defaultPlaceholder = value;
   }
 

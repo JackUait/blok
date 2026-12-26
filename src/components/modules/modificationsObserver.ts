@@ -1,7 +1,10 @@
 import type { BlockId, OutputData } from '../../../types';
 import type { BlockMutationEvent, BlockMutationType } from '../../../types/events/block';
+import { BlockAddedMutationType } from '../../../types/events/block/BlockAdded';
+import { BlockChangedMutationType } from '../../../types/events/block/BlockChanged';
 import type { ModuleConfig } from '../../types-internal/module-config';
 import { Module } from '../__module';
+import type { Block } from '../block';
 import { modificationsObserverBatchTimeout } from '../constants';
 import { BlockChanged, FakeCursorAboutToBeToggled, FakeCursorHaveBeenSet, RedactorDomChanged } from '../events';
 import { isFunction } from '../utils';
@@ -13,6 +16,13 @@ import type { TabRole } from './tabSync';
  * We use map of block mutations to filter only unique events
  */
 type UniqueBlockMutationKey = `block:${BlockId}:event:${BlockMutationType}`;
+
+const OBSERVED: MutationObserverInit = {
+  childList: true,
+  subtree: true,
+  characterData: true,
+  attributes: true,
+};
 
 /**
  * Single entry point for Block mutation events
@@ -39,6 +49,24 @@ export class ModificationsObserver extends Module {
    * the outermost `enable()` may re-arm the observer.
    */
   private suspendDepth = 0;
+
+  /**
+   * Blocks a person touched while a render waits to be ready. Null outside that
+   * time. Only these are watched then: a block that redraws itself while the
+   * page opens must not be written.
+   */
+  private touchedBlocks: Set<Block> | null = null;
+
+  /** Ids of the blocks above the touched ones: a container answers for its children. */
+  private readonly aboveTouched = new Set<BlockId>();
+
+  /** Whether a person did anything since {@link awaitTouches}. */
+  private personActed = false;
+
+  /** Whether the document changed after a person acted and before the observer was on. */
+  private editedWhileAwaiting = false;
+
+  private stopWatchingDocument: (() => void) | null = null;
 
   /**
    * Blocks wrapper mutation observer instance
@@ -368,7 +396,7 @@ export class ModificationsObserver extends Module {
    */
   public markPageEdited(): void {
     if (
-      this.disabled ||
+      (this.disabled && !this.personActed) ||
       this.Blok.ReadOnly.isEnabled ||
       (!isFunction(this.config.onChange) && !isFunction(this.config.onSave))
     ) {
@@ -378,7 +406,7 @@ export class ModificationsObserver extends Module {
       this.pendingSave = true;
       this.syncUnloadGuard();
     }
-    if (this.batchingTimeout === null) {
+    if (!this.disabled && this.batchingTimeout === null) {
       this.openBatchWindow({ led: false });
     }
   }
@@ -393,6 +421,135 @@ export class ModificationsObserver extends Module {
   }
 
   /**
+   * The drawn blocks can be edited from now on, but the observer stays off until
+   * {@link enable}. Watches what a person touches until then.
+   */
+  public awaitTouches(): void {
+    if (this.disabled) {
+      this.endTouches();
+      this.touchedBlocks = new Set();
+    }
+  }
+
+  /** Whether {@link noteTouch} still has something to do. */
+  public get awaitsTouches(): boolean {
+    return this.touchedBlocks !== null;
+  }
+
+  /** For TabSync: it starts after such an edit and must not replace it with another tab's document. */
+  public get wasEditedBeforeReady(): boolean {
+    return this.editedWhileAwaiting;
+  }
+
+  /**
+   * A person's event is on its way to `target`. Must run before the change it makes.
+   * @param target - the event's target
+   * @param options - what is known about the event
+   * @param options.changed - the text has changed already, so watching comes too late for it
+   */
+  public noteTouch(target: Node, { changed = false }: { changed?: boolean } = {}): void {
+    const { BlockManager, BlockSelection, ReadOnly, YjsManager } = this.Blok;
+
+    if (this.touchedBlocks === null || ReadOnly.isEnabled) {
+      return;
+    }
+
+    this.personActed = true;
+    this.stopWatchingDocument ??= YjsManager.onDocUpdate(() => {
+      this.editedWhileAwaiting = true;
+    });
+
+    const selection = window.getSelection();
+    const own = BlockManager.getBlockByChildNode(target);
+    const wasWatched = own === undefined || this.touchedBlocks.has(own);
+
+    // A menu outside the blocks acts on the current or the selected ones.
+    const acted = own === undefined ? [BlockManager.currentBlock, ...BlockSelection.selectedBlocks] : [ own ];
+    const ends = [selection?.anchorNode, selection?.focusNode].map((node) => node ? BlockManager.getBlockByChildNode(node) : undefined);
+
+    [...acted, ...ends].forEach((block) => this.watchTouched(block));
+
+    if (changed && !wasWatched) {
+      own?.dispatchChange();
+    }
+  }
+
+  private watchTouched(block: Block | undefined): void {
+    if (block === undefined || this.touchedBlocks === null || this.touchedBlocks.has(block)) {
+      return;
+    }
+
+    // First, or the marks it writes would look like an edit.
+    block.finishSetup();
+    this.touchedBlocks.add(block);
+    this.blocksAbove(block).forEach(({ id }) => this.aboveTouched.add(id));
+    this.mutationObserver.observe(block.holder, OBSERVED);
+  }
+
+  /** Forgets the touched blocks. What the observer has not delivered yet goes out first. */
+  private endTouches(): void {
+    if (this.touchedBlocks !== null && this.touchedBlocks.size > 0) {
+      const records = this.mutationObserver.takeRecords();
+
+      if (records.length > 0) {
+        this.redactorChanged(records);
+      }
+      this.mutationObserver.disconnect();
+    }
+
+    this.touchedBlocks = null;
+    this.aboveTouched.clear();
+    this.personActed = false;
+    this.stopWatchingDocument?.();
+    this.stopWatchingDocument = null;
+  }
+
+  /**
+   * Whether a change made while the observer is off is a person's, so the host
+   * must hear of it once the observer is on.
+   * @param event - the block event
+   */
+  private isPersonsEdit(event: BlockMutationEvent): boolean {
+    if (!this.personActed || event.detail.origin !== 'local') {
+      return false;
+    }
+
+    const block = this.Blok.BlockManager.getBlockById(event.detail.target.id);
+
+    // A new block (Enter, paste) may still get its content.
+    if (event.type === BlockAddedMutationType) {
+      this.watchTouched(block);
+    }
+
+    if (event.type !== BlockChangedMutationType) {
+      return true;
+    }
+
+    if (block === undefined || block.isDerivedChange) {
+      return false;
+    }
+
+    return this.aboveTouched.has(block.id) || [block, ...this.blocksAbove(block)].some((near) => this.touchedBlocks?.has(near));
+  }
+
+  private blocksAbove(block: Block): Set<Block> {
+    const above = new Set<Block>();
+    const step = { parentId: block.parentId };
+
+    while (step.parentId !== null) {
+      const parent = this.Blok.BlockManager.getBlockById(step.parentId);
+
+      if (parent === undefined || above.has(parent)) {
+        break;
+      }
+      above.add(parent);
+      step.parentId = parent.parentId;
+    }
+
+    return above;
+  }
+
+  /**
    * Releases one suspension, re-arming onChange/onSave only once the last one is
    * gone — see {@link suspendDepth}.
    */
@@ -400,18 +557,15 @@ export class ModificationsObserver extends Module {
     this.suspendDepth = Math.max(0, this.suspendDepth - 1);
 
     if (this.suspendDepth > 0) {
+      // The inner disable() disconnected them.
+      this.touchedBlocks?.forEach((block) => this.mutationObserver.observe(block.holder, OBSERVED));
+
       return;
     }
 
-    this.mutationObserver.observe(
-      this.Blok.UI.nodes.redactor,
-      {
-        childList: true,
-        subtree: true,
-        characterData: true,
-        attributes: true,
-      }
-    );
+    // Before `disabled` goes off: its changes wait for the window opened below.
+    this.endTouches();
+    this.mutationObserver.observe(this.Blok.UI.nodes.redactor, OBSERVED);
     this.disabled = false;
 
     /**
@@ -420,7 +574,7 @@ export class ModificationsObserver extends Module {
      * Without a fresh window it waits for the user's NEXT edit — and when none
      * comes, the host never receives it at all.
      */
-    if (this.pendingSave && this.batchingTimeout === null) {
+    if ((this.pendingSave || this.batchingOnChangeQueue.size > 0) && this.batchingTimeout === null) {
       this.openBatchWindow();
     }
   }
@@ -480,7 +634,7 @@ export class ModificationsObserver extends Module {
    */
   private particularBlockChanged(event: BlockMutationEvent): void {
     if (
-      this.disabled ||
+      (this.disabled && !this.isPersonsEdit(event)) ||
       this.Blok.ReadOnly.isEnabled ||
       (!isFunction(this.config.onChange) && !isFunction(this.config.onSave))
     ) {
@@ -501,6 +655,11 @@ export class ModificationsObserver extends Module {
     if (this.tabRole !== 'follower' || (this.keepsLocalEdits && event.detail.origin === 'local')) {
       this.pendingSave = true;
       this.syncUnloadGuard();
+    }
+
+    // enable() opens the window for it.
+    if (this.disabled) {
+      return;
     }
 
     /**
@@ -856,6 +1015,9 @@ export class ModificationsObserver extends Module {
 
     this.disabled = true;
     this.destroyed = true;
+    this.touchedBlocks = null;
+    this.stopWatchingDocument?.();
+    this.stopWatchingDocument = null;
     this.mutationObserver.disconnect();
 
     this.batchingOnChangeQueue.clear();

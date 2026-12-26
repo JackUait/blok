@@ -4,6 +4,7 @@ import type { I18n } from '../../../types';
 import type { DatabaseRow, OpenPagesIn, PropertyDefinition, PropertyValue, SelectOption } from './types';
 import type { DatabaseViewRenderer } from './database-view-renderer';
 import { filesOf, isImageFile, readPropertyValue } from './property-values';
+import { createLazyImage } from '../../components/utils/near-viewport';
 import { safeImageSrc } from '../../components/utils/sanitize-url';
 import { createGroupPill, renderCellValue } from './cells';
 import { checkboxGroupName } from './database-group-checkbox';
@@ -973,13 +974,11 @@ const showImageThumbnails = (cell: HTMLElement, value: PropertyValue | undefined
     const src = isImageFile(file) ? safeImageSrc(file.url) : null;
 
     if (chip !== null && src !== null) {
-      const img = document.createElement('img');
+      const img = createLazyImage(src);
 
       img.setAttribute('data-blok-database-list-file-thumb', '');
       img.alt = file.name;
-      img.loading = 'lazy';
       img.draggable = false;
-      img.src = src;
       chip.replaceWith(img);
     }
   }

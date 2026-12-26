@@ -84,6 +84,7 @@ export class Core {
           void TabSync?.start({
             loadedFromPersistence: this.loadedFromPersistence,
             isEmpty: BlockManager.blocks.every((block) => block.isEmpty),
+            ...(ModificationsObserver.wasEditedBeforeReady && { edited: true }),
           });
           ModificationsObserver.enable();
 

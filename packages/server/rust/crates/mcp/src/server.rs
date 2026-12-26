@@ -5,7 +5,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use blok_blokagent::Executor;
-use serde_json::value::RawValue;
 use serde_json::{Map, Value, json};
 
 use crate::authorize::{Authorize, Webhook};
@@ -14,6 +13,7 @@ use crate::document_source::{CustomSource, DocumentCaller, document_caller};
 use crate::errors::{Fault, HostError};
 use crate::handle_store::{Acquired, HandleLease, HandleRecord, HandleStore, StoreError};
 use crate::handles::Handles;
+use crate::held_document::{self, HeldDocument, HeldKeys};
 use crate::live::{Live, TicketRequest};
 use crate::options::{AgentActorFn, Hooks};
 use crate::outbound::Outbound;
@@ -77,8 +77,7 @@ pub struct Surface {
 /// A stored handle's document, kept between calls as Node keeps its agent.
 pub struct Stored {
     write: bool,
-    document: String,
-    history: String,
+    held: Arc<HeldDocument>,
     version: Option<String>,
     /// A save failed and the reload did too: reload before the next call.
     stale: bool,
@@ -91,7 +90,7 @@ pub struct Stored {
 impl Stored {
     /// A handle a shared store kept, rebuilt for its opener: the record
     /// carries the document, so nothing is loaded.
-    fn from_record(record: &HandleRecord) -> Stored {
+    fn from_record(record: &HandleRecord, keys: &HeldKeys) -> Stored {
         let text = |key: &str| {
             record
                 .actor
@@ -101,8 +100,7 @@ impl Stored {
         };
         Stored {
             write: record.write,
-            document: record.document.get().to_owned(),
-            history: record.history.get().to_owned(),
+            held: Arc::new(keys.restore(record.document.get(), record.history.get())),
             version: record.version.clone(),
             stale: record.stale,
             opener: Arc::new(DocumentCaller {
@@ -123,8 +121,8 @@ impl Stored {
     /// What changes between calls; a record is saved only when it did.
     fn state(&self) -> (&str, &str, Option<&str>, bool) {
         (
-            &self.document,
-            &self.history,
+            self.held.document(),
+            self.held.history(),
             self.version.as_deref(),
             self.stale,
         )
@@ -166,6 +164,8 @@ pub struct Mcp {
     live: Option<Live>,
     live_shared: Option<Arc<LiveShared>>,
     rooms: Option<Rooms>,
+    /// The kept documents of handles in `store`.
+    held_keys: HeldKeys,
 }
 
 const DEFAULT_IDLE_MS: u64 = 600_000;
@@ -719,6 +719,7 @@ impl Mcp {
             live_shared,
             live,
             rooms: rooms.map(|executor| Rooms::new(executor, &flags)),
+            held_keys: HeldKeys::default(),
             flags,
         })
     }
@@ -1314,8 +1315,7 @@ impl Mcp {
             let loaded = source.load(page_id, Some(opener)).await?;
             let mut stored = Stored {
                 write: true,
-                document: loaded.document,
-                history: "{}".to_owned(),
+                held: Arc::new(HeldDocument::new(&loaded.document, "{}")),
                 version: loaded.version,
                 stale: false,
                 opener: Arc::new(opener.clone()),
@@ -1443,6 +1443,7 @@ impl Mcp {
             serde_json::value::RawValue::from_string(text.to_owned())
                 .map_err(|err| Fault::Internal(format!("a handle record: {err}")))
         };
+        self.held_keys.remember(&stored.held);
         Ok(HandleRecord {
             v: 1,
             contract_revision: self
@@ -1459,8 +1460,8 @@ impl Mcp {
             write: stored.write,
             version: stored.version.clone(),
             stale: stored.stale,
-            document: raw(&stored.document)?,
-            history: raw(&stored.history)?,
+            document: raw(stored.held.document())?,
+            history: raw(stored.held.history())?,
         })
     }
 
@@ -1531,7 +1532,7 @@ impl Mcp {
                 )
                 .into());
             }
-            let mut stored = Stored::from_record(record);
+            let mut stored = Stored::from_record(record, &self.held_keys);
             let outcome = self
                 .on_stored(
                     caller,
@@ -1711,13 +1712,20 @@ impl Mcp {
     }
 
     fn session_input(&self, mode: &str, write: bool, document: &str, actor: &Value) -> Obj {
+        self.input_without_document(mode, write, actor)
+            .raw("document", document)
+    }
+
+    fn input_without_document(&self, mode: &str, write: bool, actor: &Value) -> Obj {
         let mut mcp = self.flags.clone();
         mcp["mode"] = Value::String(mode.to_owned());
         mcp["write"] = Value::Bool(write);
-        Obj::new()
-            .val("mcp", &mcp)
-            .raw("document", document)
-            .val("actor", actor)
+        Obj::new().val("mcp", &mcp).val("actor", actor)
+    }
+
+    /// The input of a call on a stored handle; `HeldDocument::call` adds the document.
+    fn stored_input(&self, stored: &Stored, actor: &Value) -> Obj {
+        self.input_without_document("stored", stored.write, actor)
     }
 
     async fn open(
@@ -1828,8 +1836,7 @@ impl Mcp {
         let loaded = source.load(document_id, Some(&opener)).await?;
         let stored = Stored {
             write,
-            document: loaded.document,
-            history: "{}".to_owned(),
+            held: Arc::new(HeldDocument::new(&loaded.document, "{}")),
             version: loaded.version,
             stale: false,
             opener: Arc::new(opener),
@@ -1838,16 +1845,8 @@ impl Mcp {
         let view = match step.get("view") {
             None => None,
             Some(view) => {
-                let raw = self
-                    .bundle
-                    .call_raw(
-                        "mcpRead",
-                        &self
-                            .session_input("stored", write, &stored.document, &actor)
-                            .val("view", view)
-                            .finish(),
-                    )
-                    .await?;
+                let input = self.stored_input(&stored, &actor).val("view", view);
+                let raw = stored.held.call(&self.bundle, "mcpRead", input).await?;
                 let answer = answer_of(&raw)?;
                 if answer.is_error {
                     return Ok(answer);
@@ -1869,6 +1868,7 @@ impl Mcp {
             "contractRevision": self.surface.stored_revision,
             "exists": !loaded.missing,
         });
+        let held = stored.held.clone();
         let handle = self
             .add_stored(&caller.principal, document_id, stored)
             .await?;
@@ -1886,6 +1886,13 @@ impl Mcp {
             .bundle
             .call_raw("mcpOpenAnswer", &input.finish())
             .await?;
+        // Not for a shared handle: another process may serve it.
+        if self.store.is_none() {
+            let mut mcp = self.flags.clone();
+            mcp["mode"] = json!("stored");
+            mcp["write"] = json!(write);
+            held.prepare(self.bundle.clone(), mcp);
+        }
         answer_of(&raw)
     }
 
@@ -1949,6 +1956,7 @@ impl Mcp {
         {
             session["unavailableCommands"] = self.surface.live_unavailable.clone();
         }
+        let preparing = room.preparing();
         let handle = self
             .add_live(&caller.principal, document_id, Session::Remote(room))
             .await?;
@@ -1962,12 +1970,12 @@ impl Mcp {
         if let Some(view) = &view {
             input = input.raw("view", view);
         }
-        answer_of(
-            &self
-                .bundle
-                .call_raw("mcpOpenAnswer", &input.finish())
-                .await?,
-        )
+        let raw = self
+            .bundle
+            .call_raw("mcpOpenAnswer", &input.finish())
+            .await?;
+        preparing.start();
+        answer_of(&raw)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -2304,10 +2312,9 @@ impl Mcp {
             .as_ref()
             .ok_or_else(|| Fault::Internal("a stored handle without a source".to_owned()))?;
         let loaded = source.load(document_id, Some(&*stored.opener)).await?;
-        stored.document = loaded.document;
+        stored.held = Arc::new(HeldDocument::new(&loaded.document, "{}"));
         stored.version = loaded.version;
         // A reload starts a fresh agent in Node: its undo steps are gone.
-        stored.history = "{}".to_owned();
         stored.stale = false;
         Ok(())
     }
@@ -2381,20 +2388,18 @@ impl Mcp {
                     self.reload(document_id, stored).await?;
                 }
                 let input = self
-                    .session_input("stored", stored.write, &stored.document, actor)
-                    .val("view", call.get("view").unwrap_or(&json!({})))
-                    .finish();
+                    .stored_input(stored, actor)
+                    .val("view", call.get("view").unwrap_or(&json!({})));
                 Ok(Outcome::Answer(answer_of(
-                    &self.bundle.call_raw("mcpRead", &input).await?,
+                    &stored.held.call(&self.bundle, "mcpRead", input).await?,
                 )?))
             }
             Some("blok_describe") => {
                 let input = self
-                    .session_input("stored", stored.write, &stored.document, actor)
-                    .val("query", call.get("query").unwrap_or(&json!({})))
-                    .finish();
+                    .stored_input(stored, actor)
+                    .val("query", call.get("query").unwrap_or(&json!({})));
                 Ok(Outcome::Answer(answer_of(
-                    &self.bundle.call_raw("mcpDescribe", &input).await?,
+                    &stored.held.call(&self.bundle, "mcpDescribe", input).await?,
                 )?))
             }
             _ => {
@@ -2440,11 +2445,14 @@ impl Mcp {
         // A read-only handle or a malformed batch is refused before any page.
         if self.creates_pages() && stored.write && is_batch_envelope(batch) {
             let counting = self
-                .session_input("stored", stored.write, &stored.document, actor)
+                .stored_input(stored, actor)
                 .val("batch", batch)
-                .val("approval", &asking)
-                .finish();
-            let counted = self.bundle.call("agentPagesNeeded", &counting).await?;
+                .val("approval", &asking);
+            let counted = stored
+                .held
+                .call(&self.bundle, "agentPagesNeeded", counting)
+                .await?
+                .to_value();
             let opener = stored.opener.clone();
             work = self
                 .host_work(
@@ -2458,11 +2466,11 @@ impl Mcp {
                 )
                 .await?;
         }
+        let next_key = held_document::new_key();
         let mut input = self
-            .session_input("stored", stored.write, &stored.document, actor)
-            .raw("history", &stored.history)
+            .stored_input(stored, actor)
             .val("batch", batch)
-            .str("documentText", source.document_text_form())
+            .str("nextDocumentKey", &next_key)
             .val("approval", &asking);
         if let Some(failure) = &work.create_failure {
             input = input.val("createPageFailure", failure);
@@ -2482,11 +2490,11 @@ impl Mcp {
             if let Some(uploads) = &self.uploads {
                 call = call.val("uploads", &uploads.input(&answers));
             }
-            let out = match self.bundle.call_raw("agentExecute", &call.finish()).await {
+            let out = match stored.held.call(&self.bundle, "agentExecute", call).await {
                 Ok(out) => out,
                 Err(err) => {
                     return Err(self
-                        .orphaned(&work.created, Some(&stored.document), err.into())
+                        .orphaned(&work.created, Some(stored.held.document()), err.into())
                         .await);
                 }
             };
@@ -2509,14 +2517,14 @@ impl Mcp {
         let Some(mut result) = out.text("result").map(str::to_owned) else {
             let fault = Fault::Internal("agentExecute gave no result".to_owned());
             return Err(self
-                .orphaned(&work.created, Some(&stored.document), fault)
+                .orphaned(&work.created, Some(stored.held.document()), fault)
                 .await);
         };
         if self.page_creator.is_some()
             && !work.created.is_empty()
             && let Some(reported) = crate::create_page::report_orphaned(
                 &result,
-                &stored.document,
+                stored.held.document(),
                 &work.created,
                 work.cancelled,
             )
@@ -2525,31 +2533,25 @@ impl Mcp {
         }
         // Memory takes a batch to save only once the source has it, so a
         // failed save leaves no edit and no undo step behind.
-        let next_document = out.take("document");
-        let next_history = out.take("history");
-        let keep = |stored: &mut Stored,
-                    next_doc: Option<Box<RawValue>>,
-                    next_hist: Option<Box<RawValue>>| {
-            if let Some(document) = next_doc {
-                stored.document = document.get().to_owned();
-            }
-            if let Some(history) = next_hist {
-                stored.history = history.get().to_owned();
+        let next = match stored.held.after(&mut out, next_key) {
+            Ok(next) => next,
+            Err(err) => {
+                return Err(self
+                    .orphaned(&work.created, Some(stored.held.document()), err.into())
+                    .await);
             }
         };
         let mut answer = Obj::new().raw("result", &result);
         let mut refused = false;
         if out.value("save") == Some(Value::Bool(true)) {
-            let Some(text) = out
-                .take("documentText")
-                .and_then(|raw| serde_json::from_str::<String>(raw.get()).ok())
-            else {
+            let Some(next) = next else {
                 stored.stale = true;
-                let fault = Fault::Internal("agentExecute gave no documentText".to_owned());
+                let fault = Fault::Internal("agentExecute gave no document to save".to_owned());
                 return Err(self
-                    .orphaned(&work.created, Some(&stored.document), fault)
+                    .orphaned(&work.created, Some(stored.held.document()), fault)
                     .await);
             };
+            let text = next.text_for(source.document_text_form());
             drop(out);
             // As Node: the answer is built before the save, so nothing that can
             // fail follows it, and a failed answer saved nothing a retry repeats.
@@ -2571,15 +2573,10 @@ impl Mcp {
                 Err(fault) => {
                     stored.stale = true;
                     return Err(self
-                        .orphaned(&work.created, Some(&stored.document), fault)
+                        .orphaned(&work.created, Some(stored.held.document()), fault)
                         .await);
                 }
             };
-            // Drop old document and history before awaiting host I/O; both success and failure replace them.
-            stored.document.clear();
-            stored.document.shrink_to_fit();
-            stored.history.clear();
-            stored.history.shrink_to_fit();
             match source
                 .save(
                     document_id,
@@ -2590,7 +2587,7 @@ impl Mcp {
                 .await
             {
                 Ok(version) => {
-                    keep(stored, next_document, next_history);
+                    stored.held = Arc::new(next);
                     let saved =
                         serde_json::to_string(&version).unwrap_or_else(|_| "null".to_owned());
                     stored.version = version;
@@ -2615,8 +2612,8 @@ impl Mcp {
                     }
                 }
             }
-        } else {
-            keep(stored, next_document, next_history);
+        } else if let Some(next) = next {
+            stored.held = Arc::new(next);
         }
         if let Some(delivery) = unconfirmed_delivery(work.unconfirmed, &result, None) {
             answer = answer.val("delivery", &delivery);
@@ -2631,7 +2628,7 @@ impl Mcp {
             Ok(built) => Ok(Outcome::Answer(built)),
             Err(fault) if refused => Err(fault),
             Err(fault) => Err(self
-                .orphaned(&work.created, Some(&stored.document), fault)
+                .orphaned(&work.created, Some(stored.held.document()), fault)
                 .await),
         }
     }
@@ -2645,7 +2642,7 @@ pub(crate) mod tests {
         stored_write_with(bundle, json!({})).await
     }
 
-    async fn stored_write_with(
+    pub(crate) async fn stored_write_with(
         bundle: Arc<Bundle>,
         extra: Value,
     ) -> (Mcp, std::path::PathBuf, String) {
@@ -2679,7 +2676,7 @@ pub(crate) mod tests {
         (mcp, dir, handle)
     }
 
-    async fn execute(mcp: &Mcp, name: &str, args: Value) -> Result<Answer, String> {
+    pub(crate) async fn execute(mcp: &Mcp, name: &str, args: Value) -> Result<Answer, String> {
         let caller = Caller {
             principal: "alice".to_owned(),
             client_name: None,
@@ -2767,7 +2764,7 @@ pub(crate) mod tests {
             .await
             .unwrap();
         assert!(!first.is_error, "{}", first.structured);
-        *bundle.drop_member.lock().unwrap() = Some(("agentExecute", "documentText"));
+        *bundle.drop_member.lock().unwrap() = Some(("agentExecute", "document"));
         let _ = execute(&mcp, "blok_execute", set_title(&handle)).await;
         *bundle.drop_member.lock().unwrap() = None;
         let file = || std::fs::read_to_string(dir.join("doc.json")).unwrap();
@@ -2895,7 +2892,7 @@ pub(crate) mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn a_save_text_that_is_missing_after_its_pages_reports_them() {
         let (error, pages) = pages_then_failure(|bundle| {
-            *bundle.drop_member.lock().unwrap() = Some(("agentExecute", "documentText"));
+            *bundle.drop_member.lock().unwrap() = Some(("agentExecute", "document"));
         })
         .await;
         assert_eq!(pages.len(), 2, "{pages:?}");

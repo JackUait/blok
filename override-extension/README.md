@@ -43,7 +43,7 @@ run once:
 ## Limits (by design, see the design doc)
 
 - Apps bundling blok **below the seam version** are unreachable until they bump once.
-- react/vue/svelte/angular adapter code is NOT overridden. Only core entries are.
+- react/vue/svelte/solid/angular adapter code is NOT overridden. Only core entries are.
 - The swap lands on a page load, not in a booted editor. The registry is read at
   module evaluation. Nothing asks you to reload: the extension reloads armed
   pages itself, on arming, on disarming and on every rebuild. A page whose blok

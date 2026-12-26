@@ -11,6 +11,7 @@ import type { PopoverMenuOptions } from '../../../../src/tools/table/table-row-c
 import type { API } from '../../../../types';
 import type { I18n } from '../../../../types/api';
 import type { MenuConfig } from '../../../../types/tools';
+import '../../helpers/editor-color-picker';
 
 const translations: Record<string, string> = {
   'toolNames.marker': 'Color',

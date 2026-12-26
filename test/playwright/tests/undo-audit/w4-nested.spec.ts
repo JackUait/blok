@@ -14,6 +14,7 @@ import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 import { openFixtureToggles } from '../helpers/toggle-open';
 import { blocksAsHtml } from '../helpers/saved-as-html';
+import { SOLID_BOUND_APPS } from '../helpers/solid-undo-app';
 import { SVELTE_BIND_APP } from '../helpers/svelte-undo-app';
 
 const HOLDER_ID = 'blok';
@@ -550,9 +551,9 @@ createApp(App).mount('#root');
 const adapterPage = (app: string): string => `<!DOCTYPE html><html><head><meta charset="utf-8"><script type="importmap">${IMPORT_MAP}</script></head>
 <body><div id="root"></div><script type="module">${app}</script></body></html>`;
 
-const APPS = { react: REACT_APP, vue: VUE_APP, svelte: SVELTE_BIND_APP };
+const APPS = { react: REACT_APP, vue: VUE_APP, svelte: SVELTE_BIND_APP, ...SOLID_BOUND_APPS };
 // The mode in which the host writes each save back into `data`.
-const BOUND_MODE = { react: 'none', vue: 'vmodel', svelte: 'bind' };
+const BOUND_MODE = { react: 'none', vue: 'vmodel', svelte: 'bind', solid: 'bound', solid1: 'bound' };
 
 const openAdapter = async (page: Page, kind: keyof typeof APPS, mode = 'none'): Promise<void> => {
   const url = `http://localhost:4444/test/playwright/fixtures/__w4n-${kind}.html`;
@@ -650,6 +651,21 @@ isolatedTest.describe('framework adapters', () => {
     await expect(page.getByTestId('rc-value')).toHaveText('0');
   });
 
+  // Same as W4N-4, through the onSave and data props of the Solid adapter.
+  for (const kind of ['solid', 'solid1'] as const) {
+    isolatedTest(`W4N-4e: undo of a ${kind} block change reaches onSave`, async ({ page }) => {
+      await openAdapter(page, kind, 'bound');
+      await page.getByTestId('rc-inc').click();
+      await gap(page, SAVE_SETTLE);
+      expect(await lastEmitted(page, 'rc')).toEqual({ count: 1 });
+      await editable(page, 'p2').click();
+      await undo(page);
+      await gap(page, SAVE_SETTLE);
+      expect(await lastEmitted(page, 'rc')).toEqual({ count: 0 });
+      await expect(page.getByTestId('rc-value')).toHaveText('0');
+    });
+  }
+
   // Open/close is personal state: it never reaches saved data, and undo does not reopen it.
   isolatedTest('control: a vanilla toggle collapse never saves isOpen, and undo does not reopen it', async ({ page }) => {
     await page.goto('http://localhost:4444/test/playwright/fixtures/test.html');
@@ -692,7 +708,7 @@ isolatedTest.describe('framework adapters', () => {
   });
 
   // Vue v-model and Svelte bind:data are covered by W4N-5.
-  for (const [kind, mode] of [['react', 'none'], ['react', 'onSave'], ['react', 'onChange'], ['vue', 'none'], ['svelte', 'none'], ['svelte', 'bind']] as const) {
+  for (const [kind, mode] of [['react', 'none'], ['react', 'onSave'], ['react', 'onChange'], ['vue', 'none'], ['svelte', 'none'], ['svelte', 'bind'], ['solid', 'none'], ['solid', 'bound'], ['solid1', 'none'], ['solid1', 'bound']] as const) {
     isolatedTest(`works: ${kind} ${mode}: typing undo/redo with the host echoing data back`, async ({ page }) => {
       await openAdapter(page, kind, mode);
       const original = await page.locator('[data-blok-id="p1"]').innerText();
@@ -711,7 +727,7 @@ isolatedTest.describe('framework adapters', () => {
     });
   }
 
-  for (const kind of ['react', 'vue', 'svelte'] as const) {
+  for (const kind of ['react', 'vue', 'svelte', 'solid', 'solid1'] as const) {
     isolatedTest(`works: ${kind} block commit undo/redo updates the rendered block`, async ({ page }) => {
       await openAdapter(page, kind, BOUND_MODE[kind]);
       await page.getByTestId('rc-inc').click();
@@ -751,7 +767,7 @@ isolatedTest.describe('framework adapters', () => {
     module: { yjsManager: { getBlockById: (b: string) => { get: (k: string) => { get: (k: string) => { toString: () => string } | undefined } | undefined } | undefined } };
   }).module.yjsManager.getBlockById(i)?.get('data')?.get('text')?.toString(), id);
 
-  const spaceThenLetterUndoRedo = async (page: Page, kind: 'vue' | 'svelte', mode: string): Promise<void> => {
+  const spaceThenLetterUndoRedo = async (page: Page, kind: 'vue' | 'svelte' | 'solid' | 'solid1', mode: string): Promise<void> => {
     await openAdapter(page, kind, mode);
     await typeAtEnd(page, 'p1', ' ');
     await gap(page);
@@ -780,6 +796,16 @@ isolatedTest.describe('framework adapters', () => {
     expect((await save(page))[0].data).toEqual({ text: 'Hello from Svelte x' });
     expect(await page.evaluate(() => window.__w4n?.renders)).toBe(0);
   });
+
+  for (const kind of ['solid', 'solid1'] as const) {
+    isolatedTest(`W4N-5c: redo in a ${kind} editor that echoes data puts the letter back where it was typed`, async ({ page }) => {
+      await spaceThenLetterUndoRedo(page, kind, 'bound');
+
+      expect(await docText(page, 'p1')).toBe('Hello from Solid x');
+      expect((await save(page))[0].data).toEqual({ text: 'Hello from Solid x' });
+      expect(await page.evaluate(() => window.__w4n?.renders)).toBe(0);
+    });
+  }
 
   isolatedTest('control: the same redo in a Vue editor without v-model puts the letter back', async ({ page }) => {
     await spaceThenLetterUndoRedo(page, 'vue', 'none');

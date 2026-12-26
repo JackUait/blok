@@ -56,6 +56,8 @@ class PageTakeover {
   private header: HTMLElement | null = null;
   private hash: string | null = null;
   private pushed = false;
+  /** The length of the history when `suspend` kept this takeover's entry without its hash; null without one. */
+  private kept: number | null = null;
 
   constructor(private readonly wrapper: HTMLElement, private readonly marks: TakeoverMarks) {}
 
@@ -63,7 +65,8 @@ class PageTakeover {
     return this.marked.length > 0;
   }
 
-  public enter(id: string): void {
+  /** `resized`: only the window's width changed the form, so the page is named in the entry that is there. */
+  public enter(id: string, { resized = false } = {}): void {
     this.unmark();
     const editor = this.wrapper.closest<HTMLElement>('[data-blok-editor]');
 
@@ -99,8 +102,36 @@ class PageTakeover {
 
     if (this.hash === hash) return;
     this.hash = hash;
-    this.pushed = window.location.hash !== hash;
-    if (this.pushed) history.pushState(history.state, '', `${urlWithout()}${hash}`);
+    const named = window.location.hash === hash;
+    const kept = this.tookBack();
+
+    this.pushed = kept || (!named && !resized);
+    if (named) return;
+    if (kept || resized) {
+      history.replaceState(history.state, '', `${urlWithout()}${hash}`);
+    } else {
+      history.pushState(history.state, '', `${urlWithout()}${hash}`);
+    }
+  }
+
+  /** The window's width took the form away, not the user: the entry stays, so one Back still closes the page. */
+  public suspend(): void {
+    this.unmark();
+    const hash = this.hash;
+
+    this.hash = null;
+    if (hash === null || window.location.hash !== hash) return;
+    history.replaceState(history.state, '', urlWithout());
+    if (this.pushed) this.kept = history.length;
+  }
+
+  /** On a popstate: whether it took the kept entry. An entry the host added since makes the history its own. */
+  public tookBack(): boolean {
+    const kept = this.kept;
+
+    this.kept = null;
+
+    return kept !== null && kept === history.length;
   }
 
   public leave(): void {
@@ -108,6 +139,11 @@ class PageTakeover {
     const hash = this.hash;
 
     this.hash = null;
+    if (this.tookBack()) {
+      history.back();
+
+      return;
+    }
     // The user went back (or elsewhere) already: the entry is not ours to drop.
     if (hash === null || window.location.hash !== hash) return;
     if (this.pushed) {
@@ -121,6 +157,7 @@ class PageTakeover {
   public release(): void {
     this.unmark();
     this.hash = null;
+    this.kept = null;
   }
 
   private unmark(): void {

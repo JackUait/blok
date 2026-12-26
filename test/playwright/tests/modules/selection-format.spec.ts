@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import type { Blok, OutputData } from '../../../../types';
 import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
+import { modKey } from '../helpers/mod-key';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 import { blocksAsHtml } from '../helpers/saved-as-html';
 
@@ -387,6 +388,129 @@ test.describe('modules/selection-format: format shortcuts act on every selected 
       await settle(page);
       expect(await shapes(page)).toEqual(before);
       await expect(page.locator(SELECTED)).toHaveCount(2);
+    });
+  });
+
+  test.describe('a key with no text to act on stays free for the page', () => {
+    const LINK_INPUT = '[data-blok-link-tool-input-opened="true"]';
+    const TEXTS = [
+      { type: 'paragraph', data: { text: 'One' } },
+      { type: 'paragraph', data: { text: 'Two' } },
+    ];
+
+    /** Presses Cmd or Ctrl with a key and tells whether Blok took it from the page. */
+    const isTaken = async (page: Page, key: string): Promise<boolean> => {
+      await page.evaluate(() => {
+        document.documentElement.removeAttribute('data-key-taken');
+        window.addEventListener('keydown', function onKey(event) {
+          if (['Meta', 'Control', 'Shift'].includes(event.key)) {
+            return;
+          }
+          window.removeEventListener('keydown', onKey);
+          document.documentElement.setAttribute('data-key-taken', String(event.defaultPrevented));
+        });
+      });
+      await page.keyboard.press(`${await modKey(page)}+${key}`);
+
+      return await page.evaluate(() => document.documentElement.getAttribute('data-key-taken')) === 'true';
+    };
+
+    test('Cmd+K with whole blocks selected', async ({ page }) => {
+      await createBlok(page, TEXTS);
+      const before = await shapes(page);
+
+      await selectFirst(page, 2);
+
+      expect(await isTaken(page, 'k')).toBe(false);
+      await settle(page);
+      await expect(page.locator(LINK_INPUT)).toHaveCount(0);
+      await expect(page.locator(SELECTED)).toHaveCount(2);
+      expect(await shapes(page)).toEqual(before);
+    });
+
+    test('a mark key when a selected block has no text', async ({ page }) => {
+      await createBlok(page, [TEXTS[0], { type: 'divider', data: {} }]);
+      const before = await shapes(page);
+
+      await selectFirst(page, 2);
+
+      expect(await isTaken(page, 'e')).toBe(false);
+      await settle(page);
+      expect(await shapes(page)).toEqual(before);
+    });
+
+    test('Cmd+K after the selected block was deleted', async ({ page }) => {
+      await createBlok(page, TEXTS);
+      await selectFirst(page, 1);
+      await page.keyboard.press('Backspace');
+      await expect(page.locator(SELECTED)).toHaveCount(0);
+      expect(await page.evaluate(() => window.getSelection()?.rangeCount)).toBe(0);
+
+      expect(await isTaken(page, 'k')).toBe(false);
+      await expect(page.locator(LINK_INPUT)).toHaveCount(0);
+    });
+
+    test('Cmd+K in a field of the page, after a click in the text', async ({ page }) => {
+      await createBlok(page, TEXTS);
+      await page.evaluate(() => {
+        const field = document.createElement('input');
+
+        field.setAttribute('aria-label', 'Outside');
+        document.getElementById('blok')?.after(field);
+      });
+      await page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`).first().click();
+      await page.getByLabel('Outside').click();
+
+      expect(await isTaken(page, 'k')).toBe(false);
+      await expect(page.locator(LINK_INPUT)).toHaveCount(0);
+    });
+
+    for (const key of ['k', 'Shift+h']) {
+      test(`Cmd+${key} at a plain caret, where its tool cannot act`, async ({ page }) => {
+        await createBlok(page, TEXTS);
+        const before = await shapes(page);
+
+        await page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`).first().click();
+
+        expect(await isTaken(page, key)).toBe(false);
+        await settle(page);
+        await expect(page.locator(LINK_INPUT)).toHaveCount(0);
+        expect(await shapes(page)).toEqual(before);
+      });
+    }
+
+    test('Cmd+K at a caret inside a link, which its tool cannot open there', async ({ page }) => {
+      await createBlok(page, [{ type: 'paragraph', data: { text: '<a href="https://inside.example">inside</a>' } }]);
+      await page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`).first().click();
+      await page.keyboard.press('Home');
+      await page.keyboard.press('ArrowRight');
+
+      expect(await isTaken(page, 'k')).toBe(false);
+      await expect(page.locator(LINK_INPUT)).toHaveCount(0);
+    });
+
+    for (const [key, tag] of [['u', 'u'], ['e', 'code']]) {
+      test(`Cmd+${key} at a plain caret still marks the next letters`, async ({ page }) => {
+        await createBlok(page, TEXTS);
+        const text = page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`).first();
+
+        await text.click();
+        await page.keyboard.press('End');
+
+        expect(await isTaken(page, key)).toBe(true);
+        await page.keyboard.type('x');
+        expect(await text.innerHTML()).toMatch(new RegExp(`<${tag}[^>]*>[^<]*x`));
+      });
+    }
+
+    test('Cmd+K on selected text still opens the link menu', async ({ page }) => {
+      await createBlok(page, TEXTS);
+      await page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]`).first().click();
+      await page.keyboard.press('Shift+Home');
+      await expect(page.getByTestId('inline-toolbar')).toBeVisible();
+
+      expect(await isTaken(page, 'k')).toBe(true);
+      await expect(page.locator(LINK_INPUT)).toBeVisible();
     });
   });
 

@@ -747,12 +747,40 @@ describe('runBatch contract', () => {
       },
     }) });
     const applier = memoryApplier();
+
+    // A new snapshot per call, so the batch is planned a second time.
+    applier.snapshot = () => applier.current.clone();
     const result = await run({ commands: [
       { name: 'block.insert', args: { type: 'paragraph' } },
     ] }, applier, { ctx, signal: stopped.signal });
 
     expect(result).toMatchObject({ ok: false, error: { code: 'CANCELLED' } });
     expect(sanitized).toBe(2);
+    expect(applier.applied).toBe(0);
+    expect(applier.current.toOutput()).toEqual(doc);
+  });
+
+  it('cancels a batch that is planned once when the cancel comes before the write', async () => {
+    const stopped = new AbortController();
+    let sanitized = 0;
+    const ctx = context({ ports: stubPorts({
+      sanitizeBlockData: (_type, data) => {
+        sanitized++;
+
+        return data;
+      },
+    }) });
+    const applier = memoryApplier({ settle: () => {
+      stopped.abort();
+
+      return Promise.resolve();
+    } });
+    const result = await run({ commands: [
+      { name: 'block.insert', args: { type: 'paragraph' } },
+    ] }, applier, { ctx, signal: stopped.signal });
+
+    expect(result).toMatchObject({ ok: false, error: { code: 'CANCELLED' } });
+    expect(sanitized).toBe(1);
     expect(applier.applied).toBe(0);
     expect(applier.current.toOutput()).toEqual(doc);
   });

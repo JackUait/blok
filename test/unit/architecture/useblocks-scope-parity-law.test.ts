@@ -31,6 +31,7 @@ describe('useBlocks subtree scope — adapter parity', () => {
     ['packages/react/src/useBlocks.ts', 'UseBlocksOptions'],
     ['packages/vue/src/useBlocks.ts', 'UseBlocksOptions'],
     ['packages/svelte/src/useBlocks.svelte.ts', 'UseBlocksOptions'],
+    ['packages/solid/src/useBlocks.ts', 'UseBlocksOptions'],
     ['packages/angular/src/useBlocks.ts', 'InjectBlocksOptions'],
   ])('%s takes a scope option and applies it through the shared filter', (path, optionsType) => {
     const source = read(path);
@@ -45,6 +46,7 @@ describe('useBlocks subtree scope — adapter parity', () => {
     ['packages/react/types/index.d.ts', 'useBlocks'],
     ['packages/vue/types/index.d.ts', 'useBlocks'],
     ['packages/svelte/types/index.d.ts', 'useBlocks'],
+    ['packages/solid/types/common.d.ts', 'useBlocks'],
   ])('%s publishes the scope option on %s', (path, fnName) => {
     const declaration = read(path);
     const signature = new RegExp(`declare function ${fnName}\\([^;]*;`).exec(declaration)?.[0] ?? '';

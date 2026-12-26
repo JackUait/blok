@@ -13,6 +13,7 @@ import type { BlockOrigin, BlockToolData, PasteEvent, OutputBlockData } from '..
 import type { BlockTuneData } from '../../../../types/block-tunes/block-tune-data';
 import type { Block } from '../../block';
 import { logLabeled } from '../../utils';
+import { indexIn } from '../../utils/block-structure';
 import { resolveRuntimeEnv, validateHierarchy, validateTreeOrder } from '../../utils/hierarchy-invariant';
 import type { TreePlacement } from '../../utils/tree-order';
 import { BlockInsertion, type PasteOptions } from './block-insertion';
@@ -246,7 +247,7 @@ export class BlockOperations implements OperationsContext {
       return this.currentIndexHint;
     }
 
-    const index = blocks.indexOf(current);
+    const index = indexIn(blocks, current);
     // Replace paths swap in a new Block object with the same id; follow it.
     const found = index >= 0 ? current : this.repository.getBlockById(current.id);
 
@@ -258,7 +259,7 @@ export class BlockOperations implements OperationsContext {
     }
 
     this.current = found;
-    this.currentIndexHint = found === current ? index : blocks.indexOf(found);
+    this.currentIndexHint = found === current ? index : indexIn(blocks, found);
 
     return this.currentIndexHint;
   }

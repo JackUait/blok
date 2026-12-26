@@ -1480,7 +1480,7 @@ const normalizeInlineMarkupFragment = (fragment: HtmlParentNode): void => {
  * rendering and exhausting the runtime's memory budget.
  * @param html - fragment markup
  */
-const needsSanitizing = (html: string): boolean => /[<>&\r\u0000\u00A0]/.test(html);
+export const needsSanitizing = (html: string): boolean => /[<>&\r\u0000\u00A0]/.test(html);
 
 /**
  * The <div> every fragment is parsed in, to match the DOM pipeline (the DOM cleaner

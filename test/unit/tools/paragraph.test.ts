@@ -3,6 +3,7 @@ import { Paragraph, type ParagraphConfig, type ParagraphData } from '../../../sr
 import type { API, BlockToolConstructorOptions, PasteEvent } from '../../../types';
 import { PLACEHOLDER_FOCUS_ONLY_CLASSES } from '../../../src/components/utils/placeholder';
 import { sanitizeBlocks } from '../../../src/components/utils/sanitizer';
+import '../helpers/editor-color-picker';
 
 const createMockAPI = (): API => ({
   styles: {
@@ -844,5 +845,33 @@ describe('Paragraph Tool - Custom Configurations', () => {
       expect(paragraph.save(element).backgroundColor).toBe('blue');
       expect(block.dispatchChange).toHaveBeenCalled();
     });
+  });
+});
+
+describe('Paragraph Tool - pictures inside the text', () => {
+  const TEXT = 'Before <b>bold</b> <img src="https://example.com/a.png" alt="A"> &amp; after<img alt="B" src="https://example.com/b.png">';
+
+  it('loads them only near the screen', () => {
+    const element = new Paragraph(createParagraphOptions({ text: TEXT })).render();
+    const images = Array.from(element.querySelectorAll('img'));
+
+    expect(images.map((image) => image.getAttribute('loading'))).toEqual(['lazy', 'lazy']);
+  });
+
+  it('never parses them in the page, where they would start at once', () => {
+    const live = vi.spyOn(HTMLDivElement.prototype, 'innerHTML', 'set');
+
+    new Paragraph(createParagraphOptions({ text: TEXT })).render();
+    const parsedIn = live.mock.contexts.filter((element, at) => live.mock.calls[at][0] === TEXT)
+      .map((element) => (element as HTMLElement).ownerDocument);
+
+    live.mockRestore();
+    expect(parsedIn).not.toContain(document);
+  });
+
+  it('saves the text as it was, without the loading mark', () => {
+    const paragraph = new Paragraph(createParagraphOptions({ text: TEXT }));
+
+    expect(paragraph.save(paragraph.render()).text).toBe(TEXT);
   });
 });

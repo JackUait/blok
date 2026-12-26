@@ -13,7 +13,7 @@ import { LOCAL_ORIGIN_TAGS, type AwarenessChange, type BlockPlacement, type Loca
 // The narrow module, not the utils barrel: the collab fixture generator
 // bundles this file for node.
 import { logLabeled } from '../../utils/logger';
-import { equals } from '../../utils/object';
+import { equalityKey, equals } from '../../utils/object';
 import { appendAll } from '../../../shared/large-arrays';
 
 /**
@@ -138,6 +138,13 @@ export class DocumentStore {
    * which swaps the whole document. Nothing else may reassign it.
    */
   private ydoc: Y.Doc = new Y.Doc();
+
+  /**
+   * True while the document holds only a part of the page. The rest counts as
+   * deleted in it, so its state deletes the rest wherever it is applied: it must
+   * not be sent or kept. Today's join brings the whole page, so nothing sets it.
+   */
+  public isPartial = false;
 
   /**
    * id → per-block Y.Map. Membership lives here; order lives in the order
@@ -2224,9 +2231,23 @@ export class DocumentStore {
     const middleSources = range(source.length).filter((index) => assignment[index] === null);
     const middleTargets = range(current.length).filter((index) => !takenTarget.has(index));
 
+    // Free targets by content: a pair-by-pair search costs the rows' square.
+    const freeTargets = new Map<string, number[]>();
+
+    // Backwards, so that pop() gives the first one.
+    for (const index of middleSources.length === 0 ? [] : [...middleTargets].reverse()) {
+      const key = equalityKey(current[index]);
+      const same = freeTargets.get(key);
+
+      if (same === undefined) {
+        freeTargets.set(key, [index]);
+      } else {
+        same.push(index);
+      }
+    }
+
     for (const sourceIndex of middleSources) {
-      const match = middleTargets
-        .find((index) => !takenTarget.has(index) && equals(current[index], source[sourceIndex]));
+      const match = freeTargets.get(equalityKey(source[sourceIndex]))?.pop();
 
       if (match !== undefined) {
         pair(sourceIndex, match);
@@ -2655,6 +2676,10 @@ export class DocumentStore {
    *   vector is missing are encoded; otherwise the full document.
    */
   public encodeStateAsUpdate(stateVector?: Uint8Array): Uint8Array {
+    if (this.isPartial) {
+      throw new Error('This document holds only a part of the page; its state would delete the rest.');
+    }
+
     return Y.encodeStateAsUpdate(this.ydoc, stateVector);
   }
 
@@ -2914,6 +2939,7 @@ export class DocumentStore {
     this.yPage = this.ydoc.getMap('page');
     this.structure = new StructureWatch(this.ydoc, this.yBlocksMap, this.yRootOrder);
     this.orders = new OrderMirror(this.ydoc, this.yBlocksMap, this.yRootOrder);
+    this.isPartial = false;
 
     previous.destroy();
 

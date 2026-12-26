@@ -45,7 +45,7 @@ export const CORE: MenuSurface[] = [
     id: 'block-menu-color',
     source: ['src/components/shared/color-picker.ts'],
     open: (page) => blockSubmenu(page, 'Color'),
-    parts: colorPicker('block-color'),
+    parts: { ...colorPicker('block-color'), columns: false },
   },
   {
     id: 'block-menu-color-recents',
@@ -55,23 +55,7 @@ export const CORE: MenuSurface[] = [
 
       return blockSubmenu(page, 'Color');
     },
-    parts: {
-      ...colorPicker('block-color'),
-      // The recent swatches are tiles, not rows.
-      rows: '[data-blok-testid="block-color-section-textColor"] > div > button, [data-blok-testid="block-color-section-backgroundColor"] > div > button',
-    },
-  },
-  {
-    id: 'inline-color',
-    source: ['src/components/shared/color-picker.ts'],
-    open: async (page) => {
-      await mountBlocks(page, para('Color this word'));
-      await selectWord(page, 'Color this word', 6, 10);
-      await page.getByTestId('inline-toolbar').locator('[data-blok-item-name="marker"]').click();
-
-      return openedPopover(page);
-    },
-    parts: colorPicker('marker'),
+    parts: { ...colorPicker('block-color'), columns: false },
   },
   {
     id: 'inline-turn-into',

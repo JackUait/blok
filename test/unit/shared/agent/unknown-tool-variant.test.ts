@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { describeContract } from '../../../../src/shared/agent/describe';
+import { fieldRules } from '../../../../src/shared/agent/variant-hint';
 import { nodeContract, openJsonSession } from '../../agent/harness';
 
 const seed = { blocks: [{ id: 'p', type: 'paragraph', data: { text: [{ text: 'call Ana' }] } }] };
@@ -203,5 +204,14 @@ describe('data a tool does not take', () => {
     } finally {
       session.close();
     }
+  });
+});
+
+describe('fieldRules', () => {
+  it('gives one object per schema, with the root rules left out', () => {
+    const schema = { type: 'object', properties: { a: { type: 'string' } }, required: ['a'], additionalProperties: false };
+
+    expect(fieldRules(schema)).toEqual({ properties: { a: { type: 'string' } }, additionalProperties: false });
+    expect(fieldRules(schema)).toBe(fieldRules(schema));
   });
 });

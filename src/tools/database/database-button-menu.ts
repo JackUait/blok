@@ -191,7 +191,7 @@ export const buttonEditItems = (property: PropertyDefinition, ctx: ButtonMenuCon
   const sourceTitle = (id: string | undefined): string => {
     const title = sources().find((source) => source.id === (id ?? ctx.databaseId))?.title;
 
-    return title === undefined || title === '' ? t('tools.database.relationUntitled') : title;
+    return title === undefined || title === '' ? t('tools.database.relationUntitledDatabase') : title;
   };
   const describe = (action: ButtonAction): string => {
     const base = t(ACTION_KEYS[action.type] ?? 'tools.database.buttonActionUnknown');
@@ -259,7 +259,7 @@ export const buttonEditItems = (property: PropertyDefinition, ctx: ButtonMenuCon
   const sourceItems = (action: ButtonAction, onPick: (databaseId: string) => void): PopoverItemParams[] =>
     sources().map((source) => ({
       name: `buttonSource-${action.id}-${source.id}`,
-      title: source.title === '' ? t('tools.database.relationUntitled') : source.title,
+      title: source.title === '' ? t('tools.database.relationUntitledDatabase') : source.title,
       closeOnActivate: true,
       onActivate: () => onPick(source.id),
     }));
@@ -368,7 +368,7 @@ export const buttonEditItems = (property: PropertyDefinition, ctx: ButtonMenuCon
               })),
               ...sources().map((source) => ({
                 name: `buttonTarget-${action.id}-${source.id}`,
-                title: source.title === '' ? t('tools.database.relationUntitled') : source.title,
+                title: source.title === '' ? t('tools.database.relationUntitledDatabase') : source.title,
                 isActive: target?.type === 'database' && target.databaseId === source.id,
                 closeOnActivate: true,
                 onActivate: () => pick({ type: 'database', databaseId: source.id }),

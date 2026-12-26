@@ -12,15 +12,16 @@ import {
   createSelector,
 } from '../constants';
 import { Dom as $ } from '../dom';
-import { SelectionUtils } from '../selection/index';
 import { announce } from '../utils/announcer';
 import { editorClickLayer, isPlainPress, wrapsOwnInput } from '../utils/click-layer';
-import { structureStamp } from '../utils/block-structure';
+import { childrenIn, structureStamp } from '../utils/block-structure';
 import { blocksBetween } from '../utils/blocks-between';
+import { SizeWatch } from '../utils/size-watch';
+import { keepNoSelection, pageSelection } from '../utils/page-selection';
 import { throttle } from '../utils';
 
 import { findScrollableAncestor } from './drag/utils/findScrollableAncestor';
-import { notionSelectionScrollSpeed } from './drag/utils/AutoScroll';
+import { AutoScroll, notionSelectionScrollSpeed, visibleBand, type ScrollBand } from './drag/utils/AutoScroll';
 
 import { CELL_BLOCKS_SELECTOR, CHILD_TOOLBAR_SELECTOR, findChildToolbarLine } from './uiControllers/hovered-block-resolution';
 
@@ -42,6 +43,31 @@ interface LassoRect {
   top: number;
   right: number;
   bottom: number;
+}
+
+/** How far a row reaches sideways, and whether that is wider than its content by its row. */
+interface RowReach {
+  left: number;
+  right: number;
+  hasRow: boolean;
+}
+
+/** A block's box in client coordinates. */
+interface BlockBox {
+  top: number;
+  bottom: number;
+  height: number;
+  reach: () => RowReach;
+  /** The rows the block draws itself: see {@link RectangleSelection.ownLineBounds}. */
+  ownLine: () => { top: number; bottom: number };
+}
+
+/** A box as it was measured, with the redactor's corner at that moment. */
+interface KnownBox {
+  pageTop: number;
+  rect: DOMRect;
+  reach: (RowReach & { pageLeft: number }) | null;
+  ownLine: { top: number; bottom: number; pageTop: number } | null;
 }
 
 interface LassoDetail {
@@ -74,40 +100,14 @@ export class RectangleSelection extends Module {
   private isRectSelectionActivated = false;
 
   /**
-   * Longest gap between two ticks that counts in full. After a longer stall
+   * Longest gap between two steps that counts in full. After a longer stall
    * the band moves this much, not a jump of hundreds of px. A 6x CPU-throttled
-   * Chrome ticks about every 50 ms here, so a lower cap slows slow machines again.
+   * Chrome steps about every 50 ms here, so a lower cap slows slow machines again.
    */
   private readonly MAX_SCROLL_TICK_MS = 100;
 
-  /**
-   * When the run last ticked, and the part of a pixel it still owes. Only
-   * whole pixels are scrolled, so a tiny step is never read as "cannot move".
-   */
-  private scrollLastTick = 0;
-  private scrollRemainder = 0;
-
-  /**
-   * The current auto-scroll run. A run ends when the pointer leaves the edge
-   * zone, the button is released or the scroller cannot move. A loop whose run
-   * is no longer current stops, so re-entering the zone never leaves two loops
-   * scrolling.
-   */
-  private scrollRun = 0;
-
-  /**
-   * The pointer's client y and the visible scroll area at the last move. Each
-   * tick reads its speed from them; speeds are per ms, not per tick, since the
-   * tick rate follows the CPU.
-   */
-  private zoneY = 0;
-  private scrollArea = { top: 0, bottom: 0, viewportBottom: 0 };
-
-  /**
-   *  Scroll zone type indicators
-   */
-  private readonly BOTTOM_SCROLL_ZONE = 1;
-  private readonly TOP_SCROLL_ZONE = 2;
+  /** Scrolls while the band is held near an edge; made on its first move. */
+  private autoScroll: AutoScroll | null = null;
 
   /**
    * Id of main button for event.button
@@ -135,22 +135,15 @@ export class RectangleSelection extends Module {
   private pendingToolbarClose = false;
 
   /**
-   *  Is scrolling now
-   */
-  private isScrolling = false;
-
-  /**
-   *  Mouse is in scroll zone
-   */
-  private inScrollZone: number | null = null;
-
-  /**
    * Band anchor, relative to the redactor's top-left. It moves with the
    * redactor, so it stays on its row whatever scrolls the editor: the window,
    * an overflow box, or both.
    */
   private startX = 0;
   private startY = 0;
+
+  /** The anchor and the block tree the band was last drawn from. The pointer draws it itself. */
+  private drawn: { x: number; y: number; stamp: number | null } | null = null;
 
   /**
    * Last pointer position, in client coordinates. A scroll moves the content
@@ -170,6 +163,14 @@ export class RectangleSelection extends Module {
    * indexes, so a block inserted mid-drag does not shift them.
    */
   private stackOfSelected: Block[] = [];
+
+  /** The boxes {@link boxReader} measured, and the layout they are for. */
+  private boxes: { layout: string; byBlock: Map<Block, KnownBox> } | null = null;
+
+  /** Drops the boxes when a block they are for changes size. */
+  private readonly measured = new SizeWatch(() => {
+    this.boxes = null;
+  });
 
   /** The last answer of {@link blockIndexes}, and the block tree it is for. */
   private knownIndexes: { stamp: number; indexes: Map<Block, number> } | null = null;
@@ -387,8 +388,10 @@ export class RectangleSelection extends Module {
     this.pendingToolbarClose = false;
     this.startX = 0;
     this.startY = 0;
-    this.isScrolling = false;
-    this.inScrollZone = null;
+    this.autoScroll?.destroy();
+    this.autoScroll = null;
+    this.drawn = null;
+    this.forgetBoxes();
     this.scroller = null;
     this.stackOfSelected = [];
     this.knownIndexes = null;
@@ -463,8 +466,8 @@ export class RectangleSelection extends Module {
       passive: true,
     });
 
-    const throttledScroll = throttle(() => {
-      this.processScroll();
+    const throttledScroll = throttle((event: unknown) => {
+      this.processScroll(event instanceof Event ? event.target : null);
     }, 10) as EventListener;
 
     /**
@@ -637,15 +640,38 @@ export class RectangleSelection extends Module {
     this.changingRectangle(mouseEvent);
 
     if (this.mousedown) {
-      this.scrollByZones(mouseEvent.clientY);
+      this.edgeScroll().start(mouseEvent.clientY);
     }
   }
 
   /**
    * Any scroller moved: the pointer now sits over different content.
+   * @param scrolled - what scrolled
    */
-  private processScroll(): void {
+  private processScroll(scrolled: EventTarget | null = null): void {
+    if (scrolled !== (this.scroller ?? document)) {
+      this.forgetBoxes();
+    } else if (this.mousedown && this.isDrawn()) {
+      return;
+    }
+
     this.changingRectangle();
+  }
+
+  private forgetBoxes(): void {
+    this.boxes = null;
+    this.measured.clear();
+  }
+
+  /** Whether the band was drawn at this scroll position: auto-scroll draws it before its scroll event comes. */
+  private isDrawn(): boolean {
+    const { drawn } = this;
+    const { x, y } = this.anchorPoint();
+
+    // Without boxes a block changed size, so the band may cross others.
+    return drawn !== null && this.boxes !== null
+      && drawn.x === x && drawn.y === y
+      && drawn.stamp !== null && drawn.stamp === structureStamp(this.Blok.BlockManager.blocks);
   }
 
   /**
@@ -709,66 +735,34 @@ export class RectangleSelection extends Module {
   }
 
   /**
-   * Scroll If mouse in scroll zone
-   * @param {number} clientY - Y coord of mouse
+   * Notion's lasso scroll: faster the deeper the pointer is in the band at the
+   * edge. A pointer over a top bar does not scroll, as in Notion; one dragged
+   * out of the window scrolls at full speed.
    */
-  private scrollByZones(clientY: number): void {
-    this.zoneY = clientY;
-    this.scrollArea = { ...this.visibleScrollArea(), viewportBottom: document.documentElement.clientHeight };
-
-    const velocity = this.zoneVelocity();
-
-    if (velocity === 0) {
-      this.inScrollZone = null;
-      this.isScrolling = false;
-
-      return;
+  private edgeScroll(): AutoScroll {
+    if (this.autoScroll !== null) {
+      return this.autoScroll;
     }
 
-    this.inScrollZone = velocity < 0 ? this.TOP_SCROLL_ZONE : this.BOTTOM_SCROLL_ZONE;
+    const { scroller } = this;
+    // Without a horizontal scrollbar's height: the band starts at its top.
+    const bounds = (): Required<ScrollBand> => visibleBand(scroller, 'y', document.documentElement.clientHeight);
 
-    if (!this.isScrolling) {
-      this.isScrolling = true;
-      this.scrollVertical(velocity);
-    }
-  }
+    this.autoScroll = new AutoScroll(scroller, {
+      bounds,
+      speed: (distance) => {
+        const { start, end } = bounds();
 
-  /**
-   * Notion's lasso speed in px per ms at the last pointer position, its sign
-   * the direction: faster the deeper the pointer is in the band. A pointer
-   * past the scroll area but still in the window (over a top bar) does not
-   * scroll, as in Notion; one dragged out of the window scrolls at full speed.
-   */
-  private zoneVelocity(): number {
-    const { top, bottom, viewportBottom } = this.scrollArea;
-    const y = this.zoneY;
-    const outOfWindow = y < 0 || y > viewportBottom;
+        return notionSelectionScrollSpeed(end - start)(distance);
+      },
+      pastEdge: 'window',
+      longestStepMs: this.MAX_SCROLL_TICK_MS,
+      instant: true,
+      stopsAtEnd: true,
+      onStep: () => this.changingRectangle(),
+    });
 
-    if (!outOfWindow && (y < top || y > bottom)) {
-      return 0;
-    }
-
-    const speed = notionSelectionScrollSpeed(bottom - top);
-    const toTop = Math.max(0, y - top);
-    const toBottom = Math.max(0, bottom - y);
-
-    return toBottom <= toTop ? speed(toBottom) : -speed(toTop);
-  }
-
-  /**
-   * Client-space top and bottom of what auto-scroll can reveal: the
-   * scroller's box, cut to the viewport.
-   */
-  private visibleScrollArea(): { top: number; bottom: number } {
-    const viewportBottom = document.documentElement.clientHeight;
-
-    if (this.scroller === null) {
-      return { top: 0, bottom: viewportBottom };
-    }
-
-    const rect = this.scroller.getBoundingClientRect();
-
-    return { top: Math.max(rect.top, 0), bottom: Math.min(rect.bottom, viewportBottom) };
+    return this.autoScroll;
   }
 
   /**
@@ -830,66 +824,6 @@ export class RectangleSelection extends Module {
   }
 
   /**
-   * Starts an auto-scroll run, or continues `run`, while the pointer is held in a scroll zone
-   * @param {number} speed - speed of the run's first tick in px per ms, its sign the direction
-   * @param run - the run this tick belongs to; omitted to start a new run
-   */
-  private scrollVertical(speed: number, run?: number): void {
-    const now = Date.now();
-
-    if (run === undefined) {
-      this.scrollRun++;
-      this.scrollLastTick = now;
-      this.scrollRemainder = 0;
-    } else if (run !== this.scrollRun) {
-      return;
-    }
-
-    const currentRun = this.scrollRun;
-
-    const velocity = this.zoneVelocity();
-
-    if (!(this.inScrollZone && this.mousedown) || velocity === 0) {
-      this.isScrolling = false;
-
-      return;
-    }
-
-    this.scrollRemainder += velocity * Math.min(now - this.scrollLastTick, this.MAX_SCROLL_TICK_MS);
-    this.scrollLastTick = now;
-
-    const step = Math.trunc(this.scrollRemainder);
-
-    if (step !== 0) {
-      this.scrollRemainder -= step;
-
-      const scroller = this.scroller;
-      const offset = (): number => scroller === null ? this.getScrollTop() : scroller.scrollTop;
-      const before = offset();
-
-      // 'instant': a host's `scroll-behavior: smooth` would defer the move and read as "cannot scroll".
-      if (scroller === null) {
-        window.scrollBy({ top: step, behavior: 'instant' });
-      } else {
-        scroller.scrollBy({ top: step, behavior: 'instant' });
-      }
-
-      // At the end of the content: stop until the pointer moves again.
-      if (offset() === before) {
-        this.isScrolling = false;
-
-        return;
-      }
-
-      this.changingRectangle();
-    }
-
-    setTimeout(() => {
-      this.scrollVertical(speed, currentRun);
-    }, 0);
-  }
-
-  /**
    * Rebuilds the band from the anchor and the pointer, then the selection
    * from the band. Every input — move, scroll, auto-scroll tick, release —
    * comes here, and nothing here depends on which one it was.
@@ -911,30 +845,39 @@ export class RectangleSelection extends Module {
       this.mouseY = event.clientY;
     }
 
-    if (!this.isRectSelectionActivated) {
-      this.isRectSelectionActivated = true;
-      this.shrinkRectangleToPoint();
-      overlayRectangle.style.display = 'block';
-    }
+    const isFirst = !this.isRectSelectionActivated;
+
+    this.isRectSelectionActivated = true;
+    this.drawn = { ...this.anchorPoint(), stamp: structureStamp(this.Blok.BlockManager.blocks) };
 
     const band = this.band();
+    const origin = this.getOverlayOrigin();
 
     this.rectCrossesBlocks = this.bandCrossesEditor(band);
-    this.updateRectangleSize();
 
     /**
      * Hide Block Settings Toggler (along with the Toolbar) (if showed) when the Rectangle Selection is activated
      */
     this.Blok.Toolbar.close();
 
-    this.trySelectNextBlock();
-    // For case, when rect is out from blocks
-    this.inverseSelection();
+    const select = (): void => {
+      this.trySelectNextBlock();
+      // For case, when rect is out from blocks
+      this.inverseSelection();
+      pageSelection()?.removeAllRanges();
+    };
 
-    const selection = SelectionUtils.get();
+    // An open inline toolbar puts the caret back as it closes, and that must be seen.
+    if (this.Blok.InlineToolbar.opened) {
+      select();
+    } else {
+      keepNoSelection(select);
+    }
 
-    if (selection) {
-      selection.removeAllRanges();
+    // After the blocks are measured: a moved rectangle makes the next measurement lay out the page again.
+    this.updateRectangleSize(band, origin);
+    if (isFirst) {
+      overlayRectangle.style.display = 'block';
     }
   }
 
@@ -987,15 +930,6 @@ export class RectangleSelection extends Module {
   }
 
   /**
-   * Shrink rect to singular point
-   */
-  private shrinkRectangleToPoint(): void {
-    const anchor = this.anchorPoint();
-
-    this.positionRectangle(anchor.x, anchor.y, anchor.x, anchor.y);
-  }
-
-  /**
    * Select or unselect all of blocks in array if rect is out or in selectable area
    */
   private inverseSelection(): void {
@@ -1030,16 +964,7 @@ export class RectangleSelection extends Module {
   }
 
   /**
-   * Updates size of rectangle
-   */
-  private updateRectangleSize(): void {
-    const band = this.band();
-
-    this.positionRectangle(band.left, band.top, band.right, band.bottom);
-  }
-
-  /**
-   * Positions and sizes the overlay rectangle so it spans two client points.
+   * Draws the overlay rectangle over the band.
    *
    * Coordinates are converted into the overlay container's own local space (its
    * top-left, measured live via getBoundingClientRect) rather than assumed to be
@@ -1049,33 +974,27 @@ export class RectangleSelection extends Module {
    * backdrop-filter re-anchors the overlay to that ancestor's box. Measuring the
    * container's actual origin keeps the rectangle under the pointer in every case
    * (when nothing re-anchors it, the origin is 0,0 and this is a no-op).
-   * @param ax - client x of the first corner
-   * @param ay - client y of the first corner
-   * @param bx - client x of the second corner
-   * @param by - client y of the second corner
+   * @param band - the band in client coordinates
+   * @param origin - the container's origin in client coordinates
    */
-  private positionRectangle(ax: number, ay: number, bx: number, by: number): void {
+  private updateRectangleSize(band = this.band(), origin = this.getOverlayOrigin()): void {
     if (this.overlayRectangle === null) {
       return;
     }
 
-    const origin = this.getOverlayOrigin();
-    const left = Math.min(ax, bx) - origin.left;
-    const top = Math.min(ay, by) - origin.top;
-
     const { style } = this.overlayRectangle;
 
-    style.left = `${left}px`;
-    style.top = `${top}px`;
-    style.width = `${Math.abs(bx - ax)}px`;
-    style.height = `${Math.abs(by - ay)}px`;
+    style.left = `${band.left - origin.left}px`;
+    style.top = `${band.top - origin.top}px`;
+    style.width = `${band.right - band.left}px`;
+    style.height = `${band.bottom - band.top}px`;
   }
 
   /**
    * Returns the client-space top-left of the overlay rectangle's positioning
    * context (its container). All rectangle coordinates are expressed relative to
    * this origin so the rectangle is drawn under the pointer regardless of what
-   * anchors the fixed overlay. See positionRectangle for the rationale.
+   * anchors the fixed overlay. See updateRectangleSize for the rationale.
    * @returns {{ left: number; top: number }} container origin in client coords
    */
   private getOverlayOrigin(): { left: number; top: number } {
@@ -1190,10 +1109,12 @@ export class RectangleSelection extends Module {
 
     const { from, to } = blocksBetween(blocks, minY, maxY);
 
-    blocks.slice(from, to).forEach((block, offset) => {
-      const blockRect = block.holder.getBoundingClientRect();
+    const boxOf = this.boxReader();
 
-      if (blockRect.height <= 0 || blockRect.bottom <= minY || blockRect.top >= maxY) {
+    blocks.slice(from, to).forEach((block, offset) => {
+      const box = boxOf(block);
+
+      if (box.height <= 0 || box.bottom <= minY || box.top >= maxY) {
         return;
       }
 
@@ -1208,16 +1129,11 @@ export class RectangleSelection extends Module {
         return;
       }
 
-      const blockContentEl = block.holder.querySelector<HTMLElement>('[data-blok-element-content]');
-      const blockContentRect = (blockContentEl ?? block.holder).getBoundingClientRect();
-      const rowBounds = this.rowHitBounds(block);
-
-      const hitLeft = rowBounds === null ? blockContentRect.left : Math.min(blockContentRect.left, rowBounds.left);
-      const hitRight = rowBounds === null ? blockContentRect.right : Math.max(blockContentRect.right, rowBounds.right);
+      const { left: hitLeft, right: hitRight, hasRow } = box.reach();
 
       // A straight vertical band crosses every page row, but in a column only the rows under it.
       const xOverlaps = rubberBandMinX === rubberBandMaxX
-        ? rowBounds === null || !this.inColumn(block) || (hitLeft <= rubberBandMinX && rubberBandMinX <= hitRight)
+        ? !hasRow || !this.inColumn(block) || (hitLeft <= rubberBandMinX && rubberBandMinX <= hitRight)
         : hitRight > rubberBandMinX && hitLeft < rubberBandMaxX;
 
       if (xOverlaps) {
@@ -1227,7 +1143,7 @@ export class RectangleSelection extends Module {
 
     this.addColumnListsCrossedEmpty(crossedIndices, band, blocks.slice(from, to));
 
-    const expectedIndices = this.dropRepresentedUnits(crossedIndices, minY, maxY);
+    const expectedIndices = this.dropRepresentedUnits(crossedIndices, minY, maxY, boxOf);
 
     const indexes = this.blockIndexes();
 
@@ -1262,6 +1178,71 @@ export class RectangleSelection extends Module {
       .map((index) => blocks[index]);
   }
 
+  /**
+   * Reads block boxes, each one once while the page keeps its layout: a tall
+   * band would measure every block under it again on every move. The boxes move
+   * with the redactor. Its size and the end of its last block show a change of
+   * layout at once. A scroll inside a block (see processScroll) and a measured
+   * block with a new size drop them too.
+   */
+  private boxReader(): (block: Block) => BlockBox {
+    const { redactor } = this.Blok.UI.nodes;
+    const page = redactor.getBoundingClientRect();
+    const stamp = structureStamp(this.Blok.BlockManager.blocks);
+    const end = (redactor.lastElementChild?.getBoundingClientRect().bottom ?? page.bottom) - page.top;
+    const layout = [stamp, page.width, page.height, end.toFixed(2)].join();
+
+    if (this.boxes === null || stamp === null || this.boxes.layout !== layout) {
+      this.forgetBoxes();
+      this.boxes = { layout, byBlock: new Map() };
+    }
+
+    const { byBlock } = this.boxes;
+
+    return (block) => {
+      // A column that grows beside a taller one changes no size of the page.
+      const known = (this.inColumn(block) ? undefined : byBlock.get(block)) ?? { pageTop: page.top, rect: block.holder.getBoundingClientRect(), reach: null, ownLine: null };
+      const y = page.top - known.pageTop;
+
+      byBlock.set(block, known);
+      this.measured.watch(block.holder, known.rect);
+
+      return {
+        height: known.rect.height,
+        top: known.rect.top + y,
+        bottom: known.rect.bottom + y,
+        reach: () => {
+          const reach = known.reach ?? { ...this.measureReach(block), pageLeft: page.left };
+          const x = page.left - reach.pageLeft;
+
+          known.reach = reach;
+
+          return { left: reach.left + x, right: reach.right + x, hasRow: reach.hasRow };
+        },
+        ownLine: () => {
+          const line = known.ownLine ?? { ...this.ownLineBounds(block), pageTop: page.top };
+
+          known.ownLine = line;
+
+          return { top: line.top + page.top - line.pageTop, bottom: line.bottom + page.top - line.pageTop };
+        },
+      };
+    };
+  }
+
+  private measureReach(block: Block): RowReach {
+    const content = block.holder.querySelector<HTMLElement>('[data-blok-element-content]');
+    const rect = (content ?? block.holder).getBoundingClientRect();
+    const { left, right } = rect;
+    const row = this.rowHitBounds(block);
+
+    this.measured.watch(content ?? block.holder, rect);
+
+    return row === null
+      ? { left, right, hasRow: false }
+      : { left: Math.min(left, row.left), right: Math.max(right, row.right), hasRow: true };
+  }
+
   /** Whether a block is a column or a column list: layout with no content of its own. */
   private isColumnLayout(block: Block | undefined): boolean {
     return block !== undefined && block.tool.isLayout && (block.name === 'column' || block.name === 'column_list');
@@ -1269,9 +1250,20 @@ export class RectangleSelection extends Module {
 
   /** Whether a block sits inside a column. */
   private inColumn(block: Block): boolean {
-    const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
+    // Blocks already walked, guarding a malformed parent cycle.
+    const seen = new Set<Block>();
+    const cursor: { block: Block | undefined } = { block };
 
-    return parent !== undefined && (parent.name === 'column' || this.inColumn(parent));
+    while (cursor.block !== undefined && cursor.block.parentId !== null && !seen.has(cursor.block)) {
+      seen.add(cursor.block);
+      cursor.block = this.Blok.BlockManager.getBlockById(cursor.block.parentId);
+
+      if (cursor.block?.name === 'column') {
+        return true;
+      }
+    }
+
+    return false;
   }
 
   /**
@@ -1294,8 +1286,9 @@ export class RectangleSelection extends Module {
     near
       .filter(list => list.name === 'column_list' && this.bandReaches(list.holder, band))
       .forEach((list) => {
-        const columns = blocks.filter(block => block.parentId === list.id && block.name === 'column');
-        const units = blocks.filter(block => under(block, list) && BlockManager.isSelectionUnit(block));
+        const columns = childrenIn(blocks, list.id).filter(block => block.name === 'column');
+        const inside = (parent: Block): readonly Block[] => childrenIn(blocks, parent.id).flatMap(child => [child, ...inside(child)]);
+        const units = inside(list).filter(block => BlockManager.isSelectionUnit(block));
         // The list's padding above its first rows is no column's empty area.
         const rowTop = Math.min(...units.map(unit => unit.holder.getBoundingClientRect().top));
         const covered = columns.filter((column) => {
@@ -1401,12 +1394,19 @@ export class RectangleSelection extends Module {
    * @param minY - top of the effective band, in client coordinates
    * @param maxY - bottom of the effective band, in client coordinates
    */
-  private dropRepresentedUnits(crossedIndices: Set<number>, minY: number, maxY: number): Set<number> {
+  private dropRepresentedUnits(
+    crossedIndices: Set<number>,
+    minY: number,
+    maxY: number,
+    boxOf: (block: Block) => BlockBox
+  ): Set<number> {
     const blocks = this.Blok.BlockManager.blocks;
     const survivors = new Set(crossedIndices);
 
-    const outermostFirst = Array.from(crossedIndices)
-      .sort((a, b) => this.Blok.BlockManager.getBlockDepth(blocks[a]) - this.Blok.BlockManager.getBlockDepth(blocks[b]));
+    const inside = this.crossedInside(crossedIndices);
+
+    const outermostFirst = Array.from(inside.keys())
+      .sort((a, b) => this.Blok.BlockManager.getBlockDepth(blocks[a]) - this.Blok.BlockManager.getBlockDepth(blocks[b]) || a - b);
 
     for (const index of outermostFirst) {
       if (!survivors.has(index)) {
@@ -1414,14 +1414,13 @@ export class RectangleSelection extends Module {
       }
 
       const container = blocks[index];
-      const represented = Array.from(survivors)
-        .filter((candidate) => candidate !== index && this.isDescendantOf(blocks[candidate], container));
+      const represented = (inside.get(index) ?? []).filter((candidate) => survivors.has(candidate));
 
       if (represented.length === 0) {
         continue;
       }
 
-      const ownLine = this.ownLineBounds(container);
+      const ownLine = boxOf(container).ownLine();
 
       if (ownLine.bottom > minY && ownLine.top < maxY) {
         represented.forEach((candidate) => survivors.delete(candidate));
@@ -1488,25 +1487,43 @@ export class RectangleSelection extends Module {
     return null;
   }
 
+  private addTo(lists: Map<number, number[]>, key: number, value: number): void {
+    const list = lists.get(key);
+
+    if (list === undefined) {
+      lists.set(key, [value]);
+    } else {
+      list.push(value);
+    }
+  }
+
   /**
-   * Whether `block` sits anywhere below `ancestor` in the parentId tree.
-   * @param block - the candidate descendant
-   * @param ancestor - the candidate ancestor
-   * @param seen - ids already walked, guarding a malformed parent cycle
+   * For each crossed block that holds other crossed blocks, at any depth, those
+   * blocks. Climbs from each block once instead of comparing every pair.
+   * @param crossedIndices - indices of selection units the band intersects
    */
-  private isDescendantOf(block: Block, ancestor: Block, seen: Set<string> = new Set<string>()): boolean {
-    if (block.parentId === null || seen.has(block.id)) {
-      return false;
-    }
+  private crossedInside(crossedIndices: Set<number>): Map<number, number[]> {
+    const { BlockManager } = this.Blok;
+    const indexes = this.blockIndexes();
+    const inside = new Map<number, number[]>();
 
-    if (block.parentId === ancestor.id) {
-      return true;
-    }
+    crossedIndices.forEach((index) => {
+      // Ids already walked, guarding a malformed parent cycle.
+      const seen = new Set<string>();
+      const cursor: { block: Block | undefined } = { block: BlockManager.blocks[index] };
 
-    seen.add(block.id);
+      while (cursor.block !== undefined && cursor.block.parentId !== null && !seen.has(cursor.block.id)) {
+        seen.add(cursor.block.id);
+        cursor.block = BlockManager.getBlockById(cursor.block.parentId);
 
-    const parent = this.Blok.BlockManager.getBlockById(block.parentId);
+        const ancestor = cursor.block === undefined ? undefined : indexes.get(cursor.block);
 
-    return parent === undefined ? false : this.isDescendantOf(parent, ancestor, seen);
+        if (ancestor !== undefined && ancestor !== index && crossedIndices.has(ancestor)) {
+          this.addTo(inside, ancestor, index);
+        }
+      }
+    });
+
+    return inside;
   }
 }

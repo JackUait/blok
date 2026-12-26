@@ -118,6 +118,8 @@ func TestAFailedExportAfterApplyStillSendsTheEdits(t *testing.T) {
 		t.Fatal("the handle is not a live session")
 	}
 	live.room.mu.Lock()
+	// The export made right after the open may have come before this reader.
+	live.room.held = nil
 	live.room.converter.HTML = &failsSecondSeededRead{inner: live.room.converter.HTML}
 	live.room.mu.Unlock()
 

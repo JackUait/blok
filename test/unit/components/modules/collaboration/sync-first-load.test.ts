@@ -25,9 +25,11 @@ import { YBlockSerializer } from '../../../../../src/components/modules/yjs/seri
 import { YjsManager } from '../../../../../src/components/modules/yjs';
 import { Bookmark } from '../../../../../src/tools/link/bookmark';
 import { Paragraph } from '../../../../../src/tools/paragraph';
+import { VideoTool } from '../../../../../src/tools/video';
 import type { API, BlokConfig, OutputBlockData } from '../../../../../types';
 import type { BlockToolConstructable } from '../../../../../types/tools';
 import type { CollaborationStatusChangedPayload } from '../../../../../types/events/editor-events';
+import { FakeObserver } from '../../../helpers/fake-intersection-observer';
 
 const LINEAGE = '0123456789abcdef0123456789abcdef';
 
@@ -643,6 +645,28 @@ describe('collaboration — sync-first load', () => {
       expect(blockTexts(harness.core)).toEqual(['from the server', 'and another']);
       expect(harness.core.moduleInstances.ReadOnly.isEnabled).toBe(false);
       expect(collabAttr(harness.core)).toBe('connected');
+    });
+
+    it('starts only on-screen media until the synced blocks are on the screen', async () => {
+      const margins = (): unknown[] => FakeObserver.live().map((observer) => observer.options.rootMargin);
+      const idle: IdleRequestCallback[] = [];
+
+      FakeObserver.all = [];
+      vi.stubGlobal('IntersectionObserver', FakeObserver);
+      const harness = await boot({ tools: { video: { class: VideoTool } } });
+
+      // A page that is never idle: only work with a longest wait runs.
+      vi.stubGlobal('requestIdleCallback', (run: IdleRequestCallback, options?: IdleRequestOptions) =>
+        options?.timeout === undefined ? 0 : idle.push(run));
+      firstSync(harness, [{ type: 'video', data: { url: 'https://example.com/a.mp4' } }]);
+      expect(margins()).toEqual(['0px']);
+
+      // Lifting read-only renders again, which holds once more.
+      await waitFor(() => {
+        idle.splice(0).forEach((run) => run({ didTimeout: true, timeRemaining: () => 0 }));
+
+        return margins().length === 1 && margins()[0] === '1000px 0px';
+      }, 'the early start');
     });
 
     it('keeps the editor read-only when the host asked for read-only', async () => {
@@ -1649,6 +1673,18 @@ describe('collaboration — sync-first load', () => {
      * `db === null`. Encoding the whole document for that costs a full
      * serialisation on the first-sync critical path and buys nothing.
      */
+    it('keeps no offline copy of a part of the page', async () => {
+      vi.stubGlobal('indexedDB', new IDBFactory());
+      const harness = await boot({ offline: true });
+
+      harness.core.moduleInstances.YjsManager.isPartial = true;
+      firstSync(harness, [{ id: 'b1', type: 'paragraph', data: { text: 'from the room' } }], V2);
+      await waitFor(() => collabAttr(harness.core) === 'connected', 'connected');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect((await readStore()).updates).toEqual([]);
+    }, 20_000);
+
     it('encodes no snapshot for a session that keeps no local copy', async () => {
       const encode = vi.spyOn(YjsManager.prototype, 'encodeStateAsUpdate');
 
@@ -2228,6 +2264,18 @@ describe('collaboration — sync-first load', () => {
   });
 
   describe('empty document after the first sync', () => {
+    it('seeds nothing while the document holds a part of the page', async () => {
+      const harness = await boot();
+
+      harness.core.moduleInstances.YjsManager.isPartial = true;
+      firstSync(harness, []);
+      await waitFor(() => collabAttr(harness.core) === 'connected', 'connected');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(harness.core.moduleInstances.YjsManager.toJSON()).toEqual([]);
+      expect(harness.core.moduleInstances.BlockManager.blocks).toHaveLength(0);
+    });
+
     it('seeds exactly one default block, with an id of its own', async () => {
       const first = await boot({ doc: 'shared' });
       const second = await boot({ doc: 'shared' });

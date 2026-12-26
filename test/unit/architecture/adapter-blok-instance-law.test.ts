@@ -1,5 +1,5 @@
 /**
- * Adapter law (03 §6 item 12, 06 05-Q5): React, Vue, Svelte and Angular hand the host
+ * Adapter law (03 §6 item 12, 06 05-Q5): React, Vue, Svelte, Solid and Angular hand the host
  * the CORE `Blok` type for the live instance. That is why `editor.agent`, and
  * every later API namespace, reaches adapter users with no adapter code. An
  * adapter that narrowed the instance to a type of its own would drop it.
@@ -47,6 +47,22 @@ describe('adapter Blok instance law', () => {
     expect(types).toContain('instance(): Blok | null');
     expect(types).toContain('onReady?: (editor: Blok) => void');
     expect(types).toContain('readonly current: Blok | null');
+  });
+
+  it('Solid publishes the core Blok for instance() and createBlok', () => {
+    const types = read('packages/solid/types/common.d.ts');
+
+    expect(importsCoreBlok(types)).toBe(true);
+    expect(types).toContain('instance(): Blok | null');
+    expect(types).toMatch(/declare function createBlok\([^;]*\): Accessor<Blok \| null>;/);
+  });
+
+  it.each(['index', 'solid1'])('Solid publishes the core Blok for onReady and editor in %s.d.ts', (entry) => {
+    const types = read(`packages/solid/types/${entry}.d.ts`);
+
+    expect(importsCoreBlok(types)).toBe(true);
+    expect(types).toContain('onReady?: (editor: Blok) => void');
+    expect(types).toContain('editor: Blok | null');
   });
 
   it('Angular exposes the core Blok on instance() and (ready)', () => {

@@ -1,0 +1,21 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "target": "es2022",
+    "types": ["vite/client", "vitest/globals", "node"],
+    "paths": {
+      "@/types": ["../../types/index.d.ts"],
+      "@/types/*": ["../../types/*"],
+      "@bloklabs/core": ["../../types/index.d.ts"],
+      "@bloklabs/core/view": ["../../types/view.d.ts"],
+      "@bloklabs/core/locales": ["../../types/locales.d.ts"],
+      "@bloklabs/core/markdown": ["../../types/markdown.d.ts"],
+      "@bloklabs/core/adapters": ["../../src/adapters.ts"],
+      "@bloklabs/solid": ["./types/index.d.ts"],
+      "@bloklabs/solid/solid1": ["./types/solid1.d.ts"]
+    }
+  },
+  "include": ["src", "test", "types"],
+  // The Solid 1 types need `solid-js` to mean Solid 1. See tsconfig.solid1.json.
+  "exclude": ["types/solid1.d.ts", "test/e2e"]
+}

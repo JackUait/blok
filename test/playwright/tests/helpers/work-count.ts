@@ -1,14 +1,22 @@
 import type { Page } from '@playwright/test';
 
 /**
- * How much work the page's scripts do while `action` runs: how many times each
- * function and each loop body runs, added up. Unlike a time, it is the same on
- * a busy machine, so a test can compare it between two document sizes. Work
- * inside the browser (layout, `indexOf`) is not counted. Chromium only.
+ * Launch Chromium with this for `countWork`. It misses calls of code that the
+ * compiler has optimized: one key press counted 46,000 to 95,000, and really is
+ * 210,000 every time.
+ */
+export const EXACT_COUNTS = '--js-flags=--no-opt --no-maglev';
+
+/**
+ * How many times each function and each loop body of the page's scripts runs
+ * while `action` runs, by its place in the built files. Unlike a time, it is
+ * the same on a busy machine, so a test can compare it between two document
+ * sizes. Work inside the browser (layout, `indexOf`) is not counted. Chromium
+ * only.
  * @param page - the page
  * @param action - what to measure; it must wait until its effect is on screen
  */
-export const countWork = async (page: Page, action: () => Promise<void>): Promise<number> => {
+export const countWork = async (page: Page, action: () => Promise<void>): Promise<Map<string, number>> => {
   const cdp = await page.context().newCDPSession(page);
 
   await cdp.send('Profiler.enable');
@@ -22,8 +30,13 @@ export const countWork = async (page: Page, action: () => Promise<void>): Promis
   await cdp.send('Profiler.stopPreciseCoverage');
   await cdp.detach();
 
-  return result
+  const places = result
     .filter(({ url }) => url.includes('/dist/'))
-    .flatMap(({ functions }) => functions.flatMap(({ ranges }) => ranges))
-    .reduce((total, { count }) => total + count, 0);
+    .flatMap(({ url, functions }) => functions.flatMap(({ functionName, ranges }) =>
+      ranges.map(({ startOffset, count }) => ({ place: `${url}:${startOffset} ${functionName}`, count }))));
+  const counts = new Map<string, number>();
+
+  places.forEach(({ place, count }) => counts.set(place, (counts.get(place) ?? 0) + count));
+
+  return counts;
 };

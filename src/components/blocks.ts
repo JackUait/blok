@@ -150,9 +150,11 @@ export class Blocks {
    * @param {Block} block - Block to add
    */
   public push(block: Block): void {
+    const index = this.length;
+
     this.blocks.push(block);
     noteStructureChange();
-    this.track(block);
+    this.track(block, index);
     this.insertToDOM(block);
   }
 
@@ -207,7 +209,7 @@ export class Blocks {
 
     // Re-sort any nested blocks (whose holders live inside block.holder) so they
     // immediately follow the moved block in the flat array, matching DOM nesting.
-    this.resortNestedBlocks(block, this.blocks.indexOf(block));
+    this.resortNestedBlocks(block, this.indexOf(block));
 
     // invoke hook (skipped during batch moves — caller re-triggers after all blocks land)
     if (!skipMovedHook) {
@@ -275,7 +277,7 @@ export class Blocks {
       this.blocks.splice(insertIndex, 1, block);
       noteStructureChange();
       this.untrack(blockToReplace);
-      this.track(block);
+      this.track(block, insertIndex);
       this.callRenderedHook(block);
 
       return;
@@ -283,7 +285,7 @@ export class Blocks {
 
     this.blocks.splice(insertIndex, 0, block);
     noteStructureChange();
-    this.track(block);
+    this.track(block, insertIndex);
 
     /**
      * When appendToWorkingArea is true, always append to the working area
@@ -411,7 +413,7 @@ export class Blocks {
     this.blocks[index] = block;
     noteStructureChange();
     this.untrack(prevBlock);
-    this.track(block);
+    this.track(block, index);
 
     this.callRenderedHook(block);
   }
@@ -446,7 +448,7 @@ export class Blocks {
     if (!this.length) {
       appendAll(this.blocks, blocks);
       noteStructureChange();
-      blocks.forEach((block) => this.track(block));
+      blocks.forEach((block, at) => this.track(block, at));
       this.workingArea.appendChild(fragment);
 
       blocks.forEach((block) => this.callRenderedHook(block));
@@ -475,7 +477,7 @@ export class Blocks {
      */
     insertAll(this.blocks, index, blocks);
     noteStructureChange();
-    blocks.forEach((block) => this.track(block));
+    blocks.forEach((block, at) => this.track(block, index + at));
 
     /**
      * Call Rendered event for each block
@@ -581,7 +583,7 @@ export class Blocks {
 
     this.blocks.splice(insertIndex, 0, block);
     noteStructureChange();
-    this.track(block);
+    this.track(block, insertIndex);
   }
 
   /**
@@ -697,15 +699,20 @@ export class Blocks {
 
   /** The first holder directly in `target` among the blocks from `from` up to `end`. */
   private firstHolderIn(target: Element, from: number, end: number): HTMLElement | undefined {
+    return this.firstWhere(from, end, (parent) => parent === target)?.holder;
+  }
+
+  /** The first block from `from` up to `end` whose holder's parent passes `accepts`. */
+  private firstWhere(from: number, end: number, accepts: (parent: Element | null) => boolean): Block | undefined {
     // Read once: `this` is a proxy, and it would run for every block passed.
     const { blocks } = this;
     const cursor = { index: from };
 
-    while (cursor.index < end && blocks[cursor.index].holder.parentElement !== target) {
+    while (cursor.index < end && !accepts(blocks[cursor.index].holder.parentElement)) {
       cursor.index++;
     }
 
-    return cursor.index < end ? blocks[cursor.index].holder : undefined;
+    return cursor.index < end ? blocks[cursor.index] : undefined;
   }
 
   /**
@@ -744,8 +751,8 @@ export class Blocks {
     return violations;
   }
 
-  private track(block: Block): void {
-    noteBlockAdded(this.blocks, block);
+  private track(block: Block, index: number): void {
+    noteBlockAdded(this.blocks, block, index);
     const matches = this.byId.get(block.id);
 
     if (matches === undefined) {
@@ -786,7 +793,7 @@ export class Blocks {
       return;
     }
 
-    const index = this.blocks.indexOf(block);
+    const index = this.indexOf(block);
 
     /**
      * Both anchors below can be DOM-nested (inside a callout, toggle or table
@@ -813,9 +820,7 @@ export class Blocks {
 
     // At index 0: find the first subsequent block whose holder is already
     // in the DOM and insert before it, matching the insert() method logic.
-    const nextMounted = this.blocks.slice(index + 1).find(
-      (b) => b.holder.parentElement !== null
-    );
+    const nextMounted = this.firstWhere(index + 1, this.blocks.length, (parent) => parent !== null);
 
     if (nextMounted) {
       this.insertToDOM(block, 'beforebegin', nextMounted);
@@ -957,7 +962,7 @@ export class Blocks {
     noteStructureChange();
 
     // Find block's new index (may have shifted after removals) and re-insert right after it
-    const newIdx = this.blocks.indexOf(block);
+    const newIdx = this.indexOf(block);
 
     insertAll(this.blocks, newIdx + 1, nested);
     noteStructureChange();

@@ -47,7 +47,7 @@ describe('DatabaseTool — board grouped by a relation', () => {
     document.body.innerHTML = '';
   });
 
-  it('names each column after its related page, "Untitled" for a page with no title, and shows a card under every page it relates to', () => {
+  it('names each column after its related page, the unnamed-page text for a page with no title, and shows a card under every page it relates to', () => {
     const doc = makeDoc([
       fakeRow('a', 'db', { title: 'Alpha', rel: [{ id: 'b' }, { id: 'c' }] }, 'a0'),
       fakeRow('b', 'db', { title: 'Bravo' }, 'a1'),

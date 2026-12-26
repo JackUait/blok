@@ -695,7 +695,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
       await outbox.quarantineLineage(
         lineage,
         reason,
-        options.keepsLocalCopy === true ? yjs.encodeStateAsUpdate() : NO_SNAPSHOT,
+        options.keepsLocalCopy === true && yjs.isPartial?.() !== true ? yjs.encodeStateAsUpdate() : NO_SNAPSHOT,
         filter
       );
 
@@ -1016,8 +1016,9 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
 
     state.residual = 'done';
 
-    // The diff would carry the refused write back to the room.
-    if (state.rebuild) {
+    // The diff would carry the refused write back to the room. One from a part of the page
+    // would delete the rest; this user's own edits are in the outbox.
+    if (state.rebuild || yjs.isPartial?.() === true) {
       return;
     }
 
@@ -1199,6 +1200,10 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
    * @param stateVector - what the server says it already has
    */
   const answerResync = (socket: WebSocketLike, stateVector: Uint8Array): void => {
+    if (yjs.isPartial?.() === true) {
+      return;
+    }
+
     const bytes = encode({ type: 'syncStep2', update: yjs.encodeStateAsUpdate(stateVector) });
     const announced = state.announcedMaxBytes;
 

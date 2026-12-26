@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fireEvent } from '@testing-library/dom';
-import { createColorPicker, getActivePresets } from '../../../../src/components/shared/color-picker';
+import { createColorPicker } from '../../../../src/components/shared/color-picker';
+import { getActivePresets } from '../../../../src/components/shared/color-swatches';
 import type { ColorPickerOptions } from '../../../../src/components/shared/color-picker';
 import { COLOR_PRESETS, COLOR_PRESETS_DARK } from '../../../../src/components/shared/color-presets';
 import type { ColorPreset } from '../../../../src/components/shared/color-presets';
@@ -8,7 +9,6 @@ import type { I18n } from '../../../../types/api';
 import * as tooltipModule from '../../../../src/components/utils/tooltip';
 
 const RECENT_KEY = 'blok-recent-colors';
-const NEUTRAL_BG = 'var(--blok-fill-strong)';
 const TEXT_PRIMARY = 'var(--blok-text)';
 const POPOVER_BG = 'var(--blok-popover-fill)';
 
@@ -224,10 +224,10 @@ describe('color-picker mutant kills', () => {
       expect(tileOf(element, 'test-swatch-bg-gray').style.backgroundColor).toBe(rgbOf(darkPreset('gray').bg));
     });
 
-    it('falls back to the neutral background for the default bg tile', () => {
+    it('leaves the default bg tile without a fill of its own', () => {
       const { element } = createColorPicker(createOptions());
 
-      expect(tileOf(element, 'test-swatch-bg-default').style.backgroundColor).toBe(NEUTRAL_BG);
+      expect(tileOf(element, 'test-swatch-bg-default').style.backgroundColor).toBe(POPOVER_BG);
     });
 
     it('uses the main text variable as the default text tile color', () => {

@@ -333,6 +333,10 @@ const withStraysInCell = (content: unknown, tabsId: string, strays: ViewBlock[])
   })));
 };
 
+/** Most documents hold neither tabs nor annotations, and the passes for them run over every block of an export. */
+const holdsType = (topLevel: ViewBlock[], children: Map<string, ViewBlock[]>, wanted: (type: string) => boolean): boolean =>
+  [topLevel, ...children.values()].some((list) => list.some((block) => wanted(block.type)));
+
 /**
  * Move every non-`tab` child of a `tabs` block out, the way the tabs tool
  * evicts them on load (`scheduleRogueEviction`): each lands in the tabs
@@ -343,6 +347,10 @@ const withStraysInCell = (content: unknown, tabsId: string, strays: ViewBlock[])
  * @param children - children by parent id, mutated in place
  */
 const hoistTabsStrays = (topLevel: ViewBlock[], children: Map<string, ViewBlock[]>): void => {
+  if (!holdsType(topLevel, children, type => type === 'tabs')) {
+    return;
+  }
+
   const parentOf = new Map<ViewBlock, ViewBlock | null>();
   const tabsBlocks: ViewBlock[] = [];
   const seen = new Set<ViewBlock>();
@@ -421,6 +429,10 @@ const dropAnnotations = (topLevel: ViewBlock[], children: Map<string, ViewBlock[
     return false;
   });
 
+  if (!holdsType(topLevel, children, isAnnotationType)) {
+    return;
+  }
+
   replaceAll(topLevel, keep(topLevel));
   for (const [parentId, list] of [...children]) {
     if (children.has(parentId)) children.set(parentId, keep(list));
@@ -436,12 +448,13 @@ export const isRenamedType = (block: ViewBlock): boolean =>
  * @param input - saved document, tolerant of the loose wire shape and nullish input
  * @param options - `renderers`: the host's own block renderers. A legacy block
  * whose saved type has one keeps its type and data, or that renderer is never found.
+ * `unmarkedTypes`: see `viewBlocksToHtml`.
  */
 export const buildDocumentModel = (
   input: OutputData | LooseOutputData | null | undefined,
-  options: { content?: boolean; renderers?: Record<string, unknown> } = {}
+  options: { content?: boolean; renderers?: Record<string, unknown>; unmarkedTypes?: ReadonlySet<string> } = {}
 ): DocumentModel => {
-  const rawBlocks: unknown[] = Array.isArray(input?.blocks) ? viewBlocksToHtml(input.blocks as OutputBlockData[]) : [];
+  const rawBlocks: unknown[] = Array.isArray(input?.blocks) ? viewBlocksToHtml(input.blocks as OutputBlockData[], options.unmarkedTypes) : [];
 
   const entries: Array<{ block: ViewBlock; parentId: string | null }> = [];
   const byId = new Map<string, ViewBlock>();

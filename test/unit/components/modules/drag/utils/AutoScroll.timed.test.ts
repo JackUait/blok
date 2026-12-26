@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AutoScroll, notionEdgeScrollSpeed } from '../../../../../../src/components/modules/drag/utils/AutoScroll';
+import { AutoScroll, notionEdgeScrollSpeed, visibleBand } from '../../../../../../src/components/modules/drag/utils/AutoScroll';
 
 /** Frames queued by the helper, run by hand with a chosen timestamp. */
 let frames: Array<(now: number) => void> = [];
@@ -69,6 +69,24 @@ describe('AutoScroll with a speed option', () => {
 
     runFrame(1048);
     expect(el.scrollTop).toBe(48);
+  });
+
+  it('keeps the fractions of slow steps, so a scroller that rounds to whole pixels still moves (Firefox)', () => {
+    const el = scroller();
+    let top = 0;
+
+    // Firefox keeps whole pixels: a 0.32px step alone rounds back to where it was.
+    Object.defineProperty(el, 'scrollTop', { get: () => top, set: (v: number) => { top = Math.max(0, Math.round(v)); }, configurable: true });
+    const auto = new AutoScroll(el, {
+      bounds: () => ({ start: 0, end: 450 }),
+      speed: (distance) => (distance <= 10 ? 0.02 : 0),
+    });
+
+    auto.start(445);
+    for (let frame = 0; frame <= 10; frame++) {
+      runFrame(1000 + frame * 16);
+    }
+    expect(el.scrollTop).toBeGreaterThanOrEqual(3);
   });
 
   it('with armOnSecondMove, a pointer whose only move lands it in the band does not scroll (Notion)', () => {
@@ -278,5 +296,169 @@ describe('AutoScroll with a speed option', () => {
     runFrame(0);
     runFrame(24);
     expect(scrollBy).toHaveBeenCalledWith(24, 0);
+  });
+
+  describe('the selection box\'s options', () => {
+    const lasso = (el: HTMLElement | null, onStep = vi.fn()): AutoScroll => new AutoScroll(el, {
+      bounds: () => ({ start: 100, end: 450, windowEnd: 700 }),
+      speed: (distance) => (distance <= 10 ? 1 : 0),
+      pastEdge: 'window',
+      longestStepMs: 100,
+      instant: true,
+      stopsAtEnd: true,
+      onStep,
+    });
+    /** A scroller of `range` px that records what each step asked for. */
+    const instantScroller = (range: number): { el: HTMLElement; asked: ScrollToOptions[] } => {
+      const el = scroller();
+      const asked: ScrollToOptions[] = [];
+
+      trackScroll(el);
+      Object.defineProperty(el, 'scrollBy', { configurable: true,
+        value: (options: ScrollToOptions) => {
+          asked.push(options);
+          el.scrollTop = Math.min(range, el.scrollTop + (options.top ?? 0));
+        } });
+
+      return { el, asked };
+    };
+
+    it('scrolls whole pixels at once, whatever scroll-behavior the host set', () => {
+      const { el, asked } = instantScroller(1000);
+      const auto = lasso(el);
+
+      auto.start(445);
+      runFrame(0);
+      runFrame(16.5);
+      runFrame(33);
+
+      expect(asked).toEqual([{ top: 16, behavior: 'instant' }, { top: 17, behavior: 'instant' }]);
+    });
+
+    it('counts a stall as its longest step, so the page does not jump', () => {
+      const { el } = instantScroller(5000);
+      const auto = lasso(el);
+
+      auto.start(445);
+      runFrame(0);
+      runFrame(2000);
+
+      expect(el.scrollTop).toBe(100);
+    });
+
+    it('does not scroll for a pointer past the scroller but in the window', () => {
+      const { asked, el } = instantScroller(1000);
+      const auto = lasso(el);
+
+      auto.start(500);
+      runFrame(0);
+      runFrame(16);
+      auto.start(50);
+      runFrame(32);
+      runFrame(48);
+
+      expect(asked).toEqual([]);
+    });
+
+    it('scrolls at full speed for a pointer past the window', () => {
+      const { el } = instantScroller(1000);
+      const auto = lasso(el);
+
+      auto.start(720);
+      runFrame(0);
+      runFrame(16);
+
+      expect(el.scrollTop).toBe(16);
+    });
+
+    it('stops at the end of the content until the pointer moves again', () => {
+      const { el, asked } = instantScroller(10);
+      const onStep = vi.fn();
+      const auto = lasso(el, onStep);
+
+      auto.start(445);
+      runFrame(0);
+      runFrame(16);
+      runFrame(32);
+
+      expect(el.scrollTop).toBe(10);
+      expect(asked).toHaveLength(2);
+      expect(onStep).toHaveBeenCalledTimes(1);
+      expect(frames).toHaveLength(0);
+
+      auto.start(446);
+      expect(frames).toHaveLength(1);
+    });
+  });
+
+  describe('the database drags\' options', () => {
+    const drag = (el: HTMLElement): AutoScroll => new AutoScroll(el, {
+      bounds: () => ({ start: 0, end: 450, windowEnd: 700 }),
+      speed: (distance) => (distance <= 10 ? 1 : 0),
+      pastEdge: 'running',
+      armOnSecondMove: true,
+    });
+
+    it('starts no scroll past the window, however often the pointer moves there', () => {
+      const el = scroller();
+
+      trackScroll(el);
+      const auto = drag(el);
+
+      auto.start(710);
+      auto.start(711);
+      auto.start(712);
+      runFrame(0);
+      runFrame(100);
+
+      expect(el.scrollTop).toBe(0);
+    });
+
+    it('keeps a running scroll going past the window', () => {
+      const el = scroller();
+
+      trackScroll(el);
+      const auto = drag(el);
+
+      auto.start(445);
+      auto.start(446);
+      runFrame(0);
+      auto.start(710);
+      runFrame(100);
+
+      expect(el.scrollTop).toBe(100);
+    });
+
+    it('starts over after the pointer left for a bar between the scroller and the window', () => {
+      const el = scroller();
+
+      trackScroll(el);
+      const auto = drag(el);
+
+      auto.start(445);
+      auto.start(446);
+      auto.start(500);
+      auto.start(446);
+      runFrame(0);
+      runFrame(100);
+
+      expect(el.scrollTop).toBe(0);
+    });
+  });
+
+  describe('visibleBand', () => {
+    it('cuts the scroller to the window', () => {
+      const el = scroller();
+
+      vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(new DOMRect(-20, -100, 5000, 5000));
+
+      expect(visibleBand(el)).toEqual({ start: 0, end: window.innerHeight, windowEnd: window.innerHeight });
+      expect(visibleBand(el, 'x')).toEqual({ start: 0, end: window.innerWidth, windowEnd: window.innerWidth });
+      expect(visibleBand(el, 'y', 300)).toEqual({ start: 0, end: 300, windowEnd: 300 });
+    });
+
+    it('is the window with no scroller', () => {
+      expect(visibleBand(null)).toEqual({ start: 0, end: window.innerHeight, windowEnd: window.innerHeight });
+    });
   });
 });

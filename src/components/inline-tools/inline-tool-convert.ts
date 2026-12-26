@@ -11,6 +11,8 @@ import { getConvertibleToolsForBlock } from '../utils/blocks';
 import { buildConvertMenuEntries, buildConvertMenuItems, type ConvertMenuI18n } from '../utils/convert-menu';
 import { menuWidthPx } from '../utils/popover/menu-width';
 import { runConvert } from '../utils/convert-refusal';
+import { columnsToolFor, turnIntoColumns } from '../../tools/column-drop';
+import { pageToolFor, turnIntoPage } from '../../tools/page/turn-into-page';
 import { translateToolTitle, translateToolName } from '../utils/tools';
 
 /**
@@ -23,6 +25,8 @@ export class ConvertInlineTool implements InlineTool {
    * Specifies Tool as Inline Toolbar Tool
    */
   public static isInline = true;
+
+  private readonly api: API;
 
   /**
    * API for working with blok blocks
@@ -63,6 +67,7 @@ export class ConvertInlineTool implements InlineTool {
    * @param api - Blok API
    */
   constructor({ api }: { api: API }) {
+    this.api = api;
     this.i18nAPI = api.i18n;
     this.blocksAPI = api.blocks;
     this.selectionAPI = api.selection;
@@ -106,7 +111,10 @@ export class ConvertInlineTool implements InlineTool {
     const allBlockTools = this.toolsAPI.getBlockTools() as BlockToolAdapter[];
     const convertibleTools = await getConvertibleToolsForBlock(currentBlock, allBlockTools, { keepCurrentVariant: true });
 
-    const entries = buildConvertMenuEntries(convertibleTools, this.i18nInstance);
+    const isOneType = this.rangeTypeCount() <= 1;
+    const pageTool = isOneType ? pageToolFor(this.api, allBlockTools, currentBlock.id) : null;
+    const columnsTool = isOneType && convertibleTools.length > 0 ? columnsToolFor(this.api, allBlockTools, currentBlock.id) : null;
+    const entries = buildConvertMenuEntries(columnsTool === null ? convertibleTools : [...convertibleTools, columnsTool], this.i18nInstance, pageTool);
 
     // The current type alone is not a choice.
     if (entries.every(entry => entry.isCurrent)) {
@@ -117,6 +125,19 @@ export class ConvertInlineTool implements InlineTool {
       entries,
       async (entry) => {
         if (entry.isCurrent) {
+          return;
+        }
+
+        if (pageTool !== null && entry.toolName === pageTool.name) {
+          await runConvert(this.api, () => turnIntoPage(this.api, pageTool, currentBlock.id));
+
+          return;
+        }
+
+        if (columnsTool !== null && entry.toolName === columnsTool.name) {
+          turnIntoColumns(this.api, currentBlock.id, Number(entry.data?.columnCount));
+          this.caretAPI.setToBlock(currentBlock.id, 'default', caretOffset);
+
           return;
         }
 

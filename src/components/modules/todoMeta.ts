@@ -74,7 +74,7 @@ export class TodoMeta extends Module {
     button.setAttribute('aria-label', this.Blok.I18n.t(TODO_KEYS.assigneeLabel, { names: names.filter((name) => name !== '').join(', ') }));
     button.replaceChildren(...ids.map((id, index) => {
       const person = people.find(id);
-      const avatar = personAvatar({ name: person?.name ?? '', ...(person?.avatarUrl === undefined ? {} : { avatarUrl: person.avatarUrl }) }, 18);
+      const avatar = personAvatar({ name: person?.name ?? '', ...(person?.avatarUrl === undefined ? {} : { avatarUrl: person.avatarUrl }) }, 18, { lazy: true });
 
       avatar.classList.add(RING_CLASSES, ...(index === 0 ? [] : [STACKED_CLASSES]));
 

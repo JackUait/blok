@@ -15,7 +15,7 @@ import { planBatch } from './planner';
 import { runRestore, runVersionCommand } from './version-history';
 import { FILE_UPLOAD_ACTION } from '../tool-manifest';
 
-import type { AgentActor, AgentApprover, AgentBatch, AgentError, AgentErrorCode, AgentResult, AgentWarning, CommandLogEntry } from '../../../types/agent';
+import type { AgentActor, AgentApprover, AgentBatch, AgentError, AgentErrorCode, AgentResult, AgentWarning, CommandLogEntry, PlannedBlock } from '../../../types/agent';
 import type { EditStamp } from './json-applier';
 import type { DocSnapshot } from './snapshot';
 import type { HostEffect, Plan, PlannerActionImpl, PlannerContext } from './types';
@@ -94,16 +94,36 @@ const actionFor = (ctx: BatchInput['ctx'], name: string): PlannerActionImpl | un
     ? actions[split.action] : undefined;
 };
 
-const insertedBlock = (plan: Plan, index: number): { type: string; data?: Record<string, unknown> } => {
-  const result = plan.results[index];
-  const id = isRecord(result) && typeof result.id === 'string' ? result.id : undefined;
-  const insert = plan.edits.find(edit => edit.op === 'insert' && edit.block.id === id);
+const insertedBlocks = new WeakMap<Plan, ReadonlyMap<string, PlannedBlock>>();
 
-  if (insert?.op !== 'insert') {
+/** The first insert of each id. Listed once per plan: a batch asks for each of its inserts. */
+const insertsOf = (plan: Plan): ReadonlyMap<string, PlannedBlock> => {
+  const known = insertedBlocks.get(plan);
+
+  if (known !== undefined) {
+    return known;
+  }
+  const inserts = new Map<string, PlannedBlock>();
+
+  for (const edit of plan.edits) {
+    if (edit.op === 'insert' && !inserts.has(edit.block.id)) {
+      inserts.set(edit.block.id, edit.block);
+    }
+  }
+  insertedBlocks.set(plan, inserts);
+
+  return inserts;
+};
+
+const insertedBlock = (plan: Plan, index: number): PlannedBlock => {
+  const result = plan.results[index];
+  const block = isRecord(result) && typeof result.id === 'string' ? insertsOf(plan).get(result.id) : undefined;
+
+  if (block === undefined) {
     throw failure('PRECONDITION_FAILED', 'The insert plan has no created block.', { commandIndex: index });
   }
 
-  return insert.block;
+  return block;
 };
 
 const importHtml = async (ports: BatchInput['ctx']['ports'], html: unknown, index: number): Promise<unknown> => {
@@ -719,10 +739,10 @@ export const runBatch = async (input: BatchInput): Promise<AgentResult> => {
     checkRevision(batch, current, () => snapshot, input.ctx);
 
     // Only concrete warnings refer to the IDs that will be applied.
-    // A read with nothing prepared, on the same snapshot object, would plan the same again, and a read
-    // computes every row of a database. Relies on appliers never editing a snapshot in place
-    // (document-session.ts); appliers that build a new snapshot per call always plan again.
-    const reused = !checked.writes && !pre.pending && preparations.size === 0 && snapshot === pre.snapshot;
+    // With nothing prepared, the same snapshot object gives the same plan. Relies on appliers never
+    // editing a snapshot in place (document-session.ts); one that builds a new snapshot per call
+    // always plans again.
+    const reused = !pre.pending && preparations.size === 0 && snapshot === pre.snapshot;
 
     if (!reused) {
       warnings.splice(0, warnings.length, ...corrected);

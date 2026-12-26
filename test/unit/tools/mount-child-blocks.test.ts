@@ -307,6 +307,43 @@ describe('mountChildBlocks', () => {
       expect(selection?.anchorNode).toBe(bystander.text);
       expect(selection?.anchorOffset).toBe(2);
     });
+
+    // With nothing selected, Chrome lays the whole page out for each read after a move.
+    it('asks for the selection once while a button has the focus, however many children it mounts', async () => {
+      const { mountChildBlocks } = await import('../../../src/tools/nested-blocks');
+      const container = createContainer();
+      const holders = Array.from({ length: 50 }, (_, index) => createHolder(`block-${index}`));
+      const button = document.createElement('button');
+
+      document.body.replaceChildren(button, container, ...holders);
+      button.focus();
+      window.getSelection()?.removeAllRanges();
+      const reads = vi.spyOn(window, 'getSelection');
+
+      mountChildBlocks(container, holders.map(holder => ({ holder })));
+
+      expect(reads).toHaveBeenCalledTimes(1);
+      expect(Array.from(container.children)).toEqual(holders);
+      expect(button).toHaveFocus();
+    });
+
+    it('keeps focus and a selected range in a middle child', async () => {
+      const { mountChildBlocks } = await import('../../../src/tools/nested-blocks');
+      const container = createContainer();
+      const middle = createEditableHolder('block-b');
+      const holders = [createHolder('block-a'), middle.holder, createHolder('block-c')];
+
+      document.body.replaceChildren(container, ...holders);
+      middle.editable.focus();
+      window.getSelection()?.setBaseAndExtent(middle.text, 1, middle.text, 5);
+
+      mountChildBlocks(container, holders.map(holder => ({ holder })));
+      const selection = window.getSelection();
+
+      expect(middle.editable).toHaveFocus();
+      expect([selection?.anchorNode, selection?.anchorOffset, selection?.focusNode, selection?.focusOffset])
+        .toEqual([middle.text, 1, middle.text, 5]);
+    });
   });
 
   it('should be idempotent when called multiple times', async () => {

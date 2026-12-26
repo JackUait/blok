@@ -31,6 +31,7 @@ internal sealed class McpServerCore : IAsyncDisposable
   // Every tools/call and sweep, so stop waits for it.
   private readonly HashSet<Task> inFlight = [];
   private Task? stopping;
+  private readonly CancellationTokenSource preparing = new();
   // Per handle, the last call to arrive: the next one starts after it.
   private readonly Dictionary<string, Task> arrivals = new(StringComparer.Ordinal);
   // Request id -> the place its handle call took when it was read.
@@ -380,11 +381,13 @@ internal sealed class McpServerCore : IAsyncDisposable
     if (Interlocked.Exchange(ref stopped, 1) == 0)
     {
       surfaceGate.Dispose();
+      preparing.Dispose();
     }
   }
 
   private async Task StopOnceAsync()
   {
+    await preparing.CancelAsync();
     await sweeper.DisposeAsync();
     if (storeSweeper is not null)
     {
@@ -617,7 +620,15 @@ internal sealed class McpServerCore : IAsyncDisposable
         input["view"] = view;
       }
 
-      return (JsonObject)(await bundle.CallAsync("mcpOpenAnswer", input, cancellationToken))["answer"]!;
+      var answer = (JsonObject)(await bundle.CallAsync("mcpOpenAnswer", input, cancellationToken))["answer"]!;
+
+      // Not for a shared handle: another process may serve it.
+      if (config.HandleStore is null || session is not StoredSession)
+      {
+        session.Prepare(preparing.Token);
+      }
+
+      return answer;
     }
     catch
     {

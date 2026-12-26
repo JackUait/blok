@@ -16,8 +16,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
  * a block with record `data` pass through untouched: the view tolerates the
  * loose wire shape and decides itself what to skip.
  * @param blocks - raw `blocks` entries
+ * @param unmarkedTypes - block types read for their text alone, so their marks are left out
  */
-export const viewBlocksToHtml = (blocks: OutputBlockData[]): OutputBlockData[] =>
+export const viewBlocksToHtml = (blocks: OutputBlockData[], unmarkedTypes?: ReadonlySet<string>): OutputBlockData[] =>
   blocks.map((block: unknown) => {
     if (!isRecord(block) || !isRecord(block.data)) {
       return block as OutputBlockData;
@@ -25,5 +26,8 @@ export const viewBlocksToHtml = (blocks: OutputBlockData[]): OutputBlockData[] =
 
     const type = typeof block.type === 'string' ? block.type : '';
 
-    return { ...block, data: blockDataToHtml(block.data, richTextFieldsFor(type), richTextFieldsFor, legacyNestingFor(type)) } as OutputBlockData;
+    const nesting = legacyNestingFor(type);
+    const options = unmarkedTypes?.has(type) === true ? { ...nesting, unmarked: true } : nesting;
+
+    return { ...block, data: blockDataToHtml(block.data, richTextFieldsFor(type), richTextFieldsFor, options) } as OutputBlockData;
   });

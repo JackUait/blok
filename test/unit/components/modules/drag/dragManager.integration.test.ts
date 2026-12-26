@@ -14,6 +14,7 @@ import type { Block } from "../../../../../src/components/block";
 import { DATA_ATTR } from "../../../../../src/components/constants";
 import { PageLink } from "../../../../../src/tools/page-link";
 import type { API } from "../../../../../types";
+import { noteStructureChange, registerBlockArray } from "../../../../../src/components/utils/block-structure";
 import { flatIndexForPlacement } from "../../../../../src/components/utils/tree-order";
 import type { TreePlacement } from "../../../../../src/components/utils/tree-order";
 import * as tooltip from "../../../../../src/components/utils/tooltip";
@@ -282,8 +283,10 @@ describe("DragManager - Component Integration", () => {
     const rect = { top: 200, bottom: 250, left: 0, right: 100, width: 100, height: 50, x: 0, y: 200, toJSON: () => ({}) };
     // The drop looks under the pointer once more, after the preview is gone.
     const preview = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-blok-testid="drag-preview"]');
-    const startDrag = (): Block[] => {
+    const startDrag = (register: (blocks: Block[]) => void = () => undefined): Block[] => {
       const { dragManager, blocks } = createDragManager();
+
+      register(blocks);
       const handle = document.createElement("div");
 
       dragManager.setupDragHandle(handle, blocks[0]);
@@ -338,6 +341,85 @@ describe("DragManager - Component Integration", () => {
       expect(target).toHaveAttribute("data-drop-indicator");
       expect(measured.length).toBeGreaterThan(0);
       expect(measured).not.toContain(true);
+      document.dispatchEvent(createMouseEvent("mouseup"));
+    });
+
+    it("writes nothing to the target while the drop stays the same", () => {
+      const blocks = startDrag(registerBlockArray);
+      const target = blocks[3].holder;
+
+      (target.getBoundingClientRect as Mock).mockReturnValue(rect);
+      vi.mocked(document.elementFromPoint).mockReturnValue(target);
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 240 }));
+      expect(target).toHaveAttribute("data-drop-indicator", "bottom");
+
+      const writes = new MutationObserver(() => undefined);
+
+      writes.observe(target, { attributes: true, subtree: true });
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 51, clientY: 241 }));
+
+      expect(writes.takeRecords()).toHaveLength(0);
+      expect(target).toHaveAttribute("data-drop-indicator", "bottom");
+      document.dispatchEvent(createMouseEvent("mouseup"));
+    });
+
+    it("draws the line again when a block changed its place under a still drop", () => {
+      const blocks = startDrag(registerBlockArray);
+      const target = blocks[3].holder;
+
+      (target.getBoundingClientRect as Mock).mockReturnValue(rect);
+      vi.mocked(document.elementFromPoint).mockReturnValue(target);
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 240 }));
+
+      const writes = new MutationObserver(() => undefined);
+
+      writes.observe(target, { attributes: true });
+      noteStructureChange();
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 240 }));
+
+      expect(writes.takeRecords().length).toBeGreaterThan(0);
+      document.dispatchEvent(createMouseEvent("mouseup"));
+    });
+
+    it("moves the ghost after the hit test, which then lays out nothing", () => {
+      const blocks = startDrag();
+      const left: string[] = [];
+      const before = preview()?.style.left ?? "";
+
+      vi.mocked(document.elementFromPoint).mockImplementation(() => {
+        left.push(preview()?.style.left ?? "");
+
+        return blocks[3].holder;
+      });
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 240 }));
+
+      expect(left).toEqual([before]);
+      expect(preview()?.style.left).not.toBe(before);
+      document.dispatchEvent(createMouseEvent("mouseup"));
+    });
+
+    it("clears the old target only after it measured the new one", () => {
+      const blocks = startDrag();
+      const [, , old, next] = blocks.map(block => block.holder);
+      const marked: boolean[] = [];
+
+      (old.getBoundingClientRect as Mock).mockReturnValue(rect);
+      vi.mocked(document.elementFromPoint).mockReturnValue(old);
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 240 }));
+      expect(old).toHaveAttribute("data-drop-indicator");
+
+      (next.getBoundingClientRect as Mock).mockImplementation(() => {
+        marked.push(old.hasAttribute("data-drop-indicator"));
+
+        return rect;
+      });
+      vi.mocked(document.elementFromPoint).mockReturnValue(next);
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 240 }));
+
+      expect(marked.length).toBeGreaterThan(0);
+      expect(marked).not.toContain(false);
+      expect(old).not.toHaveAttribute("data-drop-indicator");
+      expect(next).toHaveAttribute("data-drop-indicator");
       document.dispatchEvent(createMouseEvent("mouseup"));
     });
   });

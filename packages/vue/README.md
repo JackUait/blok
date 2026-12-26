@@ -115,6 +115,25 @@ Set `locale` to change the language of the editor. It is short for `i18n.locale`
 <BlokEditor locale="de" />
 ```
 
+## Show a document without an editor
+
+`BlokView` shows a saved document and loads no editor. It also renders on a server.
+
+```vue
+<script setup lang="ts">
+import { BlokView } from '@bloklabs/vue/view';
+import '@bloklabs/core/view.css';
+</script>
+
+<template>
+  <BlokView :data="article" />
+</template>
+```
+
+`useBlokView(data, options?)` does the same with no `<div>` around it, for example inside a `<label>`. Use its result as `<component :is="content" />`.
+
+`getDirection(locale)` and `normalizeLocale(tag)` come from `@bloklabs/vue/view` too.
+
 ## Your own blocks
 
 `setup` gets the block and returns a render function. `config` holds the options from your `tools` map. A changed option reaches a mounted block, and a function in it is always the one you pass now.

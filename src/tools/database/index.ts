@@ -7,7 +7,7 @@ import { DATABASE_COMMENT_HANDLERS } from '../../shared/tool-actions/database-co
 import { databaseSanitize } from '../../shared/tool-descriptions/sanitize/blocks';
 import { INLINE_TEXT_SANITIZE } from '../../shared/inline-text-sanitize';
 import { clean as cleanHtml } from '../../components/utils/sanitizer';
-import type { API, BlockAPI, BlockTool, BlockToolConstructorOptions, BlockToolData, NavigationStep, OutputData, PageHeaderAction, ToolboxConfig, ToolboxConfigEntry, ToolSanitizerConfig } from '../../../types';
+import type { API, BlockAPI, BlockTool, BlockToolConstructorOptions, BlockToolData, NavigationStep, OutputBlockData, OutputData, PageHeaderAction, ToolboxConfig, ToolboxConfigEntry, ToolSanitizerConfig } from '../../../types';
 import type { AgentRun } from '../../../types/api';
 import type { BlockReplayCapture } from '../../../types/events/editor-events';
 import { HistoryDraftsCommit, type HistoryDraftsCommitPayload } from '../../components/events/HistoryDraftsCommit';
@@ -137,8 +137,7 @@ import { firstStrongDirection } from '../../shared/text-direction';
 import { equalsOutputData } from '../../shared/output-data';
 import type { DatabaseViewRenderer } from './database-view-renderer';
 import { DatabaseBackendSync } from './database-backend-sync';
-import { DatabaseCardDrag } from './database-card-drag';
-import type { CardDragResult } from './database-card-drag';
+import { DatabaseCardDrag, pageSlotAt, type CardDragResult, type CardPageSlot, type PageBlockBox } from './database-card-drag';
 import { DatabaseColumnDrag } from './database-column-drag';
 import type { GroupDragResult } from './database-column-drag';
 import { DatabaseColumnControls } from './database-column-controls';
@@ -162,6 +161,7 @@ import { DatabaseFileDrop } from './database-file-drop';
 import type { FileDropPlace } from './database-file-drop';
 import type { MenuConfigItem } from '../../../types/tools/menu-config';
 import { databasePageHost, movedDatabases, rowMoveHost, subtreeOf } from '../page/database-page-move';
+import { discardPage } from '../page/turn-into-page';
 import type { PagePicker } from '../page/page-picker';
 import { menuFrom, openMovePicker, pointerFrom, type MovePickerFrom } from './database-move-picker';
 import { createdId } from '../page/page-values';
@@ -843,6 +843,9 @@ export class DatabaseTool implements BlockTool {
   private formPromptAbort: AbortController | null = null;
   /** Automations and AI autofill. Made once: every view switch makes a new sync with it. */
   private readonly hostLevers: DatabaseHostLevers;
+  private hasBackendColumns = false;
+  /** Rows an agent is moving to another database, by the position it gave them. After a failed move the position no longer matches. */
+  private readonly leavingRows = new Map<string, string>();
 
   private element: HTMLDivElement | null = null;
   private titleElement: HTMLElement | null = null;
@@ -1188,6 +1191,7 @@ export class DatabaseTool implements BlockTool {
     const rowId = target.id;
 
     if (event?.type === 'block-moved') {
+      this.leavingRows.delete(rowId);
       this.syncAgentRelocation(rowId, detail.oldParentId, detail.parentId);
 
       return;
@@ -1196,13 +1200,17 @@ export class DatabaseTool implements BlockTool {
       // Read now: the model still holds the values from before this write.
       const before = this.model.getRow(rowId) ?? this.templates.find((template) => template.id === rowId);
       const data = this.liveRowData(rowId);
+      const leavesTo = this.leavesTo(detail.agent);
+      const carried = typeof leavesTo === 'string' && before !== undefined && data !== undefined ? this.carriedValues(before, data, leavesTo) : {};
       const changes = Object.fromEntries(Object.entries(data?.properties ?? {})
-        .filter(([propertyId, value]) => JSON.stringify(value) !== JSON.stringify(before?.properties[propertyId] ?? null)));
+        .filter(([propertyId, value]) => JSON.stringify(value) !== JSON.stringify(before?.properties[propertyId] ?? null)
+          && JSON.stringify(value) !== JSON.stringify(carried[propertyId])));
 
       if (this.destroyed || this.readOnly) return;
+      if (leavesTo !== undefined && typeof data?.position === 'string' && data.position !== before?.position) this.leavingRows.set(rowId, data.position);
       if (Object.keys(changes).length > 0) this.sync.syncUpdateRow({ rowId, properties: changes });
       // A write the same batch then moves to another database is part of that move: the move's delete covers it.
-      if (before !== undefined && typeof data?.position === 'string' && data.position !== before.position && !this.leavesWith(detail.agent)) {
+      if (before !== undefined && typeof data?.position === 'string' && data.position !== before.position && leavesTo === undefined) {
         void this.sync.syncMoveRow({ rowId, position: data.position });
       }
 
@@ -1218,8 +1226,35 @@ export class DatabaseTool implements BlockTool {
     });
   };
 
-  private leavesWith(agent: unknown): boolean {
-    return typeof agent === 'object' && agent !== null && 'movingTo' in agent && agent.movingTo !== this.dataId;
+  /** Where the agent's batch moves the row next (null: top level), or undefined when it stays here. */
+  private leavesTo(agent: unknown): string | null | undefined {
+    if (typeof agent !== 'object' || agent === null || !('movingTo' in agent) || agent.movingTo === this.dataId) return undefined;
+
+    return typeof agent.movingTo === 'string' ? agent.movingTo : null;
+  }
+
+  /** What a move to another database writes into the row by itself (moveRowTo). Any other value is an edit. */
+  private carriedValues(before: DatabaseRow, written: DatabaseRowData, databaseId: string): Record<string, PropertyValue> {
+    const target = this.readDatabaseSource(databaseId);
+
+    if (target === undefined) return {};
+    const properties = mapRowValues(before.properties, this.model.getSchema(), target.schema);
+    const pair = this.model.subItemPair();
+    const targetPair = relationPair(target.schema, databaseId, 'parentItem', 'subItems');
+
+    if (pair !== undefined && targetPair !== undefined) {
+      // Of its parent and sub-items a row keeps those that move along.
+      const kept = (from: string, to: string): PropertyValue => {
+        const moving = new Set(relationIdsOf(written.properties[to]));
+
+        return relationIdsOf(before.properties[from]).filter((id) => moving.has(id)).map((id) => ({ id }));
+      };
+
+      properties[targetPair.forward] = kept(pair.forward, targetPair.forward);
+      properties[targetPair.backward] = kept(pair.backward, targetPair.backward);
+    }
+
+    return withEmptyLists(target.schema, properties);
   }
 
   /** A view's own row order the agent changed goes to the backend, as placeRow sends it. */
@@ -1380,7 +1415,7 @@ export class DatabaseTool implements BlockTool {
     };
 
     if (source.rowId === null) {
-      // The title may be mounted outside the editor; then the page reads "Untitled".
+      // The title may be mounted outside the editor; then the page reads "New page".
       const title = root.querySelector(`[${DATA_ATTR.pageTitle}]`)?.textContent?.trim() ?? '';
 
       return {
@@ -1900,7 +1935,7 @@ export class DatabaseTool implements BlockTool {
   /** The databases a linked view can show, each with the page it sits on. */
   private pickerSources(): LinkedPickerSource[] {
     const root = this.element?.closest<HTMLElement>(`[${DATA_ATTR.editor}]`) ?? null;
-    // The title may be mounted outside the editor; then the page reads "Untitled".
+    // The title may be mounted outside the editor; then the page reads "New page".
     const pageTitle = root?.querySelector(`[${DATA_ATTR.pageTitle}]`)?.textContent?.trim() ?? '';
     const untitled = this.api.i18n.t('tools.database.relationUntitled');
 
@@ -3099,7 +3134,11 @@ export class DatabaseTool implements BlockTool {
 
     if (pageId === null) return;
     // The save and the host were async: the database may be gone or locked by now.
-    if (this.destroyed || this.readOnly || this.api.blocks.getById(id) === null) return;
+    if (this.destroyed || this.readOnly || this.api.blocks.getById(id) === null) {
+      await discardPage(host.config, pageId);
+
+      return;
+    }
     this.inOneStep(() => {
       // research-live-notion.md §4: the new link row stays selected.
       this.api.blocks.insertAt(host.name, { pageId, kind: 'database' }, { position: { before: id }, select: true });
@@ -3298,6 +3337,7 @@ export class DatabaseTool implements BlockTool {
     }
 
     this.model.hydrate(data);
+    this.hasBackendColumns = true;
     const views = this.model.getTabViews();
 
     if (views.length > 0 && !views.some((v) => v.id === this.activeViewId)) {
@@ -3305,6 +3345,14 @@ export class DatabaseTool implements BlockTool {
     }
 
     this.rerenderView();
+  }
+
+  /** The columns and views the backend sent. The document gets them with the next edit, so an agent asks here (editor-snapshot.ts). */
+  readUnsavedData(param: { receive: (data: Partial<DatabaseData>) => void }): void {
+    if (!this.hasBackendColumns) return;
+    const { schema, views } = this.model.snapshot();
+
+    param.receive({ schema, views });
   }
 
   save(_blockContent: HTMLElement): DatabaseData {
@@ -3605,9 +3653,10 @@ export class DatabaseTool implements BlockTool {
         // stale, so read the merged value and heal the mirror from it. A row
         // written before `title` existed has none, reads the mirror as before,
         // and is never written to.
-        if (mergedTitle !== undefined && titlePropId !== '') {
-          if (properties[titlePropId] !== mergedTitle) {
-            properties[titlePropId] = mergedTitle;
+        if (mergedTitle !== undefined && titlePropId !== '' && properties[titlePropId] !== mergedTitle) {
+          properties[titlePropId] = mergedTitle;
+          // A row on its way out already has the other database's columns.
+          if (!this.leavingRows.has(child.id) || this.leavingRows.get(child.id) !== rowData?.position) {
             child.call('updateProperties', { [titlePropId]: mergedTitle });
             child.dispatchChange();
           }
@@ -10501,7 +10550,9 @@ export class DatabaseTool implements BlockTool {
     if (this.source !== undefined || this.destroyed) return;
     const link = readRowPageHash();
     const drawer = this.cardDrawer;
-    const shownFull = drawer?.isOpen === true && drawer.openMode === 'full' ? drawer.openRowId : null;
+    // Asked first, so the close below does not step back once more.
+    const tookBack = drawer?.tookBack() === true;
+    const shownFull = drawer?.isOpen === true && (tookBack || drawer.inPlace || drawer.openMode === 'full') ? drawer.openRowId : null;
     const wanted = link?.full === true && this.model.getRow(link.rowId) !== undefined ? link.rowId : null;
 
     if (shownFull === wanted) return;
@@ -12264,6 +12315,7 @@ export class DatabaseTool implements BlockTool {
         },
         peekHost: () => this.element?.closest<HTMLElement>(`[${DATA_ATTR.editor}]`) ?? null,
         peekPush: () => peekPushOf(this.config.peekPush),
+        phoneRowPage: this.config.phoneRowPage,
         onPageLayoutChange: (edit, visibility, tabs) => {
           if (this.readOnly || this.structureLocked()) return;
           this.applyPageLayout(edit, visibility, tabs);
@@ -12309,6 +12361,10 @@ export class DatabaseTool implements BlockTool {
           // The drop redraws the board; the container stays, so it carries the mark.
           restUntilPointerMoves(this.boardContainer);
           this.handleRowDrop(result);
+        },
+        pageDrop: {
+          measure: () => this.pageSlotFinder(),
+          onDrop: (rowId, slot) => { void this.dropRowOnPage({ rowId, afterId: slot.afterId }); },
         },
       });
     }
@@ -14639,53 +14695,132 @@ export class DatabaseTool implements BlockTool {
     if (host === null || row === undefined || this.pageMoves.has(rowId)) return;
     this.pageMoves.add(rowId);
     try {
-      const [root, ...rest] = subtreeOf((await this.api.saver.save()).blocks, rowId);
+      const content = await this.rowPageContent(rowId);
 
-      if (root === undefined) return;
-      const comments = new Set<string>();
-
-      rest.forEach((block) => {
-        if (block.id !== undefined && (block.type === 'database-comment' || (block.parent !== undefined && comments.has(block.parent)))) comments.add(block.id);
-      });
-      const body = rest
-        .filter((block) => block.id === undefined || !comments.has(block.id))
-        .map((block) => {
-          if (block.parent !== rowId) return block;
-          const { parent: _parent, ...top } = block;
-
-          return top;
-        });
-      const rowData = root.data as DatabaseRowData;
-      const rowTitle = row.properties[this.titlePropertyId()];
-      const name = typeof rowTitle === 'string' ? rowTitle : '';
-      const document: OutputData = {
-        ...(name !== '' ? { title: name } : {}),
-        ...(typeof rowData.icon === 'string' && rowData.icon !== '' ? { icon: { type: 'emoji' as const, value: rowData.icon } } : {}),
-        ...(typeof rowData.cover === 'string' && rowData.cover !== ''
-          ? { cover: { type: 'image' as const, url: rowData.cover, ...(rowData.coverPosition !== undefined ? { position: rowData.coverPosition } : {}) } }
-          : {}),
-        blocks: body,
-      };
+      if (content === undefined) return;
+      const { name, document } = content;
       const made = await Promise.resolve(host.config.create?.({ pageId: generateBlockId(), title: name, document, parentId: pageId }))
         .then(() => true, () => false);
 
       // The save and the host were async: the row may be gone, or the database locked or closed.
       if (!made || this.destroyed || this.readOnly || this.model.getRow(rowId) === undefined) return;
-      this.inOneStep(() => {
-        // The bodies live in the new page now: removing this copy must not delete their databases' rows.
-        body.forEach((block) => { if (block.id !== undefined) movedDatabases.add(block.id); });
-        // Only the row: a delete would take its sub-items, which the new page does not hold.
-        if (this.cardDrawer?.openRowId === rowId) this.cardDrawer.close();
-        this.pendingDescriptions.delete(rowId);
-        this.removeRowBlock(rowId);
-        void this.sync.syncDeleteRow({ rowId });
-      });
+      this.inOneStep(() => this.takeRowOut(rowId, content.body));
       this.syncRowsFromBlocks();
       this.rerenderView({ keepDrawer: true });
       announce(this.api.i18n.t('tools.database.movedRowTo', { title: name === '' ? this.api.i18n.t('tools.database.relationUntitled') : name, target: title }));
     } finally {
       this.pageMoves.delete(rowId);
     }
+  }
+
+  /**
+   * A card dropped on the page around this database (USER DECISION 2026-12-25,
+   * db-card-drag-out-to-page): the row becomes a page block after `afterId`
+   * (first when null), made by the host's `create` with the row's body, and
+   * leaves the database in one undo step, as Notion. Its properties are dropped,
+   * as with Move to a page.
+   */
+  async dropRowOnPage(param: { rowId: string; afterId: string | null }): Promise<void> {
+    const { rowId, afterId } = param;
+
+    if (this.readOnly || this.destroyed || this.source !== undefined) return;
+    const host = databasePageHost(this.api);
+
+    if (host === null || this.model.getRow(rowId) === undefined || this.pageMoves.has(rowId)) return;
+    this.pageMoves.add(rowId);
+    try {
+      const content = await this.rowPageContent(rowId);
+
+      if (content === undefined) return;
+      const minted = generateBlockId();
+      const pageId = await Promise.resolve(host.config.create?.({ pageId: minted, title: content.name, document: content.document }))
+        .then((answer) => createdId(answer) ?? minted, () => null);
+
+      // The save and the host were async: the row or the slot's block may be gone, or the database locked or closed.
+      if (pageId === null || this.destroyed || this.readOnly || this.model.getRow(rowId) === undefined) return;
+      if (afterId !== null && this.api.blocks.getById(afterId) === null) return;
+      this.inOneStep(() => {
+        this.api.blocks.insertAt(host.name, { pageId }, { parentId: null, position: afterId === null ? 'start' : { after: afterId }, select: true });
+        this.takeRowOut(rowId, content.body);
+      });
+      this.syncRowsFromBlocks();
+      this.rerenderView({ keepDrawer: true });
+    } finally {
+      this.pageMoves.delete(rowId);
+    }
+  }
+
+  /**
+   * The page slots around this database, measured once at the start of a card
+   * drag. Null when a row cannot become a page here. Only a database on the
+   * page itself: inside a container the page has no slot beside it.
+   */
+  private pageSlotFinder(): ((clientX: number, clientY: number) => CardPageSlot | null) | null {
+    if (this.readOnly || this.source !== undefined || this.block.parentId !== null || databasePageHost(this.api) === null) return null;
+    const holder = this.block.holder;
+    const origin = holder.getBoundingClientRect().top;
+    // The line overhangs the content box as a block drag's line does (main.css [data-drop-indicator]).
+    const overhang = parseFloat(window.getComputedStyle(holder).getPropertyValue('--blok-dnd-drop-indicator-overhang')) || 0;
+    const boxes: PageBlockBox[] = Array.from({ length: this.api.blocks.getBlocksCount() }, (_, index) => this.api.blocks.getBlockByIndex(index))
+      .filter((block): block is BlockAPI => block !== undefined && block.parentId === null)
+      .map((block) => {
+        const box = block.holder.getBoundingClientRect();
+        const content = block.holder.querySelector('[data-blok-element-content]')?.getBoundingClientRect() ?? box;
+
+        return { id: block.id, top: box.top - origin, bottom: box.bottom - origin, left: content.left - overhang, width: content.width + overhang * 2 };
+      });
+
+    return (_clientX, clientY) => {
+      const top = holder.getBoundingClientRect().top;
+      const slot = pageSlotAt(boxes, this.block.id, clientY - top);
+
+      return slot === null ? null : { ...slot, centerY: slot.centerY + top };
+    };
+  }
+
+  /** The page a row becomes: its title, icon, cover and body, without its properties or comment threads. */
+  private async rowPageContent(rowId: string): Promise<{ name: string; document: OutputData; body: OutputBlockData[] } | undefined> {
+    const row = this.model.getRow(rowId);
+    const [root, ...rest] = subtreeOf((await this.api.saver.save()).blocks, rowId);
+
+    if (root === undefined || row === undefined) return undefined;
+    const comments = new Set<string>();
+
+    rest.forEach((block) => {
+      if (block.id !== undefined && (block.type === 'database-comment' || (block.parent !== undefined && comments.has(block.parent)))) comments.add(block.id);
+    });
+    const body = rest
+      .filter((block) => block.id === undefined || !comments.has(block.id))
+      .map((block) => {
+        if (block.parent !== rowId) return block;
+        const { parent: _parent, ...top } = block;
+
+        return top;
+      });
+    const rowData = root.data as DatabaseRowData;
+    const rowTitle = row.properties[this.titlePropertyId()];
+    const name = typeof rowTitle === 'string' ? rowTitle : '';
+    const document: OutputData = {
+      ...(name !== '' ? { title: name } : {}),
+      ...(typeof rowData.icon === 'string' && rowData.icon !== '' ? { icon: { type: 'emoji' as const, value: rowData.icon } } : {}),
+      ...(typeof rowData.cover === 'string' && rowData.cover !== ''
+        ? { cover: { type: 'image' as const, url: rowData.cover, ...(rowData.coverPosition !== undefined ? { position: rowData.coverPosition } : {}) } }
+        : {}),
+      blocks: body,
+    };
+
+    return { name, document, body };
+  }
+
+  /** Removes a row that became a page. Call inside one undo step. */
+  private takeRowOut(rowId: string, body: OutputBlockData[]): void {
+    // The bodies live in the new page now: removing this copy must not delete their databases' rows.
+    body.forEach((block) => { if (block.id !== undefined) movedDatabases.add(block.id); });
+    // Only the row: a delete would take its sub-items, which the new page does not hold.
+    if (this.cardDrawer?.openRowId === rowId) this.cardDrawer.close();
+    this.pendingDescriptions.delete(rowId);
+    this.removeRowBlock(rowId);
+    void this.sync.syncDeleteRow({ rowId });
   }
 
   /** Move row blocks whole so their page children stay attached. */

@@ -4,6 +4,7 @@ import { test as isolatedTest } from '@playwright/test';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { expect, test } from '../helpers/shared-page';
 import { expectExactUndoE2E, mountExact, pause, snapshotExact } from '../helpers/undo-exactness';
+import { SOLID_BOX_APPS } from '../helpers/solid-undo-app';
 import { SVELTE_BOX_APP } from '../helpers/svelte-undo-app';
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
@@ -380,7 +381,7 @@ isolatedTest.describe('undo exactness: CONT part 3 (adapter)', () => {
     ensureBlokBundleBuilt();
   });
 
-  for (const [name, app] of [['Vue', VUE_APP], ['Svelte', SVELTE_BOX_APP]]) {
+  for (const [name, app] of [['Vue', VUE_APP], ['Svelte', SVELTE_BOX_APP], ['Solid', SOLID_BOX_APPS.solid], ['Solid1', SOLID_BOX_APPS.solid1]]) {
     isolatedTest(`CONT-100 ${name} childAttributes stamps follow a child moved by moveTo, and its undo [top]`, async ({ page }) => {
       const url = `http://localhost:4444/test/playwright/fixtures/__cont3-${name}.html`;
 

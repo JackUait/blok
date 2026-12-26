@@ -1155,6 +1155,67 @@ test.describe('drop line look', () => {
     await expect(page.locator('[data-blok-drop-parent]')).toHaveCount(0);
   });
 
+  test('mid-width on a tall block\'s band the line under the next block shows, and the drop lands after it, as Notion\'s', async ({ page }) => {
+    await createBlok(page, {
+      blocks: [
+        { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
+        { id: 'tl', type: 'paragraph', data: { text: Array.from({ length: 8 }, (_, i) => `Line ${i + 1}`).join('<br>') } },
+        { id: 'nx', type: 'paragraph', data: { text: 'Next' } },
+        { id: 'end', type: 'paragraph', data: { text: 'End' } },
+      ],
+    });
+    const holder = await page.locator('[data-blok-id="tl"]').boundingBox();
+
+    if (!holder || holder.height <= 150) {
+      throw new Error(`tall block too short: ${holder?.height}`);
+    }
+
+    const content = await contentBox(page, 'tl');
+
+    await startDrag(page);
+    // Mid-width is more than 200px in from both edges of the block box.
+    await page.mouse.move(content.x + content.width / 2, holder.y + holder.height / 2 + 30, { steps: 15 });
+    await expect(page.locator('[data-blok-id="nx"]')).toHaveAttribute('data-drop-indicator', 'bottom');
+    await expect(page.locator('[data-blok-id="tl"]')).not.toHaveAttribute('data-drop-indicator');
+
+    await page.mouse.up();
+
+    await expect.poll(async () => page.evaluate(async () => (await window.blokInstance?.save())?.blocks.map(block => block.id ?? '') ?? []))
+      .toEqual(['tl', 'nx', 'src', 'end']);
+  });
+
+  test('mid-width on a picture\'s band nothing shows until 85px from its bottom, then the line under the next block, as Notion\'s', async ({ page }) => {
+    await createBlok(page, {
+      blocks: [
+        { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
+        { id: 'im', type: 'image', data: { url: '/test/playwright/fixtures/image/photo.jpg', caption: '' } },
+        { id: 'end', type: 'paragraph', data: { text: 'End' } },
+      ],
+    });
+    const image = page.locator('[data-blok-id="im"]');
+
+    await expect.poll(async () => (await image.boundingBox())?.height ?? 0).toBeGreaterThan(250);
+    const box = await image.boundingBox();
+
+    if (!box) {
+      throw new Error('missing box');
+    }
+
+    const content = await contentBox(page, 'im');
+    const middle = content.x + content.width / 2;
+
+    await startDrag(page);
+    await page.mouse.move(middle, box.y + 140, { steps: 15 });
+    await expect(page.locator('[data-blok-dragging="true"]')).toHaveCount(1);
+    await expect(page.locator('[data-drop-indicator]')).toHaveCount(0);
+
+    await page.mouse.move(middle, box.y + box.height - 50, { steps: 5 });
+    await expect(page.locator('[data-blok-id="end"]')).toHaveAttribute('data-drop-indicator', 'bottom');
+
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+  });
+
   test('an image shows no toolbar, alt text chip or grips while a block is dragged over it, as Notion\'s', async ({ page }) => {
     await createBlok(page, {
       blocks: [

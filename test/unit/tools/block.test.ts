@@ -722,6 +722,27 @@ describe('BlockToolAdapter', () => {
       expect(filtered.nameEntries?.map(entry => entry.name)).toEqual(['base']);
     });
 
+    it('lists every heading level a host names itself, also those that only a search offers', () => {
+      const { options } = createBlockTool();
+      const constructable = class {
+        public static toolbox = [
+          { title: 'Heading 1', name: 'header-1', data: { level: 1 } },
+          { title: 'Heading 5', name: 'header-5', data: { level: 5 }, searchOnly: true },
+        ];
+        public render(): HTMLElement {
+          return document.createElement('div');
+        }
+        public save(): Record<string, never> {
+          return {};
+        }
+      } as unknown as BlockToolAdapterOptions['constructable'];
+      const searchOnly = (config: Record<string, unknown>): Array<boolean | undefined> | undefined =>
+        new BlockToolAdapter({ ...options, constructable, config: { config } }).toolbox?.map((entry) => entry.searchOnly);
+
+      expect(searchOnly({})).toEqual([undefined, true]);
+      expect(searchOnly({ levels: [1, 5] })).toEqual([undefined, false]);
+    });
+
     it('returns user defined toolbox config wrapped in array', () => {
       const { tool, options } = createBlockTool();
 

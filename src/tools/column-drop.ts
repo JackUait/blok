@@ -1,4 +1,5 @@
 import type { API } from '../../types';
+import type { BlockToolAdapter } from '../components/tools/block';
 import { animateColumnWidths } from '../components/modules/drag/utils/ColumnDropAnimation';
 import { getElementDirection, logicalSide } from '../components/utils/direction';
 import {
@@ -213,6 +214,37 @@ export const wrapBlocksInColumns = (
   });
 
   return created.listId;
+};
+
+/** The columns tool, when this one block can go into a new row of columns. */
+export const columnsToolFor = (api: API, tools: BlockToolAdapter[], blockId: string): BlockToolAdapter | null => {
+  const tool = tools.find(({ name }) => name === COLUMN_LIST_TOOL);
+
+  return tool !== undefined && canHostColumnList(api, api.blocks.getById(blockId)?.parentId ?? null, blockId) ? tool : null;
+};
+
+/**
+ * Put one block, with what is inside it, in the first of `count` new columns.
+ * The others start with an empty line. One undo entry.
+ */
+export const turnIntoColumns = (api: API, blockId: string, count: number): void => {
+  const block = api.blocks.getById(blockId);
+
+  if (block === null || !canHostColumnList(api, block.parentId ?? null, blockId)) {
+    return;
+  }
+
+  runTransacted(api, () => {
+    const list = api.blocks.insertAt(COLUMN_LIST_TOOL, { noSeed: true }, { parentId: block.parentId ?? null, position: { before: blockId } });
+    const first = api.blocks.insertAt(COLUMN_TOOL, { noSeed: true }, { parentId: list.id, position: 'end' });
+
+    Array.from({ length: count - 1 }).forEach(() => {
+      api.blocks.insertAt(COLUMN_TOOL, { noFocus: true }, { parentId: list.id, position: 'end' });
+    });
+    api.blocks.setBlockParent(blockId, first.id);
+    resetColumnsToEvenWidth(api, list.id);
+    rebuildColumnListResizers(api, list.id);
+  });
 };
 
 /**

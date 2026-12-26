@@ -14,7 +14,7 @@ const listFiles = (dir: string): string[] =>
   );
 
 describe('adapter pack contents', () => {
-  it.each(['packages/react', 'packages/vue', 'packages/svelte'])('%s packs only folders its exports can reach', (dir) => {
+  it.each(['packages/react', 'packages/vue', 'packages/svelte', 'packages/solid'])('%s packs only folders its exports can reach', (dir) => {
     const manifest = readManifest(dir);
     const reachable = JSON.stringify(manifest.exports);
     const unreachable = (manifest.files ?? []).filter((entry) => !reachable.includes(`./${entry}/`));

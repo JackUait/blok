@@ -27,7 +27,7 @@ import { syncAnnotationFocus } from '../utils/annotation-focus';
 import { noteParentChange, registerBlockHolder } from '../utils/block-structure';
 import { isSameBlockData } from '../utils/blocks';
 import { joinTouchingMarks } from '../utils/mark-joins';
-import { setupSlicesOf, whenIdle, type SliceTask } from '../utils/slices';
+import { setupSlicesOf, WAIT_MS, whenIdle, type SliceTask } from '../utils/slices';
 import { EventsDispatcher } from '../utils/events';
 import { findAllOwn, hasContentMatching, isContentEmpty } from '../utils/own-element';
 
@@ -516,7 +516,7 @@ export class Block extends EventsDispatcher<BlockEvents> {
           this.afterSetup.splice(0).forEach((run) => run());
         };
 
-        this.lateSetup = eventBus === undefined ? whenIdle(setUp) : setupSlicesOf(eventBus).add(setUp);
+        this.lateSetup = eventBus === undefined ? whenIdle(setUp, WAIT_MS) : setupSlicesOf(eventBus).add(setUp);
       }
     }
 
@@ -1065,10 +1065,10 @@ export class Block extends EventsDispatcher<BlockEvents> {
   /**
    * Update the block's placeholder in place (reactive editor.placeholder API).
    * Delegates to the tool instance if it implements `setPlaceholder`. No-op otherwise.
-   * @param value - new placeholder text, or false to clear it
+   * @param value - new placeholder text, false to clear it, undefined for the tool's default
    */
-  public setPlaceholder(value: string | false): void {
-    const tool = this.toolInstance as unknown as { setPlaceholder?: (v: string | false) => void };
+  public setPlaceholder(value: string | false | undefined): void {
+    const tool = this.toolInstance as unknown as { setPlaceholder?: (v: string | false | undefined) => void };
 
     if (typeof tool.setPlaceholder === 'function') {
       tool.setPlaceholder(value);

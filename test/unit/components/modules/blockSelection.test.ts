@@ -253,18 +253,15 @@ describe('BlockSelection', () => {
   describe('selectBlock', () => {
     it('saves selection, clears native selection and selects block', () => {
       const { blockSelection, blocks, modules, selectionSpy } = createBlockSelection();
-      const removeAllRanges = vi.fn();
 
-      vi.spyOn(SelectionUtils, 'get').mockReturnValue({
-        removeAllRanges,
-      } as unknown as Selection);
+      window.getSelection()?.selectAllChildren(document.body);
 
       const inlineToolbarClose = modules.InlineToolbar.close as ReturnType<typeof vi.fn>;
 
       blockSelection.selectBlock(blocks[0]);
 
       expect(selectionSpy.save).toHaveBeenCalledTimes(1);
-      expect(removeAllRanges).toHaveBeenCalledTimes(1);
+      expect(window.getSelection()?.rangeCount).toBe(0);
       expect(blocks[0].selected).toBe(true);
       expect(inlineToolbarClose).toHaveBeenCalledTimes(1);
     });

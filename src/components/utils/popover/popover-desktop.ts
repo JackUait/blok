@@ -77,6 +77,9 @@ interface AnchorGeometry {
 /** An 'under' list's gap to the window edges (notion-spec-2 §16.1: Number format ends at 705 in a 717 window). */
 const UNDER_VIEWPORT_MARGIN = 12;
 
+/** What stays free between a card limited to its room and the window's edge: half of the 16px the menus' stylesheet keeps. */
+const WINDOW_GAP = 8;
+
 /** A list that opens on a click or a key only, and ignores pointer moves while open. */
 const isClickOnly = (item: PopoverItem | null | undefined): item is PopoverItem =>
   item?.childrenPlacement === 'dropdown' || item?.childrenClickOnly === true;
@@ -166,6 +169,8 @@ export type PopoverDesktopParams = PopoverParams & {
   asideFlip?: boolean;
   /** With `placeLeftOfAnchor`: the top sits this far below the anchor's top instead of centred on it. */
   asideTopOffset?: number;
+  /** Follow the trigger while something around it moves, such as a menu that still scales in. */
+  followTrigger?: boolean;
 };
 
 export class PopoverDesktop extends PopoverAbstract {
@@ -404,6 +409,9 @@ export class PopoverDesktop extends PopoverAbstract {
 
   private asideFlip: boolean | undefined;
 
+  /** See {@link PopoverDesktopParams.followTrigger}. */
+  private followTrigger = false;
+
   private asideTopOffset: number | undefined;
 
   /**
@@ -479,6 +487,7 @@ export class PopoverDesktop extends PopoverAbstract {
     this.asideStayMargin = params.asideStayMargin;
     this.asideFlip = params.asideFlip;
     this.asideTopOffset = params.asideTopOffset;
+    this.followTrigger = params.followTrigger === true;
 
     if (params.trigger) {
       this.trigger = params.trigger;
@@ -842,7 +851,7 @@ export class PopoverDesktop extends PopoverAbstract {
         }
 
         this.reposition();
-      });
+      }, this.followTrigger ? this.trigger : undefined);
       this.positionTracker.attach();
     }
 
@@ -1051,6 +1060,31 @@ export class PopoverDesktop extends PopoverAbstract {
     return { rect, leftAlignRect, viewportSize, scopeBounds, scrollOffset };
   }
 
+  /** The card's height limit when neither side of its anchor has room for all of it. */
+  private roomLimit: number | null = null;
+
+  /**
+   * Limits the card to the roomier side of its anchor when it is taller than both; its list scrolls.
+   * A menu beside or over its anchor has its own limits.
+   * @param anchor - the anchor in the window
+   * @param height - the height of the whole card
+   * @param windowHeight - the visible height of the window
+   * @returns the height the card gets
+   */
+  private limitToRoom(anchor: DOMRect, height: number, windowHeight: number): number {
+    if (this.cover || this.placeLeftOfAnchor) {
+      return height;
+    }
+    const room = Math.floor(Math.max(windowHeight - anchor.bottom, anchor.top) - this.offset - WINDOW_GAP);
+    // A height read from the live card is the limit itself, not the whole card.
+    const isLimited = height > room || (this.roomLimit !== null && height === this.roomLimit);
+
+    this.roomLimit = isLimited && room > 0 ? room : null;
+    this.nodes.popoverContainer.style.maxHeight = this.roomLimit === null ? '' : `${this.roomLimit}px`;
+
+    return this.roomLimit ?? height;
+  }
+
   /**
    * Places the popover from measurements already read.
    * @param geometry - from {@link readAnchorGeometry}
@@ -1070,7 +1104,7 @@ export class PopoverDesktop extends PopoverAbstract {
 
     const resolved = resolvePosition({
       anchor: rect,
-      popoverSize,
+      popoverSize: { ...popoverSize, height: this.limitToRoom(rect, popoverSize.height, viewportSize.height) },
       scopeBounds,
       viewportSize,
       scrollOffset,
@@ -1105,6 +1139,8 @@ export class PopoverDesktop extends PopoverAbstract {
   protected override onHide(): void {
     this.positionTracker?.detach();
     this.positionTracker = undefined;
+    this.roomLimit = null;
+    this.nodes.popoverContainer.style.maxHeight = '';
 
     this.cancelNestedOpenIntent();
 
@@ -1921,7 +1957,7 @@ export class PopoverDesktop extends PopoverAbstract {
 
     this.nestedPopover = new PopoverDesktop({
       searchable: item.isChildrenSearchable,
-      items: item.children,
+      items: item.children.filter((child) => !('searchOnly' in child && child.searchOnly === true)),
       nestingLevel: this.nestingLevel + 1,
       flippable: item.isChildrenFlippable,
       messages: item.childrenSearchPlaceholder === undefined ? this.messages : { ...this.messages, search: item.childrenSearchPlaceholder },
@@ -2367,6 +2403,8 @@ export class PopoverDesktop extends PopoverAbstract {
     const container = popoverClone.querySelector(`[${DATA_ATTR.popoverContainer}]`) as HTMLElement;
 
     container.className = twMerge(container.className, popoverCss.popoverContainerOpened);
+    // The limit of the present place is not the card's size.
+    container.style.maxHeight = '';
 
     // The clone's host is 0px wide, so an auto container would shrink to its
     // min-content width. A tiled item grid collapses there, and the measured
@@ -3048,7 +3086,7 @@ export class PopoverDesktop extends PopoverAbstract {
 
     // Filtering changes the list height, hence whether/where the thumb sits.
     if (menuChanged && isOpen) {
-      this.updateScrollbar();
+      this.scrollThumb?.updateBeforePaint();
       this.readOpenSize();
     }
 

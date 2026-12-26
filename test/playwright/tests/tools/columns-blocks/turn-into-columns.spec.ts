@@ -205,7 +205,7 @@ test.describe('turn selection into columns', () => {
     await expect(page.getByText('Outside')).toBeVisible();
   });
 
-  test('the command is absent for a single-block selection', async ({ page }) => {
+  test('one block gets a row for each number of columns instead', async ({ page }) => {
     await createBlok(page, {
       blocks: [{ id: 'a', type: 'paragraph', data: { text: 'Solo' } }],
     });
@@ -221,7 +221,6 @@ test.describe('turn selection into columns', () => {
 
     await expect(page.locator(POPOVER_CONTAINER).first()).toBeVisible();
 
-    // Not present anywhere for a single block — neither top level nor nested
     const convertTo = page.locator(CONVERT_TO_OPTION);
 
     await expect(convertTo).toBeVisible();
@@ -229,5 +228,14 @@ test.describe('turn selection into columns', () => {
 
     await expect(page.locator(NESTED_POPOVER)).toBeVisible();
     await expect(page.locator(ANY_TURN_INTO_COLUMNS)).toHaveCount(0);
+
+    await page.locator('[data-blok-nested="true"] [data-blok-item-name="column_list-3"]').click();
+
+    const saved = await saveBlok(page);
+    const listId = saved.blocks.find((block) => block.type === 'column_list')?.id ?? '';
+    const columnIds = childrenOf(saved, listId);
+
+    expect(columnIds).toHaveLength(3);
+    expect(childrenOf(saved, columnIds[0])).toStrictEqual(['a']);
   });
 });

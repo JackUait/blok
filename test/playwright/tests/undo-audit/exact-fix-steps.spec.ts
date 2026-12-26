@@ -5,6 +5,7 @@ import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import {
   expectExactUndoE2E, mountExact, pause, snapshotExact, type ExactSnapshot,
 } from '../helpers/undo-exactness';
+import { SOLID_COMMIT_APPS } from '../helpers/solid-undo-app';
 import { SVELTE_COMMIT_APP } from '../helpers/svelte-undo-app';
 
 /**
@@ -227,7 +228,7 @@ test.describe('undo step boundaries for host writes (Chromium)', () => {
   });
 });
 
-/* ---------------- framework adapters (real React / Vue / Svelte / Angular in Chromium) ---------------- */
+/* ---------------- framework adapters (real React / Vue / Svelte / Solid / Angular in Chromium) ---------------- */
 
 const IMPORT_MAP = JSON.stringify({
   imports: {
@@ -307,7 +308,7 @@ createApp({
 const adapterPage = (app: string): string => `<!DOCTYPE html><html><head><meta charset="utf-8"><script type="importmap">${IMPORT_MAP}</script></head>
 <body><div id="root"></div><script type="module">${app}</script></body></html>`;
 
-const APPS = { react: REACT_APP, vue: VUE_APP, svelte: SVELTE_COMMIT_APP };
+const APPS = { react: REACT_APP, vue: VUE_APP, svelte: SVELTE_COMMIT_APP, ...SOLID_COMMIT_APPS };
 
 const openAdapter = async (page: Page, kind: keyof typeof APPS): Promise<void> => {
   const url = `http://localhost:4444/test/playwright/fixtures/__api3-${kind}.html`;
@@ -342,7 +343,7 @@ isolatedTest.describe('API part 3: framework adapter commits (Chromium)', () => 
     ensureBlokBundleBuilt();
   });
 
-  for (const [id, kind] of [['API-87', 'react'], ['API-88', 'vue'], ['API-88b', 'svelte']] as const) {
+  for (const [id, kind] of [['API-87', 'react'], ['API-88', 'vue'], ['API-88b', 'svelte'], ['API-88c', 'solid'], ['API-88d', 'solid1']] as const) {
     isolatedTest(`${id} a ${kind} block's commit from a click is one exact step`, async ({ page }) => {
       await openAdapter(page, kind);
       const { after } = await expectExactUndoE2E(page, async () => {

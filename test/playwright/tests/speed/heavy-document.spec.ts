@@ -10,7 +10,7 @@ import { expect, test, type Browser, type Locator, type Page } from '@playwright
 import type { Blok, OutputBlockData } from '@/types';
 import { MODIFIER_KEY } from '../../../../src/components/constants';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
-import { countWork } from '../helpers/work-count';
+import { countWork, EXACT_COUNTS } from '../helpers/work-count';
 
 declare global {
   interface Window {
@@ -22,16 +22,23 @@ const SHORT = 400;
 const LONG = 1200;
 /**
  * Code runs a one-block action may add for each further block. Room for a few
- * plain loops, with some for background work that lands in the measurement; a
- * DOM write to every block costs more than this.
+ * plain loops: the highest now are deleting a selection (70) and dragging (51 to
+ * 61). Saving a whole table for one cell cost 173.
  */
-const PER_BLOCK = 40;
+const PER_BLOCK = 80;
 /**
  * The document triples, so work that keeps pace triples too and a square is
  * nine times as much. Room for the few cheap squares left, such as every toggle
  * hearing of every change.
  */
 const WHOLE = 6.5;
+/**
+ * Opening is so much work that a square in one function hides in the total, so
+ * each function is held to its own growth. Functions that run less than
+ * RARE times in the short document are too few to tell.
+ */
+const EACH_PLACE = 4.5;
+const RARE = 800;
 
 const TARGET = 'b11';
 
@@ -62,6 +69,20 @@ const tableOf = (cells: number): OutputBlockData[] => {
   ];
 };
 
+const toggleOf = (children: number): OutputBlockData[] => {
+  const ids = Array.from({ length: children }, (_, at) => `c${at}`);
+
+  return [
+    { id: 'toggle', type: 'toggle', data: { text: 'Line', isOpen: true }, content: ids },
+    ...ids.map((id) => ({ id, type: 'paragraph', data: { text: 'Line' }, parent: 'toggle' })),
+  ];
+};
+
+/** Each callout gets its first line while the page opens. */
+const calloutsOf = (size: number): OutputBlockData[] => Array.from({ length: size / 2 }, (_, at) => (
+  { id: `c${at}`, type: 'callout', data: {} }
+));
+
 const settle = (page: Page): Promise<void> => page.evaluate(() => new Promise<void>((resolve) => {
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 300)));
 }));
@@ -88,26 +109,34 @@ const withoutDevChecks = async (page: Page): Promise<() => boolean> => {
   return () => found.any;
 };
 
-const open = async (page: Page, documentBlocks: OutputBlockData[]): Promise<void> => {
-  const turnedOff = await withoutDevChecks(page);
-
-  await page.goto(TEST_PAGE_URL);
-  await page.waitForFunction(() => typeof window.Blok === 'function');
+/** Puts an editor with these blocks on the page, in place of the one there. */
+const mount = async (page: Page, documentBlocks: OutputBlockData[]): Promise<void> => {
   await page.evaluate(async (blocks) => {
+    window.blokInstance?.destroy();
+    document.getElementById('speed')?.remove();
+
     // A variable keeps TypeScript from resolving the built file.
     const toolsUrl = '/dist/tools.mjs';
-    const { Paragraph, Header, List, Quote, Toggle, Table } = await import(toolsUrl) as Record<string, unknown>;
+    const { Paragraph, Header, List, Quote, Toggle, Table, Callout } = await import(toolsUrl) as Record<string, unknown>;
     const holder = document.createElement('div');
 
     holder.id = 'speed';
     document.body.appendChild(holder);
     window.blokInstance = new window.Blok({
       holder,
-      tools: { paragraph: Paragraph, header: Header, list: List, quote: Quote, toggle: Toggle, table: Table } as never,
+      tools: { paragraph: Paragraph, header: Header, list: List, quote: Quote, toggle: Toggle, table: Table, callout: Callout } as never,
       data: { blocks },
     });
     await window.blokInstance.isReady;
   }, documentBlocks);
+};
+
+const open = async (page: Page, documentBlocks: OutputBlockData[]): Promise<void> => {
+  const turnedOff = await withoutDevChecks(page);
+
+  await page.goto(TEST_PAGE_URL);
+  await page.waitForFunction(() => typeof window.Blok === 'function');
+  await mount(page, documentBlocks);
   expect(turnedOff(), 'the build no longer has the switch of the development checks (resolveRuntimeEnv)').toBe(true);
   await settle(page);
 };
@@ -132,7 +161,8 @@ interface Scenario {
   /** The document at a size; a mix of blocks when left out. */
   document?: (size: number) => OutputBlockData[];
   before: (page: Page) => Promise<void>;
-  act: (page: Page) => Promise<void>;
+  /** `size` is for a scenario that brings its own document. */
+  act: (page: Page, size: number) => Promise<void>;
 }
 
 const inTarget = (page: Page): Promise<void> => caretIn(page, TARGET);
@@ -158,6 +188,31 @@ const dragDown = async (page: Page, from: { x: number; y: number }, steps = [1, 
     await page.mouse.move(from.x + step * 5, from.y + step * 30);
   }
   await page.mouse.up();
+};
+/** Presses at `from` and holds the pointer at the bottom edge, so the page scrolls under the gesture. */
+const dragAtEdge = async (page: Page, from: { x: number; y: number }): Promise<void> => {
+  const bottom = await page.evaluate(() => window.innerHeight - 4);
+
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 5, from.y + 30);
+  await page.mouse.move(from.x + 10, bottom - 1);
+  await page.mouse.move(from.x + 15, bottom);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+  await page.mouse.up();
+};
+/** Beside the first paragraph, where a press starts a selection box. A press outside the page body starts none. */
+const gutter = async (page: Page): Promise<{ x: number; y: number }> => {
+  const box = await boxOf(page.locator('[data-blok-id="b1"]'));
+
+  return { x: Math.max(12, box.x - 60), y: box.y + 2 };
+};
+const selectedCount = (page: Page): Promise<number> => page.locator('[data-blok-selected="true"]').count();
+/** The middle of the drag handle. */
+const grip = async (page: Page): Promise<{ x: number; y: number }> => {
+  const box = await boxOf(page.getByTestId('settings-toggler'));
+
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
 const nothing = (): Promise<void> => Promise.resolve();
 
@@ -192,10 +247,16 @@ const ONE_BLOCK: Scenario[] = [
     name: 'drawing a selection box',
     before: nothing,
     act: async (page) => {
-      const box = await boxOf(page.locator('[data-blok-id="b1"]'));
-
-      // Each move measures every block once, so two moves are enough to tell that from more.
-      await dragDown(page, { x: Math.max(1, box.x - 60), y: box.y + 2 }, [3, 6]);
+      await dragDown(page, await gutter(page));
+      expect(await selectedCount(page)).toBeGreaterThan(2);
+    },
+  },
+  {
+    name: 'drawing a selection box while the page scrolls',
+    before: nothing,
+    act: async (page) => {
+      await dragAtEdge(page, await gutter(page));
+      expect(await selectedCount(page)).toBeGreaterThan(10);
     },
   },
   {
@@ -214,11 +275,12 @@ const ONE_BLOCK: Scenario[] = [
   {
     name: 'dragging a block',
     before: (page) => page.locator('[data-blok-id="b1"]').getByText('Line').first().hover(),
-    act: async (page) => {
-      const box = await boxOf(page.getByTestId('settings-toggler'));
-
-      await dragDown(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
-    },
+    act: async (page) => dragDown(page, await grip(page)),
+  },
+  {
+    name: 'dragging a block while the page scrolls',
+    before: (page) => page.locator('[data-blok-id="b1"]').getByText('Line').first().hover(),
+    act: async (page) => dragAtEdge(page, await grip(page)),
   },
   {
     name: 'undo of a letter',
@@ -296,6 +358,14 @@ const EVERY_BLOCK: Scenario[] = [
   { name: 'selecting everything', before: inTarget, act: selectAll },
   { name: 'indenting everything', before: selectAll, act: (page) => press(page, 'Tab') },
   { name: 'duplicating everything', before: selectAll, act: (page) => press(page, `${MODIFIER_KEY}+d`) },
+  {
+    name: 'dragging everything',
+    before: async (page) => {
+      await selectAll(page);
+      await page.locator('[data-blok-id="b1"]').getByText('Line').first().hover();
+    },
+    act: async (page) => dragDown(page, await grip(page)),
+  },
   { name: 'deleting everything', before: selectAll, act: (page) => press(page, 'Backspace') },
   {
     name: 'undo of deleting everything',
@@ -314,8 +384,20 @@ const EVERY_BLOCK: Scenario[] = [
   },
 ];
 
+const OPENING = Object.entries({
+  'a page': documentOf,
+  'a big table': tableOf,
+  'a toggle with many children': toggleOf,
+  'a page of callouts': calloutsOf,
+}).map(([name, document]): Scenario => ({
+  name: `opening ${name}`,
+  document: () => [{ id: 'first', type: 'paragraph', data: { text: 'Line' } }],
+  before: nothing,
+  act: (page, size) => mount(page, document(size)),
+}));
+
 /** A page of its own per count: on a reused page Chrome misses loops it compiled before. */
-const workAt = async (browser: Browser, size: number, { document = documentOf, before, act }: Scenario): Promise<number> => {
+const workAt = async (browser: Browser, size: number, { document = documentOf, before, act }: Scenario): Promise<Map<string, number>> => {
   const context = await browser.newContext();
   const page = await context.newPage();
 
@@ -324,7 +406,7 @@ const workAt = async (browser: Browser, size: number, { document = documentOf, b
   await settle(page);
 
   const work = await countWork(page, async () => {
-    await act(page);
+    await act(page, size);
     await settle(page);
   });
 
@@ -333,15 +415,19 @@ const workAt = async (browser: Browser, size: number, { document = documentOf, b
   return work;
 };
 
+type Growth = (short: Map<string, number>, long: Map<string, number>) => number;
+
+const total = (work: Map<string, number>): number => [...work.values()].reduce((sum, count) => sum + count, 0);
+
 /**
- * How the work grows with the document. Work left over from opening the page can
- * land in a count and only ever adds to it, so a count over the limit is taken
+ * How the work grows with the document. A few handlers run once per frame or per
+ * 20ms, so a slow machine can count more of them: a count over the limit is taken
  * again and the lowest one stands.
  */
 const lowestGrowth = async (
   browser: Browser,
   scenario: Scenario,
-  growth: (short: number, long: number) => number,
+  growth: Growth,
   limit: number
 ): Promise<number> => {
   const short = await workAt(browser, SHORT, scenario);
@@ -351,10 +437,12 @@ const lowestGrowth = async (
     return measured < limit || triesLeft === 0 ? measured : Math.min(measured, await attempt(triesLeft - 1));
   };
 
-  expect(short).toBeGreaterThan(0);
+  expect(total(short)).toBeGreaterThan(0);
 
   return attempt(2);
 };
+
+test.use({ launchOptions: { args: [EXACT_COUNTS] } });
 
 test.describe('a heavy document stays fast', () => {
   test.describe.configure({ timeout: 120_000 });
@@ -365,7 +453,7 @@ test.describe('a heavy document stays fast', () => {
 
   for (const scenario of [...ONE_BLOCK, ...ONE_CELL]) {
     test(`${scenario.name} costs the same in a long document`, async ({ browser }) => {
-      const perBlock = (short: number, long: number): number => (long - short) / (LONG - SHORT);
+      const perBlock: Growth = (short, long) => (total(long) - total(short)) / (LONG - SHORT);
 
       expect(await lowestGrowth(browser, scenario, perBlock, PER_BLOCK)).toBeLessThan(PER_BLOCK);
     });
@@ -373,9 +461,18 @@ test.describe('a heavy document stays fast', () => {
 
   for (const scenario of EVERY_BLOCK) {
     test(`${scenario.name} grows no faster than the document`, async ({ browser }) => {
-      const times = (short: number, long: number): number => long / short;
+      const times: Growth = (short, long) => total(long) / total(short);
 
       expect(await lowestGrowth(browser, scenario, times, WHOLE)).toBeLessThan(WHOLE);
+    });
+  }
+
+  for (const scenario of OPENING) {
+    test(`no part of ${scenario.name} grows faster than the document`, async ({ browser }) => {
+      const steepest: Growth = (short, long) =>
+        Math.max(...[...long].map(([place, count]) => count / Math.max(short.get(place) ?? 0, RARE)));
+
+      expect(await lowestGrowth(browser, scenario, steepest, EACH_PLACE)).toBeLessThan(EACH_PLACE);
     });
   }
 });

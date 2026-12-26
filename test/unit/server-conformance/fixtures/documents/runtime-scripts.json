@@ -639,5 +639,120 @@
         }
       }
     ]
+  },
+  {
+    "name": "hashes a text as the manifest does",
+    "script": "const hash = globalThis.blokHashManifest;\nglobalThis.blokServerInvoke = (operation) => {\n  const texts = { empty: '', 'leading zero': 'k120', wide: '\\u041f\\u0440\\u0438\\u0432\\u0435\\u0442 \\u{1f44b} \\u00e9', long: 'x'.repeat(5000) };\n  if (operation === 'lone surrogate') return String([undefined, '0095b3d2'].includes(hash('a\\ud800b')));\n  return hash(texts[operation]);\n};\n",
+    "steps": [
+      {
+        "op": "empty",
+        "expect": {
+          "result": "811c9dc5"
+        }
+      },
+      {
+        "op": "leading zero",
+        "expect": {
+          "result": "0493fd3b"
+        }
+      },
+      {
+        "op": "wide",
+        "expect": {
+          "result": "68bba4da"
+        }
+      },
+      {
+        "op": "long",
+        "expect": {
+          "result": "616035e5"
+        }
+      },
+      {
+        "op": "lone surrogate",
+        "expect": {
+          "result": "true"
+        }
+      }
+    ]
+  },
+  {
+    "name": "hashes a text as cyrb53 does",
+    "script": "const hash = globalThis.blokHashText;\nglobalThis.blokServerInvoke = (operation) => {\n  const texts = { empty: '', plain: 'plain text', wide: '\\u041f\\u0440\\u0438\\u0432\\u0435\\u0442 \\u{1f44b} \\u00e9', ends: '\\u0000\\uffff', long: 'x'.repeat(5000) };\n  if (operation === 'lone surrogate') return String([undefined, '655daa1029340'].includes(hash('a\\ud800b')));\n  return hash(texts[operation]);\n};\n",
+    "steps": [
+      {
+        "op": "empty",
+        "expect": {
+          "result": "bdcb81aee8d83"
+        }
+      },
+      {
+        "op": "plain",
+        "expect": {
+          "result": "c1fff66705f80"
+        }
+      },
+      {
+        "op": "wide",
+        "expect": {
+          "result": "1607e95fed3ec1"
+        }
+      },
+      {
+        "op": "ends",
+        "expect": {
+          "result": "444d107e5437e"
+        }
+      },
+      {
+        "op": "long",
+        "expect": {
+          "result": "c7e5049271672"
+        }
+      },
+      {
+        "op": "lone surrogate",
+        "expect": {
+          "result": "true"
+        },
+        "why": "An engine whose native strings are UTF-8 answers undefined, and the bundle then hashes the text itself."
+      }
+    ]
+  },
+  {
+    "name": "scans a text's nesting as textNestsDeeperThan does",
+    "script": "const deeper = globalThis.blokNestsDeeperThan;\nglobalThis.blokServerInvoke = (operation) => {\n  const texts = { fits: '{\"a\":[1,{\"b\":2}]}', deeper: '{\"a\":[1,{\"b\":[]}]}', quoted: '[\"[[[[\", \"\\\\\"[[[[\", \"\\\\\\\\\"]', wide: '[\"\\u{1f44b}[[[\",[[]]]', broken: '[\"[[[[' };\n  return String(deeper(texts[operation], 3));\n};\n",
+    "steps": [
+      {
+        "op": "fits",
+        "expect": {
+          "result": "false"
+        }
+      },
+      {
+        "op": "deeper",
+        "expect": {
+          "result": "true"
+        }
+      },
+      {
+        "op": "quoted",
+        "expect": {
+          "result": "false"
+        }
+      },
+      {
+        "op": "wide",
+        "expect": {
+          "result": "false"
+        }
+      },
+      {
+        "op": "broken",
+        "expect": {
+          "result": "false"
+        }
+      }
+    ]
   }
 ]

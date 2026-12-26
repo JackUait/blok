@@ -42,7 +42,7 @@ export const TAKEOVER_SETTLE_WAIT_MS = 10_000;
 
 const SAVE_POLL_MS = 50;
 
-interface StartContext { loadedFromPersistence: boolean; isEmpty: boolean }
+interface StartContext { loadedFromPersistence: boolean; isEmpty: boolean; edited?: boolean }
 
 /** One live connection to the other tabs of this document. */
 interface Session { key: string; channel: TabChannel; lock: LeaderLock; recordId: string }
@@ -224,6 +224,9 @@ export class TabSync extends Module {
     if (this.session !== null || this.destroyed || !this.isAllowed()) {
       return;
     }
+
+    // Made before this tab listened, so subscribeOutbound() never sees it.
+    this.editedSinceStart ||= context.edited === true;
 
     try {
       const key = this.resolveKey(context);
@@ -411,9 +414,12 @@ export class TabSync extends Module {
     this.postOutboxAfterRender();
   }
 
-  /** Off with `tabSync: false` and with `collaboration`, whose server already syncs tabs. */
+  /**
+   * Off with `tabSync: false` and with `collaboration`, whose server already syncs tabs.
+   * Off for a part of a page: another tab would take the rest as deleted.
+   */
   private isAllowed(): boolean {
-    return this.config.tabSync !== false && this.config.collaboration === undefined;
+    return this.config.tabSync !== false && this.config.collaboration === undefined && !this.Blok.YjsManager.isPartial;
   }
 
   /**

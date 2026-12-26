@@ -19,6 +19,7 @@ import { clean, composeSanitizerConfig } from '../utils/sanitizer';
 import { showNearest } from '../utils/reveal-block';
 import { announce } from '../utils/announcer';
 import { SelectionFakeCursor } from '../selection/fake-cursor';
+import { pageSelection } from '../utils/page-selection';
 import { selectOnly } from '../utils/selected-blocks';
 import { Shortcuts } from '../utils/shortcuts';
 import { translateToolName, translateToolTitle } from '../utils/tools';
@@ -1525,9 +1526,7 @@ export class BlockSelection extends Module {
   public selectBlock(block: Block): void {
     /** Save selection */
     this.selection.save();
-    const selection = SelectionUtils.get();
-
-    selection?.removeAllRanges();
+    pageSelection()?.removeAllRanges();
 
     const blockToSelect = block;
 

@@ -23,6 +23,9 @@ const IGNORED_INPUT_TYPES = new Set(['insertCompositionText', 'historyUndo', 'hi
 /** The browser's own edits for a text drop; it fires them in the drop's task. */
 const DROP_INPUT_TYPES = new Set(['deleteByDrag', 'insertFromDrop']);
 
+/** What a person's edit can start with. */
+const TOUCH_EVENTS = ['keydown', 'beforeinput', 'pointerdown', 'paste', 'cut', 'drop', 'compositionstart', 'input'];
+
 /**
  * Tells the undo history where each user gesture starts. A gesture start is
  * the only thing that closes an undo step and the moment its caret-before is
@@ -45,6 +48,20 @@ export class GestureController extends Controller {
 
   /** Whether a drop on this editor opened a step in the current task. */
   private dropOpen = false;
+
+  /** Before the editor is ready only touched blocks are watched, so this must run before the edit. */
+  private readonly touchHandler = (event: Event): void => {
+    const { ModificationsObserver } = this.Blok;
+
+    if (!ModificationsObserver.awaitsTouches || !(event.target instanceof Node)) {
+      return;
+    }
+
+    if (this.owns(event) || this.ownsNavigationKey(event) || this.inBlockMenu(event.target)) {
+      // An extension may change the text and send only `input`, after the change.
+      ModificationsObserver.noteTouch(event.target, { changed: event.type === 'input' });
+    }
+  };
 
   private readonly keydownHandler = (event: Event): void => {
     if (!(event instanceof KeyboardEvent) || event.isComposing || this.menuHoldsStep() || !(this.owns(event) || this.ownsNavigationKey(event) || this.ownsMenuPick(event))) {
@@ -164,6 +181,7 @@ export class GestureController extends Controller {
   public override enable(): void {
     const on = this.readOnlyMutableListeners.on;
 
+    TOUCH_EVENTS.forEach((type) => on(window, type, this.touchHandler, true));
     on(window, 'keydown', this.keydownHandler, true);
     on(window, 'beforeinput', this.beforeinputHandler, true);
     on(window, 'pointerdown', this.pointerdownHandler, true);

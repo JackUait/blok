@@ -26,12 +26,12 @@ public sealed class McpBudgetTests : IDisposable
   [Fact]
   public async Task ABatchPastTheAllocationBudgetIsAToolError()
   {
-    // 256 MiB opens a document; 300 inserts of 2000 characters need about 760 MiB.
+    // 256 MiB opens a document, and is far too little for this batch.
     var bundle = new McpBundle(JintBlokRuntime.FromEmbeddedResource(1, TimeSpan.FromSeconds(60), 256L << 20));
     await using var core = new McpServerCore(bundle, new McpConfig { Source = new McpSourceConfig.Files(dir) }, new McpHttpCaller());
     var caller = await core.CallerAsync("local", "test", null, CancellationToken.None);
     var open = await core.CallToolAsync("blok_open", new JsonObject { ["documentId"] = "doc", ["write"] = true }, caller, null, CancellationToken.None);
-    var commands = new JsonArray([.. Enumerable.Range(0, 300).Select(_ => (JsonNode)new JsonObject
+    var commands = new JsonArray([.. Enumerable.Range(0, 2000).Select(_ => (JsonNode)new JsonObject
     {
       ["name"] = "block.insert",
       ["args"] = new JsonObject { ["type"] = "paragraph", ["data"] = new JsonObject { ["text"] = new string('a', 2000) } },
@@ -135,12 +135,12 @@ public sealed class McpBudgetTests : IDisposable
     var host = provider.GetRequiredService<BlokMcpHost>();
     Assert.Same(registered, host.Bundle.Runtime);
 
-    // 300 inserts of 2000 chars churn ~760 MiB — past the 256 MiB conversion default,
+    // The batch of the test above: past the 256 MiB conversion default,
     // within MCP's per-call AllocationBudgetBytes on the same shared engine pool.
     var core = provider.GetRequiredService<McpServerCore>();
     var caller = await core.CallerAsync("local", "test", null, CancellationToken.None);
     var open = await core.CallToolAsync("blok_open", new JsonObject { ["documentId"] = "doc", ["write"] = true }, caller, null, CancellationToken.None);
-    var commands = new JsonArray([.. Enumerable.Range(0, 300).Select(_ => (JsonNode)new JsonObject
+    var commands = new JsonArray([.. Enumerable.Range(0, 2000).Select(_ => (JsonNode)new JsonObject
     {
       ["name"] = "block.insert",
       ["args"] = new JsonObject { ["type"] = "paragraph", ["data"] = new JsonObject { ["text"] = new string('a', 2000) } },

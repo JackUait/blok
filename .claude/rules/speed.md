@@ -25,6 +25,8 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 
 **The law:** `test/playwright/tests/speed/heavy-document.spec.ts`. It counts how often Blok's code runs, at 400 and at 1,200 blocks.
 
+**The law for agent commands:** `test/unit/architecture/agent-batch-cost-law.test.ts`. It counts the blocks each command of a batch looks at. A command looks at what it changes: never list all ids, never walk all rows. A new command needs a case there. In a tool action that must walk many blocks, use `peek` (`src/shared/tool-actions/peek.ts`), not `ctx.read`, which copies the block.
+
 - An action on one block costs the same in a long document.
 - An action on every block grows no faster than the document.
 - A big table counts as a heavy document too: 2,000 cells are 2,000 blocks.
@@ -32,13 +34,17 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 
 **One solution, many users (USER, 2026-12-26).** A speed fix is a shared part, never a trick inside one feature. Look for an existing part first and extend it. A new part gets its second user in the same change, or a line here that names who must move to it. Shared parts today:
 
-- `block-structure.ts`: order, children and parents of blocks without a walk.
+- `block-structure.ts`: order, children and parents of blocks, and the block of a holder (`blockAtHolder`), without a walk.
 - `blocks-between.ts`: blocks at a height. For anything that follows the pointer. `outsideCells` drops table cells from that stretch before you measure it.
 - `window/height-list.ts`: heights and places of rows, a million at the cost of a few. `blocks-between.ts` guesses with it. The page window must use it next.
 - `page-selection.ts`: read or hold the browser selection without a layout.
 - `selected-blocks.ts`: change which blocks are selected.
-- `slices.ts`: work that can wait. `whenIdle` runs it in parts of 5 ms while the page is idle, and of 2 ms when a busy page kept it waiting for 2 seconds; `setupSlicesOf(editor)` holds what one editor must have done when its `isReady` resolves, and `finishInParts` waits for it without a long task. `requestIdleCallback` itself is banned by `idle-work-law.test.ts`. The sliced load, save and find must use it too.
-- `near-viewport.ts`: start something when it comes near the screen. For every picture, player and preview.
+- `slices.ts`: work that can wait. `whenIdle` runs it in parts of 5 ms while the page is idle. Give a longest wait only to short steps: they then run on a busy page too, in parts of 2 ms; `setupSlicesOf(editor)` holds what one editor must have done when its `isReady` resolves, and `finishInParts` waits for it without a long task. `requestIdleCallback` itself is banned by `idle-work-law.test.ts`. The sliced load, save and find must use it too.
+- `drag/utils/AutoScroll.ts`: scroll while the pointer is held near an edge, one step a frame. For every drag and selection.
+- `size-watch.ts`: learn that something you measured has a new size. For any kept measurement.
+- `match-set.ts`: the elements that match a selector, kept from the reported changes. For an observer that would scan the page after every change.
+- `write-if-changed.ts`: write an attribute or a style only when its value changes. The browser restyles for an equal write too. For anything that writes on every frame or every change.
+- `near-viewport.ts`: media below the screen must not slow the first load. `whenNearViewport` starts a player, preview or script near the screen, `createLazyImage` makes every picture a document can hold, `fillWithLazyImages` is for pictures inside saved HTML. While a page opens, only what is on the screen starts (`holdEarlyMedia`). A picture itself starts as early as the browser's own lazy loading does. Law: `lazy-media-law.test.ts`.
 - `src/shared/large-arrays.ts`: append, insert, replace, smallest, largest. For any list that grows with the document: `push(...items)` throws past about 100,000 items.
 - `events/ChangeBatch.ts`: redraw once for many changes. `asChangeBatch` around the writes, the event in what redraws.
 
@@ -50,6 +56,7 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - Never read a block's `contentIds` or the root order straight from the shared document on a write path. Use `OrderMirror`, and write order arrays only through it.
 - Never add a listener per block that does work for every change. Check cheaply, then do the work once per task (`oncePerTask`).
 - Work done per mouse move must only look near the pointer or between the two ends of a selection. Remember what does not change during the gesture; `structureStamp` says when a block moved. To find blocks at a height, use `blocksBetween`: never measure every holder.
+- In a move handler, ask the browser what is under the pointer and measure first, then write. A mark, line or ghost moved before that makes the next read lay the page out again.
 - Never hang a `*` rule, or an inherited property such as `cursor`, off a mark on the editor root: setting the mark restyles every element. Mark the parts near the pointer, as `DragCursor` does.
 - A `[mark] + [mark] > X` rule rechecks every `X` in later blocks when a marked block moves. Name something only marked blocks have.
 - The browser lays out a whole text again on every letter. Long code is drawn in groups of lines (`src/tools/code/line-groups.ts`). Change a group's content, never add or remove a group for one edit: every group after it is styled again.
@@ -59,6 +66,9 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 
 - Work per request must not grow with the square of the input. Cap nesting and size before parsing.
 - A speed fix ships in all three, with the same limits.
+- An MCP call names an open document by its key (`src/view/kept-documents.ts`). It sends the whole document only when the engine does not hold it.
+- A batch works on clones of a `DocSnapshot`, which share what nobody wrote to. Never walk every block to see what a batch changed: use `idsUnlike`. Keep text made from the blocks in `BlockOrder.each`, which makes it again only near a write.
+- Never build a schema per command. Validators know a schema by its identity and check it once.
 
 **How to measure**
 

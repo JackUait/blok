@@ -10,8 +10,8 @@ import type { EventsDispatcher } from './events';
 export const SLICE_MS = 5;
 /** The most a part may take when the page is busy: a person is typing or scrolling in that frame. */
 export const BUSY_SLICE_MS = 2;
-/** Queued work starts by then, even on a page that is never idle. */
-const WAIT_MS = 2000;
+/** For work that must start even on a page that is never idle. */
+export const WAIT_MS = 2000;
 /** Overdue work asks for one part per frame at most. */
 const FRAME_MS = 16;
 
@@ -30,7 +30,7 @@ export interface SliceTask {
 
 export interface Slices {
   readonly pending: boolean;
-  /** `waitMs` is the longest wait on a busy page, 2 seconds at most. */
+  /** `waitMs` is the longest wait on a busy page. */
   add(step: Step, waitMs?: number): SliceTask;
   /** Runs everything queued so far, in order. */
   finishNow(): void;
@@ -46,6 +46,7 @@ interface Queued {
   step: Step;
   owner: Set<Queued>;
   order: number;
+  waitMs: number;
   dueAt: number;
 }
 
@@ -55,8 +56,8 @@ interface Request {
 }
 
 const queue = new Set<Queued>();
-/** The few tasks that wait less than the others. The rest are due in the order they came. */
-const urgent = new Set<Queued>();
+/** Tasks with a longest wait, by that wait: within one wait, the first is due first. */
+const limited = new Map<number, Set<Queued>>();
 const running = new Set<Queued>();
 const state: { added: number; slicing: boolean; request: Request | null } = {
   added: 0,
@@ -66,7 +67,7 @@ const state: { added: number; slicing: boolean; request: Request | null } = {
 
 const drop = (task: Queued): void => {
   queue.delete(task);
-  urgent.delete(task);
+  limited.get(task.waitMs)?.delete(task);
   task.owner.delete(task);
 };
 
@@ -94,10 +95,13 @@ const finish = (task: Queued): void => {
   }
 };
 
-/** Runs the tasks up to number `newest`, in order. False when time ran out before the last one. */
-const runPart = (tasks: Set<Queued>, newest: number, deadline?: IdleDeadline): boolean => {
+/**
+ * Runs the tasks up to number `newest`, in order. False when time ran out before the last one.
+ * On a busy page only tasks with a longest wait run: the others may be long, and wait for idle time.
+ */
+const runPart = (tasks: Set<Queued>, newest: number, deadline?: IdleDeadline, busy = false): boolean => {
   const startedAt = performance.now();
-  const budget = deadline?.didTimeout === true ? BUSY_SLICE_MS : SLICE_MS;
+  const budget = busy ? BUSY_SLICE_MS : SLICE_MS;
   const spent = { steps: 0, slowest: 0 };
 
   // Counts on the next step taking as long as the slowest one so far.
@@ -116,6 +120,9 @@ const runPart = (tasks: Set<Queued>, newest: number, deadline?: IdleDeadline): b
     if (task.order > newest) {
       return true;
     }
+    if (busy && task.dueAt === Infinity) {
+      continue;
+    }
     while (!running.has(task) && queue.has(task) && hasTime()) {
       const stepAt = performance.now();
 
@@ -131,16 +138,13 @@ const runPart = (tasks: Set<Queued>, newest: number, deadline?: IdleDeadline): b
   return true;
 };
 
-/** When the next part must run. An urgent step pulls everything before it along. */
-const nextDueAt = (): number => {
-  const [oldest] = queue;
-
-  return Math.min(oldest.dueAt, ...Array.from(urgent, (task) => task.dueAt));
-};
+/** When the next part must run. Never later than a task's own wait from now, also after the clock was set back. */
+const nextDueAt = (now: number): number => Math.min(...Array.from(limited, ([waitMs, [first]]) =>
+  first === undefined ? Infinity : Math.min(first.dueAt, now + waitMs)));
 
 const requestSlice = (now: number): void => {
   const via = window.requestIdleCallback;
-  const request: Request = { via, dueAt: nextDueAt() };
+  const request: Request = { via, dueAt: nextDueAt(now) };
 
   const run = (deadline?: IdleDeadline): void => {
     if (state.request !== request) {
@@ -154,7 +158,7 @@ const requestSlice = (now: number): void => {
 
     state.slicing = true;
     // Work added by this part waits for the next one.
-    runPart(queue, state.added, deadline);
+    runPart(queue, state.added, deadline, deadline?.didTimeout === true && request.dueAt !== Infinity);
     state.slicing = false;
 
     if (queue.size > 0) {
@@ -163,7 +167,9 @@ const requestSlice = (now: number): void => {
   };
 
   state.request = request;
-  if (typeof via === 'function') {
+  if (typeof via === 'function' && request.dueAt === Infinity) {
+    window.requestIdleCallback(run);
+  } else if (typeof via === 'function') {
     window.requestIdleCallback(run, { timeout: Math.max(FRAME_MS, Math.round(request.dueAt - now)) });
   } else {
     window.setTimeout(run, 0);
@@ -173,8 +179,8 @@ const requestSlice = (now: number): void => {
 const enqueue = (task: Queued, now: number): void => {
   queue.add(task);
   task.owner.add(task);
-  if (task.dueAt < now + WAIT_MS) {
-    urgent.add(task);
+  if (task.dueAt !== Infinity) {
+    limited.set(task.waitMs, (limited.get(task.waitMs) ?? new Set<Queued>()).add(task));
   }
 
   // A page can swap requestIdleCallback; what was asked of the old one may never come.
@@ -199,7 +205,7 @@ export const createSlices = (): Slices => {
       state.added += 1;
 
       const now = performance.now();
-      const task: Queued = { step, owner: own, order: state.added, dueAt: now + Math.min(waitMs, WAIT_MS) };
+      const task: Queued = { step, owner: own, order: state.added, waitMs, dueAt: now + waitMs };
 
       // Without a window there is no page to wait for.
       if (typeof window !== 'undefined') {
@@ -256,5 +262,5 @@ export const setupSlicesOf = (editor: EventsDispatcher<BlokEventMap>): Slices =>
 
 const idleSlices = createSlices();
 
-/** Runs `step` when the page is idle. */
-export const whenIdle = (step: Step, waitMs?: number): SliceTask => idleSlices.add(step, waitMs);
+/** Runs `step` when the page is idle. Without `waitMs` it never runs while the page is busy. */
+export const whenIdle = (step: Step, waitMs = Infinity): SliceTask => idleSlices.add(step, waitMs);

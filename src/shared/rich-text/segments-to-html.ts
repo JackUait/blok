@@ -222,6 +222,29 @@ const plainRun = (input: RichText): RichTextSegment | undefined => {
 };
 
 /**
+ * HTML with the same text as {@link segmentsToHtml}, without the marks: one read
+ * for text parses nothing. Undefined when the tags can change the text: an embed,
+ * a mark that writes its own tag, a malformed run, a carriage return the parser
+ * would join with the next run's newline.
+ * @param input - segments
+ */
+export const segmentsToUnmarkedHtml = (input: RichText): string | undefined => {
+  const parts: string[] = [];
+
+  for (const run of input as Array<RichTextSegment | null>) {
+    if (run === null || typeof run !== 'object' || !isTextSegment(run) || run.text.includes('\r') || Object.keys(run.marks ?? NO_MARKS).some(key => key.startsWith('tag:'))) {
+      return undefined;
+    }
+    parts.push(run.text);
+  }
+
+  const text = escapeText(parts.join(''));
+
+  // A newline reads as itself. A typed trailing one is written twice, as in segmentsToHtml.
+  return text.endsWith('\n') ? `${text}\n` : text;
+};
+
+/**
  * Rich text → the inline HTML Blok tools store internally.
  * @param input - segments
  */

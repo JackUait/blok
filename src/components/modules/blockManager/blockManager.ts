@@ -16,6 +16,7 @@ import { BlockChangedMutationType } from '../../../../types/events/block/BlockCh
 import { BlockMovedMutationType } from '../../../../types/events/block/BlockMoved';
 import { BlockRemovedMutationType } from '../../../../types/events/block/BlockRemoved';
 import { Module } from '../../__module';
+import { runtimePartsOwnerOf } from '../../tools/runtime-parts-owner';
 import type { Block } from '../../block';
 import { BlockToolAPI } from '../../block';
 import { BlockAPI } from '../../block/api';
@@ -54,10 +55,20 @@ import { captureDataKeySnapshot, type DataKeySnapshot } from '../yjs/document-st
 import { agentAttribution, type Attribution } from '../../../shared/agent/attribution';
 import { REPARENT_IN_PLACE } from '../../utils/index-move-neighbours';
 import { announce } from '../../utils/announcer';
+import { assistantPlaceholder } from '../../utils/placeholder';
 import { blockOfHolder, indexIn } from '../../utils/block-structure';
 import { setupSlicesOf } from '../../utils/slices';
 import { SelectionTree } from '../../utils/selection-tree';
 import { planSelectionMove } from '../blockEvents/composers/selection-move';
+
+/** Whether a saved value has text at any depth. */
+const holdsText = (value: unknown): boolean => {
+  if (typeof value === 'string') {
+    return value !== '';
+  }
+
+  return typeof value === 'object' && value !== null && Object.values(value).some(holdsText);
+};
 
 interface AgentScopeInput {
   ids: ReadonlySet<string>;
@@ -103,6 +114,13 @@ interface SyncBlockDataOptions {
    */
   heldUserEdit?: boolean;
 }
+
+/** The hint from the options of the block's tool, if they have one. */
+const ownPlaceholder = (block: Block): string | false | undefined => {
+  const { placeholder } = block.tool.settings;
+
+  return typeof placeholder === 'string' || placeholder === false ? placeholder : undefined;
+};
 
 /**
  * @typedef {BlockManager} BlockManager
@@ -289,14 +307,14 @@ export class BlockManager extends Module {
    * Backs the reactive `editor.placeholder` API: mutates the shared config,
    * updates the default tool adapter (so blocks created afterward use it), and
    * sweeps existing blocks for an in-place update.
-   * @param value - new placeholder text, or false to clear it
+   * @param value - new placeholder text, false to clear it, undefined for the default hint
    */
-  public setPlaceholder(value: string | false): void {
-    this.config.placeholder = value;
+  public setPlaceholder(value: string | false | undefined): void {
+    this.config.placeholder = value ?? false;
 
     const defaultToolName = this.config.defaultBlock ?? 'paragraph';
 
-    this.Blok.Tools.blockTools.get(defaultToolName)?.setDefaultPlaceholder(value);
+    this.Blok.Tools.blockTools.get(defaultToolName)?.setDefaultPlaceholder(value ?? assistantPlaceholder(this.config));
 
     // Called before prepare(): there are no blocks yet, and new ones read the config.
     if (this._blocks === null) {
@@ -304,7 +322,8 @@ export class BlockManager extends Module {
     }
 
     for (const block of this.blocks) {
-      block.setPlaceholder(value);
+      // Without a value, the hint a new block of this tool would get.
+      block.setPlaceholder(value ?? ownPlaceholder(block));
     }
   }
 
@@ -478,8 +497,9 @@ export class BlockManager extends Module {
   /**
    * Per block whose keys are only recorded (see `normalizeBlockData`): the
    * defaults its save() added that the document lacked, as JSON. The editor's
-   * own untracked writes skip exactly these values. Any other value is a
-   * user's edit (a replayed one too), and dropping it loses it for peers.
+   * own untracked writes skip exactly these values, and an edit writes them
+   * only next to a real difference (see `isFixedDefault`). Any other value is
+   * a user's edit (a replayed one too), and dropping it loses it for peers.
    */
   private readonly recordedDefaults = new Map<string, Map<string, string>>();
 
@@ -2715,11 +2735,10 @@ export class BlockManager extends Module {
 
     const parentId = given;
     // Unit harnesses dispatch on a BlockManager that was never prepared.
-    const repository = this.repository as BlockRepository | undefined;
-    const blocks = repository?.blocks ?? [];
+    const blocks = (this.repository as BlockRepository | undefined)?.blocks ?? [];
     // In depth-first order the nearest earlier block with the same parent is
     // the previous sibling, unless the parent itself comes first.
-    const cursor = { index: (repository?.getBlockIndex(block) ?? 0) - 1 };
+    const cursor = { index: indexIn(blocks, block) - 1 };
 
     while (cursor.index >= 0 && blocks[cursor.index].id !== parentId && blocks[cursor.index].parentId !== parentId) {
       cursor.index--;
@@ -2788,6 +2807,8 @@ export class BlockManager extends Module {
    * @param blockById - id→block lookup built from `blocks`
    */
   private reconcileChildrenToParents(blocks: Block[], blockById: Map<string, Block>): void {
+    const listedBy = new Map<Block, Set<string>>();
+
     for (const block of blocks) {
       if (block.parentId === null) {
         continue;
@@ -2802,7 +2823,12 @@ export class BlockManager extends Module {
 
         continue;
       }
-      if (!parent.contentIds.includes(block.id)) {
+
+      const listed = listedBy.get(parent) ?? new Set(parent.contentIds);
+
+      listedBy.set(parent, listed);
+      if (!listed.has(block.id)) {
+        listed.add(block.id);
         parent.contentIds.push(block.id);
       }
     }
@@ -3225,21 +3251,30 @@ export class BlockManager extends Module {
     const emitted = this.recordEmittedKeys(block, options.savedKeys);
     // A local step that set the block's type (a convert) still owns its defaults.
     const joinsStep = options.derivedFrom !== undefined || options.joinStep !== undefined;
-    const ownWrite = options.isMaterializing && !joinsStep && options.joinTypeStep !== true;
+    const plainWrite = !joinsStep && options.joinTypeStep !== true;
+    const ownWrite = options.isMaterializing && plainWrite;
+    const lacksKey = (key: string): boolean => !(documentData instanceof YMap && documentData.has(key));
 
     const write = (): void => {
+      const heldDefaults: Array<[string, unknown]> = [];
+
       for (const [key, value] of entries) {
         if (derivedKeys.has(key) || !keptKeys.has(key)) {
           continue;
         }
 
-        if (options.onlyMissingKeys === true && documentData instanceof YMap && documentData.has(key)) {
+        if (options.onlyMissingKeys === true && !lacksKey(key)) {
           continue;
         }
 
         // The editor's own write must not add a default to a block another
         // client authored: undo cannot take it back, and it races the author.
-        if (ownWrite && !(documentData instanceof YMap && documentData.has(key)) && this.isRecordedDefault(block.id, key, value)) {
+        if (ownWrite && lacksKey(key) && this.isRecordedDefault(block.id, key, value)) {
+          continue;
+        }
+
+        if (!options.isMaterializing && plainWrite && lacksKey(key) && this.isFixedDefault(block, key, value)) {
+          heldDefaults.push([key, value]);
           continue;
         }
 
@@ -3258,6 +3293,11 @@ export class BlockManager extends Module {
         if (this.Blok.YjsManager.pruneBlockData(block.id, keptKeys, seenEmitted)) {
           dataChangedRef.value = true;
         }
+      }
+
+      // Alone they are nobody's edit: opening a row or a code block reports a change too.
+      if (dataChangedRef.value) {
+        heldDefaults.forEach(([key, value]) => this.Blok.YjsManager.updateBlockData(block.id, key, value, options.seenNestedKeys));
       }
 
       // The editor's own write is not an edit.
@@ -3340,6 +3380,25 @@ export class BlockManager extends Module {
     const recorded = this.recordedDefaults.get(blockId)?.get(key);
 
     return recorded !== undefined && recorded === JSON.stringify(value);
+  }
+
+  /**
+   * Whether `value` is a recorded default that every client fills in alike, so
+   * the document can go without it. Text may be an id made up here (a column, a
+   * cell's block) that other blocks point at, and held back it is lost. Only a
+   * built-in tool's own text field is known to be none.
+   * @param block - the saved block
+   * @param key - top-level data key
+   * @param value - the value about to be written
+   */
+  private isFixedDefault(block: Block, key: string, value: unknown): boolean {
+    if (!this.isRecordedDefault(block.id, key, value)) {
+      return false;
+    }
+
+    return typeof value === 'string'
+      ? value === '' || runtimePartsOwnerOf(block.tool.toolClass) !== undefined
+      : !holdsText(value);
   }
 
   /**

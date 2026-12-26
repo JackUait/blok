@@ -37,6 +37,16 @@ afterEach(() => {
 });
 
 describe('headless URL pass', () => {
+  it('reads no tag rule for text without markup', () => {
+    const read = vi.fn(() => true);
+    const rule = Object.defineProperty({}, 'b', { enumerable: true, get: read });
+
+    expect(portsWith({ text: rule }).sanitizeBlockData('custom', { text: 'plain' }).text).toBe('plain');
+    expect(read.mock.calls).toHaveLength(0);
+    portsWith({ text: rule }).sanitizeBlockData('custom', { text: '<b>bold</b>' });
+    expect(read.mock.calls.length).toBeGreaterThan(0);
+  });
+
   it.each([
     [ 'a bare <', `<${'\t'.repeat(RUN)}` ],
     [ 'an open tag', `<a ${'\t'.repeat(RUN)}` ],

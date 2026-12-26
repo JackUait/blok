@@ -16,6 +16,7 @@ import { migrateMarkColors } from '../utils/color-migration';
 import { migrateBlocks } from '../migration/block-migrations';
 import { richTextInputToHtml } from '../utils/rich-text-input';
 import { applyLinkConfig } from '../utils/apply-link-config';
+import { holdEarlyMedia } from '../utils/near-viewport';
 import { setupSlicesOf } from '../utils/slices';
 import { DATA_ATTR } from '../constants';
 import { composeStubData, resolveBlockTool } from '../utils/stub-tool';
@@ -38,7 +39,7 @@ import { appendAll } from '../../shared/large-arrays';
  * untouched: the renderer renames them later, so an id would be ambiguous here.
  * @param blocks - stored blocks, already expanded to the flat model
  */
-const toDepthFirstOrder = (blocks: OutputBlockData[]): OutputBlockData[] => {
+export const toDepthFirstOrder = (blocks: OutputBlockData[]): OutputBlockData[] => {
   const ids = blocks.flatMap(block => typeof block.id === 'string' ? [block.id] : []);
   const idSet = new Set(ids);
 
@@ -203,6 +204,11 @@ export class Renderer extends Module {
 
     return new Promise((resolve) => {
       const renderedCount = this.insertRenderedBlocks(blocksData, options);
+      // After the insert, which may throw: a hold nobody ends would hold back every editor on the page.
+      const releaseMedia = holdEarlyMedia();
+
+      // Optional: unit fixtures build the Renderer without the module.
+      this.Blok.ModificationsObserver?.awaitTouches();
 
       /**
        * Wait till browser will render inserted Blocks and resolve a promise
@@ -210,6 +216,8 @@ export class Renderer extends Module {
       window.requestIdleCallback(() => {
         // Toolbars and block listeners must be there when isReady resolves.
         setupSlicesOf(this.eventsDispatcher).finishInParts(() => {
+          // First: the host's code below may throw.
+          releaseMedia();
           wrapper.setAttribute(DATA_ATTR.rendered, '');
           this.eventsDispatcher.emit(BlocksRendered, { count: renderedCount });
           this.config.onAfterRender?.(this.Blok.API.methods);
@@ -293,8 +301,12 @@ export class Renderer extends Module {
     this.detectedInputFormat = analysis.format;
 
     // Transform to hierarchical if config requires it
+    // Not the tables of a shared document: this render writes nothing to it, so
+    // typing in cell blocks made here is lost. The table makes and writes its own.
+    const isLeftToItsTool = (block: OutputBlockData): boolean =>
+      rendersSharedDocument && block.type === 'table';
     const hierarchicalBlocks = shouldExpandToHierarchical(dataModelConfig, analysis.format)
-      ? expandToHierarchical(sourceBlocks)
+      ? expandToHierarchical(sourceBlocks, { keep: isLeftToItsTool })
       : sourceBlocks;
 
     // After expansion: legacy paths (items[].content, toggleList.title, body.blocks)

@@ -407,6 +407,7 @@ if (isDirectRun) {
     'packages/react/package.json',
     'packages/vue/package.json',
     'packages/svelte/package.json',
+    'packages/solid/package.json',
     'packages/angular/package.json',
     'packages/cli/package.json',
     'packages/presets/package.json',

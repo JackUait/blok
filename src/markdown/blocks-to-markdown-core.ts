@@ -1418,6 +1418,19 @@ const blockToMarkdown = (block: SerializableBlock, context: SerializationContext
   }
 };
 
+/** Deepest stored list depth written as spaces. Data can hold any number, and `repeat` throws on a huge one. */
+const MAX_STORED_DEPTH = 256;
+
+/**
+ * A list item's own `depth` as a number of levels.
+ * @param value - the stored value
+ */
+const storedDepth = (value: unknown): number => {
+  const depth = Number(value ?? 0);
+
+  return Number.isFinite(depth) ? Math.min(Math.max(depth, 0), MAX_STORED_DEPTH) : 0;
+};
+
 /**
  * The Markdown of one block, with the cycle guard already applied by
  * {@link blockToMarkdown}. Kept between `blockToMarkdown` and `buildContext`
@@ -1440,8 +1453,7 @@ const blockMarkdownBody = (block: SerializableBlock, context: SerializationConte
       // legacy flat `data.depth` for imported lists that have no structural parent
       // yet, so their indentation survives a copy-as-markdown.
       const structuralDepth = Math.max(Number(block.indent ?? 0), 0);
-      const flatDepth = Math.max(Number(data.depth ?? 0), 0);
-      const indent = LIST_INDENT.repeat(structuralDepth > 0 ? structuralDepth : flatDepth);
+      const indent = LIST_INDENT.repeat(structuralDepth > 0 ? structuralDepth : storedDepth(data.depth));
 
       if (data.style === 'ordered') {
         return `${indent}${orderedMarkerNumber(data)}. ${text}`;

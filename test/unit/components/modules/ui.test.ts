@@ -1169,6 +1169,36 @@ describe("UI module", () => {
     });
   });
 
+  describe("the end of loading a long document", () => {
+    beforeEach(() => {
+      vi.clearAllMocks();
+    });
+
+    it("asks only the blocks the skeleton has bars for", async () => {
+      const asked = { count: 0 };
+      const blocks = Array.from({ length: 200 }, () => ({
+        get holder() {
+          asked.count += 1;
+
+          return document.createElement("div");
+        },
+      }));
+      const { ui, wrapper } = createUI({
+        configOverrides: { loader: { skeleton: ["heading", "paragraph"], delay: 0 } },
+        blokOverrides: {
+          BlockManager: { blocks } as unknown as UI["Blok"]["BlockManager"],
+          I18n: { t: (key: string) => key } as unknown as UI["Blok"]["I18n"],
+        },
+      });
+
+      ui.showLoading();
+      await ui.hideLoading();
+
+      expect(wrapper.hasAttribute("aria-busy")).toBe(false);
+      expect(asked.count).toBe(2);
+    });
+  });
+
   describe("controller initialization and coordination", () => {
     it("initializes all controllers during prepare", async () => {
       const { ui } = createUI({ attachNodes: false });

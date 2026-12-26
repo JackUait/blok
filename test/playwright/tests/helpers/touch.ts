@@ -1,6 +1,7 @@
 import type { CDPSession, Page } from '@playwright/test';
 
 import type { Blok, OutputData } from '@/types';
+import type { DatabaseConfig } from '@/types/tools/database';
 import { TEST_PAGE_URL } from './ensure-build';
 
 declare global {
@@ -16,11 +17,14 @@ export const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, is
 
 export interface Point { x: number; y: number }
 
-/** @param side - free space beside the editor, on both sides */
-export const openBlok = async (page: Page, blocks: OutputData['blocks'], side = 16): Promise<void> => {
+/**
+ * @param side - free space beside the editor, on both sides
+ * @param database - the config of the database tool
+ */
+export const openBlok = async (page: Page, blocks: OutputData['blocks'], side = 16, database: DatabaseConfig = {}): Promise<void> => {
   await page.goto(TEST_PAGE_URL);
   await page.waitForFunction(() => typeof window.Blok === 'function');
-  await page.evaluate(async ({ data, padding }) => {
+  await page.evaluate(async ({ data, padding, databaseConfig }) => {
     const viewport = document.createElement('meta');
 
     viewport.name = 'viewport';
@@ -36,7 +40,7 @@ export const openBlok = async (page: Page, blocks: OutputData['blocks'], side = 
     window.blokInstance = new window.Blok({
       holder,
       data: { blocks: data },
-      tools: { page: { class: window.defaultBlockTools.page.class, config: {
+      tools: { database: { class: window.defaultBlockTools.database.class, config: databaseConfig }, page: { class: window.defaultBlockTools.page.class, config: {
         href: (id: string) => `https://workspace.test/pages/${id}`,
         resolve: (id: string) => ({ title: id }),
         search: (query: string) => Promise.resolve(['Harbour', 'Meadow']
@@ -45,7 +49,7 @@ export const openBlok = async (page: Page, blocks: OutputData['blocks'], side = 
       } } },
     });
     await window.blokInstance.isReady;
-  }, { data: blocks, padding: side });
+  }, { data: blocks, padding: side, databaseConfig: database });
 };
 
 export const paragraphs = (count: number): OutputData['blocks'] =>

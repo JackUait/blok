@@ -197,22 +197,22 @@ export const planWithApprovals = async <T>(
   return planWithApprovals(plan, approved, approve, checkCancel, asks + 1);
 };
 
-const lockedIn = (snapshot: DocSnapshot): Set<string> => new Set(snapshot.ids().filter((id) => {
-  const schema: unknown = snapshot.get(id)?.data.schema;
+const isLocked = (block: { data: Readonly<Record<string, unknown>> } | undefined): boolean => {
+  const schema: unknown = block?.data.schema;
 
   return Array.isArray(schema) && schema.some((property: unknown) => typeof property === 'object' && property !== null
     && 'type' in property && property.type === 'title' && 'databaseLocked' in property && property.databaseLocked === true);
-}));
+};
 
 /** Every locked database: what a step could unlock when nothing says what it holds. */
-export const lockedDatabases = (snapshot: DocSnapshot): string[] => [...lockedIn(snapshot)];
+export const lockedDatabases = (snapshot: DocSnapshot): string[] => snapshot.ids().filter(id => isLocked(snapshot.get(id)));
 
 /** Databases locked in `from` that are still there, unlocked, in `to`: going from one to the other unlocks them. */
-export const unlockedBetween = (from: DocSnapshot, to: DocSnapshot): string[] => {
-  const after = lockedIn(to);
+export const unlockedBetween = (from: DocSnapshot, to: DocSnapshot): string[] => from.idsUnlike(to, isLocked).filter((id) => {
+  const after = to.get(id);
 
-  return [...lockedIn(from)].filter(id => to.get(id) !== undefined && !after.has(id));
-};
+  return after !== undefined && !isLocked(after);
+});
 
 /**
  * Asks about each unlock a history step would make, before it runs. The rules are a batch's:
@@ -253,19 +253,17 @@ export const approveRequests = async (
   }
 };
 
-const lockedOrHeld = (snapshot: DocSnapshot, id: string, locked: ReadonlySet<string>, seen: ReadonlySet<string> = new Set()): boolean => {
-  const parent = snapshot.get(id)?.parent ?? null;
+const lockedOrHeld = (snapshot: DocSnapshot, id: string, seen: ReadonlySet<string> = new Set()): boolean => {
+  const block = snapshot.get(id);
+  const parent = block?.parent ?? null;
 
-  return locked.has(id) || (parent !== null && !seen.has(parent) && snapshot.get(parent)?.type === 'database'
-    && lockedOrHeld(snapshot, parent, locked, new Set([...seen, id])));
+  return isLocked(block) || (parent !== null && !seen.has(parent) && snapshot.get(parent)?.type === 'database'
+    && lockedOrHeld(snapshot, parent, new Set([...seen, id])));
 };
 
 /** The databases among `ids` that are locked, by their own lock or a holder's. */
-export const lockedAmong = (snapshot: DocSnapshot, ids: readonly string[]): string[] => {
-  const locked = lockedIn(snapshot);
-
-  return ids.filter(id => snapshot.get(id)?.type === 'database' && lockedOrHeld(snapshot, id, locked));
-};
+export const lockedAmong = (snapshot: DocSnapshot, ids: readonly string[]): string[] =>
+  ids.filter(id => snapshot.get(id)?.type === 'database' && lockedOrHeld(snapshot, id));
 
 /** The target's blocks by id. The first copy of a repeated id wins, as the servers' restore planner writes it. */
 const firstById = (target: OutputData): Map<string, OutputData['blocks'][number]> => {
@@ -298,10 +296,9 @@ export const restoreTouchesLocked = (now: DocSnapshot, target: OutputData, scope
     return [];
   }
 
-  const locked = lockedIn(now);
   const restored = firstById(target);
 
-  return now.ids().filter(id => now.get(id)?.type === 'database' && lockedOrHeld(now, id, locked)).filter((id) => {
+  return now.ids().filter(id => now.get(id)?.type === 'database' && lockedOrHeld(now, id)).filter((id) => {
     const after = restored.get(id);
     const before = now.get(id);
     // A missing slot counts as its empty default: a version saved before it existed still matches.
@@ -430,7 +427,7 @@ const snapshotSource = (snapshot: DocSnapshot): DatabaseSource => id => snapshot
 
 /** Going from one document to the other changes these views' sharing. */
 export const sharedBetween = (from: DocSnapshot, to: DocSnapshot): ShareStep[] =>
-  shareSteps(to.ids(), snapshotSource(from), snapshotSource(to));
+  shareSteps(to.idsUnlike(from, block => block.type === 'database'), snapshotSource(from), snapshotSource(to));
 
 /** Restoring `target` over `now` changes these views' sharing. */
 export const restoreShares = (now: DocSnapshot, target: OutputData, scope: RestoreScope = {}): ShareStep[] => {

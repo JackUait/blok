@@ -60,9 +60,15 @@ internal sealed class FilesSource(string dir, McpBundle bundle) : IDocumentSourc
       return new LoadedDocument(new JsonObject { ["blocks"] = new JsonArray() }, null, Missing: true);
     }
     AssertExactName(documentId, path);
+    var text = AsJsonParseReads(bytes);
+
+    if (McpJson.PlainDocument(text) is { } plain)
+    {
+      return new LoadedDocument(plain, Hash(bytes));
+    }
     var parsed = await bundle.CallAsync(
         "mcpParseDocument",
-        new JsonObject { ["id"] = documentId, ["text"] = AsJsonParseReads(bytes) },
+        new JsonObject { ["id"] = documentId, ["text"] = text },
         cancellationToken);
 
     if (parsed["error"] is JsonObject error)
@@ -162,7 +168,9 @@ internal sealed class FilesSource(string dir, McpBundle bundle) : IDocumentSourc
       {
         text = null;
       }
-      entries.Add(new JsonObject { ["id"] = id, ["text"] = text });
+      entries.Add(text is not null && McpJson.TryReadTitle(text, out var title)
+          ? new JsonObject { ["id"] = id, ["title"] = title }
+          : new JsonObject { ["id"] = id, ["text"] = text });
     }
     var input = new JsonObject { ["entries"] = entries, ["limit"] = limit };
 

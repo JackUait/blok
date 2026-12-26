@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { Blok, OutputData } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
+import { waitUntilStill } from '../helpers/wait-until-still';
 
 const UNDO = process.platform === 'darwin' ? 'Meta+z' : 'Control+z';
 const REDO = process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+Shift+z';
@@ -107,6 +108,7 @@ const openTunesOn = async (page: Page, id: string): Promise<void> => {
   await page.locator(`[data-blok-id="${id}"]`).hover({ position: { x: 10, y: 10 } });
   await page.locator(SETTINGS_BUTTON).click();
   await expect(page.locator(TUNES_POPOVER)).toBeVisible();
+  await waitUntilStill(page.locator(TUNES_POPOVER));
 };
 
 const tuneItem = (page: Page, name: string): Locator =>

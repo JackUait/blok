@@ -14,7 +14,8 @@ import { ToolNotFoundError } from '../../errors/tool-not-found';
 import { richTextInputToHtml } from '../../utils/rich-text-input';
 import { isInsideTableCell, isRestrictedInTableCell } from '../../../tools/table/table-restrictions';
 import { acceptsChildren, resolveChildTool } from '../../utils/child-tools';
-import { nearestChildBefore } from '../../utils/block-structure';
+import { indexIn, nearestChildBefore } from '../../utils/block-structure';
+import { withoutLazyMarks } from '../../utils/near-viewport';
 import { subtreeEndIndex } from '../../utils/blocks-tree';
 import { SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
 import { findOwn } from '../../utils/own-element';
@@ -869,7 +870,7 @@ export class BlockInsertion {
 
       wrapper.appendChild(extractedFragment as DocumentFragment);
 
-      const extractedText = $.isEmpty(wrapper) ? '' : wrapper.innerHTML;
+      const extractedText = $.isEmpty(wrapper) ? '' : withoutLazyMarks(wrapper.innerHTML);
 
       // Get truncated text (what remains in original block after extraction).
       // Exclude mutation-free decorations (e.g. a list item's bullet/number
@@ -878,8 +879,8 @@ export class BlockInsertion {
       // read/overwrite the marker instead of the real content — duplicating the
       // item text into the bullet and rendering a large ghost. See
       // updateBlocksContentEditable for the source-side guard.
-      const truncatedText = currentBlock.holder
-        .querySelector('[contenteditable="true"]:not([data-blok-mutation-free])')?.innerHTML ?? '';
+      const truncatedText = withoutLazyMarks(currentBlock.holder
+        .querySelector('[contenteditable="true"]:not([data-blok-mutation-free])')?.innerHTML ?? '');
 
       // Same tool: the source block's full data with only `text` replaced, so it
       // is complete in a single transaction. A named tail tool starts from
@@ -1139,7 +1140,7 @@ export class BlockInsertion {
    */
   private clampIntoSubtree(parent: Block, index: number): number {
     const blocks = this.repository.blocks;
-    const first = blocks.indexOf(parent) + 1;
+    const first = indexIn(blocks, parent) + 1;
 
     if (index <= first) {
       return first;
@@ -1184,7 +1185,7 @@ export class BlockInsertion {
   private subtreeEnd(parent: Block): number {
     const blocks = this.repository.blocks;
 
-    return subtreeEnd({ blocks, getById: id => this.repository.getBlockById(id) }, blocks.indexOf(parent));
+    return subtreeEnd({ blocks, getById: id => this.repository.getBlockById(id) }, indexIn(blocks, parent));
   }
 
   /**

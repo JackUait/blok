@@ -243,9 +243,50 @@ const ONE_CELL: Scenario[] = [
       await dragDown(page, { x: box.x + 5, y: box.y + box.height / 2 });
     },
   },
+  {
+    name: 'undo of aligning a table cell',
+    document: tableOf,
+    before: async (page) => {
+      await caretIn(page, 'r2c1');
+      await page.evaluate(async () => {
+        const table = (await window.blokInstance?.save())?.blocks.find(({ id }) => id === 'table');
+        const content = structuredClone((table?.data as { content: Record<string, unknown>[][] }).content);
+
+        content[2][1].placement = 'middle-center';
+        await window.blokInstance?.blocks.update('table', { content });
+      });
+    },
+    act: (page) => press(page, `${MODIFIER_KEY}+z`),
+  },
 ];
 
+/** Pastes a table of the document's own size over all of its cells. */
+const pasteOverEveryCell = (page: Page): Promise<void> => page.evaluate(() => {
+  const rows = Array.from(document.querySelectorAll('[data-blok-table-row]'), (row) => row.querySelectorAll('[data-blok-table-cell]').length);
+  const clipboardData = new DataTransfer();
+
+  clipboardData.setData('text/html', `<table>${rows.map((cells) => `<tr>${'<td>New</td>'.repeat(cells)}</tr>`).join('')}</table>`);
+  document.activeElement?.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+});
+const withPastedCells = async (page: Page): Promise<void> => {
+  await caretIn(page, 'r0c0');
+  await pasteOverEveryCell(page);
+  await expect(page.getByText('Line')).toHaveCount(0);
+  await settle(page);
+};
+
 const EVERY_BLOCK: Scenario[] = [
+  { name: 'pasting over every cell of a table', document: tableOf, before: (page) => caretIn(page, 'r0c0'), act: pasteOverEveryCell },
+  { name: 'undo of pasting over every cell', document: tableOf, before: withPastedCells, act: (page) => press(page, `${MODIFIER_KEY}+z`) },
+  {
+    name: 'redo of pasting over every cell',
+    document: tableOf,
+    before: async (page) => {
+      await withPastedCells(page);
+      await press(page, `${MODIFIER_KEY}+z`);
+    },
+    act: (page) => press(page, `${MODIFIER_KEY}+Shift+z`),
+  },
   { name: 'selecting everything', before: inTarget, act: selectAll },
   { name: 'indenting everything', before: selectAll, act: (page) => press(page, 'Tab') },
   { name: 'duplicating everything', before: selectAll, act: (page) => press(page, `${MODIFIER_KEY}+d`) },

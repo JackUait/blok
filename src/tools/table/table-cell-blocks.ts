@@ -192,7 +192,7 @@ export class TableCellBlocks {
    */
   private readonly blocksAwaitingCell = new Set<string>();
 
-  /** When true, ensureCellHasBlock is inserting its own repair block — skip claim heuristics for it. */
+  /** When true, this class is inserting blocks it places itself — skip claim heuristics for them. */
   private isRepairingCell = false;
 
   /** Ids the running initializeCells pass has mounted, so a second reference to one is not a park. */
@@ -877,11 +877,23 @@ export class TableCellBlocks {
    * number. Hosts still hear of each one.
    */
   private insertParagraphs(lines: ReadonlyArray<Pick<ClipboardBlockData, 'data' | 'tunes'>>): BlockAPI[] {
-    return lines.length === 0 ? [] : this.api.blocks.insertMany(
-      lines.map(({ data, tunes }) => ({ type: 'paragraph', data, tunes, parent: this.tableBlockId })),
-      this.indexAfterTableSubtree(),
-      { announceEach: true }
-    );
+    if (lines.length === 0) {
+      return [];
+    }
+
+    // The caller places them. Until then all of them sit in the first cell, and
+    // claiming them there searches that ever longer cell once per line.
+    this.isRepairingCell = true;
+
+    try {
+      return this.api.blocks.insertMany(
+        lines.map(({ data, tunes }) => ({ type: 'paragraph', data, tunes, parent: this.tableBlockId })),
+        this.indexAfterTableSubtree(),
+        { announceEach: true }
+      );
+    } finally {
+      this.isRepairingCell = false;
+    }
   }
 
   /**

@@ -255,6 +255,31 @@ describe('table setData changes only the cells that differ', () => {
     expect(shownGrid()).toEqual([['r0c0', 'r0c1'], ['r1c0', 'r1c1']]);
   });
 
+  it('does not file the lines of a pasted table in a cell before each has its own', async () => {
+    const instance = await boot(gridOf(1, 1));
+
+    instance.blocks.insert('paragraph', { text: '' }, {}, 0, false, false, 'start');
+    await settle();
+
+    const filed = vi.spyOn(TableModel.prototype, 'addBlockToCell');
+    const target = holder.querySelector('[data-blok-id="start"] [data-blok-element-content] > *');
+
+    if (!(target instanceof HTMLElement)) {
+      throw new Error('no line to paste into');
+    }
+    pasteHtml(target, '<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>');
+    await vi.waitFor(() => expect(holder.querySelectorAll('[data-blok-table-cell]')).toHaveLength(5));
+    await settle();
+
+    const { blocks } = await instance.save();
+    const pasted = blocks.find(({ id, type }) => type === 'table' && id !== 'table');
+    const lines = blocks.filter(({ parent }) => parent === pasted?.id);
+
+    expect(blocksAsHtml(lines).map(({ data }) => data.text)).toEqual(['a', 'b', 'c', 'd']);
+    expect((pasted?.data.content as Cell[][]).flat().map(cell => cell.blocks)).toEqual(lines.map(({ id }) => [id]));
+    expect(filed).not.toHaveBeenCalled();
+  });
+
   describe('gestures over many cells', () => {
     const textGrid = (): string[][] =>
       Array.from(holder.querySelectorAll('[data-blok-table-row]'), row =>
@@ -335,6 +360,15 @@ describe('table setData changes only the cells that differ', () => {
       await settle();
 
       expect(blockFacts(await instance.save())).toEqual(blockFacts(before));
+
+      const sorts = vi.spyOn(Table.prototype, 'childOrder');
+
+      instance.history.redo();
+      await settle();
+
+      expect(textGrid()).toEqual(rows);
+      // Each answer reads every cell, so it must not be asked once per line.
+      expect(sorts.mock.calls.length).toBeLessThan(9);
     });
 
     it('asks no cell for its merge while a table without merges is dragged over', async () => {

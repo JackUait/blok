@@ -1918,9 +1918,7 @@ export class BlockYjsSync {
    * @param order - the doc order known to memory, including `blockId`
    * @returns a flat index, or -1 when the doc does not list the block
    */
-  private memoryIndexFromDocNeighbour(blockId: string, parentId: string | undefined, order: string[]): number {
-    const docIndex = order.indexOf(blockId);
-
+  private memoryIndexFromDocNeighbour(blockId: string, parentId: string | undefined, order: string[], docIndex: number = order.indexOf(blockId)): number {
     if (docIndex <= 0) {
       return docIndex;
     }
@@ -1949,8 +1947,9 @@ export class BlockYjsSync {
 
     // Walk back past doc predecessors memory has not put in the parent yet: a
     // redo adds a column before the move that fills its left neighbour.
-    for (const id of order.slice(0, docIndex).reverse()) {
-      const candidate = this.repository.getBlockById(id);
+    // By index: a copy of the order per block is a square for a pasted table.
+    for (const cursor = { at: docIndex - 1 }; cursor.at >= 0; cursor.at--) {
+      const candidate = this.repository.getBlockById(order[cursor.at]);
 
       if (candidate !== undefined && candidate.id === parentId) {
         return blocks.indexOf(candidate) + 1;
@@ -2218,6 +2217,12 @@ export class BlockYjsSync {
     }
   }
 
+  private placesItsOwnChildren(parentId: string): boolean {
+    const parent = this.repository.getBlockById(parentId);
+
+    return parent !== undefined && isSelfPlacedParent(parent, (id) => this.repository.getBlockById(id));
+  }
+
   /**
    * A parent that places its own children (a table) keeps no child order in
    * the doc, so replay adds them in an arbitrary order. The parent tool says
@@ -2397,7 +2402,7 @@ export class BlockYjsSync {
         const placement = this.docPlacementInMemory(entry.blockId, entry.parentId ?? null, order, entry.docIndex);
         const targetIndex = placement !== undefined
           ? this.flatIndexFor(placement)
-          : this.memoryIndexFromDocNeighbour(entry.blockId, entry.parentId, order);
+          : this.memoryIndexFromDocNeighbour(entry.blockId, entry.parentId, order, entry.docIndex);
         const block = this.composeBlockOrStub({
           id: entry.blockId,
           tool: entry.toolName,
@@ -2425,6 +2430,10 @@ export class BlockYjsSync {
         created.push({ block, targetIndex, parentId: entry.parentId, placement });
       }
 
+      // A parent that places its own children (a table) sorts them once, after
+      // the last one: each sort reads all of its cells.
+      const sortedLast = new Set<string>();
+
       // Pass 2 — activate blocks (DOM insert + RENDERED), then emit events
       for (const { block, targetIndex, parentId, placement } of created) {
         this.blocksStore.activateBlock(block);
@@ -2434,10 +2443,16 @@ export class BlockYjsSync {
         // DOM child container, updates parent's contentIds, and applies indentation.
         if (parentId !== undefined) {
           this.placeOrReparent(block, placement, parentId);
-          this.reconcileParentChildOrderFromDoc(parentId);
+          if (this.placesItsOwnChildren(parentId)) {
+            sortedLast.add(parentId);
+          } else {
+            this.reconcileParentChildOrderFromDoc(parentId);
+          }
           this.warnIfChildToolDenied(block, parentId);
         }
       }
+
+      sortedLast.forEach(parentId => this.reconcileParentChildOrderFromDoc(parentId));
     }, { extendThroughRAF: true });
   }
 

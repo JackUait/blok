@@ -76,6 +76,35 @@ describe('TableEmojiLines', () => {
     expect(wrappers[0].hasAttribute(ATTR)).toBe(false);
   });
 
+  it('reads only the edited cell again', async () => {
+    const { grid, editables } = buildGrid(['one', 'two', 'three']);
+
+    lines = new TableEmojiLines(grid);
+
+    const toggle = vi.spyOn(Element.prototype, 'toggleAttribute');
+
+    editables[1].textContent = 'two more';
+    await flush();
+
+    expect(toggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks a cell added later and an emoji typed in a nested table', async () => {
+    const { grid, editables, wrappers } = buildGrid(['one']);
+    const added = buildGrid(['✅']);
+    const nested = buildGrid(['two']);
+
+    lines = new TableEmojiLines(grid);
+    grid.rows[0].append(added.grid.rows[0].cells[0]);
+    editables[0].append(nested.grid);
+    nested.editables[0].textContent = '✅';
+    await flush();
+
+    expect(added.wrappers[0].hasAttribute(ATTR)).toBe(true);
+    expect(wrappers[0].hasAttribute(ATTR)).toBe(true);
+    expect(nested.wrappers[0].hasAttribute(ATTR)).toBe(false);
+  });
+
   it('stops watching once destroyed', async () => {
     const { grid, editables, wrappers } = buildGrid(['x']);
 

@@ -7,6 +7,7 @@ import type { TableConfig, TableData } from '../../../../src/tools/table/types';
 import type { BlockToolAdapter } from '../../../../src/components/tools/block';
 import type { ToolsCollection } from '../../../../src/components/tools/collection';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 const IMAGE_CELL = '<tr><td><img src="https://example.com/a.png" alt="cap"></td><td>text</td></tr>';
 
@@ -20,6 +21,7 @@ const createMockAPI = (inserted: Inserted[]): API => ({
   i18n: { t: (key: string) => key },
   blocks: {
     delete: () => {},
+    insertMany: insertManyViaInsert,
     insert: (tool?: string, data?: Record<string, unknown>) => {
       const holder = document.createElement('div');
       const id = `mock-${inserted.length}`;

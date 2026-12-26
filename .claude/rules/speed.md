@@ -37,7 +37,7 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - `block-structure.ts`: order, children and parents of blocks, and the block of a holder (`blockAtHolder`), without a walk.
 - `childrenIn` gives a live list: copy it before you move blocks. To keep something per child in step, ask `childListIn` for the changes since your last look. A new write to the block array must report it (`noteBlockAdded`, `noteBlockRemoved`, `noteBlocksMoved`), or the lists go stale with no error.
 - To move blocks in the flat order, use `relocate` of the store: it touches only what moves. `reorder` rewrites the whole array. `blocksInside` gives the blocks in a holder.
-- `blocks-between.ts`: blocks at a height. For anything that follows the pointer.
+- `blocks-between.ts`: blocks at a height. For anything that follows the pointer. `outsideCells` drops table cells from that stretch before you measure it.
 - `window/height-list.ts`: heights and places of rows, a million at the cost of a few. `blocks-between.ts` guesses with it. The page window must use it next.
 - `blocksOfRange` in `cross-block-range.ts`: the blocks between the ends of a selection, by their order. Never ask the browser's range which blocks it touches: it misses a block that is off the page, and a cut then loses it.
 - `page-selection.ts`: read or hold the browser selection without a layout.

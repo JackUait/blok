@@ -6,7 +6,7 @@ import { insertedColumnWidth } from '../../shared/table/column-widths';
 
 import type { TableCellBlocks } from './table-cell-blocks';
 import { CELL_BLOCKS_ATTR } from './table-cell-blocks';
-import { applyFluidMinWidth, equalWidths, BORDER_WIDTH, ROW_ATTR, CELL_ATTR, CELL_COL_ATTR, ownRows, rowCells } from './table-core';
+import { applyFluidMinWidth, equalWidths, BORDER_WIDTH, ROW_ATTR, CELL_ATTR, CELL_COL_ATTR, ownRows, rowCells, cellInRow, setIfChanged } from './table-core';
 import type { TableGrid } from './table-core';
 import type { CellContent, LegacyCellContent, TableData, TableTextSize } from './types';
 import { isCellWithBlocks } from './types';
@@ -173,7 +173,7 @@ export const isRowEmpty = (gridEl: HTMLElement, rowIndex: number): boolean => {
 
 export const isColumnEmpty = (gridEl: HTMLElement, colIndex: number): boolean => {
   return Array.from(ownRows(gridEl)).every(row => {
-    const cell = row.querySelector<HTMLElement>(`:scope > [${CELL_ATTR}][${CELL_COL_ATTR}="${colIndex}"]`);
+    const cell = cellInRow(row, colIndex);
 
     return !cell || isCellEmpty(cell);
   });
@@ -376,6 +376,72 @@ export const populateNewCells = (gridEl: HTMLElement, cellBlocks: TableCellBlock
   cellBlocks?.fillEmptyCells(ownRows(gridEl).flatMap(rowCells), { track: true });
 };
 
+// ─── Cells a new grid can keep ──────────────────────────────────────
+
+/**
+ * Whether the cell shows exactly these lines, all of them live children of
+ * the table. A line's own children may follow it, as a nested list item does.
+ */
+const showsLines = (cell: HTMLTableCellElement, ids: readonly string[], api: API, tableId: string): boolean => {
+  const container = Array.from(cell.children).find(child => child.hasAttribute(CELL_BLOCKS_ATTR));
+  const lines: string[] = [];
+  const isLive = Array.from(container?.children ?? []).every(child => {
+    const id = child.getAttribute('data-blok-id');
+    // getById warns about an id with no block, so ask only for one that has it.
+    const block = id === null || api.blocks.getBlockIndex(id) === undefined ? null : api.blocks.getById?.(id);
+
+    if (block == null || block.holder !== child) {
+      return false;
+    }
+    if (block.parentId === tableId) {
+      lines.push(block.id);
+
+      return true;
+    }
+
+    return hasAncestorUnder(block.parentId, tableId, api);
+  });
+
+  return isLive && lines.length === ids.length && lines.every((id, i) => id === ids[i]);
+};
+
+/**
+ * The drawn cells that already show what the new content puts in one of its
+ * cells, by that cell's `row:col`.
+ */
+export const findCellsToKeep = (
+  gridEl: HTMLElement,
+  content: ReadonlyArray<ReadonlyArray<LegacyCellContent>>,
+  api: API,
+  tableId: string,
+): Map<string, HTMLTableCellElement> => {
+  const drawn = new Map(ownRows(gridEl).flatMap(rowCells).map(cell => {
+    const container = Array.from(cell.children).find(child => child.hasAttribute(CELL_BLOCKS_ATTR));
+
+    return [container?.firstElementChild?.getAttribute('data-blok-id') ?? null, cell] as const;
+  }));
+  const kept = new Map<string, HTMLTableCellElement>();
+
+  content.forEach((row, r) => row.forEach((content, c) => {
+    if (!isCellWithBlocks(content) || content.mergedInto !== undefined || content.blocks.length === 0 || 'leadingText' in content) {
+      return;
+    }
+
+    const cell = drawn.get(content.blocks[0]);
+
+    if (
+      cell !== undefined
+      && cell.colSpan === (content.colspan ?? 1)
+      && cell.rowSpan === (content.rowspan ?? 1)
+      && showsLines(cell, content.blocks, api, tableId)
+    ) {
+      kept.set(`${r}:${c}`, cell);
+    }
+  }));
+
+  return kept;
+};
+
 // ─── Readonly block mounting ────────────────────────────────────────
 
 /**
@@ -437,7 +503,7 @@ export const mountCellBlocksReadOnly = (
     }
 
     rowData.forEach((cellContent, colIndex) => {
-      const cell = row.querySelector<HTMLElement>(`:scope > [${CELL_ATTR}][${CELL_COL_ATTR}="${colIndex}"]`);
+      const cell = cellInRow(row, colIndex);
 
       if (!cell) {
         return;
@@ -870,6 +936,14 @@ export const enableScrollOverflow = (element: HTMLDivElement | null): void => {
 const HEADING_ROW_ATTR = 'data-blok-table-heading';
 const HEADING_COL_ATTR = 'data-blok-table-heading-col';
 
+const setOrRemove = (element: Element, name: string, value: string | null): void => {
+  if (value !== null) {
+    setIfChanged(element, name, value);
+  } else if (element.hasAttribute(name)) {
+    element.removeAttribute(name);
+  }
+};
+
 const headerCellRole = (cell: Element, isInHeadingRow: boolean): string | null => {
   // The corner cell of a table that has BOTH headers reads as a column header,
   // the same choice `<th scope="col">` encodes: it heads the column of row
@@ -898,11 +972,7 @@ const applyHeaderCellRoles = (gridEl: HTMLElement): void => {
     rowCells(row).forEach(cell => {
       const role = headerCellRole(cell, isInHeadingRow);
 
-      if (role === null) {
-        cell.removeAttribute('role');
-      } else {
-        cell.setAttribute('role', role);
-      }
+      setOrRemove(cell, 'role', role);
     });
   });
 };
@@ -912,15 +982,7 @@ export const updateHeadingStyles = (gridEl: HTMLElement | null, withHeadings: bo
     return;
   }
 
-  const rows = ownRows(gridEl);
-
-  rows.forEach(row => {
-    row.removeAttribute(HEADING_ROW_ATTR);
-  });
-
-  if (withHeadings && rows.length > 0) {
-    rows[0].setAttribute(HEADING_ROW_ATTR, '');
-  }
+  ownRows(gridEl).forEach((row, index) => setOrRemove(row, HEADING_ROW_ATTR, withHeadings && index === 0 ? '' : null));
 
   applyHeaderCellRoles(gridEl);
 };
@@ -936,11 +998,7 @@ export const updateTextSizeStyles = (gridEl: HTMLElement | null, textSize: Table
     return;
   }
 
-  if (textSize === 'comfortable') {
-    gridEl.setAttribute(TEXT_SIZE_ATTR, 'comfortable');
-  } else {
-    gridEl.removeAttribute(TEXT_SIZE_ATTR);
-  }
+  setOrRemove(gridEl, TEXT_SIZE_ATTR, textSize === 'comfortable' ? 'comfortable' : null);
 };
 
 export const applyCellColors = (gridEl: HTMLElement, content: LegacyCellContent[][]): void => {
@@ -952,7 +1010,7 @@ export const applyCellColors = (gridEl: HTMLElement, content: LegacyCellContent[
     }
 
     rowContent.forEach((cellContent, c) => {
-      const el = rows[r].querySelector<HTMLElement>(`:scope > [${CELL_ATTR}][${CELL_COL_ATTR}="${c}"]`);
+      const el = cellInRow(rows[r], c);
 
       if (!el) {
         return;
@@ -978,7 +1036,7 @@ export const applyCellPlacements = (gridEl: HTMLElement, content: LegacyCellCont
     }
 
     rowContent.forEach((cellContent, c) => {
-      const el = rows[r].querySelector<HTMLElement>(`:scope > [${CELL_ATTR}][${CELL_COL_ATTR}="${c}"]`);
+      const el = cellInRow(rows[r], c);
 
       if (!el) {
         return;
@@ -990,11 +1048,9 @@ export const applyCellPlacements = (gridEl: HTMLElement, content: LegacyCellCont
         return;
       }
 
-      if (isCellWithBlocks(cellContent) && cellContent.placement && cellContent.placement !== 'top-left') {
-        blocksContainer.setAttribute('data-blok-cell-placement', cellContent.placement);
-      } else {
-        blocksContainer.removeAttribute('data-blok-cell-placement');
-      }
+      const placement = isCellWithBlocks(cellContent) ? cellContent.placement : undefined;
+
+      setOrRemove(blocksContainer, 'data-blok-cell-placement', placement && placement !== 'top-left' ? placement : null);
     });
   });
 };
@@ -1004,28 +1060,11 @@ export const updateHeadingColumnStyles = (gridEl: HTMLElement | null, withHeadin
     return;
   }
 
-  const rows = ownRows(gridEl);
-
-  rows.forEach(row => {
-    rowCells(row).forEach(cell => {
-      cell.removeAttribute(HEADING_COL_ATTR);
-    });
-  });
-
-  if (withHeadingColumn) {
-    // Query by LOGICAL column, never by first PHYSICAL cell: a row whose
-    // column-0 slot is covered by a rowspan has no <td> for it (the origin
-    // above renders it), so its first physical cell belongs to a later column
-    // and would get the heading shading painted on the wrong cell.
-    // Same rule as applyCellColors.
-    rows.forEach(row => {
-      const firstCell = rowCells(row).find(cell => cell.getAttribute(CELL_COL_ATTR) === '0');
-
-      if (firstCell) {
-        firstCell.setAttribute(HEADING_COL_ATTR, '');
-      }
-    });
-  }
+  // By LOGICAL column, never by first PHYSICAL cell: a row whose column-0 slot
+  // is covered by a rowspan has no <td> for it, so its first physical cell
+  // belongs to a later column. Same rule as applyCellColors.
+  ownRows(gridEl).flatMap(rowCells).forEach(cell =>
+    setOrRemove(cell, HEADING_COL_ATTR, withHeadingColumn && cell.getAttribute(CELL_COL_ATTR) === '0' ? '' : null));
 
   applyHeaderCellRoles(gridEl);
 };

@@ -1,6 +1,6 @@
 import type { Block } from '../../../block';
 import { DATA_ATTR } from '../../../constants/data-attributes';
-import { blocksBetween } from '../../../utils/blocks-between';
+import { blocksBetween, outsideCells } from '../../../utils/blocks-between';
 import { getElementDirection } from '../../../utils/direction';
 import { BlockHovered } from '../../../events/BlockHovered';
 import { throttle } from '../../../utils';
@@ -489,14 +489,10 @@ export class BlockHoverController extends Controller {
      * zero-size rects that would otherwise win near the viewport origin.
      */
     const { from, to } = blocksBetween(blocks, clientY, clientY, block => !this.isLayoutPiece(block));
-    const candidates = blocks.slice(from, to)
+    const candidates = outsideCells(blocks.slice(from, to))
+      .filter(block => !this.isLayoutPiece(block))
       .map(block => ({ block, rect: block.holder.getBoundingClientRect() }))
-      .filter(({ block, rect }) =>
-        !this.isLayoutPiece(block)
-        && block.holder.closest('[data-blok-table-cell-blocks]') === null
-        && rect.width > 0
-        && rect.height > 0
-      );
+      .filter(({ rect }) => rect.width > 0 && rect.height > 0);
 
     if (candidates.length === 0) {
       return null;

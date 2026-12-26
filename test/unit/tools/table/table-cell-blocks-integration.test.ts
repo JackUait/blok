@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Table } from '../../../../src/tools/table/index';
 import type { TableData, TableConfig } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions, BlockAPI } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 /**
  * Dispatches an input event on the given element.
@@ -29,6 +30,7 @@ const createMockAPI = (): API => ({
     t: (key: string) => key,
   },
   blocks: {
+    insertMany: insertManyViaInsert,
     insert: vi.fn().mockReturnValue({
       id: 'list-item-1',
       holder: document.createElement('div'),

@@ -894,7 +894,7 @@ export class BlockManager extends Module {
     blocks: Block[],
     index = 0,
     { notify = false, skipYjsSync = false, yjsSync = 'replace' }: {
-      notify?: boolean;
+      notify?: boolean | 'each';
       skipYjsSync?: boolean;
       yjsSync?: 'replace' | 'add';
     } = {}
@@ -945,6 +945,8 @@ export class BlockManager extends Module {
      */
     if (!skipYjsSync) {
       if (yjsSync === 'add') {
+        // Inside a sync window the parent's own data (a table's cell references) is written only for these.
+        blocks.forEach((block) => this.yjsSync.noteLocalAddDuringSync(block.id));
         this.addBlocksToDocument(blockDataArray, index, underExistingParents);
       } else {
         this.Blok.YjsManager.fromJSON(blockDataArray);
@@ -990,11 +992,10 @@ export class BlockManager extends Module {
     // fires ONE for the whole atomic batch — enough to bump a subscription
     // version without an event storm. Gated on `notify` so the render/seed path
     // (Renderer.render) stays silent (it has its own block:rendered events).
-    if (notify && blocks.length > 0) {
-      this.blockDidMutated(BlockAddedMutationType, blocks[0], {
-        index,
-        parentId: blocks[0].parentId,
-      });
+    // 'each' is for a caller that once inserted them one by one: hosts keep their events.
+    if (notify !== false) {
+      blocks.slice(0, notify === 'each' ? undefined : 1).forEach((block, i) =>
+        this.blockDidMutated(BlockAddedMutationType, block, { index: index + i, parentId: block.parentId }));
     }
   }
 

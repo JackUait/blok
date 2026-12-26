@@ -332,6 +332,7 @@ const createHarness = (options: HarnessOptions): Harness => {
     settleMaterialization: vi.fn(),
     placeFromDocument: vi.fn((): boolean => false),
     withAtomicOperation: vi.fn((fn: () => void): void => fn()),
+    noteLocalAddDuringSync: vi.fn(),
     withAtomicOperationAsync: vi.fn((fn: () => Promise<void>): Promise<void> => fn()),
     subscribe: vi.fn(),
     destroy: vi.fn(),
@@ -1642,6 +1643,9 @@ describe('BlockManager.insertMany serialization and side effects', () => {
       [{ id: 'added', type: 'paragraph', data: {} }],
       { parentId: null, afterId: null }
     );
+    // Without this a table on a shared page never writes which blocks its cells hold.
+    expect(addHarness.yjsSync.noteLocalAddDuringSync).toHaveBeenCalledWith('added');
+    expect(loadHarness.yjsSync.noteLocalAddDuringSync).not.toHaveBeenCalled();
   });
 });
 

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Table } from '../../../../src/tools/table';
 import type { TableData, TableConfig, CellContent } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 /**
  * Regression: a table SAVED with merged cells must keep its merge after being
@@ -27,6 +28,7 @@ const createMockAPI = (): API => ({
   },
   i18n: { t: (key: string) => key },
   blocks: {
+    insertMany: insertManyViaInsert,
     insert: vi.fn().mockImplementation(() => {
       const holder = document.createElement('div');
 

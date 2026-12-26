@@ -1,33 +1,10 @@
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { getElementDirection } from '../../components/utils/direction';
 import { FULLSCREEN_ATTR } from './table-fullscreen';
+import { BLEED_END, BLEED_START, registerTableProperties } from './table-properties';
 
-const BLEED_START = '--_blok-table-bleed-start';
-const BLEED_END = '--_blok-table-bleed-end';
 /** tables.css drops a spanning table's edge fades: Notion has none there. */
 const BLEED_ATTR = 'data-blok-table-bleed';
-
-/**
- * Registers the vars (see tables.css) from here rather than with `@property`:
- * the generated view.css keeps every `@property`, and the view has no use for these.
- */
-const registration = { done: false };
-
-const registerBleedProperties = (): void => {
-  const properties: Array<[string, boolean]> = [[BLEED_START, true], [BLEED_END, true], ['--_blok-table-hang', false], ['--_blok-table-end-room', false]];
-
-  if (registration.done || typeof CSS === 'undefined' || typeof CSS.registerProperty !== 'function') {
-    return;
-  }
-  registration.done = true;
-  properties.forEach(([name, inherits]) => {
-    try {
-      CSS.registerProperty({ name, syntax: '<length>', inherits, initialValue: '0px' });
-    } catch {
-      // Already registered: another table or another Blok bundle on the page did it.
-    }
-  });
-};
 
 /**
  * Whether the table spans the editor, so nothing past its scroller is on screen.
@@ -56,7 +33,8 @@ const layoutLeft = (el: HTMLElement): number => {
  * @returns stops watching and clears the writes
  */
 export const watchTableBleed = (wrapper: HTMLElement): (() => void) => {
-  registerBleedProperties();
+  // For a subclass with its own prepare.
+  registerTableProperties();
   const watched = new Set<Element>([wrapper]);
   const written = { host: null as HTMLElement | null, start: '', end: '' };
 

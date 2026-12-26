@@ -1734,10 +1734,15 @@ export class BlockYjsSync {
    */
   private reshowChildren(parent: Block): void {
     const getBlock = (id: string): Block | undefined => this.repository.getBlockById(id);
-    const children = parent.contentIds.map(getBlock).filter((child): child is Block => child !== undefined);
+    const holders = parent.contentIds
+      .map(getBlock)
+      .flatMap((child) => (child === undefined ? [] : slotlessRun(child, getBlock)))
+      .map((shown) => shown.holder);
 
-    children.forEach((child) => child.holder.classList.remove('hidden'));
-    children.forEach((child) => hideUnderCollapsedParent(child, getBlock));
+    // Asked once: with all of them in view, only the parent's own marker can hide them.
+    const isCollapsed = isCollapsedContainer(parent);
+
+    holders.forEach((holder) => holder.classList.toggle('hidden', isCollapsed));
   }
 
   /**

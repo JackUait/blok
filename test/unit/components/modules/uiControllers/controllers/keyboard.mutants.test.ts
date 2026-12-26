@@ -1570,6 +1570,30 @@ describe('KeyboardController — mutation coverage', () => {
         .toBeLessThan(vi.mocked(walk).mock.invocationCallOrder[0]);
     });
 
+    // While nothing is selected, a read after the change lays the whole page out.
+    it.each([
+      ['undo', { key: 'z', ctrlKey: true }],
+      ['redo', { key: 'z', ctrlKey: true, shiftKey: true }],
+    ] as const)('does not read the browser selection after an %s that changed the page', (direction, init) => {
+      const harness = enabledHarness();
+      const reads = { after: 0 };
+
+      vi.mocked(harness.blok.YjsManager[direction]).mockImplementation(() => {
+        vi.spyOn(window, 'getSelection').mockImplementation(() => {
+          reads.after++;
+
+          return null;
+        });
+
+        return true;
+      });
+
+      harness.press(harness.outside, init);
+
+      expect(harness.blok.YjsManager[direction]).toHaveBeenCalledTimes(1);
+      expect(reads.after).toBe(0);
+    });
+
     // Notion RM8 says "Nothing to undo" only with the caret in the page.
     it('says Nothing to undo for an empty undo with the caret in the editor', () => {
       const harness = enabledHarness();

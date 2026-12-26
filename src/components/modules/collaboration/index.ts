@@ -21,7 +21,7 @@ import {
 import { createPresenceRenderer } from './presence-renderer';
 import { normalizeUserId } from '../userDirectory';
 import { createOperationStore, type OperationStore, type OperationStoreStats } from './operation-store';
-import { createCollabProvider, RELINEAGE_REASON, STALE_LINEAGE_REASON, STALE_FORMAT_REASON } from './provider';
+import { createCollabProvider, OVERSIZED_REASON, RELINEAGE_REASON, STALE_LINEAGE_REASON, STALE_FORMAT_REASON } from './provider';
 import type {
   CollabDocSeam,
   CollabOutbox,
@@ -351,6 +351,12 @@ export class Collaboration extends Module {
    */
   private quarantineRejected = false;
 
+  /** An edit is over the server's limit. It waits in the queue, and later edits would only pile up behind it. */
+  private oversizedHeld = false;
+
+  /** The LAST quarantine was a copy with an edit over the server's limit. */
+  private quarantineOversized = false;
+
   /**
    * Attached only in memory mode, and only while rows are waiting. An offline
    * session keeps its rows on disk, so a reload loses nothing and a confirm
@@ -439,7 +445,12 @@ export class Collaboration extends Module {
   public get isEditingBlocked(): boolean {
     return this.settings !== null
       && (!(this.firstSynced || this.cacheAdopted) || this.writeDenied || this.terminal
-        || this.durabilityLost || this.retainedUnderV1);
+        || this.durabilityLost || this.retainedUnderV1 || this.oversizedHeld);
+  }
+
+  /** The page is locked because an edit in it is over the server's message limit. */
+  public get holdsOversizedEdit(): boolean {
+    return this.oversizedHeld || this.lastStatusDetail?.error === 'oversized-update';
   }
 
   /**
@@ -502,12 +513,12 @@ export class Collaboration extends Module {
           // Read off THIS quarantine's own reason. THREE are not refusals: a
           // room reset, a row of a lineage this session no longer serves, and
           // a row an older build wrote in another format — the drain sweeps
-          // those without anyone judging them. An oversized frame IS one — the
-          // client applying the verdict the server's own `oversized-update`
-          // rejection carries.
+          // those without anyone judging them.
           this.quarantineRejected = reason !== RELINEAGE_REASON
             && reason !== STALE_LINEAGE_REASON
             && reason !== STALE_FORMAT_REASON;
+
+          this.quarantineOversized = reason === OVERSIZED_REASON;
 
           // The copy holds the refused write, and a reload that adopted it
           // would send it again. The quarantine keeps its own snapshot.
@@ -572,6 +583,7 @@ export class Collaboration extends Module {
       pendingBytes: stats.pendingBytes,
       quarantinedOperations: stats.quarantinedOperations,
       ...(this.serverSequence === undefined ? {} : { serverSequence: this.serverSequence }),
+      ...(this.oversizedHeld || this.quarantineOversized ? { cause: 'oversized-update' as const } : {}),
     };
 
     // The module's latch, not the store's `updateLost`: the recovery clear that
@@ -908,6 +920,11 @@ export class Collaboration extends Module {
       // `captured`. Same policy either way: block editing and drop the copy.
       onOutboxFailure: (thrown) => {
         void this.loseDurability(thrown);
+      },
+      onOversized: (held) => {
+        this.oversizedHeld = held;
+        void this.applyArbitration();
+        void this.refreshSave();
       },
       onStatus: (status, detail) => {
         void this.handleStatus(status, detail);
@@ -1313,7 +1330,7 @@ export class Collaboration extends Module {
     // REPLACED, never merged — including with `undefined`. A merge would carry
     // the previous transition's `retryInMs` onto the `connected` that ended the
     // wait, telling the host a live session is about to reconnect.
-    this.lastStatusDetail = this.discardCacheIfOversized(detail);
+    this.lastStatusDetail = detail;
     // 'error' is the provider's last word — it never reports again — so this
     // only ever latches on.
     this.terminal = status === 'error';
@@ -1375,26 +1392,6 @@ export class Collaboration extends Module {
         void this.Blok.UI.hideLoading();
       }
     }
-  }
-
-  /**
-   * An oversized update that ended the session is in the cache too: every
-   * later boot would replay it, and the resync answer would carry it back into
-   * the same refusal — a permanent lockout for this browser. Dropping the cache
-   * makes the next load sync from the room, as it would without one.
-   * @param detail - what the provider said about the transition
-   */
-  private discardCacheIfOversized(detail: CollabStatusDetail | undefined): CollabStatusDetail | undefined {
-    if (this.store === null || this.settings?.offline !== true || detail?.error !== 'oversized-update') {
-      return detail;
-    }
-
-    this.captured(this.store.clearAdoptable());
-
-    const note = 'the offline copy was discarded so the next load syncs from the server';
-    const reason = detail.reason === undefined || detail.reason === '' ? note : `${detail.reason}; ${note}`;
-
-    return { ...detail, reason };
   }
 
   /**

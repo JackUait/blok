@@ -18,6 +18,10 @@ export interface SyncRoom {
   named: () => string[];
   /** Stops acknowledging from the first operation that leaves `text` in the document. */
   holdAcknowledgementsFrom: (text: string) => void;
+  /** Changes the message limit. A connection learns it when it joins. */
+  allow: (maxMessageBytes: number) => void;
+  /** Cuts every connection, as a restarted server does. */
+  drop: () => void;
   close: () => Promise<void>;
 }
 
@@ -25,9 +29,10 @@ export interface SyncRoom {
  * Opens a `blok-sync.v2` room for one document. It answers the first sync,
  * commits and acknowledges operations, and learns whose client id is whose by
  * the server's rule: only from an awareness frame with that single id.
- * @param options - `present` puts somebody in the room who answers a newcomer at once
+ * @param options - `present` puts somebody in the room who answers a newcomer at once;
+ * `maxMessageBytes` is announced, and a bigger message closes the connection
  */
-export const openSyncRoom = async (options: { present?: string } = {}): Promise<SyncRoom> => {
+export const openSyncRoom = async (options: { present?: string; maxMessageBytes?: number } = {}): Promise<SyncRoom> => {
   const doc = new Y.Doc();
   const awareness = new Awareness(new Y.Doc());
   const owners = new Map<number, string>();
@@ -35,6 +40,7 @@ export const openSyncRoom = async (options: { present?: string } = {}): Promise<
   const hold: { from: string | null; on: boolean } = { from: null,
     on: false };
   const joined = { count: 0 };
+  const limit: { bytes: number | undefined } = { bytes: options.maxMessageBytes };
 
   awareness.setLocalState(options.present === undefined ? null : { user: { name: options.present } });
 
@@ -108,7 +114,15 @@ export const openSyncRoom = async (options: { present?: string } = {}): Promise<
     const person = `person-${joined.count}`;
 
     socket.on('message', (data) => {
-      const frame = decode(new Uint8Array(data));
+      const bytes = new Uint8Array(data);
+
+      if (limit.bytes !== undefined && bytes.byteLength > limit.bytes) {
+        socket.close(1009, 'message too big');
+
+        return;
+      }
+
+      const frame = decode(bytes);
 
       if (frame.type === 'syncStep1') {
         socket.send(encode({ type: 'syncStep2',
@@ -131,6 +145,12 @@ export const openSyncRoom = async (options: { present?: string } = {}): Promise<
       tag: { format: 2,
         epoch: 0,
         lineage: LINEAGE } }));
+
+    if (limit.bytes !== undefined) {
+      socket.send(encode({ type: 'limits',
+        maxMessageBytes: limit.bytes }));
+    }
+
     socket.send(encode({ type: 'identities',
       identities: [] }));
 
@@ -157,6 +177,12 @@ export const openSyncRoom = async (options: { present?: string } = {}): Promise<
     named: () => [ ...owners.values() ],
     holdAcknowledgementsFrom: (from) => {
       hold.from = from;
+    },
+    allow: (maxMessageBytes) => {
+      limit.bytes = maxMessageBytes;
+    },
+    drop: () => {
+      server.clients.forEach((client) => client.terminate());
     },
     close: async () => {
       awareness.destroy();

@@ -1,11 +1,12 @@
 import type { Block } from '../../../block';
 import type { BlokModules } from '../../../../types-internal/blok-modules';
-import { applyDirectedSpanningSelection, getEditingHost, textRangeDeletePlan } from '../../../selection/cross-block-range';
+import { applyDirectedSpanningSelection, getEditingHost, planTextSelection, reportOffPageEdits } from '../../../selection/cross-block-range';
 import { SELF_PLACING_PARENTS } from '../../../../tools/nested-blocks';
 import { isInsideTableCell } from '../../../../tools/table/table-restrictions';
 import type { CrossBlockTextSelection } from '../../../selection/cross-block-range';
 import { SelectionUtils } from '../../../selection/index';
 import { createSelector, DATA_ATTR } from '../../../constants';
+import { childrenIn, indexIn } from '../../../utils/block-structure';
 import { areBlocksMergeable } from '../../../utils/blocks';
 import { focus } from '../../../utils/caret/index';
 import { findOwn } from '../../../utils/own-element';
@@ -863,10 +864,7 @@ export class BlockSelectionKeys extends BlockEventComposer {
     event.preventDefault();
     event.stopPropagation();
 
-    const first = selection.subRanges[0].block;
-    const last = selection.subRanges[selection.subRanges.length - 1].block;
-    const plan = textRangeDeletePlan(BlockManager.blocks, first, last);
-    const removed = plan === null || plan.mode === 'none' ? [] : plan.inside;
+    const { removed } = planTextSelection(BlockManager.blocks, selection);
     const asker = deleteAsker(removed);
 
     // Typing or Enter never replaces a block whose tool asks before it goes;
@@ -922,17 +920,12 @@ export class BlockSelectionKeys extends BlockEventComposer {
    */
   public async replaceCrossBlockTextSelection(selection: CrossBlockTextSelection): Promise<Block | undefined> {
     const { BlockManager, Caret, CrossBlockSelection } = this.Blok;
-    const first = selection.subRanges[0];
-    const last = selection.subRanges[selection.subRanges.length - 1];
+    const { first, last, mode, removed: doomed } = planTextSelection(BlockManager.blocks, selection);
 
-    /** Two hosts of the SAME block (a multi-input tool) are that tool's business. */
-    const plan = first.block === last.block ? null : textRangeDeletePlan(BlockManager.blocks, first.block, last.block);
-
-    if (plan === null || plan.mode === 'none') {
+    if (mode === 'none') {
       return undefined;
     }
 
-    const doomed = plan.inside;
     const containerChains = [first.block, last.block].map((end) => this.ancestorIds(end));
 
     const doomedIds = new Set(doomed.map((block) => block.id));
@@ -962,7 +955,7 @@ export class BlockSelectionKeys extends BlockEventComposer {
 
     // Deepest first, so a collapsed toggle's hidden lines go before it and are never shown.
     for (const block of [...doomed].reverse()) {
-      if (!selfRemoved.has(block.id) && BlockManager.blocks.includes(block)) {
+      if (!selfRemoved.has(block.id) && indexIn(BlockManager.blocks, block) !== -1) {
         await BlockManager.removeBlock(block);
       }
     }
@@ -975,7 +968,9 @@ export class BlockSelectionKeys extends BlockEventComposer {
       focus(first.block.lastInput, false);
     }
 
-    if (plan.mode === 'split') {
+    if (mode === 'split') {
+      reportOffPageEdits([first.input, last.input]);
+
       return this.finishSplitDelete(first, last, containerChains, joinOffset);
     }
 
@@ -1028,7 +1023,7 @@ export class BlockSelectionKeys extends BlockEventComposer {
     const { BlockManager, Caret } = this.Blok;
     const emptied = new Set([first.block, last.block].filter((block) => block.isEmpty).map((block) => block.id));
     const gap = await this.removeEmptiedContainers(containerChains, emptied);
-    const alive = (block: Block): boolean => BlockManager.blocks.includes(block);
+    const alive = (block: Block): boolean => indexIn(BlockManager.blocks, block) !== -1;
 
     if (alive(first.block) && first.input.isConnected) {
       BlockManager.setCurrentBlockByChildNode(first.input);
@@ -1076,8 +1071,8 @@ export class BlockSelectionKeys extends BlockEventComposer {
 
       return host instanceof HTMLElement && getEditingHost(host) !== null;
     };
-    const holdsContent = (container: Block): boolean => BlockManager.blocks
-      .some((child) => child.parentId === container.id && !(emptied.has(child.id) && child.isEmpty));
+    const holdsContent = (container: Block): boolean => childrenIn(BlockManager.blocks, container.id)
+      .some((child) => !(emptied.has(child.id) && child.isEmpty));
     const removable = (id: string): Block | undefined => {
       const container = BlockManager.getBlockById(id);
       const parent = container === undefined || container.parentId === null ? undefined : BlockManager.getBlockById(container.parentId);

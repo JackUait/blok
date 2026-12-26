@@ -4,6 +4,7 @@ import type { BlockToolAdapter } from '../../../tools/block';
 import type { BlockColorData } from '../../../shared/block-color';
 import { createSelector, DATA_ATTR } from '../../../constants';
 import { lastUsedColor } from '../../../shared/last-used-color';
+import { ownEditingHosts, reportOffPageEdits } from '../../../selection/cross-block-range';
 import { runConvert } from '../../../utils/convert-refusal';
 import { holdNoSelection } from '../../../utils/page-selection';
 import { isBlockReadOnly } from '../../../utils/read-only-blocks';
@@ -201,7 +202,10 @@ export const toggleWholeTextMark = (hosts: HTMLElement[], spec: MarkSpec): boole
  * @param block - a selected block
  */
 const ownTextInputs = (block: Block): HTMLElement[] =>
-  block.inputs.filter((input) => input.isContentEditable && input.closest(BLOCK_HOLDER_SELECTOR) === block.holder);
+  block.holder.isConnected
+    ? block.inputs.filter((input) => input.isContentEditable && input.closest(BLOCK_HOLDER_SELECTOR) === block.holder)
+    // `isContentEditable` speaks for elements on the page only.
+    : ownEditingHosts(block);
 
 /**
  * Format shortcuts on a block selection: turn into, Cmd+Shift+H and the mark
@@ -361,7 +365,10 @@ export class SelectionFormat extends BlockEventComposer {
 
     event.preventDefault();
     event.stopPropagation();
-    toggleWholeTextMark(roots.flatMap(ownTextInputs), spec);
+    const hosts = roots.flatMap(ownTextInputs);
+
+    toggleWholeTextMark(hosts, spec);
+    reportOffPageEdits(hosts);
 
     return true;
   }

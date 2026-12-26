@@ -2,7 +2,7 @@ import type { BlockPosition, MoveToTarget } from '../../../../types/api';
 import { checkMove, type PlacementTree } from '../../../shared/agent/placement-rules';
 import { isInsideTableCell, isRestrictedInTableCell } from '../../../tools/table/table-restrictions';
 import type { Block } from '../../block';
-import { nearestChildBefore } from '../../utils/block-structure';
+import { indexIn, nearestChildBefore } from '../../utils/block-structure';
 import { acceptsChildren, getChildToolRestrictions } from '../../utils/child-tools';
 import { subtreeEnd } from '../../utils/tree-order';
 
@@ -56,22 +56,31 @@ export const findBlock = (tree: BlockTree, id: string, what = 'block'): Block =>
 };
 
 /**
- * Whether `block` sits somewhere below `ancestorId`.
+ * Whether `block` sits somewhere below one of `ancestorIds`.
  * @param tree - the blocks
  * @param block - the block to test
- * @param ancestorId - the possible ancestor
+ * @param ancestorIds - the possible ancestors
  */
-export const isUnder = (tree: BlockTree, block: Block, ancestorId: string): boolean => {
+const isUnderAny = (tree: BlockTree, block: Block, ancestorIds: ReadonlySet<string>): boolean => {
   const walk = (cursor: string | null, seen: Set<string>): boolean => {
     if (cursor === null || seen.has(cursor)) {
       return false;
     }
 
-    return cursor === ancestorId || walk(tree.getBlockById(cursor)?.parentId ?? null, seen.add(cursor));
+    return ancestorIds.has(cursor) || walk(tree.getBlockById(cursor)?.parentId ?? null, seen.add(cursor));
   };
 
   return walk(block.parentId, new Set<string>());
 };
+
+/**
+ * Whether `block` sits somewhere below `ancestorId`.
+ * @param tree - the blocks
+ * @param block - the block to test
+ * @param ancestorId - the possible ancestor
+ */
+export const isUnder = (tree: BlockTree, block: Block, ancestorId: string): boolean =>
+  isUnderAny(tree, block, new Set([ ancestorId ]));
 
 /**
  * The flat index right after the last block of `block`'s subtree.
@@ -79,7 +88,7 @@ export const isUnder = (tree: BlockTree, block: Block, ancestorId: string): bool
  * @param block - the subtree root, in `tree.blocks`
  */
 const subtreeEndOf = (tree: BlockTree, block: Block): number =>
-  subtreeEnd({ blocks: tree.blocks, getById: id => tree.getBlockById(id) }, tree.blocks.indexOf(block));
+  subtreeEnd({ blocks: tree.blocks, getById: id => tree.getBlockById(id) }, indexIn(tree.blocks, block));
 
 /**
  * The last child of `parentId` (null = a root block) in flat order before
@@ -233,40 +242,96 @@ export const resolveMoveTo = (tree: BlockTree, block: Block, target: MoveToTarge
   return placement;
 };
 
+const isColumnPart = (block: Block | undefined): boolean => block?.name === 'column' || block?.name === 'column_list';
+
 /**
- * A dry run of `blocks.moveTo(id, target)` for each block in turn: each check
- * sees the blocks before it already moved. Throws the first refusal.
- * @param tree - the blocks
- * @param blocks - the blocks to move, in move order, none inside another
- * @param target - new parent and position, the same for each
+ * A few of `roots` that stand for all of them in `checkMove`: it reads only a
+ * block's tool, its table cell and what its parent is. Two parents for each
+ * kind, so one is left when the other is the target, which allows more.
  */
-export const assertCanMoveAll = (tree: BlockTree, blocks: Block[], target: MoveToTarget): void => {
-  const byId = new Map(tree.blocks.map(block => [block.id, block]));
-  const state = { order: [...tree.blocks] };
-  const view: BlockTree = {
-    get blocks() {
-      return state.order;
-    },
-    getBlockById: id => byId.get(id),
-  };
+const movedKinds = (tree: BlockTree, roots: readonly Block[]): Block[] => {
+  const placement = blockPlacementTree(tree);
+  const cells = new Map<unknown, number>();
+  const parents = new Map<string | null, string>();
+  const kinds = new Map<string, Block[]>();
 
-  blocks.forEach((original, step) => {
-    const block = byId.get(original.id) ?? original;
-    const placement = resolveMoveTo(view, block, target);
+  roots.forEach(root => {
+    const cell = placement.cellOf(root.id, false);
+    const cellNumber = cells.get(cell) ?? cells.size;
+    const parent = root.parentId === null ? undefined : tree.getBlockById(root.parentId);
+    const parentKind = parents.get(root.parentId)
+      ?? `${root.parentId !== null && placement.containerFacts(root.parentId).ownedByTool}:${isColumnPart(parent)}`;
 
-    // Nothing reads the order after the last move, and building it walks every block.
-    if (step === blocks.length - 1) {
-      return;
+    cells.set(cell, cellNumber);
+    parents.set(root.parentId, parentKind);
+
+    const key = `${cellNumber}:${parentKind}:${root.name}`;
+    const kind = kinds.get(key) ?? [];
+
+    kinds.set(key, kind);
+    if (kind.length === 0 || (kind.length === 1 && kind[0].parentId !== root.parentId)) {
+      kind.push(root);
+    }
+  });
+
+  return [...kinds.values()].flat();
+};
+
+/**
+ * Whether `blocks.moveTo(root, { parentId, position: 'end' })` would work for
+ * each root in turn, each seeing the ones before it already moved. Reads the
+ * roots once, so asking about every page costs no walk over them.
+ * @param tree - the blocks
+ * @param roots - the blocks to move, in document order, none inside another
+ * @returns the check for one parent
+ */
+export const moveAllChecker = (tree: BlockTree, roots: readonly Block[]): (parentId: string) => boolean => {
+  const rootIds = new Set(roots.map(root => root.id));
+  const kinds = movedKinds(tree, roots);
+  const starts = roots.map(root => indexIn(tree.blocks, root));
+  const ends = roots.map(root => subtreeEnd({ blocks: tree.blocks, getById: id => tree.getBlockById(id) }, indexIn(tree.blocks, root)));
+  const isInCell = (index: number): boolean => isInsideTableCell(tree.blocks[index]);
+  const restricted = roots.flatMap((root, at) => isRestrictedInTableCell(root.name) ? [ at ] : []);
+  const lastRestricted = restricted.at(-1) ?? -1;
+  // It would land right after the last cell block of the root before it.
+  const firstAfterCell = restricted.find(at => at > 0 && isInCell(ends[at - 1] - 1)) ?? Infinity;
+  /** For each root, the first index after it that no root covers. */
+  const free = [...ends];
+
+  [...ends.keys()].reverse().forEach(at => {
+    free[at] = ends[at] === starts[at + 1] ? free[at + 1] : ends[at];
+  });
+
+  // move() silently refuses a restricted tool whose slot neighbor is a table
+  // cell block (see resolveMoveTo). The slot is right before `slot`.
+  const meetsCell = (slot: number): boolean => {
+    if (lastRestricted === -1) {
+      return false;
     }
 
-    const members = state.order.filter(candidate => candidate === block || isUnder(view, candidate, block.id));
-    // Only the parent changes. The holder stays where it is, which the table
-    // cell checks can bear: a moved block's cell blocks stay in its own table.
-    const moved = Object.create(block, { parentId: { value: placement.parentId } }) as Block;
-    const kept = state.order.filter(candidate => !members.includes(candidate));
-    const at = state.order.slice(0, placement.index).filter(candidate => !members.includes(candidate)).length;
+    const found = starts.findIndex(start => start >= slot);
+    const before = found === -1 ? roots.length : found;
 
-    byId.set(block.id, moved);
-    state.order = [...kept.slice(0, at), ...members.map(member => (member === block ? moved : member)), ...kept.slice(at)];
-  });
+    if (firstAfterCell < before || (before > 0 && restricted[0] === 0 && ends[0] !== slot && isInCell(slot - 1))) {
+      return true;
+    }
+
+    // The roots right after the slot meet themselves; the rest meet the first block that stays.
+    const next = starts[before] === slot ? free[before] : slot;
+
+    return lastRestricted >= before && starts[lastRestricted] >= next && isInCell(next);
+  };
+
+  return parentId => {
+    const parent = tree.getBlockById(parentId);
+
+    if (parent === undefined || rootIds.has(parentId) || isUnderAny(tree, parent, rootIds)) {
+      return false;
+    }
+
+    const placement = blockPlacementTree(tree);
+
+    return kinds.every(root => checkMove(placement, root.id, parentId, undefined) === null)
+      && !meetsCell(subtreeEndOf(tree, parent));
+  };
 };

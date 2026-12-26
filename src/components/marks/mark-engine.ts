@@ -1,12 +1,13 @@
 import type { SanitizerConfig } from '../../../types';
 import type { MarkSnapshot, MarkSpec, MarkValue } from '../../../types/api';
-import { applyDirectedSpanningSelection, splitRangeByEditingHost } from '../selection/cross-block-range';
+import { applyDirectedSpanningSelection, getEditingHost, reportOffPageEdits, splitRangeByEditingHost } from '../selection/cross-block-range';
 import {
   collectFormattingAncestors,
   extendRangeToTrailingWhitespace,
   findFormattingAncestor,
   isRangeFormatted,
 } from '../inline-tools/utils/formatting-range-utils';
+import { unwrapElement } from '../utils/unwrap-element';
 
 /**
  * Range-aware inline-mark engine.
@@ -235,24 +236,6 @@ const isBareWrapper = (element: HTMLElement): boolean => {
   return Array.from(element.attributes).every((attribute) => {
     return attribute.name === 'style' || attribute.name === 'class';
   });
-};
-
-/**
- * Unwrap an element, moving its children to its parent
- * @param element - element to unwrap
- */
-const unwrapElement = (element: HTMLElement): void => {
-  const parent = element.parentNode;
-
-  if (!parent) {
-    return;
-  }
-
-  while (element.firstChild) {
-    parent.insertBefore(element.firstChild, element);
-  }
-
-  parent.removeChild(element);
 };
 
 /**
@@ -746,7 +729,11 @@ const hostSlicesOf = (range: Range): Range[] | null => {
     .map((slice) => slice.range)
     .filter((slice) => slice.toString().length > 0);
 
-  return slices.length > 1 ? slices : null;
+  const [first, last] = [getEditingHost(range.startContainer), getEditingHost(range.endContainer)];
+  // One share with text still needs clamping when the range starts at the very end of the block before.
+  const isAcross = first !== null && last !== null && first !== last;
+
+  return slices.length > 1 || isAcross ? slices : null;
 };
 
 /**
@@ -852,6 +839,7 @@ export const applyMark = <State>(spec: MarkSpec<State>, state: State | undefined
 
   const applied = slices.flatMap((slice) => applyMarkWithinHost(spec, state, slice));
 
+  reportOffPageEdits(slices.map((slice) => slice.startContainer));
   reselectAcrossHosts(slices, backward);
 
   return applied;
@@ -876,9 +864,34 @@ export const removeMark = <State>(spec: MarkSpec<State>, range: Range): HTMLElem
 
   const removed = slices.flatMap((slice) => removeMarkWithinHost(spec, slice));
 
+  reportOffPageEdits(slices.map((slice) => slice.startContainer));
   reselectAcrossHosts(slices, backward);
 
   return removed;
+};
+
+/**
+ * Runs an edit that is only safe inside one editing host on each block's share
+ * of a selection over blocks, and selects the result again.
+ * @param range - the selection
+ * @param edit - edits one share and gives back the range of what it made
+ * @returns false when the range is in one host: the caller edits it itself
+ */
+export const editEachHost = (range: Range, edit: (slice: Range) => Range | undefined): boolean => {
+  const slices = hostSlicesOf(range);
+
+  if (slices === null) {
+    return false;
+  }
+
+  const backward = isSelectionBackwardOver(range);
+  const hosts = slices.map((slice) => slice.commonAncestorContainer);
+  const edited = slices.map(edit).filter((slice): slice is Range => slice !== undefined);
+
+  reportOffPageEdits(hosts);
+  reselectAcrossHosts(edited, backward);
+
+  return true;
 };
 
 export const toggleMark = <State>(spec: MarkSpec<State>, state: State | undefined, range: Range): boolean => {

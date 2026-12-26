@@ -14,6 +14,7 @@ import type { EventsDispatcher } from '../../../../../src/components/utils/event
 import type { BlokEventMap } from '../../../../../src/components/events';
 import type { BlokConfig } from '../../../../../types';
 import { menuWidthPx } from '../../../../../src/components/utils/popover/menu-width';
+import { selectMany } from '../../../helpers/select-many';
 
 type PopoverMock = {
   on: Mock<(event: string, handler: () => void) => void>;
@@ -250,6 +251,7 @@ const createBlokMock = (config: Partial<BlokConfig> = {}): BlokMock => {
   const redactor = document.createElement('div');
   const blockSelection = {
     selectBlock: vi.fn(),
+    ...selectMany,
     clearSelection: vi.fn(),
     clearCache: vi.fn(),
     unselectBlock: vi.fn(),

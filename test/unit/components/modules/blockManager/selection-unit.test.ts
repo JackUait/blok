@@ -118,6 +118,45 @@ describe('BlockRepository — selection units', () => {
       expect(idsOf(repository.getSelectionSiblingRange(leftChild, rightChild)))
         .toEqual(['left-child', 'right-child']);
     });
+
+    it('looks at the blocks between the ends, not at the whole document', () => {
+      const blockList = Array.from({ length: 300 }, (_, index) => createBlock({ id: `b${index}` }));
+      const repository = createRepository(blockList);
+      const read = new Set<string>();
+
+      blockList.forEach((block) => Object.defineProperty(block, 'parentId', {
+        get: () => {
+          read.add(block.id);
+
+          return null;
+        },
+      }));
+
+      expect(idsOf(repository.getSelectionSiblingRange(blockList[100], blockList[102]))).toEqual(['b100', 'b101', 'b102']);
+      expect([...read].sort()).toEqual(['b100', 'b101', 'b102']);
+    });
+  });
+
+  describe('withCoveredLayouts', () => {
+    it('asks a layout about its blocks once, not once per selected block in it', () => {
+      const row = createBlock({ id: 'row', name: 'column_list', ownsChildren: true });
+      const column = createBlock({ id: 'column', name: 'column', parentId: 'row' });
+      const lines = Array.from({ length: 50 }, (_, index) => createBlock({ id: `line${index}`, parentId: 'column' }));
+      const reads = { count: 0 };
+
+      row.contentIds = ['column'];
+      Object.defineProperty(column, 'contentIds', {
+        get: () => {
+          reads.count++;
+
+          return lines.map((line) => line.id);
+        },
+      });
+      const repository = createRepository([row, column, ...lines]);
+
+      expect(repository.withCoveredLayouts(lines)).toEqual([row]);
+      expect(reads.count).toBeLessThan(5);
+    });
   });
 
   describe('resolveToSelectableBlock', () => {

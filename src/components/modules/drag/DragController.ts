@@ -1,4 +1,4 @@
-import { hiddenAncestors } from '../blockManager/new-block-placement';
+import { hiddenBlockCheck } from '../blockManager/new-block-placement';
 import { Module } from '../../__module';
 import { BlockToolAPI } from '../../block';
 import type { Block } from '../../block';
@@ -2192,9 +2192,9 @@ export class DragController extends Module {
   private unselectHidden(blocks: Block[]): void {
     const { BlockManager, BlockSelection } = this.Blok;
 
-    blocks
-      .filter(block => block.selected && hiddenAncestors(block, id => BlockManager.getBlockById(id)).length > 0)
-      .forEach(block => BlockSelection.unselectBlock(block));
+    const isHidden = hiddenBlockCheck(id => BlockManager.getBlockById(id));
+
+    BlockSelection.unselectBlocks(blocks.filter(block => block.selected && isHidden(block)));
   }
 
   /**

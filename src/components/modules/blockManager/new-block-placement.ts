@@ -108,6 +108,24 @@ export const hiddenAncestors = (block: Block, getBlock: GetBlock): Block[] => {
 };
 
 /**
+ * Whether something above a block hides it ({@link hiddenAncestors}), for many
+ * blocks: the search for a parent's marker reads all its children, so each
+ * parent is asked once. For one pass, while nothing opens or moves.
+ * @param getBlock - block lookup by id
+ */
+export const hiddenBlockCheck = (getBlock: GetBlock): (block: Block) => boolean => {
+  const inside = new Map<string | null, boolean>();
+
+  return (block) => {
+    const isHidden = inside.get(block.parentId) ?? hiddenAncestors(block, getBlock).length > 0;
+
+    inside.set(block.parentId, isHidden);
+
+    return isHidden;
+  };
+};
+
+/**
  * Whether the block's own toggle marker is closed (a collapsed toggle or
  * toggle heading). A table or database has no marker of its own.
  * @param block - the block to test

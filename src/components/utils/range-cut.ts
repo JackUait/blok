@@ -1,3 +1,6 @@
+import type { Block } from '../block';
+import { blocksOfRange } from '../selection/cross-block-range';
+
 import { ownClone } from './own-element';
 import { parseUntrustedHtml } from './inert-html';
 
@@ -70,6 +73,11 @@ export const cutBlockToRange = (holder: HTMLElement, range: Range): BlockCut => 
     return { kind: 'none' };
   }
 
+  // No end inside: the range covers the whole block. Cloning is for the two ends only.
+  if (!holder.contains(range.startContainer) && !holder.contains(range.endContainer)) {
+    return { kind: 'whole' };
+  }
+
   const all = document.createRange();
 
   all.selectNodeContents(holder);
@@ -100,6 +108,23 @@ export const cutBlockToRange = (holder: HTMLElement, range: Range): BlockCut => 
   const from = ownTextOf(before.cloneContents()).length;
 
   return { kind: 'part', from, to: from + selected.length, text, html: trimmedOwnHtml(holder, part) };
+};
+
+/**
+ * Measures blocks against a selection range. A block between the two ends is
+ * whole by its place in the document: its holder may be off the page, where no
+ * range reaches it. Only the blocks at the ends are measured on the page.
+ * @param range - the page selection
+ */
+export const rangeCutter = (range: Range): ((block: Block) => BlockCut) => {
+  const spanned = blocksOfRange(range);
+  const between = new Set(spanned?.between);
+  // A block around an end, or inside the end block, may be covered in part.
+  const atEnd = (holder: HTMLElement): boolean => holder.contains(range.startContainer)
+    || holder.contains(range.endContainer)
+    || spanned?.ends.some((end) => end.holder.contains(holder)) === true;
+
+  return (block) => between.has(block) && !atEnd(block.holder) ? { kind: 'whole' } : cutBlockToRange(block.holder, range);
 };
 
 const textNodesOf = (node: Node): Node[] => node.nodeType === Node.TEXT_NODE

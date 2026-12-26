@@ -10,6 +10,7 @@ import type { Block } from '../../../../src/components/block';
 import { DATA_ATTR } from '../../../../src/components/constants';
 import * as tooltip from '../../../../src/components/utils/tooltip';
 import * as announcer from '../../../../src/components/utils/announcer';
+import { selectMany } from '../../helpers/select-many';
 
 /**
  * Store for original document.elementFromPoint
@@ -134,6 +135,7 @@ const createDragManager = (overrides: ModuleOverrides = {}): DragManagerSetup =>
     selectedBlocks: [] as Block[],
     clearSelection: vi.fn(),
     selectBlock: vi.fn(),
+    ...selectMany,
   };
 
   const toolbar = {

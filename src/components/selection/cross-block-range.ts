@@ -1,8 +1,10 @@
-import { SELF_PLACING_PARENTS } from '../../tools/nested-blocks';
+import { isCellWithBlocks, type TableData } from '../../shared/table/types';
+import { isSlotless, SELF_PLACING_PARENTS } from '../../tools/nested-blocks';
 import { CELL_ATTR } from '../../tools/table/table-core';
 import type { Block } from '../block';
+import { createSelector, DATA_ATTR } from '../constants';
 import { isHiddenInTree, isInAnnotation } from '../modules/blockManager/new-block-placement';
-import { byIdIn } from '../utils/block-structure';
+import { blockOfHolder, byIdIn, childrenIn, indexIn, liveArrayOf } from '../utils/block-structure';
 
 /**
  * One block's share of a cross-block text selection: the part of the selection
@@ -44,6 +46,8 @@ export interface CrossBlockTextSelection {
  */
 const EDITING_HOST_SELECTOR = '[contenteditable="true"]:not([data-blok-mutation-free])';
 
+const BLOCK_HOLDER_SELECTOR = createSelector(DATA_ATTR.element);
+
 /**
  * The `contenteditable` element that owns a node, i.e. the node's editing host.
  *
@@ -73,6 +77,16 @@ export const hasEditableContent = (root: Element): boolean => {
 };
 
 /**
+ * Whether a block shows editable text of its own or of a block in its child
+ * slot, on the page or not. Children beside a slotless block do not count.
+ * @param blocks - the editor's flat block list
+ * @param block - the block to test
+ */
+export const holdsEditableText = (blocks: readonly Block[], block: Block): boolean =>
+  hasEditableContent(block.holder)
+    || (!isSlotless(block) && childrenIn(blocks, block.id).some((child) => holdsEditableText(blocks, child)));
+
+/**
  * Split a range into one sub-range per editing host it covers, each clamped to
  * that host. Hosts the range only touches (producing an empty sub-range) are
  * dropped, so the result never contains a zero-length entry.
@@ -85,20 +99,11 @@ export const collectCrossBlockSubRanges = (
   root: HTMLElement,
   blockOf: (node: Node) => Block | undefined
 ): CrossBlockSubRange[] => {
-  return splitRangeByEditingHost(range, root).reduce<CrossBlockSubRange[]>((accumulator, entry) => {
+  return splitRangeByEditingHost(range, root).flatMap((entry) => {
     const block = blockOf(entry.input);
 
-    if (block === undefined) {
-      return accumulator;
-    }
-
-    return [...accumulator, {
-      block,
-      input: entry.input,
-      range: entry.range,
-      coversWholeInput: entry.coversWholeInput,
-    }];
-  }, []);
+    return block === undefined ? [] : [{ block, ...entry }];
+  });
 };
 
 /** One editing host's share of a range. */
@@ -111,32 +116,175 @@ export interface HostSubRange {
   coversWholeInput: boolean;
 }
 
-/**
- * The hosts a range can reach, out of all `hosts` in document order: from the
- * one it starts in to the one it ends in, with any host around the first or
- * inside the last. All of them when an end is in no host.
- */
-const hostsNear = (range: Range, hosts: HTMLElement[]): HTMLElement[] => {
-  const [first, last] = [getEditingHost(range.startContainer), getEditingHost(range.endContainer)];
-  const from = first === null ? -1 : hosts.indexOf(first);
-  const to = last === null ? -1 : hosts.indexOf(last);
+const isHost = (element: Element): element is HTMLElement => element instanceof HTMLElement && element.matches(EDITING_HOST_SELECTOR);
 
-  if (first === null || last === null || from === -1 || to < from) {
-    return hosts;
+const hostsIn = (element: Element): HTMLElement[] => [
+  ...(isHost(element) ? [element] : []),
+  ...element.querySelectorAll<HTMLElement>(EDITING_HOST_SELECTOR),
+];
+
+/** `node` and its ancestors below `top`, outermost first. */
+const chainBelow = (top: Element, node: Element): Element[] => {
+  const chain: Element[] = [];
+  const cursor: { element: Element | null } = { element: node };
+
+  while (cursor.element !== null && cursor.element !== top) {
+    chain.unshift(cursor.element);
+    cursor.element = cursor.element.parentElement;
+  }
+
+  return chain;
+};
+
+/** The siblings after `from`, up to but without `to` (null = the last one). */
+const siblingsBetween = (from: Element | null, to: Element | null): Element[] => {
+  const between: Element[] = [];
+  const cursor = { element: from };
+
+  while (cursor.element !== null && cursor.element !== to) {
+    between.push(cursor.element);
+    cursor.element = cursor.element.nextElementSibling;
+  }
+
+  return between;
+};
+
+/**
+ * The hosts from `first` to the end of `last`, in document order. Looks only
+ * between the two: this runs on every selection change.
+ * @param first - the host a range starts in
+ * @param last - the host it ends in, not inside `first` or around it
+ * @param common - an element around both
+ */
+const hostsBetween = (first: HTMLElement, last: HTMLElement, common: Element): HTMLElement[] => {
+  const up = chainBelow(common, first);
+  const down = chainBelow(common, last);
+
+  return [
+    ...hostsIn(first),
+    ...up.slice(1).reverse().flatMap((element) => siblingsBetween(element.nextElementSibling, null).flatMap(hostsIn)),
+    ...siblingsBetween(up[0].nextElementSibling, down[0]).flatMap(hostsIn),
+    ...down.slice(0, -1).flatMap((element, level) => [
+      ...(isHost(element) ? [element] : []),
+      ...siblingsBetween(element.firstElementChild, down[level + 1]).flatMap(hostsIn),
+    ]),
+    ...hostsIn(last),
+  ];
+};
+
+/**
+ * The hosts on the page a range can reach, in document order: from the one it
+ * starts in to the one it ends in, with any host around the first. Every host
+ * of `scope` when an end is in no host.
+ */
+const hostsOnPage = (range: Range, scope: Element): HTMLElement[] => {
+  const [first, last] = [getEditingHost(range.startContainer), getEditingHost(range.endContainer)];
+  // A range inside one host: that host is around the scope, so no query of the scope finds it.
+  const own = getEditingHost(range.commonAncestorContainer);
+  const inScope = (host: HTMLElement): boolean => host === own || (host !== scope && scope.contains(host));
+
+  if (first === null || last === null || !inScope(first) || !inScope(last) || first.contains(last) || last.contains(first)) {
+    const hosts = Array.from(scope.querySelectorAll<HTMLElement>(EDITING_HOST_SELECTOR));
+
+    return own === null || hosts.includes(own) ? hosts : [own, ...hosts];
   }
 
   const around: HTMLElement[] = [];
-  const cursor = { host: getEditingHost(first.parentElement), end: to + 1 };
+  const cursor = { host: getEditingHost(first.parentElement) };
 
   while (cursor.host !== null) {
     around.unshift(cursor.host);
     cursor.host = getEditingHost(cursor.host.parentElement);
   }
-  while (cursor.end < hosts.length && last.contains(hosts[cursor.end])) {
-    cursor.end++;
+
+  // Two hosts side by side share an element, never a text node.
+  return [...around.filter(inScope), ...hostsBetween(first, last, range.commonAncestorContainer as Element)];
+};
+
+const holderOf = (node: Node): Element | null =>
+  (node instanceof Element ? node : node.parentElement)?.closest(BLOCK_HOLDER_SELECTOR) ?? null;
+
+/** The block a node sits in, whichever editor holds it. */
+const blockAround = (node: Node): Block | undefined => {
+  const holder = holderOf(node);
+
+  return holder === null ? undefined : blockOfHolder(holder);
+};
+
+/**
+ * The editing hosts of a block's own content, without those of nested blocks.
+ * Works for a block that is not on the page.
+ * @param block - the block
+ */
+export const ownEditingHosts = (block: Block): HTMLElement[] =>
+  hostsIn(block.holder).filter((host) => host.closest(BLOCK_HOLDER_SELECTOR) === block.holder);
+
+/** The blocks between the two ends of a range, by the order of blocks. */
+export interface BlocksOfRange {
+  /** The blocks the range starts and ends in. */
+  ends: [Block, Block];
+  /** Every block strictly between them, on the page or not. */
+  between: readonly Block[];
+}
+
+/**
+ * The blocks a page range spans. A block between the ends counts by its place
+ * in the document: its holder may be off the page, where no range reaches it.
+ * Null when an end is in no block, or the ends are in two editors.
+ * @param range - a range with both ends on the page
+ */
+export const blocksOfRange = (range: Range): BlocksOfRange | null => {
+  const [start, end] = [blockAround(range.startContainer), blockAround(range.endContainer)];
+  const blocks = start === undefined ? null : liveArrayOf(start);
+
+  if (start === undefined || end === undefined || blocks === null) {
+    return null;
   }
 
-  return [...around.filter((host) => hosts.includes(host)), ...hosts.slice(from, cursor.end)];
+  const [from, to] = [indexIn(blocks, start), indexIn(blocks, end)];
+
+  return to === -1 ? null : { ends: [start, end], between: blocks.slice(Math.min(from, to) + 1, Math.max(from, to)) };
+};
+
+/**
+ * `hosts` with the hosts of every block the range spans that is off the page,
+ * each at its block's place.
+ */
+const withOffPageHosts = (range: Range, hosts: HTMLElement[]): HTMLElement[] => {
+  const spanned = range.startContainer.isConnected ? blocksOfRange(range) : null;
+  const between = spanned?.between ?? [];
+
+  if (spanned === null || between.every((block) => block.holder.isConnected)) {
+    return hosts;
+  }
+
+  const place = new Map<Element, number>([...between, spanned.ends[1]].map((block, index) => [block.holder, index]));
+  const missing = between.flatMap((block, index) => block.holder.isConnected ? [] : ownEditingHosts(block).map((host) => ({ host, index })));
+  const merged: HTMLElement[] = [];
+  const cursor = { next: 0 };
+
+  for (const host of hosts) {
+    const at = place.get(holderOf(host) ?? host) ?? -1;
+
+    while (cursor.next < missing.length && missing[cursor.next].index < at) {
+      merged.push(missing[cursor.next].host);
+      cursor.next++;
+    }
+    merged.push(host);
+  }
+
+  return [...merged, ...missing.slice(cursor.next).map(({ host }) => host)];
+};
+
+/**
+ * No DOM observer sees a change to a block that is off the page, so code that
+ * edits a selection's hosts reports those blocks itself.
+ * @param nodes - nodes whose content was changed
+ */
+export const reportOffPageEdits = (nodes: Node[]): void => {
+  const changed = new Set(nodes.filter((node) => !node.isConnected).map(blockAround));
+
+  changed.forEach((block) => block?.dispatchChange());
 };
 
 /**
@@ -170,40 +318,30 @@ export const splitRangeByEditingHost = (range: Range, root?: Element): HostSubRa
     return [];
   }
 
-  const hosts = Array.from(scope.querySelectorAll<HTMLElement>(EDITING_HOST_SELECTOR));
-  const ownHost = getEditingHost(container);
-
-  /**
-   * When the range sits inside ONE host, that host is an ancestor of the scope
-   * and querySelectorAll would never find it.
-   */
-  if (ownHost !== null && !hosts.includes(ownHost)) {
-    hosts.unshift(ownHost);
-  }
-
-  return hostsNear(range, hosts).reduce<HostSubRange[]>((accumulator, input) => {
-    if (!range.intersectsNode(input)) {
-      return accumulator;
-    }
-
+  return withOffPageHosts(range, hostsOnPage(range, scope)).flatMap((input) => {
     const whole = input.ownerDocument.createRange();
 
     whole.selectNodeContents(input);
 
-    const sub = whole.cloneRange();
-    const startsInsideHost = range.compareBoundaryPoints(Range.START_TO_START, whole) > 0;
-    const endsInsideHost = range.compareBoundaryPoints(Range.END_TO_END, whole) < 0;
+    if (!input.contains(range.startContainer) && !input.contains(range.endContainer)) {
+      const offPage = range.startContainer.isConnected && !input.isConnected;
+      const reached = !whole.collapsed && (offPage || range.intersectsNode(input));
 
-    if (startsInsideHost) {
+      return reached ? [{ input, range: whole, coversWholeInput: true }] : [];
+    }
+
+    const sub = whole.cloneRange();
+
+    if (range.compareBoundaryPoints(Range.START_TO_START, whole) > 0) {
       sub.setStart(range.startContainer, range.startOffset);
     }
 
-    if (endsInsideHost) {
+    if (range.compareBoundaryPoints(Range.END_TO_END, whole) < 0) {
       sub.setEnd(range.endContainer, range.endOffset);
     }
 
     if (sub.collapsed) {
-      return accumulator;
+      return [];
     }
 
     /**
@@ -216,12 +354,12 @@ export const splitRangeByEditingHost = (range: Range, root?: Element): HostSubRa
     before.setEnd(sub.startContainer, sub.startOffset);
     after.setStart(sub.endContainer, sub.endOffset);
 
-    return [...accumulator, {
+    return [{
       input,
       range: sub,
       coversWholeInput: before.toString() === '' && after.toString() === '',
     }];
-  }, []);
+  });
 };
 
 /**
@@ -283,11 +421,23 @@ export const resolveCrossBlockTextSelection = (
   };
 };
 
-/** Cell lines all have the table as parent; only the DOM knows their cell. */
-const sameCell = (block: Block, end: Block): boolean => {
+/**
+ * Cell lines all have the table as parent, so only the DOM knows their cell.
+ * A line that is out of its cell is looked up in the table's saved cells.
+ */
+const sameCell = (block: Block, end: Block, table: Block | undefined): boolean => {
   const cell = end.holder.closest(`[${CELL_ATTR}]`);
 
-  return cell !== null && block.parentId === end.parentId && block.holder.closest(`[${CELL_ATTR}]`) === cell;
+  if (cell === null || block.parentId !== end.parentId) {
+    return false;
+  }
+
+  const own = block.holder.closest(`[${CELL_ATTR}]`);
+  const { content = [] }: Partial<TableData> = table?.preservedData ?? {};
+
+  return own === null
+    ? content.flat().some((saved) => isCellWithBlocks(saved) && saved.blocks.includes(block.id) && saved.blocks.includes(end.id))
+    : own === cell;
 };
 
 /**
@@ -313,8 +463,8 @@ export const textRangeDeletePlan = (
   from: Block,
   to: Block
 ): { mode: 'join' | 'split' | 'none'; inside: Block[] } | null => {
-  const fromIndex = blocks.indexOf(from);
-  const toIndex = blocks.indexOf(to);
+  const fromIndex = indexIn(blocks, from);
+  const toIndex = indexIn(blocks, to);
 
   if (fromIndex === -1 || toIndex === -1 || from === to) {
     return null;
@@ -364,7 +514,7 @@ export const textRangeDeletePlan = (
     .slice(Math.min(fromIndex, toIndex) + 1, Math.max(fromIndex, toIndex))
     .filter((block) => !kept.has(block) && !ancestorsOf(block).includes(start) && !isInAnnotation(block, getBlock))
     // The other cells of a table an end sits in are not part of the range; the end's own cell is.
-    .filter((block) => sameCell(block, start) || sameCell(block, end)
+    .filter((block) => [start, end].some((side) => sameCell(block, side, side.parentId === null ? undefined : byId.get(side.parentId)))
       || !ancestorsOf(block).some((ancestor) => ancestor.name === 'table' && kept.has(ancestor)));
   const betweenIds = new Set(between.map((block) => block.id));
   const dropped = new Set<string>();
@@ -382,6 +532,32 @@ export const textRangeDeletePlan = (
   });
 
   return { mode: mode === 'join' && dropped.size > 0 ? 'split' : mode, inside };
+};
+
+/** What the keys, a cut and a copy do with a cross-block text selection. */
+export interface TextSelectionPlan {
+  first: CrossBlockSubRange;
+  last: CrossBlockSubRange;
+  mode: 'join' | 'split' | 'none';
+  /** The blocks an edit removes, in document order. */
+  removed: Block[];
+}
+
+/**
+ * The one answer about a text selection. Copy, cut, delete and typing over
+ * must all ask here: a block one of them misses is lost by a cut.
+ * @param blocks - the editor's flat block list, in document order
+ * @param selection - the text selection
+ */
+export const planTextSelection = (blocks: Block[], selection: CrossBlockTextSelection): TextSelectionPlan => {
+  const first = selection.subRanges[0];
+  const last = selection.subRanges[selection.subRanges.length - 1];
+  // Two hosts of the SAME block (a multi-input tool) are that tool's business.
+  const plan = textRangeDeletePlan(blocks, first.block, last.block);
+
+  return plan === null || plan.mode === 'none'
+    ? { first, last, mode: 'none', removed: [] }
+    : { first, last, mode: plan.mode, removed: plan.inside };
 };
 
 /**

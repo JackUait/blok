@@ -33,7 +33,7 @@ import { prepareImportString } from '../blockManager/block-mutation';
 import { isBlockReadOnly } from '../../utils/read-only-blocks';
 import { deleteWithTrashToast, showTrashToast } from '../../utils/trash-toast';
 import { askBeforeDelete } from '../../utils/delete-confirm';
-import { assertCanMoveAll, type BlockTree } from '../api/block-placement';
+import { moveAllChecker, type BlockTree } from '../api/block-placement';
 import { PagePicker } from '../../../tools/page/page-picker';
 import { pageToolFor, turnIntoPage } from '../../../tools/page/turn-into-page';
 import { filterMoveTargets, hasMoveTarget, listMoveTargets } from './move-to';
@@ -984,7 +984,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
       // A selected source makes the duplicate select its copies, as in Notion.
       if (duplicateSelected.length > 1) {
         BlockSelection.clearSelection();
-        duplicateSelected.forEach((selected) => BlockSelection.selectBlock(selected));
+        BlockSelection.selectBlocks(duplicateSelected);
       } else {
         BlockSelection.selectBlock(currentBlock);
       }
@@ -1099,7 +1099,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
           const { BlockManager, BlockSelection, Caret, Toolbar } = this.Blok;
 
           if (!BlockManager.blocks.some((block) => block.selected)) {
-            deleteSelected.forEach((block) => BlockSelection.selectBlock(block));
+            BlockSelection.selectBlocks(deleteSelected);
           }
 
           const selected = BlockManager.blocks.filter((block) => block.selected);
@@ -1155,17 +1155,9 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
       return null;
     }
     const tree: BlockTree = { blocks: BlockManager.blocks, getBlockById: (id) => BlockManager.getBlockById(id) };
-    const canMoveInto = (roots: readonly Block[], rowId: string): boolean => {
-      try {
-        // The same moves moveInto makes, in its order, so a pick never throws.
-        assertCanMoveAll(tree, [...roots], { parentId: rowId, position: 'end' });
-
-        return true;
-      } catch {
-        return false;
-      }
-    };
-    const rules = { canMoveInto, isReadOnly: (block: Block): boolean => isBlockReadOnly(block, tree.getBlockById) };
+    // The same moves moveInto makes, in its order, so a pick never throws.
+    const moveCheckFor = (roots: readonly Block[]): (rowId: string) => boolean => moveAllChecker(tree, roots);
+    const rules = { moveCheckFor, isReadOnly: (block: Block): boolean => isBlockReadOnly(block, tree.getBlockById) };
     const roots = [...sources].sort((left, right) => BlockManager.getBlockIndex(left) - BlockManager.getBlockIndex(right));
 
     if (!hasMoveTarget(tree.blocks, roots, rules)) {
@@ -1183,7 +1175,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
       secondaryLabel: beautifyShortcut('CMD+SHIFT+P'),
       closeOnActivate: true,
       onActivate: () => {
-        // Built at the pick, not at open: each page costs a walk of the whole document.
+        // Built at the pick, not at open: it walks the whole document.
         const targets = listMoveTargets(tree.blocks, roots, rules);
 
         this.Blok.Toolbar.close();
@@ -1236,7 +1228,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     rootIds: string[],
     targets: ReturnType<typeof listMoveTargets>,
     anchor: HTMLElement,
-    rules: { canMoveInto: (roots: readonly Block[], rowId: string) => boolean; isReadOnly: (block: Block) => boolean }
+    rules: { moveCheckFor: (roots: readonly Block[]) => (rowId: string) => boolean; isReadOnly: (block: Block) => boolean }
   ): void {
     const t = (key: string, vars?: Record<string, string | number>): string => this.Blok.I18n.t(key, vars);
     const untitled = t('tools.database.relationUntitled');
@@ -1244,7 +1236,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     const { BlockManager, BlockSelection } = this.Blok;
     const movingBlocks = (): Block[] => rootIds.map((id) => BlockManager.getBlockById(id)).filter((block): block is Block => block !== undefined);
     const stop = (): void => {
-      movingBlocks().filter((block) => block.selected).forEach((block) => BlockSelection.unselectBlock(block));
+      BlockSelection.unselectBlocks(movingBlocks());
       this.closeMovePicker = () => undefined;
     };
 
@@ -1262,7 +1254,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
 
     // After open(): the click that opened the picker cleared the selection.
     // It shows which blocks are about to move.
-    movingBlocks().forEach((block) => BlockSelection.selectBlock(block));
+    BlockSelection.selectBlocks(movingBlocks());
     if (picker.getElement() !== null) {
       this.closeMovePicker = () => picker.close();
     }
@@ -1280,14 +1272,14 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
   private moveInto(
     rootIds: string[],
     rowId: string,
-    rules: { canMoveInto: (roots: readonly Block[], rowId: string) => boolean; isReadOnly: (block: Block) => boolean }
+    rules: { moveCheckFor: (roots: readonly Block[]) => (rowId: string) => boolean; isReadOnly: (block: Block) => boolean }
   ): void {
     const { BlockManager, BlockSelection } = this.Blok;
     const blocks = this.Blok.API.methods.blocks;
     const row = BlockManager.getBlockById(rowId);
     const roots = rootIds.map((id) => BlockManager.getBlockById(id)).filter((block): block is Block => block !== undefined);
 
-    if (row === undefined || rules.isReadOnly(row) || roots.length !== rootIds.length || !rules.canMoveInto(roots, rowId)) {
+    if (row === undefined || rules.isReadOnly(row) || roots.length !== rootIds.length || !rules.moveCheckFor(roots)(rowId)) {
       return;
     }
 
@@ -1623,7 +1615,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
       return false;
     }
 
-    blocks.forEach((block) => this.Blok.BlockSelection.selectBlock(block));
+    this.Blok.BlockSelection.selectBlocks(blocks);
     this.releaseFocus();
     this.letGoOnFocus(blocks);
 
@@ -1635,7 +1627,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         return;
       }
 
-      blocks.filter((block) => block.selected).forEach((block) => this.Blok.BlockSelection.unselectBlock(block));
+      this.Blok.BlockSelection.unselectBlocks(blocks);
     });
 
     return true;
@@ -1649,7 +1641,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     const { BlockSelection } = this.Blok;
 
     BlockSelection.clearSelection();
-    blocks.forEach((block) => BlockSelection.selectBlock(block));
+    BlockSelection.selectBlocks(blocks);
     this.releaseFocus();
     this.letGoOnFocus(blocks);
   }
@@ -1669,7 +1661,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         return;
       }
       this.stopFocusWatch();
-      blocks.filter((block) => block.selected).forEach((block) => this.Blok.BlockSelection.unselectBlock(block));
+      this.Blok.BlockSelection.unselectBlocks(blocks);
     };
 
     document.addEventListener('focusin', onFocus, true);

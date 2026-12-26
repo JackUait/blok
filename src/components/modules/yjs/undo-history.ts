@@ -7,7 +7,7 @@ import { DATA_ATTR } from '../../constants/data-attributes';
 import { pageSelection } from '../../utils/page-selection';
 import { restoreScroll, showCaret } from '../../utils/reveal-block';
 import { AttributeWatch } from '../../utils/attribute-watch';
-import { hiddenAncestors, isCollapsedContainer } from '../blockManager/new-block-placement';
+import { hiddenAncestors, hiddenBlockCheck, isCollapsedContainer } from '../blockManager/new-block-placement';
 import { carriesReadOnly, isBlockReadOnly } from '../../utils/read-only-blocks';
 import type { BlokModules } from '../../../types-internal/blok-modules';
 import type { Block } from '../../block';
@@ -4147,12 +4147,13 @@ export class UndoHistory {
       return;
     }
 
+    const isHidden = hiddenBlockCheck(parentId => BlockManager.getBlockById(parentId));
     const hidden = entry
       .map(move => move.blockId)
       .filter((id) => {
         const block = BlockManager.getBlockById(id);
 
-        return block !== undefined && hiddenAncestors(block, parentId => BlockManager.getBlockById(parentId)).length > 0;
+        return block !== undefined && isHidden(block);
       });
 
     if (hidden.length > 0) {
@@ -4718,19 +4719,19 @@ export class UndoHistory {
       return parent !== undefined && (foundIds.has(parent.id) || hasAncestorIn(parent));
     };
 
+    const opened = new Set<string | null>();
+
     found.forEach((block) => {
       // Inside another found block it opens nothing: a collapsed toggle in the selection stays collapsed.
       // Every ancestor counts, not only the hidden ones: a selected database shows, its closed row does not.
-      if (!hasAncestorIn(block)) {
+      if (!opened.has(block.parentId) && !hasAncestorIn(block)) {
+        opened.add(block.parentId);
         hiddenAncestors(block, id => BlockManager.getBlockById(id))
           .reverse()
           .forEach(parent => parent.call('expand'));
       }
-      // The first one is selected in any case: it also drops the caret and tells the module a selection stands.
-      if (block === found[0] || !block.selected) {
-        BlockSelection.selectBlock(block);
-      }
     });
+    BlockSelection.selectBlocks(found);
 
     // A focused input gets its caret back after the replay's DOM writes.
     // Focus goes to the body, as after Escape: that is Blok's block-selection

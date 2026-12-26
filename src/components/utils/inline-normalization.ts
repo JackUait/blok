@@ -8,6 +8,7 @@ import {
   type InlineElementView,
 } from '../../shared/inline-normalization-policy';
 import { parseUntrustedHtml } from './inert-html';
+import { unwrapElement } from './unwrap-element';
 import { ensureStrongElement } from '../inline-tools/utils/bold-dom-utils';
 
 /**
@@ -72,24 +73,6 @@ const ancestorViews = (element: Element, root: ParentNode): InlineElementView[] 
 };
 
 /**
- * Replace an element with its own children.
- * @param element - element to unwrap
- */
-const unwrap = (element: Element): void => {
-  const parent = element.parentNode;
-
-  if (parent === null) {
-    return;
-  }
-
-  while (element.firstChild !== null) {
-    parent.insertBefore(element.firstChild, element);
-  }
-
-  parent.removeChild(element);
-};
-
-/**
  * One normalization sweep. Returns whether anything changed, so the caller can
  * run to a fixpoint — unwrapping a wrapper can expose a merge, and merging can
  * expose a nested duplicate.
@@ -122,7 +105,7 @@ const sweep = (root: ParentNode): boolean => {
     return decoratesNothing(view) || duplicatesAncestor(view, ancestorViews(element, root));
   });
 
-  redundant.forEach(unwrap);
+  redundant.forEach(unwrapElement);
 
   /**
    * Absorb every following sibling that expresses the same formatting.

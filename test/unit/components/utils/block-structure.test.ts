@@ -2,13 +2,30 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Block } from '../../../../src/components/block';
 import {
-  blockAtHolder, byIdIn, childListIn, childrenIn, indexIn, knownChildren, nearestChildBefore, noteBlockAdded, noteBlockRemoved, noteBlocksCleared, noteBlocksMoved, noteParentChange, noteStructureChange,
+  blockAtHolder, byIdIn, childListIn, childrenIn, indexIn, knownChildren, liveArrayOf, nearestChildBefore, noteBlockAdded, noteBlockRemoved, noteBlocksCleared, noteBlocksMoved, noteParentChange, noteStructureChange,
   registerBlockArray, registerBlockHolder, structureStamp,
 } from '../../../../src/components/utils/block-structure';
 
 type Fake = { id: string; parentId: string | null };
 
 const list = (...pairs: Array<[string, string | null]>): Fake[] => pairs.map(([id, parentId]) => ({ id, parentId }));
+
+describe('liveArrayOf', () => {
+  it('gives the array of the editor that holds the block, and null once it left', () => {
+    const [first, second] = [list(['a', null]), list(['b', null])];
+
+    [first, second].forEach((blocks) => {
+      registerBlockArray(blocks);
+      noteBlockAdded(blocks, blocks[0]);
+    });
+    const [a] = first;
+
+    expect(liveArrayOf(a)).toBe(first);
+    expect(liveArrayOf(second[0])).toBe(second);
+    first.splice(0, 1);
+    expect(liveArrayOf(a)).toBeNull();
+  });
+});
 
 describe('childrenIn', () => {
   beforeEach(() => {

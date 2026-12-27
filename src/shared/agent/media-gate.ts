@@ -44,14 +44,18 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** `url` strings at any depth: a variant list, a file cell. Loops: this runs for every cell of a written row. */
-const addNestedUrls = (value: object, urls: string[]): void => {
+const addNestedUrls = (value: unknown, urls: string[]): void => {
+  if (typeof value !== 'object' || value === null) {
+    return;
+  }
+
   const inList = Array.isArray(value);
 
   for (const [key, inner] of Object.entries(value)) {
-    if (typeof inner === 'object' && inner !== null) {
-      addNestedUrls(inner, urls);
-    } else if (!inList && key === 'url' && typeof inner === 'string') {
+    if (!inList && key === 'url' && typeof inner === 'string') {
       urls.push(inner);
+    } else {
+      addNestedUrls(inner, urls);
     }
   }
 };
@@ -59,9 +63,7 @@ const addNestedUrls = (value: object, urls: string[]): void => {
 const nestedUrls = (value: unknown): string[] => {
   const urls: string[] = [];
 
-  if (typeof value === 'object' && value !== null) {
-    addNestedUrls(value, urls);
-  }
+  addNestedUrls(value, urls);
 
   return urls;
 };

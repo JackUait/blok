@@ -41,9 +41,9 @@ const random = (seed: number): ((below: number) => number) => {
   const state = { at: seed };
 
   return (below) => {
-    state.at = (state.at * 1103515245 + 12345) % 2147483648;
+    state.at = (state.at * 48271) % 2147483647;
 
-    return Math.floor((state.at / 2147483648) * below);
+    return Math.floor((state.at / 2147483647) * below);
   };
 };
 

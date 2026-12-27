@@ -166,6 +166,11 @@ const commandOf = (random: Random): { name: string; args: Record<string, unknown
 
 describe('host code that changes a row after it gave or got it', () => {
   const minted = { next: 0 };
+  const runAt = (step: number, runner: Runner, command: unknown): Promise<unknown> => {
+    minted.next = step * 1000;
+
+    return runner.run(command);
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -194,12 +199,7 @@ describe('host code that changes a row after it gave or got it', () => {
 
       for (const step of [1, 2, 3, 4]) {
         const command = commandOf(random);
-        const answers: unknown[] = [];
-
-        for (const runner of [kept, loaded]) {
-          minted.next = step * 1000;
-          answers.push(await runner.run(command));
-        }
+        const answers = [await runAt(step, kept, command), await runAt(step, loaded, command)];
         const where = `seed ${seed} step ${step} ${JSON.stringify(command)}`;
 
         expect(answers[0], where).toEqual(answers[1]);

@@ -556,7 +556,7 @@ const fitsOf = (schema: Schema): Fits => {
 
     return problems.length === 0;
   };
-  const parts = (value: object): boolean => (isArray(value)
+  const parts = (value: unknown): boolean => (isArray(value)
     ? (made.array ??= ofArray())(value)
     : !isRecord(value) || (made.object ??= ofObject())(value));
 
@@ -573,7 +573,7 @@ const fitsOf = (schema: Schema): Fits => {
     if (choices !== undefined && !choices.some(choice => sameJson(choice, value))) {
       return false;
     }
-    if ((fixed !== undefined && !sameJson(fixed.value, value)) || (typeof value === 'object' && value !== null && !parts(value))) {
+    if ((fixed !== undefined && !sameJson(fixed.value, value)) || (typeof value === 'object' && !parts(value))) {
       return false;
     }
     for (const fits of branches) {

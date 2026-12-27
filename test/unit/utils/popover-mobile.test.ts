@@ -926,7 +926,7 @@ describe('PopoverMobile', () => {
       // Verify header is rendered
       expect(popoverHeaderMock.MockPopoverHeader).toHaveBeenCalledTimes(2);
       expect(popoverHeaderMock.instances[0].destroy).toHaveBeenCalledTimes(1);
-      expect(popoverHeaderMock.instances[1].element).toBe(nodes.popoverContainer.firstElementChild?.children[1]);
+      expect(popoverHeaderMock.instances[1].element).toBe(nodes.popoverContainer.firstElementChild?.lastElementChild);
 
       // Verify items are replaced
       expect(nodes.items.childElementCount).toBe(nextItems.length);
@@ -962,7 +962,7 @@ describe('PopoverMobile', () => {
 
       // Verify second header was created and rendered
       expect(popoverHeaderMock.MockPopoverHeader).toHaveBeenCalledTimes(3);
-      expect(popoverHeaderMock.instances[2].element).toBe(nodes.popoverContainer.firstElementChild?.children[1]);
+      expect(popoverHeaderMock.instances[2].element).toBe(nodes.popoverContainer.firstElementChild?.lastElementChild);
     });
   });
 });

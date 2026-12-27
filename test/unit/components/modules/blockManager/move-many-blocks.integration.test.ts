@@ -305,10 +305,14 @@ describe('moving many blocks into a page', () => {
 
     YjsManager.undo();
     await quiet();
-    (YjsManager.getBlockById('p1')?.get('data') as Map<string, unknown> | undefined)?.delete('text');
+    // Not as a peer: the page would still be taking the change in during the move.
+    YjsManager.transactWithoutCapture(() => {
+      (YjsManager.getBlockById('p1')?.get('data') as Map<string, unknown> | undefined)?.delete('text');
+    });
     expect(textOf('p1')).toBe(false);
     save.mockClear();
     together(core, ids, 'row');
+    expect(save).toHaveBeenCalledTimes(1);
     await quiet();
     expect(textOf('p1')).toBe(true);
   });

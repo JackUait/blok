@@ -12,12 +12,21 @@ test.beforeAll(() => {
 
 const LONG = 'Runner bean with a long name that needs more room than the row has';
 
+type Block = OutputData['blocks'][number];
+
+/** The database block with a change to its one view. */
+const withView = (block: Block, change: Record<string, unknown>): Block => {
+  const data = block.data as Record<string, unknown> & { views: Array<Record<string, unknown>> };
+
+  return { ...block, data: { ...data, views: data.views.map((view) => ({ ...view, ...change })) } };
+};
+
 /** The garden with one long name, and a width of its own on one column when asked. */
 const rows = (type: 'board' | 'table' | 'list' | 'gallery', width?: number): OutputData['blocks'] => garden(type).map((block) => {
   if (block.id === 'row-2') return { ...block, data: { ...block.data, title: LONG, properties: { ...block.data.properties, 'p-title': LONG } } };
   if (block.type !== 'database' || width === undefined) return block;
 
-  return { ...block, data: { ...block.data, views: block.data.views.map((view: object) => ({ ...view, properties: [{ id: 'p-title', visible: true }, { id: 'p-stage', visible: true, width }] })) } };
+  return withView(block, { properties: [{ id: 'p-title', visible: true }, { id: 'p-stage', visible: true, width }] });
 });
 
 /** The garden with a planting day on three rows: two on 9 October, one over three days. */
@@ -25,13 +34,16 @@ const dated = (type: 'calendar' | 'timeline'): OutputData['blocks'] => {
   const days: Record<string, string> = { 'row-0': '2026-10-09', 'row-1': '2026-10-09', 'row-3': '2026-10-13/2026-10-15' };
 
   return garden('table').map((block) => {
-    const { data } = block;
+    const data = block.data as { schema: unknown[]; properties: Record<string, unknown> };
 
-    if (block.type !== 'database') return block.id !== undefined && days[block.id] !== undefined ? { ...block, data: { ...data, properties: { ...data.properties, 'p-day': days[block.id] } } } : block;
+    if (block.type === 'database') {
+      const dates = { id: 'p-day', name: 'Planted', type: 'date', position: 'z0' };
 
-    return { ...block, data: { ...data,
-      schema: [...data.schema, { id: 'p-day', name: 'Planted', type: 'date', position: 'z0' }],
-      views: data.views.map((view: object) => ({ ...view, type, dateProperty: 'p-day' })) } };
+      return withView({ ...block, data: { ...data, schema: [...data.schema, dates] } }, { type, dateProperty: 'p-day' });
+    }
+    const day = days[block.id ?? ''];
+
+    return day === undefined ? block : { ...block, data: { ...data, properties: { ...data.properties, 'p-day': day } } };
   });
 };
 
@@ -200,8 +212,7 @@ test('calendar: a window that gets wide shows the names again', async ({ page })
 
 test('timeline: rows of 44 with bars of 42, and no side table', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-10-09T12:00:00'));
-  await openBlok(page, dated('timeline').map((block) => block.type !== 'database' ? block : { ...block, data: { ...block.data,
-    views: block.data.views.map((view: object) => ({ ...view, showTimelineTable: true })) } }), 0);
+  await openBlok(page, dated('timeline').map((block) => block.type === 'database' ? withView(block, { showTimelineTable: true }) : block), 0);
   const lanes = page.locator('[data-blok-database-timeline-row]');
   const bars = page.locator('[data-blok-database-timeline-bar]');
   const [first, second] = [await box(lanes.nth(0)), await box(lanes.nth(1))];

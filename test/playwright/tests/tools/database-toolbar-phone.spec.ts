@@ -10,11 +10,14 @@ test.beforeAll(() => {
   ensureBlokBundleBuilt();
 });
 
+interface ViewsData { views: Array<Record<string, unknown>> }
+
 const views = (count: number): OutputData['blocks'] => garden('table').map((block) => {
   if (block.type !== 'database') return block;
-  const [first] = block.data.views;
+  const data = block.data as Record<string, unknown> & ViewsData;
+  const [first] = data.views;
 
-  return { ...block, data: { ...block.data, views: Array.from({ length: count }, (_, at) => ({ ...first, id: `v${at + 1}`, name: `View ${at + 1}`, position: `a${at}` })) } };
+  return { ...block, data: { ...data, views: Array.from({ length: count }, (_, at) => ({ ...first, id: `v${at + 1}`, name: `View ${at + 1}`, position: `a${at}` })) } };
 });
 
 const bar = (page: Page): Locator => page.locator('[data-blok-database-view-bar]');
@@ -38,9 +41,11 @@ for (const count of [1, 4]) {
     const parts = [pill, tool(page, 'search'), tool(page, 'filter'), tool(page, 'settings'), tool(page, 'new'), tool(page, 'new-menu')];
     const boxes = await Promise.all(parts.map(box));
 
-    for (const [at, part] of boxes.entries()) {
+    for (const part of boxes) {
       expect(part.y + part.height / 2).toBeCloseTo(boxes[0].y + 18, 0);
-      if (at > 0) expect(part.x).toBeGreaterThanOrEqual(boxes[at - 1].x + boxes[at - 1].width);
+    }
+    for (const [at, part] of boxes.slice(1).entries()) {
+      expect(part.x).toBeGreaterThanOrEqual(boxes[at].x + boxes[at].width);
     }
     for (const part of boxes.slice(1, 4)) {
       expect(part).toMatchObject({ width: 32, height: 32 });
@@ -80,7 +85,7 @@ test('an open search takes the row, and leaves it when it closes empty', async (
 
 test('a toolbar folded away on a computer shows on a phone', async ({ page }) => {
   await openBlok(page, views(2).map((block) => block.type === 'database'
-    ? { ...block, data: { ...block.data, views: block.data.views.map((view: object) => ({ ...view, toolbarMinimized: true })) } }
+    ? { ...block, data: { ...block.data, views: (block.data as ViewsData).views.map((view) => ({ ...view, toolbarMinimized: true })) } }
     : block), 0);
 
   await expect(tool(page, 'search')).toBeVisible();

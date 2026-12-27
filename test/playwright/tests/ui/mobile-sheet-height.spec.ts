@@ -23,8 +23,9 @@ test('the insert sheet stays in the visible space above the keyboard and scrolls
   });
 
   await expect(sheet).toBeVisible();
-  await expect.poll(async () => (await box()).top).toBeGreaterThanOrEqual(44);
-  expect((await box()).bottom).toBeLessThanOrEqual(844);
+  // It slides in from under the window.
+  await expect.poll(async () => (await box()).bottom).toBeLessThanOrEqual(844);
+  expect((await box()).top).toBeGreaterThanOrEqual(44);
 
   await showKeyboard(page, 336);
   await expect.poll(async () => (await box()).bottom).toBeLessThanOrEqual(844 - 336);

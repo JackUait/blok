@@ -4,6 +4,38 @@
 [data-blok-popover-sheet] > [data-blok-popover-container] {
   border-radius: var(--blok-radius-dialog) var(--blok-radius-dialog) 0 0;
   background-color: var(--blok-fill-soft);
+  /* The finger's place, or the place it slides to. */
+  --_blok-sheet-offset: 0px;
+  transform: translateY(var(--_blok-sheet-offset));
+  transition: transform var(--blok-phone-sheet-time) var(--blok-ease-popover);
+}
+
+[data-blok-popover-sheet][data-blok-popover-sheet-pulled] > [data-blok-popover-container] {
+  transition: none;
+}
+
+/* Under the window, before it comes and when it goes. */
+[data-blok-popover-sheet]:not([data-blok-popover-opened='true']) > [data-blok-popover-container] {
+  transform: translateY(100%);
+}
+
+@starting-style {
+  [data-blok-popover-sheet][data-blok-popover-opened='true'] > [data-blok-popover-container] {
+    transform: translateY(100%);
+  }
+
+  [data-blok-popover-sheet][data-blok-popover-opened='true'] > [data-blok-popover-overlay] {
+    opacity: 0;
+  }
+}
+
+/* A closing sheet slides, it does not fade. */
+[data-blok-popover-sheet][popover][data-state='closed'] > [data-blok-popover-container] {
+  opacity: 1;
+}
+
+[data-blok-popover-sheet][popover]:where(:not(:popover-open)) {
+  transition: display var(--blok-phone-sheet-time) allow-discrete, overlay var(--blok-phone-sheet-time) allow-discrete;
 }
 
 /* --_blok-sheet-space is the height a person sees, --_blok-sheet-covered what a keyboard hides (popover-mobile.ts). */
@@ -20,6 +52,17 @@
 /* hover-dir is -1 in light and 1 in dark: 20% and 50%. */
 [data-blok-popover-sheet] > [data-blok-popover-overlay] {
   background-color: rgb(from var(--blok-popup-overlay-fill) r g b / calc(0.35 + 0.15 * var(--blok-hover-dir)));
+  transition: opacity var(--blok-phone-sheet-time) var(--blok-ease-popover);
+}
+
+[data-blok-popover-sheet][data-state='closed'] > [data-blok-popover-overlay] {
+  opacity: 0;
+}
+
+/* A finger here pulls the sheet, and nothing scrolls. */
+[data-blok-popover-sheet-head] {
+  flex: none;
+  touch-action: none;
 }
 
 [data-blok-popover-sheet-handle] {
@@ -113,5 +156,11 @@
     > [data-blok-popover-item-separator-line] {
       display: none;
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-blok-popover-sheet] > :is([data-blok-popover-container], [data-blok-popover-overlay]) {
+    transition: none;
   }
 }

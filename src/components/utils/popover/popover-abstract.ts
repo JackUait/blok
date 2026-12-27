@@ -522,7 +522,7 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
       return;
     }
 
-    timer.id = window.setTimeout(closing.settle, PopoverAbstract.EXIT_ANIMATION_TIMEOUT_MS);
+    timer.id = window.setTimeout(closing.settle, this.exitTimeout);
 
     // A reopen cancels the transitions; settle() then sees a stale token and stops.
     void Promise.all(animations.map(animation => animation.finished)).then(closing.settle, closing.settle);
@@ -566,6 +566,11 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
    * transitionend/animationend fires (e.g. reduced-motion, no transition).
    */
   private static readonly EXIT_ANIMATION_TIMEOUT_MS = 400;
+
+  /** Longer than the close motion of this popover. */
+  protected get exitTimeout(): number {
+    return PopoverAbstract.EXIT_ANIMATION_TIMEOUT_MS;
+  }
 
   /**
    * How long (ms) the scroll-activity marker outlives the last scroll event —
@@ -656,7 +661,7 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
     // survive the destroy and fire once the exit transition completes.
     container.addEventListener('transitionend', remove, { once: true });
     container.addEventListener('animationend', remove, { once: true });
-    window.setTimeout(remove, PopoverAbstract.EXIT_ANIMATION_TIMEOUT_MS);
+    window.setTimeout(remove, this.exitTimeout);
   }
 
   /**

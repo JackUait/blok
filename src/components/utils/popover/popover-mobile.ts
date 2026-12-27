@@ -14,6 +14,7 @@ import { css } from './popover.const';
 import { PopoverStatesHistory } from './utils/popover-states-history';
 
 import type { PopoverMobileNodes, PopoverParams } from '@/types/utils/popover/popover';
+import { SheetDrag } from '../sheet-drag';
 import { visibleArea, watchVisibleArea } from '../visible-area';
 
 
@@ -49,6 +50,11 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
    */
   private flipper: Flipper;
 
+  /** The handle and the header: the grip of the sheet. */
+  private readonly head: HTMLElement;
+
+  private readonly drag: SheetDrag;
+
   /**
    * Element that had DOM focus before the sheet opened (usually the
    * contenteditable block holding the caret). Focus is returned to it when
@@ -61,7 +67,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
    * @param params - popover params
    */
   constructor(params: PopoverParams) {
-    super(params, {
+    super({ ...params, animateClose: true }, {
       [PopoverItemType.Default]: {
         hint: {
           enabled: false,
@@ -89,11 +95,13 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
     this.history.push({ items: params.items });
 
     this.nodes.popover.setAttribute(DATA_ATTR.popoverSheet, '');
-    this.nodes.popoverContainer.prepend(Dom.make('div', [], {
+    this.head = Dom.make('div', [], { [DATA_ATTR.popoverSheetHead]: '' });
+    this.head.append(Dom.make('div', [], {
       'aria-hidden': 'true',
       'data-blok-testid': 'popover-sheet-handle',
       [DATA_ATTR.popoverSheetHandle]: '',
     }));
+    this.nodes.popoverContainer.prepend(this.head);
     this.drawHeader();
 
     // Apply mobile-specific classes to container
@@ -126,6 +134,21 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
       // The arrow toward the inline start (ArrowLeft, ArrowRight in RTL) mirrors
       // the header back button: step out of a nested page.
       onArrowLeft: () => this.navigateBack(),
+    });
+    this.drag = new SheetDrag({
+      sheet: this.nodes.popoverContainer,
+      head: this.head,
+      onGrab: () => this.endSettling?.(),
+      isFull: () => this.nodes.popover.getAttribute(DATA_ATTR.popoverSheet) === 'full',
+      canGrow: () => this.nodes.items.scrollHeight > this.nodes.items.clientHeight,
+      setFull: (full) => this.setFull(full),
+      onMove: this.follow,
+      onClose: () => {
+        // Without the mark the sheet slides on from the finger.
+        this.nodes.popover.removeAttribute(DATA_ATTR.popoverSheetPulled);
+        this.hide();
+      },
+      onSettle: this.settle,
     });
     this.flipper.onFlip(() => this.nodes.popover.setAttribute(DATA_ATTR.keyboardNavigated, ''));
   }
@@ -293,24 +316,84 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
 
     this.restorePreviousFocus();
 
+    this.history.reset();
+
+    this.isHidden = true;
+  }
+
+  protected override get exitTimeout(): number {
+    return 700;
+  }
+
+  /** The sheet has left the window: it is a closed card again. */
+  protected override onCloseSettled(): void {
+    super.onCloseSettled();
     this.nodes.overlay.setAttribute(DATA_ATTR.overlayHidden, '');
     this.nodes.overlay.className = css.popoverOverlay;
-
-    // Reset to mobile base closed state
     this.nodes.popoverContainer.className = twMerge(
       css.popoverContainer,
       css.popoverContainerMobile
     );
+    this.setFull(false);
+    this.letGo();
+  }
 
-    this.history.reset();
+  private setFull(full: boolean): void {
+    this.nodes.popover.setAttribute(DATA_ATTR.popoverSheet, full ? 'full' : '');
+  }
 
-    this.isHidden = true;
+  /** Puts the sheet under the finger. */
+  private readonly follow = (offset: number): void => {
+    this.stopSettling?.();
+    this.nodes.popover.setAttribute(DATA_ATTR.popoverSheetPulled, '');
+    this.nodes.popoverContainer.style.setProperty('--_blok-sheet-offset', `${offset}px`);
+  };
+
+  private readonly settle = (offset: number, full: boolean): void => {
+    const { popover, popoverContainer } = this.nodes;
+    const done = (event?: TransitionEvent): void => {
+      if (event !== undefined && event.target !== popoverContainer) {
+        return;
+      }
+      this.stopSettling?.();
+      this.setFull(full);
+      this.letGo();
+    };
+
+    popover.removeAttribute(DATA_ATTR.popoverSheetPulled);
+    popoverContainer.style.setProperty('--_blok-sheet-offset', `${offset}px`);
+
+    if ((popoverContainer.getAnimations?.() ?? []).length === 0) {
+      done();
+
+      return;
+    }
+    popoverContainer.addEventListener('transitionend', done);
+    this.endSettling = done;
+    this.stopSettling = (): void => {
+      this.endSettling = null;
+      this.stopSettling = null;
+      popoverContainer.removeEventListener('transitionend', done);
+    };
+  };
+
+  private stopSettling: (() => void) | null = null;
+
+  /** Puts a sheet that still moves back at the end of its way. */
+  private endSettling: (() => void) | null = null;
+
+  /** Back to the place the stylesheet gives. */
+  private letGo(): void {
+    this.nodes.popover.removeAttribute(DATA_ATTR.popoverSheetPulled);
+    this.nodes.popoverContainer.style.removeProperty('--_blok-sheet-offset');
   }
 
   /**
    * Clears memory
    */
   public destroy(): void {
+    this.stopSettling?.();
+    this.drag.destroy();
     this.stopFittingVisibleSpace?.();
     this.flipper.deactivate();
 
@@ -363,7 +446,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
     const element = this.header.getElement();
 
     if (element !== null) {
-      this.nodes.popoverContainer.querySelector(`:scope > [${DATA_ATTR.popoverSheetHandle}]`)?.after(element);
+      this.head.append(element);
     }
   }
 
@@ -407,7 +490,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
    * @param flippable - whether the page uses menu keyboard navigation
    */
   private updateItemsAndHeader(items: PopoverItemParams[], title?: string, flippable = true): void {
-    this.nodes.popover.setAttribute(DATA_ATTR.popoverSheet, title === undefined ? '' : 'full');
+    this.setFull(title !== undefined);
 
     this.drawHeader(title);
 

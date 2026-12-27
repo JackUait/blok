@@ -604,12 +604,19 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
       if (this.rebuildInPlace) {
         this.retainedPopover = this.popover;
       } else {
-        this.popover.destroy();
-        this.popover.getElement().remove();
+        this.discard(this.popover);
       }
       this.popover = null;
     }
   };
+
+  private discard(popover: PopoverDesktop | PopoverMobile): void {
+    popover.destroy();
+    // A sheet still slides out, and leaves the page itself.
+    if (!popover.isClosing) {
+      popover.getElement().remove();
+    }
+  }
 
   /**
    * Close on a tool's request (`api.toolbar.toggleBlockSettings(false)`). A

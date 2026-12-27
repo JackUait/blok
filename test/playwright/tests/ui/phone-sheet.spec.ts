@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
-import { PHONE, openBlok } from '../helpers/touch';
+import { Finger, PHONE, openBlok } from '../helpers/touch';
 
 test.use(PHONE);
 
@@ -130,3 +130,64 @@ for (const [theme, strength] of [['light', '0.2'], ['dark', '0.5']] as const) {
     await expect(overlay).toHaveCSS('opacity', '1');
   });
 }
+
+const pull = async (page: Page, sheet: Locator, by: number, steps = 12): Promise<Finger> => {
+  const at = await box(sheet.getByTestId('popover-sheet-handle'));
+  const finger = await Finger.down(page, { x: at.x + 19, y: at.y + 2 });
+
+  await finger.move({ x: at.x + 19, y: at.y + 2 + by }, steps);
+
+  return finger;
+};
+
+test('the sheet follows the finger, goes back after a short pull and closes after a long one', async ({ page }) => {
+  const sheet = await openMenu(page);
+  const { y } = await box(sheet);
+  const short = await pull(page, sheet, 100);
+
+  expect((await box(sheet)).y).toBeCloseTo(y + 100, 0);
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 200)));
+  await short.up();
+  await expect.poll(async () => (await box(sheet)).y).toBeCloseTo(y, 0);
+
+  const long = await pull(page, sheet, 300);
+
+  await long.up();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('[contenteditable="true"]').first()).toBeVisible();
+});
+
+test('a pull up opens the sheet to its full height', async ({ page }) => {
+  await openBlok(page, [{ id: 'a', type: 'paragraph', data: { text: '' } }]);
+  await page.locator('[contenteditable="true"]').first().tap();
+  await page.getByTestId('plus-button').tap();
+  const sheet = page.getByTestId('toolbox-popover').locator('[data-blok-popover-container]').first();
+
+  await expect(sheet).toBeVisible();
+  await still(sheet);
+  const finger = await pull(page, sheet, -300);
+
+  await finger.up();
+  await expect.poll(async () => (await box(sheet)).y).toBeCloseTo(10, 0);
+});
+
+test('the sheet slides in from under the window and out again, and not with reduced motion', async ({ page }) => {
+  await openBlok(page, [{ id: 'a', type: 'paragraph', data: { text: 'A line' } }]);
+  await page.locator('[contenteditable="true"]').first().tap();
+  await page.getByTestId('settings-toggler').tap();
+  const sheet = page.getByTestId('block-tunes-popover').locator('[data-blok-popover-container]').first();
+  const running = (): Promise<string[]> => sheet.evaluate((node) => node.getAnimations().map((animation) => (animation as CSSTransition).transitionProperty));
+
+  await expect(sheet).toBeAttached();
+  expect(await running()).toContain('transform');
+  await still(sheet);
+  await page.touchscreen.tap(195, 100);
+  expect(await running()).toContain('transform');
+  await expect(sheet).toBeHidden();
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('[contenteditable="true"]').first().tap();
+  await page.getByTestId('settings-toggler').tap();
+  await expect(sheet).toBeVisible();
+  expect(await running()).toEqual([]);
+});

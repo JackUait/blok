@@ -287,6 +287,10 @@ export const DATA_ATTR = {
   popoverOverlay: 'data-blok-popover-overlay',
   /** A popover drawn as a sheet from the bottom of the window. `full`: over its whole height */
   popoverSheet: 'data-blok-popover-sheet',
+  /** The handle and the header of a sheet */
+  popoverSheetHead: 'data-blok-popover-sheet-head',
+  /** A finger moves the sheet now */
+  popoverSheetPulled: 'data-blok-popover-sheet-pulled',
   /** The bar at the top of a sheet */
   popoverSheetHandle: 'data-blok-popover-sheet-handle',
   /** The place of a row in its card on a sheet: first, middle, last or only */

@@ -1347,7 +1347,7 @@ export class Collaboration extends Module {
     // Hide after arbitration: lifting read-only can re-render the blocks the hide measures.
     if (isFirstSync) {
       this.seedEmptyDocument();
-      void this.Blok.UI.hideLoading();
+      void this.Blok.UI.hideLoading({ live: true });
 
       return;
     }
@@ -1357,7 +1357,7 @@ export class Collaboration extends Module {
 
       // An offline that showed nothing keeps the skeleton: a hide cannot be undone, and a reconnect may still sync.
       if (status === 'error' || this.degradeRendered) {
-        void this.Blok.UI.hideLoading();
+        void this.Blok.UI.hideLoading({ live: true });
       }
     }
   }

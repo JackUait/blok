@@ -121,6 +121,7 @@ describe('a kept document that another person changed', () => {
     ['a child whose parent is gone', base, { ...base, blocks: base.blocks.slice(1) }],
     ['a parent that still names a block that is gone', base, { ...base, blocks: base.blocks.filter(block => block.id !== 'b') }],
     ['a child its parent does not name', base, { ...base, blocks: [...base.blocks, text('d', 'four', { parent: 't' })] }],
+    ['a child its parent no longer names', base, { ...base, blocks: [{ ...base.blocks[0], content: ['a'] }, ...base.blocks.slice(1)] }],
     ['a child named twice', base, { ...base, blocks: [{ ...base.blocks[0], content: ['a', 'b', 'a'] }, ...base.blocks.slice(1)] }],
     ['two blocks that are each other\'s parent', base, {
       ...base,

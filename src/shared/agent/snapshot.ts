@@ -559,7 +559,7 @@ export class DocSnapshot {
     const lists = new Map([null, ...left, ...written.flatMap(block => [block.parent, block.id])].map(id => [id, new Set(next.childrenOf(id))]));
     const fits = [...lists].every(([parent, ids]) => ids.size === next.childrenOf(parent).length && [...ids].every(id => next.get(id)?.parent === parent))
       && written.every(block => lists.get(block.parent)?.has(block.id) === true)
-      && removed.every(id => this.childrenOf(id).every(child => next.get(child)?.parent !== id))
+      && [...removed, ...lists.keys()].every(id => this.childrenOf(id).every(child => next.get(child)?.parent !== id || lists.get(id)?.has(child) === true))
       && next.areUnderRoot(written);
 
     return { document: next, fits };

@@ -187,12 +187,14 @@ export class ToolbarPositioner {
     const lineHeight = parseFloat(contentStyle.lineHeight) || 24;
     const toolbarHeight = parseInt(window.getComputedStyle(plusButton).height, 10);
 
+    // Hidden buttons have no box yet. Read as 0 wide they would seem to fit any margin, and open over a toggle's arrow.
+    const buttonWidth = plusButton.offsetWidth || parseInt(window.getComputedStyle(plusButton).width, 10) || 0;
     const lines = isMobile ? textLines(contentElement) : [];
     const { dock, line } = isMobile
       ? this.dockOnPhone({
         content: (targetBlockHolder.querySelector(`[${DATA_ATTR.elementContent}]`) ?? targetBlockHolder).getBoundingClientRect(),
         lines,
-        barWidth: plusButton.offsetWidth * 2,
+        barWidth: buttonWidth * 2,
         windowWidth: window.innerWidth,
         rtl: getElementDirection(targetBlockHolder.parentElement) === 'rtl',
         dockedToEnd: options.dockedToEnd,

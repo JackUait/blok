@@ -164,6 +164,23 @@ describe('ToolbarPositioner', () => {
       expect(y(true)).toBe(y(false));
     });
 
+    it('finds the place of the phone buttons while they are still hidden', () => {
+      const { plusButton } = mockNodes;
+
+      if (!plusButton) {
+        throw new Error('plusButton is undefined');
+      }
+      // Hidden, so it has no box: offsetWidth is 0. The margin of 16 has no room for two of 36.
+      plusButton.style.display = 'none';
+      document.body.append(plusButton);
+      vi.stubGlobal('getComputedStyle', actualGetComputedStyle);
+      plusButton.style.width = '36px';
+      vi.spyOn(mockBlock.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(16, 0, 358, 38));
+      positioner.calculateToolbarY({ targetBlock: mockBlock, hoveredTarget: null, isMobile: true }, plusButton);
+
+      expect(positioner.isInsideColumn).toBe(true);
+    });
+
     describe('a table on a phone', () => {
       const place = (tableTop: number, name = 'table'): number | null => {
         const plusButton = document.createElement('button');

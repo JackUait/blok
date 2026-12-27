@@ -47,3 +47,17 @@ for (const [where, side] of [['no margin', 16], ['a margin beside the text', 80]
     });
   }
 }
+
+test('the first quick click of a mouse on the arrow of a toggle opens it: the buttons that come do not lie over it', async ({ page }) => {
+  await openBlok(page, [
+    { id: 't0', type: 'toggle', data: { text: 'Fold' }, content: ['c0'] },
+    { id: 'c0', type: 'paragraph', parent: 't0', data: { text: 'Inside' } },
+  ], 16);
+  const arrow = page.locator('[data-blok-toggle-arrow]');
+  const was = await arrow.getAttribute('aria-expanded');
+
+  // The browser asks for the place of the press and of the release with no frame between them.
+  await arrow.click();
+  await expect(page.getByTestId('settings-toggler')).toBeVisible();
+  await expect(arrow).toHaveAttribute('aria-expanded', was === 'true' ? 'false' : 'true');
+});

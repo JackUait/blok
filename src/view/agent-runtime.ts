@@ -16,7 +16,7 @@ import { segmentsToHtml } from '../shared/rich-text/segments-to-html';
 import { BUILT_IN_TOOL_RUNTIMES } from '../shared/tool-actions';
 import type { ToolRuntimeRegistry } from '../shared/tool-actions/runtime';
 import { buildAgentContract, buildToolManifest } from '../shared/tool-manifest';
-import { getEffectiveRuleForString, isPlaintextRule, walkSanitize, type DeepSanitizerRule, type StringCleaner } from '../shared/sanitize-walk';
+import { createRuleMerger, isPlaintextRule, walkSanitize, type StringCleaner } from '../shared/sanitize-walk';
 import { blocksToMarkdownWithReport } from './blocks-to-markdown';
 import { htmlToSegmentsNode } from './rich-text-node';
 import { needsSanitizing, sanitizeHtmlFragment, stripUnsafeUrlsFragment } from './sanitize';
@@ -25,9 +25,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isArray = (value: unknown): value is unknown[] => Array.isArray(value);
 
-const effectiveRuleFor = (rule: DeepSanitizerRule, globalRules: SanitizerConfig): SanitizerConfig | null => {
-  const effective = getEffectiveRuleForString(rule, globalRules);
-  const anchorRule = effective?.a;
+const keepPageReferences = (effective: SanitizerConfig): SanitizerConfig => {
+  const anchorRule = effective.a;
 
   return anchorRule !== undefined && anchorRule !== false && typeof anchorRule !== 'string'
     ? { ...effective, a: protectPageReferenceAnchor(anchorRule) }
@@ -36,16 +35,14 @@ const effectiveRuleFor = (rule: DeepSanitizerRule, globalRules: SanitizerConfig)
 
 /** One per set of ports: the rules of a tool are merged with the global ones once, not for every field. */
 const createHeadlessCleaner = (): StringCleaner => {
-  const merged = new Map<DeepSanitizerRule, SanitizerConfig | null>();
+  const mergeRules = createRuleMerger(keepPageReferences);
 
   return (value, rule, globalRules) => {
     if (isPlaintextRule(rule) || !needsSanitizing(value)) {
       return value;
     }
 
-    const effective = merged.has(rule) ? merged.get(rule) ?? null : effectiveRuleFor(rule, globalRules);
-
-    merged.set(rule, effective);
+    const effective = mergeRules(rule, globalRules);
 
     return effective === null ? stripUnsafeUrlsFragment(value) : sanitizeHtmlFragment(value, effective);
   };

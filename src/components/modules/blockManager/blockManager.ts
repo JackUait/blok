@@ -24,10 +24,11 @@ import { Blocks } from '../../blocks';
 import { DATA_ATTR } from '../../constants';
 import { BlockChanged, BlockRendered, BlockReplayed } from '../../events';
 import { generateBlockId, logLabeled } from '../../utils';
-import { sanitizeBlocks } from '../../utils/sanitizer';
+import { createTextCleaner, sanitizeBlocks } from '../../utils/sanitizer';
 import { acceptsChildren, deletesChildren, isChildToolAllowed, resolveChildTool } from '../../utils/child-tools';
 import { assertHierarchy, validateHierarchy } from '../../utils/hierarchy-invariant';
 import { findOwn } from '../../utils/own-element';
+import type { StringCleaner } from '../../../shared/sanitize-walk';
 import { adoptsSectionOnConvert, endsSection } from '../../../shared/turn-into';
 import { releasesChildrenOnTurnInto } from '../../utils/turn-into-children';
 import type { TreePlacement } from '../../utils/tree-order';
@@ -113,6 +114,8 @@ interface SyncBlockDataOptions {
    * when the save resolves.
    */
   heldUserEdit?: boolean;
+  /** Shared by the blocks of one pass, so the rules of a field are merged once. */
+  cleaner?: StringCleaner;
 }
 
 /** The hint from the options of the block's tool, if they have one. */
@@ -3037,7 +3040,9 @@ export class BlockManager extends Module {
       return;
     }
 
-    this.blocks.forEach((block) => this.normalizeBlockData(block, options));
+    const cleaner = createTextCleaner();
+
+    this.blocks.forEach((block) => this.normalizeBlockData(block, { ...options, cleaner }));
   }
 
   /**
@@ -3047,10 +3052,11 @@ export class BlockManager extends Module {
    */
   public normalizeBlocksRenderedReadOnly(): void {
     const recordOnly = this.Blok.Collaboration?.isEnabled ?? false;
+    const cleaner = createTextCleaner();
 
     this.blocks
       .filter((block) => !this.emittedDataKeys.has(block))
-      .forEach((block) => this.normalizeBlockData(block, { recordOnly }));
+      .forEach((block) => this.normalizeBlockData(block, { recordOnly, cleaner }));
   }
 
   /**
@@ -3072,10 +3078,11 @@ export class BlockManager extends Module {
    *   default races the author's own choice of that key. The record keeps
    *   the user's later removal of a key an undo step.
    * @param options.joinTypeStep - see `SyncBlockDataOptions.joinTypeStep`
+   * @param options.cleaner - see `SyncBlockDataOptions.cleaner`
    */
-  public normalizeBlockData(block: Block, options?: { onlyMissingKeys?: boolean; recordOnly?: boolean; joinTypeStep?: boolean }): void {
+  public normalizeBlockData(block: Block, options?: { onlyMissingKeys?: boolean; recordOnly?: boolean; joinTypeStep?: boolean; cleaner?: StringCleaner }): void {
     if (options?.recordOnly === true) {
-      void this.syncBlockDataToYjs(block, { untracked: true, normalize: 'record' });
+      void this.syncBlockDataToYjs(block, { untracked: true, normalize: 'record', cleaner: options.cleaner });
 
       return;
     }
@@ -3084,6 +3091,7 @@ export class BlockManager extends Module {
       untracked: true,
       normalize: options?.onlyMissingKeys === true ? 'missing' : 'all',
       joinTypeStep: options?.joinTypeStep,
+      cleaner: options?.cleaner,
     });
   }
 
@@ -3184,7 +3192,8 @@ export class BlockManager extends Module {
     const [{ data }] = sanitizeBlocks(
       [{ tool: block.name, data: savedData.data }],
       () => block.tool.sanitizeConfig,
-      this.config.sanitizer
+      this.config.sanitizer,
+      options?.cleaner
     );
     const savedKeys = Object.keys(data);
 

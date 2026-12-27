@@ -348,8 +348,7 @@ const resolveFillShortcut = (e: KeyboardEvent): FillDirection | null => {
 const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max);
 
 /**
- * Whether a grip drag or column resize owns the grid. Cell selection's own
- * cross-cell drag still disables user-select on it.
+ * Whether a grip drag, a column resize or a running cross-cell drag owns the grid.
  */
 const isOtherInteractionActive = (grid: HTMLElement): boolean => {
   return isGridBusy(grid) || grid.hasAttribute(DATA_ATTR.gestureOwner);
@@ -863,10 +862,10 @@ export class TableCellSelection {
   }
 
   /**
-   * A drag that spans cells is a range, not text: no native selection inside the
-   * grid, and Blok's cross-block selection stands down even once the pointer
-   * leaves the table. Notion paints no text highlight there. `user-select` comes
-   * from tables.css: a style written on the grid would count as an edit.
+   * A drag that spans cells is a range, not text: Blok's cross-block selection
+   * stands down even once the pointer leaves the table, and the drag start
+   * clears the native one, which then does not grow over other cells. No
+   * `user-select` on the grid: Blink inherits it, so it restyles every cell.
    */
   private setRangeDrag(on: boolean): void {
     this.grid.toggleAttribute(DATA_ATTR.gestureOwner, on);

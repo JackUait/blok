@@ -372,4 +372,31 @@ test.describe('table cell — selecting several lines inside one cell', () => {
     // Intra-cell block selection does not linger
     await expect(cell.locator('[data-blok-selected="true"]')).toHaveCount(0);
   });
+
+  test('a drag from one line into a different cell highlights no text there, and writes no style the cells inherit', async ({ page }) => {
+    await createTableWithMultilineCell(page);
+
+    const lineOne = assertBoundingBox(await getCell(page, 0, 0).locator('[data-blok-component="paragraph"]', { hasText: 'Line one' }).boundingBox(), 'line one');
+    const other = assertBoundingBox(await getCell(page, 0, 1).boundingBox(), 'the other cell');
+
+    await page.mouse.move(lineOne.x + 10, lineOne.y + lineOne.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(lineOne.x + 40, lineOne.y + lineOne.height / 2, { steps: 4 });
+    await page.mouse.move(other.x + 30, other.y + 20, { steps: 8 });
+    await expect(page.locator('[data-blok-table-cell-selected]')).toHaveCount(2);
+
+    const seen = await page.evaluate(() => {
+      const selection = window.getSelection();
+      const [, ...others] = Array.from(document.querySelectorAll('[data-blok-table-cell]'));
+
+      return {
+        highlighted: others.filter((cell) => selection !== null && !selection.isCollapsed && selection.containsNode(cell, true)).length,
+        styles: others.map((cell) => getComputedStyle(cell).getPropertyValue('user-select') || getComputedStyle(cell).getPropertyValue('-webkit-user-select')),
+      };
+    });
+
+    await page.mouse.up();
+    expect(seen.highlighted).toBe(0);
+    expect(seen.styles).not.toContain('none');
+  });
 });

@@ -1120,14 +1120,14 @@ export interface CellWatch {
   stop(): void;
 }
 
-const CELL_PARTS_SELECTOR = `tbody, [${ROW_ATTR}], [${CELL_ATTR}], [${CELL_BLOCKS_ATTR}]`;
-
 /** Tells whether any block came to or left a cell, without a read of every cell. */
 export const watchCells = (gridEl: HTMLElement): CellWatch => {
+  // Not a constant of the module: the two files import each other, so CELL_BLOCKS_ATTR can be undefined while this one loads.
+  const cellParts = `tbody, [${ROW_ATTR}], [${CELL_ATTR}], [${CELL_BLOCKS_ATTR}]`;
   const state = { isUntouched: true };
   const note = (records: MutationRecord[]): void => {
     state.isUntouched = state.isUntouched
-      && !records.some(({ target }) => target instanceof Element && target.matches(CELL_PARTS_SELECTOR));
+      && !records.some(({ target }) => target instanceof Element && target.matches(cellParts));
   };
   const observer = new MutationObserver(note);
 

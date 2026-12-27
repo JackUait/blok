@@ -75,7 +75,7 @@ import { registerTableProperties } from './table-properties';
 import { watchTableTint } from './table-selection-tint';
 import { TableSubsystems } from './table-subsystems';
 import type { TableHost } from './table-subsystems';
-import type { LegacyCellContent, TableData, TableConfig, TableTextSize } from './types';
+import type { CellContent, LegacyCellContent, TableData, TableConfig, TableTextSize } from './types';
 import { isCellWithBlocks } from './types';
 import { overrideStatic } from '../../components/utils/override-static';
 import { menuWidthPx } from '../../components/utils/popover/menu-width';

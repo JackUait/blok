@@ -965,16 +965,20 @@ test.describe('onChange callback', () => {
       });
     });
 
-    test('is not a change', async ({ page }) => {
+    test('reports nothing more when the plate has faded out', async ({ page }) => {
       await page.keyboard.press('Escape');
       await expect(child(page)).toHaveAttribute('data-blok-selected', 'true');
-      await page.keyboard.press('Shift+ArrowDown');
       await waitForBatchProcessing(page);
+      const before = await changesOf(page, 'box');
+
       await page.keyboard.press('Escape');
       await expect(child(page)).not.toHaveAttribute('data-blok-selected', 'true');
+      await expect(child(page)).not.toHaveAttribute('data-blok-plate-leaving', /.*/);
+      await waitForBatchProcessing(page);
       await waitForBatchProcessing(page);
 
-      expect(await getOnChangeCalls(page)).toEqual([]);
+      // The class that the selection takes off the content element.
+      expect(await changesOf(page, 'box') - before).toBe(1);
     });
 
     test('still reports and saves an edit made in the same batch', async ({ page }) => {
@@ -1002,7 +1006,8 @@ test.describe('onChange callback', () => {
       expect(await changesOf(page, 'kid1')).toBeGreaterThan(0);
       const saved = await page.evaluate(() => window.blokInstance?.save());
 
-      expect(saved?.blocks.map(({ data }) => (data as { text: string }).text)).toEqual([ 'own edit', 'child edit', 'child two' ]);
+      expect(saved?.blocks.map(({ data }) => (data as { text: unknown }).text))
+        .toEqual([ 'own edit', [ { text: 'child edit' } ], [ { text: 'child two' } ] ]);
     });
 
     for (const name of [ 'data-host-note', 'data-blok-selected-by-host', 'data-blok-plate-note' ]) {

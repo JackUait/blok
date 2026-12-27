@@ -17,7 +17,7 @@ export interface DocumentState {
 
 /** A state as the engine keeps it. */
 interface KeptDocument extends DocumentState {
-  /** Characters of the document and of what its steps alone hold: what keeping them costs, roughly. */
+  /** Characters of the document and of what its steps alone hold, without the document's Markdown: see keptSize. */
   size: number;
 }
 
@@ -30,7 +30,7 @@ const sizeOfStep = (step: DocSnapshot, beside: DocSnapshot): number => {
   if (known?.beside === beside) {
     return known.size;
   }
-  const size = step.sizeBeside(beside);
+  const size = step.sizeBeside(beside) + step.markdownSize(beside);
 
   stepSizes.set(step, { beside, size });
 
@@ -38,6 +38,8 @@ const sizeOfStep = (step: DocSnapshot, beside: DocSnapshot): number => {
 };
 
 const sizeOf = ({ document, past, future }: DocumentState): number => {
+  // An export adds Markdown to the current document alone, so its size as a step is measured again.
+  stepSizes.delete(document);
   const sizeOfSteps = (steps: readonly Step[]): number => steps.filter(step => step !== 'other')
     .reduce((sum, step, index, all) => sum + sizeOfStep(step, all[index + 1] ?? document), 0);
 
@@ -68,18 +70,26 @@ export const keptDocument = (key: string): KeptDocument | undefined => {
   return state;
 };
 
-const keepWithSize = (key: string, state: DocumentState, stateSize: number): KeptDocument => {
-  const entry: KeptDocument = { ...state, size: stateSize };
+/** What keeping a state costs, roughly, in characters. An export makes no new state, so its Markdown is counted at each look. */
+export const keptSize = ({ size, document }: KeptDocument): number => size + document.markdownSize();
 
-  kept.delete(key);
-  kept.set(key, entry);
-  const size = (): number => [...kept.values()].reduce((sum, item) => sum + item.size, 0);
+/** Holds the limit. Also for after a call, which may have added Markdown. */
+export const dropOldDocuments = (): void => {
+  const size = (): number => [...kept.values()].reduce((sum, state) => sum + keptSize(state), 0);
 
   while (kept.size > 1 && (kept.size > KEPT_DOCUMENT_LIMITS.states || size() > KEPT_DOCUMENT_LIMITS.size)) {
     const [oldest] = kept.keys();
 
     kept.delete(oldest);
   }
+};
+
+const keepWithSize = (key: string, state: DocumentState, stateSize: number): KeptDocument => {
+  const entry: KeptDocument = { ...state, size: stateSize };
+
+  kept.delete(key);
+  kept.set(key, entry);
+  dropOldDocuments();
 
   return entry;
 };

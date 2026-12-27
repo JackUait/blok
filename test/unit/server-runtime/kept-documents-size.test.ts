@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { DocSnapshot } from '../../../src/shared/agent/snapshot';
-import { KEPT_DOCUMENT_LIMITS, keptDocument } from '../../../src/view/kept-documents';
+import { KEPT_DOCUMENT_LIMITS, keptDocument, keptSize } from '../../../src/view/kept-documents';
 import { invoke } from '../../../src/view/server-runtime';
 
 type Answer = Record<string, unknown>;
@@ -31,15 +31,15 @@ const numbersFrom = (seed: number): (() => number) => {
 const blockTexts = (document: DocSnapshot): Map<string, string> =>
   new Map((document.toOutput().blocks as Array<{ id: string }>).map(block => [block.id, JSON.stringify(block)]));
 
-/** What the engine holds for a state, counted from nothing: the document, and each step's blocks that the state next to it has not. */
+/** What the engine holds for a state, counted from nothing: the document, and each step's blocks and Markdown that the state next to it has not. */
 const countOf = ({ document, past, future }: NonNullable<ReturnType<typeof keptDocument>>): number => {
   const beside = (steps: typeof past): number => steps.filter(step => step !== 'other').reduce((sum, step, index, all) => {
     const neighbor = all[index + 1] ?? document;
 
-    return [...blockTexts(step)].filter(([id]) => step.get(id) !== neighbor.get(id)).reduce((total, [, text]) => total + text.length, sum);
+    return [...blockTexts(step)].filter(([id]) => step.get(id) !== neighbor.get(id)).reduce((total, [, text]) => total + text.length, sum + step.markdownSize(neighbor));
   }, 0);
 
-  return JSON.stringify(document.toOutput()).length + beside(past) + beside(future);
+  return JSON.stringify(document.toOutput()).length + document.markdownSize() + beside(past) + beside(future);
 };
 
 const stateAt = (key: string): NonNullable<ReturnType<typeof keptDocument>> => {
@@ -87,14 +87,15 @@ describe('the size of what an engine keeps', () => {
       const at = await last;
       const answer = await call('agentExecute', { documentKey: name(at), nextDocumentKey: name(at + 1), batch: next(name(at), step) });
 
-      if (answer.unchanged === true) {
-        return at;
+      const now = answer.unchanged === true ? at : at + 1;
+      const state = stateAt(name(now));
+
+      // Until the first write, the length of the call stands for the size.
+      if (now > 0) {
+        counts.push([keptSize(state), countOf(state)]);
       }
-      const state = stateAt(name(at + 1));
 
-      counts.push([state.size, countOf(state)]);
-
-      return at + 1;
+      return now;
     }, Promise.resolve(0));
 
     expect(counts.length).toBeGreaterThan(steps / 3);
@@ -111,7 +112,7 @@ describe('the size of what an engine keeps', () => {
     const undone = await call('agentExecute', { ...room, documentKey: 'room 0', nextDocumentKey: 'room 1', revision, batch: one('history.undo'), replay });
 
     expect(undone).toMatchObject({ kept: true });
-    expect(stateAt('room 1').size).toBe(countOf(stateAt('room 1')));
+    expect(keptSize(stateAt('room 1'))).toBe(countOf(stateAt('room 1')));
   });
 
   it('is that of the document alone in a room, which holds the steps itself', async () => {
@@ -120,7 +121,7 @@ describe('the size of what an engine keeps', () => {
     await call('agentExecute', { ...room, documentKey: 'alone 0', nextDocumentKey: 'alone 1', document: start, batch: one('text.insert', { id: 's0', at: 0, text: 'one ' }) });
 
     expect(stateAt('alone 1')).toMatchObject({ past: [], future: [] });
-    expect(stateAt('alone 1').size).toBe(countOf(stateAt('alone 1')));
+    expect(keptSize(stateAt('alone 1'))).toBe(countOf(stateAt('alone 1')));
   });
 
   it('drops the oldest documents once a replay grows past the limit', async () => {
@@ -136,5 +137,59 @@ describe('the size of what an engine keeps', () => {
 
     expect(keptDocument('other')).toBeUndefined();
     expect(keptDocument('large 1')).toBeDefined();
+  });
+
+  describe('with the Markdown it keeps', () => {
+    const exported = async (key: string): Promise<string> => {
+      const { result } = await call('agentExecute', { documentKey: key, nextDocumentKey: `${key} next`, batch: one('markdown.export') });
+
+      return JSON.stringify(result);
+    };
+
+    it('counts an export, and what a step holds of it after a write', async () => {
+      await call('agentExecute', { documentKey: 'md 0', nextDocumentKey: 'md 1', document: start, history: {}, batch: one('text.insert', { id: 's0', at: 0, text: 'one ' }) });
+      const before = keptSize(stateAt('md 1'));
+
+      await exported('md 1');
+      const [{ document }, after] = [stateAt('md 1'), keptSize(stateAt('md 1'))];
+
+      expect(document.markdownSize()).toBeGreaterThan(start.blocks.length * 'start 0'.length);
+      expect(after - before).toBe(document.markdownSize());
+
+      await call('agentExecute', { documentKey: 'md 1', nextDocumentKey: 'md 2', batch: one('text.insert', { id: 's0', at: 0, text: 'two ' }) });
+      const written = stateAt('md 2');
+
+      expect(written.document.markdownSize()).toBe(0);
+      expect(document.markdownSize(written.document)).toBe(document.markdownSize());
+      expect(keptSize(written)).toBe(countOf(written));
+    });
+
+    it('counts for a step only the Markdown that the document no longer shares', async () => {
+      const long = { blocks: Array.from({ length: 300 }, (_, index) => paragraph(`s${index}`, `start ${index}`)) };
+
+      await call('agentKeepDocument', { documentKey: 'long 0', document: long });
+      await exported('long 0');
+      const { document } = stateAt('long 0');
+
+      await call('agentExecute', { documentKey: 'long 0', nextDocumentKey: 'long 1', batch: one('text.insert', { id: 's0', at: 0, text: 'one ' }) });
+      const next = stateAt('long 1').document;
+
+      expect(document.markdownSize(next)).toBeGreaterThan(0);
+      expect(document.markdownSize(next)).toBe(document.markdownSize() - next.markdownSize());
+      expect(next.markdownSize()).toBeGreaterThan(document.markdownSize() / 2);
+    });
+
+    it('drops the oldest documents once an export passes the limit', async () => {
+      const large = { blocks: [paragraph('big', 'b'.repeat(KEPT_DOCUMENT_LIMITS.size * 0.6))] };
+
+      await call('agentKeepDocument', { documentKey: 'small', document: start });
+      await call('agentKeepDocument', { documentKey: 'exported', document: large });
+      expect(keptDocument('small')).toBeDefined();
+      expect(keptDocument('exported')).toBeDefined();
+      await exported('exported');
+
+      expect(keptDocument('small')).toBeUndefined();
+      expect(keptDocument('exported')).toBeDefined();
+    });
   });
 });

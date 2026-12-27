@@ -125,6 +125,13 @@ export class BlockOrder {
     });
   }
 
+  /** Characters of the Markdown kept here and not in `beside`. Most of a write's copy is the runs of what it was made from. */
+  public treesSize(beside: BlockOrder | null): number {
+    const shared = new Set(beside?.runs);
+
+    return this.runs.reduce((sum, run) => shared.has(run) ? sum : sum + (run.kept.trees?.made.text.length ?? 0), 0);
+  }
+
   /** The block's own values changed. */
   public touch(id: string): void {
     const found = this.find(id);

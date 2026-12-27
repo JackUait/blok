@@ -29,7 +29,7 @@ import { createHeadlessAgentSetup, createHeadlessPorts, loadStoredDocument } fro
 import { mediaOriginsPort } from './media-port';
 import { blocksToHtml } from './blocks-to-html';
 import { htmlToBlocksWithReport } from './html-to-blocks';
-import { historyOf, isSameState, keepDocument, keepLoaded, keptDocument, nameSteps, withOtherStep } from './kept-documents';
+import { dropOldDocuments, historyOf, isSameState, keepDocument, keepLoaded, keptDocument, nameSteps, withOtherStep } from './kept-documents';
 import type { DocumentState } from './kept-documents';
 import { mcpContractFor } from './mcp-contracts';
 import { contractFlagsOf, hostError, MCP_OPERATIONS } from './mcp-runtime';
@@ -1306,7 +1306,7 @@ const agentPlanHostResult = async (inputJson: string): Promise<string> => {
   }
 };
 
-export const invoke = async (operation: string, inputJson: string): Promise<string> => {
+const run = async (operation: string, inputJson: string): Promise<string> => {
   switch (operation) {
     case 'markdownToBlocks':
       return JSON.stringify(await markdownToBlocksWithReport(parseMarkdown(inputJson)));
@@ -1473,6 +1473,14 @@ export const invoke = async (operation: string, inputJson: string): Promise<stri
 
       return mcp(parseRecord(inputJson));
     }
+  }
+};
+
+export const invoke = async (operation: string, inputJson: string): Promise<string> => {
+  try {
+    return await run(operation, inputJson);
+  } finally {
+    dropOldDocuments();
   }
 };
 

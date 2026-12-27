@@ -448,6 +448,11 @@ export class DocSnapshot {
     return runText(alone, true).length - Math.max(0, alone.length - 1);
   }
 
+  /** Characters of the Markdown that this snapshot keeps from an export, and `beside` does not. */
+  public markdownSize(beside?: DocSnapshot): number {
+    return this.order?.treesSize(beside?.order ?? null) ?? 0;
+  }
+
   private blocksUnlike(other: DocSnapshot): SnapBlock[] {
     return this.blocks.many(this.ids()).filter(block => block !== other.blocks.get(block.id));
   }

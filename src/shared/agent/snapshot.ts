@@ -161,6 +161,8 @@ const sameList = (left: readonly string[], right: readonly string[]): boolean =>
 export class DocSnapshot {
   /** Blocks no other snapshot holds. Any other block is shared: `edit` copies it before a write. */
   private readonly own = new Set<string>();
+  /** The blocks whose fields are this snapshot's own, but not the values in them. */
+  private readonly ownFields = new Set<string>();
   /** readingOrder(null), until a block is added, removed or moved. */
   private order: BlockOrder | null = null;
   /** Another snapshot holds the same `root` array: it is copied before a write. */
@@ -395,6 +397,7 @@ export class DocSnapshot {
 
     // Shared from here on, so this snapshot copies before it writes too.
     this.own.clear();
+    this.ownFields.clear();
     this.rootShared = true;
     snapshot.rootShared = true;
     snapshot.order = this.order?.copy() ?? null;
@@ -440,7 +443,7 @@ export class DocSnapshot {
       next.order = null;
     }
     for (const block of written) {
-      const existing = next.edit(block.id);
+      const existing = next.editFields(block.id);
 
       if (existing === undefined) {
         next.put(block);
@@ -451,6 +454,7 @@ export class DocSnapshot {
     for (const id of removed) {
       next.blocks.delete(id);
       next.own.delete(id);
+      next.ownFields.delete(id);
     }
     next.root = [...root];
     next.rootShared = false;
@@ -470,11 +474,24 @@ export class DocSnapshot {
 
   /** The block, for writing to it now. Ask again after a clone. */
   public edit(id: string): SnapBlock | undefined {
+    return this.writable(id, copyRecord, this.own);
+  }
+
+  /** The block, for replacing its fields now. Other snapshots share the values in them, so never write into one. */
+  public editFields(id: string): SnapBlock | undefined {
+    return this.writable(id, record => ({ ...record }), this.ownFields);
+  }
+
+  private writable(
+    id: string,
+    copyFields: (record: Record<string, unknown>) => Record<string, unknown>,
+    copied: Set<string>
+  ): SnapBlock | undefined {
     const block = this.blocks.get(id);
 
     this.touch(id);
     this.order?.touch(id);
-    if (block === undefined || this.own.has(id)) {
+    if (block === undefined || this.own.has(id) || copied.has(id)) {
       if (block !== undefined) {
         forgetTexts(block);
       }
@@ -483,14 +500,14 @@ export class DocSnapshot {
     }
     const copy: SnapBlock = {
       ...block,
-      data: copyRecord(block.data),
-      ...(block.tunes !== undefined && { tunes: copyRecord(block.tunes) }),
+      data: copyFields(block.data),
+      ...(block.tunes !== undefined && { tunes: copyFields(block.tunes) }),
       content: [...block.content],
-      rest: copyRecord(block.rest),
+      rest: copyFields(block.rest),
     };
 
     this.blocks.set(id, copy);
-    this.own.add(id);
+    copied.add(id);
 
     return copy;
   }
@@ -593,14 +610,15 @@ export class DocSnapshot {
     }
     this.blocks.delete(id);
     this.own.delete(id);
+    this.ownFields.delete(id);
   }
 
   public link(id: string, parentId: string | null, afterId: string | null): void {
     if (!this.blocks.has(id) || (parentId !== null && !this.blocks.has(parentId))) {
       return;
     }
-    const block = this.edit(id);
-    const order = parentId === null ? this.ownRoot() : this.edit(parentId)?.content;
+    const block = this.editFields(id);
+    const order = parentId === null ? this.ownRoot() : this.editFields(parentId)?.content;
 
     if (block === undefined || order === undefined) {
       return;
@@ -649,12 +667,12 @@ export class DocSnapshot {
   }
 
   public unlink(id: string): void {
-    const block = this.edit(id);
+    const block = this.editFields(id);
 
     if (block === undefined) {
       return;
     }
-    const order = block.parent === null ? this.ownRoot() : this.edit(block.parent)?.content;
+    const order = block.parent === null ? this.ownRoot() : this.editFields(block.parent)?.content;
     const index = order?.indexOf(id) ?? -1;
 
     if (block.content.length > 0) {

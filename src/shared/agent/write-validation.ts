@@ -1,5 +1,5 @@
 import { AgentFailure, failure, problemOf } from './errors';
-import { applyEdits } from './json-applier';
+import { applyEdits, shareValue } from './json-applier';
 import { mediaProblems, unsafeUrlProblems } from './media-gate';
 import { PREPARE_PENDING } from './plan-state';
 import { fieldRules } from './variant-hint';
@@ -136,7 +136,7 @@ export const validateWrites = (state: PlanState, snapshot: DocSnapshot): void =>
         richTextFields: type => state.tool(type)?.entry.richTextFields ?? [],
       }).forEach(add);
     }
-    applyEdits(replay, [edit], null);
+    applyEdits(replay, [edit], null, shareValue);
   }
 
   const [first, ...rest] = rejected;

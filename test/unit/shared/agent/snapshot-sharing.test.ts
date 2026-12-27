@@ -161,6 +161,16 @@ describe('sharing between snapshots', () => {
     expect(draft.get('b')).not.toBe(source.get('b'));
   });
 
+  it('an edited copy of a block shares the fields nothing wrote to', () => {
+    const source = DocSnapshot.fromOutput(doc());
+    const draft = source.clone();
+
+    applyEdits(draft, [{ op: 'setData', id: 'a', patch: { more: [1] } }], stamp);
+
+    expect(draft.get('a')?.data).not.toBe(source.get('a')?.data);
+    expect(draft.get('a')?.data.text).toBe(source.get('a')?.data.text);
+  });
+
   it.each(Object.entries(EDITS))('%s on a clone leaves the source as it was, and the other way round', (_name, edits) => {
     const source = DocSnapshot.fromOutput(doc());
     const before = source.toOutput();

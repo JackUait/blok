@@ -8,7 +8,7 @@ import { looksLikeMarkdown } from './markdown-lookalike';
 import { BLOCK_COLOR_FIELDS, defaultLinkResolver, dropLinkOnPageMention, looseMarkInput, normalizeAgentMarks, snapBlockColor } from './mark-input';
 import { snapshotTree } from './placement-rules';
 import { KNOWN_MARKS } from './rich-text-ops';
-import { cloneRecord, copyValue } from './snapshot';
+import { copyValue } from './snapshot';
 
 import type { AgentErrorCode, AgentWarning, AgentWarningCode, ChangedSet, Edit, PlannedBlock, TextRangeRef } from '../../../types/agent';
 import type { RichText, RichTextMarks, RichTextSegment } from '../../../types/rich-text';
@@ -374,7 +374,7 @@ export class PlanState {
     options: { normalize?: boolean; stored?: readonly string[]; current?: Readonly<Record<string, unknown>> } = {}
   ): Record<string, unknown> {
     const tool = this.tool(type);
-    const input = cloneRecord(raw);
+    const input = { ...raw };
 
     for (const field of tool?.entry.richTextFields ?? []) {
       const value = input[field];
@@ -417,7 +417,7 @@ export class PlanState {
       }
     }
 
-    const sanitized = this.ctx.ports.sanitizeBlockData(type, cloneRecord(input));
+    const sanitized = this.ctx.ports.sanitizeBlockData(type, { ...input });
 
     for (const key of Object.keys(input)) {
       if (JSON.stringify(sanitized[key]) !== JSON.stringify(input[key])) {

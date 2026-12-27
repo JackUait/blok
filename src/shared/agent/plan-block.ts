@@ -582,7 +582,9 @@ export const emitPatch = (
     block.type, { ...Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== null && value !== undefined)), ...clearing },
     '/data', block.id, { normalize: false, stored, current: block.data }
   );
-  const merged = { ...cloneRecord(block.data), ...written };
+  // The check is a tool's own code, which may write into what it gets. A normalizer gets its own copy below.
+  const checked = tool.runtime.rejectWrite !== undefined && tool.runtime.normalize === undefined;
+  const merged = { ...(checked ? cloneRecord(block.data) : block.data), ...written };
 
   removed.forEach(key => Reflect.deleteProperty(merged, key));
 

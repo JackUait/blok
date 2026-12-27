@@ -14,6 +14,7 @@ const ATTR = {
   panel: 'data-blok-database-comments',
   thread: 'data-blok-database-comment-thread',
   comment: 'data-blok-database-comment',
+  first: 'data-blok-database-comment-first',
   avatar: 'data-blok-database-comment-avatar',
   author: 'data-blok-database-comment-author',
   time: 'data-blok-database-comment-time',
@@ -441,6 +442,7 @@ export const createCommentsPanel = (options: CommentsPanelOptions): CommentsPane
 
     row.setAttribute(ATTR.comment, comment.id);
     row.setAttribute('role', 'listitem');
+    head.setAttribute(ATTR.first, '');
     author.setAttribute(ATTR.author, '');
     author.textContent = name;
     time.setAttribute(ATTR.time, '');
@@ -538,6 +540,8 @@ export const createCommentsPanel = (options: CommentsPanelOptions): CommentsPane
       row.appendChild(menu);
     }
     row.prepend(tools);
+    head.removeAttribute(ATTR.first);
+    tools.setAttribute(ATTR.first, '');
 
     return row;
   };

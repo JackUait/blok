@@ -15,6 +15,13 @@
  * still walks the whole page. Name an attribute or a class before the sign, or
  * write `[a] > button:not(:first-child)`.
  *
+ * Position by count works the same way. Chrome keeps one list for all of
+ * `:nth-child()`, `:nth-of-type()`, `:first-of-type` and their kin, and reads it
+ * for everything after a child that leaves. A rule for any element or any `div`
+ * (`> :nth-child(2)`, `> div:first-of-type`) then hits every block, and
+ * `[a]:nth-child(2) [b]` searches inside every block. `[a]:nth-child(2)` stays
+ * cheap. Let the builder mark the element, or give it its place as `--i`.
+ *
  * One such rule anywhere is enough, so every sheet and every compiled class is
  * checked.
  */
@@ -116,6 +123,23 @@ const dropFunctional = (compound: string, names: RegExp): string => {
   return dropFunctional(compound.slice(0, match.index) + compound.slice(end + 1), names);
 };
 
+/** What stands inside a `:is(` or `:where(` whose text starts right after the sign. */
+const insideList = (text: string): string => {
+  let depth = 0;
+
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '\\') {
+      i++;
+    } else if (text[i] === '(') {
+      depth++;
+    } else if (text[i] === ')' && depth-- === 0) {
+      return text.slice(0, i);
+    }
+  }
+
+  return text;
+};
+
 /** Whether the compound has a tag, class, id or attribute Chrome can key on. `:not()` and `:has()` do not count. */
 const hasFeature = (compound: string): boolean => {
   const own = dropFunctional(compound, /:(?:not|has)\(/);
@@ -125,7 +149,7 @@ const hasFeature = (compound: string): boolean => {
 
   return ownFeature || lists.some(({ index }) => {
     const inner = own.slice(index).replace(/^:(?:is|where)\(/, '');
-    const body = splitTopLevel(inner, char => char === ')')[0];
+    const body = insideList(inner);
 
     return listItems(body).every(item => hasFeature(lastStep(item).subject));
   });
@@ -146,7 +170,7 @@ const hasKey = (compound: string): boolean => {
   return /(?:^|[^\\])[.#[]/.test(outer) || [ ...own.matchAll(/:(?:is|where)\(/g) ].some(({ index }) => {
     const inner = own.slice(index).replace(/^:(?:is|where)\(/, '');
 
-    return listItems(splitTopLevel(inner, char => char === ')')[0]).every(item => hasKey(lastStep(item).subject));
+    return listItems(insideList(inner)).every(item => hasKey(lastStep(item).subject));
   });
 };
 
@@ -164,7 +188,35 @@ const pairsAnyElement = (complex: string): boolean => {
   return ((combinator === '+' || combinator === '~') && rest !== '' && !hasKey(lastStep(rest).subject)) || pairsAnyElement(rest);
 };
 
-const isCostly = (complex: string): boolean => restylesLaterSiblings(complex) || pairsAnyElement(complex);
+const POSITION = /:(?:nth-(?:last-)?(?:child|of-type)\(|(?:first|last|only)-of-type)/;
+
+/** Whether a compound picked by position can match any block, whose holder is a plain `div`. */
+const countsAnyElement = (compound: string): boolean => {
+  const plain = dropFunctional(compound.replace(/\\./g, '_'), /:(?:not|has)\(/);
+  const tag = /^[a-zA-Z][\w-]*/.exec(plain)?.[0].toLowerCase() ?? 'div';
+
+  return POSITION.test(plain) && tag === 'div' && !hasKey(compound);
+};
+
+/** Whether the selector picks by position among elements it does not name, or looks inside what it picked. */
+const countsPositions = (complex: string, isSubject = true): boolean => {
+  const { combinator, subject } = lastStep(complex);
+  const plain = dropFunctional(subject.replace(/\\./g, '_'), /:(?:not|has)\(/);
+
+  if (POSITION.test(plain) && (!isSubject || countsAnyElement(subject))) {
+    return true;
+  }
+  if (combinator === '') {
+    return false;
+  }
+  const text = complex.trim();
+  const before = text.slice(0, text.length - subject.length).trimEnd();
+
+  return countsPositions(combinator === ' ' ? before : before.slice(0, -1).trimEnd(), false);
+};
+
+const isCostly = (complex: string): boolean =>
+  restylesLaterSiblings(complex) || pairsAnyElement(complex) || countsPositions(complex);
 
 /** The nearest rule around `node`, past any at-rules. */
 const enclosingRule = (node: Rule): Rule | undefined => {
@@ -199,9 +251,9 @@ const offendersIn = (css: string, label: string): string[] => {
   return found;
 };
 
-/** Class tokens Tailwind can turn into a `+`/`~` rule: arbitrary variants and `peer-*`. */
+/** Class tokens Tailwind can turn into a `+`/`~` rule or a rule by position. */
 const harvest = (source: string): string[] =>
-  [ ...source.matchAll(/(?<=^|[\s'"`])(?:[\w:-]*\[[^\s'"`\]]*[+~][^\s'"`\]]*\]:|[\w:-]*peer-)[^\s'"`]+/g) ].map(([ token ]) => token);
+  [ ...source.matchAll(/(?<=^|[\s'"`])(?:[\w:-]*\[[^\s'"`\]]*(?:[+~]|:nth-|-of-type)[^\s'"`\]]*\]:|[\w:-]*(?:peer-|nth-|-of-type:|odd:|even:))[^\s'"`]+/g) ].map(([ token ]) => token);
 
 const CANARY = '[&~*]:mt-2';
 
@@ -243,6 +295,23 @@ describe('sibling subject invalidation law', () => {
     expect(pairsAnyElement(':is([a], .b) + [c]')).toBe(false);
     expect(pairsAnyElement('[a] > button:not(:first-child)')).toBe(false);
     expect(pairsAnyElement('button:has(+ [a])')).toBe(false);
+  });
+
+  it('tells a place counted among all blocks from one among marked elements', () => {
+    expect(countsPositions('[a] > :nth-child(2)')).toBe(true);
+    expect(countsPositions('[a] > div:first-of-type')).toBe(true);
+    expect(countsPositions('[a] > *:nth-last-child(2)::before')).toBe(true);
+    expect(countsPositions('[a] > :is([b], div):nth-of-type(2)')).toBe(true);
+    expect(countsPositions('[a]:nth-child(2) [b]')).toBe(true);
+    expect(countsPositions('[a]:nth-child(2) > [b] [c]')).toBe(true);
+    expect(countsPositions('[a] > [b]:nth-child(2)')).toBe(false);
+    expect(countsPositions('.b:nth-child(2)::before')).toBe(false);
+    expect(countsPositions('[a] > :is([b], [c]):is(:first-child, :nth-child(2))')).toBe(false);
+    expect(countsPositions('[a] > :is(div, [c]):is(:first-child, :nth-child(2))')).toBe(true);
+    expect(countsPositions('[a] > span:nth-child(2)')).toBe(false);
+    expect(countsPositions('[a] > :first-child [b]')).toBe(false);
+    expect(countsPositions('[a]:has(> [b]:first-of-type) > [c]')).toBe(false);
+    expect(countsPositions('.\\[\\&\\>p\\:first-of-type\\]\\:mt-0 > p:first-of-type')).toBe(false);
   });
 
   it('resolves nested rules before judging them', () => {

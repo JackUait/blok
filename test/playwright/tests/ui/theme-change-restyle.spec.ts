@@ -107,4 +107,33 @@ test.describe('After a theme change', () => {
 
     expect(styled, `of ${elements}`).toBeLessThan(REMOVAL_BUDGET);
   });
+
+  test('deleting the first block restyles its neighbors, not the page', async ({ page }) => {
+    const elements = await mountDark(page);
+
+    const styled = await countStyled(page, async () => {
+      await page.evaluate(() => window.blokInstance?.blocks.delete(0));
+      await expect(page.locator('[data-blok-id="t0"]')).toHaveCount(0);
+      await settle(page);
+    });
+
+    expect(styled, `of ${elements}`).toBeLessThan(elements / 10);
+  });
+
+  test('Enter and Backspace restyle the lines they touch, not the page', async ({ page }) => {
+    const elements = await mountDark(page);
+
+    await page.locator('[data-blok-id="c1in"] [contenteditable="true"]').click();
+    await page.keyboard.press('End');
+    await settle(page);
+
+    const styled = await countStyled(page, async () => {
+      await page.keyboard.press('Enter');
+      await settle(page);
+      await page.keyboard.press('Backspace');
+      await settle(page);
+    });
+
+    expect(styled, `of ${elements}`).toBeLessThan(elements / 10);
+  });
 });

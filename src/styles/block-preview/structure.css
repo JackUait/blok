@@ -222,32 +222,23 @@
   background: var(--blok-gray-text-soft);
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='columns-2'] [data-column]:nth-child(1) [data-dot],
-[data-blok-interface='block-preview'] [data-blok-preview='columns-3'] [data-column]:nth-child(1) [data-dot],
-[data-blok-interface='block-preview'] [data-blok-preview='columns-4'] [data-column]:nth-child(1) [data-dot],
-[data-blok-interface='block-preview'] [data-blok-preview='columns-5'] [data-column]:nth-child(1) [data-dot] {
+[data-blok-interface='block-preview'] [data-blok-preview^='columns-'] [data-dot='orange'] {
   background: var(--blok-orange-text-soft);
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='columns-2'] [data-column]:nth-child(2) [data-dot],
-[data-blok-interface='block-preview'] [data-blok-preview='columns-3'] [data-column]:nth-child(2) [data-dot],
-[data-blok-interface='block-preview'] [data-blok-preview='columns-4'] [data-column]:nth-child(2) [data-dot],
-[data-blok-interface='block-preview'] [data-blok-preview='columns-5'] [data-column]:nth-child(2) [data-dot] {
+[data-blok-interface='block-preview'] [data-blok-preview^='columns-'] [data-dot='green'] {
   background: var(--blok-green-text-soft);
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='columns-3'] [data-column]:nth-child(3) [data-dot],
-[data-blok-interface='block-preview'] [data-blok-preview='columns-4'] [data-column]:nth-child(3) [data-dot],
-[data-blok-interface='block-preview'] [data-blok-preview='columns-5'] [data-column]:nth-child(3) [data-dot] {
+[data-blok-interface='block-preview'] [data-blok-preview^='columns-'] [data-dot='purple'] {
   background: var(--blok-purple-text-soft);
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='columns-4'] [data-column]:nth-child(4) [data-dot],
-[data-blok-interface='block-preview'] [data-blok-preview='columns-5'] [data-column]:nth-child(4) [data-dot] {
+[data-blok-interface='block-preview'] [data-blok-preview^='columns-'] [data-dot='pink'] {
   background: var(--blok-pink-text-soft);
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='columns-5'] [data-column]:nth-child(5) [data-dot] {
+[data-blok-interface='block-preview'] [data-blok-preview^='columns-'] [data-dot='teal'] {
   background: var(--blok-teal-text-soft);
 }
 

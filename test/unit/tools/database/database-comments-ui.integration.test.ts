@@ -111,7 +111,16 @@ describe('built-in database comments', () => {
     document.body.appendChild(holder);
   });
 
+  /** Every comment, in the state a test leaves it in. */
+  const comments = (): Element[] => Array.from(document.querySelectorAll('[data-blok-database-comment]'));
+
   afterEach(() => {
+    comments().forEach((comment) => {
+      const lines = Array.from(comment.children);
+
+      // The stylesheet lays out the marked box; it must be the first one, and the only one.
+      expect(lines.filter(line => line.hasAttribute('data-blok-database-comment-first'))).toEqual([ lines.find(line => line.tagName === 'DIV') ]);
+    });
     editor?.destroy();
     editor = undefined;
     holder?.remove();
@@ -132,6 +141,7 @@ describe('built-in database comments', () => {
     expect(saved[0]).toMatchObject({ parent: 'r1', data: { text: 'Looks good' } });
     expect(saved[0]?.data).not.toHaveProperty('propertyId');
     expect(document.querySelector('[data-blok-database-comment-text]')?.textContent).toBe('Looks good');
+    expect(comments()).toHaveLength(1);
     expect(document.querySelector('[data-blok-database-comment-author]')?.textContent).toBe('Anonymous');
     expect(document.querySelector('[data-blok-database-comment-time]')?.textContent).toBe('Just now');
 

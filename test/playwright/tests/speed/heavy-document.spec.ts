@@ -293,6 +293,12 @@ const pressTurn = async (page: Page, digit: number, id: string, type: string): P
   await expect(page.locator(`[data-blok-id="${id}"]`)).toHaveAttribute('data-blok-component', type);
 };
 
+const saveAll = async (page: Page): Promise<void> => {
+  const saved = await page.evaluate(async () => (await window.blokInstance?.save())?.blocks.length ?? 0);
+
+  expect(saved).toBeGreaterThanOrEqual(SHORT);
+};
+
 const openTurnInto = async (page: Page, id: string): Promise<void> => {
   await page.locator(`[data-blok-id="${id}"]`).getByText(/^(Line|Part) /).first().click();
   await press(page, `${MODIFIER_KEY}+/`);
@@ -569,11 +575,7 @@ const EVERY_BLOCK: Scenario[] = [
     name: 'saving',
     before: nothing,
     onlyReads: true,
-    act: async (page) => {
-      const saved = await page.evaluate(async () => (await window.blokInstance?.save())?.blocks.length ?? 0);
-
-      expect(saved).toBeGreaterThanOrEqual(SHORT);
-    },
+    act: saveAll,
   },
 ];
 

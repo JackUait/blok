@@ -46,7 +46,7 @@ describe('a tab while many blocks change', () => {
     ]);
     const read = vi.spyOn(BlocksAPI.prototype, 'getChildren');
 
-    await (editor.blocks as unknown as { convert: (id: string, type: string, data: object) => Promise<unknown> })
+    await (editor.blocks as unknown as { convert: (id: string, type: string, data: Record<string, unknown>) => Promise<unknown> })
       .convert('h', 'header', { level: 1, isToggleable: true });
     await settle();
     expect(editor.module.blockManager.getBlockById('h')?.contentIds).toHaveLength(count);

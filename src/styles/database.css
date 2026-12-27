@@ -11549,8 +11549,14 @@ button[data-blok-database-table-group-count]:hover {
   line-height: 21px;
 }
 
-/* Notion's row ghost has no background (notion-motion.md "Table row drag"). */
+/* Notion's row ghost has no background (notion-motion.md "Table row drag").
+   It spans the drop line, 8px lead included (dnd lab db-fullpage-table-row-reorder). The lead is a border,
+   not padding, so the gutter (inset-inline-end: 100%) and the halo keep their place on the cells.
+   content-box: the inline width set by the drag is the row's own. */
 [data-blok-database-table-row-ghost] {
+  box-sizing: content-box;
+  margin-inline-start: calc(-1 * var(--blok-space-2));
+  border-inline-start: var(--blok-space-2) solid transparent;
   background-color: transparent;
 }
 

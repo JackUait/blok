@@ -22188,6 +22188,9 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-table-row-ghost] {
+  box-sizing: content-box;
+  margin-inline-start: calc(-1 * var(--blok-space-2));
+  border-inline-start: var(--blok-space-2) solid transparent;
   background-color: transparent;
 }
 

@@ -129,6 +129,7 @@ const UI_FILE_ROWS: Record<CapabilityId, Coverage> = {
   'ui-file:src/tools/database/database-table-resize.ts': cmds(['database.updateView'], 'A column resize writes the width of the view\'s properties entry.'),
   'ui-file:src/tools/database/database-table-row-drag.ts': cmds(['database.moveRow'], 'Reorder rows in the table view.'),
   'ui-file:src/tools/database/database-table-view.ts': cmds(['database.addRow', 'database.setRowValues'], 'Add rows and open cell editors from the table view.'),
+  'ui-file:src/tools/database/database-calendar-day.ts': cmds(['database.addRow'], 'The pages of one day on a phone: New page adds a row on that day; the rest opens a row page or shows another day.'),
   'ui-file:src/tools/database/database-no-date.ts': cmds(['database.setRowValues'], 'The No date popover: picking a row writes its date value; Open only opens the row page.'),
   'ui-file:src/tools/database/database-timeline-view.ts': cmds(['database.addRow', 'database.setRowValues'], 'Add a row; drag or resize a bar writes its date values.'),
   'ui-file:src/tools/database/database-view-controls.ts': cmds(['database.addRow', 'database.updateView'], 'New row button, and "Save for everyone" of the filters and sorts. Search and unsaved personal filters are never saved.'),

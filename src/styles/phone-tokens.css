@@ -35,7 +35,8 @@
   --blok-phone-calendar-week: 60px; /* a week of the calendar */
   --blok-phone-calendar-title: 16px; /* the month over the calendar */
   --blok-phone-calendar-dot: 6px; /* a day of the calendar that has pages */
-  --blok-phone-timeline-row: 44px; /* a row of the timeline. Its bar is 2 less */
+  --blok-phone-timeline-row: 44px; /* a row of the timeline */
+  --blok-phone-timeline-bar: 42px; /* the bar in it, 1 from both sides */
   --blok-phone-list-name: 16px; /* the name in a list view */
   --blok-phone-link-row: 2rem; /* a result in the link card, at least */
   --blok-phone-link-icon: 1.5rem; /* the icon box of a typed address in the link card */

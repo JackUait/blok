@@ -1260,6 +1260,7 @@ export class DatabaseViewControls {
     this.endSearchClose();
     if (this.searchInput.isConnected) {
       this.searchInput.removeAttribute('data-closing');
+      this.toolbar.setAttribute('data-searching', '');
       this.searchInput.after(this.searchClear);
       this.searchInput.focus();
       this.syncMinimize();
@@ -1269,6 +1270,7 @@ export class DatabaseViewControls {
     }
     this.searchInput.hidden = false;
     this.searchButton.after(this.searchInput, this.searchClear);
+    this.toolbar.setAttribute('data-searching', '');
     this.searchInput.focus();
     this.syncMinimize();
     this.syncSearching();
@@ -1297,6 +1299,7 @@ export class DatabaseViewControls {
     if (input.isConnected && !input.hasAttribute('data-closing') && hasTransition(input)) {
       // The field shrinks to nothing first; it leaves when that ends.
       input.setAttribute('data-closing', '');
+      this.toolbar.removeAttribute('data-searching');
       input.addEventListener('transitionend', this.finishSearchClose);
       this.searchCloseTimer = setTimeout(this.finishSearchClose, SEARCH_CLOSE_FALLBACK_MS);
     } else if (!input.hasAttribute('data-closing')) {
@@ -1311,6 +1314,7 @@ export class DatabaseViewControls {
     this.searchInput.removeAttribute('data-closing');
     this.searchInput.hidden = true;
     this.searchInput.remove();
+    this.toolbar.removeAttribute('data-searching');
   };
 
   private endSearchClose(): void {

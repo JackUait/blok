@@ -526,4 +526,18 @@ describe('validateAgainstFixed finds what validateAgainst finds', () => {
     expect(problems).toEqual([]);
     expect(named).toBe(0);
   });
+
+  it('asks for no callback per field of data that fits', () => {
+    const schema: Schema = { items: { required: ['id'], properties: { id: { type: 'string' }, at: { type: 'integer' } }, additionalProperties: false } };
+    const cells = Array.from({ length: 50 }, (_, index) => ({ id: `c${index}`, at: index }));
+
+    validateAgainstFixed(schema, [{ id: 'a', at: 1 }]);
+    const every = vi.spyOn(Array.prototype, 'every');
+
+    validateAgainstFixed(schema, cells);
+    const walks = every.mock.calls.length;
+
+    every.mockRestore();
+    expect(walks).toBe(0);
+  });
 });

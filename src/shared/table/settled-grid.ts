@@ -15,7 +15,20 @@ interface KnownRow extends Array<unknown> { [SETTLED]?: SettledRow | null }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 const isId = (value: unknown): value is string => typeof value === 'string' && value !== '';
-const isIdList = (value: unknown): value is string[] => Array.isArray(value) && value.every(id => typeof id === 'string');
+
+// Loops, not callbacks, in what runs for every cell of a table.
+const isIdList = (value: unknown): value is string[] => {
+  if (!Array.isArray(value)) {
+    return false;
+  }
+  for (const id of value) {
+    if (typeof id !== 'string') {
+      return false;
+    }
+  }
+
+  return true;
+};
 
 const isSpan = (value: unknown): boolean => typeof value === 'number' && Number.isInteger(value) && value > 1;
 
@@ -24,13 +37,26 @@ const isCovered = (cell: Readonly<Record<string, unknown>>): boolean =>
   Array.isArray(cell.mergedInto) && cell.mergedInto.length === 2 && cell.mergedInto.every(Number.isInteger) &&
   isIdList(cell.blocks) && cell.blocks.length === 0 && Object.keys(cell).length === 4;
 
+const isInOrder = (cell: Readonly<Record<string, unknown>>): boolean => {
+  const last = { place: -1 };
+
+  for (const key of Object.keys(cell)) {
+    const place = FIELDS.indexOf(key);
+
+    if (place <= last.place) {
+      return false;
+    }
+    last.place = place;
+  }
+
+  return true;
+};
+
 const isWholeCell = (cell: unknown): cell is CellContent => {
   if (!isRecord(cell)) {
     return false;
   }
-  const places = Object.keys(cell).map(key => FIELDS.indexOf(key));
-
-  return places.every((place, index) => place >= 0 && (index === 0 || place > places[index - 1])) &&
+  return isInOrder(cell) &&
     isIdList(cell.blocks) && isId(cell.id) && isId(cell.rowId) &&
     (!('color' in cell) || isSafeCssColor(cell.color)) &&
     (!('textColor' in cell) || isSafeCssColor(cell.textColor)) &&
@@ -58,7 +84,6 @@ const isSettledCell = (cell: unknown): cell is CellContent => {
 const isMerged = (cell: CellContent): boolean =>
   cell.colspan !== undefined || cell.rowspan !== undefined || cell.mergedInto !== undefined;
 
-// A loop, not callbacks: a command on a column reads every cell again.
 const readRow = (row: readonly unknown[]): SettledRow | null => {
   const ids: string[] = [];
   const read: SettledRow = { rowId: '', columns: '', blocks: [], merged: false };
@@ -120,7 +145,6 @@ const areMergesWhole = (rows: ReadonlyArray<readonly CellContent[]>, merged: rea
   })) && count.covered === count.named;
 };
 
-// Loops, not callbacks: this runs for every block of a table on each command.
 const areFresh = (seen: Set<string>, ids: readonly string[]): boolean => {
   for (const id of ids) {
     if (seen.has(id)) {

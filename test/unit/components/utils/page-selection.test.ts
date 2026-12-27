@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getCaretOffset } from '../../../../src/components/utils/caret';
-import { holdNoSelection, pageSelection, setSelectionAside } from '../../../../src/components/utils/page-selection';
+import { forgetNoSelection, holdNoSelection, pageSelection, setSelectionAside } from '../../../../src/components/utils/page-selection';
 
 describe('pageSelection', () => {
   let field: HTMLElement;
@@ -40,6 +40,15 @@ describe('pageSelection', () => {
     window.getSelection()?.collapse(field.firstChild, 1);
 
     expect(pageSelection()?.anchorOffset).toBe(1);
+  });
+
+  it('sees a selection made in the same task without focus once the work before it lets go', () => {
+    expect(pageSelection()).toBeNull();
+
+    forgetNoSelection();
+    window.getSelection()?.selectAllChildren(field);
+
+    expect(pageSelection()?.anchorNode).toBe(field);
   });
 
   it('getCaretOffset shares the one read', () => {

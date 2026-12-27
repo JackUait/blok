@@ -4,7 +4,7 @@ import { getCaretOffset } from '../../../components/utils/caret/index';
 import { resolveCaretRange } from '../collaboration/caret-position';
 import { applyDirectedSpanningSelection } from '../../selection/cross-block-range';
 import { DATA_ATTR } from '../../constants/data-attributes';
-import { pageSelection, setSelectionAside } from '../../utils/page-selection';
+import { forgetNoSelection, pageSelection, setSelectionAside } from '../../utils/page-selection';
 import { restoreScroll, restoreScrollBeforePaint, scrollPlace, showCaret } from '../../utils/reveal-block';
 import { AttributeWatch } from '../../utils/attribute-watch';
 import { hiddenAncestors, hiddenBlockCheck, isCollapsedContainer } from '../blockManager/new-block-placement';
@@ -2316,7 +2316,7 @@ export class UndoHistory {
     }
     this.selectionAtUndoPress = null;
     this.undoIsKeyPress = false;
-    this.settleSelectionAside();
+    this.leaveSelection();
     this.restoreScrollIfJumped(savedScrollY);
 
     return applied;
@@ -2340,6 +2340,12 @@ export class UndoHistory {
     if (target?.blocks !== undefined && target.blocks.length > 1) {
       this.bringSelectionBack = setSelectionAside();
     }
+  }
+
+  /** The press is over. The host may select something right after it, and ask in the same task. */
+  private leaveSelection(): void {
+    this.settleSelectionAside();
+    forgetNoSelection();
   }
 
   /** After the replay: a step that selected no blocks after all leaves the browser selection as it was. */
@@ -2795,7 +2801,7 @@ export class UndoHistory {
 
       this.pushCaretAndRestore(caretEntry, this.caretUndoStack, 'after');
       this.putBackUnderReachedPast(caretEntry, this.caretUndoStack, this.undoManager.undoStack, this.moveUndoStack);
-      this.settleSelectionAside();
+      this.leaveSelection();
       this.restoreScrollIfJumped(savedScrollY);
 
       return true;
@@ -2811,12 +2817,12 @@ export class UndoHistory {
 
       this.pushCaretAndRestore(caretEntry, this.caretUndoStack, 'after');
       this.putBackUnderReachedPast(caretEntry, this.caretUndoStack, this.undoManager.undoStack, this.moveUndoStack);
-      this.settleSelectionAside();
+      this.leaveSelection();
       this.restoreScrollIfJumped(savedScrollY);
 
       return applied;
     }
-    this.settleSelectionAside();
+    this.leaveSelection();
 
     // A spent item left the history and nothing later can depend on it: try
     // the next. One that is waiting stays on top and, like a refused one,

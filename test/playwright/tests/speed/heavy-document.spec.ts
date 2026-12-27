@@ -623,8 +623,9 @@ const EACH_PART: Scenario[] = [
 
 /**
  * Whether the page differs from the last call: its blocks, what is open over
- * them, the caret, the scroll place, or a copy that Blok made. The block toolbar
- * is left out: a key that Blok ignores can hide it.
+ * them, the caret, the scroll place, or a copy that Blok made. Left out is what
+ * changes for a key that Blok ignores: the block toolbar, the focus mark and the
+ * screen reader message, which a timer clears.
  */
 const hasChanged = (page: Page): Promise<boolean> => page.evaluate(() => {
   const store = window as Window & { speedLaw?: { state: string; copies: number } };
@@ -642,7 +643,8 @@ const hasChanged = (page: Page): Promise<boolean> => page.evaluate(() => {
     [(node instanceof Element ? node : node?.parentElement)?.closest('[data-blok-id]')?.getAttribute('data-blok-id'), node?.textContent].join());
   const body = document.body.cloneNode(true) as HTMLElement;
 
-  body.querySelectorAll('[data-blok-toolbar]').forEach((toolbar) => toolbar.remove());
+  body.querySelectorAll('[data-blok-toolbar], [data-blok-announcer]').forEach((element) => element.remove());
+  body.querySelectorAll('[data-blok-focus-mark]').forEach((element) => element.removeAttribute('data-blok-focus-mark'));
   const state = [body.innerHTML, ...caret, selection?.anchorOffset, selection?.focusOffset, window.scrollY, store.speedLaw.copies].join('\n');
   const changed = state !== store.speedLaw.state;
 

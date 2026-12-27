@@ -178,6 +178,9 @@ export class TableCellBlocks {
   private _activeCellWithBlocks: CellPosition | null = null;
   private onNavigateToCell?: CellNavigationCallback;
 
+  /** Set while {@link keepingTableEnd} runs: the last block of the table, as last seen. */
+  private tableEnd: { last: { id: string; index: number } | null } | null = null;
+
   /** Set by destroy so a frame queued before it cannot repair a table that is gone. */
   private isDestroyed = false;
 
@@ -641,7 +644,59 @@ export class TableCellBlocks {
    * core never moves a table's children for it (tables are self-placing).
    */
   public indexAfterTableSubtree(): number {
-    return this.indexAfterSubtreeOf(this.tableBlockId);
+    return this.indexAfterKnownEnd() ?? this.indexAfterSubtreeOf(this.tableBlockId);
+  }
+
+  /** Remembers a block just added to the table, so {@link keepingTableEnd} can go on from it. */
+  private noteAdded(block: Pick<BlockAPI, 'id'> | undefined, index: number): void {
+    if (this.tableEnd !== null && block !== undefined) {
+      this.tableEnd.last = { id: block.id, index };
+    }
+  }
+
+  /** Adds a block at the end of the table. */
+  private addAtEnd(insert: (index: number) => BlockAPI): BlockAPI {
+    const index = this.indexAfterTableSubtree();
+    const block = insert(index);
+
+    this.noteAdded(block, index);
+
+    return block;
+  }
+
+  /**
+   * Runs `fill`, which adds blocks at the end of the table one by one. The end
+   * is then found from where it was last, not from the start of the table.
+   */
+  private keepingTableEnd<T>(fill: () => T): T {
+    const outer = this.tableEnd;
+
+    this.tableEnd = outer ?? { last: null };
+
+    try {
+      return fill();
+    } finally {
+      this.tableEnd = outer;
+    }
+  }
+
+  /** The end of the table, searched from its last known block; undefined when that block moved or left. */
+  private indexAfterKnownEnd(): number | undefined {
+    const last = this.tableEnd?.last ?? null;
+
+    if (last === null || this.api.blocks.getBlockIndex(last.id) !== last.index) {
+      return undefined;
+    }
+
+    const inside = new Set<string>();
+    const cursor: { id: string | null | undefined } = { id: last.id };
+
+    while (cursor.id != null && cursor.id !== this.tableBlockId && !inside.has(cursor.id)) {
+      inside.add(cursor.id);
+      cursor.id = this.api.blocks.getById?.(cursor.id)?.parentId;
+    }
+
+    return cursor.id === this.tableBlockId ? this.endOf(inside.add(this.tableBlockId), last.index + 1) : undefined;
   }
 
   /**
@@ -712,16 +767,19 @@ export class TableCellBlocks {
    * @param blockId - the block
    */
   public indexAfterSubtreeOf(blockId: string): number {
-    const count = this.api.blocks.getBlocksCount();
     const rootIndex = this.api.blocks.getBlockIndex(blockId);
 
-    if (rootIndex === undefined) {
-      return count;
-    }
+    return rootIndex === undefined ? this.api.blocks.getBlocksCount() : this.endOf(new Set([blockId]), rootIndex + 1);
+  }
 
+  /**
+   * The first index from `start` on that is not under a block of `inside`.
+   * @param inside - block ids; grows with the blocks found under them
+   */
+  private endOf(inside: Set<string>, start: number): number {
     // Walked, not listed: a list of every later index cost the whole document per new cell.
-    const inside = new Set<string>([blockId]);
-    const cursor = { index: rootIndex + 1 };
+    const count = this.api.blocks.getBlocksCount();
+    const cursor = { index: start };
 
     while (cursor.index < count) {
       const block = this.api.blocks.getBlockByIndex(cursor.index);
@@ -926,11 +984,16 @@ export class TableCellBlocks {
     this.isRepairingCell = true;
 
     try {
-      return this.api.blocks.insertMany(
+      const index = this.indexAfterTableSubtree();
+      const added = this.api.blocks.insertMany(
         lines.map(({ data, tunes }) => ({ type: 'paragraph', data, tunes, parent: this.tableBlockId })),
-        this.indexAfterTableSubtree(),
+        index,
         { announceEach: true }
       );
+
+      this.noteAdded(added.at(-1), index + added.length - 1);
+
+      return added;
     } finally {
       this.isRepairingCell = false;
     }
@@ -994,7 +1057,7 @@ export class TableCellBlocks {
     };
 
     this.deleteBlocks(this.getBlockIdsFromCells(targets.map(({ cell }) => cell)));
-    targets.forEach(({ container, blocks }) => blocks.forEach(line => {
+    this.keepingTableEnd(() => targets.forEach(({ container, blocks }) => blocks.forEach(line => {
       if (this.isPlainLine(line)) {
         waiting.push({ line: { ...line, data: neutralizeCopiedPageReferences(line.data) }, container });
 
@@ -1002,12 +1065,12 @@ export class TableCellBlocks {
       }
       flush();
 
-      const block = this.insertClipboardBlock(line);
+      const block = this.addAtEnd(index => this.insertClipboardBlock(line, index));
 
       container.appendChild(block.holder);
       this.api.blocks.setBlockParent(block.id, this.tableBlockId);
       this.insertClipboardChildren(block.id, line.children);
-    }));
+    })));
     flush();
     // Last: an empty line goes right after the blocks of the cell before it.
     this.fillEmptyCells(targets.filter(({ blocks }) => blocks.length === 0).map(({ cell }) => cell), { announceEach: true });
@@ -1130,7 +1193,7 @@ export class TableCellBlocks {
     this.mountedThisPass.clear();
 
     try {
-      return this.initializeCellsPass(content, kept);
+      return this.keepingTableEnd(() => this.initializeCellsPass(content, kept));
     } finally {
       this.mountedThisPass.clear();
     }
@@ -1323,7 +1386,7 @@ export class TableCellBlocks {
           } else if (seedBlocks !== undefined && seedBlocks.length > 0) {
             flush();
             seedBlocks.forEach(seed => {
-              const block = this.insertClipboardBlock(seed);
+              const block = this.addAtEnd(index => this.insertClipboardBlock(seed, index));
 
               mount(block);
               this.insertClipboardChildren(block.id, seed.children);
@@ -1331,7 +1394,7 @@ export class TableCellBlocks {
           } else {
             flush();
             inserts.forEach(insert => {
-              const block = this.insertCellContentBlock(insert);
+              const block = this.addAtEnd(index => this.insertCellContentBlock(insert, index));
 
               recordConverted(block);
               mount(block);
@@ -1398,7 +1461,7 @@ export class TableCellBlocks {
             return;
           }
 
-          const block = this.api.blocks.insert('paragraph', { text: '' }, {}, this.indexAfterTableSubtree(), false);
+          const block = this.addAtEnd(index => this.api.blocks.insert('paragraph', { text: '' }, {}, index, false));
 
           container.appendChild(block.holder);
           this.api.blocks.setBlockParent(block.id, this.tableBlockId);
@@ -1841,16 +1904,16 @@ export class TableCellBlocks {
         const copiedData = link === undefined
           ? neutralizeCopiedPageReferences(block.preservedData)
           : link.data;
-        const duplicate = this.api.blocks.insert(
+        const duplicate = this.addAtEnd(index => this.api.blocks.insert(
           link?.tool ?? block.name,
           copiedData,
           {},
-          this.indexAfterTableSubtree(),
+          index,
           false,
           false,
           undefined,
           link === undefined ? block.preservedTunes : {},
-        );
+        ));
 
         container.appendChild(duplicate.holder);
         this.api.blocks.setBlockParent(duplicate.id, this.tableBlockId);

@@ -3155,9 +3155,9 @@ export class TableCellBlocks {
 
     this.deferredEvents.length = 0;
 
-    for (const data of events) {
-      this.handleBlockMutation(data);
-    }
+    // The blocks of all events are gone by now: a signal per event would save the
+    // table each time and look up every one of them.
+    this.signalOnce(() => events.forEach(data => this.handleBlockMutation(data)));
   }
 
   /**

@@ -624,6 +624,12 @@ export class Toolbar extends Module<ToolbarNodes> {
     }
   }
 
+  /** Opens the list of blocks for a new block under the one with the caret. */
+  public insertBelowCurrent(): void {
+    this.moveAndOpen();
+    this.plusButtonHandler.handleClick();
+  }
+
   /**
    * Move Toolbar to the passed (or current) Block
    * @param block - block to move Toolbar near it

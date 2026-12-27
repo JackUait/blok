@@ -1,0 +1,24 @@
+/* ─── The bar of tools over the keyboard of a phone (mobile-bar.ts) ──────── */
+
+/* The reset of the top layer (main.css) takes the place away from a weaker selector. */
+[data-blok-mobile-bar],
+[data-blok-mobile-bar][data-blok-top-layer][popover] {
+  position: fixed;
+  /* --_blok-bar-covered is what the keyboard hides. */
+  inset: auto var(--blok-space-3) calc(var(--_blok-bar-covered, 0px) + var(--blok-space-3) + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  width: auto;
+  height: var(--blok-touch-target);
+  border-radius: var(--blok-radius-control-lg);
+  background-color: var(--blok-fill-raised);
+  box-shadow: var(--blok-shadow-outline-md);
+}
+
+[data-blok-mobile-bar] button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--blok-touch-target);
+  color: var(--blok-icon);
+}

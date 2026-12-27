@@ -276,6 +276,8 @@ export const DATA_ATTR: {
   readonly popoverSheetHead: 'data-blok-popover-sheet-head';
   /** A finger moves the sheet now */
   readonly popoverSheetPulled: 'data-blok-popover-sheet-pulled';
+  /** The bar of tools over the keyboard of a phone */
+  readonly mobileBar: 'data-blok-mobile-bar';
   /** The bar at the top of a sheet */
   readonly popoverSheetHandle: 'data-blok-popover-sheet-handle';
   /** The place of a row in its card on a sheet: first, middle, last or only */

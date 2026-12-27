@@ -27,6 +27,7 @@ import { ViewStateAPI } from '../components/modules/api/viewState';
 import { BlockSettings } from '../components/modules/toolbar/blockSettings';
 import { Toolbar } from '../components/modules/toolbar/index';
 import { InlineToolbar } from '../components/modules/toolbar/inline/index';
+import { MobileBar } from '../components/modules/toolbar/mobile-bar';
 
 /** . */
 import { BlockEvents } from '../components/modules/blockEvents';
@@ -107,6 +108,7 @@ export interface BlokModules {
   CrossBlockSelection: CrossBlockSelection,
   Find: Find,
   FrameFocus: FrameFocus,
+  MobileBar: MobileBar,
   Assistant: Assistant,
   DragManager: DragManager,
   ModificationsObserver: ModificationsObserver,

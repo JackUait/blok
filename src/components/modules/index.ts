@@ -50,6 +50,7 @@ import { Saver } from './saver';
 import { BlockSettings } from './toolbar/blockSettings';
 import { Toolbar } from './toolbar/index';
 import { InlineToolbar } from './toolbar/inline';
+import { MobileBar } from './toolbar/mobile-bar';
 import { Tools } from './tools';
 import { UI } from './ui';
 
@@ -96,6 +97,7 @@ export const Modules = {
   BlockSettings,
   Toolbar,
   InlineToolbar,
+  MobileBar,
 
   // Modules
   I18n,

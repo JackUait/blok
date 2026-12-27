@@ -463,6 +463,7 @@ export class Core {
       'ContrastManager',
       'Find',
       'FrameFocus',
+      'MobileBar',
       'AgentAPI',
       'Assistant',
       'PageReferences',

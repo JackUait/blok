@@ -48,6 +48,49 @@ class RepairingBox {
   }
 }
 
+/** A container that takes a new child and reports its own change in one turn, as a table does on paste. */
+class ReportingBox {
+  public static isReadOnlySupported = true;
+  public static saves = 0;
+  public static current: ReportingBox | null = null;
+  private readonly api: API;
+  private readonly block: BlockAPI;
+  private readonly kids: string[] = [];
+
+  constructor({ api, block }: { api: API; block: BlockAPI }) {
+    this.api = api;
+    this.block = block;
+    ReportingBox.current = this;
+  }
+
+  public render(): HTMLElement {
+    return document.createElement('div');
+  }
+
+  /** @param untracked - take the child as a repair, which syncs with other options */
+  public take(untracked: boolean): void {
+    const adopt = (): void => {
+      const child = this.api.blocks.insert('paragraph', { text: '' }, {}, this.api.blocks.getBlocksCount(), false);
+
+      this.api.blocks.setBlockParent(child.id, this.block.id);
+      this.kids.push(child.id);
+    };
+
+    if (untracked) {
+      this.api.blocks.transactWithoutCapture?.(adopt);
+    } else {
+      adopt();
+    }
+    this.block.dispatchChange();
+  }
+
+  public save(): { kids: string[] } {
+    ReportingBox.saves++;
+
+    return { kids: [...this.kids] };
+  }
+}
+
 const drain = async (): Promise<void> => {
   for (let i = 0; i < 12; i++) {
     await Promise.resolve();
@@ -93,5 +136,44 @@ describe('a parent sync caused by an untracked write', () => {
     holder.remove();
 
     expect(canUndo).toBe(false);
+  });
+});
+
+describe('a container that reports a change beside its scheduled parent sync', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ['once when both saves are the same', false, 1],
+    ['twice when the parent sync is a repair and the change is an edit', true, 2],
+  ])('is saved %s', async (_, untracked, saves) => {
+    const holder = document.createElement('div');
+
+    document.body.appendChild(holder);
+    const editor = new Blok({
+      holder,
+      tools: { paragraph: Paragraph, box: ReportingBox },
+      data: { blocks: [{ id: 'box', type: 'box', data: { kids: [] } }] },
+    }) as unknown as TestEditor;
+
+    await editor.isReady;
+    await settle();
+    ReportingBox.saves = 0;
+    ReportingBox.current?.take(untracked);
+    await drain();
+    const counted = ReportingBox.saves;
+
+    await settle();
+    editor.destroy();
+    await frame();
+    await drain();
+    holder.remove();
+
+    expect(counted).toBe(saves);
   });
 });

@@ -465,6 +465,9 @@ export class BlockManager extends Module {
    */
   private readonly trackedParentSyncs = new Set<string>();
 
+  /** Marks of saves left to a scheduled parent sync, by parent. Closing the editor waits for them. */
+  private readonly savesLeftToParentSync = new Map<string, Array<() => void>>();
+
   /** Scheduled parents changed by a derived write, with the undo step it joined. */
   private readonly joinedParentSyncs = new Map<string, JoinedStep>();
 
@@ -2767,11 +2770,32 @@ export class BlockManager extends Module {
       if (isEcho && source === 'mutation' && !ownWrite) {
         this.yjsSync.noteSuppressedMutation(block);
       } else if (!isEcho || ownWrite) {
-        void this.syncBlockDataToYjs(block, this.mutationSyncOptions(block));
+        this.syncMutation(block);
       }
     }
 
     return block;
+  }
+
+  /**
+   * Save a changed block, unless the parent sync that already waits in this
+   * turn does the very same save: a paste over a table's cells would read
+   * every cell twice.
+   * @param block - the block that changed
+   */
+  private syncMutation(block: Block): void {
+    const options = this.mutationSyncOptions(block);
+
+    if (options !== undefined || !this.parentsSyncScheduled.has(block.id) || !this.trackedParentSyncs.has(block.id)) {
+      void this.syncBlockDataToYjs(block, options);
+
+      return;
+    }
+
+    const left = this.savesLeftToParentSync.get(block.id) ?? [];
+
+    left.push(this.Blok.YjsManager.beginPendingBlockDataWrite(block.id));
+    this.savesLeftToParentSync.set(block.id, left);
   }
 
   /**
@@ -3100,14 +3124,20 @@ export class BlockManager extends Module {
           : this.syncBlockDataToYjs(parent, { untracked: true, normalize: 'all', joinStep: this.joinedParentSyncs.get(parentId) }));
       }
     }
+    const leftSaves = [...this.savesLeftToParentSync.values()].flat();
+
     this.parentsSyncScheduled.clear();
     this.trackedParentSyncs.clear();
     this.joinedParentSyncs.clear();
+    this.savesLeftToParentSync.clear();
 
     if (promises.length > 0) {
       this.pendingParentSyncPromise = Promise.all(promises).then(() => {
+        leftSaves.forEach((release) => release());
         this.pendingParentSyncPromise = null;
       });
+    } else {
+      leftSaves.forEach((release) => release());
     }
   }
 

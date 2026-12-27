@@ -416,6 +416,13 @@ const selectEveryRow = async (page: Page): Promise<void> => {
   await press(page, 'Escape', 'Escape', ...Array.from({ length: rows - 1 }, () => 'Shift+ArrowDown'));
   await expect(page.locator('[data-blok-table-cell-selected]')).toHaveCount(rows * 10);
 };
+const selectTable = async (page: Page): Promise<void> => {
+  await caretIn(page, 'r0c0');
+  await expect(async () => {
+    await press(page, 'Escape');
+    await expect(page.locator('[data-blok-id="table"][data-blok-selected="true"]')).toBeVisible({ timeout: 300 });
+  }).toPass();
+};
 const clearEveryRow = async (page: Page): Promise<void> => {
   await press(page, 'Backspace');
   await expect.poll(() => savedTexts(page)).toEqual(['']);
@@ -475,6 +482,7 @@ const EVERY_BLOCK: Scenario[] = [
     },
     act: (page) => press(page, `${MODIFIER_KEY}+Shift+z`),
   },
+  { name: 'duplicating a table', document: tableOf, before: selectTable, act: (page) => press(page, `${MODIFIER_KEY}+d`) },
   { name: 'clearing every cell of a table', document: tableOf, before: selectEveryRow, act: (page) => press(page, 'Backspace') },
   {
     name: 'undo of clearing every cell',

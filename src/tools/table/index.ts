@@ -328,6 +328,25 @@ export class Table implements BlockTool {
   }
 
   /**
+   * Fills the cells of a table this editor adds. One write for all new blocks:
+   * after each write the undo history sorts all the step's changes again.
+   */
+  private fillCellsInOneWrite(content: InitCellContent[][]): CellContent[][] | undefined {
+    const filled: { content?: CellContent[][] } = {};
+    const fill = (): void => {
+      filled.content = this.cellBlocks?.initializeCells(content);
+    };
+
+    if (this.api.blocks.transact && !this.api.blocks.isSyncingFromYjs) {
+      this.api.blocks.transact(fill, { sameStep: true });
+    } else {
+      fill();
+    }
+
+    return filled.content;
+  }
+
+  /**
    * Execute a structural operation within a Yjs transaction.
    * Combines the structural op lock (event deferral) with Yjs undo grouping.
    * Used for interactive operations that should be a single undo entry.
@@ -1067,7 +1086,7 @@ export class Table implements BlockTool {
     this.initialContent = null;
 
     const ghostIds = this.runTransactedStructuralOp(() => {
-      const initializedContent = this.cellBlocks?.initializeCells(this.withModelBlocks(content)) ?? content;
+      const initializedContent = this.fillCellsInOneWrite(this.withModelBlocks(content)) ?? content;
 
       // When a new table is created with empty content, the DOM grid already has
       // the correct dimensions but the model has zero rows. Pre-populate the

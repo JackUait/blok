@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Doc as YDoc } from 'yjs';
+import type { Transaction } from 'yjs';
 
 import Blok from '../../../../src/blok';
 import { Header } from '../../../../src/tools/header';
@@ -106,6 +108,23 @@ describe('filling the cells of a new table', () => {
     };
 
     expect(await looksFor(24)).toBeLessThanOrEqual(await looksFor(6) + 1);
+  });
+
+  it('writes the document as often for 48 cells as for 12', async () => {
+    const writesFor = async (rows: number): Promise<number> => {
+      const instance = await boot(rows);
+      const emit = vi.spyOn(YDoc.prototype, 'emit');
+
+      await duplicateTable(instance, rows);
+      const writes = (emit.mock.calls as unknown as [string, [Transaction]][])
+        .filter(([name, [transaction]]) => name === 'afterTransaction' && transaction.changed.size > 0).length;
+
+      emit.mockRestore();
+
+      return writes;
+    };
+
+    expect(await writesFor(24)).toBeLessThanOrEqual(await writesFor(6));
   });
 
   it('keeps the copies in grid order and is one step to undo and redo', async () => {

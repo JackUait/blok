@@ -376,7 +376,11 @@ describe('Table lifecycle rebuild', () => {
   describe('rendered() undo grouping', () => {
      
     it('wraps cell population in a Yjs transaction via api.blocks.transact', () => {
-      const transactFn = vi.fn((fn: () => void) => fn());
+      const steps: Array<{ sameStep?: true } | undefined> = [];
+      const transactFn = vi.fn((fn: () => void, options?: { sameStep?: true }) => {
+        steps.push(options);
+        fn();
+      });
 
       const options = createTableOptions(
         {},
@@ -390,7 +394,9 @@ describe('Table lifecycle rebuild', () => {
       table.rendered();
 
       // rendered() should use runTransactedStructuralOp, which calls api.blocks.transact
-      expect(transactFn).toHaveBeenCalledTimes(1);
+      expect(steps[0]).toBeUndefined();
+      // Any further call stays inside that one undo step.
+      expect(steps.slice(1).every(options => options?.sameStep === true)).toBe(true);
     });
 
     it('still initializes cells correctly when transact is available', () => {

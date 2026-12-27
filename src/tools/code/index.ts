@@ -53,6 +53,7 @@ import {
 import type { CodeViewMode } from './constants';
 import { renderLatex } from '../../shared/katex';
 import { renderMermaid } from './mermaid-loader';
+import { pageTheme, watchPageTheme } from './page-theme';
 import { tokenizePrism, isHighlightable } from './prism-loader';
 import { LineGroups } from './line-groups';
 import { applyPrismHighlight } from './prism-applier';
@@ -62,7 +63,6 @@ import {
   loadLanguageLogos,
   loadedLanguageLogos,
   repaintBadges,
-  resolvePickerTheme,
 } from './language-picker';
 import { detectLanguage } from './language-detector';
 import { renderCodePreview } from './preview';
@@ -105,6 +105,7 @@ export class CodeTool implements BlockTool {
   private _caretBeforePicker = -1;
   private _viewMode: CodeViewMode = 'preview';
   private _previewContainer: HTMLElement | null = null;
+  private _stopThemeWatch: (() => void) | null = null;
   private _highlightRafId: number | null = null;
   private _detectedLanguage: string | null = null;
   private _detectionTimeoutId: ReturnType<typeof setTimeout> | null = null;
@@ -452,6 +453,15 @@ export class CodeTool implements BlockTool {
 
     const code = this._dom?.codeElement.textContent ?? this._data.code;
     const language = this._data.language;
+
+    // A diagram's colors are baked into its svg; a formula takes the text's ink.
+    if (language === 'mermaid') {
+      this._stopThemeWatch ??= watchPageTheme(() => {
+        if (this._data.language === 'mermaid') {
+          void this.renderPreview();
+        }
+      });
+    }
     const rendered = language === 'mermaid'
       ? await renderMermaid(code)
       : await renderLatex(code);
@@ -875,7 +885,7 @@ export class CodeTool implements BlockTool {
 
   private buildLanguagePickerItems(): PopoverItemParams[] {
     return buildPickerItems({
-      theme: resolvePickerTheme(),
+      theme: pageTheme(),
       logos: loadedLanguageLogos(),
       selectedId: this._data.language,
       detectedId: this._detectedLanguage,
@@ -918,7 +928,7 @@ export class CodeTool implements BlockTool {
     if (loadedLanguageLogos() === null) {
       // First open: rows show mono marks, then swap to logos in place.
       void loadLanguageLogos()
-        .then((logos) => repaintBadges(picker.getElement(), { theme: resolvePickerTheme(), logos }))
+        .then((logos) => repaintBadges(picker.getElement(), { theme: pageTheme(), logos }))
         .catch(() => { /* logos unavailable: the monograms stay */ });
     }
 
@@ -1373,6 +1383,8 @@ export class CodeTool implements BlockTool {
   public removed(): void {
     document.removeEventListener('selectionchange', this.onSelectionChange);
     this._resizeObserver?.disconnect();
+    this._stopThemeWatch?.();
+    this._stopThemeWatch = null;
 
     if (this._geometryRafId !== null) {
       cancelAnimationFrame(this._geometryRafId);

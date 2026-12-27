@@ -73,8 +73,11 @@ const askedBy = (event: unknown): string[] => {
     `${frame.functionName || 'anonymous'} ${frame.url.split('/').at(-1)}:${frame.lineNumber}:${frame.columnNumber}`);
 };
 
+/** Not a file of the page: Playwright's own trace reads every scroll place, and has no url. */
+const isOfPage = (calls: string[]): boolean => calls.length > 0 && !/^\S+ :/.test(calls[0]);
+
 /**
- * Each time a script makes Chrome style at least `atLeast` elements at once
+ * Each time the page's scripts make Chrome style at least `atLeast` elements at once
  * while `action` runs, by reading a size, a place or the selection after a
  * change: the element count and the calls that asked, inner first.
  */
@@ -82,7 +85,7 @@ export const forcedStyles = async (page: Page, atLeast: number, action: () => Pr
   const events = await traceOf(page, 'devtools.timeline,disabled-by-default-devtools.timeline.stack', action);
 
   return events
-    .filter((event) => askedBy(event).length > 0 && styledIn(event) >= atLeast)
+    .filter((event) => isOfPage(askedBy(event)) && styledIn(event) >= atLeast)
     .map((event) => `${styledIn(event)} elements: ${askedBy(event).slice(0, 6).join(' < ')}`);
 };
 

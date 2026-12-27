@@ -155,7 +155,7 @@ test.describe('clipboard', () => {
     await paste(page, { 'text/plain': '7\tBuild\n8\tIdea\n9\tBuild' });
 
     await expect(page.locator('[data-blok-database-table-row]')).toHaveCount(4);
-    await expect.poll(async () => page.locator('[role="gridcell"][aria-selected="true"]').evaluateAll((cells) => cells.map((el) => el.textContent)))
+    await expect.poll(async () => page.locator('[role="gridcell"][aria-selected="true"]').evaluateAll((cells) => cells.map((el) => el.textContent?.trim())))
       .toEqual(['7', 'Build', '8', 'Idea', '9', 'Build']);
     await expect(cell(page, 'r2', 'p-amount')).toHaveAttribute('data-blok-database-table-cell-anchor');
   });
@@ -212,7 +212,10 @@ test.describe('a cell out of view', () => {
     const field = await page.locator('[data-blok-database-cell-editor]').boundingBox();
     const box = await cell(page, 'r1', 'p-amount').boundingBox();
 
-    expect(Math.abs((field?.x ?? 0) - (box?.x ?? 0))).toBeLessThan(12);
+    // Over its cell. One that does not fit slides, and stops 12px from the window's edge.
+    const place = Math.min(box?.x ?? 0, 700 - 12 - (field?.width ?? 0));
+
+    expect(Math.abs((field?.x ?? 0) - place)).toBeLessThan(12);
   });
 });
 

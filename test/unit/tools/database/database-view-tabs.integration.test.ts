@@ -222,7 +222,6 @@ describe('view tabs (feel/findings-toolbar)', () => {
       nameField().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
       await quiet();
 
-      // jsdom has no widths, so the bar is folded to the current view's pill.
       expect(own('[data-blok-database-tab-bar]').contains(document.activeElement)).toBe(true);
       expect(document.activeElement?.textContent).toContain('List');
     });

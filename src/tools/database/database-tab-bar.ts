@@ -1272,7 +1272,11 @@ export class DatabaseTabBar {
     if (view === undefined || label === null) return false;
     view.name = name;
     label.textContent = name;
-    this.refold();
+    // The bar keeps its size, so only observing it again folds the new widths, before the next paint.
+    if (this.element !== null) {
+      this.resizeObserver?.unobserve(this.element);
+      this.resizeObserver?.observe(this.element);
+    }
 
     return true;
   }

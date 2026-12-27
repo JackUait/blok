@@ -255,6 +255,8 @@ func (p *Pool) take(ctx context.Context) (*Runtime, error) {
 	case <-p.free:
 	case <-ctx.Done():
 		return nil, ctx.Err()
+	case <-NotNeeded(ctx):
+		return nil, ErrNotNeeded
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()

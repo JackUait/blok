@@ -243,16 +243,20 @@ func (l *liveSession) exportLocked(ctx context.Context) (*heldDocument, map[stri
 	return l.room.held, revision, nil
 }
 
-func (l *liveSession) prepare() {
+func (l *liveSession) prepare(done func()) {
 	go func() {
 		l.room.mu.Lock()
 		defer l.room.mu.Unlock()
-		if l.room.end != nil {
+		if l.room.end != nil || l.room.destroyed {
+			done()
 			return
 		}
-		if held, _, err := l.exportLocked(context.Background()); err == nil {
-			l.server.bundle.prepare(l.server.stopped, held, l.server.mcpFlags("live", l.write))
+		held, _, err := l.exportLocked(context.Background())
+		if err != nil {
+			done()
+			return
 		}
+		l.server.bundle.prepare(l.server.stopped, l.room.gone.closed, held, l.server.mcpFlags("live", l.write), done)
 	}()
 }
 

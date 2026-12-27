@@ -398,8 +398,8 @@ func (s *Server) openFound(ctx context.Context, step *callStep, documentID strin
 		return nil, err
 	}
 	// After the answer: with one engine it would wait for this.
-	if opened, ok := sess.(interface{ prepare() }); ok {
-		opened.prepare()
+	if signal.Err() == nil {
+		s.readAhead(who.principal, sess)
 	}
 	return &outcome{answer: answer}, nil
 }

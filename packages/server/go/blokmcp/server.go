@@ -64,6 +64,7 @@ type Server struct {
 	localFiles *localReader
 	// heldKeys names the kept documents of handles in shared.
 	heldKeys heldKeys
+	reads    readsAhead
 }
 
 // New builds a Server. When Options.Runtime (or Options.Rooms) is set, the

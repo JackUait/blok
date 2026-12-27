@@ -613,7 +613,7 @@ test.describe('a heavy document stays fast', () => {
 
   for (const scenario of LEAVES_SELECTED) {
     test(`${scenario.name} makes the browser style the page only for the paint`, async ({ page }) => {
-      await mount(page, (scenario.document ?? documentOf)(LONG));
+      await open(page, (scenario.document ?? documentOf)(LONG));
       await scenario.before(page);
       await settle(page);
 

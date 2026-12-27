@@ -64,6 +64,7 @@ func (e *Executor) attach(rooms *Rooms) {
 	e.rooms = rooms
 	e.history = newRoomHistory(time.Now)
 	rooms.manager.OnDocumentReplaced(e.history.forget)
+	rooms.manager.OnDocumentReplaced(e.kept.forget)
 }
 
 // roomCommon is C#'s RoomCommon: room calls also read the version history
@@ -272,10 +273,7 @@ func (e *Executor) ExecuteInRoom(ctx context.Context, docID, batchJSON string, a
 		if err != nil {
 			return nil, err
 		}
-		if err := input.Set("document", document); err != nil {
-			return nil, fromJSON(err)
-		}
-		output, err := e.agentExecute(ctx, input)
+		output, after, err := e.executeKept(ctx, docID, input, document)
 		if err != nil {
 			return nil, err
 		}
@@ -310,10 +308,6 @@ func (e *Executor) ExecuteInRoom(ctx context.Context, docID, batchJSON string, a
 		// A read answers for the document it read, however the room moved on.
 		if len(edits.Items) == 0 {
 			return nil, errNoRoomWrite
-		}
-		after, err := field(output, "document")
-		if err != nil {
-			return nil, err
 		}
 		if after == nil || after.Kind != jsjson.KindObject {
 			return nil, noAnswer("document")

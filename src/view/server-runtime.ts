@@ -953,6 +953,11 @@ interface LeftOver { document: string; history?: string }
 
 const UNCHANGED: LeftOver = { document: '"unchanged":true' };
 
+/** A call on a live room, from an MCP server or from a host's own executor. */
+const isRoomCall = (input: Record<string, unknown>): boolean => (isRecord(input.mcp)
+  ? input.mcp.mode === 'live'
+  : input.runtime === 'csharp-live');
+
 /**
  * A host that names no states gets the whole document and its steps. A host that does gets them once,
  * since loading can repair what it sent; after that it gets only what changed, and its steps by name.
@@ -975,8 +980,8 @@ const leftOver = (
     size: Math.max(state.size, document.outputText().length),
   };
 
-  // A live room holds the steps itself, and compares the document with its own.
-  if (isRecord(input.mcp) && input.mcp.mode === 'live') {
+  // A room holds the steps itself, and compares the document with its own.
+  if (isRoomCall(input)) {
     if (document === state.document) {
       return UNCHANGED;
     }

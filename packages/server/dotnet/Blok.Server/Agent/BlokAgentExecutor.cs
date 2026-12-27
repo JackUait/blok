@@ -12,6 +12,7 @@ internal sealed class BlokAgentExecutor(IBlokRuntime runtime) : IBlokAgentExecut
   private readonly CollabRoomManager? rooms;
   private readonly ICollabDocConverter? converter;
   private readonly RoomAgentHistory roomHistory = new(TimeProvider.System);
+  private readonly KeptRoomDocuments keptDocuments = new(runtime);
 
   internal RoomAgentHistory RoomHistory => roomHistory;
 
@@ -35,6 +36,7 @@ internal sealed class BlokAgentExecutor(IBlokRuntime runtime) : IBlokAgentExecut
     if (rooms is not null)
     {
       rooms.DocumentReplaced += roomHistory.Forget;
+      rooms.DocumentReplaced += keptDocuments.Forget;
     }
   }
 
@@ -517,10 +519,8 @@ internal sealed class BlokAgentExecutor(IBlokRuntime runtime) : IBlokAgentExecut
       {
         before = await converter.ExportAsync(doc, token) as JsonObject;
         beforeMaps = YDocConverter.ReadPageMaps(doc);
-        input["document"] = before?.DeepClone();
 
-        var output = JsonNode.Parse(await runtime.InvokeAsync("agentExecute", input.ToJsonString(), cancellationToken: token)) as JsonObject
-            ?? throw new InvalidOperationException("The Blok runtime returned no agent execution.");
+        var (output, after) = await keptDocuments.ExecuteAsync(docId, input, before, token);
 
         // The person must answer first; the batch applied nothing.
         if (output["ask"] is JsonObject question)
@@ -545,7 +545,7 @@ internal sealed class BlokAgentExecutor(IBlokRuntime runtime) : IBlokAgentExecut
 
         var ops = RoomEditTranslator.Translate(
             output["edits"] as JsonArray ?? throw new InvalidOperationException("The Blok runtime returned no edits."),
-            output["document"] as JsonObject ?? throw new InvalidOperationException("The Blok runtime returned no document."),
+            after ?? throw new InvalidOperationException("The Blok runtime returned no document."),
             result);
 
         // A journal room answers zero ops with its head and writes nothing; a plain room would persist.

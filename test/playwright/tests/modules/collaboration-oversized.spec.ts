@@ -4,6 +4,7 @@ import type Blok from '../../../../types';
 import type { OutputData } from '../../../../types';
 import type { CollaborationStatusChangedPayload } from '../../../../types/events/editor-events';
 import { TEST_PAGE_URL } from '../helpers/ensure-build';
+import { historyKeys } from '../helpers/history-keys';
 import { openSyncRoom, type SyncRoom } from '../helpers/sync-room';
 
 declare global {
@@ -66,6 +67,8 @@ const isLocked = (page: Page): Promise<boolean | undefined> => page.evaluate(() 
 const undoOverTheLimit = async (page: Page, other: Page, room: SyncRoom, offline: boolean): Promise<void> => {
   page.on('dialog', (dialog) => void dialog.accept());
   await join(page, room, offline);
+  const { undo } = await historyKeys(page);
+  const selectAll = undo.replace('z', 'a');
 
   for (const index of Array.from({ length: LINES }, (_, at) => at)) {
     await page.evaluate((line) => window.blokInstance?.blocks.insert('paragraph', { text: line }), text(index));
@@ -77,7 +80,7 @@ const undoOverTheLimit = async (page: Page, other: Page, room: SyncRoom, offline
   await lines(page).first().click();
   // The first presses take the text and then the block; a later one takes the page.
   await expect(async () => {
-    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.press(selectAll);
     expect(await page.getByTestId('editor').locator('[data-blok-id][data-blok-selected="true"]').count()).toBeGreaterThanOrEqual(LINES);
   }).toPass();
   await page.keyboard.press('Backspace');
@@ -85,7 +88,7 @@ const undoOverTheLimit = async (page: Page, other: Page, room: SyncRoom, offline
   await page.evaluate(() => {
     window.saved = undefined;
   });
-  await page.keyboard.press('ControlOrMeta+z');
+  await page.keyboard.press(undo);
   await expect(lines(page)).toHaveCount(LINES);
   await expect.poll(() => lastSave(page)).toMatchObject({ state: 'pending',
     cause: 'oversized-update',

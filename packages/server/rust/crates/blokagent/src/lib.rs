@@ -14,6 +14,7 @@
 mod cancel;
 mod errors;
 mod executor;
+mod kept_documents;
 mod pageaction;
 mod pagecreate;
 mod room;
@@ -52,6 +53,8 @@ mod formula_limits_test;
 mod history_hooks_test;
 #[cfg(test)]
 mod host_fixture_test;
+#[cfg(test)]
+mod kept_documents_test;
 #[cfg(test)]
 mod normalize_test;
 #[cfg(test)]

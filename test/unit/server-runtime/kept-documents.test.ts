@@ -106,6 +106,21 @@ describe('a document the engine keeps', () => {
     expect(again).not.toHaveProperty('historySteps');
   });
 
+  it('keeps no steps for a host that runs a batch in its own room', async () => {
+    const room = { mcp: undefined, runtime: 'csharp-live' };
+    const written = await call('agentExecute', { ...room, documentKey: 'h0', nextDocumentKey: 'h1', document, batch: insert('two ') });
+    const next = { ...room, documentKey: 'h1', nextDocumentKey: 'h2' };
+    const read = await call('agentExecute', { ...next, batch: { commands: [{ name: 'doc.read', args: {} }] } });
+    const undone = await call('agentExecute', { ...next, batch: history('history.undo') });
+    const again = await call('agentExecute', { ...next, batch: insert('three ') });
+    const whole = await call('agentExecute', { ...room, document: written.document, batch: insert('three ') });
+
+    expect(written).not.toHaveProperty('history');
+    expect(read).toMatchObject({ unchanged: true, result: { ok: true } });
+    expect(undone).toMatchObject({ result: { ok: false, error: { code: 'NOTHING_TO_UNDO' } } });
+    expect(again).toEqual(whole);
+  });
+
   it('refuses undo past a write to another document', async () => {
     await call('agentExecute', { documentKey: 'o0', nextDocumentKey: 'o1', document, history: {}, batch: insert('two ') });
     const undone = await call('agentExecute', { documentKey: 'o2', documentFrom: 'o1', nextDocumentKey: 'o3', batch: history('history.undo') });

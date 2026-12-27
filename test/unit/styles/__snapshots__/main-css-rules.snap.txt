@@ -730,6 +730,10 @@
   content: '';
 }
 
+[@media (max-width: 650px)] [data-blok-element-content] [contenteditable='true']:is(:empty, [data-empty='true'], [data-blok-empty='true']) {
+  overflow-x: clip;
+}
+
 .blok-darkroom-veil, .blok-darkroom {
   --blok-darkroom-stroke: 3px;
   --blok-darkroom-bar-pad: 14px 16px;

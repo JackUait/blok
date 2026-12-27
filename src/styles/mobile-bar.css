@@ -141,3 +141,10 @@
     content: '';
   }
 }
+
+/* The hint of an empty line is drawn past its box, so that the caret stands before it (placeholder.ts). On a phone it would make the page wider. */
+@media (max-width: 650px) {
+  [data-blok-element-content] [contenteditable='true']:is(:empty, [data-empty='true'], [data-blok-empty='true']) {
+    overflow-x: clip;
+  }
+}

@@ -22697,3 +22697,130 @@ button[data-blok-database-feed-reaction]:hover,
 [data-blok-database-gallery][data-blok-database-dragging] [data-blok-database-gallery-card] * {
   cursor: default;
 }
+
+/* ─── The views on a phone ───
+   Table: rows of 45. Cards: larger names and values. List: the name, its values under it. */
+@media (max-width: 650px) {
+  [data-blok-database-table-grid],
+  [data-blok-database-table-row-ghost] {
+    font-size: var(--blok-phone-table-text);
+    line-height: var(--blok-phone-table-line);
+  }
+
+  [data-blok-database-table-column-name] {
+    font-size: var(--blok-phone-view-text);
+  }
+
+  [data-blok-database-table-cell] {
+    min-height: var(--blok-phone-table-row);
+    padding-block: calc((var(--blok-phone-table-row) - 1px - var(--blok-phone-table-line)) / 2);
+  }
+
+  [data-blok-database-table-cell] > [data-blok-database-cell] {
+    min-height: var(--blok-phone-table-line);
+  }
+
+  [data-blok-database-table-cell]:is([data-type="select"], [data-type="multiSelect"], [data-type="status"], [data-type="person"], [data-type="files"], [data-type="button"], [data-type="checkbox"]) {
+    padding-block: calc((var(--blok-phone-table-row) - 1px - var(--blok-phone-table-chip)) / 2);
+  }
+
+  [data-blok-database-table-cell]:is([data-type="select"], [data-type="multiSelect"], [data-type="status"], [data-type="person"], [data-type="files"], [data-type="button"], [data-type="checkbox"]) > [data-blok-database-cell] {
+    min-height: var(--blok-phone-table-chip);
+  }
+
+  [data-blok-database-table-cell] [data-blok-database-option-pill] {
+    height: var(--blok-phone-table-chip);
+    font-size: inherit;
+    line-height: var(--blok-phone-table-chip);
+  }
+
+  /* The 22 box of the icon, centred on a line of 20. */
+  [data-blok-database-table-cell] > :is([data-blok-database-page-icon], [data-blok-database-page-icon-placeholder]) {
+    margin-block: -1px;
+  }
+
+  /* Over a cell: as high as it, with the ring on its lines. */
+  [data-blok-popover-custom-class~='blok-database-table-cell-editor'] [data-blok-database-cell-input] {
+    min-height: calc(var(--blok-phone-table-row) + 1px);
+    padding-block: calc((var(--blok-phone-table-row) + 1px - var(--blok-phone-table-line)) / 2);
+    font-size: var(--blok-phone-table-text);
+    line-height: var(--blok-phone-table-line);
+  }
+
+  [data-blok-database-card-title] {
+    font-size: var(--blok-phone-card-name);
+    line-height: var(--blok-phone-card-line);
+  }
+
+  [data-blok-database-card] {
+    margin-bottom: var(--blok-space-2-5);
+  }
+
+  [data-blok-database-card-property] {
+    min-block-size: var(--blok-phone-card-value);
+    font-size: var(--blok-phone-card-text);
+    line-height: 1.5;
+  }
+
+  :is([data-blok-database-card-property], [data-blok-database-gallery-property]) [data-blok-database-option-pill] {
+    height: 1lh;
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  [data-blok-database-add-card] {
+    min-height: var(--blok-phone-card-new);
+    padding-inline: var(--blok-space-2-5);
+    font-size: var(--blok-phone-card-name);
+  }
+
+  [data-blok-database-gallery-title] {
+    font-size: var(--blok-phone-card-name);
+    line-height: var(--blok-phone-card-line);
+  }
+
+  [data-blok-database-gallery-card] > :is([data-blok-database-page-icon], [data-blok-database-page-icon-placeholder]) {
+    margin-block-end: calc(-1 * var(--blok-phone-card-line) - var(--blok-space-2));
+  }
+
+  [data-blok-database-gallery-properties] {
+    font-size: var(--blok-phone-card-text);
+    line-height: 1.5;
+  }
+
+  [data-blok-database-gallery-property] {
+    min-block-size: var(--blok-phone-card-value);
+  }
+
+  [data-blok-database-list-row] {
+    flex-wrap: wrap;
+    row-gap: var(--blok-space-1);
+    height: auto;
+    padding-block: var(--blok-space-2);
+  }
+
+  [data-blok-database-list-row]:has(> [data-blok-database-list-row-properties]:empty) {
+    padding-block: var(--blok-space-1-5);
+  }
+
+  [data-blok-database-list-row-properties]:empty,
+  [data-blok-database-list-row-gutter] {
+    display: none;
+  }
+
+  /* The name keeps its line: the icon box and its gaps are 32 with the start padding. */
+  [data-blok-database-list-row-main] {
+    flex-basis: calc(100% - 2 * var(--blok-space-4));
+  }
+
+  [data-blok-database-list-row-title] {
+    font-size: var(--blok-phone-list-name);
+    line-height: 1.5;
+  }
+
+  /* 8 less than the name's start: a value pads itself by 8. */
+  [data-blok-database-list-row-properties] {
+    flex: 0 0 100%;
+    padding-inline-start: calc(var(--blok-space-5) - var(--blok-space-0-25));
+  }
+}

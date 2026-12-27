@@ -23,6 +23,16 @@
   --blok-phone-view-button: 36px; /* the button of the open view, over a database */
   --blok-phone-view-text: 15px; /* its name */
   --blok-phone-view-tool: 32px; /* a button beside it: search, filter, settings, new */
+  --blok-phone-table-row: 45px; /* a row of a table view with one line, its rule inside */
+  --blok-phone-table-text: 16px; /* its text */
+  --blok-phone-table-line: 20px; /* a line of that text */
+  --blok-phone-table-chip: 24px; /* an option in it */
+  --blok-phone-card-name: 17px; /* the name on a card of a board or gallery */
+  --blok-phone-card-line: 25.5px; /* a line of that name */
+  --blok-phone-card-text: 14px; /* a value on a card, and under a name in a list */
+  --blok-phone-card-value: 30px; /* the row of such a value */
+  --blok-phone-card-new: 52px; /* the button that adds a card */
+  --blok-phone-list-name: 16px; /* the name in a list view */
   --blok-phone-link-row: 2rem; /* a result in the link card, at least */
   --blok-phone-link-icon: 1.5rem; /* the icon box of a typed address in the link card */
   --blok-phone-link-label: 32px; /* a section label in the link card */

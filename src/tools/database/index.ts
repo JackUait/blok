@@ -2646,7 +2646,10 @@ export class DatabaseTool implements BlockTool {
     viewBar.append(this.tabBar.render(), this.controls.toolbar);
     wrapper.append(viewBar, this.controls.filterBar);
     this.syncTitleRowAddBtn();
-    this.stopPhoneWatch ??= watchMobileScreen(() => this.rebuildTabBar());
+    this.stopPhoneWatch ??= watchMobileScreen(() => {
+      this.rebuildTabBar();
+      this.rerenderView({ keepDrawer: true });
+    });
     this.unregisterGroupToggle ??= registerGroupToggle({
       // A locked database cannot save its folds, so it must not vote in the toggle.
       hasGroups: () => !this.structureLocked() && this.activeGroupKeys().length > 0,

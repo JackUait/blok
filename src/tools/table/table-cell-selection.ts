@@ -562,6 +562,11 @@ export class TableCellSelection {
     document.addEventListener('cut', this.boundCutHandler);
   }
 
+  /** The cell menu is open or a range is being dragged. */
+  public get isInUse(): boolean {
+    return this.pillPopover !== null || this.anchorCell !== null;
+  }
+
   public destroy(): void {
     this.destroyPillPopover();
     this.disconnectResizeObserver();

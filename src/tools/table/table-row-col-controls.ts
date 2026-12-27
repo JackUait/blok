@@ -466,6 +466,11 @@ export class TableRowColControls {
     return this.popoverState.popover !== null;
   }
 
+  /** A menu is open or a grip is held. */
+  public get isInUse(): boolean {
+    return this.isGripInteractionLocked() || this.drag.isTracking;
+  }
+
   public destroy(): void {
     this.destroyPopover();
     this.unlockGrip();

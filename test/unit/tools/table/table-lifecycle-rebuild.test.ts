@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Table } from '../../../../src/tools/table';
-import type { TableData, TableConfig } from '../../../../src/tools/table/types';
+import type { CellContent, TableData, TableConfig } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions, HTMLPasteEvent } from '../../../../types';
 import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
@@ -812,6 +812,102 @@ describe('Table lifecycle rebuild', () => {
 
       // 1 row × 2 cols = 2 cells
       expect(cellBlockContainers).toBe(2);
+    });
+  });
+
+  describe('setData() replaying a change of cell colors and placement', () => {
+    const cell = (id: string, look: Partial<CellContent> = {}): CellContent => ({ blocks: [id], id: `c-${id}`, rowId: 'row', ...look });
+    const contentOf = (table: Table): TableData['content'] =>
+      table.save(container.firstElementChild as HTMLElement).content;
+
+    /** A filled table of two cells, inside an undo's sync window. */
+    const openTable = (): { table: Table; blocks: Map<string, { holder: HTMLElement }>; part: (selector: string) => Element | null } => {
+      const blocks = new Map(['a', 'b'].map((id, index) => {
+        const holder = document.createElement('div');
+
+        holder.setAttribute('data-blok-id', id);
+
+        return [id, { id, index, name: 'paragraph', holder, parentId: 'table-lifecycle-test', preservedData: { text: id } }] as const;
+      }));
+      const options = createTableOptions({ content: [[cell('a'), cell('b')]] }, {}, {
+        blocks: {
+          isSyncingFromYjs: false,
+          getById: (id: string) => blocks.get(id),
+          getBlockIndex: (id: string) => blocks.get(id)?.index,
+          getBlockByIndex: (index: number) => [...blocks.values()][index],
+        },
+      });
+      const table = new Table(options);
+
+      container.appendChild(table.render());
+      table.rendered();
+      Object.assign(options.api.blocks, { isSyncingFromYjs: true });
+
+      return { table, blocks, part: selector => container.querySelector(selector) };
+    };
+
+    it('draws only the cells that differ', () => {
+      const { table, part } = openTable();
+      const grip = part('[data-blok-table-grip]');
+
+      table.setData({ withHeadings: false, withHeadingColumn: false, content: [[cell('a'), cell('b', { color: 'red', placement: 'middle-center' })]] });
+
+      const [first, second] = Array.from(container.querySelectorAll<HTMLElement>('[data-blok-table-cell]'));
+
+      expect(second.style.backgroundColor).toBe('red');
+      expect(second.querySelector('[data-blok-table-cell-blocks]')?.getAttribute('data-blok-cell-placement')).toBe('middle-center');
+      expect(first.style.backgroundColor).toBe('');
+      expect(contentOf(table)[0][1]).toMatchObject({ blocks: ['b'], color: 'red', placement: 'middle-center' });
+      expect(part('[data-blok-table-grip]')).toBe(grip);
+
+      table.setData({ withHeadings: false, withHeadingColumn: false, content: [[cell('a'), cell('b')]] });
+
+      expect(second.style.backgroundColor).toBe('');
+      expect(second.querySelector('[data-blok-table-cell-blocks]')?.hasAttribute('data-blok-cell-placement')).toBe(false);
+      expect(contentOf(table)[0][1]).not.toHaveProperty('color');
+    });
+
+    it('still draws everything else that changed along with a color', () => {
+      const { table, blocks } = openTable();
+
+      table.setData({ withHeadings: true, withHeadingColumn: false, content: [[cell('b', { color: 'red' }), cell('a')]] });
+
+      const [first, second] = Array.from(container.querySelectorAll<HTMLElement>('[data-blok-table-cell]'));
+
+      expect(first.style.backgroundColor).toBe('red');
+      expect(first.contains(blocks.get('b')?.holder ?? null)).toBe(true);
+      expect(second.contains(blocks.get('a')?.holder ?? null)).toBe(true);
+      expect(table.save(container.firstElementChild as HTMLElement).withHeadings).toBe(true);
+    });
+
+    it('brings back a block that the cell lost', () => {
+      const { table, blocks } = openTable();
+      const holder = blocks.get('b')?.holder;
+
+      holder?.remove();
+      table.setData({ withHeadings: false, withHeadingColumn: false, content: [[cell('a'), cell('b', { color: 'red' })]] });
+
+      const second = container.querySelectorAll<HTMLElement>('[data-blok-table-cell]')[1];
+
+      expect(second.contains(holder ?? null)).toBe(true);
+      expect(second.style.backgroundColor).toBe('red');
+    });
+
+    it('hides a "+" button that shows', () => {
+      const { table, part } = openTable();
+      const addRow = (): HTMLElement | null => part('[data-blok-table-add-row]') as HTMLElement | null;
+
+      const grid = part('table') as HTMLElement;
+
+      [grid, grid.parentElement as HTMLElement].forEach((element) => {
+        vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 100));
+      });
+      grid.dispatchEvent(new MouseEvent('mousemove', { clientX: 50, clientY: 100, bubbles: true }));
+      expect(addRow()?.style.opacity).toBe('1');
+
+      table.setData({ withHeadings: false, withHeadingColumn: false, content: [[cell('a'), cell('b', { color: 'red' })]] });
+
+      expect(addRow()?.style.opacity).toBe('0');
     });
   });
 });

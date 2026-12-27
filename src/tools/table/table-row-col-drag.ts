@@ -205,6 +205,11 @@ export class TableRowColDrag {
     });
   }
 
+  /** A grip is pressed or dragged. */
+  public get isTracking(): boolean {
+    return this.resolveTracking !== null;
+  }
+
   public cleanup(): void {
     document.removeEventListener('selectstart', this.preventSelect);
     setGridBusy(this.grid, false);

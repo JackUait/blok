@@ -236,6 +236,15 @@ export class TableSubsystems {
     this.watchEmojiLines(gridEl);
   }
 
+  /**
+   * Whether a rebuild would close or cancel something: an open menu, a drag,
+   * a "+" button or a hint on screen.
+   */
+  public get isInUse(): boolean {
+    return [this.resize, this.addControls, this.cornerDrag, this.rowColControls, this.cellSelection]
+      .some(part => part?.isInUse === true);
+  }
+
   private watchEmojiLines(gridEl: HTMLElement): void {
     this.emojiLines?.destroy();
     this.emojiLines = new TableEmojiLines(gridEl);

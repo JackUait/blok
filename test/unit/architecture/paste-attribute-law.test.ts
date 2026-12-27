@@ -246,7 +246,7 @@ const EXPECTED_DYNAMIC_READS: ExpectedDynamicReads[] = [
   },
   {
     file: 'src/tools/table/table-operations.ts',
-    count: 9,
+    count: 10,
     pastedAttrs: ['colspan', 'rowspan'],
     reason:
       'getCellPosition reads CELL_COL_ATTR from the rendered grid (own DOM), ' +
@@ -255,7 +255,8 @@ const EXPECTED_DYNAMIC_READS: ExpectedDynamicReads[] = [
       'applyHeaderCellRoles reads HEADING_COL_ATTR/HEADING_ROW_ATTR to derive ' +
       'columnheader/rowheader roles, and updateHeadingColumnStyles finds each ' +
       'row\'s logical column-0 cell by CELL_COL_ATTR; setOrRemove looks before it ' +
-      'writes, and findCellsToKeep finds a cell\'s CELL_BLOCKS_ATTR box — all stamped by the tool ' +
+      'writes, and findCellsToKeep finds a cell\'s CELL_BLOCKS_ATTR box; showsEveryBlock reads the id of each ' +
+      'block holder in a cell — all stamped by the tool ' +
       'on its own rendered grid, never read off pasted DOM',
   },
   {

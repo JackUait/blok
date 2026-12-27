@@ -14,6 +14,7 @@ import { isCellWithBlocks } from '../../../../src/tools/table/types';
 import type { CellContent, TableData, TableConfig } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
 import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
+import { deleteOneByOne } from '../../helpers/delete-one-by-one';
 
 interface FakeBlock {
   id: string;
@@ -79,11 +80,11 @@ const createFakeEditor = (): FakeEditor => {
 
         return block;
       },
-      delete: (index: number): void => {
+      delete: deleteOneByOne(id => blocks.findIndex(block => block.id === id), (index) => {
         const [removed] = blocks.splice(index, 1);
 
         removed?.holder.remove();
-      },
+      }),
       getBlockIndex: (id: string): number | undefined => {
         const index = blocks.findIndex(block => block.id === id);
 

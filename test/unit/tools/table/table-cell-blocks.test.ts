@@ -2938,14 +2938,10 @@ describe('TableCellBlocks', () => {
 
       cellBlocks.deleteBlocks(['b1', 'b2', 'b3']);
 
-      // Should delete in reverse order: 2, 1, 0
-      expect(mockDelete).toHaveBeenCalledTimes(3);
-      expect(mockDelete.mock.calls[0][0]).toBe(2);
-      expect(mockDelete.mock.calls[1][0]).toBe(1);
-      expect(mockDelete.mock.calls[2][0]).toBe(0);
+      expect(mockDelete.mock.calls).toEqual([[2, true, { together: ['b1', 'b2', 'b3'] }]]);
     });
 
-    it('deletes each listed block\'s children too, each index once', async () => {
+    it('deletes each listed block\'s children too, each once', async () => {
       const { TableCellBlocks } = await import('../../../../src/tools/table/table-cell-blocks');
 
       const mockDelete = vi.fn();
@@ -2964,9 +2960,7 @@ describe('TableCellBlocks', () => {
 
       cellBlocks.deleteBlocks(['l1', 'l2']);
 
-      expect(mockDelete.mock.calls.map((call): unknown => call[0])).toEqual([2, 1, 0]);
-      // The first call names them all, so the shared document is written once.
-      expect(mockDelete.mock.calls.map((call): unknown => call[2])).toEqual([{ together: ['l1', 'l2', 'l3'] }, undefined, undefined]);
+      expect(mockDelete.mock.calls).toEqual([[2, true, { together: ['l1', 'l2', 'l3'] }]]);
     });
 
     it('should skip block IDs that have no index', async () => {

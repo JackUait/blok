@@ -3002,14 +3002,18 @@ export class TableCellBlocks {
       .filter((index): index is number => index !== undefined)
       .sort((a, b) => b - a);
 
+    if (blockIndices.length === 0) {
+      return;
+    }
+
     const savedScrollY = window.scrollY;
 
-    // The first call takes them all out of the shared document: one write each reads its whole order list.
-    const deletePromises = this.signalOnce(() => blockIndices.map((index, i) => (i === 0 && blockIndices.length > 1
-      ? this.api.blocks.delete(index, setCaret, { together: [...withSubtrees] })
-      : this.api.blocks.delete(index, setCaret))));
+    // One call for all: a call each places the caret and closes the toolbar once per block.
+    const deleted = this.signalOnce(() => (blockIndices.length > 1
+      ? this.api.blocks.delete(blockIndices[0], setCaret, { together: [...withSubtrees] })
+      : this.api.blocks.delete(blockIndices[0], setCaret)));
 
-    void Promise.all(deletePromises).then(() => {
+    void Promise.resolve(deleted).then(() => {
       restoreScroll(savedScrollY);
     });
   }

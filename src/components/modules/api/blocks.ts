@@ -229,7 +229,7 @@ export class BlocksAPI extends Module {
    *   for programmatic deletion (e.g. React `useBlocks.remove`) so the user's
    *   caret is not stolen from wherever they are typing.
    * @param options - internal
-   * @param options.together - ids the caller deletes in the same go
+   * @param options.together - ids to delete in one go instead of the block at the index
    */
   public async delete(
     blockIndex: number = this.Blok.BlockManager.currentBlockIndex,
@@ -247,13 +247,8 @@ export class BlocksAPI extends Module {
 
     const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
 
-    // Closing the editor deletes nothing: removeBlock refuses then too.
-    if (together !== undefined && !this.Blok.BlockManager.isDestroyed) {
-      this.Blok.YjsManager.removeBlocks(together);
-    }
-
     try {
-      await this.Blok.BlockManager.removeBlock(block);
+      await (together === undefined ? this.Blok.BlockManager.removeBlock(block) : this.removeTogether(together));
     } catch (error: unknown) {
       logLabeled(error as string, 'warn');
 
@@ -282,6 +277,21 @@ export class BlocksAPI extends Module {
     }
 
     this.Blok.Toolbar.close();
+  }
+
+  /**
+   * Deletes many blocks, last first, so no index shifts before its turn.
+   * @param ids - ids of the blocks
+   */
+  private removeTogether(ids: readonly string[]): Promise<void> {
+    const { BlockManager } = this.Blok;
+    const blocks = ids
+      .map((id) => BlockManager.getBlockById(id))
+      .filter((block) => block !== undefined)
+      .map((block) => ({ block, index: BlockManager.getBlockIndex(block) }))
+      .sort((a, b) => b.index - a.index);
+
+    return BlockManager.removeTogether(blocks.map(({ block }) => block), { addLastBlock: true });
   }
 
   /**

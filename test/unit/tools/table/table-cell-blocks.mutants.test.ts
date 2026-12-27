@@ -8,6 +8,7 @@ import { CELL_ATTR, ROW_ATTR, CELL_ROW_ATTR, CELL_COL_ATTR } from '../../../../s
 import { DATA_ATTR } from '../../../../src/components/constants/data-attributes';
 import type { CellContent, LegacyCellContent } from '../../../../src/tools/table/types';
 import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
+import { deleteOneByOne } from '../../helpers/delete-one-by-one';
 
 interface InsertCall {
   tool: string | undefined;
@@ -185,13 +186,11 @@ const createStore = (): Store => {
 
         return created;
       },
-      delete: (index: number, setCaret?: boolean): Promise<void> => {
+      delete: deleteOneByOne(id => blocks.findIndex(block => block.id === id), (index, setCaret) => {
         deleteCalls.push(index);
         deleteMovesCaret.push(setCaret);
         blocks.splice(index, 1);
-
-        return Promise.resolve();
-      },
+      }),
       getBlockByIndex: (index: number): BlockAPI | undefined => {
         // Mirrors the repository: -1 is the LAST block, everything else indexes
         // straight into the store. Dropping the -1 rule makes guards that only

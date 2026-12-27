@@ -5,6 +5,7 @@ import { TableGrid } from '../../../../src/tools/table/table-core';
 import type { RowColAction } from '../../../../src/tools/table/table-row-col-controls';
 import type { TableData, TableConfig } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
+import { deleteOneByOne } from '../../helpers/delete-one-by-one';
 
 /**
  * Integration cover for the grip menu's three new actions, driving the REAL
@@ -90,19 +91,17 @@ const createMockAPI = (blocks: Map<string, StoredBlock>): API => {
         addBlock(tool, data, index, null)),
       insertMany: vi.fn((specs: Array<{ type: string; data: Record<string, unknown>; parent?: string }>, index?: number) =>
         specs.map((spec, i) => addBlock(spec.type, spec.data, index === undefined ? undefined : index + i, spec.parent ?? null))),
-      delete: vi.fn((index: number) => {
+      delete: vi.fn(deleteOneByOne(id => order.indexOf(id), (index) => {
         const id = order[index];
 
         if (id === undefined) {
-          return Promise.resolve();
+          return;
         }
 
         blocks.get(id)?.holder.remove();
         blocks.delete(id);
         order.splice(index, 1);
-
-        return Promise.resolve();
-      }),
+      })),
       getChildren: vi.fn().mockReturnValue([]),
       getById: vi.fn((id: string) => {
         const entry = blocks.get(id);

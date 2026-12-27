@@ -203,7 +203,7 @@ export interface Blocks {
   delete(
     index?: number,
     setCaret?: boolean,
-    /** @internal `together`: ids the caller deletes in the same go, this block included. They leave the shared document in one write. */
+    /** @internal `together`: ids to delete in one go, this block included. */
     options?: { together?: readonly string[] },
   ): Promise<void>;
 

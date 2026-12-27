@@ -1225,6 +1225,40 @@ export class BlockManager extends Module {
   }
 
   /**
+   * Remove many blocks as one undo entry. They leave the shared document in one
+   * write: a write each reads its whole order list. Hosts hear of each block.
+   * @param blocks - the blocks, highest index first
+   * @param options - how to remove them
+   * @param options.addLastBlock - insert a default block when none is left
+   * @param options.beforeCleanup - runs after the shared write, before the blocks leave the page
+   */
+  public removeTogether(
+    blocks: readonly Block[],
+    { addLastBlock, beforeCleanup }: { addLastBlock: boolean; beforeCleanup?: () => void }
+  ): Promise<void> {
+    // Teardown is not a deletion, see removeBlock.
+    if (this.isDestroyed) {
+      return Promise.resolve();
+    }
+    const removals: Promise<void>[] = [];
+
+    this.Blok.YjsManager.transact(() => {
+      this.Blok.YjsManager.removeBlocks(blocks.map((block) => block.id));
+      beforeCleanup?.();
+
+      // Inside the transact: a removal can cascade to an emptied column that
+      // writes Yjs itself, and that write must join this undo entry.
+      for (const block of blocks) {
+        if (this.getBlockIndex(block) !== -1) {
+          removals.push(this.removeBlock(block, addLastBlock, true));
+        }
+      }
+    });
+
+    return Promise.all(removals).then(() => undefined);
+  }
+
+  /**
    * Expand a set of blocks to include each block's flat-indent followers — the
    * consecutive following blocks nested more deeply via the unified list-nesting
    * depth ({@link getBlockNestingDepth}). This mirrors Notion, where selecting a
@@ -1381,7 +1415,6 @@ export class BlockManager extends Module {
         ? undefined
         : { parentId: null, afterId: lastChildBefore({ blocks: this.blocks, getBlockById: (id) => this.getBlockById(id) }, null, insertionIndex) };
     })();
-    const blockIds = selectedBlockEntries.map(({ block }) => block.id);
 
     const defaultBlock = this.config.defaultBlock;
 
@@ -1394,22 +1427,16 @@ export class BlockManager extends Module {
     // Generate new block ID upfront for the transaction (only if needed)
     const newBlockId = shouldInsertReplacement ? generateBlockId() : undefined;
 
-    // Single Yjs transaction for all removals + insertion (single undo entry)
-    this.Blok.YjsManager.transact(() => {
-      this.Blok.YjsManager.removeBlocks(blockIds);
-
-      if (newBlockId !== undefined && placement !== undefined) {
-        this.Blok.YjsManager.addBlockAt({ id: newBlockId, type: defaultToolName, data: {} }, placement);
-      } else if (newBlockId !== undefined) {
-        this.Blok.YjsManager.addBlock({ id: newBlockId, type: defaultToolName, data: {} }, insertionIndex);
-      }
-
-      // DOM cleanup (Yjs already handled above), highest index first. Inside the
-      // transact because a removal can cascade to an emptied column that writes
-      // Yjs itself, and that write must join this undo entry.
-      for (const { block } of selectedBlockEntries) {
-        void this.removeBlock(block, false, true);
-      }
+    // The replacement joins the removals' undo entry.
+    void this.removeTogether(selectedBlockEntries.map(({ block }) => block), {
+      addLastBlock: false,
+      beforeCleanup: () => {
+        if (newBlockId !== undefined && placement !== undefined) {
+          this.Blok.YjsManager.addBlockAt({ id: newBlockId, type: defaultToolName, data: {} }, placement);
+        } else if (newBlockId !== undefined) {
+          this.Blok.YjsManager.addBlock({ id: newBlockId, type: defaultToolName, data: {} }, insertionIndex);
+        }
+      },
     });
 
     // Insert replacement block (skip Yjs sync since we handled it above)

@@ -8,6 +8,9 @@
   --blok-phone-sheet-handle: 38px;
   --blok-phone-sheet-handle-line: 5px;
   --blok-phone-sheet-handle-top: 6px;
+  --blok-phone-tile: 46px;
+  --blok-phone-tile-text: 16px;
+  --blok-phone-tile-gap: 14px;
   --blok-phone-sheet-time: 470ms;
   --blok-phone-sheet-top: 10px;
   --blok-phone-field: 36px;
@@ -441,6 +444,21 @@
   height: var(--blok-phone-sheet-edge);
   padding: 0;
   display: none;
+}
+
+[data-blok-popover-sheet][data-blok-popover-sheet-tiles] > [data-blok-popover-container] > [data-blok-popover-items] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: var(--blok-space-2) var(--blok-phone-tile-gap);
+  grid-column: 1 / -1;
+  display: none;
+  grid-column: auto;
+  height: var(--blok-phone-tile);
+  border-radius: var(--blok-radius-block);
+  box-shadow: 0 0 0 1px var(--blok-line-soft-overlay);
+  content: none;
+  font-size: var(--blok-phone-tile-text);
 }
 
 [@media (prefers-reduced-motion: reduce)] [data-blok-popover-sheet] > :is([data-blok-popover-container], [data-blok-popover-overlay]) {

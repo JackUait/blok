@@ -19,6 +19,19 @@
 @layer properties;
 :where([data-blok-interface]), :where([data-blok-popover]), :where([data-blok-top-layer]:not([data-blok-interface] *)) {
   --blok-phone-menu-row: 44px;
+  --blok-phone-sheet-row: 45px;
+  --blok-phone-sheet-text: 17px;
+  --blok-phone-sheet-edge: 16px;
+  --blok-phone-sheet-pad: 13px;
+  --blok-phone-sheet-back: 58px;
+  --blok-phone-sheet-handle: 38px;
+  --blok-phone-sheet-handle-line: 5px;
+  --blok-phone-sheet-handle-top: 6px;
+  --blok-phone-tile: 46px;
+  --blok-phone-tile-text: 16px;
+  --blok-phone-tile-gap: 14px;
+  --blok-phone-sheet-time: 470ms;
+  --blok-phone-sheet-top: 10px;
   --blok-phone-field: 36px;
   --blok-phone-card: 324px;
   --blok-phone-card-height: 211px;

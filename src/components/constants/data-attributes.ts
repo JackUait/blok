@@ -295,6 +295,9 @@ export const DATA_ATTR = {
   popoverSheetHandle: 'data-blok-popover-sheet-handle',
   /** The place of a row in its card on a sheet: first, middle, last or only */
   popoverSheetRow: 'data-blok-popover-sheet-row',
+
+  /** Shows the rows of a sheet as tiles in two columns */
+  popoverSheetTiles: 'data-blok-popover-sheet-tiles',
   /** Popover custom content area */
   popoverCustomContent: 'data-blok-popover-custom-content',
   /** Popover custom class */

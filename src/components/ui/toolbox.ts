@@ -755,6 +755,8 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
    * @param phoneCard - on a phone, the card of a typed slash instead of the sheet
    */
   private initPopover(phoneCard = false): void {
+    // The list also records which rows its own menu hides, so a new menu needs a new list.
+    this._toolboxItemsToBeDisplayed = undefined;
     const onPhone = isMobileScreen();
     const PopoverClass = onPhone && !phoneCard ? PopoverMobile : PopoverDesktop;
     const width = onPhone ? 'min(var(--blok-phone-card), 100vw - 24px)' : menuWidthPx('toolbox', this.i18n.getLocale?.());
@@ -766,7 +768,8 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
         back: this.i18n.t('a11y.back'),
         nothingFound: this.i18nLabels.nothingFound,
         search: this.i18nLabels.filter,
-        actions: this.i18n.t('popover.actions'),
+        actions: this.i18n.t(PopoverClass === PopoverMobile ? 'a11y.insertBlock' : 'popover.actions'),
+        close: this.i18n.t('find.close'),
         filteredResults: this.i18n.t('popover.filteredResults'),
         searchResults: this.i18n.t('a11y.searchResults'),
       },
@@ -784,6 +787,9 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     this.popover.on(PopoverEvent.Closed, this.onPopoverClose);
     this.popover.getElement().setAttribute('data-blok-testid', 'toolbox-popover');
 
+    if (this.popover instanceof PopoverMobile) {
+      this.popover.getElement().setAttribute(DATA_ATTR.popoverSheetTiles, '');
+    }
     if (this.popover instanceof PopoverDesktop) {
       if (onPhone) {
         this.popover.getElement().setAttribute('data-blok-phone-card', '');

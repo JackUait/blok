@@ -15,6 +15,9 @@
   --blok-phone-sheet-handle: 38px; /* the bar at the top of a sheet, its width */
   --blok-phone-sheet-handle-line: 5px; /* the same bar, its height */
   --blok-phone-sheet-handle-top: 6px; /* over that bar */
+  --blok-phone-tile: 46px; /* a block in the insert sheet */
+  --blok-phone-tile-text: 16px; /* its name */
+  --blok-phone-tile-gap: 14px; /* between the two columns */
   --blok-phone-sheet-time: 470ms; /* a sheet comes and goes. To be tuned on a real phone */
   --blok-phone-sheet-top: 10px; /* what a full sheet leaves of the page above it */
   --blok-phone-field: 36px; /* a search field in a menu */

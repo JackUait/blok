@@ -159,6 +159,38 @@
   }
 }
 
+/* The insert menu: each block is a tile of its own, and all else keeps the full width. */
+[data-blok-popover-sheet][data-blok-popover-sheet-tiles] > [data-blok-popover-container] > [data-blok-popover-items] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: var(--blok-space-2) var(--blok-phone-tile-gap);
+
+  > * {
+    grid-column: 1 / -1;
+  }
+
+  /* With no height it would still take a place in the grid. */
+  > [data-blok-hidden] {
+    display: none;
+  }
+
+  > [data-blok-popover-sheet-row] {
+    grid-column: auto;
+    height: var(--blok-phone-tile);
+    border-radius: var(--blok-radius-block);
+    box-shadow: 0 0 0 1px var(--blok-line-soft-overlay);
+
+    &::before {
+      content: none;
+    }
+
+    > [data-blok-popover-item-title] {
+      font-size: var(--blok-phone-tile-text);
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-blok-popover-sheet] > :is([data-blok-popover-container], [data-blok-popover-overlay]) {
     transition: none;

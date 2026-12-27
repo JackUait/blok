@@ -184,7 +184,7 @@ describe('DatabaseViewControls', () => {
   describe('"No date (N)" for a calendar or timeline (findings C03/C04)', () => {
     it('shows the view\'s count left of Filter and opens the view\'s popover from itself', () => {
       const open = vi.fn();
-      const control = { count: 2, label: 'No date (2)', open };
+      const control = { count: 2, label: 'No date (2)', icon: '<svg></svg>', open };
 
       setup({ levers: { noDate: () => control } });
       const button = q('database-toolbar-no-date');

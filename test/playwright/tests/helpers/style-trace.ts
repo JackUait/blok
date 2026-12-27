@@ -57,25 +57,33 @@ const traceOf = async (page: Page, categories: string, action: () => Promise<voi
   return events;
 };
 
-/** Whether a script asked for this recalc: the browser's own one before a paint has no stack. */
-const isForced = (event: unknown): boolean => {
+/** The script calls that asked for this recalc, inner first: empty for the browser's own one before a paint. */
+const askedBy = (event: unknown): string[] => {
   if (typeof event !== 'object' || event === null || !('args' in event)) {
-    return false;
+    return [];
   }
   const { args } = event;
 
-  return typeof args === 'object' && args !== null && 'beginData' in args && typeof args.beginData === 'object' && args.beginData !== null
-    && 'stackTrace' in args.beginData && Array.isArray(args.beginData.stackTrace) && args.beginData.stackTrace.length > 0;
+  if (typeof args !== 'object' || args === null || !('beginData' in args) || typeof args.beginData !== 'object' || args.beginData === null
+    || !('stackTrace' in args.beginData) || !Array.isArray(args.beginData.stackTrace)) {
+    return [];
+  }
+
+  return args.beginData.stackTrace.map((frame: { functionName: string; url: string; lineNumber: number; columnNumber: number }) =>
+    `${frame.functionName || 'anonymous'} ${frame.url.split('/').at(-1)}:${frame.lineNumber}:${frame.columnNumber}`);
 };
 
 /**
- * How often a script makes Chrome style at least `atLeast` elements at once
- * while `action` runs, by reading a size, a place or the selection after a change.
+ * Each time a script makes Chrome style at least `atLeast` elements at once
+ * while `action` runs, by reading a size, a place or the selection after a
+ * change: the element count and the calls that asked, inner first.
  */
-export const countForcedStyles = async (page: Page, atLeast: number, action: () => Promise<void>): Promise<number> => {
+export const forcedStyles = async (page: Page, atLeast: number, action: () => Promise<void>): Promise<string[]> => {
   const events = await traceOf(page, 'devtools.timeline,disabled-by-default-devtools.timeline.stack', action);
 
-  return events.filter((event) => isForced(event) && styledIn(event) >= atLeast).length;
+  return events
+    .filter((event) => askedBy(event).length > 0 && styledIn(event) >= atLeast)
+    .map((event) => `${styledIn(event)} elements: ${askedBy(event).slice(0, 6).join(' < ')}`);
 };
 
 /**

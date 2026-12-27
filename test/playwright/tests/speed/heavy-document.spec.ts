@@ -10,7 +10,7 @@ import { expect, test, type Browser, type Locator, type Page } from '@playwright
 import type { Blok, OutputBlockData } from '@/types';
 import { MODIFIER_KEY } from '../../../../src/components/constants';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
-import { countForcedStyles } from '../helpers/style-trace';
+import { forcedStyles } from '../helpers/style-trace';
 import { countWork, EXACT_COUNTS } from '../helpers/work-count';
 
 declare global {
@@ -588,7 +588,7 @@ const MANY_AT_ONCE: Scenario[] = [
     act: (page) => press(page, `${MODIFIER_KEY}+Shift+z`),
     forced: 1,
   },
-  { name: 'duplicating everything at once', before: selectAll, act: (page) => press(page, `${MODIFIER_KEY}+d`) },
+  { name: 'duplicating everything at once', before: selectAll, act: (page) => press(page, `${MODIFIER_KEY}+d`), forced: 1 },
   {
     name: 'pasting as many blocks as there are',
     before: (page) => caretIn(page, 'b1'),
@@ -598,6 +598,8 @@ const MANY_AT_ONCE: Scenario[] = [
       clipboardData.setData('text/html', '<p>New</p>'.repeat(lines));
       document.activeElement?.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
     }, LONG),
+    // The caret goes into the last pasted block.
+    forced: 1,
   },
 ];
 
@@ -631,10 +633,12 @@ test.describe('a heavy document stays fast', () => {
       await scenario.before(page);
       await settle(page);
 
-      expect(await countForcedStyles(page, LONG, async () => {
+      const forced = await forcedStyles(page, LONG, async () => {
         await scenario.act(page, LONG);
         await settle(page);
-      })).toBeLessThanOrEqual(scenario.forced ?? 0);
+      });
+
+      expect(forced.slice(scenario.forced ?? 0), forced.join('\n')).toEqual([]);
     });
   }
 

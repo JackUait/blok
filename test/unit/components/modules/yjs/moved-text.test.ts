@@ -337,6 +337,23 @@ describe.each(carets)('with the caret in %s, client ids %j', (caret, ids) => {
       expectBoth(a, b, ['FirstSecond new']);
     });
 
+    it('stays when they typed on in the line above before their whole state came, in a page this person wrote', () => {
+      const a: Peer = { store: new DocumentStore(new YBlockSerializer()), outbox: [] };
+
+      a.store.fromJSON([paragraph('p1', 'First'), paragraph('p2', 'Hello')]);
+      a.store.onUpdate((update) => a.outbox.push(update));
+      const b = peerWith(ids[1], a.store);
+
+      merge(b, 'p1', 'p2');
+      rename(b, 'p1', 'First, FirHello');
+      rename(b, 'p1', 'First, or FirHello');
+      rename(a, 'p2', 'He--llo');
+      sendWholeState(b, a, caret);
+      settle(a, b, caret);
+
+      expectBoth(a, b, ['First, or FirHe--llo']);
+    });
+
     it('stays when it is longer than the text they moved', () => {
       const { a, b } = pair([paragraph('p1', 'First'), paragraph('p2', 'Hi')], ids);
 
@@ -411,6 +428,66 @@ describe.each(carets)('with the caret in %s, client ids %j', (caret, ids) => {
       settle(a, b, caret);
 
       expectBoth(a, b, ['FirstSecond']);
+    });
+  });
+
+  describe('a block the other person replaced in place', () => {
+    const restore = (person: Peer, block: (text: string) => YjsOutputBlockData): void => {
+      const text = textOf(person, 'p2');
+
+      person.store.transact(() => {
+        person.store.removeBlock('p2');
+        person.store.addBlockAt(block(text), { parentId: null, afterId: 'p1' });
+      }, 'local');
+    };
+    const replacements: Array<[string, (person: Peer) => void]> = [
+      ['turned into a heading', (person) => person.store.replaceBlockContent('p2', 'header', { text: textOf(person, 'p2'), level: 2 })],
+      ['turned into a list', (person) => person.store.replaceBlockContent('p2', 'list', { text: textOf(person, 'p2'), style: 'unordered' })],
+      ['given new data', (person) => {
+        person.store.updateBlockData('p2', 'level', 3);
+        person.store.updateBlockData('p2', 'text', textOf(person, 'p2'));
+      }],
+      ['taken out and put back', (person) => restore(person, (text) => paragraph('p2', text))],
+      ['taken out and put back as a heading', (person) => restore(person, (text) => ({ id: 'p2', type: 'header', data: { text, level: 2 } }))],
+      ['put back twice', (person) => {
+        restore(person, (text) => paragraph('p2', text));
+        restore(person, (text) => paragraph('p2', text));
+      }],
+    ];
+
+    describe.each(replacements)('%s', (_name, replace) => {
+      it.each(['unseen', 'seen', 'seen after it, then a whole state'])('holds what I typed once: %s', (when) => {
+        const { a, b } = pair([paragraph('p1', 'First'), paragraph('p2', 'Second')], ids);
+
+        rename(a, 'p2', 'Sec-ond');
+        if (when === 'seen') {
+          settle(a, b, caret);
+        }
+        replace(b);
+        if (when === 'seen after it, then a whole state') {
+          sendWholeState(b, a, caret);
+        }
+        settle(a, b, caret);
+
+        expectBoth(a, b, ['First', 'Sec-ond']);
+      });
+    });
+
+    it.each(['another block', 'the same block'])('my text does not land inside unrelated new words in %s', (where) => {
+      const { a, b } = pair([paragraph('p1', 'First'), paragraph('p2', 'Please send the report before Friday')], ids);
+      const words = 'The cat slept on the warm sofa for hours';
+
+      rename(a, 'p2', 'Please send the short report before Friday');
+      b.store.transact(() => {
+        b.store.removeBlock('p2');
+        b.store.updateBlockData('p1', 'text', where === 'another block' ? words : 'First');
+        if (where === 'the same block') {
+          b.store.addBlockAt(paragraph('p2', words), { parentId: null, afterId: 'p1' });
+        }
+      }, 'local');
+      settle(a, b, caret);
+
+      expectBoth(a, b, where === 'another block' ? [words] : ['First', words]);
     });
   });
 });

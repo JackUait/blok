@@ -294,12 +294,16 @@ class Change {
   }
 }
 
+/** Letters in a row that do not match by chance. */
+const CLOSE_PIECE = 3;
+
 /**
  * Pairs each unit of `source` with its copy in `run`; null when `run` is not a
  * copy. A copy made elsewhere can hold more: what that person still saw in the
- * middle of the text. It can miss only units `mayMiss` allows.
+ * middle of the text. It can miss only units `mayMiss` allows; a 'close' copy
+ * can miss any, but then most of the text must be there, in longer pieces or with little in between.
  */
-const pairCopy = (source: readonly Unit[], run: readonly Unit[], mayMiss: ((unit: Unit) => boolean) | 'exact'): Map<string, Unit> | null => {
+const pairCopy = (source: readonly Unit[], run: readonly Unit[], mayMiss: ((unit: Unit) => boolean) | 'exact' | 'close'): Map<string, Unit> | null => {
   const from = project(source);
   const to = project(run);
 
@@ -320,7 +324,9 @@ const pairCopy = (source: readonly Unit[], run: readonly Unit[], mayMiss: ((unit
   const pairs = new Map<string, Unit>();
   const cursor = { from: 0, to: 0 };
   const missing: Unit[] = [];
+  const pieces: number[] = [];
   const keep = (until: number): void => {
+    pieces.push(until - cursor.from);
     for (; cursor.from < until; cursor.from += 1, cursor.to += 1) {
       pairs.set(keyOf(source[cursor.from]), run[cursor.to]);
     }
@@ -333,6 +339,14 @@ const pairCopy = (source: readonly Unit[], run: readonly Unit[], mayMiss: ((unit
     cursor.to += edit.insert.length;
   });
   keep(source.length);
+
+  if (mayMiss === 'close') {
+    // Two unrelated lines share many single letters, but few longer pieces. They count when little else was written.
+    const isMost = pairs.size >= 2 * (run.length - pairs.size);
+    const told = pieces.filter((length) => isMost || length >= CLOSE_PIECE).reduce((sum, length) => sum + length, 0);
+
+    return told > 0 && told >= source.length - told ? pairs : null;
+  }
 
   return pairs.size > 0 && pairs.size >= missing.length && missing.every(mayMiss) ? pairs : null;
 };
@@ -724,7 +738,7 @@ export class MovedText {
 
       const runs = change.insertedRuns();
       const places = kept === undefined ? runs : [...runs, { ...kept, units: this.liveUnits(kept) }];
-      const copyOf = (guess: readonly Unit[], mayMiss: (unit: Unit) => boolean): { place: typeof places[number]; twin: Map<string, Unit> } | undefined => places.flatMap((place) => {
+      const copyOf = (guess: readonly Unit[], mayMiss: ((unit: Unit) => boolean) | 'close'): { place: typeof places[number]; twin: Map<string, Unit> } | undefined => places.flatMap((place) => {
         const twin = pairCopy(guess, place.units, mayMiss);
 
         return twin === null ? [] : [{ place, twin, exact: twin.size === guess.length }];
@@ -736,7 +750,7 @@ export class MovedText {
       }
 
       // The peer may have deleted text of others in the same step. A caret alone does not follow such a loose copy.
-      const found = close ?? (mine.size > 0 ? copyOf(seen, () => true) : undefined);
+      const found = close ?? (mine.size > 0 ? copyOf(seen, 'close') : undefined);
 
       if (found === undefined) {
         return;

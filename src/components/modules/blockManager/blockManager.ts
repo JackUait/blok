@@ -570,6 +570,10 @@ export class BlockManager extends Module {
 
         return;
       }
+      // A block that only moved has nothing new to add, unless its tool may write in rendered().
+      if (!block.has(BlockToolAPI.RENDERED) && this.documentHasEmittedKeys(block)) {
+        return;
+      }
       this.normalizeBlockData(block, { onlyMissingKeys: true, joinTypeStep: true });
     });
 
@@ -3137,6 +3141,14 @@ export class BlockManager extends Module {
     this.blocks
       .filter((block) => !this.emittedDataKeys.has(block))
       .forEach((block) => this.normalizeBlockData(block, { recordOnly, cleaner }));
+  }
+
+  /** Whether a save of this block was seen before, and the document still has every key of it. */
+  private documentHasEmittedKeys(block: Block): boolean {
+    const emitted = this.emittedDataKeys.get(block);
+    const data = this.Blok.YjsManager.getBlockById(block.id)?.get('data');
+
+    return emitted !== undefined && data instanceof YMap && [...emitted].every((key) => data.has(key));
   }
 
   /**

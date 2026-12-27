@@ -297,6 +297,10 @@ export class MutationHandler {
       // includes the container they came from. In that case we fall back to the
       // mutation record's `target` (the container from which the node was removed).
       const resolveElement = (node: Node): Element | null => {
+        if (node.parentNode === target && $.isElement(target)) {
+          // Inside the target, so in the same zone. Many blocks moved at once differ only here.
+          return target;
+        }
         if (!$.isElement(node)) {
           // Text/comment node: use parent, or fall back to the mutation target.
           return node.parentElement ?? ($.isElement(target) ? target : null);

@@ -292,6 +292,27 @@ describe('moving many blocks into a page', () => {
     expect(await searches(150)).toEqual(await searches(100));
   });
 
+  it('saves no block that only moved, and still adds a key the document lost', async () => {
+    const ids = ['p0', 'p1', 'p2'];
+    const core = await boot([...ids.map((id) => P(id)), ...database()]);
+    const { YjsManager } = core.moduleInstances;
+    const save = vi.spyOn(Paragraph.prototype, 'save');
+    const textOf = (id: string): unknown => (YjsManager.getBlockById(id)?.get('data') as Map<string, unknown> | undefined)?.has('text');
+
+    together(core, ids, 'row');
+    expect(save).not.toHaveBeenCalled();
+    await quiet();
+
+    YjsManager.undo();
+    await quiet();
+    (YjsManager.getBlockById('p1')?.get('data') as Map<string, unknown> | undefined)?.delete('text');
+    expect(textOf('p1')).toBe(false);
+    save.mockClear();
+    together(core, ids, 'row');
+    await quiet();
+    expect(textOf('p1')).toBe(true);
+  });
+
   it('drops the browser selection and reads the scroll place before the first block moves back', async () => {
     const ids = ['p0', 'p1', 'p2'];
     const core = await boot([...ids.map((id) => P(id)), ...database()]);

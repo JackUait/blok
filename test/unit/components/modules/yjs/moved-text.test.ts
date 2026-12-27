@@ -257,3 +257,136 @@ describe.each(ways)('%s, %s delivered first, client ids %j', (way, first, ids) =
     });
   });
 });
+
+/** One hand-over from a peer that first took in what the other one had typed. */
+const sendWholeState = (from: Peer, to: Peer, caretIn: string | null): void => {
+  from.store.applyRemoteUpdate(to.store.encodeStateAsUpdate(from.store.getStateVector()));
+  from.outbox.splice(0);
+  to.outbox.splice(0);
+  to.store.applyRemoteUpdate(from.store.encodeStateAsUpdate(to.store.getStateVector()), undefined, caretIn);
+};
+
+const settle = (a: Peer, b: Peer, caretInA: string | null): void => {
+  for (let round = 0; round < 10 && a.outbox.length + b.outbox.length > 0; round++) {
+    const fromA = a.outbox.splice(0);
+    const fromB = b.outbox.splice(0);
+
+    fromA.forEach((update) => b.store.applyRemoteUpdate(update));
+    fromB.forEach((update) => a.store.applyRemoteUpdate(update, undefined, caretInA));
+  }
+  expect(a.outbox.length + b.outbox.length).toBe(0);
+};
+
+const carets: Array<[string | null, [number, number]]> = [null, 'p1', 'p2'].flatMap((caret) =>
+  ([[1, 2], [2, 1]] as Array<[number, number]>).map((ids): [string | null, [number, number]] => [caret, ids]));
+
+describe.each(carets)('with the caret in %s, client ids %j', (caret, ids) => {
+  describe('text the other person had not seen', () => {
+    it.each(['typed first', 'typed after a deletion'])('stays when their whole state comes after they received it: merge, %s', (history) => {
+      const { a, b } = pair([paragraph('p1', 'First'), paragraph('p2', 'Second')], ids);
+
+      if (history === 'typed after a deletion') {
+        rename(a, 'p2', 'Secondx');
+        rename(a, 'p2', 'Second');
+        settle(a, b, caret);
+      }
+      merge(b, 'p1', 'p2');
+      rename(a, 'p2', 'Sec-ond');
+      sendWholeState(b, a, caret);
+      settle(a, b, caret);
+
+      expectBoth(a, b, ['FirstSec-ond']);
+    });
+
+    it('stays when their whole state comes after they received it: split', () => {
+      const { a, b } = pair([paragraph('p1', 'HeadTail'), paragraph('p2', 'other')], ids);
+
+      split(b, 'p1', 4, 'n1');
+      rename(a, 'p1', 'HeadTa+il');
+      sendWholeState(b, a, caret);
+      settle(a, b, caret);
+
+      expect(lines(a)).toEqual(lines(b));
+      expect(lines(a).join('')).toContain('+');
+    });
+
+    it('stays when their copy moved on after they received it', () => {
+      const { a, b } = pair([paragraph('p1', 'First'), paragraph('p2', 'Second'), paragraph('p3', 'Third')], ids);
+
+      merge(b, 'p2', 'p3');
+      rename(a, 'p3', 'Th+ird');
+      b.store.applyRemoteUpdate(a.store.encodeStateAsUpdate(b.store.getStateVector()));
+      rename(b, 'p1', 'First, ');
+      merge(b, 'p1', 'p2');
+      sendWholeState(b, a, caret);
+      settle(a, b, caret);
+
+      expectBoth(a, b, ['First, SecondTh+ird']);
+    });
+
+    it('stays when their merge also deletes text they had seen', () => {
+      const { a, b } = pair([paragraph('p1', 'First'), paragraph('p2', 'Second')], ids);
+
+      rename(a, 'p2', 'Secondx');
+      rename(a, 'p2', 'Second');
+      rename(a, 'p2', 'A0Second');
+      settle(a, b, caret);
+      b.store.transact(() => {
+        rename(b, 'p2', 'Second');
+        merge(b, 'p1', 'p2');
+      }, 'local');
+      rename(a, 'p2', 'A0Second new');
+      settle(a, b, caret);
+
+      expectBoth(a, b, ['FirstSecond new']);
+    });
+  });
+
+  describe('text the other person saw and deleted', () => {
+    it('stays deleted when they merge the rest of the block in the same change', () => {
+      const { a, b } = pair([paragraph('p1', 'First'), paragraph('p2', 'Second')], ids);
+
+      rename(a, 'p2', 'Secondx');
+      rename(a, 'p2', 'Second');
+      rename(a, 'p2', 'A0Second');
+      settle(a, b, caret);
+      b.store.transact(() => {
+        rename(b, 'p2', 'Second');
+        merge(b, 'p1', 'p2');
+      }, 'local');
+      settle(a, b, caret);
+
+      expectBoth(a, b, ['FirstSecond']);
+    });
+
+    it('stays deleted when they split the rest of the block in the same change', () => {
+      const { a, b } = pair([paragraph('p1', 'HeadTail'), paragraph('p2', 'other')], ids);
+
+      rename(a, 'p1', 'HeadTailA0');
+      settle(a, b, caret);
+      b.store.transact(() => {
+        rename(b, 'p1', 'HeadTail');
+        split(b, 'p1', 4, 'n1');
+      }, 'local');
+      settle(a, b, caret);
+
+      expectBoth(a, b, ['Head', 'Tail', 'other']);
+    });
+
+    it('stays deleted in a page this person wrote', () => {
+      const a: Peer = { store: new DocumentStore(new YBlockSerializer()), outbox: [] };
+
+      a.store.fromJSON([paragraph('p1', 'First'), paragraph('p2', 'A0Second')]);
+      a.store.onUpdate((update) => a.outbox.push(update));
+      const b = peerWith(ids[1], a.store);
+
+      b.store.transact(() => {
+        rename(b, 'p2', 'Second');
+        merge(b, 'p1', 'p2');
+      }, 'local');
+      settle(a, b, caret);
+
+      expectBoth(a, b, ['FirstSecond']);
+    });
+  });
+});

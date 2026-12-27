@@ -226,6 +226,7 @@ export class DocumentStore {
 
       return Math.abs(order.indexOf(id) - order.indexOf(otherId)) === 1;
     },
+    isWhole: () => !this.isPartial,
     forgetDeleted: (deleted) => this.onDeletionSettled?.(deleted),
   });
 

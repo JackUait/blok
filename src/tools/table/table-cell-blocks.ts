@@ -130,6 +130,42 @@ export interface ConvertedBlock {
   minted: string;
 }
 
+type MovedBlockOwner = Pick<TableCellBlocks, 'adoptIfOurs' | 'ignoresEvents'>;
+
+const ownersByGrid = new WeakMap<Element, MovedBlockOwner>();
+const settling = new Map<HTMLElement, string>();
+
+/** The table whose grid holds `cell`, not one around it. */
+const ownerOf = (cell: Element): MovedBlockOwner | undefined => {
+  const parent = cell.parentElement;
+
+  return parent === null ? undefined : ownersByGrid.get(parent) ?? ownerOf(parent);
+};
+
+/**
+ * Offers a moved block to the table it sits in, once the running code is done.
+ * Shared by all tables: each hears of every move, so one look-up per table and
+ * block would cost their product.
+ */
+const adoptOnceSettled = (holder: HTMLElement, blockId: string): void => {
+  if (settling.size === 0) {
+    queueMicrotask(() => {
+      const moved = [...settling];
+
+      settling.clear();
+      moved.forEach(([settled, id]) => {
+        const cell = settled.closest(`[${CELL_ATTR}]`);
+        const owner = cell === null ? undefined : ownerOf(cell);
+
+        if (owner?.ignoresEvents === false) {
+          owner.adoptIfOurs(settled, id);
+        }
+      });
+    });
+  }
+  settling.set(holder, blockId);
+};
+
 /**
  * Manages nested blocks within table cells.
  * Handles block lifecycle and keyboard navigation.
@@ -225,6 +261,7 @@ export class TableCellBlocks {
     this.convertedBlocks = options.convertedBlocks ?? new Map<string, ConvertedBlock>();
     this.paddedFillIds = options.paddedFillIds ?? new Set();
 
+    ownersByGrid.set(this.gridElement, this);
     this.api.events.on('block changed', this.handleBlockMutation);
     this.gridElement.addEventListener('click', this.handleCellBlankSpaceClick);
   }
@@ -2517,28 +2554,19 @@ export class TableCellBlocks {
    * Nested table cells are inside the outer grid, but belong to another table.
    */
   private handleBlockMoved(detail: { target: { id: string; holder: HTMLElement } }): void {
-    const blockId = detail.target.id;
+    const { id: blockId, holder } = detail.target;
     const cellPos = this.model.findCellForBlock(blockId);
-    const cell = detail.target.holder.closest<HTMLElement>(`[${CELL_ATTR}]`);
 
     if (!cellPos) {
-      const adoptIfOurs = (): void => {
-        const settledCell = detail.target.holder.closest<HTMLElement>(`[${CELL_ATTR}]`);
-
-        if (settledCell !== null && this.getCellPosition(settledCell) !== null
-          && this.model.findCellForBlock(blockId) === null
-          && this.api.blocks.getById?.(blockId)?.parentId === this.tableBlockId) {
-          this.syncBlockToModel(settledCell, blockId);
-        }
-      };
-
-      adoptIfOurs();
+      this.adoptIfOurs(holder, blockId);
       // A drag sets the new parent after block-moved fires (a nested bullet
       // dragged out to a top-level line of its cell).
-      queueMicrotask(adoptIfOurs);
+      adoptOnceSettled(holder, blockId);
 
       return;
     }
+
+    const cell = holder.closest<HTMLElement>(`[${CELL_ATTR}]`);
 
     // The holder is still inside our grid: the block was moved within this
     // table. Re-sync the model to the holder's new cell AND position — the
@@ -2570,6 +2598,25 @@ export class TableCellBlocks {
     }
 
     this.dropBlockFromCell(cellPos.row, cellPos.col, blockId);
+  }
+
+  /** Takes a block that no cell refers to, when its holder sits in a cell of this table and the table is its parent. */
+  public adoptIfOurs(holder: HTMLElement, blockId: string): void {
+    // First, and cheap: every table hears of every moved block.
+    if (!this.gridElement.contains(holder) || this.model.findCellForBlock(blockId) !== null) {
+      return;
+    }
+    const cell = holder.closest<HTMLElement>(`[${CELL_ATTR}]`);
+
+    if (cell !== null && this.getCellPosition(cell) !== null
+      && this.api.blocks.getById?.(blockId)?.parentId === this.tableBlockId) {
+      this.syncBlockToModel(cell, blockId);
+    }
+  }
+
+  /** Whether the table takes no part in block events now. */
+  public get ignoresEvents(): boolean {
+    return this.isExitingTable || (this.isStructuralOpActive() && !this.api.blocks.isSyncingFromYjs);
   }
 
   /**

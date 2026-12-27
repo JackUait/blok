@@ -3745,6 +3745,45 @@ describe('TableCellBlocks — a move inside the grid but outside any cell', () =
   });
 });
 
+describe('TableCellBlocks — many tables hear of one move', () => {
+  it('looks for the cell of a block outside every table once, not once per table', async () => {
+    const tables = Array.from({ length: 20 }, () => setup({ rows: 1, cols: 1 }));
+    const stranger = tables[0].store.add('stranger');
+
+    document.body.appendChild(stranger.holder);
+    const lookUps = vi.spyOn(stranger.holder, 'closest');
+
+    tables.forEach(({ store }) => store.eventHandler()(blockMovedEvent('stranger', stranger.holder)));
+    await flushMicrotasks();
+
+    expect(lookUps).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives a block that gets its parent after the event to the table it sits in', async () => {
+    const tables = Array.from({ length: 3 }, () => setup({ rows: 1, cols: 1 }));
+    const { store, grid } = tables[1];
+    const mover = store.add('mover');
+
+    grid.container(0, 0).appendChild(mover.holder);
+    tables.forEach((table) => table.store.eventHandler()(blockMovedEvent('mover', mover.holder)));
+    mover.parentId = 'table-1';
+    await flushMicrotasks();
+
+    expect(tables.map(({ model }) => model.getCellBlocks(0, 0))).toEqual([[], ['mover'], []]);
+  });
+
+  it('leaves it alone while that table is being rebuilt', async () => {
+    const [ around, rebuilt ] = [ setup({ rows: 1, cols: 1 }), setup({ rows: 1, cols: 1, isStructuralOpActive: () => true }) ];
+    const mover = rebuilt.store.add('mover', 'paragraph', {}, 'table-1');
+
+    rebuilt.grid.container(0, 0).appendChild(mover.holder);
+    [ around, rebuilt ].forEach(({ store }) => store.eventHandler()(blockMovedEvent('mover', mover.holder)));
+    await flushMicrotasks();
+
+    expect(rebuilt.model.getCellBlocks(0, 0)).toEqual([]);
+  });
+});
+
 describe('TableCellBlocks — tracked ids with no holder in the cell', () => {
   it('skips a tracked id whose holder never reached the container', () => {
     const fixture = setup({ rows: 1, cols: 1 });

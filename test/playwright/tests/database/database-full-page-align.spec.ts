@@ -148,6 +148,24 @@ test.describe('Database — a full-page database shares the page title column', 
     expect(row.width - inlineRow.width).toBeCloseTo(-8, 0);
   });
 
+  // main.css: a phone keeps the same space on both sides, so the 9px desktop pull does not apply there.
+  test('on a phone a full-page database and its title keep equal side space', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 717 });
+    await create(page, { fullPage: true, align: 'center', width: 390 });
+
+    const host = await page.locator(`#${HOLDER_ID}`).boundingBox();
+    const wrapper = await page.locator(`${BLOK_INTERFACE_SELECTOR} [data-blok-database-page]`).first().boundingBox();
+    const title = await page.locator(TITLE).first().boundingBox();
+
+    if (host === null || wrapper === null || title === null) throw new Error('no box');
+    const startGap = wrapper.x - host.x;
+    const endGap = host.x + host.width - (wrapper.x + wrapper.width);
+
+    expect(startGap).toBeGreaterThan(0);
+    expect(startGap).toBeCloseTo(endGap, 0);
+    expect(title.x - host.x).toBeCloseTo(startGap, 0);
+  });
+
   for (const align of ['left', 'center', 'right'] as const) {
     test(`an inline database keeps its centred column, contentAlign ${align}`, async ({ page }) => {
       await create(page, { fullPage: false, align, width: 1242 });

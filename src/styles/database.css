@@ -2289,6 +2289,10 @@ button[data-blok-database-board-lane-count]:hover {
   --blok-content-max-width: calc(var(--_blok-database-cap) + var(--_blok-database-pull));
   margin-inline-start: calc(-1 * var(--_blok-database-pull));
 }
+/* A phone keeps the same space on both sides (main.css), so the pull is for the desktop frame only. */
+@media (max-width: 650px) {
+  [data-blok-database-page] { --_blok-database-pull: 0px; }
+}
 [data-blok-database-page] :is([data-blok-database-drawer], [data-blok-database-wrapper]:not([data-blok-database-page])) {
   --blok-content-max-width: var(--_blok-database-cap);
 }

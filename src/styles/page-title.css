@@ -179,6 +179,9 @@
   --blok-content-column: calc(var(--blok-content-max-width, var(--max-width-content)) + var(--_blok-page-pull));
   padding-inline-start: calc(var(--blok-editor-gutter-start, 0px) - var(--_blok-page-pull));
 }
+@media (max-width: 650px) {
+  [data-blok-page-header][data-blok-page-full-database]:not([data-blok-width="full"]) { --_blok-page-pull: 0px; }
+}
 [data-blok-page-header][data-blok-page-full-database] [data-blok-page-title] {
   padding-block: 0;
   padding-inline: var(--blok-frame-inset);

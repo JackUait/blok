@@ -3,13 +3,14 @@ import { DATA_ATTR } from '../../constants/data-attributes';
 import { Dom } from '../../dom';
 import { BlockChanged, BlokMobileLayoutToggled } from '../../events';
 import {
-  IconArrowUp20, IconAt20, IconDotsHorizontal20, IconImage20, IconIndent20, IconKeyboardHide20, IconMoveDown20, IconOutdent20, IconPlus20,
+  IconArrowUp20, IconAt20, IconChevronLeft20, IconDotsHorizontal20, IconImage20, IconIndent20, IconKeyboardHide20, IconLetterCase20, IconMoveDown20, IconOutdent20, IconPlus20,
   IconRedo20, IconReplace20, IconTrash20, IconUndo20
 } from '../../icons';
 import { SelectionUtils } from '../../selection';
 import { isMobileScreen } from '../../utils/browser';
 import { askBeforeDelete, deleteAsker, holdsLockedRoot } from '../../utils/delete-confirm';
 import { removeFromTopLayer } from '../../utils/top-layer';
+import { caretStyles, hasCaretStyles } from './caret-styles';
 import { canOutdent, getIndentTarget } from '../blockEvents/composers/structural-siblings';
 import { standOnKeyboard } from '../../utils/stand-on-keyboard';
 import { visibleArea } from '../../utils/visible-area';
@@ -24,6 +25,8 @@ export class MobileBar extends Module {
   private refreshFrame: number | null = null;
   /** The tools that are off at times, with the rule of each. */
   private readonly changing = new Map<HTMLElement, () => boolean>();
+  /** The formats of the text style row, with the rule that says which are on. */
+  private readonly pressed = new Map<HTMLElement, () => boolean>();
 
   public prepare(): void {
     this.listeners.on(document, 'focusin', this.update);
@@ -63,7 +66,6 @@ export class MobileBar extends Module {
     if (this.bar !== null) {
       return;
     }
-    const { BlockManager, HistoryAPI, YjsManager } = this.Blok;
     const bar = Dom.make('div', [], {
       [DATA_ATTR.mobileBar]: '',
       role: 'toolbar',
@@ -73,12 +75,40 @@ export class MobileBar extends Module {
     // A press that takes the focus closes the keyboard.
     bar.addEventListener('mousedown', (event) => event.preventDefault());
     const row = Dom.make('div', [], { [DATA_ATTR.mobileBarTools]: '' });
+
+    this.showTools(row);
+    bar.append(row, this.tool('mobileBar.hideKeyboard', IconKeyboardHide20, () => {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+    }));
+    this.Blok.UI.nodes.wrapper.append(bar);
+    this.bar = bar;
+    this.stopFitting = standOnKeyboard(bar, this.fit);
+    this.stopWatching = this.watchContent();
+  }
+
+  private clearRow(row: HTMLElement): void {
+    this.changing.clear();
+    this.pressed.clear();
+    row.replaceChildren();
+    row.scrollTo({ left: 0, behavior: 'instant' });
+  }
+
+  private showTools(row: HTMLElement): void {
+    const { BlockManager, HistoryAPI, YjsManager } = this.Blok;
     const image = this.Blok.Tools.blockTools.has('image')
       ? [this.tool('toolNames.image', IconImage20, () => void this.insertImage())]
       : [];
 
+    this.clearRow(row);
     row.append(
       this.tool('a11y.insertBlock', IconPlus20, () => this.Blok.Toolbar.insertBelowCurrent()),
+      this.tool('tools.image.markupTextStyles', IconLetterCase20, () => this.showStyles(row), () => {
+        const { currentBlock } = BlockManager;
+
+        return currentBlock !== undefined && hasCaretStyles(currentBlock, document.activeElement);
+      }),
       ...image,
       this.tool('popover.convertTo', IconReplace20, () => void this.openMenu('convert-to')),
       this.tool('tools.image.shortcutUndo', IconUndo20, () => HistoryAPI.press('undo'), () => YjsManager.canUndo()),
@@ -91,15 +121,32 @@ export class MobileBar extends Module {
       this.tool('tools.database.layoutMoveDown', IconMoveDown20, () => BlockManager.moveCurrentBlockDown(), () => BlockManager.canMoveCurrentBlock('down')),
       this.tool('a11y.moreOptions', IconDotsHorizontal20, () => void this.openMenu())
     );
-    bar.append(row, this.tool('mobileBar.hideKeyboard', IconKeyboardHide20, () => {
-      if (document.activeElement instanceof HTMLElement) {
-        document.activeElement.blur();
-      }
+  }
+
+  /** Formats for the text that is typed next. */
+  private showStyles(row: HTMLElement): void {
+    const { currentBlock } = this.Blok.BlockManager;
+
+    if (currentBlock === undefined) {
+      return;
+    }
+    const styles = caretStyles(currentBlock);
+
+    this.clearRow(row);
+    row.append(this.tool('a11y.back', IconChevronLeft20, () => {
+      this.showTools(row);
+      this.refresh();
     }));
-    this.Blok.UI.nodes.wrapper.append(bar);
-    this.bar = bar;
-    this.stopFitting = standOnKeyboard(bar, this.fit);
-    this.stopWatching = this.watchContent();
+    styles.forEach((style) => {
+      const button = this.tool(style.titleKey, style.icon, () => {
+        style.toggle();
+        this.refresh();
+      });
+
+      this.pressed.set(button, style.isActive);
+      row.append(button);
+    });
+    this.refresh();
   }
 
   private hide(): void {
@@ -108,6 +155,7 @@ export class MobileBar extends Module {
     this.stopWatching?.();
     this.stopWatching = null;
     this.changing.clear();
+    this.pressed.clear();
     this.fittedHeight = 0;
     if (this.bar !== null) {
       removeFromTopLayer(this.bar);
@@ -131,10 +179,12 @@ export class MobileBar extends Module {
     const stopDocument = this.Blok.YjsManager.onBlocksChanged(this.refreshSoon);
 
     this.eventsDispatcher.on(BlockChanged, this.refreshSoon);
+    document.addEventListener('selectionchange', this.refreshSoon);
 
     return () => {
       stopDocument();
       this.eventsDispatcher.off(BlockChanged, this.refreshSoon);
+      document.removeEventListener('selectionchange', this.refreshSoon);
       if (this.refreshFrame !== null) {
         cancelAnimationFrame(this.refreshFrame);
         this.refreshFrame = null;
@@ -156,6 +206,13 @@ export class MobileBar extends Module {
 
       if (button.getAttribute('aria-disabled') !== off) {
         button.setAttribute('aria-disabled', off);
+      }
+    });
+    this.pressed.forEach((isActive, button) => {
+      const on = String(isActive());
+
+      if (button.getAttribute('aria-pressed') !== on) {
+        button.setAttribute('aria-pressed', on);
       }
     });
   }

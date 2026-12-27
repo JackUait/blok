@@ -618,6 +618,7 @@
 
 [data-blok-mobile-bar-tools] {
   display: flex;
+  border-radius: inherit;
   flex: 1;
   min-width: 0;
   overflow-x: auto;
@@ -636,6 +637,11 @@
 
 [data-blok-mobile-bar] button[aria-disabled='true'] {
   color: var(--blok-icon-off);
+}
+
+[data-blok-mobile-bar] button[aria-pressed='true'] {
+  border-radius: inherit;
+  background-color: var(--blok-fill-hover-overlay);
 }
 
 [data-blok-inline-toolbar-bar][data-blok-top-layer][popover] {

@@ -125,7 +125,7 @@ for (const type of ['paragraph', 'list'] as const) {
 test('the tools stand in one order, and the bar scrolls sideways while hide keyboard stays', async ({ page }) => {
   await write(page);
   expect(await bar(page).getByRole('button').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')))).toEqual([
-    'Insert block', 'Image', 'Turn into', 'Undo', 'Redo', 'Mention', 'Delete', 'Indent', 'Outdent', 'Move up', 'Move down', 'More options', 'Hide keyboard',
+    'Insert block', 'Text style', 'Image', 'Turn into', 'Undo', 'Redo', 'Mention', 'Delete', 'Indent', 'Outdent', 'Move up', 'Move down', 'More options', 'Hide keyboard',
   ]);
   await expect(tool(page, 'Hide keyboard')).toBeInViewport({ ratio: 1 });
   await expect(tool(page, 'More options')).not.toBeInViewport();
@@ -186,4 +186,30 @@ test('the line with the caret scrolls above the bar', async ({ page }) => {
 
     return text !== null && tools !== null && text.y >= 0 && text.y + text.height <= tools.y;
   }).toBe(true);
+});
+
+test('text style shows the formats for what is typed next, and back shows the tools again', async ({ page }) => {
+  await write(page);
+  await page.keyboard.press('End');
+  await press(page, 'Text style');
+  await expect(tool(page, 'Undo')).toHaveCount(0);
+  await expect(tool(page, 'Bold')).toHaveAttribute('aria-pressed', 'false');
+  await press(page, 'Bold');
+  await expect(tool(page, 'Bold')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.type(' now');
+  await press(page, 'Bold');
+  await expect(tool(page, 'Bold')).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.type(' or later');
+  // The invisible character holds the place of a format until something is typed.
+  await expect.poll(() => page.locator(LINE).evaluate((line) => line.innerHTML.replace(/\u200B/g, '').replace(/&nbsp;/g, ' ')))
+    .toMatch(/^Plant the beans<(b|strong)> now<\/\1> or later$/);
+  await press(page, 'Back');
+  await expect(tool(page, 'Undo')).toBeVisible();
+  await expect(page.locator(LINE)).toBeFocused();
+});
+
+test('text style is off in code, which has no formats', async ({ page }) => {
+  await openBlok(page, [{ id: 'line', type: 'code', data: { code: 'let a = 1', language: 'plain text' } }], 0);
+  await page.locator('[data-blok-id="line"] code[contenteditable]').tap();
+  await expect(tool(page, 'Text style')).toHaveAttribute('aria-disabled', 'true');
 });

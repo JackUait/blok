@@ -17,6 +17,7 @@
 
 [data-blok-mobile-bar-tools] {
   display: flex;
+  border-radius: inherit;
   flex: 1;
   min-width: 0;
   overflow-x: auto;
@@ -35,6 +36,11 @@
 
 [data-blok-mobile-bar] button[aria-disabled='true'] {
   color: var(--blok-icon-off);
+}
+
+[data-blok-mobile-bar] button[aria-pressed='true'] {
+  border-radius: inherit;
+  background-color: var(--blok-fill-hover-overlay);
 }
 
 /* The tools of selected text take the place of the bar. Their card draws the plate. */

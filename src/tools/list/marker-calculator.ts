@@ -14,7 +14,7 @@ import { numberToLowerAlpha, numberToLowerRoman } from './utils';
  * Block API interface for accessing blocks
  */
 export interface BlocksAPI {
-  getBlockByIndex(index: number): { id: string; name: string; holder?: { querySelector(selector: string): Element | null } } | undefined;
+  getBlockByIndex(index: number): { id: string; name: string; parentId?: string | null; holder?: { querySelector(selector: string): Element | null } } | undefined;
   getBlockIndex(id: string): number | undefined;
   getBlocksCount(): number;
   getCurrentBlockIndex(): number;

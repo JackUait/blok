@@ -464,6 +464,7 @@ export class ListItem implements BlockTool {
       skipDepthPromotion,
       pointerDepth,
       neighbours,
+      parentId: this.parentBlockId(),
     });
 
     // A drop may set the structural parent before this runs, so getDepth()

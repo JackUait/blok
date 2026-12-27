@@ -35,6 +35,12 @@ export interface DepthValidationOptions {
    * the array no longer shows them (core's moved() event carries them).
    */
   neighbours?: IndexMoveNeighbours;
+  /**
+   * The moved item's parent. A neighbour nested under another parent gets its
+   * depth from the tree, so the item must not take that depth: it would save
+   * an indent of its own. Undefined = take it from any neighbour.
+   */
+  parentId?: string | null;
 }
 
 /**
@@ -213,7 +219,7 @@ export class ListDepthValidator {
    * @returns The target depth for the dropped item
    */
   getTargetDepthForMove(options: DepthValidationOptions): number {
-    const { blockIndex, currentDepth, skipDepthPromotion, pointerDepth, neighbours } = options;
+    const { blockIndex, currentDepth, skipDepthPromotion, pointerDepth, neighbours, parentId } = options;
 
     // Read the neighbour context from the DOM, then defer the actual decision to
     // the shared resolveTargetDepth — the SAME function the drag indicator uses,
@@ -230,12 +236,15 @@ export class ListDepthValidator {
     const nextIsListItem = !!nextBlock && nextBlock.name === TOOL_NAME;
     const nextDepth = nextIsListItem ? this.getBlockDepth(nextBlock) : 0;
 
+    const isElsewhere = (block: { parentId?: string | null } | undefined): boolean =>
+      parentId !== undefined && block?.parentId !== undefined && block.parentId !== parentId;
+
     return resolveTargetDepth({
       currentDepth,
       previousIsListItem,
-      previousDepth,
+      previousDepth: pointerDepth === undefined && isElsewhere(previousBlock) ? Math.min(previousDepth, currentDepth) : previousDepth,
       nextIsListItem,
-      nextDepth,
+      nextDepth: isElsewhere(nextBlock) ? 0 : nextDepth,
       skipDepthPromotion,
       pointerDepth,
       previousExists,

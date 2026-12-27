@@ -212,11 +212,24 @@ describe('moving many blocks into a page', () => {
     const actual = await run(example, together);
 
     expect(actual).toEqual(expected);
-    // Known fault, also for single moves: a flat item moved behind a nested one
-    // gets a depth of its own in a second undo step, so one undo is not enough.
-    if (example.name !== 'nested list items') {
-      expect(actual.at(-1)).toEqual(actual[0]);
-    }
+    expect(actual.at(-1)).toEqual(actual[0]);
+  });
+
+  it.each([['one by one', oneByOne], ['together', together]])('gives a flat list item no indent of its own behind a nested one, moved %s', async (_name, move) => {
+    const core = await boot([
+      P('z'), { ...item('l1'), content: ['l2'] }, item('l2', 'l1'), item('l3'), ...database(),
+    ]);
+    const { YjsManager } = core.moduleInstances;
+    const before = await shape(core);
+
+    move(core, ['l1', 'l3'], 'row');
+    await quiet();
+    const saved = await core.moduleInstances.API.methods.saver.save();
+
+    expect(saved?.blocks.find(({ id }) => id === 'l3')?.data).not.toHaveProperty('depth', 1);
+    YjsManager.undo();
+    await quiet();
+    expect(await shape(core)).toEqual(before);
   });
 
   it('writes the document and drops the caret a fixed number of times for a move, its undo and its redo', async () => {

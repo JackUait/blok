@@ -9433,7 +9433,7 @@ export class DatabaseTool implements BlockTool {
       duplicateRow: (rowId) => {
         const row = this.model.getRow(rowId);
 
-        if (row !== undefined) this.addRemoteRow(null, rowId, this.remoteValues(structuredClone(row.properties)));
+        if (row !== undefined) this.addRemoteRow(null, rowId, this.remoteValues(structuredClone(row.properties)), rowId);
       },
       openPropertyMenu: (propertyId, anchor) => table().openHeaderMenu(propertyId, anchor),
       updateView: (changes) => this.updateActiveView(changes),
@@ -9478,15 +9478,15 @@ export class DatabaseTool implements BlockTool {
     }));
   }
 
-  private addRemoteRow(groupKey: string | null, afterRowId?: string, given: Record<string, PropertyValue> = {}): string | null {
+  private addRemoteRow(groupKey: string | null, afterRowId?: string, given: Record<string, PropertyValue> = {}, copyOf?: string): string | null {
     if (!this.writesRemoteRows) return null;
     const groupBy = groupKey === null ? undefined : this.shownView()?.groupBy;
-    const row = this.model.createRowData({ ...this.newRowProperties(this.titlePropertyId(), groupBy, groupKey ?? NO_VALUE_GROUP_KEY), ...given });
+    const row = this.model.createRowData(copyOf === undefined ? { ...this.newRowProperties(this.titlePropertyId(), groupBy, groupKey ?? NO_VALUE_GROUP_KEY), ...given } : given);
     const ordered = this.model.getOrderedRows();
     const at = afterRowId === undefined ? -1 : ordered.findIndex((other) => other.id === afterRowId);
     const position = at === -1 ? row.position : DatabaseModel.positionBetween(ordered[at].position, ordered[at + 1]?.position ?? null);
 
-    this.linkedRows.create([{ ...row, position }]);
+    this.linkedRows.create([{ ...row, position }], copyOf);
     this.rerenderView({ keepDrawer: true });
 
     return row.id;

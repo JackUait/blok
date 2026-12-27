@@ -1024,6 +1024,18 @@ describe('DatabaseTool — linked view of a database in another document (config
       expect(rows.delete).toHaveBeenCalledWith({ ...ref, rowIds: ['far'] });
     });
 
+    // Its page and sub-items are with the host, so only the host can copy them.
+    it('a duplicate names the row it copies, and only that', async () => {
+      const rows = lever();
+      const { tool } = await open(rows);
+
+      handlers(tool).duplicateRow('far');
+      handlers(tool).addRow(null);
+      await flush();
+
+      expect(vi.mocked(rows.create).mock.calls.map(([input]) => input.rows[0].copyOf)).toEqual(['far', undefined]);
+    });
+
     // The host works these out, and refuses a write to one.
     it('a duplicate leaves out its number, its times and its people', async () => {
       const rows = lever();

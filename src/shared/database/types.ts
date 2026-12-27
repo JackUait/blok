@@ -460,8 +460,8 @@ export interface DatabaseLinkedSourceSnapshot {
  * Blok calls `resolve` again. The host keeps both sides of a relation.
  */
 export interface DatabaseLinkedRows {
-  /** New rows, with the ids Blok gave them. */
-  create(input: { documentId: string; databaseId: string; rows: Array<Pick<DatabaseRow, 'id' | 'position' | 'properties'>> }): Promise<void>;
+  /** New rows, with the ids Blok gave them. `copyOf` is a duplicate: copy that row with its page and sub-items; `properties` are what Blok shows until then. */
+  create(input: { documentId: string; databaseId: string; rows: Array<Pick<DatabaseRow, 'id' | 'position' | 'properties'> & { copyOf?: string }> }): Promise<void>;
   /** Only the changed values of each row. `null` clears one. */
   update(input: { documentId: string; databaseId: string; rows: Array<Pick<DatabaseRow, 'id' | 'properties'>> }): Promise<void>;
   delete(input: { documentId: string; databaseId: string; rowIds: string[] }): Promise<void>;

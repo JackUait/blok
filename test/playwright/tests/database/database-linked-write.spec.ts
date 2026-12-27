@@ -129,6 +129,25 @@ test.describe('linked view of a source in another document', () => {
     await expect(cell(page, 'one', 'note')).toHaveText('half done');
   });
 
+  test('a deleted row comes back from its message, and by undo', async ({ page }) => {
+    await mount(page);
+    const names = async (): Promise<unknown[]> => (await remote(page)).map((row) => (row as { name: string }).name).sort();
+    const remove = async (): Promise<void> => {
+      await cell(page, 'one', 'note').click({ button: 'right' });
+      await page.locator('[data-blok-item-name="database-row-delete"]').click();
+      await expect.poll(names).toEqual(['Apple']);
+    };
+
+    await remove();
+    await page.getByRole('button', { name: 'Restore' }).click();
+    await expect.poll(names).toEqual(['Apple', 'Pear']);
+    await expect(cell(page, 'one', 'note')).toHaveText('green');
+
+    await remove();
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect.poll(names).toEqual(['Apple', 'Pear']);
+  });
+
   test('its own tabs can be added when the rows are read-only', async ({ page }) => {
     await mount(page, false);
     await expect(page.locator('[data-blok-database-new]')).toBeHidden();

@@ -13,7 +13,8 @@ export interface LinkedRowChange {
 }
 
 type Write =
-  | { kind: 'create' | 'delete' | 'restore'; rows: DatabaseRow[] }
+  | { kind: 'create'; rows: DatabaseRow[]; copyOf?: string }
+  | { kind: 'delete' | 'restore'; rows: DatabaseRow[] }
   | { kind: 'update'; rows: LinkedRowChange[] };
 
 interface Step {
@@ -79,8 +80,9 @@ export class LinkedRows {
     this.write({ kind: 'update', rows: known }, { kind: 'update', rows: before });
   }
 
-  create(rows: DatabaseRow[]): void {
-    this.write({ kind: 'create', rows }, { kind: 'delete', rows });
+  /** @param copyOf - the row a single new one duplicates */
+  create(rows: DatabaseRow[], copyOf?: string): void {
+    this.write({ kind: 'create', rows, copyOf }, { kind: 'delete', rows });
   }
 
   delete(rowIds: string[]): void {
@@ -99,7 +101,7 @@ export class LinkedRows {
 
     // A new row comes back through `restore` too: its page may hold more than its values by then.
     if (lever.restore !== undefined || redo.kind === 'update') {
-      this.steps.set(token, { ref, redo: redo.kind === 'create' ? { ...redo, kind: 'restore' } : redo, undo });
+      this.steps.set(token, { ref, redo: redo.kind === 'create' ? { kind: 'restore', rows: redo.rows } : redo, undo });
       this.record(token);
     }
     this.run(redo, ref, lever, token);
@@ -145,7 +147,7 @@ export class LinkedRows {
     if (write.kind === 'update') {
       await lever.update({ ...ref, rows: write.rows });
     } else if (write.kind === 'create') {
-      await lever.create({ ...ref, rows: write.rows.map(({ id, position, properties }) => ({ id, position, properties })) });
+      await lever.create({ ...ref, rows: write.rows.map(({ id, position, properties }) => ({ id, position, properties, ...(write.copyOf === undefined ? {} : { copyOf: write.copyOf }) })) });
     } else {
       await lever[write.kind]?.({ ...ref, rowIds: write.rows.map((row) => row.id) });
     }

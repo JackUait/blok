@@ -494,7 +494,7 @@ export class Paste extends Module {
     const { dataTransfer } = event;
 
     if (this.isOutsideTextDrag(event)) {
-      // A part that took the drag (an empty bookmark's link drop) keeps its own cue.
+      // A part that took the drag keeps its own cue.
       if (event.defaultPrevented) {
         this.clearDropIndicator();
         this.parentTint.show(null);

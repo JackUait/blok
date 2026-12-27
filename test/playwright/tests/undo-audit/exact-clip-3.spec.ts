@@ -279,22 +279,24 @@ const PAGES = `(w) => ({ tools: {
 const KIDS3 = (): Saved[] => [P('a', 'Alpha one'), P('b', 'Bravo two'), P('c', 'Charlie three')];
 
 test.describe('undo exactness, CLIP part 3: drops (e2e)', () => {
-  test('CLIP-55 URL dropped onto an empty bookmark card (top)', async ({ page }) => {
+  // As Notion: the drop shows the block line and fills nothing, so there is no step to undo.
+  test('CLIP-55 URL dropped onto an empty bookmark card leaves it empty', async ({ page }) => {
     await stubUnfurl(page);
     await mount(page, [P('a', 'Alpha'), { id: 'bm', type: 'bookmark', data: { url: '' } }, P('out', 'outside')]);
     await expect(page.getByTestId('bookmark-empty')).toBeVisible();
-    const { after } = await expectExactUndoE2E(page, async () => {
-      await page.getByTestId('bookmark-empty').evaluate((el) => {
-        const dt = new DataTransfer();
+    const before = await savedBlocks(page);
 
-        dt.setData('text/uri-list', 'https://example.com/a');
-        el.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
-        el.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
-      });
-      await until(page, b => b.some(x => x.type === 'bookmark' && x.data.title === 'Stubbed Title'));
+    await page.getByTestId('bookmark-empty').evaluate((el) => {
+      const dt = new DataTransfer();
+
+      dt.setData('text/uri-list', 'https://example.com/a');
+      el.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      el.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
     });
+    await pause(page, 600);
 
-    expect(json(after)).toContain('Stubbed Title');
+    await expect(page.getByTestId('bookmark-empty')).toBeVisible();
+    expect(await savedBlocks(page)).toEqual(before);
   });
 
   test('CLIP-56 image dropped onto the audio cover ink well (top)', async ({ page }) => {

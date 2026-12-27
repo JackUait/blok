@@ -673,7 +673,8 @@ export class ViewSettingsPages {
    * inline rename does. Notion's icon picker and description need saved
    * fields a view does not have, so the glyph is not a button.
    */
-  private viewNameRow(draft?: { typed: string; saved: string }): HTMLElement {
+  private viewNameRow(isNew = false): HTMLElement {
+    const draft = isNew ? this.newName : undefined;
     const view = this.ctx.view();
     const row = document.createElement('div');
     const icon = document.createElement('span');
@@ -1269,9 +1270,7 @@ export class ViewSettingsPages {
 
   /** notion-motion.md Round 28 §3: Add view's panel. It names the view, picks its layout and its source. */
   newView(): PanelPage {
-    const draft = { viewId: this.ctx.view().id, typed: '', saved: '' };
-
-    this.newName = draft;
+    this.newName = { viewId: this.ctx.view().id, typed: '', saved: '' };
 
     return {
       title: this.t('newView'),
@@ -1287,7 +1286,7 @@ export class ViewSettingsPages {
         done.textContent = this.t('layoutSectionDone');
         done.addEventListener('click', () => panel.close());
 
-        return [this.viewNameRow(draft), ...this.layoutParts(panel, true), ...this.sourceRow(panel), done];
+        return [this.viewNameRow(true), ...this.layoutParts(panel, true), ...this.sourceRow(panel), done];
       },
     };
   }

@@ -198,7 +198,7 @@ describe('view tabs (feel/findings-toolbar)', () => {
 
       expect(settingsPanel()?.querySelector('[data-blok-database-panel-header]')?.textContent).toContain('New view');
       expect(nameField().value).toBe('');
-      expect(document.activeElement).toBe(nameField());
+      expect(nameField()).toHaveFocus();
       expect(nameOf(activeTab())).toBe('New view');
     });
 

@@ -29,8 +29,8 @@ vi.mock('../../../../src/components/utils/tooltip', async (importOriginal) => ({
 
 const captured = vi.hoisted((): { popovers: Array<{ items: CapturedItem[]; destroyed: boolean }>; focused: string[] } => ({ popovers: [], focused: [] }));
 
-vi.mock('../../../../src/components/utils/popover', () => ({
-  PopoverDesktop: class {
+vi.mock('../../../../src/components/utils/popover', () => {
+  class MockPopover {
     readonly record: { items: CapturedItem[]; destroyed: boolean };
 
     constructor(params: { items: CapturedItem[] }) {
@@ -61,8 +61,10 @@ vi.mock('../../../../src/components/utils/popover', () => ({
     destroy(): void {
       this.record.destroyed = true;
     }
-  },
-}));
+  }
+
+  return { PopoverDesktop: MockPopover, popoverOrSheet: (params: { items: CapturedItem[] }) => new MockPopover(params) };
+});
 
 const { DatabasePropertyMenu, propertyMenuEntries } = await import('../../../../src/tools/database/database-property-menu');
 

@@ -154,15 +154,102 @@ describe('View settings › Group: reorder groups by their handle (notion-motion
     expect(columns()).toEqual(['a', 'c', 'b', NO_VALUE]);
   });
 
-  it('moves a group past the no-value group, which has no handle of its own', async () => {
+  it('moves a group past the no-value group', async () => {
     await make(doc());
     await openGroupPage();
 
-    expect(byTestId(`database-group-list-handle-${NO_VALUE}`)?.hasAttribute('data-fixed')).toBe(true);
     altArrow('c', 'ArrowDown');
     await quiet();
 
     expect(columns()).toEqual(['a', 'b', NO_VALUE, 'c']);
+  });
+
+  // dnd lab db-group-reorder-in-menu (USER 2026-12-27): Notion lists "No Stage" with a handle and lets it move.
+  it('gives the no-value group a handle, moves it up on the board and in the list, and one undo puts it back', async () => {
+    const api = await make(doc());
+
+    await openGroupPage();
+    const handle = byTestId(`database-group-list-handle-${NO_VALUE}`);
+
+    expect(handle?.hasAttribute('data-fixed')).toBe(false);
+    expect(handle?.getAttribute('aria-label')).not.toBeNull();
+    stopCapturing();
+
+    altArrow(NO_VALUE, 'ArrowUp');
+    await quiet();
+
+    expect(columns()).toEqual(['a', 'b', NO_VALUE, 'c']);
+    expect(panelGroups()).toEqual(['a', 'b', NO_VALUE, 'c']);
+    const position = (await viewOf(api))?.noValueGroupPosition;
+
+    expect(position !== undefined && position > 'a1' && position < 'a2').toBe(true);
+
+    stopCapturing();
+    api.history.undo();
+    await quiet();
+
+    expect(columns()).toEqual(['a', 'b', 'c', NO_VALUE]);
+    expect((await viewOf(api))?.noValueGroupPosition).toBeUndefined();
+  });
+
+  it('moves the no-value group to the top, before every option', async () => {
+    const api = await make(doc());
+
+    await openGroupPage();
+    for (let step = 0; step < 3; step++) {
+      altArrow(NO_VALUE, 'ArrowUp');
+      await quiet();
+    }
+
+    expect(columns()).toEqual([NO_VALUE, 'a', 'b', 'c']);
+    expect(panelGroups()).toEqual([NO_VALUE, 'a', 'b', 'c']);
+    expect(((await viewOf(api))?.noValueGroupPosition ?? '') < 'a0').toBe(true);
+  });
+
+  it('places the no-value group among the view\'s own order keys', async () => {
+    const api = await make(doc({ groupOrder: { c: 'a0V' } }));
+
+    expect(columns()).toEqual(['a', 'c', 'b', NO_VALUE]);
+    await openGroupPage();
+    altArrow(NO_VALUE, 'ArrowUp');
+    await quiet();
+
+    expect(columns()).toEqual(['a', 'c', NO_VALUE, 'b']);
+    const position = (await viewOf(api))?.noValueGroupPosition ?? '';
+
+    expect(position > 'a0V' && position < 'a1').toBe(true);
+  });
+
+  it('loads a saved no-value place where it was left, and an old view without one keeps it last', async () => {
+    await make(doc({ noValueGroupPosition: 'a0V' }));
+
+    expect(columns()).toEqual(['a', NO_VALUE, 'b', 'c']);
+    editor?.destroy();
+    await make(doc());
+
+    expect(columns()).toEqual(['a', 'b', 'c', NO_VALUE]);
+  });
+
+  it('moves the no-value group of a Status board and turns the sort to Manual', async () => {
+    const status = doc({ groupSettings: { sort: 'descending' } });
+    const db = status[0].data as DatabaseData;
+
+    db.schema[1] = { id: 'st', name: 'Status', type: 'status', position: 'a1', config: { options: [
+      { id: 'ns', label: 'Not started', position: 'a0', groupId: 'todo' },
+      { id: 'ip', label: 'In progress', color: 'blue', position: 'a0', groupId: 'inProgress' },
+      { id: 'dn', label: 'Done', color: 'green', position: 'a0', groupId: 'complete' },
+    ] } };
+    status[1].data = { properties: { t: 'One', st: 'ip' }, position: 'a0' };
+    const api = await make(status);
+
+    expect(columns()).toEqual(['dn', 'ip', 'ns', NO_VALUE]);
+    await openGroupPage();
+    altArrow(NO_VALUE, 'ArrowUp');
+    await quiet();
+
+    expect(columns()).toEqual(['dn', 'ip', NO_VALUE, 'ns']);
+    expect(panelGroups()).toEqual(['dn', 'ip', NO_VALUE, 'ns']);
+    expect((await viewOf(api))?.groupSettings?.sort).toBe('manual');
   });
 
   it('has no handles while the groups are sorted', async () => {

@@ -396,6 +396,8 @@ describe('PopoverInline', () => {
 
       const popover = createPopoverInline();
 
+      vi.mocked(isMobileScreen).mockReturnValue(false);
+
       // Verify instance is created successfully
       expect(popover).toBeInstanceOf(PopoverInline);
     });

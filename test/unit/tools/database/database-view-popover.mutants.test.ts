@@ -94,6 +94,7 @@ vi.mock('../../../../src/components/utils/popover', async (importOriginal) => {
 
   return {
     PopoverDesktop: MockPopoverDesktop,
+    popoverOrSheet: (params: RecordedParams) => new MockPopoverDesktop(params),
     PopoverItemType: {
       Default: 'default',
       Separator: 'separator',

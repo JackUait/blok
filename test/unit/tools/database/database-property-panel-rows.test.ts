@@ -40,8 +40,8 @@ const drawRows = (items: CapturedItem[], into: HTMLElement): void => {
   }
 };
 
-vi.mock('../../../../src/components/utils/popover', () => ({
-  PopoverDesktop: class {
+vi.mock('../../../../src/components/utils/popover', () => {
+  class MockPopover {
     readonly element = document.createElement('div');
 
     constructor(params: { items: CapturedItem[] }) {
@@ -74,8 +74,10 @@ vi.mock('../../../../src/components/utils/popover', () => ({
     hide(): void {}
 
     destroy(): void {}
-  },
-}));
+  }
+
+  return { PopoverDesktop: MockPopover, popoverOrSheet: (params: { items: CapturedItem[] }) => new MockPopover(params) };
+});
 
 const { DatabasePropertyMenu } = await import('../../../../src/tools/database/database-property-menu');
 

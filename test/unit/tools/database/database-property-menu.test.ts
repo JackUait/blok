@@ -29,8 +29,8 @@ interface CapturedPopover { items: CapturedItem[]; destroyed: boolean; holds?: n
 
 const captured = vi.hoisted((): { popovers: CapturedPopover[]; instances: Array<{ closeSubmenuOnEscape: () => boolean }> } => ({ popovers: [], instances: [] }));
 
-vi.mock('../../../../src/components/utils/popover', () => ({
-  PopoverDesktop: class {
+vi.mock('../../../../src/components/utils/popover', () => {
+  class MockPopover {
     readonly record: CapturedPopover;
     readonly element = document.createElement('div');
 
@@ -99,8 +99,10 @@ vi.mock('../../../../src/components/utils/popover', () => ({
     destroy(): void {
       this.record.destroyed = true;
     }
-  },
-}));
+  }
+
+  return { PopoverDesktop: MockPopover, popoverOrSheet: (params: { items: CapturedItem[] }) => new MockPopover(params) };
+});
 
 const { DatabasePropertyMenu, propertyMenuEntries } = await import('../../../../src/tools/database/database-property-menu');
 

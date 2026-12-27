@@ -147,6 +147,28 @@ test('the insert menu lists the same blocks after the sheet and the card were bo
   expect({ typed, again: await names() }).toEqual({ typed: listed, again: listed });
 });
 
+test('a sheet that closed a while ago is gone when a typed slash opens the card', async ({ page }) => {
+  await start(page);
+  await page.getByTestId('plus-button').tap();
+  await expect(menu(page).getByTestId('popover-header')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu(page).locator('[data-blok-popover-container]')).toBeHidden();
+  // Until these end the browser keeps the sheet in the top layer, with no width.
+  await expect.poll(() => menu(page).evaluate((root) => root.getAnimations({ subtree: true }).length)).toBe(0);
+  await page.locator('[data-blok-id="empty"] [contenteditable="true"]').tap();
+  await page.evaluate(() => {
+    new MutationObserver(() => {
+      const menus = document.querySelectorAll('[data-blok-testid="toolbox-popover"]').length;
+
+      document.body.dataset.most = String(Math.max(menus, Number(document.body.dataset.most ?? 0)));
+    }).observe(document.body, { childList: true });
+  });
+  await typeOnScreen(page, '/');
+  await expect(page.locator('[data-blok-phone-card]').locator('[data-blok-popover-container]')).toBeVisible();
+
+  expect(await page.evaluate(() => document.body.dataset.most)).toBe('1');
+});
+
 test('a block the insert menu hides leaves no empty place between the tiles', async ({ page }) => {
   await start(page);
   await barTool(page, 'Insert block').tap();

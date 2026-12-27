@@ -1056,6 +1056,59 @@ describe('Paste module', () => {
       }, 15000);
     });
 
+    describe('a file on the line below a filled block of the same kind', () => {
+      it('inserts a new block after it and keeps the filled block', async () => {
+        const { paste, mocks } = createPaste();
+
+        mocks.Tools.blockTools.set('audio', {
+          name: 'audio',
+          pasteConfig: { files: { mimeTypes: ['audio/*'] } },
+          hasOnPasteHandler: true,
+          baseSanitizeConfig: {},
+        } as unknown as BlockToolAdapter);
+        await paste.prepare();
+        paste.toggleReadOnly(false);
+
+        const blockHolder = document.createElement('div');
+
+        blockHolder.setAttribute('data-blok-element', '');
+        Object.defineProperty(blockHolder, 'getBoundingClientRect', {
+          value: () => ({ top: 0, bottom: 100, height: 100, left: 0, right: 100, width: 100, x: 0, y: 0, toJSON: () => ({}) }),
+        });
+        mocks.holder.appendChild(blockHolder);
+
+        const block = { id: 'au', name: 'audio', holder: blockHolder, parentId: null, selected: false, tool: { isDefault: false }, isEmpty: false };
+
+        mocks.BlockManager.blocks.push(block);
+        mocks.BlockManager.currentBlock = block;
+        mocks.BlockManager.setCurrentBlockByChildNode.mockReturnValue(block);
+        mocks.BlockManager.getBlockById.mockReturnValue(block);
+        mocks.BlockManager.paste.mockResolvedValue({ id: 'new' });
+
+        const fire = (type: string): void => {
+          const file = new File(['x'], 'song.mp3', { type: 'audio/mpeg' });
+          const transfer = new MockDataTransfer({}, { length: 1, item: (i: number): File | null => (i === 0 ? file : null), [0]: file } as unknown as FileList, ['Files']);
+          const event = new Event(type, { bubbles: true, cancelable: true });
+
+          transfer.items = [{ kind: 'file', type: 'audio/mpeg', getAsFile: () => file }] as unknown as DataTransferItemList;
+          Object.defineProperty(event, 'dataTransfer', { value: transfer });
+          Object.defineProperty(event, 'clientX', { value: 50 });
+          Object.defineProperty(event, 'clientY', { value: 90 });
+          blockHolder.dispatchEvent(event);
+        };
+
+        fire('dragover');
+        expect(blockHolder.getAttribute('data-drop-indicator')).toBe('bottom');
+        fire('drop');
+
+        await vi.waitFor(() => {
+          expect(mocks.BlockManager.paste).toHaveBeenCalledTimes(1);
+        }, { timeout: 10000 });
+        expect(mocks.BlockManager.paste.mock.calls[0][2]).toBe(false);
+        expect((mocks.BlockManager.paste.mock.calls[0] as unknown[])[4]).toEqual({ placement: { parentId: null, afterId: 'au' } });
+      }, 15000);
+    });
+
     describe('a file over a child of a container, as Notion', () => {
       type TreeBlock = { id: string; name: string; holder: HTMLElement; parentId: string | null; selected: boolean; tool: { isLayout: boolean; isDefault: boolean }; isEmpty: boolean };
 

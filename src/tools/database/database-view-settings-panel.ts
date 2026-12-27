@@ -3917,7 +3917,8 @@ export const openViewSettings = (
   anchor: HTMLElement,
   ctx: ViewSettingsContext,
   start: ViewSettingsStart = 'root',
-  onClose?: (escape: boolean, away?: boolean) => void
+  onClose?: (escape: boolean, away?: boolean) => void,
+  follows?: HTMLElement
 ): DatabasePanel => {
   const pages = new ViewSettingsPages(ctx);
   const root = {
@@ -3946,6 +3947,7 @@ export const openViewSettings = (
     docked: true,
     // notion-motion.md Round 92 §1 #5: a short page sits 3px under the Settings button; a tall one still clamps to the window.
     dockGap: 3,
+    follows,
     closeLabel: ctx.i18n.t('tools.database.close'),
     onClose: (escape, away) => {
       pages.commitNewName();

@@ -46,6 +46,8 @@ export interface DatabasePanelOptions {
   docked?: boolean;
   /** With `docked` as a floating card: opens this far under the anchor instead of level with its top. */
   dockGap?: number;
+  /** What the panel follows on scroll, when the anchor may be redrawn away while it is open. */
+  follows?: HTMLElement;
   /** With `docked`: every sub-page header ends in a × with this name (findings V25). */
   closeLabel?: string;
   /** Space under the anchor; the popover's usual gap when unset. */
@@ -159,6 +161,7 @@ export class DatabasePanel {
       panel: true,
       ...(dock ?? {}),
       ...(options.dockGap !== undefined ? { dockGap: options.dockGap } : {}),
+      ...(options.follows !== undefined ? { positionContext: options.follows } : {}),
       ...(options.gap !== undefined ? { gap: options.gap } : {}),
       ...(options.beside !== undefined ? { beside: options.beside } : {}),
       ...(options.besideOf !== undefined ? { besideOf: options.besideOf } : {}),

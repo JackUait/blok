@@ -187,6 +187,20 @@ test.describe('database view settings', () => {
       expect(await viewNames(page)).toEqual(['Table', 'Gallery']);
     });
 
+    test('stays open when it is scrolled after a layout was picked', async ({ page }) => {
+      const panel = byTestId(page, 'database-view-settings');
+
+      await byTestId(page, 'database-layout-gallery').click();
+      await panel.hover();
+      await page.mouse.wheel(0, 300);
+      await expect.poll(() => panel.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+      // The scroll is answered in the next frame. A closing panel fades, but is marked closed at once.
+      await panel.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+      await expect(page.locator('[data-blok-popover-opened="true"]').filter({ has: panel })).toHaveCount(1);
+      await expect(panel).toBeInViewport();
+    });
+
     test('Escape names the view after its layout and focuses its tab', async ({ page }) => {
       await page.keyboard.press('Escape');
 

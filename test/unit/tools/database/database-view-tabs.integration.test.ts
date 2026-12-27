@@ -274,6 +274,50 @@ describe('view tabs (feel/findings-toolbar)', () => {
       expect(await savedNames(api)).toEqual(['Table', 'Table', 'Plan']);
     });
 
+    // A picked layout draws the tabs again, so the tab that opened the panel is gone.
+    describe('scrolling the panel after a layout is picked', () => {
+      const measured = (): void => {
+        vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(document.body);
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rectOf(this: HTMLElement): DOMRect {
+          return this.isConnected ? new DOMRect(100, 100, 100, 28) : new DOMRect();
+        });
+      };
+      // A closing panel stays in the document while it fades.
+      const panelIsOpen = (): boolean => (settingsPanel()?.closest('[data-blok-popover-opened="true"]') ?? null) !== null;
+      const pickThenScroll = async (): Promise<void> => {
+        press('database-layout-gallery');
+        await quiet();
+        expect(panelIsOpen()).toBe(true);
+        settingsPanel()?.dispatchEvent(new Event('scroll'));
+        // The position tracker answers a scroll in the next frame.
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        await quiet();
+      };
+
+      it('keeps the New view panel open', async () => {
+        await make(doc());
+        measured();
+        await addViewFromMenu('list');
+        await pickThenScroll();
+
+        expect(panelIsOpen()).toBe(true);
+      });
+
+      it('keeps the panel of a tab\'s Edit view open', async () => {
+        await make(doc());
+        measured();
+        tab('v1').click();
+        await quiet();
+        menuItem('database-view-edit').click();
+        await quiet();
+        press('database-settings-layout');
+        await quiet();
+        await pickThenScroll();
+
+        expect(panelIsOpen()).toBe(true);
+      });
+    });
+
     it('shows the settings button as open while the panel is', async () => {
       await make(doc());
       await addViewFromMenu('list');

@@ -2059,8 +2059,9 @@ export class TableCellBlocks {
    *   peer's stand-in may replace it (see `yieldRepairsToPeers`). Defaults to
    *   true when the fill is untracked.
    * @param options.padded - the cell is one a merge padded (see `mergePaddedCells`)
+   * @param options.index - the cell's slot, for a caller that already knows it
    */
-  public ensureCellHasBlock(cell: HTMLElement, options: { track?: boolean; standIn?: boolean; padded?: boolean } = {}): void {
+  public ensureCellHasBlock(cell: HTMLElement, options: { track?: boolean; standIn?: boolean; padded?: boolean; index?: number } = {}): void {
     const container = cell.querySelector<HTMLElement>(`[${CELL_BLOCKS_ATTR}]`);
 
     if (!container) {
@@ -2082,7 +2083,7 @@ export class TableCellBlocks {
     this.isRepairingCell = true;
 
     const fill = (): void => {
-      const block = this.api.blocks.insert('paragraph', { text: '' }, {}, this.indexForCell(cell), true, false, undefined, undefined, undefined, this.tableBlockId);
+      const block = this.api.blocks.insert('paragraph', { text: '' }, {}, options.index ?? this.indexForCell(cell), true, false, undefined, undefined, undefined, this.tableBlockId);
 
       if (options.standIn ?? options.track !== true) {
         this.repairIds.add(block.id);
@@ -2103,6 +2104,28 @@ export class TableCellBlocks {
       }
     } finally {
       this.isRepairingCell = false;
+    }
+  }
+
+  /**
+   * An empty line for each cell a removal emptied, in the order they were emptied:
+   * the order hosts hear of them and undo takes them back. Mostly that is from the
+   * last cell to the first, so a cell right before the one just filled has the same
+   * slot. Looked up per cell, each lookup walks back over every emptied cell.
+   */
+  private refillEmptiedCells(cells: readonly HTMLElement[]): void {
+    const filled: { cell: HTMLElement | null; index: number } = { cell: null, index: 0 };
+
+    for (const cell of cells) {
+      if (cell.querySelector(`[${CELL_BLOCKS_ATTR}] [data-blok-id]`) !== null) {
+        continue;
+      }
+
+      if (filled.cell === null || !this.isOwnCell(cell) || this.previousCell(filled.cell) !== cell) {
+        filled.index = this.indexForCell(cell);
+      }
+      filled.cell = cell;
+      this.ensureCellHasBlock(cell, { track: true, standIn: true, index: filled.index });
     }
   }
 
@@ -2912,9 +2935,7 @@ export class TableCellBlocks {
       // that restoration and leave the cell with a duplicate/wrong block.
       if (!this.api.blocks.isSyncingFromYjs) {
         // Tracked: the fill must join the step that emptied the cell, or undo cannot restore it.
-        for (const cell of this.cellsPendingCheck) {
-          this.ensureCellHasBlock(cell, { track: true, standIn: true });
-        }
+        this.refillEmptiedCells([...this.cellsPendingCheck]);
       }
 
       this.cellsPendingCheck.clear();

@@ -408,6 +408,19 @@ const withPastedCells = async (page: Page): Promise<void> => {
   await settle(page);
 };
 
+/** Escape selects the cell, then its row; Shift+ArrowDown adds the rows below. */
+const selectEveryRow = async (page: Page): Promise<void> => {
+  const rows = await page.locator('[data-blok-table-row]').count();
+
+  await caretIn(page, 'r0c0');
+  await press(page, 'Escape', 'Escape', ...Array.from({ length: rows - 1 }, () => 'Shift+ArrowDown'));
+  await expect(page.locator('[data-blok-table-cell-selected]')).toHaveCount(rows * 10);
+};
+const clearEveryRow = async (page: Page): Promise<void> => {
+  await press(page, 'Backspace');
+  await expect.poll(() => savedTexts(page)).toEqual(['']);
+};
+
 const EVERY_BLOCK: Scenario[] = [
   { name: 'selecting everything', before: inTarget, act: selectAll },
   { name: 'indenting everything', before: selectAll, act: (page) => press(page, 'Tab') },
@@ -461,6 +474,16 @@ const EVERY_BLOCK: Scenario[] = [
       await press(page, `${MODIFIER_KEY}+z`);
     },
     act: (page) => press(page, `${MODIFIER_KEY}+Shift+z`),
+  },
+  { name: 'clearing every cell of a table', document: tableOf, before: selectEveryRow, act: (page) => press(page, 'Backspace') },
+  {
+    name: 'undo of clearing every cell',
+    document: tableOf,
+    before: async (page) => {
+      await selectEveryRow(page);
+      await clearEveryRow(page);
+    },
+    act: (page) => press(page, `${MODIFIER_KEY}+z`),
   },
   {
     name: 'saving',

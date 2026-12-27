@@ -216,3 +216,61 @@ export const captureCaretAcrossMove = (
     live.setBaseAndExtent(anchorRange.startContainer, anchorRange.startOffset, headRange.startContainer, headRange.startOffset);
   };
 };
+
+/**
+ * Focus a field and select `anchor`..`head` in it, both clamped to its text.
+ * @param input - the editable element
+ * @param anchor - character offset where the selection starts
+ * @param head - character offset of the caret
+ * @returns whether the caret is there now
+ */
+export const putCaretInto = (input: HTMLElement | undefined, anchor: number, head: number): boolean => {
+  const live = document.getSelection();
+
+  if (input === undefined || !input.isConnected || live === null) {
+    return false;
+  }
+
+  const anchorRange = resolveCaretRange(input, anchor);
+  const headRange = resolveCaretRange(input, head);
+
+  if (anchorRange === null || headRange === null) {
+    return false;
+  }
+
+  input.focus({ preventScroll: true });
+  live.setBaseAndExtent(anchorRange.startContainer, anchorRange.startOffset, headRange.startContainer, headRange.startOffset);
+
+  return true;
+};
+
+/**
+ * Read the local caret out of `block` before a peer's change swaps the block
+ * for a new instance (a turn-into). The old field leaves the page with the
+ * focus, so the callback puts both into the new instance. Null when the caret
+ * is not in this block.
+ * @param block - the block about to be replaced
+ * @param selection - the live selection
+ */
+export const captureCaretAcrossRebuild = (
+  block: CaretOwner,
+  selection: Selection | null
+): ((rebuilt: CaretOwner) => void) | null => {
+  const position = readCaretPosition(block.id, block.inputs, selection);
+
+  if (position === null) {
+    return null;
+  }
+
+  const field = block.inputs[position.inputIndex];
+  const before = field?.textContent ?? '';
+
+  return (rebuilt): void => {
+    // A child block's field moves over as it is. The new tool can have fewer
+    // fields of its own; its first one takes the text.
+    const input = field?.isConnected ? field : rebuilt.inputs[position.inputIndex] ?? rebuilt.inputs[0];
+    const after = input?.textContent ?? '';
+
+    putCaretInto(input, adjustCaretOffset(before, after, position.anchor), adjustCaretOffset(before, after, position.head));
+  };
+};

@@ -31,7 +31,7 @@ const OVER_HEADROOM: Record<string, string> = {
   'Server Delivery': 'C# conformance takes most of it',
   'Server Security': 'Go tests swing 4.5-8 min by runner; being sped up',
   'Visual Regression': 'the 910s run was the macOS runner, before 9559dfe8 moved it to Linux',
-  'Workspace Unit Tests': 'Rust server tests swing with the build cache',
+  'Workspace Unit Tests': 'timed before Rust Server left it; goes with the next refresh',
 };
 
 const timings: Record<string, { seconds: number; runs: number }> = JSON.parse(read('scripts/ci-job-seconds.json'));

@@ -187,6 +187,11 @@ const writeSpecOnto = <State>(element: HTMLElement, spec: MarkSpec<State>, state
   }
 };
 
+/** A mark whose element holds nothing else, like a link: removing it drops every attribute. */
+export interface WholeElementMark extends MarkSpec {
+  wholeElement: true;
+}
+
 /**
  * Remove the spec's declared classes, attributes and style properties from an
  * element, dropping empty class/style attributes afterwards
@@ -194,6 +199,12 @@ const writeSpecOnto = <State>(element: HTMLElement, spec: MarkSpec<State>, state
  * @param spec - mark description
  */
 const stripSpecFrom = <State>(element: HTMLElement, spec: MarkSpec<State>): void => {
+  if ('wholeElement' in spec) {
+    element.getAttributeNames().forEach((name) => element.removeAttribute(name));
+
+    return;
+  }
+
   for (const className of specClassNames(spec)) {
     element.classList.remove(className);
   }
@@ -720,7 +731,7 @@ const restoreSelectionFromAnchors = (
  * whole, it DELETES the selected content instead of marking it.
  * @param range - the range a mark operation was asked to act on
  */
-const hostSlicesOf = (range: Range): Range[] | null => {
+export const hostSlicesOf = (range: Range): Range[] | null => {
   /**
    * Zero-length shares (a selection ending at offset 0 of the next block) carry
    * no characters to mark, and the surgery below assumes there are some.
@@ -824,8 +835,14 @@ export const hasMark = <State>(spec: MarkSpec<State>, range: Range): boolean => 
  * @param spec - mark description
  * @param state - state for function-form values
  * @param range - range to mark
+ * @param overBlocks - extra steps for a range over several blocks
+ * @param overBlocks.takes - whether a block's editing host may carry the mark; the others stay as they are
+ * @param overBlocks.finish - completes each wrapper
  */
-export const applyMark = <State>(spec: MarkSpec<State>, state: State | undefined, range: Range): HTMLElement[] => {
+export const applyMark = <State>(spec: MarkSpec<State>, state: State | undefined, range: Range, overBlocks: {
+  takes?: (host: HTMLElement) => boolean;
+  finish?: (wrapper: HTMLElement) => void;
+} = {}): HTMLElement[] => {
   const slices = hostSlicesOf(range);
   const backward = isSelectionBackwardOver(range);
 
@@ -837,9 +854,18 @@ export const applyMark = <State>(spec: MarkSpec<State>, state: State | undefined
     return changed;
   }
 
-  const applied = slices.flatMap((slice) => applyMarkWithinHost(spec, state, slice));
+  const { takes = (): boolean => true, finish } = overBlocks;
+  const marked = slices.filter((slice) => {
+    const host = getEditingHost(slice.startContainer);
 
-  reportOffPageEdits(slices.map((slice) => slice.startContainer));
+    return host !== null && takes(host);
+  });
+  const applied = marked.flatMap((slice) => applyMarkWithinHost(spec, state, slice));
+
+  if (finish !== undefined) {
+    applied.forEach(finish);
+  }
+  reportOffPageEdits(marked.map((slice) => slice.startContainer));
   reselectAcrossHosts(slices, backward);
 
   return applied;

@@ -228,6 +228,22 @@ describe('a text selection over a block that is not on the page', () => {
     expect(reports.map((report) => report.mock.calls.length)).toEqual([0, 1, 1]);
   });
 
+  it('does not report a block off the page that may not carry the mark', async () => {
+    const editor = await createEditor(FOUR);
+
+    selectFour(editor, ['b', 'c']);
+    const [skipped, reports] = [blockOf(editor, 'b'), ['b', 'c'].map((id) => vi.spyOn(blockOf(editor, id), 'dispatchChange'))];
+    const range = window.getSelection()?.getRangeAt(0);
+
+    if (range === undefined) {
+      throw new Error('No range');
+    }
+    applyMark({ tag: 'strong' }, undefined, range, { takes: (host) => !skipped.holder.contains(host) });
+
+    expect(reports.map((report) => report.mock.calls.length)).toEqual([0, 1]);
+    expect(await textsOf(editor)).toEqual(['Al<strong>pha</strong>', 'Beta', '<strong>Gamma</strong>', '<strong>De</strong>lta']);
+  });
+
   it('takes inline code, and gives it up again', async () => {
     const editor = await createEditor(FOUR);
     const tool = new CodeInlineTool();

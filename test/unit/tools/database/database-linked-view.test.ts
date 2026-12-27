@@ -825,7 +825,7 @@ describe('DatabaseTool — linked view of a database in another document (config
     await flush();
     expect(rowIds(el)).toEqual(['far']);
     expect(el.querySelector('[data-blok-database-table-grid]')?.getAttribute('aria-readonly')).toBe('true');
-    expect(el.querySelector('[data-blok-database-add-view]')).toBeNull();
+    expect(el.querySelector('[data-blok-database-add-view]')).not.toBeNull();
   });
 
   it('shows the source\'s name from the host after a reload', async () => {
@@ -833,6 +833,87 @@ describe('DatabaseTool — linked view of a database in another document (config
     const { el } = buildDatabase(doc, 'linked', remoteLinked(), { linkedSources: { resolve: async () => far() } });
 
     await vi.waitFor(() => expect(el.querySelector('[data-blok-database-linked-title]')?.textContent?.trim()).toBe('Roadmap'));
+  });
+
+  describe('its own views', () => {
+    const settle = async (config: NonNullable<Parameters<typeof buildDatabase>[3]> = {}, data = remoteLinked()): Promise<ReturnType<typeof buildDatabase>> => {
+      const doc = makeDoc([{ id: 'linked', name: 'database', parentId: null, data: {} }]);
+      const built = buildDatabase(doc, 'linked', data, { linkedSources: { resolve: async () => far() }, ...config });
+
+      await vi.waitFor(() => expect(rowIds(built.el)).toEqual(['far']));
+
+      return built;
+    };
+    const views = (tool: DatabaseTool): DatabaseViewConfig[] => tool.save(document.createElement('div')).views;
+    const toolbar = (el: HTMLElement): HTMLElement | null => el.querySelector<HTMLElement>('[data-blok-database-view-toolbar]');
+
+    it('can be added, renamed, filtered, sorted and deleted, and are kept in this block', async () => {
+      const { tool, el } = await settle();
+
+      expect(el.querySelector('[data-blok-database-add-view]')).not.toBeNull();
+      expect(toolbar(el)?.hidden).toBe(false);
+
+      tool.addView('list');
+      expect(views(tool).map((view) => view.type)).toEqual(['table', 'list']);
+
+      (tool as unknown as Internals).updateActiveView({ name: 'Plan', sorts: [{ id: 's', propertyId: 'title', direction: 'asc' }], filters: [{ id: 'f', propertyId: 'title', operator: 'contains', value: 'Far' }] });
+      expect(views(tool)[1]).toMatchObject({ name: 'Plan', sorts: [{ propertyId: 'title' }], filters: [{ value: 'Far' }] });
+
+      tool.deleteView(views(tool)[1].id);
+      expect(views(tool).map((view) => view.type)).toEqual(['table']);
+    });
+
+    it('leave the rows and the properties of the source read-only', async () => {
+      const { tool, el } = await settle();
+
+      expect(el.querySelector('[data-blok-database-table-grid]')?.getAttribute('aria-readonly')).toBe('true');
+      expect(tool.addProperty({ name: 'Extra', type: 'text' })).toBeNull();
+      tool.addView('calendar');
+      expect((tool as unknown as { model: { getSchema: () => PropertyDefinition[] } }).model.getSchema().map((property) => property.id)).toEqual(['title', 'status']);
+    });
+
+    it('have no New button', async () => {
+      const { el } = await settle();
+
+      expect([...el.querySelectorAll<HTMLElement>('[data-blok-database-new]')].filter((button) => !button.hidden)).toEqual([]);
+    });
+
+    it('cannot be changed in a read-only editor, and can again after it', async () => {
+      const { tool, el } = await settle();
+
+      tool.setReadOnly(true);
+      (tool as unknown as Internals).updateActiveView({ name: 'Plan' });
+      expect(views(tool)[0].name).toBe('Mine');
+      expect(el.querySelector('[data-blok-database-add-view]')).toBeNull();
+      expect(toolbar(el)?.hidden).toBe(true);
+
+      tool.setReadOnly(false);
+      tool.addView('list');
+      expect(views(tool)).toHaveLength(2);
+      expect(toolbar(el)?.hidden).toBe(false);
+    });
+
+    it('obey "Lock views"', async () => {
+      const { tool } = await settle();
+
+      (tool as unknown as { setDatabaseLocked: (locked: boolean) => void }).setDatabaseLocked(true);
+      tool.addView('list');
+      expect(views(tool)).toHaveLength(1);
+
+      (tool as unknown as { setDatabaseLocked: (locked: boolean) => void }).setDatabaseLocked(false);
+      tool.addView('list');
+      expect(views(tool)).toHaveLength(2);
+    });
+
+    it('offer the source\'s views to copy into a new one', async () => {
+      const { tool } = await settle();
+
+      tool.addView('list');
+
+      expect(rowLabels(panelById('database-linked-add-view'))).toContain('Roadmap');
+      panelById('database-linked-add-view')?.querySelector<HTMLElement>('[data-blok-testid="database-linked-source-remote-db"]')?.click();
+      expect(rowLabels(panelById('database-linked-add-view'))).toContain('Remote board');
+    });
   });
 
   it('the host answering null shows the deleted-source banner', async () => {

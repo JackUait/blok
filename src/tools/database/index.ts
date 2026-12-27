@@ -1953,8 +1953,7 @@ export class DatabaseTool implements BlockTool {
 
   /** The linked view's one view, picked on the "New view" page. */
   private replaceLinkedView(view: DatabaseViewConfig): void {
-    // A source in another document always reads read-only; the block's own views are still its own.
-    if ((this.source?.documentId === undefined ? this.readOnly : this.ownReadOnly) || !this.linked) return;
+    if (this.viewsReadOnly || !this.linked) return;
     this.remotePlaceholderView = null;
     this.model.replaceDefinition({ schema: this.model.getSchema(), views: [view] });
     this.activeViewId = view.id;
@@ -2210,6 +2209,11 @@ export class DatabaseTool implements BlockTool {
     });
 
     return allowed[0] !== true;
+  }
+
+  /** The tabs, filters, sorts and settings. They are this block's own, also when its source is in another document. */
+  private get viewsReadOnly(): boolean {
+    return this.source?.documentId === undefined ? this.readOnly : this.ownReadOnly || this.sourceMissing();
   }
 
   private get linked(): boolean {
@@ -3470,11 +3474,11 @@ export class DatabaseTool implements BlockTool {
    *   - Re-renders the active view in edit mode (which re-inits subsystems)
    */
   setReadOnly(requested: boolean): void {
-    const before = { readOnly: this.readOnly, structureDenied: this.structureDenied };
+    const before = { readOnly: this.readOnly, viewsReadOnly: this.viewsReadOnly, structureDenied: this.structureDenied };
 
     this.editorReadOnly = requested;
     this.refreshPermissions();
-    if (before.readOnly === this.readOnly && before.structureDenied === this.structureDenied) {
+    if (before.readOnly === this.readOnly && before.viewsReadOnly === this.viewsReadOnly && before.structureDenied === this.structureDenied) {
       return;
     }
 
@@ -3483,7 +3487,7 @@ export class DatabaseTool implements BlockTool {
     }
     this.descriptionElement?.setAttribute('contenteditable', this.readOnly ? 'false' : 'true');
 
-    this.tabBar?.setReadOnly(this.readOnly || this.structureLocked());
+    this.tabBar?.setReadOnly(this.viewsReadOnly || this.structureLocked());
     this.syncTitleRowAddBtn();
     this.scheduleDue();
 
@@ -5637,7 +5641,7 @@ export class DatabaseTool implements BlockTool {
   private openLinkedAddView(viewId: string, type: Exclude<ViewType, 'form' | 'dashboard'>): void {
     const source = this.source;
 
-    if (source === undefined || this.readOnly || this.sourceMissing()) return;
+    if (source === undefined || this.viewsReadOnly || this.sourceMissing()) return;
     const anchor = this.element?.querySelector<HTMLElement>(`[data-blok-database-tab][data-view-id="${CSS.escape(viewId)}"]`)
       ?? this.titleRowElement ?? this.element;
 
@@ -5655,7 +5659,7 @@ export class DatabaseTool implements BlockTool {
       },
       newViewLabel: this.api.i18n.t(LINKED_NEW_VIEW_KEYS[type]),
       views: () => [
-        ...this.sourceViews(source.databaseId).filter(copyable),
+        ...(source.documentId === undefined ? this.sourceViews(source.databaseId) : this.remoteSnapshot?.views ?? []).filter(copyable),
         ...this.model.getTabViews().filter((view) => view.id !== viewId && copyable(view)),
       ],
       copyView: (view) => this.copyIntoView(viewId, view),
@@ -5669,7 +5673,7 @@ export class DatabaseTool implements BlockTool {
 
   /** The new tab takes the picked view's settings; it keeps its own id and place. */
   private copyIntoView(viewId: string, view: DatabaseViewConfig): void {
-    if (this.readOnly || this.structureLocked() || this.model.getView(viewId) === undefined) return;
+    if (this.viewsReadOnly || this.structureLocked() || this.model.getView(viewId) === undefined) return;
     const { id: _id, position: _position, ...settings } = structuredClone(view);
 
     this.model.updateView(viewId, settings);
@@ -5954,21 +5958,21 @@ export class DatabaseTool implements BlockTool {
     this.titleRowElement.querySelectorAll('[data-blok-database-add-view]').forEach((el) => {
       el.remove();
     });
-    if (single && !this.readOnly && !this.structureLocked() && addBtn !== null) {
+    if (single && !this.viewsReadOnly && !this.structureLocked() && addBtn !== null) {
       this.titleRowElement.insertBefore(addBtn, toolbar);
       this.titleRowElement.insertBefore(this.tabBar.createTitleMoreButton(), toolbar);
       if (tabBarEl instanceof HTMLElement) {
         tabBarEl.style.display = 'none';
       }
     } else {
-      if (!this.readOnly && !this.structureLocked() && addBtn !== null && tabBarEl !== null && !tabBarEl.contains(addBtn)) {
+      if (!this.viewsReadOnly && !this.structureLocked() && addBtn !== null && tabBarEl !== null && !tabBarEl.contains(addBtn)) {
         tabBarEl.appendChild(addBtn);
       }
       // notion-motion.md Round 110 §1 #2: several views keep the ⋯, right after the title, shown on hover.
       // After a second source's title too: paintSourceTitle puts that right after the block's own title.
       const lastTitle = this.sourceTitleElement ?? this.titleElement;
 
-      if (!this.readOnly && !this.structureLocked() && lastTitle !== null) {
+      if (!this.viewsReadOnly && !this.structureLocked() && lastTitle !== null) {
         lastTitle.after(this.tabBar.createTitleMoreButton(true));
       }
       if (tabBarEl instanceof HTMLElement) {
@@ -6092,12 +6096,12 @@ export class DatabaseTool implements BlockTool {
       },
       dataSourceTitlesHidden: this.sourceTitlesHidden,
       // A full-page database never shows its title, so there is nothing to toggle.
-      ...(this.readOnly || this.structureLocked() || this.fullPage ? {} : { onDataSourceTitlesToggle: () => this.toggleDataSourceTitles() }),
+      ...(this.viewsReadOnly || this.structureLocked() || this.fullPage ? {} : { onDataSourceTitlesToggle: () => this.toggleDataSourceTitles() }),
       // The bar hides it while read-only or locked; it flips in place (setReadOnly), so this is not gated here.
       ...(this.linked ? {} : { onNewDataSource: () => this.newDataSourceWithPanel() }),
       api: this.api,
       // A locked database keeps its views: no add, rename, delete or reorder.
-      readOnly: this.readOnly || this.structureLocked(),
+      readOnly: this.viewsReadOnly || this.structureLocked(),
       // A linked view has no form (research 20 §2b).
       ...(this.linked ? { hiddenViewTypes: ['form', 'dashboard'] as ViewType[] } : {}),
     });
@@ -7917,13 +7921,14 @@ export class DatabaseTool implements BlockTool {
       ...(context !== undefined && context.store !== undefined ? { store: context.store } : {}),
       fallback: context?.fallback ?? this.viewStateFallback(),
       // A host api without track (an older or partial one) keeps sorts out of undo.
-      history: () => (this.readOnly || typeof this.api.history?.track !== 'function' ? undefined : this.api.history),
+      history: () => (this.viewsReadOnly || typeof this.api.history?.track !== 'function' ? undefined : this.api.history),
       savedView: () => owner.model.getView(context?.viewId ?? this.activeViewId),
       // Filters and sorts read a formula or rollup as its result type.
       schema: () => localizeDatabaseSchema(data().model.getValueSchema(), this.api.i18n),
       storedType: (propertyId) => data().model.getProperty(propertyId)?.type,
       locked: () => owner.structureLocked(),
-      readOnly: () => context === undefined ? this.readOnly : !context.authority.writable(),
+      readOnly: () => context === undefined ? this.viewsReadOnly : !context.authority.writable(),
+      rowsReadOnly: () => context === undefined ? this.readOnly : !context.authority.writable(),
       viewCount: () => owner.model.getTabViews().length,
       hasRows: () => data().model.getOrderedRows().length > 0,
       // A widget can only become a layout a dashboard draws.
@@ -7947,7 +7952,7 @@ export class DatabaseTool implements BlockTool {
         unlockedForMe: () => owner.unlockedForMe,
         setUnlockedForMe: (on) => owner.setUnlockedForMe(on),
         // A host's structure denial is no lock: neither unlock lifts it.
-        canUnlock: () => !owner.readOnly && !owner.structureDenied && (owner.model.isDatabaseLocked() || owner.viewsLocked()),
+        canUnlock: () => !owner.viewsReadOnly && !owner.structureDenied && (owner.model.isDatabaseLocked() || owner.viewsLocked()),
       },
       linked: () => owner.linked,
       // The tab menu's switch: the main toolbar only, and not on a full page, where the title never shows.
@@ -8185,7 +8190,7 @@ export class DatabaseTool implements BlockTool {
   private setActiveLayout(type: ViewType): void {
     const view = this.shownView();
 
-    if (view === undefined || view.type === type || this.readOnly || this.structureLocked()) return;
+    if (view === undefined || view.type === type || this.viewsReadOnly || this.structureLocked()) return;
     // The grouping and the place property come from the rows the view shows.
     const data = this.activeSource();
     const schema = data.model.getSchema();
@@ -8223,7 +8228,7 @@ export class DatabaseTool implements BlockTool {
 
   private setDatabaseLocked(locked: boolean): void {
     // Locking or unlocking for everyone ends this viewer's own unlock. The lock may already be saved.
-    if (this.unlockedForMe && !this.readOnly && !this.structureDenied) {
+    if (this.unlockedForMe && !this.viewsReadOnly && !this.structureDenied) {
       this.unlockedForMe = false;
       if (locked) {
         this.rebuildTabBar();
@@ -8237,7 +8242,7 @@ export class DatabaseTool implements BlockTool {
 
       return;
     }
-    if (this.readOnly || this.structureDenied || this.model.isDatabaseLocked() === locked) return;
+    if (this.viewsReadOnly || this.structureDenied || this.model.isDatabaseLocked() === locked) return;
     this.model.setDatabaseLocked(locked);
     this.writeSchema();
     this.rebuildTabBar();
@@ -8246,7 +8251,7 @@ export class DatabaseTool implements BlockTool {
 
   /** "Lock views" on a linked view (research 20 §2b): the source stays unlocked. */
   private setViewsLocked(locked: boolean): void {
-    if (this.readOnly || this.structureDenied || this.viewsLocked() === locked) return;
+    if (this.viewsReadOnly || this.structureDenied || this.viewsLocked() === locked) return;
     const title: PropertyDefinition = this.stubSchema.find((property) => property.type === 'title')
       ?? { id: nanoid(), name: DATABASE_DEFAULT_TEXT.titleProperty, type: 'title', position: 'a0' };
 
@@ -10587,7 +10592,7 @@ export class DatabaseTool implements BlockTool {
     const owner = context?.owner ?? this;
     const viewId = context?.viewId ?? this.activeViewId;
 
-    if (owner.readOnly || owner.destroyed || (!pastLock && owner.structureLocked()) || (context !== undefined && !context.authority.writable())) return;
+    if (owner.viewsReadOnly || owner.destroyed || (!pastLock && owner.structureLocked()) || (context !== undefined && !context.authority.writable())) return;
     owner.model.updateView(viewId, changes);
     owner.block.dispatchChange();
     void owner.sync.syncUpdateView({ viewId, changes: structuredClone(changes) });

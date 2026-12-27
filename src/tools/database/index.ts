@@ -48,6 +48,7 @@ import type { TemplateRepeatHost } from './database-template-menu';
 import { resolveDynamicProperties } from './dynamic-values';
 import { safeHref } from '../../components/utils/sanitize-url';
 import { announce } from '../../components/utils/announcer';
+import { runConvert } from '../../components/utils/convert-refusal';
 import { isKeyboardModality } from '../../components/utils/input-modality';
 import { bulkCloseClearsSelection, bulkEditableProperties, bulkStartValue, createSelectionBar, watchBulkCloseKey } from './database-selection-bar';
 import { menuWidthPx } from '../../components/utils/popover/menu-width';
@@ -164,7 +165,7 @@ import { DatabaseFileDrop } from './database-file-drop';
 import type { FileDropPlace } from './database-file-drop';
 import type { MenuConfigItem } from '../../../types/tools/menu-config';
 import { databasePageHost, movedDatabases, rowMoveHost, subtreeOf } from '../page/database-page-move';
-import { discardPage } from '../page/turn-into-page';
+import { catchUp, discardPage } from '../page/turn-into-page';
 import type { PageConfig, PageRow, PageRowComment } from '../page/types';
 import type { DatabaseCommentData } from '../../../types/tools/database-comment';
 import type { PagePicker } from '../page/page-picker';
@@ -3153,32 +3154,63 @@ export class DatabaseTool implements BlockTool {
     return parentId !== null && parentId !== undefined && this.api.blocks.getById(parentId)?.name === this.block.name;
   }
 
+  /** What a page of this database is made of. The title stands apart: only it can follow a page that is already made. */
+  private async readAsPage(): Promise<{ title: string; blocks: OutputBlockData[] }> {
+    const [root, ...rest] = subtreeOf((await this.api.saver.save()).blocks, this.block.id);
+
+    if (root === undefined) throw new Error(`Database ${this.block.id} cannot be read as a page`);
+    const { parent: _parent, ...top } = root;
+    const { title, ...data } = top.data as DatabaseData;
+
+    return { title: title ?? '', blocks: [{ ...top, data: { ...data, fullPage: true } }, ...rest] };
+  }
+
+  /** readAsPage() to compare. Without the time and author of the last edit: a new title changes those too. */
+  private withoutEditStamp({ title, blocks: [root, ...rest] }: { title: string; blocks: OutputBlockData[] }): { title: string; blocks: OutputBlockData[] } {
+    const { lastEditedAt: _at, lastEditedBy: _by, lastEditedWith: _with, ...top } = root;
+
+    return { title, blocks: [top, ...rest] };
+  }
+
   /**
    * Moves this database, its rows and their bodies into a new page, and puts
    * a database page link in its place as one undo step. The host makes the
-   * page first; if that fails nothing changes.
+   * page first; if that fails nothing changes. Nor does it when the database
+   * was edited meanwhile, but for its title, or is being edited: the page
+   * would lack the edit.
    */
   private async turnIntoPage(): Promise<void> {
     const host = databasePageHost(this.api);
 
     if (host === null || this.movingOut || this.readOnly || this.linked) return;
     const id = this.block.id;
-    const [root, ...rest] = subtreeOf((await this.api.saver.save()).blocks, id);
+    const source = await runConvert(this.api, () => this.readAsPage());
 
-    if (root === undefined) return;
-    const { parent: _parent, ...top } = root;
-    const title = this.title;
+    if (source === null) return;
+    const { title, blocks: [root, ...rest] } = source;
     const minted = generateBlockId();
-    const document: OutputData = { title, blocks: [{ ...top, data: { ...top.data, fullPage: true } }, ...rest] };
+    const document: OutputData = { title, blocks: [{ ...root, data: { ...root.data, title } }, ...rest] };
     const pageId = await Promise.resolve(host.config.create?.({ pageId: minted, title, document }))
       .then((answer) => createdId(answer) ?? minted, () => null);
 
     if (pageId === null) return;
-    // Lets what was typed meanwhile reach the undo history: once the database is gone, undo could not bring it back.
-    await this.api.saver.save();
     // The save and the host were async: the database may be gone or locked by now.
-    if (this.destroyed || this.readOnly || this.api.blocks.getById(id) === null) {
+    const gone = (): boolean => this.destroyed || this.readOnly || this.api.blocks.getById(id) === null;
+    const readAgain = async (): Promise<{ title: string; blocks: OutputBlockData[] }> => {
+      const now = this.withoutEditStamp(await this.readAsPage());
+
+      // save() does not see what is typed in an open editor, and it goes away with the database.
+      if (this.openDrafts().length > 0) throw new Error(`Database ${id} is being edited`);
+
+      return now;
+    };
+    // Read only refuses save().
+    const failure = gone() ? null : await catchUp(readAgain, host.config, pageId, this.withoutEditStamp(source))
+      .then(() => null, (error: unknown) => ({ error }));
+
+    if (failure !== null || gone()) {
       await discardPage(host.config, pageId);
+      if (failure !== null && !gone()) await runConvert(this.api, () => Promise.reject(failure.error));
 
       return;
     }
@@ -3852,15 +3884,19 @@ export class DatabaseTool implements BlockTool {
 
   /** A host undo or redo: an open editor's draft is written as its own step first, so the walk cannot drop it. */
   private readonly commitDraftsBeforeHistory = ({ commit }: HistoryDraftsCommitPayload): void => {
-    const open = [...this.openCellEditors].filter((editor) => editor.isOpen);
-    const controls = this.viewControls?.typingRunOpen === true ? this.viewControls : null;
+    const drafts = this.openDrafts();
 
-    if (this.destroyed || (open.length === 0 && controls === null)) return;
-    commit(() => {
-      open.forEach((editor) => editor.close());
-      controls?.endTypingRun();
-    });
+    if (this.destroyed || drafts.length === 0) return;
+    commit(() => drafts.forEach((write) => write()));
   };
+
+  /** One call for each open editor, which may hold text the document lacks: it writes the text and closes the editor. */
+  private openDrafts(): Array<() => void> {
+    const editors = [...this.openCellEditors].filter((editor) => editor.isOpen).map((editor) => () => editor.close());
+    const controls = this.viewControls;
+
+    return controls?.typingRunOpen === true ? [...editors, () => controls.endTypingRun()] : editors;
+  }
 
   /**
    * An undo or redo of this database closes every cell editor open over it,

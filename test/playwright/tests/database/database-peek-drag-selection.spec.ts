@@ -441,6 +441,39 @@ test.describe('drag ghosts look like their source', () => {
     await page.mouse.up();
   });
 
+  // dnd lab db-fullpage-table-row-reorder: Notion's row copy spans its drop line (752 inline, 744 full page),
+  // with the 8px lead before the first cell. The cells keep their place inside it.
+  test('a table row ghost spans the drop line, lead included', async ({ page }) => {
+    await mount(page, blocks());
+    const handle = tableRow(page, 'r1').locator('[data-blok-database-table-row-handle]');
+
+    await tableRow(page, 'r1').hover();
+    await dragBy(page, handle, 0, 60);
+    const rects = await page.evaluate(() => {
+      const rectOf = (selector: string): { x: number; width: number } => {
+        const el = document.querySelector(selector);
+
+        if (el === null) throw new Error(`${selector} is missing`);
+        const rect = el.getBoundingClientRect();
+
+        return { x: rect.x, width: rect.width };
+      };
+
+      return {
+        line: rectOf('[data-blok-database-table-drop-line][data-visible]'),
+        ghost: rectOf('[data-blok-database-table-row-ghost]'),
+        ghostCell: rectOf('[data-blok-database-table-row-ghost] [role="gridcell"][data-property-id="p-title"]'),
+        row: rectOf('[data-blok-database-table-row][data-row-id="r1"]'),
+        cell: rectOf('[data-blok-database-table-row][data-row-id="r1"] [role="gridcell"][data-property-id="p-title"]'),
+      };
+    });
+
+    expect(rects.ghost.width).toBeCloseTo(rects.line.width, 0);
+    expect(rects.ghostCell.x - rects.ghost.x).toBeCloseTo(rects.cell.x - rects.line.x, 0);
+    expect(rects.ghostCell.width).toBeCloseTo(rects.cell.width, 0);
+    await page.mouse.up();
+  });
+
   // The lifted header takes the pointer (Notion's cursor); it must not drag a text selection over the page.
   test('a table column drag selects no page text', async ({ page }) => {
     await mount(page, [...blocks(), { id: 'p-below', type: 'paragraph', data: { text: 'Below the database.' } }]);

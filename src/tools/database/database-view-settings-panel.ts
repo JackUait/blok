@@ -73,7 +73,6 @@ import {
   withPropertyOrder,
   withPropertyVisibility,
 } from './view-settings';
-import { NO_VALUE_GROUP_KEY } from './database-model';
 import type { ViewChanges } from './database-model';
 import type {
   ColorRule,
@@ -3104,8 +3103,8 @@ export class ViewSettingsPages {
           rows.push(...sections.map((section) => panelReorderList({
             testId: 'database-group-list',
             handleLabel: this.t('settingsDragToReorder'),
-            // A board cannot move its no-value column either.
-            items: section.map((group) => ({ id: group.key, element: groupRow(group), fixed: group.key === NO_VALUE_GROUP_KEY })),
+            // dnd lab db-group-reorder-in-menu: Notion's "No Stage" has a handle and moves like any group.
+            items: section.map((group) => ({ id: group.key, element: groupRow(group) })),
             onMove: (key, beforeKey) => {
               const rest = section.map((group) => group.key).filter((other) => other !== key);
               const after = beforeKey === null ? rest.at(-1) : rest[rest.indexOf(beforeKey) - 1];

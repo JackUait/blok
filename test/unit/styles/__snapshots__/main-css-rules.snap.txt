@@ -13276,8 +13276,8 @@ span[data-blok-slash-search] {
 }
 
 [data-blok-database-drawer][data-peek-mode="center"] [data-blok-database-drawer-title], [data-blok-database-drawer][data-peek-mode="full"] [data-blok-database-drawer-title] {
-  font-size: 40px;
-  line-height: 48px;
+  font-size: var(--blok-row-title-size, 40px);
+  line-height: var(--blok-row-title-line-height, 48px);
 }
 
 [data-blok-database-drawer][data-peek-mode="side"] [data-blok-database-drawer-content] {

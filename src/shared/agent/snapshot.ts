@@ -88,6 +88,26 @@ const copyCover = (cover: PageCover): PageCover => {
     : { ...fields, type: cover.type, url: cover.url };
 };
 
+const COLUMNS = Symbol('columns by block');
+
+interface HeldRow extends Array<unknown> { [COLUMNS]?: ReadonlyMap<unknown, number> }
+
+const blocksIn = (cell: unknown): unknown[] => isRecord(cell) && isArray(cell.blocks) ? cell.blocks : [];
+
+/** The first column of each block in a row the document holds, kept on the row. */
+const heldColumns = (row: HeldRow): ReadonlyMap<unknown, number> => {
+  const known = row[COLUMNS];
+
+  if (known !== undefined) {
+    return known;
+  }
+  const columns = new Map(row.flatMap((cell, col) => blocksIn(cell).map((id): [unknown, number] => [id, col])).reverse());
+
+  Object.defineProperty(row, COLUMNS, { value: columns });
+
+  return columns;
+};
+
 const cellPosition = (rows: unknown, member: string): { row: number; col: number } | null => {
   const grid = isArray(rows) ? rows : [];
 
@@ -95,7 +115,9 @@ const cellPosition = (rows: unknown, member: string): { row: number; col: number
     if (!isArray(row)) {
       continue;
     }
-    const col = row.findIndex(cell => isRecord(cell) && isArray(cell.blocks) && cell.blocks.includes(member));
+    const col = isHeld(row)
+      ? heldColumns(row).get(member) ?? -1
+      : row.findIndex(cell => blocksIn(cell).includes(member));
 
     if (col >= 0) {
       return { row: rowIndex, col };

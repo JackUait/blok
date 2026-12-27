@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { copyUnheld, copyValue } from '../../../src/shared/agent/snapshot';
+import { copyUnheld, copyValue, DocSnapshot } from '../../../src/shared/agent/snapshot';
 import { hasPassed, hold, isHeld, notePassed } from '../../../src/shared/held-values';
 import { validateAgainstFixed } from '../../../src/shared/schema/validate';
 import { isSettledGrid } from '../../../src/shared/table/settled-grid';
@@ -126,6 +126,29 @@ describe('held values', () => {
     expect(next).toEqual([{ text: 'b' }, { text: 'c' }, { text: 'a' }]);
     expect(next[0]).toBe(row[1]);
     expect(next[2]).toBe(row[0]);
+  });
+
+  it('finds the cell of a block in held rows as in any others', () => {
+    const content = (): unknown[] => [
+      [{ blocks: ['a', 'b'] }, 'old text', { blocks: ['a'] }], null, [{}, { blocks: ['c', 'a'] }, { blocks: 'x' }], [{ blocks: [] }, { blocks: ['d'] }],
+    ];
+    const held = content();
+    const cellsOf = (rows: unknown[]): unknown[] => {
+      const snapshot = DocSnapshot.fromOutput({ blocks: [
+        { id: 't', type: 'table', data: {}, content: ['a', 'b', 'c', 'd', 'e'] },
+        ...['a', 'b', 'c', 'd', 'e'].map(id => ({ id, type: 'paragraph', data: {}, parent: 't' })),
+      ] });
+      const table = snapshot.editFields('t');
+
+      Object.assign(table?.data ?? {}, { content: rows });
+
+      return ['a', 'b', 'c', 'd', 'e'].map(id => snapshot.cellOf(id));
+    };
+
+    held.filter(Array.isArray).forEach(row => hold(row));
+
+    expect(cellsOf(held)).toEqual(cellsOf(content()));
+    expect(cellsOf(content())[0]).toEqual({ tableId: 't', row: 0, col: 0 });
   });
 
   it('gives out rows of its own when the caller may write into them', () => {

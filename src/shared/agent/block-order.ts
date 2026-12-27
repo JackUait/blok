@@ -15,11 +15,13 @@ interface Run { places: readonly Place[]; ids: readonly string[]; kept: Kept }
 const RUN = 64;
 const MAX_RUN = 256;
 
-const runOf = (places: readonly Place[]): Run => ({ places, ids: places.map(place => place.id), kept: {} });
+const runOf = (places: readonly Place[], ids: readonly string[] = places.map(place => place.id)): Run => ({ places, ids, kept: {} });
 
 /** The reading order of a document, in runs, so a write to one block redoes the work of one run. */
 export class BlockOrder {
   private flat: readonly Place[] | null = null;
+  /** Ids `find` looked for in every run in vain: another copy has them. */
+  private readonly missing = new Set<string>();
 
   /** `runAt` is a hint shared by copies that may differ, so `find` checks what it says. */
   private constructor(private runs: Run[], private readonly runAt: Map<string, number>) {}
@@ -91,8 +93,12 @@ export class BlockOrder {
     if (at.ids.length >= MAX_RUN) {
       return false;
     }
-    this.runs[run] = runOf([...at.places.slice(0, index + 1), place, ...at.places.slice(index + 1)]);
+    this.runs[run] = runOf(
+      [...at.places.slice(0, index + 1), place, ...at.places.slice(index + 1)],
+      [...at.ids.slice(0, index + 1), place.id, ...at.ids.slice(index + 1)]
+    );
     this.runAt.set(place.id, run);
+    this.missing.delete(place.id);
     this.flat = null;
 
     return true;
@@ -103,7 +109,12 @@ export class BlockOrder {
     const found = this.find(id);
 
     if (found !== null) {
-      this.runs[found.run] = runOf(found.at.places.filter((_, index) => index !== found.index));
+      const { at, index, run } = found;
+
+      this.runs[run] = runOf(
+        [...at.places.slice(0, index), ...at.places.slice(index + 1)],
+        [...at.ids.slice(0, index), ...at.ids.slice(index + 1)]
+      );
       this.flat = null;
     }
   }
@@ -126,8 +137,17 @@ export class BlockOrder {
     if (hinted !== null) {
       return hinted;
     }
+    if (this.missing.has(id)) {
+      return null;
+    }
     const run = this.runs.findIndex(({ ids }) => ids.includes(id));
 
-    return run < 0 ? null : inRun(run);
+    if (run < 0) {
+      this.missing.add(id);
+
+      return null;
+    }
+
+    return inRun(run);
   }
 }

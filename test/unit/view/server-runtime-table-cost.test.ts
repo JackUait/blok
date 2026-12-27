@@ -79,6 +79,13 @@ describe('a table command after the first one', () => {
     expect((large - small) / (100 * COLS)).toBeLessThan(1);
   });
 
+  it('that inserts a column does not walk the table for each new cell', async () => {
+    const command = { name: 'table.insertColumns', args: { id: 'T', at: 2 } };
+    const [small, large] = [await looksOfLast(20, [command, command]), await looksOfLast(120, [command, command])];
+
+    expect((large - small) / (100 * COLS)).toBeLessThan(10);
+  });
+
   it('that moves a column does not look into the cells', async () => {
     const command = { name: 'table.moveColumn', args: { id: 'T', from: 1, to: 4 } };
     const [small, large] = [await looksOfLast(20, [command, command, command]), await looksOfLast(120, [command, command, command])];

@@ -8,6 +8,7 @@ import { DATA_ATTR } from '../../constants/data-attributes';
 import { logLabeled } from '../../utils';
 import { CHILD_SLOT_SELECTOR, SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
 import { indexIn, knownChildren, noteParentWrite, structureStamp } from '../../utils/block-structure';
+import { listWithout } from '../../utils/child-list';
 import { homeSlotElement, resolveHomeSlot } from '../../utils/home-slot';
 import { findOwn, isInsideAny } from '../../utils/own-element';
 import { childrenInTreeOrder, dfsOrder, flatIndexForPlacement, isRunInPlace, placementImpliedByFlat, subtreeEnd } from '../../utils/tree-order';
@@ -1232,7 +1233,7 @@ export class BlockHierarchy {
     const listedInPlace = newParent !== undefined && newParent === oldParent && isListedAfter(newParent.contentIds, block.id, afterId, structureStamp(blocks));
 
     if (oldParent !== undefined && !listedInPlace) {
-      oldParent.contentIds = oldParent.contentIds.filter(id => id !== block.id);
+      oldParent.contentIds = listWithout(oldParent.contentIds, block.id);
     }
 
     if (newParent !== undefined && !listedInPlace) {

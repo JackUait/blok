@@ -9,6 +9,7 @@ import { BlockToolAPI, type Block } from '../../block';
 import { moveElementBefore } from '../../utils/html';
 import { SELF_PLACING_PARENTS, withSlotlessDescendants } from '../../../tools/nested-blocks';
 import { markDeletedLocally } from '../../utils/local-delete';
+import { listWithout } from '../../utils/child-list';
 import { deletesChildren } from '../../utils/child-tools';
 import { subtreeEnd } from '../../utils/tree-order';
 import type { BlockRepository } from './repository';
@@ -108,7 +109,7 @@ export class BlockRemoval {
         : -1;
 
       if (parentBlock !== undefined) {
-        parentBlock.contentIds = parentBlock.contentIds.filter(id => id !== block.id);
+        parentBlock.contentIds = listWithout(parentBlock.contentIds, block.id);
       }
 
       /**

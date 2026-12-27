@@ -112,10 +112,10 @@ export class YjsManager extends Module {
   private readonly tokenByRelease = new WeakMap<() => void, symbol>();
 
   /** The block each in-flight save belongs to, when its caller named one. */
-  private readonly blockByPendingWrite = new Map<symbol, string>();
+  private readonly pendingWritesOf = new Map<string, Set<symbol>>();
 
   /** Work waiting on in-flight saves; see {@link runAfterSavesOf}. */
-  private afterSaves: Array<{ tokens: Set<symbol>; run: () => void }> = [];
+  private readonly afterSaves = new Map<symbol, Array<{ tokens: Set<symbol>; run: () => void }>>();
 
   /**
    * Destroy's OWN continuation, run once `pendingBlockWrites` falls back to
@@ -771,7 +771,7 @@ export class YjsManager extends Module {
 
     this.pendingBlockWrites.add(token);
     if (blockId !== undefined) {
-      this.blockByPendingWrite.set(token, blockId);
+      this.pendingWritesOf.set(blockId, (this.pendingWritesOf.get(blockId) ?? new Set<symbol>()).add(token));
     }
 
     const release = (): void => {
@@ -779,7 +779,9 @@ export class YjsManager extends Module {
       if (!this.pendingBlockWrites.delete(token)) {
         return;
       }
-      this.blockByPendingWrite.delete(token);
+      if (blockId !== undefined) {
+        this.forgetPendingWriteOf(blockId, token);
+      }
 
       this.splitAfterLandedWrite(token);
       this.runWorkAfterSave(token);
@@ -803,26 +805,42 @@ export class YjsManager extends Module {
    * @param run - the work
    */
   public runAfterSavesOf(blockId: string, run: () => void): void {
-    const tokens = new Set([...this.blockByPendingWrite].filter(([, id]) => id === blockId).map(([token]) => token));
+    const tokens = new Set(this.pendingWritesOf.get(blockId));
 
     if (tokens.size === 0) {
       run();
 
       return;
     }
-    this.afterSaves.push({ tokens, run });
+
+    const work = { tokens, run };
+
+    tokens.forEach((token) => {
+      const waiting = this.afterSaves.get(token) ?? [];
+
+      waiting.push(work);
+      this.afterSaves.set(token, waiting);
+    });
+  }
+
+  private forgetPendingWriteOf(blockId: string, token: symbol): void {
+    const tokens = this.pendingWritesOf.get(blockId);
+
+    tokens?.delete(token);
+    if (tokens?.size === 0) {
+      this.pendingWritesOf.delete(blockId);
+    }
   }
 
   /**
    * @param token - a save that was just handed to the write buffer
    */
   private runWorkAfterSave(token: symbol): void {
-    const ready = this.afterSaves.filter((entry) => entry.tokens.delete(token) && entry.tokens.size === 0);
+    const waiting = this.afterSaves.get(token) ?? [];
 
-    if (ready.length === 0) {
-      return;
-    }
-    this.afterSaves = this.afterSaves.filter((entry) => entry.tokens.size > 0);
+    this.afterSaves.delete(token);
+    const ready = waiting.filter((entry) => entry.tokens.delete(token) && entry.tokens.size === 0);
+
     ready.forEach(({ run }) => {
       try {
         run();

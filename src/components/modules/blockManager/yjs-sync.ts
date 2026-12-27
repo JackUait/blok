@@ -14,6 +14,7 @@ import { DATA_ATTR } from '../../constants/data-attributes';
 import { logLabeled } from '../../utils';
 import { childrenIn, indexIn, orderStamp } from '../../utils/block-structure';
 import { acceptsChildren, isChildToolAllowed } from '../../utils/child-tools';
+import { listWithout } from '../../utils/child-list';
 import { delayTogether } from '../../utils/delay-together';
 import { moveElementAfter, moveElementBefore } from '../../utils/html';
 import { longestRun } from '../../utils/longest-run';
@@ -2572,7 +2573,7 @@ export class BlockYjsSync {
       const indexInParent = parentBlock?.contentIds.indexOf(block.id) ?? -1;
 
       if (parentBlock !== undefined) {
-        parentBlock.contentIds = parentBlock.contentIds.filter(id => id !== block.id);
+        parentBlock.contentIds = listWithout(parentBlock.contentIds, block.id);
       }
 
       // Children move up ONE level, into the removed block's slot in its

@@ -339,6 +339,32 @@ describe('narrow writes', () => {
   });
 });
 
+describe('formatting a long run', () => {
+  it('compares the marks once per run, not once per character', () => {
+    const text = 'word '.repeat(400);
+    const reads = { count: 0 };
+    const marks = new Proxy({ bold: true as const }, {
+      ownKeys: (target) => {
+        reads.count++;
+
+        return Reflect.ownKeys(target);
+      },
+    });
+
+    expect(planRichTextEdit([{ insert: text }], [{ text, marks }]))
+      .toEqual([{ op: 'format', index: 0, length: text.length, attributes: { bold: true } }]);
+    expect(reads.count).toBeLessThan(10);
+  });
+
+  it('gives each call its own attributes: yjs writes into them', () => {
+    const live = [{ insert: 'one' }, { insert: ' two', attributes: { bold: true } }, { insert: ' one' }];
+    const ops = planRichTextEdit(live, [{ text: 'one two one', marks: { bold: true } }]);
+
+    expect(ops).toHaveLength(2);
+    expect((ops[0] as { attributes?: unknown }).attributes).not.toBe((ops[1] as { attributes?: unknown }).attributes);
+  });
+});
+
 describe('an item no segment can name', () => {
   it('still takes one index, and is replaced rather than paired with an embed', () => {
     const live = [{ insert: 'a' }, { insert: new Y.Map() }, { insert: 'b' }];

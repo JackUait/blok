@@ -176,21 +176,35 @@ const changesOf = (live: Attributes, next: Attributes): Attributes | null => {
 /** Over the kept units, in final positions. Adjacent units with the same change share one call. */
 const formatOps = (before: Unit[], after: Unit[], matchAfter: number[]): RichTextOp[] => {
   const ops: Array<RichTextOp & { op: 'format'; key: string }> = [];
+  // The characters of one run share their marks object, so each run is compared once.
+  const run: { live?: Attributes; next?: Attributes; changes: Attributes | null; key: string } = { changes: null, key: '' };
 
   after.forEach((unit, index) => {
-    const changes = matchAfter[index] < 0 ? null : changesOf(before[matchAfter[index]].marks, unit.marks);
+    const live = matchAfter[index] < 0 ? undefined : before[matchAfter[index]].marks;
+
+    if (live === undefined) {
+      return;
+    }
+
+    if (run.live !== live || run.next !== unit.marks) {
+      run.live = live;
+      run.next = unit.marks;
+      run.changes = changesOf(live, unit.marks);
+      run.key = JSON.stringify(run.changes);
+    }
+
+    const { changes, key } = run;
 
     if (changes === null) {
       return;
     }
 
-    const key = JSON.stringify(changes);
     const last = ops.at(-1);
 
     if (last !== undefined && last.key === key && last.index + last.length === index) {
       last.length += 1;
     } else {
-      ops.push({ op: 'format', index, length: 1, attributes: changes, key });
+      ops.push({ op: 'format', index, length: 1, attributes: { ...changes }, key });
     }
   });
 

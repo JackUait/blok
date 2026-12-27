@@ -71,7 +71,7 @@ describe('block menu "Move to"', () => {
     vi.restoreAllMocks();
   });
 
-  it('checks one page on open, and lists every page when picked', async () => {
+  const createCore = async (): Promise<Core> => {
     holder = document.createElement('div');
     document.body.appendChild(holder);
     core = new Core({
@@ -83,10 +83,26 @@ describe('block menu "Move to"', () => {
     await quiet();
     vi.mocked(placement.moveAllChecker).mockClear();
 
-    const paragraph = core.moduleInstances.BlockManager.getBlockById('p');
+    return core;
+  };
+
+  it('opened by its shortcut, reads the moved blocks once', async () => {
+    const { BlockManager, BlockSettings } = (await createCore()).moduleInstances;
+
+    BlockManager.currentBlock = BlockManager.getBlockById('p');
+
+    expect(BlockSettings.openMoveTo()).toBe(true);
+    expect(placement.moveAllChecker).toHaveBeenCalledTimes(1);
+    expect(document.querySelectorAll('[data-blok-testid="page-picker-option"]')).toHaveLength(ROWS.length);
+  });
+
+  it('checks one page on open, and lists every page when picked', async () => {
+    const { BlockManager, BlockSettings } = (await createCore()).moduleInstances;
+
+    const paragraph = BlockManager.getBlockById('p');
 
     if (paragraph === undefined) throw new Error('missing paragraph');
-    await core.moduleInstances.BlockSettings.open(paragraph);
+    await BlockSettings.open(paragraph);
     const moveTo = await vi.waitFor(() => {
       const found = document.querySelector<HTMLElement>('[data-blok-testid="block-tunes-popover"] [data-blok-item-name="move-to"]');
 

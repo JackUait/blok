@@ -9,6 +9,7 @@ import type { BlokConfig } from '../../../types/configs/blok-config';
 import type { Blocks, Notifier, Toolbar, I18n, InlineToolbar, Tools } from '../../../types/api';
 import type { MenuConfig } from '../../../types/tools';
 import { DATA_ATTR, createSelector, INLINE_TOOLBAR_INTERFACE_VALUE } from '../constants';
+import { applyMark, hostSlicesOf, removeMark, type WholeElementMark } from '../marks/mark-engine';
 import { IconLink20, IconGlobe20, IconGlobe16, IconMail20, IconMail16, IconTableOfContents16, IconTrash20, IconReturn16, IconWarning16, IconPage16, IconTable16, IconPhone16 } from '../icons';
 import { SelectionUtils } from '../selection/index';
 import { isMobileScreen, log } from '../utils';
@@ -49,6 +50,9 @@ const SUGGESTION_TYPE_TEXT = TYPED_ROW_META;
  * ⏎ affordance on the option row picked with the arrow keys.
  */
 const ENTER_HINT_CLASSES = 'items-center justify-center self-center size-5 shrink-0 text-icon-faint [&_svg]:size-4';
+
+/** A link over several blocks is one link per block, all with the same address. */
+const LINK_MARK: WholeElementMark = { tag: 'a', wholeElement: true };
 
 const HEADING_LIMIT = 6;
 const PAGE_LIMIT = 6;
@@ -1703,17 +1707,20 @@ export class LinkInlineTool implements InlineTool {
     // link-picker.css gives the typed row room under it only while adding a link.
     this.nodes.inputWrapper?.toggleAttribute('data-link-editing', visible);
 
+    // Links in several blocks have no one text to edit.
+    const titled = visible && this.rangeOverBlocks() === null;
+
     if (this.nodes.titleInput) {
-      this.nodes.titleInput.value = visible ? titleValue : '';
-      this.nodes.titleInput.className = visible
+      this.nodes.titleInput.value = titled ? titleValue : '';
+      this.nodes.titleInput.className = titled
         ? this.INPUT_OPEN_CLASSES
         : this.INPUT_BASE_CLASSES;
     }
 
     this.nodes.urlLabel?.classList.toggle('hidden', !visible);
     this.nodes.urlLabel?.classList.toggle('block', visible);
-    this.nodes.titleLabel?.classList.toggle('hidden', !visible);
-    this.nodes.titleLabel?.classList.toggle('block', visible);
+    this.nodes.titleLabel?.classList.toggle('hidden', !titled);
+    this.nodes.titleLabel?.classList.toggle('block', titled);
     this.nodes.divider?.classList.toggle('hidden', !visible);
     this.nodes.divider?.classList.toggle('block', visible);
     this.nodes.removeButton?.classList.toggle('hidden', !visible);
@@ -2033,23 +2040,29 @@ export class LinkInlineTool implements InlineTool {
    * @param {string} link - "href" value
    */
   private insertLink(link: string): void {
+    const overBlocks = this.rangeOverBlocks();
+
+    if (overBlocks !== null) {
+      applyMark(LINK_MARK, undefined, overBlocks, {
+        takes: (host) => this.takesLink(host),
+        finish: (anchor) => {
+          if (anchor instanceof HTMLAnchorElement) {
+            this.dropPageReference(anchor);
+            applyResolvedLinkAttributes(anchor, resolveLinkAttributes(link, anchor, this.linkConfig));
+          }
+        },
+      });
+
+      return;
+    }
+
     /**
      * Edit all link, not selected part
      */
     const anchorTag = this.selection.findParentTag('A');
 
     if (anchorTag instanceof HTMLAnchorElement) {
-      if (anchorTag.hasAttribute(PAGE_REFERENCE_ATTR)) {
-        // The page sanitizer drops edited URLs while this ID remains.
-        anchorTag.removeAttribute(PAGE_REFERENCE_ATTR);
-        anchorTag.removeAttribute(DATA_ATTR.mutationFree);
-        anchorTag.removeAttribute(DATA_ATTR.linkOwner);
-        anchorTag.removeAttribute('contenteditable');
-        anchorTag.removeAttribute('tabindex');
-        anchorTag.removeAttribute('draggable');
-        anchorTag.removeAttribute('role');
-        anchorTag.removeAttribute('aria-disabled');
-      }
+      this.dropPageReference(anchorTag);
 
       /**
        * Apply an edited link text before re-selecting: only when it actually
@@ -2091,13 +2104,55 @@ export class LinkInlineTool implements InlineTool {
   }
 
   /**
-   * Removes <a> tag
+   * A link to a page that gets a typed address becomes a plain link.
+   * @param anchor - the link
+   */
+  private dropPageReference(anchor: HTMLAnchorElement): void {
+    if (!anchor.hasAttribute(PAGE_REFERENCE_ATTR)) {
+      return;
+    }
+
+    // The page sanitizer drops edited URLs while this ID remains.
+    [
+      PAGE_REFERENCE_ATTR, DATA_ATTR.mutationFree, DATA_ATTR.linkOwner,
+      'contenteditable', 'tabindex', 'draggable', 'role', 'aria-disabled',
+    ].forEach((name) => anchor.removeAttribute(name));
+  }
+
+  /** The selected range when it covers text of several blocks. */
+  private rangeOverBlocks(): Range | null {
+    const range = SelectionUtils.range;
+
+    return range !== null && hostSlicesOf(range) !== null ? range : null;
+  }
+
+  /**
+   * Whether the block of an editing host has the link tool.
+   * @param host - the editing host
+   */
+  private takesLink(host: HTMLElement): boolean {
+    const name = this.blocks.getBlockByElement(host)?.name;
+
+    const inlineTools = this.tools.getBlockTools().find((tool) => tool.name === name)?.inlineTools;
+
+    // The public type of a tools collection does not say that it is a Map.
+    return inlineTools instanceof Map && inlineTools.has('link');
+  }
+
+  /**
+   * Removes <a> tag, or the part of each link that a selection over several blocks covers
    */
   private unlink(): void {
     const anchorTag = this.selection.findParentTag('A');
 
     if (anchorTag) {
-      this.unwrap(anchorTag);
+      const overBlocks = this.rangeOverBlocks();
+
+      if (overBlocks !== null) {
+        removeMark(LINK_MARK, overBlocks);
+      } else {
+        this.unwrap(anchorTag);
+      }
       this.updateButtonStateAttributes(false);
       this.unlinkAvailable = false;
     }

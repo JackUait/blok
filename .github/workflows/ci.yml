@@ -680,10 +680,6 @@ jobs:
     needs: [build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Incremental data was most of the 2 GB Rust cache, which took 40-70s to
-    # restore and save. v2 in the cache key keeps the old cache from coming back.
-    env:
-      CARGO_INCREMENTAL: 0
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -732,8 +728,26 @@ jobs:
           yarn vitest run --project=unit test/unit/build/
           yarn vitest run --project=unit test/unit/architecture/react-fixture-import-map-law.test.ts
 
-      # The Rust gates live here, not in a job of their own: a new job takes a
-      # slot of the 20-job cap. They are this job's longest part.
+  # Beside Workspace Unit Tests, not in it: one after another they ran into the
+  # 10 min limit. Needs nothing from the build. It waits because the jobs that
+  # start at once already fill the 20-job cap.
+  rust-server:
+    name: Rust Server
+    needs: [build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Incremental data was most of the 2 GB Rust cache, which took 40-70s to
+    # restore and save.
+    env:
+      CARGO_INCREMENTAL: 0
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # A blok-yjs test replays its updates through yjs in Node.
+      - name: Setup Node.js and Dependencies
+        uses: ./.github/actions/setup-node-deps
+
       # Cargo.toml is in the key: its test profile sets opt-levels, and a
       # stale snapshot would rebuild those crates on every run.
       - name: Cache Rust build
@@ -1061,6 +1075,7 @@ jobs:
       - mcp-conformance
       - unit-tests
       - workspace-unit-tests
+      - rust-server
       - validate-spec-coverage
       - build
       - install-browsers

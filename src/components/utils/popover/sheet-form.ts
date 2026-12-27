@@ -141,8 +141,13 @@ export class SheetForm {
         return;
       }
       this.stopSettling?.();
+      // The height and the transform go together: the sheet stays where it is, so nothing may slide.
+      popover.setAttribute(DATA_ATTR.popoverSheetPulled, '');
       this.setFull(full);
-      this.letGo();
+      container.style.removeProperty('--_blok-sheet-pull');
+      // The browser must see the new place before the mark goes, or it slides there.
+      container.getBoundingClientRect();
+      popover.removeAttribute(DATA_ATTR.popoverSheetPulled);
     };
 
     popover.removeAttribute(DATA_ATTR.popoverSheetPulled);

@@ -201,6 +201,7 @@ describe('CI critical-path law', () => {
       'mcp-conformance',
       'unit-tests',
       'workspace-unit-tests',
+      'rust-server',
       'validate-spec-coverage',
       'build',
       'install-browsers',
@@ -715,8 +716,6 @@ describe('CI critical-path law', () => {
     expect(workspace.name).toBe('Workspace Unit Tests');
     expect(workspace.needs).toEqual(['build']);
     expect(workspace['runs-on']).toBe('ubuntu-latest');
-    // Incremental data was most of the cached target and is never reused.
-    expect(workspace.env).toEqual({ CARGO_INCREMENTAL: 0 });
     expectOrderedSteps('ci.workspace-unit-tests', workspace, [
       checkout,
       setupNodeDependencies,
@@ -772,7 +771,24 @@ describe('CI critical-path law', () => {
           'yarn vitest run --project=unit test/unit/architecture/react-fixture-import-map-law.test.ts',
         ].join('\n'),
       },
-      // The Rust server's gates: here, so they take no slot of the 20-job cap.
+    ]);
+  });
+
+  // Beside the workspace suites, not after them: together they ran into the
+  // 10 min limit with nothing wrong in the code.
+  it('runs the Rust server gates in their own job', () => {
+    const rust = getJob(ci, 'rust-server');
+
+    expect(rust.name).toBe('Rust Server');
+    // The jobs that start at once already fill the 20-job cap.
+    expect(rust.needs).toEqual(['build']);
+    expect(rust['runs-on']).toBe('ubuntu-latest');
+    // Incremental data was most of the cached target and is never reused.
+    expect(rust.env).toEqual({ CARGO_INCREMENTAL: 0 });
+    expectOrderedSteps('ci.rust-server', rust, [
+      checkout,
+      // A blok-yjs test replays its updates through yjs in Node.
+      setupNodeDependencies,
       {
         name: 'Cache Rust build',
         uses: 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9',

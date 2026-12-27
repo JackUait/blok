@@ -15,6 +15,7 @@ import { recentsKeyOf } from '../../ui/toolbox-recents';
 import { getUserOS, isMobileScreen, log } from '../../utils';
 import { getElementDirection } from '../../utils/direction';
 import { isHiddenInTree } from '../blockManager/new-block-placement';
+import { rideScroll } from '../../utils/ride-scroll';
 import { RovingTabindexController } from '../../utils/roving-tabindex';
 import { setupSlicesOf, type SliceTask } from '../../utils/slices';
 import { hide } from '../../utils/tooltip';
@@ -90,11 +91,11 @@ export class Toolbar extends Module<ToolbarNodes> {
    */
   private hoveredBlock: Block | null = null;
 
-  /** The holder whose sideways scroller carries the ride timeline's name, see rideScroller(). */
+  /** The last holder marked as the toolbar's target, see rideScroller(). */
   private ridingHolder: HTMLElement | null = null;
 
-  /** Detaches the scroll-listener ride in browsers without scroll timelines. */
-  private stopRidingListener: (() => void) | null = null;
+  /** The sideways scroller the handles ride, and what ends the ride. */
+  private ride: { scroller: HTMLElement; stop: () => void } | null = null;
 
   /**
    * Flag to track if toolbar was explicitly closed (e.g., after block deletion).
@@ -1417,24 +1418,19 @@ export class Toolbar extends Module<ToolbarNodes> {
    */
   /**
    * Let the + and drag handles ride the block's sideways scroller, if its tool
-   * marked one (a wide table), so they move with its content. main.css drives
-   * them from a scroll timeline; without one, a scroll listener does it.
-   *
-   * The timeline's name stays on the last wide block ridden, even after the
-   * toolbar closes: adding or dropping a named timeline restyles the whole
-   * editor, so it moves only when another wide block is hovered.
+   * marked one (a wide table), so they move with its content.
    *
    * @param holder - The holder of the block the toolbar opened on
    */
   private rideScroller(holder: HTMLElement): void {
-    this.stopRiding();
-
     const actions = this.nodes.actions;
     const scroller = holder.querySelector<HTMLElement>(
       `:scope > [${DATA_ATTR.elementContent}] > * > [${DATA_ATTR.toolbarScroller}]`
     );
 
     if (actions === undefined || scroller === null || scroller.scrollWidth <= scroller.clientWidth) {
+      this.stopRiding();
+
       return;
     }
 
@@ -1443,30 +1439,20 @@ export class Toolbar extends Module<ToolbarNodes> {
       holder.setAttribute(DATA_ATTR.toolbarTarget, '');
       this.ridingHolder = holder;
     }
-    actions.setAttribute(DATA_ATTR.toolbarRiding, '');
-
-    if (typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('animation-timeline', '--blok-toolbar-ride')) {
+    // A new ride moves the handles only at the next paint: code that measures them before it would read them unmoved.
+    if (this.ride?.scroller === scroller) {
       return;
     }
-
-    // In the scroll event itself, not a frame later.
-    const follow = (): void => {
-      actions.style.translate = `${-scroller.scrollLeft}px 0`;
-    };
-
-    follow();
-    scroller.addEventListener('scroll', follow, { passive: true });
-    this.stopRidingListener = () => {
-      scroller.removeEventListener('scroll', follow);
-      actions.style.translate = '';
-    };
+    this.stopRiding();
+    this.ride = { scroller, stop: rideScroll(actions, scroller) };
+    actions.setAttribute(DATA_ATTR.toolbarRiding, '');
   }
 
-  /** Stops the handles riding. The timeline's name stays put, see rideScroller(). */
+  /** Stops the handles riding. */
   private stopRiding(): void {
     this.nodes.actions?.removeAttribute(DATA_ATTR.toolbarRiding);
-    this.stopRidingListener?.();
-    this.stopRidingListener = null;
+    this.ride?.stop();
+    this.ride = null;
   }
 
   private shieldLeftEdgeControl(targetBlock: Block): void {
@@ -1606,6 +1592,10 @@ export class Toolbar extends Module<ToolbarNodes> {
     ghost.setAttribute('aria-hidden', 'true');
     ghost.inert = true;
     wrapper.before(ghost);
+    if (this.ride !== null && ghostActions instanceof HTMLElement) {
+      // A copy does not take the ride along.
+      rideScroll(ghostActions, this.ride.scroller);
+    }
 
     const remove = (): void => ghost.remove();
 

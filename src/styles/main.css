@@ -649,22 +649,9 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   }
 }
 
-/*
- * The + and drag handles ride the open block's sideways scroller (a wide table),
- * 1px per 1px scrolled. A scroll timeline runs on the compositor, in the same
- * frame as the scroll; a scroll handler would lag a frame behind. The range in
- * px makes progress equal the scroll offset. Only the open block's own scroller
- * is named: two of the same name in one scope leave the timeline inactive.
- * The scope sits on the editor wrapper, in isolation.css. Browsers without
- * scroll timelines get the same ride from toolbar/index.ts.
- */
-[data-blok-toolbar-target] > [data-blok-element-content] > * > [data-blok-toolbar-scroller] {
-  scroll-timeline: --blok-toolbar-ride inline;
-}
-
 /* Notion fades the gutter in over 200ms ease-out, again on each new block, and the old one out where it was.
    Two names, so a flip of the attribute restarts the fade without a layout read. On the content, not the
-   actions: the actions' own animation slot rides a sideways scroller. */
+   actions: those ride a sideways scroller, see ride-scroll.ts. */
 [data-blok-gutter-fade="a"] {
   animation: blok-gutter-in-a 200ms ease-out;
 }
@@ -693,26 +680,6 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 @media (prefers-reduced-motion: reduce) {
   [data-blok-gutter-fade] {
     animation: none;
-  }
-}
-
-@keyframes blok-toolbar-ride {
-  to { translate: -100000px 0; }
-}
-
-@keyframes blok-toolbar-ride-rtl {
-  to { translate: 100000px 0; }
-}
-
-@supports (animation-timeline: --blok-toolbar-ride) {
-  [data-blok-toolbar-actions][data-blok-toolbar-riding] {
-    animation: blok-toolbar-ride linear both;
-    animation-timeline: --blok-toolbar-ride;
-    animation-range: 0px 100000px;
-  }
-
-  [dir="rtl"] [data-blok-toolbar-actions][data-blok-toolbar-riding] {
-    animation-name: blok-toolbar-ride-rtl;
   }
 }
 

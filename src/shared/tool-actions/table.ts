@@ -165,7 +165,7 @@ const cellSlot = (ctx: ToolActionContext, model: TableModel, row: number, col: n
   const at = { row, col };
 
   while (at.row >= 0) {
-    const anchor = model.getCellBlocks(at.row, at.col).reverse().find(id => ctx.read(id) !== null);
+    const anchor = model.getCellBlocks(at.row, at.col).reverse().find(id => peek(ctx, id) !== null);
 
     if (anchor !== undefined) {
       return { after: anchor };
@@ -285,7 +285,7 @@ const insertColumns: ToolActionImpl<InsertArgs, undefined, { childIds: string[] 
 
 // A cell may name a block that no longer exists; the real context refuses to remove it.
 const removeCellBlocks = (ctx: ToolActionContext, ids: string[]): void => {
-  ids.filter(id => ctx.read(id) !== null).forEach(id => ctx.remove(id, { withChildren: true }));
+  ids.filter(id => peek(ctx, id) !== null).forEach(id => ctx.remove(id, { withChildren: true }));
 };
 
 const openTable = (ctx: ToolActionContext): { block: TargetBlock; model: TableModel; texts: Map<string, string> } => {
@@ -387,7 +387,7 @@ const copyCellContent = (
   [row, col]: [number, number],
 ): void => {
   const copies = model.getCellBlocks(sourceRow, sourceCol)
-    .filter(id => ctx.read(id) !== null)
+    .filter(id => peek(ctx, id) !== null)
     .map((id) => {
       const copy = copyBlockTree(ctx, id, tableId, cellSlot(ctx, model, row, col));
 
@@ -528,11 +528,11 @@ const fillCells: ToolActionImpl<{ range: CellRange; direction: 'right' | 'down' 
  * the one before it in the cell, as the editor's reorderChildrenToGrid does.
  */
 const keepCellBlocksTogether = (ctx: ToolActionContext, tableId: string, model: TableModel, rect: SelectionRect): void => {
-  const blocks = model.getCellBlocks(rect.minRow, rect.minCol).filter(id => ctx.read(id) !== null);
+  const blocks = model.getCellBlocks(rect.minRow, rect.minCol).filter(id => peek(ctx, id) !== null);
 
   blocks.forEach((id, i) => {
     const prev = blocks[i - 1];
-    const order = ctx.read(tableId)?.children ?? [];
+    const order = peek(ctx, tableId)?.children ?? [];
 
     if (prev !== undefined && order[order.indexOf(id) - 1] !== prev) {
       ctx.move(id, { parentId: tableId, position: { after: prev } });

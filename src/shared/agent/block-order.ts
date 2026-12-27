@@ -140,14 +140,13 @@ export class BlockOrder {
     if (this.missing.has(id)) {
       return null;
     }
-    const run = this.runs.findIndex(({ ids }) => ids.includes(id));
-
-    if (run < 0) {
-      this.missing.add(id);
-
-      return null;
+    for (const [run, { ids }] of this.runs.entries()) {
+      if (ids.includes(id)) {
+        return inRun(run);
+      }
     }
+    this.missing.add(id);
 
-    return inRun(run);
+    return null;
   }
 }

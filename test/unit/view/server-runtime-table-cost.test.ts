@@ -37,7 +37,7 @@ const looksOfLast = async (rows: number, commands: ReadonlyArray<{ name: string;
     const looked = vi.spyOn(Array, 'isArray');
     const answer: unknown = JSON.parse(await invoke('agentExecute', JSON.stringify({
       mcp: { mode: 'stored', write: true }, actor: { id: 'agent:c', name: 'c', kind: 'agent' },
-      documentKey: `cost-${rows}-${command.name}-${step}`, nextDocumentKey: `cost-${rows}-${command.name}-${step + 1}`,
+      documentKey: `cost-${rows}-${commands.length}${commands[commands.length - 1].name}-${step}`, nextDocumentKey: `cost-${rows}-${commands.length}${commands[commands.length - 1].name}-${step + 1}`,
       ...(step === 0 && { document: tableOf(rows), history: {} }),
       batch: { commands: [command] },
     })));
@@ -76,6 +76,14 @@ describe('a table command after the first one', () => {
     const [small, large] = [await looksOfLast(20, [command, command, command]), await looksOfLast(120, [command, command, command])];
 
     // Per cell of the 100 more rows. One look takes in more than that.
+    expect((large - small) / (100 * COLS)).toBeLessThan(1);
+  });
+
+  it('that merges cells does not copy the table', async () => {
+    const merge = { name: 'table.mergeCells', args: { id: 'T', range: { fromRow: 2, fromCol: 1, toRow: 3, toCol: 2 } } };
+    const move = { name: 'table.moveRow', args: { id: 'T', from: 8, to: 9 } };
+    const [small, large] = [await looksOfLast(20, [move, move, merge]), await looksOfLast(120, [move, move, merge])];
+
     expect((large - small) / (100 * COLS)).toBeLessThan(1);
   });
 

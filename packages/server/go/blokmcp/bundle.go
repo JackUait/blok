@@ -139,7 +139,7 @@ func (b bundle) call(ctx context.Context, op string, input any, out any) (json.R
 	if held.history != nil {
 		wire["history"] = held.history.json()
 	}
-	answer, err := b.invoke(ctx, op, wire, out)
+	answer, err := b.invoke(jsruntime.Bringing(ctx), op, wire, out)
 	if err == nil {
 		held.wasSent()
 	}

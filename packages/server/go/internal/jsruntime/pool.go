@@ -265,7 +265,7 @@ func (p *Pool) take(ctx context.Context) (*Runtime, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	documents := documentsOf(ctx)
-	at := p.choose(documents)
+	at := p.choose(documents, ctx.Value(bringsKey{}) != nil)
 	engine := p.idle[at]
 	p.idle = slices.Delete(p.idle, at, at+1)
 	p.remember(documents, engine)
@@ -321,9 +321,21 @@ func (p *Pool) Invoke(ctx context.Context, op, input string, timeout *time.Durat
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
+	// An engine that lacks the document says so at once. The one that holds it
+	// may be free again by then: asking it is less work than a second copy.
+	for {
+		result, engine, err := p.run(ctx, op, input, limit)
+		if err != nil || result != notKept || !p.lacks(documentsOf(ctx), engine) {
+			return result, err
+		}
+	}
+}
+
+// run runs the call on one engine, and gives the engine that is back in the pool.
+func (p *Pool) run(ctx context.Context, op, input string, limit time.Duration) (string, *Runtime, error) {
 	engine, err := p.take(ctx)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 
 	result, reusable, err := engine.guardedInvoke(ctx, op, input, limit, p.budget)
@@ -336,7 +348,7 @@ func (p *Pool) Invoke(ctx context.Context, op, input string, timeout *time.Durat
 		}
 	}
 	p.put(engine)
-	return result, err
+	return result, engine, err
 }
 
 // guardedInvoke runs one call under the deadline, the memory watchdog and ctx.

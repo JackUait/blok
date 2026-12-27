@@ -91,3 +91,66 @@ func TestAPoolForgetsOldDocuments(t *testing.T) {
 		t.Fatalf("the pool knows %d documents", len(pool.holders))
 	}
 }
+
+// Each engine keeps the names it was told to, and answers as the bundle does
+// for one it lacks.
+const keepingScript = `const kept = new Set(); globalThis.blokServerInvoke = async (operation, name) => {
+  if (operation === 'keep') { kept.add(name); }
+  return kept.has(name) ? 'kept' : '{"documentNotKept":true}'; };`
+
+// The helper of a busy engine lacks the document. If the engine that has it is
+// free by then, it is asked, and nothing is sent again.
+func TestAnEngineThatLacksADocumentIsNotItsHolder(t *testing.T) {
+	pool, err := newPoolFromSource(keepingScript, 2, time.Minute, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := OnDocuments(context.Background(), "d")
+	call := func(operation string) string {
+		t.Helper()
+		answer, err := pool.Invoke(ctx, operation, "d", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return answer
+	}
+	lacks, err := pool.take(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	call("keep")
+	pool.put(lacks)
+	if got := call("ask"); got != "kept" {
+		t.Fatalf("the engine that has the document was free, and the answer is %s", got)
+	}
+	holder, err := pool.take(ctx)
+	if err != nil || holder == lacks {
+		t.Fatalf("the engine without the document still counts as its holder: %v", err)
+	}
+	// Busy now: the call does not wait for it.
+	if got := call("ask"); got != notKept {
+		t.Fatalf("an engine without the document answered %s", got)
+	}
+}
+
+func TestADocumentIsBroughtToAnEngineWithoutIt(t *testing.T) {
+	pool, err := newPoolFromSource(keepingScript, 2, time.Minute, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := OnDocuments(context.Background(), "d")
+	first, err := pool.take(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pool.put(first)
+	second, err := pool.take(Bringing(ctx))
+	if err != nil || second == first {
+		t.Fatalf("the document was brought to the engine that has it: %v", err)
+	}
+	pool.put(second)
+	// Every engine has it: one dropped it, and the call still runs.
+	if _, err := pool.take(Bringing(ctx)); err != nil {
+		t.Fatal(err)
+	}
+}

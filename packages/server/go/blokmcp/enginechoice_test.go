@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -172,6 +174,55 @@ func (s *swappedNames) Invoke(ctx context.Context, op, input string, timeout *ti
 		if strings.Contains(input, `"documentKey":"`+name+`"`) {
 			ctx = jsruntime.OnDocuments(ctx, other)
 		}
+	}
+	return s.real.Invoke(ctx, op, input, timeout)
+}
+
+// Two calls at once on an unchanged document: the second engine gets it once at
+// most, and no engine gets one it has.
+func TestCallsAtOnceDoNotSendADocumentAgainAndAgain(t *testing.T) {
+	fixture := newHeldFixture(t, twoParagraphs)
+	pool, err := newPool(2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sent := &sentWhole{real: pool}
+	fixture.runtime.inner = sent
+	var blocks []string
+	for at := range 3000 {
+		blocks = append(blocks, fmt.Sprintf(`{"id":"p%d","type":"paragraph","data":{"text":[{"text":"words"}]}}`, at))
+	}
+	held := &heldDocument{key: newDocumentKey(), document: json.RawMessage(`{"blocks":[` + strings.Join(blocks, ",") + `]}`)}
+	read := func() {
+		input := heldInput(held, true)
+		input["view"] = map[string]any{"limit": 100}
+		if _, err := (bundle{runtime: sent}).call(t.Context(), "mcpRead", input, nil); err != nil {
+			t.Error(err)
+		}
+	}
+	read()
+	for range 40 {
+		var both sync.WaitGroup
+		both.Go(read)
+		both.Go(read)
+		both.Wait()
+	}
+	if count := sent.count.Load(); count > 3 {
+		t.Fatalf("the document was sent %d times to two engines", count)
+	}
+}
+
+type sentWhole struct {
+	real  invoker
+	count atomic.Int32
+}
+
+func (s *sentWhole) Invoke(ctx context.Context, op, input string, timeout *time.Duration) (string, error) {
+	if strings.Contains(input, `"document":{`) {
+		s.count.Add(1)
+		// As long as a large document takes to write out: the first engine is
+		// free again by then.
+		time.Sleep(20 * time.Millisecond)
 	}
 	return s.real.Invoke(ctx, op, input, timeout)
 }

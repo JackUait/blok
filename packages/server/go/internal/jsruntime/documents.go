@@ -9,6 +9,10 @@ import (
 // its own name, and an engine keeps only the last few.
 const documentsKnown = 256
 
+// notKept is the bundle's answer from an engine that does not hold the named
+// document (src/view/server-runtime.ts).
+const notKept = `{"documentNotKept":true}`
+
 type documentsKey struct{}
 
 // OnDocuments names the kept documents a call works from and the ones it
@@ -16,6 +20,14 @@ type documentsKey struct{}
 // so that not every engine needs a copy.
 func OnDocuments(ctx context.Context, names ...string) context.Context {
 	return context.WithValue(ctx, documentsKey{}, names)
+}
+
+type bringsKey struct{}
+
+// Bringing says that the call carries the first of its documents whole. It
+// runs on an engine without that one, or the next call would lack it again.
+func Bringing(ctx context.Context) context.Context {
+	return context.WithValue(ctx, bringsKey{}, true)
 }
 
 func documentsOf(ctx context.Context) []string {
@@ -27,9 +39,15 @@ func documentsOf(ctx context.Context) []string {
 // an engine answers for a name it holds, and asks for the document otherwise.
 // A document with no free holder goes to the engine that rests longest: the one
 // used last would drop its others.
-func (p *Pool) choose(documents []string) int {
+func (p *Pool) choose(documents []string, brings bool) int {
 	if len(documents) == 0 {
 		return len(p.idle) - 1
+	}
+	if brings {
+		holders := p.holders[documents[0]]
+		if at := slices.IndexFunc(p.idle, func(engine *Runtime) bool { return !slices.Contains(holders, engine) }); at >= 0 {
+			return at
+		}
 	}
 	for _, name := range documents {
 		for _, engine := range p.holders[name] {
@@ -58,6 +76,21 @@ func (p *Pool) remember(documents []string, engine *Runtime) {
 		}
 		p.holders[name] = append(holders, engine)
 	}
+}
+
+// lacks notes that the engine holds none of the documents, and says whether
+// one that does is free.
+func (p *Pool) lacks(documents []string, engine *Runtime) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	free := false
+	for _, name := range documents {
+		if holders, ok := p.holders[name]; ok {
+			p.holders[name] = slices.DeleteFunc(holders, func(holder *Runtime) bool { return holder == engine })
+			free = free || slices.ContainsFunc(p.holders[name], func(holder *Runtime) bool { return slices.Contains(p.idle, holder) })
+		}
+	}
+	return free
 }
 
 // forget drops the documents of an engine that is thrown away.

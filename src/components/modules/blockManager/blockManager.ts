@@ -716,6 +716,7 @@ export class BlockManager extends Module {
         setBlockParent: (block, parentId) => {
           this.hierarchy.setBlockParent(block, parentId);
         },
+        isAlreadyPlaced: (block, parentId) => this.hierarchy.isAlreadyPlaced(block, parentId),
         setParentOfRun: (run, parentId) => this.hierarchy.setParentOfRun(run, parentId),
         placeBlock: (block, placement) => {
           const oldParentId = block.parentId;

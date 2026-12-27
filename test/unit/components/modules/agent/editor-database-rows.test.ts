@@ -210,6 +210,39 @@ describe('database rows through the editor agent session', () => {
     session.close();
   }, 30_000);
 
+  it('deleting an option and its rows reads the whole document as often for six rows as for two', async () => {
+    const reads: number[] = [];
+
+    for (const count of [2, 6]) {
+      const ids = Array.from({ length: count }, (_, index) => `r${index}`);
+      const data = seed();
+      const [database] = data.blocks;
+      const options = [{ id: 'o', label: 'o', position: 'a0' }, { id: 'kept', label: 'kept', position: 'a1' }];
+
+      Object.assign(database.data, { schema: [...database.data.schema as unknown[], { id: 'st', name: 'Status', type: 'select', position: 'a3', config: { options } }] });
+      database.content?.push(...ids);
+      data.blocks.push(...ids.flatMap((id, index) => [
+        { ...rowBlock(id, { t: id, par: [], sub: [], st: 'o' }, `a${3 + index}`), content: [`${id}-a`, `${id}-b`] },
+        { id: `${id}-a`, type: 'paragraph', parent: id, data: { text: 'One' }, content: [`${id}-c`] },
+        { id: `${id}-c`, type: 'paragraph', parent: `${id}-a`, data: { text: 'Under one' } },
+        { id: `${id}-b`, type: 'paragraph', parent: id, data: { text: 'Two' } },
+      ]));
+      const Blok = await boot(data);
+      const removed = vi.spyOn(Blok.BlockManager, 'removeBlock');
+      const read = vi.spyOn(Blok.YjsManager, 'toJSON');
+      const session = createEditorAgentSession(Blok, actor);
+      const result: AgentResult = await session.execute({ commands: [{ name: 'database.deleteOption', args: { id: 'db', propertyId: 'st', optionId: 'o', rows: 'delete' } }] });
+
+      reads.push(read.mock.calls.length);
+      expect(result).toMatchObject({ ok: true });
+      expect(removed.mock.calls.slice(0, 4).map(([block]) => block.id)).toEqual(['r0-b', 'r0-c', 'r0-a', 'r0']);
+      expect([...saved(Blok).keys()]).toEqual(['db', 'p', 'p-body', 'c', 'z']);
+      session.close();
+    }
+
+    expect(reads[1]).toBe(reads[0]);
+  }, 30_000);
+
   it('database.addRow on a linked view puts the row in the source, which both views then show', async () => {
     const data = seed();
 

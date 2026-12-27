@@ -362,39 +362,11 @@
     animation: blok-preview-lists-number-roll 420ms var(--blok-preview-ease-spring) both;
   }
 
-  [data-blok-interface='block-preview'] [data-blok-preview='bulleted-list'] [data-row]:nth-child(1),
-  [data-blok-interface='block-preview'] [data-blok-preview='bulleted-list'] [data-row]:nth-child(1) [data-marker],
-  [data-blok-interface='block-preview'] [data-blok-preview='numbered-list'] [data-row]:nth-child(1),
-  [data-blok-interface='block-preview'] [data-blok-preview='numbered-list'] [data-row]:nth-child(1) [data-marker] {
-    animation-delay: 280ms;
-  }
-
-  [data-blok-interface='block-preview'] [data-blok-preview='bulleted-list'] [data-row]:nth-child(2),
-  [data-blok-interface='block-preview'] [data-blok-preview='bulleted-list'] [data-row]:nth-child(2) [data-marker],
-  [data-blok-interface='block-preview'] [data-blok-preview='numbered-list'] [data-row]:nth-child(2),
-  [data-blok-interface='block-preview'] [data-blok-preview='numbered-list'] [data-row]:nth-child(2) [data-marker] {
-    animation-delay: 400ms;
-  }
-
-  [data-blok-interface='block-preview'] [data-blok-preview='bulleted-list'] [data-row]:nth-child(3),
-  [data-blok-interface='block-preview'] [data-blok-preview='bulleted-list'] [data-row]:nth-child(3) [data-marker],
-  [data-blok-interface='block-preview'] [data-blok-preview='numbered-list'] [data-row]:nth-child(3),
-  [data-blok-interface='block-preview'] [data-blok-preview='numbered-list'] [data-row]:nth-child(3) [data-marker] {
-    animation-delay: 520ms;
-  }
-
-  [data-blok-interface='block-preview'] [data-blok-preview='bulleted-list'] [data-row]:nth-child(4),
-  [data-blok-interface='block-preview'] [data-blok-preview='bulleted-list'] [data-row]:nth-child(4) [data-marker],
-  [data-blok-interface='block-preview'] [data-blok-preview='numbered-list'] [data-row]:nth-child(4),
-  [data-blok-interface='block-preview'] [data-blok-preview='numbered-list'] [data-row]:nth-child(4) [data-marker] {
-    animation-delay: 640ms;
-  }
-
-  [data-blok-interface='block-preview'] [data-blok-preview='bulleted-list'] [data-row]:nth-child(5),
-  [data-blok-interface='block-preview'] [data-blok-preview='bulleted-list'] [data-row]:nth-child(5) [data-marker],
-  [data-blok-interface='block-preview'] [data-blok-preview='numbered-list'] [data-row]:nth-child(5),
-  [data-blok-interface='block-preview'] [data-blok-preview='numbered-list'] [data-row]:nth-child(5) [data-marker] {
-    animation-delay: 760ms;
+  [data-blok-interface='block-preview'] [data-blok-preview='bulleted-list'] [data-row],
+  [data-blok-interface='block-preview'] [data-blok-preview='bulleted-list'] [data-marker],
+  [data-blok-interface='block-preview'] [data-blok-preview='numbered-list'] [data-row],
+  [data-blok-interface='block-preview'] [data-blok-preview='numbered-list'] [data-marker] {
+    animation-delay: calc(280ms + var(--i) * 120ms);
   }
 
   /* To-do: the box fills, the tick draws, then the text is struck through. */

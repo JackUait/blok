@@ -27,9 +27,9 @@ const TOGGLES: Record<number, HeadingSample> = {
   6: { title: 'Details', body: [ line('Build 4.2.1 · 12 MB'), line('Updated yesterday by Sam') ] },
 };
 
-const renderBody = (sample: HeadingSample): HTMLElement[] => sample.body.map(({ bullet: isBullet, text }) => isBullet
-  ? h('div', { 'data-part': 'item' }, h('span', { 'data-part': 'marker', 'aria-hidden': 'true' }, '•'), h('span', {}, text))
-  : h('div', { 'data-part': 'line' }, text));
+const renderBody = (sample: HeadingSample): HTMLElement[] => sample.body.map(({ bullet: isBullet, text }, index) => isBullet
+  ? h('div', { 'data-part': 'item', style: `--i: ${index}` }, h('span', { 'data-part': 'marker', 'aria-hidden': 'true' }, '•'), h('span', {}, text))
+  : h('div', { 'data-part': 'line', style: `--i: ${index}` }, text));
 
 /**
  * Toolbox drawing for a heading level: the "#" shortcut melts away as the

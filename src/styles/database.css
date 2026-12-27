@@ -10369,7 +10369,7 @@ textarea[data-blok-database-cell-input] {
   border-radius: var(--blok-radius-control-lg);
 }
 
-[data-blok-database-comment] > div:first-of-type {
+[data-blok-database-comment] > [data-blok-database-comment-first] {
   display: flex;
   align-items: baseline;
   gap: var(--blok-space-2);

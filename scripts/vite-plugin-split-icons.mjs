@@ -1,11 +1,10 @@
 /**
- * Put the icons dist/blok.mjs needs at load in one chunk, the icons only
- * dist/tools.mjs adds to that in a second, and let the bundler place every
- * other icon next to the code that draws it. A page that loads dist without a
- * bundler then downloads two icon files at its start, not one per icon, and a
- * lazy UI that draws one icon downloads only that one. An icon that code
- * outside both entries draws too stays on its own: in one of the groups it
- * would make every lazy UI download the group.
+ * Put the icons dist/blok.mjs needs at load in one chunk, and the icons
+ * dist/tools.mjs adds to that in two more: those that code outside both entries
+ * draws too, and the rest. The bundler places every other icon next to the code
+ * that draws it. A page that loads dist without a bundler then downloads three
+ * icon files at its start, not one per icon, and a lazy UI that draws one icon
+ * never downloads the big file of all the tools' icons.
  *
  * Rolldown keeps a module whole in one chunk, so the build splits the icons
  * file into one virtual module per export. The source stays one file because
@@ -40,7 +39,7 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
   // module id -> icon names its source mentions
   const mentions = new Map();
   let coreIcons = null;
-  let toolIcons = null;
+  let toolIconGroups = null;
 
   const evaluate = (code) => {
     const js = ts.transpileModule(code, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -120,8 +119,8 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
       : [];
   };
 
-  // The modules these entries reach through static imports, without the icons file.
-  const reachedFrom = (ctx, entries) => {
+  // The modules these entries reach through static imports, and with `lazy` through import() too, without the icons file.
+  const reachedFrom = (ctx, entries, lazy = false) => {
     const seen = new Set();
     const stack = [...entries];
 
@@ -132,7 +131,9 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
         continue;
       }
       seen.add(id);
-      stack.push(...(ctx.getModuleInfo(id)?.importedIds ?? []));
+      const info = ctx.getModuleInfo(id);
+
+      stack.push(...(info?.importedIds ?? []), ...(lazy ? info?.dynamicallyImportedIds ?? [] : []));
     }
 
     return seen;
@@ -141,11 +142,14 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
   // Icons these modules name. Source words can over-count (a use the minifier drops), never under-count.
   const iconsNamedBy = (ids) => new Set([...ids].flatMap((id) => [...(mentions.get(id) ?? [])]));
 
-  const iconsOfTools = (ctx) => {
+  // The file of each icon the start draws: shared when code outside the start draws it too.
+  const groupsOfToolIcons = (ctx) => {
     const start = reachedFrom(ctx, [entry, toolsEntry]);
-    const elsewhere = iconsNamedBy([...mentions.keys()].filter((id) => !start.has(id)));
+    // Core also loads parts of the tools on demand, such as the date editor, on a page without those tools.
+    const lazy = reachedFrom(ctx, [entry], true);
+    const elsewhere = iconsNamedBy([...mentions.keys()].filter((id) => !start.has(id) || lazy.has(id)));
 
-    return new Set([...iconsNamedBy(start)].filter((name) => !elsewhere.has(name)));
+    return [...iconsNamedBy(start)].map((name) => [name, elsewhere.has(name) ? 'icons-shared' : 'icons-tools']);
   };
 
   const iconGroup = {
@@ -156,13 +160,13 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
       const icon = id.slice(PREFIX.length);
 
       coreIcons ??= iconsNamedBy(reachedFrom(ctx, [entry]));
-      toolIcons ??= iconsOfTools(ctx);
+      toolIconGroups ??= new Map(groupsOfToolIcons(ctx));
 
       if (coreIcons.has(icon)) {
         return 'icons-core';
       }
 
-      return toolIcons.has(icon) ? 'icons-tools' : null;
+      return toolIconGroups.get(icon) ?? null;
     },
   };
 
@@ -189,7 +193,7 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
     },
     renderStart() {
       coreIcons = null;
-      toolIcons = null;
+      toolIconGroups = null;
     },
     outputOptions(options) {
       const splitting = options.codeSplitting;

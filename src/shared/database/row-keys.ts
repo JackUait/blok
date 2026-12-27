@@ -39,8 +39,10 @@ const placeOf = (list: readonly RowKey[], position: string): number => {
 
 /** The rows of one database in key order, kept while blocks change: only a touched block is read again. */
 export class RowKeys {
-  private readonly touched = new Set<string>();
+  private touched = new Set<string>();
   private kept: Map<string, Kept> | null = null;
+  /** Another copy has the same map and lists: they are copied before a write. */
+  private shared = false;
   private lists: { rows: RowKey[]; templates: RowKey[] } = { rows: [], templates: [] };
 
   constructor(
@@ -49,12 +51,30 @@ export class RowKeys {
     private readonly children: () => readonly string[]
   ) {}
 
+  /** The same rows, for a copy of the document. Neither sees what the other is told later. */
+  public copy(read: (id: string) => StoredRow | undefined, children: () => readonly string[]): RowKeys {
+    const copy = new RowKeys(this.databaseId, read, children);
+
+    copy.touched = new Set(this.touched);
+    copy.kept = this.kept;
+    copy.lists = this.lists;
+    copy.shared = true;
+    this.shared = true;
+
+    return copy;
+  }
+
   public touch(id: string): void {
     this.touched.add(id);
   }
 
   /** Sorted by key; rows with the same key are in the order of the database's children. */
   public sorted(templates: boolean): readonly RowKey[] {
+    if (this.shared && this.touched.size > 0) {
+      this.kept = this.kept && new Map(this.kept);
+      this.lists = { rows: [...this.lists.rows], templates: [...this.lists.templates] };
+      this.shared = false;
+    }
     const kept = this.kept;
 
     if (kept === null || this.touched.size * REBUILD_SHARE > kept.size || ![...this.touched].every(id => this.refresh(kept, id))) {
@@ -74,17 +94,22 @@ export class RowKeys {
   }
 
   private rebuild(): void {
-    const kept = new Map(this.children().flatMap((id): Array<[string, Kept]> => {
-      const entry = this.entryOf(id);
+    const kept = new Map<string, Kept>();
+    const lists: { rows: RowKey[]; templates: RowKey[] } = { rows: [], templates: [] };
 
-      return entry === undefined ? [] : [[id, entry]];
-    }));
-    const list = (template: boolean): RowKey[] => [...kept]
-      .flatMap(([id, entry]) => (entry.template === template ? [{ id, position: entry.position }] : []))
-      .sort((a, b) => comparePositions(a.position, b.position));
+    for (const id of this.children()) {
+      const entry = kept.has(id) ? undefined : this.entryOf(id);
 
+      if (entry !== undefined) {
+        kept.set(id, entry);
+        (entry.template ? lists.templates : lists.rows).push({ id, position: entry.position });
+      }
+    }
+    lists.rows.sort((a, b) => comparePositions(a.position, b.position));
+    lists.templates.sort((a, b) => comparePositions(a.position, b.position));
+    this.shared = false;
     this.kept = kept;
-    this.lists = { rows: list(false), templates: list(true) };
+    this.lists = lists;
   }
 
   /** False when the row shares its key with another: then only the children tell their order. */

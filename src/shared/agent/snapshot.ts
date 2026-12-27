@@ -236,7 +236,7 @@ export class DocSnapshot {
   public icon?: PageIcon;
   public cover?: PageCover;
 
-  /** Made when first asked for. A clone starts without. */
+  /** Made when first asked for. */
   private readonly rows = new Map<string, RowKeys>();
 
   private constructor(
@@ -494,6 +494,9 @@ export class DocSnapshot {
     this.rootShared = true;
     snapshot.rootShared = true;
     snapshot.order = this.order?.copy() ?? null;
+    this.rows.forEach((rows, id) => {
+      snapshot.rows.set(id, rows.copy(each => snapshot.blocks.get(each), () => snapshot.childrenOf(id)));
+    });
     snapshot.title = this.title;
     snapshot.icon = this.icon === undefined ? undefined : copyIcon(this.icon);
     snapshot.cover = this.cover === undefined ? undefined : copyCover(this.cover);
@@ -526,6 +529,9 @@ export class DocSnapshot {
     written: readonly SnapBlock[], removed: readonly string[], root: readonly string[], page: DocSnapshot
   ): { document: DocSnapshot; fits: boolean } {
     const next = this.clone();
+
+    // A new list of children can order two rows with one key without a write to either.
+    next.rows.clear();
     const sameOrder = (block: SnapBlock): boolean => {
       const before = this.get(block.id);
 

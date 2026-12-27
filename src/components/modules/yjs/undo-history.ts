@@ -82,13 +82,18 @@ const withoutRanges = (set: StackItem['deletions'], taken: StackItem['deletions'
   return rest;
 };
 
+/** Whether this map entry holds a map, also once deleted. */
+const isMapValue = (item: Y.Item | undefined): boolean =>
+  (item?.content as { type?: unknown } | undefined)?.type instanceof Y.Map;
+
 /**
  * @param item - a Y item
  * @returns whether it is a block's edit metadata (see DocumentStore.updateBlockMetadata)
  */
 const isEditMetadata = (item: Y.Item): boolean =>
   (item.parentSub === 'lastEditedAt' || item.parentSub === 'lastEditedBy' || item.parentSub === 'lastEditedWith')
-  && item.parent instanceof Y.Map && item.parent.get('data') instanceof Y.Map;
+  // Not `get('data')`: a replay deletes the data before the block, and the answer must not change halfway.
+  && item.parent instanceof Y.Map && isMapValue(item.parent._map.get('data'));
 
 /**
  * @param a - a map entry
@@ -125,6 +130,8 @@ interface PoppedEntryScan {
   touched: Set<string>;
   /** The blocks whose `data` or `type` the entry writes. */
   dataWritten: Set<string>;
+  /** The blocks that get back data the entry deleted. */
+  dataRestored: Set<string>;
 }
 
 /** The step a gesture start closed, and where it ends on both stacks. */
@@ -957,7 +964,8 @@ export class UndoHistory {
       resurrected: new Set<string>(),
       replaced: new Set<string>(),
       touched: new Set<string>(),
-      dataWritten: new Set<string>() };
+      dataWritten: new Set<string>(),
+      dataRestored: new Set<string>() };
 
     if (top === undefined || blocks === null || blocks.doc === null) {
       return scan;
@@ -1001,6 +1009,13 @@ export class UndoHistory {
     blocks.doc.transact((transaction) => {
       Y.iterateDeletedStructs(transaction, top.insertions, collect(scan.born));
       Y.iterateDeletedStructs(transaction, top.deletions, collect(scan.resurrected));
+      Y.iterateDeletedStructs(transaction, top.deletions, (struct) => {
+        const owner = struct instanceof Y.Item ? this.blockOwningDataItem(struct) : null;
+
+        if (owner !== null) {
+          scan.dataRestored.add(owner);
+        }
+      });
       Y.iterateDeletedStructs(transaction, top.insertions, collectListing(listedNow, true));
       Y.iterateDeletedStructs(transaction, top.deletions, collectListing(unlisted, false));
     });
@@ -1514,7 +1529,9 @@ export class UndoHistory {
       if (node.id.client !== local) {
         return !isPaddingCell((node.content as { type?: unknown }).type, this.isFiller)
           && !namesOnlyPaddingCells(node, this.isFiller)
-          && !this.isCellIdentity(node);
+          && !this.isCellIdentity(node)
+          // It stays after the peer took back what they typed.
+          && !isEditMetadata(node);
       }
 
       const value = (node.content as { type?: unknown }).type;
@@ -2484,13 +2501,26 @@ export class UndoHistory {
 
   /**
    * Whether the top yjs item of this direction's stack must be refused: see
-   * {@link wouldResurrectBesideASparedBlock}.
+   * {@link wouldResurrectBesideASparedBlock} and {@link wouldWriteBesideASparedBlock}.
    * @param direction - which stack to read
    */
   private topStackItemIsRefused(direction: 'undo' | 'redo'): boolean {
     const stack = direction === 'undo' ? this.undoManager.undoStack : this.undoManager.redoStack;
 
-    return this.isRefused(this.scanTopEntry(stack));
+    const scan = this.scanTopEntry(stack);
+
+    return this.isRefused(scan) || (direction === 'redo' && this.wouldWriteBesideASparedBlock(scan));
+  }
+
+  /**
+   * Whether redoing this entry would write into one block and leave another
+   * that it should delete, because a peer typed there since the undo. A merge
+   * does both: its text would show twice.
+   * @param scan - what the entry deletes and brings back
+   */
+  private wouldWriteBesideASparedBlock(scan: PoppedEntryScan): boolean {
+    return [...scan.dataRestored].some((id) => !scan.born.has(id))
+      && [...scan.born].some((id) => this.blockHoldsPeerContent(id));
   }
 
   /**

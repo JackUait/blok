@@ -1553,6 +1553,62 @@ describe('DatabaseTableView', () => {
       });
     });
 
+    describe('a cell the keyboard goes to comes into view', () => {
+      const seen = (root: HTMLElement, rowId: string, propertyId: string): ReturnType<typeof vi.fn> => {
+        const nearest = vi.fn();
+
+        cell(root, rowId, propertyId).scrollIntoView = nearest;
+
+        return nearest;
+      };
+
+      it('Tab on a selected cell scrolls to the next one', () => {
+        const { root } = mount();
+        const next = seen(root, 'r2', 'p-amount');
+
+        selectCell(root, 'r2', 'p-notes');
+        press(grid(root), 'Tab');
+
+        expect(next).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
+      });
+
+      it.each([
+        ['Tab', {}, 'r2', 'p-stage'],
+        ['Tab', { shiftKey: true }, 'r2', 'p-notes'],
+        ['Enter', {}, 'r3', 'p-amount'],
+      ])('%s %o out of an editor scrolls to the cell it selects', (key, init, rowId, propertyId) => {
+        const { root } = mount();
+        const target = seen(root, rowId, propertyId);
+
+        cell(root, 'r2', 'p-amount').click();
+        press(editorField(), key, init);
+
+        expect(selectedCells(root)).toEqual([`${rowId}/${propertyId}`]);
+        expect(target).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
+      });
+
+      it.each(['4', 'Enter'])('%s on a selected cell scrolls to it before its editor opens', (key) => {
+        const { root } = mount();
+        const open: boolean[] = [];
+
+        cell(root, 'r2', 'p-amount').scrollIntoView = () => { open.push(editor() !== null); };
+        selectCell(root, 'r2', 'p-amount');
+        press(grid(root), key);
+
+        expect(open).toEqual([false]);
+        expect(editor()).not.toBeNull();
+      });
+
+      it('a click opens the editor without a scroll', () => {
+        const { root } = mount();
+        const clicked = seen(root, 'r2', 'p-amount');
+
+        cell(root, 'r2', 'p-amount').click();
+
+        expect(clicked).not.toHaveBeenCalled();
+      });
+    });
+
     // notion-motion.md Round 30 §4: Shift+click on another cell selects that row; it does not extend a range.
     it('Shift+click on a cell selects its row, not a range', () => {
       const { root } = mount();

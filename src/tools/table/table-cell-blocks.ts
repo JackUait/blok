@@ -1502,8 +1502,11 @@ export class TableCellBlocks {
     const named = new Set(this.model.snapshot().content.flat().flatMap(cell => (isCellWithBlocks(cell) ? cell.blocks : [])));
     // An emptied-cell stand-in is unnamed too when a later grid write (a peer, an agent batch)
     // gave its cell other blocks first. Left in place it is a child no cell shows.
-    const unnamed = [...new Set([...this.paddedFillIds, ...this.repairIds])].filter(id => {
-      const block = this.api.blocks.getById?.(id);
+    const standIns = new Set([...this.paddedFillIds, ...this.repairIds]);
+    // An undo of the clear took its stand-ins away, and a look-up of a gone block warns.
+    const children = standIns.size > 0 ? new Set(this.api.blocks.getById?.(this.tableBlockId)?.contentIds) : new Set<string>();
+    const unnamed = [...standIns].filter(id => {
+      const block = children.has(id) ? this.api.blocks.getById?.(id) : null;
 
       if (block?.isEmpty !== true || block.parentId !== this.tableBlockId) {
         this.paddedFillIds.delete(id);

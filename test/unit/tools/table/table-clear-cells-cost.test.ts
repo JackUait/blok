@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Blok from '../../../../src/blok';
 import { Paragraph } from '../../../../src/tools/paragraph';
 import { Table } from '../../../../src/tools/table/index';
+import { TableCellBlocks } from '../../../../src/tools/table/table-cell-blocks';
 import type { TableConfig, TableData } from '../../../../src/tools/table/types';
 import type { API, BlockMutationEvent, BlockToolConstructorOptions, OutputBlockData, OutputData } from '../../../../types';
 
@@ -124,6 +125,22 @@ describe('clearing many table cells', () => {
       table.content.flat().flatMap(cell => cell.blocks).reverse().map(id => ({ type: 'block-added', index: 1, parentId: 'tbl', previousSiblingId: null, id }))
     );
     expect(instance.blocks.getCurrentBlockIndex()).toBe(1);
+  });
+
+  it('undo of a clear never asks for the lines it took away', async () => {
+    const { instance, root } = await boot(6);
+
+    clearEveryCell(root);
+    await vi.waitFor(() => expect(cellTexts(root)).toEqual(Array.from({ length: 6 }, () => '')));
+    await instance.save();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const settled = vi.spyOn(TableCellBlocks.prototype, 'yieldRepairsToPeers');
+
+    instance.history.undo();
+    await vi.waitFor(() => expect(settled).toHaveBeenCalled());
+
+    expect(cellTexts(root)).toEqual(idsOf(6));
+    expect(warn.mock.calls.filter(call => call.some(part => String(part).includes('There is no block')))).toEqual([]);
   });
 
   it('leaves one empty line in every cell, and one undo and one redo are exact', async () => {

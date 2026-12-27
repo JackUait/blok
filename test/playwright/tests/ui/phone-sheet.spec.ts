@@ -21,6 +21,8 @@ const box = async (target: Locator): Promise<Box> => {
 };
 const still = (sheet: Locator): Promise<unknown> =>
   sheet.evaluate((node) => Promise.allSettled(node.getAnimations().map((animation) => animation.finished)));
+/** What a listener wrote on the page. It must be set before the finger lifts, so its `evaluate` is awaited and the result is read later. */
+const kept = (page: Page, name: string): Promise<number> => page.evaluate((key) => Number(document.body.dataset[key] ?? NaN), name);
 const openMenu = async (page: Page): Promise<Locator> => {
   await openBlok(page, [{ id: 'a', type: 'paragraph', data: { text: 'A line' } }]);
   await page.locator('[contenteditable="true"]').first().tap();
@@ -164,7 +166,7 @@ test('a sheet that goes back after a short pull slides once and then stands stil
 
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 200)));
   // The page watches itself: from outside, a second slide is over before anyone looks.
-  const lowest = sheet.evaluate((node) => new Promise<number>((resolve) => {
+  await sheet.evaluate((node) => {
     node.addEventListener('transitionend', (event) => {
       if (event.target !== node) {
         return;
@@ -173,7 +175,7 @@ test('a sheet that goes back after a short pull slides once and then stands stil
       const look = (): void => {
         places.push(node.getBoundingClientRect().y);
         if (places.length === 10) {
-          resolve(Math.max(...places));
+          document.body.dataset.lowest = String(Math.max(...places));
         } else {
           requestAnimationFrame(look);
         }
@@ -181,31 +183,33 @@ test('a sheet that goes back after a short pull slides once and then stands stil
 
       requestAnimationFrame(look);
     }, { once: true });
-  }));
+  });
 
   await finger.up();
-  expect(await lowest).toBeCloseTo(y, 0);
+  await expect.poll(() => kept(page, 'lowest')).toBeCloseTo(y, 0);
 });
 
 test('a sheet that a pull closes slides on from the finger', async ({ page }) => {
   const sheet = await openMenu(page);
   const finger = await pull(page, sheet, 300);
   const { y, x, width } = await box(sheet);
-  const first = sheet.evaluate((node) => new Promise<{ x: number; y: number; width: number }>((resolve) => {
+
+  await sheet.evaluate((node) => {
     node.addEventListener('transitionrun', (event) => {
       if (event instanceof TransitionEvent && event.target === node && event.propertyName === 'transform') {
         const { x: left, y: top, width: wide } = node.getBoundingClientRect();
 
-        resolve({ x: left, y: top, width: wide });
+        document.body.dataset.left ??= String(left);
+        document.body.dataset.top ??= String(top);
+        document.body.dataset.wide ??= String(wide);
       }
     });
-  }));
+  });
 
   await finger.up();
-  const at = await first;
-
-  expect(at.y).toBeCloseTo(y, 0);
-  expect(at).toMatchObject({ x, width });
+  await expect.poll(() => kept(page, 'top')).toBeCloseTo(y, 0);
+  expect(await kept(page, 'left')).toBe(x);
+  expect(await kept(page, 'wide')).toBe(width);
   await expect(sheet).toBeHidden();
 });
 

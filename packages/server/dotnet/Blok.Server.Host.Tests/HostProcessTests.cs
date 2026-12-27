@@ -752,6 +752,20 @@ public sealed class HostProcessTests
   }
 
   [Fact]
+  public async Task AFailedRequestShowsTheHostsException()
+  {
+    await using var host = await StartHostAsync(
+        ["--listen", HostProcess.AllocateListenAddress(), "--storage-dir", ""],
+        new Dictionary<string, string?> { [HostRequestReport.ThrowPathVariable] = "/unfurl" });
+
+    var failure = await Assert.ThrowsAsync<InvalidOperationException>(
+        () => host.Client.GetAsync("/unfurl"));
+
+    Assert.Contains("GET /unfurl threw", failure.Message, StringComparison.Ordinal);
+    Assert.Contains("thrown for the test", failure.Message, StringComparison.Ordinal);
+  }
+
+  [Fact]
   public async Task TreatsALeadingZeroRateLimitAsOctal()
   {
     await using var host = await StartHostAsync(
@@ -1401,7 +1415,23 @@ public sealed class HostProcessTests
     var clientAddress = listen.StartsWith(':')
       ? $"127.0.0.1{listen}"
       : listen;
-    var client = new HttpClient
+    var standardError = new StringBuilder();
+    process.ErrorDataReceived += (_, line) => standardError.AppendLine(line.Data);
+    process.BeginErrorReadLine();
+
+    // Waiting for the exit also waits for the last line of stderr.
+    async Task<string> EndHostAsync()
+    {
+      if (!process.HasExited)
+      {
+        process.Kill(entireProcessTree: true);
+      }
+
+      await process.WaitForExitAsync();
+      return standardError.ToString();
+    }
+
+    var client = new HttpClient(new HostFailureHandler(EndHostAsync))
     {
       BaseAddress = new Uri($"http://{clientAddress}"),
       Timeout = TimeSpan.FromSeconds(1),
@@ -1414,11 +1444,11 @@ public sealed class HostProcessTests
       if (process.HasExited)
       {
         var exitCode = process.ExitCode;
-        var standardError = await process.StandardError.ReadToEndAsync();
+        var output = await EndHostAsync();
         process.Dispose();
         client.Dispose();
         throw new InvalidOperationException(
-            $"Host exited before becoming healthy with code {exitCode}: {standardError}");
+            $"Host exited before becoming healthy with code {exitCode}: {output}");
       }
 
       try

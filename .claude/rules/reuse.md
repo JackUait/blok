@@ -75,6 +75,7 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | A tool's code that only editing needs | list its loader under `blok.editingParts` (`src/components/utils/editing-parts.ts`), like `src/tools/image/editor-loader.ts`: an idle editable page downloads it |
 | Visit every tool class of a `tools` config | `src/components/utils/tool-classes.ts` |
 | An element that must not show before its stylesheet is in | `showWithSheets` in `src/components/utils/lazy-styles.ts` |
+| Measure and move things when an element changes size | `watchLayout` in `src/components/utils/layout-steps.ts` |
 | Change a long list, or find its smallest or largest number | `src/shared/large-arrays.ts` |
 | Scroll while the pointer is held near an edge | `AutoScroll` in `src/components/modules/drag/utils/AutoScroll.ts`; where the band starts: `visibleBand` |
 | Find an equal value among many | `equalityKey` in `src/components/utils/object.ts` |

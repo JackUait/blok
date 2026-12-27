@@ -66,6 +66,7 @@ describe('the add bars while a wide table scrolls', () => {
     vi.useFakeTimers();
     vi.stubGlobal('ResizeObserver', class {
       public observe(): void {}
+      public unobserve(): void {}
       public disconnect(): void {}
     });
   });

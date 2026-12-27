@@ -1,4 +1,6 @@
 import { DATA_ATTR } from '../../components/constants/data-attributes';
+import { runLayoutSteps, watchLayout } from '../../components/utils/layout-steps';
+import type { LayoutStep } from '../../components/utils/layout-steps';
 import { FULLSCREEN_ATTR } from './table-fullscreen';
 import { TINT_INSETS } from './table-properties';
 
@@ -40,15 +42,17 @@ export const watchTableTint = (wrapper: HTMLElement, scroller: HTMLElement): (()
 
   const grid = (): Element | null => scroller.querySelector(':scope > table');
 
-  const measure = (): void => {
+  const measure = (): LayoutStep => {
     const host = wrapper.parentElement;
     const table = grid();
 
     // Full screen animates with transforms, which skew rects: keep the plain box there.
     if (host === null || table === null || !host.hasAttribute(DATA_ATTR.elementContent) || host.hasAttribute(FULLSCREEN_ATTR)) {
-      write(null, null);
+      return () => {
+        write(null, null);
 
-      return;
+        return undefined;
+      };
     }
 
     const c = host.getBoundingClientRect();
@@ -66,23 +70,28 @@ export const watchTableTint = (wrapper: HTMLElement, scroller: HTMLElement): (()
     };
 
     // Rounded inward: a pixel past the scroller's edge would make the page scroll sideways.
-    write(host, [
+    const insets = [
       Math.ceil(visible.top - boxTop),
       Math.ceil(boxLeft + host.clientWidth - visible.right),
       Math.ceil(boxTop + host.clientHeight - visible.bottom),
       Math.ceil(visible.left - boxLeft),
-    ]);
+    ];
+
+    return () => {
+      write(host, insets);
+
+      return undefined;
+    };
   };
 
-  const observer = new ResizeObserver(measure);
-  const observed = [wrapper, scroller, grid()].filter((el): el is Element => el !== null);
+  const observer = watchLayout([wrapper, scroller, grid()].filter((el): el is Element => el !== null), measure);
+  const onScroll = (): void => runLayoutSteps([measure]);
 
-  observed.forEach((el) => observer.observe(el));
-  scroller.addEventListener('scroll', measure, { passive: true });
+  scroller.addEventListener('scroll', onScroll, { passive: true });
 
   return () => {
     observer.disconnect();
-    scroller.removeEventListener('scroll', measure);
+    scroller.removeEventListener('scroll', onScroll);
     clear();
   };
 };

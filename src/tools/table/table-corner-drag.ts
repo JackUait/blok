@@ -3,6 +3,8 @@ import type { I18n } from '../../../types/api';
 import { createTooltipContent } from '../../components/modules/toolbar/tooltip';
 import { show as showTooltip, showReadout, hide as hideTooltip } from '../../components/utils/tooltip';
 import { getElementDirection } from '../../components/utils/direction';
+import { runLayoutSteps, watchLayout } from '../../components/utils/layout-steps';
+import type { LayoutStep } from '../../components/utils/layout-steps';
 
 
 import { columnSteps, rowSteps } from './table-add-steps';
@@ -73,9 +75,9 @@ export class TableCornerDrag {
   private dragState: DragState | null = null;
   private scrollContainer: HTMLElement | null = null;
   private boundScrollHandler: (() => void) | null = null;
-  private scrollContainerResizeObserver: ResizeObserver | null = null;
+  private scrollContainerResizes: ReturnType<typeof watchLayout> | null = null;
   /** The grid grows from the add bars and the menus too, not only from this drag. */
-  private gridResizeObserver: ResizeObserver | null = null;
+  private gridResizes: ReturnType<typeof watchLayout> | null = null;
   private readonly boundMouseEnter: () => void;
   private readonly boundMouseLeave: () => void;
   private readonly boundPointerDown: (e: PointerEvent) => void;
@@ -128,10 +130,7 @@ export class TableCornerDrag {
     this.wrapper.appendChild(this.hitZone);
     this.syncPosition();
 
-    if (typeof ResizeObserver !== 'undefined') {
-      this.gridResizeObserver = new ResizeObserver(() => this.syncPosition());
-      this.gridResizeObserver.observe(this.gridEl);
-    }
+    this.gridResizes = watchLayout([this.gridEl], () => this.measurePosition());
   }
 
   /**
@@ -146,12 +145,16 @@ export class TableCornerDrag {
    * same rule TableAddControls.visibleSpan() applies.
    */
   public syncPosition(): void {
+    runLayoutSteps([() => this.measurePosition()]);
+  }
+
+  private measurePosition(): LayoutStep | undefined {
     const gridRect = this.gridEl.getBoundingClientRect();
     const wrapperRect = this.wrapper.getBoundingClientRect();
 
     // jsdom and pre-layout return all-zero rects; keep the static offsets.
     if (gridRect.width === 0 && gridRect.height === 0) {
-      return;
+      return undefined;
     }
 
     const isRtl = getElementDirection(this.gridEl) === 'rtl';
@@ -165,11 +168,15 @@ export class TableCornerDrag {
     // The corner sits at the inline end: measure from the wrapper's left in LTR, its right in RTL.
     const fromStart = `${corner - axis.start(wrapperRect)}px`;
 
-    this.hitZone.style.bottom = '';
-    this.hitZone.style.left = isRtl ? '' : fromStart;
-    this.hitZone.style.right = isRtl ? fromStart : '';
-    this.hitZone.style.top = `${gridRect.bottom - wrapperRect.top - CORNER_OFFSET}px`;
-    this.hitZone.style.cursor = this.resizeCursor(isRtl);
+    return () => {
+      this.hitZone.style.bottom = '';
+      this.hitZone.style.left = isRtl ? '' : fromStart;
+      this.hitZone.style.right = isRtl ? fromStart : '';
+      this.hitZone.style.top = `${gridRect.bottom - wrapperRect.top - CORNER_OFFSET}px`;
+      this.hitZone.style.cursor = this.resizeCursor(isRtl);
+
+      return undefined;
+    };
   }
 
   private resizeCursor(isRtl: boolean): string {
@@ -181,16 +188,13 @@ export class TableCornerDrag {
       this.scrollContainer.removeEventListener('scroll', this.boundScrollHandler);
     }
 
-    this.scrollContainerResizeObserver?.disconnect();
+    this.scrollContainerResizes?.disconnect();
 
     this.scrollContainer = sc;
     this.boundScrollHandler = (): void => { this.syncPosition(); };
     sc.addEventListener('scroll', this.boundScrollHandler, { passive: true });
 
-    this.scrollContainerResizeObserver = new ResizeObserver(() => {
-      this.syncPosition();
-    });
-    this.scrollContainerResizeObserver.observe(sc);
+    this.scrollContainerResizes = watchLayout([sc], () => this.measurePosition());
   }
 
   private updateTooltip(): void {
@@ -374,10 +378,10 @@ export class TableCornerDrag {
       this.boundScrollHandler = null;
     }
 
-    this.scrollContainerResizeObserver?.disconnect();
-    this.scrollContainerResizeObserver = null;
-    this.gridResizeObserver?.disconnect();
-    this.gridResizeObserver = null;
+    this.scrollContainerResizes?.disconnect();
+    this.scrollContainerResizes = null;
+    this.gridResizes?.disconnect();
+    this.gridResizes = null;
 
     this.hitZone.removeEventListener('mouseenter', this.boundMouseEnter);
     this.hitZone.removeEventListener('mouseleave', this.boundMouseLeave);

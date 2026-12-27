@@ -10,6 +10,7 @@ import type { Page } from '@playwright/test';
 import type { Blok, OutputBlockData } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
+import { layoutsOf } from '../helpers/layout-count';
 import { countStyled } from '../helpers/style-trace';
 
 declare global {
@@ -430,6 +431,42 @@ test.describe('a wide simple table beside Blok 3.0.2 on one page', () => {
       expect(await box(page, TABLE_SCROLL)).toEqual(before);
     });
   }
+});
+
+test.describe('many tables that change size together', () => {
+  test('lay the page out as often as a few do', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'the count is read from a Chromium trace');
+
+    const layoutsWith = async (tables: number): Promise<number> => {
+      await mount(page, Array.from({ length: tables }, (_, i) => (i % 2 === 0 ? wideTable() : fluidTable())));
+      await expect(page.locator(TABLE_GRID)).toHaveCount(tables);
+      const settle = (): Promise<void> => page.evaluate(async () => {
+        const frame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+
+        await Array.from({ length: 6 }).reduce<Promise<void>>((before) => before.then(frame), Promise.resolve());
+      });
+
+      await settle();
+
+      return layoutsOf(page, async () => {
+        await page.getByTestId('blok-editor').evaluate((editor) => {
+          const holder = editor.parentElement;
+
+          if (holder === null) {
+            throw new Error('the editor has no holder');
+          }
+          holder.style.width = `${holder.clientWidth - 100}px`;
+        });
+        await settle();
+      });
+    };
+    const few = await layoutsWith(4);
+    const many = await layoutsWith(40);
+
+    expect(few).toBeGreaterThan(0);
+    // Each table measures and then writes: one by one, that is a layout or more for each of the 36 more.
+    expect(many - few).toBeLessThan(12);
+  });
 });
 
 test.describe('a wide database table', () => {

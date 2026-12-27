@@ -1082,7 +1082,7 @@ describe('TableRowColControls — geometry and grip state', () => {
         }
 
         Object.defineProperty(firstRow, 'offsetTop', { value: 100, configurable: true });
-        observers.forEach(callback => callback([], {} as ResizeObserver));
+        observers.forEach(callback => callback([{ target: firstRow } as unknown as ResizeObserverEntry], {} as ResizeObserver));
 
         // A row that grew under a merged cell moves its grip with it.
         expect(rowGrip.style.top).toBe('120px');

@@ -1254,9 +1254,9 @@ describe('TableAddControls — surviving-mutant coverage', () => {
 
       expect(observer.observed[0]).toBe(scroller);
 
-      const sync = vi.spyOn(controls, 'syncRowButtonWidth');
+      const sync = vi.spyOn(controls, 'measureBars');
 
-      observer.callback([], observer);
+      observer.callback([{ target: scroller } as unknown as ResizeObserverEntry], observer);
 
       expect(sync).toHaveBeenCalledTimes(1);
     });

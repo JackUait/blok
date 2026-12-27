@@ -1,5 +1,7 @@
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { getElementDirection } from '../../components/utils/direction';
+import { watchLayout } from '../../components/utils/layout-steps';
+import type { LayoutStep } from '../../components/utils/layout-steps';
 import { FULLSCREEN_ATTR } from './table-fullscreen';
 import { OLD_REACH, READS_REACH, REACH, registerTableProperties } from './table-properties';
 
@@ -38,38 +40,40 @@ export const watchTableBleed = (wrapper: HTMLElement): (() => void) => {
   const watched = new Set<Element>([wrapper]);
   const written = { host: null as HTMLElement | null, start: '', end: '' };
 
-  const write = (host: HTMLElement, start: number, end: number): void => {
+  const write = (host: HTMLElement, start: number, end: number): LayoutStep | undefined => {
     const startPx = `${Math.max(0, Math.round(start))}px`;
     const endPx = `${Math.max(0, Math.round(end))}px`;
 
     if (written.host === host && written.start === startPx && written.end === endPx) {
-      return;
+      return undefined;
     }
     // A page has one Blok stylesheet, and an older Blok may have put it there.
     const names = getComputedStyle(wrapper).getPropertyValue(READS_REACH).trim() === '' ? OLD_REACH : REACH;
 
-    written.host = host;
-    written.start = startPx;
-    written.end = endPx;
-    host.toggleAttribute(BLEED_ATTR, startPx !== '0px' || endPx !== '0px');
-    host.style.setProperty(names.start, startPx);
-    host.style.setProperty(names.end, endPx);
+    return () => {
+      written.host = host;
+      written.start = startPx;
+      written.end = endPx;
+      host.toggleAttribute(BLEED_ATTR, startPx !== '0px' || endPx !== '0px');
+      host.style.setProperty(names.start, startPx);
+      host.style.setProperty(names.end, endPx);
+
+      return undefined;
+    };
   };
 
-  const measure = (): void => {
+  const measure = (): LayoutStep | undefined => {
     const host = wrapper.parentElement;
 
     // Full screen zeroes the bleed in tables.css.
     if (host === null || !host.hasAttribute(DATA_ATTR.elementContent) || host.hasAttribute(FULLSCREEN_ATTR)) {
-      return;
+      return undefined;
     }
 
     const editor = host.closest(`[${DATA_ATTR.element}]`)?.parentElement ?? null;
 
     if (!(editor instanceof HTMLElement) || !editor.hasAttribute(DATA_ATTR.redactor)) {
-      write(host, 0, 0);
-
-      return;
+      return write(host, 0, 0);
     }
 
     if (!watched.has(editor)) {
@@ -84,16 +88,11 @@ export const watchTableBleed = (wrapper: HTMLElement): (() => void) => {
     const left = contentLeft - editorLeft;
     const right = editorLeft + editor.offsetWidth - contentRight;
 
-    if (getElementDirection(wrapper) === 'rtl') {
-      write(host, right, left);
-    } else {
-      write(host, left, right);
-    }
+    return getElementDirection(wrapper) === 'rtl' ? write(host, right, left) : write(host, left, right);
   };
 
-  const observer = new ResizeObserver(measure);
-
-  observer.observe(wrapper);
+  // First: the other parts of the table measure what this moves.
+  const observer = watchLayout([wrapper], measure, { first: true });
 
   return () => {
     observer.disconnect();

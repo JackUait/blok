@@ -623,7 +623,7 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
         throw new Error('no resize observer created');
       }
 
-      RecordingResizeObserver.callbacks[0]?.([], observer);
+      RecordingResizeObserver.callbacks[0]?.([{ target: view.el } as unknown as ResizeObserverEntry], observer);
 
       expect(hitZone.style.left).not.toBe(before);
     });

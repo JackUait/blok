@@ -755,8 +755,9 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
    * @param phoneCard - on a phone, the card of a typed slash instead of the sheet
    */
   private initPopover(phoneCard = false): void {
-    // The list also records which rows its own menu hides, so a new menu needs a new list.
-    this._toolboxItemsToBeDisplayed = undefined;
+    // A new menu shows every row until it is told to hide some.
+    this.hiddenEntryNames = new Set();
+    this.hiddenSectionHeaders = new Set();
     const onPhone = isMobileScreen();
     const PopoverClass = onPhone && !phoneCard ? PopoverMobile : PopoverDesktop;
     const width = onPhone ? 'min(var(--blok-phone-card), 100vw - 24px)' : menuWidthPx('toolbox', this.i18n.getLocale?.());

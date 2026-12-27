@@ -157,6 +157,58 @@ test('the sheet follows the finger, goes back after a short pull and closes afte
   await expect(page.locator('[contenteditable="true"]').first()).toBeVisible();
 });
 
+test('a sheet that goes back after a short pull slides once and then stands still', async ({ page }) => {
+  const sheet = await openMenu(page);
+  const { y } = await box(sheet);
+  const finger = await pull(page, sheet, 100);
+
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 200)));
+  // The page watches itself: from outside, a second slide is over before anyone looks.
+  const lowest = sheet.evaluate((node) => new Promise<number>((resolve) => {
+    node.addEventListener('transitionend', (event) => {
+      if (event.target !== node) {
+        return;
+      }
+      const places: number[] = [];
+      const look = (): void => {
+        places.push(node.getBoundingClientRect().y);
+        if (places.length === 10) {
+          resolve(Math.max(...places));
+        } else {
+          requestAnimationFrame(look);
+        }
+      };
+
+      requestAnimationFrame(look);
+    }, { once: true });
+  }));
+
+  await finger.up();
+  expect(await lowest).toBeCloseTo(y, 0);
+});
+
+test('a sheet that a pull closes slides on from the finger', async ({ page }) => {
+  const sheet = await openMenu(page);
+  const finger = await pull(page, sheet, 300);
+  const { y, x, width } = await box(sheet);
+  const first = sheet.evaluate((node) => new Promise<{ x: number; y: number; width: number }>((resolve) => {
+    node.addEventListener('transitionrun', (event) => {
+      if (event instanceof TransitionEvent && event.target === node && event.propertyName === 'transform') {
+        const { x: left, y: top, width: wide } = node.getBoundingClientRect();
+
+        resolve({ x: left, y: top, width: wide });
+      }
+    });
+  }));
+
+  await finger.up();
+  const at = await first;
+
+  expect(at.y).toBeCloseTo(y, 0);
+  expect(at).toMatchObject({ x, width });
+  await expect(sheet).toBeHidden();
+});
+
 test('a pull up opens the sheet to its full height', async ({ page }) => {
   await openBlok(page, [{ id: 'a', type: 'paragraph', data: { text: '' } }]);
   await page.locator('[contenteditable="true"]').first().tap();

@@ -38,12 +38,13 @@
 }
 
 /* --_blok-sheet-space is the height a person sees, --_blok-sheet-covered what a keyboard hides (popover-mobile.ts). */
-[data-blok-popover-sheet][data-blok-popover-opened='true'] > [data-blok-popover-container] {
+/* A closing sheet keeps its size until it has left the window. */
+[data-blok-popover-sheet]:is([data-blok-popover-opened='true'], [popover][data-state='closed']) > [data-blok-popover-container] {
   max-height: min(49dvh, calc(var(--_blok-sheet-space) - var(--blok-phone-sheet-top)));
   padding: 0;
 }
 
-[data-blok-popover-sheet='full'][data-blok-popover-opened='true'] > [data-blok-popover-container] {
+[data-blok-popover-sheet='full']:is([data-blok-popover-opened='true'], [popover][data-state='closed']) > [data-blok-popover-container] {
   height: calc(var(--_blok-sheet-space) - var(--blok-phone-sheet-top) - env(safe-area-inset-top, 0px));
   max-height: none;
 }

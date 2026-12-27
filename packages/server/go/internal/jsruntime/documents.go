@@ -23,14 +23,16 @@ func documentsOf(ctx context.Context) []string {
 	return names
 }
 
-// choose gives the place in idle of the engine for a call. A new document goes
-// to the engine that rests longest: the one used last would drop its others.
+// choose gives the place in idle of the engine for a call. It only saves work:
+// an engine answers for a name it holds, and asks for the document otherwise.
+// A document with no free holder goes to the engine that rests longest: the one
+// used last would drop its others.
 func (p *Pool) choose(documents []string) int {
 	if len(documents) == 0 {
 		return len(p.idle) - 1
 	}
 	for _, name := range documents {
-		if engine := p.holders[name]; engine != nil {
+		for _, engine := range p.holders[name] {
 			if at := slices.Index(p.idle, engine); at >= 0 {
 				return at
 			}
@@ -39,18 +41,22 @@ func (p *Pool) choose(documents []string) int {
 	return 0
 }
 
-// remember leaves a known document with its engine: one that only helped out
-// while that one was busy has it for a single call.
+// remember adds the engine to the holders of the documents. One that helped out
+// while the others were busy comes after them.
 func (p *Pool) remember(documents []string, engine *Runtime) {
 	for _, name := range documents {
-		if p.holders[name] != nil {
+		holders, ok := p.holders[name]
+		if slices.Contains(holders, engine) {
 			continue
 		}
-		if len(p.known) == documentsKnown {
-			delete(p.holders, p.known[0])
-			p.known = slices.Delete(p.known, 0, 1)
+		if !ok {
+			if len(p.known) == documentsKnown {
+				delete(p.holders, p.known[0])
+				p.known = slices.Delete(p.known, 0, 1)
+			}
+			p.known = append(p.known, name)
 		}
-		p.holders[name], p.known = engine, append(p.known, name)
+		p.holders[name] = append(holders, engine)
 	}
 }
 
@@ -59,7 +65,9 @@ func (p *Pool) forget(engine *Runtime) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.known = slices.DeleteFunc(p.known, func(name string) bool {
-		if p.holders[name] != engine {
+		left := slices.DeleteFunc(p.holders[name], func(holder *Runtime) bool { return holder == engine })
+		if len(left) > 0 {
+			p.holders[name] = left
 			return false
 		}
 		delete(p.holders, name)

@@ -64,6 +64,17 @@ func TestACallDoesNotWaitForTheEngineThatHoldsItsDocument(t *testing.T) {
 	if again, err := pool.take(ctx); err != nil || again != first {
 		t.Fatalf("the document moved to the engine that only helped out: %v", err)
 	}
+	// While the first is busy, the one that helped out has the document too.
+	fresh, err := pool.load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pool.idle = append([]*Runtime{fresh}, pool.idle...)
+	pool.free = make(chan struct{}, 2)
+	pool.free <- struct{}{}
+	if helper, err := pool.take(ctx); err != nil || helper != second {
+		t.Fatalf("the document went to an engine that never had it: %v", err)
+	}
 }
 
 func TestAPoolForgetsOldDocuments(t *testing.T) {

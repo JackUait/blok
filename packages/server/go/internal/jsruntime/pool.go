@@ -176,8 +176,8 @@ type Pool struct {
 	// idle is a stack: an engine keeps what the bundle built for its last
 	// call, so the one used last serves the next call fastest.
 	idle []*Runtime
-	// holders has the engine of each document in known, oldest first.
-	holders map[string]*Runtime
+	// holders has the engines of each document in known, oldest first.
+	holders map[string][]*Runtime
 	known   []string
 	timeout time.Duration
 	budget  int64
@@ -234,7 +234,7 @@ func newPool(program *goja.Program, size int, timeout time.Duration, budget int6
 	if budget == 0 {
 		budget = DefaultMemoryBudget
 	}
-	p := &Pool{free: make(chan struct{}, size), holders: map[string]*Runtime{}, timeout: timeout, budget: budget}
+	p := &Pool{free: make(chan struct{}, size), holders: map[string][]*Runtime{}, timeout: timeout, budget: budget}
 	p.load = func() (*Runtime, error) { return loadGuarded(program, p.timeout, p.budget) }
 	for range size {
 		engine, err := p.load()

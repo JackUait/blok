@@ -1,6 +1,6 @@
 import { isRichText } from '../rich-text/guards';
 import { cleanupEmptiedColumnList } from '../tool-actions/columns';
-import { forgetCellBlock } from '../tool-actions/table';
+import { forgetCellBlock, keepsRows } from '../tool-actions/table';
 import { carriedBlockColors } from '../turn-into';
 import { convertMissing, convertShape, emitAfterSwap, emitBeforeSwap } from './plan-convert';
 import { checkChildType, checkMove, removesWithChildren, satisfiesChildTools } from './placement-rules';
@@ -588,7 +588,7 @@ export const emitPatch = (
 
   removed.forEach(key => Reflect.deleteProperty(merged, key));
 
-  const normalized = tool.runtime.normalize === undefined ? merged : tool.runtime.normalize(cloneRecord(merged));
+  const normalized = tool.runtime.normalize === undefined ? merged : tool.runtime.normalize(keepsRows(tool.runtime) ? merged : cloneRecord(merged));
 
   if (!isRecord(normalized)) {
     state.fail('INVALID_ARGS', 'Normalized block data must be a record.', '/data');

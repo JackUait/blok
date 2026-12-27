@@ -1,3 +1,5 @@
+import { hasPassed, notePassed } from '../held-rows';
+
 export const SCHEMA_PROFILE_KEYWORDS: readonly string[] = [
   'type', 'enum', 'const', 'properties', 'required', 'additionalProperties', 'patternProperties',
   'items', 'oneOf', 'anyOf', 'allOf', 'if', 'then', 'minimum', 'maximum', 'exclusiveMinimum',
@@ -463,8 +465,24 @@ const fitsArray = (schema: Schema): (value: unknown[]) => boolean => {
   const { minItems, maxItems } = schema;
   const item = fitsOf(isRecord(schema.items) ? schema.items : {});
 
+  const fits = (entry: unknown): boolean => {
+    if (!isArray(entry)) {
+      return item(entry);
+    }
+    if (hasPassed(entry, item)) {
+      return true;
+    }
+    const passes = item(entry);
+
+    if (passes) {
+      notePassed(entry, item);
+    }
+
+    return passes;
+  };
+
   return value => !(typeof minItems === 'number' && value.length < minItems) &&
-    !(typeof maxItems === 'number' && value.length > maxItems) && value.every(entry => item(entry));
+    !(typeof maxItems === 'number' && value.length > maxItems) && value.every(fits);
 };
 
 const fitsObject = (schema: Schema): (value: Record<string, unknown>) => boolean => {

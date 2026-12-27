@@ -1,5 +1,5 @@
 import { isPageCover } from '../page-cover';
-import { copyRecord, copyValue } from './snapshot';
+import { copyRecord, copyUnheld, copyValue } from './snapshot';
 
 import type { Edit, PlannedBlock } from '../../../types/agent';
 import type { DocSnapshot, SnapBlock } from './snapshot';
@@ -223,7 +223,7 @@ const setPageField = (snap: DocSnapshot, edit: Extract<Edit, { op: 'setPageField
   }
 };
 
-export const applyEdits = (snap: DocSnapshot, edits: readonly Edit[], stamp: EditStamp | null, take: TakeValue = copyValue): void => {
+export const applyEdits = (snap: DocSnapshot, edits: readonly Edit[], stamp: EditStamp | null, take: TakeValue = copyUnheld): void => {
   for (const edit of edits) {
     switch (edit.op) {
       case 'insert':

@@ -1,4 +1,5 @@
 import { RowKeys, type RowKey } from '../database/row-keys';
+import { isHeldRow } from '../held-rows';
 import { appendAll, largest } from '../large-arrays';
 import { BlockOrder } from './block-order';
 import { BlockStore } from './block-store';
@@ -36,11 +37,11 @@ export const copyValue = (value: unknown): unknown => {
   return value;
 };
 
-export const copyRecord = (value: Record<string, unknown>): Record<string, unknown> => {
+export const copyRecord = (value: Record<string, unknown>, copyItem: (item: unknown) => unknown = copyValue): Record<string, unknown> => {
   const copy: Record<string, unknown> = {};
 
   for (const key of Object.keys(value)) {
-    const item = copyValue(value[key]);
+    const item = copyItem(value[key]);
 
     // Assigning this one would set the prototype.
     if (key === '__proto__') {
@@ -51,6 +52,15 @@ export const copyRecord = (value: Record<string, unknown>): Record<string, unkno
   }
 
   return copy;
+};
+
+/** A copy that shares the held rows: nothing writes into those. */
+export const copyUnheld = (value: unknown): unknown => {
+  if (isArray(value)) {
+    return isHeldRow(value) ? value : value.map(copyUnheld);
+  }
+
+  return isRecord(value) ? copyRecord(value, copyUnheld) : value;
 };
 
 export const cloneRecord = (value: Record<string, unknown>): Record<string, unknown> => {
@@ -474,7 +484,7 @@ export class DocSnapshot {
 
   /** The block, for writing to it now. Ask again after a clone. */
   public edit(id: string): SnapBlock | undefined {
-    return this.writable(id, copyRecord, this.own);
+    return this.writable(id, record => copyRecord(record), this.own);
   }
 
   /** The block, for replacing its fields now. Other snapshots share the values in them, so never write into one. */

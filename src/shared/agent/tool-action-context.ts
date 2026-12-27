@@ -30,6 +30,25 @@ const view = (block: SnapBlock): NonNullable<ReturnType<RecordingContext['read']
   children: [...block.content],
 });
 
+/** The command's block as it is now. Its data is copied when a tool asks for it: the built-in table commands do not. */
+const targetView = (block: SnapBlock): NonNullable<ToolActionContext['block']> => {
+  // A later write replaces fields of the draft's block, never the values in them.
+  const fields = { ...block.data };
+  const made: { data?: Record<string, unknown> } = {};
+
+  return {
+    id: block.id,
+    type: block.type,
+    get data() {
+      return made.data ??= cloneRecord(fields);
+    },
+    set data(data) {
+      made.data = data;
+    },
+    children: [...block.content],
+  };
+};
+
 // A button lists a handful of callbacks and notifications; more is a loop, not a person's click.
 const MAX_HOST_EFFECTS = 20;
 // A confirmation is a sentence or two; a longer one is cut where the person can still read it.
@@ -72,9 +91,7 @@ export const createActionContext = (state: PlanState, block: SnapBlock | undefin
 
   const context: RecordingContext = {
     tool,
-    ...(block !== undefined && { block: {
-      id: block.id, type: block.type, data: cloneRecord(block.data), children: [...block.content],
-    } }),
+    ...(block !== undefined && { block: targetView(block) }),
     read: id => {
       const found = state.draft.get(id);
 

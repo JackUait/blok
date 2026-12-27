@@ -273,10 +273,12 @@ const viewBlock = (
   if (pageTitle !== undefined) {
     entry.pageTitle = pageTitle;
   }
-  const children = block.content.filter(id => !inAnnotation(snap, id, ctx));
+  const hidden = args.depth !== undefined && depth === args.depth
+    ? block.content.filter(id => !inAnnotation(snap, id, ctx)).length
+    : 0;
 
-  if (args.depth !== undefined && depth === args.depth && children.length > 0) {
-    entry.childCount = children.length;
+  if (hidden > 0) {
+    entry.childCount = hidden;
   }
   if (tool === undefined) {
     entry.opaque = true;

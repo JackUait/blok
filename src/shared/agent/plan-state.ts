@@ -8,7 +8,8 @@ import { looksLikeMarkdown } from './markdown-lookalike';
 import { BLOCK_COLOR_FIELDS, defaultLinkResolver, dropLinkOnPageMention, looseMarkInput, normalizeAgentMarks, snapBlockColor } from './mark-input';
 import { snapshotTree } from './placement-rules';
 import { KNOWN_MARKS } from './rich-text-ops';
-import { copyValue } from './snapshot';
+import { copyUnheld } from './snapshot';
+import { keepsRows } from '../tool-actions/table';
 
 import type { AgentErrorCode, AgentWarning, AgentWarningCode, ChangedSet, Edit, PlannedBlock, TextRangeRef } from '../../../types/agent';
 import type { RichText, RichTextMarks, RichTextSegment } from '../../../types/rich-text';
@@ -26,6 +27,10 @@ export const PREPARE_PENDING: unique symbol = Symbol('prepare-pending');
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isArray = (value: unknown): value is unknown[] => Array.isArray(value);
+/** Whether both write the same JSON. A list is compared item by item, so rows both share cost nothing. */
+const sameText = (left: unknown, right: unknown): boolean => left === right || (isArray(left) && isArray(right)
+  ? left.length === right.length && left.every((item, index) => item === right[index] || JSON.stringify([item]) === JSON.stringify([right[index]]))
+  : JSON.stringify(left) === JSON.stringify(right));
 const pointerKey = (key: string): string => key.replace(/~/g, '~0').replace(/\//g, '~1');
 const nameOf = (parentId: string | null): string => parentId === null ? 'the root' : `"${parentId}"`;
 const sortKeys = (value: unknown): unknown => isRecord(value)
@@ -311,7 +316,7 @@ export class PlanState {
 
       if (typeof clone !== 'function') {
         Object.entries(raw).forEach(([key, value]) => {
-          Object.defineProperty(edit, key, { value: copyValue(value) });
+          Object.defineProperty(edit, key, { value: copyUnheld(value) });
         });
       }
 
@@ -417,10 +422,10 @@ export class PlanState {
       }
     }
 
-    const sanitized = this.ctx.ports.sanitizeBlockData(type, { ...input });
+    const sanitized = this.ctx.ports.sanitizeBlockData(type, { ...input }, tool === undefined || keepsRows(tool.runtime));
 
     for (const key of Object.keys(input)) {
-      if (JSON.stringify(sanitized[key]) !== JSON.stringify(input[key])) {
+      if (!sameText(sanitized[key], input[key])) {
         this.warn('SANITIZED', `"${key}" was changed by the sanitizer. Read the block to see what was kept.`, { blockId, field: key });
       }
     }

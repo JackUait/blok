@@ -1,6 +1,7 @@
 import { isSafeCssColor } from '../css-color';
 import { mintId } from '../mint-id';
 import { insertedColumnWidth } from '../table/column-widths';
+import { isSettledGrid } from '../table/settled-grid';
 import { alignRowsToColumns, ensureTableIdsWith } from '../table/table-ids';
 import { TableModel } from '../table/table-model';
 import { isCellWithBlocks } from '../table/types';
@@ -11,6 +12,7 @@ import type { RichText } from '../../../types/rich-text';
 import type { ToolActionContext, ToolActionImpl } from '../../../types/tools/tool-description';
 import type { SelectionRect } from '../table/table-model';
 import type { CellContent, CellPlacement } from '../table/types';
+import type { ToolRuntime } from './runtime';
 
 const isObjectRow = (row: unknown): row is CellContent[] =>
   Array.isArray(row) && row.every(isCellWithBlocks);
@@ -19,7 +21,8 @@ export const normalizeTable = (
   data: Record<string, unknown>,
   mint: () => string = () => mintId(10),
 ): Record<string, unknown> => {
-  if (!Array.isArray(data.content)) {
+  // A settled table comes out as it went in.
+  if (!Array.isArray(data.content) || isSettledGrid(data.content)) {
     return data;
   }
 
@@ -36,6 +39,15 @@ export const normalizeTable = (
 
   return { ...data, content: rows.map(row => (isObjectRow(row) ? fixed.next().value ?? row : row)) };
 };
+
+export const normalizeSavedTable = (data: Record<string, unknown>): Record<string, unknown> => normalizeTable(data);
+
+/**
+ * Whether no code of the tool may write into the data it gets on a write, so the rows in it can be held (see held-rows).
+ * A host's normalizer or check gets data of its own.
+ */
+export const keepsRows = (runtime: Pick<ToolRuntime, 'normalize' | 'rejectWrite'>): boolean =>
+  runtime.rejectWrite === undefined && (runtime.normalize === undefined || runtime.normalize === normalizeSavedTable);
 
 type TargetBlock = NonNullable<ToolActionContext['block']>;
 

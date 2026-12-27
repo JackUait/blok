@@ -1,28 +1,91 @@
 import { isSafeCssColor } from '../css-color';
-import { isCellWithBlocks } from './types';
+import { hasPassed, isHeldRow, notePassed } from '../held-rows';
 
 import type { CellContent } from './types';
 
 // In the order TableModel.snapshot writes them. A cell with any other field, or another order, is copied on load.
 const FIELDS = ['blocks', 'id', 'rowId', 'color', 'textColor', 'placement'];
 
+/** What the other rows of its table must agree with. */
+interface SettledRow { rowId: string; columns: string; blocks: string[] }
+
+const SETTLED = Symbol('settled row');
+
+interface KnownRow extends Array<unknown> { [SETTLED]?: SettledRow | null }
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 const isId = (value: unknown): value is string => typeof value === 'string' && value !== '';
+const isIdList = (value: unknown): value is string[] => Array.isArray(value) && value.every(id => typeof id === 'string');
 
 const isSettledCell = (cell: unknown, rowId: string): cell is CellContent => {
-  if (typeof cell !== 'object' || cell === null) {
+  if (!isRecord(cell)) {
     return false;
   }
   const places = Object.keys(cell).map(key => FIELDS.indexOf(key));
 
-  if (places.some((place, index) => place < 0 || (index > 0 && place <= places[index - 1]))) {
-    return false;
-  }
-  const { blocks, rowId: ownRow, color, textColor, placement }: Record<string, unknown> = { ...cell };
+  return places.every((place, index) => place >= 0 && (index === 0 || place > places[index - 1])) &&
+    isIdList(cell.blocks) && isId(cell.id) && cell.rowId === rowId &&
+    (!('color' in cell) || isSafeCssColor(cell.color)) &&
+    (!('textColor' in cell) || isSafeCssColor(cell.textColor)) &&
+    (!('placement' in cell) || cell.placement !== undefined);
+};
 
-  return Array.isArray(blocks) && ownRow === rowId &&
-    (color === undefined ? !('color' in cell) : isSafeCssColor(color)) &&
-    (textColor === undefined ? !('textColor' in cell) : isSafeCssColor(textColor)) &&
-    (placement !== undefined || !('placement' in cell));
+const readRow = (row: readonly unknown[]): SettledRow | null => {
+  const [first] = row;
+  const rowId = isRecord(first) ? first.rowId : undefined;
+
+  if (!isId(rowId)) {
+    return null;
+  }
+  const cells = row.filter((cell): cell is CellContent => isSettledCell(cell, rowId));
+  const ids = cells.map(cell => cell.id);
+
+  return cells.length === row.length && new Set(ids).size === ids.length
+    ? { rowId, columns: JSON.stringify(ids), blocks: cells.flatMap(cell => cell.blocks) }
+    : null;
+};
+
+const settledRow = (row: KnownRow): SettledRow | null => {
+  const known = row[SETTLED];
+
+  if (known !== undefined) {
+    return known;
+  }
+  const read = readRow(row);
+
+  // Only a held row stays as it is now.
+  if (isHeldRow(row)) {
+    Object.defineProperty(row, SETTLED, { value: read });
+  }
+
+  return read;
+};
+
+// Loops, not callbacks: this runs for every block of a table on each command.
+const areFresh = (seen: Set<string>, ids: readonly string[]): boolean => {
+  for (const id of ids) {
+    if (seen.has(id)) {
+      return false;
+    }
+    seen.add(id);
+  }
+
+  return true;
+};
+
+const agree = (rows: readonly unknown[]): boolean => {
+  const seen: { columns?: string; rows: Set<string>; blocks: Set<string> } = { rows: new Set(), blocks: new Set() };
+
+  return rows.every((row) => {
+    const settled = Array.isArray(row) ? settledRow(row) : null;
+
+    if (settled === null) {
+      return false;
+    }
+    seen.columns ??= settled.columns;
+
+    return settled.columns === seen.columns && areFresh(seen.rows, [settled.rowId]) && areFresh(seen.blocks, settled.blocks);
+  });
 };
 
 /**
@@ -33,35 +96,14 @@ export const isSettledGrid = (content: unknown): content is CellContent[][] => {
   if (!Array.isArray(content) || content.length === 0) {
     return false;
   }
-  const rows: unknown[] = content;
-  const [first] = rows;
-  const columns = Array.isArray(first) ? first.map((cell: CellContent | null | undefined) => cell?.id) : [];
-  const rowIds = new Set<string>();
-  const blocks = new Set<string>();
+  if (hasPassed(content, isSettledGrid)) {
+    return true;
+  }
+  const settled = agree(content);
 
-  if (columns.length === 0 || !columns.every(isId) || new Set(columns).size !== columns.length) {
-    return false;
+  if (settled) {
+    notePassed(content, isSettledGrid);
   }
 
-  return rows.every((row) => {
-    if (!Array.isArray(row) || row.length !== columns.length) {
-      return false;
-    }
-    const cells: unknown[] = row;
-    const [start] = cells;
-    const rowId: unknown = typeof start === 'object' && start !== null && 'rowId' in start ? start.rowId : undefined;
-
-    if (!isId(rowId) || rowIds.has(rowId)) {
-      return false;
-    }
-    rowIds.add(rowId);
-
-    return cells.every((cell, col) => isSettledCell(cell, rowId) && isCellWithBlocks(cell) && cell.id === columns[col] && cell.blocks.every((id) => {
-      const fresh = typeof id === 'string' && !blocks.has(id);
-
-      blocks.add(id);
-
-      return fresh;
-    }));
-  });
+  return settled;
 };

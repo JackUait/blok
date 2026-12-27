@@ -8,6 +8,7 @@ import { COMMANDS } from '../shared/agent/commands';
 import { buildBuiltInSnapshot } from '../shared/built-in-snapshot';
 import { runtimesWithCustomTools, snapshotWithCustomTools } from '../shared/custom-tools-file';
 import type { AgentPorts } from '../shared/agent/types';
+import { hasPassed, holdRow, notePassed } from '../shared/held-rows';
 import { mintId } from '../shared/mint-id';
 import { protectPageReferenceAnchor } from '../shared/page-reference';
 import { outputBlocksToHtml, outputBlocksToSegments } from '../shared/rich-text/block-data';
@@ -65,6 +66,32 @@ const urlsOnly = (value: unknown): unknown => {
   return value;
 };
 
+/** The list, each row cleaned, for the document to hold. A held row that came out as it went in is not cleaned again under the same `check`. */
+const cleanRows = (list: readonly unknown[], check: unknown, clean: (row: unknown) => unknown): unknown[] => {
+  const cleanedList = list.map((row) => {
+    if (!isArray(row)) {
+      return clean(row);
+    }
+    if (hasPassed(row, check)) {
+      return row;
+    }
+    const cleaned = clean(row);
+
+    if (isArray(cleaned)) {
+      holdRow(cleaned);
+      if (JSON.stringify(cleaned) === JSON.stringify(row)) {
+        notePassed(cleaned, check);
+      }
+    }
+
+    return cleaned;
+  });
+
+  holdRow(cleanedList);
+
+  return cleanedList;
+};
+
 export const createHeadlessPorts = (input: {
   sanitizeFor(type: string): ToolSanitizerConfig | undefined;
   richTextFieldsFor(type: string): string[];
@@ -76,21 +103,41 @@ export const createHeadlessPorts = (input: {
 }): AgentPorts => {
   const global = input.globalSanitizer ?? {};
   const cleanHeadless = createHeadlessCleaner();
+  const keys = new Map<string, Record<string, never>>();
+  // What a row passed: these ports' rules for one field of one type.
+  const keyOf = (type: string, field: string): unknown => {
+    const name = JSON.stringify([type, field]);
+    const key = keys.get(name) ?? {};
+
+    keys.set(name, key);
+
+    return key;
+  };
 
   return {
     htmlToSegments: htmlToSegmentsNode,
-    sanitizeBlockData: (type, data) => {
+    sanitizeBlockData: (type, data, held = false) => {
       const rich = input.richTextFieldsFor(type);
       const html = Object.fromEntries(Object.entries(data).map(([key, value]): [string, unknown] =>
         [key, rich.includes(key) && isRichText(value) ? segmentsToHtml(value) : value]));
       const rules = input.sanitizeFor(type) ?? NO_RULES;
-      const cleaned = Object.keys(rules).length === 0 && Object.keys(global).length === 0
-        ? urlsOnly(html)
-        : walkSanitize(html, rules, global, cleanHeadless);
+      const noRules = Object.keys(rules).length === 0 && Object.keys(global).length === 0;
+      const cleanAll = (value: Record<string, unknown>): unknown => noRules ? urlsOnly(value) : walkSanitize(value, rules, global, cleanHeadless);
+      const rows = held ? Object.entries(html).filter((entry): entry is [string, unknown[]] => entry[0] !== '__proto__' && isArray(entry[1]) && entry[1].some(isArray)) : [];
+      const others = rows.length === 0 ? html : { ...html, ...Object.fromEntries(rows.map(([key]) => [key, null])) };
+      const cleaned = cleanAll(others);
 
       if (!isRecord(cleaned)) {
         throw new Error('Expected sanitized block data');
       }
+      rows.forEach(([key, list]) => {
+        cleaned[key] = cleanRows(list, keyOf(type, key), row => {
+          const alone = cleanAll({ [key]: [row] });
+          const back = isRecord(alone) ? alone[key] : undefined;
+
+          return isArray(back) ? back[0] : null;
+        });
+      });
 
       return Object.fromEntries(Object.entries(cleaned).map(([key, value]): [string, unknown] =>
         [key, rich.includes(key) && typeof value === 'string' ? htmlToSegmentsNode(value) : value]));

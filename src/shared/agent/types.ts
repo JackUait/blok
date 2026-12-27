@@ -62,7 +62,11 @@ export interface PlannerTool { entry: PlannerToolEntry; runtime: PlannerToolRunt
 
 export interface AgentPorts {
   htmlToSegments(html: string): RichText;
-  sanitizeBlockData(type: string, data: Record<string, unknown>): Record<string, unknown>;
+  /**
+   * `held`: nothing writes into the answer later, so its rows (lists inside a field) are held (see
+   * held-rows), and a held row that was clean before is given back as it is.
+   */
+  sanitizeBlockData(type: string, data: Record<string, unknown>, held?: boolean): Record<string, unknown>;
   markdownToBlocks(md: string): Promise<{ blocks: OutputBlockData[]; warnings: AgentWarning[] }>;
   blocksToMarkdown(doc: OutputData): { markdown: string; warnings: AgentWarning[] };
   /** The blocks a person's paste of `html` gives. Only the editor has it: it runs the paste pipeline. */

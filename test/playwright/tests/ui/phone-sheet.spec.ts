@@ -193,7 +193,7 @@ test('a sheet that a pull closes slides on from the finger', async ({ page }) =>
   const { y, x, width } = await box(sheet);
   const first = sheet.evaluate((node) => new Promise<{ x: number; y: number; width: number }>((resolve) => {
     node.addEventListener('transitionrun', (event) => {
-      if (event.target === node && event.propertyName === 'transform') {
+      if (event instanceof TransitionEvent && event.target === node && event.propertyName === 'transform') {
         const { x: left, y: top, width: wide } = node.getBoundingClientRect();
 
         resolve({ x: left, y: top, width: wide });

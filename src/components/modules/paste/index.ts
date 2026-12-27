@@ -494,7 +494,7 @@ export class Paste extends Module {
     const { dataTransfer } = event;
 
     if (this.isOutsideTextDrag(event)) {
-      // A part that took the drag (an empty bookmark's link drop) keeps its own cue.
+      // A part that took the drag keeps its own cue.
       if (event.defaultPrevented) {
         this.clearDropIndicator();
         this.parentTint.show(null);
@@ -644,12 +644,15 @@ export class Paste extends Module {
 
   /**
    * Where a drop at the line drawn above a block goes: before that block, in
-   * its parent. Undefined for any other line (it goes after the block).
+   * its parent. Below an empty placeholder that draws the line (audio), after
+   * it: as in Notion the file becomes a new block and the placeholder stays
+   * empty. Undefined for any other line (it goes after the block, or fills it).
    */
   private linePlacement(): TreePlacement | undefined {
     const holder = this.dropIndicatorHolder;
+    const edge = holder?.getAttribute('data-drop-indicator');
 
-    if (holder === null || holder.getAttribute('data-drop-indicator') !== 'top') {
+    if (holder === null || (edge !== 'top' && findOwn(holder, '[data-blok-drop-cue="line"]') === null)) {
       return undefined;
     }
 
@@ -659,6 +662,10 @@ export class Paste extends Module {
 
     if (block === undefined) {
       return undefined;
+    }
+
+    if (edge !== 'top') {
+      return { parentId: block.parentId, afterId: block.id };
     }
 
     const sibling = blocks.slice(0, blocks.indexOf(block)).reverse().find(previous => previous.parentId === block.parentId);

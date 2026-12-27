@@ -549,31 +549,26 @@ describe('Bookmark tool', () => {
       expect(tool.save().url).toBe('');
     });
 
-    it('adds a link that is dropped on it', () => {
+    // As Notion: the editor draws its block drop line over the card, and the drop fills nothing.
+    it('leaves a dragged link to the editor and stays empty', () => {
       const tool = new Bookmark(createOptions());
       const root = tool.render();
+      const transfer = {
+        types: ['text/uri-list', 'text/plain'],
+        getData: (type: string) => (type === 'text/uri-list' || type === 'text/plain' ? 'https://example.com/dropped' : ''),
+      };
+      const over = new Event('dragover', { bubbles: true, cancelable: true });
       const drop = new Event('drop', { bubbles: true, cancelable: true });
 
-      Object.defineProperty(drop, 'dataTransfer', {
-        value: { getData: (type: string) => (type === 'text/uri-list' ? 'https://example.com/dropped' : '') },
-      });
+      Object.defineProperty(over, 'dataTransfer', { value: transfer });
+      Object.defineProperty(drop, 'dataTransfer', { value: transfer });
+      field(root).dispatchEvent(over);
       field(root).dispatchEvent(drop);
 
-      expect(drop.defaultPrevented).toBe(true);
-      expect(tool.save().url).toBe('https://example.com/dropped');
-      expect(root.querySelector('[data-blok-testid="bookmark-loading"]')).not.toBeNull();
-    });
-
-    it('leaves a dropped thing that is not a link to the editor', () => {
-      const tool = new Bookmark(createOptions());
-      const root = tool.render();
-      const drop = new Event('drop', { bubbles: true, cancelable: true });
-
-      Object.defineProperty(drop, 'dataTransfer', { value: { getData: () => 'just some words' } });
-      field(root).dispatchEvent(drop);
-
+      expect(over.defaultPrevented).toBe(false);
       expect(drop.defaultPrevented).toBe(false);
       expect(tool.save().url).toBe('');
+      expect(root.querySelector('[data-blok-testid="bookmark-loading"]')).toBeNull();
     });
 
     it.each([

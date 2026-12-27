@@ -64,6 +64,13 @@ export const SETTINGS_POPOVER_ID = 'blok-block-settings-popover';
 const isModalOpen = (blocks: Block[]): boolean => Array.from(document.querySelectorAll('[aria-modal="true"], dialog[open]'))
   .some((modal) => !blocks.some((block) => modal.contains(block.holder)));
 
+/** What "Move to" asks core about, and the blocks it moves, in document order. */
+interface MoveToPlan {
+  tree: BlockTree;
+  roots: Block[];
+  rules: { moveCheckFor: (roots: readonly Block[]) => (rowId: string) => boolean; isReadOnly: (block: Block) => boolean };
+}
+
 /**
  * HTML Elements that used for BlockSettings
  */
@@ -1144,15 +1151,14 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
   }
 
   /**
-   * "Move to": a page picker over the pages this document holds, like Notion's.
-   * Null when no page can take every block in `sources`.
+   * What "Move to" needs for `sources`, in document order. Null when this document can hold no page.
    * @param sources - the blocks to move, without their descendants
    */
-  private createMoveToItem(sources: Block[]): MenuConfigItem | null {
-    const { BlockManager, I18n, Tools } = this.Blok;
+  private moveToPlan(sources: Block[]): MoveToPlan | null {
+    const { BlockManager, Tools } = this.Blok;
 
     // Only a database row holds a page body in this document.
-    if (!Tools.blockTools.has('database-row')) {
+    if (sources.length === 0 || !Tools.blockTools.has('database-row')) {
       return null;
     }
     const tree: BlockTree = { blocks: BlockManager.blocks, getBlockById: (id) => BlockManager.getBlockById(id) };
@@ -1161,26 +1167,37 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     const rules = { moveCheckFor, isReadOnly: (block: Block): boolean => isBlockReadOnly(block, tree.getBlockById) };
     const roots = [...sources].sort((left, right) => BlockManager.getBlockIndex(left) - BlockManager.getBlockIndex(right));
 
-    if (!hasMoveTarget(tree.blocks, roots, rules)) {
+    return { tree, rules, roots };
+  }
+
+  /**
+   * "Move to": a page picker over the pages this document holds, like Notion's.
+   * Null when no page can take every block in `sources`.
+   * @param sources - the blocks to move, without their descendants
+   */
+  private createMoveToItem(sources: Block[]): MenuConfigItem | null {
+    const plan = this.moveToPlan(sources);
+
+    if (plan === null || !hasMoveTarget(plan.tree.blocks, plan.roots, plan.rules)) {
       return null;
     }
 
     // Captured now: the click that opens the picker clears the block selection.
-    const rootIds = roots.map((root) => root.id);
-    const anchor = roots[0].holder;
+    const rootIds = plan.roots.map((root) => root.id);
+    const anchor = plan.roots[0].holder;
 
     return {
       icon: IconMoveTo20,
-      title: I18n.t('blockSettings.moveTo'),
+      title: this.Blok.I18n.t('blockSettings.moveTo'),
       name: 'move-to',
       secondaryLabel: beautifyShortcut('CMD+SHIFT+P'),
       closeOnActivate: true,
       onActivate: () => {
         // Built at the pick, not at open: it walks the whole document.
-        const targets = listMoveTargets(tree.blocks, roots, rules);
+        const targets = listMoveTargets(plan.tree.blocks, plan.roots, plan.rules);
 
         this.Blok.Toolbar.close();
-        this.openMovePicker(rootIds, targets, anchor, rules);
+        this.openMovePicker(rootIds, targets, anchor, plan.rules);
       },
     };
   }
@@ -1195,15 +1212,18 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     const current = BlockManager.currentBlock;
     const caretBlock = current === undefined ? [] : [current];
     const sources = selected.length > 0 ? selectionRoots(selected) : caretBlock;
-    const item = sources.length === 0 || this.Blok.ReadOnly.isEnabled ? null : this.createMoveToItem(sources);
+    const plan = this.Blok.ReadOnly.isEnabled ? null : this.moveToPlan(sources);
+    // The list alone says whether any page can take them; asking first reads every block twice.
+    const targets = plan === null ? [] : listMoveTargets(plan.tree.blocks, plan.roots, plan.rules);
 
-    if (item === null || !('onActivate' in item) || typeof item.onActivate !== 'function') {
+    if (plan === null || targets.length === 0) {
       return false;
     }
     if (this.opened) {
       this.close();
     }
-    item.onActivate({} as PopoverItemParams);
+    this.Blok.Toolbar.close();
+    this.openMovePicker(plan.roots.map((root) => root.id), targets, plan.roots[0].holder, plan.rules);
 
     return true;
   }
@@ -1229,7 +1249,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     rootIds: string[],
     targets: ReturnType<typeof listMoveTargets>,
     anchor: HTMLElement,
-    rules: { moveCheckFor: (roots: readonly Block[]) => (rowId: string) => boolean; isReadOnly: (block: Block) => boolean }
+    rules: MoveToPlan['rules']
   ): void {
     const t = (key: string, vars?: Record<string, string | number>): string => this.Blok.I18n.t(key, vars);
     const untitled = t('tools.database.relationUntitled');
@@ -1273,7 +1293,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
   private moveInto(
     rootIds: string[],
     rowId: string,
-    rules: { moveCheckFor: (roots: readonly Block[]) => (rowId: string) => boolean; isReadOnly: (block: Block) => boolean }
+    rules: MoveToPlan['rules']
   ): void {
     const { BlockManager, BlockSelection } = this.Blok;
     const row = BlockManager.getBlockById(rowId);

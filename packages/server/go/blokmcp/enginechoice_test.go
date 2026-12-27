@@ -129,7 +129,7 @@ func TestADocumentOfAReplacedEngineIsSentAgain(t *testing.T) {
 	defer cancel()
 	long := `{"blocks":[` + strings.Repeat(`{"type":"paragraph","data":{"text":"words"}},`, 200_000) + `{"type":"paragraph","data":{"text":"end"}}]}`
 	if _, err := fixture.runtime.Invoke(ctx, "blocksToMarkdown", long, nil); err == nil {
-		t.Skip("the long call ended in time")
+		t.Fatal("the long call ended in time")
 	}
 	fixture.runtime.whole = nil
 	if got := readHeld(t, fixture, held, true); got != first {

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Blok.Server.Collab;
+using Blok.Server.Documents;
 using Blok.Server.Mcp.Core;
 using Blok.Server.Mcp.Live;
 using Blok.Server.Runtime;
@@ -59,6 +60,64 @@ public sealed class RoomExportTests(BundleFixture fixture) : IClassFixture<Bundl
     Assert.Equal("""{"text":[{"text":"changed"}]}""", second.Blocks[7]["data"]!.ToJsonString());
   }
 
+  /// <summary>The same room again after it was removed, or after a restart, has new names, so nothing an engine kept of the old one can answer.</summary>
+  [Fact]
+  public async Task ARoomMadeAgainGetsItsNewDocument()
+  {
+    var bundle = new McpBundle(JintBlokRuntime.FromEmbeddedResource(poolSize: 2));
+
+    foreach (var (words, others) in new[] { ("before", "after"), ("after", "before") })
+    {
+      var room = Room(1);
+
+      room.Transact(transaction => Data(room, "b0")!.Set(transaction, "text", words));
+      var held = await new RoomExport().ExportAsync(converter, room, CancellationToken.None);
+
+      // Twice: the second one is answered from what an engine kept.
+      for (var time = 0; time < 2; time++)
+      {
+        var answer = await ReadAsync(bundle, held);
+
+        Assert.Contains(words, answer, StringComparison.Ordinal);
+        Assert.DoesNotContain(others, answer, StringComparison.Ordinal);
+      }
+    }
+  }
+
+  /// <summary>A call stopped while it runs replaces the engine, and with it all it kept.</summary>
+  [Fact]
+  public async Task ADocumentOfAReplacedEngineIsSentAgain()
+  {
+    IBlokRuntime engines = JintBlokRuntime.FromEmbeddedResource(poolSize: 1);
+    var runtime = new ChangeRuntime(engines);
+    var bundle = new McpBundle(runtime);
+    var held = await new RoomExport().ExportAsync(converter, Room(3), CancellationToken.None);
+    var first = await ReadAsync(bundle, held);
+
+    Assert.Equal(first, await ReadAsync(bundle, held));
+    var block = """{"type":"paragraph","data":{"text":"words"}}""";
+    var longDocument = $$"""{"blocks":[{{string.Join(',', Enumerable.Repeat(block, 20_000))}}]}""";
+
+    // By its memory limit: a time limit could end it before it reached the engine.
+    await Assert.ThrowsAsync<BlokDocumentConversionException>(async () =>
+        await engines.InvokeAsync("blocksToMarkdown", longDocument, null, 32L * 1024 * 1024));
+    var whole = runtime.Whole;
+
+    Assert.Equal(first, await ReadAsync(bundle, held));
+    Assert.Equal(whole + 1, runtime.Whole);
+  }
+
+  private static async Task<string> ReadAsync(McpBundle bundle, HeldDocument held)
+  {
+    return McpJson.Write(await bundle.Holding(held).CallAsync("mcpRead", new JsonObject
+    {
+      ["mcp"] = new JsonObject { ["mode"] = "live", ["write"] = true },
+      ["actor"] = new JsonObject { ["id"] = "agent:c", ["name"] = "c", ["kind"] = "agent" },
+      ["revision"] = new JsonObject { ["now"] = "l1", ["afterWrite"] = "l2" },
+      ["view"] = new JsonObject { ["detail"] = "full" },
+    }));
+  }
+
   /// <summary>An await lets another call of the room in, so one export may end inside another.</summary>
   [Fact]
   public async Task AnExportThatEndsLateIsNotComparedAsTheLastOne()
@@ -79,9 +138,12 @@ public sealed class RoomExportTests(BundleFixture fixture) : IClassFixture<Bundl
   {
     internal int Changes { get; private set; }
 
+    internal int Whole { get; private set; }
+
     public ValueTask<string> InvokeAsync(string operation, string inputJson, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
     {
       Changes += inputJson.Contains("\"documentChange\":{", StringComparison.Ordinal) ? 1 : 0;
+      Whole += inputJson.Contains("\"document\":{", StringComparison.Ordinal) ? 1 : 0;
 
       return real.InvokeAsync(operation, inputJson, timeout, cancellationToken);
     }

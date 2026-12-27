@@ -3,6 +3,7 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use blok_collab_convert::{DocConverter, Error, HtmlReader, RichTextHtml};
 use blok_jsjson::{Str, Value as JsValue};
+use blok_jsruntime::{Options as PoolOptions, Pool};
 use blok_yjs::{Array, Doc, In, Map, MapEntry, Options, Transaction};
 use serde_json::{Value, json};
 
@@ -342,4 +343,84 @@ async fn a_room_lets_go_of_the_states_an_engine_no_longer_needs() {
         (Arc::strong_count(&first), Arc::strong_count(&unread)),
         (1, 1)
     );
+}
+
+async fn read(bundle: &Bundle, held: &HeldDocument) -> String {
+    let input = Obj::new()
+        .val("mcp", &json!({ "mode": "live", "write": true }))
+        .val(
+            "actor",
+            &json!({ "id": "agent:c", "name": "c", "kind": "agent" }),
+        )
+        .val("revision", &json!({ "now": "l1", "afterWrite": "l2" }))
+        .val("view", &json!({ "detail": "full" }));
+    let answer = held.call(bundle, "mcpRead", input).await.unwrap();
+    answer.to_value().to_string()
+}
+
+/// The same room again after it was removed, or after a restart, has new names,
+/// so nothing an engine kept of the old one can answer.
+#[tokio::test]
+async fn a_room_made_again_gets_its_new_document() {
+    let bundle = Bundle::new(2).unwrap();
+    for (words, others) in [("before", "after"), ("after", "before")] {
+        let doc = room(1);
+        doc.transact(|txn| {
+            data_of(&doc, "b0")
+                .unwrap()
+                .set(txn, "text", text(words))
+                .unwrap();
+            Ok(())
+        })
+        .unwrap();
+        let held = RoomExport::default()
+            .export(&converter(), &doc)
+            .await
+            .unwrap();
+        // Twice: the second one is answered from what an engine kept.
+        for _ in 0..2 {
+            let answer = read(&bundle, &held).await;
+            assert!(
+                answer.contains(words) && !answer.contains(others),
+                "{answer}"
+            );
+        }
+    }
+}
+
+/// A call stopped while it runs replaces the engine, and with it all it kept.
+#[tokio::test]
+async fn a_document_of_a_replaced_engine_is_sent_again() {
+    let pool = Pool::new(PoolOptions {
+        pool_size: Some(1),
+        ..PoolOptions::default()
+    });
+    let pool = Arc::new(pool.unwrap());
+    let bundle = Bundle::on_pool(pool.clone());
+    let doc = room(3);
+    let held = RoomExport::default()
+        .export(&converter(), &doc)
+        .await
+        .unwrap();
+    let first = read(&bundle, &held).await;
+    assert_eq!(read(&bundle, &held).await, first);
+    let block = r#"{"type":"paragraph","data":{"text":"words"}}"#;
+    let long = format!(r#"{{"blocks":[{}]}}"#, vec![block; 20_000].join(","));
+    // By its memory limit: a time limit could end it before it reached the engine.
+    let limit = Some(16 << 20);
+    let stopped = pool
+        .invoke_with("blocksToMarkdown", &long, None, limit, None)
+        .await;
+    assert!(stopped.is_err(), "the long call ended");
+    bundle.held_calls.lock().unwrap().clear();
+    assert_eq!(read(&bundle, &held).await, first);
+    // Asked for by name first, then sent whole.
+    let sent: Vec<bool> = bundle
+        .held_calls
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|call| call.1)
+        .collect();
+    assert_eq!(sent, [false, true]);
 }

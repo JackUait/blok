@@ -15,7 +15,7 @@ use tokio::sync::{Mutex as AsyncMutex, oneshot};
 
 use crate::bundle::{Bundle, BundleError, Obj, RawObject};
 use crate::reads_ahead::Place;
-use crate::remote::change_between;
+use crate::remote::StepChange;
 
 pub(crate) struct HeldDocument {
     key: String,
@@ -28,9 +28,18 @@ pub(crate) struct HeldDocument {
     blocks: OnceLock<Vec<Arc<Value>>>,
     /// None in a live room, whose steps are its doc's.
     history: Option<HeldHistory>,
+    /// A live room's document as its export wrote it.
+    export: Option<Exported>,
     /// The state of the room an engine got last, None once it has this one:
     /// such an engine needs only what changed since.
     base: Mutex<Option<Arc<HeldDocument>>>,
+}
+
+/// The text of each block, in the order of the blocks, and the other members
+/// as one object.
+struct Exported {
+    texts: Vec<Arc<str>>,
+    page: String,
 }
 
 /// Undo and redo steps, {past, future, lost?, revision}. `text` is as a call
@@ -106,6 +115,7 @@ impl HeldDocument {
             document,
             blocks: OnceLock::new(),
             history,
+            export: None,
             base: Mutex::default(),
         }
     }
@@ -140,10 +150,34 @@ impl HeldDocument {
         if !base.sent.load(Ordering::Relaxed) {
             return None;
         }
-        let change = change_between(&base.document, &self.document).ok()?;
-        if change.changed.len() > self.blocks().len() / 2 {
+        let Exported { texts, page } = self.export.as_ref()?;
+        let mut before: HashMap<&str, &Arc<Value>> = HashMap::with_capacity(base.blocks().len());
+        for block in base.blocks() {
+            before.insert(block.get("id")?.as_str()?, block);
+        }
+        let (mut changed, mut root) = (Vec::new(), Vec::new());
+        for (block, text) in self.blocks().iter().zip(texts) {
+            let id = block.get("id")?.as_str()?;
+            // An export shares the blocks nobody wrote to with the one before.
+            if !before
+                .remove(id)
+                .is_some_and(|known| Arc::ptr_eq(known, block) || known == block)
+            {
+                changed.push(serde_json::from_str(text).ok()?);
+            }
+            if block.get("parent").is_none() {
+                root.push(id.to_owned());
+            }
+        }
+        if changed.len() > texts.len() / 2 {
             return None;
         }
+        let change = StepChange {
+            changed,
+            removed: before.into_keys().map(str::to_owned).collect(),
+            root,
+            page: serde_json::from_str(page).ok()?,
+        };
         let change = serde_json::to_string(&change).ok()?;
         Some(format!(
             "\"documentFrom\":\"{}\",\"documentChange\":{change},",
@@ -160,9 +194,16 @@ impl HeldDocument {
             .get_or_init(|| crate::remote::blocks_of(&self.document))
     }
 
-    /// The document's blocks, which the caller has read already.
-    pub(crate) fn with_blocks(self, blocks: Vec<Arc<Value>>) -> HeldDocument {
+    /// The document's blocks, which the caller has read already, their texts and
+    /// the other members as one object.
+    pub(crate) fn with_export(
+        mut self,
+        blocks: Vec<Arc<Value>>,
+        texts: Vec<Arc<str>>,
+        page: String,
+    ) -> HeldDocument {
         let _ = self.blocks.set(blocks);
+        self.export = Some(Exported { texts, page });
         self
     }
 

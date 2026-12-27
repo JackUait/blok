@@ -271,7 +271,7 @@ fn the_blocks_of_a_document_are_read_once() {
     // An export hands over the blocks it read, so no step reads them.
     let read = first.to_vec();
     let place = read.as_ptr();
-    let after = HeldDocument::of_room(text).with_blocks(read);
+    let after = HeldDocument::of_room(text).with_export(read, Vec::new(), String::new());
     assert_eq!(after.blocks().as_ptr(), place);
     assert!(HeldDocument::of_room("{}").blocks().is_empty());
 }

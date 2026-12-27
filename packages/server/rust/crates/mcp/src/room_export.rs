@@ -110,10 +110,17 @@ impl RoomExport {
         self.page = object(page)?;
         let size: usize = self.written.values().map(|w| w.text.len() + 1).sum();
         let mut document = object(time)?;
+        let mut page = document.clone();
+        page.pop();
+        if self.page.len() > 2 {
+            page.push(',');
+        }
+        page.push_str(&self.page[1..]);
         document.reserve(size + self.page.len() + 16);
         document.pop();
         document.push_str(",\"blocks\":[");
         let mut blocks = Vec::with_capacity(self.order.len());
+        let mut texts = Vec::with_capacity(self.order.len());
         for (index, at) in self.order.iter().enumerate() {
             let block = &self.written[at];
             if index > 0 {
@@ -121,13 +128,14 @@ impl RoomExport {
             }
             document.push_str(&block.text);
             blocks.push(block.block.clone());
+            texts.push(block.text.clone());
         }
         document.push(']');
         if self.page.len() > 2 {
             document.push(',');
         }
         document.push_str(&self.page[1..]);
-        Ok(HeldDocument::of_room(&document).with_blocks(blocks))
+        Ok(HeldDocument::of_room(&document).with_export(blocks, texts, page))
     }
 
     /// Whether the last export and the engine's `document` are the same but

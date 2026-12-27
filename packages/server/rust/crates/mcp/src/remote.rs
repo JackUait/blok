@@ -2526,9 +2526,9 @@ struct BlockLinks {
 #[derive(serde::Serialize)]
 pub(crate) struct StepChange<'a> {
     pub(crate) changed: Vec<&'a RawValue>,
-    removed: Vec<String>,
-    root: Vec<String>,
-    page: BTreeMap<String, &'a RawValue>,
+    pub(crate) removed: Vec<String>,
+    pub(crate) root: Vec<String>,
+    pub(crate) page: BTreeMap<String, &'a RawValue>,
 }
 
 /// A document's blocks and its other members, each as its text.
@@ -2543,7 +2543,7 @@ fn raw_members(
 }
 
 /// What turns the document `now` into `after`.
-pub(crate) fn change_between<'a>(now: &str, after: &'a str) -> serde_json::Result<StepChange<'a>> {
+fn change_between<'a>(now: &str, after: &'a str) -> serde_json::Result<StepChange<'a>> {
     let mut before = BTreeMap::new();
     for raw in raw_members(now)?.0 {
         let block: BlockLinks = serde_json::from_str(raw.get())?;

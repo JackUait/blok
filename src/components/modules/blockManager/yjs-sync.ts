@@ -690,8 +690,14 @@ export class BlockYjsSync {
    * every block: while one is open `isReconciling` is true for everything, so
    * nothing is consumed and the record survives to be replayed when it closes.
    */
-  private drainSuppressedMutations(): void {
+  private drainSuppressedMutations(closed?: string): void {
     const order = orderStamp();
+
+    // Only the last window to close looks at every record. One before it can free no block but its own.
+    if (order === this.drainedAtOrder && this.unscopedSyncCount === 0 && this.reconcilingBlocks.size > 0 && this.drainLeaf(closed)) {
+      return;
+    }
+
     // A block with a window of its own, or any block under a window over the page, is still held.
     // That holds only while no block came or went: the record of a removed block goes at once.
     const isSettled = order === this.drainedAtOrder;
@@ -723,50 +729,80 @@ export class BlockYjsSync {
     this.userTypedWhileReconciling.forEach(collect);
     this.rewrittenFromDocument.forEach((_data, blockId) => collect(blockId));
 
-    pending.forEach((blockId) => {
-      // Looked up fresh: a rematerialise replaces the instance that mutated,
-      // and saving the dead one would write a block the document no longer has.
-      const block = this.repository.getBlockById(blockId);
+    pending.forEach((blockId) => this.drainRecordOf(blockId));
+  }
 
-      if (block !== undefined && this.isReconciling(block)) {
+  /**
+   * {@link drainSuppressedMutations} for one block with nothing under it.
+   * @param blockId - the block whose window closed, if it has one
+   * @returns false when other blocks may be free too
+   */
+  private drainLeaf(blockId: string | undefined): boolean {
+    const block = blockId === undefined ? undefined : this.repository.getBlockById(blockId);
+
+    if (blockId === undefined || block?.contentIds.length !== 0) {
+      return false;
+    }
+    if (!this.isReconciling(block)) {
+      this.announcedChanges.delete(blockId);
+    }
+
+    const holds = [this.suppressedMutations, this.deferredMutations, this.userTypedWhileReconciling, this.rewrittenFromDocument];
+
+    if (holds.some((held) => held.has(blockId))) {
+      this.drainRecordOf(blockId);
+    }
+
+    return true;
+  }
+
+  /**
+   * Settle what is held for one block, if no window holds it any more.
+   * @param blockId - the block
+   */
+  private drainRecordOf(blockId: string): void {
+    // Looked up fresh: a rematerialise replaces the instance that mutated,
+    // and saving the dead one would write a block the document no longer has.
+    const block = this.repository.getBlockById(blockId);
+
+    if (block !== undefined && this.isReconciling(block)) {
+      return;
+    }
+
+    const suppressed = this.suppressedMutations.delete(blockId);
+    const deferred = this.deferredMutations.delete(blockId);
+    const appliedFromDocument = this.rewrittenFromDocument.get(blockId);
+    const derivedFrom = this.heldDerivedChanges.get(blockId);
+
+    this.heldDerivedChanges.delete(blockId);
+
+    // The baseline belongs to the window that just closed; a later window
+    // must arm itself.
+    this.rewrittenFromDocument.delete(blockId);
+    this.replayParticipation.delete(blockId);
+
+    // Cleared together with the record, or a stale "the user typed here"
+    // flag would make this block's every later reconciler rewrite replay.
+    this.userTypedWhileReconciling.delete(blockId);
+
+    if ((suppressed || deferred) && block !== undefined && !this.destroyed) {
+      // No user provenance, but a baseline to diff against: the block may be
+      // holding nothing but the reconciler's own rewrite, and writing that
+      // back would push this client's sanitized view over the peer's
+      // content. Let the applied value decide.
+      const derived = derivedFrom === undefined ? {} : { normalize: 'all' as const, derivedFrom };
+
+      if (!suppressed && appliedFromDocument !== undefined) {
+        void this.replayUnlessItIsTheRewrite(block, appliedFromDocument, derived);
+
         return;
       }
 
-      const suppressed = this.suppressedMutations.delete(blockId);
-      const deferred = this.deferredMutations.delete(blockId);
-      const appliedFromDocument = this.rewrittenFromDocument.get(blockId);
-      const derivedFrom = this.heldDerivedChanges.get(blockId);
-
-      this.heldDerivedChanges.delete(blockId);
-
-      // The baseline belongs to the window that just closed; a later window
-      // must arm itself.
-      this.rewrittenFromDocument.delete(blockId);
-      this.replayParticipation.delete(blockId);
-
-      // Cleared together with the record, or a stale "the user typed here"
-      // flag would make this block's every later reconciler rewrite replay.
-      this.userTypedWhileReconciling.delete(blockId);
-
-      if ((suppressed || deferred) && block !== undefined && !this.destroyed) {
-        // No user provenance, but a baseline to diff against: the block may be
-        // holding nothing but the reconciler's own rewrite, and writing that
-        // back would push this client's sanitized view over the peer's
-        // content. Let the applied value decide.
-        const derived = derivedFrom === undefined ? {} : { normalize: 'all' as const, derivedFrom };
-
-        if (!suppressed && appliedFromDocument !== undefined) {
-          void this.replayUnlessItIsTheRewrite(block, appliedFromDocument, derived);
-
-          return;
-        }
-
-        // A record with no user provenance goes back untracked: it may still
-        // be the editor's own late rewrite, and that must not become an undo
-        // step of its own. A held derived change still joins its source's step.
-        this.handlers.resyncBlockData(block, suppressed ? { untracked: false } : { untracked: true, ...derived });
-      }
-    });
+      // A record with no user provenance goes back untracked: it may still
+      // be the editor's own late rewrite, and that must not become an undo
+      // step of its own. A held derived change still joins its source's step.
+      this.handlers.resyncBlockData(block, suppressed ? { untracked: false } : { untracked: true, ...derived });
+    }
   }
 
   /**
@@ -1063,7 +1099,7 @@ export class BlockYjsSync {
     // Any close can be the one that frees a block — including a container's,
     // which is the only window a nested block's record ever sits under.
     if (delta === -1) {
-      this.drainSuppressedMutations();
+      this.drainSuppressedMutations(blockId);
     }
   }
 

@@ -13,7 +13,7 @@ public sealed class EngineChoiceTests
   private const string Script = "const had = []; globalThis.blokServerInvoke = async (operation, input) => { had.push(input); return had.join(); };";
 
   private static async Task<string> Call(JintBlokRuntime runtime, string input, params string[] documents) =>
-      await runtime.InvokeUntilAsync("op", input, null, null, documents, CancellationToken.None);
+      await runtime.InvokeUntilAsync("op", input, null, null, documents, false, CancellationToken.None);
 
   [Fact]
   public async Task ACallGoesToTheEngineThatHoldsItsDocument()
@@ -74,6 +74,84 @@ public sealed class EngineChoiceTests
     Assert.Equal(0, engines.Known);
   }
 
+  /// <summary>
+  /// The helper of a busy engine lacks the document. If the engine that has it is free by then, it is
+  /// asked, and nothing is sent again.
+  /// </summary>
+  [Fact]
+  public void AnEngineThatLacksADocumentIsNotItsHolder()
+  {
+    var engines = new IdleEngines<string>();
+
+    engines.Put("lacks");
+    engines.Put("holds");
+    engines.Take(["d"]);
+    engines.Take(["d"]);
+    engines.Put("holds");
+    engines.Put("lacks");
+
+    Assert.True(engines.Lacks(["d"], "lacks"));
+    Assert.Equal("holds", engines.Take(["d"]));
+    // Busy now: the call does not wait for it.
+    Assert.Equal("lacks", engines.Take(["d"]));
+    engines.Put("lacks");
+    Assert.False(engines.Lacks(["d"], "lacks"));
+  }
+
+  [Fact]
+  public void ADocumentIsBroughtToAnEngineWithoutIt()
+  {
+    var engines = new IdleEngines<string>();
+
+    engines.Put("has it");
+    Assert.Equal("has it", engines.Take(["d"]));
+    engines.Put("has it");
+    engines.Put("has none");
+
+    Assert.Equal("has none", engines.Take(["d"], brings: true));
+    engines.Put("has none");
+    // Every engine has it: one dropped it, and the call still runs.
+    Assert.NotNull(engines.Take(["d"], brings: true));
+  }
+
+  /// <summary>
+  /// Asking an engine for a document it lacks is no work. If it counted as the one used last, every
+  /// document would be brought to its neighbor.
+  /// </summary>
+  [Fact]
+  public void AnEngineThatLacksADocumentStillRestsLongest()
+  {
+    var engines = new IdleEngines<string>();
+
+    engines.Put("longest");
+    engines.Put("other");
+    Assert.Equal("longest", engines.Take(["d"]));
+    engines.Put("longest");
+
+    Assert.False(engines.Lacks(["d"], "longest"));
+    Assert.Equal("longest", engines.Take(["d"], brings: true));
+  }
+
+  /// <summary>Two calls at once on an unchanged document: the second engine gets it once at most, and no engine gets one it has.</summary>
+  [Fact]
+  public async Task CallsAtOnceDoNotSendADocumentAgainAndAgain()
+  {
+    // The first engine is free again before a large document is written out.
+    var runtime = new Watched(JintBlokRuntime.FromEmbeddedResource(poolSize: 2)) { WritesOut = TimeSpan.FromMilliseconds(20) };
+    var bundle = new McpBundle(runtime);
+    var blocks = Enumerable.Range(0, 1000).Select(at => $$$"""{"id":"p{{{at}}}","type":"paragraph","data":{"text":[{"text":"words"}]}}""");
+    var held = HeldDocument.Of($$"""{"blocks":[{{string.Join(',', blocks)}}]}""");
+    Task Read() => Task.Run(() => bundle.Holding(held).CallAsync("mcpRead", Input(write: true)));
+
+    await Read();
+    for (var round = 0; round < 40; round++)
+    {
+      await Task.WhenAll(Read(), Read());
+    }
+
+    Assert.InRange(runtime.Whole, 1, 3);
+  }
+
   /// <summary>More documents than one engine keeps, each called in turn: with two free engines none is sent a second time.</summary>
   [Fact]
   public async Task DocumentsCalledInTurnStayWithTheirEngines()
@@ -106,7 +184,7 @@ public sealed class EngineChoiceTests
 
       input["documentKey"] = key;
 
-      return await runtime.InvokeUntilAsync("mcpRead", McpJson.Write(input), null, null, [engineOf], CancellationToken.None);
+      return await runtime.InvokeUntilAsync("mcpRead", McpJson.Write(input), null, null, [engineOf], false, CancellationToken.None);
     }
 
     foreach (var (key, text) in rooms)
@@ -156,20 +234,26 @@ public sealed class EngineChoiceTests
 
   private sealed class Watched(IBlokRuntime real) : IBlokRuntime
   {
-    internal int Whole { get; private set; }
+    private int whole;
+
+    internal int Whole => whole;
+
+    /// <summary>How long a whole document takes to write out.</summary>
+    internal TimeSpan WritesOut { get; set; }
 
     public ValueTask<string> InvokeAsync(string operation, string inputJson, TimeSpan? timeout = null, CancellationToken cancellationToken = default) =>
         real.InvokeAsync(operation, inputJson, timeout, cancellationToken);
 
-    public ValueTask<string> InvokeUntilAsync(
-        string operation, string inputJson, TimeSpan? timeout, long? allocationBudgetBytes, IReadOnlyList<string> documents, CancellationToken gone, CancellationToken cancellationToken = default)
+    public async ValueTask<string> InvokeUntilAsync(
+        string operation, string inputJson, TimeSpan? timeout, long? allocationBudgetBytes, IReadOnlyList<string> documents, bool brings, CancellationToken gone, CancellationToken cancellationToken = default)
     {
       if (inputJson.Contains("\"document\":{", StringComparison.Ordinal))
       {
-        Whole++;
+        Interlocked.Increment(ref whole);
+        await Task.Delay(WritesOut, cancellationToken);
       }
 
-      return real.InvokeUntilAsync(operation, inputJson, timeout, allocationBudgetBytes, documents, gone, cancellationToken);
+      return await real.InvokeUntilAsync(operation, inputJson, timeout, allocationBudgetBytes, documents, brings, gone, cancellationToken);
     }
   }
 }

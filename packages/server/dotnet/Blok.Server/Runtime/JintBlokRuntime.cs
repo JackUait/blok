@@ -242,7 +242,10 @@ internal sealed class JintBlokRuntime : IBlokRuntime
       TimeSpan? timeout,
       long? allocationBudgetBytes,
       CancellationToken cancellationToken = default) =>
-      InvokeUntilAsync(operation, inputJson, timeout, allocationBudgetBytes, [], CancellationToken.None, cancellationToken);
+      InvokeUntilAsync(operation, inputJson, timeout, allocationBudgetBytes, [], brings: false, CancellationToken.None, cancellationToken);
+
+  // The bundle's answer from an engine that does not hold the named document (src/view/server-runtime.ts).
+  private const string DocumentNotKept = "{\"documentNotKept\":true}";
 
   public async ValueTask<string> InvokeUntilAsync(
       string operation,
@@ -250,8 +253,32 @@ internal sealed class JintBlokRuntime : IBlokRuntime
       TimeSpan? timeout,
       long? allocationBudgetBytes,
       IReadOnlyList<string> documents,
+      bool brings,
       CancellationToken gone,
       CancellationToken cancellationToken = default)
+  {
+    // An engine that lacks the document says so at once. The one that holds it may be free again by
+    // then: asking it is less work than a second copy.
+    while (true)
+    {
+      var (result, engine) = await RunAsync(operation, inputJson, timeout, allocationBudgetBytes, documents, brings, gone, cancellationToken);
+
+      if (result != DocumentNotKept || !engines.Lacks(documents, engine))
+      {
+        return result;
+      }
+    }
+  }
+
+  private async ValueTask<(string Result, Engine Engine)> RunAsync(
+      string operation,
+      string inputJson,
+      TimeSpan? timeout,
+      long? allocationBudgetBytes,
+      IReadOnlyList<string> documents,
+      bool brings,
+      CancellationToken gone,
+      CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(operation);
     ArgumentNullException.ThrowIfNull(inputJson);
@@ -259,7 +286,7 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     ValidateConstraints(timeout, allocationBudgetBytes);
 
     using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, gone);
-    var engine = await TakeAsync(documents, waiting.Token);
+    var engine = await TakeAsync(documents, brings, waiting.Token);
     var deadline = Deadline(engine);
     var memory = Memory(engine);
     var callTimeout = timeout ?? this.timeout;
@@ -401,7 +428,7 @@ internal sealed class JintBlokRuntime : IBlokRuntime
       Return(returnedEngine);
     }
 
-    return result;
+    return (result, engine);
   }
 
   private void Return(Engine engine)
@@ -410,11 +437,11 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     free.Writer.TryWrite(true);
   }
 
-  private async ValueTask<Engine> TakeAsync(IReadOnlyList<string> documents, CancellationToken cancellationToken)
+  private async ValueTask<Engine> TakeAsync(IReadOnlyList<string> documents, bool brings, CancellationToken cancellationToken)
   {
     await free.Reader.ReadAsync(cancellationToken);
 
-    return engines.Take(documents)
+    return engines.Take(documents, brings)
         ?? throw new InvalidOperationException("The Blok runtime pool lost an engine.");
   }
 

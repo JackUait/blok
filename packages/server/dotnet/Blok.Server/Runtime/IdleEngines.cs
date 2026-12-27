@@ -40,9 +40,10 @@ internal sealed class IdleEngines<TEngine>
 
   /// <summary>
   /// The engine for a call on these documents: the one that holds one of them, if it is free, so that
-  /// not every engine needs a copy. Null when no engine is free.
+  /// not every engine needs a copy. Null when no engine is free. A call that brings the first of them
+  /// runs on an engine without that one, or the next call would lack it again.
   /// </summary>
-  internal TEngine? Take(IReadOnlyList<string> documents)
+  internal TEngine? Take(IReadOnlyList<string> documents, bool brings = false)
   {
     lock (turn)
     {
@@ -50,13 +51,40 @@ internal sealed class IdleEngines<TEngine>
       {
         return null;
       }
-      var at = Choose(documents);
+      var at = Choose(documents, brings);
       var engine = engines[at];
 
       engines.RemoveAt(at);
       Remember(documents, engine);
 
       return engine;
+    }
+  }
+
+  /// <summary>
+  /// Notes that the engine holds none of the documents, and says whether one that does is free. Saying
+  /// so was no work, so the engine rests on.
+  /// </summary>
+  internal bool Lacks(IReadOnlyList<string> documents, TEngine engine)
+  {
+    lock (turn)
+    {
+      if (engines.Remove(engine))
+      {
+        engines.Insert(0, engine);
+      }
+      var free = false;
+
+      foreach (var name in documents)
+      {
+        if (holders.TryGetValue(name, out var has))
+        {
+          has.Remove(engine);
+          free |= has.Exists(engines.Contains);
+        }
+      }
+
+      return free;
     }
   }
 
@@ -85,11 +113,21 @@ internal sealed class IdleEngines<TEngine>
   // It only saves work: an engine answers for a name it holds, and asks for the document otherwise. A
   // document with no free holder goes to the engine that rests longest: the one used last would drop
   // its others.
-  private int Choose(IReadOnlyList<string> documents)
+  private int Choose(IReadOnlyList<string> documents, bool brings)
   {
     if (documents.Count == 0)
     {
       return engines.Count - 1;
+    }
+    if (brings)
+    {
+      var has = holders.GetValueOrDefault(documents[0]) ?? [];
+      var without = engines.FindIndex(engine => !has.Contains(engine));
+
+      if (without >= 0)
+      {
+        return without;
+      }
     }
     foreach (var name in documents)
     {

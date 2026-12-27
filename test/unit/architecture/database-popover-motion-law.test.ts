@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
  * when the popover is built with `animateClose: true`. Without it the card
  * vanishes at once, which is how Filter, Sort and a row page's menus drifted.
  *
- * So each `new PopoverDesktop(...)` under src/tools/database passes both a
+ * So each `new PopoverDesktop(...)` and `databaseMenu(...)` under src/tools/database passes both a
  * `class` and `animateClose`.
  */
 
@@ -85,7 +85,7 @@ const sites = (): Site[] => collect(DATABASE_ROOT).flatMap((file) => {
   const vars = initializers(source);
   const found: Site[] = [];
   const visit = (node: ts.Node): void => {
-    if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'PopoverDesktop') {
+    if ((ts.isNewExpression(node) || ts.isCallExpression(node)) && ts.isIdentifier(node.expression) && ['PopoverDesktop', 'databaseMenu'].includes(node.expression.text)) {
       const arg = node.arguments?.[0];
       const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
 

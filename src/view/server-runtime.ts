@@ -29,7 +29,7 @@ import { createHeadlessAgentSetup, createHeadlessPorts, loadStoredDocument } fro
 import { mediaOriginsPort } from './media-port';
 import { blocksToHtml } from './blocks-to-html';
 import { htmlToBlocksWithReport } from './html-to-blocks';
-import { dropOldDocuments, historyOf, isSameState, keepChanged, keepDocument, keepLoaded, keptDocument, nameSteps, withOtherStep } from './kept-documents';
+import { dropOldDocuments, historyOf, isSameState, keepAfter, keepChanged, keepDocument, keepLoaded, keptDocument, nameSteps, withOtherStep } from './kept-documents';
 import type { DocumentState } from './kept-documents';
 import { mcpContractFor } from './mcp-contracts';
 import { contractFlagsOf, hostError, MCP_OPERATIONS } from './mcp-runtime';
@@ -944,7 +944,7 @@ const keepReplayed = (input: Record<string, unknown>, held: DocumentState, docum
   if (typeof nextKey !== 'string' || typeof madeFrom !== 'string') {
     return false;
   }
-  keepDocument(nextKey, { ...held, document, hostHasText: false, madeFrom });
+  keepAfter(nextKey, { ...held, document, hostHasText: false, madeFrom }, held.document);
 
   return true;
 };
@@ -1001,7 +1001,7 @@ const leftOver = (
     if (document === state.document) {
       return UNCHANGED;
     }
-    keepDocument(nextKey, { ...after, past: [], future: [], lost: false, hostHasText: false });
+    keepAfter(nextKey, { ...after, past: [], future: [], lost: false, hostHasText: false }, state.document);
 
     return whole();
   }

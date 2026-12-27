@@ -21,6 +21,8 @@ export interface DocumentState {
 interface KeptDocument extends DocumentState {
   /** Characters of the document and of what its steps alone hold, without the document's Markdown: see keptSize. */
   size: number;
+  /** Characters of the document that the state it was made from has not. Only while that one is kept too. */
+  added?: number;
 }
 
 /** What a step holds that the state next to it does not. The number is right only beside that neighbor. */
@@ -58,6 +60,13 @@ export const KEPT_DOCUMENT_LIMITS = { states: 8, size: 8 * 1024 * 1024 } as cons
 
 const kept = new Map<string, KeptDocument>();
 
+/** Drops a state. What was made from it now holds the shared blocks alone. */
+const drop = (key: string): void => {
+  if (kept.delete(key)) {
+    [...kept.values()].filter(({ madeFrom }) => madeFrom === key).forEach(state => Object.assign(state, { added: undefined }));
+  }
+};
+
 export const keptDocument = (key: string): KeptDocument | undefined => {
   const state = kept.get(key);
 
@@ -65,7 +74,7 @@ export const keptDocument = (key: string): KeptDocument | undefined => {
     kept.delete(key);
     kept.set(key, state);
     if (state.madeFrom !== undefined) {
-      kept.delete(state.madeFrom);
+      drop(state.madeFrom);
     }
   }
 
@@ -75,21 +84,29 @@ export const keptDocument = (key: string): KeptDocument | undefined => {
 /** What keeping a state costs, roughly, in characters. An export makes no new state, so its Markdown is counted at each look. */
 export const keptSize = ({ size, document }: KeptDocument): number => size + document.markdownSize();
 
+/** What the state costs the engine: blocks and Markdown it shares with the state it was made from count once. */
+const keptCost = (state: KeptDocument): number => {
+  const { added, document, madeFrom } = state;
+  const base = added === undefined || madeFrom === undefined ? undefined : kept.get(madeFrom);
+
+  return added === undefined || base === undefined ? keptSize(state) : added + document.markdownSize(base.document);
+};
+
 /** Holds the limit. Also for after a call, which may have added Markdown. */
 export const dropOldDocuments = (): void => {
-  const size = (): number => [...kept.values()].reduce((sum, state) => sum + keptSize(state), 0);
+  const size = (): number => [...kept.values()].reduce((sum, state) => sum + keptCost(state), 0);
 
   while (kept.size > 1 && (kept.size > KEPT_DOCUMENT_LIMITS.states || size() > KEPT_DOCUMENT_LIMITS.size)) {
     const [oldest] = kept.keys();
 
-    kept.delete(oldest);
+    drop(oldest);
   }
 };
 
-const keepWithSize = (key: string, state: DocumentState, stateSize: number): KeptDocument => {
-  const entry: KeptDocument = { ...state, size: stateSize };
+const keepWithSize = (key: string, state: DocumentState, stateSize: number, added?: number): KeptDocument => {
+  const entry: KeptDocument = { ...state, size: stateSize, added };
 
-  kept.delete(key);
+  drop(key);
   kept.set(key, entry);
   dropOldDocuments();
 
@@ -97,6 +114,10 @@ const keepWithSize = (key: string, state: DocumentState, stateSize: number): Kep
 };
 
 export const keepDocument = (key: string, state: DocumentState): KeptDocument => keepWithSize(key, state, sizeOf(state));
+
+/** Keeps what a call on a room left. The room holds the steps, so only the document can be more than `before` has. */
+export const keepAfter = (key: string, state: DocumentState, before: DocSnapshot): KeptDocument =>
+  keepWithSize(key, state, sizeOf(state), state.document.sizeBeside(before));
 
 /** Keeps a document as a call brought it. The call's length stands for its size, since a count would write all its text. */
 export const keepLoaded = (key: string, state: DocumentState, callSize: number): KeptDocument => keepWithSize(key, state, callSize);
@@ -107,7 +128,9 @@ export const keepChanged = (key: string, state: DocumentState, before: KeptDocum
     return keepDocument(key, state);
   }
 
-  return keepWithSize(key, state, before.size + state.document.sizeBeside(before.document) - before.document.sizeBeside(state.document));
+  const added = state.document.sizeBeside(before.document);
+
+  return keepWithSize(key, state, before.size + added - before.document.sizeBeside(state.document), added);
 };
 
 /** The state `from` after a batch that wrote only another document: the host added an 'other' step itself. */

@@ -208,4 +208,54 @@ describe('the size of what an engine keeps', () => {
     expect(await edit('peer0', 'peer1', 'x'.repeat(5007))).toBe(size + 5000);
     expect(await edit('peer1', 'peer2', 'start 2')).toBe(size);
   });
+
+  describe('of a room after an edit', () => {
+    const room = { mcp: { mode: 'live', write: true }, revision: { now: 'l1', afterWrite: 'l2' } };
+    const large = (name: string): Answer[] => [paragraph('big', name.repeat(KEPT_DOCUMENT_LIMITS.size / 4)), paragraph('small', name)];
+    const edits: Record<string, (from: string, key: string, blocks: Answer[]) => Promise<Answer>> = {
+      'another person made': (documentFrom, documentKey, blocks) => call('mcpRead', {
+        ...room, documentFrom, documentKey, view: { limit: 1 },
+        documentChange: { changed: [paragraph('small', 'edited')], removed: [], root: blocks.map(({ id }) => id), page: {} },
+      }),
+      'the agent made': (documentKey, nextDocumentKey) =>
+        call('agentExecute', { ...room, documentKey, nextDocumentKey, batch: one('text.insert', { id: 'small', at: 0, text: 'edited ' }) }),
+    };
+    const open = async (name: string, edit: string): Promise<void> => {
+      const blocks = large(name);
+
+      await call('mcpRead', { ...room, documentKey: `${edit} ${name}0`, document: { blocks }, view: { limit: 1 } });
+      await edits[edit](`${edit} ${name}0`, `${edit} ${name}1`, blocks);
+    };
+
+    it.each(Object.keys(edits))('that %s counts only what the state before it has not', async (edit) => {
+      await open('a', edit);
+      await open('b', edit);
+      await open('c', edit);
+
+      // Three rooms of a quarter of the limit each.
+      expect(['a', 'b', 'c'].map(name => keptDocument(`${edit} ${name}1`) !== undefined)).toEqual([true, true, true]);
+    });
+
+    it.each(Object.keys(edits))('that %s counts all of it once the state before it is gone', async (edit) => {
+      await open('d', edit);
+      // Asked for: the state before it goes.
+      expect(keptDocument(`${edit} d1`)).toBeDefined();
+      await open('e', edit);
+      await open('f', edit);
+      await open('g', edit);
+
+      expect(keptDocument(`${edit} d1`)).toBeUndefined();
+      expect(keptDocument(`${edit} g1`)).toBeDefined();
+    });
+
+    it.each(Object.keys(edits))('that %s counts all of it when the state before it is loaded anew', async (edit) => {
+      await open('h', edit);
+      // The same name again, sharing nothing with what was made from the first.
+      await call('mcpRead', { ...room, documentKey: `${edit} h0`, document: { blocks: large('h') }, view: { limit: 1 } });
+      await open('i', edit);
+      await open('j', edit);
+
+      expect(keptDocument(`${edit} h1`)).toBeUndefined();
+    });
+  });
 });

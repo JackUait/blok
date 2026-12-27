@@ -993,6 +993,69 @@ describe('Paste module', () => {
       });
     });
 
+    describe('a file over an empty audio placeholder, as Notion', () => {
+      const setUp = async (): Promise<{ mocks: ReturnType<typeof createPaste>['mocks']; card: HTMLElement; blockHolder: HTMLElement }> => {
+        const { paste, mocks } = createPaste();
+
+        mocks.Tools.blockTools.set('audio', {
+          name: 'audio',
+          pasteConfig: { files: { mimeTypes: ['audio/*'] } },
+          hasOnPasteHandler: true,
+          baseSanitizeConfig: {},
+        } as unknown as BlockToolAdapter);
+        await paste.prepare();
+        paste.toggleReadOnly(false);
+
+        const blockHolder = document.createElement('div');
+        const card = document.createElement('div');
+
+        blockHolder.setAttribute('data-blok-element', '');
+        card.setAttribute('data-blok-drop-cue', 'line');
+        blockHolder.appendChild(card);
+        Object.defineProperty(blockHolder, 'getBoundingClientRect', {
+          value: () => ({ top: 0, bottom: 100, height: 100, left: 0, right: 100, width: 100, x: 0, y: 0, toJSON: () => ({}) }),
+        });
+        mocks.holder.appendChild(blockHolder);
+
+        const block = { id: 'au', name: 'audio', holder: blockHolder, parentId: null, selected: false, tool: { isDefault: false }, isEmpty: true };
+
+        mocks.BlockManager.blocks.push(block);
+        mocks.BlockManager.currentBlock = block;
+        mocks.BlockManager.setCurrentBlockByChildNode.mockReturnValue(block);
+        mocks.BlockManager.getBlockById.mockReturnValue(block);
+        mocks.BlockManager.paste.mockResolvedValue({ id: 'new' });
+
+        return { mocks, card, blockHolder };
+      };
+
+      const fireMp3 = (type: string, target: HTMLElement, clientY: number): void => {
+        const file = new File(['x'], 'song.mp3', { type: 'audio/mpeg' });
+        const transfer = new MockDataTransfer({}, { length: 1, item: (i: number): File | null => (i === 0 ? file : null), [0]: file } as unknown as FileList, ['Files']);
+        const event = new Event(type, { bubbles: true, cancelable: true });
+
+        transfer.items = [{ kind: 'file', type: 'audio/mpeg', getAsFile: () => file }] as unknown as DataTransferItemList;
+        Object.defineProperty(event, 'dataTransfer', { value: transfer });
+        Object.defineProperty(event, 'clientX', { value: 50 });
+        Object.defineProperty(event, 'clientY', { value: clientY });
+        target.dispatchEvent(event);
+      };
+
+      it('inserts a new audio block at the line below and leaves the placeholder empty', async () => {
+        const { mocks, card, blockHolder } = await setUp();
+
+        fireMp3('dragover', card, 90);
+        expect(blockHolder.getAttribute('data-drop-indicator')).toBe('bottom');
+        fireMp3('drop', card, 90);
+
+        await vi.waitFor(() => {
+          expect(mocks.BlockManager.paste).toHaveBeenCalledTimes(1);
+        }, { timeout: 10000 });
+        expect(mocks.BlockManager.paste.mock.calls[0][0]).toBe('audio');
+        expect(mocks.BlockManager.paste.mock.calls[0][2]).toBe(false);
+        expect((mocks.BlockManager.paste.mock.calls[0] as unknown[])[4]).toEqual({ placement: { parentId: null, afterId: 'au' } });
+      }, 15000);
+    });
+
     describe('a file over a child of a container, as Notion', () => {
       type TreeBlock = { id: string; name: string; holder: HTMLElement; parentId: string | null; selected: boolean; tool: { isLayout: boolean; isDefault: boolean }; isEmpty: boolean };
 

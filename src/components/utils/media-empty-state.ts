@@ -74,7 +74,8 @@ export interface MediaEmptyStateOptions {
    * What a file dragged over the card shows. Notion shows one cue only:
    * - `'card'` (default): the card restyles and says "Drop to add".
    * - `'plate'`: a selection-colored plate over the card; the block's insert line stays off.
-   * - `'line'`: nothing on the card; the editor's insert line is the cue.
+   * - `'line'`: nothing on the card; the editor's insert line is the cue, and
+   *   the editor inserts the file as a new block there.
    */
   dropCue?: 'card' | 'plate' | 'line';
 }
@@ -431,30 +432,34 @@ export function renderMediaEmptyState(opts: MediaEmptyStateOptions): MediaEmptyS
       }
     });
 
-    const drag = { depth: 0 };
-    card.addEventListener('dragenter', (ev) => {
-      if (!ev.dataTransfer?.types.includes('Files')) return;
-      ev.preventDefault();
-      drag.depth += 1;
-      setDragover(true);
-    });
-    card.addEventListener('dragover', (ev) => {
-      const dt = ev.dataTransfer;
-      if (!dt?.types.includes('Files')) return;
-      ev.preventDefault();
-      dt.dropEffect = 'copy';
-    });
-    card.addEventListener('dragleave', () => {
-      drag.depth = Math.max(0, drag.depth - 1);
-      if (drag.depth === 0) setDragover(false);
-    });
-    card.addEventListener('drop', (ev) => {
-      ev.preventDefault();
-      drag.depth = 0;
-      setDragover(false);
-      const file = ev.dataTransfer?.files?.[0];
-      if (file) opts.onFile(file);
-    });
+    // A line card takes no file: as in Notion, the editor inserts it as a new
+    // block at its line and the placeholder stays empty.
+    if (cue !== 'line') {
+      const drag = { depth: 0 };
+      card.addEventListener('dragenter', (ev) => {
+        if (!ev.dataTransfer?.types.includes('Files')) return;
+        ev.preventDefault();
+        drag.depth += 1;
+        setDragover(true);
+      });
+      card.addEventListener('dragover', (ev) => {
+        const dt = ev.dataTransfer;
+        if (!dt?.types.includes('Files')) return;
+        ev.preventDefault();
+        dt.dropEffect = 'copy';
+      });
+      card.addEventListener('dragleave', () => {
+        drag.depth = Math.max(0, drag.depth - 1);
+        if (drag.depth === 0) setDragover(false);
+      });
+      card.addEventListener('drop', (ev) => {
+        ev.preventDefault();
+        drag.depth = 0;
+        setDragover(false);
+        const file = ev.dataTransfer?.files?.[0];
+        if (file) opts.onFile(file);
+      });
+    }
   }
 
   setMode(showUpload ? 'upload' : 'link');

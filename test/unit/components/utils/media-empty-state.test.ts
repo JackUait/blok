@@ -651,6 +651,22 @@ describe('one drop cue per placeholder (Notion)', () => {
     expect([title(el), hint(el)]).toEqual(before);
   });
 
+  it('leaves a file dropped on the audio placeholder to the editor, which inserts it at the line', () => {
+    const onFile = vi.fn();
+    const el = renderAudio({ ...handlers, onFile });
+    const file = new File(['x'], 'a.mp3', { type: 'audio/mpeg' });
+    const over = fileDrag('dragover', [file]);
+    const drop = fileDrag('drop', [file]);
+
+    card(el).dispatchEvent(fileDrag('dragenter', [file]));
+    card(el).dispatchEvent(over);
+    card(el).dispatchEvent(drop);
+
+    expect(over.defaultPrevented).toBe(false);
+    expect(drop.defaultPrevented).toBe(false);
+    expect(onFile).not.toHaveBeenCalled();
+  });
+
   it('still takes a file dropped on the image placeholder', () => {
     const onFile = vi.fn();
     const el = renderImage({ ...handlers, onFile });

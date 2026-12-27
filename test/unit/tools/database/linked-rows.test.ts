@@ -12,10 +12,10 @@ const setup = (withRestore = true, failing = false) => {
   const tracked: { value: unknown; replay: (value: unknown, source: HistoryValueChange['source']) => void } = { value: undefined, replay: () => undefined };
   const send = async (): Promise<void> => { if (failing) throw new Error('offline'); };
   const lever = {
-    create: vi.fn(send),
-    update: vi.fn(send),
-    delete: vi.fn(send),
-    ...(withRestore ? { restore: vi.fn(send) } : {}),
+    create: vi.fn<DatabaseLinkedRows['create']>(send),
+    update: vi.fn<DatabaseLinkedRows['update']>(send),
+    delete: vi.fn<DatabaseLinkedRows['delete']>(send),
+    ...(withRestore ? { restore: vi.fn<NonNullable<DatabaseLinkedRows['restore']>>(send) } : {}),
   } satisfies DatabaseLinkedRows;
   const history = {
     track: (_key: string, onChange: (value: unknown, change: HistoryValueChange) => void) => {

@@ -92,6 +92,22 @@ const remove = async ({ editor }: Booted, ids: string[]): Promise<void> => {
   editor.module.yjsManager.stopCapturing();
 };
 
+/** Deletes selected blocks as the Backspace key does. A parent left empty gets an empty paragraph. */
+const removeByKey = async ({ editor }: Booted, ids: string[]): Promise<void> => {
+  const manager = editor.module.blockManager;
+
+  ids.forEach(id => {
+    const block = manager.getBlockById(id);
+
+    if (block !== undefined) {
+      block.selected = true;
+    }
+  });
+  manager.deleteSelectedBlocksAndInsertReplacement();
+  await settle();
+  editor.module.yjsManager.stopCapturing();
+};
+
 const undoAll = (booted: Booted): void => {
   while (booted.editor.history.canUndo()) {
     booted.editor.history.undo();
@@ -247,11 +263,11 @@ describe('undo that puts many children back', () => {
   });
 
   /** How often the undo reads a whole child list out of the document. */
-  const wholeReads = async (kind: string, count: number): Promise<number> => {
+  const wholeReads = async (kind: string, count: number, takeOut = (booted: Booted, ids: string[]) => remove(booted, ids.slice(1))): Promise<number> => {
     const ids = idsOf(count);
     const booted = await boot(PARENTS[kind](ids));
 
-    await remove(booted, ids.slice(1));
+    await takeOut(booted, ids);
     const read = vi.spyOn(Y.Array.prototype, 'toArray');
 
     undoAll(booted);
@@ -267,6 +283,14 @@ describe('undo that puts many children back', () => {
     it(`${kind}: the child list is read a fixed number of times, however many come back`, async () => {
       const few = await wholeReads(kind, 20);
       const many = await wholeReads(kind, 60);
+
+      expect(few).toBeGreaterThan(0);
+      expect(many).toBe(few);
+    });
+
+    it(`${kind}: the same when all were deleted by key`, async () => {
+      const few = await wholeReads(kind, 20, removeByKey);
+      const many = await wholeReads(kind, 60, removeByKey);
 
       expect(few).toBeGreaterThan(0);
       expect(many).toBe(few);

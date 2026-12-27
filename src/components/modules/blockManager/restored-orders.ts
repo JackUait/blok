@@ -35,7 +35,9 @@ export class RestoredOrders {
 
   /**
    * Whether a child that just joined sits between the right neighbors. The
-   * others were in order before it came, so then all of them are.
+   * others were in order before it came, so then all of them are. A child the
+   * document does not list (the empty paragraph of an emptied parent, until its
+   * own removal runs) stands after all listed ones, as the full sort puts it.
    * @param parent - the parent, in memory
    * @param childId - the child
    */
@@ -48,9 +50,9 @@ export class RestoredOrders {
       return false;
     }
     const before = at === 0 ? -1 : ranks.get(parent.contentIds[at - 1]);
-    const after = at === parent.contentIds.length - 1 ? Infinity : ranks.get(parent.contentIds[at + 1]);
+    const after = ranks.get(parent.contentIds[at + 1]) ?? Infinity;
 
-    return before !== undefined && after !== undefined && before < rank && rank < after;
+    return before !== undefined && before < rank && rank < after;
   }
 
   /** Stops listening to the document. */

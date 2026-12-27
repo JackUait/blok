@@ -488,10 +488,14 @@ describe('media tools pick their own drawing', () => {
 
   it.each([
     ['video', () => renderVideo(handlers), 'Drag a video here, choose one from your device, or paste a link.'],
-    ['audio', () => renderAudio(handlers), 'Drag an audio file here, choose one from your device, or paste a link.'],
+    ['audio', () => renderAudio(handlers), 'Choose an audio file from your device or paste a link.'],
     ['image', () => renderImage(handlers), 'Drag a picture here, choose one from your device, or paste a link.'],
   ] as const)('%s has its own sentence', (_kind, make, sentence) => {
     expect(hint(make())).toBe(sentence);
+  });
+
+  it('an upload-only audio card offers no drag', () => {
+    expect(hint(renderAudio({ ...handlers, sources: 'upload' }))).toBe('Choose an audio file from your device.');
   });
 });
 

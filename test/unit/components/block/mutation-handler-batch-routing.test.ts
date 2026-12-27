@@ -134,6 +134,32 @@ describe('MutationHandler — one batch, many blocks', () => {
     });
   });
 
+  it('looks for the text above each labeled element once, however many share it', () => {
+    const asks = (size: number): number => {
+      const tool = document.body.appendChild(document.createElement('div'));
+      const labeled = Array.from({ length: size }, () => tool.appendChild(document.createElement('button')));
+      const onMutation = watch(tool);
+      const closest = vi.spyOn(Element.prototype, 'closest');
+      const matches = vi.spyOn(Element.prototype, 'matches');
+      const aboveTool = (): number => matches.mock.contexts.filter((element) => element === document.body).length;
+
+      bus.emit(RedactorDomChanged, {
+        mutations: labeled.flatMap((target) => ['role', 'aria-label'].map((attributeName) => record({ type: 'attributes', target, attributeName }))),
+      });
+
+      const count = closest.mock.calls.length + aboveTool();
+
+      expect(onMutation).toHaveBeenCalledTimes(1);
+      closest.mockRestore();
+      matches.mockRestore();
+
+      return count;
+    };
+
+    // One look for the text, one for Blok's own parts.
+    expect([asks(5), asks(50)]).toEqual([2, 2]);
+  });
+
   it('asks each element above a list of moved blocks once, not once per moved block', () => {
     const asks = (depth: number): number => {
       const tool = document.createElement('div');

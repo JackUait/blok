@@ -1,9 +1,11 @@
 /**
- * Put the icons dist/blok.mjs needs at load in one chunk, and let the bundler
- * place every other icon next to the code that draws it. A page that loads
- * dist without a bundler then skips the tool-only icons, and a lazy UI that
- * draws one icon downloads only that one. One group for the other icons would
- * make every lazy UI download all of them.
+ * Put the icons dist/blok.mjs needs at load in one chunk, the icons only
+ * dist/tools.mjs adds to that in a second, and let the bundler place every
+ * other icon next to the code that draws it. A page that loads dist without a
+ * bundler then downloads two icon files at its start, not one per icon, and a
+ * lazy UI that draws one icon downloads only that one. An icon that code
+ * outside both entries draws too stays on its own: in one of the groups it
+ * would make every lazy UI download the group.
  *
  * Rolldown keeps a module whole in one chunk, so the build splits the icons
  * file into one virtual module per export. The source stays one file because
@@ -30,11 +32,13 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
   const target = path.resolve(iconsFile);
   const entry = path.resolve(coreEntry);
   const srcDir = path.dirname(entry) + path.sep;
+  const toolsEntry = path.join(srcDir, 'tools', 'index.ts');
   // name -> TS source of that one export, with the local helpers it reaches
   let modules = new Map();
   // module id -> icon names its source mentions
   const mentions = new Map();
   let coreIcons = null;
+  let toolIcons = null;
 
   const evaluate = (code) => {
     const js = ts.transpileModule(code, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -105,12 +109,10 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
     return [...modules.keys()].map((name) => `export { ${name} } from ${JSON.stringify(PREFIX + name)};`).join('\n');
   };
 
-  // Icons named by any module blok.ts reaches through static imports. Source
-  // words can over-count (a use the minifier drops), never under-count.
-  const iconsOfCore = (ctx) => {
+  // The modules these entries reach through static imports, without the icons file.
+  const reachedFrom = (ctx, entries) => {
     const seen = new Set();
-    const found = new Set();
-    const stack = [entry];
+    const stack = [...entries];
 
     while (stack.length > 0) {
       const id = stack.pop();
@@ -119,11 +121,20 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
         continue;
       }
       seen.add(id);
-      mentions.get(id)?.forEach((name) => found.add(name));
       stack.push(...(ctx.getModuleInfo(id)?.importedIds ?? []));
     }
 
-    return found;
+    return seen;
+  };
+
+  // Icons these modules name. Source words can over-count (a use the minifier drops), never under-count.
+  const iconsNamedBy = (ids) => new Set([...ids].flatMap((id) => [...(mentions.get(id) ?? [])]));
+
+  const iconsOfTools = (ctx) => {
+    const start = reachedFrom(ctx, [entry, toolsEntry]);
+    const elsewhere = iconsNamedBy([...mentions.keys()].filter((id) => !start.has(id)));
+
+    return new Set([...iconsNamedBy(start)].filter((name) => !elsewhere.has(name)));
   };
 
   const iconGroup = {
@@ -131,9 +142,16 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
       if (!id.startsWith(PREFIX)) {
         return null;
       }
-      coreIcons ??= iconsOfCore(ctx);
+      const icon = id.slice(PREFIX.length);
 
-      return coreIcons.has(id.slice(PREFIX.length)) ? 'icons-core' : null;
+      coreIcons ??= iconsNamedBy(reachedFrom(ctx, [entry]));
+      toolIcons ??= iconsOfTools(ctx);
+
+      if (coreIcons.has(icon)) {
+        return 'icons-core';
+      }
+
+      return toolIcons.has(icon) ? 'icons-tools' : null;
     },
   };
 
@@ -157,6 +175,7 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
     },
     renderStart() {
       coreIcons = null;
+      toolIcons = null;
     },
     outputOptions(options) {
       const splitting = options.codeSplitting;

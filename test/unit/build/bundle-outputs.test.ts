@@ -16,6 +16,7 @@ const typesDir = resolve(repoRoot, 'types')
 const srcDir = resolve(repoRoot, 'src')
 
 const READER_START_BUDGET = 1_745_000
+const START_FILES_BUDGET = 265
 
 /**
  * Walk every emitted JS file in dist and collect the set of *external* packages
@@ -519,6 +520,13 @@ describe('eager ESM path ships no ES2023+ runtime APIs', () => {
     expect(fonts).toHaveLength(1)
     const bytes = [...new Set([...staticClosure(['blok', 'tools']), ...fonts])].reduce((sum, file) => sum + gzipSync(readFileSync(file)).byteLength, 0)
     expect(bytes).toBeLessThan(READER_START_BUDGET)
+  })
+
+  // Without a bundler each file is a request, and HTTP/1.1 sends six at a time.
+  // The budget only goes down. An icon file of its own is allowed only where code loaded on demand draws the icon too.
+  it('keeps the start in few files', async () => {
+    await initLexer()
+    expect(staticClosure(['blok', 'tools']).size).toBeLessThan(START_FILES_BUDGET)
   })
 
   // The autolink scheme regex in src/markdown/engine/inline-scan.ts. The entity table is no

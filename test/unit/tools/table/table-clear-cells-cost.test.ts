@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Doc as YDoc } from 'yjs';
+import type { Transaction } from 'yjs';
 
 import Blok from '../../../../src/blok';
 import { Paragraph } from '../../../../src/tools/paragraph';
@@ -125,6 +127,27 @@ describe('clearing many table cells', () => {
       table.content.flat().flatMap(cell => cell.blocks).reverse().map(id => ({ type: 'block-added', index: 1, parentId: 'tbl', previousSiblingId: null, id }))
     );
     expect(instance.blocks.getCurrentBlockIndex()).toBe(1);
+  });
+
+  it('writes the new lines of 40 cells to the document as often as those of 4', async () => {
+    const writesFor = async (count: number): Promise<number> => {
+      const { root } = await boot(count);
+      const emit = vi.spyOn(YDoc.prototype, 'emit');
+
+      clearEveryCell(root);
+      await vi.waitFor(() => expect(root.querySelectorAll('[data-blok-table-cell] [contenteditable]')).toHaveLength(count));
+      const writes = (emit.mock.calls as unknown as [string, [Transaction]][])
+        .filter(([name, [transaction]]) => name === 'afterTransaction' && transaction.changed.size > 0).length;
+
+      emit.mockRestore();
+
+      return writes;
+    };
+
+    const few = await writesFor(4);
+
+    expect(few).toBeGreaterThan(0);
+    expect(await writesFor(40)).toBe(few);
   });
 
   it('undo of a clear never asks for the lines it took away', async () => {

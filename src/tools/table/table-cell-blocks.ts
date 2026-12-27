@@ -2938,7 +2938,14 @@ export class TableCellBlocks {
       // that restoration and leave the cell with a duplicate/wrong block.
       if (!this.api.blocks.isSyncingFromYjs) {
         // Tracked: the fill must join the step that emptied the cell, or undo cannot restore it.
-        this.refillEmptiedCells([...this.cellsPendingCheck]);
+        // One write for all: after each write the undo history sorts all the step's deletions.
+        const cells = [...this.cellsPendingCheck];
+
+        if (cells.length > 1 && this.api.blocks.transact) {
+          this.api.blocks.transact(() => this.refillEmptiedCells(cells), { sameStep: true });
+        } else {
+          this.refillEmptiedCells(cells);
+        }
       }
 
       this.cellsPendingCheck.clear();

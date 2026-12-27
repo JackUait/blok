@@ -461,7 +461,11 @@ export interface Blocks {
    *
    * @param fn - The function containing block operations to group
    */
-  transact?(fn: () => void): void;
+  transact?(
+    fn: () => void,
+    /** @internal `sameStep`: one document write inside the open undo step, not a step of its own. */
+    options?: { sameStep?: boolean },
+  ): void;
 
   /**
    * Execute a function without recording any block operations in the undo history.

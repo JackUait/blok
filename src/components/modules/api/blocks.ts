@@ -97,7 +97,7 @@ export class BlocksAPI extends Module {
       startBlockMutationWatching: (blockId: string): void => this.startBlockMutationWatching(blockId),
       splitBlock: this.splitBlock,
       insertInsideParent: this.insertInsideParent,
-      transact: (fn: () => void): void => this.transact(fn),
+      transact: (fn: () => void, options?: { sameStep?: boolean }): void => this.transact(fn, options),
       transactWithoutCapture: (fn: () => void, options?: { derivedFrom?: string; from?: readonly string[] }): void => this.transactWithoutCapture(fn, options),
       beginTransaction: (): void => this.beginTransaction(),
       endTransaction: (): void => this.endTransaction(),
@@ -1190,8 +1190,13 @@ export class BlocksAPI extends Module {
    * Execute a function within a transaction, grouping all block operations
    * into a single undo entry.
    */
-  private transact(fn: () => void): void {
+  private transact(fn: () => void, options?: { sameStep?: boolean }): void {
     this.Blok.YjsManager.beginApiCall();
+    if (options?.sameStep === true) {
+      this.Blok.YjsManager.transact(fn);
+
+      return;
+    }
     this.Blok.YjsManager.joinMovesToStep(() => this.Blok.BlockManager.transactForTool(fn));
   }
 

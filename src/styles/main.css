@@ -79,6 +79,8 @@
 @source not "../../.claude";
 @source not "../../scripts";
 @source not "../../.storybook";
+/* A generated bundle: it names the classes of the last release, also those the code has dropped. */
+@source not "../../packages/server";
 /* The pptx engine uses inline styles only; its CSS words would become utilities. */
 @source not "../tools/file/pptx";
 

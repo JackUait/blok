@@ -2520,6 +2520,10 @@
 
 }
 
+@source not "../../packages/server" {
+
+}
+
 @source not "../tools/file/pptx" {
 
 }

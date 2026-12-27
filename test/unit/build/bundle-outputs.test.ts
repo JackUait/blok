@@ -1227,6 +1227,18 @@ describe('lazy stylesheets stay out of the startup closure', () => {
     expect(markers.filter((marker) => !marker.topLevel)).toEqual([])
   })
 
+  // Tailwind reads more than src, so a class the code has dropped can come back from another file.
+  it('holds no has-* class that watches aria-expanded: WebKit walks the whole page for one', () => {
+    const main = chunkFiles().map((file) => readFileSync(file, 'utf-8')).find((code) => code.includes('[data-blok-sheet=fonts]')) ?? ''
+    const start = main.indexOf('/*! tailwindcss')
+    const classes: string[] = []
+    postcss.parse(main.slice(start, main.indexOf('`', start))).walkRules(/:has\([^{]*has-/, (rule) => {
+      classes.push(...rule.selectors)
+    })
+    expect(classes.length).toBeGreaterThan(0)
+    expect(classes.filter((selector) => selector.includes('aria-expanded'))).toEqual([])
+  })
+
   // These come in after the blocks, in tags of their own (OWN_TAGS in lazy-styles.ts).
   // The compiler can add each of these at-rules by itself, and the browser then restyles every block.
   it('builds the preview sheets without what restyles every block', () => {

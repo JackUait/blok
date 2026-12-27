@@ -494,6 +494,7 @@ export class CodeTool implements BlockTool {
       this._picker?.hide();
       this._dom.languageButton.removeAttribute('aria-haspopup');
       this._dom.languageButton.removeAttribute('aria-expanded');
+      this._dom.languageButton.removeAttribute('data-popover-open');
       this._dom.languageButton.className = LANGUAGE_LABEL_STYLES;
       this._dom.languageButton.tabIndex = -1;
     } else {
@@ -947,6 +948,7 @@ export class CodeTool implements BlockTool {
     }
 
     this._dom.languageButton.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    this._dom.languageButton.toggleAttribute('data-popover-open', expanded);
   }
 
   private renderLanguageLabel(id: string): void {

@@ -369,6 +369,79 @@ describe('table bulk actions and clipboard', () => {
       ], []]]);
     });
 
+    describe('the pasted cells are selected', () => {
+      const selected = (root: HTMLElement): string[] =>
+        [...root.querySelectorAll('[role="gridcell"][aria-selected="true"]')]
+          .map((el) => `${el.closest('[data-row-id]')?.getAttribute('data-row-id')}/${el.getAttribute('data-property-id')}`);
+      const paste = (root: HTMLElement, text: string): void => {
+        grid(root).dispatchEvent(clipboardEvent('paste', { 'text/plain': text }).event);
+      };
+      /** A paste redraws the table from the rows it left. */
+      const redrawn = async (mounted: Mounted, after: DatabaseRow[]): Promise<HTMLElement> => {
+        mounted.view.destroy();
+        mounted.root.remove();
+        const { root } = mount({ state: mounted.state, rows: after });
+
+        await Promise.resolve();
+
+        return root;
+      };
+
+      it('from the cell the paste began at, which stays the anchor', async () => {
+        const mounted = mount();
+
+        selectCell(mounted.root, 'r1', 'p-amount');
+        paste(mounted.root, '7\tBuild\n8\tIdea');
+        const block = ['r1/p-amount', 'r1/p-stage', 'r2/p-amount', 'r2/p-stage'];
+
+        expect(selected(mounted.root)).toEqual(block);
+        const root = await redrawn(mounted, rows());
+
+        expect(selected(root)).toEqual(block);
+        expect(cell(root, 'r1', 'p-amount')).toHaveAttribute('data-blok-database-table-cell-anchor');
+      });
+
+      it('up to the last column when the paste is wider', () => {
+        const { root } = mount();
+
+        selectCell(root, 'r1', 'p-amount');
+        paste(root, '7\tBuild\ttrue\textra');
+
+        expect(selected(root)).toEqual(['r1/p-amount', 'r1/p-stage', 'r1/p-done']);
+      });
+
+      it('with the rows the paste added', async () => {
+        const mounted = mount();
+
+        selectCell(mounted.root, 'r3', 'p-title');
+        paste(mounted.root, 'Charlie 2\nDelta\nEcho');
+        const root = await redrawn(mounted, [...rows(), row('r4', 'Delta'), row('r5', 'Echo')]);
+
+        expect(selected(root)).toEqual(['r3/p-title', 'r4/p-title', 'r5/p-title']);
+      });
+
+      it('but never a row nobody pasted into, when the table sorts again', async () => {
+        const mounted = mount();
+        const [first, second, third] = rows();
+
+        selectCell(mounted.root, 'r1', 'p-amount');
+        paste(mounted.root, '1\n9');
+        const root = await redrawn(mounted, [{ ...first, position: 'a' }, { ...third, position: 'b' }, { ...second, position: 'c' }]);
+
+        expect(selected(root)).toEqual(['r1/p-amount']);
+      });
+
+      it('and a later choice is left alone', async () => {
+        const mounted = mount();
+
+        selectCell(mounted.root, 'r1', 'p-amount');
+        paste(mounted.root, '7\n8');
+        press(grid(mounted.root), 'ArrowLeft');
+
+        expect(selected(await redrawn(mounted, rows()))).toEqual(['r1/p-notes']);
+      });
+    });
+
     it('pastes one value into every selected cell', () => {
       const { root, handlers } = mount();
 

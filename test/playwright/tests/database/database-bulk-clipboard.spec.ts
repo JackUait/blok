@@ -150,6 +150,16 @@ test.describe('clipboard', () => {
     expect((await properties(page)).r2['p-amount']).toBe(35.5);
   });
 
+  test('the pasted cells are selected, with the row the paste added', async ({ page }) => {
+    await selectCell(page, 'r2', 'p-amount');
+    await paste(page, { 'text/plain': '7\tBuild\n8\tIdea\n9\tBuild' });
+
+    await expect(page.locator('[data-blok-database-table-row]')).toHaveCount(4);
+    await expect.poll(async () => page.locator('[role="gridcell"][aria-selected="true"]').evaluateAll((cells) => cells.map((el) => el.textContent)))
+      .toEqual(['7', 'Build', '8', 'Idea', '9', 'Build']);
+    await expect(cell(page, 'r2', 'p-amount')).toHaveAttribute('data-blok-database-table-cell-anchor');
+  });
+
   test('pastes one value into every selected cell', async ({ page }) => {
     await selectCell(page, 'r1', 'p-notes');
     await page.keyboard.press('Shift+ArrowDown');

@@ -27,8 +27,8 @@ type roomExport struct {
 }
 
 func (e *roomExport) export(ctx context.Context, converter *convert.DocConverter, doc *yjs.Doc) (*heldDocument, error) {
-	page := &jsjson.Object{}
-	page.Set(jsjson.FromString("time"), converter.Now().UnixMilli())
+	stamp := &jsjson.Object{}
+	stamp.Set(jsjson.FromString("time"), converter.Now().UnixMilli())
 	exported, slots, err := converter.ExportBlocks(doc, map[string]bool{}, &e.cache)
 	if err != nil {
 		return nil, err
@@ -58,7 +58,7 @@ func (e *roomExport) export(ctx context.Context, converter *convert.DocConverter
 		blocks = append(blocks, block)
 		size += len(block.Raw) + 1
 	}
-	document, err := docendpoint.Serialize(page)
+	time, err := docendpoint.Serialize(stamp)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +66,8 @@ func (e *roomExport) export(ctx context.Context, converter *convert.DocConverter
 	if err != nil {
 		return nil, err
 	}
-	document = append(make([]byte, 0, len(document)+size+len(rest)+16), document[:len(document)-1]...)
+	time = time[:len(time)-1]
+	document := append(make([]byte, 0, len(time)+size+len(rest)+16), time...)
 	document = append(document, `,"blocks":[`...)
 	for i, block := range blocks {
 		if i > 0 {
@@ -74,14 +75,14 @@ func (e *roomExport) export(ctx context.Context, converter *convert.DocConverter
 		}
 		document = append(document, block.Raw...)
 	}
-	document = append(document, ']')
 	if len(rest) > len("{}") {
-		document = append(append(document, ','), rest[1:]...)
+		rest = append([]byte{','}, rest[1:]...)
 	} else {
-		document = append(document, '}')
+		rest = []byte{'}'}
 	}
+	document = append(append(document, ']'), rest...)
 	e.written = written
-	return &heldDocument{key: newDocumentKey(), document: document, blocks: blocks, page: rest}, nil
+	return &heldDocument{key: newDocumentKey(), document: document, blocks: blocks, page: append(time, rest...)}, nil
 }
 
 // keptAs is heldDocument.keptAs for a room's own export: only the blocks that
@@ -95,6 +96,7 @@ func (e *roomExport) keptAs(held *heldDocument, key string, document json.RawMes
 	}
 	delete(theirs, "blocks")
 	delete(theirs, "time")
+	delete(ours, "time")
 	if !sameMembers(ours, theirs) {
 		return
 	}
@@ -111,5 +113,6 @@ func (e *roomExport) keptAs(held *heldDocument, key string, document json.RawMes
 		agreed[block.ID] = [2]json.RawMessage{block.Raw, blocks[i]}
 	}
 	e.agreed = agreed
-	held.key, held.sent = key, true
+	held.key = key
+	held.wasSent()
 }

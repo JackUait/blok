@@ -363,14 +363,20 @@ type stepChange struct {
 }
 
 func replayBetween(now []exportedBlock, after json.RawMessage) stepChange {
+	return changeBetween(now, blocksOf(after), after)
+}
+
+// changeBetween is what turns now into after. page holds the fields after it,
+// as an object that may hold the blocks too.
+func changeBetween(now, after []exportedBlock, page json.RawMessage) stepChange {
 	change := stepChange{Changed: []json.RawMessage{}, Removed: []string{}, Root: []string{}}
-	_ = json.Unmarshal(after, &change.Page)
+	_ = json.Unmarshal(page, &change.Page)
 	delete(change.Page, "blocks")
 	before := map[string]json.RawMessage{}
 	for _, block := range now {
 		before[block.ID] = block.Raw
 	}
-	for _, block := range blocksOf(after) {
+	for _, block := range after {
 		if !bytes.Equal(before[block.ID], block.Raw) {
 			change.Changed = append(change.Changed, block.Raw)
 		}

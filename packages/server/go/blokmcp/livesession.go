@@ -232,7 +232,8 @@ func (l *liveSession) exportLocked(ctx context.Context) (*heldDocument, map[stri
 		if err != nil {
 			return nil, nil, err
 		}
-		l.room.held = held
+		held.base.Store(l.room.base)
+		l.room.held, l.room.base = held, nil
 	}
 	revision := map[string]string{"now": fmt.Sprintf("l%d", l.room.count), "afterWrite": fmt.Sprintf("l%d", l.room.count+1)}
 	return l.room.held, revision, nil

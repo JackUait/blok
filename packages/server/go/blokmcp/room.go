@@ -137,6 +137,8 @@ type liveRoom struct {
 	// held is doc as exported last; nil once doc changed.
 	held   *heldDocument
 	export roomExport
+	// base is the state an engine got last, once doc changed after it.
+	base *heldDocument
 
 	// session is the lineage appends are stamped with: set when a sync
 	// completes, dropped when that lineage is quarantined.
@@ -183,10 +185,12 @@ func (r *liveRoom) resetDoc() {
 			r.aware.setLocal(fields, true)
 		}
 	}
-	r.held = nil
+	r.held, r.base = nil, nil
 	r.unhookDoc = r.doc.OnUpdate(func(event yjs.UpdateEvent) {
 		r.count++
-		r.held = nil
+		if r.held != nil {
+			r.held, r.base = nil, r.held.asBase()
+		}
 		r.changed.Broadcast()
 		if event.Local {
 			r.onLocalUpdate(event.Update)

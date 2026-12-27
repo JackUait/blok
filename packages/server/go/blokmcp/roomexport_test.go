@@ -185,7 +185,7 @@ func TestARoomExportIsTheFullExportWhileTwoPeopleType(t *testing.T) {
 			}
 			key := held.key
 			kept.keptAs(held, "engine", engine)
-			if same := sameDocument(want, engine); (held.key == "engine") != same || held.sent != same || (!same && held.key != key) {
+			if same := sameDocument(want, engine); (held.key == "engine") != same || held.sent.Load() != same || (!same && held.key != key) {
 				t.Fatalf("seed %d step %d: kept as %s, the same is %v", seed, step, held.key, same)
 			}
 		}

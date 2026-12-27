@@ -11,6 +11,7 @@ import (
 	"reflect"
 	"slices"
 	"sync"
+	"sync/atomic"
 )
 
 // heldDocument is one state of a stored handle's document with its undo
@@ -24,7 +25,7 @@ type heldDocument struct {
 	from string
 	// sent is set once an engine got the document. Before that no engine
 	// can hold it, unless it has from.
-	sent bool
+	sent atomic.Bool
 	// ready closes when prepare ends; nil when it never ran.
 	ready    chan struct{}
 	document json.RawMessage
@@ -32,8 +33,35 @@ type heldDocument struct {
 	history *documentHistory
 	// blocks is the document read once, for a live room's steps.
 	blocks []exportedBlock
-	// page is a live room's title, icon and cover, as one object.
+	// page is a live room's own fields, all but its blocks, as one object.
 	page json.RawMessage
+	// base is the state of the room an engine got last, nil once it has this
+	// one: such an engine needs only what changed since.
+	base atomic.Pointer[heldDocument]
+}
+
+// asBase is what a later state of the room is compared with. It leaves the
+// document's text out, unless an engine is still reading it.
+func (h *heldDocument) asBase() *heldDocument {
+	if h.ready != nil {
+		select {
+		case <-h.ready:
+		default:
+			return h
+		}
+	}
+	if !h.sent.Load() {
+		return h.base.Load()
+	}
+	base := &heldDocument{key: h.key, blocks: h.exportedBlocks(), page: h.page}
+	base.sent.Store(true)
+	return base
+}
+
+// wasSent notes that an engine holds this document.
+func (h *heldDocument) wasSent() {
+	h.sent.Store(true)
+	h.base.Store(nil)
 }
 
 // exportedBlocks reads the document's blocks the first time only. Nothing may
@@ -119,10 +147,12 @@ func (d *heldDocument) withOtherStep(revision json.RawMessage) *heldDocument {
 		rest["revision"] = revision
 	}
 	past := append(append([]json.RawMessage{}, d.history.past...), quoted("other"))
-	return &heldDocument{
-		key: newDocumentKey(), from: d.key, sent: d.sent, document: d.document,
+	next := &heldDocument{
+		key: newDocumentKey(), from: d.key, document: d.document,
 		history: &documentHistory{past: past, future: d.history.future, rest: rest},
 	}
+	next.sent.Store(d.sent.Load())
+	return next
 }
 
 // stepNames is the bundle's StepNames (src/view/kept-documents.ts): each
@@ -173,7 +203,8 @@ func (d *heldDocument) after(out *executeOutput, nextKey string) (*heldDocument,
 	if out.Unchanged || len(out.Document) == 0 {
 		return d, nil
 	}
-	next := &heldDocument{key: nextKey, sent: true, document: out.Document}
+	next := &heldDocument{key: nextKey, document: out.Document}
+	next.sent.Store(true)
 	if out.HistorySteps == nil {
 		next.history = &documentHistory{raw: out.History}
 		return next, nil
@@ -199,7 +230,8 @@ func (d *heldDocument) after(out *executeOutput, nextKey string) (*heldDocument,
 // under, when both are the same document. Otherwise the next call sends it.
 func (d *heldDocument) keptAs(key string, document json.RawMessage) {
 	if sameDocument(d.document, document) {
-		d.key, d.sent = key, true
+		d.key = key
+		d.wasSent()
 	}
 }
 
@@ -268,7 +300,7 @@ func textName(document, history json.RawMessage) string {
 }
 
 func (k *heldKeys) remember(d *heldDocument) {
-	if !d.sent {
+	if !d.sent.Load() {
 		return
 	}
 	name := textName(d.document, d.history.json())
@@ -295,7 +327,8 @@ func (k *heldKeys) restore(document, history json.RawMessage) *heldDocument {
 		return held
 	}
 	if key, ok := k.keys[textName(document, history)]; ok {
-		held.key, held.sent = key, true
+		held.key = key
+		held.sent.Store(true)
 	}
 	return held
 }

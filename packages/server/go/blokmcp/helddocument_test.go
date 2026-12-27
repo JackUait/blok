@@ -1,8 +1,11 @@
 package blokmcp
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -10,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/docendpoint"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/yjs"
 )
@@ -19,6 +23,8 @@ type countingRuntime struct {
 	inner invoker
 	whole []string
 	named []string
+	// changed holds what the named calls sent of another person's edits.
+	changed []json.RawMessage
 	// unnamed calls carried a document no engine keeps.
 	unnamed []string
 	// written is the last batch's answer.
@@ -31,6 +37,10 @@ func (c *countingRuntime) Invoke(ctx context.Context, op, input string, timeout 
 			c.whole = append(c.whole, op)
 		} else {
 			c.named = append(c.named, op)
+			var sent struct{ DocumentChange json.RawMessage }
+			if json.Unmarshal([]byte(input), &sent) == nil && sent.DocumentChange != nil {
+				c.changed = append(c.changed, sent.DocumentChange)
+			}
 		}
 	} else if op != "mcpExecuteAnswer" && strings.Contains(input, `"blocks":[{`) {
 		c.unnamed = append(c.unnamed, op)
@@ -291,8 +301,82 @@ func TestALiveRoomSendsItsDocumentAgainOnlyAfterAChange(t *testing.T) {
 	if after := read(); !strings.Contains(after, "From a person") {
 		t.Fatalf("a read after a person's change answered %s", after)
 	}
-	if len(runtime.whole) != 1 {
-		t.Fatalf("after a person's change whole documents went with %v", runtime.whole)
+	if len(runtime.whole) != 0 || len(runtime.changed) != 1 || !strings.HasPrefix(string(runtime.changed[0]), `{"changed":[],"removed":[],`) {
+		t.Fatalf("after a person's change whole documents went with %v, and as changes %s", runtime.whole, runtime.changed)
+	}
+}
+
+// Two people type and take blocks out while the agent writes. The room sends what they changed, and each answer is
+// that of an engine which reads the whole document.
+func TestARoomThatSendsOnlyChangesAnswersAsOneThatSendsEverything(t *testing.T) {
+	server := newHeldFixture(t, twoParagraphs).server
+	runtime := &countingRuntime{inner: server.bundle.runtime}
+	server.bundle.runtime = runtime
+	who := &callContext{actor: json.RawMessage(`{"id":"agent:c","name":"c","kind":"agent"}`)}
+	for seed := range uint64(12) {
+		r := rand.New(rand.NewPCG(seed, 5))
+		room := newLiveRoom("", "doc", nil, nil, exportConverter())
+		state, err := seedRoom(t, 20).EncodeStateAsUpdate(nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		person := peerDoc(t, 11, nil)
+		apply := func(doc *yjs.Doc, update []byte) {
+			t.Helper()
+			if _, err := doc.ApplyUpdate(update); err != nil {
+				t.Fatal(err)
+			}
+		}
+		apply(room.doc, state)
+		apply(person, state)
+		live := &liveSession{server: server, room: room, write: true}
+		fresh := func() string { return fmt.Sprintf("b%d", r.IntN(24)) }
+		var waiting [][]byte
+		for step := range 40 {
+			if r.IntN(4) > 0 {
+				writer := []*yjs.Doc{room.doc, person}[r.IntN(2)]
+				update := writer.Transact(func(txn *yjs.Transaction) {
+					for range 1 + r.IntN(2) {
+						typeSomething(r, writer, txn, fresh)
+					}
+				})
+				if writer == person && update != nil {
+					waiting = append(waiting, update)
+				} else if update != nil {
+					apply(person, update)
+				}
+			}
+			for len(waiting) > 0 && r.IntN(2) == 0 {
+				apply(room.doc, waiting[0])
+				waiting = waiting[1:]
+			}
+			held, revision, err := live.exportLocked(context.Background())
+			if err != nil {
+				t.Fatal(err)
+			}
+			op, input := "mcpRead", live.sessionInput(who, held, revision)
+			if input["view"] = json.RawMessage(`{"detail":"full"}`); r.IntN(3) == 0 {
+				op, input["nextDocumentKey"] = "agentExecute", newDocumentKey()
+				input["batch"] = json.RawMessage(`{"commands":[{"name":"markdown.export","args":{}}]}`)
+			}
+			got, gotErr := server.bundle.call(context.Background(), op, input, nil)
+			want, wantErr := exportConverter().Export(context.Background(), room.doc)
+			if wantErr != nil {
+				t.Fatal(wantErr)
+			}
+			document, err := docendpoint.Serialize(want)
+			if err != nil {
+				t.Fatal(err)
+			}
+			input["document"] = &heldDocument{key: newDocumentKey(), document: document}
+			whole, wholeErr := server.bundle.call(context.Background(), op, input, nil)
+			if (gotErr == nil) != (wholeErr == nil) || !bytes.Equal(got, whole) {
+				t.Fatalf("seed %d step %d: %s answered\n%s %v, not\n%s %v", seed, step, op, got, gotErr, whole, wholeErr)
+			}
+		}
+	}
+	if len(runtime.changed) < 100 {
+		t.Fatalf("only %d calls sent changes", len(runtime.changed))
 	}
 }
 

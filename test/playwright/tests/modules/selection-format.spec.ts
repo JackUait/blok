@@ -5,6 +5,7 @@ import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { modKey } from '../helpers/mod-key';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 import { blocksAsHtml } from '../helpers/saved-as-html';
+import { countStyled } from '../helpers/style-trace';
 
 const HOLDER_ID = 'blok';
 const SELECTED = '[data-blok-selected="true"]';
@@ -125,6 +126,26 @@ test.describe('modules/selection-format: format shortcuts act on every selected 
         await expect(page.locator(SELECTED)).toHaveCount(3);
       });
     }
+
+    test('many lines are styled once, not again for the selection put back on them', async ({ page, browserName }) => {
+      test.skip(browserName !== 'chromium', 'reads a Chromium trace');
+      const LINES = 200;
+      const turned = page.locator(`${SELECTED} [role="listitem"]`);
+
+      await createBlok(page, Array.from({ length: LINES }, (_, at) => ({ type: 'paragraph', data: { text: `Line ${at}` } })));
+      await selectFirst(page, 1);
+      await page.keyboard.press(`${MOD}+a`);
+      await expect(page.locator(SELECTED)).toHaveCount(LINES);
+
+      const styled = await countStyled(page, async () => {
+        await page.keyboard.press(isMac ? 'Meta+Shift+Digit5' : 'Control+Shift+Digit5');
+        await expect(turned).toHaveCount(LINES);
+        await settle(page);
+      }, { atLeast: LINES * 2 });
+
+      // One pass styles each line's 13 elements. A selection read before the frame adds a pass.
+      expect(styled).toBeLessThan(LINES * 16);
+    });
 
     test('a selection made with Cmd+A turns the same way', async ({ page }) => {
       await createBlok(page, MIXED);

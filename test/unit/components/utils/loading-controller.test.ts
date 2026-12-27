@@ -142,6 +142,37 @@ describe('LoadingController', () => {
     expect(controller.isBusy).toBe(false);
   });
 
+  it.each([
+    { live: true, free: true },
+    { live: false, free: false },
+  ])('with live: $live the content takes input while the handoff runs: $free', async ({ live, free }) => {
+    const { wrapper, content, controller } = setup();
+    const handoff: { finish: () => void } = { finish: () => undefined };
+
+    mockRunSkeletonHandoff.mockImplementation(() => new Promise<void>(resolve => {
+      handoff.finish = resolve;
+    }));
+    controller.show();
+    vi.advanceTimersByTime(150);
+    const done = controller.hide([], { live });
+
+    // The words are not painted yet.
+    await vi.advanceTimersByTimeAsync(MIN_VISIBLE - 1);
+    expect(content.hasAttribute('inert')).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mockRunSkeletonHandoff).toHaveBeenCalledTimes(1);
+    expect(skeleton(wrapper)).not.toBeNull();
+    expect(content.hasAttribute('inert')).toBe(!free);
+    expect(wrapper.hasAttribute('aria-busy')).toBe(!free);
+    expect(controller.isBusy).toBe(!free);
+
+    handoff.finish();
+    await done;
+    expect(content.hasAttribute('inert')).toBe(false);
+    expect(skeleton(wrapper)).toBeNull();
+  });
+
   it('counts the skeleton as visible once the delay has passed', () => {
     const { wrapper, controller } = setup();
 

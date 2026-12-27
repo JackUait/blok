@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll, vi } from 'vitest';
 import { ImageTool } from '../../../../src/tools/image';
+import { imageEditor } from '../../../../src/tools/image/editor-loader';
 import { RESEND_STAGE_MS } from '../../../../src/tools/image/constants';
 import { updateOverlayTier, isTinyImage, applyAutoFull } from '../../../../src/tools/image/ui';
 import type { ImageData, ImageConfig } from '../../../../types/tools/image';
@@ -678,6 +679,8 @@ describe('ImageTool — overlay actions', () => {
 });
 
 describe('ImageTool — renderSettings (block settings menu)', () => {
+  // Its first use downloads it; editor-on-demand.test.ts covers the wait.
+  beforeAll(() => imageEditor.load());
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => vi.restoreAllMocks());
 

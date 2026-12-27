@@ -15,8 +15,8 @@ const dist = resolve(repoRoot, 'dist')
 const typesDir = resolve(repoRoot, 'types')
 const srcDir = resolve(repoRoot, 'src')
 
-const READER_START_BUDGET = 1_745_000
-const START_FILES_BUDGET = 265
+const READER_START_BUDGET = 1_710_000
+const START_FILES_BUDGET = 270
 
 /**
  * Walk every emitted JS file in dist and collect the set of *external* packages

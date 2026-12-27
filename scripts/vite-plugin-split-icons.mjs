@@ -19,6 +19,8 @@
  * esbuild keep that icon even when nothing uses it, as the template could run
  * code (bundle-outputs.test.ts). A function export gets a copy of the helpers
  * it reaches instead.
+ *
+ * It also makes an entry of each src/tools/<tool>/editor-shared.ts, see there.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -109,6 +111,15 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
     return [...modules.keys()].map((name) => `export { ${name} } from ${JSON.stringify(PREFIX + name)};`).join('\n');
   };
 
+  // Code loaded on demand that shares modules with its tool imports the tool's chunk, unless they are an entry too.
+  const sharedWithEditors = () => {
+    const tools = path.dirname(toolsEntry);
+
+    return fs.existsSync(tools)
+      ? fs.readdirSync(tools).map((dir) => path.join(tools, dir, 'editor-shared.ts')).filter((file) => fs.existsSync(file))
+      : [];
+  };
+
   // The modules these entries reach through static imports, without the icons file.
   const reachedFrom = (ctx, entries) => {
     const seen = new Set();
@@ -160,6 +171,9 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
     apply: 'build',
     enforce: 'pre',
     buildStart() {
+      for (const id of sharedWithEditors()) {
+        this.emitFile({ type: 'chunk', id });
+      }
       mentions.clear();
       split(fs.readFileSync(target, 'utf8'));
     },

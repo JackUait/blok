@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ImageTool } from '../../../../src/tools/image';
 import { PLAINTEXT } from '../../../../src/components/utils/sanitizer';
 import type { ImageConfig, ImageData, ImageMarkup } from '../../../../types/tools/image';
@@ -8,6 +8,7 @@ import type { DarkroomResult } from '../../../../src/tools/image/darkroom';
 vi.mock('../../../../src/tools/image/darkroom', () => ({ openDarkroom: vi.fn() }));
 
 import { openDarkroom } from '../../../../src/tools/image/darkroom';
+import { imageEditor } from '../../../../src/tools/image/editor-loader';
 
 const mockDarkroom = vi.mocked(openDarkroom);
 
@@ -47,6 +48,11 @@ const result = (over: Partial<DarkroomResult> = {}): DarkroomResult => ({
   adjust: { brightness: 0, contrast: 0, saturation: 0 },
   markup: [],
   ...over,
+});
+
+// The editor is downloaded on demand; with it in, a click opens it at once.
+beforeAll(async () => {
+  await imageEditor.load();
 });
 
 beforeEach(() => {

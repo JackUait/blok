@@ -68,6 +68,8 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | Work that can wait for an idle page, in small parts | `src/components/utils/slices.ts` |
 | Run once for many calls in one frame | `src/components/utils/once-per-frame.ts` |
 | Code or data downloaded when first needed | `src/components/utils/on-demand.ts` |
+| A tool's code that only editing needs | list its loader under `blok.editingParts` (`src/components/utils/editing-parts.ts`), like `src/tools/image/editor-loader.ts`: an idle editable page downloads it |
+| Visit every tool class of a `tools` config | `src/components/utils/tool-classes.ts` |
 | An element that must not show before its stylesheet is in | `showWithSheets` in `src/components/utils/lazy-styles.ts` |
 | Change a long list, or find its smallest or largest number | `src/shared/large-arrays.ts` |
 | Scroll while the pointer is held near an edge | `AutoScroll` in `src/components/modules/drag/utils/AutoScroll.ts`; where the band starts: `visibleBand` |

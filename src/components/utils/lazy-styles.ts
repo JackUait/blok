@@ -14,6 +14,8 @@
  */
 import { DATA_ATTR } from '../constants/data-attributes';
 
+import { eachToolClass } from './tool-classes';
+
 /** Each entry imports a file from src/styles/lazy, which Tailwind compiles like main.css. */
 const LOADERS = {
   fonts: () => import('../../styles/lazy/fonts.css?inline'),
@@ -252,29 +254,8 @@ export const toolSheets = (toolClass: unknown): LazySheet[] => {
  */
 export const sheetsOfTools = (tools: unknown): LazySheet[] => {
   const found = new Set<LazySheet>();
-  const seen = new Set<unknown>();
 
-  const visit = (entry: unknown): void => {
-    const toolClass: unknown = typeof entry === 'object' && entry !== null ? (entry as { class?: unknown }).class : entry;
-
-    if (typeof toolClass !== 'function' || seen.has(toolClass)) {
-      return;
-    }
-    seen.add(toolClass);
-    toolSheets(toolClass).forEach((name) => found.add(name));
-
-    const linked = toolClass as { provides?: unknown; companionTools?: unknown };
-
-    [linked.provides, linked.companionTools].forEach((map) => {
-      if (typeof map === 'object' && map !== null) {
-        Object.values(map).forEach(visit);
-      }
-    });
-  };
-
-  if (typeof tools === 'object' && tools !== null) {
-    Object.values(tools).forEach(visit);
-  }
+  eachToolClass(tools, (toolClass) => toolSheets(toolClass).forEach((name) => found.add(name)));
 
   return [...found];
 };

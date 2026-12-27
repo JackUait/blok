@@ -1,6 +1,7 @@
 import { Module } from '../__module';
 import { CriticalError } from '../errors/critical';
 import { isFunction, log } from '../utils';
+import { editingPartsOf } from '../utils/editing-parts';
 import { downloadSheets, loadSheet, loadSheets, readySheets, sheetsOfTools } from '../utils/lazy-styles';
 import { normalizeReadOnlyConfig } from '../utils/readonly-config';
 import { whenIdle } from '../utils/slices';
@@ -258,6 +259,8 @@ export class ReadOnly extends Module {
     whenIdle(() => void loadSheet('block-preview'));
     // So the first paste rarely waits for the paste code. Optional: unit fixtures build modules without it.
     whenIdle(() => this.Blok.Paste?.warm());
+    // So the first click on them opens at once.
+    editingPartsOf(this.config.tools).forEach((part) => whenIdle(() => void part.load().catch(() => undefined)));
   }
 
   /**

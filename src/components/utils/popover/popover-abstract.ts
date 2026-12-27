@@ -636,6 +636,8 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
       return;
     }
 
+    const wasOpened = popover.hasAttribute(DATA_ATTR.popoverOpened);
+
     popover.setAttribute('data-state', 'closed');
     popover.removeAttribute(DATA_ATTR.popoverOpened);
 
@@ -645,7 +647,10 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
       return;
     }
 
-    if (!this.hasVisibleExitBox(popover)) {
+    // A closed root in the page still has the width of the page, so its box alone does not say it is seen.
+    const hasLeft = !wasOpened && (this.nodes.popoverContainer.getAnimations?.() ?? []).length === 0;
+
+    if (hasLeft || !this.hasVisibleExitBox(popover)) {
       popover.remove();
 
       return;

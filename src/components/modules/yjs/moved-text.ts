@@ -414,6 +414,18 @@ class PeerSight {
     return parts.some((part) => part === null) ? null : parts.flatMap((part) => part ?? []);
   }
 
+  /** The own units below this clock were on the screen of every peer of this transaction before it. */
+  public provenBefore(transaction: Y.Transaction): number {
+    const proven = [...transaction.afterState].flatMap(([client, end]) => {
+      const start = transaction.beforeState.get(client) ?? 0;
+      const steps = this.known.get(client) ?? [];
+
+      return client === transaction.doc.clientID || end === start ? [] : [steps[countUpTo(steps, start - 1, ({ from }) => from) - 1]?.seen ?? 0];
+    });
+
+    return proven.length === 0 ? 0 : Math.min(...proven);
+  }
+
   /** What one peer wrote in a stretch of its clock, by text. */
   private textsBetween(transaction: Y.Transaction, { client, start, until }: { client: number; start: number; until: number }): Unit[][] | null {
     const key = `${client}:${until}`;
@@ -675,9 +687,13 @@ export class MovedText {
       const seen = left.length > 0 ? left : cut.filter(({ source }) => source === id).reverse().flatMap(({ units }) => units.map(({ from }) => from));
       // Listed as deleted, but maybe only because the block was gone when it arrived there: then it is kept too.
       const unsure = left.filter((unit) => isOwn(unit) && !(this.host.isWhole() && this.sight.namesOnlyItsOwn(deletedByPeer(), unit)));
+      // Much new text in a short block hides the copy of the old text: also look for that alone.
+      const proven = unsure.length === 0 ? 0 : this.sight.provenBefore(change.transaction);
+      const older = unsure.length === 0 ? seen : seen.filter((unit) => !isOwn(unit) || unit.clock < proven);
+      const guesses = older.length === seen.length ? [seen] : [seen, older];
       // A second copy goes away for one that was here all along, not for text of this change.
       const kept = this.keptFor.get(id);
-      const mine = new Set([...unseen, ...kept !== undefined || this.mayBeUnseen(change, unsure, seen, isOwn) ? unsure.map(keyOf) : []]);
+      const mine = new Set([...unseen, ...kept !== undefined || this.mayBeUnseen(change, unsure, guesses) ? unsure.map(keyOf) : []]);
 
       // Nothing of mine to carry and no caret to follow: skip the search through all new text.
       if (mine.size === 0 && id !== this.caretIn) {
@@ -686,15 +702,21 @@ export class MovedText {
 
       const runs = change.insertedRuns().filter((run) => run.blockId !== id);
       const places = kept === undefined ? runs : [...runs, { ...kept, units: this.liveUnits(kept) }];
-      const found = places.flatMap((place) => {
-        const twin = pairCopy(seen, place.units, isOwn);
+      const copyOf = (guess: readonly Unit[], mayMiss: (unit: Unit) => boolean): { place: typeof places[number]; twin: Map<string, Unit> } | undefined => places.flatMap((place) => {
+        const twin = pairCopy(guess, place.units, mayMiss);
 
-        return twin === null ? [] : [{ place, twin, exact: twin.size === seen.length }];
+        return twin === null ? [] : [{ place, twin, exact: twin.size === guess.length }];
       }).sort((a, b) => Number(b.exact) - Number(a.exact)).at(0);
+      const close = guesses.map((guess) => copyOf(guess, isOwn)).find((copy) => copy !== undefined);
+
+      if (close === undefined && this.planLostTarget({ blockId: id, field }, { shown, unseen, seen })) {
+        return;
+      }
+
+      // The peer may have deleted text of others in the same step. A caret alone does not follow such a loose copy.
+      const found = close ?? (mine.size > 0 ? copyOf(seen, () => true) : undefined);
 
       if (found === undefined) {
-        this.planLostTarget({ blockId: id, field }, { shown, unseen, seen });
-
         return;
       }
 
@@ -709,15 +731,15 @@ export class MovedText {
     });
   }
 
-  /** Whether the peers of this change may have copied `seen` before they had all of my `units` in it. */
-  private mayBeUnseen(change: Change, units: readonly Unit[], seen: readonly Unit[], isOwn: (unit: Unit) => boolean): boolean {
+  /** Whether the peers of this change may have copied one of `guesses` before they had all of my `units` in it. */
+  private mayBeUnseen(change: Change, units: readonly Unit[], guesses: ReadonlyArray<readonly Unit[]>): boolean {
     if (units.length === 0) {
       return false;
     }
 
     const texts = this.sight.writtenBefore(change.transaction, units.reduce((newest, { clock }) => Math.max(newest, clock), 0));
 
-    return texts === null || texts.some((text) => pairCopy(seen, text, isOwn) !== null);
+    return texts === null || texts.some((text) => guesses.some((guess) => pairCopy(guess, text, () => true) !== null));
   }
 
   /**
@@ -725,13 +747,13 @@ export class MovedText {
    * text that is gone here. That peer carries its copy to where my merge put
    * the block, and what it had not seen goes there too.
    */
-  private planLostTarget(from: Spot, { shown, unseen, seen }: { shown: Unit[]; unseen: ReadonlySet<string>; seen: readonly Unit[] }): void {
+  private planLostTarget(from: Spot, { shown, unseen, seen }: { shown: Unit[]; unseen: ReadonlySet<string>; seen: readonly Unit[] }): boolean {
     const copy = project(seen);
     const wasCopied = copy !== '' && Y.decodeUpdate(this.incoming ?? new Uint8Array()).structs.some((struct) =>
       struct instanceof Y.Item && struct.content instanceof Y.ContentString && struct.content.str.replace(NBSP, ' ').includes(copy));
 
     if (unseen.size === 0 || !wasCopied) {
-      return;
+      return false;
     }
 
     const place = this.ownMoves.filter(({ kind }) => kind === 'merge').reverse().flatMap(({ units }) => {
@@ -741,13 +763,15 @@ export class MovedText {
     }).at(0);
 
     if (place === undefined) {
-      return;
+      return false;
     }
 
     this.planned.push({
       from, to: place.spot, carries: [{ units: shown.filter((unit) => unseen.has(keyOf(unit))), after: place.copy, before: place.copy }],
       drop: [], removeWhenEmpty: false, shown, twin: new Map(), start: place.copy, stays: 0, settled: null,
     });
+
+    return true;
   }
 
   /** A peer split a block and my text stands after text that moved. */

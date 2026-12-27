@@ -324,6 +324,30 @@ describe.each(carets)('with the caret in %s, client ids %j', (caret, ids) => {
       expectBoth(a, b, ['First, SecondTh+ird']);
     });
 
+    it('stays when their merge also deletes text of a third person', () => {
+      const { a, b } = pair([paragraph('p1', 'First'), paragraph('p2', 'A0Second')], ids);
+
+      b.store.transact(() => {
+        rename(b, 'p2', 'Second');
+        merge(b, 'p1', 'p2');
+      }, 'local');
+      rename(a, 'p2', 'A0Second new');
+      settle(a, b, caret);
+
+      expectBoth(a, b, ['FirstSecond new']);
+    });
+
+    it('stays when it is longer than the text they moved', () => {
+      const { a, b } = pair([paragraph('p1', 'First'), paragraph('p2', 'Hi')], ids);
+
+      merge(b, 'p1', 'p2');
+      rename(a, 'p2', 'Hi, how are you');
+      sendWholeState(b, a, caret);
+      settle(a, b, caret);
+
+      expectBoth(a, b, ['FirstHi, how are you']);
+    });
+
     it('stays when their merge also deletes text they had seen', () => {
       const { a, b } = pair([paragraph('p1', 'First'), paragraph('p2', 'Second')], ids);
 

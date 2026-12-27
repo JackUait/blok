@@ -136,10 +136,12 @@ const runSession = (seed: number, structure: Structure): { a: string[]; b: strin
   const restructured = new Set<Person>();
 
   for (let step = 0; step < STEPS; step++) {
-    if ((structure === 'rounds' || structure === 'reconnects') && step % ROUND === 0) {
-      if (structure === 'reconnects') {
-        reconnect(people[pick(2)]);
-      }
+    const newRound = (structure === 'rounds' || structure === 'reconnects') && step % ROUND === 0;
+
+    if (newRound && structure === 'reconnects') {
+      reconnect(people[pick(2)]);
+    }
+    if (newRound) {
       deliverAll();
       restructured.clear();
       log.push('-- round');

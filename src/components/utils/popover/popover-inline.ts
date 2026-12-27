@@ -380,7 +380,7 @@ export class PopoverInline extends PopoverDesktop {
   private showSheetForItem(item: PopoverItem): PopoverDesktop {
     const anchor = item.getElement() ?? this.nodes.popover;
     const sheet = sheetOver(anchor, {
-      items: item.children,
+      items: item.children.filter((child) => !('searchOnly' in child && child.searchOnly === true)),
       class: item.childrenClass,
       flippable: item.isChildrenFlippable,
       searchable: item.isChildrenSearchable,
@@ -390,12 +390,18 @@ export class PopoverInline extends PopoverDesktop {
     this.nestedPopover = sheet;
     item.onChildrenOpen();
     sheet.on(PopoverEvent.ClosedOnActivate, this.closeOnNestedActivate);
-    sheet.on(PopoverEvent.Closed, () => {
-      if (this.nestedPopover === sheet) this.destroyNestedPopoverIfExists(false);
-    });
+    sheet.on(PopoverEvent.Closed, this.dropClosedSheet);
     sheet.show();
 
     return sheet;
+  }
+
+  private readonly dropClosedSheet = (): void => this.destroyNestedPopoverIfExists(false);
+
+  protected override destroyNestedPopoverIfExists(restoreFocus = true): void {
+    // Closing the sheet here would call back into this teardown.
+    this.nestedPopover?.off(PopoverEvent.Closed, this.dropClosedSheet);
+    super.destroyNestedPopoverIfExists(restoreFocus);
   }
 
   /**
@@ -415,7 +421,7 @@ export class PopoverInline extends PopoverDesktop {
        * Then close the nested popover. This path is a click on another tool,
        * so the trigger must not keep the focus cursor.
        */
-      super.destroyNestedPopoverIfExists(false);
+      this.destroyNestedPopoverIfExists(false);
     }
 
     super.handleItemClick(item);

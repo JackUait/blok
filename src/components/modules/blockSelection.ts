@@ -686,12 +686,12 @@ export class BlockSelection extends Module {
     // A linked block stands alone: its descendants are not part of the link.
     const copiedBlocks = this.withoutLinkedDescendants(allBlocks, links);
     const linkedData = this.serializeBlocksForClipboard(copiedBlocks, links, undefined, parts);
-    const cutToken = options.cut === true && (links.size > 0 || allBlocks.some((block) => isPagePointer(block.name, block.preservedData)))
-      ? rememberCut()
-      : null;
+    const hasStandIns = links.size > 0 || allBlocks.some((block) => isPagePointer(block.name, block.preservedData));
+    const cutToken = options.cut === true && hasStandIns ? rememberCut() : null;
     // Blok's own flavor carries linked blocks as themselves; paste decides
     // whether each one may stay a block or must become its link.
-    const savedData = this.serializeBlocksForClipboard(allBlocks, links, cutToken, parts);
+    // With no link and no page the two lists are the same.
+    const savedData = hasStandIns ? this.serializeBlocksForClipboard(allBlocks, links, cutToken, parts) : linkedData;
 
     /**
      * List blocks render as non-semantic `<div role="listitem">` with a marker

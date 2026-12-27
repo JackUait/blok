@@ -640,6 +640,22 @@ describe('BlockSelection', () => {
       expect(clipboardData.setData).toHaveBeenCalledWith('text/plain', '- [x] done task\n- [ ] open task');
     });
 
+    it('reads each block once when no block is copied as a link', async () => {
+      const { blockSelection, blocks, modules } = createBlockSelection();
+      const clipboardData = { setData: vi.fn() };
+
+      blocks.forEach((block, index) => {
+        Object.assign(block, { id: `block-${index}` });
+        block.selected = true;
+      });
+      await blockSelection.copySelectedBlocks({ preventDefault: vi.fn(), clipboardData } as unknown as ClipboardEvent);
+
+      const saved = clipboardData.setData.mock.calls.find(([format]) => format === 'application/x-blok')?.[1] as string;
+
+      expect((JSON.parse(saved) as Array<{ id: string }>).map(({ id }) => id)).toEqual(['block-0', 'block-1', 'block-2']);
+      expect(modules.BlockManager.getBlockDepth).toHaveBeenCalledTimes(blocks.length);
+    });
+
     it('bug1: default copy of a list writes SEMANTIC list HTML (not paragraphs) to text/html', async () => {
       const { blockSelection, blocks } = createBlockSelection();
       const clipboardData = { setData: vi.fn() };

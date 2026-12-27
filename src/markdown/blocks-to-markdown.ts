@@ -13,6 +13,7 @@
  * here — it would land in the editor bundle.
  */
 
+import { isMarkupFree } from '../components/utils/html-cleaner';
 import { parseUntrustedHtml } from '../components/utils/inert-html';
 import { ANNOTATION_ATTR, ANNOTATION_SUBTITLE_ATTR } from '../shared/annotation-mark';
 import { EQUATION_SOURCE_ATTR } from '../shared/equation-mark';
@@ -150,6 +151,10 @@ const domInlineBackend = (pages: MarkdownPageOptions): InlineBackend => ({
    * @param onLoss - receives every unwrapped inline construct
    */
   inlineToMarkdown(html: string, onLoss: LossReporter = (): void => {}, onFootnote?: FootnoteSink): string {
+    if (isMarkupFree(html ?? '')) {
+      return markdownTextEscaper(html ?? '')(html ?? '');
+    }
+
     const container = parseUntrustedHtml(html ?? '');
 
     return serializeChildren(container, onLoss, markdownTextEscaper(html ?? ''), pages, onFootnote);

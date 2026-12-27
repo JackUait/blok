@@ -93,7 +93,7 @@ describe('MutationHandler — one batch, many blocks', () => {
       const free = Array.from({ length: depth }).reduce<HTMLElement>((parent) => parent.appendChild(document.createElement('div')), tool);
       const moved = Array.from({ length: 50 }, () => free.appendChild(document.createElement('div')));
 
-      tool.dataset.blokMutationFree = 'true';
+      tool.setAttribute('data-blok-mutation-free', 'true');
       document.body.append(tool);
 
       const closest = Element.prototype.closest;

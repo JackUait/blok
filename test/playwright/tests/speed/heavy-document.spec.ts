@@ -52,6 +52,9 @@ const PER_BLOCK_ON_HELD_KEY = 4;
  */
 const MORE_BROWSER_WORK = 20;
 
+/** Code runs per block when the toolbar opens over all text: listing the blocks, and no more. */
+const TOOLBAR = 15;
+
 const TARGET = 'b11';
 
 const documentOf = (size: number): OutputBlockData[] => Array.from({ length: Math.ceil(size / 12) }, (_, group) => {
@@ -752,6 +755,13 @@ test.describe('a heavy document stays fast', () => {
       expect(long.ranges - short.ranges).toBeLessThan(MORE_BROWSER_WORK);
     });
   }
+
+  // The browser needs time of its own to paint such a selection, so the toolbar may not ask every block.
+  test('opening the toolbar over all text does almost nothing per block', async ({ browser }) => {
+    const perBlock: Growth = (short, long) => (total(long) - total(short)) / (LONG - SHORT);
+
+    expect(await lowestGrowth(browser, { name: 'selecting all text', before: inTarget, act: selectAllText }, perBlock, TOOLBAR)).toBeLessThan(TOOLBAR);
+  });
 
   for (const scenario of EACH_PART) {
     test(`no part of ${scenario.name} grows faster than the document`, async ({ browser }) => {

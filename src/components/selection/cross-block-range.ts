@@ -28,8 +28,12 @@ export interface CrossBlockSubRange {
 export interface CrossBlockTextSelection {
   /** The live spanning range (the one stored in the document Selection). */
   range: Range;
-  /** The selection split into one entry per editing host, in DOM order. */
-  subRanges: CrossBlockSubRange[];
+  /**
+   * The selection split into one entry per editing host, in DOM order. Made on
+   * first read by going through every block, so read it before you change the
+   * DOM under it, and not only to learn whether there is a selection.
+   */
+  readonly subRanges: CrossBlockSubRange[];
   /** Block holding the range's start. */
   startBlock: Block;
   /** Block holding the range's end. */
@@ -374,6 +378,19 @@ export const reportOffPageEdits = (nodes: Node[], untouched: ReadonlySet<Node> =
 };
 
 /**
+ * The editing hosts a range can reach, in document order, off-page ones too.
+ * Some may have no share of it: ask {@link shareOfHost}.
+ * @param range - the range
+ * @param root - subtree to search; defaults to the range's own common ancestor
+ */
+export const hostsOfRange = (range: Range, root?: Element): HTMLElement[] => {
+  const container = range.commonAncestorContainer;
+  const scope = root ?? (container.nodeType === Node.ELEMENT_NODE ? container as Element : container.parentElement);
+
+  return scope === null ? [] : withOffPageHosts(range, hostsOnPage(range, scope));
+};
+
+/**
  * Split a range into one sub-range per editing host it covers, each clamped to
  * that host.
  *
@@ -392,20 +409,8 @@ export const reportOffPageEdits = (nodes: Node[], untouched: ReadonlySet<Node> =
  * @param root - subtree to search for hosts; defaults to the range's own
  *   common ancestor, which is the smallest subtree that can contain them all
  */
-export const splitRangeByEditingHost = (range: Range, root?: Element): HostSubRange[] => {
-  const container = range.commonAncestorContainer;
-  const scope = root ?? (
-    container.nodeType === Node.ELEMENT_NODE
-      ? container as Element
-      : container.parentElement
-  );
-
-  if (scope === null || scope === undefined) {
-    return [];
-  }
-
-  return withOffPageHosts(range, hostsOnPage(range, scope)).flatMap((input) => shareOfHost(range, input) ?? []);
-};
+export const splitRangeByEditingHost = (range: Range, root?: Element): HostSubRange[] =>
+  hostsOfRange(range, root).flatMap((input) => shareOfHost(range, input) ?? []);
 
 /**
  * Read the document's current selection as a cross-block text selection, or
@@ -452,15 +457,24 @@ export const resolveCrossBlockTextSelection = (
     return null;
   }
 
-  const subRanges = collectCrossBlockSubRanges(range, root, blockOf);
+  const made: { subRanges?: CrossBlockSubRange[] } = {};
+  const readSubRanges = (): CrossBlockSubRange[] => {
+    made.subRanges ??= collectCrossBlockSubRanges(range, root, blockOf);
 
-  if (subRanges.length < 2) {
+    return made.subRanges;
+  };
+  // Asked on every selection change: two ends with text are the answer, without the blocks between.
+  const coversBothEnds = shareOfHost(range, startHost) !== null && shareOfHost(range, endHost) !== null;
+
+  if (!coversBothEnds && readSubRanges().length < 2) {
     return null;
   }
 
   return {
     range,
-    subRanges,
+    get subRanges(): CrossBlockSubRange[] {
+      return readSubRanges();
+    },
     startBlock,
     endBlock,
   };

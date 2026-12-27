@@ -112,6 +112,56 @@ describe('ConvertInlineTool', () => {
     expect(blocksAPI.getBlockByElement).toHaveBeenCalledWith(anchorNode);
   });
 
+  describe('the title over several blocks', () => {
+    const renderOver = async (names: string[], reached = names.length): Promise<{ title?: string; asked: number }> => {
+      const { tool, blocksAPI, toolsAPI } = createTool();
+      const hosts = names.map((name) => {
+        const host = document.createElement('div');
+
+        host.setAttribute('contenteditable', 'true');
+        host.textContent = name;
+        document.body.appendChild(host);
+
+        return host;
+      });
+      const blockOf = (node: Node): object => {
+        const at = hosts.findIndex((host) => host.contains(node));
+
+        return { id: String(at), name: names[at], getActiveToolboxEntry: () => Promise.resolve({ title: 'Current' }) };
+      };
+      const range = document.createRange();
+
+      range.setStart(hosts[0], 0);
+      range.setEnd(hosts[reached - 1], reached < names.length ? 0 : 1);
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+      blocksAPI.getBlockByElement.mockImplementation(blockOf);
+      toolsAPI.getBlockTools.mockReturnValue([]);
+      vi.spyOn(BlocksUtils, 'getConvertibleToolsForBlock').mockResolvedValue([
+        { name: 'header', toolbox: [{ title: 'Heading', icon: 'H' }] } as unknown as BlockToolAdapter,
+      ]);
+
+      const config = await tool.render() as { title?: string };
+
+      return { title: config.title, asked: blocksAPI.getBlockByElement.mock.calls.length };
+    };
+
+    it('says so when the types differ, and stops at the second type', async () => {
+      const { title, asked } = await renderOver(['quote', 'paragraph', ...Array.from({ length: 40 }, () => 'quote')]);
+
+      expect(title).toBe('popover.multipleTypes');
+      expect(asked).toBeLessThan(6);
+    });
+
+    it('names the type when all blocks have the same one', async () => {
+      expect((await renderOver(['quote', 'quote', 'quote'])).title).not.toBe('popover.multipleTypes');
+    });
+
+    it('does not count a block the selection only touches', async () => {
+      expect((await renderOver(['quote', 'quote', 'paragraph', 'quote'], 3)).title).not.toBe('popover.multipleTypes');
+    });
+  });
+
   it('returns empty config when no convertible tools found', async () => {
     const { tool, blocksAPI, toolsAPI } = createTool();
     const anchorNode = document.createElement('div');

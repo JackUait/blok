@@ -153,28 +153,24 @@ export const isRangeFormatted = (
   }
 
   const walker = createRangeTextWalker(range);
-  const textNodes: Text[] = [];
+  const found = { text: false };
 
+  // Stops at the first text without the format: the range can span the whole page.
   while (walker.nextNode()) {
-    const textNode = walker.currentNode as Text;
-    const value = textNode.textContent;
+    const value = walker.currentNode.textContent ?? '';
 
-    if (options.ignoreWhitespace && value.trim().length === 0) {
+    if ((options.ignoreWhitespace ? value.trim() : value) === '') {
       continue;
     }
 
-    if (value.length === 0) {
-      continue;
+    if (!hasFormattingAncestor(walker.currentNode, predicate)) {
+      return false;
     }
 
-    textNodes.push(textNode);
+    found.text = true;
   }
 
-  if (textNodes.length === 0) {
-    return findFormattingAncestor(start, predicate) !== null;
-  }
-
-  return textNodes.every((textNode) => hasFormattingAncestor(textNode, predicate));
+  return found.text || findFormattingAncestor(start, predicate) !== null;
 };
 
 /**

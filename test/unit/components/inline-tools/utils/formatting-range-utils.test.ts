@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createRangeTextWalker,
   findFormattingAncestor,
@@ -230,6 +230,19 @@ describe('formatting-range-utils', () => {
 
       expect(isRangeFormatted(range, isBold, { ignoreWhitespace: true })).toBe(true);
       expect(isRangeFormatted(range, isBold, { ignoreWhitespace: false })).toBe(false);
+    });
+
+    it('reads no text after the first one without the format', () => {
+      const container = document.createElement('div');
+      container.innerHTML = `<strong>bold</strong>${'<p>plain</p>'.repeat(50)}`;
+      document.body.appendChild(container);
+
+      const range = document.createRange();
+      range.selectNodeContents(container);
+      const asked = vi.spyOn(range, 'intersectsNode');
+
+      expect(isRangeFormatted(range, isBold)).toBe(false);
+      expect(asked.mock.calls.length).toBeLessThan(4);
     });
 
     it('returns true for empty range when start container is formatted', () => {

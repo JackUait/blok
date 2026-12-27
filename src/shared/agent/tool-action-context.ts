@@ -2,6 +2,7 @@ import { approvalKey, approvalNeeded, plainLine } from './approval';
 import { AgentFailure } from './errors';
 import { splitCommandName } from './names';
 import { buildPlannedBlock, checkAgentInsert, emitMove, emitPatch } from './plan-block';
+import { emitPatches } from './plan-many';
 import { PREPARE_PENDING } from './plan-state';
 import { removesWithChildren } from './placement-rules';
 import { cloneRecord } from './snapshot';
@@ -218,7 +219,7 @@ export const createActionContext = (state: PlanState, block: SnapBlock | undefin
     const found = state.draft.get(id);
 
     return found === undefined ? null : { id, type: found.type, data: found.data, parentId: found.parent, children: found.content };
-  }, (databaseId, templates) => state.draft.rowKeys(databaseId, templates));
+  }, (databaseId, templates) => state.draft.rowKeys(databaseId, templates), writes => emitPatches(state, writes));
 };
 
 export const planToolAction = (state: PlanState, name: string, args: Record<string, unknown>): unknown => {

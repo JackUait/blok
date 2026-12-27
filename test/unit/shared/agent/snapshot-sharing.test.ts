@@ -101,7 +101,7 @@ describe('sharing between snapshots', () => {
       expect(new Set(draft.ids())).toEqual(new Set(again.ids()));
       const unlike = draft.ids().filter(other => draft.get(other) !== at.current.get(other));
 
-      expect(draft.idsUnlike(at.current, () => true)).toEqual(unlike);
+      expect(draft.idsUnlike(at.current)).toEqual(unlike);
       if (step % 60 === 0) {
         kept.push({ snapshot: at.current, text: at.current.outputText() });
       }
@@ -128,7 +128,7 @@ describe('sharing between snapshots', () => {
 
     expect(draft.readingOrder(null)).toHaveLength(count + 2);
     expect(draft.outputText()).toHaveLength(JSON.stringify(draft.toOutput()).length);
-    expect(draft.idsUnlike(snapshot, () => true)).toEqual(['top', 'n', 'n1']);
+    expect(draft.idsUnlike(snapshot)).toEqual(['top', 'n', 'n1']);
   });
 
   it('a clone and a write copy no more in a longer document', () => {

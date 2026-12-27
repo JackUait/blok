@@ -49,15 +49,15 @@ export class BlockOrder {
     return this.flat;
   }
 
-  /** `make` for each run in order, asked again only for a run with a written block. */
-  public each<Name extends keyof Kept>(name: Name, make: (ids: readonly string[]) => NonNullable<Kept[Name]>): Array<NonNullable<Kept[Name]>> {
+  /** `make` for each run in order, which may fill in the run's other values, asked again only for a run with a written block. */
+  public each<Name extends keyof Kept>(name: Name, make: (ids: readonly string[], kept: Kept) => NonNullable<Kept[Name]>): Array<NonNullable<Kept[Name]>> {
     return this.runs.map(({ ids, kept }) => {
       const known = kept[name];
 
       if (known !== undefined && known !== null) {
         return known;
       }
-      const made = make(ids);
+      const made = make(ids, kept);
 
       Object.assign(kept, { [name]: made });
 

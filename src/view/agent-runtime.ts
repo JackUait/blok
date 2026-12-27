@@ -187,6 +187,11 @@ export const createHeadlessPorts = (input: {
       return Object.fromEntries(Object.entries(cleaned).map(([key, value]): [string, unknown] =>
         [key, rich.includes(key) && typeof value === 'string' ? htmlToSegmentsNode(value) : value]));
     },
+    keepsText: (type, field) => {
+      const rules = input.sanitizeFor(type) ?? NO_RULES;
+
+      return Object.hasOwn(rules, field) && rules[field] === 'plaintext';
+    },
     markdownToBlocks: async (md) => {
       const { blocks, warnings } = await markdownToBlocksWithReport(md);
 

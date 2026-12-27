@@ -146,6 +146,9 @@ const urlCellsOf = (type: string | undefined, parent: StoredBlock | undefined): 
   return cells;
 };
 
+/** Whether a row under this database has cells that hold a bare URL. */
+export const hasUrlCells = (type: string | undefined, parent: StoredBlock | undefined): boolean => urlCellsOf(type, parent).length > 0;
+
 /** Rich text as the block renders it: text escaped, embeds and marks as markup. */
 const richUrls = (value: unknown, media: MediaPort): string[] =>
   isRichText(value) ? media.urlsInHtml(segmentsToHtml(value)) : htmlUrls(value, undefined, media);

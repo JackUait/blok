@@ -2,7 +2,7 @@ import { isRichText, readEmbed } from '../rich-text/guards';
 import { lockedAmong } from './approval';
 import { annotationMessage, annotationOf } from './document-view';
 import { failure, warning } from './errors';
-import { applyEdits } from './json-applier';
+import { applyEdits, shareValue } from './json-applier';
 import { RICH_TEXT_MARKS } from '../tool-descriptions/rich-text';
 import { looksLikeMarkdown } from './markdown-lookalike';
 import { BLOCK_COLOR_FIELDS, defaultLinkResolver, dropLinkOnPageMention, looseMarkInput, normalizeAgentMarks, snapBlockColor } from './mark-input';
@@ -65,6 +65,8 @@ export class PlanState {
   public index = 0;
   public readonly edits: Edit[] = [];
   public readonly editCommand: number[] = [];
+  /** The edits of emitPlain. */
+  public readonly plain = new Set<Edit>();
   public readonly results: unknown[] = [];
   public readonly refs: Record<string, string> = {};
   public readonly changed: ChangedSet = { created: [], updated: [], moved: [], removed: [] };
@@ -306,6 +308,19 @@ export class PlanState {
     const siblings = this.draft.childrenOf(resolved);
 
     return { parentId: resolved, afterId: position === 'start' ? null : siblings[siblings.length - 1] ?? null };
+  }
+
+  /**
+   * emit for a patch whose values nothing writes into later, so the plan and the draft share them.
+   * It has no URL but in the cells of a `url` property, and no field that needs more than its schema check.
+   */
+  public emitPlain(edit: Extract<Edit, { op: 'setData' }>): void {
+    this.edits.push(edit);
+    this.editCommand.push(this.index);
+    this.plain.add(edit);
+    this.changed.updated.push(edit.id);
+    this.touched.add(edit.id);
+    applyEdits(this.draft, [edit], this.stamp, shareValue);
   }
 
   public emit(...edits: Edit[]): void {

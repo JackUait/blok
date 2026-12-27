@@ -16,12 +16,27 @@ type SortedRows = (databaseId: string, templates: boolean) => readonly RowKey[];
 
 const peeks = new WeakMap<ToolActionContext, Peek>();
 const sorted = new WeakMap<ToolActionContext, SortedRows>();
+const writers = new WeakMap<ToolActionContext, (writes: readonly Write[]) => void>();
 
-export const allowPeek = (ctx: ToolActionContext, read: Peek, rows: SortedRows): ToolActionContext => {
+export const allowPeek = (ctx: ToolActionContext, read: Peek, rows: SortedRows, write: (writes: readonly Write[]) => void): ToolActionContext => {
   peeks.set(ctx, read);
   sorted.set(ctx, rows);
+  writers.set(ctx, write);
 
   return ctx;
+};
+
+interface Write { readonly id: string; readonly patch: Record<string, unknown> }
+
+/** `ctx.update` for many blocks, in order. The values are given away: do not write into them later. */
+export const updateMany = (ctx: ToolActionContext, writes: readonly Write[]): void => {
+  const write = writers.get(ctx);
+
+  if (write === undefined) {
+    writes.forEach(({ id, patch }) => ctx.update(id, patch));
+  } else {
+    write(writes);
+  }
 };
 
 /** `ctx.read` without its deep copy, for walks over many blocks. The block is the document's own: never write to it. */

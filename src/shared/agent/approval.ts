@@ -208,10 +208,10 @@ const isLocked = (block: { data: Readonly<Record<string, unknown>> } | undefined
 export const lockedDatabases = (snapshot: DocSnapshot): string[] => snapshot.ids().filter(id => isLocked(snapshot.get(id)));
 
 /** Databases locked in `from` that are still there, unlocked, in `to`: going from one to the other unlocks them. */
-export const unlockedBetween = (from: DocSnapshot, to: DocSnapshot): string[] => from.idsUnlike(to, isLocked).filter((id) => {
+export const unlockedBetween = (from: DocSnapshot, to: DocSnapshot): string[] => from.idsUnlike(to, { field: 'schema' }).filter((id) => {
   const after = to.get(id);
 
-  return after !== undefined && !isLocked(after);
+  return after !== undefined && !isLocked(after) && isLocked(from.get(id));
 });
 
 /**
@@ -427,7 +427,7 @@ const snapshotSource = (snapshot: DocSnapshot): DatabaseSource => id => snapshot
 
 /** Going from one document to the other changes these views' sharing. */
 export const sharedBetween = (from: DocSnapshot, to: DocSnapshot): ShareStep[] =>
-  shareSteps(to.idsUnlike(from, block => block.type === 'database'), snapshotSource(from), snapshotSource(to));
+  shareSteps(to.idsUnlike(from, { type: 'database' }), snapshotSource(from), snapshotSource(to));
 
 /** Restoring `target` over `now` changes these views' sharing. */
 export const restoreShares = (now: DocSnapshot, target: OutputData, scope: RestoreScope = {}): ShareStep[] => {

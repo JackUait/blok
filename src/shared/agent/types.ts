@@ -67,6 +67,8 @@ export interface AgentPorts {
    * held-values), and a held row that was clean before is given back as it is.
    */
   sanitizeBlockData(type: string, data: Record<string, unknown>, held?: boolean): Record<string, unknown>;
+  /** Whether sanitizeBlockData gives every string in this field back as it is. Absent: it may not. */
+  keepsText?(type: string, field: string): boolean;
   markdownToBlocks(md: string): Promise<{ blocks: OutputBlockData[]; warnings: AgentWarning[] }>;
   blocksToMarkdown(doc: OutputData): { markdown: string; warnings: AgentWarning[] };
   /** The blocks a person's paste of `html` gives. Only the editor has it: it runs the paste pipeline. */

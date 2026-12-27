@@ -785,7 +785,7 @@ describe('a host that sorts keys', () => {
     useHostSortKeys(() => undefined);
   });
 
-  it('gets the text of each block once, and the revision stays the same', () => {
+  it('gets the blocks of a new document in one text, and the revision stays the same', () => {
     const { input } = isolationFixture();
     const wanted = contentRevision(DocSnapshot.fromOutput(input).toOutput());
     const sortKeys = vi.fn((text: string) => canonicalJson(JSON.parse(text)));
@@ -795,8 +795,7 @@ describe('a host that sorts keys', () => {
 
     expect(snapshot.revision()).toBe(wanted);
     expect(snapshot.revision()).toBe(wanted);
-    expect(sortKeys).toHaveBeenCalledTimes(input.blocks.length);
-    expect(sortKeys.mock.calls.map(([text]) => JSON.parse(text) as unknown)).toEqual(snapshot.toOutput().blocks);
+    expect(sortKeys.mock.calls.map(([text]) => JSON.parse(text) as unknown)).toEqual([snapshot.toOutput().blocks]);
   });
 
   it('may answer nothing, and the bundle sorts the keys itself', () => {
@@ -814,7 +813,7 @@ describe('a host that counts levels', () => {
     useHostNesting(() => undefined);
   });
 
-  it('gets the text of each block once, and the nesting is its answer', () => {
+  it('gets the blocks of a new document in one text, and the nesting is its answer', () => {
     const { input } = isolationFixture();
     const wanted = DocSnapshot.fromOutput(input).nesting();
     const levels = vi.fn((text: string) => depthOf(JSON.parse(text)));
@@ -824,7 +823,7 @@ describe('a host that counts levels', () => {
 
     expect(snapshot.nesting()).toBe(wanted);
     expect(snapshot.nesting()).toBe(wanted);
-    expect(levels).toHaveBeenCalledTimes(input.blocks.length);
+    expect(levels.mock.calls).toHaveLength(1);
   });
 });
 

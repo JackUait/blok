@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"runtime"
+	"slices"
 	"sync"
 	"time"
 
@@ -174,7 +175,10 @@ type Pool struct {
 	mu   sync.Mutex
 	// idle is a stack: an engine keeps what the bundle built for its last
 	// call, so the one used last serves the next call fastest.
-	idle    []*Runtime
+	idle []*Runtime
+	// holders has the engine of each document in known, oldest first.
+	holders map[string]*Runtime
+	known   []string
 	timeout time.Duration
 	budget  int64
 	load    func() (*Runtime, error)
@@ -230,7 +234,7 @@ func newPool(program *goja.Program, size int, timeout time.Duration, budget int6
 	if budget == 0 {
 		budget = DefaultMemoryBudget
 	}
-	p := &Pool{free: make(chan struct{}, size), timeout: timeout, budget: budget}
+	p := &Pool{free: make(chan struct{}, size), holders: map[string]*Runtime{}, timeout: timeout, budget: budget}
 	p.load = func() (*Runtime, error) { return loadGuarded(program, p.timeout, p.budget) }
 	for range size {
 		engine, err := p.load()
@@ -260,10 +264,11 @@ func (p *Pool) take(ctx context.Context) (*Runtime, error) {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	last := len(p.idle) - 1
-	engine := p.idle[last]
-	p.idle[last] = nil
-	p.idle = p.idle[:last]
+	documents := documentsOf(ctx)
+	at := p.choose(documents)
+	engine := p.idle[at]
+	p.idle = slices.Delete(p.idle, at, at+1)
+	p.remember(documents, engine)
 	return engine, nil
 }
 
@@ -326,6 +331,7 @@ func (p *Pool) Invoke(ctx context.Context, op, input string, timeout *time.Durat
 		// A slot that is not refilled is lost for good, so a failed rebuild
 		// puts the spent engine back.
 		if fresh, loadErr := p.load(); loadErr == nil {
+			p.forget(engine)
 			engine = fresh
 		}
 	}

@@ -122,6 +122,7 @@ func (b bundle) call(ctx context.Context, op string, input any, out any) (json.R
 		wire["documentFrom"], wire["documentChange"] = from, change
 		named = true
 	}
+	ctx = jsruntime.OnDocuments(ctx, documentNames(wire)...)
 	if named {
 		answer, err := b.invoke(ctx, op, wire, nil)
 		if err != nil {
@@ -143,6 +144,17 @@ func (b bundle) call(ctx context.Context, op string, input any, out any) (json.R
 		held.wasSent()
 	}
 	return answer, err
+}
+
+// documentNames are the kept documents a call works from, then the one it leaves.
+func documentNames(wire map[string]any) []string {
+	var names []string
+	for _, member := range []string{"documentKey", "documentFrom", "nextDocumentKey"} {
+		if name, ok := wire[member].(string); ok {
+			names = append(names, name)
+		}
+	}
+	return names
 }
 
 // changeForEngine is what another person changed since base, and base's key.
@@ -191,7 +203,7 @@ func (b bundle) prepare(stopped, gone <-chan struct{}, held *heldDocument, flags
 		defer done()
 		defer close(ready)
 		input := map[string]any{"mcp": flags, "documentKey": held.key, "document": held.document}
-		if _, err := b.invoke(ctx, "agentKeepDocument", input, nil); err == nil {
+		if _, err := b.invoke(jsruntime.OnDocuments(ctx, held.key), "agentKeepDocument", input, nil); err == nil {
 			held.sent.Store(true)
 		}
 	}()

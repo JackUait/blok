@@ -29,7 +29,7 @@ vi.mock('../../../../src/components/utils/popover', async (importOriginal) => {
 
   return {
     ...actual,
-    PopoverDesktop: MockPopoverDesktop,
+    popoverOrSheet: (params: unknown) => new MockPopoverDesktop(params),
   };
 });
 

@@ -4,7 +4,7 @@ import { selectWord } from '../menu-geometry/helpers';
 import { database, mount, settleMenu, view } from './database-menus';
 
 /** Menus, panels and pickers that open as a sheet in a window as narrow as a phone. */
-const sheet = (id: string, source: string[], open: (page: Page) => Promise<void>): { id: string; group: string; source: string[]; open: (page: Page) => Promise<Locator> } => ({
+const sheet = (id: string, { source }: { source: string[] }, open: (page: Page) => Promise<void>): { id: string; group: string; source: string[]; open: (page: Page) => Promise<Locator> } => ({
   id: `phone-${id}`,
   group: 'Dialogs',
   source,
@@ -30,39 +30,39 @@ const tool = async (page: Page, name: string): Promise<void> => {
 };
 
 export const surfaces = [
-  sheet('database-settings', ['src/tools/database/database-panel.ts'], async (page) => {
+  sheet('database-settings', { source: ['src/tools/database/database-panel.ts'] }, async (page) => {
     await table(page);
     await page.getByTestId('database-toolbar-settings').click();
   }),
-  sheet('database-options', ['src/tools/database/cells/select-editor.ts'], async (page) => {
+  sheet('database-options', { source: ['src/tools/database/cells/select-editor.ts'] }, async (page) => {
     await table(page);
     await cell(page, 'p-stage').click();
   }),
-  sheet('database-date', ['src/tools/database/cells/date-editor.ts'], async (page) => {
+  sheet('database-date', { source: ['src/tools/database/cells/date-editor.ts'] }, async (page) => {
     await table(page);
     await cell(page, 'p-due').click();
   }),
-  sheet('database-column', ['src/tools/database/database-menu-sheet.ts', 'src/tools/database/database-property-menu.ts'], async (page) => {
+  sheet('database-column', { source: ['src/tools/database/database-menu-sheet.ts', 'src/tools/database/database-property-menu.ts'] }, async (page) => {
     await table(page);
     await page.locator('[data-blok-database-table-column-name]').nth(1).click();
   }),
-  sheet('database-views', ['src/components/utils/overflow-list.ts'], async (page) => {
+  sheet('database-views', { source: ['src/components/utils/overflow-list.ts'] }, async (page) => {
     await table(page);
     await page.locator('[data-blok-database-tab-compact]').click();
   }),
-  sheet('emoji', ['src/tools/callout/emoji-picker/index.ts'], async (page) => {
+  sheet('emoji', { source: ['src/tools/callout/emoji-picker/index.ts'] }, async (page) => {
     await mount(page, [{ id: 'note', type: 'callout', data: { emoji: '\u{1F4A1}' }, content: ['line'] }, { id: 'line', type: 'paragraph', parent: 'note', data: { text: 'A note' } }]);
     await page.getByTestId('callout-emoji-btn').click();
     await page.locator('[data-blok-emoji-picker] [data-emoji-native]').first().waitFor();
   }),
-  sheet('code-languages', ['src/tools/code/index.ts'], async (page) => {
+  sheet('code-languages', { source: ['src/tools/code/index.ts'] }, async (page) => {
     await mount(page, [{ id: 'code', type: 'code', data: { code: 'let a = 1', language: 'plain text' } }]);
     await page.getByTestId('code-language-btn').click();
   }),
-  sheet('turn-into', ['src/components/utils/popover/popover-inline.ts'], (page) => tool(page, 'convert-to')),
-  sheet('link', ['src/components/inline-tools/inline-tool-link.ts'], async (page) => {
+  sheet('turn-into', { source: ['src/components/utils/popover/popover-inline.ts'] }, (page) => tool(page, 'convert-to')),
+  sheet('link', { source: ['src/components/inline-tools/inline-tool-link.ts'] }, async (page) => {
     await tool(page, 'link');
     await page.getByTestId('inline-tool-input').fill('beans.test');
   }),
-  sheet('colors', ['src/components/shared/color-picker.ts'], (page) => tool(page, 'marker')),
+  sheet('colors', { source: ['src/components/shared/color-picker.ts'] }, (page) => tool(page, 'marker')),
 ];

@@ -49,6 +49,7 @@ import { isInAnnotation } from './blockManager/new-block-placement';
 import { rangeCutter, sliceHtmlByText, type BlockCut } from '../utils/range-cut';
 import { isInsideKeyboardOwner } from './blockEvents/utils/keyboard';
 import { isModKey } from '../utils/mod-key';
+import { smallest } from '../../shared/large-arrays';
 
 /**
  * A run of consecutive selected blocks for clipboard serialization: either a
@@ -156,7 +157,7 @@ const rebaseToSelection = (entries: ClipboardEntry[]): ClipboardEntry[] => {
   }
 
   const baseOf = new Map(runs.flatMap((run) => {
-    const base = Math.min(...run.map((entry) => depthOf(entry) ?? 0));
+    const base = smallest(run.map((entry) => depthOf(entry) ?? 0));
 
     return run.map((entry) => [entry, base] as const);
   }));

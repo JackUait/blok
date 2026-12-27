@@ -59,6 +59,7 @@ import { blocksForPage, pageDropHost, pageMoveEffects, pageVerdict, type PageDro
 import type { OutputBlockData, OutputData } from '../../../../types';
 import { movedDatabases } from '../../../tools/page/database-page-move';
 import { logLabeled } from '../../utils/logger';
+import { largest, smallest } from '../../../shared/large-arrays';
 
 interface BoundHandlers {
   onMouseMove: (e: MouseEvent) => void;
@@ -1682,10 +1683,10 @@ export class DragController extends Module {
       return;
     }
 
-    const reach = Math.max(0, -Math.min(...lines.map(line => line.start)));
+    const reach = Math.max(0, -smallest(lines.map(line => line.start)));
     // A shallower line can end past the holder's inline end (a toggle child's
     // holder stops where the child's box does).
-    const endReach = Math.max(0, ...lines.map(({ up }) => up * NEST_END_STEP - end));
+    const endReach = Math.max(0, largest(lines.map(({ up }) => up * NEST_END_STEP - end)));
     const width = holderRect.width + reach;
     // The ::after is `tail` px taller: the nested lines on its top, the root line under them.
     const tail = this.topLevelTail(block, edge, depth);

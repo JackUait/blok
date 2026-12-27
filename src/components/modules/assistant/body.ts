@@ -1101,7 +1101,15 @@ export class AssistantBody extends Module {
       return null;
     }
 
-    const edge = (index: number, step: number): number => (isCreated(index + step) ? edge(index + step, step) : index);
+    const edge = (index: number, step: number): number => {
+      const cursor = { index };
+
+      while (isCreated(cursor.index + step)) {
+        cursor.index += step;
+      }
+
+      return cursor.index;
+    };
     const first = manager.getBlockById(siblings[edge(from, -1)] ?? '');
     const last = manager.getBlockById(siblings[edge(from, 1)] ?? '');
 

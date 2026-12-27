@@ -1801,19 +1801,15 @@ export class UndoHistory {
    * block's place): undo removes them again, so they cannot be an anchor.
    */
   private idLeftOf(item: Y.Item, stackItem: StackItem): string | null {
-    const { left } = item;
+    const isSkipped = (left: Y.Item): boolean => Y.isDeleted(stackItem.insertions, left.id)
+      || (left.deleted && !Y.isDeleted(stackItem.deletions, left.id));
+    const cursor = { left: item.left };
 
-    if (left === null) {
-      return null;
+    while (cursor.left !== null && isSkipped(cursor.left)) {
+      cursor.left = cursor.left.left;
     }
 
-    const insertedHere = Y.isDeleted(stackItem.insertions, left.id);
-
-    if (insertedHere || (left.deleted && !Y.isDeleted(stackItem.deletions, left.id))) {
-      return this.idLeftOf(left, stackItem);
-    }
-
-    const last: unknown = left.content.getContent().at(-1);
+    const last: unknown = cursor.left?.content.getContent().at(-1);
 
     return typeof last === 'string' ? last : null;
   }
@@ -4115,13 +4111,16 @@ export class UndoHistory {
     // yjs gives up on a map key another client wrote after this item, unless
     // that write is one undo/redo would remove anyway.
     const keyIsFree = (item: Y.Item): boolean => {
-      const right = item.right;
+      const cursor = { right: item.right };
 
-      if (right === null || right.redone !== null) {
-        return true;
+      while (cursor.right !== null && cursor.right.redone === null) {
+        if (!Y.isDeleted(stackItem.insertions, cursor.right.id) && !deletedByStacks(cursor.right.id)) {
+          return false;
+        }
+        cursor.right = cursor.right.right;
       }
 
-      return (Y.isDeleted(stackItem.insertions, right.id) || deletedByStacks(right.id)) && keyIsFree(right);
+      return true;
     };
     const born = this.blocksBornInPoppedEntry;
     const replaced = this.blocksReplacedInPoppedEntry;
@@ -5019,12 +5018,12 @@ export class UndoHistory {
 
     walker.currentNode = node;
 
-    const nextText = (): Node | null => {
-      const candidate = walker.nextNode();
+    const cursor = { next: walker.nextNode() };
 
-      return candidate === null || (candidate instanceof Text && candidate.length > 0) ? candidate : nextText();
-    };
-    const next = nextText();
+    while (cursor.next !== null && !(cursor.next instanceof Text && cursor.next.length > 0)) {
+      cursor.next = walker.nextNode();
+    }
+    const { next } = cursor;
 
     if (next !== null) {
       range.setStart(next, 0);

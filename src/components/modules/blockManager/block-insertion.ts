@@ -693,11 +693,13 @@ export class BlockInsertion {
     const { blocks } = this.repository;
     const isInDoc = (id: string): boolean => this.dependencies.YjsManager.getBlockById(id) !== undefined;
     const rootBefore = (end: number): string | null => {
-      const candidate = nearestChildBefore(blocks, null, end);
+      const cursor = { candidate: nearestChildBefore(blocks, null, end) };
 
-      return candidate === undefined || isInDoc(candidate.id)
-        ? candidate?.id ?? null
-        : rootBefore(this.repository.getBlockIndex(candidate));
+      while (cursor.candidate !== undefined && !isInDoc(cursor.candidate.id)) {
+        cursor.candidate = nearestChildBefore(blocks, null, this.repository.getBlockIndex(cursor.candidate));
+      }
+
+      return cursor.candidate?.id ?? null;
     };
     const position = parent?.contentIds.indexOf(block.id) ?? -1;
     const before = position === -1 ? parent?.contentIds : parent?.contentIds.slice(0, position);

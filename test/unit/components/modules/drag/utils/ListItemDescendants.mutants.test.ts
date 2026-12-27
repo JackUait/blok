@@ -102,3 +102,12 @@ describe('ListItemDescendants.getDescendants', () => {
     expect(makeDescendants([parent]).getDescendants(parent)).toStrictEqual([]);
   });
 });
+
+describe('ListItemDescendants - a long list', () => {
+  it('finds more descendants than nested calls fit', () => {
+    const root = makeBlock('0');
+    const children = Array.from({ length: 30_000 }, () => makeBlock('1'));
+
+    expect(makeDescendants([root, ...children, makeBlock('0')]).getDescendants(root)).toHaveLength(30_000);
+  });
+});

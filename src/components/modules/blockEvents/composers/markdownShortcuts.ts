@@ -40,23 +40,14 @@ const getTextBeforeCaret = (container: HTMLElement, node: Node, offset: number):
 const resolveTextOffset = (container: HTMLElement, targetOffset: number): { node: Text; offset: number } | null => {
   const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
 
-  const walk = (consumed: number): { node: Text; offset: number } | null => {
-    const node = walker.nextNode() as Text | null;
+  const cursor = { node: walker.nextNode() as Text | null, consumed: 0 };
 
-    if (node === null) {
-      return null;
-    }
+  while (cursor.node !== null && cursor.consumed + cursor.node.length < targetOffset) {
+    cursor.consumed += cursor.node.length;
+    cursor.node = walker.nextNode();
+  }
 
-    const length = node.textContent?.length ?? 0;
-
-    if (consumed + length >= targetOffset) {
-      return { node, offset: targetOffset - consumed };
-    }
-
-    return walk(consumed + length);
-  };
-
-  return walk(0);
+  return cursor.node === null ? null : { node: cursor.node, offset: targetOffset - cursor.consumed };
 };
 
 /**

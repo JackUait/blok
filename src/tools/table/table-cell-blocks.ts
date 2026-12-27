@@ -676,17 +676,17 @@ export class TableCellBlocks {
    * @param cell - a cell of this grid
    */
   private lastBlockBefore(cell: Element): string | undefined {
-    const previous = this.previousCell(cell);
+    const lastIn = (previous: Element): string | undefined => Array.from(previous.querySelector(`[${CELL_BLOCKS_ATTR}]`)?.children ?? [])
+      .map(child => child.getAttribute('data-blok-id'))
+      .filter(id => id !== null)
+      .at(-1);
+    const cursor = { cell: this.previousCell(cell) };
 
-    if (previous === null) {
-      return undefined;
+    while (cursor.cell !== null && lastIn(cursor.cell) === undefined) {
+      cursor.cell = this.previousCell(cursor.cell);
     }
 
-    const ids = Array.from(previous.querySelector(`[${CELL_BLOCKS_ATTR}]`)?.children ?? [])
-      .map(child => child.getAttribute('data-blok-id'))
-      .filter(id => id !== null);
-
-    return ids.at(-1) ?? this.lastBlockBefore(previous);
+    return cursor.cell === null ? undefined : lastIn(cursor.cell);
   }
 
   /**

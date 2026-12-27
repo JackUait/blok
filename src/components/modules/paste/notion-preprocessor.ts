@@ -68,18 +68,21 @@ const isCloseLine = (el: Element): boolean => el.tagName === 'P' && (el.textCont
 
 /** The `</aside>` line that closes `open`, counting callouts nested in it. */
 function closingLine(open: Element): Element | null {
-  const find = (el: Element | null, depth: number): Element | null => {
-    if (el === null) {
-      return null;
-    }
-    if (isCloseLine(el)) {
-      return depth === 0 ? el : find(el.nextElementSibling, depth - 1);
-    }
+  const walk = { at: open.nextElementSibling, depth: 0 };
 
-    return find(el.nextElementSibling, isOpenLine(el) ? depth + 1 : depth);
-  };
+  while (walk.at !== null) {
+    if (isCloseLine(walk.at) && walk.depth === 0) {
+      return walk.at;
+    }
+    if (isCloseLine(walk.at)) {
+      walk.depth--;
+    } else if (isOpenLine(walk.at)) {
+      walk.depth++;
+    }
+    walk.at = walk.at.nextElementSibling;
+  }
 
-  return find(open.nextElementSibling, 0);
+  return null;
 }
 
 /**

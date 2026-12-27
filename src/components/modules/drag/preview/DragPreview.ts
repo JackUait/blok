@@ -8,6 +8,7 @@ import { Dom as $ } from '../../../dom';
 import { twMerge } from '../../../utils/tw';
 import { DRAG_CONFIG, PREVIEW_STYLES } from '../utils/drag.constants';
 import { tableGridRect } from '../utils/tableGrid';
+import { largest } from '../../../../shared/large-arrays';
 
 /** The selection plate and flash draw from these marks (main.css); a copy keeps them, so the ghost would show a plate. */
 const PLATE_MARKS = ['data-blok-plate', 'data-blok-plate-cover', 'data-blok-flash'];
@@ -170,9 +171,9 @@ export class DragPreview {
     const positions = blockInfo.map(info => info.top - firstTop);
 
     // Calculate total dimensions
-    const maxWidth = Math.max(...blockInfo.map(info => info.width), 0);
+    const maxWidth = Math.max(largest(blockInfo.map(info => info.width)), 0);
     const totalHeight = measured.length > 0
-      ? Math.max(...measured.map(info => info.bottom)) - firstTop
+      ? largest(measured.map(info => info.bottom)) - firstTop
       : 0;
 
     // Create stacked blocks

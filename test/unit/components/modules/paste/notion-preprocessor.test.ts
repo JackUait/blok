@@ -64,6 +64,12 @@ describe('preprocessNotionHtml', () => {
       return host;
     };
 
+    it('finds the end of a callout with more lines than nested calls fit', () => {
+      const html = fallback(`<p>&lt;aside&gt;<br>💡 First</p>${'<p>x</p>'.repeat(15_000)}<p>&lt;/aside&gt;</p>`);
+
+      expect(parse(preprocessNotionHtml(html)).querySelector('aside')?.children).toHaveLength(15_001);
+    });
+
     it('turns the escaped aside run into an aside with the icon and its lines as paragraphs', () => {
       const html = fallback('<p>&lt;aside&gt;<br>\n💡 Callout <strong>box</strong></p>\n<p><a href="https://x.test/p">Leaf</a></p>\n<p>&lt;/aside&gt;</p>');
       const aside = parse(preprocessNotionHtml(html)).querySelector('aside');

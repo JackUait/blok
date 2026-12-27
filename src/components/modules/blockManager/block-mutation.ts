@@ -2242,13 +2242,14 @@ export class BlockMutation {
    * @param parentId - the siblings' parent
    */
   private nextVisibleSiblingIndex(index: number, parentId: string | null): number {
-    const block = this.repository.getBlockByIndex(index);
+    const cursor = { index };
+    const isThread = (block: Block | undefined): boolean => block !== undefined && block.parentId === parentId && block.isAnnotation;
 
-    if (block === undefined || block.parentId !== parentId || !block.isAnnotation) {
-      return index;
+    while (isThread(this.repository.getBlockByIndex(cursor.index))) {
+      cursor.index = this.subtreeEndIndex(cursor.index) + 1;
     }
 
-    return this.nextVisibleSiblingIndex(this.subtreeEndIndex(index) + 1, parentId);
+    return cursor.index;
   }
 
   /**

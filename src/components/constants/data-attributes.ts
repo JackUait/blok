@@ -400,6 +400,8 @@ export const DATA_ATTR = {
   popoverItemHtml: 'data-blok-popover-item-html',
   /** The shared color picker; the card that holds it grows to fit it */
   colorPicker: 'data-blok-color-picker',
+  /** The rows or tiles of one group of a color picker */
+  colorRows: 'data-blok-color-rows',
   /** Item has child menu */
   hasChildren: 'data-blok-has-children',
   /** Item name identifier */

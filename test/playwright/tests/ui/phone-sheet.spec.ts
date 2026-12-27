@@ -191,3 +191,23 @@ test('the sheet slides in from under the window and out again, and not with redu
   await expect(sheet).toBeVisible();
   expect(await running()).toEqual([]);
 });
+
+test('colors are one column of rows of 45 with a tick at the current one', async ({ page }) => {
+  const sheet = await openMenu(page);
+
+  await sheet.locator('[data-blok-item-name="block-color"]').tap();
+  const text = sheet.getByTestId('block-color-swatch-textColor-default');
+  const fill = sheet.getByTestId('block-color-swatch-backgroundColor-default');
+
+  await expect(text).toBeVisible();
+  await still(sheet);
+  expect(await box(text)).toMatchObject({ x: 16, width: 358, height: 45 });
+  expect(await box(fill)).toMatchObject({ x: 16, width: 358, height: 45 });
+  await expect(text.getByTestId('block-color-name')).toHaveCSS('font-size', '17px');
+  expect((await box(text.getByTestId('block-color-name'))).x).toBeCloseTo(62, 0);
+  await expect(text).toHaveCSS('border-start-start-radius', '10px');
+  await expect(text.getByTestId('block-color-check')).toBeVisible();
+
+  await sheet.getByTestId('block-color-swatch-textColor-red').tap();
+  await expect(page.locator('[data-blok-id="a"] [contenteditable="true"]')).not.toHaveCSS('color', await page.evaluate(() => getComputedStyle(document.body).color));
+});

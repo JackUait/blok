@@ -159,6 +159,56 @@
   }
 }
 
+/* The colors: a card of text colors and a card of backgrounds. */
+[data-blok-popover-sheet] [data-blok-color-picker='list'] {
+  width: 100%;
+  gap: var(--blok-phone-sheet-edge);
+
+  [data-blok-color-rows] {
+    gap: 0;
+  }
+
+  [data-blok-menu-label] {
+    padding-inline: var(--blok-phone-sheet-pad);
+  }
+
+  button {
+    position: relative;
+    height: var(--blok-phone-sheet-row);
+    gap: var(--blok-phone-sheet-pad);
+    padding: 0 var(--blok-phone-sheet-pad);
+    border-radius: 0;
+    background-color: var(--blok-popover-fill);
+
+    > [data-blok-testid$='-name'] {
+      font-size: var(--blok-phone-sheet-text);
+    }
+
+    &:active {
+      background-image: linear-gradient(var(--blok-fill-row-hover-overlay), var(--blok-fill-row-hover-overlay));
+    }
+
+    &:first-child {
+      border-start-start-radius: var(--blok-radius-block);
+      border-start-end-radius: var(--blok-radius-block);
+    }
+
+    &:last-child {
+      border-end-start-radius: var(--blok-radius-block);
+      border-end-end-radius: var(--blok-radius-block);
+    }
+
+    &:not(:first-child)::before {
+      content: '';
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline: calc(2 * var(--blok-phone-sheet-pad) + var(--blok-menu-icon-box)) 0;
+      height: 1px;
+      background-color: var(--blok-line);
+    }
+  }
+}
+
 /* The insert menu: each block is a tile of its own, and all else keeps the full width. */
 [data-blok-popover-sheet][data-blok-popover-sheet-tiles] > [data-blok-popover-container] > [data-blok-popover-items] {
   display: grid;

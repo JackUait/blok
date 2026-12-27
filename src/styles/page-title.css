@@ -258,8 +258,8 @@
   cursor: pointer;
   transition: background 100ms ease-in-out;
 }
-[data-blok-page-cover-controls] > button + button { margin-inline-start: var(--blok-border-width-hairline); }
-[data-blok-page-cover-controls] > button + button::before {
+[data-blok-page-cover-controls] > button:not(:first-child) { margin-inline-start: var(--blok-border-width-hairline); }
+[data-blok-page-cover-controls] > button:not(:first-child)::before {
   content: '';
   position: absolute;
   inset-inline-start: calc(var(--blok-border-width-hairline) * -1);

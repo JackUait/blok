@@ -54,7 +54,8 @@ const readsToOpen = async (items: Item[]): Promise<number> => {
 };
 
 const press = (code: string, shiftKey: boolean): void => {
-  document.dispatchEvent(new KeyboardEvent('keydown', { code, key: code.slice(-1).toLowerCase(), metaKey: true, shiftKey, bubbles: true, cancelable: true }));
+  // Not on the document: the editor takes no key there for its own, and each convert becomes an undo step.
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { code, key: code.slice(-1).toLowerCase(), metaKey: true, shiftKey, bubbles: true, cancelable: true }));
 };
 
 /** How many blocks the numbering looks at while `count` lines of text turn into items, and again on redo. */

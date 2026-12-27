@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use blok_blokagent::Executor;
 use serde_json::{Map, Value, json};
+use tokio::sync::oneshot;
 
 use crate::authorize::{Authorize, Webhook};
 use crate::bundle::{Bundle, Obj, RawObject};
@@ -17,6 +18,7 @@ use crate::held_document::{self, HeldDocument, HeldKeys};
 use crate::live::{Live, TicketRequest};
 use crate::options::{AgentActorFn, Hooks};
 use crate::outbound::Outbound;
+use crate::reads_ahead::ReadsAhead;
 use crate::remote::{
     Delivery, ExecuteInput, Executed, Fate, LiveShared, Presence, Protocol, RemoteRoom,
     presence_color,
@@ -85,6 +87,8 @@ pub struct Stored {
     opener: Arc<DocumentCaller>,
     /// The opener's agent actor, as a handle store keeps it.
     actor: Value,
+    /// Dropped with the handle: ends a read ahead that still waits.
+    _reading: Option<oneshot::Sender<()>>,
 }
 
 impl Stored {
@@ -115,6 +119,7 @@ impl Stored {
                 },
             }),
             actor: record.actor.clone(),
+            _reading: None,
         }
     }
 
@@ -166,6 +171,7 @@ pub struct Mcp {
     rooms: Option<Rooms>,
     /// The kept documents of handles in `store`.
     held_keys: HeldKeys,
+    reads_ahead: ReadsAhead,
 }
 
 const DEFAULT_IDLE_MS: u64 = 600_000;
@@ -720,6 +726,7 @@ impl Mcp {
             live,
             rooms: rooms.map(|executor| Rooms::new(executor, &flags)),
             held_keys: HeldKeys::default(),
+            reads_ahead: ReadsAhead::default(),
             flags,
         })
     }
@@ -1320,6 +1327,7 @@ impl Mcp {
                 stale: false,
                 opener: Arc::new(opener.clone()),
                 actor: actor.clone(),
+                _reading: None,
             };
             Box::pin(self.execute(
                 caller,
@@ -1834,6 +1842,7 @@ impl Mcp {
         };
         let opener = document_caller(caller, &actor, &client_name);
         let loaded = source.load(document_id, Some(&opener)).await?;
+        let (reading, gone) = oneshot::channel();
         let stored = Stored {
             write,
             held: Arc::new(HeldDocument::new(&loaded.document, "{}")),
@@ -1841,6 +1850,7 @@ impl Mcp {
             stale: false,
             opener: Arc::new(opener),
             actor: actor.clone(),
+            _reading: Some(reading),
         };
         let view = match step.get("view") {
             None => None,
@@ -1887,11 +1897,14 @@ impl Mcp {
             .call_raw("mcpOpenAnswer", &input.finish())
             .await?;
         // Not for a shared handle: another process may serve it.
-        if self.store.is_none() {
+        if self.store.is_none()
+            && !cancelled()
+            && let Some(place) = self.reads_ahead.start(&caller.principal)
+        {
             let mut mcp = self.flags.clone();
             mcp["mode"] = json!("stored");
             mcp["write"] = json!(write);
-            held.prepare(self.bundle.clone(), mcp);
+            held.prepare(self.bundle.clone(), mcp, gone, place);
         }
         answer_of(&raw)
     }
@@ -1974,7 +1987,11 @@ impl Mcp {
             .bundle
             .call_raw("mcpOpenAnswer", &input.finish())
             .await?;
-        preparing.start();
+        if !cancelled()
+            && let Some(place) = self.reads_ahead.start(&caller.principal)
+        {
+            preparing.start(place);
+        }
         answer_of(&raw)
     }
 

@@ -29,7 +29,7 @@ import { createHeadlessAgentSetup, createHeadlessPorts, loadStoredDocument } fro
 import { mediaOriginsPort } from './media-port';
 import { blocksToHtml } from './blocks-to-html';
 import { htmlToBlocksWithReport } from './html-to-blocks';
-import { dropOldDocuments, historyOf, isSameState, keepDocument, keepLoaded, keptDocument, nameSteps, withOtherStep } from './kept-documents';
+import { dropOldDocuments, historyOf, isSameState, keepChanged, keepDocument, keepLoaded, keptDocument, nameSteps, withOtherStep } from './kept-documents';
 import type { DocumentState } from './kept-documents';
 import { mcpContractFor } from './mcp-contracts';
 import { contractFlagsOf, hostError, MCP_OPERATIONS } from './mcp-runtime';
@@ -932,9 +932,9 @@ const withChange = (from: string, key: string, input: Record<string, unknown>, c
     return undefined;
   }
 
-  return keepDocument(key, {
+  return keepChanged(key, {
     document: made.document, past: [], future: [], lost: false, hostHasText: false, linksAsSent: true, madeFrom: from,
-  });
+  }, before);
 };
 
 /** Keeps what the room's replay leaves under the key of the next call. False when the call names no keys. */
@@ -1029,13 +1029,18 @@ const agentKeepDocumentResult = (inputJson: string): string => {
   if (state === undefined) {
     return DOCUMENT_NOT_KEPT;
   }
-  revisionOf(state.document);
+  const isLive = isRecord(input.mcp) && input.mcp.mode === 'live';
+
+  // A live room counts its revisions itself.
+  if (!isLive) {
+    revisionOf(state.document);
+  }
   state.document.nesting();
 
   const written = state.document.outputText();
 
   // A live room compares the document with its own (see leftOver).
-  state.hostHasText = !(isRecord(input.mcp) && input.mcp.mode === 'live') && written === JSON.stringify(input.document);
+  state.hostHasText = !isLive && written === JSON.stringify(input.document);
 
   return '{}';
 };
@@ -1147,11 +1152,9 @@ const agentExecuteResult = async (inputJson: string): Promise<string> => {
   const untouched = typeof input.documentKey === 'string' ? { unchanged: true } : { document: input.document };
 
   try {
-    /*
-     * Not in one declaration list with the await below: the minifier would join them, and Jint
-     * then gave `before` the hash after the batch (measured).
-     */
-    const before = session.contentRevision();
+    state.document.readOrder();
+    // Not by the hash of the content: a live room needs none, and its call would write the whole document for it.
+    const isChanged = (): boolean => !session.snapshots().document.hasContentOf(state.document);
     // MCP only: a write on a read-only handle never runs (src/mcp stored and live sessions).
     const writes = mcp === undefined ? undefined : mcpWrites(mcp, batch);
 
@@ -1174,7 +1177,7 @@ const agentExecuteResult = async (inputJson: string): Promise<string> => {
     }
     const unused = withUnusedPages(ran, pages?.unused ?? []);
     // MCP only, as src/mcp/stored-session.ts: a file this deep is one no port could open again.
-    const tooDeep = mcp !== undefined && writes === true && unused.ok && session.contentRevision() !== before
+    const tooDeep = mcp !== undefined && writes === true && unused.ok && isChanged()
       ? tooDeepToSave(session.nesting())
       : null;
     const result: AgentResult = tooDeep === null ? unused : { ok: false, error: tooDeep.agentError, warnings: unused.warnings };
@@ -1193,7 +1196,7 @@ const agentExecuteResult = async (inputJson: string): Promise<string> => {
       return JSON.stringify({ result, unchanged: true, edits: [], writes, ...(kept && { kept }) });
     }
     // As src/mcp/stored-session.ts: a failed, reading or unchanged batch saves nothing.
-    const save = writes === true && result.ok && session.contentRevision() !== before;
+    const save = writes === true && result.ok && isChanged();
     const text = save && input.documentText !== undefined ? documentTextOf(input.documentText, session.output()) : undefined;
 
     const left = leftOver(input, state, session);

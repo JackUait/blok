@@ -288,3 +288,56 @@ describe('sharing between snapshots', () => {
     expect(textsAfter(spread.draft, Array.from({ length: count }, (_, index) => index)).texts).toBe(1 + count / 64);
   });
 });
+
+describe('the same content of two snapshots', () => {
+  const block = (id: string, text: string, parent?: string): OutputData['blocks'][number] =>
+    ({ id, type: 'paragraph', data: { text }, ...(parent !== undefined && { parent }) });
+  const page = (): DocSnapshot => DocSnapshot.fromOutput({ title: 'Page', blocks: [block('a', 'one'), block('b', 'two'), block('c', 'three', 'b')] } as OutputData);
+  const write = (copy: DocSnapshot, id: string, text: string): void => {
+    Object.assign(copy.edit(id)?.data ?? {}, { text });
+  };
+  const changes: Array<[string, boolean, (copy: DocSnapshot) => void]> = [
+    ['nothing', true, () => undefined],
+    ['the same text again', true, copy => write(copy, 'a', 'one')],
+    ['another text', false, copy => write(copy, 'c', 'other')],
+    ['another title', false, copy => Object.assign(copy, { title: 'Other' })],
+    ['a block taken out', false, copy => copy.drop('a')],
+    ['a block added', false, copy => {
+      copy.put({ id: 'n', type: 'paragraph', data: {}, parent: null, content: [], rest: {} });
+      copy.link('n', null, 'a');
+    }],
+    ['a block moved and put back', true, copy => {
+      copy.unlink('a');
+      copy.link('a', null, 'b');
+      copy.unlink('a');
+      copy.link('a', null, null);
+    }],
+    ['another order of the root', false, copy => {
+      copy.unlink('a');
+      copy.link('a', null, 'b');
+    }],
+    ['a block under another parent', false, copy => {
+      copy.unlink('c');
+      copy.link('c', 'a', null);
+    }],
+  ];
+
+  it.each(changes)('is what their hashes say after %s', (_name, isSame, change) => {
+    const before = page();
+    const after = before.clone();
+
+    change(after);
+
+    expect(after.revision() === before.revision()).toBe(isSame);
+    expect(after.hasContentOf(before)).toBe(isSame);
+    expect(before.hasContentOf(after)).toBe(isSame);
+  });
+
+  it('is found between two that share nothing', () => {
+    const other = page();
+
+    expect(page().hasContentOf(other)).toBe(true);
+    write(other, 'a', 'other');
+    expect(page().hasContentOf(other)).toBe(false);
+  });
+});

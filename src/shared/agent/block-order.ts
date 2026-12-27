@@ -44,7 +44,12 @@ export class BlockOrder {
 
   public static of(places: readonly Place[]): BlockOrder {
     const runs = Array.from({ length: Math.ceil(places.length / RUN) }, (_, index) => {
-      const run = places.slice(index * RUN, (index + 1) * RUN);
+      const run: Place[] = [];
+
+      // No slice: Jint gives one room for the whole list, and it is kept as long as the run.
+      for (const at of Array(Math.min(RUN, places.length - index * RUN)).keys()) {
+        run.push(places[index * RUN + at]);
+      }
 
       return runOf(run, run.map(place => place.id), run.length);
     });

@@ -440,6 +440,27 @@ export class DocSnapshot {
     return this.ids().filter(id => among.has(id));
   }
 
+  /** Whether both give the same `revision()`. Between a snapshot and what was made from it, only the written blocks are read. */
+  public hasContentOf(other: DocSnapshot): boolean {
+    if (other === this) {
+      return true;
+    }
+    const unlike = this.blocks.unlike(other.blocks);
+
+    if (unlike === null) {
+      return this.revision() === other.revision();
+    }
+    const isSame = (block: SnapBlock): boolean => {
+      const theirs = other.blocks.get(block.id);
+
+      return theirs !== undefined && canonicalJson(outputOf(block)) === canonicalJson(outputOf(theirs));
+    };
+
+    // A block only `other` has is missing in a list of children here.
+    return sameList(this.root, other.root) && unlike.every(isSame)
+      && canonicalJson(this.fields()) === canonicalJson(other.fields());
+  }
+
   /** Characters of the blocks here that `other` does not share: what this snapshot costs beside it. */
   public sizeBeside(other: DocSnapshot): number {
     const alone = this.blocks.unlike(other.blocks) ?? this.blocksUnlike(other);
@@ -478,6 +499,11 @@ export class DocSnapshot {
     }
 
     return block;
+  }
+
+  /** Reads the order now, for the copies made after it: what one of them writes per run, the others and this one keep too. */
+  public readOrder(): void {
+    this.ordered();
   }
 
   /** A second snapshot of the same blocks. Neither sees what is later written through the other's `edit`. */

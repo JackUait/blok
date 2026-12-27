@@ -101,6 +101,15 @@ export const keepDocument = (key: string, state: DocumentState): KeptDocument =>
 /** Keeps a document as a call brought it. The call's length stands for its size, since a count would write all its text. */
 export const keepLoaded = (key: string, state: DocumentState, callSize: number): KeptDocument => keepWithSize(key, state, callSize);
 
+/** Keeps `before` with other people's edits and no steps. Counted by what differs, since the text of all of it is not needed. */
+export const keepChanged = (key: string, state: DocumentState, before: KeptDocument): KeptDocument => {
+  if (before.past.length > 0 || before.future.length > 0) {
+    return keepDocument(key, state);
+  }
+
+  return keepWithSize(key, state, before.size + state.document.sizeBeside(before.document) - before.document.sizeBeside(state.document));
+};
+
 /** The state `from` after a batch that wrote only another document: the host added an 'other' step itself. */
 export const withOtherStep = (from: string, key: string): DocumentState | undefined => {
   const state = kept.get(from);

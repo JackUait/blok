@@ -192,4 +192,20 @@ describe('the size of what an engine keeps', () => {
       expect(keptDocument('exported')).toBeDefined();
     });
   });
+
+  it('follows the edits of other people in a room', async () => {
+    const live = { mcp: { mode: 'live', write: true }, revision: { now: 'l1', afterWrite: 'l2' }, view: { detail: 'outline' } };
+    const root = start.blocks.map(({ id }) => id);
+    const edit = async (from: string, key: string, text: string): Promise<number> => {
+      await call('mcpRead', { ...live, documentKey: key, documentFrom: from, documentChange: { changed: [paragraph('s2', text)], removed: [], root, page: {} } });
+
+      return stateAt(key).size;
+    };
+
+    await call('mcpRead', { ...live, documentKey: 'peer0', document: start });
+    const { size } = stateAt('peer0');
+
+    expect(await edit('peer0', 'peer1', 'x'.repeat(5007))).toBe(size + 5000);
+    expect(await edit('peer1', 'peer2', 'start 2')).toBe(size);
+  });
 });

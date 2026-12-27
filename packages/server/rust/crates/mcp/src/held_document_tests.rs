@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-use crate::bundle::Bundle;
+use crate::bundle::{Bundle, Obj};
 use crate::held_document::HeldDocument;
 use crate::live_orphans_tests::{ORIGIN, SECRET, call, host};
 use crate::server::Mcp;
@@ -274,4 +274,82 @@ fn the_blocks_of_a_document_are_read_once() {
     let after = HeldDocument::of_room(text).with_export(read, Vec::new(), String::new());
     assert_eq!(after.blocks().as_ptr(), place);
     assert!(HeldDocument::of_room("{}").blocks().is_empty());
+}
+
+/// More documents than one engine keeps, each called in turn: with two
+/// engines that are free, none is sent a second time.
+#[tokio::test(flavor = "multi_thread")]
+async fn documents_called_in_turn_stay_with_their_engines() {
+    let bundle = Bundle::new(2).unwrap();
+    let held: Vec<HeldDocument> = (0..12).map(|at| words(&format!("words {at}"))).collect();
+    let input = input(true).val("view", &json!({ "detail": "outline" }));
+    for round in 0..3 {
+        for document in &held {
+            document
+                .call(&bundle, "mcpRead", input.clone())
+                .await
+                .unwrap();
+        }
+        if round == 0 {
+            bundle.held_calls.lock().unwrap().clear();
+        }
+    }
+    assert_eq!(
+        *bundle.held_calls.lock().unwrap(),
+        vec![named("mcpRead"); 24]
+    );
+}
+
+fn words(text: &str) -> HeldDocument {
+    let block = json!({ "id": "p", "type": "paragraph", "data": { "text": [{ "text": text }] } });
+    HeldDocument::of_room(&json!({ "blocks": [block] }).to_string())
+}
+
+fn input(write: bool) -> Obj {
+    Obj::new()
+        .val("mcp", &json!({ "mode": "live", "write": write }))
+        .val(
+            "actor",
+            &json!({ "id": "agent:c", "name": "c", "kind": "agent" }),
+        )
+        .val("revision", &json!({ "now": "l1", "afterWrite": "l2" }))
+}
+
+/// An engine asked for a document that another one holds says so, and never
+/// answers with its own: the choice only saves work.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_wrong_engine_never_answers_with_another_document() {
+    let bundle = Bundle::new(2).unwrap();
+    let rooms = [("one", "of the first"), ("two", "of the second")];
+    let read = input(true).val("view", &json!({ "detail": "full" }));
+    for (key, text) in rooms {
+        let held = words(text).named(key);
+        held.call(&bundle, "mcpRead", read.clone()).await.unwrap();
+    }
+    for ((key, text), (other, _)) in [(rooms[0], rooms[1]), (rooms[1], rooms[0])] {
+        let named = read.clone().str("documentKey", key).finish();
+        let right = bundle.call_raw_on(&[key], "mcpRead", &named).await.unwrap();
+        assert!(right.to_value().to_string().contains(text));
+        let wrong = bundle.call_raw_on(&[other], "mcpRead", &named).await;
+        assert_eq!(
+            wrong.unwrap().to_value(),
+            json!({ "documentNotKept": true })
+        );
+    }
+}
+
+/// What a handle may do goes with each call: the engine that holds the
+/// document keeps nothing of it.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_engine_keeps_no_permission() {
+    let bundle = Bundle::new(2).unwrap();
+    let held = words("kept");
+    let batch = json!({ "commands": [{ "name": "text.insert", "args": { "id": "p", "at": 0, "text": "new " } }] });
+    for (write, wanted) in [(true, "\"ok\":true"), (false, "READ_ONLY")] {
+        let call = input(write).next_document("next").val("batch", &batch);
+        let answer = held.call(&bundle, "agentExecute", call).await.unwrap();
+        let text = answer.to_value().to_string();
+        assert!(text.contains(wanted), "{text}");
+        assert_eq!(text.contains("\"ok\":true"), write, "{text}");
+    }
 }

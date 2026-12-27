@@ -20,12 +20,15 @@ pub(crate) type Job = Box<dyn FnOnce(&mut Engine) + Send>;
 /// A thread that owns one engine and runs jobs on it in order.
 #[derive(Clone)]
 pub(crate) struct Worker {
+    /// Its place in the pool: a new engine in the same place has the same number.
+    pub(crate) slot: usize,
     jobs: mpsc::Sender<Job>,
 }
 
 impl Worker {
     /// Builds the engine on the new thread and waits for the load to finish.
     pub(crate) fn spawn<E: Send + 'static>(
+        slot: usize,
         load: impl FnOnce() -> Result<Engine, E> + Send + 'static,
     ) -> Result<Worker, E> {
         let (jobs, inbox) = mpsc::channel::<Job>();
@@ -49,7 +52,7 @@ impl Worker {
             })
             .expect("jsruntime: spawn an engine thread");
         match outcome.recv() {
-            Ok(Ok(())) => Ok(Worker { jobs }),
+            Ok(Ok(())) => Ok(Worker { slot, jobs }),
             Ok(Err(err)) => Err(err),
             Err(_) => panic!("jsruntime: the engine thread died while loading"),
         }

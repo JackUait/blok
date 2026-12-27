@@ -1582,7 +1582,7 @@ impl Room {
         let mut call = self
             .session_input(!self.read_only, &input.actor)
             .val("batch", &input.batch)
-            .str("nextDocumentKey", &next_key)
+            .next_document(&next_key)
             .val("approval", &input.approval);
         if let Some(history) = &version_history {
             call = call.val("versionHistory", history);
@@ -2038,7 +2038,7 @@ impl Room {
                 &self.shared.bundle,
                 "agentExecute",
                 self.session_input(!self.read_only, &input.actor)
-                    .str("nextDocumentKey", &next_key)
+                    .next_document(&next_key)
                     .raw("replay", &replay)
                     .val("batch", &input.batch)
                     .val("approval", &input.approval),

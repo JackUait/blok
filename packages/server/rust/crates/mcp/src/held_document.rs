@@ -144,7 +144,7 @@ impl HeldDocument {
 
     /// What another person changed since the base, as input members. None when
     /// no engine holds the base, or when most of the document changed.
-    async fn change_for_engine(&self) -> Option<String> {
+    async fn change_for_engine(&self) -> Option<(String, String)> {
         let base = self.base().clone()?;
         drop(base.preparing.lock().await);
         if !base.sent.load(Ordering::Relaxed) {
@@ -179,10 +179,11 @@ impl HeldDocument {
             page: serde_json::from_str(page).ok()?,
         };
         let change = serde_json::to_string(&change).ok()?;
-        Some(format!(
+        let members = format!(
             "\"documentFrom\":\"{}\",\"documentChange\":{change},",
             base.key
-        ))
+        );
+        Some((base.key.clone(), members))
     }
 
     pub(crate) fn document(&self) -> &str {
@@ -236,7 +237,9 @@ impl HeldDocument {
             let gone = async {
                 let _ = gone.await;
             };
-            let read = bundle.call_until(gone, "agentKeepDocument", &input).await;
+            let read = bundle
+                .call_until(gone, &[&self.key], "agentKeepDocument", &input)
+                .await;
             if let Some(Ok(_)) = read {
                 self.was_sent();
             }
@@ -250,21 +253,28 @@ impl HeldDocument {
         &self,
         bundle: &Bundle,
         op: &str,
-        members: Obj,
+        mut members: Obj,
     ) -> Result<RawObject, BundleError> {
         // Until then the engine reads the document.
         drop(self.preparing.lock().await);
+        let next = members.take_next_document();
         let rest = members.finish();
         let rest = &rest[1..];
         let key = &self.key;
         let from = if self.sent.load(Ordering::Relaxed) {
-            Some(String::new())
+            Some((String::new(), String::new()))
         } else {
             self.change_for_engine().await
         };
-        if let Some(from) = from {
-            let named = format!("{{\"documentKey\":\"{key}\",{from}{rest}");
-            let answer = bundle.call_raw(op, &named).await?;
+        let base = from.as_ref().map(|(base, _)| base.as_str());
+        let documents: Vec<&str> = [Some(key.as_str()), base, next.as_deref()]
+            .into_iter()
+            .flatten()
+            .filter(|name| !name.is_empty())
+            .collect();
+        if let Some((_, change)) = &from {
+            let named = format!("{{\"documentKey\":\"{key}\",{change}{rest}");
+            let answer = bundle.call_raw_on(&documents, op, &named).await?;
             if !answer.has(NOT_KEPT) {
                 self.was_sent();
                 return Ok(answer);
@@ -279,7 +289,7 @@ impl HeldDocument {
             "{{\"documentKey\":\"{key}\",\"document\":{},{history}{rest}",
             self.document
         );
-        let answer = bundle.call_raw(op, &whole).await?;
+        let answer = bundle.call_raw_on(&documents, op, &whole).await?;
         self.was_sent();
         Ok(answer)
     }

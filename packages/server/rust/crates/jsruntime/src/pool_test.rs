@@ -311,7 +311,8 @@ async fn a_call_nobody_needs_ends_only_while_it_waits() {
         let pool = pool.clone();
         async move {
             let gone = tokio::time::sleep(ends);
-            pool.invoke_until(gone, op, input, None, None, None).await
+            pool.invoke_until(gone, &[], op, input, None, None, None)
+                .await
         }
     };
     let running = tokio::spawn(until(Duration::from_millis(100), "spinFor", "600"));

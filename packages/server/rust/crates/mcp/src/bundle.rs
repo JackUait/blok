@@ -169,16 +169,28 @@ impl Bundle {
     }
 
     pub async fn call_text(&self, op: &str, input: &str) -> Result<String, BundleError> {
-        self.call_until(std::future::pending(), op, input)
+        self.call_on(&[], op, input).await
+    }
+
+    /// Like `call_text`, on the engine that holds one of these documents, if
+    /// it is free.
+    async fn call_on(
+        &self,
+        documents: &[&str],
+        op: &str,
+        input: &str,
+    ) -> Result<String, BundleError> {
+        self.call_until(std::future::pending(), documents, op, input)
             .await
             .expect("a call that is always needed runs")
     }
 
-    /// Like `call_text`, but waits for an engine only until `gone` ends, and
+    /// Like `call_on`, but waits for an engine only until `gone` ends, and
     /// is None then.
     pub(crate) async fn call_until(
         &self,
         gone: impl Future<Output = ()>,
+        documents: &[&str],
         op: &str,
         input: &str,
     ) -> Option<Result<String, BundleError>> {
@@ -224,7 +236,15 @@ impl Bundle {
         let timeout = Some(CALL_TIMEOUT);
         let answer = self
             .pool
-            .invoke_until(gone, op, input, timeout, Some(self.budget), Some(true))
+            .invoke_until(
+                gone,
+                documents,
+                op,
+                input,
+                timeout,
+                Some(self.budget),
+                Some(true),
+            )
             .await?;
         Some(answer.map_err(|e| BundleError(format!("{op}: {e}"))))
     }
@@ -250,7 +270,18 @@ impl Bundle {
 
     /// The answer's top-level members, kept as their exact JSON text.
     pub async fn call_raw(&self, op: &str, input: &str) -> Result<RawObject, BundleError> {
-        let text = self.call_text(op, input).await?;
+        self.call_raw_on(&[], op, input).await
+    }
+
+    /// Like `call_raw`, on the engine that holds one of these documents, if
+    /// it is free.
+    pub(crate) async fn call_raw_on(
+        &self,
+        documents: &[&str],
+        op: &str,
+        input: &str,
+    ) -> Result<RawObject, BundleError> {
+        let text = self.call_on(documents, op, input).await?;
         #[allow(unused_mut)]
         let mut raw = RawObject::parse(&text).map_err(|e| BundleError(format!("{op}: {e}")))?;
         #[cfg(test)]
@@ -344,12 +375,14 @@ mod members {
 #[derive(Clone, Default)]
 pub struct Obj {
     text: String,
+    next_document: Option<String>,
 }
 
 impl Obj {
     pub fn new() -> Obj {
         Obj {
             text: String::from("{"),
+            next_document: None,
         }
     }
 
@@ -382,6 +415,16 @@ impl Obj {
         self.key(key);
         self.text.push_str(raw);
         self
+    }
+
+    /// The key an engine keeps the document by that a batch leaves.
+    pub(crate) fn next_document(mut self, key: &str) -> Obj {
+        self.next_document = Some(key.to_owned());
+        self.str("nextDocumentKey", key)
+    }
+
+    pub(crate) fn take_next_document(&mut self) -> Option<String> {
+        self.next_document.take()
     }
 
     pub fn finish(mut self) -> String {

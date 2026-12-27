@@ -2487,7 +2487,7 @@ impl Mcp {
         let mut input = self
             .stored_input(stored, actor)
             .val("batch", batch)
-            .str("nextDocumentKey", &next_key)
+            .next_document(&next_key)
             .val("approval", &asking);
         if let Some(failure) = &work.create_failure {
             input = input.val("createPageFailure", failure);

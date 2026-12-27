@@ -5,6 +5,7 @@
 //! (see `worker.rs`) with a native stack sized for the bundle's recursion.
 
 mod budget;
+mod documents;
 mod engine;
 mod guard;
 mod json_input;
@@ -23,6 +24,8 @@ pub use runtime::{Error, JsError, Runtime, Stop};
 
 #[cfg(test)]
 mod csharp_runtime_test;
+#[cfg(test)]
+mod documents_test;
 #[cfg(test)]
 mod guard_test;
 #[cfg(test)]

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Block } from '../../../src/components/block';
+import { CAPTURE_TIMEOUT_MS } from '../../../src/components/modules/yjs/serializer';
 import { Database, Page } from '../../../src/tools';
 import type { OutputBlockData } from '../../../types';
 import { ALL_TOOLS, bootExact, expectExactUndo, holderOf, P, settle, type Booted, type Snapshot } from './helpers/exactness';
@@ -459,27 +460,46 @@ describe('Area DB part 1: database writes undo exactly', { timeout: 30_000 }, ()
     });
   }
 
-  it('DB-23 linked view picker: link to a database in another document (top)', async () => {
-    const snapshot = {
-      title: 'Remote',
-      schema: [{ id: 'rt', name: 'Name', type: 'title', position: 'a0' }],
-      views: [table('rv', 'a0')],
-      rows: [{ id: 'rr1', properties: { rt: 'Far row' }, position: 'a0' }],
-    };
-    const resolve = vi.fn(async () => structuredClone(snapshot));
-    const b = await boot([P('c1', 'first'), OUT], withTools({ database: { class: Database, config: { linkedSources: { resolve, search: vi.fn(async () => []) } } } }));
+  for (const answer of ['at once', 'late'] as const) {
+    it(`DB-23 linked view picker: link to a database in another document (top), which answers ${answer}`, async () => {
+      const snapshot = {
+        title: 'Remote',
+        schema: [{ id: 'rt', name: 'Name', type: 'title', position: 'a0' }],
+        views: [{ ...table('rv', 'a0'), name: 'Far view' }],
+        rows: [{ id: 'rr1', properties: { rt: 'Far row' }, position: 'a0' }],
+      };
+      const host = { answer: (): void => undefined };
+      const ready = new Promise<void>((done) => {
+        host.answer = done;
+      });
+      const resolve = vi.fn(async () => {
+        if (answer === 'late') await ready;
 
-    await insertLinkedPicker(b);
-    const { after } = await expectExactUndo(
-      b,
-      onPress(b, 'ndb', () => callTool(b, 'ndb', 'linkToRemote', 'doc-2', { id: 'rdb', title: 'Remote', parent: 'Elsewhere', documentId: 'doc-2' })),
-      { freshLoad: false }
-    );
+        return structuredClone(snapshot);
+      });
+      const b = await boot([P('c1', 'first'), OUT], withTools({ database: { class: Database, config: { linkedSources: { resolve, search: vi.fn(async () => []) } } } }));
 
-    expect(resolve).toHaveBeenCalled();
-    expect(dataOf(after, 'ndb').source).toEqual({ databaseId: 'rdb', documentId: 'doc-2' });
-    expect(dataOf(after, 'ndb').views).toHaveLength(1);
-  });
+      await insertLinkedPicker(b);
+      const { after } = await expectExactUndo(
+        b,
+        onPress(b, 'ndb', async () => {
+          const linked = callTool(b, 'ndb', 'linkToRemote', 'doc-2', { id: 'rdb', title: 'Remote', parent: 'Elsewhere', documentId: 'doc-2' });
+
+          // Past the window in which a second write still joins the step.
+          if (answer === 'late') await new Promise((done) => {
+            setTimeout(done, CAPTURE_TIMEOUT_MS * 2);
+          });
+          host.answer();
+          await linked;
+        }),
+        { freshLoad: false }
+      );
+
+      expect(resolve).toHaveBeenCalled();
+      expect(dataOf(after, 'ndb').source).toEqual({ databaseId: 'rdb', documentId: 'doc-2' });
+      expect(dataOf(after, 'ndb').views).toEqual([expect.objectContaining({ name: 'Far view' })]);
+    });
+  }
 
   it('DB-24 linked view picker: New empty database named after the search (top)', async () => {
     const b = await boot([P('c1', 'first'), ...DB('src'), OUT]);

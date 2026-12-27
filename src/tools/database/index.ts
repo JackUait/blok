@@ -3455,7 +3455,8 @@ export class DatabaseTool implements BlockTool {
     if (wasMissing !== this.sourceMissing() || adopted !== null) this.rebuildTabBar();
     if (this.writesRemoteRows) this.redrawWhenIdle();
     else this.rerenderView();
-    if (adopted !== null) this.block.dispatchChange();
+    // Joins the step of the pick: one undo takes back the link, however late the source answers.
+    if (adopted !== null) this.block.dispatchChange({ derived: true, from: ['source'] });
   }
 
   private async loadFromBackend(): Promise<void> {

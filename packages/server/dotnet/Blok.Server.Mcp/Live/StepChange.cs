@@ -4,7 +4,7 @@ using Blok.Server.Mcp.Core;
 namespace Blok.Server.Mcp.Live;
 
 /// <summary>
-/// The bundle's replay input (replayedDocument in src/view/server-runtime.ts): the blocks a step
+/// The bundle's replay input (changedDocument in src/view/server-runtime.ts): the blocks a step
 /// writes, those it takes out, the root's order after it and the page's own fields.
 /// </summary>
 internal static class StepChange

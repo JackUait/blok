@@ -519,7 +519,7 @@ export class DocSnapshot {
 
   /**
    * This document with some blocks written, some taken out and the root in this order. `page` gives the title,
-   * icon and cover. `fits`: every parent names its children, and they name it.
+   * icon and cover. `fits`: every parent names its children once, they name it, and each block is under the root.
    */
   public rewritten(
     written: readonly SnapBlock[], removed: readonly string[], root: readonly string[], page: DocSnapshot
@@ -555,11 +555,43 @@ export class DocSnapshot {
     next.rootShared = false;
     Object.assign(next, { head: copyRecord(page.head), title: page.title, icon: page.icon, cover: page.cover });
 
-    const lists = new Map([null, ...written.flatMap(block => [block.parent, block.id])].map(id => [id, new Set(next.childrenOf(id))]));
-    const fits = [...lists].every(([parent, ids]) => [...ids].every(id => next.get(id)?.parent === parent))
-      && written.every(block => lists.get(block.parent)?.has(block.id) === true);
+    const left = removed.map(id => this.get(id)?.parent ?? null).filter(id => id === null || next.has(id));
+    const lists = new Map([null, ...left, ...written.flatMap(block => [block.parent, block.id])].map(id => [id, new Set(next.childrenOf(id))]));
+    const fits = [...lists].every(([parent, ids]) => ids.size === next.childrenOf(parent).length && [...ids].every(id => next.get(id)?.parent === parent))
+      && written.every(block => lists.get(block.parent)?.has(block.id) === true)
+      && removed.every(id => this.childrenOf(id).every(child => next.get(child)?.parent !== id))
+      && next.areUnderRoot(written);
 
     return { document: next, fits };
+  }
+
+  private areUnderRoot(blocks: readonly SnapBlock[]): boolean {
+    const known = new Set<string>();
+
+    return blocks.every((block) => {
+      const chain = new Set<string>();
+      const cursor: { id: string | null } = { id: block.id };
+
+      while (cursor.id !== null && !known.has(cursor.id)) {
+        if (chain.has(cursor.id)) {
+          return false;
+        }
+        chain.add(cursor.id);
+        cursor.id = this.get(cursor.id)?.parent ?? null;
+      }
+      chain.forEach(id => known.add(id));
+
+      return true;
+    });
+  }
+
+  /** Whether these blocks, as a host sent them, have the ids, parents and children that this document has. */
+  public hasLinksOf(blocks: readonly OutputBlockData[]): boolean {
+    return blocks.every(({ id, parent = null, content = [] }) => {
+      const block = id === undefined ? undefined : this.get(id);
+
+      return block !== undefined && block.parent === parent && sameList(block.content, content);
+    });
   }
 
   /** For reading only: other snapshots may hold the same block. */

@@ -861,10 +861,12 @@ const DOCUMENT_NOT_KEPT = JSON.stringify({ documentNotKept: true });
  * only the name. Undefined: this engine does not hold it.
  */
 const documentStateOf = (input: Record<string, unknown>, callSize: number, wrong: string): DocumentState | undefined => {
-  const { documentKey: key, documentFrom: from, document } = input;
+  const { documentKey: key, documentFrom: from, documentChange: change, document } = input;
 
   if (typeof key === 'string' && document === undefined) {
-    return keptDocument(key) ?? (typeof from === 'string' ? withOtherStep(from, key) : undefined);
+    const made = (name: string): DocumentState | undefined => isRecord(change) ? withChange(name, key, input, change) : withOtherStep(name, key);
+
+    return keptDocument(key) ?? (typeof from === 'string' ? made(from) : undefined);
   }
   if (!isStoredDocument(document)) {
     throw new TypeError(wrong);
@@ -880,6 +882,7 @@ const documentStateOf = (input: Record<string, unknown>, callSize: number, wrong
     future: (history?.future ?? []).map(step),
     lost: history?.lost === true,
     hostHasText: false,
+    linksAsSent: isRoomCall(input) && snapshot.hasLinksOf(document.blocks),
   };
 
   return typeof key === 'string' ? keepLoaded(key, state, callSize) : state;
@@ -888,31 +891,50 @@ const documentStateOf = (input: Record<string, unknown>, callSize: number, wrong
 const isIds = (value: unknown): value is string[] => isArray(value) && value.every(id => typeof id === 'string');
 
 /**
- * The document one live undo or redo leaves. The room holds the step, so its host sends only what the step changes:
- * the blocks, the root's order and the page's own fields. `exact`: loading the whole document would give the same.
+ * The document after a change of the room: one live undo or redo, or another person's edits. The host sends only what
+ * is different: the blocks, the root's order and the page's own fields. `exact`: loading the whole document would give the same.
  */
-const replayedDocument = (document: DocSnapshot, input: Record<string, unknown>, replay: Record<string, unknown>): { document: DocSnapshot; exact: boolean } => {
+const changedDocument = (state: DocumentState, input: Record<string, unknown>, replay: Record<string, unknown>): { document: DocSnapshot; exact: boolean } | undefined => {
   const { removed, root, page } = replay;
   const changed: unknown = { ...(isRecord(page) && page), blocks: replay.changed };
 
   if (!isStoredDocument(changed) || !isIds(removed) || !isIds(root)) {
-    throw new TypeError('agentExecute `replay` requires a `changed` array of blocks, and `removed` and `root` arrays of ids.');
+    return undefined;
   }
   const { richTextFieldsFor } = isRecord(input.mcp) ? mcpSetup(input.mcp) : serverSetup(input);
   const sent = new Map(changed.blocks.map(block => [block.id, block]));
-  const loaded = DocSnapshot.fromOutput(loadStoredDocument(changed, richTextFieldsFor));
-  // Loaded without their neighbors, the blocks lose the links the host sent.
+  // Without their neighbors the blocks cannot be linked, so they load without links and get the host's after it.
+  const alone = changed.blocks.map(({ parent: _parent, content: _content, ...block }) => block);
+  const loaded = DocSnapshot.fromOutput(loadStoredDocument({ ...changed, blocks: alone }, richTextFieldsFor));
   const linked = loaded.ids().flatMap((id) => {
     const block = loaded.get(id);
     const { parent = null, content = [] } = sent.get(id) ?? {};
 
     return block === undefined ? [] : [{ ...block, parent, content: [...content] }];
   });
-  const { document: target, fits } = document.rewritten(linked, removed, root, loaded);
+  const { document: target, fits } = state.document.rewritten(linked, removed, root, loaded);
   const asSent = linked.length === changed.blocks.length && linked.every(({ id, type, data, tunes }) =>
     deepEqual({ type, data, tunes }, { type: sent.get(id)?.type, data: sent.get(id)?.data, tunes: sent.get(id)?.tunes }));
 
-  return { document: target, exact: fits && asSent };
+  return { document: target, exact: state.linksAsSent && fits && asSent };
+};
+
+/** The state `from` after other people's edits, kept as `key`. Undefined when the host must send the whole document. */
+const withChange = (from: string, key: string, input: Record<string, unknown>, change: Record<string, unknown>): DocumentState | undefined => {
+  const before = keptDocument(from);
+
+  if (before === undefined) {
+    return undefined;
+  }
+  const made = changedDocument(before, input, change);
+
+  if (made?.exact !== true) {
+    return undefined;
+  }
+
+  return keepDocument(key, {
+    document: made.document, past: [], future: [], lost: false, hostHasText: false, linksAsSent: true, madeFrom: from,
+  });
 };
 
 /** Keeps what the room's replay leaves under the key of the next call. False when the call names no keys. */
@@ -971,7 +993,7 @@ const leftOver = (
     return whole();
   }
   const after: DocumentState = {
-    document, past, future, lost: lost === true, hostHasText: true, madeFrom: key,
+    document, past, future, lost: lost === true, hostHasText: true, linksAsSent: true, madeFrom: key,
   };
 
   // A room holds the steps itself, and compares the document with its own.
@@ -1110,7 +1132,11 @@ const agentExecuteResult = async (inputJson: string): Promise<string> => {
   if (held === undefined) {
     return DOCUMENT_NOT_KEPT;
   }
-  const replay = isRecord(input.replay) ? replayedDocument(held.document, input, input.replay) : undefined;
+  const replay = isRecord(input.replay) ? changedDocument(held, input, input.replay) : undefined;
+
+  if (isRecord(input.replay) && replay === undefined) {
+    throw new TypeError('agentExecute `replay` requires a `changed` array of blocks, and `removed` and `root` arrays of ids.');
+  }
   const state = replay === undefined ? held : withReplay(held, replay.document, batch);
   const session = createServerAgentSession(input, state, actor, (version) => {
     restoring.version = version;

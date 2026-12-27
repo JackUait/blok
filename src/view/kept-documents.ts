@@ -11,6 +11,8 @@ export interface DocumentState {
   lost: boolean;
   /** Whether the host holds this document as `document.outputText()` gives it: a loaded one may be repaired. */
   hostHasText: boolean;
+  /** Whether loading changed no id, parent or children: only then a change of the host's document fits this one. */
+  linksAsSent: boolean;
   /** The state this one was made from. Once this one is asked for, the host is done with that one. */
   madeFrom?: string;
 }

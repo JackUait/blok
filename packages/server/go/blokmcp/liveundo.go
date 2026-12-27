@@ -352,7 +352,7 @@ func (l *liveSession) markRefusal(name string) json.RawMessage {
 	return l.refusedResult("UNDO_RESTORED", message, false)
 }
 
-// stepChange is the bundle's replay input (replayedDocument in
+// stepChange is the bundle's replay input (changedDocument in
 // src/view/server-runtime.ts): the blocks a step writes, those it takes out,
 // the root's order after it and the page's own fields.
 type stepChange struct {

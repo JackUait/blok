@@ -363,18 +363,6 @@ const withPastedCells = async (page: Page): Promise<void> => {
 };
 
 const EVERY_BLOCK: Scenario[] = [
-  { name: 'pasting over every cell of a table', document: tableOf, before: (page) => caretIn(page, 'r0c0'), act: pasteTableOfThatSize },
-  { name: 'undo of pasting over every cell', document: tableOf, before: withPastedCells, act: (page) => press(page, `${MODIFIER_KEY}+z`) },
-  {
-    name: 'redo of pasting over every cell',
-    document: tableOf,
-    before: async (page) => {
-      await withPastedCells(page);
-      await press(page, `${MODIFIER_KEY}+z`);
-      await expect.poll(() => savedTexts(page)).toEqual(['Line']);
-    },
-    act: (page) => press(page, `${MODIFIER_KEY}+Shift+z`),
-  },
   { name: 'selecting everything', before: inTarget, act: selectAll },
   { name: 'indenting everything', before: selectAll, act: (page) => press(page, 'Tab') },
   { name: 'duplicating everything', before: selectAll, act: (page) => press(page, `${MODIFIER_KEY}+d`) },
@@ -432,6 +420,18 @@ const EACH_PART: Scenario[] = [
     document: (size) => [{ id: 'start', type: 'paragraph', data: { text: 'Line' } }, ...tableOf(size)],
     before: (page) => caretIn(page, 'start'),
     act: pasteTableOfThatSize,
+  },
+  { name: 'pasting over every cell of a table', document: tableOf, before: (page) => caretIn(page, 'r0c0'), act: pasteTableOfThatSize },
+  { name: 'undo of pasting over every cell', document: tableOf, before: withPastedCells, act: (page) => press(page, `${MODIFIER_KEY}+z`) },
+  {
+    name: 'redo of pasting over every cell',
+    document: tableOf,
+    before: async (page) => {
+      await withPastedCells(page);
+      await press(page, `${MODIFIER_KEY}+z`);
+      await expect.poll(() => savedTexts(page)).toEqual(['Line']);
+    },
+    act: (page) => press(page, `${MODIFIER_KEY}+Shift+z`),
   },
 ];
 

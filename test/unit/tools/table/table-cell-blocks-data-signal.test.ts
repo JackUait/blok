@@ -150,6 +150,36 @@ describe('TableCellBlocks — signalling a table data change on cell-block remov
     destroy();
   });
 
+  it('dispatches a change for the first and after the last when an undo takes many cell blocks out', async () => {
+    const { handler, dispatchChange, destroy } = setup();
+    const remove = (): void => handler({
+      event: { type: 'block-removed', detail: { target: { id: 'cell-block', holder: document.createElement('div') }, index: 1, replaySource: 'history' } },
+    });
+
+    Array.from({ length: 50 }).forEach(remove);
+    expect(dispatchChange).toHaveBeenCalledTimes(1);
+    await Promise.resolve();
+    expect(dispatchChange).toHaveBeenCalledTimes(2);
+
+    remove();
+    expect(dispatchChange).toHaveBeenCalledTimes(3);
+    await Promise.resolve();
+    expect(dispatchChange).toHaveBeenCalledTimes(3);
+    destroy();
+  });
+
+  it('says nothing more once the table is gone', async () => {
+    const { handler, dispatchChange, destroy } = setup();
+
+    ['history', 'history'].forEach((replaySource) => handler({
+      event: { type: 'block-removed', detail: { target: { id: 'cell-block', holder: document.createElement('div') }, index: 1, replaySource } },
+    }));
+    destroy();
+    await Promise.resolve();
+
+    expect(dispatchChange).toHaveBeenCalledTimes(1);
+  });
+
   it('stays quiet for a block this table never tracked', async () => {
     const { handler, dispatchChange, destroy } = setup();
 

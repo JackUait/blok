@@ -40,9 +40,9 @@ describe('the rows of a database in key order', () => {
   it('is what reading every row gives, after any row of changes', () => {
     const random = { seed: 7 };
     const next = (below: number): number => {
-      random.seed = (random.seed * 1103515245 + 12345) % 2147483648;
+      random.seed = (random.seed * 48271) % 2147483647;
 
-      return Math.floor(random.seed / 65536) % below;
+      return random.seed % below;
     };
     // Few keys, so many rows share one.
     const key = (): string => `a${next(12)}`;

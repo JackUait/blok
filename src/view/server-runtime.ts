@@ -29,7 +29,7 @@ import { createHeadlessAgentSetup, createHeadlessPorts, loadStoredDocument } fro
 import { mediaOriginsPort } from './media-port';
 import { blocksToHtml } from './blocks-to-html';
 import { htmlToBlocksWithReport } from './html-to-blocks';
-import { historyOf, isSameState, keepDocument, keptDocument, nameSteps, withOtherStep } from './kept-documents';
+import { countLoadedSteps, historyOf, isSameState, keepDocument, keptDocument, nameSteps, sizeWithSteps, withOtherStep } from './kept-documents';
 import type { DocumentState } from './kept-documents';
 import { mcpContractFor } from './mcp-contracts';
 import { contractFlagsOf, hostError, MCP_OPERATIONS } from './mcp-runtime';
@@ -883,6 +883,7 @@ const documentStateOf = (input: Record<string, unknown>, size: number, wrong: st
     size,
   };
 
+  countLoadedSteps([...state.past, ...state.future], size);
   if (typeof key === 'string') {
     keepDocument(key, state);
   }
@@ -977,7 +978,7 @@ const leftOver = (
   }
   const after: DocumentState = {
     document, past, future, lost: lost === true, hostHasText: true, madeFrom: key,
-    size: Math.max(state.size, document.outputText().length),
+    size: sizeWithSteps({ document, past, future }),
   };
 
   // A room holds the steps itself, and compares the document with its own.
@@ -985,7 +986,7 @@ const leftOver = (
     if (document === state.document) {
       return UNCHANGED;
     }
-    keepDocument(nextKey, { ...after, past: [], future: [], lost: false, hostHasText: false });
+    keepDocument(nextKey, { ...after, past: [], future: [], lost: false, hostHasText: false, size: document.outputText().length });
 
     return whole();
   }

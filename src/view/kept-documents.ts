@@ -13,9 +13,29 @@ export interface DocumentState {
   hostHasText: boolean;
   /** The state this one was made from. Once this one is asked for, the host is done with that one. */
   madeFrom?: string;
-  /** Characters of the call that brought the document: what keeping it costs, roughly. */
+  /** Characters of the document and of what its steps alone hold: what keeping them costs, roughly. */
   size: number;
 }
+
+const stepSizes = new WeakMap<DocSnapshot, number>();
+
+/** Loaded steps share nothing. Each one counts for an even part of the call that brought them, which needs no text of them. */
+export const countLoadedSteps = (steps: readonly Step[], callSize: number): void => {
+  steps.forEach(step => step !== 'other' && stepSizes.set(step, callSize / (steps.length + 1)));
+};
+
+/** Characters of the document and of the blocks that each step holds and the state next to it does not. */
+export const sizeWithSteps = ({ document, past, future }: Pick<DocumentState, 'document' | 'past' | 'future'>): number => {
+  const stepsSize = (steps: readonly Step[]): number => steps.filter(step => step !== 'other').reduce((sum, step, index, all) => {
+    const size = stepSizes.get(step) ?? step.sizeBeside(all[index + 1] ?? document);
+
+    stepSizes.set(step, size);
+
+    return sum + size;
+  }, 0);
+
+  return document.outputText().length + stepsSize(past) + stepsSize(future);
+};
 
 /** A step as the host already holds it: by its place in the lists it has, or the document before the call. */
 type StepName = 'before' | 'other' | { past: number } | { future: number };

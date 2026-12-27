@@ -127,4 +127,42 @@ describe('a document the engine keeps', () => {
 
     expect(undone).toMatchObject({ result: { ok: false, error: { code: 'UNDO_OTHER_DOCUMENT' } } });
   });
+
+  describe('counts what the undo steps hold', () => {
+    const large = 1_900_000;
+    const paragraph = (id: string, text: string): Record<string, unknown> => ({ id, type: 'paragraph', data: { text } });
+    const replace = (from: string, to: string, fill: string): Record<string, unknown> => ({ commands: [
+      { name: 'block.delete', args: { id: from } },
+      { name: 'block.insert', args: { id: to, type: 'paragraph', data: { text: [{ text: fill.repeat(large) }] } } },
+    ] });
+    /** Whether the engine still holds another document after two writes to one of 1.9 million characters. */
+    const holdsOther = async (name: string, writes: Array<Record<string, unknown>>): Promise<boolean> => {
+      const wide = { blocks: [paragraph('a', 'one'), paragraph('l', 'a'.repeat(large))] };
+
+      await call('mcpRead', { documentKey: `${name}-other`, document, history: {}, view: {} });
+      await writes.reduce<Promise<number>>(async (last, batch) => {
+        const at = await last;
+        const sent = at === 0 ? { document: wide, history: {} } : {};
+        const written = await call('agentExecute', { documentKey: `${name}${at}`, nextDocumentKey: `${name}${at + 1}`, ...sent, batch });
+
+        expect(written).toMatchObject({ result: { ok: true } });
+
+        return at + 1;
+      }, Promise.resolve(0));
+
+      return !('documentNotKept' in await call('mcpRead', { documentKey: `${name}-other`, view: {} }));
+    };
+
+    it('when each step holds a text of its own', async () => {
+      await expect(holdsOther('own', [replace('l', 'm', 'b'), replace('m', 'n', 'c')])).resolves.toBe(false);
+    });
+
+    it('but not the blocks a step shares with the document', async () => {
+      await expect(holdsOther('shared', [insert('two '), insert('three ')])).resolves.toBe(true);
+    });
+
+    it('nor steps that are gone', async () => {
+      await expect(holdsOther('gone', [replace('l', 'm', 'b'), history('history.undo'), insert('two ')])).resolves.toBe(true);
+    });
+  });
 });

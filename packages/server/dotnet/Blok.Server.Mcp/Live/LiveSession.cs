@@ -12,7 +12,9 @@ namespace Blok.Server.Mcp.Live;
 /// bundle against the local doc, writes it as one transaction, and reports
 /// what the room did with it.
 /// </summary>
+#pragma warning disable CA1001 // `gone` stays undisposed: a read ahead may still look at it, and it holds no timer.
 internal sealed class LiveSession : IHandleSession
+#pragma warning restore CA1001
 {
   private static readonly object AgentOrigin = new();
   // Not tracked by the undo manager: a person's comment is no undo step, so neither is the agent's.
@@ -38,6 +40,8 @@ internal sealed class LiveSession : IHandleSession
   private readonly TimeSpan ackTimeout;
   // Batch number -> its row ids, until every row is acked.
   private readonly Dictionary<int, IReadOnlyList<string>> unacked = [];
+  // Cancelled once nobody will call on this session.
+  private readonly CancellationTokenSource gone = new();
   private bool readOnly;
   private string? emptyRevision;
   private int batches;
@@ -59,6 +63,7 @@ internal sealed class LiveSession : IHandleSession
     this.ackTimeout = ackTimeout ?? TimeSpan.FromSeconds(10);
     readOnly = !write;
     steps = new LiveAgentHistory(room, AgentOrigin, () => Fields);
+    room.Ended += _ => gone.Cancel();
     presence = new LivePresence(room.SetAwarenessField, room.Provider.SendActivity, actor, caller.PresenceName);
   }
 
@@ -102,22 +107,25 @@ internal sealed class LiveSession : IHandleSession
     return described;
   }
 
-  public void Prepare(CancellationToken cancellationToken)
+  public void Prepare(ReadAhead read)
   {
     _ = room.Loop.RunAsync(async () =>
     {
       try
       {
-        if (room.End is null)
+        if (room.End is null && !gone.IsCancellationRequested)
         {
-          await HoldingAsync(cancellationToken);
-          bundle.Prepare(exported!.Value.Document, Flags(), cancellationToken);
+          await HoldingAsync(read.Stopping);
+          bundle.Prepare(exported!.Value.Document, Flags(), read, gone.Token);
+
+          return true;
         }
       }
       catch (Exception)
       {
         // The first call exports the room itself, and reports the error.
       }
+      read.Place.Dispose();
 
       return true;
     });
@@ -176,6 +184,7 @@ internal sealed class LiveSession : IHandleSession
     {
       var summary = new JsonObject { ["unsavedBatches"] = NotSaved().Count, ["hostRecordLags"] = room.Protocol == "v2" };
 
+      gone.Cancel();
       presence.Clear();
       await room.CloseAsync();
 

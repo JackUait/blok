@@ -28,13 +28,16 @@ internal interface IHandleSession
   Task<JsonObject> CloseAsync(string reason);
 
   /// <summary>Lets an engine read the document ahead of the first call. Returns at once.</summary>
-  void Prepare(CancellationToken cancellationToken)
+  void Prepare(ReadAhead read)
   {
+    read.Place.Dispose();
   }
 }
 
 /// <summary>A stored document: loaded from a source, saved after every changing batch.</summary>
+#pragma warning disable CA1001 // `gone` stays undisposed: a read ahead may still look at it, and it holds no timer.
 internal sealed class StoredSession : IHandleSession
+#pragma warning restore CA1001
 {
   private readonly McpBundle bundle;
   private readonly IDocumentSource source;
@@ -44,6 +47,8 @@ internal sealed class StoredSession : IHandleSession
   private readonly JsonObject actor;
   private readonly string contractRevision;
   private readonly bool exists;
+  // Cancelled once nobody will call on this session.
+  private readonly CancellationTokenSource gone = new();
   private HeldDocument held;
   private string? version;
   private bool stale;
@@ -145,7 +150,7 @@ internal sealed class StoredSession : IHandleSession
     };
   }
 
-  public void Prepare(CancellationToken cancellationToken) => bundle.Prepare(held, mcp, cancellationToken);
+  public void Prepare(ReadAhead read) => bundle.Prepare(held, mcp, read, gone.Token);
 
   public async Task<JsonObject> ReadAsync(JsonNode? view, CancellationToken cancellationToken)
   {
@@ -347,6 +352,8 @@ internal sealed class StoredSession : IHandleSession
 
   public Task<JsonObject> CloseAsync(string reason)
   {
+    gone.Cancel();
+
     return Task.FromResult(new JsonObject { ["unsavedBatches"] = 0, ["hostRecordLags"] = false });
   }
 

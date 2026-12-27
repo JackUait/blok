@@ -11,7 +11,7 @@ import type { Blok, OutputBlockData } from '@/types';
 import { MODIFIER_KEY } from '../../../../src/components/constants';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
 import { forcedStyles } from '../helpers/style-trace';
-import { countWork, EXACT_COUNTS } from '../helpers/work-count';
+import { countWork, EXACT_COUNTS, layoutsOf, rangesOf } from '../helpers/work-count';
 
 declare global {
   interface Window {
@@ -45,6 +45,12 @@ const RARE = 800;
  * for every tool that waits for a new block.
  */
 const PER_BLOCK_ON_HELD_KEY = 4;
+/**
+ * Layouts and ranges a longer document may add to one action on all its text.
+ * Neither is in the count of code runs. One per block is 800 here, and both make
+ * the browser look at the whole page again.
+ */
+const MORE_BROWSER_WORK = 20;
 
 const TARGET = 'b11';
 
@@ -136,14 +142,14 @@ const mount = async (page: Page, documentBlocks: OutputBlockData[]): Promise<voi
 
     // A variable keeps TypeScript from resolving the built file.
     const toolsUrl = '/dist/tools.mjs';
-    const { Paragraph, Header, List, Quote, Toggle, Table, Callout, Code, Database, DatabaseRow } = await import(toolsUrl) as Record<string, unknown>;
+    const { Paragraph, Header, List, Quote, Toggle, Table, Callout, Code, Database, DatabaseRow, ClearFormat } = await import(toolsUrl) as Record<string, unknown>;
     const holder = document.createElement('div');
 
     holder.id = 'speed';
     document.body.appendChild(holder);
     window.blokInstance = new window.Blok({
       holder,
-      tools: { paragraph: Paragraph, header: Header, list: List, quote: Quote, toggle: Toggle, table: Table, callout: Callout, code: Code, database: Database, 'database-row': DatabaseRow } as never,
+      tools: { paragraph: Paragraph, header: Header, list: List, quote: Quote, toggle: Toggle, table: Table, callout: Callout, code: Code, database: Database, 'database-row': DatabaseRow, clearFormat: ClearFormat } as never,
       data: { blocks },
     });
     await window.blokInstance.isReady;
@@ -408,7 +414,82 @@ const withPastedCells = async (page: Page): Promise<void> => {
   await settle(page);
 };
 
+/** Selects the text from the first block with some to the last one. */
+const selectAllText = async (page: Page): Promise<void> => {
+  await caretIn(page, TARGET);
+  await page.evaluate(() => {
+    const hosts = [...document.querySelectorAll('#speed [contenteditable="true"]')].filter((host) => host.textContent !== '');
+    const range = document.createRange();
+
+    range.setStart(hosts[0], 0);
+    range.setEnd(hosts[hosts.length - 1], hosts[hosts.length - 1].childNodes.length);
+    getSelection()?.removeAllRanges();
+    getSelection()?.addRange(range);
+  });
+  await expect(page.getByTestId('inline-toolbar').locator('[data-blok-item-name="bold"]')).toBeVisible();
+};
+/** Waits until the start of every text is in a tag, or no text holds that tag. */
+const expectTag = async (page: Page, tag: string, held: boolean): Promise<void> => {
+  await expect.poll(() => page.evaluate(([name, wanted]) => {
+    const hosts = [...document.querySelectorAll('#speed [contenteditable="true"]')].filter((host) => host.textContent !== '');
+    const startsIn = (host: Element): boolean => document.createTreeWalker(host, NodeFilter.SHOW_TEXT).nextNode()?.parentElement?.closest(name) != null;
+
+    return hosts.length > 0 && (wanted ? hosts.every(startsIn) : hosts.every((host) => host.querySelector(name) === null));
+  }, [tag, held] as const)).toBe(true);
+};
+const pressForTag = async (page: Page, key: string, tag: string, held = true): Promise<void> => {
+  await press(page, key);
+  await expectTag(page, tag, held);
+};
+
+const ALL_TEXT: Scenario[] = [
+  { name: 'selecting all text', before: inTarget, act: selectAllText },
+  { name: 'making all text bold', before: selectAllText, act: (page) => pressForTag(page, `${MODIFIER_KEY}+b`, 'strong') },
+  { name: 'making all text italic', before: selectAllText, act: (page) => pressForTag(page, `${MODIFIER_KEY}+i`, 'i') },
+  { name: 'coloring all text', before: selectAllText, act: (page) => pressForTag(page, `${MODIFIER_KEY}+Shift+h`, 'mark') },
+  { name: 'making all text inline code', before: selectAllText, act: (page) => pressForTag(page, `${MODIFIER_KEY}+e`, 'code') },
+  {
+    name: 'clearing the formatting of all text',
+    before: selectAllText,
+    act: async (page) => {
+      await page.getByTestId('inline-toolbar').locator('[data-blok-item-name="clearFormat"]').click();
+      await expectTag(page, 'strong, b', false);
+    },
+  },
+  {
+    name: 'linking all text',
+    before: selectAllText,
+    act: async (page) => {
+      const input = page.getByTestId('inline-tool-input');
+
+      await press(page, `${MODIFIER_KEY}+k`);
+      await input.fill('https://example.com');
+      await input.press('Enter');
+      await expectTag(page, 'a', true);
+    },
+  },
+  {
+    name: 'undo of making all text italic',
+    before: async (page) => {
+      await selectAllText(page);
+      await pressForTag(page, `${MODIFIER_KEY}+i`, 'i');
+    },
+    act: (page) => pressForTag(page, `${MODIFIER_KEY}+z`, 'i', false),
+  },
+  {
+    name: 'redo of making all text italic',
+    before: async (page) => {
+      await selectAllText(page);
+      await pressForTag(page, `${MODIFIER_KEY}+i`, 'i');
+      await pressForTag(page, `${MODIFIER_KEY}+z`, 'i', false);
+    },
+    act: (page) => pressForTag(page, `${MODIFIER_KEY}+Shift+z`, 'i'),
+  },
+  { name: 'copying all text', before: selectAllText, act: (page) => press(page, `${MODIFIER_KEY}+c`) },
+];
+
 const EVERY_BLOCK: Scenario[] = [
+  ...ALL_TEXT,
   { name: 'selecting everything', before: inTarget, act: selectAll },
   { name: 'indenting everything', before: selectAll, act: (page) => press(page, 'Tab') },
   { name: 'duplicating everything', before: selectAll, act: (page) => press(page, `${MODIFIER_KEY}+d`) },
@@ -521,6 +602,25 @@ const workAt = async (browser: Browser, size: number, { document = documentOf, b
   });
 
   await context.close();
+
+  return work;
+};
+
+/** Layouts and ranges for the same action, which code runs do not show. */
+const browserWorkAt = async (browser: Browser, size: number, { document = documentOf, before, act }: Scenario): Promise<{ layouts: number; ranges: number }> => {
+  const page = await browser.newPage();
+  const work = { layouts: NaN, ranges: NaN };
+
+  await open(page, document(size));
+  await before(page);
+  await settle(page);
+  work.ranges = await rangesOf(page, async () => {
+    work.layouts = await layoutsOf(page, async () => {
+      await act(page, size);
+      await settle(page);
+    });
+  });
+  await page.close();
 
   return work;
 };
@@ -640,6 +740,16 @@ test.describe('a heavy document stays fast', () => {
       });
 
       expect(forced.slice(scenario.forced ?? 0), forced.join('\n')).toEqual([]);
+    });
+  }
+
+  for (const scenario of ALL_TEXT) {
+    test(`${scenario.name} lays out the page and makes ranges no more often in a long document`, async ({ browser }) => {
+      const short = await browserWorkAt(browser, SHORT, scenario);
+      const long = await browserWorkAt(browser, LONG, scenario);
+
+      expect(long.layouts - short.layouts).toBeLessThan(MORE_BROWSER_WORK);
+      expect(long.ranges - short.ranges).toBeLessThan(MORE_BROWSER_WORK);
     });
   }
 

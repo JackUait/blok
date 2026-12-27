@@ -605,6 +605,39 @@
   transition: none;
 }
 
+[data-blok-mobile-bar], [data-blok-mobile-bar][data-blok-top-layer][popover] {
+  position: fixed;
+  inset: auto var(--blok-space-3) calc(var(--_blok-bar-covered, 0px) + var(--blok-space-3) + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  width: auto;
+  height: var(--blok-touch-target);
+  border-radius: var(--blok-radius-control-lg);
+  background-color: var(--blok-fill-raised);
+  box-shadow: var(--blok-shadow-outline-md);
+}
+
+[data-blok-mobile-bar-tools] {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+[data-blok-mobile-bar] button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--blok-touch-target);
+  color: var(--blok-icon);
+}
+
+[data-blok-mobile-bar] button[aria-disabled='true'] {
+  color: var(--blok-icon-off);
+}
+
 .blok-darkroom-veil, .blok-darkroom {
   --blok-darkroom-stroke: 3px;
   --blok-darkroom-bar-pad: 14px 16px;

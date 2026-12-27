@@ -1201,6 +1201,14 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
   }
 
   /**
+   * Goes on to the page of one row of the open menu. Does nothing when the block has no such row.
+   * @param name - the row's name
+   */
+  public openPage(name: string): void {
+    this.popover?.activateItemByName(name);
+  }
+
+  /**
    * Cmd+Shift+P (RULES K41): opens "Move to" for the selected blocks, or the
    * caret's block. False when no page can take them.
    */

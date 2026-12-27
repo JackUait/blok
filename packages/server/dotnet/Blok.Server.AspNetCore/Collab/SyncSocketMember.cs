@@ -65,7 +65,8 @@ internal sealed class SyncSocketMember : ICollabMember
       string? actorId = null,
       CollabOperationSource protocolSource = CollabOperationSource.ClientV1,
       Func<CancellationToken, ValueTask<bool>>? recheckAccess = null,
-      TimeProvider? time = null)
+      TimeProvider? time = null,
+      bool followsAccess = false)
   {
     CanWrite = canWrite;
     AcceptsControlFrames = acceptsControlFrames;
@@ -74,6 +75,7 @@ internal sealed class SyncSocketMember : ICollabMember
     this.closeGrace = closeGrace ?? DefaultCloseGrace;
     ActorId = actorId;
     ProtocolSource = protocolSource;
+    FollowsAccess = followsAccess;
     this.recheckAccess = recheckAccess;
     this.time = time ?? TimeProvider.System;
   }
@@ -86,6 +88,8 @@ internal sealed class SyncSocketMember : ICollabMember
   public string? ActorId { get; }
 
   public CollabOperationSource ProtocolSource { get; }
+
+  public bool FollowsAccess { get; }
 
   public ValueTask<bool> RecheckAccessAsync(CancellationToken cancellationToken)
   {

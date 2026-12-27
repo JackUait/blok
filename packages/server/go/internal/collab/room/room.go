@@ -293,7 +293,7 @@ func (r *Room) join(ctx context.Context, member collab.Member) (*collab.JoinResu
 				r.sendEncoded(membership, wire.BlokLimits{MaxMessageBytes: r.options.AnnouncedMaxMessageBytes})
 			}
 			// Only the lack of it: a client may write until it is told otherwise.
-			if member.ProtocolSource() == collab.SourceClientV2 && !member.CanWrite() {
+			if member.FollowsAccess() && !member.CanWrite() {
 				r.sendEncoded(membership, wire.Access{Write: false})
 			}
 		}
@@ -308,7 +308,7 @@ func (r *Room) join(ctx context.Context, member collab.Member) (*collab.JoinResu
 }
 
 // recheckAccess is RecheckAccessAsync: expels every member that fails, and
-// tells a v2 member whose right to write changed.
+// tells a member that follows it when its right to write changed.
 func (r *Room) recheckAccess(ctx context.Context) (int, error) {
 	expelled := 0
 	err := r.run(ctx, func() error {
@@ -330,7 +330,7 @@ func (r *Room) recheckAccess(ctx context.Context) (int, error) {
 				expelled++
 				continue
 			}
-			if writes := membership.member.CanWrite(); writes != wrote && membership.member.ProtocolSource() == collab.SourceClientV2 {
+			if writes := membership.member.CanWrite(); writes != wrote && membership.member.FollowsAccess() {
 				r.sendEncoded(membership, wire.Access{Write: writes})
 			}
 		}

@@ -124,9 +124,9 @@ internal static class SyncEndpoint
             return false;
           }
 
-          // A v1 client is never told of a change, so it keeps the right it
-          // came with, or is closed.
-          var follows = accepted.ProtocolSource == CollabOperationSource.ClientV2;
+          // A client that does not know the frame is never told of a change,
+          // so it keeps the right it came with, or is closed.
+          var follows = accepted.FollowsAccess;
 
           if (!accepted.CanWrite && !(follows && accepted.PassWrites))
           {
@@ -153,7 +153,8 @@ internal static class SyncEndpoint
           actorId: accepted.ActorId,
           protocolSource: accepted.ProtocolSource,
           recheckAccess: recheckAccess,
-          time: time);
+          time: time,
+          followsAccess: accepted.FollowsAccess);
       admitted = member;
       CollabJoinResult join;
 

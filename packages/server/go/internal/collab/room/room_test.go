@@ -127,6 +127,7 @@ func (m *fakeMember) ChangeCheck() auth.ChangeCheck          { return m.check }
 func (m *fakeMember) AcceptsControlFrames() bool             { return true }
 func (m *fakeMember) ActorID() string                        { return m.actor }
 func (m *fakeMember) ProtocolSource() collab.OperationSource { return m.source }
+func (m *fakeMember) FollowsAccess() bool                    { return m.source == collab.SourceClientV2 }
 func (m *fakeMember) RecheckAccess(context.Context) (bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

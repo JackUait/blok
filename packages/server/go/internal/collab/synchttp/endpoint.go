@@ -127,9 +127,9 @@ func (e *Endpoint) serve(w http.ResponseWriter, r *http.Request, doc string, a a
 			if ok, err := hook.CanReadDocument(ctx, a.user, doc); err != nil || !ok {
 				return false, err
 			}
-			// A v1 client is never told of a change, so it keeps the right it
-			// came with, or is closed.
-			follows := a.source == collab.SourceClientV2
+			// A client that does not know the frame is never told of a change,
+			// so it keeps the right it came with, or is closed.
+			follows := a.followsAccess
 			if !a.canWrite && !(follows && a.passWrites) {
 				return true, nil
 			}
@@ -159,6 +159,7 @@ func (e *Endpoint) serve(w http.ResponseWriter, r *http.Request, doc string, a a
 		Inbound:              NewInboundBudget(e.config.Budget, e.config.BudgetClock),
 		ActorID:              a.actor,
 		ProtocolSource:       a.source,
+		FollowsAccess:        a.followsAccess,
 		Recheck:              recheck,
 	})
 

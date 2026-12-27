@@ -21,9 +21,9 @@ public interface ICollabRoomManager
   ValueTask DrainAsync(CancellationToken cancellationToken = default);
 
   /// <summary>
-  /// Closes revoked members of a live document and returns their count. A
-  /// blok-sync.v2 member that may still read is not closed when it loses or
-  /// regains write: it is told, and stays.
+  /// Closes revoked members of a live document and returns their count. A client
+  /// that offered blok-sync.access and may still read is not closed when it
+  /// loses or regains write: it is told, and stays.
   /// </summary>
   ValueTask<int> RecheckAccessAsync(
       string documentId,

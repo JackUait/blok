@@ -39,6 +39,7 @@ internal sealed record SyncAccepted(
     string? Principal,
     string? ActorId,
     CollabOperationSource ProtocolSource,
+    bool FollowsAccess,
     ClaimsPrincipal User) : SyncHandshakeResult;
 
 /// <summary>
@@ -60,6 +61,9 @@ internal sealed class SyncHandshake(
 {
   internal const string Protocol = "blok-sync.v1";
   internal const string ProtocolV2 = "blok-sync.v2";
+
+  /// <summary>No version and never selected: the client says with it that it acts on the type-108 frame.</summary>
+  internal const string AccessToken = "blok-sync.access";
 
   /// <summary>
   /// v2 needs this AND a registered <see cref="ICollabOperationStore"/>; either
@@ -149,7 +153,9 @@ internal sealed class SyncHandshake(
             "blok-sync.v1 must be offered in Sec-WebSocket-Protocol\n"), rateLimitKey);
       }
 
-      var candidates = offers.Where(offer => offer != Protocol && offer != ProtocolV2).ToArray();
+      var candidates = offers
+          .Where(offer => offer != Protocol && offer != ProtocolV2 && offer != AccessToken)
+          .ToArray();
 
       if (candidates.Length == 0)
       {
@@ -185,8 +191,18 @@ internal sealed class SyncHandshake(
       ? CollabOperationSource.ClientV2
       : CollabOperationSource.ClientV1;
 
+    var followsAccess = protocolSource == CollabOperationSource.ClientV2 &&
+        offers.Contains(AccessToken, StringComparer.Ordinal);
+
     return (
-        new SyncCandidate(subProtocol, canWrite, principal, DeriveActor(ticketUser, user), protocolSource, user),
+        new SyncCandidate(
+            subProtocol,
+            canWrite,
+            principal,
+            DeriveActor(ticketUser, user),
+            protocolSource,
+            followsAccess,
+            user),
         rateLimitKey);
   }
 
@@ -216,6 +232,7 @@ internal sealed class SyncHandshake(
         candidate.Principal,
         candidate.ActorId,
         candidate.ProtocolSource,
+        candidate.FollowsAccess,
         candidate.User);
   }
 
@@ -322,6 +339,7 @@ internal sealed class SyncHandshake(
       string? Principal,
       string? ActorId,
       CollabOperationSource ProtocolSource,
+      bool FollowsAccess,
       ClaimsPrincipal User) : SyncHandshakeResult;
 }
 

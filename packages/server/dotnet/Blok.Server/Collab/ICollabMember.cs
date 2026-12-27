@@ -77,9 +77,13 @@ internal interface ICollabMember
   /// </summary>
   CollabOperationSource ProtocolSource { get; }
 
+  /// <summary>True for a client that acts on <see cref="AccessFrame"/>. No other one is sent it.</summary>
+  bool FollowsAccess => false;
+
   /// <summary>
-  /// Checks the member's rights again; false closes it. A protocol 2 member
-  /// that only lost or regained write stays, and <see cref="CanWrite"/> follows.
+  /// Checks the member's rights again; false closes it. A member with
+  /// <see cref="FollowsAccess"/> that only lost or regained write stays, and
+  /// <see cref="CanWrite"/> follows.
   /// </summary>
   ValueTask<bool> RecheckAccessAsync(CancellationToken cancellationToken);
 

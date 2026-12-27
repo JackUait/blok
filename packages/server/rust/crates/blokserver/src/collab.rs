@@ -379,9 +379,9 @@ impl Server {
 
     /// ICollabRoomManager.RecheckAccessAsync: rechecks every member of a
     /// loaded document against the Authorization hook and closes the ones
-    /// that fail with 4403. It answers how many were closed. A blok-sync.v2
-    /// member that may still read is not closed when it loses or regains
-    /// write: it is told, and stays.
+    /// that fail with 4403. It answers how many were closed. A client that
+    /// offered blok-sync.access and may still read is not closed when it loses
+    /// or regains write: it is told, and stays.
     pub async fn recheck_access(&self, doc: &str) -> Result<usize, CollabError> {
         let manager = self.manager()?;
         manager.recheck_access(doc).await.map_err(CollabError::Room)

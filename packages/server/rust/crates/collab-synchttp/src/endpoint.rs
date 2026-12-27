@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
 use blok_auth::Authorization;
-use blok_collab::{BoxFuture, JoinStatus, Member, OperationSource, Rooms};
+use blok_collab::{BoxFuture, JoinStatus, Member, Rooms};
 use blok_http::{Extensions, Handler, Request, ResponseWriter};
 
 use crate::budget::{BudgetOptions, Clock, InboundBudget};
@@ -196,6 +196,7 @@ impl Endpoint {
             close_grace: Duration::ZERO,
             actor_id: accepted.actor.clone(),
             protocol_source: accepted.source,
+            follows_access: accepted.follows_access,
             recheck,
         }));
         #[cfg(test)]
@@ -278,9 +279,9 @@ impl Endpoint {
     }
 }
 
-/// Asks the hook for read, and for write unless the pass forbids it. A v1
-/// client is never told of a change, so it keeps the right it came with, or is
-/// closed.
+/// Asks the hook for read, and for write unless the pass forbids it. A client
+/// that does not know the frame is never told of a change, so it keeps the
+/// right it came with, or is closed.
 fn recheck(
     hook: Arc<dyn Authorization>,
     accepted: &Accepted,
@@ -290,7 +291,7 @@ fn recheck(
 ) -> Recheck {
     let user = accepted.user.clone();
     let doc = doc.to_owned();
-    let follows = accepted.source == OperationSource::ClientV2;
+    let follows = accepted.follows_access;
     let asks = accepted.can_write || (follows && accepted.pass_writes);
     let now = Arc::clone(now);
     Arc::new(move || {

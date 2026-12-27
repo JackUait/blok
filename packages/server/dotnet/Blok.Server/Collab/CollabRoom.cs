@@ -454,7 +454,7 @@ internal sealed class CollabRoom : IDisposable
             }
 
             // Only the lack of it: a client may write until it is told otherwise.
-            if (member.ProtocolSource == CollabOperationSource.ClientV2 && !member.CanWrite)
+            if (member.FollowsAccess && !member.CanWrite)
             {
               Send(membership, SyncWire.Encode(new AccessFrame(false)));
             }
@@ -504,7 +504,7 @@ internal sealed class CollabRoom : IDisposable
 
             var writes = membership.Member.CanWrite;
 
-            if (writes != wrote && membership.Member.ProtocolSource == CollabOperationSource.ClientV2)
+            if (writes != wrote && membership.Member.FollowsAccess)
             {
               Send(membership, SyncWire.Encode(new AccessFrame(writes)));
             }

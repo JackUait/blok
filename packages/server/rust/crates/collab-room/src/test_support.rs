@@ -149,6 +149,9 @@ impl Member for FakeMember {
     fn protocol_source(&self) -> OperationSource {
         self.source.unwrap_or(OperationSource::ClientV2)
     }
+    fn follows_access(&self) -> bool {
+        self.protocol_source() == OperationSource::ClientV2
+    }
     fn recheck_access(&self) -> BoxFuture<'_, Result<bool, blok_collab::Error>> {
         let revoked = self.revoked.load(Ordering::SeqCst);
         if let Some(write) = lock(&self.next_write).take() {

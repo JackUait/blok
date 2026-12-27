@@ -13,6 +13,9 @@ use crate::endpoint::Endpoint;
 /// The two subprotocol tokens. Matched ordinally, never by case.
 pub const PROTOCOL_V1: &str = "blok-sync.v1";
 pub const PROTOCOL_V2: &str = "blok-sync.v2";
+/// No version and never selected: the client says with it that it acts on the
+/// type-108 frame.
+pub const ACCESS_TOKEN: &str = "blok-sync.access";
 
 pub(crate) enum HandshakeResult {
     /// Answered before the upgrade with a plain status.
@@ -41,6 +44,8 @@ pub(crate) struct Accepted {
     pub principal: String,
     pub actor: String,
     pub source: OperationSource,
+    /// A v2 client that offered ACCESS_TOKEN.
+    pub follows_access: bool,
     pub user: User,
 }
 
@@ -125,7 +130,7 @@ impl Endpoint {
             let candidates: Vec<&str> = offers
                 .iter()
                 .copied()
-                .filter(|offer| *offer != PROTOCOL_V1 && *offer != PROTOCOL_V2)
+                .filter(|offer| ![PROTOCOL_V1, PROTOCOL_V2, ACCESS_TOKEN].contains(offer))
                 .collect();
             if candidates.is_empty() {
                 return (rejected(CLOSE_MISSING_PASS), key);
@@ -173,6 +178,8 @@ impl Endpoint {
                 principal,
                 actor,
                 source,
+                follows_access: source == OperationSource::ClientV2
+                    && offers.contains(&ACCESS_TOKEN),
                 user,
             }),
             key,

@@ -47,6 +47,7 @@ type MemberOptions struct {
 	CloseGrace     time.Duration
 	ActorID        string
 	ProtocolSource collab.OperationSource
+	FollowsAccess  bool
 	// Recheck nil always allows.
 	Recheck func(ctx context.Context) (bool, error)
 }
@@ -57,7 +58,8 @@ type MemberOptions struct {
 type SocketMember struct {
 	options MemberOptions
 
-	// canWrite follows the rights of a v2 connection while it is open.
+	// canWrite follows the rights of a FollowsAccess connection while it is
+	// open.
 	canWrite atomic.Bool
 	// check is what the last access check answered.
 	check atomic.Pointer[auth.ChangeCheck]
@@ -94,6 +96,9 @@ func (m *SocketMember) ChangeCheck() auth.ChangeCheck {
 	}
 	return nil
 }
+
+// FollowsAccess is true when the client said that it acts on wire.Access.
+func (m *SocketMember) FollowsAccess() bool                    { return m.options.FollowsAccess }
 func (m *SocketMember) AcceptsControlFrames() bool             { return m.options.AcceptsControlFrames }
 func (m *SocketMember) ActorID() string                        { return m.options.ActorID }
 func (m *SocketMember) ProtocolSource() collab.OperationSource { return m.options.ProtocolSource }

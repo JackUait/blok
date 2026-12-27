@@ -77,7 +77,8 @@ pub type Recheck = Arc<dyn Fn() -> BoxFuture<'static, Result<bool, Error>> + Sen
 
 /// SyncSocketMember's constructor arguments.
 pub struct MemberOptions {
-    /// Shared with the recheck, which changes it for a v2 member.
+    /// Shared with the recheck, which changes it for a member that follows
+    /// access.
     pub can_write: Arc<AtomicBool>,
     pub accepts_control_frames: bool,
     pub max_queued_bytes: i64,
@@ -87,6 +88,7 @@ pub struct MemberOptions {
     pub close_grace: Duration,
     pub actor_id: String,
     pub protocol_source: OperationSource,
+    pub follows_access: bool,
     /// None always allows.
     pub recheck: Option<Recheck>,
 }
@@ -102,6 +104,7 @@ impl Default for MemberOptions {
             close_grace: Duration::ZERO,
             actor_id: String::new(),
             protocol_source: OperationSource::ClientV1,
+            follows_access: false,
             recheck: None,
         }
     }
@@ -125,6 +128,7 @@ pub struct SocketMember {
     close_grace: Duration,
     actor_id: String,
     protocol_source: OperationSource,
+    follows_access: bool,
     recheck: Option<Recheck>,
     inbound: Mutex<Option<InboundBudget>>,
     queued_bytes: AtomicI64,
@@ -150,6 +154,7 @@ impl SocketMember {
             },
             actor_id: options.actor_id,
             protocol_source: options.protocol_source,
+            follows_access: options.follows_access,
             recheck: options.recheck,
             inbound: Mutex::new(options.inbound),
             queued_bytes: AtomicI64::new(0),
@@ -410,6 +415,10 @@ impl Member for SocketMember {
 
     fn protocol_source(&self) -> OperationSource {
         self.protocol_source
+    }
+
+    fn follows_access(&self) -> bool {
+        self.follows_access
     }
 
     fn recheck_access(&self) -> BoxFuture<'_, Result<bool, Error>> {

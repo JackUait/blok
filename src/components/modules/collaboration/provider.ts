@@ -47,6 +47,9 @@ const SYNC_SUBPROTOCOL_V1 = 'blok-sync.v1';
 /** The token a server with a durable operation store selects. */
 const SYNC_SUBPROTOCOL_V2 = 'blok-sync.v2';
 
+/** Not a version: it says that this client acts on the type-108 frame. A server closes one that does not say so when it loses write. */
+const ACCESS_TOKEN = 'blok-sync.access';
+
 /**
  * Version tokens this client offers, in order, before the ticket (if any).
  *
@@ -56,9 +59,12 @@ const SYNC_SUBPROTOCOL_V2 = 'blok-sync.v2';
  * vector, so a v2 selection would leave the client unable to send anything at
  * all after its opening SyncStep1.
  * @param outbox - the durable outbox, when this provider has one
+ * @param followsAccess - whether the host acts on a changed right to write
  */
-const subprotocolOffers = (outbox: CollabOutbox | undefined): string[] =>
-  outbox === undefined ? [SYNC_SUBPROTOCOL_V1] : [SYNC_SUBPROTOCOL_V2, SYNC_SUBPROTOCOL_V1];
+const subprotocolOffers = (outbox: CollabOutbox | undefined, followsAccess: boolean): string[] =>
+  outbox === undefined
+    ? [SYNC_SUBPROTOCOL_V1]
+    : [SYNC_SUBPROTOCOL_V2, SYNC_SUBPROTOCOL_V1, ...(followsAccess ? [ACCESS_TOKEN] : [])];
 
 /** CRDT schema this client speaks. A control frame naming another is terminal. */
 const SUPPORTED_FORMAT = 2;
@@ -1636,7 +1642,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
    * @param token - the connection ticket, if the host mints them
    */
   const openSocket = (generation: number, token: string | null): void => {
-    const offers = subprotocolOffers(options.outbox);
+    const offers = subprotocolOffers(options.outbox, options.onWriteAccess !== undefined);
     const protocols = token === null ? offers : [...offers, token];
 
     // The try covers the factory call ALONE: a throw while attaching handlers

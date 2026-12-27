@@ -56,6 +56,9 @@ type Member interface {
 	// connection carries no verified identity.
 	ActorID() string
 	ProtocolSource() OperationSource
+	// FollowsAccess is true for a client that acts on wire.Access. No other
+	// one is sent it.
+	FollowsAccess() bool
 	// RecheckAccess checks the admitted rights again; false closes the member.
 	// A v2 member that only lost or regained write stays, and CanWrite follows.
 	RecheckAccess(ctx context.Context) (bool, error)

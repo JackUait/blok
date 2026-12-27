@@ -46,13 +46,17 @@ input, not exceptions.
 The client offers WebSocket subprotocols in this order:
 
 ```text
-blok-sync.v2, blok-sync.v1, <ticket when configured>
+blok-sync.v2, blok-sync.v1, blok-sync.access when it applies, <ticket when configured>
 ```
+
+`blok-sync.access` is not a version and a server MUST NOT select it. A client
+offers it next to `blok-sync.v2` when it acts on the type-108 frame (section
+3.6). A server that does not know it ignores it.
 
 A v2 server selects the highest version it supports. A v1 server selects
 `blok-sync.v1`. When a server searches the offered protocols for an
-authentication ticket it MUST exclude both `blok-sync.v1` and `blok-sync.v2`
-from the candidates, or it will read a version token as a ticket.
+authentication ticket it MUST exclude `blok-sync.v1`, `blok-sync.v2` and
+`blok-sync.access` from the candidates, or it will read one of them as a ticket.
 
 A client that negotiates v1 MUST NOT claim durable acknowledgement. If it holds
 undelivered v2 operations it keeps them, blocks further edits and reports
@@ -94,7 +98,7 @@ Accepted, then closed at once (the chosen subprotocol is still echoed):
 | Code | Reason | When |
 | --- | --- | --- |
 | 4400 | `document ids must be a single path segment` | the id is empty or holds `/`, `\`, `%2F` or `%5C` |
-| 4401 | `missing pass` | no token besides the version tokens |
+| 4401 | `missing pass` | no token besides the version tokens and `blok-sync.access` |
 | 4401 | `invalid pass` | no offered token verifies |
 | 4401 | `pass is for another document` | the pass names another doc, or none |
 | 4401 | `pass names no user` | the pass has no user |
@@ -118,7 +122,7 @@ Closes on a served socket:
 | 1008 | `malformed awareness` | the third unreadable awareness frame |
 | 1008 | `raw write on a v2 session` | SyncStep2 or Update on a v2 session |
 | 1009 | `message too big` | a message over 1 MiB, counted across fragments |
-| 4403 | `forbidden` | read access revoked, or write access on a v1 session (a v2 session gets a type-108 frame instead); queued frames are dropped, not sent |
+| 4403 | `forbidden` | read access revoked, or write access from a client that did not offer `blok-sync.access` (one that did gets a type-108 frame instead); queued frames are dropped, not sent |
 | 4409 | `document reset` | the doc was reset |
 | 4503 | `commit unavailable, retry` | a journal commit was not confirmed |
 | 4503 | `access check failed, retry` | the host's access check failed, which says nothing about the right |
@@ -370,10 +374,10 @@ value is malformed.
 - The value belongs to the connection. On a reconnect the client keeps the old
   verdict until the first sync, and then takes what the new connection said.
 
-A v1 session never receives this frame: its raw writes would be dropped without
-an answer. It is closed 4403 when it loses write permission. A client that does
-not know the type ignores it and still gets a `read-only` rejection for each
-operation.
+Only a v2 client that offered `blok-sync.access` receives this frame. A client
+that skips it would go on showing words the server refuses, so every other
+client, v1 or v2, is closed 4403 when it loses write permission. One that joined
+as a reader stays a reader until it connects again.
 
 ## 4. Metadata grammar
 

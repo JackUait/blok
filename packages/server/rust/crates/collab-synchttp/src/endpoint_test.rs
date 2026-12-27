@@ -392,16 +392,24 @@ async fn a_v2_member_keeps_reading_when_it_loses_write_and_writes_again() {
         None,
     )
     .await;
-    let offer = ticket_offer(&["blok-sync.v2", "blok-sync.v1", &write_ticket()]);
+    let offer = ticket_offer(&["blok-sync.v2", "blok-sync.access", &write_ticket()]);
     let _w = h.dial("/sync/doc-42", &pairs(&offer)).await;
     let writer = h.rooms.last_member();
-    let offer = ticket_offer(&["blok-sync.v2", "blok-sync.v1", &read_ticket()]);
+    let offer = ticket_offer(&["blok-sync.v2", "blok-sync.v1", &write_ticket()]);
+    let _o = h.dial("/sync/doc-42", &pairs(&offer)).await;
+    let older = h.rooms.last_member();
+    let offer = ticket_offer(&["blok-sync.v2", "blok-sync.access", &read_ticket()]);
     let _r = h.dial("/sync/doc-42", &pairs(&offer)).await;
     let reader = h.rooms.last_member();
 
     hook.set(|a| a.write = false);
     assert!(writer.recheck_access().await.unwrap());
     assert!(!writer.can_write(), "the lost right stayed");
+    assert!(
+        !older.recheck_access().await.unwrap(),
+        "a client that does not know the frame stayed"
+    );
+    assert!(writer.follows_access() && !older.follows_access());
     hook.set(|a| a.write = true);
     assert!(writer.recheck_access().await.unwrap());
     assert!(writer.can_write(), "the right did not come back");

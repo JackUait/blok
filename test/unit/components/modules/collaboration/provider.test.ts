@@ -3242,6 +3242,18 @@ describe('createCollabProvider', () => {
         expect(harness.statuses.at(-1)?.status).toBe('connected');
       });
 
+      it('ends as before on a server that does not know the access token', async () => {
+        const { harness, socket, told } = await writing();
+
+        expect(socket.protocols).toContain('blok-sync.access');
+        socket.serverClose(4403, 'forbidden');
+        await settle();
+
+        expect(told, 'only the frame changes the right in place').toEqual([]);
+        expect(harness.statuses.at(-1)).toMatchObject({ status: 'error', detail: { error: 'forbidden' } });
+        expect(harness.sockets).toHaveLength(1);
+      });
+
       it('journals what is still in the write buffer before writing stops', async () => {
         const order: string[] = [];
         const harness = createHarness(
@@ -3854,6 +3866,20 @@ describe('createCollabProvider', () => {
           'a client that can drain v2 never offered it, so a v2 server can only select v1 and nothing it journals is ever acknowledged'
         ).toEqual([PROTOCOL_V2, PROTOCOL]);
         expect(withTicket.socket().protocols).toEqual([PROTOCOL_V2, PROTOCOL, 'tok-1']);
+      });
+
+      it('says that it knows the access frame only when a host acts on it', async () => {
+        const ticketSource = vi.fn(() => Promise.resolve('tok-1'));
+        const onWriteAccess = vi.fn();
+        const follows = createHarness({ outbox: new FakeOutbox(LINEAGE_A), ticketSource, onWriteAccess });
+        const v1Only = createHarness({ onWriteAccess });
+
+        follows.provider.connect();
+        v1Only.provider.connect();
+        await flushMicrotasks();
+
+        expect(follows.socket().protocols).toEqual([PROTOCOL_V2, PROTOCOL, 'blok-sync.access', 'tok-1']);
+        expect(v1Only.socket().protocols).toEqual([PROTOCOL]);
       });
 
       it('v1 selected with pending v2 rows sends none', async () => {

@@ -88,6 +88,7 @@ vi.mock('../../../../src/tools/table/table-row-col-controls', () => ({
     public positionGrips = vi.fn();
     public hideAllGrips = vi.fn();
     public setGripsDisplay = vi.fn();
+    public undisplayShownGrips = vi.fn();
     public setActiveGrip = vi.fn();
     public pinCell = vi.fn();
 
@@ -260,6 +261,7 @@ interface MockRowColControls {
   positionGrips: Mock;
   hideAllGrips: Mock;
   setGripsDisplay: Mock;
+  undisplayShownGrips: Mock;
   setActiveGrip: Mock;
   pinCell: Mock;
 }
@@ -2718,7 +2720,8 @@ describe('cell-selection wiring', () => {
     expect(resizeMock().enabled).toBe(true);
     expect(addControlsMock().setInteractive).toHaveBeenCalledWith(true);
     expect(cornerDragMock().setInteractive).toHaveBeenCalledWith(true);
-    expect(rowColMock().setGripsDisplay).toHaveBeenCalledWith(false);
+    expect(rowColMock().undisplayShownGrips).toHaveBeenCalledTimes(1);
+    expect(rowColMock().setGripsDisplay).not.toHaveBeenCalled();
   });
 
   it('suppresses the pointer gestures for a multi-cell range', () => {

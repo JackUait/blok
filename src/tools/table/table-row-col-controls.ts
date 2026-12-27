@@ -183,6 +183,9 @@ export class TableRowColControls {
   private isInsideTable = false;
   private rowResizeObserver: ResizeObserver | null = null;
   private rides = new Map<HTMLElement, Ride>();
+  /** Grips that show or may still fade. The others are at rest, so hiding them for a moment changes nothing. */
+  private awakeGrips = new Set<HTMLElement>();
+  private undisplayedGrips = new Set<HTMLElement>();
 
   private drag: TableRowColDrag;
   private canDrag: ((type: 'row' | 'col', index: number) => boolean) | undefined;
@@ -537,6 +540,8 @@ export class TableRowColControls {
     });
     this.colGrips = [];
     this.rowGrips = [];
+    this.awakeGrips.clear();
+    this.undisplayedGrips.clear();
     this.activeColGripIndex = -1;
     this.activeRowGripIndex = -1;
     this.hoverColSpan = 1;
@@ -1008,17 +1013,41 @@ export class TableRowColControls {
    * Preserves visibility of the grip with an active popover.
    */
   public setGripsDisplay(visible: boolean): void {
-    const display = visible ? '' : 'none';
+    if (!visible) {
+      this.undisplay([...this.colGrips, ...this.rowGrips].filter(grip => grip !== this.popoverState.grip));
 
-    [...this.colGrips, ...this.rowGrips].forEach(grip => {
+      return;
+    }
+
+    this.undisplayedGrips.forEach(grip => {
       const el: HTMLElement = grip;
 
-      // Don't hide the grip that has an active popover
-      if (!visible && grip === this.popoverState.grip) {
-        return;
-      }
+      el.style.display = '';
 
-      el.style.display = display;
+      if (!grip.hasAttribute('data-blok-table-grip-visible')) {
+        this.awakeGrips.delete(grip);
+      }
+    });
+    this.undisplayedGrips.clear();
+  }
+
+  /**
+   * Take only the grips a person can see, and the pair about to be pinned, out
+   * of display until `setGripsDisplay(true)`. It cuts their fades. Every other
+   * grip stays as it is: hiding each one restyles the whole table's grips.
+   */
+  public undisplayShownGrips(next: { row: number; col: number } | null): void {
+    const pair = next === null ? [] : [this.colGrips[next.col], this.rowGrips[next.row]].filter(grip => grip !== undefined);
+
+    this.undisplay([...this.awakeGrips, ...pair].filter(grip => grip !== this.popoverState.grip));
+  }
+
+  private undisplay(grips: HTMLElement[]): void {
+    grips.forEach(grip => {
+      const el: HTMLElement = grip;
+
+      el.style.display = 'none';
+      this.undisplayedGrips.add(grip);
     });
   }
 
@@ -1096,6 +1125,7 @@ export class TableRowColControls {
     }
 
     el.className = twMerge(GRIP_CAPSULE_CLASSES, GRIP_VISIBLE_CLASSES);
+    this.awakeGrips.add(el);
     el.setAttribute('data-blok-table-grip-visible', '');
 
     if (instant) {
@@ -1113,6 +1143,7 @@ export class TableRowColControls {
 
   private applyActiveClasses(grip: HTMLElement): void {
     Object.assign(grip, { className: twMerge(GRIP_CAPSULE_CLASSES, GRIP_ACTIVE_CLASSES) });
+    this.awakeGrips.add(grip);
     grip.setAttribute('data-blok-table-grip-visible', '');
 
     const svg = grip.querySelector('svg');
@@ -1160,17 +1191,14 @@ export class TableRowColControls {
   }
 
   private handleDragStateChange(isDragging: boolean, dragType: 'row' | 'col' | null, dropPoint?: DropPoint): void {
-    [...this.colGrips, ...this.rowGrips].forEach(grip => {
-      const el: HTMLElement = grip;
-
-      el.style.display = isDragging ? 'none' : '';
-    });
-
     if (isDragging) {
+      this.undisplay([...this.colGrips, ...this.rowGrips]);
       this.draggedType = dragType;
 
       return;
     }
+
+    this.setGripsDisplay(true);
 
     const crossType = this.draggedType === 'row' ? 'col' : 'row';
 

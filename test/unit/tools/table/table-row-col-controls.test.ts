@@ -475,6 +475,64 @@ describe('TableRowColControls', () => {
     });
   });
 
+  describe('undisplayShownGrips', () => {
+    const mountTall = (): HTMLElement[] => {
+      grid = createGrid(60, 3);
+      controls = new TableRowColControls({
+        grid,
+        getColumnCount: () => 3,
+        getRowCount: () => 60,
+        isHeadingRow: () => false,
+        isHeadingColumn: () => false,
+        onAction: vi.fn(),
+        onClearContents: vi.fn(),
+        onColorChange: vi.fn(),
+        i18n: mockI18n,
+      });
+
+      return Array.from(grid.querySelectorAll<HTMLElement>(`[${GRIP_COL_ATTR}], [${GRIP_ROW_ATTR}]`));
+    };
+    /** What a click on a cell does to the grips. */
+    const clickCell = (row: number, col: number): void => {
+      controls.pinCell(null);
+      controls.undisplayShownGrips({ row, col });
+      controls.pinCell({ row, col });
+      controls.setGripsDisplay(true);
+    };
+
+    it('writes only to the grips of the two cells when the caret box moves', () => {
+      const grips = mountTall();
+
+      clickCell(3, 1);
+      const written = new Set<Node>();
+      const observer = new MutationObserver(() => undefined);
+
+      grips.forEach(grip => observer.observe(grip, { attributes: true, subtree: true }));
+      clickCell(40, 2);
+      observer.takeRecords().forEach(({ target }) => {
+        written.add(grips.find(grip => grip.contains(target)) ?? target);
+      });
+      observer.disconnect();
+
+      expect(written.size).toBe(4);
+      expect(grips.filter(isGripVisible)).toHaveLength(2);
+      expect(grips.every(grip => grip.style.display === '')).toBe(true);
+    });
+
+    it('cuts the fade of a grip that was just let go', () => {
+      const grips = mountTall();
+
+      controls.pinCell({ row: 3, col: 1 });
+      controls.pinCell(null);
+      controls.undisplayShownGrips({ row: 5, col: 0 });
+
+      const undisplayed = grips.filter(grip => grip.style.display === 'none');
+
+      expect(undisplayed.map(grip => grip.getAttribute(GRIP_COL_ATTR) ?? `row ${grip.getAttribute(GRIP_ROW_ATTR)}`))
+        .toEqual(['0', '1', 'row 3', 'row 5']);
+    });
+  });
+
   describe('grip dot pattern', () => {
     it('each grip contains an SVG with 6 circles for the drag handle pattern', () => {
       grid = createGrid(2, 3);

@@ -191,6 +191,8 @@ const textFieldsOf = (yblock: unknown): Array<{ field: string; text: Y.Text }> =
 /** What one transaction did, read before Yjs frees the deleted text. */
 class Change {
   public readonly removed = new Set<string>();
+  /** The blocks shown before that are gone, also when the change put a new one in their place, as an undo does. */
+  public readonly gone = new Map<string, unknown>();
   public readonly added = new Set<string>();
   /** Live texts this transaction wrote into. */
   public readonly written: Array<Spot & { text: Y.Text }> = [];
@@ -211,6 +213,12 @@ class Change {
         this.added.add(id);
         textFieldsOf(blocks.get(id)).forEach(({ field, text }) => this.written.push({ blockId: id, field, text }));
       }
+
+      const before = this.shownBefore(item);
+
+      if (before !== null && Y.isDeleted(transaction.deleteSet, before.id)) {
+        this.gone.set(id, before.content instanceof Y.ContentType ? before.content.type : undefined);
+      }
     });
 
     transaction.changed.forEach((_keys, type) => {
@@ -228,6 +236,17 @@ class Change {
 
   public get deletions(): DeleteSet {
     return this.transaction.deleteSet;
+  }
+
+  /** The value an entry had before the transaction: a new value links to the one it replaced. */
+  private shownBefore(item: Y.Item | null): Y.Item | null {
+    const at = { item };
+
+    while (at.item !== null && this.isNew(at.item.id)) {
+      at.item = at.item.left;
+    }
+
+    return at.item;
   }
 
   /** Shown before the transaction. */
@@ -576,7 +595,7 @@ export class MovedText {
 
     const change = new Change(transaction, this.host.blocks());
 
-    if (change.written.length === 0 && (!remote || change.removed.size === 0)) {
+    if (change.written.length === 0 && (!remote || change.gone.size === 0)) {
       return;
     }
     if (!remote) {
@@ -597,7 +616,7 @@ export class MovedText {
     const cut = this.ownMoves.filter(({ kind }) => kind === 'split');
 
     this.planTwins(change, deletedByPeer);
-    change.removed.forEach((id) => this.planRemoved(change, id, isOwn, deletedByPeer, cut));
+    change.gone.forEach((block, id) => this.planRemoved(change, { id, block }, isOwn, deletedByPeer, cut));
     if (change.added.size > 0) {
       this.planSplits(change, isOwn);
     }
@@ -675,8 +694,8 @@ export class MovedText {
   }
 
   /** A peer removed a block that holds text of mine it had not seen. */
-  private planRemoved(change: Change, id: string, isOwn: (unit: Unit) => boolean, deletedByPeer: () => DeleteSet, cut: readonly OwnMove[]): void {
-    textFieldsOf(this.lastValueOf(id)).forEach(({ field, text }) => {
+  private planRemoved(change: Change, { id, block }: { id: string; block: unknown }, isOwn: (unit: Unit) => boolean, deletedByPeer: () => DeleteSet, cut: readonly OwnMove[]): void {
+    textFieldsOf(block).forEach(({ field, text }) => {
       const shown = unitsOf(text).filter((unit) => change.wasShown(unit));
 
       if (shown.length === 0) {
@@ -703,7 +722,7 @@ export class MovedText {
         return;
       }
 
-      const runs = change.insertedRuns().filter((run) => run.blockId !== id);
+      const runs = change.insertedRuns();
       const places = kept === undefined ? runs : [...runs, { ...kept, units: this.liveUnits(kept) }];
       const copyOf = (guess: readonly Unit[], mayMiss: (unit: Unit) => boolean): { place: typeof places[number]; twin: Map<string, Unit> } | undefined => places.flatMap((place) => {
         const twin = pairCopy(guess, place.units, mayMiss);

@@ -450,12 +450,29 @@ export interface DatabaseLinkedSourceSnapshot {
   title?: string;
   /** Its views: the "New view" page offers them to copy. */
   views?: DatabaseViewConfig[];
+  /** This person may write its rows. Counts only with the `rows` lever. */
+  writable?: boolean;
+}
+
+/**
+ * Writes rows of a source in another document. Blok shows a write at once and
+ * sends the writes one after another. A rejected promise shows the error, and
+ * Blok calls `resolve` again. The host keeps both sides of a relation.
+ */
+export interface DatabaseLinkedRows {
+  /** New rows, with the ids Blok gave them. */
+  create(input: { documentId: string; databaseId: string; rows: Array<Pick<DatabaseRow, 'id' | 'position' | 'properties'>> }): Promise<void>;
+  /** Only the changed values of each row. `null` clears one. */
+  update(input: { documentId: string; databaseId: string; rows: Array<Pick<DatabaseRow, 'id' | 'properties'>> }): Promise<void>;
+  delete(input: { documentId: string; databaseId: string; rowIds: string[] }): Promise<void>;
+  /** Undo of a delete, with the pages of the rows. Without it, adding and deleting rows cannot be undone. */
+  restore?(input: { documentId: string; databaseId: string; rowIds: string[] }): Promise<void>;
 }
 
 /**
  * Host lever for a linked database whose source is in another document.
  * Blok saves only the pointer (`source.documentId` + `source.databaseId`);
- * the rows stay in the other document and show read-only.
+ * the rows stay in the other document. The `rows` lever writes them.
  */
 export interface DatabaseLinkedSources {
   /**
@@ -475,6 +492,10 @@ export interface DatabaseLinkedSources {
    * `resolve` again. Return a function that stops it when the block goes away.
    */
   subscribe?(input: { documentId: string; databaseId: string }, onChange: () => void): (() => void) | void;
+  /** Without it, or when a source is not `writable`, its rows show read-only. Its properties always do. */
+  rows?: DatabaseLinkedRows;
+  /** Opens the page of a row of the source. Without it a row opens nothing. */
+  open?(input: { documentId: string; databaseId: string; rowId: string }): void;
 }
 
 /**

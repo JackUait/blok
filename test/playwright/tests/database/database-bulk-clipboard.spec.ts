@@ -172,6 +172,40 @@ test.describe('clipboard', () => {
   });
 });
 
+test.describe('a cell out of view', () => {
+  /** How far the cell reaches past the end of the table's own window. */
+  const past = async (page: Page, rowId: string, propertyId: string): Promise<number> => cell(page, rowId, propertyId)
+    .evaluate((el) => el.getBoundingClientRect().right - (el.closest('[data-blok-database-table-scroller]')?.getBoundingClientRect().right ?? 0));
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 700, height: 700 });
+    expect(await past(page, 'r1', 'p-done')).toBeGreaterThan(50);
+  });
+
+  test('Tab brings each cell it goes to into view', async ({ page }) => {
+    await selectCell(page, 'r1', 'p-title');
+    for (const _step of [1, 2, 3, 4]) await page.keyboard.press('Tab');
+
+    await expect(cell(page, 'r1', 'p-done')).toHaveAttribute('aria-selected', 'true');
+    expect(await past(page, 'r1', 'p-done')).toBeLessThanOrEqual(1);
+  });
+
+  test('typing brings the selected cell back before its editor opens', async ({ page }) => {
+    await selectCell(page, 'r1', 'p-amount');
+    await page.locator('[data-blok-database-table-scroller]').evaluate((el) => el.scrollTo({ left: 0, behavior: 'instant' }));
+    const before = await past(page, 'r1', 'p-amount');
+
+    expect(before).toBeGreaterThan(10);
+    await page.keyboard.press('4');
+
+    expect(await past(page, 'r1', 'p-amount')).toBeLessThanOrEqual(1);
+    const field = await page.locator('[data-blok-database-cell-editor]').boundingBox();
+    const box = await cell(page, 'r1', 'p-amount').boundingBox();
+
+    expect(Math.abs((field?.x ?? 0) - (box?.x ?? 0))).toBeLessThan(12);
+  });
+});
+
 test.describe('fill', () => {
   test('Cmd/Ctrl+D fills down and Cmd/Ctrl+R fills right', async ({ page }) => {
     await selectCell(page, 'r1', 'p-amount');

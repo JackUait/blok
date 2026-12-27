@@ -455,6 +455,9 @@ export class DatabaseTableGrid {
       }
     } else if (key === 'Enter' || key === 'Escape' || step !== undefined || this.root.contains(document.activeElement) || document.activeElement === document.body) {
       this.root.focus({ preventScroll: true });
+      if (!sameRef(target, ref)) {
+        this.reveal(this.cellEl(target));
+      }
     }
     this.callbacks.editEnded();
   }
@@ -531,6 +534,11 @@ export class DatabaseTableGrid {
 
     return [...(rowEl?.querySelectorAll<HTMLElement>('[role="gridcell"]') ?? [])]
       .find((el) => el.getAttribute('data-property-id') === ref.propertyId) ?? null;
+  }
+
+  /** Keys move focus with `preventScroll`, so the cell they go to is brought into view by hand. */
+  private reveal(cell: HTMLElement | null): void {
+    cell?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }
 
   /** Cells inside the selection rectangle. */
@@ -1274,7 +1282,7 @@ export class DatabaseTableGrid {
 
         return;
       }
-      target?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      this.reveal(target);
 
       return;
     }
@@ -1290,6 +1298,7 @@ export class DatabaseTableGrid {
 
         this.state.selection = { kind: 'cell', anchor: next, focus: next };
         this.paint();
+        this.reveal(this.cellEl(next));
 
         return;
       }
@@ -1298,6 +1307,7 @@ export class DatabaseTableGrid {
         if (this.pressCellButton(event, selection)) {
           return;
         }
+        this.reveal(this.cellEl(selection.anchor));
         this.openEditor(selection.anchor);
 
         return;
@@ -1328,6 +1338,7 @@ export class DatabaseTableGrid {
     }
     event.preventDefault();
     if (property?.type !== 'checkbox') {
+      this.reveal(this.cellEl(selection.anchor));
       this.openEditor(selection.anchor, event.key);
     }
   }

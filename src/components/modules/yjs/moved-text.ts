@@ -368,20 +368,25 @@ class PeerSight {
   private readonly ends: number[] = [];
   /** The first thing this editor deleted, and its own clock then. */
   private firstDeleted: { client: number; clock: number; at: number } | null = null;
-  /** By peer, oldest first: from its clock `from` on it knew the own units below `seen`. */
+  /**
+   * By peer, oldest first: from its clock `from` on it knew the own units below
+   * `seen`. Holds the steps of its last transaction and the one before them:
+   * older ones answer nothing more.
+   */
   private readonly known = new Map<number, Array<{ from: number; seen: number }>>();
-  /** Read once per transaction: every removed block asks. */
-  private texts: { of: Y.Transaction | null; found: Map<string, Unit[][] | 'unknown'> } = { of: null, found: new Map() };
+  /** What the noted transaction wrote. Read once: every removed block asks. */
+  private readonly texts = new Map<string, Unit[][] | 'unknown'>();
 
   public reset(): void {
     this.ends.length = 0;
     this.firstDeleted = null;
     this.known.clear();
-    this.texts = { of: null, found: new Map() };
+    this.texts.clear();
   }
 
   /** Call for every transaction, before Yjs frees deleted text. */
   public note(transaction: Y.Transaction): void {
+    this.texts.clear();
     if (transaction.local) {
       this.noteOwn(transaction);
     } else {
@@ -430,13 +435,9 @@ class PeerSight {
   private textsBetween(transaction: Y.Transaction, { client, start, until }: { client: number; start: number; until: number }): Unit[][] | null {
     const key = `${client}:${until}`;
 
-    if (this.texts.of !== transaction) {
-      this.texts = { of: transaction, found: new Map() };
-    }
+    const found = this.texts.get(key) ?? this.readTexts(transaction, { client, start, until });
 
-    const found = this.texts.found.get(key) ?? this.readTexts(transaction, { client, start, until });
-
-    this.texts.found.set(key, found);
+    this.texts.set(key, found);
 
     return found === 'unknown' ? null : found;
   }
@@ -455,10 +456,10 @@ class PeerSight {
       if (item instanceof Y.Item && (item.content instanceof Y.ContentString || item.content instanceof Y.ContentEmbed)) {
         const text = item.content instanceof Y.ContentString ? item.content.str : EMBED;
 
-        byText.set(item.parent, [
-          ...byText.get(item.parent) ?? [],
-          ...text.split('').map((char, i) => ({ client, clock: item.id.clock + i, char, marks: {}, deleted: item.deleted })),
-        ]);
+        const units = byText.get(item.parent) ?? [];
+
+        text.split('').forEach((char, i) => units.push({ client, clock: item.id.clock + i, char, marks: {}, deleted: item.deleted }));
+        byText.set(item.parent, units);
       }
     });
 
@@ -488,7 +489,7 @@ class PeerSight {
     }
 
     const structs = doc.store.clients.get(client) ?? [];
-    const steps = this.known.get(client) ?? [];
+    const steps = (this.known.get(client) ?? []).slice(-1);
 
     structs.slice(Y.findIndexSS(structs, start)).forEach((struct) => {
       // Text written beside a unit proves that its writer had the unit.
@@ -499,7 +500,9 @@ class PeerSight {
         steps.push({ from: struct.id.clock, seen: this.ends[countUpTo(this.ends, own, (ended) => ended)] ?? own + 1 });
       }
     });
-    this.known.set(client, steps);
+    if (steps.length > 0) {
+      this.known.set(client, steps);
+    }
   }
 }
 

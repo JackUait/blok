@@ -301,3 +301,61 @@ func TestTheRoomsArmTheirTimersOnTheHostsTimers(t *testing.T) {
 		t.Fatal("no room timer was armed on the host's timers")
 	}
 }
+
+// The built-in journal takes an update the raised message limit lets in.
+func TestTheBuiltInJournalFollowsARaisedMessageLimit(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		limit  int
+		status int
+	}{
+		{"default", 1 << 20, http.StatusRequestEntityTooLarge},
+		{"raised", 4 << 20, http.StatusNoContent},
+		{"above what a record holds", 64 << 20, http.StatusNoContent},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			host := hostServer(t, func(o *blokserver.Options) {
+				o.CollabJournal = true
+				o.CollabMaxMessageBytes = new(c.limit)
+			})
+			if response := restoreALargeRemoval(t, host.URL); response.StatusCode != c.status {
+				t.Fatalf("restoring 1.5 MiB answered %d, want %d", response.StatusCode, c.status)
+			}
+		})
+	}
+}
+
+// restoreALargeRemoval removes 48 blocks of 32000 characters and restores
+// them in one update.
+func restoreALargeRemoval(t *testing.T, base string) *http.Response {
+	t.Helper()
+	post := func(path, key, body string) *http.Response {
+		request, _ := http.NewRequest(http.MethodPost, base+path, strings.NewReader(body))
+		request.Header.Set("Blok-Idempotency-Key", key)
+		response, err := http.DefaultClient.Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = io.Copy(io.Discard, response.Body)
+		response.Body.Close()
+		return response
+	}
+	text, lineage, removes := strings.Repeat("x", 32_000), "", []string{}
+	for batch := range 3 {
+		inserts := []string{}
+		for n := range 16 {
+			id := "b" + strconv.Itoa(batch) + "-" + strconv.Itoa(n)
+			inserts = append(inserts, `{"op":"insert","id":"`+id+`","block":{"type":"paragraph","data":{"text":"`+text+`"}}}`)
+			removes = append(removes, `{"op":"remove","id":"`+id+`"}`)
+		}
+		response := post("/sync/doc/edit", "i"+strconv.Itoa(batch), `{"ops":[`+strings.Join(inserts, ",")+`]}`)
+		if response.StatusCode != http.StatusNoContent {
+			t.Fatalf("insert %d: %d", batch, response.StatusCode)
+		}
+		lineage = response.Header.Get("Blok-Doc-Lineage")
+	}
+	if response := post("/sync/doc/edit", "removes", `{"ops":[`+strings.Join(removes, ",")+`]}`); response.StatusCode != http.StatusNoContent {
+		t.Fatalf("removes: %d", response.StatusCode)
+	}
+	return post("/sync/doc/history/"+lineage+"/3/restore", "restore", "")
+}

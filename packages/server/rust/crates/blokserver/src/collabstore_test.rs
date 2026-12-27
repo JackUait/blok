@@ -547,8 +547,7 @@ async fn the_collab_journal_option_registers_the_local_journal_unless_a_store_re
 }
 
 // C# reads CollabRoomManager.Options; Rust's Manager hides them, so the
-// limit is read off a restore. 1.5 MiB is over the built-in journal's 1 MiB
-// append limit and under the announced 4 MiB.
+// limit is read off a restore of 1.5 MiB.
 #[tokio::test(flavor = "multi_thread")]
 async fn rooms_know_the_built_in_journals_update_limit_but_not_a_custom_stores() {
     // An edit may send at most 32768 HTML characters per field, so the
@@ -587,11 +586,7 @@ async fn rooms_know_the_built_in_journals_update_limit_but_not_a_custom_stores()
         .await
     }
 
-    let built_in = host_server(|o| {
-        o.collab_journal = true;
-        o.collab_max_message_bytes = 4 << 20;
-    })
-    .await;
+    let built_in = host_server(|o| o.collab_journal = true).await;
     let restore = restore_a_large_removal(&built_in).await;
     assert_eq!(
         (restore.status, restore.text().as_str()),
@@ -601,6 +596,15 @@ async fn rooms_know_the_built_in_journals_update_limit_but_not_a_custom_stores()
         )
     );
     built_in.close().await;
+
+    let raised = host_server(|o| {
+        o.collab_journal = true;
+        o.collab_max_message_bytes = 4 << 20;
+    })
+    .await;
+    let restore = restore_a_large_removal(&raised).await;
+    assert_eq!(restore.status, 204, "restore: {}", restore.text());
+    raised.close().await;
 
     let roomy = blok_collab_journal::Store::new(
         temp_dir(),

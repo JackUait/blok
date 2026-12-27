@@ -3,6 +3,7 @@ import type { AgentContract, BlokCustomToolsFile, BlokToolManifest, HostService,
 import type { AgentWarning } from '../../types/agent';
 import type { SanitizerConfig, ToolSanitizerConfig } from '../../types/configs/sanitizer-config';
 import type { OutputBlockData, OutputData } from '../../types/data-formats/output-data';
+import type { RichText } from '../../types/rich-text';
 import { getBlokVersion } from '../components/utils/version';
 import { markdownToBlocksWithReport } from '../markdown';
 import { COMMANDS } from '../shared/agent/commands';
@@ -243,6 +244,7 @@ export const createHeadlessPorts = (input: {
 export const loadStoredDocument = (
   doc: OutputData,
   richTextFieldsFor: (type: string) => string[],
+  read: (html: string) => RichText = htmlToSegmentsNode,
 ): OutputData => {
   const reserved = new Set<string>();
   const reserve = (value: unknown): void => {
@@ -305,7 +307,7 @@ export const loadStoredDocument = (
     return repaired;
   });
 
-  return { ...doc, blocks: outputBlocksToSegments(blocks, richTextFieldsFor, htmlToSegmentsNode) };
+  return { ...doc, blocks: outputBlocksToSegments(blocks, richTextFieldsFor, read) };
 };
 
 /** What the tool manifest is built from. */

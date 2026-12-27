@@ -855,6 +855,21 @@ const hostRevisionOf = (value: unknown): { now: string; afterWrite: string } | u
 /** The answer to a call that named a document this engine does not hold: the host sends the call again with it. */
 const DOCUMENT_NOT_KEPT = JSON.stringify({ documentNotKept: true });
 
+/** Characters of the ids that loading gave to blocks without one of their own. */
+const newIdsSize = (sent: OutputData, loaded: OutputData): number => loaded.blocks.reduce((sum, { id = '' }, index) =>
+  id === sent.blocks[index].id ? sum : sum + `"id":"${id}",`.length, 0);
+
+/** Characters of the links that a snapshot adds, where only the parent or only the child named the other. */
+const newLinksSize = (loaded: OutputData, made: DocSnapshot): number => loaded.blocks.reduce((sum, { id = '', parent, content }) => {
+  const block = made.get(id);
+
+  if (block === undefined || (block.content.length <= (content?.length ?? 0) && (block.parent === null || parent !== undefined))) {
+    return sum;
+  }
+
+  return sum + JSON.stringify({ parent: block.parent, content: block.content }).length;
+}, 0);
+
 /**
  * The document a call works on and its undo steps. A host that calls again and again on one document
  * names each state it is in (`documentKey`): the engine keeps that state, and the next call sends
@@ -872,10 +887,30 @@ const documentStateOf = (input: Record<string, unknown>, callSize: number, wrong
     throw new TypeError(wrong);
   }
   const { richTextFieldsFor } = isRecord(input.mcp) ? mcpSetup(input.mcp) : serverSetup(input);
-  const load = (raw: OutputData): OutputData => loadStoredDocument(raw, richTextFieldsFor);
-  const snapshot = DocSnapshot.fromOutput(load(document));
+  const grown = { size: 0 };
+  const load = (raw: OutputData): OutputData => {
+    const loaded = loadStoredDocument(raw, richTextFieldsFor, (html) => {
+      const text = htmlToSegmentsNode(html);
+
+      grown.size += Math.max(0, JSON.stringify(text).length - html.length);
+
+      return text;
+    });
+
+    grown.size += newIdsSize(raw, loaded);
+
+    return loaded;
+  };
+  const read = (loaded: OutputData): DocSnapshot => {
+    const made = DocSnapshot.fromOutput(loaded);
+
+    grown.size += newLinksSize(loaded, made);
+
+    return made;
+  };
+  const snapshot = read(load(document));
   const history = carriedHistory(input.history, snapshot, load, isStoredDocument);
-  const step = (entry: OutputData | 'other'): DocSnapshot | 'other' => entry === 'other' ? entry : DocSnapshot.fromOutput(entry);
+  const step = (entry: OutputData | 'other'): DocSnapshot | 'other' => entry === 'other' ? entry : read(entry);
   const state: DocumentState = {
     document: snapshot,
     past: (history?.past ?? []).map(step),
@@ -885,7 +920,7 @@ const documentStateOf = (input: Record<string, unknown>, callSize: number, wrong
     linksAsSent: isRoomCall(input) && snapshot.hasLinksOf(document.blocks),
   };
 
-  return typeof key === 'string' ? keepLoaded(key, state, callSize) : state;
+  return typeof key === 'string' ? keepLoaded(key, state, callSize + grown.size) : state;
 };
 
 const isIds = (value: unknown): value is string[] => isArray(value) && value.every(id => typeof id === 'string');

@@ -461,12 +461,13 @@ export class DocSnapshot {
       && canonicalJson(this.fields()) === canonicalJson(other.fields());
   }
 
-  /** Characters of the blocks here that `other` does not share: what this snapshot costs beside it. */
+  /** Characters of the blocks and page fields here that `other` does not share: what this snapshot costs beside it. */
   public sizeBeside(other: DocSnapshot): number {
     const alone = this.blocks.unlike(other.blocks) ?? this.blocksUnlike(other);
+    const [fields, theirs] = [this, other].map(each => JSON.stringify(each.fields()));
 
     // The text of all has a comma between two blocks.
-    return runText(alone, true).length - Math.max(0, alone.length - 1);
+    return runText(alone, true).length - Math.max(0, alone.length - 1) + (fields === theirs ? 0 : fields.length);
   }
 
   /** Characters of the Markdown that this snapshot keeps from an export, and `beside` does not. */

@@ -92,11 +92,14 @@ const keptCost = (state: KeptDocument): number => {
   return added === undefined || base === undefined ? keptSize(state) : added + document.markdownSize(base.document);
 };
 
+/** The states kept now, oldest first. Looking at them is no use of them. */
+export const keptStates = (): readonly KeptDocument[] => [...kept.values()];
+
+export const totalCost = (): number => keptStates().reduce((sum, state) => sum + keptCost(state), 0);
+
 /** Holds the limit. Also for after a call, which may have added Markdown. */
 export const dropOldDocuments = (): void => {
-  const size = (): number => [...kept.values()].reduce((sum, state) => sum + keptCost(state), 0);
-
-  while (kept.size > 1 && (kept.size > KEPT_DOCUMENT_LIMITS.states || size() > KEPT_DOCUMENT_LIMITS.size)) {
+  while (kept.size > 1 && (kept.size > KEPT_DOCUMENT_LIMITS.states || totalCost() > KEPT_DOCUMENT_LIMITS.size)) {
     const [oldest] = kept.keys();
 
     drop(oldest);

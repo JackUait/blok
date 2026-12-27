@@ -395,7 +395,7 @@ export class YjsManager extends Module {
       return false;
     }
 
-    const staying = ids.filter((id) => this.documentStore.getPlacement(id)?.parentId === placement.parentId);
+    const staying = ids.filter((id) => this.documentStore.parentOf(id) === placement.parentId);
 
     if (staying.length === 0) {
       const blockManager = this.Blok?.BlockManager;

@@ -1290,6 +1290,13 @@ export class DocumentStore {
     return yblock instanceof Y.Map ? yblock : undefined;
   }
 
+  /** The parent the doc names for a block, dangling or not. Unlike {@link getPlacement} it searches no order array. */
+  public parentOf(id: string): string | null {
+    const parentId = this.getBlockById(id)?.get('parentId');
+
+    return typeof parentId === 'string' ? parentId : null;
+  }
+
   /**
    * A block's current placement: its doc parentId (possibly dangling) plus
    * the sibling it follows in whichever order array holds it (null = first
@@ -1304,9 +1311,7 @@ export class DocumentStore {
       return null;
     }
 
-    const rawParentId = yblock.get('parentId');
-    const parentId = typeof rawParentId === 'string' ? rawParentId : null;
-
+    const parentId = this.parentOf(id);
     const order = this.orders.holding(id).at(0);
 
     if (order === undefined) {

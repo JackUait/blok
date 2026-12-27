@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Core } from '../../../../../src/components/core';
 import { BlockChanged } from '../../../../../src/components/events';
+import { DocumentStore } from '../../../../../src/components/modules/yjs/document-store';
 import { destroy as destroyTooltip } from '../../../../../src/components/utils/tooltip';
 import { Column } from '../../../../../src/tools/column';
 import { ColumnList } from '../../../../../src/tools/column-list';
@@ -143,7 +144,7 @@ const listen = (core: Core): string[] => {
   const heard: string[] = [];
 
   core.moduleInstances.BlockManager['eventsDispatcher'].on(BlockChanged, ({ event }) => {
-    const { target, ...detail } = event.detail as { target: { id: string } } & Record<string, unknown>;
+    const { target, ...detail } = event.detail as unknown as { target: { id: string } } & Record<string, unknown>;
 
     heard.push(`${event.type} ${target.id} ${JSON.stringify(detail)}`);
   });
@@ -263,22 +264,39 @@ describe('moving many blocks into a page', () => {
     expect(await writes(40)).toEqual(few);
   });
 
+  it('searches the order of the blocks no more often for many blocks than for a few', async () => {
+    const searches = async (size: number): Promise<number[]> => {
+      const ids = Array.from({ length: size }, (_, at) => `p${at}`);
+      const core = await boot([...ids.map((id) => P(id)), ...database()]);
+      const { YjsManager } = core.moduleInstances;
+      const search = vi.spyOn(DocumentStore.prototype, 'getPlacement');
+
+      together(core, ids, 'row');
+      await quiet();
+      const counts = (['undo', 'redo'] as const).map((step) => {
+        search.mockClear();
+        YjsManager[step]();
+
+        return search.mock.calls.length;
+      });
+
+      search.mockRestore();
+
+      return counts;
+    };
+
+    expect(await searches(40)).toEqual(await searches(5));
+  });
+
   it('drops the browser selection and reads the scroll place before the first block moves back', async () => {
     const ids = ['p0', 'p1', 'p2'];
     const core = await boot([...ids.map((id) => P(id)), ...database()]);
-    const { BlockManager, BlockSelection, BlockSettings, YjsManager } = core.moduleInstances;
+    const { BlockManager, BlockSelection, YjsManager } = core.moduleInstances;
 
     BlockSelection.selectBlocks(ids.flatMap((id) => BlockManager.getBlockById(id) ?? []));
-    BlockSettings.openMoveTo();
-    const option = await vi.waitFor(() => {
-      const found = document.querySelector<HTMLElement>('[data-blok-testid="page-picker-option"]');
-
-      if (found === null) throw new Error('picker not filled');
-
-      return found;
-    });
-
-    option.click();
+    // Still selected: the undo has them to select again.
+    together(core, ids, 'row');
+    BlockSelection.clearSelection();
     await quiet();
     window.getSelection()?.collapse(document.body, 0);
 

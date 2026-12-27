@@ -605,7 +605,7 @@
   transition: none;
 }
 
-[data-blok-mobile-bar], [data-blok-mobile-bar][data-blok-top-layer][popover] {
+[data-blok-mobile-bar], [data-blok-mobile-bar][data-blok-top-layer][popover], [data-blok-inline-toolbar-bar][data-blok-top-layer][popover] {
   position: fixed;
   inset: auto var(--blok-space-3) calc(var(--_blok-bar-covered, 0px) + var(--blok-space-3) + env(safe-area-inset-bottom, 0px));
   display: flex;
@@ -636,6 +636,40 @@
 
 [data-blok-mobile-bar] button[aria-disabled='true'] {
   color: var(--blok-icon-off);
+}
+
+[data-blok-inline-toolbar-bar][data-blok-top-layer][popover] {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+[data-blok-inline-toolbar-bar] > [data-blok-popover-inline] {
+  min-width: 100%;
+}
+
+[data-blok-inline-toolbar-bar] > [data-blok-popover-inline] > [data-blok-popover-container] {
+  width: 100%;
+  max-width: none;
+  height: var(--blok-touch-target);
+  padding: 0;
+  border-radius: inherit;
+}
+
+[data-blok-inline-toolbar-bar] > [data-blok-popover-inline] > [data-blok-popover-container] > [data-blok-popover-items] {
+  display: flex;
+  gap: 0;
+  height: 100%;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+[data-blok-inline-toolbar-bar] > [data-blok-popover-inline] > [data-blok-popover-container] > [data-blok-popover-items] > * {
+  flex: none;
+  width: auto;
+  min-width: var(--blok-touch-target);
+  height: 100%;
+  white-space: nowrap;
 }
 
 .blok-darkroom-veil, .blok-darkroom {

@@ -56,7 +56,7 @@ const INLINE_TOOLBAR: RoundSurface = {
 };
 
 /** Floating toolbars and bars (and the form's lone drop line). Notion's 28px code-block toolbar is 6, so these follow the height ladder. */
-const TOOLBARS = new Set(['image-corner-toolbar', 'embed-hover-toolbar', 'block-toolbar-actions', 'file-preview-pill', 'db-selection-bar', 'video-small-sheet', 'page-cover-controls', 'page-header-actions', 'last-form-drop-zone']);
+const TOOLBARS = new Set(['image-corner-toolbar', 'embed-hover-toolbar', 'block-toolbar-actions', 'file-preview-pill', 'db-selection-bar', 'video-small-sheet', 'page-cover-controls', 'page-header-actions', 'last-form-drop-zone', 'phone-tool-bar']);
 
 const fromExtra = (list: { id: string; group: string; source: string[]; open: (page: Page) => Promise<Locator> }[]): RoundSurface[] => list
   .map((s) => ({ id: s.id, source: s.source, open: s.open, dialog: s.group === 'Dialogs', block: s.group === 'Block states', toolbar: TOOLBARS.has(s.id) }));

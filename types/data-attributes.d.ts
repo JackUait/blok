@@ -279,6 +279,7 @@ export const DATA_ATTR: {
   /** The bar of tools over the keyboard of a phone */
   readonly mobileBar: 'data-blok-mobile-bar';
   readonly mobileBarTools: 'data-blok-mobile-bar-tools';
+  readonly inlineToolbarBar: 'data-blok-inline-toolbar-bar';
   /** The bar at the top of a sheet */
   readonly popoverSheetHandle: 'data-blok-popover-sheet-handle';
   /** The place of a row in its card on a sheet: first, middle, last or only */

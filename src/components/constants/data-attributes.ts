@@ -294,6 +294,7 @@ export const DATA_ATTR = {
   /** The bar of tools over the keyboard of a phone */
   mobileBar: 'data-blok-mobile-bar',
   mobileBarTools: 'data-blok-mobile-bar-tools',
+  inlineToolbarBar: 'data-blok-inline-toolbar-bar',
   /** The bar at the top of a sheet */
   popoverSheetHandle: 'data-blok-popover-sheet-handle',
   /** The place of a row in its card on a sheet: first, middle, last or only */

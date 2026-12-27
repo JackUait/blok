@@ -305,7 +305,7 @@ const getLifecycle = (): ReturnType<typeof deriveLifecycle> => {
 };
 
 describe('current English catalog lifecycle coverage', () => {
-  it('rebuilds a disjoint 2308 + 140 + 634 + 12 closure for all 3094 keys', () => {
+  it('rebuilds a disjoint 2309 + 139 + 634 + 12 closure for all 3094 keys', () => {
     const { lifecycle } = getLifecycle();
     const counts = Object.fromEntries(
       ([
@@ -620,7 +620,8 @@ describe('current English catalog lifecycle coverage', () => {
       // +5: the "Move to" question and its refusal (tools.database.rowMove* and rowNotMovedComments), by literal.
       // +7: an old block that is only shown names itself with toolNames.bulletedList, numberedList, todoList,
       // toggleList, callout and quote (old-shape.ts), and the stub says tools.database.lockedButton under its words.
-      'executable-literal': 2305,
+      // +4: the three keys of the bar over a phone's keyboard, and a key it calls by literal that was finite-dynamic.
+      'executable-literal': 2309,
       // +10: the tabs block calls its 9 tools.tabs.* keys and toolbox.preview.tabs by literal.
       // toolNames.page moved here from finite-dynamic when the page-reference picker called it directly.
       // -5: tools.video.back/on/off/speedDecrease/speedIncrease left i18nLabel
@@ -644,7 +645,7 @@ describe('current English catalog lifecycle coverage', () => {
       // +4: toolNames.math (titleKey) and searchTerms.math, equation, formula.
       // -1: toolNames.database titles the database block menu by literal (blockMenu.titleKey).
       // -6: the six toolNames.* keys of old-shape.ts above; their toolbox titleKeys still use them too.
-      'finite-dynamic': 140,
+      'finite-dynamic': 139,
       // 12 of the 20 image darkroom keys are called by literal. The 8 filter
       // names stay here: filter-strip.ts builds them from the preset name.
       // +9: the markup tool names; markup-panel.ts builds them from a short key.

@@ -59,6 +59,21 @@ export const surfaces = [
     await mount(page, [{ id: 'code', type: 'code', data: { code: 'let a = 1', language: 'plain text' } }]);
     await page.getByTestId('code-language-btn').click();
   }),
+  {
+    id: 'phone-tool-bar',
+    group: 'Menus',
+    source: ['src/components/modules/toolbar/mobile-bar.ts'],
+    open: async (page: Page): Promise<Locator> => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await text(page);
+      await page.locator('[data-blok-id="line"] [contenteditable="true"]').click();
+      const bar = page.locator('[data-blok-mobile-bar]');
+
+      await bar.waitFor();
+
+      return bar;
+    },
+  },
   sheet('turn-into', { source: ['src/components/utils/popover/popover-inline.ts'] }, (page) => tool(page, 'convert-to')),
   sheet('link', { source: ['src/components/inline-tools/inline-tool-link.ts'] }, async (page) => {
     await tool(page, 'link');

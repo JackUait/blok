@@ -9,9 +9,10 @@ import {
 import { SelectionUtils } from '../../selection';
 import { isMobileScreen } from '../../utils/browser';
 import { askBeforeDelete, deleteAsker, holdsLockedRoot } from '../../utils/delete-confirm';
-import { promoteToTopLayer, removeFromTopLayer } from '../../utils/top-layer';
+import { removeFromTopLayer } from '../../utils/top-layer';
 import { canOutdent, getIndentTarget } from '../blockEvents/composers/structural-siblings';
-import { visibleArea, watchVisibleArea } from '../../utils/visible-area';
+import { standOnKeyboard } from '../../utils/stand-on-keyboard';
+import { visibleArea } from '../../utils/visible-area';
 import { findScrollableAncestor } from '../drag/utils/findScrollableAncestor';
 
 /** The tools a finger has instead of keys. They stand on the keyboard while the caret is in the text of a phone. */
@@ -28,6 +29,7 @@ export class MobileBar extends Module {
     this.listeners.on(document, 'focusin', this.update);
     this.listeners.on(document, 'focusout', this.onFocusOut);
     this.eventsDispatcher.on(BlokMobileLayoutToggled, this.update);
+    this.Blok.InlineToolbar.onStandsInBar = this.update;
   }
 
   public destroy(): void {
@@ -53,7 +55,7 @@ export class MobileBar extends Module {
   private isTyping(): boolean {
     const { activeElement } = document;
 
-    return isMobileScreen() && !this.Blok.ReadOnly.isEnabled &&
+    return isMobileScreen() && !this.Blok.ReadOnly.isEnabled && !this.Blok.InlineToolbar.standsInBar &&
       activeElement instanceof HTMLElement && activeElement.isContentEditable && this.Blok.UI.nodes.redactor.contains(activeElement);
   }
 
@@ -95,10 +97,8 @@ export class MobileBar extends Module {
       }
     }));
     this.Blok.UI.nodes.wrapper.append(bar);
-    promoteToTopLayer(bar);
     this.bar = bar;
-    this.fit();
-    this.stopFitting = watchVisibleArea(this.fit);
+    this.stopFitting = standOnKeyboard(bar, this.fit);
     this.stopWatching = this.watchContent();
   }
 
@@ -117,9 +117,8 @@ export class MobileBar extends Module {
   }
 
   private readonly fit = (): void => {
-    const { covered, height } = visibleArea();
+    const { height } = visibleArea();
 
-    this.bar?.style.setProperty('--_blok-bar-covered', `${covered}px`);
     // A page the person scrolls fires here too, with the same height, and must not be pulled back.
     if (height !== this.fittedHeight) {
       this.fittedHeight = height;

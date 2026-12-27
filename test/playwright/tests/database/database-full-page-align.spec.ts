@@ -30,20 +30,21 @@ const views = [
   { id: 'v2', name: 'Board', type: 'board', position: 'a1', sorts: [], filters: [], properties: [{ id: 't', visible: true, width: 280 }] },
 ];
 
-const blocks = (fullPage: boolean): OutputData['blocks'] => [{
+const blocks = (fullPage: boolean, nameWidth = 280): OutputData['blocks'] => [{
   id: 'db-1',
   type: 'database',
   data: {
     title: fullPage ? '' : 'Tasks',
-    schema: [{ id: 't', name: 'Name', type: 'title', position: 'a0' }],
-    views,
+    // A second property, so the header ends with "+" and ⋯ rather than a labelled "+".
+    schema: [{ id: 't', name: 'Name', type: 'title', position: 'a0' }, ...(nameWidth === 280 ? [] : [{ id: 'n', name: 'Notes', type: 'text', position: 'a1' }])],
+    views: views.map((view) => ({ ...view, properties: [{ id: 't', visible: true, width: nameWidth }, { id: 'n', visible: true, width: 200 }] })),
     activeViewId: 'v1',
     fullPage,
   },
   content: [],
 }];
 
-const create = async (page: Page, { fullPage, align, width }: { fullPage: boolean; align: Align; width: number }): Promise<void> => {
+const create = async (page: Page, { fullPage, align, width, nameWidth }: { fullPage: boolean; align: Align; width: number; nameWidth?: number }): Promise<void> => {
   await page.evaluate(async ({ holder, blokBlocks, contentAlign, hostWidth }) => {
     if (window.blokInstance) {
       await window.blokInstance.destroy?.();
@@ -69,7 +70,7 @@ const create = async (page: Page, { fullPage, align, width }: { fullPage: boolea
 
     window.blokInstance = blok;
     await blok.isReady;
-  }, { holder: HOLDER_ID, blokBlocks: blocks(fullPage), contentAlign: align, hostWidth: width });
+  }, { holder: HOLDER_ID, blokBlocks: blocks(fullPage, nameWidth), contentAlign: align, hostWidth: width });
 };
 
 const left = async (page: Page, selector: string): Promise<number> => {
@@ -124,6 +125,27 @@ test.describe('Database — a full-page database shares the page title column', 
     const toolbarEnd = await right(page, `${BLOK_INTERFACE_SELECTOR} [data-blok-database-view-toolbar]`);
 
     expect(Math.abs(toolbarEnd - titleEnd)).toBeLessThanOrEqual(1);
+  });
+
+  // dnd lab db-fullpage-table-row-reorder (USER 2026-12-27): in Notion's 930px frame a full-page database's line
+  // starts at 366 and is 744 wide; an inline one starts at 375 and is 752 wide. Its title moves with it.
+  test('a full-page database and its title sit 9px left of the inline column, its rows 8px shorter', async ({ page }) => {
+    const ROW = `${BLOK_INTERFACE_SELECTOR} [data-blok-database-table-header]`;
+
+    // A Name column wider than the column, so the rows keep their own width and do not stretch to it.
+    await create(page, { fullPage: false, align: 'center', width: 832, nameWidth: 760 });
+    const inlineHeader = await left(page, FIRST_HEADER);
+    const inlineRow = await page.locator(ROW).first().boundingBox();
+
+    await create(page, { fullPage: true, align: 'center', width: 832, nameWidth: 760 });
+    const header = await left(page, FIRST_HEADER);
+    const row = await page.locator(ROW).first().boundingBox();
+
+    if (inlineRow === null || row === null) throw new Error('no header row');
+    expect(header - inlineHeader).toBeCloseTo(-9, 0);
+    expect((await titleText(page)).left - header).toBeCloseTo(0, 0);
+    expect(row.x - inlineRow.x).toBeCloseTo(-9, 0);
+    expect(row.width - inlineRow.width).toBeCloseTo(-8, 0);
   });
 
   for (const align of ['left', 'center', 'right'] as const) {

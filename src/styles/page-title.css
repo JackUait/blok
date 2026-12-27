@@ -173,6 +173,12 @@
    The text sits on the text column, where the tabs start (Round 99 #9). database.css cancels the 8px
    under the title when a description shows. */
 [data-blok-page-header][data-blok-page-full-database] { --blok-page-title-size: 32px; }
+/* dnd lab db-fullpage-table-row-reorder: the title starts 9px further out with its database (database.css). */
+[data-blok-page-header][data-blok-page-full-database]:not([data-blok-width="full"]) {
+  --_blok-page-pull: min(9px, var(--blok-editor-gutter-start, 0px));
+  --blok-content-column: calc(var(--blok-content-max-width, var(--max-width-content)) + var(--_blok-page-pull));
+  padding-inline-start: calc(var(--blok-editor-gutter-start, 0px) - var(--_blok-page-pull));
+}
 [data-blok-page-header][data-blok-page-full-database] [data-blok-page-title] {
   padding-block: 0;
   padding-inline: var(--blok-frame-inset);

@@ -3400,22 +3400,17 @@ export class DatabaseTool implements BlockTool {
    * As `linkedFirstView` for a local pick (R:2021-12-23): the blank view of
    * a fresh remote pick becomes a copy of the source's first table view.
    */
-  private adoptRemoteFirstView(sourceViews: DatabaseViewConfig[]): DatabaseViewConfig[] {
+  private adoptRemoteFirstView(sourceViews: DatabaseViewConfig[]): DatabaseViewConfig[] | null {
     const views = this.model.getViews();
     const placeholder = this.remotePlaceholderView;
 
     this.remotePlaceholderView = null;
-    if (placeholder === null || views.length !== 1 || views[0].id !== placeholder) return views;
+    if (placeholder === null || views.length !== 1 || views[0].id !== placeholder) return null;
     const listed = sourceViews.filter((view) => view.type !== 'form' && view.type !== 'dashboard');
     const first = listed.find((view) => view.type === 'table') ?? listed[0];
 
-    if (first === undefined) return views;
-    const copy = { ...structuredClone(first), id: nanoid(), position: 'a0' };
-
-    if (this.activeViewId === placeholder) this.activeViewId = copy.id;
-    this.block.dispatchChange();
-
-    return [copy];
+    // Keeps the id: a view that replaces one still on its way to the document leaves both there.
+    return first === undefined ? null : [{ ...structuredClone(first), id: placeholder, position: 'a0' }];
   }
 
   private async loadRemoteSource(documentId: string, databaseId: string): Promise<void> {
@@ -3446,20 +3441,21 @@ export class DatabaseTool implements BlockTool {
     }
     if (this.source?.documentId !== documentId || this.source.databaseId !== databaseId) return;
     const wasMissing = this.sourceMissing();
-    const viewsBefore = this.model.getViews();
+    const adopted = found.snapshot === null ? null : this.adoptRemoteFirstView(found.snapshot.views ?? []);
 
     this.remoteSnapshot = found.snapshot === null ? null : structuredClone(found.snapshot);
     if (found.snapshot === null) {
       this.model.setRows([]);
     } else {
       if (found.snapshot.title !== undefined) this.lastSourceTitle = found.snapshot.title;
-      this.model.replaceDefinition({ schema: structuredClone(found.snapshot.schema), views: this.adoptRemoteFirstView(found.snapshot.views ?? []) });
+      this.model.replaceDefinition({ schema: structuredClone(found.snapshot.schema), views: adopted ?? this.model.getViews() });
       this.model.setRows(structuredClone(found.snapshot.rows));
     }
     // The banner hides the add-view "+"; an adopted first view is a new tab.
-    if (wasMissing !== this.sourceMissing() || this.model.getViews()[0]?.id !== viewsBefore[0]?.id) this.rebuildTabBar();
+    if (wasMissing !== this.sourceMissing() || adopted !== null) this.rebuildTabBar();
     if (this.writesRemoteRows) this.redrawWhenIdle();
     else this.rerenderView();
+    if (adopted !== null) this.block.dispatchChange();
   }
 
   private async loadFromBackend(): Promise<void> {

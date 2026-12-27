@@ -478,6 +478,7 @@ describe('Area DB part 1: database writes undo exactly', { timeout: 30_000 }, ()
 
     expect(resolve).toHaveBeenCalled();
     expect(dataOf(after, 'ndb').source).toEqual({ databaseId: 'rdb', documentId: 'doc-2' });
+    expect(dataOf(after, 'ndb').views).toHaveLength(1);
   });
 
   it('DB-24 linked view picker: New empty database named after the search (top)', async () => {

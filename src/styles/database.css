@@ -22823,4 +22823,77 @@ button[data-blok-database-feed-reaction]:hover,
     flex: 0 0 100%;
     padding-inline-start: calc(var(--blok-space-5) - var(--blok-space-0-25));
   }
+
+  [data-blok-database-calendar-title] {
+    font-size: var(--blok-phone-calendar-title);
+  }
+
+  [data-blok-database-calendar-nav] button,
+  [data-blok-database-calendar-day-head] button {
+    min-inline-size: var(--blok-phone-view-tool);
+    block-size: var(--blok-phone-view-tool);
+  }
+
+  [data-blok-database-calendar-week] {
+    border-inline-start: 0;
+    border-block-end: 1px solid var(--blok-line);
+  }
+
+  [data-blok-database-calendar][data-compact] [data-blok-database-calendar-day] {
+    min-block-size: var(--blok-phone-calendar-week);
+    border: 0;
+    background-color: transparent;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  [data-blok-database-calendar][data-compact] [data-blok-database-calendar-day]:active {
+    background-color: var(--blok-fill-row-hover-overlay);
+  }
+
+  [data-blok-database-calendar][data-compact] [data-blok-database-calendar-day-number] {
+    inset-block-start: var(--blok-space-2);
+    inset-inline: 0;
+    inline-size: fit-content;
+    margin-inline: auto;
+    white-space: nowrap;
+  }
+
+  [data-blok-database-calendar-dot] {
+    position: absolute;
+    inset-block-end: var(--blok-space-2-5);
+    inset-inline: 0;
+    inline-size: var(--blok-phone-calendar-dot);
+    block-size: var(--blok-phone-calendar-dot);
+    margin-inline: auto;
+    border-radius: var(--blok-radius-pill);
+    background-color: var(--blok-icon-soft);
+  }
+
+  [data-blok-database-calendar-day-head] {
+    display: flex;
+    align-items: center;
+    padding-inline-start: var(--blok-space-2);
+    font-weight: 600;
+    color: var(--blok-text);
+  }
+
+  [data-blok-database-calendar-day-head] > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+
+  [data-blok-database-calendar-day-head] button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: var(--blok-radius-control);
+    background: transparent;
+    color: var(--blok-icon-soft);
+  }
+
+  [dir="rtl"] [data-blok-database-calendar-day-head] button svg {
+    transform: scaleX(-1);
+  }
 }

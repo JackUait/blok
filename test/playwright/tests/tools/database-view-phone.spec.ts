@@ -20,6 +20,21 @@ const rows = (type: 'board' | 'table' | 'list' | 'gallery', width?: number): Out
   return { ...block, data: { ...block.data, views: block.data.views.map((view: object) => ({ ...view, properties: [{ id: 'p-title', visible: true }, { id: 'p-stage', visible: true, width }] })) } };
 });
 
+/** The garden with a planting day on three rows: two on 9 October, one over three days. */
+const dated = (type: 'calendar' | 'timeline'): OutputData['blocks'] => {
+  const days: Record<string, string> = { 'row-0': '2026-10-09', 'row-1': '2026-10-09', 'row-3': '2026-10-13/2026-10-15' };
+
+  return garden('table').map((block) => {
+    const { data } = block;
+
+    if (block.type !== 'database') return block.id !== undefined && days[block.id] !== undefined ? { ...block, data: { ...data, properties: { ...data.properties, 'p-day': days[block.id] } } } : block;
+
+    return { ...block, data: { ...data,
+      schema: [...data.schema, { id: 'p-day', name: 'Planted', type: 'date', position: 'z0' }],
+      views: data.views.map((view: object) => ({ ...view, type, dateProperty: 'p-day' })) } };
+  });
+};
+
 const box = async (target: Locator): Promise<{ x: number; y: number; width: number; height: number }> => {
   const found = await target.boundingBox();
 
@@ -133,4 +148,52 @@ test('a wide window keeps its sizes', async ({ page }) => {
 
   expect((await box(row)).height).toBe(30);
   await expect(row.locator('[data-blok-database-list-row-title]')).toHaveCSS('font-size', '14px');
+});
+
+test('calendar: weeks of 60 with a dot for the pages of a day', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-10-09T12:00:00'));
+  await openBlok(page, dated('calendar'), 0);
+  const day = (iso: string): Locator => page.locator(`[data-blok-database-calendar-day][data-day="${iso}"]`);
+  const dot = '[data-blok-database-calendar-dot]';
+
+  expect((await box(day('2026-10-09'))).height).toBe(60);
+  await expect(page.locator('[data-blok-database-calendar-title]')).toHaveCSS('font-size', '16px');
+  await expect(page.locator('[data-blok-database-calendar-event]')).toHaveCount(0);
+  await expect(page.locator('[data-blok-database-calendar-add]')).toHaveCount(0);
+  await expect(page.locator(dot)).toHaveCount(4);
+  await expect(day('2026-10-09').locator(dot)).toHaveAttribute('aria-label', '2 pages');
+  await expect(day('2026-10-14').locator(dot)).toHaveAttribute('aria-label', 'Sweet basil');
+  const cell = await box(day('2026-10-08'));
+  const number = await box(day('2026-10-08').locator('[data-blok-database-calendar-day-number]'));
+
+  expect(Math.abs(number.x + number.width / 2 - (cell.x + cell.width / 2))).toBeLessThanOrEqual(1);
+  await expect(day('2026-10-10')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  expect(await pageScrolls(page)).toBe(false);
+});
+
+test('calendar: a tap on a day shows its pages, the next day, and a new page', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-10-09T12:00:00'));
+  await openBlok(page, dated('calendar'), 0);
+  const panel = page.getByTestId('database-calendar-day-pages');
+
+  await page.locator('[data-blok-database-calendar-day][data-day="2026-10-13"]').tap();
+  await expect(panel).toContainText('October 13');
+  await expect(panel.getByRole('button', { name: 'Sweet basil' })).toBeVisible();
+  await panel.getByRole('button', { name: 'Next', exact: true }).tap();
+  await expect(panel).toContainText('October 14');
+  await panel.getByRole('button', { name: 'Previous', exact: true }).tap();
+  await panel.getByRole('button', { name: 'Previous', exact: true }).tap();
+  await expect(panel).toContainText('October 12');
+  await expect(panel.getByRole('button', { name: 'Sweet basil' })).toHaveCount(0);
+  await panel.getByRole('button', { name: 'New page' }).tap();
+  await expect(panel).toBeHidden();
+  await expect.poll(async () => JSON.stringify(await page.evaluate(() => window.blokInstance?.save()))).toContain('"2026-10-12"');
+});
+
+test('calendar: a window that gets wide shows the names again', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-10-09T12:00:00'));
+  await openBlok(page, dated('calendar'), 0);
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await expect(page.locator('[data-blok-database-calendar-event]')).toHaveCount(3);
+  await expect(page.locator('[data-blok-database-calendar-dot]')).toHaveCount(0);
 });

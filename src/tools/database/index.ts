@@ -7429,6 +7429,7 @@ export class DatabaseTool implements BlockTool {
       cellContext: this.cellContext(),
       ...this.commentBadgeLever(),
       ...this.calendarLever(this.dataId, viewConfig.id),
+      compact: isMobileScreen(),
       ...(focusDay !== undefined ? { focusDay } : {}),
       ...(inkFrom !== undefined ? { inkFrom } : {}),
       ...(afterDrop ? { afterDrop } : {}),

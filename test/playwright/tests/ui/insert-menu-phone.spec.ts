@@ -10,9 +10,11 @@ test.beforeAll(ensureBlokBundleBuilt);
 
 const menu = (page: Page): Locator => page.getByTestId('toolbox-popover');
 
-/** Titles of the rows that carry a fill. */
+/** Titles of the rows that carry a fill. On a sheet the color is the card's, and a state lies over it as an image. */
 const filled = (page: Page): Promise<string[]> => menu(page).locator('[data-blok-popover-item]:visible').evaluateAll((rows) => rows
-  .filter((row) => !/^(transparent|rgba\(.*, 0\))$/.test(getComputedStyle(row).backgroundColor))
+  .filter((row) => row.hasAttribute('data-blok-popover-sheet-row')
+    ? getComputedStyle(row).backgroundImage !== 'none'
+    : !/^(transparent|rgba\(.*, 0\))$/.test(getComputedStyle(row).backgroundColor))
   .map((row) => row.textContent ?? ''));
 
 const ringed = (page: Page): Promise<string[]> => menu(page).evaluate((root) => [root, ...root.querySelectorAll('*')]

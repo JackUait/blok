@@ -7,6 +7,15 @@
 :where([data-blok-popover]),
 :where([data-blok-top-layer]:not([data-blok-interface] *)) {
   --blok-phone-menu-row: 44px; /* a row in a menu, at least */
+  --blok-phone-sheet-row: 45px; /* a row on a sheet from the bottom, its line inside */
+  --blok-phone-sheet-text: 17px; /* the name in it */
+  --blok-phone-sheet-edge: 16px; /* the edge of a sheet to its cards, and between two cards */
+  --blok-phone-sheet-pad: 13px; /* the edge of a card to the icon, and the icon to the name */
+  --blok-phone-sheet-back: 58px; /* the back button in the head of a sheet */
+  --blok-phone-sheet-handle: 38px; /* the bar at the top of a sheet, its width */
+  --blok-phone-sheet-handle-line: 5px; /* the same bar, its height */
+  --blok-phone-sheet-handle-top: 6px; /* over that bar */
+  --blok-phone-sheet-top: 10px; /* what a full sheet leaves of the page above it */
   --blok-phone-field: 36px; /* a search field in a menu */
   --blok-phone-card: 324px; /* a card at the caret, at most */
   --blok-phone-card-height: 211px; /* the same card: rows of the menu show above a keyboard */

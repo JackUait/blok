@@ -384,6 +384,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         items,
         messages: {
           back: this.Blok.I18n.t('a11y.back'),
+          close: this.Blok.I18n.t('find.close'),
           nothingFound: this.Blok.I18n.t('popover.nothingFound'),
           search: this.Blok.I18n.t('popover.search'),
           actions: this.Blok.I18n.t('popover.actions'),

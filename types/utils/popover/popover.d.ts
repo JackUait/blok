@@ -290,6 +290,9 @@ export interface PopoverMessages {
   /** Accessible label for the mobile nested-page back button */
   back?: string;
 
+  /** The word that closes the sheet on a phone */
+  close?: string;
+
   /** Text displayed when search has no results */
   nothingFound?: string;
 

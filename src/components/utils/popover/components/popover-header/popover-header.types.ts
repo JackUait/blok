@@ -8,9 +8,14 @@ export interface PopoverHeaderParams {
   text: string;
 
   /**
-   * Back button click handler
+   * Back button click handler. Without it there is no back button
    */
-  onBackButtonClick: () => void;
+  onBackButtonClick?: () => void;
+
+  /**
+   * The word at the end that closes the sheet
+   */
+  close?: { label: string; onClick: () => void };
 
   /**
    * Accessible label for the icon-only back button (e.g. "Back"). When omitted

@@ -82,6 +82,7 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
    */
   protected messages: PopoverMessages = {
     back: 'Back',
+    close: 'Close',
     nothingFound: 'Nothing found',
     search: 'Search',
     actions: 'Actions',
@@ -106,6 +107,7 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
         ...this.messages,
         ...params.messages,
         back: params.messages.back ?? this.messages.back,
+        close: params.messages.close ?? this.messages.close,
       };
     }
 

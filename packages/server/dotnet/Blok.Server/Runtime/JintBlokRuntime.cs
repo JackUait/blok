@@ -479,7 +479,9 @@ internal sealed class JintBlokRuntime : IBlokRuntime
       engine.Execute(Prelude);
       AddTextHelper(engine, "blokHashText", HashText);
       AddTextHelper(engine, "blokHashManifest", HashManifest);
+      AddTextHelper(engine, "blokSortKeys", SortKeys);
       AddTextHelper(engine, "blokNestsDeeperThan", NestsDeeperThan);
+      AddTextHelper(engine, "blokNesting", Nesting);
 
       return first ? engine.Execute(script) : engine.Execute(ready);
     }
@@ -490,7 +492,7 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     }
   }
 
-  // The bundle's own loops as native code, over UTF-16 units: cyrb53 (src/shared/agent/revision.ts),
+  // The bundle's own loops as native code, over UTF-16 units: cyrb53 and canonicalJson (src/shared/agent/revision.ts),
   // fnv1a (src/shared/tool-manifest.ts) and textNestsDeeperThan (src/shared/mcp/wire-json.ts).
   private static void AddTextHelper(Engine engine, string name, Func<JsValue, JsValue[], JsValue> helper)
   {
@@ -499,9 +501,22 @@ internal sealed class JintBlokRuntime : IBlokRuntime
 
   private static JsValue NestsDeeperThan(JsValue self, JsValue[] arguments)
   {
-    var text = arguments[0].AsString();
     var limit = arguments[1].AsNumber();
-    var depth = 0;
+
+    return NestingUpTo(arguments[0].AsString(), limit) > limit ? JsBoolean.True : JsBoolean.False;
+  }
+
+  private static JsValue Nesting(JsValue self, JsValue[] arguments)
+  {
+    return arguments.Length > 0 && arguments[0].IsString()
+        ? JsNumber.Create(NestingUpTo(arguments[0].AsString(), double.PositiveInfinity))
+        : JsValue.Undefined;
+  }
+
+  // depthOf (src/shared/agent/snapshot.ts) of the value a JSON text holds. It stops once past the limit.
+  private static int NestingUpTo(string text, double limit)
+  {
+    var (depth, deepest) = (0, 0);
     var inString = false;
 
     for (var at = 0; at < text.Length; at++)
@@ -515,9 +530,10 @@ internal sealed class JintBlokRuntime : IBlokRuntime
           inString = !inString;
           break;
         case '{' or '[' when !inString:
-          if (++depth > limit)
+          deepest = Math.Max(deepest, ++depth);
+          if (depth > limit)
           {
-            return JsBoolean.True;
+            return deepest;
           }
           break;
         case '}' or ']' when !inString:
@@ -526,7 +542,7 @@ internal sealed class JintBlokRuntime : IBlokRuntime
       }
     }
 
-    return JsBoolean.False;
+    return deepest;
   }
 
   private static JsValue HashManifest(JsValue self, JsValue[] arguments)
@@ -543,6 +559,13 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     }
 
     return hash.ToString("x8", CultureInfo.InvariantCulture);
+  }
+
+  private static JsValue SortKeys(JsValue self, JsValue[] arguments)
+  {
+    return arguments.Length > 0 && arguments[0].IsString() && JsonKeySorter.Sort(arguments[0].AsString()) is { } sorted
+        ? new JsString(sorted)
+        : JsValue.Undefined;
   }
 
   private static JsValue HashText(JsValue self, JsValue[] arguments)

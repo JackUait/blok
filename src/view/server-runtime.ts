@@ -19,7 +19,7 @@ import { readCustomToolsFile, snapshotWithCustomTools } from '../shared/custom-t
 import { approvalQuestion, canElicit, elicitationApprover, readInputResponse } from '../shared/mcp/approval';
 import { isWriteBatch, surfaceError } from '../shared/mcp/errors';
 import { errorOutcome, modelFixable } from '../shared/mcp/calls';
-import { useHostHash } from '../shared/agent/revision';
+import { useHostHash, useHostNesting, useHostSortKeys } from '../shared/agent/revision';
 import { DocSnapshot } from '../shared/agent/snapshot';
 import { savedFileText } from '../shared/mcp/files';
 import { tooDeepToSave, useHostDepthScan } from '../shared/mcp/wire-json';
@@ -1484,23 +1484,35 @@ const hostFunction = (name: string): ((...args: unknown[]) => unknown) | undefin
   return (...args) => Reflect.apply(native, undefined, args) as unknown;
 };
 
-/** A host's hash of a text. It answers undefined for a text it cannot read. */
-const hostTextHash = (name: string): ((text: string) => string | undefined) | undefined => {
+/** A host's own version of a function from text to text. It answers undefined for a text it cannot read. */
+const hostTextFunction = (name: string): ((text: string) => string | undefined) | undefined => {
   const native = hostFunction(name);
 
   return native && ((text) => {
-    const hash = native(text);
+    const answer = native(text);
 
-    return typeof hash === 'string' ? hash : undefined;
+    return typeof answer === 'string' ? answer : undefined;
   });
 };
 
-const hostHash = hostTextHash('blokHashText');
-const hostManifestHash = hostTextHash('blokHashManifest');
+const hostHash = hostTextFunction('blokHashText');
+const hostManifestHash = hostTextFunction('blokHashManifest');
+const hostSortKeys = hostTextFunction('blokSortKeys');
 const hostDepthScan = hostFunction('blokNestsDeeperThan');
+const hostNesting = hostFunction('blokNesting');
 
 if (hostHash !== undefined) {
   useHostHash(hostHash);
+}
+if (hostSortKeys !== undefined) {
+  useHostSortKeys(hostSortKeys);
+}
+if (hostNesting !== undefined) {
+  useHostNesting((text) => {
+    const levels = hostNesting(text);
+
+    return typeof levels === 'number' ? levels : undefined;
+  });
 }
 if (hostManifestHash !== undefined) {
   useHostManifestHash(hostManifestHash);

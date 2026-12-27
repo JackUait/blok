@@ -3,7 +3,7 @@ import { appendAll, largest } from '../large-arrays';
 import { BlockOrder } from './block-order';
 import { BlockStore } from './block-store';
 import { failure } from './errors';
-import { canonicalJson, hashText } from './revision';
+import { canonicalJson, canonicalText, hashText, hostNesting } from './revision';
 
 import type { OutputBlockData, OutputData } from '../../../types/data-formats/output-data';
 import type { PageCover, PageIcon } from '../../../types/tools/page';
@@ -95,19 +95,31 @@ const cellPosition = (rows: unknown, member: string): { row: number; col: number
 /** The texts of a block, kept for as long as nothing writes to it. */
 interface BlockTexts { output?: string; canonical?: string; depth?: number }
 
-const blockTexts = new WeakMap<SnapBlock, BlockTexts>();
+const TEXTS = Symbol('texts');
 
-const textsOf = (block: SnapBlock): BlockTexts => {
-  const known = blockTexts.get(block);
+/**
+ * Kept on the block, not enumerable, so that no copy of the block has them. A WeakMap would do the
+ * same, but Go's engine cleans up each entry of one by scanning all the others.
+ */
+interface TextedBlock extends SnapBlock { [TEXTS]?: BlockTexts }
+
+const textsOf = (block: TextedBlock): BlockTexts => {
+  const known = block[TEXTS];
 
   if (known !== undefined) {
     return known;
   }
   const texts: BlockTexts = {};
 
-  blockTexts.set(block, texts);
+  Object.defineProperty(block, TEXTS, { value: texts, configurable: true });
 
   return texts;
+};
+
+const forgetTexts = (block: TextedBlock): void => {
+  if (block[TEXTS] !== undefined) {
+    Reflect.deleteProperty(block, TEXTS);
+  }
 };
 
 const outputOf = (block: SnapBlock, copy: (value: Record<string, unknown>) => Record<string, unknown>): OutputBlockData => ({
@@ -125,6 +137,14 @@ const isWritten = (text: string): boolean => text !== '';
 
 // Only for writing text from it: the block's own values are in there.
 const asIs = (value: Record<string, unknown>): Record<string, unknown> => value;
+
+const outputTextOf = (block: SnapBlock): string => {
+  const texts = textsOf(block);
+
+  texts.output ??= JSON.stringify(outputOf(block, asIs));
+
+  return texts.output;
+};
 
 /** Levels of objects and arrays in a JSON value. */
 export const depthOf = (value: unknown): number => {
@@ -272,14 +292,8 @@ export class DocSnapshot {
   /** `JSON.stringify(this.toOutput())`. A block nobody wrote to since the last time is not written again. */
   public outputText(): string {
     const fields = JSON.stringify(this.fields());
-    const blocks = this.ordered().each('output', ids => ids.map((id) => {
-      const block = this.placedBlock(id);
-      const texts = textsOf(block);
-
-      texts.output ??= JSON.stringify(outputOf(block, asIs));
-
-      return texts.output;
-    }).join(',')).filter(isWritten);
+    const blocks = this.ordered().each('output', ids => ids.map(id => outputTextOf(this.placedBlock(id))).join(','))
+      .filter(isWritten);
 
     return `${fields === '{}' ? '{' : `${fields.slice(0, -1)},`}"blocks":[${blocks.join(',')}]}`;
   }
@@ -291,7 +305,7 @@ export class DocSnapshot {
       const block = this.placedBlock(id);
       const texts = textsOf(block);
 
-      texts.canonical ??= canonicalJson(outputOf(block, asIs));
+      texts.canonical ??= canonicalText(() => outputOf(block, asIs), () => outputTextOf(block));
 
       return texts.canonical;
     }).join(',')).filter(isWritten);
@@ -307,7 +321,7 @@ export class DocSnapshot {
       const block = this.placedBlock(id);
       const texts = textsOf(block);
 
-      texts.depth ??= depthOf(outputOf(block, asIs));
+      texts.depth ??= hostNesting(() => outputTextOf(block)) ?? depthOf(outputOf(block, asIs));
 
       return Math.max(deepest, texts.depth);
     }, 0));
@@ -462,7 +476,7 @@ export class DocSnapshot {
     this.order?.touch(id);
     if (block === undefined || this.own.has(id)) {
       if (block !== undefined) {
-        blockTexts.delete(block);
+        forgetTexts(block);
       }
 
       return block;
@@ -569,7 +583,7 @@ export class DocSnapshot {
     this.touch(block.id);
     this.blocks.set(block.id, block);
     this.own.add(block.id);
-    blockTexts.delete(block);
+    forgetTexts(block);
   }
 
   public drop(id: string): void {

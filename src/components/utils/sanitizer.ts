@@ -47,7 +47,7 @@ import {
   type RuleMerger,
   type StringCleaner,
 } from '../../shared/sanitize-walk';
-import { hasUnsafeUrlProtocol, isScriptCarryingAttribute } from '../../shared/url-policy';
+import { hasUnsafeUrlProtocol, isScriptCarryingAttribute, mayHoldUrlAttribute } from '../../shared/url-policy';
 import { deepMerge, isBoolean, isEmpty, isFunction, isObject, isString } from '../utils';
 import { normalizeInlineMarkupHtml, renameLegacyBoldHtml } from './inline-normalization';
 
@@ -189,7 +189,7 @@ export const createTextCleaner = (): StringCleaner => {
  * @returns the HTML with executable-scheme URL attributes removed
  */
 export const stripUnsafeUrls = (value: string): string => {
-  if (!value || value.indexOf('<') === -1) {
+  if (!mayHoldUrlAttribute(value)) {
     return value;
   }
 

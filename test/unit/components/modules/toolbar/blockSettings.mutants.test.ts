@@ -257,7 +257,7 @@ type BlokMock = {
     setToBlock: Mock<(block: Block, position: string, offset?: number) => void>;
   };
   Tools: { blockTools: Map<string, BlockToolAdapter> };
-  API: { methods: { blocks: { getChildren: Mock<(id: string) => Array<{ id: string }>> } } };
+  API: { methods: { blocks: { getChildren: Mock<(id: string) => Array<{ id: string }>> }; events: { emit: Mock<(event: string, data: unknown) => void> } } };
   I18n: {
     t: Mock<(key: string, params?: Record<string, unknown>) => string>;
     has: Mock<(key: string) => boolean>;
@@ -299,7 +299,7 @@ const createBlokMock = (config: BlokConfig): BlokMock => ({
     setToBlock: vi.fn(),
   },
   Tools: { blockTools: new Map<string, BlockToolAdapter>() },
-  API: { methods: { blocks: { getChildren: vi.fn(() => []) } } },
+  API: { methods: { blocks: { getChildren: vi.fn(() => []) }, events: { emit: vi.fn() } } },
   I18n: {
     // Params are folded into the returned string so an emptied `{ count }`
     // object literal cannot hide behind an identical key.

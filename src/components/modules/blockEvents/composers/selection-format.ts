@@ -3,6 +3,7 @@ import type { Block } from '../../../block';
 import type { BlockToolAdapter } from '../../../tools/block';
 import type { BlockColorData } from '../../../shared/block-color';
 import { createSelector, DATA_ATTR } from '../../../constants';
+import { asChangeBatch } from '../../../events/ChangeBatch';
 import { lastUsedColor } from '../../../shared/last-used-color';
 import { ownEditingHosts, reportOffPageEdits } from '../../../selection/cross-block-range';
 import { runConvert } from '../../../utils/convert-refusal';
@@ -268,26 +269,30 @@ export class SelectionFormat extends BlockEventComposer {
     // The converts await tool code; the hold keeps them in one undo step.
     YjsManager.holdCapture();
 
-    try {
-      await runConvert(this.Blok.API.methods, () => holdNoSelection(async () => {
-        for (const block of roots) {
-          if (!(await this.isAlready(block, target))) {
-            await BlockManager.convert(block, target.tool, target.data, { skipSectionAdoption: roots.length > 1 });
+    // The blocks are selected again inside the hold: a selection read after the
+    // converts would lay the whole changed page out before the frame does.
+    await holdNoSelection(async () => {
+      try {
+        await runConvert(this.Blok.API.methods, () => asChangeBatch(this.Blok.API.methods.events, async () => {
+          for (const block of roots) {
+            if (!(await this.isAlready(block, target))) {
+              await BlockManager.convert(block, target.tool, target.data, { skipSectionAdoption: roots.length > 1 });
+            }
           }
-        }
-      }));
-    } finally {
-      YjsManager.releaseCapture();
-    }
-
-    // Convert swaps in new Block objects; keep the set selected.
-    for (const id of ids) {
-      const block = BlockManager.getBlockById(id);
-
-      if (block !== undefined && !block.selected) {
-        BlockSelection.selectBlock(block);
+        }));
+      } finally {
+        YjsManager.releaseCapture();
       }
-    }
+
+      // Convert swaps in new Block objects; keep the set selected.
+      for (const id of ids) {
+        const block = BlockManager.getBlockById(id);
+
+        if (block !== undefined && !block.selected) {
+          BlockSelection.selectBlock(block);
+        }
+      }
+    });
   }
 
   private async isAlready(block: Block, target: TurnIntoTarget): Promise<boolean> {

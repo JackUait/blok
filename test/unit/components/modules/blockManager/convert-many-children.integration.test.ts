@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { OutputBlockData } from '../../../../../types';
 import { Blocks } from '../../../../../src/components/blocks';
+import { BlocksAPI } from '../../../../../src/components/modules/api/blocks';
 import { BlockHierarchy } from '../../../../../src/components/modules/blockManager/hierarchy';
 import { DocumentStore } from '../../../../../src/components/modules/yjs/document-store';
 import { bootExact, expectExactUndo, P, settle, snapshot, type Booted, type Snapshot } from '../../../undo-audit/helpers/exactness';
@@ -59,8 +60,6 @@ interface Case {
   to: [string, Record<string, unknown>?];
   /** Undo does not close a toggle again. */
   keepsOpen?: string[];
-  /** Redo leaves a nested item the marker of the level above ("a." for "i."). */
-  redoIsWrong?: true;
 }
 
 const toggleWith = (type: 'toggle' | 'header', isOpen: boolean): OutputBlockData => (type === 'toggle'
@@ -77,7 +76,7 @@ const CASES: Case[] = [
   { name: 'a closed toggle heading in a callout lets its children go', blocks: [...calloutAround([toggleWith('header', false), ...section('h')], ['h']), P('z', 'z')], to: ['paragraph'], keepsOpen: ['h'] },
   { name: 'a toggle becomes a quote and keeps its children', blocks: [toggleWith('toggle', true), ...section('h'), P('z', 'z')], to: ['quote'] },
   { name: 'a closed toggle becomes text and keeps its children', blocks: [toggleWith('toggle', false), ...section('h'), P('z', 'z')], to: ['paragraph'] },
-  { name: 'a toggle becomes a list item and keeps its children', blocks: [toggleWith('toggle', true), ...section('h'), P('z', 'z')], to: ['list', { style: 'ordered' }], redoIsWrong: true },
+  { name: 'a toggle becomes a list item and keeps its children', blocks: [toggleWith('toggle', true), ...section('h'), P('z', 'z')], to: ['list', { style: 'ordered' }] },
   { name: 'a toggle becomes a toggle heading and keeps its children', blocks: [toggleWith('toggle', true), ...section('h'), P('z', 'z')], to: ['header', { level: 2, isToggleable: true }] },
 ];
 
@@ -140,12 +139,38 @@ describe('turning a block that takes, frees or keeps many blocks', () => {
       expect(together.events).toEqual(oneByOne.events);
     });
 
-    (scenario.redoIsWrong === true ? it.fails : it)(`${scenario.name}: one undo takes it back`, async () => {
+    it(`${scenario.name}: one undo takes it back`, async () => {
       const booted = await boot(scenario.blocks);
 
       await expectExactUndo(booted, () => convert(booted, scenario.to), { keepsOpen: scenario.keepsOpen });
     });
   }
+
+  /** Turns a toggle with `count` numbered items into a numbered item: what they show, and how many blocks the numbering reads. */
+  const toggleToItem = async (count: number): Promise<{ shown: string[]; reads: number }> => {
+    const ids = Array.from({ length: count }, (_, at) => `n${at}`);
+    const booted = await boot([
+      { id: 'h', type: 'toggle', data: { text: 'h', isOpen: true }, content: ids },
+      ...ids.map((id): OutputBlockData => ({ id, type: 'list', data: { text: id, style: 'ordered' }, parent: 'h' })),
+    ]);
+    const read = vi.spyOn(BlocksAPI.prototype, 'getBlockByIndex');
+
+    await convert(booted, ['list', { style: 'ordered' }]);
+    await settle();
+    const reads = read.mock.calls.length;
+
+    read.mockRestore();
+
+    return { shown: ids.map(id => booted.root.querySelector(`[data-blok-id="${id}"] [data-list-marker]`)?.textContent ?? '-'), reads };
+  };
+
+  it('numbers the items in a toggle that becomes an item one level deeper, in one count', async () => {
+    const few = await toggleToItem(20);
+    const many = await toggleToItem(80);
+
+    expect(few.shown.slice(0, 3)).toEqual(['a.', 'b.', 'c.']);
+    expect(many.reads).toBeLessThanOrEqual(few.reads * 5);
+  });
 
   /** Times a block of the section is put into the page while `action` runs. */
   const putsOf = async (root: HTMLElement, action: () => void): Promise<number> => {

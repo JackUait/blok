@@ -308,6 +308,7 @@ const ONE_BLOCK: Scenario[] = [
   { name: 'turning it into a quote and a callout', before: inTarget, act: (page) => turn(page, TARGET, ['quote'], ['callout']) },
   { name: 'turning it into code and back', before: inTarget, act: (page) => turn(page, TARGET, ['code'], ['paragraph']) },
   { name: 'typing the start of a heading', before: nothing, act: (page) => typeStart(page, '#') },
+  { name: 'typing the start of a numbered list', before: nothing, act: (page) => typeStart(page, '1.') },
   { name: 'typing the start of a toggle', before: nothing, act: (page) => typeStart(page, '>') },
   { name: 'opening the block menu', before: inTarget, act: (page) => press(page, `${MODIFIER_KEY}+/`) },
   {

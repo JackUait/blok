@@ -9,6 +9,7 @@ import { BlockChangedMutationType } from '../../../../types/events/block/BlockCh
 import { BlockMovedMutationType } from '../../../../types/events/block/BlockMoved';
 import { BlockToolAPI, type Block } from '../../block';
 import type { BlockToolAdapter } from '../../tools/block';
+import { atBatchEnd } from '../../events/ChangeBatch';
 import { isEmpty, isObject, isString, log } from '../../utils';
 import { announce } from '../../utils/announcer';
 import { indexIn } from '../../utils/block-structure';
@@ -141,6 +142,45 @@ const resolveImportSanitizeConfig = (tool: BlockToolAdapter): SanitizerConfig =>
   return isEmpty(flat) ? INLINE_TEXT_SANITIZE : flat;
 };
 
+interface ImportRules {
+  field: string | null;
+  globalRules: SanitizerConfig | undefined;
+  rules: SanitizerConfig;
+}
+
+/** Keyed by the config object a tool adapter composes for itself, so no two tools or editors share an entry. */
+const batchRules = { of: new WeakMap<SanitizerConfig, ImportRules>() };
+
+const forgetBatchRules = (): void => {
+  batchRules.of = new WeakMap();
+};
+
+/**
+ * The rules imported text is cleaned with. Kept only while a change batch runs:
+ * a host may edit its config between two conversions.
+ * @param tool - destination tool receiving the imported content
+ * @param globalRules - editor-level sanitizer rules to compose with the tool's
+ */
+const importRulesOf = (tool: BlockToolAdapter, globalRules: SanitizerConfig | undefined): SanitizerConfig => {
+  const own = tool.sanitizeConfig;
+  const importProp = tool.conversionConfig?.import;
+  const field = isString(importProp) ? importProp : null;
+  const known = batchRules.of.get(own);
+
+  if (known !== undefined && known.field === field && known.globalRules === globalRules) {
+    return known.rules;
+  }
+
+  const fieldRules = resolveImportSanitizeConfig(tool);
+  const rules = globalRules === undefined ? fieldRules : composeSanitizerConfig(globalRules, fieldRules);
+
+  if (atBatchEnd(forgetBatchRules)) {
+    batchRules.of.set(own, { field, globalRules, rules });
+  }
+
+  return rules;
+};
+
 /**
  * Turn a source block's exported string into what the target's import
  * field accepts. A PLAINTEXT field holds raw text, not HTML, so crossing
@@ -164,10 +204,7 @@ export const prepareImportString = (
     return sourceIsPlain ? exported : htmlToPlainText(exported);
   }
 
-  const html = sourceIsPlain ? plainTextToHtml(exported) : exported;
-  const fieldRules = resolveImportSanitizeConfig(targetTool);
-
-  return clean(html, globalRules === undefined ? fieldRules : composeSanitizerConfig(globalRules, fieldRules));
+  return clean(sourceIsPlain ? plainTextToHtml(exported) : exported, importRulesOf(targetTool, globalRules));
 };
 
 /**
@@ -875,6 +912,10 @@ export class BlockMutation {
     if (liveBlock.name === 'list' && newTool !== 'list') {
       newBlock.contentIds.forEach((childId) => this.keepListChildDepth(childId));
     }
+    // The other way round they are one level deeper now, and only their hook redraws the number.
+    if (liveBlock.name !== 'list' && newTool === 'list') {
+      this.announceNewDepth(this.blocksOf(newBlock.contentIds));
+    }
 
     this.ctx.assertHierarchyInvariantInDev('replace');
 
@@ -902,6 +943,15 @@ export class BlockMutation {
    */
   private reparentChildren(childIds: string[], newParentId: string): void {
     this.hierarchy.reparentSiblings(this.blocksOf(childIds), newParentId);
+  }
+
+  /** Tell blocks that stay in place that their depth in the tree changed. */
+  private announceNewDepth(blocks: readonly Block[]): void {
+    blocks.forEach(block => {
+      const index = this.repository.getBlockIndex(block);
+
+      block.call(BlockToolAPI.MOVED, { fromIndex: index, toIndex: index, structural: true });
+    });
   }
 
   private blocksOf(ids: readonly string[]): Block[] {
@@ -1768,14 +1818,7 @@ export class BlockMutation {
         // The reparent above runs inside an operation body, where
         // setBlockParent fires no MOVED. A redo fires it, so a list item
         // re-derives its depth there; it must here too.
-        reparented
-          .map(childId => this.repository.getBlockById(childId))
-          .filter((child): child is Block => child !== undefined)
-          .forEach(child => {
-            const index = this.repository.getBlockIndex(child);
-
-            child.call(BlockToolAPI.MOVED, { fromIndex: index, toIndex: index, structural: true });
-          });
+        this.announceNewDepth(this.blocksOf(reparented));
 
         // DOM removal only: Yjs is done above.
         if (liveMerged !== undefined) {

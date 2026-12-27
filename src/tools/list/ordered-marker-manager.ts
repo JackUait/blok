@@ -5,6 +5,9 @@
  * making it testable and reusable.
  */
 
+import { atBatchEnd } from '../../components/events/ChangeBatch';
+import { oncePerFrame } from '../../components/utils/once-per-frame';
+
 import { TOOL_NAME } from './constants';
 import { ListDepthValidator } from './depth-validator';
 import { ListMarkerCalculator, type BlocksAPI } from './marker-calculator';
@@ -66,6 +69,18 @@ interface LateItem {
  */
 const counted: { texts: Map<Element, string>; late: Map<Element, LateItem> } = { texts: new Map(), late: new Map() };
 
+/** Items made or moved while many blocks change one after another. */
+const waiting = new Map<Element, LateItem>();
+
+const showWaiting = (): void => {
+  const items = [...waiting];
+
+  waiting.clear();
+  items.forEach(([marker, { numbers, indexOf }]) => numbers.showNow(marker, indexOf));
+};
+
+const showWaitingBeforePaint = oncePerFrame(showWaiting);
+
 const writeMarker = (numbered: NumberedMarker | null): void => {
   // An equal write still counts as a DOM change and costs a layout.
   if (numbered !== null && numbered.marker.textContent !== numbered.text) {
@@ -84,31 +99,41 @@ export class RunNumbers {
   }
 
   /**
-   * Show an item's number or bullet, and the numbers around it. An item whose
-   * run was already counted is counted again when the task ends, before the
-   * page paints: the list may have changed since.
+   * Show an item's number or bullet, and the numbers around it. The first item
+   * of a task is counted at once. The others wait for the end of the task,
+   * before the page paints: the list may still change.
    * @param marker - the item's own marker
    * @param indexOf - reads the item's place in the document
    */
   show(marker: Element, indexOf: () => number | undefined): void {
+    // Each of the changes ends a task, so each would count the whole list again.
+    if (!atBatchEnd(showWaiting)) {
+      this.showNow(marker, indexOf);
+
+      return;
+    }
+    // Until the last one it is counted once a frame: more than that is never on screen.
+    showWaitingBeforePaint();
+    waiting.set(marker, { numbers: this, indexOf });
+  }
+
+  /** {@link show}, also in the middle of a batch. */
+  showNow(marker: Element, indexOf: () => number | undefined): void {
     const index = indexOf();
 
     if (index === undefined) {
       return;
     }
 
-    const above = index > 0 ? this.manager.markerOf(this.blocks.getBlockByIndex(index - 1)) : null;
-
-    if (counted.texts.has(marker) || (above !== null && counted.texts.has(above))) {
+    // Not only next to a counted item: a redo brings back every second item first.
+    if (counted.texts.size > 0) {
       writeMarker({ marker, text: counted.texts.get(marker) ?? marker.textContent ?? '' });
       counted.late.set(marker, { numbers: this, indexOf });
 
       return;
     }
 
-    if (counted.texts.size === 0) {
-      queueMicrotask(RunNumbers.settle);
-    }
+    queueMicrotask(RunNumbers.settle);
     this.count(marker, index);
   }
 

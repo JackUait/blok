@@ -94,18 +94,20 @@ export const forcedStyles = async (page: Page, atLeast: number, action: () => Pr
  * trace. An element's pseudo-elements and highlights count as more styles.
  * With `marked`, counts only the recalcs between `console.timeStamp(STYLE_MARK_START)`
  * and `console.timeStamp(STYLE_MARK_END)`, so a restyle the page runs on its own
- * meanwhile (a lazy sheet landing) is left out. Chromium only.
+ * meanwhile (a lazy sheet landing) is left out. With `atLeast`, leaves out the
+ * smaller recalcs: a fade adds one per frame, so their number depends on the
+ * machine. Chromium only.
  */
-export const countStyled = async (page: Page, action: () => Promise<void>, { marked = false } = {}): Promise<number> => {
+export const countStyled = async (page: Page, action: () => Promise<void>, { marked = false, atLeast = 0 } = {}): Promise<number> => {
   const events = await traceOf(page, 'devtools.timeline', action);
 
+  const sumOf = (counted: unknown[]): number => counted.map(styledIn).filter((styled) => styled >= atLeast).reduce((sum, styled) => sum + styled, 0);
+
   if (!marked) {
-    return events.reduce<number>((sum, event) => sum + styledIn(event), 0);
+    return sumOf(events);
   }
   const start = markAt(events, STYLE_MARK_START);
   const end = markAt(events, STYLE_MARK_END);
 
-  return events
-    .filter((event) => tsOf(event) >= start && tsOf(event) <= end)
-    .reduce<number>((sum, event) => sum + styledIn(event), 0);
+  return sumOf(events.filter((event) => tsOf(event) >= start && tsOf(event) <= end));
 };

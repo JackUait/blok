@@ -966,6 +966,91 @@ describe('collaboration lifecycle — losing work across connect, disconnect and
     expect(room.texts()).toEqual(['Inner']);
   }, 30_000);
 
+  /** Firefox closes the socket of a page that navigates or reloads before `pagehide`. */
+  it('sends words typed right before the page is left while the socket is still open', async () => {
+    const room = new Room();
+
+    room.seed([{ id: 'b1', type: 'paragraph', data: { text: 'shared' } }]);
+
+    const bob = await bootPeer(room, 'bob');
+
+    await waitConnected(room, bob);
+    await tick(50);
+    for (const text of ['I', 'In', 'Inn', 'Inne', 'Inner']) {
+      bob.core.moduleInstances.YjsManager.updateBlockData('b1', 'text', text);
+    }
+    window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+
+    expect(room.texts()).toEqual(['Inner']);
+  }, 30_000);
+
+  // A page with this listener can miss the back/forward cache, and Back then loads it again.
+  it('listens for the page being left only while an edit waits for its answer', async () => {
+    const on = { count: 0 };
+    const add = window.addEventListener.bind(window);
+    const remove = window.removeEventListener.bind(window);
+
+    vi.spyOn(window, 'addEventListener').mockImplementation((type: string, listener: EventListenerOrEventListenerObject | null, options?: boolean | AddEventListenerOptions) => {
+      on.count += type === 'beforeunload' ? 1 : 0;
+      if (listener !== null) {
+        add(type, listener, options);
+      }
+    });
+    vi.spyOn(window, 'removeEventListener').mockImplementation((type: string, listener: EventListenerOrEventListenerObject | null, options?: boolean | EventListenerOptions) => {
+      on.count -= type === 'beforeunload' ? 1 : 0;
+      if (listener !== null) {
+        remove(type, listener, options);
+      }
+    });
+
+    const room = new Room();
+
+    room.seed([{ id: 'b1', type: 'paragraph', data: { text: 'shared' } }]);
+
+    const bob = await bootPeer(room, 'bob');
+
+    await waitConnected(room, bob);
+    await tick(50);
+    expect(on.count, 'a page nobody typed on').toBe(0);
+
+    bob.core.moduleInstances.YjsManager.updateBlockData('b1', 'text', 'Inner');
+    expect(on.count, 'an edit without an answer').toBeGreaterThan(0);
+
+    await converge(room, () => room.texts()[0] === 'Inner', 'the edit to land');
+    await waitFor(() => on.count === 0, 'the listener to go');
+    expect(on.count).toBe(0);
+  }, 30_000);
+
+  it('goes on writing when the person stays on the page after all', async () => {
+    const room = new Room();
+
+    room.seed([{ id: 'b1', type: 'paragraph', data: { text: 'shared' } }]);
+
+    const bob = await bootPeer(room, 'bob');
+
+    await waitConnected(room, bob);
+    await tick(50);
+    for (const text of ['I', 'In', 'Inner']) {
+      bob.core.moduleInstances.YjsManager.updateBlockData('b1', 'text', text);
+    }
+    const sentBefore = bob.socket().sent.length;
+
+    window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    // An awareness frame here would be the goodbye.
+    expect(bob.socket().sent.slice(sentBefore).map(({ type }) => type)).not.toContain('awareness');
+    const edits = 4;
+
+    bob.core.moduleInstances.YjsManager.updateBlockData('b1', 'text', 'Inner words');
+
+    await converge(room, () => room.texts()[0] === 'Inner words', 'the later words to land');
+    await tick(50);
+
+    expect(room.texts()).toEqual(['Inner words']);
+    expect(room.committed.size, 'each edit counts once').toBe(edits);
+    expect(collabAttr(bob.core)).toBe('connected');
+    expect(bob.sockets).toHaveLength(1);
+  }, 30_000);
+
   /**
    * The room does not stand still while a peer is away: a reboot has to carry
    * its own unsent rows AND take the work that landed meanwhile.

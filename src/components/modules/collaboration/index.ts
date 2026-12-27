@@ -5,6 +5,7 @@ import { Module } from '../../__module';
 import { CollaborationStatusChanged } from '../../events';
 import { createTicketSource, readTicketClaims, type TicketRequest } from '../../utils/access-pass';
 import { WAIT_MS, whenIdle } from '../../utils/slices';
+import { createLeaveListener } from '../../utils/leave-listener';
 import { logLabeled } from '../../utils/logger';
 import { holdEarlyMedia } from '../../utils/near-viewport';
 
@@ -321,6 +322,14 @@ export class Collaboration extends Module {
 
   private flushOnPageHide: (() => void) | null = null;
 
+  /** Firefox closes the socket of a page that navigates or reloads before `pagehide`. */
+  private flushOnLeave: ((wanted: boolean) => void) | null = null;
+
+  private bufferedWritesUnhook: (() => void) | null = null;
+
+  /** Whether typing still waits in the write buffer. */
+  private typingWaits = false;
+
   /** True from the moment `destroy()` is entered, including while it waits. */
   private teardownStarted = false;
 
@@ -557,6 +566,7 @@ export class Collaboration extends Module {
     const next = this.saveStateOf(stats);
 
     this.syncUnloadGuard(stats.pendingOperations > 0);
+    this.syncLeaveListener();
 
     if (!force && this.save !== undefined && sameSaveState(this.save, next)) {
       return;
@@ -644,6 +654,11 @@ export class Collaboration extends Module {
 
     this.unloadGuard = (event: BeforeUnloadEvent): void => event.preventDefault();
     window.addEventListener('beforeunload', this.unloadGuard);
+  }
+
+  /** Listens for the page being left only while something of this person is on its way. */
+  private syncLeaveListener(): void {
+    this.flushOnLeave?.(this.typingWaits || (this.store?.unsent().length ?? 0) > 0);
   }
 
   /**
@@ -789,9 +804,13 @@ export class Collaboration extends Module {
     // freeze keeps the page running, so the deferred landing does happen
     // there; that is luck, not a guarantee.) Closing the hole needs a
     // synchronous save on the tool contract.
-    this.flushOnPageHide = (): void => {
+    const flush = (): void => {
       this.Blok.YjsManager.flushPendingBlockWrites();
       this.provider?.sendUnsent();
+    };
+
+    this.flushOnPageHide = (): void => {
+      flush();
       // The document first, then the goodbye. Nothing else tells the room this
       // tab is gone: a reload comes back under a NEW client id, so the entry
       // left behind is drawn as a second person for the 30s a peer takes to
@@ -799,6 +818,12 @@ export class Collaboration extends Module {
       this.provider?.announceDeparture();
     };
     window.addEventListener('pagehide', this.flushOnPageHide);
+    // No goodbye here: the person can still choose to stay.
+    this.flushOnLeave = createLeaveListener(flush);
+    this.bufferedWritesUnhook = this.Blok.YjsManager.onBufferedWritesChange((waiting) => {
+      this.typingWaits = waiting;
+      this.syncLeaveListener();
+    });
 
     // Before subscribing: `onAwarenessChange` throws until awareness exists.
     // Collab-gated, so "absent = zero cost" still holds.
@@ -1027,6 +1052,7 @@ export class Collaboration extends Module {
         this.provider?.drain();
         void this.refreshSave();
       }));
+      this.syncLeaveListener();
 
       // AFTER the append has started, never before: the store counts the
       // transaction from the call, so this read is the one that reports work
@@ -1155,6 +1181,11 @@ export class Collaboration extends Module {
       window.removeEventListener('pagehide', this.flushOnPageHide);
       this.flushOnPageHide = null;
     }
+
+    this.bufferedWritesUnhook?.();
+    this.bufferedWritesUnhook = null;
+    this.flushOnLeave?.(false);
+    this.flushOnLeave = null;
 
     if (this.readyReplay !== null) {
       window.clearTimeout(this.readyReplay);

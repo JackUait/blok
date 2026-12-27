@@ -2608,7 +2608,7 @@ export class DocumentStore {
    *   a module-level remote sentinel. Must NOT be a LocalOriginTag — those
    *   mark this editor's own writes and are tracked by the undo scope.
    */
-  public applyRemoteUpdate(update: Uint8Array, origin?: unknown): MovedTextResult {
+  public applyRemoteUpdate(update: Uint8Array, origin?: unknown, caretIn: string | null = null): MovedTextResult {
     const effectiveOrigin = origin ?? REMOTE_APPLY_ORIGIN;
 
     // Throw BEFORE registering the origin: a local tag in the remote set
@@ -2633,7 +2633,7 @@ export class DocumentStore {
       // Separate transaction, same origin — see `reconcileStructure` for why it
       // can be neither inside the remote transaction nor a local one.
       this.reconcileStructure(before, effectiveOrigin);
-    });
+    }, caretIn);
   }
 
   /**

@@ -188,10 +188,11 @@ const textFieldsOf = (yblock: unknown): Array<{ field: string; text: Y.Text }> =
 
 /** What one transaction did, read before Yjs frees the deleted text. */
 class Change {
-  public readonly removed: string[] = [];
-  public readonly added: string[] = [];
+  public readonly removed = new Set<string>();
+  public readonly added = new Set<string>();
   /** Live texts this transaction wrote into. */
   public readonly written: Array<Spot & { text: Y.Text }> = [];
+  private runs: Array<Spot & { units: Unit[] }> | null = null;
 
   constructor(private readonly transaction: Y.Transaction, private readonly blocks: Y.Map<Y.Map<unknown>>) {
     const keys = transaction.changed.get(blocks as unknown as Y.AbstractType<Y.YEvent<Y.AbstractType<unknown>>>) ?? new Set();
@@ -203,9 +204,9 @@ class Change {
         return;
       }
       if (item.deleted && Y.isDeleted(transaction.deleteSet, item.id)) {
-        this.removed.push(id);
+        this.removed.add(id);
       } else if (!item.deleted && this.isNew(item.id)) {
-        this.added.push(id);
+        this.added.add(id);
         textFieldsOf(blocks.get(id)).forEach(({ field, text }) => this.written.push({ blockId: id, field, text }));
       }
     });
@@ -213,7 +214,7 @@ class Change {
     transaction.changed.forEach((_keys, type) => {
       const spot = type instanceof Y.Text ? this.spotOf(type) : null;
 
-      if (spot !== null && type instanceof Y.Text && !this.added.includes(spot.blockId)) {
+      if (spot !== null && type instanceof Y.Text && !this.added.has(spot.blockId)) {
         this.written.push({ ...spot, text: type });
       }
     });
@@ -232,8 +233,14 @@ class Change {
     return !this.isNew(unit) && (!unit.deleted || isIn(this.transaction.deleteSet, unit));
   }
 
-  /** Runs of live text this transaction inserted, per written text. */
+  /** Runs of live text this transaction inserted, per written text. Read once: a big change asks per removed block. */
   public insertedRuns(): Array<Spot & { units: Unit[] }> {
+    this.runs ??= this.readRuns();
+
+    return this.runs;
+  }
+
+  private readRuns(): Array<Spot & { units: Unit[] }> {
     return this.written.flatMap(({ blockId, field, text }) => {
       const runs: Array<Spot & { units: Unit[] }> = [];
       const open: { run: Unit[] | null } = { run: null };
@@ -339,6 +346,7 @@ export class MovedText {
   private planned: Relocation[] = [];
   private lastDeleted: OwnMove['older'] = null;
   private incoming: Uint8Array | null = null;
+  private caretIn: string | null = null;
 
   constructor(private readonly host: MovedTextHost) {}
 
@@ -354,10 +362,12 @@ export class MovedText {
    * peer's merge or split left behind.
    * @param update - the update, as handed to Y.applyUpdate
    * @param apply - applies it
+   * @param caretIn - the block the caret is in, the only one `follow` answers for when no text was carried
    */
-  public applying(update: Uint8Array, apply: () => void): MovedTextResult {
+  public applying(update: Uint8Array, apply: () => void, caretIn: string | null = null): MovedTextResult {
     this.planned = [];
     this.incoming = update;
+    this.caretIn = caretIn;
 
     try {
       apply();
@@ -396,7 +406,7 @@ export class MovedText {
 
     const change = new Change(transaction, this.host.blocks());
 
-    if (change.written.length === 0 && (!remote || change.removed.length === 0)) {
+    if (change.written.length === 0 && (!remote || change.removed.size === 0)) {
       return;
     }
     if (!remote) {
@@ -418,7 +428,7 @@ export class MovedText {
 
     this.planTwins(change, deletedByPeer);
     change.removed.forEach((id) => this.planRemoved(change, id, isOwn, deletedByPeer, cut));
-    if (change.added.length > 0) {
+    if (change.added.size > 0) {
       this.planSplits(change, isOwn);
     }
   }
@@ -430,17 +440,24 @@ export class MovedText {
       return;
     }
     const moves = [
-      ...change.removed.flatMap((source) => textFieldsOf(this.lastValueOf(source)).map(({ text }) => ({
+      ...[...change.removed].flatMap((source) => textFieldsOf(this.lastValueOf(source)).map(({ text }) => ({
         kind: 'merge' as const, source, from: unitsOf(text).filter((unit) => change.wasShown(unit)),
       }))),
-      ...change.written.filter(({ blockId }) => change.added.length > 0 && !change.added.includes(blockId)).map(({ blockId, text }) => ({
+      ...change.written.filter(({ blockId }) => change.added.size > 0 && !change.added.has(blockId)).map(({ blockId, text }) => ({
         kind: 'split' as const, source: blockId, from: this.cutTail(change, text)?.tail ?? [],
       })),
     ];
 
+    // A split's tail lands in a new block, a merge in an old one.
+    const texts = runs.map((run) => ({ run, text: project(run.units) }));
+    const candidates = {
+      split: texts.filter(({ run }) => change.added.has(run.blockId)),
+      merge: texts.filter(({ run }) => !change.added.has(run.blockId)),
+    };
+
     moves.forEach(({ kind, source, from }) => {
-      const target = runs.find((run) => (kind === 'split') === change.added.includes(run.blockId)
-        && run.blockId !== source && pairCopy(from, run.units, 'exact') !== null);
+      const wanted = project(from);
+      const target = wanted === '' ? undefined : candidates[kind].find(({ run, text }) => run.blockId !== source && text.includes(wanted))?.run;
       const pairs = target === undefined ? null : pairCopy(from, target.units, 'exact');
 
       if (target !== undefined && pairs !== null) {
@@ -497,6 +514,12 @@ export class MovedText {
       }
 
       const unseen = new Set(shown.filter((unit) => isOwn(unit) && !isIn(deletedByPeer(), unit)).map(keyOf));
+
+      // Nothing of mine to carry and no caret to follow: skip the search through all new text.
+      if (unseen.size === 0 && id !== this.caretIn) {
+        return;
+      }
+
       const left = shown.filter((unit) => !unseen.has(keyOf(unit)));
       // Only new text is left: the tail this editor's own split cut off shows where the block went.
       const seen = left.length > 0 ? left : cut.filter(({ source }) => source === id).reverse().flatMap(({ units }) => units.map(({ from }) => from));
@@ -558,9 +581,9 @@ export class MovedText {
 
   /** A peer split a block and my text stands after text that moved. */
   private planSplits(change: Change, isOwn: (unit: Unit) => boolean): void {
-    const tails = change.insertedRuns().filter((run) => change.added.includes(run.blockId));
+    const tails = change.insertedRuns().filter((run) => change.added.has(run.blockId));
 
-    change.written.filter(({ blockId }) => !change.added.includes(blockId)).forEach(({ blockId, field, text }) => {
+    change.written.filter(({ blockId }) => !change.added.has(blockId)).forEach(({ blockId, field, text }) => {
       const cut = this.cutTail(change, text);
 
       if (cut === null || cut.shown.slice(cut.from).some((unit) => !unit.deleted && !isOwn(unit))) {
@@ -632,7 +655,7 @@ export class MovedText {
 
         copies.forEach(({ copy }) => settled.add(keyOf(copy)));
         if (run.units[0].client < copies[0].copy.client) {
-          if (change.added.includes(run.blockId)) {
+          if (change.added.has(run.blockId)) {
             this.keptFor.set(run.blockId, spot);
           }
 
@@ -691,11 +714,11 @@ export class MovedText {
   ): boolean {
     const { move, copies, spot } = mine;
 
-    if (change.added.includes(run.blockId)) {
+    if (change.added.has(run.blockId)) {
       return this.host.areNeighbours(run.blockId, spot.blockId);
     }
     if (move.kind !== 'merge') {
-      return change.removed.includes(move.source);
+      return change.removed.has(move.source);
     }
     if (run.blockId !== spot.blockId) {
       return false;

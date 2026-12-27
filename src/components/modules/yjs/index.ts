@@ -1593,7 +1593,7 @@ export class YjsManager extends Module {
 
     // Read before the update: it can take the caret's block off the page.
     const caret = this.Blok?.BlockManager?.localCaret?.() ?? null;
-    const moved = this.documentStore.applyRemoteUpdate(update, origin);
+    const moved = this.documentStore.applyRemoteUpdate(update, origin, caret?.blockId ?? null);
     const anchor = caret === null ? null : moved.follow(caret.blockId, caret.anchor);
     const head = caret === null ? null : moved.follow(caret.blockId, caret.head);
 

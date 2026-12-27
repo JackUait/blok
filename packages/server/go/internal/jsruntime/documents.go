@@ -79,10 +79,13 @@ func (p *Pool) remember(documents []string, engine *Runtime) {
 }
 
 // lacks notes that the engine holds none of the documents, and says whether
-// one that does is free.
+// one that does is free. Saying so was no work, so the engine rests on.
 func (p *Pool) lacks(documents []string, engine *Runtime) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if at := slices.Index(p.idle, engine); at > 0 {
+		p.idle = slices.Insert(slices.Delete(p.idle, at, at+1), 0, engine)
+	}
 	free := false
 	for _, name := range documents {
 		if holders, ok := p.holders[name]; ok {

@@ -154,3 +154,19 @@ func TestADocumentIsBroughtToAnEngineWithoutIt(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// Asking an engine for a document it lacks is no work. If it counted as the one
+// used last, every document would be brought to its neighbor.
+func TestAnEngineThatLacksADocumentStillRestsLongest(t *testing.T) {
+	pool, err := newPoolFromSource(keepingScript, 2, time.Minute, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, longest := OnDocuments(context.Background(), "d"), pool.idle[0]
+	if _, err := pool.Invoke(ctx, "ask", "d", nil); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := pool.take(Bringing(ctx)); err != nil || got != longest {
+		t.Fatalf("the document was brought to another engine: %v", err)
+	}
+}

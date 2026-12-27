@@ -81,7 +81,8 @@ test('table: a saved width stays, and a wide window has its own widths', async (
 
   expect((await box(cells.nth(1))).width).toBe(230);
   await page.setViewportSize({ width: 1400, height: 800 });
-  await expect.poll(async () => (await box(cells.nth(0))).width).toBe(280);
+  // The view is drawn anew, so a cell may be gone for a moment.
+  await expect.poll(async () => (await cells.nth(0).boundingBox())?.width).toBe(280);
   expect(await box(cells.nth(1))).toMatchObject({ width: 230, height: 38 });
 });
 

@@ -60,6 +60,22 @@ const fieldDirection = (field: HTMLElement, holder: HTMLElement): 'ltr' | 'rtl' 
   return null;
 };
 
+/** Whether a field's text counts: not a nested block's, not pinned by the tool, not chrome. */
+const isOwnField = (field: HTMLElement, toolRoot: HTMLElement, holder: HTMLElement): boolean => {
+  if (field.closest(`[${DATA_ATTR.element}]`) !== holder) {
+    return false;
+  }
+  // What is above the tool root does not count, so the root asks only itself.
+  if (field === toolRoot) {
+    return !field.hasAttribute('dir') && !field.matches(NON_CONTENT_SELECTOR);
+  }
+
+  const pinned = field.closest('[dir]');
+  const hidden = field.closest(NON_CONTENT_SELECTOR);
+
+  return (pinned === null || !toolRoot.contains(pinned)) && (hidden === null || !toolRoot.contains(hidden));
+};
+
 /**
  * Direction of the block's own text: its fields in document order, minus the
  * fields of nested blocks and fields the tool pinned with its own `dir`.
@@ -75,22 +91,15 @@ const ownTextDirection = (toolRoot: HTMLElement, holder: HTMLElement, readOnly: 
   }
 
   const selector = readOnly ? READ_ONLY_FIELD_SELECTOR : EDITABLE_FIELD_SELECTOR;
-  const nested = Array.from(toolRoot.querySelectorAll<HTMLElement>(selector));
-  const fields = toolRoot.matches(selector) ? [toolRoot, ...nested] : nested;
+  // A paragraph is its own field, and its text nearly always answers.
+  const own = toolRoot.matches(selector) && isOwnField(toolRoot, toolRoot, holder) ? fieldDirection(toolRoot, holder) : null;
 
-  for (const field of fields) {
-    const pinned = field.closest('[dir]');
-    const hidden = field.closest(NON_CONTENT_SELECTOR);
+  if (own !== null) {
+    return own;
+  }
 
-    if (
-      field.closest(`[${DATA_ATTR.element}]`) !== holder
-      || (pinned !== null && toolRoot.contains(pinned))
-      || (hidden !== null && toolRoot.contains(hidden))
-    ) {
-      continue;
-    }
-
-    const direction = fieldDirection(field, holder);
+  for (const field of toolRoot.querySelectorAll<HTMLElement>(selector)) {
+    const direction = isOwnField(field, toolRoot, holder) ? fieldDirection(field, holder) : null;
 
     if (direction !== null) {
       return direction;

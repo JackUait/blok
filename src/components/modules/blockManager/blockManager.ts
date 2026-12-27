@@ -2040,6 +2040,16 @@ export class BlockManager extends Module {
     return this.repository.getBlockByChildNode(childNode);
   }
 
+  /** See `BlockYjsSync.localCaret`. */
+  public localCaret(): ReturnType<BlockYjsSync['localCaret']> {
+    return this.yjsSync.localCaret();
+  }
+
+  /** See `BlockYjsSync.followCaret`. */
+  public followCaret(...args: Parameters<BlockYjsSync['followCaret']>): void {
+    this.yjsSync.followCaret(...args);
+  }
+
   /** See `BlockYjsSync.landHeldUserEdits`. */
   public landHeldUserEdits(): void {
     this.yjsSync.landHeldUserEdits();

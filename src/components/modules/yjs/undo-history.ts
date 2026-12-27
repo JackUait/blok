@@ -54,12 +54,46 @@ const keepWithParents = (item: Y.Item | null): void => {
 };
 
 /**
+ * @param set - a sorted delete set
+ * @param taken - what to leave out of it
+ * @returns the ranges of `set` that `taken` does not cover
+ */
+const withoutRanges = (set: StackItem['deletions'], taken: StackItem['deletions']): StackItem['deletions'] => {
+  const rest = Y.createDeleteSet();
+
+  set.clients.forEach((ranges, client) => {
+    const holes = taken.clients.get(client) ?? [];
+    const kept = holes.reduce((left, hole) => left.flatMap(({ clock, len }) => {
+      const end = clock + len;
+      const before = Math.min(end, hole.clock) - clock;
+      const after = end - Math.max(clock, hole.clock + hole.len);
+
+      return [
+        ...(before > 0 ? [{ clock, len: before }] : []),
+        ...(after > 0 ? [{ clock: end - after, len: after }] : []),
+      ];
+    }), ranges.map(({ clock, len }) => ({ clock, len })));
+
+    if (kept.length > 0) {
+      rest.clients.set(client, kept);
+    }
+  });
+
+  return rest;
+};
+
+/** Whether this map entry holds a map, also once deleted. */
+const isMapValue = (item: Y.Item | undefined): boolean =>
+  (item?.content as { type?: unknown } | undefined)?.type instanceof Y.Map;
+
+/**
  * @param item - a Y item
  * @returns whether it is a block's edit metadata (see DocumentStore.updateBlockMetadata)
  */
 const isEditMetadata = (item: Y.Item): boolean =>
   (item.parentSub === 'lastEditedAt' || item.parentSub === 'lastEditedBy' || item.parentSub === 'lastEditedWith')
-  && item.parent instanceof Y.Map && item.parent.get('data') instanceof Y.Map;
+  // Not `get('data')`: a replay deletes the data before the block, and the answer must not change halfway.
+  && item.parent instanceof Y.Map && isMapValue(item.parent._map.get('data'));
 
 /**
  * @param a - a map entry
@@ -96,6 +130,8 @@ interface PoppedEntryScan {
   touched: Set<string>;
   /** The blocks whose `data` or `type` the entry writes. */
   dataWritten: Set<string>;
+  /** The blocks that get back data the entry deleted. */
+  dataRestored: Set<string>;
 }
 
 /** The step a gesture start closed, and where it ends on both stacks. */
@@ -928,7 +964,8 @@ export class UndoHistory {
       resurrected: new Set<string>(),
       replaced: new Set<string>(),
       touched: new Set<string>(),
-      dataWritten: new Set<string>() };
+      dataWritten: new Set<string>(),
+      dataRestored: new Set<string>() };
 
     if (top === undefined || blocks === null || blocks.doc === null) {
       return scan;
@@ -972,6 +1009,13 @@ export class UndoHistory {
     blocks.doc.transact((transaction) => {
       Y.iterateDeletedStructs(transaction, top.insertions, collect(scan.born));
       Y.iterateDeletedStructs(transaction, top.deletions, collect(scan.resurrected));
+      Y.iterateDeletedStructs(transaction, top.deletions, (struct) => {
+        const owner = struct instanceof Y.Item ? this.blockOwningDataItem(struct) : null;
+
+        if (owner !== null) {
+          scan.dataRestored.add(owner);
+        }
+      });
       Y.iterateDeletedStructs(transaction, top.insertions, collectListing(listedNow, true));
       Y.iterateDeletedStructs(transaction, top.deletions, collectListing(unlisted, false));
     });
@@ -1485,7 +1529,9 @@ export class UndoHistory {
       if (node.id.client !== local) {
         return !isPaddingCell((node.content as { type?: unknown }).type, this.isFiller)
           && !namesOnlyPaddingCells(node, this.isFiller)
-          && !this.isCellIdentity(node);
+          && !this.isCellIdentity(node)
+          // It stays after the peer took back what they typed.
+          && !isEditMetadata(node);
       }
 
       const value = (node.content as { type?: unknown }).type;
@@ -2455,13 +2501,26 @@ export class UndoHistory {
 
   /**
    * Whether the top yjs item of this direction's stack must be refused: see
-   * {@link wouldResurrectBesideASparedBlock}.
+   * {@link wouldResurrectBesideASparedBlock} and {@link wouldWriteBesideASparedBlock}.
    * @param direction - which stack to read
    */
   private topStackItemIsRefused(direction: 'undo' | 'redo'): boolean {
     const stack = direction === 'undo' ? this.undoManager.undoStack : this.undoManager.redoStack;
 
-    return this.isRefused(this.scanTopEntry(stack));
+    const scan = this.scanTopEntry(stack);
+
+    return this.isRefused(scan) || (direction === 'redo' && this.wouldWriteBesideASparedBlock(scan));
+  }
+
+  /**
+   * Whether redoing this entry would write into one block and leave another
+   * that it should delete, because a peer typed there since the undo. A merge
+   * does both: its text would show twice.
+   * @param scan - what the entry deletes and brings back
+   */
+  private wouldWriteBesideASparedBlock(scan: PoppedEntryScan): boolean {
+    return [...scan.dataRestored].some((id) => !scan.born.has(id))
+      && [...scan.born].some((id) => this.blockHoldsPeerContent(id));
   }
 
   /**
@@ -3063,6 +3122,36 @@ export class UndoHistory {
     } finally {
       this.joiningDepth -= 1;
     }
+  }
+
+  /**
+   * Run the untracked write `fn` as part of the step that inserted the item
+   * at `id` (text this person typed, now carried to another block). Untracked
+   * when no step on the undo stack did.
+   * @param id - an inserted item
+   * @param fn - the untracked write
+   */
+  public addToStepThatInserted(id: { client: number; clock: number }, fn: () => void): void {
+    const step = this.undoManager.undoStack.find(({ insertions }) => Y.isDeleted(insertions, Y.createID(id.client, id.clock)));
+
+    this.joiningDepth += 1;
+    try {
+      this.joinStepThatWrote(step, fn);
+    } finally {
+      this.joiningDepth -= 1;
+    }
+  }
+
+  /**
+   * Leave these items out of every step's deletions, so undo does not bring
+   * them back: a peer deleted them too, and the peer's copy stands for them.
+   * @param deleted - the items
+   */
+  public forgetDeletions(deleted: StackItem['deletions']): void {
+    this.undoManager.undoStack.forEach((step) => {
+      // eslint-disable-next-line no-param-reassign -- the step is edited in place
+      step.deletions = withoutRanges(step.deletions, deleted);
+    });
   }
 
   /**

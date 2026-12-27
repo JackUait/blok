@@ -12950,6 +12950,12 @@ export class DatabaseTool implements BlockTool {
       return;
     }
 
+    if (optionId === NO_VALUE_GROUP_KEY) {
+      if (viewConfig !== undefined) this.moveNoValueGroup(prop, viewConfig, result);
+
+      return;
+    }
+
     if (prop.type === 'status') {
       if (viewConfig !== undefined) this.dropStatusColumn(prop, viewConfig, result);
 
@@ -12998,6 +13004,38 @@ export class DatabaseTool implements BlockTool {
 
     this.moveColumnInDom(optionId, beforeOptionId);
     void this.sync.syncUpdateProperty({ propertyId: groupByPropId, changes: { config: { options } } });
+  }
+
+  /**
+   * dnd lab db-group-reorder-in-menu: the no-value group moves to a place between two groups. Its place is a key
+   * in the same space as the groups' own keys (groupOrder, else the option positions), read by groupOptions.
+   */
+  private moveNoValueGroup(prop: PropertyDefinition, view: DatabaseViewConfig, { beforeOptionId, afterOptionId }: GroupDragResult): void {
+    if (prop.type === 'status') {
+      if (view.groupByStatus === 'group') return;
+      const sort = view.groupSettings?.sort ?? defaultGroupSort(prop.type);
+      const shown = statusSortedOptions(orderedStatusOptions(prop), sort, view.groupOrder);
+      // A status drop rewrites the whole order and turns the sort to Manual, as dropStatusColumn does.
+      const keys = shown.reduce<string[]>((all) => [...all, DatabaseModel.positionBetween(all.at(-1) ?? null, null)], []);
+      const order: Record<string, string> = Object.fromEntries(shown.map((o, i) => [o.id, keys[i]]));
+      const keyOf = (id: string | null): string | null => (id === null ? null : order[id] ?? null);
+
+      this.writeView(view.id, {
+        groupOrder: order,
+        groupSettings: { ...view.groupSettings, sort: 'manual' },
+        noValueGroupPosition: DatabaseModel.positionBetween(keyOf(afterOptionId), keyOf(beforeOptionId)),
+      });
+
+      return;
+    }
+    const order = view.groupOrder;
+    const keyOf = (id: string | null): string | null => {
+      const option = id === null ? undefined : prop.config?.options.find((o) => o.id === id);
+
+      return option === undefined ? null : order?.[option.id] ?? option.position;
+    };
+
+    this.writeView(view.id, { noValueGroupPosition: DatabaseModel.positionBetween(keyOf(afterOptionId), keyOf(beforeOptionId)) });
   }
 
   /**

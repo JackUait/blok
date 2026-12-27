@@ -646,13 +646,13 @@ export class Paste extends Module {
    * Where a drop at the line drawn above a block goes: before that block, in
    * its parent. Below an empty placeholder that draws the line (audio), after
    * it: as in Notion the file becomes a new block and the placeholder stays
-   * empty. Undefined for any other line (it goes after the block, or fills it).
+   * empty. Below a filled block the file goes after it, never replacing it.
    */
   private linePlacement(): TreePlacement | undefined {
     const holder = this.dropIndicatorHolder;
     const edge = holder?.getAttribute('data-drop-indicator');
 
-    if (holder === null || (edge !== 'top' && findOwn(holder, '[data-blok-drop-cue="line"]') === null)) {
+    if (holder === null || (edge !== 'top' && edge !== 'bottom')) {
       return undefined;
     }
 
@@ -660,7 +660,8 @@ export class Paste extends Module {
     const blocks = BlockManager.blocks;
     const block = blocks.find(candidate => candidate.holder === holder);
 
-    if (block === undefined) {
+    // Below an empty block with no line card the file may still fill or replace it.
+    if (block === undefined || (edge === 'bottom' && block.isEmpty && findOwn(holder, '[data-blok-drop-cue="line"]') === null)) {
       return undefined;
     }
 

@@ -2279,6 +2279,28 @@ button[data-blok-database-board-lane-count]:hover {
    fallback). A full-page one shares its page title's column, so it ends with the title's text. */
 [data-blok-database-page] { --_blok-database-end: 0px; }
 
+/* dnd lab db-fullpage-table-row-reorder: in a 930px frame Notion pads a full-page database 96px, not the 105px
+   of a page's 720 column, so it starts 9px further out and ends in the same place. The column grows by the
+   pull, so every lead and trail stays as it was. The pull fits in the start gutter. page-title.css moves the
+   title the same way. Row pages and nested databases go back to the page column. */
+:where([data-blok-interface]) { --_blok-database-cap: var(--blok-content-max-width, var(--max-width-content)); }
+[data-blok-database-page] {
+  --_blok-database-pull: min(9px, var(--blok-editor-gutter-start, 0px));
+  --blok-content-max-width: calc(var(--_blok-database-cap) + var(--_blok-database-pull));
+  margin-inline-start: calc(-1 * var(--_blok-database-pull));
+}
+/* A phone keeps the same space on both sides (main.css), so the pull is for the desktop frame only. */
+@media (max-width: 650px) {
+  [data-blok-database-page] { --_blok-database-pull: 0px; }
+}
+[data-blok-database-page] :is([data-blok-database-drawer], [data-blok-database-wrapper]:not([data-blok-database-page])) {
+  --blok-content-max-width: var(--_blok-database-cap);
+}
+/* The sideways scrollers bleed to the editor's edge, which is now the pull nearer. */
+[data-blok-redactor] > [data-blok-component="database"] [data-blok-database-page] {
+  --_blok-database-bleed-start: calc(var(--blok-editor-gutter-start, 0px) - var(--_blok-database-pull));
+}
+
 /* A full-page database's description (notion-motion.md Round 15 C): 14px/21px, under the title, in its column. */
 [data-blok-database-description] {
   padding-block: var(--blok-space-0-75) var(--blok-space-1);
@@ -9764,6 +9786,11 @@ textarea[data-blok-database-cell-input] {
   margin-inline-end: var(--blok-space-1-5);
 }
 
+/* dnd lab db-fullpage-table-row-reorder: Notion's full-page row is 8px shorter, 744 from x 366. */
+[data-blok-database-page] [data-blok-database-table-header] > [data-blok-database-table-property-visibility] {
+  margin-inline-end: calc(var(--blok-space-1-5) - var(--blok-space-2));
+}
+
 /* Notion's dots read 12 x 3 of ink; IconDotsHorizontal20 at 20px reads 13 x 3 at the same weight. */
 [data-blok-database-table-property-visibility] svg {
   width: 20px;
@@ -11522,8 +11549,14 @@ button[data-blok-database-table-group-count]:hover {
   line-height: 21px;
 }
 
-/* Notion's row ghost has no background (notion-motion.md "Table row drag"). */
+/* Notion's row ghost has no background (notion-motion.md "Table row drag").
+   It spans the drop line, 8px lead included (dnd lab db-fullpage-table-row-reorder). The lead is a border,
+   not padding, so the gutter (inset-inline-end: 100%) and the halo keep their place on the cells.
+   content-box: the inline width set by the drag is the row's own. */
 [data-blok-database-table-row-ghost] {
+  box-sizing: content-box;
+  margin-inline-start: calc(-1 * var(--blok-space-2));
+  border-inline-start: var(--blok-space-2) solid transparent;
   background-color: transparent;
 }
 

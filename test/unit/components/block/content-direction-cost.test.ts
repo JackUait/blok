@@ -38,6 +38,20 @@ describe('syncContentDirection cost', () => {
     expect(content.hasAttribute('dir')).toBe(false);
   });
 
+  it.each([
+    ['plain text', 'Line 1', 0],
+    ['marks', '<b>1</b> <i>Line</i>', 0],
+    ['a run with its own direction', '<span dir="rtl">مرحبا</span> Line', 1],
+  ])('walks a field only when it holds text that is not its own: %s', (_name, text, walks) => {
+    const { holder, content, root } = blockWith(2, text);
+    const walk = vi.spyOn(document, 'createTreeWalker');
+
+    syncContentDirection(content, root, holder, false);
+
+    expect(walk.mock.calls.length).toBe(walks);
+    expect(content.getAttribute('dir')).toBe('ltr');
+  });
+
   it('still reads the direction from the first strong letter', () => {
     const { holder, content, root } = blockWith(2, 'مرحبا');
 

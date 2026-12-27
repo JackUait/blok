@@ -223,3 +223,29 @@ export const getEffectiveRuleForString = (
 
   return cloneSanitizerConfig(globalRules);
 };
+
+export type RuleMerger = (rule: DeepSanitizerRule, globalRules: SanitizerConfig) => SanitizerConfig | null;
+
+/**
+ * {@link getEffectiveRuleForString} that merges each rule once. For one set of
+ * global rules and one run: a rule object edited later is not read again.
+ * @param finish - a last change to the merged rules, made once too
+ */
+export const createRuleMerger = (finish: (merged: SanitizerConfig) => SanitizerConfig = (merged) => merged): RuleMerger => {
+  const merged = new Map<DeepSanitizerRule, SanitizerConfig | null>();
+
+  return (rule, globalRules) => {
+    const known = merged.get(rule);
+
+    if (known !== undefined) {
+      return known;
+    }
+
+    const rules = getEffectiveRuleForString(rule, globalRules);
+    const effective = rules === null ? null : finish(rules);
+
+    merged.set(rule, effective);
+
+    return effective;
+  };
+};

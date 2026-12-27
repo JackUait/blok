@@ -3,7 +3,7 @@ import { Module } from '../__module';
 import type { Block } from '../block';
 import type { BlockToolAdapter } from '../tools/block';
 import { generateBlockId, log, logLabeled } from '../utils';
-import { sanitizeBlocks, stripUnsafeUrlsDeep } from '../utils/sanitizer';
+import { createTextCleaner, sanitizeBlocks, stripUnsafeUrlsDeep } from '../utils/sanitizer';
 import {
   analyzeDataFormat,
   expandToHierarchical,
@@ -24,6 +24,7 @@ import { composeStubData, resolveBlockTool } from '../utils/stub-tool';
 import { BlocksRendered } from '../events';
 import { SELF_PLACING_PARENTS } from '../../tools/nested-blocks';
 import { appendAll } from '../../shared/large-arrays';
+import type { StringCleaner } from '../../shared/sanitize-walk';
 
 /**
  * Reorders stored blocks into a depth-first walk of their tree: roots in input
@@ -340,6 +341,7 @@ export class Renderer extends Module {
      * Track seen IDs to detect and resolve duplicates
      */
     const seenIds = new Set<string>();
+    const cleaner = createTextCleaner();
 
     /**
      * Create Blocks instances
@@ -439,7 +441,7 @@ export class Renderer extends Module {
        */
       const renderData = availabilityResult.tool === Tools.stubTool
         ? availabilityResult.data
-        : this.sanitizeToolData(availabilityResult.tool, availabilityResult.data);
+        : this.sanitizeToolData(availabilityResult.tool, availabilityResult.data, cleaner);
 
       return buildBlock(availabilityResult.tool, renderData);
     });
@@ -521,14 +523,16 @@ export class Renderer extends Module {
    * URL-scheme safety pass.
    * @param tool - resolved tool name the block will be rendered with
    * @param data - stored block data
+   * @param cleaner - the cleaner of this render
    */
-  private sanitizeToolData(tool: string, data: BlockToolData): BlockToolData {
+  private sanitizeToolData(tool: string, data: BlockToolData, cleaner: StringCleaner): BlockToolData {
     const { Tools } = this.Blok;
 
     const [sanitized] = sanitizeBlocks(
       [{ tool, data }],
       (name) => Tools.blockTools.get(name)?.sanitizeConfig,
-      this.config.sanitizer
+      this.config.sanitizer,
+      cleaner
     );
 
     // URL-scheme safety must not depend on the tool declaring a sanitize

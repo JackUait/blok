@@ -17,6 +17,9 @@ const READ_ONLY_FIELD_SELECTOR = '[contenteditable]';
  */
 const NON_CONTENT_SELECTOR = `[aria-hidden="true"], [${DATA_ATTR.chrome}], [${EQUATION_SOURCE_ATTR}]`;
 
+/** Elements inside a field whose text is not the field's. */
+const ISLAND_SELECTOR = `[${DATA_ATTR.element}], [dir], [contenteditable="false"], ${NON_CONTENT_SELECTOR}`;
+
 /**
  * First strong letter in one field. Skips nested blocks, `dir` islands (a
  * pinned or isolated run) and non-editable widgets inside the field.
@@ -24,6 +27,11 @@ const NON_CONTENT_SELECTOR = `[aria-hidden="true"], [${DATA_ATTR.chrome}], [${EQ
  * @param holder - the block's own holder
  */
 const fieldDirection = (field: HTMLElement, holder: HTMLElement): 'ltr' | 'rtl' | null => {
+  // A walk calls back for each node; most fields need none.
+  if (field.childElementCount === 0 || field.querySelector(ISLAND_SELECTOR) === null) {
+    return firstStrongDirection(field.textContent ?? '');
+  }
+
   const walker = document.createTreeWalker(field, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
     acceptNode: (node) => {
       if (node.nodeType === Node.TEXT_NODE) {

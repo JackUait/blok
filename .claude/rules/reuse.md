@@ -55,6 +55,7 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | Know when a block is added or removed, in a tool | `src/tools/block-list-changes.ts` |
 | Type guards | `src/components/utils/type-guards.ts`, `src/shared/type-guards.ts` |
 | Clean HTML or an address | `src/components/utils/sanitizer.ts`, `src/shared/sanitize-url.ts` |
+| Clean the blocks of a whole page | one `createTextCleaner()` passed to every `sanitizeBlocks` call: it merges the rules of a field once |
 | Code the editor, the servers and MCP all need | `src/shared` |
 | Write an attribute or a style only when it changes | `src/components/utils/write-if-changed.ts` |
 | Run once for many calls in one task | `src/components/utils/once-per-task.ts` |

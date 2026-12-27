@@ -1440,7 +1440,6 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 @import './columns.css';
 @import './tabs.css';
 @import './block-gaps.css';
-[data-blok-sheet='block-preview'] { --blok-sheet: block-preview; }
 @import './resize-cue.css';
 [data-blok-sheet='presence'] { --blok-sheet: presence; }
 @import './find.css';
@@ -1690,3 +1689,17 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 }
 
 /* Last: the twins beat their originals by source order, not specificity. */
+
+/*
+  The clock of block-preview/media.css: an integer, so it can animate. Not in that
+  sheet: for each @property Tailwind adds a rule for `*`, and a sheet with one
+  restyles the whole page when it comes in.
+*/
+@property --blok-preview-video-second {
+  syntax: '<integer>';
+  inherits: false;
+  initial-value: 0;
+}
+
+/* The last rule: this sheet gets a style tag of its own, right after this one (lazy-styles.ts). */
+[data-blok-sheet='block-preview'] { --blok-sheet: block-preview; }

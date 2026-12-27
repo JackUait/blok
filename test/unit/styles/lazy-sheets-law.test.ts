@@ -47,6 +47,18 @@ describe('lazy sheets law', () => {
     expect(parts).toEqual(parts.map((_part, index) => `${name}-${index + 2}`));
   });
 
+  it('the preview sheet, which comes in after the blocks, registers no property: Tailwind adds a rule for every element then', () => {
+    const entry = lazyEntries().filter((file) => basename(file) === 'block-preview.css');
+
+    expect(entry).toHaveLength(1);
+    expect(eagerCss(entry[0])).toContain('blok-preview-video-second');
+    expect(eagerCss(entry[0])).not.toContain('@property');
+  });
+
+  it('the preview sheet has its tag after #blok-styles, so its marker is the last rule of main.css', () => {
+    expect(readFileSync(MAIN_CSS, 'utf-8').trimEnd().endsWith("[data-blok-sheet='block-preview'] { --blok-sheet: block-preview; }")).toBe(true);
+  });
+
   it('the toolbox preview knows every drawing that reads the database sheet', () => {
     const previewDir = resolve(__dirname, '../../../src/styles/block-preview');
     const databaseDrawings = readFileSync(resolve(previewDir, 'database.css'), 'utf-8');

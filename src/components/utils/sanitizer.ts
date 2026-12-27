@@ -37,15 +37,17 @@ import { isSafeAttribute, PLAINTEXT } from '../../shared/sanitize-rules';
 import {
   cloneSanitizerConfig,
   cloneTagConfig,
-  getEffectiveRuleForString,
+  createRuleMerger,
   isPlaintextRule,
   isRule,
   MAX_SANITIZE_DEPTH,
   walkSanitize,
   type DeepData,
   type DeepSanitizerRule,
+  type RuleMerger,
+  type StringCleaner,
 } from '../../shared/sanitize-walk';
-import { hasUnsafeUrlProtocol, isScriptCarryingAttribute } from '../../shared/url-policy';
+import { hasUnsafeUrlProtocol, isScriptCarryingAttribute, mayHoldUrlAttribute } from '../../shared/url-policy';
 import { deepMerge, isBoolean, isEmpty, isFunction, isObject, isString } from '../utils';
 import { normalizeInlineMarkupHtml, renameLegacyBoldHtml } from './inline-normalization';
 
@@ -62,11 +64,13 @@ export { isSafeAttribute, PLAINTEXT };
  * @param blocksData - blocks' data to sanitize
  * @param sanitizeConfig — sanitize config to use or function to get config for Tool
  * @param globalSanitizer — global sanitizer config defined on blok level
+ * @param cleaner - {@link createTextCleaner}, shared by calls that clean one document block by block
  */
 export const sanitizeBlocks = (
   blocksData: Array<Pick<SavedData, 'data' | 'tool'>>,
   sanitizeConfig: SanitizerConfig | ToolSanitizerConfig | ((toolName: string) => SanitizerConfig | ToolSanitizerConfig | undefined),
-  globalSanitizer: SanitizerConfig = {}
+  globalSanitizer: SanitizerConfig = {},
+  cleaner: StringCleaner = createTextCleaner()
 ): Array<Pick<SavedData, 'data' | 'tool'>> => {
   return blocksData.map((block) => {
     const toolConfig = isFunction(sanitizeConfig) ? sanitizeConfig(block.tool) : sanitizeConfig;
@@ -85,7 +89,7 @@ export const sanitizeBlocks = (
 
     return {
       ...block,
-      data: walkSanitize(block.data, rules, globalSanitizer, cleanOneItem) as BlockToolData,
+      data: walkSanitize(block.data, rules, globalSanitizer, cleaner) as BlockToolData,
     };
   });
 };
@@ -131,12 +135,14 @@ const allowsTag = (config: SanitizerConfig) => (tag: string): boolean => config[
  * @param {string} taintString - string to clean
  * @param {SanitizerConfig|boolean} rule - sanitizer rule
  * @param {SanitizerConfig} globalRules - global sanitizer config
+ * @param mergeRules - merges the two
  * @returns {string}
  */
 const cleanOneItem = (
   taintString: string,
   rule: DeepSanitizerRule,
-  globalRules: SanitizerConfig
+  globalRules: SanitizerConfig,
+  mergeRules: RuleMerger
 ): string => {
   /**
    * Plaintext fields are not markup — parsing them is what corrupts them.
@@ -149,7 +155,7 @@ const cleanOneItem = (
     return taintString;
   }
 
-  const effectiveRule = getEffectiveRuleForString(rule, globalRules);
+  const effectiveRule = mergeRules(rule, globalRules);
 
   if (effectiveRule) {
     const cleaned = clean(renameLegacyBoldHtml(taintString, allowsTag(effectiveRule)), effectiveRule);
@@ -166,6 +172,13 @@ const cleanOneItem = (
   return normalizeInlineMarkupHtml(stripUnsafeUrls(taintString));
 };
 
+/** Cleans the texts of one run, merging the rules of each field once. Make a new one per run, with one set of global rules. */
+export const createTextCleaner = (): StringCleaner => {
+  const mergeRules = createRuleMerger();
+
+  return (text, rule, globalRules) => cleanOneItem(text, rule, globalRules, mergeRules);
+};
+
 /**
  * Remove `href`/`src` values whose scheme can execute (`javascript:`, `data:`).
  *
@@ -176,7 +189,7 @@ const cleanOneItem = (
  * @returns the HTML with executable-scheme URL attributes removed
  */
 export const stripUnsafeUrls = (value: string): string => {
-  if (!value || value.indexOf('<') === -1) {
+  if (!mayHoldUrlAttribute(value)) {
     return value;
   }
 

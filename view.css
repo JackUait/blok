@@ -1825,6 +1825,11 @@
 [data-blok-tool="callout"] [data-blok-tool="paragraph"] {
   font-size: inherit;
 }
+@property --blok-preview-video-second {
+  syntax: '<integer>';
+  inherits: false;
+  initial-value: 0;
+}
 @property --tw-border-style {
   syntax: "*";
   inherits: false;
@@ -1870,6 +1875,7 @@
       --_blok-link-fade-top: 0;
       --_blok-link-fade-bottom: 0;
       --_blok-spotlight-tint: transparent;
+      --blok-preview-video-second: 0;
     }
   }
 }

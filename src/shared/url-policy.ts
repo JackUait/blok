@@ -28,6 +28,14 @@ export const OTHER_URL_ATTRIBUTES: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * Whether markup can hold an `href` or `src` attribute, in any namespace.
+ * The parser never decodes entities in an attribute name and lower-cases
+ * ASCII letters only, so without these letters in a row there is none.
+ * @param html - fragment markup
+ */
+export const mayHoldUrlAttribute = (html: string): boolean => html.includes('<') && /href|src/i.test(html);
+
+/**
  * Check whether a URL resolves to a script-capable scheme once the characters
  * browsers ignore during scheme resolution are removed — closes the
  * whitespace-smuggling class ("java\nscript:", "v\tbscript:", …).

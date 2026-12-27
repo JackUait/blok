@@ -1,7 +1,11 @@
+use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
 use serde_json::{Value, json};
+use tokio::io::{AsyncReadExt, AsyncWriteExt, copy_bidirectional};
+use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::watch;
 
 use crate::bundle::{Bundle, BusyReads};
 use crate::live_orphans_tests::{ORIGIN, SECRET, call, host};
@@ -75,9 +79,33 @@ async fn a_person_has_at_most_two_reads_ahead_and_closing_ends_them() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn closing_a_room_ends_its_read_ahead() {
-    let address = host("ahead").await;
+/// Passes bytes on to `to`, and ends each connection with the close "forbidden"
+/// once `refuse` is set.
+async fn relay(to: SocketAddr, refuse: watch::Receiver<bool>) -> SocketAddr {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        while let Ok((mut near, _)) = listener.accept().await {
+            let mut refuse = refuse.clone();
+            tokio::spawn(async move {
+                let mut far = TcpStream::connect(to).await.unwrap();
+                tokio::select! {
+                    _ = copy_bidirectional(&mut near, &mut far) => return,
+                    _ = refuse.wait_for(|refuse| *refuse) => {}
+                }
+                let code = 4403_u16.to_be_bytes();
+                near.write_all(&[0x88, 2, code[0], code[1]]).await.unwrap();
+                // Open until the room answers the close.
+                let _ = near.read(&mut [0; 64]).await;
+            });
+        }
+    });
+    address
+}
+
+async fn a_live_open_that_waits(name: &str) -> (Mcp, Arc<BusyReads>, Value, watch::Sender<bool>) {
+    let (refuse, refused) = watch::channel(false);
+    let address = relay(host(name).await, refused).await;
     let bundle = Arc::new(Bundle::new(1).unwrap());
     let options = json!({
         "transport": { "kind": "stdio" },
@@ -92,7 +120,21 @@ async fn closing_a_room_ends_its_read_ahead() {
     let open = json!({ "documentId": "doc", "mode": "live" });
     let opened = call(&mcp, "blok_open", open).await.unwrap();
     settles(&busy, 1, 1).await;
-    let close = json!({ "handle": opened["handle"] });
-    call(&mcp, "blok_close", close).await.unwrap();
+    (mcp, busy, opened["handle"].clone(), refuse)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn closing_a_room_ends_its_read_ahead() {
+    let (mcp, busy, handle, _refuse) = a_live_open_that_waits("ahead").await;
+    call(&mcp, "blok_close", json!({ "handle": handle }))
+        .await
+        .unwrap();
+    settles(&busy, 1, 0).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_room_that_ends_ends_its_read_ahead() {
+    let (_mcp, busy, _handle, refuse) = a_live_open_that_waits("ahead-ends").await;
+    refuse.send_replace(true);
     settles(&busy, 1, 0).await;
 }

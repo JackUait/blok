@@ -4,6 +4,7 @@ import { insertedColumnWidth } from '../table/column-widths';
 import { alignRowsToColumns, ensureTableIdsWith } from '../table/table-ids';
 import { TableModel } from '../table/table-model';
 import { isCellWithBlocks } from '../table/types';
+import { peek } from './peek';
 
 import type { BlockPosition } from '../../../types/api/blocks';
 import type { RichText } from '../../../types/rich-text';
@@ -87,10 +88,21 @@ const cellKey = (model: TableModel, row: number, col: number): string => {
 export const tableTarget = (ctx: ToolActionContext): TargetBlock =>
   ctx.block ?? ctx.fail('INVALID_ARGS', 'Pass the id of a table block.');
 
+/** The table's data without a copy, for a model that never writes into it. */
+const peekedData = (ctx: ToolActionContext, block: TargetBlock): Record<string, unknown> => {
+  const data = peek(ctx, block.id)?.data;
+
+  return typeof data === 'object' && data !== null ? { ...data } : { ...block.data };
+};
+
 export const tableModel = (ctx: ToolActionContext, block: TargetBlock): TableModel =>
-  new TableModel(block.data, { mintId: () => ctx.newId() });
+  new TableModel(peekedData(ctx, block), { mintId: () => ctx.newId(), shareRows: true });
 
 const storedCellTexts = (block: TargetBlock, model: TableModel): ReadonlyMap<string, string> => {
+  // Such a model was given no text cell.
+  if (model.sharesRows) {
+    return new Map();
+  }
   const content: unknown[] = Array.isArray(block.data.content) ? block.data.content : [];
   const rows = content.map((row): unknown[] => Array.isArray(row) ? row : []);
   const aligned = alignRowsToColumns(rows.map(row => isObjectRow(row) ? row : []));
@@ -117,12 +129,13 @@ export const commitTable = (
   model: TableModel,
   texts?: ReadonlyMap<string, string>,
 ): void => {
-  const { content, colWidths } = model.snapshot();
-  const preserved = content.map(row => row.map(cell => {
+  const { colWidths } = model;
+  const content = model.sharedContent();
+  const preserved = texts === undefined || texts.size === 0 ? content : content.map(row => row.map(cell => {
     if (!isCellWithBlocks(cell)) {
       return cell;
     }
-    const text = texts?.get(JSON.stringify([cell.rowId, cell.id]));
+    const text = texts.get(JSON.stringify([cell.rowId, cell.id]));
 
     return text === undefined ? cell : { ...cell, text };
   }));

@@ -499,6 +499,29 @@ describe('Toolbar module interactions', () => {
 
       expect(append).toHaveBeenCalledWith(wrapper);
     });
+
+    it('stays where it is when it closes again', () => {
+      const { block } = plainBlock();
+      const editor = getBlok().UI.nodes.wrapper;
+
+      ready();
+      Object.assign(getBlok().UI, { resetBlockHoverState: vi.fn() });
+      toolbar.moveAndOpen(block as unknown as Parameters<Toolbar['moveAndOpen']>[0]);
+      toolbar.close();
+      const { wrapper, plusButton } = (toolbar as unknown as { nodes: { wrapper: HTMLElement; plusButton: HTMLElement } }).nodes;
+
+      expect(editor.lastElementChild).toBe(wrapper);
+      const append = vi.spyOn(editor, 'appendChild');
+
+      toolbar.close();
+      expect(append).not.toHaveBeenCalled();
+
+      document.body.appendChild(editor);
+      wrapper.appendChild(plusButton);
+      plusButton.focus();
+      toolbar.close();
+      expect(append).toHaveBeenCalledWith(wrapper);
+    });
   });
 
   it('falls back to original block when table cell resolution fails in moveAndOpen', () => {

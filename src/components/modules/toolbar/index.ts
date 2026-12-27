@@ -814,15 +814,7 @@ export class Toolbar extends Module<ToolbarNodes> {
      */
     this.positioner.moveToY(this.nodes, toolbarY);
 
-    // Re-inserting a toolbar that already sits last throws away the style of
-    // all its parts. It is still re-inserted when focus is inside it: removal
-    // is what moves that focus out today.
-    const inPlace = targetBlockHolder.lastElementChild === wrapper
-      && !wrapper.contains(document.activeElement);
-
-    if (!inPlace) {
-      targetBlockHolder.appendChild(wrapper);
-    }
+    this.seatLast(wrapper, targetBlockHolder);
 
     /** Set up draggable on the target block using the settings toggler as drag handle */
     if (settingsToggler && !this.Blok.ReadOnly.isEnabled) {
@@ -1523,7 +1515,19 @@ export class Toolbar extends Module<ToolbarNodes> {
       /**
        * Move Toolbar back to the Blok wrapper to save it from deletion
        */
-      this.Blok.UI.nodes.wrapper.appendChild(this.nodes.wrapper);
+      this.seatLast(this.nodes.wrapper, this.Blok.UI.nodes.wrapper);
+    }
+  }
+
+  /**
+   * Makes the toolbar the last child of an element.
+   * Re-inserting a toolbar that already sits last throws away the style of
+   * all its parts. It is still re-inserted when focus is inside it: removal
+   * is what moves that focus out today.
+   */
+  private seatLast(wrapper: HTMLElement, parent: HTMLElement): void {
+    if (parent.lastElementChild !== wrapper || wrapper.contains(document.activeElement)) {
+      parent.appendChild(wrapper);
     }
   }
 

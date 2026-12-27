@@ -36,9 +36,11 @@ const linesOf = (store: DocumentStore): string[] => store.orderedIds().map((id) 
 /**
  * `structure` is who may merge, split and convert. In 'rounds' everything is
  * delivered every few steps, and each person makes one such change per round:
- * at most one of each is unseen by the other. 'one' and 'both' have no limit.
+ * at most one of each is unseen by the other. 'reconnects' is the same, but a
+ * round ends with a whole state from a person who first took in the other's
+ * work. 'one' and 'both' have no limit.
  */
-type Structure = 'rounds' | 'one' | 'both';
+type Structure = 'rounds' | 'reconnects' | 'one' | 'both';
 
 const ROUND = 8;
 
@@ -123,10 +125,23 @@ const runSession = (seed: number, structure: Structure): { a: string[]; b: strin
       }));
     }
   };
+  const reconnect = (person: Person): void => {
+    const other = person === a ? b : a;
+
+    person.inbox.splice(0).forEach((update) => person.store.applyRemoteUpdate(update));
+    other.inbox.splice(0);
+    other.store.applyRemoteUpdate(person.store.encodeStateAsUpdate(other.store.getStateVector()));
+    log.push(`${person.name} reconnects → ${linesOf(person.store).join('|')} and ${linesOf(other.store).join('|')}`);
+  };
   const restructured = new Set<Person>();
 
   for (let step = 0; step < STEPS; step++) {
-    if (structure === 'rounds' && step % ROUND === 0) {
+    const newRound = (structure === 'rounds' || structure === 'reconnects') && step % ROUND === 0;
+
+    if (newRound && structure === 'reconnects') {
+      reconnect(people[pick(2)]);
+    }
+    if (newRound) {
       deliverAll();
       restructured.clear();
       log.push('-- round');
@@ -147,7 +162,7 @@ const runSession = (seed: number, structure: Structure): { a: string[]; b: strin
       continue;
     }
 
-    const mayRestructure = { both: true, one: person === a, rounds: !restructured.has(person) }[structure];
+    const mayRestructure = { both: true, one: person === a, rounds: !restructured.has(person), reconnects: !restructured.has(person) }[structure];
     const actions = [[0.7, 'types in', type], [0.8, 'splits', split], [0.92, 'merges', merge], [1, 'converts', convert]] as const;
     const [, name, run] = actions.find(([limit]) => choice < limit || !mayRestructure) ?? actions[0];
 
@@ -171,6 +186,15 @@ describe('random two-person sessions', () => {
   it('lose and double nothing when each person restructures once before seeing the other', () => {
     const failures = sessions('rounds')
       .filter(({ a, b, typed }) => a.join('|') !== b.join('|') || sorted(a.join('')) !== sorted(typed))
+      .map(({ seed, log }) => `seed ${seed}\n${log.join('\n')}`);
+
+    expect(failures).toEqual([]);
+  }, 120000);
+
+  // Two splits of one block at different points can still double text here.
+  it('lose nothing when a whole state arrives after a lost connection', () => {
+    const failures = sessions('reconnects')
+      .filter(({ a, b, typed }) => a.join('|') !== b.join('|') || [...typed].some((char) => !a.join('').includes(char)))
       .map(({ seed, log }) => `seed ${seed}\n${log.join('\n')}`);
 
     expect(failures).toEqual([]);

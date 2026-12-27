@@ -190,6 +190,35 @@ describe('two people editing one block', { timeout: 60000 }, () => {
       expectEverywhere(room, ['paragraph:First', 'paragraph:Second offline']);
     });
 
+    it.each([
+      { redone: false, asState: false, lines: ['paragraph:First', 'paragraph:Second offline'] },
+      { redone: false, asState: true, lines: ['paragraph:First', 'paragraph:Second offline'] },
+      { redone: true, asState: false, lines: ['paragraph:FirstSecond offline'] },
+      { redone: true, asState: true, lines: ['paragraph:FirstSecond offline'] },
+    ])('text typed meanwhile stays when the other person merged and undid it: %o', async ({ redone, asState, lines }) => {
+      const room = await openRoom([paragraph('p1', 'First'), paragraph('p2', 'Second')]);
+
+      caretTo(room.b, 'p2', -1);
+      type(room.b, ' offline');
+      await settle();
+      await merge(room.a, 'p1', 'p2');
+      await settle();
+      room.a.core.moduleInstances.YjsManager.undo();
+      await settle();
+      if (redone) {
+        room.a.core.moduleInstances.YjsManager.redo();
+        await settle();
+      }
+      if (asState) {
+        room.a.takeSent().forEach((update) => room.server.applyRemoteUpdate(update));
+        room.b.receive(room.server.encodeStateAsUpdate());
+        await settle();
+      }
+      await exchange(room);
+
+      expectEverywhere(room, lines);
+    });
+
     it('redo of a merge waits while the block holds text of the other person', async () => {
       const room = await openRoom([paragraph('p1', 'First'), paragraph('p2', 'Second')]);
 

@@ -20,7 +20,7 @@ vi.mock('../../../../src/components/utils/popover', async (importOriginal) => {
 
   stubMissingMethods(MockPopoverDesktop, real.PopoverDesktop);
 
-  return { PopoverDesktop: MockPopoverDesktop };
+  return { PopoverDesktop: MockPopoverDesktop, popoverOrSheet: (params: Record<string, unknown>) => new MockPopoverDesktop(params) };
 });
 
 import { openMenu, rowMenuFooter, headerViewItems } from '../../../../src/tools/database/database-table-menus';

@@ -358,6 +358,49 @@ test.describe('collaboration between two editors', () => {
     await expect(cellsA).toHaveText(placement);
   });
 
+  for (const moment of ['at once', 'a microtask later', 'a frame later'] as const) {
+    test(`closing the editor ${moment} after pasting over many cells leaves the peer every cell`, async ({ context }) => {
+      const doc = newDoc();
+      const pageA = await context.newPage();
+      const pageB = await context.newPage();
+      const texts = (prefix: string): string[][] => Array.from({ length: 12 }, (_, row) =>
+        Array.from({ length: 8 }, (__, col) => `${prefix} ${row}-${col}`));
+
+      await open(pageA, doc, 'alpha', true);
+      await pageA.evaluate((content) => {
+        window.__collabEditors?.alpha.blocks.insert('table', { withHeadings: false, content }, undefined, undefined, false, false, 'grid');
+      }, texts('old'));
+      await open(pageB, doc, 'beta', false);
+
+      const cellsB = pageB.getByTestId('beta').getByRole('cell');
+
+      await expect(cellsB).toHaveText(texts('old').flat());
+      await pageA.getByTestId('alpha').getByRole('cell').nth(0).click();
+
+      await pageA.evaluate(async ({ rows, when }) => {
+        const clipboardData = new DataTransfer();
+        const html = rows.map((row) => `<tr>${row.map((text) => `<td>${text}</td>`).join('')}</tr>`).join('');
+
+        clipboardData.setData('text/html', `<table><tbody>${html}</tbody></table>`);
+        document.activeElement?.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+
+        if (when === 'a microtask later') {
+          await Promise.resolve();
+        }
+        if (when === 'a frame later') {
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+        }
+        window.__collabEditors?.alpha.destroy();
+      }, { rows: texts('new'), when: moment });
+
+      await expect(cellsB).toHaveText(texts('new').flat());
+
+      const inCells = (await savedBlocks(pageB, 'beta')).filter((block) => block.parent === 'grid');
+
+      expect(inCells.map((block) => block.text)).toEqual(texts('new').flat());
+    });
+  }
+
 
   /**
    * KNOWN DEFECT, not a flake — `test.fixme` so it documents the bug without

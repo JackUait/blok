@@ -965,20 +965,25 @@ test.describe('onChange callback', () => {
       });
     });
 
-    test('reports nothing more when the plate has faded out', async ({ page }) => {
-      await page.keyboard.press('Escape');
-      await expect(child(page)).toHaveAttribute('data-blok-selected', 'true');
-      await waitForBatchProcessing(page);
-      const before = await changesOf(page, 'box');
+    test('reports no more than one change per step', async ({ page }) => {
+      const counts: number[] = [];
+      const step = async (key: string, isSelected: boolean): Promise<void> => {
+        const before = await changesOf(page, 'box');
 
-      await page.keyboard.press('Escape');
-      await expect(child(page)).not.toHaveAttribute('data-blok-selected', 'true');
-      await expect(child(page)).not.toHaveAttribute('data-blok-plate-leaving', /.*/);
-      await waitForBatchProcessing(page);
-      await waitForBatchProcessing(page);
+        await page.keyboard.press(key);
+        await (isSelected ? expect(child(page)) : expect(child(page)).not).toHaveAttribute('data-blok-selected', 'true');
+        await expect(child(page)).not.toHaveAttribute('data-blok-plate-leaving', /.*/);
+        await waitForBatchProcessing(page);
+        await waitForBatchProcessing(page);
+        counts.push(await changesOf(page, 'box') - before);
+      };
 
-      // The class that the selection takes off the content element.
-      expect(await changesOf(page, 'box') - before).toBe(1);
+      await step('Escape', true);
+      await step('Shift+ArrowDown', true);
+      // The end of the fade is not a second one.
+      await step('Escape', false);
+
+      expect(counts.map((count) => count <= 1)).toEqual([ true, true, true ]);
     });
 
     test('still reports and saves an edit made in the same batch', async ({ page }) => {

@@ -960,6 +960,38 @@ describe('RectangleSelection', () => {
       expect(box.reads() - before).toBeLessThan(80);
     });
 
+    it('measures no block in a table cell', () => {
+      const { rectangleSelection, blockManager, blokWrapper } = createRectangleSelection();
+      const internal = rectangleSelection as unknown as {
+        changingRectangle: (event?: Partial<MouseEvent>) => void;
+        mousedown: boolean;
+      };
+      const add = (id: string, parentId: string | null, inside: HTMLElement): Mock => {
+        const holder = document.createElement('div');
+        const measure = vi.fn(() => new DOMRect(0, 0, 800, 400));
+
+        holder.getBoundingClientRect = measure;
+        inside.appendChild(holder);
+        blockManager.blocks.push({ id, name: 'x', holder, tool: { ownsChildren: id === 't' }, parentId } as unknown as BlockType);
+
+        return measure;
+      };
+
+      rectangleSelection.prepare();
+      vi.spyOn(blokWrapper, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, 800, 400));
+      add('t', null, blokWrapper);
+      const cell = blockManager.blocks[0].holder.appendChild(document.createElement('div'));
+
+      cell.setAttribute('data-blok-table-cell-blocks', '');
+      const inCell = add('c', 't', cell);
+
+      internal.mousedown = true;
+      internal.changingRectangle({ clientX: 100, clientY: 100 });
+
+      expect(rectangleSelection.isRectActivated()).toBe(true);
+      expect(inCell).not.toHaveBeenCalled();
+    });
+
     it('does not compare the blocks in the box with each other', () => {
       const box = tallBox();
       const before = box.lookups();

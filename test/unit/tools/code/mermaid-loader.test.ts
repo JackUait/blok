@@ -79,4 +79,23 @@ describe('mermaid-loader', () => {
     expect(html).toContain('Invalid Mermaid syntax');
     expect(mockRender).not.toHaveBeenCalled();
   });
+
+  describe('theme', () => {
+    afterEach(() => {
+      document.documentElement.removeAttribute('data-blok-theme');
+    });
+
+    it('draws a dark diagram on a dark page, and a light one after the page turns light', async () => {
+      const { renderMermaid } = await import('../../../../src/tools/code/mermaid-loader');
+
+      document.documentElement.setAttribute('data-blok-theme', 'dark');
+      await renderMermaid('graph TD; A-->B;');
+      await renderMermaid('graph TD; A-->C;');
+      expect(mockInitialize.mock.calls.map(([config]: { theme: string }[]) => config.theme)).toEqual(['dark']);
+
+      document.documentElement.setAttribute('data-blok-theme', 'light');
+      await renderMermaid('graph TD; A-->B;');
+      expect(mockInitialize.mock.calls.map(([config]: { theme: string }[]) => config.theme)).toEqual(['dark', 'default']);
+    });
+  });
 });

@@ -150,6 +150,16 @@ test.describe('clipboard', () => {
     expect((await properties(page)).r2['p-amount']).toBe(35.5);
   });
 
+  test('the pasted cells are selected, with the row the paste added', async ({ page }) => {
+    await selectCell(page, 'r2', 'p-amount');
+    await paste(page, { 'text/plain': '7\tBuild\n8\tIdea\n9\tBuild' });
+
+    await expect(page.locator('[data-blok-database-table-row]')).toHaveCount(4);
+    await expect.poll(async () => page.locator('[role="gridcell"][aria-selected="true"]').evaluateAll((cells) => cells.map((el) => el.textContent?.trim())))
+      .toEqual(['7', 'Build', '8', 'Idea', '9', 'Build']);
+    await expect(cell(page, 'r2', 'p-amount')).toHaveAttribute('data-blok-database-table-cell-anchor');
+  });
+
   test('pastes one value into every selected cell', async ({ page }) => {
     await selectCell(page, 'r1', 'p-notes');
     await page.keyboard.press('Shift+ArrowDown');
@@ -169,6 +179,43 @@ test.describe('clipboard', () => {
     await expect(row(page, 'r3')).toBeVisible();
     await expect.poll(async () => Object.values(await properties(page)).slice(3).map((values) => [values['p-title'], values['p-stage']]))
       .toEqual([['Delta', 'o-build'], ['Echo', 'o-idea']]);
+  });
+});
+
+test.describe('a cell out of view', () => {
+  /** How far the cell reaches past the end of the table's own window. */
+  const past = async (page: Page, rowId: string, propertyId: string): Promise<number> => cell(page, rowId, propertyId)
+    .evaluate((el) => el.getBoundingClientRect().right - (el.closest('[data-blok-database-table-scroller]')?.getBoundingClientRect().right ?? 0));
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 700, height: 700 });
+    expect(await past(page, 'r1', 'p-done')).toBeGreaterThan(50);
+  });
+
+  test('Tab brings each cell it goes to into view', async ({ page }) => {
+    await selectCell(page, 'r1', 'p-title');
+    for (const _step of [1, 2, 3, 4]) await page.keyboard.press('Tab');
+
+    await expect(cell(page, 'r1', 'p-done')).toHaveAttribute('aria-selected', 'true');
+    expect(await past(page, 'r1', 'p-done')).toBeLessThanOrEqual(1);
+  });
+
+  test('typing brings the selected cell back before its editor opens', async ({ page }) => {
+    await selectCell(page, 'r1', 'p-amount');
+    await page.locator('[data-blok-database-table-scroller]').evaluate((el) => el.scrollTo({ left: 0, behavior: 'instant' }));
+    const before = await past(page, 'r1', 'p-amount');
+
+    expect(before).toBeGreaterThan(10);
+    await page.keyboard.press('4');
+
+    expect(await past(page, 'r1', 'p-amount')).toBeLessThanOrEqual(1);
+    const field = await page.locator('[data-blok-database-cell-editor]').boundingBox();
+    const box = await cell(page, 'r1', 'p-amount').boundingBox();
+
+    // Over its cell. One that does not fit slides, and stops 12px from the window's edge.
+    const place = Math.min(box?.x ?? 0, 700 - 12 - (field?.width ?? 0));
+
+    expect(Math.abs((field?.x ?? 0) - place)).toBeLessThan(12);
   });
 });
 

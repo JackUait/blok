@@ -1304,8 +1304,8 @@
 /* research/26 §1e: 40px/48px in both themes, on a full page too (feel/findings-rowpage R17); the side peek keeps 32px. */
 [data-blok-database-drawer][data-peek-mode="center"] [data-blok-database-drawer-title],
 [data-blok-database-drawer][data-peek-mode="full"] [data-blok-database-drawer-title] {
-  font-size: 40px;
-  line-height: 48px;
+  font-size: max(var(--blok-row-title-size, 40px), var(--blok-touch-text));
+  line-height: var(--blok-row-title-line-height, 48px);
 }
 
 /* feel/findings-rowpage R11: the side peek's header row starts 4px under the 44px bar (Notion: y 48). */

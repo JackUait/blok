@@ -806,6 +806,27 @@ describe('VideoTool — editor actions (block settings)', () => {
     expect(FakeObserver.live()).toEqual([]);
   });
 
+  it.each([
+    { loaded: 'already loaded', readyState: 4, plays: 1 },
+    { loaded: 'still loading', readyState: 2, plays: 0 },
+  ])('starts a video that is $loaded when it nears the viewport $plays time(s) itself', ({ readyState, plays }) => {
+    FakeObserver.all = [];
+    vi.stubGlobal('IntersectionObserver', FakeObserver);
+    const tool = new VideoTool(createOptions({ url: 'blob:x', autoplay: true, loop: true, hideControls: true }));
+    const v = tool.render().querySelector('video');
+
+    if (v === null) {
+      throw new Error('no video');
+    }
+    const play = vi.spyOn(v, 'play').mockResolvedValue(undefined);
+
+    Object.defineProperty(v, 'readyState', { value: readyState });
+    FakeObserver.live().forEach((observer) => observer.show(1, observer.targets.length));
+
+    expect(v.hasAttribute('autoplay')).toBe(true);
+    expect(play).toHaveBeenCalledTimes(plays);
+  });
+
   it('does not autoplay in edit mode (autoplay is a read-only viewer affordance)', () => {
     const tool = new VideoTool(createOptions({ url: 'u', autoplay: true, loop: true }));
     const root = tool.render();

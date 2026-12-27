@@ -198,6 +198,35 @@ test.describe('Row and Column Grip Controls', () => {
     await expect(rowGrips.nth(0)).toHaveAttribute('data-blok-table-grip-visible', '');
   });
 
+  test('Clicking into another cell of a tall table writes only to the grips of the two cells', async ({ page }) => {
+    await createBlok(page, {
+      tools: defaultTools,
+      data: { blocks: [{ type: 'table', data: { withHeadings: false, content: Array.from({ length: 60 }, (_, row) => [`a${row}`, `b${row}`]) } }] },
+    });
+    await page.getByText('a1', { exact: true }).click();
+    // The hover grips move with the pointer, before the press.
+    await page.getByText('b3', { exact: true }).hover();
+    await page.evaluate(() => {
+      const written = new Set<string>();
+
+      new MutationObserver((records) => {
+        records.forEach(({ target }) => {
+          const grip = (target instanceof Element ? target : target.parentElement)?.closest('[data-blok-table-grip]');
+
+          if (grip) {
+            written.add(grip.getAttribute('data-blok-table-grip-row') ?? `col ${grip.getAttribute('data-blok-table-grip-col')}`);
+            document.body.setAttribute('data-written-grips', Array.from(written).sort((one, other) => one.localeCompare(other)).join(', '));
+          }
+        });
+      }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+    });
+
+    await page.getByText('b3', { exact: true }).click();
+    await expect(page.locator(`[data-blok-table-grip-row="3"][data-blok-table-grip-visible]`)).toBeVisible();
+
+    await expect.poll(() => page.evaluate(() => document.body.getAttribute('data-written-grips'))).toBe('1, 3, col 0, col 1');
+  });
+
   test('Click column grip shows popover with Insert Column Left, Insert Column Right, Delete', async ({ page }) => {
     // Initialize 2x2 table and click cell to show grips
     await createTable2x2(page);

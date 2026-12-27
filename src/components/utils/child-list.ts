@@ -55,6 +55,22 @@ export const seek = <T extends WeakKey>(hints: Hints, items: readonly T[], item:
   return index;
 };
 
+/**
+ * A copy of `items` without `item`. Copies whole parts: a filter would run a
+ * callback for every sibling each time one of thousands of children leaves.
+ * @param items - the list
+ * @param item - leaves at every place it is listed
+ */
+export const listWithout = <T>(items: readonly T[], item: T): T[] => {
+  const at = items.indexOf(item);
+
+  if (at !== -1 && items.includes(item, at + 1)) {
+    return items.filter((other) => other !== item);
+  }
+
+  return at === -1 ? [ ...items ] : items.slice(0, at).concat(items.slice(at + 1));
+};
+
 /** One change to a list: a block came to `at`, or the one there left. */
 export interface ListEdit {
   readonly at: number;

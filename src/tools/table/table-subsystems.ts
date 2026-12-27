@@ -236,6 +236,15 @@ export class TableSubsystems {
     this.watchEmojiLines(gridEl);
   }
 
+  /**
+   * Whether a rebuild would close or cancel something: an open menu, a drag,
+   * a "+" button or a hint on screen.
+   */
+  public get isInUse(): boolean {
+    return [this.resize, this.addControls, this.cornerDrag, this.rowColControls, this.cellSelection]
+      .some(part => part?.isInUse === true);
+  }
+
   private watchEmojiLines(gridEl: HTMLElement): void {
     this.emojiLines?.destroy();
     this.emojiLines = new TableEmojiLines(gridEl);
@@ -1729,13 +1738,17 @@ export class TableSubsystems {
         }
         this.addControls?.setInteractive(!isMultiCell);
         this.cornerDrag?.setInteractive(!isMultiCell);
-        // Notion keeps the grips through a range drag: the start cell's pair is pinned,
-        // and the hovered cell's pair follows the pointer.
-        this.rowColControls?.setGripsDisplay(!hasSelection || isMultiCell);
-
         // A merged cell pins one grip pair standing for all the rows/cols it covers.
         const caretRange = hasSelection && !isMultiCell ? this.cellSelection?.getSelectedRange() : null;
         const rangeStart = hasSelection && isMultiCell ? this.cellSelection?.getRangeStart() : null;
+
+        // Notion keeps the grips through a range drag: the start cell's pair is pinned,
+        // and the hovered cell's pair follows the pointer.
+        if (hasSelection && !isMultiCell) {
+          this.rowColControls?.undisplayShownGrips(caretRange ? { row: caretRange.minRow, col: caretRange.minCol } : null);
+        } else {
+          this.rowColControls?.setGripsDisplay(true);
+        }
 
         if (caretRange) {
           this.rowColControls?.pinCell({

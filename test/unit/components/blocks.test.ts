@@ -2615,6 +2615,53 @@ describe('Blocks', () => {
       expect(domIds(workingArea)).toEqual(['a', 'c']);
     });
 
+    /** Thousands of blocks an undo brings back into one slot, each far from the next one there. */
+    const crowd = (): { blocks: Blocks; byId: (id: string) => Block; slot: HTMLElement; mountAt: (index: number) => void } => {
+      const { blocks, byId } = arranged(Array.from({ length: 60 }, (_, at) => ({ id: `b${at}` })));
+      const slot = document.createElement('div');
+
+      blocks.array.forEach((block) => registerBlockHolder(block.holder, block));
+
+      return { blocks, byId, slot, mountAt: (index) => blocks.mount(byId(`b${index}`), index, slot) };
+    };
+
+    it.each([
+      ['at its end', [], Array.from({ length: 40 }, (_, at) => `b${at}`)],
+      ['before a later block', ['b59'], [...Array.from({ length: 40 }, (_, at) => `b${at}`), 'b59']],
+    ])('asks the children of a slot once while blocks are added %s', (_, present, order) => {
+      const { byId, slot, mountAt } = crowd();
+
+      present.forEach((id) => slot.appendChild(byId(id).holder));
+      const listed = vi.spyOn(Array, 'from');
+
+      Array.from({ length: 40 }).forEach((__, index) => {
+        // Where a new block is first drawn: often already in the slot, after the one before it.
+        slot.insertBefore(byId(`b${index}`).holder, index === 0 ? null : byId(`b${index - 1}`).holder.nextSibling);
+        // A new child is mounted once for its parent and once for its place.
+        mountAt(index);
+        mountAt(index);
+      });
+      const walks = listed.mock.calls.filter(([list]) => list === slot.children).length;
+
+      expect(domIds(slot)).toEqual(order);
+      expect(walks).toBeLessThanOrEqual(1);
+    });
+
+    it('asks again when the slot or the array changed after the last mount', () => {
+      const { blocks, byId, slot, mountAt } = crowd();
+
+      [0, 1, 2].forEach(mountAt);
+      slot.appendChild(byId('b30').holder);
+      mountAt(10);
+      expect(domIds(slot)).toEqual(['b0', 'b1', 'b2', 'b10', 'b30']);
+
+      byId('b30').holder.remove();
+      blocks.mount(byId('b10'), 10, slot);
+      blocks.relocate([byId('b0')], 40);
+      blocks.mount(byId('b12'), 11, slot);
+      expect(domIds(slot)).toEqual(['b12', 'b0', 'b1', 'b2', 'b10']);
+    });
+
     it('is a move: no rendered hook, array untouched', () => {
       const { blocks, byId } = arranged([{ id: 'a' }, { id: 'b' }]);
 

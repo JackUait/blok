@@ -4,7 +4,7 @@ import { DATA_ATTR } from './constants/data-attributes';
 import { BlockRendered } from './events';
 import type { BlokEventMap } from './events';
 import {
-  blockOfHolder, blocksInside, indexIn, noteBlockAdded, noteBlockRemoved, noteBlocksCleared, noteBlocksMoved, noteStructureChange, registerBlockArray,
+  blockOfHolder, blocksInside, indexIn, noteBlockAdded, noteBlockRemoved, noteBlocksCleared, noteBlocksMoved, noteStructureChange, orderStamp, registerBlockArray,
 } from './utils/block-structure';
 import type { EventsDispatcher } from './utils/events';
 import { movedBetween } from './utils/moved-between';
@@ -41,6 +41,12 @@ export class Blocks {
    * `getById` must then return the first in array order.
    */
   private byId = new Map<string, Block[]>();
+
+  /**
+   * Where the last {@link mount} went. An undo mounts thousands of blocks in one
+   * slot, in array order, and asking all its children each time costs the square.
+   */
+  private lastMount: { slot: Element; index: number; order: number; holder: Element; next: HTMLElement | null; size: number } | null = null;
 
   /**
    * Blok`s area where to add Block`s HTML
@@ -674,13 +680,42 @@ export class Blocks {
     }
 
     const target = slot ?? this.workingArea;
-    const next = this.nextHolderIn(target, index);
+    const next = this.nextHolderIn(target, index, block.holder);
 
     if (next !== undefined) {
       moveElementBefore(block.holder, next);
     } else {
       moveElementToEnd(target, block.holder);
     }
+    this.lastMount = { slot: target, index, order: orderStamp(), holder: block.holder, next: next ?? null, size: target.childElementCount };
+  }
+
+  /**
+   * The answer of {@link nextHolderIn} when the last mount already gives it: it
+   * put an earlier block (or this one) in the same slot, before `next`, and the
+   * slot has not changed since. A `holder` that joined it since does not count.
+   * @returns the next holder, null when there is none, undefined when not known
+   */
+  private nextAfterLastMount(target: Element, index: number, holder: Element): HTMLElement | null | undefined {
+    const last = this.lastMount;
+
+    if (last === null || last.slot !== target || last.index > index || last.order !== orderStamp()) {
+      return undefined;
+    }
+
+    const joined = holder !== last.holder && holder.parentElement === target;
+    const sibling = last.holder.nextElementSibling;
+    const following = joined && sibling === holder ? holder.nextElementSibling : sibling;
+    const isUnchanged = last.holder.parentElement === target && following === last.next
+      && last.size === target.childElementCount - (joined ? 1 : 0);
+
+    if (!isUnchanged || last.next === null) {
+      return isUnchanged ? null : undefined;
+    }
+
+    const next = blockOfHolder(last.next);
+
+    return next !== undefined && this.indexOf(next) > index ? last.next : undefined;
   }
 
   /**
@@ -688,13 +723,19 @@ export class Blocks {
    * Looks at the next blocks first, then at the slot: a table cell holds one
    * block of thousands, and the root holds thousands of which the next is near.
    */
-  private nextHolderIn(target: Element, index: number): HTMLElement | undefined {
+  private nextHolderIn(target: Element, index: number, holder: Element): HTMLElement | undefined {
     // The slot's size is asked last: counting children walks them all.
     const reach = Math.min(index + 1 + NEXT_BLOCKS, this.blocks.length);
     const near = this.firstHolderIn(target, index + 1, reach);
 
     if (near !== undefined || reach === this.blocks.length) {
       return near;
+    }
+
+    const known = this.nextAfterLastMount(target, index, holder);
+
+    if (known !== undefined) {
+      return known ?? undefined;
     }
 
     const children = Array.from(target.children);

@@ -43,7 +43,9 @@ import {
   applyFluidWidths,
   applyPixelWidths,
   computeInitialColWidth,
+  applyNewLooks,
   findCellsToKeep,
+  findNewLooks,
   getBlockIdsInColumn,
   getBlockIdsInRow,
   mountCellBlocksReadOnly,
@@ -51,6 +53,7 @@ import {
   parsePastedTable,
   populateNewCells,
   readPixelWidths,
+  showsEveryBlock,
   SCROLL_OVERFLOW_CLASSES,
   setupKeyboardNavigation,
   updateHeadingColumnStyles,
@@ -1509,7 +1512,8 @@ export class Table implements BlockTool {
 
     const normalized = normalizeTableData(incoming as TableData, this.config);
     const restoredIds = new Set<string>();
-    const contentBefore = this.model.snapshot().content;
+    const before = this.model.snapshot();
+    const contentBefore = before.content;
 
     if (this.api.blocks.isApplyingRemoteChange && this.storedGridKeyed) {
       this.rememberNamedCells();
@@ -1550,6 +1554,10 @@ export class Table implements BlockTool {
     const paddedCells = this.api.blocks.isSyncingFromYjs
       ? mergePaddedCells(incoming.content, this.model.snapshot().content)
       : new Set<string>();
+
+    if (isGridFilled && this.replayNewLooks(before, normalized.content, currentGeneration)) {
+      return;
+    }
 
     // Only delete cell blocks during normal updates, not Yjs undo/redo.
     // During Yjs sync, the child cell blocks are managed by Yjs and will be
@@ -1712,17 +1720,57 @@ export class Table implements BlockTool {
       // to their original cell. Without this, multi-cell undo restoration
       // leaves cell content as orphan top-level blocks.
       this.cellBlocks?.reclaimReferencedBlocks();
-      // Yjs sometimes restores sibling blocks AFTER this sync transaction
-      // commits. Schedule a second pass on the next microtask so blocks that
-      // arrive late are still attached to their cells.
-      void Promise.resolve().then(() => {
-        if (currentGeneration !== this.setDataGeneration) {
-          return;
-        }
-        this.cellBlocks?.reclaimReferencedBlocks();
-        this.fillUnresolvedCellsAfterSync(currentGeneration, SYNC_SETTLE_MAX_FRAMES, restoredIds, paddedCells);
-      });
+      this.reclaimAfterSync(currentGeneration, restoredIds, paddedCells);
     }
+  }
+
+  /**
+   * An undo or redo that changed only colors and placements draws just those
+   * cells. False when it changed more, or when a cell does not show its blocks.
+   */
+  private replayNewLooks(before: TableData, raw: LegacyCellContent[][], generation: number): boolean {
+    const gridEl = this.gridElement;
+
+    if (
+      !this.api.blocks.isSyncingFromYjs || this.api.blocks.isApplyingRemoteChange
+      || gridEl === null || !this.element?.parentNode || this.subsystems.isInUse
+    ) {
+      return false;
+    }
+
+    const after = this.model.snapshot();
+    const looks = findNewLooks(before, after);
+
+    if (looks === null || !showsEveryBlock(gridEl, raw, after.content)) {
+      return false;
+    }
+
+    this.initialContent = null;
+    applyNewLooks(gridEl, looks);
+
+    // A range drawn again is a new range: its drag start and its keyboard steps are gone.
+    const range = this.subsystems.cellSelectionSubsystem?.getSelectedRange() ?? null;
+
+    if (range !== null) {
+      this.subsystems.cellSelectionSubsystem?.selectRange(range);
+    }
+    this.reclaimAfterSync(generation, new Set(), new Set());
+
+    return true;
+  }
+
+  /**
+   * Yjs sometimes restores sibling blocks after the sync transaction commits,
+   * so look for blocks that arrived late on the next microtask.
+   */
+  private reclaimAfterSync(generation: number, restoredIds: Set<string>, paddedCells: Set<string>): void {
+    void Promise.resolve().then(() => {
+      if (generation !== this.setDataGeneration) {
+        return;
+      }
+      this.cellBlocks?.reclaimReferencedBlocks();
+      this.fillUnresolvedCellsAfterSync(generation, SYNC_SETTLE_MAX_FRAMES, restoredIds, paddedCells);
+    });
   }
 
   /**

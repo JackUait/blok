@@ -362,6 +362,11 @@ export class TableCornerDrag {
     this.hitZone.style.pointerEvents = interactive ? 'auto' : 'none';
   }
 
+  /** The corner is dragged, or shows its hint. */
+  public get isInUse(): boolean {
+    return this.dragState !== null || this.hitZone.matches(':hover');
+  }
+
   public destroy(): void {
     if (this.scrollContainer && this.boundScrollHandler) {
       this.scrollContainer.removeEventListener('scroll', this.boundScrollHandler);

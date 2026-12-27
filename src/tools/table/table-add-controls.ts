@@ -442,6 +442,11 @@ export class TableAddControls {
     this.scrollContainerResizeObserver.observe(sc);
   }
 
+  /** A "+" button shows or is dragged. */
+  public get isInUse(): boolean {
+    return this.rowVisible || this.colVisible || this.dragState !== null;
+  }
+
   public destroy(): void {
     this.clearScrollQuiet();
     if (this.pageScrollTimeout !== null) {

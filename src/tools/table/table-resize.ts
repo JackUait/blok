@@ -113,6 +113,10 @@ export class TableResize {
     this.gridEl.addEventListener('pointerdown', this.boundPointerDown);
   }
 
+  public get isInUse(): boolean {
+    return this.isDragging;
+  }
+
   public destroy(): void {
     // Torn down mid-drag (a paste, an undo, a remote change): put the old widths
     // back and do not commit. The caller may have just set new model widths,

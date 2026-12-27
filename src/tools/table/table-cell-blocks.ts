@@ -148,6 +148,9 @@ export class TableCellBlocks {
   /** Set while {@link signalOnce} runs. */
   private heldSignal: { isDue: boolean } | null = null;
 
+  /** Set from the first removal of an undo, redo or peer change until that change has landed. */
+  private replayedSignal: { isDue: boolean } | null = null;
+
   /**
    * Cells that need an empty-check after a block-removed event.
    * A pending microtask will call ensureCellHasBlock for each cell still in this Set.
@@ -2445,7 +2448,11 @@ export class TableCellBlocks {
   /**
    * Handle a block-removed event: update the model and schedule an empty-cell check.
    */
-  private handleBlockRemoved(detail: { target: { id: string; holder: HTMLElement; contentIds?: readonly string[] }; index?: number }): void {
+  private handleBlockRemoved(detail: {
+    target: { id: string; holder: HTMLElement; contentIds?: readonly string[] };
+    index?: number;
+    replaySource?: 'history' | 'remote';
+  }): void {
     this.blocksAwaitingCell.delete(detail.target.id);
     this.recordRemovedBlockCell(detail);
     const blockId = detail.target.id;
@@ -2457,17 +2464,22 @@ export class TableCellBlocks {
       return;
     }
 
-    this.dropBlockFromCell(cellPos.row, cellPos.col, blockId, detail.target.contentIds ?? []);
+    this.dropBlockFromCell(cellPos.row, cellPos.col, blockId, detail.target.contentIds ?? [], detail.replaySource !== undefined);
   }
 
   /**
    * Take a block out of its cell's model and queue the cell for a stand-in
    * line, so a cell never ends up with nothing to type in.
    * @param promoted - children core lifted out of a removed container
+   * @param isReplay - an undo, a redo or a peer took the block out
    */
-  private dropBlockFromCell(row: number, col: number, blockId: string, promoted: readonly string[] = []): void {
+  private dropBlockFromCell(row: number, col: number, blockId: string, promoted: readonly string[] = [], isReplay = false): void {
     this.model.removeBlockFromCell(row, col, blockId);
-    this.signalCellReferenceDropped();
+    if (isReplay) {
+      this.signalReplayedDrop();
+    } else {
+      this.signalCellReferenceDropped();
+    }
     const affectedCell = this.getCell(row, col);
 
     if (affectedCell) {
@@ -2578,6 +2590,30 @@ export class TableCellBlocks {
       return;
     }
     this.onCellReferenceDropped?.();
+  }
+
+  /**
+   * A replay takes blocks out one by one, in one task, and each signal reads
+   * every cell. So it signals for the first and once more after the last. A
+   * local removal must signal at once: its write belongs to the open undo step.
+   */
+  private signalReplayedDrop(): void {
+    if (this.replayedSignal !== null) {
+      this.replayedSignal.isDue = true;
+
+      return;
+    }
+
+    const replayed = { isDue: false };
+
+    this.replayedSignal = replayed;
+    this.signalCellReferenceDropped();
+    queueMicrotask(() => {
+      this.replayedSignal = null;
+      if (replayed.isDue && !this.isDestroyed) {
+        this.signalCellReferenceDropped();
+      }
+    });
   }
 
   /** Runs `fn` and signals once after it, however many references it drops: each signal reads every cell. */
@@ -2921,7 +2957,10 @@ export class TableCellBlocks {
 
     const savedScrollY = window.scrollY;
 
-    const deletePromises = this.signalOnce(() => blockIndices.map(index => this.api.blocks.delete(index, setCaret)));
+    // The first call takes them all out of the shared document: one write each reads its whole order list.
+    const deletePromises = this.signalOnce(() => blockIndices.map((index, i) => (i === 0 && blockIndices.length > 1
+      ? this.api.blocks.delete(index, setCaret, { together: [...withSubtrees] })
+      : this.api.blocks.delete(index, setCaret))));
 
     void Promise.all(deletePromises).then(() => {
       restoreScroll(savedScrollY);

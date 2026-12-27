@@ -1,5 +1,6 @@
 import type { API } from '../../../types';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
+import { equals } from '../../components/utils/object';
 import { parseUntrustedHtml } from '../../components/utils/inert-html';
 import { findOwn } from '../../components/utils/own-element';
 import { insertedColumnWidth } from '../../shared/table/column-widths';
@@ -1001,57 +1002,117 @@ export const updateTextSizeStyles = (gridEl: HTMLElement | null, textSize: Table
   setOrRemove(gridEl, TEXT_SIZE_ATTR, textSize === 'comfortable' ? 'comfortable' : null);
 };
 
-export const applyCellColors = (gridEl: HTMLElement, content: LegacyCellContent[][]): void => {
-  const rows = ownRows(gridEl);
+const paintCell = (el: HTMLElement, content: LegacyCellContent): void => {
+  const cell: HTMLElement = el;
+  const isFilled = isCellWithBlocks(content);
 
-  content.forEach((rowContent, r) => {
-    if (r >= rows.length) {
-      return;
-    }
-
-    rowContent.forEach((cellContent, c) => {
-      const el = cellInRow(rows[r], c);
-
-      if (!el) {
-        return;
-      }
-
-      if (isCellWithBlocks(cellContent) && cellContent.color) {
-        el.style.backgroundColor = cellContent.color;
-      } else {
-        el.style.backgroundColor = '';
-      }
-
-      el.style.color = isCellWithBlocks(cellContent) ? cellTextColor(cellContent.textColor, cellContent.color) : '';
-    });
-  });
+  cell.style.backgroundColor = isFilled && content.color ? content.color : '';
+  cell.style.color = isFilled ? cellTextColor(content.textColor, content.color) : '';
 };
 
-export const applyCellPlacements = (gridEl: HTMLElement, content: LegacyCellContent[][]): void => {
+const placeCell = (el: HTMLElement, content: LegacyCellContent): void => {
+  const blocksContainer = el.querySelector<HTMLElement>(`:scope > [${CELL_BLOCKS_ATTR}]`);
+
+  if (!blocksContainer) {
+    return;
+  }
+
+  const placement = isCellWithBlocks(content) ? content.placement : undefined;
+
+  setOrRemove(blocksContainer, 'data-blok-cell-placement', placement && placement !== 'top-left' ? placement : null);
+};
+
+const forEachDrawnCell = (
+  gridEl: HTMLElement,
+  content: LegacyCellContent[][],
+  visit: (el: HTMLElement, content: LegacyCellContent) => void,
+): void => {
   const rows = ownRows(gridEl);
 
-  content.forEach((rowContent, r) => {
-    if (r >= rows.length) {
-      return;
+  content.slice(0, rows.length).forEach((rowContent, r) => rowContent.forEach((cellContent, c) => {
+    const el = cellInRow(rows[r], c);
+
+    if (el) {
+      visit(el, cellContent);
+    }
+  }));
+};
+
+export const applyCellColors = (gridEl: HTMLElement, content: LegacyCellContent[][]): void =>
+  forEachDrawnCell(gridEl, content, paintCell);
+
+export const applyCellPlacements = (gridEl: HTMLElement, content: LegacyCellContent[][]): void =>
+  forEachDrawnCell(gridEl, content, placeCell);
+
+export interface CellLook {
+  row: number;
+  col: number;
+  content: LegacyCellContent;
+}
+
+/**
+ * The cells whose colors or placement differ, or null when anything else in
+ * the table differs too.
+ */
+export const findNewLooks = (before: TableData, after: TableData): CellLook[] | null => {
+  const { content: oldRows, ...oldTable } = before;
+  const { content: newRows, ...newTable } = after;
+  const looks: CellLook[] = [];
+  const bare = (cell: CellContent): CellContent => ({ ...cell, color: undefined, textColor: undefined, placement: undefined });
+  const isSameCell = (old: LegacyCellContent | undefined, content: LegacyCellContent, row: number, col: number): boolean => {
+    if (old === undefined || !isCellWithBlocks(old) || !isCellWithBlocks(content) || !equals(bare(old), bare(content))) {
+      return false;
+    }
+    if (old.color !== content.color || old.textColor !== content.textColor || old.placement !== content.placement) {
+      looks.push({ row, col, content });
     }
 
-    rowContent.forEach((cellContent, c) => {
-      const el = cellInRow(rows[r], c);
+    return true;
+  };
+  const isSameGrid = equals(oldTable, newTable)
+    && oldRows.length === newRows.length
+    && newRows.every((cells, row) => cells.length === oldRows[row].length
+      && cells.every((cell, col) => isSameCell(oldRows[row][col], cell, row, col)));
 
-      if (!el) {
-        return;
-      }
+  return isSameGrid ? looks : null;
+};
 
-      const blocksContainer = el.querySelector<HTMLElement>(`:scope > [${CELL_BLOCKS_ATTR}]`);
+/**
+ * Whether every cell is drawn and shows the blocks the data names, in order.
+ * Reads the page only: asking the API for each block costs more than the rest
+ * of an undo. A cell with nested lines or no block answers false.
+ */
+export const showsEveryBlock = (gridEl: HTMLElement, content: LegacyCellContent[][], shown: LegacyCellContent[][]): boolean => {
+  const rows = ownRows(gridEl);
+  const showsCell = (row: HTMLElement, col: number, cell: LegacyCellContent, raw: LegacyCellContent | undefined): boolean => {
+    if (!isCellWithBlocks(cell) || raw === undefined || !isCellWithBlocks(raw)) {
+      return false;
+    }
+    if (cell.mergedInto !== undefined) {
+      return raw.mergedInto !== undefined;
+    }
 
-      if (!blocksContainer) {
-        return;
-      }
+    const children = cellInRow(row, col)?.querySelector(`:scope > [${CELL_BLOCKS_ATTR}]`)?.children;
 
-      const placement = isCellWithBlocks(cellContent) ? cellContent.placement : undefined;
+    return raw.blocks.length > 0
+      && children?.length === cell.blocks.length
+      && cell.blocks.every((id, i) => children[i].getAttribute(DATA_ATTR.id) === id);
+  };
 
-      setOrRemove(blocksContainer, 'data-blok-cell-placement', placement && placement !== 'top-left' ? placement : null);
-    });
+  return rows.length === shown.length
+    && shown.every((cells, r) => cells.every((cell, c) => showsCell(rows[r], c, cell, content[r]?.[c])));
+};
+
+export const applyNewLooks = (gridEl: HTMLElement, looks: readonly CellLook[]): void => {
+  const rows = ownRows(gridEl);
+
+  looks.forEach(({ row, col, content }) => {
+    const el = cellInRow(rows[row], col);
+
+    if (el) {
+      paintCell(el, content);
+      placeCell(el, content);
+    }
   });
 };
 

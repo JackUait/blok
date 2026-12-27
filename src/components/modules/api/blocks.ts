@@ -74,7 +74,7 @@ export class BlocksAPI extends Module {
       renderFromHTML: (data: string): Promise<void> => this.renderFromHTML(data),
       importMarkdown: (md: string, options?: MarkdownImportConfig): Promise<OutputData> => this.importMarkdown(md, options),
       exportMarkdown: (options?: { title?: boolean }): Promise<string> => this.exportMarkdown(options),
-      delete: (index?: number, setCaret?: boolean): Promise<void> => this.delete(index, setCaret),
+      delete: (index?: number, setCaret?: boolean, options?: { together?: readonly string[] }): Promise<void> => this.delete(index, setCaret, options),
       move: (toIndex: number, fromIndex?: number): void => this.move(toIndex, fromIndex),
       getBlockByIndex: (index: number): BlockAPIInterface | undefined => this.getBlockByIndex(index),
       getById: (id: string): BlockAPIInterface | null => this.getById(id),
@@ -227,10 +227,13 @@ export class BlocksAPI extends Module {
    *   block after deletion. Defaults to `true` (interactive delete). Pass `false`
    *   for programmatic deletion (e.g. React `useBlocks.remove`) so the user's
    *   caret is not stolen from wherever they are typing.
+   * @param options - internal
+   * @param options.together - ids the caller deletes in the same go
    */
   public async delete(
     blockIndex: number = this.Blok.BlockManager.currentBlockIndex,
-    setCaret = true
+    setCaret = true,
+    { together }: { together?: readonly string[] } = {}
   ): Promise<void> {
     this.Blok.YjsManager.beginApiCall();
     const block = this.Blok.BlockManager.getBlockByIndex(blockIndex);
@@ -242,6 +245,11 @@ export class BlocksAPI extends Module {
     }
 
     const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
+
+    // Closing the editor deletes nothing: removeBlock refuses then too.
+    if (together !== undefined && !this.Blok.BlockManager.isDestroyed) {
+      this.Blok.YjsManager.removeBlocks(together);
+    }
 
     try {
       await this.Blok.BlockManager.removeBlock(block);

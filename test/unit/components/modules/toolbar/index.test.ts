@@ -1113,16 +1113,7 @@ describe('Plus button interactions', () => {
       vi.spyOn(positioner, 'resetCachedPosition').mockImplementation(() => {});
     });
 
-    describe('riding a block\'s sideways scroller without scroll timelines', () => {
-      // jsdom 30+ answers CSS.supports('animation-timeline', …) with true, so the fallback is forced.
-      beforeEach(() => {
-        vi.spyOn(CSS, 'supports').mockReturnValue(false);
-      });
-
-      afterEach(() => {
-        vi.mocked(CSS.supports).mockRestore();
-      });
-
+    describe('riding a block\'s sideways scroller', () => {
       const buildTableLikeBlock = (): { block: ReturnType<typeof buildBlockWithContentMargin>; scroller: HTMLElement } => {
         const block = buildBlockWithContentMargin('0px', false);
         const root = document.createElement('div');
@@ -1156,7 +1147,7 @@ describe('Plus button interactions', () => {
         document.body.removeChild(block.holder);
       });
 
-      it('lets go of the scroller when the toolbar closes, but keeps the timeline on the holder', () => {
+      it('lets go of the scroller when the toolbar closes, but keeps the mark on the holder', () => {
         const { block, scroller } = buildTableLikeBlock();
 
         getBlok().BlockManager.currentBlock = block as never;
@@ -1170,9 +1161,70 @@ describe('Plus button interactions', () => {
 
         expect(actions()?.style.translate).toBe('');
         expect(actions()?.hasAttribute('data-blok-toolbar-riding')).toBe(false);
-        // Dropping the timeline's name would restyle the whole editor.
         expect(block.holder.hasAttribute('data-blok-toolbar-target')).toBe(true);
         document.body.removeChild(block.holder);
+      });
+
+      describe('with scroll timelines', () => {
+        class FakeScrollTimeline {
+          public readonly source: Element | null | undefined;
+
+          constructor({ source }: ScrollTimelineOptions) {
+            this.source = source;
+          }
+        }
+
+        /** What rides and on which scroller, in order; a stopped ride is taken out. */
+        const rides: Array<{ element: Element; source: unknown }> = [];
+
+        beforeEach(() => {
+          rides.length = 0;
+          vi.stubGlobal('ScrollTimeline', FakeScrollTimeline);
+          Object.defineProperty(Element.prototype, 'animate', {
+            configurable: true,
+            value(this: Element, _frames: unknown, { timeline }: { timeline: FakeScrollTimeline }) {
+              const ride = { element: this, source: timeline.source };
+
+              rides.push(ride);
+
+              return { cancel: () => rides.splice(rides.indexOf(ride), 1) };
+            },
+          });
+        });
+
+        afterEach(() => {
+          vi.unstubAllGlobals();
+          Reflect.deleteProperty(Element.prototype, 'animate');
+        });
+
+        it('makes one timeline for the scroller and keeps it while the toolbar opens there again', () => {
+          const { block, scroller } = buildTableLikeBlock();
+
+          getBlok().BlockManager.currentBlock = block as never;
+          document.body.appendChild(block.holder);
+          toolbar.moveAndOpen(block as never);
+          const first = rides.find(({ element }) => element === actions());
+
+          toolbar.moveAndOpen(block as never);
+
+          expect(first?.source).toBe(scroller);
+          expect(rides.filter(({ element }) => element === actions())).toStrictEqual([first]);
+          expect(rides.find(({ element }) => element === actions())).toBe(first);
+          block.holder.remove();
+        });
+
+        it('ends the ride when the toolbar closes', () => {
+          const { block } = buildTableLikeBlock();
+
+          getBlok().BlockManager.currentBlock = block as never;
+          document.body.appendChild(block.holder);
+          toolbar.moveAndOpen(block as never);
+          Object.assign(getBlok().UI, { resetBlockHoverState: vi.fn() });
+          toolbar.close();
+
+          expect(rides.filter(({ element }) => element === actions())).toStrictEqual([]);
+          block.holder.remove();
+        });
       });
     });
 

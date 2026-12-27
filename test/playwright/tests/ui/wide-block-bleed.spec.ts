@@ -10,6 +10,7 @@ import type { Page } from '@playwright/test';
 import type { Blok, OutputBlockData } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
+import { countStyled } from '../helpers/style-trace';
 
 declare global {
   interface Window {
@@ -72,12 +73,12 @@ const scrollToEnd = async (page: Page, selector: string): Promise<void> => {
 const paragraph = (text: string): OutputBlockData => ({ type: 'paragraph', data: { text } });
 
 /** A table whose pixel columns run far past the text column. */
-const wideTable = (): OutputBlockData => ({
+const wideTable = (rows = 3): OutputBlockData => ({
   type: 'table',
   data: {
     withHeadings: true,
     colWidths: Array.from({ length: 10 }, () => 160),
-    content: Array.from({ length: 3 }, (_, r) => Array.from({ length: 10 }, (__, c) => `r${r}c${c}`)),
+    content: Array.from({ length: rows }, (_, r) => Array.from({ length: 10 }, (__, c) => `r${r}c${c}`)),
   },
 });
 
@@ -253,6 +254,25 @@ test.describe('a wide simple table', () => {
     });
 
     expect(drivenByScroller).toBe(true);
+  });
+
+  test('styles only the handles when the pointer comes to a big wide table', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'the count is read from a Chromium trace');
+    await mount(page, [paragraph('Text'), wideTable(60)]);
+    const cell = page.locator(`${TABLE_GRID} [data-blok-table-cell]`).nth(1);
+
+    await cell.waitFor();
+    const cells = await page.locator(`${TABLE_GRID} [data-blok-table-cell]`).count();
+
+    const styled = await countStyled(page, async () => {
+      await cell.hover();
+      await expect(page.getByTestId('toolbar-actions')).toBeVisible();
+    });
+
+    expect(cells).toBe(600);
+    expect(styled).toBeGreaterThan(0);
+    // Any restyle that reaches the cells costs more than one style for each of them.
+    expect(styled).toBeLessThan(cells);
   });
 
   test('keeps a table that fits as wide as the text, with nothing to scroll', async ({ page }) => {

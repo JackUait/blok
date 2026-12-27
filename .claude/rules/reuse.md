@@ -20,6 +20,7 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | Keyframes | `src/styles/keyframes.css` |
 | Loading look | `src/components/utils/loading-skeleton.ts`, `src/styles/loading.css` |
 | Scrollbar in a card | `src/components/utils/scroll-thumb.ts` |
+| A control that moves with a sideways scroller | `src/components/utils/ride-scroll.ts` |
 | Text field | `src/styles/field.css`, `src/styles/invalid-field.css` |
 
 **Interface parts**

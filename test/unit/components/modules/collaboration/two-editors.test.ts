@@ -190,8 +190,7 @@ describe('two people editing one block', { timeout: 60000 }, () => {
       expectEverywhere(room, ['paragraph:First', 'paragraph:Second offline']);
     });
 
-    // Known gap: redo spares a restored block a peer typed in, but still adds its text to the block above.
-    it.fails('redo of a merge does not double a block the other person typed in after the undo', async () => {
+    it('redo of a merge waits while the block holds text of the other person', async () => {
       const room = await openRoom([paragraph('p1', 'First'), paragraph('p2', 'Second')]);
 
       await merge(room.a, 'p1', 'p2');
@@ -203,8 +202,11 @@ describe('two people editing one block', { timeout: 60000 }, () => {
       await settle();
       await exchange(room);
       await redo(room, room.a);
+      expectEverywhere(room, ['paragraph:First', 'paragraph:Second new']);
 
-      expect(linesOf(room.server).join('').split('Second')).toHaveLength(2);
+      await undo(room, room.b);
+      await redo(room, room.a);
+      expectEverywhere(room, ['paragraph:FirstSecond']);
     });
 
     it('the typist takes back text that a split carried', async () => {

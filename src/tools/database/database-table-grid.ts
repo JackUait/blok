@@ -55,6 +55,8 @@ export interface TableState {
   arrowRow?: { rowId: string; selection: TableSelection | null };
   /** The selection an arrow from a block picked (RULES C8). Delete with focus on the page acts only while it is still this one. */
   blockArrowPick?: TableSelection;
+  /** The block a paste just selected, for the redraw it asks for: the rows it covered, every row there was, and its full height. */
+  pasted?: { selection: Extract<TableSelection, { kind: 'cell' }>; covered: string[]; before: Set<string>; height: number };
 }
 
 export const createTableState = (): TableState => ({
@@ -244,6 +246,7 @@ export class DatabaseTableGrid {
 
   /** Paint the stored selection and run a pending edit. Call once the grid is in the page. */
   restore(): void {
+    this.fitPasted();
     this.dropMissing();
     this.paint();
 
@@ -455,6 +458,9 @@ export class DatabaseTableGrid {
       }
     } else if (key === 'Enter' || key === 'Escape' || step !== undefined || this.root.contains(document.activeElement) || document.activeElement === document.body) {
       this.root.focus({ preventScroll: true });
+      if (!sameRef(target, ref)) {
+        this.reveal(this.cellEl(target));
+      }
     }
     this.callbacks.editEnded();
   }
@@ -531,6 +537,11 @@ export class DatabaseTableGrid {
 
     return [...(rowEl?.querySelectorAll<HTMLElement>('[role="gridcell"]') ?? [])]
       .find((el) => el.getAttribute('data-property-id') === ref.propertyId) ?? null;
+  }
+
+  /** Keys move focus with `preventScroll`, so the cell they go to is brought into view by hand. */
+  private reveal(cell: HTMLElement | null): void {
+    cell?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }
 
   /** Cells inside the selection rectangle. */
@@ -820,8 +831,46 @@ export class DatabaseTableGrid {
         newRows.push(Object.fromEntries(values));
       }
     });
+    if (!single) {
+      this.selectPasted(bounds, rowIds, height, width);
+    }
     this.callbacks.commitCells(changes, newRows);
   };
+
+  private selectPasted(bounds: { r0: number; c0: number }, rowIds: string[], height: number, width: number): void {
+    const columns = this.columnIds();
+    const last = columns[Math.min(bounds.c0 + width, columns.length) - 1];
+    const covered = rowIds.slice(bounds.r0, bounds.r0 + height);
+
+    this.state.selection = {
+      kind: 'cell',
+      anchor: { rowId: covered[0], propertyId: columns[bounds.c0] },
+      focus: { rowId: covered[covered.length - 1], propertyId: last },
+    };
+    this.state.pasted = { selection: this.state.selection, covered, before: new Set(rowIds), height };
+    this.paint();
+  }
+
+  /**
+   * The redraw after a paste can add its new rows or sort the table again. The
+   * selection takes in the new rows, and ends before a row nobody pasted into.
+   */
+  private fitPasted(): void {
+    const pasted = this.state.pasted;
+
+    this.state.pasted = undefined;
+    if (pasted === undefined || pasted.selection !== this.state.selection) return;
+    const { anchor, focus } = pasted.selection;
+    const rows = this.rowIds();
+    const start = rows.indexOf(anchor.rowId);
+
+    if (start === -1) return;
+    const block = rows.slice(start, start + pasted.height);
+    const end = block.findIndex((id, i) => (i < pasted.covered.length ? id !== pasted.covered[i] : pasted.before.has(id)));
+    const rowId = block[(end === -1 ? block.length : end) - 1];
+
+    this.state.selection = { kind: 'cell', anchor, focus: { rowId, propertyId: focus.propertyId } };
+  }
 
   private pasteAsRows(grid: string[][]): void {
     const [header, ...lines] = grid;
@@ -1274,7 +1323,7 @@ export class DatabaseTableGrid {
 
         return;
       }
-      target?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      this.reveal(target);
 
       return;
     }
@@ -1290,6 +1339,7 @@ export class DatabaseTableGrid {
 
         this.state.selection = { kind: 'cell', anchor: next, focus: next };
         this.paint();
+        this.reveal(this.cellEl(next));
 
         return;
       }
@@ -1298,6 +1348,7 @@ export class DatabaseTableGrid {
         if (this.pressCellButton(event, selection)) {
           return;
         }
+        this.reveal(this.cellEl(selection.anchor));
         this.openEditor(selection.anchor);
 
         return;
@@ -1328,6 +1379,7 @@ export class DatabaseTableGrid {
     }
     event.preventDefault();
     if (property?.type !== 'checkbox') {
+      this.reveal(this.cellEl(selection.anchor));
       this.openEditor(selection.anchor, event.key);
     }
   }

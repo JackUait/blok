@@ -1844,6 +1844,8 @@ export class YjsManager extends Module {
       return;
     }
     this.isTearingDown = true;
+    this.eventsDispatcher.off(BlocksRendered, this.onBlocksRendered);
+    this.lateToolMarks?.cancel();
 
     // Land buffered writes while the doc is still observable, and cancel
     // trailing timers so nothing fires against a destroyed doc.
@@ -1870,7 +1872,6 @@ export class YjsManager extends Module {
    */
   private finalizeDestroy(): void {
     this.isDocumentDestroyed = true;
-    this.lateToolMarks?.cancel();
     this.writeBuffer.destroy();
 
     this.blockObserver.destroy();

@@ -1,4 +1,5 @@
 import { getCaretOffset } from '../../../utils/caret';
+import { textAtOffset } from '../../../utils/caret/text-at-offset';
 import { getElementDirection, logicalArrow } from '../../../utils/direction';
 import type { ProcessedEmoji } from '../../../utils/emoji/emoji-data';
 import { loadEmojiData } from '../../../utils/emoji/emoji-data';
@@ -98,28 +99,9 @@ function skinnedNative(emoji: ProcessedEmoji): string {
   return emoji.skins[tone] ?? emoji.skins[0] ?? emoji.native;
 }
 
-/**
- * Locate the text node and local offset `targetOffset` (measured from the
- * start of `container`'s plain text) falls in. Mirrors the technique
- * MarkdownShortcuts uses to resolve a plain-text offset back into the DOM.
- */
-function resolveTextPosition(container: HTMLElement, targetOffset: number): { node: Text; offset: number } | null {
-  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
-
-  const next = (): Text | null => walker.nextNode() as Text | null;
-  const cursor = { node: next(), consumed: 0 };
-
-  while (cursor.node !== null && cursor.consumed + cursor.node.length < targetOffset) {
-    cursor.consumed += cursor.node.length;
-    cursor.node = next();
-  }
-
-  return cursor.node === null ? null : { node: cursor.node, offset: targetOffset - cursor.consumed };
-}
-
 /** Bounding rect of the single character at `offset` in `container`'s plain text. */
 function rectAtOffset(container: HTMLElement, offset: number): DOMRect | undefined {
-  const position = resolveTextPosition(container, offset);
+  const position = textAtOffset(container, offset);
 
   if (position === null) {
     return undefined;

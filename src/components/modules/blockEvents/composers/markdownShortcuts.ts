@@ -1,6 +1,7 @@
 import type { Block } from '../../../block';
 import { HEADER_PATTERN, CHECKLIST_PATTERN, UNORDERED_LIST_PATTERN, ORDERED_LIST_PATTERN, ALPHA_ORDERED_LIST_PATTERN, TOGGLE_HEADER_PATTERN, TOGGLE_PATTERN, HEADER_TOOL_NAME, LIST_TOOL_NAME, TOGGLE_TOOL_NAME, DIVIDER_TOOL_NAME, DIVIDER_PATTERN, QUOTE_TOOL_NAME, QUOTE_PATTERN, CODE_TOOL_NAME, CODE_PATTERN } from '../constants';
 import { hasUnsafeScheme } from '../../../utils/sanitize-url';
+import { textAtOffset } from '../../../utils/caret/text-at-offset';
 import { withoutLazyMarks } from '../../../utils/near-viewport';
 import { htmlToPlainText } from '../../../utils/plain-text';
 import { isSamePageLink } from '../../../../tools/link/registry';
@@ -30,25 +31,6 @@ const getTextBeforeCaret = (container: HTMLElement, node: Node, offset: number):
   preCaretRange.setEnd(node, offset);
 
   return preCaretRange.toString();
-};
-
-/**
- * Resolve a character offset (measured from the start of `container`'s text,
- * as returned by {@link getTextBeforeCaret}) to the concrete text node and
- * local offset it falls in. Returns null if the offset is out of range.
- */
-const resolveTextOffset = (container: HTMLElement, targetOffset: number): { node: Text; offset: number } | null => {
-  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
-
-  const next = (): Text | null => walker.nextNode() as Text | null;
-  const cursor = { node: next(), consumed: 0 };
-
-  while (cursor.node !== null && cursor.consumed + cursor.node.length < targetOffset) {
-    cursor.consumed += cursor.node.length;
-    cursor.node = next();
-  }
-
-  return cursor.node === null ? null : { node: cursor.node, offset: targetOffset - cursor.consumed };
 };
 
 /**
@@ -549,7 +531,7 @@ export class MarkdownShortcuts extends BlockEventComposer {
     }
 
     const matchStartOffset = textBeforeCaret.length - fullMatch.length;
-    const matchStart = resolveTextOffset(currentInput, matchStartOffset);
+    const matchStart = textAtOffset(currentInput, matchStartOffset);
 
     if (matchStart === null) {
       return false;

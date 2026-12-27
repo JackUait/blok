@@ -45,6 +45,7 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | Job | Part |
 |---|---|
 | Children of a container tool | `src/tools/nested-blocks.ts` |
+| Find the text node a character offset falls in | `src/components/utils/caret/text-at-offset.ts` |
 | Scroll to a block, a caret, or back after a redraw | `src/components/utils/reveal-block.ts` |
 | The box that scrolls | `src/components/modules/drag/utils/findScrollableAncestor.ts` |
 | Gap and plate marks of a block | `src/shared/neighbor-marks.ts`; `block-neighbors.ts` writes them on the page |

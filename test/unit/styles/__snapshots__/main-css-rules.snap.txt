@@ -10880,6 +10880,15 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   color: var(--blok-text);
 }
 
+[data-blok-table-root], [data-blok-table-scroll] {
+  --_blok-table-reach-start: inherit;
+  --_blok-table-reach-end: inherit;
+}
+
+[data-blok-table-root] {
+  --_blok-table-reads-reach: 1;
+}
+
 [data-blok-table-scroll] > table {
   --_blok-table-bleed-start: initial;
   --_blok-table-bleed-end: initial;
@@ -10891,10 +10900,10 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 
 [data-blok-table-scroll] {
   --_blok-table-pill-room: 8px;
-  --_blok-table-hang: max(var(--_blok-table-pill-room), var(--_blok-table-bleed-end, 0px));
-  --_blok-table-end-room: max(var(--_blok-table-pill-room), min(var(--_blok-table-bleed-end, 0px), 32px));
-  margin-inline-start: calc(-1 * var(--_blok-table-bleed-start, 0px));
-  padding-inline-start: var(--_blok-table-bleed-start, 0px);
+  --_blok-table-hang: max(var(--_blok-table-pill-room), var(--_blok-table-reach-end, 0px), var(--_blok-table-bleed-end, 0px));
+  --_blok-table-end-room: max(var(--_blok-table-pill-room), min(max(var(--_blok-table-reach-end, 0px), var(--_blok-table-bleed-end, 0px)), 32px));
+  margin-inline-start: calc(-1 * max(var(--_blok-table-reach-start, 0px), var(--_blok-table-bleed-start, 0px)));
+  padding-inline-start: max(var(--_blok-table-reach-start, 0px), var(--_blok-table-bleed-start, 0px));
   margin-inline-end: calc(-1 * var(--_blok-table-hang));
   padding-inline-end: var(--_blok-table-hang);
   overscroll-behavior-x: none;
@@ -11095,6 +11104,8 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 }
 
 [data-blok-table-fullscreen] [data-blok-table-scroll] {
+  --_blok-table-reach-start: 0px;
+  --_blok-table-reach-end: 0px;
   --_blok-table-bleed-start: 0px;
   --_blok-table-bleed-end: 0px;
   margin-inline-start: calc(-1 * var(--blok-space-4));

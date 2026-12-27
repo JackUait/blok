@@ -1,7 +1,7 @@
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { getElementDirection } from '../../components/utils/direction';
 import { FULLSCREEN_ATTR } from './table-fullscreen';
-import { BLEED_END, BLEED_START, registerTableProperties } from './table-properties';
+import { OLD_REACH, READS_REACH, REACH, registerTableProperties } from './table-properties';
 
 /** tables.css drops a spanning table's edge fades: Notion has none there. */
 const BLEED_ATTR = 'data-blok-table-bleed';
@@ -45,12 +45,15 @@ export const watchTableBleed = (wrapper: HTMLElement): (() => void) => {
     if (written.host === host && written.start === startPx && written.end === endPx) {
       return;
     }
+    // A page has one Blok stylesheet, and an older Blok may have put it there.
+    const names = getComputedStyle(wrapper).getPropertyValue(READS_REACH).trim() === '' ? OLD_REACH : REACH;
+
     written.host = host;
     written.start = startPx;
     written.end = endPx;
     host.toggleAttribute(BLEED_ATTR, startPx !== '0px' || endPx !== '0px');
-    host.style.setProperty(BLEED_START, startPx);
-    host.style.setProperty(BLEED_END, endPx);
+    host.style.setProperty(names.start, startPx);
+    host.style.setProperty(names.end, endPx);
   };
 
   const measure = (): void => {
@@ -96,8 +99,9 @@ export const watchTableBleed = (wrapper: HTMLElement): (() => void) => {
     observer.disconnect();
     if (written.host !== null) {
       written.host.removeAttribute(BLEED_ATTR);
-      written.host.style.removeProperty(BLEED_START);
-      written.host.style.removeProperty(BLEED_END);
+      const { style } = written.host;
+
+      [REACH, OLD_REACH].flatMap(Object.values<string>).forEach((name) => style.removeProperty(name));
     }
   };
 };

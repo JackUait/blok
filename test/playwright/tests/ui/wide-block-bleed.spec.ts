@@ -275,6 +275,37 @@ test.describe('a wide simple table', () => {
     expect(styled).toBeLessThan(cells);
   });
 
+  test('styles no cell when the editor grows and the table reaches further', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'the count is read from a Chromium trace');
+    await mount(page, [paragraph('Text'), wideTable(60)]);
+    await page.locator(`${TABLE_GRID} [data-blok-table-cell]`).nth(1).waitFor();
+    const before = await box(page, TABLE_SCROLL);
+    // The cells' first paint must not land in the count.
+    await page.evaluate(() => new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 300)));
+    }));
+
+    // Only the bleed's end changes: the block's own width stays.
+    const styled = await countStyled(page, async () => {
+      await page.locator(TABLE_SCROLL).evaluate((scroller) => {
+        const host = scroller.parentElement?.parentElement;
+
+        if (!(host instanceof HTMLElement)) {
+          throw new Error('the table has no content element');
+        }
+        const name = [...host.style].find((property) => /^--_blok-table-(?:reach|bleed)-end$/.test(property)) ?? '';
+        const now = parseFloat(host.style.getPropertyValue(name));
+
+        host.style.setProperty(name, `${now + 40}px`);
+      });
+      await expect.poll(async () => (await box(page, TABLE_SCROLL)).right).toBeCloseTo(before.right + 40, 0);
+    });
+
+    expect(styled).toBeGreaterThan(0);
+    // 60 rows of 10 cells: a restyle that reaches the cells costs at least this many.
+    expect(styled).toBeLessThan(600);
+  });
+
   test('keeps a table that fits as wide as the text, with nothing to scroll', async ({ page }) => {
     await mount(page, [paragraph('Text'), fluidTable()]);
     await page.locator(TABLE_GRID).waitFor();
@@ -287,6 +318,118 @@ test.describe('a wide simple table', () => {
     expect(grid.right).toBeCloseTo(text.right - 20, 0);
     expect(await page.locator(TABLE_SCROLL).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
   });
+});
+
+/** What Blok 3.0.2 registers with its first table. */
+const registerAsOldBlok = (page: Page): Promise<void> => page.evaluate(() => {
+  const inherited = { '--_blok-table-bleed-start': true, '--_blok-table-bleed-end': true, '--_blok-table-hang': false, '--_blok-table-end-room': false };
+
+  Object.entries(inherited).forEach(([name, inherits]) => {
+    try {
+      CSS.registerProperty({ name, syntax: '<length>', inherits, initialValue: '0px' });
+    } catch {
+      // The other Blok on the page came first, as in the old code.
+    }
+  });
+});
+
+/** The rules of Blok 3.0.2 for a wide table, in the one stylesheet a page has, and a gutter to reach into. */
+const OLD_SHEET = `
+  [data-blok-redactor] { padding-inline: 56px; }
+  [data-blok-table-scroll] > table {
+    --_blok-table-bleed-start: initial;
+    --_blok-table-bleed-end: initial;
+    --_blok-table-hang: inherit;
+    --_blok-table-end-room: inherit;
+    margin-inline-end: calc(var(--_blok-table-end-room) - var(--_blok-table-hang));
+  }
+  [data-blok-table-scroll] {
+    --_blok-table-pill-room: 8px;
+    --_blok-table-hang: max(var(--_blok-table-pill-room), var(--_blok-table-bleed-end, 0px));
+    --_blok-table-end-room: max(var(--_blok-table-pill-room), min(var(--_blok-table-bleed-end, 0px), 32px));
+    overflow-x: auto;
+    margin-inline-start: calc(-1 * var(--_blok-table-bleed-start, 0px));
+    padding-inline-start: var(--_blok-table-bleed-start, 0px);
+    margin-inline-end: calc(-1 * var(--_blok-table-hang));
+    padding-inline-end: var(--_blok-table-hang);
+  }`;
+
+const expectSpansEditor = async (page: Page): Promise<void> => {
+  const redactor = await box(page, REDACTOR);
+
+  await expect.poll(async () => (await box(page, TABLE_SCROLL)).left).toBeCloseTo(redactor.left, 0);
+  await expect.poll(async () => (await box(page, TABLE_SCROLL)).right).toBeCloseTo(redactor.right, 0);
+  expect((await contentBox(page, TABLE_SCROLL)).left).toBeGreaterThan(redactor.left + 40);
+};
+
+test.describe('a wide simple table beside Blok 3.0.2 on one page', () => {
+  // A registration lasts as long as the document, so each order needs a new one.
+  test.beforeEach(async ({ page }) => {
+    await page.reload();
+    await page.waitForFunction(() => typeof window.Blok === 'function');
+  });
+
+  test.afterEach(async ({ page }) => {
+    await page.reload();
+  });
+
+  for (const oldFirst of [true, false]) {
+    test(`spans the editor when the old one registers ${oldFirst ? 'first' : 'last'}`, async ({ page }) => {
+      if (oldFirst) {
+        await registerAsOldBlok(page);
+      }
+      await mount(page, [paragraph('Text'), wideTable()]);
+      await registerAsOldBlok(page);
+
+      await expectSpansEditor(page);
+    });
+
+    test(`spans the editor under the old stylesheet when the old one registers ${oldFirst ? 'first' : 'last'}`, async ({ page }) => {
+      await page.evaluate((css) => {
+        document.getElementById('blok-styles')?.remove();
+        const sheet = document.createElement('style');
+
+        sheet.id = 'blok-styles';
+        sheet.textContent = css;
+        document.head.prepend(sheet);
+      }, OLD_SHEET);
+      if (oldFirst) {
+        await registerAsOldBlok(page);
+      }
+      await mount(page, [paragraph('Text'), wideTable()]);
+      await registerAsOldBlok(page);
+
+      await expectSpansEditor(page);
+    });
+
+    test(`lets the old one's table span its editor under our stylesheet when the old one registers ${oldFirst ? 'first' : 'last'}`, async ({ page }) => {
+      if (oldFirst) {
+        await registerAsOldBlok(page);
+      }
+      await mount(page, [paragraph('Text'), wideTable()]);
+      await registerAsOldBlok(page);
+      await expectSpansEditor(page);
+      const before = await box(page, TABLE_SCROLL);
+
+      // The old editor writes only the old names.
+      await page.locator(TABLE_SCROLL).evaluate((scroller) => {
+        const host = scroller.parentElement?.parentElement;
+
+        if (!(host instanceof HTMLElement)) {
+          throw new Error('the table has no content element');
+        }
+        ['start', 'end'].forEach((side) => {
+          const written = [...host.style].find((name) => name.endsWith(`-${side}`) && /^--_blok-table-(?:reach|bleed)-/.test(name)) ?? '';
+          const value = host.style.getPropertyValue(written);
+
+          host.style.removeProperty(written);
+          host.style.setProperty(`--_blok-table-bleed-${side}`, value);
+        });
+      });
+
+      expect(await box(page, TABLE_SCROLL)).toEqual(before);
+    });
+  }
 });
 
 test.describe('a wide database table', () => {

@@ -4,8 +4,8 @@ import type { API, BlockToolConstructorOptions } from '../../../../types';
 import type { TableConfig, TableData } from '../../../../src/tools/table/types';
 
 const PROPERTIES = [
-  { name: '--_blok-table-bleed-start', syntax: '<length>', inherits: true, initialValue: '0px' },
-  { name: '--_blok-table-bleed-end', syntax: '<length>', inherits: true, initialValue: '0px' },
+  { name: '--_blok-table-reach-start', syntax: '<length>', inherits: false, initialValue: '0px' },
+  { name: '--_blok-table-reach-end', syntax: '<length>', inherits: false, initialValue: '0px' },
   { name: '--_blok-table-hang', syntax: '<length>', inherits: false, initialValue: '0px' },
   { name: '--_blok-table-end-room', syntax: '<length>', inherits: false, initialValue: '0px' },
   { name: '--_blok-selection-top', syntax: '<length>', inherits: false, initialValue: '0px' },

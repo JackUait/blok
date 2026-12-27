@@ -23,7 +23,11 @@ const withView = (block: Block, change: Record<string, unknown>): Block => {
 
 /** The garden with one long name, and a width of its own on one column when asked. */
 const rows = (type: 'board' | 'table' | 'list' | 'gallery', width?: number): OutputData['blocks'] => garden(type).map((block) => {
-  if (block.id === 'row-2') return { ...block, data: { ...block.data, title: LONG, properties: { ...block.data.properties, 'p-title': LONG } } };
+  if (block.id === 'row-2') {
+    const data = block.data as Record<string, unknown> & { properties: Record<string, unknown> };
+
+    return { ...block, data: { ...data, title: LONG, properties: { ...data.properties, 'p-title': LONG } } };
+  }
   if (block.type !== 'database' || width === undefined) return block;
 
   return withView(block, { properties: [{ id: 'p-title', visible: true }, { id: 'p-stage', visible: true, width }] });

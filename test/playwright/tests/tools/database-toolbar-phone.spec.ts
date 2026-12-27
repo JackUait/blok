@@ -85,7 +85,7 @@ test('an open search takes the row, and leaves it when it closes empty', async (
 
 test('a toolbar folded away on a computer shows on a phone', async ({ page }) => {
   await openBlok(page, views(2).map((block) => block.type === 'database'
-    ? { ...block, data: { ...block.data, views: (block.data as ViewsData).views.map((view) => ({ ...view, toolbarMinimized: true })) } }
+    ? { ...block, data: { ...block.data, views: (block.data as Record<string, unknown> & ViewsData).views.map((view) => ({ ...view, toolbarMinimized: true })) } }
     : block), 0);
 
   await expect(tool(page, 'search')).toBeVisible();

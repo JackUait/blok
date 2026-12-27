@@ -1,5 +1,5 @@
 import type { I18n } from '../../../types';
-import { IconCross16, IconEmojiMap16 } from '../../components/icons';
+import { IconCross16, IconEmojiMap16, IconMap16 } from '../../components/icons';
 import { onHover } from '../../components/utils/tooltip';
 import { CellPopover } from './cells/cell-popover';
 import type { NoDateControl } from './database-no-date';
@@ -266,6 +266,7 @@ export class DatabaseMapView implements DatabaseViewRenderer {
     return {
       count: unplaced.length,
       label: this.options.i18n.t('tools.database.mapNoPlaceCount', { count: unplaced.length }),
+      icon: IconMap16,
       open: (anchor) => this.openNoPlaceList(anchor, unplaced),
       attributes: { 'data-blok-database-map-no-place': '', 'aria-haspopup': 'dialog' },
     };

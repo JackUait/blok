@@ -197,3 +197,41 @@ test('calendar: a window that gets wide shows the names again', async ({ page })
   await expect(page.locator('[data-blok-database-calendar-event]')).toHaveCount(3);
   await expect(page.locator('[data-blok-database-calendar-dot]')).toHaveCount(0);
 });
+
+test('timeline: rows of 44 with bars of 42, and no side table', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-10-09T12:00:00'));
+  await openBlok(page, dated('timeline').map((block) => block.type !== 'database' ? block : { ...block, data: { ...block.data,
+    views: block.data.views.map((view: object) => ({ ...view, showTimelineTable: true })) } }), 0);
+  const lanes = page.locator('[data-blok-database-timeline-row]');
+  const bars = page.locator('[data-blok-database-timeline-bar]');
+  const [first, second] = [await box(lanes.nth(0)), await box(lanes.nth(1))];
+
+  expect(second.y - first.y).toBe(44);
+  const bar = await box(bars.nth(1));
+
+  expect(bar.height).toBe(42);
+  expect(bar.y - second.y).toBe(1);
+  await expect(bars.first()).toHaveCSS('border-radius', '10px');
+  await expect(page.locator('[data-blok-database-timeline-table-toggle], [data-blok-database-timeline-table]')).toHaveCount(0);
+  expect((await box(page.locator('[data-blok-database-timeline-new-lane]'))).height).toBe(44);
+  expect(await pageScrolls(page)).toBe(false);
+  expect(JSON.stringify(await page.evaluate(() => window.blokInstance?.save()))).toContain('"showTimelineTable":true');
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await expect(page.locator('[data-blok-database-timeline-table]')).toBeVisible();
+  expect((await box(bars.first())).height).toBe(34);
+});
+
+test('pages without a date: a sign and their number, so the name of the view stays whole', async ({ page }) => {
+  await openBlok(page, dated('calendar'), 0);
+  const button = page.getByTestId('database-toolbar-no-date');
+  const name = page.locator('[data-blok-database-tab-compact]').getByText('View', { exact: true });
+
+  await expect(button).toHaveText('1');
+  await expect(button).toHaveAccessibleName('No date (1)');
+  expect(await name.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+  await button.tap();
+  await expect(page.getByTestId('database-no-date')).toContainText('Runner bean');
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await expect(button).toHaveText('No date (1)');
+});

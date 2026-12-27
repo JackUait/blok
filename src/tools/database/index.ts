@@ -7585,6 +7585,7 @@ export class DatabaseTool implements BlockTool {
       today,
       locale: editorLocale(this.api.i18n),
       tableSwapped,
+      compact: isMobileScreen(),
       ...(origin !== undefined ? { origin } : {}),
       cellContext: this.cellContext(),
       ...this.commentBadgeLever(),

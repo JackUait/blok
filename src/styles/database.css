@@ -22896,4 +22896,36 @@ button[data-blok-database-feed-reaction]:hover,
   [dir="rtl"] [data-blok-database-calendar-day-head] button svg {
     transform: scaleX(-1);
   }
+
+  [data-blok-database-view-toolbar] [data-blok-database-no-date-button] {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blok-space-1);
+    block-size: var(--blok-phone-view-tool);
+  }
+
+  [data-blok-database-view-toolbar] [data-blok-database-no-date-button][hidden] {
+    display: none;
+  }
+
+  [data-blok-database-timeline-month] {
+    font-size: var(--blok-phone-calendar-title);
+  }
+
+  [data-blok-database-timeline-row],
+  [data-blok-database-timeline-new-lane],
+  [data-blok-database-timeline-new-lane] [data-blok-database-timeline-new] {
+    block-size: var(--blok-phone-timeline-row);
+  }
+
+  [data-blok-database-timeline-bar],
+  [data-blok-database-timeline-new-ghost],
+  [data-blok-database-timeline-no-date-ghost] {
+    block-size: calc(var(--blok-phone-timeline-row) - 2px);
+    border-radius: var(--blok-radius-control-lg);
+  }
+
+  [data-blok-database-timeline-bar] {
+    padding-inline: var(--blok-space-2);
+  }
 }

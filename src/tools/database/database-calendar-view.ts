@@ -308,6 +308,7 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
     return {
       count: rows.length,
       label: this.t('tools.database.calendarNoDate', { count: String(rows.length) }),
+      icon: IconCalendar16,
       open: (anchor) => {
         this.noDatePanel = openNoDatePanel({
           anchor,

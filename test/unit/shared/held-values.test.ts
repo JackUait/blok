@@ -7,17 +7,15 @@ import { validateAgainstFixed } from '../../../src/shared/schema/validate';
 import { isSettledGrid } from '../../../src/shared/table/settled-grid';
 import { createHeadlessPorts } from '../../../src/view/agent-runtime';
 
+import type { ToolSanitizerConfig } from '../../../types/configs/sanitizer-config';
+
 const schema = {
   type: 'object',
   properties: { content: { type: 'array', items: { type: 'array', items: { type: 'object', properties: { color: { type: 'string' } } } } } },
 };
 
-const portsWith = (note: { reads: number }): ReturnType<typeof createHeadlessPorts> => createHeadlessPorts({
-  sanitizeFor: () => ({ content: { get b() {
-    note.reads += 1;
-
-    return true;
-  } } }),
+const portsForBold = (): ReturnType<typeof createHeadlessPorts> => createHeadlessPorts({
+  sanitizeFor: () => ({ content: { b: true } }),
   richTextFieldsFor: () => [],
 });
 
@@ -28,7 +26,7 @@ const rowsOf = (data: Record<string, unknown>): unknown[][] => {
     throw new TypeError('Expected rows');
   }
 
-  return content;
+  return content as unknown[][];
 };
 
 beforeEach(() => {
@@ -94,8 +92,7 @@ describe('held values', () => {
   });
 
   it('gives a clean row back as it is, and cleans a dirty one each time', () => {
-    const note = { reads: 0 };
-    const ports = portsWith(note);
+    const ports = portsForBold();
     const first = ports.sanitizeBlockData('table', { content: [[{ text: 'plain' }], [{ text: '<i>x</i><b>y</b>' }]] }, true);
     const [clean, washed] = rowsOf(first);
     const second = rowsOf(ports.sanitizeBlockData('table', { content: [clean, washed] }, true));
@@ -108,8 +105,12 @@ describe('held values', () => {
   });
 
   it('does not take a row that is clean for one field or tool as clean for another', () => {
+    const rules: Record<string, ToolSanitizerConfig> = {
+      table: { content: { b: true }, other: { i: true } },
+      grid: { content: { i: true } },
+    };
     const ports = createHeadlessPorts({
-      sanitizeFor: type => (type === 'table' ? { content: { b: true }, other: { i: true } } : { content: { i: true } }),
+      sanitizeFor: type => rules[type],
       richTextFieldsFor: () => [],
     });
     const [row] = rowsOf(ports.sanitizeBlockData('table', { content: [['<b>y</b>']] }, true));
@@ -119,7 +120,7 @@ describe('held values', () => {
   });
 
   it('gives the clean cells of a changed row back as they are', () => {
-    const ports = portsWith({ reads: 0 });
+    const ports = portsForBold();
     const [row] = rowsOf(ports.sanitizeBlockData('table', { content: [[{ text: 'a' }, { text: 'b' }]] }, true));
     const [next] = rowsOf(ports.sanitizeBlockData('table', { content: [[row[1], { text: '<i>c</i>' }, row[0]]] }, true));
 
@@ -152,7 +153,7 @@ describe('held values', () => {
   });
 
   it('gives out rows of its own when the caller may write into them', () => {
-    const ports = portsWith({ reads: 0 });
+    const ports = portsForBold();
     const [row] = rowsOf(ports.sanitizeBlockData('table', { content: [['plain']] }));
     const [again] = rowsOf(ports.sanitizeBlockData('table', { content: [row] }));
 

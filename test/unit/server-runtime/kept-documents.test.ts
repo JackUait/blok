@@ -69,20 +69,19 @@ describe('a document the engine keeps', () => {
     const wholeTexts = async (key: string, mode: string): Promise<number> => {
       const text = input(key, mode);
       const write = JSON.stringify.bind(JSON);
-      const lengths: number[] = [];
+      const whole: unknown[] = [];
       const stringify = vi.spyOn(JSON, 'stringify').mockImplementation((value: unknown) => {
-        const written = write(value);
+        if (typeof value === 'object' && value !== null && 'blocks' in value) {
+          whole.push(value);
+        }
 
-        // `undefined` has no text.
-        lengths.push((written as string | undefined)?.length ?? 0);
-
-        return written;
+        return write(value);
       });
 
       await invoke('agentKeepDocument', text);
       stringify.mockRestore();
 
-      return lengths.filter(length => length > 18000).length;
+      return whole.length;
     };
 
     await expect(wholeTexts('text0', 'stored')).resolves.toBe(1);

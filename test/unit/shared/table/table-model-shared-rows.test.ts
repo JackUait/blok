@@ -104,7 +104,7 @@ describe('a table model that shares its rows', () => {
     const names = Object.keys(STEPS);
     const reloads: boolean[] = [];
 
-    for (const seed of Array.from({ length: 250 }, (_, index) => index + 1)) {
+    Array.from({ length: 250 }, (_, index) => index + 1).forEach((seed) => {
       const pick = random(seed);
       const data = deepFreeze(table());
       const mint = { shared: minter(), own: minter() };
@@ -134,7 +134,7 @@ describe('a table model that shares its rows', () => {
         expect(JSON.stringify(shared.snapshot()), trail).toBe(JSON.stringify(own.snapshot()));
       }
       expect(JSON.stringify(data)).toBe(JSON.stringify(table()));
-    }
+    });
     // What a command saves needs no repair, whatever it did.
     expect(reloads.filter(shares => !shares)).toHaveLength(0);
   });
@@ -193,33 +193,36 @@ describe('a table model that shares its rows', () => {
     expect(cells.filter(cell => data.content.flat().includes(cell))).toHaveLength(ROWS * COLS - 1);
   });
 
+  const putCell = (data: TableData, row: number, col: number, cell: CellContent): void => {
+    data.content[row].splice(col, 1, cell);
+  };
   const broken: Array<[string, (data: TableData) => void]> = [
     ['a text cell', data => Object.assign(data.content[1], { 0: 'old text' })],
     ['a cell with legacy text', data => Object.assign(data.content[1][0], { text: 'old' })],
-    ['a missing column id', data => Reflect.deleteProperty(data.content[1][0], 'id')],
-    ['a missing row id', data => Reflect.deleteProperty(data.content[1][0], 'rowId')],
-    ['two columns with one id', data => data.content.forEach(row => Object.assign(row[1], { id: 'c0' }))],
-    ['two rows with one id', data => data.content[2].forEach(cell => Object.assign(cell, { rowId: 'r1' }))],
+    ['a missing column id', data => Reflect.deleteProperty(data.content[1][0] as CellContent, 'id')],
+    ['a missing row id', data => Reflect.deleteProperty(data.content[1][0] as CellContent, 'rowId')],
+    ['two columns with one id', data => data.content.forEach(row => Object.assign(row[1] as CellContent, { id: 'c0' }))],
+    ['two rows with one id', data => data.content[2].forEach(cell => Object.assign(cell as CellContent, { rowId: 'r1' }))],
     ['columns in another order', data => data.content[2].reverse()],
     ['a short row', data => data.content[2].pop()],
-    ['a block in two cells', data => data.content[2][0].blocks.push('b0-0')],
+    ['a block in two cells', data => data.content[2].splice(0, 1, { ...(data.content[2][0] as CellContent), blocks: ['b2-0', 'b0-0'] })],
     ['a span over free cells', data => Object.assign(data.content[0][0], { colspan: 2 })],
     ['a span past the grid', data => { Object.assign(data.content[0][3], { colspan: 2, blocks: [] }); }],
     ['a huge span', data => Object.assign(data.content[0][0], { rowspan: 1e9 })],
-    ['a covered cell with no origin', data => { data.content[0][1] = { blocks: [], id: 'c1', rowId: 'r0', mergedInto: [0, 0] }; }],
+    ['a covered cell with no origin', data => { putCell(data, 0, 1, { blocks: [], id: 'c1', rowId: 'r0', mergedInto: [0, 0] }); }],
     ['a covered cell outside its span', data => {
       Object.assign(data.content[0][0], { colspan: 2 });
-      data.content[0][1] = { blocks: [], id: 'c1', rowId: 'r0', mergedInto: [0, 0] };
-      data.content[2][1] = { blocks: [], id: 'c1', rowId: 'r2', mergedInto: [0, 0] };
+      putCell(data, 0, 1, { blocks: [], id: 'c1', rowId: 'r0', mergedInto: [0, 0] });
+      putCell(data, 2, 1, { blocks: [], id: 'c1', rowId: 'r2', mergedInto: [0, 0] });
     }],
     ['a covered cell with blocks', data => { Object.assign(data.content[0][0], { colspan: 2 }); Object.assign(data.content[0][1], { mergedInto: [0, 0] }); }],
     ['a covered cell with a color', data => {
       Object.assign(data.content[0][0], { colspan: 2 });
-      data.content[0][1] = { blocks: [], id: 'c1', rowId: 'r0', color: 'red', mergedInto: [0, 0] };
+      putCell(data, 0, 1, { blocks: [], id: 'c1', rowId: 'r0', color: 'red', mergedInto: [0, 0] });
     }],
     ['an unsafe color', data => Object.assign(data.content[0][0], { color: 'url(https://example.com)' })],
     ['an unknown field', data => Object.assign(data.content[0][0], { extra: 1 })],
-    ['fields in another order', data => { data.content[0][0] = { id: 'c0', rowId: 'r0', blocks: ['b0-0'] }; }],
+    ['fields in another order', data => { putCell(data, 0, 0, { id: 'c0', rowId: 'r0', blocks: ['b0-0'] }); }],
     ['a row that is no array', data => Object.assign(data.content, { 1: null })],
     ['no rows', data => data.content.splice(0)],
   ];

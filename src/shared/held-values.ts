@@ -10,7 +10,8 @@ const PASSED = Symbol('passed checks');
 // A value meets one sanitizer and two forms of its schema per contract; a few contracts share an engine.
 const CHECKS_KEPT = 12;
 
-interface Recorded { [PASSED]?: unknown[] }
+// Every value has `toString`. With only optional members, TypeScript would refuse arrays.
+interface Recorded { [PASSED]?: unknown[]; toString(): string }
 
 // Not enumerable, so no copy has it. Not a WeakMap: Go's engine cleans up each entry of one by scanning all the others.
 export const hold = (value: Recorded): void => {

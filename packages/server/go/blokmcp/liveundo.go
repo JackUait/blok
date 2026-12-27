@@ -1,6 +1,7 @@
 package blokmcp
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -352,62 +353,90 @@ func (l *liveSession) markRefusal(name string) json.RawMessage {
 	return l.refusedResult("UNDO_RESTORED", message, false)
 }
 
+// stepChange is the bundle's replay input (replayedDocument in
+// src/view/server-runtime.ts): the blocks a step writes, those it takes out,
+// the root's order after it and the page's own fields.
+type stepChange struct {
+	Changed []json.RawMessage          `json:"changed"`
+	Removed []string                   `json:"removed"`
+	Root    []string                   `json:"root"`
+	Page    map[string]json.RawMessage `json:"page"`
+}
+
+func replayBetween(now, after json.RawMessage) stepChange {
+	change := stepChange{Changed: []json.RawMessage{}, Removed: []string{}, Root: []string{}}
+	_ = json.Unmarshal(after, &change.Page)
+	delete(change.Page, "blocks")
+	before := map[string]json.RawMessage{}
+	for _, block := range blocksOf(now) {
+		before[block.ID] = block.Raw
+	}
+	for _, block := range blocksOf(after) {
+		if !bytes.Equal(before[block.ID], block.Raw) {
+			change.Changed = append(change.Changed, block.Raw)
+		}
+		if block.Parent == nil {
+			change.Root = append(change.Root, block.ID)
+		}
+		delete(before, block.ID)
+	}
+	for id := range before {
+		change.Removed = append(change.Removed, id)
+	}
+	sort.Strings(change.Removed)
+	return change
+}
+
+// approvedReplay is the gate's answer: a refusal, a question, or neither when
+// the replay may run. key names the previewed document when the engine keeps it.
+type approvedReplay struct {
+	refusal  json.RawMessage
+	ask      *askedQuestion
+	key      string
+	document json.RawMessage
+}
+
 // approveReplay runs the executor's approval gate in the bundle: the step's
 // outcome, previewed on a copy of the doc, is carried as the session's
 // one step, so undoing a lock asks as database.setLock does. It returns a
 // refusal result, a question, or neither when the replay may run.
-func (l *liveSession) approveReplay(ctx context.Context, call *callContext, name string, batch json.RawMessage, document *heldDocument, revision map[string]string) (json.RawMessage, *askedQuestion, error) {
+func (l *liveSession) approveReplay(ctx context.Context, call *callContext, name string, batch json.RawMessage, document *heldDocument, revision map[string]string) (approvedReplay, error) {
 	preview, err := l.undo.Preview(name == "history.undo")
 	if err != nil {
-		return nil, nil, err
+		return approvedReplay{}, err
 	}
 	exported, err := l.room.converter.Export(ctx, preview)
 	if err != nil {
-		return nil, nil, err
+		return approvedReplay{}, err
 	}
 	target, err := docendpoint.Serialize(exported)
 	if err != nil {
-		return nil, nil, err
-	}
-	// The revision counts the export's time, which an engine's own state may not share.
-	read, err := l.server.answerOf(ctx, "mcpRead", map[string]any{
-		"mcp": l.server.mcpFlags("live", l.write), "document": document.document, "actor": call.actor, "view": map[string]any{},
-	})
-	if err != nil {
-		return nil, nil, err
-	}
-	var view struct {
-		StructuredContent struct {
-			Revision string `json:"revision"`
-		} `json:"structuredContent"`
-	}
-	_ = json.Unmarshal(read, &view)
-	history := map[string]any{"past": []any{}, "future": []any{}, "revision": view.StructuredContent.Revision}
-	if name == "history.undo" {
-		history["past"] = []any{json.RawMessage(target)}
-	} else {
-		history["future"] = []any{json.RawMessage(target)}
+		return approvedReplay{}, err
 	}
 	input := l.sessionInput(call, document, revision)
-	// The call carries its own steps, so it sends the document with them.
-	input["document"], input["history"] = document.document, history
+	input["replay"] = replayBetween(document.document, target)
+	key := newDocumentKey()
+	input["nextDocumentKey"] = key
 	input["batch"] = batch
 	if call.approval != nil {
 		input["approval"] = call.approval
 	}
 	var out liveExecuteOutput
 	if _, err := l.server.bundle.call(ctx, "agentExecute", input, &out); err != nil {
-		return nil, nil, err
+		return approvedReplay{}, err
 	}
 	if out.Ask != nil {
-		return nil, out.Ask, nil
+		return approvedReplay{ask: out.Ask}, nil
 	}
 	var parsed liveResult
 	_ = json.Unmarshal(out.Result, &parsed)
 	if !parsed.OK {
-		return out.Result, nil, nil
+		return approvedReplay{refusal: out.Result}, nil
 	}
-	return nil, nil, nil
+	if !out.Kept {
+		return approvedReplay{}, nil
+	}
+	return approvedReplay{key: key, document: target}, nil
 }
 
 // historyBatch is history.undo or history.redo on a live handle: the
@@ -431,15 +460,15 @@ func (l *liveSession) historyBatch(ctx context.Context, call *callContext, batch
 	if err != nil {
 		return nil, err
 	}
-	refusal, ask, err := l.approveReplay(ctx, call, name, batch, document, revision)
+	approved, err := l.approveReplay(ctx, call, name, batch, document, revision)
 	if err != nil {
 		return nil, err
 	}
-	if ask != nil {
-		return &executed{ask: ask}, nil
+	if approved.ask != nil {
+		return &executed{ask: approved.ask}, nil
 	}
-	if refusal != nil {
-		return answer(refusal)
+	if approved.refusal != nil {
+		return answer(approved.refusal)
 	}
 	l.room.holdAppends = true
 	result, wrote, err := l.replay(ctx, name, gate.Result)
@@ -450,6 +479,9 @@ func (l *liveSession) historyBatch(ctx context.Context, call *callContext, batch
 			return nil, err
 		}
 		return answer(result)
+	}
+	if approved.key != "" && l.room.held != nil {
+		l.room.held.keptAs(approved.key, approved.document)
 	}
 	if name == "history.undo" {
 		l.marksFuture = append(l.marksFuture, popMark(&l.marksPast))

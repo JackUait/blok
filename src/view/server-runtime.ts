@@ -10,6 +10,7 @@ import { approvalKey } from '../shared/agent/approval';
 import { COMMANDS } from '../shared/agent/commands';
 import { createDocumentAgentSession, revisionOf } from '../shared/agent/document-session';
 import { carriedHistory } from '../shared/agent/carried-history';
+import { deepEqual } from '../shared/deep-equal';
 import { AgentFailure, failure } from '../shared/agent/errors';
 import { readOnlyPreview } from '../shared/agent/version-history';
 import type { AgentPorts } from '../shared/agent/types';
@@ -889,6 +890,56 @@ const documentStateOf = (input: Record<string, unknown>, size: number, wrong: st
   return state;
 };
 
+const isIds = (value: unknown): value is string[] => isArray(value) && value.every(id => typeof id === 'string');
+
+/**
+ * The document one live undo or redo leaves. The room holds the step, so its host sends only what the step changes:
+ * the blocks, the root's order and the page's own fields. `exact`: loading the whole document would give the same.
+ */
+const replayedDocument = (document: DocSnapshot, input: Record<string, unknown>, replay: Record<string, unknown>): { document: DocSnapshot; exact: boolean } => {
+  const { removed, root, page } = replay;
+  const changed: unknown = { ...(isRecord(page) && page), blocks: replay.changed };
+
+  if (!isStoredDocument(changed) || !isIds(removed) || !isIds(root)) {
+    throw new TypeError('agentExecute `replay` requires a `changed` array of blocks, and `removed` and `root` arrays of ids.');
+  }
+  const { richTextFieldsFor } = isRecord(input.mcp) ? mcpSetup(input.mcp) : serverSetup(input);
+  const sent = new Map(changed.blocks.map(block => [block.id, block]));
+  const loaded = DocSnapshot.fromOutput(loadStoredDocument(changed, richTextFieldsFor));
+  // Loaded without their neighbors, the blocks lose the links the host sent.
+  const linked = loaded.ids().flatMap((id) => {
+    const block = loaded.get(id);
+    const { parent = null, content = [] } = sent.get(id) ?? {};
+
+    return block === undefined ? [] : [{ ...block, parent, content: [...content] }];
+  });
+  const { document: target, fits } = document.rewritten(linked, removed, root, loaded);
+  const asSent = linked.length === changed.blocks.length && linked.every(({ id, type, data, tunes }) =>
+    deepEqual({ type, data, tunes }, { type: sent.get(id)?.type, data: sent.get(id)?.data, tunes: sent.get(id)?.tunes }));
+
+  return { document: target, exact: fits && asSent };
+};
+
+/** Keeps what the room's replay leaves under the key of the next call. False when the call names no keys. */
+const keepReplayed = (input: Record<string, unknown>, held: DocumentState, document: DocSnapshot): boolean => {
+  const { documentKey: madeFrom, nextDocumentKey: nextKey } = input;
+
+  if (typeof nextKey !== 'string' || typeof madeFrom !== 'string') {
+    return false;
+  }
+  keepDocument(nextKey, { ...held, document, hostHasText: false, madeFrom });
+
+  return true;
+};
+
+/** The state with that document as its one step to undo or redo, for the approval. */
+const withReplay = (state: DocumentState, target: DocSnapshot, batch: unknown): DocumentState => {
+  const [first]: unknown[] = isRecord(batch) && isArray(batch.commands) ? batch.commands : [];
+  const undo = isRecord(first) && first.name === 'history.undo';
+
+  return { ...state, lost: false, past: undo ? [target] : [], future: undo ? [] : [target] };
+};
+
 /** `{ ...session.history(), revision }` as JSON, from the texts the blocks keep. */
 const historyText = (session: ReturnType<typeof createDocumentAgentSession>): string => {
   const { past, future, lost } = session.snapshots();
@@ -1051,11 +1102,13 @@ const agentExecuteResult = async (inputJson: string): Promise<string> => {
   const restoring: { version?: string } = {};
   const pages = createsPages(input) ? createdPagesPort(input) : undefined;
   const uploads = isRecord(input.uploads) ? replayUploader(input.uploads) : undefined;
-  const state = documentStateOf(input, inputJson.length, 'agentExecute input requires a `document` with a valid `blocks` array.');
+  const held = documentStateOf(input, inputJson.length, 'agentExecute input requires a `document` with a valid `blocks` array.');
 
-  if (state === undefined) {
+  if (held === undefined) {
     return DOCUMENT_NOT_KEPT;
   }
+  const replay = isRecord(input.replay) ? replayedDocument(held.document, input, input.replay) : undefined;
+  const state = replay === undefined ? held : withReplay(held, replay.document, batch);
   const session = createServerAgentSession(input, state, actor, (version) => {
     restoring.version = version;
   }, pages?.port, uploads?.service, writesPages(input) ? pageWritesPort(input) : undefined);
@@ -1103,6 +1156,12 @@ const agentExecuteResult = async (inputJson: string): Promise<string> => {
         result, ...untouched, edits: [], ...('history' in input && { history: input.history }),
         ...(writes !== undefined && { writes, save: false }),
       });
+    }
+    // The room replays the step itself, and then finds the document it leaves under the next key.
+    if (replay !== undefined) {
+      const kept = result.ok && replay.exact && keepReplayed(input, held, replay.document);
+
+      return JSON.stringify({ result, unchanged: true, edits: [], writes, ...(kept && { kept }) });
     }
     // As src/mcp/stored-session.ts: a failed, reading or unchanged batch saves nothing.
     const save = writes === true && result.ok && session.contentRevision() !== before;

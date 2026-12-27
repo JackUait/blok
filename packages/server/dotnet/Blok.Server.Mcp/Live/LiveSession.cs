@@ -207,8 +207,15 @@ internal sealed class LiveSession : IHandleSession
       var gate = replay is null ? null : steps.GateFor(replay == "history.undo");
       var comments = CommentsOnly(batch);
 
+      JsonNode? replayed = null;
+
       input["history"] = gate?.History ?? new JsonObject();
-      if (gate is not null)
+      if (gate is { Document: null })
+      {
+        replayed = await steps.PreviewAsync(replay == "history.undo", Converter, cancellationToken);
+        input["replay"] = StepChange.Between(before.Node, replayed);
+      }
+      else if (gate is not null)
       {
         input["document"] = gate.Document;
         // The bundle keeps carried marks only for the document they were made on.
@@ -281,7 +288,7 @@ internal sealed class LiveSession : IHandleSession
       }
       if (replay is not null)
       {
-        var refused = steps.Replay(replay == "history.undo", new JsonObject { ["document"] = ran["document"]?.DeepClone(), ["history"] = ran["history"]?.DeepClone() });
+        var refused = steps.Replay(replay == "history.undo");
 
         if (refused is not null)
         {
@@ -292,6 +299,10 @@ internal sealed class LiveSession : IHandleSession
           }, cancellationToken), null);
         }
         result["revision"] = room.Revision;
+        if (replayed is not null && McpJson.Bool(ran["kept"]) == true)
+        {
+          await KeepWrittenAsync(nextKey, replayed);
+        }
       }
       else if (McpJson.String(ran["restore"]) is { } version)
       {
@@ -333,7 +344,7 @@ internal sealed class LiveSession : IHandleSession
           {
             room.WriteLocal(AgentOrigin, _ => YDocConverter.ApplyOps(room.Doc, ops, html));
           }
-        }, new JsonObject { ["document"] = after.DeepClone(), ["history"] = ran["history"]?.DeepClone() });
+        }, before.Node, after);
         }
         if (html is not null)
         {
@@ -532,7 +543,7 @@ internal sealed class LiveSession : IHandleSession
   }
 
   /// <summary>The engine holds what the batch made: the next call can name it when the room holds the same.</summary>
-  private async Task KeepWrittenAsync(string key, JsonObject written)
+  private async Task KeepWrittenAsync(string key, JsonNode written)
   {
     try
     {

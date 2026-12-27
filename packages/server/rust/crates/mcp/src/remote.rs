@@ -4,7 +4,7 @@
 //! headless-session.ts a headless agent uses, plus src/mcp/live/live-session.ts.
 //! The bundle plans each batch; the task exports, applies and sends.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -14,6 +14,7 @@ use blok_collab_wire::{Message, decode, encode};
 use blok_jsjson::{Node, Options as JsonOptions, parse_node};
 use blok_yjs::{Direction, Doc, Options as DocOptions};
 use ring::rand::{SecureRandom, SystemRandom};
+use serde_json::value::RawValue;
 use serde_json::{Map, Value, json};
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::{Instant, sleep_until};
@@ -336,7 +337,8 @@ struct Batch {
 }
 
 enum Approved {
-    Yes,
+    /// The key an engine keeps the approved document under, if it does.
+    Yes(Option<String>),
     Ask(Value),
     /// The result to answer with; nothing runs.
     Refused(String),
@@ -1889,9 +1891,10 @@ impl Room {
             replayed = Some((if after != before { after } else { None }, update));
         }
         let target = self.export_doc(&fork).await?;
+        let held = self.held().await?;
         // Node asks before it checks for a conflict.
-        match self.approve_replay(input, &target, direction).await? {
-            Approved::Yes => {}
+        let kept_as = match self.approve_replay(input, &held, &target).await? {
+            Approved::Yes(key) => key,
             Approved::Ask(question) => {
                 self.put_back(undo, step);
                 return Ok(Executed::Ask(question));
@@ -1903,9 +1906,9 @@ impl Room {
                     delivery: Delivery::None,
                 });
             }
-        }
+        };
         let mut step = step;
-        let blocks = blocks_of(&self.export().await?);
+        let blocks = blocks_of(held.document());
         let top = self.doc.stack_top(direction);
         if shape(&step, &blocks) != step.shape || (step.serial.is_some() && top != step.serial) {
             let word = if undo { "undone" } else { "redone" };
@@ -1922,7 +1925,6 @@ impl Room {
             step.serial = serial;
             watch(&fork, &self.local, &self.count);
             self.doc = fork;
-            self.held = None;
             if let Some(update) = update {
                 self.local
                     .lock()
@@ -1930,6 +1932,11 @@ impl Room {
                     .push(update);
                 self.count.fetch_add(1, Ordering::SeqCst);
             }
+            // The doc is the fork now, and `target` is its export.
+            self.held = Some((
+                self.count.load(Ordering::SeqCst),
+                Arc::new(HeldDocument::of_replay(kept_as, &target)),
+            ));
         }
         step.shape = shape(&step, &blocks_of(&target));
         if undo {
@@ -1999,52 +2006,21 @@ impl Room {
     async fn approve_replay(
         &self,
         input: &ExecuteInput,
+        held: &HeldDocument,
         target: &str,
-        direction: Direction,
     ) -> Result<Approved, Fault> {
-        let target: Value =
-            serde_json::from_str(target).map_err(|e| Fault::Internal(e.to_string()))?;
-        let document = self.export().await?;
-        let mut mcp = self.shared.flags.clone();
-        mcp["mode"] = json!("live");
-        mcp["write"] = json!(!self.read_only);
-        // The carried history is kept only at the document's own revision.
-        let read = self
-            .shared
-            .bundle
-            .call_raw(
-                "mcpRead",
-                &Obj::new()
-                    .val("mcp", &mcp)
-                    .raw("document", &document)
-                    .val("actor", &input.actor)
-                    .val("view", &json!({}))
-                    .finish(),
-            )
-            .await?;
-        let view: Value = serde_json::from_str(read.text("answer").unwrap_or("null"))
-            .map_err(|e| Fault::Internal(e.to_string()))?;
-        let revision = view
-            .pointer("/structuredContent/revision")
-            .cloned()
-            .unwrap_or(Value::Null);
-        let history = if direction == Direction::Undo {
-            json!({ "past": [target], "future": [], "revision": revision })
-        } else {
-            json!({ "past": [], "future": [target], "revision": revision })
-        };
-        let out = self
-            .shared
-            .bundle
-            .call_raw(
+        let next_key = held_document::new_key();
+        let replay =
+            step_change(held.document(), target).map_err(|e| Fault::Internal(e.to_string()))?;
+        let out = held
+            .call(
+                &self.shared.bundle,
                 "agentExecute",
-                &self
-                    .session_input(!self.read_only, &input.actor)
-                    .raw("document", &document)
-                    .val("history", &history)
+                self.session_input(!self.read_only, &input.actor)
+                    .str("nextDocumentKey", &next_key)
+                    .raw("replay", &replay)
                     .val("batch", &input.batch)
-                    .val("approval", &input.approval)
-                    .finish(),
+                    .val("approval", &input.approval),
             )
             .await?;
         if let Some(ask) = out.value("ask") {
@@ -2055,7 +2031,7 @@ impl Room {
                 out.text("result").unwrap_or("{}").to_owned(),
             ));
         }
-        Ok(Approved::Yes)
+        Ok(Approved::Yes(out.has("kept").then_some(next_key)))
     }
 
     /// Reads the room until the doc counts an update past `before`, or
@@ -2515,6 +2491,61 @@ fn uuid(bytes: &[u8; 16]) -> String {
     )
 }
 
+#[derive(serde::Deserialize)]
+struct BlockLinks {
+    #[serde(default)]
+    id: String,
+    #[serde(default)]
+    parent: Option<String>,
+}
+
+/// The bundle's replay input (replayedDocument in src/view/server-runtime.ts):
+/// the blocks a step writes, those it takes out, the root's order after it and
+/// the page's own fields.
+#[derive(serde::Serialize)]
+struct StepChange<'a> {
+    changed: Vec<&'a RawValue>,
+    removed: Vec<String>,
+    root: Vec<String>,
+    page: BTreeMap<String, &'a RawValue>,
+}
+
+/// A document's blocks and its other members, each as its text.
+fn raw_members(
+    document: &str,
+) -> serde_json::Result<(Vec<&RawValue>, BTreeMap<String, &RawValue>)> {
+    let mut page: BTreeMap<String, &RawValue> = serde_json::from_str(document)?;
+    let blocks = page
+        .remove("blocks")
+        .map_or(Ok(Vec::new()), |blocks| serde_json::from_str(blocks.get()))?;
+    Ok((blocks, page))
+}
+
+fn step_change(now: &str, after: &str) -> serde_json::Result<String> {
+    let mut before = BTreeMap::new();
+    for raw in raw_members(now)?.0 {
+        let block: BlockLinks = serde_json::from_str(raw.get())?;
+        before.insert(block.id, raw.get());
+    }
+    let (blocks, page) = raw_members(after)?;
+    let (mut changed, mut root) = (Vec::new(), Vec::new());
+    for raw in blocks {
+        let block: BlockLinks = serde_json::from_str(raw.get())?;
+        if before.remove(&block.id) != Some(raw.get()) {
+            changed.push(raw);
+        }
+        if block.parent.is_none() {
+            root.push(block.id);
+        }
+    }
+    serde_json::to_string(&StepChange {
+        changed,
+        removed: before.into_keys().collect(),
+        root,
+        page,
+    })
+}
+
 fn blocks_of(document: &str) -> Vec<Value> {
     serde_json::from_str::<Value>(document)
         .ok()
@@ -2682,6 +2713,16 @@ mod tests {
         })
         .unwrap();
         assert!(!page_doc_is_empty(&doc, &fields).unwrap());
+    }
+
+    #[test]
+    fn a_step_change_holds_only_what_the_step_changes() {
+        let now = r#"{"time":1,"title":"Now","blocks":[{"id":"a","data":{"n":1}},{"id":"b","content":["c"]},{"id":"c","parent":"b"},{"id":"d"}]}"#;
+        let after = r#"{"time":1,"title":"Before","blocks":[{"id":"d"},{"id":"a","data":{"n":2}},{"id":"b"}]}"#;
+        assert_eq!(
+            step_change(now, after).unwrap(),
+            r#"{"changed":[{"id":"a","data":{"n":2}},{"id":"b"}],"removed":["c"],"root":["d","a","b"],"page":{"time":1,"title":"Before"}}"#
+        );
     }
 
     #[test]

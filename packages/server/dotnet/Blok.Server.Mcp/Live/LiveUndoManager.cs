@@ -101,6 +101,40 @@ internal sealed class LiveUndoManager
     }
   }
 
+  /// <summary>The doc as the next undo or redo would leave it, on a copy.</summary>
+  internal YDoc Preview(bool undo)
+  {
+    var copied = new YDoc { Gc = false };
+
+    copied.ApplyUpdate(doc.EncodeStateAsUpdate());
+    // The replay writes under the real client, so its links name the same clocks.
+    copied.AdoptClientId(doc.ClientId);
+    CarryRedone(doc.Store, copied.Store);
+    var manager = new LiveUndoManager(
+        copied, [.. scope.Select(type => copied.Get(type.RootName!))], tracks, (_, body) => copied.Transact(body));
+
+    manager.UndoStack.AddRange(UndoStack);
+    manager.RedoStack.AddRange(RedoStack);
+    manager.PopStackItem(undo ? manager.UndoStack : manager.RedoStack);
+
+    return copied;
+  }
+
+  /// <summary>An update carries no redone links, and a replay follows them.</summary>
+  private static void CarryRedone(StructStore from, StructStore to)
+  {
+    foreach (var item in from.Clients.Values.SelectMany(structs => structs).OfType<YItem>().Where(item => item.Redone is not null))
+    {
+      var target = to.GetItemCleanStart(null, item.Id);
+
+      if (target.Length > item.Length)
+      {
+        to.GetItemCleanStart(null, new YId(item.Id.Client, item.Id.Clock + (ulong)item.Length));
+      }
+      target.Redone = item.Redone;
+    }
+  }
+
   private StackItem? PopStackItem(List<StackItem> stack)
   {
     transact(this, transaction =>

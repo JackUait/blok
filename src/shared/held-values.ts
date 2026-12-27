@@ -34,3 +34,16 @@ export const notePassed = (value: Recorded, check: unknown): void => {
     passed.shift();
   }
 };
+
+/** The places of the items `check` is not known to find nothing in. One loop with no calls: a table has thousands of cells. */
+export const placesToCheck = (items: readonly unknown[], check: unknown): number[] => {
+  const places: number[] = [];
+
+  for (const [place, item] of items.entries()) {
+    if ((item as Recorded | null | undefined)?.[PASSED]?.includes(check) !== true) {
+      places.push(place);
+    }
+  }
+
+  return places;
+};

@@ -1,6 +1,6 @@
 import type { CellContent, CellPlacement, LegacyCellContent, TableData, TableTextSize } from './types';
 import { isCellWithBlocks } from './types';
-import { isKnownUnmerged, isSettledGrid } from './settled-grid';
+import { hasMerge, isKnownUnmerged, isSettledGrid } from './settled-grid';
 import { alignRowsToColumns, ensureTableIdsWith, repairMintFor } from './table-ids';
 import { isSafeCssColor } from '../css-color';
 import { mintId } from '../mint-id';
@@ -123,10 +123,10 @@ export class TableModel {
     return copy;
   }
 
-  /** Every cell that is in a merge, and some that are not. */
+  /** Every cell of the rows with a merge. */
   private visitMergeCells(visit: (cell: CellContent, row: number, col: number) => void): void {
     this.contentGrid.forEach((row, r) => {
-      if (!isKnownUnmerged(row)) {
+      if (!isKnownUnmerged(row) && hasMerge(row)) {
         // Read each cell as it is now: a visit may have made the row this model's own.
         row.forEach((_cell, c) => visit(this.contentGrid[r][c], r, c));
       }
@@ -156,7 +156,13 @@ export class TableModel {
   private readBlockCells(): Map<string, { row: number; col: number }> {
     const cells = new Map<string, { row: number; col: number }>();
 
-    this.contentGrid.forEach((row, r) => row.forEach((cell, c) => cell.blocks.forEach(id => cells.set(id, { row: r, col: c }))));
+    this.contentGrid.forEach((cellsOfRow, row) => {
+      for (const [col, { blocks }] of cellsOfRow.entries()) {
+        for (const id of blocks) {
+          cells.set(id, { row, col });
+        }
+      }
+    });
 
     return cells;
   }
@@ -237,7 +243,18 @@ export class TableModel {
       return this.contentGrid.map(row => row.map(cellCopy));
     }
 
-    return this.contentGrid.map(row => (own.rows.has(row) ? row.map(cell => (own.cells.has(cell) ? cellCopy(cell) : cell)) : row));
+    return this.contentGrid.map((row) => {
+      if (!own.rows.has(row)) {
+        return row;
+      }
+      const cells: CellContent[] = [];
+
+      for (const cell of row) {
+        cells.push(own.cells.has(cell) ? cellCopy(cell) : cell);
+      }
+
+      return cells;
+    });
   }
 
   /** Whether the data needed no repair, so every cell still is as it was given or was written to since. */
@@ -925,14 +942,12 @@ export class TableModel {
   private collectRowSpans(): Array<[number, number]> {
     const spans: Array<[number, number]> = [];
 
-    this.contentGrid.forEach((row, r) => {
-      row.forEach(cell => {
-        const rowspan = cell.rowspan ?? 1;
+    this.visitMergeCells((cell, r) => {
+      const rowspan = cell.rowspan ?? 1;
 
-        if (rowspan > 1) {
-          spans.push([r, r + rowspan]);
-        }
-      });
+      if (rowspan > 1) {
+        spans.push([r, r + rowspan]);
+      }
     });
 
     return spans;
@@ -942,14 +957,12 @@ export class TableModel {
   private collectColSpans(): Array<[number, number]> {
     const spans: Array<[number, number]> = [];
 
-    this.contentGrid.forEach(row => {
-      row.forEach((cell, c) => {
-        const colspan = cell.colspan ?? 1;
+    this.visitMergeCells((cell, _r, c) => {
+      const colspan = cell.colspan ?? 1;
 
-        if (colspan > 1) {
-          spans.push([c, c + colspan]);
-        }
-      });
+      if (colspan > 1) {
+        spans.push([c, c + colspan]);
+      }
     });
 
     return spans;

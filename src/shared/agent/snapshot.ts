@@ -103,7 +103,13 @@ const heldColumns = (row: HeldRow): ReadonlyMap<unknown, number> => {
   if (known !== undefined) {
     return known;
   }
-  const columns = new Map(row.flatMap((cell, col) => blocksIn(cell).map((id): [unknown, number] => [id, col])).reverse());
+  const columns = new Map<unknown, number>();
+
+  for (const [col, cell] of row.entries()) {
+    for (const id of isRecord(cell) && isArray(cell.blocks) ? cell.blocks : []) {
+      columns.set(id, columns.get(id) ?? col);
+    }
+  }
 
   Object.defineProperty(row, COLUMNS, { value: columns });
 
@@ -159,12 +165,13 @@ const forgetTexts = (block: TextedBlock): void => {
   }
 };
 
-const outputOf = (block: SnapBlock, copy: (value: Record<string, unknown>) => Record<string, unknown>): OutputBlockData => ({
-  ...copy(block.rest),
+/** With no `copy` the block's own values are in there: only for writing text from it. */
+const outputOf = (block: SnapBlock, copy?: (value: Record<string, unknown>) => Record<string, unknown>): OutputBlockData => ({
+  ...(copy === undefined ? block.rest : copy(block.rest)),
   id: block.id,
   type: block.type,
-  data: copy(block.data),
-  ...(block.tunes !== undefined && { tunes: copy(block.tunes) }),
+  data: copy === undefined ? block.data : copy(block.data),
+  ...(block.tunes !== undefined && { tunes: copy === undefined ? block.tunes : copy(block.tunes) }),
   ...(block.parent !== null && { parent: block.parent }),
   ...(block.content.length > 0 && { content: [...block.content] }),
 });
@@ -172,15 +179,10 @@ const outputOf = (block: SnapBlock, copy: (value: Record<string, unknown>) => Re
 // An empty run writes nothing between two commas.
 const isWritten = (text: string): boolean => text !== '';
 
-// Only for writing text from it: the block's own values are in there.
-const asIs = (value: Record<string, unknown>): Record<string, unknown> => value;
-
-const outputAsIs = (block: SnapBlock): OutputBlockData => outputOf(block, asIs);
-
 const outputTextOf = (block: SnapBlock): string => {
   const texts = textsOf(block);
 
-  texts.output ??= JSON.stringify(outputAsIs(block));
+  texts.output ??= JSON.stringify(outputOf(block));
 
   return texts.output;
 };
@@ -198,7 +200,17 @@ const isMostlyNew = (blocks: readonly TextedBlock[]): boolean => {
   return texted.length * 2 < blocks.length;
 };
 
-const newRunText = (blocks: readonly SnapBlock[]): string => JSON.stringify(blocks.map(outputAsIs)).slice(1, -1);
+const outputsOf = (blocks: readonly SnapBlock[]): OutputBlockData[] => {
+  const outputs: OutputBlockData[] = [];
+
+  for (const block of blocks) {
+    outputs.push(outputOf(block));
+  }
+
+  return outputs;
+};
+
+const newRunText = (blocks: readonly SnapBlock[]): string => JSON.stringify(outputsOf(blocks)).slice(1, -1);
 
 const typesIn = (blocks: readonly SnapBlock[]): string[] => {
   const types = new Set<string>();
@@ -373,13 +385,13 @@ export class DocSnapshot {
         kept.output ??= newRunText(run);
         const text = kept.output;
 
-        return canonicalText(() => run.map(outputAsIs), () => `[${text}]`).slice(1, -1);
+        return canonicalText(() => outputsOf(run), () => `[${text}]`).slice(1, -1);
       }
 
       return run.map((block) => {
         const texts = textsOf(block);
 
-        texts.canonical ??= canonicalText(() => outputAsIs(block), () => outputTextOf(block));
+        texts.canonical ??= canonicalText(() => outputOf(block), () => outputTextOf(block));
 
         return texts.canonical;
       }).join(',');
@@ -400,13 +412,13 @@ export class DocSnapshot {
         const text = kept.output;
 
         // Without the list around the run.
-        return (hostNesting(() => `[${text}]`) ?? depthOf(run.map(outputAsIs))) - 1;
+        return (hostNesting(() => `[${text}]`) ?? depthOf(outputsOf(run))) - 1;
       }
 
       return run.reduce((deepest, block) => {
         const texts = textsOf(block);
 
-        texts.depth ??= hostNesting(() => outputTextOf(block)) ?? depthOf(outputAsIs(block));
+        texts.depth ??= hostNesting(() => outputTextOf(block)) ?? depthOf(outputOf(block));
 
         return Math.max(deepest, texts.depth);
       }, 0);

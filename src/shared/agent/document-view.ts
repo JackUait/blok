@@ -8,6 +8,7 @@ import { failure } from './errors';
 import { inAnonymousAnswer } from './json-applier';
 
 import type { DocumentView, ViewArgs, ViewBlock, ViewComment, ViewComments } from '../../../types/agent';
+import type { Place } from './block-order';
 import type { DocSnapshot, SnapBlock } from './snapshot';
 import type { PlannerContext } from './types';
 
@@ -381,7 +382,13 @@ export const viewRows = (
   ctx: ViewContext,
   limit: number
 ): { rows: ViewBlock[]; more: number } => {
-  const order = contentOrder(snap, null, ctx).filter(item => ids.has(item.id));
+  const order: Place[] = [];
+
+  for (const place of contentOrder(snap, null, ctx)) {
+    if (ids.has(place.id)) {
+      order.push(place);
+    }
+  }
   const computedFor = computedReader(snap);
   const budget = new CommentBudget();
   const rows = order.slice(0, limit).flatMap(({ id, depth }) => {

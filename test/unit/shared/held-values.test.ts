@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { copyUnheld, copyValue, DocSnapshot } from '../../../src/shared/agent/snapshot';
-import { hasPassed, hold, isHeld, notePassed } from '../../../src/shared/held-values';
+import { hasPassed, hold, isHeld, notePassed, placesToCheck } from '../../../src/shared/held-values';
 import { validateAgainstFixed } from '../../../src/shared/schema/validate';
 import { isSettledGrid } from '../../../src/shared/table/settled-grid';
 import { createHeadlessPorts } from '../../../src/view/agent-runtime';
@@ -46,6 +46,17 @@ describe('held values', () => {
 
     expect(isHeld(row)).toBe(false);
     expect(hasPassed(row, check)).toBe(false);
+  });
+
+  it('names the places of the items a check is not known for', () => {
+    const check = {};
+    const [checked, unchecked] = [{ id: 'a' }, { id: 'b' }];
+
+    [checked, unchecked].forEach(cell => hold(cell));
+    notePassed(checked, check);
+
+    expect(placesToCheck([checked, unchecked, null, undefined, 'text', 1, { id: 'c' }, checked], check)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(placesToCheck([checked], {})).toEqual([0]);
   });
 
   it('forgets the oldest check once it knows many', () => {

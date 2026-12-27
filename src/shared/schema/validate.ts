@@ -1,4 +1,4 @@
-import { hasPassed, notePassed } from '../held-values';
+import { notePassed, placesToCheck } from '../held-values';
 
 export const SCHEMA_PROFILE_KEYWORDS: readonly string[] = [
   'type', 'enum', 'const', 'properties', 'required', 'additionalProperties', 'patternProperties',
@@ -467,17 +467,14 @@ const fitsArray = (schema: Schema): (value: unknown[]) => boolean => {
     if ((typeof minItems === 'number' && value.length < minItems) || (typeof maxItems === 'number' && value.length > maxItems)) {
       return false;
     }
-    for (const entry of value) {
-      const known = typeof entry === 'object' && entry !== null ? entry : undefined;
+    for (const place of placesToCheck(value, item)) {
+      const entry = value[place];
 
-      if (known !== undefined && hasPassed(known, item)) {
-        continue;
-      }
       if (!item(entry)) {
         return false;
       }
-      if (known !== undefined) {
-        notePassed(known, item);
+      if (typeof entry === 'object' && entry !== null) {
+        notePassed(entry, item);
       }
     }
 

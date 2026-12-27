@@ -8,7 +8,7 @@ import { COMMANDS } from '../shared/agent/commands';
 import { buildBuiltInSnapshot } from '../shared/built-in-snapshot';
 import { runtimesWithCustomTools, snapshotWithCustomTools } from '../shared/custom-tools-file';
 import type { AgentPorts } from '../shared/agent/types';
-import { hasPassed, hold, notePassed } from '../shared/held-values';
+import { hasPassed, hold, notePassed, placesToCheck } from '../shared/held-values';
 import { mintId } from '../shared/mint-id';
 import { protectPageReferenceAnchor } from '../shared/page-reference';
 import { outputBlocksToHtml, outputBlocksToSegments } from '../shared/rich-text/block-data';
@@ -95,11 +95,14 @@ const cleanRows = (list: readonly unknown[], check: unknown, clean: (row: unknow
 
     return cleaned;
   };
-  const cleanCells = (row: readonly unknown[]): unknown[] => {
-    const cells = row.map(cell => known(cell) ? cell : cleanCell(cell));
+  const cleanCells = (row: readonly unknown[], places: readonly number[]): unknown[] => {
+    const cells = [...row];
 
+    for (const place of places) {
+      cells[place] = cleanCell(row[place]);
+    }
     hold(cells);
-    if (cells.every(known)) {
+    if (places.every(place => known(cells[place]))) {
       notePassed(cells, check);
     }
 
@@ -123,7 +126,9 @@ const cleanRows = (list: readonly unknown[], check: unknown, clean: (row: unknow
       return row;
     }
 
-    return isArray(row) && row.some(known) ? cleanCells(row) : cleanRow(row);
+    const places = isArray(row) ? placesToCheck(row, check) : [];
+
+    return isArray(row) && places.length < row.length ? cleanCells(row, places) : cleanRow(row);
   });
 
   hold(cleanedList);

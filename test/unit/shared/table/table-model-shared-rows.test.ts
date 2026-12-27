@@ -193,6 +193,20 @@ describe('a table model that shares its rows', () => {
     expect(cells.filter(cell => data.content.flat().includes(cell))).toHaveLength(ROWS * COLS - 1);
   });
 
+  it('does not visit the cells of a table without merges, one by one', () => {
+    const model = new TableModel(table(), { mintId: minter(), shareRows: true });
+    const visits = vi.spyOn(Array.prototype, 'forEach');
+
+    model.moveRow(1, 5);
+    model.moveColumn(0, 2);
+    model.addColumn(1);
+    const visited = visits.mock.calls.length;
+
+    visits.mockRestore();
+    // A walk over the rows is one call, and one more for each row whose cells it visits.
+    expect(visited).toBeLessThan(ROWS * 2);
+  });
+
   const putCell = (data: TableData, row: number, col: number, cell: CellContent): void => {
     data.content[row].splice(col, 1, cell);
   };

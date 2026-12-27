@@ -98,7 +98,6 @@ describe('a table command after the first one', () => {
     const command = { name: 'table.moveColumn', args: { id: 'T', from: 1, to: 4 } };
     const [small, large] = [await looksOfLast(20, [command, command, command]), await looksOfLast(120, [command, command, command])];
 
-    // It makes every row again, of the same cells.
-    expect((large - small) / (100 * COLS)).toBeLessThan(3);
+    expect((large - small) / (100 * COLS)).toBeLessThan(1);
   });
 });

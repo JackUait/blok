@@ -1,5 +1,5 @@
 import { isSafeCssColor } from '../css-color';
-import { hasPassed, isHeld, notePassed } from '../held-values';
+import { hasPassed, isHeld, notePassed, placesToCheck } from '../held-values';
 
 import type { CellContent } from './types';
 
@@ -65,35 +65,42 @@ const isWholeCell = (cell: unknown): cell is CellContent => {
     (!('mergedInto' in cell) || isCovered(cell));
 };
 
-const isSettledCell = (cell: unknown): cell is CellContent => {
-  if (!isRecord(cell)) {
-    return false;
-  }
-  if (hasPassed(cell, isWholeCell)) {
-    return true;
-  }
-  const whole = isWholeCell(cell);
+const areWholeCells = (row: readonly unknown[]): row is readonly CellContent[] => {
+  for (const place of placesToCheck(row, isWholeCell)) {
+    const cell = row[place];
 
-  if (whole) {
+    if (!isWholeCell(cell)) {
+      return false;
+    }
     notePassed(cell, isWholeCell);
   }
 
-  return whole;
+  return true;
 };
 
-const isMerged = (cell: CellContent): boolean =>
-  cell.colspan !== undefined || cell.rowspan !== undefined || cell.mergedInto !== undefined;
+/** Whether a cell of the row is in a merge. */
+export const hasMerge = (row: readonly CellContent[]): boolean => {
+  for (const cell of row) {
+    if (cell.colspan !== undefined || cell.rowspan !== undefined || cell.mergedInto !== undefined) {
+      return true;
+    }
+  }
+
+  return false;
+};
 
 const readRow = (row: readonly unknown[]): SettledRow | null => {
+  if (!areWholeCells(row)) {
+    return null;
+  }
   const ids: string[] = [];
-  const read: SettledRow = { rowId: '', columns: '', blocks: [], merged: false };
+  const read: SettledRow = { rowId: '', columns: '', blocks: [], merged: hasMerge(row) };
 
   for (const cell of row) {
-    if (!isSettledCell(cell) || cell.id === undefined || cell.rowId === undefined || (ids.length > 0 && cell.rowId !== read.rowId)) {
+    if (cell.id === undefined || cell.rowId === undefined || (ids.length > 0 && cell.rowId !== read.rowId)) {
       return null;
     }
     read.rowId = cell.rowId;
-    read.merged ||= isMerged(cell);
     ids.push(cell.id);
     read.blocks.push(...cell.blocks);
   }

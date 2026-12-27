@@ -320,6 +320,8 @@ export const surfaces: Surface[] = [
     open: async (page) => {
       await mount(page, database([view({ type: 'form', name: 'Form' })]), {}, FORMS);
       await page.getByRole('button', { name: 'Share form' }).click();
+      // A press on the panel while it opens makes Playwright scroll the page, and the panel moves away under the press.
+      await panelCard(page, 'database-form-share-who');
       await page.getByTestId('database-form-share-who').click();
       await page.locator('[data-blok-database-form-share-badge]').first().waitFor();
 

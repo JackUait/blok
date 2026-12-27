@@ -222,6 +222,7 @@ export {
   DateReminderOffset,
   RowReactions,
   DatabaseSourceRef,
+  DatabaseLinkedRows,
   DatabaseLinkedSources,
   DatabaseLinkedSourceHit,
   DatabaseLinkedSourceSnapshot,

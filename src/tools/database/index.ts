@@ -9433,7 +9433,7 @@ export class DatabaseTool implements BlockTool {
       duplicateRow: (rowId) => {
         const row = this.model.getRow(rowId);
 
-        if (row !== undefined) this.addRemoteRow(null, rowId, this.storedValues(structuredClone(row.properties)));
+        if (row !== undefined) this.addRemoteRow(null, rowId, this.remoteValues(structuredClone(row.properties)));
       },
       openPropertyMenu: (propertyId, anchor) => table().openHeaderMenu(propertyId, anchor),
       updateView: (changes) => this.updateActiveView(changes),
@@ -9445,11 +9445,17 @@ export class DatabaseTool implements BlockTool {
     };
   }
 
+  /** The host of the source gives a row its number, times and people, and refuses a write to one. */
+  private remoteValues(values: Record<string, PropertyValue>): Record<string, PropertyValue> {
+    return Object.fromEntries(Object.entries(this.storedValues(values)).filter(([propertyId]) =>
+      !['uniqueId', 'createdTime', 'lastEditedTime', 'createdBy', 'lastEditedBy'].includes(this.model.getProperty(propertyId)?.type ?? '')));
+  }
+
   private writeRemoteCells(changes: CellChange[]): void {
     const rows = new Map<string, Record<string, PropertyValue>>();
 
     for (const { rowId, propertyId, value } of changes) {
-      const known = this.storedValues({ [propertyId]: this.knownOptionsOnly(propertyId, value) });
+      const known = this.remoteValues({ [propertyId]: this.knownOptionsOnly(propertyId, value) });
       const row = this.model.getRow(rowId);
 
       if (row === undefined || !Object.hasOwn(known, propertyId)) continue;
@@ -9464,7 +9470,7 @@ export class DatabaseTool implements BlockTool {
     const last = { position: this.model.lastRowKey() };
 
     this.linkedRows.create(values.map((given) => {
-      const row = this.model.createRowData({ ...this.newRowProperties(titleId, undefined, NO_VALUE_GROUP_KEY), ...given });
+      const row = this.model.createRowData({ ...this.newRowProperties(titleId, undefined, NO_VALUE_GROUP_KEY), ...this.remoteValues(given) });
 
       last.position = DatabaseModel.positionBetween(last.position, null);
 

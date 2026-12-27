@@ -1024,6 +1024,26 @@ describe('DatabaseTool — linked view of a database in another document (config
       expect(rows.delete).toHaveBeenCalledWith({ ...ref, rowIds: ['far'] });
     });
 
+    // The host works these out, and refuses a write to one.
+    it('a duplicate leaves out its number, its times and its people', async () => {
+      const rows = lever();
+      const snapshot = far();
+      const own = ['uniqueId', 'createdTime', 'lastEditedTime', 'createdBy', 'lastEditedBy', 'formula'] as const;
+
+      snapshot.schema.push(...own.map((type, at) => ({ id: type, name: type, type, position: `b${at}` })));
+      Object.assign(snapshot.rows[0].properties, Object.fromEntries(own.map((type) => [type, 1])));
+      const { tool } = await open(rows, { resolve: async () => ({ ...snapshot, writable: true }) });
+
+      handlers(tool).duplicateRow('far');
+      await flush();
+
+      expect(rows.create).toHaveBeenCalledTimes(1);
+      const sent = vi.mocked(rows.create).mock.calls[0][0].rows[0].properties;
+
+      expect(sent).toMatchObject({ title: 'Far away' });
+      expect(Object.keys(sent).filter((id) => own.some((type) => type === id))).toEqual([]);
+    });
+
     it('a folded group is kept in this block\'s view', async () => {
       const { tool } = await open(lever());
 

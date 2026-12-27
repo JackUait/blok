@@ -378,7 +378,7 @@ public sealed class BlokServerRegistrationTests
     {
       var options = provider.GetRequiredService<CollabRoomManager>().Options;
       Assert.Equal(4L << 20, options.AnnouncedMaxMessageBytes);
-      Assert.Equal(LocalCollabOperationStore.DefaultMaxUpdateBytes, options.MaxUpdateBytes);
+      Assert.Equal(4L << 20, options.MaxUpdateBytes);
     }
 
     var replaced = new ServiceCollection();
@@ -386,6 +386,24 @@ public sealed class BlokServerRegistrationTests
 
     using var replacedProvider = replaced.BuildServiceProvider();
     Assert.Null(replacedProvider.GetRequiredService<CollabRoomManager>().Options.MaxUpdateBytes);
+  }
+
+  [Theory]
+  [InlineData(64 << 10, 1L << 20)]
+  [InlineData(1 << 20, 1L << 20)]
+  [InlineData(4 << 20, 4L << 20)]
+  [InlineData(64 << 20, 32L << 20)]
+  public void TheBuiltInJournalKeepsWhatASocketMaySend(int maxMessageBytes, long expected)
+  {
+    var services = new ServiceCollection();
+    services.AddBlokServer(options =>
+    {
+      Journal(options);
+      options.CollabMaxMessageBytes = maxMessageBytes;
+    });
+
+    using var provider = services.BuildServiceProvider();
+    Assert.Equal(expected, provider.GetRequiredService<CollabRoomManager>().Options.MaxUpdateBytes);
   }
 
   [Fact]

@@ -114,8 +114,10 @@ func (s *Server) buildRoomManager() (*room.Manager, error) {
 		// Only the built-in journal states its append limit.
 		operations = o.CollabOperationStore
 	} else if s.hasJournal() {
-		// The built-in journal on its default limit, as C# constructs it.
-		local, err := journal.NewStore(o.CollabDirectory, journal.StoreOptions{Log: s.collabLog})
+		local, err := journal.NewStore(o.CollabDirectory, journal.StoreOptions{
+			MaxUpdateBytes: journalUpdateLimit(o.CollabMaxMessageBytes),
+			Log:            s.collabLog,
+		})
 		if err != nil {
 			return nil, err
 		}
@@ -132,6 +134,13 @@ func (s *Server) buildRoomManager() (*room.Manager, error) {
 		Activity:   o.CollabActivityObserver,
 		Notes:      o.CollabRecordNotes,
 	}), nil
+}
+
+// journalUpdateLimit lets the built-in journal keep whatever a socket may
+// send, up to what a record can hold. A lower message limit does not lower
+// it: an HTTP edit is not a socket message.
+func journalUpdateLimit(maxMessageBytes int) int64 {
+	return min(max(int64(maxMessageBytes), journal.DefaultMaxUpdateBytes), journal.MaxUpdateLength)
 }
 
 func (o *settings) roomOptions(clock func() time.Time) room.Options {

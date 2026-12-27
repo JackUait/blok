@@ -222,6 +222,7 @@ export {
   DateReminderOffset,
   RowReactions,
   DatabaseSourceRef,
+  DatabaseLinkedRows,
   DatabaseLinkedSources,
   DatabaseLinkedSourceHit,
   DatabaseLinkedSourceSnapshot,
@@ -592,6 +593,9 @@ export function forgetOfflinePage(
   options: { discardPending: true }
 ): Promise<OfflineScopeForgetResult>;
 
+/** Written as a method: only then does TypeScript accept the browser's own `WebSocket`, whose handlers take an `Event`. */
+type CollabSocketHandler<E> = { handle(event: E): void }['handle'] | null;
+
 export interface DownloadOfflinePageInput {
   url: string;
   doc: string;
@@ -602,11 +606,11 @@ export interface DownloadOfflinePageInput {
     binaryType: string;
     readonly readyState: number;
     readonly protocol: string;
-    onopen: ((event: unknown) => void) | null;
-    onmessage: ((event: { data: unknown }) => void) | null;
-    onclose: ((event: { code: number; reason: string }) => void) | null;
-    onerror: ((event: unknown) => void) | null;
-    send(data: ArrayBufferLike | ArrayBufferView): void;
+    onopen: CollabSocketHandler<unknown>;
+    onmessage: CollabSocketHandler<{ data: unknown }>;
+    onclose: CollabSocketHandler<{ code: number; reason: string }>;
+    onerror: CollabSocketHandler<unknown>;
+    send(data: BufferSource): void;
     close(code?: number, reason?: string): void;
   };
 }

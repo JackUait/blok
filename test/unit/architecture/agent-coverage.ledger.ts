@@ -65,6 +65,7 @@ const UI_FILE_ROWS: Record<CapabilityId, Coverage> = {
   'ui-file:src/tools/audio/ui.ts': cmds(['block.update'], 'Inline edits of audio.title, audio.artist, audio.caption.'),
   'ui-file:src/tools/callout/emoji-picker/index.ts': cmds(['block.update'], 'Picks the callout icon: writes callout.emoji.'),
   'ui-file:src/tools/code/index.ts': cmds(['block.update'], 'Language and filename: code.language, code.filename.'),
+  'ui-file:src/tools/code/page-theme.ts': exempt('view-only', 'Watches whether the page is dark or light, so diagrams are drawn in its colors; the document does not change.'),
   'ui-file:src/tools/math/index.ts': cmds(['block.update'], 'The equation source: math.latex.'),
   'ui-file:src/tools/math/editor.ts': cmds(['block.update'], 'The LaTeX field edits math.latex.'),
   'ui-file:src/tools/column/index.ts': cmds(['column_list.removeColumn'], 'Removes a column; unwraps when one is left.'),

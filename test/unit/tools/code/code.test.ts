@@ -954,6 +954,38 @@ describe('CodeTool', () => {
       expect(renderMermaid).not.toHaveBeenCalled();
     });
 
+    it('draws a mermaid diagram again when the theme changes, until the block is removed', async () => {
+      const { renderMermaid } = await import('../../../../src/tools/code/mermaid-loader');
+      const { CodeTool } = await import('../../../../src/tools/code');
+      const code = 'graph TD; Theme-->Change;';
+      const drawn = (): number => vi.mocked(renderMermaid).mock.calls.filter(([source]) => source === code).length;
+      const tool = new CodeTool(createOptions({ code, language: 'mermaid' }));
+
+      tool.render();
+      vi.mocked(renderMermaid).mockClear();
+      document.documentElement.setAttribute('data-blok-theme', 'dark');
+      await vi.waitFor(() => expect(drawn()).toBe(1));
+
+      tool.removed();
+      document.documentElement.removeAttribute('data-blok-theme');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(drawn()).toBe(1);
+    });
+
+    it('does not draw a formula again when the theme changes', async () => {
+      const { renderLatex } = await import('../../../../src/shared/katex');
+      const { CodeTool } = await import('../../../../src/tools/code');
+      const tool = new CodeTool(createOptions({ code: 'x^2', language: 'latex' }));
+
+      tool.render();
+      vi.mocked(renderLatex).mockClear();
+      document.documentElement.setAttribute('data-blok-theme', 'dark');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      document.documentElement.removeAttribute('data-blok-theme');
+      tool.removed();
+      expect(renderLatex).not.toHaveBeenCalled();
+    });
+
     it('read-only mode with mermaid shows preview only (no view mode control)', async () => {
       const { CodeTool } = await import('../../../../src/tools/code');
       const tool = new CodeTool(createOptions({ code: 'graph TD; A-->B;', language: 'mermaid' }, { readOnly: true }));

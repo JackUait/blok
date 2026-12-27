@@ -312,6 +312,9 @@ const DANGLING_VAR_ALLOWLIST = new Set([
   // Ask AI gap sizes: gap.ts writes them inline on the holder, only while the matching side attribute is set.
   '--blok-ai-gap',
   '--blok-ai-gap-start',
+  // Consumer-supplied title size of an open row; falls back to 40px/48px.
+  '--blok-row-title-size',
+  '--blok-row-title-line-height',
   // Consumer-supplied heading typography; fall back to the HEADER_LEVELS Tailwind defaults.
   '--blok-heading-1-font-size',
   '--blok-heading-2-font-size',

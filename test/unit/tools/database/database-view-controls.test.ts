@@ -65,6 +65,7 @@ const setup = (options: {
     schema: options.schema ?? (() => schema),
     locked: () => options.locked === true,
     readOnly: () => options.readOnly === true,
+    rowsReadOnly: () => options.readOnly === true,
     viewCount: () => 1,
     layouts: ['table', 'board', 'list'],
     updateView: vi.fn((changes: Partial<DatabaseViewConfig>) => {

@@ -1265,6 +1265,33 @@ describe('PopoverAbstract', () => {
       expect(removeSpy).toHaveBeenCalledTimes(1);
     });
 
+    it('removes a popover that was closed before at once, also when its root has a width', () => {
+      const popover = makePopover({ items: [{ onActivate: noop, title: 'A' }] });
+
+      popover.show();
+      popover.hide();
+      vi.spyOn(popover.getElement(), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 390, 0));
+
+      popover.destroy();
+
+      expect(popover.getElement().isConnected).toBe(false);
+    });
+
+    it('lets a closed popover finish the motion that still plays', () => {
+      const popover = makePopover({ items: [{ onActivate: noop, title: 'A' }] });
+
+      popover.show();
+      popover.hide();
+      vi.spyOn(popover.getElement(), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 390, 0));
+      Object.assign(popover.testNodes.popoverContainer, { getAnimations: () => [{}] });
+
+      popover.destroy();
+
+      expect(popover.getElement().isConnected).toBe(true);
+      popover.testNodes.popoverContainer.dispatchEvent(new Event('transitionend'));
+      expect(popover.getElement().isConnected).toBe(false);
+    });
+
     it('removes a visible popover on the fallback timeout when no exit event fires', () => {
       vi.useFakeTimers();
 

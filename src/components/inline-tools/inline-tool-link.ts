@@ -9,7 +9,7 @@ import type { BlokConfig } from '../../../types/configs/blok-config';
 import type { Blocks, Notifier, Toolbar, I18n, InlineToolbar, Tools } from '../../../types/api';
 import type { MenuConfig } from '../../../types/tools';
 import { DATA_ATTR, createSelector, INLINE_TOOLBAR_INTERFACE_VALUE } from '../constants';
-import { applyMark, hostSlicesOf, removeMark, type WholeElementMark } from '../marks/mark-engine';
+import { applyMark, isOverBlocks, removeMark, type WholeElementMark } from '../marks/mark-engine';
 import { IconLink20, IconGlobe20, IconGlobe16, IconMail20, IconMail16, IconTableOfContents16, IconTrash20, IconReturn16, IconWarning16, IconPage16, IconTable16, IconPhone16 } from '../icons';
 import { SelectionUtils } from '../selection/index';
 import { isMobileScreen, log } from '../utils';
@@ -2123,7 +2123,7 @@ export class LinkInlineTool implements InlineTool {
   private rangeOverBlocks(): Range | null {
     const range = SelectionUtils.range;
 
-    return range !== null && hostSlicesOf(range) !== null ? range : null;
+    return range !== null && isOverBlocks(range) ? range : null;
   }
 
   /**

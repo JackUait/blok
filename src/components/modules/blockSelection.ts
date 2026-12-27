@@ -13,7 +13,7 @@ import { Dom as $ } from '../dom';
 import { blocksToMarkdown, type MarkdownPageOptions } from '../../markdown/blocks-to-markdown';
 import { safeHref } from '../utils/sanitize-url';
 import type { PageConfig } from '../../tools/page/types';
-import { planTextSelection, type CrossBlockTextSelection } from '../selection/cross-block-range';
+import { planTextSelection, shareHasText, type CrossBlockTextSelection } from '../selection/cross-block-range';
 import { SelectionUtils } from '../selection/index';
 import { clean, composeSanitizerConfig } from '../utils/sanitizer';
 import { showNearest } from '../utils/reveal-block';
@@ -798,7 +798,7 @@ export class BlockSelection extends Module {
   public copyCrossBlockTextSelection(event: ClipboardEvent, selection: CrossBlockTextSelection): void {
     // A host the range only touches contributes no characters to copy.
     const withText = selection.subRanges
-      .filter((sub) => sub.range.toString().length > 0)
+      .filter(shareHasText)
       .map((sub) => sub.block);
     // A cut removes every block between the ends, even one with no text of its
     // own (a table, tabs), so the copy must carry it. Parents first, for collect.

@@ -4,6 +4,7 @@ import type { InlineTool, SanitizerConfig } from '../../../types';
 import type { MenuConfig } from '../../../types/tools';
 import { editEachHost, hasMark } from '../marks/mark-engine';
 import { unwrapElement } from '../utils/unwrap-element';
+import { wrapContents } from '../utils/wrap-contents';
 import { IconCode20 } from '../icons';
 
 import {
@@ -102,7 +103,7 @@ export class CodeInlineTool implements InlineTool {
     const shouldUnwrap = hasMark(CODE_MARK, range);
     const edit = (part: Range): Range | undefined => shouldUnwrap ? this.unwrapCodeTags(part) : this.wrapWithCode(part);
 
-    if (editEachHost(range, edit)) {
+    if (editEachHost(range, { inRange: edit, inHost: (host) => shouldUnwrap ? this.removeNestedCode(host) : this.wrapHostWithCode(host) })) {
       return;
     }
 
@@ -199,6 +200,20 @@ export class CodeInlineTool implements InlineTool {
     contents.selectNodeContents(wrapped);
 
     return contents;
+  }
+
+  /**
+   * {@link wrapWithCode} for all of an editing host's text
+   * @param host - the editing host
+   */
+  private wrapHostWithCode(host: HTMLElement): boolean {
+    const code = document.createElement('code');
+
+    this.removeNestedCode(host);
+    wrapContents(host, code);
+    this.normalizeNbspInElement(code);
+
+    return true;
   }
 
   /**
@@ -303,13 +318,16 @@ export class CodeInlineTool implements InlineTool {
   /**
    * Remove nested code tags from a root node
    * @param root - The root node to process
+   * @returns whether there was any
    */
-  private removeNestedCode(root: ParentNode): void {
+  private removeNestedCode(root: ParentNode): boolean {
     const codeNodes = root.querySelectorAll('code');
 
     codeNodes.forEach((node) => {
       unwrapElement(node);
     });
+
+    return codeNodes.length > 0;
   }
 
   /**

@@ -15,8 +15,8 @@ export interface CrossBlockSubRange {
   block: Block;
   /** The editing host the sub-range is confined to. */
   input: HTMLElement;
-  /** The selection clamped to that host. */
-  range: Range;
+  /** The selection clamped to that host. Made on first read, see {@link HostSubRange}. */
+  readonly range: Range;
   /** Whether the sub-range covers the host's entire contents. */
   coversWholeInput: boolean;
 }
@@ -102,7 +102,15 @@ export const collectCrossBlockSubRanges = (
   return splitRangeByEditingHost(range, root).flatMap((entry) => {
     const block = blockOf(entry.input);
 
-    return block === undefined ? [] : [{ block, ...entry }];
+    // No spread: it would make the range of every block.
+    return block === undefined ? [] : [{
+      block,
+      input: entry.input,
+      coversWholeInput: entry.coversWholeInput,
+      get range(): Range {
+        return entry.range;
+      },
+    }];
   });
 };
 
@@ -110,11 +118,88 @@ export const collectCrossBlockSubRanges = (
 export interface HostSubRange {
   /** The editing host. */
   input: HTMLElement;
-  /** The range clamped to that host. */
-  range: Range;
+  /**
+   * The range clamped to that host. A host with no end of the selection inside
+   * gets it on first read: the browser updates every range on every DOM change,
+   * so thousands of them slow each later edit. Prefer `input` and
+   * {@link shareHasText}.
+   */
+  readonly range: Range;
   /** Whether the sub-range covers the host's entire contents. */
   coversWholeInput: boolean;
 }
+
+/** Whether a share holds any characters. */
+export const shareHasText = (share: HostSubRange): boolean =>
+  (share.coversWholeInput ? share.input.textContent : share.range.toString()) !== '';
+
+/** A range over all of a host's content. */
+export const rangeOfContents = (host: HTMLElement): Range => {
+  const range = host.ownerDocument.createRange();
+
+  range.selectNodeContents(host);
+
+  return range;
+};
+
+/** The share of a host the range covers whole, with no end inside. */
+const wholeShare = (input: HTMLElement): HostSubRange => {
+  const made: { range?: Range } = {};
+
+  return {
+    input,
+    coversWholeInput: true,
+    get range(): Range {
+      made.range ??= rangeOfContents(input);
+
+      return made.range;
+    },
+  };
+};
+
+/**
+ * One host's share of a range, or null when the range does not reach it.
+ * @param range - the spanning range
+ * @param input - the host
+ */
+export const shareOfHost = (range: Range, input: HTMLElement): HostSubRange | null => {
+  if (!input.contains(range.startContainer) && !input.contains(range.endContainer)) {
+    const offPage = range.startContainer.isConnected && !input.isConnected;
+
+    return input.hasChildNodes() && (offPage || range.intersectsNode(input)) ? wholeShare(input) : null;
+  }
+
+  const whole = rangeOfContents(input);
+  const sub = whole.cloneRange();
+
+  if (range.compareBoundaryPoints(Range.START_TO_START, whole) > 0) {
+    sub.setStart(range.startContainer, range.startOffset);
+  }
+
+  if (range.compareBoundaryPoints(Range.END_TO_END, whole) < 0) {
+    sub.setEnd(range.endContainer, range.endOffset);
+  }
+
+  if (sub.collapsed) {
+    return null;
+  }
+
+  /**
+   * Whole means no text is left out, not that the ends sit on the host: a
+   * mouse drag puts them inside the first and last text nodes.
+   */
+  const before = whole.cloneRange();
+  const after = whole.cloneRange();
+
+  before.setEnd(sub.startContainer, sub.startOffset);
+  after.setStart(sub.endContainer, sub.endOffset);
+
+  return {
+    input,
+    range: sub,
+    coversWholeInput: before.toString() === '' && after.toString() === '',
+  };
+};
 
 const isHost = (element: Element): element is HTMLElement => element instanceof HTMLElement && element.matches(EDITING_HOST_SELECTOR);
 
@@ -280,11 +365,12 @@ const withOffPageHosts = (range: Range, hosts: HTMLElement[]): HTMLElement[] => 
  * No DOM observer sees a change to a block that is off the page, so code that
  * edits a selection's hosts reports those blocks itself.
  * @param nodes - nodes whose content was changed
+ * @param untouched - nodes the edit covered but had nothing to change in: hosts get a change event for them too
  */
-export const reportOffPageEdits = (nodes: Node[]): void => {
-  const changed = new Set(nodes.filter((node) => !node.isConnected).map(blockAround));
+export const reportOffPageEdits = (nodes: Node[], untouched: ReadonlySet<Node> = new Set()): void => {
+  const unseen = new Set(nodes.filter((node) => !node.isConnected || untouched.has(node)).map(blockAround));
 
-  changed.forEach((block) => block?.dispatchChange());
+  unseen.forEach((block) => block?.dispatchChange());
 };
 
 /**
@@ -318,48 +404,7 @@ export const splitRangeByEditingHost = (range: Range, root?: Element): HostSubRa
     return [];
   }
 
-  return withOffPageHosts(range, hostsOnPage(range, scope)).flatMap((input) => {
-    const whole = input.ownerDocument.createRange();
-
-    whole.selectNodeContents(input);
-
-    if (!input.contains(range.startContainer) && !input.contains(range.endContainer)) {
-      const offPage = range.startContainer.isConnected && !input.isConnected;
-      const reached = !whole.collapsed && (offPage || range.intersectsNode(input));
-
-      return reached ? [{ input, range: whole, coversWholeInput: true }] : [];
-    }
-
-    const sub = whole.cloneRange();
-
-    if (range.compareBoundaryPoints(Range.START_TO_START, whole) > 0) {
-      sub.setStart(range.startContainer, range.startOffset);
-    }
-
-    if (range.compareBoundaryPoints(Range.END_TO_END, whole) < 0) {
-      sub.setEnd(range.endContainer, range.endOffset);
-    }
-
-    if (sub.collapsed) {
-      return [];
-    }
-
-    /**
-     * Whole means no text is left out, not that the ends sit on the host: a
-     * mouse drag puts them inside the first and last text nodes.
-     */
-    const before = whole.cloneRange();
-    const after = whole.cloneRange();
-
-    before.setEnd(sub.startContainer, sub.startOffset);
-    after.setStart(sub.endContainer, sub.endOffset);
-
-    return [{
-      input,
-      range: sub,
-      coversWholeInput: before.toString() === '' && after.toString() === '',
-    }];
-  });
+  return withOffPageHosts(range, hostsOnPage(range, scope)).flatMap((input) => shareOfHost(range, input) ?? []);
 };
 
 /**

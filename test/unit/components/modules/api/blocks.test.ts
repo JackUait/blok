@@ -294,6 +294,7 @@ type BlokStub = {
   YjsManager: {
     stopCapturing: ReturnType<typeof vi.fn>;
     beginApiCall: ReturnType<typeof vi.fn>;
+    removeBlocks: ReturnType<typeof vi.fn>;
     isTransactingWithoutCapture: boolean;
     runAfterSavesOf: Mock<(blockId: string, run: () => void) => void>;
     loadPage: ReturnType<typeof vi.fn>;
@@ -367,6 +368,7 @@ const createBlokStub = (
     YjsManager: {
       stopCapturing: vi.fn(),
       beginApiCall: vi.fn(),
+      removeBlocks: vi.fn(),
       isTransactingWithoutCapture: false,
       runAfterSavesOf: vi.fn((_blockId: string, run: () => void) => run()),
       loadPage: vi.fn(),
@@ -641,6 +643,16 @@ describe('BlocksAPI', () => {
       await Promise.resolve();
       expect(blok.Toolbar.close).toHaveBeenCalledOnce();
       await deletion;
+    });
+
+    it('takes blocks that go together out of the shared document in one write, before the first goes', async () => {
+      const { blocksApi, blockManager, blok } = createBlocksApi({ blocks: [createBlockStub({ id: 'a' }), createBlockStub({ id: 'b' })] });
+
+      await Promise.all([blocksApi.methods.delete(1, false, { together: ['a', 'b'] }), blocksApi.methods.delete(0, false)]);
+
+      expect(blok.YjsManager.removeBlocks.mock.calls).toEqual([[['a', 'b']]]);
+      expect(blok.YjsManager.removeBlocks.mock.invocationCallOrder[0]).toBeLessThan(blockManager.removeBlock.mock.invocationCallOrder[0]);
+      expect(blockManager.removeBlock).toHaveBeenCalledTimes(2);
     });
 
     it('removes block and re-focuses current block', async () => {

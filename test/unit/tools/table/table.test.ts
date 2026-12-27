@@ -2140,7 +2140,7 @@ describe('Table Tool', () => {
 
       // Verify delete was called with the indices (sorted descending to avoid index shift)
       expect(mockDelete).toHaveBeenCalledTimes(2);
-      expect(mockDelete).toHaveBeenNthCalledWith(1, 1, true);
+      expect(mockDelete).toHaveBeenNthCalledWith(1, 1, true, { together: expect.any(Array) });
       expect(mockDelete).toHaveBeenNthCalledWith(2, 0, true);
 
       document.body.removeChild(element);
@@ -2205,7 +2205,7 @@ describe('Table Tool', () => {
       // Verify delete was called with the indices (sorted descending to avoid index shift)
       // Index 2 should be deleted before index 0
       expect(mockDelete).toHaveBeenCalledTimes(2);
-      expect(mockDelete).toHaveBeenNthCalledWith(1, 2, true);
+      expect(mockDelete).toHaveBeenNthCalledWith(1, 2, true, { together: expect.any(Array) });
       expect(mockDelete).toHaveBeenNthCalledWith(2, 0, true);
 
       document.body.removeChild(element);

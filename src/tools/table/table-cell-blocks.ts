@@ -2957,7 +2957,10 @@ export class TableCellBlocks {
 
     const savedScrollY = window.scrollY;
 
-    const deletePromises = this.signalOnce(() => blockIndices.map(index => this.api.blocks.delete(index, setCaret)));
+    // The first call takes them all out of the shared document: one write each reads its whole order list.
+    const deletePromises = this.signalOnce(() => blockIndices.map((index, i) => (i === 0 && blockIndices.length > 1
+      ? this.api.blocks.delete(index, setCaret, { together: [...withSubtrees] })
+      : this.api.blocks.delete(index, setCaret))));
 
     void Promise.all(deletePromises).then(() => {
       restoreScroll(savedScrollY);

@@ -2965,6 +2965,8 @@ describe('TableCellBlocks', () => {
       cellBlocks.deleteBlocks(['l1', 'l2']);
 
       expect(mockDelete.mock.calls.map((call): unknown => call[0])).toEqual([2, 1, 0]);
+      // The first call names them all, so the shared document is written once.
+      expect(mockDelete.mock.calls.map((call): unknown => call[2])).toEqual([{ together: ['l1', 'l2', 'l3'] }, undefined, undefined]);
     });
 
     it('should skip block IDs that have no index', async () => {

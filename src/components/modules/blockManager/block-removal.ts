@@ -104,7 +104,8 @@ export class BlockRemoval {
         ? this.repository.getBlockById(block.parentId)
         : undefined;
 
-      const indexInParent = parentBlock !== undefined
+      // Only children need the slot, and finding it reads the parent's whole list.
+      const indexInParent = parentBlock !== undefined && block.contentIds.length > 0
         ? parentBlock.contentIds.indexOf(block.id)
         : -1;
 

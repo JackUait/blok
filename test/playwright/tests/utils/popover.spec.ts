@@ -905,7 +905,9 @@ test.describe('popover', () => {
     await expect(page.locator(`${BLOCK_TUNES_SELECTOR} [data-blok-testid="popover-container"] [data-blok-item-name="nested-test-item"]`)).toBeVisible();
 
     // Check header displayed
-    await expect(page.locator(`${BLOCK_TUNES_SELECTOR} [data-blok-testid="popover-header"]`)).toHaveText('Tune');
+    const name = page.locator(`${BLOCK_TUNES_SELECTOR} [data-blok-testid="popover-header-text"]`);
+
+    await expect(name).toHaveText('Tune');
 
     // Check back button displayed
     await expect(page.locator(`${BLOCK_TUNES_SELECTOR} [data-blok-testid="popover-container"] [data-blok-testid="popover-header-back-button"]`)).toBeVisible();
@@ -919,8 +921,8 @@ test.describe('popover', () => {
     // Check back button is not displayed
     await expect(page.locator(`${BLOCK_TUNES_SELECTOR} [data-blok-testid="popover-container"] [data-blok-testid="popover-header-back-button"]`)).toBeHidden();
 
-    // Check header is not displayed
-    await expect(page.locator(`${BLOCK_TUNES_SELECTOR} [data-blok-testid="popover-header"]`)).toBeHidden();
+    // The sheet keeps its head: it names the menu itself again
+    await expect(name).toHaveText('Actions');
   });
 
   test('should display default (non-separator) items without specifying type: default', async ({ page }) => {

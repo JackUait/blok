@@ -154,6 +154,10 @@ export const checkRounding = (card: Element, options: RoundOptions): RoundBreak[
     if (el.matches('[data-blok-tabs-panels]')) {
       return 'tabs';
     }
+    // On a phone sheet a run of rows is one card, and a tile is a card of its own.
+    if (el.matches('[data-blok-popover-sheet-row]')) {
+      return 'other';
+    }
     const isRow = el.matches('[role=menuitem], [role=option], [role=menuitemradio], [role=menuitemcheckbox], [role=tab], [data-blok-popover-item]')
       // A toast's stacking mark ends in "item", but the toast is a card.
       || Array.from(el.attributes).some((a) => /^data-blok-[a-z-]*(option|item|row|result)$/.test(a.name) && a.name !== 'data-blok-toast-item');

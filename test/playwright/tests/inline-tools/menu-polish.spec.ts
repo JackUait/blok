@@ -113,7 +113,15 @@ for (const width of [1280, 390]) {
         await expect.poll(() => container.getByRole('menuitem').evaluateAll(items =>
           items.slice(0, 2).map(item => item.getAttribute('data-blok-item-name'))
         )).toEqual(['convert-to', 'block-color']);
-        await expect(container).toHaveCSS('padding-left', '4px');
+
+        // A card pads its rows by 4. On a phone's sheet the rows stand 16 from its edges.
+        const edge = await container.getByRole('menuitem').first().evaluate(row => {
+          const sheet = row.closest('[data-blok-popover-container]');
+
+          return row.getBoundingClientRect().left - (sheet?.getBoundingClientRect().left ?? 0) - (sheet?.clientLeft ?? 0);
+        });
+
+        expect(edge).toBeCloseTo(width < 650 ? 16 : 4, 0);
       });
 
       if (width === 1280) {

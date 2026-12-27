@@ -270,6 +270,19 @@ export const DATA_ATTR: {
   readonly scrolling: 'data-blok-scrolling';
   /** Popover overlay element */
   readonly popoverOverlay: 'data-blok-popover-overlay';
+  /** A popover drawn as a sheet from the bottom of the window. `full`: over its whole height */
+  readonly popoverSheet: 'data-blok-popover-sheet';
+  /** The handle and the header of a sheet */
+  readonly popoverSheetHead: 'data-blok-popover-sheet-head';
+  /** A finger moves the sheet now */
+  readonly popoverSheetPulled: 'data-blok-popover-sheet-pulled';
+  /** The bar at the top of a sheet */
+  readonly popoverSheetHandle: 'data-blok-popover-sheet-handle';
+  /** The place of a row in its card on a sheet: first, middle, last or only */
+  readonly popoverSheetRow: 'data-blok-popover-sheet-row';
+
+  /** Shows the rows of a sheet as tiles in two columns */
+  readonly popoverSheetTiles: 'data-blok-popover-sheet-tiles';
   /** Popover custom content area */
   readonly popoverCustomContent: 'data-blok-popover-custom-content';
   /** Popover custom class */
@@ -310,6 +323,8 @@ export const DATA_ATTR: {
   readonly popoverHeaderText: 'data-blok-popover-header-text';
   /** Back button in nested popover */
   readonly popoverHeaderBackButton: 'data-blok-popover-header-back-button';
+  /** Popover header close button */
+  readonly popoverHeaderClose: 'data-blok-popover-header-close';
 
   // Popover Items
 
@@ -364,6 +379,8 @@ export const DATA_ATTR: {
   readonly popoverItemHtml: 'data-blok-popover-item-html';
   /** The shared color picker; the card that holds it grows to fit it */
   readonly colorPicker: 'data-blok-color-picker';
+  /** The rows or tiles of one group of a color picker */
+  readonly colorRows: 'data-blok-color-rows';
   /** Item has child menu */
   readonly hasChildren: 'data-blok-has-children';
   /** Item name identifier */

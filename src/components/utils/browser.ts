@@ -102,6 +102,19 @@ export const isMobileScreen = (): boolean => {
 };
 
 /**
+ * Calls back when the window becomes a phone's, or stops being one.
+ * @param onChange - runs after each change
+ * @returns stops watching
+ */
+export const watchMobileScreen = (onChange: () => void): (() => void) => {
+  const query = getGlobalWindow()?.matchMedia?.(`(max-width: ${MOBILE_SCREEN_BREAKPOINT}px)`);
+
+  query?.addEventListener?.('change', onChange);
+
+  return () => query?.removeEventListener?.('change', onChange);
+};
+
+/**
  * True if current device runs iOS
  */
 export const isIosDevice = (() => {

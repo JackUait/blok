@@ -8,6 +8,8 @@ import type { DatabaseRow } from './types';
 export interface NoDateControl {
   count: number;
   label: string;
+  /** Stands for the label on a phone, beside the count. */
+  icon: string;
   open: (anchor: HTMLElement) => void;
   /** Extra attributes the button carries while this control owns it. */
   attributes?: Readonly<Record<string, string>>;

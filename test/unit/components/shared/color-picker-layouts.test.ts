@@ -178,10 +178,11 @@ describe('color picker shapes', () => {
     });
   });
 
-  it('keeps the two columns on a phone, whatever shape is asked for', () => {
+  it('keeps the list on the sheet of a phone, and shows columns for every other shape', () => {
     vi.spyOn(browser, 'isMobileScreen').mockReturnValue(true);
 
-    expect(columnsOf(mountPicker({ layout: 'list' }).element)).toBe(true);
+    expect(mountPicker({ layout: 'list' }).element.getAttribute('data-blok-color-picker')).toBe('list');
+    expect(columnsOf(mountPicker({}).element)).toBe(true);
     expect(columnsOf(mountPicker({ layout: 'swatches' }).element)).toBe(true);
     expect(ids(mountPicker({ layout: 'swatches' }).element)).toHaveLength(26);
   });

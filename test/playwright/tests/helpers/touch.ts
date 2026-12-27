@@ -1,4 +1,4 @@
-import type { CDPSession, Page } from '@playwright/test';
+import type { CDPSession, Locator, Page } from '@playwright/test';
 
 import type { Blok, OutputData } from '@/types';
 import type { DatabaseConfig } from '@/types/tools/database';
@@ -168,3 +168,9 @@ export const garden = (type: 'board' | 'table' | 'list' | 'gallery'): OutputData
     })),
   ];
 };
+
+/**
+ * @param name - the name of a tool in the bar over the keyboard, which shows while the caret is in the text
+ */
+export const barTool = (page: Page, name: 'Insert block' | 'More options'): Locator =>
+  page.locator('[data-blok-mobile-bar]').getByRole('button', { name, exact: true });

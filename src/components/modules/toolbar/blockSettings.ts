@@ -9,7 +9,7 @@ import { BlockAPI } from '../../block/api';
 import { Dom as $ } from '../../dom';
 import { BlockSettingsClosed, BlockSettingsOpened, BlokMobileLayoutToggled } from '../../events';
 import { Flipper } from '../../flipper';
-import { IconColumns20, IconCopy20, IconDotsHorizontal20, IconLink20, IconMoveTo20, IconReplace20, IconTrash20 } from '../../icons';
+import { IconColumns20, IconCopy20, IconDotsHorizontal20, IconLink20, IconMoveDown20, IconMoveTo20, IconReplace20, IconTrash20 } from '../../icons';
 import { columnsToolFor, resolveColumnWrapRoots, turnIntoColumns, wrapBlocksInColumns } from '../../../tools/column-drop';
 import { SelectionUtils } from '../../selection/index';
 import type { BlockToolAdapter } from '../../tools/block';
@@ -1056,6 +1056,20 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         : tune)
       : commonTunes;
 
+    // Not on a wide screen: the plus beside the block does it there.
+    const insertBelow: MenuConfigItem[] = isMobileScreen()
+      ? [{
+        icon: IconMoveDown20,
+        title: this.Blok.I18n.t('tools.table.insertRowBelow'),
+        name: 'insert-below',
+        closeOnActivate: true,
+        onActivate: () => {
+          this.Blok.BlockManager.currentBlock = currentBlock;
+          this.Blok.Toolbar.insertBelowCurrent();
+        },
+      }]
+      : [];
+
     // A locked block keeps Copy link and its own items, as Notion's locked database (notion-motion.md Round 67 §1).
     const locked = !hasMultipleBlocksSelected && currentBlock.toolLocked;
     const moveToItem = locked ? null : this.createMoveToItem(hasMultipleBlocksSelected ? selectionRoots(selectedBlocks) : [currentBlock]);
@@ -1078,6 +1092,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         items.push(
           ...actionTunes.filter((_tune, index) => index !== deleteIndex),
           duplicateItem,
+          ...insertBelow,
           ...moveTo,
           blockMenu.trashToast === false ? trash : this.withTrashToast(trash, currentBlock)
         );
@@ -1085,6 +1100,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         items.push(
           ...actionTunes.filter((_tune, index) => index !== deleteIndex),
           duplicateItem,
+          ...insertBelow,
           ...moveTo,
           { type: PopoverItemType.Separator },
           this.withDeleteConfirm(actionTunes[deleteIndex], currentBlock)

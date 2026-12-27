@@ -24,6 +24,7 @@ import { hide } from '../../utils/tooltip';
 import { ClickDragHandler } from './click-handler';
 import { computeVisualContentOffset, resolveVisualContentWidth } from './content-alignment';
 import { SETTINGS_POPOVER_ID } from './blockSettings';
+import { needsNoBlockButtons } from './phone-block-menu';
 import { PlusButtonHandler, TOOLBOX_POPOVER_ID } from './plus-button';
 import { ToolbarPositioner } from './positioning';
 import { SettingsTogglerHandler } from './settings-toggler';
@@ -768,12 +769,14 @@ export class Toolbar extends Module<ToolbarNodes> {
      * whole table undraggable while the user edits cell text.
      */
     const isCalloutFirstChild = this.overlapsCalloutEmoji(targetBlock);
-    const hidePlusButton = isCalloutFirstChild || this.Blok.ReadOnly.isEnabled;
+    // In a table cell the bar has the menu of the line, so the table keeps its handle.
+    const byTouch = needsNoBlockButtons(targetBlock);
+    const hidePlusButton = isCalloutFirstChild || byTouch || this.Blok.ReadOnly.isEnabled;
 
     plusButton.style.display = hidePlusButton ? 'none' : '';
 
     if (settingsToggler) {
-      settingsToggler.style.display = isCalloutFirstChild ? 'none' : '';
+      settingsToggler.style.display = isCalloutFirstChild || (byTouch && targetBlock === unresolvedBlock) ? 'none' : '';
     }
 
     /**
@@ -1352,11 +1355,13 @@ export class Toolbar extends Module<ToolbarNodes> {
     }
 
     const isCalloutFirstChild = this.overlapsCalloutEmoji(this.hoveredBlock);
-    const hidePlusButton = isCalloutFirstChild || this.Blok.ReadOnly.isEnabled;
+    const byTouch = this.hoveredBlock !== null && needsNoBlockButtons(this.hoveredBlock);
+    const hidePlusButton = isCalloutFirstChild || byTouch || this.Blok.ReadOnly.isEnabled;
 
     plusButton.style.display = hidePlusButton ? 'none' : '';
 
-    if (settingsToggler) {
+    // By touch moveAndOpen has decided about the handle, focus never does.
+    if (settingsToggler && !byTouch) {
       settingsToggler.style.display = isCalloutFirstChild ? 'none' : '';
     }
   }

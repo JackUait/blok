@@ -13,6 +13,16 @@ const WITH_BUTTON = new Set([
 /** These have nothing else to do on a tap. */
 const OPENED_BY_TAP = new Set(['divider', 'spacer']);
 
+/**
+ * The buttons beside a block are for a resting pointer. By touch the bar has their work for a block with text,
+ * and the block itself for one without. A block that has neither, such as one of the host, keeps them.
+ * @param block - the block the buttons would stand beside
+ * @returns whether they may go
+ */
+export const needsNoBlockButtons = (block: Block): boolean =>
+  isMobileScreen() && !window.matchMedia('(any-hover: hover)').matches &&
+  (block.focusable || WITH_BUTTON.has(block.name) || OPENED_BY_TAP.has(block.name));
+
 /** The way into the menu of a block with no text on a phone, where no pointer rests on a block and shows its handle. */
 export class PhoneBlockMenu extends Module {
   public prepare(): void {

@@ -137,6 +137,68 @@ const readSelectionState = async (page: Page): Promise<TextSelectionState> => {
   return readTextSelectionState(page, BLOCK_WRAPPER_SELECTOR);
 };
 
+interface SavedText {
+  type: string;
+  text: string;
+}
+
+/** Type and text (a code block's code) of every saved block. */
+const saveBlocks = async (page: Page): Promise<SavedText[]> => {
+  const saved = await page.evaluate<OutputData>(async () => {
+    if (window.blokInstance === undefined) {
+      throw new Error('Blok instance is not ready');
+    }
+
+    return window.blokInstance.save();
+  });
+
+  return savedAsHtml(saved).blocks.map(({ type, data }) => {
+    const { text, code } = data as { text?: string; code?: string };
+
+    return { type, text: text ?? code ?? '' };
+  });
+};
+
+const withoutLinkDefaults = (blocks: SavedText[]): SavedText[] =>
+  blocks.map(({ type, text }) => ({ type, text: text.replace(/ (?:target|rel)="[^"]*"/g, '') }));
+
+/** Selects from the end of the text `from` in the first block to the end of the text `to` in the last one. */
+const selectText = async (page: Page, from: string, to: string): Promise<void> => {
+  await page.evaluate(([start, end]) => {
+    const hosts = [...document.querySelectorAll<HTMLElement>('[data-blok-testid="block-wrapper"] [contenteditable="true"]')];
+    const pointAt = (host: HTMLElement | undefined, offset: number): [Node, number] => {
+      const text = host === undefined ? null : document.createTreeWalker(host, NodeFilter.SHOW_TEXT).nextNode();
+
+      if (text === null) {
+        throw new Error('no text');
+      }
+
+      return [text, offset];
+    };
+
+    const range = document.createRange();
+
+    range.setStart(...pointAt(hosts[0], start.length));
+    range.setEnd(...pointAt(hosts.at(-1), end.length));
+    hosts[0].focus();
+    getSelection()?.removeAllRanges();
+    // WebKit keeps a range over several blocks only when it is added whole.
+    getSelection()?.addRange(range);
+  }, [from, to] as const);
+  await expect(page.getByTestId('inline-toolbar')).toBeVisible();
+};
+
+const selectedText = (page: Page): Promise<string | undefined> => page.evaluate(() => getSelection()?.getRangeAt(0).toString());
+
+const linkSelectedText = async (page: Page, url: string): Promise<void> => {
+  const input = page.getByTestId('inline-tool-input');
+
+  await page.keyboard.press(`${await modKey(page)}+k`);
+  await input.fill(url);
+  await input.press('Enter');
+  await expect(input).toBeHidden();
+};
+
 const saveTexts = async (page: Page): Promise<string[]> => {
   const saved = await page.evaluate<OutputData>(async () => {
     const blok = window.blokInstance;
@@ -911,6 +973,69 @@ test.describe('cross-block text selection', () => {
 
     await expect.poll(() => saveTexts(page)).toStrictEqual(texts.map((text) => text.replace(/<\/?b>/g, '')));
     await expect.poll(() => page.evaluate(() => new Set(window.changedBlocks).size)).toBe(4);
+  });
+
+  test('a link over several blocks links each part, skips a block without links, and undoes in one step', async ({ page }) => {
+    const { undo } = await historyKeys(page);
+    const texts = ['First <b>block</b> text', 'Second <a href="https://old.test">block</a> text', 'Fourth block text'];
+    const link = (text: string): string => `<a href="https://x.test">${text}</a>`;
+    const [first, second, last] = createParagraphs(texts);
+
+    await createBlokWithBlocks(page, [first, second, { type: 'code', data: { code: 'let a = 1' } }, last]);
+    const before = await saveBlocks(page);
+
+    await selectText(page, 'First ', 'Fourth ');
+    const selected = await selectedText(page);
+
+    expect(selected).toContain('Second block text');
+
+    await linkSelectedText(page, 'https://x.test');
+
+    expect(withoutLinkDefaults(await saveBlocks(page))).toStrictEqual([
+      { type: 'paragraph', text: `First ${link('<strong>block</strong> text')}` },
+      { type: 'paragraph', text: link('Second block text') },
+      before[2],
+      { type: 'paragraph', text: `${link('Fourth ')}block text` },
+    ]);
+    expect(await selectedText(page)).toBe(selected);
+
+    await page.keyboard.press(undo);
+    await expect.poll(() => saveBlocks(page)).toStrictEqual(before);
+  });
+
+  test('a new address and "Remove link" over several blocks reach the links of each block, one undo each', async ({ page }) => {
+    const { undo } = await historyKeys(page);
+    const link = (text: string, href = 'https://old.test'): string => `<a href="${href}">${text}</a>`;
+    const texts = [link('First block text'), `Second ${link('block')} text`, link('Third block text')];
+
+    await createBlokWithBlocks(page, createParagraphs(texts));
+    const before = await saveBlocks(page);
+
+    await selectText(page, 'First ', 'Third ');
+    await linkSelectedText(page, 'https://new.test');
+    const after = withoutLinkDefaults(await saveBlocks(page)).map(({ text }) => text);
+
+    expect(after).toStrictEqual([
+      `${link('First ')}${link('block text', 'https://new.test')}`,
+      link('Second block text', 'https://new.test'),
+      `${link('Third ', 'https://new.test')}${link('block text')}`,
+    ]);
+    await page.keyboard.press(undo);
+    await expect.poll(() => saveBlocks(page)).toStrictEqual(before);
+
+    await selectText(page, 'First ', 'Third ');
+    await page.keyboard.press(`${await modKey(page)}+k`);
+    await expect(page.getByTestId('inline-tool-input')).toBeVisible();
+    await expect(page.getByTestId('inline-tool-title-input')).toBeHidden();
+    await page.getByTestId('inline-tool-remove-link').click();
+
+    expect(withoutLinkDefaults(await saveBlocks(page)).map(({ text }) => text)).toStrictEqual([
+      `${link('First ')}block text`,
+      'Second block text',
+      `Third ${link('block text')}`,
+    ]);
+    await page.keyboard.press(undo);
+    await expect.poll(() => saveBlocks(page)).toStrictEqual(before);
   });
 
   /**

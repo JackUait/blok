@@ -12113,9 +12113,11 @@ button[data-blok-database-table-group-count]:hover {
   }
 }
 
-/* Notion's » "Minimize" (notion-motion.md Round 4): only « and settings stay; the search field still shrinks away. */
-[data-blok-database-view-toolbar][data-minimized] > :not([data-blok-database-toolbar-settings], [data-blok-database-toolbar-expand], [data-blok-database-lock-badge], [data-blok-database-search-input][data-closing]) {
-  display: none;
+/* Notion's » "Minimize" (notion-motion.md Round 4): only « and settings stay; the search field still shrinks away. A phone shows every tool: it has no «. */
+@media not all and (max-width: 650px) {
+  [data-blok-database-view-toolbar][data-minimized] > :not([data-blok-database-toolbar-settings], [data-blok-database-toolbar-expand], [data-blok-database-lock-badge], [data-blok-database-search-input][data-closing]) {
+    display: none;
+  }
 }
 
 /* notion-motion.md Round 102 §1 #5: a view bar keeps « with the pointer away; a one-view title row shows it on hover. */
@@ -20296,6 +20298,79 @@ button[data-blok-database-feed-reaction]:hover,
   border-end-start-radius: var(--blok-radius-control);
   border-start-end-radius: 0;
   border-end-end-radius: 0;
+}
+
+/* The plus of New shows on a phone only. */
+[data-blok-database-new] > button:first-child > svg {
+  display: none;
+  width: 20px;
+  height: 20px;
+}
+
+/* A phone: the open view, then search, filter, settings and New in one row. Sort is in the settings. */
+@media (max-width: 650px) {
+  [data-blok-database-view-bar] [data-blok-database-tab-compact] {
+    box-sizing: border-box;
+    height: var(--blok-phone-view-button);
+    font-size: var(--blok-phone-view-text);
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  [data-blok-database-view-bar] [data-blok-database-tab-compact] > [data-blok-database-tab-name] {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  [data-blok-database-view-toolbar] > :is([data-blok-testid="database-toolbar-sort"], [data-blok-testid="database-toolbar-automations"], [data-blok-testid="database-toolbar-autofill"], [data-blok-database-toolbar-minimize], [data-blok-database-toolbar-expand], [data-blok-database-toolbar-full-page]) {
+    display: none;
+  }
+
+  [data-blok-database-view-toolbar] > [data-blok-database-toolbar-icon] {
+    width: var(--blok-phone-view-tool);
+    height: var(--blok-phone-view-tool);
+  }
+
+  [data-blok-database-view-toolbar] > :is([data-blok-database-toolbar-search], [data-blok-database-search-input], [data-blok-database-search-clear]) {
+    order: -1;
+  }
+
+  [data-blok-database-new] > button {
+    height: var(--blok-phone-view-tool);
+  }
+
+  [data-blok-database-new] > button:first-child {
+    width: var(--blok-phone-view-tool);
+    padding: 0;
+  }
+
+  [data-blok-database-new] > button:first-child > svg {
+    display: block;
+  }
+
+  [data-blok-database-new] > button:first-child > span {
+    display: none;
+  }
+
+  /* An open search takes the row. */
+  [data-blok-database-view-bar]:has(> [data-blok-database-view-toolbar] > [data-blok-database-search-input]:not([data-closing])) > [data-blok-database-tab-bar],
+  [data-blok-database-view-toolbar]:has(> [data-blok-database-search-input]:not([data-closing])) > :not([data-blok-database-toolbar-search], [data-blok-database-search-input], [data-blok-database-search-clear]) {
+    display: none;
+  }
+
+  [data-blok-database-view-bar] > [data-blok-database-view-toolbar]:has(> [data-blok-database-search-input]:not([data-closing])),
+  [data-blok-database-view-toolbar] > [data-blok-database-search-input]:not([data-closing]) {
+    flex: 1 1 auto;
+  }
+
+  [data-blok-database-view-toolbar]:has(> [data-blok-database-search-input]:not([data-closing])) > [data-blok-database-toolbar-search] {
+    background-color: transparent;
+  }
+
+  [data-blok-database-title-row] > [data-blok-database-title-more] {
+    opacity: 1;
+  }
 }
 
 /* A form view's "Share form" (research/19 §3d): Notion's blue toolbar button.

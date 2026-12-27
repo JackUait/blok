@@ -14,6 +14,7 @@ import { startInlineRename } from '../../components/utils/inline-rename';
 import { onHover, TAB_HINT_DELAY } from '../../components/utils/tooltip';
 import { rovingRadioGroup, type RovingRadioGroup } from '../../components/utils/roving-radio-group';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
+import { isMobileScreen } from '../../components/utils/browser';
 import { isKeyboardModality } from '../../components/utils/input-modality';
 import type { API } from '../../../types';
 import type { DatabaseTabDisplay, DatabaseViewConfig, ViewType } from './types';
@@ -414,6 +415,7 @@ export class DatabaseTabBar {
       more,
       toolbar: { full: full + idleMinimize, noIcons: noIcons + idleMinimize },
       searching: toolbar?.hasAttribute('data-blok-database-searching') === true,
+      phone: isMobileScreen(),
     });
     const fit = fold.tabs;
 
@@ -1314,7 +1316,7 @@ export class DatabaseTabBar {
     // Not the title row: its title is a text field that keeps Blok's keys.
     button.setAttribute(DATA_ATTR.keyboardOwner, '');
     button.setAttribute('aria-label', t('tools.database.tableMoreActions', 'More actions'));
-    button.innerHTML = IconDotsHorizontal20;
+    button.innerHTML = isMobileScreen() ? IconChevronDown20 : IconDotsHorizontal20;
     button.addEventListener('click', () => {
       if (this.contextPopover !== null) return;
       const { onCopyLink, onEditTitle, onEditLayout, onEditIcon, onDataSourceTitlesToggle } = this.options;

@@ -433,7 +433,11 @@ export class DatabaseViewControls {
   /** Notion's "New" split button (research/08): the main part adds a row, the chevron lists templates. */
   private newSplitButton(newRow: () => void, openMenu: ((anchor: HTMLElement) => void) | undefined): HTMLElement {
     const wrap = document.createElement('span');
-    const main = button('database-toolbar-new', this.t('toolbarNew'), { text: this.t('toolbarNew') });
+    const main = button('database-toolbar-new', this.t('toolbarNew'), { icon: IconPlus20 });
+    const word = document.createElement('span');
+
+    word.textContent = this.t('toolbarNew');
+    main.append(word);
     const chevron = button('database-toolbar-new-menu', this.t('templateMenuLabel'), { icon: IconChevronDown20 });
 
     wrap.setAttribute('data-blok-database-new', '');

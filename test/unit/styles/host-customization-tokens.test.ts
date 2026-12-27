@@ -59,7 +59,7 @@ describe('Host customization tokens (public --blok-* contract)', () => {
     it('takes its size in the middle and as a full page from two variables', () => {
       const body = findRuleBody(css, '[data-blok-database-drawer][data-peek-mode="full"] [data-blok-database-drawer-title]');
 
-      expect(body).toMatch(/font-size:\s*var\(--blok-row-title-size, 40px\)/);
+      expect(body).toMatch(/font-size:\s*max\(var\(--blok-row-title-size, 40px\), var\(--blok-touch-text\)\)/);
       expect(body).toMatch(/line-height:\s*var\(--blok-row-title-line-height, 48px\)/);
     });
   });

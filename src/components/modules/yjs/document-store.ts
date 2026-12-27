@@ -6,6 +6,7 @@ import { GRID_ORDER_KEY, GRID_ROWS_KEY, isDiffableTextKey, isListSlotMapKey, isO
 import { OrderMirror } from './order-mirror';
 import { StructureWatch } from './structure-watch';
 import type { StructuralSnapshot, TreeOrder } from './structure-watch';
+import { MovedText, type MovedTextResult } from './moved-text';
 import { writeRichText } from './rich-text-write';
 import { diffText } from './text-diff';
 import { readPageFields, writePageField, type PageFields } from './page-fields';
@@ -21,6 +22,13 @@ import { equals } from '../../utils/object';
  * classifies these transactions 'remote' and the UndoManager ignores them.
  */
 const REMOTE_APPLY_ORIGIN = Object.freeze({ source: 'blok-remote-apply' });
+
+/**
+ * Text carried after a peer's merge or split. Not a local origin tag, so the
+ * screen follows it like a peer's change; not a remote origin either, so it is
+ * sent to the others.
+ */
+const CARRIED_TEXT_ORIGIN = Object.freeze({ source: 'blok-carried-text' });
 
 /**
  * How long a departed client's meta row is kept before the flood guard may
@@ -177,8 +185,30 @@ export class DocumentStore {
    */
   private awareness: Awareness | null = null;
 
+  /** Carries what this person typed along when a peer merges or splits its block. */
+  private readonly movedText = new MovedText({
+    blocks: () => this.yBlocksMap,
+    write: (fn, typedIn) => this.carriedTextWriter(() => this.ydoc.transact(fn, CARRIED_TEXT_ORIGIN), typedIn),
+    removeBlock: (id) => this.removeBlock(id),
+    areNeighbours: (id, otherId) => {
+      const order = this.orderedIds();
+
+      return Math.abs(order.indexOf(id) - order.indexOf(otherId)) === 1;
+    },
+    forgetDeleted: (deleted) => this.onDeletionSettled?.(deleted),
+  });
+
+  private readonly readMoves = (transaction: Y.Transaction): void => this.movedText.observe(transaction);
+
+  /** Runs a carried-text write; the undo history replaces it to join the step that typed `typedIn`. */
+  public carriedTextWriter: (write: () => void, typedIn: { client: number; clock: number } | null) => void = (write) => write();
+
+  /** Items a peer's move stands for now: this person's undo must not bring them back. */
+  public onDeletionSettled: ((deleted: ReturnType<typeof Y.createDeleteSet>) => void) | null = null;
+
   constructor(serializer: YBlockSerializer) {
     this.serializer = serializer;
+    this.ydoc.on('afterTransaction', this.readMoves);
   }
 
   /**
@@ -2537,7 +2567,7 @@ export class DocumentStore {
    *   a module-level remote sentinel. Must NOT be a LocalOriginTag — those
    *   mark this editor's own writes and are tracked by the undo scope.
    */
-  public applyRemoteUpdate(update: Uint8Array, origin?: unknown): void {
+  public applyRemoteUpdate(update: Uint8Array, origin?: unknown): MovedTextResult {
     const effectiveOrigin = origin ?? REMOTE_APPLY_ORIGIN;
 
     // Throw BEFORE registering the origin: a local tag in the remote set
@@ -2556,11 +2586,13 @@ export class DocumentStore {
     const read = (): StructuralSnapshot => this.structuralSnapshot();
     const before = this.structure.isOf(this.ydoc) ? this.structure.keepSnapshot(read) : read();
 
-    Y.applyUpdate(this.ydoc, update, effectiveOrigin);
+    return this.movedText.applying(update, () => {
+      Y.applyUpdate(this.ydoc, update, effectiveOrigin);
 
-    // Separate transaction, same origin — see `reconcileStructure` for why it
-    // can be neither inside the remote transaction nor a local one.
-    this.reconcileStructure(before, effectiveOrigin);
+      // Separate transaction, same origin — see `reconcileStructure` for why it
+      // can be neither inside the remote transaction nor a local one.
+      this.reconcileStructure(before, effectiveOrigin);
+    });
   }
 
   /**
@@ -2913,6 +2945,8 @@ export class DocumentStore {
     this.yPage = this.ydoc.getMap('page');
     this.structure = new StructureWatch(this.ydoc, this.yBlocksMap, this.yRootOrder);
     this.orders = new OrderMirror(this.ydoc, this.yBlocksMap, this.yRootOrder);
+    this.movedText.reset();
+    this.ydoc.on('afterTransaction', this.readMoves);
 
     previous.destroy();
 

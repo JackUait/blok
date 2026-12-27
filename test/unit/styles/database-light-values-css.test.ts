@@ -153,7 +153,7 @@ describe('peek (research/26 §1e, §5f)', () => {
   it('the center peek title is 40px/48px 700', () => {
     const body = ruleBody('[data-blok-database-drawer][data-peek-mode="center"] [data-blok-database-drawer-title]');
 
-    expect(body).toContain('font-size: var(--blok-row-title-size, 40px)');
+    expect(body).toContain('font-size: max(var(--blok-row-title-size, 40px), var(--blok-touch-text))');
     expect(body).toContain('line-height: var(--blok-row-title-line-height, 48px)');
     expect(ruleBody('[data-blok-database-drawer-title]')).toContain('font-weight: 700');
   });

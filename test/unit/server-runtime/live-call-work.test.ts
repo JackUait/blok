@@ -112,4 +112,28 @@ describe('the work of a call on a live room', () => {
     expect(markdown).toContain('By a peer');
     expect(written).toBe(0);
   });
+
+  /** Reads a page of the room, with how many blocks were asked for their children. */
+  const read = async (input: Answer, view: Answer): Promise<{ answer: string; asked: number }> => {
+    const { invoke } = await import('../../../src/view/server-runtime');
+    const { DocSnapshot } = await import('../../../src/shared/agent/snapshot');
+    const children = vi.spyOn(DocSnapshot.prototype, 'childrenOf');
+    const answer = await invoke('mcpRead', JSON.stringify({ mcp: { mode: 'live', write: true }, actor, revision, view, ...input }));
+    const asked = children.mock.calls.length;
+
+    vi.restoreAllMocks();
+
+    return { answer, asked };
+  };
+
+  it('is no walk through the document for a second read of it', async () => {
+    const documentKey = newKey();
+    const view = { detail: 'outline', limit: 20 };
+    const first = await read({ documentKey, document }, view);
+    const second = await read({ documentKey }, view);
+
+    expect(second.answer).toBe(first.answer);
+    expect(first.asked).toBeGreaterThan(300);
+    expect(second.asked).toBe(0);
+  });
 });

@@ -503,7 +503,7 @@ export class DocSnapshot {
 
   /** Reads the order now, for the copies made after it: what one of them writes per run, the others and this one keep too. */
   public readOrder(): void {
-    this.ordered();
+    this.ordered().places();
   }
 
   /** A second snapshot of the same blocks. Neither sees what is later written through the other's `edit`. */

@@ -328,6 +328,8 @@ export const buildDocumentView = (
   /** Who the reader acts for: their comments read as own. */
   viewer?: string
 ): DocumentView => {
+  // Before the copy: the next read of this document then finds its order.
+  source.readOrder();
   // Later commands mutate the live draft in place.
   const snap = source.clone();
   const rootId = args.rootId ?? null;
@@ -338,9 +340,12 @@ export const buildDocumentView = (
   args.ids?.forEach((id, index) => requireContent(snap, id, ctx, `/ids/${index}`));
 
   const ids = args.ids === undefined ? undefined : new Set(args.ids);
-  const order = contentOrder(snap, rootId, ctx).filter(item =>
+  const all = contentOrder(snap, rootId, ctx);
+  const order = ids === undefined && args.depth === undefined ? all : all.filter(item =>
     (ids === undefined || ids.has(item.id)) && (args.depth === undefined || item.depth <= args.depth));
-  const start = args.cursor === undefined ? 0 : order.findIndex(item => `c:${item.id}` === args.cursor);
+  const { cursor } = args;
+  const from = cursor?.startsWith('c:') === true ? cursor.slice(2) : undefined;
+  const start = cursor === undefined ? 0 : order.findIndex(item => item.id === from);
 
   if (start < 0) {
     throw failure('INVALID_ARGS', 'The cursor is no longer valid: the document changed. Re-read from the start.', { path: '/cursor' });

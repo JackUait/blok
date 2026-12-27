@@ -30,12 +30,15 @@ internal interface IBlokRuntime
   /// <summary>
   /// Runs one operation that may lose its reader. <paramref name="gone"/> ends only the wait for an
   /// engine: stopping a call that runs would replace the engine, with everything it keeps between calls.
+  /// <paramref name="documents"/> names the kept documents the call works from and the one it leaves: it
+  /// runs on the engine that holds one of them, if that is free.
   /// </summary>
   ValueTask<string> InvokeUntilAsync(
       string operation,
       string inputJson,
       TimeSpan? timeout,
       long? allocationBudgetBytes,
+      IReadOnlyList<string> documents,
       CancellationToken gone,
       CancellationToken cancellationToken = default) =>
       InvokeAsync(operation, inputJson, timeout, allocationBudgetBytes, cancellationToken);

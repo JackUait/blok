@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Globalization;
 using System.Reflection;
 using System.Threading.Channels;
@@ -126,10 +125,9 @@ internal sealed class JintBlokRuntime : IBlokRuntime
   private readonly Lazy<Prepared<Script>> parsed;
   private readonly TimeSpan timeout;
   private readonly long allocationBudgetBytes;
-  // The engine used last is taken first: it keeps what earlier calls built.
-  private readonly ConcurrentStack<Engine> engines = new();
+  private readonly IdleEngines<Engine> engines = new();
 
-  // One token for each engine in the stack.
+  // One token for each idle engine.
   private readonly Channel<bool> free = Channel.CreateUnbounded<bool>();
 
   internal JintBlokRuntime(
@@ -244,13 +242,14 @@ internal sealed class JintBlokRuntime : IBlokRuntime
       TimeSpan? timeout,
       long? allocationBudgetBytes,
       CancellationToken cancellationToken = default) =>
-      InvokeUntilAsync(operation, inputJson, timeout, allocationBudgetBytes, CancellationToken.None, cancellationToken);
+      InvokeUntilAsync(operation, inputJson, timeout, allocationBudgetBytes, [], CancellationToken.None, cancellationToken);
 
   public async ValueTask<string> InvokeUntilAsync(
       string operation,
       string inputJson,
       TimeSpan? timeout,
       long? allocationBudgetBytes,
+      IReadOnlyList<string> documents,
       CancellationToken gone,
       CancellationToken cancellationToken = default)
   {
@@ -260,7 +259,7 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     ValidateConstraints(timeout, allocationBudgetBytes);
 
     using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, gone);
-    var engine = await TakeAsync(waiting.Token);
+    var engine = await TakeAsync(documents, waiting.Token);
     var deadline = Deadline(engine);
     var memory = Memory(engine);
     var callTimeout = timeout ?? this.timeout;
@@ -389,6 +388,10 @@ internal sealed class JintBlokRuntime : IBlokRuntime
       try
       {
         returnedEngine = reusable ? engine : CreateEngine();
+        if (!reusable)
+        {
+          engines.Forget(engine);
+        }
       }
       catch (Exception)
       {
@@ -403,17 +406,16 @@ internal sealed class JintBlokRuntime : IBlokRuntime
 
   private void Return(Engine engine)
   {
-    engines.Push(engine);
+    engines.Put(engine);
     free.Writer.TryWrite(true);
   }
 
-  private async ValueTask<Engine> TakeAsync(CancellationToken cancellationToken)
+  private async ValueTask<Engine> TakeAsync(IReadOnlyList<string> documents, CancellationToken cancellationToken)
   {
     await free.Reader.ReadAsync(cancellationToken);
 
-    return engines.TryPop(out var engine)
-        ? engine
-        : throw new InvalidOperationException("The Blok runtime pool lost an engine.");
+    return engines.Take(documents)
+        ?? throw new InvalidOperationException("The Blok runtime pool lost an engine.");
   }
 
   /*

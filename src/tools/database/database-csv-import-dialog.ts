@@ -518,6 +518,7 @@ export const openCsvImportDialog = (options: CsvImportDialogOptions): { close: (
       pick.setAttribute('aria-label', `${column.name}: ${typeLabel(target, index)}`);
       pick.addEventListener('click', () => {
         openMenu(pick, pickerItems(index), {
+          i18n: { t },
           width: menuWidthPx('db-csv-type-picker', options.uiLocale),
           searchable: true,
           searchPlaceholder: t('tools.database.csvSearchTypes'),

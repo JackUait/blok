@@ -84,6 +84,7 @@ export const openFormShare = (options: FormShareOptions): DatabasePanel => {
     testId: 'database-form-share',
     width: 480,
     backLabel: i18n.t('tools.database.peekBack'),
+    closeLabel: i18n.t('tools.database.close'),
     onClose: options.onClose,
     root: {
       build: () => {

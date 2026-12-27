@@ -178,13 +178,15 @@ describe('color picker shapes', () => {
     });
   });
 
-  it('keeps the list on the sheet of a phone, and shows columns for every other shape', () => {
+  it('is a list on the sheet of a phone, and keeps the columns of a table cell menu', () => {
     vi.spyOn(browser, 'isMobileScreen').mockReturnValue(true);
+    const fromToolbar = mountPicker({ layout: 'swatches' }).element;
 
     expect(mountPicker({ layout: 'list' }).element.getAttribute('data-blok-color-picker')).toBe('list');
     expect(columnsOf(mountPicker({}).element)).toBe(true);
-    expect(columnsOf(mountPicker({ layout: 'swatches' }).element)).toBe(true);
-    expect(ids(mountPicker({ layout: 'swatches' }).element)).toHaveLength(26);
+    expect(fromToolbar.getAttribute('data-blok-color-picker')).toBe('list');
+    expect(ids(fromToolbar)).toEqual(ids(mountPicker({ layout: 'list' }).element));
+    expect(ids(fromToolbar)).toHaveLength(21);
   });
 
   it('gives the block menu the list and the toolbar the swatches', () => {

@@ -1,4 +1,8 @@
-import { PopoverDesktop } from '../../../components/utils/popover';
+import { PopoverDesktop, PopoverSheet } from '../../../components/utils/popover';
+import { markSheetCards } from '../../../components/utils/popover/sheet-form';
+import type { SheetHead } from '../../../components/utils/popover/popover-sheet';
+import { DATA_ATTR } from '../../../components/constants/data-attributes';
+import { isMobileScreen } from '../../../components/utils/browser';
 import type { PopoverDesktopParams } from '../../../components/utils/popover/popover-desktop';
 import { PopoverItemType } from '../../../components/utils/popover/components/popover-item';
 import { PopoverEvent } from '../../../../types/utils/popover/popover-event';
@@ -56,11 +60,22 @@ export interface CellPopoverOptions {
   positionContext?: HTMLElement;
   /** Focus may sit here, outside the popover, without closing it. */
   focusHost?: HTMLElement;
+  /** On a phone the editor is a sheet with this name. Without it, it stays over its cell. */
+  sheet?: { title: string; close: string; full?: boolean };
   /** Escape pressed while open. The owner decides: close, or step back a panel. */
   onEscape: () => void;
   /** The popover closed itself: an outside press, or focus moved away. */
   onDismiss: () => void;
 }
+
+/** The rows that stand in cards on a sheet. */
+const SHEET_ROWS = [
+  'panel-row', 'panel-list-item', 'select-option', 'select-create', 'person-option', 'relation-option', 'file-row', 'files-upload',
+  'date-end-toggle', 'date-time-toggle', 'date-remind', 'date-setting', 'date-remind-option', 'date-setting-option', 'date-clear',
+].map((name) => `[data-blok-database-${name}]`).join(', ');
+/** Lines of buttons side by side, which are rows elsewhere. */
+const SHEET_LINES = '[data-blok-database-filter-rule], [data-blok-database-sort-row], [data-blok-database-panel-list-item]';
+const SHEET_ROW_ICONS = '[data-blok-database-panel-icon], [data-blok-database-select-option-handle], [data-blok-database-panel-handle], [data-blok-database-checkbox]';
 
 /** Styles the box: radius, shadow and padding live in database.css. */
 const CELL_EDITOR_CLASS = 'blok-database-cell-editor';
@@ -209,7 +224,11 @@ export class CellPopover {
   /** A surface opened from the editor owns focus, presses and Escape. */
   private held = false;
 
+  /** The editor opens from the bottom of a phone. */
+  readonly isSheet: boolean;
+
   constructor(options: CellPopoverOptions) {
+    this.isSheet = options.sheet !== undefined && isMobileScreen();
     this.options = options;
     options.content.setAttribute('data-blok-database-cell-editor', '');
     options.content.setAttribute('data-blok-keyboard-owner', '');
@@ -232,6 +251,18 @@ export class CellPopover {
       class: [CELL_EDITOR_CLASS, ...(panel === true ? [PANEL_CLASS] : []), ...(docked !== undefined && docked !== false ? [DOCKED_CLASS] : []), ...(docked === 'page' ? [DOCKED_PAGE_CLASS] : []), ...(cover === 'value' ? [VALUE_EDITOR_CLASS] : []), ...(cover === true ? [TABLE_EDITOR_CLASS] : []), ...(this.options.point === true ? [POINT_EDITOR_CLASS] : []), ...(this.options.surfaceClass !== undefined ? [this.options.surfaceClass] : [])].join(' '),
       ...(this.options.minWidth !== undefined && this.options.width === undefined ? { minWidth: this.options.minWidth } : {}),
     };
+
+    if (this.options.sheet !== undefined && this.isSheet) {
+      const { minWidth: _minWidth, ...rest } = base;
+      const sheet = new PopoverSheet({ ...rest, width: '100%', cover: true, position: anchor.getBoundingClientRect(), positionContext: anchor }, this.options.sheet.full === true);
+
+      sheet.setHead(this.named(this.head ?? this.options.sheet));
+      this.cardRows();
+      this.redraws.observe(this.options.content, { childList: true, subtree: true });
+      this.start(sheet);
+
+      return;
+    }
     const { aside, beside, besideOf, besideFlipWidth } = this.options;
     const below = (): ReturnType<typeof fitPlacement> | ReturnType<typeof besidePlacement> => (beside !== undefined
       ? besidePlacement(besideOf ?? anchor, beside, besideFlipWidth)
@@ -250,8 +281,29 @@ export class CellPopover {
     const placement = docked === undefined || docked === false ? coverOrFit : dock();
     const popover = new PopoverDesktop({ ...base, ...placement });
 
-    this.popover = popover;
     popover.alignEnd = this.options.alignEnd === true;
+    this.start(popover);
+  }
+
+  /** Names the page a sheet shows. */
+  setHead(head: SheetHead): void {
+    this.head = head;
+    if (this.popover instanceof PopoverSheet) this.popover.setHead(this.named(head));
+  }
+
+  /** A page with no title takes the name of the control that opened it. */
+  private named(head: SheetHead): SheetHead {
+    const { anchor } = this.options;
+
+    return head.title === '' ? { ...head, title: anchor.getAttribute('aria-label') ?? anchor.textContent?.trim() ?? '' } : head;
+  }
+
+  private head: SheetHead | null = null;
+
+  private start(popover: PopoverDesktop): void {
+    const { anchor, cover } = this.options;
+
+    this.popover = popover;
     // Not flippable, so this only tells the registry's focus-out check; no aria-activedescendant is written.
     if (this.options.focusHost !== undefined) popover.setActiveDescendantHost(this.options.focusHost);
     popover.on(PopoverEvent.Closed, () => {
@@ -268,7 +320,7 @@ export class CellPopover {
     window.addEventListener('keydown', this.handleEscape, true);
     // database.css hides the anchor cell's hover box while this is set.
     anchor.setAttribute(EDITOR_OPEN_ATTR, '');
-    if (cover === true && this.options.below !== true) anchor.setAttribute(COVERED_ATTR, '');
+    if (cover === true && this.options.below !== true && !this.isSheet) anchor.setAttribute(COVERED_ATTR, '');
     popover.show();
   }
 
@@ -310,7 +362,25 @@ export class CellPopover {
     };
   }
 
+  /** Marks the runs of rows, again after each redraw. */
+  private readonly cardRows = (): void => {
+    const rows = [...this.options.content.querySelectorAll(SHEET_ROWS)];
+    const lists = new Set(rows.map((row) => row.parentElement));
+
+    for (const list of lists) {
+      if (list !== null && !list.matches(SHEET_LINES)) {
+        markSheetCards(list.children, (part) => part.matches(SHEET_ROWS));
+      }
+    }
+    for (const row of rows) {
+      row.toggleAttribute(DATA_ATTR.popoverSheetRowPlain, row.querySelector(SHEET_ROW_ICONS) === null);
+    }
+  };
+
+  private readonly redraws = new MutationObserver(this.cardRows);
+
   private teardown(): void {
+    this.redraws.disconnect();
     this.options.anchor.removeAttribute(EDITOR_OPEN_ATTR);
     this.options.anchor.removeAttribute(COVERED_ATTR);
     this.popover = null;

@@ -10,6 +10,10 @@ import { emojiColor } from '../../../components/utils/emoji/emoji-color';
 import { getElementDirection, logicalArrow } from '../../../components/utils/direction';
 import { syncPortalDirection } from '../../../components/utils/portal-direction';
 import { getTabbables } from '../../../components/utils/modal-dialog';
+import { isMobileScreen } from '../../../components/utils/browser';
+import { isKeyboardModality } from '../../../components/utils/input-modality';
+import { sheetAround, type PopoverSheet } from '../../../components/utils/popover/popover-sheet';
+import { PopoverEvent } from '@/types/utils/popover/popover-event';
 import { createPositionTracker, type PositionTracker } from '../../../components/utils/popover/anchored-position';
 import {
   REMOVE_EMOJI_KEY, FILTER_EMOJIS_KEY, CALLOUT_EMOJI_CATEGORY_KEY, NO_EMOJIS_FOUND_KEY, EMOJI_SEARCH_RESULTS_KEY, PICK_RANDOM_KEY, SKIN_TONE_KEY,
@@ -195,6 +199,10 @@ const ICON_DICE = IconEmojiDice20;
 
 export { prefetchEmojiPickerData };
 
+/** A cell of the grid on a sheet and the room beside the grid. Must match --blok-phone-emoji and the padding in emoji-picker.css. */
+const SHEET_CELL = 44;
+const SHEET_SIDES = 32;
+
 export class EmojiPicker {
   private onSelect: (native: string, origin?: DOMRect) => void;
   private onRemove: () => void;
@@ -224,6 +232,11 @@ export class EmojiPicker {
   private _anchorRectOverride: DOMRect | null = null;
   /** Never flips above the anchor: with no room it is clamped up from the bottom edge instead. */
   private _stayBelow = false;
+
+  /** Holds the picker on a phone. */
+  private _sheet: PopoverSheet | null = null;
+  /** Where the picker stood before a sheet took it. */
+  private _home: ParentNode | null = null;
 
   private _element: HTMLElement;
   private _body: HTMLElement;
@@ -384,7 +397,12 @@ export class EmojiPicker {
     this._stayBelow = handlers?.stayBelow === true;
     const height = handlers?.height ?? this._height;
 
-    if (height !== undefined) this._element.style.height = `${height}px`;
+    if (this.isSheet) {
+      this._element.style.removeProperty('height');
+    } else if (height !== undefined) {
+      this._element.style.height = `${height}px`;
+    }
+    this.leaveSheet();
     if (this._removeButton !== null) this._removeButton.hidden = handlers?.removable === false;
 
     // Focus inside the picker means it is being reopened for another anchor:
@@ -451,7 +469,9 @@ export class EmojiPicker {
 
     this.resetHighlight();
 
-    if (!this._inline) {
+    if (this.isSheet) {
+      this.showSheet(anchor);
+    } else if (!this._inline) {
       // Inline mode must not block pointer/scroll on the rest of the page —
       // the caret has to stay usable while the picker is open.
       this.showBackdrop();
@@ -488,7 +508,8 @@ export class EmojiPicker {
       // handler. Inline mode's caller already owns Escape (and Tab/arrows),
       // so a second capture-phase listener here would race it.
       document.addEventListener('keydown', this._onDocumentKeydown, true);
-      this._filterInput.focus();
+      // On a sheet a field with focus brings the keyboard over the grid.
+      if (this._sheet === null || isKeyboardModality()) this._filterInput.focus();
     }
 
     this.loadKeywords();
@@ -543,9 +564,11 @@ export class EmojiPicker {
      * that no longer renders.
      */
     hideTooltip();
-    this._element.hidden = true;
+    // A sheet slides away with the picker in it.
+    this._element.hidden = this._sheet === null;
     document.removeEventListener('keydown', this._onDocumentKeydown, true);
     this.closeSkinTonePopover();
+    this.removeSheet();
     this.removeBackdrop();
     this._announcer.textContent = '';
 
@@ -2159,7 +2182,8 @@ export class EmojiPicker {
 
     if (this._sectionEls.size > 0) {
       // Must match the grid columns and the 8-column media query in emoji-picker.css.
-      const columns = window.matchMedia('(max-width: 380px)').matches ? 8 : 10;
+      const card = window.matchMedia('(max-width: 380px)').matches ? 8 : 10;
+      const columns = this.isSheet ? Math.floor((window.innerWidth - SHEET_SIDES) / SHEET_CELL) : card;
 
       section.setAttribute('data-emoji-section-deferred', '');
       section.style.setProperty('--emoji-rows', String(Math.ceil(emojis.length / columns)));
@@ -2306,6 +2330,45 @@ export class EmojiPicker {
 
   // ─── Backdrop ──────────────────────────────────────────────
 
+  private get isSheet(): boolean {
+    return !this._inline && isMobileScreen();
+  }
+
+  private showSheet(anchor: HTMLElement): void {
+    const sheet = sheetAround(this._element, anchor, {
+      title: this._label ?? this.i18n.t(EDIT_ICON_KEY),
+      close: this.i18n.t('find.close'),
+    }, { full: true, class: 'blok-emoji-sheet' });
+
+    sheet.on(PopoverEvent.Closed, () => {
+      if (this._sheet === sheet) this.close();
+    });
+    this._sheet = sheet;
+    sheet.show();
+  }
+
+  private removeSheet(): void {
+    const sheet = this._sheet;
+
+    if (sheet === null) return;
+    this._sheet = null;
+    sheet.hide();
+    queueMicrotask(() => sheet.destroy());
+  }
+
+  /** Back to where the owner put the picker, before the next open. */
+  private leaveSheet(): void {
+    const groups = this._nav.parentElement;
+
+    // At the foot of a sheet, in the order of Tab too.
+    if (groups !== null && !this._inline) this._body[this.isSheet ? 'after' : 'before'](groups);
+    if (this._element.closest(`[${DATA_ATTR.popoverSheet}]`) === null) {
+      this._home = this._element.parentNode;
+    } else {
+      this._home?.append(this._element);
+    }
+  }
+
   private showBackdrop(): void {
     this.removeBackdrop();
 
@@ -2350,6 +2413,7 @@ export class EmojiPicker {
   // ─── Positioning ──────────────────────────────────────────
 
   private position(anchor: HTMLElement): void {
+    if (this._sheet !== null) return;
     const rect = this._anchorRectOverride ?? anchor.getBoundingClientRect();
     const pickerRect = this._element.getBoundingClientRect();
     // Layout sizes stay stable while the opening transform is running.

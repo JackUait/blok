@@ -59,6 +59,13 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
   private readonly scrollLocker = new ScrollLocker();
 
   /**
+   * Whether an open popover puts focus in its search field
+   */
+  protected get focusesSearch(): boolean {
+    return true;
+  }
+
+  /**
    * Whether an open popover locks page scroll
    */
   protected get locksPageScroll(): boolean {
@@ -300,8 +307,8 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
      */
     this.itemsDefault.forEach(item => this.refreshItemActiveState(item));
 
-    if (this.search !== undefined) {
-      this.search.focus();
+    if (this.focusesSearch) {
+      this.search?.focus();
     }
 
     // Measure again next frame, once the items container reports its real height.

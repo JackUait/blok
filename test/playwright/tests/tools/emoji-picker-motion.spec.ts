@@ -289,6 +289,8 @@ test('keeps decorative Callout empty results and the clear action usable at 320p
   await page.emulateMedia({ colorScheme: 'dark' });
   const picker = await openPicker(page);
   const search = picker.getByRole('searchbox');
+
+  await finishAnimations(picker);
   const initial = await picker.boundingBox();
 
   await search.fill('zzzznoemojimatcheszzzz');

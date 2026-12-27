@@ -285,6 +285,7 @@ export const openNewSourcePanel = (options: NewSourcePanelOptions): DatabasePane
     // research/26 §2: Notion opens it at the window's right edge (x 1210), where View settings docks.
     docked: true,
     backLabel: t('tools.database.peekBack'),
+    closeLabel: t('tools.database.close'),
     ...(options.onClose !== undefined ? { onClose: options.onClose } : {}),
   });
 

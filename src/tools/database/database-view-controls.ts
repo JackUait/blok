@@ -566,7 +566,7 @@ export class DatabaseViewControls {
       return;
     }
     // notion-motion.md Round 68 §1: under the button, no gap; the first row is filled on open.
-    const menu = openMenu(this.lockBadge, items, { kind: 'lock', offset: 0, width: dbMenuWidthPx('database-lock-menu', this.host.i18n), onClose: () => {
+    const menu = openMenu(this.lockBadge, items, { i18n: this.host.i18n, kind: 'lock', offset: 0, width: dbMenuWidthPx('database-lock-menu', this.host.i18n), onClose: () => {
       this.lockMenu = null;
     } });
 
@@ -756,6 +756,7 @@ export class DatabaseViewControls {
       testId: 'database-header-sort',
       width: 220,
       backLabel: this.t('settingsBack'),
+      closeLabel: this.t('close'),
     }));
   }
 

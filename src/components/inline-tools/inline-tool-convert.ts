@@ -173,6 +173,7 @@ export class ConvertInlineTool implements InlineTool {
       hint: undefined,
       children: {
         placement: 'beside',
+        title: this.i18nAPI.t('popover.convertTo'),
         items: convertToItems,
         width: menuWidthPx('inline-turn-into', this.i18nAPI.getLocale?.()),
         onOpen: () => {

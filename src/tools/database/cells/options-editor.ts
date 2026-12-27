@@ -351,6 +351,7 @@ class OptionsEditor {
     const release = this.opts.hold?.() ?? ((): void => undefined);
     const root = document.createElement('div');
     const popover = new CellPopover({
+      sheet: { title: '', close: this.opts.i18n.t('tools.database.close') },
       anchor,
       content: root,
       panel: true,
@@ -493,6 +494,7 @@ class OptionsEditor {
       list.appendChild(item);
     });
     const popover = new CellPopover({
+      sheet: { title: '', close: this.opts.i18n.t('tools.database.close') },
       anchor: groupRow,
       content: list,
       panel: true,

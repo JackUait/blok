@@ -1,3 +1,4 @@
+import { isKeyboardModality } from '../../../components/utils/input-modality';
 import { IconDatabase20, IconCross16, IconPlus16, IconMinus16, IconMenu16 } from '../../../components/icons';
 import type { PropertyDefinition, PropertyValue, RelationValue } from '../types';
 import { startListReorder } from '../../../components/utils/list-reorder';
@@ -90,6 +91,7 @@ class RelationEditor implements CellEditorHandle {
     });
 
     this.popover = new CellPopover({
+      sheet: { title: property.name, close: ctx.i18n.t('tools.database.close'), full: true },
       anchor,
       cover: ctx.coverCell,
       content: this.root,
@@ -103,7 +105,8 @@ class RelationEditor implements CellEditorHandle {
     this.activeId = this.rows()[0]?.id ?? null;
     this.renderList();
     this.popover.show();
-    this.search.focus();
+    // A focused field would raise the keyboard over the sheet.
+    if (!this.popover.isSheet || isKeyboardModality()) this.search.focus();
   }
 
   /** Research/19 §3b: "Search…" with "In <database>" at its end, then "Select a page". */

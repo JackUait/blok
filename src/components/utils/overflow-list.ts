@@ -7,6 +7,11 @@ import { isKeyboardModality } from './input-modality';
 import { SearchInput, SearchInputEvent } from './popover/components/search-input';
 import { createPositionTracker, positionFixedAnchored, type PositionTracker } from './popover/anchored-position';
 import { promoteToTopLayer, removeFromTopLayer } from './top-layer';
+import { isMobileScreen } from './browser';
+import { sheetAround } from './popover/popover-sheet';
+import type { PopoverSheet } from './popover/popover-sheet';
+import { markSheetCards } from './popover/sheet-form';
+import { PopoverEvent } from '@/types/utils/popover/popover-event';
 
 export interface OverflowListRow {
   id: string;
@@ -28,7 +33,8 @@ export interface OverflowListOptions {
   /** The row attribute that carries its id. */
   idAttribute: string;
   rows: OverflowListRow[];
-  labels: { search: string; handle: string; menu: string; newItem: string; noResults: string };
+  /** `close`: the way out of the sheet a phone shows. */
+  labels: { search: string; handle: string; menu: string; newItem: string; noResults: string; close?: string };
   /** Read-only rows only open their item: no handle, no "•••". */
   readOnly: boolean;
   /** `byKeyboard`: Enter in the search field picked it. */
@@ -96,6 +102,8 @@ const fading = new Map<string, () => void>();
 export class OverflowList {
   private options: OverflowListOptions;
   private element: HTMLElement | null = null;
+  /** Holds the list on a phone. */
+  private sheet: PopoverSheet | null = null;
   private search: SearchInput | null = null;
   private tracker: PositionTracker | null = null;
   private cancelDrag: (() => void) | null = null;
@@ -118,16 +126,12 @@ export class OverflowList {
   }
 
   public open(): void {
-    const { anchor, prefix, rows, labels } = this.options;
+    const { prefix, rows, labels } = this.options;
     const dropdown = document.createElement('div');
 
     fading.get(prefix)?.();
 
-    dropdown.setAttribute('data-blok-popover', '');
-    dropdown.setAttribute(`${prefix}-dropdown`, '');
     dropdown.setAttribute(DATA_ATTR.keyboardOwner, '');
-    dropdown.style.zIndex = '1000';
-    if (this.options.width !== undefined) dropdown.style.width = this.options.width;
 
     const searchItems = rows.map((row) => ({ title: row.name }));
     const search = new SearchInput({ items: searchItems, placeholder: labels.search, controlsId: this.listId });
@@ -150,6 +154,7 @@ export class OverflowList {
       const shown = rowElements.filter((row) => !row.hidden);
 
       empty.hidden = shown.length > 0;
+      this.markCards();
       this.highlight(query === '' ? this.currentRow() : shown[0] ?? null);
     });
     listbox.append(...rowElements);
@@ -167,6 +172,54 @@ export class OverflowList {
     }
     // Outside the listbox: only options belong in it.
     dropdown.append(search.getElement(), empty, listbox);
+    this.element = dropdown;
+
+    if (isMobileScreen()) {
+      this.openSheet(dropdown);
+    } else {
+      this.openCard(dropdown, listbox);
+    }
+
+    // Capture: runs before the popover registry's pointerdown closes the layer.
+    document.addEventListener('pointerdown', this.handleOutsidePointerDown, true);
+    document.addEventListener('mousedown', this.handleOutsideMouseDown);
+    // Window capture runs before the popover registry's document-capture
+    // Escape, so one press peels only the top layer.
+    window.addEventListener('keydown', this.handleKeyDown, true);
+    // On a sheet a field with focus brings the keyboard over the list.
+    if (this.sheet === null || isKeyboardModality()) search.focus();
+    // Keyboard-only focus law: a mouse open tints no row.
+    this.highlight(isKeyboardModality() ? this.currentRow() : null);
+  }
+
+  private openSheet(content: HTMLElement): void {
+    const { anchor, labels } = this.options;
+    const sheet = sheetAround(content, anchor, { title: anchor.getAttribute('aria-label') ?? anchor.textContent?.trim() ?? '', close: labels.close ?? '' });
+
+    content.setAttribute(DATA_ATTR.popoverSheetList, '');
+    sheet.on(PopoverEvent.Closed, () => {
+      if (this.sheet === sheet) this.close();
+    });
+    this.sheet = sheet;
+    this.markCards();
+    sheet.show();
+  }
+
+  /** The rows of a sheet stand in cards. */
+  private markCards(): void {
+    if (this.sheet === null) return;
+    const parts = [...this.element?.querySelector('[role="listbox"]')?.children ?? []];
+
+    markSheetCards(parts.filter((part) => !part.hasAttribute('hidden')), (part) => part.getAttribute('role') === 'option');
+  }
+
+  private openCard(dropdown: HTMLElement, listbox: HTMLElement): void {
+    const { anchor, prefix } = this.options;
+
+    dropdown.setAttribute('data-blok-popover', '');
+    dropdown.setAttribute(`${prefix}-dropdown`, '');
+    dropdown.style.setProperty('z-index', '1000');
+    if (this.options.width !== undefined) dropdown.style.setProperty('width', this.options.width);
     // The native bar would run into the card's rounded corners.
     new ScrollThumb({ host: dropdown, scroller: listbox });
 
@@ -188,21 +241,10 @@ export class OverflowList {
 
     // The anchor mirrors with the editor, so a flip re-places the dropdown.
     syncPortalDirection(dropdown, { source: anchor, onResync: reposition });
-    this.element = dropdown;
 
     reposition();
     this.tracker = createPositionTracker(dropdown, reposition);
     this.tracker.attach();
-
-    // Capture: runs before the popover registry's pointerdown closes the layer.
-    document.addEventListener('pointerdown', this.handleOutsidePointerDown, true);
-    document.addEventListener('mousedown', this.handleOutsideMouseDown);
-    // Window capture runs before the popover registry's document-capture
-    // Escape, so one press peels only the top layer.
-    window.addEventListener('keydown', this.handleKeyDown, true);
-    search.focus();
-    // Keyboard-only focus law: a mouse open tints no row.
-    this.highlight(isKeyboardModality() ? this.currentRow() : null);
   }
 
   /** The owner redrew the button the list hangs from. */
@@ -225,8 +267,16 @@ export class OverflowList {
     document.removeEventListener('mousedown', this.handleOutsideMouseDown);
     const element = this.element;
 
+    const { sheet } = this;
+
     this.element = null;
-    this.fadeOut(element);
+    this.sheet = null;
+    if (sheet === null) {
+      this.fadeOut(element);
+    } else {
+      sheet.hide();
+      queueMicrotask(() => sheet.destroy());
+    }
     this.options.onClose?.(escape);
   }
 
@@ -514,6 +564,7 @@ export class OverflowList {
       return next !== null && next.hasAttribute(`${prefix}-item`) ? next.getAttribute(idAttribute) : null;
     };
 
+    this.markCards();
     this.options.onReorder?.(id, neighbour('previousElementSibling'), neighbour('nextElementSibling'));
   }
 

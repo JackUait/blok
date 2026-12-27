@@ -193,8 +193,8 @@ function recordRecentColor(entry: RecentColorEntry): void {
 export function createColorPicker(options: ColorPickerOptions): ColorPickerHandle {
   const { i18n, modes, testIdPrefix, onColorSelect, initialActiveColors, bgSwatch } = options;
   const asked = options.layout ?? 'columns';
-  // A list stands on a sheet there (popover-sheet.css).
-  const layout = isMobileScreen() && asked !== 'list' ? 'columns' : asked;
+  // The toolbar's picker stands on a sheet there, as rows (popover-sheet.css).
+  const layout = isMobileScreen() && asked === 'swatches' ? 'list' : asked;
   const state = {
     activeColors: Object.fromEntries(
       modes.map((m) => [m.key, initialActiveColors?.[m.key] ?? null])

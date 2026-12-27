@@ -83,6 +83,7 @@ class FilesEditor implements CellEditorHandle {
     this.root.appendChild(this.buildLink());
 
     this.popover = new CellPopover({
+      sheet: { title: property.name, close: ctx.i18n.t('tools.database.close') },
       anchor,
       cover: ctx.coverCell,
       content: this.root,
@@ -231,6 +232,7 @@ class FilesEditor implements CellEditorHandle {
     this.root.append(this.list, add);
 
     return new CellPopover({
+      sheet: { title: this.property.name, close: this.ctx.i18n.t('tools.database.close') },
       anchor,
       cover: this.ctx.coverCell,
       content: this.root,

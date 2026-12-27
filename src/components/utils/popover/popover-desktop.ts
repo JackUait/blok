@@ -887,7 +887,7 @@ export class PopoverDesktop extends PopoverAbstract {
    * after the user begins keyboard navigation.
    */
   private focusInitialElement(): void {
-    if (this.search) {
+    if (this.search && this.focusesSearch) {
       this.search.focus();
 
       return;
@@ -1180,7 +1180,7 @@ export class PopoverDesktop extends PopoverAbstract {
    * nested popover — `hide` is a regular method now, so on/off need a stable
    * bound reference to add and remove the same listener.
    */
-  private readonly closeOnNestedActivate = (): void => {
+  protected readonly closeOnNestedActivate = (): void => {
     this.hide();
     // Re-emit so a menu three or more levels deep closes its root too.
     this.emit(PopoverEvent.ClosedOnActivate);

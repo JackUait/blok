@@ -1,5 +1,5 @@
 import { IconCheck20, IconChevronDown20 } from '../../components/icons';
-import { PopoverDesktop } from '../../components/utils/popover';
+import type { PopoverDesktop } from '../../components/utils/popover';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import type { PopoverItemParams } from '../../../types/utils/popover/popover-item';
 import { PopoverEvent } from '../../../types/utils/popover/popover-event';
@@ -11,6 +11,7 @@ import { ROLLUP_FUNCTIONS, rollupFunctionPatch, rollupFunctionsFor, rollupSettin
 import type { PropertyDefinition, PropertySettingsV2, RollupFunction } from './types';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { dbMenuWidthPx } from './database-menu-width';
+import { databaseMenu } from './database-menu-sheet';
 
 /** What the rollup setup menu reads and writes. */
 export interface RollupSetupHost {
@@ -164,7 +165,7 @@ const SETUP_CLASS = `${DATABASE_HEADER_MENU_CLASS} blok-database-rollup-setup`;
 export const openRollupSetup = (cell: HTMLElement, property: PropertyDefinition, host: RollupSetupHost): PopoverDesktop => {
   const rect = cell.getBoundingClientRect();
   const inset = rollupSettingsOf(property).relationPropertyId === '' ? 6 : 0;
-  const popover = new PopoverDesktop({
+  const popover = databaseMenu({
     class: SETUP_CLASS,
     trigger: cell,
     items: rollupSetupItems(property, host),
@@ -175,7 +176,7 @@ export const openRollupSetup = (cell: HTMLElement, property: PropertyDefinition,
     positionContext: cell,
     autoFocusFirstItem: false,
     animateClose: true,
-  });
+  }, host.i18n, { title: property.name });
   const state = { closed: false };
 
   popover.nestedOpenDelay = DATABASE_SUBMENU_OPEN_DELAY_MS;

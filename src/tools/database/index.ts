@@ -153,7 +153,7 @@ import { DatabaseTabBar, VIEW_ICONS } from './database-tab-bar';
 import { isMobileScreen, watchMobileScreen } from '../../components/utils/browser';
 import { foldTitleRow } from './database-view-bar-fold';
 import { IconArrowDiagonal20, IconCalendar20, IconReplace20, IconCreditCard20, IconCurrency20, IconDatabase20, IconDatabaseInline20, IconDatabaseLinked20, IconFolderQuestion20, IconFanDeck20, IconPackage20, IconPaintBrush20, IconTicket20, IconEmojiFlag20, IconEmojiLightbulb20, IconEmojiSmile20, IconFileDoc20, IconMap20, IconMessage20, IconTrash20, IconCheck20, IconChevronRight20, IconDownload20, IconImage20, IconForm20, IconViewForm20, IconMergeCells20, IconLock20, IconPencil20, IconExpandDiagonal20, IconPageLayout20, IconTable20, IconTimeline20, IconUpload20, IconWand20, IconInfo20, IconReturn16, IconTrash16, IconCheck16, IconTimeline16, IconWand16, IconFileDoc16, IconEmojiLightbulb16, IconCalendar16, IconEmojiFlag16, IconMessage16, IconEmojiSmile16, IconMap16, IconDatabase16, IconTicket16, IconCurrency16, IconCreditCard16, IconPaintBrush16, IconPackage16, IconFanDeck16 } from '../../components/icons';
-import { PopoverDesktop } from '../../components/utils/popover';
+import type { PopoverDesktop } from '../../components/utils/popover';
 import type { PopoverDesktopParams } from '../../components/utils/popover/popover-desktop';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
@@ -233,6 +233,7 @@ import type { LazySheet } from '../../components/utils/lazy-styles';
 import { DATABASE_MESSAGES } from './database-english';
 import type { BaseToolConstructable } from '../../../types/tools';
 import { overrideStatic } from '../../components/utils/override-static';
+import { databaseMenu } from './database-menu-sheet';
 
 interface DrawerAuthority {
   writable(): boolean;
@@ -7664,7 +7665,7 @@ export class DatabaseTool implements BlockTool {
     }, {
       capCounts: resolveCountCaps(viewConfig).has(propertyId),
       onCapCounts: (cap) => this.updateActiveView({ calculations: withCalculationCap(viewConfig, propertyId, cap) }),
-    }), { kind: 'calc', at: calcMenuAt(anchor), highlight: calcHighlight(shown(property), current), width: dbMenuWidthPx('database-calc-menu', this.api.i18n) });
+    }), { i18n: this.api.i18n, kind: 'calc', at: calcMenuAt(anchor), highlight: calcHighlight(shown(property), current), width: dbMenuWidthPx('database-calc-menu', this.api.i18n) });
   }
 
   /** "+ New": a row with the new bar's dates, plus what the view's filters and group ask for. */
@@ -11223,6 +11224,7 @@ export class DatabaseTool implements BlockTool {
       }),
     }), {
       searchable: true,
+      i18n: this.api.i18n,
       kind: options.kind ?? 'card',
       // A list or timeline row's ⋮⋮ menu (kind 'handle') is a row menu, not a card menu.
       width: dbMenuWidthPx(options.kind === 'handle' ? 'database-row-menu' : 'database-board-card-menu', this.api.i18n),
@@ -11333,7 +11335,7 @@ export class DatabaseTool implements BlockTool {
   private showGroupPopover(anchor: HTMLElement, items: ReturnType<typeof groupMenuItems>, owner?: HTMLElement, layout: { minWidth?: string; width?: string; scopeElement?: HTMLElement; class?: string; offset?: number; highlight?: string; keyboardStart?: string; edgeMargin?: number; position?: DOMRect } = {}): void {
     this.groupMenuPopover?.destroy();
 
-    const params: PopoverDesktopParams = {
+    const params: PopoverDesktopParams & { trigger: HTMLElement } = {
       class: layout.class ?? DATABASE_MENU_CLASS,
       animateClose: true,
       trigger: anchor,
@@ -11343,10 +11345,10 @@ export class DatabaseTool implements BlockTool {
       items,
       ...(layout.scopeElement !== undefined ? { scopeElement: layout.scopeElement } : {}),
     };
-    const groupParams: PopoverDesktopParams = layout.position === undefined ? params : { ...params, position: layout.position, positionContext: anchor };
-    const popover = new PopoverDesktop(layout.edgeMargin === undefined
+    const groupParams: PopoverDesktopParams & { trigger: HTMLElement } = layout.position === undefined ? params : { ...params, position: layout.position, positionContext: anchor };
+    const popover = databaseMenu(layout.edgeMargin === undefined
       ? groupParams
-      : { ...params, ...groupMenuCoverPlacement(anchor, layout.edgeMargin, layout.offset ?? 0) });
+      : { ...params, ...groupMenuCoverPlacement(anchor, layout.edgeMargin, layout.offset ?? 0) }, this.api.i18n);
 
     // Escape closes only the open submenu, as measured on Notion's other menus (research/23:33, 26:78, 27:299, 35:418).
     popover.escapeClosesSubmenuFirst = true;
@@ -13242,7 +13244,7 @@ export class DatabaseTool implements BlockTool {
       onEdit: (propertyId, anchor) => this.openBulkEditor(propertyId, anchor),
       onDelete: () => this.trashSelection(),
       onMore: (anchor) => {
-        openMenu(anchor, selectionActionItems({ i18n: this.api.i18n, onDuplicate: () => this.duplicateSelection(), onDelete: () => this.trashSelection() }), { width: dbMenuWidthPx('db-selection-more', this.api.i18n) });
+        openMenu(anchor, selectionActionItems({ i18n: this.api.i18n, onDuplicate: () => this.duplicateSelection(), onDelete: () => this.trashSelection() }), { i18n: this.api.i18n, width: dbMenuWidthPx('db-selection-more', this.api.i18n) });
       },
     });
     slot.prepend(this.rowSelectionBar);
@@ -13347,6 +13349,7 @@ export class DatabaseTool implements BlockTool {
       onDelete: () => this.trashSelection(),
     }), {
       searchable: true,
+      i18n: this.api.i18n,
       kind: 'selection',
       width: menuWidthPx('db-board-selection-menu', this.api.i18n.getLocale?.()),
       searchPlaceholder: this.api.i18n.t('tools.database.searchActions'),
@@ -13466,7 +13469,7 @@ export class DatabaseTool implements BlockTool {
 
             this.openBulkEditor(property.id, button ?? bar);
           },
-        })), { searchable: true, width: dbMenuWidthPx('db-selection-bulk-edit', this.api.i18n) });
+        })), { i18n: this.api.i18n, searchable: true, width: dbMenuWidthPx('db-selection-bulk-edit', this.api.i18n) });
       });
     }
   };
@@ -15107,7 +15110,7 @@ export class DatabaseTool implements BlockTool {
   /** "Related to": the databases of this document, this one first. Picking one retargets the relation. */
   private openRelatedToPicker(propertyId: string, anchor: HTMLElement): void {
     if (!anchor.isConnected) return;
-    const popover = new PopoverDesktop({
+    const popover = databaseMenu({
       class: DATABASE_MENU_CLASS,
       animateClose: true,
       items: this.documentDatabases().map((database) => ({
@@ -15120,7 +15123,7 @@ export class DatabaseTool implements BlockTool {
       width: dbMenuWidthPx('db-relation-related-to', this.api.i18n),
       flippable: true,
       autoFocusFirstItem: false,
-    });
+    }, this.api.i18n);
 
     popover.getElement().setAttribute('data-blok-database-related-to', '');
     popover.nestedOpenDelay = DATABASE_SUBMENU_OPEN_DELAY_MS;

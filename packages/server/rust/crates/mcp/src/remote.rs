@@ -1505,7 +1505,11 @@ impl Room {
         {
             return Ok(held.clone());
         }
-        let held = Arc::new(self.export().await?);
+        let mut held = self.export().await?;
+        if let Some((_, before)) = &self.held {
+            held = held.following(before);
+        }
+        let held = Arc::new(held);
         self.held = Some((count, held.clone()));
         Ok(held)
     }
@@ -2026,8 +2030,9 @@ impl Room {
         target: &str,
     ) -> Result<Approved, Fault> {
         let next_key = held_document::new_key();
-        let replay =
-            step_change(held.document(), target).map_err(|e| Fault::Internal(e.to_string()))?;
+        let replay = change_between(held.document(), target)
+            .and_then(|change| serde_json::to_string(&change))
+            .map_err(|e| Fault::Internal(e.to_string()))?;
         let out = held
             .call(
                 &self.shared.bundle,
@@ -2519,8 +2524,8 @@ struct BlockLinks {
 /// the blocks a step writes, those it takes out, the root's order after it and
 /// the page's own fields.
 #[derive(serde::Serialize)]
-struct StepChange<'a> {
-    changed: Vec<&'a RawValue>,
+pub(crate) struct StepChange<'a> {
+    pub(crate) changed: Vec<&'a RawValue>,
     removed: Vec<String>,
     root: Vec<String>,
     page: BTreeMap<String, &'a RawValue>,
@@ -2537,7 +2542,8 @@ fn raw_members(
     Ok((blocks, page))
 }
 
-fn step_change(now: &str, after: &str) -> serde_json::Result<String> {
+/// What turns the document `now` into `after`.
+pub(crate) fn change_between<'a>(now: &str, after: &'a str) -> serde_json::Result<StepChange<'a>> {
     let mut before = BTreeMap::new();
     for raw in raw_members(now)?.0 {
         let block: BlockLinks = serde_json::from_str(raw.get())?;
@@ -2554,7 +2560,7 @@ fn step_change(now: &str, after: &str) -> serde_json::Result<String> {
             root.push(block.id);
         }
     }
-    serde_json::to_string(&StepChange {
+    Ok(StepChange {
         changed,
         removed: before.into_keys().collect(),
         root,
@@ -2741,7 +2747,7 @@ mod tests {
         let now = r#"{"time":1,"title":"Now","blocks":[{"id":"a","data":{"n":1}},{"id":"b","content":["c"]},{"id":"c","parent":"b"},{"id":"d"}]}"#;
         let after = r#"{"time":1,"title":"Before","blocks":[{"id":"d"},{"id":"a","data":{"n":2}},{"id":"b"}]}"#;
         assert_eq!(
-            step_change(now, after).unwrap(),
+            serde_json::to_string(&change_between(now, after).unwrap()).unwrap(),
             r#"{"changed":[{"id":"a","data":{"n":2}},{"id":"b"}],"removed":["c"],"root":["d","a","b"],"page":{"time":1,"title":"Before"}}"#
         );
     }

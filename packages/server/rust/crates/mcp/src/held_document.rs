@@ -5,7 +5,7 @@
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use serde::Deserialize;
 use serde_json::Value;
@@ -15,6 +15,7 @@ use tokio::sync::{Mutex as AsyncMutex, oneshot};
 
 use crate::bundle::{Bundle, BundleError, Obj, RawObject};
 use crate::reads_ahead::Place;
+use crate::remote::change_between;
 
 pub(crate) struct HeldDocument {
     key: String,
@@ -27,6 +28,9 @@ pub(crate) struct HeldDocument {
     blocks: OnceLock<Vec<Arc<Value>>>,
     /// None in a live room, whose steps are its doc's.
     history: Option<HeldHistory>,
+    /// The state of the room an engine got last, None once it has this one:
+    /// such an engine needs only what changed since.
+    base: Mutex<Option<Arc<HeldDocument>>>,
 }
 
 /// Undo and redo steps, {past, future, lost?, revision}. `text` is as a call
@@ -102,7 +106,49 @@ impl HeldDocument {
             document,
             blocks: OnceLock::new(),
             history,
+            base: Mutex::default(),
         }
+    }
+
+    /// The state of a room that comes after `before`.
+    pub(crate) fn following(self, before: &Arc<HeldDocument>) -> HeldDocument {
+        // Held while an engine still reads it: then it is a base soon.
+        let reading = before.preparing.try_lock().is_err();
+        let base = if reading || before.sent.load(Ordering::Relaxed) {
+            Some(before.clone())
+        } else {
+            before.base().clone()
+        };
+        *self.base() = base;
+        self
+    }
+
+    fn base(&self) -> MutexGuard<'_, Option<Arc<HeldDocument>>> {
+        self.base.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn was_sent(&self) {
+        self.sent.store(true, Ordering::Relaxed);
+        *self.base() = None;
+    }
+
+    /// What another person changed since the base, as input members. None when
+    /// no engine holds the base, or when most of the document changed.
+    async fn change_for_engine(&self) -> Option<String> {
+        let base = self.base().clone()?;
+        drop(base.preparing.lock().await);
+        if !base.sent.load(Ordering::Relaxed) {
+            return None;
+        }
+        let change = change_between(&base.document, &self.document).ok()?;
+        if change.changed.len() > self.blocks().len() / 2 {
+            return None;
+        }
+        let change = serde_json::to_string(&change).ok()?;
+        Some(format!(
+            "\"documentFrom\":\"{}\",\"documentChange\":{change},",
+            base.key
+        ))
     }
 
     pub(crate) fn document(&self) -> &str {
@@ -151,7 +197,7 @@ impl HeldDocument {
             };
             let read = bundle.call_until(gone, "agentKeepDocument", &input).await;
             if let Some(Ok(_)) = read {
-                self.sent.store(true, Ordering::Relaxed);
+                self.was_sent();
             }
             drop(turn);
             drop(place);
@@ -170,10 +216,16 @@ impl HeldDocument {
         let rest = members.finish();
         let rest = &rest[1..];
         let key = &self.key;
-        if self.sent.load(Ordering::Relaxed) {
-            let named = format!("{{\"documentKey\":\"{key}\",{rest}");
+        let from = if self.sent.load(Ordering::Relaxed) {
+            Some(String::new())
+        } else {
+            self.change_for_engine().await
+        };
+        if let Some(from) = from {
+            let named = format!("{{\"documentKey\":\"{key}\",{from}{rest}");
             let answer = bundle.call_raw(op, &named).await?;
             if !answer.has(NOT_KEPT) {
+                self.was_sent();
                 return Ok(answer);
             }
         }
@@ -187,7 +239,7 @@ impl HeldDocument {
             self.document
         );
         let answer = bundle.call_raw(op, &whole).await?;
-        self.sent.store(true, Ordering::Relaxed);
+        self.was_sent();
         Ok(answer)
     }
 

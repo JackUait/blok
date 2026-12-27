@@ -6,6 +6,8 @@ use blok_jsjson::{Str, Value as JsValue};
 use blok_yjs::{Array, Doc, In, Map, MapEntry, Options, Transaction};
 use serde_json::{Value, json};
 
+use crate::bundle::{Bundle, Obj};
+use crate::held_document::{HeldDocument, new_key};
 use crate::remote::blocks_of;
 use crate::room_export::RoomExport;
 
@@ -226,5 +228,118 @@ async fn a_room_export_reads_only_what_changed() {
     assert_eq!(
         second.blocks()[7]["data"],
         json!({ "text": [{ "text": "changed" }] })
+    );
+}
+
+fn members(op: &str, now: usize) -> Obj {
+    let mcp = json!({ "mode": "live", "write": true });
+    let actor = json!({ "id": "agent:c", "name": "c", "kind": "agent" });
+    let revision = json!({ "now": format!("l{now}"), "afterWrite": format!("l{}", now + 1) });
+    let input = Obj::new()
+        .val("mcp", &mcp)
+        .val("actor", &actor)
+        .val("revision", &revision);
+    if op == "mcpRead" {
+        return input.val("view", &json!({ "detail": "full" }));
+    }
+    let batch = json!({ "commands": [{ "name": "markdown.export", "args": {} }] });
+    input
+        .str("nextDocumentKey", &new_key())
+        .val("batch", &batch)
+}
+
+#[tokio::test]
+async fn a_room_that_sends_only_changes_answers_as_one_that_sends_everything() {
+    let bundle = Bundle::new(1).unwrap();
+    for seed in 1..=12u64 {
+        let mut random = Random(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15));
+        let room = room(20);
+        let person = Doc::new(Options::default());
+        person
+            .apply_update(&room.encode_state_as_update(&[]).unwrap())
+            .unwrap();
+        let mut waiting = Vec::new();
+        let mut kept = RoomExport::default();
+        let mut before: Option<Arc<HeldDocument>> = None;
+        for step in 0..40 {
+            if random.below(4) > 0 {
+                let own = random.below(2) == 0;
+                let writer = if own { &room } else { &person };
+                let writes = 1 + random.below(2);
+                let update = writer
+                    .transact(|txn| {
+                        (0..writes).for_each(|_| type_something(&mut random, writer, txn));
+                        Ok(())
+                    })
+                    .unwrap();
+                match update {
+                    Some(update) if own => {
+                        person.apply_update(&update).unwrap();
+                    }
+                    Some(update) => waiting.push(update),
+                    None => {}
+                }
+            }
+            while !waiting.is_empty() && random.below(2) == 0 {
+                room.apply_update(&waiting.remove(0)).unwrap();
+            }
+            let mut held = kept.export(&converter(), &room).await.unwrap();
+            if let Some(before) = &before {
+                held = held.following(before);
+            }
+            let held = Arc::new(held);
+            before = Some(held.clone());
+            // Now and then a state goes by with no call on it.
+            if random.below(4) == 0 {
+                continue;
+            }
+            let op = ["mcpRead", "mcpRead", "agentExecute"][random.below(3)];
+            let got = held.call(&bundle, op, members(op, step)).await;
+            let fresh = HeldDocument::of_room(&full_export(&room).await);
+            let want = fresh.call(&bundle, op, members(op, step)).await;
+            let text = |answer: Result<crate::bundle::RawObject, _>| match answer {
+                Ok(answer) => format!("{answer:?}"),
+                Err(crate::bundle::BundleError(error)) => error,
+            };
+            assert_eq!(text(got), text(want), "seed {seed} step {step} {op}");
+        }
+    }
+    let changes = bundle
+        .change_calls
+        .load(std::sync::atomic::Ordering::Relaxed);
+    assert!(changes > 100, "only {changes} calls sent changes");
+}
+
+#[tokio::test]
+async fn a_room_lets_go_of_the_states_an_engine_no_longer_needs() {
+    let bundle = Bundle::new(1).unwrap();
+    let room = room(3);
+    let mut kept = RoomExport::default();
+    let next = async |kept: &mut RoomExport, before: Option<&Arc<HeldDocument>>| {
+        let held = kept.export(&converter(), &room).await.unwrap();
+        Arc::new(match before {
+            Some(before) => held.following(before),
+            None => held,
+        })
+    };
+    let read = async |held: &HeldDocument| {
+        held.call(&bundle, "mcpRead", members("mcpRead", 0))
+            .await
+            .unwrap();
+    };
+    let first = next(&mut kept, None).await;
+    read(&first).await;
+    // No engine gets this one, so the one after it goes on from the first.
+    let unread = next(&mut kept, Some(&first)).await;
+    let last = next(&mut kept, Some(&unread)).await;
+    assert_eq!(
+        (Arc::strong_count(&first), Arc::strong_count(&unread)),
+        (3, 1)
+    );
+    read(&unread).await;
+    read(&last).await;
+    assert_eq!(
+        (Arc::strong_count(&first), Arc::strong_count(&unread)),
+        (1, 1)
     );
 }

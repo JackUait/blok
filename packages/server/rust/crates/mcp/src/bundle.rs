@@ -43,6 +43,9 @@ pub struct Bundle {
     /// Tests only: calls on a held document, and whether each sent it whole.
     #[cfg(test)]
     pub(crate) held_calls: std::sync::Mutex<Vec<(String, bool)>>,
+    /// Tests only: calls that sent what changed since a kept document.
+    #[cfg(test)]
+    pub(crate) change_calls: std::sync::atomic::AtomicUsize,
     /// Tests only: see `BusyReads`.
     #[cfg(test)]
     busy: std::sync::Mutex<Option<Arc<BusyReads>>>,
@@ -142,6 +145,8 @@ impl Bundle {
             #[cfg(test)]
             held_calls: std::sync::Mutex::default(),
             #[cfg(test)]
+            change_calls: std::sync::atomic::AtomicUsize::new(0),
+            #[cfg(test)]
             busy: std::sync::Mutex::default(),
         }
     }
@@ -191,6 +196,10 @@ impl Bundle {
         if input.contains("\"documentKey\":") {
             let whole = input.contains("\"document\":{");
             self.held_calls.lock().unwrap().push((op.to_owned(), whole));
+            if input.contains("\"documentChange\":{") {
+                self.change_calls
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            }
         }
         #[cfg(test)]
         if self.fails(op, input) {

@@ -10,7 +10,7 @@ import { MovedText, type MovedTextResult } from './moved-text';
 import { writeRichText } from './rich-text-write';
 import { diffText } from './text-diff';
 import { readPageFields, writePageField, type PageFields } from './page-fields';
-import { LOCAL_ORIGIN_TAGS, type AwarenessChange, type BlockPlacement, type LocalOriginTag, type UndoScopeType } from './types';
+import { LOCAL_ORIGIN_TAGS, type AwarenessChange, type BlockPlacement, type LocalOriginTag, type SingleMoveEntry, type UndoScopeType } from './types';
 // The narrow module, not the utils barrel: the collab fixture generator
 // bundles this file for node.
 import { logLabeled } from '../../utils/logger';
@@ -121,6 +121,29 @@ export const captureDataKeySnapshot = (value: unknown): DataKeySnapshot => {
  * The flat document order is DERIVED (DFS from root through contentIds);
  * see `deriveOrderedIds` for the dedupe/orphan laws.
  */
+/**
+ * Reads which id comes before a given one, then treats that one as gone. A
+ * walk past ids that left is never repeated, so a whole run costs one pass.
+ * @param order - the ids of one order array
+ */
+const previousStaying = (order: readonly string[]): (id: string) => string | null => {
+  const places = new Map(order.map((id, at) => [ id, at ]));
+  /** For an id that left: where the walk to its left ended. */
+  const left = new Map<number, number>();
+
+  return (id) => {
+    const at = places.get(id) ?? 0;
+    const cursor = { at: at - 1 };
+
+    while (left.has(cursor.at)) {
+      cursor.at = left.get(cursor.at) ?? -1;
+    }
+    left.set(at, cursor.at);
+
+    return cursor.at < 0 ? null : order[cursor.at];
+  };
+};
+
 /**
  * One block whose parent link and order-array membership disagreed after a
  * merge: the parentId to end up with (null = root), and whether the block
@@ -1013,6 +1036,79 @@ export class DocumentStore {
   }
 
   /**
+   * Whether {@link applyRunPlacement} puts these blocks exactly where placing
+   * them one after another would: every block is listed once, and the parent
+   * and the sibling they go after are where the placement says.
+   * @param ids - Block ids, in their new order
+   * @param placement - Target parent and the sibling the first one follows
+   */
+  public canPlaceRun(ids: readonly string[], placement: BlockPlacement): boolean {
+    const { afterId } = placement;
+    const parentId = typeof placement.parentId === 'string' ? stripNul(placement.parentId) : null;
+    const target = parentId === null ? this.yRootOrder : this.getBlockById(parentId)?.get('contentIds');
+    const run = new Set(ids);
+
+    return target instanceof Y.Array
+      && run.size === ids.length
+      && (afterId === null || (!run.has(afterId) && this.orders.holding(afterId).some((order) => order === target)))
+      && (parentId === null || !this.isAnyAbove(run, parentId))
+      && ids.every((id) => this.getBlockById(id) !== undefined && this.orders.holding(id).length === 1);
+  }
+
+  /**
+   * The history entries of moving these blocks to `placement` one after
+   * another, each as if the ones before it had moved. Null when they must
+   * really go one by one: see {@link canPlaceRun}, one is already under
+   * the parent, or a merge listed a block twice.
+   * @param ids - Block ids, in their new order
+   * @param placement - Target parent and the sibling the first one follows
+   */
+  public planRunMove(ids: readonly string[], placement: BlockPlacement): SingleMoveEntry[] | null {
+    const parentId = typeof placement.parentId === 'string' ? stripNul(placement.parentId) : null;
+
+    if (!this.canPlaceRun(ids, placement) || ids.some((id) => this.rawParentId(id) === parentId)) {
+      return null;
+    }
+
+    const leftOf = new Map<Y.Array<string>, (id: string) => string | null>();
+    const isListedTwice = (order: Y.Array<string>): boolean => new Set(this.orders.idsIn(order)).size !== this.orders.idsIn(order).length;
+
+    if ([...new Set(ids.map((id) => this.orders.holding(id)[0]))].some(isListedTwice)) {
+      return null;
+    }
+
+    return ids.map((blockId, at) => {
+      const [ order ] = this.orders.holding(blockId);
+      const previous = leftOf.get(order) ?? previousStaying(this.orders.idsIn(order));
+
+      leftOf.set(order, previous);
+
+      return {
+        blockId,
+        from: { parentId: this.rawParentId(blockId), afterId: previous(blockId) },
+        to: { parentId, afterId: at === 0 ? placement.afterId : ids[at - 1] },
+      };
+    });
+  }
+
+  /** Whether one of `ids` is `parentId` or an ancestor of it, or its chain loops. */
+  private isAnyAbove(ids: ReadonlySet<string>, parentId: string): boolean {
+    const visited = new Set<string>();
+    const cursor: { id: string | null } = { id: parentId };
+
+    while (cursor.id !== null) {
+      if (ids.has(cursor.id) || visited.has(cursor.id)) {
+        return true;
+      }
+
+      visited.add(cursor.id);
+      cursor.id = this.rawParentId(cursor.id);
+    }
+
+    return false;
+  }
+
+  /**
    * Whether moving the block to this placement would change nothing: it
    * already holds it, the placement anchors after the block itself, or the
    * parent would close a cycle (refused, see `applyPlacement`).
@@ -1194,6 +1290,13 @@ export class DocumentStore {
     return yblock instanceof Y.Map ? yblock : undefined;
   }
 
+  /** The parent the doc names for a block, dangling or not. Unlike {@link getPlacement} it searches no order array. */
+  public parentOf(id: string): string | null {
+    const parentId = this.getBlockById(id)?.get('parentId');
+
+    return typeof parentId === 'string' ? parentId : null;
+  }
+
   /**
    * A block's current placement: its doc parentId (possibly dangling) plus
    * the sibling it follows in whichever order array holds it (null = first
@@ -1208,9 +1311,7 @@ export class DocumentStore {
       return null;
     }
 
-    const rawParentId = yblock.get('parentId');
-    const parentId = typeof rawParentId === 'string' ? rawParentId : null;
-
+    const parentId = this.parentOf(id);
     const order = this.orders.holding(id).at(0);
 
     if (order === undefined) {

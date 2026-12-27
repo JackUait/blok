@@ -11,6 +11,7 @@ export const INDEX_MOVE_NEIGHBOURS: unique symbol = Symbol.for('blok.indexMoveNe
 export interface IndexMoveNeighbour {
   id: string;
   name: string;
+  parentId?: string | null;
   holder?: { querySelector(selector: string): Element | null };
 }
 

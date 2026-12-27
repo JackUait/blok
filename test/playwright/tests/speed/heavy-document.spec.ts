@@ -10,6 +10,7 @@ import { expect, test, type Browser, type Locator, type Page } from '@playwright
 import type { Blok, OutputBlockData } from '@/types';
 import { MODIFIER_KEY } from '../../../../src/components/constants';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
+import { forcedStyles } from '../helpers/style-trace';
 import { countWork, EXACT_COUNTS } from '../helpers/work-count';
 
 declare global {
@@ -83,6 +84,19 @@ const toggleOf = (children: number): OutputBlockData[] => {
   ];
 };
 
+/** A database with one empty page, then the usual blocks. */
+const pageAndDocumentOf = (size: number): OutputBlockData[] => [
+  {
+    id: 'database', type: 'database', content: ['page'],
+    data: {
+      title: 'Tasks', schema: [{ id: 'title', name: 'Name', type: 'title', position: 'a0' }], activeViewId: 'view',
+      views: [{ id: 'view', name: 'Table', type: 'table', position: 'a0', filters: [], sorts: [], visibleProperties: [] }],
+    },
+  },
+  { id: 'page', type: 'database-row', data: { title: 'Page', properties: { title: 'Page' }, position: 'a0' }, parent: 'database' },
+  ...documentOf(size),
+];
+
 /** Each callout gets its first line while the page opens. */
 const calloutsOf = (size: number): OutputBlockData[] => Array.from({ length: size / 2 }, (_, at) => (
   { id: `c${at}`, type: 'callout', data: {} }
@@ -122,14 +136,14 @@ const mount = async (page: Page, documentBlocks: OutputBlockData[]): Promise<voi
 
     // A variable keeps TypeScript from resolving the built file.
     const toolsUrl = '/dist/tools.mjs';
-    const { Paragraph, Header, List, Quote, Toggle, Table, Callout, Code } = await import(toolsUrl) as Record<string, unknown>;
+    const { Paragraph, Header, List, Quote, Toggle, Table, Callout, Code, Database, DatabaseRow } = await import(toolsUrl) as Record<string, unknown>;
     const holder = document.createElement('div');
 
     holder.id = 'speed';
     document.body.appendChild(holder);
     window.blokInstance = new window.Blok({
       holder,
-      tools: { paragraph: Paragraph, header: Header, list: List, quote: Quote, toggle: Toggle, table: Table, callout: Callout, code: Code } as never,
+      tools: { paragraph: Paragraph, header: Header, list: List, quote: Quote, toggle: Toggle, table: Table, callout: Callout, code: Code, database: Database, 'database-row': DatabaseRow } as never,
       data: { blocks },
     });
     await window.blokInstance.isReady;
@@ -161,6 +175,26 @@ const selectAll = async (page: Page): Promise<void> => {
   await press(page, `${MODIFIER_KEY}+a`, `${MODIFIER_KEY}+a`, `${MODIFIER_KEY}+a`);
 };
 
+/** Selects every block below the database, as a person does: the last one with Shift held. */
+const selectBelowDatabase = async (page: Page): Promise<void> => {
+  await caretIn(page, 'b1');
+  await press(page, 'Escape');
+  const last = page.locator('[data-blok-id^="b"]').last();
+
+  await last.scrollIntoViewIfNeeded();
+  await last.click({ modifiers: ['Shift'], position: { x: 40, y: 10 } });
+};
+const openMoveTo = async (page: Page): Promise<void> => {
+  await press(page, `${MODIFIER_KEY}+Shift+p`);
+  await expect(page.getByTestId('page-picker-option').first()).toBeVisible();
+};
+const moveIntoPage = async (page: Page): Promise<void> => {
+  await selectBelowDatabase(page);
+  await openMoveTo(page);
+  await press(page, 'Enter');
+  await expect.poll(() => page.evaluate(() => window.blokInstance?.blocks.getById('b1')?.parentId)).toBe('page');
+};
+
 interface Scenario {
   name: string;
   /** The document at a size; a mix of blocks when left out. */
@@ -170,6 +204,8 @@ interface Scenario {
   act: (page: Page, size: number) => Promise<void>;
   /** Code runs it may add for each further block; PER_BLOCK when left out. */
   perBlock?: number;
+  /** Style passes a script may ask for, 0 when left out. One after the last change costs nothing: the paint reuses it. */
+  forced?: number;
 }
 
 const inTarget = (page: Page): Promise<void> => caretIn(page, TARGET);
@@ -400,6 +436,31 @@ const EVERY_BLOCK: Scenario[] = [
   },
   { name: 'taking everything out of a toggle heading', before: (page) => turn(page, 'b0', TOP_TOGGLE_HEADING), act: (page) => turn(page, 'b0', ['paragraph']) },
   { name: 'turning everything into headings', before: selectAll, act: (page) => press(page, `${MODIFIER_KEY}+Alt+3`) },
+  { name: 'opening Move to for everything', document: pageAndDocumentOf, before: selectBelowDatabase, act: openMoveTo },
+  {
+    name: 'moving everything into a page',
+    document: pageAndDocumentOf,
+    before: async (page) => {
+      await selectBelowDatabase(page);
+      await openMoveTo(page);
+    },
+    act: (page) => press(page, 'Enter'),
+  },
+  {
+    name: 'undo of moving everything into a page',
+    document: pageAndDocumentOf,
+    before: moveIntoPage,
+    act: (page) => press(page, `${MODIFIER_KEY}+z`),
+  },
+  {
+    name: 'redo of moving everything into a page',
+    document: pageAndDocumentOf,
+    before: async (page) => {
+      await moveIntoPage(page);
+      await press(page, `${MODIFIER_KEY}+z`);
+    },
+    act: (page) => press(page, `${MODIFIER_KEY}+Shift+z`),
+  },
   {
     name: 'saving',
     before: nothing,
@@ -492,6 +553,56 @@ const lowestGrowth = async (
 
 test.use({ launchOptions: { args: [EXACT_COUNTS] } });
 
+/**
+ * One step that changes every block. What it reads from the page (the caret, the
+ * scroll place, the toolbar's place) must be read before the first change or in
+ * the frame: a read between styles the whole page, and the paint styles it again.
+ * Undo of deleting everything is not here: the focus is in a block that goes
+ * away, and Chrome styles the page to move it.
+ */
+const MANY_AT_ONCE: Scenario[] = [
+  { name: 'undo of moving everything into a page', document: pageAndDocumentOf, before: moveIntoPage, act: (page) => press(page, `${MODIFIER_KEY}+z`), forced: 1 },
+  {
+    name: 'redo of moving everything into a page',
+    document: pageAndDocumentOf,
+    before: async (page) => {
+      await moveIntoPage(page);
+      await press(page, `${MODIFIER_KEY}+z`);
+    },
+    act: (page) => press(page, `${MODIFIER_KEY}+Shift+z`),
+  },
+  {
+    name: 'undo of duplicating everything',
+    before: async (page) => {
+      await selectAll(page);
+      await press(page, `${MODIFIER_KEY}+d`);
+    },
+    act: (page) => press(page, `${MODIFIER_KEY}+z`),
+  },
+  {
+    name: 'redo of duplicating everything',
+    before: async (page) => {
+      await selectAll(page);
+      await press(page, `${MODIFIER_KEY}+d`, `${MODIFIER_KEY}+z`);
+    },
+    act: (page) => press(page, `${MODIFIER_KEY}+Shift+z`),
+    forced: 1,
+  },
+  { name: 'duplicating everything at once', before: selectAll, act: (page) => press(page, `${MODIFIER_KEY}+d`), forced: 1 },
+  {
+    name: 'pasting as many blocks as there are',
+    before: (page) => caretIn(page, 'b1'),
+    act: (page) => page.evaluate((lines) => {
+      const clipboardData = new DataTransfer();
+
+      clipboardData.setData('text/html', '<p>New</p>'.repeat(lines));
+      document.activeElement?.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+    }, LONG),
+    // The caret goes into the last pasted block.
+    forced: 1,
+  },
+];
+
 test.describe('a heavy document stays fast', () => {
   test.describe.configure({ timeout: 120_000 });
 
@@ -513,6 +624,21 @@ test.describe('a heavy document stays fast', () => {
       const times: Growth = (short, long) => total(long) / total(short);
 
       expect(await lowestGrowth(browser, scenario, times, WHOLE)).toBeLessThan(WHOLE);
+    });
+  }
+
+  for (const scenario of MANY_AT_ONCE) {
+    test(`${scenario.name} makes the browser style the page only for the paint`, async ({ page }) => {
+      await open(page, (scenario.document ?? documentOf)(LONG));
+      await scenario.before(page);
+      await settle(page);
+
+      const forced = await forcedStyles(page, LONG, async () => {
+        await scenario.act(page, LONG);
+        await settle(page);
+      });
+
+      expect(forced.slice(scenario.forced ?? 0), forced.join('\n')).toEqual([]);
     });
   }
 

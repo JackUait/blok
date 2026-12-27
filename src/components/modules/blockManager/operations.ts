@@ -518,7 +518,18 @@ export class BlockOperations implements OperationsContext {
    * @param blocksStore - The blocks store to modify
    */
   public moveTo(block: Block, placement: TreePlacement, blocksStore: BlocksStore): void {
-    this.runOperation('moveTo', () => this.mutation.moveTo(block, placement, blocksStore));
+    this.moveAllTo([ block ], placement, blocksStore);
+  }
+
+  /**
+   * Moves blocks, each with its subtree, one after another to a parent and
+   * sibling. See BlockMutation.moveTo.
+   * @param roots - the blocks to move, in document order, none inside another
+   * @param placement - their new parent and the first one's previous sibling
+   * @param blocksStore - The blocks store to modify
+   */
+  public moveAllTo(roots: readonly Block[], placement: TreePlacement, blocksStore: BlocksStore): void {
+    this.runOperation('moveTo', () => this.mutation.moveTo(roots, placement, blocksStore));
   }
 
   /**

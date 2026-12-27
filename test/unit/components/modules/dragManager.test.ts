@@ -1240,7 +1240,7 @@ describe('DragManager', () => {
       document.dispatchEvent(createMouseEvent('mouseup'));
 
       expect(modules.Toolbar.skipNextSettingsToggle).toHaveBeenCalled();
-      expect(modules.Toolbar.moveAndOpen).toHaveBeenLastCalledWith(blocks[2]);
+      expect(modules.Toolbar.moveAndOpen).toHaveBeenLastCalledWith(blocks[2], undefined, { place: 'before-paint' });
     });
 
     it('does not move block when dropped on itself', () => {

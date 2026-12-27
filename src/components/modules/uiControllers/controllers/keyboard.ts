@@ -1001,12 +1001,13 @@ export class KeyboardController extends Controller {
       Toolbar.toolbox.close();
     }
 
-    const applied = direction === 'undo' ? YjsManager.undo(true) : YjsManager.redo();
+    const applied = direction === 'undo' ? YjsManager.undo(true) : YjsManager.redo(true);
+
+    // Asked only when nothing changed: after a change of many blocks the read styles the whole page.
+    const isCaretInEditor = (): boolean => this.wrapperElement?.contains(window.getSelection()?.anchorNode ?? null) === true;
 
     // Notion says "Nothing to undo" only with the caret in the page (RM8), not with blocks block-selected (U121).
-    const caretInEditor = this.wrapperElement?.contains(window.getSelection()?.anchorNode ?? null) === true;
-
-    if (!applied && direction === 'undo' && (BlockSelection.anyBlockSelected || !caretInEditor)) {
+    if (!applied && direction === 'undo' && (BlockSelection.anyBlockSelected || !isCaretInEditor())) {
       return;
     }
 

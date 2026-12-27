@@ -14,7 +14,7 @@ import { numberToLowerAlpha, numberToLowerRoman } from './utils';
  * Block API interface for accessing blocks
  */
 export interface BlocksAPI {
-  getBlockByIndex(index: number): { id: string; name: string; holder?: { querySelector(selector: string): Element | null } } | undefined;
+  getBlockByIndex(index: number): { id: string; name: string; parentId?: string | null; holder?: { querySelector(selector: string): Element | null } } | undefined;
   getBlockIndex(id: string): number | undefined;
   getBlocksCount(): number;
   getCurrentBlockIndex(): number;
@@ -88,7 +88,7 @@ export class ListMarkerCalculator {
       return 0;
     }
 
-    return this.countPrecedingAtDepth(blockIndex - 1, depth, style);
+    return this.walkBack(blockIndex - 1, depth, style).count;
   }
 
   /**
@@ -102,7 +102,7 @@ export class ListMarkerCalculator {
    * @returns The starting index of the list group
    */
   findGroupStart(blockIndex: number, depth: number, style: ListItemStyle): number {
-    return this.findGroupStartRecursive(blockIndex - 1, blockIndex, depth, style);
+    return this.walkBack(blockIndex - 1, depth, style).first ?? blockIndex;
   }
 
   /**
@@ -166,33 +166,7 @@ export class ListMarkerCalculator {
    * Walks backwards counting items at the same depth and style.
    */
   findFirstItemIndex(index: number, targetDepth: number, remainingCount: number, targetStyle?: ListItemStyle): number | null {
-    if (index < 0 || remainingCount <= 0) {
-      return index + 1;
-    }
-
-    const block = this.blocks.getBlockByIndex(index);
-    if (!block || block.name !== TOOL_NAME) {
-      return index + 1;
-    }
-
-    const blockDepth = this.getBlockDepth(block);
-    if (blockDepth < targetDepth) {
-      return index + 1;
-    }
-
-    // If at deeper depth, skip it and continue
-    if (blockDepth > targetDepth) {
-      return this.findFirstItemIndex(index - 1, targetDepth, remainingCount, targetStyle);
-    }
-
-    // At same depth - check style boundary
-    const blockStyle = this.getBlockStyle(block);
-    if (targetStyle !== undefined && blockStyle !== targetStyle) {
-      return index + 1;
-    }
-
-    // Same depth and same style - decrement count and continue
-    return this.findFirstItemIndex(index - 1, targetDepth, remainingCount - 1, targetStyle);
+    return this.walkBack(index, targetDepth, targetStyle, remainingCount).end + 1;
   }
 
   /**
@@ -272,68 +246,32 @@ export class ListMarkerCalculator {
   }
 
   /**
-   * Recursively count preceding list items at the given depth and style starting from index.
+   * Goes back over the items of one list, from `index` up: the ones at `depth`
+   * with `style`, past any deeper ones. A loop, because a list can hold more
+   * items than the engine allows nested calls.
+   * @param index - the first block to look at
+   * @param depth - the depth of the list
+   * @param style - the style of the list; undefined = any
+   * @param most - how many items to count at most
+   * @returns how many there are, the index of the first one (null for none), and the index the walk ended on
    */
-  private countPrecedingAtDepth(index: number, targetDepth: number, targetStyle: ListItemStyle): number {
-    if (index < 0) {
-      return 0;
+  private walkBack(index: number, depth: number, style: ListItemStyle | undefined, most = Infinity): { count: number; first: number | null; end: number } {
+    const walk: { count: number; first: number | null; end: number } = { count: 0, first: null, end: index };
+
+    while (walk.end >= 0 && walk.count < most) {
+      const block = this.blocks.getBlockByIndex(walk.end);
+      const blockDepth = block?.name === TOOL_NAME ? this.getBlockDepth(block) : -1;
+
+      if (blockDepth < depth || (blockDepth === depth && style !== undefined && this.getBlockStyle(block) !== style)) {
+        break;
+      }
+      if (blockDepth === depth) {
+        walk.count++;
+        walk.first = walk.end;
+      }
+      walk.end--;
     }
 
-    const block = this.blocks.getBlockByIndex(index);
-    if (!block || block.name !== TOOL_NAME) {
-      return 0;
-    }
-
-    const blockDepth = this.getBlockDepth(block);
-    if (blockDepth < targetDepth) {
-      return 0;
-    }
-
-    // If at deeper depth, skip it and continue
-    if (blockDepth > targetDepth) {
-      return this.countPrecedingAtDepth(index - 1, targetDepth, targetStyle);
-    }
-
-    // At same depth - check style boundary
-    const blockStyle = this.getBlockStyle(block);
-    if (blockStyle !== targetStyle) {
-      return 0;
-    }
-
-    // Same depth and same style - count it and continue
-    return 1 + this.countPrecedingAtDepth(index - 1, targetDepth, targetStyle);
-  }
-
-  /**
-   * Recursively find the start of a list group.
-   */
-  private findGroupStartRecursive(index: number, startIndex: number, depth: number, style: ListItemStyle): number {
-    if (index < 0) {
-      return startIndex;
-    }
-
-    const block = this.blocks.getBlockByIndex(index);
-    if (!block || block.name !== TOOL_NAME) {
-      return startIndex;
-    }
-
-    const blockDepth = this.getBlockDepth(block);
-    if (blockDepth < depth) {
-      return startIndex; // Hit a parent, stop
-    }
-
-    // If at deeper depth, skip it and continue
-    if (blockDepth > depth) {
-      return this.findGroupStartRecursive(index - 1, startIndex, depth, style);
-    }
-
-    // At same depth - check style boundary
-    const blockStyle = this.getBlockStyle(block);
-    if (blockStyle !== style) {
-      return startIndex;
-    }
-
-    // Same depth and same style - update startIndex and continue
-    return this.findGroupStartRecursive(index - 1, index, depth, style);
+    return walk;
   }
 }

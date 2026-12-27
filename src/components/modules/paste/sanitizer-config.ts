@@ -8,6 +8,7 @@ import { parseUntrustedHtml } from '../../utils/inert-html';
 
 import { SAFE_STRUCTURAL_TAGS, STRUCTURAL_TAG_ATTRIBUTES, collectTagNames } from './constants';
 import type { TagSubstitute } from './types';
+import { appendAll } from '../../../shared/large-arrays';
 
 /**
  * Sanitizer Config Builder builds sanitizer configs from tool configurations.
@@ -51,7 +52,7 @@ export class SanitizerConfigBuilder {
         config[tagName] = config[tagName] ?? STRUCTURAL_TAG_ATTRIBUTES[tagName] ?? {};
       }
 
-      nodesToProcess.push(...Array.from(current.children));
+      appendAll(nodesToProcess, Array.from(current.children));
     }
 
     return config;

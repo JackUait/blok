@@ -53,6 +53,15 @@ describe('ListMarkerCalculator', () => {
     };
   };
 
+  it('numbers a list with more items than nested calls fit', () => {
+    const item = createMockBlock({ style: 'ordered', start: 3 });
+    const calc = new ListMarkerCalculator(createMockBlocksAPI(Array.from({ length: 30_000 }, () => item)));
+
+    expect(calc.getSiblingIndex(29_999, 0, 'ordered')).toBe(29_999);
+    expect(calc.findGroupStart(29_999, 0, 'ordered')).toBe(0);
+    expect(calc.getGroupStartValue(29_999, 0, 29_999, 'ordered')).toBe(3);
+  });
+
   describe('getBulletCharacter', () => {
     it('returns different bullets at different depths', () => {
       const blocksAPI = createMockBlocksAPI([]);

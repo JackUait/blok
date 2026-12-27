@@ -184,6 +184,16 @@ export type MoveReplayCallback = (
 ) => void;
 
 /**
+ * Replays a run of moves in one write. Returns false, having changed nothing,
+ * when the run must be replayed move by move with {@link MoveReplayCallback}.
+ */
+export type RunReplayCallback = (
+  ids: readonly string[],
+  placement: BlockPlacement,
+  origin: 'move-undo' | 'move-redo'
+) => boolean;
+
+/**
  * Represents a single move operation within a move group.
  *
  * Both sides are full placements (parent + preceding sibling), captured

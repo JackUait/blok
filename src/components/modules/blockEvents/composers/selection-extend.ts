@@ -79,16 +79,25 @@ export const extendSelection = (tree: SelectionTree, state: ExtendState, down: b
  */
 export const rangeSelection = (tree: SelectionTree, anchor: Block, target: Block, blocks: readonly Block[]): Block[] => {
   const down = blocks.indexOf(target) > blocks.indexOf(anchor);
-  const covers = (nodes: Block[]): boolean => nodes.some((node) => node === target || tree.isAncestor(node, target));
-  const walk = (state: ExtendState): Block[] => {
-    if (covers(state.nodes)) {
-      return state.nodes;
+  // The target and all above it: a set with one of them covers the target.
+  const covering = new Set<Block>([target, ...tree.ancestorsOf(target)]);
+  // In walking order. Only the moving end is new in a step, so only it is checked.
+  const nodes = [anchor];
+  const state = { pivot: anchor };
+
+  while (!covering.has(state.pivot)) {
+    const step = down ? { block: tree.nextOut(state.pivot), parent: false } : tree.previousOrParent(state.pivot);
+
+    if (step === null || step.block === null) {
+      break;
     }
+    // What the parent covers was added last.
+    while (step.parent && nodes.length > 0 && tree.isAncestor(step.block, nodes[nodes.length - 1])) {
+      nodes.pop();
+    }
+    nodes.push(step.block);
+    state.pivot = step.block;
+  }
 
-    const next = extendSelection(tree, state, down);
-
-    return next === null ? state.nodes : walk(next);
-  };
-
-  return walk({ nodes: [anchor], pivot: anchor });
+  return down ? nodes : nodes.reverse();
 };

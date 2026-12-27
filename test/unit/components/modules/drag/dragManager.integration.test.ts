@@ -449,7 +449,7 @@ describe("DragManager - Component Integration", () => {
         expect.objectContaining({ tool: "paragraph", placement: { parentId: null, afterId: "block-1" } })
       );
       expect(result).toEqual([dup]);
-      expect(toolbar.moveAndOpen).toHaveBeenCalledWith(dup);
+      expect(toolbar.moveAndOpen).toHaveBeenCalledWith(dup, undefined, { place: "before-paint" });
     });
 
     it("duplicates a multi-block selection together with each block's unselected nested descendants (M9)", async () => {
@@ -1473,7 +1473,7 @@ describe("DragManager - Component Integration", () => {
       (modules.Toolbar.moveAndOpen as Mock).mockClear();
       document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 140 }));
 
-      expect(modules.Toolbar.moveAndOpen).toHaveBeenLastCalledWith(blocks[2]);
+      expect(modules.Toolbar.moveAndOpen).toHaveBeenLastCalledWith(blocks[2], undefined, { place: "before-paint" });
     });
 
     it("fires the moved() hook on a same-slot drop so list items can re-nest (regression)", () => {
@@ -5274,14 +5274,14 @@ describe("DragManager - Component Integration", () => {
       const trail = vi.fn(() => [{ pageId: "root", title: "Root" }, { pageId: "top", title: "Here" }]);
       const settings = { loadDocument, saveDocument, trail };
       const { removeBlock, crumbBlock, modules, blocks } = crumbSetup(settings, undefined, "page-link", await renderLink(settings));
-      const moveTo = vi.fn();
+      const moveAllTo = vi.fn();
 
-      Object.assign(modules.BlockManager, { moveTo });
+      Object.assign(modules.BlockManager, { moveAllTo });
       expect(crumbBlock.holder.getAttribute("data-drop-indicator")).toBe("into");
       document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 222 }));
       await vi.runAllTimersAsync();
 
-      expect(moveTo).toHaveBeenCalledWith(blocks[0], { parentId: null, afterId: blocks[blocks.length - 1].id });
+      expect(moveAllTo).toHaveBeenCalledWith([blocks[0]], { parentId: null, afterId: blocks[blocks.length - 1].id });
       expect(modules.BlockSelection.selectBlock).toHaveBeenCalledWith(blocks[0]);
       expect(loadDocument).not.toHaveBeenCalled();
       expect(saveDocument).not.toHaveBeenCalled();

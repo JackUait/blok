@@ -9,6 +9,7 @@ import { BlockSettingsClosed } from '../../../../../src/components/events/BlockS
 import { computeVisualContentOffset, resolveVisualContentWidth } from '../../../../../src/components/modules/toolbar/content-alignment';
 import { getUserOS, isMobileScreen } from '../../../../../src/components/utils';
 import { Toolbox } from '../../../../../src/components/ui/toolbox';
+import { stubFrames } from '../../../helpers/stub-frames';
 
 /**
  * Equivalence classifications used in this file (proven against the source):
@@ -869,6 +870,54 @@ describe('Toolbar block actions visibility', () => {
     expect(actions?.classList.contains('tb-actions-opened')).toBe(false);
     expect(actions?.getAttribute('data-blok-opened')).toBeNull();
     expect(actions?.style.pointerEvents).toBe('none');
+  });
+});
+
+describe('Toolbar move that waits for the paint', () => {
+  const waiting = (): { h: ReturnType<typeof createToolbar>; block: ReturnType<typeof makeBlock>; paint: () => void } => {
+    const frames = stubFrames();
+    const h = createToolbar();
+    const block = makeBlock({ id: 'a' });
+
+    document.body.append(block.holder);
+    h.toolbar.moveAndOpen(block, undefined, { place: 'before-paint' });
+
+    return { h, block, paint: frames.next };
+  };
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+    vi.restoreAllMocks();
+  });
+
+  it('moves in the frame, not before', () => {
+    const { h, block, paint } = waiting();
+
+    expect(block.holder.contains(h.intern.nodes.wrapper ?? null)).toBe(false);
+    paint();
+    expect(block.holder.contains(h.intern.nodes.wrapper ?? null)).toBe(true);
+    expect(h.toolbar.opened).toBe(true);
+  });
+
+  it('is dropped by a close, a newer move and a block that left', () => {
+    const closed = waiting();
+
+    closed.h.toolbar.close();
+    closed.paint();
+    expect(closed.h.toolbar.opened).toBe(false);
+
+    const moved = waiting();
+    const other = makeBlock({ id: 'b' });
+
+    moved.h.toolbar.moveAndOpen(other);
+    moved.paint();
+    expect(other.holder.contains(moved.h.intern.nodes.wrapper ?? null)).toBe(true);
+
+    const left = waiting();
+
+    left.block.holder.remove();
+    left.paint();
+    expect(left.h.toolbar.opened).toBe(false);
   });
 });
 

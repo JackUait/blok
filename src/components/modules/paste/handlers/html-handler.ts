@@ -585,7 +585,7 @@ export class HtmlHandler extends BasePasteHandler implements PasteHandler {
 
       const body = dom$.make('div');
 
-      body.append(...nodes.slice(firstBlock));
+      nodes.slice(firstBlock).forEach(node => body.appendChild(node));
       quote.appendChild(body);
       this.quoteBodies.set(quote, body);
     });

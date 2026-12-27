@@ -642,6 +642,11 @@ export class Block extends EventsDispatcher<BlockEvents> {
     }
   }
 
+  /** Whether the tool has this method, which {@link call} would run. */
+  public has(methodName: string): boolean {
+    return isFunction((this.toolInstance as unknown as Record<string, unknown>)[methodName]);
+  }
+
   /** True when the tool asks before its block menu Delete removes it. */
   public get asksBeforeDelete(): boolean {
     return isFunction((this.toolInstance as unknown as Record<string, unknown>).confirmDelete);

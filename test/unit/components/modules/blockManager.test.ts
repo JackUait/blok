@@ -122,6 +122,7 @@ const createBlockStub = (options: {
     name: options.name ?? 'paragraph',
     holder,
     call: vi.fn(),
+    has: vi.fn(() => true),
     destroy: vi.fn(),
     unwatchBlockMutations: vi.fn(),
     tool: {

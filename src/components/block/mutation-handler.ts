@@ -3,7 +3,8 @@ import type { BlokEventMap } from '../events';
 import { RedactorDomChanged } from '../events';
 import type { RedactorDomChangedPayload } from '../events/RedactorDomChanged';
 import type { EventsDispatcher } from '../utils/events';
-import { groupMutationsByElement, isMutationBelongsToElement } from '../utils/mutations';
+import { closestOnce } from '../utils/closest-once';
+import { groupMutationsByElement, isMutationBelongsToElement, isSelectionMark } from '../utils/mutations';
 
 interface Watcher {
   /** The block's holder. Its tool element is always inside. */
@@ -95,7 +96,13 @@ class MutationRouter {
     return [...near].sort((one, other) => (this.watchers.get(one) ?? 0) - (this.watchers.get(other) ?? 0));
   }
 
-  private readonly route = ({ mutations }: RedactorDomChangedPayload): void => {
+  private readonly route = (payload: RedactorDomChangedPayload): void => {
+    // Selecting a big table writes several marks per cell.
+    const mutations = payload.mutations.filter((mutation) => !isSelectionMark(mutation));
+
+    if (mutations.length === 0) {
+      return;
+    }
     const watchers = this.watchersNear(mutations);
     const elements = watchers.map(watcher => watcher.getToolElement());
     const watched = new Set<Node>(elements.filter((element) => element !== null));
@@ -281,6 +288,7 @@ export class MutationHandler {
     }
 
     const toolElement = this.getToolElement();
+    const mutationFreeAt = closestOnce('[data-blok-mutation-free="true"]');
 
     const everyRecordIsMutationFree = mutationsOrInputEvent.length > 0 && mutationsOrInputEvent.every((record) => {
       const { addedNodes, removedNodes, target } = record;
@@ -295,6 +303,10 @@ export class MutationHandler {
       // includes the container they came from. In that case we fall back to the
       // mutation record's `target` (the container from which the node was removed).
       const resolveElement = (node: Node): Element | null => {
+        if (node.parentNode === target && $.isElement(target)) {
+          // Inside the target, so in the same zone. Many blocks moved at once differ only here.
+          return target;
+        }
         if (!$.isElement(node)) {
           // Text/comment node: use parent, or fall back to the mutation target.
           return node.parentElement ?? ($.isElement(target) ? target : null);
@@ -318,7 +330,7 @@ export class MutationHandler {
         // Only consider mutation-free zones that are WITHIN this block's own tool
         // element. A mutation-free container in a parent block (e.g., toggle's
         // [data-blok-toggle-children]) must not suppress child block mutations.
-        const mutationFreeAncestor = elementToCheck.closest('[data-blok-mutation-free="true"]');
+        const mutationFreeAncestor = mutationFreeAt(elementToCheck);
 
         return mutationFreeAncestor !== null
           && toolElement !== null

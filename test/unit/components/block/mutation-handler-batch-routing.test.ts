@@ -87,6 +87,124 @@ describe('MutationHandler — one batch, many blocks', () => {
     });
   });
 
+  describe('selecting many blocks inside a block', () => {
+    const cells = (size: number): { table: HTMLElement; holders: HTMLElement[]; contents: HTMLElement[] } => {
+      const table = document.body.appendChild(document.createElement('div'));
+      const holders = Array.from({ length: size }, () => table.appendChild(document.createElement('div')));
+      const contents = holders.map((holder) => holder.appendChild(document.createElement('div')));
+
+      holders.forEach((holder) => holder.setAttribute('data-blok-element', ''));
+      contents.forEach((content) => content.setAttribute('data-blok-element-content', ''));
+
+      return { table, holders, contents };
+    };
+    const marks = ({ holders, contents }: ReturnType<typeof cells>): MutationRecord[] => [
+      ...holders.flatMap((target) => ['data-blok-selected', 'data-blok-plate-leaving'].map((attributeName) => record({ type: 'attributes', target, attributeName }))),
+      ...contents.map((target) => record({ type: 'attributes', target, attributeName: 'data-blok-plate' })),
+    ];
+
+    it('asks no element about the marks', () => {
+      const page = cells(40);
+      const mutations = marks(page);
+      const onMutation = watch(page.table);
+      const asked = [vi.spyOn(Element.prototype, 'closest'), vi.spyOn(Element.prototype, 'matches')];
+
+      bus.emit(RedactorDomChanged, { mutations });
+
+      expect(asked.flatMap(({ mock }) => mock.calls)).toEqual([]);
+      expect(onMutation).not.toHaveBeenCalled();
+    });
+
+    it('still reports the same attribute on an element of a tool, and every other change', () => {
+      const page = cells(2);
+      const own = page.contents[0].appendChild(document.createElement('div'));
+      const others = [
+        record({ type: 'attributes', target: own, attributeName: 'data-blok-selected' }),
+        record({ type: 'attributes', target: page.holders[0], attributeName: 'data-host' }),
+        record({ type: 'attributes', target: page.holders[0], attributeName: 'data-blok-selected-by-host' }),
+        record({ type: 'attributes', target: page.contents[0], attributeName: 'data-blok-plate-note' }),
+        record({ type: 'childList', target: page.contents[0], addedNodes: nodes(own) }),
+        record({ type: 'attributes', target: page.contents[0], attributeName: 'class' }),
+      ];
+      const onMutation = watch(page.table);
+
+      bus.emit(RedactorDomChanged, { mutations: [...marks(page), ...others] });
+
+      expect(onMutation).toHaveBeenCalledExactlyOnceWith(others);
+    });
+  });
+
+  it('looks for the text above each labeled element once, however many share it', () => {
+    const asks = (size: number): number => {
+      const tool = document.body.appendChild(document.createElement('div'));
+      const labeled = Array.from({ length: size }, () => tool.appendChild(document.createElement('button')));
+      const onMutation = watch(tool);
+      const closest = vi.spyOn(Element.prototype, 'closest');
+      const matches = vi.spyOn(Element.prototype, 'matches');
+      const aboveTool = (): number => matches.mock.contexts.filter((element) => element === document.body).length;
+
+      bus.emit(RedactorDomChanged, {
+        mutations: labeled.flatMap((target) => ['role', 'aria-label'].map((attributeName) => record({ type: 'attributes', target, attributeName }))),
+      });
+
+      const count = closest.mock.calls.length + aboveTool();
+
+      expect(onMutation).toHaveBeenCalledTimes(1);
+      closest.mockRestore();
+      matches.mockRestore();
+
+      return count;
+    };
+
+    // One look for the text, one for Blok's own parts.
+    expect([asks(5), asks(50)]).toEqual([2, 2]);
+  });
+
+  it('asks each element above a list of moved blocks once, not once per moved block', () => {
+    const asks = (depth: number): number => {
+      const tool = document.createElement('div');
+      const free = Array.from({ length: depth }).reduce<HTMLElement>((parent) => parent.appendChild(document.createElement('div')), tool);
+      const moved = Array.from({ length: 50 }, () => free.appendChild(document.createElement('div')));
+
+      tool.setAttribute('data-blok-mutation-free', 'true');
+      document.body.append(tool);
+
+      const closest = Element.prototype.closest;
+      const steps = { count: 0 };
+      const step = vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector) {
+        steps.count++;
+
+        return closest.call(this, selector) === this;
+      });
+      const walk = vi.spyOn(Element.prototype, 'closest').mockImplementation(function (this: Element, selector) {
+        const found = closest.call(this, selector);
+        const walked: { at: Element | null } = { at: this };
+
+        while (walked.at !== null && walked.at !== found) {
+          steps.count++;
+          walked.at = walked.at.parentElement;
+        }
+
+        return found;
+      });
+      const handler = new MutationHandler(() => tool, bus, (mutations) => {
+        expect(handler.handleMutation(mutations).shouldFireUpdate).toBe(false);
+      });
+
+      handler.watch();
+      bus.emit(RedactorDomChanged, { mutations: moved.map((node) => record({ type: 'childList', target: free, addedNodes: nodes(node) })) });
+      handler.destroy();
+      step.mockRestore();
+      walk.mockRestore();
+
+      return steps.count;
+    };
+    const shallow = asks(2);
+
+    // Two rules walk up: what Blok draws, and what is no part of the block.
+    expect(asks(22) - shallow).toBeLessThanOrEqual(2 * 20);
+  });
+
   it('reads a record a fixed number of times however many blocks watch', () => {
     const readsFor = (blocks: number): number => {
       const tools = Array.from({ length: blocks }, () => document.body.appendChild(document.createElement('div')));

@@ -213,6 +213,7 @@ export class YjsManager extends Module {
 
     // ONE placement callback replays recorded moves during move-undo /
     // move-redo (parent restore + position, see replayMovePlacement).
+    this.undoHistory.setRunCallback((ids, placement, origin) => this.replayRunPlacement(ids, placement, origin));
     this.undoHistory.setPlacementCallback((blockId, placement, origin) => {
       this.replayMovePlacement(blockId, placement, origin);
     });
@@ -278,7 +279,12 @@ export class YjsManager extends Module {
     const source = transaction.local ? replay : 'remote';
 
     event.keysChanged.forEach((key: string) => {
-      this.valueListeners.get(key)?.(event.target.get(key), source);
+      const listener = this.valueListeners.get(key);
+
+      if (listener !== undefined) {
+        this.undoHistory.noteHostHeard();
+        listener(event.target.get(key), source);
+      }
     });
   };
 
@@ -374,6 +380,38 @@ export class YjsManager extends Module {
     }
 
     this.documentStore.applyPlacement(blockId, placement, origin);
+  }
+
+  /**
+   * {@link replayMovePlacement} for blocks that go one after another: one
+   * write of the document and one of the page instead of one per block.
+   * @param ids - the blocks, in their new order
+   * @param placement - where the first one goes
+   * @param origin - the direction
+   * @returns false, with nothing changed, when they must go one by one
+   */
+  private replayRunPlacement(ids: readonly string[], placement: BlockPlacement, origin: 'move-undo' | 'move-redo'): boolean {
+    if (!this.documentStore.canPlaceRun(ids, placement)) {
+      return false;
+    }
+
+    const staying = ids.filter((id) => this.documentStore.parentOf(id) === placement.parentId);
+
+    if (staying.length === 0) {
+      const blockManager = this.Blok?.BlockManager;
+
+      if (!blockManager?.canReplayRun(ids, placement)) {
+        return false;
+      }
+      this.documentStore.applyRunPlacement(ids, placement, 'no-capture');
+      blockManager.reparentRunFromHistoryReplay(ids, placement, origin);
+    } else if (staying.length !== ids.length) {
+      return false;
+    }
+
+    this.documentStore.applyRunPlacement(ids, placement, origin);
+
+    return true;
   }
 
   /**
@@ -625,6 +663,31 @@ export class YjsManager extends Module {
     const to = this.documentStore.getPlacement(id) ?? placement;
 
     this.undoHistory.recordMove({ blockId: id, from, to }, this.isInMoveGroup);
+  }
+
+  /**
+   * {@link moveBlockTo} for blocks that go one after another: one document
+   * write, and the history entries the moves one by one would record.
+   * @param ids - Block ids to move, in their new order
+   * @param placement - Target parent and the sibling the first one follows
+   */
+  public moveBlocksTo(ids: readonly string[], placement: BlockPlacement): void {
+    this.flushPendingBlockWrites();
+
+    const entries = this.documentStore.planRunMove(ids, placement);
+
+    if (entries === null) {
+      ids.forEach((id, at) => this.moveBlockTo(id, { parentId: placement.parentId, afterId: at === 0 ? placement.afterId : ids[at - 1] }));
+
+      return;
+    }
+
+    this.undoHistory.markCaretBeforeChange();
+    this.documentStore.applyRunPlacement(ids, placement, this.movesJoinStep ? 'local' : 'move');
+
+    if (!this.movesJoinStep) {
+      entries.forEach((entry) => this.undoHistory.recordMove(entry, this.isInMoveGroup));
+    }
   }
 
   /**
@@ -1134,12 +1197,13 @@ export class YjsManager extends Module {
 
   /**
    * Redo the last undone operation.
+   * @param keyPress - the user pressed the redo key, not an API call
    * @returns whether a step applied
    */
-  public redo(): boolean {
+  public redo(keyPress = false): boolean {
     this.beforeUserStep.forEach((listener) => listener());
 
-    return this.undoHistory.redo();
+    return this.undoHistory.redo(undefined, keyPress);
   }
 
   /**

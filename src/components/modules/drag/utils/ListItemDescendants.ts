@@ -39,37 +39,20 @@ export class ListItemDescendants {
 
     const blockIndex = this.blockManager.getBlockIndex(block);
 
-    return this.collectDescendants(blockIndex + 1, parentDepth, []);
-  }
+    const descendants: Block[] = [];
 
-  /**
-   * Recursively collects descendant blocks
-   * @param index - Current block index to check
-   * @param parentDepth - Depth of the parent block
-   * @param acc - Accumulator for collected descendants
-   * @returns Array of descendant blocks
-   */
-  private collectDescendants(index: number, parentDepth: number, acc: Block[]): Block[] {
-    if (index >= this.blockManager.blocks.length) {
-      return acc;
+    // A loop: a long list has more followers than the engine allows nested calls.
+    while (blockIndex + 1 + descendants.length < this.blockManager.blocks.length) {
+      const next = this.blockManager.getBlockByIndex(blockIndex + 1 + descendants.length);
+
+      // Only strictly deeper blocks are nested under the dragged one. A root or
+      // un-indented follower has effective depth 0.
+      if (!next || (getBlockNestingDepth(next) ?? 0) <= parentDepth) {
+        break;
+      }
+      descendants.push(next);
     }
 
-    const nextBlock = this.blockManager.getBlockByIndex(index);
-
-    if (!nextBlock) {
-      return acc;
-    }
-
-    // A root/un-indented follower has effective depth 0.
-    const nextDepth = getBlockNestingDepth(nextBlock) ?? 0;
-
-    // Stop at a sibling (same depth) or shallower block — only strictly deeper
-    // blocks are nested under the dragged block.
-    if (nextDepth <= parentDepth) {
-      return acc;
-    }
-
-    // Only include items strictly deeper than the parent (children, grandchildren, etc.)
-    return this.collectDescendants(index + 1, parentDepth, [...acc, nextBlock]);
+    return descendants;
   }
 }

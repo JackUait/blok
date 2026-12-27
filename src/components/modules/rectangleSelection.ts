@@ -24,6 +24,7 @@ import { findScrollableAncestor } from './drag/utils/findScrollableAncestor';
 import { AutoScroll, notionSelectionScrollSpeed, visibleBand, type ScrollBand } from './drag/utils/AutoScroll';
 
 import { CELL_BLOCKS_SELECTOR, CHILD_TOOLBAR_SELECTOR, findChildToolbarLine } from './uiControllers/hovered-block-resolution';
+import { largest, smallest } from '../../shared/large-arrays';
 
 /**
  * RULES Q3: a press on a block's box that moves past the drag threshold drags
@@ -923,8 +924,8 @@ export class RectangleSelection extends Module {
     const spans = this.Blok.BlockManager.blocks
       .map((block) => block.holder.getBoundingClientRect())
       .filter((rect) => rect.width > 0 || rect.height > 0);
-    const left = Math.min(redactorRect.left, ...spans.map((rect) => rect.left));
-    const right = Math.max(redactorRect.right, ...spans.map((rect) => rect.right));
+    const left = Math.min(redactorRect.left, smallest(spans.map((rect) => rect.left)));
+    const right = Math.max(redactorRect.right, largest(spans.map((rect) => rect.right)));
 
     return band.right >= left && band.left <= right;
   }
@@ -1290,7 +1291,7 @@ export class RectangleSelection extends Module {
         const inside = (parent: Block): readonly Block[] => childrenIn(blocks, parent.id).flatMap(child => [child, ...inside(child)]);
         const units = inside(list).filter(block => BlockManager.isSelectionUnit(block));
         // The list's padding above its first rows is no column's empty area.
-        const rowTop = Math.min(...units.map(unit => unit.holder.getBoundingClientRect().top));
+        const rowTop = smallest(units.map(unit => unit.holder.getBoundingClientRect().top));
         const covered = columns.filter((column) => {
           const rect = column.holder.getBoundingClientRect();
 

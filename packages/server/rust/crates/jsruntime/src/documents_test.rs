@@ -2,7 +2,7 @@ use std::future::pending;
 use std::time::Duration;
 
 use crate::Pool;
-use crate::documents::DOCUMENTS_KNOWN;
+use crate::documents::{DOCUMENTS_KNOWN, Documents, NOT_KEPT};
 
 // Each engine answers with the inputs it has had.
 const REMEMBERING_SCRIPT: &str = "const had = []; globalThis.blokServerInvoke = async (operation, input) => { had.push(input); return had.join(); };";
@@ -62,4 +62,65 @@ async fn a_pool_forgets_old_documents_and_those_of_a_replaced_engine() {
     let slot = pool.take(&[]).await;
     pool.forget(slot.slot);
     assert_eq!(pool.documents_known(), 0);
+}
+
+// Each engine keeps the names it was told to, and answers as the bundle does
+// for one it lacks.
+const KEEPING_SCRIPT: &str = r#"const kept = new Set(); globalThis.blokServerInvoke = async (operation, name) => {
+  if (operation === 'keep') { kept.add(name); }
+  return kept.has(name) ? 'kept' : '{"documentNotKept":true}'; };"#;
+
+// The helper of a busy engine lacks the document. If the engine that has it is
+// free by then, it is asked, and nothing is sent again.
+#[tokio::test]
+async fn an_engine_that_lacks_a_document_is_not_its_holder() {
+    let pool = Pool::from_source(KEEPING_SCRIPT, 2, Duration::from_secs(60), 0).unwrap();
+    let call = async |op: &str| {
+        pool.invoke_until(pending(), &["d"], op, "d", None, None, None)
+            .await
+            .unwrap()
+            .unwrap()
+    };
+    let lacking = pool.take(&["d"]).await;
+    let slot = lacking.slot;
+    call("keep").await;
+    pool.give_back(lacking);
+    assert_eq!(call("ask").await, "kept");
+    // The one without the document no longer counts as its holder.
+    let holder = pool.take(&["d"]).await;
+    assert_ne!(holder.slot, slot);
+    // Busy now: the call does not wait for it.
+    assert_eq!(call("ask").await, NOT_KEPT);
+}
+
+#[tokio::test]
+async fn a_document_is_brought_to_an_engine_without_it() {
+    let pool = pool(2);
+    let first = pool.take(&["d"]).await;
+    let slot = first.slot;
+    pool.give_back(first);
+    let second = pool.take(Documents::brought(&["d"])).await;
+    assert_ne!(second.slot, slot);
+    pool.give_back(second);
+    // Every engine has it: one dropped it, and the call still runs.
+    pool.take(Documents::brought(&["d"])).await;
+}
+
+// Asking an engine for a document it lacks is no work. If it counted as the one
+// used last, every document would be brought to its neighbor.
+#[tokio::test]
+async fn an_engine_that_lacks_a_document_still_rests_longest() {
+    let pool = Pool::from_source(KEEPING_SCRIPT, 2, Duration::from_secs(60), 0).unwrap();
+    let first = pool.take(&["other"]).await;
+    let (first, second) = (first.slot, {
+        let second = pool.take(&["other"]).await;
+        pool.give_back(first);
+        let slot = second.slot;
+        pool.give_back(second);
+        slot
+    });
+    assert_ne!(first, second);
+    let asked = pool.invoke_until(pending(), &["d"], "ask", "d", None, None, None);
+    assert_eq!(asked.await.unwrap().unwrap(), NOT_KEPT);
+    assert_eq!(pool.take(Documents::brought(&["d"])).await.slot, first);
 }

@@ -6,6 +6,43 @@ use crate::worker::Worker;
 /// and an engine keeps only the last few.
 pub(crate) const DOCUMENTS_KNOWN: usize = 256;
 
+/// The bundle's answer from an engine that does not hold the named document
+/// (src/view/server-runtime.ts).
+pub(crate) const NOT_KEPT: &str = r#"{"documentNotKept":true}"#;
+
+/// The kept documents a call works from, and the one it leaves.
+#[derive(Clone, Copy, Debug)]
+pub struct Documents<'a> {
+    names: &'a [&'a str],
+    brought: bool,
+}
+
+impl<'a> Documents<'a> {
+    /// The call carries the first of them whole. It runs on an engine without
+    /// that one, or the next call would lack it again.
+    pub fn brought(names: &'a [&'a str]) -> Self {
+        Documents {
+            names,
+            brought: true,
+        }
+    }
+}
+
+impl<'a> From<&'a [&'a str]> for Documents<'a> {
+    fn from(names: &'a [&'a str]) -> Self {
+        Documents {
+            names,
+            brought: false,
+        }
+    }
+}
+
+impl<'a, const N: usize> From<&'a [&'a str; N]> for Documents<'a> {
+    fn from(names: &'a [&'a str; N]) -> Self {
+        names.as_slice().into()
+    }
+}
+
 /// The engines no call uses now, and the engines of each document known last.
 #[derive(Default)]
 pub(crate) struct Idle {
@@ -23,21 +60,29 @@ impl Idle {
 
     /// The engine for a call on these documents: the one that holds one of
     /// them, if it is free, so that not every engine needs a copy.
-    pub(crate) fn take(&mut self, documents: &[&str]) -> Option<Worker> {
+    pub(crate) fn take(&mut self, documents: Documents<'_>) -> Option<Worker> {
         let at = self.choose(documents)?;
         let worker = self.workers.remove(at);
-        self.remember(documents, worker.slot);
+        self.remember(documents.names, worker.slot);
         Some(worker)
     }
 
     /// It only saves work: an engine answers for a name it holds, and asks for
     /// the document otherwise. A document with no free holder goes to the engine
     /// that rests longest: the one used last would drop its others.
-    fn choose(&self, documents: &[&str]) -> Option<usize> {
-        if documents.is_empty() {
+    fn choose(&self, Documents { names, brought }: Documents<'_>) -> Option<usize> {
+        let Some(first) = names.first() else {
             return self.workers.len().checked_sub(1);
+        };
+        if brought {
+            let holders = self.holders.get(*first);
+            let holds = |slot| holders.is_some_and(|holders| holders.contains(&slot));
+            let without = self.workers.iter().position(|worker| !holds(worker.slot));
+            if without.is_some() {
+                return without;
+            }
         }
-        let holder = documents
+        let holder = names
             .iter()
             .filter_map(|name| self.holders.get(*name))
             .flatten()
@@ -63,6 +108,24 @@ impl Idle {
             self.holders.insert((*name).to_owned(), vec![slot]);
             self.known.push_back((*name).to_owned());
         }
+    }
+
+    /// Notes that the engine holds none of the documents, and says whether one
+    /// that does is free. Saying so was no work, so the engine rests on.
+    pub(crate) fn lacks(&mut self, documents: Documents<'_>, slot: usize) -> bool {
+        if let Some(at) = self.workers.iter().position(|worker| worker.slot == slot) {
+            self.workers[..=at].rotate_right(1);
+        }
+        let mut free = false;
+        for name in documents.names {
+            if let Some(holders) = self.holders.get_mut(*name) {
+                holders.retain(|holder| *holder != slot);
+                free |= holders
+                    .iter()
+                    .any(|slot| self.workers.iter().any(|worker| worker.slot == *slot));
+            }
+        }
+        free
     }
 
     /// Drops the documents of a slot whose engine is thrown away.

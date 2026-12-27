@@ -14,6 +14,7 @@ mod runtime;
 mod sort_keys;
 mod worker;
 
+pub use documents::Documents;
 pub use engine::nests_deeper_than;
 pub use pool::{
     ConstraintError, DEFAULT_MEMORY_BUDGET, DEFAULT_TIMEOUT, Failure, InvokeError, Kind,

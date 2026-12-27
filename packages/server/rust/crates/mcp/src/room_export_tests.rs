@@ -424,3 +424,25 @@ async fn a_document_of_a_replaced_engine_is_sent_again() {
         .collect();
     assert_eq!(sent, [false, true]);
 }
+
+/// Two calls at once on an unchanged document: the second engine gets it once
+/// at most, and no engine gets one it has.
+#[tokio::test]
+async fn calls_at_once_do_not_send_a_document_again_and_again() {
+    let bundle = Bundle::new(2).unwrap();
+    let doc = room(3000);
+    let held = RoomExport::default()
+        .export(&converter(), &doc)
+        .await
+        .unwrap();
+    read(&bundle, &held).await;
+    bundle.held_calls.lock().unwrap().clear();
+    // The first engine is free again before a large document is written out.
+    *bundle.slow_whole.lock().unwrap() = Some(Duration::from_millis(20));
+    for _ in 0..40 {
+        tokio::join!(read(&bundle, &held), read(&bundle, &held));
+    }
+    let calls = bundle.held_calls.lock().unwrap();
+    let sent = calls.iter().filter(|call| call.1).count();
+    assert!(sent <= 2, "sent {sent} times to two engines");
+}

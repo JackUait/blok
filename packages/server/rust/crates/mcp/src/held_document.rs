@@ -7,6 +7,7 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
+use blok_jsruntime::Documents;
 use serde::Deserialize;
 use serde_json::Value;
 use serde_json::value::RawValue;
@@ -238,7 +239,12 @@ impl HeldDocument {
                 let _ = gone.await;
             };
             let read = bundle
-                .call_until(gone, &[&self.key], "agentKeepDocument", &input)
+                .call_until(
+                    gone,
+                    Documents::brought(&[&self.key]),
+                    "agentKeepDocument",
+                    &input,
+                )
                 .await;
             if let Some(Ok(_)) = read {
                 self.was_sent();
@@ -274,7 +280,7 @@ impl HeldDocument {
             .collect();
         if let Some((_, change)) = &from {
             let named = format!("{{\"documentKey\":\"{key}\",{change}{rest}");
-            let answer = bundle.call_raw_on(&documents, op, &named).await?;
+            let answer = bundle.call_raw_on(documents.as_slice(), op, &named).await?;
             if !answer.has(NOT_KEPT) {
                 self.was_sent();
                 return Ok(answer);
@@ -289,7 +295,9 @@ impl HeldDocument {
             "{{\"documentKey\":\"{key}\",\"document\":{},{history}{rest}",
             self.document
         );
-        let answer = bundle.call_raw_on(&documents, op, &whole).await?;
+        let answer = bundle
+            .call_raw_on(Documents::brought(&documents), op, &whole)
+            .await?;
         self.was_sent();
         Ok(answer)
     }

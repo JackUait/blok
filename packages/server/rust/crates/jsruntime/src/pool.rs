@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use tokio::sync::{mpsc, oneshot};
 
-use crate::documents::Idle;
+use crate::documents::{Documents, Idle, NOT_KEPT};
 use crate::engine::{Engine, Limits};
 use crate::runtime::{BUNDLE, Error, Stop};
 use crate::worker::{self, Worker};
@@ -429,7 +429,7 @@ impl Pool {
         let needed = std::future::pending();
         self.invoke_until(
             needed,
-            &[],
+            &[] as &[&str],
             op,
             input,
             timeout,
@@ -446,10 +446,10 @@ impl Pool {
     /// `documents` names the kept documents the call works from and the one it
     /// leaves: it runs on the engine that holds one of them, if that is free.
     #[allow(clippy::too_many_arguments)]
-    pub async fn invoke_until(
+    pub async fn invoke_until<'a>(
         &self,
         gone: impl Future<Output = ()>,
-        documents: &[&str],
+        documents: impl Into<Documents<'a>>,
         op: &str,
         input: &str,
         timeout: Option<Duration>,
@@ -460,12 +460,23 @@ impl Pool {
             Ok(limits) => limits,
             Err(err) => return Some(Err(err)),
         };
-        let worker = tokio::select! {
-            biased;
-            () = gone => return None,
-            worker = self.take(documents) => worker,
-        };
-        Some(self.run_on(worker, op, input, limits).await)
+        let documents = documents.into();
+        let mut gone = std::pin::pin!(gone);
+        // An engine that lacks the document says so at once. The one that holds
+        // it may be free again by then: asking it is less work than a second copy.
+        loop {
+            let worker = tokio::select! {
+                biased;
+                () = &mut gone => return None,
+                worker = self.take(documents) => worker,
+            };
+            let slot = worker.slot;
+            let answer = self.run_on(worker, op, input, limits).await;
+            let lacking = matches!(&answer, Ok(text) if text == NOT_KEPT);
+            if !lacking || !self.shared.idle().lacks(documents, slot) {
+                return Some(answer);
+            }
+        }
     }
 
     fn call_limits(
@@ -498,14 +509,14 @@ impl Pool {
         Ok((timeout, budget, charging_held.unwrap_or(self.held)))
     }
 
-    pub(crate) async fn take(&self, documents: &[&str]) -> Worker {
+    pub(crate) async fn take<'a>(&self, documents: impl Into<Documents<'a>>) -> Worker {
         let mut free = self.free.lock().await;
         free.recv()
             .await
             .expect("jsruntime: the pool holds its own sender");
         self.shared
             .idle()
-            .take(documents)
+            .take(documents.into())
             .expect("jsruntime: each token has an engine")
     }
 

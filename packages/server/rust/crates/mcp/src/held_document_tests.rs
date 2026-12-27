@@ -326,10 +326,13 @@ async fn a_wrong_engine_never_answers_with_another_document() {
         let held = words(text).named(key);
         held.call(&bundle, "mcpRead", read.clone()).await.unwrap();
     }
-    for ((key, text), (other, _)) in [(rooms[0], rooms[1]), (rooms[1], rooms[0])] {
+    for (key, text) in rooms {
         let named = read.clone().str("documentKey", key).finish();
         let right = bundle.call_raw_on(&[key], "mcpRead", &named).await.unwrap();
         assert!(right.to_value().to_string().contains(text));
+    }
+    for (key, other) in [("one", "two"), ("two", "one")] {
+        let named = read.clone().str("documentKey", key).finish();
         let wrong = bundle.call_raw_on(&[other], "mcpRead", &named).await;
         assert_eq!(
             wrong.unwrap().to_value(),

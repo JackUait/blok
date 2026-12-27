@@ -5,7 +5,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use blok_jsruntime::{Options, Pool};
+use blok_jsruntime::{Documents, Options, Pool};
 use serde_json::Value;
 use serde_json::value::RawValue;
 
@@ -43,6 +43,9 @@ pub struct Bundle {
     /// Tests only: calls on a held document, and whether each sent it whole.
     #[cfg(test)]
     pub(crate) held_calls: std::sync::Mutex<Vec<(String, bool)>>,
+    /// Tests only: a whole document takes this long to write out.
+    #[cfg(test)]
+    pub(crate) slow_whole: std::sync::Mutex<Option<std::time::Duration>>,
     /// Tests only: calls that sent what changed since a kept document.
     #[cfg(test)]
     pub(crate) change_calls: std::sync::atomic::AtomicUsize,
@@ -145,6 +148,8 @@ impl Bundle {
             #[cfg(test)]
             held_calls: std::sync::Mutex::default(),
             #[cfg(test)]
+            slow_whole: std::sync::Mutex::default(),
+            #[cfg(test)]
             change_calls: std::sync::atomic::AtomicUsize::new(0),
             #[cfg(test)]
             busy: std::sync::Mutex::default(),
@@ -169,14 +174,14 @@ impl Bundle {
     }
 
     pub async fn call_text(&self, op: &str, input: &str) -> Result<String, BundleError> {
-        self.call_on(&[], op, input).await
+        self.call_on(&[] as &[&str], op, input).await
     }
 
     /// Like `call_text`, on the engine that holds one of these documents, if
     /// it is free.
-    async fn call_on(
+    async fn call_on<'a>(
         &self,
-        documents: &[&str],
+        documents: impl Into<Documents<'a>>,
         op: &str,
         input: &str,
     ) -> Result<String, BundleError> {
@@ -187,10 +192,10 @@ impl Bundle {
 
     /// Like `call_on`, but waits for an engine only until `gone` ends, and
     /// is None then.
-    pub(crate) async fn call_until(
+    pub(crate) async fn call_until<'a>(
         &self,
         gone: impl Future<Output = ()>,
-        documents: &[&str],
+        documents: impl Into<Documents<'a>>,
         op: &str,
         input: &str,
     ) -> Option<Result<String, BundleError>> {
@@ -208,6 +213,10 @@ impl Bundle {
         if input.contains("\"documentKey\":") {
             let whole = input.contains("\"document\":{");
             self.held_calls.lock().unwrap().push((op.to_owned(), whole));
+            let slow = *self.slow_whole.lock().unwrap();
+            if let (true, Some(slow)) = (whole, slow) {
+                tokio::time::sleep(slow).await;
+            }
             if input.contains("\"documentChange\":{") {
                 self.change_calls
                     .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -270,14 +279,14 @@ impl Bundle {
 
     /// The answer's top-level members, kept as their exact JSON text.
     pub async fn call_raw(&self, op: &str, input: &str) -> Result<RawObject, BundleError> {
-        self.call_raw_on(&[], op, input).await
+        self.call_raw_on(&[] as &[&str], op, input).await
     }
 
     /// Like `call_raw`, on the engine that holds one of these documents, if
     /// it is free.
-    pub(crate) async fn call_raw_on(
+    pub(crate) async fn call_raw_on<'a>(
         &self,
-        documents: &[&str],
+        documents: impl Into<Documents<'a>>,
         op: &str,
         input: &str,
     ) -> Result<RawObject, BundleError> {

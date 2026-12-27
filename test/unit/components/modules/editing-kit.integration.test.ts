@@ -1,7 +1,7 @@
 /** Editing code is downloaded for editing only, and editing turns on only once it is in. */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Blok } from '../../../../types';
+import type { Blok, BlokConfig } from '../../../../types';
 
 const KIT = '../../../../src/components/modules/editing/kit';
 
@@ -34,7 +34,7 @@ const settle = (): Promise<void> => new Promise((resolve) => {
 });
 
 /** A fresh module graph per test, so each one loads the kit anew. */
-const open = async (readOnly: boolean, ids = ['p1']): Promise<Blok> => {
+const open = async (readOnly: boolean, ids = ['p1'], config: Partial<BlokConfig> = {}): Promise<Blok> => {
   vi.resetModules();
   // Per test: a vi.mock factory result outlives resetModules.
   vi.doMock(KIT, mockKit);
@@ -49,6 +49,7 @@ const open = async (readOnly: boolean, ids = ['p1']): Promise<Blok> => {
     tools: { paragraph: Paragraph },
     data: { blocks: ids.map((id) => ({ id, type: 'paragraph', data: { text: 'Text' } })) },
     tabSync: false,
+    ...config,
   });
   const blok = editor as Blok;
 
@@ -106,6 +107,26 @@ describe('the editing kit', () => {
     expect(kit.loads).toBe(0);
     expect(editor.readOnly.isEnabled).toBe(true);
     expect(document.body.textContent).toContain('Text');
+  });
+
+  it.each([['onChange'], ['onSave']])('is downloaded while idle by a page that is read, when its host listens for edits (%s)', async (name) => {
+    const editor = await open(true, ['p1'], { [name]: () => undefined });
+
+    await vi.waitFor(() => expect(kit.loads).toBe(1));
+    expect(editor.readOnly.isEnabled).toBe(true);
+
+    await settle();
+    void editor.readOnly.toggle(false);
+    expect(editor.readOnly.isEnabled).toBe(false);
+  });
+
+  it('stays out of a page whose only onSave is the one its adapter wires', async () => {
+    const onSave = Object.assign(() => undefined, { [Symbol.for('blok.adapter-save')]: true });
+
+    await open(true, ['p1'], { onSave });
+    await settle();
+
+    expect(kit.loads).toBe(0);
   });
 
   it('is in before an editable page is ready', async () => {

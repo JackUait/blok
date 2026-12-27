@@ -1,7 +1,7 @@
 import { Module } from '../__module';
 import { CriticalError } from '../errors/critical';
-import { log } from '../utils';
-import { loadSheet, loadSheets, readySheets, sheetsOfTools } from '../utils/lazy-styles';
+import { isFunction, log } from '../utils';
+import { downloadSheets, loadSheet, loadSheets, readySheets, sheetsOfTools } from '../utils/lazy-styles';
 import { normalizeReadOnlyConfig } from '../utils/readonly-config';
 import { whenIdle } from '../utils/slices';
 import { restoreScroll } from '../utils/reveal-block';
@@ -9,6 +9,9 @@ import { restoreScroll } from '../utils/reveal-block';
 import { editingKit } from './editing';
 import { EarlyInput } from './editing/early-input';
 import type { CaretSnapshot } from './yjs/types';
+
+/** On an `onSave` an adapter wires though its host listens to nothing. Same key as in packages/svelte/src/keys.ts. */
+const ADAPTER_SAVE = Symbol.for('blok.adapter-save');
 
 /**
  * @module ReadOnly
@@ -218,6 +221,12 @@ export class ReadOnly extends Module {
     return applied;
   }
 
+  private get hostListensForEdits(): boolean {
+    const { onChange, onSave } = this.config;
+
+    return isFunction(onChange) || (isFunction(onSave) && Reflect.get(onSave, ADAPTER_SAVE) !== true);
+  }
+
   private dropEarlyInput(): void {
     this.earlyInput?.drop();
     this.earlyInput = null;
@@ -229,10 +238,19 @@ export class ReadOnly extends Module {
   }
 
   /**
-   * Loads, when the browser is idle, what the first edits need. A page that is only read never pays for it.
+   * Loads, when the browser is idle, what the first edits need. A page that can only be read never pays for it.
    */
   public warmEditing(): void {
     if (this.readOnlyEnabled) {
+      // A host that listens for edits can turn editing on. Without that sign, the first switch loads the code.
+      if (this.hostListensForEdits) {
+        whenIdle(() => {
+          editingKit.load().catch(() => undefined);
+          // Not written yet: that would restyle the page while someone scrolls it.
+          downloadSheets(sheetsOfTools(this.config.tools));
+        });
+      }
+
       return;
     }
 

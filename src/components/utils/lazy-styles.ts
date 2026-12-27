@@ -54,6 +54,8 @@ const OWN_TAGS: Partial<Record<string, string>> = { 'block-preview': 'blok-previ
 
 interface Registry {
   css: Map<string, string>;
+  /** Downloaded ahead by {@link downloadSheets}, not in use yet. */
+  downloaded: Map<string, string>;
   loads: Map<string, Promise<void>>;
   startedAt: Map<string, number>;
   /** Sheets already written into a given #blok-styles, or into a tag of their own after it. */
@@ -76,7 +78,7 @@ const registry = (): Registry => {
     return existing;
   }
 
-  const created: Registry = { css: new Map(), loads: new Map(), startedAt: new Map(), written: new WeakMap() };
+  const created: Registry = { css: new Map(), downloaded: new Map(), loads: new Map(), startedAt: new Map(), written: new WeakMap() };
 
   scope[REGISTRY] = created;
 
@@ -169,20 +171,47 @@ export const mountStyles = (css: string, nonce: string | undefined): void => {
 };
 
 /**
+ * Fetches sheets a page may need later without using them: a write restyles the
+ * whole page, a dropped frame in a long document. {@link loadSheets} then writes them at once.
+ */
+export const downloadSheets = (names: readonly LazySheet[]): void => {
+  const { downloaded, loads } = registry();
+
+  names.filter((name) => !loads.has(name) && !downloaded.has(name)).forEach((name) => {
+    LOADERS[name]()
+      .then((module) => downloaded.set(name, module.default))
+      .catch(() => undefined);
+  });
+};
+
+/**
  * Loads lazy sheets, each once per page, and writes the new ones together when
- * the last has arrived. Never rejects: a failed load leaves the marker in
+ * the last has arrived: in the caller's task when all were downloaded ahead. Never rejects: a failed load leaves the marker in
  * place. It is not retried, because browsers keep a failed import's result.
  */
 export const loadSheets = async (names: readonly LazySheet[]): Promise<void> => {
-  const { css, loads, startedAt } = registry();
+  const { css, downloaded, loads, startedAt } = registry();
   const fresh = [...new Set(names)].filter((name) => !loads.has(name));
-  const arrived = Promise.all(fresh.map((name) => LOADERS[name]()
+  const ahead = fresh.flatMap((name): Array<[LazySheet, string]> => {
+    const sheet = downloaded.get(name);
+
+    return sheet === undefined ? [] : [[name, sheet]];
+  });
+
+  if (ahead.length > 0 && ahead.length === fresh.length) {
+    ahead.forEach(([name, sheet]) => css.set(name, sheet));
+    writeLoadedSheets();
+    fresh.forEach((name) => loads.set(name, Promise.resolve()));
+  }
+
+  const missing = fresh.filter((name) => !loads.has(name));
+  const arrived = Promise.all(missing.map((name) => LOADERS[name]()
     .then((module) => {
       css.set(name, module.default);
     })
     .catch(() => undefined))).then(writeLoadedSheets);
 
-  fresh.forEach((name) => {
+  missing.forEach((name) => {
     loads.set(name, arrived);
     startedAt.set(name, performance.now());
   });

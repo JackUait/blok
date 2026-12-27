@@ -3,6 +3,8 @@ export const BLOK_INSTANCE = Symbol.for('blok.svelte.instance');
 export const BLOK_DEFAULTS = Symbol.for('blok.svelte.defaults');
 export const BLOK_BLOCK = Symbol.for('blok.svelte.block');
 export const BLOK_INLINE_TOOL = Symbol.for('blok.svelte.inline-tool');
+/** Marks an `onSave` that only writes `bind:data`. Core reads it (src/components/modules/readonly.ts). */
+export const BLOK_ADAPTER_SAVE = Symbol.for('blok.adapter-save');
 
 /**
  * Core builds the tools, outside any component, so they cannot read a context.

@@ -25,17 +25,17 @@ const documentOfText: OutputBlockData[] = [
   ...Array.from({ length: 80 }, (_, index): OutputBlockData => ({ id: `p${index}`, type: 'paragraph', data: { text: `${index}. ${TEXT}` } })),
 ];
 
-const open = async (page: Page, readOnly: boolean, blocks = documentOfText): Promise<string[]> => {
+const open = async (page: Page, readOnly: boolean, blocks = documentOfText, hostListens = false): Promise<string[]> => {
   const requests: string[] = [];
 
   page.on('request', (request) => requests.push(new URL(request.url()).pathname));
   await page.goto(TEST_PAGE_URL);
   await page.waitForFunction(() => typeof window.Blok === 'function');
-  await page.evaluate(async ({ readOnly: isReading, blocks: given }) => {
+  await page.evaluate(async ({ readOnly: isReading, blocks: given, hostListens: listens }) => {
     const holder = document.createElement('div');
 
     document.body.appendChild(holder);
-    const blok = new window.Blok({ holder, readOnly: isReading, data: { blocks: given } });
+    const blok = new window.Blok({ holder, readOnly: isReading, data: { blocks: given }, ...(listens ? { onChange: () => undefined } : {}) });
 
     window.blokInstance = blok;
     await blok.isReady;
@@ -43,7 +43,7 @@ const open = async (page: Page, readOnly: boolean, blocks = documentOfText): Pro
     await new Promise((resolve) => {
       setTimeout(resolve, 500);
     });
-  }, { readOnly, blocks });
+  }, { readOnly, blocks, hostListens });
 
   return requests;
 };
@@ -132,6 +132,21 @@ test.describe('A page that is only read', () => {
     await setReadOnly(page, false);
     expect(requests.filter((path) => EDITING_KIT.test(path))).toHaveLength(1);
     await expect.poll(async () => (await sheetsIn(page, requests)).length).toBe(3);
+  });
+
+  test('gets the editing code while idle when its host listens for edits, so editing turns on at once', async ({ page }) => {
+    const requests = await open(page, true, documentOfText, true);
+
+    await expect.poll(async () => (await sheetsIn(page, requests)).length).toBeGreaterThan(0);
+    // A sheet written while someone reads restyles the page and drops frames.
+    expect(await page.evaluate(() => document.getElementById('blok-styles')?.textContent)).toMatch(/data-blok-sheet=["']?database/);
+    expect(requests.filter((path) => EDITING_KIT.test(path))).toHaveLength(1);
+    await expect.poll(() => page.evaluate(() => {
+      void window.blokInstance?.readOnly.toggle(true);
+      void window.blokInstance?.readOnly.toggle(false);
+
+      return window.blokInstance?.readOnly.isEnabled;
+    })).toBe(false);
   });
 
   test('a page that can be edited has its editing code when it is ready', async ({ page }) => {

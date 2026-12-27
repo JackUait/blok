@@ -63,6 +63,38 @@ describe('lazy stylesheets', () => {
     expect(sheetText()).toBe('.a{}.db{}.b{}');
   });
 
+  it('downloads a sheet ahead without a write, then writes it in the task that needs it', async () => {
+    const { mountStyles, downloadSheets, loadSheets, isSheetLoaded } = await lazyStyles();
+    const eager = `.a{}${marker('database')}${marker('media')}`;
+
+    mountStyles(eager, undefined);
+    downloadSheets(['database']);
+    // The mocked chunks arrive in a later task.
+    await import('../../../../src/styles/lazy/database.css?inline');
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+    expect(sheetText()).toBe(eager);
+    expect(isSheetLoaded('database')).toBe(false);
+
+    void loadSheets(['database']);
+    expect(sheetText()).toBe(`.a{}.db{}${marker('media')}`);
+    expect(isSheetLoaded('database')).toBe(true);
+  });
+
+  it('writes a sheet downloaded ahead together with one that is not here yet', async () => {
+    const { mountStyles, downloadSheets, loadSheets } = await lazyStyles();
+
+    mountStyles(`${marker('database')}${marker('presence')}`, undefined);
+    downloadSheets(['database']);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+    await loadSheets(['database', 'presence']);
+
+    expect(sheetText()).toBe('.db{}.pr{}');
+  });
+
   it.each([
     ['minified', '[data-blok-sheet=database]{--blok-sheet:database}'],
     ['as authored', "[data-blok-sheet='database'] {\n  --blok-sheet: database;\n}"],

@@ -594,7 +594,7 @@ describe('BlockSelectionKeys.dispatch: one action table for keys on a block sele
           ]),
         },
         YjsManager: { holdCapture: vi.fn(), releaseCapture: vi.fn() },
-        API: { methods: {} },
+        API: { methods: { events: { emit: vi.fn() } } },
       });
       Object.assign(h.modules.BlockManager, { convert });
       Object.assign(h.modules.BlockSelection, { selectBlock: vi.fn() });

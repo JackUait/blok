@@ -22,8 +22,11 @@ const isFlat = (value: unknown, levels: number): boolean => {
   if (levels === 0) {
     return false;
   }
-  for (const [key, item] of Object.entries(value)) {
-    if (key === 'url' || key === '__proto__' || (typeof item !== 'string' && !isFlat(item, levels - 1))) {
+  if (Object.hasOwn(value, 'url') || Object.hasOwn(value, '__proto__')) {
+    return false;
+  }
+  for (const item of Object.values(value)) {
+    if (typeof item !== 'string' && item !== null && !isFlat(item, levels - 1)) {
       return false;
     }
   }
@@ -53,6 +56,16 @@ const areOwnFields = (state: PlanState, type: string, fields: readonly string[],
  */
 export const emitPatches = (state: PlanState, writes: readonly BlockPatch[]): void => {
   const known = new Map<string, boolean>();
+  const last: { block?: SnapBlock } = {};
+  // The plan refuses an id for what it names, or for a comment around it. A sibling of the same type has the same answer.
+  const blockOf = (id: string): SnapBlock => {
+    const block = id.startsWith('$') ? undefined : state.draft.get(id);
+    const isLikeLast = block !== undefined && block.type === last.block?.type && block.parent === last.block.parent;
+
+    last.block = isLikeLast ? block : state.requireBlock(id, '/id');
+
+    return last.block;
+  };
   const isPlain = (block: SnapBlock, patch: Record<string, unknown>): boolean => {
     const fields = Object.keys(patch);
     const cleared: string[] = [];
@@ -75,7 +88,7 @@ export const emitPatches = (state: PlanState, writes: readonly BlockPatch[]): vo
   };
 
   for (const { id, patch } of writes) {
-    const block = state.requireBlock(id, '/id');
+    const block = blockOf(id);
 
     if (isPlain(block, patch)) {
       state.emitPlain({ op: 'setData', id: block.id, patch });

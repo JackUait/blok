@@ -2485,7 +2485,7 @@ export class DragController extends Module {
     }
 
     this.dropCaret();
-    this.Blok.Toolbar.moveAndOpen(this.blockUnderDropPoint() ?? sourceBlock);
+    this.Blok.Toolbar.moveAndOpen(this.blockUnderDropPoint() ?? sourceBlock, undefined, { place: 'before-paint' });
   }
 
   /**
@@ -2959,7 +2959,7 @@ export class DragController extends Module {
       this.a11y.announceDuplicateComplete(result.duplicatedBlocks);
     }
 
-    this.Blok.Toolbar.moveAndOpen(result.duplicatedBlocks[0]);
+    this.Blok.Toolbar.moveAndOpen(result.duplicatedBlocks[0], undefined, { place: 'before-paint' });
   }
 
   /**
@@ -3155,7 +3155,7 @@ export class DragController extends Module {
         flashBlock(firstCopy.holder);
       }
 
-      this.Blok.Toolbar.moveAndOpen(firstCopy);
+      this.Blok.Toolbar.moveAndOpen(firstCopy, undefined, { place: 'before-paint' });
     }
 
     return duplicated;
@@ -3282,7 +3282,7 @@ export class DragController extends Module {
     if (!blockToShow) {
       return;
     }
-    this.Blok.Toolbar.moveAndOpen(blockToShow);
+    this.Blok.Toolbar.moveAndOpen(blockToShow, undefined, { place: 'before-paint' });
   }
 
   /**

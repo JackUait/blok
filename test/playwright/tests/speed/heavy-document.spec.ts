@@ -552,13 +552,13 @@ const lowestGrowth = async (
 test.use({ launchOptions: { args: [EXACT_COUNTS] } });
 
 /**
- * Undo and redo that leave every block selected. The caret and the scroll place
- * must be read before the first block changes: a read after that styles the
- * whole page, and the paint styles it again.
+ * One step that changes every block. What it reads from the page (the caret, the
+ * scroll place, the toolbar's place) must be read before the first change or in
+ * the frame: a read between styles the whole page, and the paint styles it again.
  * Undo of deleting everything is not here: the focus is in a block that goes
  * away, and Chrome styles the page to move it.
  */
-const LEAVES_SELECTED: Scenario[] = [
+const MANY_AT_ONCE: Scenario[] = [
   { name: 'undo of moving everything into a page', document: pageAndDocumentOf, before: moveIntoPage, act: (page) => press(page, `${MODIFIER_KEY}+z`) },
   {
     name: 'redo of moving everything into a page',
@@ -584,6 +584,17 @@ const LEAVES_SELECTED: Scenario[] = [
       await press(page, `${MODIFIER_KEY}+d`, `${MODIFIER_KEY}+z`);
     },
     act: (page) => press(page, `${MODIFIER_KEY}+Shift+z`),
+  },
+  { name: 'duplicating everything at once', before: selectAll, act: (page) => press(page, `${MODIFIER_KEY}+d`) },
+  {
+    name: 'pasting as many blocks as there are',
+    before: (page) => caretIn(page, 'b1'),
+    act: (page) => page.evaluate((lines) => {
+      const clipboardData = new DataTransfer();
+
+      clipboardData.setData('text/html', '<p>New</p>'.repeat(lines));
+      document.activeElement?.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+    }, LONG),
   },
 ];
 
@@ -611,7 +622,7 @@ test.describe('a heavy document stays fast', () => {
     });
   }
 
-  for (const scenario of LEAVES_SELECTED) {
+  for (const scenario of MANY_AT_ONCE) {
     test(`${scenario.name} makes the browser style the page only for the paint`, async ({ page }) => {
       await open(page, (scenario.document ?? documentOf)(LONG));
       await scenario.before(page);

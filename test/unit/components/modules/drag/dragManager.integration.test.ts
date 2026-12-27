@@ -449,7 +449,7 @@ describe("DragManager - Component Integration", () => {
         expect.objectContaining({ tool: "paragraph", placement: { parentId: null, afterId: "block-1" } })
       );
       expect(result).toEqual([dup]);
-      expect(toolbar.moveAndOpen).toHaveBeenCalledWith(dup);
+      expect(toolbar.moveAndOpen).toHaveBeenCalledWith(dup, undefined, { place: "before-paint" });
     });
 
     it("duplicates a multi-block selection together with each block's unselected nested descendants (M9)", async () => {

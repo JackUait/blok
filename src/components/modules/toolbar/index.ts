@@ -18,6 +18,7 @@ import { isHiddenInTree } from '../blockManager/new-block-placement';
 import { rideScroll } from '../../utils/ride-scroll';
 import { RovingTabindexController } from '../../utils/roving-tabindex';
 import { setupSlicesOf, type SliceTask } from '../../utils/slices';
+import { beforePaint } from '../../utils/before-paint';
 import { hide } from '../../utils/tooltip';
 
 /**
@@ -172,6 +173,9 @@ export class Toolbar extends Module<ToolbarNodes> {
 
   /** Pending frame from {@link scheduleReposition}. */
   private repositionFrame: number | null = null;
+
+  /** Drops a move that waits for the paint, see {@link moveBeforePaint}. */
+  private forgetWaitingMove: () => void = () => undefined;
 
   /**
    * A newly-inserted empty block created by the plus button click (not a reused block).
@@ -633,13 +637,46 @@ export class Toolbar extends Module<ToolbarNodes> {
   }
 
   /**
+   * {@link moveAndOpen} when the page is laid out for the next paint. A menu
+   * opened until then keeps its place, and a block removed until then gets no toolbar.
+   */
+  private moveBeforePaint(block: Block | undefined, target?: Element | null): void {
+    if (this.toolboxInstance?.opened) {
+      this.toolboxInstance.close();
+    }
+    if (this.Blok.BlockSettings.opened) {
+      this.Blok.BlockSettings.close();
+    }
+    this.forgetWaitingMove = beforePaint(() => {
+      const hasMenu = this.toolboxInstance?.opened === true || this.Blok.BlockSettings.opened || this.Blok.BlockSettings.isOpening;
+
+      if (block?.holder.isConnected === true && !hasMenu) {
+        this.moveAndOpen(block, target);
+      }
+    });
+  }
+
+  /**
    * Move Toolbar to the passed (or current) Block
    * @param block - block to move Toolbar near it
    * @param target - optional target element that was hovered (for content offset calculation)
    * @param options - options of this move
    * @param options.buttons - false keeps the + and ⋮⋮ hidden, for a move by the arrow keys
+   * @param options.place - 'before-paint' after a change of many blocks: measuring at once would
+   *   lay the whole page out in the middle of the change. Nobody sees the toolbar at its old place.
    */
-  public moveAndOpen(block?: Block | null, target?: Element | null, { buttons = true }: { buttons?: boolean } = {}): void {
+  public moveAndOpen(
+    block?: Block | null,
+    target?: Element | null,
+    { buttons = true, place = 'at-once' }: { buttons?: boolean; place?: 'at-once' | 'before-paint' } = {}
+  ): void {
+    this.forgetWaitingMove();
+    if (place === 'before-paint') {
+      this.moveBeforePaint(block ?? this.Blok.BlockManager.currentBlock, target);
+
+      return;
+    }
+
     /**
      * Some UI elements are created when the page is idle, so they can be not ready yet
      */
@@ -989,6 +1026,8 @@ export class Toolbar extends Module<ToolbarNodes> {
    * @param block - optional block to position the toolbar at (defaults to first selected block)
    */
   public moveAndOpenForMultipleBlocks(block?: Block): void {
+    this.forgetWaitingMove();
+
     /**
      * readOnly: { hideControls: true } — pure document view, no hover toolbar
      */
@@ -1134,6 +1173,7 @@ export class Toolbar extends Module<ToolbarNodes> {
    * @param options - Optional configuration
    */
   public close(options?: ToolbarCloseOptions): void {
+    this.forgetWaitingMove();
     this.stopRiding();
     this.setControlsDisplayOnly(false);
     // eslint-disable-next-line @typescript-eslint/no-deprecated
@@ -2369,6 +2409,7 @@ export class Toolbar extends Module<ToolbarNodes> {
    */
   private destroy(): void {
     this.cancelScheduledReposition();
+    this.forgetWaitingMove();
     this.stopRiding();
     this.ridingHolder?.removeAttribute(DATA_ATTR.toolbarTarget);
     this.ridingHolder = null;

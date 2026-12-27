@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
-import { openBlok, PHONE, showKeyboard } from '../helpers/touch';
+import { countStyled } from '../helpers/style-trace';
+import { garden, openBlok, paragraphs, PHONE, showKeyboard } from '../helpers/touch';
 
 test.use(PHONE);
 
@@ -212,4 +213,27 @@ test('text style is off in code, which has no formats', async ({ page }) => {
   await openBlok(page, [{ id: 'line', type: 'code', data: { code: 'let a = 1', language: 'plain text' } }], 0);
   await page.locator('[data-blok-id="line"] code[contenteditable]').tap();
   await expect(tool(page, 'Text style')).toHaveAttribute('aria-disabled', 'true');
+});
+
+test('delete asks before it takes a database away', async ({ page }) => {
+  await openBlok(page, garden('table'), 0);
+  await page.locator('[data-blok-database-title][contenteditable]').first().tap();
+  await tool(page, 'Delete').tap();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).tap();
+  await expect(page.locator('[data-blok-component="database"]')).toHaveCount(1);
+});
+
+test('a caret that moves restyles the bar and not the page', async ({ page }) => {
+  await openBlok(page, paragraphs(300), 0);
+  await caretIn(page, 'line-1');
+  await expect(bar(page)).toBeVisible();
+  const size = await bar(page).evaluate((node) => node.querySelectorAll('*').length + 1);
+  const styled = await countStyled(page, async () => {
+    await page.keyboard.press('ArrowRight');
+    await page.evaluate(() => new Promise<void>((done) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => done()));
+    }));
+  });
+
+  expect(styled).toBeLessThanOrEqual(size);
 });

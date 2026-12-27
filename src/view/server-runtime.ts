@@ -1009,7 +1009,11 @@ const agentKeepDocumentResult = (inputJson: string): string => {
   }
   revisionOf(state.document);
   state.document.nesting();
-  state.hostHasText = state.document.outputText() === JSON.stringify(input.document);
+
+  const written = state.document.outputText();
+
+  // A live room compares the document with its own (see leftOver).
+  state.hostHasText = !(isRecord(input.mcp) && input.mcp.mode === 'live') && written === JSON.stringify(input.document);
 
   return '{}';
 };

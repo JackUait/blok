@@ -380,6 +380,7 @@ describe('CI critical-path law', () => {
           '  --configuration Release \\',
           '  --filter "${{ matrix.filter }}" \\',
           '  --collect:"Code Coverage;Format=Cobertura" \\',
+          '  --settings packages/server/dotnet/coverage.runsettings \\',
           '  --results-directory .server-test-results',
         ].join('\n'),
       },

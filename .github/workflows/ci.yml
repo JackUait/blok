@@ -427,6 +427,7 @@ jobs:
             --configuration Release \
             --filter "${{ matrix.filter }}" \
             --collect:"Code Coverage;Format=Cobertura" \
+            --settings packages/server/dotnet/coverage.runsettings \
             --results-directory .server-test-results
 
       - name: Upload .NET coverage part

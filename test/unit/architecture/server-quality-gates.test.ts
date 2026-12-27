@@ -90,7 +90,7 @@ describe('server quality gates', () => {
       .map(mode => new RegExp(`<Enable${mode}ManagedInstrumentation>(True|False)<`).exec(settings)?.[1]);
 
     expect(runs).toContain('--settings packages/server/dotnet/coverage.runsettings');
-    expect(modes.toSorted()).toEqual(['False', 'True']);
+    expect(modes.sort()).toEqual(['False', 'True']);
   });
 
   it('formats, vets, audits, tests and measures the Go server in CI', () => {

@@ -11,6 +11,7 @@ import type { SanitizerConfig } from '../../../../types/configs';
 import type { Block } from '../../../../src/components/block';
 import { clean } from '../../../../src/components/utils/sanitizer';
 import { announce } from '../../../../src/components/utils/announcer';
+import { DATA_ATTR } from '../../../../src/components/constants';
 import { KEYBOARD_OWNER_EDGE_EVENT } from '../../../../src/components/constants/data-attributes';
 import { usePlatform } from '../../helpers/platform';
 
@@ -1101,22 +1102,92 @@ describe('BlockSelection', () => {
   });
 
   describe('toggleReadOnly', () => {
-    it('removes native selection and unselects blocks', () => {
-      const { blockSelection, blocks } = createBlockSelection();
-      const selectionMock = {
-        removeAllRanges: vi.fn(),
-      };
+    const editorOnPage = (): BlockSelectionSetup & { wrapper: HTMLElement } => {
+      const wrapper = document.createElement('div');
+      const setup = createBlockSelection();
+
+      wrapper.setAttribute(DATA_ATTR.editor, '');
+      setup.redactor.append(...setup.blocks.map((block) => block.holder));
+      wrapper.appendChild(setup.redactor);
+      document.body.appendChild(wrapper);
+      setup.modules.UI.nodes.wrapper = wrapper;
+
+      return { ...setup,
+        wrapper };
+    };
+
+    const select = (node: Node): void => {
+      const range = document.createRange();
+
+      range.selectNodeContents(node);
+      document.getSelection()?.removeAllRanges();
+      document.getSelection()?.addRange(range);
+    };
+
+    it('removes the text selection inside the editor and unselects blocks', () => {
+      const { blockSelection, blocks } = editorOnPage();
 
       for (const currentBlock of blocks) {
         currentBlock.selected = true;
       }
-
-      vi.spyOn(SelectionUtils, 'get').mockReturnValue(selectionMock as unknown as Selection);
+      select(blocks[0].holder);
 
       blockSelection.toggleReadOnly();
 
-      expect(selectionMock.removeAllRanges).toHaveBeenCalledTimes(1);
+      expect(document.getSelection()?.rangeCount).toBe(0);
       expect(blocks.every((block) => !block.selected)).toBe(true);
+    });
+
+    it('keeps a selection outside the editor, and still unselects blocks', () => {
+      const { blockSelection, blocks } = editorOnPage();
+      const outside = document.createElement('p');
+
+      outside.textContent = 'words of the host';
+      document.body.appendChild(outside);
+      blocks[0].selected = true;
+      select(outside);
+
+      blockSelection.toggleReadOnly();
+
+      expect(document.getSelection()?.toString()).toBe('words of the host');
+      expect(blocks[0].selected).toBe(false);
+    });
+
+    it('keeps a selection in another editor on the page', () => {
+      const { blockSelection } = editorOnPage();
+      const other = editorOnPage();
+
+      select(other.blocks[0].holder);
+
+      blockSelection.toggleReadOnly();
+
+      expect(document.getSelection()?.rangeCount).toBe(1);
+    });
+
+    it('keeps a selection in an editor nested in this one', () => {
+      const { blockSelection, blocks } = editorOnPage();
+      const inner = editorOnPage();
+
+      blocks[0].holder.appendChild(inner.wrapper);
+      select(inner.blocks[0].holder);
+
+      blockSelection.toggleReadOnly();
+
+      expect(document.getSelection()?.rangeCount).toBe(1);
+    });
+
+    it('keeps the selection of the page while the editor has no DOM yet', () => {
+      const { blockSelection, modules } = createBlockSelection();
+      const outside = document.createElement('p');
+
+      outside.textContent = 'words of the host';
+      document.body.appendChild(outside);
+      Reflect.deleteProperty(modules, 'UI');
+      select(outside);
+
+      blockSelection.toggleReadOnly();
+
+      expect(document.getSelection()?.rangeCount).toBe(1);
     });
   });
 

@@ -17,6 +17,7 @@ import {
   CALLOUT_DEFAULT_EMOJI,
   VARIANT_TO_BG_PRESET,
   WARNING_EMOJI,
+  LEGACY_GRAMMAR,
   expandLegacyBlocks,
   matchLegacyRule,
 } from '../components/migration/legacy-grammar.mjs';
@@ -72,12 +73,11 @@ export const normalizeViewBlock = (entry: unknown): ViewBlock | null => {
   if (!isRecord(entry) || typeof entry.type !== 'string' || entry.type === '') {
     return null;
   }
+  const data = isRecord(entry.data) ? entry.data : {};
 
-  return {
-    ...(typeof entry.id === 'string' && entry.id !== '' ? { id: entry.id } : {}),
-    type: entry.type,
-    data: isRecord(entry.data) ? entry.data : {},
-  };
+  return typeof entry.id === 'string' && entry.id !== ''
+    ? { id: entry.id, type: entry.type, data }
+    : { type: entry.type, data };
 };
 
 /**
@@ -86,11 +86,7 @@ export const normalizeViewBlock = (entry: unknown): ViewBlock | null => {
  * field name used by internal serializers).
  * @param entry - raw entry from a blocks array
  */
-const parentIdOf = (entry: unknown): string | null => {
-  if (!isRecord(entry)) {
-    return null;
-  }
-
+export const parentIdOf = (entry: Record<string, unknown>): string | null => {
   const raw = entry.parent ?? entry.parentId;
 
   return typeof raw === 'string' && raw !== '' ? raw : null;
@@ -102,8 +98,8 @@ const parentIdOf = (entry: unknown): string | null => {
  * exist that carry only this one, and their children used to escape.
  * @param entry - raw entry from a blocks array
  */
-const contentIdsOf = (entry: unknown): string[] => {
-  if (!isRecord(entry) || !Array.isArray(entry.content)) {
+export const contentIdsOf = (entry: Record<string, unknown>): string[] => {
+  if (entry.content === undefined || !Array.isArray(entry.content)) {
     return [];
   }
 
@@ -333,10 +329,6 @@ const withStraysInCell = (content: unknown, tabsId: string, strays: ViewBlock[])
   })));
 };
 
-/** Most documents hold neither tabs nor annotations, and the passes for them run over every block of an export. */
-const holdsType = (topLevel: ViewBlock[], children: Map<string, ViewBlock[]>, wanted: (type: string) => boolean): boolean =>
-  [topLevel, ...children.values()].some((list) => list.some((block) => wanted(block.type)));
-
 /**
  * Move every non-`tab` child of a `tabs` block out, the way the tabs tool
  * evicts them on load (`scheduleRogueEviction`): each lands in the tabs
@@ -347,10 +339,6 @@ const holdsType = (topLevel: ViewBlock[], children: Map<string, ViewBlock[]>, wa
  * @param children - children by parent id, mutated in place
  */
 const hoistTabsStrays = (topLevel: ViewBlock[], children: Map<string, ViewBlock[]>): void => {
-  if (!holdsType(topLevel, children, type => type === 'tabs')) {
-    return;
-  }
-
   const parentOf = new Map<ViewBlock, ViewBlock | null>();
   const tabsBlocks: ViewBlock[] = [];
   const seen = new Set<ViewBlock>();
@@ -429,14 +417,23 @@ const dropAnnotations = (topLevel: ViewBlock[], children: Map<string, ViewBlock[
     return false;
   });
 
-  if (!holdsType(topLevel, children, isAnnotationType)) {
-    return;
-  }
-
   replaceAll(topLevel, keep(topLevel));
   for (const [parentId, list] of [...children]) {
     if (children.has(parentId)) children.set(parentId, keep(list));
   }
+};
+
+/** The types {@link buildDocumentModel} may read as another block, as more blocks, or in another place. */
+const RESHAPED_TYPES: ReadonlySet<string> = new Set([...LEGACY_GRAMMAR.map(({ legacyType }) => legacyType), ...LEGACY_BODY_TYPES, ...LEGACY_ITEM_TYPES, 'columns', 'embed', 'warning']);
+
+/** Whether the model holds this block as it is saved, where it is saved. */
+export const keepsShape = (block: ViewBlock): boolean => {
+  if (block.type === 'tabs' || isAnnotationType(block.type)) {
+    return false;
+  }
+
+  return !RESHAPED_TYPES.has(block.type)
+    || (withCurrentShape(withLegacyEmbedSource(block)) === block && legacyItemGroup(block) === null && legacyChildren(block).length === 0);
 };
 
 /** Legacy types the view reads as another type. The rest keep their name and get their current shape. */
@@ -458,6 +455,8 @@ export const buildDocumentModel = (
 
   const entries: Array<{ block: ViewBlock; parentId: string | null }> = [];
   const byId = new Map<string, ViewBlock>();
+  /** Most documents hold neither tabs nor annotations, and the passes for them walk every block. */
+  const types = new Set<string>();
 
   /** Containers naming their children by id, in document order. */
   const contentClaims: Array<{ parentId: string; childIds: string[] }> = [];
@@ -467,18 +466,19 @@ export const buildDocumentModel = (
    * container can never collide with a real block and steal its children.
    */
   const takenIds = new Set<string>();
-
-  for (const raw of rawBlocks) {
-    if (isRecord(raw) && typeof raw.id === 'string' && raw.id !== '') {
-      takenIds.add(raw.id);
-    }
-  }
-
   const synthetic = { count: 0 };
   const syntheticIds = new Set<string>();
 
   /** An id for a legacy container that has none — children hang off an id. */
   const nextSyntheticId = (): string => {
+    // Only a legacy container without an id asks, so most documents never fill the set.
+    if (synthetic.count === 0) {
+      for (const raw of rawBlocks) {
+        if (isRecord(raw) && typeof raw.id === 'string' && raw.id !== '') {
+          takenIds.add(raw.id);
+        }
+      }
+    }
     for (;;) {
       synthetic.count += 1;
 
@@ -500,12 +500,12 @@ export const buildDocumentModel = (
   const visit = (raw: unknown, nestedParentId: string | null): void => {
     const normalized = normalizeViewBlock(raw);
 
-    if (normalized === null) {
+    if (normalized === null || !isRecord(raw)) {
       return;
     }
 
     const parentId = nestedParentId ?? parentIdOf(raw);
-    const keepsSavedShape = ownEntry(options.renderers ?? {}, normalized.type) !== undefined && isRenamedType(normalized);
+    const keepsSavedShape = options.renderers !== undefined && ownEntry(options.renderers, normalized.type) !== undefined && isRenamedType(normalized);
     const group = keepsSavedShape ? null : legacyItemGroup(normalized);
 
     /** A list block that is only a wrapper for its items IS those items. */
@@ -537,6 +537,7 @@ export const buildDocumentModel = (
     }
 
     entries.push({ block, parentId });
+    types.add(block.type);
 
     if (block.id !== undefined) {
       const contentIds = contentIdsOf(raw);
@@ -666,9 +667,11 @@ export const buildDocumentModel = (
     }
   }
 
-  hoistTabsStrays(topLevel, children);
+  if (types.has('tabs')) {
+    hoistTabsStrays(topLevel, children);
+  }
 
-  if (options.content === true) {
+  if (options.content === true && [...types].some(isAnnotationType)) {
     dropAnnotations(topLevel, children, byId);
   }
 

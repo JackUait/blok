@@ -10,6 +10,20 @@ import { blockDataToHtml, legacyNestingFor, richTextFieldsFor } from '../shared/
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** The data of one entry as {@link viewBlocksToHtml} gives it: `data` itself when nothing in it is rich text. */
+export const viewDataToHtml = (
+  block: Record<string, unknown>,
+  data: Record<string, unknown>,
+  unmarkedTypes?: ReadonlySet<string>
+): Record<string, unknown> => {
+  const type = typeof block.type === 'string' ? block.type : '';
+
+  const nesting = legacyNestingFor(type);
+  const options = unmarkedTypes?.has(type) === true ? { ...nesting, unmarked: true } : nesting;
+
+  return blockDataToHtml(data, richTextFieldsFor(type), richTextFieldsFor, options);
+};
+
 /**
  * Rich-text fields holding segments become HTML strings, legacy `items[]` and
  * `body.blocks` included. Entries that are not
@@ -24,10 +38,7 @@ export const viewBlocksToHtml = (blocks: OutputBlockData[], unmarkedTypes?: Read
       return block as OutputBlockData;
     }
 
-    const type = typeof block.type === 'string' ? block.type : '';
+    const data = viewDataToHtml(block, block.data, unmarkedTypes);
 
-    const nesting = legacyNestingFor(type);
-    const options = unmarkedTypes?.has(type) === true ? { ...nesting, unmarked: true } : nesting;
-
-    return { ...block, data: blockDataToHtml(block.data, richTextFieldsFor(type), richTextFieldsFor, options) } as OutputBlockData;
+    return (data === block.data ? block : { ...block, data }) as unknown as OutputBlockData;
   });

@@ -1,3 +1,4 @@
+import { onlyReads } from '../shared/agent/read-only-export';
 import type { AgentContract, BlokCustomToolsFile, BlokToolManifest, HostService, ManifestOverrides } from '../../types';
 import type { AgentWarning } from '../../types/agent';
 import type { SanitizerConfig, ToolSanitizerConfig } from '../../types/configs/sanitizer-config';
@@ -208,7 +209,7 @@ export const createHeadlessPorts = (input: {
         })),
       };
     },
-    blocksToMarkdown: (doc) => {
+    blocksToMarkdown: onlyReads((doc) => {
       const blocks = outputBlocksToHtml(doc.blocks, input.richTextFieldsFor);
       const { markdown, warnings } = blocksToMarkdownWithReport({ ...doc, blocks });
 
@@ -219,7 +220,7 @@ export const createHeadlessPorts = (input: {
           message: `${item.construct} ${item.action}: ${item.detail}`,
         })),
       };
-    },
+    }),
     newId: input.newId ?? (() => mintId()),
     ...(input.openPageDocument !== undefined && { openPageDocument: input.openPageDocument }),
     ...(input.createPageDocument !== undefined && { createPageDocument: input.createPageDocument }),

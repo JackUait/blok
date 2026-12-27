@@ -11,6 +11,7 @@ import type { OutputBlockData } from '../../../types/data-formats/output-data';
 import type { PageIcon } from '../../../types/tools/page';
 import type { PlanState } from './plan-state';
 import type { SnapBlock } from './snapshot';
+import { readsOnly } from './read-only-export';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -287,7 +288,8 @@ export const planHtmlInsert = planImport('html');
 
 export const planMarkdownExport = (state: PlanState, args: Record<string, unknown>): unknown => {
   const rootId = args.rootId === undefined ? undefined : state.resolveId(args.rootId, '/rootId');
-  const doc = state.draft.toOutput();
+  const { ports } = state.ctx;
+  const doc = readsOnly(ports.blocksToMarkdown) ? state.draft.sharedOutput() : state.draft.toOutput();
 
   if (rootId !== undefined) {
     const keep = new Set(state.draft.subtree(rootId));
@@ -304,7 +306,7 @@ export const planMarkdownExport = (state: PlanState, args: Record<string, unknow
     });
   }
 
-  const { markdown, warnings } = state.ctx.ports.blocksToMarkdown(doc);
+  const { markdown, warnings } = ports.blocksToMarkdown(doc);
 
   readWarnings(state, warnings).forEach(item => state.warnings.push({ ...item, commandIndex: state.index }));
 

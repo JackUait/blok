@@ -1,3 +1,4 @@
+import { onlyReads } from '../../../shared/agent/read-only-export';
 import type { AgentWarning } from '../../../../types/agent';
 import { blocksToMarkdownWithReport } from '../../../markdown/blocks-to-markdown';
 import type { MarkdownDegradation } from '../../../markdown/blocks-to-markdown';
@@ -107,7 +108,7 @@ export const createEditorPorts = (Blok: BlokModules): AgentPorts => {
       blocks: outputBlocksToSegments(await Blok.Paste.blocksFromHtml(html), fieldsFor, htmlToSegmentsDom),
       warnings: [],
     }),
-    blocksToMarkdown: (doc) => {
+    blocksToMarkdown: onlyReads((doc) => {
       const blocks = outputBlocksToHtml(doc.blocks, fieldsFor);
       const parentOf = new Map<string, string | null>();
 
@@ -142,7 +143,7 @@ export const createEditorPorts = (Blok: BlokModules): AgentPorts => {
       })));
 
       return { markdown, warnings: warnings.map(degraded) };
-    },
+    }),
     newId: generateBlockId,
     pageTitle: (blockId, pageId) => {
       const titles: string[] = [];

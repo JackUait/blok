@@ -318,12 +318,20 @@ export const withMarkdownTitle = (markdown: string, title: unknown, icon: unknow
  * @param html - the field's inline HTML
  */
 export const markdownTextEscaper = (html: string): TextEscaper => {
-  const dollars = html.includes(EQUATION_MARKER) || (html.match(/\$/g) ?? []).length >= 2;
+  const pairs = (): boolean => html.includes(EQUATION_MARKER) || (html.match(/\$/g) ?? []).length >= 2;
 
-  /** The capture group keeps each URL in the split, at every odd index. */
-  return (text) => splitBareUrls(text)
-    .map((part, index) => (index % 2 === 1 ? part : escapeProse(part, dollars)))
-    .join('');
+  return (text) => {
+    // Most texts: nothing to escape, so where the URLs are does not matter.
+    if (!PROSE_SIGNIFICANT.test(text)) {
+      return text;
+    }
+    const dollars = text.includes('$') && pairs();
+
+    /** The capture group keeps each URL in the split, at every odd index. */
+    return splitBareUrls(text)
+      .map((part, index) => (index % 2 === 1 ? part : escapeProse(part, dollars)))
+      .join('');
+  };
 };
 
 /** The inline-equation attribute, spelled out: the core stays import-free. Matches `EQUATION_SOURCE_ATTR`. */
@@ -433,6 +441,13 @@ export const inlineEquation = (latex: string): string => (latex.trim() === '' ? 
 /** The first character, after up to 3 spaces, of every line {@link escapeLineStarts} rewrites. */
 const LINE_START_SIGNIFICANT = /^ {0,3}[#>+\-=\d]/;
 
+const escapeLineStart = (line: string): string => (!LINE_START_SIGNIFICANT.test(line) ? line : line
+  .replace(/^( {0,3})(#{1,6})(?=[ \t]|$)/, '$1\\$2')
+  .replace(/^( {0,3})>/, '$1\\>')
+  .replace(/^( {0,3})([+-])(?=[ \t]|$)/, '$1\\$2')
+  .replace(/^( {0,3})(-+|=+)([ \t]*)$/, '$1\\$2$3')
+  .replace(/^( {0,3}\d{1,9})([.)])(?=[ \t]|$)/, '$1\\$2'));
+
 /**
  * Escape what text can only mean at the start of a line: an ATX heading, a
  * blockquote, a list marker, a setext underline or a thematic break. A line
@@ -443,12 +458,7 @@ const LINE_START_SIGNIFICANT = /^ {0,3}[#>+\-=\d]/;
  * @param markdown - one inline field's Markdown
  */
 const escapeLineStarts = (markdown: string): string =>
-  markdown.split('\n').map((line) => (!LINE_START_SIGNIFICANT.test(line) ? line : line
-    .replace(/^( {0,3})(#{1,6})(?=[ \t]|$)/, '$1\\$2')
-    .replace(/^( {0,3})>/, '$1\\>')
-    .replace(/^( {0,3})([+-])(?=[ \t]|$)/, '$1\\$2')
-    .replace(/^( {0,3})(-+|=+)([ \t]*)$/, '$1\\$2$3')
-    .replace(/^( {0,3}\d{1,9})([.)])(?=[ \t]|$)/, '$1\\$2'))).join('\n');
+  (markdown.includes('\n') ? markdown.split('\n').map(escapeLineStart).join('\n') : escapeLineStart(markdown));
 
 /** A construct that could not be carried into Markdown as-is. */
 export interface MarkdownDegradation {
@@ -587,6 +597,9 @@ const BLANK_LINE = /^[ \t]*$/;
  * @param markdown - an inline field's Markdown
  */
 const stripTrailingHardBreaks = (markdown: string): string => {
+  if (!markdown.includes('\n')) {
+    return markdown;
+  }
   const lines = markdown.split('\n');
   const body = lines.slice(0, -1);
 
@@ -612,6 +625,9 @@ const stripTrailingHardBreaks = (markdown: string): string => {
  */
 const BREAK_ONLY_LINES = /(?<=^|\n) {2}\n/g;
 
+/** What a parser, {@link escapeProse} or the line passes may change anywhere in a field. */
+const INLINE_SIGNIFICANT = /[\\`[\]*~_<$&\n\r\u0000]/;
+
 /** Both hard-break forms, for fields that must spell a break as `<br>`. */
 const HARD_BREAKS = /(?: {2}|\\)\n/g;
 
@@ -624,15 +640,22 @@ const HARD_BREAKS = /(?: {2}|\\)\n/g;
  * @param context - the serialization context
  * @param html - the field's inline HTML
  */
-const inlineMarkdown = (context: SerializationContext, html: string): string =>
-  escapeLineStarts(stripTrailingHardBreaks(context.inline.inlineToMarkdown(html, (construct: string): void => {
+const inlineMarkdown = (context: SerializationContext, html: string): string => {
+  // Most fields: plain words on one line read the same in both.
+  if (!INLINE_SIGNIFICANT.test(html) && !LINE_START_SIGNIFICANT.test(html)) {
+    return html;
+  }
+  const markdown = stripTrailingHardBreaks(context.inline.inlineToMarkdown(html, (construct: string): void => {
     if (context.inlineSeen.has(construct)) {
       return;
     }
 
     context.inlineSeen.add(construct);
     warn(context, construct, 'degraded', INLINE_LOSS_DETAILS[construct] ?? `${construct} has no Markdown equivalent`);
-  }, (body: string): string => `${FOOTNOTE_OPEN}${context.footnotes.push(body) - 1}${FOOTNOTE_CLOSE}`)).replace(BREAK_ONLY_LINES, '\\\n'));
+  }, (body: string): string => `${FOOTNOTE_OPEN}${context.footnotes.push(body) - 1}${FOOTNOTE_CLOSE}`));
+
+  return escapeLineStarts(markdown.includes('\n') ? markdown.replace(BREAK_ONLY_LINES, '\\\n') : markdown);
+};
 
 /**
  * Join loss names into a readable list: `a`, `a and b`, `a, b and c`.
@@ -986,17 +1009,6 @@ const tableToMarkdown = (block: SerializableBlock, context: SerializationContext
  * @param context - the serialization context
  */
 const sequenceToMarkdown = (blocks: SerializableBlock[], context: SerializationContext): string => {
-  const segments: Array<{ text: string; isList: boolean }> = [];
-
-  for (const block of blocks) {
-    const markdown = blockToMarkdown(block, context);
-
-    if (markdown !== '') {
-      segments.push({ text: markdown,
-        isList: block.tool === 'list' });
-    }
-  }
-
   /**
    * Collected then joined once. Concatenating onto an accumulator instead
    * re-allocates the whole document per block, which is quadratic: a long
@@ -1004,14 +1016,20 @@ const sequenceToMarkdown = (blocks: SerializableBlock[], context: SerializationC
    * per-conversion memory limit outright.
    */
   const parts: string[] = [];
+  const last = { tool: '' };
 
-  segments.forEach((segment, index) => {
-    if (index > 0) {
-      parts.push(segment.isList && segments[index - 1].isList ? '\n' : '\n\n');
+  for (const block of blocks) {
+    const markdown = blockToMarkdown(block, context);
+
+    if (markdown === '') {
+      continue;
     }
-
-    parts.push(segment.text);
-  });
+    if (parts.length > 0) {
+      parts.push(block.tool === 'list' && last.tool === 'list' ? '\n' : '\n\n');
+    }
+    parts.push(markdown);
+    last.tool = block.tool;
+  }
 
   return parts.join('');
 };
@@ -1266,28 +1284,29 @@ const databaseToMarkdown = (block: SerializableBlock, context: SerializationCont
  * only carries a flat indent when a list actually owns it.
  * @param block - the block being serialized
  * @param context - the serialization context
- * @param seen - parent ids already walked (cycle guard)
  */
 const isUnderList = (
   block: SerializableBlock,
-  context: SerializationContext,
-  seen: Set<string> = new Set()
+  context: SerializationContext
 ): boolean => {
-  const { parentId } = block;
-
-  if (typeof parentId !== 'string' || seen.has(parentId)) {
+  if (typeof block.parentId !== 'string') {
     return false;
   }
+  const above = new Set([block.parentId]);
 
-  seen.add(parentId);
+  // for...of also visits ids added during the loop, and a Set adds each once.
+  for (const id of above) {
+    const parent = context.byId.get(id);
 
-  const parent = context.byId.get(parentId);
-
-  if (parent === undefined) {
-    return false;
+    if (parent?.tool === 'list') {
+      return true;
+    }
+    if (typeof parent?.parentId === 'string') {
+      above.add(parent.parentId);
+    }
   }
 
-  return parent.tool === 'list' || isUnderList(parent, context, seen);
+  return false;
 };
 
 /**
@@ -1783,10 +1802,17 @@ const buildContext = (
  */
 const collectOwnedIds = (blocks: SerializableBlock[], context: SerializationContext): Set<string> => {
   const owned = new Set<string>();
-  const queue = blocks
-    .filter((block) => CONTAINER_TOOLS.has(block.tool))
-    .map((block) => block.id)
-    .filter((id): id is string => id !== undefined);
+  const queue: string[] = [];
+  const tables: SerializableBlock[] = [];
+
+  for (const block of blocks) {
+    if (block.id !== undefined && CONTAINER_TOOLS.has(block.tool)) {
+      queue.push(block.id);
+    }
+    if (block.tool === 'table') {
+      tables.push(block);
+    }
+  }
 
   /**
    * Mark one id as rendered inside a container.
@@ -1817,8 +1843,7 @@ const collectOwnedIds = (blocks: SerializableBlock[], context: SerializationCont
    * anyway. Claiming only the structural children left it ALSO emitted as a
    * loose top-level block — the same content twice.
    */
-  blocks
-    .filter((block) => block.tool === 'table')
+  tables
     .flatMap((block) => readTableGrid(block.data).flat())
     .flatMap((cell): unknown[] => (Array.isArray(cell.blocks) ? cell.blocks : []))
     .filter((id): id is string => typeof id === 'string')

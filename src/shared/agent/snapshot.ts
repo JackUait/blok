@@ -356,6 +356,11 @@ export class DocSnapshot {
     return { ...this.fields(), blocks: this.placed().map(block => outputOf(block, copyRecord)) };
   }
 
+  /** `toOutput()` that shares its values with the document: only for a reader that writes to none of them (see read-only-export). */
+  public sharedOutput(): OutputData {
+    return { ...this.fields(), blocks: outputsOf(this.placed()) };
+  }
+
   /** `JSON.stringify(this.toOutput())`. A block nobody wrote to since the last time is not written again. */
   public outputText(): string {
     const fields = JSON.stringify(this.fields());

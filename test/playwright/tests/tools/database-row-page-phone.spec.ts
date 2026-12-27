@@ -74,7 +74,8 @@ test.describe('in the place of the blocks', () => {
       bar.addEventListener('click', () => bar.setAttribute('data-pressed', ''));
       document.body.append(bar);
     });
-    await page.locator('[data-blok-database-list-row]').filter({ hasText: 'Runner bean' }).tap();
+    // At the start of its name: a test that taps the middle of the page next would make it a double tap.
+    await page.locator('[data-blok-database-list-row]').filter({ hasText: 'Runner bean' }).tap({ position: { x: 40, y: 12 } });
     const row = page.locator('[data-blok-database-drawer]');
 
     await expect(row).toHaveAttribute('data-peek-mode', width === 390 ? 'full' : mode);

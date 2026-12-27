@@ -1271,6 +1271,7 @@ describe('PopoverAbstract', () => {
       popover.show();
       popover.hide();
       vi.spyOn(popover.getElement(), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 390, 0));
+      Object.assign(popover.testNodes.popoverContainer, { getAnimations: () => [] });
 
       popover.destroy();
 

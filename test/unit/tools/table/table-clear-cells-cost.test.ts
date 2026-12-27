@@ -3,6 +3,7 @@ import { Doc as YDoc } from 'yjs';
 import type { Transaction } from 'yjs';
 
 import Blok from '../../../../src/blok';
+import { CAPTURE_TIMEOUT_MS } from '../../../../src/components/modules/yjs/serializer';
 import { Paragraph } from '../../../../src/tools/paragraph';
 import { Table } from '../../../../src/tools/table/index';
 import { TableCellBlocks } from '../../../../src/tools/table/table-cell-blocks';
@@ -15,6 +16,7 @@ interface TestEditor {
   destroy: () => void;
   blocks: API['blocks'];
   history: { undo: () => void; redo: () => void };
+  events: API['events'];
 }
 
 interface CellSelection {
@@ -72,6 +74,13 @@ const boot = async (count: number, heard: Heard[] = []): Promise<{ instance: Tes
   return { instance, root };
 };
 
+/** The plain text of saved rich text. */
+const plain = (text: unknown): unknown => (Array.isArray(text) ? text.map((part: { text?: string }) => part.text ?? '').join('') : text);
+
+/** Saved blocks without who edited them and when: undo never takes that back. */
+const savedBlocks = async (instance: TestEditor): Promise<OutputBlockData[]> =>
+  (await instance.save()).blocks.map(({ lastEditedAt: _at, lastEditedBy: _by, lastEditedWith: _with, ...block }) => block);
+
 const cellTexts = (root: HTMLElement): string[] =>
   Array.from(root.querySelectorAll('[data-blok-table-cell]'), cell => cell.textContent ?? '');
 
@@ -81,6 +90,12 @@ const clearEveryCell = (root: HTMLElement): void => {
     .subsystems.cellSelectionSubsystem;
 
   selection?.onClearContent?.(Array.from(root.querySelectorAll<HTMLElement>('[data-blok-table-cell]')), { keepRange: true });
+};
+
+/** Every cell shows one empty line again. */
+const expectRefilled = (root: HTMLElement, count: number): void => {
+  expect(cellTexts(root)).toEqual(Array.from({ length: count }, () => ''));
+  expect(root.querySelectorAll('[data-blok-table-cell] [data-blok-id]')).toHaveLength(count);
 };
 
 describe('clearing many table cells', () => {
@@ -101,7 +116,7 @@ describe('clearing many table cells', () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
       clearEveryCell(root);
-      await vi.waitFor(() => expect(root.querySelectorAll('[data-blok-table-cell] [contenteditable]')).toHaveLength(count));
+      await vi.waitFor(() => expectRefilled(root, count));
 
       expect(warn.mock.calls.filter(call => call.some(part => String(part).includes('There is no block')))).toEqual([]);
       warn.mockRestore();
@@ -135,7 +150,7 @@ describe('clearing many table cells', () => {
       const emit = vi.spyOn(YDoc.prototype, 'emit');
 
       clearEveryCell(root);
-      await vi.waitFor(() => expect(root.querySelectorAll('[data-blok-table-cell] [contenteditable]')).toHaveLength(count));
+      await vi.waitFor(() => expectRefilled(root, count));
       const writes = (emit.mock.calls as unknown as [string, [Transaction]][])
         .filter(([name, [transaction]]) => name === 'afterTransaction' && transaction.changed.size > 0).length;
 
@@ -168,24 +183,87 @@ describe('clearing many table cells', () => {
 
   it('leaves one empty line in every cell, and one undo and one redo are exact', async () => {
     const { instance, root } = await boot(6);
-    const before = (await instance.save()).blocks;
+    const before = await savedBlocks(instance);
 
     clearEveryCell(root);
     await vi.waitFor(() => expect(cellTexts(root)).toEqual(Array.from({ length: 6 }, () => '')));
 
-    const cleared = (await instance.save()).blocks;
+    const cleared = await savedBlocks(instance);
 
-    expect(cleared.map(({ type, data }) => type === 'table' ? type : data.text)).toEqual(['table', '', '', '', '', '', '']);
+    expect(cleared.map(({ type, data }) => type === 'table' ? type : plain(data.text))).toEqual(['table', '', '', '', '', '', '']);
     expect(cleared[0].content).toEqual((cleared[0].data as { content: { blocks: string[] }[][] }).content.flat().flatMap(cell => cell.blocks));
 
     instance.history.undo();
     await vi.waitFor(() => expect(cellTexts(root)).toEqual(idsOf(6)));
     await vi.waitFor(() => expect(instance.blocks.isSyncingFromYjs).toBe(false));
-    expect((await instance.save()).blocks).toEqual(before);
+    expect(await savedBlocks(instance)).toEqual(before);
 
     instance.history.redo();
     await vi.waitFor(() => expect(cellTexts(root)).toEqual(Array.from({ length: 6 }, () => '')));
     await vi.waitFor(() => expect(instance.blocks.isSyncingFromYjs).toBe(false));
-    expect((await instance.save()).blocks).toEqual(cleared);
+    expect(await savedBlocks(instance)).toEqual(cleared);
+  });
+
+  it('typing after a clear is a step of its own: one undo takes the text, the next brings every cell back', async () => {
+    const { instance, root } = await boot(6);
+    const before = await savedBlocks(instance);
+
+    clearEveryCell(root);
+    await vi.waitFor(() => expect(cellTexts(root)).toEqual(Array.from({ length: 6 }, () => '')));
+    await instance.save();
+    // Text typed sooner joins the open undo step.
+    await new Promise(resolve => {
+      setTimeout(resolve, CAPTURE_TIMEOUT_MS + 50);
+    });
+
+    const field = root.querySelector<HTMLElement>('[data-blok-table-cell] [data-blok-tool="paragraph"]');
+
+    field?.focus();
+    field?.append('typed');
+    field?.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: 'typed' }));
+    await vi.waitFor(async () => expect((await instance.save()).blocks.map(({ data }) => plain(data.text))).toContain('typed'));
+
+    instance.history.undo();
+    await vi.waitFor(() => expect(cellTexts(root)).toEqual(Array.from({ length: 6 }, () => '')));
+    await vi.waitFor(() => expect(instance.blocks.isSyncingFromYjs).toBe(false));
+
+    instance.history.undo();
+    await vi.waitFor(() => expect(cellTexts(root)).toEqual(idsOf(6)));
+    await vi.waitFor(() => expect(instance.blocks.isSyncingFromYjs).toBe(false));
+    expect(await savedBlocks(instance)).toEqual(before);
+  });
+
+  it('after a host listener throws during the refill, the next edit still saves and undoes', async () => {
+    const thrown: unknown[] = [];
+    const { instance } = await boot(6);
+    const added = { count: 0 };
+    const throwOnThird = (data: unknown): void => {
+      const { event } = data as { event: { type: string } };
+
+      added.count += event.type === 'block-added' ? 1 : 0;
+      if (event.type === 'block-added' && added.count === 3) {
+        throw new Error('host listener');
+      }
+    };
+
+    // The refill runs in a microtask, where the error would end the test run.
+    vi.spyOn(globalThis, 'queueMicrotask').mockImplementation(task => {
+      void Promise.resolve().then(task).catch((error: unknown) => thrown.push(error));
+    });
+    instance.events.on('block changed', throwOnThird);
+    clearEveryCell(live.holders[0]);
+    await vi.waitFor(() => expect(thrown).toEqual([new Error('host listener')]));
+    instance.events.off('block changed', throwOnThird);
+
+    const texts = async (): Promise<unknown[]> => (await instance.save()).blocks.map(({ data }) => plain(data.text));
+    const cleared = await texts();
+
+    instance.blocks.insert('paragraph', { text: 'next edit' }, undefined, instance.blocks.getBlocksCount(), false);
+    await vi.waitFor(async () => expect(await texts()).toEqual([...cleared, 'next edit']));
+
+    instance.history.undo();
+    await vi.waitFor(async () => expect(await texts()).not.toContain('next edit'));
+    // The undo redraws the table, which fills the cells the error left empty.
+    expect((await texts()).slice(1).every(text => text === '')).toBe(true);
   });
 });

@@ -3,7 +3,7 @@ import { Module } from '../__module';
 import type { Block } from '../block';
 import type { BlockToolAdapter } from '../tools/block';
 import { generateBlockId, log, logLabeled } from '../utils';
-import { createTextCleaner, sanitizeBlocks, stripUnsafeUrlsDeep } from '../utils/sanitizer';
+import { createTextCleaner, sanitizeBlocks, stripUnsafeUrlsDeep, type TextCleaner } from '../utils/sanitizer';
 import {
   analyzeDataFormat,
   expandToHierarchical,
@@ -24,7 +24,6 @@ import { composeStubData, resolveBlockTool } from '../utils/stub-tool';
 import { BlocksRendered } from '../events';
 import { SELF_PLACING_PARENTS } from '../../tools/nested-blocks';
 import { appendAll } from '../../shared/large-arrays';
-import type { StringCleaner } from '../../shared/sanitize-walk';
 
 /**
  * Reorders stored blocks into a depth-first walk of their tree: roots in input
@@ -525,7 +524,7 @@ export class Renderer extends Module {
    * @param data - stored block data
    * @param cleaner - the cleaner of this render
    */
-  private sanitizeToolData(tool: string, data: BlockToolData, cleaner: StringCleaner): BlockToolData {
+  private sanitizeToolData(tool: string, data: BlockToolData, cleaner: TextCleaner): BlockToolData {
     const { Tools } = this.Blok;
 
     const [sanitized] = sanitizeBlocks(
@@ -539,6 +538,6 @@ export class Renderer extends Module {
     // config: run the scheme-only pass unconditionally (tag allowlisting
     // stays opt-in per tool). Also rebuilds the data containers, so stored
     // caller-owned objects are never retained by reference.
-    return stripUnsafeUrlsDeep(sanitized.data, Tools.blockTools.get(tool)?.sanitizeConfig);
+    return stripUnsafeUrlsDeep(sanitized.data, Tools.blockTools.get(tool)?.sanitizeConfig, cleaner.safeTexts);
   }
 }

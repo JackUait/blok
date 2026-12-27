@@ -279,6 +279,9 @@ const createHarness = (options: HarnessOptions): Harness => {
       const writable = block as { parentId: string | null };
       writable.parentId = parentId;
     }),
+    // One by one, so the tests see each block get its parent.
+    setParentOfRun: vi.fn(() => false),
+    inLeavingOrder: vi.fn((run: readonly Block[]) => run),
     updateBlockIndentation: vi.fn(),
     getBlockDepth: vi.fn(() => 0),
     reindentSubtree: vi.fn(),

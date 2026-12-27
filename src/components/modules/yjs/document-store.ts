@@ -861,7 +861,7 @@ export class DocumentStore {
 
     this.transact(() => {
       this.orders.deleteBlock(id);
-      this.removeFromOrderArrays(id);
+      this.removeFromOrderArrays([ id ]);
     }, 'local');
   }
 
@@ -1027,12 +1027,17 @@ export class DocumentStore {
    * @param origin - Transaction origin
    */
   public applyPlacement(id: string, placement: BlockPlacement, origin: LocalOriginTag): void {
-    const yblock = this.getBlockById(id);
+    this.applyRunPlacement([ id ], placement, origin);
+  }
 
-    if (yblock === undefined) {
-      return;
-    }
-
+  /**
+   * {@link applyPlacement} for blocks that go one after another: one
+   * transaction, and one write per order array.
+   * @param ids - Block ids, in their new order
+   * @param placement - Target parent and the sibling the first one follows
+   * @param origin - Transaction origin
+   */
+  public applyRunPlacement(ids: readonly string[], placement: BlockPlacement, origin: LocalOriginTag): void {
     // Scrub ONCE, then work in doc space: the doc's map keys are stripped on
     // the way in (`addBlock`, `fromJSON`), so an unscrubbed parentId misses the
     // cycle check and the parent lookup as well as writing a server-aborting
@@ -1040,8 +1045,9 @@ export class DocumentStore {
     const parentId = typeof placement.parentId === 'string'
       ? stripNul(placement.parentId)
       : placement.parentId;
+    const run = ids.filter((id) => this.getBlockById(id) !== undefined && (parentId === null || !this.wouldFormCycle(id, parentId)));
 
-    if (parentId !== null && this.wouldFormCycle(id, parentId)) {
+    if (run.length === 0) {
       return;
     }
 
@@ -1051,13 +1057,17 @@ export class DocumentStore {
       // 'move'. Move replay relies on this — a spurious parentId item would
       // emit an 'update' whose undo/redo-origin handling re-runs setData on
       // the block mid-replay. (delete on an absent key is already a no-op.)
-      if (parentId === null) {
-        yblock.delete('parentId');
-      } else if (yblock.get('parentId') !== parentId) {
-        yblock.set('parentId', parentId);
-      }
+      run.forEach((id) => {
+        const yblock = this.getBlockById(id);
 
-      this.removeFromOrderArrays(id);
+        if (parentId === null) {
+          yblock?.delete('parentId');
+        } else if (yblock?.get('parentId') !== parentId) {
+          yblock?.set('parentId', parentId);
+        }
+      });
+
+      this.removeFromOrderArrays(run);
 
       const target = this.resolveTargetOrder(parentId ?? undefined);
 
@@ -1065,11 +1075,15 @@ export class DocumentStore {
         return;
       }
 
-      this.orders.insert(target, this.placementSlot(target, placement.afterId), [id]);
+      this.orders.insert(target, this.placementSlot(target, placement.afterId), run);
 
       // A replay must stay a pure 'move'; the keys went on the first move in.
-      if (origin !== 'move-undo' && origin !== 'move-redo' && this.isInAnonymousAnswer(id)) {
-        this.unsignSubtree(id);
+      const unsigned = origin === 'move-undo' || origin === 'move-redo' ? [] : run.filter((id) => this.isInAnonymousAnswer(id));
+
+      if (unsigned.length > 0) {
+        const children = this.childIndex();
+
+        unsigned.forEach((id) => this.unsignSubtree(id, children));
       }
     }, origin);
   }
@@ -1179,12 +1193,17 @@ export class DocumentStore {
   }
 
   /**
-   * Remove EVERY occurrence of the id from every order array (duplicate
+   * Remove EVERY occurrence of the ids from every order array (duplicate
    * ids can appear after concurrent moves merge — this is the write-side
    * half of the read-side dedupe). Must run inside a transaction.
    */
-  private removeFromOrderArrays(id: string): void {
-    this.orders.holding(id).forEach((order) => this.orders.remove(order, new Set([ id ])));
+  private removeFromOrderArrays(ids: readonly string[]): void {
+    const held = new Map<Y.Array<string>, Set<string>>();
+
+    ids.forEach((id) => this.orders.holding(id).forEach((order) => {
+      held.set(order, (held.get(order) ?? new Set<string>()).add(id));
+    }));
+    held.forEach((idsInOrder, order) => this.orders.remove(order, idsInOrder));
   }
 
   /**

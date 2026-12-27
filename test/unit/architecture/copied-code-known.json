@@ -5,7 +5,6 @@
   "src/components/inline-tools/inline-tool-marker.ts#restoreSelectionIfSaved | src/components/inline-tools/inline-tool-sup-sub.ts#restoreSelectionIfSaved",
   "src/components/modules/agent/editor-ports.ts#depthOf | src/components/modules/api/blocks.ts#depthOf",
   "src/components/modules/assistant/live-preview.ts#settled | src/components/modules/assistant/step-status.ts#settled",
-  "src/components/modules/blockManager/block-insertion.ts#reparentChildrenTo | src/components/modules/blockManager/block-mutation.ts#reparentChildren",
   "src/components/modules/contrastManager.ts#applyAttribute | src/components/modules/themeManager.ts#applyAttribute",
   "src/components/modules/contrastManager.ts#destroy | src/components/modules/themeManager.ts#destroy",
   "src/components/modules/contrastManager.ts#setMode | src/components/modules/themeManager.ts#setMode",

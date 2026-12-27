@@ -49,6 +49,7 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | Gap and plate marks of a block | `src/shared/neighbor-marks.ts`; `block-neighbors.ts` writes them on the page |
 | Heights and places of rows | `src/components/utils/window/height-list.ts` |
 | Order, parents, children | `src/components/utils/block-structure.ts`, `tree-order.ts` |
+| A new parent for many siblings at once | `BlockManager.setParentOfRun`; the page half is in `blockManager/hierarchy.ts`, the document half is `applyRunPlacement` |
 | What a text selection over blocks covers | `src/components/selection/cross-block-range.ts`: `planTextSelection` (what goes), `blocksOfRange` (blocks between the ends), `splitRangeByEditingHost` (each block's share); `rangeCutter` in `src/components/utils/range-cut.ts` (what a copy keeps) |
 | Replace an element with its children | `src/components/utils/unwrap-element.ts` |
 | Type guards | `src/components/utils/type-guards.ts`, `src/shared/type-guards.ts` |

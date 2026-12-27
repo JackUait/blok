@@ -117,14 +117,14 @@ const mount = async (page: Page, documentBlocks: OutputBlockData[]): Promise<voi
 
     // A variable keeps TypeScript from resolving the built file.
     const toolsUrl = '/dist/tools.mjs';
-    const { Paragraph, Header, List, Quote, Toggle, Table, Callout } = await import(toolsUrl) as Record<string, unknown>;
+    const { Paragraph, Header, List, Quote, Toggle, Table, Callout, Code } = await import(toolsUrl) as Record<string, unknown>;
     const holder = document.createElement('div');
 
     holder.id = 'speed';
     document.body.appendChild(holder);
     window.blokInstance = new window.Blok({
       holder,
-      tools: { paragraph: Paragraph, header: Header, list: List, quote: Quote, toggle: Toggle, table: Table, callout: Callout } as never,
+      tools: { paragraph: Paragraph, header: Header, list: List, quote: Quote, toggle: Toggle, table: Table, callout: Callout, code: Code } as never,
       data: { blocks },
     });
     await window.blokInstance.isReady;
@@ -221,6 +221,29 @@ const dragOverText = async (page: Page): Promise<void> => {
   await dragDown(page, { x: box.x + 5, y: box.y + box.height / 2 });
 };
 
+type Turn = [type: string, data?: Record<string, unknown>];
+
+/** Turns one block into each kind in turn, the way the "turn into" menu does. */
+const turn = async (page: Page, id: string, ...kinds: Turn[]): Promise<void> => {
+  for (const [type, data] of kinds) {
+    await page.evaluate(async ([target, tool, overrides]) => {
+      await window.blokInstance?.blocks.convert(target, tool, overrides);
+    }, [id, type, data] as const);
+    await expect(page.locator(`[data-blok-id="${id}"]`)).toHaveAttribute('data-blok-component', type);
+  }
+};
+
+const TOGGLE_HEADING: Turn = ['header', { level: 2, isToggleable: true }];
+/** Above every other heading, so all that follows goes in. */
+const TOP_TOGGLE_HEADING: Turn = ['header', { level: 1, isToggleable: true }];
+
+/** Makes a new line and types a Markdown start in it. */
+const typeStart = async (page: Page, start: string): Promise<void> => {
+  await caretIn(page, TARGET);
+  await press(page, 'End', 'Enter');
+  await page.keyboard.type(`${start} `);
+};
+
 const ONE_BLOCK: Scenario[] = [
   { name: 'typing a letter', before: inTarget, act: (page) => press(page, 'a') },
   { name: 'Enter', before: inTarget, act: (page) => press(page, 'Enter') },
@@ -233,6 +256,14 @@ const ONE_BLOCK: Scenario[] = [
   { name: 'duplicating the block', before: inTarget, act: (page) => press(page, `${MODIFIER_KEY}+d`) },
   { name: 'moving the block down', before: inTarget, act: (page) => press(page, `${MODIFIER_KEY}+Shift+ArrowDown`) },
   { name: 'turning it into a heading', before: inTarget, act: (page) => press(page, `${MODIFIER_KEY}+Alt+1`) },
+  { name: 'turning it into a toggle heading', before: inTarget, act: (page) => turn(page, TARGET, TOGGLE_HEADING) },
+  { name: 'turning a toggle heading back', before: (page) => turn(page, TARGET, TOGGLE_HEADING), act: (page) => turn(page, TARGET, ['header', { level: 2 }]) },
+  { name: 'turning it into a list', before: inTarget, act: (page) => turn(page, TARGET, ['list', { style: 'ordered' }], ['list', { style: 'unordered' }]) },
+  { name: 'turning it into a toggle and back', before: inTarget, act: (page) => turn(page, TARGET, ['toggle'], ['paragraph']) },
+  { name: 'turning it into a quote and a callout', before: inTarget, act: (page) => turn(page, TARGET, ['quote'], ['callout']) },
+  { name: 'turning it into code and back', before: inTarget, act: (page) => turn(page, TARGET, ['code'], ['paragraph']) },
+  { name: 'typing the start of a heading', before: nothing, act: (page) => typeStart(page, '#') },
+  { name: 'typing the start of a toggle', before: nothing, act: (page) => typeStart(page, '>') },
   { name: 'opening the block menu', before: inTarget, act: (page) => press(page, `${MODIFIER_KEY}+/`) },
   {
     name: 'folding a toggle',
@@ -364,6 +395,14 @@ const EVERY_BLOCK: Scenario[] = [
     },
     act: (page) => press(page, `${MODIFIER_KEY}+z`),
   },
+  { name: 'putting everything into a toggle heading', before: inTarget, act: (page) => turn(page, 'b0', TOP_TOGGLE_HEADING) },
+  {
+    name: 'undo of putting everything into a toggle heading',
+    before: (page) => turn(page, 'b0', TOP_TOGGLE_HEADING),
+    act: (page) => press(page, `${MODIFIER_KEY}+z`),
+  },
+  { name: 'taking everything out of a toggle heading', before: (page) => turn(page, 'b0', TOP_TOGGLE_HEADING), act: (page) => turn(page, 'b0', ['paragraph']) },
+  { name: 'turning everything into headings', before: selectAll, act: (page) => press(page, `${MODIFIER_KEY}+Alt+3`) },
   {
     name: 'saving',
     before: nothing,

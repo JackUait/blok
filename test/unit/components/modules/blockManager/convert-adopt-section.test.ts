@@ -55,7 +55,7 @@ const makeToggleSource = (id: string, name: string, level = 1): Block => {
 describe('BlockManager.convert — toggle heading adopts its section (Notion parity)', () => {
   let blockManager: BlockManager;
   let convertSpy: ReturnType<typeof vi.fn>;
-  let setBlockParentSpy: ReturnType<typeof vi.fn>;
+  let setParentOfRunSpy: ReturnType<typeof vi.fn>;
   let flatBlocks: Block[];
   let newBlock: Block;
 
@@ -91,8 +91,8 @@ describe('BlockManager.convert — toggle heading adopts its section (Notion par
 
     (blockManager as unknown as Record<string, unknown>)._blocks = {};
 
-    setBlockParentSpy = vi
-      .spyOn(blockManager, 'setBlockParent')
+    setParentOfRunSpy = vi
+      .spyOn(blockManager, 'setParentOfRun')
       .mockImplementation(() => undefined);
   });
 
@@ -111,10 +111,7 @@ describe('BlockManager.convert — toggle heading adopts its section (Notion par
 
     await blockManager.convert(source, 'header', { level: 1, isToggleable: true });
 
-    expect(setBlockParentSpy.mock.calls).toEqual([
-      [p1, 'new'],
-      [p2, 'new'],
-    ]);
+    expect(setParentOfRunSpy.mock.calls).toEqual([[[p1, p2], 'new']]);
   });
 
   it('stops at a HIGHER-rank heading too (H2 toggle stops at H1)', async () => {
@@ -126,7 +123,7 @@ describe('BlockManager.convert — toggle heading adopts its section (Notion par
 
     await blockManager.convert(source, 'header', { level: 2, isToggleable: true });
 
-    expect(setBlockParentSpy.mock.calls).toEqual([[p1, 'new']]);
+    expect(setParentOfRunSpy.mock.calls).toEqual([[[p1], 'new']]);
   });
 
   it('reads a sibling heading\'s OWN level, not the level of a heading nested inside it', async () => {
@@ -149,7 +146,7 @@ describe('BlockManager.convert — toggle heading adopts its section (Notion par
 
     await blockManager.convert(source, 'header', { level: 2, isToggleable: true });
 
-    expect(setBlockParentSpy.mock.calls).toEqual([[sub, 'new']]);
+    expect(setParentOfRunSpy.mock.calls).toEqual([[[sub], 'new']]);
   });
 
   it('adopts LOWER-rank headings; their container children ride along untouched', async () => {
@@ -164,10 +161,7 @@ describe('BlockManager.convert — toggle heading adopts its section (Notion par
 
     await blockManager.convert(source, 'header', { level: 1, isToggleable: true });
 
-    expect(setBlockParentSpy.mock.calls).toEqual([
-      [sub, 'new'],
-      [tail, 'new'],
-    ]);
+    expect(setParentOfRunSpy.mock.calls).toEqual([[[sub, tail], 'new']]);
   });
 
   it('adopts when converting a PARAGRAPH into a toggle heading', async () => {
@@ -178,7 +172,7 @@ describe('BlockManager.convert — toggle heading adopts its section (Notion par
 
     await blockManager.convert(source, 'header', { level: 3, isToggleable: true });
 
-    expect(setBlockParentSpy.mock.calls).toEqual([[p1, 'new']]);
+    expect(setParentOfRunSpy.mock.calls).toEqual([[[p1], 'new']]);
   });
 
   it('scopes adoption to siblings of the same parent (heading inside a container)', async () => {
@@ -194,7 +188,7 @@ describe('BlockManager.convert — toggle heading adopts its section (Notion par
 
     await blockManager.convert(source, 'header', { level: 2, isToggleable: true });
 
-    expect(setBlockParentSpy.mock.calls).toEqual([[inCol, 'new']]);
+    expect(setParentOfRunSpy.mock.calls).toEqual([[[inCol], 'new']]);
   });
 
   it('skips children the convert already re-nested onto the new toggle heading', async () => {
@@ -211,7 +205,7 @@ describe('BlockManager.convert — toggle heading adopts its section (Notion par
 
     await blockManager.convert(source, 'header', { level: 2, isToggleable: true });
 
-    expect(setBlockParentSpy.mock.calls).toEqual([[p1, 'new']]);
+    expect(setParentOfRunSpy.mock.calls).toEqual([[[p1], 'new']]);
   });
 
   it('does NOT adopt when the source is already a toggle (toggle list → toggle heading)', async () => {
@@ -222,7 +216,7 @@ describe('BlockManager.convert — toggle heading adopts its section (Notion par
 
     await blockManager.convert(source, 'header', { level: 1, isToggleable: true });
 
-    expect(setBlockParentSpy).not.toHaveBeenCalled();
+    expect(setParentOfRunSpy).not.toHaveBeenCalled();
   });
 
   it('does NOT adopt on a toggle heading level change (toggle heading → toggle heading)', async () => {
@@ -233,7 +227,7 @@ describe('BlockManager.convert — toggle heading adopts its section (Notion par
 
     await blockManager.convert(source, 'header', { level: 2, isToggleable: true });
 
-    expect(setBlockParentSpy).not.toHaveBeenCalled();
+    expect(setParentOfRunSpy).not.toHaveBeenCalled();
   });
 
   it('does NOT adopt when converting into a PLAIN heading', async () => {
@@ -244,7 +238,7 @@ describe('BlockManager.convert — toggle heading adopts its section (Notion par
 
     await blockManager.convert(source, 'header', { level: 1 });
 
-    expect(setBlockParentSpy).not.toHaveBeenCalled();
+    expect(setParentOfRunSpy).not.toHaveBeenCalled();
   });
 
   it('does NOT adopt when the caller opts out (multi-select convert)', async () => {
@@ -255,7 +249,7 @@ describe('BlockManager.convert — toggle heading adopts its section (Notion par
 
     await blockManager.convert(source, 'header', { level: 1, isToggleable: true }, { skipSectionAdoption: true });
 
-    expect(setBlockParentSpy).not.toHaveBeenCalled();
+    expect(setParentOfRunSpy).not.toHaveBeenCalled();
   });
 
   it('adopts nothing when the toggle heading is immediately followed by a same-level heading', async () => {
@@ -266,6 +260,6 @@ describe('BlockManager.convert — toggle heading adopts its section (Notion par
 
     await blockManager.convert(source, 'header', { level: 1, isToggleable: true });
 
-    expect(setBlockParentSpy).not.toHaveBeenCalled();
+    expect(setParentOfRunSpy).not.toHaveBeenCalled();
   });
 });

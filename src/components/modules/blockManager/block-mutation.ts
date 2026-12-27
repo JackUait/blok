@@ -792,16 +792,9 @@ export class BlockMutation {
     // Same rule as Turn into, applied the same way: release before the swap
     // (the rule reads the old holder's toggle marker) and before the type
     // write, so undo takes both back in one step.
-    // Last child first: each one leaving goes to the end of the old block's run.
-    const released = releasesChildrenOnTurnInto(liveBlock, newTool, data)
-      ? [...liveBlock.contentIds].reverse().map(childId => this.repository.getBlockById(childId))
-      : [];
-
-    released.forEach((child) => {
-      if (child !== undefined) {
-        this.ctx.parentWriter(child, liveBlock.parentId);
-      }
-    });
+    if (releasesChildrenOnTurnInto(liveBlock, newTool, data)) {
+      this.ctx.runParentWriter(this.blocksOf(liveBlock.contentIds), liveBlock.parentId);
+    }
 
     // Capture hierarchy before replacement
     const oldParentId = liveBlock.parentId;
@@ -914,13 +907,13 @@ export class BlockMutation {
    * @param newParentId - New parent block ID
    */
   private reparentChildren(childIds: string[], newParentId: string): void {
-    for (const childId of childIds) {
-      const childBlock = this.repository.getBlockById(childId);
+    this.hierarchy.reparentSiblings(this.blocksOf(childIds), newParentId);
+  }
 
-      if (childBlock !== undefined) {
-        this.hierarchy.setBlockParent(childBlock, newParentId);
-      }
-    }
+  private blocksOf(ids: readonly string[]): Block[] {
+    return ids
+      .map(id => this.repository.getBlockById(id))
+      .filter((block): block is Block => block !== undefined);
   }
 
   /**

@@ -12,7 +12,7 @@ import type { Block } from '../../block';
 import { modificationsObserverBatchTimeout } from '../../constants';
 import { DATA_ATTR } from '../../constants/data-attributes';
 import { logLabeled } from '../../utils';
-import { indexIn, orderStamp } from '../../utils/block-structure';
+import { childrenIn, indexIn, orderStamp } from '../../utils/block-structure';
 import { acceptsChildren, isChildToolAllowed } from '../../utils/child-tools';
 import { delayTogether } from '../../utils/delay-together';
 import { moveElementAfter, moveElementBefore } from '../../utils/html';
@@ -21,7 +21,7 @@ import { composeOldShapeData, holdsWordsOfOthers } from '../../utils/old-shape';
 import { equals } from '../../utils/object';
 import { pageSelection } from '../../utils/page-selection';
 import { sanitizeBlocks, stripUnsafeUrlsDeep } from '../../utils/sanitizer';
-import { dfsOrder, flatIndexForPlacement, subtreeEnd, type TreePlacement } from '../../utils/tree-order';
+import { dfsOrder, flatIndexForPlacement, isRunInPlace, subtreeEnd, type TreePlacement } from '../../utils/tree-order';
 import type { YjsManager } from '../yjs';
 import type { BlockChangeEvent, BlockReplayCapture, TransactionOrigin } from '../yjs/types';
 
@@ -103,6 +103,8 @@ export interface SyncHandlers {
   insertDefaultBlock: (skipYjsSync: boolean, id?: string) => Block;
   /** Called to set the parent of a block, updating contentIds and DOM placement */
   setBlockParent: (block: Block, parentId: string | null) => void;
+  /** {@link setBlockParent} for siblings next to each other. False, with nothing changed, when they must go one by one. */
+  setParentOfRun?: (run: readonly Block[], parentId: string | null) => boolean;
   /**
    * Move a block and its subtree to a tree placement (model, holders,
    * visibility), without writing the document.
@@ -132,6 +134,9 @@ export interface SyncHandlers {
    */
   resyncBlockData: (block: Block, options?: { untracked?: boolean; heldUserEdit?: boolean; normalize?: 'all'; derivedFrom?: readonly string[] }) => void;
 }
+
+/** Up to this many moved blocks are checked one by one; past it, one read of the whole order costs less. */
+const FEW_MOVED = 64;
 
 /**
  * BlockYjsSync handles synchronization between DOM blocks and Yjs document
@@ -1224,18 +1229,14 @@ export class BlockYjsSync {
    * @param parentId - the parent whose children just took a replay reparent
    */
   private reconcileHolderOrderForParent(parentId: string | null): void {
-    const siblings = this.groupByParent().get(parentId);
-
-    if (siblings !== undefined) {
-      this.reconcileSiblingOrder(siblings);
-    }
+    this.reconcileSiblingOrder(childrenIn(this.repository.blocks, parentId));
   }
 
   /**
    * Re-assert document order within a single group of true DOM siblings,
    * moving any holder that drifted back after its array-order predecessor.
    */
-  private reconcileSiblingOrder(siblings: Block[]): void {
+  private reconcileSiblingOrder(siblings: readonly Block[]): void {
     siblings.slice(1).forEach((block, index) => {
       const prevHolder = siblings[index].holder;
       const currHolder = block.holder;
@@ -1331,6 +1332,47 @@ export class BlockYjsSync {
   }
 
   /**
+   * Gives `block` the parent the doc has, together with the siblings beside it
+   * that the same undo or redo sends to the same parent: one by one, each of
+   * them reads the order of the whole document. Their own update events then
+   * find the parent in place. The move sync puts them in the doc's order.
+   * @param block - the block whose parent the doc changed
+   * @param parentId - its doc parent (null = root)
+   * @param origin - who changed it; a peer's move keeps the caret block by block
+   * @returns false, with nothing changed, when the block goes on its own
+   */
+  private replayParentOfRun(block: Block, parentId: string | null, origin: TransactionOrigin): boolean {
+    if (origin === 'remote' || this.handlers.setParentOfRun === undefined || this.pendingMovedBlockIds.size < 2) {
+      return false;
+    }
+
+    const siblings = childrenIn(this.repository.blocks, block.parentId);
+    const docParentOf = (id: string): unknown => this.dependencies.YjsManager.getBlockById(id)?.get('parentId') ?? null;
+    const goesAlong = (candidate: Block): boolean =>
+      this.pendingMovedBlockIds.has(candidate.id) && docParentOf(candidate.id) === parentId;
+    const at = siblings.indexOf(block);
+    const before = siblings.slice(0, at).reverse().findIndex(candidate => !goesAlong(candidate));
+    const after = siblings.slice(at).findIndex(candidate => !goesAlong(candidate));
+    const run = siblings.slice(before === -1 ? 0 : at - before, after === -1 ? undefined : at + after).filter(goesAlong);
+    const placed = { together: false };
+
+    this.withAtomicOperation(() => {
+      placed.together = run.length > 1 && this.handlers.setParentOfRun?.(run, parentId) === true;
+      if (placed.together) {
+        this.reconcileParentChildOrderFromDoc(parentId);
+        run.forEach(moved => this.callStructuralMoved(moved));
+      }
+    });
+
+    if (placed.together) {
+      this.batchReparentedInto.add(parentId);
+      run.forEach(moved => this.warnIfChildToolDenied(moved, parentId));
+    }
+
+    return placed.together;
+  }
+
+  /**
    * Handle block update from Yjs (undo/redo or a remote peer)
    * @param blockId - the block the doc changed
    * @param origin - who changed it, which decides whether the local caret is
@@ -1372,7 +1414,7 @@ export class BlockYjsSync {
       const rawParentId = yblock.get('parentId');
       const remoteParentId = typeof rawParentId === 'string' ? rawParentId : null;
 
-      if (remoteParentId !== block.parentId) {
+      if (remoteParentId !== block.parentId && !this.replayParentOfRun(block, remoteParentId, origin)) {
         const restoreCaret = origin === 'remote' ? captureCaretAcrossMove(block, document.getSelection()) : null;
 
         this.withAtomicOperation(() => {
@@ -1384,6 +1426,8 @@ export class BlockYjsSync {
         this.warnIfChildToolDenied(block, remoteParentId);
         this.revealForMovedCaret(block, restoreCaret);
       }
+    } else if (block.parentId !== null && this.replayParentOfRun(block, null, origin)) {
+      // All of the run is in place.
     } else if (block.parentId !== null || block.holder.closest(`[${DATA_ATTR.nestedBlocks}]`) !== null) {
       // A root block whose holder still sits in a container slot takes this
       // branch too: a removed column promotes its children in memory but lifts
@@ -1729,10 +1773,15 @@ export class BlockYjsSync {
    */
   private reshowChildren(parent: Block): void {
     const getBlock = (id: string): Block | undefined => this.repository.getBlockById(id);
-    const children = parent.contentIds.map(getBlock).filter((child): child is Block => child !== undefined);
+    const holders = parent.contentIds
+      .map(getBlock)
+      .flatMap((child) => (child === undefined ? [] : slotlessRun(child, getBlock)))
+      .map((shown) => shown.holder);
 
-    children.forEach((child) => child.holder.classList.remove('hidden'));
-    children.forEach((child) => hideUnderCollapsedParent(child, getBlock));
+    // Asked once: with all of them in view, only the parent's own marker can hide them.
+    const isCollapsed = isCollapsedContainer(parent);
+
+    holders.forEach((holder) => holder.classList.toggle('hidden', isCollapsed));
   }
 
   /**
@@ -1751,6 +1800,13 @@ export class BlockYjsSync {
         return;
       }
       visited.add(parentId);
+
+      const leftBehind = parent.contentIds
+        .map(id => this.repository.getBlockById(id))
+        .filter((child): child is Block => child !== undefined && oldHolder.contains(child.holder));
+
+      // Those it cannot take together stay in the old holder, for the loop.
+      this.handlers.setParentOfRun?.(leftBehind, parentId);
 
       for (const childId of [...parent.contentIds]) {
         const child = this.repository.getBlockById(childId);
@@ -2796,7 +2852,7 @@ export class BlockYjsSync {
       movedIntoParents.forEach((parentId) => this.reconcileParentChildOrderFromDoc(parentId));
     });
 
-    const reordered = this.syncBlockOrderFromYjs();
+    const reordered = this.isEachInDocPlace(movedIds) ? [] : this.syncBlockOrderFromYjs();
 
     // Holder moves must not echo back to Yjs as fresh local writes, which
     // would pollute the undo/redo stacks — same window the batch reconcile
@@ -2806,6 +2862,29 @@ export class BlockYjsSync {
       // parent's sibling order against the (now correct) array, exactly
       // as the batch reconcile does for a captured reparent.
       new Set([...movedIntoParents, ...reordered]).forEach((parentId) => this.reconcileHolderOrderForParent(parentId));
+    });
+  }
+
+  /**
+   * Whether a few moved blocks already sit where the doc puts them. The others
+   * kept their order, so then all of it is right, and nobody has to read it.
+   * @param movedIds - the blocks a replay moved in the doc
+   */
+  private isEachInDocPlace(movedIds: readonly string[]): boolean {
+    const { blocks } = this.repository;
+    const tree = { blocks, getById: (id: string) => this.repository.getBlockById(id) };
+
+    return movedIds.length <= FEW_MOVED && movedIds.every((id) => {
+      const block = this.repository.getBlockById(id);
+      const placement = this.dependencies.YjsManager.getBlockPlacement(id);
+
+      if (block === undefined || placement === null || block.parentId !== placement.parentId || isSelfPlacedParent(block, tree.getById)) {
+        return false;
+      }
+
+      const index = indexIn(blocks, block);
+
+      return isRunInPlace(tree, index, subtreeEnd(tree, index) - index, placement);
     });
   }
 
@@ -2825,6 +2904,11 @@ export class BlockYjsSync {
     const inDocOrder = [...this.repository.blocks]
       .sort((a, b) => (docRank.get(a.id) ?? unlisted) - (docRank.get(b.id) ?? unlisted));
     const orderedBlocks = dfsOrder({ blocks: inDocOrder, getById: (id) => this.repository.getBlockById(id) });
+
+    if (orderedBlocks.every((block, index) => this.repository.blocks[index] === block)) {
+      return new Set();
+    }
+
     const childOrder = (): Map<string | null, string> => {
       const children = new Map<string | null, string[]>();
 
@@ -2867,11 +2951,6 @@ export class BlockYjsSync {
    */
   private moveMisplaced(ordered: readonly Block[]): void {
     const { blocks } = this.repository;
-
-    if (ordered.every((block, index) => blocks[index] === block)) {
-      return;
-    }
-
     const places = new Map(blocks.map((block, index) => [block, index]));
     const kept = longestRun(ordered.flatMap((block) => places.get(block) ?? []));
 

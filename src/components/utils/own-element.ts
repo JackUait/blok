@@ -70,6 +70,17 @@ export const findAllOwn = (holder: Element, selector: string): Element[] =>
   Array.from(holder.querySelectorAll(selector)).filter(element => isOwnedBy(holder, element));
 
 /**
+ * Whether `root` has a child that matches the first selector, with a child
+ * that matches the next one, and so on: `:scope > a > b`. A query for that
+ * reads every element of the block, and a toggle heading can hold the page.
+ * @param root - the block's holder
+ * @param selectors - one per level
+ */
+export const hasChildAt = (root: Element, [selector, ...rest]: readonly string[]): boolean =>
+  selector === undefined
+  || Array.from(root.children).some((child) => child.matches(selector) && hasChildAt(child, rest));
+
+/**
  * A copy of a block's element without nested child blocks and without tool
  * chrome: the block's own content only. Blocks in a table cell stay, because
  * they are the table's own cell content.

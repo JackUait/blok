@@ -152,6 +152,7 @@ describe('BlockYjsSync — undo of a column wrap keeps promoted holders in the D
       toJSON: (): ReturnType<DocumentStore['toJSON']> => store.toJSON(),
       orderedIds: (): string[] => store.orderedIds(),
       getBlockById: (id: string): Y.Map<unknown> | undefined => store.getBlockById(id),
+      getBlockPlacement: (id: string): ReturnType<DocumentStore['getPlacement']> => store.getPlacement(id),
       yMapToObject: (ymap: Y.Map<unknown>): Record<string, unknown> => serializer.yMapToObject(ymap),
     } as unknown as YjsManager;
 

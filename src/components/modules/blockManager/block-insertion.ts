@@ -106,21 +106,18 @@ export class BlockInsertion {
   private readonly getBlock = (id: string): Block | undefined => this.repository.getBlockById(id);
 
   /**
-   * Re-home each child onto a new parent via `setBlockParent` so DOM reparenting
-   * and collapsed-state propagation run atomically per child. Mirrors
-   * BlockMutation.reparentChildren — used by the insert-replace path to keep a
+   * Re-home the children onto a new parent through the hierarchy, so the page
+   * and collapsed state follow — used by the insert-replace path to keep a
    * replaced container's children instead of orphaning them.
-   * @param childIds - ids of the children to reparent
+   * @param childIds - ids of the children to reparent, in flat order
    * @param newParentId - the block to reparent them onto
    */
   private reparentChildrenTo(childIds: string[], newParentId: string | null): void {
-    for (const childId of childIds) {
-      const childBlock = this.repository.getBlockById(childId);
+    const children = childIds
+      .map(this.getBlock)
+      .filter((child): child is Block => child !== undefined);
 
-      if (childBlock !== undefined) {
-        this.hierarchy.setBlockParent(childBlock, newParentId);
-      }
-    }
+    this.hierarchy.reparentSiblings(children, newParentId);
   }
 
   /**
@@ -303,9 +300,8 @@ export class BlockInsertion {
       && !SELF_PLACING_PARENTS.has(blockToReplace.name);
     const releasesChildren = rehomesChildren && releasesChildrenOnTurnInto(blockToReplace, resolvedToolName, data);
 
-    // Last child first: each one leaving goes to the end of the old block's run.
     if (rehomesChildren) {
-      this.reparentChildrenTo([...replacedContentIds].reverse(), replacedParentId);
+      this.reparentChildrenTo(replacedContentIds, replacedParentId);
     }
 
     // Detached first, so a column descendant's removed() hook finds nothing to unwrap.

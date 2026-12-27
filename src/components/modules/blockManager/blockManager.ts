@@ -705,6 +705,7 @@ export class BlockManager extends Module {
         setBlockParent: (block, parentId) => {
           this.hierarchy.setBlockParent(block, parentId);
         },
+        setParentOfRun: (run, parentId) => this.hierarchy.setParentOfRun(run, parentId),
         placeBlock: (block, placement) => {
           const oldParentId = block.parentId;
           const withDom = this.hierarchy.mayMountHolder(block, placement.parentId);
@@ -756,7 +757,10 @@ export class BlockManager extends Module {
 
     // Set yjsSync on operations to complete circular dependency
     this.operations.setYjsSync(this.yjsSync);
-    this.operations.setParentWriter((block, parentId) => this.setBlockParent(block, parentId));
+    this.operations.setParentWriter(
+      (block, parentId) => this.setBlockParent(block, parentId),
+      (run, parentId) => this.setParentOfRun(run, parentId)
+    );
 
     // Initialize shortcuts
     this.shortcuts = new BlockShortcuts(
@@ -1797,39 +1801,7 @@ export class BlockManager extends Module {
     //   - Yjs sync (undo/redo/remote) which drives re-renders via its own path.
     //     Only an operation BODY counts: the RAF tail that `extendThroughRAF`
     //     keeps open after a local insert would swallow the next API call's move.
-    const actualNewParentId = block.parentId;
-    /**
-     * Only a DRAG move group (or an adapter-flagged pointer drag) fires the tool
-     * MOVED hook itself via the drag `move()` pipeline, so skip it here to avoid a
-     * double-fire. A KEYBOARD move group (Tab/Shift+Tab nesting) does NOT fire
-     * MOVED elsewhere, so this path must fire it — otherwise a list item nested via
-     * the keyboard updates its model (parentId) but never re-renders its indent.
-     */
-    const isDragMove = this.Blok.YjsManager.isDragMoveGroupActive || this._isPointerDragActive;
-
-    if (actualNewParentId !== oldParentId && !this.yjsSync.isRunningOperationBody && !isDragMove) {
-      const index = this.repository.getBlockIndex(block);
-
-      this.blockDidMutated(BlockMovedMutationType, block, {
-        fromIndex: index,
-        toIndex: index,
-        parentId: actualNewParentId,
-        oldParentId,
-      });
-
-      // A reparent IS a move in the tree, so fire the tool's MOVED lifecycle hook
-      // too — not just the BlockMoved mutation event. Tools re-render their
-      // nesting-dependent UI here (e.g. the list tool recomputes its structural
-      // depth and applies the indent margin in moved()). Without this, keyboard
-      // Tab/Shift+Tab nesting changed the model but left the block visually
-      // un-indented. The drag path fires MOVED itself (and is excluded above via
-      // isDragMove), so this never double-fires.
-      block.call(BlockToolAPI.MOVED, {
-        fromIndex: index,
-        toIndex: index,
-        [REPARENT_IN_PLACE]: true,
-      });
-    }
+    this.announceNewParent(block, oldParentId);
 
     // Sync the child block's parentId to Yjs so undo/redo can restore the relationship.
     // Without this, blocks created via insertDefaultBlockAtIndex + setBlockParent (e.g.,
@@ -1895,6 +1867,87 @@ export class BlockManager extends Module {
     }
 
     this.Blok.YjsManager.applyBlockPlacement(block.id, placement, { capture: true });
+  }
+
+  /**
+   * Fires what a new parent means for listeners and for the block's tool.
+   * @param block - the block, already under its new parent
+   * @param oldParentId - the parent it had
+   * @param previousSiblingId - the sibling it follows, when the caller knows it
+   */
+  private announceNewParent(block: Block, oldParentId: string | null, previousSiblingId?: string | null): void {
+    const actualNewParentId = block.parentId;
+    /**
+     * Only a DRAG move group (or an adapter-flagged pointer drag) fires the tool
+     * MOVED hook itself via the drag `move()` pipeline, so skip it here to avoid a
+     * double-fire. A KEYBOARD move group (Tab/Shift+Tab nesting) does NOT fire
+     * MOVED elsewhere, so this path must fire it — otherwise a list item nested via
+     * the keyboard updates its model (parentId) but never re-renders its indent.
+     */
+    const isDragMove = this.Blok.YjsManager.isDragMoveGroupActive || this._isPointerDragActive;
+
+    if (actualNewParentId !== oldParentId && !this.yjsSync.isRunningOperationBody && !isDragMove) {
+      const index = this.repository.getBlockIndex(block);
+
+      this.blockDidMutated(BlockMovedMutationType, block, {
+        fromIndex: index,
+        toIndex: index,
+        parentId: actualNewParentId,
+        oldParentId,
+        ...(previousSiblingId !== undefined && { previousSiblingId }),
+      });
+
+      // A reparent IS a move in the tree, so fire the tool's MOVED lifecycle hook
+      // too — not just the BlockMoved mutation event. Tools re-render their
+      // nesting-dependent UI here (e.g. the list tool recomputes its structural
+      // depth and applies the indent margin in moved()). Without this, keyboard
+      // Tab/Shift+Tab nesting changed the model but left the block visually
+      // un-indented. The drag path fires MOVED itself (and is excluded above via
+      // isDragMove), so this never double-fires.
+      block.call(BlockToolAPI.MOVED, {
+        fromIndex: index,
+        toIndex: index,
+        [REPARENT_IN_PLACE]: true,
+      });
+    }
+  }
+
+  /**
+   * {@link setBlockParent} for siblings next to each other. When they keep
+   * their places in the page, all of it is one write to the page and one to
+   * the document; else each goes on its own.
+   * @param run - the siblings, in flat order
+   * @param newParentId - the parent they get, or null for the root
+   */
+  public setParentOfRun(run: readonly Block[], newParentId: string | null): void {
+    if (run.length === 0) {
+      return;
+    }
+
+    const { YjsManager } = this.Blok;
+    const oldParentId = run[0].parentId;
+    const inOrder = this.hierarchy.inLeavingOrder(run, newParentId);
+    const parent = newParentId === null ? undefined : this.getBlockById(newParentId);
+    // A move group records each block, and a replay may write only what the document lacks.
+    const isNewToDocument = !this.yjsSync.isSyncingFromYjs
+      || run.every(block => (YjsManager.getBlockById(block.id)?.get('parentId') ?? null) !== newParentId);
+    const together = isNewToDocument && !YjsManager.isInMoveGroup && !this.yjsSync.isRunningOperationBody
+      && (newParentId === null || acceptsChildren(parent))
+      && this.hierarchy.setParentOfRun(run, newParentId);
+
+    if (!together) {
+      inOrder.forEach(block => this.setBlockParent(block, newParentId));
+
+      return;
+    }
+
+    const placement = this.resolveYjsPlacement(run[0], newParentId);
+    // One by one, each leaving block lands right after the parent it leaves.
+    const isLeaving = inOrder !== run;
+
+    inOrder.forEach((block, at) =>
+      this.announceNewParent(block, oldParentId, isLeaving || at === 0 ? placement.afterId : run[at - 1].id));
+    YjsManager.applyRunPlacement(run.map(block => block.id), placement);
   }
 
   /**
@@ -2223,9 +2276,7 @@ export class BlockManager extends Module {
     // Not in a move group: that would put the adoption on the move stack, one
     // undo apart from the convert. Plain reparents are tracked writes and join
     // the convert's step, like the release in the other direction.
-    for (const sibling of siblingsToAdopt) {
-      this.setBlockParent(sibling, toggleHeading.id);
-    }
+    this.setParentOfRun(siblingsToAdopt, toggleHeading.id);
   }
 
   /**
@@ -2253,18 +2304,15 @@ export class BlockManager extends Module {
 
   /**
    * Move every child of `block` up to `block`'s own parent, right after it, in
-   * order. Inside a callout or column they stay in it. Last child first: each
-   * one leaving goes to the end of the container's run.
+   * order. Inside a callout or column they stay in it.
    * @param block - the (toggle) container whose children are released
    */
   private releaseChildrenToOwnLevel(block: Block): void {
-    for (const childId of [...block.contentIds].reverse()) {
-      const child = this.getBlockById(childId);
+    const children = block.contentIds
+      .map(childId => this.getBlockById(childId))
+      .filter((child): child is Block => child !== undefined);
 
-      if (child !== undefined) {
-        this.setBlockParent(child, block.parentId);
-      }
-    }
+    this.setParentOfRun(children, block.parentId);
   }
 
   /**
@@ -2726,7 +2774,8 @@ export class BlockManager extends Module {
     block: Block,
     detailData: Record<string, unknown>
   ): { parentId?: string | null; previousSiblingId?: string | null; oldParentId?: string | null } {
-    if (mutationType !== BlockAddedMutationType && mutationType !== BlockMovedMutationType) {
+    // A move of many blocks brings its sibling: the search below would walk past all of them.
+    if ((mutationType !== BlockAddedMutationType && mutationType !== BlockMovedMutationType) || 'previousSiblingId' in detailData) {
       return {};
     }
 

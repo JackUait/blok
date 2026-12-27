@@ -4,6 +4,7 @@ import { IconCheck20 } from '../../components/icons';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import type { LanguageLogo } from './language-logos';
 import type { DrawnLogo } from './language-logos-own';
+import type { PageTheme } from './page-theme';
 
 export type AnyLogo = LanguageLogo | DrawnLogo;
 type LogoMap = Readonly<Record<string, AnyLogo>>;
@@ -83,10 +84,8 @@ const LANGUAGE_ALIASES: Readonly<Record<string, readonly string[]>> = {
   lua: ['.lua'],
 };
 
-export type PickerTheme = 'light' | 'dark';
-
 /** The popover surface each theme paints (`--blok-popover-fill` in colors.css). */
-const MENU_BG: Readonly<Record<PickerTheme, string>> = { light: '#ffffff', dark: '#252525' };
+const MENU_BG: Readonly<Record<PageTheme, string>> = { light: '#ffffff', dark: '#252525' };
 
 /** WCAG 1.4.11: a graphic needs 3:1 against what is behind it. */
 const GRAPHIC_CONTRAST = 3;
@@ -113,7 +112,7 @@ const mix = (hex: string, toward: string, share: number): string =>
  * The brand color, shifted only as far as it must to reach 3:1 on the menu:
  * toward black on light, toward white on dark.
  */
-const legibleOn = (hex: string, theme: PickerTheme, share = 0): string => {
+const legibleOn = (hex: string, theme: PageTheme, share = 0): string => {
   // A black mark (Rust, JSON, Markdown…) is shown near-white on dark, as its brand does.
   if (share === 0 && theme === 'dark' && luminance(hex) < 0.03) {
     return mix(hex, '#ffffff', 0.85);
@@ -123,17 +122,6 @@ const legibleOn = (hex: string, theme: PickerTheme, share = 0): string => {
 
   return contrast(color, MENU_BG[theme]) >= GRAPHIC_CONTRAST || share >= 0.9 ? color : legibleOn(hex, theme, share + 0.05);
 };
-
-/** Same rule Blok's ThemeManager follows: the attribute wins, else the OS. */
-export function resolvePickerTheme(): PickerTheme {
-  const attr = document.documentElement.getAttribute('data-blok-theme');
-
-  if (attr === 'dark' || attr === 'light') {
-    return attr;
-  }
-
-  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-}
 
 /** Logos load on first use; the picker shows mono marks until they arrive. */
 const logosState: {
@@ -257,7 +245,7 @@ const monogram = (mark: string, hex: string): HTMLElement => {
 };
 
 export interface BadgeOptions {
-  theme: PickerTheme;
+  theme: PageTheme;
   /** null while the logos module is still loading. */
   logos: LogoMap | null;
 }

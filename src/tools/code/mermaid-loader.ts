@@ -1,8 +1,11 @@
 import type mermaidType from 'mermaid';
 
+import { pageTheme, type PageTheme } from './page-theme';
+
 const state = {
   mermaidPromise: null as Promise<typeof mermaidType> | null,
-  initialized: false,
+  /** The theme Mermaid was last set up with. */
+  theme: null as PageTheme | null,
 };
 
 async function loadMermaid(): Promise<typeof mermaidType> {
@@ -12,9 +15,11 @@ async function loadMermaid(): Promise<typeof mermaidType> {
 
   const mermaid = await state.mermaidPromise;
 
-  if (!state.initialized) {
-    state.initialized = true;
-    mermaid.initialize({ startOnLoad: false, securityLevel: 'strict' });
+  const theme = pageTheme();
+
+  if (state.theme !== theme) {
+    state.theme = theme;
+    mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: theme === 'dark' ? 'dark' : 'default' });
   }
 
   return mermaid;

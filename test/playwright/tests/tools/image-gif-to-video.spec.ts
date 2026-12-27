@@ -107,6 +107,30 @@ test('an animated GIF put into an image block becomes a looping WebM video block
   expect(duration).toBeCloseTo(2, 2);
 });
 
+test('the video plays also when it has loaded before the page reports it near', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium has ImageDecoder, so only it converts GIFs');
+  test.setTimeout(45_000);
+  // Chromium loads a blob URL in spite of preload="none"; a busy page reports the position later than that.
+  await page.evaluate(() => {
+    const Native = window.IntersectionObserver;
+
+    window.IntersectionObserver = class extends Native {
+      constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+        super((entries, observer) => {
+          setTimeout(() => callback(entries, observer), entries.some(({ target }) => target instanceof HTMLVideoElement) ? 500 : 0);
+        }, options);
+      }
+    };
+  });
+  await createBlok(page);
+  await page.locator(IMAGE_BLOCK_SELECTOR).getByTestId('file-input').setInputFiles(GIF_PATH);
+
+  const player = page.locator(VIDEO_BLOCK_SELECTOR).getByTestId('video-player');
+
+  await expect(player).toHaveAttribute('autoplay', '', { timeout: 30_000 });
+  await expect.poll(() => player.evaluate((video: HTMLVideoElement) => !video.paused && video.currentTime > 0)).toBe(true);
+});
+
 test('the converted WebM is one Safari and the Mac hardware decoder accept', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Only Chromium has ImageDecoder, so only it converts GIFs');
   test.setTimeout(45_000);

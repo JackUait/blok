@@ -874,6 +874,8 @@ export class VideoTool implements BlockTool {
       this.stopNearWatch = whenNearViewport(video, () => {
         video.preload = 'metadata';
         if (autoplay) video.setAttribute('autoplay', '');
+        // Chromium loads a blob URL in spite of preload="none", and `autoplay` never starts a video that has loaded.
+        if (autoplay && video.readyState === video.HAVE_ENOUGH_DATA) void video.play().catch(() => undefined);
       });
       // "Hide controls" tune renders a clean, control-free frame — the custom
       // chrome is skipped entirely (native controls were never attached). Loop

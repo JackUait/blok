@@ -14,17 +14,21 @@ interface Run { places: readonly Place[]; ids: readonly string[]; kept: Kept }
 
 const RUN = 64;
 const MAX_RUN = 256;
+/** Past this many moved blocks, a copy writes one list of them all, so the next copies stay cheap. */
+const MAX_MOVED = 512;
 
 const runOf = (places: readonly Place[], ids: readonly string[] = places.map(place => place.id)): Run => ({ places, ids, kept: {} });
 
 /** The reading order of a document, in runs, so a write to one block redoes the work of one run. */
 export class BlockOrder {
   private flat: readonly Place[] | null = null;
-  /** Ids `find` looked for in every run in vain: another copy has them. */
-  private readonly missing = new Set<string>();
 
-  /** `runAt` is a hint shared by copies that may differ, so `find` checks what it says. */
-  private constructor(private runs: Run[], private readonly runAt: Map<string, number>) {}
+  /** `runAt` is shared by the copies, so nothing writes to it: `moved` has what this copy put in or took out (null) since. */
+  private constructor(
+    private runs: Run[],
+    private readonly runAt: ReadonlyMap<string, number | null>,
+    private readonly moved: Map<string, number | null> = new Map()
+  ) {}
 
   public static of(places: readonly Place[]): BlockOrder {
     const runs = Array.from({ length: Math.ceil(places.length / RUN) }, (_, index) => runOf(places.slice(index * RUN, (index + 1) * RUN)));
@@ -36,7 +40,9 @@ export class BlockOrder {
   }
 
   public copy(): BlockOrder {
-    const copy = new BlockOrder([...this.runs], this.runAt);
+    const copy = this.moved.size > MAX_MOVED
+      ? new BlockOrder([...this.runs], new Map([...this.runAt, ...this.moved]))
+      : new BlockOrder([...this.runs], this.runAt, new Map(this.moved));
 
     copy.flat = this.flat;
 
@@ -97,8 +103,7 @@ export class BlockOrder {
       [...at.places.slice(0, index + 1), place, ...at.places.slice(index + 1)],
       [...at.ids.slice(0, index + 1), place.id, ...at.ids.slice(index + 1)]
     );
-    this.runAt.set(place.id, run);
-    this.missing.delete(place.id);
+    this.moved.set(place.id, run);
     this.flat = null;
 
     return true;
@@ -115,38 +120,20 @@ export class BlockOrder {
         [...at.places.slice(0, index), ...at.places.slice(index + 1)],
         [...at.ids.slice(0, index), ...at.ids.slice(index + 1)]
       );
+      this.moved.set(id, null);
       this.flat = null;
     }
   }
 
   private find(id: string): { at: Run; run: number; index: number } | null {
-    const hint = this.runAt.get(id);
+    const moved = this.moved.get(id);
+    const run = moved === undefined ? this.runAt.get(id) : moved;
 
-    // Every copy writes the ids it adds, so an id with no hint is in none.
-    if (hint === undefined) {
+    if (run === undefined || run === null) {
       return null;
     }
-    const inRun = (run: number): { at: Run; run: number; index: number } | null => {
-      const at = this.runs[run];
-      const index = at?.ids.indexOf(id) ?? -1;
+    const at = this.runs[run];
 
-      return at === undefined || index < 0 ? null : { at, run, index };
-    };
-    const hinted = inRun(hint);
-
-    if (hinted !== null) {
-      return hinted;
-    }
-    if (this.missing.has(id)) {
-      return null;
-    }
-    for (const [run, { ids }] of this.runs.entries()) {
-      if (ids.includes(id)) {
-        return inRun(run);
-      }
-    }
-    this.missing.add(id);
-
-    return null;
+    return { at, run, index: at.ids.indexOf(id) };
   }
 }

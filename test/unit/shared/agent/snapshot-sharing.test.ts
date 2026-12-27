@@ -131,6 +131,47 @@ describe('sharing between snapshots', () => {
     expect(draft.idsUnlike(snapshot)).toEqual(['top', 'n', 'n1']);
   });
 
+  it('does not look through the document for each block another copy already put in', () => {
+    const source = DocSnapshot.fromOutput({ blocks: Array.from({ length: 640 }, (_, index) => ({ id: `b${index}`, type: 'paragraph', data: {} })) });
+
+    source.readingOrder(null);
+    const copies = [source.clone(), source.clone()];
+    const looks = vi.spyOn(Array.prototype, 'includes');
+
+    for (const copy of copies) {
+      for (const index of Array.from({ length: 50 }).keys()) {
+        copy.put({ id: `n${index}`, type: 'paragraph', data: {}, parent: null, content: [], rest: {} });
+        copy.link(`n${index}`, null, `b${index * 12}`);
+      }
+    }
+    const looked = looks.mock.calls.length;
+
+    looks.mockRestore();
+    expect(looked).toBeLessThan(10);
+    expect(copies[1].readingOrder(null)).toEqual(copies[0].readingOrder(null));
+    expect(copies[1].readingOrder(null)).toHaveLength(690);
+  });
+
+  it('keeps the order right over more copies and moves than one copy remembers', () => {
+    const start = DocSnapshot.fromOutput({ blocks: Array.from({ length: 701 }, (_, index) => ({ id: `b${index}`, type: 'paragraph', data: {} })) });
+
+    start.readingOrder(null);
+    const last = Array.from({ length: 1500 }, (_, step) => step).reduce((from, step) => {
+      const copy = step % 40 === 0 ? from.clone() : from;
+
+      copy.unlink(`b${step * 7 % 701}`);
+      copy.link(`b${step * 7 % 701}`, null, `b${(step * 7 + 91) % 701}`);
+      if (step % 20 === 0) {
+        expect(copy.readingOrder(null).map(place => place.id)).toEqual(copy.childrenOf(null));
+      }
+
+      return copy;
+    }, start);
+
+    expect(last.readingOrder(null)).toHaveLength(701);
+    expect(start.readingOrder(null).map(place => place.id)).toEqual(start.childrenOf(null));
+  });
+
   it('a clone and a write copy no more in a longer document', () => {
     const copied = (length: number): number => {
       const snapshot = DocSnapshot.fromOutput({ blocks: Array.from({ length }, (_, index) => ({ id: `p${index}`, type: 'paragraph', data: {} })) });

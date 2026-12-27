@@ -9,7 +9,7 @@ import {
 } from '../helpers/collab';
 
 /**
- * Real-Chromium checks for two data-loss claims that were only ever proved in
+ * Real-browser checks for two data-loss claims that were only ever proved in
  * jsdom. Nothing here fixes anything: each test records what a real browser,
  * with real keystrokes, actually does.
  *
@@ -180,19 +180,17 @@ test.describe('claim 1: a queued MutationRecord dies with the DOM mutex', () => 
    * its own `input` handler — an autosave lock, a permission flip — in the same
    * task as the keystroke, which is when the record is still on the queue.
    *
-   * MEASURED, and it refutes the claim: a mirror observer running the same
-   * disconnect/reconnect against the same redactor node still receives the
-   * keystroke's `characterData` record, and receives it BEFORE the host
-   * handler runs. In a live Blok editor the record is already delivered by the
-   * time any host code — even a `document` capture listener — can take the
-   * mutex, so the mutex has nothing left to discard.
+   * MEASURED: in Chromium and WebKit a mirror observer on the same redactor node
+   * receives the keystroke's `characterData` record BEFORE the host handler
+   * runs, so the mutex has nothing left to discard. In Firefox the record is
+   * still on the queue, and the editor has to take it before it disconnects.
    *
    * A bare contenteditable behaves differently, which is why this has to be
    * measured in the editor: with the mutex-taker as the ONLY input listener,
    * the record IS discarded. One unrelated listener ahead of it is enough to
    * flush the queue at the microtask checkpoint after that listener returns.
    */
-  test('the keystroke record is delivered before any host handler can take the mutex', async ({ context }) => {
+  test('a letter reaches the other person when the page turns read-only on in its input handler', async ({ context, browserName }) => {
     const doc = newDoc();
     const pageA = await context.newPage();
     const pageB = await context.newPage();
@@ -281,13 +279,15 @@ test.describe('claim 1: a queued MutationRecord dies with the DOM mutex', () => 
     const keystrokeRecord = state.mirrored.findIndex((entry) => entry.startsWith('characterData'));
     const hostHandler = state.mirrored.indexOf('--- input handler ran ---');
 
-    // The mutex is never taken in time: the record is already delivered when
-    // the earliest possible host handler runs.
+    // Firefox reports the record only after the host's handlers, so there the
+    // editor has to ask for it before it turns the observer off.
+    const reportedFirst = browserName !== 'firefox';
+
     expect({ keystrokeRecordDelivered: keystrokeRecord >= 0,
       deliveredBeforeHostHandler: keystrokeRecord >= 0 && keystrokeRecord < hostHandler,
       readOnly: state.readOnly })
-      .toEqual({ keystrokeRecordDelivered: true,
-        deliveredBeforeHostHandler: true,
+      .toEqual({ keystrokeRecordDelivered: reportedFirst,
+        deliveredBeforeHostHandler: reportedFirst,
         readOnly: true });
 
     // And the character reaches the peer anyway. Alpha is read to off the DOM:

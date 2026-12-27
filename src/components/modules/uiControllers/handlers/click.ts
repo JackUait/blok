@@ -50,8 +50,8 @@ export const analyzeClickContext = (
   const isClickedInsideBlockSettings = Blok.BlockSettings.contains(target);
   const isClickedInsideBlockSettingsToggler = Blok.Toolbar.nodes.settingsToggler?.contains(target) ?? false;
   const isClickedInsidePlusButton = Blok.Toolbar.nodes.plusButton?.contains(target) ?? false;
-  const isClickedInsideMobileBar = target instanceof Element && target.closest(`[${DATA_ATTR.mobileBar}]`) !== null;
-  const doNotProcess = isClickedInsideBlockSettings || isClickedInsideBlockSettingsToggler || isClickedInsidePlusButton || isClickedInsideMobileBar;
+  const isClickedInsidePhoneTools = target instanceof Element && target.closest(`[${DATA_ATTR.mobileBar}], [${DATA_ATTR.phoneBlockMenu}]`) !== null;
+  const doNotProcess = isClickedInsideBlockSettings || isClickedInsideBlockSettingsToggler || isClickedInsidePlusButton || isClickedInsidePhoneTools;
 
   const shouldClearCurrentBlock = !clickedInsideBlokSurface || (!clickedInsideRedactor && !clickedInsideToolbar);
 

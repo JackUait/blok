@@ -28,6 +28,7 @@ import { BlockSettings } from '../components/modules/toolbar/blockSettings';
 import { Toolbar } from '../components/modules/toolbar/index';
 import { InlineToolbar } from '../components/modules/toolbar/inline/index';
 import { MobileBar } from '../components/modules/toolbar/mobile-bar';
+import { PhoneBlockMenu } from '../components/modules/toolbar/phone-block-menu';
 
 /** . */
 import { BlockEvents } from '../components/modules/blockEvents';
@@ -109,6 +110,7 @@ export interface BlokModules {
   Find: Find,
   FrameFocus: FrameFocus,
   MobileBar: MobileBar,
+  PhoneBlockMenu: PhoneBlockMenu,
   Assistant: Assistant,
   DragManager: DragManager,
   ModificationsObserver: ModificationsObserver,

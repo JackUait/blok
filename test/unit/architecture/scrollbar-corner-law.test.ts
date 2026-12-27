@@ -94,6 +94,7 @@ const SCROLL_AREAS: Record<string, Verdict> = {
   [`${FILE} :: .blok-file-preview-film`]: broken('x bar on the 12px dialog bottom'),
 
   'src/styles/link-picker.css :: [data-link-options]': thumb('data-blok-popover-scroller'),
+  'src/styles/mobile-bar.css :: [data-blok-inline-toolbar-bar] > [data-blok-popover-inline] > [data-blok-popover-container] > [data-blok-popover-items]': hidden('[data-blok-inline-toolbar-bar] > [data-blok-popover-inline] > [data-blok-popover-container] > [data-blok-popover-items]'),
   'src/styles/mobile-bar.css :: [data-blok-mobile-bar-tools]': hidden('[data-blok-mobile-bar-tools]'),
   'src/styles/page-title.css :: [data-blok-page-cover-picker], [data-blok-page-cover-picker][data-blok-top-layer][popover]': broken('scrolls itself, 10px corners'),
   'src/styles/tables.css :: [data-blok-table-fullscreen][data-blok-top-layer][popover]': hidden('[data-blok-table-fullscreen]'),

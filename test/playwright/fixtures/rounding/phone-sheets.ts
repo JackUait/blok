@@ -62,7 +62,7 @@ export const surfaces = [
   {
     id: 'phone-tool-bar',
     group: 'Menus',
-    source: ['src/components/modules/toolbar/mobile-bar.ts'],
+    source: ['src/components/modules/toolbar/mobile-bar.ts', 'src/components/utils/stand-on-keyboard.ts'],
     open: async (page: Page): Promise<Locator> => {
       await page.setViewportSize({ width: 390, height: 844 });
       await text(page);
@@ -72,6 +72,21 @@ export const surfaces = [
       await bar.waitFor();
 
       return bar;
+    },
+  },
+  {
+    id: 'phone-selection-bar',
+    group: 'Menus',
+    source: ['src/components/utils/stand-on-keyboard.ts'],
+    open: async (page: Page): Promise<Locator> => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await text(page);
+      await selectWord(page, 'Plant the beans', 0, 5);
+      const card = page.getByTestId('inline-toolbar').getByTestId('popover-container').first();
+
+      await card.waitFor();
+
+      return card;
     },
   },
   sheet('turn-into', { source: ['src/components/utils/popover/popover-inline.ts'] }, (page) => tool(page, 'convert-to')),

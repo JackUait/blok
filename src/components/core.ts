@@ -464,6 +464,7 @@ export class Core {
       'Find',
       'FrameFocus',
       'MobileBar',
+      'PhoneBlockMenu',
       'AgentAPI',
       'Assistant',
       'PageReferences',

@@ -971,7 +971,7 @@ test.describe('onChange callback', () => {
         const before = await changesOf(page, 'box');
 
         await page.keyboard.press(key);
-        await (isSelected ? expect(child(page)) : expect(child(page)).not).toHaveAttribute('data-blok-selected', 'true');
+        await expect.poll(async () => await child(page).getAttribute('data-blok-selected') === 'true').toBe(isSelected);
         await expect(child(page)).not.toHaveAttribute('data-blok-plate-leaving', /.*/);
         await waitForBatchProcessing(page);
         await waitForBatchProcessing(page);

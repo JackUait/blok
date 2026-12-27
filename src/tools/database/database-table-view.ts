@@ -200,7 +200,8 @@ export interface TableHandlers {
   canMoveRow?: () => boolean;
   /** "Move to": opens the picker, placed from `from`, moving with `anchor`. */
   openMoveTo?: (rowId: string, anchor: HTMLElement, from: MovePickerFrom, onEscape?: () => void) => void;
-  editRowIcon: (rowId: string) => void;
+  /** The row menu's "Edit icon". Left out when unset. */
+  editRowIcon?: (rowId: string) => void;
   updateView: (changes: ViewChanges) => void;
   /** The Load more row's ⋯. The tool leaves it out when the view cannot change. */
   setLoadLimit?: (limit: LoadLimit) => void;
@@ -2499,7 +2500,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       i18n: this.options.i18n,
       ...(favorite !== undefined ? { favorite } : {}),
       properties: this.columns.map((c) => c.property).filter((p) => p.type !== 'title'),
-      onEditIcon: () => handlers.editRowIcon(rowId),
+      ...(handlers.editRowIcon !== undefined ? { onEditIcon: () => handlers.editRowIcon?.(rowId) } : {}),
       onEditProperty: (propertyId) => {
         const ref = { rowId, propertyId };
         const type = this.columns.find((c) => c.property.id === propertyId)?.property.type;

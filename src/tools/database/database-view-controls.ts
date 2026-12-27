@@ -56,7 +56,10 @@ export interface ViewControlsHost {
   /** A property's saved type: `schema` shows a formula or rollup as its result type. */
   storedType?: (propertyId: string) => PropertyType | undefined;
   locked: () => boolean;
+  /** The view itself: its filters, sorts and settings. */
   readOnly: () => boolean;
+  /** The rows it shows: "New" hides. */
+  rowsReadOnly: () => boolean;
   viewCount: () => number;
   layouts: readonly ViewType[];
   /** The current user's id, for a person filter's "Me" (the people lever). */
@@ -645,7 +648,7 @@ export class DatabaseViewControls {
     this.minimized = this.host.savedView()?.toolbarMinimized === true;
     this.toolbar.toggleAttribute('data-minimized', this.minimized);
     this.expandButton.hidden = !this.minimized;
-    if (this.newSplit !== null) this.newSplit.hidden = false;
+    if (this.newSplit !== null) this.newSplit.hidden = this.host.rowsReadOnly();
     if (saved.type === 'dashboard') {
       this.trimForDashboard();
       this.panel?.refresh();

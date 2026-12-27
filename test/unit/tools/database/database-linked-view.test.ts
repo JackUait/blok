@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { DatabaseTool } from '../../../../src/tools/database';
 import type { DatabaseData, DatabaseLinkedSourceSnapshot, DatabaseViewConfig, PropertyDefinition } from '../../../../src/tools/database/types';
+import type { TableHandlers } from '../../../../src/tools/database/database-table-view';
 import { buildDatabase, makeDoc, rowSeed } from './structure-harness';
 
 vi.mock('../../../../src/blok', () => ({
@@ -825,7 +826,7 @@ describe('DatabaseTool — linked view of a database in another document (config
     await flush();
     expect(rowIds(el)).toEqual(['far']);
     expect(el.querySelector('[data-blok-database-table-grid]')?.getAttribute('aria-readonly')).toBe('true');
-    expect(el.querySelector('[data-blok-database-add-view]')).toBeNull();
+    expect(el.querySelector('[data-blok-database-add-view]')).not.toBeNull();
   });
 
   it('shows the source\'s name from the host after a reload', async () => {
@@ -833,6 +834,302 @@ describe('DatabaseTool — linked view of a database in another document (config
     const { el } = buildDatabase(doc, 'linked', remoteLinked(), { linkedSources: { resolve: async () => far() } });
 
     await vi.waitFor(() => expect(el.querySelector('[data-blok-database-linked-title]')?.textContent?.trim()).toBe('Roadmap'));
+  });
+
+  describe('its own views', () => {
+    const settle = async (config: NonNullable<Parameters<typeof buildDatabase>[3]> = {}, data = remoteLinked()): Promise<ReturnType<typeof buildDatabase>> => {
+      const doc = makeDoc([{ id: 'linked', name: 'database', parentId: null, data: {} }]);
+      const built = buildDatabase(doc, 'linked', data, { linkedSources: { resolve: async () => far() }, ...config });
+
+      await vi.waitFor(() => expect(rowIds(built.el)).toEqual(['far']));
+
+      return built;
+    };
+    const views = (tool: DatabaseTool): DatabaseViewConfig[] => tool.save(document.createElement('div')).views;
+    const toolbar = (el: HTMLElement): HTMLElement | null => el.querySelector<HTMLElement>('[data-blok-database-view-toolbar]');
+
+    it('can be added, renamed, filtered, sorted and deleted, and are kept in this block', async () => {
+      const { tool, el } = await settle();
+
+      expect(el.querySelector('[data-blok-database-add-view]')).not.toBeNull();
+      expect(toolbar(el)?.hidden).toBe(false);
+
+      tool.addView('list');
+      expect(views(tool).map((view) => view.type)).toEqual(['table', 'list']);
+
+      (tool as unknown as Internals).updateActiveView({ name: 'Plan', sorts: [{ id: 's', propertyId: 'title', direction: 'asc' }], filters: [{ id: 'f', propertyId: 'title', operator: 'contains', value: 'Far' }] });
+      expect(views(tool)[1]).toMatchObject({ name: 'Plan', sorts: [{ propertyId: 'title' }], filters: [{ value: 'Far' }] });
+
+      tool.deleteView(views(tool)[1].id);
+      expect(views(tool).map((view) => view.type)).toEqual(['table']);
+    });
+
+    it('leave the rows and the properties of the source read-only', async () => {
+      const { tool, el } = await settle();
+
+      expect(el.querySelector('[data-blok-database-table-grid]')?.getAttribute('aria-readonly')).toBe('true');
+      expect(tool.addProperty({ name: 'Extra', type: 'text' })).toBeNull();
+      tool.addView('calendar');
+      expect((tool as unknown as { model: { getSchema: () => PropertyDefinition[] } }).model.getSchema().map((property) => property.id)).toEqual(['title', 'status']);
+    });
+
+    it('have no New button', async () => {
+      const { el } = await settle();
+
+      expect([...el.querySelectorAll<HTMLElement>('[data-blok-database-new]')].filter((button) => !button.hidden)).toEqual([]);
+    });
+
+    it('cannot be changed in a read-only editor, and can again after it', async () => {
+      const { tool, el } = await settle();
+
+      tool.setReadOnly(true);
+      (tool as unknown as Internals).updateActiveView({ name: 'Plan' });
+      expect(views(tool)[0].name).toBe('Mine');
+      expect(el.querySelector('[data-blok-database-add-view]')).toBeNull();
+      expect(toolbar(el)?.hidden).toBe(true);
+
+      tool.setReadOnly(false);
+      tool.addView('list');
+      expect(views(tool)).toHaveLength(2);
+      expect(toolbar(el)?.hidden).toBe(false);
+    });
+
+    it('obey "Lock views"', async () => {
+      const { tool } = await settle();
+
+      (tool as unknown as { setDatabaseLocked: (locked: boolean) => void }).setDatabaseLocked(true);
+      tool.addView('list');
+      expect(views(tool)).toHaveLength(1);
+
+      (tool as unknown as { setDatabaseLocked: (locked: boolean) => void }).setDatabaseLocked(false);
+      tool.addView('list');
+      expect(views(tool)).toHaveLength(2);
+    });
+
+    it('offer the source\'s views to copy into a new one', async () => {
+      const { tool } = await settle();
+
+      tool.addView('list');
+
+      expect(rowLabels(panelById('database-linked-add-view'))).toContain('Roadmap');
+      panelById('database-linked-add-view')?.querySelector<HTMLElement>('[data-blok-testid="database-linked-source-remote-db"]')?.click();
+      expect(rowLabels(panelById('database-linked-add-view'))).toContain('Remote board');
+    });
+  });
+
+  describe('writing its rows (linkedSources.rows)', () => {
+    type Rows = NonNullable<NonNullable<NonNullable<Parameters<typeof buildDatabase>[3]>['linkedSources']>['rows']>;
+    type Table = { options: { handlers?: TableHandlers; readOnly: boolean; structureLocked?: boolean } };
+
+    const ref = { documentId: 'doc-2', databaseId: 'remote-db' };
+    const lever = (over: Partial<Rows> = {}): Rows => ({
+      create: vi.fn(async () => undefined),
+      update: vi.fn(async () => undefined),
+      delete: vi.fn(async () => undefined),
+      restore: vi.fn(async () => undefined),
+      ...over,
+    });
+    const open = async (rows: Rows | undefined, options: { writable?: boolean; open?: NonNullable<NonNullable<Parameters<typeof buildDatabase>[3]>['linkedSources']>['open']; subscribe?: (change: () => void) => void; resolve?: () => Promise<Snapshot> } = {}) => {
+      const doc = makeDoc([{ id: 'linked', name: 'database', parentId: null, data: {} }]);
+      const resolve = vi.fn(options.resolve ?? (async (): Promise<Snapshot> => ({ ...far(), writable: options.writable ?? true })));
+      const built = buildDatabase(doc, 'linked', remoteLinked(), { linkedSources: {
+        resolve,
+        ...(rows === undefined ? {} : { rows }),
+        ...(options.open === undefined ? {} : { open: options.open }),
+        subscribe: (_ref: Ref, onChange: () => void) => { options.subscribe?.(onChange); },
+      } });
+
+      await vi.waitFor(() => expect(rowIds(built.el)).toEqual(['far']));
+
+      return { ...built, resolve };
+    };
+    const table = (tool: DatabaseTool): Table => (tool as unknown as { view: Table }).view;
+    const handlers = (tool: DatabaseTool): TableHandlers => {
+      const found = table(tool).options.handlers;
+
+      if (found === undefined) throw new Error('the table is read-only');
+
+      return found;
+    };
+    const cell = (el: HTMLElement, rowId: string, propertyId: string): string =>
+      el.querySelector(`[data-row-id="${rowId}"] [data-property-id="${propertyId}"] [data-blok-database-cell]`)?.textContent ?? '';
+
+    it.each([
+      ['without the lever', undefined, true],
+      ['when the source says it is not writable', lever(), false],
+    ])('stays off %s', async (_name, rows, writable) => {
+      const { tool, el } = await open(rows, { writable });
+
+      expect(table(tool).options.readOnly).toBe(true);
+      expect([...el.querySelectorAll<HTMLElement>('[data-blok-database-new]')].filter((button) => !button.hidden)).toEqual([]);
+    });
+
+    it('opens the cells and New, and leaves the properties locked', async () => {
+      const { tool, el } = await open(lever());
+
+      expect(table(tool).options).toMatchObject({ readOnly: false, structureLocked: true });
+      expect(handlers(tool).optionsChange).toBeUndefined();
+      expect([...el.querySelectorAll<HTMLElement>('[data-blok-database-new]')].filter((button) => !button.hidden)).toHaveLength(1);
+      expect(tool.addProperty({ name: 'Extra', type: 'text' })).toBeNull();
+    });
+
+    it('is off in a read-only editor', async () => {
+      const { tool } = await open(lever());
+
+      tool.setReadOnly(true);
+
+      expect(table(tool).options.readOnly).toBe(true);
+    });
+
+    it('sends a cell once and shows it at once, and saves nothing of the row here', async () => {
+      const rows = lever();
+      const { tool, el } = await open(rows);
+
+      handlers(tool).commitCell('far', 'status', 'done');
+      handlers(tool).commitCell('far', 'status', 'done');
+      handlers(tool).rerender();
+
+      expect(cell(el, 'far', 'status')).toBe('done');
+      await flush();
+      expect(rows.update).toHaveBeenCalledTimes(1);
+      expect(rows.update).toHaveBeenCalledWith({ ...ref, rows: [{ id: 'far', properties: { status: 'done' } }] });
+      expect(JSON.stringify(tool.save(document.createElement('div')))).not.toContain('done');
+    });
+
+    it('sends a paste as one update and one create', async () => {
+      const rows = lever();
+      const { tool, el } = await open(rows);
+
+      handlers(tool).commitCells([{ rowId: 'far', propertyId: 'title', value: 'A' }, { rowId: 'far', propertyId: 'status', value: 'B' }], [{ title: 'New' }]);
+      await flush();
+
+      expect(rows.update).toHaveBeenCalledTimes(1);
+      expect(rows.update).toHaveBeenCalledWith({ ...ref, rows: [{ id: 'far', properties: { title: 'A', status: 'B' } }] });
+      expect(rows.create).toHaveBeenCalledTimes(1);
+      expect(rowIds(el)).toHaveLength(2);
+    });
+
+    it('adds and deletes rows', async () => {
+      const rows = lever();
+      const { tool, el } = await open(rows);
+      const id = handlers(tool).addRow(null);
+
+      expect(rowIds(el)).toEqual(['far', id]);
+      await flush();
+      expect(rows.create).toHaveBeenCalledWith({ ...ref, rows: [expect.objectContaining({ id, position: expect.any(String) })] });
+
+      handlers(tool).deleteRows(['far']);
+      expect(rowIds(el)).toEqual([id]);
+      await flush();
+      expect(rows.delete).toHaveBeenCalledWith({ ...ref, rowIds: ['far'] });
+    });
+
+    // Its page and sub-items are with the host, so only the host can copy them.
+    it('a duplicate names the row it copies, and only that', async () => {
+      const rows = lever();
+      const { tool } = await open(rows);
+
+      handlers(tool).duplicateRow('far');
+      handlers(tool).addRow(null);
+      await flush();
+
+      expect(vi.mocked(rows.create).mock.calls.map(([input]) => input.rows[0].copyOf)).toEqual(['far', undefined]);
+    });
+
+    // The host works these out, and refuses a write to one.
+    it('a duplicate leaves out its number, its times and its people', async () => {
+      const rows = lever();
+      const snapshot = far();
+      const own = ['uniqueId', 'createdTime', 'lastEditedTime', 'createdBy', 'lastEditedBy', 'formula'] as const;
+
+      snapshot.schema.push(...own.map((type, at) => ({ id: type, name: type, type, position: `b${at}` })));
+      Object.assign(snapshot.rows[0].properties, Object.fromEntries(own.map((type) => [type, 1])));
+      const { tool } = await open(rows, { resolve: async () => ({ ...snapshot, writable: true }) });
+
+      handlers(tool).duplicateRow('far');
+      await flush();
+
+      expect(rows.create).toHaveBeenCalledTimes(1);
+      const sent = vi.mocked(rows.create).mock.calls[0][0].rows[0].properties;
+
+      expect(sent).toMatchObject({ title: 'Far away' });
+      expect(Object.keys(sent).filter((id) => own.some((type) => type === id))).toEqual([]);
+    });
+
+    it('a folded group is kept in this block\'s view', async () => {
+      const { tool } = await open(lever());
+
+      handlers(tool).groupToggled?.('x', true);
+
+      expect(tool.save(document.createElement('div')).views[0].collapsedGroups).toEqual([{ id: 'x' }]);
+    });
+
+    it.each([[true, 1], [false, 0]])('Delete on rows offers Restore only when the host can restore (%s)', async (can, toasts) => {
+      const rows = lever();
+
+      if (!can) delete rows.restore;
+      const { tool } = await open(rows);
+      const show = vi.spyOn((tool as unknown as { api: { notifier: { show: (options: unknown) => void } } }).api.notifier, 'show');
+
+      handlers(tool).deleteRows(['far'], true);
+
+      expect(show).toHaveBeenCalledTimes(toasts);
+    });
+
+    it('sends writes in order, one after another', async () => {
+      const done: Array<() => void> = [];
+      const rows = lever({ update: vi.fn(() => new Promise<void>((resolve) => { done.push(resolve); })) });
+      const { tool } = await open(rows);
+
+      handlers(tool).commitCell('far', 'status', 'one');
+      handlers(tool).commitCell('far', 'status', 'two');
+      await flush();
+      expect(rows.update).toHaveBeenCalledTimes(1);
+
+      done[0]();
+      await flush();
+      expect(rows.update).toHaveBeenCalledTimes(2);
+    });
+
+    it('an answer from before a write never puts the old value back', async () => {
+      const changes: Array<() => void> = [];
+      const done: Array<() => void> = [];
+      const rows = lever({ update: vi.fn(() => new Promise<void>((resolve) => { done.push(resolve); })) });
+      const { tool, el, resolve } = await open(rows, { subscribe: (change) => changes.push(change) });
+
+      changes[0]();
+      handlers(tool).commitCell('far', 'title', 'Mine');
+      handlers(tool).rerender();
+      changes[0]();
+      await flush();
+      expect(cell(el, 'far', 'title')).toContain('Mine');
+
+      resolve.mockResolvedValue({ ...far('Mine'), writable: true });
+      const asked = resolve.mock.calls.length;
+
+      done[0]();
+      await vi.waitFor(() => expect(resolve.mock.calls.length).toBe(asked + 1));
+      await flush();
+      expect(cell(el, 'far', 'title')).toContain('Mine');
+    });
+
+    it('a write that fails says so and shows the source again', async () => {
+      const { tool, el } = await open(lever({ update: vi.fn(async () => { throw new Error('offline'); }) }));
+
+      handlers(tool).commitCell('far', 'title', 'Lost');
+      await vi.waitFor(() => expect(cell(el, 'far', 'title')).toContain('Far away'));
+    });
+
+    it('New in the toolbar adds a row and opens it with the host', async () => {
+      const rows = lever();
+      const openRow = vi.fn();
+      const { tool } = await open(rows, { open: openRow });
+      const id = tool.newRow();
+
+      await flush();
+      expect(rows.create).toHaveBeenCalledTimes(1);
+      expect(openRow).toHaveBeenCalledWith({ ...ref, rowId: id });
+    });
   });
 
   it('the host answering null shows the deleted-source banner', async () => {

@@ -1,0 +1,35 @@
+/**
+ * What is already known about a value the document holds: a list of rows in a block field, a row, or a cell of one.
+ * A held value is never written to, so a check that passed once need not run again.
+ *
+ * Only `hold` starts a record, and only for a value no tool or host code has: one from outside
+ * could change after its check. Copies have no record.
+ */
+const PASSED = Symbol('passed checks');
+
+// A value meets one sanitizer and two forms of its schema per contract; a few contracts share an engine.
+const CHECKS_KEPT = 12;
+
+interface Recorded { [PASSED]?: unknown[] }
+
+// Not enumerable, so no copy has it. Not a WeakMap: Go's engine cleans up each entry of one by scanning all the others.
+export const hold = (value: Recorded): void => {
+  Object.defineProperty(value, PASSED, { value: [] });
+};
+
+export const isHeld = (value: Recorded): boolean => value[PASSED] !== undefined;
+
+export const hasPassed = (value: Recorded, check: unknown): boolean => value[PASSED]?.includes(check) === true;
+
+/** Remembers that `check` finds nothing in the value. Does nothing for a value that is not held. */
+export const notePassed = (value: Recorded, check: unknown): void => {
+  const passed = value[PASSED];
+
+  if (passed === undefined || passed.includes(check)) {
+    return;
+  }
+  passed.push(check);
+  if (passed.length > CHECKS_KEPT) {
+    passed.shift();
+  }
+};

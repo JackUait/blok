@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { copyUnheld, copyValue } from '../../../src/shared/agent/snapshot';
-import { hasPassed, holdRow, isHeldRow, notePassed } from '../../../src/shared/held-rows';
+import { hasPassed, hold, isHeld, notePassed } from '../../../src/shared/held-values';
 import { validateAgainstFixed } from '../../../src/shared/schema/validate';
 import { isSettledGrid } from '../../../src/shared/table/settled-grid';
 import { createHeadlessPorts } from '../../../src/view/agent-runtime';
@@ -39,14 +39,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('held rows', () => {
+describe('held values', () => {
   it('remembers nothing for a row that is not held', () => {
     const row: unknown[] = [1];
     const check = {};
 
     notePassed(row, check);
 
-    expect(isHeldRow(row)).toBe(false);
+    expect(isHeld(row)).toBe(false);
     expect(hasPassed(row, check)).toBe(false);
   });
 
@@ -54,7 +54,7 @@ describe('held rows', () => {
     const row: unknown[] = [1];
     const checks = Array.from({ length: 40 }, () => ({}));
 
-    holdRow(row);
+    hold(row);
     checks.forEach(check => notePassed(row, check));
 
     expect(hasPassed(row, checks[0])).toBe(false);
@@ -64,13 +64,13 @@ describe('held rows', () => {
   it('is shared by a copy that asks for it, and every other copy is free to change', () => {
     const row = [{ id: 'a' }];
 
-    holdRow(row);
+    hold(row);
     const shared = copyUnheld({ content: [row, [{ id: 'b' }]] });
     const own = copyValue({ content: [row] });
 
     expect(rowsOf(shared as Record<string, unknown>)[0]).toBe(row);
     expect(rowsOf(own as Record<string, unknown>)[0] === row).toBe(false);
-    expect(isHeldRow(rowsOf(own as Record<string, unknown>)[0])).toBe(false);
+    expect(isHeld(rowsOf(own as Record<string, unknown>)[0])).toBe(false);
   });
 
   it('checks a row from outside again after it changed', () => {
@@ -118,12 +118,22 @@ describe('held rows', () => {
     expect(ports.sanitizeBlockData('table', { other: [row] }, true)).toEqual({ other: [['y']] });
   });
 
+  it('gives the clean cells of a changed row back as they are', () => {
+    const ports = portsWith({ reads: 0 });
+    const [row] = rowsOf(ports.sanitizeBlockData('table', { content: [[{ text: 'a' }, { text: 'b' }]] }, true));
+    const [next] = rowsOf(ports.sanitizeBlockData('table', { content: [[row[1], { text: '<i>c</i>' }, row[0]]] }, true));
+
+    expect(next).toEqual([{ text: 'b' }, { text: 'c' }, { text: 'a' }]);
+    expect(next[0]).toBe(row[1]);
+    expect(next[2]).toBe(row[0]);
+  });
+
   it('gives out rows of its own when the caller may write into them', () => {
     const ports = portsWith({ reads: 0 });
     const [row] = rowsOf(ports.sanitizeBlockData('table', { content: [['plain']] }));
     const [again] = rowsOf(ports.sanitizeBlockData('table', { content: [row] }));
 
-    expect(isHeldRow(row)).toBe(false);
+    expect(isHeld(row)).toBe(false);
     expect(again === row).toBe(false);
   });
 });

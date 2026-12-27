@@ -1,5 +1,5 @@
 import { RowKeys, type RowKey } from '../database/row-keys';
-import { isHeldRow } from '../held-rows';
+import { isHeld } from '../held-values';
 import { appendAll, largest } from '../large-arrays';
 import { BlockOrder } from './block-order';
 import { BlockStore } from './block-store';
@@ -54,10 +54,13 @@ export const copyRecord = (value: Record<string, unknown>, copyItem: (item: unkn
   return copy;
 };
 
-/** A copy that shares the held rows: nothing writes into those. */
+/** A copy that shares the held values in it: nothing writes into those. */
 export const copyUnheld = (value: unknown): unknown => {
+  if (typeof value !== 'object' || value === null || isHeld(value)) {
+    return value;
+  }
   if (isArray(value)) {
-    return isHeldRow(value) ? value : value.map(copyUnheld);
+    return value.map(copyUnheld);
   }
 
   return isRecord(value) ? copyRecord(value, copyUnheld) : value;

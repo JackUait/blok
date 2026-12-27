@@ -79,6 +79,7 @@ const STEPS: Record<string, Step> = {
 
     return model.isMergedCell(row, col) ? model.splitCell(row, col) : undefined;
   },
+  reload: (model) => model.replaceAll(model.snapshot()),
   reads: (model, pick) => {
     const [row, col] = [pick(model.rows), pick(model.cols)];
 
@@ -101,17 +102,29 @@ afterEach(() => {
 describe('a table model that shares its rows', () => {
   it('does what a model with its own rows does, and never writes into the table it was given', () => {
     const names = Object.keys(STEPS);
+    const reloads: boolean[] = [];
 
     for (const seed of Array.from({ length: 250 }, (_, index) => index + 1)) {
       const pick = random(seed);
       const data = deepFreeze(table());
-      const shared = new TableModel(data, { mintId: minter(), shareRows: true });
-      const own = new TableModel(data, { mintId: minter() });
+      const mint = { shared: minter(), own: minter() };
+      const models = { shared: new TableModel(data, { mintId: mint.shared, shareRows: true }), own: new TableModel(data, { mintId: mint.own }) };
       const done: string[] = [];
 
       for (const _step of Array.from({ length: 12 })) {
         const name = names[pick(names.length)];
         const at = pick(1_000_000);
+
+        // The next command loads what the last one saved.
+        if (pick(3) === 0) {
+          const saved = deepFreeze({ ...models.shared.snapshot(), content: models.shared.sharedContent() });
+
+          models.shared = new TableModel(saved, { mintId: mint.shared, shareRows: true });
+          models.own = new TableModel(models.own.snapshot(), { mintId: mint.own });
+          reloads.push(models.shared.sharesRows);
+          done.push('load');
+        }
+        const { shared, own } = models;
 
         done.push(name);
         const trail = `seed ${seed}: ${done.join(', ')}`;
@@ -122,6 +135,8 @@ describe('a table model that shares its rows', () => {
       }
       expect(JSON.stringify(data)).toBe(JSON.stringify(table()));
     }
+    // What a command saves needs no repair, whatever it did.
+    expect(reloads.filter(shares => !shares)).toHaveLength(0);
   });
 
   it('gives back the very rows a command did not write to', () => {
@@ -153,6 +168,31 @@ describe('a table model that shares its rows', () => {
     expect(JSON.stringify(content)).toBe(before);
   });
 
+  it('shares the rows of a table with whole merges too', () => {
+    const first = new TableModel(table(), { mintId: minter() });
+
+    first.mergeCells({ minRow: 1, maxRow: 2, minCol: 0, maxCol: 1 });
+    first.mergeCells({ minRow: 5, maxRow: 5, minCol: 1, maxCol: 3 });
+    const data = first.snapshot();
+    const model = new TableModel(deepFreeze(data), { mintId: minter(), shareRows: true });
+
+    model.moveRow(7, 6);
+
+    expect(model.sharesRows).toBe(true);
+    expect(model.sharedContent().filter(row => data.content.includes(row))).toHaveLength(ROWS);
+  });
+
+  it('gives back the very cells a command did not write to', () => {
+    const data = table();
+    const model = new TableModel(data, { mintId: minter(), shareRows: true });
+
+    model.moveColumn(0, 2);
+    model.setCellColor(3, 0, 'blue');
+    const cells = model.sharedContent().flat();
+
+    expect(cells.filter(cell => data.content.flat().includes(cell))).toHaveLength(ROWS * COLS - 1);
+  });
+
   const broken: Array<[string, (data: TableData) => void]> = [
     ['a text cell', data => Object.assign(data.content[1], { 0: 'old text' })],
     ['a cell with legacy text', data => Object.assign(data.content[1][0], { text: 'old' })],
@@ -163,7 +203,20 @@ describe('a table model that shares its rows', () => {
     ['columns in another order', data => data.content[2].reverse()],
     ['a short row', data => data.content[2].pop()],
     ['a block in two cells', data => data.content[2][0].blocks.push('b0-0')],
-    ['a merge', data => { Object.assign(data.content[0][0], { colspan: 2 }); Object.assign(data.content[0][1], { mergedInto: [0, 0] }); }],
+    ['a span over free cells', data => Object.assign(data.content[0][0], { colspan: 2 })],
+    ['a span past the grid', data => { Object.assign(data.content[0][3], { colspan: 2, blocks: [] }); }],
+    ['a huge span', data => Object.assign(data.content[0][0], { rowspan: 1e9 })],
+    ['a covered cell with no origin', data => { data.content[0][1] = { blocks: [], id: 'c1', rowId: 'r0', mergedInto: [0, 0] }; }],
+    ['a covered cell outside its span', data => {
+      Object.assign(data.content[0][0], { colspan: 2 });
+      data.content[0][1] = { blocks: [], id: 'c1', rowId: 'r0', mergedInto: [0, 0] };
+      data.content[2][1] = { blocks: [], id: 'c1', rowId: 'r2', mergedInto: [0, 0] };
+    }],
+    ['a covered cell with blocks', data => { Object.assign(data.content[0][0], { colspan: 2 }); Object.assign(data.content[0][1], { mergedInto: [0, 0] }); }],
+    ['a covered cell with a color', data => {
+      Object.assign(data.content[0][0], { colspan: 2 });
+      data.content[0][1] = { blocks: [], id: 'c1', rowId: 'r0', color: 'red', mergedInto: [0, 0] };
+    }],
     ['an unsafe color', data => Object.assign(data.content[0][0], { color: 'url(https://example.com)' })],
     ['an unknown field', data => Object.assign(data.content[0][0], { extra: 1 })],
     ['fields in another order', data => { data.content[0][0] = { id: 'c0', rowId: 'r0', blocks: ['b0-0'] }; }],

@@ -43,7 +43,7 @@ export const normalizeTable = (
 export const normalizeSavedTable = (data: Record<string, unknown>): Record<string, unknown> => normalizeTable(data);
 
 /**
- * Whether no code of the tool may write into the data it gets on a write, so the rows in it can be held (see held-rows).
+ * Whether no code of the tool may write into the data it gets on a write, so the rows in it can be held (see held-values).
  * A host's normalizer or check gets data of its own.
  */
 export const keepsRows = (runtime: Pick<ToolRuntime, 'normalize' | 'rejectWrite'>): boolean =>

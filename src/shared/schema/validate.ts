@@ -1,4 +1,4 @@
-import { hasPassed, notePassed } from '../held-rows';
+import { hasPassed, notePassed } from '../held-values';
 
 export const SCHEMA_PROFILE_KEYWORDS: readonly string[] = [
   'type', 'enum', 'const', 'properties', 'required', 'additionalProperties', 'patternProperties',
@@ -466,7 +466,7 @@ const fitsArray = (schema: Schema): (value: unknown[]) => boolean => {
   const item = fitsOf(isRecord(schema.items) ? schema.items : {});
 
   const fits = (entry: unknown): boolean => {
-    if (!isArray(entry)) {
+    if (typeof entry !== 'object' || entry === null) {
       return item(entry);
     }
     if (hasPassed(entry, item)) {

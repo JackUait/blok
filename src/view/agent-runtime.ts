@@ -8,7 +8,7 @@ import { COMMANDS } from '../shared/agent/commands';
 import { buildBuiltInSnapshot } from '../shared/built-in-snapshot';
 import { runtimesWithCustomTools, snapshotWithCustomTools } from '../shared/custom-tools-file';
 import type { AgentPorts } from '../shared/agent/types';
-import { hasPassed, holdRow, notePassed } from '../shared/held-rows';
+import { hasPassed, hold, notePassed } from '../shared/held-values';
 import { mintId } from '../shared/mint-id';
 import { protectPageReferenceAnchor } from '../shared/page-reference';
 import { outputBlocksToHtml, outputBlocksToSegments } from '../shared/rich-text/block-data';
@@ -66,28 +66,64 @@ const urlsOnly = (value: unknown): unknown => {
   return value;
 };
 
-/** The list, each row cleaned, for the document to hold. A held row that came out as it went in is not cleaned again under the same `check`. */
+const isObject = (value: unknown): value is Record<string, unknown> | unknown[] => typeof value === 'object' && value !== null;
+
+/** Holds a value the sanitizer made, and knows it as clean if it came out as it went in. */
+const holdCleaned = (cleaned: unknown, given: unknown, check: unknown): void => {
+  if (isObject(cleaned)) {
+    hold(cleaned);
+    if (JSON.stringify(cleaned) === JSON.stringify(given)) {
+      notePassed(cleaned, check);
+    }
+  }
+};
+
+/**
+ * The list, each row cleaned, for the document to hold. A held row or cell that came out as it
+ * went in is not cleaned again under the same `check`.
+ */
 const cleanRows = (list: readonly unknown[], check: unknown, clean: (row: unknown) => unknown): unknown[] => {
-  const cleanedList = list.map((row) => {
-    if (!isArray(row)) {
-      return clean(row);
+  const known = (value: unknown): boolean => isObject(value) && hasPassed(value, check);
+  const cleanCell = (cell: unknown): unknown => {
+    const row = clean([cell]);
+    const cleaned: unknown = isArray(row) ? row[0] : null;
+
+    holdCleaned(cleaned, cell, check);
+
+    return cleaned;
+  };
+  const cleanCells = (row: readonly unknown[]): unknown[] => {
+    const cells = row.map(cell => known(cell) ? cell : cleanCell(cell));
+
+    hold(cells);
+    if (cells.every(known)) {
+      notePassed(cells, check);
     }
-    if (hasPassed(row, check)) {
-      return row;
-    }
+
+    return cells;
+  };
+  const cleanRow = (row: unknown): unknown => {
     const cleaned = clean(row);
 
-    if (isArray(cleaned)) {
-      holdRow(cleaned);
-      if (JSON.stringify(cleaned) === JSON.stringify(row)) {
-        notePassed(cleaned, check);
-      }
+    holdCleaned(cleaned, row, check);
+    if (isArray(cleaned) && known(cleaned)) {
+      cleaned.filter(isObject).forEach((cell) => {
+        hold(cell);
+        notePassed(cell, check);
+      });
     }
 
     return cleaned;
+  };
+  const cleanedList = list.map((row) => {
+    if (known(row)) {
+      return row;
+    }
+
+    return isArray(row) && row.some(known) ? cleanCells(row) : cleanRow(row);
   });
 
-  holdRow(cleanedList);
+  hold(cleanedList);
 
   return cleanedList;
 };

@@ -121,6 +121,9 @@ describe('MutationHandler — one batch, many blocks', () => {
       const others = [
         record({ type: 'attributes', target: own, attributeName: 'data-blok-selected' }),
         record({ type: 'attributes', target: page.holders[0], attributeName: 'data-host' }),
+        record({ type: 'attributes', target: page.holders[0], attributeName: 'data-blok-selected-by-host' }),
+        record({ type: 'attributes', target: page.contents[0], attributeName: 'data-blok-plate-note' }),
+        record({ type: 'childList', target: page.contents[0], addedNodes: nodes(own) }),
         record({ type: 'attributes', target: page.contents[0], attributeName: 'class' }),
       ];
       const onMutation = watch(page.table);

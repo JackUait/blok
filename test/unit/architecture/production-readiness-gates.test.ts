@@ -90,6 +90,7 @@ describe('production readiness gates', () => {
       'mcp-conformance',
       'unit-tests',
       'workspace-unit-tests',
+      'rust-server',
       'validate-spec-coverage',
       'build',
       'install-browsers',

@@ -70,6 +70,8 @@ func fields(m Message) (string, map[string]any) {
 			list = append(list, map[string]any{"clientId": u(identity.ClientID), "actorId": identity.ActorID})
 		}
 		return "IdentitiesFrame", map[string]any{"identities": list}
+	case Access:
+		return "AccessFrame", map[string]any{"write": m.Write}
 	case Unknown:
 		return "UnknownFrame", map[string]any{"messageType": u(m.MessageType)}
 	}
@@ -212,6 +214,8 @@ func message(t *testing.T, spec map[string]any) Message {
 			list = append(list, Identity{ClientID: id, ActorID: entry["actorId"].(string)})
 		}
 		return Identities{Identities: list}
+	case "AccessFrame":
+		return Access{Write: spec["write"].(bool)}
 	}
 	t.Fatalf("unknown kind %v", spec["kind"])
 	return nil
@@ -250,7 +254,7 @@ type framesFixture struct {
 func TestEverySyncFrameFixtureRoundTrips(t *testing.T) {
 	var fixture framesFixture
 	readFixture(t, "sync-frames.json", &fixture)
-	if len(fixture.Frames) != 10 || len(fixture.V2.Frames) != 12 || len(fixture.V2.Negative) < 40 {
+	if len(fixture.Frames) != 11 || len(fixture.V2.Frames) != 12 || len(fixture.V2.Negative) < 40 {
 		t.Fatalf("fixture shrank: %d %d %d", len(fixture.Frames), len(fixture.V2.Frames), len(fixture.V2.Negative))
 	}
 	for _, f := range fixture.Frames {

@@ -2,7 +2,7 @@
 //! enqueue; one pump owns every write, and the receive loop never sends.
 
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicI64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
@@ -77,7 +77,8 @@ pub type Recheck = Arc<dyn Fn() -> BoxFuture<'static, Result<bool, Error>> + Sen
 
 /// SyncSocketMember's constructor arguments.
 pub struct MemberOptions {
-    pub can_write: bool,
+    /// Shared with the recheck, which changes it for a v2 member.
+    pub can_write: Arc<AtomicBool>,
     pub accepts_control_frames: bool,
     pub max_queued_bytes: i64,
     /// None means no budget (a rejected handshake).
@@ -94,7 +95,7 @@ impl Default for MemberOptions {
     /// protocol_source is ClientV1, C#'s default argument.
     fn default() -> Self {
         Self {
-            can_write: false,
+            can_write: Arc::new(AtomicBool::new(false)),
             accepts_control_frames: false,
             max_queued_bytes: 0,
             inbound: None,
@@ -118,7 +119,7 @@ struct Queue {
 }
 
 pub struct SocketMember {
-    can_write: bool,
+    can_write: Arc<AtomicBool>,
     accepts_control_frames: bool,
     max_queued_bytes: i64,
     close_grace: Duration,
@@ -396,7 +397,7 @@ impl SocketMember {
 
 impl Member for SocketMember {
     fn can_write(&self) -> bool {
-        self.can_write
+        self.can_write.load(Ordering::SeqCst)
     }
 
     fn accepts_control_frames(&self) -> bool {

@@ -36,6 +36,7 @@
 //                                                          the server reads identity and time itself
 //   blok identities [107][varuint len][utf8 json]          Blok-only, server->client:
 //                                                          {"identities":[{"clientId":N,"actorId":"<id>"}]}
+//   blok access     [108][0|1]                             Blok-only, server->client
 //
 // The v2 metadata keys are emitted in exactly the order listed above and the
 // fixture pins those bytes; serverSequence is a decimal STRING because its
@@ -110,6 +111,9 @@ const MESSAGE_UNKNOWN_OUTER = 105;
 // JSON {identities:[{clientId,actorId}]}). Collaboration activity plan, task 1.
 const MESSAGE_ACTIVITY = 106;
 const MESSAGE_IDENTITIES = 107;
+
+// Whether this connection may write (server->client, varuint 0 or 1).
+const MESSAGE_ACCESS = 108;
 
 // A single fixed client id keeps every update/state vector byte-deterministic.
 const CLIENT_ID = 1000;
@@ -241,6 +245,10 @@ const IDENTITIES_JSON = JSON.stringify({ identities: IDENTITIES });
 const identities = frame((encoder) => {
   encoding.writeVarUint(encoder, MESSAGE_IDENTITIES);
   encoding.writeVarString(encoder, IDENTITIES_JSON);
+});
+const access = frame((encoder) => {
+  encoding.writeVarUint(encoder, MESSAGE_ACCESS);
+  encoding.writeVarUint(encoder, 0);
 });
 
 // The metadata section goes through writeVarUint8Array rather than
@@ -921,6 +929,14 @@ const fixture = {
       frameHex: hex(identities),
       payloadHex: hex(payloadOf(identities, 1)),
       identities: IDENTITIES,
+    },
+    {
+      name: 'access',
+      messageType: MESSAGE_ACCESS,
+      description: 'Server write-access frame: 0 takes the right to write away, 1 gives it back.',
+      frameHex: hex(access),
+      payloadHex: '',
+      write: false,
     },
   ],
   // blok-sync.v2 lives in its own section: the v1 `frames` list above is

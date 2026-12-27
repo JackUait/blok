@@ -127,12 +127,19 @@ func (e *Endpoint) serve(w http.ResponseWriter, r *http.Request, doc string, a a
 			if ok, err := hook.CanReadDocument(ctx, a.user, doc); err != nil || !ok {
 				return false, err
 			}
-			if !a.canWrite {
+			// A v1 client is never told of a change, so it keeps the right it
+			// came with, or is closed.
+			follows := a.source == collab.SourceClientV2
+			if !a.canWrite && !(follows && a.passWrites) {
 				return true, nil
 			}
 			ok, err := hook.CanWriteDocument(ctx, a.user, doc)
-			if err != nil || !ok {
+			if err != nil {
 				return false, err
+			}
+			if !ok {
+				member.canWrite.Store(false)
+				return follows, nil
 			}
 			check, err := auth.LimitChanges(ctx, hook, a.user, doc)
 			if err != nil {
@@ -141,6 +148,7 @@ func (e *Endpoint) serve(w http.ResponseWriter, r *http.Request, doc string, a a
 			// The room asks this before the join too, so no write is
 			// judged by a check that was never set.
 			member.check.Store(&check)
+			member.canWrite.Store(true)
 			return true, nil
 		}
 	}

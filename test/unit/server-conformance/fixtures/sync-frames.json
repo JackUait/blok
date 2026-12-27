@@ -115,6 +115,14 @@
           "actorId": "user-cal"
         }
       ]
+    },
+    {
+      "name": "access",
+      "messageType": 108,
+      "description": "Server write-access frame: 0 takes the right to write away, 1 gives it back.",
+      "frameHex": "6c00",
+      "payloadHex": "",
+      "write": false
     }
   ],
   "v2": {

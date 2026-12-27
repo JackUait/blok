@@ -289,6 +289,10 @@ func (r *Room) join(ctx context.Context, member collab.Member) (*collab.JoinResu
 			if r.options.AnnouncedMaxMessageBytes > 0 {
 				r.sendEncoded(membership, wire.BlokLimits{MaxMessageBytes: r.options.AnnouncedMaxMessageBytes})
 			}
+			// Only the lack of it: a client may write until it is told otherwise.
+			if member.ProtocolSource() == collab.SourceClientV2 && !member.CanWrite() {
+				r.sendEncoded(membership, wire.Access{Write: false})
+			}
 		}
 		// Sent even when empty, so a reconnect overwrites the stale map the
 		// client still holds.
@@ -300,7 +304,8 @@ func (r *Room) join(ctx context.Context, member collab.Member) (*collab.JoinResu
 	return result, err
 }
 
-// recheckAccess is RecheckAccessAsync: expels every member that fails.
+// recheckAccess is RecheckAccessAsync: expels every member that fails, and
+// tells a v2 member whose right to write changed.
 func (r *Room) recheckAccess(ctx context.Context) (int, error) {
 	expelled := 0
 	err := r.run(ctx, func() error {
@@ -308,6 +313,7 @@ func (r *Room) recheckAccess(ctx context.Context) (int, error) {
 			return nil
 		}
 		for _, membership := range r.members.keys() {
+			wrote := membership.member.CanWrite()
 			allowed, err := r.isMemberAllowedLocked(ctx, membership.member)
 			if err != nil {
 				return err
@@ -315,6 +321,10 @@ func (r *Room) recheckAccess(ctx context.Context) (int, error) {
 			if !allowed {
 				r.expelLocked(membership, collab.CloseForbidden)
 				expelled++
+				continue
+			}
+			if writes := membership.member.CanWrite(); writes != wrote && membership.member.ProtocolSource() == collab.SourceClientV2 {
+				r.sendEncoded(membership, wire.Access{Write: writes})
 			}
 		}
 		return nil

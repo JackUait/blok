@@ -83,6 +83,10 @@ pub fn decode(frame: &[u8]) -> Decoded<Message> {
                 rest,
             )
         }
+        MESSAGE_ACCESS => match read_var_uint(frame) {
+            Some((write, rest)) if write <= 1 => (Message::Access { write: write == 1 }, rest),
+            _ => return Err(refuse("the access payload must be 0 or 1")),
+        },
         _ => return Ok(Message::Unknown { message_type }),
     };
     require_end(rest)?;

@@ -1,5 +1,5 @@
 //! SyncWire: y-protocols framing as y-websocket puts it on the wire, one
-//! message per WebSocket frame, plus Blok's own types 100-107. Pinned byte
+//! message per WebSocket frame, plus Blok's own types 100-108. Pinned byte
 //! for byte by sync-frames.json and sync-wire-decode.json, which the C#
 //! SyncWire tests read too. Port of Go `internal/collab/wire`.
 
@@ -31,6 +31,7 @@ pub const MESSAGE_ACKNOWLEDGEMENT: u64 = 103;
 pub const MESSAGE_REJECTION: u64 = 104;
 pub const MESSAGE_ACTIVITY: u64 = 106;
 pub const MESSAGE_IDENTITIES: u64 = 107;
+pub const MESSAGE_ACCESS: u64 = 108;
 
 /// The SyncStep1 sub-type; the inbound budget classifies frames by it.
 pub const SYNC_STEP1_TYPE: u64 = 0;
@@ -96,6 +97,10 @@ pub enum Message {
     /// Maps awareness client ids to verified actor ids.
     Identities {
         identities: Vec<Identity>,
+    },
+    /// Whether this connection may write from now on.
+    Access {
+        write: bool,
     },
     /// A type this codec does not know; the room ignores it.
     Unknown {

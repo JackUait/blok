@@ -3,10 +3,11 @@
 use std::sync::Arc;
 #[cfg(test)]
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
 use blok_auth::Authorization;
-use blok_collab::{BoxFuture, JoinStatus, Member, Rooms};
+use blok_collab::{BoxFuture, JoinStatus, Member, OperationSource, Rooms};
 use blok_http::{Extensions, Handler, Request, ResponseWriter};
 
 use crate::budget::{BudgetOptions, Clock, InboundBudget};
@@ -176,12 +177,13 @@ impl Endpoint {
             }
         };
 
+        let can_write = Arc::new(AtomicBool::new(accepted.can_write));
         let recheck = config
             .authorization
             .as_ref()
-            .map(|hook| recheck(Arc::clone(hook), &accepted, doc, extensions));
+            .map(|hook| recheck(Arc::clone(hook), &accepted, doc, extensions, &can_write));
         let member = Arc::new(SocketMember::new(MemberOptions {
-            can_write: accepted.can_write,
+            can_write,
             accepts_control_frames: !accepted.sub_protocol.is_empty(),
             max_queued_bytes: OUTBOUND_QUEUE_FACTOR * config.max_message_bytes as i64,
             inbound: Some(InboundBudget::new(
@@ -276,27 +278,35 @@ impl Endpoint {
     }
 }
 
-/// Asks the hook for read, and for write only for a writer.
+/// Asks the hook for read, and for write unless the pass forbids it. A v1
+/// client is never told of a change, so it keeps the right it came with, or is
+/// closed.
 fn recheck(
     hook: Arc<dyn Authorization>,
     accepted: &Accepted,
     doc: &str,
     extensions: Arc<Extensions>,
+    now: &Arc<AtomicBool>,
 ) -> Recheck {
     let user = accepted.user.clone();
     let doc = doc.to_owned();
-    let can_write = accepted.can_write;
+    let follows = accepted.source == OperationSource::ClientV2;
+    let asks = accepted.can_write || (follows && accepted.pass_writes);
+    let now = Arc::clone(now);
     Arc::new(move || {
         let (hook, user, doc) = (Arc::clone(&hook), user.clone(), doc.clone());
         let extensions = Arc::clone(&extensions);
+        let now = Arc::clone(&now);
         Box::pin(async move {
             if !hook.can_read_document(&user, &doc, &extensions).await? {
                 return Ok(false);
             }
-            if !can_write {
+            if !asks {
                 return Ok(true);
             }
-            hook.can_write_document(&user, &doc, &extensions).await
+            let write = hook.can_write_document(&user, &doc, &extensions).await?;
+            now.store(write, Ordering::SeqCst);
+            Ok(write || follows)
         }) as BoxFuture<'static, _>
     })
 }

@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::{Duration, SystemTime};
 
-use blok_collab::{CloseReason, JoinResult, JoinStatus, Member};
+use blok_collab::{CloseReason, JoinResult, JoinStatus, Member, OperationSource};
 use blok_collab_journal::OpenOutcome;
 use blok_collab_wire::{AwarenessEntry, Message};
 use blok_collab_workingset::{CURRENT_FORMAT, NO_LINEAGE, Tag};
@@ -577,6 +577,10 @@ impl Room {
                     },
                 );
             }
+            // Only the lack of it: a client may write until it is told otherwise.
+            if member.protocol_source() == OperationSource::ClientV2 && !member.can_write() {
+                self.send_encoded(member.as_ref(), &Message::Access { write: false });
+            }
         }
         // Sent even when empty, so a reconnect overwrites the stale map the
         // client still holds.
@@ -589,7 +593,8 @@ impl Room {
         }))
     }
 
-    /// RecheckAccessAsync: expels every member that fails.
+    /// RecheckAccessAsync: expels every member that fails, and tells a v2
+    /// member whose right to write changed.
     pub(crate) async fn recheck_access(&self, caller: &Token) -> Result<usize, Error> {
         let _held = self.enter(caller).await?;
         let mut st = self.state.lock().await;
@@ -602,12 +607,18 @@ impl Room {
             let Some(member) = st.members.get(&id).map(|e| e.member.clone()) else {
                 continue;
             };
+            let wrote = member.can_write();
             if !self
                 .is_member_allowed_locked(caller, member.as_ref())
                 .await?
             {
                 self.expel_locked(st, id, CloseReason::Forbidden);
                 expelled += 1;
+                continue;
+            }
+            let write = member.can_write();
+            if write != wrote && member.protocol_source() == OperationSource::ClientV2 {
+                self.send_encoded(member.as_ref(), &Message::Access { write });
             }
         }
         Ok(expelled)

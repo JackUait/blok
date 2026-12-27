@@ -94,6 +94,9 @@ const ACTIVITY_HANDSHAKE_INTERVAL_MS = 60_000;
  */
 const ACK_TIMEOUT_MS = 15_000;
 
+/** How long refused words wait for a tool whose save does not end. Sending waits with them. */
+const SAVES_DEADLINE_MS = 2000;
+
 /**
  * A Yjs v1 update carrying nothing: `varUint(0)` for the structs and
  * `varUint(0)` for the delete set. Anything longer holds something the peer's
@@ -246,6 +249,12 @@ interface ProviderState {
    * Outlives the connection on purpose.
    */
   rebuild: boolean;
+  /** Refused rows are being moved out of the outbox. Nothing is sent, and the room is not taken again, before it ends. */
+  settingAside: Promise<void> | null;
+  /** What this connection may do; a new one may write until the server says otherwise. */
+  mayWrite: boolean;
+  /** What `onWriteAccess` was told last. Outlives the connection, so a reconnect does not blink. */
+  toldMayWrite: boolean;
   /** This connection opened with an empty state vector, so its first SyncStep2 is the whole room. */
   wholeRoomOwed: boolean;
   /**
@@ -344,6 +353,9 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     resyncOwed: false,
     residual: 'none',
     rebuild: false,
+    settingAside: null,
+    mayWrite: true,
+    toldMayWrite: true,
     wholeRoomOwed: false,
     lastActivitySentAt: null,
   };
@@ -930,7 +942,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
    * One drain pass, and the late delivery of any wake it swallowed.
    */
   const runDrain = async (): Promise<void> => {
-    if (state.draining) {
+    if (state.draining || state.settingAside !== null) {
       // The running pass read the outbox before this wake, so a row committed
       // since is not in its answer. Replayed when that pass finishes rather
       // than dropped.
@@ -1100,6 +1112,30 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
   };
 
   /**
+   * Waits for the saves that still run: their rows build on the refused one,
+   * and after the quarantine the store has no lineage to stamp them with.
+   */
+  const setAside = async (lineage: string, code: string): Promise<void> => {
+    if (yjs.savesSettled !== undefined) {
+      await new Promise<void>((resolve) => {
+        const deadline = setTimeout(resolve, SAVES_DEADLINE_MS);
+
+        void yjs.savesSettled?.().then(() => {
+          clearTimeout(deadline);
+          resolve();
+        });
+      });
+    }
+    await quarantineTail(lineage, code);
+    state.settingAside = null;
+
+    if (state.redrainRequested) {
+      state.redrainRequested = false;
+      drain();
+    }
+  };
+
+  /**
    * Frame 104. The codes are an OPEN set (protocol section 6): an unrecognised
    * one is FINAL, because treating it as malformed would leave the row in the
    * outbox to be redriven and refused forever. The code is the only thing
@@ -1143,7 +1179,57 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     // the rejected one, so sending them alone would apply a dependent edit the
     // server has no base for.
     state.rebuild = true;
-    void quarantineTail(lineage, frame.code);
+    state.settingAside = setAside(lineage, frame.code);
+  };
+
+  const tellWriteAccess = (allowed: boolean): void => {
+    if (state.toldMayWrite === allowed) {
+      return;
+    }
+    state.toldMayWrite = allowed;
+    options.onWriteAccess?.(allowed);
+  };
+
+  /** Lets the host write again, once the document is the room's own. */
+  const grantWrite = (): void => {
+    if (state.synced && state.mayWrite && !state.rebuild) {
+      tellWriteAccess(true);
+    }
+  };
+
+  const handleAccess = (write: boolean): void => {
+    state.mayWrite = write;
+
+    if (!write) {
+      // The last typed words still go out, so that the server refuses them and
+      // they are kept aside, not left in the buffer.
+      yjs.flushPendingWrites?.();
+      tellWriteAccess(false);
+
+      return;
+    }
+
+    // Refused words are in the document, and nothing written on top of them
+    // can be sent: take the room again first.
+    if (state.rebuild && state.synced) {
+      const { generation, settingAside } = state;
+      const takeRoomAgain = (): void => {
+        if (!isStale(generation) && state.mayWrite) {
+          teardownGeneration(true);
+          cycle.open();
+        }
+      };
+
+      if (settingAside === null) {
+        takeRoomAgain();
+      } else {
+        void settingAside.then(takeRoomAgain);
+      }
+
+      return;
+    }
+
+    grantWrite();
   };
 
   const markSynced = (): void => {
@@ -1164,6 +1250,9 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     state.unauthorizedSinceSync = 0;
     state.handshakeTimeoutsSinceSync = 0;
     report('connected');
+    // After the report: the host lifts read-only here, and an edit needs the
+    // lineage the report records.
+    grantWrite();
 
     // A completed sync is what makes a v2 write legal: an operation sent before
     // it is answered `not-synced`.
@@ -1326,6 +1415,9 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
         // the session over a peer list.
         dropOnThrow(() => options.onVerifiedIdentities?.(frame.identities));
         break;
+      case 'access':
+        handleAccess(frame.write);
+        break;
     }
   };
 
@@ -1368,6 +1460,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     }
 
     state.phase = 'ready';
+    state.mayWrite = true;
 
     hookSeam(origin);
 

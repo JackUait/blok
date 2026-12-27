@@ -39,10 +39,12 @@ type rejected struct {
 type accepted struct {
 	subProtocol string
 	canWrite    bool
-	principal   string
-	actor       string
-	source      collab.OperationSource
-	user        auth.User
+	// passWrites is what the pass allows at most, whatever the hook says.
+	passWrites bool
+	principal  string
+	actor      string
+	source     collab.OperationSource
+	user       auth.User
 	// hasUser is false when no user reached the request at all.
 	hasUser bool
 }
@@ -129,6 +131,7 @@ func (e *Endpoint) admit(r *http.Request, doc string) (handshakeResult, string) 
 	return accepted{
 		subProtocol: subProtocol,
 		canWrite:    canWrite,
+		passWrites:  canWrite,
 		principal:   principal,
 		actor:       deriveActor(ticketUser, user, hasUser),
 		source:      source,

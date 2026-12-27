@@ -1,5 +1,5 @@
 // Package wire is SyncWire: y-protocols framing as y-websocket puts it on the
-// wire, one message per WebSocket frame, plus Blok's own types 100-107.
+// wire, one message per WebSocket frame, plus Blok's own types 100-108.
 // Pinned byte for byte by sync-frames.json and sync-wire-decode.json, which
 // the C# SyncWire tests read too.
 package wire
@@ -17,6 +17,7 @@ const (
 	MessageRejection       uint64 = 104
 	MessageActivity        uint64 = 106
 	MessageIdentities      uint64 = 107
+	MessageAccess          uint64 = 108
 )
 
 // Sync sub-types. SyncStep1 is exported because the inbound budget
@@ -67,6 +68,8 @@ type (
 	Activity  struct{}
 	// Identities maps awareness client ids to verified actor ids.
 	Identities struct{ Identities []Identity }
+	// Access says whether this connection may write from now on.
+	Access struct{ Write bool }
 	// Unknown is a type this codec does not know; the room ignores it.
 	Unknown struct{ MessageType uint64 }
 )
@@ -90,6 +93,7 @@ func (Acknowledgement) isMessage()  {}
 func (Rejection) isMessage()        {}
 func (Activity) isMessage()         {}
 func (Identities) isMessage()       {}
+func (Access) isMessage()           {}
 func (Unknown) isMessage()          {}
 
 // Tag is CollabWorkingSetTag as the control frame carries it.

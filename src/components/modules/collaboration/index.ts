@@ -242,6 +242,12 @@ export class Collaboration extends Module {
   /** A denied ticket, or a no-ticket headless copy without a write grant. */
   private writeDenied = false;
 
+  /**
+   * The room took the right to write away while connected. Never stored: the
+   * next connection says it again.
+   */
+  private accessDenied = false;
+
   /** What the host passed as `config.data`, shown read-only while offline. */
   private lastKnown: OutputBlockData[] = [];
 
@@ -436,7 +442,7 @@ export class Collaboration extends Module {
    */
   public get isEditingBlocked(): boolean {
     return this.settings !== null
-      && (!(this.firstSynced || this.cacheAdopted) || this.writeDenied || this.terminal
+      && (!(this.firstSynced || this.cacheAdopted) || this.writeDenied || this.accessDenied || this.terminal
         || this.durabilityLost || this.retainedUnderV1);
   }
 
@@ -901,6 +907,14 @@ export class Collaboration extends Module {
         this.identities = new Map(identities.map(({ clientId, actorId }) => [clientId, actorId]));
         this.emitStatus();
       },
+      onWriteAccess: (allowed) => {
+        this.accessDenied = !allowed;
+        void this.applyArbitration().then(() => {
+          if (!this.isDestroyed) {
+            this.seedEmptyDocument();
+          }
+        });
+      },
       // The provider issues two store writes of its own — the post-drain
       // residual append and a lineage quarantine — and neither goes through
       // `captured`. Same policy either way: block editing and drop the copy.
@@ -1189,6 +1203,9 @@ export class Collaboration extends Module {
       // The relineage quarantine walks the outbox, so the last thing typed has
       // to be a row before it runs — this is the same flush `destroy` performs.
       flushPendingWrites: () => yjs.flushPendingBlockWrites(),
+      savesSettled: () => new Promise((resolve) => {
+        yjs.onPendingBlockWritesSettled(resolve);
+      }),
     };
   }
 
@@ -1529,7 +1546,7 @@ export class Collaboration extends Module {
 
     // Never before the first sync: a block written into a document that has
     // never carried server lineage has nowhere to go (rule 2).
-    if (settings === null || !(this.firstSynced || this.cacheAdopted) || this.writeDenied || this.terminal) {
+    if (settings === null || !(this.firstSynced || this.cacheAdopted) || this.writeDenied || this.accessDenied || this.terminal) {
       return;
     }
 

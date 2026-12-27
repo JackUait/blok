@@ -643,8 +643,8 @@ public static partial class PageRoutes
         Write(pageId, user, store, events, request.ExpectedVersion, record => record with { Icon = request.Icon }));
 
     // Trash keeps the record, body and journal, so write-backs keep landing.
-    // PageRules makes it read-only; the recheck closes live writers, and
-    // they come back read-only.
+    // PageRules makes it read-only; the recheck makes live writers
+    // read-only.
     group.MapPut("/{pageId}/trash", async (string pageId, TrashRequest request, ClaimsPrincipal user,
         PageStore store, PageEvents events, ICollabRoomManager rooms, CancellationToken ct) =>
     {
@@ -655,7 +655,7 @@ public static partial class PageRoutes
       return result;
     });
 
-    // An ACL change: commit it, then close live sockets that lost access.
+    // An ACL change: commit it, then recheck the live sockets.
     // Call RecheckAccessAsync on EVERY instance that serves the page.
     group.MapPut("/{pageId}/acl", async (string pageId, AclRequest request, ClaimsPrincipal user,
         PageStore store, PageEvents events, ICollabRoomManager rooms, CancellationToken ct) =>

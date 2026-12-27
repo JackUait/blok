@@ -57,6 +57,8 @@ type MemberOptions struct {
 type SocketMember struct {
 	options MemberOptions
 
+	// canWrite follows the rights of a v2 connection while it is open.
+	canWrite atomic.Bool
 	// check is what the last access check answered.
 	check atomic.Pointer[auth.ChangeCheck]
 
@@ -80,10 +82,12 @@ func NewSocketMember(o MemberOptions) *SocketMember {
 	if o.CloseGrace == 0 {
 		o.CloseGrace = defaultCloseGrace
 	}
-	return &SocketMember{options: o, signal: make(chan struct{}, 1)}
+	m := &SocketMember{options: o, signal: make(chan struct{}, 1)}
+	m.canWrite.Store(o.CanWrite)
+	return m
 }
 
-func (m *SocketMember) CanWrite() bool { return m.options.CanWrite }
+func (m *SocketMember) CanWrite() bool { return m.canWrite.Load() }
 func (m *SocketMember) ChangeCheck() auth.ChangeCheck {
 	if check := m.check.Load(); check != nil {
 		return *check

@@ -78,6 +78,12 @@ func Decode(frame []byte) (Message, *DecodeError) {
 			return nil, err
 		}
 		message, frame = Identities{Identities: identities}, rest
+	case MessageAccess:
+		write, rest, ok := ReadVarUint(frame)
+		if !ok || write > 1 {
+			return nil, refuse("the access payload must be 0 or 1")
+		}
+		message, frame = Access{Write: write == 1}, rest
 	default:
 		return Unknown{MessageType: messageType}, nil
 	}

@@ -447,6 +447,12 @@ internal sealed class CollabRoom : IDisposable
               Send(membership, SyncWire.Encode(
                   new BlokLimitsFrame(options.AnnouncedMaxMessageBytes.Value)));
             }
+
+            // Only the lack of it: a client may write until it is told otherwise.
+            if (member.ProtocolSource == CollabOperationSource.ClientV2 && !member.CanWrite)
+            {
+              Send(membership, SyncWire.Encode(new AccessFrame(false)));
+            }
           }
 
           // The joiner's own first look at who else is verified — sent even
@@ -477,10 +483,21 @@ internal sealed class CollabRoom : IDisposable
 
           foreach (var membership in members.ToArray())
           {
+            var wrote = membership.Member.CanWrite;
+
             if (!await IsMemberAllowedLockedAsync(membership.Member, cancellationToken))
             {
               ExpelLocked(membership, CollabCloseReason.Forbidden);
               expelled++;
+
+              continue;
+            }
+
+            var writes = membership.Member.CanWrite;
+
+            if (writes != wrote && membership.Member.ProtocolSource == CollabOperationSource.ClientV2)
+            {
+              Send(membership, SyncWire.Encode(new AccessFrame(writes)));
             }
           }
 

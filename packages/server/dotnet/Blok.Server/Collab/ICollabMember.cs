@@ -71,7 +71,10 @@ internal interface ICollabMember
   /// </summary>
   CollabOperationSource ProtocolSource { get; }
 
-  /// <summary>Checks the member's admitted read and write rights.</summary>
+  /// <summary>
+  /// Checks the member's rights again; false closes it. A protocol 2 member
+  /// that only lost or regained write stays, and <see cref="CanWrite"/> follows.
+  /// </summary>
   ValueTask<bool> RecheckAccessAsync(CancellationToken cancellationToken);
 
   /// <summary>One fully encoded wire frame (see <see cref="SyncWire"/>).</summary>

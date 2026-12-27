@@ -50,7 +50,8 @@ pub trait Member: Send + Sync {
     /// carries no verified identity.
     fn actor_id(&self) -> String;
     fn protocol_source(&self) -> OperationSource;
-    /// Checks the admitted read (and write) rights again.
+    /// Checks the admitted rights again; false closes the member. A v2 member
+    /// that only lost or regained write stays, and can_write follows.
     fn recheck_access(&self) -> BoxFuture<'_, Result<bool, Error>>;
     /// Queues one encoded wire frame.
     fn send(&self, frame: Vec<u8>);

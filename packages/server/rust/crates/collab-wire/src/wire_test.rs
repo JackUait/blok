@@ -144,6 +144,10 @@ fn fields(m: &Message) -> (&'static str, Node) {
             ]),
         ),
         Message::Activity => ("ActivityFrame", object(vec![])),
+        Message::Access { write } => (
+            "AccessFrame",
+            object(vec![("write", new_bool(*write))]),
+        ),
         Message::Identities { identities } => (
             "IdentitiesFrame",
             object(vec![(
@@ -341,7 +345,7 @@ fn every_sync_frame_fixture_round_trips() {
     let v2_frames = items(v2, "frames");
     let negative = items(v2, "negative");
     assert!(
-        frames.len() == 10 && v2_frames.len() == 12 && negative.len() >= 40,
+        frames.len() == 11 && v2_frames.len() == 12 && negative.len() >= 40,
         "fixture shrank: {} {} {}",
         frames.len(),
         v2_frames.len(),

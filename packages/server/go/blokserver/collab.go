@@ -217,7 +217,9 @@ const (
 
 // RecheckAccess is ICollabRoomManager.RecheckAccessAsync: it rechecks every
 // member of a loaded document against the Authorization hook and closes the
-// ones that fail with 4403. It answers how many were closed.
+// ones that fail with 4403. It answers how many were closed. A blok-sync.v2
+// member that may still read is not closed when it loses or regains write: it
+// is told, and stays.
 func (s *Server) RecheckAccess(ctx context.Context, doc string) (int, error) {
 	if s.collab == nil {
 		return 0, ErrCollabDisabled

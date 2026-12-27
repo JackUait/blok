@@ -74,6 +74,9 @@ internal readonly record struct AwarenessIdentity(ulong ClientId, string ActorId
 /// <summary>Server-to-client verified-identity map, so a host can key live presence the way it keys its own records.</summary>
 internal sealed record IdentitiesFrame(IReadOnlyList<AwarenessIdentity> Identities) : SyncWireMessage;
 
+/// <summary>Server-to-client: whether this connection may write from now on.</summary>
+internal sealed record AccessFrame(bool Write) : SyncWireMessage;
+
 /// <summary>A message type this codec does not know; the payload is left unread.</summary>
 internal sealed record UnknownFrame(ulong MessageType) : SyncWireMessage;
 
@@ -93,6 +96,7 @@ internal sealed record UnknownFrame(ulong MessageType) : SyncWireMessage;
 ///   rejection       [104][len]{"lineage":"&lt;32 hex&gt;","operationId":"&lt;32 hex&gt;","code":"&lt;code&gt;"}
 ///   activity        [106]                                Blok-only, client to server, no payload
 ///   identities      [107][len]{"identities":[{"clientId":N,"actorId":"&lt;id&gt;"}]}   Blok-only, server to client
+///   access          [108][0|1]                           Blok-only, server to client
 /// </code>
 /// Pinned byte-for-byte by test/unit/server-conformance/fixtures/sync-frames.json
 /// and, for 102-104, by its <c>v2</c> section (packages/server/protocol/blok-sync-v2.md).
@@ -110,6 +114,7 @@ internal static class SyncWire
   internal const ulong MessageRejection = 104;
   internal const ulong MessageActivity = 106;
   internal const ulong MessageIdentities = 107;
+  internal const ulong MessageAccess = 108;
 
   /// <summary>Internal because the inbound budget classifies frames by it.</summary>
   internal const ulong SyncStep1 = 0;
@@ -209,6 +214,10 @@ internal static class SyncWire
       case IdentitiesFrame identities:
         WriteVarUint(writer, MessageIdentities);
         WriteVarBytes(writer, EncodeIdentities(identities.Identities));
+        break;
+      case AccessFrame access:
+        WriteVarUint(writer, MessageAccess);
+        WriteVarUint(writer, access.Write ? 1UL : 0UL);
         break;
       default:
         throw new ArgumentException(
@@ -341,6 +350,16 @@ internal static class SyncWire
         }
 
         message = new IdentitiesFrame(identities);
+        break;
+      case MessageAccess:
+        if (!TryReadVarUint(ref frame, out var write) || write > 1)
+        {
+          error = "the access payload must be 0 or 1";
+
+          return false;
+        }
+
+        message = new AccessFrame(write == 1);
         break;
       default:
         message = new UnknownFrame(type);

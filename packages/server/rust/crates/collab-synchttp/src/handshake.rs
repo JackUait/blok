@@ -36,6 +36,8 @@ pub(crate) enum HandshakeResult {
 pub(crate) struct Accepted {
     pub sub_protocol: String,
     pub can_write: bool,
+    /// What the pass allows at most, whatever the hook says.
+    pub pass_writes: bool,
     pub principal: String,
     pub actor: String,
     pub source: OperationSource,
@@ -167,6 +169,7 @@ impl Endpoint {
             HandshakeResult::Accepted(Accepted {
                 sub_protocol: sub_protocol.to_owned(),
                 can_write,
+                pass_writes: can_write,
                 principal,
                 actor,
                 source,

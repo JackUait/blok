@@ -78,7 +78,8 @@ internal sealed class SyncSocketMember : ICollabMember
     this.time = time ?? TimeProvider.System;
   }
 
-  public bool CanWrite { get; }
+  /// <summary>Set by the recheck inside the room's lane, which is also where it is read.</summary>
+  public bool CanWrite { get; internal set; }
 
   public bool AcceptsControlFrames { get; }
 

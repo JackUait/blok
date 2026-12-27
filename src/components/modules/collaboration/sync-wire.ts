@@ -35,6 +35,7 @@ const MESSAGE_ACKNOWLEDGEMENT = 103;
 const MESSAGE_REJECTION = 104;
 const MESSAGE_ACTIVITY = 106;
 const MESSAGE_IDENTITIES = 107;
+const MESSAGE_ACCESS = 108;
 
 const SYNC_STEP1 = 0;
 const SYNC_STEP2 = 1;
@@ -154,6 +155,10 @@ export function encode(frame: SyncWireFrame): Uint8Array {
       encoder.writeVarUint(MESSAGE_IDENTITIES);
       encoder.writeVarString(encodeIdentities(frame.identities));
       break;
+    case 'access':
+      encoder.writeVarUint(MESSAGE_ACCESS);
+      encoder.writeVarUint(frame.write ? 1 : 0);
+      break;
   }
 
   return encoder.toUint8Array();
@@ -240,6 +245,15 @@ export function decode(bytes: Uint8Array): SyncWireDecodeResult {
       }
 
       return requireEnd(decoder) ?? { type: 'identities', identities: identities.identities };
+    }
+    case MESSAGE_ACCESS: {
+      const write = readVarUint(decoder);
+
+      if (write !== 0 && write !== 1) {
+        return malformed('the access payload must be 0 or 1');
+      }
+
+      return requireEnd(decoder) ?? { type: 'access', write: write === 1 };
     }
     default:
       // Unknown OUTER type: ignorable, and the payload is left unread — so no

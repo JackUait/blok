@@ -118,7 +118,7 @@ Closes on a served socket:
 | 1008 | `malformed awareness` | the third unreadable awareness frame |
 | 1008 | `raw write on a v2 session` | SyncStep2 or Update on a v2 session |
 | 1009 | `message too big` | a message over 1 MiB, counted across fragments |
-| 4403 | `forbidden` | access revoked; queued frames are dropped, not sent |
+| 4403 | `forbidden` | read access revoked, or write access on a v1 session (a v2 session gets a type-108 frame instead); queued frames are dropped, not sent |
 | 4409 | `document reset` | the doc was reset |
 | 4503 | `commit unavailable, retry` | a journal commit was not confirmed |
 | 1011 | `internal error` | a close reason the server does not know |
@@ -149,6 +149,7 @@ bytes received push the next ping back.
 | 104 | **rejection** | server → client | v2 |
 | 106 | **activity** | client → server | v2 |
 | 107 | **identities** | server → client | v2 |
+| 108 | **access** | server → client | v2 |
 
 Type 105 is reserved and MUST NOT be used: it is the conformance fixture's
 unknown-outer-type sentinel, the vector that proves an unrecognised outer type
@@ -228,8 +229,8 @@ verdict is reached client-side against this frame before the operation is
 sent.
 
 Both v1 Blok payloads keep the decoder rules they shipped with; section 5's
-rules are v2 metadata rules and do not retroactively change them. Types 106 and
-107 in sections 3.4 and 3.5 are outside those rules too: they carry no lineage
+rules are v2 metadata rules and do not retroactively change them. Types 106,
+107 and 108 in sections 3.4 to 3.6 are outside those rules too: they carry no lineage
 and no operation id, so a violation is plain malformed with no rule number.
 
 ### 3.1 Type 102 — Operation
@@ -338,6 +339,40 @@ A server that never sends this frame still passes every other rule in this
 document, and the failure is silent on both sides: every participant a Blok
 client reports carries a null user id forever, and nothing is logged. Emitting
 it is not optional for a server that wants presence joined to stored records.
+
+### 3.6 Type 108 — Access
+
+```text
+varuint(108)  varuint(0 | 1)
+```
+
+Whether this connection may write from now on: 0 it may not, 1 it may. Any other
+value is malformed.
+
+- A connection that never received one may write, as far as the client knows. A
+  server therefore sends `0` to a member that joins without write permission,
+  after the control and limits frames, and sends nothing to a writer.
+- When the host asks the server to check access again and the member's write
+  permission changed, the server MUST send the new value and MUST NOT close the
+  connection. Reading goes on without a break. A member that lost read
+  permission is closed 4403.
+- The value never exceeds the pass: a member with a read-only pass stays a
+  reader whatever the host answers.
+- The frame is an announcement, not the gate. After a `0` the server answers
+  every operation `read-only` (section 6).
+- A client that receives `0` stops local editing and keeps its document. It
+  SHOULD still send what was typed before, so that a refusal keeps those words
+  in quarantine.
+- A client that receives `1` allows editing again. If an operation was refused
+  in between, its document still holds the refused change, so it MUST take the
+  whole room again (section 7) before it allows an edit.
+- The value belongs to the connection. On a reconnect the client keeps the old
+  verdict until the first sync, and then takes what the new connection said.
+
+A v1 session never receives this frame: its raw writes would be dropped without
+an answer. It is closed 4403 when it loses write permission. A client that does
+not know the type ignores it and still gets a `read-only` rejection for each
+operation.
 
 ## 4. Metadata grammar
 

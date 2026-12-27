@@ -320,6 +320,36 @@ public sealed class SyncEndpointTests
   }
 
   [Fact]
+  public async Task AV2WriterWhoLosesWriteReadsOnAndWritesAgain()
+  {
+    var authorization = new RecordingAuthorization();
+    var operations = new FakeCollabOperationStore();
+    await using var app = await SyncApp.StartAsync(
+        services: services => services
+            .AddSingleton<ICollabOperationStore>(operations)
+            .AddSingleton<IBlokAuthorization>(authorization),
+        fakes: new SyncFakes(null, operations));
+    await using var client = await app.ConnectAsync(protocols: [SyncApp.ProtocolV2]);
+    var doc = YDocs.NewClient();
+    var lineage = await HandshakeV2Async(client, doc);
+    var manager = (ICollabRoomManager)app.Fakes.Manager;
+    var operation = new OperationFrame(lineage, OpOne, YDocs.UpdateAppending(doc, "!"));
+
+    authorization.AllowWrite = false;
+    Assert.Equal(0, await manager.RecheckAccessAsync(SyncApp.Doc));
+    Assert.False((await client.ReceiveAsync<AccessFrame>()).Write);
+    await client.SendAsync(operation);
+    Assert.Equal("read-only", (await client.ReceiveAsync<RejectionFrame>()).Code);
+
+    authorization.AllowWrite = true;
+    Assert.Equal(0, await manager.RecheckAccessAsync(SyncApp.Doc));
+    Assert.True((await client.ReceiveAsync<AccessFrame>()).Write);
+    await client.SendAsync(operation);
+    await client.ReceiveAsync<SyncUpdateFrame>();
+    await client.ReceiveAsync<AcknowledgementFrame>();
+  }
+
+  [Fact]
   public async Task RecheckFailsClosedWhenAuthorizationThrows()
   {
     var authorization = new RecordingAuthorization();

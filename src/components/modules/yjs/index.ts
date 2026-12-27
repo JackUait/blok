@@ -980,6 +980,15 @@ export class YjsManager extends Module {
   }
 
   /**
+   * Tells when typing starts to wait for that flush, and when none waits any more.
+   * @param listener - gets whether typing waits
+   * @returns unsubscribe
+   */
+  public onBufferedWritesChange(listener: (waiting: boolean) => void): () => void {
+    return this.writeBuffer.onWaitingChange(listener);
+  }
+
+  /**
    * Get block Y.Map by id.
    * @param id - Block id
    * @returns Y.Map or undefined if not found

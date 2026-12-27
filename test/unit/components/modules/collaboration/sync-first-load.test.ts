@@ -3677,10 +3677,7 @@ describe('collaboration — sync-first load', () => {
     }, 20_000);
 
     it('memory mode arms the beforeunload guard while pending; offline mode does not', async () => {
-      const added = vi.spyOn(window, 'addEventListener');
-      const removed = vi.spyOn(window, 'removeEventListener');
-      const guards = (): number => added.mock.calls.filter(([type]) => type === 'beforeunload').length;
-      const dropped = (): number => removed.mock.calls.filter(([type]) => type === 'beforeunload').length;
+      const asks = (): boolean => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
 
       const memory = await boot();
       const memorySocket = firstSync(memory, [{ id: 'b1', type: 'paragraph', data: { text: 'synced' } }], V2);
@@ -3689,21 +3686,19 @@ describe('collaboration — sync-first load', () => {
 
       memory.core.moduleInstances.YjsManager.updateBlockData('b1', 'text', 'typed in memory mode');
       await waitFor(() => operationOn(memorySocket) !== undefined, 'the operation on the wire', 3000);
-      await waitFor(() => guards() > 0, 'the unload guard', 3000).catch(() => undefined);
+      await waitFor(asks, 'the unload guard', 3000).catch(() => undefined);
 
       expect(
-        guards(),
+        asks(),
         'a memory-mode session let a reload throw away an edit nobody has taken'
-      ).toBeGreaterThan(0);
+      ).toBe(true);
 
       destroyCore(booted.splice(booted.indexOf(memory.core), 1)[0]);
 
       expect(
-        dropped(),
+        asks(),
         'a destroyed editor left its confirm-on-leave dialog armed for the rest of the page'
-      ).toBeGreaterThan(0);
-
-      added.mockClear();
+      ).toBe(false);
 
       vi.stubGlobal('indexedDB', new IDBFactory());
 
@@ -3717,9 +3712,9 @@ describe('collaboration — sync-first load', () => {
       await new Promise((resolve) => setTimeout(resolve, 300));
 
       expect(
-        guards(),
+        asks(),
         'an offline session, whose rows survive the reload, still asked the user to confirm leaving'
-      ).toBe(0);
+      ).toBe(false);
     }, 40_000);
   });
 

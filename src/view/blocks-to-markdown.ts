@@ -21,9 +21,10 @@ import {
   markdownDestination,
   markdownTextEscaper,
   serializeBlocksToMarkdown,
-  withMarkdownTitle
+  withMarkdownTitle,
+  writeMarkdownPart
 } from '../markdown/blocks-to-markdown-core';
-import type { FootnoteSink, InlineBackend, MarkdownDegradation, SerializableBlock, TextEscaper } from '../markdown/blocks-to-markdown-core';
+import type { FootnoteSink, InlineBackend, MarkdownDegradation, MarkdownPart, SerializableBlock, TextEscaper } from '../markdown/blocks-to-markdown-core';
 import { walkBlocks } from './block-walk';
 import { buildDocumentModel, contentIdsOf, keepsShape, normalizeViewBlock, parentIdOf } from './document-model';
 import type { ViewBlock } from './document-model';
@@ -449,3 +450,7 @@ export const blocksToMarkdownWithReport = (
     ? { ...report, markdown: withMarkdownTitle(report.markdown, data?.title, data?.icon) }
     : report;
 };
+
+/** The Markdown of some whole trees of a saved document, for {@link joinMarkdownParts}. */
+export const treesToMarkdownPart = (blocks: OutputData['blocks']): MarkdownPart =>
+  writeMarkdownPart(flattenDocument({ blocks }), htmlInlineBackend({}));

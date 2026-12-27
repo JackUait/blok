@@ -1,4 +1,4 @@
-import { onlyReads } from '../shared/agent/read-only-export';
+import { onlyReads } from '../shared/agent/markdown-parts';
 import type { AgentContract, BlokCustomToolsFile, BlokToolManifest, HostService, ManifestOverrides } from '../../types';
 import type { AgentWarning } from '../../types/agent';
 import type { SanitizerConfig, ToolSanitizerConfig } from '../../types/configs/sanitizer-config';
@@ -19,7 +19,10 @@ import { BUILT_IN_TOOL_RUNTIMES } from '../shared/tool-actions';
 import type { ToolRuntimeRegistry } from '../shared/tool-actions/runtime';
 import { buildAgentContract, buildToolManifest } from '../shared/tool-manifest';
 import { createRuleMerger, isPlaintextRule, walkPlain, walkSanitize, type StringCleaner } from '../shared/sanitize-walk';
-import { blocksToMarkdownWithReport } from './blocks-to-markdown';
+import { blocksToMarkdownWithReport, treesToMarkdownPart } from './blocks-to-markdown';
+import { joinMarkdownParts } from '../markdown/blocks-to-markdown-core';
+import type { MarkdownDegradation, MarkdownPart } from '../markdown/blocks-to-markdown-core';
+import type { MarkdownInParts } from '../shared/agent/markdown-parts';
 import { htmlToSegmentsNode } from './rich-text-node';
 import { needsSanitizing, sanitizeHtmlFragment, stripUnsafeUrlsFragment } from './sanitize';
 
@@ -137,6 +140,14 @@ const cleanRows = (list: readonly unknown[], check: unknown, clean: (row: unknow
   return cleanedList;
 };
 
+const markdownAnswer = ({ markdown, warnings }: { markdown: string; warnings: MarkdownDegradation[] }): { markdown: string; warnings: AgentWarning[] } => ({
+  markdown,
+  warnings: warnings.map((item): AgentWarning => ({
+    code: 'MARKDOWN_DEGRADED',
+    message: `${item.construct} ${item.action}: ${item.detail}`,
+  })),
+});
+
 export const createHeadlessPorts = (input: {
   sanitizeFor(type: string): ToolSanitizerConfig | undefined;
   richTextFieldsFor(type: string): string[];
@@ -157,6 +168,15 @@ export const createHeadlessPorts = (input: {
     keys.set(name, key);
 
     return key;
+  };
+
+  const markdownInParts: MarkdownInParts<MarkdownPart> = {
+    write: blocks => treesToMarkdownPart(outputBlocksToHtml(blocks, input.richTextFieldsFor)),
+    join: (parts) => {
+      const joined = joinMarkdownParts(parts);
+
+      return joined === undefined ? undefined : markdownAnswer(joined);
+    },
   };
 
   return {
@@ -209,18 +229,10 @@ export const createHeadlessPorts = (input: {
         })),
       };
     },
-    blocksToMarkdown: onlyReads((doc) => {
-      const blocks = outputBlocksToHtml(doc.blocks, input.richTextFieldsFor);
-      const { markdown, warnings } = blocksToMarkdownWithReport({ ...doc, blocks });
-
-      return {
-        markdown,
-        warnings: warnings.map((item): AgentWarning => ({
-          code: 'MARKDOWN_DEGRADED',
-          message: `${item.construct} ${item.action}: ${item.detail}`,
-        })),
-      };
-    }),
+    blocksToMarkdown: onlyReads(
+      doc => markdownAnswer(blocksToMarkdownWithReport({ ...doc, blocks: outputBlocksToHtml(doc.blocks, input.richTextFieldsFor) })),
+      markdownInParts
+    ),
     newId: input.newId ?? (() => mintId()),
     ...(input.openPageDocument !== undefined && { openPageDocument: input.openPageDocument }),
     ...(input.createPageDocument !== undefined && { createPageDocument: input.createPageDocument }),

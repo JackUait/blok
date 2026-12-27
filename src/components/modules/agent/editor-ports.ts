@@ -1,4 +1,4 @@
-import { onlyReads } from '../../../shared/agent/read-only-export';
+import { onlyReads } from '../../../shared/agent/markdown-parts';
 import type { AgentWarning } from '../../../../types/agent';
 import { blocksToMarkdownWithReport } from '../../../markdown/blocks-to-markdown';
 import type { MarkdownDegradation } from '../../../markdown/blocks-to-markdown';

@@ -1,3 +1,5 @@
+import type { MarkdownInParts, MarkdownPart } from './markdown-parts';
+
 /** One block's place in reading order. */
 export interface Place { id: string; depth: number }
 
@@ -7,6 +9,8 @@ interface Kept {
   canonical?: string;
   depth?: number;
   types?: readonly string[];
+  /** The Markdown of the trees that start here, and the runs they go on into. */
+  trees?: { made: MarkdownPart; by: MarkdownInParts; through: readonly Run[] };
 }
 
 /** A run of places. Only `kept` is filled in later: a write makes another run. */
@@ -84,6 +88,38 @@ export class BlockOrder {
       const made = make(ids, kept, writes * 2 >= ids.length);
 
       Object.assign(kept, { [name]: made });
+
+      return made;
+    });
+  }
+
+  /**
+   * `make` for each group of runs that holds whole trees, in order, asked again only when a run of the group was
+   * written, or for another writer: `by` knows the tools, and an engine can serve one document with two sets of them.
+   */
+  public eachTrees(by: MarkdownInParts, make: (ids: readonly string[]) => MarkdownPart): MarkdownPart[] {
+    const groups: Run[][] = [];
+
+    for (const run of this.runs) {
+      if (run.ids.length === 0) {
+        continue;
+      }
+      if (groups.length === 0 || run.places[0].depth === 0) {
+        groups.push([]);
+      }
+      groups[groups.length - 1].push(run);
+    }
+
+    return groups.map((runs) => {
+      const [{ kept }] = runs;
+      const { trees } = kept;
+
+      if (trees !== undefined && trees.by === by && trees.through.length === runs.length - 1 && trees.through.every((run, index) => run === runs[index + 1])) {
+        return trees.made;
+      }
+      const made = make(runs.flatMap(run => run.ids));
+
+      kept.trees = { made, by, through: runs.slice(1) };
 
       return made;
     });

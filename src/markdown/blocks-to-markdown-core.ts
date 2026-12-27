@@ -24,6 +24,7 @@ import { claimedCellTexts, leadingCellText, repairedTableRows } from '../shared/
 import { isPagePointer } from '../shared/page-pointer';
 import { hasUnsafeUrlProtocol } from '../shared/url-policy';
 import { matchEmbedService } from '../shared/embed-registry';
+import type { MarkdownPart as WrittenTrees } from '../shared/agent/markdown-parts';
 import { withoutAnnotations } from '../shared/annotation-blocks';
 
 export interface SerializableBlock {
@@ -558,7 +559,21 @@ interface SerializationContext {
   inlineSeen: Set<string>;
   /** Hint footnote bodies, in the order the fields were read. */
   footnotes: string[];
+  /** Whether a table cell or a relation named a block that is not here. */
+  looksOutside: boolean;
 }
+
+/** A block another one names by its id. Not its child, so it may be anywhere in the document. */
+const blockNamed = (id: string, context: SerializationContext): SerializableBlock | undefined => {
+  const block = context.byId.get(id);
+
+  context.looksOutside ||= block === undefined;
+
+  return block;
+};
+
+/** Consecutive list items are one list; a blank line ends any other block. */
+const between = (before: string, after: string): string => (before === 'list' && after === 'list' ? '\n' : '\n\n');
 
 /**
  * Record a degradation.
@@ -947,7 +962,7 @@ const tableToMarkdown = (block: SerializableBlock, context: SerializationContext
 
       const ids = Array.isArray(cell.blocks) ? cell.blocks.filter((id: unknown): id is string => typeof id === 'string') : [];
       const blockLines = ids.flatMap((id) => {
-        const cellBlock = context.byId.get(id);
+        const cellBlock = blockNamed(id, context);
 
         if (cellBlock === undefined) {
           unresolved.push(id);
@@ -1008,7 +1023,11 @@ const tableToMarkdown = (block: SerializableBlock, context: SerializationContext
  * @param blocks - blocks to serialize, in document order
  * @param context - the serialization context
  */
-const sequenceToMarkdown = (blocks: SerializableBlock[], context: SerializationContext): string => {
+const sequenceToMarkdown = (blocks: SerializableBlock[], context: SerializationContext): string =>
+  sequenceOf(blocks, context).text;
+
+/** The Markdown of a run of blocks, with the tools that wrote its first and its last line. */
+const sequenceOf = (blocks: SerializableBlock[], context: SerializationContext): { text: string; first: string; last: string } => {
   /**
    * Collected then joined once. Concatenating onto an accumulator instead
    * re-allocates the whole document per block, which is quadratic: a long
@@ -1016,7 +1035,7 @@ const sequenceToMarkdown = (blocks: SerializableBlock[], context: SerializationC
    * per-conversion memory limit outright.
    */
   const parts: string[] = [];
-  const last = { tool: '' };
+  const ends = { first: '', last: '' };
 
   for (const block of blocks) {
     const markdown = blockToMarkdown(block, context);
@@ -1025,13 +1044,15 @@ const sequenceToMarkdown = (blocks: SerializableBlock[], context: SerializationC
       continue;
     }
     if (parts.length > 0) {
-      parts.push(block.tool === 'list' && last.tool === 'list' ? '\n' : '\n\n');
+      parts.push(between(ends.last, block.tool));
+    } else {
+      ends.first = block.tool;
     }
     parts.push(markdown);
-    last.tool = block.tool;
+    ends.last = block.tool;
   }
 
-  return parts.join('');
+  return { text: parts.join(''), ...ends };
 };
 
 /**
@@ -1202,7 +1223,7 @@ const databaseCellMarkdown = (property: Record<string, unknown>, value: unknown,
       return plain(ids.join(', '));
     case 'relation':
       return plain(ids.map((id) => {
-        const row = context.byId.get(id);
+        const row = blockNamed(id, context);
         const database = typeof row?.parentId === 'string' ? context.byId.get(row.parentId) : undefined;
         const title = row === undefined ? '' : databaseRowTitle(row, database === undefined ? undefined : titlePropertyIdOf(database.data));
 
@@ -1789,7 +1810,8 @@ const buildContext = (
     warnings,
     active: new Set<string>(),
     inlineSeen: new Set<string>(),
-    footnotes: [] };
+    footnotes: [],
+    looksOutside: false };
 };
 
 /**
@@ -1847,7 +1869,11 @@ const collectOwnedIds = (blocks: SerializableBlock[], context: SerializationCont
     .flatMap((block) => readTableGrid(block.data).flat())
     .flatMap((cell): unknown[] => (Array.isArray(cell.blocks) ? cell.blocks : []))
     .filter((id): id is string => typeof id === 'string')
-    .forEach(claimId);
+    .forEach((id) => {
+      // Asked here too: a cell that is never written still claims its block.
+      blockNamed(id, context);
+      claimId(id);
+    });
 
   // for...of also visits ids claimed during the walk. Not shift(): it copies
   // the queue, so a long child list took quadratic time.
@@ -1856,6 +1882,87 @@ const collectOwnedIds = (blocks: SerializableBlock[], context: SerializationCont
   }
 
   return owned;
+};
+
+/** The Markdown of some whole trees of a document, not yet joined with the others. `text` holds a marker for each footnote. */
+export interface MarkdownPart extends WrittenTrees {
+  first: string;
+  last: string;
+  footnotes: string[];
+  warnings: MarkdownDegradation[];
+  /** The inline kinds named in `warnings`, each once. */
+  inlineSeen: ReadonlySet<string>;
+  /** A cell or a relation names a block of another part, or of none. */
+  looksOutside: boolean;
+}
+
+/**
+ * Write some whole trees of a document. {@link joinMarkdownParts} makes the document of them.
+ * @param input - the trees' blocks, in document order; comment threads are left out
+ * @param inline - reads the blocks' inline HTML
+ */
+export const writeMarkdownPart = (
+  input: SerializableBlock[],
+  inline: InlineBackend,
+  pageInfo?: (pageId: string) => PageInfo | null | undefined,
+  pageHref?: (pageId: string) => string
+): MarkdownPart => {
+  const warnings: MarkdownDegradation[] = [];
+  const blocks = withoutAnnotations(input);
+  const context = buildContext(blocks, inline, warnings, pageInfo, pageHref);
+  const ownedIds = collectOwnedIds(blocks, context);
+  const topLevel = blocks.filter((block) => block.id === undefined || !ownedIds.has(block.id));
+  const written = sequenceOf(topLevel, context);
+
+  return { ...written, footnotes: context.footnotes, warnings, inlineSeen: context.inlineSeen, looksOutside: context.looksOutside };
+};
+
+/** The text of a part, with its footnotes counted on from the parts before. */
+const countedFrom = ({ text, footnotes }: MarkdownPart, before: number): string => (before === 0 || footnotes.length === 0
+  ? text
+  : text.replace(FOOTNOTE_MARKER, (_marker: string, index: string) => `${FOOTNOTE_OPEN}${Number(index) + before}${FOOTNOTE_CLOSE}`));
+
+/** A person's own text can hold the marker's characters. Which footnote it then stands for depends on the whole document. */
+const holdsStrayMarker = ({ text, footnotes }: MarkdownPart): boolean =>
+  text.includes(FOOTNOTE_OPEN) && (text.match(FOOTNOTE_MARKER) ?? []).length !== footnotes.length;
+
+/**
+ * What {@link serializeBlocksToMarkdown} gives for the blocks of all parts. Undefined when a part
+ * needs a block of another one.
+ * @param parts - the whole document's trees, in order
+ */
+export const joinMarkdownParts = (parts: readonly MarkdownPart[]): { markdown: string; warnings: MarkdownDegradation[] } | undefined => {
+  if (parts.length > 1 && parts.some((part) => part.looksOutside || holdsStrayMarker(part))) {
+    return undefined;
+  }
+  const texts: string[] = [];
+  const footnotes: string[] = [];
+  const warnings: MarkdownDegradation[] = [];
+  const inlineSeen = new Set<string>();
+  const ends = { last: '' };
+
+  for (const part of parts) {
+    if (part.text !== '') {
+      texts.push(...(texts.length > 0 ? [between(ends.last, part.first)] : []), countedFrom(part, footnotes.length));
+      ends.last = part.last;
+    }
+    part.footnotes.forEach((body) => footnotes.push(body));
+    // A kind is named once per document, and a block may have the name of a kind.
+    const own = new Set(part.inlineSeen);
+
+    for (const item of part.warnings) {
+      const isKind = item.detail === INLINE_LOSS_DETAILS[item.construct] && own.delete(item.construct);
+
+      if (!isKind || !inlineSeen.has(item.construct)) {
+        warnings.push(item);
+      }
+      if (isKind) {
+        inlineSeen.add(item.construct);
+      }
+    }
+  }
+
+  return { markdown: resolveFootnotes(texts.join(''), footnotes), warnings };
 };
 
 /**
@@ -1871,12 +1978,7 @@ export const serializeBlocksToMarkdown = (
   pageInfo?: (pageId: string) => PageInfo | null | undefined,
   pageHref?: (pageId: string) => string
 ): { markdown: string; warnings: MarkdownDegradation[] } => {
-  const warnings: MarkdownDegradation[] = [];
-  const blocks = withoutAnnotations(input);
-  const context = buildContext(blocks, inline, warnings, pageInfo, pageHref);
-  const ownedIds = collectOwnedIds(blocks, context);
-  const topLevel = blocks.filter((block) => block.id === undefined || !ownedIds.has(block.id));
+  const { text, footnotes, warnings } = writeMarkdownPart(input, inline, pageInfo, pageHref);
 
-  return { markdown: resolveFootnotes(sequenceToMarkdown(topLevel, context), context.footnotes),
-    warnings };
+  return { markdown: resolveFootnotes(text, footnotes), warnings };
 };

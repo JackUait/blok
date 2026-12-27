@@ -9,6 +9,7 @@ import { canonicalJson, hashText, hostNesting, hostSorted } from './revision';
 import type { OutputBlockData, OutputData } from '../../../types/data-formats/output-data';
 import type { PageCover, PageIcon } from '../../../types/tools/page';
 import type { Place } from './block-order';
+import type { MarkdownInParts, MarkdownPart } from './markdown-parts';
 
 export interface SnapBlock {
   id: string;
@@ -356,9 +357,14 @@ export class DocSnapshot {
     return { ...this.fields(), blocks: this.placed().map(block => outputOf(block, copyRecord)) };
   }
 
-  /** `toOutput()` that shares its values with the document: only for a reader that writes to none of them (see read-only-export). */
+  /** `toOutput()` that shares its values with the document: only for a reader that writes to none of them (see markdown-parts). */
   public sharedOutput(): OutputData {
     return { ...this.fields(), blocks: outputsOf(this.placed()) };
+  }
+
+  /** What `by` writes for some whole trees at a time, as `sharedOutput` gives them. Trees nobody wrote to are not written again. */
+  public treeParts(by: MarkdownInParts): MarkdownPart[] {
+    return this.ordered().eachTrees(by, ids => by.write(outputsOf(ids.map(id => this.placedBlock(id)))));
   }
 
   /** `JSON.stringify(this.toOutput())`. A block nobody wrote to since the last time is not written again. */

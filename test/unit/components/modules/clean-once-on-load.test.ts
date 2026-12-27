@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { Blok } from '../../../../src/blok';
 import { clean, createTextCleaner, sanitizeBlocks, stripUnsafeUrlsDeep } from '../../../../src/components/utils/sanitizer';
 import { LastRunMemo } from '../../../../src/components/utils/last-run-memo';
+import { ParsedMarkup } from '../../../../src/components/utils/parsed-markup';
 import { INLINE_TEXT_SANITIZE } from '../../../../src/shared/inline-text-sanitize';
+import { Paragraph } from '../../../../src/tools';
 
 const LINKED = 'Line <strong>bold</strong> <a href="https://example.com/">link</a> &amp; <i>more</i>';
 
@@ -68,5 +71,35 @@ describe('cleaning a text once', () => {
 
   it('gives a host that cleans nothing its value back', () => {
     expect(Reflect.apply(clean, undefined, [undefined, {}])).toBeUndefined();
+  });
+
+  it('opening a page cleans a text that Blok saved once, though it saves each block again', async () => {
+    const steps = vi.spyOn(ParsedMarkup.prototype, 'settle');
+    const settledToOpen = async (count: number): Promise<number> => {
+      const holder = document.createElement('div');
+
+      document.body.append(holder);
+      steps.mockClear();
+      const editor = new Blok({
+        holder,
+        tools: { paragraph: Paragraph },
+        data: { blocks: Array.from({ length: count }, (_, at) => ({ id: `p${at}`, type: 'paragraph', data: { text: `${LINKED} ${at}` } })) },
+      });
+
+      await editor.isReady;
+      await new Promise((resolve) => {
+        setTimeout(resolve, 50);
+      });
+      const settled = steps.mock.calls.length;
+
+      editor.destroy();
+
+      return settled;
+    };
+    const few = await settledToOpen(2);
+    const many = await settledToOpen(12);
+
+    // One clean and one round of forced attributes.
+    expect((many - few) / 10).toBe(2);
   });
 });

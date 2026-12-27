@@ -3,6 +3,7 @@ import { Module } from '../__module';
 import type { Block } from '../block';
 import type { BlockToolAdapter } from '../tools/block';
 import { generateBlockId, log, logLabeled } from '../utils';
+import { LastRunMemo } from '../utils/last-run-memo';
 import { createTextCleaner, sanitizeBlocks, stripUnsafeUrlsDeep, type TextCleaner } from '../utils/sanitizer';
 import {
   analyzeDataFormat,
@@ -340,7 +341,7 @@ export class Renderer extends Module {
      * Track seen IDs to detect and resolve duplicates
      */
     const seenIds = new Set<string>();
-    const cleaner = createTextCleaner();
+    const cleaner = createTextCleaner(new LastRunMemo());
 
     /**
      * Create Blocks instances
@@ -465,8 +466,8 @@ export class Renderer extends Module {
     // the keys: its blocks belong to their authors, and a receiver's default
     // races the author's own choice of that key.
     BlockManager.normalizeRenderedBlocks(rendersSharedDocument
-      ? { recordOnly: true }
-      : { onlyMissingKeys: options.skipYjsSync === true });
+      ? { recordOnly: true, cleaner }
+      : { onlyMissingKeys: options.skipYjsSync === true, cleaner });
 
     return blocks.length;
   }

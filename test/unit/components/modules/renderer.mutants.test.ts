@@ -677,7 +677,7 @@ describe('Renderer mutation coverage', () => {
 
       await renderer.render(callerBlocks(), { skipYjsSync: true });
 
-      expect(normalizeRenderedBlocks).toHaveBeenCalledWith({ recordOnly: true });
+      expect(normalizeRenderedBlocks).toHaveBeenCalledWith({ recordOnly: true, cleaner: expect.any(Function) });
     });
 
     it('adds missing keys on a view rebuild when collaboration is off', async () => {
@@ -689,7 +689,7 @@ describe('Renderer mutation coverage', () => {
 
       await renderer.render(callerBlocks(), { skipYjsSync: true });
 
-      expect(normalizeRenderedBlocks).toHaveBeenCalledWith({ onlyMissingKeys: true });
+      expect(normalizeRenderedBlocks).toHaveBeenCalledWith({ onlyMissingKeys: true, cleaner: expect.any(Function) });
     });
 
     it('keeps the caller blocks when collaboration is off', async () => {

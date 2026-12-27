@@ -3118,15 +3118,14 @@ export class BlockManager extends Module {
    * @param options - see `normalizeBlockData`
    * @param options.onlyMissingKeys - see `normalizeBlockData`
    * @param options.recordOnly - see `normalizeBlockData`
+   * @param options.cleaner - the cleaner of that render: a text it met is not cleaned again
    */
-  public normalizeRenderedBlocks(options?: { onlyMissingKeys?: boolean; recordOnly?: boolean }): void {
+  public normalizeRenderedBlocks(options?: { onlyMissingKeys?: boolean; recordOnly?: boolean; cleaner?: StringCleaner }): void {
     if (this.Blok.ReadOnly.isEnabled) {
       return;
     }
 
-    const cleaner = createTextCleaner();
-
-    this.blocks.forEach((block) => this.normalizeBlockData(block, { ...options, cleaner }));
+    this.blocks.forEach((block) => this.normalizeBlockData(block, options));
   }
 
   /**

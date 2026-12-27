@@ -17,7 +17,7 @@ import { segmentsToHtml } from '../shared/rich-text/segments-to-html';
 import { BUILT_IN_TOOL_RUNTIMES } from '../shared/tool-actions';
 import type { ToolRuntimeRegistry } from '../shared/tool-actions/runtime';
 import { buildAgentContract, buildToolManifest } from '../shared/tool-manifest';
-import { createRuleMerger, isPlaintextRule, walkSanitize, type StringCleaner } from '../shared/sanitize-walk';
+import { createRuleMerger, isPlaintextRule, walkPlain, walkSanitize, type StringCleaner } from '../shared/sanitize-walk';
 import { blocksToMarkdownWithReport } from './blocks-to-markdown';
 import { htmlToSegmentsNode } from './rich-text-node';
 import { needsSanitizing, sanitizeHtmlFragment, stripUnsafeUrlsFragment } from './sanitize';
@@ -48,6 +48,9 @@ const createHeadlessCleaner = (): StringCleaner => {
     return effective === null ? stripUnsafeUrlsFragment(value) : sanitizeHtmlFragment(value, effective);
   };
 };
+
+// needsSanitizing, for the JSON text of many strings: it writes a carriage return and a null character as escapes.
+const NEEDS_CLEANING = /[<>&\u00A0]|\\r|\\u0000/;
 
 // One object: the cleaner remembers rules by identity.
 const NO_RULES: ToolSanitizerConfig = {};
@@ -158,7 +161,13 @@ export const createHeadlessPorts = (input: {
         [key, rich.includes(key) && isRichText(value) ? segmentsToHtml(value) : value]));
       const rules = input.sanitizeFor(type) ?? NO_RULES;
       const noRules = Object.keys(rules).length === 0 && Object.keys(global).length === 0;
-      const cleanAll = (value: Record<string, unknown>): unknown => noRules ? urlsOnly(value) : walkSanitize(value, rules, global, cleanHeadless);
+      const cleanAll = (value: Record<string, unknown>): unknown => {
+        if (noRules) {
+          return urlsOnly(value);
+        }
+
+        return NEEDS_CLEANING.test(JSON.stringify(value)) ? walkSanitize(value, rules, global, cleanHeadless) : walkPlain(value);
+      };
       const rows = held ? Object.entries(html).filter((entry): entry is [string, unknown[]] => entry[0] !== '__proto__' && isArray(entry[1]) && entry[1].some(isArray)) : [];
       const others = rows.length === 0 ? html : { ...html, ...Object.fromEntries(rows.map(([key]) => [key, null])) };
       const cleaned = cleanAll(others);

@@ -530,7 +530,12 @@ const fitsOf = (schema: Schema): Fits => {
   const ofObject = fitsObject.bind(null, schema);
   const made: { array?: ReturnType<typeof fitsArray>; object?: ReturnType<typeof fitsObject> } = {};
   const branches = fitsBranches(schema);
+  const anyNumber = [schema.minimum, schema.maximum, schema.exclusiveMinimum].every(rule => typeof rule !== 'number');
+  const anyString = [schema.minLength, schema.maxLength].every(rule => typeof rule !== 'number') && typeof schema.pattern !== 'string';
   const scalar = (value: number | string): boolean => {
+    if (typeof value === 'number' ? anyNumber : anyString) {
+      return true;
+    }
     const problems: SchemaProblem[] = [];
 
     if (typeof value === 'number') {

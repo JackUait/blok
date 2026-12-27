@@ -2315,8 +2315,10 @@ const changePropertyType: ToolActionImpl<{ propertyId: string; type: PropertyTyp
       : plan.property;
 
     ctx.update(block.id, { schema: state.schema.map((candidate, i) => (i === index ? next : candidate)) });
+    const rowsById = new Map(rows.map(row => [row.id, row]));
+
     for (const write of plan.writes) {
-      const row = rows.find(candidate => candidate.id === write.rowId);
+      const row = rowsById.get(write.rowId);
 
       if (row === undefined) {
         continue;

@@ -41,7 +41,9 @@ export const copyRecord = (value: Record<string, unknown>, copyItem: (item: unkn
   const copy: Record<string, unknown> = {};
 
   for (const key of Object.keys(value)) {
-    const item = copyItem(value[key]);
+    const given = value[key];
+    // Most values are text or numbers: no call for those.
+    const item = typeof given === 'object' && given !== null ? copyItem(given) : given;
 
     // Assigning this one would set the prototype.
     if (key === '__proto__') {

@@ -385,6 +385,8 @@ test.describe('popover', () => {
   });
 
   test.beforeEach(async ({ page }) => {
+    // The page is shared, so a phone's size would stay for the tests after it.
+    await page.setViewportSize({ width: 1280, height: 720 });
     await gotoTestPage(page);
     await page.waitForFunction(() => typeof window.Blok === 'function');
   });

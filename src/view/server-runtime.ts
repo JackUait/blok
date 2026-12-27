@@ -29,7 +29,7 @@ import { createHeadlessAgentSetup, createHeadlessPorts, loadStoredDocument } fro
 import { mediaOriginsPort } from './media-port';
 import { blocksToHtml } from './blocks-to-html';
 import { htmlToBlocksWithReport } from './html-to-blocks';
-import { countLoadedSteps, historyOf, isSameState, keepDocument, keptDocument, nameSteps, sizeWithSteps, withOtherStep } from './kept-documents';
+import { historyOf, isSameState, keepDocument, keepLoaded, keptDocument, nameSteps, withOtherStep } from './kept-documents';
 import type { DocumentState } from './kept-documents';
 import { mcpContractFor } from './mcp-contracts';
 import { contractFlagsOf, hostError, MCP_OPERATIONS } from './mcp-runtime';
@@ -860,7 +860,7 @@ const DOCUMENT_NOT_KEPT = JSON.stringify({ documentNotKept: true });
  * names each state it is in (`documentKey`): the engine keeps that state, and the next call sends
  * only the name. Undefined: this engine does not hold it.
  */
-const documentStateOf = (input: Record<string, unknown>, size: number, wrong: string): DocumentState | undefined => {
+const documentStateOf = (input: Record<string, unknown>, callSize: number, wrong: string): DocumentState | undefined => {
   const { documentKey: key, documentFrom: from, document } = input;
 
   if (typeof key === 'string' && document === undefined) {
@@ -880,15 +880,9 @@ const documentStateOf = (input: Record<string, unknown>, size: number, wrong: st
     future: (history?.future ?? []).map(step),
     lost: history?.lost === true,
     hostHasText: false,
-    size,
   };
 
-  countLoadedSteps([...state.past, ...state.future], size);
-  if (typeof key === 'string') {
-    keepDocument(key, state);
-  }
-
-  return state;
+  return typeof key === 'string' ? keepLoaded(key, state, callSize) : state;
 };
 
 const isIds = (value: unknown): value is string[] => isArray(value) && value.every(id => typeof id === 'string');
@@ -978,7 +972,6 @@ const leftOver = (
   }
   const after: DocumentState = {
     document, past, future, lost: lost === true, hostHasText: true, madeFrom: key,
-    size: sizeWithSteps({ document, past, future }),
   };
 
   // A room holds the steps itself, and compares the document with its own.
@@ -986,7 +979,7 @@ const leftOver = (
     if (document === state.document) {
       return UNCHANGED;
     }
-    keepDocument(nextKey, { ...after, past: [], future: [], lost: false, hostHasText: false, size: document.outputText().length });
+    keepDocument(nextKey, { ...after, past: [], future: [], lost: false, hostHasText: false });
 
     return whole();
   }

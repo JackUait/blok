@@ -13,28 +13,35 @@ export interface DocumentState {
   hostHasText: boolean;
   /** The state this one was made from. Once this one is asked for, the host is done with that one. */
   madeFrom?: string;
+}
+
+/** A state as the engine keeps it. */
+interface KeptDocument extends DocumentState {
   /** Characters of the document and of what its steps alone hold: what keeping them costs, roughly. */
   size: number;
 }
 
-const stepSizes = new WeakMap<DocSnapshot, number>();
+/** What a step holds that the state next to it does not. The number is right only beside that neighbor. */
+const stepSizes = new WeakMap<DocSnapshot, { beside: DocSnapshot; size: number }>();
 
-/** Loaded steps share nothing. Each one counts for an even part of the call that brought them, which needs no text of them. */
-export const countLoadedSteps = (steps: readonly Step[], callSize: number): void => {
-  steps.forEach(step => step !== 'other' && stepSizes.set(step, callSize / (steps.length + 1)));
+const sizeOfStep = (step: DocSnapshot, beside: DocSnapshot): number => {
+  const known = stepSizes.get(step);
+
+  if (known?.beside === beside) {
+    return known.size;
+  }
+  const size = step.sizeBeside(beside);
+
+  stepSizes.set(step, { beside, size });
+
+  return size;
 };
 
-/** Characters of the document and of the blocks that each step holds and the state next to it does not. */
-export const sizeWithSteps = ({ document, past, future }: Pick<DocumentState, 'document' | 'past' | 'future'>): number => {
-  const stepsSize = (steps: readonly Step[]): number => steps.filter(step => step !== 'other').reduce((sum, step, index, all) => {
-    const size = stepSizes.get(step) ?? step.sizeBeside(all[index + 1] ?? document);
+const sizeOf = ({ document, past, future }: DocumentState): number => {
+  const sizeOfSteps = (steps: readonly Step[]): number => steps.filter(step => step !== 'other')
+    .reduce((sum, step, index, all) => sum + sizeOfStep(step, all[index + 1] ?? document), 0);
 
-    stepSizes.set(step, size);
-
-    return sum + size;
-  }, 0);
-
-  return document.outputText().length + stepsSize(past) + stepsSize(future);
+  return document.outputText().length + sizeOfSteps(past) + sizeOfSteps(future);
 };
 
 /** A step as the host already holds it: by its place in the lists it has, or the document before the call. */
@@ -45,9 +52,9 @@ export interface StepNames { past: StepName[]; future: StepName[]; lost?: true }
 /** How much an engine keeps, whatever number of handles it serves. The state used last always stays. */
 export const KEPT_DOCUMENT_LIMITS = { states: 8, size: 8 * 1024 * 1024 } as const;
 
-const kept = new Map<string, DocumentState>();
+const kept = new Map<string, KeptDocument>();
 
-export const keptDocument = (key: string): DocumentState | undefined => {
+export const keptDocument = (key: string): KeptDocument | undefined => {
   const state = kept.get(key);
 
   if (state !== undefined) {
@@ -61,9 +68,11 @@ export const keptDocument = (key: string): DocumentState | undefined => {
   return state;
 };
 
-export const keepDocument = (key: string, state: DocumentState): void => {
+const keepWithSize = (key: string, state: DocumentState, stateSize: number): KeptDocument => {
+  const entry: KeptDocument = { ...state, size: stateSize };
+
   kept.delete(key);
-  kept.set(key, state);
+  kept.set(key, entry);
   const size = (): number => [...kept.values()].reduce((sum, item) => sum + item.size, 0);
 
   while (kept.size > 1 && (kept.size > KEPT_DOCUMENT_LIMITS.states || size() > KEPT_DOCUMENT_LIMITS.size)) {
@@ -71,7 +80,14 @@ export const keepDocument = (key: string, state: DocumentState): void => {
 
     kept.delete(oldest);
   }
+
+  return entry;
 };
+
+export const keepDocument = (key: string, state: DocumentState): KeptDocument => keepWithSize(key, state, sizeOf(state));
+
+/** Keeps a document as a call brought it. The call's length stands for its size, since a count would write all its text. */
+export const keepLoaded = (key: string, state: DocumentState, callSize: number): KeptDocument => keepWithSize(key, state, callSize);
 
 /** The state `from` after a batch that wrote only another document: the host added an 'other' step itself. */
 export const withOtherStep = (from: string, key: string): DocumentState | undefined => {
@@ -80,11 +96,9 @@ export const withOtherStep = (from: string, key: string): DocumentState | undefi
   if (state === undefined) {
     return undefined;
   }
-  const after: DocumentState = { ...state, past: [...state.past, 'other'], madeFrom: from };
 
-  keepDocument(key, after);
-
-  return after;
+  // The step holds nothing, so the size stays.
+  return keepWithSize(key, { ...state, past: [...state.past, 'other'], madeFrom: from }, state.size);
 };
 
 const same = (left: readonly Step[], right: readonly Step[]): boolean =>

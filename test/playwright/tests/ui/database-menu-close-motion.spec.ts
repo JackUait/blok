@@ -175,6 +175,19 @@ test('a database menu fades and scales out over 200ms ease on Escape', async ({ 
   await expect(page.locator(MENU)).toHaveCount(0);
 });
 
+test('a menu still open when its editor is destroyed fades out the same way', async ({ page }) => {
+  await createBlok(page);
+  await openGroupMenu(page);
+  await armSample(page, 'click');
+  await page.evaluate(() => {
+    window.blokInstance?.destroy?.();
+    window.dispatchEvent(new Event('click'));
+  });
+
+  expectNotionClose(await readSample(page));
+  await expect(page.locator(MENU)).toHaveCount(0);
+});
+
 test('an outside click closes it with the same motion', async ({ page }) => {
   await createBlok(page);
   await openGroupMenu(page);

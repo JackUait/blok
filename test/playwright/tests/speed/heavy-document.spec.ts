@@ -618,7 +618,7 @@ test.describe('a heavy document stays fast', () => {
       await settle(page);
 
       expect(await countForcedStyles(page, LONG, async () => {
-        await scenario.act(page);
+        await scenario.act(page, LONG);
         await settle(page);
       })).toBe(0);
     });

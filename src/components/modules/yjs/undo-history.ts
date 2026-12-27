@@ -2347,7 +2347,7 @@ export class UndoHistory {
     const bringBack = this.bringSelectionBack;
 
     this.bringSelectionBack = null;
-    if (bringBack !== null && this.blok?.BlockSelection?.anyBlockSelected !== true) {
+    if (bringBack !== null && !this.blok?.BlockSelection?.anyBlockSelected) {
       bringBack();
     }
   }

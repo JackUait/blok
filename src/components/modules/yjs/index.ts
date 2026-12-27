@@ -400,7 +400,7 @@ export class YjsManager extends Module {
     if (staying.length === 0) {
       const blockManager = this.Blok?.BlockManager;
 
-      if (blockManager?.canReplayRun(ids, placement) !== true) {
+      if (!blockManager?.canReplayRun(ids, placement)) {
         return false;
       }
       this.documentStore.applyRunPlacement(ids, placement, 'no-capture');

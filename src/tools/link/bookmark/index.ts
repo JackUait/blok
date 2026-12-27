@@ -39,7 +39,7 @@ const URL_PATTERN = /https?:\/\/\S+/;
 /** A domain with no scheme, as typed into a browser's address bar. */
 const BARE_DOMAIN = /^[\w-]+(\.[\w-]+)+([/?#].*)?$/;
 
-/** The http(s) link in typed or dropped text, or null. A bare domain gets https. */
+/** The http(s) link in typed text, or null. A bare domain gets https. */
 const linkFrom = (text: string): string | null => {
   const value = text.trim();
   const url = BARE_DOMAIN.test(value) ? `https://${value}` : value;
@@ -359,21 +359,8 @@ export class Bookmark implements BlockTool {
     });
 
     this.focusField = false;
+    // No link drop here: as in Notion, the editor draws its block drop line and the drop fills nothing.
     empty.setAttribute('data-blok-testid', 'bookmark-empty');
-    // A link dragged from a browser tab or another page.
-    empty.addEventListener('dragover', (event) => {
-      if (event.dataTransfer?.types.includes('text/uri-list')) {
-        event.preventDefault();
-      }
-    });
-    empty.addEventListener('drop', (event) => {
-      const dropped = event.dataTransfer?.getData('text/uri-list') || event.dataTransfer?.getData('text/plain') || '';
-
-      if (add(dropped.split('\n')[0])) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    });
 
     return empty;
   }

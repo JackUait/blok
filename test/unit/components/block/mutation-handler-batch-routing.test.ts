@@ -87,6 +87,50 @@ describe('MutationHandler — one batch, many blocks', () => {
     });
   });
 
+  describe('selecting many blocks inside a block', () => {
+    const cells = (size: number): { table: HTMLElement; holders: HTMLElement[]; contents: HTMLElement[] } => {
+      const table = document.body.appendChild(document.createElement('div'));
+      const holders = Array.from({ length: size }, () => table.appendChild(document.createElement('div')));
+      const contents = holders.map((holder) => holder.appendChild(document.createElement('div')));
+
+      holders.forEach((holder) => holder.setAttribute('data-blok-element', ''));
+      contents.forEach((content) => content.setAttribute('data-blok-element-content', ''));
+
+      return { table, holders, contents };
+    };
+    const marks = ({ holders, contents }: ReturnType<typeof cells>): MutationRecord[] => [
+      ...holders.flatMap((target) => ['data-blok-selected', 'data-blok-plate-leaving'].map((attributeName) => record({ type: 'attributes', target, attributeName }))),
+      ...contents.map((target) => record({ type: 'attributes', target, attributeName: 'data-blok-plate' })),
+    ];
+
+    it('asks no element about the marks', () => {
+      const page = cells(40);
+      const mutations = marks(page);
+      const onMutation = watch(page.table);
+      const asked = [vi.spyOn(Element.prototype, 'closest'), vi.spyOn(Element.prototype, 'matches')];
+
+      bus.emit(RedactorDomChanged, { mutations });
+
+      expect(asked.flatMap(({ mock }) => mock.calls)).toEqual([]);
+      expect(onMutation).not.toHaveBeenCalled();
+    });
+
+    it('still reports the same attribute on an element of a tool, and every other change', () => {
+      const page = cells(2);
+      const own = page.contents[0].appendChild(document.createElement('div'));
+      const others = [
+        record({ type: 'attributes', target: own, attributeName: 'data-blok-selected' }),
+        record({ type: 'attributes', target: page.holders[0], attributeName: 'data-host' }),
+        record({ type: 'attributes', target: page.contents[0], attributeName: 'class' }),
+      ];
+      const onMutation = watch(page.table);
+
+      bus.emit(RedactorDomChanged, { mutations: [...marks(page), ...others] });
+
+      expect(onMutation).toHaveBeenCalledExactlyOnceWith(others);
+    });
+  });
+
   it('asks each element above a list of moved blocks once, not once per moved block', () => {
     const asks = (depth: number): number => {
       const tool = document.createElement('div');

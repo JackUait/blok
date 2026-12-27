@@ -1,5 +1,6 @@
 import { PLACE } from '../../shared/neighbor-marks';
 import { DATA_ATTR } from '../constants/data-attributes';
+import { PLATE, PLATE_LEAVING } from './block-neighbors';
 import { closestOnce } from './closest-once';
 
 /**
@@ -39,6 +40,17 @@ const TOOL_SELECTION_ATTRIBUTES = new Set<string>([
   DATA_ATTR.gestureOwner,
   DATA_ATTR.toolSelection,
 ]);
+
+/** What core writes while blocks are selected: on a block's holder and on its content element (SelectionManager). */
+const SELECTION_MARKS = new Set<string>([DATA_ATTR.selected, PLATE, PLATE_LEAVING]);
+
+/** A mark of core's own block selection. A tool or a host may use the same names on other elements. */
+export const isSelectionMark = ({ type, attributeName, target }: MutationRecord): boolean =>
+  type === 'attributes'
+  && attributeName !== null
+  && SELECTION_MARKS.has(attributeName)
+  && target instanceof Element
+  && (target.hasAttribute(DATA_ATTR.element) || target.hasAttribute(DATA_ATTR.elementContent));
 
 type InChrome = (node: Node) => boolean;
 

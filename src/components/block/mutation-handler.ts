@@ -4,7 +4,7 @@ import { RedactorDomChanged } from '../events';
 import type { RedactorDomChangedPayload } from '../events/RedactorDomChanged';
 import type { EventsDispatcher } from '../utils/events';
 import { closestOnce } from '../utils/closest-once';
-import { groupMutationsByElement, isMutationBelongsToElement } from '../utils/mutations';
+import { groupMutationsByElement, isMutationBelongsToElement, isSelectionMark } from '../utils/mutations';
 
 interface Watcher {
   /** The block's holder. Its tool element is always inside. */
@@ -96,7 +96,13 @@ class MutationRouter {
     return [...near].sort((one, other) => (this.watchers.get(one) ?? 0) - (this.watchers.get(other) ?? 0));
   }
 
-  private readonly route = ({ mutations }: RedactorDomChangedPayload): void => {
+  private readonly route = (payload: RedactorDomChangedPayload): void => {
+    // Selecting a big table writes several marks per cell.
+    const mutations = payload.mutations.filter((mutation) => !isSelectionMark(mutation));
+
+    if (mutations.length === 0) {
+      return;
+    }
     const watchers = this.watchersNear(mutations);
     const elements = watchers.map(watcher => watcher.getToolElement());
     const watched = new Set<Node>(elements.filter((element) => element !== null));

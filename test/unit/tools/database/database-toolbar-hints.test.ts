@@ -25,6 +25,7 @@ const setup = (): DatabaseViewControls => {
     schema: () => [{ id: 't', name: 'Name', type: 'title', position: 'a0' }],
     locked: () => false,
     readOnly: () => false,
+    rowsReadOnly: () => false,
     viewCount: () => 1,
     layouts: ['table'],
     updateView: vi.fn(),

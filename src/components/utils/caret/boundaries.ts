@@ -101,6 +101,22 @@ export const checkContenteditableSliceForEmptiness = (
   }
 
   /**
+   * In HTML there are two types of whitespaces:
+   * - visible (&nbsp;)
+   * - invisible (trailing spaces, tabs, etc.)
+   *
+   * If text contains only invisible whitespaces, it is considered to be empty
+   */
+  if (!isCollapsedWhitespaces(textContent)) {
+    return false;
+  }
+
+  // Nothing to measure: the caret is at the very edge.
+  if (textContent === '' && tempDiv.childElementCount === 0) {
+    return true;
+  }
+
+  /**
    * Check for visual width
    * This helps to detect &nbsp; that might be converted to regular space in textContent but still renders with width
    */
@@ -116,17 +132,6 @@ export const checkContenteditableSliceForEmptiness = (
   document.body.removeChild(tempDiv);
 
   if (width > 0) {
-    return false;
-  }
-
-  /**
-   * In HTML there are two types of whitespaces:
-   * - visible (&nbsp;)
-   * - invisible (trailing spaces, tabs, etc.)
-   *
-   * If text contains only invisible whitespaces, it is considered to be empty
-   */
-  if (!isCollapsedWhitespaces(textContent)) {
     return false;
   }
 

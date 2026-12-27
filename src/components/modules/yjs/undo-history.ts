@@ -3852,7 +3852,14 @@ export class UndoHistory {
    * middle of the step's writes, while the selection is still being cleared.
    */
   private blockSelectionSnapshot(): CaretSnapshot | null {
-    const ids = (this.blok?.BlockSelection?.selectedBlocks ?? []).map((block) => block.id);
+    const selection = this.blok?.BlockSelection;
+
+    // Asked on every key and caret move: `selectedBlocks` walks the whole document.
+    if (selection === undefined || !selection.anyBlockSelected) {
+      return null;
+    }
+
+    const ids = selection.selectedBlocks.map((block) => block.id);
     const [first] = ids;
 
     return first === undefined ? null : { blockId: first, inputIndex: 0, offset: 0, blocks: ids };
@@ -4360,6 +4367,15 @@ export class UndoHistory {
       ...(endIn === null ? {} : { endIn }),
       ...(backward ? { backward: true as const } : {}),
     };
+  }
+
+  /** Searches the page for `toolSelection` marks before the first key asks. A key that comes earlier does it itself. */
+  public watchToolMarks(): void {
+    const { redactor } = this.blok.UI.nodes;
+
+    if (!this.blok.ReadOnly.isEnabled) {
+      this.hasToolSelectionMark(redactor);
+    }
   }
 
   /** Whether any element under `root` carries a `toolSelection` mark. Every keystroke asks. */

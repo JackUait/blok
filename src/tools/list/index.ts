@@ -16,6 +16,8 @@ import type { MoveEvent } from '../../../types/tools/hook-events';
 import { setupPlaceholder } from '../../components/utils/placeholder';
 import { INDEX_MOVE_NEIGHBOURS, REPARENT_IN_PLACE, REPLAYED_ORDER, type IndexMoveNeighbours } from '../../components/utils/index-move-neighbours';
 
+import { offBlockListChange, onBlockListChange } from '../block-list-changes';
+
 import {
   rerenderListItem,
   saveListItem,
@@ -126,27 +128,15 @@ export class ListItem implements BlockTool {
     }
     if (ordered) {
       this.markerManager = new OrderedMarkerManager(this.api.blocks);
-      this.api.events.on('block changed', this.handleBlockChanged);
+      onBlockListChange(this.api.events, this.renumber);
     } else {
       this.markerManager = null;
-      this.api.events.off('block changed', this.handleBlockChanged);
+      offBlockListChange(this.api.events, this.renumber);
     }
   }
 
-  private isBlockChangedEventPayload(data: unknown): data is { event: { type: string } } {
-    return typeof data === 'object' && data !== null && 'event' in data &&
-      typeof data.event === 'object' && data.event !== null && 'type' in data.event &&
-      typeof data.event.type === 'string';
-  }
-
-  private handleBlockChanged = (data: unknown): void => {
-    if (!this.isBlockChangedEventPayload(data)) {
-      return;
-    }
-
-    if (data.event.type === 'block-removed' || data.event.type === 'block-added') {
-      this.markerManager?.scheduleUpdateAll();
-    }
+  private readonly renumber = (): void => {
+    this.markerManager?.scheduleUpdateAll();
   };
 
   sanitize?: ToolSanitizerConfig | undefined;
@@ -497,7 +487,7 @@ export class ListItem implements BlockTool {
       return;
     }
 
-    this.api.events.off('block changed', this.handleBlockChanged);
+    offBlockListChange(this.api.events, this.renumber);
 
     this.markerManager?.scheduleUpdateAll();
   }

@@ -15,12 +15,15 @@ export class EventsAPI extends Module {
    * @returns {Events}
    */
   public get methods(): Events {
-    return {
-      emit: (eventName: string, data?: unknown): void => this.emit(eventName, data),
-      off: <Data>(eventName: string, callback: (data: Data) => void): void => this.off(eventName, callback),
-      on: <Data>(eventName: string, callback: (data: Data) => void): void => this.on(eventName, callback),
-    };
+    return this.shared;
   }
+
+  /** One object for the whole editor: tools that share a listener find it by this object. */
+  private readonly shared: Events = {
+    emit: (eventName: string, data?: unknown): void => this.emit(eventName, data),
+    off: <Data>(eventName: string, callback: (data: Data) => void): void => this.off(eventName, callback),
+    on: <Data>(eventName: string, callback: (data: Data) => void): void => this.on(eventName, callback),
+  };
 
   /**
    * Subscribe on Events

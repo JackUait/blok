@@ -3487,7 +3487,6 @@ describe('KeyboardNavigation', () => {
 
     it('hides the block-action gutter instead of popping it when arrow navigation crosses a block', () => {
       const moveAndOpen = vi.fn();
-      const hideBlockActions = vi.fn();
       const navigateVerticalNext = vi.fn(() => true);
       const blok = createBlokModules({
         Caret: {
@@ -3498,7 +3497,6 @@ describe('KeyboardNavigation', () => {
         } as unknown as BlokModules['Caret'],
         Toolbar: {
           moveAndOpen,
-          hideBlockActions,
           close: vi.fn(),
         } as unknown as BlokModules['Toolbar'],
       });
@@ -3512,7 +3510,7 @@ describe('KeyboardNavigation', () => {
       expect(navigateVerticalNext).toHaveBeenCalled();
       // Gutter (plus/settings handles) must not pop on caret navigation — Notion
       // shows it on hover only.
-      expect(hideBlockActions).toHaveBeenCalled();
+      expect(moveAndOpen).toHaveBeenCalledWith(blok.BlockManager.currentBlock, undefined, { buttons: false });
 
       endSpy.mockRestore();
     });

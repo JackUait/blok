@@ -31,7 +31,6 @@
   "src/tools/database/database-filter-chip.ts#idList | src/tools/database/database-filter-labels.ts#idsOf",
   "src/tools/file/card/card-objects.ts#make | src/tools/file/preview-chrome.ts#el",
   "src/tools/header/index.ts#followPersonalOpen | src/tools/toggle/index.ts#followPersonalOpen",
-  "src/tools/header/index.ts#isBlockChangedPayload | src/tools/toggle/index.ts#isBlockChangedPayload",
   "src/tools/header/index.ts#setOpenState | src/tools/toggle/index.ts#setOpenState",
   "src/tools/header/index.ts#updateChildrenVisibility | src/tools/toggle/index.ts#updateChildrenVisibility",
   "src/tools/image/index.ts#renderState | src/tools/video/index.ts#renderState",

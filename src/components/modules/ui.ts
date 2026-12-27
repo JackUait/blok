@@ -40,6 +40,7 @@ import { ANNOTATION_ATTR } from '../../shared/annotation-mark';
 import { EQUATION_SOURCE_ATTR } from '../../shared/equation-mark';
 import { watchBlockNeighbors } from '../utils/block-neighbors';
 import { setupSlicesOf, type SliceTask } from '../utils/slices';
+import { setAttributeIfChanged } from '../utils/write-if-changed';
 
 /**
  * Classes that hide an empty, focused block's placeholder while the toolbox is open.
@@ -477,7 +478,7 @@ export class UI extends Module<UINodes> {
   public checkEmptiness(): void {
     const { BlockManager } = this.Blok;
 
-    this.nodes.wrapper.setAttribute(DATA_ATTR.empty, BlockManager.isBlokEmpty ? 'true' : 'false');
+    setAttributeIfChanged(this.nodes.wrapper, DATA_ATTR.empty, BlockManager.isBlokEmpty ? 'true' : 'false');
   }
 
   /**

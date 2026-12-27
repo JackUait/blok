@@ -87,6 +87,51 @@ describe('MutationHandler — one batch, many blocks', () => {
     });
   });
 
+  it('asks each element above a list of moved blocks once, not once per moved block', () => {
+    const asks = (depth: number): number => {
+      const tool = document.createElement('div');
+      const free = Array.from({ length: depth }).reduce<HTMLElement>((parent) => parent.appendChild(document.createElement('div')), tool);
+      const moved = Array.from({ length: 50 }, () => free.appendChild(document.createElement('div')));
+
+      tool.dataset.blokMutationFree = 'true';
+      document.body.append(tool);
+
+      const closest = Element.prototype.closest;
+      const steps = { count: 0 };
+      const step = vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector) {
+        steps.count++;
+
+        return closest.call(this, selector) === this;
+      });
+      const walk = vi.spyOn(Element.prototype, 'closest').mockImplementation(function (this: Element, selector) {
+        const found = closest.call(this, selector);
+        const walked: { at: Element | null } = { at: this };
+
+        while (walked.at !== null && walked.at !== found) {
+          steps.count++;
+          walked.at = walked.at.parentElement;
+        }
+
+        return found;
+      });
+      const handler = new MutationHandler(() => tool, bus, (mutations) => {
+        expect(handler.handleMutation(mutations).shouldFireUpdate).toBe(false);
+      });
+
+      handler.watch();
+      bus.emit(RedactorDomChanged, { mutations: moved.map((node) => record({ type: 'childList', target: free, addedNodes: nodes(node) })) });
+      handler.destroy();
+      step.mockRestore();
+      walk.mockRestore();
+
+      return steps.count;
+    };
+    const shallow = asks(2);
+
+    // Two rules walk up: what Blok draws, and what is no part of the block.
+    expect(asks(22) - shallow).toBeLessThanOrEqual(2 * 20);
+  });
+
   it('reads a record a fixed number of times however many blocks watch', () => {
     const readsFor = (blocks: number): number => {
       const tools = Array.from({ length: blocks }, () => document.body.appendChild(document.createElement('div')));

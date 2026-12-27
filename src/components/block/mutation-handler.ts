@@ -3,6 +3,7 @@ import type { BlokEventMap } from '../events';
 import { RedactorDomChanged } from '../events';
 import type { RedactorDomChangedPayload } from '../events/RedactorDomChanged';
 import type { EventsDispatcher } from '../utils/events';
+import { closestOnce } from '../utils/closest-once';
 import { groupMutationsByElement, isMutationBelongsToElement } from '../utils/mutations';
 
 interface Watcher {
@@ -281,6 +282,7 @@ export class MutationHandler {
     }
 
     const toolElement = this.getToolElement();
+    const mutationFreeAt = closestOnce('[data-blok-mutation-free="true"]');
 
     const everyRecordIsMutationFree = mutationsOrInputEvent.length > 0 && mutationsOrInputEvent.every((record) => {
       const { addedNodes, removedNodes, target } = record;
@@ -318,7 +320,7 @@ export class MutationHandler {
         // Only consider mutation-free zones that are WITHIN this block's own tool
         // element. A mutation-free container in a parent block (e.g., toggle's
         // [data-blok-toggle-children]) must not suppress child block mutations.
-        const mutationFreeAncestor = elementToCheck.closest('[data-blok-mutation-free="true"]');
+        const mutationFreeAncestor = mutationFreeAt(elementToCheck);
 
         return mutationFreeAncestor !== null
           && toolElement !== null

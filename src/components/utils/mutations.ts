@@ -1,5 +1,6 @@
 import { PLACE } from '../../shared/neighbor-marks';
 import { DATA_ATTR } from '../constants/data-attributes';
+import { closestOnce } from './closest-once';
 
 /**
  * UI attributes the open toolbox writes on the block's editable text (see
@@ -39,14 +40,16 @@ const TOOL_SELECTION_ATTRIBUTES = new Set<string>([
   DATA_ATTR.toolSelection,
 ]);
 
-const isInChrome = (node: Node): boolean => {
-  const element = node instanceof Element ? node : node.parentElement;
+type InChrome = (node: Node) => boolean;
 
-  return element !== null && element.closest(CHROME) !== null;
+const chromeCheck = (): InChrome => {
+  const chromeAbove = closestOnce(CHROME);
+
+  return (node) => chromeAbove(node instanceof Element ? node : node.parentElement) !== null;
 };
 
 /** Hovering a block or selecting cells is not an edit. */
-const isChromeWrite = ({ type, attributeName, target, addedNodes, removedNodes }: MutationRecord): boolean => {
+const isChromeWrite = ({ type, attributeName, target, addedNodes, removedNodes }: MutationRecord, isInChrome: InChrome): boolean => {
   if (isInChrome(target) || (type === 'attributes' && attributeName !== null && TOOL_SELECTION_ATTRIBUTES.has(attributeName))) {
     return true;
   }
@@ -65,7 +68,7 @@ const isChromeWrite = ({ type, attributeName, target, addedNodes, removedNodes }
  * (utils/block-neighbors.ts), the toolbox's combobox attributes, the toolbar
  * and the selection of table cells.
  */
-const isTechnicalMutation = (mutationRecord: MutationRecord): boolean => {
+const isTechnicalMutation = (mutationRecord: MutationRecord, isInChrome: InChrome): boolean => {
   if (mutationRecord.type === 'attributes' && (
     mutationRecord.attributeName === 'data-blok-empty'
     || mutationRecord.attributeName === 'data-blok-toggle-open'
@@ -79,7 +82,7 @@ const isTechnicalMutation = (mutationRecord: MutationRecord): boolean => {
     return true;
   }
 
-  return isToolboxComboboxWrite(mutationRecord) || isChromeWrite(mutationRecord);
+  return isToolboxComboboxWrite(mutationRecord) || isChromeWrite(mutationRecord, isInChrome);
 };
 
 /**
@@ -90,7 +93,7 @@ const isTechnicalMutation = (mutationRecord: MutationRecord): boolean => {
 export const isMutationBelongsToElement = (mutationRecord: MutationRecord, element: Element): boolean => {
   const { type, target, addedNodes, removedNodes } = mutationRecord;
 
-  if (isTechnicalMutation(mutationRecord)) {
+  if (isTechnicalMutation(mutationRecord, chromeCheck())) {
     return false;
   }
 
@@ -132,6 +135,7 @@ export const isMutationBelongsToElement = (mutationRecord: MutationRecord, eleme
 export const groupMutationsByElement = (mutations: MutationRecord[], watched: ReadonlySet<Node>): Map<Node, MutationRecord[]> => {
   const byElement = new Map<Node, MutationRecord[]>();
   const none: Node[] = [];
+  const isInChrome = chromeCheck();
   const watchedAbove = new Map<Node, Node[]>();
   const add = (node: Node, mutationRecord: MutationRecord): void => {
     const list = byElement.get(node);
@@ -169,7 +173,7 @@ export const groupMutationsByElement = (mutations: MutationRecord[], watched: Re
   };
 
   for (const mutationRecord of mutations) {
-    if (isTechnicalMutation(mutationRecord)) {
+    if (isTechnicalMutation(mutationRecord, isInChrome)) {
       continue;
     }
 

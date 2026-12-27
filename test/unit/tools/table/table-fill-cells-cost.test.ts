@@ -82,8 +82,11 @@ const duplicateTable = async (instance: TestEditor, rows: number): Promise<void>
   await vi.waitFor(() => expect(instance.blocks.getBlocksCount()).toBe(4 + rows * 4));
 };
 
+/** The plain text of saved rich text. */
+const plain = (text: unknown): unknown => (Array.isArray(text) ? text.map((part: { text?: string }) => part.text ?? '').join('') : text);
+
 const textsOf = async (instance: TestEditor): Promise<unknown[]> =>
-  (await instance.save()).blocks.map(({ type, data }) => (type === 'table' ? 'table' : data.text));
+  (await instance.save()).blocks.map(({ type, data }) => (type === 'table' ? 'table' : plain(data.text)));
 
 describe('filling the cells of a new table', () => {
   beforeEach(() => {

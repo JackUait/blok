@@ -139,6 +139,7 @@ test.describe('a change made while the undo of a cell alignment still draws', ()
       await pages.alpha.waitForTimeout(STEP_MS);
       await undo(pages.alpha);
       await expectBoth(pages, withText({ 0: 'Cell 0 one' }));
+      await expect(cells(pages.alpha, 'alpha').nth(TYPED)).toHaveText(`Cell ${TYPED}`);
     });
   }
 
@@ -159,6 +160,7 @@ test.describe('a change made while the undo of a cell alignment still draws', ()
     await pages.alpha.waitForTimeout(STEP_MS);
     await undo(pages.alpha);
     await expectBoth(pages, withText({ 0: 'Cell 0 one' }));
+    await expect(cells(pages.alpha, 'alpha').nth(TYPED)).toHaveText(`Cell ${TYPED}`);
   });
 
   test('text another person types arrives, and one more undo leaves it', async ({ context }) => {
@@ -234,6 +236,7 @@ test.describe('a change made while the undo of a cell alignment still draws', ()
       await pages.alpha.waitForTimeout(STEP_MS);
       await undo(pages.alpha);
       await expectBoth(pages, withText(afterUndo));
+      await expect(cells(pages.alpha, 'alpha').nth(TYPED)).toHaveText(`Cell ${TYPED}`);
     });
   }
 });

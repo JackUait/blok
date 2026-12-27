@@ -2,7 +2,7 @@ import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { setGridBusy } from './table-grid-busy';
 import { getElementDirection, inlineDelta } from '../../components/utils/direction';
 import type { TextDirection } from '../../components/utils/direction';
-import { runLayoutSteps, watchLayout } from '../../components/utils/layout-steps';
+import { watchLayout } from '../../components/utils/layout-steps';
 import type { LayoutStep } from '../../components/utils/layout-steps';
 
 import { BORDER_WIDTH, CELL_ATTR, CELL_COL_ATTR, ROW_ATTR } from './table-core';

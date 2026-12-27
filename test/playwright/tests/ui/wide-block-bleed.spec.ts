@@ -383,6 +383,7 @@ test.describe('a wide simple table beside Blok 3.0.2 on one page', () => {
       await registerAsOldBlok(page);
 
       await expectSpansEditor(page);
+      await expect(page.locator(TABLE_SCROLL)).toBeVisible();
     });
 
     test(`spans the editor under the old stylesheet when the old one registers ${oldFirst ? 'first' : 'last'}`, async ({ page }) => {
@@ -401,6 +402,7 @@ test.describe('a wide simple table beside Blok 3.0.2 on one page', () => {
       await registerAsOldBlok(page);
 
       await expectSpansEditor(page);
+      await expect(page.locator(TABLE_SCROLL)).toBeVisible();
     });
 
     test(`lets the old one's table span its editor under our stylesheet when the old one registers ${oldFirst ? 'first' : 'last'}`, async ({ page }) => {

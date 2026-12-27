@@ -1217,7 +1217,8 @@ describe('TableAddControls — surviving-mutant coverage', () => {
       grid.remove();
       scroller.appendChild(grid);
       wrapper.appendChild(scroller);
-      vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+      // A class of its own per test: all tables share one observer per class.
+      vi.stubGlobal('ResizeObserver', class extends FakeResizeObserver {});
     });
 
     it('re-syncs the button geometry when the scroll container scrolls', () => {

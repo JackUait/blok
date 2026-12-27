@@ -18,7 +18,7 @@ import { PAGE_REFERENCE_ATTR, PAGE_REFERENCE_FALLBACK, mayHoldPageReference } fr
 import { CELL_ATTR, ROW_ATTR, CELL_COL_ATTR, cellInRow, isOwnRow, ownCells, ownRowAt, ownRows } from './table-core';
 import { cellBlockFallbackText, parseCellContentToBlocks } from './table-cell-paste';
 import type { CellBlockInsert } from './table-cell-paste';
-import { getCellPosition } from './table-operations';
+import { getCellPosition, inOneWrite } from './table-operations';
 import type { TableModel } from './table-model';
 import type { ClipboardBlockData, LegacyCellContent, CellContent } from './types';
 import { isCellWithBlocks } from './types';
@@ -3004,8 +3004,8 @@ export class TableCellBlocks {
         // One write for all: after each write the undo history sorts all the step's deletions.
         const cells = [...this.cellsPendingCheck];
 
-        if (cells.length > 1 && this.api.blocks.transact) {
-          this.api.blocks.transact(() => this.refillEmptiedCells(cells), { sameStep: true });
+        if (cells.length > 1) {
+          inOneWrite(this.api, () => this.refillEmptiedCells(cells));
         } else {
           this.refillEmptiedCells(cells);
         }

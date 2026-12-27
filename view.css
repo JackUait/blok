@@ -1493,6 +1493,13 @@
     --_blok-callout-heading-size: var(--blok-heading-3-font-size, var(--blok-phone-heading-3));
   }
 }
+[data-blok-table-root], [data-blok-table-scroll] {
+  --_blok-table-reach-start: inherit;
+  --_blok-table-reach-end: inherit;
+}
+[data-blok-table-root] {
+  --_blok-table-reads-reach: 1;
+}
 @property --emoji-stage-wash {
   syntax: '<color>';
   inherits: true;

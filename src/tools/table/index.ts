@@ -54,6 +54,7 @@ import {
   populateNewCells,
   readPixelWidths,
   showsEveryBlock,
+  inOneWrite,
   watchCells,
   SCROLL_OVERFLOW_CLASSES,
   setupKeyboardNavigation,
@@ -337,10 +338,10 @@ export class Table implements BlockTool {
       filled.content = this.cellBlocks?.initializeCells(content);
     };
 
-    if (this.api.blocks.transact && !this.api.blocks.isSyncingFromYjs) {
-      this.api.blocks.transact(fill, { sameStep: true });
-    } else {
+    if (this.api.blocks.isSyncingFromYjs) {
       fill();
+    } else {
+      inOneWrite(this.api, fill);
     }
 
     return filled.content;

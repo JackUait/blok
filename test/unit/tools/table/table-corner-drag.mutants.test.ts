@@ -524,7 +524,8 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
       RecordingResizeObserver.callbacks = [];
       RecordingResizeObserver.instances = [];
       RecordingResizeObserver.observed = [];
-      vi.stubGlobal('ResizeObserver', RecordingResizeObserver);
+      // A class of its own per test: all tables share one observer per class.
+      vi.stubGlobal('ResizeObserver', class extends RecordingResizeObserver {});
     });
 
     it('re-pins the handle when the container scrolls', () => {

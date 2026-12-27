@@ -203,7 +203,7 @@ export interface Blocks {
   delete(
     index?: number,
     setCaret?: boolean,
-    /** @internal `together`: ids to delete in one go, this block included. */
+    /** @internal `together`: ids the caller deletes in the same go, this block included. They leave the shared document in one write. */
     options?: { together?: readonly string[] },
   ): Promise<void>;
 
@@ -461,11 +461,7 @@ export interface Blocks {
    *
    * @param fn - The function containing block operations to group
    */
-  transact?(
-    fn: () => void,
-    /** @internal `sameStep`: one document write inside the open undo step, not a step of its own. */
-    options?: { sameStep?: boolean },
-  ): void;
+  transact?(fn: () => void): void;
 
   /**
    * Execute a function without recording any block operations in the undo history.

@@ -1103,6 +1103,17 @@ export const showsEveryBlock = (gridEl: HTMLElement, content: LegacyCellContent[
     && shown.every((cells, r) => cells.every((cell, c) => showsCell(rows[r], c, cell, content[r]?.[c])));
 };
 
+/** One document write for all of `fn`, inside the open undo step. `sameStep` is internal, so the public type of `transact` lacks it. */
+export const inOneWrite = (api: API, fn: () => void): void => {
+  const transact: ((fn: () => void, options: { sameStep: true }) => void) | undefined = api.blocks.transact;
+
+  if (transact === undefined) {
+    fn();
+  } else {
+    transact(fn, { sameStep: true });
+  }
+};
+
 export interface CellWatch {
   /** False once a cell gained or lost a child. Text inside a block does not count. */
   isUntouched(): boolean;

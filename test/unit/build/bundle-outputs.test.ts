@@ -1371,12 +1371,14 @@ describe('a consumer that imports one tool gets only that tool (tree shaking)', 
       maxBuffer: 256 * 1024 * 1024,
     })
 
-  // Measured 45,149 (rolldown) and 68,055 (esbuild) bytes with one lib entry
+  // Measured 45,149 (rolldown) and 31,210 (esbuild) bytes with one lib entry
   // per tool (vite.config.mjs toolEntries); ceilings keep ~15% headroom.
+  // esbuild adds every chunk that tools.mjs imports and that an import() chunk
+  // imports too. So code loaded on demand must not import from a tool's chunk.
   // A tool that imports src/blok (even with import()) keeps the whole core here: ~2.5 MB more.
   it.each([
     ['vite (rolldown)', bundleWithVite, 55_000],
-    ['esbuild', bundleWithEsbuild, 78_000],
+    ['esbuild', bundleWithEsbuild, 36_000],
   ])('%s drops the tools a Paragraph-only import never uses', async (_name, bundleConsumer, ceiling) => {
     const code = await bundleConsumer()
     const kept = Object.entries(UNUSED_TOOL_FINGERPRINTS).filter(([, print]) => code.includes(print)).map(([tool]) => tool)

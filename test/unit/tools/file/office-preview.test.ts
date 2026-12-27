@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { readZip } from '../../../../src/tools/file/zip/read-zip';
+import { ZipParts } from '../../../../src/tools/file/zip-parts';
 import { createZip } from '../../../../scripts/lib/zip-writer.mjs';
 
 vi.mock('../../../../src/tools/file/binary-preview', () => ({
@@ -7,13 +7,13 @@ vi.mock('../../../../src/tools/file/binary-preview', () => ({
 }));
 vi.mock('../../../../src/tools/file/office-loaders', () => ({
   loadDocxRenderer: vi.fn(),
-  loadZipReader: vi.fn(),
+  openZipParts: vi.fn(),
   loadPptxRenderer: vi.fn(),
 }));
 
 import { fillOfficeBody, renderXlsxInto } from '../../../../src/tools/file/office-preview';
 import { loadBinaryPreview } from '../../../../src/tools/file/binary-preview';
-import { loadDocxRenderer, loadPptxRenderer, loadZipReader } from '../../../../src/tools/file/office-loaders';
+import { loadDocxRenderer, loadPptxRenderer, openZipParts } from '../../../../src/tools/file/office-loaders';
 import { detachedChrome } from '../../../../src/tools/file/preview-chrome';
 
 const OPTS = { url: 'blob:x', fileName: 'a.docx', labels: { close: 'Close', error: 'Error', download: 'Download' } };
@@ -145,7 +145,7 @@ describe('renderXlsxInto', () => {
   ])).buffer);
 
   beforeEach(() => {
-    vi.mocked(loadZipReader).mockResolvedValue(readZip);
+    vi.mocked(openZipParts).mockImplementation((buf) => ZipParts.open(buf));
   });
 
   it('renders shared-string cells as literal text, never parsed HTML', async () => {

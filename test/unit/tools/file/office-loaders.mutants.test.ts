@@ -4,7 +4,8 @@ const docx = vi.hoisted(() => ({ release: vi.fn(), renderDocxInto: vi.fn() }));
 
 vi.mock('../../../../src/tools/file/docx', () => ({ renderDocxInto: docx.renderDocxInto }));
 
-import { loadDocxRenderer, loadZipReader } from '../../../../src/tools/file/office-loaders';
+import { createZip } from '../../../../scripts/lib/zip-writer.mjs';
+import { loadDocxRenderer, openZipParts } from '../../../../src/tools/file/office-loaders';
 
 describe('office loaders mutants', () => {
   beforeEach(() => {
@@ -27,10 +28,10 @@ describe('office loaders mutants', () => {
   });
 
   describe('zip reader', () => {
-    it('hands back the in-house reader', async () => {
-      const read = await loadZipReader();
+    it('opens a package with the in-house reader', async () => {
+      const parts = await openZipParts(Uint8Array.from(createZip([{ name: 'xl/a.xml', data: '<a/>' }])).buffer);
 
-      expect(read).toBe((await import('../../../../src/tools/file/zip/read-zip')).readZip);
+      expect(parts.paths()).toEqual(['xl/a.xml']);
     });
   });
 

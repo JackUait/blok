@@ -1,4 +1,4 @@
-import type { ZipArchive } from '../zip/read-zip';
+import { readZip, type ZipArchive } from '../zip/read-zip';
 import { ZipParts } from '../zip-parts';
 import { attr, kids } from './xml';
 
@@ -63,7 +63,7 @@ export class DocxPackage extends ZipParts {
   }
 
   static override async open(buf: ArrayBuffer): Promise<DocxPackage> {
-    const zip = await ZipParts.load(buf);
+    const zip = readZip(buf);
     const probe = new DocxPackage(zip, '');
     const rootRels = await probe.rels('');
     const main = rootRels.find((rel) => rel.type === 'officeDocument' && !rel.external)?.target ?? 'word/document.xml';

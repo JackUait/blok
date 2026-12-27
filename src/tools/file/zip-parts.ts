@@ -1,5 +1,4 @@
-import { loadZipReader } from './office-loaders';
-import type { ZipArchive, ZipEntry } from './zip/read-zip';
+import { readZip, type ZipArchive, type ZipEntry } from './zip/read-zip';
 
 /** Largest single part we inflate. Guards a small zip that inflates to gigabytes. */
 const MAX_PART_BYTES = 64 * 1024 * 1024;
@@ -37,13 +36,7 @@ export class ZipParts {
   protected constructor(protected readonly zip: ZipArchive) {}
 
   static async open(buf: ArrayBuffer): Promise<ZipParts> {
-    return new ZipParts(await ZipParts.load(buf));
-  }
-
-  protected static async load(buf: ArrayBuffer): Promise<ZipArchive> {
-    const readZip = await loadZipReader();
-
-    return readZip(buf);
+    return new ZipParts(readZip(buf));
   }
 
   /** Every entry path in the zip. */

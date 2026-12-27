@@ -34,18 +34,6 @@ const parses = (source: string): boolean => {
   }
 };
 
-/** WebAssembly that a CSP without 'wasm-unsafe-eval' leaves: compiling throws. */
-const blockWasm = (): void => {
-  vi.stubGlobal('WebAssembly', {
-    ...WebAssembly,
-    Module: class {
-      constructor() {
-        throw new WebAssembly.CompileError('blocked by CSP');
-      }
-    },
-  });
-};
-
 describe('pdf.js runtime (lazy chunk)', () => {
   const blobs: Blob[] = [];
 
@@ -76,8 +64,8 @@ describe('pdf.js runtime (lazy chunk)', () => {
   it('runs the worker from one blob URL, made once', async () => {
     const { boot } = await runtime();
 
-    await boot();
-    await boot();
+    await boot(true);
+    await boot(true);
 
     expect(options.workerSrc).toBe('blob:test/1');
     expect(blobs).toHaveLength(1);
@@ -119,16 +107,15 @@ describe('pdf.js runtime (lazy chunk)', () => {
   it('keeps the plain worker where wasm may run', async () => {
     const { boot, FALLBACK_IMPORT } = await runtime();
 
-    await boot();
+    await boot(true);
 
     expect(await blobs[0].text()).toContain(FALLBACK_IMPORT);
   });
 
   it('runs the worker with the JS decoders built in where the CSP blocks wasm', async () => {
-    blockWasm();
     const { boot } = await runtime();
 
-    await boot();
+    await boot(false);
 
     const source = await blobs[0].text();
     expect(source).not.toMatch(/\bimport\(/);

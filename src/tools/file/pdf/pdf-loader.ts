@@ -5,7 +5,7 @@ import { onDemand } from '../../../components/utils/on-demand';
 export type PdfJs = typeof PdfJsModule;
 
 const pdfJs = /* @__PURE__ */ onDemand((): Promise<PdfJs> =>
-  import('./pdf-runtime').then((runtime) => runtime.boot()));
+  import('./pdf-runtime').then((runtime) => runtime.boot(canCompileWasm())));
 
 /**
  * pdf.js and its worker load only when a PDF opens, so an editor that never

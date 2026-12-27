@@ -5,7 +5,7 @@ import type * as Loader from '../../../../../src/tools/file/pdf/pdf-loader';
 const boot = vi.fn();
 
 vi.mock('../../../../../src/tools/file/pdf/pdf-runtime', () => ({
-  boot: (): unknown => boot(),
+  boot: (canUseWasm: boolean): unknown => boot(canUseWasm),
 }));
 
 // jsdom has no canvas; supportsPdfJs only checks the context is not null.
@@ -37,6 +37,7 @@ describe('pdf.js loader', () => {
     expect(second).toBe(first);
     await expect(first).resolves.toBe(lib);
     expect(boot).toHaveBeenCalledTimes(1);
+    expect(boot).toHaveBeenCalledWith(true);
   });
 
   it('retries on the next call after a failed load', async () => {

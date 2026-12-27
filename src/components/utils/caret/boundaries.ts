@@ -25,6 +25,9 @@ export const checkContenteditableSliceForEmptiness = (
   direction: 'left' | 'right'
 ): boolean => {
   const range = document.createRange();
+  // After a chip (a mention, a formula). Slicing inside it would leave an empty copy, whose padding reads as content.
+  const isAfterChip = fromNode instanceof HTMLElement && fromNode !== contenteditable
+    && fromNode.getAttribute('contenteditable') === 'false' && offsetInsideNode === fromNode.childNodes.length;
 
   /**
    * In case of "left":
@@ -32,7 +35,11 @@ export const checkContenteditableSliceForEmptiness = (
    */
   if (direction === 'left') {
     range.selectNodeContents(contenteditable);
-    range.setEnd(fromNode, offsetInsideNode);
+    if (isAfterChip) {
+      range.setEndAfter(fromNode);
+    } else {
+      range.setEnd(fromNode, offsetInsideNode);
+    }
 
     /**
      * In case of "right":
@@ -40,7 +47,11 @@ export const checkContenteditableSliceForEmptiness = (
      */
   } else {
     range.selectNodeContents(contenteditable);
-    range.setStart(fromNode, offsetInsideNode);
+    if (isAfterChip) {
+      range.setStartAfter(fromNode);
+    } else {
+      range.setStart(fromNode, offsetInsideNode);
+    }
   }
 
   /**

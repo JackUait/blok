@@ -492,6 +492,44 @@ describe('view settings panel', () => {
       expect(tiles()[1].textContent?.trim()).toBe('tools.database.viewTypeBoard');
     });
 
+    // notion-motion.md Round 23 §6: the New view panel offers the nine and Dashboard last.
+    it('the New view page adds Dashboard as the last tile and ends with Done', () => {
+      const h = harness();
+
+      h.ctx.layouts = ['table', 'board', 'list', 'gallery', 'calendar', 'timeline', 'chart', 'feed', 'map', 'form'];
+      const panel = h.open('new');
+
+      expect(tiles().map((tile) => tile.getAttribute('data-blok-database-layout-tile'))).toEqual([
+        'table', 'board', 'timeline', 'calendar', 'list', 'gallery', 'chart', 'feed', 'map', 'dashboard',
+      ]);
+      expect(panel.root.lastElementChild).toBe(q('database-new-view-done'));
+      expect(exists('database-settings-load-limit')).toBe(true);
+    });
+
+    it('the New view page has the Source row', () => {
+      const h = harness();
+
+      h.ctx.dataSources = {
+        list: () => [{ id: 'own', title: 'Projects', fits: true }, { id: 'two', title: 'Tasks', fits: true }],
+        current: () => 'own',
+        pick: vi.fn(),
+      };
+      h.open('new');
+
+      expect(q('database-settings-source')?.textContent).toContain('Projects');
+      click('database-settings-source');
+      expect(exists('database-panel-back')).toBe(true);
+    });
+
+    it('a dashboard on the New view page has no row settings', () => {
+      const h = harness({ type: 'dashboard' });
+
+      h.open('new');
+
+      expect(exists('database-settings-load-limit')).toBe(false);
+      expect(exists('database-new-view-done')).toBe(true);
+    });
+
     // A Form view's own Layout list is unread in Notion (Round 23 §6), so it keeps its own tile.
     it('keeps the Form tile in a Form view\'s own list', () => {
       const h = harness({ type: 'form' });

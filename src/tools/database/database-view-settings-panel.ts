@@ -314,7 +314,7 @@ const readLayoutItems = (items: PopoverItemParams[]): LayoutItem[] => items.flat
 /** Notion's measured glide of a dropped colour-rule card into its slot. */
 const COLOR_RULE_SETTLE_MS = 158;
 
-const LAYOUT_TILE_ORDER: readonly ViewType[] = ['table', 'board', 'timeline', 'calendar', 'list', 'gallery', 'chart', 'feed', 'map'];
+const LAYOUT_TILE_ORDER: readonly ViewType[] = ['table', 'board', 'timeline', 'calendar', 'list', 'gallery', 'chart', 'feed', 'map', 'dashboard'];
 
 /** "Shown in <layout>" (research/35:197; "Shown in table", 12-notion-propvis.png). Other layouts read "Properties". */
 const SHOWN_IN_KEYS: Partial<Record<ViewType, string>> = {
@@ -393,6 +393,9 @@ const inSequence = (text: string, query: string): boolean =>
 /** Builds the pages. One instance per open panel; every page reads `ctx` afresh on refresh. */
 export class ViewSettingsPages {
   private readonly ctx: ViewSettingsContext;
+
+  /** The New view page's name field: what is typed, and the name last saved from it. */
+  private newName: { viewId: string; typed: string; saved: string } | undefined;
 
   constructor(ctx: ViewSettingsContext) {
     this.ctx = ctx;
@@ -532,9 +535,6 @@ export class ViewSettingsPages {
             },
           }));
         }
-        const sources = this.ctx.dataSources;
-        const choices = sources?.list() ?? [];
-
         rows.push(
           panelRow({ label: this.t('settingsCopyLink'), testId: 'database-settings-copy-link', icon: IconLink20, onClick: () => this.ctx.copyViewLink() }),
           ...this.loneViewDuplicate(panel),
@@ -543,20 +543,7 @@ export class ViewSettingsPages {
         );
         const sourceGroupAt = rows.length;
 
-        if (sources !== undefined && choices.length > 0) {
-          const current = choices.find((choice) => choice.id === sources.current()) ?? sources.existing?.().find((choice) => choice.id === sources.current());
-          const others = choices.filter((choice) => choice !== current && choice.fits);
-
-          rows.push(panelRow({
-            label: this.t('settingsSource'),
-            testId: 'database-settings-source',
-            icon: IconDatabase20,
-            value: this.sourceName(current),
-            opensPage: true,
-            disabled: !this.shared || others.length === 0,
-            onClick: () => panel.push(this.sourcePicker(sources)),
-          }));
-        }
+        rows.push(...this.sourceRow(panel));
         const editProperties = this.ctx.editProperties;
 
         // research/28 L131: a map's settings have no Edit properties row.
@@ -640,6 +627,7 @@ export class ViewSettingsPages {
         if (rows.length > sourceGroupAt) rows.splice(sourceGroupAt, 0, panelSeparator(), panelLabel(this.t('settingsDataSourceSettings')));
         const manageInCalendar = this.ctx.manageInCalendar;
 
+        const sources = this.ctx.dataSources;
         const manage = sources?.manage;
 
         rows.push(
@@ -685,18 +673,26 @@ export class ViewSettingsPages {
    * inline rename does. Notion's icon picker and description need saved
    * fields a view does not have, so the glyph is not a button.
    */
-  private viewNameRow(): HTMLElement {
+  private viewNameRow(draft?: { typed: string; saved: string }): HTMLElement {
     const view = this.ctx.view();
     const row = document.createElement('div');
     const icon = document.createElement('span');
     const input = panelInput({
-      value: view.name,
+      value: draft === undefined ? view.name : draft.typed,
       placeholder: this.t('layoutViewName'),
       label: this.t('layoutViewName'),
       testId: 'database-settings-view-name',
-      onInput: () => undefined,
+      onInput: (value) => {
+        if (draft !== undefined) draft.typed = value;
+      },
     });
     const commit = (): void => {
+      if (draft !== undefined) {
+        this.commitNewName();
+        input.value = draft.typed;
+
+        return;
+      }
       const name = input.value.trim();
       const current = this.ctx.view().name;
 
@@ -740,6 +736,19 @@ export class ViewSettingsPages {
     row.append(icon, input);
 
     return row;
+  }
+
+  /** Saves a typed name of the new view. A blank one keeps what it has; another view on show is never renamed. */
+  commitNewName(): void {
+    const draft = this.newName;
+
+    if (draft === undefined || this.ctx.view().id !== draft.viewId) return;
+    const name = draft.typed.trim();
+
+    draft.typed = name === '' ? draft.saved : name;
+    if (draft.typed === draft.saved) return;
+    draft.saved = draft.typed;
+    this.ctx.updateView({ name: draft.saved });
   }
 
   /** One view hides its tab, and with it the tab menu's Duplicate: then it stays here. */
@@ -790,6 +799,25 @@ export class ViewSettingsPages {
     if (choice !== undefined && choice.title.trim() !== '') return choice.title;
 
     return choice !== undefined && choice.id === this.ctx.dataSources?.list()[0]?.id ? this.t('titlePlaceholder') : this.t('newDataSource');
+  }
+
+  private sourceRow(panel: DatabasePanel): HTMLElement[] {
+    const sources = this.ctx.dataSources;
+    const choices = sources?.list() ?? [];
+
+    if (sources === undefined || choices.length === 0) return [];
+    const current = choices.find((choice) => choice.id === sources.current()) ?? sources.existing?.().find((choice) => choice.id === sources.current());
+    const others = choices.filter((choice) => choice !== current && choice.fits);
+
+    return [panelRow({
+      label: this.t('settingsSource'),
+      testId: 'database-settings-source',
+      icon: IconDatabase20,
+      value: this.sourceName(current),
+      opensPage: true,
+      disabled: !this.shared || others.length === 0,
+      onClick: () => panel.push(this.sourcePicker(sources)),
+    })];
   }
 
   // ─── Source: the other sources of this database, under "Suggested" (research/23 §10) ───
@@ -1235,122 +1263,151 @@ export class ViewSettingsPages {
       menu: 'db-view-settings-layout',
       // database.css: the measured row box (notion-motion.md Round 9).
       name: 'layout',
-      build: (panel) => {
-        const view = this.ctx.view();
-        const tiles = this.layoutTiles(panel, view.type);
-        // notion-motion.md Round 97 §1 #5: one setting for the block, linked or not.
-        const sourceTitle = this.ownSourceTitle();
-        const pageIcon = panelSwitch({
-          label: this.t('settingsShowPageIcon'),
-          testId: 'database-settings-page-icon',
-          checked: view.showPageIcon !== false,
-          disabled: !this.shared,
-          onToggle: (next) => this.ctx.updateView({ showPageIcon: next }),
-        });
-        const openPages = panelRow({
-          label: this.t('settingsOpenPagesIn'),
-          testId: 'database-settings-open-pages',
-          value: this.t(`openPages${capital(resolveOpenPagesIn(view))}`),
-          opensPage: true,
-          onClick: () => panel.push(this.openPagesIn()),
-        });
-        const loadLimit = panelRow({
-          label: this.t('settingsLoadLimit'),
-          testId: 'database-settings-load-limit',
-          value: String(resolveLoadLimit(view)),
-          opensPage: true,
-          onClick: () => panel.push(this.loadLimit()),
-        });
+      build: (panel) => this.layoutParts(panel),
+    };
+  }
 
-        if (view.type === 'map') {
-          // Measured order, no Wrap (research/20 §1f).
-          return [
-            tiles,
-            ...sourceTitle,
-            pageIcon,
-            panelRow({
-              label: this.t('settingsMapBy'),
-              testId: 'database-settings-map-by',
-              value: resolveMapBy(view, this.ctx.schema())?.name ?? this.t('settingsNone'),
-              opensPage: true,
-              onClick: () => panel.push(this.mapBy()),
-            }),
-            openPages,
-            loadLimit,
-          ];
-        }
-        const verticalLines = view.type === 'table'
-          ? [panelSwitch({
-            label: this.t('settingsVerticalLines'),
-            testId: 'database-settings-vertical-lines',
-            checked: resolveShowVerticalLines(view),
-            disabled: !this.shared,
-            onToggle: (next) => this.ctx.updateView({ showVerticalLines: next }),
-          })]
-          : [];
-        const wrap = panelSwitch({
-          // notion-motion.md Round 34 §3: a Feed's row reads "Wrap properties".
-          label: this.t(view.type === 'feed' ? 'settingsWrapProperties' : 'settingsWrapAll'),
+  /** notion-motion.md Round 28 §3: Add view's panel. It names the view, picks its layout and its source. */
+  newView(): PanelPage {
+    const draft = { viewId: this.ctx.view().id, typed: '', saved: '' };
+
+    this.newName = draft;
+
+    return {
+      title: this.t('newView'),
+      name: 'new-view',
+      menu: 'db-view-settings-layout',
+      headerAction: (panel) => panelCloseButton(panel, this.t('close')),
+      build: (panel) => {
+        const done = document.createElement('button');
+
+        done.type = 'button';
+        done.setAttribute('data-blok-database-new-view-done', '');
+        done.setAttribute('data-blok-testid', 'database-new-view-done');
+        done.textContent = this.t('layoutSectionDone');
+        done.addEventListener('click', () => panel.close());
+
+        return [this.viewNameRow(draft), ...this.layoutParts(panel, true), ...this.sourceRow(panel), done];
+      },
+    };
+  }
+
+  private layoutParts(panel: DatabasePanel, isNew = false): HTMLElement[] {
+    const view = this.ctx.view();
+    const tiles = this.layoutTiles(panel, view.type, isNew);
+
+    if (isNew && view.type === 'dashboard') return [tiles];
+    // notion-motion.md Round 97 §1 #5: one setting for the block, linked or not.
+    const sourceTitle = this.ownSourceTitle();
+    const pageIcon = panelSwitch({
+      label: this.t('settingsShowPageIcon'),
+      testId: 'database-settings-page-icon',
+      checked: view.showPageIcon !== false,
+      disabled: !this.shared,
+      onToggle: (next) => this.ctx.updateView({ showPageIcon: next }),
+    });
+    const openPages = panelRow({
+      label: this.t('settingsOpenPagesIn'),
+      testId: 'database-settings-open-pages',
+      value: this.t(`openPages${capital(resolveOpenPagesIn(view))}`),
+      opensPage: true,
+      onClick: () => panel.push(this.openPagesIn()),
+    });
+    const loadLimit = panelRow({
+      label: this.t('settingsLoadLimit'),
+      testId: 'database-settings-load-limit',
+      value: String(resolveLoadLimit(view)),
+      opensPage: true,
+      onClick: () => panel.push(this.loadLimit()),
+    });
+
+    if (view.type === 'map') {
+      // Measured order, no Wrap (research/20 §1f).
+      return [
+        tiles,
+        ...sourceTitle,
+        pageIcon,
+        panelRow({
+          label: this.t('settingsMapBy'),
+          testId: 'database-settings-map-by',
+          value: resolveMapBy(view, this.ctx.schema())?.name ?? this.t('settingsNone'),
+          opensPage: true,
+          onClick: () => panel.push(this.mapBy()),
+        }),
+        openPages,
+        loadLimit,
+      ];
+    }
+    const verticalLines = view.type === 'table'
+      ? [panelSwitch({
+        label: this.t('settingsVerticalLines'),
+        testId: 'database-settings-vertical-lines',
+        checked: resolveShowVerticalLines(view),
+        disabled: !this.shared,
+        onToggle: (next) => this.ctx.updateView({ showVerticalLines: next }),
+      })]
+      : [];
+    const wrap = panelSwitch({
+      // notion-motion.md Round 34 §3: a Feed's row reads "Wrap properties".
+      label: this.t(view.type === 'feed' ? 'settingsWrapProperties' : 'settingsWrapAll'),
+      testId: 'database-settings-wrap',
+      checked: resolveWrapCells(view),
+      disabled: !this.shared,
+      onToggle: (next) => this.ctx.updateView({ wrapCells: next }),
+    });
+
+    // notion-motion.md Round 24 §4: Calendar and Timeline list their own rows before Open pages in.
+    // List and Timeline have no Wrap row; Calendar has no Load limit (it shows every row).
+    // Calendar calls its Wrap row "Wrap page titles" (Round 25 §5). Round 25 §7: no separator before their own rows.
+    if (view.type === 'calendar' || view.type === 'timeline') {
+      return [
+        tiles,
+        ...sourceTitle,
+        pageIcon,
+        ...(view.type === 'calendar' ? [panelSwitch({
+          label: this.t('settingsWrapPageTitles'),
           testId: 'database-settings-wrap',
           checked: resolveWrapCells(view),
           disabled: !this.shared,
           onToggle: (next) => this.ctx.updateView({ wrapCells: next }),
-        });
+        })] : []),
+        ...this.layoutRows(panel, false),
+        openPages,
+        ...(view.type === 'timeline' ? [loadLimit] : []),
+      ];
+    }
 
-        // notion-motion.md Round 24 §4: Calendar and Timeline list their own rows before Open pages in.
-        // List and Timeline have no Wrap row; Calendar has no Load limit (it shows every row).
-        // Calendar calls its Wrap row "Wrap page titles" (Round 25 §5). Round 25 §7: no separator before their own rows.
-        if (view.type === 'calendar' || view.type === 'timeline') {
-          return [
-            tiles,
-            ...sourceTitle,
-            pageIcon,
-            ...(view.type === 'calendar' ? [panelSwitch({
-              label: this.t('settingsWrapPageTitles'),
-              testId: 'database-settings-wrap',
-              checked: resolveWrapCells(view),
-              disabled: !this.shared,
-              onToggle: (next) => this.ctx.updateView({ wrapCells: next }),
-            })] : []),
-            ...this.layoutRows(panel, false),
-            openPages,
-            ...(view.type === 'timeline' ? [loadLimit] : []),
-          ];
-        }
+    // 11-notion-layout.png: the switches, then Open pages in and Load limit.
+    // notion-motion.md Round 25 §7: a board's Group by and Color columns sit before Open pages in.
+    // notion-motion.md Round 24 §4, Round 25 §6: List has "Directly edit page name" (off) in the Wrap row's place.
+    const directEdit = panelSwitch({
+      label: this.t('settingsDirectEditPageName'),
+      testId: 'database-settings-direct-edit',
+      checked: view.directTitleEdit === true,
+      disabled: !this.shared,
+      onToggle: (next) => this.ctx.updateView({ directTitleEdit: next }),
+    });
 
-        // 11-notion-layout.png: the switches, then Open pages in and Load limit.
-        // notion-motion.md Round 25 §7: a board's Group by and Color columns sit before Open pages in.
-        // notion-motion.md Round 24 §4, Round 25 §6: List has "Directly edit page name" (off) in the Wrap row's place.
-        const directEdit = panelSwitch({
-          label: this.t('settingsDirectEditPageName'),
-          testId: 'database-settings-direct-edit',
-          checked: view.directTitleEdit === true,
-          disabled: !this.shared,
-          onToggle: (next) => this.ctx.updateView({ directTitleEdit: next }),
-        });
-
-        return [
-          tiles,
-          ...sourceTitle,
-          ...verticalLines,
-          pageIcon,
-          view.type === 'list' ? directEdit : wrap,
-          // notion-motion.md Round 33 §5: Feed's own switch, after the Wrap row.
-          ...(view.type === 'feed' ? [panelSwitch({
-            label: this.t('settingsShowAuthorByline'),
-            testId: 'database-settings-author-byline',
-            checked: view.showAuthorByline !== false,
-            disabled: !this.shared,
-            onToggle: (next) => this.ctx.updateView({ showAuthorByline: next }),
-          })] : []),
-          ...(view.type === 'board' ? this.boardGroupRows(panel) : []),
-          openPages,
-          loadLimit,
-          ...this.layoutRows(panel, true),
-          ...(view.type === 'board' || view.type === 'gallery' ? [this.cardLayoutBox(panel)] : []),
-        ];
-      },
-    };
+    return [
+      tiles,
+      ...sourceTitle,
+      ...verticalLines,
+      pageIcon,
+      view.type === 'list' ? directEdit : wrap,
+      // notion-motion.md Round 33 §5: Feed's own switch, after the Wrap row.
+      ...(view.type === 'feed' ? [panelSwitch({
+        label: this.t('settingsShowAuthorByline'),
+        testId: 'database-settings-author-byline',
+        checked: view.showAuthorByline !== false,
+        disabled: !this.shared,
+        onToggle: (next) => this.ctx.updateView({ showAuthorByline: next }),
+      })] : []),
+      ...(view.type === 'board' ? this.boardGroupRows(panel) : []),
+      openPages,
+      loadLimit,
+      ...this.layoutRows(panel, true),
+      ...(view.type === 'board' || view.type === 'gallery' ? [this.cardLayoutBox(panel)] : []),
+    ];
   }
 
   /**
@@ -1358,7 +1415,7 @@ export class ViewSettingsPages {
    * tiles in Notion's order. Notion rings the pick blue; Blok marks it gray
    * with a ✓ (no-blue law).
    */
-  private layoutTiles(panel: DatabasePanel, current: ViewType): HTMLElement {
+  private layoutTiles(panel: DatabasePanel, current: ViewType, isNew = false): HTMLElement {
     const grid = document.createElement('div');
     const rank = (type: ViewType): number => {
       const at = LAYOUT_TILE_ORDER.indexOf(type);
@@ -1366,7 +1423,8 @@ export class ViewSettingsPages {
       return at === -1 ? LAYOUT_TILE_ORDER.length : at;
     };
     // notion-motion.md Round 23 §6: Form is only in Add view. A Form view keeps its own tile (unread in Notion).
-    const types = this.ctx.layouts.filter((type) => type !== 'form' || current === 'form').sort((a, b) => rank(a) - rank(b));
+    // Round 23 §6: only a new view can become a dashboard.
+    const types = [...this.ctx.layouts, ...(isNew ? ['dashboard' as const] : [])].filter((type) => type !== 'form' || current === 'form').sort((a, b) => rank(a) - rank(b));
 
     grid.setAttribute('data-blok-database-layout-tiles', '');
     grid.append(...types.map((type) => {
@@ -3852,8 +3910,8 @@ const idList = (value: FilterConfig['value']): string[] => {
   return typeof value === 'string' && value !== '' ? [value] : [];
 };
 
-/** `rename` is the root with the name field focused and selected (findings V08); `edit` is the root with Close focused. */
-export type ViewSettingsStart = 'root' | 'rename' | 'edit' | 'filter' | 'sort' | 'group' | 'layout' | 'properties' | 'automations' | 'autofill' | 'source';
+/** `rename` is the root with the name field focused and selected (findings V08); `edit` is the root with Close focused; `new` names a view just added. */
+export type ViewSettingsStart = 'root' | 'rename' | 'edit' | 'filter' | 'sort' | 'group' | 'layout' | 'properties' | 'automations' | 'autofill' | 'source' | 'new';
 
 /** Opens the view settings panel under `anchor`, at `start`. */
 export const openViewSettings = (
@@ -3875,6 +3933,7 @@ export const openViewSettings = (
     automations: (): PanelPage => ctx.automations === undefined ? pages.root() : automationListPage(ctx.automations, ctx.i18n),
     autofill: (): PanelPage => ctx.autofill === undefined ? pages.root() : pages.autofillList(ctx.autofill),
     source: (): PanelPage => ctx.dataSources === undefined ? pages.root() : pages.sourcePicker(ctx.dataSources),
+    new: (): PanelPage => pages.newView(),
   }[start]();
   const locale = ctx.i18n.getLocale?.() ?? 'en';
   const panel = new DatabasePanel({
@@ -3889,11 +3948,14 @@ export const openViewSettings = (
     // notion-motion.md Round 92 §1 #5: a short page sits 3px under the Settings button; a tall one still clamps to the window.
     dockGap: 3,
     closeLabel: ctx.i18n.t('tools.database.close'),
-    ...(onClose !== undefined ? { onClose } : {}),
+    onClose: (escape, away) => {
+      pages.commitNewName();
+      onClose?.(escape, away);
+    },
   });
 
   panel.open();
-  if (start === 'rename') {
+  if (start === 'rename' || start === 'new') {
     const name = panel.root.querySelector<HTMLInputElement>('[data-blok-testid="database-settings-view-name"]');
 
     name?.focus();

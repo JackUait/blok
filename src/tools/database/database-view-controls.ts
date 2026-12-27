@@ -758,10 +758,12 @@ export class DatabaseViewControls {
   openSettings(anchor: HTMLElement, start: ViewSettingsStart, onClose?: (escape: boolean, away?: boolean) => void): void {
     this.panel?.close();
     this.panel = openViewSettings(anchor, this.settingsContext(anchor), start, (escape, away) => {
+      if (start === 'new') this.settingsButton.removeAttribute('data-popover-open');
       this.panelClosed(anchor, escape);
       onClose?.(escape, away);
     });
     anchor.setAttribute('data-popover-open', '');
+    if (start === 'new') this.settingsButton.setAttribute('data-popover-open', '');
   }
 
   private t(key: string, vars?: Record<string, string | number>): string {

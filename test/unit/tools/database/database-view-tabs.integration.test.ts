@@ -171,7 +171,121 @@ describe('view tabs (feel/findings-toolbar)', () => {
       await addViewFromMenu('board');
 
       expect(settingsPanel()).not.toBeNull();
+
+      settingsPanel()?.querySelector<HTMLElement>('[data-blok-testid="database-panel-close"]')?.click();
+      await quiet();
+
       expect(own('[data-blok-database-tab][data-active]').textContent).toContain('Board');
+    });
+
+    const nameField = (): HTMLInputElement => {
+      const field = settingsPanel()?.querySelector<HTMLInputElement>('[data-blok-testid="database-settings-view-name"]');
+
+      if (field === null || field === undefined) throw new Error('no name field');
+
+      return field;
+    };
+    const activeTab = (): HTMLElement => own('[data-blok-database-tab][data-active]');
+    const nameOf = (el: HTMLElement): string => el.querySelector('[data-blok-database-tab-name]')?.textContent ?? '';
+    const savedNames = async (api: TestEditor): Promise<string[]> =>
+      (((await api.save()).blocks.find((b) => b.id === 'db')?.data as DatabaseData | undefined)?.views ?? []).map((v) => v.name);
+    const press = (id: string): void => settingsPanel()?.querySelector<HTMLElement>(`[data-blok-testid="${id}"]`)?.click();
+
+    // notion-motion.md Round 28 §3.
+    it('titles the panel New view, with an empty focused name field, and the tab reads New view', async () => {
+      await make(doc());
+      await addViewFromMenu('list');
+
+      expect(settingsPanel()?.querySelector('[data-blok-database-panel-header]')?.textContent).toContain('New view');
+      expect(nameField().value).toBe('');
+      expect(document.activeElement).toBe(nameField());
+      expect(nameOf(activeTab())).toBe('New view');
+    });
+
+    it.each(['Escape', 'Done', 'Close'])('an unnamed view takes its layout\'s name after %s', async (way) => {
+      const api = await make(doc());
+
+      await addViewFromMenu('list');
+      if (way === 'Escape') nameField().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      if (way === 'Done') press('database-new-view-done');
+      if (way === 'Close') press('database-panel-close');
+      await quiet();
+
+      expect(settingsPanel()).toBeNull();
+      expect(nameOf(activeTab())).toBe('List');
+      expect(await savedNames(api)).toEqual(['Table', 'Table', 'List']);
+    });
+
+    it('Escape hands focus to what stands for the new view in the bar', async () => {
+      await make(doc());
+      await addViewFromMenu('list');
+      nameField().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      await quiet();
+
+      // jsdom has no widths, so the bar is folded to the current view's pill.
+      expect(own('[data-blok-database-tab-bar]').contains(document.activeElement)).toBe(true);
+      expect(document.activeElement?.textContent).toContain('List');
+    });
+
+    it('a picked layout keeps the tab on New view, then names the view', async () => {
+      const api = await make(doc());
+
+      await addViewFromMenu('list');
+      press('database-layout-gallery');
+      await quiet();
+
+      expect(nameOf(activeTab())).toBe('New view');
+      expect(nameField().value).toBe('');
+
+      press('database-new-view-done');
+      await quiet();
+
+      expect(await savedNames(api)).toEqual(['Table', 'Table', 'Gallery']);
+    });
+
+    it('a typed name is kept, also when a layout is picked after it', async () => {
+      const api = await make(doc());
+
+      await addViewFromMenu('list');
+      nameField().value = '  Plan ';
+      nameField().dispatchEvent(new Event('input', { bubbles: true }));
+      nameField().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      await quiet();
+
+      expect(nameOf(activeTab())).toBe('Plan');
+
+      press('database-layout-gallery');
+      await quiet();
+      press('database-new-view-done');
+      await quiet();
+
+      expect(await savedNames(api)).toEqual(['Table', 'Table', 'Plan']);
+    });
+
+    it('a name typed when another tab is shown stays with the new view', async () => {
+      const api = await make(doc());
+
+      await addViewFromMenu('list');
+      nameField().value = 'Plan';
+      nameField().dispatchEvent(new Event('input', { bubbles: true }));
+      document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      tab('v1').click();
+      await quiet();
+
+      expect(await savedNames(api)).toEqual(['Table', 'Table', 'Plan']);
+    });
+
+    it('shows the settings button as open while the panel is', async () => {
+      await make(doc());
+      await addViewFromMenu('list');
+      const button = own('[data-blok-database-toolbar-settings]');
+
+      expect(button.hasAttribute('data-popover-open')).toBe(true);
+
+      press('database-new-view-done');
+      await quiet();
+
+      expect(own('[data-blok-database-toolbar-settings]').hasAttribute('data-popover-open')).toBe(false);
     });
 
     it('a Form opens its question prompt instead', async () => {

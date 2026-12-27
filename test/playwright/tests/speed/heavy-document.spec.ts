@@ -435,7 +435,9 @@ const selectAllText = async (page: Page): Promise<void> => {
 const expectTag = async (page: Page, tag: string, held: boolean): Promise<void> => {
   await expect.poll(() => page.evaluate(([name, wanted]) => {
     const hosts = [...document.querySelectorAll('#speed [contenteditable="true"]')].filter((host) => host.textContent !== '');
-    const startsIn = (host: Element): boolean => document.createTreeWalker(host, NodeFilter.SHOW_TEXT).nextNode()?.parentElement?.closest(name) != null;
+    const startsIn = (host: Element): boolean => document
+      .createTreeWalker(host, NodeFilter.SHOW_TEXT, (node) => node.nodeValue === '' ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_ACCEPT)
+      .nextNode()?.parentElement?.closest(name) != null;
 
     return hosts.length > 0 && (wanted ? hosts.every(startsIn) : hosts.every((host) => host.querySelector(name) === null));
   }, [tag, held] as const)).toBe(true);

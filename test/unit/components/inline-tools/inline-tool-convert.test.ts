@@ -124,7 +124,7 @@ describe('ConvertInlineTool', () => {
 
         return host;
       });
-      const blockOf = (node: Node): object => {
+      const blockOf = (node: Node): Record<string, unknown> => {
         const at = hosts.findIndex((host) => host.contains(node));
 
         return { id: String(at), name: names[at], getActiveToolboxEntry: () => Promise.resolve({ title: 'Current' }) };

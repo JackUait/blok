@@ -645,8 +645,7 @@ describe('BlockSelection', () => {
       const clipboardData = { setData: vi.fn() };
 
       blocks.forEach((block, index) => {
-        Object.assign(block, { id: `block-${index}` });
-        block.selected = true;
+        Object.assign(block, { id: `block-${index}`, selected: true });
       });
       await blockSelection.copySelectedBlocks({ preventDefault: vi.fn(), clipboardData } as unknown as ClipboardEvent);
 

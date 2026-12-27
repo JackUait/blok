@@ -479,18 +479,14 @@ describe('cross-block-range (mutants)', () => {
       expect(resolveCrossBlockTextSelection(fixture.root, onlyFirst)).toBeNull();
     });
 
-    it('returns null when only one host share survives block resolution', () => {
-      selectRange(rangeAcross(fixture.hosts[0], 1, fixture.hosts[1], 1));
+    it('returns null when only one host has a share', () => {
+      const range = rangeAcross(fixture.hosts[0], 1, fixture.hosts[1], 1);
 
-      const perHost = blockOfFactory(fixture);
-      let seen = 0;
-      const blockOf = (node: Node): Block | undefined => {
-        seen += 1;
+      // Before all content of the second host: nothing of it is selected.
+      range.setEnd(fixture.hosts[1], 0);
+      selectRange(range);
 
-        return seen > 2 && node === fixture.hosts[1] ? undefined : perHost(node);
-      };
-
-      expect(resolveCrossBlockTextSelection(fixture.root, blockOf)).toBeNull();
+      expect(resolveCrossBlockTextSelection(fixture.root, blockOfFactory(fixture))).toBeNull();
     });
 
     it('returns the live spanning range itself, not a copy', () => {

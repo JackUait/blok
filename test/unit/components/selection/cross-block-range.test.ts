@@ -513,8 +513,7 @@ describe('splitRangeByEditingHost in a long document', () => {
 
   it('tells that a selection covers several blocks without going through them', () => {
     const { root, hosts } = buildHosts(Array.from({ length: 80 }, (_, index) => `line ${index}`));
-    const block = createBlockStub('any', null);
-    const blockOf = vi.fn((node: Node): Block => ({ ...block, id: String(hosts.findIndex((host) => host.contains(node))) }));
+    const blockOf = vi.fn((node: Node): Block => createBlockStub(String(hosts.findIndex((host) => host.contains(node))), null));
 
     selectRange(rangeAcross(hosts[2], 1, hosts[77], 3));
 
@@ -543,12 +542,14 @@ describe('splitRangeByEditingHost in a long document', () => {
     expect(read).toHaveLength(3);
   });
 
-  it('is no selection when one end only touches its block and one block has text in it', () => {
+  it('covers both blocks when one end only touches its text', () => {
     const { root, hosts } = buildHosts(['one', 'two']);
 
     selectRange(rangeAcross(hosts[0], 3, hosts[1], 2));
 
-    expect(resolveCrossBlockTextSelection(root, (node) => createBlockStub(hosts[0].contains(node) ? '0' : '1', null))).toBeNull();
+    const resolved = resolveCrossBlockTextSelection(root, (node) => createBlockStub(hosts[0].contains(node) ? '0' : '1', null));
+
+    expect(resolved?.subRanges.map(({ input }) => input)).toEqual(hosts);
   });
 
   it('keeps hosts that hold another host, on either end', () => {

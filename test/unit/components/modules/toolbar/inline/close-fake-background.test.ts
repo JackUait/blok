@@ -141,14 +141,6 @@ vi.mock('../../../../../../src/components/modules/toolbar/inline/tools-manager',
   return { InlineToolsManager: MockInlineToolsManager };
 });
 
-/**
- * Mock the constants module
- */
-vi.mock('../../../../../../src/components/constants', () => ({
-  DATA_ATTR: { interface: 'data-blok-interface' },
-  INLINE_TOOLBAR_INTERFACE_VALUE: 'inline-toolbar',
-}));
-
 import { InlineToolbar } from '../../../../../../src/components/modules/toolbar/inline/index';
 
 /**

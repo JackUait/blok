@@ -11,13 +11,22 @@ internal static class StepChange
 {
   internal static JsonObject Between(IReadOnlyList<JsonObject> now, JsonNode after)
   {
+    return Between(now, Blocks(after), after.AsObject());
+  }
+
+  /// <summary>What turns <paramref name="now"/> into <paramref name="after"/>.</summary>
+  /// <param name="now">The blocks before.</param>
+  /// <param name="after">The blocks after.</param>
+  /// <param name="page">The page's own fields after it. It may hold the blocks too.</param>
+  internal static JsonObject Between(IReadOnlyList<JsonObject> now, IEnumerable<JsonObject> after, JsonObject page)
+  {
     var left = now.ToDictionary(Id, block => block, StringComparer.Ordinal);
     var changed = new JsonArray();
     var root = new JsonArray();
 
-    foreach (var block in Blocks(after))
+    foreach (var block in after)
     {
-      if (!left.Remove(Id(block), out var before) || !JsonNode.DeepEquals(before, block))
+      if (!left.Remove(Id(block), out var before) || (!ReferenceEquals(before, block) && !JsonNode.DeepEquals(before, block)))
       {
         changed.Add(block.DeepClone());
       }
@@ -32,7 +41,7 @@ internal static class StepChange
       ["changed"] = changed,
       ["removed"] = new JsonArray([.. left.Keys.Order(StringComparer.Ordinal).Select(id => (JsonNode)id)]),
       ["root"] = root,
-      ["page"] = new JsonObject(after.AsObject().Where(member => member.Key != "blocks")
+      ["page"] = new JsonObject(page.Where(member => member.Key != "blocks")
           .Select(member => KeyValuePair.Create(member.Key, member.Value?.DeepClone()))),
     };
   }

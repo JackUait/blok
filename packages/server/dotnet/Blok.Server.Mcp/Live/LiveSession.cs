@@ -545,7 +545,13 @@ internal sealed class LiveSession : IHandleSession
     {
       var (doc, count) = (room.Doc, room.UpdateCount);
 
+      var before = exported is { } known && ReferenceEquals(known.Doc, doc) ? known.Document : null;
+
       last = (doc, count, await roomExport.ExportAsync(Converter, doc, cancellationToken));
+      if (before is not null)
+      {
+        last.Document.Follow(before);
+      }
       exported = last;
     }
 

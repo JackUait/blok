@@ -62,7 +62,10 @@ internal sealed class RoomExport
       text.Append(',').Append(McpJson.Write(JsonValue.Create(key))).Append(':');
       McpJson.WriteTo(text, value);
     }
-    var held = HeldDocument.Of(text.Append('}').ToString(), exported);
+    var page = (JsonObject)fields.DeepClone();
+
+    page["time"] = time;
+    var held = HeldDocument.Of(text.Append('}').ToString(), exported, page);
 
     (written, last) = (texts, (held, fields));
 

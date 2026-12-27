@@ -2,13 +2,14 @@ using System.Text.Json.Nodes;
 using Blok.Server.Collab;
 using Blok.Server.Mcp.Core;
 using Blok.Server.Mcp.Live;
+using Blok.Server.Runtime;
 using Blok.Server.Yjs;
 using Xunit;
 
 namespace Blok.Server.Mcp.Tests;
 
 /// <summary>A live room's kept export against a full one.</summary>
-public sealed class RoomExportTests
+public sealed class RoomExportTests(BundleFixture fixture) : IClassFixture<BundleFixture>
 {
   private static readonly string[] Ids = [.. Enumerable.Range(0, 24).Select(at => $"b{at}")];
 
@@ -71,6 +72,130 @@ public sealed class RoomExportTests
 
     Assert.False(kept.SameAs(older, newer.Document));
     Assert.True(kept.SameAs(newer, newer.Document));
+  }
+
+  /// <summary>Counts the calls that sent only what changed.</summary>
+  private sealed class ChangeRuntime(IBlokRuntime real) : IBlokRuntime
+  {
+    internal int Changes { get; private set; }
+
+    public ValueTask<string> InvokeAsync(string operation, string inputJson, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
+    {
+      Changes += inputJson.Contains("\"documentChange\":{", StringComparison.Ordinal) ? 1 : 0;
+
+      return real.InvokeAsync(operation, inputJson, timeout, cancellationToken);
+    }
+  }
+
+  [Fact]
+  public async Task ARoomThatSendsOnlyChangesAnswersAsOneThatSendsEverything()
+  {
+    var runtime = new ChangeRuntime(fixture.Host.Bundle.Runtime);
+    var bundle = new McpBundle(runtime);
+
+    for (var seed = 1; seed <= 12; seed++)
+    {
+      var random = new Random(seed);
+      var (room, person) = (Room(20), new YDoc());
+      var waiting = new Queue<byte[]>();
+      var kept = new RoomExport();
+      HeldDocument? before = null;
+
+      person.ApplyUpdate(room.EncodeStateAsUpdate());
+      for (var step = 0; step < 40; step++)
+      {
+        if (random.Next(4) > 0)
+        {
+          var own = random.Next(2) == 0;
+          var writer = own ? room : person;
+          var update = writer.Transact(transaction =>
+          {
+            for (var writes = random.Next(2); writes >= 0; writes--)
+            {
+              TypeSomething(random, writer, transaction);
+            }
+          });
+
+          if (update is not null && own)
+          {
+            person.ApplyUpdate(update);
+          }
+          else if (update is not null)
+          {
+            waiting.Enqueue(update);
+          }
+        }
+        while (waiting.Count > 0 && random.Next(2) == 0)
+        {
+          room.ApplyUpdate(waiting.Dequeue());
+        }
+        var held = await kept.ExportAsync(converter, room, CancellationToken.None);
+
+        if (before is not null)
+        {
+          held.Follow(before);
+        }
+        before = held;
+        // Now and then a state goes by with no call on it.
+        if (random.Next(4) == 0)
+        {
+          continue;
+        }
+        var operation = random.Next(3) == 0 ? "agentExecute" : "mcpRead";
+        var got = await AnswerAsync(bundle.Holding(held), operation, step);
+        var want = await AnswerAsync(bundle.Holding(HeldDocument.Of(await converter.ExportAsync(room))), operation, step);
+
+        Assert.Equal((seed, step, want), (seed, step, got));
+      }
+    }
+    Assert.True(runtime.Changes > 100, $"only {runtime.Changes} calls sent changes");
+  }
+
+  [Fact]
+  public async Task ARoomLetsGoOfTheStatesAnEngineNoLongerNeeds()
+  {
+    var bundle = new McpBundle(fixture.Host.Bundle.Runtime);
+    var (room, kept) = (Room(3), new RoomExport());
+    var first = await kept.ExportAsync(converter, room, CancellationToken.None);
+
+    await AnswerAsync(bundle.Holding(first), "mcpRead", 0);
+    // No engine gets this one, so the one after it goes on from the first.
+    var unread = await kept.ExportAsync(converter, room, CancellationToken.None);
+    var last = await kept.ExportAsync(converter, room, CancellationToken.None);
+
+    unread.Follow(first);
+    last.Follow(unread);
+    Assert.Same(first, last.Base);
+    await AnswerAsync(bundle.Holding(last), "mcpRead", 0);
+    Assert.Null(last.Base);
+  }
+
+  private static async Task<string> AnswerAsync(McpBundle holding, string operation, int step)
+  {
+    var input = new JsonObject
+    {
+      ["mcp"] = new JsonObject { ["mode"] = "live", ["write"] = true },
+      ["actor"] = new JsonObject { ["id"] = "agent:c", ["name"] = "c", ["kind"] = "agent" },
+      ["revision"] = new JsonObject { ["now"] = $"l{step}", ["afterWrite"] = $"l{step + 1}" },
+    };
+
+    if (operation == "mcpRead")
+    {
+      input["view"] = new JsonObject { ["detail"] = "full" };
+    }
+    else
+    {
+      input["nextDocumentKey"] = HeldDocument.NewKey();
+      input["batch"] = JsonNode.Parse("""{"commands":[{"name":"markdown.export","args":{}}]}""");
+    }
+    try
+    {
+      return McpJson.Write(await holding.CallAsync(operation, input, CancellationToken.None));
+    }
+    catch (Exception error)
+    {
+      return error.Message;
+    }
   }
 
   private async Task TypeAsync(int seed)

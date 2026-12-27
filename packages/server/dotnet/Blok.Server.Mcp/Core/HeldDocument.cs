@@ -32,12 +32,21 @@ internal sealed class HeldDocument
   /// <summary>Ends when an engine has read the document ahead of the first call (<see cref="McpBundle.Prepare"/>).</summary>
   internal Task Ready { get; set; } = Task.CompletedTask;
 
+  /// <summary>
+  /// The state of a live room that an engine got last, null once it has this one: such an engine needs
+  /// only what changed since.
+  /// </summary>
+  internal HeldDocument? Base { get; private set; }
+
   internal string Document { get; }
 
   internal HeldHistory History { get; }
 
   /// <summary>The document to read from. Never write to it.</summary>
   internal JsonNode Node => node ??= McpJson.Parse(Document) ?? new JsonObject();
+
+  /// <summary>The members of a live room's document but its blocks. Never write to them.</summary>
+  internal JsonObject? Page { get; private init; }
 
   /// <summary>The document's blocks to read from. Never write to them.</summary>
   internal IReadOnlyList<JsonObject> Blocks => blocks ??= [.. (Node["blocks"] as JsonArray ?? []).OfType<JsonObject>()];
@@ -54,9 +63,24 @@ internal sealed class HeldDocument
 
   /// <param name="document">The document's text.</param>
   /// <param name="blocks">Its blocks, when the caller has them already.</param>
-  internal static HeldDocument Of(string document, IReadOnlyList<JsonObject>? blocks = null)
+  /// <param name="page">Its other members, for a live room.</param>
+  internal static HeldDocument Of(string document, IReadOnlyList<JsonObject>? blocks = null, JsonObject? page = null)
   {
-    return new HeldDocument(NewKey(), document, new HeldHistory("{}")) { blocks = blocks };
+    return new HeldDocument(NewKey(), document, new HeldHistory("{}")) { blocks = blocks, Page = page };
+  }
+
+  /// <summary>Notes the state of the room before this one.</summary>
+  internal void Follow(HeldDocument before)
+  {
+    // While an engine still reads that one, it is a base soon.
+    Base = before.Sent || !before.Ready.IsCompleted ? before : before.Base;
+  }
+
+  /// <summary>Notes that an engine holds this document.</summary>
+  internal void WasSent()
+  {
+    Sent = true;
+    Base = null;
   }
 
   internal static HeldDocument Known(string key, string document, string history)
@@ -90,7 +114,7 @@ internal sealed class HeldDocument
   /// <summary>The same document, under the key an engine keeps it by.</summary>
   internal HeldDocument Named(string key)
   {
-    return new HeldDocument(key, Document, History) { Sent = true, blocks = blocks };
+    return new HeldDocument(key, Document, History) { Sent = true, blocks = blocks, Page = Page };
   }
 
   /// <summary>

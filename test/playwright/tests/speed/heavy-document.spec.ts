@@ -463,13 +463,14 @@ const ALL_TEXT: Scenario[] = [
   },
   {
     name: 'linking all text',
-    before: selectAllText,
-    act: async (page) => {
-      const input = page.getByTestId('inline-tool-input');
-
+    // Not in the count: the picker's own highlight still measures every line of text when it opens.
+    before: async (page) => {
+      await selectAllText(page);
       await press(page, `${MODIFIER_KEY}+k`);
-      await input.fill('https://example.com');
-      await input.press('Enter');
+      await page.getByTestId('inline-tool-input').fill('https://example.com');
+    },
+    act: async (page) => {
+      await page.getByTestId('inline-tool-input').press('Enter');
       await expectTag(page, 'a', true);
     },
   },

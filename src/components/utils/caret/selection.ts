@@ -83,23 +83,40 @@ export const getCaretOffset = (input?: HTMLElement): number => {
     return 0;
   }
 
-  // Create a range from start of input to current caret position
-  const preCaretRange = document.createRange();
+  return textOffsetOf(container, range.startContainer, range.startOffset);
+};
 
-  preCaretRange.selectNodeContents(container);
-  preCaretRange.setEnd(range.startContainer, range.startOffset);
+const textLengthOf = (nodes: Node[]): number => nodes.reduce(
+  (sum, node) => sum + (node instanceof Element || node instanceof Text ? node.textContent?.length ?? 0 : 0),
+  0
+);
 
-  // Get the text length up to the caret
-  return preCaretRange.toString().length;
+/** Length of the text in `input` before `node`, which it holds. */
+const textBefore = (input: Element, node: Node): number => {
+  const parent = node.parentNode;
+
+  if (node === input || parent === null) {
+    return 0;
+  }
+  const siblings = Array.from(parent.childNodes);
+
+  return textLengthOf(siblings.slice(0, siblings.indexOf(node as ChildNode))) + textBefore(input, parent);
 };
 
 /**
- * Length of the text in `input` before a point inside it.
+ * Length of the text in `input` before a point inside it. The undo history asks
+ * for each changed block, and a live range per block slows every later DOM change.
  * @param input - the editable that holds the point
  * @param node - the point's node
  * @param offset - the point's offset in that node
  */
-export const textOffsetOf = (input: HTMLElement, node: Node, offset: number): number => {
+export const textOffsetOf = (input: Element, node: Node, offset: number): number => {
+  if (input.contains(node)) {
+    const inside = node instanceof Text ? offset : textLengthOf(Array.from(node.childNodes).slice(0, offset));
+
+    return textBefore(input, node) + inside;
+  }
+
   const range = document.createRange();
 
   range.selectNodeContents(input);

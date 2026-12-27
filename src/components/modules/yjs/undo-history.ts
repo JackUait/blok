@@ -1,6 +1,6 @@
 import * as Y from 'yjs';
 
-import { getCaretOffset } from '../../../components/utils/caret/index';
+import { getCaretOffset, textOffsetOf } from '../../../components/utils/caret/index';
 import { resolveCaretRange } from '../collaboration/caret-position';
 import { applyDirectedSpanningSelection } from '../../selection/cross-block-range';
 import { DATA_ATTR } from '../../constants/data-attributes';
@@ -4630,12 +4630,7 @@ export class UndoHistory {
       return null;
     }
 
-    const preEnd = document.createRange();
-
-    preEnd.selectNodeContents(block.inputs[inputIndex]);
-    preEnd.setEnd(range.endContainer, range.endOffset);
-
-    return { blockId: block.id, inputIndex, offset: preEnd.toString().length };
+    return { blockId: block.id, inputIndex, offset: textOffsetOf(block.inputs[inputIndex], range.endContainer, range.endOffset) };
   }
 
   /**
@@ -4650,12 +4645,7 @@ export class UndoHistory {
       return null;
     }
 
-    const preEnd = document.createRange();
-
-    preEnd.selectNodeContents(input);
-    preEnd.setEnd(range.endContainer, range.endOffset);
-
-    return preEnd.toString().length;
+    return textOffsetOf(input, range.endContainer, range.endOffset);
   }
 
   /**

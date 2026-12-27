@@ -2,7 +2,7 @@ import { Module } from '../__module';
 import { CriticalError } from '../errors/critical';
 import { isFunction, log } from '../utils';
 import { editingPartsOf } from '../utils/editing-parts';
-import { downloadSheets, loadSheet, loadSheets, readySheets, sheetsOfTools } from '../utils/lazy-styles';
+import { downloadSheets, loadSheet, loadSheets, readySheets, sheetsForEditing } from '../utils/lazy-styles';
 import { normalizeReadOnlyConfig } from '../utils/readonly-config';
 import { whenIdle } from '../utils/slices';
 import { restoreScroll } from '../utils/reveal-block';
@@ -198,7 +198,7 @@ export class ReadOnly extends Module {
       editingKit.load().catch((error: unknown) => {
         log('The editing code did not load, so the page stays read-only. It is tried again when the network is back.', 'warn', error);
       }),
-      readySheets(sheetsOfTools(this.config.tools)),
+      readySheets(sheetsForEditing(this.config.tools)),
     ]);
     this.waitsForEditing = false;
 
@@ -254,14 +254,14 @@ export class ReadOnly extends Module {
         whenIdle(() => {
           editingKit.load().catch(() => undefined);
           // Not written yet: that would restyle the page while someone scrolls it.
-          downloadSheets(sheetsOfTools(this.config.tools));
+          downloadSheets(sheetsForEditing(this.config.tools));
         });
       }
 
       return;
     }
 
-    // Adding a sheet makes the browser restyle the whole page; do it before the first toolbox hover.
+    // Before the first toolbox hover, so the card does not wait for its styles.
     whenIdle(() => void loadSheet('block-preview'));
     // So the first paste rarely waits for the paste code. Optional: unit fixtures build modules without it.
     whenIdle(() => this.Blok.Paste?.warm());
@@ -357,7 +357,7 @@ export class ReadOnly extends Module {
     if (!state) {
       this.earlyInput?.commitTyped();
       // Reading loaded only the sheets its document used.
-      void loadSheets(sheetsOfTools(this.config.tools));
+      void loadSheets(sheetsForEditing(this.config.tools));
     }
     this.warmEditing();
 

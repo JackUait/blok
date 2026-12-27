@@ -8,6 +8,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 
+import postcss from 'postcss';
 import { describe, expect, it } from 'vitest';
 
 import { DATABASE_DRAWINGS } from '../../../src/components/ui/toolbox-preview';
@@ -55,8 +56,32 @@ describe('lazy sheets law', () => {
     expect(eagerCss(entry[0])).not.toContain('@property');
   });
 
-  it('the preview sheet has its tag after #blok-styles, so its marker is the last rule of main.css', () => {
-    expect(readFileSync(MAIN_CSS, 'utf-8').trimEnd().endsWith("[data-blok-sheet='block-preview'] { --blok-sheet: block-preview; }")).toBe(true);
+  it('the preview sheets have their tags after #blok-styles, so their markers are the last rules of main.css', () => {
+    expect(readFileSync(MAIN_CSS, 'utf-8').trimEnd().endsWith("[data-blok-sheet='preview-motion'] { --blok-sheet: preview-motion; }\n[data-blok-sheet='block-preview'] { --blok-sheet: block-preview; }")).toBe(true);
+  });
+
+  it('every rule of the preview sheet hangs on a class: Firefox restyles every block for one on attributes alone', () => {
+    const entry = lazyEntries().filter((file) => basename(file) === 'block-preview.css');
+    const selectors: string[] = [];
+
+    postcss.parse(eagerCss(entry[0])).walkRules((rule) => {
+      selectors.push(...rule.selectors);
+    });
+
+    expect(selectors.length).toBeGreaterThan(500);
+    expect(selectors.filter((selector) => !selector.startsWith('.blok-toolbox-preview'))).toEqual([]);
+  });
+
+  it('the preview animations are in the sheet a page loads before editing: WebKit restyles every block for a late one', () => {
+    const [sheet, motion] = ['block-preview.css', 'preview-motion.css']
+      .map((name) => eagerCss(resolve(dirname(MAIN_CSS), 'lazy', name)));
+    const defined = [...motion.matchAll(/@keyframes ([\w-]+)/g)].map(([, name]) => name);
+    const used = [...sheet.matchAll(/(blok-preview-(?:text|lists|structure|media|database)-[\w-]+)/g)].map(([, name]) => name);
+
+    expect(sheet).not.toContain('@keyframes');
+    expect(postcss.parse(motion).nodes.filter((node) => node.type === 'rule')).toEqual([]);
+    expect(defined.length).toBeGreaterThan(50);
+    expect(defined.filter((name) => !used.includes(name))).toEqual([]);
   });
 
   it('the toolbox preview knows every drawing that reads the database sheet', () => {

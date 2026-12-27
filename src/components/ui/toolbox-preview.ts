@@ -10,7 +10,10 @@ export const PREVIEW_CARD_WIDTH = 248;
 /** How long the pointer rests on a row before the first card opens (see CLAUDE.md). */
 export const PREVIEW_OPEN_DELAY = 320;
 
-export const PREVIEW_SHEETS: LazySheet[] = ['block-preview'];
+export const PREVIEW_SHEETS: LazySheet[] = ['block-preview', 'preview-motion'];
+
+/** The card's rules hang on it: Firefox restyles every block when rules on attributes alone come in. */
+export const PREVIEW_CLASS = 'blok-toolbox-preview';
 
 /** Drawings that read the database sheet's tokens (block-preview/database.css). */
 export const DATABASE_DRAWINGS = ['database', 'board'];
@@ -250,6 +253,7 @@ export class ToolboxPreview {
     const { card, paper, caption } = createPreviewCard();
 
     // Body-mounted: the scope attribute carries utilities, preflight and theme tokens.
+    root.className = PREVIEW_CLASS;
     root.setAttribute('data-blok-interface', 'block-preview');
     root.setAttribute('data-blok-testid', 'toolbox-preview');
     root.setAttribute('aria-hidden', 'true');

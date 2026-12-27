@@ -1429,7 +1429,7 @@ describe('main.css split — cascade-preserving equivalence', () => {
     // database.css: gallery, calendar and timeline start at the text column like the table (side-by-side-4 #2).
     const DATABASE_VIEW_CONTENT_INSET_BYTES = 842;
     // A lazy sheet's marker rule in main.css is longer than the @import it replaces.
-    const LAZY_SHEET_MARKER_BYTES = ['fonts', 'database', 'block-preview', 'presence']
+    const LAZY_SHEET_MARKER_BYTES = ['fonts', 'database', 'block-preview', 'preview-motion', 'presence']
       .reduce((sum, name) => sum + `[data-blok-sheet='${name}'] { --blok-sheet: ${name}; }`.length - `@import './${name}.css';`.length, 0);
     // database.css: Edit formula help examples with "= result" and a copy button (notion-spec-2 §25.1).
     const DATABASE_FORMULA_HELP_EXAMPLES_BYTES = 851;

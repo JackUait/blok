@@ -100,9 +100,8 @@ test.describe('lazy stylesheets', () => {
     expect(tag?.id).toBe('blok-styles');
     expect(tag?.nonce).toBe('n0nce');
     // Fonts, database and media (the page has media tools) are in, and Ask AI
-    // needs an assistant. Core loads the toolbox preview sheet at idle, so
-    // whether it is in yet depends on timing.
-    const pending = tag?.markers.filter((name) => name !== 'presence' && name !== 'block-preview');
+    // needs an assistant. The toolbox preview sheets have tags of their own.
+    const pending = tag?.markers.filter((name) => !['presence', 'block-preview', 'preview-motion'].includes(name));
 
     expect(pending).toEqual(['askai']);
     // database.css paints the wrapper in the database ink.

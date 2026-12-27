@@ -70,7 +70,7 @@ const config = (text = 'drawing'): ToolboxPreviewConfig => ({
 const translate = (key: string, params?: Record<string, string | number>): string =>
   `${key}:${params?.count ?? ''}`;
 
-const cardRoot = (): HTMLElement | null => document.querySelector('[data-blok-interface="block-preview"]');
+const cardRoot = (): HTMLElement | null => document.querySelector('.blok-toolbox-preview[data-blok-interface="block-preview"]');
 
 const drawingText = (): string | null | undefined => cardRoot()?.querySelector('[data-testid="drawing"]')?.textContent;
 
@@ -119,12 +119,12 @@ describe('ToolboxPreview', () => {
     description: name,
   });
 
-  it('asks for its own sheet when the pointer first rests, and not the database sheet', () => {
+  it('asks for its own sheets when the pointer first rests, and not the database sheet', () => {
     const { surface, item } = makeAnchors();
 
     preview.show({ item, surface, config: config() });
 
-    expect(sheets.requested).toEqual(['block-preview']);
+    expect(sheets.requested).toEqual(['block-preview', 'preview-motion']);
   });
 
   it('keeps the first card closed until its sheet has loaded', async () => {

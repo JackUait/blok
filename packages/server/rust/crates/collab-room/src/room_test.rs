@@ -313,8 +313,9 @@ async fn a_v2_member_is_told_when_its_right_to_write_changes() {
 }
 
 // Twins of RecheckExpelsOnlyRevokedMembersWithoutResettingTheRoom and
-// ARecheckThatThrowsExpelsTheMember (M32, G12): a revoked or failing check
-// closes 4403, the others stay, the room keeps its tag, and the expelled
+// ARecheckThatThrowsExpelsTheMember (M32, G12): a revoked member closes 4403.
+// A failed check says nothing about the right, so that member closes 4503 and
+// may come back. The others stay, the room keeps its tag, and the expelled
 // member's queued write never lands.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn recheck_expels_only_revoked_members_without_resetting_the_room() {
@@ -337,9 +338,8 @@ async fn recheck_expels_only_revoked_members_without_resetting_the_room() {
     failing.revoke(Some("policy failed"));
 
     assert_eq!(manager.recheck_access("doc").await.expect("recheck"), 2);
-    for member in [&revoked, &failing] {
-        assert_eq!(member.closed(), [CloseReason::Forbidden]);
-    }
+    assert_eq!(revoked.closed(), [CloseReason::Forbidden]);
+    assert_eq!(failing.closed(), [CloseReason::AccessUnknown]);
     assert!(allowed.closed().is_empty(), "the allowed member was closed");
     assert_eq!(
         store.peek("doc").expect("the working set").tag,

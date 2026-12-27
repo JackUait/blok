@@ -27,6 +27,9 @@ pub enum CloseReason {
     CommitUnavailable,
     /// A v2 member sent SyncStep2 or Update; 1008.
     RawWriteOnV2,
+    /// The access check failed, which says nothing about the right; 4503, so
+    /// the client comes back and is asked for again.
+    AccessUnknown,
 }
 
 /// CollabOperationSource. The numbers are stored on disk.

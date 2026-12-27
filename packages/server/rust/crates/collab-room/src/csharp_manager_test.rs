@@ -1061,7 +1061,8 @@ async fn recheck_expels_a_member_when_policy_and_logger_throw() {
     let expelled = manager.recheck_access(DOC).await.expect("recheck");
 
     assert_eq!(expelled, 1);
-    assert_eq!(revoked.closed(), [CloseReason::Forbidden]);
+    // A failed check says nothing about the right, so the client may come back.
+    assert_eq!(revoked.closed(), [CloseReason::AccessUnknown]);
     assert!(allowed.closed().is_empty());
     let client = new_client();
     let _ = membership
@@ -1083,7 +1084,8 @@ async fn first_join_is_refused_when_policy_and_logger_throw() {
 
     let denied = status_of(&manager, DOC, &peer).await;
 
-    assert_eq!(denied, JoinStatus::Forbidden);
+    // A failed check says nothing about the right, so the client may come back.
+    assert_eq!(denied, JoinStatus::Unavailable);
     assert_eq!(b.endpoint.loaded(), 0);
     assert_eq!(manager.live_room_count(), 0);
 }
@@ -1140,7 +1142,8 @@ async fn a_policy_that_fails_after_the_caller_cancelled_still_expels() {
         .expect("recheck");
 
     assert_eq!(expelled, 1);
-    assert_eq!(peer.closed(), [CloseReason::Forbidden]);
+    // A failed check says nothing about the right, so the client may come back.
+    assert_eq!(peer.closed(), [CloseReason::AccessUnknown]);
 }
 
 // C# hands the caller's token to the policy. In Rust a cancel drops the

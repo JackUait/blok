@@ -26,6 +26,9 @@ const (
 	CloseCommitUnavailable
 	// CloseRawWriteOnV2: a v2 member sent SyncStep2 or Update; 1008.
 	CloseRawWriteOnV2
+	// CloseAccessUnknown: the access check failed, which says nothing about
+	// the right; 4503, so the client comes back and is asked for again.
+	CloseAccessUnknown
 )
 
 // OperationSource is CollabOperationSource. The numbers are stored on disk.

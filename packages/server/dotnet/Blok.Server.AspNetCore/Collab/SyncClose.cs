@@ -76,6 +76,13 @@ internal static class SyncClose
   internal static readonly SyncCloseFrame RawWriteOnV2 =
       new(WebSocketCloseStatus.PolicyViolation, "raw write on a v2 session");
 
+  /// <summary>
+  /// Not <see cref="Forbidden"/>: a client never comes back after 4403, and a
+  /// failed check is no decision about the right.
+  /// </summary>
+  internal static readonly SyncCloseFrame AccessUnknown =
+      new((WebSocketCloseStatus)4503, "access check failed, retry");
+
   /// <summary>A value outside the enum: a close is still the right answer inside the room's lane, a throw is not.</summary>
   internal static readonly SyncCloseFrame Internal =
       new(WebSocketCloseStatus.InternalServerError, "internal error");
@@ -101,6 +108,7 @@ internal static class SyncClose
     CollabCloseReason.BadAwareness => BadAwareness,
     CollabCloseReason.CommitUnavailable => CommitUnavailable,
     CollabCloseReason.RawWriteOnV2 => RawWriteOnV2,
+    CollabCloseReason.AccessUnknown => AccessUnknown,
   };
 #pragma warning restore CS8524
 }

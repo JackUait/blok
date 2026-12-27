@@ -387,14 +387,19 @@ internal sealed class CollabRoom : IDisposable
             return null;
           }
 
-          if (!await IsMemberAllowedLockedAsync(member, cancellationToken))
+          var access = await MemberAccessLockedAsync(member, cancellationToken);
+
+          if (access != MemberAccess.Allowed)
           {
             if (state == RoomState.New)
             {
               await CloseRoomLocked(null);
             }
 
-            return new CollabJoinResult(CollabJoinStatus.Forbidden, null, null);
+            return new CollabJoinResult(
+                access == MemberAccess.Unknown ? CollabJoinStatus.Unavailable : CollabJoinStatus.Forbidden,
+                null,
+                null);
           }
 
           if (PurgeRequested)
@@ -485,9 +490,13 @@ internal sealed class CollabRoom : IDisposable
           {
             var wrote = membership.Member.CanWrite;
 
-            if (!await IsMemberAllowedLockedAsync(membership.Member, cancellationToken))
+            var access = await MemberAccessLockedAsync(membership.Member, cancellationToken);
+
+            if (access != MemberAccess.Allowed)
             {
-              ExpelLocked(membership, CollabCloseReason.Forbidden);
+              ExpelLocked(
+                  membership,
+                  access == MemberAccess.Unknown ? CollabCloseReason.AccessUnknown : CollabCloseReason.Forbidden);
               expelled++;
 
               continue;
@@ -506,13 +515,22 @@ internal sealed class CollabRoom : IDisposable
         cancellationToken);
   }
 
-  private async Task<bool> IsMemberAllowedLockedAsync(
+  private enum MemberAccess
+  {
+    Allowed,
+    Denied,
+
+    /// <summary>The check itself failed: nobody is let in, but it is no denial.</summary>
+    Unknown,
+  }
+
+  private async Task<MemberAccess> MemberAccessLockedAsync(
       ICollabMember member,
       CancellationToken cancellationToken)
   {
     try
     {
-      return await member.RecheckAccessAsync(cancellationToken);
+      return await member.RecheckAccessAsync(cancellationToken) ? MemberAccess.Allowed : MemberAccess.Denied;
     }
     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
     {
@@ -529,7 +547,7 @@ internal sealed class CollabRoom : IDisposable
         // A failed logger must not keep a revoked member active.
       }
 
-      return false;
+      return MemberAccess.Unknown;
     }
   }
 

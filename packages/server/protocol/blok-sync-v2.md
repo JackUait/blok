@@ -66,7 +66,7 @@ backend that wants the same client behaviour gives the same ones.
 rows as raw bytes against both servers. It does not check the rows that need
 a real room, a full or draining server, or an authorization hook: 503 `shutting down`, 503
 `too many connections on this server`, 403 `forbidden`, both 4403 closes,
-4409, both 4503 closes, 1008 `outbound queue overflow`, 1008 `malformed
+4409, all three 4503 closes, 1008 `outbound queue overflow`, 1008 `malformed
 awareness`, 1008 `raw write on a v2 session`, and 1011. Server unit tests
 cover some of them; the rest wait for a real room on the second server.
 
@@ -99,7 +99,7 @@ Accepted, then closed at once (the chosen subprotocol is still echoed):
 | 4401 | `pass is for another document` | the pass names another doc, or none |
 | 4401 | `pass names no user` | the pass has no user |
 | 4403 | `forbidden` | the authorization hook denies read |
-| 4503 | `document unavailable` | the room could not seed, or cannot serve the doc right now (held by another process, or in a commit-retry cooldown) |
+| 4503 | `document unavailable` | the room could not seed, or cannot serve the doc right now (held by another process, in a commit-retry cooldown, or its access check failed) |
 
 A rejected socket gets 250 ms to answer the close before the server drops the
 TCP connection.
@@ -121,6 +121,7 @@ Closes on a served socket:
 | 4403 | `forbidden` | read access revoked, or write access on a v1 session (a v2 session gets a type-108 frame instead); queued frames are dropped, not sent |
 | 4409 | `document reset` | the doc was reset |
 | 4503 | `commit unavailable, retry` | a journal commit was not confirmed |
+| 4503 | `access check failed, retry` | the host's access check failed, which says nothing about the right |
 | 1011 | `internal error` | a close reason the server does not know |
 
 A receive reads up to 16 KiB and never crosses a frame, and it waits until it

@@ -365,7 +365,8 @@ public sealed class SyncEndpointTests
     var closed = await ((ICollabRoomManager)app.Fakes.Manager).RecheckAccessAsync(SyncApp.Doc);
 
     Assert.Equal(1, closed);
-    Assert.Equal((4403, "forbidden"), await revoked.ReceiveCloseAsync());
+    // A failed check says nothing about the right, so the client may come back.
+    Assert.Equal((4503, "access check failed, retry"), await revoked.ReceiveCloseAsync());
     Assert.Equal("seeded", await SyncedTextAsync(allowed));
   }
 

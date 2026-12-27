@@ -1078,7 +1078,9 @@ export class Table implements BlockTool {
         content: contentForModel,
       });
 
-      if (this.isNewTable) {
+      // A peer's new table: that peer makes the cells' blocks and sends them.
+      // Making them here too would give each cell two.
+      if (this.isNewTable && !this.api.blocks.isApplyingRemoteChange) {
         populateNewCells(gridEl, this.cellBlocks);
       }
 
@@ -1091,7 +1093,13 @@ export class Table implements BlockTool {
     // A document render runs inside the sync window too, so a dangling
     // reference is kept like a replay's and must be filled the same way.
     if (this.api.blocks.isSyncingFromYjs) {
-      this.fillUnresolvedCellsAfterSync(this.setDataGeneration, SYNC_SETTLE_MAX_FRAMES);
+      // Cells still empty then have no author left (a stored table without
+      // rows): stand-ins, of which peers keep one.
+      const unfilled = this.isNewTable && this.api.blocks.isApplyingRemoteChange
+        ? this.model.snapshot().content.flat().filter(isCellWithBlocks).map(cell => cellKey(cell.rowId ?? '', cell.id ?? ''))
+        : [];
+
+      this.fillUnresolvedCellsAfterSync(this.setDataGeneration, SYNC_SETTLE_MAX_FRAMES, undefined, new Set(unfilled));
     }
 
     // A table rendered hidden (inside a collapsed toggle) measures 0px columns.

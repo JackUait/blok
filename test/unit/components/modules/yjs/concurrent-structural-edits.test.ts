@@ -27,6 +27,15 @@ const sync = (a: DocumentStore, b: DocumentStore): void => {
 };
 
 /**
+ * Exchange, then once more: the person who typed carries their text to the
+ * block it belongs to when the peer's edit arrives, and that has to travel too.
+ */
+const syncUntilQuiet = (a: DocumentStore, b: DocumentStore): void => {
+  sync(a, b);
+  sync(a, b);
+};
+
+/**
  * Fix a store's Yjs client id, so a tie between two concurrent inserts at the
  * same position resolves the same way on every run.
  * @param store - the store to pin
@@ -101,15 +110,14 @@ describe('DocumentStore — a structural edit concurrent with a peer\'s typing',
       // B, at the same instant, types "!" at the end of the untouched block.
       b.updateBlockData('b1', 'text', 'Hello world!');
 
-      sync(a, b);
+      syncUntilQuiet(a, b);
 
       expect(documentText(a)).toContain('!');
       expect(documentText(a)).toContain('Hello ');
       expect(documentText(a)).toContain('world');
-      // Measured placement: the "!" was typed inside the run A moved away, so
-      // it stays with the head block rather than following the tail.
-      expect(textOf(a, 'b1')).toBe('Hello !');
-      expect(textOf(a, 'b2')).toBe('world');
+      // The "!" was typed after the run A moved away, so it follows the tail.
+      expect(textOf(a, 'b1')).toBe('Hello ');
+      expect(textOf(a, 'b2')).toBe('world!');
       expect(textOf(b, 'b1')).toBe(textOf(a, 'b1'));
       expect(textOf(b, 'b2')).toBe(textOf(a, 'b2'));
     });
@@ -122,11 +130,11 @@ describe('DocumentStore — a structural edit concurrent with a peer\'s typing',
       // B types "B" between "wo" and "rld" — inside the tail A is moving.
       b.updateBlockData('b1', 'text', 'Hello woBrld');
 
-      sync(a, b);
+      syncUntilQuiet(a, b);
 
       expect(documentText(a)).toContain('B');
-      expect(textOf(a, 'b1')).toBe('Hello B');
-      expect(textOf(a, 'b2')).toBe('world');
+      expect(textOf(a, 'b1')).toBe('Hello ');
+      expect(textOf(a, 'b2')).toBe('woBrld');
       expect(documentText(b)).toBe(documentText(a));
     });
 
@@ -137,7 +145,7 @@ describe('DocumentStore — a structural edit concurrent with a peer\'s typing',
       a.addBlock(paragraph('b2', 'world'), 1);
       b.updateBlockData('b1', 'text', 'Hello world!');
 
-      sync(a, b);
+      syncUntilQuiet(a, b);
 
       expect(a.orderedIds()).toEqual(['b1', 'b2']);
       expect(b.orderedIds()).toEqual(a.orderedIds());
@@ -165,7 +173,7 @@ describe('DocumentStore — a structural edit concurrent with a peer\'s typing',
       expect(a.orderedIds()).toEqual(['b1']);
     });
 
-    it('LOSES the peer\'s typing when they type in the block the merge removes', () => {
+    it('keeps the peer\'s typing when they type in the block the merge removes', () => {
       const { a, b } = twoPeers([paragraph('b1', 'Hello '), paragraph('b2', 'world')]);
 
       a.updateBlockData('b1', 'text', 'Hello world');
@@ -173,16 +181,10 @@ describe('DocumentStore — a structural edit concurrent with a peer\'s typing',
       // B types "ZZ" into b2 — the block A is about to delete.
       b.updateBlockData('b2', 'text', 'worldZZ');
 
-      sync(a, b);
+      syncUntilQuiet(a, b);
 
-      // Measured, not desired: a removed block takes its concurrent edits with
-      // it. This is delete-wins, the same rule every Yjs map delete follows —
-      // the text merge cannot save a container that no longer exists. Recorded
-      // so a future change to merge (moving the tail's Y.Text instead of
-      // copying it) has a statement of today's loss to change.
-      expect(documentText(a)).not.toContain('ZZ');
       expect(a.orderedIds()).toEqual(['b1']);
-      expect(textOf(a, 'b1')).toBe('Hello world');
+      expect(textOf(a, 'b1')).toBe('Hello worldZZ');
       expect(documentText(b)).toBe(documentText(a));
       expect(b.orderedIds()).toEqual(a.orderedIds());
     });

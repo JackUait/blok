@@ -614,8 +614,9 @@ export class UI extends Module<UINodes> {
 
   /**
    * Hands the skeleton off to the blocks now in the redactor.
+   * @param options - `live`: edits already reach the host, so the blocks take input while the skeleton fades
    */
-  public async hideLoading(): Promise<void> {
+  public async hideLoading(options: { live?: boolean } = {}): Promise<void> {
     const { loading } = this;
 
     // destroy() may call this before BlockManager is prepared, when blocks cannot be read yet.
@@ -643,7 +644,7 @@ export class UI extends Module<UINodes> {
       }
     })();
 
-    await loading.hide(targets);
+    await loading.hide(targets, options);
   }
 
   /**

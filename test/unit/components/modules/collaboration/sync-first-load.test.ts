@@ -416,6 +416,7 @@ interface BootOptions {
   user?: { name: string; color?: string };
   editor?: { id: string; name?: string };
   loader?: BlokConfig['loader'];
+  onChange?: () => void;
   tools?: Record<string, { class: BlockToolConstructable }>;
 }
 
@@ -456,6 +457,7 @@ const boot = async (options: BootOptions = {}): Promise<Harness> => {
     data: options.data,
     readOnly: options.readOnly,
     ...(options.loader === undefined ? {} : { loader: options.loader }),
+    ...(options.onChange === undefined ? {} : { onChange: options.onChange }),
     ...(options.editor === undefined ? {} : { user: options.editor }),
     ...(options.collaboration === false
       ? {}
@@ -840,6 +842,31 @@ describe('collaboration — sync-first load', () => {
       // Read-only lifted means arbitration ran before the hide measured its targets.
       expect(atHide[0]).toEqual({ count: 2, connected: true, readOnly: false });
       expect(blockTexts(harness.core)).toEqual(['from the server', 'and another']);
+    }, 20_000);
+
+    it('takes an edit while the skeleton still fades, and the host hears of it', async () => {
+      const never = { finished: new Promise(() => undefined), cancel: () => undefined };
+      const animate = vi.fn(() => never as unknown as Animation);
+
+      Object.defineProperty(Element.prototype, 'animate', { value: animate, configurable: true, writable: true });
+      try {
+        const onChange = vi.fn();
+        const harness = await boot({ loader: { delay: 0 }, onChange });
+        const wrapper = wrapperOf(harness.core);
+
+        await waitFor(() => wrapper.querySelector(SKELETON) !== null, 'the skeleton');
+        firstSync(harness, [{ type: 'paragraph', data: { text: 'server truth' } }]);
+        await waitFor(() => animate.mock.calls.length > 0, 'the fade', 5000);
+
+        expect(wrapper.querySelector(SKELETON)).not.toBeNull();
+        expect(harness.core.moduleInstances.UI.nodes.redactor.hasAttribute('inert')).toBe(false);
+
+        onChange.mockClear();
+        harness.core.moduleInstances.BlockManager.insert({ tool: 'paragraph', data: { text: 'mine' } });
+        await waitFor(() => onChange.mock.calls.length > 0, 'the change', 3000);
+      } finally {
+        Reflect.deleteProperty(Element.prototype, 'animate');
+      }
     }, 20_000);
 
     it('stays up through a failed first connect with nothing to show, until the sync lands', async () => {

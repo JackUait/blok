@@ -28,7 +28,7 @@ export class LoadingController {
     return this.skeleton !== null && this.elapsed() >= this.args.config.delay;
   }
 
-  /** From show() until teardown: the document is not live yet, so nothing may edit it. */
+  /** From show() until the content takes input: the document is not live yet, so nothing may edit it. */
   public get isBusy(): boolean {
     return this.busy;
   }
@@ -47,7 +47,7 @@ export class LoadingController {
     this.started = true;
     this.busy = true;
     this.args.wrapper.setAttribute('aria-busy', 'true');
-    // onChange is wired only after the handoff, so an edit made under the skeleton would never reach the host.
+    // On a persisted load onChange is wired only after the handoff, so an edit made earlier would never reach the host.
     this.args.content.setAttribute('inert', '');
     // The shared region lives on body, outside the busy subtree, and is filled a task after it is cleared.
     announce(this.args.label, { politeness: 'polite' });
@@ -66,7 +66,11 @@ export class LoadingController {
     this.shownAt = performance.now();
   }
 
-  public hide(targets: HTMLElement[]): Promise<void> {
+  /**
+   * @param targets - the element each bar lands on
+   * @param options - `live`: edits already reach the host, so the content takes input as soon as it shows
+   */
+  public hide(targets: HTMLElement[], { live = false }: { live?: boolean } = {}): Promise<void> {
     if (this.hiding !== null) {
       return this.hiding;
     }
@@ -76,7 +80,7 @@ export class LoadingController {
     }
 
     this.started = false;
-    this.hiding = this.runHide(targets);
+    this.hiding = this.runHide(targets, live);
 
     return this.hiding;
   }
@@ -88,7 +92,7 @@ export class LoadingController {
     this.teardown();
   }
 
-  private async runHide(targets: HTMLElement[]): Promise<void> {
+  private async runHide(targets: HTMLElement[], live: boolean): Promise<void> {
     const skeleton = this.skeleton;
 
     if (skeleton !== null && this.isVisible) {
@@ -106,6 +110,9 @@ export class LoadingController {
 
       content.style.opacity = '0';
       wrapper.removeAttribute(DATA_ATTR.loading);
+      if (live) {
+        this.release();
+      }
 
       try {
         // `finished` may never settle in a background tab; a stuck boot is worse than a cut animation.
@@ -151,13 +158,18 @@ export class LoadingController {
     this.wait = null;
   }
 
+  /** Lets the content take input. */
+  private release(): void {
+    this.args.wrapper.removeAttribute('aria-busy');
+    this.args.content.removeAttribute('inert');
+    this.busy = false;
+  }
+
   private teardown(): void {
     this.skeleton?.root.remove();
     this.skeleton = null;
     this.args.wrapper.removeAttribute(DATA_ATTR.loading);
-    this.args.wrapper.removeAttribute('aria-busy');
-    this.args.content.removeAttribute('inert');
-    this.busy = false;
+    this.release();
 
     if (this.savedMinHeight !== null) {
       this.args.wrapper.style.setProperty('min-height', this.savedMinHeight.value, this.savedMinHeight.priority);

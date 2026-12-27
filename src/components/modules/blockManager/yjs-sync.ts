@@ -28,7 +28,9 @@ import type { BlockChangeEvent, BlockReplayCapture, TransactionOrigin } from '..
 import type { BlockFactory } from './factory';
 import { findOwn } from '../../utils/own-element';
 import { hiddenAncestors, hideUnderCollapsedParent, isCollapsedContainer, isSelfPlacedParent, slotlessRun } from './new-block-placement';
-import { adjustCaretOffset, captureCaretAcrossMove, captureCaretAcrossRewrite } from './remote-edit-caret';
+import { adjustCaretOffset, captureCaretAcrossMove, captureCaretAcrossRebuild, captureCaretAcrossRewrite, putCaretInto } from './remote-edit-caret';
+import { readCaretPosition } from '../collaboration/caret-position';
+import type { MovedCaret, TextPlace } from '../yjs/moved-text';
 import type { BlockOperations } from './operations';
 import type { BlockRepository } from './repository';
 import type { BlocksStore, ComposeBlockOptions } from './types';
@@ -585,12 +587,69 @@ export class BlockYjsSync {
     return this.userTypedWhileReconciling.has(block.id);
   }
 
+  /** Where the local caret goes once the block a peer moved its text to has redrawn. */
+  private caretToFollow: { anchor: MovedCaret; head: MovedCaret } | null = null;
+
+  /** The local caret when it is in a block's own text, counted from both ends of that text. */
+  public localCaret(): { blockId: string; anchor: TextPlace; head: TextPlace } | null {
+    const selection = document.getSelection();
+    const node = selection?.focusNode ?? null;
+    const block = node === null ? undefined : this.repository.getBlockByChildNode(node);
+    const position = block === undefined ? null : readCaretPosition(block.id, block.inputs, selection);
+
+    if (block === undefined || position === null || position.inputIndex !== 0) {
+      return null;
+    }
+
+    const length = (block.inputs[0].textContent ?? '').length;
+    const place = (offset: number): TextPlace => ({ before: offset, after: length - offset });
+
+    return { blockId: block.id, anchor: place(position.anchor), head: place(position.head) };
+  }
+
+  /**
+   * A peer's merge or split moved the text the caret was in: put the caret at
+   * the same character in its new block, now and again after each redraw the
+   * update still has under way. The next key ends it.
+   * @param anchor - where the selection starts
+   * @param head - where the caret is
+   */
+  public followCaret(anchor: MovedCaret, head: MovedCaret): void {
+    const following = { anchor, head };
+
+    this.caretToFollow = following;
+    this.placeFollowedCaret(head.blockId);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (this.caretToFollow === following) {
+        this.caretToFollow = null;
+      }
+    }));
+  }
+
+  /**
+   * @param blockId - a block that was just redrawn
+   */
+  private placeFollowedCaret(blockId: string): void {
+    const following = this.caretToFollow;
+    const input = following?.head.blockId === blockId ? this.repository.getBlockById(blockId)?.inputs[0] : undefined;
+
+    if (following === null || input === undefined) {
+      return;
+    }
+
+    const length = (input.textContent ?? '').length;
+    const offsetOf = ({ place, fromEnd }: MovedCaret): number => (fromEnd ? length - place.after : place.before);
+
+    putCaretInto(input, offsetOf(following.anchor), offsetOf(following.head));
+  }
+
   /**
    * Record that the user typed into `block`. Only meaningful while the block
    * is reconciling — that is the window whose mutations are otherwise dropped.
    * @param block - the block the input event targeted
    */
   public noteUserInput(block: Block): void {
+    this.caretToFollow = null;
     if (this.isReconciling(block)) {
       this.userTypedWhileReconciling.add(block.id);
     }
@@ -1560,6 +1619,7 @@ export class BlockYjsSync {
 
       if (success) {
         restoreCaret?.();
+        this.placeFollowedCaret(blockId);
         rebaseHistory?.();
         this.announceReplay(block, data, this.replayParticipation.get(blockId) ?? replaySource);
       } else {
@@ -1735,6 +1795,9 @@ export class BlockYjsSync {
     });
 
     const oldHolder = target.holder;
+    const restoreCaret = record.replaySource === 'remote'
+      ? captureCaretAcrossRebuild(target, document.getSelection())
+      : null;
     // A closed toggle hid its children with a class the new tool knows nothing about.
     const hidByClosedToggle = record.tool !== target.name && findOwn(oldHolder, '[data-blok-toggle-open="false"]') !== null;
 
@@ -1764,6 +1827,8 @@ export class BlockYjsSync {
     // tool (a tool without setData). A new tool may also mount the children
     // in its own slot after they were indented for the old one.
     this.handlers.reindentSubtree?.(newBlock);
+    restoreCaret?.(newBlock);
+    this.placeFollowedCaret(newBlock.id);
   }
 
   /**

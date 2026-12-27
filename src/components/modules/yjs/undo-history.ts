@@ -56,6 +56,35 @@ const keepWithParents = (item: Y.Item | null): void => {
 };
 
 /**
+ * @param set - a sorted delete set
+ * @param taken - what to leave out of it
+ * @returns the ranges of `set` that `taken` does not cover
+ */
+const withoutRanges = (set: StackItem['deletions'], taken: StackItem['deletions']): StackItem['deletions'] => {
+  const rest = Y.createDeleteSet();
+
+  set.clients.forEach((ranges, client) => {
+    const holes = taken.clients.get(client) ?? [];
+    const kept = holes.reduce((left, hole) => left.flatMap(({ clock, len }) => {
+      const end = clock + len;
+      const before = Math.min(end, hole.clock) - clock;
+      const after = end - Math.max(clock, hole.clock + hole.len);
+
+      return [
+        ...(before > 0 ? [{ clock, len: before }] : []),
+        ...(after > 0 ? [{ clock: end - after, len: after }] : []),
+      ];
+    }), ranges.map(({ clock, len }) => ({ clock, len })));
+
+    if (kept.length > 0) {
+      rest.clients.set(client, kept);
+    }
+  });
+
+  return rest;
+};
+
+/**
  * @param item - a Y item
  * @returns whether it is a block's edit metadata (see DocumentStore.updateBlockMetadata)
  */
@@ -3100,6 +3129,36 @@ export class UndoHistory {
     } finally {
       this.joiningDepth -= 1;
     }
+  }
+
+  /**
+   * Run the untracked write `fn` as part of the step that inserted the item
+   * at `id` (text this person typed, now carried to another block). Untracked
+   * when no step on the undo stack did.
+   * @param id - an inserted item
+   * @param fn - the untracked write
+   */
+  public addToStepThatInserted(id: { client: number; clock: number }, fn: () => void): void {
+    const step = this.undoManager.undoStack.find(({ insertions }) => Y.isDeleted(insertions, Y.createID(id.client, id.clock)));
+
+    this.joiningDepth += 1;
+    try {
+      this.joinStepThatWrote(step, fn);
+    } finally {
+      this.joiningDepth -= 1;
+    }
+  }
+
+  /**
+   * Leave these items out of every step's deletions, so undo does not bring
+   * them back: a peer deleted them too, and the peer's copy stands for them.
+   * @param deleted - the items
+   */
+  public forgetDeletions(deleted: StackItem['deletions']): void {
+    this.undoManager.undoStack.forEach((step) => {
+      // eslint-disable-next-line no-param-reassign -- the step is edited in place
+      step.deletions = withoutRanges(step.deletions, deleted);
+    });
   }
 
   /**

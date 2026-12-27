@@ -318,6 +318,13 @@ describe('bind:data', () => {
     expect(blok.render).toHaveBeenCalledTimes(1);
   });
 
+  it('tells core when its onSave is only its own', async () => {
+    const isOwn = (blok: MockBlok): unknown => Reflect.get(Object(blok.config.onSave), Symbol.for('blok.adapter-save'));
+
+    expect(isOwn((await start()).blok)).toBe(true);
+    expect(isOwn((await start({ onSave: () => undefined })).blok)).toBe(false);
+  });
+
   it('uses the onSave of provideBlok when it has none of its own', async () => {
     const onSave = vi.fn();
     const { blok } = await start({ onSave });

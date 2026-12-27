@@ -7,13 +7,14 @@ import { CriticalError } from './errors/critical';
 import type { BlokEventMap } from './events';
 import { Modules } from './modules';
 import type { Collaboration } from './modules/collaboration';
+import { editingKit } from './modules/editing';
 import type { Renderer } from './modules/renderer';
 import { LogLevels, isEmpty, isFunction, isObject, isString, log, setLogLevel } from './utils';
 import { cloneOutputBlocks } from './utils/clone-output-blocks';
-import { BOOT_SHEET_WAIT_MS, loadSheet, loadSheets, sheetsOfTools, waitAtMost, writeLoadedSheets, type LazySheet } from './utils/lazy-styles';
+import { BOOT_SHEET_WAIT_MS, loadSheets, sheetsOfDocument, sheetsOfTools, waitAtMost, writeLoadedSheets, type LazySheet } from './utils/lazy-styles';
 import { expandPersistenceConfig, unwrapPersistedDocument } from './utils/persistence';
+import { normalizeReadOnlyConfig } from './utils/readonly-config';
 import { expandServerConfig } from './utils/server-config';
-import { whenIdle } from './utils/slices';
 import { normalizeOutputBlocks, pageFieldsOf } from '../shared/output-data';
 import { EventsDispatcher } from './utils/events';
 
@@ -77,7 +78,7 @@ export class Core {
           await this.start();
           await this.render();
 
-          const { BlockManager, Caret, UI, ModificationsObserver, TabSync, Paste } = this.moduleInstances;
+          const { BlockManager, Caret, UI, ModificationsObserver, TabSync, ReadOnly } = this.moduleInstances;
 
           UI.checkEmptiness();
           // Optional: unit fixtures build Core without the module.
@@ -88,10 +89,7 @@ export class Core {
           });
           ModificationsObserver.enable();
 
-          // Before the first toolbox hover, but never before the blocks: they do not need it.
-          whenIdle(() => void loadSheet('block-preview'));
-          // So the first paste rarely waits for the paste code. Optional: unit fixtures build Core without it.
-          whenIdle(() => Paste?.warm());
+          ReadOnly.warmEditing();
 
           /**
            * A collaboration session is still empty at this point — its blocks
@@ -447,7 +445,15 @@ export class Core {
     // Fetched beside module setup; awaited below, so no block renders before them.
     // Same check as AgentAPI.hasAssistant: the Ask AI bar and its inline menu exist only then.
     const askAi: LazySheet[] = typeof this.config.agent?.assistant?.model === 'function' ? ['askai'] : [];
-    const sheets = loadSheets(['fonts', ...askAi, ...sheetsOfTools(this.config.tools)]);
+    const reading = normalizeReadOnlyConfig(this.config.readOnly).enabled;
+    // A stored document that is still loading, or one collaboration brings, is not known yet.
+    const isKnown = reading && this.pendingPersistedLoad === null && this.config.collaboration === undefined;
+    const sheets = loadSheets(['fonts', ...askAi, ...(isKnown ? sheetsOfDocument(this.config, this.config.data?.blocks) : sheetsOfTools(this.config.tools))]);
+
+    // Started here, so it overlaps the modules' prepare(). ReadOnly waits for it and reports a failure.
+    if (!reading) {
+      editingKit.load().catch(() => undefined);
+    }
 
     const modulesToPrepare = [
       'I18n',
@@ -456,8 +462,6 @@ export class Core {
       'BlockManager',
       'Paste',
       'BlockSelection',
-      // Listens for a touch long press, which starts a block drag.
-      'DragManager',
       'RectangleSelection',
       'CrossBlockSelection',
       'ReadOnly',

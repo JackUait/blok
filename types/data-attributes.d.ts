@@ -48,6 +48,8 @@ export const DATA_ATTR: {
   readonly aiReplaced: 'data-blok-ai-replaced';
   /** On the empty block Ask AI's new content replaces: it takes no room until the run deletes it. */
   readonly aiConsumed: 'data-blok-ai-consumed';
+  /** On the holder of a block whose stylesheet is still loading. It takes no room until the sheet is in. */
+  readonly awaitsStyles: 'data-blok-awaits-styles';
   /** On a block holder whose content an Ask AI rewrite preview covers. */
   readonly aiRewriting: 'data-blok-ai-rewriting';
   /** One Ask AI live preview box (a wrapper child, never inside the redactor). */

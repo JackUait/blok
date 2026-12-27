@@ -34,10 +34,10 @@ interface Modules {
     setCurrentBlockByChildNode: (node: Node) => unknown;
     convert: (block: Block, tool: string, data?: Record<string, unknown>) => Promise<Block>;
   };
-  dragManager: {
+  dragManager: { real: {
     lazyInit: () => void;
     handleDuplicate: (sources: Block[], target: Block, edge: 'top' | 'bottom') => Promise<void>;
-  };
+  } };
   paste: { load: () => Promise<void> };
   toolbar: { moveAndOpen: (block: Block) => void };
   yjsManager: {
@@ -233,8 +233,8 @@ describe('decisions, neighbour lab 2: open and closed state (cards 1, 8, 9, 14, 
     // A drag carries the block and its whole subtree (DragController.handleDragStart).
     const altDrop = async (b: Booted, sources: string[], target: string): Promise<void> => {
       // A real drag sets up the drag internals on its first pointerdown.
-      mods(b).dragManager.lazyInit();
-      await mods(b).dragManager.handleDuplicate(sources.map(id => live(b, id)), live(b, target), 'bottom');
+      mods(b).dragManager.real.lazyInit();
+      await mods(b).dragManager.real.handleDuplicate(sources.map(id => live(b, id)), live(b, target), 'bottom');
       await settle();
     };
 

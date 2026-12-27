@@ -9,7 +9,7 @@ import { removeContentBaseline, setContentBaseline } from './content-baseline-ma
 import { isPlainObject } from './copy-object.js';
 import { follow } from './follow.js';
 import { removeHolder, setHolder } from './holder-map.js';
-import { BLOK_INSTANCE } from './keys.js';
+import { BLOK_ADAPTER_SAVE, BLOK_INSTANCE } from './keys.js';
 import { CALLBACK_KEYS, createFixedCallbacks, createHandlers, LIVE_HANDLER_KEYS } from './live-callbacks.js';
 import { bindLiveToolConfigFunctions, sameConfig, toolConfigOf } from './live-tool-config.js';
 import { snapshot, toPlain } from './plain.svelte.js';
@@ -154,6 +154,8 @@ export function manageBlok(
       }
       deliverSave(data, api);
     };
+    // Every BlokEditor passes onSave, bound or not. A page that is only read must not load editing code for it.
+    Object.assign(handlers.onSave, { [BLOK_ADAPTER_SAVE]: read('onSave') === undefined });
 
     const tools = built.tools as Record<string, unknown> | undefined;
     const boundTools = bindLiveToolConfigFunctions(tools, () => untrack(() => read('tools')));

@@ -17,16 +17,16 @@ interface Internal {
   module: {
     blockManager: { getBlockById: (id: string) => unknown };
     // onMouseUp calls handleDrop with the detected target and edge.
-    dragManager: {
+    dragManager: { real: {
       lazyInit: () => void;
       handleDrop: (source: unknown, sources: unknown[], target: unknown, edge: 'top' | 'bottom', clientX?: number) => void;
-    };
+    } };
   };
 }
 
 /** With no clientX the item keeps its level; clientX 0 is the cell's inline start (jsdom rects are 0). */
 const dropBelow = async (booted: Booted, sourceId: string, targetId: string, clientX?: number): Promise<void> => {
-  const { blockManager, dragManager } = (booted.editor as unknown as Internal).module;
+  const { blockManager, dragManager: { real: dragManager } } = (booted.editor as unknown as Internal).module;
 
   dragManager.lazyInit();
   const source = blockManager.getBlockById(sourceId);

@@ -1,9 +1,10 @@
 /**
- * Put the icons dist/blok.mjs needs at load in one chunk, and let the bundler
- * place every other icon next to the code that draws it. A page that loads
- * dist without a bundler then skips the tool-only icons, and a lazy UI that
- * draws one icon downloads only that one. One group for the other icons would
- * make every lazy UI download all of them.
+ * Put the icons dist/blok.mjs needs at load in one chunk, and the icons
+ * dist/tools.mjs adds to that in two more: those that code outside both entries
+ * draws too, and the rest. The bundler places every other icon next to the code
+ * that draws it. A page that loads dist without a bundler then downloads three
+ * icon files at its start, not one per icon, and a lazy UI that draws one icon
+ * never downloads the big file of all the tools' icons.
  *
  * Rolldown keeps a module whole in one chunk, so the build splits the icons
  * file into one virtual module per export. The source stays one file because
@@ -17,6 +18,8 @@
  * esbuild keep that icon even when nothing uses it, as the template could run
  * code (bundle-outputs.test.ts). A function export gets a copy of the helpers
  * it reaches instead.
+ *
+ * It also makes an entry of each src/tools/<tool>/editor-shared.ts, see there.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,11 +33,13 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
   const target = path.resolve(iconsFile);
   const entry = path.resolve(coreEntry);
   const srcDir = path.dirname(entry) + path.sep;
+  const toolsEntry = path.join(srcDir, 'tools', 'index.ts');
   // name -> TS source of that one export, with the local helpers it reaches
   let modules = new Map();
   // module id -> icon names its source mentions
   const mentions = new Map();
   let coreIcons = null;
+  let toolIconGroups = null;
 
   const evaluate = (code) => {
     const js = ts.transpileModule(code, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -105,12 +110,19 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
     return [...modules.keys()].map((name) => `export { ${name} } from ${JSON.stringify(PREFIX + name)};`).join('\n');
   };
 
-  // Icons named by any module blok.ts reaches through static imports. Source
-  // words can over-count (a use the minifier drops), never under-count.
-  const iconsOfCore = (ctx) => {
+  // Code loaded on demand that shares modules with its tool imports the tool's chunk, unless they are an entry too.
+  const sharedWithEditors = () => {
+    const tools = path.dirname(toolsEntry);
+
+    return fs.existsSync(tools)
+      ? fs.readdirSync(tools).map((dir) => path.join(tools, dir, 'editor-shared.ts')).filter((file) => fs.existsSync(file))
+      : [];
+  };
+
+  // The modules these entries reach through static imports, and with `lazy` through import() too, without the icons file.
+  const reachedFrom = (ctx, entries, lazy = false) => {
     const seen = new Set();
-    const found = new Set();
-    const stack = [entry];
+    const stack = [...entries];
 
     while (stack.length > 0) {
       const id = stack.pop();
@@ -119,11 +131,25 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
         continue;
       }
       seen.add(id);
-      mentions.get(id)?.forEach((name) => found.add(name));
-      stack.push(...(ctx.getModuleInfo(id)?.importedIds ?? []));
+      const info = ctx.getModuleInfo(id);
+
+      stack.push(...(info?.importedIds ?? []), ...(lazy ? info?.dynamicallyImportedIds ?? [] : []));
     }
 
-    return found;
+    return seen;
+  };
+
+  // Icons these modules name. Source words can over-count (a use the minifier drops), never under-count.
+  const iconsNamedBy = (ids) => new Set([...ids].flatMap((id) => [...(mentions.get(id) ?? [])]));
+
+  // The file of each icon the start draws: shared when code outside the start draws it too.
+  const groupsOfToolIcons = (ctx) => {
+    const start = reachedFrom(ctx, [entry, toolsEntry]);
+    // Core also loads parts of the tools on demand, such as the date editor, on a page without those tools.
+    const lazy = reachedFrom(ctx, [entry], true);
+    const elsewhere = iconsNamedBy([...mentions.keys()].filter((id) => !start.has(id) || lazy.has(id)));
+
+    return [...iconsNamedBy(start)].map((name) => [name, elsewhere.has(name) ? 'icons-shared' : 'icons-tools']);
   };
 
   const iconGroup = {
@@ -131,9 +157,16 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
       if (!id.startsWith(PREFIX)) {
         return null;
       }
-      coreIcons ??= iconsOfCore(ctx);
+      const icon = id.slice(PREFIX.length);
 
-      return coreIcons.has(id.slice(PREFIX.length)) ? 'icons-core' : null;
+      coreIcons ??= iconsNamedBy(reachedFrom(ctx, [entry]));
+      toolIconGroups ??= new Map(groupsOfToolIcons(ctx));
+
+      if (coreIcons.has(icon)) {
+        return 'icons-core';
+      }
+
+      return toolIconGroups.get(icon) ?? null;
     },
   };
 
@@ -142,6 +175,9 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
     apply: 'build',
     enforce: 'pre',
     buildStart() {
+      for (const id of sharedWithEditors()) {
+        this.emitFile({ type: 'chunk', id });
+      }
       mentions.clear();
       split(fs.readFileSync(target, 'utf8'));
     },
@@ -157,6 +193,7 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
     },
     renderStart() {
       coreIcons = null;
+      toolIconGroups = null;
     },
     outputOptions(options) {
       const splitting = options.codeSplitting;

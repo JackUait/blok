@@ -6,13 +6,14 @@
  * registry. Every fixture uses distinct text/coords so a mutant that retargets
  * one node cannot hide behind another identical one.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UI } from '../../../../src/components/modules/ui';
 import { Flipper } from '../../../../src/components/flipper';
 import { SelectionUtils } from '../../../../src/components/selection/index';
 import { destroyAnnouncer } from '../../../../src/components/utils/announcer';
 import * as Logger from '../../../../src/components/utils/logger';
 import { syncPortalDirection } from '../../../../src/components/utils/portal-direction';
+import { editingKit } from '../../../../src/components/modules/editing';
 import { KeyboardController } from '../../../../src/components/modules/uiControllers/controllers/keyboard';
 import { SelectionController } from '../../../../src/components/modules/uiControllers/controllers/selection';
 import { BlockHoverController } from '../../../../src/components/modules/uiControllers/controllers/blockHover';
@@ -138,6 +139,7 @@ const createBlokStub = () => {
     NotifierAPI: {
       methods: { show: vi.fn() },
     },
+    ModificationsObserver: { awaitsTouches: false },
     YjsManager: {
       markCaretBeforeChange: vi.fn(),
     },
@@ -490,11 +492,16 @@ describe('UI module — mutants', () => {
   });
 
   describe('prepare()', () => {
+    beforeAll(async () => {
+      await editingKit.load();
+    });
+
     it('wires controllers with the module config, dispatcher and state', async () => {
       const harness = createBareUI();
       const { ui, blok, config, eventsDispatcher } = harness;
 
       await ui.prepare();
+      ui.toggleReadOnly(false);
 
       const keyboard = priv(ui).keyboardController as Record<string, unknown>;
       const selection = priv(ui).selectionController as Record<string, unknown>;
@@ -532,6 +539,7 @@ describe('UI module — mutants', () => {
       const hoverWrapper = vi.spyOn(BlockHoverController.prototype, 'setWrapperElement');
 
       await ui.prepare();
+      ui.toggleReadOnly(false);
 
       const nodes = (ui as unknown as { nodes: UI['nodes'] }).nodes;
 

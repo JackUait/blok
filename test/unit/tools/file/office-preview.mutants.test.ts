@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import { createZip } from '../../../../scripts/lib/zip-writer.mjs';
-import { readZip } from '../../../../src/tools/file/zip/read-zip';
+import { ZipParts } from '../../../../src/tools/file/zip-parts';
 
 const loaders = vi.hoisted(() => ({
   loadBinaryPreview: vi.fn(),
   loadDocxRenderer: vi.fn(),
-  loadZipReader: vi.fn(),
+  openZipParts: vi.fn(),
   loadPptxRenderer: vi.fn(),
 }));
 
@@ -16,7 +16,7 @@ vi.mock('../../../../src/tools/file/binary-preview', () => ({
 
 vi.mock('../../../../src/tools/file/office-loaders', () => ({
   loadDocxRenderer: loaders.loadDocxRenderer,
-  loadZipReader: loaders.loadZipReader,
+  openZipParts: loaders.openZipParts,
   loadPptxRenderer: loaders.loadPptxRenderer,
 }));
 
@@ -63,7 +63,7 @@ describe('office preview mutants', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     // restoreAllMocks in afterEach drops the implementations, so re-prime here.
-    loaders.loadZipReader.mockResolvedValue(readZip);
+    loaders.openZipParts.mockImplementation((buf: ArrayBuffer) => ZipParts.open(buf));
     loaders.loadBinaryPreview.mockResolvedValue({ ok: false, reason: 'fetch-error' });
     document.body.innerHTML = '';
   });
@@ -367,7 +367,7 @@ describe('office preview mutants', () => {
       await fillOfficeBody(body, options(), 'xlsx', () => false);
 
       // A failed fetch must not pull a renderer chunk in to render nothing.
-      expect(loaders.loadZipReader).not.toHaveBeenCalled();
+      expect(loaders.openZipParts).not.toHaveBeenCalled();
       expect(body.querySelector('[data-role="file-preview-error-title"]')?.textContent).toBe('Preview failed');
       expect(body.querySelector('.blok-file-preview-office')).toBeNull();
     });

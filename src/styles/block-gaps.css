@@ -442,6 +442,16 @@
   --_blok-gap-top: 1.25px;
 }
 
+/* A block whose stylesheet is still loading, last so that it beats every gap above.
+   No height instead of `display: none`: the block can be scrolled to, and its tool measures its width. */
+[data-blok-element][data-blok-awaits-styles] {
+  visibility: hidden;
+  height: 0;
+  min-height: 0;
+  padding-block: 0;
+  overflow: clip;
+}
+
 /* An inline equation never makes its line taller, as in Notion: a tall one overhangs it.
    Unlayered, to beat KaTeX's own unlayered `.katex { line-height: 1.2 }`.
    The .katex inline box gets no height; .katex-base gets its line-height back, so KaTeX lays

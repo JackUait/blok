@@ -12,6 +12,7 @@ import type { ToolsCollection } from '../../tools/collection';
 import type { EventsDispatcher } from '../../utils/events';
 import { log } from '../../utils';
 import { cutSelfReferences } from '../../utils/clone-output-blocks';
+import { showWithSheets, toolSheets } from '../../utils/lazy-styles';
 import { composeStubData } from '../../utils/stub-tool';
 import { applyBlockMigration } from '../../migration/block-migrations';
 import type { BlockMigrations } from '../../migration/block-migrations';
@@ -143,6 +144,8 @@ export class BlockFactory {
       replaySource,
     }, this.dependencies.eventsDispatcher);
 
+    // A page that is read loads only the sheets its document needed at first.
+    showWithSheets(block.holder, toolSheets(tool.toolClass));
     this.dependencies.onComposed?.(block, origin);
 
     if (this.readOnlyState) {

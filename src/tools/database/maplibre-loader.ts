@@ -1,23 +1,17 @@
 import type * as MapLibre from 'maplibre-gl';
 
+import { onDemand } from '../../components/utils/on-demand';
+
 export type MapLibreModule = typeof MapLibre;
 
-const state: { pending: Promise<MapLibreModule> | null } = { pending: null };
+const mapLibre = /* @__PURE__ */ onDemand((): Promise<MapLibreModule> =>
+  import('./maplibre-runtime').then((runtime) => runtime.boot()));
 
 /**
  * MapLibre and its worker load only when a map draws, so an editor without
  * maps pays nothing. A failed download is retried by the next map.
  */
-export const loadMapLibre = (): Promise<MapLibreModule> => {
-  state.pending ??= import('./maplibre-runtime')
-    .then((runtime) => runtime.boot())
-    .catch((error: unknown) => {
-      state.pending = null;
-      throw error;
-    });
-
-  return state.pending;
-};
+export const loadMapLibre = (): Promise<MapLibreModule> => mapLibre.load();
 
 /** MapLibre draws with WebGL. Server rendering and blocked GPUs have none. */
 export const supportsWebGL = (): boolean => {

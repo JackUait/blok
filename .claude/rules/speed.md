@@ -54,6 +54,9 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - `BlockManager.setParentOfRun`: a new parent for siblings next to each other. For any loop that would call `setBlockParent` on each of them; it falls back to that loop by itself. A replay uses the same through `SyncHandlers.setParentOfRun`.
 - `once-per-frame.ts`: draw once for everything that arrived since the last paint. For what follows other people or the text, and must not measure inside an event. Several parts that draw in one frame all read first, then all write (`measure` in `presence-carets.ts`).
 - `src/shared/large-arrays.ts`: append, insert, replace, smallest, largest. For any list that grows with the document: `push(...items)` throws past about 100,000 items.
+- `on-demand.ts`: code or data downloaded when first needed.
+- `editing-parts.ts`: a tool's code that only editing needs, downloaded while an editable page is idle. The first click waits for it if it comes sooner, and is not lost. Such code must not import from the tool's own chunk (bundle-outputs.test.ts): export what both use from an `editor-shared.ts`, like the image tool.
+- `modules/editing/kit.ts`: code only editing needs. A page that is only read never downloads it. A module moves there as an `EditingModule`: the shell keeps its name, the kit holds its code.
 - `events/ChangeBatch.ts`: redraw once for many changes. `asChangeBatch` around the writes, the event in what redraws. A tool that would count its neighbors after each write waits with `atBatchEnd`.
 
 **In the editor**

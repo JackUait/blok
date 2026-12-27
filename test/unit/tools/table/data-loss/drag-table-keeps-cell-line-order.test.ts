@@ -17,17 +17,17 @@ const doc = (): OutputData => ({
 interface Internal {
   module: {
     blockManager: { getBlockById: (id: string) => unknown };
-    dragManager: {
+    dragManager: { real: {
       lazyInit: () => void;
       getHierarchyDescendants: (block: unknown) => unknown[];
       handleDrop: (source: unknown, sources: unknown[], target: unknown, edge: 'top' | 'bottom') => void;
-    };
+    } };
   };
 }
 
 // What onMouseUp does for a table dragged by its handle: the table plus its descendants.
 const dragTable = async (booted: Booted, targetId: string): Promise<void> => {
-  const { blockManager, dragManager } = (booted.editor as unknown as Internal).module;
+  const { blockManager, dragManager: { real: dragManager } } = (booted.editor as unknown as Internal).module;
 
   dragManager.lazyInit();
   const table = blockManager.getBlockById('t');

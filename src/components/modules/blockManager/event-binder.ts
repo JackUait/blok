@@ -8,7 +8,7 @@ import { BlockChangedMutationType } from '../../../../types/events/block/BlockCh
 import type { Block } from '../../block';
 import type { BlokEventMap } from '../../events';
 import type { EventsDispatcher } from '../../utils/events';
-import type { BlockEvents } from '../blockEvents';
+import type { BlockEvents } from '../blockEvents/reading';
 
 import type { BlockMutationEventDetailWithoutTarget } from './types';
 
@@ -42,7 +42,7 @@ export interface ModuleListeners {
  */
 export interface BlockEventBinderDependencies {
   /** BlockEvents module for handling block-level events */
-  blockEvents: BlockEvents;
+  blockEvents: Pick<BlockEvents, 'keydown' | 'keyup' | 'input' | 'compositionend' | 'handleCommandX'>;
   /** Mutable listeners that can be cleared in read-only mode */
   listeners: ModuleListeners;
   /** Events dispatcher for emitting mutation events */

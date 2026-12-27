@@ -65,7 +65,8 @@ import {
   renderOverlay,
   updateOverlayTier,
 } from './ui';
-import { openDarkroom, type DarkroomResult } from './darkroom';
+import type { DarkroomResult } from './darkroom';
+import { imageEditor } from './editor-loader';
 import { naturalOf, pickEdits, type ImageEdits } from './image-view';
 import { markupFields, readMarkup } from './markup/model';
 import { openAltPopover } from './alt-popover';
@@ -82,6 +83,8 @@ import { renderImagePreview } from './preview';
 import { figureInsets } from './figure-insets';
 import { overrideStatic } from '../../components/utils/override-static';
 import type { LazySheet } from '../../components/utils/lazy-styles';
+import { log } from '../../components/utils/logger';
+import type { OnDemand } from '../../components/utils/on-demand';
 import { createSafeObjectUrl } from '../../shared/safe-object-url';
 import { menuWidthPx } from '../../components/utils/popover/menu-width';
 import { hugPlate } from '../../components/utils/plate-hug';
@@ -136,6 +139,11 @@ export class ImageTool implements BlockTool {
     return ['media'];
   }
 
+  /** Core downloads these while an editable page is idle. */
+  public static get 'blok.editingParts'(): Array<OnDemand<unknown>> {
+    return [imageEditor];
+  }
+
   public static get describe(): typeof describeImage {
     return describeImage;
   }
@@ -175,6 +183,8 @@ export class ImageTool implements BlockTool {
   private toneKey: string | null = null;
   private tones: ToneMap = {};
   private cropDetach: (() => void) | null = null;
+  /** Set while the image editor downloads after a click. It then stands in `cropDetach`. */
+  private editorWait: (() => void) | null = null;
   private altPopoverDetach: (() => void) | null = null;
   private errorMessage: string | null = null;
   private lastFileName: string | null = null;
@@ -1206,7 +1216,14 @@ export class ImageTool implements BlockTool {
   private enterCrop(): void {
     if (this.cropDetach) return;
     this.closeAlignmentPopover();
-    this.cropDetach = openDarkroom({
+    const editor = imageEditor.loaded;
+
+    if (editor === null) {
+      this.waitForEditor();
+
+      return;
+    }
+    this.cropDetach = editor.openDarkroom({
       url: this.data.url,
       alt: this.data.alt,
       initial: this.data.crop,
@@ -1222,6 +1239,34 @@ export class ImageTool implements BlockTool {
       sourceEl: this.cropVisual(),
       getTargetEl: () => this.cropVisual(),
     });
+  }
+
+  /** Opens the editor once it is in, unless the block went away or turned read-only meanwhile. */
+  private waitForEditor(): void {
+    const wait = (): void => undefined;
+
+    this.editorWait = wait;
+    this.cropDetach = wait;
+    imageEditor.load().then(() => {
+      if (this.stopWaiting(wait) && !this.readOnly) {
+        this.enterCrop();
+      }
+    }, (error: unknown) => {
+      if (this.stopWaiting(wait)) {
+        log('The image editor did not load. The next click tries again.', 'warn', error);
+      }
+    });
+  }
+
+  /** False when that wait was called off before. */
+  private stopWaiting(wait: (() => void) | null = this.editorWait): boolean {
+    if (wait === null || this.cropDetach !== wait) {
+      return false;
+    }
+    this.cropDetach = null;
+    this.editorWait = null;
+
+    return true;
   }
 
   /** The box the reader sees: the crop wrapper when cropped, else the image. */
@@ -1318,6 +1363,7 @@ export class ImageTool implements BlockTool {
       this.releaseFailurePreview();
       this.freeKeptPreview();
     }
+    this.stopWaiting();
     this.detachResize();
     this.altPopoverDetach?.();
     this.altPopoverDetach = null;

@@ -28,9 +28,10 @@ import { hasUnsafeScheme } from '../utils/sanitize-url';
 import { isSamePageLink } from '../../tools/link/registry';
 
 // Controllers and handlers
+import { editingKit } from './editing';
 import { BlockHoverController } from './uiControllers/controllers/blockHover';
-import { GestureController } from './uiControllers/controllers/gesture';
-import { KeyboardController } from './uiControllers/controllers/keyboard';
+import type { GestureController } from './uiControllers/controllers/gesture';
+import type { KeyboardController } from './uiControllers/controllers/keyboard';
 import { SelectionController } from './uiControllers/controllers/selection';
 import { createDocumentClickedHandler } from './uiControllers/handlers/click';
 import { placeCaretBesideRow } from './uiControllers/handlers/row-click';
@@ -294,25 +295,7 @@ export class UI extends Module<UINodes> {
    * Initialize controllers with their dependencies
    */
   private initializeControllers(): void {
-    /**
-     * Keyboard controller needs someToolbarOpened callback to avoid circular dependencies
-     */
-    this.keyboardController = new KeyboardController({
-      config: this.config,
-      eventsDispatcher: this.eventsDispatcher,
-      someToolbarOpened: () => this.someToolbarOpened,
-    });
-    this.keyboardController.state = this.Blok;
-    this.keyboardController.setRedactorElement(this.nodes.redactor);
     this.stopBlockNeighbors = watchBlockNeighbors(this.nodes.redactor);
-    this.keyboardController.setWrapperElement(this.nodes.wrapper);
-
-    this.gestureController = new GestureController({
-      config: this.config,
-      eventsDispatcher: this.eventsDispatcher,
-    });
-    this.gestureController.state = this.Blok;
-    this.gestureController.setWrapperElement(this.nodes.wrapper);
 
     /**
      * Selection controller needs wrapper element for click detection
@@ -349,6 +332,34 @@ export class UI extends Module<UINodes> {
       Blok: this.Blok,
       redactorElement: this.nodes.redactor,
     });
+  }
+
+  /** The controllers only editing needs. Their code is in the editing kit. */
+  private ensureEditingControllers(): void {
+    const kit = editingKit.loaded;
+
+    if (kit === null || this.keyboardController !== null) {
+      return;
+    }
+
+    /**
+     * Keyboard controller needs someToolbarOpened callback to avoid circular dependencies
+     */
+    this.keyboardController = new kit.KeyboardController({
+      config: this.config,
+      eventsDispatcher: this.eventsDispatcher,
+      someToolbarOpened: () => this.someToolbarOpened,
+    });
+    this.keyboardController.state = this.Blok;
+    this.keyboardController.setRedactorElement(this.nodes.redactor);
+    this.keyboardController.setWrapperElement(this.nodes.wrapper);
+
+    this.gestureController = new kit.GestureController({
+      config: this.config,
+      eventsDispatcher: this.eventsDispatcher,
+    });
+    this.gestureController.state = this.Blok;
+    this.gestureController.setWrapperElement(this.nodes.wrapper);
   }
 
   /**
@@ -1286,6 +1297,7 @@ export class UI extends Module<UINodes> {
      * Enable keyboard controller for document keydown handling
      * Keyboard controller also handles beforeinput and caret capture
      */
+    this.ensureEditingControllers();
     // Before the keyboard controller: both listen on the document in the
     // capture phase, and a gesture must start before an undo key replays.
     this.gestureController?.enable();

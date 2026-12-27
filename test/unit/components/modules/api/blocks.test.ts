@@ -268,6 +268,7 @@ type BlokStub = {
     enable: ReturnType<typeof vi.fn>;
     discardPendingChanges: ReturnType<typeof vi.fn>;
   };
+  ReadOnly: { isEnabled: boolean };
   Renderer: {
     render: ReturnType<typeof vi.fn>;
     markRenderStart: ReturnType<typeof vi.fn>;
@@ -340,6 +341,7 @@ const createBlokStub = (
       enable: vi.fn(),
       discardPendingChanges: vi.fn(),
     },
+    ReadOnly: { isEnabled: false },
     Renderer: {
       render: vi.fn(async (_blocks: OutputBlockData[]) => {}) as ReturnType<typeof vi.fn>,
       markRenderStart: vi.fn(),

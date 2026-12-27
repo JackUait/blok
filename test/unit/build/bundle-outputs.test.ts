@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { isBuiltin } from 'node:module'
 import { basename, resolve, join, dirname, relative } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { init as initLexer, parse as parseModule } from 'es-module-lexer/minimal'
 import postcss from 'postcss'
 import ts from 'typescript'
@@ -13,6 +14,9 @@ const repoRoot = resolve(__dirname, '../../../')
 const dist = resolve(repoRoot, 'dist')
 const typesDir = resolve(repoRoot, 'types')
 const srcDir = resolve(repoRoot, 'src')
+
+const READER_START_BUDGET = 1_717_000
+const START_FILES_BUDGET = 264
 
 /**
  * Walk every emitted JS file in dist and collect the set of *external* packages
@@ -508,6 +512,23 @@ describe('eager ESM path ships no ES2023+ runtime APIs', () => {
     expect(bytes).toBeLessThan(3.72 * 1024 * 1024)
   })
 
+  // What a page of text that is only read downloads: the core, the tools and the font sheet.
+  // The budget only goes down. Move code to src/components/modules/editing/kit.ts instead of raising it.
+  it('keeps the start of a page that is only read under its gzip budget', async () => {
+    await initLexer()
+    const fonts = listJsFiles(dist).filter((file) => /fonts-[^/]*\.mjs$/.test(file))
+    expect(fonts).toHaveLength(1)
+    const bytes = [...new Set([...staticClosure(['blok', 'tools']), ...fonts])].reduce((sum, file) => sum + gzipSync(readFileSync(file)).byteLength, 0)
+    expect(bytes).toBeLessThan(READER_START_BUDGET)
+  })
+
+  // Without a bundler each file is a request, and HTTP/1.1 sends six at a time.
+  // The budget only goes down. An icon file of its own is allowed only where code loaded on demand draws the icon too.
+  it('keeps the start in few files', async () => {
+    await initLexer()
+    expect(staticClosure(['blok', 'tools']).size).toBeLessThan(START_FILES_BUDGET)
+  })
+
   // The autolink scheme regex in src/markdown/engine/inline-scan.ts. The entity table is no
   // fingerprint: src/html/entities.ts holds the same table.
   const MARKDOWN_PARSER_FINGERPRINT = String.raw`[A-Za-z][+\-.\dA-Za-z]{1,31}:`
@@ -591,6 +612,8 @@ describe('opt-in subsystems load behind import()', () => {
       fingerprints: ['html.insert runs only in the editor.', 'The insert plan has no created block.'],
       entries: ['blok.mjs', 'full.mjs'],
     },
+    // src/components/modules/editing/kit.ts: a page that is only read never loads it.
+    'the editing kit': { fingerprints: ['deleteByDrag', 'Drop into a page: the page already holds a dragged block'], entries: ['blok.mjs', 'full.mjs'] },
     // full.mjs ships the Callout tool, which imports the picker itself.
     'the emoji picker': { fingerprints: ['EmojiPicker: failed to build required elements'], entries: ['blok.mjs'] },
   }
@@ -1356,12 +1379,14 @@ describe('a consumer that imports one tool gets only that tool (tree shaking)', 
       maxBuffer: 256 * 1024 * 1024,
     })
 
-  // Measured 45,149 (rolldown) and 68,055 (esbuild) bytes with one lib entry
-  // per tool (vite.config.mjs toolEntries); ceilings keep ~15% headroom.
+  // Measured 45,149 (rolldown) and 37,561 (esbuild) bytes with one lib entry
+  // per tool (vite.config.mjs toolEntries). esbuild also keeps ~2.3 KB of the icons-shared file.
+  // esbuild adds every chunk that tools.mjs imports and that an import() chunk
+  // imports too. So code loaded on demand must not import from a tool's chunk.
   // A tool that imports src/blok (even with import()) keeps the whole core here: ~2.5 MB more.
   it.each([
     ['vite (rolldown)', bundleWithVite, 55_000],
-    ['esbuild', bundleWithEsbuild, 78_000],
+    ['esbuild', bundleWithEsbuild, 40_000],
   ])('%s drops the tools a Paragraph-only import never uses', async (_name, bundleConsumer, ceiling) => {
     const code = await bundleConsumer()
     const kept = Object.entries(UNUSED_TOOL_FINGERPRINTS).filter(([, print]) => code.includes(print)).map(([tool]) => tool)

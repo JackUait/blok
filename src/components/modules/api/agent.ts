@@ -18,6 +18,7 @@ import type { AgentApprovalRequest, AgentBatch, AgentResult, ChangedSet } from '
 import type { ModuleConfig } from '../../../types-internal/module-config';
 import { Module } from '../../__module';
 import { isThinkingLevel, readThinkingConfig, type ThinkingChoice } from '../../../agent/thinking';
+import { onDemand } from '../../utils/on-demand';
 import { AgentFailure } from '../../../shared/agent/errors';
 import { nextEditorSessionId } from '../agent/session-id';
 import { describeUserPlace, NOWHERE, type UserPlace } from './agent-place';
@@ -90,7 +91,18 @@ export class AgentAPI extends Module {
 
   private core: Core | null = null;
 
-  private loading: Promise<Core> | null = null;
+  private readonly code = onDemand(async (): Promise<Core> => {
+    const code = await import('./agent-impl');
+
+    if (this.gone || this.isDestroyed) {
+      throw new Error('editor.agent: the editor was destroyed.');
+    }
+    this.core ??= this.create(code);
+    this.onLoaded.forEach((callback) => callback());
+    this.onLoaded.clear();
+
+    return this.core;
+  });
 
   /** A turn or run begun before the code loaded, until it closes or the code takes it over. */
   private early: { id: string } | null = null;
@@ -106,12 +118,13 @@ export class AgentAPI extends Module {
 
   private gone = false;
 
+  /** The load started with the editor, when `agent` is configured. Never rejects. */
+  private readonly boot: Promise<unknown> | null;
+
   constructor(options: ModuleConfig) {
     super(options);
     // Started at construction so the download overlaps the other modules' prepare().
-    if (options.config.agent !== undefined) {
-      this.load().catch(() => undefined);
-    }
+    this.boot = options.config.agent === undefined ? null : this.load().catch(() => undefined);
   }
 
   /**
@@ -119,37 +132,12 @@ export class AgentAPI extends Module {
    * A failed chunk fails only the agent calls, never boot.
    */
   public async prepare(): Promise<void> {
-    await this.loading?.catch(() => undefined);
+    await this.boot;
   }
 
-  /** The loaded agent code. A failed load is not kept, so the next call tries again. */
+  /** The loaded agent code. */
   public load(): Promise<Core> {
-    if (this.core !== null) {
-      return Promise.resolve(this.core);
-    }
-    if (this.loading !== null) {
-      return this.loading;
-    }
-
-    const loading = import('./agent-impl').then((code) => {
-      if (this.gone || this.isDestroyed) {
-        throw new Error('editor.agent: the editor was destroyed.');
-      }
-      this.core ??= this.create(code);
-      this.onLoaded.forEach((callback) => callback());
-      this.onLoaded.clear();
-
-      return this.core;
-    });
-
-    this.loading = loading;
-    loading.catch(() => {
-      if (this.loading === loading) {
-        this.loading = null;
-      }
-    });
-
-    return loading;
+    return this.code.load();
   }
 
   /**

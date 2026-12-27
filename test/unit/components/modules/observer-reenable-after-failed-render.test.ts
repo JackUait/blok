@@ -51,6 +51,7 @@ const createBlocksApi = (
       clear: vi.fn(async () => undefined),
     },
     ModificationsObserver: observer,
+    ReadOnly: { isEnabled: false },
     Renderer: renderer,
     // undefined disables render()'s echo-equality skip, so the render really runs
     Saver: {

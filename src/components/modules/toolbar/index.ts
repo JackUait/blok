@@ -10,12 +10,14 @@ import { BlockChanged } from '../../events/BlockChanged';
 import { BlockHovered } from '../../events/BlockHovered';
 import { BlockSettingsClosed } from '../../events/BlockSettingsClosed';
 import { BlockSettingsOpened } from '../../events/BlockSettingsOpened';
-import { Toolbox, ToolboxEvent } from '../../ui/toolbox';
+import type { Toolbox } from '../../ui/toolbox';
 import { recentsKeyOf } from '../../ui/toolbox-recents';
 import { getUserOS, isMobileScreen, log } from '../../utils';
 import { getElementDirection } from '../../utils/direction';
 import { isHiddenInTree } from '../blockManager/new-block-placement';
 import { rideScroll } from '../../utils/ride-scroll';
+import { editingKit } from '../editing';
+import type * as EditingKit from '../editing/kit';
 import { RovingTabindexController } from '../../utils/roving-tabindex';
 import { setupSlicesOf, type SliceTask } from '../../utils/slices';
 import { beforePaint } from '../../utils/before-paint';
@@ -120,8 +122,7 @@ export class Toolbar extends Module<ToolbarNodes> {
   private lateDraw: SliceTask | null = null;
 
   /**
-   * Toolbox class instance
-   * It will be created when the page is idle, so it can be null in some period of time
+   * Null until the toolbar is drawn, and while a page is only read
    */
   private toolboxInstance: Toolbox | null = null;
 
@@ -343,8 +344,10 @@ export class Toolbar extends Module<ToolbarNodes> {
         this.toolboxInstance?.close();
       },
       openWithoutSlash: () => {
-        if (this.toolboxInstance === null) {
-          log('toolbox.openWithoutSlash() called before initialization is finished', 'warn');
+        const toolbox = this.readyToolbox();
+
+        if (toolbox === null) {
+          this.whenToolboxLoads('openWithoutSlash');
 
           return;
         }
@@ -359,14 +362,16 @@ export class Toolbar extends Module<ToolbarNodes> {
           }
         }
 
-        this.toolboxInstance.open(false);
+        toolbox.open(false);
       },
       open: () => {
         /**
          * If Toolbox is not initialized yet, do nothing
          */
-        if (this.toolboxInstance === null)  {
-          log('toolbox.open() called before initialization is finished', 'warn');
+        const toolbox = this.readyToolbox();
+
+        if (toolbox === null) {
+          this.whenToolboxLoads('open');
 
           return;
         }
@@ -392,19 +397,21 @@ export class Toolbar extends Module<ToolbarNodes> {
           }
         }
 
-        this.toolboxInstance.open();
+        toolbox.open();
       },
       toggle: () => {
         /**
          * If Toolbox is not initialized yet, do nothing
          */
-        if (this.toolboxInstance === null)  {
-          log('toolbox.toggle() called before initialization is finished', 'warn');
+        const toolbox = this.readyToolbox();
+
+        if (toolbox === null) {
+          this.whenToolboxLoads('toggle');
 
           return;
         }
 
-        this.toolboxInstance.toggle();
+        toolbox.toggle();
       },
       hasFocus: () => this.toolboxInstance?.hasFocus(),
     };
@@ -486,6 +493,10 @@ export class Toolbar extends Module<ToolbarNodes> {
       });
 
       return;
+    }
+
+    if (!readOnlyEnabled) {
+      this.readyToolbox();
     }
 
     this.applyReadOnlyToPlusButton(readOnlyEnabled);
@@ -680,7 +691,7 @@ export class Toolbar extends Module<ToolbarNodes> {
     /**
      * Some UI elements are created when the page is idle, so they can be not ready yet
      */
-    if (this.toolboxInstance === null)  {
+    if (this.nodes.wrapper === undefined)  {
       log('Can\'t open Toolbar since Blok initialization is not finished yet', 'warn');
 
       return;
@@ -708,7 +719,7 @@ export class Toolbar extends Module<ToolbarNodes> {
     /**
      * Close Toolbox when we move toolbar
      */
-    if (this.toolboxInstance.opened) {
+    if (this.toolboxInstance?.opened === true) {
       this.toolboxInstance.close();
     }
 
@@ -872,7 +883,7 @@ export class Toolbar extends Module<ToolbarNodes> {
     const blockContentElement = targetBlockHolder.querySelector<HTMLElement>(`[${DATA_ATTR.elementContent}]`);
 
     if (blockContentElement) {
-      this.toolboxInstance.updateLeftAlignElement(blockContentElement);
+      this.toolboxInstance?.updateLeftAlignElement(blockContentElement);
     }
 
     const dockedRight = dockedRightBefore ?? this.isDockedPhysicallyRight;
@@ -1059,7 +1070,7 @@ export class Toolbar extends Module<ToolbarNodes> {
     /**
      * Some UI elements are created when the page is idle, so they can be not ready yet
      */
-    if (this.toolboxInstance === null) {
+    if (this.nodes.wrapper === undefined) {
       log('Can\'t open Toolbar since Blok initialization is not finished yet', 'warn');
 
       return;
@@ -1068,7 +1079,7 @@ export class Toolbar extends Module<ToolbarNodes> {
     /**
      * Close Toolbox when we move toolbar
      */
-    if (this.toolboxInstance.opened) {
+    if (this.toolboxInstance?.opened === true) {
       this.toolboxInstance.close();
     }
 
@@ -1138,7 +1149,7 @@ export class Toolbar extends Module<ToolbarNodes> {
     const blockContentElement = targetBlockHolder.querySelector<HTMLElement>(`[${DATA_ATTR.elementContent}]`);
 
     if (blockContentElement) {
-      this.toolboxInstance.updateLeftAlignElement(blockContentElement);
+      this.toolboxInstance?.updateLeftAlignElement(blockContentElement);
     }
 
     /**
@@ -1772,15 +1783,6 @@ export class Toolbar extends Module<ToolbarNodes> {
     /**
      * Appending Toolbar components to itself
      */
-    const toolboxElement = this.makeToolbox();
-
-    /**
-     * The stable `TOOLBOX_POPOVER_ID` is applied to the popover's listbox
-     * (items) container by the Toolbox (via `listboxId`), so the plus button's
-     * `aria-controls` resolves to the actual `role="listbox"` element it opens.
-     */
-    $.append(actions, toolboxElement);
-
     const blockSettingsElement = this.Blok.BlockSettings.getElement();
 
     if (!blockSettingsElement) {
@@ -1793,12 +1795,46 @@ export class Toolbar extends Module<ToolbarNodes> {
      * Append toolbar to the Blok
      */
     $.append(this.Blok.UI.nodes.wrapper, wrapper);
+
+    // Nothing opens it while reading.
+    if (!this.Blok.ReadOnly.isEnabled) {
+      this.readyToolbox();
+    }
+  }
+
+  /** A host can open the toolbox on a page that was only read: its code comes first. */
+  private whenToolboxLoads(action: 'open' | 'openWithoutSlash' | 'toggle'): void {
+    if (this.nodes.wrapper === undefined || editingKit.loaded !== null) {
+      log(`toolbox.${action}() called before initialization is finished`, 'warn');
+
+      return;
+    }
+
+    editingKit.load().then(() => {
+      if (!this.isDestroyed) {
+        this.toolbox[action]();
+      }
+    }, (error: unknown) => log('The toolbox did not load.', 'warn', error));
+  }
+
+  /**
+   * The toolbox, built on first need. Null until the toolbar is drawn and the editing kit is in.
+   */
+  private readyToolbox(): Toolbox | null {
+    const { wrapper, settingsToggler } = this.nodes;
+    const kit = editingKit.loaded;
+
+    if (this.toolboxInstance === null && wrapper !== undefined && settingsToggler !== undefined && kit !== null) {
+      settingsToggler.after(this.makeToolbox(kit));
+    }
+
+    return this.toolboxInstance;
   }
 
   /**
    * Creates the Toolbox instance and return it's rendered element
    */
-  private makeToolbox(): Element {
+  private makeToolbox({ Toolbox, ToolboxEvent }: typeof EditingKit): Element {
     /**
      * Make the Toolbox
      */
@@ -1808,6 +1844,8 @@ export class Toolbar extends Module<ToolbarNodes> {
       i18nLabels: this.toolboxI18nLabels(),
       i18n: this.Blok.I18n,
       triggerElement: this.nodes.plusButton,
+      leftAlignElement: this.hoveredBlock?.holder.querySelector<HTMLElement>(`[${DATA_ATTR.elementContent}]`) ?? undefined,
+      // The plus button's aria-controls names this id.
       listboxId: TOOLBOX_POPOVER_ID,
       selectBlock: (block) => {
         const target = this.Blok.BlockManager.getBlockById(block.id);

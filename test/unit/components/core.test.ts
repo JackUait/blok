@@ -29,6 +29,7 @@ const mockRegistry = vi.hoisted(() => ({
     rectangleSelectionPrepare: vi.fn(),
     crossBlockSelectionPrepare: vi.fn(),
     readOnlyPrepare: vi.fn(),
+    readOnlyWarmEditing: vi.fn(),
     rendererPrepare: vi.fn(),
     rendererRender: vi.fn((_blocks: OutputBlockData[]) => Promise.resolve()),
     modificationsObserverPrepare: vi.fn(),
@@ -115,7 +116,6 @@ vi.mock('../../../src/components/modules', () => {
   class MockPaste {
     public state?: BlokModules;
     public prepare = mockRegistry.modules.pastePrepare;
-    public warm = vi.fn();
   }
 
   /**
@@ -148,6 +148,7 @@ vi.mock('../../../src/components/modules', () => {
   class MockReadOnly {
     public state?: BlokModules;
     public prepare = mockRegistry.modules.readOnlyPrepare;
+    public warmEditing = mockRegistry.modules.readOnlyWarmEditing;
   }
 
   /**
@@ -475,27 +476,12 @@ describe('Core', () => {
       }
     });
 
-    it('warms the toolbox preview sheet and the paste code when the page is idle after ready', async () => {
-      const idle: Array<() => void> = [];
+    it('warms the editing parts only once it is ready', async () => {
+      const core = new Core();
 
-      vi.stubGlobal('requestIdleCallback', (callback: () => void) => {
-        idle.push(callback);
-
-        return idle.length;
-      });
-      try {
-        const core = await createReadyCore();
-        const paste = core.moduleInstances.Paste as unknown as { warm: ReturnType<typeof vi.fn> };
-
-        expect(mockLoadSheet).not.toHaveBeenCalledWith('block-preview');
-        expect(paste.warm).not.toHaveBeenCalled();
-
-        idle.forEach((callback) => callback());
-        expect(mockLoadSheet).toHaveBeenCalledWith('block-preview');
-        expect(paste.warm).toHaveBeenCalledTimes(1);
-      } finally {
-        vi.unstubAllGlobals();
-      }
+      expect(mockRegistry.modules.readOnlyWarmEditing).not.toHaveBeenCalled();
+      await core.isReady;
+      expect(mockRegistry.modules.readOnlyWarmEditing).toHaveBeenCalledTimes(1);
     });
 
     it('finishes start only once the sheets are in, so no block renders before them', async () => {

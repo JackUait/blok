@@ -63,6 +63,38 @@ describe('lazy stylesheets', () => {
     expect(sheetText()).toBe('.a{}.db{}.b{}');
   });
 
+  it('downloads a sheet ahead without a write, then writes it in the task that needs it', async () => {
+    const { mountStyles, downloadSheets, loadSheets, isSheetLoaded } = await lazyStyles();
+    const eager = `.a{}${marker('database')}${marker('media')}`;
+
+    mountStyles(eager, undefined);
+    downloadSheets(['database']);
+    // The mocked chunks arrive in a later task.
+    await import('../../../../src/styles/lazy/database.css?inline');
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+    expect(sheetText()).toBe(eager);
+    expect(isSheetLoaded('database')).toBe(false);
+
+    void loadSheets(['database']);
+    expect(sheetText()).toBe(`.a{}.db{}${marker('media')}`);
+    expect(isSheetLoaded('database')).toBe(true);
+  });
+
+  it('writes a sheet downloaded ahead together with one that is not here yet', async () => {
+    const { mountStyles, downloadSheets, loadSheets } = await lazyStyles();
+
+    mountStyles(`${marker('database')}${marker('presence')}`, undefined);
+    downloadSheets(['database']);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+    await loadSheets(['database', 'presence']);
+
+    expect(sheetText()).toBe('.db{}.pr{}');
+  });
+
   it.each([
     ['minified', '[data-blok-sheet=database]{--blok-sheet:database}'],
     ['as authored', "[data-blok-sheet='database'] {\n  --blok-sheet: database;\n}"],
@@ -219,5 +251,53 @@ describe('lazy stylesheets', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  describe('an element shown with its sheets', () => {
+    const WAITS = 'data-blok-awaits-styles';
+    const stall = (): void => {
+      vi.doMock('../../../../src/styles/lazy/database.css?inline', () => new Promise(() => undefined));
+    };
+
+    it('waits for them, then shows', async () => {
+      const { showWithSheets, loadSheet } = await lazyStyles();
+      const element = document.createElement('div');
+
+      showWithSheets(element, ['database']);
+      expect(element.hasAttribute(WAITS)).toBe(true);
+
+      await loadSheet('database');
+      await vi.waitFor(() => expect(element.hasAttribute(WAITS)).toBe(false));
+    });
+
+    it('is shown at once when they are in, or when it needs none', async () => {
+      const { showWithSheets, loadSheet } = await lazyStyles();
+      const [styled, plain] = [document.createElement('div'), document.createElement('div')];
+
+      await loadSheet('database');
+      showWithSheets(styled, ['database']);
+      showWithSheets(plain, []);
+      expect([styled, plain].map((element) => element.hasAttribute(WAITS))).toEqual([false, false]);
+    });
+
+    it('is shown when a sheet stalls, and the next one does not wait again', async () => {
+      stall();
+      vi.useFakeTimers();
+      try {
+        const { showWithSheets, BOOT_SHEET_WAIT_MS } = await lazyStyles();
+        const [first, second, third] = ['a', 'b', 'c'].map(() => document.createElement('div'));
+
+        showWithSheets(first, ['database']);
+        await vi.advanceTimersByTimeAsync(BOOT_SHEET_WAIT_MS - 1);
+        showWithSheets(second, ['database']);
+        expect([first, second].map((element) => element.hasAttribute(WAITS))).toEqual([true, true]);
+
+        await vi.advanceTimersByTimeAsync(1);
+        showWithSheets(third, ['database']);
+        expect([first, second, third].map((element) => element.hasAttribute(WAITS))).toEqual([false, false, false]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });

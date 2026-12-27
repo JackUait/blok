@@ -25,7 +25,6 @@ const NOT_A_MENU: Record<string, string> = {
   'src/components/utils/popover/popover-abstract.ts': 'the popover itself; every menu built on it is listed',
   'src/components/utils/popover/popover-desktop.ts': 'the popover itself; nested submenus are listed with their parents',
   'src/tools/database/cells/cell-popover.ts': 'the cell editors\' shared card; each editor is listed',
-  'src/components/modules/toolbar/index.ts': 'only a comment names role="listbox"; it builds no menu',
   'src/tools/audio/controls.ts': 'the speed card is a stepper and a slider, no rows',
   'src/tools/database/cells/text-editor.ts': 'a text cell\'s editor is one textarea over the cell; it lists no rows',
   'src/components/utils/popover/components/popover-item/popover-item-default/popover-item-default.ts': 'the shared row; the menus it sits in are listed',

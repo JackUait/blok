@@ -23,11 +23,11 @@ interface TestEditor {
   module: {
     blockManager: { blocks: Block[]; getBlockById: (id: string) => Block | undefined };
     yjsManager: { stopCapturing: () => void; undo: () => void };
-    dragManager: {
+    dragManager: { real: {
       lazyInit: () => void;
       getHierarchyDescendants: (block: Block) => Block[];
       moveIntoPage: (owner: Block, pageId: string, sources: Block[]) => Promise<void>;
-    };
+    } };
   };
 }
 
@@ -85,7 +85,7 @@ const blockOf = (instance: TestEditor, id: string): Block => {
 };
 
 const dropOnLink = async (instance: TestEditor, sourceId: string): Promise<void> => {
-  const { dragManager } = instance.module;
+  const dragManager = instance.module.dragManager.real;
   const source = blockOf(instance, sourceId);
 
   dragManager.lazyInit();

@@ -40,10 +40,10 @@ interface TestEditor {
       onPendingBlockWritesSettled: (callback: () => void) => () => void;
     };
     blockSelection: { clearSelection: () => void };
-    dragManager: {
+    dragManager: { real: {
       lazyInit: () => void;
       handleDrop: (source: MovableBlock, sources: MovableBlock[], target: MovableBlock, edge: 'top' | 'bottom') => void;
-    };
+    } };
   };
 }
 
@@ -192,7 +192,8 @@ const keyboard = (instance: TestEditor, id: string, direction: 'up' | 'down'): v
 
 /** The drop a pointer release makes once the detector has picked a target and edge. */
 const drag = (instance: TestEditor, sourceId: string, targetId: string, edge: 'top' | 'bottom'): void => {
-  const { blockManager, dragManager } = instance.module;
+  const { blockManager } = instance.module;
+  const dragManager = instance.module.dragManager.real;
   const find = (id: string): MovableBlock => {
     const block = blockManager.blocks.find(candidate => candidate.id === id);
 

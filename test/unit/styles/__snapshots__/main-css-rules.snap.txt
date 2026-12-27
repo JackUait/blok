@@ -42296,6 +42296,14 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --_blok-gap-top: 1.25px;
 }
 
+[data-blok-element][data-blok-awaits-styles] {
+  visibility: hidden;
+  height: 0;
+  min-height: 0;
+  padding-block: 0;
+  overflow: clip;
+}
+
 [data-blok-interface] span[data-latex] .katex {
   line-height: 0;
 }

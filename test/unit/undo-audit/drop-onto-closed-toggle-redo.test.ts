@@ -46,7 +46,7 @@ describe('redo of a drop onto a closed toggle', () => {
     ]);
     const b = booted;
     const blocks = b.editor.module.blockManager;
-    const drag: unknown = (b.editor.module as Record<string, unknown>).dragManager;
+    const drag: unknown = (b.editor.module as Record<string, { real?: unknown }>).dragManager.real;
     const src = blocks.getBlockById('src');
     const ct = blocks.getBlockById('ct');
 

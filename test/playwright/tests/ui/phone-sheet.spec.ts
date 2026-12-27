@@ -173,23 +173,34 @@ test('a pull up opens the sheet to its full height', async ({ page }) => {
 
 test('the sheet slides in from under the window and out again, and not with reduced motion', async ({ page }) => {
   await openBlok(page, [{ id: 'a', type: 'paragraph', data: { text: 'A line' } }]);
+  // The page keeps the list: a slow machine would miss a movement it looks for from outside.
+  await page.evaluate(() => {
+    document.addEventListener('transitionrun', (event) => {
+      const node = event.target as HTMLElement;
+
+      if (event.propertyName === 'transform' && node.matches('[data-blok-popover-sheet] > [data-blok-popover-container]')) {
+        document.body.dataset.slides = String(Number(document.body.dataset.slides ?? 0) + 1);
+      }
+    }, true);
+  });
+  const slides = (): Promise<number> => page.evaluate(() => Number(document.body.dataset.slides ?? 0));
+  const sheet = page.getByTestId('block-tunes-popover').locator('[data-blok-popover-container]').first();
+
   await page.locator('[contenteditable="true"]').first().tap();
   await page.getByTestId('settings-toggler').tap();
-  const sheet = page.getByTestId('block-tunes-popover').locator('[data-blok-popover-container]').first();
-  const running = (): Promise<string[]> => sheet.evaluate((node) => node.getAnimations().map((animation) => (animation as CSSTransition).transitionProperty));
-
-  await expect(sheet).toBeAttached();
-  expect(await running()).toContain('transform');
+  await expect(sheet).toBeVisible();
   await still(sheet);
+  expect(await slides()).toBe(1);
   await page.touchscreen.tap(195, 100);
-  expect(await running()).toContain('transform');
   await expect(sheet).toBeHidden();
+  expect(await slides()).toBe(2);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('[contenteditable="true"]').first().tap();
   await page.getByTestId('settings-toggler').tap();
   await expect(sheet).toBeVisible();
-  expect(await running()).toEqual([]);
+  await still(sheet);
+  expect(await slides()).toBe(2);
 });
 
 test('colors are one column of rows of 45 with a tick at the current one', async ({ page }) => {

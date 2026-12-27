@@ -151,9 +151,9 @@ for (const surface of ['settings', 'inline'] as const) {
 
         await expect(menu.getByRole('combobox')).toHaveCount(0);
 
-        // On a phone the list takes the whole sheet it opens from, 5px off each side.
+        // On a phone the list takes the whole sheet it opens from, from edge to edge.
         const [narrowest, widest] = surface === 'settings' && width < 651
-          ? [width - 10, width - 10]
+          ? [width, width]
           : [1, menuWidth(surface === 'settings' ? 'block-menu-turn-into' : 'inline-turn-into')];
 
         await expect.poll(async () => (await menu.boundingBox())?.width).toBeGreaterThanOrEqual(narrowest);

@@ -5,8 +5,7 @@
   border-radius: var(--blok-radius-dialog) var(--blok-radius-dialog) 0 0;
   background-color: var(--blok-fill-soft);
   /* The finger's place, or the place it slides to. */
-  --_blok-sheet-offset: 0px;
-  transform: translateY(var(--_blok-sheet-offset));
+  transform: var(--_blok-sheet-pull, none);
   transition: transform var(--blok-phone-sheet-time) var(--blok-ease-popover);
 }
 

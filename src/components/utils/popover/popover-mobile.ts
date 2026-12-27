@@ -346,7 +346,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
   private readonly follow = (offset: number): void => {
     this.stopSettling?.();
     this.nodes.popover.setAttribute(DATA_ATTR.popoverSheetPulled, '');
-    this.nodes.popoverContainer.style.setProperty('--_blok-sheet-offset', `${offset}px`);
+    this.nodes.popoverContainer.style.setProperty('--_blok-sheet-pull', `translateY(${offset}px)`);
   };
 
   private readonly settle = (offset: number, full: boolean): void => {
@@ -361,7 +361,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
     };
 
     popover.removeAttribute(DATA_ATTR.popoverSheetPulled);
-    popoverContainer.style.setProperty('--_blok-sheet-offset', `${offset}px`);
+    popoverContainer.style.setProperty('--_blok-sheet-pull', `translateY(${offset}px)`);
 
     if ((popoverContainer.getAnimations?.() ?? []).length === 0) {
       done();
@@ -385,7 +385,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
   /** Back to the place the stylesheet gives. */
   private letGo(): void {
     this.nodes.popover.removeAttribute(DATA_ATTR.popoverSheetPulled);
-    this.nodes.popoverContainer.style.removeProperty('--_blok-sheet-offset');
+    this.nodes.popoverContainer.style.removeProperty('--_blok-sheet-pull');
   }
 
   /**

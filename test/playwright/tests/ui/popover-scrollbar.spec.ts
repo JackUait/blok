@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
+import { waitUntilStill } from '../helpers/wait-until-still';
 import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
@@ -211,6 +212,8 @@ test.describe('popover scrollbar — identical across platforms', () => {
     const thumb = page.locator(THUMB_SELECTOR).first();
 
     await expect(thumb).toBeVisible();
+    // WebKit can give the card its end size and the rows their start size while the card scales in.
+    await waitUntilStill(page.locator(POPOVER_SELECTOR));
 
     // Menu geometry: a plate never yields to the thumb; the thumb floats over the card's edge strip.
     const inset = await page.locator(ITEMS_SELECTOR).first().evaluate((el) => {
@@ -220,8 +223,7 @@ test.describe('popover scrollbar — identical across platforms', () => {
       return card - rowsRight;
     });
 
-    // Close, not exact: the card may still be scaling in.
-    expect(inset).toBeCloseTo(4, 0);
+    expect(inset).toBeCloseTo(4, 1);
   });
 
   test('moves the thumb as the list scrolls', async ({ page }) => {

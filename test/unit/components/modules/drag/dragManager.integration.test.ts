@@ -1473,7 +1473,7 @@ describe("DragManager - Component Integration", () => {
       (modules.Toolbar.moveAndOpen as Mock).mockClear();
       document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 140 }));
 
-      expect(modules.Toolbar.moveAndOpen).toHaveBeenLastCalledWith(blocks[2]);
+      expect(modules.Toolbar.moveAndOpen).toHaveBeenLastCalledWith(blocks[2], undefined, { place: "before-paint" });
     });
 
     it("fires the moved() hook on a same-slot drop so list items can re-nest (regression)", () => {

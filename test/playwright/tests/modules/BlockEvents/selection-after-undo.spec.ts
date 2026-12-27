@@ -9,8 +9,6 @@ declare global {
   }
 }
 
-const MODIFIER_KEY = process.platform === 'darwin' ? 'Meta' : 'Control';
-
 /** Who puts the new selection where. The last two are Blok's own. */
 const SETTERS = [
   'addRange in plain text',
@@ -22,6 +20,9 @@ const SETTERS = [
   'caret.setToBlock',
   'caret.focus',
 ] as const;
+
+const CASES = (['undo', 'redo'] as const).flatMap((direction) =>
+  SETTERS.flatMap((setter) => ['at once', 'in a microtask'].map((when) => ({ direction, setter, when }))));
 
 interface Answers {
   /** Whether the page has the new selection. */
@@ -37,7 +38,6 @@ const blocksOnPage = (page: Page): Promise<number> =>
 /** Three blocks, all of them duplicated and selected. For a redo the duplicate is undone first. */
 const prepare = async (page: Page, direction: 'undo' | 'redo'): Promise<void> => {
   await page.evaluate(async () => {
-    await window.blokInstance?.destroy();
     document.getElementById('undo-selection')?.remove();
     const root = document.createElement('div');
 
@@ -51,13 +51,16 @@ const prepare = async (page: Page, direction: 'undo' | 'redo'): Promise<void> =>
     });
     await window.blokInstance.isReady;
   });
+  // As Blok reads it: Playwright's WebKit says it is a Mac on Linux too.
+  const modifier = await page.evaluate(() => (navigator.userAgent.toLowerCase().includes('mac') ? 'Meta' : 'Control'));
+
   await page.getByText('block two').click();
   for (const key of ['a', 'a', 'a', 'd']) {
-    await page.keyboard.press(`${MODIFIER_KEY}+${key}`);
+    await page.keyboard.press(`${modifier}+${key}`);
   }
   await expect.poll(() => blocksOnPage(page)).toBe(6);
   if (direction === 'redo') {
-    await page.keyboard.press(`${MODIFIER_KEY}+z`);
+    await page.keyboard.press(`${modifier}+z`);
     await expect.poll(() => blocksOnPage(page)).toBe(3);
   }
   // The step ends, and its changes are told.
@@ -136,19 +139,17 @@ test.describe('a selection made right after an undo or a redo', () => {
     await gotoTestPage(page);
   });
 
+  for (const { direction, setter, when } of CASES) {
+    test(`${direction}, then ${setter} ${when}: Blok knows it`, async ({ page }) => {
+      await prepare(page, direction);
+      const answers = await answersFor(page, direction, setter, when);
+
+      expect(answers.isSet || setter === 'focus on a field').toBe(true);
+      expect(answers.blok).toBe(answers.page);
+    });
+  }
+
   for (const direction of ['undo', 'redo'] as const) {
-    for (const setter of SETTERS) {
-      for (const when of ['at once', 'in a microtask']) {
-        test(`${direction}, then ${setter} ${when}: Blok knows it`, async ({ page }) => {
-          await prepare(page, direction);
-          const answers = await answersFor(page, direction, setter, when);
-
-          expect(answers.isSet || setter === 'focus on a field').toBe(true);
-          expect(answers.blok).toBe(answers.page);
-        });
-      }
-    }
-
     test(`${direction}, then a selection: the onChange handler gets it`, async ({ page }) => {
       await prepare(page, direction);
       const kept = await page.evaluate((way) => new Promise<string | null>((resolve) => {

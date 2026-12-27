@@ -10,14 +10,22 @@ interface Kept {
 }
 
 /** A run of places. Only `kept` is filled in later: a write makes another run. */
-interface Run { places: readonly Place[]; ids: readonly string[]; kept: Kept }
+interface Run {
+  places: readonly Place[];
+  ids: readonly string[];
+  kept: Kept;
+  /** How often a block here was written since the run last had a text. */
+  writes: number;
+}
 
 const RUN = 64;
 const MAX_RUN = 256;
 /** Past this many moved blocks, a copy writes one list of them all, so the next copies stay cheap. */
 const MAX_MOVED = 512;
 
-const runOf = (places: readonly Place[], ids: readonly string[] = places.map(place => place.id)): Run => ({ places, ids, kept: {} });
+const runOf = (places: readonly Place[], ids: readonly string[], writes: number): Run => ({ places, ids, kept: {}, writes });
+
+const writesAfter = ({ kept, writes }: Run): number => (kept.output === undefined ? writes : 0) + 1;
 
 /** The reading order of a document, in runs, so a write to one block redoes the work of one run. */
 export class BlockOrder {
@@ -31,7 +39,11 @@ export class BlockOrder {
   ) {}
 
   public static of(places: readonly Place[]): BlockOrder {
-    const runs = Array.from({ length: Math.ceil(places.length / RUN) }, (_, index) => runOf(places.slice(index * RUN, (index + 1) * RUN)));
+    const runs = Array.from({ length: Math.ceil(places.length / RUN) }, (_, index) => {
+      const run = places.slice(index * RUN, (index + 1) * RUN);
+
+      return runOf(run, run.map(place => place.id), run.length);
+    });
     const runAt = new Map<string, number>();
 
     runs.forEach((run, index) => run.ids.forEach(id => runAt.set(id, index)));
@@ -55,15 +67,21 @@ export class BlockOrder {
     return this.flat;
   }
 
-  /** `make` for each run in order, which may fill in the run's other values, asked again only for a run with a written block. */
-  public each<Name extends keyof Kept>(name: Name, make: (ids: readonly string[], kept: Kept) => NonNullable<Kept[Name]>): Array<NonNullable<Kept[Name]>> {
-    return this.runs.map(({ ids, kept }) => {
+  /**
+   * `make` for each run in order, which may fill in the run's other values, asked again only for a run with a written
+   * block. `isNew`: most of the run was written since it last had a text, or it never had one.
+   */
+  public each<Name extends keyof Kept>(
+    name: Name,
+    make: (ids: readonly string[], kept: Kept, isNew: boolean) => NonNullable<Kept[Name]>
+  ): Array<NonNullable<Kept[Name]>> {
+    return this.runs.map(({ ids, kept, writes }) => {
       const known = kept[name];
 
       if (known !== undefined && known !== null) {
         return known;
       }
-      const made = make(ids, kept);
+      const made = make(ids, kept, writes * 2 >= ids.length);
 
       Object.assign(kept, { [name]: made });
 
@@ -76,7 +94,7 @@ export class BlockOrder {
     const found = this.find(id);
 
     if (found !== null) {
-      this.runs[found.run] = { ...found.at, kept: {} };
+      this.runs[found.run] = runOf(found.at.places, found.at.ids, writesAfter(found.at));
     }
   }
 
@@ -101,7 +119,8 @@ export class BlockOrder {
     }
     this.runs[run] = runOf(
       [...at.places.slice(0, index + 1), place, ...at.places.slice(index + 1)],
-      [...at.ids.slice(0, index + 1), place.id, ...at.ids.slice(index + 1)]
+      [...at.ids.slice(0, index + 1), place.id, ...at.ids.slice(index + 1)],
+      writesAfter(at)
     );
     this.moved.set(place.id, run);
     this.flat = null;
@@ -118,7 +137,8 @@ export class BlockOrder {
 
       this.runs[run] = runOf(
         [...at.places.slice(0, index), ...at.places.slice(index + 1)],
-        [...at.ids.slice(0, index), ...at.ids.slice(index + 1)]
+        [...at.ids.slice(0, index), ...at.ids.slice(index + 1)],
+        writesAfter(at)
       );
       this.moved.set(id, null);
       this.flat = null;

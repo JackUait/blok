@@ -4,7 +4,7 @@ import { appendAll, largest } from '../large-arrays';
 import { BlockOrder } from './block-order';
 import { BlockStore } from './block-store';
 import { failure } from './errors';
-import { canonicalJson, canonicalText, hashText, hostNesting } from './revision';
+import { canonicalJson, hashText, hostNesting, hostSorted } from './revision';
 
 import type { OutputBlockData, OutputData } from '../../../types/data-formats/output-data';
 import type { PageCover, PageIcon } from '../../../types/tools/page';
@@ -187,19 +187,6 @@ const outputTextOf = (block: SnapBlock): string => {
   return texts.output;
 };
 
-/** Whether most blocks have no text yet. Then one text for all takes far fewer calls than a text for each. */
-const isMostlyNew = (blocks: readonly TextedBlock[]): boolean => {
-  const texted: TextedBlock[] = [];
-
-  for (const block of blocks) {
-    if (block[TEXTS]?.output !== undefined) {
-      texted.push(block);
-    }
-  }
-
-  return texted.length * 2 < blocks.length;
-};
-
 const outputsOf = (blocks: readonly SnapBlock[]): OutputBlockData[] => {
   const outputs: OutputBlockData[] = [];
 
@@ -210,7 +197,9 @@ const outputsOf = (blocks: readonly SnapBlock[]): OutputBlockData[] => {
   return outputs;
 };
 
-const newRunText = (blocks: readonly SnapBlock[]): string => JSON.stringify(outputsOf(blocks)).slice(1, -1);
+/** One text for all takes the least time. A text for each is kept, so that the next one after a write to a few is a join. */
+const runText = (blocks: readonly SnapBlock[], isNew: boolean): string =>
+  isNew ? JSON.stringify(outputsOf(blocks)).slice(1, -1) : blocks.map(outputTextOf).join(',');
 
 const typesIn = (blocks: readonly SnapBlock[]): string[] => {
   const types = new Set<string>();
@@ -370,7 +359,7 @@ export class DocSnapshot {
   /** `JSON.stringify(this.toOutput())`. A block nobody wrote to since the last time is not written again. */
   public outputText(): string {
     const fields = JSON.stringify(this.fields());
-    const blocks = this.ordered().each('output', ids => this.runText(ids)).filter(isWritten);
+    const blocks = this.ordered().each('output', (ids, _kept, isNew) => runText(this.blocks.many(ids), isNew)).filter(isWritten);
 
     return `${fields === '{}' ? '{' : `${fields.slice(0, -1)},`}"blocks":[${blocks.join(',')}]}`;
   }
@@ -378,20 +367,13 @@ export class DocSnapshot {
   /** `contentRevision(this.toOutput())`, kept per block as outputText. */
   public revision(): string {
     const fields = this.fields();
-    const blocks = this.ordered().each('canonical', (ids, kept) => {
+    const blocks = this.ordered().each('canonical', (ids, kept, isNew) => {
       const run = this.blocks.many(ids);
 
-      if (isMostlyNew(run)) {
-        kept.output ??= newRunText(run);
-        const text = kept.output;
-
-        return canonicalText(() => outputsOf(run), () => `[${text}]`).slice(1, -1);
-      }
-
-      return run.map((block) => {
+      return hostSorted(() => `[${kept.output ??= runText(run, isNew)}]`)?.slice(1, -1) ?? run.map((block) => {
         const texts = textsOf(block);
 
-        texts.canonical ??= canonicalText(() => outputOf(block), () => outputTextOf(block));
+        texts.canonical ??= canonicalJson(outputOf(block));
 
         return texts.canonical;
       }).join(',');
@@ -404,21 +386,15 @@ export class DocSnapshot {
 
   /** Levels of objects and arrays in `toOutput()`. */
   public nesting(): number {
-    const blocks = this.ordered().each('depth', (ids, kept) => {
+    const blocks = this.ordered().each('depth', (ids, kept, isNew) => {
       const run = this.blocks.many(ids);
+      const levels = hostNesting(() => `[${kept.output ??= runText(run, isNew)}]`);
 
-      if (isMostlyNew(run)) {
-        kept.output ??= newRunText(run);
-        const text = kept.output;
-
-        // Without the list around the run.
-        return (hostNesting(() => `[${text}]`) ?? depthOf(outputsOf(run))) - 1;
-      }
-
-      return run.reduce((deepest, block) => {
+      // Without the list around the run.
+      return levels !== undefined ? levels - 1 : run.reduce((deepest, block) => {
         const texts = textsOf(block);
 
-        texts.depth ??= hostNesting(() => outputTextOf(block)) ?? depthOf(outputOf(block));
+        texts.depth ??= depthOf(outputOf(block));
 
         return Math.max(deepest, texts.depth);
       }, 0);
@@ -458,19 +434,11 @@ export class DocSnapshot {
     const alone = this.blocks.unlike(other.blocks) ?? this.blocksUnlike(other);
 
     // The text of all has a comma between two blocks.
-    return isMostlyNew(alone)
-      ? newRunText(alone).length - (alone.length - 1)
-      : alone.reduce((sum, block) => sum + outputTextOf(block).length, 0);
+    return runText(alone, true).length - Math.max(0, alone.length - 1);
   }
 
   private blocksUnlike(other: DocSnapshot): SnapBlock[] {
     return this.blocks.many(this.ids()).filter(block => block !== other.blocks.get(block.id));
-  }
-
-  private runText(ids: readonly string[]): string {
-    const run = this.blocks.many(ids);
-
-    return isMostlyNew(run) ? newRunText(run) : run.map(outputTextOf).join(',');
   }
 
   private fields(): Record<string, unknown> {

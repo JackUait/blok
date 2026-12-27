@@ -257,18 +257,34 @@ describe('sharing between snapshots', () => {
     expect(empty.revision()).toBe(contentRevision({ blocks: [] }));
   });
 
-  it('writes the text of an unchanged block once', () => {
-    const source = DocSnapshot.fromOutput(doc());
+  it('writes only the text of the written blocks, once the others near them have one', () => {
+    const count = 640;
+    const source = DocSnapshot.fromOutput({ blocks: Array.from({ length: count }, (_, index) => ({ id: `p${index}`, type: 'paragraph', data: {} })) });
+    const textsAfter = (snapshot: DocSnapshot, ids: number[]): { draft: DocSnapshot; texts: number } => {
+      const draft = snapshot.clone();
+
+      applyEdits(draft, ids.map(id => ({ op: 'setData', id: `p${id}`, patch: { at: id } })), stamp);
+      const write = vi.spyOn(JSON, 'stringify');
+      const text = draft.outputText();
+      const texts = write.mock.calls.length;
+
+      write.mockRestore();
+      expect(text).toBe(JSON.stringify(draft.toOutput()));
+
+      return { draft, texts };
+    };
+    const tenth = Array.from({ length: count / 10 }, (_, index) => index * 10);
 
     source.outputText();
-    const write = vi.spyOn(JSON, 'stringify');
-    const draft = source.clone();
+    // The document's own fields, and a text for each block of the one run that has a write.
+    const first = textsAfter(source, [5]);
 
-    applyEdits(draft, EDITS.setRichText, stamp);
-    draft.outputText();
+    expect(first.texts).toBeLessThan(66);
+    expect(textsAfter(first.draft, [5]).texts).toBe(2);
+    const spread = textsAfter(first.draft, tenth);
 
-    // The document's own fields and the one edited block.
-    expect(write).toHaveBeenCalledTimes(2);
-    write.mockRestore();
+    expect(textsAfter(spread.draft, tenth.map(id => id + 1)).texts).toBe(1 + tenth.length);
+    // Every block written: a text for each run.
+    expect(textsAfter(spread.draft, Array.from({ length: count }, (_, index) => index)).texts).toBe(1 + count / 64);
   });
 });

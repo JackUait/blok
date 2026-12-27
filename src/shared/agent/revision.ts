@@ -52,9 +52,8 @@ export const useHostSortKeys = (sortKeys: HostText): void => {
   host.sortKeys = sortKeys;
 };
 
-/** canonicalJson of the value, made from its text when the host can. */
-export const canonicalText = (value: () => unknown, text: () => string): string =>
-  host.sortKeys?.(text()) ?? canonicalJson(value());
+/** canonicalJson of the value with this text. Undefined: the host does not sort. */
+export const hostSorted = (text: () => string): string | undefined => host.sortKeys?.(text());
 
 /** Gives a host's own count of the levels of objects and arrays in a JSON text. It may answer undefined. */
 export const useHostNesting = (nesting: HostCount): void => {

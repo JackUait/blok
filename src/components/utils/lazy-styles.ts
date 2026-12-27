@@ -1,7 +1,7 @@
 /**
  * Stylesheets that leave the main bundle and load on first use.
  *
- * All of Blok's CSS still ends up in the one `<style id="blok-styles">`. main.css
+ * All but the {@link OWN_TAGS} end up in the one `<style id="blok-styles">`. main.css
  * marks where each lazy sheet's `@import` was with a rule no element matches:
  * `[data-blok-sheet='<name>'] { --blok-sheet: <name>; }`. When a sheet loads,
  * its CSS replaces that rule, so its rules keep their place in the cascade.
@@ -44,10 +44,17 @@ export const BOOT_SHEET_WAIT_MS = 3000;
 
 const EAGER_ID = 'blok-styles';
 
+/**
+ * Sheets that every page loads after its blocks, with the id of their tag. Any
+ * change to #blok-styles restyles the whole page, for its rules for `*`. The
+ * tag comes right after #blok-styles, so the marker must be main.css's last rule.
+ */
+const OWN_TAGS: Partial<Record<string, string>> = { 'block-preview': 'blok-preview-styles' };
+
 interface Registry {
   css: Map<string, string>;
   loads: Map<string, Promise<void>>;
-  /** Sheets already written into a given #blok-styles. */
+  /** Sheets already written into a given #blok-styles, or into a tag of their own after it. */
   written: WeakMap<Element, Set<string>>;
 }
 
@@ -88,6 +95,17 @@ const partsOf = (name: string, sheet: string, index = 1): Array<[string, string]
     : [[marker, sheet.slice(0, found.index)], ...partsOf(name, sheet.slice(found.index + found[0].length), index + 1)];
 };
 
+const addOwnTag = (id: string, css: string, after: HTMLElement): void => {
+  const tag = document.createElement('style');
+
+  tag.id = id;
+  if (after.nonce !== undefined && after.nonce !== '') {
+    tag.setAttribute('nonce', after.nonce);
+  }
+  tag.textContent = css;
+  after.after(tag);
+};
+
 /**
  * Writes every loaded sheet that is not in #blok-styles yet, in one go: each
  * write makes the browser parse all of Blok's CSS again.
@@ -106,14 +124,27 @@ export const writeLoadedSheets = (): void => {
   if (missing.length === 0) {
     return;
   }
+  written.set(tag, done);
+  missing.forEach(([name, sheet]) => {
+    const id = OWN_TAGS[name];
 
-  tag.textContent = missing.flatMap(([name, sheet]) => partsOf(name, sheet)).reduce((text, [marker, part]) => {
+    done.add(name);
+    if (id !== undefined) {
+      addOwnTag(id, sheet, tag);
+    }
+  });
+
+  const inside = missing.filter(([name]) => OWN_TAGS[name] === undefined);
+
+  if (inside.length === 0) {
+    return;
+  }
+
+  tag.textContent = inside.flatMap(([name, sheet]) => partsOf(name, sheet)).reduce((text, [marker, part]) => {
     const pattern = markerOf(marker);
 
     return pattern.test(text) ? text.replace(pattern, () => part) : `${text}\n${part}`;
   }, tag.textContent ?? '');
-  missing.forEach(([name]) => done.add(name));
-  written.set(tag, done);
 };
 
 /**

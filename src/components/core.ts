@@ -88,7 +88,7 @@ export class Core {
           });
           ModificationsObserver.enable();
 
-          // Adding a sheet makes the browser restyle the whole page; do it before the first toolbox hover.
+          // Before the first toolbox hover, but never before the blocks: they do not need it.
           whenIdle(() => void loadSheet('block-preview'));
           // So the first paste rarely waits for the paste code. Optional: unit fixtures build Core without it.
           whenIdle(() => Paste?.warm());

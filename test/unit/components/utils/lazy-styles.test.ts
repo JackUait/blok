@@ -136,6 +136,28 @@ describe('lazy stylesheets', () => {
     expect(document.getElementById('blok-styles')?.textContent).toBe('@font-face{font-family:Probe}.db{}.pr{}.end{}');
   });
 
+  it('gives the toolbox preview sheet a tag of its own, so it restyles no block', async () => {
+    const { mountStyles, loadSheet } = await lazyStyles();
+    const host = document.createElement('style');
+
+    host.id = 'host';
+    document.head.append(host);
+    mountStyles(`.a{}${marker('database')}`, 'n0nce');
+    const write = vi.spyOn(document.getElementById('blok-styles') as HTMLElement, 'textContent', 'set');
+
+    await loadSheet('block-preview');
+    await loadSheet('block-preview');
+
+    expect(write).not.toHaveBeenCalled();
+    expect([...document.head.querySelectorAll('style')].map((tag) => tag.id)).toEqual(['blok-styles', 'blok-preview-styles', 'host']);
+    expect(document.getElementById('blok-preview-styles')?.textContent).toBe('.bp{}');
+    expect(document.getElementById('blok-preview-styles')?.getAttribute('nonce')).toBe('n0nce');
+
+    await loadSheet('database');
+
+    expect(sheetText()).toBe('.a{}.db{}');
+  });
+
   it('shares one load between callers', async () => {
     const { loadSheet } = await lazyStyles();
 

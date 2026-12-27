@@ -895,13 +895,6 @@
   height: 16px;
 }
 
-/* An integer, so the clock can animate it; a plain custom property would not interpolate. */
-@property --blok-preview-video-second {
-  syntax: '<integer>';
-  inherits: false;
-  initial-value: 0;
-}
-
 /* 8 of the 24 seconds: matches the still progress bar at 33%. */
 [data-blok-interface='block-preview'] [data-blok-preview='video'] [data-part='elapsed'] {
   --blok-preview-video-second: 8;

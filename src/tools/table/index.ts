@@ -54,12 +54,14 @@ import {
   populateNewCells,
   readPixelWidths,
   showsEveryBlock,
+  watchCells,
   SCROLL_OVERFLOW_CLASSES,
   setupKeyboardNavigation,
   updateHeadingColumnStyles,
   updateHeadingStyles,
   updateTextSizeStyles,
 } from './table-operations';
+import type { CellWatch } from './table-operations';
 import { cellKey, dropRacedDeletedColumns, generateTableId, isKeyedGrid, lacksTableIds, mergePaddedCells } from './table-ids';
 import { TableModel } from './table-model';
 import { remapSelectionRange } from './table-cell-selection';
@@ -155,6 +157,9 @@ export class Table implements BlockTool {
    * Prevents orphaned blocks when rapid undo/redo triggers overlapping setData calls.
    */
   private setDataGeneration = 0;
+
+  /** Open from an undo that changed only looks until its sync window closes. */
+  private cellWatch: CellWatch | null = null;
 
   /** See `TableCellBlocksOptions.repairIds`. */
   private readonly repairIds = new Set<string>();
@@ -1498,6 +1503,7 @@ export class Table implements BlockTool {
    */
   public setData(newData: Partial<TableData>): void {
     this.setDataGeneration++;
+    this.stopCellWatch();
     const currentGeneration = this.setDataGeneration;
 
     // The new data is the whole record (an undo replay hands over the full
@@ -1754,9 +1760,16 @@ export class Table implements BlockTool {
     if (range !== null) {
       this.subsystems.cellSelectionSubsystem?.selectRange(range);
     }
+    // Every cell shows its blocks here, so the two passes below run only if one moves.
+    this.cellWatch = watchCells(gridEl);
     this.reclaimAfterSync(generation, new Set(), new Set());
 
     return true;
+  }
+
+  private stopCellWatch(): void {
+    this.cellWatch?.stop();
+    this.cellWatch = null;
   }
 
   /**
@@ -1768,7 +1781,9 @@ export class Table implements BlockTool {
       if (generation !== this.setDataGeneration) {
         return;
       }
-      this.cellBlocks?.reclaimReferencedBlocks();
+      if (this.cellWatch?.isUntouched() !== true) {
+        this.cellBlocks?.reclaimReferencedBlocks();
+      }
       this.fillUnresolvedCellsAfterSync(generation, SYNC_SETTLE_MAX_FRAMES, restoredIds, paddedCells);
     });
   }
@@ -1839,12 +1854,17 @@ export class Table implements BlockTool {
       if (this.api.blocks.isSyncingFromYjs) {
         if (framesLeft > 1) {
           this.fillUnresolvedCellsAfterSync(generation, framesLeft - 1, restoredIds, paddedCells);
+        } else {
+          this.stopCellWatch();
         }
 
         return;
       }
 
-      this.cellBlocks?.fillCellsWithUnresolvedBlocks(paddedCells);
+      if (this.cellWatch?.isUntouched() !== true) {
+        this.cellBlocks?.fillCellsWithUnresolvedBlocks(paddedCells);
+      }
+      this.stopCellWatch();
       this.cellBlocks?.yieldRepairsToPeers(restoredIds);
       this.cellBlocks?.yieldLostConversion();
       this.dropBlocksOfRemovedCells();

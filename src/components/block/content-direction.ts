@@ -17,6 +17,9 @@ const READ_ONLY_FIELD_SELECTOR = '[contenteditable]';
  */
 const NON_CONTENT_SELECTOR = `[aria-hidden="true"], [${DATA_ATTR.chrome}], [${EQUATION_SOURCE_ATTR}]`;
 
+/** A nested block's insides, seen from the tool root. Left out by the query: a table holds thousands of such fields. */
+const NOT_NESTED = `:not(:scope [${DATA_ATTR.element}] *)`;
+
 /** Elements inside a field whose text is not the field's. */
 const ISLAND_SELECTOR = `[${DATA_ATTR.element}], [dir], [contenteditable="false"], ${NON_CONTENT_SELECTOR}`;
 
@@ -75,7 +78,7 @@ const ownTextDirection = (toolRoot: HTMLElement, holder: HTMLElement, readOnly: 
   }
 
   const selector = readOnly ? READ_ONLY_FIELD_SELECTOR : EDITABLE_FIELD_SELECTOR;
-  const nested = Array.from(toolRoot.querySelectorAll<HTMLElement>(selector));
+  const nested = Array.from(toolRoot.querySelectorAll<HTMLElement>(`${selector}${NOT_NESTED}`));
   const fields = toolRoot.matches(selector) ? [toolRoot, ...nested] : nested;
 
   for (const field of fields) {

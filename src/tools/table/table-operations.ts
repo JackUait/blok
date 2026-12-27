@@ -1103,6 +1103,35 @@ export const showsEveryBlock = (gridEl: HTMLElement, content: LegacyCellContent[
     && shown.every((cells, r) => cells.every((cell, c) => showsCell(rows[r], c, cell, content[r]?.[c])));
 };
 
+export interface CellWatch {
+  /** False once a cell gained or lost a child. Text inside a block does not count. */
+  isUntouched(): boolean;
+  stop(): void;
+}
+
+const CELL_PARTS_SELECTOR = `tbody, [${ROW_ATTR}], [${CELL_ATTR}], [${CELL_BLOCKS_ATTR}]`;
+
+/** Tells whether any block came to or left a cell, without a read of every cell. */
+export const watchCells = (gridEl: HTMLElement): CellWatch => {
+  const state = { isUntouched: true };
+  const note = (records: MutationRecord[]): void => {
+    state.isUntouched = state.isUntouched
+      && !records.some(({ target }) => target instanceof Element && target.matches(CELL_PARTS_SELECTOR));
+  };
+  const observer = new MutationObserver(note);
+
+  observer.observe(gridEl, { childList: true, subtree: true });
+
+  return {
+    isUntouched: () => {
+      note(observer.takeRecords());
+
+      return state.isUntouched;
+    },
+    stop: () => observer.disconnect(),
+  };
+};
+
 export const applyNewLooks = (gridEl: HTMLElement, looks: readonly CellLook[]): void => {
   const rows = ownRows(gridEl);
 

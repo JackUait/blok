@@ -188,8 +188,8 @@ describe('an agent action on a cell of every row of a table', () => {
   it('the host hears of the table right after the first line that goes, then of the other lines', async () => {
     const editor = await boot(4);
     const heard: string[] = [];
-    const listen = ({ event }: { event: CustomEvent<{ target: { id: string } }> }): void => {
-      heard.push(`${event.type} ${event.detail.target.id}`);
+    const listen = ({ event }: { event: CustomEvent<{ target: { id: string }; index?: number }> }): void => {
+      heard.push(`${event.type} ${event.detail.target.id} at ${event.detail.index}`);
     };
 
     editor.EventsAPI.methods.on('block changed', listen);
@@ -199,7 +199,7 @@ describe('an agent action on a cell of every row of a table', () => {
     editor.EventsAPI.methods.off('block changed', listen);
 
     expect([...new Set(heard)].slice(0, 5)).toEqual([
-      'block-removed r3c1', 'block-changed tbl', 'block-removed r2c1', 'block-removed r1c1', 'block-removed r0c1',
+      'block-removed r3c1 at 11', 'block-changed tbl at 0', 'block-removed r2c1 at 8', 'block-removed r1c1 at 5', 'block-removed r0c1 at 2',
     ]);
   }, 60_000);
 });

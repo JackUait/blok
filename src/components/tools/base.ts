@@ -330,7 +330,8 @@ export abstract class BaseToolAdapter<
    * @param value - new default placeholder, false to disable it, undefined for the tool's own
    */
   public setDefaultPlaceholder(value: string | false | undefined): void {
-    this.defaultPlaceholder = value;
+    // Empty text, not no text: without one the tool shows its own hint.
+    this.defaultPlaceholder = value === false ? '' : value;
   }
 
   /**
@@ -353,7 +354,7 @@ export abstract class BaseToolAdapter<
     // Merge: nested config first, flat config overrides
     const config = { ...nestedConfig, ...flatConfig };
 
-    if (this.isDefault && !('placeholder' in config) && this.defaultPlaceholder) {
+    if (this.isDefault && !('placeholder' in config) && typeof this.defaultPlaceholder === 'string') {
       config.placeholder = this.defaultPlaceholder;
     }
 

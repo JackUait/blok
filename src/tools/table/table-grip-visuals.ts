@@ -1,5 +1,6 @@
 import { Dom } from '../../components/dom';
 import { IconTableGripDots20 } from '../../components/icons';
+import { pictureWhenShown } from '../../components/utils/picture-when-shown';
 
 /** Thickness of a hovered or open grip (Notion: 14x22). */
 export const GRIP_HOVER_SIZE = 14;
@@ -58,26 +59,9 @@ export const createGripDotsSvg = (orientation: 'horizontal' | 'vertical'): SVGEl
   return svg;
 };
 
-/**
- * The dots of a grip, drawn when it first shows: a tall table has a grip per row,
- * and 14 shapes in each that nobody sees make every change of the table slower.
- * @param fades - the dots change right after: the browser must see them at rest first, or they skip their fade
- */
-export const gripDots = (grip: HTMLElement, type: 'col' | 'row', { fades = false } = {}): SVGElement => {
-  const drawn = grip.querySelector('svg');
-
-  if (drawn !== null) {
-    return drawn;
-  }
-  const dots = createGripDotsSvg(type === 'col' ? 'horizontal' : 'vertical');
-
-  grip.appendChild(dots);
-  if (fades) {
-    getComputedStyle(dots).opacity;
-  }
-
-  return dots;
-};
+/** The dots of a grip, see {@link pictureWhenShown}. */
+export const gripDots = (grip: HTMLElement, type: 'col' | 'row', options?: { fades?: boolean }): SVGElement =>
+  pictureWhenShown(grip, () => createGripDotsSvg(type === 'col' ? 'horizontal' : 'vertical'), options);
 
 /**
  * Expand a grip element to the hover state.

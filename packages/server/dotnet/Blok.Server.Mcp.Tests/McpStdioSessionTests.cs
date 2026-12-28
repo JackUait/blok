@@ -378,10 +378,13 @@ public sealed class McpStdioSessionTests : IClassFixture<BundleFixture>, IDispos
     }
   }
 
-  private async Task<(Live Live, string Handle, McpServerCore Core)> OpenForWriteAsync(TaskCompletionSource? stop = null)
+  private async Task<(Live Live, string Handle, McpServerCore Core)> OpenForWriteAsync(
+      TaskCompletionSource? stop = null, Action<ModelContextProtocol.Server.McpServerOptions>? prepare = null)
   {
     var core = new McpServerCore(fixture.Host.Bundle, new McpConfig { Source = new McpSourceConfig.Files(dir) }, new McpHttpCaller());
     var options = await McpSdkServer.OptionsAsync(core, _ => new McpCallerIdentity("local", null), CancellationToken.None);
+
+    prepare?.Invoke(options);
     var live = new Live(core, options, (stop ?? new TaskCompletionSource()).Task);
 
     await live.SendAsync(Init.TrimEnd('\n').Split('\n')[0]);
@@ -411,13 +414,42 @@ public sealed class McpStdioSessionTests : IClassFixture<BundleFixture>, IDispos
   }
 
   // Node passes the cancel signal to opens only: an execute already read still runs, with no answer.
+  // The execute waits here for its cancel. Else a fast one can be answered before the cancel is read.
   [Fact]
   public async Task ACancelledExecuteStillRunsAndIsNotAnswered()
   {
-    var (live, handle, _) = await OpenForWriteAsync();
+    var begun = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var ran = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var limit = TimeSpan.FromSeconds(60);
+    var (live, handle, _) = await OpenForWriteAsync(prepare: options => options.Filters.Message.IncomingFilters.Add(next => async (context, cancellationToken) =>
+    {
+      if (context.JsonRpcMessage is ModelContextProtocol.Protocol.JsonRpcRequest request && request.Id.ToString() == "10")
+      {
+        begun.SetResult();
+        await cancelled.Task.WaitAsync(limit, CancellationToken.None);
+        try
+        {
+          await next(context, cancellationToken);
+        }
+        finally
+        {
+          ran.SetResult();
+        }
+
+        return;
+      }
+      await next(context, cancellationToken);
+      if (context.JsonRpcMessage is ModelContextProtocol.Protocol.JsonRpcNotification { Method: "notifications/cancelled" })
+      {
+        cancelled.SetResult();
+      }
+    }));
 
     await live.SendAsync(SetTitle("10", handle));
+    await begun.Task.WaitAsync(limit);
     await live.SendAsync("""{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":10}}""");
+    await ran.Task.WaitAsync(limit);
     await live.SendAsync("""{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"blok_read","arguments":{"handle":"HANDLE"}}}""".Replace("HANDLE", handle, StringComparison.Ordinal));
     await live.AnswerAsync("11");
     await Task.Delay(300);

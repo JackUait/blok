@@ -167,7 +167,7 @@ pub struct Mcp {
     /// Set by a stop; cancels the sweep in flight.
     stop_sweeps: tokio::sync::watch::Sender<bool>,
     live: Option<Live>,
-    live_shared: Option<Arc<LiveShared>>,
+    pub(crate) live_shared: Option<Arc<LiveShared>>,
     rooms: Option<Rooms>,
     /// The kept documents of handles in `store`.
     held_keys: HeldKeys,

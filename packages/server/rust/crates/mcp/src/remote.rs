@@ -283,7 +283,13 @@ pub async fn open(shared: Arc<LiveShared>, spec: RoomSpec) -> Result<RemoteRoom,
     let (commands, received) = mpsc::unbounded_channel();
     let (synced, first_sync) = oneshot::channel();
     let room = Room::new(shared.clone(), spec, synced);
-    tokio::spawn(room.run(received));
+    tokio::spawn(async move {
+        let mut room = room;
+        room.run(received).await;
+        // Freeing a big document takes long, and whoever closed the room may
+        // wait on this thread.
+        tokio::task::spawn_blocking(move || drop(room));
+    });
     let waited = tokio::time::timeout(SYNC_TIMEOUT, first_sync).await;
     match waited {
         Ok(Ok(Ok(protocol))) => Ok(RemoteRoom { commands, protocol }),
@@ -606,7 +612,7 @@ impl Room {
 
     // ---- the loop ----
 
-    async fn run(mut self, mut commands: mpsc::UnboundedReceiver<Command>) {
+    async fn run(&mut self, mut commands: mpsc::UnboundedReceiver<Command>) {
         loop {
             if self.phase == Phase::Terminal && self.first_sync.is_none() && self.end.is_none() {
                 // Terminal before anyone held the room: nothing more to do.

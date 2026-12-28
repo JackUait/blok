@@ -8,6 +8,8 @@ pub mod authorize;
 pub mod awareness;
 pub mod bundle;
 pub mod cli;
+#[cfg(test)]
+mod close_tests;
 pub mod create_page;
 mod depth;
 pub mod document_source;

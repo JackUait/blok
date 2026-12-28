@@ -32,6 +32,14 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - A big table counts as a heavy document too: 2,000 cells are 2,000 blocks.
 - A new action a user can do gets a row there. Never raise a budget to get green: find the walk first.
 
+**Fix the cause everywhere, never in one place (USER, 2026-12-28).** A speed improvement is reused as code, or at least as an idea. It never stays inside the feature where the slowness was found. For every speed fix:
+
+1. Name the cause in general words, not the feature: "reads the layout once per block", not "slow bold".
+2. Search all of Blok for the same cause: every tool, menu, view and adapter, and the Go, C# and Rust servers.
+3. Same code can serve them: make it one shared part and move those places to it. Code cannot be shared, for example between languages: use the same idea in each.
+4. Fix what the search found in the same change. Too much for one change: name each place left in the commit body, and fix them next.
+5. Write the idea here as a rule. Add a law or a speed test that fails when the pattern comes back anywhere.
+
 **One solution, many users (USER, 2026-12-26).** A speed fix is a shared part, never a trick inside one feature. Look for an existing part first and extend it. A new part gets its second user in the same change, or a line here that names who must move to it. Shared parts today:
 
 - `block-structure.ts`: order, children and parents of blocks, and the block of a holder (`blockAtHolder`), without a walk.

@@ -4,6 +4,7 @@ import type { BlockTool, BlockToolConstructorOptions } from '../../../types/tool
 import type { API, BlockAPI, SanitizerConfig } from '../../../types';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import type { LazySheet } from '../../components/utils/lazy-styles';
+import { equals } from '../../components/utils/object';
 import { DATABASE_MESSAGES } from '../database/database-english';
 import { IconPage20, IconPlus20 } from '../../components/icons';
 import { isAnnotationBlock, mountChildBlocks, withSlotlessDescendants } from '../nested-blocks';
@@ -596,9 +597,13 @@ export class DatabaseRowTool implements BlockTool {
    * The parent reads rows through `block.call`, which drops return values, so
    * the copy goes to the callback it passes. The block's `preservedData` is
    * no substitute: it is the last SAVED data and lags every write.
+   *
+   * `seen` is the copy an earlier read gave. While it still holds it comes back
+   * with `same`, so the parent can keep what it worked out from it.
    */
-  public readData(param: { receive: (data: DatabaseRowData) => void }): void {
-    param.receive(this.snapshot());
+  public readData(param: { receive: (data: DatabaseRowData, same?: true) => void; seen?: DatabaseRowData }): void {
+    if (param.seen !== undefined && equals(param.seen, { ...this.unknown, ...this._data })) param.receive(param.seen, true);
+    else param.receive(this.snapshot());
   }
 
   /**

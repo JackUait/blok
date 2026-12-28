@@ -23,7 +23,7 @@ import { appendAll, insertAll } from '../../../shared/large-arrays';
  * @param block - root of the subtree
  * @param repository - where the child ids resolve
  */
-export const collectDescendants = (block: Block, repository: BlockRepository): Block[] => {
+export const collectDescendants = (block: Block, repository: Pick<BlockRepository, 'getBlockById'>): Block[] => {
   const result: Block[] = [];
   const visited = new Set<string>([block.id]);
   const stack = [...block.contentIds];

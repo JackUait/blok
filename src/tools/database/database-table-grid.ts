@@ -165,6 +165,13 @@ const swallow = (event: Event): void => {
   event.preventDefault();
 };
 
+interface CellBounds { r0: number; r1: number; c0: number; c1: number }
+
+/** Paint marks: one string per marked element, so a repaint compares it with the last one. */
+const ROW_MARK = '#';
+const ANCHOR_MARK = '@';
+const CELL_MARK = '+';
+
 const sameRef = (a: CellRef, b: CellRef): boolean => a.rowId === b.rowId && a.propertyId === b.propertyId;
 
 const preventDefault = (event: Event): void => {
@@ -644,41 +651,36 @@ export class DatabaseTableGrid {
 
   // ─── Painting ───
 
+  /** The rows and cells the last paint marked. Every other one keeps the look it was built with. */
+  private painted = new Map<HTMLElement, string>();
+
   paint(): void {
     const selection = this.state.selection;
-    const inRange = new Set(this.rangeRefs().map((ref) => `${ref.rowId}\u0000${ref.propertyId}`));
-    const anchor = selection?.kind === 'cell' ? selection.anchor : null;
-    const selectedRows = new Set(selection?.kind === 'rows' ? selection.rowIds : []);
+    const cells = selection?.kind === 'cell' ? selection : null;
+    const all = [...this.root.querySelectorAll<HTMLElement>('[data-blok-database-table-row]')];
+    const spans = cells === null ? null : this.bounds();
+    const count = spans === null ? 0 : (spans.r1 - spans.r0 + 1) * (spans.c1 - spans.c0 + 1);
     // A range of several cells gets Notion's 1px box: each cell on its edge draws its own sides.
-    const bounds = inRange.size > 1 ? this.bounds() : null;
+    const bounds = count > 1 ? spans : null;
 
     // Notion's hovered row shows only its checkbox while a range of several cells exists; CSS hides + and grip.
-    this.root.toggleAttribute('data-cell-range', inRange.size > 1);
-    const rowIndex = new Map(this.rowIds().map((id, index) => [id, index]));
-    const colIndex = new Map(this.columnIds().map((id, index) => [id, index]));
+    this.root.toggleAttribute('data-cell-range', count > 1);
+    const marks = selection?.kind === 'rows'
+      ? this.rowMarks(all, new Set(selection.rowIds))
+      : this.cellMarks(all, spans, bounds, cells?.anchor ?? null);
 
-    for (const rowEl of this.root.querySelectorAll<HTMLElement>('[data-blok-database-table-row]')) {
-      const rowId = rowEl.getAttribute('data-row-id') ?? '';
-      const rowSelected = selectedRows.has(rowId);
-
-      rowEl.setAttribute('aria-selected', rowSelected ? 'true' : 'false');
-      rowEl.querySelector('[data-blok-database-table-row-checkbox]')?.setAttribute('aria-checked', rowSelected ? 'true' : 'false');
-
-      for (const cellEl of rowEl.querySelectorAll<HTMLElement>('[role="gridcell"]')) {
-        const propertyId = cellEl.getAttribute('data-property-id') ?? '';
-        const selected = inRange.has(`${rowId}\u0000${propertyId}`);
-        const isAnchor = anchor !== null && anchor.rowId === rowId && anchor.propertyId === propertyId;
-
-        cellEl.setAttribute('aria-selected', selected ? 'true' : 'false');
-        cellEl.toggleAttribute('data-blok-database-table-cell-anchor', isAnchor);
-        this.paintRangeEdge(cellEl, selected ? bounds : null, rowIndex.get(rowId) ?? -1, colIndex.get(propertyId) ?? -1);
-        cellEl.tabIndex = isAnchor ? 0 : -1;
-        this.paintCellButton(cellEl, isAnchor && inRange.size === 1);
-      }
-    }
+    this.painted.forEach((_mark, el) => {
+      if (!marks.has(el)) this.mark(el, null);
+    });
+    marks.forEach((mark, el) => {
+      if (this.painted.get(el) !== mark) this.mark(el, mark);
+      // The anchor's own button can come and go with a repaint of the cell.
+      if (mark.startsWith(ANCHOR_MARK)) this.paintCellButton(el, count === 1);
+    });
+    this.painted = marks;
 
     this.paintFillHandle();
-    const anchorEl = anchor === null ? null : this.cellEl(anchor);
+    const anchorEl = cells === null ? null : this.cellEl(cells.anchor);
 
     if (anchorEl?.id !== undefined && anchorEl.id !== '') {
       this.root.setAttribute('aria-activedescendant', anchorEl.id);
@@ -688,18 +690,66 @@ export class DatabaseTableGrid {
     this.callbacks.selectionChanged();
   }
 
+  private rowMarks(all: HTMLElement[], picked: ReadonlySet<string>): Map<HTMLElement, string> {
+    return new Map(all.filter((el) => picked.has(el.getAttribute('data-row-id') ?? '')).map((el) => [el, ROW_MARK]));
+  }
+
+  /** The range's cells and the anchor. One row can show in several groups, so every element of it is marked. */
+  private cellMarks(all: HTMLElement[], spans: CellBounds | null, bounds: CellBounds | null, anchor: CellRef | null): Map<HTMLElement, string> {
+    const marks = new Map<HTMLElement, string>();
+
+    if (anchor === null) return marks;
+    const ids = all.map((el) => el.getAttribute('data-row-id') ?? '');
+    const rowIndex = new Map(ids.map((id, index) => [id, index]));
+    const colIndex = new Map(this.columnIds().map((id, index) => [id, index]));
+    const inRange = new Set(spans === null ? [] : ids.slice(spans.r0, spans.r1 + 1));
+
+    all.forEach((rowEl, index) => {
+      const rowId = ids[index];
+
+      if (!inRange.has(rowId) && rowId !== anchor.rowId) return;
+      for (const cellEl of rowEl.querySelectorAll<HTMLElement>('[role="gridcell"]')) {
+        const propertyId = cellEl.getAttribute('data-property-id') ?? '';
+        const c = colIndex.get(propertyId) ?? -1;
+        const selected = spans !== null && inRange.has(rowId) && c >= spans.c0 && c <= spans.c1;
+        const isAnchor = rowId === anchor.rowId && propertyId === anchor.propertyId;
+
+        if (selected || isAnchor) {
+          marks.set(cellEl, `${isAnchor ? ANCHOR_MARK : ''}${selected ? CELL_MARK : ''}${this.rangeEdges(selected ? bounds : null, rowIndex.get(rowId) ?? -1, c)}`);
+        }
+      }
+    });
+
+    return marks;
+  }
+
+  /** Writes one row's or cell's selection look; null is the look it was built with. */
+  private mark(el: HTMLElement, mark: string | null): void {
+    if (el.hasAttribute('data-blok-database-table-row')) {
+      const picked = String(mark !== null);
+
+      el.setAttribute('aria-selected', picked);
+      el.querySelector('[data-blok-database-table-row-checkbox]')?.setAttribute('aria-checked', picked);
+
+      return;
+    }
+    const isAnchor = mark?.startsWith(ANCHOR_MARK) === true;
+    const edges = mark === null ? '' : mark.slice(mark.lastIndexOf(CELL_MARK) + 1).trim();
+    const edgeAttribute = 'data-blok-database-table-range-edge';
+
+    el.setAttribute('aria-selected', String(mark?.includes(CELL_MARK) === true));
+    el.toggleAttribute('data-blok-database-table-cell-anchor', isAnchor);
+    if (edges === '' || !mark?.includes(CELL_MARK)) el.removeAttribute(edgeAttribute);
+    else el.setAttribute(edgeAttribute, edges);
+    el.setAttribute('tabindex', isAnchor ? '0' : '-1');
+    if (!isAnchor) this.paintCellButton(el, false);
+  }
+
   /** Which sides of the range box this cell draws: top, bottom, start, end. */
-  private paintRangeEdge(cellEl: HTMLElement, bounds: { r0: number; r1: number; c0: number; c1: number } | null, r: number, c: number): void {
-    const edges = bounds === null
+  private rangeEdges(bounds: CellBounds | null, r: number, c: number): string {
+    return bounds === null
       ? ''
       : [r === bounds.r0 ? 'top' : '', r === bounds.r1 ? 'bottom' : '', c === bounds.c0 ? 'start' : '', c === bounds.c1 ? 'end' : ''].filter(Boolean).join(' ');
-    const attribute = 'data-blok-database-table-range-edge';
-
-    if (edges === '') {
-      cellEl.removeAttribute(attribute);
-    } else if (cellEl.getAttribute(attribute) !== edges) {
-      cellEl.setAttribute(attribute, edges);
-    }
   }
 
   private paintCellButton(cellEl: HTMLElement, selected: boolean): void {
@@ -724,7 +774,7 @@ export class DatabaseTableGrid {
   // ─── Clipboard and fill ───
 
   /** The selection's bounds as row and column indexes, or null without a cell selection. */
-  private bounds(): { r0: number; r1: number; c0: number; c1: number } | null {
+  private bounds(): CellBounds | null {
     const selection = this.state.selection;
 
     if (selection?.kind !== 'cell') {

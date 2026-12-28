@@ -438,12 +438,13 @@ export class DatabasePropertyMenu {
   /**
    * A redraw of the board replaces the header this menu sits on. Placed on the detached one,
    * the popover closes on the next nested scroll, such as the board's own scroll restore.
-   * The host calls this after each redraw; an options edit calls it too.
+   * The host calls this after each redraw; an options edit calls it too. A redraw that keeps
+   * the header can still move it: rows came or went above it.
    */
   followLiveHeader(): void {
     const live = this.options.liveAnchor?.();
 
-    if (this.popover === null || live === null || live === undefined || live === this.anchor || this.anchor?.isConnected !== false) return;
+    if (this.popover === null || live === null || live === undefined || (live !== this.anchor && this.anchor?.isConnected !== false)) return;
     this.anchor = live;
     const { position, positionContext } = headerMenuPosition(live);
 

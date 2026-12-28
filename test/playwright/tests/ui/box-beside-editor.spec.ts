@@ -91,8 +91,11 @@ const INSIDE_X = 640;
 
 /** Presses beside `from` and draws to the height of `to`, still past every block. */
 const startBeside = async (page: Page, from: string, to: string): Promise<number> => {
-  await page.locator(`[data-blok-id="${to}"]`).evaluate((holder) => holder.scrollIntoView({ block: 'center' }));
+  // Not `scrollIntoView`: it also scrolls the table back to its first column.
+  await page.locator(`[data-blok-id="${to}"]`).evaluate((holder) => window.scrollBy(0, holder.getBoundingClientRect().top - window.innerHeight / 2));
   await frames(page);
+  // A pointer outside the window sends no moves.
+  expect(await rightEnd(page) + NEAR).toBeLessThan(START_X);
   const y = await middleOf(page, to);
 
   await page.mouse.move(START_X, await middleOf(page, from));

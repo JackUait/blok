@@ -59,21 +59,40 @@ export const createGripDotsSvg = (orientation: 'horizontal' | 'vertical'): SVGEl
 };
 
 /**
+ * The dots of a grip, drawn when it first shows: a tall table has a grip per row,
+ * and 14 shapes in each that nobody sees make every change of the table slower.
+ * @param fades - the dots change right after: the browser must see them at rest first, or they skip their fade
+ */
+export const gripDots = (grip: HTMLElement, type: 'col' | 'row', { fades = false } = {}): SVGElement => {
+  const drawn = grip.querySelector('svg');
+
+  if (drawn !== null) {
+    return drawn;
+  }
+  const dots = createGripDotsSvg(type === 'col' ? 'horizontal' : 'vertical');
+
+  grip.appendChild(dots);
+  if (fades) {
+    getComputedStyle(dots).opacity;
+  }
+
+  return dots;
+};
+
+/**
  * Expand a grip element to the hover state.
  * It grows from the thin pill to the 22 × 14 handle.
  */
 export const expandGrip = (grip: HTMLElement, type: 'col' | 'row'): void => {
+  const svg = gripDots(grip, type, { fades: true });
+
   sizeGrip(grip, type, true);
 
   grip.classList.add('bg-gray-200');
   grip.classList.remove('bg-gray-300');
 
-  const svg = grip.querySelector('svg');
-
-  if (svg) {
-    svg.classList.remove('opacity-0');
-    svg.classList.add('opacity-100');
-  }
+  svg.classList.remove('opacity-0');
+  svg.classList.add('opacity-100');
 };
 
 /**

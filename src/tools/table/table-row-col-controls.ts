@@ -9,7 +9,7 @@ import { twMerge } from '../../components/utils/tw';
 import type { CellColorMode } from './table-cell-color-picker';
 import { BORDER_WIDTH, CELL_ATTR, CELL_COL_ATTR, CELL_ROW_ATTR, isOwnRow, ownRows } from './table-core';
 import { colEdgeX, gridX } from './table-direction';
-import { collapseGrip, createGripDotsSvg, expandGrip, GRIP_PILL_LENGTH, sizeGrip } from './table-grip-visuals';
+import { collapseGrip, expandGrip, gripDots, GRIP_PILL_LENGTH, sizeGrip } from './table-grip-visuals';
 import { getCumulativeColEdges, TableRowColDrag, type DropPoint } from './table-row-col-drag';
 import { createGripPopover } from './table-row-col-popover';
 import type { PopoverState } from './table-row-col-popover';
@@ -588,8 +588,6 @@ export class TableRowColControls {
     sizeGrip(grip, type, false);
     grip.style.transform = CENTRED;
 
-    grip.appendChild(createGripDotsSvg(type === 'col' ? 'horizontal' : 'vertical'));
-
     grip.addEventListener('pointerdown', this.boundPointerDown);
     grip.addEventListener('mouseenter', () => {
       if (this.overlay) {
@@ -1138,25 +1136,21 @@ export class TableRowColControls {
       el.style.transition = '';
     }
 
-    const svg = el.querySelector('svg');
+    const svg = gripDots(el, type);
 
-    if (svg) {
-      svg.classList.remove('text-white', 'opacity-100');
-      svg.classList.add('text-gray-400', 'opacity-0');
-    }
+    svg.classList.remove('text-white', 'opacity-100');
+    svg.classList.add('text-gray-400', 'opacity-0');
   }
 
   private applyActiveClasses(grip: HTMLElement): void {
+    const svg = gripDots(grip, grip.hasAttribute(GRIP_COL_ATTR) ? 'col' : 'row', { fades: true });
+
     Object.assign(grip, { className: twMerge(GRIP_CAPSULE_CLASSES, GRIP_ACTIVE_CLASSES) });
     this.awakeGrips.add(grip);
     grip.setAttribute('data-blok-table-grip-visible', '');
 
-    const svg = grip.querySelector('svg');
-
-    if (svg) {
-      svg.classList.remove('text-gray-400', 'opacity-0');
-      svg.classList.add('text-white', 'opacity-100');
-    }
+    svg.classList.remove('text-gray-400', 'opacity-0');
+    svg.classList.add('text-white', 'opacity-100');
   }
 
   private hideAllGripsExcept(activeGrip: HTMLElement): void {

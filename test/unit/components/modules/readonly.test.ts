@@ -737,6 +737,35 @@ describe('ReadOnly module', () => {
   });
 
   describe('reapplyCollaborationArbitration', () => {
+    it('keeps a wish to edit that came too early, and opens once collaboration allows it', async () => {
+      const collaboration = { isEditingBlocked: true };
+      const { readOnly } = createReadOnly({ config: { readOnly: true }, collaboration });
+
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      await readOnly.prepare();
+
+      expect(await readOnly.set(false), 'editing opened while collaboration blocked it').toBe(true);
+
+      collaboration.isEditingBlocked = false;
+
+      expect(await readOnly.reapplyCollaborationArbitration()).toBe(false);
+      expect(readOnly.isEnabled).toBe(false);
+    });
+
+    it('stays read-only when the last wish before collaboration allows editing was to read', async () => {
+      const collaboration = { isEditingBlocked: true };
+      const { readOnly } = createReadOnly({ config: { readOnly: true }, collaboration });
+
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      await readOnly.prepare();
+      await readOnly.set(false);
+      await readOnly.set(true);
+
+      collaboration.isEditingBlocked = false;
+
+      expect(await readOnly.reapplyCollaborationArbitration()).toBe(true);
+    });
+
     it('skips the module cascade when the derived state is unchanged', async () => {
       const { readOnly, mocks } = createReadOnly();
 

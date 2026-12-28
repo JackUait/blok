@@ -211,5 +211,11 @@ describe('alt field takes the place of its tag', () => {
     expect(altCss).toMatch(/\.blok-image-alt-popover__description \{[^}]*clip-path: inset\(50%\)/);
     expect(altCss).toMatch(/\.blok-image-alt-popover textarea\.blok-image-alt-popover__input \{\s*resize: none/);
   });
-});
 
+  it('hides the toolbar, and with it the "..." button, on a tiny picture, as Notion', () => {
+    const tiny = css.match(/@container \(width < 96px\) \{([\s\S]*?)\n\}/);
+
+    expect(tiny).not.toBeNull();
+    expect(tiny?.[1]).toMatch(/\.blok-image-inner > \.blok-image-toolbar[^{]*\{[^}]*visibility: hidden/);
+  });
+});

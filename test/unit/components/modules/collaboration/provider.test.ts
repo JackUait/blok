@@ -192,6 +192,8 @@ const createHarness = (
     onStatus: (status, detail) => statuses.push({ status, detail }),
     // Deterministic jitter: the full backoff step, no randomness.
     random: () => 1,
+    // As the editor's own session.
+    rejoinAfterRefusal: true,
     ...overrides,
   });
 
@@ -3381,13 +3383,14 @@ describe('createCollabProvider', () => {
 
     describe('refused words that are still being set aside', () => {
       /** A page with an edit on the wire. */
-      const sending = async (): Promise<{
+      const sending = async (options: { rejoinAfterRefusal?: boolean } = {}): Promise<{
         outbox: FakeOutbox; peer: DocumentStore; harness: Harness; socket: MockSocket;
-        told: boolean[]; finishSaves: () => void; refuse: (code?: string) => void;
+        told: boolean[]; flushed: () => number; finishSaves: () => void; refuse: (code?: string) => void;
       }> => {
         const outbox = new FakeOutbox(LINEAGE_A);
         const peer = newPeer();
         const told: boolean[] = [];
+        const flushPendingWrites = vi.fn();
         const saves = { finish: (): void => undefined };
         const running = new Promise<void>((resolve) => {
           saves.finish = resolve;
@@ -3398,16 +3401,19 @@ describe('createCollabProvider', () => {
         const harness = createHarness({
           outbox,
           onWriteAccess: (allowed) => told.push(allowed),
-        }, (seam) => ({ ...seam, savesSettled: () => running }));
+          ...options,
+        }, (seam) => ({ ...seam, savesSettled: () => running, flushPendingWrites }));
         const socket = connectAndHandshake(harness, PROTOCOL_V2);
 
         const small = outbox.seed(new Uint8Array([1]));
 
         serverFirstSync(harness, socket, peer);
         await settle();
+        flushPendingWrites.mockClear();
 
         return {
           outbox, peer, harness, socket, told,
+          flushed: () => flushPendingWrites.mock.calls.length,
           finishSaves: () => saves.finish(),
           refuse: (code = 'invalid-update') => socket.deliver({ type: 'rejection', lineage: LINEAGE_A, operationId: small.operationId, code }),
         };
@@ -3496,6 +3502,72 @@ describe('createCollabProvider', () => {
 
         expect(told).toEqual([false]);
         expect(harness.sockets).toHaveLength(1);
+      });
+
+      // The MCP servers in Go, C# and Rust do the same as this session, message for message.
+      describe('in a session that does not rejoin', () => {
+        const staying = { rejoinAfterRefusal: false };
+
+        it.each(['invalid-update', 'read-only'])('a %s refusal changes nothing but the journal', async (code) => {
+          const { outbox, harness, told, flushed, finishSaves, refuse } = await sending(staying);
+
+          refuse(code);
+          expect(flushed(), 'it flushed the last words').toBe(0);
+          finishSaves();
+          await settle();
+          vi.advanceTimersByTime(60_000);
+
+          expect(outbox.quarantined.map(({ reason }) => reason)).toEqual([code]);
+          expect(harness.sockets, 'it reconnected').toHaveLength(1);
+          expect(told, 'it told the host to stop writing').toEqual([]);
+        });
+
+        it('a dropped connection comes back without waiting for the refused words', async () => {
+          const { harness, socket, refuse } = await sending(staying);
+
+          refuse();
+          socket.serverClose(1006);
+          advanceToReconnect(harness);
+
+          expect(harness.sockets).toHaveLength(2);
+        });
+
+        it('a read-only refusal leaves the right to write, so the server granting it again is no change', async () => {
+          const { harness, socket, told, finishSaves, refuse } = await sending(staying);
+
+          refuse('read-only');
+          finishSaves();
+          await settle();
+          socket.deliver({ type: 'access', write: true });
+          await settle();
+
+          expect(told).toEqual([]);
+          expect(harness.sockets).toHaveLength(2);
+        });
+
+        it('every refusal is set aside', async () => {
+          const { outbox, finishSaves, refuse } = await sending(staying);
+
+          refuse();
+          refuse();
+          finishSaves();
+          await settle();
+
+          expect(outbox.quarantined).toHaveLength(2);
+        });
+
+        it('takes the room again when the right to write comes back, once the refused words are aside', async () => {
+          const { harness, socket, finishSaves, refuse } = await sending(staying);
+
+          socket.deliver({ type: 'access', write: false });
+          refuse();
+          socket.deliver({ type: 'access', write: true });
+          expect(harness.sockets).toHaveLength(1);
+          finishSaves();
+          await settle();
+
+          expect(harness.sockets).toHaveLength(2);
+        });
       });
 
       it('are set aside once, however many of them the server refuses', async () => {

@@ -324,6 +324,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
   const handshakeTimeoutMs = options.handshakeTimeoutMs ?? DEFAULT_HANDSHAKE_TIMEOUT_MS;
   const awarenessThrottleMs = options.awarenessThrottleMs ?? DEFAULT_AWARENESS_THROTTLE_MS;
   const random = options.random ?? ((): number => Math.random());
+  const rejoins = options.rejoinAfterRefusal === true;
 
   const state: ProviderState = {
     generation: 0,
@@ -1157,7 +1158,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     state.settingAside = null;
 
     // Rows that stayed would be refused again on every new connection.
-    if (moved) {
+    if (moved && rejoins) {
       takeRoomAgain();
     }
 
@@ -1211,6 +1212,12 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     // the rejected one, so sending them alone would apply a dependent edit the
     // server has no base for.
     state.rebuild = true;
+
+    if (!rejoins) {
+      state.settingAside = setAside(lineage, frame.code);
+
+      return;
+    }
     // A reader stays on this connection; the next one asks for the right again.
     state.mayWrite = state.mayWrite && frame.code !== READ_ONLY_CODE;
     // The last typed words go aside with the refused ones. After that the store takes no edit before the next connection.
@@ -1242,9 +1249,17 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     // Refused words are in the document, and nothing written on top of them
     // can be sent: take the room again first.
     if (state.rebuild && state.synced) {
-      // Otherwise `setAside` does it once the refused rows are out.
-      if (state.settingAside === null) {
+      const { generation, settingAside } = state;
+
+      if (settingAside === null) {
         takeRoomAgain();
+      } else if (!rejoins) {
+        // Otherwise `setAside` does it once the refused rows are out.
+        void settingAside.then(() => {
+          if (!isStale(generation)) {
+            takeRoomAgain();
+          }
+        });
       }
 
       return;
@@ -1799,7 +1814,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     }
 
     // Words typed on the new connection would be moved out with the refused ones.
-    if (state.settingAside !== null) {
+    if (rejoins && state.settingAside !== null) {
       void state.settingAside.then(() => {
         if (state.phase === 'offline' && state.reconnectTimer === null) {
           openGeneration();

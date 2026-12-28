@@ -245,7 +245,7 @@ const createPaste = (options?: CreatePasteOptions): { paste: Paste; mocks: Paste
   };
 
   const blockEvents = {
-    clearCrossBlockTextSelectionForPaste: vi.fn(() => Promise.resolve(false)),
+    clearCrossBlockTextSelectionForPaste: vi.fn(() => Promise.resolve(crossBlockSelection.textSelection !== null)),
   };
 
   const blokState = {
@@ -1629,6 +1629,86 @@ describe('Paste module', () => {
       expect(codeEl.textContent).toBe('outer  inner()\n\tx\nand bold\nend');
       expect(event.defaultPrevented).toBe(true);
       expect(mocks.BlockManager.paste).not.toHaveBeenCalled();
+    });
+
+    // Firefox pastes by itself as soon as the listeners return, so anything later is too late.
+    describe('what the browser is told before the listeners return', () => {
+      const pasteInto = async (kind: 'text' | 'code' | 'input' | 'exception', options: { textSelection?: boolean; caretIn?: 'text' | 'code' | 'exception' } = {}): Promise<{
+        prevented: boolean; mocks: PasteMocks; hosts: Record<string, HTMLElement>;
+      }> => {
+        const { paste, mocks } = createPaste();
+        const hosts: Record<string, HTMLElement> = {
+          text: document.createElement('div'),
+          code: document.createElement('code'),
+          input: document.createElement('input'),
+          exception: document.createElement('div'),
+        };
+
+        hosts.text.setAttribute('contenteditable', 'true');
+        hosts.exception.setAttribute('contenteditable', 'true');
+        hosts.code.setAttribute('contenteditable', 'plaintext-only');
+        mocks.Tools.blockTools.set('paragraph', mocks.Tools.defaultTool);
+        mocks.Tools.blockTools.set('exception', { name: 'exception', pasteConfig: false } as unknown as BlockToolAdapter);
+        await paste.prepare();
+        mocks.holder.append(...Object.values(hosts));
+        document.body.appendChild(mocks.holder);
+
+        const blockOf = (name: string): NonNullable<BlockManagerMock['currentBlock']> => ({
+          name: name === 'text' ? 'paragraph' : name, tool: { isDefault: name === 'text', baseSanitizeConfig: {} }, isEmpty: false, currentInput: hosts[name],
+        });
+
+        if (options.textSelection === true) {
+          await paste.load();
+        }
+        mocks.BlockManager.setCurrentBlockByChildNode.mockReturnValue(blockOf(kind));
+        mocks.CrossBlockSelection.textSelection = options.textSelection === true ? {} : null;
+        if (options.caretIn !== undefined) {
+          mocks.BlockManager.currentBlock = blockOf(options.caretIn);
+          hosts[options.caretIn].textContent = 'kept ';
+          window.getSelection()?.selectAllChildren(hosts[options.caretIn]);
+          window.getSelection()?.collapseToEnd();
+        }
+        paste.toggleReadOnly(false);
+
+        const event = new Event('paste', { bubbles: true, cancelable: true });
+
+        Object.defineProperty(event, 'clipboardData', { value: new MockDataTransfer({ 'text/plain': 'pasted' }, {} as FileList, ['text/plain']) });
+        try {
+          hosts[kind].dispatchEvent(event);
+          const prevented = event.defaultPrevented;
+
+          await new Promise(resolve => setTimeout(resolve, 10));
+
+          return { prevented, mocks, hosts };
+        } finally {
+          mocks.holder.remove();
+        }
+      };
+
+      it('a plain paste is Blok\'s own', async () => {
+        expect((await pasteInto('text')).prevented).toBe(true);
+      });
+
+      it.each(['code', 'input', 'exception'] as const)('a paste into %s stays the browser\'s', async (kind) => {
+        expect((await pasteInto(kind)).prevented).toBe(false);
+      });
+
+      it('a paste over text of several blocks is Blok\'s own', async () => {
+        expect((await pasteInto('text', { textSelection: true, caretIn: 'text' })).prevented).toBe(true);
+      });
+
+      it.each(['code', 'exception'] as const)('text pasted over several blocks lands when the caret ends in %s', async (caretIn) => {
+        const { hosts, prevented } = await pasteInto('text', { textSelection: true, caretIn });
+
+        expect(prevented).toBe(true);
+        expect(hosts[caretIn].textContent).toBe('kept pasted');
+      });
+
+      it('text pasted over several blocks lands when the event came from code but the caret is in text', async () => {
+        const { mocks } = await pasteInto('code', { textSelection: true, caretIn: 'text' });
+
+        expect(mocks.Toolbar.moveAndOpen).toHaveBeenCalled();
+      });
     });
 
     it('skips processing when event.defaultPrevented is true', async () => {

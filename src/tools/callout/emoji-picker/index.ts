@@ -291,6 +291,8 @@ export class EmojiPicker {
   /** Every running dial animation and timer, so a close or reopen can stop them all. */
   private _skinToneAnimations = new Set<Animation>();
   private _skinToneTimers = new Set<number>();
+  /** The last pop of each glyph in the grid. */
+  private _skinGlyphPops = new WeakMap<HTMLElement, Animation>();
   /** A chosen tone whose dot and grid repaint waits for the landing circle. */
   private _skinTonePending = false;
 
@@ -1667,7 +1669,8 @@ export class EmojiPicker {
     this.applySkinToneToGrid(animate);
   }
 
-  private updateSkinGlyph(host: HTMLElement, native: string, animate = false, delay = 0): void {
+  /** Returns the glyph when its emoji changed, so the caller can animate it. */
+  private updateSkinGlyph(host: HTMLElement, native: string): HTMLElement | null {
     const existingGlyph = host.querySelector<HTMLElement>('[data-emoji-skin-glyph]');
     const glyph = existingGlyph ?? document.createElement('span');
 
@@ -1677,20 +1680,23 @@ export class EmojiPicker {
     }
 
     if (glyph.textContent === native) {
-      return;
+      return null;
     }
 
-    glyph.getAnimations?.().forEach(animation => animation.cancel());
+    // Not getAnimations(): after a write it styles the page again, once per glyph.
+    this._skinGlyphPops.get(glyph)?.cancel();
+    this._skinGlyphPops.delete(glyph);
     glyph.textContent = native;
 
-    if (animate && typeof glyph.animate === 'function'
-      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      glyph.animate([
-        { transform: 'translateY(8px) rotateX(-65deg) scale(0.8)', opacity: 0 },
-        { transform: 'translateY(-2px) rotateX(0deg) scale(1.08)', opacity: 1, offset: 0.65 },
-        { transform: 'translateY(0) rotateX(0deg) scale(1)', opacity: 1 },
-      ], { duration: 360, delay, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' });
-    }
+    return glyph;
+  }
+
+  private popSkinGlyph(glyph: HTMLElement, delay: number): void {
+    this._skinGlyphPops.set(glyph, glyph.animate([
+      { transform: 'translateY(8px) rotateX(-65deg) scale(0.8)', opacity: 0 },
+      { transform: 'translateY(-2px) rotateX(0deg) scale(1.08)', opacity: 1, offset: 0.65 },
+      { transform: 'translateY(0) rotateX(0deg) scale(1)', opacity: 1 },
+    ], { duration: 360, delay, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' }));
   }
 
   /** Repaints every rendered emoji button at the current tone, preserving scroll. */
@@ -1721,11 +1727,18 @@ export class EmojiPicker {
     }
 
     // Finish layout reads before changing any glyph text.
-    changes.reduce((stagger, change) => {
-      this.updateSkinGlyph(change.glyph, change.native, change.visible, Math.min(stagger, 96));
+    const popping = changes.flatMap((change) => {
+      const glyph = this.updateSkinGlyph(change.glyph, change.native);
 
-      return stagger + (change.visible ? 12 : 0);
-    }, 0);
+      return glyph !== null && change.visible ? [glyph] : [];
+    });
+
+    if (popping.length === 0 || typeof popping[0].animate !== 'function'
+      || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
+    popping.forEach((glyph, index) => this.popSkinGlyph(glyph, Math.min(index * 12, 96)));
   }
 
   // ─── Random ─────────────────────────────────────────────────

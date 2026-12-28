@@ -62,7 +62,8 @@ vi.mock('../../../src/components/utils/logger', async (importOriginal) => ({
 import { DocumentStore } from '../../../src/components/modules/yjs/document-store';
 import { YBlockSerializer } from '../../../src/components/modules/yjs/serializer';
 import { loadPasteEngine } from '../helpers/paste-engine';
-import { bootExact, holderOf, P, settle, sleep, snapshot, type Booted } from './helpers/exactness';
+import { Paragraph } from '../../../src/tools';
+import { ALL_TOOLS, bootExact, holderOf, P, settle, sleep, snapshot, type Booted } from './helpers/exactness';
 
 interface Internals {
   blockManager: { setCurrentBlockByChildNode: (node: Node) => void };
@@ -82,12 +83,16 @@ const WORD = { 'text/plain': 'new' };
 const MARKDOWN = { 'text/plain': '# Title\n\n- one\n- two' };
 const HTML = { 'text/html': '<p>First</p><ul><li>one</li><li>two</li></ul><p>Last</p>', 'text/plain': 'First\n\n- one\n- two\n\nLast' };
 
+class PlainTool extends Paragraph {}
+
+Object.defineProperty(PlainTool, 'pasteConfig', { value: false });
+
 const booted: Booted[] = [];
 const onChange = vi.fn();
 const onSave = vi.fn();
 
 const boot = async (blocks: OutputBlockData[] = PAGE): Promise<Booted> => {
-  const b = await bootExact(blocks, { onChange, onSave });
+  const b = await bootExact(blocks, { tools: { ...ALL_TOOLS, plain: PlainTool }, onChange, onSave });
 
   booted.push(b);
   await settle();
@@ -351,6 +356,19 @@ describe('during the wait', () => {
     await settle();
     await load();
     expect(textsOf(b)).toEqual(['alnewpha one', 'betax two', 'zeta end', 'last line']);
+  });
+
+  it('a paste made in a tool that takes no pastes lands there as text when the selected text changed', async () => {
+    const b = await boot([{ id: 'c', type: 'plain', data: { text: 'let a' } }, P('b', 'beta two'), P('q', 'last line')]);
+
+    select(b, ['c', 3], ['b', 4]);
+    paste(WORD);
+    select(b, ['b', 2]);
+    press('x');
+    type(b, 'b', 2, 'x');
+    await settle();
+    await load();
+    expect([fieldOf(b, 'c').textContent, fieldOf(b, 'b').textContent]).toEqual(['letnew a', 'bexta two']);
   });
 
   it.each([['a word', WORD, { 'text/plain': 'two' }], ['Markdown', MARKDOWN, { 'text/plain': '# Second' }]])('a second paste of %s lands after the first', async (_name, first, second) => {

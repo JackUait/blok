@@ -4,7 +4,7 @@ import type { DatabaseViewConfig } from './types';
 const VIEW_LISTS = ['sorts', 'filters', 'visibleProperties'] as const;
 
 /** What a view had saved in place of a list: nothing, or null. Kept beside the view, so it is never saved. */
-const savedInstead = new WeakMap<object, Map<string, unknown>>();
+const savedInstead = new WeakMap<DatabaseViewConfig, Map<string, unknown>>();
 
 /** Gives the view an empty list where it lacks one. Mutates `view`. */
 export const fillViewLists = (view: DatabaseViewConfig): void => {

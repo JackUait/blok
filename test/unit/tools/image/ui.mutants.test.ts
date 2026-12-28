@@ -1343,7 +1343,7 @@ describe('openLightbox open animation', () => {
     vi.useFakeTimers();
     open({ url: 'https://x/a.png' });
     const dialog = required(document.body.querySelector<HTMLElement>('.blok-image-lightbox'), 'dialog');
-    const move = (): boolean => dialog.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, buttons: 1 }));
+    const move = (): boolean => dialog.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, buttons: 1, pointerType: 'mouse' }));
 
     expect(animationsFor(toolbarEl())).toHaveLength(0);
     expect(dialog).toHaveAttribute('data-idle');
@@ -1356,6 +1356,80 @@ describe('openLightbox open animation', () => {
     vi.advanceTimersByTime(1);
     expect(dialog).toHaveAttribute('data-idle');
     vi.useRealTimers();
+  });
+
+  // A finger sends no move before it touches, so it could press buttons it never saw.
+  describe('under a finger', () => {
+    const dialogEl = (): HTMLElement => required(document.body.querySelector<HTMLElement>('.blok-image-lightbox'), 'dialog');
+    const noHover = (): void => {
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(hover: none)' }));
+    };
+    const press = (el: Element, pointerType: string): void => {
+      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType }));
+      el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType }));
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      HTMLElement.prototype.setPointerCapture ??= (): void => undefined;
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+
+    it('shows the bar from the start and keeps it, also after a tap on a button', () => {
+      noHover();
+      open({ url: 'https://x/a.png' });
+
+      expect(dialogEl()).not.toHaveAttribute('data-idle');
+      vi.advanceTimersByTime(5000);
+      expect(dialogEl()).not.toHaveAttribute('data-idle');
+      press(action(toolbarEl(), 'zoom-in'), 'touch');
+      action(toolbarEl(), 'zoom-in').focus();
+      vi.advanceTimersByTime(5000);
+      expect(dialogEl()).not.toHaveAttribute('data-idle');
+      expect(action(toolbarEl(), 'zoom-reset').textContent).toBe('125%');
+    });
+
+    it('slides the bar in, as it stays on screen', () => {
+      noHover();
+      open({ url: 'https://x/a.png' });
+
+      expect(firstAnimationFor(toolbarEl()).options).toStrictEqual({ duration: 320, delay: 140, easing: OPEN_EASING, fill: 'backwards' });
+    });
+
+    it('shows the bar when a finger opened the preview on a screen that also has a mouse', () => {
+      open({ url: 'https://x/a.png', pointerType: 'touch' });
+
+      vi.advanceTimersByTime(5000);
+      expect(dialogEl()).not.toHaveAttribute('data-idle');
+    });
+
+    it('only shows a hidden bar on the first tap, and presses its button on the next', () => {
+      open({ url: 'https://x/a.png' });
+      const button = action(toolbarEl(), 'zoom-in');
+
+      expect(dialogEl()).toHaveAttribute('data-idle');
+      press(button, 'touch');
+      expect(dialogEl()).not.toHaveAttribute('data-idle');
+      expect(action(toolbarEl(), 'zoom-reset').textContent).toBe('100%');
+      press(button, 'touch');
+      expect(action(toolbarEl(), 'zoom-reset').textContent).toBe('125%');
+      vi.advanceTimersByTime(5000);
+      expect(dialogEl()).not.toHaveAttribute('data-idle');
+    });
+
+    it('hides the bar again once a mouse moves and rests', () => {
+      noHover();
+      open({ url: 'https://x/a.png' });
+
+      dialogEl().dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }));
+      vi.advanceTimersByTime(2000);
+      expect(dialogEl()).toHaveAttribute('data-idle');
+    });
   });
 
   it('keeps the bar while keyboard focus is in it', () => {

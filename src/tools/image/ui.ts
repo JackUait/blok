@@ -287,6 +287,8 @@ export interface LightboxOptions extends ImageEdits {
    * programmatic lightbox has no reliable live owner.
    */
   direction?: 'ltr' | 'rtl';
+  /** What pressed to open it. A finger or a pen keeps the bar on screen. */
+  pointerType?: string;
   i18n?: I18nInstance;
   /** How host filters render. Default: built-ins only. */
   filters?: FilterSet;
@@ -508,7 +510,13 @@ export function openLightbox(opts: LightboxOptions): () => void {
 
   // As Notion: no bar and no cursor until the pointer moves, and none again when it rests,
   // even over the bar or under a held button. Keyboard focus in the bar keeps it.
-  const idle: { timer: ReturnType<typeof setTimeout> | null } = { timer: null };
+  // Only for a mouse: a finger sends no move before it presses, so it needs the bar in sight.
+  const idle: { timer: ReturnType<typeof setTimeout> | null; mouse: boolean; blindPress: boolean } = {
+    timer: null,
+    mouse: opts.pointerType !== 'touch' && opts.pointerType !== 'pen'
+      && !(typeof window.matchMedia === 'function' && window.matchMedia('(hover: none)').matches),
+    blindPress: false,
+  };
   const stopIdle = (): void => {
     if (idle.timer !== null) clearTimeout(idle.timer);
     idle.timer = null;
@@ -528,13 +536,26 @@ export function openLightbox(opts: LightboxOptions): () => void {
   function wake(): void {
     stopIdle();
     dialog.removeAttribute('data-idle');
-    idle.timer = setTimeout(rest, LIGHTBOX_IDLE_MS);
+    if (idle.mouse) idle.timer = setTimeout(rest, LIGHTBOX_IDLE_MS);
   }
+  const wakeByPointer = (event: PointerEvent): void => {
+    idle.mouse = event.pointerType === 'mouse';
+    wake();
+  };
 
-  dialog.setAttribute('data-idle', '');
-  dialog.addEventListener('pointermove', wake);
-  dialog.addEventListener('pointerdown', wake);
+  dialog.toggleAttribute('data-idle', idle.mouse);
+  dialog.addEventListener('pointermove', wakeByPointer);
+  dialog.addEventListener('pointerdown', (event) => {
+    idle.blindPress = event.pointerType !== 'mouse' && dialog.hasAttribute('data-idle');
+    wakeByPointer(event);
+  });
   toolbar.addEventListener('focusin', wake);
+  // A tap on a bar that was out of sight only shows it. A key's click has no detail.
+  toolbar.addEventListener('click', (event) => {
+    if (!idle.blindPress || event.detail === 0) return;
+    idle.blindPress = false;
+    event.stopPropagation();
+  }, true);
 
   function navigate(delta: number, source: 'click' | 'keyboard' = 'click'): void {
     if (!hasNav || animState.closing) return;
@@ -633,9 +654,10 @@ export function openLightbox(opts: LightboxOptions): () => void {
    */
   promoteToTopLayer(dialog);
 
-  const animState: { img: Animation | null; backdrop: Animation | null; nav: Animation | null; closing: boolean } = {
+  const animState: { img: Animation | null; backdrop: Animation | null; toolbar: Animation | null; nav: Animation | null; closing: boolean } = {
     img: null,
     backdrop: null,
+    toolbar: null,
     nav: null,
     closing: false,
   };
@@ -663,9 +685,11 @@ export function openLightbox(opts: LightboxOptions): () => void {
   const cancelRunning = (): void => {
     animState.img?.cancel();
     animState.backdrop?.cancel();
+    animState.toolbar?.cancel();
     animState.nav?.cancel();
     animState.img = null;
     animState.backdrop = null;
+    animState.toolbar = null;
     animState.nav = null;
   };
 
@@ -674,7 +698,7 @@ export function openLightbox(opts: LightboxOptions): () => void {
     to: { opacity: number; y: number },
     timing: KeyframeAnimationOptions
   ): Animation | null => {
-    // A bar already gone must not flash back on the way out.
+    // A bar out of sight must not flash.
     if (dialog.hasAttribute('data-idle') || !canAnimate(toolbar)) return null;
     return toolbar.animate(
       [
@@ -720,6 +744,11 @@ export function openLightbox(opts: LightboxOptions): () => void {
         { duration: 260, easing: 'linear', fill: 'backwards' }
       );
     }
+    animState.toolbar = slideToolbar(
+      { opacity: 0, y: 12 },
+      { opacity: 1, y: 0 },
+      { duration: 320, delay: 140, easing: OPEN_EASING, fill: 'backwards' }
+    );
     animState.nav = slideNav(
       { opacity: 0, x: -12 },
       { opacity: 1, x: 0 },

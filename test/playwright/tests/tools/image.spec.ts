@@ -4,6 +4,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { Blok, OutputData } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
+import { openBlok, PHONE } from '../helpers/touch';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
 const HOLDER_ID = 'blok';
@@ -147,6 +148,26 @@ test('clicking image opens lightbox; Escape closes it', async ({ page }) => {
 
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
+});
+
+test('on a touch screen the lightbox bar is in sight from the start and stays', async ({ browser }) => {
+  const context = await browser.newContext({ ...PHONE });
+  const page = await context.newPage();
+
+  await page.clock.install();
+  await openBlok(page, [{ id: 'pic', type: 'image', data: { url: SAMPLE_IMAGE_URL, alt: 'pic' } }]);
+  await page.getByAltText('pic').tap();
+
+  const bar = page.getByRole('dialog').getByRole('toolbar');
+  const zoom = bar.locator('[data-action="zoom-reset"]');
+
+  await expect(bar).toHaveCSS('opacity', '1');
+  await bar.locator('[data-action="zoom-in"]').tap();
+  await expect(zoom).toHaveText('125%');
+  // Longer than the 2s after which a resting mouse loses the bar.
+  await page.clock.runFor(5000);
+  await expect(bar).toHaveCSS('opacity', '1');
+  await context.close();
 });
 
 test('lightbox toolbar hides filename, shows copy-url, has no backdrop-filter', async ({ page }) => {

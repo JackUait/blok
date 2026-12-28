@@ -1096,6 +1096,19 @@ describe('ImageTool — fullscreen triggers', () => {
   });
 
   it.each([
+    ['finger', 'touch', false],
+    ['mouse', 'mouse', true],
+  ])('a %s press (%s) opens the preview with its bar out of sight: %s', (_name, pointerType, hidden) => {
+    const root = new ImageTool(createOptions({ url: 'https://x/y.png' })).render();
+
+    root.querySelector('img')?.dispatchEvent(new PointerEvent('click', { bubbles: true, pointerType }));
+    const dialog = document.querySelector('[role="dialog"][aria-modal="true"]');
+
+    expect(dialog?.hasAttribute('data-idle')).toBe(hidden);
+    if (dialog) simulateClick(dialog);
+  });
+
+  it.each([
     ['Shift', { shiftKey: true }],
     ['Cmd+Shift', { shiftKey: true, metaKey: true }],
   ])('a %s click on the image selects blocks and opens no lightbox', (_name, modifiers) => {

@@ -1537,7 +1537,7 @@ export class ImageTool implements BlockTool {
         if (event.shiftKey) {
           return;
         }
-        openLightbox({ url: this.data.url, alt: this.data.alt, fileName: this.data.fileName, crop: this.data.crop, ...pickEdits(this.data), origin: originEl, i18n: this.api.i18n, filters: this.filters, navigation: this.collectNavigation() });
+        openLightbox({ url: this.data.url, alt: this.data.alt, fileName: this.data.fileName, crop: this.data.crop, ...pickEdits(this.data), origin: originEl, pointerType: event instanceof PointerEvent ? event.pointerType : undefined, i18n: this.api.i18n, filters: this.filters, navigation: this.collectNavigation() });
       });
       this.reloadAttempts = 0;
       imgEl.addEventListener('error', () => this.handleImgLoadFailure(imgEl, figure));

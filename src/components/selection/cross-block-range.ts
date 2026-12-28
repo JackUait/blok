@@ -622,6 +622,40 @@ export const hasCrossHostSelectionWithin = (root: Element): boolean => {
 };
 
 /**
+ * The range between two points in either order, or null when they cannot form one.
+ * @param anchor - where the gesture started
+ * @param focus - where the gesture points
+ */
+export const rangeBetween = (
+  anchor: { node: Node; offset: number },
+  focus: { node: Node; offset: number }
+): Range | null => {
+  const document = anchor.node.ownerDocument;
+
+  if (document === null) {
+    return null;
+  }
+
+  const probe = document.createRange();
+  const range = document.createRange();
+
+  try {
+    probe.setStart(anchor.node, anchor.offset);
+    probe.setEnd(anchor.node, anchor.offset);
+
+    const backwards = probe.comparePoint(focus.node, focus.offset) < 0;
+    const [start, end] = backwards ? [focus, anchor] : [anchor, focus];
+
+    range.setStart(start.node, start.offset);
+    range.setEnd(end.node, end.offset);
+  } catch {
+    return null;
+  }
+
+  return range;
+};
+
+/**
  * Replace the document selection with a range spanning two points in different
  * editing hosts.
  *
@@ -636,34 +670,10 @@ export const applySpanningSelection = (
   anchor: { node: Node; offset: number },
   focus: { node: Node; offset: number }
 ): Range | null => {
-  const document = anchor.node.ownerDocument;
-  const selection = document?.defaultView?.getSelection() ?? null;
+  const selection = anchor.node.ownerDocument?.defaultView?.getSelection() ?? null;
+  const range = selection === null ? null : rangeBetween(anchor, focus);
 
-  if (document === null || selection === null) {
-    return null;
-  }
-
-  const probe = document.createRange();
-
-  try {
-    probe.setStart(anchor.node, anchor.offset);
-    probe.setEnd(anchor.node, anchor.offset);
-  } catch {
-    return null;
-  }
-
-  const backwards = probe.comparePoint(focus.node, focus.offset) < 0;
-  const range = document.createRange();
-
-  try {
-    if (backwards) {
-      range.setStart(focus.node, focus.offset);
-      range.setEnd(anchor.node, anchor.offset);
-    } else {
-      range.setStart(anchor.node, anchor.offset);
-      range.setEnd(focus.node, focus.offset);
-    }
-  } catch {
+  if (selection === null || range === null) {
     return null;
   }
 

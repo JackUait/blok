@@ -1,4 +1,4 @@
-import { createPreviewCard, PREVIEW_SHEETS } from '../components/ui/toolbox-preview';
+import { createPreviewCard, PREVIEW_CLASS, PREVIEW_SHEETS } from '../components/ui/toolbox-preview';
 import { loadSheet } from '../components/utils/lazy-styles';
 
 import type { ToolboxConfigEntry } from '@/types';
@@ -49,6 +49,7 @@ export const renderPreviewGallery = ({ container, tools, translate }: PreviewGal
       const label = document.createElement('figcaption');
       const { card, paper, caption } = createPreviewCard();
 
+      root.className = PREVIEW_CLASS;
       root.setAttribute('data-blok-interface', 'block-preview');
       root.setAttribute('data-state', 'open');
       root.setAttribute('data-preview-gallery-card', '');

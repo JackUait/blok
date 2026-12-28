@@ -79,6 +79,8 @@
 @source not "../../.claude";
 @source not "../../scripts";
 @source not "../../.storybook";
+/* A generated bundle: it names the classes of the last release, also those the code has dropped. */
+@source not "../../packages/server";
 /* The pptx engine uses inline styles only; its CSS words would become utilities. */
 @source not "../tools/file/pptx";
 
@@ -1684,5 +1686,6 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   initial-value: 0;
 }
 
-/* The last rule: this sheet gets a style tag of its own, right after this one (lazy-styles.ts). */
+/* The last rules: these sheets get style tags of their own, right after this one (lazy-styles.ts). */
+[data-blok-sheet='preview-motion'] { --blok-sheet: preview-motion; }
 [data-blok-sheet='block-preview'] { --blok-sheet: block-preview; }

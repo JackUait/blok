@@ -514,6 +514,7 @@ describe('eager ESM path ships no ES2023+ runtime APIs', () => {
 
   // What a page of text that is only read downloads: the core, the tools and the font sheet.
   // The budget only goes down. Move code to src/components/modules/editing/kit.ts instead of raising it.
+  // A raise names its reason. From 1,710,000: 7 KB of undo and merged text in core (move-replay, moved-text, undo-history, yjs-sync).
   it('keeps the start of a page that is only read under its gzip budget', async () => {
     await initLexer()
     const fonts = listJsFiles(dist).filter((file) => /fonts-[^/]*\.mjs$/.test(file))
@@ -1188,7 +1189,8 @@ describe('lazy stylesheets stay out of the startup closure', () => {
   const LAZY_FINGERPRINTS = {
     fonts: '@font-face{font-family:JetBrains Mono',
     database: '[data-blok-database-wrapper]{color:',
-    'block-preview': '[data-blok-interface=block-preview]{',
+    'block-preview': '.blok-toolbox-preview{',
+    'preview-motion': '@keyframes blok-preview-text-caret{',
     presence: '[data-blok-presence-caret]{',
     media: '.blok-darkroom{--blok-darkroom-stroke:',
     askai: '[data-blok-assistant],[data-blok-assistant][data-blok-top-layer][popover]{',
@@ -1223,6 +1225,46 @@ describe('lazy stylesheets stay out of the startup closure', () => {
     })
     expect(markers.map((marker) => marker.name).sort()).toEqual([...Object.keys(LAZY_FINGERPRINTS), ...SHEET_PARTS].sort())
     expect(markers.filter((marker) => !marker.topLevel)).toEqual([])
+  })
+
+  // Tailwind reads more than src, so a class the code has dropped can come back from another file.
+  it('holds no has-* class that watches aria-expanded: WebKit walks the whole page for one', () => {
+    const main = chunkFiles().map((file) => readFileSync(file, 'utf-8')).find((code) => code.includes('[data-blok-sheet=fonts]')) ?? ''
+    const start = main.indexOf('/*! tailwindcss')
+    const classes: string[] = []
+    postcss.parse(main.slice(start, main.indexOf('`', start))).walkRules(/:has\([^{]*has-/, (rule) => {
+      classes.push(...rule.selectors)
+    })
+    expect(classes.length).toBeGreaterThan(0)
+    expect(classes.filter((selector) => selector.includes('aria-expanded'))).toEqual([])
+  })
+
+  // These come in after the blocks, in tags of their own (OWN_TAGS in lazy-styles.ts).
+  // The compiler can add each of these at-rules by itself, and the browser then restyles every block.
+  it('builds the preview sheets without what restyles every block', () => {
+    const sheetOf = (fingerprint: string): postcss.Root => {
+      const code = chunkFiles().map((file) => readFileSync(file, 'utf-8')).find((text) => text.includes(fingerprint)) ?? ''
+      const start = code.indexOf('/*! tailwindcss')
+      return postcss.parse(code.slice(start, code.indexOf('`', start)))
+    }
+    const card = sheetOf(LAZY_FINGERPRINTS['block-preview'])
+    const atRules = new Set<string>()
+    const selectors: string[] = []
+    const unreadable: string[] = []
+    card.walkAtRules((rule) => {
+      atRules.add(rule.name)
+      // lazy-styles.ts takes the rules out of an @supports only when it holds nothing but plain rules.
+      if (rule.name === 'supports' && rule.nodes?.some((node) => node.type !== 'rule' || node.nodes.some((child) => child.type !== 'decl')) !== false) unreadable.push(rule.params)
+    })
+    card.walkRules((rule) => {
+      selectors.push(...rule.selectors)
+    })
+    expect(selectors.length).toBeGreaterThan(500)
+    expect(selectors.filter((selector) => !selector.startsWith('.blok-toolbox-preview'))).toEqual([])
+    expect([...atRules].filter((name) => name !== 'media' && name !== 'supports')).toEqual([])
+    expect(unreadable).toEqual([])
+    const motion = sheetOf(LAZY_FINGERPRINTS['preview-motion']).nodes.filter((node) => node.type !== 'comment')
+    expect(motion.filter((node) => node.type !== 'atrule' || node.name !== 'keyframes')).toEqual([])
   })
 
   it('ships each lazy sheet in a chunk that Tailwind compiled', () => {

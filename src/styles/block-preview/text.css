@@ -8,22 +8,22 @@
 
 /* ─── Text ──────────────────────────────────────────── */
 
-[data-blok-interface='block-preview'] [data-blok-preview='text'] {
+.blok-toolbox-preview [data-blok-preview='text'] {
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: var(--blok-preview-space-6);
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='text'] p {
+.blok-toolbox-preview [data-blok-preview='text'] p {
   margin: 0;
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='text'] em {
+.blok-toolbox-preview [data-blok-preview='text'] em {
   font-style: italic;
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='text'] [data-part='caret'] {
+.blok-toolbox-preview [data-blok-preview='text'] [data-part='caret'] {
   display: inline-block;
   width: 1.5px;
   height: 1.2em;
@@ -34,8 +34,8 @@
 
 /* ─── Headings ──────────────────────────────────────── */
 
-[data-blok-interface='block-preview'] [data-blok-preview='header-1'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-1'] {
+.blok-toolbox-preview [data-blok-preview='header-1'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-1'] {
   --blok-preview-heading-size: 1.875em;
   /* Body size relative to the heading: where the line starts before it grows. */
   --blok-preview-heading-from: 0.5333;
@@ -43,8 +43,8 @@
   --blok-preview-shortcut-width: 13.2px;
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='header-2'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-2'] {
+.blok-toolbox-preview [data-blok-preview='header-2'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-2'] {
   --blok-preview-heading-size: 1.5em;
   /* Body size relative to the heading: where the line starts before it grows. */
   --blok-preview-heading-from: 0.6667;
@@ -52,8 +52,8 @@
   --blok-preview-shortcut-width: 20.4px;
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='header-3'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-3'] {
+.blok-toolbox-preview [data-blok-preview='header-3'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-3'] {
   --blok-preview-heading-size: 1.25em;
   /* Body size relative to the heading: where the line starts before it grows. */
   --blok-preview-heading-from: 0.8;
@@ -61,8 +61,8 @@
   --blok-preview-shortcut-width: 27.6px;
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='header-4'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-4'] {
+.blok-toolbox-preview [data-blok-preview='header-4'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-4'] {
   --blok-preview-heading-size: 1.125em;
   /* Body size relative to the heading: where the line starts before it grows. */
   --blok-preview-heading-from: 0.8889;
@@ -70,8 +70,8 @@
   --blok-preview-shortcut-width: 34.8px;
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='header-5'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-5'] {
+.blok-toolbox-preview [data-blok-preview='header-5'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-5'] {
   --blok-preview-heading-size: 1em;
   /* Body size relative to the heading: where the line starts before it grows. */
   --blok-preview-heading-from: 1;
@@ -79,8 +79,8 @@
   --blok-preview-shortcut-width: 42.0px;
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='header-6'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-6'] {
+.blok-toolbox-preview [data-blok-preview='header-6'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-6'] {
   --blok-preview-heading-size: 0.875em;
   /* Body size relative to the heading: where the line starts before it grows. */
   --blok-preview-heading-from: 1.1429;
@@ -88,35 +88,35 @@
   --blok-preview-shortcut-width: 49.2px;
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='header-1'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-2'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-3'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-4'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-5'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-6'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-1'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-2'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-3'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-4'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-5'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-6'] {
+.blok-toolbox-preview [data-blok-preview='header-1'],
+.blok-toolbox-preview [data-blok-preview='header-2'],
+.blok-toolbox-preview [data-blok-preview='header-3'],
+.blok-toolbox-preview [data-blok-preview='header-4'],
+.blok-toolbox-preview [data-blok-preview='header-5'],
+.blok-toolbox-preview [data-blok-preview='header-6'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-1'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-2'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-3'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-4'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-5'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-6'] {
   display: flex;
   flex-direction: column;
   justify-content: center;
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='header-1'] [data-part='heading'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-2'] [data-part='heading'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-3'] [data-part='heading'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-4'] [data-part='heading'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-5'] [data-part='heading'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-6'] [data-part='heading'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-1'] [data-part='heading'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-2'] [data-part='heading'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-3'] [data-part='heading'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-4'] [data-part='heading'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-5'] [data-part='heading'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-6'] [data-part='heading'] {
+.blok-toolbox-preview [data-blok-preview='header-1'] [data-part='heading'],
+.blok-toolbox-preview [data-blok-preview='header-2'] [data-part='heading'],
+.blok-toolbox-preview [data-blok-preview='header-3'] [data-part='heading'],
+.blok-toolbox-preview [data-blok-preview='header-4'] [data-part='heading'],
+.blok-toolbox-preview [data-blok-preview='header-5'] [data-part='heading'],
+.blok-toolbox-preview [data-blok-preview='header-6'] [data-part='heading'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-1'] [data-part='heading'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-2'] [data-part='heading'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-3'] [data-part='heading'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-4'] [data-part='heading'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-5'] [data-part='heading'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-6'] [data-part='heading'] {
   position: relative;
   padding-block: var(--blok-preview-space-4);
   font-size: var(--blok-preview-heading-size);
@@ -126,12 +126,12 @@
   white-space: nowrap;
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='header-1'] [data-part='shortcut'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-2'] [data-part='shortcut'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-3'] [data-part='shortcut'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-4'] [data-part='shortcut'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-5'] [data-part='shortcut'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-6'] [data-part='shortcut'] {
+.blok-toolbox-preview [data-blok-preview='header-1'] [data-part='shortcut'],
+.blok-toolbox-preview [data-blok-preview='header-2'] [data-part='shortcut'],
+.blok-toolbox-preview [data-blok-preview='header-3'] [data-part='shortcut'],
+.blok-toolbox-preview [data-blok-preview='header-4'] [data-part='shortcut'],
+.blok-toolbox-preview [data-blok-preview='header-5'] [data-part='shortcut'],
+.blok-toolbox-preview [data-blok-preview='header-6'] [data-part='shortcut'] {
   position: absolute;
   top: 50%;
   left: 0;
@@ -144,101 +144,101 @@
   transform: translateY(-50%);
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='header-1'] [data-part='title'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-2'] [data-part='title'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-3'] [data-part='title'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-4'] [data-part='title'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-5'] [data-part='title'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-6'] [data-part='title'] {
+.blok-toolbox-preview [data-blok-preview='header-1'] [data-part='title'],
+.blok-toolbox-preview [data-blok-preview='header-2'] [data-part='title'],
+.blok-toolbox-preview [data-blok-preview='header-3'] [data-part='title'],
+.blok-toolbox-preview [data-blok-preview='header-4'] [data-part='title'],
+.blok-toolbox-preview [data-blok-preview='header-5'] [data-part='title'],
+.blok-toolbox-preview [data-blok-preview='header-6'] [data-part='title'] {
   display: inline-block;
   transform-origin: left center;
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='header-1'] [data-part='line'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-2'] [data-part='line'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-3'] [data-part='line'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-4'] [data-part='line'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-5'] [data-part='line'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-6'] [data-part='line'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-1'] [data-part='line'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-2'] [data-part='line'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-3'] [data-part='line'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-4'] [data-part='line'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-5'] [data-part='line'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-6'] [data-part='line'] {
+.blok-toolbox-preview [data-blok-preview='header-1'] [data-part='line'],
+.blok-toolbox-preview [data-blok-preview='header-2'] [data-part='line'],
+.blok-toolbox-preview [data-blok-preview='header-3'] [data-part='line'],
+.blok-toolbox-preview [data-blok-preview='header-4'] [data-part='line'],
+.blok-toolbox-preview [data-blok-preview='header-5'] [data-part='line'],
+.blok-toolbox-preview [data-blok-preview='header-6'] [data-part='line'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-1'] [data-part='line'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-2'] [data-part='line'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-3'] [data-part='line'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-4'] [data-part='line'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-5'] [data-part='line'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-6'] [data-part='line'] {
   padding-block: var(--blok-preview-space-2);
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='header-1'] [data-part='item'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-2'] [data-part='item'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-3'] [data-part='item'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-4'] [data-part='item'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-5'] [data-part='item'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-6'] [data-part='item'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-1'] [data-part='item'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-2'] [data-part='item'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-3'] [data-part='item'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-4'] [data-part='item'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-5'] [data-part='item'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-6'] [data-part='item'] {
+.blok-toolbox-preview [data-blok-preview='header-1'] [data-part='item'],
+.blok-toolbox-preview [data-blok-preview='header-2'] [data-part='item'],
+.blok-toolbox-preview [data-blok-preview='header-3'] [data-part='item'],
+.blok-toolbox-preview [data-blok-preview='header-4'] [data-part='item'],
+.blok-toolbox-preview [data-blok-preview='header-5'] [data-part='item'],
+.blok-toolbox-preview [data-blok-preview='header-6'] [data-part='item'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-1'] [data-part='item'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-2'] [data-part='item'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-3'] [data-part='item'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-4'] [data-part='item'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-5'] [data-part='item'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-6'] [data-part='item'] {
   display: flex;
   gap: var(--blok-preview-space-6);
   padding-block: var(--blok-preview-space-2);
   white-space: nowrap;
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='header-1'] [data-part='marker'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-2'] [data-part='marker'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-3'] [data-part='marker'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-4'] [data-part='marker'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-5'] [data-part='marker'],
-[data-blok-interface='block-preview'] [data-blok-preview='header-6'] [data-part='marker'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-1'] [data-part='marker'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-2'] [data-part='marker'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-3'] [data-part='marker'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-4'] [data-part='marker'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-5'] [data-part='marker'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-6'] [data-part='marker'] {
+.blok-toolbox-preview [data-blok-preview='header-1'] [data-part='marker'],
+.blok-toolbox-preview [data-blok-preview='header-2'] [data-part='marker'],
+.blok-toolbox-preview [data-blok-preview='header-3'] [data-part='marker'],
+.blok-toolbox-preview [data-blok-preview='header-4'] [data-part='marker'],
+.blok-toolbox-preview [data-blok-preview='header-5'] [data-part='marker'],
+.blok-toolbox-preview [data-blok-preview='header-6'] [data-part='marker'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-1'] [data-part='marker'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-2'] [data-part='marker'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-3'] [data-part='marker'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-4'] [data-part='marker'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-5'] [data-part='marker'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-6'] [data-part='marker'] {
   flex-shrink: 0;
   width: 1em;
   text-align: center;
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='header-1'] [data-part='line'] {
+.blok-toolbox-preview [data-blok-preview='header-1'] [data-part='line'] {
   color: var(--blok-text-soft);
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='header-6'] [data-part='line'] {
+.blok-toolbox-preview [data-blok-preview='header-6'] [data-part='line'] {
   font-size: 0.875em;
   color: var(--blok-text-soft);
 }
 
 /* ─── Toggle headings ───────────────────────────────── */
 
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-1'] [data-part='row'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-2'] [data-part='row'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-3'] [data-part='row'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-4'] [data-part='row'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-5'] [data-part='row'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-6'] [data-part='row'] {
+.blok-toolbox-preview [data-blok-preview='toggle-header-1'] [data-part='row'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-2'] [data-part='row'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-3'] [data-part='row'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-4'] [data-part='row'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-5'] [data-part='row'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-6'] [data-part='row'] {
   position: relative;
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-1'] [data-part='heading'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-2'] [data-part='heading'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-3'] [data-part='heading'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-4'] [data-part='heading'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-5'] [data-part='heading'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-6'] [data-part='heading'] {
+.blok-toolbox-preview [data-blok-preview='toggle-header-1'] [data-part='heading'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-2'] [data-part='heading'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-3'] [data-part='heading'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-4'] [data-part='heading'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-5'] [data-part='heading'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-6'] [data-part='heading'] {
   padding-left: var(--blok-preview-space-26);
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-1'] [data-part='arrow'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-2'] [data-part='arrow'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-3'] [data-part='arrow'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-4'] [data-part='arrow'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-5'] [data-part='arrow'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-6'] [data-part='arrow'] {
+.blok-toolbox-preview [data-blok-preview='toggle-header-1'] [data-part='arrow'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-2'] [data-part='arrow'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-3'] [data-part='arrow'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-4'] [data-part='arrow'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-5'] [data-part='arrow'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-6'] [data-part='arrow'] {
   position: absolute;
   top: calc(4px + 0.65em);
   left: 0;
@@ -252,105 +252,65 @@
   transform: translateY(-50%);
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-1'] [data-part='arrow'] svg,
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-2'] [data-part='arrow'] svg,
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-3'] [data-part='arrow'] svg,
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-4'] [data-part='arrow'] svg,
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-5'] [data-part='arrow'] svg,
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-6'] [data-part='arrow'] svg {
+.blok-toolbox-preview [data-blok-preview='toggle-header-1'] [data-part='arrow'] svg,
+.blok-toolbox-preview [data-blok-preview='toggle-header-2'] [data-part='arrow'] svg,
+.blok-toolbox-preview [data-blok-preview='toggle-header-3'] [data-part='arrow'] svg,
+.blok-toolbox-preview [data-blok-preview='toggle-header-4'] [data-part='arrow'] svg,
+.blok-toolbox-preview [data-blok-preview='toggle-header-5'] [data-part='arrow'] svg,
+.blok-toolbox-preview [data-blok-preview='toggle-header-6'] [data-part='arrow'] svg {
   width: clamp(12px, 0.9375em, 22px);
   height: clamp(12px, 0.9375em, 22px);
   transform: rotate(90deg);
 }
 
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-1'] [data-part='children'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-2'] [data-part='children'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-3'] [data-part='children'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-4'] [data-part='children'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-5'] [data-part='children'],
-[data-blok-interface='block-preview'] [data-blok-preview='toggle-header-6'] [data-part='children'] {
+.blok-toolbox-preview [data-blok-preview='toggle-header-1'] [data-part='children'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-2'] [data-part='children'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-3'] [data-part='children'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-4'] [data-part='children'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-5'] [data-part='children'],
+.blok-toolbox-preview [data-blok-preview='toggle-header-6'] [data-part='children'] {
   padding-top: var(--blok-preview-space-2);
   padding-left: var(--blok-preview-space-26);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  [data-blok-interface='block-preview'] [data-blok-preview='text'] [data-part='caret'] {
+  .blok-toolbox-preview [data-blok-preview='text'] [data-part='caret'] {
     animation: blok-preview-text-caret 1.06s steps(1, end) 300ms infinite;
   }
 
-  [data-blok-interface='block-preview'] [data-blok-preview='header-1'] [data-part='shortcut'],
-  [data-blok-interface='block-preview'] [data-blok-preview='header-2'] [data-part='shortcut'],
-  [data-blok-interface='block-preview'] [data-blok-preview='header-3'] [data-part='shortcut'],
-  [data-blok-interface='block-preview'] [data-blok-preview='header-4'] [data-part='shortcut'],
-  [data-blok-interface='block-preview'] [data-blok-preview='header-5'] [data-part='shortcut'],
-  [data-blok-interface='block-preview'] [data-blok-preview='header-6'] [data-part='shortcut'] {
+  .blok-toolbox-preview [data-blok-preview='header-1'] [data-part='shortcut'],
+  .blok-toolbox-preview [data-blok-preview='header-2'] [data-part='shortcut'],
+  .blok-toolbox-preview [data-blok-preview='header-3'] [data-part='shortcut'],
+  .blok-toolbox-preview [data-blok-preview='header-4'] [data-part='shortcut'],
+  .blok-toolbox-preview [data-blok-preview='header-5'] [data-part='shortcut'],
+  .blok-toolbox-preview [data-blok-preview='header-6'] [data-part='shortcut'] {
     animation: blok-preview-text-shortcut 1.5s var(--blok-preview-ease-out) 250ms backwards;
   }
 
-  [data-blok-interface='block-preview'] [data-blok-preview='header-1'] [data-part='title'],
-  [data-blok-interface='block-preview'] [data-blok-preview='header-2'] [data-part='title'],
-  [data-blok-interface='block-preview'] [data-blok-preview='header-3'] [data-part='title'],
-  [data-blok-interface='block-preview'] [data-blok-preview='header-4'] [data-part='title'],
-  [data-blok-interface='block-preview'] [data-blok-preview='header-5'] [data-part='title'],
-  [data-blok-interface='block-preview'] [data-blok-preview='header-6'] [data-part='title'] {
+  .blok-toolbox-preview [data-blok-preview='header-1'] [data-part='title'],
+  .blok-toolbox-preview [data-blok-preview='header-2'] [data-part='title'],
+  .blok-toolbox-preview [data-blok-preview='header-3'] [data-part='title'],
+  .blok-toolbox-preview [data-blok-preview='header-4'] [data-part='title'],
+  .blok-toolbox-preview [data-blok-preview='header-5'] [data-part='title'],
+  .blok-toolbox-preview [data-blok-preview='header-6'] [data-part='title'] {
     animation: blok-preview-text-grow 1.5s var(--blok-preview-ease-out) 250ms backwards;
   }
 
-  [data-blok-interface='block-preview'] [data-blok-preview='toggle-header-1'] [data-part='arrow'] svg,
-  [data-blok-interface='block-preview'] [data-blok-preview='toggle-header-2'] [data-part='arrow'] svg,
-  [data-blok-interface='block-preview'] [data-blok-preview='toggle-header-3'] [data-part='arrow'] svg,
-  [data-blok-interface='block-preview'] [data-blok-preview='toggle-header-4'] [data-part='arrow'] svg,
-  [data-blok-interface='block-preview'] [data-blok-preview='toggle-header-5'] [data-part='arrow'] svg,
-  [data-blok-interface='block-preview'] [data-blok-preview='toggle-header-6'] [data-part='arrow'] svg {
+  .blok-toolbox-preview [data-blok-preview='toggle-header-1'] [data-part='arrow'] svg,
+  .blok-toolbox-preview [data-blok-preview='toggle-header-2'] [data-part='arrow'] svg,
+  .blok-toolbox-preview [data-blok-preview='toggle-header-3'] [data-part='arrow'] svg,
+  .blok-toolbox-preview [data-blok-preview='toggle-header-4'] [data-part='arrow'] svg,
+  .blok-toolbox-preview [data-blok-preview='toggle-header-5'] [data-part='arrow'] svg,
+  .blok-toolbox-preview [data-blok-preview='toggle-header-6'] [data-part='arrow'] svg {
     animation: blok-preview-text-arrow 320ms var(--blok-preview-ease-out) 380ms backwards;
   }
 
-  [data-blok-interface='block-preview'] [data-blok-preview='toggle-header-1'] [data-part='children'] > *,
-  [data-blok-interface='block-preview'] [data-blok-preview='toggle-header-2'] [data-part='children'] > *,
-  [data-blok-interface='block-preview'] [data-blok-preview='toggle-header-3'] [data-part='children'] > *,
-  [data-blok-interface='block-preview'] [data-blok-preview='toggle-header-4'] [data-part='children'] > *,
-  [data-blok-interface='block-preview'] [data-blok-preview='toggle-header-5'] [data-part='children'] > *,
-  [data-blok-interface='block-preview'] [data-blok-preview='toggle-header-6'] [data-part='children'] > * {
+  .blok-toolbox-preview [data-blok-preview='toggle-header-1'] [data-part='children'] > *,
+  .blok-toolbox-preview [data-blok-preview='toggle-header-2'] [data-part='children'] > *,
+  .blok-toolbox-preview [data-blok-preview='toggle-header-3'] [data-part='children'] > *,
+  .blok-toolbox-preview [data-blok-preview='toggle-header-4'] [data-part='children'] > *,
+  .blok-toolbox-preview [data-blok-preview='toggle-header-5'] [data-part='children'] > *,
+  .blok-toolbox-preview [data-blok-preview='toggle-header-6'] [data-part='children'] > * {
     animation: blok-preview-text-unfold 380ms var(--blok-preview-ease-out) calc(520ms + var(--i) * 70ms) backwards;
-  }
-}
-
-@keyframes blok-preview-text-caret {
-  50% {
-    opacity: 0;
-  }
-}
-
-/* The typed "#" shortcut shows, then melts as the line becomes a heading. */
-@keyframes blok-preview-text-shortcut {
-  0%,
-  35% {
-    opacity: 1;
-    transform: translateY(-50%);
-  }
-
-  70% {
-    opacity: 0;
-    transform: translate(-4px, -50%);
-  }
-}
-
-@keyframes blok-preview-text-grow {
-  0%,
-  35% {
-    transform: translateX(var(--blok-preview-shortcut-width)) scale(var(--blok-preview-heading-from));
-  }
-}
-
-@keyframes blok-preview-text-arrow {
-  from {
-    transform: rotate(0deg);
-  }
-}
-
-@keyframes blok-preview-text-unfold {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
   }
 }

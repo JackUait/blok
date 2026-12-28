@@ -21,6 +21,7 @@ const LOADERS = {
   fonts: () => import('../../styles/lazy/fonts.css?inline'),
   database: () => import('../../styles/lazy/database.css?inline'),
   'block-preview': () => import('../../styles/lazy/block-preview.css?inline'),
+  'preview-motion': () => import('../../styles/lazy/preview-motion.css?inline'),
   presence: () => import('../../styles/lazy/presence.css?inline'),
   media: () => import('../../styles/lazy/media.css?inline'),
   askai: () => import('../../styles/lazy/askai.css?inline'),
@@ -50,9 +51,16 @@ const EAGER_ID = 'blok-styles';
 /**
  * Sheets that every page loads after its blocks, with the id of their tag. Any
  * change to #blok-styles restyles the whole page, for its rules for `*`. The
- * tag comes right after #blok-styles, so the marker must be main.css's last rule.
+ * tag comes right after #blok-styles, so the markers must be main.css's last rules.
+ * A tag of its own is not enough: Firefox restyles every block for a selector of
+ * attributes only, WebKit for an `@supports` or a `@keyframes`, and Chromium for an
+ * `@property`. So such a sheet hangs its rules on a class, and its animations are a
+ * sheet for {@link sheetsForEditing}.
  */
-const OWN_TAGS: Partial<Record<string, string>> = { 'block-preview': 'blok-preview-styles' };
+const OWN_TAGS: Partial<Record<string, string>> = {
+  'block-preview': 'blok-preview-styles',
+  'preview-motion': 'blok-preview-motion-styles',
+};
 
 interface Registry {
   css: Map<string, string>;
@@ -101,6 +109,13 @@ const partsOf = (name: string, sheet: string, index = 1): Array<[string, string]
     : [[marker, sheet.slice(0, found.index)], ...partsOf(name, sheet.slice(found.index + found[0].length), index + 1)];
 };
 
+const SUPPORTS = /@supports ([^{]+)\{((?:[^{}]*\{[^{}]*\})*)\}/g;
+
+/** The compiler wraps newer colors in `@supports`. Answered here, so the browser meets none. */
+const withoutSupports = (css: string): string => typeof CSS === 'undefined' || typeof CSS.supports !== 'function'
+  ? css
+  : css.replace(SUPPORTS, (_whole, condition: string, rules: string) => CSS.supports(condition.trim()) ? rules : '');
+
 const addOwnTag = (id: string, css: string, after: HTMLElement): void => {
   const tag = document.createElement('style');
 
@@ -108,7 +123,7 @@ const addOwnTag = (id: string, css: string, after: HTMLElement): void => {
   if (after.nonce !== undefined && after.nonce !== '') {
     tag.setAttribute('nonce', after.nonce);
   }
-  tag.textContent = css;
+  tag.textContent = withoutSupports(css);
   after.after(tag);
 };
 
@@ -259,6 +274,12 @@ export const sheetsOfTools = (tools: unknown): LazySheet[] => {
 
   return [...found];
 };
+
+/**
+ * What a page loads before it can be edited: every tool's sheets, and the animations of
+ * the toolbox preview card. WebKit restyles every block when those come in later.
+ */
+export const sheetsForEditing = (tools: unknown): LazySheet[] => ['preview-motion', ...sheetsOfTools(tools)];
 
 /** Above this, looking for the tools a document uses would slow its first screen. */
 const MAX_BLOCKS_READ = 10_000;

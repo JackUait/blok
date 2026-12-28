@@ -117,6 +117,14 @@ class ShortcutsClass {
   }
 
   /**
+   * Whether a registered shortcut takes the key, on any element.
+   * @param event - the key press
+   */
+  public has(event: KeyboardEvent): boolean {
+    return Array.from(this.registeredShortcuts.values()).some((shortcuts) => shortcuts.some((shortcut) => shortcut.matches(event)));
+  }
+
+  /**
    * Get Shortcut instance if exist
    * @param element - Element shorcut is set for
    * @param shortcut - shortcut name

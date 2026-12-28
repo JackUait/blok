@@ -19,7 +19,7 @@ const block = (css: string, selector: string): string | null => {
 
 const V = '[data-blok-tool="video"]';
 const A = '[data-blok-tool="audio"]';
-const P = "[data-blok-interface='block-preview'] [data-blok-preview";
+const P = ".blok-toolbox-preview [data-blok-preview";
 
 /** [stylesheet, selector, icon size in px] */
 const SIZES: [string, string, number][] = [

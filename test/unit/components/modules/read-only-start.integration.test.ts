@@ -200,11 +200,16 @@ describe('a page opened to read', () => {
       ['a database, whose rows can hold any block', ['db'], {}],
       ['a type no tool has', ['paragraph', 'legacy'], {}],
       ['a hook that changes the blocks', ['paragraph'], { onBeforeRender: <T>(blocks: T): T => blocks }],
-      ['a page that can be edited', ['paragraph'], { readOnly: false }],
     ])('loads all of them for %s', async (_name, types, config) => {
       await openWith(types, config);
 
       expect([...sheets.asked].sort()).toEqual(['database', 'fonts', 'media']);
+    });
+
+    it('loads all of them for a page that can be edited, and the animations of the preview card', async () => {
+      await openWith(['paragraph'], { readOnly: false });
+
+      expect([...sheets.asked].sort()).toEqual(['database', 'fonts', 'media', 'preview-motion']);
     });
 
     it('loads the rest on the switch to editing', async () => {
@@ -212,7 +217,7 @@ describe('a page opened to read', () => {
 
       await editor.readOnly.toggle(false);
 
-      expect([...sheets.asked].sort()).toEqual(['database', 'fonts', 'media']);
+      expect([...sheets.asked].sort()).toEqual(['database', 'fonts', 'media', 'preview-motion']);
     });
 
     it('loads what the next document needs before it shows it', async () => {

@@ -96,11 +96,13 @@ describe('CodeTool language picker popover messages', () => {
 
     expect(popoverMock.constructorParams).toHaveLength(0);
     expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button).not.toHaveAttribute('data-popover-open');
 
     (button as HTMLElement).click();
 
     expect(popoverMock.constructorParams).toHaveLength(1);
     expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(button).toHaveAttribute('data-popover-open');
 
     // The coloring is async: a block left open colors itself after the page of the test is gone.
     tool.destroy();

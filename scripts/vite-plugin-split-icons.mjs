@@ -6,6 +6,11 @@
  * icon files at its start, not one per icon, and a lazy UI that draws one icon
  * never downloads the big file of all the tools' icons.
  *
+ * The few icons the paragraph tool draws sit with tw.ts, which the editor's
+ * start always loads. A consumer's esbuild keeps every icon that any import()
+ * draws from a file the consumer uses too, so an app with only the paragraph
+ * would grow with each UI loaded on demand (bundle-outputs.test.ts).
+ *
  * Rolldown keeps a module whole in one chunk, so the build splits the icons
  * file into one virtual module per export. The source stays one file because
  * its tests, its README and scripts/generate-icons-dts.mjs read it as written.
@@ -34,12 +39,16 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
   const entry = path.resolve(coreEntry);
   const srcDir = path.dirname(entry) + path.sep;
   const toolsEntry = path.join(srcDir, 'tools', 'index.ts');
+  const paragraph = path.join(srcDir, 'tools', 'paragraph', 'index.ts');
+  // It must import nothing, as a group also takes in what its modules import.
+  const paragraphIconsHost = path.join(srcDir, 'components', 'utils', 'tw.ts');
   // name -> TS source of that one export, with the local helpers it reaches
   let modules = new Map();
   // module id -> icon names its source mentions
   const mentions = new Map();
   let coreIcons = null;
   let toolIconGroups = null;
+  let paragraphIcons = null;
 
   const evaluate = (code) => {
     const js = ts.transpileModule(code, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -154,10 +163,18 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
 
   const iconGroup = {
     name: (id, ctx) => {
+      if (id === paragraphIconsHost) {
+        return 'tw';
+      }
       if (!id.startsWith(PREFIX)) {
         return null;
       }
       const icon = id.slice(PREFIX.length);
+
+      paragraphIcons ??= iconsNamedBy(reachedFrom(ctx, [paragraph]));
+      if (paragraphIcons.has(icon)) {
+        return 'tw';
+      }
 
       coreIcons ??= iconsNamedBy(reachedFrom(ctx, [entry]));
       toolIconGroups ??= new Map(groupsOfToolIcons(ctx));
@@ -194,6 +211,7 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
     renderStart() {
       coreIcons = null;
       toolIconGroups = null;
+      paragraphIcons = null;
     },
     outputOptions(options) {
       const splitting = options.codeSplitting;

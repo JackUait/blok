@@ -13,6 +13,9 @@ const WITH_BUTTON = new Set([
 /** These have nothing else to do on a tap. */
 const OPENED_BY_TAP = new Set(['divider', 'spacer']);
 
+/** Text of a callout, a table or columns is in blocks of their own, and the bar has the menu of those. */
+const hasOwnText = (block: Block): boolean => block.inputs.some((input) => input.closest(`[${DATA_ATTR.element}]`) === block.holder);
+
 /**
  * The buttons beside a block are for a resting pointer. By touch the bar has their work for a block with text,
  * and the block itself for one without. A block that has neither, such as one of the host, keeps them.
@@ -21,7 +24,7 @@ const OPENED_BY_TAP = new Set(['divider', 'spacer']);
  */
 export const needsNoBlockButtons = (block: Block): boolean =>
   isMobileScreen() && !window.matchMedia('(any-hover: hover)').matches &&
-  (block.focusable || WITH_BUTTON.has(block.name) || OPENED_BY_TAP.has(block.name));
+  (hasOwnText(block) || WITH_BUTTON.has(block.name) || OPENED_BY_TAP.has(block.name));
 
 /** The way into the menu of a block with no text on a phone, where no pointer rests on a block and shows its handle. */
 export class PhoneBlockMenu extends Module {

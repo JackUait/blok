@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
-import { openBlok, PHONE } from '../helpers/touch';
+import { barTool, openBlok, PHONE } from '../helpers/touch';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -105,44 +105,31 @@ test.describe('by finger', () => {
       await window.blokInstance?.blocks.update('above', { text });
     }, lastLine);
   };
-  const buttonsShown = (page: Page): Promise<boolean> => page.getByTestId('settings-toggler').evaluate((node) => node.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
   const caretBlock = (page: Page): Promise<string | null | undefined> => page.evaluate(() => {
     const node = document.getSelection()?.anchorNode;
 
     return (node instanceof Element ? node : node?.parentElement)?.closest('[data-blok-id]')?.getAttribute('data-blok-id');
   });
 
-  /** Taps the table, then the line above it. Answers where the table's buttons stood. */
-  const fromTableToLine = async (page: Page): Promise<{ x: number; y: number }> => {
+  /** Taps the table, then the last line of the text above it, at its start. */
+  const fromTableToLine = async (page: Page): Promise<void> => {
     await page.locator('[data-blok-table-cell]').last().tap();
-    await expect.poll(() => buttonsShown(page)).toBe(true);
-    const stood = await page.getByTestId('settings-toggler').boundingBox();
+    await expect.poll(() => caretBlock(page)).toBeTruthy();
     const line = await page.locator('[data-blok-id="above"] [contenteditable="true"]').boundingBox();
-    const y = (line?.y ?? 0) + (line?.height ?? 0) - 14;
 
-    await page.touchscreen.tap((line?.x ?? 0) + 30, y);
+    await page.touchscreen.tap((line?.x ?? 0) + 6, (line?.y ?? 0) + (line?.height ?? 0) - 14);
     await expect.poll(() => caretBlock(page)).toBe('above');
-    await expect.poll(async () => (await page.getByTestId('settings-toggler').boundingBox())?.y).not.toBe(stood?.y);
-
-    return { x: (stood?.x ?? 0) + 6, y };
   };
 
-  test('a tap on the line above a table sets the caret there, also where the buttons stood', async ({ page }) => {
-    await openAboveTable(page, 'full');
-    const stood = await fromTableToLine(page);
+  for (const end of ['full', 'short'] as const) {
+    test(`a tap at the start of a ${end} last line above a table sets the caret there, and the menu is of that line`, async ({ page }) => {
+      await openAboveTable(page, end);
+      await fromTableToLine(page);
+      await expect(page.getByTestId('block-tunes-popover')).toHaveCount(0);
 
-    await page.keyboard.type('x');
-    await page.touchscreen.tap(stood.x, stood.y);
-    await expect.poll(() => caretBlock(page)).toBe('above');
-    await expect(page.getByTestId('block-tunes-popover')).toHaveCount(0);
-  });
-
-  test('after a short last line the buttons of that line stand there, and a tap on them opens its menu', async ({ page }) => {
-    await openAboveTable(page, 'short');
-    const stood = await fromTableToLine(page);
-
-    await page.touchscreen.tap(stood.x, stood.y);
-    await expect(page.getByTestId('block-tunes-popover')).toHaveAttribute('data-blok-popover-opened', 'true');
-    await expect(page.locator('[data-blok-testid="block-wrapper"][data-blok-selected="true"]')).toHaveAttribute('data-blok-id', 'above');
-  });
+      await barTool(page, 'More options').tap();
+      await expect(page.getByTestId('block-tunes-popover')).toHaveAttribute('data-blok-popover-opened', 'true');
+      await expect(page.locator('[data-blok-testid="block-wrapper"][data-blok-selected="true"]')).toHaveAttribute('data-blok-id', 'above');
+    });
+  }
 });

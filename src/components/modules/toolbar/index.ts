@@ -769,14 +769,13 @@ export class Toolbar extends Module<ToolbarNodes> {
      * whole table undraggable while the user edits cell text.
      */
     const isCalloutFirstChild = this.overlapsCalloutEmoji(targetBlock);
-    // In a table cell the bar has the menu of the line, so the table keeps its handle.
     const byTouch = needsNoBlockButtons(targetBlock);
     const hidePlusButton = isCalloutFirstChild || byTouch || this.Blok.ReadOnly.isEnabled;
 
     plusButton.style.display = hidePlusButton ? 'none' : '';
 
     if (settingsToggler) {
-      settingsToggler.style.display = isCalloutFirstChild || (byTouch && targetBlock === unresolvedBlock) ? 'none' : '';
+      settingsToggler.style.display = isCalloutFirstChild || byTouch ? 'none' : '';
     }
 
     /**

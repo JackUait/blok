@@ -1070,6 +1070,23 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
       }]
       : [];
 
+    const columns = isMobileScreen() ? this.columnsAround(currentBlock) : undefined;
+    // A finger finds no room to touch the columns themselves.
+    const columnsMenu: MenuConfigItem[] = columns === undefined ? [] : [{
+      icon: IconColumns20,
+      title: this.Blok.I18n.t('toolNames.columns'),
+      name: 'columns-menu',
+      closeOnActivate: true,
+      onActivate: () => {
+        // This menu must be gone first: one that is open is not opened again.
+        queueMicrotask(() => {
+          // The delete row takes the current block, not the one the menu is for.
+          this.Blok.BlockManager.currentBlock = columns;
+          void this.open(columns, columns.holder);
+        });
+      },
+    }];
+
     // A locked block keeps Copy link and its own items, as Notion's locked database (notion-motion.md Round 67 §1).
     const locked = !hasMultipleBlocksSelected && currentBlock.toolLocked;
     const moveToItem = locked ? null : this.createMoveToItem(hasMultipleBlocksSelected ? selectionRoots(selectedBlocks) : [currentBlock]);
@@ -1093,6 +1110,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
           ...actionTunes.filter((_tune, index) => index !== deleteIndex),
           duplicateItem,
           ...insertBelow,
+          ...columnsMenu,
           ...moveTo,
           blockMenu.trashToast === false ? trash : this.withTrashToast(trash, currentBlock)
         );
@@ -1101,6 +1119,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
           ...actionTunes.filter((_tune, index) => index !== deleteIndex),
           duplicateItem,
           ...insertBelow,
+          ...columnsMenu,
           ...moveTo,
           { type: PopoverItemType.Separator },
           this.withDeleteConfirm(actionTunes[deleteIndex], currentBlock)
@@ -1368,6 +1387,12 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     element.textContent = oneKind ? titles[0] : this.Blok.I18n.t('blockSettings.blocksSelected', { count: roots.length });
 
     return element;
+  }
+
+  private columnsAround(block: Block): Block | undefined {
+    const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
+
+    return parent === undefined || parent.name === 'column_list' ? parent : this.columnsAround(parent);
   }
 
   /**

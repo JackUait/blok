@@ -149,7 +149,7 @@ test('the insert menu lists the same blocks after the sheet and the card were bo
 
 test('a sheet that closed a while ago is gone when a typed slash opens the card', async ({ page }) => {
   await start(page);
-  await page.getByTestId('plus-button').tap();
+  await barTool(page, 'Insert block').tap();
   await expect(menu(page).getByTestId('popover-header')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(menu(page).locator('[data-blok-popover-container]')).toBeHidden();

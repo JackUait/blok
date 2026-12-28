@@ -262,7 +262,7 @@ test('the sheet slides in from under the window and out again, and not with redu
 test('a sheet still open when it is destroyed slides out before it leaves the page', async ({ page }) => {
   await openBlok(page, [{ id: 'a', type: 'paragraph', data: { text: '' } }]);
   await page.locator('[contenteditable="true"]').first().tap();
-  await page.getByTestId('plus-button').tap();
+  await barTool(page, 'Insert block').tap();
   const sheet = page.getByTestId('toolbox-popover').locator('[data-blok-popover-container]');
 
   await expect(sheet).toBeVisible();

@@ -90,6 +90,8 @@ export function openAltPopover(opts: OpenAltPopoverOptions): () => void {
         commit();
       }
     },
+    // Typed words are kept, as after a press outside.
+    onBack: () => commit(),
     onClose: () => {
       tracker.detach();
     },

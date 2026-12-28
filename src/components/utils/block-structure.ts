@@ -214,12 +214,43 @@ const mark = (family: Family, parentId: string | null, block: Placed, isListed: 
   }
 };
 
+/** By parent id, for all editors: the same id in another one only costs one more look. */
+const emptyWatchers = new Map<string, Set<() => void>>();
+
+/**
+ * Runs `run` whenever a block gets its first child or loses its last one, by
+ * any way: a move, an undo, another person. It runs in the middle of the
+ * change, so `run` must only note it.
+ * @param parentId - the block's id
+ * @param run - what to run
+ * @returns stops it
+ */
+export const onEmptyChange = (parentId: string, run: () => void): (() => void) => {
+  const runs = emptyWatchers.get(parentId) ?? new Set();
+
+  emptyWatchers.set(parentId, runs.add(run));
+
+  return () => {
+    runs.delete(run);
+    if (runs.size === 0 && emptyWatchers.get(parentId) === runs) {
+      emptyWatchers.delete(parentId);
+    }
+  };
+};
+
+const noteEmptyChange = (parentId: string | null): void => {
+  if (parentId !== null) {
+    emptyWatchers.get(parentId)?.forEach((run) => run());
+  }
+};
+
 const join = (family: Family, block: Placed): void => {
   mark(family, block.parentId, block, false);
   const children = family.byParent.get(block.parentId);
 
   if (children === undefined) {
     family.byParent.set(block.parentId, new Set([ block ]));
+    noteEmptyChange(block.parentId);
   } else {
     children.add(block);
   }
@@ -232,6 +263,7 @@ const leave = (family: Family, block: Placed, parentId: string | null): void => 
   children?.delete(block);
   if (children?.size === 0) {
     family.byParent.delete(parentId);
+    noteEmptyChange(parentId);
   }
 };
 

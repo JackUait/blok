@@ -11,7 +11,7 @@ import { appendAll } from '../../../shared/large-arrays';
 import { textLivesInFirstChild } from '../../../shared/turn-into';
 import type { BlokModules } from '../../../types-internal/blok-modules';
 import type { Block } from '../../block';
-import { asChangeBatch } from '../../events/ChangeBatch';
+import { asChangeBatch, inOneGo } from '../../events/ChangeBatch';
 import { ConvertConflictError } from '../../errors/convert-conflict';
 import { assertCanMoveUnder, resolvePlacement, type BlockTree } from '../api/block-placement';
 import { collectDescendants } from '../blockManager/block-removal';
@@ -560,15 +560,8 @@ export class EditorApplier implements AgentApplier {
     try {
       const filled = new Set(plan.edits.flatMap(edit =>
         (edit.op === 'insert' || edit.op === 'move') && edit.parentId !== null ? [edit.parentId] : []));
-      const leaving: Block[] = [];
 
-      await asChangeBatch(this.Blok.API.methods.events, async () => {
-        try {
-          await this.applyEdits(plan.edits, filled, leaving);
-        } finally {
-          await this.removeLeaving(leaving);
-        }
-      });
+      await asChangeBatch(this.Blok.API.methods.events, () => this.applyEdits(plan.edits, filled));
 
       this.Blok.YjsManager.transact(() => {
         const at = Date.now();
@@ -589,36 +582,88 @@ export class EditorApplier implements AgentApplier {
   }
 
   /**
-   * Inserts in a row and removes in a row have no pause between them: in a pause
+   * Inserts, moves and whole removals have no pause between them: in a pause
    * the parent is saved whole, a table once per cell.
    * @param edits - the plan's edits
    * @param filled - parents that get children from the plan
-   * @param leaving - takes the blocks of the last removes, which still have to go
    */
-  private async applyEdits(edits: readonly Edit[], filled: ReadonlySet<string>, leaving: Block[]): Promise<void> {
-    for (const edit of edits) {
-      const removed = edit.op === 'remove' ? this.wholeRemoval(edit) : undefined;
+  private async applyEdits(edits: readonly Edit[], filled: ReadonlySet<string>): Promise<void> {
+    const done = { count: 0 };
 
-      if (removed === undefined && leaving.length > 0) {
-        await this.removeLeaving(leaving);
+    while (done.count < edits.length) {
+      const removals: Promise<void>[] = [];
+
+      try {
+        inOneGo(() => {
+          done.count = this.applyWithoutPause(edits, done.count, filled, removals);
+        });
+      } finally {
+        await Promise.all(removals);
       }
-      // Checked live, edit by edit: an earlier edit can move a block into or out of a read-only subtree.
-      this.refuseReadOnlyTarget(edit);
-      if (removed !== undefined) {
-        appendAll(leaving, removed);
-      } else if (edit.op === 'insert') {
-        this.applyInsert(edit, filled);
-      } else {
+      const edit = edits.at(done.count);
+
+      if (edit !== undefined && edit.op !== 'insert' && edit.op !== 'move') {
+        this.refuseReadOnlyTarget(edit);
         await this.applyOne(edit);
+        done.count++;
       }
     }
   }
 
-  private async removeLeaving(leaving: Block[]): Promise<void> {
-    const blocks = leaving.splice(0);
+  /**
+   * Applies the edits from `start` up to the first one that has to be waited for.
+   * @param edits - the plan's edits
+   * @param start - index of the first edit
+   * @param filled - parents that get children from the plan
+   * @param removals - takes what the removals still have to finish
+   * @returns the index of the edit it stopped at
+   */
+  private applyWithoutPause(edits: readonly Edit[], start: number, filled: ReadonlySet<string>, removals: Promise<void>[]): number {
+    // Removed in a row, they leave the document in one write.
+    const leaving: Block[] = [];
+    const removeLeaving = (): void => {
+      const blocks = leaving.splice(0);
 
-    if (blocks.length > 0) {
-      await this.Blok.BlockManager.removeTogether(blocks, { addLastBlock: false });
+      if (blocks.length > 0) {
+        removals.push(this.Blok.BlockManager.removeTogether(blocks, { addLastBlock: false }));
+      }
+    };
+
+    try {
+      for (const [offset, edit] of edits.slice(start).entries()) {
+        const removed = edit.op === 'remove' ? this.wholeRemoval(edit) : undefined;
+
+        if (removed === undefined && leaving.length > 0) {
+          const inLayout = leaving.some(block => this.isInLayout(block));
+
+          removeLeaving();
+          if (inLayout) {
+            return start + offset;
+          }
+        }
+        if (removed === undefined && edit.op !== 'insert' && edit.op !== 'move') {
+          return start + offset;
+        }
+        // Checked live, edit by edit: an earlier edit can move a block into or out of a read-only subtree.
+        this.refuseReadOnlyTarget(edit);
+        if (edit.op === 'insert') {
+          this.applyInsert(edit, filled);
+        } else if (edit.op === 'move') {
+          const moved = this.Blok.BlockManager.getBlockById(edit.id);
+          const inLayout = moved !== undefined && this.isInLayout(moved);
+
+          this.applyMove(edit);
+          if (inLayout) {
+            return start + offset + 1;
+          }
+        } else {
+          appendAll(leaving, removed ?? []);
+        }
+      }
+
+      return edits.length;
+    } finally {
+      removeLeaving();
     }
   }
 
@@ -747,7 +792,24 @@ export class EditorApplier implements AgentApplier {
       : undefined;
   }
 
-  private async applyOne(edit: Exclude<Edit, { op: 'insert' }>): Promise<void> {
+  /** Columns and tabs left by a block tidy up in the next pause, before the next edit. */
+  private isInLayout(block: Block): boolean {
+    const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
+
+    return block.tool.isLayout || parent?.tool.isLayout === true;
+  }
+
+  private applyMove(edit: Extract<Edit, { op: 'move' }>): void {
+    const { BlockManager, YjsManager } = this.Blok;
+    const block = BlockManager.getBlockById(edit.id);
+
+    if (block !== undefined) {
+      assertCanMoveUnder(this.tree, block, edit.parentId, edit.afterId ?? undefined, { allowColumnMoves: true });
+      YjsManager.joinMovesToStep(() => BlockManager.moveTo(block, { parentId: edit.parentId, afterId: edit.afterId }));
+    }
+  }
+
+  private async applyOne(edit: Exclude<Edit, { op: 'insert' | 'move' }>): Promise<void> {
     const { BlockManager, YjsManager } = this.Blok;
     const block = 'id' in edit ? BlockManager.getBlockById(edit.id) : undefined;
 
@@ -755,12 +817,6 @@ export class EditorApplier implements AgentApplier {
       case 'remove':
         // Its children stay: wholeRemoval takes the rest.
         await (block === undefined ? undefined : BlockManager.removeBlock(block, false));
-        break;
-      case 'move':
-        if (block !== undefined) {
-          assertCanMoveUnder(this.tree, block, edit.parentId, edit.afterId ?? undefined, { allowColumnMoves: true });
-          YjsManager.joinMovesToStep(() => BlockManager.moveTo(block, { parentId: edit.parentId, afterId: edit.afterId }));
-        }
         break;
       case 'setData':
         if (block !== undefined) {

@@ -5180,11 +5180,12 @@ export class DatabaseTool implements BlockTool {
     }
 
     const titlePropId = this.titlePropertyId();
-    const withoutTitle = (row: DatabaseRow): string => {
-      const { [titlePropId]: _title, ...rest } = row.properties;
-
-      return JSON.stringify({ ...row, properties: rest });
-    };
+    const known = new Set(this.model.getSchema().map((property) => property.id));
+    const shownView = JSON.stringify(this.shownView() ?? {});
+    // An undo can take a property away before its values: those values show nowhere.
+    const matters = (id: string): boolean => id !== titlePropId && (known.has(id) || shownView.includes(JSON.stringify(id)));
+    const withoutTitle = (row: DatabaseRow): string =>
+      JSON.stringify({ ...row, properties: Object.fromEntries(Object.entries(row.properties).filter(([id]) => matters(id))) });
     const retitled: DatabaseRow[] = [];
 
     for (const [index, row] of after.entries()) {

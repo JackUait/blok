@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Core } from '../../../../src/components/core';
 import { Database, DatabaseRow, Paragraph } from '../../../../src/tools';
+import { DatabaseTableView } from '../../../../src/tools/database/database-table-view';
 import type { BlokModules } from '../../../../src/types-internal/blok-modules';
 import type { OutputData } from '../../../../types';
 
@@ -244,5 +245,34 @@ describe('one action on many rows of a table', () => {
 
     expect(Object.values(row?.properties ?? {}).filter((value) => Array.isArray(value) && value.length === 0)).toHaveLength(2);
     expect(write).toHaveBeenCalledTimes(5);
+  }, 30_000);
+
+  it('draws the table once when sub-items are undone, and once when they are redone', async () => {
+    const { Blok, holder } = await boot(seed(5));
+
+    await settled();
+    const block = Blok.BlockManager.getBlockById('db');
+
+    if (block === undefined) throw new Error('no database block');
+    Reflect.apply(block.call, block, ['setSubItemsEnabled', true]);
+    await settled();
+    const whole = vi.spyOn(DatabaseTableView.prototype, 'createView');
+    const inPlace = vi.spyOn(DatabaseTableView.prototype, 'update');
+    const draws = (): number => whole.mock.calls.length + inPlace.mock.calls.length;
+    const savedRow = async (): Promise<unknown> => (await Blok.Saver.save())?.blocks.find(({ id }) => id === 'r2')?.data;
+
+    Blok.YjsManager.undo();
+    await settled();
+    expect(draws()).toBe(1);
+    expect(rows(holder)).toHaveLength(5);
+    expect(await savedRow()).toMatchObject({ properties: { t: 'Row 2', d: false } });
+    expect(Object.keys((await savedRow() as { properties: Record<string, unknown> }).properties)).toHaveLength(2);
+
+    whole.mockClear();
+    inPlace.mockClear();
+    Blok.YjsManager.redo();
+    await settled();
+    expect(draws()).toBe(1);
+    expect(Object.keys((await savedRow() as { properties: Record<string, unknown> }).properties)).toHaveLength(4);
   }, 30_000);
 });

@@ -30,19 +30,32 @@ describe('joinAfter', () => {
     expect(list).toEqual(longList());
   });
 
+  it('knows an id that was added in place before the first join', () => {
+    const list = longList();
+
+    expected(list);
+    list.push('later');
+
+    expect(joinAfter(list, 'new', 'k99')).toEqual([...longList(), 'new', 'later']);
+  });
+
   it('leaves it to a search when it cannot know the answer', () => {
     const named = longList();
     const without = longList();
     const twice = [...longList(), 'k5'];
-    const added = longList();
+    const start = longList();
 
-    [named, without, twice, added].forEach(expected);
+    [named, without, twice, start].forEach(expected);
+
+    const added = joinAfter(start, 'first', 'k99') ?? [];
+
+    expect(added).toHaveLength(LONG + 1);
     added.push('later');
 
     expect(joinAfter(named, 'k7', 'k6')).toBeNull();
     expect(joinAfter(without, 'new', 'nobody')).toBeNull();
     expect(joinAfter(twice, 'new', 'k99')).toBeNull();
-    expect(joinAfter(added, 'new', 'k99')).toBeNull();
+    expect(joinAfter(added, 'new', 'first')).toBeNull();
     expect(joinAfter(longList(), 'new', 'k99')).toBeNull();
   });
 });

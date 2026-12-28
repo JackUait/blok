@@ -76,3 +76,25 @@ test('the bar comes back when the selection becomes a caret', async ({ page }) =
   await expect(tools(page)).toBeHidden();
   await expect(page.locator('[data-blok-mobile-bar]')).toBeVisible();
 });
+
+test('a formula made of text in two blocks gives the place of the tools back to the bar', async ({ page }) => {
+  await openBlok(page, ['a + b', 'c + d'].map((text, at) => ({ id: `f${at}`, type: 'paragraph', data: { text } })), 0, {}, false, true);
+  await page.locator('[data-blok-id="f0"] [contenteditable="true"]').tap();
+  await showKeyboard(page, KEYBOARD);
+  await page.evaluate(() => {
+    const [first, last] = ['f0', 'f1'].map((id) => document.querySelector(`[data-blok-id="${id}"] [contenteditable="true"]`)?.firstChild);
+
+    if (first == null || last == null) {
+      throw new Error('no text');
+    }
+    window.getSelection()?.setBaseAndExtent(first, 0, last, 5);
+  });
+  await tools(page).locator('[data-blok-item-name="more"]').tap();
+  await page.locator('[data-blok-popover-sheet][data-blok-popover-opened="true"] [data-blok-item-name="equation"]').tap();
+
+  await expect(page.locator('[data-blok-id="f0"] [data-latex]')).toHaveAttribute('data-latex', 'a + b');
+  await expect(page.locator('[data-blok-id="f1"] [data-latex]')).toHaveAttribute('data-latex', 'c + d');
+  await expect(page.locator('[data-blok-popover-sheet][data-blok-popover-opened="true"]')).toHaveCount(0);
+  await expect(tools(page)).toBeHidden();
+  await expect(page.locator('[data-blok-mobile-bar]')).toBeVisible();
+});

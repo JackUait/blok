@@ -304,6 +304,27 @@ async fn cancellation_ends_the_wait_for_an_engine() {
     busy.await.expect("join").expect("the busy call");
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_call_nobody_needs_ends_only_while_it_waits() {
+    let pool = Arc::new(counting_pool(1, Duration::from_secs(30), 0));
+    let until = |ends: Duration, op: &'static str, input: &'static str| {
+        let pool = pool.clone();
+        async move {
+            let gone = tokio::time::sleep(ends);
+            pool.invoke_until(gone, op, input, None, None, None).await
+        }
+    };
+    let running = tokio::spawn(until(Duration::from_millis(100), "spinFor", "600"));
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    let start = Instant::now();
+    let waiting = until(Duration::from_millis(50), "count", "").await;
+    assert!(waiting.is_none(), "{waiting:?}");
+    assert!(start.elapsed() < Duration::from_millis(400));
+    assert_eq!(running.await.unwrap().unwrap().unwrap(), "ok");
+    // The same engine serves the next call.
+    want_count(&pool, "2").await;
+}
+
 #[tokio::test]
 async fn refuses_an_already_cancelled_context() {
     let pool = counting_pool(1, Duration::ZERO, 0);

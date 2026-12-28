@@ -43,6 +43,49 @@ pub struct Bundle {
     /// Tests only: calls on a held document, and whether each sent it whole.
     #[cfg(test)]
     pub(crate) held_calls: std::sync::Mutex<Vec<(String, bool)>>,
+    /// Tests only: see `BusyReads`.
+    #[cfg(test)]
+    busy: std::sync::Mutex<Option<Arc<BusyReads>>>,
+}
+
+/// Tests only: no engine is free for a call that may end unneeded.
+#[cfg(test)]
+#[derive(Default)]
+pub(crate) struct BusyReads {
+    /// Reads asked for, those waiting now, and the most that waited at once.
+    state: std::sync::Mutex<(usize, usize, usize)>,
+    free: tokio::sync::watch::Sender<bool>,
+}
+
+#[cfg(test)]
+impl BusyReads {
+    pub(crate) fn counts(&self) -> (usize, usize) {
+        let state = self.state.lock().unwrap();
+        (state.0, state.1)
+    }
+
+    pub(crate) fn most(&self) -> usize {
+        self.state.lock().unwrap().2
+    }
+
+    pub(crate) fn free(&self) {
+        self.free.send_replace(true);
+    }
+
+    fn join(&self) {
+        let mut state = self.state.lock().unwrap();
+        state.0 += 1;
+        state.1 += 1;
+        state.2 = state.2.max(state.1);
+    }
+
+    async fn wait(&self) {
+        let _ = self.free.subscribe().wait_for(|free| *free).await;
+    }
+
+    fn left(&self) {
+        self.state.lock().unwrap().1 -= 1;
+    }
 }
 
 // A big batch can take seconds; the pool's own 10 s default would cut it.
@@ -98,6 +141,8 @@ impl Bundle {
             drop_member: std::sync::Mutex::default(),
             #[cfg(test)]
             held_calls: std::sync::Mutex::default(),
+            #[cfg(test)]
+            busy: std::sync::Mutex::default(),
         }
     }
 
@@ -111,7 +156,27 @@ impl Bundle {
         Arc::clone(&self.pool)
     }
 
+    #[cfg(test)]
+    pub(crate) fn busy_reads(&self) -> Arc<BusyReads> {
+        let busy = Arc::<BusyReads>::default();
+        *self.busy.lock().unwrap() = Some(busy.clone());
+        busy
+    }
+
     pub async fn call_text(&self, op: &str, input: &str) -> Result<String, BundleError> {
+        self.call_until(std::future::pending(), op, input)
+            .await
+            .expect("a call that is always needed runs")
+    }
+
+    /// Like `call_text`, but waits for an engine only until `gone` ends, and
+    /// is None then.
+    pub(crate) async fn call_until(
+        &self,
+        gone: impl Future<Output = ()>,
+        op: &str,
+        input: &str,
+    ) -> Option<Result<String, BundleError>> {
         // A client's number past f64 crosses rmcp as a stand-in (lenient.rs);
         // the engine reads it back as Infinity. mcpCheckCall keeps it: the
         // step it gives back would carry Infinity as null.
@@ -129,12 +194,30 @@ impl Bundle {
         }
         #[cfg(test)]
         if self.fails(op, input) {
-            return Err(BundleError(format!("{op}: failed for a test")));
+            return Some(Err(BundleError(format!("{op}: failed for a test"))));
         }
-        self.pool
-            .invoke_with(op, input, Some(CALL_TIMEOUT), Some(self.budget), Some(true))
-            .await
-            .map_err(|e| BundleError(format!("{op}: {e}")))
+        let mut gone = std::pin::pin!(gone);
+        #[cfg(test)]
+        if op == "agentKeepDocument" {
+            let busy = self.busy.lock().unwrap().clone();
+            if let Some(busy) = busy {
+                busy.join();
+                let needed = tokio::select! {
+                    () = &mut gone => false,
+                    () = busy.wait() => true,
+                };
+                busy.left();
+                if !needed {
+                    return None;
+                }
+            }
+        }
+        let timeout = Some(CALL_TIMEOUT);
+        let answer = self
+            .pool
+            .invoke_until(gone, op, input, timeout, Some(self.budget), Some(true))
+            .await?;
+        Some(answer.map_err(|e| BundleError(format!("{op}: {e}"))))
     }
 
     /// Tests only: whether `fail` fails this call.

@@ -7,7 +7,7 @@ const documentOf = (text: string): DocSnapshot =>
   DocSnapshot.fromOutput({ blocks: [{ id: 'p', type: 'paragraph', data: { text } }] });
 
 const stateOf = (text: string, extra: Partial<DocumentState> = {}): DocumentState => ({
-  document: documentOf(text), past: [], future: [], lost: false, hostHasText: true, size: 10, ...extra,
+  document: documentOf(text), past: [], future: [], lost: false, hostHasText: true, ...extra,
 });
 
 describe('documents a server engine keeps', () => {
@@ -24,7 +24,7 @@ describe('documents a server engine keeps', () => {
 
     kept.keepDocument('a', state);
 
-    expect(kept.keptDocument('a')).toBe(state);
+    expect(kept.keptDocument('a')?.document).toBe(state.document);
     expect(kept.keptDocument('b')).toBeUndefined();
   });
 
@@ -42,7 +42,7 @@ describe('documents a server engine keeps', () => {
 
   it('keeps one document of any size, and drops the others to make room for it', () => {
     kept.keepDocument('small', stateOf('small'));
-    kept.keepDocument('big', stateOf('big', { size: kept.KEPT_DOCUMENT_LIMITS.size + 1 }));
+    kept.keepDocument('big', stateOf('x'.repeat(kept.KEPT_DOCUMENT_LIMITS.size + 1)));
 
     expect(kept.keptDocument('small')).toBeUndefined();
     expect(kept.keptDocument('big')).toBeDefined();

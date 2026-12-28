@@ -32,6 +32,7 @@ internal sealed class McpServerCore : IAsyncDisposable
   private readonly HashSet<Task> inFlight = [];
   private Task? stopping;
   private readonly CancellationTokenSource preparing = new();
+  private readonly ReadsAhead reads = new();
   // Per handle, the last call to arrive: the next one starts after it.
   private readonly Dictionary<string, Task> arrivals = new(StringComparer.Ordinal);
   // Request id -> the place its handle call took when it was read.
@@ -623,9 +624,10 @@ internal sealed class McpServerCore : IAsyncDisposable
       var answer = (JsonObject)(await bundle.CallAsync("mcpOpenAnswer", input, cancellationToken))["answer"]!;
 
       // Not for a shared handle: another process may serve it.
-      if (config.HandleStore is null || session is not StoredSession)
+      if ((config.HandleStore is null || session is not StoredSession)
+          && !cancellationToken.IsCancellationRequested && reads.Start(caller.Principal) is { } place)
       {
-        session.Prepare(preparing.Token);
+        session.Prepare(new ReadAhead(place, preparing.Token));
       }
 
       return answer;

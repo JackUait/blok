@@ -410,6 +410,42 @@ impl Pool {
         memory_budget: Option<i64>,
         charging_held: Option<bool>,
     ) -> Result<String, InvokeError> {
+        let needed = std::future::pending();
+        self.invoke_until(needed, op, input, timeout, memory_budget, charging_held)
+            .await
+            .expect("jsruntime: a call that is always needed runs")
+    }
+
+    /// Like [`Pool::invoke_with`], but waits for an engine only until `gone`
+    /// ends, and is None then. A call that runs goes on: stopping it would
+    /// replace the engine, with everything it keeps between calls.
+    pub async fn invoke_until(
+        &self,
+        gone: impl Future<Output = ()>,
+        op: &str,
+        input: &str,
+        timeout: Option<Duration>,
+        memory_budget: Option<i64>,
+        charging_held: Option<bool>,
+    ) -> Option<Result<String, InvokeError>> {
+        let limits = match self.call_limits(timeout, memory_budget, charging_held) {
+            Ok(limits) => limits,
+            Err(err) => return Some(Err(err)),
+        };
+        let worker = tokio::select! {
+            biased;
+            () = gone => return None,
+            worker = self.take() => worker,
+        };
+        Some(self.run_on(worker, op, input, limits).await)
+    }
+
+    fn call_limits(
+        &self,
+        timeout: Option<Duration>,
+        memory_budget: Option<i64>,
+        charging_held: Option<bool>,
+    ) -> Result<(Duration, i64, bool), InvokeError> {
         let timeout = match timeout {
             None => self.timeout,
             Some(t) if t < MINIMUM_TIMEOUT => {
@@ -431,20 +467,29 @@ impl Pool {
             }
             Some(b) => b,
         };
-        let held = charging_held.unwrap_or(self.held);
-        let worker = {
-            let mut free = self.free.lock().await;
-            free.recv()
-                .await
-                .expect("jsruntime: the pool holds its own sender");
-            self.shared
-                .idle
-                .lock()
-                .unwrap_or_else(|p| p.into_inner())
-                .pop()
-                .expect("jsruntime: each token has an engine")
-        };
+        Ok((timeout, budget, charging_held.unwrap_or(self.held)))
+    }
 
+    async fn take(&self) -> Worker {
+        let mut free = self.free.lock().await;
+        free.recv()
+            .await
+            .expect("jsruntime: the pool holds its own sender");
+        self.shared
+            .idle
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .pop()
+            .expect("jsruntime: each token has an engine")
+    }
+
+    async fn run_on(
+        &self,
+        worker: Worker,
+        op: &str,
+        input: &str,
+        (timeout, budget, held): (Duration, i64, bool),
+    ) -> Result<String, InvokeError> {
         let cancel = Arc::new(AtomicBool::new(false));
         let woken: Arc<Woken> = Arc::default();
         let mut on_drop = CancelOnDrop(Some((cancel.clone(), woken.clone())));

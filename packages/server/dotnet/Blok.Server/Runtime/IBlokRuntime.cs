@@ -26,4 +26,17 @@ internal interface IBlokRuntime
       long? allocationBudgetBytes,
       CancellationToken cancellationToken = default) =>
       InvokeAsync(operation, inputJson, timeout, cancellationToken);
+
+  /// <summary>
+  /// Runs one operation that may lose its reader. <paramref name="gone"/> ends only the wait for an
+  /// engine: stopping a call that runs would replace the engine, with everything it keeps between calls.
+  /// </summary>
+  ValueTask<string> InvokeUntilAsync(
+      string operation,
+      string inputJson,
+      TimeSpan? timeout,
+      long? allocationBudgetBytes,
+      CancellationToken gone,
+      CancellationToken cancellationToken = default) =>
+      InvokeAsync(operation, inputJson, timeout, allocationBudgetBytes, cancellationToken);
 }

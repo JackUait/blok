@@ -340,6 +340,18 @@ export class DocSnapshot {
     return this.ids().filter(id => among.has(id));
   }
 
+  /** Characters of the blocks here that `other` does not share: what this snapshot costs beside it. */
+  public sizeBeside(other: DocSnapshot): number {
+    return this.idsUnlike(other, () => true).reduce((sum, id) => {
+      const block = this.placedBlock(id);
+      const texts = textsOf(block);
+
+      texts.output ??= JSON.stringify(outputOf(block, asIs));
+
+      return sum + texts.output.length;
+    }, 0);
+  }
+
   private fields(): Record<string, unknown> {
     return {
       ...copyRecord(this.head),

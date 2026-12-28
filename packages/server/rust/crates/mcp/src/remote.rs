@@ -25,6 +25,7 @@ use crate::errors::{Fault, HostError};
 use crate::held_document::{self, HeldDocument};
 use crate::live::Tickets;
 use crate::outbound::Outbound;
+use crate::reads_ahead::Place;
 use crate::ws::{self, Event, Refused, Socket};
 
 const SUPPORTED_FORMAT: i32 = 2;
@@ -172,7 +173,7 @@ pub struct ExecuteInput {
 }
 
 enum Command {
-    Prepare,
+    Prepare(Place),
     Execute(ExecuteInput, oneshot::Sender<Result<Executed, Fault>>),
     Read(Value, Value, oneshot::Sender<Result<String, Fault>>),
     IsEmpty(oneshot::Sender<Result<bool, Fault>>),
@@ -269,9 +270,9 @@ impl RemoteRoom {
 pub(crate) struct Preparing(mpsc::WeakUnboundedSender<Command>);
 
 impl Preparing {
-    pub(crate) fn start(self) {
+    pub(crate) fn start(self, place: Place) {
         if let Some(commands) = self.0.upgrade() {
-            let _ = commands.send(Command::Prepare);
+            let _ = commands.send(Command::Prepare(place));
         }
     }
 }
@@ -399,6 +400,8 @@ struct Room {
     count: Arc<AtomicU64>,
     /// `doc` as exported last, at that `count`. Dropped when `doc` or `count` is replaced.
     held: Option<(u64, Arc<HeldDocument>)>,
+    /// Dropped when the room ends: ends a read ahead that still waits.
+    reading: Option<oneshot::Sender<()>>,
     awareness: Awareness,
     random: SystemRandom,
     socket: Option<Socket>,
@@ -544,6 +547,7 @@ impl Room {
             local,
             count,
             held: None,
+            reading: None,
             awareness,
             random: SystemRandom::new(),
             socket: None,
@@ -640,14 +644,16 @@ impl Room {
                         let answer = self.read(&view, &actor).await;
                         let _ = reply.send(answer);
                     }
-                    Some(Command::Prepare) => {
+                    Some(Command::Prepare(place)) => {
                         if self.end.is_none()
                             && let Ok(held) = self.held().await
                         {
                             let mut mcp = self.shared.flags.clone();
                             mcp["mode"] = json!("live");
                             mcp["write"] = json!(!self.read_only);
-                            held.prepare(self.shared.bundle.clone(), mcp);
+                            let (reading, gone) = oneshot::channel();
+                            self.reading = Some(reading);
+                            held.prepare(self.shared.bundle.clone(), mcp, gone, place);
                         }
                     }
                     Some(Command::IsEmpty(reply)) => {
@@ -863,6 +869,7 @@ impl Room {
             return;
         }
         self.end = Some(end.clone());
+        self.reading = None;
         let error = self.end_error(&end);
         for batch in &mut self.batches {
             if let Some(waiter) = batch.waiter.take() {

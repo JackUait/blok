@@ -72,17 +72,28 @@ internal sealed class McpBundle(IBlokRuntime runtime, long? allocationBudgetByte
   /// Lets an engine read the document before the first call on it, which then waits for no more than
   /// what is left. A failure is that call's to report.
   /// </summary>
-  internal void Prepare(HeldDocument document, JsonObject flags, CancellationToken cancellationToken)
+  /// <param name="document">The document.</param>
+  /// <param name="flags">The input's mcp object.</param>
+  /// <param name="read">The read's place, given back here.</param>
+  /// <param name="gone">Nobody will call on the document: a read that waits for an engine ends.</param>
+  internal void Prepare(HeldDocument document, JsonObject flags, ReadAhead read, CancellationToken gone)
   {
     if (document.Sent || !document.Ready.IsCompleted)
     {
+      read.Place.Dispose();
+
       return;
     }
     document.Ready = Task.Run(async () =>
     {
+      using var place = read.Place;
+
       try
       {
-        await CallTextAsync("agentKeepDocument", $"{{\"documentKey\":\"{document.Key}\",\"mcp\":{McpJson.Write(flags)},\"document\":{document.Document}}}", cancellationToken);
+        const string Operation = "agentKeepDocument";
+        var input = $"{{\"documentKey\":\"{document.Key}\",\"mcp\":{McpJson.Write(flags)},\"document\":{document.Document}}}";
+
+        await runtime.InvokeUntilAsync(Operation, EngineNumbers(Operation, input), CallTimeout, allocationBudgetBytes, gone, read.Stopping);
         document.Sent = true;
       }
       catch (Exception)

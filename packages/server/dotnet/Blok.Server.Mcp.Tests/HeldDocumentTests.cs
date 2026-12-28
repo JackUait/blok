@@ -118,7 +118,7 @@ public sealed class HeldDocumentTests : IClassFixture<BundleFixture>, IDisposabl
   {
     var (session, runtime, _) = await StoredAsync();
 
-    session.Prepare(CancellationToken.None);
+    session.Prepare(new ReadAhead(new ReadsAhead().Start("alice")!, CancellationToken.None));
 
     Assert.Contains("one", await ReadAsync(session), StringComparison.Ordinal);
     Assert.Contains("\"ok\":true", await RunAsync(session, Insert("a", "more ")), StringComparison.Ordinal);

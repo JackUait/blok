@@ -57,6 +57,8 @@ type storedSession struct {
 	held    *heldDocument
 	version *string
 	stale   bool
+	// gone closes with the handle. Nil for a shared one, which is not read ahead.
+	gone *gone
 }
 
 var emptyHistory = json.RawMessage(`{}`)
@@ -70,14 +72,17 @@ func (s *Server) openStored(ctx context.Context, documentID string, write bool, 
 	return &storedSession{
 		server: s, documentID: documentID, write: write, source: source, exists: !first.missing, opener: who,
 		held: holdDocument(first.document, emptyHistory), version: first.version,
+		gone: newGone(),
 	}, nil
 }
 
 // prepare does nothing for a shared handle: another process may serve it.
-func (st *storedSession) prepare() {
-	if st.server.shared == nil {
-		st.server.bundle.prepare(st.server.stopped, st.held, st.server.mcpFlags("stored", st.write))
+func (st *storedSession) prepare(done func()) {
+	if st.server.shared != nil {
+		done()
+		return
 	}
+	st.server.bundle.prepare(st.server.stopped, st.gone.closed, st.held, st.server.mcpFlags("stored", st.write), done)
 }
 
 func (st *storedSession) openInfo() map[string]any {
@@ -298,7 +303,12 @@ func (st *storedSession) openerOr(who *caller) *caller {
 	return who
 }
 
-func (st *storedSession) close() (int, bool) { return 0, false }
+func (st *storedSession) close() (int, bool) {
+	if st.gone != nil {
+		st.gone.close()
+	}
+	return 0, false
+}
 
 // isBatchEnvelope is the bundle's check: commands is an array of objects.
 func isBatchEnvelope(batch json.RawMessage) bool {

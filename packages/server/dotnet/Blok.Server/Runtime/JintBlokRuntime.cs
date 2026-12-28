@@ -238,11 +238,20 @@ internal sealed class JintBlokRuntime : IBlokRuntime
       CancellationToken cancellationToken = default) =>
       InvokeAsync(operation, inputJson, timeout, allocationBudgetBytes: null, cancellationToken);
 
-  public async ValueTask<string> InvokeAsync(
+  public ValueTask<string> InvokeAsync(
       string operation,
       string inputJson,
       TimeSpan? timeout,
       long? allocationBudgetBytes,
+      CancellationToken cancellationToken = default) =>
+      InvokeUntilAsync(operation, inputJson, timeout, allocationBudgetBytes, CancellationToken.None, cancellationToken);
+
+  public async ValueTask<string> InvokeUntilAsync(
+      string operation,
+      string inputJson,
+      TimeSpan? timeout,
+      long? allocationBudgetBytes,
+      CancellationToken gone,
       CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(operation);
@@ -250,7 +259,8 @@ internal sealed class JintBlokRuntime : IBlokRuntime
 
     ValidateConstraints(timeout, allocationBudgetBytes);
 
-    var engine = await TakeAsync(cancellationToken);
+    using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, gone);
+    var engine = await TakeAsync(waiting.Token);
     var deadline = Deadline(engine);
     var memory = Memory(engine);
     var callTimeout = timeout ?? this.timeout;

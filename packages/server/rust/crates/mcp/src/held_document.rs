@@ -11,9 +11,10 @@ use serde::Deserialize;
 use serde_json::Value;
 use serde_json::value::RawValue;
 use sha2::{Digest, Sha256};
-use tokio::sync::Mutex as AsyncMutex;
+use tokio::sync::{Mutex as AsyncMutex, oneshot};
 
 use crate::bundle::{Bundle, BundleError, Obj, RawObject};
+use crate::reads_ahead::Place;
 
 pub(crate) struct HeldDocument {
     key: String,
@@ -120,7 +121,14 @@ impl HeldDocument {
 
     /// Lets an engine read the document before the first call on it, which then
     /// waits for no more than what is left. A failure is that call's to report.
-    pub(crate) fn prepare(self: Arc<Self>, bundle: Arc<Bundle>, flags: Value) {
+    /// `gone` ends when the handle is dropped.
+    pub(crate) fn prepare(
+        self: Arc<Self>,
+        bundle: Arc<Bundle>,
+        flags: Value,
+        gone: oneshot::Receiver<()>,
+        place: Place,
+    ) {
         let Ok(turn) = self.preparing.clone().try_lock_owned() else {
             return;
         };
@@ -133,10 +141,15 @@ impl HeldDocument {
                 .str("documentKey", &self.key)
                 .raw("document", &self.document)
                 .finish();
-            if bundle.call_text("agentKeepDocument", &input).await.is_ok() {
+            let gone = async {
+                let _ = gone.await;
+            };
+            let read = bundle.call_until(gone, "agentKeepDocument", &input).await;
+            if let Some(Ok(_)) = read {
                 self.sent.store(true, Ordering::Relaxed);
             }
             drop(turn);
+            drop(place);
         });
     }
 

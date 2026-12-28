@@ -34,6 +34,9 @@ pub mod oauth;
 pub mod options;
 pub mod outbound;
 pub mod protocol;
+mod reads_ahead;
+#[cfg(test)]
+mod reads_ahead_tests;
 pub mod remote;
 pub mod rooms;
 pub mod server;

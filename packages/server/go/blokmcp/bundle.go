@@ -140,13 +140,15 @@ func (b bundle) call(ctx context.Context, op string, input any, out any) (json.R
 
 // prepare lets an engine read the document before the first call on it, which
 // then waits for no more than what is left. A failure is that call's to report.
-func (b bundle) prepare(stopped <-chan struct{}, held *heldDocument, flags map[string]any) {
+// done is called when the read ends, or when none is needed.
+func (b bundle) prepare(stopped, gone <-chan struct{}, held *heldDocument, flags map[string]any, done func()) {
 	if held.sent {
+		done()
 		return
 	}
 	ready := make(chan struct{})
 	held.ready = ready
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(jsruntime.UnlessNotNeeded(context.Background(), gone))
 	go func() {
 		select {
 		case <-stopped:
@@ -155,6 +157,7 @@ func (b bundle) prepare(stopped <-chan struct{}, held *heldDocument, flags map[s
 		cancel()
 	}()
 	go func() {
+		defer done()
 		defer close(ready)
 		input := map[string]any{"mcp": flags, "documentKey": held.key, "document": held.document}
 		if _, err := b.invoke(ctx, "agentKeepDocument", input, nil); err == nil {

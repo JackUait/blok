@@ -128,7 +128,7 @@ func TestAHandleSendsItsDocumentToAnEngineOnce(t *testing.T) {
 
 func TestAnOpenedDocumentIsReadBeforeTheFirstCall(t *testing.T) {
 	f := newHeldFixture(t, twoParagraphs)
-	f.session.prepare()
+	f.session.prepare(func() {})
 	if view := f.read(); !strings.Contains(view, "one") {
 		t.Fatalf("the first read answered %s", view)
 	}

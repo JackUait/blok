@@ -17,3 +17,5 @@ paths:
 7. **The page never scrolls sideways, and zoom is never locked.**
 8. **Emulation does not prove a real phone.** Say which were tried.
 9. **Files, bookmarks and audio keep Blok's own drawings on a phone** (USER, 2026-12-24). Do not redraw them after another app.
+10. **By touch the tools of text stand in one bar over the keyboard** (`mobile-bar.ts`). The tools of selected text take its place. In a small window with no mouse, no buttons stand beside a block with text. With a mouse connected (`any-hover: hover`) they stay.
+11. **Every block has a way to its menu by touch.** Text: the bar. A block with no text: a button on it. A divider or spacer: a tap. Columns: a row in the menu of a block inside. Any other keeps + and the handle. `mobile-block-buttons.spec.ts` lists the blocks that hold blocks.

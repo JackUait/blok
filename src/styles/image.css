@@ -192,11 +192,13 @@
   white-space: nowrap;
   color: var(--blok-text-soft);
 }
-/* As Notion's tiny picture: no tag and no side grips on a picture narrower than
-   the English tag (80) and its two 8px insets. A drag keeps its grips.
-   Hidden, not removed: tone-sampler reads every handle's box. */
+/* As Notion's tiny picture: no tag, no toolbar "..." and no side grips on a picture
+   narrower than the English tag (80) and its two 8px insets. The block menu stays on
+   the gutter grip. A drag keeps its grips. Hidden, not removed: tone-sampler reads
+   every handle's box. */
 @container (width < 96px) {
   [data-blok-tool="image"] .blok-image-inner > .blok-image-alt-pill,
+  [data-blok-tool="image"] .blok-image-inner > .blok-image-toolbar,
   [data-blok-tool="image"]:not([data-resizing="true"]) .blok-image-inner > [data-role="resize-handle"] {
     visibility: hidden;
   }

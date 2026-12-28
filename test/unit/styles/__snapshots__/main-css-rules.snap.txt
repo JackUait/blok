@@ -33960,7 +33960,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   color: var(--blok-text-soft);
 }
 
-[@container (width < 96px)] [data-blok-tool="image"] .blok-image-inner > .blok-image-alt-pill, [data-blok-tool="image"]:not([data-resizing="true"]) .blok-image-inner > [data-role="resize-handle"] {
+[@container (width < 96px)] [data-blok-tool="image"] .blok-image-inner > .blok-image-alt-pill, [data-blok-tool="image"] .blok-image-inner > .blok-image-toolbar, [data-blok-tool="image"]:not([data-resizing="true"]) .blok-image-inner > [data-role="resize-handle"] {
   visibility: hidden;
 }
 

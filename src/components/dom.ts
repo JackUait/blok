@@ -410,13 +410,16 @@ export class Dom {
    * @returns {boolean}
    */
   public static isEmpty(node: Node, ignoreChars?: string): boolean {
-    if (this.isLeaf(node)) {
+    // Sibling by sibling: `childNodes` makes a live list per node, and this runs for every block of a large change.
+    const at = { child: node.firstChild };
+
+    if (at.child === null) {
       return this.isNodeEmpty(node, ignoreChars);
     }
 
     // Stops early: this runs after every letter, and highlighted code is tens of thousands of elements.
-    for (const child of node.childNodes) {
-      if (!this.isEmpty(child, ignoreChars)) {
+    for (; at.child !== null; at.child = at.child.nextSibling) {
+      if (!this.isEmpty(at.child, ignoreChars)) {
         return false;
       }
     }

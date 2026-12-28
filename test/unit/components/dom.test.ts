@@ -276,11 +276,23 @@ describe('Dom helper utilities', () => {
 
       wrapper.innerHTML = '<span>a</span>'.repeat(500);
 
-      const isLeaf = vi.spyOn(Dom, 'isLeaf');
+      const isEmpty = vi.spyOn(Dom, 'isEmpty');
 
       expect(Dom.isEmpty(wrapper)).toBe(false);
-      expect(isLeaf.mock.calls.length).toBeLessThan(5);
-      isLeaf.mockRestore();
+      expect(isEmpty.mock.calls.length).toBeLessThan(5);
+      isEmpty.mockRestore();
+    });
+
+    it('makes no list of children in isEmpty(): it runs for every block of a large change', () => {
+      const wrapper = document.createElement('div');
+
+      wrapper.innerHTML = '<b></b><i>a</i>';
+
+      const childNodes = vi.spyOn(Node.prototype, 'childNodes', 'get');
+
+      expect(Dom.isEmpty(wrapper)).toBe(false);
+      expect(childNodes).not.toHaveBeenCalled();
+      childNodes.mockRestore();
     });
 
     it('finds content at any depth with isEmpty()', () => {

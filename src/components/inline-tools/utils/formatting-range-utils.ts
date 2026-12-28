@@ -44,13 +44,20 @@ const nodeBeforeStart = ({ startContainer, startOffset }: Range): Node => {
   return isElement ? startContainer : startContainer.parentNode ?? startContainer;
 };
 
+/** A range, or an element whose whole content is meant: that needs no range, and each one slows every later DOM change. */
+export type TextArea = Range | HTMLElement;
+
 /**
  * Walks the text nodes intersecting a range. It starts at the range and stops
  * at its end: a selection over two blocks has the whole document as its common
  * ancestor, and each inline tool walks it.
  * @param range - The range to iterate within
  */
-export const createRangeTextWalker = (range: Range): Pick<TreeWalker, 'currentNode' | 'nextNode'> => {
+export const createRangeTextWalker = (range: TextArea): Pick<TreeWalker, 'currentNode' | 'nextNode'> => {
+  if (range instanceof HTMLElement) {
+    return document.createTreeWalker(range, NodeFilter.SHOW_TEXT);
+  }
+
   // When commonAncestorContainer is a text node, it has no descendants —
   // the TreeWalker would find nothing. Use the parent element as root so
   // the text node itself is reachable as a child. The nodeIntersectsRange
@@ -135,37 +142,35 @@ export interface IsRangeFormattedOptions {
  * @param options - Options for the check
  */
 export const isRangeFormatted = (
-  range: Range,
+  range: TextArea,
   predicate: (element: Element) => boolean,
   options: IsRangeFormattedOptions = {}
 ): boolean => {
-  if (range.collapsed) {
-    return findFormattingAncestor(range.startContainer, predicate) !== null;
+  const start = range instanceof HTMLElement ? range : range.startContainer;
+
+  if (!(range instanceof HTMLElement) && range.collapsed) {
+    return findFormattingAncestor(start, predicate) !== null;
   }
 
   const walker = createRangeTextWalker(range);
-  const textNodes: Text[] = [];
+  const found = { text: false };
 
+  // Stops at the first text without the format: the range can span the whole page.
   while (walker.nextNode()) {
-    const textNode = walker.currentNode as Text;
-    const value = textNode.textContent;
+    const value = walker.currentNode.textContent ?? '';
 
-    if (options.ignoreWhitespace && value.trim().length === 0) {
+    if ((options.ignoreWhitespace ? value.trim() : value) === '') {
       continue;
     }
 
-    if (value.length === 0) {
-      continue;
+    if (!hasFormattingAncestor(walker.currentNode, predicate)) {
+      return false;
     }
 
-    textNodes.push(textNode);
+    found.text = true;
   }
 
-  if (textNodes.length === 0) {
-    return findFormattingAncestor(range.startContainer, predicate) !== null;
-  }
-
-  return textNodes.every((textNode) => hasFormattingAncestor(textNode, predicate));
+  return found.text || findFormattingAncestor(start, predicate) !== null;
 };
 
 /**
@@ -266,7 +271,7 @@ export const extendRangeToTrailingWhitespace = (range: Range): void => {
  * @param predicate - Function to test elements for formatting
  */
 export const collectFormattingAncestors = (
-  range: Range,
+  range: TextArea,
   predicate: (element: Element) => boolean
 ): HTMLElement[] => {
   const ancestors = new Set<HTMLElement>();

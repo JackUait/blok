@@ -353,6 +353,35 @@ describe('InlineToolbar.tryToShow error recovery', () => {
       expect(lastApply(inlineToolbar).column).toBeNull();
     });
 
+    it('asks only the last block for the last line of a range across blocks', async () => {
+      const hosts = ['one', 'two', 'three'].map((text) => {
+        const host = document.createElement('div');
+
+        host.setAttribute('contenteditable', 'true');
+        host.textContent = text;
+        document.body.appendChild(host);
+
+        return host;
+      });
+      const range = document.createRange();
+      const asked: string[] = [];
+
+      range.setStart(hosts[0], 0);
+      range.setEnd(hosts[2], 1);
+      vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(function (this: Range) {
+        asked.push(this.toString());
+
+        return [new DOMRect(10, 48, 60, 20)] as unknown as DOMRectList;
+      });
+      vi.mocked(SelectionUtils.get).mockReturnValue({ rangeCount: 1, getRangeAt: () => range } as unknown as Selection);
+      await inlineToolbar.tryToShow();
+      vi.mocked(Range.prototype.getClientRects).mockRestore();
+      hosts.forEach((host) => host.remove());
+
+      expect(new Set(asked)).toEqual(new Set(['three']));
+      expect(lastApply(inlineToolbar).endRect).toEqual(new DOMRect(10, 48, 60, 20));
+    });
+
     it('does not place the text card as a tool\'s own menu', async () => {
       await inlineToolbar.tryToShow();
 

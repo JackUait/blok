@@ -9,6 +9,7 @@ import { gotoCollabPage, mountCollabEditor } from '../helpers/collab';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { layoutsOf } from '../helpers/layout-count';
 import { caretMessage, insertBlocks, people, sendToRoom } from '../helpers/people';
+import { layoutsOf } from '../helpers/work-count';
 
 const PEOPLE = 50;
 const BLOCKS = 400;

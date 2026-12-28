@@ -1719,6 +1719,10 @@ export class BlockYjsSync {
         return false;
       }
 
+      if (typeof data[key] === 'string' && data[key] === shown[key]) {
+        return true;
+      }
+
       const mine = this.dependencies.YjsManager.richSegmentsOf(shown[key]);
       const theirs = this.dependencies.YjsManager.richSegmentsOf(data[key]);
 

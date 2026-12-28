@@ -53,6 +53,7 @@ const V1_FRAMES = [
   'blokLimits',
   'activity',
   'identities',
+  'access',
 ];
 
 const V2_FRAMES = [

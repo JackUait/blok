@@ -66,11 +66,18 @@ describe('PopoverMobile native color keyboard', () => {
     const backgroundSwatch = getByRole(backgroundGroup, 'button', { name: 'Default background' });
 
     expect(queryByRole(menu.getElement(), 'tablist')).toBeNull();
+    // One column: Down walks the text colors, and then the backgrounds.
+    const textSwatches = getAllByRole(textGroup, 'button');
+    const last = textSwatches[textSwatches.length - 1];
+
     textSwatch.focus();
-    fireEvent.keyDown(textSwatch, { key: 'ArrowRight' });
+    fireEvent.keyDown(textSwatch, { key: 'ArrowDown' });
+    expect(textSwatches[1]).toHaveFocus();
+    last.focus();
+    fireEvent.keyDown(last, { key: 'ArrowDown' });
     expect(backgroundSwatch).toHaveFocus();
-    fireEvent.keyDown(backgroundSwatch, { key: 'ArrowLeft' });
-    expect(textSwatch).toHaveFocus();
+    fireEvent.keyDown(backgroundSwatch, { key: 'ArrowUp' });
+    expect(last).toHaveFocus();
     expect(getByRole(menu.getElement(), 'button', { name: 'Back' })).toBeInTheDocument();
     expect(fireEvent.keyDown(textSwatch, { key: 'Tab' })).toBe(true);
   });

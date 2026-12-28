@@ -34,6 +34,7 @@ pub const CLOSE_SEED_FAILED: CloseFrame = CloseFrame::new(4503, "document unavai
 pub const CLOSE_COMMIT_UNAVAILABLE: CloseFrame = CloseFrame::new(4503, "commit unavailable, retry");
 pub const CLOSE_BAD_AWARENESS: CloseFrame = CloseFrame::new(1008, "malformed awareness");
 pub const CLOSE_RAW_WRITE_ON_V2: CloseFrame = CloseFrame::new(1008, "raw write on a v2 session");
+pub const CLOSE_ACCESS_UNKNOWN: CloseFrame = CloseFrame::new(4503, "access check failed, retry");
 pub const CLOSE_INTERNAL: CloseFrame = CloseFrame::new(1011, "internal error");
 
 /// SyncClose.For. C# maps a value outside the enum to 1011; CloseReason is
@@ -46,5 +47,6 @@ pub(crate) fn close_for(reason: CloseReason) -> CloseFrame {
         CloseReason::BadAwareness => CLOSE_BAD_AWARENESS,
         CloseReason::CommitUnavailable => CLOSE_COMMIT_UNAVAILABLE,
         CloseReason::RawWriteOnV2 => CLOSE_RAW_WRITE_ON_V2,
+        CloseReason::AccessUnknown => CLOSE_ACCESS_UNKNOWN,
     }
 }

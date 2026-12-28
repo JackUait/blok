@@ -540,15 +540,31 @@ export class BlockSelection extends Module {
   /**
    * Toggle read-only state
    *
-   *  - Remove all ranges
+   *  - Remove the text selection, if it is in this editor
    *  - Unselect all Blocks
    */
   public toggleReadOnly(): void {
     const selection = SelectionUtils.get();
 
-    selection?.removeAllRanges();
+    // The document has one selection. The first sync also calls this while a person selects words elsewhere on the page.
+    if (this.isOwnNode(selection?.anchorNode) || this.isOwnNode(selection?.focusNode)) {
+      selection?.removeAllRanges();
+    }
 
     this.allBlocksSelected = false;
+  }
+
+  /**
+   * True for a node of this editor, not of an editor nested in it.
+   * @param node - an end of the text selection
+   */
+  private isOwnNode(node: Node | null | undefined): boolean {
+    // Optional chain: boot applies read-only before UI builds its nodes.
+    const wrapper = this.Blok.UI?.nodes.wrapper;
+    const element = node instanceof Element ? node : node?.parentElement;
+    const editor = element?.closest(`[${DATA_ATTR.editor}]`);
+
+    return editor !== null && editor !== undefined && editor === wrapper;
   }
 
   /**

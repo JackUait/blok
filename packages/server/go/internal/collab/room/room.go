@@ -241,15 +241,18 @@ func (r *Room) join(ctx context.Context, member collab.Member) (*collab.JoinResu
 		if r.state == stateClosed {
 			return nil
 		}
-		allowed, err := r.isMemberAllowedLocked(ctx, member)
+		access, err := r.memberAccessLocked(ctx, member)
 		if err != nil {
 			return err
 		}
-		if !allowed {
+		if access != accessAllowed {
 			if r.state == stateNew {
 				r.closeRoomLocked(nil)
 			}
 			result = &collab.JoinResult{Status: collab.JoinForbidden}
+			if access == accessUnknown {
+				result.Status = collab.JoinUnavailable
+			}
 			return nil
 		}
 		if r.purgeRequested.Load() {
@@ -291,6 +294,10 @@ func (r *Room) join(ctx context.Context, member collab.Member) (*collab.JoinResu
 			if r.options.AnnouncedMaxMessageBytes > 0 {
 				r.sendEncoded(membership, wire.BlokLimits{MaxMessageBytes: r.options.AnnouncedMaxMessageBytes})
 			}
+			// Only the lack of it: a client may write until it is told otherwise.
+			if member.FollowsAccess() && !member.CanWrite() {
+				r.sendEncoded(membership, wire.Access{Write: false})
+			}
 		}
 		// Sent even when empty, so a reconnect overwrites the stale map the
 		// client still holds.
@@ -302,7 +309,8 @@ func (r *Room) join(ctx context.Context, member collab.Member) (*collab.JoinResu
 	return result, err
 }
 
-// recheckAccess is RecheckAccessAsync: expels every member that fails.
+// recheckAccess is RecheckAccessAsync: expels every member that fails, and
+// tells a member that follows it when its right to write changed.
 func (r *Room) recheckAccess(ctx context.Context) (int, error) {
 	expelled := 0
 	err := r.run(ctx, func() error {
@@ -310,13 +318,22 @@ func (r *Room) recheckAccess(ctx context.Context) (int, error) {
 			return nil
 		}
 		for _, membership := range r.members.keys() {
-			allowed, err := r.isMemberAllowedLocked(ctx, membership.member)
+			wrote := membership.member.CanWrite()
+			access, err := r.memberAccessLocked(ctx, membership.member)
 			if err != nil {
 				return err
 			}
-			if !allowed {
-				r.expelLocked(membership, collab.CloseForbidden)
+			if access != accessAllowed {
+				reason := collab.CloseForbidden
+				if access == accessUnknown {
+					reason = collab.CloseAccessUnknown
+				}
+				r.expelLocked(membership, reason)
 				expelled++
+				continue
+			}
+			if writes := membership.member.CanWrite(); writes != wrote && membership.member.FollowsAccess() {
+				r.sendEncoded(membership, wire.Access{Write: writes})
 			}
 		}
 		return nil
@@ -324,18 +341,30 @@ func (r *Room) recheckAccess(ctx context.Context) (int, error) {
 	return expelled, err
 }
 
-// isMemberAllowedLocked: a failed check is a denial, except a cancellation
-// once the caller cancelled. Any other failure still denies, as in C#.
-func (r *Room) isMemberAllowedLocked(ctx context.Context, member collab.Member) (bool, error) {
+type access int
+
+const (
+	accessDenied access = iota
+	accessAllowed
+	// accessUnknown: the check itself failed.
+	accessUnknown
+)
+
+// memberAccessLocked: a failed check lets nobody in, but it is no denial. Only
+// a cancellation once the caller cancelled is an error, as in C#.
+func (r *Room) memberAccessLocked(ctx context.Context, member collab.Member) (access, error) {
 	allowed, err := member.RecheckAccess(ctx)
 	if err == nil {
-		return allowed, nil
+		if allowed {
+			return accessAllowed, nil
+		}
+		return accessDenied, nil
 	}
 	if ctx.Err() != nil && (errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)) {
-		return false, ctx.Err()
+		return accessUnknown, ctx.Err()
 	}
 	r.logfSurviving(`collab: room "` + r.docID + `" could not recheck member access: ` + err.Error())
-	return false, nil
+	return accessUnknown, nil
 }
 
 func (r *Room) receive(ctx context.Context, membership *Membership, frame []byte) error {

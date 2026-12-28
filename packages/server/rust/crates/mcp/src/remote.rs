@@ -997,6 +997,7 @@ impl Room {
                             Message::Acknowledgement { .. }
                                 | Message::Rejection { .. }
                                 | Message::Identities { .. }
+                                | Message::Access { .. }
                         ) {
                             return;
                         }

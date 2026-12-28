@@ -60,8 +60,36 @@ const TOOLBARS = new Set(['image-corner-toolbar', 'embed-hover-toolbar', 'block-
 const fromExtra = (list: { id: string; group: string; source: string[]; open: (page: Page) => Promise<Locator> }[]): RoundSurface[] => list
   .map((s) => ({ id: s.id, source: s.source, open: s.open, dialog: s.group === 'Dialogs', block: s.group === 'Block states', toolbar: TOOLBARS.has(s.id) }));
 
+const phoneSheet = (id: string, trigger: string, popover: string): RoundSurface => ({
+  id,
+  source: ['src/components/utils/popover/popover-mobile.ts'],
+  dialog: true,
+  open: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(async () => {
+      const win = window as unknown as { Blok: new (config: unknown) => { isReady: Promise<void> }; blokInstance?: { isReady: Promise<void> } };
+      const holder = document.createElement('div');
+
+      holder.id = 'blok';
+      document.body.appendChild(holder);
+      win.blokInstance = new win.Blok({ holder, data: { blocks: [{ type: 'paragraph', data: { text: 'A line' } }] } });
+      await win.blokInstance.isReady;
+    });
+    await page.locator('[contenteditable="true"]').first().click();
+    await page.getByTestId(trigger).click();
+    const card = page.getByTestId(popover).locator('[data-blok-popover-container]').first();
+
+    await card.waitFor();
+    await card.evaluate((node) => Promise.allSettled(node.getAnimations().map((animation) => animation.finished)));
+
+    return card;
+  },
+});
+
 export const ROUND_SURFACES: RoundSurface[] = [
   INLINE_TOOLBAR,
+  phoneSheet('phone-block-menu', 'settings-toggler', 'block-tunes-popover'),
+  phoneSheet('phone-insert-menu', 'plus-button', 'toolbox-popover'),
   ...MENU_SURFACES.map((s) => ({ id: s.id, source: s.source, open: s.open })),
   ...fromExtra(EDITOR),
   ...fromExtra(DATABASE_PANELS),

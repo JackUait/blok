@@ -387,14 +387,19 @@ internal sealed class CollabRoom : IDisposable
             return null;
           }
 
-          if (!await IsMemberAllowedLockedAsync(member, cancellationToken))
+          var access = await MemberAccessLockedAsync(member, cancellationToken);
+
+          if (access != MemberAccess.Allowed)
           {
             if (state == RoomState.New)
             {
               await CloseRoomLocked(null);
             }
 
-            return new CollabJoinResult(CollabJoinStatus.Forbidden, null, null);
+            return new CollabJoinResult(
+                access == MemberAccess.Unknown ? CollabJoinStatus.Unavailable : CollabJoinStatus.Forbidden,
+                null,
+                null);
           }
 
           if (PurgeRequested)
@@ -447,6 +452,12 @@ internal sealed class CollabRoom : IDisposable
               Send(membership, SyncWire.Encode(
                   new BlokLimitsFrame(options.AnnouncedMaxMessageBytes.Value)));
             }
+
+            // Only the lack of it: a client may write until it is told otherwise.
+            if (member.FollowsAccess && !member.CanWrite)
+            {
+              Send(membership, SyncWire.Encode(new AccessFrame(false)));
+            }
           }
 
           // The joiner's own first look at who else is verified — sent even
@@ -477,10 +488,25 @@ internal sealed class CollabRoom : IDisposable
 
           foreach (var membership in members.ToArray())
           {
-            if (!await IsMemberAllowedLockedAsync(membership.Member, cancellationToken))
+            var wrote = membership.Member.CanWrite;
+
+            var access = await MemberAccessLockedAsync(membership.Member, cancellationToken);
+
+            if (access != MemberAccess.Allowed)
             {
-              ExpelLocked(membership, CollabCloseReason.Forbidden);
+              ExpelLocked(
+                  membership,
+                  access == MemberAccess.Unknown ? CollabCloseReason.AccessUnknown : CollabCloseReason.Forbidden);
               expelled++;
+
+              continue;
+            }
+
+            var writes = membership.Member.CanWrite;
+
+            if (writes != wrote && membership.Member.FollowsAccess)
+            {
+              Send(membership, SyncWire.Encode(new AccessFrame(writes)));
             }
           }
 
@@ -489,13 +515,22 @@ internal sealed class CollabRoom : IDisposable
         cancellationToken);
   }
 
-  private async Task<bool> IsMemberAllowedLockedAsync(
+  private enum MemberAccess
+  {
+    Allowed,
+    Denied,
+
+    /// <summary>The check itself failed: nobody is let in, but it is no denial.</summary>
+    Unknown,
+  }
+
+  private async Task<MemberAccess> MemberAccessLockedAsync(
       ICollabMember member,
       CancellationToken cancellationToken)
   {
     try
     {
-      return await member.RecheckAccessAsync(cancellationToken);
+      return await member.RecheckAccessAsync(cancellationToken) ? MemberAccess.Allowed : MemberAccess.Denied;
     }
     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
     {
@@ -512,7 +547,7 @@ internal sealed class CollabRoom : IDisposable
         // A failed logger must not keep a revoked member active.
       }
 
-      return false;
+      return MemberAccess.Unknown;
     }
   }
 

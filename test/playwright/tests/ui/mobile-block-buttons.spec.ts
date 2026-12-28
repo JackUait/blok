@@ -47,3 +47,70 @@ for (const [where, side] of [['no margin', 16], ['a margin beside the text', 80]
     });
   }
 }
+
+test('the first quick click of a mouse on the arrow of a toggle opens it: the buttons that come do not lie over it', async ({ page }) => {
+  await openBlok(page, [
+    { id: 't0', type: 'toggle', data: { text: 'Fold' }, content: ['c0'] },
+    { id: 'c0', type: 'paragraph', parent: 't0', data: { text: 'Inside' } },
+  ], 16);
+  const arrow = page.locator('[data-blok-toggle-arrow]');
+  const was = await arrow.getAttribute('aria-expanded');
+
+  // The browser asks for the place of the press and of the release with no frame between them.
+  await arrow.click();
+  await expect(page.getByTestId('settings-toggler')).toBeVisible();
+  await expect(arrow).toHaveAttribute('aria-expanded', was === 'true' ? 'false' : 'true');
+});
+
+test.describe('a narrow window with a mouse', () => {
+  test.use({ hasTouch: false, isMobile: false });
+
+  /** Controls of a block that the block buttons lie on, at their middle. */
+  const blocked = (page: Page, id: string): Promise<string[]> => page.evaluate((block) => {
+    const controls = [...document.querySelectorAll<HTMLElement>(`[data-blok-id="${block}"] [data-blok-element-content] :is(a, button, input, textarea, select, [role="button"])`)];
+
+    return controls.filter((control) => {
+      const box = control.getBoundingClientRect();
+      const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+
+      return control.checkVisibility() && box.width > 0 && top?.closest('[data-blok-testid="toolbar"]') != null;
+    }).map((control) => control.getAttribute('data-role') ?? control.getAttribute('aria-label') ?? control.outerHTML.slice(0, 80));
+  }, id);
+
+  /** Holds the mouse down near the start of a block: the buttons come before the release. */
+  const pressStart = async (page: Page, id: string): Promise<void> => {
+    const block = page.locator(`[data-blok-id="${id}"] [data-blok-element-content]`);
+
+    await block.scrollIntoViewIfNeeded();
+    const box = await block.boundingBox();
+
+    await page.mouse.move((box?.x ?? 0) + 20, (box?.y ?? 0) + (box?.height ?? 0) / 2);
+    await page.mouse.down();
+    await expect(page.locator(`[data-blok-id="${id}"]`).getByTestId('settings-toggler')).toBeVisible();
+  };
+
+  for (const [name, type, data] of [
+    ['an empty embed', 'embed', {}],
+    ['an empty bookmark', 'bookmark', {}],
+    ['an empty file', 'file', {}],
+    ['an empty image', 'image', {}],
+    ['an empty video', 'video', {}],
+    ['an empty audio', 'audio', {}],
+    ['a code block', 'code', { code: 'const bread = 1' }],
+    ['a toggle', 'toggle', { text: 'Fold' }],
+    ['a loaded image', 'image', { url: 'http://localhost:4444/test/playwright/fixtures/image/shot.png', naturalWidth: 800, naturalHeight: 600 }],
+  ] as const) {
+    test(`the block buttons lie on no control of ${name}`, async ({ page }) => {
+      await openBlok(page, ['one', 'two'].map((id) => ({ id, type, data })));
+
+      await pressStart(page, 'two');
+      expect(await blocked(page, 'two')).toEqual([]);
+    });
+  }
+
+  test('the controls of the block above can be reached from an embed', async ({ page }) => {
+    await openBlok(page, ['one', 'two'].map((id) => ({ id, type: 'embed', data: {} })));
+    await pressStart(page, 'two');
+    expect(await blocked(page, 'one')).toEqual([]);
+  });
+});

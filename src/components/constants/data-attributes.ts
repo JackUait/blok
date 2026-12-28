@@ -287,6 +287,19 @@ export const DATA_ATTR = {
   scrolling: 'data-blok-scrolling',
   /** Popover overlay element */
   popoverOverlay: 'data-blok-popover-overlay',
+  /** A popover drawn as a sheet from the bottom of the window. `full`: over its whole height */
+  popoverSheet: 'data-blok-popover-sheet',
+  /** The handle and the header of a sheet */
+  popoverSheetHead: 'data-blok-popover-sheet-head',
+  /** A finger moves the sheet now */
+  popoverSheetPulled: 'data-blok-popover-sheet-pulled',
+  /** The bar at the top of a sheet */
+  popoverSheetHandle: 'data-blok-popover-sheet-handle',
+  /** The place of a row in its card on a sheet: first, middle, last or only */
+  popoverSheetRow: 'data-blok-popover-sheet-row',
+
+  /** Shows the rows of a sheet as tiles in two columns */
+  popoverSheetTiles: 'data-blok-popover-sheet-tiles',
   /** Popover custom content area */
   popoverCustomContent: 'data-blok-popover-custom-content',
   /** Popover custom class */
@@ -331,6 +344,8 @@ export const DATA_ATTR = {
   popoverHeaderText: 'data-blok-popover-header-text',
   /** Back button in nested popover */
   popoverHeaderBackButton: 'data-blok-popover-header-back-button',
+  /** Popover header close button */
+  popoverHeaderClose: 'data-blok-popover-header-close',
 
   // ============================================
   // Popover Items
@@ -387,6 +402,8 @@ export const DATA_ATTR = {
   popoverItemHtml: 'data-blok-popover-item-html',
   /** The shared color picker; the card that holds it grows to fit it */
   colorPicker: 'data-blok-color-picker',
+  /** The rows or tiles of one group of a color picker */
+  colorRows: 'data-blok-color-rows',
   /** Item has child menu */
   hasChildren: 'data-blok-has-children',
   /** Item name identifier */

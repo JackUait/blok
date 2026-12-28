@@ -857,7 +857,7 @@ internal sealed class RoomProvider
       }
       var beforeControl = phase == "awaiting-control";
 
-      if (beforeControl && frame is AcknowledgementFrame or RejectionFrame or IdentitiesFrame)
+      if (beforeControl && frame is AcknowledgementFrame or RejectionFrame or IdentitiesFrame or AccessFrame)
       {
         return;
       }

@@ -909,6 +909,7 @@ internal sealed class SyncApp : IAsyncDisposable
 
   /// <summary>Selected only when an ICollabOperationStore is registered too.</summary>
   internal const string ProtocolV2 = "blok-sync.v2";
+  internal const string AccessToken = "blok-sync.access";
 
   private readonly WebApplication app;
   private readonly string pattern;

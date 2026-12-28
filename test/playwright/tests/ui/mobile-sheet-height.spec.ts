@@ -23,8 +23,9 @@ test('the insert sheet stays in the visible space above the keyboard and scrolls
   });
 
   await expect(sheet).toBeVisible();
-  await expect.poll(async () => (await box()).top).toBeGreaterThanOrEqual(44);
-  expect((await box()).bottom).toBeLessThanOrEqual(844);
+  // It slides in from under the window.
+  await expect.poll(async () => (await box()).bottom).toBeLessThanOrEqual(844);
+  expect((await box()).top).toBeGreaterThanOrEqual(44);
 
   await showKeyboard(page, 336);
   await expect.poll(async () => (await box()).bottom).toBeLessThanOrEqual(844 - 336);
@@ -41,7 +42,7 @@ test('the insert sheet stays in the visible space above the keyboard and scrolls
   await expect(popover).not.toHaveAttribute('data-blok-popover-opened', 'true');
 });
 
-test('"Turn into" keeps the width of the block menu and leaves the strip above it', async ({ page }) => {
+test('"Turn into" keeps the width of the block menu and leaves a strip of the page above it', async ({ page }) => {
   await openBlok(page, [{ id: 'a', type: 'paragraph', data: { text: 'A line' } }]);
   await page.locator('[contenteditable="true"]').first().tap();
   await page.getByTestId('settings-toggler').tap();
@@ -57,5 +58,5 @@ test('"Turn into" keeps the width of the block menu and leaves the strip above i
   const list = await sheet.boundingBox();
 
   expect(list?.width).toBeCloseTo(menu?.width ?? 0, 0);
-  expect(list?.y ?? 0).toBeGreaterThanOrEqual(44);
+  expect(list?.y ?? 0).toBeGreaterThanOrEqual(10);
 });

@@ -1,6 +1,7 @@
 import { DATA_ATTR } from '../../constants';
 import type { Block } from '../../block';
 import { getElementDirection } from '../../utils/direction';
+import { findAllOwn } from '../../utils/own-element';
 import { findScrollableAncestor } from '../drag/utils/findScrollableAncestor';
 
 import { POSITION_TOLERANCE } from './constants';
@@ -43,6 +44,24 @@ const textLines = (element: Element): DOMRect[] => {
     return [...lines.slice(0, -1), new DOMRect(left, top, Math.max(line.right, rect.right) - left, Math.max(line.bottom, rect.bottom) - top)];
   }, []);
 };
+
+const CONTROLS = 'a, button, input, textarea, select, [role="button"]';
+
+/**
+ * Whether the phone buttons at the end of a line would take the press of one of the block's own controls.
+ * Its middle decides: a row that is one wide link is still easy to press beside them.
+ */
+const coversControl = (root: Element, bar: DOMRect): boolean => findAllOwn(root, CONTROLS).some((control) => {
+  // A link in text that can be edited is text.
+  if (control.closest('[contenteditable="true"]') !== null) {
+    return false;
+  }
+  const rect = control.getBoundingClientRect();
+  const x = rect.left + rect.width / 2;
+  const y = rect.top + rect.height / 2;
+
+  return rect.width > 0 && x > bar.left && x < bar.right && y > bar.top && y < bar.bottom;
+});
 
 /** The page above an element, up to where its scroller starts: nothing can be reached past that. */
 const roomAbove = (element: HTMLElement, rect: DOMRect): number => {
@@ -187,32 +206,39 @@ export class ToolbarPositioner {
     const lineHeight = parseFloat(contentStyle.lineHeight) || 24;
     const toolbarHeight = parseInt(window.getComputedStyle(plusButton).height, 10);
 
+    // Hidden buttons have no box yet. Read as 0 wide they would seem to fit any margin, and open over a toggle's arrow.
+    const buttonWidth = plusButton.offsetWidth || parseInt(window.getComputedStyle(plusButton).width, 10) || 0;
+    const barWidth = buttonWidth * 2;
     const lines = isMobile ? textLines(contentElement) : [];
+    const rtl = isMobile && getElementDirection(targetBlockHolder.parentElement) === 'rtl';
+    const column = (targetBlockHolder.querySelector(`[${DATA_ATTR.elementContent}]`) ?? targetBlockHolder).getBoundingClientRect();
     const { dock, line } = isMobile
       ? this.dockOnPhone({
-        content: (targetBlockHolder.querySelector(`[${DATA_ATTR.elementContent}]`) ?? targetBlockHolder).getBoundingClientRect(),
+        content: column,
         lines,
-        barWidth: plusButton.offsetWidth * 2,
+        barWidth,
         windowWidth: window.innerWidth,
-        rtl: getElementDirection(targetBlockHolder.parentElement) === 'rtl',
+        rtl,
         dockedToEnd: options.dockedToEnd,
       })
       : { dock: null, line: 0 };
 
     this.phoneDock = dock;
 
-    // A table has its own buttons at its end and text in every cell, so there is no free spot inside it.
-    if (dock === 'line-end' && targetBlock.name === 'table') {
-      const tableRect = pluginsContent.getBoundingClientRect();
-
-      return tableRect.top - holderRect.top - Math.min(toolbarHeight, roomAbove(targetBlockHolder, tableRect));
-    }
-
     const lineShift = line === 0 ? 0 : lines[line].top - lines[0].top;
     const firstLineTop = contentOffset + contentPaddingTop + lineShift;
     const firstLineCenterY = firstLineTop + (lineHeight / 2);
+    const onLine = firstLineCenterY - (toolbarHeight / 2);
+    const bar = new DOMRect(rtl ? column.left : column.right - barWidth, holderRect.top + onLine, barWidth, toolbarHeight);
 
-    return firstLineCenterY - (toolbarHeight / 2);
+    // A table has its own buttons at its end and text in every cell, so there is no free spot inside it.
+    if (dock === 'line-end' && (targetBlock.name === 'table' || coversControl(pluginsContent, bar))) {
+      const blockRect = pluginsContent.getBoundingClientRect();
+
+      return blockRect.top - holderRect.top - Math.min(toolbarHeight, roomAbove(targetBlockHolder, blockRect));
+    }
+
+    return onLine;
   }
 
   /**

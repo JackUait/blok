@@ -14,6 +14,7 @@ import { css } from './popover.const';
 import { PopoverStatesHistory } from './utils/popover-states-history';
 
 import type { PopoverMobileNodes, PopoverParams } from '@/types/utils/popover/popover';
+import { SheetDrag } from '../sheet-drag';
 import { visibleArea, watchVisibleArea } from '../visible-area';
 
 
@@ -49,6 +50,11 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
    */
   private flipper: Flipper;
 
+  /** The handle and the header: the grip of the sheet. */
+  private readonly head: HTMLElement;
+
+  private readonly drag: SheetDrag;
+
   /**
    * Element that had DOM focus before the sheet opened (usually the
    * contenteditable block holding the caret). Focus is returned to it when
@@ -61,7 +67,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
    * @param params - popover params
    */
   constructor(params: PopoverParams) {
-    super(params, {
+    super({ ...params, animateClose: true }, {
       [PopoverItemType.Default]: {
         hint: {
           enabled: false,
@@ -88,8 +94,15 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
     /* Save state to history for proper navigation between nested and parent popovers */
     this.history.push({ items: params.items });
 
-    // Set mobile offset CSS variable (moved from popover.css @screen mobile rule)
-    this.nodes.popoverContainer.style.setProperty('--offset', '5px');
+    this.nodes.popover.setAttribute(DATA_ATTR.popoverSheet, '');
+    this.head = Dom.make('div', [], { [DATA_ATTR.popoverSheetHead]: '' });
+    this.head.append(Dom.make('div', [], {
+      'aria-hidden': 'true',
+      'data-blok-testid': 'popover-sheet-handle',
+      [DATA_ATTR.popoverSheetHandle]: '',
+    }));
+    this.nodes.popoverContainer.prepend(this.head);
+    this.drawHeader();
 
     // Apply mobile-specific classes to container
     this.nodes.popoverContainer.className = twMerge(
@@ -122,11 +135,27 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
       // the header back button: step out of a nested page.
       onArrowLeft: () => this.navigateBack(),
     });
+    this.drag = new SheetDrag({
+      sheet: this.nodes.popoverContainer,
+      head: this.head,
+      onGrab: () => this.endSettling?.(),
+      isFull: () => this.nodes.popover.getAttribute(DATA_ATTR.popoverSheet) === 'full',
+      canGrow: () => this.nodes.items.scrollHeight > this.nodes.items.clientHeight,
+      setFull: (full) => this.setFull(full),
+      onMove: this.follow,
+      onClose: () => {
+        // Without the mark the sheet slides on from the finger.
+        this.nodes.popover.removeAttribute(DATA_ATTR.popoverSheetPulled);
+        this.hide();
+      },
+      onSettle: this.settle,
+    });
     this.flipper.onFlip(() => this.nodes.popover.setAttribute(DATA_ATTR.keyboardNavigated, ''));
   }
 
   protected override onTabsChange(): void {
     super.onTabsChange();
+    this.markCards();
 
     if (this.flipper.isActivated) {
       this.flipper.deactivate();
@@ -179,7 +208,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
    * button). No-op at the root level, where there is nothing to go back to.
    */
   private navigateBack(): void {
-    if (this.header === null || this.header === undefined) {
+    if (this.history.currentTitle === undefined) {
       return;
     }
 
@@ -196,7 +225,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
       : null;
 
     this.nodes.overlay.removeAttribute(DATA_ATTR.overlayHidden);
-    this.nodes.overlay.className = twMerge(css.popoverOverlay, 'fixed inset-0 block visible z-3 opacity-50');
+    this.nodes.overlay.className = twMerge(css.popoverOverlay, 'fixed inset-0 block visible z-3');
 
     super.show();
 
@@ -205,14 +234,11 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
     this.stopFittingVisibleSpace = watchVisibleArea(this.fitVisibleSpace);
 
     // Apply mobile opened state classes AFTER super.show() to override base class styles
-    // The sheet fits its content up to the visible space, less a strip of the
-    // page above it, where a tap closes the sheet. Then its items scroll.
     // Use z-4 to ensure container is above the overlay (z-[3])
     this.nodes.popoverContainer.className = twMerge(
       css.popoverContainer,
       css.popoverContainerMobile,
       css.popoverContainerOpened,
-      css.popoverContainerMobileFit,
       'z-4'
     );
 
@@ -290,24 +316,89 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
 
     this.restorePreviousFocus();
 
+    this.history.reset();
+
+    this.isHidden = true;
+  }
+
+  protected override get exitTimeout(): number {
+    return 700;
+  }
+
+  /** The sheet has left the window: it is a closed card again. */
+  protected override onCloseSettled(): void {
+    super.onCloseSettled();
     this.nodes.overlay.setAttribute(DATA_ATTR.overlayHidden, '');
     this.nodes.overlay.className = css.popoverOverlay;
-
-    // Reset to mobile base closed state
     this.nodes.popoverContainer.className = twMerge(
       css.popoverContainer,
       css.popoverContainerMobile
     );
+    this.setFull(false);
+    this.letGo();
+  }
 
-    this.history.reset();
+  private setFull(full: boolean): void {
+    this.nodes.popover.setAttribute(DATA_ATTR.popoverSheet, full ? 'full' : '');
+  }
 
-    this.isHidden = true;
+  /** Puts the sheet under the finger. */
+  private readonly follow = (offset: number): void => {
+    this.stopSettling?.();
+    this.nodes.popover.setAttribute(DATA_ATTR.popoverSheetPulled, '');
+    this.nodes.popoverContainer.style.setProperty('--_blok-sheet-pull', `translateY(${offset}px)`);
+  };
+
+  private readonly settle = (offset: number, full: boolean): void => {
+    const { popover, popoverContainer } = this.nodes;
+    const done = (event?: TransitionEvent): void => {
+      if (event !== undefined && event.target !== popoverContainer) {
+        return;
+      }
+      this.stopSettling?.();
+      // The height and the transform go together: the sheet stays where it is, so nothing may slide.
+      popover.setAttribute(DATA_ATTR.popoverSheetPulled, '');
+      this.setFull(full);
+      popoverContainer.style.removeProperty('--_blok-sheet-pull');
+      // The browser must see the new place before the mark goes, or it slides there.
+      popoverContainer.getBoundingClientRect();
+      popover.removeAttribute(DATA_ATTR.popoverSheetPulled);
+    };
+
+    popover.removeAttribute(DATA_ATTR.popoverSheetPulled);
+    popoverContainer.style.setProperty('--_blok-sheet-pull', `translateY(${offset}px)`);
+
+    if ((popoverContainer.getAnimations?.() ?? []).length === 0) {
+      done();
+
+      return;
+    }
+    popoverContainer.addEventListener('transitionend', done);
+    this.endSettling = done;
+    this.stopSettling = (): void => {
+      this.endSettling = null;
+      this.stopSettling = null;
+      popoverContainer.removeEventListener('transitionend', done);
+    };
+  };
+
+  private stopSettling: (() => void) | null = null;
+
+  /** Puts a sheet that still moves back at the end of its way. */
+  private endSettling: (() => void) | null = null;
+
+  /** Back to the place the stylesheet gives. */
+  private letGo(): void {
+    this.nodes.popover.removeAttribute(DATA_ATTR.popoverSheetPulled);
+    this.nodes.popoverContainer.style.removeProperty('--_blok-sheet-pull');
   }
 
   /**
    * Clears memory
    */
   public destroy(): void {
+    this.stopSettling?.();
+    this.drag.destroy();
     this.stopFittingVisibleSpace?.();
     this.flipper.deactivate();
 
@@ -347,40 +438,70 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
   }
 
   /**
+   * Draws the header of the current page.
+   * @param title - name of a nested page. The first page takes the menu's own name and has no way back
+   */
+  private drawHeader(title?: string): void {
+    this.header?.destroy();
+    this.header = new PopoverHeader({
+      text: title ?? this.params.messages?.actions ?? '',
+      ...(title === undefined ? {} : { backButtonLabel: this.messages.back, onBackButtonClick: () => this.navigateBack() }),
+      close: { label: this.messages.close ?? '', onClick: () => this.hide() },
+    });
+    const element = this.header.getElement();
+
+    if (element !== null) {
+      this.head.append(element);
+    }
+  }
+
+  protected override appendItemElements(): void {
+    super.appendItemElements();
+    this.markCards();
+  }
+
+  public override toggleItemHiddenByName(name: string, isHidden: boolean): void {
+    super.toggleItemHiddenByName(name, isHidden);
+    this.markCards();
+  }
+
+  /** Marks where each run of rows starts and ends: a run is one card. A `+` rule restyles the whole list on each insert. */
+  private markCards(): void {
+    const runs: Element[][] = [ [] ];
+
+    for (const child of this.nodes.items.children) {
+      if (child.hasAttribute(DATA_ATTR.hidden)) {
+        child.removeAttribute(DATA_ATTR.popoverSheetRow);
+      } else if (child.hasAttribute(DATA_ATTR.popoverItem) && !child.hasAttribute(DATA_ATTR.popoverItemHtml)) {
+        runs[runs.length - 1].push(child);
+      } else {
+        runs.push([]);
+      }
+    }
+    for (const run of runs) {
+      run.forEach((row, index) => {
+        const end = index === run.length - 1 ? 'last' : 'middle';
+        const start = run.length === 1 ? 'only' : 'first';
+
+        row.setAttribute(DATA_ATTR.popoverSheetRow, index === 0 ? start : end);
+      });
+    }
+  }
+
+  /**
    * Removes rendered popover items and header and displays new ones
    * @param items - new popover items
    * @param title - new popover header text
    * @param flippable - whether the page uses menu keyboard navigation
    */
   private updateItemsAndHeader(items: PopoverItemParams[], title?: string, flippable = true): void {
-    /** Re-render header */
-    if (this.header !== null && this.header !== undefined) {
-      this.header.destroy();
-      this.header = null;
-    }
-    const shouldRenderHeader = title !== undefined;
+    this.setFull(title !== undefined);
 
-    if (shouldRenderHeader) {
-      this.header = new PopoverHeader({
-        text: title,
-        backButtonLabel: this.messages.back,
-        onBackButtonClick: () => {
-          this.history.pop();
-
-          this.updateItemsAndHeader(this.history.currentItems, this.history.currentTitle);
-        },
-      });
-    }
-
-    const headerElement = this.header?.getElement() ?? null;
-
-    if (shouldRenderHeader && headerElement !== null) {
-      this.nodes.popoverContainer.insertBefore(headerElement, this.nodes.popoverContainer.firstChild);
-    }
+    this.drawHeader(title);
 
     // Name the sheet's menu by its header title (aria-labelledby), and drop the
     // association when returning to the header-less root page.
-    if (this.header !== null && this.header !== undefined) {
+    if (title !== undefined && this.header !== null && this.header !== undefined) {
       this.nodes.items.setAttribute('aria-labelledby', this.header.getTitleId());
     } else {
       this.nodes.items.removeAttribute('aria-labelledby');

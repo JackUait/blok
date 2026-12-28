@@ -126,6 +126,10 @@ pub fn encode(message: &Message) -> Result<Vec<u8>, NotEncodable> {
             append_var_uint(&mut b, MESSAGE_IDENTITIES);
             append_var_bytes(&mut b, &json);
         }
+        Message::Access { write } => {
+            append_var_uint(&mut b, MESSAGE_ACCESS);
+            append_var_uint(&mut b, u64::from(*write));
+        }
         Message::Unknown { .. } => {
             return Err(NotEncodable(
                 "collab: this message cannot be put on the wire.",

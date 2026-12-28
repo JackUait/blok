@@ -93,6 +93,9 @@ pub(crate) struct FakeMember {
     pub frames: Mutex<Vec<Vec<u8>>>,
     pub closes: Mutex<Vec<CloseReason>>,
     pub revoked: AtomicBool,
+    /// What the next recheck finds, and what the last one found.
+    pub next_write: Mutex<Option<bool>>,
+    pub found_write: Mutex<Option<bool>>,
     pub failure: Mutex<Option<String>>,
 }
 
@@ -135,7 +138,7 @@ impl FakeMember {
 
 impl Member for FakeMember {
     fn can_write(&self) -> bool {
-        self.write
+        lock(&self.found_write).unwrap_or(self.write)
     }
     fn accepts_control_frames(&self) -> bool {
         true
@@ -146,8 +149,14 @@ impl Member for FakeMember {
     fn protocol_source(&self) -> OperationSource {
         self.source.unwrap_or(OperationSource::ClientV2)
     }
+    fn follows_access(&self) -> bool {
+        self.protocol_source() == OperationSource::ClientV2
+    }
     fn recheck_access(&self) -> BoxFuture<'_, Result<bool, blok_collab::Error>> {
         let revoked = self.revoked.load(Ordering::SeqCst);
+        if let Some(write) = lock(&self.next_write).take() {
+            *lock(&self.found_write) = Some(write);
+        }
         let failure = lock(&self.failure).clone();
         Box::pin(async move {
             match failure {

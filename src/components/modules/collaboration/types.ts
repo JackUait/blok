@@ -39,6 +39,8 @@ export type SessionProtocol = 'v1' | 'v2';
  *   section 6: the six named codes are stable, but any string matching
  *   `^[a-z][a-z0-9-]{0,63}$` decodes successfully, and a receiver MUST treat
  *   an unrecognised one as a final rejection rather than refusing the frame.
+ * - `access` (message type 108, v2, server→client) says whether this connection
+ *   may write from now on. A connection that never got one may write.
  */
 export type SyncWireFrame =
   | { type: 'syncStep1'; stateVector: Uint8Array }
@@ -53,7 +55,8 @@ export type SyncWireFrame =
   | { type: 'acknowledgement'; lineage: string; operationId: string; serverSequence: string }
   | { type: 'rejection'; lineage: string; operationId: string; code: string }
   | { type: 'activity' }
-  | { type: 'identities'; identities: Array<{ clientId: number; actorId: string }> };
+  | { type: 'identities'; identities: Array<{ clientId: number; actorId: string }> }
+  | { type: 'access'; write: boolean };
 
 /**
  * What {@link decode} returns. Either a frame this codec understands, an
@@ -230,6 +233,12 @@ export interface CollabDocSeam {
    * lineage reset it performs is synchronous and journals nothing.
    */
   flushPendingWrites?(): void;
+
+  /**
+   * Resolves when every block save that runs now has reached the write buffer.
+   * A save is asynchronous, and the flush above cannot see it before.
+   */
+  savesSettled?(): Promise<void>;
 }
 
 /**
@@ -397,6 +406,13 @@ export interface CollabProviderOptions {
    * `Collaboration`'s `onVerifiedIdentities` for why that means REPLACE.
    */
   onVerifiedIdentities?: (identities: ReadonlyArray<{ clientId: number; actorId: string }>) => void;
+
+  /**
+   * The server changed whether this connection may write. Called with `false`
+   * only after the write buffer was flushed, and with `true` only on a synced
+   * connection whose document holds nothing the server refused.
+   */
+  onWriteAccess?: (allowed: boolean) => void;
 }
 
 /** What {@link createCollabProvider} hands back. */

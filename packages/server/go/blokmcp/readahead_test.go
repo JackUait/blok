@@ -2,11 +2,18 @@ package blokmcp
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/JackUait/blok/packages/server/go/v3/blokserver"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/jsruntime"
 )
 
@@ -150,4 +157,138 @@ func TestARoomThatEndsNeedsNoReadAhead(t *testing.T) {
 		end()
 		runtime.settles(t, asked+1, 0)
 	}
+}
+
+// writeRight is a host's right to write, which can change at any time.
+type writeRight struct{ held atomic.Bool }
+
+func (*writeRight) CanReadDocument(context.Context, blokserver.User, string) (bool, error) {
+	return true, nil
+}
+
+func (w *writeRight) CanWriteDocument(context.Context, blokserver.User, string) (bool, error) {
+	return w.held.Load(), nil
+}
+
+// rightFixture is a server on a sync host. right changes the right to write
+// and tells the host, which ends want connections.
+func rightFixture(t *testing.T) (server *Server, right func(held bool, want int)) {
+	t.Helper()
+	docs := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.Method == http.MethodGet {
+			_, _ = io.WriteString(w, `{"blocks":[]}`)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(docs.Close)
+	hook := &writeRight{}
+	hook.held.Store(true)
+	options := blokserver.DefaultOptions()
+	options.CollabEnabled, options.CollabJournal, options.CollabDirectory = true, true, t.TempDir()
+	options.Auth, options.Secret = new("ticket"), rejectionSecret
+	options.AllowedOrigins = []string{rejectionOrigin}
+	options.DocEndpoint = docs.URL + "/docs"
+	options.Authorization = hook
+	host, err := blokserver.New(options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	served := httptest.NewServer(host.Handler(""))
+	t.Cleanup(func() {
+		served.CloseClientConnections()
+		served.Close()
+		_ = host.Drain(context.Background())
+	})
+	server, err = New(Options{Transport: Transport{Kind: "stdio"}, Auth: Auth{Kind: "none"},
+		Sync:    &Sync{URL: "ws" + strings.TrimPrefix(served.URL, "http") + "/sync", Origin: new(rejectionOrigin)},
+		Tickets: &Tickets{Kind: "secret", Secret: rejectionSecret}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(server.Close)
+	return server, func(held bool, want int) {
+		t.Helper()
+		hook.held.Store(held)
+		if ended, err := host.RecheckAccess(context.Background(), "doc"); err != nil || ended != want {
+			t.Fatalf("the host ended %d connections, %v; want %d", ended, err, want)
+		}
+	}
+}
+
+func TestTheRightToWriteChangesDuringAReadAheadAndOnAWarmEngine(t *testing.T) {
+	server, right := rightFixture(t)
+	runtime := &busyRuntime{inner: server.bundle.runtime, free: make(chan struct{})}
+	server.bundle.runtime = runtime
+	ctx, stop := context.WithTimeout(context.Background(), 30*time.Second)
+	defer stop()
+	who, err := server.actorFor(ctx, "alice", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	call := func(name string, arguments map[string]any) map[string]any {
+		t.Helper()
+		raw, _ := json.Marshal(arguments)
+		ran, err := server.dispatch(ctx, &toolCall{name: name, arguments: raw, caller: who})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return structured(t, ran.answer)
+	}
+	open := func() string {
+		t.Helper()
+		handle, _ := call("blok_open", map[string]any{"documentId": "doc", "write": true})["handle"].(string)
+		return handle
+	}
+	// The error code of a write, or "" when it is saved.
+	write := func(handle, id string) string {
+		t.Helper()
+		answer := call("blok_execute", map[string]any{"handle": handle, "commands": []any{map[string]any{"name": "block.insert",
+			"args": map[string]any{"type": "paragraph", "id": id, "data": map[string]any{"text": id}}}}})
+		failure, _ := answer["error"].(map[string]any)
+		code, _ := failure["code"].(string)
+		if (code == "") != (answer["ok"] == true) {
+			t.Fatalf("the write answered %v", answer)
+		}
+		return code
+	}
+	expect := func(what, got, want string) {
+		t.Helper()
+		if got != want {
+			t.Fatalf("%s answered %q, not %q", what, got, want)
+		}
+	}
+	ids := func(handle string) string {
+		t.Helper()
+		blocks, _ := call("blok_read", map[string]any{"handle": handle})["blocks"].([]any)
+		var found []string
+		for _, block := range blocks {
+			id, _ := block.(map[string]any)["id"].(string)
+			found = append(found, id)
+		}
+		return strings.Join(found, " ")
+	}
+
+	early := open()
+	runtime.settles(t, 1, 1)
+	right(false, 1)
+	runtime.settles(t, 1, 0)
+	expect("a write after the right was taken", write(early, "lost"), "FORBIDDEN")
+	close(runtime.free)
+
+	right(true, 0)
+	warm := open()
+	expect("a write after the right came back", write(warm, "first"), "")
+	expect("the read", ids(warm), "first")
+
+	right(false, 1)
+	expect("a write on a warm engine", write(warm, "lost"), "FORBIDDEN")
+	reader := open()
+	expect("a write without the right", write(reader, "lost"), "READ_ONLY")
+
+	right(true, 0)
+	again := open()
+	expect("a write after the right came back", write(again, "second"), "")
+	expect("the read", ids(again), "first second")
 }

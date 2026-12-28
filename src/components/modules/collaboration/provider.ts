@@ -116,6 +116,9 @@ const EMPTY_STATE_VECTOR = new Uint8Array([0]);
 /** Rejection codes that are not final. `not-synced` is the only one. */
 const TRANSIENT_REJECTION_CODE = 'not-synced';
 
+/** The refusal that is about the person, not about the edit (protocol section 6). */
+const READ_ONLY_CODE = 'read-only';
+
 /** The rejection that says our history belongs to a lineage the server dropped. */
 const LINEAGE_MISMATCH_CODE = 'lineage-mismatch';
 
@@ -336,6 +339,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
   const handshakeTimeoutMs = options.handshakeTimeoutMs ?? DEFAULT_HANDSHAKE_TIMEOUT_MS;
   const awarenessThrottleMs = options.awarenessThrottleMs ?? DEFAULT_AWARENESS_THROTTLE_MS;
   const random = options.random ?? ((): number => Math.random());
+  const rejoins = options.rejoinAfterRefusal === true;
 
   const state: ProviderState = {
     generation: 0,
@@ -1247,6 +1251,23 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     );
   };
 
+  const tellWriteAccess = (allowed: boolean): void => {
+    if (state.toldMayWrite === allowed) {
+      return;
+    }
+    state.toldMayWrite = allowed;
+    options.onWriteAccess?.(allowed);
+  };
+
+  /** Refused words are in the document: replaces it with the room's own over a new connection. */
+  const takeRoomAgain = (): void => {
+    // Not synced: the connection dropped, and its reconnect takes the room, or the session ended.
+    if (state.synced && state.mayWrite) {
+      teardownGeneration(true);
+      cycle.open();
+    }
+  };
+
   /**
    * Waits for the saves that still run: their rows build on the refused one,
    * and after the quarantine the store has no lineage to stamp them with.
@@ -1266,11 +1287,14 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
 
     state.settingAside = null;
 
-    // The big edit went with the tail but is still in the document, and the store takes no
-    // edit before the next connection. So the page stays held until it has the room's document.
-    if (moved && state.oversizedIn !== null && state.synced) {
-      teardownGeneration(true);
-      scheduleReconnect(undefined, `${docId} set aside refused edits, one of them over the server's limit`);
+    // The big edit went with the tail. A writer's page stays held until it has the room's document.
+    if (moved && !state.mayWrite) {
+      releaseOversized();
+    }
+
+    // Rows that stayed would be refused again on every new connection.
+    if (moved && rejoins) {
+      takeRoomAgain();
     }
 
     if (state.redrainRequested) {
@@ -1323,16 +1347,19 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     // the rejected one, so sending them alone would apply a dependent edit the
     // server has no base for.
     state.rebuild = true;
-    // One pass takes every row, so a second refusal needs no second one.
-    state.settingAside ??= setAside(lineage, frame.code);
-  };
 
-  const tellWriteAccess = (allowed: boolean): void => {
-    if (state.toldMayWrite === allowed) {
+    if (!rejoins) {
+      state.settingAside = setAside(lineage, frame.code);
+
       return;
     }
-    state.toldMayWrite = allowed;
-    options.onWriteAccess?.(allowed);
+    // A reader stays on this connection; the next one asks for the right again.
+    state.mayWrite = state.mayWrite && frame.code !== READ_ONLY_CODE;
+    // The last typed words go aside with the refused ones. After that the store takes no edit before the next connection.
+    yjs.flushPendingWrites?.();
+    tellWriteAccess(false);
+    // One pass takes every row, so a second refusal needs no second one.
+    state.settingAside ??= setAside(lineage, frame.code);
   };
 
   /** Lets the host write again, once the document is the room's own. */
@@ -1358,18 +1385,16 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     // can be sent: take the room again first.
     if (state.rebuild && state.synced) {
       const { generation, settingAside } = state;
-      const takeRoomAgain = (): void => {
-        // Not synced: the connection dropped, and its reconnect takes the room, or the session ended.
-        if (!isStale(generation) && state.synced && state.mayWrite) {
-          teardownGeneration(true);
-          cycle.open();
-        }
-      };
 
       if (settingAside === null) {
         takeRoomAgain();
-      } else {
-        void settingAside.then(takeRoomAgain);
+      } else if (!rejoins) {
+        // Otherwise `setAside` does it once the refused rows are out.
+        void settingAside.then(() => {
+          if (!isStale(generation)) {
+            takeRoomAgain();
+          }
+        });
       }
 
       return;
@@ -1936,7 +1961,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     }
 
     // Words typed on the new connection would be moved out with the refused ones.
-    if (state.settingAside !== null) {
+    if (rejoins && state.settingAside !== null) {
       void state.settingAside.then(() => {
         if (state.phase === 'offline' && state.reconnectTimer === null) {
           openGeneration();

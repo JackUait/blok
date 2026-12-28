@@ -268,6 +268,37 @@ test.describe('Before the editing code is in', () => {
         await room.close();
       }
     });
+
+    ['invalid-update', 'read-only'].forEach((code) => {
+      test(`and refuses the early letter for good (${code})`, async ({ page }) => {
+        const room = await openSyncRoom();
+
+        try {
+          const release = await typeEarly(page, room);
+
+          await mayWrite(page, room, false);
+          await mayWrite(page, room, true);
+          room.refuseNext(code);
+          release();
+          await editingStarted(page);
+          await expect.poll(room.refusalWaits).toBe(false);
+          if (code === 'read-only') {
+            await mayWrite(page, room, false);
+            await mayWrite(page, room, true);
+          }
+          // The page takes the room's text again and opens: the refused letter does not come back.
+          const line = page.locator('[data-blok-tool="paragraph"][contenteditable="true"]');
+
+          await expect(line).toHaveText(['Beta']);
+          await line.click();
+          await page.keyboard.press('End');
+          await page.keyboard.press('z');
+          await expectText(page, room, 'Betaz');
+        } finally {
+          await room.close();
+        }
+      });
+    });
   });
 
   [undefined, false].forEach((loader) => {

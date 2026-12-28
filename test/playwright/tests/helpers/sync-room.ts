@@ -22,6 +22,10 @@ export interface SyncRoom {
   allow: (maxMessageBytes: number) => void;
   /** Tells everybody in the room whether they may write from now on. */
   mayWrite: (write: boolean) => void;
+  /** Refuses the next operation for good, with this protocol code. */
+  refuseNext: (code: string) => void;
+  /** Whether a refusal still waits for its operation. */
+  refusalWaits: () => boolean;
   /** Cuts every connection, as a restarted server does. */
   drop: () => void;
   close: () => Promise<void>;
@@ -42,6 +46,7 @@ export const openSyncRoom = async (options: { present?: string; maxMessageBytes?
   const hold: { from: string | null; on: boolean } = { from: null,
     on: false };
   const joined = { count: 0 };
+  const refusal: { code: string | null } = { code: null };
   const limit: { bytes: number | undefined } = { bytes: options.maxMessageBytes };
 
   awareness.setLocalState(options.present === undefined ? null : { user: { name: options.present } });
@@ -90,6 +95,16 @@ export const openSyncRoom = async (options: { present?: string; maxMessageBytes?
   };
 
   const commit = (socket: ServerSocket, frame: Extract<SyncWireFrame, { type: 'operation' }>): void => {
+    if (refusal.code !== null) {
+      socket.send(encode({ type: 'rejection',
+        lineage: LINEAGE,
+        operationId: frame.operationId,
+        code: refusal.code }));
+      refusal.code = null;
+
+      return;
+    }
+
     const known = committed.get(frame.operationId);
     const serverSequence = known ?? String(committed.size + 1);
 
@@ -187,6 +202,10 @@ export const openSyncRoom = async (options: { present?: string; maxMessageBytes?
       broadcast({ type: 'access',
         write });
     },
+    refuseNext: (code) => {
+      refusal.code = code;
+    },
+    refusalWaits: () => refusal.code !== null,
     drop: () => {
       server.clients.forEach((client) => client.terminate());
     },

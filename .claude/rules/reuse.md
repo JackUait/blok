@@ -61,6 +61,7 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | Clean the blocks of a whole page | one `createTextCleaner()` passed to every `sanitizeBlocks` call: it merges the rules of a field once |
 | Code the editor, the servers and MCP all need | `src/shared` |
 | Write an attribute or a style only when it changes | `src/components/utils/write-if-changed.ts` |
+| Read layout and then write, for each of many elements | `readThenWrite` in `src/components/utils/read-then-write.ts`; the rule is in `speed.md` |
 | Run once for many calls in one task | `src/components/utils/once-per-task.ts` |
 | `closest()` for the many elements of one batch | `src/components/utils/closest-once.ts` |
 | Move blocks to a parent, one or many | `BlockManager.moveTo`, `moveAllTo`; `moveAllChecker` in `api/block-placement.ts` says whether they may go there |

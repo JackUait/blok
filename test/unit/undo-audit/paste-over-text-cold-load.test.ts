@@ -993,7 +993,7 @@ describe('a table pasted into cells with text around it', () => {
     const texts = textsOf(b).filter(text => text !== undefined);
 
     expect(texts.slice(0, 2)).toEqual(['A', 'B']);
-    expect(String(texts[2])).toMatch(/^See .*data-blok-page-id/);
+    expect(texts[2]).toMatch(/^See .*data-blok-page-id/);
     expect(texts.at(-1)).toBe('lastx line');
 
     b.editor.history.undo();

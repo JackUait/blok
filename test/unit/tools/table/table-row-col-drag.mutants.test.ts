@@ -637,7 +637,7 @@ describe('TableRowColDrag mutation coverage', () => {
       const clones = Array.from(card.children).filter((child): child is HTMLElement => child instanceof HTMLElement);
 
       expect(card.style.display).toBe('flex');
-      expect(card.style.height).toBe('60px');
+      expect(clones.map(clone => clone.style.height)).toEqual(['60px', '60px', '60px']);
       expect(clones.map(clone => clone.textContent)).toEqual(['r1c0', 'r1c1', 'r1c2']);
       expect(clones.map(clone => clone.style.width)).toEqual(['100px', '150px', '200px']);
       expect(clones.map(clone => clone.style.flexShrink)).toEqual(['0', '0', '0']);
@@ -702,14 +702,14 @@ describe('TableRowColDrag mutation coverage', () => {
       const ghost = getGhost();
 
       // Grab offset inside row 1 is 30px, so the ghost trails the pointer by 30.
-      expect(ghost.style.left).toBe('200px');
-      expect(ghost.style.top).toBe('175px');
+      expect(ghost.style.left).toBe('199px');
+      expect(ghost.style.top).toBe('174px');
 
       // Sideways pointer travel must not move a row ghost.
       move(400, 235);
 
-      expect(ghost.style.left).toBe('200px');
-      expect(ghost.style.top).toBe('205px');
+      expect(ghost.style.left).toBe('199px');
+      expect(ghost.style.top).toBe('204px');
     });
 
     it('anchors a column ghost to the column it was lifted from and follows the pointer sideways', () => {
@@ -722,14 +722,14 @@ describe('TableRowColDrag mutation coverage', () => {
       const ghost = getGhost();
 
       // Grab offset inside column 1 is 50px, so the ghost trails the pointer by 50.
-      expect(ghost.style.top).toBe('100px');
-      expect(ghost.style.left).toBe('400px');
+      expect(ghost.style.top).toBe('99px');
+      expect(ghost.style.left).toBe('399px');
 
       // Downward pointer travel must not move a column ghost.
       move(500, 250);
 
-      expect(ghost.style.top).toBe('100px');
-      expect(ghost.style.left).toBe('450px');
+      expect(ghost.style.top).toBe('99px');
+      expect(ghost.style.left).toBe('449px');
     });
   });
 

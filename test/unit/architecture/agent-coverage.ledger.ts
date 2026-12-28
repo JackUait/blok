@@ -279,6 +279,7 @@ const REVIEW_ROWS: Record<CapabilityId, Coverage> = {
   'ui-file:src/tools/database/database-linked-picker.ts': cmds(['block.insert', 'block.update', 'database.addView'], 'A new linked database is block.insert with database.source; relinking writes database.source; New view is database.addView.'),
   'ui-file:src/tools/list/block-operations.ts': fld('list.checked'),
   'ui-file:src/tools/list/list-lifecycle.ts': fld('list.checked'),
+  'ui-file:src/tools/table/table-row-col-drag.ts': cmds(['table.moveRow', 'table.moveColumn'], 'Reorders a row or a column; its key listener cancels the drag.'),
   'ui-file:src/tools/table/table-row-col-popover.ts': cmds(['block.update', 'table.styleCells'], 'Heading toggles write table.withHeadings and table.withHeadingColumn; the colour item is table.styleCells.'),
   'ui-file:src/tools/video/index.ts': fld('video.caption'),
 };

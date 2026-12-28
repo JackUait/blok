@@ -159,12 +159,12 @@ describe('TableRowColDrag, Notion look and zones', () => {
 
     expect(card?.style.backgroundColor).toBe('var(--blok-fill-page)');
     expect(card?.style.borderRadius).toBe('var(--blok-radius-mark)');
-    expect(card?.style.boxShadow).toBe('var(--blok-shadow-outline-lg)');
+    expect(card?.style.boxShadow).toContain('var(--blok-shadow-outline-lg)');
+    // On the card, so a header cell's fill and the cells' lines cover it, as in Notion.
+    expect(card?.style.boxShadow).toContain('inset -0.5px -0.5px 0 1.5px var(--blok-blue-line-accent)');
+    expect(card?.style.borderTop).toBe('1px solid var(--blok-line)');
+    expect(card?.style.borderLeft).toBe('1px solid var(--blok-line)');
     expect(card?.querySelectorAll('[data-blok-table-cell]')).toHaveLength(3);
-
-    const frame = g?.querySelector<HTMLElement>('[data-blok-table-drag-ghost-frame]');
-
-    expect(frame?.style.border).toBe('2px solid var(--blok-blue-line-accent)');
 
     const grip = g?.querySelector<HTMLElement>('[data-blok-table-drag-ghost-grip]');
 
@@ -189,6 +189,127 @@ describe('TableRowColDrag, Notion look and zones', () => {
     expect(grip?.style.height).toBe('14px');
 
     drag.cleanup();
+  });
+
+  it('gives every ghost cell its row height, so no strip shows under the fill', () => {
+    grid = createGrid(3, 3);
+    grid.querySelectorAll<HTMLElement>('[data-blok-table-cell]').forEach(cell => cell.style.setProperty('height', '0'));
+    const drag = new TableRowColDrag({ grid, onAction: vi.fn() });
+
+    void drag.beginTracking('row', 0, 10, 20);
+    move(10, 22);
+
+    const clones = Array.from(ghost()?.querySelectorAll<HTMLElement>('[data-blok-table-cell]') ?? []);
+
+    expect(clones.map(clone => clone.style.height)).toEqual([`${ROW_H}px`, `${ROW_H}px`, `${ROW_H}px`]);
+
+    drag.cleanup();
+  });
+
+  it('puts a row ghost grip just outside the ghost, on its start side', () => {
+    grid = createGrid(3, 3);
+    const drag = new TableRowColDrag({ grid, onAction: vi.fn() });
+
+    void drag.beginTracking('row', 1, 10, 60);
+    move(10, 62);
+
+    const grip = ghost()?.querySelector<HTMLElement>('[data-blok-table-drag-ghost-grip]');
+
+    // 14px wide, its end 0.5px short of the ghost. Not centered by a translate, which would not flip in RTL.
+    expect(grip?.style.insetInlineStart).toBe('-14.5px');
+    expect(grip?.style.translate).toBe('0px -50%');
+
+    drag.cleanup();
+  });
+
+  it('centers a column ghost grip on the top line in both directions', () => {
+    grid = createGrid(3, 3);
+    const drag = new TableRowColDrag({ grid, onAction: vi.fn() });
+
+    void drag.beginTracking('col', 0, 50, 10);
+    move(51, 10);
+
+    const grip = ghost()?.querySelector<HTMLElement>('[data-blok-table-drag-ghost-grip]');
+
+    expect(grip?.style.left).toBe('50%');
+    expect(grip?.style.insetInlineStart).toBe('');
+    expect(grip?.style.top).toBe('0.5px');
+    expect(grip?.style.translate).toBe('-50% -50%');
+
+    drag.cleanup();
+  });
+
+  it('draws the ghost grip dots in the grip ink, not the resting gray', () => {
+    grid = createGrid(3, 3);
+    const drag = new TableRowColDrag({ grid, onAction: vi.fn() });
+
+    void drag.beginTracking('row', 1, 10, 60);
+    move(10, 62);
+
+    const grip = ghost()?.querySelector<HTMLElement>('[data-blok-table-drag-ghost-grip]');
+    const dots = grip?.querySelector('svg');
+
+    expect(grip?.style.color).toBe('var(--blok-text-on-accent)');
+    expect(dots?.classList.contains('text-gray-400')).toBe(false);
+    expect(dots?.classList.contains('opacity-0')).toBe(false);
+
+    drag.cleanup();
+  });
+
+  describe('Escape', () => {
+    const escape = (): KeyboardEvent => {
+      const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+
+      document.body.dispatchEvent(event);
+
+      return event;
+    };
+
+    it.each(['row', 'col'] as const)('cancels a %s drag: no move, no ghost, no line, and the menu stays shut', async (type) => {
+      grid = createGrid(3, 3);
+      const onAction = vi.fn();
+      const onDragStateChange = vi.fn();
+      const drag = new TableRowColDrag({ grid, onAction, onDragStateChange });
+      const tracking = drag.beginTracking(type, 0, 10, 20);
+
+      move(250, 110);
+      expect(ghost()).not.toBeNull();
+
+      const outer = vi.fn();
+
+      document.addEventListener('keydown', outer);
+      const event = escape();
+
+      document.removeEventListener('keydown', outer);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(outer).not.toHaveBeenCalled();
+      expect(ghost()).toBeNull();
+      expect(dropLine(grid)).toBeNull();
+      expect(document.querySelector('[data-blok-table-drag-cursor]')).toBeNull();
+      expect(document.body.style.cursor).toBe('');
+      grid.querySelectorAll<HTMLElement>('[data-blok-table-cell]').forEach(cell => expect(contentOf(cell).style.visibility).toBe(''));
+      expect(onDragStateChange).toHaveBeenLastCalledWith(false, null, -1);
+
+      // The button is still held: later moves and the release do nothing.
+      move(250, 100);
+      up(250, 100);
+
+      expect(ghost()).toBeNull();
+      expect(onAction).not.toHaveBeenCalled();
+      await expect(tracking).resolves.toBe(true);
+    });
+
+    it('is left alone while no grip is held', () => {
+      grid = createGrid(3, 3);
+      const drag = new TableRowColDrag({ grid, onAction: vi.fn() });
+
+      void drag.beginTracking('row', 0, 10, 20);
+      move(10, 110);
+      up(10, 110);
+
+      expect(escape().defaultPrevented).toBe(false);
+    });
   });
 
   it('draws the drop line over the ghost card', () => {
@@ -355,7 +476,8 @@ describe('TableRowColDrag, Notion look and zones', () => {
     expect(ghost()?.style.top).toBe('-8px');
 
     move(10, 60);
-    expect(ghost()?.style.top).toBe('40px');
+    // 1px above the row: the ghost carries the grid's own line.
+    expect(ghost()?.style.top).toBe('39px');
 
     drag.cleanup();
   });
@@ -373,7 +495,7 @@ describe('TableRowColDrag, Notion look and zones', () => {
     expect(parseFloat(ghost()?.style.left ?? '')).toBeCloseTo(-33.33, 1);
 
     move(150, 10);
-    expect(ghost()?.style.left).toBe('100px');
+    expect(ghost()?.style.left).toBe('99px');
 
     drag.cleanup();
   });

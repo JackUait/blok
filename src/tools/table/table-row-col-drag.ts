@@ -1,7 +1,7 @@
 import { getElementDirection } from '../../components/utils/direction';
 import { syncPortalDirection } from '../../components/utils/portal-direction';
 
-import { BORDER_WIDTH, CELL_ATTR, CELL_COL_ATTR, ownRows } from './table-core';
+import { BORDER_STYLE, BORDER_WIDTH, CELL_ATTR, CELL_COL_ATTR, ownRows } from './table-core';
 import { setGridBusy } from './table-grid-busy';
 import { colEdgeX, gridX } from './table-direction';
 import type { RowColAction } from './table-row-col-controls';
@@ -45,6 +45,8 @@ const LINE_PX = 3;
 /** Notion's ghost grip, long side along the row's start edge. */
 const GHOST_GRIP_THICKNESS = 14;
 const GHOST_GRIP_LENGTH = 22;
+/** A row's ghost grip stands this far clear of the ghost (Notion). */
+const GHOST_GRIP_GAP = 0.5;
 
 // Direct children only: a nested table's cells are descendants too.
 const ownCells = (row: Element): NodeListOf<HTMLElement> =>
@@ -161,6 +163,18 @@ export class TableRowColDrag {
   private boundDocPointerMove: (e: PointerEvent) => void;
   private boundDocPointerUp: (e: PointerEvent) => void;
   private boundDocPointerCancel: () => void;
+  /** Capture on window: the table's own Escape steps and the editor must not see it. */
+  private readonly cancelOnEscape = (e: KeyboardEvent): void => {
+    if (e.key !== 'Escape') {
+      return;
+    }
+
+    e.preventDefault();
+    e.stopPropagation();
+    // A cancelled press is not a click, so the grip's menu stays shut.
+    this.resolveTracking?.(true);
+    this.cleanup();
+  };
   private readonly preventSelect = (e: Event): void => e.preventDefault();
 
   /** Resolves when drag ends — set by beginTracking, consumed by caller */
@@ -199,6 +213,7 @@ export class TableRowColDrag {
     document.addEventListener('pointermove', this.boundDocPointerMove);
     document.addEventListener('pointerup', this.boundDocPointerUp);
     document.addEventListener('pointercancel', this.boundDocPointerCancel);
+    window.addEventListener('keydown', this.cancelOnEscape, true);
 
     return new Promise<boolean>(resolve => {
       this.resolveTracking = resolve;
@@ -228,6 +243,7 @@ export class TableRowColDrag {
     document.removeEventListener('pointermove', this.boundDocPointerMove);
     document.removeEventListener('pointerup', this.boundDocPointerUp);
     document.removeEventListener('pointercancel', this.boundDocPointerCancel);
+    window.removeEventListener('keydown', this.cancelOnEscape, true);
 
     if (this.dropPoint === undefined) {
       this.onDragStateChange?.(false, null, -1);
@@ -517,7 +533,12 @@ export class TableRowColDrag {
     Object.assign(card.style, {
       backgroundColor: 'var(--blok-fill-page)',
       borderRadius: 'var(--blok-radius-mark)',
-      boxShadow: 'var(--blok-shadow-outline-lg)',
+      // The top and left lines belong to the grid, not to the cloned cells.
+      borderTop: BORDER_STYLE,
+      borderLeft: BORDER_STYLE,
+      // Notion's 2px frame, under the cells: their 1px lines cover its outer half, and a filled
+      // cell covers the rest. Inset starts inside the card's own two lines, hence 1px there, 2px opposite.
+      boxShadow: 'inset -0.5px -0.5px 0 1.5px var(--blok-blue-line-accent), var(--blok-shadow-outline-lg)',
       overflow: 'hidden',
     });
     ghost.appendChild(card);
@@ -535,7 +556,7 @@ export class TableRowColDrag {
       this.buildColumnGhost();
     }
 
-    ghost.append(this.buildGhostFrame(), this.buildGhostGrip());
+    ghost.append(this.buildGhostGrip());
 
     // Cells lay out and align by the ghost's dir, like the grid's.
     syncPortalDirection(ghost, { source: this.grid });
@@ -544,10 +565,14 @@ export class TableRowColDrag {
     this.ghostMount().appendChild(ghost);
 
     if (sourceRect) {
-      style.left = `${sourceRect.left}px`;
-      style.top = `${sourceRect.top}px`;
-      this.ghostOffsetX = this.dragStartX - sourceRect.left;
-      this.ghostOffsetY = this.dragStartY - sourceRect.top;
+      // The card's own top and left lines sit outside the row.
+      const left = sourceRect.left - BORDER_WIDTH;
+      const top = sourceRect.top - BORDER_WIDTH;
+
+      style.left = `${left}px`;
+      style.top = `${top}px`;
+      this.ghostOffsetX = this.dragStartX - left;
+      this.ghostOffsetY = this.dragStartY - top;
     }
   }
 
@@ -559,21 +584,7 @@ export class TableRowColDrag {
     return this.grid.closest<HTMLElement>('[data-blok-editor]') ?? document.body;
   }
 
-  private buildGhostFrame(): HTMLElement {
-    const frame = document.createElement('div');
-
-    frame.setAttribute('data-blok-table-drag-ghost-frame', '');
-    Object.assign(frame.style, {
-      position: 'absolute',
-      inset: '0',
-      border: '2px solid var(--blok-blue-line-accent)',
-      borderRadius: 'var(--blok-radius-mark)',
-    });
-
-    return frame;
-  }
-
-  /** The grip rides along in its pressed (blue) look, centred on the ghost's start edge or top. */
+  /** The grip rides along in its pressed (blue) look: just outside a row's start edge, centered on a column's top line. */
   private buildGhostGrip(): HTMLElement {
     const isRow = this.dragType === 'row';
     const grip = document.createElement('div');
@@ -583,9 +594,9 @@ export class TableRowColDrag {
       position: 'absolute',
       width: `${isRow ? GHOST_GRIP_THICKNESS : GHOST_GRIP_LENGTH}px`,
       height: `${isRow ? GHOST_GRIP_LENGTH : GHOST_GRIP_THICKNESS}px`,
-      insetInlineStart: isRow ? '0' : '50%',
-      top: isRow ? '50%' : '0',
-      translate: '-50% -50%',
+      ...(isRow
+        ? { insetInlineStart: `${-(GHOST_GRIP_THICKNESS + GHOST_GRIP_GAP)}px`, top: '50%', translate: '0 -50%' }
+        : { left: '50%', top: `${BORDER_WIDTH / 2}px`, translate: '-50% -50%' }),
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -596,7 +607,8 @@ export class TableRowColDrag {
 
     const dots = createGripDotsSvg(isRow ? 'vertical' : 'horizontal');
 
-    dots.classList.remove('opacity-0');
+    // White, from the grip's ink.
+    dots.classList.remove('opacity-0', 'text-gray-400');
     grip.appendChild(dots);
 
     return grip;
@@ -654,7 +666,6 @@ export class TableRowColDrag {
     const cardStyle = this.ghostCard.style;
 
     cardStyle.display = 'flex';
-    cardStyle.height = `${sourceRow.offsetHeight}px`;
     copyHeadingMark(sourceRow, this.ghostCard);
 
     const cells = ownCells(sourceRow);
@@ -663,6 +674,8 @@ export class TableRowColDrag {
       const clone = cell.cloneNode(true) as HTMLElement;
 
       clone.style.width = `${cell.offsetWidth}px`;
+      // The cell's own height is 0, which only a table row stretches.
+      clone.style.height = `${cell.offsetHeight}px`;
       clone.style.flexShrink = '0';
       clone.removeAttribute('contenteditable');
       this.ghostCard?.appendChild(clone);

@@ -1,10 +1,12 @@
 /**
  * Stylesheets that leave the main bundle and load on first use.
  *
- * All of Blok's CSS still ends up in the one `<style id="blok-styles">`. main.css
- * marks where each lazy sheet's `@import` was with a rule no element matches:
- * `[data-blok-sheet='<name>'] { --blok-sheet: <name>; }`. When a sheet loads,
- * its CSS replaces that rule, so its rules keep their place in the cascade.
+ * main.css marks where each lazy sheet's `@import` was with a rule no element
+ * matches: `[data-blok-sheet='<name>'] { --blok-sheet: <name>; }`. The CSS is cut
+ * at these rules into `<style>` elements that stand side by side in <head>:
+ * `#blok-styles` first, then `style[data-blok-styles]`. A marker has an element of
+ * its own, and the sheet replaces it there when it loads. So its rules keep their
+ * place in the cascade, and the browser parses only the sheet that came.
  * A comment would not do as a marker: lightningcss hoists `/*!` comments to
  * the top.
  *
@@ -44,10 +46,13 @@ export const BOOT_SHEET_WAIT_MS = 3000;
 
 const EAGER_ID = 'blok-styles';
 
+/** On every element after the first. Holds the sheet's name, or nothing for a piece of main.css. */
+const PART_ATTRIBUTE = 'data-blok-styles';
+
 interface Registry {
   css: Map<string, string>;
   loads: Map<string, Promise<void>>;
-  /** Sheets already written into a given #blok-styles. */
+  /** Sheets already written beside a given #blok-styles. */
   written: WeakMap<Element, Set<string>>;
 }
 
@@ -78,6 +83,9 @@ const registry = (): Registry => {
 const markerOf = (name: string): RegExp =>
   new RegExp(`\\[data-blok-sheet=["']?${name}["']?\\]\\s*\\{\\s*--blok-sheet:\\s*${name}\\s*;?\\s*\\}`);
 
+/** Every marker rule, with its name. */
+const ANY_MARKER = /\[data-blok-sheet=["']?([a-z0-9-]+)["']?\]\s*\{\s*--blok-sheet:\s*[a-z0-9-]+\s*;?\s*\}/g;
+
 /** The sheet cut at its own part markers, each piece with the marker it replaces. */
 const partsOf = (name: string, sheet: string, index = 1): Array<[string, string]> => {
   const marker = index === 1 ? name : `${name}-${index}`;
@@ -88,48 +96,95 @@ const partsOf = (name: string, sheet: string, index = 1): Array<[string, string]
     : [[marker, sheet.slice(0, found.index)], ...partsOf(name, sheet.slice(found.index + found[0].length), index + 1)];
 };
 
+/** main.css cut at its markers. A marker is a piece too, with its sheet's name. */
+const piecesOf = (css: string): Array<{ name: string; css: string }> => {
+  const markers = [...css.matchAll(ANY_MARKER)];
+  const ends = markers.map((marker) => marker.index + marker[0].length);
+  const between = (index: number): string => css.slice(ends[index - 1] ?? 0, markers[index]?.index);
+
+  return [
+    { name: '', css: between(0) },
+    ...markers.flatMap((marker, index) => [
+      { name: marker[1], css: marker[0] },
+      { name: '', css: between(index + 1) },
+    ]).filter((piece) => piece.css.trim() !== ''),
+  ];
+};
+
+const createPart = (name: string, css: string, nonce: string | null | undefined): HTMLStyleElement => {
+  const tag = document.createElement('style');
+
+  tag.setAttribute(PART_ATTRIBUTE, name);
+  if (nonce !== undefined && nonce !== null && nonce !== '') {
+    tag.setAttribute('nonce', nonce);
+  }
+  tag.textContent = css;
+
+  return tag;
+};
+
+const laterParts = (): HTMLStyleElement[] => [...document.querySelectorAll<HTMLStyleElement>(`style[${PART_ATTRIBUTE}]`)];
+
 /**
- * Writes every loaded sheet that is not in #blok-styles yet, in one go: each
- * write makes the browser parse all of Blok's CSS again.
+ * Writes every loaded sheet that is not on the page yet, each into the element
+ * that holds its marker. The other elements stay untouched: a write makes the
+ * browser parse the whole element again.
  */
 export const writeLoadedSheets = (): void => {
   const { css, written } = registry();
-  const tag = typeof document === 'undefined' ? null : document.getElementById(EAGER_ID);
+  const first = typeof document === 'undefined' ? null : document.getElementById(EAGER_ID);
 
-  if (tag === null) {
+  if (first === null) {
     return;
   }
 
-  const done = written.get(tag) ?? new Set<string>();
+  const done = written.get(first) ?? new Set<string>();
   const missing = [...css].filter(([name]) => !done.has(name));
 
   if (missing.length === 0) {
     return;
   }
 
-  tag.textContent = missing.flatMap(([name, sheet]) => partsOf(name, sheet)).reduce((text, [marker, part]) => {
-    const pattern = markerOf(marker);
+  const tags = [first, ...laterParts()];
+  const before = tags.map((tag) => tag.textContent ?? '');
+  const after = [...before];
+  const homeless: HTMLStyleElement[] = [];
 
-    return pattern.test(text) ? text.replace(pattern, () => part) : `${text}\n${part}`;
-  }, tag.textContent ?? '');
+  missing.flatMap(([name, sheet]) => partsOf(name, sheet)).forEach(([marker, part]) => {
+    const pattern = markerOf(marker);
+    const home = after.findIndex((text) => pattern.test(text));
+
+    if (home === -1) {
+      // A browser hides the attribute of a nonce and keeps the property.
+      homeless.push(createPart(marker, part, first.nonce || first.getAttribute('nonce')));
+    } else {
+      after[home] = after[home].replace(pattern, () => part);
+    }
+  });
+  for (const [index, tag] of tags.entries()) {
+    if (after[index] !== before[index]) {
+      tag.textContent = after[index];
+    }
+  }
+  tags[tags.length - 1].after(...homeless);
   missing.forEach(([name]) => done.add(name));
-  written.set(tag, done);
+  written.set(first, done);
 };
 
 /**
- * Puts `<style id="blok-styles">` first in <head>, once per page, with every
- * lazy sheet that has already loaded.
+ * Puts Blok's CSS first in <head>, once per page, with every lazy sheet that
+ * has already loaded. `#blok-styles` is the first of its elements.
  */
 export const mountStyles = (css: string, nonce: string | undefined): void => {
   if (document.getElementById(EAGER_ID) === null) {
-    const tag = document.createElement('style');
+    // The page took #blok-styles away and left the rest.
+    laterParts().forEach((tag) => tag.remove());
 
-    tag.id = EAGER_ID;
-    if (nonce !== undefined && nonce !== '') {
-      tag.setAttribute('nonce', nonce);
-    }
-    tag.textContent = css;
-    document.head.prepend(tag);
+    const tags = piecesOf(css).map((piece) => createPart(piece.name, piece.css, nonce));
+
+    tags[0].removeAttribute(PART_ATTRIBUTE);
+    tags[0].id = EAGER_ID;
+    document.head.prepend(...tags);
   }
 
   writeLoadedSheets();

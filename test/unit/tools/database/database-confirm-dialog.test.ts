@@ -57,6 +57,20 @@ describe('openDatabaseConfirm', () => {
     expect(backdrop?.isConnected).toBe(false);
   });
 
+  it('lets undo through to the editor in view behind it, but not from over a dialog that covers it', () => {
+    const owner = (): string | null | undefined => document.querySelector('[data-blok-database-confirm]')?.getAttribute('data-blok-keyboard-owner');
+
+    void open();
+    expect(owner()).toBe('question');
+    document.body.innerHTML = '';
+    const cover = document.createElement('div');
+
+    cover.setAttribute('data-blok-keyboard-owner', '');
+    document.body.appendChild(cover);
+    void openDatabaseConfirm({ title: 'Discard?', confirmLabel: 'Discard', container: cover });
+    expect(owner()).toBe('');
+  });
+
   it('does not open, and answers no, when what asked is already gone', async () => {
     const gone = new AbortController();
 

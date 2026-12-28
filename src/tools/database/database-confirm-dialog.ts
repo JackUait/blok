@@ -1,4 +1,4 @@
-import { DATA_ATTR } from '../../components/constants/data-attributes';
+import { DATA_ATTR, KEYBOARD_OWNER_QUESTION } from '../../components/constants/data-attributes';
 import { IconCheck16, IconCross16 } from '../../components/icons';
 import { openModalDialog } from '../../components/utils/modal-dialog';
 import type { DialogRole } from '../../components/utils/modal-dialog';
@@ -116,8 +116,10 @@ const buildConfirm = (options: DatabaseConfirmOptions & { choicesLabel?: string 
   backdrop.setAttribute('data-blok-database-confirm', '');
   // Mounted on body: the popover scope brings the editor font and preflight.
   backdrop.setAttribute('data-blok-popover', '');
-  // Else the editor behind takes Tab and moves its current block.
-  backdrop.setAttribute(DATA_ATTR.keyboardOwner, '');
+  // Else the editor behind takes Tab and moves its current block. Undo still reaches it, unless a dialog that covers it asks.
+  const covered = options.container?.closest(`[${DATA_ATTR.keyboardOwner}]`) != null;
+
+  backdrop.setAttribute(DATA_ATTR.keyboardOwner, covered ? '' : KEYBOARD_OWNER_QUESTION);
   panel.setAttribute('data-blok-database-confirm-dialog', '');
   if (options.largeTitle === true) {
     panel.setAttribute('data-large-title', '');

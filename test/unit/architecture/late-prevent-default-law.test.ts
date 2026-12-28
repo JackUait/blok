@@ -98,7 +98,8 @@ describe('an event is stopped before the first await', () => {
     const late = files.flatMap((file) => {
       const code = readFileSync(resolve(ROOT, file), 'utf8');
 
-      return code.includes('await') ? lateCalls(code).map((call) => `${file}:${call}`) : [];
+      // Parsing is slow, so only files that can break the rule are parsed.
+      return code.includes('await') && [...CONTROLS].some((name) => code.includes(name)) ? lateCalls(code).map((call) => `${file}:${call}`) : [];
     });
 
     expect(files.length).toBeGreaterThan(500);

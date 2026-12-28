@@ -1,6 +1,6 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
-using System.Threading.Channels;
 using Acornima.Ast;
 using Blok.Server.Documents;
 using Jint;
@@ -125,10 +125,7 @@ internal sealed class JintBlokRuntime : IBlokRuntime
   private readonly Lazy<Prepared<Script>> parsed;
   private readonly TimeSpan timeout;
   private readonly long allocationBudgetBytes;
-  private readonly IdleEngines<Engine> engines = new();
-
-  // One token for each idle engine.
-  private readonly Channel<bool> free = Channel.CreateUnbounded<bool>();
+  private readonly EngineQueue<Engine> engines = new();
 
   internal JintBlokRuntime(
       string script,
@@ -189,7 +186,7 @@ internal sealed class JintBlokRuntime : IBlokRuntime
             exception);
       }
 
-      Return(engine);
+      engines.Put(engine);
     }
   }
 
@@ -263,13 +260,15 @@ internal sealed class JintBlokRuntime : IBlokRuntime
       CancellationToken gone,
       CancellationToken cancellationToken = default)
   {
-    // An engine that lacks the document says so at once. The one that holds it may be free again by
-    // then: asking it is less work than a second copy.
+    var since = Stopwatch.GetTimestamp();
+
+    // An engine that lacks the document says so at once. Asking one that holds it is less work than a
+    // second copy.
     while (true)
     {
-      var (result, engine) = await RunAsync(operation, inputJson, timeout, allocationBudgetBytes, documents, brings, gone, cancellationToken);
+      var (result, engine) = await RunAsync(operation, inputJson, timeout, allocationBudgetBytes, documents, brings, since, gone, cancellationToken);
 
-      if (engine is null || result != DocumentNotKept || !engines.Lacks(documents, engine))
+      if (engine is null || result != DocumentNotKept || !engines.Lacks(documents, engine, since))
       {
         return result;
       }
@@ -283,6 +282,7 @@ internal sealed class JintBlokRuntime : IBlokRuntime
       long? allocationBudgetBytes,
       IReadOnlyList<string> documents,
       bool brings,
+      long since,
       CancellationToken gone,
       CancellationToken cancellationToken)
   {
@@ -292,8 +292,9 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     ValidateConstraints(timeout, allocationBudgetBytes);
 
     using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, gone);
-    if (await TakeAsync(documents, brings, waiting.Token) is not { } engine)
+    if (await engines.TakeAsync(documents, brings, since, waiting.Token) is not { } engine)
     {
+      // The call brings a document that a free engine has.
       return (DocumentKept, null);
     }
     var deadline = Deadline(engine);
@@ -309,7 +310,7 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     using var waitLimit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
     var reusable = true;
     var running = false;
-    string result;
+    string? result = null;
 
     try
     {
@@ -411,6 +412,14 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     finally
     {
       deadline.End();
+      if (result is null)
+      {
+        engines.Failed(engine);
+      }
+      else if (result != DocumentNotKept)
+      {
+        engines.Keeps(documents, engine);
+      }
 
       /*
        * The pool is fixed size, so a slot that is not refilled is gone for
@@ -434,31 +443,10 @@ internal sealed class JintBlokRuntime : IBlokRuntime
         returnedEngine = engine;
       }
 
-      Return(returnedEngine);
+      engines.Put(returnedEngine);
     }
 
     return (result, engine);
-  }
-
-  private void Return(Engine engine)
-  {
-    engines.Put(engine);
-    free.Writer.TryWrite(true);
-  }
-
-  // Null: the call brings a document that a free engine has.
-  private async ValueTask<Engine?> TakeAsync(IReadOnlyList<string> documents, bool brings, CancellationToken cancellationToken)
-  {
-    await free.Reader.ReadAsync(cancellationToken);
-    if (brings && engines.FreeHolder([documents[0]]))
-    {
-      free.Writer.TryWrite(true);
-
-      return null;
-    }
-
-    return engines.Take(documents, brings)
-        ?? throw new InvalidOperationException("The Blok runtime pool lost an engine.");
   }
 
   /*

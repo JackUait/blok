@@ -31,8 +31,8 @@ internal interface IBlokRuntime
   /// Runs one operation that may lose its reader. <paramref name="gone"/> ends only the wait for an
   /// engine: stopping a call that runs would replace the engine, with everything it keeps between calls.
   /// <paramref name="documents"/> names the kept documents the call works from and the one it leaves: it
-  /// runs on the engine that holds one of them, if that is free. <paramref name="brings"/>: the call
-  /// carries the first of them whole, so it runs on an engine without that one.
+  /// runs on an engine that holds one of them, and waits a little for it. <paramref name="brings"/>: the
+  /// call carries the first of them whole, so it runs on an engine without that one.
   /// </summary>
   ValueTask<string> InvokeUntilAsync(
       string operation,

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using Blok.Server.Mcp.Core;
@@ -33,85 +34,182 @@ public sealed class EngineChoiceTests
     Assert.Equal("1,11,21,5", await Call(runtime, "5"));
   }
 
-  [Fact]
-  public void ACallDoesNotWaitForTheEngineThatHoldsItsDocument()
+  private static EngineQueue<string> Queue(params string[] engines)
   {
-    var engines = new IdleEngines<object>();
-    var one = new object();
-    var two = new object();
-    var three = new object();
+    var queue = new EngineQueue<string> { Patience = TimeSpan.FromHours(1), CopyPatience = TimeSpan.FromHours(1) };
 
-    engines.Put(one);
-    engines.Put(two);
+    foreach (var engine in engines)
+    {
+      queue.Put(engine);
+    }
 
-    Assert.Same(one, engines.Take(["d"]));
-    Assert.Same(two, engines.Take(["d"]));
-    Assert.Null(engines.Take(["d"]));
-    engines.Put(three);
-    engines.Put(two);
-    engines.Put(one);
+    return queue;
+  }
 
-    // The document did not move to the engine that only helped out.
-    Assert.Same(one, engines.Take(["d"]));
-    // While that one is busy, the one that helped out has the document too.
-    Assert.Same(two, engines.Take(["d"]));
+  private static ValueTask<string?> Take(EngineQueue<string> queue, bool brings = false, long? since = null, CancellationToken cancellationToken = default) =>
+      queue.TakeAsync(["d"], brings, since ?? Stopwatch.GetTimestamp(), cancellationToken);
+
+  // Two free engines: "has" holds the document.
+  private static EngineQueue<string> OneHolder()
+  {
+    var queue = Queue("has none", "has");
+
+    queue.Keeps(["d"], "has");
+
+    return queue;
+  }
+
+  [Fact]
+  public async Task ACallWaitsForTheEngineThatHoldsItsDocument()
+  {
+    var queue = OneHolder();
+
+    Assert.Equal("has", await Take(queue));
+
+    var next = Take(queue).AsTask();
+
+    Assert.Equal(1, queue.Waiting);
+    queue.Put("has");
+    Assert.Equal("has", await next);
+  }
+
+  [Fact]
+  public async Task ACallDoesNotWaitLongForABusyEngine()
+  {
+    var queue = OneHolder();
+    var hourAgo = Stopwatch.GetTimestamp() - (2 * 3600 * Stopwatch.Frequency);
+
+    await Take(queue);
+    // It has waited long enough already.
+    Assert.Equal("has none", await Take(queue, since: hourAgo));
+    queue.Put("has none");
+    // It gives up while it waits.
+    queue.Patience = TimeSpan.FromMilliseconds(20);
+    Assert.Equal("has none", await Take(queue));
+    queue.Put("has none");
+    // The holder's own work is long by now, so a call that has just begun does not wait at all.
+    queue.CopyPatience = TimeSpan.FromHours(1);
+    Assert.True(Take(queue).AsTask().IsCompleted);
+  }
+
+  /// <summary>The holder stays busy for longer than a call waits: the free engine is asked once, not again and again.</summary>
+  [Fact]
+  public async Task ACallAsksAnEngineThatLacksTheDocumentOnce()
+  {
+    var queue = OneHolder();
+
+    queue.Patience = TimeSpan.Zero;
+    await Take(queue);
+    Assert.Equal("has none", await Take(queue));
+    queue.Put("has none");
+    Assert.False(queue.Lacks(["d"], "has none", Stopwatch.GetTimestamp()));
+  }
+
+  /// <summary>Nothing holds the document any more, so the call goes on at once.</summary>
+  [Fact]
+  public async Task ACallDoesNotWaitForAnEngineThatIsGone()
+  {
+    var queue = OneHolder();
+
+    await Take(queue);
+    var next = Take(queue).AsTask();
+
+    queue.Forget("has");
+    queue.Put("new");
+    Assert.Equal("has none", await next);
+  }
+
+  [Fact]
+  public async Task ACallThatWaitsForAnEngineCanBeCancelled()
+  {
+    var queue = OneHolder();
+    using var cancel = new CancellationTokenSource();
+
+    await Take(queue);
+    var next = Take(queue, cancellationToken: cancel.Token).AsTask();
+
+    await cancel.CancelAsync();
+    await Assert.ThrowsAnyAsync<OperationCanceledException>(() => next);
+    Assert.Equal(0, queue.Waiting);
+    queue.Put("has");
+    Assert.Equal("has", await Take(queue));
+  }
+
+  /// <summary>A copy made later would end later: the call waits for the one that is on its way.</summary>
+  [Fact]
+  public async Task ACallWaitsForTheCopyOnItsWay()
+  {
+    var queue = Queue("one", "two");
+
+    queue.Patience = TimeSpan.Zero;
+    Assert.Equal("one", await Take(queue, brings: true));
+    var next = Take(queue, brings: true).AsTask();
+
+    Assert.Equal(1, queue.Waiting);
+    queue.Put("one");
+    Assert.Null(await next);
+  }
+
+  [Fact]
+  public async Task AnEngineWhoseCopyFailedDoesNotHoldTheDocument()
+  {
+    var queue = Queue("one", "two");
+
+    await Take(queue, brings: true);
+    queue.Failed("one");
+    queue.Put("one");
+    Assert.NotNull(await Take(queue, brings: true));
+  }
+
+  /// <summary>A command that is refused does nothing to the document its engine keeps.</summary>
+  [Fact]
+  public async Task AFailedCallLeavesTheDocumentWithItsEngine()
+  {
+    var queue = OneHolder();
+
+    await Take(queue);
+    queue.Failed("has");
+    queue.Put("has");
+    Assert.Equal("has", await Take(queue));
   }
 
   [Fact]
   public void APoolForgetsOldDocumentsAndThoseOfAReplacedEngine()
   {
-    var engines = new IdleEngines<object>();
-    var engine = new object();
+    var queue = Queue("one");
 
-    for (var at = 0; at < 3 * IdleEngines<object>.DocumentsKnown; at++)
+    for (var at = 0; at < 3 * EngineQueue<string>.DocumentsKnown; at++)
     {
-      engines.Put(engine);
-      engines.Take([at.ToString(CultureInfo.InvariantCulture)]);
+      queue.Keeps([at.ToString(CultureInfo.InvariantCulture)], "one");
     }
 
-    Assert.Equal(IdleEngines<object>.DocumentsKnown, engines.Known);
-    engines.Forget(engine);
-    Assert.Equal(0, engines.Known);
+    Assert.Equal(EngineQueue<string>.DocumentsKnown, queue.Known);
+    queue.Forget("one");
+    Assert.Equal(0, queue.Known);
   }
 
-  /// <summary>
-  /// The helper of a busy engine lacks the document. If the engine that has it is free by then, it is
-  /// asked, and nothing is sent again.
-  /// </summary>
+  /// <summary>An engine dropped the document. If another one has it, that one is asked, and nothing is sent again.</summary>
   [Fact]
-  public void AnEngineThatLacksADocumentIsNotItsHolder()
+  public async Task AnEngineThatLacksADocumentIsNotItsHolder()
   {
-    var engines = new IdleEngines<string>();
+    var queue = Queue("lacks", "has");
 
-    engines.Put("lacks");
-    engines.Put("holds");
-    engines.Take(["d"]);
-    engines.Take(["d"]);
-    engines.Put("holds");
-    engines.Put("lacks");
+    queue.Keeps(["d"], "lacks");
+    queue.Keeps(["d"], "has");
 
-    Assert.True(engines.Lacks(["d"], "lacks"));
-    Assert.Equal("holds", engines.Take(["d"]));
-    // Busy now: the call does not wait for it.
-    Assert.Equal("lacks", engines.Take(["d"]));
-    engines.Put("lacks");
-    Assert.False(engines.Lacks(["d"], "lacks"));
+    Assert.True(queue.Lacks(["d"], "lacks", Stopwatch.GetTimestamp()));
+    Assert.Equal("has", await Take(queue));
   }
 
   [Fact]
-  public void ADocumentIsBroughtToAnEngineWithoutIt()
+  public async Task ADocumentIsNotBroughtWhenAFreeEngineHasIt()
   {
-    var engines = new IdleEngines<string>();
+    var queue = OneHolder();
 
-    engines.Put("has it");
-    Assert.Equal("has it", engines.Take(["d"]));
-    engines.Put("has it");
-    engines.Put("has none");
-
-    Assert.Equal("has none", engines.Take(["d"], brings: true));
-    engines.Put("has none");
-    // Every engine has it: one dropped it, and the call still runs.
-    Assert.NotNull(engines.Take(["d"], brings: true));
+    Assert.Null(await Take(queue, brings: true));
+    // The engine is busy: the other one gets a copy.
+    await Take(queue);
+    Assert.Equal("has none", await Take(queue, brings: true));
   }
 
   /// <summary>
@@ -119,17 +217,14 @@ public sealed class EngineChoiceTests
   /// document would be brought to its neighbor.
   /// </summary>
   [Fact]
-  public void AnEngineThatLacksADocumentStillRestsLongest()
+  public async Task AnEngineThatLacksADocumentStillRestsLongest()
   {
-    var engines = new IdleEngines<string>();
+    var queue = Queue("longest", "other");
 
-    engines.Put("longest");
-    engines.Put("other");
-    Assert.Equal("longest", engines.Take(["d"]));
-    engines.Put("longest");
-
-    Assert.False(engines.Lacks(["d"], "longest"));
-    Assert.Equal("longest", engines.Take(["d"], brings: true));
+    Assert.Equal("longest", await Take(queue));
+    queue.Put("longest");
+    Assert.False(queue.Lacks(["d"], "longest", Stopwatch.GetTimestamp()));
+    Assert.Equal("longest", await Take(queue, brings: true));
   }
 
   /// <summary>Two calls at once on an unchanged document: the second engine gets it once at most, and no engine gets one it has.</summary>
@@ -149,7 +244,7 @@ public sealed class EngineChoiceTests
       await Task.WhenAll(Read(), Read());
     }
 
-    Assert.InRange(runtime.Read, 1, 2);
+    Assert.InRange(runtime.Whole, 1, 3);
   }
 
   /// <summary>

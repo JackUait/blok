@@ -980,8 +980,8 @@ export class DatabaseTool implements BlockTool {
   private rowSelectionBar: HTMLElement | null = null;
   /** The pick count last announced for barless picks; paint also runs on redraws. */
   private announcedPickCount = 0;
-  /** A new board card left unnamed by Escape: selected alone, it shows no bar. Any other selection drops it. */
-  private barlessRowId: string | null = null;
+  /** Rows picked with no selection bar: an unnamed new card, a dropped list row, a list lasso. Any other selection drops them. */
+  private barlessRowIds: readonly string[] = [];
   /** The row a drop just landed: the next paint marks it so its halo fades in once. */
   private landedRowIds: readonly string[] = [];
   /** The rows an undo just unpicked: the next paint fades their tint out once. */
@@ -3431,16 +3431,9 @@ export class DatabaseTool implements BlockTool {
     };
   }
 
+  /** The saver drops an invalid block that has no rows, so data a person can see and fix must pass. */
   validate(savedData: DatabaseData): boolean {
-    if (sourceRefOf(savedData) !== undefined) {
-      return Array.isArray(savedData.views) && savedData.views.length > 0;
-    }
-    const titleCount = savedData.schema?.filter((p) => p.type === 'title').length ?? 0;
-    const hasExactlyOneTitle = titleCount === 1;
-    const hasViews = savedData.views !== undefined && savedData.views.length > 0;
-    const boardViewsValid = savedData.views?.filter((v) => v.type === 'board')
-      .every((v) => v.groupBy !== undefined) ?? true;
-    return hasExactlyOneTitle && hasViews && boardViewsValid;
+    return Array.isArray(savedData.views) && savedData.views.length > 0;
   }
 
   destroy(): void {
@@ -9200,6 +9193,7 @@ export class DatabaseTool implements BlockTool {
       cellContext: this.cellContext(),
       selectionBarSlot: () => context === undefined ? this.selectionBarSlot() : null,
       ...(context === undefined ? { peek: this.sidePeek() } : {}),
+      ...(context === undefined && !remote && !readOnly ? { pageDrop: this.pageDrop() } : {}),
       ...(readOnly ? { openRow: (rowId: string) => (context === undefined ? this.handleRowClick(rowId) : context.openRow(rowId)) } : {
         handlers: remote ? this.remoteTableHandlers(() => renderer) : this.tableHandlers(context, () => renderer),
       }),
@@ -11005,7 +10999,17 @@ export class DatabaseTool implements BlockTool {
         this.editCardProperty(rowId, propertyId, anchor, () => this.focusListProperty(rowId, propertyId, context), context, false, true),
       onNewBelow: (rowId: string, groupKey: string | null) => this.addListRowBelow(rowId, groupKey, context),
       onOpenRow: (rowId: string) => (context === undefined ? this.handleRowClick(rowId) : context.openRow(rowId)),
-      ...(context === undefined && !this.readOnly ? { lassoRows: (rowIds: string[]) => this.selectRows(rowIds) } : {}),
+      ...(context === undefined && !this.readOnly ? {
+        // r19 db-list-box-select-gesture: Notion keeps the title row and shows no bar for a list lasso.
+        lassoRows: (rowIds: string[]) => {
+          this.barlessRowIds = rowIds;
+          this.selectRows(rowIds);
+        },
+        pickRowsByKey: (rowIds: string[]) => {
+          this.barlessRowIds = [];
+          this.selectRows(rowIds);
+        },
+      } : {}),
       onTitleEdit: (rowId: string, title: string) => {
         if (context !== undefined && !context.writable()) return;
         this.updateRowTitleBlock(rowId, titlePropId, title);
@@ -11945,7 +11949,7 @@ export class DatabaseTool implements BlockTool {
         this.view.editTitle(rowData.id, {
           onEnter: () => this.handleAddRow(optionId, this.boardContainer ?? boardEl, subKey),
           onEscapeEmpty: () => {
-            this.barlessRowId = rowData.id;
+            this.barlessRowIds = [rowData.id];
             this.selectRows([rowData.id]);
           },
         });
@@ -12527,12 +12531,7 @@ export class DatabaseTool implements BlockTool {
           restUntilPointerMoves(this.boardContainer);
           this.handleRowDrop(result);
         },
-        pageDrop: {
-          measure: () => this.pageSlotFinder(),
-          refuses: (rowId) => databasePageHost(this.api)?.config.keepsRowComments !== true && this.rowHasComments(rowId),
-          onRefused: (rowId) => this.rowNotMoved(rowId, 'comments'),
-          onDrop: (rowId, slot) => { void this.dropRowOnPage({ rowId, afterId: slot.afterId }); },
-        },
+        pageDrop: this.pageDrop(),
       });
     }
 
@@ -12570,7 +12569,7 @@ export class DatabaseTool implements BlockTool {
       if (columnHeader !== null) {
         // r14 db-locked-database-drags: under the lock Notion's header press-drag selects the database.
         if (this.columnDrag === null && !this.readOnly && this.structureLocked()) {
-          watchLockedHeaderDrag(e, () => this.block.select?.());
+          watchLockedHeaderDrag(e, boardEl, () => this.block.select?.());
 
           return;
         }
@@ -12689,12 +12688,16 @@ export class DatabaseTool implements BlockTool {
       })()
       : undefined;
 
+    // notion-motion.md Round 94 §1 #2: the dropped row shows no bar, as on a board or calendar.
+    this.barlessRowIds = [rowId];
     if (this.sortsShown(view).length > 0) {
       // As a sorted table and board: a move to another group writes the group only (list unmeasured in Notion).
       if (regroup !== undefined) {
         this.writeRowValues(rowId, regroup);
         this.landRow(rowId);
       } else {
+        // r19 db-list-row-reorder-sorted: Notion selects the row before the answer and keeps it selected after "Don't remove".
+        this.landRow(rowId);
         this.askToRemoveSorting(rowId, beforeRowId, afterRowId);
       }
 
@@ -12704,8 +12707,6 @@ export class DatabaseTool implements BlockTool {
     releaseCaret();
     // r11-notion.md §3: another row under the still pointer shows no pencil until the pointer moves.
     restUntilPointerMoves(this.boardContainer);
-    // notion-motion.md Round 94 §1 #2: the dropped row shows no bar, as on a board or calendar.
-    this.barlessRowId = rowId;
     // Picked before the write, so the step records it and its undo picks the row again.
     this.selectRows([rowId]);
     this.placeRow(view, rowId, afterRowId, beforeRowId, this, regroup === undefined ? {} : {
@@ -13485,8 +13486,8 @@ export class DatabaseTool implements BlockTool {
     const present = new Set(this.model.getOrderedRows().map((row) => row.id));
 
     [...this.rowSelection].filter((id) => !present.has(id)).forEach((id) => this.rowSelection.delete(id));
-    if (this.barlessRowId !== null && (this.rowSelection.size !== 1 || !this.rowSelection.has(this.barlessRowId))) {
-      this.barlessRowId = null;
+    if (this.barlessRowIds.length !== this.rowSelection.size || this.barlessRowIds.some((id) => !this.rowSelection.has(id))) {
+      this.barlessRowIds = [];
     }
     container.querySelectorAll<HTMLElement>('[data-blok-database-list-row], [data-blok-database-card], [data-blok-database-gallery-card], [data-blok-database-timeline-row], [data-blok-database-timeline-table-row], [data-blok-database-calendar-event]').forEach((el) => {
       const selected = this.rowSelection.has(el.getAttribute('data-row-id') ?? '');
@@ -13511,7 +13512,7 @@ export class DatabaseTool implements BlockTool {
     document.removeEventListener('pointerdown', this.handleSelectionOutside, true);
     const view = this.shownView();
     // notion-motion.md Round 52 §5, Round 54 §3: timeline picks show no bar either, one bar or many.
-    const barless = view?.type === 'board' || view?.type === 'gallery' || view?.type === 'timeline';
+    const barless = view?.type === 'board' || view?.type === 'gallery' || view?.type === 'timeline' || this.barlessRowIds.length > 0;
 
     // The bar's count was a polite live region; barless picks have no bar, so say the count.
     if (barless && this.rowSelection.size > 0 && this.rowSelection.size !== this.announcedPickCount) {
@@ -13529,7 +13530,7 @@ export class DatabaseTool implements BlockTool {
     // research/22 §1: Notion shows no bulk bar for picked calendar events.
     // notion-motion.md, Round 9: nor for a new board card left unnamed by Escape.
     // Round 12 "Board selection": nor for picked board cards; ⌘/ opens their menu (openSelectionMenu).
-    if (view?.type === 'calendar' || barless || this.barlessRowId !== null) {
+    if (view?.type === 'calendar' || barless) {
       return;
     }
     const visible = view === undefined ? [] : visibleRowPropertyIds(view, this.model.getSchema());
@@ -13625,7 +13626,7 @@ export class DatabaseTool implements BlockTool {
     const first = this.inViewOrder([...this.rowSelection])[0];
     const card = first === undefined
       ? null
-      : this.viewRoot()?.querySelector<HTMLElement>(`:is([data-blok-database-card], [data-blok-database-gallery-card])[data-row-id="${CSS.escape(first)}"]`) ?? null;
+      : this.viewRoot()?.querySelector<HTMLElement>(`:is([data-blok-database-card], [data-blok-database-gallery-card], [data-blok-database-list-row])[data-row-id="${CSS.escape(first)}"]`) ?? null;
 
     if (card === null || this.readOnly) return;
     const box = card.getBoundingClientRect();
@@ -13724,7 +13725,9 @@ export class DatabaseTool implements BlockTool {
   private readonly handleSelectionKeys = (event: KeyboardEvent): void => {
     const target = event.target instanceof HTMLElement ? event.target : null;
 
-    if (this.rowSelection.size === 0 || (target !== null && (target.isContentEditable || target.matches('input, textarea, select')))) {
+    // A confirm dialog over the picked rows keeps its own Escape and Backspace.
+    if (this.rowSelection.size === 0 || (target !== null && (target.isContentEditable || target.matches('input, textarea, select')
+      || target.closest('[data-blok-database-confirm]') !== null))) {
       return;
     }
     const mod = isModKey(event);
@@ -13745,7 +13748,7 @@ export class DatabaseTool implements BlockTool {
       act(() => this.duplicateSelection());
     } else if (!event.metaKey && !event.ctrlKey && (key === 'backspace' || key === 'delete')) {
       act(() => this.trashSelectionFromKeys());
-    } else if (mod && key === '/' && (this.shownView()?.type === 'board' || this.shownView()?.type === 'gallery')) {
+    } else if (mod && key === '/' && (this.shownView()?.type === 'board' || this.shownView()?.type === 'gallery' || this.barlessRowIds.length > 0)) {
       act(() => this.openSelectionMenu());
     } else if (mod && key === '/') {
       // A calendar pick has no bar; the key keeps its own meaning then.
@@ -14922,7 +14925,7 @@ export class DatabaseTool implements BlockTool {
   }
 
   /**
-   * A card dropped on the page around this database (USER DECISION 2026-12-25,
+   * A card or table row dropped on the page around this database (USER DECISION 2026-12-25,
    * db-card-drag-out-to-page): the row becomes a page block after `afterId`
    * (first when null), made by the host's `create` with the row's body, and
    * leaves the database in one undo step, as Notion. The host gets its
@@ -14959,8 +14962,18 @@ export class DatabaseTool implements BlockTool {
     }
   }
 
+  /** What a board card's and a table row's drag need to leave for the page. */
+  private pageDrop(): CardPageDrop {
+    return {
+      measure: () => this.pageSlotFinder(),
+      refuses: (rowId) => databasePageHost(this.api)?.config.keepsRowComments !== true && this.rowHasComments(rowId),
+      onRefused: (rowId) => this.rowNotMoved(rowId, 'comments'),
+      onDrop: (rowId, slot) => { void this.dropRowOnPage({ rowId, afterId: slot.afterId }); },
+    };
+  }
+
   /**
-   * The page slots around this database, measured once at the start of a card
+   * The page slots around this database, measured once at the start of a card or row
    * drag. Null when a row cannot become a page here. Only a database on the
    * page itself: inside a container the page has no slot beside it.
    */

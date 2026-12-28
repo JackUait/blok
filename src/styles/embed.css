@@ -696,3 +696,9 @@
   box-shadow: 0 0 0 2px var(--blok-blue-line-focus);
 }
 
+/* The bar opens under a resting pointer. On a phone the menu of the block has its rows. */
+@media (hover: none) and (pointer: coarse) and (max-width: 650px) {
+  [data-blok-tool="embed"] .blok-embed-toolbar {
+    display: none;
+  }
+}

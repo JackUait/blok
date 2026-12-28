@@ -28,6 +28,7 @@ import {
 import { isCellWithBlocks } from '../../../../../src/tools/table/types';
 import type { CellContent, TableData } from '../../../../../src/tools/table/types';
 import type { API, OutputBlockData, OutputData } from '../../../../../types';
+import { loadPasteEngine } from '../../../helpers/paste-engine';
 import { savedAsHtml } from '../../../helpers/saved-as-html';
 
 interface TestEditor {
@@ -96,6 +97,7 @@ const editableOf = (id: string): HTMLElement => {
 };
 
 const paste = async (target: HTMLElement, flavors: Record<string, string>): Promise<void> => {
+  await loadPasteEngine();
   const event = new Event('paste', { bubbles: true, cancelable: true });
 
   Object.defineProperty(event, 'clipboardData', {

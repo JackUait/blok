@@ -214,6 +214,24 @@ describe('database table view styles', () => {
       expect(ruleBody('[data-blok-database-table-select-all][aria-checked="mixed"]')).toMatch(/opacity:\s*1/);
     });
 
+    // r19 db-locked-database-drags: under the header the band of a header press would not show at all.
+    it('draws the lasso band over the sticky header', () => {
+      const layer = (selector: string): number => Number(/z-index:\s*(\d+)/.exec(ruleBody(selector))?.[1]);
+
+      expect(layer('[data-blok-database-table-lasso]')).toBeGreaterThan(layer('[data-blok-database-table-header]'));
+    });
+
+    // r19: the freeze handle covers the row, so :hover alone would drop its Open pill.
+    it('keeps the Open pill on the row under the freeze handle', () => {
+      expect(ruleBody('[data-blok-database-table-row][data-under-freeze] [data-blok-database-table-open]')).toMatch(/display:\s*inline-flex/);
+    });
+
+    // r19: Notion shows no select-all box after a column move or resize, with the pointer still over a header.
+    it('shows the header box over its own slot, not over the whole header', () => {
+      expect(ruleBody('[data-blok-database-table-select-all]:hover')).toMatch(/opacity:\s*1/);
+      expect(ruleBody('[data-blok-database-table-header]:hover > [data-blok-database-table-gutter] > [data-blok-database-table-select-all]')).toBe('');
+    });
+
     it('shows + and ⋮⋮ on row hover only: a selected row keeps just its checkbox', () => {
       expect(ruleBody('[data-blok-database-table-row-add]')).toMatch(/opacity:\s*0;/);
       expect(ruleBody('[data-blok-database-table-row]:hover > [data-blok-database-table-gutter] > [data-blok-database-table-row-add]')).toMatch(/opacity:\s*1/);
@@ -585,18 +603,17 @@ describe('database table calculation footer', () => {
       expect(ruleBody('[data-blok-database-table-group]:not([data-collapsed]) > [data-blok-database-table-group-content]')).toMatch(/padding-block:\s*var\(--blok-space-2\) var\(--blok-space-1\)/);
     });
 
-    // notion-motion.md Round 10 "Group header ⋯ menu" (r10-group-header-hover.raw): only the hovered header shows
-    // its ⋯ and +, 24×24 radius 6, 6px after the pill; Round 9: opacity 0.1s ease-in-out.
-    it('shows the ⋯ and + only on its own header, 24px, right after the pill', () => {
+    // notion-motion.md Round 10: ⋯ and + are 24×24 radius 6, 6px after the pill; Round 9: opacity 0.1s ease-in-out.
+    // r19: a pointer anywhere in the group shows them, at rest and in a drag (db-table-row-between-groups, folded).
+    it('shows the ⋯ and + while the pointer is in the group, 24px, right after the pill', () => {
       const actions = ruleBody('[data-blok-database-table-group-actions]');
 
       expect(actions).toMatch(/opacity:\s*0;/);
       expect(actions).toMatch(/pointer-events:\s*none/);
       expect(actions).toMatch(/transition:\s*opacity 100ms ease-in-out/);
       expect(actions).toMatch(/margin-inline-start:\s*var\(--blok-space-0-75\)/);
-      expect(ruleBody('[data-blok-database-table-group-header]:hover > [data-blok-database-table-group-actions]')).toMatch(/opacity:\s*1/);
+      expect(ruleBody('[data-blok-database-table-group]:hover > [data-blok-database-table-group-header] > [data-blok-database-table-group-actions]')).toMatch(/opacity:\s*1/);
       expect(ruleBody('[data-blok-database-table-group-header][data-popover-open] > [data-blok-database-table-group-actions]')).toMatch(/opacity:\s*1/);
-      expect(ruleBody('[data-blok-database-table-group]:hover [data-blok-database-table-group-actions]')).toBe('');
       const button = ruleBody('[data-blok-database-table-group-actions] button');
 
       expect(button).toMatch(/width:\s*24px/);

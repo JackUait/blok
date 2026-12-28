@@ -221,6 +221,23 @@ export class BlocksAPI extends Module {
   }
 
   /**
+   * A container goes with its children, one write each, all made before
+   * `removeBlock` returns. The hold ends with them: a host's next call must
+   * open a step of its own.
+   * @param block - the block to remove
+   */
+  private removeInOneStep(block: Block): Promise<void> {
+    const { BlockManager, YjsManager } = this.Blok;
+
+    YjsManager.holdCapture();
+    try {
+      return BlockManager.removeBlock(block);
+    } finally {
+      YjsManager.releaseCapture();
+    }
+  }
+
+  /**
    * Deletes Block
    * @param {number} blockIndex - index of Block to delete
    * @param {boolean} setCaret - whether to move the caret to the surviving current
@@ -244,7 +261,7 @@ export class BlocksAPI extends Module {
     const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
 
     try {
-      await this.Blok.BlockManager.removeBlock(block);
+      await this.removeInOneStep(block);
     } catch (error: unknown) {
       logLabeled(error as string, 'warn');
 

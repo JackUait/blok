@@ -17,7 +17,8 @@ import type { PasteHandler } from './handlers/base';
 import { BlokDataHandler } from './handlers/blok-data-handler';
 import { FilesHandler } from './handlers/files-handler';
 import { HtmlHandler } from './handlers/html-handler';
-import { MarkdownHandler } from '../../../markdown/markdown-handler';
+import { hasMarkdownSignals, MarkdownHandler } from '../../../markdown/markdown-handler';
+import { isMarkdownLoaded } from './paste-code';
 import { PatternHandler } from './handlers/pattern-handler';
 import { PlainGridHandler } from './handlers/plain-grid-handler';
 import { TableCellsHandler } from './handlers/table-cells-handler';
@@ -72,6 +73,14 @@ export class PasteEngine {
   public destroy(): void {
     this.destroyed = true;
     this.handlers.forEach(handler => handler.destroy?.());
+  }
+
+  /**
+   * Whether a paste of `clipboard` may stop to load the Markdown converter.
+   * @param clipboard - what is pasted
+   */
+  public waitsForMarkdown(clipboard: DataTransfer): boolean {
+    return !isMarkdownLoaded() && hasMarkdownSignals(clipboard.getData('text/plain'));
   }
 
   /**

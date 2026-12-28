@@ -9,7 +9,7 @@ import { BlockAPI } from '../../block/api';
 import { Dom as $ } from '../../dom';
 import { BlockSettingsClosed, BlockSettingsOpened, BlokMobileLayoutToggled } from '../../events';
 import { Flipper } from '../../flipper';
-import { IconColumns20, IconCopy20, IconDotsHorizontal20, IconLink20, IconMoveDown20, IconMoveTo20, IconReplace20, IconTrash20 } from '../../icons';
+import { IconArrowUp20, IconColumns20, IconCopy20, IconDotsHorizontal20, IconLink20, IconMoveDown20, IconMoveTo20, IconReplace20, IconTrash20 } from '../../icons';
 import { columnsToolFor, resolveColumnWrapRoots, turnIntoColumns, wrapBlocksInColumns } from '../../../tools/column-drop';
 import { SelectionUtils } from '../../selection/index';
 import type { BlockToolAdapter } from '../../tools/block';
@@ -1059,17 +1059,24 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         : tune)
       : commonTunes;
 
+    const insert = (above: boolean): void => {
+      this.Blok.BlockManager.currentBlock = currentBlock;
+      this.Blok.Toolbar.insertBesideCurrent(above);
+    };
     // Only where no plus stands beside the block.
-    const insertBelow: MenuConfigItem[] = isPhoneTouch()
+    const insertBeside: MenuConfigItem[] = isPhoneTouch()
       ? [{
+        icon: IconArrowUp20,
+        title: this.Blok.I18n.t('tools.table.insertRowAbove'),
+        name: 'insert-above',
+        closeOnActivate: true,
+        onActivate: () => insert(true),
+      }, {
         icon: IconMoveDown20,
         title: this.Blok.I18n.t('tools.table.insertRowBelow'),
         name: 'insert-below',
         closeOnActivate: true,
-        onActivate: () => {
-          this.Blok.BlockManager.currentBlock = currentBlock;
-          this.Blok.Toolbar.insertBelowCurrent();
-        },
+        onActivate: () => insert(false),
       }]
       : [];
 
@@ -1102,7 +1109,8 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
       );
 
       if (locked) {
-        items.push(...actionTunes.filter((_tune, index) => index !== deleteIndex));
+        // A new block beside it leaves the locked one as it is.
+        items.push(...actionTunes.filter((_tune, index) => index !== deleteIndex), ...insertBeside);
       } else if (deleteIndex === -1) {
         items.push(...actionTunes);
       } else if (blockMenu?.trash === true) {
@@ -1112,7 +1120,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         items.push(
           ...actionTunes.filter((_tune, index) => index !== deleteIndex),
           duplicateItem,
-          ...insertBelow,
+          ...insertBeside,
           ...columnsMenu,
           ...moveTo,
           blockMenu.trashToast === false ? trash : this.withTrashToast(trash, currentBlock)
@@ -1121,7 +1129,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         items.push(
           ...actionTunes.filter((_tune, index) => index !== deleteIndex),
           duplicateItem,
-          ...insertBelow,
+          ...insertBeside,
           ...columnsMenu,
           ...moveTo,
           { type: PopoverItemType.Separator },

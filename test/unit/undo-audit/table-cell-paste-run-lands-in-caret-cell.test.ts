@@ -153,6 +153,32 @@ describe('blocks pasted at a caret in a later cell', () => {
       expect(holderOf(b.root, 'out').textContent).toBe('outside');
     });
 
+    it('is an undo step apart from the words typed meanwhile', async () => {
+      const { b, give } = await bootSlow();
+
+      pasteAt(b, 'c11', 2, CELL);
+      await settle();
+      const other = holderOf(b.root, 'out').querySelector<HTMLElement>('[contenteditable="true"]');
+
+      if (other === null) {
+        throw new Error('no text in out');
+      }
+      other.focus();
+      other.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', bubbles: true, cancelable: true }));
+      other.textContent = 'outxside';
+      window.getSelection()?.collapse(other.firstChild, 4);
+      other.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: 'x' }));
+      await give();
+      expect(holderOf(b.root, 'c11').textContent).toMatch(/^heSee .*llo$/);
+
+      b.editor.history.undo();
+      await settle();
+      expect([holderOf(b.root, 'c11').textContent, holderOf(b.root, 'out').textContent]).toEqual(['hello', 'outxside']);
+      b.editor.history.undo();
+      await settle();
+      expect(holderOf(b.root, 'out').textContent).toBe('outside');
+    });
+
     it('is dropped when the editor is read-only by then', async () => {
       const { b, give } = await bootSlow();
 

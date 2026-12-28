@@ -6,6 +6,12 @@
 const continuations = new WeakMap<Event, Promise<void> | null>();
 
 /**
+ * Sent on a tool's element when a paste that waited is about to land, so it is
+ * an undo step of its own and not part of what was typed meanwhile.
+ */
+export const LATE_PASTE_EVENT = 'blok-late-paste';
+
+/**
  * Mark a paste event as the continuation of the current paste gesture.
  * @param event - the paste event about to be dispatched
  */

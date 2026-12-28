@@ -54,7 +54,7 @@ import { BLOK_MIME_TYPE } from '../../components/modules/paste/constants';
 import { placeIn, selectPlace } from '../../components/modules/paste/paste-place';
 import { preprocessPastedHtml } from '../../components/modules/paste/preprocess-pasted-html';
 import { findOwn } from '../../components/utils/own-element';
-import { markPasteContinuation, pasteContinuationSettled } from '../../components/utils/paste-continuation';
+import { LATE_PASTE_EVENT, markPasteContinuation, pasteContinuationSettled } from '../../components/utils/paste-continuation';
 import { logLabeled } from '../../components/utils/logger';
 import { cellBlockWithoutUnconfirmedPages, confirmPageIds, pageReferenceIds, pastedPageIds, withChildren } from '../../components/modules/paste/pasted-page-gate';
 import type { PageConfig } from '../page/types';
@@ -1989,6 +1989,7 @@ export class TableSubsystems {
         if (caretBlock !== null && caretBlock.holder.isConnected) {
           selectPlace(caretBlock, place);
         }
+        gridEl.dispatchEvent(new Event(LATE_PASTE_EVENT, { bubbles: true }));
         this.landGridPaste(payload, { targetCell, targetRowIndex, targetColIndex, isTextOnlySingleCell, caretBlockId, contentOutsideTable }, gridEl);
       }
     }).catch((error: unknown) => {

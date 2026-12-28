@@ -20,8 +20,7 @@ const HAND_WRITTEN = /(?<!\|\|\s*)\b\w+\.(?:metaKey \|\| \w+\.ctrlKey|ctrlKey \|
 
 /** File → how many hand-written reads it may have, and why. */
 const ALLOWED: Record<string, { count: number; why: string }> = {
-  'components/utils/mod-key.ts': { count: 1, why: 'The rule itself, for systems other than the Mac.' },
-  'components/utils/history-keys.ts': { count: 1, why: 'Undo keys of systems other than the Mac.' },
+  'components/utils/mod-key.ts': { count: 2, why: 'The rule itself and the undo keys, for systems other than the Mac.' },
   'components/utils/shortcut.ts': { count: 1, why: 'A tool that names CTRL takes Control on a Mac on purpose.' },
   'components/modules/ui.ts': { count: 1, why: 'A click on a link, not a key.' },
   'components/modules/blockEvents/composers/blockSelectionKeys.ts': { count: 1, why: 'Skips SelectionFormat when no chord is held; it checks the keys itself.' },

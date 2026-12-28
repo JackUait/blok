@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { historyKeyOf } from '../../../../src/components/utils/history-keys';
+import { historyKeyOf } from '../../../../src/components/utils/mod-key';
 import type * as BrowserModule from '../../../../src/components/utils/browser';
 
 const platform = vi.hoisted(() => ({ mac: false }));

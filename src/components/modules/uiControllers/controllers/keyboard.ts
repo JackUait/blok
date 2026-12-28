@@ -10,7 +10,7 @@ import { runConvert } from '../../../utils/convert-refusal';
 import { isToolConvertable } from '../../../utils/tools';
 import { hasEscapeLayer } from '../../../utils/dismissable-layer';
 import { announceHistoryPress } from '../../../utils/history-announcement';
-import { historyKeyOf, type HistoryKey } from '../../../utils/history-keys';
+import { historyKeyOf, type HistoryKey } from '../../../utils/mod-key';
 import { isAskingBeforeDelete } from '../../../utils/delete-confirm';
 import { PopoverRegistry } from '../../../utils/popover/popover-registry';
 import { turnIntoShortcut, type TurnIntoTarget } from '../../blockEvents/composers/selection-format';

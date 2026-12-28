@@ -1,4 +1,4 @@
-import { historyKeyOf } from '../../components/utils/history-keys';
+import { historyKeyOf } from '../../components/utils/mod-key';
 import type { PropertyDefinition } from './types';
 import { propertyTypeMeta } from './database-property-types';
 import { tokenize } from './formula/tokenizer';

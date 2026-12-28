@@ -658,7 +658,9 @@
   max-width: none;
   height: var(--blok-touch-target);
   padding: 0;
-  border-radius: inherit;
+  border-radius: var(--blok-radius-control-lg);
+  background-color: var(--blok-fill-raised);
+  --_blok-popover-shadow: var(--blok-shadow-outline-md);
 }
 
 [data-blok-inline-toolbar-bar] > [data-blok-popover-inline] > [data-blok-popover-container] > [data-blok-popover-items] {

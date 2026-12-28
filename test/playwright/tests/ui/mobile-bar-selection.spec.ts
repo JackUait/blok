@@ -41,6 +41,22 @@ test('selected text gets its tools in the place of the bar, in one row', async (
   expect(cells.every(({ big }) => big)).toBe(true);
 });
 
+test('the row of tools has the plate of the bar it takes the place of', async ({ page }) => {
+  const plate = (bar: Locator): Promise<Record<string, string>> => bar.evaluate((node) => {
+    const { borderRadius, boxShadow, backgroundColor } = getComputedStyle(node);
+
+    return { borderRadius, boxShadow, backgroundColor };
+  });
+
+  await write(page);
+  const bar = await plate(page.locator('[data-blok-mobile-bar]'));
+
+  expect(bar.borderRadius).toBe('10px');
+  await selectWord(page);
+  await expect(tools(page)).toBeVisible();
+  await expect.poll(() => plate(tools(page))).toEqual(bar);
+});
+
 test('a tool of that row keeps the selection and shows that it is on', async ({ page }) => {
   await write(page);
   await selectWord(page);

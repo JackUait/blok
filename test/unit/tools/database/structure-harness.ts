@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import type { API, BlockAPI, BlockOrigin } from '../../../../types';
 import type { DatabaseConfig, DatabaseData, DatabaseRowData, PropertyValue } from '../../../../src/tools/database/types';
 import { DatabaseTool } from '../../../../src/tools/database';
@@ -182,6 +182,9 @@ const built: DatabaseTool[] = [];
 export const destroyBuiltDatabases = (): void => {
   built.splice(0).forEach((tool) => tool.destroy());
 };
+
+// For every file that imports this one, so no file has to remember it.
+afterEach(destroyBuiltDatabases);
 
 /** Builds and mounts a database tool for `blockId`. */
 export const buildDatabase = (doc: Doc, blockId: string, data: DatabaseData, config: DatabaseConfig = {}, origin?: BlockOrigin): { tool: DatabaseTool; el: HTMLElement } => {

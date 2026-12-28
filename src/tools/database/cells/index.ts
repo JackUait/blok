@@ -444,7 +444,18 @@ export const openCellEditor = (
   anchor: HTMLElement,
   ctx: CellEditorContext
 ): CellEditorHandle => {
-  const handle = openEditorFor(property, value, anchor, ctx);
+  const { onTyping } = ctx;
+  const handle = openEditorFor(property, value, anchor, onTyping === undefined ? ctx : {
+    ...ctx,
+    onDraft: (text) => {
+      ctx.onDraft?.(text);
+      onTyping(anchor);
+    },
+    onClose: () => {
+      onTyping(null);
+      ctx.onClose?.();
+    },
+  });
   const open = ctx.openEditors;
 
   if (open !== undefined) {

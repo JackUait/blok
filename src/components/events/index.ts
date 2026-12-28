@@ -22,6 +22,8 @@ import type { BlokMobileLayoutToggledPayload } from './BlokMobileLayoutToggled';
 import { BlokMobileLayoutToggled } from './BlokMobileLayoutToggled';
 import type { BlocksLeavePayload } from './BlocksLeave';
 import { BlocksLeave } from './BlocksLeave';
+import type { CellTypingPayload } from './CellTyping';
+import { CellTyping } from './CellTyping';
 import type { FakeCursorAboutToBeToggledPayload } from './FakeCursorAboutToBeToggled';
 import { FakeCursorAboutToBeToggled } from './FakeCursorAboutToBeToggled';
 import type { FakeCursorHaveBeenSetPayload } from './FakeCursorHaveBeenSet';
@@ -58,6 +60,7 @@ export {
   ContrastChanged,
   CollaborationStatusChanged,
   BlocksLeave,
+  CellTyping,
   HistoryDraftsCommit,
 };
 
@@ -83,5 +86,6 @@ export interface BlokEventMap {
   [ContrastChanged]: ContrastChangedPayload;
   [CollaborationStatusChanged]: CollaborationStatusChangedPayload;
   [BlocksLeave]: BlocksLeavePayload;
+  [CellTyping]: CellTypingPayload;
   [HistoryDraftsCommit]: HistoryDraftsCommitPayload;
 }

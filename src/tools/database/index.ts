@@ -11,6 +11,7 @@ import type { API, BlockAPI, BlockTool, BlockToolConstructorOptions, BlockToolDa
 import type { AgentRun } from '../../../types/api';
 import type { BlockReplayCapture, DatabaseRowNotMovedPayload } from '../../../types/events/editor-events';
 import { BlocksLeave, type BlocksLeavePayload } from '../../components/events/BlocksLeave';
+import { CellTyping, type CellTypingPayload } from '../../components/events/CellTyping';
 import { HistoryDraftsCommit, type HistoryDraftsCommitPayload } from '../../components/events/HistoryDraftsCommit';
 import type { HistoryDraft, HistoryStep } from '../../../types/api/history';
 import type { AutofillSettings, ButtonAction, ButtonCallbackAction, ButtonSendNotificationAction, DatabaseAdapter, DatabaseData, DatabaseIcon, FilterConfig, DatabaseSavedAutomations, DatabaseConfig, DatabaseFormSubmission, DatabasePerson, DatabaseRow, DatabaseRowData, DatabaseRowMeta, OpenPagesIn, FormSettings, PropertyDefinition, PropertySettingsV2, PropertyType, DatabaseSourceRef, DatabaseLinkedSourceSnapshot, RelationRole, RelationSettings, TemplateRepeat, ViewType, SelectOption, DatabaseViewConfig, DeletedPropertyDefinition, PropertyValue, DatabasePermissionAction, DashboardWidget, DashboardRow, PageVisibility, DatabaseBacklink, DateReminderOffset, DependencySettings, DatabaseMapLngLat, PlaceValue, LoadLimit, ViewCalculation } from './types';
@@ -3496,6 +3497,7 @@ export class DatabaseTool implements BlockTool {
     this.api.events.off('block replayed', this.handleBlockReplayed);
     this.api.events.off(HistoryDraftsCommit, this.commitDraftsBeforeHistory);
     this.api.events.off(BlocksLeave, this.keepTypedIn);
+    this.noteTyping(null);
     this.api.events.off('block changed', this.handleBodyEdit);
     this.api.events.off('block changed', this.handleBodyShape);
     this.api.events.off('block changed', this.handleAgentRowWrite);
@@ -3886,6 +3888,21 @@ export class DatabaseTool implements BlockTool {
     commit(() => drafts.forEach((write) => write()));
   };
 
+  /** The row an open cell editor belongs to. Undefined when it covers something outside the rows. */
+  private rowOfEditor(anchor: HTMLElement): string | undefined {
+    return anchor.closest('[data-row-id]')?.getAttribute('data-row-id') ?? this.cardDrawer?.openRowId ?? undefined;
+  }
+
+  private typingNoted = false;
+
+  private readonly noteTyping = (anchor: HTMLElement | null): void => {
+    if (anchor === null && !this.typingNoted) return;
+    this.typingNoted = anchor !== null;
+    const payload: CellTypingPayload = { blockIds: anchor === null ? null : [this.block.id, this.rowOfEditor(anchor) ?? this.dataId] };
+
+    this.api.events.emit(CellTyping, payload);
+  };
+
   /** Blocks are about to leave for a page: an open editor over one of them holds text the page lacks. */
   private readonly keepTypedIn = ({ leaves, keep }: BlocksLeavePayload): void => {
     if (this.destroyed) return;
@@ -3893,10 +3910,10 @@ export class DatabaseTool implements BlockTool {
     const whole = leaves(this.block.id) || leaves(this.dataId);
     const inCell = [...this.openCellEditors].some(([editor, anchor]) => {
       if (!editor.isOpen) return false;
-      const rowId = anchor.closest('[data-row-id]')?.getAttribute('data-row-id') ?? this.cardDrawer?.openRowId;
+      const rowId = this.rowOfEditor(anchor);
 
       // An editor for several rows may sit outside all of them.
-      return whole || (rowId === null || rowId === undefined ? this.model.getOrderedRows().some(({ id }) => leaves(id)) : leaves(rowId));
+      return whole || (rowId === undefined ? this.model.getOrderedRows().some(({ id }) => leaves(id)) : leaves(rowId));
     });
 
     if (inCell || (this.viewControls?.typingRunOpen === true && leaves(this.block.id))) keep();
@@ -14445,6 +14462,7 @@ export class DatabaseTool implements BlockTool {
 
     return {
       openEditors: this.openCellEditors,
+      onTyping: this.noteTyping,
       valueProperty: (property) => this.computedValues.valueProperty(property),
       formulaProblem: (property, rowId) => this.computedValues.problem(rowId, property),
       relationTitle: (property, rowId) => this.relatedTitle(property, rowId),

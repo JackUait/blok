@@ -56,7 +56,8 @@ public sealed class SyncAfterReceivedTests
     }
 
     await Task.Delay(200);
-    hook.Writes = false;
+    // The change that keeps the document busy has a recheck of its own.
+    hook.AllowOnce();
     var recheck = app.Fakes.Manager.RecheckAccessAsync(SyncApp.Doc).AsTask();
     await release();
     await recheck.WaitAsync(Deadline.Token());
@@ -156,11 +157,19 @@ public sealed class SyncAfterReceivedTests
     var sending = Task.CompletedTask;
 
     // Far more than the read-ahead and the buffers under it.
-    while (sending.IsCompletedSuccessfully && sent < 1000)
+    while (sent < 1000)
     {
       sending = ben.Client.SendRawAsync(frame);
-      await Task.WhenAny(sending, Task.Delay(1000));
       sent++;
+
+      try
+      {
+        await sending.WaitAsync(TimeSpan.FromSeconds(1));
+      }
+      catch (TimeoutException)
+      {
+        break;
+      }
     }
 
     Assert.InRange(sent, 16, 999);
@@ -255,9 +264,12 @@ public sealed class SyncAfterReceivedTests
 
   private sealed class WriteHook : IBlokAuthorization
   {
-    private volatile bool writes = true;
+    private int left = int.MaxValue;
 
-    internal bool Writes { set => writes = value; }
+    internal bool Writes { set => Volatile.Write(ref left, value ? int.MaxValue : 0); }
+
+    /// <summary>The next question is answered with yes, and all after it with no.</summary>
+    internal void AllowOnce() => Volatile.Write(ref left, 1);
 
     public ValueTask<bool> CanReadDocumentAsync(
         ClaimsPrincipal user, string documentId, CancellationToken cancellationToken = default)
@@ -268,7 +280,7 @@ public sealed class SyncAfterReceivedTests
     public ValueTask<bool> CanWriteDocumentAsync(
         ClaimsPrincipal user, string documentId, CancellationToken cancellationToken = default)
     {
-      return ValueTask.FromResult(writes);
+      return ValueTask.FromResult(Interlocked.Decrement(ref left) >= 0);
     }
   }
 }

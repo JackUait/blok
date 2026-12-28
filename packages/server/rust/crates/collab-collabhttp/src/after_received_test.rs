@@ -2,8 +2,10 @@
 //! busy. The real sync endpoint over the real room manager.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::time::Duration;
 
+use blok_auth::{Authorization, BoxFuture, Error, Extensions, User};
 use blok_collab_room::Manager;
 use blok_collab_wire::Message;
 use blok_yjs::Doc;
@@ -11,15 +13,44 @@ use tokio::sync::oneshot;
 use tokio::time::sleep;
 
 use crate::dropped_peer_test::{Peer, serve, text_at};
-use crate::test_support::{App, AppOptions, RecordingAuthorization, Running, start_app};
+use crate::test_support::{App, AppOptions, Running, start_app};
 
 const LONG: Duration = Duration::from_secs(10);
 /// Long enough for a frame to reach the server.
 const MOMENT: Duration = Duration::from_millis(300);
 
-async fn start() -> (App, Arc<RecordingAuthorization>, Running) {
+/// Everybody reads. A write is allowed for as many questions as are left.
+struct Hook(AtomicI64);
+
+impl Hook {
+    fn allow_writes(&self, questions: i64) {
+        self.0.store(questions, Ordering::SeqCst);
+    }
+}
+
+impl Authorization for Hook {
+    fn can_read_document<'a>(
+        &'a self,
+        _: &'a User,
+        _: &'a str,
+        _: &'a Extensions,
+    ) -> BoxFuture<'a, Result<bool, Error>> {
+        Box::pin(async { Ok(true) })
+    }
+
+    fn can_write_document<'a>(
+        &'a self,
+        _: &'a User,
+        _: &'a str,
+        _: &'a Extensions,
+    ) -> BoxFuture<'a, Result<bool, Error>> {
+        Box::pin(async move { Ok(self.0.fetch_sub(1, Ordering::SeqCst) > 0) })
+    }
+}
+
+async fn start() -> (App, Arc<Hook>, Running) {
     let app = start_app(AppOptions::default()).await;
-    let hook = RecordingAuthorization::new(true, true);
+    let hook = Arc::new(Hook(AtomicI64::new(1000)));
     let running = serve(app.manager.clone(), hook.clone(), Duration::ZERO).await;
     (app, hook, running)
 }
@@ -84,7 +115,7 @@ async fn what_came_before_a_right_was_taken_away_is_kept() {
             .after_received("doc", LONG, || async move {
                 peer.send(&late).await;
                 sleep(MOMENT).await;
-                takes.set(true, false);
+                takes.allow_writes(0);
                 let _ = back.send(peer);
                 Ok(())
             })
@@ -112,7 +143,8 @@ async fn a_plain_recheck_refuses_the_words_that_still_wait() {
     }
     sleep(MOMENT).await;
 
-    hook.set(true, false);
+    // The change that keeps the document busy has a recheck of its own.
+    hook.allow_writes(1);
     let manager = app.manager.clone();
     let call = tokio::spawn(async move { manager.recheck_access("doc").await });
     sleep(MOMENT).await;

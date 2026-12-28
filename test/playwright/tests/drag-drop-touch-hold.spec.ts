@@ -58,3 +58,20 @@ for (const [how, stop] of [
     expect(await order(page)).toEqual(before);
   });
 }
+
+test('a held picture is moved, though a phone shows no handle beside it', async ({ page }) => {
+  const [first, ...others] = paragraphs(4);
+
+  await openBlok(page, [first, { id: 'picture', type: 'image', data: { url: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22120%22/%3E', alt: 'Harbour' } }, ...others]);
+  const picture = page.locator('[data-blok-id="picture"]');
+
+  await expect(picture.getByRole('img', { name: 'Harbour' })).toBeVisible();
+  const under = await page.getByText('Line 3', { exact: true }).boundingBox();
+  const finger = await Finger.down(page, middleOf(await picture.getByRole('img', { name: 'Harbour' }).boundingBox()));
+
+  await finger.hold();
+  await finger.move({ x: 195, y: (under?.y ?? 0) + (under?.height ?? 0) - 2 });
+  await finger.up();
+  await expect.poll(() => page.evaluate(async () => (await window.blokInstance?.save())?.blocks.map(({ type }) => type)))
+    .toEqual(['paragraph', 'paragraph', 'paragraph', 'paragraph', 'image']);
+});

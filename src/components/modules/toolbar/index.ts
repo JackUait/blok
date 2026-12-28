@@ -648,6 +648,12 @@ export class Toolbar extends Module<ToolbarNodes> {
     }
   }
 
+  /** Opens the list of blocks for a new block under the one with the caret. */
+  public insertBelowCurrent(): void {
+    this.moveAndOpen();
+    this.plusButtonHandler.handleClick();
+  }
+
   /**
    * {@link moveAndOpen} when the page is laid out for the next paint. A menu
    * opened until then keeps its place, and a block removed until then gets no toolbar.

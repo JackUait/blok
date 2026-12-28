@@ -2507,6 +2507,14 @@ export class BlockManager extends Module {
   }
 
   /**
+   * Whether moving the current block in this direction would do something.
+   * @param direction - up or down
+   */
+  public canMoveCurrentBlock(direction: 'up' | 'down'): boolean {
+    return !this.movesReadOnly(undefined) && !this.movesLocked(undefined) && this.operations.canMoveCurrentBlock(direction);
+  }
+
+  /**
    * Moves the current block up by one position
    */
   public moveCurrentBlockUp(): void {

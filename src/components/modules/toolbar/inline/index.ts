@@ -11,9 +11,13 @@ import { SelectionUtils } from '../../../selection/index';
 import { setupSlicesOf } from '../../../utils/slices';
 import type { InlineToolAdapter } from '../../../tools/inline';
 import { isMobileScreen } from '../../../utils';
+import { phoneToolPlace } from '../../../../shared/inline-tool-order';
+import { standOnKeyboard } from '../../../utils/stand-on-keyboard';
+import { isPhoneTouch } from '../../../utils/touch-hold';
 import { getElementDirection } from '../../../utils/direction';
 import type { Popover, PopoverItemParams } from '../../../utils/popover';
 import { PopoverInline } from '../../../utils/popover/popover-inline';
+import { PopoverItemType } from '../../../utils/popover/components/popover-item';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
 import { twMerge } from '../../../utils/tw';
 import { isPromotedToTopLayer, promoteToTopLayer, removeFromTopLayer, TOP_LAYER_MARKER_ATTR } from '../../../utils/top-layer';
@@ -83,6 +87,12 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
    * State of inline toolbar
    */
   public opened = false;
+
+  /** Called when the tools take or leave the place of the bar over the keyboard. */
+  public onStandsInBar: (() => void) | null = null;
+
+  /** Leaves the place of the bar; null while the tools are a card. */
+  private leaveBar: (() => void) | null = null;
 
   /**
    * Boundary points of the selection the user dismissed the toolbar for.
@@ -255,6 +265,12 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     // A turned device or a split screen: the card must follow its text into the new window.
     this.listeners.on(window, 'resize', () => {
       this.positioner = new InlinePositioner(isMobileScreen());
+      if (this.opened && !this.hasDirectMenuOpen && this.standsInBar !== isPhoneTouch()) {
+        this.close();
+        void this.tryToShow();
+
+        return;
+      }
       if (!this.hasDirectMenuOpen) {
         this.placeCard();
       }
@@ -565,6 +581,11 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
       this.nodes.wrapper.innerHTML = '';
       this.leaveTopLayer();
     }
+    if (this.leaveBar !== null) {
+      this.leaveBar();
+      this.leaveBar = null;
+      this.onStandsInBar?.();
+    }
 
     // Handle test mocks for PopoverInline
     const popoverMockInfo = (PopoverInline as unknown as { mock?: { results?: Array<{ value?: Popover | undefined }> } }).mock;
@@ -760,10 +781,14 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
       ?? popoverElement?.getBoundingClientRect().width
       ?? 0;
 
-    this.followSelectionIntoTopLayer();
+    if (directName === null && isPhoneTouch()) {
+      this.takeBar();
+    } else {
+      this.followSelectionIntoTopLayer();
+    }
 
     // Read once: over a long selection each read takes the browser milliseconds.
-    const anchor = this.readAnchor();
+    const anchor = this.standsInBar ? undefined : this.readAnchor();
 
     this.applyPosition(popoverWidth, popoverSize?.height ?? 0, anchor);
 
@@ -830,11 +855,18 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
       };
     });
 
-    return groupIntoMoreMenu(swapped, {
+    const grouped = groupIntoMoreMenu(swapped, {
       title: this.Blok.I18n.t('a11y.moreOptions'),
       icon: IconDotsHorizontal20,
       width: menuWidthPx('inline-more', this.Blok.I18n.getLocale()),
     });
+    const nameOf = (item: PopoverItemParams): string | undefined => 'name' in item ? item.name : undefined;
+
+    return isPhoneTouch()
+      ? grouped
+        .filter((item) => item.type !== PopoverItemType.Separator)
+        .sort((one, other) => phoneToolPlace(nameOf(one)) - phoneToolPlace(nameOf(other)))
+      : grouped;
   }
 
   /**
@@ -852,6 +884,29 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     }
     wrapper.style.position = 'fixed';
     promoteToTopLayer(wrapper);
+  }
+
+  /** Whether the tools stand in the place of the bar over the keyboard of a phone. */
+  public get standsInBar(): boolean {
+    return this.leaveBar !== null;
+  }
+
+  private takeBar(): void {
+    const { wrapper } = this.nodes;
+
+    if (wrapper === undefined) {
+      return;
+    }
+    wrapper.setAttribute(DATA_ATTR.inlineToolbarBar, '');
+    wrapper.style.removeProperty('left');
+    wrapper.style.removeProperty('top');
+    const stopFollowing = standOnKeyboard(wrapper);
+
+    this.leaveBar = () => {
+      stopFollowing();
+      wrapper.removeAttribute(DATA_ATTR.inlineToolbarBar);
+    };
+    this.onStandsInBar?.();
   }
 
   private leaveTopLayer(): void {
@@ -899,11 +954,12 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
   /**
    * Calculate and apply position to wrapper
    */
-  private applyPosition(popoverWidth: number, popoverHeight = 0, { selectionRect, endRect } = this.readAnchor()): void {
-    if (!this.nodes.wrapper) {
+  private applyPosition(popoverWidth: number, popoverHeight = 0, anchor?: ReturnType<InlineToolbar['readAnchor']>): void {
+    if (!this.nodes.wrapper || this.standsInBar) {
       return;
     }
 
+    const { selectionRect, endRect } = anchor ?? this.readAnchor();
     const uiWrapper = this.Blok.UI.nodes.wrapper;
     const offsetParent = this.nodes.wrapper.offsetParent as HTMLElement | null;
     const isContainedByUiWrapper = offsetParent === uiWrapper;

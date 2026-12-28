@@ -10,7 +10,7 @@ import { Dom as $ } from '../../dom';
 import { BlockSettingsClosed, BlockSettingsOpened, BlokMobileLayoutToggled } from '../../events';
 import { asChangeBatch } from '../../events/ChangeBatch';
 import { Flipper } from '../../flipper';
-import { IconColumns20, IconCopy20, IconDotsHorizontal20, IconLink20, IconMoveTo20, IconReplace20, IconTrash20 } from '../../icons';
+import { IconColumns20, IconCopy20, IconDotsHorizontal20, IconLink20, IconMoveDown20, IconMoveTo20, IconReplace20, IconTrash20 } from '../../icons';
 import { columnsToolFor, resolveColumnWrapRoots, turnIntoColumns, wrapBlocksInColumns } from '../../../tools/column-drop';
 import { SelectionUtils } from '../../selection/index';
 import type { BlockToolAdapter } from '../../tools/block';
@@ -27,6 +27,7 @@ import { holdNoSelection } from '../../utils/page-selection';
 import { runConvert } from '../../utils/convert-refusal';
 import { inOneUndoStep } from '../../utils/one-undo-step';
 import type { PopoverItemParams, Popover } from '../../utils/popover';
+import { isPhoneTouch } from '../../utils/touch-hold';
 import { PopoverDesktop, PopoverMobile, PopoverItemType } from '../../utils/popover';
 import { css as popoverItemCls } from '../../utils/popover/components/popover-item';
 import { menuWidthPx } from '../../utils/popover/menu-width';
@@ -1066,6 +1067,37 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         : tune)
       : commonTunes;
 
+    // Only where no plus stands beside the block.
+    const insertBelow: MenuConfigItem[] = isPhoneTouch()
+      ? [{
+        icon: IconMoveDown20,
+        title: this.Blok.I18n.t('tools.table.insertRowBelow'),
+        name: 'insert-below',
+        closeOnActivate: true,
+        onActivate: () => {
+          this.Blok.BlockManager.currentBlock = currentBlock;
+          this.Blok.Toolbar.insertBelowCurrent();
+        },
+      }]
+      : [];
+
+    const columns = isPhoneTouch() ? this.columnsAround(currentBlock) : undefined;
+    // A finger finds no room to touch the columns themselves.
+    const columnsMenu: MenuConfigItem[] = columns === undefined ? [] : [{
+      icon: IconColumns20,
+      title: this.Blok.I18n.t('toolNames.columns'),
+      name: 'columns-menu',
+      closeOnActivate: true,
+      onActivate: () => {
+        // This menu must be gone first: one that is open is not opened again.
+        queueMicrotask(() => {
+          // The delete row takes the current block, not the one the menu is for.
+          this.Blok.BlockManager.currentBlock = columns;
+          void this.open(columns, columns.holder);
+        });
+      },
+    }];
+
     // A locked block keeps Copy link and its own items, as Notion's locked database (notion-motion.md Round 67 §1).
     const locked = !hasMultipleBlocksSelected && currentBlock.toolLocked;
     const moveToItem = locked ? null : this.createMoveToItem(hasMultipleBlocksSelected ? selectionRoots(selectedBlocks) : [currentBlock]);
@@ -1088,6 +1120,8 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         items.push(
           ...actionTunes.filter((_tune, index) => index !== deleteIndex),
           duplicateItem,
+          ...insertBelow,
+          ...columnsMenu,
           ...moveTo,
           blockMenu.trashToast === false ? trash : this.withTrashToast(trash, currentBlock)
         );
@@ -1095,6 +1129,8 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         items.push(
           ...actionTunes.filter((_tune, index) => index !== deleteIndex),
           duplicateItem,
+          ...insertBelow,
+          ...columnsMenu,
           ...moveTo,
           { type: PopoverItemType.Separator },
           this.withDeleteConfirm(actionTunes[deleteIndex], currentBlock)
@@ -1210,6 +1246,14 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         this.openMovePicker(rootIds, targets, anchor, plan.rules);
       },
     };
+  }
+
+  /**
+   * Goes on to the page of one row of the open menu. Does nothing when the block has no such row.
+   * @param name - the row's name
+   */
+  public openPage(name: string): void {
+    this.popover?.activateItemByName(name);
   }
 
   /**
@@ -1358,6 +1402,12 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     element.textContent = oneKind ? titles[0] : this.Blok.I18n.t('blockSettings.blocksSelected', { count: roots.length });
 
     return element;
+  }
+
+  private columnsAround(block: Block): Block | undefined {
+    const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
+
+    return parent === undefined || parent.name === 'column_list' ? parent : this.columnsAround(parent);
   }
 
   /**

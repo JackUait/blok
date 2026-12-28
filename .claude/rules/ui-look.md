@@ -123,6 +123,7 @@ Every rounded thing in Blok, now and in future, takes its corner from these rule
 - The law cannot tell a button from a chip, so it accepts any pill. Rule 5 for buttons is on you.
 - A hint is not a card: its corner is 6 at any height, `--blok-radius-control` (USER, 2026-12-24). Hover cards and menus stay 10. The law knows it as the `hint` role.
 - Phone: a sheet from the bottom is 12 at its two top corners and 0 at the foot. A run of its rows is one card, 10 at its ends, and a tile of the insert sheet is 10.
+- Phone: the bar of tools over the keyboard is 10, and so are the tools of selected text that take its place.
 - One exception (USER, 2026-12-14): a block's background fill is 3 (`--blok-radius-block-fill`) at any height. Notion's is 6, but the user wants it less round. The law knows it as the `block-fill` role.
 
 ### A scrollbar never runs into a rounded corner

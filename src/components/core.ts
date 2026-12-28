@@ -473,6 +473,8 @@ export class Core {
       'ContrastManager',
       'Find',
       'FrameFocus',
+      'MobileBar',
+      'PhoneBlockMenu',
       'AgentAPI',
       'Assistant',
       'PageReferences',

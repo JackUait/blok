@@ -570,6 +570,14 @@ export class BlockOperations implements OperationsContext {
   }
 
   /**
+   * Whether the current block has a sibling to step over in this direction.
+   * @param direction - up or down
+   */
+  public canMoveCurrentBlock(direction: 'up' | 'down'): boolean {
+    return this.mutation.canMoveCurrentBlock(direction);
+  }
+
+  /**
    * Moves the current block up by one position
    * @param blocksStore - The blocks store to modify
    * @param selectedBlocks - blocks under block-level selection (moved together)

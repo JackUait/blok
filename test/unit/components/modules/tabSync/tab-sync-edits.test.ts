@@ -539,6 +539,65 @@ describe('TabSync — edits, adopt, wake diff and hand-off', () => {
     expect(a.fake.text()).toBe('last words');
   });
 
+  // Firefox drops what a closing tab posts in `pagehide`.
+  it('a follower posts its buffered typing before the tab is asked to close', async () => {
+    const { a, b } = await twoTabs();
+
+    b.fake.typeBuffered('last words');
+    window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    await flush();
+
+    expect(a.fake.text()).toBe('last words');
+  });
+
+  // A save would clear the unsaved edit, and the close prompt with it.
+  it('a leader does not save before the tab is asked to close', async () => {
+    const { a } = await twoTabs();
+
+    a.fake.typeBuffered('x');
+    window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    await flush();
+
+    expect(a.fake.ModificationsObserver.flushNow).not.toHaveBeenCalled();
+  });
+
+  // A page with this listener can miss the back/forward cache, and Back then loads it again.
+  it('listens for the tab closing only while typing waits', async () => {
+    const { b } = await twoTabs();
+    const added = vi.spyOn(window, 'addEventListener');
+    const removed = vi.spyOn(window, 'removeEventListener');
+    const count = (spy: { mock: { calls: unknown[][] } }): number => spy.mock.calls.filter(([type]) => type === 'beforeunload').length;
+
+    b.fake.type('x');
+    await flush();
+    expect(count(added), 'typing that went out at once').toBe(0);
+
+    b.fake.typeBuffered('last words');
+    expect([count(added), count(removed)]).toEqual([1, 0]);
+
+    b.fake.YjsManager.flushPendingBlockWrites();
+    expect([count(added), count(removed)]).toEqual([1, 1]);
+
+    b.fake.typeBuffered('more');
+    b.sync.destroy();
+    expect([count(added), count(removed)]).toEqual([2, 2]);
+  });
+
+  it('a tab whose person stays after all keeps its place and goes on typing', async () => {
+    const { a, b } = await twoTabs();
+
+    b.fake.typeBuffered('one ');
+    window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    await flush();
+    b.fake.type('two ');
+    a.fake.type('three');
+    await flush();
+
+    expect([a.sync.role, b.sync.role]).toEqual(['leader', 'follower']);
+    expect(b.fake.text()).toBe(a.fake.text());
+    ['one ', 'two ', 'three'].forEach((word) => expect(a.fake.text().split(word)).toHaveLength(2));
+  });
+
   it('a leader saves typing still in its write buffer on unload', async () => {
     const { a } = await twoTabs();
 

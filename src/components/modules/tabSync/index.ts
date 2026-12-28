@@ -7,6 +7,7 @@ import type { ContrastChangedPayload } from '../../events/ContrastChanged';
 import type { I18nChangedPayload } from '../../events/I18nChanged';
 import type { SettingChangedPayload } from '../../events/SettingChanged';
 import { Module } from '../../__module';
+import { createLeaveListener } from '../../utils/leave-listener';
 import { log } from '../../utils/logger';
 import { persistenceVersionAccess } from '../../utils/persistence';
 
@@ -575,6 +576,9 @@ export class TabSync extends Module {
       }
     };
     const onHide = (): void => this.flushBeforeUnload();
+    // Firefox drops what a closing tab posts in `pagehide`. No save here: it would take the close prompt away.
+    const listenForLeave = createLeaveListener(() => this.Blok.YjsManager.flushPendingBlockWrites());
+    const forgetBuffered = this.Blok.YjsManager.onBufferedWritesChange(listenForLeave);
 
     window.addEventListener('pageshow', onShow);
     document.addEventListener('visibilitychange', onVisibility);
@@ -583,6 +587,8 @@ export class TabSync extends Module {
       window.removeEventListener('pageshow', onShow);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', onHide);
+      forgetBuffered();
+      listenForLeave(false);
     };
   }
 

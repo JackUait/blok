@@ -5,11 +5,12 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { OutputBlockData } from '../../../types';
+import type { BlokConfig, OutputBlockData } from '../../../types';
 import { BlocksAPI } from '../../../src/components/modules/api/blocks';
+import { onEmptyChange } from '../../../src/components/utils/block-structure';
 import { DocumentStore } from '../../../src/components/modules/yjs/document-store';
 import { YBlockSerializer } from '../../../src/components/modules/yjs/serializer';
-import { bootExact, P, settle, type Booted } from '../undo-audit/helpers/exactness';
+import { bootExact, P, settle, sleep, type Booted } from '../undo-audit/helpers/exactness';
 
 interface Kind {
   name: string;
@@ -29,10 +30,13 @@ const KINDS: Kind[] = [
   ] },
 ];
 
+/** Change events and saves wait for a batch first. */
+const OVER_THE_BATCH = 600;
+
 const state: { booted: Booted | null } = { booted: null };
 
-const boot = async (blocks: OutputBlockData[]): Promise<Booted> => {
-  state.booted = await bootExact(blocks);
+const boot = async (blocks: OutputBlockData[], config: Partial<BlokConfig> = {}): Promise<Booted> => {
+  state.booted = await bootExact(blocks, config);
 
   return state.booted;
 };
@@ -49,11 +53,16 @@ const beforePaint = async (): Promise<void> => {
 interface Blocks {
   setBlockParent: (id: string, parent: string | null) => void;
   convert: (id: string, type: string, data: Record<string, unknown>) => Promise<unknown>;
+  insertMany: (blocks: OutputBlockData[], index: number) => unknown;
+  transact: (fn: () => void) => void;
+  delete: (index: number) => Promise<void>;
+  getBlockIndex: (id: string) => number;
 }
 
 interface Peer {
   encodeStateAsUpdate: () => Uint8Array;
   applyRemoteUpdate: (update: Uint8Array) => void;
+  onDocUpdate: (callback: (update: Uint8Array) => void) => () => void;
 }
 
 const blocksOf = ({ editor }: Booted): Blocks => editor.blocks as unknown as Blocks;
@@ -144,5 +153,161 @@ describe('the empty line of a container', () => {
 
     expect(read.mock.calls.filter(([id]) => id.startsWith('t'))).toHaveLength(0);
     expect(showsLine(booted, TOGGLE_LINE)).toBe(false);
+  });
+
+  describe('is no edit and costs no layout', () => {
+    /** Gives `a` a parent in the editor only, so that all that follows comes from the line. */
+    const flip = ({ editor }: Booted, parentId: string | null): void => {
+      const a = editor.module.blockManager.getBlockById('a');
+
+      if (a === undefined) {
+        throw new Error('a is not in the document');
+      }
+      a.parentId = parentId;
+    };
+
+    it.each(KINDS)('$name: no change event, no write to the document, no undo step, no size read', async ({ blocks, line }) => {
+      const onChange = vi.fn();
+      const booted = await boot([...blocks([]), P('a', 'a')], { onChange });
+      const mine = booted.editor.module.yjsManager as unknown as Peer;
+      const written = vi.fn();
+
+      await sleep(OVER_THE_BATCH);
+      onChange.mockClear();
+      mine.onDocUpdate(written);
+      const reads = [
+        vi.spyOn(Element.prototype, 'getBoundingClientRect'),
+        vi.spyOn(Element.prototype, 'getClientRects'),
+        vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get'),
+        vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get'),
+        vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get'),
+        vi.spyOn(window, 'getComputedStyle'),
+      ];
+
+      flip(booted, 'box');
+      await beforePaint();
+      expect(showsLine(booted, line)).toBe(false);
+      flip(booted, null);
+      await beforePaint();
+      expect(showsLine(booted, line)).toBe(true);
+      reads.forEach((read) => expect(read).not.toHaveBeenCalled());
+
+      await sleep(OVER_THE_BATCH);
+      expect(onChange).not.toHaveBeenCalled();
+      expect(written).not.toHaveBeenCalled();
+      expect(booted.editor.history.canUndo()).toBe(false);
+    });
+
+    it.each(KINDS)('$name: never shows in read-only mode', async ({ blocks, line }) => {
+      const booted = await boot([...blocks(['b']), P('b', 'b', 'box'), P('a', 'a')], { readOnly: true });
+      const { readOnly } = booted.editor as unknown as { readOnly: { toggle: (state: boolean) => Promise<unknown> } };
+      const inAndOut = async (): Promise<void> => {
+        flip(booted, 'box');
+        await beforePaint();
+        expect(showsLine(booted, line)).toBe(false);
+        flip(booted, null);
+        const b = booted.editor.module.blockManager.getBlockById('b');
+
+        if (b !== undefined) {
+          b.parentId = null;
+        }
+        await beforePaint();
+        expect(showsLine(booted, line)).toBe(false);
+        if (b !== undefined) {
+          b.parentId = 'box';
+        }
+        await settle();
+      };
+
+      await inAndOut();
+      await readOnly.toggle(false);
+      await settle();
+      await readOnly.toggle(true);
+      await settle();
+      await inAndOut();
+    });
+  });
+
+  it('says it at most once per container when many blocks come or go at once', async () => {
+    const boxes = Array.from({ length: 40 }, (_, at) => `box${at}`);
+    const kids = (box: string): string[] => Array.from({ length: 25 }, (_, at) => `${box}-${at}`);
+    const doc = (prefix: string): OutputBlockData[] => boxes.flatMap((box) => [
+      { id: prefix + box, type: 'toggle', data: { text: box, isOpen: true }, content: kids(prefix + box) },
+      ...kids(prefix + box).map((id) => P(id, id, prefix + box)),
+    ]);
+    const said = new Map<string, number>();
+    const stops = [...boxes, ...boxes.map((box) => `new-${box}`)]
+      .map((box) => onEmptyChange(box, () => said.set(box, (said.get(box) ?? 0) + 1)));
+    /** How often each container was told, at most, and how many were. */
+    const take = (): { most: number; containers: number } => {
+      const counts = [...said.values()];
+
+      said.clear();
+
+      return { most: Math.max(0, ...counts), containers: counts.length };
+    };
+    const once = { most: 1, containers: boxes.length };
+
+    const booted = await boot(doc(''));
+    const { history, module } = booted.editor;
+    const api = blocksOf(booted);
+
+    expect(take(), 'load').toEqual(once);
+
+    api.insertMany(doc('new-'), module.blockManager.blocks.length);
+    await settle();
+    expect(take(), 'insert many').toEqual(once);
+
+    module.yjsManager.stopCapturing();
+    api.transact(() => boxes.flatMap(kids).forEach((id) => void api.delete(api.getBlockIndex(id))));
+    await settle();
+    expect(take(), 'delete').toEqual(once);
+    expect(module.blockManager.getBlockById('box0-0')).toBeUndefined();
+
+    history.undo();
+    await settle();
+    expect(module.blockManager.getBlockById('box0')?.contentIds).toHaveLength(25);
+    expect(take(), 'undo').toEqual(once);
+
+    history.redo();
+    await settle();
+    expect(take(), 'redo').toEqual(once);
+    stops.forEach((stop) => stop());
+  });
+
+  it('a pasted toggle looks for its children as often with 25 of them as with 5', async () => {
+    const readsAfterPaste = async (count: number): Promise<number> => {
+      const booted = await boot([P('a', 'a')]);
+      const kids = Array.from({ length: count }, (_, at) => `k${at}`);
+      const copied = [
+        { id: 'src', tool: 'toggle', data: { text: 'T' }, parentId: null, contentIds: kids, tunes: {} },
+        ...kids.map((id) => ({ id, tool: 'paragraph', data: { text: id }, parentId: 'src', contentIds: [], tunes: {} })),
+      ];
+      const text: Record<string, string> = { 'application/x-blok': JSON.stringify(copied), 'text/html': '<p>T</p>', 'text/plain': 'T' };
+      const field = booted.root.querySelector<HTMLElement>('[data-blok-id="a"] [contenteditable="true"]');
+
+      field?.focus();
+      window.getSelection()?.collapse(field?.firstChild ?? null, 1);
+      document.dispatchEvent(new Event('selectionchange'));
+      const read = vi.spyOn(BlocksAPI.prototype, 'getChildren');
+
+      field?.dispatchEvent(Object.assign(new Event('paste', { bubbles: true, cancelable: true }), {
+        clipboardData: { getData: (type: string): string => text[type] ?? '', types: Object.keys(text) },
+      }));
+      await settle();
+      await settle();
+      const pasted = booted.editor.module.blockManager.blocks.find(({ name }) => name === 'toggle');
+
+      expect(pasted?.contentIds).toHaveLength(count);
+      const reads = read.mock.calls.filter(([id]) => id === pasted?.id).length;
+
+      read.mockRestore();
+      await booted.destroy();
+      state.booted = null;
+
+      return reads;
+    };
+
+    expect(await readsAfterPaste(25)).toBe(await readsAfterPaste(5));
   });
 });

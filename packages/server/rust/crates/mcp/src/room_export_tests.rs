@@ -443,8 +443,9 @@ async fn calls_at_once_do_not_send_a_document_again_and_again() {
     for _ in 0..40 {
         tokio::join!(read(&bundle, &held), read(&bundle, &held));
     }
-    let copies = copies_read(&bundle);
-    assert!(copies <= 1, "read {copies} times by the second engine");
+    let calls = bundle.held_calls.lock().unwrap();
+    let written = calls.iter().filter(|call| call.1).count();
+    assert!(written <= 2, "written out {written} times for two engines");
 }
 
 /// The whole documents that engines read.

@@ -4,9 +4,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::oneshot;
 
-use crate::documents::{DOCUMENT_KEPT, Documents, Idle, NOT_KEPT};
+use crate::documents::{DOCUMENT_KEPT, Documents, Idle, Left, NOT_KEPT};
 use crate::engine::{Engine, Limits};
 use crate::runtime::{BUNDLE, Error, Stop};
 use crate::worker::{self, Worker};
@@ -217,28 +217,24 @@ pub fn validate_constraints(
 
 type LoadFn = Arc<dyn Fn() -> Result<Engine, StartupError> + Send + Sync>;
 
-struct Shared {
+pub(crate) struct Shared {
     load: Mutex<LoadFn>,
     idle: Mutex<Idle>,
-    /// One token for each idle engine.
-    free: mpsc::UnboundedSender<()>,
 }
 
 impl Shared {
-    fn idle(&self) -> MutexGuard<'_, Idle> {
+    pub(crate) fn idle(&self) -> MutexGuard<'_, Idle> {
         self.idle.lock().unwrap_or_else(|p| p.into_inner())
     }
 
-    fn put(&self, worker: Worker) {
+    pub(crate) fn put(&self, worker: Worker) {
         self.idle().put(worker);
-        let _ = self.free.send(());
     }
 }
 
 /// A fixed set of engines with the bundle loaded, each on its own thread.
 pub struct Pool {
     shared: Arc<Shared>,
-    free: tokio::sync::Mutex<mpsc::UnboundedReceiver<()>>,
     #[cfg(test)]
     size: usize,
     timeout: Duration,
@@ -340,11 +336,9 @@ impl Pool {
         };
         let (name, source) = (name.to_owned(), source.to_owned());
         let load: LoadFn = Arc::new(move || load_guarded(&name, &source, timeout, budget));
-        let (free, waiting) = mpsc::unbounded_channel();
         let shared = Arc::new(Shared {
             load: Mutex::new(load.clone()),
             idle: Mutex::default(),
-            free,
         });
         for slot in 0..size {
             let load = load.clone();
@@ -352,7 +346,6 @@ impl Pool {
         }
         Ok(Pool {
             shared,
-            free: tokio::sync::Mutex::new(waiting),
             #[cfg(test)]
             size,
             timeout,
@@ -398,8 +391,13 @@ impl Pool {
     }
 
     #[cfg(test)]
-    pub(crate) async fn free_engines(&self) -> usize {
-        self.free.lock().await.len()
+    pub(crate) fn free_engines(&self) -> usize {
+        self.shared.idle().workers.len()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn idle(&self) -> MutexGuard<'_, Idle> {
+        self.shared.idle()
     }
 
     /// Runs one operation on a free engine, waiting for one if all are busy.
@@ -444,7 +442,8 @@ impl Pool {
     /// ends, and is None then. A call that runs goes on: stopping it would
     /// replace the engine, with everything it keeps between calls.
     /// `documents` names the kept documents the call works from and the one it
-    /// leaves: it runs on the engine that holds one of them, if that is free.
+    /// leaves: it runs on an engine that holds one of them, and waits a little
+    /// for it.
     #[allow(clippy::too_many_arguments)]
     pub async fn invoke_until<'a>(
         &self,
@@ -462,21 +461,22 @@ impl Pool {
         };
         let documents = documents.into();
         let mut gone = std::pin::pin!(gone);
-        // An engine that lacks the document says so at once. The one that holds
-        // it may be free again by then: asking it is less work than a second copy.
+        let since = Instant::now();
+        // An engine that lacks the document says so at once. Asking one that
+        // holds it is less work than a second copy.
         loop {
             let worker = tokio::select! {
                 biased;
                 () = &mut gone => return None,
-                worker = self.take_unless_kept(documents) => worker,
+                worker = self.shared.take(documents, since) => worker,
             };
             let Some(worker) = worker else {
                 return Some(Ok(DOCUMENT_KEPT.to_owned()));
             };
             let slot = worker.slot;
-            let answer = self.run_on(worker, op, input, limits).await;
+            let answer = self.run_on(worker, documents, op, input, limits).await;
             let lacking = matches!(&answer, Ok(text) if text == NOT_KEPT);
-            if !lacking || !self.shared.idle().lacks(documents, slot) {
+            if !lacking || !self.shared.idle().lacks(documents, slot, since) {
                 return Some(answer);
             }
         }
@@ -512,29 +512,10 @@ impl Pool {
         Ok((timeout, budget, charging_held.unwrap_or(self.held)))
     }
 
-    #[cfg(test)]
-    pub(crate) async fn take<'a>(&self, documents: impl Into<Documents<'a>>) -> Worker {
-        self.take_unless_kept(documents.into()).await.unwrap()
-    }
-
-    /// None when the call brings a document that a free engine has.
-    async fn take_unless_kept(&self, documents: Documents<'_>) -> Option<Worker> {
-        let mut free = self.free.lock().await;
-        free.recv()
-            .await
-            .expect("jsruntime: the pool holds its own sender");
-        let mut idle = self.shared.idle();
-        if idle.has_brought(documents) {
-            let _ = self.shared.free.send(());
-            return None;
-        }
-        let worker = idle.take(documents);
-        Some(worker.expect("jsruntime: each token has an engine"))
-    }
-
     async fn run_on(
         &self,
         worker: Worker,
+        documents: Documents<'_>,
         op: &str,
         input: &str,
         (timeout, budget, held): (Duration, i64, bool),
@@ -543,7 +524,7 @@ impl Pool {
         let woken: Arc<Woken> = Arc::default();
         let mut on_drop = CancelOnDrop(Some((cancel.clone(), woken.clone())));
         let (reply, answer) = oneshot::channel();
-        let (op, input) = (op.to_owned(), input.to_owned());
+        let (op, input, documents) = (op.to_owned(), input.to_owned(), documents.names());
         let (shared, slot) = (self.shared.clone(), worker.clone());
         worker.send(Box::new(move |engine| {
             let deadline = Instant::now() + timeout;
@@ -562,6 +543,12 @@ impl Pool {
                 run = Err(Error::Stopped(Stop::Timeout));
             }
             let (result, reusable) = classify(run);
+            let left = match &result {
+                Ok(text) if text == NOT_KEPT => Left::Nothing,
+                Ok(_) => Left::Documents,
+                Err(_) => Left::Failure,
+            };
+            shared.idle().ended(&documents, slot.slot, left);
             if reusable {
                 // Before the answer, so the caller's next call finds it.
                 shared.put(slot);

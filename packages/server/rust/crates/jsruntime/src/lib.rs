@@ -12,6 +12,7 @@ mod json_input;
 mod pool;
 mod runtime;
 mod sort_keys;
+mod waiting;
 mod worker;
 
 pub use documents::{DOCUMENT_KEPT, Documents};

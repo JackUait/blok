@@ -191,6 +191,8 @@ const domSnapshot = (root: HTMLElement): unknown[] => {
     copy.querySelectorAll('[data-blok-id]').forEach(nested => nested.remove());
     // A cleared row pick's bar fades out for 200ms, inert and aria-hidden (database-table-view.ts).
     copy.querySelectorAll('[data-blok-database-table-selection-bar-leaving]').forEach(bar => bar.remove());
+    // Drawn once a pointer or focus was in the row, so a rebuilt row lacks it (picture-when-shown.ts).
+    copy.querySelectorAll('[data-blok-late-picture]').forEach(picture => picture.remove());
     const live = Array.from(content.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea'))
       .filter(field => field.closest('[data-blok-id]') === content.closest('[data-blok-id]'));
 

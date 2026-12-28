@@ -1,12 +1,13 @@
 import { IconDatabase20 } from '../../components/icons';
 import { VIEW_ICONS } from './database-tab-bar';
 import { DATABASE_MENU_CLASS, DATABASE_SUBMENU_CLOSE_DELAY_MS, DATABASE_SUBMENU_OPEN_DELAY_MS } from './database-group-menu';
-import { PopoverDesktop } from '../../components/utils/popover';
+import type { PopoverDesktop } from '../../components/utils/popover';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import type { ArrowTarget } from '../../components/flipper';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
 import type { API } from '../../../types';
 import type { ViewType } from './types';
+import { databaseMenu } from './database-menu-sheet';
 
 interface ViewTypeOption {
   type: ViewType;
@@ -137,7 +138,7 @@ export class DatabaseViewPopover {
       }]),
     ];
 
-    this.popover = new PopoverDesktop({
+    this.popover = databaseMenu({
       // The second class lays the tiles out as Notion's 4-column grid (feel/findings-toolbar V04).
       class: `${DATABASE_MENU_CLASS} blok-database-add-view-menu`,
       animateClose: true,
@@ -151,7 +152,7 @@ export class DatabaseViewPopover {
       width: `${ADD_VIEW_MENU_WIDTH}px`,
       // A keyboard user lands on the first tile.
       autoFocusFirstItem: focusFirst,
-    });
+    }, this.api?.i18n, { title: this.translate('tools.database.addNewView', 'Add a new view') });
 
     this.popover.on(PopoverEvent.Closed, () => {
       if (this.popover !== null) {

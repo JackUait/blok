@@ -1285,7 +1285,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       return;
     }
     // notion-motion.md Round 30 §3: 8px below the ⋯, right edges aligned.
-    openMenu(anchor, loadLimitItems(this.options.i18n, resolveLoadLimit(this.options.view), setLoadLimit), { kind: 'calc', offset: 8, alignEnd: true, width: dbMenuWidthPx('db-table-load-limit', this.options.i18n) });
+    openMenu(anchor, loadLimitItems(this.options.i18n, resolveLoadLimit(this.options.view), setLoadLimit), { i18n: this.options.i18n, kind: 'calc', offset: 8, alignEnd: true, width: dbMenuWidthPx('db-table-load-limit', this.options.i18n) });
   }
 
   private hasShownCalculation(): boolean {
@@ -2424,6 +2424,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
   private showMenu(anchor: HTMLElement, items: PopoverItemParams[], options: Omit<OpenMenuOptions, 'onClose'> = {}): void {
     this.menu?.destroy();
     const menu = openMenu(anchor, items, {
+      i18n: this.options.i18n,
       ...options,
       onClose: () => {
         if (this.menu === menu) {

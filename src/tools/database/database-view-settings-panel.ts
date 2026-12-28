@@ -3976,6 +3976,7 @@ export const openFilterList = (anchor: HTMLElement, ctx: ViewSettingsContext, te
     testId,
     width: menuWidth('db-button-filter-list', ctx.i18n.getLocale?.()),
     backLabel: ctx.i18n.t('tools.database.settingsBack'),
+    closeLabel: ctx.i18n.t('tools.database.close'),
   });
 
   panel.open();
@@ -4016,6 +4017,7 @@ export const openAdvancedFilter = (anchor: HTMLElement, ctx: ViewSettingsContext
     anchor,
     root: new ViewSettingsPages(ctx).advanced(false),
     testId: 'database-advanced-filter',
+    fullSheet: true,
     ignoresHistoryKeys: true,
     ...(focusHost !== undefined ? { focusHost } : {}),
     // The floor under the rules' width (advanced() fits its content). Blok's old fixed width, unmeasured in Notion.
@@ -4023,6 +4025,7 @@ export const openAdvancedFilter = (anchor: HTMLElement, ctx: ViewSettingsContext
     // notion-motion.md Round 18 §2 (r18-adv-open.raw): 4px under the "1 rule" chip.
     gap: 4,
     backLabel: ctx.i18n.t('tools.database.settingsBack'),
+    closeLabel: ctx.i18n.t('tools.database.close'),
     onClose: (escape) => {
       release?.();
       onClose?.(escape);

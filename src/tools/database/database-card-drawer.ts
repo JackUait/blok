@@ -12,7 +12,7 @@ import { isReadOnlyType, readPropertyValue } from './property-values';
 import { cellText } from './database-table-clipboard';
 import { rowCellContext } from './reminders';
 import { IconArrowDiagonal20, IconCheck20, IconChevronDown20, IconChevronLeft20, IconChevronRight20, IconDotsHorizontal20, IconEmojiStar20, IconStarFilled20, IconLink20, IconPageLayout20, IconPlayerTheater20, IconSidebarRight20, IconChevronDoubleRight20, IconExpandDiagonal20, IconPeekCenter20, IconPeekFull20, IconPeekSide20, IconSliders20, IconChevronDown16, IconChevronRight16, IconDownload16, IconEmojiSmile16, IconImage16, IconMenu16, IconPlus16, IconSplitView16, IconPageLayout16, IconArrowDiagonal16, IconPageEmpty16, IconCopy16, IconMessage16 } from '../../components/icons';
-import { PopoverDesktop } from '../../components/utils/popover';
+import type { PopoverDesktop } from '../../components/utils/popover';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
 import { getUserOS, isMobileScreen } from '../../components/utils/browser';
@@ -69,6 +69,7 @@ import { prefersReducedMotion } from '../../components/utils/reduced-motion';
 import type { BuilderTabs, PageLayoutModuleEntry } from './page-layout-builder';
 import { PeekPagePan, pageColumnStart } from './peek-page-pan';
 import { dbMenuWidth, dbMenuWidthPx } from './database-menu-width';
+import { databaseMenu } from './database-menu-sheet';
 
 /** Where a property made from a builder menu goes. */
 type AddedPlace = 'pin' | 'group' | 'page' | 'panel' | { sectionId: string };
@@ -1607,7 +1608,7 @@ export class DatabaseCardDrawer {
 
     heading.setAttribute('data-blok-database-backlinks-heading', '');
     heading.textContent = this.label('tools.database.backlinksTitle');
-    const menu = new PopoverDesktop({
+    const menu = databaseMenu({
       class: DATABASE_MENU_CLASS,
       animateClose: true,
       trigger: anchor,
@@ -1629,7 +1630,7 @@ export class DatabaseCardDrawer {
           onActivate: () => item.open(),
         })),
       ],
-    });
+    }, this.i18n);
 
     menu.nestedOpenDelay = DATABASE_SUBMENU_OPEN_DELAY_MS;
 
@@ -2192,7 +2193,7 @@ export class DatabaseCardDrawer {
         if (href !== null) window.open(href, '_blank', 'noopener');
       },
     }];
-    const menu = new PopoverDesktop({
+    const menu = databaseMenu({
       // Notion's 28px rows.
       class: `${DATABASE_HEADER_MENU_CLASS} blok-database-peek-mode-menu`,
       animateClose: true,
@@ -2215,7 +2216,7 @@ export class DatabaseCardDrawer {
           onActivate: () => editDefault(anchor),
         },
       ],
-    });
+    }, this.i18n);
 
     menu.nestedOpenDelay = DATABASE_SUBMENU_OPEN_DELAY_MS;
 
@@ -2247,7 +2248,7 @@ export class DatabaseCardDrawer {
     this.closeModeMenu();
     const rowId = this.openRowId;
     const copyLink = this.onCopyViewLink;
-    const menu = new PopoverDesktop({
+    const menu = databaseMenu({
       class: DATABASE_MENU_CLASS,
       animateClose: true,
       trigger: anchor,
@@ -2270,7 +2271,7 @@ export class DatabaseCardDrawer {
           onActivate: () => copyLink(rowId, tabId),
         }] : []),
       ],
-    });
+    }, this.i18n);
 
     menu.nestedOpenDelay = DATABASE_SUBMENU_OPEN_DELAY_MS;
 
@@ -2299,7 +2300,7 @@ export class DatabaseCardDrawer {
     const box = anchor.getBoundingClientRect();
     // Opened to the left, the menu ends where this box ends.
     const end = Math.min(box.right, window.innerWidth - PAGE_ACTIONS_MENU_WINDOW_GAP);
-    const menu = new PopoverDesktop({
+    const menu = databaseMenu({
       // Notion's 28px rows (feel/findings-rowpage R27); the row menus' search and lines (database.css).
       class: `${DATABASE_HEADER_MENU_CLASS} blok-database-page-actions-menu`,
       animateClose: true,
@@ -2311,7 +2312,7 @@ export class DatabaseCardDrawer {
       searchable: true,
       messages: { search: this.label('tools.database.searchActions') },
       items,
-    });
+    }, this.i18n);
 
     menu.nestedOpenDelay = DATABASE_SUBMENU_OPEN_DELAY_MS;
 
@@ -3545,6 +3546,7 @@ export class DatabaseCardDrawer {
         menu: this.label('tools.database.tableMoreActions'),
         newItem: this.label('tools.database.newView'),
         noResults: this.label('find.noResults'),
+        close: this.label('tools.database.close'),
       },
       readOnly: !editable || builder === null,
       onSelect: (id) => {

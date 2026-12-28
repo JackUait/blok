@@ -1119,6 +1119,7 @@ export const openFilterChip = (
     width: listed ? LIST_FILTER_WIDTH : menuWidth('db-filter-rule', ctx.i18n.getLocale?.()),
     ignoresHistoryKeys: true,
     backLabel: ctx.i18n.t('tools.database.settingsBack'),
+    closeLabel: ctx.i18n.t('tools.database.close'),
     gap: CHIP_POPOVER_GAP,
     // notion-motion.md Round 23 §1 (r23-flipH-*.raw): at most half the window tall, 8 from its top and bottom. Below the
     // chip when it fits, else above, its bottom 4 over the chip, else it slides up over the chip.
@@ -1181,6 +1182,7 @@ export const openRuleValueFlyout = (
     testId: 'database-filter-value-picker',
     width: width ?? (property?.type === 'checkbox' ? CHECKBOX_VALUE_WIDTH : LIST_FILTER_WIDTH),
     backLabel: ctx.i18n.t('tools.database.settingsBack'),
+    closeLabel: ctx.i18n.t('tools.database.close'),
     gap,
     flip,
     onClose: (escape) => {

@@ -12,6 +12,7 @@ import { surfaces as DATABASE_MENUS } from './rounding/database-menus';
 import { surfaces as DATABASE_PANELS } from './rounding/database-panels';
 import { surfaces as EDITOR } from './rounding/editor';
 import { surfaces as MEDIA_AND_PAGES } from './rounding/media-and-pages';
+import { surfaces as PHONE_SHEETS } from './rounding/phone-sheets';
 import { surfaces as STATES_MEDIA } from './rounding/states-media';
 import { surfaces as STATES_EDITOR } from './rounding/states-editor';
 import { surfaces as STATES_DATABASE } from './rounding/states-database';
@@ -95,6 +96,7 @@ export const ROUND_SURFACES: RoundSurface[] = [
   ...fromExtra(DATABASE_PANELS),
   ...fromExtra(DATABASE_MENUS),
   ...fromExtra(MEDIA_AND_PAGES),
+  ...fromExtra(PHONE_SHEETS),
   ...fromExtra(STATES_MEDIA),
   ...fromExtra(STATES_EDITOR),
   ...fromExtra(STATES_DATABASE),

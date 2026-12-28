@@ -18,6 +18,11 @@ export interface PopoverItemChildren {
   searchPlaceholder?: string;
 
   /**
+   * Name of the sheet that shows the children on a phone. Defaults to the item's own name.
+   */
+  title?: string;
+
+  /**
    * True if popover with children should be displayed instantly and not after item click/hover.
    * False by default.
    * Now is used only in the inline popover.

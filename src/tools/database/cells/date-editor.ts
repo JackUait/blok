@@ -1,3 +1,4 @@
+import { isKeyboardModality } from '../../../components/utils/input-modality';
 import { menuWidthPx, type MenuWidthId } from '../../../components/utils/popover/menu-width';
 import { ScrollThumb } from '../../../components/utils/scroll-thumb';
 import { IconChevronRight20, IconCheck16 } from '../../../components/icons';
@@ -288,9 +289,8 @@ class DateEditor {
     this.root.setAttribute('aria-label', property.name);
     const width = menuWidthPx('db-date-editor', this.ctx.i18n.getLocale?.());
 
-    // The month grid keeps its own geometry inside this width.
-    this.root.style.width = width;
     this.popover = new CellPopover({
+      sheet: { title: property.name, close: this.ctx.i18n.t('tools.database.close'), full: true },
       anchor,
       cover: this.ctx.coverCell,
       // notion-spec-2 §19.9: in the table the picker opens under the cell, so the cell stays in view.
@@ -310,8 +310,11 @@ class DateEditor {
       },
       onDismiss: () => this.finish(false),
     });
+    // The month grid keeps its own geometry inside this width.
+    if (!this.popover.isSheet) this.root.style.width = width;
     this.render();
     this.popover.show();
+    if (this.popover.isSheet && !isKeyboardModality()) return;
     const field = this.root.querySelector<HTMLInputElement>('[data-blok-database-date-input="start"]');
 
     field?.focus();

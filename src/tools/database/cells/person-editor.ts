@@ -1,3 +1,4 @@
+import { isKeyboardModality } from '../../../components/utils/input-modality';
 import { IconCross16 } from '../../../components/icons';
 import { safeImageSrc } from '../../../components/utils/sanitize-url';
 import type { DatabasePerson, PersonValue, PropertyDefinition, PropertyValue } from '../types';
@@ -73,6 +74,7 @@ class PersonEditor implements CellEditorHandle {
     });
 
     this.popover = new CellPopover({
+      sheet: { title: property.name, close: ctx.i18n.t('tools.database.close') },
       anchor,
       cover: ctx.coverCell,
       content: this.root,
@@ -84,7 +86,8 @@ class PersonEditor implements CellEditorHandle {
     this.renderChips();
     this.renderList();
     this.popover.show();
-    this.search.focus();
+    // A focused field would raise the keyboard over the sheet.
+    if (!this.popover.isSheet || isKeyboardModality()) this.search.focus();
   }
 
   get isOpen(): boolean {

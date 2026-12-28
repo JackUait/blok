@@ -1317,6 +1317,7 @@ export class DatabaseFormView implements DatabaseViewRenderer {
       width: menuWidth('db-form-select-type', i18n.getLocale?.()),
       surfaceClass: 'blok-database-form-type-menu',
       backLabel: i18n.t('tools.database.peekBack'),
+      closeLabel: i18n.t('tools.database.close'),
       onClose: () => {
         if (anchor.hasAttribute('data-blok-database-form-slot')) anchor.remove();
         if (this.panel === panel) this.panel = null;
@@ -1427,6 +1428,7 @@ export class DatabaseFormView implements DatabaseViewRenderer {
       testId: 'database-form-question-settings',
       width: menuWidth('db-form-question-options', i18n.getLocale?.()),
       backLabel: i18n.t('tools.database.peekBack'),
+      closeLabel: i18n.t('tools.database.close'),
       onClose: () => {
         this.panel = null;
         anchor.setAttribute('aria-expanded', 'false');

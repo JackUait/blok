@@ -18,12 +18,14 @@ const REGISTRY = join(ROOT, 'test/playwright/fixtures/menu-geometry-surfaces.ts'
 const REGISTRY_DIR = join(ROOT, 'test/playwright/fixtures/menu-geometry');
 
 /** A file builds a menu when it constructs a popover or marks a list as a menu or listbox. */
-const MENU_FINGERPRINT = /new (?:PopoverDesktop|PopoverMobile|PopoverClass|CellPopover|DatabaseViewPopover|DatabasePropertyTypePopover)\(|'role', '(?:menu|listbox|menuitem|menuitemradio|menuitemcheckbox|option)'|role: '(?:menu|listbox|menuitem|menuitemradio|menuitemcheckbox|option)'|role="(?:menu|listbox|menuitem|option)"/;
+const MENU_FINGERPRINT = /new (?:PopoverDesktop|PopoverMobile|PopoverClass|CellPopover|DatabaseViewPopover|DatabasePropertyTypePopover)\(|\b(?:databaseMenu|popoverOrSheet)\(|'role', '(?:menu|listbox|menuitem|menuitemradio|menuitemcheckbox|option)'|role: '(?:menu|listbox|menuitem|menuitemradio|menuitemcheckbox|option)'|role="(?:menu|listbox|menuitem|option)"/;
 
 /** Files that match but build no menu of their own. Each says why. */
 const NOT_A_MENU: Record<string, string> = {
   'src/components/utils/popover/popover-abstract.ts': 'the popover itself; every menu built on it is listed',
   'src/components/utils/popover/popover-desktop.ts': 'the popover itself; nested submenus are listed with their parents',
+  'src/components/utils/popover/popover-sheet.ts': 'the popover as a sheet; each menu that opens as one is listed',
+  'src/tools/database/database-menu-sheet.ts': 'chooses a card or a sheet for the menus of a database; each menu is listed',
   'src/tools/database/cells/cell-popover.ts': 'the cell editors\' shared card; each editor is listed',
   'src/tools/audio/controls.ts': 'the speed card is a stepper and a slider, no rows',
   'src/tools/database/cells/text-editor.ts': 'a text cell\'s editor is one textarea over the cell; it lists no rows',

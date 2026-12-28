@@ -43,7 +43,7 @@ vi.mock('../../../../src/components/utils/popover', async (importOriginal) => {
 
   stubMissingMethods(MockPopoverDesktop, real.PopoverDesktop);
 
-  return { PopoverDesktop: MockPopoverDesktop, PopoverMobile: MockPopoverDesktop, PopoverItemType: { Default: 'default', Separator: 'separator', Html: 'html' } };
+  return { PopoverDesktop: MockPopoverDesktop, popoverOrSheet: (params: ConstructorParameters<typeof MockPopoverDesktop>[0]) => new MockPopoverDesktop(params), PopoverMobile: MockPopoverDesktop, PopoverItemType: { Default: 'default', Separator: 'separator', Html: 'html' } };
 });
 
 const status = (defaultOptionId?: string): PropertyDefinition => ({
@@ -188,7 +188,11 @@ describe('a status property\'s default option (research/30 §10f, research/31 §
     popovers.items.length = 0;
     el.querySelector<HTMLElement>('[data-blok-database-column-menu][data-option-id="ip"]')?.click();
 
-    expect((popovers.items.at(-1) ?? []).filter((item) => item.name?.startsWith('color-') === true)).toEqual([]);
+    const names = (popovers.items.at(-1) ?? []).map((item) => item.name);
+
+    // With no menu there is no color either.
+    expect(names.length).toBeGreaterThan(0);
+    expect(names.filter((name) => name?.startsWith('color-') === true)).toEqual([]);
   });
 
   // findings-board B29: Notion's colourless "Not started" column is uncoloured (count rgb(95,94,89)).

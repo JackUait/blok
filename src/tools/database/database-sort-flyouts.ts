@@ -58,6 +58,7 @@ export const openFlyout = (
     testId,
     width,
     backLabel: '',
+    closeLabel: host.closeLabel,
     gap: place.gap ?? 0,
     // notion-motion.md Round 87 §1 #8: a beside menu opens on the left when its right has no room.
     ...(place.beside !== undefined ? { beside: place.beside, besideFlip: true } : {}),

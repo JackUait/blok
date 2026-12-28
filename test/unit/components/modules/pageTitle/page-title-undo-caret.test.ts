@@ -7,6 +7,7 @@ import type { BlokConfig } from '../../../../../types';
 
 describe('PageTitle undo and redo caret', () => {
   let holder: HTMLDivElement;
+  let editor: Core | null = null;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -15,6 +16,13 @@ describe('PageTitle undo and redo caret', () => {
   });
 
   afterEach(() => {
+    // A live editor answers the last selectionchange after the page of the test is gone.
+    for (const module of Object.values(editor?.moduleInstances ?? {}) as Array<{ markDestroyed?(): void; destroy?(): void; listeners?: { removeAll(): void } } | undefined>) {
+      module?.markDestroyed?.();
+      module?.destroy?.();
+      module?.listeners?.removeAll();
+    }
+    editor = null;
     holder.remove();
     window.getSelection()?.removeAllRanges();
     vi.restoreAllMocks();
@@ -28,6 +36,8 @@ describe('PageTitle undo and redo caret', () => {
       data: { title, blocks: [{ id: 'p1', type: 'paragraph', data: { text: 'Body' } }] },
     };
     const core = new Core(config);
+
+    editor = core;
 
     await core.isReady;
     const titleEl = holder.querySelector<HTMLElement>(`[${DATA_ATTR.pageTitle}]`);

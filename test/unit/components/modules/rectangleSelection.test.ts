@@ -67,11 +67,25 @@ interface RectangleSelectionTestSetup {
 const stackIndices = (stack: BlockType[], blocks: BlockType[]): number[] =>
   stack.map((block) => blocks.indexOf(block));
 
+const made: RectangleSelection[] = [];
+
+/**
+ * What the editor does to a module when it goes.
+ * @param module - the lasso to tear down
+ */
+const tearDown = (module: RectangleSelection): void => {
+  module.markDestroyed();
+  (module as { destroy?: () => void }).destroy?.();
+  (module as unknown as { listeners: { removeAll: () => void } }).listeners.removeAll();
+};
+
 const createRectangleSelection = (overrides: PartialModules = {}): RectangleSelectionTestSetup => {
   const rectangleSelection = new RectangleSelection({
     config: {},
     eventsDispatcher: new EventsDispatcher<BlokEventMap>(),
   });
+
+  made.push(rectangleSelection);
 
   const holder = document.createElement('div');
   const blokWrapper = document.createElement('div');
@@ -232,6 +246,8 @@ describe('RectangleSelection', () => {
   });
 
   afterEach(() => {
+    // Each listens on the document, so it would answer the events of the next test.
+    made.splice(0).forEach(tearDown);
     document.body.innerHTML = '';
     vi.restoreAllMocks();
   });
@@ -757,6 +773,34 @@ describe('RectangleSelection', () => {
 
     // No event: a scroll moves the content, never the pointer.
     expect(changeSpy).toHaveBeenCalledWith();
+  });
+
+  it.each([
+    ['move', () => document.body.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, buttons: 1, clientX: 90, clientY: 90 }))],
+    ['scroll', () => document.dispatchEvent(new Event('scroll'))],
+  ])('an editor destroyed during a drag drops the %s that still waits', (_name, fire) => {
+    vi.useFakeTimers();
+    const { rectangleSelection, toolbar, blockContent } = createRectangleSelection();
+    const selection = { rangeCount: 1, removeAllRanges: vi.fn() };
+
+    vi.spyOn(window, 'getSelection').mockReturnValue(selection as unknown as Selection);
+    rectangleSelection.prepare();
+    (rectangleSelection as unknown as { mousedown: boolean }).mousedown = true;
+    blockContent.remove();
+    fire();
+    fire();
+    expect(selection.removeAllRanges).toHaveBeenCalled();
+    vi.clearAllMocks();
+
+    tearDown(rectangleSelection);
+    vi.advanceTimersByTime(1000);
+    const waiting = vi.getTimerCount();
+
+    vi.useRealTimers();
+
+    expect(selection.removeAllRanges, 'the page lost its selection to a destroyed editor').not.toHaveBeenCalled();
+    expect(toolbar.close).not.toHaveBeenCalled();
+    expect(waiting).toBe(0);
   });
 
   describe('a band held near an edge', () => {

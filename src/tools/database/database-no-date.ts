@@ -94,6 +94,7 @@ export const openNoDatePanel = (options: NoDatePanelOptions): DatabasePanel => {
     // notion-motion.md Round 46 §B: 4 under the toolbar button.
     gap: 4,
     backLabel: t('tools.database.peekBack'),
+    closeLabel: t('tools.database.close'),
     root: {
       build: (current) => {
         const search = panelInput({

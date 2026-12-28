@@ -183,6 +183,7 @@ export const openAutofillSetup = (options: AutofillSetupOptions): { close: () =>
   // Focus left in the removed menu would fall to body. Focus already back in the panel stays put.
   const menu = (anchor: HTMLElement, items: Parameters<typeof openMenu>[1], width?: string): void => {
     openMenu(anchor, items, {
+      i18n,
       ...(width !== undefined ? { width } : {}),
       onClose: () => {
         if (!panel.contains(document.activeElement)) anchor.focus({ preventScroll: true });

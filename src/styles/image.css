@@ -776,17 +776,6 @@
    fades, the seam flashes, and the picture is whole again. Success develops
    the photo; failure cracks the whole picture again. The names blok-image-develop and
    blok-image-unmend are read by index.ts on animationend. */
-@property --blok-image-mend-angle {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
-@property --_blok-image-mend-surface {
-  syntax: '<color>';
-  inherits: false;
-  initial-value: transparent;
-}
-
 [data-blok-tool="image"][data-mending="true"] { position: relative; }
 /* Visually hidden, not display:none: the img must keep loading. !important
    beats the inline position:relative that renderImage puts on the figure. */

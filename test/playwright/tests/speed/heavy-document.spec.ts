@@ -75,6 +75,11 @@ const tableOf = (cells: number): OutputBlockData[] => {
   ];
 };
 
+const tableAfter = (blocks: number): OutputBlockData[] => [
+  ...Array.from({ length: blocks }, (_, at) => ({ id: `p${at}`, type: 'paragraph', data: { text: 'Before' } })),
+  ...tableOf(100),
+];
+
 const toggleOf = (children: number): OutputBlockData[] => {
   const ids = Array.from({ length: children }, (_, at) => `c${at}`);
 
@@ -467,6 +472,15 @@ const ONE_CELL: Scenario[] = [
     },
     check: async (page) => {
       expect(await selectedCells(page)).toBeGreaterThan(2);
+    },
+  },
+  {
+    name: 'clearing a table that stands after the other blocks',
+    document: tableAfter,
+    before: (page) => selectEveryCell(page),
+    act: (page) => press(page, 'Backspace'),
+    check: async (page, size) => {
+      expect(await savedLines(page)).toEqual([...Array.from({ length: size }, () => 'Before'), ...Array.from({ length: 100 }, () => '')]);
     },
   },
 ];

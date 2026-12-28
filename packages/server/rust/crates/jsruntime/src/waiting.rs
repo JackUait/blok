@@ -36,16 +36,19 @@ impl Default for Patience {
 /// A call that waits for an engine.
 pub(crate) struct Waiter {
     pub(crate) names: Vec<String>,
-    pub(crate) brought: bool,
+    /// The length of the document it carries, 0 for none.
+    pub(crate) brings: usize,
     pub(crate) since: Instant,
     /// Gets one engine, or None: a free one has the brought document.
     engine: oneshot::Sender<Option<Worker>>,
 }
 
-/// What a busy engine does. `brings` is the document it is given.
+/// What a busy engine does. `brings` is the document it is given, and `size`
+/// the length of that one.
 pub(crate) struct Work {
     pub(crate) since: Instant,
     pub(crate) brings: Option<String>,
+    pub(crate) size: usize,
 }
 
 /// The caller's side of a wait. Dropping it ends the wait, and an engine that
@@ -66,15 +69,21 @@ impl Drop for Wait<'_> {
 }
 
 impl Shared {
-    /// Waits for an engine for a call that began at `since`. None when the call
-    /// brings a document that a free engine has.
+    /// Waits for an engine for a call with this input that began at `since`.
+    /// None when the call brings a document that a free engine has.
     pub(crate) async fn take(
         self: &Arc<Self>,
         documents: Documents<'_>,
+        input: &str,
         since: Instant,
     ) -> Option<Worker> {
         let (sender, engine) = oneshot::channel();
-        self.idle().wait(documents, since, sender);
+        let brings = if documents.is_brought() {
+            input.len()
+        } else {
+            0
+        };
+        self.idle().wait(documents, brings, since, sender);
         let mut wait = Wait {
             shared: self,
             engine,
@@ -101,12 +110,13 @@ impl Idle {
     fn wait(
         &mut self,
         documents: Documents<'_>,
+        brings: usize,
         since: Instant,
         engine: oneshot::Sender<Option<Worker>>,
     ) {
         self.waiters.push(Waiter {
             names: documents.names(),
-            brought: documents.is_brought(),
+            brings,
             since,
             engine,
         });
@@ -132,7 +142,7 @@ impl Idle {
         let mut at = 0;
         while at < self.waiters.len() && !self.workers.is_empty() {
             let waiter = &self.waiters[at];
-            if waiter.brought && self.free_holder(&waiter.names[..1]).is_some() {
+            if waiter.brings > 0 && self.free_holder(&waiter.names[..1]).is_some() {
                 let _ = self.waiters.remove(at).engine.send(None);
                 continue;
             }
@@ -148,12 +158,21 @@ impl Idle {
                 self.workers.insert(chosen, worker);
                 continue;
             }
-            let brings = waiter.brought.then(|| waiter.names[0].clone());
+            let size = waiter.brings;
+            let brings = (size > 0).then(|| waiter.names[0].clone());
             if let Some(name) = &brings {
+                self.sizes.insert(name.clone(), size);
                 self.remember(&[name], slot);
             }
             let since = Instant::now();
-            self.busy.insert(slot, Work { since, brings });
+            self.busy.insert(
+                slot,
+                Work {
+                    since,
+                    brings,
+                    size,
+                },
+            );
         }
     }
 
@@ -166,12 +185,15 @@ impl Idle {
             return self.workers.len().checked_sub(1);
         }
         self.free_holder(&waiter.names).or_else(|| {
-            (!self.worth_waiting(&waiter.names, waiter.brought, waiter.since)).then_some(0)
+            (!self.worth_waiting(&waiter.names, waiter.brings > 0, waiter.since)).then_some(0)
         })
     }
 
     /// Whether a busy engine that holds one of the documents will be free
-    /// sooner than another one has a copy.
+    /// sooner than another one has a copy. One that reads another document may
+    /// end a little later, if that one is up to twice as large. But the call's
+    /// own copy would keep an engine from the documents there, and their calls
+    /// would then bring copies too.
     pub(crate) fn worth_waiting(
         &self,
         names: &[impl AsRef<str>],
@@ -184,11 +206,13 @@ impl Idle {
             holders.into_iter().any(|holder| {
                 self.busy.get(holder).is_some_and(|work| {
                     let copy = work.brings.as_deref() == Some(name);
-                    let limit = if copy {
-                        self.patience.copy
-                    } else {
-                        self.patience.holder
-                    };
+                    let own = self.sizes.get(name).copied().unwrap_or_default();
+                    let limit =
+                        if copy || work.brings.is_some() && work.size <= own.saturating_mul(2) {
+                            self.patience.copy
+                        } else {
+                            self.patience.holder
+                        };
                     (copy || !brought) && work.since.elapsed() < limit && since.elapsed() < limit
                 })
             })

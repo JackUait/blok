@@ -101,8 +101,16 @@ fn occupy(pool: &Pool, slot: usize, brings: Option<&str>) -> Worker {
     let mut idle = pool.idle();
     let at = idle.workers.iter().position(|worker| worker.slot == slot);
     let worker = idle.workers.remove(at.unwrap());
+    let size = brings.map_or(0, str::len);
     let (since, brings) = (Instant::now(), brings.map(str::to_owned));
-    idle.busy.insert(slot, Work { since, brings });
+    idle.busy.insert(
+        slot,
+        Work {
+            since,
+            brings,
+            size,
+        },
+    );
     worker
 }
 
@@ -146,8 +154,15 @@ async fn a_call_does_not_wait_long_for_a_busy_engine() {
     let two_hours_ago = Instant::now().checked_sub(2 * HOUR);
     if let Some(since) = two_hours_ago {
         be_patient(&pool, HOUR);
-        let brings = None;
-        pool.idle().busy.insert(slot, Work { since, brings });
+        let (brings, size) = (None, 0);
+        pool.idle().busy.insert(
+            slot,
+            Work {
+                since,
+                brings,
+                size,
+            },
+        );
         assert_eq!(ask(&pool, "ask").await.unwrap(), NOT_KEPT);
     }
 }
@@ -198,6 +213,26 @@ async fn a_call_waits_for_the_copy_on_its_way() {
     let answer = later(&pool, "keep", true).await;
     pool.give_back(holder);
     assert_eq!(answer.await.unwrap().unwrap(), DOCUMENT_KEPT);
+}
+
+// Its own copy would hold up the calls on other documents.
+#[tokio::test]
+async fn a_call_waits_for_the_copy_of_another_document() {
+    let (pool, slot) = one_holder().await;
+    be_patient(&pool, Duration::ZERO);
+    let holder = occupy(&pool, slot, Some("2x"));
+    let answer = later(&pool, "ask", false).await;
+    pool.give_back(holder);
+    assert_eq!(answer.await.unwrap().unwrap(), "kept");
+    let _holder = occupy(&pool, slot, Some("big"));
+    assert_eq!(ask(&pool, "ask").await.unwrap(), NOT_KEPT);
+}
+
+#[tokio::test]
+async fn a_state_after_a_write_is_as_large_as_the_one_before() {
+    let (pool, slot) = one_holder().await;
+    pool.idle().remember(&["d", "d after"], slot);
+    assert_eq!(pool.idle().sizes["d after"], 1);
 }
 
 #[tokio::test]

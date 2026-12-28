@@ -68,6 +68,8 @@ pub(crate) struct Idle {
     pub(crate) workers: Vec<Worker>,
     pub(crate) busy: HashMap<usize, Work>,
     pub(crate) holders: HashMap<String, Vec<usize>>,
+    /// The length of each document in `holders`, as it was brought.
+    pub(crate) sizes: HashMap<String, usize>,
     /// The names in `holders`, oldest first.
     known: VecDeque<String>,
     /// The calls that wait for an engine, oldest first.
@@ -115,8 +117,13 @@ impl Idle {
             .find_map(|slot| self.workers.iter().position(|worker| worker.slot == *slot))
     }
 
-    /// Adds the engine to the holders of the documents, after those it has.
+    /// Adds the engine to the holders of the documents, after those it has. A
+    /// state after a write is as large as the one before.
     pub(crate) fn remember(&mut self, documents: &[impl AsRef<str>], slot: usize) {
+        let sizes = documents
+            .iter()
+            .filter_map(|name| self.sizes.get(name.as_ref()));
+        let size = sizes.copied().max().unwrap_or_default();
         for name in documents.iter().map(AsRef::as_ref) {
             if let Some(holders) = self.holders.get_mut(name) {
                 if !holders.contains(&slot) {
@@ -128,8 +135,10 @@ impl Idle {
                 && let Some(oldest) = self.known.pop_front()
             {
                 self.holders.remove(&oldest);
+                self.sizes.remove(&oldest);
             }
             self.holders.insert(name.to_owned(), vec![slot]);
+            self.sizes.insert(name.to_owned(), size);
             self.known.push_back(name.to_owned());
         }
     }
@@ -162,11 +171,13 @@ impl Idle {
             !holders.is_empty()
         });
         self.known.retain(|name| self.holders.contains_key(name));
+        self.sizes.retain(|name, _| self.holders.contains_key(name));
     }
 
     #[cfg(test)]
     pub(crate) fn documents_known(&self) -> usize {
         assert_eq!(self.known.len(), self.holders.len());
+        assert_eq!(self.known.len(), self.sizes.len());
         self.known.len()
     }
 }

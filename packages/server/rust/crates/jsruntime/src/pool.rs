@@ -468,7 +468,7 @@ impl Pool {
             let worker = tokio::select! {
                 biased;
                 () = &mut gone => return None,
-                worker = self.shared.take(documents, since) => worker,
+                worker = self.shared.take(documents, input, since) => worker,
             };
             let Some(worker) = worker else {
                 return Some(Ok(DOCUMENT_KEPT.to_owned()));

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Blok } from '../../../../../src/blok';
+import { Core } from '../../../../../src/components/core';
 import { Paragraph } from '../../../../../src/tools/paragraph';
 import type { API, BlockAPI } from '../../../../../types';
 
@@ -175,5 +176,41 @@ describe('a container that reports a change beside its scheduled parent sync', (
     holder.remove();
 
     expect(counted).toBe(saves);
+  });
+
+  it('does not keep the editor open when the sync that saves for it fails', async () => {
+    const holder = document.createElement('div');
+
+    document.body.appendChild(holder);
+    const core = new Core({
+      holder,
+      tools: { paragraph: Paragraph, box: ReportingBox },
+      data: { blocks: [{ id: 'box', type: 'box', data: { kids: [] } }] },
+    });
+
+    await core.isReady;
+    await settle();
+    const { YjsManager } = core.moduleInstances;
+    const settled = vi.fn();
+    const begin = YjsManager.beginPendingBlockDataWrite.bind(YjsManager);
+    const marks: string[] = [];
+
+    // The box's first mark is the save it leaves to the sync, the second is the sync itself.
+    vi.spyOn(YjsManager, 'beginPendingBlockDataWrite').mockImplementation((id) => {
+      if (id === 'box' && marks.push(id) === 2) {
+        throw new Error('the sync failed');
+      }
+
+      return begin(id);
+    });
+    ReportingBox.current?.take(false);
+    await drain();
+    await settle();
+    YjsManager.onPendingBlockWritesSettled(settled);
+    await drain();
+    holder.remove();
+
+    expect(marks).toHaveLength(2);
+    expect(settled).toHaveBeenCalledTimes(1);
   });
 });

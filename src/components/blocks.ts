@@ -11,6 +11,7 @@ import { movedBetween } from './utils/moved-between';
 import { moveElementBefore, moveElementToEnd } from './utils/html';
 import { pageSelection } from './utils/page-selection';
 import { isDeletedLocally } from './utils/local-delete';
+import { SlotWatch } from './utils/slot-watch';
 import { appendAll, insertAll, replaceAll, smallest } from '../shared/large-arrays';
 
 
@@ -46,7 +47,8 @@ export class Blocks {
    * Where the last {@link mount} went. An undo mounts thousands of blocks in one
    * slot, in array order, and asking all its children each time costs the square.
    */
-  private lastMount: { slot: Element; index: number; order: number; holder: Element; next: HTMLElement | null; size: number } | null = null;
+  private lastMount: { slot: Element; index: number; order: number; holder: Element; next: HTMLElement | null } | null = null;
+  private slotWatch: SlotWatch | null = null;
 
   /**
    * Blok`s area where to add Block`s HTML
@@ -687,7 +689,9 @@ export class Blocks {
     } else {
       moveElementToEnd(target, block.holder);
     }
-    this.lastMount = { slot: target, index, order: orderStamp(), holder: block.holder, next: next ?? null, size: target.childElementCount };
+    this.lastMount = { slot: target, index, order: orderStamp(), holder: block.holder, next: next ?? null };
+    this.slotWatch ??= new SlotWatch();
+    this.slotWatch.start(target);
   }
 
   /**
@@ -707,7 +711,7 @@ export class Blocks {
     const sibling = last.holder.nextElementSibling;
     const following = joined && sibling === holder ? holder.nextElementSibling : sibling;
     const isUnchanged = last.holder.parentElement === target && following === last.next
-      && last.size === target.childElementCount - (joined ? 1 : 0);
+      && this.slotWatch?.changedOnlyBy(holder) === true;
 
     if (!isUnchanged || last.next === null) {
       return isUnchanged ? null : undefined;

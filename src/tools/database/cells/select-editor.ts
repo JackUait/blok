@@ -1,3 +1,4 @@
+import { isKeyboardModality } from '../../../components/utils/input-modality';
 import { IconCross20, IconSliders20, IconDotsHorizontal16, IconMenu16 } from '../../../components/icons';
 import { onHover } from '../../../components/utils/tooltip';
 import { orderedStatusOptions, personIdsOf, statusGroupOf, statusGroupsOf } from '../property-values';
@@ -117,6 +118,7 @@ class SelectEditor {
     });
 
     this.popover = new CellPopover({
+      sheet: { title: property.name, close: ctx.i18n.t('tools.database.close') },
       anchor,
       cover: ctx.coverCell,
       content: this.root,
@@ -137,7 +139,8 @@ class SelectEditor {
     this.renderChips();
     this.renderList();
     this.popover.show();
-    this.search.focus();
+    // A focused field would raise the keyboard over the sheet.
+    if (!this.popover.isSheet || isKeyboardModality()) this.search.focus();
   }
 
   get isOpen(): boolean {
@@ -517,6 +520,7 @@ class SelectEditor {
     const release = this.popover.hold();
     const root = document.createElement('div');
     const popover = new CellPopover({
+      sheet: { title: '', close: this.ctx.i18n.t('tools.database.close') },
       anchor,
       content: root,
       panel: true,

@@ -5,7 +5,10 @@ import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
 const finishAnimations = async (picker: Locator): Promise<void> => {
   await picker.evaluate((root) => {
-    root.getAnimations({ subtree: true }).forEach((animation) => animation.finish());
+    // On a phone the sheet around the picker moves, not the picker.
+    const sheet = root.closest('[data-blok-popover-container]');
+
+    [...root.getAnimations({ subtree: true }), ...(sheet?.getAnimations() ?? [])].forEach((animation) => animation.finish());
   });
 };
 
@@ -289,6 +292,8 @@ test('keeps decorative Callout empty results and the clear action usable at 320p
   await page.emulateMedia({ colorScheme: 'dark' });
   const picker = await openPicker(page);
   const search = picker.getByRole('searchbox');
+
+  await finishAnimations(picker);
   const initial = await picker.boundingBox();
 
   await search.fill('zzzznoemojimatcheszzzz');

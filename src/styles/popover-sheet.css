@@ -59,6 +59,12 @@
   opacity: 0;
 }
 
+/* Nothing stands near a corner of the sheet, so its parts keep their own corners. */
+[data-blok-popover][data-blok-popover-sheet] > [data-blok-popover-container],
+[data-blok-popover-sheet] [data-blok-database-property-menu-name] {
+  --blok-radius-inner: initial;
+}
+
 /* A finger here pulls the sheet, and nothing scrolls. */
 [data-blok-popover-sheet-head] {
   flex: none;
@@ -159,6 +165,17 @@
   }
 }
 
+[data-blok-popover-sheet] > [data-blok-popover-container] > [data-blok-field='search'] {
+  flex: none;
+  margin: 0 var(--blok-phone-sheet-edge) var(--blok-space-2);
+}
+
+/* A label stands on the sheet, between two cards. */
+[data-blok-popover-sheet] [data-blok-popover-items] [data-blok-code-language-section] {
+  padding-inline: var(--blok-phone-sheet-pad);
+  background-color: var(--blok-fill-soft);
+}
+
 /* The colors: a card of text colors and a card of backgrounds. */
 [data-blok-popover-sheet] [data-blok-color-picker='list'] {
   width: 100%;
@@ -207,6 +224,133 @@
       background-color: var(--blok-line);
     }
   }
+}
+
+/* A database's panels and editors bring their own boxes, so the sheet's rules name the root twice to win. */
+[data-blok-popover][data-blok-popover-sheet][data-blok-popover-custom-class] > [data-blok-popover-container] {
+  border: 0;
+  border-radius: var(--blok-radius-dialog) var(--blok-radius-dialog) 0 0;
+  background-color: var(--blok-fill-soft);
+  transform: var(--_blok-sheet-pull, none);
+  transition: transform var(--blok-phone-sheet-time) var(--blok-ease-popover);
+}
+
+[data-blok-popover][data-blok-popover-sheet][data-blok-popover-custom-class]:not([data-blok-popover-opened='true']) > [data-blok-popover-container] {
+  transform: translateY(100%);
+}
+
+[data-blok-popover][data-blok-popover-sheet][data-blok-popover-sheet-pulled][data-blok-popover-custom-class] > [data-blok-popover-container] {
+  transition: none;
+}
+
+@starting-style {
+  [data-blok-popover][data-blok-popover-sheet][data-blok-popover-custom-class][data-blok-popover-opened='true'] > [data-blok-popover-container] {
+    transform: translateY(100%);
+  }
+}
+
+[data-blok-popover][popover][data-blok-popover-sheet][data-blok-popover-custom-class]:where(:not(:popover-open)) {
+  transition: display var(--blok-phone-sheet-time) allow-discrete, overlay var(--blok-phone-sheet-time) allow-discrete;
+}
+
+[data-blok-popover][data-blok-popover-sheet][data-blok-popover-custom-class] > [data-blok-popover-container] > [data-blok-popover-items] {
+  padding: var(--blok-space-1) var(--blok-phone-sheet-edge) calc(var(--blok-phone-sheet-edge) + env(safe-area-inset-bottom, 0px));
+}
+
+/* Over the rule that lets a card follow the width of its page. */
+[data-blok-popover][data-blok-popover-sheet][data-blok-popover-custom-class][data-blok-popover-opened='true'] > [data-blok-popover-container] {
+  inline-size: 100%;
+}
+
+[data-blok-popover-sheet] [data-blok-database-panel] {
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+}
+
+[data-blok-popover-sheet] :is([data-blok-database-panel], [data-blok-database-cell-editor]):focus-visible {
+  outline: none;
+}
+
+[data-blok-popover-sheet] :is([data-blok-database-cell-editor], [data-blok-popover-sheet-list]) [data-blok-popover-sheet-row] {
+  position: relative;
+  gap: var(--blok-phone-sheet-pad);
+  min-height: var(--blok-phone-sheet-row);
+  margin: 0;
+  padding: 0 var(--blok-phone-sheet-pad);
+  border-radius: 0;
+  background-color: var(--blok-popover-fill);
+  font-size: var(--blok-phone-sheet-text);
+
+  &:is(:active, [data-active]):not(:disabled) {
+    background-image: linear-gradient(var(--blok-fill-row-hover-overlay), var(--blok-fill-row-hover-overlay));
+  }
+
+  &:is([data-blok-popover-sheet-row='first'], [data-blok-popover-sheet-row='only']) {
+    border-start-start-radius: var(--blok-radius-block);
+    border-start-end-radius: var(--blok-radius-block);
+  }
+
+  &:is([data-blok-popover-sheet-row='last'], [data-blok-popover-sheet-row='only']) {
+    border-end-start-radius: var(--blok-radius-block);
+    border-end-end-radius: var(--blok-radius-block);
+  }
+
+  &:is([data-blok-popover-sheet-row='middle'], [data-blok-popover-sheet-row='last'])::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: calc(2 * var(--blok-phone-sheet-pad) + var(--blok-menu-icon-box)) 0;
+    height: 1px;
+    background-color: var(--blok-line);
+  }
+
+  &[data-blok-popover-sheet-row-plain]::before {
+    inset-inline-start: var(--blok-phone-sheet-pad);
+  }
+}
+
+/* The search field of a list, and room between its two cards. */
+[data-blok-popover-sheet-list] {
+  [data-blok-database-tab-overflow-menu] {
+    border-radius: var(--blok-radius-control);
+  }
+
+  > [data-blok-field='search'] {
+    margin-block-end: var(--blok-phone-sheet-edge);
+  }
+
+  [role='presentation'] {
+    height: var(--blok-phone-sheet-edge);
+    margin: 0;
+    background: none;
+  }
+}
+
+/* The cards hold the rows, so the lists around them add nothing. */
+[data-blok-popover-sheet] [data-blok-database-cell-editor] :is([role='listbox'], [data-blok-database-picker-list], [data-blok-database-date-options]) {
+  gap: 0;
+  max-height: none;
+  margin-inline: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+[data-blok-popover-sheet] [data-blok-database-date-editor] {
+  gap: var(--blok-phone-sheet-edge);
+  padding: 0;
+}
+
+[data-blok-popover-sheet] [data-blok-database-date-grid] [role='row'] {
+  grid-template-columns: repeat(7, 1fr);
+  grid-auto-rows: var(--blok-phone-day);
+}
+
+[data-blok-popover-sheet] [data-blok-database-date-day] {
+  width: var(--blok-phone-day-plate);
+  height: var(--blok-phone-day-plate);
+  border-radius: var(--blok-radius-control-lg);
+  font-size: var(--blok-phone-tile-text);
 }
 
 /* The insert menu: each block is a tile of its own, and all else keeps the full width. */

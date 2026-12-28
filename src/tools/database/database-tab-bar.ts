@@ -4,7 +4,7 @@ import type { ViewPopoverPlacement } from './database-view-popover';
 import { DATABASE_SUBMENU_CLOSE_DELAY_MS, DATABASE_SUBMENU_OPEN_DELAY_MS } from './database-group-menu';
 import { DATABASE_HEADER_MENU_CLASS } from './database-table-menus';
 import { dbMenuWidthPx } from './database-menu-width';
-import { PopoverDesktop } from '../../components/utils/popover';
+import type { PopoverDesktop } from '../../components/utils/popover';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { OverflowList } from '../../components/utils/overflow-list';
 import { foldMenuTop, planViewBarFold } from './database-view-bar-fold';
@@ -21,6 +21,7 @@ import type { DatabaseTabDisplay, DatabaseViewConfig, ViewType } from './types';
 import { isHistoryKey } from './database-keyboard';
 import { propertyHint } from './property-hint';
 import { positionBetween } from '../../shared/database/positions';
+import { databaseMenu } from './database-menu-sheet';
 
 // notion-motion.md Round 91 §1 #7: from a 556.1 press the tab sat still at 5.9 px and moved at 6.9.
 // 6.5 gives that and the whole-pixel read (6 no, 7 yes); Notion's exact cutoff is unread.
@@ -697,7 +698,7 @@ export class DatabaseTabBar {
     look: { class: string; width: string; offset: number }
   ): void {
     this.closeContextPopover();
-    this.contextPopover = new PopoverDesktop({
+    this.contextPopover = databaseMenu({
       class: look.class,
       animateClose: true,
       trigger,
@@ -705,7 +706,7 @@ export class DatabaseTabBar {
       offset: look.offset,
       autoFocusFirstItem: false,
       items,
-    });
+    }, this.options.api?.i18n);
     // database.css gives an expanded tab the pressed fill (notion-motion.md Round 27 §3).
     trigger.setAttribute('aria-expanded', 'true');
 
@@ -999,6 +1000,7 @@ export class DatabaseTabBar {
         menu: this.t('tools.database.tableMoreActions', 'More actions'),
         newItem: this.t('tools.database.newView', 'New view'),
         noResults: this.t('find.noResults', 'No results'),
+        close: this.t('tools.database.close', 'Close'),
       },
       readOnly: this.readOnly,
       onSelect: (viewId, byKeyboard) => {

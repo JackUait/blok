@@ -175,6 +175,11 @@ describe('floating-positioning AST analyzer', () => {
     expect(ordinary).not.toContain('unclassified-virtual-position');
   });
 
+  it('sees the functions that build a popover, a card or a sheet', () => {
+    expect([...evidenceKinds(`databaseMenu({ items, trigger }, i18n);`)]).toEqual(['popover-desktop-construction']);
+    expect(evidenceKinds(`popoverOrSheet({ items, position: caretRect }, head);`)).toContain('unclassified-virtual-position');
+  });
+
   it('follows a subclass of PopoverDesktop back to it', () => {
     expectKinds(`
       class QuietMenu extends PopoverDesktop {}

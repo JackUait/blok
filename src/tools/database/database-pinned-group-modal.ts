@@ -2,7 +2,6 @@ import { nanoid } from 'nanoid';
 import type { I18n } from '../../../types';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
 import { IconArrowDiagonal20, IconDatabase20, IconArrowUp16, IconCross16, IconDotsHorizontal16, IconFilter16, IconSearch16, IconSort16 } from '../../components/icons';
-import { PopoverDesktop } from '../../components/utils/popover';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { DATABASE_HEADER_MENU_CLASS } from './database-table-menus';
 import { chipPart, filterChip, openFilterChip } from './database-filter-chip';
@@ -19,6 +18,7 @@ import type { DatabaseViewConfig, FilterGroup, FilterNode, FilterRule, PersonalV
 import { openModalDialog } from '../../components/utils/modal-dialog';
 import type { ModalDialogHandle } from '../../components/utils/modal-dialog';
 import { dbMenuWidth } from './database-menu-width';
+import { databaseMenu } from './database-menu-sheet';
 
 export interface PinnedGroupModalOptions {
   /** The group's pill, as the strip draws it. */
@@ -173,7 +173,7 @@ const openMoreMenu = (anchor: HTMLElement, i18n: PinnedGroupModalOptions['i18n']
   icon.setAttribute('aria-hidden', 'true');
   icon.innerHTML = IconDatabase20;
   title.append(i18n.t('tools.database.tableOpen'), icon, target.name);
-  const menu = new PopoverDesktop({
+  const menu = databaseMenu({
     // The column menu's rows: 28 tall, the 20px icon at +8, the text at +36 (Notion's, r26-pm-more-menu.raw).
     class: `${DATABASE_HEADER_MENU_CLASS} blok-database-column-menu`,
     animateClose: true,
@@ -192,7 +192,7 @@ const openMoreMenu = (anchor: HTMLElement, i18n: PinnedGroupModalOptions['i18n']
       closeOnActivate: true,
       onActivate: () => target.open(),
     }],
-  });
+  }, i18n);
 
   const state = { closed: false };
 

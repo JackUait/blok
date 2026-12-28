@@ -1,6 +1,6 @@
 import { IconAlarm20, IconCalendar20, IconChangeType20, IconCheck20, IconClock20, IconCopy20, IconEyeSlash20, IconMessage20, IconPencil20, IconPencilLine20, IconPreview20, IconReplace20, IconSliders20, IconSort20, IconTrash20, IconPageLayout20, IconWand20, IconInfo16, IconHelp16 } from '../../components/icons';
 import { nameTakenError } from './database-name-taken-error';
-import { PopoverDesktop } from '../../components/utils/popover';
+import type { PopoverDesktop } from '../../components/utils/popover';
 import type { ArrowTarget } from '../../components/flipper';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
@@ -41,6 +41,7 @@ import type {
   RollupFunction,
   SelectOption,
 } from './types';
+import { databaseMenu } from './database-menu-sheet';
 
 export type PropertyMenuEntry = 'editProperty' | 'showFullUrl' | 'displayAs' | 'changeType' | 'visibility' | 'duplicate' | 'delete';
 
@@ -709,14 +710,14 @@ export class DatabasePropertyMenu {
     place?: PlaceOver,
   ): void {
     const rowPage = className.startsWith(ROW_PAGE_MENU_CLASS);
-    const params: PopoverParams = {
+    const params: PopoverParams & { trigger: HTMLElement } = {
       class: className, animateClose: true, items, trigger: anchor, ...('width' in size ? size : { width: 'auto' as const, ...size }), flippable: true, autoFocusFirstItem: false,
       // Notion opens the row page menu 1px under the label.
       ...(rowPage ? { offset: 1 } : {}),
     };
     const header = className === COLUMN_MENU_CLASS;
     const at = place ?? (header ? headerMenuPosition(anchor) : undefined);
-    const popover = new PopoverDesktop(at === undefined ? params : { ...params, ...at });
+    const popover = databaseMenu(at === undefined ? params : { ...params, ...at }, this.options.i18n);
 
     // research/27 §7: Escape closes the Edit property submenu only; a second Escape closes the menu.
     popover.escapeClosesSubmenuFirst = true;

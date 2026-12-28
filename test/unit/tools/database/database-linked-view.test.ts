@@ -46,7 +46,7 @@ vi.mock('../../../../src/components/utils/popover', async (importOriginal) => {
 
   stubMissingMethods(MockPopoverDesktop, real.PopoverDesktop);
 
-  return { PopoverDesktop: MockPopoverDesktop, PopoverMobile: MockPopoverDesktop, PopoverItemType: { Default: 'default', Separator: 'separator', Html: 'html' } };
+  return { PopoverDesktop: MockPopoverDesktop, popoverOrSheet: (params: ConstructorParameters<typeof MockPopoverDesktop>[0]) => new MockPopoverDesktop(params), PopoverMobile: MockPopoverDesktop, PopoverItemType: { Default: 'default', Separator: 'separator', Html: 'html' } };
 });
 
 const sourceSchema: PropertyDefinition[] = [

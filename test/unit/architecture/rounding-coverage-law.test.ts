@@ -25,7 +25,7 @@ const REGISTRY_FILES = [
  */
 const FINGERPRINT = new RegExp([
   String.raw`new (?:PopoverDesktop|PopoverMobile|PopoverInline|PopoverClass|CellPopover|DatabaseViewPopover|DatabasePropertyTypePopover|DatabasePanel|EmojiPicker|PagePicker)\(`,
-  String.raw`\b(?:openModalDialog|promoteToTopLayer)\(`,
+  String.raw`\b(?:openModalDialog|promoteToTopLayer|databaseMenu|popoverOrSheet|sheetOver|sheetAround)\(`,
   String.raw`['"]role['"],\s*['"](?:menu|listbox|menuitem|menuitemradio|menuitemcheckbox|option|dialog|alertdialog|tooltip|toolbar)['"]`,
   String.raw`role:\s*['"](?:menu|listbox|menuitem|menuitemradio|menuitemcheckbox|option|dialog|alertdialog|tooltip|toolbar)['"]`,
   String.raw`role=["'](?:menu|listbox|menuitem|menuitemradio|menuitemcheckbox|option|dialog|alertdialog|tooltip|toolbar)["']`,
@@ -35,6 +35,7 @@ const FINGERPRINT = new RegExp([
 const NOT_A_SURFACE: Record<string, string> = {
   'src/components/utils/popover/popover-abstract.ts': 'the popover itself; every surface built on it is listed',
   'src/components/utils/popover/popover-desktop.ts': 'the popover itself; nested submenus are listed with their parents',
+  'src/components/utils/popover/popover-sheet.ts': 'the popover as a sheet; each menu that opens as one is listed',
   'src/components/utils/popover/components/popover-item/popover-item-default/popover-item-default.ts': 'the shared row; the menus it sits in are listed',
   'src/tools/database/cells/cell-popover.ts': 'the cell editors\' shared card; each editor is listed',
   'src/components/utils/modal-dialog.ts': 'the shared dialog shell; each dialog built on it is listed',

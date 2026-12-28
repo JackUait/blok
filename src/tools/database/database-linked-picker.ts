@@ -202,6 +202,7 @@ export const openLinkedPicker = (options: LinkedPickerOptions): DatabasePanel =>
     testId: 'database-linked-picker',
     width: menuWidth('db-linked-source-picker', options.locale),
     backLabel: t('tools.database.peekBack'),
+    closeLabel: t('tools.database.close'),
     onClose: () => {
       state.closed = true;
       options.onClose?.();
@@ -293,6 +294,7 @@ export const openLinkedAddView = (options: LinkedAddViewOptions): DatabasePanel 
     testId: 'database-linked-add-view',
     width: menuWidth('db-linked-add-view', options.locale),
     backLabel: t('tools.database.peekBack'),
+    closeLabel: t('tools.database.close'),
     ...(options.onClose !== undefined ? { onClose: options.onClose } : {}),
   });
 

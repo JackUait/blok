@@ -7,9 +7,11 @@ import type { PopoverItem } from './components/popover-item';
 import { PopoverItemDefault, PopoverItemType , css as popoverItemCls } from './components/popover-item';
 import { PopoverItemHtml } from './components/popover-item/popover-item-html/popover-item-html';
 import { PopoverDesktop } from './popover-desktop';
+import { sheetOver } from './popover-sheet';
 import { css, cssInline, CSSVariables, getNestedLevelAttrValue } from './popover.const';
 
 import type { PopoverParams } from '@/types/utils/popover/popover';
+import { PopoverEvent } from '@/types/utils/popover/popover-event';
 
 
 
@@ -335,6 +337,9 @@ export class PopoverInline extends PopoverDesktop {
    * @param item - item to display nested popover by
    */
   protected showNestedPopoverForItem(item: PopoverItem): PopoverDesktop {
+    if (isMobileScreen()) {
+      return this.showSheetForItem(item);
+    }
     const nestedPopover = super.showNestedPopoverForItem(item);
     const nestedPopoverEl = nestedPopover.getElement();
 
@@ -371,6 +376,34 @@ export class PopoverInline extends PopoverDesktop {
     return nestedPopover;
   }
 
+  /** On a phone the list of a tool is a full sheet over the text. */
+  private showSheetForItem(item: PopoverItem): PopoverDesktop {
+    const anchor = item.getElement() ?? this.nodes.popover;
+    const sheet = sheetOver(anchor, {
+      items: item.children.filter((child) => !('searchOnly' in child && child.searchOnly === true)),
+      class: item.childrenClass,
+      flippable: item.isChildrenFlippable,
+      searchable: item.isChildrenSearchable,
+      messages: item.childrenSearchPlaceholder === undefined ? this.messages : { ...this.messages, search: item.childrenSearchPlaceholder },
+    }, { title: item.childrenTitle ?? anchor.getAttribute('aria-label') ?? anchor.textContent?.trim() ?? '', close: this.messages.close ?? '' }, true);
+
+    this.nestedPopover = sheet;
+    item.onChildrenOpen();
+    sheet.on(PopoverEvent.ClosedOnActivate, this.closeOnNestedActivate);
+    sheet.on(PopoverEvent.Closed, this.dropClosedSheet);
+    sheet.show();
+
+    return sheet;
+  }
+
+  private readonly dropClosedSheet = (): void => this.destroyNestedPopoverIfExists(false);
+
+  protected override destroyNestedPopoverIfExists(restoreFocus = true): void {
+    // Closing the sheet here would call back into this teardown.
+    this.nestedPopover?.off(PopoverEvent.Closed, this.dropClosedSheet);
+    super.destroyNestedPopoverIfExists(restoreFocus);
+  }
+
   /**
    * Overrides default item click handling.
    * Helps to close nested popover once other item is clicked.
@@ -388,7 +421,7 @@ export class PopoverInline extends PopoverDesktop {
        * Then close the nested popover. This path is a click on another tool,
        * so the trigger must not keep the focus cursor.
        */
-      super.destroyNestedPopoverIfExists(false);
+      this.destroyNestedPopoverIfExists(false);
     }
 
     super.handleItemClick(item);

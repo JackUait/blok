@@ -147,8 +147,8 @@
   }
 }
 
-/* The color picker never scrolls: its card grows to fit it, and only the window caps it. */
-[data-blok-popover-container]:has(> [data-blok-popover-items] > [data-blok-popover-item-html] > [data-blok-color-picker]) {
+/* The color picker never scrolls: its card grows to fit it, and only the window caps it. A sheet has a height of its own. */
+:not([data-blok-popover-sheet]) > [data-blok-popover-container]:has(> [data-blok-popover-items] > [data-blok-popover-item-html] > [data-blok-color-picker]) {
   max-height: calc(100dvh - 16px);
 }
 

@@ -17,6 +17,7 @@ export const CORE_DATABASE_KEYS = [
   'tools.database.buttonActionSendNotification',
   'tools.database.buttonConfirmContinue',
   'tools.database.buttonConfirmDefault',
+  'tools.database.close',
   'tools.database.commentMentionPeople',
   'tools.database.csvPasteConvert',
   'tools.database.csvPasteOffer',

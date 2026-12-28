@@ -135,6 +135,7 @@ export const propertyPicker = (options: PropertyPickerOptions): DatabasePanel =>
     testId: options.testId,
     width: options.over?.width ?? options.width ?? 290,
     backLabel: options.i18n.t('tools.database.settingsBack'),
+    closeLabel: options.i18n.t('tools.database.close'),
     ...(options.gap !== undefined ? { gap: options.gap } : {}),
     ...(options.over !== undefined ? { gap: 0, flip: true } : {}),
     ...(options.verticalMargin !== undefined ? { verticalMargin: options.verticalMargin } : {}),
@@ -216,6 +217,7 @@ export const sortEditor = (options: SortEditorOptions): DatabasePanel => {
 
   const panel = new DatabasePanel({
     anchor: options.anchor,
+    fullSheet: true,
     root: {
       // database.css: the measured rule spacing (r35:497-509).
       name: 'sort',

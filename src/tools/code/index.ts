@@ -20,7 +20,8 @@ import { codeBreadcrumb } from './breadcrumb';
 import { caretLineIndex, LineRowMeter, rowHeight, textPosition } from './line-geometry';
 import type { CodeDOMRefs } from './dom-builder';
 import { handleCodeKeydown } from './code-keyboard';
-import { PopoverDesktop } from '../../components/utils/popover';
+import { popoverOrSheet } from '../../components/utils/popover';
+import type { PopoverDesktop } from '../../components/utils/popover';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { onHover as tooltipOnHover } from '../../components/utils/tooltip';
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
@@ -903,7 +904,7 @@ export class CodeTool implements BlockTool {
    * Creates a new PopoverDesktop instance for the language picker.
    */
   private buildLanguagePicker(trigger: HTMLElement, leftAlignElement: HTMLElement): PopoverDesktop {
-    const picker = new PopoverDesktop({
+    const picker = popoverOrSheet({
       items: this.buildLanguagePickerItems(),
       trigger,
       leftAlignElement,
@@ -917,7 +918,7 @@ export class CodeTool implements BlockTool {
         // the Block Settings / Toolbox searchable popovers).
         searchResults: this.api.i18n.t('a11y.searchResults'),
       },
-    });
+    }, { title: this.api.i18n.t('tools.code.language'), full: true, close: this.api.i18n.t('find.close'), back: this.api.i18n.t('a11y.back') });
 
     // Covers every close path the trigger's own click handler cannot see:
     // outside click, Escape, and picking a language.

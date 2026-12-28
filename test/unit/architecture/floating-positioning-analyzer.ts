@@ -23,6 +23,8 @@ export interface FloatingEvidence {
   detail: string;
 }
 
+/** Functions that build a PopoverDesktop, or on a phone the same menu as a sheet. */
+const POPOVER_BUILDERS = new Set(['popoverOrSheet', 'databaseMenu']);
 const ROOT_PROPERTIES = new Set(['body', 'documentElement']);
 const MOUNT_METHODS = new Set(['append', 'appendChild', 'prepend', 'insertBefore']);
 const COORDINATE_PROPERTIES = new Set(['top', 'left']);
@@ -884,10 +886,11 @@ export const analyzeFloatingSource = (
       classifyVirtualObject(node, node);
     }
 
-    if (
-      !ts.isNewExpression(node)
-      || !includesPopoverConstructor(node.expression)
-    ) {
+    const builds = ts.isNewExpression(node)
+      ? includesPopoverConstructor(node.expression)
+      : ts.isCallExpression(node) && POPOVER_BUILDERS.has(callTargetName(node.expression) ?? '');
+
+    if (!builds || !(ts.isNewExpression(node) || ts.isCallExpression(node))) {
       return;
     }
 

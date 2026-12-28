@@ -804,3 +804,69 @@
 [data-emoji-picker-body]::-webkit-scrollbar-thumb:hover {
   background: color-mix(in srgb, rgb(from var(--blok-line-strong-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult)))) 50%, transparent);
 }
+
+/* ─── The sheet of a phone ─── The picker fills the sheet, and only its grid scrolls. */
+[data-blok-popover][data-blok-popover-sheet][data-blok-popover-custom-class~='blok-emoji-sheet'] {
+  > [data-blok-popover-container] > [data-blok-popover-items] {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  [data-blok-popover-item-html] {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  [data-blok-emoji-picker][data-blok-popover]:not([data-emoji-picker-inline]) {
+    position: static;
+    flex: 1;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    animation: none;
+
+    [data-emoji-picker-header] {
+      --blok-radius-inner: initial;
+      padding: 0 var(--blok-phone-sheet-edge) var(--blok-space-2);
+      border: 0;
+    }
+
+    [data-emoji-picker-body] {
+      flex: 1 1 0;
+      height: auto;
+      max-height: none;
+      padding-inline: var(--blok-phone-sheet-edge);
+      scrollbar-gutter: auto;
+    }
+
+    /* Must match the column count in buildSection(). */
+    [data-emoji-grid] {
+      grid-template-columns: repeat(auto-fill, minmax(var(--blok-phone-emoji), 1fr));
+    }
+
+    [data-emoji-native] {
+      height: var(--blok-phone-emoji);
+      border-radius: var(--blok-radius-control-lg);
+      font-size: var(--blok-phone-emoji-text);
+    }
+
+    [data-emoji-picker-footer] {
+      border-top: 1px solid var(--blok-line-soft-overlay);
+      border-bottom: 0;
+      padding-block-end: env(safe-area-inset-bottom, 0px);
+    }
+
+    [data-emoji-picker-stage] {
+      display: none;
+    }
+  }
+}

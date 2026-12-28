@@ -74,6 +74,7 @@ const { MockPopover, mockPopoverInstances } = vi.hoisted(() => {
 
 vi.mock('../../../../src/components/utils/popover', () => ({
   PopoverDesktop: MockPopover,
+  popoverOrSheet: (params: unknown) => new MockPopover(params),
   PopoverItemType: {
     Default: 'default',
     Separator: 'separator',

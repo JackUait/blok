@@ -75,6 +75,39 @@ describe('column headers of a locked database', () => {
     expect(document.querySelector('[data-blok-database-table-column-ghost]')).toBeNull();
   });
 
+  // r19: Notion draws the lasso band from the press to the pointer until the release.
+  it.each(['table', 'board'] as const)('a %s header drag draws the band until the release', (type) => {
+    const { el } = build(type);
+    const header = el.querySelector(type === 'table'
+      ? '[data-blok-database-table-column-header][data-property-id="stage"]'
+      : '[data-option-id="o-todo"] [data-blok-database-column-header]');
+    const band = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-blok-database-table-lasso]');
+
+    if (header === null) throw new Error('no header');
+    pointer('pointerdown', header, 200, 10);
+    pointer('pointermove', document, 203, 10);
+    expect(band()).toBeNull();
+    pointer('pointermove', document, 120, 14);
+    pointer('pointermove', document, 100, 20);
+    expect([band()?.style.left, band()?.style.top, band()?.style.width, band()?.style.height]).toEqual(['100px', '10px', '100px', '10px']);
+    pointer('pointerup', document, 100, 20);
+    expect(band()).toBeNull();
+  });
+
+  it.each(['table', 'board'] as const)('a finger that scrolls from a %s header draws no band and selects nothing', (type) => {
+    const { el, select } = build(type);
+    const header = el.querySelector(type === 'table'
+      ? '[data-blok-database-table-column-header][data-property-id="stage"]'
+      : '[data-option-id="o-todo"] [data-blok-database-column-header]');
+
+    header?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 200, clientY: 10, button: 0, pointerType: 'touch' }));
+    pointer('pointermove', document, 200, 60);
+
+    expect(header).not.toBeNull();
+    expect(document.querySelector('[data-blok-database-table-lasso]')).toBeNull();
+    expect(select).not.toHaveBeenCalled();
+  });
+
   it('a board column header drag selects the database', () => {
     const { el, select } = build('board');
 

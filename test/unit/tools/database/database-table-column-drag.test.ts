@@ -74,6 +74,15 @@ describe('DatabaseTableColumnDrag, Notion model', () => {
     expect(onDrop).toHaveBeenCalledWith('a', 'c');
   });
 
+  // r19 db-table-column-reorder: Notion shows no block + and grip while a header slides.
+  it('gives the sliding copy its own controls, so the block gutter goes', () => {
+    pointer('pointerdown', 250, 118, grid.children[1]);
+    pointer('pointermove', 450, 118);
+
+    expect(ghost()?.hasAttribute('data-blok-own-controls')).toBe(true);
+    expect(ghost()?.hasAttribute('data-held')).toBe(false);
+  });
+
   it('keeps the header inside the header row, however far the pointer goes', () => {
     pointer('pointerdown', 50, 118, grid.children[0]);
     pointer('pointermove', 2000, 118);
@@ -155,6 +164,15 @@ describe('DatabaseTableColumnDrag with frozen columns', () => {
     expect(edgeOf('a')).toBe('start');
     pointer('pointerup', 190, 118);
     expect(onDrop).toHaveBeenCalledWith('b', 'a');
+  });
+
+  it('marks the copy as held, so CSS draws it faint', () => {
+    pointer('pointerdown', 250, 118, grid.children[1]);
+    pointer('pointermove', 450, 118);
+
+    expect(ghost()?.hasAttribute('data-held')).toBe(true);
+    // Notion keeps the block's + and grip here, unlike in the sliding mode.
+    expect(ghost()?.hasAttribute('data-blok-own-controls')).toBe(false);
   });
 
   it('shows no edge over the dragged column\'s own slot, and a drop there moves nothing', () => {

@@ -489,11 +489,7 @@ export class ModificationsObserver extends Module {
   /** Forgets the touched blocks. What the observer has not delivered yet goes out first. */
   private endTouches(): void {
     if (this.touchedBlocks !== null && this.touchedBlocks.size > 0) {
-      const records = this.mutationObserver.takeRecords();
-
-      if (records.length > 0) {
-        this.redactorChanged(records);
-      }
+      this.deliverSeenRecords();
       this.mutationObserver.disconnect();
     }
 
@@ -967,6 +963,7 @@ export class ModificationsObserver extends Module {
    * onChange events go now: no later window would carry them.
    */
   public flushPendingBeforeRender(): void {
+    this.deliverSeenRecords();
     this.deliverQueuedChanges();
     void this.flushBeforeTeardown();
   }
@@ -982,6 +979,7 @@ export class ModificationsObserver extends Module {
    * Only the save: queued onChange events are still dropped, as documented.
    */
   public flushBeforeReadOnly(): void {
+    this.deliverSeenRecords();
     void this.flushBeforeTeardown(true);
   }
 
@@ -1021,6 +1019,18 @@ export class ModificationsObserver extends Module {
     this.mutationObserver.disconnect();
 
     this.batchingOnChangeQueue.clear();
+  }
+
+  /**
+   * Delivers the changes the browser has not reported yet: `disconnect()` drops
+   * them. Firefox still holds a typed letter while the host's input handlers run.
+   */
+  private deliverSeenRecords(): void {
+    const records = this.mutationObserver.takeRecords();
+
+    if (records.length > 0) {
+      this.redactorChanged(records);
+    }
   }
 
   /**

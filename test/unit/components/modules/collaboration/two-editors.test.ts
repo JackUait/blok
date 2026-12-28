@@ -4,6 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { repaintBlocks } from '../../../../../src/components/utils/repaint-blocks';
 import { caretTo, closeRooms, exchange, installEditable, linesOf, openRoom, screenOf, settle, storeOf, type, type Person, type Room } from './two-editors-harness';
 
 const paragraph = (id: string, text: string): { id: string; type: string; data: { text: string } } => ({ id, type: 'paragraph', data: { text } });
@@ -56,6 +57,34 @@ describe('two people editing one block', { timeout: 60000 }, () => {
     closeRooms();
     removeEditable();
     vi.restoreAllMocks();
+  });
+
+  // Firefox reports a typed letter to the editor only after the page's own input handlers ran.
+  describe('a page that reacts to a letter in its input handler', () => {
+    it.each([
+      ['turns editing off and on', async (person: Person) => {
+        const { ReadOnly } = person.core.moduleInstances;
+
+        await ReadOnly.toggle(true);
+        await settle();
+        await ReadOnly.toggle(false);
+      }],
+      ['redraws the blocks', (person: Person) => repaintBlocks(person.core.moduleInstances)],
+    ] as const)('%s: the letter still reaches the other person', async (_name, react) => {
+      const room = await openRoom([paragraph('p1', 'hello')]);
+      const reaction: { done: Promise<unknown> } = { done: Promise.resolve() };
+
+      document.addEventListener('input', () => {
+        reaction.done = react(room.a);
+      }, { once: true });
+      caretTo(room.a, 'p1', -1);
+      expect(type(room.a, 'X')).toBe(true);
+      await reaction.done;
+      await settle();
+      await exchange(room, 'a');
+
+      expectEverywhere(room, ['paragraph:helloX']);
+    });
   });
 
   describe('merge into the block above', () => {

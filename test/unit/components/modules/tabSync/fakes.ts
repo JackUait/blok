@@ -238,11 +238,19 @@ export const createFakeBlok = (options: { recordId?: string; minted?: boolean; r
   let minted = options.minted ?? false;
   // Typing still in the block write buffer, not yet in the Y.Doc.
   let buffered = '';
+  const waitingListeners = new Set<(waiting: boolean) => void>();
   const land = (): void => {
     if (buffered !== '') {
       doc.getText('t').insert(doc.getText('t').length, buffered);
       buffered = '';
+      waitingListeners.forEach((l) => l(false));
     }
+  };
+  const buffer = (s: string): void => {
+    if (buffered === '' && s !== '') {
+      waitingListeners.forEach((l) => l(true));
+    }
+    buffered += s;
   };
 
   const bind = (): void => {
@@ -270,9 +278,7 @@ export const createFakeBlok = (options: { recordId?: string; minted?: boolean; r
       text.delete(text.length - count, count);
     },
     /** Typing that reaches the Y.Doc only on the next flush, like BlockWriteBuffer. */
-    typeBuffered: (s: string): void => {
-      buffered += s;
-    },
+    typeBuffered: buffer,
     /**
      * A block.save() round trip still running. The returned function ends it:
      * its typing enters the write buffer, then settled listeners run.
@@ -281,7 +287,7 @@ export const createFakeBlok = (options: { recordId?: string; minted?: boolean; r
       savesInFlight += 1;
 
       return () => {
-        buffered += s;
+        buffer(s);
         savesInFlight -= 1;
         if (savesInFlight === 0) {
           const listeners = Array.from(settledListeners);
@@ -334,6 +340,11 @@ export const createFakeBlok = (options: { recordId?: string; minted?: boolean; r
         };
       },
       flushPendingBlockWrites: vi.fn(land),
+      onBufferedWritesChange: (l: (waiting: boolean) => void): (() => void) => {
+        waitingListeners.add(l);
+
+        return () => waitingListeners.delete(l);
+      },
       resetForRelineage: vi.fn(() => {
         land();
         doc.destroy();

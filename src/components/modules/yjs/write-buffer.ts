@@ -65,6 +65,11 @@ export class BlockWriteBuffer {
    */
   private trailingFlushListener: ((lastEnqueueAt: number) => void) | null = null;
 
+  /** How many windows hold typing that is not written yet. */
+  private waitingWindows = 0;
+
+  private readonly waitingListeners = new Set<(waiting: boolean) => void>();
+
   /**
    * @param windowMs - coalescing window length (the 400ms mutation batch constant)
    */
@@ -75,6 +80,29 @@ export class BlockWriteBuffer {
    */
   public onTrailingFlush(listener: (lastEnqueueAt: number) => void): void {
     this.trailingFlushListener = listener;
+  }
+
+  /**
+   * Tells when typing starts to wait here, and when none waits any more.
+   * @param listener - gets whether typing waits
+   * @returns unsubscribe
+   */
+  public onWaitingChange(listener: (waiting: boolean) => void): () => void {
+    this.waitingListeners.add(listener);
+
+    return () => {
+      this.waitingListeners.delete(listener);
+    };
+  }
+
+  /** @param windows - how many windows hold typing now */
+  private setWaiting(windows: number): void {
+    const changed = (windows > 0) !== (this.waitingWindows > 0);
+
+    this.waitingWindows = windows;
+    if (changed) {
+      this.waitingListeners.forEach((listener) => listener(windows > 0));
+    }
   }
 
   /**
@@ -93,11 +121,16 @@ export class BlockWriteBuffer {
     const openWindow = this.windows.get(blockId);
 
     if (openWindow !== undefined) {
+      const wasWaiting = openWindow.pending.size > 0;
+
       for (const [key, value] of Object.entries(data)) {
         openWindow.pending.set(key, value);
       }
       openWindow.flush = flush;
       openWindow.lastEnqueueAt = Date.now();
+      if (!wasWaiting && openWindow.pending.size > 0) {
+        this.setWaiting(this.waitingWindows + 1);
+      }
 
       return;
     }
@@ -167,6 +200,7 @@ export class BlockWriteBuffer {
     this.windows.forEach((openWindow) => clearTimeout(openWindow.timer));
     this.windows.clear();
     this.isDestroyed = true;
+    this.setWaiting(0);
   }
 
   /**
@@ -190,7 +224,11 @@ export class BlockWriteBuffer {
       return null;
     }
 
-    return this.dispatch(openWindow.flush, openWindow.pending) ? openWindow.lastEnqueueAt : null;
+    try {
+      return this.dispatch(openWindow.flush, openWindow.pending) ? openWindow.lastEnqueueAt : null;
+    } finally {
+      this.setWaiting(this.waitingWindows - 1);
+    }
   }
 
   /**

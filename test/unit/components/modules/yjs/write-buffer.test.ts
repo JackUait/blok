@@ -98,3 +98,62 @@ describe('BlockWriteBuffer — trailing-flush capture-clock rewind', () => {
     expect(rewinds).toEqual([]);
   });
 });
+
+describe('BlockWriteBuffer — telling when typing waits', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const watched = (): { buffer: BlockWriteBuffer; told: boolean[]; write: (id: string, text: string) => void } => {
+    const buffer = new BlockWriteBuffer(WINDOW_MS);
+    const told: boolean[] = [];
+
+    buffer.onWaitingChange((waiting) => told.push(waiting));
+
+    return { buffer, told, write: (id, text) => buffer.enqueue(id, { text }, () => true) };
+  };
+
+  it('says nothing for a write that goes out at once', () => {
+    const { told, write } = watched();
+
+    write('a', '1');
+    vi.advanceTimersByTime(WINDOW_MS);
+
+    expect(told).toEqual([]);
+  });
+
+  it('says once that typing waits, and once that all of it is written', () => {
+    const { told, write } = watched();
+
+    ['a', 'b'].forEach((id) => ['1', '12', '123'].forEach((text) => write(id, text)));
+    expect(told).toEqual([true]);
+    vi.advanceTimersByTime(WINDOW_MS);
+
+    expect(told).toEqual([true, false]);
+  });
+
+  it.each(['flushAll', 'destroy'] as const)('nothing waits after %s', (end) => {
+    const { buffer, told, write } = watched();
+
+    ['1', '12'].forEach((text) => write('a', text));
+    buffer[end]();
+
+    expect(told).toEqual([true, false]);
+  });
+
+  it('stops telling a listener that left', () => {
+    const buffer = new BlockWriteBuffer(WINDOW_MS);
+    const listener = vi.fn();
+
+    buffer.onWaitingChange(listener)();
+    ['1', '12'].forEach((text) => buffer.enqueue('a', { text }, () => true));
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+});

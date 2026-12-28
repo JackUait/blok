@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import type { OutputData } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
+import { expectBlokField } from '../helpers/field';
 import { Finger, PHONE, garden, openBlok } from '../helpers/touch';
 
 test.use(PHONE);
@@ -208,4 +209,33 @@ test('the languages of a code block are a full sheet, and a pick is saved', asyn
   await sheet.locator('[data-blok-item-name="python"]').tap();
   await expect(sheet).toBeHidden();
   await expect(page.getByTestId('code-language-btn')).toContainText('Python');
+});
+
+test('the search fields of all sheets share one corner and one height', async ({ page }) => {
+  await openBlok(page, [
+    ...table(),
+    { id: 'code', type: 'code', data: { code: 'let a = 1', language: 'plain text' } },
+    { id: 'note', type: 'callout', data: { emoji: '💡' }, content: ['line'] },
+    { id: 'line', type: 'paragraph', data: { text: 'A note' }, parent: 'note' },
+  ], 0);
+  const openers: Array<[string, Locator]> = [
+    ['views', page.locator('[data-blok-database-tab-compact]')],
+    ['languages', page.getByTestId('code-language-btn')],
+    ['emoji', page.getByTestId('callout-emoji-btn')],
+  ];
+
+  for (const [name, opener] of openers) {
+    await test.step(name, async () => {
+      await opener.tap();
+      const sheet = sheetOf(page);
+
+      await still(sheet);
+      const field = sheet.locator('[data-blok-field="search"]');
+
+      await expect(field).toHaveCount(1);
+      await expectBlokField(field, field.getByRole('searchbox').or(field.getByRole('combobox')).or(field.getByRole('textbox')), 'search');
+      await sheet.getByTestId('popover-header-close').tap();
+      await expect(page.locator('[data-blok-popover-sheet][data-blok-popover-opened="true"]')).toHaveCount(0);
+    });
+  }
 });

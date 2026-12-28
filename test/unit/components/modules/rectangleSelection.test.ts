@@ -1064,6 +1064,8 @@ describe('RectangleSelection', () => {
 
         add('t', null, blokWrapper, new DOMRect(200, 40, 800, 360));
         const grid = blockManager.blocks[1].holder.appendChild(document.createElement('div'));
+
+        grid.setAttribute('data-blok-table-root', '');
         const inCells = Array.from({ length: 6 }, (_, at) => {
           const row = at % 2 === 0 ? grid.appendChild(document.createElement('div')) : grid.lastElementChild;
           const cell = document.createElement('div');

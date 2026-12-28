@@ -959,14 +959,19 @@ export class RectangleSelection extends Module {
    * first row stand for them, so the scrolled-out part of a wide table counts.
    */
   private widestSpan(): { left: number; right: number } {
+    const { redactor } = this.Blok.UI.nodes;
     const outside = outsideCells(this.Blok.BlockManager.blocks).map((block) => block.holder);
-    const firstRows = outside.flatMap((holder) => Array.from(
-      holder.querySelector('[data-blok-table-row]')?.querySelectorAll(':scope > * > [data-blok-table-cell-blocks]') ?? []
-    ));
+    // Every table, also one inside a cell: its own columns may reach further.
+    const firstRows = Array.from(redactor.querySelectorAll('[data-blok-table-root]'))
+      .flatMap((table) => table.querySelector('[data-blok-table-row]') ?? []);
+    const cells = firstRows.flatMap((row) => Array.from(row.querySelectorAll(':scope > * > [data-blok-table-cell-blocks]')));
     // A display:none holder (a collapsed toggle's child) measures 0,0,0,0 and would stretch the span to x=0.
-    const rects = [...outside, ...firstRows]
+    const rects = [...outside, ...cells]
       .map((element) => element.getBoundingClientRect())
       .filter((rect) => rect.width > 0 || rect.height > 0);
+
+    // A column a peer makes wider changes no size of the page.
+    firstRows.forEach((row) => this.measured.watch(row, row.getBoundingClientRect()));
 
     return { left: smallest(rects.map((rect) => rect.left)), right: largest(rects.map((rect) => rect.right)) };
   }

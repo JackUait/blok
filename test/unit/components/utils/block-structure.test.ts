@@ -466,7 +466,7 @@ describe('nearestChildBefore', () => {
     expect(nearestChildBefore(blocks, 'b', 4)).toBeUndefined();
   });
 
-  it('reads as many blocks before the first child with 3,000 blocks in front as with 100', () => {
+  it('reads as many blocks before the first child with 4,000 blocks in front as with 100', () => {
     const readsFor = (before: number): number => {
       const reads = { count: 0 };
       const blocks: Fake[] = [];
@@ -497,10 +497,12 @@ describe('nearestChildBefore', () => {
       expect(nearestChildBefore(blocks, 'box', before + 1)).toBeUndefined();
       expect(nearestChildBefore(blocks, 'box', before + 2)?.id).toBe('c0');
 
+      expect(nearestChildBefore(blocks, 'nobody', before + 2)).toBeUndefined();
+
       return reads.count;
     };
 
-    expect(readsFor(3000)).toBe(readsFor(100));
+    expect(readsFor(4000)).toBe(readsFor(100));
   });
 });
 

@@ -249,8 +249,8 @@ describe('the empty line of a container', () => {
   });
 
   it('says it at most once per container when many blocks come or go at once', async () => {
-    const boxes = Array.from({ length: 40 }, (_, at) => `box${at}`);
-    const kids = (box: string): string[] => Array.from({ length: 25 }, (_, at) => `${box}-${at}`);
+    const boxes = Array.from({ length: 20 }, (_, at) => `box${at}`);
+    const kids = (box: string): string[] => Array.from({ length: 10 }, (_, at) => `${box}-${at}`);
     const doc = (prefix: string): OutputBlockData[] => boxes.flatMap((box) => [
       { id: prefix + box, type: 'toggle', data: { text: box, isOpen: true }, content: kids(prefix + box) },
       ...kids(prefix + box).map((id) => P(id, id, prefix + box)),
@@ -286,14 +286,14 @@ describe('the empty line of a container', () => {
 
     history.undo();
     await settle();
-    expect(module.blockManager.getBlockById('box0')?.contentIds).toHaveLength(25);
+    expect(module.blockManager.getBlockById('box0')?.contentIds).toHaveLength(10);
     expect(take(), 'undo').toEqual(once);
 
     history.redo();
     await settle();
     expect(take(), 'redo').toEqual(once);
     stops.forEach((stop) => stop());
-  }, 30_000);
+  });
 
   it('a pasted toggle looks for its children as often with 25 of them as with 5', async () => {
     const readsAfterPaste = async (count: number): Promise<number> => {

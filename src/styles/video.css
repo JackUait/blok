@@ -164,7 +164,8 @@
 /* ----- resize handles: the look is shared (resize-cue.css) ----- */
 /* Unlike Notion's full-height strip, the video's strip is only as tall as its pill, so it
    never lies over a control. --blok-video-frame-h comes from controls.ts; the figure's
-   own height includes the caption. */
+   own height includes the caption. The width is the shared 15px strip, as Notion: the clamp
+   keeps the strip off the corner buttons. */
 /* .blok-video-inner outranks the shared strip rule in resize-cue.css, which comes later. */
 [data-blok-tool="video"] .blok-video-inner [data-role="resize-handle"] {
   --blok-video-handle-frame: var(--blok-video-frame-h, 100%);
@@ -178,8 +179,6 @@
   );
   height: var(--blok-video-handle-h);
   transform: translateY(-50%);
-  /* 12, not Notion's 15: the capsule's corner buttons start 12px in. */
-  width: var(--blok-space-3);
 }
 [data-blok-tool="video"] .blok-video-inner [data-role="resize-handle"]::after {
   max-height: none;

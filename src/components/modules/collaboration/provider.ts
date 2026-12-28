@@ -83,6 +83,13 @@ const DEFAULT_AWARENESS_THROTTLE_MS = 100;
  */
 const MAX_HANDSHAKE_TIMEOUTS_SINCE_SYNC = 3;
 
+/**
+ * How often the wait for the first sync doubles. The sync comes in one message,
+ * so a slow line looks like a silent server until all of it is in, and the next
+ * try starts from zero. With the default wait: 10, 20, 40, then 80 seconds.
+ */
+const MAX_FIRST_SYNC_DOUBLINGS = 3;
+
 const BACKOFF_BASE_MS = 1000;
 const BACKOFF_CAP_MS = 30_000;
 
@@ -204,6 +211,8 @@ interface ProviderState {
    */
   oversizedSinceSync: number;
   handshakeTimeoutsSinceSync: number;
+  /** Tries since the last completed sync that ended before their first sync was in. */
+  firstSyncsMissed: number;
   /** Largest frame written on the CURRENT connection, in encoded bytes. */
   largestSentBytes: number;
   /**
@@ -347,6 +356,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     unauthorizedSinceSync: 0,
     oversizedSinceSync: 0,
     handshakeTimeoutsSinceSync: 0,
+    firstSyncsMissed: 0,
     largestSentBytes: 0,
     refusedFrameBytes: null,
     announcedMaxBytes: null,
@@ -1274,6 +1284,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     state.attempt = 0;
     state.unauthorizedSinceSync = 0;
     state.handshakeTimeoutsSinceSync = 0;
+    state.firstSyncsMissed = 0;
     report('connected');
     // After the report: the host lifts read-only here, and an edit needs the
     // lineage the report records.
@@ -1535,13 +1546,14 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     if (!state.synced) {
       state.firstSyncTimer = setTimeout(() => {
         state.firstSyncTimer = null;
+        state.firstSyncsMissed += 1;
         teardownGeneration(true);
 
         // Offline, not terminal: the control frame PROVED this is a Blok sync
         // endpoint, so silence after it is a server fault that may heal — the
         // same reading as a dropped connection, and it shows the degrade view.
         scheduleReconnect(undefined, `${docId} validated the handshake but sent no first sync`);
-      }, handshakeTimeoutMs);
+      }, handshakeTimeoutMs * 2 ** Math.min(state.firstSyncsMissed, MAX_FIRST_SYNC_DOUBLINGS));
     }
   };
 

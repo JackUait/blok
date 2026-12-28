@@ -880,6 +880,81 @@ describe('createCollabProvider', () => {
       expect(harness.sockets).toHaveLength(2);
     });
 
+    /** Ends one try with no first sync, and starts the next. Answers how long the try took. */
+    const missFirstSync = (harness: Harness): number => {
+      const { length } = harness.statuses;
+      const begun = Date.now();
+
+      while (harness.statuses.length === length && Date.now() - begun < 600_000) {
+        vi.advanceTimersByTime(1000);
+      }
+
+      const took = Date.now() - begun;
+
+      expect(harness.statuses.at(-1)?.status).toBe('offline');
+      advanceToReconnect(harness);
+      harness.socket().open();
+      harness.socket().deliver(controlFrame());
+
+      return took;
+    };
+
+    // On a slow line every try would otherwise end before the room is in.
+    it('waits twice as long on each next try, up to eight times', () => {
+      const harness = createHarness({ handshakeTimeoutMs: 5000 });
+
+      connectAndHandshake(harness);
+
+      expect([1, 2, 3, 4, 5].map(() => missFirstSync(harness))).toEqual([5000, 10_000, 20_000, 40_000, 40_000]);
+    });
+
+    it('takes a first sync that needs longer than the first try gave', () => {
+      const harness = createHarness({ handshakeTimeoutMs: 5000 });
+      const peer = new DocumentStore(new YBlockSerializer());
+
+      stores.push(peer);
+      connectAndHandshake(harness);
+      missFirstSync(harness);
+      vi.advanceTimersByTime(9000);
+      completeFirstSync(harness, harness.socket(), peer);
+
+      expect(harness.statuses.at(-1)?.status).toBe('connected');
+      expect(harness.sockets).toHaveLength(2);
+    });
+
+    it('starts from the short wait again after a sync, and not after a dropped connection', () => {
+      const harness = createHarness({ handshakeTimeoutMs: 5000 });
+      const peer = new DocumentStore(new YBlockSerializer());
+      const reconnect = (): void => {
+        harness.socket().serverClose(1006, '');
+        advanceToReconnect(harness);
+        harness.socket().open();
+        harness.socket().deliver(controlFrame());
+      };
+
+      stores.push(peer);
+      connectAndHandshake(harness);
+      missFirstSync(harness);
+      reconnect();
+      expect(missFirstSync(harness)).toBe(10_000);
+
+      completeFirstSync(harness, harness.socket(), peer);
+      reconnect();
+      expect(missFirstSync(harness)).toBe(5000);
+    });
+
+    it('keeps the wait for the control frame short after a missed first sync', () => {
+      const harness = createHarness({ handshakeTimeoutMs: 5000 });
+
+      connectAndHandshake(harness);
+      vi.advanceTimersByTime(5000);
+      advanceToReconnect(harness);
+      harness.socket().open();
+      vi.advanceTimersByTime(5000);
+
+      expect(harness.statuses.at(-1)?.detail?.reason).toContain('sent no control frame');
+    });
+
     it('does not fire once the first sync lands', () => {
       const harness = createHarness({ handshakeTimeoutMs: 5000 });
       const peer = new DocumentStore(new YBlockSerializer());

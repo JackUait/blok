@@ -202,6 +202,15 @@ const outputsOf = (blocks: readonly SnapBlock[]): OutputBlockData[] => {
 const runText = (blocks: readonly SnapBlock[], isNew: boolean): string =>
   isNew ? JSON.stringify(outputsOf(blocks)).slice(1, -1) : blocks.map(outputTextOf).join(',');
 
+/** runText of a run, kept with it. */
+const keptText = (kept: { output?: string }, blocks: readonly SnapBlock[], isNew: boolean): string => {
+  const output = kept.output ?? runText(blocks, isNew);
+
+  Object.assign(kept, { output });
+
+  return output;
+};
+
 const typesIn = (blocks: readonly SnapBlock[]): string[] => {
   const types = new Set<string>();
 
@@ -219,6 +228,15 @@ export const depthOf = (value: unknown): number => {
   }
 
   return 1 + (isArray(value) ? value : Object.values(value)).reduce((deepest: number, item) => Math.max(deepest, depthOf(item)), 0);
+};
+
+/** Whether the canonical texts of both are the same. The host sorts the keys where it can: a table is one long block. */
+const sameOutput = (left: SnapBlock, right: SnapBlock): boolean => {
+  const [here, there] = [outputOf(left), outputOf(right)];
+  const [text, other] = [JSON.stringify(here), JSON.stringify(there)];
+
+  return text === other
+    || (hostSorted(() => text) ?? canonicalJson(here)) === (hostSorted(() => other) ?? canonicalJson(there));
 };
 
 const sameList = (left: readonly string[], right: readonly string[]): boolean =>
@@ -381,7 +399,7 @@ export class DocSnapshot {
     const blocks = this.ordered().each('canonical', (ids, kept, isNew) => {
       const run = this.blocks.many(ids);
 
-      return hostSorted(() => `[${kept.output ??= runText(run, isNew)}]`)?.slice(1, -1) ?? run.map((block) => {
+      return hostSorted(() => `[${keptText(kept, run, isNew)}]`)?.slice(1, -1) ?? run.map((block) => {
         const texts = textsOf(block);
 
         texts.canonical ??= canonicalJson(outputOf(block));
@@ -399,7 +417,7 @@ export class DocSnapshot {
   public nesting(): number {
     const blocks = this.ordered().each('depth', (ids, kept, isNew) => {
       const run = this.blocks.many(ids);
-      const levels = hostNesting(() => `[${kept.output ??= runText(run, isNew)}]`);
+      const levels = hostNesting(() => `[${keptText(kept, run, isNew)}]`);
 
       // Without the list around the run.
       return levels !== undefined ? levels - 1 : run.reduce((deepest, block) => {
@@ -453,7 +471,7 @@ export class DocSnapshot {
     const isSame = (block: SnapBlock): boolean => {
       const theirs = other.blocks.get(block.id);
 
-      return theirs !== undefined && canonicalJson(outputOf(block)) === canonicalJson(outputOf(theirs));
+      return theirs !== undefined && sameOutput(block, theirs);
     };
 
     // A block only `other` has is missing in a list of children here.
@@ -595,7 +613,8 @@ export class DocSnapshot {
     const moved = [...removed, ...wrote].filter(id => before.get(id)?.parent !== this.get(id)?.parent);
     // The parents that lost a block or got one.
     const ends = new Set(moved.flatMap(id => [before.get(id)?.parent, this.get(id)?.parent]));
-    const parents = [...new Set([null, ...ends, ...wrote])].filter(id => id === null || (id !== undefined && this.has(id)));
+    const parents = [...new Set([null, ...ends, ...wrote])]
+      .filter((id): id is string | null => id === null || (id !== undefined && this.has(id)));
     // A list that stays needs no look at its blocks: it can be thousands, and only a moved one can be wrong in it.
     const [stay, change] = [true, false].map(stays => parents.filter(id => sameList(before.childrenOf(id), this.childrenOf(id)) === stays));
     const lists = new Map(change.map(id => [id, new Set(this.childrenOf(id))]));

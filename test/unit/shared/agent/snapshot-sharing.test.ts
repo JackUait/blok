@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { applyEdits } from '../../../../src/shared/agent/json-applier';
-import { contentRevision } from '../../../../src/shared/agent/revision';
+import { canonicalJson, contentRevision, useHostSortKeys } from '../../../../src/shared/agent/revision';
 import { DocSnapshot } from '../../../../src/shared/agent/snapshot';
 
 import type { Edit } from '../../../../types/agent';
@@ -53,7 +53,11 @@ const EDITS: Record<string, Edit[]> = {
 };
 
 describe('sharing between snapshots', () => {
-  beforeEach(() => {
+  afterEach(() => {
+  useHostSortKeys(() => undefined);
+});
+
+beforeEach(() => {
     vi.clearAllMocks();
   });
 
@@ -292,7 +296,7 @@ describe('sharing between snapshots', () => {
 describe('the same content of two snapshots', () => {
   const block = (id: string, text: string, parent?: string): OutputData['blocks'][number] =>
     ({ id, type: 'paragraph', data: { text }, ...(parent !== undefined && { parent }) });
-  const page = (): DocSnapshot => DocSnapshot.fromOutput({ title: 'Page', blocks: [block('a', 'one'), block('b', 'two'), block('c', 'three', 'b')] } as OutputData);
+  const page = (): DocSnapshot => DocSnapshot.fromOutput({ title: 'Page', blocks: [block('a', 'one'), block('b', 'two'), block('c', 'three', 'b')] });
   const write = (copy: DocSnapshot, id: string, text: string): void => {
     Object.assign(copy.edit(id)?.data ?? {}, { text });
   };
@@ -331,6 +335,17 @@ describe('the same content of two snapshots', () => {
     expect(after.revision() === before.revision()).toBe(isSame);
     expect(after.hasContentOf(before)).toBe(isSame);
     expect(before.hasContentOf(after)).toBe(isSame);
+  });
+
+  it.each([['with', (text: string) => canonicalJson(JSON.parse(text))], ['without', () => undefined]] as const)('has no order of keys, %s a host that sorts them', (_name, sort: (text: string) => string | undefined) => {
+    useHostSortKeys(sort);
+    const before = DocSnapshot.fromOutput({ blocks: [{ id: 'a', type: 'header', data: { text: 'one', level: 1 } }] });
+    const after = before.clone();
+
+    Object.assign(after.edit('a') ?? {}, { data: { level: 1, text: 'one' } });
+    expect(after.hasContentOf(before)).toBe(true);
+    Object.assign(after.edit('a') ?? {}, { data: { level: 2, text: 'one' } });
+    expect(after.hasContentOf(before)).toBe(false);
   });
 
   it('is found between two that share nothing', () => {

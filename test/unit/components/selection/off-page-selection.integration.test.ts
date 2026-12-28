@@ -177,7 +177,9 @@ describe('a text selection over a block that is not on the page', () => {
     const editor = await createEditor(FOUR);
 
     selectFour(editor, ['b', 'c']);
-    editor.module.blockEvents['blockSelectionKeys'].handleTextSelectionEditKey(new KeyboardEvent('keydown', { key }));
+    const field = blockOf(editor, 'a').holder.querySelector('[contenteditable="true"]');
+
+    field?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
 
     await vi.waitFor(() => expect(idsOf(editor)).toEqual(['a']));
     await vi.waitFor(async () => expect(await textsOf(editor)).toEqual([key === 'x' ? 'Alxlta' : 'Allta']));

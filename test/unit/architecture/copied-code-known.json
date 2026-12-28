@@ -26,7 +26,6 @@
   "src/tools/audio/index.ts#setAlignment | src/tools/video/index.ts#setAlignment",
   "src/tools/audio/index.ts#startUpload | src/tools/video/index.ts#startUpload",
   "src/tools/database/cells/person-editor.ts#finish | src/tools/database/cells/relation-editor.ts#finish",
-  "src/tools/database/database-board-view.ts#touches | src/tools/database/database-list-view.ts#touches",
   "src/tools/database/database-calendar-view.ts#visibleProperties | src/tools/database/database-timeline-view.ts#barProperties",
   "src/tools/database/database-filter-chip.ts#idList | src/tools/database/database-filter-labels.ts#idsOf",
   "src/tools/file/card/card-objects.ts#make | src/tools/file/preview-chrome.ts#el",

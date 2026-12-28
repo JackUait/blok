@@ -201,6 +201,50 @@ test.describe('Table corner drag resize', () => {
     });
   });
 
+  test('a move of the column bar that adds two columns styles them once', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'the counts are read from a Chromium trace');
+    const ROWS = 60;
+
+    await createBlok(page, {
+      blocks: [{ type: 'table', data: { withHeadings: false, colWidths: Array.from({ length: 10 }, () => 160), content: Array.from({ length: ROWS }, () => Array.from({ length: 10 }, () => 'Text')) } }],
+    });
+    const scroller = page.locator('[data-blok-table-scroll]');
+    const firstRow = page.locator('[data-blok-table-row]').first().locator('[data-blok-table-cell]');
+
+    await scroller.evaluate((element) => {
+      element.scrollLeft = element.scrollWidth;
+    });
+    const edge = await firstRow.last().boundingBox();
+
+    if (edge === null) {
+      throw new Error('the last cell has no bounding box');
+    }
+    await page.mouse.move(edge.x + edge.width - 4, edge.y + edge.height / 2);
+    const bar = page.locator('[data-blok-table-add-col]');
+
+    await expect(bar).toBeVisible();
+    const box = await bar.boundingBox();
+
+    if (box === null) {
+      throw new Error('the bar has no bounding box');
+    }
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    // Past the threshold, before the first column.
+    await page.mouse.move(at.x + 10, at.y);
+    const forced = await forcedStyles(page, ROWS, async () => {
+      await page.mouse.move(at.x + 200, at.y);
+      await expect(firstRow).toHaveCount(12);
+    });
+
+    expect(forced.length, forced.join('\n')).toBeLessThanOrEqual(1);
+    // It still ends at the new columns.
+    expect(await scroller.evaluate((element) => element.scrollWidth - element.clientWidth - element.scrollLeft)).toBeLessThanOrEqual(1);
+    await page.mouse.up();
+  });
+
   test('paints no mark at the corner', async ({ page }) => {
     await expect(page.getByTestId('table-corner-grip')).toHaveCount(0);
   });

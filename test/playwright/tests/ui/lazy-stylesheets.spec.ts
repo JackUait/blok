@@ -248,7 +248,7 @@ test.describe('lazy stylesheets', () => {
 
       document.body.appendChild(holder);
       const { BlokOriginal } = window as unknown as { BlokOriginal: typeof window.Blok };
-      const second = new BlokOriginal({ holder, tools: { image: { class: Image } } } as unknown as ConstructorParameters<typeof window.Blok>[0]);
+      const second = new BlokOriginal({ holder, tools: { image: { class: Image } } });
 
       await second.isReady;
 

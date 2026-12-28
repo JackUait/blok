@@ -56,9 +56,9 @@ describe('a sheet tells that it is open', () => {
     it('close() closes it and gives the focus back, as its Close does', () => {
       const menu = open();
 
-      expect(document.activeElement).not.toBe(anchor);
+      expect(anchor).not.toHaveFocus();
       expect(told[0].close()).toBe(true);
-      expect(document.activeElement).toBe(anchor);
+      expect(anchor).toHaveFocus();
       menu.destroy();
       expect(states()).toEqual([true, false]);
     });

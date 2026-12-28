@@ -68,7 +68,7 @@ const mount = async (page: Page): Promise<number> => {
   }, { holder: HOLDER_ID, blocks: BLOCKS });
   await expect(page.locator('[data-blok-element]')).toHaveCount(BLOCKS.length);
   await expect(page.locator('math')).not.toHaveCount(0);
-  await page.waitForFunction(() => [...document.querySelectorAll('#blok-styles, style[data-blok-styles]')].some((tag) => tag.textContent?.includes('data-blok-database-dashboard-widget-header') === true));
+  await page.waitForFunction(() => [...document.querySelectorAll('#blok-styles, style[data-blok-styles]')].some((tag) => tag.textContent.includes('data-blok-database-dashboard-widget-header')));
 
   return page.evaluate(() => document.querySelectorAll('*').length);
 };

@@ -1,5 +1,6 @@
 import type { API, BlockAPI } from '../../../types';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
+import { atGoEnd } from '../../components/events/ChangeBatch';
 import { hasCrossHostSelectionWithin } from '../../components/selection/cross-block-range';
 import { convertStringToBlockData } from '../../components/utils/blocks';
 import { linkToHtml } from '../../components/utils/copy-as-link';

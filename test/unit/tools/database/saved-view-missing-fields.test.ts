@@ -118,6 +118,28 @@ describe('a saved view that lacks a field', () => {
   }, 30_000);
 });
 
+describe('saving a database that has no rows', () => {
+  const title = SCHEMA[0];
+  const cases: Array<[string, unknown[], Record<string, unknown>]> = [
+    ['a board without a grouping', SCHEMA, without(viewOf('board', LISTS), 'groupBy')],
+    ['two title properties', [title, { ...title, id: 't2', position: 'a3' }], viewOf('table', LISTS)],
+    ['no title property', [SCHEMA[1]], viewOf('table', LISTS)],
+  ];
+
+  it.each(cases)('keeps the database: %s', async (_name, schema, view) => {
+    const data = doc(view, 0);
+
+    data.blocks[0].data.schema = schema;
+    const { Blok, holder } = await boot(data);
+
+    expect(isShown(holder)).toBe(true);
+    const saved = await savedBlock(Blok, 'db');
+
+    expect(saved?.data.schema).toStrictEqual(schema);
+    expect(saved?.data.views).toStrictEqual([view]);
+  }, 30_000);
+});
+
 describe('DatabaseModel with a saved view that lacks its lists', () => {
   const bare = { id: 'v', name: 'View', type: 'table', position: 'a0' } as DatabaseViewConfig;
 

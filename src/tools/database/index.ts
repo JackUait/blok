@@ -3425,16 +3425,9 @@ export class DatabaseTool implements BlockTool {
     };
   }
 
+  /** The saver drops an invalid block that has no rows, so data a person can see and fix must pass. */
   validate(savedData: DatabaseData): boolean {
-    if (sourceRefOf(savedData) !== undefined) {
-      return Array.isArray(savedData.views) && savedData.views.length > 0;
-    }
-    const titleCount = savedData.schema?.filter((p) => p.type === 'title').length ?? 0;
-    const hasExactlyOneTitle = titleCount === 1;
-    const hasViews = savedData.views !== undefined && savedData.views.length > 0;
-    const boardViewsValid = savedData.views?.filter((v) => v.type === 'board')
-      .every((v) => v.groupBy !== undefined) ?? true;
-    return hasExactlyOneTitle && hasViews && boardViewsValid;
+    return Array.isArray(savedData.views) && savedData.views.length > 0;
   }
 
   destroy(): void {

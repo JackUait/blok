@@ -41,6 +41,9 @@ export class SheetForm {
   private pageLayers: OpenLayer[] = [];
   private pages: { count: number; goBack: () => void } = { count: 0, goBack: () => undefined };
 
+  /** Whether a press began in the sheet since it opened. */
+  private pressed = false;
+
   /** Puts a sheet that still moves back at the end of its way. */
   private endSettling: (() => void) | null = null;
 
@@ -55,6 +58,8 @@ export class SheetForm {
     });
     this.overlay.addEventListener('click', options.onClose);
     popover.insertBefore(this.overlay, popover.firstChild);
+    popover.addEventListener('pointerdown', this.onPress, true);
+    popover.addEventListener('click', this.onClick, true);
     popover.setAttribute(DATA_ATTR.popoverSheet, '');
 
     this.head = Dom.make('div', [], { [DATA_ATTR.popoverSheetHead]: '' });
@@ -84,6 +89,7 @@ export class SheetForm {
 
   /** Call before the menu shows. */
   public showOverlay(): void {
+    this.pressed = false;
     this.overlay.removeAttribute(DATA_ATTR.overlayHidden);
     this.overlay.className = twMerge(css.popoverOverlay, 'fixed inset-0 block visible z-3');
   }
@@ -168,7 +174,24 @@ export class SheetForm {
     this.drag.destroy();
     this.close();
     this.overlay.removeEventListener('click', this.options.onClose);
+    this.options.popover.removeEventListener('pointerdown', this.onPress, true);
+    this.options.popover.removeEventListener('click', this.onClick, true);
   }
+
+  private readonly onPress = (): void => {
+    this.pressed = true;
+  };
+
+  /**
+   * A control that opens the sheet before its click, such as the grip of a table row, has that click land here.
+   * `detail` is 0 for a click with no pointer.
+   */
+  private readonly onClick = (event: MouseEvent): void => {
+    if (!this.pressed && event.detail > 0) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
 
   /** Hands the visible part of the window to the stylesheet. */
   private readonly fit = (): void => {

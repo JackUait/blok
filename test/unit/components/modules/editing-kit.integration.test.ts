@@ -2,6 +2,9 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Blok, BlokConfig } from '../../../../types';
+import { encode } from '../../../../src/components/modules/collaboration/sync-wire';
+import { DocumentStore } from '../../../../src/components/modules/yjs/document-store';
+import { YBlockSerializer } from '../../../../src/components/modules/yjs/serializer';
 
 const KIT = '../../../../src/components/modules/editing/kit';
 
@@ -234,6 +237,71 @@ describe('the editing kit', () => {
     press('Backspace');
     expect(editor.blocks.getBlocksCount()).toBe(3);
     expect(kit.loads).toBe(0);
+  });
+
+  describe('a caret set by code while it downloads', () => {
+    const textOf = (id: string): Node | null => document.querySelector(`[data-blok-id="${id}"] [data-blok-tool="paragraph"]`)?.firstChild ?? null;
+    const setCaret = (id: string): void => window.getSelection()?.collapse(textOf(id), 2);
+    const caret = (): unknown[] => {
+      const { anchorNode = null, anchorOffset = null, rangeCount = 0 } = window.getSelection() ?? {};
+
+      return [rangeCount, anchorNode === textOf('p1'), anchorOffset];
+    };
+
+    it('is still there once a page that was read can be edited', async () => {
+      const editor = await open(true);
+      const release = holdKit();
+      const switched = editor.readOnly.toggle(false);
+
+      setCaret('p1');
+      release();
+      await switched;
+      await settle();
+
+      expect(editor.readOnly.isEnabled).toBe(false);
+      expect(caret()).toEqual([1, true, 2]);
+    });
+
+    it('is still there in a room', async () => {
+      const release = holdKit();
+      const sockets: Array<{ readyState: number; protocol: string; onopen?: (event: unknown) => void; onmessage?: (event: { data: unknown }) => void }> = [];
+      const socketFactory = (): unknown => {
+        const socket = { readyState: 0, protocol: '', send: vi.fn(), close: vi.fn() };
+
+        sockets.push(socket);
+
+        return socket;
+      };
+      const opened = open(false, [], { server: 'https://sync.test/api/', collaboration: { doc: 'room', socketFactory } as unknown as BlokConfig['collaboration'] });
+      const state = { isOpen: false };
+
+      void opened.then(() => {
+        state.isOpen = true;
+      });
+      await vi.waitFor(() => expect(kit.loads > 0 || state.isOpen).toBe(true), { timeout: 5000 });
+      await settle();
+      // A room that waits for the code gives code no chance to set a caret before it.
+      if (!state.isOpen) {
+        release();
+      }
+      const editor = await opened;
+      const socket = sockets.at(-1);
+      const peer = new DocumentStore(new YBlockSerializer());
+
+      peer.fromJSON([{ id: 'p1', type: 'paragraph', data: { text: 'Text' } }]);
+      Object.assign(socket ?? {}, { readyState: 1, protocol: 'blok-sync.v1' });
+      socket?.onopen?.({});
+      socket?.onmessage?.({ data: encode({ type: 'control', tag: { format: 2, epoch: 0, lineage: '0123456789abcdef0123456789abcdef' } }) });
+      socket?.onmessage?.({ data: encode({ type: 'syncStep2', update: peer.encodeStateAsUpdate() }) });
+      await vi.waitFor(() => expect(textOf('p1')).not.toBeNull());
+      setCaret('p1');
+      release();
+      await vi.waitFor(() => expect(editor.readOnly.isEnabled).toBe(false));
+      await settle();
+
+      expect(caret()).toEqual([1, true, 2]);
+      peer.destroy();
+    });
   });
 
   describe('a key pressed while it downloads', () => {

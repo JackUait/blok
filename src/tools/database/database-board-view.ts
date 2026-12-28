@@ -17,6 +17,7 @@ import { IconPlayerPlay20, IconPage20, IconPin20, IconPinFilled16, IconPlus16, I
 import { startInlineRename } from '../../components/utils/inline-rename';
 import { onHover } from '../../components/utils/tooltip';
 import { pictureOnFirstShow, watchPictures } from '../../components/utils/picture-when-shown';
+import { itemsTouching } from '../../components/utils/stacked-items';
 import { onPropertyHover } from './property-hint';
 import { PROPERTY_TYPE_META } from './database-property-types';
 import { syncCommentBadge } from './database-comment-badge';
@@ -122,12 +123,6 @@ type Band = { left: number; top: number; right: number; bottom: number };
 
 const isBand = (value: unknown): value is Band =>
   typeof value === 'object' && value !== null && 'left' in value && 'top' in value && 'right' in value && 'bottom' in value;
-
-const touches = (el: Element, band: Band): boolean => {
-  const r = el.getBoundingClientRect();
-
-  return r.right > band.left && r.left < band.right && r.bottom > band.top && r.top < band.bottom;
-};
 
 /**
  * DOM rendering layer for the kanban board.
@@ -397,8 +392,10 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
 
   /** Row ids of the shown cards a client-coordinate band touches, in board order. */
   private cardsIn(band: Band): string[] {
-    const touched = [...(this.root?.querySelectorAll<HTMLElement>('[data-blok-database-card]') ?? [])]
-      .filter((cardEl) => cardEl.closest('[data-blok-database-board-lane][data-collapsed]') === null && touches(cardEl, band))
+    const columns = [...(this.root?.querySelectorAll('[data-blok-database-cards]') ?? [])]
+      .filter((cards) => cards.closest('[data-blok-database-board-lane][data-collapsed]') === null);
+    const touched = columns.flatMap((cards) => itemsTouching(cards.children, band))
+      .filter((cardEl) => cardEl.hasAttribute('data-blok-database-card'))
       .map((cardEl) => cardEl.getAttribute('data-row-id') ?? '');
 
     return [...new Set(touched)];

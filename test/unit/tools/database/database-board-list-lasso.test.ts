@@ -218,6 +218,28 @@ describe('board and list take a lasso', () => {
       expect(box(board)).toBeNull();
     });
 
+    it('a drag box over a long column measures a few cards per move', () => {
+      const lassoRows = vi.fn();
+      const rows = Array.from({ length: 1000 }, (_, at) => row(`c${at}`));
+      const view = new DatabaseBoardView({ readOnly: false, i18n, options: options.slice(0, 1), titlePropertyId: 'title', schema, getRows: () => rows, lassoRows });
+
+      root = view.createView();
+      document.body.appendChild(root);
+      const reads = { cards: 0 };
+
+      root.querySelectorAll('[data-blok-database-card]').forEach((card, at) => {
+        vi.spyOn(card, 'getBoundingClientRect').mockImplementation(() => {
+          reads.cards++;
+
+          return new DOMRect(0, at * 50, 260, 42);
+        });
+      });
+      lasso(area(root), { left: 10, right: 60, top: 30_010, bottom: 30_140 });
+
+      expect(lassoRows).toHaveBeenLastCalledWith(['c600', 'c601', 'c602']);
+      expect(reads.cards).toBeLessThan(20);
+    });
+
     // research/live-db-views-1.md, db-board-box-select-gesture: no card hover pill or hint shows under Notion's box.
     it('marks the board while a drag box runs, so cards take no hover, and clears it after', () => {
       const board = mount(vi.fn());

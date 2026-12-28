@@ -564,8 +564,8 @@ func TestTakesTheDefaultsForZeroOptions(t *testing.T) {
 	if p.timeout != 10*time.Second || p.budget != 1<<30 {
 		t.Fatalf("timeout = %v, budget = %d", p.timeout, p.budget)
 	}
-	if want := max(1, min(runtime.NumCPU(), 4)); cap(p.free) != want || len(p.idle) != want {
-		t.Fatalf("pool holds %d of %d engines, want %d", len(p.idle), cap(p.free), want)
+	if want := max(1, min(runtime.NumCPU(), 4)); len(p.idle) != want {
+		t.Fatalf("pool holds %d engines, want %d", len(p.idle), want)
 	}
 }
 

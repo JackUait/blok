@@ -140,7 +140,7 @@ internal sealed class CollabDocConverter(
 
   public async ValueTask<JsonNode> ExportAsync(YDoc doc, CancellationToken cancellationToken = default)
   {
-    var time = timeProvider.GetUtcNow().ToUnixTimeMilliseconds();
+    var time = UnixMilliseconds();
     var blocks = YDocConverter.Export(doc, fields, log, out var slots);
     // Read with the blocks, before the await, so both come from one state.
     var page = YDocConverter.ExportPage(doc);
@@ -182,6 +182,9 @@ internal sealed class CollabDocConverter(
 
     return output;
   }
+
+  /// <summary>The clock, as an export stamps it.</summary>
+  internal long UnixMilliseconds() => timeProvider.GetUtcNow().ToUnixTimeMilliseconds();
 
   public IReadOnlyList<JsonObject> ExportBlocks(
       YDoc doc, ISet<string> warned, YDocConverter.ExportCache cache, out IReadOnlyList<RichTextHtmlSlot> slots)

@@ -43,16 +43,29 @@ const PAGE_FIELDS: Readonly<Record<string, UrlField>> = { icon: field('img'), co
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** `url` strings at any depth: a variant list, a file cell. */
-const nestedUrls = (value: unknown): string[] => {
-  if (Array.isArray(value)) {
-    return value.flatMap(nestedUrls);
-  }
-  if (!isRecord(value)) {
-    return [];
+/** `url` strings at any depth: a variant list, a file cell. Loops: this runs for every cell of a written row. */
+const addNestedUrls = (value: unknown, urls: string[]): void => {
+  if (typeof value !== 'object' || value === null) {
+    return;
   }
 
-  return Object.entries(value).flatMap(([key, inner]) => key === 'url' && typeof inner === 'string' ? [inner] : nestedUrls(inner));
+  const inList = Array.isArray(value);
+
+  for (const [key, inner] of Object.entries(value)) {
+    if (!inList && key === 'url' && typeof inner === 'string') {
+      urls.push(inner);
+    } else {
+      addNestedUrls(inner, urls);
+    }
+  }
+};
+
+const nestedUrls = (value: unknown): string[] => {
+  const urls: string[] = [];
+
+  addNestedUrls(value, urls);
+
+  return urls;
 };
 
 type Rule = DeepSanitizerRule | undefined;
@@ -122,8 +135,19 @@ const urlCellsOf = (type: string | undefined, parent: StoredBlock | undefined): 
     return [];
   }
 
-  return schema.flatMap((property: unknown) => isRecord(property) && property.type === 'url' && typeof property.id === 'string' ? [property.id] : []);
+  const cells: string[] = [];
+
+  for (const property of schema) {
+    if (isRecord(property) && property.type === 'url' && typeof property.id === 'string') {
+      cells.push(property.id);
+    }
+  }
+
+  return cells;
 };
+
+/** Whether a row under this database has cells that hold a bare URL. */
+export const hasUrlCells = (type: string | undefined, parent: StoredBlock | undefined): boolean => urlCellsOf(type, parent).length > 0;
 
 /** Rich text as the block renders it: text escaped, embeds and marks as markup. */
 const richUrls = (value: unknown, media: MediaPort): string[] =>
@@ -179,10 +203,10 @@ const writtenData = (edit: Edit, blockOf: BlockOf): Written[] => {
       return [block(edit.type, edit.data, edit.id, parentOf(blockOf(edit.id), blockOf))];
     case 'setData': {
       const stored = blockOf(edit.id);
-      const merged = { ...stored?.data, ...edit.patch };
-      const changesPreview = ('code' in edit.patch || 'language' in edit.patch) && previewsAsHtml(stored?.type, merged);
+      const merged = 'code' in edit.patch || 'language' in edit.patch ? { ...stored?.data, ...edit.patch } : undefined;
+      const preview = merged !== undefined && previewsAsHtml(stored?.type, merged) ? merged : undefined;
 
-      return [{ ...block(stored?.type, edit.patch, edit.id, parentOf(stored, blockOf)), preview: changesPreview ? merged : undefined }];
+      return [{ ...block(stored?.type, edit.patch, edit.id, parentOf(stored, blockOf)), preview }];
     }
     case 'setRichText':
       return [{ fields: {}, type: undefined, data: { [edit.field]: edit.value }, blockId: edit.id, html: 'rich', urlCells: [] }];
@@ -349,7 +373,9 @@ export const unsafeUrlProblems = (
   blockOf: BlockOf,
   copied: ReadonlySet<string> = new Set()
 ): AgentError[] => {
-  const held = heldBy(edit, blockOf);
+  // Read on the first unsafe URL: most edits write none.
+  const old: { held?: ReturnType<typeof heldBy> } = {};
+  const held = (found: FoundUrl): boolean => (old.held ??= heldBy(edit, blockOf))(found);
 
   return [...retypedCellProblems(edit, commandIndex, blockOf), ...writtenData(edit, blockOf)
     .filter(written => edit.op !== 'insert' || written.blockId === undefined || !copied.has(written.blockId))

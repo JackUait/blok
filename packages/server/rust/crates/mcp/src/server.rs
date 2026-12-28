@@ -167,11 +167,11 @@ pub struct Mcp {
     /// Set by a stop; cancels the sweep in flight.
     stop_sweeps: tokio::sync::watch::Sender<bool>,
     live: Option<Live>,
-    live_shared: Option<Arc<LiveShared>>,
+    pub(crate) live_shared: Option<Arc<LiveShared>>,
     rooms: Option<Rooms>,
     /// The kept documents of handles in `store`.
     held_keys: HeldKeys,
-    reads_ahead: ReadsAhead,
+    pub(crate) reads_ahead: ReadsAhead,
 }
 
 const DEFAULT_IDLE_MS: u64 = 600_000;
@@ -2487,7 +2487,7 @@ impl Mcp {
         let mut input = self
             .stored_input(stored, actor)
             .val("batch", batch)
-            .str("nextDocumentKey", &next_key)
+            .next_document(&next_key)
             .val("approval", &asking);
         if let Some(failure) = &work.create_failure {
             input = input.val("createPageFailure", failure);

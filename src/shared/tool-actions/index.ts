@@ -13,13 +13,13 @@ import { LINK_ACTION_HANDLERS, normalizeEmbed, rejectBookmarkWrite, rejectEmbedW
 import { MEDIA_ACTION_HANDLERS, MEDIA_REJECT_WRITE } from './media';
 import { PAGE_ACTION_HANDLERS } from './page';
 import { buildToolRuntimes } from './runtime';
-import { normalizeTable, TABLE_ACTION_HANDLERS } from './table';
+import { normalizeSavedTable, TABLE_ACTION_HANDLERS } from './table';
 import { TABS_ACTION_HANDLERS, TABS_DEFAULT_CHILDREN } from './tabs';
 
 import type { RuntimeBlockInput, ToolRuntimeRegistry } from './runtime';
 
 export const BUILT_IN_RUNTIME_PARTS: Readonly<Record<string, Pick<RuntimeBlockInput, 'normalize' | 'cleared' | 'rejectWrite' | 'defaultChildren' | 'actions' | 'conversion' | 'childCommand'>>> = {
-  table: { normalize: (data) => normalizeTable(data), actions: TABLE_ACTION_HANDLERS },
+  table: { normalize: normalizeSavedTable, actions: TABLE_ACTION_HANDLERS },
   // conversion.base: LOCKSTEP with CalloutTool.conversionConfig.import, so a callout made by a turn-into starts uncoloured.
   callout: {
     normalize: normalizeCallout,

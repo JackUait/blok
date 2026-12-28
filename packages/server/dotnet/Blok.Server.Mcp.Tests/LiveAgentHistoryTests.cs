@@ -10,7 +10,7 @@ namespace Blok.Server.Mcp.Tests;
 /// <summary>The agent's live undo steps, as store-applier.ts and the executor's marks keep them.</summary>
 public sealed class LiveAgentHistoryTests
 {
-  private static JsonObject Blocks(params JsonNode[] blocks) => new() { ["blocks"] = new JsonArray([.. blocks]) };
+  private static JsonObject[] Blocks(params JsonObject[] blocks) => blocks;
 
   [Fact]
   public async Task UndoAndRedoReplayTheStepAsOneWriteEach()
@@ -32,6 +32,27 @@ public sealed class LiveAgentHistoryTests
       Assert.Equal(["p1"], Ids(room));
       Assert.Equal("l3", room.Revision);
       Assert.Equal(3, room.Outbox.AppendedCount);
+    });
+    await room.CloseAsync();
+  }
+
+  [Fact]
+  public async Task AStepExportsTheRoomOnlyAfterAChange()
+  {
+    var (room, _) = await LiveRoomTests.OpenAsync();
+    var origin = new object();
+
+    await room.Loop.RunAsync(() =>
+    {
+      var history = new LiveAgentHistory(room, origin);
+
+      Insert(room, history, origin, "p1", "one");
+      var first = history.Exports;
+
+      Insert(room, history, origin, "p2", "two");
+      Assert.Equal(first + 1, history.Exports);
+      Assert.Null(history.Replay(true));
+      Assert.Equal(first + 2, history.Exports);
     });
     await room.CloseAsync();
   }

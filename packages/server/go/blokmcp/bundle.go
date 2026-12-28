@@ -117,32 +117,89 @@ func (b bundle) call(ctx context.Context, op string, input any, out any) (json.R
 	if held.from != "" {
 		wire["documentFrom"] = held.from
 	}
-	if held.sent {
-		answer, err := b.invoke(ctx, op, wire, nil)
+	named := held.sent.Load()
+	if change, from := held.changeForEngine(ctx); !named && change != nil {
+		wire["documentFrom"], wire["documentChange"] = from, change
+		named = true
+	}
+	ctx = jsruntime.OnDocuments(ctx, documentNames(wire)...)
+	var whole map[string]any
+	for {
+		if named {
+			answer, err := b.invoke(ctx, op, wire, nil)
+			if err != nil {
+				return nil, err
+			}
+			if !bytes.Equal(answer, documentNotKept) {
+				held.wasSent()
+				return answer, decodeAnswer(op, answer, out)
+			}
+		}
+		if whole == nil {
+			delete(wire, "documentFrom")
+			delete(wire, "documentChange")
+			whole = maps.Clone(wire)
+			whole["document"] = held.document
+			if held.history != nil {
+				whole["history"] = held.history.json()
+			}
+		}
+		answer, err := b.invoke(jsruntime.Bringing(ctx), op, whole, nil)
 		if err != nil {
 			return nil, err
 		}
-		if !bytes.Equal(answer, documentNotKept) {
+		if string(answer) != jsruntime.Kept {
+			held.wasSent()
 			return answer, decodeAnswer(op, answer, out)
 		}
+		// Another call brought it while this one waited.
+		named = true
 	}
-	delete(wire, "documentFrom")
-	wire["document"] = held.document
-	if held.history != nil {
-		wire["history"] = held.history.json()
+}
+
+// documentNames are the kept documents a call works from, then the one it leaves.
+func documentNames(wire map[string]any) []string {
+	var names []string
+	for _, member := range []string{"documentKey", "documentFrom", "nextDocumentKey"} {
+		if name, ok := wire[member].(string); ok {
+			names = append(names, name)
+		}
 	}
-	answer, err := b.invoke(ctx, op, wire, out)
-	if err == nil {
-		held.sent = true
+	return names
+}
+
+// changeForEngine is what another person changed since base, and base's key.
+// Nil when no engine holds base, or when most of the document changed.
+func (h *heldDocument) changeForEngine(ctx context.Context) (*stepChange, string) {
+	base := h.base.Load()
+	if base == nil {
+		return nil, ""
 	}
-	return answer, err
+	if base.ready != nil {
+		select {
+		case <-base.ready:
+		case <-ctx.Done():
+			return nil, ""
+		}
+	}
+	if !base.sent.Load() {
+		return nil, ""
+	}
+	change, ok := changeInPlace(base.exportedBlocks(), h.exportedBlocks(), h.page)
+	if !ok {
+		change = changeBetween(base.exportedBlocks(), h.exportedBlocks(), h.page)
+	}
+	if len(change.Changed) > len(h.exportedBlocks())/2 {
+		return nil, ""
+	}
+	return &change, base.key
 }
 
 // prepare lets an engine read the document before the first call on it, which
 // then waits for no more than what is left. A failure is that call's to report.
 // done is called when the read ends, or when none is needed.
 func (b bundle) prepare(stopped, gone <-chan struct{}, held *heldDocument, flags map[string]any, done func()) {
-	if held.sent {
+	if held.sent.Load() {
 		done()
 		return
 	}
@@ -160,8 +217,8 @@ func (b bundle) prepare(stopped, gone <-chan struct{}, held *heldDocument, flags
 		defer done()
 		defer close(ready)
 		input := map[string]any{"mcp": flags, "documentKey": held.key, "document": held.document}
-		if _, err := b.invoke(ctx, "agentKeepDocument", input, nil); err == nil {
-			held.sent = true
+		if _, err := b.invoke(jsruntime.Bringing(jsruntime.OnDocuments(ctx, held.key)), "agentKeepDocument", input, nil); err == nil {
+			held.sent.Store(true)
 		}
 	}()
 }

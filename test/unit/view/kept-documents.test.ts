@@ -7,7 +7,7 @@ const documentOf = (text: string): DocSnapshot =>
   DocSnapshot.fromOutput({ blocks: [{ id: 'p', type: 'paragraph', data: { text } }] });
 
 const stateOf = (text: string, extra: Partial<DocumentState> = {}): DocumentState => ({
-  document: documentOf(text), past: [], future: [], lost: false, hostHasText: true, ...extra,
+  document: documentOf(text), past: [], future: [], lost: false, hostHasText: true, linksAsSent: false, ...extra,
 });
 
 describe('documents a server engine keeps', () => {

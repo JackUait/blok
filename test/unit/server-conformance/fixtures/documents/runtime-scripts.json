@@ -720,6 +720,43 @@
     ]
   },
   {
+    "name": "sorts the keys of a JSON text as canonicalJson does",
+    "script": "const sortKeys = globalThis.blokSortKeys;\nconst canonical = (value) => {\n  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;\n  if (value !== null && typeof value === 'object') return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(',')}}`;\n  return JSON.stringify(value);\n};\nconst names = ['a', 'b', 'B', 'ab', '', '10', '9', '_', '\\u00e9', '\\ufb00', '\\u{1f44b}', '\"', '\\\\', '\\n', '\\u0001', 'a\"b', 'z\\u4e00', '__a'];\nconst random = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed; };\nconst make = (next, depth) => {\n  const kind = next() % (depth > 4 ? 5 : 8);\n  if (kind === 0) return null;\n  if (kind === 1) return next() % 2 === 0;\n  if (kind === 2) return (next() % 100000) / 7 - 3000;\n  if (kind < 5) return names[next() % names.length] + '{\"[,:]}' + names[next() % names.length];\n  if (kind === 5) return Array.from({ length: next() % 4 }, () => make(next, depth + 1));\n  const value = {};\n  for (let at = next() % 6; at > 0; at--) value[names[next() % names.length]] = make(next, depth + 1);\n  return value;\n};\nglobalThis.blokServerInvoke = (operation) => {\n  if (operation === 'random') {\n    for (let seed = 1; seed <= 400; seed++) {\n      const value = make(random(seed), 0);\n      if (sortKeys(JSON.stringify(value)) !== canonical(value)) return `${seed}: ${JSON.stringify(value)} ${sortKeys(JSON.stringify(value))}`;\n    }\n    return 'same';\n  }\n  const texts = { nested: '{\"b\":[{\"d\":1,\"c\":\"x\"}],\"a\":{}}', units: JSON.stringify({ '\\ufb00': 1, '\\u{1f44b}': 2 }), broken: '{\"a\":', empty: '' };\n  return String(sortKeys(texts[operation]));\n};\n",
+    "steps": [
+      {
+        "op": "nested",
+        "expect": {
+          "result": "{\"a\":{},\"b\":[{\"c\":\"x\",\"d\":1}]}"
+        }
+      },
+      {
+        "op": "units",
+        "expect": {
+          "result": "{\"\ud83d\udc4b\":2,\"\ufb00\":1}"
+        },
+        "why": "Keys sort by UTF-16 units, as Array.prototype.sort does. UTF-8 bytes would put them the other way round."
+      },
+      {
+        "op": "random",
+        "expect": {
+          "result": "same"
+        }
+      },
+      {
+        "op": "broken",
+        "expect": {
+          "result": "undefined"
+        }
+      },
+      {
+        "op": "empty",
+        "expect": {
+          "result": "undefined"
+        }
+      }
+    ]
+  },
+  {
     "name": "scans a text's nesting as textNestsDeeperThan does",
     "script": "const deeper = globalThis.blokNestsDeeperThan;\nglobalThis.blokServerInvoke = (operation) => {\n  const texts = { fits: '{\"a\":[1,{\"b\":2}]}', deeper: '{\"a\":[1,{\"b\":[]}]}', quoted: '[\"[[[[\", \"\\\\\"[[[[\", \"\\\\\\\\\"]', wide: '[\"\\u{1f44b}[[[\",[[]]]', broken: '[\"[[[[' };\n  return String(deeper(texts[operation], 3));\n};\n",
     "steps": [
@@ -751,6 +788,42 @@
         "op": "broken",
         "expect": {
           "result": "false"
+        }
+      }
+    ]
+  },
+  {
+    "name": "counts the levels of a JSON text as depthOf does",
+    "script": "const nesting = globalThis.blokNesting;\nglobalThis.blokServerInvoke = (operation) => {\n  const texts = { value: '12', flat: '{}', nested: '{\"a\":[1,{\"b\":2}],\"c\":[]}', quoted: '[\"[[[[\", \"\\\\\"[[[[\", \"\\\\\\\\\"]', wide: '[\"\\u{1f44b}[[[\",[[]]]' };\n  return String(nesting(texts[operation]));\n};\n",
+    "steps": [
+      {
+        "op": "value",
+        "expect": {
+          "result": "0"
+        }
+      },
+      {
+        "op": "flat",
+        "expect": {
+          "result": "1"
+        }
+      },
+      {
+        "op": "nested",
+        "expect": {
+          "result": "3"
+        }
+      },
+      {
+        "op": "quoted",
+        "expect": {
+          "result": "1"
+        }
+      },
+      {
+        "op": "wide",
+        "expect": {
+          "result": "3"
         }
       }
     ]

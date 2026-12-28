@@ -5,7 +5,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use blok_jsruntime::{Options, Pool};
+use blok_jsruntime::{Documents, Options, Pool};
 use serde_json::Value;
 use serde_json::value::RawValue;
 
@@ -43,6 +43,15 @@ pub struct Bundle {
     /// Tests only: calls on a held document, and whether each sent it whole.
     #[cfg(test)]
     pub(crate) held_calls: std::sync::Mutex<Vec<(String, bool)>>,
+    /// Tests only: a whole document takes this long to write out.
+    #[cfg(test)]
+    pub(crate) slow_whole: std::sync::Mutex<Option<std::time::Duration>>,
+    /// Tests only: whole documents that no engine read, since one had them.
+    #[cfg(test)]
+    pub(crate) kept_answers: std::sync::atomic::AtomicUsize,
+    /// Tests only: calls that sent what changed since a kept document.
+    #[cfg(test)]
+    pub(crate) change_calls: std::sync::atomic::AtomicUsize,
     /// Tests only: see `BusyReads`.
     #[cfg(test)]
     busy: std::sync::Mutex<Option<Arc<BusyReads>>>,
@@ -142,6 +151,12 @@ impl Bundle {
             #[cfg(test)]
             held_calls: std::sync::Mutex::default(),
             #[cfg(test)]
+            slow_whole: std::sync::Mutex::default(),
+            #[cfg(test)]
+            kept_answers: std::sync::atomic::AtomicUsize::new(0),
+            #[cfg(test)]
+            change_calls: std::sync::atomic::AtomicUsize::new(0),
+            #[cfg(test)]
             busy: std::sync::Mutex::default(),
         }
     }
@@ -164,16 +179,28 @@ impl Bundle {
     }
 
     pub async fn call_text(&self, op: &str, input: &str) -> Result<String, BundleError> {
-        self.call_until(std::future::pending(), op, input)
+        self.call_on(&[] as &[&str], op, input).await
+    }
+
+    /// Like `call_text`, on the engine that holds one of these documents, if
+    /// it is free.
+    async fn call_on<'a>(
+        &self,
+        documents: impl Into<Documents<'a>>,
+        op: &str,
+        input: &str,
+    ) -> Result<String, BundleError> {
+        self.call_until(std::future::pending(), documents, op, input)
             .await
             .expect("a call that is always needed runs")
     }
 
-    /// Like `call_text`, but waits for an engine only until `gone` ends, and
+    /// Like `call_on`, but waits for an engine only until `gone` ends, and
     /// is None then.
-    pub(crate) async fn call_until(
+    pub(crate) async fn call_until<'a>(
         &self,
         gone: impl Future<Output = ()>,
+        documents: impl Into<Documents<'a>>,
         op: &str,
         input: &str,
     ) -> Option<Result<String, BundleError>> {
@@ -191,6 +218,14 @@ impl Bundle {
         if input.contains("\"documentKey\":") {
             let whole = input.contains("\"document\":{");
             self.held_calls.lock().unwrap().push((op.to_owned(), whole));
+            let slow = *self.slow_whole.lock().unwrap();
+            if let (true, Some(slow)) = (whole, slow) {
+                tokio::time::sleep(slow).await;
+            }
+            if input.contains("\"documentChange\":{") {
+                self.change_calls
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            }
         }
         #[cfg(test)]
         if self.fails(op, input) {
@@ -216,8 +251,21 @@ impl Bundle {
         let timeout = Some(CALL_TIMEOUT);
         let answer = self
             .pool
-            .invoke_until(gone, op, input, timeout, Some(self.budget), Some(true))
+            .invoke_until(
+                gone,
+                documents,
+                op,
+                input,
+                timeout,
+                Some(self.budget),
+                Some(true),
+            )
             .await?;
+        #[cfg(test)]
+        if matches!(&answer, Ok(text) if text == blok_jsruntime::DOCUMENT_KEPT) {
+            self.kept_answers
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
         Some(answer.map_err(|e| BundleError(format!("{op}: {e}"))))
     }
 
@@ -242,7 +290,18 @@ impl Bundle {
 
     /// The answer's top-level members, kept as their exact JSON text.
     pub async fn call_raw(&self, op: &str, input: &str) -> Result<RawObject, BundleError> {
-        let text = self.call_text(op, input).await?;
+        self.call_raw_on(&[] as &[&str], op, input).await
+    }
+
+    /// Like `call_raw`, on the engine that holds one of these documents, if
+    /// it is free.
+    pub(crate) async fn call_raw_on<'a>(
+        &self,
+        documents: impl Into<Documents<'a>>,
+        op: &str,
+        input: &str,
+    ) -> Result<RawObject, BundleError> {
+        let text = self.call_on(documents, op, input).await?;
         #[allow(unused_mut)]
         let mut raw = RawObject::parse(&text).map_err(|e| BundleError(format!("{op}: {e}")))?;
         #[cfg(test)]
@@ -336,12 +395,14 @@ mod members {
 #[derive(Clone, Default)]
 pub struct Obj {
     text: String,
+    next_document: Option<String>,
 }
 
 impl Obj {
     pub fn new() -> Obj {
         Obj {
             text: String::from("{"),
+            next_document: None,
         }
     }
 
@@ -374,6 +435,16 @@ impl Obj {
         self.key(key);
         self.text.push_str(raw);
         self
+    }
+
+    /// The key an engine keeps the document by that a batch leaves.
+    pub(crate) fn next_document(mut self, key: &str) -> Obj {
+        self.next_document = Some(key.to_owned());
+        self.str("nextDocumentKey", key)
+    }
+
+    pub(crate) fn take_next_document(&mut self) -> Option<String> {
+        self.next_document.take()
     }
 
     pub fn finish(mut self) -> String {

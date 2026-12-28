@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { applyEdits } from '../../../../src/shared/agent/json-applier';
-import { contentRevision } from '../../../../src/shared/agent/revision';
+import { canonicalJson, contentRevision, useHostSortKeys } from '../../../../src/shared/agent/revision';
 import { DocSnapshot } from '../../../../src/shared/agent/snapshot';
 
 import type { Edit } from '../../../../types/agent';
@@ -53,7 +53,11 @@ const EDITS: Record<string, Edit[]> = {
 };
 
 describe('sharing between snapshots', () => {
-  beforeEach(() => {
+  afterEach(() => {
+  useHostSortKeys(() => undefined);
+});
+
+beforeEach(() => {
     vi.clearAllMocks();
   });
 
@@ -101,7 +105,7 @@ describe('sharing between snapshots', () => {
       expect(new Set(draft.ids())).toEqual(new Set(again.ids()));
       const unlike = draft.ids().filter(other => draft.get(other) !== at.current.get(other));
 
-      expect(draft.idsUnlike(at.current, () => true)).toEqual(unlike);
+      expect(draft.idsUnlike(at.current)).toEqual(unlike);
       if (step % 60 === 0) {
         kept.push({ snapshot: at.current, text: at.current.outputText() });
       }
@@ -128,7 +132,48 @@ describe('sharing between snapshots', () => {
 
     expect(draft.readingOrder(null)).toHaveLength(count + 2);
     expect(draft.outputText()).toHaveLength(JSON.stringify(draft.toOutput()).length);
-    expect(draft.idsUnlike(snapshot, () => true)).toEqual(['top', 'n', 'n1']);
+    expect(draft.idsUnlike(snapshot)).toEqual(['top', 'n', 'n1']);
+  });
+
+  it('does not look through the document for each block another copy already put in', () => {
+    const source = DocSnapshot.fromOutput({ blocks: Array.from({ length: 640 }, (_, index) => ({ id: `b${index}`, type: 'paragraph', data: {} })) });
+
+    source.readingOrder(null);
+    const copies = [source.clone(), source.clone()];
+    const looks = vi.spyOn(Array.prototype, 'includes');
+
+    for (const copy of copies) {
+      for (const index of Array.from({ length: 50 }).keys()) {
+        copy.put({ id: `n${index}`, type: 'paragraph', data: {}, parent: null, content: [], rest: {} });
+        copy.link(`n${index}`, null, `b${index * 12}`);
+      }
+    }
+    const looked = looks.mock.calls.length;
+
+    looks.mockRestore();
+    expect(looked).toBeLessThan(10);
+    expect(copies[1].readingOrder(null)).toEqual(copies[0].readingOrder(null));
+    expect(copies[1].readingOrder(null)).toHaveLength(690);
+  });
+
+  it('keeps the order right over more copies and moves than one copy remembers', () => {
+    const start = DocSnapshot.fromOutput({ blocks: Array.from({ length: 701 }, (_, index) => ({ id: `b${index}`, type: 'paragraph', data: {} })) });
+
+    start.readingOrder(null);
+    const last = Array.from({ length: 1500 }, (_, step) => step).reduce((from, step) => {
+      const copy = step % 40 === 0 ? from.clone() : from;
+
+      copy.unlink(`b${step * 7 % 701}`);
+      copy.link(`b${step * 7 % 701}`, null, `b${(step * 7 + 91) % 701}`);
+      if (step % 20 === 0) {
+        expect(copy.readingOrder(null).map(place => place.id)).toEqual(copy.childrenOf(null));
+      }
+
+      return copy;
+    }, start);
+
+    expect(last.readingOrder(null)).toHaveLength(701);
+    expect(start.readingOrder(null).map(place => place.id)).toEqual(start.childrenOf(null));
   });
 
   it('a clone and a write copy no more in a longer document', () => {
@@ -159,6 +204,16 @@ describe('sharing between snapshots', () => {
 
     expect(draft.get('f')).toBe(source.get('f'));
     expect(draft.get('b')).not.toBe(source.get('b'));
+  });
+
+  it('an edited copy of a block shares the fields nothing wrote to', () => {
+    const source = DocSnapshot.fromOutput(doc());
+    const draft = source.clone();
+
+    applyEdits(draft, [{ op: 'setData', id: 'a', patch: { more: [1] } }], stamp);
+
+    expect(draft.get('a')?.data).not.toBe(source.get('a')?.data);
+    expect(draft.get('a')?.data.text).toBe(source.get('a')?.data.text);
   });
 
   it.each(Object.entries(EDITS))('%s on a clone leaves the source as it was, and the other way round', (_name, edits) => {
@@ -206,18 +261,98 @@ describe('sharing between snapshots', () => {
     expect(empty.revision()).toBe(contentRevision({ blocks: [] }));
   });
 
-  it('writes the text of an unchanged block once', () => {
-    const source = DocSnapshot.fromOutput(doc());
+  it('writes only the text of the written blocks, once the others near them have one', () => {
+    const count = 640;
+    const source = DocSnapshot.fromOutput({ blocks: Array.from({ length: count }, (_, index) => ({ id: `p${index}`, type: 'paragraph', data: {} })) });
+    const textsAfter = (snapshot: DocSnapshot, ids: number[]): { draft: DocSnapshot; texts: number } => {
+      const draft = snapshot.clone();
+
+      applyEdits(draft, ids.map(id => ({ op: 'setData', id: `p${id}`, patch: { at: id } })), stamp);
+      const write = vi.spyOn(JSON, 'stringify');
+      const text = draft.outputText();
+      const texts = write.mock.calls.length;
+
+      write.mockRestore();
+      expect(text).toBe(JSON.stringify(draft.toOutput()));
+
+      return { draft, texts };
+    };
+    const tenth = Array.from({ length: count / 10 }, (_, index) => index * 10);
 
     source.outputText();
-    const write = vi.spyOn(JSON, 'stringify');
-    const draft = source.clone();
+    // The document's own fields, and a text for each block of the one run that has a write.
+    const first = textsAfter(source, [5]);
 
-    applyEdits(draft, EDITS.setRichText, stamp);
-    draft.outputText();
+    expect(first.texts).toBeLessThan(66);
+    expect(textsAfter(first.draft, [5]).texts).toBe(2);
+    const spread = textsAfter(first.draft, tenth);
 
-    // The document's own fields and the one edited block.
-    expect(write).toHaveBeenCalledTimes(2);
-    write.mockRestore();
+    expect(textsAfter(spread.draft, tenth.map(id => id + 1)).texts).toBe(1 + tenth.length);
+    // Every block written: a text for each run.
+    expect(textsAfter(spread.draft, Array.from({ length: count }, (_, index) => index)).texts).toBe(1 + count / 64);
+  });
+});
+
+describe('the same content of two snapshots', () => {
+  const block = (id: string, text: string, parent?: string): OutputData['blocks'][number] =>
+    ({ id, type: 'paragraph', data: { text }, ...(parent !== undefined && { parent }) });
+  const page = (): DocSnapshot => DocSnapshot.fromOutput({ title: 'Page', blocks: [block('a', 'one'), block('b', 'two'), block('c', 'three', 'b')] });
+  const write = (copy: DocSnapshot, id: string, text: string): void => {
+    Object.assign(copy.edit(id)?.data ?? {}, { text });
+  };
+  const changes: Array<[string, boolean, (copy: DocSnapshot) => void]> = [
+    ['nothing', true, () => undefined],
+    ['the same text again', true, copy => write(copy, 'a', 'one')],
+    ['another text', false, copy => write(copy, 'c', 'other')],
+    ['another title', false, copy => Object.assign(copy, { title: 'Other' })],
+    ['a block taken out', false, copy => copy.drop('a')],
+    ['a block added', false, copy => {
+      copy.put({ id: 'n', type: 'paragraph', data: {}, parent: null, content: [], rest: {} });
+      copy.link('n', null, 'a');
+    }],
+    ['a block moved and put back', true, copy => {
+      copy.unlink('a');
+      copy.link('a', null, 'b');
+      copy.unlink('a');
+      copy.link('a', null, null);
+    }],
+    ['another order of the root', false, copy => {
+      copy.unlink('a');
+      copy.link('a', null, 'b');
+    }],
+    ['a block under another parent', false, copy => {
+      copy.unlink('c');
+      copy.link('c', 'a', null);
+    }],
+  ];
+
+  it.each(changes)('is what their hashes say after %s', (_name, isSame, change) => {
+    const before = page();
+    const after = before.clone();
+
+    change(after);
+
+    expect(after.revision() === before.revision()).toBe(isSame);
+    expect(after.hasContentOf(before)).toBe(isSame);
+    expect(before.hasContentOf(after)).toBe(isSame);
+  });
+
+  it.each([['with', (text: string) => canonicalJson(JSON.parse(text))], ['without', () => undefined]] as const)('has no order of keys, %s a host that sorts them', (_name, sort: (text: string) => string | undefined) => {
+    useHostSortKeys(sort);
+    const before = DocSnapshot.fromOutput({ blocks: [{ id: 'a', type: 'header', data: { text: 'one', level: 1 } }] });
+    const after = before.clone();
+
+    Object.assign(after.edit('a') ?? {}, { data: { level: 1, text: 'one' } });
+    expect(after.hasContentOf(before)).toBe(true);
+    Object.assign(after.edit('a') ?? {}, { data: { level: 2, text: 'one' } });
+    expect(after.hasContentOf(before)).toBe(false);
+  });
+
+  it('is found between two that share nothing', () => {
+    const other = page();
+
+    expect(page().hasContentOf(other)).toBe(true);
+    write(other, 'a', 'other');
+    expect(page().hasContentOf(other)).toBe(false);
   });
 });

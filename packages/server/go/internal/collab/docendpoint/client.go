@@ -408,8 +408,11 @@ func versionOf(envelope *jsjson.Node) (*string, error) {
 // Serialize writes JS values the way JsonSerializer writes a JsonNode with
 // the default encoder: escapes as Utf8JsonWriter, numbers as .NET formats
 // them, and refused past depth 512.
-func Serialize(value any) ([]byte, error) {
-	out, err := appendNET(nil, value, 0)
+func Serialize(value any) ([]byte, error) { return SerializeAt(value, 0) }
+
+// SerializeAt writes a value that sits depth levels deep in a document.
+func SerializeAt(value any, depth int) ([]byte, error) {
+	out, err := appendNET(nil, value, depth)
 	if err != nil {
 		return nil, &Error{Message: fmt.Sprintf("collab: the document is nested too deeply to send (over %d levels).", JSONMaxDepth), Err: err}
 	}

@@ -858,6 +858,9 @@ const LEGACY_GRAMMAR = [
   },
 ];
 
+// Each built-in entry detects its own `legacyType` and no other type.
+const LEGACY_BY_TYPE = new Map(LEGACY_GRAMMAR.map((entry) => [entry.legacyType, entry]));
+
 // ---------------------------------------------------------------------------
 // The interpreter — the ONE forward-expand code path both consumers run.
 // ---------------------------------------------------------------------------
@@ -939,6 +942,12 @@ function resolveGrammar(rules) {
  * @returns {any|null} the matching entry, or null
  */
 function matchLegacyRule(block, rules) {
+  if (!(rules && rules.length > 0)) {
+    const builtIn = LEGACY_BY_TYPE.get(block.type);
+
+    return builtIn !== undefined && builtIn.detect(block) ? builtIn : null;
+  }
+
   const entry = resolveGrammar(rules).find((candidate) => candidate.detect(block));
 
   return entry === undefined ? null : entry;

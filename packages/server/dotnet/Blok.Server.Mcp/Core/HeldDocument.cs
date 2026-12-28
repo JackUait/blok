@@ -11,12 +11,19 @@ namespace Blok.Server.Mcp.Core;
 /// </summary>
 internal sealed class HeldDocument
 {
+  private readonly Lazy<string> document;
   private JsonNode? node;
+  private IReadOnlyList<JsonObject>? blocks;
 
   private HeldDocument(string key, string document, HeldHistory history)
+      : this(key, new Lazy<string>(document), history)
   {
+  }
+
+  private HeldDocument(string key, Lazy<string> document, HeldHistory history)
+  {
+    this.document = document;
     Key = key;
-    Document = document;
     History = history;
   }
 
@@ -31,12 +38,27 @@ internal sealed class HeldDocument
   /// <summary>Ends when an engine has read the document ahead of the first call (<see cref="McpBundle.Prepare"/>).</summary>
   internal Task Ready { get; set; } = Task.CompletedTask;
 
-  internal string Document { get; }
+  /// <summary>
+  /// The state of a live room that an engine got last, null once it has this one: such an engine needs
+  /// only what changed since.
+  /// </summary>
+  internal HeldDocument? Base { get; private set; }
+
+  internal string Document => document.Value;
+
+  /// <summary>Whether something needed the text yet.</summary>
+  internal bool IsWritten => document.IsValueCreated;
 
   internal HeldHistory History { get; }
 
   /// <summary>The document to read from. Never write to it.</summary>
   internal JsonNode Node => node ??= McpJson.Parse(Document) ?? new JsonObject();
+
+  /// <summary>The members of a live room's document but its blocks. Never write to them.</summary>
+  internal JsonObject? Page { get; private init; }
+
+  /// <summary>The document's blocks to read from. Never write to them.</summary>
+  internal IReadOnlyList<JsonObject> Blocks => blocks ??= [.. (Node["blocks"] as JsonArray ?? []).OfType<JsonObject>()];
 
   internal static string NewKey()
   {
@@ -48,9 +70,36 @@ internal sealed class HeldDocument
     return new HeldDocument(NewKey(), McpJson.Write(document), new HeldHistory(McpJson.Write(history ?? new JsonObject())));
   }
 
+  /// <param name="document">The document's text.</param>
   internal static HeldDocument Of(string document)
   {
     return new HeldDocument(NewKey(), document, new HeldHistory("{}"));
+  }
+
+  /// <summary>
+  /// A state of a live room. Its text is written when an engine needs all of it: a string that large for
+  /// each edit makes .NET clean up all its memory, and a call at that moment takes 150 ms.
+  /// </summary>
+  /// <param name="write">Writes the document's text.</param>
+  /// <param name="blocks">Its blocks.</param>
+  /// <param name="page">Its other members.</param>
+  internal static HeldDocument OfRoom(Func<string> write, IReadOnlyList<JsonObject> blocks, JsonObject page)
+  {
+    return new HeldDocument(NewKey(), new Lazy<string>(write), new HeldHistory("{}")) { blocks = blocks, Page = page };
+  }
+
+  /// <summary>Notes the state of the room before this one.</summary>
+  internal void Follow(HeldDocument before)
+  {
+    // While an engine still reads that one, it is a base soon.
+    Base = before.Sent || !before.Ready.IsCompleted ? before : before.Base;
+  }
+
+  /// <summary>Notes that an engine holds this document.</summary>
+  internal void WasSent()
+  {
+    Sent = true;
+    Base = null;
   }
 
   internal static HeldDocument Known(string key, string document, string history)
@@ -64,7 +113,7 @@ internal sealed class HeldDocument
   /// </summary>
   internal HeldDocument WithOtherStep(string revision)
   {
-    return new HeldDocument(NewKey(), Document, History.WithOtherStep(revision)) { From = Key, Sent = Sent };
+    return new HeldDocument(NewKey(), document, History.WithOtherStep(revision)) { From = Key, Sent = Sent };
   }
 
   /// <summary>The state a batch left, under the key the call gave for it.</summary>
@@ -81,23 +130,10 @@ internal sealed class HeldDocument
     return new HeldDocument(nextKey, answer.Document, history) { Sent = true };
   }
 
-  /// <summary>
-  /// A room's fresh export, named by the key an engine keeps <paramref name="document"/> under when both
-  /// are the same document. Otherwise the next call sends it.
-  /// </summary>
-  internal static HeldDocument KeptAs(string key, JsonNode document, JsonNode exported)
+  /// <summary>The same document, under the key an engine keeps it by.</summary>
+  internal HeldDocument Named(string key)
   {
-    return SameDocument(document, exported) ? Known(key, McpJson.Write(exported), "{}") : Of(exported);
-  }
-
-  /// <summary>Equal but for time: a room stamps it on every export, and no call reads it.</summary>
-  private static bool SameDocument(JsonNode left, JsonNode right)
-  {
-    static IEnumerable<KeyValuePair<string, JsonNode?>> Members(JsonNode document) =>
-        document.AsObject().Where(member => member.Key != "time");
-
-    return Members(left).Count() == Members(right).Count()
-        && Members(left).All(member => right.AsObject().TryGetPropertyValue(member.Key, out var other) && JsonNode.DeepEquals(member.Value, other));
+    return new HeldDocument(key, document, History) { Sent = true, blocks = blocks, Page = Page };
   }
 
   /// <summary>

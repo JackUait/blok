@@ -11,6 +11,18 @@ internal sealed class ReadsAhead
 
   private readonly Dictionary<string, int> counts = new(StringComparer.Ordinal);
 
+  /// <summary>The places taken now, by everyone.</summary>
+  internal int Taken
+  {
+    get
+    {
+      lock (counts)
+      {
+        return counts.Values.Sum();
+      }
+    }
+  }
+
   /// <summary>A place for one read, given back on dispose. Null when none is left: the first call then reads the document.</summary>
   internal IDisposable? Start(string principal)
   {

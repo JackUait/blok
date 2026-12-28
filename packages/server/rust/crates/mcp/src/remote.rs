@@ -26,6 +26,7 @@ use crate::held_document::{self, HeldDocument};
 use crate::live::Tickets;
 use crate::outbound::Outbound;
 use crate::reads_ahead::Place;
+use crate::room_export::RoomExport;
 use crate::ws::{self, Event, Refused, Socket};
 
 const SUPPORTED_FORMAT: i32 = 2;
@@ -282,7 +283,13 @@ pub async fn open(shared: Arc<LiveShared>, spec: RoomSpec) -> Result<RemoteRoom,
     let (commands, received) = mpsc::unbounded_channel();
     let (synced, first_sync) = oneshot::channel();
     let room = Room::new(shared.clone(), spec, synced);
-    tokio::spawn(room.run(received));
+    tokio::spawn(async move {
+        let mut room = room;
+        room.run(received).await;
+        // Freeing a big document takes long, and whoever closed the room may
+        // wait on this thread.
+        tokio::task::spawn_blocking(move || drop(room));
+    });
     let waited = tokio::time::timeout(SYNC_TIMEOUT, first_sync).await;
     match waited {
         Ok(Ok(Ok(protocol))) => Ok(RemoteRoom { commands, protocol }),
@@ -402,6 +409,7 @@ struct Room {
     held: Option<(u64, Arc<HeldDocument>)>,
     /// Dropped when the room ends: ends a read ahead that still waits.
     reading: Option<oneshot::Sender<()>>,
+    room_export: RoomExport,
     awareness: Awareness,
     random: SystemRandom,
     socket: Option<Socket>,
@@ -548,6 +556,7 @@ impl Room {
             count,
             held: None,
             reading: None,
+            room_export: RoomExport::default(),
             awareness,
             random: SystemRandom::new(),
             socket: None,
@@ -603,7 +612,7 @@ impl Room {
 
     // ---- the loop ----
 
-    async fn run(mut self, mut commands: mpsc::UnboundedReceiver<Command>) {
+    async fn run(&mut self, mut commands: mpsc::UnboundedReceiver<Command>) {
         loop {
             if self.phase == Phase::Terminal && self.first_sync.is_none() && self.end.is_none() {
                 // Terminal before anyone held the room: nothing more to do.
@@ -627,7 +636,10 @@ impl Room {
                         let _ = reply.send(answer);
                     }
                     Some(Command::Document(reply)) => {
-                        let document = self.export().await;
+                        let document = self
+                            .export()
+                            .await
+                            .map(|held| held.document().to_owned());
                         #[cfg(test)]
                         let document = if self.shared.bundle.fail_room_read.load(Ordering::SeqCst) {
                             Err(Fault::Internal("failed for a test".to_owned()))
@@ -1500,25 +1512,20 @@ impl Room {
         {
             return Ok(held.clone());
         }
-        let held = Arc::new(HeldDocument::of_room(&self.export().await?));
+        let mut held = self.export().await?;
+        if let Some((_, before)) = &self.held {
+            held = held.following(before);
+        }
+        let held = Arc::new(held);
         self.held = Some((count, held.clone()));
         Ok(held)
     }
 
-    async fn export(&self) -> Result<String, Fault> {
-        self.export_doc(&self.doc).await
-    }
-
-    async fn export_doc(&self, doc: &Doc) -> Result<String, Fault> {
-        let exported = self
-            .shared
-            .converter
-            .export(doc)
+    async fn export(&mut self) -> Result<HeldDocument, Fault> {
+        self.room_export
+            .export(&self.shared.converter, &self.doc)
             .await
-            .map_err(|e| Fault::Internal(e.to_string()))?;
-        let bytes = blok_collab_docendpoint::serialize(&blok_jsjson::Value::Object(exported))
-            .map_err(|e| Fault::Internal(e.to_string()))?;
-        Ok(String::from_utf8_lossy(&bytes).into_owned())
+            .map_err(Fault::Internal)
     }
 
     async fn pages_needed(
@@ -1582,7 +1589,7 @@ impl Room {
         let mut call = self
             .session_input(!self.read_only, &input.actor)
             .val("batch", &input.batch)
-            .str("nextDocumentKey", &next_key)
+            .next_document(&next_key)
             .val("approval", &input.approval);
         if let Some(history) = &version_history {
             call = call.val("versionHistory", history);
@@ -1627,18 +1634,22 @@ impl Room {
                     &edits,
                     out.text("document").unwrap_or("{}"),
                     &result_text,
-                    held.document(),
+                    &held,
                     comments_only(&input.batch),
                 )
                 .await?;
             if let Some(exported) = exported {
+                // The engine keeps what the batch made under `next_key`.
+                let same = self
+                    .room_export
+                    .same_as(out.text("document").unwrap_or("{}"));
                 self.held = Some((
                     self.count.load(Ordering::SeqCst),
-                    Arc::new(HeldDocument::of_room_kept_as(
-                        &next_key,
-                        out.text("document").unwrap_or("{}"),
-                        &exported,
-                    )),
+                    Arc::new(if same {
+                        exported.named(&next_key)
+                    } else {
+                        exported
+                    }),
                 ));
             }
             // A comment batch leaves the undo history alone, as Node's executor does.
@@ -1751,12 +1762,11 @@ impl Room {
         edits: &str,
         after: &str,
         result: &str,
-        before: &str,
+        before: &HeldDocument,
         comments: bool,
-    ) -> Result<Option<String>, Fault> {
+    ) -> Result<Option<HeldDocument>, Fault> {
         let ops = blok_blokagent::translate(&parse(edits)?, &parse(after)?, &parse(result)?)
             .map_err(|e| Fault::Internal(format!("{e:?}")))?;
-        let before_blocks = blocks_of(before);
         let edits: Value = serde_json::from_str(edits).unwrap_or(Value::Null);
         if comments {
             // A person's comment is no undo step, so neither is the agent's.
@@ -1767,6 +1777,7 @@ impl Room {
             }
             return Ok(self.export().await.ok());
         }
+        let before_blocks = before.blocks();
         let mut step = Step {
             serial: None,
             ids: BTreeSet::new(),
@@ -1774,7 +1785,7 @@ impl Room {
             parents: BTreeSet::new(),
             shape: String::new(),
         };
-        step_ids(&edits, &before_blocks, &mut step);
+        step_ids(&edits, before_blocks, &mut step);
         let stacked = self.doc.stack_top(Direction::Undo);
         self.doc.set_capturing(true);
         let applied = self.shared.converter.apply_ops(&self.doc, &ops).await;
@@ -1795,7 +1806,7 @@ impl Room {
             ));
         }
         let exported = self.export().await?;
-        let after_blocks = blocks_of(&exported);
+        let after_blocks = exported.blocks();
         for block in before_blocks.iter().chain(after_blocks.iter()) {
             if let Some(id) = str_of(block, "id")
                 && step.ids.contains(id)
@@ -1806,7 +1817,7 @@ impl Room {
         }
         let top = self.doc.stack_top(Direction::Undo);
         step.serial = if top != stacked { top } else { None };
-        step.shape = shape(&step, &after_blocks);
+        step.shape = shape(&step, after_blocks);
         self.done.push(step);
         self.undone.clear();
         while self.done.len() > HISTORY_STEPS {
@@ -1898,10 +1909,14 @@ impl Room {
             let after = fork.stack_top(other);
             replayed = Some((if after != before { after } else { None }, update));
         }
-        let target = self.export_doc(&fork).await?;
+        let mut fork_export = RoomExport::default();
+        let target = fork_export
+            .export(&self.shared.converter, &fork)
+            .await
+            .map_err(Fault::Internal)?;
         let held = self.held().await?;
         // Node asks before it checks for a conflict.
-        let kept_as = match self.approve_replay(input, &held, &target).await? {
+        let kept_as = match self.approve_replay(input, &held, target.document()).await? {
             Approved::Yes(key) => key,
             Approved::Ask(question) => {
                 self.put_back(undo, step);
@@ -1916,9 +1931,9 @@ impl Room {
             }
         };
         let mut step = step;
-        let blocks = blocks_of(held.document());
+        let blocks = held.blocks();
         let top = self.doc.stack_top(direction);
-        if shape(&step, &blocks) != step.shape || (step.serial.is_some() && top != step.serial) {
+        if shape(&step, blocks) != step.shape || (step.serial.is_some() && top != step.serial) {
             let word = if undo { "undone" } else { "redone" };
             let message = format!(
                 "Someone else changed the blocks this step added, removed or moved, so it can no longer be {word}. Re-read the document before retrying."
@@ -1929,6 +1944,7 @@ impl Room {
                 delivery: Delivery::None,
             });
         }
+        step.shape = shape(&step, target.blocks());
         if let Some((serial, update)) = replayed {
             step.serial = serial;
             watch(&fork, &self.local, &self.count);
@@ -1941,12 +1957,15 @@ impl Room {
                 self.count.fetch_add(1, Ordering::SeqCst);
             }
             // The doc is the fork now, and `target` is its export.
+            self.room_export = fork_export;
             self.held = Some((
                 self.count.load(Ordering::SeqCst),
-                Arc::new(HeldDocument::of_replay(kept_as, &target)),
+                Arc::new(match kept_as {
+                    Some(key) => target.named(&key),
+                    None => target,
+                }),
             ));
         }
-        step.shape = shape(&step, &blocks_of(&target));
         if undo {
             self.undone.push(step);
             let mark = self.marks_past.pop().unwrap_or(Mark::Own);
@@ -2018,14 +2037,15 @@ impl Room {
         target: &str,
     ) -> Result<Approved, Fault> {
         let next_key = held_document::new_key();
-        let replay =
-            step_change(held.document(), target).map_err(|e| Fault::Internal(e.to_string()))?;
+        let replay = change_between(held.document(), target)
+            .and_then(|change| serde_json::to_string(&change))
+            .map_err(|e| Fault::Internal(e.to_string()))?;
         let out = held
             .call(
                 &self.shared.bundle,
                 "agentExecute",
                 self.session_input(!self.read_only, &input.actor)
-                    .str("nextDocumentKey", &next_key)
+                    .next_document(&next_key)
                     .raw("replay", &replay)
                     .val("batch", &input.batch)
                     .val("approval", &input.approval),
@@ -2507,15 +2527,16 @@ struct BlockLinks {
     parent: Option<String>,
 }
 
-/// The bundle's replay input (replayedDocument in src/view/server-runtime.ts):
+/// The bundle's replay input (changedDocument in src/view/server-runtime.ts):
 /// the blocks a step writes, those it takes out, the root's order after it and
-/// the page's own fields.
+/// the page's own fields. No root: its order stays.
 #[derive(serde::Serialize)]
-struct StepChange<'a> {
-    changed: Vec<&'a RawValue>,
-    removed: Vec<String>,
-    root: Vec<String>,
-    page: BTreeMap<String, &'a RawValue>,
+pub(crate) struct StepChange<'a> {
+    pub(crate) changed: Vec<&'a RawValue>,
+    pub(crate) removed: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) root: Option<Vec<String>>,
+    pub(crate) page: BTreeMap<String, &'a RawValue>,
 }
 
 /// A document's blocks and its other members, each as its text.
@@ -2529,7 +2550,8 @@ fn raw_members(
     Ok((blocks, page))
 }
 
-fn step_change(now: &str, after: &str) -> serde_json::Result<String> {
+/// What turns the document `now` into `after`.
+fn change_between<'a>(now: &str, after: &'a str) -> serde_json::Result<StepChange<'a>> {
     let mut before = BTreeMap::new();
     for raw in raw_members(now)?.0 {
         let block: BlockLinks = serde_json::from_str(raw.get())?;
@@ -2546,23 +2568,28 @@ fn step_change(now: &str, after: &str) -> serde_json::Result<String> {
             root.push(block.id);
         }
     }
-    serde_json::to_string(&StepChange {
+    Ok(StepChange {
         changed,
         removed: before.into_keys().collect(),
-        root,
+        root: Some(root),
         page,
     })
 }
 
-fn blocks_of(document: &str) -> Vec<Value> {
-    serde_json::from_str::<Value>(document)
-        .ok()
-        .and_then(|d| d.get("blocks").and_then(Value::as_array).cloned())
-        .unwrap_or_default()
+pub(crate) fn blocks_of(document: &str) -> Vec<Arc<Value>> {
+    #[derive(serde::Deserialize)]
+    struct Blocks {
+        #[serde(default)]
+        blocks: Vec<Value>,
+    }
+    serde_json::from_str::<Blocks>(document).map_or_else(
+        |_| Vec::new(),
+        |read| read.blocks.into_iter().map(Arc::new).collect(),
+    )
 }
 
 /// The blocks a batch added, removed or moved (store-applier.ts applyOne).
-fn step_ids(edits: &Value, before: &[Value], step: &mut Step) {
+fn step_ids(edits: &Value, before: &[Arc<Value>], step: &mut Step) {
     let children_of = |id: &str| -> Vec<String> {
         before
             .iter()
@@ -2626,7 +2653,7 @@ fn step_ids(edits: &Value, before: &[Value], step: &mut Step) {
 
 /// The step's blocks as the document has them now, with each parent's
 /// order of them. Only compared with itself.
-fn shape(step: &Step, blocks: &[Value]) -> String {
+fn shape(step: &Step, blocks: &[Arc<Value>]) -> String {
     let find = |id: &str| blocks.iter().find(|b| str_of(b, "id") == Some(id));
     let placement = |id: &str| -> Value {
         let Some(block) = find(id) else {
@@ -2691,7 +2718,7 @@ fn shape(step: &Step, blocks: &[Value]) -> String {
         .map(|id| match find(id) {
             None => json!("gone"),
             Some(_) if step.placed_only.contains(id) => placement(id),
-            Some(block) => block.clone(),
+            Some(block) => Value::clone(block),
         })
         .collect();
     let parents: Vec<Value> = step
@@ -2728,7 +2755,7 @@ mod tests {
         let now = r#"{"time":1,"title":"Now","blocks":[{"id":"a","data":{"n":1}},{"id":"b","content":["c"]},{"id":"c","parent":"b"},{"id":"d"}]}"#;
         let after = r#"{"time":1,"title":"Before","blocks":[{"id":"d"},{"id":"a","data":{"n":2}},{"id":"b"}]}"#;
         assert_eq!(
-            step_change(now, after).unwrap(),
+            serde_json::to_string(&change_between(now, after).unwrap()).unwrap(),
             r#"{"changed":[{"id":"a","data":{"n":2}},{"id":"b"}],"removed":["c"],"root":["d","a","b"],"page":{"time":1,"title":"Before"}}"#
         );
     }
@@ -2822,10 +2849,10 @@ mod tests {
 
     #[test]
     fn a_step_counts_the_blocks_it_added_removed_or_moved() {
-        let before = vec![
+        let before = shared(vec![
             json!({ "id": "a", "content": ["c"] }),
             json!({ "id": "c", "parent": "a" }),
-        ];
+        ]);
         let edits = json!([
             { "op": "insert", "block": { "id": "n", "children": [{ "id": "n2", "children": [] }] } },
             { "op": "move", "id": "m" },
@@ -2853,6 +2880,10 @@ mod tests {
         );
     }
 
+    fn shared(blocks: Vec<Value>) -> Vec<Arc<Value>> {
+        blocks.into_iter().map(Arc::new).collect()
+    }
+
     #[test]
     fn a_peer_edit_inside_a_step_block_changes_its_shape() {
         let mut step = Step {
@@ -2862,13 +2893,13 @@ mod tests {
             parents: BTreeSet::from([None]),
             shape: String::new(),
         };
-        let before = vec![json!({ "id": "p1", "data": { "text": "Hello" } })];
+        let before = shared(vec![json!({ "id": "p1", "data": { "text": "Hello" } })]);
         step.shape = shape(&step, &before);
-        let typed = vec![json!({ "id": "p1", "data": { "text": "Hello!" } })];
-        let other = vec![
+        let typed = shared(vec![json!({ "id": "p1", "data": { "text": "Hello!" } })]);
+        let other = shared(vec![
             json!({ "id": "p1", "data": { "text": "Hello" } }),
             json!({ "id": "x", "parent": "q" }),
-        ];
+        ]);
         assert_ne!(shape(&step, &typed), step.shape);
         assert_eq!(shape(&step, &other), step.shape);
         assert_ne!(shape(&step, &[]), step.shape);

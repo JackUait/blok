@@ -228,12 +228,16 @@ test('a caret that moves restyles the bar and not the page', async ({ page }) =>
   await caretIn(page, 'line-1');
   await expect(bar(page)).toBeVisible();
   const size = await bar(page).evaluate((node) => node.querySelectorAll('*').length + 1);
-  const styled = await countStyled(page, async () => {
+  const moveCaret = async (): Promise<void> => {
     await page.keyboard.press('ArrowRight');
     await page.evaluate(() => new Promise<void>((done) => {
       requestAnimationFrame(() => requestAnimationFrame(() => done()));
     }));
-  });
+  };
+
+  // The first press also restyles what opening the page left over.
+  await moveCaret();
+  const styled = await countStyled(page, moveCaret);
 
   expect(styled).toBeLessThanOrEqual(size);
 });

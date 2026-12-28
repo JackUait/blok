@@ -94,7 +94,7 @@ const remove = async ({ editor }: Booted, ids: string[]): Promise<void> => {
 
 /** Deletes selected blocks as the Backspace key does. A parent left empty gets an empty paragraph. */
 const removeByKey = async ({ editor }: Booted, ids: string[]): Promise<void> => {
-  const manager = editor.module.blockManager;
+  const manager = editor.module.blockManager as typeof editor.module.blockManager & { deleteSelectedBlocksAndInsertReplacement: () => void };
 
   ids.forEach(id => {
     const block = manager.getBlockById(id);
@@ -108,10 +108,18 @@ const removeByKey = async ({ editor }: Booted, ids: string[]): Promise<void> => 
   editor.module.yjsManager.stopCapturing();
 };
 
-const undoAll = (booted: Booted): void => {
-  while (booted.editor.history.canUndo()) {
-    booted.editor.history.undo();
+const MOST_STEPS = 10;
+
+/** An undo waits for block saves on their way, so each one gets time to run. */
+const undoAll = async ({ editor }: Booted): Promise<void> => {
+  for (const _ of Array.from({ length: MOST_STEPS })) {
+    if (!editor.history.canUndo()) {
+      return;
+    }
+    editor.history.undo();
+    await settle();
   }
+  throw new Error('still something to undo');
 };
 
 interface Seen {
@@ -173,7 +181,7 @@ describe('undo that puts many children back', () => {
         await remove(booted, gone);
         const seen = watch(booted);
 
-        undoAll(booted);
+        await undoAll(booted);
 
         expect(seen.map(({ id }) => id)).toEqual(gone);
         for (const { id, listed, shown } of seen) {
@@ -203,7 +211,7 @@ describe('undo that puts many children back', () => {
     const ofBox = watch(booted);
     const ofInner = watch(booted, 'in');
 
-    undoAll(booted);
+    await undoAll(booted);
 
     ofBox.forEach(({ listed }) => expect(listed).toEqual(outer.filter(id => listed.includes(id))));
     ofInner.forEach(({ listed }) => expect(listed).toEqual(inner.filter(id => listed.includes(id))));
@@ -232,7 +240,7 @@ describe('undo that puts many children back', () => {
     await settle();
     const seen = watch(booted);
 
-    undoAll(booted);
+    await undoAll(booted);
     await settle();
 
     expect(seen).toHaveLength(6);
@@ -255,7 +263,7 @@ describe('undo that puts many children back', () => {
         wireOf(booted).applyRemoteUpdate(update);
       }
     });
-    undoAll(booted);
+    await undoAll(booted);
     await settle();
 
     expect(listOf(booted, 'box')).toHaveLength(13);
@@ -283,7 +291,7 @@ describe('undo that puts many children back', () => {
       emitter.on('block changed', () => {
         shown.splice(0, shown.length, ...ids.filter(id => holderOf(id)?.classList.contains('hidden') === false));
       });
-      undoAll(booted);
+      await undoAll(booted);
 
       expect(shown.filter(id => id !== 'k11')).toEqual(ids.slice(0, 5));
     });
@@ -297,7 +305,7 @@ describe('undo that puts many children back', () => {
     await takeOut(booted, ids);
     const read = vi.spyOn(Y.Array.prototype, 'toArray');
 
-    undoAll(booted);
+    await undoAll(booted);
     const long = read.mock.results.filter(({ value }) => Array.isArray(value) && value.length === count && value[0] === 'k0').length;
 
     read.mockRestore();
@@ -332,7 +340,7 @@ describe('undo that puts many children back', () => {
     await removeByKey(booted, ids);
     const total = measure(new Set(ids));
 
-    undoAll(booted);
+    await undoAll(booted);
     const cost = total();
 
     vi.restoreAllMocks();
@@ -367,9 +375,10 @@ describe('undo that puts many children back', () => {
     const findLast = Array.prototype.lastIndexOf;
 
     for (const name of ['indexOf', 'lastIndexOf', 'includes'] as const) {
-      const real = Array.prototype[name] as (this: unknown[], ...args: unknown[]) => number | boolean;
+      const lists = Array.prototype as unknown as Record<string, (...args: unknown[]) => unknown>;
+      const real = lists[name];
 
-      vi.spyOn(Array.prototype, name).mockImplementation(function (this: unknown[], ...args: unknown[]) {
+      vi.spyOn(lists, name).mockImplementation(function (this: unknown[], ...args: unknown[]) {
         if (typeof this[0] === 'string' && ids.has(this[0])) {
           const at = name === 'lastIndexOf' ? findLast.call(this, args[0]) : find.call(this, args[0]);
           const read = name === 'lastIndexOf' ? this.length - at : at + 1;
@@ -377,7 +386,7 @@ describe('undo that puts many children back', () => {
           cost.total += at === -1 ? this.length : read;
         }
 
-        return real.apply(this, args) as never;
+        return real.apply(this, args);
       });
     }
 

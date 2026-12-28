@@ -1509,6 +1509,46 @@
 [data-list-style="checklist"] {
   --_blok-list-pad: var(--blok-checklist-padding-start, var(--blok-list-padding-start, 0px));
 }
+@property --blok-image-mend-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --_blok-image-mend-surface {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+@property --_blok-embed-window-tone {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --_blok-database-header-tint {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+@property --blok-database-frozen-shadow-on {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --_blok-database-landed-tint {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+@property --blok-preview-video-second {
+  syntax: '<integer>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --blok-assistant-aura-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
 [data-blok-component="header"] > [data-blok-element-content] {
   display: flow-root;
 }
@@ -1533,21 +1573,6 @@
   }
 }
 @property --emoji-stage-wash {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: transparent;
-}
-@property --blok-image-mend-angle {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
-@property --_blok-image-mend-surface {
-  syntax: '<color>';
-  inherits: false;
-  initial-value: transparent;
-}
-@property --_blok-embed-window-tone {
   syntax: '<color>';
   inherits: true;
   initial-value: transparent;
@@ -1921,8 +1946,8 @@
 @layer properties {
   @supports ((-webkit-hyphens: none) and (not (margin-trim: block))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))) {
     :root, :host {
-      --emoji-stage-wash: transparent;
       --_blok-embed-window-tone: transparent;
+      --emoji-stage-wash: transparent;
     }
     *, ::before, ::after, ::backdrop {
       --tw-border-style: solid;
@@ -1933,6 +1958,11 @@
       --tw-content: "";
       --blok-image-mend-angle: 0deg;
       --_blok-image-mend-surface: transparent;
+      --_blok-database-header-tint: transparent;
+      --blok-database-frozen-shadow-on: 0;
+      --_blok-database-landed-tint: transparent;
+      --blok-preview-video-second: 0;
+      --blok-assistant-aura-angle: 0deg;
       --_blok-image-slot: 0px;
       --_blok-link-fade-top: 0;
       --_blok-link-fade-bottom: 0;

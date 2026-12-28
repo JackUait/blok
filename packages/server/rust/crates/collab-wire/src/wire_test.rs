@@ -144,10 +144,7 @@ fn fields(m: &Message) -> (&'static str, Node) {
             ]),
         ),
         Message::Activity => ("ActivityFrame", object(vec![])),
-        Message::Access { write } => (
-            "AccessFrame",
-            object(vec![("write", new_bool(*write))]),
-        ),
+        Message::Access { write } => ("AccessFrame", object(vec![("write", new_bool(*write))])),
         Message::Identities { identities } => (
             "IdentitiesFrame",
             object(vec![(
@@ -284,6 +281,9 @@ fn message(spec: &Node) -> Message {
         },
         "QueryAwarenessFrame" => Message::QueryAwareness,
         "ActivityFrame" => Message::Activity,
+        "AccessFrame" => Message::Access {
+            write: at(spec, "write").kind == Kind::True,
+        },
         "PermissionDeniedFrame" => Message::PermissionDenied {
             reason: text(spec, "reason"),
         },

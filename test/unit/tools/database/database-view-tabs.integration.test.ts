@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Blok } from '../../../../src/blok';
 import { Paragraph } from '../../../../src/tools/paragraph';
@@ -8,6 +8,7 @@ import { PopoverRegistry } from '../../../../src/components/utils/popover/popove
 import type { API, OutputBlockData, OutputData } from '../../../../types';
 import type { DatabaseData, DatabaseViewConfig, PropertyDefinition } from '../../../../src/tools/database/types';
 import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
+import { readyPicker } from '../../../../src/components/shared/late-emoji-picker';
 
 interface TestEditor {
   isReady: Promise<unknown>;
@@ -145,6 +146,11 @@ const viewIds = async (api: TestEditor): Promise<string[]> =>
   (((await api.save()).blocks.find((b) => b.id === 'db')?.data as DatabaseData | undefined)?.views ?? []).map((v) => v.id);
 
 const confirmDialog = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-blok-database-confirm-dialog]');
+
+// With the code there, a click opens the picker at once.
+beforeAll(async () => {
+  await readyPicker.load();
+});
 
 describe('view tabs (feel/findings-toolbar)', () => {
   beforeEach(() => {

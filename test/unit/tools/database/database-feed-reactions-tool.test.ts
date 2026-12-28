@@ -1,9 +1,10 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import type { DatabaseConfig, DatabaseData, PropertyDefinition } from '../../../../src/tools/database/types';
 import { buildDatabase, makeDoc, rowSeed } from './structure-harness';
 import { rowReactions } from '../../../../src/tools/database/row-reactions';
 import type { Doc } from './structure-harness';
 import { PopoverRegistry } from '../../../../src/components/utils/popover/popover-registry';
+import { readyPicker } from '../../../../src/components/shared/late-emoji-picker';
 
 vi.mock('../../../../src/blok', () => ({
   Blok: class MockBlok {
@@ -26,7 +27,6 @@ interface PickerCall {
 const pickers = vi.hoisted(() => ({ opened: [] as unknown[], built: [] as unknown[] }));
 
 vi.mock('../../../../src/tools/callout/emoji-picker', () => ({
-  prefetchEmojiPickerData: vi.fn(),
   EmojiPicker: class {
     private readonly element = document.createElement('div');
 
@@ -42,6 +42,10 @@ vi.mock('../../../../src/tools/callout/emoji-picker', () => ({
       pickers.opened.push({ options: this.options, anchor, handlers });
 
       return Promise.resolve();
+    }
+
+    isOpen(): boolean {
+      return false;
     }
 
     close(): void {}
@@ -73,6 +77,11 @@ const pill = (el: HTMLElement, emoji: string): HTMLElement | null =>
   Array.from(el.querySelectorAll<HTMLElement>('[data-blok-database-feed-reaction]')).find((candidate) => candidate.getAttribute('data-emoji') === emoji) ?? null;
 
 const lastPicker = (): PickerCall => pickers.opened.at(-1) as PickerCall;
+
+// With the code there, a click opens the picker at once.
+beforeAll(async () => {
+  await readyPicker.load();
+});
 
 describe('feed reactions in the database', () => {
   beforeEach(() => {

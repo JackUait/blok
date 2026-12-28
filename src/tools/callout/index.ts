@@ -26,8 +26,10 @@ import { createColorPicker, type ColorPickerHandle } from '../../components/shar
 import { colorVarName } from '../../components/shared/color-presets';
 import { mapToNearestPresetName } from '../../components/utils/color-mapping';
 import { CALLOUT_EMOJI_ATTR } from '../../components/modules/paste/callout-emoji-attr';
-import { EmojiPicker, prefetchEmojiPickerData } from './emoji-picker';
-import { chooseLanding, playLanding, type Landing } from './emoji-landing';
+import type { Landing } from './emoji-landing';
+import { emojiPickerCode, LateEmojiPicker, prefetchEmojiPicker } from '../../components/shared/late-emoji-picker';
+import { prefetchEmojiPickerData } from '../../components/utils/emoji/emoji-prefetch';
+import type { OnDemand } from '../../components/utils/on-demand';
 import { IconCallout20, IconEmojiSmile20, IconPaintRoller20 } from '../../components/icons';
 import { renderCalloutPreview } from './preview';
 import {
@@ -88,7 +90,7 @@ const CREATION_ORIGINS: ReadonlySet<BlockOrigin | undefined> = new Set<BlockOrig
 ]);
 
 interface SharedEmojiPicker {
-  picker: EmojiPicker;
+  picker: LateEmojiPicker;
   locale: string;
   users: Set<CalloutTool>;
   owner: CalloutTool | null;
@@ -102,17 +104,14 @@ interface SharedEmojiPicker {
  */
 const sharedEmojiPickers = new WeakMap<API['i18n'], SharedEmojiPicker>();
 
-function disposeSharedEmojiPicker(shared: SharedEmojiPicker): void {
-  if (shared.picker.isOpen()) {
-    shared.picker.close();
-  }
-
-  shared.picker.getElement().remove();
-}
-
 export class CalloutTool implements BlockTool {
   public static get 'blok.runtimePartsOwner'(): string {
     return 'callout';
+  }
+
+  /** Core downloads these while an editable page is idle. */
+  public static get 'blok.editingParts'(): Array<OnDemand<unknown>> {
+    return [emojiPickerCode];
   }
 
   public static get describe(): typeof describeCallout {
@@ -290,7 +289,7 @@ export class CalloutTool implements BlockTool {
      * Skipped when a host supplies its own picker — that chunk is never used.
      */
     if (this._customEmojiPicker === undefined) {
-      const prefetch = (): void => prefetchEmojiPickerData(this.api.i18n.getLocale());
+      const prefetch = (): void => prefetchEmojiPicker(this.api.i18n.getLocale());
 
       this.addEditableListener(dom.emojiButton, 'pointerenter', prefetch);
       this.addEditableListener(dom.emojiButton, 'pointerdown', prefetch);
@@ -509,7 +508,7 @@ export class CalloutTool implements BlockTool {
     }
 
     if (shared.users.size === 0) {
-      disposeSharedEmojiPicker(shared);
+      shared.picker.destroy();
       sharedEmojiPickers.delete(this.api.i18n);
 
       return;
@@ -517,10 +516,7 @@ export class CalloutTool implements BlockTool {
 
     if (shared.owner === this) {
       shared.owner = null;
-
-      if (shared.picker.isOpen()) {
-        shared.picker.close();
-      }
+      shared.picker.close();
     }
   }
 
@@ -597,18 +593,13 @@ export class CalloutTool implements BlockTool {
       onSelect: (native: string, origin?: DOMRect): void => this.setEmoji(native, origin),
       onRemove: (): void => this.setEmoji(''),
     };
-    const shared = this.acquireEmojiPicker(handlers);
-    const element = shared.picker.getElement();
-
-    if (!element.isConnected) {
-      document.body.appendChild(element);
-    }
+    const shared = this.acquireEmojiPicker();
 
     shared.owner = this;
-    void shared.picker.open(this._dom.emojiButton, undefined, { ...handlers, current: this._data.emoji });
+    shared.picker.open(this._dom.emojiButton, undefined, { ...handlers, current: this._data.emoji, wanted: () => !this.readOnly });
   }
 
-  private acquireEmojiPicker(handlers: { onSelect: (native: string) => void; onRemove: () => void }): SharedEmojiPicker {
+  private acquireEmojiPicker(): SharedEmojiPicker {
     const locale = this.api.i18n.getLocale();
     const existing = sharedEmojiPickers.get(this.api.i18n);
 
@@ -619,11 +610,11 @@ export class CalloutTool implements BlockTool {
     }
 
     if (existing !== undefined) {
-      disposeSharedEmojiPicker(existing);
+      existing.picker.destroy();
     }
 
     const created: SharedEmojiPicker = {
-      picker: new EmojiPicker({ ...handlers, i18n: this.api.i18n, locale }),
+      picker: new LateEmojiPicker({ i18n: this.api.i18n, locale }),
       locale,
       users: new Set([this]),
       owner: null,
@@ -654,9 +645,12 @@ export class CalloutTool implements BlockTool {
 
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
 
-    if (origin !== undefined && native !== '' && !reduceMotion) {
-      this._lastLanding = chooseLanding(this._lastLanding);
-      this._stopLanding = playLanding(this._lastLanding, {
+    const landings = emojiPickerCode.loaded?.landings;
+
+    // Only a pick from the picker has an origin, so the landings came with it.
+    if (origin !== undefined && landings !== undefined && native !== '' && !reduceMotion) {
+      this._lastLanding = landings.chooseLanding(this._lastLanding);
+      this._stopLanding = landings.playLanding(this._lastLanding, {
         from: origin,
         face: this._dom.emojiFace,
         surface: this._dom.wrapper,
@@ -771,6 +765,15 @@ export class CalloutTool implements BlockTool {
   public static get frameRadius(): string {
     return 'var(--blok-radius-block)';
   }
+}
+
+/**
+ * Public warm-up for hosts, exported from `@bloklabs/core/tools`. Signature is
+ * hand-mirrored in `types/tools-entry.d.ts`.
+ * @param locale - Blok locale code; defaults to English
+ */
+export function preloadEmojiData(locale = 'en'): void {
+  prefetchEmojiPickerData(locale);
 }
 
 export type { CalloutData, CalloutConfig };

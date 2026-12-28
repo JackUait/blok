@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Blok } from '../../../../src/blok';
 import { Paragraph } from '../../../../src/tools/paragraph';
@@ -6,6 +6,7 @@ import { DatabaseTool } from '../../../../src/tools/database';
 import { DatabaseRowTool } from '../../../../src/tools/database-row';
 import type { OutputBlockData, OutputData } from '../../../../types';
 import { hover, shownHint } from './hint-harness';
+import { readyPicker } from '../../../../src/components/shared/late-emoji-picker';
 
 interface TestEditor {
   isReady: Promise<unknown>;
@@ -94,6 +95,11 @@ const savedView = async (): Promise<Record<string, unknown> | undefined> => {
 
   return data?.views[0];
 };
+
+// With the code there, a click opens the picker at once.
+beforeAll(async () => {
+  await readyPicker.load();
+});
 
 describe('row page peek modes', () => {
   beforeEach(() => {

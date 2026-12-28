@@ -1,9 +1,10 @@
 // test/unit/tools/callout/callout-readonly-toggle-wiring.test.ts
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
 import type { CalloutData, CalloutConfig } from '../../../../src/tools/callout/types';
 import { CalloutTool } from '../../../../src/tools/callout';
+import { readyPicker } from '../../../../src/components/shared/late-emoji-picker';
 
 const openedPickers: string[] = [];
 const prefetchSpy = vi.fn();
@@ -27,16 +28,21 @@ vi.mock('../../../../src/tools/callout/emoji-picker', () => {
       return Promise.resolve();
     }
 
+    public isOpen(): boolean {
+      return false;
+    }
+
     public close(): void {}
   }
 
-  return {
-    EmojiPicker: MockEmojiPicker,
-    prefetchEmojiPickerData: (locale: string): void => {
-      prefetchSpy(locale);
-    },
-  };
+  return { EmojiPicker: MockEmojiPicker };
 });
+
+vi.mock('../../../../src/components/utils/emoji/emoji-prefetch', () => ({
+  prefetchEmojiPickerData: (locale: string): void => {
+    prefetchSpy(locale);
+  },
+}));
 
 const createMockAPI = (): API => ({
   styles: { block: 'ce-block', inlineToolbar: '', inlineToolButton: '', inlineToolButtonActive: '', settingsButton: '', settingsButtonActive: '', selected: '' },
@@ -71,6 +77,11 @@ function emojiButtonOf(wrapper: HTMLElement): HTMLButtonElement {
 
   return button as HTMLButtonElement;
 }
+
+// With the code there, a click opens the picker at once.
+beforeAll(async () => {
+  await readyPicker.load();
+});
 
 /**
  * A collaboration session boots read-only whatever the host asked for

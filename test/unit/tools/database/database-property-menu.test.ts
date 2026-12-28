@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 
 import type { PropertyDefinition, PropertyType } from '../../../../src/tools/database/types';
 import type { NumberDisplay } from '../../../../src/shared/database/types';
@@ -7,6 +7,7 @@ import { propertyTypeMeta } from '../../../../src/tools/database/database-proper
 import { IconAlarm20, IconChangeType20, IconCheck20, IconClock20, IconInfo16, IconPageLayout20, IconPencil20, IconPreview20, IconReplace20, IconSliders20, IconSort20 } from '../../../../src/components/icons';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
 import { menuWidth, menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
+import { readyPicker } from '../../../../src/components/shared/late-emoji-picker';
 
 interface CapturedItem {
   name?: string;
@@ -125,6 +126,11 @@ const byName = (items: CapturedItem[], name: string): CapturedItem => {
 
   return item;
 };
+
+// With the code there, a click opens the picker at once.
+beforeAll(async () => {
+  await readyPicker.load();
+});
 
 describe('property menu entries (research/08 header menus, property-level items)', () => {
   beforeEach(() => {

@@ -1,11 +1,12 @@
 import type { PlaceValue, PropertyDefinition, PropertyValue } from '../types';
 import { openFilesEditor } from './files-editor';
-import { lateEditors, openWhenLoaded } from './lazy-editors';
+import { lateEditors } from './lazy-editors';
 import { openRelationEditor } from './relation-editor';
 import { openSelectEditor } from './select-editor';
 import { openTextEditor } from './text-editor';
 import type { CellEditorContext, CellEditorHandle } from './types';
 import { isPlaceValue, placeText, verificationStatus } from '../tier3-values';
+import { openWhenLoaded } from '../../../components/utils/open-when-loaded';
 import { safeHref } from '../../../components/utils/sanitize-url';
 import { IconCross16, IconMap16 } from '../../../components/icons';
 

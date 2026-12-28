@@ -58,9 +58,9 @@ export { matchEmbedService, buildEmbedUrl } from './link/registry';
 export type { EmbedMatch, EmbedServiceType } from './link/registry';
 
 // Lets a host warm the callout emoji picker's lazy data before any callout exists.
-// Not from './callout/emoji-picker': core import()s the picker, and esbuild then
-// ships a statically imported lazy target in every consumer bundle.
-export { preloadEmojiData } from '../components/utils/emoji/emoji-prefetch';
+// Not from emoji-prefetch.ts: esbuild keeps a file that this entry and an import()
+// both import in every consumer bundle, and the picker shares that file.
+export { preloadEmojiData } from './callout';
 
 // Tool-authoring helpers
 export { defineTool } from './define-tool';

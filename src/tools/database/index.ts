@@ -58,7 +58,8 @@ import { menuWidthPx } from '../../components/utils/popover/menu-width';
 import { dbMenuWidthPx } from './database-menu-width';
 import { CALCULATION_LABEL_KEYS, calcHighlight, calcMenuAt, calculationItems, DATABASE_CALC_MENU_CLASS, DATABASE_HEADER_MENU_CLASS, openMenu, rowMenuFooter, rowMenuItems, selectionActionItems, selectionMenuItems } from './database-table-menus';
 import type { OpenMenuOptions, RowFavorite } from './database-table-menus';
-import { EmojiPicker, prefetchEmojiPickerData } from '../callout/emoji-picker';
+import { emojiPickerCode, LateEmojiPicker, prefetchEmojiPicker } from '../../components/shared/late-emoji-picker';
+import type { OnDemand } from '../../components/utils/on-demand';
 import { refreshCommentBadges } from './database-comment-badge';
 import type { CommentBadges } from './database-comment-badge';
 import { DatabasePropertyMenu } from './database-property-menu';
@@ -738,6 +739,11 @@ export class DatabaseTool implements BlockTool {
     return ['database'];
   }
 
+  /** Core downloads these while an editable page is idle. */
+  public static get 'blok.editingParts'(): Array<OnDemand<unknown>> {
+    return [emojiPickerCode];
+  }
+
   /** Core adds these to the editor's English before I18n starts. Subclasses inherit it. */
   public static get 'blok.toolMessages'(): Record<string, string> {
     return DATABASE_MESSAGES;
@@ -863,7 +869,7 @@ export class DatabaseTool implements BlockTool {
   private databaseIcon: DatabaseIcon | undefined;
   /** The emoji Edit icon picked; it takes the place of `databaseIcon`. */
   private databaseEmoji = '';
-  private iconPicker: EmojiPicker | null = null;
+  private iconPicker: LateEmojiPicker | null = null;
   /** The Suggested template this database was made from (research/27 §1). */
   private starter: StarterId | undefined;
   private iconElement: HTMLButtonElement | null = null;
@@ -958,7 +964,7 @@ export class DatabaseTool implements BlockTool {
   private selectionMenu: PopoverDesktop | null = null;
   /** Escapes pressed while that menu was up: they close it and keep the pick. */
   private readonly selectionMenuEscapes = new WeakSet<KeyboardEvent>();
-  private reactionPicker: EmojiPicker | null = null;
+  private reactionPicker: LateEmojiPicker | null = null;
   private stopComments: (() => void) | undefined;
   /** Comments in the document, used only when the host gives no `comments` hook. */
   private readonly builtInComments: BuiltInCommentsUi;
@@ -3208,22 +3214,17 @@ export class DatabaseTool implements BlockTool {
     };
     const handlers = { onSelect: (native: string): void => write(native), onRemove: (): void => write('') };
 
-    if (this.iconPicker === null) {
-      // notion-motion.md Round 67 §1: 408x356 from the menu; focus stays in Filter.
-      this.iconPicker = new EmojiPicker({
-        ...handlers,
-        i18n: this.api.i18n,
-        locale: this.api.i18n.getLocale?.() ?? 'en',
-        centred: true,
-        filterKeys: true,
-        size: { width: 408, height: 356 },
-      });
-    }
-    const element = this.iconPicker.getElement();
-
-    if (!element.isConnected) document.body.appendChild(element);
-    void this.iconPicker.open(anchor, handle, {
+    // notion-motion.md Round 67 §1: 408x356 from the menu; focus stays in Filter.
+    this.iconPicker ??= new LateEmojiPicker({
+      i18n: this.api.i18n,
+      locale: this.api.i18n.getLocale?.() ?? 'en',
+      centred: true,
+      filterKeys: true,
+      size: { width: 408, height: 356 },
+    });
+    this.iconPicker.open(anchor, handle, {
       ...handlers,
+      wanted: () => this.titleEditable(),
       // notion-motion.md Round 69 §3: one grid row taller from the icon than from the menu.
       height: from !== undefined ? 390 : 356,
       current: this.databaseEmoji,
@@ -3622,11 +3623,9 @@ export class DatabaseTool implements BlockTool {
     this.cardMenuPopover?.destroy();
     this.dropCardPick?.();
     this.selectionMenu?.destroy();
-    this.reactionPicker?.close();
-    this.reactionPicker?.getElement().remove();
+    this.reactionPicker?.destroy();
     this.reactionPicker = null;
-    this.iconPicker?.close();
-    this.iconPicker?.getElement().remove();
+    this.iconPicker?.destroy();
     this.iconPicker = null;
     this.stopComments?.();
     this.unwatchHostBacklinks();
@@ -7429,13 +7428,10 @@ export class DatabaseTool implements BlockTool {
     if (this.reactionPicker === null) {
       const locale = this.api.i18n.getLocale?.() ?? 'en';
 
-      prefetchEmojiPickerData(locale);
-      this.reactionPicker = new EmojiPicker({ ...handlers, i18n: this.api.i18n, locale, curated: false, pickOnly: true, label: this.api.i18n.t('tools.database.feedAddReaction') });
+      prefetchEmojiPicker(locale);
+      this.reactionPicker = new LateEmojiPicker({ i18n: this.api.i18n, locale, curated: false, pickOnly: true, label: this.api.i18n.t('tools.database.feedAddReaction') });
     }
-    const element = this.reactionPicker.getElement();
-
-    if (!element.isConnected) document.body.appendChild(element);
-    void this.reactionPicker.open(anchor, undefined, handlers);
+    this.reactionPicker.open(anchor, undefined, { ...handlers, wanted: () => !this.readOnly && !this.destroyed });
   }
 
   /**

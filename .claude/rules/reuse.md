@@ -72,6 +72,8 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | Work that can wait for an idle page, in small parts | `src/components/utils/slices.ts` |
 | Run once for many calls in one frame | `src/components/utils/once-per-frame.ts` |
 | Code or data downloaded when first needed | `src/components/utils/on-demand.ts` |
+| Something that opens before its code is there | `openWhenLoaded` in `src/components/utils/open-when-loaded.ts` |
+| The emoji picker | `LateEmojiPicker` in `src/components/shared/late-emoji-picker.ts` |
 | A tool's code that only editing needs | list its loader under `blok.editingParts` (`src/components/utils/editing-parts.ts`), like `src/tools/image/editor-loader.ts`: an idle editable page downloads it |
 | Visit every tool class of a `tools` config | `src/components/utils/tool-classes.ts` |
 | Styles only one late surface uses, on a page of any length | `OWN_TAGS` in `src/components/utils/lazy-styles.ts`; what may be in such a sheet: `speed.md` |

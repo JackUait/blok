@@ -1,9 +1,10 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
 import type { CalloutData, CalloutConfig } from '../../../../src/tools/callout/types';
 import type { CalloutTool } from '../../../../src/tools/callout';
 import type { ProcessedEmoji } from '../../../../src/components/utils/emoji/emoji-data';
 import { LANDINGS, chooseLanding, playLanding } from '../../../../src/tools/callout/emoji-landing';
+import { readyPicker } from '../../../../src/components/shared/late-emoji-picker';
 
 vi.mock('../../../../src/components/utils/emoji/emoji-data', () => {
   const fixture = [
@@ -130,6 +131,11 @@ const stubReducedMotion = (reduce: boolean): void => {
     value: vi.fn((query: string) => ({ matches: reduce && query.includes('reduce') })),
   });
 };
+
+// With the code there, a click opens the picker at once.
+beforeAll(async () => {
+  await readyPicker.load();
+});
 
 describe('chooseLanding', () => {
   it('offers the nine landings the design kept', () => {

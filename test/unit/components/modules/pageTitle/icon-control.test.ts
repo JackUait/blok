@@ -1,10 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DATA_ATTR } from '../../../../../src/components/constants/data-attributes';
 import { createIconControl, type IconControlHost } from '../../../../../src/components/modules/pageTitle/icon-control';
-import { loadPicker } from '../../../../../src/components/modules/pageTitle/load-picker';
 import { loadEmojiGrid } from '../../../../../src/components/utils/emoji/emoji-data';
 import type { PageIcon } from '../../../../../types/tools/page';
+import { readyPicker } from '../../../../../src/components/shared/late-emoji-picker';
 
 const open = vi.fn(async (_anchor: HTMLElement, _rect?: DOMRect, _handlers?: { current?: string }) => undefined);
 const close = vi.fn();
@@ -36,6 +36,11 @@ vi.mock('../../../../../src/tools/callout/emoji-picker', () => ({
 vi.mock('../../../../../src/components/utils/emoji/emoji-data', () => ({
   loadEmojiGrid: vi.fn(async () => [{ native: '🚀' }]),
 }));
+
+// With the code there, a click opens the picker at once.
+beforeAll(async () => {
+  await readyPicker.load();
+});
 
 describe('createIconControl', () => {
   const controls: Array<{ destroy(): void }> = [];
@@ -71,7 +76,6 @@ describe('createIconControl', () => {
       isReadOnly: () => state.readOnly,
       labels: () => ({ add: 'Add icon', change: 'Change icon' }),
       picker: () => ({ i18n: { t: (key: string) => key }, locale: 'en' }),
-      loadPicker,
     };
     const control = createIconControl(row, host);
 
@@ -268,7 +272,6 @@ describe('the page icon lands a picked emoji like a callout', () => {
       isReadOnly: () => false,
       labels: () => ({ add: 'Add icon', change: 'Change icon' }),
       picker: () => ({ i18n: { t: (key: string) => key }, locale: 'en' }),
-      loadPicker,
     });
 
     slot.redraw = control.redraw;

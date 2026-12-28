@@ -6,13 +6,13 @@ import { loadEmojiData } from '../../../utils/emoji/emoji-data';
 import { isExactShortcodeMatch, searchEmojisRanked } from '../../../utils/emoji/emoji-search-ranked';
 import type { EmojiTriggerSpan } from '../../../utils/emoji/emoji-trigger-span';
 import { resolveEmojiTriggerSpan } from '../../../utils/emoji/emoji-trigger-span';
-import { onDemand } from '../../../utils/on-demand';
 import { ScrollLocker } from '../../../utils/scroll-locker';
 import { isTextLikeBlock } from '../utils/text-like-block';
 
 import { prefetchEmojiPickerData } from '../../../utils/emoji/emoji-prefetch';
 // Type only: the picker loads with the first menu, so the bare editor bundle does not carry it.
 import type { EmojiPicker } from '../../../../tools/callout/emoji-picker';
+import { emojiPickerCode } from '../../../shared/late-emoji-picker';
 
 import { BlockEventComposer } from './__base';
 
@@ -117,11 +117,8 @@ function rectAtOffset(container: HTMLElement, offset: number): DOMRect | undefin
   return range.getBoundingClientRect();
 }
 
-const pickerCode = /* @__PURE__ */ onDemand((): Promise<typeof EmojiPicker> =>
-  import('../../../../tools/callout/emoji-picker').then(({ EmojiPicker: Picker }) => Picker));
-
 /** The picker class, or null when its chunk fails to load. */
-const loadPicker = (): Promise<typeof EmojiPicker | null> => pickerCode.load().catch(() => null);
+const loadPicker = (): Promise<typeof EmojiPicker | null> => emojiPickerCode.load().then(({ Picker }) => Picker, () => null);
 
 /**
  * Detects a ":query" span at the caret in a text-like block and opens a

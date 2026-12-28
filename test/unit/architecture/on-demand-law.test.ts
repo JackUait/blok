@@ -23,8 +23,6 @@ const BOTH_WAYS = [
   'blok.ts',
   'components/i18n/locales/english-full.ts',
   'markdown/index.ts',
-  'tools/callout/emoji-landing.ts',
-  'tools/callout/emoji-picker/index.ts',
   'tools/code/highlight/grammars/markup-templating.ts',
   'tools/code/highlight/grammars/markup.ts',
   'tools/database/database-csv.ts',

@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
 import type { CalloutData, CalloutConfig } from '../../../../src/tools/callout/types';
 import type { CalloutTool } from '../../../../src/tools/callout';
 import type { ProcessedEmoji } from '../../../../src/components/utils/emoji/emoji-data';
+import { readyPicker } from '../../../../src/components/shared/late-emoji-picker';
 
 vi.mock('../../../../src/components/utils/emoji/emoji-data', () => {
   const fixture = [
@@ -107,6 +108,11 @@ function pickEmoji(native: string): void {
 
   button.click();
 }
+
+// With the code there, a click opens the picker at once.
+beforeAll(async () => {
+  await readyPicker.load();
+});
 
 describe('CalloutTool shares one emoji picker per editor', () => {
   beforeEach(() => {

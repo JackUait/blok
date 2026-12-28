@@ -1,5 +1,5 @@
 import { findByRole, fireEvent } from '@testing-library/dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Blok } from '../../../../src/blok';
 import { DatabaseTool } from '../../../../src/tools/database';
@@ -7,6 +7,7 @@ import { DatabaseRowTool } from '../../../../src/tools/database-row';
 import { Paragraph } from '../../../../src/tools/paragraph';
 import type { DatabaseData } from '../../../../src/tools/database/types';
 import type { Blok as PublicBlok } from '../../../../types';
+import { readyPicker } from '../../../../src/components/shared/late-emoji-picker';
 
 let instance: Blok | undefined;
 let editor: PublicBlok | undefined;
@@ -32,6 +33,11 @@ const mount = async (): Promise<void> => {
 };
 
 // notion-motion.md Round 44 §3: the header "+" name box's "Select icon" sets the new property's icon.
+// With the code there, a click opens the picker at once.
+beforeAll(async () => {
+  await readyPicker.load();
+});
+
 describe('Select icon in the header "+" menu', () => {
   beforeEach(() => {
     vi.clearAllMocks();

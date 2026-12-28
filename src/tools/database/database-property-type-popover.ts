@@ -1,7 +1,7 @@
 import { ScrollThumb } from '../../components/utils/scroll-thumb';
 import { IconEmojiSmile20, IconGlobe20, IconHelp16, IconSearch16 } from '../../components/icons';
 import { overlayMountFor, promoteToTopLayer, removeFromTopLayer } from '../../components/utils/top-layer';
-import { EmojiPicker } from '../callout/emoji-picker';
+import { LateEmojiPicker } from '../../components/shared/late-emoji-picker';
 import { onHover } from '../../components/utils/tooltip';
 import { syncPortalDirection } from '../../components/utils/portal-direction';
 import { markEscapeConsumed } from '../../components/utils/consumed-escape';
@@ -124,7 +124,7 @@ export class DatabasePropertyTypePopover {
   private fading: (() => void) | null = null;
   /** The header "+" Select icon pick, given to the new property. */
   private icon: string | undefined;
-  private emojiPicker: EmojiPicker | null = null;
+  private emojiPicker: LateEmojiPicker | null = null;
   /** The picker's own top-layer host, shown after the menu so it paints above it. */
   private pickerLayer: HTMLElement | null = null;
   /** The header "+" while its name box sits over it: database.css widens it into the new column's slot. */
@@ -528,7 +528,7 @@ export class DatabasePropertyTypePopover {
   destroy(): void {
     this.close();
     this.fading?.();
-    this.emojiPicker?.getElement().remove();
+    this.emojiPicker?.destroy();
     this.emojiPicker = null;
     this.pickerLayer?.remove();
     this.pickerLayer = null;
@@ -572,19 +572,23 @@ export class DatabasePropertyTypePopover {
     paint(undefined);
     button.addEventListener('click', () => {
       if (this.i18n === undefined) return;
-      this.emojiPicker ??= new EmojiPicker({ ...handlers, i18n: this.i18n, locale: this.i18n.getLocale() });
-      const layer = this.pickerLayer ?? document.createElement('div');
-      const element = this.emojiPicker.getElement();
-
-      this.pickerLayer = layer;
-      if (!layer.isConnected) document.body.appendChild(layer);
-      if (!layer.contains(element)) layer.appendChild(element);
-      // The top layer paints in show order: shown again, it lands above the menu.
-      removeFromTopLayer(layer);
-      promoteToTopLayer(layer);
+      this.emojiPicker ??= new LateEmojiPicker({ i18n: this.i18n, locale: this.i18n.getLocale() });
       // The picker gives focus back to what held it when it opened. Notion's focus after a pick is unmeasured.
       nameField.focus({ preventScroll: true });
-      void this.emojiPicker.open(button, undefined, { ...handlers, current: this.icon ?? '' });
+      this.emojiPicker.open(button, undefined, {
+        ...handlers,
+        current: this.icon ?? '',
+        mount: (element) => {
+          const layer = this.pickerLayer ?? document.createElement('div');
+
+          this.pickerLayer = layer;
+          if (!layer.isConnected) document.body.appendChild(layer);
+          if (!layer.contains(element)) layer.appendChild(element);
+          // The top layer paints in show order: shown again, it lands above the menu.
+          removeFromTopLayer(layer);
+          promoteToTopLayer(layer);
+        },
+      });
     });
 
     return button;

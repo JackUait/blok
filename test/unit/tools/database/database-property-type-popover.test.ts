@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { DatabasePropertyTypePopover } from '../../../../src/tools/database/database-property-type-popover';
 import type { PropertyType } from '../../../../src/tools/database/types';
 import type { I18n } from '../../../../types';
@@ -8,11 +8,17 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { hover, shownHint } from './hint-harness';
 import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
+import { readyPicker } from '../../../../src/components/shared/late-emoji-picker';
 
 const rect = (overrides: Partial<DOMRect>): DOMRect => ({
   x: 0, y: 0, width: 0, height: 0, top: 0, right: 0, bottom: 0, left: 0,
   toJSON: () => ({}),
   ...overrides,
+});
+
+// With the code there, a click opens the picker at once.
+beforeAll(async () => {
+  await readyPicker.load();
 });
 
 describe('DatabasePropertyTypePopover', () => {

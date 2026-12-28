@@ -3,7 +3,6 @@
 import { loadEmojiData, loadEmojiGrid, groupEmojisByCategory, CURATED_CALLOUT_EMOJIS, type ProcessedEmoji } from '../../../components/utils/emoji/emoji-data';
 import { searchEmojisRanked } from '../../../components/utils/emoji/emoji-search-ranked';
 import { loadEmojiLocale, type EmojiLocaleData } from '../../../components/utils/emoji/emoji-locale';
-import { prefetchEmojiPickerData } from '../../../components/utils/emoji/emoji-prefetch';
 import { hide as hideTooltip, onHover } from '../../../components/utils/tooltip';
 import { DATA_ATTR } from '../../../components/constants';
 import { emojiColor } from '../../../components/utils/emoji/emoji-color';
@@ -54,7 +53,7 @@ interface I18n {
   t: (key: string) => string;
 }
 
-interface EmojiPickerOptions {
+export interface EmojiPickerOptions {
   /** `origin` is the picked glyph's rect, so the host can animate from it. */
   onSelect: (native: string, origin?: DOMRect) => void;
   onRemove: () => void;
@@ -89,6 +88,16 @@ interface EmojiPickerOptions {
   /** A fixed box in px, still clamped to the viewport. The grid takes the height left over. */
   size?: { width: number; height: number };
 }
+
+/** What one open passes. */
+export type EmojiPickerHandlers = Pick<EmojiPickerOptions, 'onSelect' | 'onRemove'> & {
+  current?: string;
+  removable?: boolean;
+  height?: number;
+  stayBelow?: boolean;
+  /** What had the focus at the click, when it no longer has it. */
+  returnTo?: Element | null;
+};
 
 /** Gives each picker its own highlight id. */
 const highlightIds = { next: 0 };
@@ -196,8 +205,6 @@ function saveSkinTone(index: number): void {
 
 /** Dice SVG for the random button. */
 const ICON_DICE = IconEmojiDice20;
-
-export { prefetchEmojiPickerData };
 
 /** A cell of the grid on a sheet and the room beside the grid. Must match --blok-phone-emoji and the padding in emoji-picker.css. */
 const SHEET_CELL = 44;
@@ -386,9 +393,9 @@ export class EmojiPicker {
   public async open(
     anchor: HTMLElement,
     anchorRect?: DOMRect,
-    handlers?: Pick<EmojiPickerOptions, 'onSelect' | 'onRemove'> & { current?: string; removable?: boolean; height?: number; stayBelow?: boolean }
+    handlers?: EmojiPickerHandlers
   ): Promise<void> {
-    const active = document.activeElement;
+    const active = handlers?.returnTo ?? document.activeElement;
 
     if (handlers !== undefined) {
       this.onSelect = handlers.onSelect;

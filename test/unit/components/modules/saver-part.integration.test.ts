@@ -19,11 +19,11 @@ interface TestEditor {
   module: {
     blockManager: { blocks: Block[]; getBlockById: (id: string) => Block | undefined };
     saver: Saver;
-    dragManager: {
+    dragManager: { real: {
       lazyInit: () => void;
       getHierarchyDescendants: (block: Block) => Block[];
       moveIntoPage: (owner: Block, pageId: string, sources: Block[]) => Promise<void>;
-    };
+    } };
   };
 }
 
@@ -142,7 +142,8 @@ describe('a save of a part of the page', () => {
 
   it('asks no other block when blocks drop into another page', async () => {
     const instance = await boot(PAGE);
-    const { blockManager, dragManager } = instance.module;
+    const { blockManager } = instance.module;
+    const dragManager = instance.module.dragManager.real;
     const source = blockManager.getBlockById('l1');
     const link = blockManager.getBlockById('pl');
 

@@ -195,6 +195,8 @@ const withoutIds = (blocks: unknown[]): unknown => (blocks as OutputBlockData[])
 beforeEach(async () => {
   vi.clearAllMocks();
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  // At 0,0, where jsdom puts every range, the inline toolbar measures with a span it adds to the block: a change.
+  vi.spyOn(Range.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 10, 50, 20));
   await loadPasteEngine();
   code.engine = code.gate();
   code.markdown = code.gate();
@@ -211,11 +213,6 @@ describe('a paste over text selected across blocks, before the paste code is in'
   describe.each([['a word', WORD], ['Markdown', MARKDOWN], ['HTML', HTML]])('%s', (_name, data) => {
     it('keeps the text on the page and in the document, and tells the host nothing', async () => {
       const b = await boot();
-
-      // Past the batch window, so what booting reports is over.
-      await sleep(600);
-      onChange.mockClear();
-      onSave.mockClear();
       const before = await snapshot(b.editor, b.root);
 
       selectText(b);

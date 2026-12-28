@@ -46,10 +46,21 @@ test('the menus of a table row and of its colours', async ({ page }) => {
 
   await sheet.getByRole('menuitem', { name: 'Color' }).tap();
   await isSheet(page, 'Color');
-  await sheetOf(page).getByRole('button', { name: 'Back' }).tap();
+  await sheetOf(page).getByRole('button', { name: 'Back', exact: true }).tap();
   await expect(sheetOf(page).getByTestId('popover-header-text')).toHaveText('Rows');
   await sheetOf(page).getByRole('menuitem', { name: 'Insert below' }).tap();
   await expect(page.locator('[data-blok-table-cell]')).toHaveCount(6);
+});
+
+test('the menu of the chosen cells', async ({ page }) => {
+  await openBlok(page, [{ id: 'grid', type: 'table', data: { withHeadings: false, content: [['Rye', 'Oat'], ['Two', 'One']] } }], 40);
+  await page.locator('[data-blok-table-cell]').first().tap();
+  await page.locator('[data-blok-table-selection-pill]').tap();
+  const sheet = await isSheet(page, 'Table');
+
+  await sheet.getByRole('menuitem', { name: 'Clear contents' }).tap();
+  await expect(page.locator('[data-blok-table-cell]').first()).not.toContainText('Rye');
+  await expect(page.locator('[data-blok-table-cell]').last()).toContainText('One');
 });
 
 test('the choice after a pasted link', async ({ page }) => {

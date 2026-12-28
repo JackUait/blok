@@ -42,8 +42,11 @@ export class DatabaseTableFreezeDrag {
   private handle: HTMLElement | null = null;
   private drag: { target: number; line: HTMLElement; snap: HTMLElement | null } | null = null;
 
-  /** The row the handle covers, with its top and bottom in the window. */
+  /** The row the handle covers, with its top and bottom in the window. A scroll makes them stale. */
   private under: { row: HTMLElement; top: number; bottom: number } | null = null;
+
+  /** Where the pointer was last, for a scroll that moves the rows under it. */
+  private pointer: { clientX: number; clientY: number } | null = null;
 
   constructor(private readonly options: FreezeDragOptions) {
     options.grid.addEventListener('pointermove', this.handleHover);
@@ -96,6 +99,8 @@ export class DatabaseTableFreezeDrag {
       // By the pointer, not under the tall strip (Notion: 17px right of the pointer).
       onHover(this.handle, this.options.t('tools.database.tableFreezeDragHint'), { placement: 'right', gap: 13, ...(pill !== null ? { anchor: () => pill } : {}) });
       this.options.grid.appendChild(this.handle);
+      // Capture: scroll does not bubble, and any ancestor can be the scroller.
+      document.addEventListener('scroll', this.handleScroll, { capture: true, passive: true });
     }
     place(this.handle, left, header.bottom, HANDLE_WIDTH, body.bottom - header.bottom);
     this.movePill(event);
@@ -111,16 +116,25 @@ export class DatabaseTableFreezeDrag {
 
   /** The handle takes the row's hover, and Notion's row keeps its Open pill. Looks again only past the row's edges. */
   private markUnder({ clientX, clientY }: PointerEvent): void {
-    if (this.under !== null && clientY >= this.under.top && clientY < this.under.bottom) return;
+    this.pointer = { clientX, clientY };
+    if (this.under?.row.isConnected === true && clientY >= this.under.top && clientY < this.under.bottom) return;
+    this.findUnder(clientX, clientY);
+  }
+
+  private readonly handleScroll = (): void => {
+    if (this.pointer !== null) this.findUnder(this.pointer.clientX, this.pointer.clientY);
+  };
+
+  private findUnder(clientX: number, clientY: number): void {
     // jsdom has no elementsFromPoint.
     const hit = typeof document.elementsFromPoint === 'function' ? document.elementsFromPoint(clientX, clientY) : [];
     const row = hit.find((el): el is HTMLElement => el instanceof HTMLElement && el.hasAttribute('data-blok-database-table-row'));
 
-    this.unmark();
+    if (row !== this.under?.row) this.unmark();
     if (row === undefined) return;
     const { top, bottom } = row.getBoundingClientRect();
 
-    row.setAttribute('data-under-freeze', '');
+    if (row !== this.under?.row) row.setAttribute('data-under-freeze', '');
     this.under = { row, top, bottom };
   }
 
@@ -131,7 +145,9 @@ export class DatabaseTableFreezeDrag {
 
   private removeHandle(): void {
     this.unmark();
+    this.pointer = null;
     if (this.handle === null) return;
+    document.removeEventListener('scroll', this.handleScroll, { capture: true });
     offHover(this.handle);
     this.handle.remove();
     this.handle = null;

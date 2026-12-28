@@ -5,6 +5,7 @@ import type { EmojiNames, SupportedLocale } from '../../../../../types/locales';
 
 /** CLDR has no Dhivehi or Yiddish names, and its Kurdish ones are Kurmanji, not the Sorani of `ku`. */
 const ENGLISH_ONLY: readonly SupportedLocale[] = ['dv', 'ku', 'yi'];
+const OWN_NAMES = ALL_LOCALE_CODES.filter((code) => code !== 'en' && !ENGLISH_ONLY.includes(code));
 
 describe('loadEmojiNames', () => {
   beforeEach(() => {
@@ -34,21 +35,16 @@ describe('loadEmojiNames', () => {
     expect(await loadEmojiNames(code)).toEqual(await loadEmojiNames('en'));
   });
 
-  it('gives every other language names of its own', async () => {
-    const english = await loadEmojiNames('en');
-    const own = ALL_LOCALE_CODES.filter((code) => code !== 'en' && !ENGLISH_ONLY.includes(code));
-    const same: string[] = [];
+  it('knows which languages have names of their own', () => {
+    expect(OWN_NAMES).toHaveLength(65);
+  });
 
-    for (const code of own) {
-      const names = await loadEmojiNames(code);
+  // One test per language: all files together do not fit in one time limit on a slow machine.
+  it.each(OWN_NAMES)('gives %s names of its own', async (code) => {
+    const names = await loadEmojiNames(code);
 
-      if (Object.keys(names).length < 1000 || names['🐶'].name === english['🐶'].name) {
-        same.push(code);
-      }
-    }
-
-    expect(own).toHaveLength(65);
-    expect(same).toEqual([]);
+    expect(Object.keys(names).length).toBeGreaterThanOrEqual(1000);
+    expect(names['🐶'].name).not.toBe((await loadEmojiNames('en'))['🐶'].name);
   });
 
   it('gives a copy, so a host that changes it does not change the editor\'s own picker', async () => {

@@ -99,6 +99,16 @@ func Attribution(actorID string, note *RecordNote) (by, with string) {
 
 var stampKeys = []string{"createdAt", "createdBy", "createdWith", "lastEditedAt", "lastEditedBy", "lastEditedWith"}
 
+type ownStampsKey struct{}
+
+// WithOwnStamps marks an edit of the host itself, which keeps its stamps.
+func WithOwnStamps(ctx context.Context) context.Context {
+	return context.WithValue(ctx, ownStampsKey{}, true)
+}
+
+// HasOwnStamps is whether WithOwnStamps marked ctx.
+func HasOwnStamps(ctx context.Context) bool { return ctx.Value(ownStampsKey{}) != nil }
+
 // StampAuthority is CollabStampAuthority.Apply, for an /edit when the host
 // turns stamp authority on. It runs after the request digest, so a retry
 // still matches. An insert's six stamps are replaced: both times are nowMs,

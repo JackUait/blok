@@ -145,6 +145,41 @@ fn run_member(
     })
 }
 
+/// With no keep-alive nothing else ends it: our close waits behind the message
+/// that the peer does not take.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_peer_that_takes_nothing_is_cut_when_our_close_cannot_go_out() {
+    let (server, _client) = ws_pair().await;
+    let table = Arc::new(ConnectionTable::new(0, 1));
+    let membership = Arc::new(RecordingMembership::default());
+    let member = Arc::new(SocketMember::new(MemberOptions {
+        max_queued_bytes: 1 << 30,
+        stuck_close: Duration::from_millis(200),
+        ..MemberOptions::default()
+    }));
+    member.send(vec![0; 32 << 20]);
+    let lease = table.try_reserve("doc", "user:a");
+    let done = run_member(
+        Arc::clone(&member),
+        server,
+        Some(Arc::clone(&membership)),
+        lease,
+    );
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert!(!done.is_finished(), "cut with no close asked for");
+
+    member.request_close(CLOSE_SLOW_CONSUMER);
+    tokio::time::timeout(Duration::from_secs(5), done)
+        .await
+        .expect("still connected 5 s after the close")
+        .unwrap();
+    assert!(membership.has_left(), "still in the room");
+    assert!(
+        table.try_reserve("doc", "user:a").is_some(),
+        "the lease was kept"
+    );
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_room_is_left_and_the_lease_freed_before_the_peer_close_is_answered() {
     let (server, mut client) = ws_pair().await;

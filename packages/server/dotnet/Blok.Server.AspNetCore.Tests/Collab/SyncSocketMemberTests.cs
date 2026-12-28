@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Sockets;
 using System.Net.WebSockets;
 using Blok.Server.AspNetCore.Collab;
 using Blok.Server.Collab;
@@ -190,6 +192,36 @@ public sealed class SyncSocketMemberTests
     await member.RunAsync(socket, null, 1024, lease, CancellationToken.None).WaitAsync(Deadline.Token());
 
     Assert.True(DateTime.UtcNow - started < TimeSpan.FromMilliseconds(500));
+    Assert.True(lease.Disposed);
+  }
+
+  /// <summary>
+  /// With no keep-alive nothing else ends it: our close waits behind the
+  /// message that the peer does not take.
+  /// </summary>
+  [Fact]
+  public async Task APeerThatTakesNothingIsCutWhenOurCloseCannotGoOut()
+  {
+    var member = new SyncSocketMember(
+        canWrite: false,
+        acceptsControlFrames: false,
+        maxQueuedBytes: 1 << 30,
+        stuckClose: TimeSpan.FromMilliseconds(200));
+    var lease = new RecordingLease();
+    using var listener = new TcpListener(IPAddress.Loopback, 0);
+    listener.Start();
+    using var peer = new TcpClient();
+    await peer.ConnectAsync((IPEndPoint)listener.LocalEndpoint);
+    using var accepted = await listener.AcceptTcpClientAsync();
+    using var socket = WebSocket.CreateFromStream(accepted.GetStream(), new WebSocketCreationOptions { IsServer = true });
+    member.Send(new byte[32 << 20]);
+    var run = member.RunAsync(socket, null, 1024, lease, CancellationToken.None);
+    await Task.Delay(500);
+    Assert.False(run.IsCompleted, "cut with no close asked for");
+
+    member.Close(CollabCloseReason.Reset);
+
+    await run.WaitAsync(TimeSpan.FromSeconds(5));
     Assert.True(lease.Disposed);
   }
 

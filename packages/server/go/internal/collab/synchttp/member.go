@@ -19,6 +19,11 @@ const (
 	receiveSlack       = 16
 	minBytesPerReceive = 64
 	defaultCloseGrace  = 5 * time.Second
+	// defaultStuckClose is how long our close may wait behind a message the
+	// peer does not take. The default keep-alive gives a silent peer as long.
+	// Sooner would cut a slow one in the middle of a message it is still
+	// taking.
+	defaultStuckClose = 45 * time.Second
 )
 
 // Socket is the part of ws.Conn the member drives.
@@ -44,7 +49,9 @@ type MemberOptions struct {
 	// Inbound nil means no budget (a rejected handshake).
 	Inbound *InboundBudget
 	// CloseGrace 0 means 5 s.
-	CloseGrace     time.Duration
+	CloseGrace time.Duration
+	// StuckClose 0 means 45 s.
+	StuckClose     time.Duration
 	ActorID        string
 	ProtocolSource collab.OperationSource
 	FollowsAccess  bool
@@ -71,6 +78,8 @@ type SocketMember struct {
 	queue     []outbound
 	completed bool
 	signal    chan struct{}
+	// closing closes with the first close asked for.
+	closing chan struct{}
 }
 
 type outbound struct {
@@ -84,7 +93,10 @@ func NewSocketMember(o MemberOptions) *SocketMember {
 	if o.CloseGrace == 0 {
 		o.CloseGrace = defaultCloseGrace
 	}
-	m := &SocketMember{options: o, signal: make(chan struct{}, 1)}
+	if o.StuckClose == 0 {
+		o.StuckClose = defaultStuckClose
+	}
+	m := &SocketMember{options: o, signal: make(chan struct{}, 1), closing: make(chan struct{})}
 	m.canWrite.Store(o.CanWrite)
 	return m
 }
@@ -148,10 +160,10 @@ func (m *SocketMember) Close(reason collab.CloseReason) { m.RequestClose(closeFo
 
 // RequestClose queues a close. Forbidden overtakes an earlier close, so a
 // revoked member cannot drain its queued frames.
-func (m *SocketMember) RequestClose(close CloseFrame) {
-	box := &close
+func (m *SocketMember) RequestClose(reason CloseFrame) {
+	box := &reason
 	var previous *CloseFrame
-	if close == CloseForbidden {
+	if reason == CloseForbidden {
 		previous = m.requestedClose.Swap(box)
 	} else if !m.requestedClose.CompareAndSwap(nil, box) {
 		previous = m.requestedClose.Load()
@@ -160,6 +172,7 @@ func (m *SocketMember) RequestClose(close CloseFrame) {
 		return
 	}
 	m.enqueue(outbound{close: box}, true)
+	close(m.closing)
 }
 
 // next blocks until an item is queued, or returns ok false once the writer
@@ -217,6 +230,19 @@ func (m *SocketMember) Run(ctx context.Context, socket Socket, membership collab
 	go func() {
 		defer close(pumpDone)
 		m.pump(socket, receiving)
+	}()
+
+	go func() {
+		select {
+		case <-m.closing:
+		case <-pumpDone:
+			return
+		}
+		select {
+		case <-pumpDone:
+		case <-time.After(m.options.StuckClose):
+			receiving.after(0)
+		}
 	}()
 
 	m.receiveLoop(ctx, socket, membership, maxMessageBytes)

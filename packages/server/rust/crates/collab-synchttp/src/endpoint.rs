@@ -194,6 +194,7 @@ impl Endpoint {
                     .unwrap_or_else(|| Arc::new(Instant::now)),
             )),
             close_grace: Duration::ZERO,
+            stuck_close: Duration::ZERO,
             actor_id: accepted.actor.clone(),
             protocol_source: accepted.source,
             follows_access: accepted.follows_access,

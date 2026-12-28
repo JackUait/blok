@@ -289,6 +289,37 @@ func TestAWholeBinaryMessageReachesTheRoomOnce(t *testing.T) {
 	}
 }
 
+// With no keep-alive nothing else ends it: our close waits behind the message
+// that the peer does not take.
+func TestAPeerThatTakesNothingIsCutWhenOurCloseCannotGoOut(t *testing.T) {
+	server, _ := wsPair(t)
+	member := NewSocketMember(MemberOptions{MaxQueuedBytes: 1 << 30, StuckClose: 200 * time.Millisecond})
+	table := NewConnectionTable(0, 1)
+	membership := newRecordingMembership()
+	member.Send(make([]byte, 32<<20))
+	done := runMember(t, member, server, membership, table.TryReserve("doc", "user:a"))
+	select {
+	case <-done:
+		t.Fatal("cut with no close asked for")
+	case <-time.After(500 * time.Millisecond):
+	}
+
+	member.RequestClose(CloseSlowConsumer)
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("still connected 5 s after the close")
+	}
+	select {
+	case <-membership.left:
+	default:
+		t.Fatal("still in the room")
+	}
+	if table.TryReserve("doc", "user:a") == nil {
+		t.Fatal("the lease was kept")
+	}
+}
+
 func TestAPeerThatNeverAnswersOurCloseIsAbortedAfterTheGrace(t *testing.T) {
 	server, client := wsPair(t)
 	member := NewSocketMember(MemberOptions{MaxQueuedBytes: 1, CloseGrace: 100 * time.Millisecond})

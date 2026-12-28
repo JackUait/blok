@@ -250,7 +250,7 @@ const CAPTURE_SCROLL_CLASSIFICATIONS: Record<string, string> = {
   'components/utils/touch-hold.ts': 'Capture-phase scroll listener cancels a pending touch long-press drag when any scroller moves; it places no floating surface.',
   'components/modules/collaboration/far-holders.ts': 'Capture-phase scroll listener draws other people\'s marks once their block comes near the window; they are placed inside the block, never at viewport coordinates.',
   'components/modules/drag/utils/dragCursor.ts': 'Capture-phase scroll listener moves the grabbing cursor to the block that scrolled under a still pointer; it places no floating surface.',
-  'components/modules/drag/target/DropTargetDetector.ts': 'Capture-phase scroll listener, on only during a drag, drops the kept reach of the blocks when something inside a block scrolls; it places no floating surface.',
+  'components/utils/blocks-span.ts': 'Capture-phase scroll listener, on only during a drag or a selection box, drops the kept reach of the blocks when something inside a block scrolls; it places no floating surface.',
   'components/ui/toolbox-preview.ts': 'Capture-phase scroll listener re-places the toolbox hover card when the menu list scrolls and closes it on any other scroll.',
   'components/utils/tooltip.ts': 'Capture-phase scroll listener intentionally dismisses the snapshot tooltip.',
   'components/utils/scroll-thumb.ts': 'Capture-phase listener catches its own scroll area (scroll does not bubble, and a part inside it may be the one scrolling) and moves the thumb inside its host card; it places no floating surface.',

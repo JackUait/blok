@@ -86,6 +86,9 @@ const frames = (page: Page): Promise<void> => page.evaluate(() => new Promise<vo
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 60)));
 }));
 
+/** In the editor, over every block. */
+const INSIDE_X = 640;
+
 /** Presses beside `from` and draws to the height of `to`, still past every block. */
 const startBeside = async (page: Page, from: string, to: string): Promise<number> => {
   await page.locator(`[data-blok-id="${to}"]`).evaluate((holder) => holder.scrollIntoView({ block: 'center' }));
@@ -98,6 +101,27 @@ const startBeside = async (page: Page, from: string, to: string): Promise<number
   await frames(page);
 
   return y;
+};
+
+/**
+ * Draws the box over the blocks and back to `x` in one move. A box that still
+ * crosses a block gives up the ones it left; one beside them all changes nothing.
+ */
+const leaveTo = async (page: Page, x: number, y: number): Promise<(string | null)[]> => {
+  await page.mouse.move(INSIDE_X, y);
+  // Not a poll: the table may still be selected from before, and this move has to be heard.
+  await frames(page);
+  expect(await selected(page)).toContain('table');
+  await page.mouse.move(x, y);
+  await frames(page);
+
+  return selected(page);
+};
+
+/** The box answers by the widest block, and not a little before or after it. */
+const expectEndAt = async (page: Page, end: number, y: number): Promise<void> => {
+  expect(await leaveTo(page, end + NEAR, y)).toContain('table');
+  expect(await leaveTo(page, end - NEAR, y)).toEqual([]);
 };
 
 const nestedBlocks = (cells: Cell[][]): OutputBlockData[] => {
@@ -119,13 +143,13 @@ const nestedBlocks = (cells: Cell[][]): OutputBlockData[] => {
 const mergedFirstRow = (cells: Cell[][]): OutputBlockData[] => {
   const last = COLUMNS - 1;
 
-  cells[0][0] = { blocks: ['r0c0'], colspan: 2, rowspan: 2 };
-  cells[0][last - 1] = { blocks: [`r0c${last - 1}`], colspan: 2, rowspan: 2 };
+  Object.assign(cells[0][0], { colspan: 2, rowspan: 2 });
+  Object.assign(cells[0][last - 1], { colspan: 2, rowspan: 2 });
   [[0, 1], [1, 0], [1, 1]].forEach(([row, column]) => {
-    cells[row][column] = { blocks: [], mergedInto: [0, 0] };
+    Object.assign(cells[row][column], { blocks: [], mergedInto: [0, 0] });
   });
   [[0, last], [1, last - 1], [1, last]].forEach(([row, column]) => {
-    cells[row][column] = { blocks: [], mergedInto: [0, last - 1] };
+    Object.assign(cells[row][column], { blocks: [], mergedInto: [0, last - 1] });
   });
 
   return [];
@@ -159,8 +183,7 @@ test.describe('a selection box beside the editor', () => {
       const editor = await page.getByTestId('redactor').evaluate((element) => element.getBoundingClientRect().right);
 
       expect(end - editor).toBeGreaterThan(PAST / 2);
-      await page.mouse.move(end - NEAR, y);
-      await expect.poll(() => selected(page)).toEqual(expect.arrayContaining(['table', from]));
+      await expectEndAt(page, end, y);
       await page.mouse.up();
     });
   }
@@ -175,19 +198,21 @@ test.describe('a selection box beside the editor', () => {
     await frames(page);
     expect(await selected(page)).toEqual([]);
 
-    await page.mouse.move(await rightEnd(page) - NEAR, y);
-    await expect.poll(() => selected(page)).toContain('table');
+    await expectEndAt(page, await rightEnd(page), y);
     await page.mouse.up();
   });
 
   test('reaches the columns that a sideways scroll of the table brings closer', async ({ page }) => {
     await open(page, documentWith(4));
     await scrollTable(page, PAST);
-    await startBeside(page, 'above', 'r0c0');
-    expect(await selected(page)).toEqual([]);
+    const y = await startBeside(page, 'above', 'r0c0');
+    const x = await rightEnd(page) + NEAR;
 
+    expect(await leaveTo(page, x, y)).toContain('table');
     await scrollTable(page, PAST + 3 * NEAR);
-    await expect.poll(() => selected(page)).toContain('table');
+    await frames(page);
+    expect(await leaveTo(page, x, y)).toEqual([]);
+    await expectEndAt(page, await rightEnd(page), y);
     await page.mouse.up();
   });
 
@@ -201,8 +226,7 @@ test.describe('a selection box beside the editor', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
     expect(await selected(page)).toEqual([]);
 
-    await page.mouse.move(await rightEnd(page) - NEAR, 716);
-    await expect.poll(() => selected(page)).toContain('table');
+    await expectEndAt(page, x, 600);
     await page.mouse.up();
   });
 
@@ -212,6 +236,7 @@ test.describe('a selection box beside the editor', () => {
     const y = await startBeside(page, 'above', 'r0c0');
     const x = await rightEnd(page) + NEAR;
 
+    expect(await leaveTo(page, x, y)).toContain('table');
     // What a peer's column resize ends in: the same cells under other widths.
     await page.evaluate(() => {
       const [table] = document.querySelectorAll('[data-blok-table-scroll] table');
@@ -225,8 +250,8 @@ test.describe('a selection box beside the editor', () => {
     await frames(page);
     expect(await rightEnd(page)).toBeGreaterThan(x + NEAR);
 
-    await page.mouse.move(x - 1, y);
-    await expect.poll(() => selected(page)).toContain('table');
+    expect(await leaveTo(page, x, y)).toEqual([]);
+    await expectEndAt(page, await rightEnd(page), y);
     await page.mouse.up();
   });
 
@@ -248,7 +273,7 @@ test.describe('a selection box beside the editor', () => {
     expect(await middleOf(page, 'r3c0')).toBeGreaterThan(before + 60);
     expect(await selected(page)).toEqual([]);
 
-    await page.mouse.move(await rightEnd(page) - NEAR, await middleOf(page, 'r3c0'));
+    await page.mouse.move(INSIDE_X, await middleOf(page, 'r3c0'));
     await expect.poll(() => selected(page)).toContain('table');
     expect(await selected(page)).not.toContain('above');
     await page.mouse.up();

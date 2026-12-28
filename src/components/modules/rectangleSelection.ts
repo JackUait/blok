@@ -679,6 +679,11 @@ export class RectangleSelection extends Module {
 
   private forgetBoxes(): void {
     this.span.forget();
+    this.dropBoxes();
+  }
+
+  /** Without the span: it watches the page itself, and is read before the boxes on every move. */
+  private dropBoxes(): void {
     this.boxes = null;
     this.measured.clear();
   }
@@ -1216,7 +1221,7 @@ export class RectangleSelection extends Module {
     const layout = [stamp, page.width, page.height, end.toFixed(2)].join();
 
     if (this.boxes === null || stamp === null || this.boxes.layout !== layout) {
-      this.forgetBoxes();
+      this.dropBoxes();
       this.boxes = { layout, byBlock: new Map() };
     }
 

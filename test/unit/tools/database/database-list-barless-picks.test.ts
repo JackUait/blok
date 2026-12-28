@@ -74,6 +74,20 @@ describe('list picks without a selection bar', () => {
     expect(document.querySelector('[role="menu"]')).not.toBeNull();
   });
 
+  it('a Shift+Arrow pick shows the bar, also over rows a lasso picked', () => {
+    const { el } = build();
+    const rows = [...el.querySelectorAll<HTMLElement>('[data-blok-database-list-row]')];
+
+    rows.forEach((row, i) => {
+      vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 0, y: i * 30, width: 600, height: 26 }));
+    });
+    el.querySelector('[data-blok-database-list]')?.dispatchEvent(new CustomEvent('blok-lasso', { cancelable: true, detail: { rect: { left: 0, top: 0, right: 700, bottom: 50 } } }));
+    rows[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true, bubbles: true, cancelable: true }));
+
+    expect(picked(el)).toEqual(['r1', 'r2']);
+    expect(bar(el)).not.toBeNull();
+  });
+
   describe('a sorted list drop (r19 db-list-row-reorder-sorted)', () => {
     const dropSorted = (): ReturnType<typeof build> => {
       const built = build(true);

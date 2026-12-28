@@ -11012,6 +11012,10 @@ export class DatabaseTool implements BlockTool {
           this.barlessRowIds = rowIds;
           this.selectRows(rowIds);
         },
+        pickRowsByKey: (rowIds: string[]) => {
+          this.barlessRowIds = [];
+          this.selectRows(rowIds);
+        },
       } : {}),
       onTitleEdit: (rowId: string, title: string) => {
         if (context !== undefined && !context.writable()) return;

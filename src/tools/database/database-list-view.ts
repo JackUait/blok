@@ -55,6 +55,8 @@ interface DatabaseListViewOptions {
   onLoadMore?: (groupKey: string) => void;
   /** A lasso from the page margin: these rows become the selection. Absent when read-only. */
   lassoRows?: (rowIds: string[]) => void;
+  /** Arrow key picks. Falls back to `lassoRows`. */
+  pickRowsByKey?: (rowIds: string[]) => void;
   /** "Directly edit page name": a title click edits it in place, and the button after it opens the row. */
   directTitleEdit?: boolean;
   /** The view's Open pages in: names the button that opens the row. Default side. */
@@ -96,7 +98,7 @@ export class DatabaseListView implements DatabaseViewRenderer {
   private readonly showPageIcon: boolean;
   private readonly onToggleCollapse: ((optionId: string, collapsed: boolean) => void) | undefined;
   private readonly settings: Pick<DatabaseListViewOptions,
-    'cellContext' | 'commentBadges' | 'locale' | 'onPropertyEdit' | 'onNewBelow' | 'onTitleEdit' | 'onOpenRow' | 'total' | 'getTotal' | 'onLoadMore' | 'lassoRows' | 'directTitleEdit' | 'openPagesIn' | 'checkboxGroup'>;
+    'cellContext' | 'commentBadges' | 'locale' | 'onPropertyEdit' | 'onNewBelow' | 'onTitleEdit' | 'onOpenRow' | 'total' | 'getTotal' | 'onLoadMore' | 'lassoRows' | 'pickRowsByKey' | 'directTitleEdit' | 'openPagesIn' | 'checkboxGroup'>;
   private wrapper: HTMLDivElement | null = null;
   /** Where a Shift+Arrow selection started (findings-listgallery L20). */
   private selectionAnchor: HTMLElement | null = null;
@@ -480,7 +482,7 @@ export class DatabaseListView implements DatabaseViewRenderer {
     const [from, to] = [rows.indexOf(start), rows.indexOf(target)].sort((a, b) => a - b);
 
     this.selectionAnchor = start;
-    this.settings.lassoRows(rows.slice(from, to + 1).map((el) => el.getAttribute('data-row-id') ?? ''));
+    (this.settings.pickRowsByKey ?? this.settings.lassoRows)(rows.slice(from, to + 1).map((el) => el.getAttribute('data-row-id') ?? ''));
   }
 
   private onSlotKey(rowEl: HTMLElement, slot: HTMLElement, event: KeyboardEvent): boolean {

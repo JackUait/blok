@@ -245,6 +245,7 @@ const SHARED_POSITION_CALL_CLASSIFICATIONS: Record<string, string> = {
 };
 
 const CAPTURE_SCROLL_CLASSIFICATIONS: Record<string, string> = {
+  'tools/database/database-table-freeze-drag.ts': 'Capture-phase scroll listener finds the row that scrolled under a still pointer and moves its Open pill mark; it places no floating surface.',
   'tools/database/peek-page-pan.ts': 'Capture-phase listener reads only its own pan bar scroll and moves the page by a relative offset; it places no floating surface.',
   'components/utils/touch-hold.ts': 'Capture-phase scroll listener cancels a pending touch long-press drag when any scroller moves; it places no floating surface.',
   'components/modules/drag/utils/dragCursor.ts': 'Capture-phase scroll listener moves the grabbing cursor to the block that scrolled under a still pointer; it places no floating surface.',

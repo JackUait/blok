@@ -66,7 +66,7 @@ func (b *busyRuntime) settles(t *testing.T, asked, now int) {
 	t.Fatalf("%d reads were started and %d wait, not %d and %d", b.asked, b.now, asked, now)
 }
 
-func newBusyFixture(t *testing.T) (*busyRuntime, func(who string) string, func(who, handle string)) {
+func newBusyFixture(t *testing.T) (*Server, *busyRuntime, func(who string) string, func(who, handle string)) {
 	t.Helper()
 	server := newHeldFixture(t, twoParagraphs).server
 	runtime := &busyRuntime{inner: server.bundle.runtime.(*countingRuntime).inner, free: make(chan struct{})}
@@ -88,14 +88,14 @@ func newBusyFixture(t *testing.T) (*busyRuntime, func(who string) string, func(w
 		handle, _ := structured(t, dispatch(who, "blok_open", map[string]any{"documentId": "doc"}).answer)["handle"].(string)
 		return handle
 	}
-	return runtime, open, func(who, handle string) {
+	return server, runtime, open, func(who, handle string) {
 		t.Helper()
 		dispatch(who, "blok_close", map[string]any{"handle": handle})
 	}
 }
 
 func TestAPersonHasAtMostTwoReadsAheadOfACall(t *testing.T) {
-	runtime, open, _ := newBusyFixture(t)
+	server, runtime, open, _ := newBusyFixture(t)
 	for range 5 {
 		open("alice")
 	}
@@ -104,16 +104,19 @@ func TestAPersonHasAtMostTwoReadsAheadOfACall(t *testing.T) {
 	runtime.settles(t, 3, 3)
 	close(runtime.free)
 	runtime.settles(t, 3, 0)
+	awaitReadsAhead(t, server)
 	// Their places are free again.
 	open("alice")
 	runtime.settles(t, 4, 0)
 }
 
 func TestOpeningAndClosingLeavesNoReadsBehind(t *testing.T) {
-	runtime, open, shut := newBusyFixture(t)
+	server, runtime, open, shut := newBusyFixture(t)
 	for range 100 {
 		shut("alice", open("alice"))
 	}
+	// A read may start after the close.
+	awaitReadsAhead(t, server)
 	runtime.mu.Lock()
 	asked, most := runtime.asked, runtime.most
 	runtime.mu.Unlock()
@@ -130,16 +133,7 @@ func TestARoomThatEndsNeedsNoReadAhead(t *testing.T) {
 	}
 	runtime := &busyRuntime{inner: live.runtime, free: make(chan struct{})}
 	server := live.writer.server
-	// The open's own read ends first.
-	for range 500 {
-		server.reads.mu.Lock()
-		left := len(server.reads.count)
-		server.reads.mu.Unlock()
-		if left == 0 {
-			break
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
+	awaitReadsAhead(t, server)
 	server.bundle.runtime = runtime
 	room := live.live.room
 	for _, end := range []func(){

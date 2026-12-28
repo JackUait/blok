@@ -171,7 +171,7 @@ pub struct Mcp {
     rooms: Option<Rooms>,
     /// The kept documents of handles in `store`.
     held_keys: HeldKeys,
-    reads_ahead: ReadsAhead,
+    pub(crate) reads_ahead: ReadsAhead,
 }
 
 const DEFAULT_IDLE_MS: u64 = 600_000;

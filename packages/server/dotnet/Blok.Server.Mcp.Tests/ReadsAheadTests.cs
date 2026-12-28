@@ -93,6 +93,16 @@ public sealed class ReadsAheadTests : IClassFixture<BundleFixture>, IDisposable
     }
   }
 
+  /// <summary>A read starts and gives its place back a moment after the open and the close that cause it.</summary>
+  private static async Task TakenAsync(ReadsAhead reads, int want)
+  {
+    for (var tries = 0; tries < 500 && reads.Taken != want; tries++)
+    {
+      await Task.Delay(10);
+    }
+    Assert.Equal(want, reads.Taken);
+  }
+
   [Fact]
   public async Task APersonHasAtMostTwoReadsAheadAndClosingEndsThem()
   {
@@ -128,6 +138,7 @@ public sealed class ReadsAheadTests : IClassFixture<BundleFixture>, IDisposable
     {
       await CloseAsync(await OpenAsync(alice));
     }
+    await TakenAsync(core.Reads, 1);
     var asked = runtime.Counts.Asked;
 
     await runtime.SettlesAsync(asked, 1);
@@ -136,6 +147,7 @@ public sealed class ReadsAheadTests : IClassFixture<BundleFixture>, IDisposable
     // An engine is free: the places are too, and an open still reads ahead.
     runtime.Free.SetResult();
     await runtime.SettlesAsync(asked, 0);
+    await TakenAsync(core.Reads, 0);
     await OpenAsync(alice);
     await runtime.SettlesAsync(asked + 1, 0);
   }
@@ -167,7 +179,7 @@ public sealed class ReadsAheadTests : IClassFixture<BundleFixture>, IDisposable
       await room.Loop.RunAsync(() => room.EndWith(new RoomEnd(false, "forbidden")));
     }
     await runtime.SettlesAsync(1, 0);
-    await Task.Delay(50);
+    await TakenAsync(reads, 1);
     Assert.NotNull(reads.Start("alice"));
     await room.CloseAsync();
   }

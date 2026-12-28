@@ -17,6 +17,12 @@ pub(crate) struct Place {
 }
 
 impl ReadsAhead {
+    /// The places taken now, by everyone.
+    #[cfg(test)]
+    pub(crate) fn taken(&self) -> usize {
+        self.0.lock().unwrap().values().sum()
+    }
+
     /// None when the principal has no place left: the first call then reads
     /// the document.
     pub(crate) fn start(&self, principal: &str) -> Option<Place> {

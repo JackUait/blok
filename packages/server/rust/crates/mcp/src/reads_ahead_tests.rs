@@ -42,6 +42,18 @@ async fn settles(busy: &BusyReads, asked: usize, now: usize) {
     assert_eq!(busy.counts(), (asked, now), "reads started and waiting");
 }
 
+/// A read starts and gives its place back a moment after the open and the
+/// close that cause it.
+async fn taken(mcp: &Mcp, want: usize) {
+    for _ in 0..500 {
+        if mcp.reads_ahead.taken() == want {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert_eq!(mcp.reads_ahead.taken(), want, "places taken");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_person_has_at_most_two_reads_ahead_and_closing_ends_them() {
     let bundle = Arc::new(Bundle::new(1).unwrap());
@@ -71,12 +83,14 @@ async fn a_person_has_at_most_two_reads_ahead_and_closing_ends_them() {
         )
         .await;
     }
+    taken(&mcp, 1).await;
     let (asked, _) = busy.counts();
     settles(&busy, asked, 1).await;
     assert!(asked > 3 && busy.most() <= 3, "{asked} {}", busy.most());
     // An engine is free: the places are too, and an open still reads ahead.
     busy.free();
     settles(&busy, asked, 0).await;
+    taken(&mcp, 0).await;
     run(&mcp, "carol", "blok_open", open).await;
     settles(&busy, asked + 1, 0).await;
     let _ = std::fs::remove_dir_all(dir);

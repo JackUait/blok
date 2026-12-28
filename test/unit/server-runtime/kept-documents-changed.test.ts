@@ -87,6 +87,16 @@ describe('a kept document that another person changed', () => {
     await expect(readChanged(base, after)).resolves.toEqual(whole);
   });
 
+  it('keeps the order of the root when the change names none', async () => {
+    const [from, key] = [newKey(), newKey()];
+    const after = { ...base, blocks: [...base.blocks.slice(0, 3), text('c', 'drei')] };
+    const { root: _root, ...documentChange } = between(base, after);
+
+    await read({ documentKey: from, document: base });
+
+    await expect(read({ documentKey: key, documentFrom: from, documentChange })).resolves.toEqual(await read({ documentKey: newKey(), document: after }));
+  });
+
   it('is kept under its own key, and the one before it is let go', async () => {
     const [from, key] = [newKey(), newKey()];
     const after = { ...base, title: 'Other' };

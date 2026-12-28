@@ -857,3 +857,58 @@ describe('the texts a snapshot keeps', () => {
   });
 });
 
+
+describe('a document with some blocks rewritten', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const many = 2_000;
+  const wide = (): DocSnapshot => DocSnapshot.fromOutput({ blocks: [
+    { id: 'db', type: 'database', data: {}, content: Array.from({ length: many }, (_, at) => `row${at}`) },
+    ...Array.from({ length: many }, (_, at) => ({ id: `row${at}`, type: 'database-row', data: {}, parent: 'db' })),
+    ...Array.from({ length: many }, (_, at) => ({ id: `p${at}`, type: 'paragraph', data: {} })),
+  ] });
+  const page = DocSnapshot.fromOutput({ blocks: [] });
+  const written = (before: DocSnapshot, id: string, fields: Partial<SnapBlock> = {}): SnapBlock => {
+    const block = before.get(id);
+
+    if (block === undefined) {
+      throw new Error(`no block ${id}`);
+    }
+
+    return { ...block, data: { text: [{ text: 'new' }] }, ...fields };
+  };
+
+  it.each([['the page', 'p7'], ['a database', 'row7']])('reads none of the other blocks of %s when their order stays', (_name, id) => {
+    const before = wide();
+    const block = written(before, id);
+    const read = vi.spyOn(DocSnapshot.prototype, 'get');
+    const { document, fits } = before.rewritten([block], [], undefined, page);
+
+    expect(read.mock.calls.length).toBeLessThan(30);
+    expect(fits).toBe(true);
+    expect(document.get(id)?.data).toEqual({ text: [{ text: 'new' }] });
+    expect(document.childrenOf(null)).toEqual(before.childrenOf(null));
+  });
+
+  it.each<[string, (before: DocSnapshot) => { written?: SnapBlock[]; removed?: string[] }]>([
+    ['a block of the page moves into another one', before => ({ written: [written(before, 'p7', { parent: 'db' })] })],
+    ['a row moves to the page', before => ({ written: [written(before, 'row7', { parent: null })] })],
+    ['a block of the page is gone', () => ({ removed: ['p7'] })],
+    ['a row is gone', () => ({ removed: ['row7'] })],
+    ['a new block names the page', before => ({ written: [written(before, 'p7', { id: 'new' })] })],
+    ['a new row names the database', before => ({ written: [written(before, 'row7', { id: 'new' })] })],
+    ['a block names a parent that is not there', before => ({ written: [written(before, 'p7', { parent: 'nowhere' })] })],
+  ])('does not fit when the lists stay and %s', (_name, change) => {
+    const before = wide();
+    const { written: blocks = [], removed = [] } = change(before);
+
+    expect(before.rewritten(blocks, removed, undefined, page).fits).toBe(false);
+    expect(before.rewritten(blocks, removed, before.childrenOf(null), page).fits).toBe(false);
+  });
+});

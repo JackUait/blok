@@ -222,7 +222,7 @@ export const depthOf = (value: unknown): number => {
 };
 
 const sameList = (left: readonly string[], right: readonly string[]): boolean =>
-  left.length === right.length && left.every((id, index) => id === right[index]);
+  left === right || (left.length === right.length && left.every((id, index) => id === right[index]));
 
 export class DocSnapshot {
   /** Blocks no other snapshot holds. Any other block is shared: `edit` copies it before a write. */
@@ -545,11 +545,12 @@ export class DocSnapshot {
   }
 
   /**
-   * This document with some blocks written, some taken out and the root in this order. `page` gives the title,
-   * icon and cover. `fits`: every parent names its children once, they name it, and each block is under the root.
+   * This document with some blocks written, some taken out and the root in this order, or in the order it has. `page`
+   * gives the title, icon and cover. `fits`: every parent names its children once, they name it, and each block is
+   * under the root. Only right when this document fits too.
    */
   public rewritten(
-    written: readonly SnapBlock[], removed: readonly string[], root: readonly string[], page: DocSnapshot
+    written: readonly SnapBlock[], removed: readonly string[], root: readonly string[] | undefined, page: DocSnapshot
   ): { document: DocSnapshot; fits: boolean } {
     const next = this.clone();
 
@@ -560,8 +561,9 @@ export class DocSnapshot {
 
       return before !== undefined && before.parent === block.parent && sameList(before.content, block.content);
     };
+    const newRoot = root === undefined || sameList(this.root, root) ? undefined : root;
 
-    if (removed.length > 0 || !sameList(this.root, root) || !written.every(sameOrder)) {
+    if (removed.length > 0 || newRoot !== undefined || !written.every(sameOrder)) {
       next.order = null;
     }
     for (const block of written) {
@@ -578,18 +580,31 @@ export class DocSnapshot {
       next.own.delete(id);
       next.ownFields.delete(id);
     }
-    next.root = [...root];
-    next.rootShared = false;
+    if (newRoot !== undefined) {
+      next.root = [...newRoot];
+      next.rootShared = false;
+    }
     Object.assign(next, { head: copyRecord(page.head), title: page.title, icon: page.icon, cover: page.cover });
 
-    const left = removed.map(id => this.get(id)?.parent ?? null).filter(id => id === null || next.has(id));
-    const lists = new Map([null, ...left, ...written.flatMap(block => [block.parent, block.id])].map(id => [id, new Set(next.childrenOf(id))]));
-    const fits = [...lists].every(([parent, ids]) => ids.size === next.childrenOf(parent).length && [...ids].every(id => next.get(id)?.parent === parent))
-      && written.every(block => lists.get(block.parent)?.has(block.id) === true)
-      && [...removed, ...lists.keys()].every(id => this.childrenOf(id).every(child => next.get(child)?.parent !== id || lists.get(id)?.has(child) === true))
-      && next.areUnderRoot(written);
+    return { document: next, fits: next.fitsAfter(this, written, removed) };
+  }
 
-    return { document: next, fits };
+  /** Whether this document fits, when it is `before` with these blocks written and taken out, and `before` fits. */
+  private fitsAfter(before: DocSnapshot, written: readonly SnapBlock[], removed: readonly string[]): boolean {
+    const wrote = written.map(block => block.id);
+    const moved = [...removed, ...wrote].filter(id => before.get(id)?.parent !== this.get(id)?.parent);
+    // The parents that lost a block or got one.
+    const ends = new Set(moved.flatMap(id => [before.get(id)?.parent, this.get(id)?.parent]));
+    const parents = [...new Set([null, ...ends, ...wrote])].filter(id => id === null || (id !== undefined && this.has(id)));
+    // A list that stays needs no look at its blocks: it can be thousands, and only a moved one can be wrong in it.
+    const [stay, change] = [true, false].map(stays => parents.filter(id => sameList(before.childrenOf(id), this.childrenOf(id)) === stays));
+    const lists = new Map(change.map(id => [id, new Set(this.childrenOf(id))]));
+
+    return stay.every(id => !ends.has(id))
+      && [...lists].every(([parent, ids]) => ids.size === this.childrenOf(parent).length && [...ids].every(id => this.get(id)?.parent === parent))
+      && written.every(({ id, parent }) => parent === null || this.has(parent) ? lists.get(parent)?.has(id) ?? true : false)
+      && [...removed, ...change].every(id => before.childrenOf(id).every(child => this.get(child)?.parent !== id || lists.get(id)?.has(child) === true))
+      && this.areUnderRoot(written);
   }
 
   private areUnderRoot(blocks: readonly SnapBlock[]): boolean {

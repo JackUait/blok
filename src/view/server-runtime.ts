@@ -927,13 +927,13 @@ const isIds = (value: unknown): value is string[] => isArray(value) && value.eve
 
 /**
  * The document after a change of the room: one live undo or redo, or another person's edits. The host sends only what
- * is different: the blocks, the root's order and the page's own fields. `exact`: loading the whole document would give the same.
+ * is different: the blocks, the root's order if it changed and the page's own fields. `exact`: loading the whole document would give the same.
  */
 const changedDocument = (state: DocumentState, input: Record<string, unknown>, replay: Record<string, unknown>): { document: DocSnapshot; exact: boolean } | undefined => {
   const { removed, root, page } = replay;
   const changed: unknown = { ...(isRecord(page) && page), blocks: replay.changed };
 
-  if (!isStoredDocument(changed) || !isIds(removed) || !isIds(root)) {
+  if (!isStoredDocument(changed) || !isIds(removed) || (root !== undefined && !isIds(root))) {
     return undefined;
   }
   const { richTextFieldsFor } = isRecord(input.mcp) ? mcpSetup(input.mcp) : serverSetup(input);
@@ -1172,7 +1172,7 @@ const agentExecuteResult = async (inputJson: string): Promise<string> => {
   if (held === undefined) {
     return DOCUMENT_NOT_KEPT;
   }
-  const replay = isRecord(input.replay) ? changedDocument(held, input, input.replay) : undefined;
+  const replay = isRecord(input.replay) && isIds(input.replay.root) ? changedDocument(held, input, input.replay) : undefined;
 
   if (isRecord(input.replay) && replay === undefined) {
     throw new TypeError('agentExecute `replay` requires a `changed` array of blocks, and `removed` and `root` arrays of ids.');

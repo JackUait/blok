@@ -68,6 +68,8 @@ test.describe('playground Menus page', () => {
   test.setTimeout(240_000);
 
   test('shows a card for every registry menu', async ({ page }) => {
+    // Each frame is a whole editor, which this Vite serves as thousands of module files. The cards do not need them.
+    await page.route('**/menus-frame.html*', (route) => route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html>' }));
     await open(page, '/design-system/menus');
 
     await expect(page.locator('[data-menu-card]')).toHaveCount(MENU_SURFACES.length);

@@ -3,6 +3,7 @@
  * carries every part with it; the old parts fall away, the new ones land in
  * reading order, and the scene's floating part (the hero) hops across.
  */
+import { readThenWrite } from '../../../components/utils/read-then-write';
 
 /** A box in the scene's 200×120 view box, by its centre. */
 export interface CardBox {
@@ -359,8 +360,8 @@ export function morphScene(prev: SVGSVGElement, next: SVGSVGElement): Morph {
     play(cast.animate(cardKeyframes(cards, (p) => ({ opacity: handOver(p) })), linear));
   });
   // A <use> copy does not follow its source's animation, so drop shadows wait until the parts land.
-  next.querySelectorAll('.blok-media-preview__drop').forEach((drop) => play(drop.animate(
-    [{ opacity: 0 }, { opacity: 0, offset: 0.8 }, { opacity: opacityOf(drop) }],
+  readThenWrite(next.querySelectorAll('.blok-media-preview__drop'), opacityOf, (drop, opacity) => play(drop.animate(
+    [{ opacity: 0 }, { opacity: 0, offset: 0.8 }, { opacity }],
     { duration: MORPH_MS + 120, fill: 'both' }
   )));
   lifted.querySelectorAll('.blok-media-preview__drop').forEach((drop) => drop.remove());

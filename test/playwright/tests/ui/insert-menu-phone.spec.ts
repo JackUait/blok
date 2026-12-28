@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
-import { PHONE, openBlok, typeOnScreen } from '../helpers/touch';
+import { PHONE, openBlok, openInsertSheet, typeOnScreen } from '../helpers/touch';
 
 test.use(PHONE);
 
@@ -28,7 +28,7 @@ const start = async (page: Page): Promise<void> => {
 
 test('the insert menu opened by a tap has no ring and no filled row', async ({ page }) => {
   await start(page);
-  await page.getByTestId('plus-button').tap();
+  await openInsertSheet(page);
   await expect(menu(page)).toHaveAttribute('data-blok-popover-opened', 'true');
   await expect(menu(page).getByText('Heading 1', { exact: true })).toBeVisible();
 
@@ -48,7 +48,7 @@ test('the insert menu of a typed slash has no ring and at most one filled row', 
 
 test('with a keyboard, the ring is on the row the arrows reach', async ({ page }) => {
   await start(page);
-  await page.getByTestId('plus-button').tap();
+  await openInsertSheet(page);
   await expect(menu(page).getByText('Heading 1', { exact: true })).toBeVisible();
   await page.keyboard.press('ArrowDown');
 
@@ -61,7 +61,7 @@ test('with a keyboard, the ring is on the row the arrows reach', async ({ page }
 
 test('the insert menu is named and shows its blocks as tiles in two columns', async ({ page }) => {
   await start(page);
-  await page.getByTestId('plus-button').tap();
+  await openInsertSheet(page);
   const heading = menu(page).getByText('Heading 1', { exact: true });
 
   await expect(heading).toBeVisible();
@@ -89,7 +89,7 @@ test('a tile puts its block after the line with the caret and closes the sheet',
     { id: 'last', type: 'paragraph', data: { text: 'Last' } },
   ]);
   await page.locator('[data-blok-id="first"] [contenteditable="true"]').tap();
-  await page.getByTestId('plus-button').tap();
+  await openInsertSheet(page);
   await menu(page).getByText('Heading 1', { exact: true }).tap();
 
   await expect(menu(page).locator('[data-blok-popover-container]')).toBeHidden();
@@ -100,7 +100,7 @@ test('a tile puts its block after the line with the caret and closes the sheet',
 test('a narrow phone keeps the long names of tiles inside them', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await start(page);
-  await page.getByTestId('plus-button').tap();
+  await openInsertSheet(page);
   await expect(menu(page).getByText('Heading 1', { exact: true })).toBeVisible();
 
   const out = await menu(page).locator('[data-blok-popover-sheet-row]').evaluateAll((tiles) => tiles
@@ -120,7 +120,7 @@ test('the insert menu lists the same blocks after the sheet and the card were bo
     .filter((item) => item.getBoundingClientRect().height > 0)
     .map((item) => item.getAttribute('data-blok-item-name')));
   const openSheet = async (): Promise<void> => {
-    await page.getByTestId('plus-button').tap();
+    await openInsertSheet(page);
     await expect(menu(page).getByTestId('popover-header')).toBeVisible();
   };
   const closeMenu = async (): Promise<void> => {
@@ -149,7 +149,7 @@ test('the insert menu lists the same blocks after the sheet and the card were bo
 
 test('a sheet that closed a while ago is gone when a typed slash opens the card', async ({ page }) => {
   await start(page);
-  await page.getByTestId('plus-button').tap();
+  await openInsertSheet(page);
   await expect(menu(page).getByTestId('popover-header')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(menu(page).locator('[data-blok-popover-container]')).toBeHidden();
@@ -171,7 +171,7 @@ test('a sheet that closed a while ago is gone when a typed slash opens the card'
 
 test('a block the insert menu hides leaves no empty place between the tiles', async ({ page }) => {
   await start(page);
-  await page.getByTestId('plus-button').tap();
+  await openInsertSheet(page);
   const place = async (name: string): Promise<{ x: number; y: number } | null> => menu(page).getByText(name, { exact: true })
     .evaluate((node) => {
       const { x, y } = (node.closest('[data-blok-popover-item]') ?? node).getBoundingClientRect();

@@ -741,7 +741,8 @@ export class CodeTool implements BlockTool {
   }
 
   public merge(data: CodeData): void {
-    this._data.code += '\n' + data.code;
+    // The page holds the current text; _data keeps what was last loaded.
+    this._data.code = `${this._dom?.codeElement.textContent ?? this._data.code}\n${data.code}`;
 
     if (this._dom) {
       this._dom.codeElement.textContent = this._data.code;

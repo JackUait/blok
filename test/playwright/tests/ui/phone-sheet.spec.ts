@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
-import { Finger, PHONE, openBlok } from '../helpers/touch';
+import { Finger, PHONE, holdForMenu, openBlok, openInsertSheet } from '../helpers/touch';
 
 test.use(PHONE);
 
@@ -26,7 +26,7 @@ const kept = (page: Page, name: string): Promise<number> => page.evaluate((key) 
 const openMenu = async (page: Page): Promise<Locator> => {
   await openBlok(page, [{ id: 'a', type: 'paragraph', data: { text: 'A line' } }]);
   await page.locator('[contenteditable="true"]').first().tap();
-  await page.getByTestId('settings-toggler').tap();
+  await holdForMenu(page, page.locator('[contenteditable="true"]').first());
   const sheet = page.getByTestId('block-tunes-popover').locator('[data-blok-popover-container]').first();
 
   await expect(sheet).toBeVisible();
@@ -216,7 +216,7 @@ test('a sheet that a pull closes slides on from the finger', async ({ page }) =>
 test('a pull up opens the sheet to its full height', async ({ page }) => {
   await openBlok(page, [{ id: 'a', type: 'paragraph', data: { text: '' } }]);
   await page.locator('[contenteditable="true"]').first().tap();
-  await page.getByTestId('plus-button').tap();
+  await openInsertSheet(page);
   const sheet = page.getByTestId('toolbox-popover').locator('[data-blok-popover-container]').first();
 
   await expect(sheet).toBeVisible();
@@ -243,7 +243,7 @@ test('the sheet slides in from under the window and out again, and not with redu
   const sheet = page.getByTestId('block-tunes-popover').locator('[data-blok-popover-container]').first();
 
   await page.locator('[contenteditable="true"]').first().tap();
-  await page.getByTestId('settings-toggler').tap();
+  await holdForMenu(page, page.locator('[contenteditable="true"]').first());
   await expect(sheet).toBeVisible();
   await still(sheet);
   expect(await slides()).toBe(1);
@@ -253,7 +253,7 @@ test('the sheet slides in from under the window and out again, and not with redu
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('[contenteditable="true"]').first().tap();
-  await page.getByTestId('settings-toggler').tap();
+  await holdForMenu(page, page.locator('[contenteditable="true"]').first());
   await expect(sheet).toBeVisible();
   await still(sheet);
   expect(await slides()).toBe(2);
@@ -262,7 +262,7 @@ test('the sheet slides in from under the window and out again, and not with redu
 test('a sheet still open when it is destroyed slides out before it leaves the page', async ({ page }) => {
   await openBlok(page, [{ id: 'a', type: 'paragraph', data: { text: '' } }]);
   await page.locator('[contenteditable="true"]').first().tap();
-  await page.getByTestId('plus-button').tap();
+  await openInsertSheet(page);
   const sheet = page.getByTestId('toolbox-popover').locator('[data-blok-popover-container]');
 
   await expect(sheet).toBeVisible();

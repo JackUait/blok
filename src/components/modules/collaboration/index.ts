@@ -932,6 +932,7 @@ export class Collaboration extends Module {
       // retired. It is also what makes the provider offer v2 at all.
       outbox: this.store === null ? undefined : this.outboxSeam(this.store),
       keepsLocalCopy: settings.offline,
+      rejoinAfterRefusal: true,
       onOperationAcknowledged: (serverSequence) => {
         this.serverSequence = serverSequence;
       },

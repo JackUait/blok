@@ -465,6 +465,43 @@ describe('nearestChildBefore', () => {
     expect(nearestChildBefore(blocks, 'a', 1)).toBeUndefined();
     expect(nearestChildBefore(blocks, 'b', 4)).toBeUndefined();
   });
+
+  it('reads as many blocks before the first child with 3,000 blocks in front as with 100', () => {
+    const readsFor = (before: number): number => {
+      const reads = { count: 0 };
+      const blocks: Fake[] = [];
+      const pairs: Array<[string, string | null]> = [
+        ...Array.from({ length: before }, (_, i): [string, null] => [`p${i}`, null]),
+        ['box', null],
+        ...Array.from({ length: 40 }, (_, i): [string, string] => [`c${i}`, 'box']),
+      ];
+
+      registerBlockArray(blocks);
+      pairs.forEach(([id, parentId]) => {
+        const block = live(id, parentId);
+
+        Object.defineProperty(block, 'parentId', {
+          get: () => {
+            reads.count++;
+
+            return parentId;
+          },
+        });
+        blocks.push(block);
+        noteBlockAdded(blocks, block);
+      });
+
+      // The first question makes the list of children.
+      expect(nearestChildBefore(blocks, 'box', before + 1)).toBeUndefined();
+      reads.count = 0;
+      expect(nearestChildBefore(blocks, 'box', before + 1)).toBeUndefined();
+      expect(nearestChildBefore(blocks, 'box', before + 2)?.id).toBe('c0');
+
+      return reads.count;
+    };
+
+    expect(readsFor(3000)).toBe(readsFor(100));
+  });
 });
 
 describe('byIdIn', () => {

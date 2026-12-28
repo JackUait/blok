@@ -80,6 +80,34 @@ const descendantCount = (view: BlockTreeView, block: TreeBlock): number =>
   view.blocks.filter(candidate => candidate.parentId === block.id)
     .reduce((sum, child) => sum + 1 + descendantCount(view, child), 0);
 
+/** The same blocks as an editor's store holds them, with a count of looks at a block's parent. */
+const stored = (view: BlockTreeView): { view: BlockTreeView; looks: { count: number } } => {
+  const looks = { count: 0 };
+  const blocks: TreeBlock[] = [];
+  const byId = new Map<string, TreeBlock>();
+
+  registerBlockArray(blocks);
+  view.blocks.forEach(({ id, parentId, contentIds }, index) => {
+    const block = {
+      id,
+      contentIds,
+      holder: document.createElement('div'),
+      get parentId(): string | null {
+        looks.count++;
+
+        return parentId;
+      },
+    };
+
+    registerBlockHolder(block.holder, block as unknown as Block);
+    blocks.push(block);
+    noteBlockAdded(blocks, block, index);
+    byId.set(id, block);
+  });
+
+  return { view: { blocks, getById: id => byId.get(id) }, looks };
+};
+
 describe('tree-order', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -90,34 +118,6 @@ describe('tree-order', () => {
   });
 
   describe('subtreeEnd', () => {
-    /** The same blocks as an editor's store holds them, with a count of looks at a block's parent. */
-    const stored = (view: BlockTreeView): { view: BlockTreeView; looks: { count: number } } => {
-      const looks = { count: 0 };
-      const blocks: TreeBlock[] = [];
-      const byId = new Map<string, TreeBlock>();
-
-      registerBlockArray(blocks);
-      view.blocks.forEach(({ id, parentId, contentIds }, index) => {
-        const block = {
-          id,
-          contentIds,
-          holder: document.createElement('div'),
-          get parentId(): string | null {
-            looks.count++;
-
-            return parentId;
-          },
-        };
-
-        registerBlockHolder(block.holder, block as unknown as Block);
-        blocks.push(block);
-        noteBlockAdded(blocks, block, index);
-        byId.set(id, block);
-      });
-
-      return { view: { blocks, getById: id => byId.get(id) }, looks };
-    };
-
     /** The answer by the book: one block after another. */
     const walkedEnd = ({ blocks, getById }: BlockTreeView, index: number): number => {
       const isInside = (block: TreeBlock | undefined, seen: Set<string>): boolean => {
@@ -412,6 +412,47 @@ describe('tree-order', () => {
       };
 
       expect(lookups(500)).toBe(lookups(2));
+    });
+
+    it('looks at as many blocks before a long list with 3,000 blocks in front as with 100', () => {
+      const looksFor = (before: number): number => {
+        const { view, looks } = stored(tree([
+          ...Array.from({ length: before }, (_, i) => ({ id: `p${i}` })),
+          { id: 'table' },
+          ...Array.from({ length: 100 }, (_, cell) => ({ id: `c${cell}`, parentId: 'table' })),
+        ]));
+
+        // The first question makes the list of children.
+        expect(placementImpliedByFlat(view, at(view, 'c0'))).toEqual({ parentId: 'table', afterId: null });
+        looks.count = 0;
+        expect(placementImpliedByFlat(view, at(view, 'c0'))).toEqual({ parentId: 'table', afterId: null });
+
+        return looks.count;
+      };
+
+      expect(looksFor(3000)).toBe(looksFor(100));
+    });
+
+    it('gives the answer of a walk over every earlier block, also in a broken order', () => {
+      for (let seed = 1; seed <= 20; seed++) {
+        const random = rng(seed);
+        const specs: Spec[] = [{ id: 'a' }, { id: 'b' }, { id: 'c', parentId: 'a' }];
+
+        Array.from({ length: 120 }).forEach((_, i) => {
+          const parentId = [null, 'a', 'b', 'c', 'ghost'][Math.floor(random() ** 3 * 5)];
+
+          specs.splice(Math.floor(random() * (specs.length + 1)), 0, { id: `n${i}`, parentId });
+        });
+        const { view } = stored(tree(specs));
+        const known = (block: TreeBlock): string | null => block.parentId !== null && view.getById(block.parentId) !== undefined ? block.parentId : null;
+        const walked = (index: number, parentId: string | null): string | null =>
+          view.blocks.slice(0, index).filter(block => known(block) === parentId).pop()?.id ?? null;
+
+        [null, 'a', 'b', 'c', 'ghost'].forEach(parentId => {
+          expect(view.blocks.map(block => placementImpliedByFlat(view, block, parentId).afterId))
+            .toEqual(view.blocks.map((_, index) => walked(index, parentId)));
+        });
+      }
     });
   });
 

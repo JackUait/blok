@@ -95,7 +95,7 @@ type Room struct {
 	lifetime context.Context
 	cancel   context.CancelFunc
 
-	members         ordered[*Membership, struct{}]
+	members         memberSet
 	awarenessOwners ordered[uint64, awarenessOwner]
 	activityStamps  map[string]time.Time
 	awarenessCache  []wire.AwarenessEntry
@@ -311,32 +311,37 @@ func (r *Room) join(ctx context.Context, member collab.Member) (*collab.JoinResu
 // tells a member that follows it when its right to write changed.
 func (r *Room) recheckAccess(ctx context.Context) (int, error) {
 	expelled := 0
-	err := r.run(ctx, func() error {
-		if r.state != stateReady {
-			return nil
-		}
-		for _, membership := range r.members.keys() {
-			wrote := membership.member.CanWrite()
-			access, err := r.memberAccessLocked(ctx, membership.member)
-			if err != nil {
-				return err
-			}
-			if access != accessAllowed {
-				reason := collab.CloseForbidden
-				if access == accessUnknown {
-					reason = collab.CloseAccessUnknown
-				}
-				r.expelLocked(membership, reason)
-				expelled++
-				continue
-			}
-			if writes := membership.member.CanWrite(); writes != wrote && membership.member.FollowsAccess() {
-				r.sendEncoded(membership, wire.Access{Write: writes})
-			}
-		}
-		return nil
+	err := r.run(ctx, func() (err error) {
+		expelled, err = r.recheckAccessLocked(ctx)
+		return err
 	})
 	return expelled, err
+}
+
+func (r *Room) recheckAccessLocked(ctx context.Context) (expelled int, err error) {
+	if r.state != stateReady {
+		return 0, nil
+	}
+	for _, membership := range r.members.keys() {
+		wrote := membership.member.CanWrite()
+		access, err := r.memberAccessLocked(ctx, membership.member)
+		if err != nil {
+			return expelled, err
+		}
+		if access != accessAllowed {
+			reason := collab.CloseForbidden
+			if access == accessUnknown {
+				reason = collab.CloseAccessUnknown
+			}
+			r.expelLocked(membership, reason)
+			expelled++
+			continue
+		}
+		if writes := membership.member.CanWrite(); writes != wrote && membership.member.FollowsAccess() {
+			r.sendEncoded(membership, wire.Access{Write: writes})
+		}
+	}
+	return expelled, nil
 }
 
 type access int

@@ -26,7 +26,7 @@ Every action must be fast in a heavy document, not only on a demo page (USER, 20
 **In the editor**
 
 - Never write to the DOM of a block that does not change. Chrome reports an equal attribute or class write as a change, and Blok then routes it. Compare first. Select through `selectOnly`.
-- Never read layout between writes. Read every size first, then write. `getSelection()` also forces layout while nothing is selected: use `pageSelection()`.
+- Never read layout between writes. Read every size first, then write. In a loop, use `readThenWrite` from `src/components/utils/read-then-write.ts`. `getAnimations()` and `getComputedStyle()` count as reads: after a write each one styles the page again. The law is `read-write-loop-law.test.ts`; its list only shrinks. `getSelection()` also forces layout while nothing is selected: use `pageSelection()`.
 - Never call `indexOf`, `filter` or `find` over all blocks once per block. Use `indexIn`, `childrenIn`, `knownChildren` and `nearestChildBefore` from `src/components/utils/block-structure.ts`, or build one `Map` before the loop.
 - Never read a block's `contentIds` or the root order straight from the shared document on a write path. Use `OrderMirror`, and write order arrays only through it.
 - Never add a listener per block that does work for every change. Check cheaply, then do the work once per task (`oncePerTask`).

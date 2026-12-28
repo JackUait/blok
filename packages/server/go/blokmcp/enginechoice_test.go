@@ -127,10 +127,10 @@ func TestADocumentOfAReplacedEngineIsSentAgain(t *testing.T) {
 	fixture := newHeldFixture(t, twoParagraphs)
 	held := wordsDocument("kept")
 	first := readHeld(t, fixture, held, true)
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Millisecond)
-	defer cancel()
+	// Not a deadline of the context: it could end the call before it reached the engine.
+	limit := jsruntime.MinimumTimeout
 	long := `{"blocks":[` + strings.Repeat(`{"type":"paragraph","data":{"text":"words"}},`, 200_000) + `{"type":"paragraph","data":{"text":"end"}}]}`
-	if _, err := fixture.runtime.Invoke(ctx, "blocksToMarkdown", long, nil); err == nil {
+	if _, err := fixture.runtime.Invoke(t.Context(), "blocksToMarkdown", long, &limit); err == nil {
 		t.Fatal("the long call ended in time")
 	}
 	fixture.runtime.whole = nil

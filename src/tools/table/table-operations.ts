@@ -7,7 +7,7 @@ import { insertedColumnWidth } from '../../shared/table/column-widths';
 
 import type { TableCellBlocks } from './table-cell-blocks';
 import { CELL_BLOCKS_ATTR } from './table-cell-blocks';
-import { applyFluidMinWidth, equalWidths, BORDER_WIDTH, ROW_ATTR, CELL_ATTR, CELL_COL_ATTR, ownRows, rowCells, cellInRow, setIfChanged } from './table-core';
+import { applyFluidMinWidth, equalWidths, BORDER_WIDTH, ROW_ATTR, CELL_ATTR, CELL_COL_ATTR, CELL_ROW_ATTR, ownRows, rowCells, cellInRow, setIfChanged } from './table-core';
 import type { TableGrid } from './table-core';
 import type { CellContent, LegacyCellContent, TableData, TableTextSize } from './types';
 import { isCellWithBlocks } from './types';
@@ -88,8 +88,10 @@ export const applyPixelWidths = (gridEl: HTMLElement, widths: number[]): void =>
  * The row's index among `ownRows(gridEl)`, or -1 when it is not one of them.
  * Counts siblings instead of querying the grid: a query walks every cell
  * block, and a drag asks once for each cell it adds.
+ * @param stamped - the row a cell of it says it is in. When that is right, no
+ *   row is counted: an undo asks for every cell of the table
  */
-const ownRowIndex = (gridEl: HTMLElement, rowEl: HTMLElement): number => {
+const ownRowIndex = (gridEl: HTMLElement, rowEl: HTMLElement, stamped: number): number => {
   const container = rowEl.parentElement;
   const inBody = container?.tagName === 'TBODY' && container.parentElement === gridEl;
 
@@ -112,6 +114,10 @@ const ownRowIndex = (gridEl: HTMLElement, rowEl: HTMLElement): number => {
   };
   const earlierTopLevel = before(gridEl, inBody ? container : rowEl).reduce((count, el) => count + rowsIn(el), 0);
 
+  if (inBody && Number.isInteger(stamped) && container instanceof HTMLTableSectionElement && container.rows.item(stamped) === rowEl) {
+    return earlierTopLevel + stamped;
+  }
+
   return inBody ? earlierTopLevel + before(container, rowEl).filter(isRow).length : earlierTopLevel;
 };
 
@@ -126,7 +132,7 @@ export const getCellPosition = (gridEl: HTMLElement, cell: HTMLElement): { row: 
   // index equals the logical row. Columns DIVERGE: merged cells are not
   // rendered as <td>, so a physical NodeList index would be wrong in any
   // merge-touched row. Read the LOGICAL column the cell carries instead.
-  const row = ownRowIndex(gridEl, rowEl);
+  const row = ownRowIndex(gridEl, rowEl, Number(cell.getAttribute(CELL_ROW_ATTR) ?? -1));
   const colAttr = cell.getAttribute(CELL_COL_ATTR);
 
   if (row < 0 || colAttr === null) {

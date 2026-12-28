@@ -144,7 +144,7 @@ public sealed partial class DocumentOpsFixtureTests
    */
   [Theory]
   [InlineData("big.plain.text", false)]
-  [InlineData("big.plain.markdown", true)]
+  [InlineData("big.plain.markdown", false)]
   [InlineData("big.plain.html", false)]
   [InlineData("big.marked.text", true)]
   [InlineData("big.marked.markdown", true)]

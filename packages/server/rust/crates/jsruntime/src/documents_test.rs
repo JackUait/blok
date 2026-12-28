@@ -2,7 +2,7 @@ use std::future::pending;
 use std::time::Duration;
 
 use crate::Pool;
-use crate::documents::{DOCUMENTS_KNOWN, Documents, NOT_KEPT};
+use crate::documents::{DOCUMENT_KEPT, DOCUMENTS_KNOWN, Documents, NOT_KEPT};
 
 // Each engine answers with the inputs it has had.
 const REMEMBERING_SCRIPT: &str = "const had = []; globalThis.blokServerInvoke = async (operation, input) => { had.push(input); return had.join(); };";
@@ -93,17 +93,25 @@ async fn an_engine_that_lacks_a_document_is_not_its_holder() {
     assert_eq!(call("ask").await, NOT_KEPT);
 }
 
+// A call that waited with a whole document may find that an engine got it
+// meanwhile. The engine is asked for it by name: a copy more is work for nothing.
 #[tokio::test]
-async fn a_document_is_brought_to_an_engine_without_it() {
-    let pool = pool(2);
-    let first = pool.take(&["d"]).await;
-    let slot = first.slot;
-    pool.give_back(first);
-    let second = pool.take(Documents::brought(&["d"])).await;
-    assert_ne!(second.slot, slot);
-    pool.give_back(second);
-    // Every engine has it: one dropped it, and the call still runs.
-    pool.take(Documents::brought(&["d"])).await;
+async fn a_document_is_not_brought_when_a_free_engine_has_it() {
+    let pool = Pool::from_source(KEEPING_SCRIPT, 2, Duration::from_secs(60), 0).unwrap();
+    let bring = async || {
+        let brought = Documents::brought(&["d"]);
+        pool.invoke_until(pending(), brought, "keep", "d", None, None, None)
+            .await
+            .unwrap()
+            .unwrap()
+    };
+    assert_eq!(bring().await, "kept");
+    assert_eq!(bring().await, DOCUMENT_KEPT);
+    // The engine is busy: the other one gets a copy.
+    let holder = pool.take(&["d"]).await;
+    assert_eq!(bring().await, "kept");
+    pool.give_back(holder);
+    assert_eq!(pool.free_engines().await, 2);
 }
 
 // Asking an engine for a document it lacks is no work. If it counted as the one

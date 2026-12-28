@@ -10,6 +10,10 @@ pub(crate) const DOCUMENTS_KNOWN: usize = 256;
 /// (src/view/server-runtime.ts).
 pub(crate) const NOT_KEPT: &str = r#"{"documentNotKept":true}"#;
 
+/// Answers a call that brings a document to a pool where a free engine has it
+/// by now: the caller asks for it by name.
+pub const DOCUMENT_KEPT: &str = r#"{"documentKept":true}"#;
+
 /// The kept documents a call works from, and the one it leaves.
 #[derive(Clone, Copy, Debug)]
 pub struct Documents<'a> {
@@ -19,7 +23,8 @@ pub struct Documents<'a> {
 
 impl<'a> Documents<'a> {
     /// The call carries the first of them whole. It runs on an engine without
-    /// that one, or the next call would lack it again.
+    /// that one, or the next call would lack it again. The answer is
+    /// [`DOCUMENT_KEPT`] when a free engine has it.
     pub fn brought(names: &'a [&'a str]) -> Self {
         Documents {
             names,
@@ -116,16 +121,26 @@ impl Idle {
         if let Some(at) = self.workers.iter().position(|worker| worker.slot == slot) {
             self.workers[..=at].rotate_right(1);
         }
-        let mut free = false;
         for name in documents.names {
             if let Some(holders) = self.holders.get_mut(*name) {
                 holders.retain(|holder| *holder != slot);
-                free |= holders
-                    .iter()
-                    .any(|slot| self.workers.iter().any(|worker| worker.slot == *slot));
             }
         }
-        free
+        self.free_holder(documents.names)
+    }
+
+    /// Whether a free engine holds one of the documents.
+    fn free_holder(&self, documents: &[&str]) -> bool {
+        documents
+            .iter()
+            .filter_map(|name| self.holders.get(*name))
+            .flatten()
+            .any(|slot| self.workers.iter().any(|worker| worker.slot == *slot))
+    }
+
+    /// Whether the call brings a document that a free engine has.
+    pub(crate) fn has_brought(&self, Documents { names, brought }: Documents<'_>) -> bool {
+        brought && self.free_holder(&names[..names.len().min(1)])
     }
 
     /// Drops the documents of a slot whose engine is thrown away.

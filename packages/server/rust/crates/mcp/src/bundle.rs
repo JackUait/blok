@@ -46,6 +46,9 @@ pub struct Bundle {
     /// Tests only: a whole document takes this long to write out.
     #[cfg(test)]
     pub(crate) slow_whole: std::sync::Mutex<Option<std::time::Duration>>,
+    /// Tests only: whole documents that no engine read, since one had them.
+    #[cfg(test)]
+    pub(crate) kept_answers: std::sync::atomic::AtomicUsize,
     /// Tests only: calls that sent what changed since a kept document.
     #[cfg(test)]
     pub(crate) change_calls: std::sync::atomic::AtomicUsize,
@@ -149,6 +152,8 @@ impl Bundle {
             held_calls: std::sync::Mutex::default(),
             #[cfg(test)]
             slow_whole: std::sync::Mutex::default(),
+            #[cfg(test)]
+            kept_answers: std::sync::atomic::AtomicUsize::new(0),
             #[cfg(test)]
             change_calls: std::sync::atomic::AtomicUsize::new(0),
             #[cfg(test)]
@@ -255,6 +260,11 @@ impl Bundle {
                 Some(true),
             )
             .await?;
+        #[cfg(test)]
+        if matches!(&answer, Ok(text) if text == blok_jsruntime::DOCUMENT_KEPT) {
+            self.kept_answers
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
         Some(answer.map_err(|e| BundleError(format!("{op}: {e}"))))
     }
 

@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use tokio::sync::{mpsc, oneshot};
 
-use crate::documents::{Documents, Idle, NOT_KEPT};
+use crate::documents::{DOCUMENT_KEPT, Documents, Idle, NOT_KEPT};
 use crate::engine::{Engine, Limits};
 use crate::runtime::{BUNDLE, Error, Stop};
 use crate::worker::{self, Worker};
@@ -468,7 +468,10 @@ impl Pool {
             let worker = tokio::select! {
                 biased;
                 () = &mut gone => return None,
-                worker = self.take(documents) => worker,
+                worker = self.take_unless_kept(documents) => worker,
+            };
+            let Some(worker) = worker else {
+                return Some(Ok(DOCUMENT_KEPT.to_owned()));
             };
             let slot = worker.slot;
             let answer = self.run_on(worker, op, input, limits).await;
@@ -509,15 +512,24 @@ impl Pool {
         Ok((timeout, budget, charging_held.unwrap_or(self.held)))
     }
 
+    #[cfg(test)]
     pub(crate) async fn take<'a>(&self, documents: impl Into<Documents<'a>>) -> Worker {
+        self.take_unless_kept(documents.into()).await.unwrap()
+    }
+
+    /// None when the call brings a document that a free engine has.
+    async fn take_unless_kept(&self, documents: Documents<'_>) -> Option<Worker> {
         let mut free = self.free.lock().await;
         free.recv()
             .await
             .expect("jsruntime: the pool holds its own sender");
-        self.shared
-            .idle()
-            .take(documents.into())
-            .expect("jsruntime: each token has an engine")
+        let mut idle = self.shared.idle();
+        if idle.has_brought(documents) {
+            let _ = self.shared.free.send(());
+            return None;
+        }
+        let worker = idle.take(documents);
+        Some(worker.expect("jsruntime: each token has an engine"))
     }
 
     async fn run_on(

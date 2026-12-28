@@ -82,6 +82,10 @@ const OTHER: &str = "\"other\"";
 /// (src/view/server-runtime.ts).
 const NOT_KEPT: &str = "documentNotKept";
 
+/// The pool's answer when a free engine has the brought document by now
+/// (`blok_jsruntime::DOCUMENT_KEPT`).
+const KEPT: &str = "documentKept";
+
 impl HeldDocument {
     pub(crate) fn new(document: &str, history: &str) -> HeldDocument {
         HeldDocument::with_key(
@@ -278,28 +282,40 @@ impl HeldDocument {
             .flatten()
             .filter(|name| !name.is_empty())
             .collect();
-        if let Some((_, change)) = &from {
-            let named = format!("{{\"documentKey\":\"{key}\",{change}{rest}");
-            let answer = bundle.call_raw_on(documents.as_slice(), op, &named).await?;
-            if !answer.has(NOT_KEPT) {
+        let mut change = from.as_ref().map(|(_, change)| change.as_str());
+        let mut whole = None;
+        loop {
+            if let Some(change) = change {
+                let named = format!("{{\"documentKey\":\"{key}\",{change}{rest}");
+                let answer = bundle.call_raw_on(documents.as_slice(), op, &named).await?;
+                if !answer.has(NOT_KEPT) {
+                    self.was_sent();
+                    return Ok(answer);
+                }
+            }
+            let whole = whole.get_or_insert_with(|| self.whole_input(rest));
+            let answer = bundle
+                .call_raw_on(Documents::brought(&documents), op, whole)
+                .await?;
+            if !answer.has(KEPT) {
                 self.was_sent();
                 return Ok(answer);
             }
+            // Another call brought it while this one waited.
+            change = Some("");
         }
+    }
+
+    fn whole_input(&self, rest: &str) -> String {
         let history = self
             .history
             .as_ref()
             .map(|history| format!("\"history\":{},", history.text()))
             .unwrap_or_default();
-        let whole = format!(
-            "{{\"documentKey\":\"{key}\",\"document\":{},{history}{rest}",
-            self.document
-        );
-        let answer = bundle
-            .call_raw_on(Documents::brought(&documents), op, &whole)
-            .await?;
-        self.was_sent();
-        Ok(answer)
+        format!(
+            "{{\"documentKey\":\"{}\",\"document\":{},{history}{rest}",
+            self.key, self.document
+        )
     }
 
     /// The state a batch left, under the key the call gave for it. None when

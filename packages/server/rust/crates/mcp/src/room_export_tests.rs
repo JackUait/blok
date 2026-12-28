@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::time::{Duration, UNIX_EPOCH};
 
 use blok_collab_convert::{DocConverter, Error, HtmlReader, RichTextHtml};
@@ -442,7 +443,35 @@ async fn calls_at_once_do_not_send_a_document_again_and_again() {
     for _ in 0..40 {
         tokio::join!(read(&bundle, &held), read(&bundle, &held));
     }
+    let copies = copies_read(&bundle);
+    assert!(copies <= 1, "read {copies} times by the second engine");
+}
+
+/// The whole documents that engines read.
+fn copies_read(bundle: &Bundle) -> usize {
     let calls = bundle.held_calls.lock().unwrap();
-    let sent = calls.iter().filter(|call| call.1).count();
-    assert!(sent <= 2, "sent {sent} times to two engines");
+    let kept = bundle.kept_answers.load(Ordering::Relaxed);
+    calls.iter().filter(|call| call.1).count() - kept
+}
+
+/// Eight calls at once on a document no engine has: those that waited for an
+/// engine find it there, and each engine reads it once at most.
+#[tokio::test]
+async fn calls_that_waited_do_not_bring_the_document_again() {
+    let bundle = Arc::new(Bundle::new(2).unwrap());
+    let doc = room(3);
+    let held = RoomExport::default()
+        .export(&converter(), &doc)
+        .await
+        .unwrap();
+    let held = Arc::new(held);
+    let mut calls = tokio::task::JoinSet::new();
+    for _ in 0..8 {
+        let (bundle, held) = (bundle.clone(), held.clone());
+        calls.spawn(async move { read(&bundle, &held).await });
+    }
+    let answers = calls.join_all().await;
+    assert!(answers.iter().all(|answer| *answer == answers[0]));
+    let copies = copies_read(&bundle);
+    assert!(copies <= 2, "read {copies} times by two engines");
 }

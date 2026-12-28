@@ -24,7 +24,7 @@ export interface DatabaseConfirmOptions {
   container?: HTMLElement;
   /** With `container`: still paint in the top layer, above the container's own top-layer children. */
   topLayer?: boolean;
-  /** Aborting closes the dialog as a dismiss: the modal it sits in is going away. */
+  /** Aborting closes the dialog as a dismiss: what asked is going away. */
   signal?: AbortSignal;
   /** A blue confirm and a borderless cancel, as Notion's form auto-create prompt (research/19 §3a). */
   primary?: boolean;
@@ -104,6 +104,11 @@ export const openDatabaseChoice = async (options: DatabaseConfirmOptions & { cho
 };
 
 const buildConfirm = (options: DatabaseConfirmOptions & { choicesLabel?: string }, choices: DatabaseChoice[], onPick?: (index: number) => void): Promise<boolean> => new Promise((resolve) => {
+  if (options.signal?.aborted === true) {
+    resolve(options.dismissAs ?? false);
+
+    return;
+  }
   const backdrop = document.createElement('div');
   const panel = document.createElement('div');
   const title = document.createElement('div');

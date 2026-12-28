@@ -1535,11 +1535,6 @@
 [data-blok-table-root] {
   --_blok-table-reads-reach: 1;
 }
-@property --emoji-stage-wash {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: transparent;
-}
 @property --blok-image-mend-angle {
   syntax: '<angle>';
   inherits: false;
@@ -1824,22 +1819,6 @@
 [data-blok-find-roll='down'] {
   --blok-find-roll-shift: -1;
 }
-@property --_blok-link-fade-top {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0;
-}
-@property --_blok-link-fade-bottom {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0;
-}
-[data-link-options][data-link-more-up] {
-  --_blok-link-fade-top: 20px;
-}
-[data-link-options][data-link-more-down] {
-  --_blok-link-fade-bottom: 28px;
-}
 @property --_blok-spotlight-tint {
   syntax: '<color>';
   inherits: false;
@@ -1929,7 +1908,6 @@
 @layer properties {
   @supports ((-webkit-hyphens: none) and (not (margin-trim: block))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))) {
     :root, :host {
-      --emoji-stage-wash: transparent;
       --_blok-embed-window-tone: transparent;
     }
     *, ::before, ::after, ::backdrop {
@@ -1944,8 +1922,6 @@
       --blok-image-mend-angle: 0deg;
       --_blok-image-mend-surface: transparent;
       --_blok-image-slot: 0px;
-      --_blok-link-fade-top: 0;
-      --_blok-link-fade-bottom: 0;
       --_blok-spotlight-tint: transparent;
       --blok-preview-video-second: 0;
     }

@@ -1,5 +1,6 @@
 import { DATA_ATTR } from '../../constants/data-attributes';
 import { Dom } from '../../dom';
+import { showWithSheets } from '../lazy-styles';
 import { SheetDrag } from '../sheet-drag';
 import { twMerge } from '../tw';
 import { visibleArea, watchVisibleArea } from '../visible-area';
@@ -47,6 +48,7 @@ export class SheetForm {
     this.overlay.addEventListener('click', options.onClose);
     popover.insertBefore(this.overlay, popover.firstChild);
     popover.setAttribute(DATA_ATTR.popoverSheet, '');
+    showWithSheets(popover, ['phone-sheet']);
 
     this.head = Dom.make('div', [], { [DATA_ATTR.popoverSheetHead]: '' });
     this.head.append(Dom.make('div', [], {

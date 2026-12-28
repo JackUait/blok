@@ -1191,12 +1191,14 @@ describe('lazy stylesheets stay out of the startup closure', () => {
     database: '[data-blok-database-wrapper]{color:',
     'block-preview': '.blok-toolbox-preview{',
     'preview-motion': '@keyframes blok-preview-text-caret{',
+    editing: '[data-emoji-picker-body]::-webkit-scrollbar{',
+    'phone-sheet': '[data-blok-popover-sheet][data-blok-popover-sheet-pulled]>[data-blok-popover-container]{',
     presence: '[data-blok-presence-caret]{',
     media: '.blok-darkroom{--blok-darkroom-stroke:',
     askai: '[data-blok-assistant],[data-blok-assistant][data-blok-top-layer][popover]{',
   }
-  // The media sheet's later parts each replace their own marker (see lazy-styles.ts).
-  const SHEET_PARTS = ['media-2', 'media-3', 'media-4', 'media-5']
+  // The later parts of the media and editing sheets each replace their own marker (see lazy-styles.ts).
+  const SHEET_PARTS = ['editing-2', 'editing-3', 'media-2', 'media-3', 'media-4', 'media-5']
 
   for (const entry of ['blok.mjs', 'full.mjs']) {
     it(`${entry} reaches no lazy sheet through static imports`, async () => {

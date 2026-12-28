@@ -99,11 +99,11 @@ test.describe('lazy stylesheets', () => {
     expect(others).toEqual([]);
     expect(tag?.id).toBe('blok-styles');
     expect(tag?.nonce).toBe('n0nce');
-    // Fonts, database and media (the page has media tools) are in, and Ask AI
-    // needs an assistant. The toolbox preview sheets have tags of their own.
+    // Fonts, database and media (the page has media tools) are in. Ask AI
+    // needs an assistant, the phone sheet a phone. The toolbox preview sheets have tags of their own.
     const pending = tag?.markers.filter((name) => !['presence', 'block-preview', 'preview-motion'].includes(name));
 
-    expect(pending).toEqual(['askai']);
+    expect(pending).toEqual(['phone-sheet', 'askai']);
     // database.css paints the wrapper in the database ink.
     await expect(page.locator('[data-blok-database-wrapper]').first()).toHaveCSS('color', 'rgb(44, 44, 43)');
   });

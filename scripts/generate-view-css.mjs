@@ -662,8 +662,8 @@ const main = async () => {
   const root = window.document.documentElement;
 
   /**
-   * `fonts.css`, `presence.css`, `block-preview.css` and `database.css` are
-   * not in main.css at all: they load lazily (src/components/utils/lazy-styles.ts),
+   * `fonts.css`, `presence.css`, `block-preview.css`, `editing.css`,
+   * `phone-sheet.css` and `database.css` are not in main.css at all: they load lazily (src/components/utils/lazy-styles.ts),
    * and main.css holds only a marker rule for each. The markers are stripped:
    * they only set a custom property, so the pruner would keep them as carriers.
    * The media and Ask AI sheets load lazily too, but a view draws media blocks,

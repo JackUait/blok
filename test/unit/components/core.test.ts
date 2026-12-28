@@ -427,12 +427,12 @@ describe('Core', () => {
       await core.start();
       mockLoadSheet.mockImplementation(() => Promise.resolve());
 
-      expect(order.slice(0, 4)).toEqual(['load fonts', 'load preview-motion', 'load database', 'i18n']);
+      expect(order.slice(0, 5)).toEqual(['load fonts', 'load editing', 'load preview-motion', 'load database', 'i18n']);
     });
 
     it.each([
-      ['with an assistant, also fetches the Ask AI sheet before any module prepares', { assistant: { model: () => undefined } }, ['load fonts', 'load askai', 'load preview-motion', 'i18n']],
-      ['without an assistant, never fetches the Ask AI sheet', undefined, ['load fonts', 'load preview-motion', 'i18n']],
+      ['with an assistant, also fetches the Ask AI sheet before any module prepares', { assistant: { model: () => undefined } }, ['load fonts', 'load askai', 'load editing', 'load preview-motion', 'i18n']],
+      ['without an assistant, never fetches the Ask AI sheet', undefined, ['load fonts', 'load editing', 'load preview-motion', 'i18n']],
     ])('%s', async (_title, agent, expected) => {
       const core = await createReadyCore({ holder: 'blok', ...(agent === undefined ? {} : { agent }) } as unknown as BlokConfig);
       const order: string[] = [];

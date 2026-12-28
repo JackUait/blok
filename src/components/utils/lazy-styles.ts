@@ -22,6 +22,8 @@ const LOADERS = {
   database: () => import('../../styles/lazy/database.css?inline'),
   'block-preview': () => import('../../styles/lazy/block-preview.css?inline'),
   'preview-motion': () => import('../../styles/lazy/preview-motion.css?inline'),
+  editing: () => import('../../styles/lazy/editing.css?inline'),
+  'phone-sheet': () => import('../../styles/lazy/phone-sheet.css?inline'),
   presence: () => import('../../styles/lazy/presence.css?inline'),
   media: () => import('../../styles/lazy/media.css?inline'),
   askai: () => import('../../styles/lazy/askai.css?inline'),
@@ -276,10 +278,10 @@ export const sheetsOfTools = (tools: unknown): LazySheet[] => {
 };
 
 /**
- * What a page loads before it can be edited: every tool's sheets, and the animations of
- * the toolbox preview card. WebKit restyles every block when those come in later.
+ * What a page loads before it can be edited: every tool's sheets, the pickers and grips only editing
+ * shows, and the animations of the toolbox preview card. WebKit restyles every block when those come in later.
  */
-export const sheetsForEditing = (tools: unknown): LazySheet[] => ['preview-motion', ...sheetsOfTools(tools)];
+export const sheetsForEditing = (tools: unknown): LazySheet[] => ['editing', 'preview-motion', ...sheetsOfTools(tools)];
 
 /** Above this, looking for the tools a document uses would slow its first screen. */
 const MAX_BLOCKS_READ = 10_000;
@@ -290,7 +292,7 @@ const MAX_BLOCKS_READ = 10_000;
  * render, a type is not in the `tools` config, or a database can open rows
  * whose content is not here yet.
  */
-export const sheetsOfDocument = (
+const sheetsOfDocument = (
   config: { tools?: unknown; onBeforeRender?: unknown; migrations?: unknown },
   blocks: unknown
 ): LazySheet[] => {
@@ -306,6 +308,19 @@ export const sheetsOfDocument = (
   const named = sheetsOfTools(types.map((type) => tools.get(type)));
 
   return named.includes('database') || !types.every((type) => type === 'paragraph' || tools.has(type)) ? all : named;
+};
+
+/**
+ * What a page that is only read loads.
+ * The switch to editing writes the missing sheets in one go. When every tool's sheet is in already, the editing
+ * one would cost a restyle of the whole page there, so it comes along here.
+ * @param blocks - what the page shows; leave it out when that is not known
+ */
+export const sheetsForReading = (config: Parameters<typeof sheetsOfDocument>[0], blocks?: unknown): LazySheet[] => {
+  const names = blocks === undefined ? sheetsOfTools(config.tools) : sheetsOfDocument(config, blocks);
+  const { loads } = registry();
+
+  return sheetsOfTools(config.tools).every((name) => names.includes(name) || loads.has(name)) ? [...names, 'editing'] : names;
 };
 
 /** How much longer a sheet is worth waiting for. Counted from its first request, so waits do not add up. */

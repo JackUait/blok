@@ -1480,8 +1480,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     // find, slash-search, database, main: ::highlight() rules moved to their roots, so a
     // big table does not resolve every highlight per element.
     const HIGHLIGHT_ROOT_FORM_BYTES = 1_181;
-    // tables.css: off-screen cell containers skip style and layout.
-    const TABLE_OFFSCREEN_CELLS_BYTES = 346;
+    // tables.css: a cell's containment, so a card at half a pixel is drawn where it was.
+    const TABLE_CELL_CONTAIN_BYTES = 246;
     // tables.css: the table scroller does not rubber-band, so its add bars and grips stay with it.
     const TABLE_SCROLL_NO_BOUNCE_BYTES = 196;
     // tables.css: the full-screen header and close button stay put while the sheet fades out with a shrink.
@@ -2602,7 +2602,7 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + EMBED_GENERIC_GATE_BYTES
       + EMBED_GENERIC_HOST_BYTES
       + HIGHLIGHT_ROOT_FORM_BYTES
-      + TABLE_OFFSCREEN_CELLS_BYTES
+      + TABLE_CELL_CONTAIN_BYTES
       + TABLE_SCROLL_NO_BOUNCE_BYTES
       + TABLE_FULLSCREEN_LEAVE_BYTES
       + DATABASE_CARD_MOTION_BYTES

@@ -1,3 +1,4 @@
+import { nanoid } from 'nanoid';
 import type { Root, Nodes, List, ListItem, PhrasingContent, Table, Blockquote, RootContent, Definition } from '../../types/data-formats/markdown-tree';
 import type { OutputBlockData } from '../../types/data-formats/output-data';
 import type { InternalMarkdownImportConfig } from './types';
@@ -86,9 +87,10 @@ function trim(value: Rich): Rich {
 
 /**
  * Creates a scoped ID generator. Each call to mdastToBlocks gets a fresh generator.
+ * The random part keeps two conversions of the same millisecond apart.
  */
 function createIdGenerator(): () => string {
-  const prefix = `md-${Date.now().toString(36)}`;
+  const prefix = `md-${Date.now().toString(36)}${nanoid(6)}`;
   const state = { counter: 0 };
 
   return () => `${prefix}-${(state.counter++).toString(36)}`;

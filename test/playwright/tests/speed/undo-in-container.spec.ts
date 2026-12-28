@@ -78,7 +78,7 @@ const open = async (page: Page, blocks: OutputBlockData[]): Promise<void> => {
       }
 
       return found;
-    } as typeof find;
+    };
   }, [line('first'), ...blocks]);
 };
 

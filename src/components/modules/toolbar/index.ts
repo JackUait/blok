@@ -625,10 +625,10 @@ export class Toolbar extends Module<ToolbarNodes> {
     }
   }
 
-  /** Opens the list of blocks for a new block under the one with the caret. */
-  public insertBelowCurrent(): void {
+  /** Opens the list of blocks for a new block under the one with the caret, or over it. */
+  public insertBesideCurrent(above = false): void {
     this.moveAndOpen();
-    this.plusButtonHandler.handleClick();
+    this.plusButtonHandler.handleClick(above);
   }
 
   /**

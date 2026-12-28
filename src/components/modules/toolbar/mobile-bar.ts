@@ -105,7 +105,7 @@ export class MobileBar extends Module {
 
     this.clearRow(row);
     row.append(
-      this.tool('a11y.insertBlock', IconPlus20, () => this.Blok.Toolbar.insertBelowCurrent()),
+      this.tool('a11y.insertBlock', IconPlus20, () => this.Blok.Toolbar.insertBesideCurrent()),
       this.tool('tools.image.markupTextStyles', IconLetterCase20, () => this.showStyles(row), () => {
         const { currentBlock } = BlockManager;
 

@@ -21,6 +21,7 @@ import { adjustCaretOffset, captureCaretAcrossRewrite } from '../blockManager/re
 import { readCaretPosition, resolveCaretRange } from '../collaboration/caret-position';
 import type { CaretHistoryEntry } from '../yjs/types';
 import { createRevisionCounter, editorSnapshot } from './editor-snapshot';
+import { withoutRepeatedWrites } from './repeated-writes';
 import { isBlockReadOnly, carriesReadOnly } from '../../utils/read-only-blocks';
 import { unconvertibleTools } from '../../utils/tools';
 import { dfsOrder } from '../../utils/tree-order';
@@ -561,7 +562,9 @@ export class EditorApplier implements AgentApplier {
       const filled = new Set(plan.edits.flatMap(edit =>
         (edit.op === 'insert' || edit.op === 'move') && edit.parentId !== null ? [edit.parentId] : []));
 
-      await asChangeBatch(this.Blok.API.methods.events, () => this.applyEdits(plan.edits, filled));
+      const edits = withoutRepeatedWrites(plan.edits, id => this.Blok.BlockManager.getBlockById(id)?.parentId);
+
+      await asChangeBatch(this.Blok.API.methods.events, () => this.applyEdits(edits, filled));
 
       this.Blok.YjsManager.transact(() => {
         const at = Date.now();

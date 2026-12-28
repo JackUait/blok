@@ -8,7 +8,7 @@ import { Paragraph } from '../../../../../src/tools/paragraph';
 import { Table } from '../../../../../src/tools/table';
 
 import type { BlokModules } from '../../../../../src/types-internal/blok-modules';
-import type { AgentSession } from '../../../../../types/agent';
+import type { AgentCommand, AgentSession } from '../../../../../types/agent';
 
 let holder: HTMLDivElement | undefined;
 let core: Core | undefined;
@@ -103,19 +103,23 @@ describe('an agent action on many cells of a table', () => {
     vi.restoreAllMocks();
   });
 
+  const cells = (rows: number): string[] => Array.from({ length: rows }, (_, row) => [`r${row}c0`, `r${row}c1`]).flat();
+  const onRange = (name: string, args: Record<string, unknown> = {}) => (rows: number): AgentCommand[] =>
+    [{ name, args: { id: 'tbl', range: { fromRow: 0, fromCol: 0, toRow: rows - 1, toCol: 1 }, ...args } }];
+
   it.each([
-    ['table.clearCells', {}],
-    ['table.fillCells', { direction: 'down' }],
-    ['table.mergeCells', {}],
-  ] as const)('%s saves the table as often for many cells as for few', async (name, args) => {
+    ['table.clearCells', onRange('table.clearCells')],
+    ['table.fillCells', onRange('table.fillCells', { direction: 'down' })],
+    ['table.mergeCells', onRange('table.mergeCells')],
+    ['many block.delete', (rows: number): AgentCommand[] => cells(rows).map(id => ({ name: 'block.delete', args: { id } }))],
+  ] as const)('%s saves the table as often for many cells as for few', async (_name, commands) => {
     const savesOf = async (rows: number): Promise<number> => {
       const editor = await boot(rows);
       const before = stored(editor);
 
       session = createEditorAgentSession(editor, { id: 'agent-1', name: 'Agent', kind: 'agent' });
       const save = vi.spyOn(Table.prototype, 'save');
-      const range = { fromRow: 0, fromCol: 0, toRow: rows - 1, toCol: 1 };
-      const result = await session.execute({ commands: [{ name, args: { id: 'tbl', range, ...args } }] });
+      const result = await session.execute({ commands: commands(rows) });
 
       await settle(editor);
       const saves = save.mock.calls.length;

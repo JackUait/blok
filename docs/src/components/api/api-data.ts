@@ -1812,6 +1812,12 @@ editor.on('collaboration:status', ({ status, participants }) => {
 // close() is what the layer's own Close button does: typed text is kept. It
 // returns false when the layer stays, for instance to ask about changes. Close
 // the newest first: a page inside a sheet goes back to the page before it.
+//
+// While the page layout builder of a database holds unsaved changes, it cancels
+// a cancelable 'navigate' event that goes back or forward within the document,
+// and asks. That includes a history.go() of the app. An app that takes its own
+// step away with history.go() listens to 'navigate' on window.navigation before
+// the editor is made and calls stopImmediatePropagation() for that step.
 const layers = [];
 
 editor.on('layer:changed', ({ id, kind, coversWindow, open, close }) => {

@@ -81,6 +81,7 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | The picture of a row or card control that only shows on hover | `pictureWhenShown`, or for the rows of a view `pictureOnFirstShow` with `watchPictures`, in `src/components/utils/picture-when-shown.ts` |
 | Measure and move things when an element changes size | `watchLayout` in `src/components/utils/layout-steps.ts` |
 | Change a long list, or find its smallest or largest number | `src/shared/large-arrays.ts` |
+| What lies under a pointer or a box: cards, rows | `itemsTouching`, `firstPast` in `src/components/utils/stacked-items.ts`; blocks: `blocksBetween` in `src/components/utils/blocks-between.ts`, which stands on the same search |
 | Scroll while the pointer is held near an edge | `AutoScroll` in `src/components/modules/drag/utils/AutoScroll.ts`; where the band starts: `visibleBand` |
 | Find an equal value among many | `equalityKey` in `src/components/utils/object.ts` |
 | Reduced motion | `src/components/utils/reduced-motion.ts` |

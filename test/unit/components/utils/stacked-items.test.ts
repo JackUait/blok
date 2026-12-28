@@ -64,6 +64,49 @@ describe('stacked items', () => {
     });
   });
 
+  const place = (rects: Array<DOMRect | null>): Element[] => rects.map((rect) => {
+    const item = document.createElement('div');
+
+    vi.spyOn(item, 'getBoundingClientRect').mockReturnValue(rect ?? new DOMRect());
+
+    return item;
+  });
+  const boxes = Array.from({ length: 90 }, (_, at) => at * 23 - 40).flatMap((top) =>
+    [[0, 0], [30, 60], [90, 900], [400, 30]].map(([left, size]) => ({ left, right: left + 1 + size, top, bottom: top + size })));
+
+  it('finds the same cards in a gallery with several per row, of different heights, some hidden', () => {
+    const next = { top: 0 };
+    const items = place(Array.from({ length: 12 }, (_, row) => {
+      const heights = [0, 1, 2, 3].map((column) => 40 + ((row * 31 + column * 53) % 120));
+      const top = next.top;
+
+      next.top += Math.max(...heights) + 12;
+
+      return heights.map((height, column) => ((row * 4 + column) % 9 === 5 ? null : new DOMRect(column * 110, top, 100, height)));
+    }).flat());
+
+    boxes.forEach((band) => {
+      expect(itemsTouching(items, band)).toEqual(touchingEach(items, band));
+    });
+  });
+
+  it('finds the same cards in columns of different heights, one list each', () => {
+    const columns = [3, 40, 0, 17].map((count, column) => stack(Array.from({ length: count }, (_, at) => (at % 5 === 2 ? null : 30 + ((at * 13) % 50))), column * 220).items);
+
+    boxes.forEach((band) => {
+      expect(columns.flatMap((items) => itemsTouching(items, band))).toEqual(touchingEach(columns.flat(), band));
+    });
+  });
+
+  it('finds the same events in the weeks of a calendar, one list per day', () => {
+    const days = Array.from({ length: 35 }, (_, day) => place(Array.from({ length: (day * 7) % 5 }, (_event, at) =>
+      new DOMRect((day % 7) * 100, Math.floor(day / 7) * 150 + 24 + at * 26, 90, 22))));
+
+    boxes.forEach((band) => {
+      expect(days.flatMap((items) => itemsTouching(items, band))).toEqual(touchingEach(days.flat(), band));
+    });
+  });
+
   it('finds the first item past a place, over hidden ones', () => {
     const { items } = stack([null, 40, null, 60, null]);
     const below = (y: number): number => firstPast(items, (rect) => rect.top > y);

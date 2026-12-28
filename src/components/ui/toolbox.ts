@@ -561,6 +561,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     this.flushFilterReset();
     // Before anything below touches the menu's rows.
     this.syncPhoneForm(withSlash);
+    this.preview?.warm(this.previewConfigs.values());
 
     const currentBlock = this.api.blocks.getBlockByIndex(this.api.blocks.getCurrentBlockIndex());
 

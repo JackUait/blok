@@ -124,7 +124,8 @@ describe('the image editor', () => {
     const { ImageTool: Tool } = await import('../../../../src/tools/image');
     const { editingPartsOf } = await import('../../../../src/components/utils/editing-parts');
     const { imageEditor } = await import('../../../../src/tools/image/editor-loader');
+    const { imageScene } = await import('../../../../src/tools/image/preview');
 
-    expect(editingPartsOf({ image: { class: Tool }, other: class {} })).toEqual([imageEditor]);
+    expect(editingPartsOf({ image: { class: Tool }, other: class {} })).toEqual([imageEditor, imageScene]);
   });
 });

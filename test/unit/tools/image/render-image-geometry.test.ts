@@ -30,11 +30,11 @@ afterEach(() => {
 describe('renderImage geometry', () => {
   it('keeps the identity geometry unchanged, cropped or not', () => {
     expect(renderImage({ url: 'x.png', alt: 'a' }).outerHTML).toBe(
-      '<figure class="blok-image-inner" data-role="image-figure" style="margin: 0px; text-align: center; position: relative;">'
+      '<figure class="blok-image-inner" data-role="image-figure" style="margin: 0px; position: relative;">'
       + '<img data-blok-block-context-menu="" loading="lazy" src="x.png" alt="a" draggable="false"></figure>'
     );
     expect(renderImage({ url: 'x.png', crop: { x: 10, y: 20, w: 50, h: 40 } }).outerHTML).toBe(
-      '<figure class="blok-image-inner" data-role="image-figure" style="margin: 0px; text-align: center; position: relative;">'
+      '<figure class="blok-image-inner" data-role="image-figure" style="margin: 0px; position: relative;">'
       + '<div class="blok-image-crop" data-role="image-crop" style="overflow: hidden; position: relative; aspect-ratio: 50 / 40; width: 100%;">'
       + '<img data-blok-block-context-menu="" loading="lazy" src="x.png" alt="" draggable="false" style="display: block; max-width: none; width: 200%; transform: translate(-10%, -20%);"></div></figure>'
     );
@@ -194,7 +194,7 @@ describe('openLightbox geometry parity', () => {
     const { frame } = parts(dialog());
 
     // Crop px width in O is 300.
-    expect(frame?.style.width).toBe(cssValue('width', 'min(95vw, 95vh * var(--blok-image-frame-ratio), var(--blok-image-frame-width))'));
+    expect(frame?.style.width).toBe(cssValue('width', 'min(100vw - var(--_blok-lightbox-sides), (100vh - 64px) * var(--blok-image-frame-ratio), var(--blok-image-frame-width))'));
     expect(frame?.style.getPropertyValue('--blok-image-frame-width')).toBe('300px');
     expect(frame?.style.getPropertyValue('--blok-image-frame-ratio')).toBe('0.75');
     close();

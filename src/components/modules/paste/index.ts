@@ -10,6 +10,7 @@ import { log } from '../../utils/logger';
 import { inOneUndoStep } from '../../utils/one-undo-step';
 import { waitAtMost } from '../../utils/lazy-styles';
 import { DropParentTint, nestedToggleHalo } from '../drag/utils/DropParentTint';
+import { getListItemDepth } from '../drag/utils/depthUtils';
 import { ancestorLevel } from '../drag/utils/nestLevel';
 
 import { BLOK_MIME_TYPE, NEXT_SPACE_MIMES, NOTION_BLOCKS_V3_MIME } from './constants';
@@ -627,6 +628,8 @@ export class Paste extends Module {
   private dropIndicatorHolder: HTMLElement | null = null;
   private dropPlate: HTMLElement | null = null;
   private readonly parentTint = new DropParentTint();
+  /** Where a drop lands while the shown line is a list row's (DragController.outsideDropSlot). */
+  private rowPlacement: TreePlacement | null = null;
 
   private handleDragOverEvent = (event: DragEvent): void => {
     const { dataTransfer } = event;
@@ -683,6 +686,16 @@ export class Paste extends Module {
       return;
     }
 
+    if (target !== null) {
+      const tool = this.draggedFileTool(event, '') ?? this.Blok.Tools.defaultTool.name;
+
+      this.rowPlacement = this.Blok.DragManager?.outsideDropSlot(target, event.clientX, event.clientY, tool, this.clearOwnMarks) ?? null;
+    }
+
+    if (this.rowPlacement !== null) {
+      return;
+    }
+
     const rect = blockHolder.getBoundingClientRect();
     // Notion's file-drop split: 26px down a 40px line, and below at 75% of its
     // 65px audio card. Not the block drag's 25px edge band.
@@ -693,19 +706,11 @@ export class Paste extends Module {
       this.clearDropIndicator();
     }
 
-    // The shared drop-line CSS spans the block box from these content-box
-    // offsets, as DragController sets them for a block drag.
-    const content = findOwn(blockHolder, '[data-blok-element-content]');
-
-    if (content instanceof HTMLElement) {
-      const contentRect = content.getBoundingClientRect();
-
-      blockHolder.style.setProperty('--drop-indicator-side-left', `${contentRect.left - rect.left}px`);
-      blockHolder.style.setProperty('--drop-indicator-side-right', `${rect.right - contentRect.right}px`);
+    if (this.dropIndicatorHolder !== blockHolder) {
+      this.fitLineToBlock(blockHolder, rect);
     }
 
     blockHolder.setAttribute('data-drop-indicator', edge);
-    blockHolder.style.setProperty('--drop-indicator-depth', String(this.computeDropDepth(blockHolder)));
     this.applySeamShift(blockHolder, edge);
     this.dropIndicatorHolder = blockHolder;
     this.tintLandingParent(blockHolder);
@@ -749,16 +754,20 @@ export class Paste extends Module {
    */
   private replacePlate(event: DragEvent, blockHolder: HTMLElement): HTMLElement | null {
     const picture = findOwn(blockHolder, '[data-blok-plate-hug]');
-    const item = Array.from(event.dataTransfer?.items ?? []).find(candidate => candidate.kind === 'file');
     const block = this.Blok.BlockManager.blocks.find(candidate => candidate.holder === blockHolder);
 
-    if (!(picture instanceof HTMLElement) || item === undefined || block === undefined) {
+    if (!(picture instanceof HTMLElement) || block === undefined) {
       return null;
     }
 
-    const tool = this.toolRegistry.findToolForFile(new File([], '', { type: item.type }), block.name);
+    return this.draggedFileTool(event, block.name) === block.name ? picture : null;
+  }
 
-    return tool === block.name ? picture : null;
+  /** The tool the first dragged file goes to, or undefined for no file. Only its MIME type is readable. */
+  private draggedFileTool(event: DragEvent, over: string): string | undefined {
+    const item = Array.from(event.dataTransfer?.items ?? []).find(candidate => candidate.kind === 'file');
+
+    return item === undefined ? undefined : this.toolRegistry.findToolForFile(new File([], '', { type: item.type }), over);
   }
 
   /**
@@ -812,30 +821,41 @@ export class Paste extends Module {
     return { parentId: block.parentId, afterId: followsSibling(blocks, block) && sibling !== undefined ? sibling.id : null };
   }
 
-  private computeDropDepth(blockHolder: HTMLElement): number {
-    const ancestorBlocks = blockHolder.parentElement?.closest('[data-blok-element]')
-      ? this.countAncestorBlocks(blockHolder)
-      : 0;
+  /**
+   * Spans the shared drop-line CSS over the block's own box, as DragController
+   * does for a block drag. A holder in a container already sits at its place
+   * there, so only a list row's own depth indents the line.
+   */
+  private fitLineToBlock(blockHolder: HTMLElement, rect: DOMRect): void {
+    const content = findOwn(blockHolder, '[data-blok-element-content]');
+    const block = this.Blok.BlockManager.blocks.find(candidate => candidate.holder === blockHolder);
 
-    const listWrapper = findOwn(blockHolder, '[data-list-depth]');
-    const listDepthRaw = listWrapper?.getAttribute('data-list-depth') ?? '0';
-    const listDepth = Number.parseInt(listDepthRaw, 10);
-    const listContribution = Number.isNaN(listDepth) ? 0 : listDepth;
+    if (content instanceof HTMLElement) {
+      const contentRect = content.getBoundingClientRect();
 
-    return ancestorBlocks + listContribution;
-  }
-
-  private countAncestorBlocks(blockHolder: HTMLElement): number {
-    const parent = blockHolder.parentElement?.closest('[data-blok-element]') as HTMLElement | null;
-
-    if (!parent) {
-      return 0;
+      blockHolder.style.setProperty('--drop-indicator-side-left', `${contentRect.left - rect.left}px`);
+      blockHolder.style.setProperty('--drop-indicator-side-right', `${rect.right - contentRect.right}px`);
     }
 
-    return 1 + this.countAncestorBlocks(parent);
+    blockHolder.style.setProperty('--drop-indicator-depth', String(getListItemDepth({ holder: blockHolder }) ?? 0));
+
+    if (content instanceof HTMLElement && block !== undefined) {
+      this.Blok.DragManager?.fitOutsideLineEnds(block);
+    }
   }
 
+  private readonly clearOwnMarks = (): void => {
+    this.clearOwnLine();
+    this.parentTint.show(null);
+  };
+
   private clearDropIndicator(): void {
+    this.rowPlacement = null;
+    this.Blok.DragManager?.clearOutsideDrop();
+    this.clearOwnLine();
+  }
+
+  private clearOwnLine(): void {
     this.dropPlate?.removeAttribute('data-blok-drop-plate');
     this.dropPlate = null;
 
@@ -862,7 +882,7 @@ export class Paste extends Module {
   };
 
   private handleDropEvent = async (event: DragEvent): Promise<void> => {
-    const placement = this.linePlacement();
+    const placement = this.rowPlacement ?? this.linePlacement();
 
     this.clearDropIndicator();
     this.parentTint.clear();

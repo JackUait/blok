@@ -4022,7 +4022,7 @@ export class DatabaseTool implements BlockTool {
    * Round 65 §2, a List or Gallery; a Board card comes back unpicked, and the
    * other views are unmeasured. An undone delete only adds its rows.
    * Round 66 §3: a Calendar edit's pick too; its undone delete is unmeasured.
-   * Round 92 §1: a Board card's reorder picks it too.
+   * Round 92 §1: a Board card's reorder picks it too, and so does a file dropped on a Board (r19).
    */
   private landPick(rowIds: string[], restoring: boolean, moved = false): void {
     if (this.view instanceof DatabaseTableView) {
@@ -9816,7 +9816,7 @@ export class DatabaseTool implements BlockTool {
     if (ownOrder !== undefined) void this.sync.syncUpdateView({ viewId: view.id, changes: { rowOrder: structuredClone(rowOrder) } });
     made.forEach(({ rowData, position }) => void this.sync.syncCreateRow({ id: rowData.id, properties: rowData.properties, position }));
     this.rerenderView({ keepDrawer: true });
-    this.landPick(made.map(({ rowData }) => rowData.id), false);
+    this.landPick(made.map(({ rowData }) => rowData.id), false, true);
   }
 
   /** r6-notion-b item 21: dropped files join the cell's files, and its file popover opens. */

@@ -450,7 +450,14 @@ export class Table implements BlockTool {
     // Replace old tbody with new
     oldTbody.replaceWith(newTbody);
 
-    this.reorderChildrenToGrid(content);
+    // In an open sync window core saves the merge itself without an undo step, so
+    // the order gets none either: an undo would take back only the order. Once
+    // core gives that merge a step, the order must join it.
+    if (this.api.blocks.isSyncingFromYjs) {
+      this.api.blocks.transactWithoutCapture?.(() => this.reorderChildrenToGrid(content));
+    } else {
+      this.reorderChildrenToGrid(content);
+    }
 
     // Editability backstop. splitCell empties the revealed cells (blocks: []),
     // and mountBlockHoldersInNewTbody only re-mounts EXISTING holders — so a
@@ -494,7 +501,7 @@ export class Table implements BlockTool {
   private reorderChildrenToGrid(content: TableData['content']): void {
     const tableId = this.blockId;
 
-    if (tableId === undefined || this.api.blocks.isSyncingFromYjs) {
+    if (tableId === undefined) {
       return;
     }
 
@@ -1714,8 +1721,11 @@ export class Table implements BlockTool {
     }
 
     // blocks.update can reorder a cell's lines in data only. A replay mounts
-    // and re-sorts holders by flat order, so the flat order must follow.
-    this.reorderChildrenToGrid(this.model.snapshot().content);
+    // and re-sorts holders by flat order, so the flat order must follow. A
+    // replay brings its own order: moving here would write to the shared doc.
+    if (!this.api.blocks.isSyncingFromYjs) {
+      this.reorderChildrenToGrid(this.model.snapshot().content);
+    }
 
     this.subsystems.initAll(gridEl);
 

@@ -1,0 +1,248 @@
+/* ─── Popover sheet (PopoverMobile) ─────────────────────────────────────── */
+
+/* A phone shows its menus as a sheet from the bottom, from edge to edge. */
+[data-blok-popover-sheet] > [data-blok-popover-container] {
+  border-radius: var(--blok-radius-dialog) var(--blok-radius-dialog) 0 0;
+  background-color: var(--blok-fill-soft);
+  /* The finger's place, or the place it slides to. */
+  transform: var(--_blok-sheet-pull, none);
+  transition: transform var(--blok-phone-sheet-time) var(--blok-ease-popover);
+}
+
+[data-blok-popover-sheet][data-blok-popover-sheet-pulled] > [data-blok-popover-container] {
+  transition: none;
+}
+
+/* Under the window, before it comes and when it goes. */
+[data-blok-popover-sheet]:not([data-blok-popover-opened='true']) > [data-blok-popover-container] {
+  transform: translateY(100%);
+}
+
+@starting-style {
+  [data-blok-popover-sheet][data-blok-popover-opened='true'] > [data-blok-popover-container] {
+    transform: translateY(100%);
+  }
+
+  [data-blok-popover-sheet][data-blok-popover-opened='true'] > [data-blok-popover-overlay] {
+    opacity: 0;
+  }
+}
+
+/* A closing sheet slides, it does not fade. */
+[data-blok-popover-sheet][popover][data-state='closed'] > [data-blok-popover-container] {
+  opacity: 1;
+}
+
+[data-blok-popover-sheet][popover]:where(:not(:popover-open)) {
+  transition: display var(--blok-phone-sheet-time) allow-discrete, overlay var(--blok-phone-sheet-time) allow-discrete;
+}
+
+/* --_blok-sheet-space is the height a person sees, --_blok-sheet-covered what a keyboard hides (popover-mobile.ts). */
+/* A closing sheet keeps its size until it has left the window. */
+[data-blok-popover-sheet]:is([data-blok-popover-opened='true'], [popover][data-state='closed']) > [data-blok-popover-container] {
+  max-height: min(49dvh, calc(var(--_blok-sheet-space) - var(--blok-phone-sheet-top)));
+  padding: 0;
+}
+
+[data-blok-popover-sheet='full']:is([data-blok-popover-opened='true'], [popover][data-state='closed']) > [data-blok-popover-container] {
+  height: calc(var(--_blok-sheet-space) - var(--blok-phone-sheet-top) - env(safe-area-inset-top, 0px));
+  max-height: none;
+}
+
+/* hover-dir is -1 in light and 1 in dark: 20% and 50%. */
+[data-blok-popover-sheet] > [data-blok-popover-overlay] {
+  background-color: rgb(from var(--blok-popup-overlay-fill) r g b / calc(0.35 + 0.15 * var(--blok-hover-dir)));
+  transition: opacity var(--blok-phone-sheet-time) var(--blok-ease-popover);
+}
+
+[data-blok-popover-sheet][data-state='closed'] > [data-blok-popover-overlay] {
+  opacity: 0;
+}
+
+/* A finger here pulls the sheet, and nothing scrolls. */
+[data-blok-popover-sheet-head] {
+  flex: none;
+  touch-action: none;
+}
+
+[data-blok-popover-sheet-handle] {
+  flex: none;
+  width: var(--blok-phone-sheet-handle);
+  height: var(--blok-phone-sheet-handle-line);
+  margin: var(--blok-phone-sheet-handle-top) auto 0;
+  border-radius: var(--blok-radius-pill);
+  background-color: var(--blok-fill-hover-overlay);
+}
+
+[data-blok-popover-sheet] > [data-blok-popover-container] > [data-blok-popover-items] {
+  padding: var(--blok-space-1) var(--blok-phone-sheet-edge) calc(var(--blok-phone-sheet-edge) + env(safe-area-inset-bottom, 0px));
+
+  > [data-blok-popover-sheet-row] {
+    --blok-radius-inner: 0;
+    position: relative;
+    height: var(--blok-phone-sheet-row);
+    max-height: none;
+    margin: 0;
+    padding: 0 var(--blok-phone-sheet-pad);
+    /* The states of a row are see-through, so they lie over the card's fill. */
+    background-color: var(--blok-popover-fill);
+
+    &:is(:active, [data-blok-focused='true'], [data-blok-popover-item-active]) {
+      background-color: var(--blok-popover-fill);
+      background-image: linear-gradient(var(--blok-fill-row-hover-overlay), var(--blok-fill-row-hover-overlay));
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--blok-popover-fill);
+        background-image: linear-gradient(var(--blok-fill-row-hover-overlay), var(--blok-fill-row-hover-overlay));
+      }
+    }
+
+    &:is([data-blok-popover-sheet-row='first'], [data-blok-popover-sheet-row='only']) {
+      border-start-start-radius: var(--blok-radius-block);
+      border-start-end-radius: var(--blok-radius-block);
+    }
+
+    &:is([data-blok-popover-sheet-row='last'], [data-blok-popover-sheet-row='only']) {
+      border-end-start-radius: var(--blok-radius-block);
+      border-end-end-radius: var(--blok-radius-block);
+    }
+
+    /* The line over a row starts at its name. */
+    &:is([data-blok-popover-sheet-row='middle'], [data-blok-popover-sheet-row='last'])::before {
+      content: '';
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline: calc(2 * var(--blok-phone-sheet-pad) + var(--blok-menu-icon-box)) 0;
+      height: 1px;
+      background-color: var(--blok-line);
+    }
+
+    > [data-blok-popover-item-icon] {
+      width: var(--blok-menu-icon-box);
+      height: var(--blok-menu-icon-box);
+      margin: 0;
+    }
+
+    > [data-blok-popover-item-icon]:not([data-blok-popover-item-icon-chevron-right]) {
+      margin-inline-end: var(--blok-phone-sheet-pad);
+    }
+
+    > [data-blok-popover-item-title] {
+      font-size: var(--blok-phone-sheet-text);
+      font-weight: 400;
+      line-height: 1.4;
+    }
+
+    /* The keys of a keyboard that a phone does not have. */
+    > [data-blok-popover-item-secondary-title] {
+      display: none;
+    }
+
+    &[data-blok-popover-item-destructive] {
+      color: var(--blok-red-text-destructive);
+
+      > [data-blok-popover-item-destructive-part] {
+        color: inherit;
+      }
+    }
+  }
+
+  > [data-blok-popover-item-separator]:not([data-blok-hidden]) {
+    height: var(--blok-phone-sheet-edge);
+    padding: 0;
+
+    > [data-blok-popover-item-separator-line] {
+      display: none;
+    }
+  }
+}
+
+/* The colors: a card of text colors and a card of backgrounds. */
+[data-blok-popover-sheet] [data-blok-color-picker='list'] {
+  width: 100%;
+  gap: var(--blok-phone-sheet-edge);
+
+  [data-blok-color-rows] {
+    gap: 0;
+  }
+
+  [data-blok-menu-label] {
+    padding-inline: var(--blok-phone-sheet-pad);
+  }
+
+  button {
+    position: relative;
+    height: var(--blok-phone-sheet-row);
+    gap: var(--blok-phone-sheet-pad);
+    padding: 0 var(--blok-phone-sheet-pad);
+    border-radius: 0;
+    background-color: var(--blok-popover-fill);
+
+    > [data-blok-testid$='-name'] {
+      font-size: var(--blok-phone-sheet-text);
+    }
+
+    &:active {
+      background-image: linear-gradient(var(--blok-fill-row-hover-overlay), var(--blok-fill-row-hover-overlay));
+    }
+
+    &:first-child {
+      border-start-start-radius: var(--blok-radius-block);
+      border-start-end-radius: var(--blok-radius-block);
+    }
+
+    &:last-child {
+      border-end-start-radius: var(--blok-radius-block);
+      border-end-end-radius: var(--blok-radius-block);
+    }
+
+    &:not(:first-child)::before {
+      content: '';
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline: calc(2 * var(--blok-phone-sheet-pad) + var(--blok-menu-icon-box)) 0;
+      height: 1px;
+      background-color: var(--blok-line);
+    }
+  }
+}
+
+/* The insert menu: each block is a tile of its own, and all else keeps the full width. */
+[data-blok-popover-sheet][data-blok-popover-sheet-tiles] > [data-blok-popover-container] > [data-blok-popover-items] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: var(--blok-space-2) var(--blok-phone-tile-gap);
+
+  > * {
+    grid-column: 1 / -1;
+  }
+
+  /* With no height it would still take a place in the grid. */
+  > [data-blok-hidden] {
+    display: none;
+  }
+
+  > [data-blok-popover-sheet-row] {
+    grid-column: auto;
+    height: var(--blok-phone-tile);
+    border-radius: var(--blok-radius-block);
+    box-shadow: 0 0 0 1px var(--blok-line-soft-overlay);
+
+    &::before {
+      content: none;
+    }
+
+    > [data-blok-popover-item-title] {
+      font-size: var(--blok-phone-tile-text);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-blok-popover-sheet] > :is([data-blok-popover-container], [data-blok-popover-overlay]) {
+    transition: none;
+  }
+}

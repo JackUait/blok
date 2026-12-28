@@ -12146,9 +12146,11 @@ button[data-blok-database-table-group-count]:hover {
   }
 }
 
-/* Notion's » "Minimize" (notion-motion.md Round 4): only « and settings stay; the search field still shrinks away. */
-[data-blok-database-view-toolbar][data-minimized] > :not([data-blok-database-toolbar-settings], [data-blok-database-toolbar-expand], [data-blok-database-lock-badge], [data-blok-database-search-input][data-closing]) {
-  display: none;
+/* Notion's » "Minimize" (notion-motion.md Round 4): only « and settings stay; the search field still shrinks away. A phone shows every tool: it has no «. */
+@media not all and (max-width: 650px) {
+  [data-blok-database-view-toolbar][data-minimized] > :not([data-blok-database-toolbar-settings], [data-blok-database-toolbar-expand], [data-blok-database-lock-badge], [data-blok-database-search-input][data-closing]) {
+    display: none;
+  }
 }
 
 /* notion-motion.md Round 102 §1 #5: a view bar keeps « with the pointer away; a one-view title row shows it on hover. */
@@ -20331,6 +20333,79 @@ button[data-blok-database-feed-reaction]:hover,
   border-end-end-radius: 0;
 }
 
+/* The plus of New shows on a phone only. */
+[data-blok-database-new] > button:first-child > svg {
+  display: none;
+  width: 20px;
+  height: 20px;
+}
+
+/* A phone: the open view, then search, filter, settings and New in one row. Sort is in the settings. */
+@media (max-width: 650px) {
+  [data-blok-database-view-bar] [data-blok-database-tab-compact] {
+    box-sizing: border-box;
+    height: var(--blok-phone-view-button);
+    font-size: var(--blok-phone-view-text);
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  [data-blok-database-view-bar] [data-blok-database-tab-compact] > [data-blok-database-tab-name] {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  [data-blok-database-view-toolbar] > :is([data-blok-testid="database-toolbar-sort"], [data-blok-testid="database-toolbar-automations"], [data-blok-testid="database-toolbar-autofill"], [data-blok-database-toolbar-minimize], [data-blok-database-toolbar-expand], [data-blok-database-toolbar-full-page]) {
+    display: none;
+  }
+
+  [data-blok-database-view-toolbar] > [data-blok-database-toolbar-icon] {
+    width: var(--blok-phone-view-tool);
+    height: var(--blok-phone-view-tool);
+  }
+
+  [data-blok-database-view-toolbar] > :is([data-blok-database-toolbar-search], [data-blok-database-search-input], [data-blok-database-search-clear]) {
+    order: -1;
+  }
+
+  [data-blok-database-new] > button {
+    height: var(--blok-phone-view-tool);
+  }
+
+  [data-blok-database-new] > button:first-child {
+    width: var(--blok-phone-view-tool);
+    padding: 0;
+  }
+
+  [data-blok-database-new] > button:first-child > svg {
+    display: block;
+  }
+
+  [data-blok-database-new] > button:first-child > span {
+    display: none;
+  }
+
+  /* An open search takes the row. */
+  [data-blok-database-view-bar]:has(> [data-blok-database-view-toolbar][data-searching]) > [data-blok-database-tab-bar],
+  [data-blok-database-view-toolbar][data-searching] > :not([data-blok-database-toolbar-search], [data-blok-database-search-input], [data-blok-database-search-clear]) {
+    display: none;
+  }
+
+  [data-blok-database-view-bar] > [data-blok-database-view-toolbar][data-searching],
+  [data-blok-database-view-toolbar] > [data-blok-database-search-input]:not([data-closing]) {
+    flex: 1 1 auto;
+  }
+
+  [data-blok-database-view-toolbar][data-searching] > [data-blok-database-toolbar-search] {
+    background-color: transparent;
+  }
+
+  [data-blok-database-title-row] > [data-blok-database-title-more] {
+    opacity: 1;
+  }
+}
+
 /* A form view's "Share form" (research/19 §3d): Notion's blue toolbar button.
    The toolbar prefix outranks `[data-blok-database-view-toolbar] > button`, which would paint it gray.
    Round 61 §6: 6 after Preview and none after it; the shared 1px button margins are dropped. */
@@ -22654,4 +22729,236 @@ button[data-blok-database-feed-reaction]:hover,
 [data-blok-database-gallery][data-blok-database-dragging] [data-blok-database-gallery-card],
 [data-blok-database-gallery][data-blok-database-dragging] [data-blok-database-gallery-card] * {
   cursor: default;
+}
+
+/* ─── The views on a phone ───
+   Table: rows of 45. Cards: larger names and values. List: the name, its values under it. */
+@media (max-width: 650px) {
+  [data-blok-database-table-grid],
+  [data-blok-database-table-row-ghost] {
+    font-size: var(--blok-phone-table-text);
+    line-height: var(--blok-phone-table-line);
+  }
+
+  [data-blok-database-table-column-name] {
+    font-size: var(--blok-phone-view-text);
+  }
+
+  [data-blok-database-table-cell] {
+    min-height: var(--blok-phone-table-row);
+    padding-block: calc((var(--blok-phone-table-row) - var(--blok-border-width-hairline) - var(--blok-phone-table-line)) / 2);
+  }
+
+  [data-blok-database-table-cell] > [data-blok-database-cell] {
+    min-height: var(--blok-phone-table-line);
+  }
+
+  [data-blok-database-table-cell]:is([data-type="select"], [data-type="multiSelect"], [data-type="status"], [data-type="person"], [data-type="files"], [data-type="button"], [data-type="checkbox"]) {
+    padding-block: calc((var(--blok-phone-table-row) - var(--blok-border-width-hairline) - var(--blok-phone-table-chip)) / 2);
+  }
+
+  [data-blok-database-table-cell]:is([data-type="select"], [data-type="multiSelect"], [data-type="status"], [data-type="person"], [data-type="files"], [data-type="button"], [data-type="checkbox"]) > [data-blok-database-cell] {
+    min-height: var(--blok-phone-table-chip);
+  }
+
+  [data-blok-database-table-cell] [data-blok-database-option-pill] {
+    height: var(--blok-phone-table-chip);
+    font-size: inherit;
+    line-height: var(--blok-phone-table-chip);
+  }
+
+  /* The 22 box of the icon, centred on a line of 20. */
+  [data-blok-database-table-cell] > :is([data-blok-database-page-icon], [data-blok-database-page-icon-placeholder]) {
+    margin-block: calc(-1 * var(--blok-border-width-hairline));
+  }
+
+  /* Over a cell: as high as it, with the ring on its lines. */
+  [data-blok-popover-custom-class~='blok-database-table-cell-editor'] [data-blok-database-cell-input] {
+    min-height: calc(var(--blok-phone-table-row) + 1px);
+    padding-block: calc((var(--blok-phone-table-row) + var(--blok-border-width-hairline) - var(--blok-phone-table-line)) / 2);
+    font-size: max(var(--blok-phone-table-text), var(--blok-touch-text));
+    line-height: var(--blok-phone-table-line);
+  }
+
+  [data-blok-database-card-title] {
+    font-size: var(--blok-phone-card-name);
+    line-height: var(--blok-phone-card-line);
+  }
+
+  [data-blok-database-card] {
+    margin-bottom: var(--blok-space-2-5);
+  }
+
+  [data-blok-database-card-property] {
+    min-block-size: var(--blok-phone-card-value);
+    font-size: var(--blok-phone-card-text);
+    line-height: 1.5;
+  }
+
+  :is([data-blok-database-card-property], [data-blok-database-gallery-property]) [data-blok-database-option-pill] {
+    height: 1lh;
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  [data-blok-database-add-card] {
+    min-height: var(--blok-phone-card-new);
+    padding-inline: var(--blok-space-2-5);
+    font-size: var(--blok-phone-card-name);
+  }
+
+  [data-blok-database-gallery-title] {
+    font-size: var(--blok-phone-card-name);
+    line-height: var(--blok-phone-card-line);
+  }
+
+  [data-blok-database-gallery-card] > :is([data-blok-database-page-icon], [data-blok-database-page-icon-placeholder]) {
+    margin-block-end: calc(-1 * var(--blok-phone-card-line) - var(--blok-space-2));
+  }
+
+  [data-blok-database-gallery-properties] {
+    font-size: var(--blok-phone-card-text);
+    line-height: 1.5;
+  }
+
+  [data-blok-database-gallery-property] {
+    min-block-size: var(--blok-phone-card-value);
+  }
+
+  [data-blok-database-list-row] {
+    flex-wrap: wrap;
+    row-gap: var(--blok-space-1);
+    height: auto;
+    padding-block: var(--blok-space-2);
+  }
+
+  [data-blok-database-list-row]:has(> [data-blok-database-list-row-properties]:empty) {
+    padding-block: var(--blok-space-1-5);
+  }
+
+  [data-blok-database-list-row-properties]:empty,
+  [data-blok-database-list-row-gutter] {
+    display: none;
+  }
+
+  /* The name keeps its line: the icon box and its gaps are 32 with the start padding. */
+  [data-blok-database-list-row-main] {
+    flex-basis: calc(100% - 2 * var(--blok-space-4));
+  }
+
+  [data-blok-database-list-row-title] {
+    font-size: var(--blok-phone-list-name);
+    line-height: 1.5;
+  }
+
+  /* 8 less than the name's start: a value pads itself by 8. */
+  [data-blok-database-list-row-properties] {
+    flex: 0 0 100%;
+    padding-inline-start: calc(var(--blok-space-5) - var(--blok-space-0-25));
+  }
+
+  [data-blok-database-calendar-title] {
+    font-size: var(--blok-phone-calendar-title);
+  }
+
+  [data-blok-database-calendar-nav] button,
+  [data-blok-database-calendar-day-head] button {
+    min-inline-size: var(--blok-phone-view-tool);
+    block-size: var(--blok-phone-view-tool);
+  }
+
+  [data-blok-database-calendar-week] {
+    border-inline-start: 0;
+    border-block-end: var(--blok-border-width-hairline) solid var(--blok-line);
+  }
+
+  [data-blok-database-calendar][data-compact] [data-blok-database-calendar-day] {
+    min-block-size: var(--blok-phone-calendar-week);
+    border: 0;
+    background-color: transparent;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  [data-blok-database-calendar][data-compact] [data-blok-database-calendar-day]:active {
+    background-color: var(--blok-fill-row-hover-overlay);
+  }
+
+  [data-blok-database-calendar][data-compact] [data-blok-database-calendar-day-number] {
+    inset-block-start: var(--blok-space-2);
+    inset-inline: 0;
+    inline-size: fit-content;
+    margin-inline: auto;
+    white-space: nowrap;
+  }
+
+  [data-blok-database-calendar-dot] {
+    position: absolute;
+    inset-block-end: var(--blok-space-2-5);
+    inset-inline: 0;
+    inline-size: var(--blok-phone-calendar-dot);
+    block-size: var(--blok-phone-calendar-dot);
+    margin-inline: auto;
+    border-radius: var(--blok-radius-pill);
+    background-color: var(--blok-icon-soft);
+  }
+
+  [data-blok-database-calendar-day-head] {
+    display: flex;
+    align-items: center;
+    padding-inline-start: var(--blok-space-2);
+    font-weight: 600;
+    color: var(--blok-text);
+  }
+
+  [data-blok-database-calendar-day-head] > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+
+  [data-blok-database-calendar-day-head] button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: var(--blok-radius-control);
+    background: transparent;
+    color: var(--blok-icon-soft);
+  }
+
+  [dir="rtl"] [data-blok-database-calendar-day-head] button svg {
+    transform: scaleX(-1);
+  }
+
+  [data-blok-database-view-toolbar] [data-blok-database-no-date-button] {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blok-space-1);
+    block-size: var(--blok-phone-view-tool);
+  }
+
+  [data-blok-database-view-toolbar] [data-blok-database-no-date-button][hidden] {
+    display: none;
+  }
+
+  [data-blok-database-timeline-month] {
+    font-size: var(--blok-phone-calendar-title);
+  }
+
+  [data-blok-database-timeline-row],
+  [data-blok-database-timeline-new-lane],
+  [data-blok-database-timeline-new-lane] [data-blok-database-timeline-new] {
+    block-size: var(--blok-phone-timeline-row);
+  }
+
+  [data-blok-database-timeline] [data-blok-database-timeline-bar],
+  [data-blok-database-timeline] [data-blok-database-timeline-new-ghost],
+  [data-blok-database-timeline] [data-blok-database-timeline-no-date-ghost] {
+    block-size: var(--blok-phone-timeline-bar);
+    border-radius: var(--blok-radius-control-lg);
+  }
+
+  [data-blok-database-timeline-bar] {
+    padding-inline: var(--blok-space-2);
+  }
 }

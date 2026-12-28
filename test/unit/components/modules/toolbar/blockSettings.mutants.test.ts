@@ -601,6 +601,7 @@ describe('BlockSettings — mutation coverage', () => {
         nothingFound: 'popover.nothingFound',
         search: 'popover.search',
         actions: 'popover.actions',
+        close: 'find.close',
         searchResults: 'a11y.searchResults',
       });
     });

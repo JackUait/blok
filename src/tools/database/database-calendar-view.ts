@@ -27,6 +27,7 @@ import { getElementDirection } from '../../components/utils/direction';
 import { IconChevronLeft20, IconChevronRight20, IconPlus20, IconCalendar16 } from '../../components/icons';
 import { PopoverRegistry } from '../../components/utils/popover/popover-registry';
 import { openNoDatePanel } from './database-no-date';
+import { openDayPages } from './database-calendar-day';
 import type { NoDateControl } from './database-no-date';
 import type { DatabasePanel } from './database-panel';
 import { prefersReducedMotion } from '../../components/utils/reduced-motion';
@@ -71,6 +72,8 @@ export interface DatabaseCalendarViewOptions {
   /** 0 = Sunday … 6 = Saturday. */
   weekStart: number;
   handlers?: CalendarHandlers;
+  /** Days too narrow for names: a dot marks a day with pages, and a press on the day lists them. */
+  compact?: boolean;
   locale?: string;
   /** What cells need from the host: relation titles, computed result types. */
   cellContext?: Partial<CellContext>;
@@ -121,6 +124,7 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
   /** A resize in progress: the row's would-be date, drawn live. */
   private preview: { rowId: string; value: string } | null = null;
   private noDatePanel: DatabasePanel | null = null;
+  private dayPanel: DatabasePanel | null = null;
   /** A drag box started on empty grid space (research/23 §2c). */
   private box: { startX: number; startY: number; el: HTMLElement | null; picked: string | null } | null = null;
   private suppressClick = false;
@@ -168,6 +172,7 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
 
     root.setAttribute('data-blok-database-calendar', '');
     root.setAttribute('data-range', this.range);
+    root.toggleAttribute('data-compact', this.options.compact === true);
     root.setAttribute('role', 'region');
     root.setAttribute('aria-label', this.t('tools.database.calendarLabel'));
     root.style.setProperty('--blok-database-calendar-event-lines', String(this.visibleProperties().length));
@@ -303,6 +308,7 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
     return {
       count: rows.length,
       label: this.t('tools.database.calendarNoDate', { count: String(rows.length) }),
+      icon: IconCalendar16,
       open: (anchor) => {
         this.noDatePanel = openNoDatePanel({
           anchor,
@@ -383,7 +389,8 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
 
   private createWeek(week: string[], month: string): HTMLElement {
     const rowEl = document.createElement('div');
-    const placed = layoutWeek(week, this.events());
+    const compact = this.options.compact === true;
+    const placed = compact ? [] : layoutWeek(week, this.events());
     const lanes = placed.reduce((max, p) => Math.max(max, p.lane + 1), 0);
     const dayNumber = new Intl.DateTimeFormat(resolveLocale(this.options.locale), { day: 'numeric' });
     const firstOfMonth = new Intl.DateTimeFormat(resolveLocale(this.options.locale), { month: 'short', day: 'numeric' });
@@ -428,7 +435,11 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
       }
       cell.appendChild(number);
 
-      if (this.canEdit) {
+      if (compact) {
+        this.markDay(cell, dayIso);
+      }
+
+      if (this.canEdit && !compact) {
         const add = document.createElement('button');
 
         add.type = 'button';
@@ -446,6 +457,49 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
     });
 
     return rowEl;
+  }
+
+  private titleOf(row: DatabaseRow): string {
+    const title = row.properties[this.options.titlePropertyId];
+
+    return typeof title === 'string' && title !== '' ? title : this.t('tools.database.cardTitlePlaceholder');
+  }
+
+  private rowsOfDay(dayIso: string): DatabaseRow[] {
+    return this.rowsOn(dayIso).flatMap((id) => this.options.rows.filter((row) => row.id === id));
+  }
+
+  private markDay(cell: HTMLElement, dayIso: string): void {
+    const rows = this.rowsOfDay(dayIso);
+
+    if (rows.length === 0) return;
+    const dot = document.createElement('span');
+
+    dot.setAttribute('data-blok-database-calendar-dot', '');
+    dot.setAttribute('role', 'img');
+    dot.setAttribute('aria-label', rows.length === 1
+      ? this.titleOf(rows[0])
+      : this.t('tools.database.chartDrilldownCount', { count: String(rows.length) }));
+    cell.appendChild(dot);
+  }
+
+  private openDay(dayIso: string): void {
+    const anchor = this.dayCell(dayIso);
+    const handlers = this.options.handlers;
+
+    if (anchor === null || handlers === undefined) return;
+    this.dayPanel?.close();
+    this.dayPanel = openDayPages({
+      anchor,
+      i18n: this.options.i18n,
+      day: dayIso,
+      locale: resolveLocale(this.options.locale),
+      rowsOn: (day) => this.rowsOfDay(day),
+      titleOf: (row) => this.titleOf(row),
+      rowHasBody: (rowId) => this.options.cellContext?.rowHasBody?.(rowId) === true,
+      open: (rowId) => handlers.openRow(rowId),
+      ...(this.canEdit ? { add: (day: string) => handlers.addRow(day, true) } : {}),
+    });
   }
 
   private events(): Array<{ id: string; start: string; end: string }> {
@@ -597,6 +651,16 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
       return;
     }
 
+    const pressedDay = this.options.compact === true
+      ? target.closest('[data-blok-database-calendar-day]')?.getAttribute('data-day') ?? null
+      : null;
+
+    if (pressedDay !== null) {
+      this.openDay(pressedDay);
+
+      return;
+    }
+
     const add = target.closest('[data-blok-database-calendar-add]');
     const addDay = add?.closest('[data-blok-database-calendar-day]')?.getAttribute('data-day');
 
@@ -647,7 +711,7 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
 
   /** research/31 §6: only a double-click on a day (its number too) adds a page on that day and opens it; research/35 §6: Shift or Alt too. */
   private readonly onDoubleClick = (event: MouseEvent): void => {
-    const dayIso = event.target instanceof Element ? this.emptyDayAt(event.target, event, true) : null;
+    const dayIso = event.target instanceof Element && this.options.compact !== true ? this.emptyDayAt(event.target, event, true) : null;
 
     if (dayIso !== null) {
       this.options.handlers?.addRow(dayIso, true);
@@ -700,6 +764,11 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
       const first = this.rowsOn(dayIso)[0];
 
       event.preventDefault();
+      if (this.options.compact === true) {
+        this.openDay(dayIso);
+
+        return;
+      }
       if (first !== undefined) {
         this.options.handlers?.openRow(first);
       }
@@ -829,7 +898,7 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
   private readonly onPointerDown = (event: PointerEvent): void => {
     // Read before the registry's document listener closes the menu.
     this.pressClosedMenu = PopoverRegistry.instance.hasOpenPopovers();
-    if (event.button !== 0 || !this.canEdit || !(event.target instanceof Element)) {
+    if (event.button !== 0 || !this.canEdit || this.options.compact === true || !(event.target instanceof Element)) {
       return;
     }
 
@@ -1317,6 +1386,7 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
     this.endDrag();
     this.endBox();
     this.noDatePanel?.close();
+    this.dayPanel?.close();
   }
 
   appendRow(): void {

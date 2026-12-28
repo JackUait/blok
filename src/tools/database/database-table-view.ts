@@ -39,6 +39,7 @@ import { watchLockedHeaderDrag } from './locked-header-drag';
 import { DatabaseTableFreezeDrag } from './database-table-freeze-drag';
 import { DatabaseTableRowDrag } from './database-table-row-drag';
 import type { TableRowDropResult } from './database-table-row-drag';
+import { isMobileScreen } from '../../components/utils/browser';
 import { onHover } from '../../components/utils/tooltip';
 import { prefersReducedMotion } from '../../components/utils/reduced-motion';
 import { propertyHint } from './property-hint';
@@ -78,6 +79,9 @@ export type { TableState };
 /** Observed Notion widths (research/07): title 280, other columns 200. Unverified as defaults. */
 export const DEFAULT_TITLE_WIDTH = 280;
 export const DEFAULT_COLUMN_WIDTH = 200;
+/** The same on a phone. Drawn only, never saved. */
+const PHONE_TITLE_WIDTH = 180;
+const PHONE_COLUMN_WIDTH = 120;
 export { MIN_COLUMN_WIDTH };
 
 /** notion-motion.md Round 28 §1: Notion's title column shows OPEN from 102 and the icon pill at 100. 101 is unread. */
@@ -523,10 +527,13 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     const byId = new Map(schema.map((p) => [p.id, p]));
     const visible = resolveViewProperties(view, schema).filter((p) => p.visible && byId.has(p.id));
     const frozen = resolveFrozenColumnCount(view);
+    const [titleWidth, columnWidth] = isMobileScreen()
+      ? [PHONE_TITLE_WIDTH, PHONE_COLUMN_WIDTH]
+      : [DEFAULT_TITLE_WIDTH, DEFAULT_COLUMN_WIDTH];
     const sized = visible.map((setting) => {
       const property = byId.get(setting.id) as PropertyDefinition;
 
-      const width = setting.width ?? (property.type === 'title' ? DEFAULT_TITLE_WIDTH : DEFAULT_COLUMN_WIDTH);
+      const width = setting.width ?? (property.type === 'title' ? titleWidth : columnWidth);
 
       // An older, narrower saved width draws at the minimum; the saved value stays until the user resizes.
       return { property, wrap: setting.wrap, width: Math.max(MIN_COLUMN_WIDTH, width) };

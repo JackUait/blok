@@ -29,6 +29,12 @@ describe('planViewBarFold: Notion order as the bar narrows (notion-spec-2 §26.1
     expect(describeFold(1050)).toBe('all | icons on | new on');
   });
 
+  it('shows the open view and every tool on a phone, at any width', () => {
+    for (const width of [270, 338, 600]) {
+      expect(planViewBarFold({ ...notion(width), phone: true })).toStrictEqual({ tabs: 'compact', icons: true, newButton: true });
+    }
+  });
+
   it('folds tabs one at a time into "N more…" and drops "+" with the first fold', () => {
     expect(describeFold(818)).toBe('5 + more | icons on | new on');
     expect(describeFold(698)).toBe('4 + more | icons on | new on');

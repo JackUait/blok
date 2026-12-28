@@ -137,6 +137,8 @@ export interface DatabaseTimelineViewOptions {
   manageInCalendar?: { label: string; onClick: () => void };
   /** This draw follows a table toggle: the old chevron shrinks out over the new one. */
   tableSwapped?: boolean;
+  /** A window with no room for the side table: neither it nor its button is drawn, whatever the view saved. */
+  compact?: boolean;
   /** Draw the days here instead of centring on `center`, when the window still starts on `origin.start`. */
   origin?: TimelineOrigin;
 }
@@ -362,7 +364,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     const body = document.createElement('div');
 
     body.setAttribute('data-blok-database-timeline-body', '');
-    if (resolveShowTimelineTable(this.options.view)) {
+    if (this.tableShown) {
       body.appendChild(this.createTable());
     }
     body.appendChild(this.createScroller());
@@ -401,9 +403,13 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     return root;
   }
 
+  private get tableShown(): boolean {
+    return this.options.compact !== true && resolveShowTimelineTable(this.options.view);
+  }
+
   private createToolbar(): HTMLElement {
     const bar = document.createElement('div');
-    const shown = resolveShowTimelineTable(this.options.view);
+    const shown = this.tableShown;
 
     bar.setAttribute('data-blok-database-timeline-toolbar', '');
 
@@ -457,7 +463,8 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
       return el;
     };
 
-    bar.append(toggle, month, spacer);
+    if (this.options.compact !== true) bar.append(toggle);
+    bar.append(month, spacer);
 
     const calendar = this.options.manageInCalendar;
 
@@ -494,6 +501,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     return {
       count: rows.length,
       label: this.options.i18n.t('tools.database.calendarNoDate', { count: String(rows.length) }),
+      icon: IconCalendar16,
       open: (anchor) => {
         this.noDatePanel = openNoDatePanel({
           anchor,
@@ -720,7 +728,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     this.drawMonthLines(background);
 
     const firstDated = this.sections.flatMap((group) => group.rows).find((row) => this.spanOf(row) !== null)?.id;
-    const tableShown = resolveShowTimelineTable(this.options.view);
+    const { tableShown } = this;
 
     const lanes = { count: 0 };
     // notion-motion.md Round 76 §6: grouped with the table hidden, each group ends in its own "+ New".
@@ -773,7 +781,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
       lane.setAttribute('data-group-key', groupKey);
     }
     // With the table shown, "+ New" is the panel's last row; this lane only keeps the rows lined up.
-    if (resolveShowTimelineTable(this.options.view)) {
+    if (this.tableShown) {
       return lane;
     }
     add.type = 'button';

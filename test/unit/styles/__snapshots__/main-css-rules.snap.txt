@@ -31868,7 +31868,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   flex: 1;
 }
 
-[data-blok-database-form-access] > button {
+[data-blok-database-form-access] > [data-blok-database-form-access-change] {
   padding: var(--blok-space-1) var(--blok-space-2);
   border: none;
   border-radius: var(--blok-radius-control);
@@ -31879,13 +31879,13 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   cursor: pointer;
 }
 
-[data-blok-database-form]:has(> [data-blok-database-form-access]) > [data-blok-database-form-access] > button {
+[data-blok-database-form]:has(> [data-blok-database-form-access]) > [data-blok-database-form-access] > [data-blok-database-form-access-change] {
   block-size: 28px;
   margin-inline-end: calc(var(--blok-space-1) * -1);
   padding-block: 0;
 }
 
-[data-blok-database-form-access] > button:hover {
+[data-blok-database-form-access] > [data-blok-database-form-access-change]:hover {
   background-color: var(--blok-fill-row-hover-overlay);
 }
 

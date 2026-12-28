@@ -1372,6 +1372,67 @@ describe("DragManager - Component Integration", () => {
       dragManager.destroy();
     });
 
+    describe("a still long press on a phone, which has no + and ⋮⋮", () => {
+      const original = window.matchMedia;
+      const media = (phone: boolean): void => {
+        Object.defineProperty(window, "matchMedia", {
+          configurable: true,
+          value: vi.fn((query: string) => ({ matches: phone && query.includes("pointer: coarse"), media: query })),
+        });
+      };
+
+      afterEach(() => {
+        Object.defineProperty(window, "matchMedia", { configurable: true, value: original });
+      });
+
+      const holdStill = (phone: boolean): { opened: Mock; end: Event; modules: BlokModules; blocks: Block[] } => {
+        media(phone);
+        const open = vi.fn(() => Promise.resolve());
+        const { dragManager, blocks, wrapper, modules } = createDragManager({
+          BlockSettings: { open, opened: false } as unknown as BlokModules["BlockSettings"],
+        });
+
+        document.body.appendChild(wrapper);
+        blocks.forEach((block) => wrapper.appendChild(block.holder));
+        const press = blocks[1].holder.querySelector("[data-blok-element-content]") as HTMLElement;
+        const event = (type: string): Event => {
+          const made = new Event(type, { bubbles: true, cancelable: true });
+          const point = { clientX: 50, clientY: 70, identifier: 1, target: press };
+
+          Object.defineProperty(made, "touches", { value: type === "touchend" ? [] : [point] });
+          Object.defineProperty(made, "changedTouches", { value: [point] });
+
+          return made;
+        };
+
+        press.dispatchEvent(event("touchstart"));
+        vi.advanceTimersByTime(600);
+        const end = event("touchend");
+
+        press.dispatchEvent(end);
+        dragManager.destroy();
+
+        return { opened: open, end, modules, blocks };
+      };
+
+      it("opens the block menu of the pressed block on release, and moves nothing", () => {
+        const { opened, end, modules, blocks } = holdStill(true);
+
+        expect(opened).toHaveBeenCalledTimes(1);
+        expect(opened.mock.calls[0][0]).toBe(blocks[1]);
+        expect(modules.BlockManager.move).not.toHaveBeenCalled();
+        // The release's own click would land on the page behind the sheet.
+        expect(end.defaultPrevented).toBe(true);
+      });
+
+      it("opens nothing where the + and ⋮⋮ show, a tablet or a mouse", () => {
+        const { opened, end } = holdStill(false);
+
+        expect(opened).not.toHaveBeenCalled();
+        expect(end.defaultPrevented).toBe(false);
+      });
+    });
+
     it("reopens the + and handle beside the block under the pointer after a drop, as Notion does", () => {
       const { dragManager, blocks, wrapper, modules } = createDragManager();
 

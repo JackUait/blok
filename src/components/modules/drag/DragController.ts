@@ -8,7 +8,7 @@ import { getElementDirection } from '../../utils/direction';
 import { flashBlock } from '../../utils/flash-block';
 import { followsSibling } from '../../utils/follows-sibling';
 import { hide as hideTooltip } from '../../utils/tooltip';
-import { TouchHold } from '../../utils/touch-hold';
+import { isPhoneTouch, TouchHold } from '../../utils/touch-hold';
 
 import { addColumnToList, wrapInNewColumnList } from '../../../tools/column-drop';
 import { SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
@@ -214,8 +214,19 @@ export class DragController extends Module {
         window.getSelection()?.removeAllRanges();
         this.boundHandlers?.onMouseMove(new MouseEvent('mousemove', { clientX: point.clientX, clientY: point.clientY }));
       },
-      onRelease: (point) => {
+      onRelease: (point, event) => {
+        const still = !isActuallyDragging(this.stateMachine.getState());
+
         this.boundHandlers?.onMouseUp(new MouseEvent('mouseup', { clientX: point.clientX, clientY: point.clientY }));
+
+        // A phone hides the ⋮⋮, so a still long press is its way into the block menu.
+        if (still && isPhoneTouch()) {
+          event.preventDefault();
+          this.Blok.Toolbar.moveAndOpen(block);
+          void this.Blok.BlockSettings.open(block, block.holder.getBoundingClientRect());
+
+          return;
+        }
         // Notion's phone drop leaves nothing selected.
         this.Blok.BlockSelection.clearSelection();
       },

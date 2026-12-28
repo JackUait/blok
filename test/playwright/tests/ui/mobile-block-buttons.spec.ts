@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
-import { PHONE, openBlok } from '../helpers/touch';
+import { Finger, PHONE, holdForMenu, middleOf, openBlok } from '../helpers/touch';
 
 test.use(PHONE);
 
@@ -27,43 +27,82 @@ const covered = (page: Page): Promise<string[]> => page.evaluate(() => {
   });
 });
 
-for (const [where, side] of [['no margin', 16], ['a margin beside the text', 80]] as const) {
-  for (const id of ['b1', 'b2']) {
-    test(`with ${where} the buttons of ${id} cover no text and stay in the window`, async ({ page }) => {
-      await openBlok(page, blocks, side);
-      await page.locator(`[data-blok-id="${id}"] [contenteditable="true"]`).tap();
-      const handle = page.getByTestId('settings-toggler');
+/** Whether the + or the ⋮⋮ shows anywhere. */
+const gutterShown = (page: Page): Promise<boolean> => page.evaluate(() => [...document.querySelectorAll('[data-blok-testid="plus-button"], [data-blok-testid="settings-toggler"]')]
+  .some((button) => button.getBoundingClientRect().width > 0 && button.checkVisibility({ opacityProperty: true, visibilityProperty: true })));
 
-      await expect(handle).toBeVisible();
-      await expect.poll(() => covered(page)).toEqual([]);
-      const box = await page.getByTestId('plus-button').boundingBox();
-      const end = await handle.boundingBox();
+// USER 2026-12-28, as Notion (r11-audit-blocks block-drag-touch): a phone shows no + and ⋮⋮ beside its blocks.
+test('a tap on a block shows no + and ⋮⋮', async ({ page }) => {
+  await openBlok(page, blocks, 80);
+  await page.locator('[data-blok-id="b1"] [contenteditable="true"]').tap();
+  // The toolbar opens on the tap: it must be in the page and still not show.
+  await expect(page.getByTestId('toolbar')).toHaveAttribute('data-blok-opened', 'true');
 
-      expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
-      expect((end?.x ?? 999) + (end?.width ?? 0)).toBeLessThanOrEqual(390);
+  expect(await gutterShown(page)).toBe(false);
+});
 
-      await handle.tap();
-      await expect(page.getByRole('menuitem', { name: /Delete/ })).toBeVisible();
-    });
-  }
-}
+test('a long press drags the block, and no + and ⋮⋮ show during or after it', async ({ page }) => {
+  await openBlok(page, blocks, 16);
+  const target = await page.locator('[data-blok-id="b3"]').boundingBox();
+  const finger = await Finger.down(page, middleOf(await page.locator('[data-blok-id="b1"] [contenteditable="true"]').boundingBox()));
 
-test('the first quick click of a mouse on the arrow of a toggle opens it: the buttons that come do not lie over it', async ({ page }) => {
-  await openBlok(page, [
-    { id: 't0', type: 'toggle', data: { text: 'Fold' }, content: ['c0'] },
-    { id: 'c0', type: 'paragraph', parent: 't0', data: { text: 'Inside' } },
-  ], 16);
-  const arrow = page.locator('[data-blok-toggle-arrow]');
-  const was = await arrow.getAttribute('aria-expanded');
+  await finger.hold();
+  await finger.move({ x: 100, y: (target?.y ?? 0) + (target?.height ?? 0) * 0.85 });
+  expect(await gutterShown(page)).toBe(false);
+  await finger.up();
 
-  // The browser asks for the place of the press and of the release with no frame between them.
-  await arrow.click();
-  await expect(page.getByTestId('settings-toggler')).toBeVisible();
-  await expect(arrow).toHaveAttribute('aria-expanded', was === 'true' ? 'false' : 'true');
+  await expect.poll(() => page.evaluate(async () => (await window.blokInstance?.save())?.blocks.map((block) => block.id))).toEqual(['b0', 'b2', 'b3', 'b1']);
+  // A drop opens the toolbar beside the block under the finger.
+  await expect(page.getByTestId('toolbar')).toHaveAttribute('data-blok-opened', 'true');
+  expect(await gutterShown(page)).toBe(false);
+});
+
+test('a finger held still on a block opens its menu, which acts on that block', async ({ page }) => {
+  await openBlok(page, blocks, 16);
+  await holdForMenu(page, page.locator('[data-blok-id="b1"] [contenteditable="true"]'));
+
+  await expect(page.getByTestId('block-tunes-popover')).toHaveAttribute('data-blok-popover-opened', 'true');
+  await page.getByRole('menuitem', { name: /Delete/ }).tap();
+  await expect.poll(() => page.evaluate(async () => (await window.blokInstance?.save())?.blocks.map((block) => block.id))).toEqual(['b0', 'b2', 'b3']);
 });
 
 test.describe('a narrow window with a mouse', () => {
   test.use({ hasTouch: false, isMobile: false });
+
+  for (const [where, side] of [['no margin', 16], ['a margin beside the text', 80]] as const) {
+    for (const id of ['b1', 'b2']) {
+      test(`with ${where} the buttons of ${id} cover no text and stay in the window`, async ({ page }) => {
+        await openBlok(page, blocks, side);
+        await page.locator(`[data-blok-id="${id}"] [contenteditable="true"]`).click();
+        const handle = page.getByTestId('settings-toggler');
+
+        await expect(handle).toBeVisible();
+        await expect.poll(() => covered(page)).toEqual([]);
+        const box = await page.getByTestId('plus-button').boundingBox();
+        const end = await handle.boundingBox();
+
+        expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+        expect((end?.x ?? 999) + (end?.width ?? 0)).toBeLessThanOrEqual(390);
+
+        await handle.click();
+        await expect(page.getByRole('menuitem', { name: /Delete/ })).toBeVisible();
+      });
+    }
+  }
+
+  test('the first quick click of a mouse on the arrow of a toggle opens it: the buttons that come do not lie over it', async ({ page }) => {
+    await openBlok(page, [
+      { id: 't0', type: 'toggle', data: { text: 'Fold' }, content: ['c0'] },
+      { id: 'c0', type: 'paragraph', parent: 't0', data: { text: 'Inside' } },
+    ], 16);
+    const arrow = page.locator('[data-blok-toggle-arrow]');
+    const was = await arrow.getAttribute('aria-expanded');
+
+    // The browser asks for the place of the press and of the release with no frame between them.
+    await arrow.click();
+    await expect(page.getByTestId('settings-toggler')).toBeVisible();
+    await expect(arrow).toHaveAttribute('aria-expanded', was === 'true' ? 'false' : 'true');
+  });
 
   /** Controls of a block that the block buttons lie on, at their middle. */
   const blocked = (page: Page, id: string): Promise<string[]> => page.evaluate((block) => {

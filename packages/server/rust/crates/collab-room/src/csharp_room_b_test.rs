@@ -1962,7 +1962,13 @@ async fn a_reset_flush_carries_the_reloaded_version_and_yields_to_the_hosts_save
     evicted(&manager, "the seeded room to be evicted").await;
 
     k.host.holds(TEST_DOC, "hello world", Some("v2"));
+    let loads = k.host.loaded();
     let (second, lineage) = enter(&manager, &v2("", true)).await;
+    // The version read runs beside the join, and a late one would answer v3.
+    wait_until("the reloaded room's version read", || {
+        k.host.loaded() > loads
+    })
+    .await;
     let next = synced_client(&manager, TEST_DOC, "hello world").await;
     op(&second, &lineage, OP_TWO, update_appending(&next, "!")).await;
 

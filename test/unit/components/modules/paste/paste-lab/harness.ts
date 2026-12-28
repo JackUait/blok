@@ -12,6 +12,7 @@ import { brotliDecompressSync } from 'node:zlib';
 
 import Blok from '../../../../../../src/blok';
 import * as Tools from '../../../../../../src/tools';
+import { loadPasteEngine } from '../../../../helpers/paste-engine';
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 type Obj = Record<string, unknown>;
@@ -664,6 +665,7 @@ export const pastedTree = async (flavors: Record<string, string>): Promise<Paste
     Object.defineProperty(event, 'clipboardData', {
       value: { getData: (type: string): string => flavors[type] ?? '', types: Object.keys(flavors) },
     });
+    await loadPasteEngine();
     editable.focus();
     editable.dispatchEvent(event);
     await settle();

@@ -467,6 +467,22 @@ describe('DatabasePropertyMenu', () => {
     expect((byName(lastItems(), 'changeType').children?.items ?? []).map((t) => t.name)).toContain('type-person');
   });
 
+  it('closes the delete question, and deletes nothing, when its database goes', async () => {
+    const cb = callbacks();
+    const gone = new AbortController();
+    const menu = new DatabasePropertyMenu({ i18n: { t: (key: string) => key, getLocale: () => 'en' } as never, hasPeople: false, signal: gone.signal, ...cb });
+
+    menu.open(prop('text'), document.createElement('button'));
+    const del = byName(lastItems(), 'delete');
+
+    del.onActivate?.(del);
+    expect(document.querySelector('[data-blok-database-confirm]')).not.toBeNull();
+    gone.abort();
+
+    await vi.waitFor(() => expect(document.querySelector('[data-blok-database-confirm]')).toBeNull());
+    expect(cb.onDelete).not.toHaveBeenCalled();
+  });
+
   // notion-motion.md Round 14: Delete property asks in Notion's 406px confirm dialog, focus on a red Delete.
   it('asks in a dialog before deleting, with focus on Delete', async () => {
     const cb = open(prop('text'));

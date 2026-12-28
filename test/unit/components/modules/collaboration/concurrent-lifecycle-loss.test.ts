@@ -16,12 +16,14 @@ import { Core } from '../../../../../src/components/core';
 import type { CollaborationConfig } from '../../../../../src/components/modules/collaboration';
 import { escapePartitionSegment } from '../../../../../src/components/modules/collaboration/operation-store';
 import { decode, encode } from '../../../../../src/components/modules/collaboration/sync-wire';
+import { inspectOfflineScope } from '../../../../../src/components/modules/collaboration/offline-scope';
 import type { SyncWireFrame } from '../../../../../src/components/modules/collaboration/types';
 import { DocumentStore } from '../../../../../src/components/modules/yjs/document-store';
 import { YBlockSerializer } from '../../../../../src/components/modules/yjs/serializer';
 import { Bookmark } from '../../../../../src/tools/link/bookmark';
 import { Paragraph } from '../../../../../src/tools/paragraph';
 import type { OutputBlockData } from '../../../../../types';
+import type { CollaborationStatusChangedPayload } from '../../../../../types/events/editor-events';
 
 const LINEAGE = '0123456789abcdef0123456789abcdef';
 const OTHER_LINEAGE = 'fedcba9876543210fedcba9876543210';
@@ -1096,6 +1098,103 @@ describe('collaboration lifecycle — losing work across connect, disconnect and
       'a reboot lost one of the two sides after the room moved on'
     ).toEqual(['bob was here', 'alice kept going']);
   }, 30_000);
+
+  it.each([true, false])('stores and sends a word typed after a refused edit (local copy: %s)', async (offline) => {
+    const room = new Room();
+
+    room.seed([{ id: 'b1', type: 'paragraph', data: { text: 'shared' } }]);
+
+    const peer = await bootPeer(room, 'refused', offline);
+
+    await waitConnected(room, peer);
+    room.rejectOnce = 'invalid-update';
+    peer.core.moduleInstances.YjsManager.addBlock({ id: 'refused', type: 'paragraph', data: { text: 'refused' } }, 1);
+    await waitFor(async () => {
+      await room.pump();
+
+      return room.rejectOnce === null;
+    }, 'the refusal');
+    await settle(room);
+    await converge(room, () => collabAttr(peer.core) === 'connected' && !peer.core.moduleInstances.ReadOnly.isEnabled, 'an open page');
+
+    expect(peer.core.moduleInstances.ReadOnly.isEnabled, 'the page did not open again').toBe(false);
+    peer.core.moduleInstances.YjsManager.addBlock({ id: 'next', type: 'paragraph', data: { text: 'next' } }, 1);
+    await converge(room, () => room.texts().includes('next'), 'the next word in the room');
+
+    expect({
+      room: room.texts(), page: docTexts(peer.core), readOnly: peer.core.moduleInstances.ReadOnly.isEnabled,
+    }).toEqual({ room: ['shared', 'next'], page: ['shared', 'next'], readOnly: false });
+  }, 20_000);
+
+  it('opens one connection for each refused edit, and none while nobody types', async () => {
+    const room = new Room();
+
+    room.seed([{ id: 'b1', type: 'paragraph', data: { text: 'shared' } }]);
+
+    const peer = await bootPeer(room, 'refused-often');
+
+    await waitConnected(room, peer);
+
+    for (const time of [1, 2, 3]) {
+      room.rejectOnce = 'invalid-update';
+      peer.core.moduleInstances.YjsManager.addBlock({ id: `refused-${time}`, type: 'paragraph', data: { text: `refused ${time}` } }, 1);
+      await converge(room, () => peer.sockets.length > time && collabAttr(peer.core) === 'connected' && !peer.core.moduleInstances.ReadOnly.isEnabled, 'an open page');
+      expect(peer.sockets, `after ${time} refused edits`).toHaveLength(1 + time);
+    }
+
+    // Longer than the first steps of the reconnect backoff.
+    const idleUntil = Date.now() + 2500;
+
+    await waitFor(async () => {
+      await room.pump();
+
+      return Date.now() > idleUntil;
+    }, 'a quiet while');
+
+    expect(peer.sockets).toHaveLength(4);
+    expect(docTexts(peer.core)).toEqual(['shared']);
+  }, 30_000);
+
+  it('takes a refused word off the page, tells the host, and keeps the word in the browser with offline on', async () => {
+    const room = new Room();
+
+    room.seed([{ id: 'b1', type: 'paragraph', data: { text: 'shared' } }]);
+
+    const peer = await bootPeer(room, 'kept');
+    const reports: CollaborationStatusChangedPayload[] = [];
+
+    peer.core.moduleInstances.API.methods.events.on('collaboration:status', (payload) => reports.push(payload));
+    await waitConnected(room, peer);
+    room.rejectOnce = 'invalid-update';
+    peer.core.moduleInstances.YjsManager.addBlock({ id: 'refused', type: 'paragraph', data: { text: 'refused' } }, 1);
+    await converge(room, () => peer.sockets.length > 1 && reports.at(-1)?.save?.state === 'quarantined', 'the host to hear of it');
+
+    expect(docTexts(peer.core)).toEqual(['shared']);
+    expect(reports.at(-1)?.save).toMatchObject({ state: 'quarantined', reason: 'operation-rejected', quarantinedOperations: 1 });
+    // The refused edit, and a copy of the whole page as it was.
+    expect((await inspectOfflineScope('kept')).partitions.map(({ quarantine }) => quarantine.count)).toEqual([2]);
+
+    const copies = (await rawRows('kept', 'quarantine')).filter(({ kind }) => kind === 'snapshot').map(({ bytes }) => bytes as Uint8Array);
+
+    expect(textsOf(copies), 'the copy that is kept').toEqual(expect.arrayContaining(['shared', 'refused']));
+  }, 20_000);
+
+  it('leaves a page the room calls read-only locked, with the refused word kept in the browser', async () => {
+    const room = new Room();
+
+    room.seed([{ id: 'b1', type: 'paragraph', data: { text: 'shared' } }]);
+
+    const peer = await bootPeer(room, 'reader');
+
+    await waitConnected(room, peer);
+    room.rejectOnce = 'read-only';
+    peer.core.moduleInstances.YjsManager.addBlock({ id: 'refused', type: 'paragraph', data: { text: 'refused' } }, 1);
+    await converge(room, () => peer.core.moduleInstances.ReadOnly.isEnabled, 'the lock');
+
+    expect(peer.core.moduleInstances.ReadOnly.isEnabled).toBe(true);
+    expect(peer.sockets).toHaveLength(1);
+    expect(await rawRows('reader', 'quarantine')).not.toEqual([]);
+  }, 20_000);
 
   /**
    * v1 work that outlives a reload: cached with no outbox row, adopted by a

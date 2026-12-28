@@ -3,7 +3,7 @@
  * first paste waits for the paste pipeline. The paste still belongs where it
  * was made.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as Engine from '../../../../../src/components/modules/paste/engine';
 import type * as LazyStyles from '../../../../../src/components/utils/lazy-styles';
@@ -113,6 +113,11 @@ const clickOutside = (): void => {
 };
 
 describe('first paste while the pipeline loads', () => {
+  // The checks below wait one second. Reading these files the first time can take longer on a busy machine.
+  beforeAll(async () => {
+    await import('../../../../../src/components/modules/paste/engine');
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     duringLoad.run = () => undefined;

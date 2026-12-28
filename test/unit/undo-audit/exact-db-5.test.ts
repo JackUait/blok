@@ -504,20 +504,51 @@ describe('Area DB part 5: templates, host writes, page title and page blocks und
 
   // ─── Timeline link and row page layout ───
 
-  exactIt('DB-141 a timeline link turns dependencies on and links, as one step (top)', async () => {
-    const b = await boot(TOP(DB({ views: [view('tl', 'timeline', 'a0', { timelineBy: 'd' }), TABLE({ position: 'a1' })] })));
+  const TIMELINE = (): OutputBlockData[] => TOP(DB({ views: [view('tl', 'timeline', 'a0', { timelineBy: 'd' }), TABLE({ position: 'a1' })] }));
 
-    const { after } = await expectExactUndo(b, onPress(b, 'db', () => {
-      const { link } = callTool(b, 'db', 'timelineLink', undefined) as { link?: (from: string, to: string) => void };
+  const blockedByIn = (schema: PropertyDefinition[]): PropertyDefinition | undefined => schema.find(p => p.relation?.role === 'blockedBy');
 
-      expect(link, 'the timeline offers a link').toBeDefined();
-      link?.('r1', 'r2');
-    }));
-    const schema = dataOf(after, 'db').schema as Array<{ id: string; relation?: { role?: string } }>;
-    const blockedBy = schema.find(p => p.relation?.role === 'blockedBy');
+  /** The view passes the relation its arrows show, and none while dependencies are off. */
+  const drawLink = (b: Booted, from: string, to: string): void => {
+    const { schema } = callTool(b, 'db', 'save', document.createElement('div')) as { schema: PropertyDefinition[] };
+    const { link } = callTool(b, 'db', 'timelineLink', blockedByIn(schema)) as { link?: (from: string, to: string) => void };
 
-    expect(blockedBy).toBeDefined();
-    expect(JSON.stringify(propsOf(after, 'r2')[blockedBy?.id ?? ''])).toContain('r1');
+    expect(link, 'the timeline offers a link').toBeDefined();
+    link?.(from, to);
+  };
+
+  const turnDependenciesOn = async (b: Booted): Promise<void> => {
+    drawLink(b, 'r1', 'r2');
+    await settle();
+    const button = document.querySelector<HTMLElement>('[data-blok-database-confirm-action="confirm"]');
+
+    expect(button, 'the first link asks to turn on dependencies').not.toBeNull();
+    button?.click();
+    await settle();
+  };
+
+  const blockersOf = (snap: Snapshot, rowId: string): string => {
+    const blockedBy = blockedByIn(dataOf(snap, 'db').schema as PropertyDefinition[]);
+
+    expect(blockedBy, 'dependencies are on').toBeDefined();
+
+    return JSON.stringify(propsOf(snap, rowId)[blockedBy?.id ?? ''] ?? []);
+  };
+
+  exactIt('DB-141 the first timeline link turns dependencies on, as one step without the link (top)', async () => {
+    const b = await boot(TIMELINE());
+    const { after } = await expectExactUndo(b, onPress(b, 'db', () => turnDependenciesOn(b)));
+
+    expect(blockersOf(after, 'r2')).toBe('[]');
+  });
+
+  exactIt('DB-141 a timeline link is one step once dependencies are on (top)', async () => {
+    const b = await boot(TIMELINE());
+
+    await setup(b, onPress(b, 'db', () => turnDependenciesOn(b)));
+    const { after } = await expectExactUndo(b, onPress(b, 'db', () => drawLink(b, 'r1', 'r2')), { freshLoad: false });
+
+    expect(blockersOf(after, 'r2')).toContain('r1');
   });
 
   const customize = (b: Booted): HTMLElement | undefined => Array.from(holderOf(b.root, 'db').querySelectorAll<HTMLElement>('button'))

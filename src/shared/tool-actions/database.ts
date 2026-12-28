@@ -6,7 +6,7 @@ import { addRelated, relationEdit, relationIdsOf, removeRelated } from '../datab
 import { copiedReminders } from '../database/reminder-fit';
 import { mapRowValues } from '../database/row-move';
 import { linkedRowHome } from '../database/linked-source';
-import { copyDashboardWidgets, isWidgetView, MAX_WIDGETS_PER_ROW, WIDGET_VIEW_TYPES, ownedWidgetViews, placeWidget, removeWidgetsShowing, tabViews } from '../database/dashboard';
+import { copyDashboardWidgets, isWidgetView, jsonCopy, MAX_WIDGETS_PER_ROW, WIDGET_VIEW_TYPES, ownedWidgetViews, placeWidget, removeWidgetsShowing, tabViews } from '../database/dashboard';
 import type { WidgetPlacement } from '../database/dashboard';
 import { newRowValues, prefillFilters, THIS_PAGE_FILTER_VALUE } from '../database/new-row-values';
 import { lastRowKey, pinnedRowOrders, rowOrderKey, UNORDERED_VIEW_TYPES } from '../database/row-order';
@@ -51,9 +51,6 @@ export interface Placement {
   before?: string;
   after?: string;
 }
-
-// The Jint realm has no structuredClone; block data is JSON.
-const jsonCopy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 export const databaseTarget = (ctx: ToolActionContext): TargetBlock =>
   ctx.block ?? ctx.fail('INVALID_ARGS', 'Pass the id of a database block.');

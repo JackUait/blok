@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { DatabaseData, PropertyDefinition } from '../../../../src/tools/database/types';
+import { IconDisclosure16 } from '../../../../src/components/icons';
 import { buildDatabase, makeDoc, rowSeed } from './structure-harness';
 import { generateNKeysBetween } from '../../../../src/shared/database/fractional-index';
 
@@ -101,6 +102,15 @@ describe('DatabaseTool — sub-items', () => {
 
     expect(schema.filter((p) => p.type === 'relation')).toHaveLength(2);
     expect(schema.some((p) => p.relation?.role !== undefined)).toBe(false);
+  });
+
+  // Notion's sub-item toggle is a filled triangle, as the toggle block's.
+  it('draws the toggle as the disclosure triangle', () => {
+    const { el } = buildDatabase(tree(), 'db', data());
+    const icon = document.createElement('div');
+
+    icon.innerHTML = IconDisclosure16;
+    expect(toggle(el, 'a')?.querySelector('path')?.getAttribute('d')).toBe(icon.querySelector('path')?.getAttribute('d'));
   });
 
   it('shows parents only, nested in a toggle that opens to the sub-items', () => {

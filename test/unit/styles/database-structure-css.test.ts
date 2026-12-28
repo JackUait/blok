@@ -51,6 +51,21 @@ describe('database structure styles', () => {
     expect(body).toContain('--blok-database-subitem-depth');
   });
 
+  // r19 db-table-subitem-row-drag: Notion's page icon moves 24px per level, and the "New sub-item" plus sits 42px in.
+  it('indents a table level by 24px and "New sub-item" 18px more', () => {
+    expect(ruleBody('[data-blok-database-table]')).toMatch(/--blok-database-subitem-indent:\s*24px/);
+    expect(ruleBody('[data-blok-database-add-subitem] button')).toMatch(/padding-inline-start:\s*calc\(var\(--blok-space-2\) \+ var\(--blok-space-4-5\)/);
+  });
+
+  // Notion: an open triangle is rgb(56,56,54), a closed one rgb(142,139,134), and a row with no sub-items shows one on hover only.
+  it('inks the toggle by state and hides an empty one until its row is hovered', () => {
+    expect(ruleBody('[data-blok-database-subitem-toggle]')).toMatch(/color:\s*var\(--blok-icon-soft\)/);
+    expect(ruleBody('[data-blok-database-subitem-toggle][aria-expanded="true"]')).toMatch(/color:\s*var\(--blok-icon\)/);
+    expect(ruleBody('[data-blok-database-subitem-toggle][data-empty]')).toMatch(/opacity:\s*0(;|\s|$)/);
+    expect(ruleBody('[data-blok-database-table-row]:hover [data-blok-database-subitem-toggle][data-empty]')).toMatch(/opacity:\s*1/);
+    expect(ruleBody('[data-blok-database-subitem-toggle][data-empty]:focus-visible')).toMatch(/opacity:\s*1/);
+  });
+
   it('turns the toggle when open, with no motion for reduced-motion users', () => {
     expect(ruleBody('[data-blok-database-subitem-toggle][aria-expanded="true"] svg')).toMatch(/rotate\(90deg\)/);
     const reduced = css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)'));

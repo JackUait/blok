@@ -292,7 +292,7 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     ValidateConstraints(timeout, allocationBudgetBytes);
 
     using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, gone);
-    if (await engines.TakeAsync(documents, brings, since, waiting.Token) is not { } engine)
+    if (await engines.TakeAsync(documents, brings ? inputJson.Length : 0, since, waiting.Token) is not { } engine)
     {
       // The call brings a document that a free engine has.
       return (DocumentKept, null);

@@ -19,6 +19,9 @@ internal sealed class EngineQueue<TEngine>
   private readonly Dictionary<TEngine, Work> busy = new(ReferenceEqualityComparer.Instance);
   private readonly Dictionary<string, List<TEngine>> holders = new(StringComparer.Ordinal);
 
+  // The length of each document in holders, as it was brought.
+  private readonly Dictionary<string, int> sizes = new(StringComparer.Ordinal);
+
   // The names in holders, oldest first.
   private readonly Queue<string> known = new();
 
@@ -74,14 +77,14 @@ internal sealed class EngineQueue<TEngine>
   /// engine needs a copy. A call that brings the first of them whole gets null when a free engine has it.
   /// </summary>
   /// <param name="documents">The documents.</param>
-  /// <param name="brings">Whether the call carries the first of them.</param>
+  /// <param name="brings">The length of the first of them if the call carries it, or 0.</param>
   /// <param name="since">When the call began, as a <see cref="Stopwatch"/> timestamp.</param>
   /// <param name="cancellationToken">Ends the wait.</param>
-  internal async ValueTask<TEngine?> TakeAsync(IReadOnlyList<string> documents, bool brings, long since, CancellationToken cancellationToken)
+  internal async ValueTask<TEngine?> TakeAsync(IReadOnlyList<string> documents, int brings, long since, CancellationToken cancellationToken)
   {
     cancellationToken.ThrowIfCancellationRequested();
 
-    var waiter = new Waiter(documents, brings && documents.Count > 0, since);
+    var waiter = new Waiter(documents, documents.Count > 0 ? brings : 0, since);
     var engine = waiter.Engine.Task;
 
     lock (turn)
@@ -151,7 +154,7 @@ internal sealed class EngineQueue<TEngine>
       }
       Drop(documents, engine);
 
-      return FreeHolder(documents) >= 0 || WorthWaiting(new Waiter(documents, false, since));
+      return FreeHolder(documents) >= 0 || WorthWaiting(new Waiter(documents, 0, since));
     }
   }
 
@@ -173,6 +176,7 @@ internal sealed class EngineQueue<TEngine>
         else
         {
           holders.Remove(name);
+          sizes.Remove(name);
         }
       }
     }
@@ -198,7 +202,7 @@ internal sealed class EngineQueue<TEngine>
     {
       var waiter = waiters[at];
 
-      if (waiter.Brings && FreeHolder([waiter.Documents[0]]) >= 0)
+      if (waiter.Brings > 0 && FreeHolder([waiter.Documents[0]]) >= 0)
       {
         waiters.RemoveAt(at);
         waiter.Engine.TrySetResult(null);
@@ -215,9 +219,10 @@ internal sealed class EngineQueue<TEngine>
 
       idle.RemoveAt(chosen);
       waiters.RemoveAt(at);
-      busy[engine] = new Work(Stopwatch.GetTimestamp(), waiter.Brings ? waiter.Documents[0] : null);
-      if (waiter.Brings)
+      busy[engine] = new Work(Stopwatch.GetTimestamp(), waiter.Brings > 0 ? waiter.Documents[0] : null, waiter.Brings);
+      if (waiter.Brings > 0)
       {
+        sizes[waiter.Documents[0]] = waiter.Brings;
         Remember([waiter.Documents[0]], engine);
       }
       waiter.Engine.TrySetResult(engine);
@@ -256,6 +261,9 @@ internal sealed class EngineQueue<TEngine>
   }
 
   // Whether a busy engine that holds one of the documents will be free sooner than another one has a copy.
+  // One that reads another document may end a little later, if that one is up to twice as large. But the
+  // call's own copy would keep an engine from the documents there, and their calls would then bring
+  // copies too.
   private bool WorthWaiting(Waiter waiter)
   {
     return waiter.Documents.Any(name => (holders.GetValueOrDefault(name) ?? []).Exists(holder =>
@@ -265,9 +273,9 @@ internal sealed class EngineQueue<TEngine>
         return false;
       }
       var isCopy = work.Brings == name;
-      var limit = isCopy ? CopyPatience : Patience;
+      var limit = isCopy || (work.Brings is not null && work.Size / 2.0 <= sizes.GetValueOrDefault(name)) ? CopyPatience : Patience;
 
-      return (isCopy || !waiter.Brings) && Stopwatch.GetElapsedTime(work.Since) < limit && Stopwatch.GetElapsedTime(waiter.Since) < limit;
+      return (isCopy || waiter.Brings == 0) && Stopwatch.GetElapsedTime(work.Since) < limit && Stopwatch.GetElapsedTime(waiter.Since) < limit;
     }));
   }
 
@@ -279,9 +287,12 @@ internal sealed class EngineQueue<TEngine>
     }
   }
 
-  // Adds the engine to the holders of the documents, after those it has.
+  // Adds the engine to the holders of the documents, after those it has. A state after a write is as
+  // large as the one before.
   private void Remember(IReadOnlyList<string> documents, TEngine engine)
   {
+    var size = documents.Select(name => sizes.GetValueOrDefault(name)).DefaultIfEmpty().Max();
+
     foreach (var name in documents)
     {
       if (holders.TryGetValue(name, out var others))
@@ -294,19 +305,23 @@ internal sealed class EngineQueue<TEngine>
       }
       if (known.Count == DocumentsKnown)
       {
-        holders.Remove(known.Dequeue());
+        var oldest = known.Dequeue();
+
+        holders.Remove(oldest);
+        sizes.Remove(oldest);
       }
       holders[name] = [engine];
+      sizes[name] = size;
       known.Enqueue(name);
     }
   }
 
-  // A call that waits for an engine.
-  private sealed record Waiter(IReadOnlyList<string> Documents, bool Brings, long Since)
+  // A call that waits for an engine. Brings is the length of the document it carries, 0 for none.
+  private sealed record Waiter(IReadOnlyList<string> Documents, int Brings, long Since)
   {
     internal TaskCompletionSource<TEngine?> Engine { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
   }
 
-  // What a busy engine does. Brings is the document it is given.
-  private readonly record struct Work(long Since, string? Brings);
+  // What a busy engine does. Brings is the document it is given, and Size the length of that one.
+  private readonly record struct Work(long Since, string? Brings, int Size);
 }

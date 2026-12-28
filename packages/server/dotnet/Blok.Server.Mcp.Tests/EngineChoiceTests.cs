@@ -47,7 +47,7 @@ public sealed class EngineChoiceTests
   }
 
   private static ValueTask<string?> Take(EngineQueue<string> queue, bool brings = false, long? since = null, CancellationToken cancellationToken = default) =>
-      queue.TakeAsync(["d"], brings, since ?? Stopwatch.GetTimestamp(), cancellationToken);
+      queue.TakeAsync(["d"], brings ? 10 : 0, since ?? Stopwatch.GetTimestamp(), cancellationToken);
 
   // Two free engines: "has" holds the document.
   private static EngineQueue<string> OneHolder()
@@ -148,6 +148,30 @@ public sealed class EngineChoiceTests
     Assert.Equal(1, queue.Waiting);
     queue.Put("one");
     Assert.Null(await next);
+  }
+
+  /// <summary>
+  /// Its own copy would hold up the calls on other documents. "d after" is the state after a write to "d".
+  /// </summary>
+  [Theory]
+  [InlineData("d", 20, true)]
+  [InlineData("d after", 10, true)]
+  [InlineData("d", 21, false)]
+  public async Task ACallWaitsForTheCopyOfAnotherDocument(string name, int size, bool waits)
+  {
+    var queue = Queue("one");
+
+    queue.Patience = TimeSpan.Zero;
+    await Take(queue, brings: true);
+    queue.Keeps(["d", "d after"], "one");
+    queue.Put("one");
+    Assert.Equal("one", await queue.TakeAsync(["other"], size, Stopwatch.GetTimestamp(), CancellationToken.None));
+    queue.Put("two");
+    var next = queue.TakeAsync([name], 0, Stopwatch.GetTimestamp(), CancellationToken.None).AsTask();
+
+    Assert.Equal(waits ? 1 : 0, queue.Waiting);
+    queue.Put("one");
+    Assert.Equal(waits ? "one" : "two", await next);
   }
 
   [Fact]

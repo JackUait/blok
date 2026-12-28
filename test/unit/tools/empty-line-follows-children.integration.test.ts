@@ -109,6 +109,26 @@ describe('the empty line of a container', () => {
     expect(showsLine(booted, line)).toBe(false);
   });
 
+  it.each(KINDS)('$name: undo and redo of moving the last block out leave it right', async ({ blocks, line }) => {
+    const booted = await boot([...blocks([ 'a' ]), { ...P('a', 'a'), parent: 'box' }, P('b', 'b')]);
+    const { history, module } = booted.editor;
+
+    expect(showsLine(booted, line)).toBe(false);
+    blocksOf(booted).setBlockParent('a', null);
+    await settle();
+    expect(showsLine(booted, line)).toBe(true);
+    module.yjsManager.stopCapturing();
+
+    history.undo();
+    await beforePaint();
+    expect(showsLine(booted, line)).toBe(false);
+    await settle();
+
+    history.redo();
+    await beforePaint();
+    expect(showsLine(booted, line)).toBe(true);
+  });
+
   it.each(KINDS)('$name: a block another person moves in or out counts too', async ({ blocks, line }) => {
     const booted = await boot([...blocks([]), P('a', 'a')]);
     const mine = booted.editor.module.yjsManager as unknown as Peer;

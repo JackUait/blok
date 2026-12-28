@@ -46,6 +46,8 @@ export class TabTool implements BlockTool, TabHandle {
   private wrapper: HTMLElement | null = null;
   private childSlot: HTMLElement | null = null;
   private placeholder: HTMLElement | null = null;
+  /** A block that was in this tab at the last look. */
+  private knownChild: BlockAPI | null = null;
   // A probe is never inserted, only read for its data: it must not listen.
   private readonly isProbe: boolean;
 
@@ -183,9 +185,20 @@ export class TabTool implements BlockTool, TabHandle {
       return;
     }
 
-    const empty = this.api.blocks.getChildren(this.blockId).length === 0;
+    this.placeholder.classList.toggle('hidden', this.hasChildren() || this.readOnly);
+  }
 
-    this.placeholder.classList.toggle('hidden', !empty || this.readOnly);
+  /** Asked on every change of any block, and `getChildren` builds a wrapper for each child. */
+  private hasChildren(): boolean {
+    const known = this.knownChild;
+
+    if (known !== null && known.parentId === this.blockId && this.childSlot?.contains(known.holder) === true) {
+      return true;
+    }
+
+    this.knownChild = this.api.blocks.getChildren(this.blockId)[0] ?? null;
+
+    return this.knownChild !== null;
   }
 
   private readonly handlePlaceholderClick = (): void => {

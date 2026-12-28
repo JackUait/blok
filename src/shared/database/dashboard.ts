@@ -1,7 +1,7 @@
 import type { DashboardRow, DashboardWidget, DatabaseViewConfig, ViewType } from './types';
 
 // The server runtime (Jint) has no structuredClone. Saved data is plain JSON.
-const jsonCopy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+export const jsonCopy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 /**
  * A view is a dashboard widget only when its `dashboardViewId` names a

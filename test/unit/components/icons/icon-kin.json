@@ -88,7 +88,8 @@
     "IconUndo20",
     "IconUpload20",
     "IconUTurnLeft20",
-    "IconArrowTurnDownRight20"
+    "IconArrowTurnDownRight20",
+    "IconRedo20"
    ]
   },
   {
@@ -116,7 +117,8 @@
     "IconUndo16",
     "IconUpload16",
     "IconUTurnLeft16",
-    "IconArrowTurnDownRight16"
+    "IconArrowTurnDownRight16",
+    "IconRedo16"
    ]
   },
   {
@@ -1248,7 +1250,9 @@
     "IconAlignLeft16",
     "IconAlignRight16",
     "IconSpacer16",
-    "IconViewForm16"
+    "IconViewForm16",
+    "IconIndent16",
+    "IconOutdent16"
    ]
   },
   {
@@ -1261,7 +1265,9 @@
     "IconAlignLeft20",
     "IconAlignRight20",
     "IconSpacer20",
-    "IconViewForm20"
+    "IconViewForm20",
+    "IconIndent20",
+    "IconOutdent20"
    ]
   },
   {
@@ -1325,7 +1331,9 @@
    "members": [
     "IconAlignLeft16",
     "IconAlignRight16",
-    "IconSpacer16"
+    "IconSpacer16",
+    "IconIndent16",
+    "IconOutdent16"
    ]
   },
   {
@@ -1337,7 +1345,9 @@
    "members": [
     "IconAlignLeft20",
     "IconAlignRight20",
-    "IconSpacer20"
+    "IconSpacer20",
+    "IconIndent20",
+    "IconOutdent20"
    ]
   },
   {
@@ -1891,7 +1901,8 @@
    "ExpandDiagonal",
    "LinkExternal",
    "FlipHorizontal",
-   "ArrowTurnDownRight"
+   "ArrowTurnDownRight",
+   "Redo"
   ],
   "Chevrons": [
    "ChevronDoubleRight",
@@ -2025,7 +2036,9 @@
    "AlignCenter",
    "AlignLeft",
    "AlignRight",
-   "Spacer"
+   "Spacer",
+   "Indent",
+   "Outdent"
   ],
   "Letters": [
    "Bold",
@@ -2146,7 +2159,8 @@
    "Sliders",
    "StarFilled",
    "Ticket",
-   "Trash"
+   "Trash",
+   "KeyboardHide"
   ]
  }
 }

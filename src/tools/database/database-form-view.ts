@@ -501,6 +501,7 @@ export class DatabaseFormView implements DatabaseViewRenderer {
     icon.innerHTML = IconLock16;
     text.textContent = accessLine(this.options.i18n, this.options.view.form, this.options.share?.host?.workspaceName);
     change.type = 'button';
+    change.setAttribute('data-blok-database-form-access-change', '');
     change.setAttribute('data-blok-testid', 'database-form-access-change');
     change.textContent = this.options.i18n.t('tools.database.formShareChange');
     change.addEventListener('click', () => this.openShare(change));

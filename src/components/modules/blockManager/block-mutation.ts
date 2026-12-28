@@ -224,6 +224,14 @@ const replayIndexMove = (order: Block[], block: Block, toIndex: number): IndexMo
   return { block, fromIndex, toIndex, resolvedIndex: order.indexOf(block), slotParentId };
 };
 
+/** The blocks one keyboard move carries: first and last flat index, the first block, its parent. */
+interface MoveGroup {
+  start: number;
+  end: number;
+  anchor: Block;
+  containerParentId: string | null;
+}
+
 /**
  * The table cell a block's holder sits in, or null.
  * @param block - the block
@@ -2121,12 +2129,7 @@ export class BlockMutation {
    * @param selectedBlocks - blocks under block-level selection (empty/none for caret moves)
    * @returns group span, anchor block and container parentId, or null when nothing is movable
    */
-  private resolveMoveGroup(selectedBlocks: Block[] | undefined): {
-    start: number;
-    end: number;
-    anchor: Block;
-    containerParentId: string | null;
-  } | null {
+  private resolveMoveGroup(selectedBlocks: Block[] | undefined): MoveGroup | null {
     const indices = (selectedBlocks ?? [])
       .map((block) => this.repository.getBlockIndex(block))
       .filter((index) => index >= 0)
@@ -2164,6 +2167,53 @@ export class BlockMutation {
   }
 
   /**
+   * Whether the current block has a sibling to step over in this direction.
+   * @param direction - up or down
+   */
+  public canMoveCurrentBlock(direction: 'up' | 'down'): boolean {
+    const group = this.resolveMoveGroup(undefined);
+
+    return group !== null && (direction === 'up' ? this.siblingAbove(group) : this.siblingBelow(group)) !== undefined;
+  }
+
+  /**
+   * The index of the nearest block before the group, in the SAME container, at
+   * the same/shallower depth. It skips that sibling's own deeper descendants
+   * (whether nested via flat depth OR a structural parentId chain), so the whole
+   * subtree is hopped. `undefined`: the group is its container's first child.
+   * @param group - the blocks that move
+   */
+  private siblingAbove(group: MoveGroup): number | undefined {
+    const movingDepth = getBlockNestingDepth(group.anchor) ?? 0;
+    const precedingIndices = Array.from({ length: group.start }, (_, offset) => group.start - 1 - offset);
+
+    return precedingIndices.find((index) => {
+      const candidate = this.repository.getBlockByIndex(index);
+
+      // A comment thread is invisible: moving past it alone changes nothing the user sees.
+      return candidate !== undefined &&
+        candidate.parentId === group.containerParentId &&
+        !candidate.isAnnotation &&
+        tableCellOf(candidate) === tableCellOf(group.anchor) &&
+        (getBlockNestingDepth(candidate) ?? 0) <= movingDepth;
+    });
+  }
+
+  /**
+   * The index of the next sibling after the group in the same container and
+   * table cell. `undefined`: the group is the last one there.
+   * @param group - the blocks that move
+   */
+  private siblingBelow(group: MoveGroup): number | undefined {
+    const index = this.nextVisibleSiblingIndex(group.end + 1, group.containerParentId);
+    const successor = this.repository.getBlockByIndex(index);
+
+    return successor?.parentId === group.containerParentId && tableCellOf(successor) === tableCellOf(group.anchor)
+      ? index
+      : undefined;
+  }
+
+  /**
    * Moves the current block (or block-level selection) up by one sibling
    * position, stepping over the previous sibling's whole subtree and staying
    * within the current container. Does nothing at the container's top edge.
@@ -2173,32 +2223,7 @@ export class BlockMutation {
   public moveCurrentBlockUp(blocksStore: BlocksStore, selectedBlocks?: Block[]): void {
     const group = this.resolveMoveGroup(selectedBlocks);
     const caret = this.caretInCurrentInput();
-
-    // Find the ROOT of the previous sibling subtree: the nearest block before the
-    // group, in the SAME container, at the same/shallower depth — skipping that
-    // sibling's own deeper descendants (whether nested via flat depth OR a
-    // structural parentId chain) so the whole subtree is hopped. `undefined` means
-    // there is no preceding sibling in the container, i.e. the group is already its
-    // first child (top edge / first block of a toggle/callout/column).
-    const predStart = ((): number | undefined => {
-      if (group === null) {
-        return undefined;
-      }
-
-      const movingDepth = getBlockNestingDepth(group.anchor) ?? 0;
-      const precedingIndices = Array.from({ length: group.start }, (_, offset) => group.start - 1 - offset);
-
-      return precedingIndices.find((index) => {
-        const candidate = this.repository.getBlockByIndex(index);
-
-        // A comment thread is invisible: moving past it alone changes nothing the user sees.
-        return candidate !== undefined &&
-          candidate.parentId === group.containerParentId &&
-          !candidate.isAnnotation &&
-          tableCellOf(candidate) === tableCellOf(group.anchor) &&
-          (getBlockNestingDepth(candidate) ?? 0) <= movingDepth;
-      });
-    })();
+    const predStart = group === null ? undefined : this.siblingAbove(group);
 
     // Boundary: top of document, or the group is the first child of its container or table cell.
     if (group === null || predStart === undefined) {
@@ -2223,14 +2248,11 @@ export class BlockMutation {
   public moveCurrentBlockDown(blocksStore: BlocksStore, selectedBlocks?: Block[]): void {
     const group = this.resolveMoveGroup(selectedBlocks);
     const caret = this.caretInCurrentInput();
-    const successorStart = group === null ? undefined : this.nextVisibleSiblingIndex(group.end + 1, group.containerParentId);
-    const successor = successorStart === undefined ? undefined : this.repository.getBlockByIndex(successorStart);
+    const neighbourStart = group === null ? undefined : this.siblingBelow(group);
 
     // Boundary: bottom of document, or the block below belongs to a different
     // container or table cell (the group is the last child of its toggle/callout/column/cell).
-    if (group === null || successor === undefined ||
-        successor.parentId !== group.containerParentId ||
-        tableCellOf(successor) !== tableCellOf(group.anchor)) {
+    if (group === null || neighbourStart === undefined) {
       announce(this.dependencies.I18n.t('a11y.atBottom'), { politeness: 'polite' });
 
       return;
@@ -2238,8 +2260,6 @@ export class BlockMutation {
 
     // Lift the next sibling's whole subtree to just before the group, which
     // descends the group past it by one sibling position.
-    const neighbourStart = successorStart ?? group.end + 1;
-
     this.placeRun(
       this.blocksBetween(neighbourStart, this.subtreeEndIndex(neighbourStart)),
       group.start,

@@ -312,12 +312,11 @@ describe('a narrow view bar folds like Notion (notion-spec-2 §26.1)', () => {
   });
 });
 
-// notion-live/rowdrag-mid.png, research/08:28-31: the table bar replaces Filter, Sort and Automations,
-// in the view bar and in the title row of a one-view database.
-describe('the table selection bar hides Filter, Sort and Automations', () => {
-  it('hides them while rows are picked, and only then', () => {
-    expect(rule('[data-blok-database-selecting="table"] > [data-blok-database-view-toolbar] > [data-blok-database-toolbar-selection-hides]'))
-      .toMatch(/visibility: hidden/);
+// r19: Notion keeps Filter, Sort and Automations in the view bar while rows are picked or dragged.
+describe('the view toolbar while table rows are picked', () => {
+  it('hides none of its icons', () => {
+    expect(database).not.toContain('toolbar-selection-hides');
+    expect(database).not.toMatch(/data-blok-database-selecting="table"\] > \[data-blok-database-view-toolbar\]/);
   });
 });
 

@@ -152,6 +152,36 @@ describe('database row dropped on the page', () => {
     expect(back.find((block) => block.id === 'r1')?.data).toEqual(rowBefore?.data);
   });
 
+  it('takes a table row dragged by its grip past the database, as a board card', async () => {
+    await boot(host({ create: vi.fn(async () => ({ pageId: 'made' })) }));
+    const place = (el: Element | null | undefined, top: number, bottom: number): void => {
+      if (el === null || el === undefined) throw new Error('nothing to place');
+      vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 0, y: top, width: 600, height: bottom - top }));
+    };
+    const at = (type: string, target: EventTarget, y: number): void => {
+      target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: 20, clientY: y }));
+    };
+
+    place(editor?.blocks.getById('p-above')?.holder, 0, 30);
+    place(editor?.blocks.getById('db')?.holder, 30, 400);
+    place(editor?.blocks.getById('p-below')?.holder, 400, 430);
+    ['r1', 'r2'].forEach((id, i) => place(holder?.querySelector(`[data-blok-database-table-row][data-row-id="${id}"]`), 100 + i * 40, 140 + i * 40));
+    const grip = holder?.querySelector('[data-blok-database-table-row][data-row-id="r1"] [data-blok-database-table-row-handle]');
+
+    if (grip === null || grip === undefined) throw new Error('no grip');
+    at('pointerdown', grip, 120);
+    at('pointermove', document, 200);
+    at('pointermove', document, 428);
+    at('pointerup', document, 428);
+    await quiet();
+    await settle(20);
+    await quiet();
+
+    expect(await topLevel()).toEqual(['paragraph:p-above', 'database:db', 'paragraph:p-below', 'page:page']);
+    expect(await rowIds()).toEqual(['r2']);
+    expect(holder?.querySelector('[data-blok-database-table-selection-bar]')).toBeNull();
+  });
+
   it('puts the page first when the slot is above the first block', async () => {
     await boot(host());
     await dropOnPage('r1', null);

@@ -7,8 +7,8 @@ import { selectionRoots } from '../../utils/selection-roots';
 import { isSelfPlacedParent } from '../blockManager/new-block-placement';
 import { recordPasteHandling } from '../../utils/paste-continuation';
 import { log } from '../../utils/logger';
+import { inOneUndoStep } from '../../utils/one-undo-step';
 import { waitAtMost } from '../../utils/lazy-styles';
-import { rangeAtTextOffsets, textOffsetOf } from '../../utils/caret/selection';
 import { DropParentTint, nestedToggleHalo } from '../drag/utils/DropParentTint';
 import { ancestorLevel } from '../drag/utils/nestLevel';
 
@@ -17,42 +17,19 @@ import { ToolRegistry } from './tool-registry';
 import { blokClipboardText } from './blok-clipboard-text';
 // Type only: the pipeline loads on the first paste.
 import type { PasteEngine } from './engine';
+import { importEngine, importMarkdown } from './paste-code';
+import { placeIn, placeNow, type PastePlace } from './paste-place';
+import { TextUnderPaste } from './text-under-paste';
 import type { Block } from '../../block';
+import type { CrossBlockTextSelection } from '../../selection/cross-block-range';
 import type { TreePlacement } from '../../utils/tree-order';
 import type { OutputBlockData } from '../../../../types/data-formats/output-data';
 
 /** How far down a block a dragged file flips from above it to below it. */
 const FILE_DROP_SPLIT = 0.65;
 
-/**
- * Where a paste was made, read in its event. Kept as a block id and a text
- * offset, not as nodes: the block can be re-rendered while the pipeline loads.
- */
-interface PastePlace {
-  blockId: string | undefined;
-  /** Index of the input the caret was in, or null when it was in none. */
-  inputIndex: number | null;
-  /** Text offsets of the selection in that input; equal for a caret. */
-  offset: number;
-  endOffset: number;
-  /**
-   * The selection itself. It follows edits made during the load, so it is
-   * used while its own nodes are still in that input.
-   */
-  range: Range | null;
-  startNode: Node | null;
-  endNode: Node | null;
-}
-
 /** How long a first-load paste waits for the one before it. Matches the table's paste continuation. */
 const FIRST_PASTE_WAIT_MS = 5000;
-
-/**
- * A block's inputs, read from its DOM: a block re-rendered during the load can
- * still list its old ones.
- * @param block - the block
- */
-const inputsOf = (block: Block | undefined): HTMLElement[] => (block?.holder instanceof HTMLElement ? dom$.findAllInputs(block.holder) : []);
 
 /**
  * A copy of a DataTransfer that stays readable after its event is over.
@@ -97,9 +74,13 @@ export class Paste extends Module {
 
   private toolRegistry!: ToolRegistry;
   private engineLoad: Promise<PasteEngine> | null = null;
-  private engineLoaded = false;
+  private loadedEngine: PasteEngine | null = null;
   /** Pastes made before the pipeline loaded, run one at a time in order. Null when none wait. */
   private firstPastes: Promise<void> | null = null;
+  /** The selected blocks the last waiting paste goes after, and those it left selected once it landed. */
+  private blocksUnderPaste: { roots: Block[]; landed: Block[] | null; waiting: number } | null = null;
+  /** The text the last waiting paste is to replace. */
+  private textUnderPaste: TextUnderPaste | null = null;
 
   /**
    * Whether the most recent keyboard activity had Shift held. A `paste`
@@ -177,7 +158,7 @@ export class Paste extends Module {
    * a clipboard once its event is over, and the pipeline may still be loading.
    * @param trustPageIds - only for markup the editor's own code hands in, never a clipboard
    */
-  public async processDataTransfer(dataTransfer: DataTransfer, pasteTarget?: Element, loadedAtEvent = this.engineLoaded, trustPageIds = false): Promise<void> {
+  public async processDataTransfer(dataTransfer: DataTransfer, pasteTarget?: Element, loadedAtEvent = this.loadedEngine !== null, trustPageIds = false): Promise<void> {
     const snapshot = snapshotOf(dataTransfer);
 
     await this.withEngine(snapshot, false, loadedAtEvent, engine => engine.processDataTransfer(snapshot, pasteTarget, trustPageIds));
@@ -189,10 +170,10 @@ export class Paste extends Module {
       return this.engineLoad;
     }
 
-    const load = import('./engine').then(({ PasteEngine: Engine }) => {
+    const load = importEngine().then(({ PasteEngine: Engine }) => {
       const engine = new Engine(this.Blok, this.config, this.toolRegistry);
 
-      this.engineLoaded = true;
+      this.loadedEngine = engine;
 
       return engine;
     });
@@ -234,7 +215,13 @@ export class Paste extends Module {
     if (loadedAtEvent) {
       return this.pasteAt(place, clipboard, plainOnly, paste);
     }
-    const turn = waitAtMost(this.firstPastes ?? Promise.resolve(), FIRST_PASTE_WAIT_MS).then(() => this.pasteAt(place, clipboard, plainOnly, paste));
+
+    return this.inTurn(() => this.pasteAt(place, clipboard, plainOnly, paste));
+  }
+
+  /** Runs a paste made before the pipeline loaded after the ones made before it. */
+  private inTurn(run: () => Promise<void>): Promise<void> {
+    const turn = waitAtMost(this.firstPastes ?? Promise.resolve(), FIRST_PASTE_WAIT_MS).then(run);
     const done = turn.catch(() => undefined);
 
     this.firstPastes = done;
@@ -249,10 +236,7 @@ export class Paste extends Module {
 
   private async pasteAt(place: PastePlace, clipboard: DataTransfer, plainOnly: boolean, paste: (engine: PasteEngine) => Promise<void>): Promise<void> {
     const engine = await this.engine().catch((error: unknown) => {
-      if (this.canStillPaste()) {
-        log('Paste: the paste code failed to load, so the clipboard text was pasted without formatting.', 'warn', error);
-        this.pasteAsPlainText(place, clipboard, plainOnly);
-      }
+      this.pasteUnloaded(error, place, clipboard, plainOnly);
 
       return null;
     });
@@ -261,12 +245,94 @@ export class Paste extends Module {
       return;
     }
     if (!this.returnTo(place)) {
-      log('Paste: the place of the paste left the editor while the paste code loaded, so nothing was pasted.', 'warn');
-
       return;
     }
     // Same synchronous step as returnTo: the pipeline reads the current block before it awaits.
     await paste(engine);
+  }
+
+  private pasteUnloaded(error: unknown, place: PastePlace, clipboard: DataTransfer, plainOnly: boolean): void {
+    if (this.canStillPaste()) {
+      log('Paste: the paste code failed to load, so the clipboard text was pasted without formatting.', 'warn', error);
+      this.pasteAsPlainText(place, clipboard, plainOnly);
+    }
+  }
+
+  /** Loads all the code a paste of `clipboard` may need. */
+  private async loadCodeFor(clipboard: DataTransfer, plainOnly: boolean): Promise<PasteEngine> {
+    const engine = await this.engine();
+
+    if (!plainOnly && engine.waitsForMarkdown(clipboard)) {
+      // Without it the pipeline pastes the text as it is.
+      await importMarkdown().catch(() => undefined);
+    }
+
+    return engine;
+  }
+
+  /** The person may have typed since the paste: what lands now is a step of its own. */
+  private startOwnStep(): void {
+    this.Blok.BlockManager.landHeldUserEdits();
+    this.Blok.YjsManager.beginGesture('discrete');
+  }
+
+  /** Whether a paste of `clipboard` finds all its code loaded. */
+  private hasCodeFor(clipboard: DataTransfer, plainOnly: boolean): boolean {
+    return this.loadedEngine !== null && (plainOnly || !this.loadedEngine.waitsForMarkdown(clipboard));
+  }
+
+  /**
+   * Replaces text selected across blocks once the paste code is in. The text
+   * stays until then: a delete made first would be saved and sent to the room
+   * without the paste, and a failed load would leave it deleted.
+   * @param event - the paste, already taken from the browser
+   * @param clipboard - what the clipboard held at the event
+   * @param selection - the text to replace
+   */
+  private pasteOverTextOnceLoaded(event: ClipboardEvent, clipboard: DataTransfer, selection: CrossBlockTextSelection): Promise<void> {
+    const plainOnly = this.isShiftHeld;
+    const text = this.textUnderPaste?.isUnder(selection.range) === true ? this.textUnderPaste : new TextUnderPaste(this.Blok, selection);
+
+    this.textUnderPaste = text;
+    text.waiting++;
+
+    return this.inTurn(async () => {
+      try {
+        await this.pasteOverText(event, clipboard, plainOnly, text);
+        text.landed = this.placeOfPaste();
+      } finally {
+        text.waiting--;
+        text.release();
+        if (text.waiting === 0 && this.textUnderPaste === text) {
+          this.textUnderPaste = null;
+        }
+      }
+    });
+  }
+
+  private async pasteOverText(event: ClipboardEvent, clipboard: DataTransfer, plainOnly: boolean, text: TextUnderPaste): Promise<void> {
+    const engine = await this.loadCodeFor(clipboard, plainOnly).catch((error: unknown) => {
+      this.pasteUnloaded(error, text.landed ?? text.place, clipboard, plainOnly);
+
+      return null;
+    });
+
+    if (engine === null || !this.canStillPaste()) {
+      return;
+    }
+    const { BlockManager } = this.Blok;
+    // A block drag holds the blocks it moves, so none may go now.
+    const replaces = text.landed === null && !this.Blok.DragManager?.isDragging && text.select();
+
+    if (!replaces && !this.returnTo(text.landed ?? text.place)) {
+      return;
+    }
+    this.startOwnStep();
+    await inOneUndoStep(BlockManager, () => this.pasteAtCaret(event, clipboard, {
+      loadedAtEvent: true,
+      plainOnly,
+      target: replaces ? event.target : BlockManager.currentBlock?.currentInput ?? null,
+    }));
   }
 
   private pasteAsPlainText(place: PastePlace, clipboard: DataTransfer, plainOnly: boolean): void {
@@ -290,27 +356,8 @@ export class Paste extends Module {
     const block = this.Blok.BlockManager.currentBlock;
     const selection = window.getSelection();
     const range = selection !== null && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
-    const inputs = inputsOf(block);
-    const inputIndex = range === null ? -1 : inputs.findIndex(input => input.contains(range.startContainer));
-    const input = inputs[inputIndex];
 
-    if (range === null || input === undefined) {
-      return { blockId: block?.id, inputIndex: null, offset: 0, endOffset: 0, range: null, startNode: null, endNode: null };
-    }
-
-    const offset = textOffsetOf(input, range.startContainer, range.startOffset);
-    // A selection that runs past this input is kept up to the input's end.
-    const endOffset = input.contains(range.endContainer) ? textOffsetOf(input, range.endContainer, range.endOffset) : (input.textContent ?? '').length;
-
-    return {
-      blockId: block?.id,
-      inputIndex,
-      offset,
-      endOffset: Math.max(offset, endOffset),
-      range: range.cloneRange(),
-      startNode: range.startContainer,
-      endNode: range.endContainer,
-    };
+    return placeIn(block, range);
   }
 
   private caretInEditor(): boolean {
@@ -338,6 +385,8 @@ export class Paste extends Module {
       const anchor = window.getSelection()?.anchorNode;
 
       if (!this.caretInEditor() || !(anchor instanceof Node)) {
+        log('Paste: the place of the paste left the editor while the paste code loaded, so nothing was pasted.', 'warn');
+
         return false;
       }
       BlockManager.setCurrentBlockByChildNode(anchor);
@@ -347,23 +396,14 @@ export class Paste extends Module {
 
     BlockManager.currentBlock = block;
 
-    // Read afresh: a block re-rendered during the load can still list its old inputs.
-    const inputs = inputsOf(block);
-    const input = place.inputIndex === null ? undefined : inputs[place.inputIndex] ?? inputs.at(-1);
+    const now = placeNow(block, place);
 
-    if (input !== undefined) {
-      const kept = place.range;
-      // A removed node moves the Range to its parent, so it is trusted only while it still sits in its own nodes.
-      const range = kept !== null && kept.startContainer === place.startNode && kept.endContainer === place.endNode &&
-        input.contains(kept.startContainer) && input.contains(kept.endContainer)
-        ? kept
-        : rangeAtTextOffsets(input, place.offset, place.endOffset);
-
+    if (now !== undefined) {
       // Focus first: moving focus between inputs can reset the selection.
-      input.focus({ preventScroll: true });
+      now.input.focus({ preventScroll: true });
       window.getSelection()?.removeAllRanges();
-      window.getSelection()?.addRange(range);
-      block.currentInput = input;
+      window.getSelection()?.addRange(now.range);
+      block.currentInput = now.input;
     }
 
     return true;
@@ -765,7 +805,7 @@ export class Paste extends Module {
       } else {
         const snapshot = snapshotOf(event.dataTransfer);
 
-        await this.withEngine(snapshot, false, this.engineLoaded, engine => engine.processDataTransfer(snapshot, dropTarget, false, placement));
+        await this.withEngine(snapshot, false, this.loadedEngine !== null, engine => engine.processDataTransfer(snapshot, dropTarget, false, placement));
       }
       this.selectDropped(BlockManager.blocks.filter(block => !before.has(block.id)));
     }
@@ -837,16 +877,50 @@ export class Paste extends Module {
 
     // Read now: the awaits below can outlive the event, and the browser empties its clipboard then.
     const clipboard = event.clipboardData ? snapshotOf(event.clipboardData) : null;
-    const loadedAtEvent = this.engineLoaded;
-    const { BlockManager, BlockEvents, BlockSelection, CrossBlockSelection, Toolbar } = this.Blok;
+    const loadedAtEvent = this.loadedEngine !== null;
+    const { BlockManager, BlockSelection, CrossBlockSelection } = this.Blok;
+    const { textSelection } = CrossBlockSelection;
 
     // Before the first await: a native paste into the focused block must not run as well.
-    if (CrossBlockSelection.textSelection === null && BlockSelection.anyBlockSelected) {
+    if (textSelection === null && BlockSelection.anyBlockSelected) {
       event.preventDefault();
-      await this.pasteOverBlockSelection(clipboard, loadedAtEvent);
+      await this.pasteOverBlocks(clipboard);
 
       return;
     }
+
+    const how = { loadedAtEvent, plainOnly: this.isShiftHeld, target: event.target };
+
+    if (textSelection === null) {
+      await this.pasteAtCaret(event, clipboard, how);
+
+      return;
+    }
+
+    if (clipboard !== null && !this.hasCodeFor(clipboard, how.plainOnly)) {
+      event.preventDefault();
+      await this.pasteOverTextOnceLoaded(event, clipboard, textSelection);
+
+      return;
+    }
+
+    // The delete of the selection and the paste are one action.
+    await inOneUndoStep(BlockManager, () => this.pasteAtCaret(event, clipboard, how));
+  };
+
+  /**
+   * Paste at the caret, first deleting a text selection that spans blocks.
+   * @param event - the paste
+   * @param clipboard - what the clipboard held at the event
+   * @param how - whether the engine was loaded at the event, whether to paste
+   *   without formatting, and the element the paste goes to
+   */
+  private async pasteAtCaret(
+    event: ClipboardEvent,
+    clipboard: DataTransfer | null,
+    { loadedAtEvent, plainOnly, target: madeIn }: { loadedAtEvent: boolean; plainOnly: boolean; target: EventTarget | null }
+  ): Promise<void> {
+    const { BlockManager, BlockEvents, CrossBlockSelection, Toolbar } = this.Blok;
 
     /**
      * A paste over a cross-block text selection replaces it. The range spans two
@@ -861,6 +935,8 @@ export class Paste extends Module {
      * pastes by itself as soon as the listeners return.
      */
     const replacedTextSelection = CrossBlockSelection.textSelection !== null;
+    // Also a paste that waited for its code and then found its text changed.
+    const isTaken = replacedTextSelection || event.defaultPrevented;
 
     if (replacedTextSelection) {
       event.preventDefault();
@@ -868,18 +944,18 @@ export class Paste extends Module {
     }
 
     const currentBlock = (replacedTextSelection ? BlockManager.currentBlock : undefined) ??
-      BlockManager.setCurrentBlockByChildNode(event.target as HTMLElement);
+      BlockManager.setCurrentBlockByChildNode(madeIn as HTMLElement);
 
     if (!currentBlock) {
       return;
     }
 
-    const target = replacedTextSelection ? currentBlock.currentInput : event.target;
+    const target = replacedTextSelection ? currentBlock.currentInput : madeIn;
     const isNative = Boolean(target && this.isNativeBehaviour(target) && clipboard && !clipboard.types.includes('Files'));
     const isException = this.toolRegistry.isException(currentBlock.name);
 
     // The browser's paste is cancelled already, so the text must land here.
-    if (replacedTextSelection && clipboard && (isNative || isException)) {
+    if (isTaken && clipboard && (isNative || isException)) {
       this.typeAtCaret(blokClipboardText(clipboard.getData(BLOK_MIME_TYPE)) ?? clipboard.getData('text/plain'));
 
       return;
@@ -898,13 +974,13 @@ export class Paste extends Module {
     event.preventDefault();
 
     if (clipboard) {
-      const eventTarget = event.target instanceof Element ? event.target : undefined;
+      const eventTarget = target instanceof Element ? target : undefined;
       const pasteTarget = replacedTextSelection ? currentBlock.currentInput : eventTarget;
 
       // Cmd/Ctrl+Shift+V (paste without formatting): insert the clipboard's
       // raw text/plain payload, skipping the markdown/HTML→blocks conversion
       // that processDataTransfer would otherwise apply.
-      if (this.isShiftHeld) {
+      if (plainOnly) {
         await this.processAsText(clipboard.getData('text/plain'), loadedAtEvent);
       } else {
         await this.processDataTransfer(clipboard, pasteTarget, loadedAtEvent);
@@ -912,7 +988,7 @@ export class Paste extends Module {
     }
 
     Toolbar.moveAndOpen();
-  };
+  }
 
   /**
    * A plain-text host (code) takes the browser's own paste, but Blok's text/plain
@@ -953,16 +1029,66 @@ export class Paste extends Module {
     window.getSelection()?.addRange(range);
   }
 
+  /** The top blocks of the block selection. */
+  private selectedRoots(): Block[] {
+    return selectionRoots(this.Blok.BlockManager.blocks.filter(block => block.selected));
+  }
+
+  /**
+   * Pastes after the selected blocks. The code loads first: the undo step is
+   * held from the landing line to the content, and what the person types
+   * meanwhile must not join it.
+   * @param clipboard - what the clipboard held at the event
+   */
+  private async pasteOverBlocks(clipboard: DataTransfer | null): Promise<void> {
+    const { BlockManager } = this.Blok;
+    const plainOnly = this.isShiftHeld;
+    const roots = this.selectedRoots();
+
+    if (clipboard === null) {
+      return;
+    }
+    if (this.hasCodeFor(clipboard, plainOnly)) {
+      await inOneUndoStep(BlockManager, () => this.pasteOverBlockSelection(clipboard, plainOnly, roots));
+
+      return;
+    }
+    const before = this.blocksUnderPaste;
+    const under = before !== null && before.roots.length === roots.length && before.roots.every((root, index) => root === roots[index])
+      ? before
+      : { roots, landed: null, waiting: 0 };
+
+    this.blocksUnderPaste = under;
+    under.waiting++;
+    await this.inTurn(async () => {
+      try {
+        // On a failed load the pipeline call below pastes the plain text.
+        await this.loadCodeFor(clipboard, plainOnly).catch(() => undefined);
+        if (this.canStillPaste()) {
+          this.startOwnStep();
+          await inOneUndoStep(BlockManager, () => this.pasteOverBlockSelection(clipboard, plainOnly, under.landed ?? under.roots));
+          under.landed = this.selectedRoots();
+        }
+      } finally {
+        under.waiting--;
+        if (under.waiting === 0 && this.blocksUnderPaste === under) {
+          this.blocksUnderPaste = null;
+        }
+      }
+    });
+  }
+
   /**
    * A paste over selected blocks never replaces them (RULES E36, as in Notion):
    * it lands right after the last selected block, at its level, and the pasted
    * blocks, children included, become the selection.
    */
-  private async pasteOverBlockSelection(clipboard: DataTransfer | null, loadedAtEvent: boolean): Promise<void> {
+  private async pasteOverBlockSelection(clipboard: DataTransfer, plainOnly: boolean, roots: Block[]): Promise<void> {
     const { BlockManager, BlockSelection, Caret } = this.Blok;
-    const last = selectionRoots(BlockManager.blocks.filter(block => block.selected)).at(-1);
+    // A peer or an undo can take blocks away while the paste waits for its code.
+    const last = roots.filter(({ id }) => BlockManager.getBlockById(id) !== undefined).at(-1);
 
-    if (last === undefined || clipboard === null) {
+    if (last === undefined) {
       return;
     }
     // Notion ignores an empty paste here (notion-motion.md Round 68 §2). A "Files" type reads '' while files are there.
@@ -977,10 +1103,10 @@ export class Paste extends Module {
     BlockSelection.clearSelection();
     Caret.setToBlock(target, Caret.positions.START);
 
-    if (this.isShiftHeld) {
-      await this.processAsText(clipboard.getData('text/plain'), loadedAtEvent);
+    if (plainOnly) {
+      await this.processAsText(clipboard.getData('text/plain'), true);
     } else {
-      await this.processDataTransfer(clipboard, target.currentInput, loadedAtEvent);
+      await this.processDataTransfer(clipboard, target.currentInput, true);
     }
 
     BlockManager.blocks

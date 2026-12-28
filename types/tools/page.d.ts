@@ -192,11 +192,11 @@ export interface PageConfig {
    * the reverse. Both undo as one step here. The page's document is left as
    * it is, so undo can bring the link back.
    *
-   * A board card dragged out of a database on the page, onto the page around
-   * it, becomes a page there the same way: `create` gets the row's title and
+   * A board card, or a table row by its grip, dragged out of a database on the
+   * page, onto the page around it, becomes a page there the same way: `create` gets the row's title and
    * body as `document`, a link takes the drop slot, and the row leaves the
-   * database in one undo step. A finger has to rest clearly outside the
-   * database first. `cardsToPages: false` turns only this off.
+   * database in one undo step. A finger that drags a card has to rest clearly outside
+   * the database first. `cardsToPages: false` turns only this off.
    *
    * A row with comments stays, unless `keepsRowComments` is on. So does one
    * that changed before `create` answered; `discard` then gets the page.
@@ -214,7 +214,7 @@ export interface PageConfig {
    */
   databasePages?: boolean;
   /**
-   * Set to `false` to keep board cards in their database while the rest of
+   * Set to `false` to keep board cards and table rows in their database while the rest of
    * `databasePages` stays on. Default true. It does nothing without
    * `databasePages`.
    */

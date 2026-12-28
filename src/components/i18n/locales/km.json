@@ -2539,6 +2539,8 @@
   "tools.database.settingsDependencyShiftMaintain": "ផ្លាស់ និងរក្សារយៈពេលរវាងធាតុ",
   "tools.database.settingsDependencyShiftNone": "កុំផ្លាស់ដោយស្វ័យប្រវត្តិ",
   "tools.database.settingsDependencyWeekends": "ជៀសវាងចុងសប្ដាហ៍",
+  "tools.database.dependenciesDialogDescription": "ប្រើភាពអាស្រ័យ ដើម្បីបង្ហាញធាតុដែលរារាំង ឬត្រូវបានរារាំងដោយធាតុផ្សេង។",
+  "tools.database.dependenciesDialogWeekendsDescription": "ការពារធាតុដែលបានផ្លាស់មិនឱ្យចាប់ផ្ដើម ឬបញ្ចប់នៅចុងសប្ដាហ៍",
   "tools.database.linkedSourceMissing": "មូលដ្ឋានទិន្នន័យដើមត្រូវបានលុប ហើយមិនអាចកែសម្រួលបានទេ",
   "tools.database.linkedLinkSource": "ភ្ជាប់ប្រភពទិន្នន័យ",
   "tools.database.linkedPanelTitle": "មូលដ្ឋានទិន្នន័យថ្មី",

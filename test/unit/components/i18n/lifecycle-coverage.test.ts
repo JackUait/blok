@@ -305,7 +305,7 @@ const getLifecycle = (): ReturnType<typeof deriveLifecycle> => {
 };
 
 describe('current English catalog lifecycle coverage', () => {
-  it('rebuilds a disjoint 2305 + 140 + 634 + 12 closure for all 3091 keys', () => {
+  it('rebuilds a disjoint 2314 + 140 + 627 + 12 closure for all 3093 keys', () => {
     const { lifecycle } = getLifecycle();
     const counts = Object.fromEntries(
       ([
@@ -319,7 +319,7 @@ describe('current English catalog lifecycle coverage', () => {
       ])
     );
 
-    expect(lifecycle.size).toBe(3091);
+    expect(lifecycle.size).toBe(3093);
     expect(counts).toEqual({
       // tools.callout.editIcon moved finite-dynamic -> executable-literal when
       // the callout emoji button stopped being named by the emoji glyph and
@@ -620,7 +620,9 @@ describe('current English catalog lifecycle coverage', () => {
       // +5: the "Move to" question and its refusal (tools.database.rowMove* and rowNotMovedComments), by literal.
       // +7: an old block that is only shown names itself with toolNames.bulletedList, numberedList, todoList,
       // toggleList, callout and quote (old-shape.ts), and the stub says tools.database.lockedButton under its words.
-      'executable-literal': 2305,
+      // +9: the "Dependencies" dialog (database-dependencies-dialog.ts) calls the seven tools.database.settingsDependenc*
+      // labels and its two descriptions by literal.
+      'executable-literal': 2314,
       // +10: the tabs block calls its 9 tools.tabs.* keys and toolbox.preview.tabs by literal.
       // toolNames.page moved here from finite-dynamic when the page-reference picker called it directly.
       // -5: tools.video.back/on/off/speedDecrease/speedIncrease left i18nLabel
@@ -759,7 +761,8 @@ describe('current English catalog lifecycle coverage', () => {
       // -9: the nine tools.table.placement* labels, called by literal again (see above).
       // +2: tools.database.tableFreezeColumns_one/_other; the caller passes the base key with a count.
       // -1: tools.database.lockedButton, called by literal in the stub (see above).
-      'registered-namespace-compatible': 634,
+      // -7: the dependency settings' strings are literals now (above).
+      'registered-namespace-compatible': 627,
       // +1: Settings › Group's pin button names itself with groupPin through the panel's tools.database. prefix.
       // +1: tools.database.galleryFitImage, above. +1: tools.database.timelineEndBy, above.
       // +2: tools.database.rowLastEditedBy and rowWordCount, above.

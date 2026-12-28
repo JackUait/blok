@@ -2539,6 +2539,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Sogeza na udumishe muda kati ya vipengee",
   "tools.database.settingsDependencyShiftNone": "Usisogeze kiotomatiki",
   "tools.database.settingsDependencyWeekends": "Epuka wikendi",
+  "tools.database.dependenciesDialogDescription": "Tumia utegemezi kuonyesha vipengee vinavyozuia vingine au vilivyozuiwa navyo.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Huzuia vipengee vilivyosogezwa kuanza au kuisha wikendi",
   "tools.database.linkedSourceMissing": "Hifadhidata asili imefutwa na haiwezi kuhaririwa",
   "tools.database.linkedLinkSource": "Unganisha chanzo cha data",
   "tools.database.linkedPanelTitle": "Hifadhidata mpya",

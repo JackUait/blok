@@ -2539,6 +2539,8 @@
   "tools.database.settingsDependencyShiftMaintain": "ເລື່ອນ ແລະ ຮັກສາໄລຍະເວລາລະຫວ່າງລາຍການ",
   "tools.database.settingsDependencyShiftNone": "ບໍ່ເລື່ອນອັດຕະໂນມັດ",
   "tools.database.settingsDependencyWeekends": "ຫຼີກລ່ຽງທ້າຍອາທິດ",
+  "tools.database.dependenciesDialogDescription": "ໃຊ້ການເພິ່ງພາເພື່ອສະແດງລາຍການທີ່ກີດຂວາງ ຫຼື ຖືກກີດຂວາງໂດຍລາຍການອື່ນ.",
+  "tools.database.dependenciesDialogWeekendsDescription": "ປ້ອງກັນບໍ່ໃຫ້ລາຍການທີ່ເລື່ອນເລີ່ມ ຫຼື ສິ້ນສຸດໃນທ້າຍອາທິດ",
   "tools.database.linkedSourceMissing": "ຖານຂໍ້ມູນຕົ້ນສະບັບຖືກລຶບແລ້ວ ແລະ ບໍ່ສາມາດແກ້ໄຂໄດ້",
   "tools.database.linkedLinkSource": "ເຊື່ອມໂຍງແຫຼ່ງຂໍ້ມູນ",
   "tools.database.linkedPanelTitle": "ຖານຂໍ້ມູນໃໝ່",

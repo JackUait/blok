@@ -2565,6 +2565,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Pārbīdīt un saglabāt laiku starp vienumiem",
   "tools.database.settingsDependencyShiftNone": "Nepārbīdīt automātiski",
   "tools.database.settingsDependencyWeekends": "Izvairīties no nedēļas nogalēm",
+  "tools.database.dependenciesDialogDescription": "Izmantojiet atkarības, lai parādītu, kuri vienumi bloķē citus vai ir to bloķēti.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Pārbīdītie vienumi nesāksies un nebeigsies nedēļas nogalē",
   "tools.database.linkedSourceMissing": "Sākotnējā datubāze tika izdzēsta, un to nevar rediģēt",
   "tools.database.linkedLinkSource": "Saistīt datu avotu",
   "tools.database.linkedPanelTitle": "Jauna datubāze",

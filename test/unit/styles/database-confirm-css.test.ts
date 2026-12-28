@@ -374,4 +374,24 @@ describe('database confirm dialog css', () => {
   it('drops the entrance under reduced motion', () => {
     expect(database).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\[data-blok-database-confirm-dialog\][^{]*\{ animation: none; \}/);
   });
+
+  // dnd lab r5-notion.md §1 "Dependencies": text at the start edge, single-line options, a switch row.
+  it('lays out the setup dialog at the start edge, with a neutral pick', () => {
+    const SETUP = '[data-blok-database-confirm-dialog][data-setup]';
+    const plain = '[data-blok-database-confirm-choice][data-plain]';
+
+    expect(ruleBody(database, `${SETUP} [data-blok-database-confirm-title]`)).toContain('text-align: start');
+    expect(ruleBody(database, `${SETUP} [data-blok-database-confirm-description]`)).toContain('text-align: start');
+    expect(ruleBody(database, plain)).toContain('min-height: 36px');
+    const picked = ruleBody(database, `${plain}[aria-checked="true"]`);
+
+    expect(picked).toContain('box-shadow: inset 0 0 0 1px var(--blok-line-strong)');
+    expect(picked).not.toMatch(/blue|red|background/);
+    expect(ruleBody(database, '[data-blok-database-confirm-choice-check]')).toContain('visibility: hidden');
+    expect(ruleBody(database, `${plain}[aria-checked="true"] [data-blok-database-confirm-choice-check]`)).toContain('visibility: visible');
+  });
+
+  it('keeps the setup dialog\'s rows a full touch target for a finger', () => {
+    expect(database).toMatch(/@media \(hover: none\) \{ \[data-blok-database-confirm-choice\]\[data-plain\], \[data-blok-database-confirm-switch\] \{ min-height: var\(--blok-touch-target\); \} \}/);
+  });
 });

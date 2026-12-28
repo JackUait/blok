@@ -2539,6 +2539,8 @@
   "tools.database.settingsDependencyShiftMaintain": "منتقل کریں اور آئٹمز کے درمیان وقفہ برقرار رکھیں",
   "tools.database.settingsDependencyShiftNone": "خودکار طور پر منتقل نہ کریں",
   "tools.database.settingsDependencyWeekends": "ہفتہ وار چھٹیوں سے بچیں",
+  "tools.database.dependenciesDialogDescription": "انحصارات سے دکھائیں کہ کون سے آئٹمز دوسروں کو مسدود کرتے ہیں یا ان کی وجہ سے مسدود ہیں۔",
+  "tools.database.dependenciesDialogWeekendsDescription": "منتقل کردہ آئٹمز کو ہفتہ وار چھٹیوں پر شروع یا ختم ہونے سے روکتا ہے",
   "tools.database.linkedSourceMissing": "اصل ڈیٹابیس حذف کر دیا گیا ہے اور اس میں ترمیم نہیں کی جا سکتی",
   "tools.database.linkedLinkSource": "ڈیٹا ماخذ منسلک کریں",
   "tools.database.linkedPanelTitle": "نیا ڈیٹابیس",

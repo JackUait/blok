@@ -86,6 +86,9 @@ export interface Person {
   core: Core;
   takeSent: () => Uint8Array[];
   receive: (update: Uint8Array) => void;
+  /** The server tells this person whether they may write. */
+  mayWrite: (write: boolean) => void;
+  connections: () => number;
 }
 
 export interface Room {
@@ -94,7 +97,7 @@ export interface Room {
   b: Person;
 }
 
-const boot = async (server: DocumentStore, clientId: number): Promise<Person> => {
+const boot = async (server: DocumentStore, clientId: number, reader = false): Promise<Person> => {
   const holder = document.createElement('div');
 
   document.body.appendChild(holder);
@@ -137,11 +140,14 @@ const boot = async (server: DocumentStore, clientId: number): Promise<Person> =>
   doc.clientID = clientId;
   socket.open();
   socket.deliver({ type: 'control', tag: { format: 2, epoch: 0, lineage: LINEAGE } });
+  if (reader) {
+    socket.deliver({ type: 'access', write: false });
+  }
   socket.deliver({ type: 'syncStep2', update: server.encodeStateAsUpdate(core.moduleInstances.YjsManager.getStateVector()) });
 
   const deadline = Date.now() + 15000;
 
-  while (core.moduleInstances.ReadOnly.isEnabled) {
+  while (core.moduleInstances.ReadOnly.isEnabled && !reader) {
     if (Date.now() > deadline) {
       throw new Error('the editor stayed read-only');
     }
@@ -162,6 +168,8 @@ const boot = async (server: DocumentStore, clientId: number): Promise<Person> =>
       return frames;
     },
     receive: (update) => socket.deliver({ type: 'update', update }),
+    mayWrite: (write) => socket.deliver({ type: 'access', write }),
+    connections: () => sockets.length,
   };
 };
 
@@ -174,6 +182,15 @@ export const openRoom = async (blocks: OutputBlockData[]): Promise<Room> => {
   server.fromJSON(blocks.map((block) => ({ ...block, id: block.id ?? '' })));
 
   return { server, a: await boot(server, 1), b: await boot(server, 2) };
+};
+
+/** One person who may only read when the page opens. */
+export const openAsReader = async (blocks: OutputBlockData[]): Promise<Person> => {
+  const server = new DocumentStore(new YBlockSerializer());
+
+  server.fromJSON(blocks.map((block) => ({ ...block, id: block.id ?? '' })));
+
+  return boot(server, 1, true);
 };
 
 /** Hands each side what the other sent, until nobody sends anything new. */

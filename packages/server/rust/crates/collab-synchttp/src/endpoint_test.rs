@@ -382,6 +382,42 @@ async fn recheck_asks_the_hook_for_read_and_for_write_only_for_a_writer() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_v2_member_keeps_reading_when_it_loses_write_and_writes_again() {
+    let hook = FakeAuthorization::new(true, true, false);
+    let h = start_endpoint(
+        |c| {
+            with_hook(&hook)(c);
+            c.has_operation_store = true;
+        },
+        None,
+    )
+    .await;
+    let offer = ticket_offer(&["blok-sync.v2", "blok-sync.access", &write_ticket()]);
+    let _w = h.dial("/sync/doc-42", &pairs(&offer)).await;
+    let writer = h.rooms.last_member();
+    let offer = ticket_offer(&["blok-sync.v2", "blok-sync.v1", &write_ticket()]);
+    let _o = h.dial("/sync/doc-42", &pairs(&offer)).await;
+    let older = h.rooms.last_member();
+    let offer = ticket_offer(&["blok-sync.v2", "blok-sync.access", &read_ticket()]);
+    let _r = h.dial("/sync/doc-42", &pairs(&offer)).await;
+    let reader = h.rooms.last_member();
+
+    hook.set(|a| a.write = false);
+    assert!(writer.recheck_access().await.unwrap());
+    assert!(!writer.can_write(), "the lost right stayed");
+    assert!(
+        !older.recheck_access().await.unwrap(),
+        "a client that does not know the frame stayed"
+    );
+    assert!(writer.follows_access() && !older.follows_access());
+    hook.set(|a| a.write = true);
+    assert!(writer.recheck_access().await.unwrap());
+    assert!(writer.can_write(), "the right did not come back");
+    assert!(reader.recheck_access().await.unwrap());
+    assert!(!reader.can_write(), "the hook gave more than the pass");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn frames_reach_the_room_and_room_frames_reach_the_peer() {
     let h = start_endpoint(|_| {}, None).await;
     let mut client = h.dial("/sync/doc", &[]).await;

@@ -46,13 +46,17 @@ input, not exceptions.
 The client offers WebSocket subprotocols in this order:
 
 ```text
-blok-sync.v2, blok-sync.v1, <ticket when configured>
+blok-sync.v2, blok-sync.v1, blok-sync.access when it applies, <ticket when configured>
 ```
+
+`blok-sync.access` is not a version and a server MUST NOT select it. A client
+offers it next to `blok-sync.v2` when it acts on the type-108 frame (section
+3.6). A server that does not know it ignores it.
 
 A v2 server selects the highest version it supports. A v1 server selects
 `blok-sync.v1`. When a server searches the offered protocols for an
-authentication ticket it MUST exclude both `blok-sync.v1` and `blok-sync.v2`
-from the candidates, or it will read a version token as a ticket.
+authentication ticket it MUST exclude `blok-sync.v1`, `blok-sync.v2` and
+`blok-sync.access` from the candidates, or it will read one of them as a ticket.
 
 A client that negotiates v1 MUST NOT claim durable acknowledgement. If it holds
 undelivered v2 operations it keeps them, blocks further edits and reports
@@ -66,7 +70,7 @@ backend that wants the same client behaviour gives the same ones.
 rows as raw bytes against both servers. It does not check the rows that need
 a real room, a full or draining server, or an authorization hook: 503 `shutting down`, 503
 `too many connections on this server`, 403 `forbidden`, both 4403 closes,
-4409, both 4503 closes, 1008 `outbound queue overflow`, 1008 `malformed
+4409, all three 4503 closes, 1008 `outbound queue overflow`, 1008 `malformed
 awareness`, 1008 `raw write on a v2 session`, and 1011. Server unit tests
 cover some of them; the rest wait for a real room on the second server.
 
@@ -94,12 +98,12 @@ Accepted, then closed at once (the chosen subprotocol is still echoed):
 | Code | Reason | When |
 | --- | --- | --- |
 | 4400 | `document ids must be a single path segment` | the id is empty or holds `/`, `\`, `%2F` or `%5C` |
-| 4401 | `missing pass` | no token besides the version tokens |
+| 4401 | `missing pass` | no token besides the version tokens and `blok-sync.access` |
 | 4401 | `invalid pass` | no offered token verifies |
 | 4401 | `pass is for another document` | the pass names another doc, or none |
 | 4401 | `pass names no user` | the pass has no user |
 | 4403 | `forbidden` | the authorization hook denies read |
-| 4503 | `document unavailable` | the room could not seed, or cannot serve the doc right now (held by another process, or in a commit-retry cooldown) |
+| 4503 | `document unavailable` | the room could not seed, or cannot serve the doc right now (held by another process, in a commit-retry cooldown, or its access check failed) |
 
 A rejected socket gets 250 ms to answer the close before the server drops the
 TCP connection.
@@ -118,9 +122,10 @@ Closes on a served socket:
 | 1008 | `malformed awareness` | the third unreadable awareness frame |
 | 1008 | `raw write on a v2 session` | SyncStep2 or Update on a v2 session |
 | 1009 | `message too big` | a message over 1 MiB, counted across fragments |
-| 4403 | `forbidden` | access revoked; queued frames are dropped, not sent |
+| 4403 | `forbidden` | read access revoked, or write access from a client that did not offer `blok-sync.access` (one that did gets a type-108 frame instead); queued frames are dropped, not sent |
 | 4409 | `document reset` | the doc was reset |
 | 4503 | `commit unavailable, retry` | a journal commit was not confirmed |
+| 4503 | `access check failed, retry` | the host's access check failed, which says nothing about the right |
 | 1011 | `internal error` | a close reason the server does not know |
 
 A receive reads up to 16 KiB and never crosses a frame, and it waits until it
@@ -149,6 +154,7 @@ bytes received push the next ping back.
 | 104 | **rejection** | server → client | v2 |
 | 106 | **activity** | client → server | v2 |
 | 107 | **identities** | server → client | v2 |
+| 108 | **access** | server → client | v2 |
 
 Type 105 is reserved and MUST NOT be used: it is the conformance fixture's
 unknown-outer-type sentinel, the vector that proves an unrecognised outer type
@@ -228,8 +234,8 @@ verdict is reached client-side against this frame before the operation is
 sent.
 
 Both v1 Blok payloads keep the decoder rules they shipped with; section 5's
-rules are v2 metadata rules and do not retroactively change them. Types 106 and
-107 in sections 3.4 and 3.5 are outside those rules too: they carry no lineage
+rules are v2 metadata rules and do not retroactively change them. Types 106,
+107 and 108 in sections 3.4 to 3.6 are outside those rules too: they carry no lineage
 and no operation id, so a violation is plain malformed with no rule number.
 
 ### 3.1 Type 102 — Operation
@@ -338,6 +344,40 @@ A server that never sends this frame still passes every other rule in this
 document, and the failure is silent on both sides: every participant a Blok
 client reports carries a null user id forever, and nothing is logged. Emitting
 it is not optional for a server that wants presence joined to stored records.
+
+### 3.6 Type 108 — Access
+
+```text
+varuint(108)  varuint(0 | 1)
+```
+
+Whether this connection may write from now on: 0 it may not, 1 it may. Any other
+value is malformed.
+
+- A connection that never received one may write, as far as the client knows. A
+  server therefore sends `0` to a member that joins without write permission,
+  after the control and limits frames, and sends nothing to a writer.
+- When the host asks the server to check access again and the member's write
+  permission changed, the server MUST send the new value and MUST NOT close the
+  connection. Reading goes on without a break. A member that lost read
+  permission is closed 4403.
+- The value never exceeds the pass: a member with a read-only pass stays a
+  reader whatever the host answers.
+- The frame is an announcement, not the gate. After a `0` the server answers
+  every operation `read-only` (section 6).
+- A client that receives `0` stops local editing and keeps its document. It
+  SHOULD still send what was typed before, so that a refusal keeps those words
+  in quarantine.
+- A client that receives `1` allows editing again. If an operation was refused
+  in between, its document still holds the refused change, so it MUST take the
+  whole room again (section 7) before it allows an edit.
+- The value belongs to the connection. On a reconnect the client keeps the old
+  verdict until the first sync, and then takes what the new connection said.
+
+Only a v2 client that offered `blok-sync.access` receives this frame. A client
+that skips it would go on showing words the server refuses, so every other
+client, v1 or v2, is closed 4403 when it loses write permission. One that joined
+as a reader stays a reader until it connects again.
 
 ## 4. Metadata grammar
 

@@ -804,6 +804,8 @@ const roomApi = (wsUrl: string, server: RunningServer, proxy: FrameProxy, cleanu
             .map(({ clientId, state }) => ({ client: entry.dir === 'out' && state === null ? 'agent' : roleOf(clientId, state), keys: state === null ? null : Object.keys(state).sort() }))
             .filter((entry) => withPeers || entry.client === 'agent'),
         };
+      case 'access':
+        return { type: 'access', write: frame.write };
       case 'permissionDenied':
         return { type: 'permissionDenied', reason: frame.reason };
       case 'unknown':

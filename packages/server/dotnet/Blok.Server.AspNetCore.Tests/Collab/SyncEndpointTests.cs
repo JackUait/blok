@@ -320,6 +320,65 @@ public sealed class SyncEndpointTests
   }
 
   [Fact]
+  public async Task AV2WriterWhoLosesWriteReadsOnAndWritesAgain()
+  {
+    var authorization = new RecordingAuthorization();
+    var operations = new FakeCollabOperationStore();
+    await using var app = await SyncApp.StartAsync(
+        services: services => services
+            .AddSingleton<ICollabOperationStore>(operations)
+            .AddSingleton<IBlokAuthorization>(authorization),
+        fakes: new SyncFakes(null, operations));
+    await using var client = await app.ConnectAsync(protocols: [SyncApp.ProtocolV2, SyncApp.AccessToken]);
+    var doc = YDocs.NewClient();
+    var lineage = await HandshakeV2Async(client, doc);
+    var manager = (ICollabRoomManager)app.Fakes.Manager;
+    var operation = new OperationFrame(lineage, OpOne, YDocs.UpdateAppending(doc, "!"));
+
+    authorization.AllowWrite = false;
+    Assert.Equal(0, await manager.RecheckAccessAsync(SyncApp.Doc));
+    Assert.False((await client.ReceiveAsync<AccessFrame>()).Write);
+    await client.SendAsync(operation);
+    Assert.Equal("read-only", (await client.ReceiveAsync<RejectionFrame>()).Code);
+
+    authorization.AllowWrite = true;
+    Assert.Equal(0, await manager.RecheckAccessAsync(SyncApp.Doc));
+    Assert.True((await client.ReceiveAsync<AccessFrame>()).Write);
+    await client.SendAsync(operation);
+    await client.ReceiveAsync<SyncUpdateFrame>();
+    await client.ReceiveAsync<AcknowledgementFrame>();
+  }
+
+  /// <summary>A client that skips the frame would show words the server refuses, so it is closed as before.</summary>
+  [Fact]
+  public async Task AClientThatDoesNotKnowTheAccessFrameIsClosedWhenItLosesWrite()
+  {
+    var authorization = new RecordingAuthorization();
+    var operations = new FakeCollabOperationStore();
+    await using var app = await SyncApp.StartAsync(
+        services: services => services
+            .AddSingleton<ICollabOperationStore>(operations)
+            .AddSingleton<IBlokAuthorization>(authorization),
+        fakes: new SyncFakes(null, operations));
+    await using var client = await app.ConnectAsync(protocols: [SyncApp.ProtocolV2]);
+    await client.ReceiveAsync<BlokControlFrame>();
+
+    authorization.AllowWrite = false;
+
+    Assert.Equal(1, await ((ICollabRoomManager)app.Fakes.Manager).RecheckAccessAsync(SyncApp.Doc));
+    Assert.Equal((4403, "forbidden"), await client.ReceiveCloseAsync());
+  }
+
+  [Fact]
+  public async Task TheAccessTokenIsNotAPass()
+  {
+    await using var app = await SyncApp.StartAsync("ticket");
+    await using var client = await app.ConnectAsync(protocols: [SyncApp.Protocol, SyncApp.AccessToken]);
+
+    Assert.Equal((4401, "missing pass"), await client.ReceiveCloseAsync());
+  }
+
+  [Fact]
   public async Task RecheckFailsClosedWhenAuthorizationThrows()
   {
     var authorization = new RecordingAuthorization();
@@ -335,7 +394,8 @@ public sealed class SyncEndpointTests
     var closed = await ((ICollabRoomManager)app.Fakes.Manager).RecheckAccessAsync(SyncApp.Doc);
 
     Assert.Equal(1, closed);
-    Assert.Equal((4403, "forbidden"), await revoked.ReceiveCloseAsync());
+    // A failed check says nothing about the right, so the client may come back.
+    Assert.Equal((4503, "access check failed, retry"), await revoked.ReceiveCloseAsync());
     Assert.Equal("seeded", await SyncedTextAsync(allowed));
   }
 

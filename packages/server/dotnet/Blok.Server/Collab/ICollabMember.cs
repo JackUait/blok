@@ -35,6 +35,12 @@ internal enum CollabCloseReason
   /// closing, this one is refused on the first frame and applies nothing.
   /// </summary>
   RawWriteOnV2,
+
+  /// <summary>
+  /// Close 4503: the access check failed, which says nothing about the right.
+  /// The client comes back and is asked for again.
+  /// </summary>
+  AccessUnknown,
 }
 
 /// <summary>
@@ -71,7 +77,14 @@ internal interface ICollabMember
   /// </summary>
   CollabOperationSource ProtocolSource { get; }
 
-  /// <summary>Checks the member's admitted read and write rights.</summary>
+  /// <summary>True for a client that acts on <see cref="AccessFrame"/>. No other one is sent it.</summary>
+  bool FollowsAccess => false;
+
+  /// <summary>
+  /// Checks the member's rights again; false closes it. A member with
+  /// <see cref="FollowsAccess"/> that only lost or regained write stays, and
+  /// <see cref="CanWrite"/> follows.
+  /// </summary>
   ValueTask<bool> RecheckAccessAsync(CancellationToken cancellationToken);
 
   /// <summary>One fully encoded wire frame (see <see cref="SyncWire"/>).</summary>

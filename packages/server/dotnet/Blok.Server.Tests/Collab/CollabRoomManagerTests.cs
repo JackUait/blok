@@ -608,7 +608,8 @@ public sealed class CollabRoomManagerTests
     var expelled = await ((ICollabRoomManager)manager).RecheckAccessAsync(DocId);
 
     Assert.Equal(1, expelled);
-    Assert.Equal([CollabCloseReason.Forbidden], revoked.Closes);
+    // A failed check says nothing about the right, so the client may come back.
+    Assert.Equal([CollabCloseReason.AccessUnknown], revoked.Closes);
     Assert.Empty(allowed.Closes);
     var client = YDocs.NewClient();
     await membership.ReceiveAsync(
@@ -633,7 +634,8 @@ public sealed class CollabRoomManagerTests
 
     var denied = await manager.JoinAsync(DocId, member);
 
-    Assert.Equal(CollabJoinStatus.Forbidden, denied.Status);
+    // A failed check says nothing about the right, so the client may come back.
+    Assert.Equal(CollabJoinStatus.Unavailable, denied.Status);
     Assert.Equal(0, endpoint.Loads);
     Assert.Equal(0, manager.LiveRoomCount);
   }
@@ -660,7 +662,7 @@ public sealed class CollabRoomManagerTests
 
   /// <summary>
   /// Only a CANCELLATION aborts a cancelled recheck. A policy that fails any
-  /// other way is a denial, even after the caller cancelled.
+  /// other way still closes the member, even after the caller cancelled.
   /// </summary>
   [Fact]
   public async Task APolicyThatFailsAfterTheCallerCancelledStillExpels()
@@ -681,7 +683,8 @@ public sealed class CollabRoomManagerTests
     member.RecheckGate.SetResult();
 
     Assert.Equal(1, await recheck.WaitAsync(TimeSpan.FromSeconds(3)));
-    Assert.Equal([CollabCloseReason.Forbidden], member.Closes);
+    // A failed check says nothing about the right, so the client may come back.
+    Assert.Equal([CollabCloseReason.AccessUnknown], member.Closes);
   }
 
   [Fact]

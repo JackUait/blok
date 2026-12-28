@@ -54,7 +54,7 @@ describe('dialogs with an answer of their own to Back', () => {
   });
 
   it('a file shown large is a preview', () => {
-    openFilePreview({ url: 'https://example.com/a.pdf', fileName: 'a.pdf', directionSource: anchor, labels: { close: 'Close', download: 'Download', preview: 'Preview' } });
+    openFilePreview({ url: 'https://example.com/a.pdf', fileName: 'a.pdf', directionSource: anchor, labels: { close: 'Close', download: 'Download' } });
 
     expect(told[0]).toMatchObject({ kind: 'preview', coversWindow: true });
     expect(told[0].close()).toBe(true);

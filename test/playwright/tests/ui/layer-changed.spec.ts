@@ -93,7 +93,7 @@ test.describe('Back on a phone', () => {
   test('says no to a question, and the database stays', async ({ page }) => {
     await openWithHost(page, garden('table'));
     await page.locator('[data-blok-database-title][contenteditable]').first().tap();
-    await barTool(page, 'Delete').tap();
+    await page.locator('[data-blok-mobile-bar]').getByRole('button', { name: 'Delete', exact: true }).tap();
     await expect(page.getByRole('alertdialog')).toBeVisible();
 
     await back(page);
@@ -199,7 +199,7 @@ test.describe('Back on a phone', () => {
 });
 
 test.describe('with a mouse in a wide window', () => {
-  test('a menu beside a block is no layer, a question is a card', async ({ page }) => {
+  test('a menu beside a block is no layer', async ({ page }) => {
     await openWithHost(page, [line('one', 'Plant the beans'), ...garden('table')]);
     await textOf(page, 'one').hover();
     await page.getByTestId('settings-toggler').click();

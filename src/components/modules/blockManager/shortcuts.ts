@@ -135,13 +135,17 @@ export class BlockShortcuts {
    * block is selected. Fall back to "does this wrapper currently hold a selected
    * block?", which stays multi-editor safe because each instance only inspects
    * its own subtree.
+   *
+   * A keyboard owner keeps a key by calling preventDefault, as in
+   * KeyboardController: a database table fills cells with Cmd+D.
    * @param event - Keyboard event
    * @returns true if shortcut should be handled
    */
   private shouldHandleShortcut(event: KeyboardEvent): boolean {
     const target = event.target;
+    const takenByOwner = event.defaultPrevented && isInsideKeyboardOwner(target);
 
-    if (target instanceof HTMLElement && this.wrapper.contains(target)) {
+    if (!takenByOwner && target instanceof HTMLElement && this.wrapper.contains(target)) {
       return true;
     }
 

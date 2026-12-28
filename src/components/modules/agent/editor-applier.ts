@@ -13,6 +13,7 @@ import type { Block } from '../../block';
 import { asChangeBatch } from '../../events/ChangeBatch';
 import { ConvertConflictError } from '../../errors/convert-conflict';
 import { assertCanMoveUnder, resolvePlacement, type BlockTree } from '../api/block-placement';
+import { collectDescendants } from '../blockManager/block-removal';
 import type { ComposeBlockOptions } from '../blockManager/types';
 import { isSelfPlacedParent } from '../blockManager/new-block-placement';
 import { adjustCaretOffset, captureCaretAcrossRewrite } from '../blockManager/remote-edit-caret';
@@ -21,6 +22,7 @@ import type { CaretHistoryEntry } from '../yjs/types';
 import { createRevisionCounter, editorSnapshot } from './editor-snapshot';
 import { isBlockReadOnly, carriesReadOnly } from '../../utils/read-only-blocks';
 import { unconvertibleTools } from '../../utils/tools';
+import { dfsOrder } from '../../utils/tree-order';
 
 // A peer edit can make the rollback refuse. Partial writes stay, so the
 // error must not promise an unchanged document (no retryable code).
@@ -699,7 +701,10 @@ export class EditorApplier implements AgentApplier {
         break;
       }
       case 'remove': {
-        const ids = edit.withChildren ? this.snapshot().subtree(edit.id).reverse() : [edit.id];
+        // From the live blocks: a snapshot reads the whole document, once per deleted row.
+        const ids = edit.withChildren && block !== undefined
+          ? dfsOrder({ blocks: [block, ...collectDescendants(block, BlockManager)], getById: id => BlockManager.getBlockById(id) }).map(member => member.id).reverse()
+          : [edit.id];
 
         for (const id of ids) {
           const removed = BlockManager.getBlockById(id);

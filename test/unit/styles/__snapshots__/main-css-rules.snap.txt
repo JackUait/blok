@@ -10631,6 +10631,10 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   --blok-editor-gutter-end: var(--blok-phone-gutter);
 }
 
+[@media (hover: none) and (pointer: coarse) and (max-width: 650px)] [data-blok-toolbar] {
+  display: none;
+}
+
 [data-blok-gutter-fade="a"] {
   animation: blok-gutter-in-a 200ms ease-out;
 }
@@ -11079,7 +11083,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   transform: translateY(calc(-1 * var(--_blok-table-emoji-line-extra)));
 }
 
-[data-blok-table-row]:has(+ [data-blok-table-row-half]) > [data-blok-table-cell] {
+[data-blok-table-row][data-blok-table-row-above-half] > [data-blok-table-cell] {
   border-bottom-color: transparent !important;
   background-image: linear-gradient( to top, transparent var(--_blok-table-emoji-line-extra), var(--blok-line) var(--_blok-table-emoji-line-extra), var(--blok-line) calc(var(--_blok-table-emoji-line-extra) + 1px), transparent calc(var(--_blok-table-emoji-line-extra) + 1px) );
   background-origin: border-box;

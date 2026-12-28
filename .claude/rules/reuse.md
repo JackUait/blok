@@ -61,6 +61,7 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | Clean the blocks of a whole page | one `createTextCleaner()` passed to every `sanitizeBlocks` call: it merges the rules of a field once |
 | Code the editor, the servers and MCP all need | `src/shared` |
 | Write an attribute or a style only when it changes | `src/components/utils/write-if-changed.ts` |
+| Read layout and then write, for each of many elements | `readThenWrite` in `src/components/utils/read-then-write.ts`; the rule is in `speed.md` |
 | Run once for many calls in one task | `src/components/utils/once-per-task.ts` |
 | `closest()` for the many elements of one batch | `src/components/utils/closest-once.ts` |
 | Move blocks to a parent, one or many | `BlockManager.moveTo`, `moveAllTo`; `moveAllChecker` in `api/block-placement.ts` says whether they may go there |
@@ -73,6 +74,7 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | Visit every tool class of a `tools` config | `src/components/utils/tool-classes.ts` |
 | Styles only one late surface uses, on a page of any length | `OWN_TAGS` in `src/components/utils/lazy-styles.ts`; what may be in such a sheet: `speed.md` |
 | An element that must not show before its stylesheet is in | `showWithSheets` in `src/components/utils/lazy-styles.ts` |
+| The picture of a row or card control that only shows on hover | `pictureWhenShown` in `src/components/utils/picture-when-shown.ts` |
 | Measure and move things when an element changes size | `watchLayout` in `src/components/utils/layout-steps.ts` |
 | Change a long list, or find its smallest or largest number | `src/shared/large-arrays.ts` |
 | Scroll while the pointer is held near an edge | `AutoScroll` in `src/components/modules/drag/utils/AutoScroll.ts`; where the band starts: `visibleBand` |

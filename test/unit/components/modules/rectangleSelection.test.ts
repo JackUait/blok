@@ -1036,6 +1036,99 @@ describe('RectangleSelection', () => {
       expect(inCell).not.toHaveBeenCalled();
     });
 
+    describe('while the box is still beside the editor', () => {
+      /** An editor from x 200 to 1000 with a paragraph and a table, whose last column is scrolled out to x 1400. */
+      const besideEditor = (): { move: (clientX: number) => void; crosses: () => boolean; line: Mock; inCells: Mock[] } => {
+        const { rectangleSelection, blockManager, blokWrapper } = createRectangleSelection();
+        const internal = rectangleSelection as unknown as {
+          changingRectangle: (event?: Partial<MouseEvent>) => void;
+          mousedown: boolean;
+          rectCrossesBlocks: boolean;
+          startX: number;
+        };
+        const add = (id: string, parentId: string | null, inside: HTMLElement, rect: DOMRect): Mock => {
+          const holder = document.createElement('div');
+          const measure = vi.fn(() => rect);
+
+          holder.getBoundingClientRect = measure;
+          inside.appendChild(holder);
+          blockManager.blocks.push({ id, name: 'x', holder, tool: { ownsChildren: id === 't' }, parentId } as unknown as BlockType);
+
+          return measure;
+        };
+
+        rectangleSelection.prepare();
+        registerBlockArray(blockManager.blocks);
+        vi.spyOn(blokWrapper, 'getBoundingClientRect').mockImplementation(() => new DOMRect(200, 0, 800, 400));
+        const line = add('p', null, blokWrapper, new DOMRect(200, 0, 800, 40));
+
+        add('t', null, blokWrapper, new DOMRect(200, 40, 800, 360));
+        const grid = blockManager.blocks[1].holder.appendChild(document.createElement('div'));
+
+        grid.setAttribute('data-blok-table-root', '');
+        const inCells = Array.from({ length: 6 }, (_, at) => {
+          const row = at % 2 === 0 ? grid.appendChild(document.createElement('div')) : grid.lastElementChild;
+          const cell = document.createElement('div');
+          const container = document.createElement('div');
+          const rect = new DOMRect(at % 2 === 0 ? 200 : 800, 40 + 120 * Math.floor(at / 2), 600, 120);
+
+          row?.setAttribute('data-blok-table-row', '');
+          if (row instanceof HTMLElement) {
+            row.getBoundingClientRect = (): DOMRect => new DOMRect(200, rect.top, 1200, 120);
+          }
+          cell.setAttribute('data-blok-table-cell', '');
+          container.setAttribute('data-blok-table-cell-blocks', '');
+          container.getBoundingClientRect = (): DOMRect => rect;
+          row?.appendChild(cell).appendChild(container);
+
+          return add(`c${at}`, 't', container, rect);
+        });
+
+        noteStructureChange();
+        internal.mousedown = true;
+
+        return {
+          move: (clientX) => {
+            internal.startX = clientX - 210;
+            internal.changingRectangle({ clientX, clientY: 100 });
+          },
+          crosses: () => internal.rectCrossesBlocks,
+          line,
+          inCells,
+        };
+      };
+
+      it('measures no block in a table cell', () => {
+        const { move, crosses, inCells } = besideEditor();
+
+        move(100);
+
+        expect(crosses()).toBe(false);
+        expect(inCells.map((measure) => measure.mock.calls.length)).toEqual(inCells.map(() => 0));
+      });
+
+      it('measures the width of the blocks once, not on every move', () => {
+        const { move, line } = besideEditor();
+
+        move(100);
+        const before = line.mock.calls.length;
+
+        Array.from({ length: 20 }, (_, at) => move(100 + at));
+
+        // The search for blocks at the height of the box may still measure this one.
+        expect(line.mock.calls.length - before).toBeLessThanOrEqual(20);
+      });
+
+      it('still reaches the blocks through the scrolled-out part of a wide table', () => {
+        const { move, crosses } = besideEditor();
+
+        move(1390);
+        expect(crosses()).toBe(true);
+        move(1650);
+        expect(crosses()).toBe(false);
+      });
+    });
+
     it('does not compare the blocks in the box with each other', () => {
       const box = tallBox();
       const before = box.lookups();

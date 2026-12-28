@@ -80,9 +80,10 @@ const sharedObserver = (): Shared => {
 };
 
 /**
- * Runs `job` when one of the elements changes size, before the paint, and once at the
- * start. A later `observe` adds no such first run. All jobs of a frame run side by side ({@link runLayoutSteps}). An observer
- * each would lay the page out again for every one: 180 tables, 180 times.
+ * Runs `job` when one of the elements changes size, before the paint, and once
+ * at the start. A later `observe` adds no such first run. All jobs of a frame
+ * run side by side ({@link runLayoutSteps}). An observer each would lay the
+ * page out again for every one: 180 tables, 180 times.
  * @param options.first - the job moves what other jobs measure, so it ends before they start
  */
 export const watchLayout = (

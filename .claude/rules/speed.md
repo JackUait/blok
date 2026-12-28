@@ -45,7 +45,7 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - `block-structure.ts`: order, children and parents of blocks, and the block of a holder (`blockAtHolder`), without a walk.
 - `childrenIn` gives a live list: copy it before you move blocks. To keep something per child in step, ask `childListIn` for the changes since your last look. A new write to the block array must report it (`noteBlockAdded`, `noteBlockRemoved`, `noteBlocksMoved`), or the lists go stale with no error.
 - To move blocks in the flat order, use `relocate` of the store: it touches only what moves. `reorder` rewrites the whole array. `blocksInside` gives the blocks in a holder.
-- `blocks-between.ts`: blocks at a height. For anything that follows the pointer. `outsideCells` drops table cells from that stretch before you measure it.
+- `blocks-between.ts`: blocks at a height. For anything that follows the pointer. `outsideCells` drops table cells from that stretch before you measure it. How far all blocks reach sideways, for a pointer beside them: `BlocksSpan` (`blocks-span.ts`), measured once until something changes.
 - `window/height-list.ts`: heights and places of rows, a million at the cost of a few. `blocks-between.ts` guesses with it. The page window must use it next.
 - `blocksOfRange` in `cross-block-range.ts`: the blocks between the ends of a selection, by their order. Never ask the browser's range which blocks it touches: it misses a block that is off the page, and a cut then loses it.
 - `page-selection.ts`: read or hold the browser selection without a layout. `setSelectionAside` drops it before work that ends with blocks selected. `forgetNoSelection` ends that before others may select something.
@@ -68,11 +68,13 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - `editing-parts.ts`: a tool's code that only editing needs, downloaded while an editable page is idle. The first click waits for it if it comes sooner, and is not lost. Such code must not import from the tool's own chunk (bundle-outputs.test.ts): export what both use from an `editor-shared.ts`, like the image tool.
 - `modules/editing/kit.ts`: code only editing needs. A page that is only read never downloads it. A module moves there as an `EditingModule`: the shell keeps its name, the kit holds its code.
 - `events/ChangeBatch.ts`: redraw once for many changes. `asChangeBatch` around the writes, the event in what redraws. A tool that would count its neighbors after each write waits with `atBatchEnd`.
+- `src/tools/database/place-children.ts`: put children in order and move as few as possible. For any list that updates in place. `popover-desktop.ts` still has its own copy of this and must move to it.
+- `DatabaseModel.expireRows`: rows are read again only when something asks for them. Never read every row after each write of many.
 
 **In the editor**
 
 - Never write to the DOM of a block that does not change. Chrome reports an equal attribute or class write as a change, and Blok then routes it. Compare first. Select through `selectOnly`.
-- Never read layout between writes. Read every size first, then write. `getSelection()` also forces layout while nothing is selected: use `pageSelection()`.
+- Never read layout between writes. Read every size first, then write. In a loop, use `readThenWrite` from `src/components/utils/read-then-write.ts`. `getAnimations()` and `getComputedStyle()` count as reads: after a write each one styles the page again. The law is `read-write-loop-law.test.ts`; its list only shrinks. `getSelection()` also forces layout while nothing is selected: use `pageSelection()`.
 - Never call `indexOf`, `filter` or `find` over all blocks once per block. Use `indexIn`, `childrenIn`, `knownChildren` and `nearestChildBefore` from `src/components/utils/block-structure.ts`, or build one `Map` before the loop.
 - Never read a block's `contentIds` or the root order straight from the shared document on a write path. Use `OrderMirror`, and write order arrays only through it.
 - Never start a timer per block. Each ends in a task of its own, and what watches the page then works once per block. Use `delayTogether` (`delay-together.ts`). Law: `block-timer-law.test.ts`.
@@ -85,6 +87,10 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - A `position: fixed` element that opens often needs a `z-index` or the top layer. Without either, WebKit takes some 40 ms more to show it at 4,000 blocks.
 - Never hang a `*` rule, or an inherited property such as `cursor`, off a mark on the editor root: setting the mark restyles every element. Mark the parts near the pointer, as `DragCursor` does.
 - A `[mark] + [mark] > X` rule rechecks every `X` in later blocks when a marked block moves. Name something only marked blocks have.
+- A rule never asks each element of a long list what follows it: `[row]:has(+ [x]) > [cell]` styled every cell of a table when one row was added. The code marks the element itself, like `data-blok-table-row-above-half`. Law: `sibling-subject-invalidation-law.test.ts`.
+- One move of the pointer can add several rows and columns. What measures after a change (hints, scroll place) runs once, after all of them, never once for each. Guard: `table-corner-drag.spec.ts`.
+- A control that is hidden until its row or card is hovered keeps its button, but its picture is drawn when it first shows: `pictureWhenShown` (`picture-when-shown.ts`). A long list otherwise pays for all of them at each change. Used by the table grips. Must move to it next: the row buttons of the database table, list and timeline (`createRowGutter`, `createRow`), and the card buttons of the board and the gallery.
+- An undo asks once per deleted item. Never walk a list of the document in that question: walk it for the first item and keep the answer for this undo (`ColumnsLeft`), or collect the ids and walk once (`deleteStandIns`).
 - The browser lays out a whole text again on every letter. Long code is drawn in groups of lines (`src/tools/code/line-groups.ts`). Change a group's content, never add or remove a group for one edit: every group after it is styled again.
 - Other people cost the same in every document: `test/playwright/tests/speed/people.spec.ts`. A mark for somebody far from the screen is not drawn until its block comes near. `far-holders.ts` asks on each scroll, before the paint: an observer answers one frame late.
 - One plain pass over the blocks per action is fine. A DOM read or a second loop inside that pass is not.

@@ -485,6 +485,41 @@ describe('agent row edits fire automations as a person\'s do', { timeout: 30_000
     }
   });
 
+  it('two writes to one row in a batch fire one trigger each, with its own change', async () => {
+    const { instance, spies } = await boot(blocks([]), undefined, { adapter: true });
+
+    expect(await runAgent(instance, { commands: [
+      { name: 'database.setRowValues', args: { id: 'db', rowId: 'r1', values: { c: true } } },
+      { name: 'database.setRowValues', args: { id: 'db', rowId: 'r1', values: { notes: 'later' } } },
+    ] })).toBeNull();
+    await settled();
+
+    expect(spies.triggers).toEqual([
+      { type: 'propertyEdited', rowId: 'r1', propertyId: 'c', value: true },
+      { type: 'propertyEdited', rowId: 'r1', propertyId: 'notes', value: 'later' },
+    ]);
+    expect(spies.calls.filter((call) => call.startsWith('updateRow'))).toEqual(['updateRow:r1']);
+  });
+
+  it('an automation of one view sees the values the same batch wrote before it', async () => {
+    const seed = blocks([{ ...automation('added', { id: 'tr-added', type: 'pageAdded' }, 'in-view'), scope: { type: 'view', viewId: 'v2' } }]);
+    const data = seed[0].data as { views: DatabaseViewConfig[] };
+
+    data.views.push({ id: 'v2', name: 'Done', type: 'table', position: 'a1', sorts: [], filters: [{ propertyId: 'c', operator: 'equals', value: true }], visibleProperties: [] });
+    const { instance } = await boot(seed);
+
+    expect(await runAgent(instance, { commands: [
+      { name: 'database.addRow', args: { id: 'db', values: { t: 'In', c: true } } },
+      { name: 'database.addRow', args: { id: 'db', values: { t: 'Out' } } },
+    ] })).toBeNull();
+    await settled();
+    const notes = (await rowsOf(instance)).map((row) => [row.properties.t, row.properties.notes]);
+
+    expect(notes).toContainEqual(['In', 'in-view']);
+    expect(notes).toContainEqual(['Out', undefined]);
+    expect([...document.querySelectorAll('[data-property-id="notes"][role="gridcell"]')].map((cell) => cell.textContent).join()).toContain('in-view');
+  });
+
   it('a linked view of the database does not fire the edit a second time', async () => {
     const seed = blocks();
     const linked: OutputBlockData = {

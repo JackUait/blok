@@ -1,7 +1,17 @@
 import { DRAG_CONFIG } from '../modules/drag/utils/drag.constants';
+import { MOBILE_SCREEN_BREAKPOINT } from './constants';
 
 /** Notion's touch drag starts after a press held this long (its raw drag module). */
 const HOLD_MS = 500;
+
+/**
+ * A phone held by a finger: Notion shows no + and ⋮⋮ beside its blocks there.
+ * main.css hides the block toolbar under the same query; keep the two equal.
+ */
+export const PHONE_TOUCH_QUERY = `(hover: none) and (pointer: coarse) and (max-width: ${MOBILE_SCREEN_BREAKPOINT}px)`;
+
+export const isPhoneTouch = (): boolean =>
+  typeof window.matchMedia === 'function' && window.matchMedia(PHONE_TOUCH_QUERY).matches;
 
 export interface HeldPoint {
   clientX: number;

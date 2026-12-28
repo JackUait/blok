@@ -230,6 +230,9 @@ const dropPaddingCell = (row: unknown, key: string, isFiller: IsFiller): string[
       return [];
     }
 
+    // Before the delete: a deleted cell lists nothing.
+    const listed = blocksListedBy(cell);
+
     cells.delete(key);
 
     // Two editors that padded the same cell each name it once.
@@ -238,7 +241,7 @@ const dropPaddingCell = (row: unknown, key: string, isFiller: IsFiller): string[
         .forEach((index) => order.delete(index, 1));
     }
 
-    return blocksListedBy(cell);
+    return listed;
   }
 
   if (!(row instanceof Y.Array)) {
@@ -252,10 +255,26 @@ const dropPaddingCell = (row: unknown, key: string, isFiller: IsFiller): string[
     return [];
   }
 
+  const listed = blocksListedBy(cell);
+
   row.delete(index, 1);
 
-  return blocksListedBy(cell);
+  return listed;
 };
+
+/** Whether the row still names a cell of column `key`. */
+const holdsColumn = (row: unknown, key: string): boolean => {
+  if (row instanceof Y.Map) {
+    const cells: unknown = row.get(GRID_ROWS_KEY);
+
+    return cells instanceof Y.Map && cells.has(key);
+  }
+
+  return row instanceof Y.Array && row.toArray().some((cell) => cell instanceof Y.Map && cell.get('id') === key);
+};
+
+/** By grid and column, the rows whose cell was not padding when an earlier cell of the column went in the same undo. */
+export type ColumnsLeft = Map<Y.Map<unknown>, Map<string, unknown[]>>;
 
 /**
  * When an undo deletes a cell from a row that stays, the column it belonged
@@ -265,12 +284,15 @@ const dropPaddingCell = (row: unknown, key: string, isFiller: IsFiller): string[
  * @param item - the item the undo is about to delete
  * @param poppedInsertions - what the replayed stack item inserted
  * @param isFiller - see {@link IsFiller}
+ * @param left - one per undo: each cell of the column asks, and only the first looks at every row.
+ *   An undo adds no cell, but one that stayed can turn into padding while it runs.
  * @returns the block ids the dropped cells listed
  */
 export const dropPaddingOfRemovedColumn = (
   item: Y.Item,
   poppedInsertions: DeleteSet | null,
-  isFiller: IsFiller
+  isFiller: IsFiller,
+  left: ColumnsLeft
 ): string[] => {
   const column = removedColumn(item);
   const rowItem = column?.row._item ?? null;
@@ -282,7 +304,13 @@ export const dropPaddingOfRemovedColumn = (
     return [];
   }
 
-  return Array.from(rows.values())
+  const ofGrid = left.get(rows) ?? new Map<string, unknown[]>();
+  const others = ofGrid.get(column.key) ?? Array.from(rows.values());
+  const dropped = others
     .filter((other) => other !== column.row)
     .flatMap((other) => dropPaddingCell(other, column.key, isFiller));
+
+  left.set(rows, ofGrid.set(column.key, others.filter((other) => holdsColumn(other, column.key))));
+
+  return dropped;
 };

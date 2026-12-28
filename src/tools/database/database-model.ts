@@ -84,6 +84,10 @@ export class DatabaseModel {
    */
   private deletedSlot: boolean;
   private rows: DatabaseRow[] = [];
+  /** `rows` by position and by id, worked out on the first read. */
+  private ordered: DatabaseRow[] | null = null;
+  private byId: Map<string, DatabaseRow> | null = null;
+  private behind: (() => void) | null = null;
   private views: DatabaseViewConfig[];
   private activeViewId: string;
   /** Ids minted here but not yet seen in a backend snapshot. */
@@ -346,21 +350,56 @@ export class DatabaseModel {
 
   setRows(rows: DatabaseRow[]): void {
     this.rows = rows;
+    this.ordered = null;
+    this.byId = null;
+    this.behind = null;
   }
 
   getOrderedRows(): DatabaseRow[] {
-    return [...this.rows].sort((a, b) => comparePositions(a.position, b.position));
+    const rows = this.current();
+
+    this.ordered ??= [...rows].sort((a, b) => comparePositions(a.position, b.position));
+
+    return [...this.ordered];
   }
 
   getRow(rowId: string): DatabaseRow | undefined {
-    return this.rows.find((r) => r.id === rowId);
+    this.current();
+
+    return this.peekRow(rowId);
+  }
+
+  /** The row as last set, also while the rows are behind. */
+  peekRow(rowId: string): DatabaseRow | undefined {
+    this.byId ??= new Map(this.rows.map((row) => [row.id, row]));
+
+    return this.byId.get(rowId);
+  }
+
+  /** The rows as last set, in order, also while they are behind. */
+  peekOrderedRows(): DatabaseRow[] {
+    return [...this.rows].sort((a, b) => comparePositions(a.position, b.position));
+  }
+
+  /** The rows are behind the document: the next read calls `refresh` first, which sets them. */
+  expireRows(refresh: () => void): void {
+    this.behind = refresh;
+  }
+
+  private current(): DatabaseRow[] {
+    const refresh = this.behind;
+
+    this.behind = null;
+    refresh?.();
+
+    return this.rows;
   }
 
   /** Rows in a view's manual order (its own keys, else the shared order), sorts ignored. */
   getRowsInManualOrder(view: DatabaseViewConfig): DatabaseRow[] {
     const order = this.rowOrderOf(view);
 
-    return [...this.rows].sort((a, b) => comparePositions(rowOrderKey(a, order), rowOrderKey(b, order)));
+    return [...this.current()].sort((a, b) => comparePositions(rowOrderKey(a, order), rowOrderKey(b, order)));
   }
 
   /** The view's own manual order, or undefined when it follows the shared one. */
@@ -396,7 +435,7 @@ export class DatabaseModel {
 
   /** The highest row key in any view, so a row placed after it goes last everywhere. */
   lastRowKey(): string | null {
-    return lastRowKey(this.rows, this.views.map((view) => this.rowOrderOf(view)));
+    return lastRowKey(this.current(), this.views.map((view) => this.rowOrderOf(view)));
   }
 
   /** `anonymous`: an anonymous form answer, so no person property starts with the current user. */
@@ -540,15 +579,16 @@ export class DatabaseModel {
 
   private querySource(view: DatabaseViewConfig): QuerySource {
     const now = this.now();
+    const rows = this.current();
     const subItems = this.subItemPair();
 
     return {
       schema: this.getValueSchema(),
-      rows: this.rows,
+      rows,
       now,
       me: this.me(),
       page: this.page(),
-      ...(subItems !== undefined ? { parents: parentMap(this.rows, subItems.forward) } : {}),
+      ...(subItems !== undefined ? { parents: parentMap(rows, subItems.forward) } : {}),
       ...(view.groupBy !== undefined
         ? { groupKeysOf: this.groupKeysOf(view.groupBy, { statusBy: view.groupByStatus, settings: view.groupSettings, now }) }
         : {}),

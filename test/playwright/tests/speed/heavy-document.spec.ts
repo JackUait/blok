@@ -262,6 +262,26 @@ const gutter = async (page: Page): Promise<{ x: number; y: number }> => {
   return { x: Math.max(12, box.x - 60), y: box.y + 2 };
 };
 const selectedCount = (page: Page): Promise<number> => page.locator('[data-blok-selected="true"]').count();
+/** Leaves room beside the editor on the page. */
+const narrowEditor = (page: Page): Promise<void> => page.evaluate(() => {
+  Object.assign(document.getElementById('speed')?.style ?? {}, { width: '600px', margin: '0 auto' });
+});
+/** Draws a selection box that stays beside the editor for many moves, then crosses it. */
+const boxFromOutside = async (page: Page): Promise<void> => {
+  const box = await boxOf(page.locator('[data-blok-id="b1"]'));
+  const moves = Array.from({ length: 24 }, (_, at) => at + 1);
+
+  await page.mouse.move(20, box.y + 2);
+  await page.mouse.down();
+  for (const move of moves) {
+    await page.mouse.move(20 + move * 4, box.y + move * 8);
+    // The box follows at most once per 10ms.
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 15)));
+  }
+  await page.mouse.move(box.x + 60, box.y + 200);
+  await expect.poll(() => selectedCount(page)).toBeGreaterThan(2);
+  await page.mouse.up();
+};
 /** The middle of the drag handle. */
 const grip = async (page: Page): Promise<{ x: number; y: number }> => {
   const box = await boxOf(page.getByTestId('settings-toggler'));
@@ -386,6 +406,7 @@ const ONE_BLOCK: Scenario[] = [
       expect(await selectedCount(page)).toBeGreaterThan(2);
     },
   },
+  { name: 'drawing a selection box from outside the editor', before: narrowEditor, act: boxFromOutside },
   {
     name: 'drawing a selection box while the page scrolls',
     before: nothing,

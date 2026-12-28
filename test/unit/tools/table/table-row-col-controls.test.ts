@@ -534,7 +534,7 @@ describe('TableRowColControls', () => {
   });
 
   describe('grip dot pattern', () => {
-    it('each grip contains an SVG with 6 circles for the drag handle pattern', () => {
+    it('draws the 6 dots of a grip when it first shows, and none before', () => {
       grid = createGrid(2, 3);
       controls = new TableRowColControls({
         grid,
@@ -551,16 +551,18 @@ describe('TableRowColControls', () => {
       const colGrips = grid.querySelectorAll<HTMLElement>(`[${GRIP_COL_ATTR}]`);
       const rowGrips = grid.querySelectorAll<HTMLElement>(`[${GRIP_ROW_ATTR}]`);
 
-      // All column grips should have SVG with 6 circles
+      expect(grid.querySelector(`[${GRIP_COL_ATTR}] svg, [${GRIP_ROW_ATTR}] svg`)).toBeNull();
+
       colGrips.forEach(grip => {
+        grip.dispatchEvent(new FocusEvent('focus'));
         const svg = grip.querySelector('svg');
 
         expect(svg).not.toBeNull();
         expect(svg?.querySelectorAll('circle')).toHaveLength(6);
       });
 
-      // All row grips should have SVG with 6 circles
       rowGrips.forEach(grip => {
+        grip.dispatchEvent(new FocusEvent('focus'));
         const svg = grip.querySelector('svg');
 
         expect(svg).not.toBeNull();
@@ -583,6 +585,9 @@ describe('TableRowColControls', () => {
       });
 
       const colGrips = grid.querySelectorAll<HTMLElement>(`[${GRIP_COL_ATTR}]`);
+
+      controls.restoreVisibleGrips(0, -1);
+
       const svg = colGrips[0].querySelector('svg');
 
       expect(svg).not.toBeNull();
@@ -604,6 +609,9 @@ describe('TableRowColControls', () => {
       });
 
       const colGrips = grid.querySelectorAll<HTMLElement>(`[${GRIP_COL_ATTR}]`);
+
+      controls.restoreVisibleGrips(0, -1);
+
       const circles = colGrips[0].querySelectorAll('circle');
 
       const canonical = new DOMParser().parseFromString(IconTableGripDots20, 'image/svg+xml');

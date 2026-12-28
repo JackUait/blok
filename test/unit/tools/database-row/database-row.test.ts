@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
 import type { DatabaseRowData as PublicDatabaseRowData } from '../../../../types';
-import type { DatabaseRowData } from '../../../../src/tools/database/types';
+import type { ConvertedValue, DatabaseRowData } from '../../../../src/tools/database/types';
 import { DatabaseRowTool } from '../../../../src/tools/database-row';
 import { sanitizeBlocks } from '../../../../src/components/utils/sanitizer';
 
@@ -485,6 +485,38 @@ describe('DatabaseRowTool', () => {
       tool.readData({ receive });
 
       expect(receive).toHaveBeenCalledWith(migrated);
+    });
+
+    it('gives the copy an earlier read gave while it still holds, and a new one after any write', () => {
+      const tool = new DatabaseRowTool(createRowOptions({ properties: { a: '1' }, position: 'a0' }));
+      const receive = vi.fn();
+
+      tool.readData({ receive });
+      const seen = receive.mock.lastCall?.[0] as DatabaseRowData;
+
+      tool.readData({ receive, seen });
+      expect(receive.mock.lastCall?.[0]).toBe(seen);
+      expect(receive.mock.lastCall?.[1]).toBe(true);
+
+      const writes: Array<() => void> = [
+        () => tool.updateProperties({ a: '2' }),
+        () => tool.updateTitle({ title: 'T', titlePropertyId: 'a' }),
+        () => tool.updatePosition({ position: 'a5' }),
+        () => tool.updateIcon({ icon: 'i' }),
+        () => tool.updateConvertedValues({ a: { type: 'text', value: 'x' } satisfies ConvertedValue }),
+        () => tool.updateReaction({ userId: 'u', emoji: 'e', at: 1 }),
+        () => tool.setData({ properties: { a: '9' }, position: 'a0' }),
+      ];
+
+      writes.forEach((write) => {
+        tool.readData({ receive });
+        const before = receive.mock.lastCall?.[0] as DatabaseRowData;
+
+        write();
+        tool.readData({ receive, seen: before });
+        expect(receive.mock.lastCall?.[0]).not.toBe(before);
+        expect(receive.mock.lastCall?.[1]).toBeUndefined();
+      });
     });
 
     it('gives a copy, so a saved snapshot does not follow later edits', () => {

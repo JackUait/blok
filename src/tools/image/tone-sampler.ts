@@ -3,6 +3,7 @@ import { cssFilter, readAdjust, type FilterSet } from './adjust';
 import { orientedSize, readGeometry } from './geometry';
 import { flatten, luminanceGrid, pickTone, regionLuminance, type Rgb, type Rgba, type Tone, type ToneGrid } from './tone';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
+import { readThenWrite } from '../../components/utils/read-then-write';
 
 /** Each control's tone, keyed by its role or action and edge. */
 export type ToneMap = Record<string, Tone>;
@@ -175,21 +176,22 @@ export function applyTones(figure: HTMLElement, grid: ToneGrid | null): ToneMap 
   const media = figure.querySelector<HTMLElement>('.blok-image-crop') ?? figure.querySelector<HTMLElement>('img');
   const box = media?.getBoundingClientRect();
 
-  return Array.from(figure.querySelectorAll<HTMLElement>(TONED)).reduce<ToneMap>((tones, el) => {
-    const l = toneUnder(el, grid, box);
+  const tones: ToneMap = {};
 
+  readThenWrite(figure.querySelectorAll<HTMLElement>(TONED), (el) => toneUnder(el, grid, box), (el, l) => {
     if (l === null) {
       el.removeAttribute('data-tone');
       el.removeAttribute(DATA_ATTR.themeScope);
 
-      return tones;
+      return;
     }
     const tone = pickTone(l);
 
     setTone(el, tone);
+    tones[controlKey(el)] = tone;
+  });
 
-    return { ...tones, [controlKey(el)]: tone };
-  }, {});
+  return tones;
 }
 
 /** Puts known tones on freshly built chrome, before its picture has loaded and laid out. */

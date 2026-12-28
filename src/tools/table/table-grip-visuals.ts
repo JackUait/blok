@@ -1,5 +1,6 @@
 import { Dom } from '../../components/dom';
 import { IconTableGripDots20 } from '../../components/icons';
+import { pictureWhenShown } from '../../components/utils/picture-when-shown';
 
 /** Thickness of a hovered or open grip (Notion: 14x22). */
 export const GRIP_HOVER_SIZE = 14;
@@ -58,22 +59,24 @@ export const createGripDotsSvg = (orientation: 'horizontal' | 'vertical'): SVGEl
   return svg;
 };
 
+/** The dots of a grip, see {@link pictureWhenShown}. */
+export const gripDots = (grip: HTMLElement, type: 'col' | 'row', options?: { fades?: boolean }): SVGElement =>
+  pictureWhenShown(grip, () => createGripDotsSvg(type === 'col' ? 'horizontal' : 'vertical'), options);
+
 /**
  * Expand a grip element to the hover state.
  * It grows from the thin pill to the 22 × 14 handle.
  */
 export const expandGrip = (grip: HTMLElement, type: 'col' | 'row'): void => {
+  const svg = gripDots(grip, type, { fades: true });
+
   sizeGrip(grip, type, true);
 
   grip.classList.add('bg-gray-200');
   grip.classList.remove('bg-gray-300');
 
-  const svg = grip.querySelector('svg');
-
-  if (svg) {
-    svg.classList.remove('opacity-0');
-    svg.classList.add('opacity-100');
-  }
+  svg.classList.remove('opacity-0');
+  svg.classList.add('opacity-100');
 };
 
 /**

@@ -161,7 +161,7 @@ const boot = async (page: Page): Promise<void> => {
     await window.blokInstance.isReady;
   }, DATABASE);
   await page.waitForFunction(() => {
-    const sheet = document.getElementById('blok-styles')?.textContent ?? '';
+    const sheet = [...document.querySelectorAll('#blok-styles, style[data-blok-styles]')].map((tag) => tag.textContent ?? '').join('');
 
     return sheet !== '' && !/data-blok-sheet=["']?database["']?\]/.test(sheet);
   });

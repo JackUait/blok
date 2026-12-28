@@ -1184,8 +1184,8 @@ describe('lazy stylesheets stay out of the startup closure', () => {
     })
   }
 
-  // A lazy sheet's CSS replaces its marker rule in #blok-styles. A marker inside
-  // @media or @layer would put the whole sheet under that condition.
+  // The main sheet is cut into <style> elements at its marker rules. A marker
+  // inside @media or @layer would cut that block in two.
   it('keeps every lazy sheet marker a top-level rule of the built main sheet', () => {
     const chunks = chunkFiles()
     const main = chunks.map((file) => readFileSync(file, 'utf-8')).find((code) => code.includes('[data-blok-sheet=fonts]'))

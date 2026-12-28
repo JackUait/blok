@@ -125,8 +125,8 @@ export interface CellContext {
   currentLocation?: DatabaseMap['currentLocation'];
   /** The host's help URLs (`config.helpLinks`). The date picker links to `reminders`. */
   helpLinks?: DatabaseHelpLinks;
-  /** Every editor `openCellEditor` opens joins this set while open, so the host can close them all at once. */
-  openEditors?: Set<CellEditorHandle>;
+  /** Every editor `openCellEditor` opens joins this map while open, with the element it covers, so the host can find and close them. */
+  openEditors?: Map<CellEditorHandle, HTMLElement>;
   /** Whether a row's page has a body. The views pick the row's page glyph by it. */
   rowHasBody?: (rowId: string) => boolean;
 }

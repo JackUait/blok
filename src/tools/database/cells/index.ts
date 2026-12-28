@@ -448,10 +448,10 @@ export const openCellEditor = (
   const open = ctx.openEditors;
 
   if (open !== undefined) {
-    open.forEach((other) => {
+    open.forEach((_anchor, other) => {
       if (!other.isOpen) open.delete(other);
     });
-    if (handle.isOpen) open.add(handle);
+    if (handle.isOpen) open.set(handle, anchor);
   }
 
   return handle;

@@ -240,8 +240,9 @@ export class HistoryAPI extends Module {
     const { YjsManager } = this.Blok;
 
     YjsManager.flushPendingBlockWrites();
-    // Nothing made in the draft may merge into the step it began on.
-    YjsManager.stopCapturing();
+    // Nothing made in the draft may merge into the step it began on, not even
+    // in the same gesture: `stopCapturing` would keep that step open.
+    YjsManager.startSubStep();
     // The brand exists only in the published type; the handle is an empty object.
     const draft = Object.freeze({}) as HistoryDraft;
 

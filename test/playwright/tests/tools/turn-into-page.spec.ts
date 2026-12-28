@@ -97,3 +97,35 @@ test('a block becomes a page while its text is still being typed, and one undo b
     ['before', undefined], ['plan', undefined], ['inside', 'plan'],
   ]);
 });
+
+test('an answer in the task of a key press leaves the typed words their own undo step', async ({ page }) => {
+  await gotoTestPage(page);
+  await createEditor(page);
+  const title = page.getByText('Plan', { exact: true });
+
+  await title.click();
+  await page.getByTestId('settings-toggler').click();
+  await page.getByRole('menuitem', { name: 'Turn into', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Page', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.turnIntoPageHost?.created.length)).toBe(1);
+
+  await title.click();
+  await page.keyboard.press('End');
+  await page.evaluate(() => {
+    const answerAtLastLetter = (event: Event): void => {
+      if ((event as InputEvent).data === 'y') {
+        document.removeEventListener('input', answerAtLastLetter);
+        window.turnIntoPageHost?.answer();
+      }
+    };
+
+    document.addEventListener('input', answerAtLastLetter);
+  });
+  await page.keyboard.type(' for May');
+  await expect(page.getByTestId('page-link')).toHaveText('Plan for May');
+
+  await page.keyboard.press((await historyKeys(page)).undo);
+
+  await expect(page.getByText('Plan for May', { exact: true })).toBeVisible();
+  await expect.poll(() => typesOf(page)).toStrictEqual(['paragraph', 'toggle', 'paragraph']);
+});

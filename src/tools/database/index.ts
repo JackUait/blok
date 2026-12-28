@@ -3168,13 +3168,15 @@ export class DatabaseTool implements BlockTool {
       .then((answer) => createdId(answer) ?? minted, () => null);
 
     if (pageId === null) return;
+    // Lets what was typed meanwhile reach the undo history: once the database is gone, undo could not bring it back.
+    await this.api.saver.save();
     // The save and the host were async: the database may be gone or locked by now.
     if (this.destroyed || this.readOnly || this.api.blocks.getById(id) === null) {
       await discardPage(host.config, pageId);
 
       return;
     }
-    this.inOneStep(() => {
+    this.inOwnStep(() => {
       // research-live-notion.md §4: the new link row stays selected.
       this.api.blocks.insertAt(host.name, { pageId, kind: 'database' }, { position: { before: id }, select: true });
       const index = this.api.blocks.getBlockIndex(id);
@@ -7284,6 +7286,12 @@ export class DatabaseTool implements BlockTool {
     });
 
     return prop;
+  }
+
+  /** For work that waited on the host: it must not join a step the user is typing. */
+  private inOwnStep(fn: () => void): void {
+    this.api.history.beginDraft();
+    this.inOneStep(fn);
   }
 
   private inOneStep(fn: () => void): void {
@@ -14857,7 +14865,7 @@ export class DatabaseTool implements BlockTool {
       const { content } = made;
       const { name } = content;
 
-      this.inOneStep(() => this.takeRowOut(rowId, content.body));
+      this.inOwnStep(() => this.takeRowOut(rowId, content.body));
       this.syncRowsFromBlocks();
       this.rerenderView({ keepDrawer: true });
       announce(this.api.i18n.t('tools.database.movedRowTo', { title: name === '' ? this.api.i18n.t('tools.database.relationUntitled') : name, target: title }));
@@ -14893,7 +14901,7 @@ export class DatabaseTool implements BlockTool {
       if (made === null) return;
       const { pageId, content } = made;
 
-      this.inOneStep(() => {
+      this.inOwnStep(() => {
         this.api.blocks.insertAt(host.name, { pageId }, { parentId: null, position: afterId === null ? 'start' : { after: afterId }, select: true });
         this.takeRowOut(rowId, content.body);
       });

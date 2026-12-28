@@ -116,4 +116,19 @@ describe('history.beginDraft / history.discardDraft', () => {
 
     expect(await ids(instance)).toEqual(['b', 'c']);
   });
+
+  it('starts a new step inside the gesture that began the draft', async () => {
+    const instance = await boot();
+
+    // Both deletes run in one task, so only the draft parts them.
+    void instance.blocks.delete(2);
+    instance.history.beginDraft();
+    void instance.blocks.delete(1);
+    await settle();
+    expect(await ids(instance)).toEqual(['a']);
+
+    instance.history.undo();
+    await settle();
+    expect(await ids(instance)).toEqual(['a', 'b']);
+  });
 });

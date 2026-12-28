@@ -210,6 +210,35 @@ describe('Turn into page on an inline database', () => {
     expect(discard.mock.calls).toEqual([['made']]);
   }, 30_000);
 
+  it('keeps a title typed as the host answers in a step of its own', async () => {
+    const answer: { give?: () => void } = {};
+    const create = vi.fn(() => new Promise<{ pageId: string }>((resolve) => {
+      answer.give = () => resolve({ pageId: 'made' });
+    }));
+    const instance = await boot({ databasePages: true, create });
+
+    void turnIntoPage(instance)?.onActivate?.();
+    await vi.waitFor(() => expect(create).toHaveBeenCalled());
+    const title = holder?.querySelector<HTMLElement>('[data-blok-database-title]');
+
+    if (title === null || title === undefined) throw new Error('no title');
+    title.focus();
+    document.getSelection()?.selectAllChildren(title);
+    document.getSelection()?.collapseToEnd();
+    const init = { inputType: 'insertText', data: ' now', bubbles: true, cancelable: true };
+
+    title.dispatchEvent(new InputEvent('beforeinput', init));
+    title.append(' now');
+    title.dispatchEvent(new InputEvent('input', init));
+    answer.give?.();
+    await settleFrame();
+    await settle(50);
+    expect((await instance.save()).blocks.map((block) => block.type)).toEqual(['paragraph', 'page', 'paragraph']);
+
+    await step(instance, () => instance.history.undo());
+    expect((await instance.save()).blocks.find((block) => block.id === 'db')?.data).toMatchObject({ title: 'Tasks now' });
+  }, 30_000);
+
   it('leaves the link inside the same parent', async () => {
     const nested: OutputBlockData[] = [
       { id: 'tg', type: 'toggle', data: { text: 'box' }, content: ['a', 'db', 'z'] },

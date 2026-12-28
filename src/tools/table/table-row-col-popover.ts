@@ -12,7 +12,8 @@ import {
   IconHeaderColumn20,
 } from '../../components/icons';
 import { MODIFIER_KEY } from '../../components/constants';
-import { PopoverDesktop, PopoverItemType } from '../../components/utils/popover';
+import { popoverOrSheet, PopoverItemType } from '../../components/utils/popover';
+import type { PopoverDesktop } from '../../components/utils/popover';
 import { getElementDirection } from '../../components/utils/direction';
 
 import { createCellColorPicker } from './table-cell-color-picker';
@@ -328,7 +329,12 @@ export const createGripPopover = (
       nothingFound: menuOptions.i18n.t('popover.nothingFound'),
     },
   };
-  const popover = new PopoverDesktop(type === 'row' ? { ...baseParams, ...rowMenuPlacement(grip) } : baseParams);
+  const popover = popoverOrSheet(type === 'row' ? { ...baseParams, ...rowMenuPlacement(grip) } : baseParams, {
+    // The grip's own label says how to use it, not what it is.
+    title: menuOptions.i18n.t(type === 'row' ? 'tools.table.rows' : 'tools.table.columns'),
+    close: menuOptions.i18n.t('find.close'),
+    back: menuOptions.i18n.t('a11y.back'),
+  });
 
   // Cmd/Ctrl+D runs Duplicate while the menu is open, as its label shows.
   popover.getElement().addEventListener('keydown', (event: KeyboardEvent) => {

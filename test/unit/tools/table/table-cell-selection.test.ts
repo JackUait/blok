@@ -27,8 +27,8 @@ interface MockPopoverArgs {
 
 let lastPopoverArgs: MockPopoverArgs | null = null;
 
-vi.mock('../../../../src/components/utils/popover', () => ({
-  PopoverDesktop: class MockPopoverDesktop {
+vi.mock('../../../../src/components/utils/popover', () => {
+  class MockPopoverDesktop {
     private el = document.createElement('div');
     constructor(args: MockPopoverArgs) {
       lastPopoverArgs = args;
@@ -47,13 +47,18 @@ vi.mock('../../../../src/components/utils/popover', () => ({
     getElement(): HTMLElement {
       return this.el;
     }
-  },
-  PopoverItemType: {
-    Default: 'default',
-    Separator: 'separator',
-    Html: 'html',
-  },
-}));
+  }
+
+  return {
+    PopoverDesktop: MockPopoverDesktop,
+    popoverOrSheet: (params: ConstructorParameters<typeof MockPopoverDesktop>[0]) => new MockPopoverDesktop(params),
+    PopoverItemType: {
+      Default: 'default',
+      Separator: 'separator',
+      Html: 'html',
+    },
+  };
+});
 
 vi.mock('@/types/utils/popover/popover-event', () => ({
   PopoverEvent: {

@@ -61,6 +61,11 @@ export class PopoverStatesHistory {
     return this.history[this.history.length - 1].items;
   }
 
+  /** How many pages lie under the current one. */
+  public get depth(): number {
+    return this.history.length - 1;
+  }
+
   /**
    * Returns history to initial popover state
    */

@@ -9,7 +9,7 @@
  * session throws instead of being dropped; and the outbox is never merged,
  * swept or cleared by anything the cache does.
  */
-import { IDBDatabase, IDBFactory, IDBObjectStore } from 'fake-indexeddb';
+import { IDBDatabase, IDBFactory, IDBObjectStore, IDBTransaction } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 
@@ -1010,6 +1010,75 @@ describe('collaboration — operation store', () => {
       expect(second.localOrder).not.toBe(first.localOrder);
       expect([ first.localOrder, second.localOrder ]).toEqual([ 1, 2 ]);
       expect(request).not.toHaveBeenCalled();
+    });
+  });
+
+  // A page that is being left may never hear that its requests succeeded, and
+  // a transaction nobody commits waits for that.
+  describe('a page that is being left', () => {
+    /** Each commit asked for, with how many requests had succeeded by then. */
+    const logEarlyCommits = (): number[] => {
+      const early: number[] = [];
+      const succeeded = { count: 0 };
+      const commit = IDBTransaction.prototype.commit;
+
+      vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(function (this: IDBObjectStore, ...args: Parameters<typeof originalAdd>) {
+        const request = originalAdd.apply(this, args);
+
+        request.addEventListener('success', () => {
+          succeeded.count += 1;
+        });
+
+        return request;
+      });
+      vi.spyOn(IDBTransaction.prototype, 'commit').mockImplementation(function (this: IDBTransaction) {
+        early.push(succeeded.count);
+        commit.call(this);
+      });
+
+      return early;
+    };
+
+    it('commits a local edit without waiting to hear that its rows were taken', async () => {
+      const store = storeWith();
+
+      await store.open();
+      await store.recordSession(tagWith(LINEAGE_A), false, 'v2');
+
+      const early = logEarlyCommits();
+
+      await store.appendLocal(updateWith('block-1', 'one'));
+
+      expect(early).toEqual([ 0 ]);
+      expect([ await rowsIn('updates'), await rowsIn('outbox') ].map((rows) => rows.length)).toEqual([1, 1]);
+    });
+
+    it('commits a cached row the same way', async () => {
+      const store = storeWith();
+
+      await store.open();
+      await store.recordSession(tagWith(LINEAGE_A), false, 'v2');
+
+      const early = logEarlyCommits();
+
+      await store.appendCached(updateWith('block-1', 'one'));
+
+      expect(early).toEqual([ 0 ]);
+      expect(await rowsIn('updates')).toHaveLength(1);
+    });
+
+    it('stores a local edit in a browser that cannot commit by hand', async () => {
+      const store = storeWith();
+
+      await store.open();
+      await store.recordSession(tagWith(LINEAGE_A), false, 'v2');
+      vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (this: IDBDatabase, names: string | Iterable<string>, mode?: IDBTransactionMode) {
+        return Object.defineProperty(originalTransaction.call(this, names, mode), 'commit', { value: undefined });
+      });
+
+      await store.appendLocal(updateWith('block-1', 'one'));
+
+      expect(await rowsIn('outbox')).toHaveLength(1);
     });
   });
 

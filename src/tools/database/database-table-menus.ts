@@ -2,7 +2,7 @@ import type { I18n } from '../../../types';
 import type { PopoverItemDefaultBaseParams, PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
 import { DATABASE_MENU_CLASS, DATABASE_SUBMENU_CLOSE_DELAY_MS, DATABASE_SUBMENU_OPEN_DELAY_MS } from './database-group-menu';
-import { PopoverDesktop } from '../../components/utils/popover';
+import type { PopoverDesktop } from '../../components/utils/popover';
 import { isKeyboardModality } from '../../components/utils/input-modality';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import {
@@ -39,6 +39,7 @@ import { LOAD_LIMITS } from './view-settings';
 import { formatClock, formatRelativeStamp } from './cells/date-format';
 import { toLocalDay } from './relative-dates';
 import { safeImageSrc } from '../../components/utils/sanitize-url';
+import { databaseMenu } from './database-menu-sheet';
 
 type T = Pick<I18n, 't'>;
 
@@ -230,6 +231,8 @@ const DATABASE_CARD_MENU_CLASS = `${DATABASE_ROW_MENU_CLASS} blok-database-card-
 const DATABASE_HANDLE_MENU_CLASS = `${DATABASE_CARD_MENU_CLASS} blok-database-handle-menu`;
 
 export interface OpenMenuOptions {
+  /** Names the close and back controls of the sheet a phone shows. */
+  i18n?: Pick<I18n, 't'>;
   searchable?: boolean;
   searchPlaceholder?: string;
   onClose?: () => void;
@@ -322,7 +325,7 @@ export const openMenu = (
     ...(options.coverFlipOffset !== undefined ? { coverFlipOffset: options.coverFlipOffset } : {}),
   };
   const at = options.at;
-  const popover = new PopoverDesktop(at === undefined ? params : { ...params, position: at.position, positionContext: at.positionContext });
+  const popover = databaseMenu(at === undefined ? params : { ...params, position: at.position, positionContext: at.positionContext }, options.i18n);
 
   // notion-motion.md Round 12: Escape closes one layer of a calculation menu at a time.
   // Round 86 §1 #1: the row handle menu's submenu too.

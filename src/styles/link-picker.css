@@ -254,3 +254,48 @@
     }
   }
 }
+
+/* On a sheet each group is a card of rows. */
+[data-blok-popover-sheet] [data-link-field] {
+  padding: 0;
+
+  > input[data-blok-field] {
+    padding-inline: var(--blok-phone-sheet-pad);
+  }
+
+  [data-link-group] > [data-blok-menu-label] {
+    padding-inline: var(--blok-phone-sheet-pad);
+  }
+
+  /* The list of a group. */
+  [data-link-group] > :not([data-blok-menu-label]) {
+    overflow: hidden;
+    border-radius: var(--blok-radius-block);
+    background-color: var(--blok-popover-fill);
+  }
+
+  [data-link-group] [role='option'] {
+    --_blok-link-heading-pad: var(--blok-phone-sheet-pad);
+
+    align-items: center;
+    box-sizing: border-box;
+    height: auto;
+    min-height: var(--blok-phone-sheet-row);
+    padding-inline: calc(var(--blok-phone-sheet-pad) + var(--_blok-link-heading-depth, 0) * var(--blok-space-4)) var(--blok-phone-sheet-pad);
+    border-radius: 0;
+
+    &:not(:first-child) {
+      border-top: var(--blok-border-width-hairline) solid var(--blok-line);
+    }
+  }
+
+  :is([data-link-page-title], [data-link-recent-title], [data-link-heading-title], [data-link-kind-title]) {
+    font-size: var(--blok-phone-sheet-text);
+    line-height: 1.4;
+  }
+
+  [data-link-suggestion-row] {
+    border-radius: var(--blok-radius-block);
+    padding-inline: var(--blok-phone-sheet-pad);
+  }
+}

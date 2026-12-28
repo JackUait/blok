@@ -569,7 +569,7 @@ export class DatabaseViewControls {
       return;
     }
     // notion-motion.md Round 68 §1: under the button, no gap; the first row is filled on open.
-    const menu = openMenu(this.lockBadge, items, { kind: 'lock', offset: 0, width: dbMenuWidthPx('database-lock-menu', this.host.i18n), onClose: () => {
+    const menu = openMenu(this.lockBadge, items, { i18n: this.host.i18n, kind: 'lock', offset: 0, width: dbMenuWidthPx('database-lock-menu', this.host.i18n), onClose: () => {
       this.lockMenu = null;
     } });
 
@@ -759,6 +759,7 @@ export class DatabaseViewControls {
       testId: 'database-header-sort',
       width: 220,
       backLabel: this.t('settingsBack'),
+      closeLabel: this.t('close'),
     }));
   }
 
@@ -777,11 +778,16 @@ export class DatabaseViewControls {
   /** `onClose` runs after the panel's own close steps, so it may move focus last. */
   openSettings(anchor: HTMLElement, start: ViewSettingsStart, onClose?: (escape: boolean, away?: boolean) => void): void {
     this.panel?.close();
+    // A tab goes when a picked layout draws the bar again, and a scroll closes a panel whose anchor has no box.
+    const follows = this.settingsButton.getBoundingClientRect().width > 0 ? this.settingsButton : anchor;
+
     this.panel = openViewSettings(anchor, this.settingsContext(anchor), start, (escape, away) => {
+      if (start === 'new') this.settingsButton.removeAttribute('data-popover-open');
       this.panelClosed(anchor, escape);
       onClose?.(escape, away);
-    });
+    }, follows);
     anchor.setAttribute('data-popover-open', '');
+    if (start === 'new') this.settingsButton.setAttribute('data-popover-open', '');
   }
 
   private t(key: string, vars?: Record<string, string | number>): string {

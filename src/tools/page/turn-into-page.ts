@@ -136,6 +136,9 @@ export const turnIntoPage = async (api: API, tool: BlockToolAdapter, blockId: st
 
   try {
     await catchUp(api, config, pageId, blockId, source);
+    // The host can answer in the task of a key press, or during a composition:
+    // without this the link joins the typing's step, and one undo takes both.
+    api.history.beginDraft();
     if (api.blocks.transact === undefined) {
       replace();
     } else {

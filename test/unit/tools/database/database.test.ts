@@ -162,7 +162,7 @@ vi.mock('../../../../src/components/utils/popover', async (importOriginal) => {
 
   stubMissingMethods(MockPopoverDesktop, real.PopoverDesktop);
 
-  return { PopoverDesktop: MockPopoverDesktop, PopoverMobile: MockPopoverDesktop, PopoverItemType };
+  return { PopoverDesktop: MockPopoverDesktop, popoverOrSheet: (params: ConstructorParameters<typeof MockPopoverDesktop>[0]) => new MockPopoverDesktop(params), PopoverMobile: MockPopoverDesktop, PopoverItemType };
 });
 
 vi.mock('@/types/utils/popover/popover-event', () => ({

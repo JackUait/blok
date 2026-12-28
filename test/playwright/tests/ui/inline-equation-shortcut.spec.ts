@@ -55,6 +55,7 @@ const createBlokWithEquation = async (page: Page, blocks: OutputData['blocks']):
         data: { blocks: blokBlocks },
         tools: {
           paragraph: { class: tools.Paragraph },
+          plain: { class: tools.Paragraph, inlineToolbar: false },
           bold: { class: tools.Bold },
           equation: { class: tools.Equation },
         },
@@ -528,6 +529,173 @@ test.describe('Inline equation shortcut', () => {
       await expect(page.getByTestId('inline-equation-input')).toBeFocused();
       await expect.poll(() => readMenuMotion(page)).toMatchObject({ animation: 'none' });
       expect(await countGhosts(page)).toBe(0);
+    });
+  });
+
+  test.describe('over several blocks', () => {
+    const THREE = ['First block text', 'Second block text', 'Third block text'];
+
+    /** Selects from `from` in the first editable to `to` in the last one. */
+    const selectAcross = (page: Page, from: number, to: number): Promise<void> => page.evaluate(({ holder, start, end }) => {
+      const editables = Array.from(document.querySelectorAll<HTMLElement>(`#${holder} [contenteditable="true"]`));
+      const [first, last] = [editables[0]?.firstChild, editables[editables.length - 1]?.lastChild];
+
+      if (!first || !last) {
+        throw new Error('No text to select');
+      }
+      const range = document.createRange();
+
+      range.setStart(first, start);
+      range.setEnd(last, end);
+      editables[0].focus();
+      window.getSelection()?.removeAllRanges();
+      // Not setBaseAndExtent: WebKit cuts that one to the first block.
+      window.getSelection()?.addRange(range);
+    }, { holder: HOLDER_ID, start: from, end: to });
+
+    const savedTexts = (page: Page): Promise<string[]> => page.evaluate(async () => {
+      const data = await window.blokInstance?.save();
+
+      return (data?.blocks ?? []).map(block => JSON.stringify((block.data as { text?: unknown }).text));
+    });
+
+    const formulas = (page: Page): Promise<string[]> => page.evaluate(() =>
+      Array.from(document.querySelectorAll('span[data-latex]'), chip => chip.getAttribute('data-latex') ?? ''));
+
+    /** The text of each block, with each formula as its source between dollar signs. */
+    const shownTexts = (page: Page): Promise<string[]> => page.evaluate(holder =>
+      Array.from(document.querySelectorAll(`#${holder} [contenteditable="true"]`), (editable) => {
+        const copy = editable.cloneNode(true) as HTMLElement;
+
+        copy.querySelectorAll('span[data-latex]').forEach(chip => chip.replaceWith(`$${chip.getAttribute('data-latex') ?? ''}$`));
+
+        return copy.textContent ?? '';
+      }), HOLDER_ID);
+
+    const mountThree = async (page: Page): Promise<string[]> => {
+      await createBlokWithEquation(page, THREE.map(text => ({ type: 'paragraph', data: { text } })));
+
+      return savedTexts(page);
+    };
+
+    test('each block keeps its words: its selected part becomes a formula of its own', async ({ page }) => {
+      await mountThree(page);
+      await selectAcross(page, 'First '.length, 'Third block'.length);
+      await page.keyboard.press(`${MODIFIER_KEY}+Shift+KeyE`);
+
+      await expect.poll(() => shownTexts(page)).toEqual(['First $block text$', '$Second block text$', '$Third block$ text']);
+      await expect.poll(() => countRenderedFormulas(page)).toBe(3);
+      // There is no one formula to edit.
+      await expect(page.getByTestId('inline-equation-input')).toHaveCount(0);
+
+      const saved = await savedTexts(page);
+
+      ['block text', 'Second block text', 'Third block'].forEach((latex, index) => expect(saved[index]).toContain(latex));
+    });
+
+    test('a selection dragged with the mouse does the same', async ({ page }) => {
+      await mountThree(page);
+      const [from, to] = await page.evaluate((holder) => {
+        const editables = document.querySelectorAll(`#${holder} [contenteditable="true"]`);
+
+        return ([[editables[0], 'First '.length], [editables[2], 'Third block'.length]] as const).map(([editable, offset]) => {
+          const range = document.createRange();
+
+          range.setStart(editable.firstChild ?? editable, offset);
+          const { x, y, height } = range.getBoundingClientRect();
+
+          return { x, y: y + height / 2 };
+        });
+      }, HOLDER_ID);
+
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(to.x, to.y, { steps: 10 });
+      await page.mouse.up();
+      await page.keyboard.press(`${MODIFIER_KEY}+Shift+KeyE`);
+
+      await expect.poll(() => shownTexts(page)).toEqual(['First $block text$', '$Second block text$', '$Third block$ text']);
+    });
+
+    test('one undo brings all blocks back, one redo makes the formulas again', async ({ page }) => {
+      const before = await mountThree(page);
+
+      await selectAcross(page, 'First '.length, 'Third block'.length);
+      await page.keyboard.press(`${MODIFIER_KEY}+Shift+KeyE`);
+      await expect.poll(() => formulas(page)).toHaveLength(3);
+      const after = await savedTexts(page);
+
+      await page.keyboard.press(`${MODIFIER_KEY}+KeyZ`);
+      await expect.poll(() => shownTexts(page)).toEqual(THREE);
+      expect(await savedTexts(page)).toEqual(before);
+
+      await page.keyboard.press(`${MODIFIER_KEY}+Shift+KeyZ`);
+      await expect.poll(() => formulas(page)).toHaveLength(3);
+      expect(await savedTexts(page)).toEqual(after);
+    });
+
+    test('spaces at the ends of the selection stay in the line', async ({ page }) => {
+      await mountThree(page);
+      await selectAcross(page, 'First'.length, 'Third '.length);
+      await page.keyboard.press(`${MODIFIER_KEY}+Shift+KeyE`);
+
+      await expect.poll(() => shownTexts(page)).toEqual(['First $block text$', '$Second block text$', '$Third$ block text']);
+    });
+
+    test('a formula inside the selection keeps its source', async ({ page }) => {
+      await createBlokWithEquation(page, [
+        { type: 'paragraph', data: { text: 'Mass <span data-latex="x^2"></span> here' } },
+        { type: 'paragraph', data: { text: 'Second' } },
+      ]);
+      await expect.poll(() => countRenderedFormulas(page)).toBe(1);
+      await selectAcross(page, 0, 'Second'.length);
+      await page.keyboard.press(`${MODIFIER_KEY}+Shift+KeyE`);
+
+      await expect.poll(() => formulas(page)).toEqual(['Mass x^2 here', 'Second']);
+    });
+
+    test('a block that takes no formula stays as it was', async ({ page }) => {
+      await createBlokWithEquation(page, [
+        { type: 'paragraph', data: { text: 'First block text' } },
+        { type: 'plain', data: { text: 'No formulas here' } },
+        { type: 'paragraph', data: { text: 'Third block text' } },
+      ]);
+      const before = await savedTexts(page);
+
+      await selectAcross(page, 'First '.length, 'Third block'.length);
+      await page.keyboard.press(`${MODIFIER_KEY}+Shift+KeyE`);
+
+      await expect.poll(() => shownTexts(page)).toEqual(['First $block text$', 'No formulas here', '$Third block$ text']);
+      expect((await savedTexts(page))[1]).toBe(before[1]);
+    });
+
+    test('a selection that only touches the next block still opens the menu for its one formula', async ({ page }) => {
+      await mountThree(page);
+      await page.evaluate((holder) => {
+        const [first, second] = document.querySelectorAll<HTMLElement>(`#${holder} [contenteditable="true"]`);
+
+        first.focus();
+        const range = document.createRange();
+
+        range.setStart(first.firstChild ?? first, 0);
+        range.setEnd(second.firstChild ?? second, 0);
+        window.getSelection()?.removeAllRanges();
+        window.getSelection()?.addRange(range);
+      }, HOLDER_ID);
+      await page.keyboard.press(`${MODIFIER_KEY}+Shift+KeyE`);
+
+      await expect(page.getByTestId('inline-equation-input')).toHaveValue('First block text');
+      await page.keyboard.press('Enter');
+      await expect.poll(() => shownTexts(page)).toEqual(['$First block text$', 'Second block text', 'Third block text']);
+    });
+
+    test('the button in the text menu does the same', async ({ page }) => {
+      await mountThree(page);
+      await selectAcross(page, 'First '.length, 'Third block'.length);
+      await (await openEquationRow(page)).click();
+
+      await expect.poll(() => shownTexts(page)).toEqual(['First $block text$', '$Second block text$', '$Third block$ text']);
+      await expect(page.getByTestId('inline-equation-input')).toHaveCount(0);
     });
   });
 });

@@ -151,8 +151,8 @@ for (const surface of ['settings', 'inline'] as const) {
 
         await expect(menu.getByRole('combobox')).toHaveCount(0);
 
-        // On a phone the list takes the whole sheet it opens from, from edge to edge.
-        const [narrowest, widest] = surface === 'settings' && width < 651
+        // On a phone the list is a sheet from edge to edge.
+        const [narrowest, widest] = width < 651
           ? [width, width]
           : [1, menuWidth(surface === 'settings' ? 'block-menu-turn-into' : 'inline-turn-into')];
 

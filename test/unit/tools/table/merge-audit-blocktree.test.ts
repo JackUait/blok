@@ -43,6 +43,7 @@ interface TestEditor {
   save: () => Promise<OutputData>;
   destroy: () => void;
   blocks: API['blocks'];
+  history: { undo: () => void; redo: () => void };
 }
 
 const tables = new Map<string, Table>();
@@ -124,6 +125,10 @@ const split = async (tableId: string, row: number, col: number): Promise<void> =
   fn({ minRow: row, maxRow: row, minCol: col, maxCol: col });
   await settle();
 };
+
+/** The plain text of saved rich text. */
+const plain = (text: unknown): string =>
+  Array.isArray(text) ? text.map((part: { text?: string }) => part.text ?? '').join('') : String(text);
 
 const P = (id: string, parent = 'tbl'): OutputBlockData => ({ id, type: 'paragraph', data: { text: id }, parent });
 
@@ -264,6 +269,113 @@ describe('merge/split keep model, DOM, block tree and saved data in agreement', 
     const view = await expectLayersAgree(instance, root);
 
     expect(view[0]).toEqual({ at: '0,0', colspan: 1, rowspan: 2, blocks: ['c00', 'c10'] });
+  });
+
+  describe('while a sync window is open', () => {
+    const real = window.requestAnimationFrame;
+    const held: FrameRequestCallback[] = [];
+
+    /** A window closes in an animation frame, so holding the frames holds it open. */
+    const holdFrames = (): void => {
+      vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => held.push(callback));
+    };
+
+    const windowClosed = (instance: TestEditor): Promise<void> =>
+      vi.waitFor(() => expect(instance.blocks.isSyncingFromYjs).toBe(false));
+
+    const releaseFrames = async (instance: TestEditor): Promise<void> => {
+      vi.unstubAllGlobals();
+      held.splice(0).forEach((callback) => real(callback));
+      await windowClosed(instance);
+    };
+
+    const order = (instance: TestEditor): string[] => instance.blocks.getChildren('tbl').map(child => child.id);
+
+    /** Undo of another change opens the window. */
+    const bootInUndoWindow = async (): Promise<{ instance: TestEditor; root: HTMLDivElement }> => {
+      const editor = await boot(plainTable(2, 2));
+
+      await windowClosed(editor.instance);
+      // A block that an undo brings back holds the window open for a frame; one it takes away does not.
+      await editor.instance.blocks.delete(editor.instance.blocks.getBlockIndex('after'), false);
+      holdFrames();
+      editor.instance.history.undo();
+
+      return editor;
+    };
+
+    /** The first draw of the document opens the window. */
+    const bootInDrawWindow = (): Promise<{ instance: TestEditor; root: HTMLDivElement }> => {
+      holdFrames();
+
+      return boot(plainTable(2, 2));
+    };
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      held.length = 0;
+    });
+
+    it.each([
+      ['an undo', bootInUndoWindow],
+      ['the first draw', bootInDrawWindow],
+    ])('a merge right after %s puts the cell blocks in grid order', async (_name, bootInWindow) => {
+      const { instance, root } = await bootInWindow();
+
+      expect(instance.blocks.isSyncingFromYjs, 'the window is open').toBe(true);
+      await merge('tbl', { minRow: 0, maxRow: 1, minCol: 0, maxCol: 0 });
+
+      expect(order(instance)).toEqual(['c00', 'c10', 'c01', 'c11']);
+      await releaseFrames(instance);
+      await expectLayersAgree(instance, root);
+    });
+
+    // The merge has no undo step of its own in that window, so its order has none.
+    it('an undo or a redo after such a merge never takes back the order without the cells', async () => {
+      const { instance, root } = await bootInUndoWindow();
+
+      expect(instance.blocks.isSyncingFromYjs, 'the window is open').toBe(true);
+      await merge('tbl', { minRow: 0, maxRow: 1, minCol: 0, maxCol: 0 });
+      await releaseFrames(instance);
+
+      instance.history.undo();
+      await windowClosed(instance);
+      await expectLayersAgree(instance, root);
+
+      instance.history.redo();
+      await windowClosed(instance);
+      await expectLayersAgree(instance, root);
+    });
+  });
+
+  it('a document saved with the old wrong order loads as it is, and the next merge puts it right', async () => {
+    const [table, ...rest] = plainTable(3, 2);
+    const wrong = {
+      ...table,
+      data: {
+        withHeadings: false,
+        content: [
+          [{ blocks: ['c00', 'c10'], rowspan: 2 }, { blocks: ['c01'] }],
+          [{ mergedInto: [0, 0], blocks: [] }, { blocks: ['c11'] }],
+          [{ blocks: ['c20'] }, { blocks: ['c21'] }],
+        ],
+      },
+    };
+    const { instance, root } = await boot([wrong, ...rest]);
+    const saved = await instance.save();
+
+    expect(domGrid(root)).toEqual(gridView(wrong.data.content as GridCell[][]));
+    expect(savedGrid(saved).flat().flatMap(cell => cell.blocks)).toEqual(['c00', 'c10', 'c01', 'c11', 'c20', 'c21']);
+    expect(saved.blocks.find(block => block.id === 'tbl')?.content).toEqual(['c00', 'c01', 'c10', 'c11', 'c20', 'c21']);
+    expect(saved.blocks.map(({ id, data }) => id === 'tbl' ? id : `${id}:${plain(data.text)}`))
+      .toEqual(['tbl', ...['c00', 'c01', 'c10', 'c11', 'c20', 'c21', 'after'].map(id => `${id}:${id}`)]);
+
+    const reloaded = await boot(saved.blocks);
+
+    expect((await reloaded.instance.save()).blocks).toEqual(saved.blocks);
+
+    await merge('tbl', { minRow: 2, maxRow: 2, minCol: 0, maxCol: 1 });
+    await expectLayersAgree(reloaded.instance, reloaded.root);
   });
 
   it('2D merge of a 2x2 rect inside a 3x3', async () => {

@@ -15,6 +15,10 @@
   --blok-phone-sheet-handle: 38px; /* the bar at the top of a sheet, its width */
   --blok-phone-sheet-handle-line: 5px; /* the same bar, its height */
   --blok-phone-sheet-handle-top: 6px; /* over that bar */
+  --blok-phone-day: 44px; /* a line of days in a date sheet */
+  --blok-phone-day-plate: 36px; /* the plate of a day in it */
+  --blok-phone-emoji: 44px; /* a cell of the emoji sheet; emoji-picker/index.ts counts with it */
+  --blok-phone-emoji-text: 32px; /* the emoji in it */
   --blok-phone-tile: 46px; /* a block in the insert sheet */
   --blok-phone-tile-text: 16px; /* its name */
   --blok-phone-tile-gap: 14px; /* between the two columns */

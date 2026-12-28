@@ -110,7 +110,7 @@ export const DEFAULT_VIEW_NAMES: Readonly<Partial<Record<ViewType, string>>> = {
 };
 
 /** Form views made before "Form builder" were named "Form". */
-const isDefaultName = (view: DatabaseViewConfig): boolean =>
+export const isDefaultName = (view: DatabaseViewConfig): boolean =>
   view.name === DEFAULT_VIEW_NAMES[view.type] || (view.type === 'form' && view.name === DATABASE_DEFAULT_TEXT.viewTypeForm);
 
 export interface LayoutChange {

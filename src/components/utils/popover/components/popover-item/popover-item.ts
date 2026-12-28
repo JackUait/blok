@@ -206,6 +206,13 @@ export abstract class PopoverItem {
   }
 
   /**
+   * Returns the name of the children's sheet, if specified
+   */
+  public get childrenTitle(): string | undefined {
+    return this.params === undefined || !('children' in this.params) ? undefined : this.params.children?.title;
+  }
+
+  /**
    * Returns the placeholder of the children's search field, if specified
    */
   public get childrenSearchPlaceholder(): string | undefined {

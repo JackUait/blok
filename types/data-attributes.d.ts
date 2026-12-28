@@ -280,6 +280,9 @@ export const DATA_ATTR: {
   readonly popoverSheetHandle: 'data-blok-popover-sheet-handle';
   /** The place of a row in its card on a sheet: first, middle, last or only */
   readonly popoverSheetRow: 'data-blok-popover-sheet-row';
+  readonly popoverSheetList: 'data-blok-popover-sheet-list';
+  /** A row on a sheet with no icon before its name */
+  readonly popoverSheetRowPlain: 'data-blok-popover-sheet-row-plain';
 
   /** Shows the rows of a sheet as tiles in two columns */
   readonly popoverSheetTiles: 'data-blok-popover-sheet-tiles';

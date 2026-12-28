@@ -90,7 +90,7 @@ import { addDays, eventSpan } from './calendar-dates';
 import { formatDateValue } from '../../shared/database/date-value';
 import { freePropertyName } from '../../shared/database/schema-ops';
 import type { ViewCreateConfig } from '../../shared/database/schema-ops';
-import { DEFAULT_VIEW_NAMES, OPTION_GROUP_TYPES, layoutChange } from '../../shared/database/view-changes';
+import { DEFAULT_VIEW_NAMES, OPTION_GROUP_TYPES, isDefaultName, layoutChange } from '../../shared/database/view-changes';
 import { DatabaseTimelineView, timelineZoomLabelKey } from './database-timeline-view';
 import type { TimelineGroup, TimelineOrigin } from './database-timeline-view';
 import type { BarWrite } from './timeline-dates';
@@ -154,7 +154,7 @@ import { DatabaseTabBar, VIEW_ICONS } from './database-tab-bar';
 import { isMobileScreen, watchMobileScreen } from '../../components/utils/browser';
 import { foldTitleRow } from './database-view-bar-fold';
 import { IconArrowDiagonal20, IconCalendar20, IconReplace20, IconCreditCard20, IconCurrency20, IconDatabase20, IconDatabaseInline20, IconDatabaseLinked20, IconFolderQuestion20, IconFanDeck20, IconPackage20, IconPaintBrush20, IconTicket20, IconEmojiFlag20, IconEmojiLightbulb20, IconEmojiSmile20, IconFileDoc20, IconMap20, IconMessage20, IconTrash20, IconCheck20, IconChevronRight20, IconDownload20, IconImage20, IconForm20, IconViewForm20, IconMergeCells20, IconLock20, IconPencil20, IconExpandDiagonal20, IconPageLayout20, IconTable20, IconTimeline20, IconUpload20, IconWand20, IconInfo20, IconReturn16, IconTrash16, IconCheck16, IconTimeline16, IconWand16, IconFileDoc16, IconEmojiLightbulb16, IconCalendar16, IconEmojiFlag16, IconMessage16, IconEmojiSmile16, IconMap16, IconDatabase16, IconTicket16, IconCurrency16, IconCreditCard16, IconPaintBrush16, IconPackage16, IconFanDeck16 } from '../../components/icons';
-import { PopoverDesktop } from '../../components/utils/popover';
+import type { PopoverDesktop } from '../../components/utils/popover';
 import type { PopoverDesktopParams } from '../../components/utils/popover/popover-desktop';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
@@ -234,6 +234,7 @@ import type { LazySheet } from '../../components/utils/lazy-styles';
 import { DATABASE_MESSAGES } from './database-english';
 import type { BaseToolConstructable } from '../../../types/tools';
 import { overrideStatic } from '../../components/utils/override-static';
+import { databaseMenu } from './database-menu-sheet';
 
 interface DrawerAuthority {
   writable(): boolean;
@@ -3167,13 +3168,15 @@ export class DatabaseTool implements BlockTool {
       .then((answer) => createdId(answer) ?? minted, () => null);
 
     if (pageId === null) return;
+    // Lets what was typed meanwhile reach the undo history: once the database is gone, undo could not bring it back.
+    await this.api.saver.save();
     // The save and the host were async: the database may be gone or locked by now.
     if (this.destroyed || this.readOnly || this.api.blocks.getById(id) === null) {
       await discardPage(host.config, pageId);
 
       return;
     }
-    this.inOneStep(() => {
+    this.inOwnStep(() => {
       // research-live-notion.md §4: the new link row stays selected.
       this.api.blocks.insertAt(host.name, { pageId, kind: 'database' }, { position: { before: id }, select: true });
       const index = this.api.blocks.getBlockIndex(id);
@@ -5475,7 +5478,28 @@ export class DatabaseTool implements BlockTool {
     to.removeAttribute('data-blok-database-tab-activating');
   }
 
+  /** The view whose New view panel is open; its tab reads "New view" until it gets a name. */
+  private unnamedViewId: string | undefined;
+
+  private tabViews(): DatabaseViewConfig[] {
+    const unnamed = this.model.getTabViews().find((view) => view.id === this.unnamedViewId && isDefaultName(view))?.id;
+
+    return localizeDatabaseViews(this.model.getTabViews(), this.api.i18n)
+      .map((view) => (view.id === unnamed ? { ...view, name: this.api.i18n.t('tools.database.newView') } : view));
+  }
+
+  /** Renames the tab in place, or draws the bar again when the tab is not there to rename. */
+  private showViewName(viewId: string): void {
+    const name = this.tabViews().find((view) => view.id === viewId)?.name;
+
+    if (name === undefined || this.tabBar?.setViewName(viewId, name) !== true) this.rebuildTabBar();
+  }
+
   addView(type: ViewType): void {
+    this.createView(type);
+  }
+
+  private createView(type: ViewType, naming = false): void {
     if (this.structureLocked()) return;
     const schema = this.model.getSchema();
     const statusProp = schema.find((p) => p.type === 'select') ?? schema.find((p) => p.type === 'status');
@@ -5491,6 +5515,7 @@ export class DatabaseTool implements BlockTool {
       groupBy: type === 'board' || type === 'chart' ? groupBy : undefined,
     });
     void this.sync.syncCreateView(structuredClone(newView));
+    if (naming) this.unnamedViewId = newView.id;
     this.switchView(newView.id);
     if (type === 'form') this.askFormAutoCreate(newView.id);
     else if (this.linked && type !== 'dashboard') this.openLinkedAddView(newView.id, type);
@@ -5502,14 +5527,24 @@ export class DatabaseTool implements BlockTool {
    */
   private addViewWithSettings(type: ViewType): void {
     const before = this.activeViewId;
-
-    this.addView(type);
     // Notion opens no panel for a new dashboard (notion-motion Round 15 A).
-    if (this.activeViewId === before || type === 'form' || type === 'dashboard' || this.linked) return;
-    const tab = this.element?.querySelector<HTMLElement>(`[data-blok-database-tab][data-view-id="${CSS.escape(this.activeViewId)}"]`);
+    const withPanel = type !== 'form' && type !== 'dashboard' && !this.linked;
+
+    this.createView(type, withPanel);
+    const viewId = this.activeViewId;
+
+    if (viewId === before || !withPanel) return;
+    const tab = this.element?.querySelector<HTMLElement>(`[data-blok-database-tab][data-view-id="${CSS.escape(viewId)}"]`);
     const anchor = tab?.isConnected === true && tab.offsetParent !== null ? tab : this.titleRowElement ?? this.element;
 
-    if (anchor !== null) this.controls.openSettings(anchor, 'layout');
+    if (anchor === null) return;
+    this.controls.openSettings(anchor, 'new', (escape) => {
+      if (this.unnamedViewId === viewId) this.unnamedViewId = undefined;
+      if (this.destroyed) return;
+      this.showViewName(viewId);
+      // A picked layout drew the bar again, so the tab that opened the panel may be gone.
+      if (escape) this.tabBar?.focusCurrent();
+    });
   }
 
   /**
@@ -6146,7 +6181,7 @@ export class DatabaseTool implements BlockTool {
 
   private createTabBar(): DatabaseTabBar {
     return new DatabaseTabBar({
-      views: localizeDatabaseViews(this.model.getTabViews(), this.api.i18n),
+      views: this.tabViews(),
       activeViewId: this.activeViewId,
       onTabClick: (viewId) => this.showView(viewId),
       onAddView: (type) => this.addViewWithSettings(type),
@@ -7253,6 +7288,12 @@ export class DatabaseTool implements BlockTool {
     return prop;
   }
 
+  /** For work that waited on the host: it must not join a step the user is typing. */
+  private inOwnStep(fn: () => void): void {
+    this.api.history.beginDraft();
+    this.inOneStep(fn);
+  }
+
   private inOneStep(fn: () => void): void {
     if (this.api.blocks.transact !== undefined) {
       this.api.blocks.transact(fn);
@@ -7734,7 +7775,7 @@ export class DatabaseTool implements BlockTool {
     }, {
       capCounts: resolveCountCaps(viewConfig).has(propertyId),
       onCapCounts: (cap) => this.updateActiveView({ calculations: withCalculationCap(viewConfig, propertyId, cap) }),
-    }), { kind: 'calc', at: calcMenuAt(anchor), highlight: calcHighlight(shown(property), current), width: dbMenuWidthPx('database-calc-menu', this.api.i18n) });
+    }), { i18n: this.api.i18n, kind: 'calc', at: calcMenuAt(anchor), highlight: calcHighlight(shown(property), current), width: dbMenuWidthPx('database-calc-menu', this.api.i18n) });
   }
 
   /** "+ New": a row with the new bar's dates, plus what the view's filters and group ask for. */
@@ -10776,7 +10817,8 @@ export class DatabaseTool implements BlockTool {
     if (context === undefined) this.rerenderView({ keepDrawer: true });
     else context.redraw();
     // The view settings "View name" field renames through here; the tabs show the name.
-    if (changes.name !== undefined) owner.rebuildTabBar();
+    if (changes.name !== undefined && changes.type !== undefined) owner.rebuildTabBar();
+    else if (changes.name !== undefined) owner.showViewName(viewId);
   }
 
   /**
@@ -11391,6 +11433,7 @@ export class DatabaseTool implements BlockTool {
       }),
     }), {
       searchable: true,
+      i18n: this.api.i18n,
       kind: options.kind ?? 'card',
       // A list or timeline row's ⋮⋮ menu (kind 'handle') is a row menu, not a card menu.
       width: dbMenuWidthPx(options.kind === 'handle' ? 'database-row-menu' : 'database-board-card-menu', this.api.i18n),
@@ -11501,7 +11544,7 @@ export class DatabaseTool implements BlockTool {
   private showGroupPopover(anchor: HTMLElement, items: ReturnType<typeof groupMenuItems>, owner?: HTMLElement, layout: { minWidth?: string; width?: string; scopeElement?: HTMLElement; class?: string; offset?: number; highlight?: string; keyboardStart?: string; edgeMargin?: number; position?: DOMRect } = {}): void {
     this.groupMenuPopover?.destroy();
 
-    const params: PopoverDesktopParams = {
+    const params: PopoverDesktopParams & { trigger: HTMLElement } = {
       class: layout.class ?? DATABASE_MENU_CLASS,
       animateClose: true,
       trigger: anchor,
@@ -11511,10 +11554,10 @@ export class DatabaseTool implements BlockTool {
       items,
       ...(layout.scopeElement !== undefined ? { scopeElement: layout.scopeElement } : {}),
     };
-    const groupParams: PopoverDesktopParams = layout.position === undefined ? params : { ...params, position: layout.position, positionContext: anchor };
-    const popover = new PopoverDesktop(layout.edgeMargin === undefined
+    const groupParams: PopoverDesktopParams & { trigger: HTMLElement } = layout.position === undefined ? params : { ...params, position: layout.position, positionContext: anchor };
+    const popover = databaseMenu(layout.edgeMargin === undefined
       ? groupParams
-      : { ...params, ...groupMenuCoverPlacement(anchor, layout.edgeMargin, layout.offset ?? 0) });
+      : { ...params, ...groupMenuCoverPlacement(anchor, layout.edgeMargin, layout.offset ?? 0) }, this.api.i18n);
 
     // Escape closes only the open submenu, as measured on Notion's other menus (research/23:33, 26:78, 27:299, 35:418).
     popover.escapeClosesSubmenuFirst = true;
@@ -13453,7 +13496,7 @@ export class DatabaseTool implements BlockTool {
       onEdit: (propertyId, anchor) => this.openBulkEditor(propertyId, anchor),
       onDelete: () => this.trashSelection(),
       onMore: (anchor) => {
-        openMenu(anchor, selectionActionItems({ i18n: this.api.i18n, onDuplicate: () => this.duplicateSelection(), onDelete: () => this.trashSelection() }), { width: dbMenuWidthPx('db-selection-more', this.api.i18n) });
+        openMenu(anchor, selectionActionItems({ i18n: this.api.i18n, onDuplicate: () => this.duplicateSelection(), onDelete: () => this.trashSelection() }), { i18n: this.api.i18n, width: dbMenuWidthPx('db-selection-more', this.api.i18n) });
       },
     });
     slot.prepend(this.rowSelectionBar);
@@ -13558,6 +13601,7 @@ export class DatabaseTool implements BlockTool {
       onDelete: () => this.trashSelection(),
     }), {
       searchable: true,
+      i18n: this.api.i18n,
       kind: 'selection',
       width: menuWidthPx('db-board-selection-menu', this.api.i18n.getLocale?.()),
       searchPlaceholder: this.api.i18n.t('tools.database.searchActions'),
@@ -13677,7 +13721,7 @@ export class DatabaseTool implements BlockTool {
 
             this.openBulkEditor(property.id, button ?? bar);
           },
-        })), { searchable: true, width: dbMenuWidthPx('db-selection-bulk-edit', this.api.i18n) });
+        })), { i18n: this.api.i18n, searchable: true, width: dbMenuWidthPx('db-selection-bulk-edit', this.api.i18n) });
       });
     }
   };
@@ -14821,7 +14865,7 @@ export class DatabaseTool implements BlockTool {
       const { content } = made;
       const { name } = content;
 
-      this.inOneStep(() => this.takeRowOut(rowId, content.body));
+      this.inOwnStep(() => this.takeRowOut(rowId, content.body));
       this.syncRowsFromBlocks();
       this.rerenderView({ keepDrawer: true });
       announce(this.api.i18n.t('tools.database.movedRowTo', { title: name === '' ? this.api.i18n.t('tools.database.relationUntitled') : name, target: title }));
@@ -14857,7 +14901,7 @@ export class DatabaseTool implements BlockTool {
       if (made === null) return;
       const { pageId, content } = made;
 
-      this.inOneStep(() => {
+      this.inOwnStep(() => {
         this.api.blocks.insertAt(host.name, { pageId }, { parentId: null, position: afterId === null ? 'start' : { after: afterId }, select: true });
         this.takeRowOut(rowId, content.body);
       });
@@ -15318,7 +15362,7 @@ export class DatabaseTool implements BlockTool {
   /** "Related to": the databases of this document, this one first. Picking one retargets the relation. */
   private openRelatedToPicker(propertyId: string, anchor: HTMLElement): void {
     if (!anchor.isConnected) return;
-    const popover = new PopoverDesktop({
+    const popover = databaseMenu({
       class: DATABASE_MENU_CLASS,
       animateClose: true,
       items: this.documentDatabases().map((database) => ({
@@ -15331,7 +15375,7 @@ export class DatabaseTool implements BlockTool {
       width: dbMenuWidthPx('db-relation-related-to', this.api.i18n),
       flippable: true,
       autoFocusFirstItem: false,
-    });
+    }, this.api.i18n);
 
     popover.getElement().setAttribute('data-blok-database-related-to', '');
     popover.nestedOpenDelay = DATABASE_SUBMENU_OPEN_DELAY_MS;

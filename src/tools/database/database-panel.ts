@@ -1,5 +1,6 @@
 import { IconArrowDiagonal16, IconArrowLeftSmall16, IconCheck16, IconChevronLeft16, IconChevronRight16, IconCross16, IconMenu16 } from '../../components/icons';
 import { CellPopover } from './cells/cell-popover';
+import { isKeyboardModality } from '../../components/utils/input-modality';
 import { hide as hideTooltip } from '../../components/utils/tooltip';
 import { startListReorder } from '../../components/utils/list-reorder';
 import { isHistoryKey } from './database-keyboard';
@@ -46,8 +47,12 @@ export interface DatabasePanelOptions {
   docked?: boolean;
   /** With `docked` as a floating card: opens this far under the anchor instead of level with its top. */
   dockGap?: number;
+  /** What the panel follows on scroll, when the anchor may be redrawn away while it is open. */
+  follows?: HTMLElement;
   /** With `docked`: every sub-page header ends in a × with this name (findings V25). */
   closeLabel?: string;
+  /** On a phone its sheet opens over the whole height. */
+  fullSheet?: boolean;
   /** Space under the anchor; the popover's usual gap when unset. */
   gap?: number;
   /** Opens beside the anchor, this far right of it, top level with it. */
@@ -140,8 +145,6 @@ export class DatabasePanel {
     this.stack = [options.root];
     this.element = document.createElement('div');
     this.element.setAttribute('data-blok-database-panel', '');
-    // The popover's thumb follows it and stays out of the card's round corners.
-    this.element.setAttribute('data-blok-popover-scroller', '');
     panels.set(this.element, this);
     this.element.setAttribute('data-blok-testid', options.testId);
     this.element.style.width = `${options.width}px`;
@@ -154,11 +157,13 @@ export class DatabasePanel {
     if (dock?.docked === 'page') this.element.style.height = `calc(100dvh - ${dock.dockRow.getBoundingClientRect().bottom}px)`;
     this.element.addEventListener('keydown', this.handleKeydown);
     this.popover = new CellPopover({
+      sheet: { title: options.root.title ?? '', close: options.closeLabel ?? '', full: options.docked === true || options.fullSheet === true },
       anchor: options.anchor,
       content: this.element,
       panel: true,
       ...(dock ?? {}),
       ...(options.dockGap !== undefined ? { dockGap: options.dockGap } : {}),
+      ...(options.follows !== undefined ? { positionContext: options.follows } : {}),
       ...(options.gap !== undefined ? { gap: options.gap } : {}),
       ...(options.beside !== undefined ? { beside: options.beside } : {}),
       ...(options.besideOf !== undefined ? { besideOf: options.besideOf } : {}),
@@ -172,11 +177,18 @@ export class DatabasePanel {
       onEscape: () => this.back(true),
       onDismiss: () => this.finish(false, true),
     });
+    // The popover's thumb follows it and stays out of the card's round corners. A sheet scrolls as a whole.
+    if (!this.popover.isSheet) this.element.setAttribute('data-blok-popover-scroller', '');
   }
 
   /** The undo and redo keys walk no history from this panel's page now shown. */
   get ignoringHistoryKeys(): boolean {
     return this.ignoresHistoryKeys || this.stack[this.stack.length - 1]?.ignoresHistoryKeys === true;
+  }
+
+  /** For a panel this one opens. */
+  get closeLabel(): string {
+    return this.options.closeLabel ?? '';
   }
 
   get depth(): number {
@@ -289,7 +301,17 @@ export class DatabasePanel {
     hideTooltip();
     const children: HTMLElement[] = [];
 
-    if (this.stack.length > 1 || page.title !== undefined) {
+    if (this.popover.isSheet) {
+      const action = page.headerAction?.(this);
+
+      // The head has its own word to close.
+      if (action !== undefined && !action.matches('[data-blok-database-panel-close]')) children.push(action);
+      this.popover.setHead({
+        title: page.title ?? '',
+        close: this.options.closeLabel ?? '',
+        ...(this.stack.length > 1 ? { back: { label: this.options.backLabel, onClick: () => this.back() } } : {}),
+      });
+    } else if (this.stack.length > 1 || page.title !== undefined) {
       children.push(this.header(page.title ?? '', page.headerAction?.(this), page.titleIsLabel === true));
     }
     children.push(...page.build(this));
@@ -319,6 +341,15 @@ export class DatabasePanel {
     // A panel with a locale swaps pages of different widths, so the card follows every page, not only its first.
     this.element.toggleAttribute('data-page-width', menu === undefined && !fit && (page.width !== undefined || locale !== undefined));
     this.element.replaceChildren(...children);
+    if (this.popover.isSheet) this.fillSheet();
+  }
+
+  /** A sheet is as wide as the window and scrolls as a whole. */
+  private fillSheet(): void {
+    this.element.style.removeProperty('width');
+    this.element.style.removeProperty('min-width');
+    this.element.style.removeProperty('height');
+    this.element.style.removeProperty('max-height');
   }
 
   private header(title: string, action: HTMLElement | undefined, isLabel: boolean): HTMLElement {
@@ -352,6 +383,13 @@ export class DatabasePanel {
   }
 
   private focusFirst(): void {
+    if (this.popover.isSheet && !isKeyboardModality()) {
+      // A focused field would raise the keyboard over the sheet.
+      this.element.tabIndex = -1;
+      this.element.focus({ preventScroll: true });
+
+      return;
+    }
     const preferred = this.element.querySelector<HTMLElement>('[autofocus]');
 
     if (preferred !== null) {

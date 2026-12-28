@@ -47,6 +47,7 @@ export const openDayPages = (options: DayPagesOptions): DatabasePanel => {
     testId: 'database-calendar-day-pages',
     width: menuWidth('db-calendar-no-date', options.i18n.getLocale?.()),
     backLabel: t('tools.database.peekBack'),
+    closeLabel: t('tools.database.close'),
     root: {
       build: (current) => {
         const head = document.createElement('div');

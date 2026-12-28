@@ -4,7 +4,7 @@ import type { ViewPopoverPlacement } from './database-view-popover';
 import { DATABASE_SUBMENU_CLOSE_DELAY_MS, DATABASE_SUBMENU_OPEN_DELAY_MS } from './database-group-menu';
 import { DATABASE_HEADER_MENU_CLASS } from './database-table-menus';
 import { dbMenuWidthPx } from './database-menu-width';
-import { PopoverDesktop } from '../../components/utils/popover';
+import type { PopoverDesktop } from '../../components/utils/popover';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { OverflowList } from '../../components/utils/overflow-list';
 import { foldMenuTop, planViewBarFold } from './database-view-bar-fold';
@@ -21,6 +21,7 @@ import type { DatabaseTabDisplay, DatabaseViewConfig, ViewType } from './types';
 import { isHistoryKey } from './database-keyboard';
 import { propertyHint } from './property-hint';
 import { positionBetween } from '../../shared/database/positions';
+import { databaseMenu } from './database-menu-sheet';
 
 // notion-motion.md Round 91 §1 #7: from a 556.1 press the tab sat still at 5.9 px and moved at 6.9.
 // 6.5 gives that and the whole-pixel read (6 no, 7 yes); Notion's exact cutoff is unread.
@@ -473,6 +474,14 @@ export class DatabaseTabBar {
     const bar = this.element;
 
     if (focused === null || bar === null || focused.isConnected && focused.style.display !== 'none') return;
+    this.focusCurrent();
+  }
+
+  /** Focuses the current view's tab, or the pill that stands for it on a narrow bar. */
+  focusCurrent(): void {
+    const bar = this.element;
+
+    if (bar === null) return;
     const active = bar.querySelector<HTMLElement>(`[data-blok-database-tab][data-view-id="${CSS.escape(this.options.activeViewId)}"]`);
     const target = this.compactBtnEl ?? (active !== null && active.style.display !== 'none' ? active : null);
 
@@ -689,7 +698,7 @@ export class DatabaseTabBar {
     look: { class: string; width: string; offset: number }
   ): void {
     this.closeContextPopover();
-    this.contextPopover = new PopoverDesktop({
+    this.contextPopover = databaseMenu({
       class: look.class,
       animateClose: true,
       trigger,
@@ -697,7 +706,7 @@ export class DatabaseTabBar {
       offset: look.offset,
       autoFocusFirstItem: false,
       items,
-    });
+    }, this.options.api?.i18n);
     // database.css gives an expanded tab the pressed fill (notion-motion.md Round 27 §3).
     trigger.setAttribute('aria-expanded', 'true');
 
@@ -991,6 +1000,7 @@ export class DatabaseTabBar {
         menu: this.t('tools.database.tableMoreActions', 'More actions'),
         newItem: this.t('tools.database.newView', 'New view'),
         noResults: this.t('find.noResults', 'No results'),
+        close: this.t('tools.database.close', 'Close'),
       },
       readOnly: this.readOnly,
       onSelect: (viewId, byKeyboard) => {
@@ -1256,6 +1266,23 @@ export class DatabaseTabBar {
     document.removeEventListener('pointerup', this.boundDragUp);
     document.removeEventListener('pointercancel', this.boundDragCancel);
     document.removeEventListener('keydown', this.boundDragKeyDown);
+  }
+
+  /** Shows a new name on its tab, which stays the same element: a press that is under way still becomes its click. */
+  setViewName(viewId: string, name: string): boolean {
+    const view = this.options.views.find((entry) => entry.id === viewId);
+    const label = this.element?.querySelector<HTMLElement>(`[data-blok-database-tab][data-view-id="${CSS.escape(viewId)}"] > [data-blok-database-tab-name]`) ?? null;
+
+    if (view === undefined || label === null) return false;
+    view.name = name;
+    label.textContent = name;
+    // The bar keeps its size, so only observing it again folds the new widths, before the next paint.
+    if (this.element !== null) {
+      this.resizeObserver?.unobserve(this.element);
+      this.resizeObserver?.observe(this.element);
+    }
+
+    return true;
   }
 
   setReadOnly(state: boolean): void {

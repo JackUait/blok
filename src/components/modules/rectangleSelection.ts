@@ -114,6 +114,9 @@ export class RectangleSelection extends Module {
    */
   private readonly MAIN_MOUSE_BUTTON = 0;
 
+  /** The throttled move and scroll handlers: a call may still wait when the editor goes. */
+  private queuedMoves: Array<{ cancel: () => void }> = [];
+
   /**
    *  Mouse is clamped
    */
@@ -212,6 +215,17 @@ export class RectangleSelection extends Module {
    */
   public prepare(): void {
     this.enableModuleBindings();
+  }
+
+  /**
+   * Ends a drag in progress, so nothing it queued acts on the page afterwards
+   */
+  public destroy(): void {
+    this.queuedMoves.forEach((move) => move.cancel());
+    // An auto-scroll tick may be queued: it stops when its run is over.
+    this.scrollRun++;
+    this.clearSelection();
+    this.endSelection();
   }
 
   /**
@@ -457,7 +471,7 @@ export class RectangleSelection extends Module {
         this.processMouseMove(event);
       }
 
-    }, 10) as EventListener;
+    }, 10);
 
     this.listeners.on(document.body, 'mousemove', throttledMouseMove, {
       passive: true,
@@ -465,7 +479,9 @@ export class RectangleSelection extends Module {
 
     const throttledScroll = throttle(() => {
       this.processScroll();
-    }, 10) as EventListener;
+    }, 10);
+
+    this.queuedMoves = [throttledMouseMove, throttledScroll];
 
     /**
      * Capture on document: an element's scroll event does not bubble, so a

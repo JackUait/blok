@@ -38,12 +38,17 @@ const SKIP: { selector: string; reason: string }[] = [
   },
 ];
 
+/** The corners of a menu, panel or picker that comes from below on a phone, or null for any other surface. */
+const sheetCorners = (card: Locator): Promise<string | null> => card.evaluate((el) => (
+  el.matches('[data-blok-popover-sheet] > [data-blok-popover-container]') ? getComputedStyle(el).borderRadius : null
+));
+
 /** What the returned root is: a block state, a dialog, a hint, the inline toolbar's own card, or a card. */
 const cardKind = async (surface: RoundSurface, card: Locator): Promise<RoundOptions['card']> => {
   if (surface.block === true) {
     return 'block';
   }
-  if (surface.dialog === true) {
+  if (surface.dialog === true || await sheetCorners(card) !== null) {
     return 'dialog';
   }
   if (surface.toolbar === true) {
@@ -71,6 +76,8 @@ for (const surface of ROUND_SURFACES) {
 
     await expect(card).toBeVisible();
     await settle(page);
+    // A sheet rests on the edge of the window, so only its top is round.
+    expect([null, '12px 12px 0px 0px']).toContain(await sheetCorners(card));
     const options = { card: await cardKind(surface, card), skip: SKIP };
     const atRest = await card.evaluate(checkRounding, options);
 

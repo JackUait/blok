@@ -501,6 +501,7 @@ export class PageLayoutBuilder {
       testId,
       width: widthId === undefined ? 290 : menuWidth(widthId, this.options.i18n?.getLocale()),
       backLabel: this.label('tools.database.settingsBack'),
+      closeLabel: this.label('tools.database.close'),
       root,
       onClose: () => {
         if (this.moduleMenu?.panel !== panel) return;

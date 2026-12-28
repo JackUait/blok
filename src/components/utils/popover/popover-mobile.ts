@@ -1,5 +1,4 @@
 import { DATA_ATTR } from '../../constants/data-attributes';
-import { Dom } from '../../dom';
 import { Flipper } from '../../flipper';
 import { keyCodes } from '../../utils';
 import { isKeyboardModality } from '../input-modality';
@@ -14,8 +13,7 @@ import { css } from './popover.const';
 import { PopoverStatesHistory } from './utils/popover-states-history';
 
 import type { PopoverMobileNodes, PopoverParams } from '@/types/utils/popover/popover';
-import { SheetDrag } from '../sheet-drag';
-import { visibleArea, watchVisibleArea } from '../visible-area';
+import { markSheetCards, SHEET_EXIT_TIMEOUT, SheetForm } from './sheet-form';
 
 
 
@@ -50,10 +48,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
    */
   private flipper: Flipper;
 
-  /** The handle and the header: the grip of the sheet. */
-  private readonly head: HTMLElement;
-
-  private readonly drag: SheetDrag;
+  private readonly form: SheetForm;
 
   /**
    * Element that had DOM focus before the sheet opened (usually the
@@ -80,28 +75,17 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
       },
     });
 
-    this.nodes.overlay = Dom.make('div', [css.popoverOverlay], {
-      [DATA_ATTR.popoverOverlay]: '',
-      [DATA_ATTR.overlayHidden]: '',
-      'data-blok-testid': 'popover-overlay',
+    this.form = new SheetForm({
+      popover: this.nodes.popover,
+      container: this.nodes.popoverContainer,
+      canGrow: () => this.nodes.items.scrollHeight > this.nodes.items.clientHeight,
+      onClose: () => this.hide(),
     });
-    this.nodes.popover.insertBefore(this.nodes.overlay, this.nodes.popover.firstChild);
-
-    this.listeners.on(this.nodes.overlay, 'click', () => {
-      this.hide();
-    });
+    this.nodes.overlay = this.form.overlay;
 
     /* Save state to history for proper navigation between nested and parent popovers */
     this.history.push({ items: params.items });
 
-    this.nodes.popover.setAttribute(DATA_ATTR.popoverSheet, '');
-    this.head = Dom.make('div', [], { [DATA_ATTR.popoverSheetHead]: '' });
-    this.head.append(Dom.make('div', [], {
-      'aria-hidden': 'true',
-      'data-blok-testid': 'popover-sheet-handle',
-      [DATA_ATTR.popoverSheetHandle]: '',
-    }));
-    this.nodes.popoverContainer.prepend(this.head);
     this.drawHeader();
 
     // Apply mobile-specific classes to container
@@ -134,21 +118,6 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
       // The arrow toward the inline start (ArrowLeft, ArrowRight in RTL) mirrors
       // the header back button: step out of a nested page.
       onArrowLeft: () => this.navigateBack(),
-    });
-    this.drag = new SheetDrag({
-      sheet: this.nodes.popoverContainer,
-      head: this.head,
-      onGrab: () => this.endSettling?.(),
-      isFull: () => this.nodes.popover.getAttribute(DATA_ATTR.popoverSheet) === 'full',
-      canGrow: () => this.nodes.items.scrollHeight > this.nodes.items.clientHeight,
-      setFull: (full) => this.setFull(full),
-      onMove: this.follow,
-      onClose: () => {
-        // Without the mark the sheet slides on from the finger.
-        this.nodes.popover.removeAttribute(DATA_ATTR.popoverSheetPulled);
-        this.hide();
-      },
-      onSettle: this.settle,
     });
     this.flipper.onFlip(() => this.nodes.popover.setAttribute(DATA_ATTR.keyboardNavigated, ''));
   }
@@ -224,23 +193,11 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
       ? document.activeElement
       : null;
 
-    this.nodes.overlay.removeAttribute(DATA_ATTR.overlayHidden);
-    this.nodes.overlay.className = twMerge(css.popoverOverlay, 'fixed inset-0 block visible z-3');
+    this.form.showOverlay();
 
     super.show();
 
-    this.fitVisibleSpace();
-    this.stopFittingVisibleSpace?.();
-    this.stopFittingVisibleSpace = watchVisibleArea(this.fitVisibleSpace);
-
-    // Apply mobile opened state classes AFTER super.show() to override base class styles
-    // Use z-4 to ensure container is above the overlay (z-[3])
-    this.nodes.popoverContainer.className = twMerge(
-      css.popoverContainer,
-      css.popoverContainerMobile,
-      css.popoverContainerOpened,
-      'z-4'
-    );
+    this.form.open();
 
     this.isHidden = false;
     this.setSheetInert(false);
@@ -255,17 +212,6 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
     // it) and AT perceives focus as inside the dialog.
     this.nodes.items.focus();
   }
-
-  /** Hands the visible part of the window to the stylesheet. */
-  private readonly fitVisibleSpace = (): void => {
-    const { height, covered } = visibleArea();
-    const { style } = this.nodes.popoverContainer;
-
-    style.setProperty('--_blok-sheet-space', `${height}px`);
-    style.setProperty('--_blok-sheet-covered', `${covered}px`);
-  };
-
-  private stopFittingVisibleSpace: (() => void) | null = null;
 
   /**
    * Places the focus cursor on the first item, unless the sheet was reached by
@@ -309,7 +255,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
 
     super.hide();
 
-    this.stopFittingVisibleSpace?.();
+    this.form.close();
     this.flipper.deactivate();
     this.nodes.popover.removeAttribute(DATA_ATTR.keyboardNavigated);
     this.setSheetInert(true);
@@ -322,84 +268,20 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
   }
 
   protected override get exitTimeout(): number {
-    return 700;
+    return SHEET_EXIT_TIMEOUT;
   }
 
   /** The sheet has left the window: it is a closed card again. */
   protected override onCloseSettled(): void {
     super.onCloseSettled();
-    this.nodes.overlay.setAttribute(DATA_ATTR.overlayHidden, '');
-    this.nodes.overlay.className = css.popoverOverlay;
-    this.nodes.popoverContainer.className = twMerge(
-      css.popoverContainer,
-      css.popoverContainerMobile
-    );
-    this.setFull(false);
-    this.letGo();
-  }
-
-  private setFull(full: boolean): void {
-    this.nodes.popover.setAttribute(DATA_ATTR.popoverSheet, full ? 'full' : '');
-  }
-
-  /** Puts the sheet under the finger. */
-  private readonly follow = (offset: number): void => {
-    this.stopSettling?.();
-    this.nodes.popover.setAttribute(DATA_ATTR.popoverSheetPulled, '');
-    this.nodes.popoverContainer.style.setProperty('--_blok-sheet-pull', `translateY(${offset}px)`);
-  };
-
-  private readonly settle = (offset: number, full: boolean): void => {
-    const { popover, popoverContainer } = this.nodes;
-    const done = (event?: TransitionEvent): void => {
-      if (event !== undefined && event.target !== popoverContainer) {
-        return;
-      }
-      this.stopSettling?.();
-      // The height and the transform go together: the sheet stays where it is, so nothing may slide.
-      popover.setAttribute(DATA_ATTR.popoverSheetPulled, '');
-      this.setFull(full);
-      popoverContainer.style.removeProperty('--_blok-sheet-pull');
-      // The browser must see the new place before the mark goes, or it slides there.
-      popoverContainer.getBoundingClientRect();
-      popover.removeAttribute(DATA_ATTR.popoverSheetPulled);
-    };
-
-    popover.removeAttribute(DATA_ATTR.popoverSheetPulled);
-    popoverContainer.style.setProperty('--_blok-sheet-pull', `translateY(${offset}px)`);
-
-    if ((popoverContainer.getAnimations?.() ?? []).length === 0) {
-      done();
-
-      return;
-    }
-    popoverContainer.addEventListener('transitionend', done);
-    this.endSettling = done;
-    this.stopSettling = (): void => {
-      this.endSettling = null;
-      this.stopSettling = null;
-      popoverContainer.removeEventListener('transitionend', done);
-    };
-  };
-
-  private stopSettling: (() => void) | null = null;
-
-  /** Puts a sheet that still moves back at the end of its way. */
-  private endSettling: (() => void) | null = null;
-
-  /** Back to the place the stylesheet gives. */
-  private letGo(): void {
-    this.nodes.popover.removeAttribute(DATA_ATTR.popoverSheetPulled);
-    this.nodes.popoverContainer.style.removeProperty('--_blok-sheet-pull');
+    this.form.reset();
   }
 
   /**
    * Clears memory
    */
   public destroy(): void {
-    this.stopSettling?.();
-    this.drag.destroy();
-    this.stopFittingVisibleSpace?.();
+    this.form.destroy();
     this.flipper.deactivate();
 
     this.restorePreviousFocus();
@@ -451,7 +333,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
     const element = this.header.getElement();
 
     if (element !== null) {
-      this.head.append(element);
+      this.form.head.append(element);
     }
   }
 
@@ -465,27 +347,8 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
     this.markCards();
   }
 
-  /** Marks where each run of rows starts and ends: a run is one card. A `+` rule restyles the whole list on each insert. */
   private markCards(): void {
-    const runs: Element[][] = [ [] ];
-
-    for (const child of this.nodes.items.children) {
-      if (child.hasAttribute(DATA_ATTR.hidden)) {
-        child.removeAttribute(DATA_ATTR.popoverSheetRow);
-      } else if (child.hasAttribute(DATA_ATTR.popoverItem) && !child.hasAttribute(DATA_ATTR.popoverItemHtml)) {
-        runs[runs.length - 1].push(child);
-      } else {
-        runs.push([]);
-      }
-    }
-    for (const run of runs) {
-      run.forEach((row, index) => {
-        const end = index === run.length - 1 ? 'last' : 'middle';
-        const start = run.length === 1 ? 'only' : 'first';
-
-        row.setAttribute(DATA_ATTR.popoverSheetRow, index === 0 ? start : end);
-      });
-    }
+    markSheetCards(this.nodes.items.children, (part) => part.hasAttribute(DATA_ATTR.popoverItem) && !part.hasAttribute(DATA_ATTR.popoverItemHtml));
   }
 
   /**
@@ -495,7 +358,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
    * @param flippable - whether the page uses menu keyboard navigation
    */
   private updateItemsAndHeader(items: PopoverItemParams[], title?: string, flippable = true): void {
-    this.setFull(title !== undefined);
+    this.form.setFull(title !== undefined);
 
     this.drawHeader(title);
 

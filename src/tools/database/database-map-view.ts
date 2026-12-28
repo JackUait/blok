@@ -285,6 +285,7 @@ export class DatabaseMapView implements DatabaseViewRenderer {
       return typeof title === 'string' ? title : '';
     };
     const popover = new CellPopover({
+      sheet: { title: '', close: this.options.i18n.t('tools.database.close') },
       anchor,
       content,
       width: dbMenuWidthPx('database-map-no-place', this.options.i18n),

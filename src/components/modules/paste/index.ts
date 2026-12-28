@@ -529,6 +529,8 @@ export class Paste extends Module {
   private dropIndicatorHolder: HTMLElement | null = null;
   private dropPlate: HTMLElement | null = null;
   private readonly parentTint = new DropParentTint();
+  /** Where a drop lands while the shown line is a list row's (DragController.outsideDropSlot). */
+  private rowPlacement: TreePlacement | null = null;
 
   private handleDragOverEvent = (event: DragEvent): void => {
     const { dataTransfer } = event;
@@ -582,6 +584,16 @@ export class Paste extends Module {
         this.dropPlate = plate;
       }
 
+      return;
+    }
+
+    if (target !== null) {
+      const tool = this.draggedFileTool(event, '') ?? this.Blok.Tools.defaultTool.name;
+
+      this.rowPlacement = this.Blok.DragManager?.outsideDropSlot(target, event.clientX, event.clientY, tool, this.clearOwnMarks) ?? null;
+    }
+
+    if (this.rowPlacement !== null) {
       return;
     }
 
@@ -651,16 +663,20 @@ export class Paste extends Module {
    */
   private replacePlate(event: DragEvent, blockHolder: HTMLElement): HTMLElement | null {
     const picture = findOwn(blockHolder, '[data-blok-plate-hug]');
-    const item = Array.from(event.dataTransfer?.items ?? []).find(candidate => candidate.kind === 'file');
     const block = this.Blok.BlockManager.blocks.find(candidate => candidate.holder === blockHolder);
 
-    if (!(picture instanceof HTMLElement) || item === undefined || block === undefined) {
+    if (!(picture instanceof HTMLElement) || block === undefined) {
       return null;
     }
 
-    const tool = this.toolRegistry.findToolForFile(new File([], '', { type: item.type }), block.name);
+    return this.draggedFileTool(event, block.name) === block.name ? picture : null;
+  }
 
-    return tool === block.name ? picture : null;
+  /** The tool the first dragged file goes to, or undefined for no file. Only its MIME type is readable. */
+  private draggedFileTool(event: DragEvent, over: string): string | undefined {
+    const item = Array.from(event.dataTransfer?.items ?? []).find(candidate => candidate.kind === 'file');
+
+    return item === undefined ? undefined : this.toolRegistry.findToolForFile(new File([], '', { type: item.type }), over);
   }
 
   /**
@@ -737,7 +753,18 @@ export class Paste extends Module {
     return 1 + this.countAncestorBlocks(parent);
   }
 
+  private readonly clearOwnMarks = (): void => {
+    this.clearOwnLine();
+    this.parentTint.show(null);
+  };
+
   private clearDropIndicator(): void {
+    this.rowPlacement = null;
+    this.Blok.DragManager?.clearOutsideDrop();
+    this.clearOwnLine();
+  }
+
+  private clearOwnLine(): void {
     this.dropPlate?.removeAttribute('data-blok-drop-plate');
     this.dropPlate = null;
 
@@ -764,7 +791,7 @@ export class Paste extends Module {
   };
 
   private handleDropEvent = async (event: DragEvent): Promise<void> => {
-    const placement = this.linePlacement();
+    const placement = this.rowPlacement ?? this.linePlacement();
 
     this.clearDropIndicator();
     this.parentTint.clear();

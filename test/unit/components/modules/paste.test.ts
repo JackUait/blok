@@ -137,6 +137,8 @@ type ToolbarMock = {
 
 type DragManagerMock = {
   isDragging: boolean;
+  outsideDropSlot: ReturnType<typeof vi.fn<(target: Element, clientX: number, clientY: number, toolName: string, clearOwn: () => void) => { parentId: string | null; afterId: string | null } | null>>;
+  clearOutsideDrop: ReturnType<typeof vi.fn<() => void>>;
 };
 
 type PasteMocks = {
@@ -220,6 +222,8 @@ const createPaste = (options?: CreatePasteOptions): { paste: Paste; mocks: Paste
 
   const dragManager: DragManagerMock = {
     isDragging: false,
+    outsideDropSlot: vi.fn<() => { parentId: string | null; afterId: string | null } | null>(() => null),
+    clearOutsideDrop: vi.fn<() => void>(),
   };
 
   const paste = new Paste({
@@ -1056,6 +1060,58 @@ describe('Paste module', () => {
         expect(mocks.BlockManager.paste.mock.calls[0][0]).toBe('audio');
         expect(mocks.BlockManager.paste.mock.calls[0][2]).toBe(false);
         expect((mocks.BlockManager.paste.mock.calls[0] as unknown[])[4]).toEqual({ placement: { parentId: null, afterId: 'au' } });
+      }, 15000);
+    });
+
+    describe('a file over a list row', () => {
+      it('leaves the line to the block drag and lands in the slot it names', async () => {
+        const { paste, mocks } = createPaste();
+
+        mocks.Tools.blockTools.set('audio', {
+          name: 'audio',
+          pasteConfig: { files: { mimeTypes: ['audio/*'] } },
+          hasOnPasteHandler: true,
+          baseSanitizeConfig: {},
+        } as unknown as BlockToolAdapter);
+        await paste.prepare();
+        paste.toggleReadOnly(false);
+
+        const row = document.createElement('div');
+
+        row.setAttribute('data-blok-element', '');
+        mocks.holder.appendChild(row);
+
+        const block = { id: 'li', name: 'list', holder: row, parentId: null, selected: false, tool: { isDefault: false }, isEmpty: false };
+
+        mocks.BlockManager.blocks.push(block);
+        mocks.BlockManager.currentBlock = block;
+        mocks.BlockManager.setCurrentBlockByChildNode.mockReturnValue(block);
+        mocks.BlockManager.getBlockById.mockReturnValue(block);
+        mocks.BlockManager.paste.mockResolvedValue({ id: 'new' });
+        mocks.DragManager.outsideDropSlot.mockReturnValue({ parentId: 'li', afterId: null });
+
+        const fire = (type: string): void => {
+          const file = new File(['x'], 'song.mp3', { type: 'audio/mpeg' });
+          const transfer = new MockDataTransfer({}, { length: 1, item: (i: number): File | null => (i === 0 ? file : null), [0]: file } as unknown as FileList, ['Files']);
+          const event = new Event(type, { bubbles: true, cancelable: true });
+
+          transfer.items = [{ kind: 'file', type: 'audio/mpeg', getAsFile: () => file }] as unknown as DataTransferItemList;
+          Object.defineProperty(event, 'dataTransfer', { value: transfer });
+          Object.defineProperty(event, 'clientX', { value: 50 });
+          Object.defineProperty(event, 'clientY', { value: 90 });
+          row.dispatchEvent(event);
+        };
+
+        fire('dragover');
+        expect(mocks.DragManager.outsideDropSlot).toHaveBeenCalledWith(row, 50, 90, 'audio', expect.any(Function));
+        expect(row.hasAttribute('data-drop-indicator')).toBe(false);
+
+        fire('drop');
+        expect(mocks.DragManager.clearOutsideDrop).toHaveBeenCalled();
+        await vi.waitFor(() => {
+          expect(mocks.BlockManager.paste).toHaveBeenCalledTimes(1);
+        }, { timeout: 10000 });
+        expect((mocks.BlockManager.paste.mock.calls[0] as unknown[])[4]).toEqual({ placement: { parentId: 'li', afterId: null } });
       }, 15000);
     });
 

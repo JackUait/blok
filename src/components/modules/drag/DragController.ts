@@ -19,7 +19,7 @@ import { DragA11y } from './a11y/DragA11y';
 import { DragOperations } from './operations/DragOperations';
 import { DragPreview } from './preview/DragPreview';
 import { DragStateMachine, isActuallyDragging, isDragActive } from './state/DragStateMachine';
-import { DropTargetDetector } from './target/DropTargetDetector';
+import { DropTargetDetector, type DragSource, type DropTarget } from './target/DropTargetDetector';
 import { AutoScroll, notionEdgeScrollSpeed } from './utils/AutoScroll';
 import { DragCursor } from './utils/dragCursor';
 import { DropParentTint, HALO_INSET, nestedToggleHalo } from './utils/DropParentTint';
@@ -56,6 +56,7 @@ import { blocksForPage, pageDropHost, pageMoveEffects, pageVerdict, type PageDro
 import type { OutputBlockData, OutputData } from '../../../../types';
 import { movedDatabases } from '../../../tools/page/database-page-move';
 import { logLabeled } from '../../utils/logger';
+import type { TreePlacement } from '../../utils/tree-order';
 
 interface BoundHandlers {
   onMouseMove: (e: MouseEvent) => void;
@@ -181,6 +182,16 @@ export class DragController extends Module {
     // Initialization happens lazily; only the touch long-press needs a listener up front.
     document.addEventListener('touchstart', this.onTouchStart, { passive: true });
   }
+
+  /** The slot shown for a file from outside, and the pointer it was found at. */
+  private outsideDrop: { target: Element | null; clientX: number; clientY: number; block: Block; placement: TreePlacement } | null = null;
+
+  /** A scroll moves the rows under a still pointer: the next dragover finds the slot again. */
+  private readonly onOutsideScroll = (): void => {
+    if (this.outsideDrop !== null) {
+      this.outsideDrop.target = null;
+    }
+  };
 
   /** The running drag came from a long press. */
   private touchDrag = false;
@@ -813,6 +824,16 @@ export class DragController extends Module {
       || (dropTarget.edge === 'bottom' && dropTarget.parentId === dropTarget.block.id && hasOwnDropIntoZone(dropTarget.block));
 
     this.dropsIntoTarget = dropTarget.into === true;
+    this.paintSlot(dropTarget, dropsInto, sourceBlock, sourceBlocks);
+    this.announceDropPosition(dropTarget.block, dropTarget.edge, sourceBlocks, isDuplicate, appendInto);
+  }
+
+  /**
+   * Draws a drop slot: its line or bar, the hint lines, and the halo of the
+   * container the drop lands in.
+   */
+  private paintSlot(dropTarget: DropTarget, dropsInto: boolean, sourceBlock: DragSource, sourceBlocks: Block[]): void {
+    const verticalEdge = dropTarget.edge === 'top' || dropTarget.edge === 'bottom' ? dropTarget.edge : null;
 
     dropTarget.block.holder.style.setProperty('--drop-indicator-depth', String(dropTarget.depth));
 
@@ -878,8 +899,121 @@ export class DragController extends Module {
 
     // Last: the line is a new box, so any measurement after it lays out the page again.
     dropTarget.block.holder.setAttribute('data-drop-indicator', dropsInto ? 'into' : dropTarget.edge);
+  }
 
-    this.announceDropPosition(dropTarget.block, dropTarget.edge, sourceBlocks, isDuplicate, appendInto);
+  /**
+   * A file (or a link) from outside over a list row, or over a row nested in
+   * one: Notion gives it the slot a dragged block takes there. Draws the slot
+   * and says where a drop lands, or null where the caller's own line applies.
+   * @param target - the element under the pointer
+   * @param clientX - pointer X
+   * @param clientY - pointer Y
+   * @param toolName - the tool the file becomes, for the parents' child rules
+   * @param clearOwn - takes the caller's line and halo off. Runs before this one
+   *   paints: both may tint the same container.
+   */
+  public outsideDropSlot(target: Element, clientX: number, clientY: number, toolName: string, clearOwn: () => void): TreePlacement | null {
+    const shown = this.outsideDrop;
+
+    // A held file fires dragover over and over: a still pointer reads no layout.
+    if (shown?.target === target && shown.clientX === clientX && shown.clientY === clientY) {
+      return shown.placement;
+    }
+
+    const holder = target.closest(`[${DATA_ATTR.element}]`);
+    const row = this.isDragging || holder === null ? undefined : this.Blok.BlockManager.blocks.find(block => block.holder === holder);
+    const isListRow = row !== undefined
+      && (row.name === 'list' || (row.parentId !== null && this.Blok.BlockManager.getBlockById(row.parentId)?.name === 'list'))
+      && !inTableCell(row);
+
+    if (!isListRow) {
+      this.clearOutsideDrop();
+
+      return null;
+    }
+
+    this.lazyInit();
+    if (shown === null) {
+      this.blockIndentStep = readBlockIndentStep(this.Blok.UI.nodes.wrapper);
+      this.sourceIndentStep = this.blockIndentStep;
+      this.targetDetector?.setSourceBlocks([]);
+      this.targetDetector?.setBlockIndentStep(this.blockIndentStep);
+    }
+
+    const source: DragSource = { id: '', name: toolName, parentId: null, holder: document.createElement('div') };
+    const slot = this.targetDetector?.determineDropTarget(target, clientX, clientY, source) ?? null;
+    const isLine = slot !== null && (slot.edge === 'top' || slot.edge === 'bottom')
+      && slot.into !== true && slot.onto !== true && slot.page === undefined && slot.zone === undefined;
+
+    if (!isLine) {
+      this.clearOutsideDrop();
+
+      return null;
+    }
+    if (shown === null) {
+      clearOwn();
+      document.addEventListener('scroll', this.onOutsideScroll, { capture: true, passive: true });
+    }
+    this.clearOutsideLine();
+
+    this.dropAfter = slot.after === true;
+    this.paintSlot(slot, false, source, []);
+
+    const placement = this.outsideDropPlacement(slot);
+
+    this.outsideDrop = { target, clientX, clientY, block: slot.block, placement };
+
+    return placement;
+  }
+
+  /** Takes the outside drop's line and halo off. */
+  public clearOutsideDrop(): void {
+    if (this.outsideDrop === null) {
+      return;
+    }
+
+    document.removeEventListener('scroll', this.onOutsideScroll, { capture: true });
+    this.clearOutsideLine();
+    this.parentTint.clear();
+    this.dropAfter = false;
+    this.outsideDrop = null;
+  }
+
+  private clearOutsideLine(): void {
+    const block = this.outsideDrop?.block;
+
+    if (block === undefined) {
+      return;
+    }
+
+    block.holder.removeAttribute('data-drop-indicator');
+    block.holder.style.removeProperty('--drop-indicator-depth');
+    this.clearContentIndicatorOffsets(block);
+  }
+
+  /** Where a file dropped at the drawn line goes in the tree. */
+  private outsideDropPlacement(slot: DropTarget): TreePlacement {
+    const { BlockManager } = this.Blok;
+    const { block } = slot;
+
+    if (slot.after === true) {
+      return { parentId: block.parentId, afterId: block.id };
+    }
+    if (slot.parentId === block.id) {
+      return { parentId: block.id, afterId: null };
+    }
+
+    const edge = slot.edge === 'top' ? 'top' : 'bottom';
+    const container = (current: Block): string | null => {
+      const parent = current.parentId === null ? undefined : BlockManager.getBlockById(current.parentId);
+
+      return parent?.name === 'list' ? container(parent) : parent?.id ?? null;
+    };
+    const parentId = this.flatListParent(block, edge, slot.depth, [])?.id ?? container(block);
+    const index = BlockManager.getBlockIndex(block) + (edge === 'bottom' ? 1 : 0);
+    const sibling = BlockManager.blocks.slice(0, index).reverse().find(candidate => candidate.parentId === parentId);
+
+    return { parentId, afterId: sibling?.id ?? null };
   }
 
   /**
@@ -1594,7 +1728,7 @@ export class DragController extends Module {
    * end. They are background layers on the holder's ::after, which reaches
    * `--drop-hint-reach` px past the holder's inline start for the container line.
    */
-  private applyHintLines(block: Block, edge: 'top' | 'bottom', depth: number, sourceBlock: Block, level: number): void {
+  private applyHintLines(block: Block, edge: 'top' | 'bottom', depth: number, sourceBlock: DragSource, level: number): void {
     if (this.targetDetector === null) {
       return;
     }
@@ -3286,6 +3420,7 @@ export class DragController extends Module {
     this.touchHold.cancel();
     document.removeEventListener('touchstart', this.onTouchStart);
     this.stopDropFocusWatch();
+    this.clearOutsideDrop();
     this.cleanup();
   }
 }

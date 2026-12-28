@@ -186,6 +186,51 @@ describe('EmojiPicker motion', () => {
     expect(animated.some(glyph => glyph.closest('[data-emoji-native]') === hand)).toBe(false);
   });
 
+  it('stops a pop that still runs when the tone changes again, and never asks a glyph for its animations', async () => {
+    const pops: Array<{ element: HTMLElement; cancel: ReturnType<typeof vi.fn> }> = [];
+    const asked = vi.fn(() => []);
+
+    Object.defineProperty(HTMLElement.prototype, 'getAnimations', { configurable: true, value: asked });
+    Object.defineProperty(HTMLElement.prototype, 'animate', {
+      configurable: true,
+      value: function (this: HTMLElement) {
+        const cancel = vi.fn();
+
+        pops.push({ element: this, cancel });
+
+        return { cancel, onfinish: null, finished: Promise.resolve() };
+      },
+    });
+    try {
+      await open();
+      fillBodyWithFirstSection();
+      Object.defineProperty(get('[data-emoji-picker-body]'), 'clientHeight', { configurable: true, value: 100 });
+      Object.defineProperties(get('[data-emoji-native="👋"]'), {
+        offsetTop: { configurable: true, value: 0 },
+        offsetHeight: { configurable: true, value: 36 },
+      });
+      const glyph = get('[data-emoji-native="👋"] [data-emoji-skin-glyph]');
+      const pick = async (index: number): Promise<void> => {
+        get('[data-emoji-picker-skin-toggle]').click();
+        root.querySelectorAll<HTMLButtonElement>('[data-emoji-picker-skin-tone] button')[index]?.click();
+        await land();
+      };
+
+      await pick(1);
+      const first = pops.filter(({ element }) => element === glyph);
+
+      expect(glyph.textContent).toBe('👋🏻');
+      expect(first).toHaveLength(1);
+      await pick(0);
+
+      expect(glyph.textContent).toBe('👋');
+      expect(first[0]?.cancel).toHaveBeenCalledTimes(1);
+      expect(asked).not.toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, 'getAnimations');
+    }
+  });
+
   it('closes the picker on Escape while the skin-tone dial is folding shut', async () => {
     await open();
     const toggle = get<HTMLButtonElement>('[data-emoji-picker-skin-toggle]');

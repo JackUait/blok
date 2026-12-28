@@ -83,7 +83,9 @@ const openField = async (holder: HTMLElement, row: number): Promise<HTMLElement>
 };
 
 const fill = (field: HTMLElement, text: string): void => {
-  if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) field.value = text;
+  const input = field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement ? field : null;
+
+  if (input !== null) input.value = text;
   else field.replaceChildren(text);
   field.dispatchEvent(new Event('input', { bubbles: true }));
 };
@@ -154,7 +156,7 @@ describe('one changed value in a table that draws 50 rows', () => {
     await settled();
 
     expect(cellOf(holder, 20, 'n').textContent).toContain('From somebody else');
-    expect(document.activeElement).toBe(focused);
+    expect(focused).toHaveFocus();
     expect(cellOf(holder, EDITED, 'n')).toBe(cell);
     expect(cell.getAttribute('aria-selected')).toBe(selected);
   }, 30_000);

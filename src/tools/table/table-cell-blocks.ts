@@ -18,7 +18,7 @@ import { PAGE_REFERENCE_ATTR, PAGE_REFERENCE_FALLBACK, mayHoldPageReference } fr
 import { CELL_ATTR, ROW_ATTR, CELL_COL_ATTR, cellInRow, isOwnRow, ownCells, ownRowAt, ownRows } from './table-core';
 import { cellBlockFallbackText, parseCellContentToBlocks } from './table-cell-paste';
 import type { CellBlockInsert } from './table-cell-paste';
-import { getCellPosition } from './table-operations';
+import { getCellPosition, inOneWrite } from './table-operations';
 import type { TableModel } from './table-model';
 import type { ClipboardBlockData, LegacyCellContent, CellContent } from './types';
 import { isCellWithBlocks } from './types';
@@ -177,6 +177,9 @@ export class TableCellBlocks {
   private model: TableModel;
   private _activeCellWithBlocks: CellPosition | null = null;
   private onNavigateToCell?: CellNavigationCallback;
+
+  /** Set while {@link keepingTableEnd} runs: the last block of the table, as last seen. */
+  private tableEnd: { last: { id: string; index: number } | null } | null = null;
 
   /** Set by destroy so a frame queued before it cannot repair a table that is gone. */
   private isDestroyed = false;
@@ -641,7 +644,59 @@ export class TableCellBlocks {
    * core never moves a table's children for it (tables are self-placing).
    */
   public indexAfterTableSubtree(): number {
-    return this.indexAfterSubtreeOf(this.tableBlockId);
+    return this.indexAfterKnownEnd() ?? this.indexAfterSubtreeOf(this.tableBlockId);
+  }
+
+  /** Remembers a block just added to the table, so {@link keepingTableEnd} can go on from it. */
+  private noteAdded(block: Pick<BlockAPI, 'id'> | undefined, index: number): void {
+    if (this.tableEnd !== null && block !== undefined) {
+      this.tableEnd.last = { id: block.id, index };
+    }
+  }
+
+  /** Adds a block at the end of the table. */
+  private addAtEnd(insert: (index: number) => BlockAPI): BlockAPI {
+    const index = this.indexAfterTableSubtree();
+    const block = insert(index);
+
+    this.noteAdded(block, index);
+
+    return block;
+  }
+
+  /**
+   * Runs `fill`, which adds blocks at the end of the table one by one. The end
+   * is then found from where it was last, not from the start of the table.
+   */
+  private keepingTableEnd<T>(fill: () => T): T {
+    const outer = this.tableEnd;
+
+    this.tableEnd = outer ?? { last: null };
+
+    try {
+      return fill();
+    } finally {
+      this.tableEnd = outer;
+    }
+  }
+
+  /** The end of the table, searched from its last known block; undefined when that block moved or left. */
+  private indexAfterKnownEnd(): number | undefined {
+    const last = this.tableEnd?.last ?? null;
+
+    if (last === null || this.api.blocks.getBlockIndex(last.id) !== last.index) {
+      return undefined;
+    }
+
+    const inside = new Set<string>();
+    const cursor: { id: string | null | undefined } = { id: last.id };
+
+    while (cursor.id != null && cursor.id !== this.tableBlockId && !inside.has(cursor.id)) {
+      inside.add(cursor.id);
+      cursor.id = this.api.blocks.getById?.(cursor.id)?.parentId;
+    }
+
+    return cursor.id === this.tableBlockId ? this.endOf(inside.add(this.tableBlockId), last.index + 1) : undefined;
   }
 
   /**
@@ -712,16 +767,19 @@ export class TableCellBlocks {
    * @param blockId - the block
    */
   public indexAfterSubtreeOf(blockId: string): number {
-    const count = this.api.blocks.getBlocksCount();
     const rootIndex = this.api.blocks.getBlockIndex(blockId);
 
-    if (rootIndex === undefined) {
-      return count;
-    }
+    return rootIndex === undefined ? this.api.blocks.getBlocksCount() : this.endOf(new Set([blockId]), rootIndex + 1);
+  }
 
+  /**
+   * The first index from `start` on that is not under a block of `inside`.
+   * @param inside - block ids; grows with the blocks found under them
+   */
+  private endOf(inside: Set<string>, start: number): number {
     // Walked, not listed: a list of every later index cost the whole document per new cell.
-    const inside = new Set<string>([blockId]);
-    const cursor = { index: rootIndex + 1 };
+    const count = this.api.blocks.getBlocksCount();
+    const cursor = { index: start };
 
     while (cursor.index < count) {
       const block = this.api.blocks.getBlockByIndex(cursor.index);
@@ -926,11 +984,16 @@ export class TableCellBlocks {
     this.isRepairingCell = true;
 
     try {
-      return this.api.blocks.insertMany(
+      const index = this.indexAfterTableSubtree();
+      const added = this.api.blocks.insertMany(
         lines.map(({ data, tunes }) => ({ type: 'paragraph', data, tunes, parent: this.tableBlockId })),
-        this.indexAfterTableSubtree(),
+        index,
         { announceEach: true }
       );
+
+      this.noteAdded(added.at(-1), index + added.length - 1);
+
+      return added;
     } finally {
       this.isRepairingCell = false;
     }
@@ -994,7 +1057,7 @@ export class TableCellBlocks {
     };
 
     this.deleteBlocks(this.getBlockIdsFromCells(targets.map(({ cell }) => cell)));
-    targets.forEach(({ container, blocks }) => blocks.forEach(line => {
+    this.keepingTableEnd(() => targets.forEach(({ container, blocks }) => blocks.forEach(line => {
       if (this.isPlainLine(line)) {
         waiting.push({ line: { ...line, data: neutralizeCopiedPageReferences(line.data) }, container });
 
@@ -1002,12 +1065,12 @@ export class TableCellBlocks {
       }
       flush();
 
-      const block = this.insertClipboardBlock(line);
+      const block = this.addAtEnd(index => this.insertClipboardBlock(line, index));
 
       container.appendChild(block.holder);
       this.api.blocks.setBlockParent(block.id, this.tableBlockId);
       this.insertClipboardChildren(block.id, line.children);
-    }));
+    })));
     flush();
     // Last: an empty line goes right after the blocks of the cell before it.
     this.fillEmptyCells(targets.filter(({ blocks }) => blocks.length === 0).map(({ cell }) => cell), { announceEach: true });
@@ -1130,7 +1193,7 @@ export class TableCellBlocks {
     this.mountedThisPass.clear();
 
     try {
-      return this.initializeCellsPass(content, kept);
+      return this.keepingTableEnd(() => this.initializeCellsPass(content, kept));
     } finally {
       this.mountedThisPass.clear();
     }
@@ -1323,7 +1386,7 @@ export class TableCellBlocks {
           } else if (seedBlocks !== undefined && seedBlocks.length > 0) {
             flush();
             seedBlocks.forEach(seed => {
-              const block = this.insertClipboardBlock(seed);
+              const block = this.addAtEnd(index => this.insertClipboardBlock(seed, index));
 
               mount(block);
               this.insertClipboardChildren(block.id, seed.children);
@@ -1331,7 +1394,7 @@ export class TableCellBlocks {
           } else {
             flush();
             inserts.forEach(insert => {
-              const block = this.insertCellContentBlock(insert);
+              const block = this.addAtEnd(index => this.insertCellContentBlock(insert, index));
 
               recordConverted(block);
               mount(block);
@@ -1398,7 +1461,7 @@ export class TableCellBlocks {
             return;
           }
 
-          const block = this.api.blocks.insert('paragraph', { text: '' }, {}, this.indexAfterTableSubtree(), false);
+          const block = this.addAtEnd(index => this.api.blocks.insert('paragraph', { text: '' }, {}, index, false));
 
           container.appendChild(block.holder);
           this.api.blocks.setBlockParent(block.id, this.tableBlockId);
@@ -1502,8 +1565,11 @@ export class TableCellBlocks {
     const named = new Set(this.model.snapshot().content.flat().flatMap(cell => (isCellWithBlocks(cell) ? cell.blocks : [])));
     // An emptied-cell stand-in is unnamed too when a later grid write (a peer, an agent batch)
     // gave its cell other blocks first. Left in place it is a child no cell shows.
-    const unnamed = [...new Set([...this.paddedFillIds, ...this.repairIds])].filter(id => {
-      const block = this.api.blocks.getById?.(id);
+    const standIns = new Set([...this.paddedFillIds, ...this.repairIds]);
+    // An undo of the clear took its stand-ins away, and a look-up of a gone block warns.
+    const children = standIns.size > 0 ? new Set(this.api.blocks.getById?.(this.tableBlockId)?.contentIds) : new Set<string>();
+    const unnamed = [...standIns].filter(id => {
+      const block = children.has(id) ? this.api.blocks.getById?.(id) : null;
 
       if (block?.isEmpty !== true || block.parentId !== this.tableBlockId) {
         this.paddedFillIds.delete(id);
@@ -1838,16 +1904,16 @@ export class TableCellBlocks {
         const copiedData = link === undefined
           ? neutralizeCopiedPageReferences(block.preservedData)
           : link.data;
-        const duplicate = this.api.blocks.insert(
+        const duplicate = this.addAtEnd(index => this.api.blocks.insert(
           link?.tool ?? block.name,
           copiedData,
           {},
-          this.indexAfterTableSubtree(),
+          index,
           false,
           false,
           undefined,
           link === undefined ? block.preservedTunes : {},
-        );
+        ));
 
         container.appendChild(duplicate.holder);
         this.api.blocks.setBlockParent(duplicate.id, this.tableBlockId);
@@ -2059,8 +2125,9 @@ export class TableCellBlocks {
    *   peer's stand-in may replace it (see `yieldRepairsToPeers`). Defaults to
    *   true when the fill is untracked.
    * @param options.padded - the cell is one a merge padded (see `mergePaddedCells`)
+   * @param options.index - the cell's slot, for a caller that already knows it
    */
-  public ensureCellHasBlock(cell: HTMLElement, options: { track?: boolean; standIn?: boolean; padded?: boolean } = {}): void {
+  public ensureCellHasBlock(cell: HTMLElement, options: { track?: boolean; standIn?: boolean; padded?: boolean; index?: number } = {}): void {
     const container = cell.querySelector<HTMLElement>(`[${CELL_BLOCKS_ATTR}]`);
 
     if (!container) {
@@ -2082,7 +2149,7 @@ export class TableCellBlocks {
     this.isRepairingCell = true;
 
     const fill = (): void => {
-      const block = this.api.blocks.insert('paragraph', { text: '' }, {}, this.indexForCell(cell), true, false, undefined, undefined, undefined, this.tableBlockId);
+      const block = this.api.blocks.insert('paragraph', { text: '' }, {}, options.index ?? this.indexForCell(cell), true, false, undefined, undefined, undefined, this.tableBlockId);
 
       if (options.standIn ?? options.track !== true) {
         this.repairIds.add(block.id);
@@ -2103,6 +2170,28 @@ export class TableCellBlocks {
       }
     } finally {
       this.isRepairingCell = false;
+    }
+  }
+
+  /**
+   * An empty line for each cell a removal emptied, in the order they were emptied:
+   * the order hosts hear of them and undo takes them back. Mostly that is from the
+   * last cell to the first, so a cell right before the one just filled has the same
+   * slot. Looked up per cell, each lookup walks back over every emptied cell.
+   */
+  private refillEmptiedCells(cells: readonly HTMLElement[]): void {
+    const filled: { cell: HTMLElement | null; index: number } = { cell: null, index: 0 };
+
+    for (const cell of cells) {
+      if (cell.querySelector(`[${CELL_BLOCKS_ATTR}] [data-blok-id]`) !== null) {
+        continue;
+      }
+
+      if (filled.cell === null || !this.isOwnCell(cell) || this.previousCell(filled.cell) !== cell) {
+        filled.index = this.indexForCell(cell);
+      }
+      filled.cell = cell;
+      this.ensureCellHasBlock(cell, { track: true, standIn: true, index: filled.index });
     }
   }
 
@@ -2912,8 +3001,13 @@ export class TableCellBlocks {
       // that restoration and leave the cell with a duplicate/wrong block.
       if (!this.api.blocks.isSyncingFromYjs) {
         // Tracked: the fill must join the step that emptied the cell, or undo cannot restore it.
-        for (const cell of this.cellsPendingCheck) {
-          this.ensureCellHasBlock(cell, { track: true, standIn: true });
+        // One write for all: after each write the undo history sorts all the step's deletions.
+        const cells = [...this.cellsPendingCheck];
+
+        if (cells.length > 1) {
+          inOneWrite(this.api, () => this.refillEmptiedCells(cells));
+        } else {
+          this.refillEmptiedCells(cells);
         }
       }
 
@@ -3002,14 +3096,18 @@ export class TableCellBlocks {
       .filter((index): index is number => index !== undefined)
       .sort((a, b) => b - a);
 
+    if (blockIndices.length === 0) {
+      return;
+    }
+
     const savedScrollY = window.scrollY;
 
-    // The first call takes them all out of the shared document: one write each reads its whole order list.
-    const deletePromises = this.signalOnce(() => blockIndices.map((index, i) => (i === 0 && blockIndices.length > 1
-      ? this.api.blocks.delete(index, setCaret, { together: [...withSubtrees] })
-      : this.api.blocks.delete(index, setCaret))));
+    // One call for all: a call each places the caret and closes the toolbar once per block.
+    const deleted = this.signalOnce(() => (blockIndices.length > 1
+      ? this.api.blocks.delete(blockIndices[0], setCaret, { together: [...withSubtrees] })
+      : this.api.blocks.delete(blockIndices[0], setCaret)));
 
-    void Promise.all(deletePromises).then(() => {
+    void Promise.resolve(deleted).then(() => {
       restoreScroll(savedScrollY);
     });
   }
@@ -3151,9 +3249,9 @@ export class TableCellBlocks {
 
     this.deferredEvents.length = 0;
 
-    for (const data of events) {
-      this.handleBlockMutation(data);
-    }
+    // The blocks of all events are gone by now: a signal per event would save the
+    // table each time and look up every one of them.
+    this.signalOnce(() => events.forEach(data => this.handleBlockMutation(data)));
   }
 
   /**

@@ -3,7 +3,7 @@
  * sibling order, and the flat array is expected to be a depth-first walk.
  */
 
-import { childrenIn, indexIn, knownChildren } from './block-structure';
+import { childListIn, childrenIn, indexIn, knownChildren } from './block-structure';
 
 /** What these functions read from a block. */
 export interface TreeBlock {
@@ -56,6 +56,42 @@ const isUnder = (tree: BlockTreeView, block: TreeBlock, ancestorId: string): boo
   return false;
 };
 
+/** Siblings are searched for a run only when the one this far ahead is a sibling too: a short run costs less one by one. */
+const RUN = 16;
+
+/** The first place in the ordered `items` where `isBefore` no longer holds. */
+const firstAfter = <T>(items: readonly T[], isBefore: (item: T, at: number) => boolean): number => {
+  const range = { low: 0, high: items.length };
+
+  while (range.low < range.high) {
+    const middle = Math.floor((range.low + range.high) / 2);
+
+    if (isBefore(items[middle], middle)) {
+      range.low = middle + 1;
+    } else {
+      range.high = middle;
+    }
+  }
+
+  return range.low;
+};
+
+/** The index after the siblings that sit next to each other from `index` on; a store's own list of them says how many. */
+const endOfSiblings = (blocks: readonly TreeBlock[], index: number): number => {
+  const { parentId } = blocks[index];
+
+  if ((blocks[index + RUN] as TreeBlock | undefined)?.parentId !== parentId) {
+    return index + 1;
+  }
+
+  const siblings = childListIn(blocks, parentId)?.rows ?? [];
+  const from = firstAfter(siblings, (sibling) => indexIn(blocks, sibling) < index);
+  // In array order, so a sibling as far from `index` as from `from` has only siblings before it.
+  const to = firstAfter(siblings, (sibling, at) => at < from || indexIn(blocks, sibling) - index === at - from);
+
+  return Math.max(index + 1, index + to - from);
+};
+
 /**
  * The flat index right after the subtree that starts at `index`: the first
  * later block that is not a descendant of `blocks[index]`, or the array end.
@@ -75,7 +111,7 @@ export const subtreeEnd = (tree: BlockTreeView, index: number, leaving?: Readonl
 
   // No copy of the rest of the document: callers ask once per block.
   while (cursor.index < blocks.length && (leaving?.has(blocks[cursor.index]) === true || isUnder(tree, blocks[cursor.index], root.id))) {
-    cursor.index++;
+    cursor.index = leaving === undefined ? endOfSiblings(blocks, cursor.index) : cursor.index + 1;
   }
 
   return cursor.index;

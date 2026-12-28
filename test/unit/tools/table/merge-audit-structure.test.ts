@@ -4,6 +4,7 @@ import { CELL_ATTR, CELL_COL_ATTR, CELL_ROW_ATTR } from '../../../../src/tools/t
 import type { TableModel } from '../../../../src/tools/table/table-model';
 import type { TableData, TableConfig } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
+import { deleteOneByOne } from '../../helpers/delete-one-by-one';
 
 const createMockBlock = (): { id: string; holder: HTMLElement } => {
   const holder = document.createElement('div');
@@ -342,16 +343,14 @@ const createRegistryAPI = (seed: Array<{ id: string; text: string }>): { api: AP
       insert: vi.fn().mockImplementation((_tool: string, data?: { text?: string }) => addBlock(data)),
       insertMany: vi.fn().mockImplementation((specs: Array<{ data?: { text?: string } }>) =>
         specs.map(spec => addBlock(spec.data))),
-      delete: vi.fn().mockImplementation((index: number) => {
+      delete: vi.fn().mockImplementation(deleteOneByOne(id => registry.findIndex(b => b.id === id), (index) => {
         const [removed] = registry.splice(index, 1);
 
         if (removed) {
           deleted.push(removed.id);
           removed.holder.remove();
         }
-
-        return Promise.resolve();
-      }),
+      })),
       getById: vi.fn().mockImplementation((id: string) => registry.find(b => b.id === id) ?? null),
       getChildren: vi.fn().mockReturnValue([]),
       getCurrentBlockIndex: vi.fn().mockReturnValue(0),

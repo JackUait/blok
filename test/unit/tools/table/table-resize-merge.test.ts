@@ -59,11 +59,12 @@ const mockLayout = (): void => {
 /** Reports once after observe(), as a browser's ResizeObserver does for rendered rows. */
 class FakeResizeObserver {
   private pending = false;
-  private live = true;
+  private readonly targets = new Set<Element>();
 
-  constructor(private readonly callback: () => void) {}
+  constructor(private readonly callback: (entries: Array<{ target: Element }>) => void) {}
 
-  public observe(): void {
+  public observe(target: Element): void {
+    this.targets.add(target);
     if (this.pending) {
       return;
     }
@@ -71,16 +72,18 @@ class FakeResizeObserver {
     queueMicrotask(() => {
       this.pending = false;
 
-      if (this.live) {
-        this.callback();
+      if (this.targets.size > 0) {
+        this.callback([...this.targets].map((element) => ({ target: element })));
       }
     });
   }
 
-  public unobserve(): void {}
+  public unobserve(target: Element): void {
+    this.targets.delete(target);
+  }
 
   public disconnect(): void {
-    this.live = false;
+    this.targets.clear();
   }
 }
 

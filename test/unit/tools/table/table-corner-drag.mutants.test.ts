@@ -524,7 +524,8 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
       RecordingResizeObserver.callbacks = [];
       RecordingResizeObserver.instances = [];
       RecordingResizeObserver.observed = [];
-      vi.stubGlobal('ResizeObserver', RecordingResizeObserver);
+      // A class of its own per test: all tables share one observer per class.
+      vi.stubGlobal('ResizeObserver', class extends RecordingResizeObserver {});
     });
 
     it('re-pins the handle when the container scrolls', () => {
@@ -623,7 +624,7 @@ describe('TableCornerDrag — surviving-mutant coverage', () => {
         throw new Error('no resize observer created');
       }
 
-      RecordingResizeObserver.callbacks[0]?.([], observer);
+      RecordingResizeObserver.callbacks[0]?.([{ target: view.el } as unknown as ResizeObserverEntry], observer);
 
       expect(hitZone.style.left).not.toBe(before);
     });

@@ -152,6 +152,7 @@ describe('TableCornerDrag, Notion steps and look', () => {
         observed.push(el);
       }
 
+      public unobserve(): void {}
       public disconnect(): void {}
     });
 

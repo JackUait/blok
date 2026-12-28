@@ -105,6 +105,8 @@ export class BlockHierarchy {
   private readonly isApplyingRemoteChange?: () => boolean;
   /** The subtree of the block setBlockParent is placing, while it places it. */
   private subtreeMemo: { block: Block; members: Block[] } | null = null;
+  /** Where {@link setBlockParent} last left a block's holder. */
+  private readonly lastPlaces = new WeakMap<Block, { parentId: string; slot: Element }>();
 
   /**
    * @param repository - BlockRepository for looking up blocks by id
@@ -716,7 +718,29 @@ export class BlockHierarchy {
     }
 
     this.syncVisibilityWithParent(block, oldParentId);
+
+    if (sanitizedParentId !== null && block.holder.parentElement !== null) {
+      this.lastPlaces.set(block, { parentId: sanitizedParentId, slot: block.holder.parentElement });
+    }
     this.announceChildPlaced(sanitizedParentId);
+  }
+
+  /**
+   * Whether {@link setBlockParent} already gave a childless block this parent
+   * and its holder is still alone in the same slot, so a second call could
+   * change only the order in the parent's list and in the flat array.
+   * @param block - the block
+   * @param parentId - the parent it should have
+   */
+  public isAlreadyPlaced(block: Block, parentId: string): boolean {
+    const place = this.lastPlaces.get(block);
+
+    return place !== undefined
+      && place.parentId === parentId
+      && block.parentId === parentId
+      && block.contentIds.length === 0
+      && place.slot === block.holder.parentElement
+      && place.slot.childElementCount === 1;
   }
 
   /**

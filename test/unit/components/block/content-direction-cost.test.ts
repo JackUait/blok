@@ -38,6 +38,31 @@ describe('syncContentDirection cost', () => {
     expect(content.hasAttribute('dir')).toBe(false);
   });
 
+  it('does not inspect the fields of nested blocks (a filled 100x100 table)', () => {
+    const { holder, content, root } = blockWith(0, '');
+
+    root.innerHTML = '<div data-blok-element><div contenteditable="true">Line</div></div>'.repeat(50)
+      + '<div contenteditable="true">مرحبا</div>';
+    const closest = vi.spyOn(Element.prototype, 'closest');
+
+    syncContentDirection(content, root, holder, false);
+
+    expect(closest.mock.calls.length).toBeLessThan(10);
+    expect(content.getAttribute('dir')).toBe('rtl');
+  });
+
+  it('reads its own fields when the block itself sits in another block', () => {
+    const { holder, content, root } = blockWith(1, 'Line');
+    const outer = document.createElement('div');
+
+    outer.setAttribute('data-blok-element', '');
+    document.body.appendChild(outer);
+    outer.appendChild(holder);
+    syncContentDirection(content, root, holder, false);
+
+    expect(content.getAttribute('dir')).toBe('ltr');
+  });
+
   it.each([
     ['plain text', 'Line 1', 0],
     ['marks', '<b>1</b> <i>Line</i>', 0],

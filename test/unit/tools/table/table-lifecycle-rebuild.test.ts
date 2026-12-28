@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Table } from '../../../../src/tools/table';
+import { TableCellBlocks } from '../../../../src/tools/table/table-cell-blocks';
 import type { CellContent, TableData, TableConfig } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions, HTMLPasteEvent } from '../../../../types';
 import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
@@ -375,7 +376,11 @@ describe('Table lifecycle rebuild', () => {
   describe('rendered() undo grouping', () => {
      
     it('wraps cell population in a Yjs transaction via api.blocks.transact', () => {
-      const transactFn = vi.fn((fn: () => void) => fn());
+      const steps: Array<{ sameStep?: true } | undefined> = [];
+      const transactFn = vi.fn((fn: () => void, options?: { sameStep?: true }) => {
+        steps.push(options);
+        fn();
+      });
 
       const options = createTableOptions(
         {},
@@ -389,7 +394,9 @@ describe('Table lifecycle rebuild', () => {
       table.rendered();
 
       // rendered() should use runTransactedStructuralOp, which calls api.blocks.transact
-      expect(transactFn).toHaveBeenCalledTimes(1);
+      expect(steps[0]).toBeUndefined();
+      // Any further call stays inside that one undo step.
+      expect(steps.slice(1).every(options => options?.sameStep === true)).toBe(true);
     });
 
     it('still initializes cells correctly when transact is available', () => {
@@ -821,7 +828,7 @@ describe('Table lifecycle rebuild', () => {
       table.save(container.firstElementChild as HTMLElement).content;
 
     /** A filled table of two cells, inside an undo's sync window. */
-    const openTable = (): { table: Table; blocks: Map<string, { holder: HTMLElement }>; part: (selector: string) => Element | null } => {
+    const openTable = (): { table: Table; options: ReturnType<typeof createTableOptions>; blocks: Map<string, { holder: HTMLElement }>; part: (selector: string) => Element | null } => {
       const blocks = new Map(['a', 'b'].map((id, index) => {
         const holder = document.createElement('div');
 
@@ -843,7 +850,7 @@ describe('Table lifecycle rebuild', () => {
       table.rendered();
       Object.assign(options.api.blocks, { isSyncingFromYjs: true });
 
-      return { table, blocks, part: selector => container.querySelector(selector) };
+      return { table, options, blocks, part: selector => container.querySelector(selector) };
     };
 
     it('draws only the cells that differ', () => {
@@ -891,6 +898,51 @@ describe('Table lifecycle rebuild', () => {
 
       expect(second.contains(holder ?? null)).toBe(true);
       expect(second.style.backgroundColor).toBe('red');
+    });
+
+    describe('after the replay', () => {
+      const red: Partial<TableData> = { withHeadings: false, withHeadingColumn: false, content: [[cell('a'), cell('b', { color: 'red' })]] };
+      const frame = (): Promise<void> => new Promise(resolve => {
+        requestAnimationFrame(() => resolve());
+      });
+
+      it('does not go through every cell again when no block moved', async () => {
+        const { table, options } = openTable();
+        const reclaim = vi.spyOn(TableCellBlocks.prototype, 'reclaimReferencedBlocks');
+        const fill = vi.spyOn(TableCellBlocks.prototype, 'fillCellsWithUnresolvedBlocks');
+
+        table.setData(red);
+        await Promise.resolve();
+        Object.assign(options.api.blocks, { isSyncingFromYjs: false });
+        await frame();
+
+        expect(reclaim).not.toHaveBeenCalled();
+        expect(fill).not.toHaveBeenCalled();
+      });
+
+      it('brings back a block that leaves its cell later in the same undo', async () => {
+        const { table, blocks } = openTable();
+        const holder = blocks.get('b')?.holder;
+
+        table.setData(red);
+        holder?.remove();
+        await Promise.resolve();
+
+        expect(container.querySelectorAll<HTMLElement>('[data-blok-table-cell]')[1].contains(holder ?? null)).toBe(true);
+      });
+
+      it('looks for empty cells when a block left before the undo settled', async () => {
+        const { table, blocks, options } = openTable();
+        const fill = vi.spyOn(TableCellBlocks.prototype, 'fillCellsWithUnresolvedBlocks');
+
+        table.setData(red);
+        await Promise.resolve();
+        blocks.get('b')?.holder.remove();
+        Object.assign(options.api.blocks, { isSyncingFromYjs: false });
+        await frame();
+
+        expect(fill).toHaveBeenCalledTimes(1);
+      });
     });
 
     it('hides a "+" button that shows', () => {

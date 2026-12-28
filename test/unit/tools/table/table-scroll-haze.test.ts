@@ -135,16 +135,20 @@ describe('TableScrollHaze', () => {
     });
 
     it('follows the scroller when its box changes: a top-level table reaches the editor edges after first layout', () => {
-      const callbacks: Array<() => void> = [];
+      const callbacks: Array<(entries: Array<{ target: Element }>) => void> = [];
       const observed: Element[] = [];
 
       vi.stubGlobal('ResizeObserver', class {
-        constructor(callback: () => void) {
+        constructor(callback: (entries: Array<{ target: Element }>) => void) {
           callbacks.push(callback);
         }
 
         public observe(el: Element): void {
           observed.push(el);
+        }
+
+        public unobserve(el: Element): void {
+          observed.splice(observed.indexOf(el), 1);
         }
 
         public disconnect(): void {
@@ -171,7 +175,7 @@ describe('TableScrollHaze', () => {
 
       // The bleed lands: the scroller now spans a 1512px page around the 720px column.
       layOut(sc, { wrapperWidth: 720, left: -424, width: 1512 });
-      callbacks.forEach((callback) => callback());
+      callbacks.forEach((callback) => callback([{ target: sc }]));
 
       expect(leftHaze.style.left).toBe('-424px');
       expect(rightHaze.style.right).toBe('-368px');

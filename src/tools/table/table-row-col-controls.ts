@@ -1,6 +1,8 @@
 import type { I18n } from '../../../types/api';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { getElementDirection } from '../../components/utils/direction';
+import { runLayoutSteps, watchLayout } from '../../components/utils/layout-steps';
+import type { LayoutStep } from '../../components/utils/layout-steps';
 import { hide as hideTooltip, showReadout } from '../../components/utils/tooltip';
 import { twMerge } from '../../components/utils/tw';
 
@@ -181,7 +183,7 @@ export class TableRowColControls {
   private pinnedRowSpan = 1;
   private pinnedColSpan = 1;
   private isInsideTable = false;
-  private rowResizeObserver: ResizeObserver | null = null;
+  private rowResizes: ReturnType<typeof watchLayout> | null = null;
   private rides = new Map<HTMLElement, Ride>();
   /** Grips that show or may still fade. The others are at rest, so hiding them for a moment changes nothing. */
   private awakeGrips = new Set<HTMLElement>();
@@ -535,8 +537,8 @@ export class TableRowColControls {
   }
 
   private destroyGrips(): void {
-    this.rowResizeObserver?.disconnect();
-    this.rowResizeObserver = null;
+    this.rowResizes?.disconnect();
+    this.rowResizes = null;
     this.detachScrollListener();
     this.colGrips.forEach(g => g.remove());
     this.rowGrips.forEach((g) => {
@@ -650,23 +652,30 @@ export class TableRowColControls {
    * Called after resize or structural changes.
    */
   public positionGrips(): void {
+    runLayoutSteps([() => this.measureGrips()]);
+  }
+
+  private measureGrips(): LayoutStep | undefined {
     const rows = ownRows(this.grid);
     const firstRow = rows[0];
 
     if (!firstRow) {
-      return;
+      return undefined;
     }
 
     const edges = getCumulativeColEdges(this.grid);
     const direction = getElementDirection(this.grid);
     const frame = this.getGripFrame(direction);
 
-    // Every read before the first write: a read after one lays out the whole table.
     const centers = this.rowGrips.map((_, i) => this.rowCenter(i, rows));
     const halves = this.colGrips.map(grip => grip.offsetWidth / 2);
 
-    this.colGrips.forEach((grip, i) => this.placeColGrip(grip, i, halves[i], edges, direction, frame));
-    this.rowGrips.forEach((grip, i) => this.placeRowGrip(grip, centers[i], frame));
+    return () => {
+      this.colGrips.forEach((grip, i) => this.placeColGrip(grip, i, halves[i], edges, direction, frame));
+      this.rowGrips.forEach((grip, i) => this.placeRowGrip(grip, centers[i], frame));
+
+      return undefined;
+    };
   }
 
   private positionGrip(type: 'row' | 'col', index: number): void {
@@ -902,20 +911,11 @@ export class TableRowColControls {
   }
 
   /**
-   * Set up ResizeObserver to watch for row height changes and reposition grips.
+   * Watch for row height changes and reposition grips.
    */
   private observeRowHeights(): void {
-    this.rowResizeObserver?.disconnect();
-
-    this.rowResizeObserver = new ResizeObserver(() => {
-      this.positionGrips();
-    });
-
-    const rows = ownRows(this.grid);
-
-    rows.forEach(row => {
-      this.rowResizeObserver?.observe(row);
-    });
+    this.rowResizes?.disconnect();
+    this.rowResizes = watchLayout(ownRows(this.grid), () => this.measureGrips());
   }
 
   private isGripInteractionLocked(): boolean {

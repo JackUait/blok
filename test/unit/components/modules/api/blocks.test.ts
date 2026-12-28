@@ -89,6 +89,7 @@ type BlockManagerMock = {
   getBlock: ReturnType<typeof vi.fn>;
   move: ReturnType<typeof vi.fn>;
   removeBlock: ReturnType<typeof vi.fn>;
+  removeTogether: ReturnType<typeof vi.fn>;
   insert: ReturnType<typeof vi.fn>;
   insertMany: ReturnType<typeof vi.fn>;
   composeBlock: ReturnType<typeof vi.fn>;
@@ -120,6 +121,7 @@ const createBlockManagerMock = (initialBlocks: BlockStub[] = [ createBlockStub()
       return blockManager.blocks.find((block) => block.holder === element);
     }) as ReturnType<typeof vi.fn>,
     move: vi.fn(),
+    removeTogether: vi.fn(),
     removeBlock: vi.fn((block?: BlockStub) => {
       if (!block) {
         throw new Error('Block not found');
@@ -647,14 +649,15 @@ describe('BlocksAPI', () => {
       await deletion;
     });
 
-    it('takes blocks that go together out of the shared document in one write, before the first goes', async () => {
-      const { blocksApi, blockManager, blok } = createBlocksApi({ blocks: [createBlockStub({ id: 'a' }), createBlockStub({ id: 'b' })] });
+    it('takes blocks that go together out in one go, last first, and closes the toolbar once', async () => {
+      const blocks = ['a', 'b', 'c'].map((id) => createBlockStub({ id }));
+      const { blocksApi, blockManager, blok } = createBlocksApi({ blocks });
 
-      await Promise.all([blocksApi.methods.delete(1, false, { together: ['a', 'b'] }), blocksApi.methods.delete(0, false)]);
+      await blocksApi.methods.delete(2, false, { together: ['a', 'gone', 'c'] });
 
-      expect(blok.YjsManager.removeBlocks.mock.calls).toEqual([[['a', 'b']]]);
-      expect(blok.YjsManager.removeBlocks.mock.invocationCallOrder[0]).toBeLessThan(blockManager.removeBlock.mock.invocationCallOrder[0]);
-      expect(blockManager.removeBlock).toHaveBeenCalledTimes(2);
+      expect(blockManager.removeTogether.mock.calls).toEqual([[[blocks[2], blocks[0]], { addLastBlock: true }]]);
+      expect(blockManager.removeBlock).not.toHaveBeenCalled();
+      expect(blok.Toolbar.close).toHaveBeenCalledOnce();
     });
 
     it('removes block and re-focuses current block', async () => {

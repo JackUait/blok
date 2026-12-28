@@ -106,6 +106,8 @@ export interface SyncHandlers {
   insertDefaultBlock: (skipYjsSync: boolean, id?: string) => Block;
   /** Called to set the parent of a block, updating contentIds and DOM placement */
   setBlockParent: (block: Block, parentId: string | null) => void;
+  /** Whether {@link setBlockParent} would change nothing but the child order. */
+  isAlreadyPlaced?: (block: Block, parentId: string) => boolean;
   /** {@link setBlockParent} for siblings next to each other. False, with nothing changed, when they must go one by one. */
   setParentOfRun?: (run: readonly Block[], parentId: string | null) => boolean;
   /**
@@ -2612,6 +2614,14 @@ export class BlockYjsSync {
       // A parent that places its own children (a table) sorts them once, after
       // the last one: each sort reads all of its cells.
       const sortedLast = new Set<string>();
+      const childSets = new Map<string, ReadonlySet<string>>();
+      const childrenOf = (parentId: string): ReadonlySet<string> => {
+        const children = childSets.get(parentId) ?? new Set(this.repository.getBlockById(parentId)?.contentIds);
+
+        childSets.set(parentId, children);
+
+        return children;
+      };
 
       // Pass 2 — activate blocks (DOM insert + RENDERED), then emit events
       for (const { block, targetIndex, parentId, placement } of created) {
@@ -2620,17 +2630,22 @@ export class BlockYjsSync {
 
         // Set parent relationship if needed — this moves the block into the toggle's
         // DOM child container, updates parent's contentIds, and applies indentation.
-        if (parentId !== undefined) {
-          this.placeOrReparent(block, placement, parentId);
-          this.warnIfChildToolDenied(block, parentId);
+        if (parentId === undefined) {
+          continue;
         }
 
-        const sortsNow = parentId !== undefined && !this.placesItsOwnChildren(parentId);
+        const sortsLast = this.placesItsOwnChildren(parentId);
 
-        if (sortsNow) {
-          this.reconcileParentChildOrderFromDoc(parentId);
-        } else if (parentId !== undefined) {
+        // The table placed its cells' blocks while it drew itself.
+        if (!sortsLast || this.handlers.isAlreadyPlaced?.(block, parentId) !== true || !childrenOf(parentId).has(block.id)) {
+          this.placeOrReparent(block, placement, parentId);
+        }
+        this.warnIfChildToolDenied(block, parentId);
+
+        if (sortsLast) {
           sortedLast.add(parentId);
+        } else {
+          this.reconcileParentChildOrderFromDoc(parentId);
         }
       }
 

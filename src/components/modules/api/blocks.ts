@@ -97,7 +97,7 @@ export class BlocksAPI extends Module {
       startBlockMutationWatching: (blockId: string): void => this.startBlockMutationWatching(blockId),
       splitBlock: this.splitBlock,
       insertInsideParent: this.insertInsideParent,
-      transact: (fn: () => void): void => this.transact(fn),
+      transact: (fn: () => void, options?: { sameStep?: boolean }): void => this.transact(fn, options),
       transactWithoutCapture: (fn: () => void, options?: { derivedFrom?: string; from?: readonly string[] }): void => this.transactWithoutCapture(fn, options),
       beginTransaction: (): void => this.beginTransaction(),
       endTransaction: (): void => this.endTransaction(),
@@ -229,7 +229,7 @@ export class BlocksAPI extends Module {
    *   for programmatic deletion (e.g. React `useBlocks.remove`) so the user's
    *   caret is not stolen from wherever they are typing.
    * @param options - internal
-   * @param options.together - ids the caller deletes in the same go
+   * @param options.together - ids to delete in one go instead of the block at the index
    */
   public async delete(
     blockIndex: number = this.Blok.BlockManager.currentBlockIndex,
@@ -247,13 +247,8 @@ export class BlocksAPI extends Module {
 
     const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
 
-    // Closing the editor deletes nothing: removeBlock refuses then too.
-    if (together !== undefined && !this.Blok.BlockManager.isDestroyed) {
-      this.Blok.YjsManager.removeBlocks(together);
-    }
-
     try {
-      await this.Blok.BlockManager.removeBlock(block);
+      await (together === undefined ? this.Blok.BlockManager.removeBlock(block) : this.removeTogether(together));
     } catch (error: unknown) {
       logLabeled(error as string, 'warn');
 
@@ -282,6 +277,21 @@ export class BlocksAPI extends Module {
     }
 
     this.Blok.Toolbar.close();
+  }
+
+  /**
+   * Deletes many blocks, last first, so no index shifts before its turn.
+   * @param ids - ids of the blocks
+   */
+  private removeTogether(ids: readonly string[]): Promise<void> {
+    const { BlockManager } = this.Blok;
+    const blocks = ids
+      .map((id) => BlockManager.getBlockById(id))
+      .filter((block) => block !== undefined)
+      .map((block) => ({ block, index: BlockManager.getBlockIndex(block) }))
+      .sort((a, b) => b.index - a.index);
+
+    return BlockManager.removeTogether(blocks.map(({ block }) => block), { addLastBlock: true });
   }
 
   /**
@@ -1180,8 +1190,13 @@ export class BlocksAPI extends Module {
    * Execute a function within a transaction, grouping all block operations
    * into a single undo entry.
    */
-  private transact(fn: () => void): void {
+  private transact(fn: () => void, options?: { sameStep?: boolean }): void {
     this.Blok.YjsManager.beginApiCall();
+    if (options?.sameStep === true) {
+      this.Blok.YjsManager.transact(fn);
+
+      return;
+    }
     this.Blok.YjsManager.joinMovesToStep(() => this.Blok.BlockManager.transactForTool(fn));
   }
 

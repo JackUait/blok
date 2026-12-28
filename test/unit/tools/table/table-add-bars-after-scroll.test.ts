@@ -108,6 +108,7 @@ describe('the add bars after a scroll, with the pointer still', () => {
     vi.useFakeTimers();
     vi.stubGlobal('ResizeObserver', class {
       public observe(): void {}
+      public unobserve(): void {}
       public disconnect(): void {}
     });
   });

@@ -6,6 +6,8 @@ import { hide as hideTooltip, onHover, showReadout } from '../../components/util
 import { twMerge } from '../../components/utils/tw';
 import { getElementDirection } from '../../components/utils/direction';
 import type { TextDirection } from '../../components/utils/direction';
+import { runLayoutSteps, watchLayout } from '../../components/utils/layout-steps';
+import type { LayoutStep } from '../../components/utils/layout-steps';
 
 import { inlineAxis, scrollToInlineEnd } from './table-direction';
 import type { InlineAxis } from './table-direction';
@@ -146,7 +148,7 @@ export class TableAddControls {
   private scrollQuietTimeout: ReturnType<typeof setTimeout> | null = null;
   /** A scroll our own click or drag starts (to the new column) keeps the bars. */
   private ownScrollFrame: number | null = null;
-  private scrollContainerResizeObserver: ResizeObserver | null = null;
+  private scrollContainerResizes: ReturnType<typeof watchLayout> | null = null;
   /** A scroll fires no mouse event, so the bars are checked against the last spot seen. Null once the pointer leaves the window. */
   private lastPointer: { clientX: number; clientY: number } | null = null;
   /** Runs SCROLL_QUIET_MS after the page (or any box around the table) last scrolled. */
@@ -294,34 +296,13 @@ export class TableAddControls {
    * the scroller. Before layout, use `left`/`right` from the wrapper padding.
    */
   public syncRowButtonWidth(): void {
-    const gridWidth = this.grid.style.width;
-    const direction = getElementDirection(this.wrapper);
-    const isRtl = direction === 'rtl';
-    const span = this.visibleSpan(direction);
+    runLayoutSteps([() => this.measureBars()]);
+  }
 
-    this.addRowBtn.style.transform = '';
-
-    if (span !== null) {
-      this.placeToSpan(span, isRtl);
-    } else if (gridWidth && gridWidth.endsWith('px')) {
-      const scrollContainer = this.grid.parentElement;
-      const isInsideScrollContainer = scrollContainer !== null && scrollContainer !== this.wrapper;
-      const numericWidth = parseFloat(gridWidth);
-      const visibleWidth = isInsideScrollContainer && scrollContainer.clientWidth > 0
-        ? Math.min(numericWidth, scrollContainer.clientWidth)
-        : numericWidth;
-
-      this.addRowBtn.style.width = `${visibleWidth}px`;
-      setInlineInsets(this.addRowBtn, isRtl, '0px', '');
-      setInlineInsets(this.addColBtn, isRtl, `${visibleWidth + ADD_BAR_GAP}px`, '');
-    } else {
-      const wrapperStyle = getComputedStyle(this.wrapper);
-      const paddingEnd = parseFloat(isRtl ? wrapperStyle.paddingLeft : wrapperStyle.paddingRight) || 0;
-
-      this.addRowBtn.style.width = '';
-      setInlineInsets(this.addRowBtn, isRtl, '0px', `${paddingEnd}px`);
-      setInlineInsets(this.addColBtn, isRtl, '', `${paddingEnd - ADD_BAR_HIT - ADD_BAR_GAP}px`);
-    }
+  /** The first step of {@link syncRowButtonWidth}, for {@link runLayoutSteps}. */
+  public measureBars(): LayoutStep {
+    const isRtl = getElementDirection(this.wrapper) === 'rtl';
+    const placeAcross = this.measureAcross(isRtl);
 
     // Pin both buttons' positions to the grid's rendered rect to prevent
     // scrollbar-induced wrapper height inflation from shifting them.
@@ -332,22 +313,24 @@ export class TableAddControls {
     //   - add-col button: `bottom: 0` stretches it taller than the grid
     //   - add-row button: `bottom: -38px` shifts it further below the grid
     const gridRect = this.grid.getBoundingClientRect();
-    const wrapperRect = this.wrapper.getBoundingClientRect();
-    const gridHeight = gridRect.height;
+    // The thumb rail sits below this bar: tables.css gives it the room.
+    const barTop = gridRect.bottom - this.wrapper.getBoundingClientRect().top + ADD_BAR_GAP;
+    const barHeight = this.rowHitHeight(gridRect.bottom + ADD_BAR_GAP);
 
-    if (gridHeight > 0) {
-      // add-col: fix height to grid height
-      this.addColBtn.style.height = `${gridHeight}px`;
-      this.addColBtn.style.bottom = '';
+    return () => {
+      this.addRowBtn.style.transform = '';
+      placeAcross();
 
-      // add-row: fix top to grid bottom (relative to wrapper top) + the gap
-      const gridBottomRelativeToWrapper = gridRect.bottom - wrapperRect.top;
+      if (gridRect.height > 0) {
+        this.addColBtn.style.height = `${gridRect.height}px`;
+        this.addColBtn.style.bottom = '';
 
-      // The thumb rail sits below this bar: tables.css gives it the room.
-      this.addRowBtn.style.top = `${gridBottomRelativeToWrapper + ADD_BAR_GAP}px`;
-      this.addRowBtn.style.bottom = '';
-      this.addRowBtn.style.height = `${this.rowHitHeight(gridRect.bottom + ADD_BAR_GAP)}px`;
-    } else {
+        this.addRowBtn.style.top = `${barTop}px`;
+        this.addRowBtn.style.bottom = '';
+        this.addRowBtn.style.height = `${barHeight}px`;
+
+        return undefined;
+      }
       // Pre-layout fallback (e.g. JSDOM where getBoundingClientRect returns zeros)
       this.addColBtn.style.height = '';
       this.addColBtn.style.bottom = '0px';
@@ -355,7 +338,43 @@ export class TableAddControls {
       this.addRowBtn.style.top = '';
       this.addRowBtn.style.bottom = ADD_BAR_OFFSET;
       this.addRowBtn.style.height = `${ADD_BAR_HIT}px`;
+
+      return undefined;
+    };
+  }
+
+  /** @returns what writes the inline places and widths it measured */
+  private measureAcross(isRtl: boolean): () => void {
+    const gridWidth = this.grid.style.width;
+    const span = this.visibleSpan(isRtl ? 'rtl' : 'ltr');
+
+    if (span !== null) {
+      return () => this.placeToSpan(span, isRtl);
     }
+
+    if (gridWidth && gridWidth.endsWith('px')) {
+      const scrollContainer = this.grid.parentElement;
+      const isInsideScrollContainer = scrollContainer !== null && scrollContainer !== this.wrapper;
+      const numericWidth = parseFloat(gridWidth);
+      const visibleWidth = isInsideScrollContainer && scrollContainer.clientWidth > 0
+        ? Math.min(numericWidth, scrollContainer.clientWidth)
+        : numericWidth;
+
+      return () => {
+        this.addRowBtn.style.width = `${visibleWidth}px`;
+        setInlineInsets(this.addRowBtn, isRtl, '0px', '');
+        setInlineInsets(this.addColBtn, isRtl, `${visibleWidth + ADD_BAR_GAP}px`, '');
+      };
+    }
+
+    const wrapperStyle = getComputedStyle(this.wrapper);
+    const paddingEnd = parseFloat(isRtl ? wrapperStyle.paddingLeft : wrapperStyle.paddingRight) || 0;
+
+    return () => {
+      this.addRowBtn.style.width = '';
+      setInlineInsets(this.addRowBtn, isRtl, '0px', `${paddingEnd}px`);
+      setInlineInsets(this.addColBtn, isRtl, '', `${paddingEnd - ADD_BAR_HIT - ADD_BAR_GAP}px`);
+    };
   }
 
   /**
@@ -427,7 +446,7 @@ export class TableAddControls {
       this.scrollContainer.removeEventListener('scroll', this.boundScrollHandler);
     }
 
-    this.scrollContainerResizeObserver?.disconnect();
+    this.scrollContainerResizes?.disconnect();
 
     this.scrollContainer = sc;
     this.boundScrollHandler = (): void => {
@@ -436,10 +455,7 @@ export class TableAddControls {
     };
     sc.addEventListener('scroll', this.boundScrollHandler, { passive: true });
 
-    this.scrollContainerResizeObserver = new ResizeObserver(() => {
-      this.syncRowButtonWidth();
-    });
-    this.scrollContainerResizeObserver.observe(sc);
+    this.scrollContainerResizes = watchLayout([sc], () => this.measureBars());
   }
 
   /** A "+" button shows or is dragged. */
@@ -464,8 +480,8 @@ export class TableAddControls {
       this.boundScrollHandler = null;
     }
 
-    this.scrollContainerResizeObserver?.disconnect();
-    this.scrollContainerResizeObserver = null;
+    this.scrollContainerResizes?.disconnect();
+    this.scrollContainerResizes = null;
 
     this.wrapper.removeEventListener('mousemove', this.boundMouseMove);
     this.wrapper.removeEventListener('mouseleave', this.boundMouseLeave);

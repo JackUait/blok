@@ -465,6 +465,9 @@ export class BlockManager extends Module {
    */
   private readonly trackedParentSyncs = new Set<string>();
 
+  /** Marks of saves left to a scheduled parent sync, by parent. Closing the editor waits for them. */
+  private readonly savesLeftToParentSync = new Map<string, Array<() => void>>();
+
   /** Scheduled parents changed by a derived write, with the undo step it joined. */
   private readonly joinedParentSyncs = new Map<string, JoinedStep>();
 
@@ -713,6 +716,7 @@ export class BlockManager extends Module {
         setBlockParent: (block, parentId) => {
           this.hierarchy.setBlockParent(block, parentId);
         },
+        isAlreadyPlaced: (block, parentId) => this.hierarchy.isAlreadyPlaced(block, parentId),
         setParentOfRun: (run, parentId) => this.hierarchy.setParentOfRun(run, parentId),
         placeBlock: (block, placement) => {
           const oldParentId = block.parentId;
@@ -1222,6 +1226,40 @@ export class BlockManager extends Module {
   }
 
   /**
+   * Remove many blocks as one undo entry. They leave the shared document in one
+   * write: a write each reads its whole order list. Hosts hear of each block.
+   * @param blocks - the blocks, highest index first
+   * @param options - how to remove them
+   * @param options.addLastBlock - insert a default block when none is left
+   * @param options.beforeCleanup - runs after the shared write, before the blocks leave the page
+   */
+  public removeTogether(
+    blocks: readonly Block[],
+    { addLastBlock, beforeCleanup }: { addLastBlock: boolean; beforeCleanup?: () => void }
+  ): Promise<void> {
+    // Teardown is not a deletion, see removeBlock.
+    if (this.isDestroyed) {
+      return Promise.resolve();
+    }
+    const removals: Promise<void>[] = [];
+
+    this.Blok.YjsManager.transact(() => {
+      this.Blok.YjsManager.removeBlocks(blocks.map((block) => block.id));
+      beforeCleanup?.();
+
+      // Inside the transact: a removal can cascade to an emptied column that
+      // writes Yjs itself, and that write must join this undo entry.
+      for (const block of blocks) {
+        if (this.getBlockIndex(block) !== -1) {
+          removals.push(this.removeBlock(block, addLastBlock, true));
+        }
+      }
+    });
+
+    return Promise.all(removals).then(() => undefined);
+  }
+
+  /**
    * Expand a set of blocks to include each block's flat-indent followers — the
    * consecutive following blocks nested more deeply via the unified list-nesting
    * depth ({@link getBlockNestingDepth}). This mirrors Notion, where selecting a
@@ -1378,7 +1416,6 @@ export class BlockManager extends Module {
         ? undefined
         : { parentId: null, afterId: lastChildBefore({ blocks: this.blocks, getBlockById: (id) => this.getBlockById(id) }, null, insertionIndex) };
     })();
-    const blockIds = selectedBlockEntries.map(({ block }) => block.id);
 
     const defaultBlock = this.config.defaultBlock;
 
@@ -1391,22 +1428,16 @@ export class BlockManager extends Module {
     // Generate new block ID upfront for the transaction (only if needed)
     const newBlockId = shouldInsertReplacement ? generateBlockId() : undefined;
 
-    // Single Yjs transaction for all removals + insertion (single undo entry)
-    this.Blok.YjsManager.transact(() => {
-      this.Blok.YjsManager.removeBlocks(blockIds);
-
-      if (newBlockId !== undefined && placement !== undefined) {
-        this.Blok.YjsManager.addBlockAt({ id: newBlockId, type: defaultToolName, data: {} }, placement);
-      } else if (newBlockId !== undefined) {
-        this.Blok.YjsManager.addBlock({ id: newBlockId, type: defaultToolName, data: {} }, insertionIndex);
-      }
-
-      // DOM cleanup (Yjs already handled above), highest index first. Inside the
-      // transact because a removal can cascade to an emptied column that writes
-      // Yjs itself, and that write must join this undo entry.
-      for (const { block } of selectedBlockEntries) {
-        void this.removeBlock(block, false, true);
-      }
+    // The replacement joins the removals' undo entry.
+    void this.removeTogether(selectedBlockEntries.map(({ block }) => block), {
+      addLastBlock: false,
+      beforeCleanup: () => {
+        if (newBlockId !== undefined && placement !== undefined) {
+          this.Blok.YjsManager.addBlockAt({ id: newBlockId, type: defaultToolName, data: {} }, placement);
+        } else if (newBlockId !== undefined) {
+          this.Blok.YjsManager.addBlock({ id: newBlockId, type: defaultToolName, data: {} }, insertionIndex);
+        }
+      },
     });
 
     // Insert replacement block (skip Yjs sync since we handled it above)
@@ -2767,11 +2798,32 @@ export class BlockManager extends Module {
       if (isEcho && source === 'mutation' && !ownWrite) {
         this.yjsSync.noteSuppressedMutation(block);
       } else if (!isEcho || ownWrite) {
-        void this.syncBlockDataToYjs(block, this.mutationSyncOptions(block));
+        this.syncMutation(block);
       }
     }
 
     return block;
+  }
+
+  /**
+   * Save a changed block, unless the parent sync that already waits in this
+   * turn does the very same save: a paste over a table's cells would read
+   * every cell twice.
+   * @param block - the block that changed
+   */
+  private syncMutation(block: Block): void {
+    const options = this.mutationSyncOptions(block);
+
+    if (options !== undefined || !this.parentsSyncScheduled.has(block.id) || !this.trackedParentSyncs.has(block.id)) {
+      void this.syncBlockDataToYjs(block, options);
+
+      return;
+    }
+
+    const left = this.savesLeftToParentSync.get(block.id) ?? [];
+
+    left.push(this.Blok.YjsManager.beginPendingBlockDataWrite(block.id));
+    this.savesLeftToParentSync.set(block.id, left);
   }
 
   /**
@@ -3100,14 +3152,20 @@ export class BlockManager extends Module {
           : this.syncBlockDataToYjs(parent, { untracked: true, normalize: 'all', joinStep: this.joinedParentSyncs.get(parentId) }));
       }
     }
+    const leftSaves = [...this.savesLeftToParentSync.values()].flat();
+
     this.parentsSyncScheduled.clear();
     this.trackedParentSyncs.clear();
     this.joinedParentSyncs.clear();
+    this.savesLeftToParentSync.clear();
 
     if (promises.length > 0) {
       this.pendingParentSyncPromise = Promise.all(promises).then(() => {
+        leftSaves.forEach((release) => release());
         this.pendingParentSyncPromise = null;
       });
+    } else {
+      leftSaves.forEach((release) => release());
     }
   }
 

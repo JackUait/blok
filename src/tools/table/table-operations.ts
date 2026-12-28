@@ -1103,6 +1103,46 @@ export const showsEveryBlock = (gridEl: HTMLElement, content: LegacyCellContent[
     && shown.every((cells, r) => cells.every((cell, c) => showsCell(rows[r], c, cell, content[r]?.[c])));
 };
 
+/** One document write for all of `fn`, inside the open undo step. `sameStep` is internal, so the public type of `transact` lacks it. */
+export const inOneWrite = (api: API, fn: () => void): void => {
+  const transact: ((fn: () => void, options: { sameStep: true }) => void) | undefined = api.blocks.transact;
+
+  if (transact === undefined) {
+    fn();
+  } else {
+    transact(fn, { sameStep: true });
+  }
+};
+
+export interface CellWatch {
+  /** False once a cell gained or lost a child. Text inside a block does not count. */
+  isUntouched(): boolean;
+  stop(): void;
+}
+
+/** Tells whether any block came to or left a cell, without a read of every cell. */
+export const watchCells = (gridEl: HTMLElement): CellWatch => {
+  // Not a constant of the module: the two files import each other, so CELL_BLOCKS_ATTR can be undefined while this one loads.
+  const cellParts = `tbody, [${ROW_ATTR}], [${CELL_ATTR}], [${CELL_BLOCKS_ATTR}]`;
+  const state = { isUntouched: true };
+  const note = (records: MutationRecord[]): void => {
+    state.isUntouched = state.isUntouched
+      && !records.some(({ target }) => target instanceof Element && target.matches(cellParts));
+  };
+  const observer = new MutationObserver(note);
+
+  observer.observe(gridEl, { childList: true, subtree: true });
+
+  return {
+    isUntouched: () => {
+      note(observer.takeRecords());
+
+      return state.isUntouched;
+    },
+    stop: () => observer.disconnect(),
+  };
+};
+
 export const applyNewLooks = (gridEl: HTMLElement, looks: readonly CellLook[]): void => {
   const rows = ownRows(gridEl);
 

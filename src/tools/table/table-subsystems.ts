@@ -52,6 +52,7 @@ import { scrollToInlineEnd } from './table-direction';
 import type { CellPlacement, ClipboardBlockData, TableCellsClipboard } from './types';
 import { BLOK_MIME_TYPE } from '../../components/modules/paste/constants';
 import { preprocessPastedHtml } from '../../components/modules/paste/preprocess-pasted-html';
+import { andThen } from '../../components/utils/layout-steps';
 import { findOwn } from '../../components/utils/own-element';
 import { markPasteContinuation, pasteContinuationSettled } from '../../components/utils/paste-continuation';
 import { logLabeled } from '../../components/utils/logger';
@@ -1855,10 +1856,12 @@ export class TableSubsystems {
 
     // The thumb first: its rail makes the wrapper taller, and the hazes end with the scroller.
     this.scrollThumb = new TableScrollThumb();
-    this.scrollThumb.init(this.host.element, this.host.scrollContainer, () => {
-      this.addControls?.syncRowButtonWidth();
-      this.scrollHaze?.update();
-    }, { underAddRow: !this.host.readOnly });
+    this.scrollThumb.init(
+      this.host.element,
+      this.host.scrollContainer,
+      andThen(() => this.addControls?.measureBars() ?? ((): undefined => undefined), () => this.scrollHaze?.measure()),
+      { underAddRow: !this.host.readOnly }
+    );
     this.scrollHaze = new TableScrollHaze();
     this.scrollHaze.init(this.host.element, this.host.scrollContainer);
   }

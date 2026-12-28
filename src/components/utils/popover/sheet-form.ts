@@ -198,3 +198,8 @@ export const markSheetCards = (parts: Iterable<Element>, isRow: (part: Element) 
     });
   }
 };
+
+/** Marks the cards of a menu drawn as a sheet. An item of the host's own HTML is no row. */
+export const markMenuCards = (items: HTMLElement): void => {
+  markSheetCards(items.children, (part) => part.hasAttribute(DATA_ATTR.popoverItem) && !part.hasAttribute(DATA_ATTR.popoverItemHtml));
+};

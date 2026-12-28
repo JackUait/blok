@@ -6,10 +6,13 @@ import type {
   InlineToolConstructorOptions,
   SanitizerConfig
 } from '../../../types';
-import type { Blocks, I18n, InlineToolbar } from '../../../types/api';
+import type { Blocks, I18n, InlineToolbar, Tools } from '../../../types/api';
 import type { MenuConfig } from '../../../types/tools';
 import { DATA_ATTR } from '../constants/data-attributes';
 import { IconEquation20, IconReturn16 } from '../icons';
+import { blockTakesTool } from './utils/block-takes-tool';
+import { hostSlicesOf } from '../marks/mark-engine';
+import { getEditingHost, reportOffPageEdits } from '../selection/cross-block-range';
 import { SelectionUtils } from '../selection/index';
 import { PopoverItemType } from '../utils/popover';
 import { renderLatex } from '../../shared/katex';
@@ -20,6 +23,32 @@ import { renderLatex } from '../../shared/katex';
  * sanitizer drops it on save.
  */
 const EDITING_ATTR = 'data-blok-equation-editing';
+
+const CHIP_SELECTOR = `span[${EQUATION_ATTR}]`;
+
+const chipAround = (node: Node): Element | null =>
+  (node instanceof Element ? node : node.parentElement)?.closest(CHIP_SELECTOR) ?? null;
+
+/** Moves an end that sits inside a formula out of it: half a rendered formula has no source. */
+const coverWholeChips = (range: Range): void => {
+  const [first, last] = [chipAround(range.startContainer), chipAround(range.endContainer)];
+
+  if (first !== null) {
+    range.setStartBefore(first);
+  }
+  if (last !== null) {
+    range.setEndAfter(last);
+  }
+};
+
+/** The text of a range, with each formula in it as its source, not as its rendered characters. */
+const sourceOf = (range: Range): string => {
+  const copy = range.cloneContents();
+
+  copy.querySelectorAll(CHIP_SELECTOR).forEach(chip => chip.replaceWith(chip.getAttribute(EQUATION_ATTR) ?? ''));
+
+  return copy.textContent ?? '';
+};
 
 /**
  * Equation Inline Tool
@@ -141,6 +170,11 @@ export class EquationInlineTool implements InlineTool {
   private blocks: Blocks;
 
   /**
+   * Tools API, to ask which blocks take a formula
+   */
+  private toolsApi: Tools;
+
+  /**
    * SelectionUtils instance for saving/restoring selection
    */
   private selection: SelectionUtils;
@@ -167,6 +201,7 @@ export class EquationInlineTool implements InlineTool {
     this.i18n = api.i18n;
     this.inlineToolbar = api.inlineToolbar;
     this.blocks = api.blocks;
+    this.toolsApi = api.tools;
     this.selection = new SelectionUtils();
     this.nodes = this.createUi();
   }
@@ -213,7 +248,17 @@ export class EquationInlineTool implements InlineTool {
       return;
     }
 
-    const span = this.insertChip(selection, latex);
+    const range = selection.getRangeAt(0);
+    const shares = this.sharesOverBlocks(range);
+
+    if (shares !== null && shares.length !== 1) {
+      // One given formula has no place among the words of several blocks.
+      await Promise.all(latex === undefined ? this.insertChips(selection, shares) : []);
+
+      return;
+    }
+
+    const span = this.insertChip(selection, shares?.[0] ?? range, latex);
 
     if (span !== null) {
       await EquationInlineTool.renderInto(span, span.getAttribute(EQUATION_ATTR) ?? '');
@@ -221,14 +266,56 @@ export class EquationInlineTool implements InlineTool {
   }
 
   /**
+   * The part of each block that becomes a formula when the selection covers
+   * several blocks, or null when it stays in one text field. Blocks without
+   * the equation tool are left out, so they keep their text.
+   * @param range - the selected range
+   */
+  private sharesOverBlocks(range: Range): Range[] | null {
+    return hostSlicesOf(range)?.filter((share) =>
+      blockTakesTool({ blocks: this.blocks, tools: this.toolsApi }, getEditingHost(share.commonAncestorContainer), 'equation')) ?? null;
+  }
+
+  /**
+   * Turn each share into a formula of its own; the caret ends after the last one.
+   * @param selection - current window selection
+   * @param shares - one range per block
+   * @returns when each formula is drawn
+   */
+  private insertChips(selection: Selection, shares: Range[]): Array<Promise<void>> {
+    const hosts = shares.map(share => getEditingHost(share.commonAncestorContainer));
+    const chips = shares.map((share) => {
+      const text = sourceOf(share);
+      const chip = this.insertChip(selection, share);
+
+      // The spaces around the words are not part of the formula, but stay in the line.
+      if (chip !== null && text !== text.trim()) {
+        chip.before(text.slice(0, text.length - text.trimStart().length));
+        chip.after(text.slice(text.trimEnd().length));
+      }
+
+      return chip;
+    });
+
+    reportOffPageEdits(hosts.filter((host): host is HTMLElement => host !== null));
+
+    return chips
+      .filter((chip): chip is HTMLElement => chip !== null)
+      .map(chip => EquationInlineTool.renderInto(chip, chip.getAttribute(EQUATION_ATTR) ?? ''));
+  }
+
+  /**
    * Replace the selection with an unrendered equation span and put the caret
    * after it. Synchronous, so onOpen can turn a selection into a chip at once.
-   * @param selection - current window selection, with at least one range
-   * @param latex - optional explicit LaTeX source; defaults to the selected text
+   * @param selection - current window selection, for the caret
+   * @param range - what the span replaces, within one text field
+   * @param latex - optional explicit LaTeX source; defaults to the text of the range
    */
-  private insertChip(selection: Selection, latex?: string): HTMLElement | null {
-    const range = selection.getRangeAt(0);
-    const source = (latex ?? range.toString()).trim();
+  private insertChip(selection: Selection, range: Range, latex?: string): HTMLElement | null {
+    coverWholeChips(range);
+
+    const text = latex ?? sourceOf(range);
+    const source = text.trim();
 
     if (source === '') {
       return null;
@@ -244,8 +331,11 @@ export class EquationInlineTool implements InlineTool {
 
     /**
      * Place the caret right after the inserted equation so typing continues
-     * outside the math span.
+     * outside the math span. A block that is off the page takes no caret.
      */
+    if (!span.isConnected) {
+      return span;
+    }
     selection.removeAllRanges();
     const after = document.createRange();
 
@@ -376,10 +466,22 @@ export class EquationInlineTool implements InlineTool {
    * and remember the selection so it survives the focus move into the input.
    */
   private onOpen(): void {
+    const selection = typeof window === 'undefined' ? null : window.getSelection();
+    const range = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+    const shares = range === null ? null : this.sharesOverBlocks(range);
+
+    if (selection && shares !== null && shares.length !== 1) {
+      void Promise.all(this.insertChips(selection, shares));
+      // Several formulas, or none: there is no one formula to edit.
+      this.inlineToolbar.close();
+
+      return;
+    }
+
     const existing = this.selection.findParentTag('SPAN');
     const stored = existing?.getAttribute(EQUATION_ATTR);
 
-    this.chip = stored !== null && stored !== undefined ? existing : this.chipFromSelection();
+    this.chip = stored !== null && stored !== undefined ? existing : this.chipFromSelection(shares?.[0]);
 
     const source = this.chip?.getAttribute(EQUATION_ATTR) ?? '';
 
@@ -400,15 +502,16 @@ export class EquationInlineTool implements InlineTool {
   /**
    * Turn the selected text into an equation chip, as Notion does when the
    * equation menu opens, so the chip can show the formula while it is edited.
+   * @param share - the part to take when the selection reaches into another block
    */
-  private chipFromSelection(): HTMLElement | null {
+  private chipFromSelection(share?: Range): HTMLElement | null {
     const selection = typeof window === 'undefined' ? null : window.getSelection();
 
     if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
       return null;
     }
 
-    return this.insertChip(selection);
+    return this.insertChip(selection, share ?? selection.getRangeAt(0));
   }
 
   /**

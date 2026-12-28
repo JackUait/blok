@@ -9,6 +9,7 @@ import type { BlokConfig } from '../../../types/configs/blok-config';
 import type { Blocks, Notifier, Toolbar, I18n, InlineToolbar, Tools } from '../../../types/api';
 import type { MenuConfig } from '../../../types/tools';
 import { DATA_ATTR, createSelector, INLINE_TOOLBAR_INTERFACE_VALUE } from '../constants';
+import { blockTakesTool } from './utils/block-takes-tool';
 import { applyMark, hostSlicesOf, removeMark, type WholeElementMark } from '../marks/mark-engine';
 import { IconLink20, IconGlobe20, IconGlobe16, IconMail20, IconMail16, IconTableOfContents16, IconTrash20, IconReturn16, IconWarning16, IconPage16, IconTable16, IconPhone16 } from '../icons';
 import { SelectionUtils } from '../selection/index';
@@ -2044,7 +2045,7 @@ export class LinkInlineTool implements InlineTool {
 
     if (overBlocks !== null) {
       applyMark(LINK_MARK, undefined, overBlocks, {
-        takes: (host) => this.takesLink(host),
+        takes: (host) => blockTakesTool({ blocks: this.blocks, tools: this.tools }, host, 'link'),
         finish: (anchor) => {
           if (anchor instanceof HTMLAnchorElement) {
             this.dropPageReference(anchor);
@@ -2124,19 +2125,6 @@ export class LinkInlineTool implements InlineTool {
     const range = SelectionUtils.range;
 
     return range !== null && hostSlicesOf(range) !== null ? range : null;
-  }
-
-  /**
-   * Whether the block of an editing host has the link tool.
-   * @param host - the editing host
-   */
-  private takesLink(host: HTMLElement): boolean {
-    const name = this.blocks.getBlockByElement(host)?.name;
-
-    const inlineTools = this.tools.getBlockTools().find((tool) => tool.name === name)?.inlineTools;
-
-    // The public type of a tools collection does not say that it is a Map.
-    return inlineTools instanceof Map && inlineTools.has('link');
   }
 
   /**

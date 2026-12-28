@@ -7,7 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Blok } from '../../../../../src/blok';
 import { Block } from '../../../../../src/components/block';
-import { getIndentTarget, getVisiblePrecedingSibling } from '../../../../../src/components/modules/blockEvents/composers/structural-siblings';
+import { canOutdent, getIndentTarget, getVisiblePrecedingSibling } from '../../../../../src/components/modules/blockEvents/composers/structural-siblings';
+import { isChildToolAllowed } from '../../../../../src/components/utils/child-tools';
+import { carriesReadOnly } from '../../../../../src/components/utils/read-only-blocks';
 import type { BlokModules } from '../../../../../src/types-internal/blok-modules';
 import { Column, ColumnList, Database, DatabaseRow, List, Table, Toggle } from '../../../../../src/tools';
 import { Paragraph } from '../../../../../src/tools/paragraph';
@@ -16,6 +18,20 @@ import { storeToggleOpenState } from '../../../../helpers/view-state';
 
 type Manager = BlokModules['BlockManager'];
 type Placed = OutputBlockData & { parent?: string };
+
+/** Says that it is read-only. */
+class Frozen extends Paragraph {
+  public isReadOnly(): boolean {
+    return true;
+  }
+}
+
+/** Could be read-only, and is not. */
+class Open extends Paragraph {
+  public isReadOnly(): boolean {
+    return false;
+  }
+}
 
 const line = (id: string, parent?: string): Placed => ({ id, type: 'paragraph', data: { text: id }, ...(parent === undefined ? {} : { parent }) });
 const box = (id: string, type: string, content: string[], data = {}, parent?: string): Placed =>
@@ -52,7 +68,7 @@ describe('whether a block can move', () => {
     const editor = new Blok({
       holder,
       tabSync: false,
-      tools: { paragraph: Paragraph, toggle: Toggle, column_list: ColumnList, column: Column, table: Table, database: Database, 'database-row': DatabaseRow, list: List },
+      tools: { paragraph: Paragraph, toggle: Toggle, column_list: ColumnList, column: Column, table: Table, database: Database, 'database-row': DatabaseRow, list: List, frozen: Frozen, open: Open },
       data: { id: 'doc', blocks },
     });
 
@@ -62,7 +78,7 @@ describe('whether a block can move', () => {
     return (editor as unknown as { module: { blockManager: Manager } }).module.blockManager;
   };
 
-  /** How many times the parent of a block is read: a walk reads it for each block. */
+  /** How many times a block's parent is read, a block is found by its id, or one is asked whether it is read-only: a walk does it for each block. */
   const readsOf = (manager: Manager, ask: () => void): number => {
     const parent = Object.getOwnPropertyDescriptor(Block.prototype, 'parentId')?.get;
 
@@ -76,11 +92,24 @@ describe('whether a block can move', () => {
       return parent.call(this) as string | null;
     });
 
+    const own = manager.getBlockById.bind(manager);
+    const lookup = vi.spyOn(manager, 'getBlockById').mockImplementation((id) => {
+      reads.count++;
+
+      return own(id);
+    });
+    const asked = Object.getOwnPropertyDescriptor(Block.prototype, 'toolReadOnly')?.get;
+    const answer = vi.spyOn(Block.prototype, 'toolReadOnly', 'get').mockImplementation(function (this: Block) {
+      reads.count++;
+
+      return asked?.call(this) === true;
+    });
+
     // The first question may make a list of children.
     ask();
     reads.count = 0;
     ask();
-    spy.mockRestore();
+    [spy, lookup, answer].forEach((mock) => mock.mockRestore());
 
     return reads.count;
   };
@@ -103,6 +132,7 @@ describe('whether a block can move', () => {
     manager.canMoveCurrentBlock('down');
     getIndentTarget(manager, block);
     getVisiblePrecedingSibling(manager, block);
+    canOutdent(manager, block);
   };
 
   beforeEach(() => {
@@ -128,10 +158,14 @@ describe('whether a block can move', () => {
     expect(Math.max(...Object.values(short))).toBeLessThan(400);
   }, 120_000);
 
-  it('is answered with as many reads for a toggle with 4,000 lines, and for a line after it', async () => {
+  it.each(['open', 'frozen'])('is answered with as many reads for a toggle with 4,000 lines, the last one %s, and for a line after it', async (last) => {
     const measure = async (size: number): Promise<Record<string, number>> => {
       const ids = Array.from({ length: size }, (_, index) => `n${index}`);
-      const manager = await open([line('above'), box('big', 'toggle', ids, { text: 'big', isOpen: true }), ...ids.map((id) => line(id, 'big')), line('after')]);
+      // Blocks that may be read-only stand before it, in it and after it.
+      const manager = await open([
+        { ...line('above'), type: 'frozen' }, box('big', 'toggle', [...ids, 'may'], { text: 'big', isOpen: true }),
+        ...ids.map((id) => line(id, 'big')), { ...line('may', 'big'), type: last }, { ...line('after'), type: 'frozen' },
+      ]);
 
       return Object.fromEntries(['big', 'n0', `n${size - 1}`, 'after'].map((id, index) => [index, readsOf(manager, () => askAll(manager, id))]));
     };
@@ -169,5 +203,56 @@ describe('whether a block can move', () => {
       'item0 ud', 'item1 ud', 'item2 ud', 'item3 ud', 'item4 ud',
       'last u-',
     ]);
+  });
+
+  // With 'open' every line can be read-only, so the list of those is longer than most toggles.
+  it.each(['paragraph', 'open'])('refuses to carry or lift a read-only block among lines of type %s as a search through all blocks does', async (type) => {
+    const frozen = (id: string, parent?: string): Placed => ({ ...line(id, parent), type: 'frozen' });
+    const toggle = (id: string, content: string[], parent?: string): Placed => box(id, 'toggle', content, { text: id, isOpen: true }, parent);
+    const manager = await open([
+      toggle('a', ['a1', 'a2', 'a3', 'a4']), line('a1', 'a'), toggle('a2', ['b1', 'b2', 'b3'], 'a'),
+      line('b1', 'a2'), toggle('b2', ['c1', 'c2', 'c3'], 'a2'), line('c1', 'b2'), frozen('c2', 'b2'), line('c3', 'b2'), line('b3', 'a2'),
+      line('a3', 'a'), { ...line('a4', 'a'), type: 'open' },
+      box('d', 'toggle', ['d1', 'd2', 'd3'], { text: 'd', isOpen: true }), line('d1', 'd'), line('d2', 'd'), line('d3', 'd'),
+      box('e', 'column_list', ['f', 'g']), box('f', 'column', ['f1'], {}, 'e'), line('f1', 'f'),
+      box('g', 'column', ['g1'], {}, 'e'), toggle('g1', ['g2', 'g3'], 'g'), line('g2', 'g1'), frozen('g3', 'g1'),
+      line('last'),
+    ].map((block) => (block.type === 'paragraph' ? { ...block, type } : block)));
+    const getById = (id: string): Block | undefined => manager.getBlockById(id);
+    const isReadOnly = (block: Block): boolean => (block.tool.name === 'frozen');
+    const above = (block: Block): Block[] => {
+      const parent = block.parentId === null ? undefined : getById(block.parentId);
+
+      return parent === undefined ? [] : [parent, ...above(parent)];
+    };
+    const carries = (block: Block): boolean =>
+      [block, ...above(block)].some(isReadOnly) || manager.blocks.some((other) => isReadOnly(other) && above(other).includes(block));
+    const lifts = (block: Block): boolean => {
+      const [parent, grandparent] = above(block);
+
+      if (parent === undefined || parent.tool.isLayout || !isChildToolAllowed(grandparent ?? null, block.name)) {
+        return false;
+      }
+      const index = manager.getBlockIndex(block);
+      const later = manager.blocks.filter((other, place) => other.parentId === parent.id && place > index);
+      const adopted = later.every((other) => isChildToolAllowed(block, other.name)) ? later : [];
+
+      return ![block, ...adopted].some(carries);
+    };
+    const compare = (moment: string): void => {
+      expect([moment, ...manager.blocks.map((block) => [block.id, carriesReadOnly(block, getById), canOutdent(manager, block)])])
+        .toEqual([moment, ...manager.blocks.map((block) => [block.id, carries(block), lifts(block)])]);
+    };
+
+    compare('opened');
+    expect(manager.blocks.filter((block) => carriesReadOnly(block, getById)).map(({ id }) => id)).toEqual(['a', 'a2', 'b2', 'c2', 'e', 'g', 'g1', 'g3']);
+    manager.setBlockParent(at(manager, 'd3'), 'd2');
+    compare('a line put under another');
+    manager.moveTo(at(manager, 'c2'), { parentId: 'd', afterId: 'd1' });
+    compare('the read-only block in another toggle');
+    void manager.removeBlock(at(manager, 'c2'), false);
+    compare('the read-only block removed');
+    manager.insert({ tool: 'frozen', data: { text: 'new' }, index: 1, needToFocus: false });
+    compare('a new one');
   });
 });

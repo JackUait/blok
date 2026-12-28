@@ -1287,6 +1287,11 @@ export class Block extends EventsDispatcher<BlockEvents> {
     return this.selectionManager.selected;
   }
 
+  /** Whether the tool has a read-only answer at all. {@link readOnlyAskers} lists these blocks. */
+  public get canBeReadOnly(): boolean {
+    return isFunction(this.toolInstance.isReadOnly);
+  }
+
   /** The tool's own read-only answer (BlockTool.isReadOnly). Ancestors are not asked here. */
   public get toolReadOnly(): boolean {
     return this.askTool('isReadOnly');

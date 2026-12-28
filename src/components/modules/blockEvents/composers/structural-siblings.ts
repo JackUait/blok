@@ -1,8 +1,8 @@
 import type { BlokModules } from '../../../../types-internal/blok-modules';
 import type { Block } from '../../../block';
 import { nearestChildBefore } from '../../../utils/block-structure';
-import { isChildToolAllowed } from '../../../utils/child-tools';
-import { carriesReadOnly, isBlockReadOnly } from '../../../utils/read-only-blocks';
+import { isChildToolAllowed, takesAnyChild } from '../../../utils/child-tools';
+import { carriesReadOnly, isBlockReadOnly, isReadOnlyAfter } from '../../../utils/read-only-blocks';
 import { CHILD_SLOT_SELECTOR, SELF_PLACING_PARENTS } from '../../../../tools/nested-blocks';
 import { isCollapsedContainer } from '../../blockManager/new-block-placement';
 import { isCollapsedToggleBlock } from '../../drag/utils/toggleState';
@@ -131,11 +131,19 @@ export const canOutdent = (BlockManager: BlockManager, block: Block): boolean =>
 
   const grandparent = parent.parentId === null ? null : BlockManager.getBlockById(parent.parentId);
   const getById = (id: string): Block | undefined => BlockManager.getBlockById(id);
-  // The outdented block adopts its following siblings, so none of them may be read-only either.
-  const moving = [block, ...getAdoptedSiblings(BlockManager, block)];
 
-  return isChildToolAllowed(grandparent, block.name)
-    && !moving.some((member) => carriesReadOnly(member, getById));
+  if (!isChildToolAllowed(grandparent, block.name) || carriesReadOnly(block, getById)) {
+    return false;
+  }
+
+  // The outdented block adopts its following siblings, so none of them may be read-only either.
+  const isReadOnlyBelow = isReadOnlyAfter(block, parent, getById);
+
+  if (isReadOnlyBelow === false || (isReadOnlyBelow === true && takesAnyChild(block))) {
+    return !isReadOnlyBelow;
+  }
+
+  return !getAdoptedSiblings(BlockManager, block).some((sibling) => carriesReadOnly(sibling, getById));
 };
 
 /**

@@ -374,11 +374,25 @@ const inLastToggle = async (page: Page): Promise<void> => {
   await expect(page.locator('[data-blok-mobile-bar]')).toBeVisible();
 };
 
+/** The caret in a block of the long toggle, by touch. */
+const tapInLongToggle = async (page: Page, id: string): Promise<void> => {
+  const toggle = page.locator('[data-blok-id="toggle"]');
+
+  await toggle.getByRole('button').first().tap();
+  await expect(page.locator('[data-blok-id="c0"]')).toBeVisible();
+  await page.locator(`[data-blok-id="${id}"]`).getByText('Line').first().tap();
+  await expect(page.locator('[data-blok-mobile-bar]')).toBeVisible();
+};
+
 const ONE_BLOCK: Scenario[] = [
   { name: 'typing a letter', before: inTarget, act: (page) => press(page, 'a'), perBlock: PER_BLOCK_ON_HELD_KEY },
   { name: 'deleting a letter', before: inTarget, act: (page) => press(page, 'Backspace'), perBlock: PER_BLOCK_ON_HELD_KEY },
   { name: 'moving the caret by a letter', before: inTarget, act: (page) => press(page, 'ArrowLeft'), perBlock: PER_BLOCK_ON_HELD_KEY },
   { name: 'moving the caret by a letter under the phone bar', onPhone: true, before: inLastToggle, act: (page) => press(page, 'ArrowLeft'), perBlock: PER_BLOCK_ON_HELD_KEY },
+  ...([['title', 'toggle'], ['first line', 'c0']] as const).map(([part, id]): Scenario => ({
+    name: `moving the caret in the ${part} of a long toggle under the phone bar`,
+    document: toggleOf, onPhone: true, before: (page) => tapInLongToggle(page, id), act: (page) => press(page, 'ArrowLeft'), perBlock: PER_BLOCK_ON_HELD_KEY,
+  })),
   { name: 'Enter', before: inTarget, act: (page) => press(page, 'Enter') },
   { name: 'Tab', before: (page) => caretIn(page, 'b12'), act: (page) => press(page, 'Tab') },
   { name: 'moving the caret down', before: inTarget, act: (page) => press(page, 'ArrowDown') },

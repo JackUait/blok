@@ -47,6 +47,8 @@ interface Family {
   lists: Map<string | null, ChildList<Placed>>;
   /** Extra copies of a block the store holds more than once. */
   copies: Map<Placed, number>;
+  /** The blocks whose tool can say that it is read-only: few or none on most pages. */
+  askers: Set<Placed>;
   /** How many blocks were reported, copies included. */
   held: number;
 }
@@ -61,7 +63,7 @@ const indexes = new WeakMap<readonly Placed[], ChildIndex | null>();
 /** Lets {@link childrenIn} and {@link knownChildren} index this live array. */
 export const registerBlockArray = (blocks: readonly Placed[]): void => {
   indexes.set(blocks, null);
-  families.set(blocks, { complete: true, byParent: new Map(), lists: new Map(), copies: new Map(), held: 0 });
+  families.set(blocks, { complete: true, byParent: new Map(), lists: new Map(), copies: new Map(), askers: new Set(), held: 0 });
 };
 
 const buildIndex = (blocks: readonly Placed[]): ChildIndex => {
@@ -246,6 +248,9 @@ const noteEmptyChange = (parentId: string | null): void => {
 
 const join = (family: Family, block: Placed): void => {
   mark(family, block.parentId, block, false);
+  if (Reflect.get(block, 'canBeReadOnly') === true) {
+    family.askers.add(block);
+  }
   const children = family.byParent.get(block.parentId);
 
   if (children === undefined) {
@@ -260,6 +265,7 @@ const leave = (family: Family, block: Placed, parentId: string | null): void => 
   mark(family, parentId, block, true);
   const children = family.byParent.get(parentId);
 
+  family.askers.delete(block);
   children?.delete(block);
   if (children?.size === 0) {
     family.byParent.delete(parentId);
@@ -296,6 +302,7 @@ export const noteBlockAdded = (blocks: readonly Placed[], block: Placed, index?:
     family.byParent.clear();
     family.lists.clear();
     family.copies.clear();
+    family.askers.clear();
   }
   if (!family.complete) {
     return;
@@ -344,6 +351,7 @@ export const noteBlocksCleared = (blocks: readonly Placed[]): void => {
   family.byParent.clear();
   family.lists.clear();
   family.copies.clear();
+  family.askers.clear();
   family.held = 0;
 };
 
@@ -408,6 +416,18 @@ export const knownChildren = <T extends Placed>(blocks: readonly T[], parentId: 
   }
 
   return (family.byParent.get(parentId) ?? NO_CHILDREN) as ReadonlySet<T>;
+};
+
+/**
+ * The blocks beside `block`, in the same editor, whose tool can say that it is
+ * read-only (`BlockTool.isReadOnly`). Whether it says so now must be asked.
+ * Null when the store cannot tell. The set is live: never change it.
+ * @param block - any block of the editor
+ */
+export const readOnlyAskers = <T extends Placed>(block: T): ReadonlySet<T> | null => {
+  const family = familyOf.get(block);
+
+  return family?.complete === true ? family.askers as ReadonlySet<Placed> as ReadonlySet<T> : null;
 };
 
 /**

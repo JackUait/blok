@@ -62,4 +62,39 @@ test.describe('agent commands', () => {
     await expect.poll(() => page.evaluate(async () => (await window.blokInstance?.save())?.blocks[0]?.data.text))
       .toEqual([{ text: 'Hello world' }]);
   });
+
+  test('a person who types in a table while an agent adds a column keeps the text, the caret and an undo step of their own', async ({ page }) => {
+    const ids = Array.from({ length: 40 }, (_, row) => [`r${row}c0`, `r${row}c1`]);
+
+    await mount(page, [
+      { id: 'tbl', type: 'table', content: ids.flat(), data: { withHeadings: false, content: ids.map(row => row.map(id => ({ blocks: [id] }))) } },
+      ...ids.flat().map(id => ({ id, type: 'paragraph', data: { text: id }, parent: 'tbl' })),
+    ]);
+    const cells = page.getByTestId('blok').getByRole('cell');
+    const line = page.getByText('r2c1', { exact: true });
+
+    await line.click();
+    await page.keyboard.press('End');
+    await page.evaluate(() => {
+      // The keys below are on their way when this starts.
+      setTimeout(() => {
+        const turn = window.blokInstance?.agent.begin({ agent: { id: 'agent-e2e', name: 'Agent' } });
+
+        void turn?.execute({ commands: [{ name: 'table.insertColumns', args: { id: 'tbl', at: 1 } }] }).then(() => turn.end());
+      }, 60);
+    });
+    await page.keyboard.type(' typed on', { delay: 15 });
+
+    await expect(cells).toHaveCount(120);
+    await expect(cells.nth(8)).toHaveText('r2c1 typed on');
+    await page.keyboard.type('!');
+    await expect(cells.nth(8)).toHaveText('r2c1 typed on!');
+
+    const mod = await page.evaluate(() => navigator.userAgent.toLowerCase().includes('mac')) ? 'Meta' : 'Control';
+
+    // The person's last step goes first, and the agent's column stays.
+    await page.keyboard.press(`${mod}+z`);
+    await expect(cells.nth(8)).not.toHaveText('r2c1 typed on!');
+    await expect(cells).toHaveCount(120);
+  });
 });

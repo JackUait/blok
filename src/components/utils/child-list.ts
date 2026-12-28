@@ -55,6 +55,23 @@ export const seek = <T extends WeakKey>(hints: Hints, items: readonly T[], item:
   return index;
 };
 
+/** The first place in the ordered `items` where `isBefore` no longer holds. */
+export const firstAfter = <T>(items: readonly T[], isBefore: (item: T, at: number) => boolean): number => {
+  const range = { low: 0, high: items.length };
+
+  while (range.low < range.high) {
+    const middle = Math.floor((range.low + range.high) / 2);
+
+    if (isBefore(items[middle], middle)) {
+      range.low = middle + 1;
+    } else {
+      range.high = middle;
+    }
+  }
+
+  return range.low;
+};
+
 /**
  * A copy of `items` without `item`. Copies whole parts: a filter would run a
  * callback for every sibling each time one of thousands of children leaves.
@@ -228,18 +245,6 @@ export class ChildList<T extends Placed> {
     }
 
     // The next sibling is far away, past a long subtree or in it.
-    const range = { low: 0, high: this.blocks.length };
-
-    while (range.low < range.high) {
-      const middle = Math.floor((range.low + range.high) / 2);
-
-      if (indexOf(this.blocks[middle]) < index) {
-        range.low = middle + 1;
-      } else {
-        range.high = middle;
-      }
-    }
-
-    return range.low;
+    return firstAfter(this.blocks, (sibling) => indexOf(sibling) < index);
   }
 }

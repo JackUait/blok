@@ -1,6 +1,6 @@
 import type { Block } from '../block';
 import { DATA_ATTR } from '../constants/data-attributes';
-import { ChildList, Hints, seek } from './child-list';
+import { ChildList, firstAfter, Hints, seek } from './child-list';
 
 /**
  * Lookups in an editor's flat block array that would otherwise walk the whole
@@ -398,7 +398,9 @@ export const liveArrayOf = <T extends Placed>(block: T): readonly T[] | null => 
 
 /**
  * The last block before index `end` whose parent is `parentId` (null = the
- * root). Walks back from `end`, so the usual near sibling is found at once.
+ * root). Walks back from `end`, so the usual near sibling is found at once. A
+ * far one comes from the list of children: before the first child, a walk
+ * would reach the start of the document.
  * @param blocks - a store's live array, or any list of blocks
  * @param parentId - id of the parent block
  * @param end - where to start; the block there is not looked at
@@ -409,12 +411,21 @@ export const nearestChildBefore = <T extends Placed>(blocks: readonly T[], paren
   }
 
   const cursor = { index: Math.min(end, blocks.length) - 1 };
+  const far = cursor.index - FEW_CHILDREN;
 
-  while (cursor.index >= 0 && blocks[cursor.index].parentId !== parentId) {
+  while (cursor.index >= 0 && cursor.index !== far && blocks[cursor.index].parentId !== parentId) {
     cursor.index--;
   }
 
-  return cursor.index < 0 ? undefined : blocks[cursor.index];
+  if (cursor.index < 0 || cursor.index !== far) {
+    return blocks[cursor.index];
+  }
+
+  const siblings = childListIn(blocks, parentId)?.rows;
+
+  return siblings === undefined
+    ? blocks.slice(0, far + 1).filter((block) => block.parentId === parentId).pop()
+    : siblings[firstAfter(siblings, (sibling) => indexIn(blocks, sibling) <= far) - 1];
 };
 
 /**

@@ -27,6 +27,11 @@ const video = read('src/styles/video.css');
 const cue = read('src/styles/resize-cue.css');
 
 describe('media resize, as Notion', () => {
+  it('gives the video side strip the shared 15px width, as Notion', () => {
+    expect(valueOf(cue, ':is([data-blok-tool="image"], [data-blok-tool="video"], [data-blok-tool="embed"]) [data-role="resize-handle"]', 'width')).toBe('15px');
+    expect(valueOf(video, '[data-blok-tool="video"] .blok-video-inner [data-role="resize-handle"]', 'width')).toBeUndefined();
+  });
+
   it('hides the embed and video handles during a side drag', () => {
     expect(valueOf(embed, '[data-blok-tool="embed"] [data-role="embed-figure"][data-resize-fade] [data-role="resize-handle"]', 'opacity')).toBe('0');
     expect(valueOf(video, '[data-blok-tool="video"] .blok-video-inner[data-resize-fade] [data-role="resize-handle"]', 'opacity')).toBe('0');

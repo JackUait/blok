@@ -7,6 +7,7 @@ import type { ShareStep } from '../../../shared/agent/approval';
 import { joinShares } from '../../../shared/agent/approval';
 import type { DocSnapshot } from '../../../shared/agent/snapshot';
 import type { HostEffect, Plan } from '../../../shared/agent/types';
+import { appendAll } from '../../../shared/large-arrays';
 import { textLivesInFirstChild } from '../../../shared/turn-into';
 import type { BlokModules } from '../../../types-internal/blok-modules';
 import type { Block } from '../../block';
@@ -559,17 +560,13 @@ export class EditorApplier implements AgentApplier {
     try {
       const filled = new Set(plan.edits.flatMap(edit =>
         (edit.op === 'insert' || edit.op === 'move') && edit.parentId !== null ? [edit.parentId] : []));
+      const leaving: Block[] = [];
 
       await asChangeBatch(this.Blok.API.methods.events, async () => {
-        for (const edit of plan.edits) {
-          // Checked live, edit by edit: an earlier edit can move a block into or out of a read-only subtree.
-          this.refuseReadOnlyTarget(edit);
-          if (edit.op === 'insert') {
-            // No pause after it: in a pause the parent is saved whole, a table once per new cell.
-            this.applyInsert(edit, filled);
-          } else {
-            await this.applyOne(edit);
-          }
+        try {
+          await this.applyEdits(plan.edits, filled, leaving);
+        } finally {
+          await this.removeLeaving(leaving);
         }
       });
 
@@ -588,6 +585,40 @@ export class EditorApplier implements AgentApplier {
       await new Promise<void>(resolve => {
         BlockManager.endToolTransaction(resolve);
       });
+    }
+  }
+
+  /**
+   * Inserts in a row and removes in a row have no pause between them: in a pause
+   * the parent is saved whole, a table once per cell.
+   * @param edits - the plan's edits
+   * @param filled - parents that get children from the plan
+   * @param leaving - takes the blocks of the last removes, which still have to go
+   */
+  private async applyEdits(edits: readonly Edit[], filled: ReadonlySet<string>, leaving: Block[]): Promise<void> {
+    for (const edit of edits) {
+      const removed = edit.op === 'remove' ? this.wholeRemoval(edit) : undefined;
+
+      if (removed === undefined && leaving.length > 0) {
+        await this.removeLeaving(leaving);
+      }
+      // Checked live, edit by edit: an earlier edit can move a block into or out of a read-only subtree.
+      this.refuseReadOnlyTarget(edit);
+      if (removed !== undefined) {
+        appendAll(leaving, removed);
+      } else if (edit.op === 'insert') {
+        this.applyInsert(edit, filled);
+      } else {
+        await this.applyOne(edit);
+      }
+    }
+  }
+
+  private async removeLeaving(leaving: Block[]): Promise<void> {
+    const blocks = leaving.splice(0);
+
+    if (blocks.length > 0) {
+      await this.Blok.BlockManager.removeTogether(blocks, { addLastBlock: false });
     }
   }
 
@@ -701,24 +732,30 @@ export class EditorApplier implements AgentApplier {
     }
   }
 
+  /** The blocks that go, children before their parent. Undefined when children of the block stay behind. */
+  private wholeRemoval(edit: Extract<Edit, { op: 'remove' }>): Block[] | undefined {
+    const { BlockManager } = this.Blok;
+    const block = BlockManager.getBlockById(edit.id);
+
+    if (block === undefined || block.contentIds.length === 0) {
+      return block === undefined ? [] : [block];
+    }
+
+    // From the live blocks: a snapshot reads the whole document, once per deleted row.
+    return edit.withChildren
+      ? dfsOrder({ blocks: [block, ...collectDescendants(block, BlockManager)], getById: id => BlockManager.getBlockById(id) }).reverse()
+      : undefined;
+  }
+
   private async applyOne(edit: Exclude<Edit, { op: 'insert' }>): Promise<void> {
     const { BlockManager, YjsManager } = this.Blok;
     const block = 'id' in edit ? BlockManager.getBlockById(edit.id) : undefined;
 
     switch (edit.op) {
-      case 'remove': {
-        // From the live blocks: a snapshot reads the whole document, once per deleted row.
-        const ids = edit.withChildren && block !== undefined
-          ? dfsOrder({ blocks: [block, ...collectDescendants(block, BlockManager)], getById: id => BlockManager.getBlockById(id) }).map(member => member.id).reverse()
-          : [edit.id];
-
-        for (const id of ids) {
-          const removed = BlockManager.getBlockById(id);
-
-          await (removed === undefined ? undefined : BlockManager.removeBlock(removed, false));
-        }
+      case 'remove':
+        // Its children stay: wholeRemoval takes the rest.
+        await (block === undefined ? undefined : BlockManager.removeBlock(block, false));
         break;
-      }
       case 'move':
         if (block !== undefined) {
           assertCanMoveUnder(this.tree, block, edit.parentId, edit.afterId ?? undefined, { allowColumnMoves: true });

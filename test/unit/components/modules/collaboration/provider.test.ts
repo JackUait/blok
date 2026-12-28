@@ -3094,7 +3094,7 @@ describe('createCollabProvider', () => {
           `a ${code} rejection left the dependent tail in the outbox, where it is redriven and refused forever`
         ).toEqual([]);
         expect(outbox.quarantined.map((entry) => entry.reason)).toEqual([code]);
-        expect(socket.closedWith, `a ${code} rejection ended the connection`).toBeNull();
+        expect(harness.sockets, `after a ${code} rejection`).toHaveLength(code === 'read-only' ? 1 : 2);
       }
     });
 
@@ -3376,6 +3376,137 @@ describe('createCollabProvider', () => {
         expect(told).toEqual([false]);
         await reconnect(next, false);
         expect(told).toEqual([false, true]);
+      });
+    });
+
+    describe('refused words that are still being set aside', () => {
+      /** A page with an edit on the wire. */
+      const sending = async (): Promise<{
+        outbox: FakeOutbox; peer: DocumentStore; harness: Harness; socket: MockSocket;
+        told: boolean[]; finishSaves: () => void; refuse: (code?: string) => void;
+      }> => {
+        const outbox = new FakeOutbox(LINEAGE_A);
+        const peer = newPeer();
+        const told: boolean[] = [];
+        const saves = { finish: (): void => undefined };
+        const running = new Promise<void>((resolve) => {
+          saves.finish = resolve;
+        });
+
+        peer.addBlock({ id: 'room', type: 'paragraph', data: { text: 'in the room' } });
+
+        const harness = createHarness({
+          outbox,
+          onWriteAccess: (allowed) => told.push(allowed),
+        }, (seam) => ({ ...seam, savesSettled: () => running }));
+        const socket = connectAndHandshake(harness, PROTOCOL_V2);
+
+        const small = outbox.seed(new Uint8Array([1]));
+
+        serverFirstSync(harness, socket, peer);
+        await settle();
+
+        return {
+          outbox, peer, harness, socket, told,
+          finishSaves: () => saves.finish(),
+          refuse: (code = 'invalid-update') => socket.deliver({ type: 'rejection', lineage: LINEAGE_A, operationId: small.operationId, code }),
+        };
+      };
+
+      /** The host records the session on `connected`, so the journal takes edits again from there. */
+      const join = async (harness: Harness, outbox: FakeOutbox, peer: DocumentStore): Promise<MockSocket> => {
+        const next = harness.socket();
+
+        next.open(PROTOCOL_V2);
+        next.deliver(controlFrame());
+        Object.assign(outbox, { lineage: LINEAGE_A });
+        // An empty state vector asked for it, so the answer is the whole room.
+        next.deliver({ type: 'syncStep2', update: peer.encodeStateAsUpdate() });
+        await settle();
+
+        return next;
+      };
+
+      it('opens one connection, not two, when the old one dropped meanwhile', async () => {
+        const { outbox, peer, harness, socket, finishSaves, refuse } = await sending();
+
+        socket.deliver({ type: 'access', write: false });
+        refuse();
+        socket.deliver({ type: 'access', write: true });
+        socket.serverClose(1006);
+        finishSaves();
+        await settle();
+        // A reconnect that waits its turn, or none when one is open already.
+        vi.advanceTimersByTime(harness.statuses.at(-1)?.detail?.retryInMs ?? 0);
+        await settle();
+        await join(harness, outbox, peer);
+        vi.advanceTimersByTime(60_000);
+
+        expect(harness.sockets).toHaveLength(2);
+      });
+
+      it('opens no connection when the session ended meanwhile', async () => {
+        const { harness, socket, finishSaves, refuse } = await sending();
+
+        socket.deliver({ type: 'access', write: false });
+        refuse();
+        socket.deliver({ type: 'access', write: true });
+        socket.serverClose(4403, 'forbidden');
+        finishSaves();
+        await settle();
+        vi.advanceTimersByTime(60_000);
+
+        expect(harness.statuses.at(-1)?.status).toBe('error');
+        expect(harness.sockets).toHaveLength(1);
+      });
+
+      it('a dropped connection comes back only after they are aside, or new words would go with them', async () => {
+        const { harness, socket, finishSaves, refuse } = await sending();
+
+        refuse();
+        socket.serverClose(1006);
+        advanceToReconnect(harness);
+        expect(harness.sockets).toHaveLength(1);
+
+        finishSaves();
+        await settle();
+        expect(harness.sockets).toHaveLength(2);
+      });
+
+      it('stop writing until the page has the room\'s own document, where the journal takes edits', async () => {
+        const { outbox, peer, harness, told, finishSaves, refuse } = await sending();
+
+        refuse();
+        expect(told, 'a word typed now could not be stored').toEqual([false]);
+        finishSaves();
+        await settle();
+        expect(told).toEqual([false]);
+        expect(harness.sockets, 'nothing brings the room\'s document').toHaveLength(2);
+
+        await join(harness, outbox, peer);
+        expect(told).toEqual([false, true]);
+      });
+
+      it('leave a reader on the same connection, also when only the refusal says so', async () => {
+        const { harness, told, finishSaves, refuse } = await sending();
+
+        refuse('read-only');
+        finishSaves();
+        await settle();
+
+        expect(told).toEqual([false]);
+        expect(harness.sockets).toHaveLength(1);
+      });
+
+      it('are set aside once, however many of them the server refuses', async () => {
+        const { outbox, finishSaves, refuse } = await sending();
+
+        refuse();
+        refuse();
+        finishSaves();
+        await settle();
+
+        expect(outbox.quarantined).toHaveLength(1);
       });
     });
 
@@ -3762,7 +3893,7 @@ describe('createCollabProvider', () => {
       ).toEqual([refusal]);
     });
 
-    it('a final rejection leaves the connection alive past the ack deadline', async () => {
+    it('a read-only rejection leaves the connection alive past the ack deadline', async () => {
       const outbox = new FakeOutbox(LINEAGE_A);
       const peer = newPeer();
       const { harness, socket } = v2Handshake(outbox);
@@ -3775,7 +3906,7 @@ describe('createCollabProvider', () => {
         type: 'rejection',
         lineage: LINEAGE_A,
         operationId: rejected.operationId,
-        code: 'invalid-update',
+        code: 'read-only',
       });
       await settle();
 

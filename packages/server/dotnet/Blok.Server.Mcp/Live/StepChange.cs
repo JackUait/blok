@@ -41,10 +41,48 @@ internal static class StepChange
       ["changed"] = changed,
       ["removed"] = new JsonArray([.. left.Keys.Order(StringComparer.Ordinal).Select(id => (JsonNode)id)]),
       ["root"] = root,
-      ["page"] = new JsonObject(page.Where(member => member.Key != "blocks")
-          .Select(member => KeyValuePair.Create(member.Key, member.Value?.DeepClone()))),
+      ["page"] = PageOf(page),
     };
   }
+
+  /// <summary>
+  /// <see cref="Between(IReadOnlyList{JsonObject}, IEnumerable{JsonObject}, JsonObject)"/> without the root when
+  /// each block kept its place: the engine has the order. Null when one did not.
+  /// </summary>
+  /// <param name="now">The blocks before.</param>
+  /// <param name="after">The blocks after.</param>
+  /// <param name="page">The page's own fields after it.</param>
+  internal static JsonObject? InPlace(IReadOnlyList<JsonObject> now, IReadOnlyList<JsonObject> after, JsonObject page)
+  {
+    if (now.Count != after.Count)
+    {
+      return null;
+    }
+    var changed = new JsonArray();
+
+    for (var at = 0; at < after.Count; at++)
+    {
+      var (before, block) = (now[at], after[at]);
+
+      if (ReferenceEquals(before, block))
+      {
+        continue;
+      }
+      if (Id(before) != Id(block) || (before["parent"] is null) != (block["parent"] is null))
+      {
+        return null;
+      }
+      if (!JsonNode.DeepEquals(before, block))
+      {
+        changed.Add(block.DeepClone());
+      }
+    }
+
+    return new JsonObject { ["changed"] = changed, ["removed"] = new JsonArray(), ["page"] = PageOf(page) };
+  }
+
+  private static JsonObject PageOf(JsonObject page) => new(page.Where(member => member.Key != "blocks")
+      .Select(member => KeyValuePair.Create(member.Key, member.Value?.DeepClone())));
 
   private static IEnumerable<JsonObject> Blocks(JsonNode document) => (document["blocks"] as JsonArray ?? []).OfType<JsonObject>();
 

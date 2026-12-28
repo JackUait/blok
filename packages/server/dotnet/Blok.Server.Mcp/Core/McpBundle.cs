@@ -103,7 +103,7 @@ internal sealed class McpBundle(IBlokRuntime runtime, long? allocationBudgetByte
     {
       return null;
     }
-    var change = StepChange.Between(known.Blocks, document.Blocks, page);
+    var change = StepChange.InPlace(known.Blocks, document.Blocks, page) ?? StepChange.Between(known.Blocks, document.Blocks, page);
 
     return ((JsonArray)change["changed"]!).Count > document.Blocks.Count / 2
         ? null

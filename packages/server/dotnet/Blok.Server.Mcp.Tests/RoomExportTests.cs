@@ -118,6 +118,39 @@ public sealed class RoomExportTests(BundleFixture fixture) : IClassFixture<Bundl
     }));
   }
 
+  /// <summary>The root of a long page is long too, so an edit that keeps its order leaves it out.</summary>
+  [Fact]
+  public async Task AnEditNamesTheRootOnlyWhenABlockMoved()
+  {
+    var runtime = new ChangeRuntime(JintBlokRuntime.FromEmbeddedResource(poolSize: 1));
+    var bundle = new McpBundle(runtime);
+    var room = Room(3);
+    var kept = new RoomExport();
+    var first = await kept.ExportAsync(converter, room, CancellationToken.None);
+
+    await ReadAsync(bundle, first);
+    room.Transact(transaction => Data(room, "b1")!.Set(transaction, "text", "typed"));
+    var typed = await kept.ExportAsync(converter, room, CancellationToken.None);
+
+    typed.Follow(first);
+    Assert.Contains("typed", await ReadAsync(bundle, typed), StringComparison.Ordinal);
+    Assert.False(runtime.Change!.AsObject().ContainsKey("root"));
+    Assert.Equal("b1", Assert.Single(runtime.Change["changed"]!.AsArray())!["id"]!.GetValue<string>());
+
+    var blocks = typed.Node.DeepClone();
+    var list = blocks["blocks"]!.AsArray();
+    var last = list[2]!;
+
+    list.RemoveAt(2);
+    list.Insert(0, last);
+    var moved = HeldDocument.Of(blocks.ToJsonString(), [.. list.Select(block => block!.AsObject())], new JsonObject());
+
+    moved.Follow(typed);
+    await ReadAsync(bundle, moved);
+    Assert.Equal("""["b2","b0","b1"]""", runtime.Change["root"]!.ToJsonString());
+    Assert.Equal((2, 1), (runtime.Changes, runtime.Whole));
+  }
+
   /// <summary>An await lets another call of the room in, so one export may end inside another.</summary>
   [Fact]
   public async Task AnExportThatEndsLateIsNotComparedAsTheLastOne()
@@ -138,11 +171,17 @@ public sealed class RoomExportTests(BundleFixture fixture) : IClassFixture<Bundl
   {
     internal int Changes { get; private set; }
 
+    internal JsonNode? Change { get; private set; }
+
     internal int Whole { get; private set; }
 
     public ValueTask<string> InvokeAsync(string operation, string inputJson, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
     {
-      Changes += inputJson.Contains("\"documentChange\":{", StringComparison.Ordinal) ? 1 : 0;
+      if (inputJson.Contains("\"documentChange\":{", StringComparison.Ordinal))
+      {
+        Changes++;
+        Change = JsonNode.Parse(inputJson)!["documentChange"];
+      }
       Whole += inputJson.Contains("\"document\":{", StringComparison.Ordinal) ? 1 : 0;
 
       return real.InvokeAsync(operation, inputJson, timeout, cancellationToken);

@@ -79,7 +79,7 @@ export class ToggleItem implements BlockTool {
     this._isOpen = this.readPersonalOpen();
 
     if (!readOnly) {
-      onBlockListChange(this.api.events, this.refreshBodyState);
+      onBlockListChange(this.api.events, this.refreshBodyState, this.blockId);
     }
   }
 
@@ -349,7 +349,7 @@ export class ToggleItem implements BlockTool {
       offBlockListChange(this.api.events, this.refreshBodyState);
       this.refreshBodyState.cancel();
     } else if (!state && wasReadOnly) {
-      onBlockListChange(this.api.events, this.refreshBodyState);
+      onBlockListChange(this.api.events, this.refreshBodyState, this.blockId);
     }
 
     // Update body placeholder visibility (hidden in read-only mode)
@@ -362,7 +362,9 @@ export class ToggleItem implements BlockTool {
     this.stopFollowingPersonalOpen();
   }
 
+  /** Without `removed` when the whole editor goes. */
   public destroy(): void {
+    offBlockListChange(this.api.events, this.refreshBodyState);
     this.stopFollowingPersonalOpen();
   }
 

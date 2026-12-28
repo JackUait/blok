@@ -8,6 +8,8 @@ import type {
   SanitizerConfig,
 } from '../../../types';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
+import { onEmptyChange } from '../../components/utils/block-structure';
+import { oncePerTask } from '../../components/utils/once-per-task';
 import { mountChildBlocks, withSlotlessDescendants } from '../nested-blocks';
 import { TABS_ATTR, TABS_TOOL } from '../tabs/constants';
 import { tabRegistry, type TabHandle } from '../tabs/registry';
@@ -50,6 +52,7 @@ export class TabTool implements BlockTool, TabHandle {
   private knownChild: BlockAPI | null = null;
   // A probe is never inserted, only read for its data: it must not listen.
   private readonly isProbe: boolean;
+  private stopWatching: (() => void) | null = null;
 
   constructor({ data, api, block, readOnly, origin }: BlockToolConstructorOptions<TabData>) {
     this.api = api;
@@ -61,6 +64,8 @@ export class TabTool implements BlockTool, TabHandle {
 
     if (!this.isProbe) {
       this.api.events.on('block changed', this.handleBlockChanged);
+      // An undo, or another person, moves blocks without a change event.
+      this.stopWatching = onEmptyChange(this.blockId, this.refreshPlaceholder);
     }
   }
 
@@ -160,7 +165,7 @@ export class TabTool implements BlockTool, TabHandle {
   }
 
   public removed(): void {
-    this.api.events.off('block changed', this.handleBlockChanged);
+    this.stopListening();
 
     const container = this.container();
 
@@ -168,7 +173,13 @@ export class TabTool implements BlockTool, TabHandle {
   }
 
   public destroy(): void {
+    this.stopListening();
+  }
+
+  private stopListening(): void {
     this.api.events.off('block changed', this.handleBlockChanged);
+    this.stopWatching?.();
+    this.refreshPlaceholder.cancel();
   }
 
   /** The tabs block this panel is mounted in. */
@@ -179,6 +190,8 @@ export class TabTool implements BlockTool, TabHandle {
   private readonly handleBlockChanged = (): void => {
     this.updatePlaceholder();
   };
+
+  private readonly refreshPlaceholder = oncePerTask(() => this.updatePlaceholder());
 
   private updatePlaceholder(): void {
     if (this.placeholder === null) {

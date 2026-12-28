@@ -2748,8 +2748,18 @@ export class TableCellBlocks {
 
       return;
     }
-    this.onCellReferenceDropped?.();
+    // Many removals in a row: each signal reads every cell.
+    if (!atBatchEnd(this.signalNow)) {
+      this.signalNow();
+    }
   }
+
+  /** One function for good: a batch runs it once. */
+  private readonly signalNow = (): void => {
+    if (!this.isDestroyed) {
+      this.onCellReferenceDropped?.();
+    }
+  };
 
   /**
    * A replay takes blocks out one by one, in one task, and each signal reads

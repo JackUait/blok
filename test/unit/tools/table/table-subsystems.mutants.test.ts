@@ -2115,8 +2115,7 @@ describe('add-controls wiring', () => {
     expect(addControlsOptions().onDragAddCol()).toBe(true);
     expect(harness.model.colWidths).toEqual([40, 60, 50]);
     expect(harness.gridEl.style.width).toBe('151px');
-    // The bar scrolls once per move, after all its columns.
-    expect(harness.scrollLeft()).toBe(0);
+    expect(harness.scrollLeft()).toBe(640);
   });
 
   it('refuses to drag away the last remaining column', () => {

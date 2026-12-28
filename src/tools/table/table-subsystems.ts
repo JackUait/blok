@@ -621,8 +621,11 @@ export class TableSubsystems {
       },
       onDragRemoveRow: () => this.removeLastRowIfEmpty(gridEl),
       onDragAddCol: () => {
-        // The bar scrolls to the end itself, once per move: each scroll measures the table.
         this.addColumnAtEnd(gridEl);
+
+        if (this.host.scrollContainer) {
+          scrollToInlineEnd(this.host.scrollContainer);
+        }
         dragState.addedCols++;
 
         return true;

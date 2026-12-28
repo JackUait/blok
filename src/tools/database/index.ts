@@ -9200,6 +9200,7 @@ export class DatabaseTool implements BlockTool {
       cellContext: this.cellContext(),
       selectionBarSlot: () => context === undefined ? this.selectionBarSlot() : null,
       ...(context === undefined ? { peek: this.sidePeek() } : {}),
+      ...(context === undefined && !remote && !readOnly ? { pageDrop: this.pageDrop() } : {}),
       ...(readOnly ? { openRow: (rowId: string) => (context === undefined ? this.handleRowClick(rowId) : context.openRow(rowId)) } : {
         handlers: remote ? this.remoteTableHandlers(() => renderer) : this.tableHandlers(context, () => renderer),
       }),
@@ -12533,12 +12534,7 @@ export class DatabaseTool implements BlockTool {
           restUntilPointerMoves(this.boardContainer);
           this.handleRowDrop(result);
         },
-        pageDrop: {
-          measure: () => this.pageSlotFinder(),
-          refuses: (rowId) => databasePageHost(this.api)?.config.keepsRowComments !== true && this.rowHasComments(rowId),
-          onRefused: (rowId) => this.rowNotMoved(rowId, 'comments'),
-          onDrop: (rowId, slot) => { void this.dropRowOnPage({ rowId, afterId: slot.afterId }); },
-        },
+        pageDrop: this.pageDrop(),
       });
     }
 
@@ -14932,7 +14928,7 @@ export class DatabaseTool implements BlockTool {
   }
 
   /**
-   * A card dropped on the page around this database (USER DECISION 2026-12-25,
+   * A card or table row dropped on the page around this database (USER DECISION 2026-12-25,
    * db-card-drag-out-to-page): the row becomes a page block after `afterId`
    * (first when null), made by the host's `create` with the row's body, and
    * leaves the database in one undo step, as Notion. The host gets its
@@ -14969,8 +14965,18 @@ export class DatabaseTool implements BlockTool {
     }
   }
 
+  /** What a board card's and a table row's drag need to leave for the page. */
+  private pageDrop(): CardPageDrop {
+    return {
+      measure: () => this.pageSlotFinder(),
+      refuses: (rowId) => databasePageHost(this.api)?.config.keepsRowComments !== true && this.rowHasComments(rowId),
+      onRefused: (rowId) => this.rowNotMoved(rowId, 'comments'),
+      onDrop: (rowId, slot) => { void this.dropRowOnPage({ rowId, afterId: slot.afterId }); },
+    };
+  }
+
   /**
-   * The page slots around this database, measured once at the start of a card
+   * The page slots around this database, measured once at the start of a card or row
    * drag. Null when a row cannot become a page here. Only a database on the
    * page itself: inside a container the page has no slot beside it.
    */

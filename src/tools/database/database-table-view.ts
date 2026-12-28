@@ -38,6 +38,7 @@ import { DatabaseTableColumnDrag } from './database-table-column-drag';
 import { swallowReleaseClick } from './drag-click-guard';
 import { LassoBand } from './lasso-band';
 import { watchLockedHeaderDrag } from './locked-header-drag';
+import type { CardPageDrop } from './database-card-drag';
 import { DatabaseTableFreezeDrag } from './database-table-freeze-drag';
 import { DatabaseTableRowDrag } from './database-table-row-drag';
 import type { TableRowDropResult } from './database-table-row-drag';
@@ -261,6 +262,8 @@ export interface DatabaseTableViewOptions {
    */
   structureLocked?: boolean;
   lockedHeaderDrag?: () => void;
+  /** Lets a row drag leave for the page around the database. */
+  pageDrop?: CardPageDrop;
   /** Opens a row page without any write handler: what a read-only viewer gets. */
   openRow?: (rowId: string) => void;
   /** The row shown in the side peek, if any, and how to close it: its OPEN reads CLOSE (notion-spec-2 §25.3). */
@@ -695,6 +698,8 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       });
     }
     if (this.editable) {
+      const { pageDrop } = this.options;
+
       this.rowDrag = new DatabaseTableRowDrag({
         grid: gridEl,
         state: this.state,
@@ -705,6 +710,15 @@ export class DatabaseTableView implements DatabaseViewRenderer {
           if (selection?.kind !== 'rows' || !selection.rowIds.includes(rowId)) this.grid?.selectRows([rowId]);
         },
         onCancel: () => this.grid?.selectRows([]),
+        ...(pageDrop === undefined ? {} : {
+          pageDrop: {
+            ...pageDrop,
+            onDrop: (rowId, slot) => {
+              this.grid?.selectRows([]);
+              pageDrop.onDrop(rowId, slot);
+            },
+          },
+        }),
         onDrop: (result) => {
           if (this.options.view.sorts.length > 0) {
             this.handlers?.sortedRowDrop(result);

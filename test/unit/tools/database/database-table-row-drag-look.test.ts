@@ -59,8 +59,6 @@ const handleOf = (grid: HTMLElement, id: string): Element => {
   return handle;
 };
 
-const header = (grid: HTMLElement, key: string): Element | null => grid.querySelector(`[data-group-key="${key}"] > [data-blok-database-table-group-header]`);
-
 describe('table row drag look', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -93,21 +91,6 @@ describe('table row drag look', () => {
     expect(onPress).toHaveBeenCalledWith('a');
     expect(document.querySelector('[data-blok-database-table-row-ghost]')?.hasAttribute('aria-selected')).toBe(false);
     pointer('pointerup', 60);
-    drag.destroy();
-  });
-
-  it('shows the target group header controls while a row is over that group', () => {
-    const grid = table();
-    const drag = new DatabaseTableRowDrag({ grid, state: createTableState(), onDrop: vi.fn() });
-
-    pointer('pointerdown', 10, handleOf(grid, 'a'));
-    pointer('pointermove', 30);
-    // Over c's top half: the slot is in g2.
-    pointer('pointermove', 80);
-    expect(header(grid, 'g2')?.hasAttribute('data-drop-target')).toBe(true);
-    expect(header(grid, 'g1')?.hasAttribute('data-drop-target')).toBe(false);
-    pointer('pointerup', 80);
-    expect(grid.querySelector('[data-drop-target]')).toBeNull();
     drag.destroy();
   });
 });

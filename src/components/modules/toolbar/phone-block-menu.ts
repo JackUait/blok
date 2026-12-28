@@ -87,7 +87,8 @@ export class PhoneBlockMenu extends Module {
     if (!this.isOn() || !(event.target instanceof Element)) {
       return;
     }
-    const block = this.Blok.BlockManager.getBlock(event.target);
+    const holder = event.target.closest<HTMLElement>('[data-blok-testid="block-wrapper"]');
+    const block = holder === null ? undefined : this.Blok.BlockManager.getBlock(holder);
 
     if (block !== undefined && OPENED_BY_TAP.has(block.name)) {
       this.openMenu(block, block.holder);

@@ -32,7 +32,8 @@ const styleOf = (block: Block, name: string): CaretStyle[] => {
   if (tool === undefined || !isPlainItem(config)) {
     return [];
   }
-  const { onActivate, isActive, icon } = config;
+  const { onActivate, isActive } = config;
+  const icon = typeof config.icon === 'string' ? config.icon : '';
   const spec: unknown = Reflect.get(tool.toolClass, 'markSpec');
   const titleKey = `toolNames.${tool.titleKey ?? name}`;
 
@@ -40,7 +41,7 @@ const styleOf = (block: Block, name: string): CaretStyle[] => {
     return [{
       name,
       titleKey,
-      icon: icon ?? '',
+      icon,
       isActive: () => {
         const range = caret();
 
@@ -60,7 +61,7 @@ const styleOf = (block: Block, name: string): CaretStyle[] => {
   return [{
     name,
     titleKey,
-    icon: icon ?? '',
+    icon,
     isActive: () => typeof isActive === 'function' && isActive(),
     toggle: () => onActivate(config),
   }];

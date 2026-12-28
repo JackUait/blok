@@ -325,6 +325,7 @@ const READ_ONLY_SCANS: Record<string, string> = {
   'components/modules/yjs/undo-history.ts#wasBlockedBySparing': 'iterateDeletedStructs over a stack item, read-only',
   'components/modules/yjs/undo-history.ts#recordDeletedPlacements': 'iterateDeletedStructs over a stack item, read-only',
   'components/modules/yjs/undo-history.ts#undoWouldApply': 'iterateDeletedStructs over a stack item, read-only',
+  'components/modules/yjs/undo-history.ts#forgottenBlocksOver': 'iterateDeletedStructs over a stack item, read-only',
 };
 
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((name) => {

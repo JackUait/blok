@@ -1592,6 +1592,156 @@ describe('DatabaseViewControls', () => {
       expect(text(sort)).toBe('Amount');
     });
   });
+  describe('the bar keeps its elements when the view is drawn again', () => {
+    const select: PropertyDefinition = {
+      id: 'sel',
+      name: 'Select',
+      type: 'select',
+      position: 'a3',
+      config: { options: [{ id: 'red', label: 'Red', color: 'red', position: 'a0' }, { id: 'blue', label: 'Blue', color: 'blue', position: 'a1' }] },
+    };
+    const parts = ['database-sort-pill', 'database-advanced-pill', 'database-filter-pill-f1', 'database-filter-bar-add', 'database-view-reset', 'database-view-save'];
+    const rule: FilterRule = { id: 'r1', propertyId: 'num', operator: 'equals', value: 1 };
+    const drawn = (): ReturnType<typeof setup> & { fields: PropertyDefinition[] } => {
+      const fields = [...schema, select];
+      const env = setup({ schema: () => fields });
+
+      env.saved.view = {
+        ...env.saved.view,
+        sorts: [{ id: 's1', propertyId: 'num', direction: 'desc' }],
+        filterTree: { id: 't', conjunction: 'and', filterRules: [rule] },
+      };
+      env.controls.filterBy('sel', document.body);
+      const added = document.querySelector('[data-filter-id]')?.getAttribute('data-filter-id') ?? '';
+
+      env.controls.refresh();
+      parts[2] = `database-filter-pill-${added}`;
+
+      return { ...env, fields };
+    };
+    const popover = (): HTMLElement | null => q('database-filter-popover');
+
+    it('each chip and button stays the same element, with its focus', () => {
+      const { controls } = drawn();
+
+      for (const id of parts) {
+        const before = q(id);
+
+        before?.focus();
+        controls.refresh();
+        expect(before, id).not.toBeNull();
+        expect(q(id), id).toBe(before);
+        expect(before, id).toHaveFocus();
+      }
+    });
+
+    it('a kept chip shows the new name, value and direction', () => {
+      const { controls, saved, fields } = drawn();
+      const filter = q(parts[2]);
+      const sort = q('database-sort-pill');
+
+      click('database-filter-option-red');
+      fields[fields.length - 1] = { ...select, name: 'Colour' };
+      saved.view = { ...saved.view, sorts: [{ id: 's1', propertyId: 'num', direction: 'asc' }] };
+      controls.refresh();
+
+      expect(q(parts[2])).toBe(filter);
+      expect(text(filter)).toBe('Colour: Red');
+      expect(filter?.getAttribute('aria-label')).toBe('Colour: Red');
+      expect(filter?.hasAttribute('data-active')).toBe(true);
+      expect(q('database-sort-pill')).toBe(sort);
+      expect(sort?.getAttribute('data-direction')).toBe('asc');
+      click('database-filter-option-red');
+      expect(filter?.hasAttribute('data-active')).toBe(false);
+    });
+
+    it('an open chip still looks open, and its popover hangs from it', () => {
+      const { controls } = drawn();
+      const chip = q(parts[2]);
+
+      controls.refresh();
+      click('database-filter-option-blue');
+
+      expect(popover()).not.toBeNull();
+      expect(chip?.isConnected).toBe(true);
+      expect(chip?.hasAttribute('data-popover-open')).toBe(true);
+    });
+
+    it('its popover stays open when something scrolls after the view was drawn again', async () => {
+      vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(document.body);
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rectOf(this: HTMLElement): DOMRect {
+        return this.isConnected ? new DOMRect(100, 100, 100, 28) : new DOMRect();
+      });
+      const { controls } = drawn();
+
+      controls.refresh();
+      controls.filterBar.dispatchEvent(new Event('scroll'));
+      // The position tracker answers a scroll in the next frame.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+      // A closing popover stays in the document while it fades.
+      expect(popover()?.closest('[data-blok-popover-opened="true"]') ?? null).not.toBeNull();
+    });
+
+    it('chips follow a new order and go with their filter', () => {
+      const { controls, saved } = setup({ schema: () => [...schema, select] });
+      const filters = [
+        { id: 'a', propertyId: 'num', operator: 'equals', value: 1 },
+        { id: 'b', propertyId: 'sel', operator: 'equals', value: ['red'] },
+        { id: 'c', propertyId: 'title', operator: 'contains', value: 'x' },
+      ];
+      const ids = (): (string | null)[] => [...document.querySelectorAll('[data-filter-id]')].map((el) => el.getAttribute('data-filter-id'));
+
+      saved.view = { ...saved.view, filters };
+      controls.refresh();
+      const last = q('database-filter-pill-c');
+
+      saved.view = { ...saved.view, filters: [filters[2], filters[0]] };
+      controls.refresh();
+
+      expect(ids()).toEqual(['c', 'a']);
+      expect(q('database-filter-pill-c')).toBe(last);
+      expect(q('database-filter-pill-c')?.parentElement?.lastElementChild).toBe(q('database-filter-bar-add'));
+    });
+
+    it('a chip that was drawn while locked can be dragged once the lock is off', () => {
+      const options = { locked: true, schema: () => [...schema, select] };
+      const { controls, saved } = setup(options);
+
+      saved.view = { ...saved.view, filters: [{ id: 'a', propertyId: 'num', operator: 'equals', value: 1 }, { id: 'b', propertyId: 'sel', operator: 'equals', value: ['red'] }] };
+      controls.refresh();
+      const chip = q('database-filter-pill-a');
+      const drag = (): boolean => {
+        chip?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 5, clientY: 5 }));
+        document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 60, clientY: 5 }));
+        const moves = chip?.hasAttribute('data-dragging') === true;
+
+        document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 60, clientY: 5 }));
+
+        return moves;
+      };
+
+      expect(drag()).toBe(false);
+      options.locked = false;
+      controls.refresh();
+      expect(q('database-filter-pill-a')).toBe(chip);
+      expect(drag()).toBe(true);
+    });
+
+    it('the options of an open filter stay the same elements until something in them changes', () => {
+      const { controls, fields } = drawn();
+      const option = q('database-filter-option-blue');
+
+      controls.refresh();
+      expect(q('database-filter-option-blue')).toBe(option);
+
+      fields[fields.length - 1] = { ...select, config: { options: [{ id: 'blue', label: 'Navy', color: 'blue', position: 'a1' }] } };
+      controls.refresh();
+      expect(text(q('database-filter-option-blue'))).toBe('Navy');
+      click('database-filter-option-blue');
+      expect(q('database-filter-option-blue')?.getAttribute('aria-checked')).toBe('true');
+    });
+  });
   describe('chip popover (Notion: header with "…", token field, pill options)', () => {
     const select: PropertyDefinition = {
       id: 'sel',

@@ -142,6 +142,9 @@ export const filterChip = (testId: string, label: string, parts: { glyph: string
   return el;
 };
 
+const UNTRACKED_TYPES: ReadonlySet<PropertyType> = new Set<PropertyType>(['date', 'createdTime', 'lastEditedTime', 'relation']);
+const PERSON_TYPES: ReadonlySet<PropertyType> = new Set<PropertyType>(['person', 'createdBy', 'lastEditedBy']);
+
 /**
  * A filter chip's popover, as Notion draws it (findings V17): a header with
  * "Name operator ▾" and a "…" menu, then the value editor. Select options sit
@@ -189,6 +192,7 @@ class FilterChipPages {
 
   root(): PanelPage {
     return {
+      reads: () => this.reads(),
       build: (panel) => {
         this.panel = panel;
         this.trackPointer(panel.root);
@@ -201,6 +205,16 @@ class FilterChipPages {
         return [this.header(panel, filter, property), ...this.valueControls(filter, property)];
       },
     };
+  }
+
+  /** Undefined draws every time: a date page keeps its month and typed day outside the filter, a relation lists rows. */
+  private reads(): string | undefined {
+    const filter = this.current();
+    const property = this.ctx.schema().find((p) => p.id === filter?.propertyId);
+
+    if (property === undefined || UNTRACKED_TYPES.has(property.type)) return undefined;
+
+    return JSON.stringify([filter, property, PERSON_TYPES.has(property.type) ? this.ctx.people?.() : undefined]);
   }
 
   /** The value controls alone: an advanced rule's value flyout. A Checkbox pick calls `done`, as Notion's menu closes. */

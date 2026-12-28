@@ -1,4 +1,4 @@
-import { PopoverDesktop } from '../../../components/utils/popover';
+import { PopoverDesktop, popoverOrSheet } from '../../../components/utils/popover';
 import type { PopoverVirtualPositionParams } from '../../../../types/utils/popover/popover';
 import { PopoverEvent } from '../../../../types/utils/popover/popover-event';
 
@@ -104,14 +104,17 @@ export class PasteMenuController implements LinkPasteMenu {
       params.url
     );
 
-    const popover = new PopoverDesktop({
+    const { trigger } = params;
+    const place = {
       items,
       flippable: true,
       width: menuWidthPx('paste-url-menu', this.i18n.getLocale?.()),
       ...(params.direction ? { direction: params.direction } : {}),
-      ...(params.trigger ? { trigger: params.trigger } : {}),
-      ...virtualPositionParams(params.position, params.trigger),
-    });
+      ...virtualPositionParams(params.position, trigger),
+    };
+    const popover = trigger === undefined
+      ? new PopoverDesktop(place)
+      : popoverOrSheet({ ...place, trigger }, { title: params.url, close: this.i18n.t('find.close'), back: this.i18n.t('a11y.back') });
 
     this.popover = popover;
 

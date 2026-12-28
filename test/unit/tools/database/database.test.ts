@@ -4190,14 +4190,14 @@ describe('DatabaseTool', () => {
       tool.destroy();
     });
 
-    it('replaces only the dragged-from option when a card moves to another group', () => {
+    it('takes the dragged-from option out and adds the new one last when a card moves to another group', () => {
       const { tool, element, rowBlock } = renderTagsBoard(['opt-a', 'opt-b']);
       const cardInA = cardsIn(element, 'opt-a')[0];
 
       fireEvent.pointerDown(cardInA, { clientX: 0, clientY: 0 });
       dropCard(tool, { rowId: 'row-1', toOptionId: 'opt-c', beforeRowId: null, afterRowId: null });
 
-      expect(rowBlock.call).toHaveBeenCalledWith('updateProperties', { 'prop-tags': ['opt-c', 'opt-b'] });
+      expect(rowBlock.call).toHaveBeenCalledWith('updateProperties', { 'prop-tags': ['opt-b', 'opt-c'] });
 
       tool.destroy();
     });

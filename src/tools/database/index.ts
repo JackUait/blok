@@ -13092,13 +13092,10 @@ export class DatabaseTool implements BlockTool {
       return target;
     }
 
-    const list = personIdsOf(current);
-    const from = this.cardDragFromOptionId;
-    const next = list.some((id) => id === from)
-      ? list.map((id) => (id === from ? target : id))
-      : [...list, target];
+    // Notion takes the old tag out and adds the new one last: [B, C] from B to A is [C, A].
+    const kept = personIdsOf(current).filter((id) => id !== this.cardDragFromOptionId);
 
-    return [...new Set(next.filter((id): id is string => id !== null))];
+    return target === null || kept.includes(target) ? kept : [...kept, target];
   }
 
   private handleGroupDrop(result: GroupDragResult): void {

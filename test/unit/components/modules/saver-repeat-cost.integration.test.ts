@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Blok } from '../../../../src/blok';
+import type { Saver } from '../../../../src/components/modules/saver';
 import { BoldInlineTool } from '../../../../src/components/inline-tools/inline-tool-bold';
 import { LastRunMemo } from '../../../../src/components/utils/last-run-memo';
 import { createTextCleaner, sanitizeBlocks } from '../../../../src/components/utils/sanitizer';
@@ -11,6 +12,7 @@ interface TestEditor {
   isReady: Promise<unknown>;
   save: () => Promise<OutputData>;
   destroy: () => void;
+  module: { saver: Saver };
 }
 
 const editors: TestEditor[] = [];
@@ -90,6 +92,15 @@ describe('saving again', () => {
     expect(saved[0].blocks[7].data).toEqual({ text: [{ text: 'Changed ' }, { text: 'text', marks: { bold: true } }, { text: ' & more' }] });
     // One text of forty, and a little that every save does.
     expect(second).toBeLessThan(first / 10);
+  });
+
+  it('still knows the texts of the page after a save of one block', async () => {
+    const editor = await open({ data: { blocks: lines(40) } });
+    const first = await parsesDuring(() => editor.save());
+
+    await editor.module.saver.savePart(new Set([ 'p7' ]));
+
+    expect(await parsesDuring(() => editor.save())).toBeLessThan(first / 10);
   });
 
   it('gives the host an answer of its own every time', async () => {

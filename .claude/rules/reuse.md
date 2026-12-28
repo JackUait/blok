@@ -51,10 +51,14 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | Gap and plate marks of a block | `src/shared/neighbor-marks.ts`; `block-neighbors.ts` writes them on the page |
 | Heights and places of rows | `src/components/utils/window/height-list.ts` |
 | Order, parents, children | `src/components/utils/block-structure.ts`, `tree-order.ts` |
+<<<<<<< HEAD
 | A new parent for many siblings at once | `BlockManager.setParentOfRun`; the page half is in `blockManager/hierarchy.ts`, the document half is `applyRunPlacement` |
 | What a text selection over blocks covers | `src/components/selection/cross-block-range.ts`: `planTextSelection` (what goes), `blocksOfRange` (blocks between the ends), `splitRangeByEditingHost` (each block's share); `rangeCutter` in `src/components/utils/range-cut.ts` (what a copy keeps) |
 | Replace an element with its children | `src/components/utils/unwrap-element.ts` |
 | Know when a block is added or removed, in a tool | `src/tools/block-list-changes.ts` |
+=======
+| Saved data of some blocks and all under them | `savePart` in `src/components/modules/saver.ts`; `save` reads the whole page |
+>>>>>>> d5d50512bd (perf(drag): a drop into a page reads only the blocks that move)
 | Type guards | `src/components/utils/type-guards.ts`, `src/shared/type-guards.ts` |
 | Clean HTML or an address | `src/components/utils/sanitizer.ts`, `src/shared/sanitize-url.ts` |
 | Clean the blocks of a whole page | one `createTextCleaner()` passed to every `sanitizeBlocks` call: it merges the rules of a field once |

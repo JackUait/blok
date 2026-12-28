@@ -30,6 +30,7 @@ import { tableGridRect } from './utils/tableGrid';
 import { finishColumnDropAnimations } from './utils/ColumnDropAnimation';
 import { DRAG_CONFIG, hasPassedThreshold } from './utils/drag.constants';
 import { raisesChildSlot } from './utils/raisedChildSlot';
+import { eventHit } from './utils/eventHit';
 import { findScrollableAncestor } from './utils/findScrollableAncestor';
 import { ListItemDescendants } from './utils/ListItemDescendants';
 import { DEFAULT_BLOCK_INDENT_STEP, getBlockNestingDepth, getListItemDepth, readBlockIndentStep } from './utils/depthUtils';
@@ -593,14 +594,17 @@ export class DragController extends Module {
       this.startActualDrag(sourceBlocks.length);
     }
 
+    // Starting the drag drew the preview and the cursor, so that move asks again.
+    const hit = shouldStartDrag || this.touchDrag ? null : eventHit(e, this.Blok.UI.nodes.wrapper);
+
     // Reads the scroller's box, so it goes before anything is written.
     if (this.autoScroll && isActuallyDragging(state)) {
       this.autoScroll.start(e.clientY);
     }
 
-    this.updateDropTarget(e.clientX, e.clientY, e.altKey);
+    this.updateDropTarget(e.clientX, e.clientY, e.altKey, hit);
 
-    // Last: a moved ghost makes the next measurement lay out the page again.
+    // Last, so nothing is measured after the first move has placed the ghost.
     this.preview.updatePosition(e.clientX, e.clientY);
   }
 
@@ -666,9 +670,10 @@ export class DragController extends Module {
    * What is under the pointer, past the drag preview. The preview takes no
    * pointer events; it hides only for content that turns them back on, since
    * hiding it lays out the page twice per move.
+   * @param hit - what the mouse event already found there, if it did
    */
-  private elementUnderPointer(clientX: number, clientY: number): Element | null {
-    const element = document.elementFromPoint(clientX, clientY);
+  private elementUnderPointer(clientX: number, clientY: number, hit: Element | null): Element | null {
+    const element = hit ?? document.elementFromPoint(clientX, clientY);
 
     if (element === null || this.preview.getElement()?.contains(element) !== true) {
       return element;
@@ -682,7 +687,7 @@ export class DragController extends Module {
     return behind;
   }
 
-  private updateDropTarget(pointerX: number, clientY: number, isDuplicate = false): void {
+  private updateDropTarget(pointerX: number, clientY: number, isDuplicate = false, hit: Element | null = null): void {
     this.lastPointer = { x: pointerX, y: clientY, alt: isDuplicate };
     // Notion's phone picks the drop by y alone: the finger's x never reaches the detector.
     const clientX = this.touchDrag ? (this.Blok.UI.contentRect.left + this.Blok.UI.contentRect.right) / 2 : pointerX;
@@ -695,7 +700,7 @@ export class DragController extends Module {
     }
 
     const marked = state.type === 'dragging' ? state.targetBlock : null;
-    const elementUnderCursor = this.elementUnderPointer(clientX, clientY);
+    const elementUnderCursor = this.elementUnderPointer(clientX, clientY, hit);
 
     this.dragCursor?.moveTo(elementUnderCursor, { x: clientX, y: clientY });
     if (!elementUnderCursor) {
@@ -1339,8 +1344,7 @@ export class DragController extends Module {
     last: OutputBlockData[],
     triesLeft: number
   ): Promise<OutputBlockData[]> {
-    const saved = await this.Blok.Saver.save();
-    const snapshot = saved === undefined ? [] : blocksForPage(saved.blocks, ids);
+    const snapshot = blocksForPage(await this.Blok.Saver.savePart(ids) ?? [], ids);
     const there = new Set(original.blocks.map(block => block.id));
 
     if (snapshot.length === 0 || JSON.stringify(snapshot) === JSON.stringify(last)) {

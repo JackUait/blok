@@ -959,7 +959,7 @@ export class DragController extends Module {
     this.dropAfter = slot.after === true;
     this.paintSlot(slot, false, source, []);
 
-    const placement = this.outsideDropPlacement(slot);
+    const placement = this.outsideDropPlacement(slot, toolName);
 
     this.outsideDrop = { target, clientX, clientY, block: slot.block, placement };
 
@@ -991,26 +991,17 @@ export class DragController extends Module {
     this.clearContentIndicatorOffsets(block);
   }
 
-  /** Where a file dropped at the drawn line goes in the tree. */
-  private outsideDropPlacement(slot: DropTarget): TreePlacement {
+  /** Where a file dropped at the drawn line goes: the place handleDropImpl gives a block dropped there. */
+  private outsideDropPlacement(slot: DropTarget, toolName: string): TreePlacement {
     const { BlockManager } = this.Blok;
-    const { block } = slot;
-
-    if (slot.after === true) {
-      return { parentId: block.parentId, afterId: block.id };
-    }
-    if (slot.parentId === block.id) {
-      return { parentId: block.id, afterId: null };
-    }
-
+    const { block, depth } = slot;
     const edge = slot.edge === 'top' ? 'top' : 'bottom';
-    const container = (current: Block): string | null => {
-      const parent = current.parentId === null ? undefined : BlockManager.getBlockById(current.parentId);
-
-      return parent?.name === 'list' ? container(parent) : parent?.id ?? null;
-    };
-    const parentId = this.flatListParent(block, edge, slot.depth, [])?.id ?? container(block);
-    const index = BlockManager.getBlockIndex(block) + (edge === 'bottom' ? 1 : 0);
+    const slotParentId = this.resolveParentForDrop(block, edge);
+    const anchor = this.resolveMoveAnchor(block, edge, slotParentId, []);
+    const index = BlockManager.getBlockIndex(anchor) + (edge === 'bottom' ? 1 : 0);
+    const parentId = slotParentId === null
+      ? this.structuralParentAt(index, toolName, depth)
+      : this.deeperListParentAt(index, toolName, slotParentId, depth) ?? slotParentId;
     const sibling = BlockManager.blocks.slice(0, index).reverse().find(candidate => candidate.parentId === parentId);
 
     return { parentId, afterId: sibling?.id ?? null };
@@ -2617,12 +2608,16 @@ export class DragController extends Module {
     dropDepth: number,
     movingIds: Set<string>
   ): string | null {
+    return this.structuralParentAt(this.Blok.BlockManager.getBlockIndex(movedBlock), movedBlock.name, dropDepth, movingIds);
+  }
+
+  /** {@link resolveStructuralParentForDepth} for a `toolName` block at a flat index, in the tree or not yet. */
+  private structuralParentAt(index: number, toolName: string, dropDepth: number, movingIds: Set<string> = new Set()): string | null {
     // A root drop needs no anchor — skip walking (and measuring) every predecessor.
     if (dropDepth <= 0) {
       return null;
     }
 
-    const index = this.Blok.BlockManager.getBlockIndex(movedBlock);
     const preceding = this.Blok.BlockManager.blocks
       .slice(0, index)
       .reverse()
@@ -2630,11 +2625,31 @@ export class DragController extends Module {
       .map(candidate => ({
         id: candidate.id,
         isList: candidate.name === 'list',
-        acceptsChildren: isChildToolAllowed(candidate, movedBlock.name) && !isBlockReadOnly(candidate, (id) => this.Blok.BlockManager.getBlockById(id)),
+        acceptsChildren: isChildToolAllowed(candidate, toolName) && !isBlockReadOnly(candidate, (id) => this.Blok.BlockManager.getBlockById(id)),
         depth: this.Blok.BlockManager.getBlockDepth(candidate),
       }));
 
-    return resolveStructuralParent(movedBlock.name === 'list', dropDepth, preceding);
+    return resolveStructuralParent(toolName === 'list', dropDepth, preceding);
+  }
+
+  /**
+   * The list item above that a drop inside `parentId` nests under, or null when
+   * it stays in `parentId`: the drop is no deeper than its list levels there.
+   */
+  private deeperListParentAt(index: number, toolName: string, parentId: string, dropDepth: number, movingIds: Set<string> = new Set()): string | null {
+    const { BlockManager } = this.Blok;
+    const parent = BlockManager.getBlockById(parentId);
+    // dropDepth counts list levels only. The block tree also counts the
+    // containers above the list (a toggle), so add those back.
+    const listDepth = this.listLevelsFrom(parentId);
+
+    if (parent === undefined || dropDepth <= listDepth) {
+      return null;
+    }
+
+    const containerDepth = BlockManager.getBlockDepth(parent) + 1 - listDepth;
+
+    return this.structuralParentAt(index, toolName, dropDepth + containerDepth, movingIds);
   }
 
   /**
@@ -2666,16 +2681,7 @@ export class DragController extends Module {
       return;
     }
 
-    // dropDepth counts list levels only. The block tree also counts the
-    // containers above the list (a toggle), so add those back.
-    const listDepth = this.listAncestorCount(block);
-
-    if (dropDepth <= listDepth) {
-      return;
-    }
-
-    const containerDepth = BlockManager.getBlockDepth(block) - listDepth;
-    const nestedParentId = this.resolveStructuralParentForDepth(block, dropDepth + containerDepth, movingIds);
+    const nestedParentId = this.deeperListParentAt(BlockManager.getBlockIndex(block), block.name, parentId, dropDepth, movingIds);
 
     if (nestedParentId === null || nestedParentId === parentId) {
       return;
@@ -2689,18 +2695,15 @@ export class DragController extends Module {
     }
   }
 
-  /**
-   * How many list items the block sits under, counting up to the first ancestor that is not a list.
-   * @param block - the block to measure
-   */
-  private listAncestorCount(block: Block, seen: Set<string> = new Set([block.id])): number {
-    const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
+  /** How many list items sit in a row from `parentId` up, to the first ancestor that is not a list. */
+  private listLevelsFrom(parentId: string | null, seen: Set<string> = new Set()): number {
+    const parent = parentId === null ? undefined : this.Blok.BlockManager.getBlockById(parentId);
 
     if (parent?.name !== 'list' || seen.has(parent.id)) {
       return 0;
     }
 
-    return 1 + this.listAncestorCount(parent, seen.add(parent.id));
+    return 1 + this.listLevelsFrom(parent.parentId, seen.add(parent.id));
   }
 
   /**

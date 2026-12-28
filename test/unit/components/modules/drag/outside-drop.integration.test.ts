@@ -9,6 +9,7 @@ import type { Block } from '../../../../../src/components/block';
 import type { TreePlacement } from '../../../../../src/components/utils/tree-order';
 import { Paragraph } from '../../../../../src/tools/paragraph';
 import { ListItem } from '../../../../../src/tools/list';
+import { ColumnList, Column } from '../../../../../src/tools';
 import type { OutputBlockData } from '../../../../../types';
 
 interface TestEditor {
@@ -30,6 +31,9 @@ const ROWS: Record<string, { top: number; height: number; indent: number }> = {
   b1c: { top: 294, height: 30, indent: 32 },
   b2: { top: 324, height: 34, indent: 0 },
   end: { top: 358, height: 40, indent: 0 },
+  k1: { top: 420, height: 34, indent: 0 },
+  k1n: { top: 454, height: 30, indent: 32 },
+  k2: { top: 484, height: 34, indent: 0 },
 };
 
 const blocks: OutputBlockData[] = [
@@ -38,6 +42,13 @@ const blocks: OutputBlockData[] = [
   { id: 'b1c', type: 'list', data: { text: 'b1c', style: 'unordered', depth: 1 }, parent: 'b1' },
   { id: 'b2', type: 'list', data: { text: 'b2', style: 'unordered' } },
   { id: 'end', type: 'paragraph', data: { text: 'end' } },
+  { id: 'cols', type: 'column_list', data: {}, content: ['c1', 'c2'] },
+  { id: 'c1', type: 'column', data: {}, parent: 'cols', content: ['k1', 'k2'] },
+  { id: 'k1', type: 'list', data: { text: 'k1', style: 'unordered' }, parent: 'c1', content: ['k1n'] },
+  { id: 'k1n', type: 'list', data: { text: 'k1n', style: 'unordered', depth: 1 }, parent: 'k1' },
+  { id: 'k2', type: 'list', data: { text: 'k2', style: 'unordered' }, parent: 'c1' },
+  { id: 'c2', type: 'column', data: {}, parent: 'cols', content: ['m1'] },
+  { id: 'm1', type: 'paragraph', data: { text: 'm1' }, parent: 'c2' },
 ];
 
 const rectOf = (element: Element): DOMRect => {
@@ -77,7 +88,7 @@ describe('a file from outside over a list row', () => {
     vi.clearAllMocks();
     holder = document.createElement('div');
     document.body.appendChild(holder);
-    editor = new Blok({ holder, tools: { paragraph: Paragraph, list: ListItem }, data: { blocks } }) as unknown as TestEditor;
+    editor = new Blok({ holder, tools: { paragraph: Paragraph, list: ListItem, column_list: ColumnList, column: Column }, data: { blocks } }) as unknown as TestEditor;
     await editor.isReady;
     await new Promise(resolve => setTimeout(resolve, 0));
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
@@ -101,6 +112,16 @@ describe('a file from outside over a list row', () => {
   it('lands beside the nested item when the pointer is over its marker', () => {
     expect(over('b1c', 405, 318)).toEqual({ parentId: 'b1', afterId: 'b1c' });
     expect(holderOf('b1').getAttribute('data-blok-drop-parent')).toBe('');
+  });
+
+  it('stays in the parent item, whose halo shows, from left of the nested row', () => {
+    expect(over('b1c', 363, 318)).toEqual({ parentId: 'b1', afterId: 'b1c' });
+    expect(holderOf('b1').getAttribute('data-blok-drop-parent')).toBe('');
+  });
+
+  it.each([379, 393, 413, 473])('stays in the parent item under a nested row in a column, at x %i', (clientX) => {
+    expect(over('k1n', clientX, 478)).toEqual({ parentId: 'k1', afterId: 'k1n' });
+    expect(holderOf('k1').getAttribute('data-blok-drop-parent')).toBe('');
   });
 
   it('lands before a row from its upper half', () => {

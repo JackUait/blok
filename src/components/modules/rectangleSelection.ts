@@ -71,6 +71,14 @@ interface KnownBox {
   ownLine: { top: number; bottom: number; pageTop: number } | null;
 }
 
+/** What was measured of a page that keeps its layout. */
+interface KeptBoxes {
+  layout: string;
+  byBlock: Map<Block, KnownBox>;
+  /** The ends of the widest blocks, once a box beside the editor asked. */
+  span: { left: number; right: number; pageLeft: number } | null;
+}
+
 interface LassoDetail {
   rect: LassoRect | null;
 }
@@ -169,7 +177,7 @@ export class RectangleSelection extends Module {
   private stackOfSelected: Block[] = [];
 
   /** The boxes {@link boxReader} measured, and the layout they are for. */
-  private boxes: { layout: string; byBlock: Map<Block, KnownBox> } | null = null;
+  private boxes: KeptBoxes | null = null;
 
   /** Drops the boxes when a block they are for changes size. */
   private readonly measured = new SizeWatch(() => {
@@ -929,19 +937,38 @@ export class RectangleSelection extends Module {
   private bandCrossesEditor(band: LassoRect): boolean {
     const redactorRect = this.Blok.UI.nodes.redactor.getBoundingClientRect();
 
-    // Every move asks: measure the blocks only when the editor's own box does not settle it.
+    // Every move asks: the blocks matter only when the editor's own box does not settle it.
     if (band.right >= redactorRect.left && band.left <= redactorRect.right) {
       return true;
     }
 
-    // A display:none holder (a collapsed toggle's child) measures 0,0,0,0 and would stretch the span to x=0.
-    const spans = this.Blok.BlockManager.blocks
-      .map((block) => block.holder.getBoundingClientRect())
-      .filter((rect) => rect.width > 0 || rect.height > 0);
-    const left = Math.min(redactorRect.left, smallest(spans.map((rect) => rect.left)));
-    const right = Math.max(redactorRect.right, largest(spans.map((rect) => rect.right)));
+    const kept = this.keptBoxes(redactorRect);
+
+    kept.span ??= { ...this.widestSpan(), pageLeft: redactorRect.left };
+
+    const moved = redactorRect.left - kept.span.pageLeft;
+    const left = Math.min(redactorRect.left, kept.span.left + moved);
+    const right = Math.max(redactorRect.right, kept.span.right + moved);
 
     return band.right >= left && band.left <= right;
+  }
+
+  /**
+   * The left and right end of the widest blocks. A block in a table cell is not
+   * measured: off screen, each costs a layout of its own. The cells of a table's
+   * first row stand for them, so the scrolled-out part of a wide table counts.
+   */
+  private widestSpan(): { left: number; right: number } {
+    const outside = outsideCells(this.Blok.BlockManager.blocks).map((block) => block.holder);
+    const firstRows = outside.flatMap((holder) => Array.from(
+      holder.querySelector('[data-blok-table-row]')?.querySelectorAll(':scope > * > [data-blok-table-cell-blocks]') ?? []
+    ));
+    // A display:none holder (a collapsed toggle's child) measures 0,0,0,0 and would stretch the span to x=0.
+    const rects = [...outside, ...firstRows]
+      .map((element) => element.getBoundingClientRect())
+      .filter((rect) => rect.width > 0 || rect.height > 0);
+
+    return { left: smallest(rects.map((rect) => rect.left)), right: largest(rects.map((rect) => rect.right)) };
   }
 
   /**
@@ -1211,16 +1238,7 @@ export class RectangleSelection extends Module {
   private boxReader(): (block: Block) => BlockBox {
     const { redactor } = this.Blok.UI.nodes;
     const page = redactor.getBoundingClientRect();
-    const stamp = structureStamp(this.Blok.BlockManager.blocks);
-    const end = (redactor.lastElementChild?.getBoundingClientRect().bottom ?? page.bottom) - page.top;
-    const layout = [stamp, page.width, page.height, end.toFixed(2)].join();
-
-    if (this.boxes === null || stamp === null || this.boxes.layout !== layout) {
-      this.forgetBoxes();
-      this.boxes = { layout, byBlock: new Map() };
-    }
-
-    const { byBlock } = this.boxes;
+    const { byBlock } = this.keptBoxes(page);
 
     return (block) => {
       // A column that grows beside a taller one changes no size of the page.
@@ -1251,6 +1269,21 @@ export class RectangleSelection extends Module {
         },
       };
     };
+  }
+
+  /** What was measured while the page has this layout, empty after a change. */
+  private keptBoxes(page: DOMRect): KeptBoxes {
+    const { redactor } = this.Blok.UI.nodes;
+    const stamp = structureStamp(this.Blok.BlockManager.blocks);
+    const end = (redactor.lastElementChild?.getBoundingClientRect().bottom ?? page.bottom) - page.top;
+    const layout = [stamp, page.width, page.height, end.toFixed(2)].join();
+
+    if (this.boxes === null || stamp === null || this.boxes.layout !== layout) {
+      this.forgetBoxes();
+      this.boxes = { layout, byBlock: new Map(), span: null };
+    }
+
+    return this.boxes;
   }
 
   private measureReach(block: Block): RowReach {

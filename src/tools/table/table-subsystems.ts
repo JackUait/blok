@@ -708,11 +708,10 @@ export class TableSubsystems {
           enableScrollOverflow(this.host.ensureScrollContainer());
           populateNewCells(gridEl, this.host.cellBlocks);
           updateHeadingColumnStyles(this.host.gridElement, this.host.model.withHeadingColumn);
-          // Refresh the overflow haze so the right-edge scroll affordance
-          // appears immediately when the new column overflows the container.
-          this.syncScrollHints();
         });
       },
+      // The hints measure, so only once a move has added all its columns and rows.
+      onColumnsAdded: () => this.syncScrollHints(),
       onRemoveLastRow: () => {
         this.host.runStructuralOp(() => {
           const rowCount = this.host.grid.getRowCount(gridEl);

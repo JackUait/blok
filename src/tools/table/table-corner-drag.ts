@@ -20,6 +20,8 @@ export interface TableCornerDragOptions {
   i18n: I18n;
   onAddRow: () => void;
   onAddColumn: () => void;
+  /** Once per move that added columns, after its rows too. */
+  onColumnsAdded?: () => void;
   onRemoveLastRow: () => void;
   onRemoveLastColumn: () => void;
   onDragStart: () => void;
@@ -65,6 +67,7 @@ export class TableCornerDrag {
   private getTableSize: () => { rows: number; cols: number };
   private onAddRow: () => void;
   private onAddColumn: () => void;
+  private onColumnsAdded: (() => void) | null;
   private onRemoveLastRow: () => void;
   private onRemoveLastColumn: () => void;
   private onDragStart: () => void;
@@ -92,6 +95,7 @@ export class TableCornerDrag {
     this.getTableSize = options.getTableSize;
     this.onAddRow = options.onAddRow;
     this.onAddColumn = options.onAddColumn;
+    this.onColumnsAdded = options.onColumnsAdded ?? null;
     this.onRemoveLastRow = options.onRemoveLastRow;
     this.onRemoveLastColumn = options.onRemoveLastColumn;
     this.onDragStart = options.onDragStart;
@@ -295,10 +299,15 @@ export class TableCornerDrag {
       this.onDragStart();
     }
 
+    const columns = this.getTableSize().cols;
+
     // Notion counts steps from the travel alone and scrolls neither the page nor the table.
     this.resizeTo('col', this.dragState.startCols + columnSteps(dx));
     this.resizeTo('row', this.dragState.startRows + rowSteps(dy));
 
+    if (this.getTableSize().cols > columns) {
+      this.onColumnsAdded?.();
+    }
     this.updateTooltip();
     this.syncPosition();
   }

@@ -2270,6 +2270,7 @@ describe('corner-drag wiring', () => {
     const harness = createHarness({ colWidths: [40, 60] });
 
     cornerDragOptions().onAddColumn();
+    cornerDragOptions().onColumnsAdded?.();
 
     expect(scrollHazeMock().update).toHaveBeenCalled();
     expect(harness.model.cols).toBe(3);

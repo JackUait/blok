@@ -15,6 +15,14 @@ Every action must be fast in a heavy document, not only on a demo page (USER, 20
 - A big table counts as a heavy document too: 2,000 cells are 2,000 blocks.
 - A new action a user can do gets a row there. Never raise a budget to get green: find the walk first.
 
+**Fix the cause everywhere, never in one place (USER, 2026-12-28).** A speed improvement is reused as code, or at least as an idea. It never stays inside the feature where the slowness was found. For every speed fix:
+
+1. Name the cause in general words, not the feature: "reads the layout once per block", not "slow bold".
+2. Search all of Blok for the same cause: every tool, menu, view and adapter, and the Go, C# and Rust servers.
+3. Same code can serve them: make it one shared part and move those places to it. Code cannot be shared, for example between languages: use the same idea in each.
+4. Fix what the search found in the same change. Too much for one change: name each place left in the commit body, and fix them next.
+5. Write the idea here as a rule. Add a law or a speed test that fails when the pattern comes back anywhere.
+
 **In the editor**
 
 - Never write to the DOM of a block that does not change. Chrome reports an equal attribute or class write as a change, and Blok then routes it. Compare first. Select through `selectOnly`.

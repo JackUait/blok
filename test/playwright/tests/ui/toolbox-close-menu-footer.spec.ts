@@ -45,6 +45,22 @@ const openSlash = async (page: Page): Promise<void> => {
 
 const footer = (page: Page) => page.locator(POPOVER).getByRole('button', { name: 'Close menu', exact: true });
 
+type Sides = Pick<DOMRect, 'top' | 'right' | 'bottom' | 'left'>;
+
+/** The footer and another part of the menu, read in one frame: the menu still grows for a moment after it opens. */
+const boxes = (page: Page, part: string): Promise<{ other: Sides; row: Sides }> => footer(page).evaluate((element, selector) => {
+  const sides = (target: Element | null): Sides => {
+    if (target === null) {
+      throw new Error(`the menu has no ${selector}`);
+    }
+    const { top, right, bottom, left } = target.getBoundingClientRect();
+
+    return { top, right, bottom, left };
+  };
+
+  return { other: sides(document.querySelector(selector)), row: sides(element) };
+}, `${POPOVER} ${part}`);
+
 test.describe('"/" menu "Close menu" footer', () => {
   test.beforeAll(() => {
     ensureBlokBundleBuilt();
@@ -61,12 +77,9 @@ test.describe('"/" menu "Close menu" footer', () => {
 
     await expect(footer(page)).toHaveText('Close menuesc');
 
-    const [list, row] = await Promise.all([
-      page.locator(`${POPOVER} [data-blok-popover-items]`).boundingBox(),
-      footer(page).boundingBox(),
-    ]);
+    const { other: list, row } = await boxes(page, '[data-blok-popover-items]');
 
-    expect((row?.y ?? 0)).toBeGreaterThanOrEqual((list?.y ?? 0) + (list?.height ?? 0) - 1);
+    expect(row.top).toBeGreaterThanOrEqual(list.bottom - 1);
   });
 
   test('ArrowUp from the first row highlights the footer, ArrowUp again the true last row', async ({ page }) => {
@@ -123,19 +136,13 @@ test.describe('"/" menu "Close menu" footer', () => {
     await expect(page.locator(`${POPOVER} [data-blok-popover-items]`)).toBeHidden();
     await expect(page.locator(`${POPOVER} [data-blok-testid="popover-footer-divider"]`)).toBeHidden();
 
-    const [card, row] = await Promise.all([
-      page.locator(`${POPOVER} [data-blok-popover-container]`).boundingBox(),
-      footer(page).boundingBox(),
-    ]);
+    const { other: card, row } = await boxes(page, '[data-blok-popover-container]');
 
-    if (card === null || row === null) {
-      throw new Error('the card or the footer row has no box');
-    }
     // The plate sits 4px inside the card on every side.
-    expect(row.y - card.y).toBeCloseTo(4, 0);
-    expect(card.y + card.height - (row.y + row.height)).toBeCloseTo(4, 0);
-    expect(row.x - card.x).toBeCloseTo(4, 0);
-    expect(card.x + card.width - (row.x + row.width)).toBeCloseTo(4, 0);
+    expect(row.top - card.top).toBeCloseTo(4, 0);
+    expect(card.bottom - row.bottom).toBeCloseTo(4, 0);
+    expect(row.left - card.left).toBeCloseTo(4, 0);
+    expect(card.right - row.right).toBeCloseTo(4, 0);
   });
 
   test('Enter on a query with no match closes the menu and keeps the typed text', async ({ page }) => {

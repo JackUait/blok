@@ -185,6 +185,7 @@ interface CornerDragOptions {
   i18n: I18n;
   onAddRow: () => void;
   onAddColumn: () => void;
+  onColumnsAdded?: () => void;
   onRemoveLastRow: () => void;
   onRemoveLastColumn: () => void;
   onDragStart: () => void;
@@ -2270,6 +2271,7 @@ describe('corner-drag wiring', () => {
     const harness = createHarness({ colWidths: [40, 60] });
 
     cornerDragOptions().onAddColumn();
+    cornerDragOptions().onColumnsAdded?.();
 
     expect(scrollHazeMock().update).toHaveBeenCalled();
     expect(harness.model.cols).toBe(3);

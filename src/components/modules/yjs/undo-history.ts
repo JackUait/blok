@@ -15,6 +15,7 @@ import type { Block } from '../../block';
 import {
   blocksListedBy,
   dropPaddingOfRemovedColumn,
+  type ColumnsLeft,
   gridWrapperItemOf,
   isCellBlockList,
   isEmptyParagraph,
@@ -286,6 +287,9 @@ export class UndoHistory {
    * What the stack item being replayed inserted. Null outside a replay.
    */
   private poppedInsertions: StackItem['insertions'] | null = null;
+
+  /** For {@link dropPaddingOfRemovedColumn}: of this replay only. */
+  private columnsLeft: ColumnsLeft = new Map();
 
   /**
    * Whether the in-flight replay spares the TEXT inside a block it spares, and
@@ -609,7 +613,7 @@ export class UndoHistory {
         if (mayDelete) {
           this.deleteStandIns([
             ...blocksListedBy((item.content as { type?: unknown }).type),
-            ...dropPaddingOfRemovedColumn(item, this.poppedInsertions, this.isFiller),
+            ...dropPaddingOfRemovedColumn(item, this.poppedInsertions, this.isFiller, this.columnsLeft),
           ]);
         }
 
@@ -833,6 +837,8 @@ export class UndoHistory {
       return;
     }
 
+    const gone = new Map<Y.Array<unknown>, Set<string>>();
+
     new Set(ids).forEach((id) => {
       const block = blocks.get(id);
 
@@ -843,13 +849,18 @@ export class UndoHistory {
 
       const parentId = block?.get('parentId');
       const parent = typeof parentId === 'string' ? blocks.get(parentId) : undefined;
-      const siblings = parent?.get('contentIds');
+      const siblings: unknown = parent?.get('contentIds');
 
       if (siblings instanceof Y.Array) {
-        siblings.toArray().flatMap((sibling, index) => (sibling === id ? [index] : [])).reverse()
-          .forEach((index) => siblings.delete(index, 1));
+        gone.set(siblings, (gone.get(siblings) ?? new Set()).add(id));
       }
       blocks.delete(id);
+    });
+
+    // Once per list: a column's cells all stand in the one long list of the table.
+    gone.forEach((dropped, siblings) => {
+      siblings.toArray().flatMap((sibling, index) => (typeof sibling === 'string' && dropped.has(sibling) ? [index] : [])).reverse()
+        .forEach((index) => siblings.delete(index, 1));
     });
   }
 
@@ -2514,6 +2525,7 @@ export class UndoHistory {
       this.blocksBornInPoppedEntry = new Set();
       this.blocksReplacedInPoppedEntry = new Set();
       this.poppedInsertions = null;
+      this.columnsLeft = new Map();
       this.sparesTextOfBornBlocks = false;
     }
 

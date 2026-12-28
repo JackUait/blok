@@ -21,6 +21,7 @@ import type { Page } from '@playwright/test';
 import type { Blok, OutputData } from '@/types';
 import { TOOLTIP_INTERFACE_SELECTOR } from '../../../../src/components/constants';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
+import { countStyled, forcedStyles } from '../helpers/style-trace';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
 declare global {
@@ -141,6 +142,63 @@ test.describe('Table corner drag resize', () => {
 
     await expect(tooltip).toBeVisible();
     await expect(tooltip).toHaveText('Drag to add or remove rows/columns');
+  });
+
+  test.describe('in a table of 60 rows and 10 columns', () => {
+    const ROWS = 60;
+    const COLUMNS = 10;
+    const paint = (page: Page): Promise<void> => page.evaluate(() => new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 300)));
+    }));
+    /** Holds the corner with the drag already under way, and returns where the pointer is. */
+    const hold = async (page: Page): Promise<{ x: number; y: number }> => {
+      await createBlok(page, {
+        blocks: [{ type: 'table', data: { withHeadings: false, content: Array.from({ length: ROWS }, () => Array.from({ length: COLUMNS }, () => 'Text')) } }],
+      });
+      await page.locator(CORNER_HANDLE_SELECTOR).scrollIntoViewIfNeeded();
+      const box = await page.locator(CORNER_HANDLE_SELECTOR).boundingBox();
+
+      if (box === null) {
+        throw new Error('corner handle has no bounding box');
+      }
+      const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      await page.mouse.move(at.x + 8, at.y);
+      await paint(page);
+
+      return at;
+    };
+
+    test.beforeEach(({ browserName }) => {
+      test.skip(browserName !== 'chromium', 'the counts are read from a Chromium trace');
+    });
+
+    test('a move that adds a row styles none of the cells there', async ({ page }) => {
+      const at = await hold(page);
+      const styled = await countStyled(page, async () => {
+        await page.mouse.move(at.x + 8, at.y + 30);
+        await paint(page);
+      });
+
+      expect(await rowCount(page)).toBe(ROWS + 1);
+      expect(styled).toBeLessThan(ROWS * COLUMNS);
+      await page.mouse.up();
+    });
+
+    test('a move that adds a column and a row styles them together', async ({ page }) => {
+      const at = await hold(page);
+      const forced = await forcedStyles(page, ROWS, async () => {
+        await page.mouse.move(at.x + 200, at.y + 30);
+        await paint(page);
+      });
+
+      expect(await rowCount(page)).toBe(ROWS + 1);
+      expect(await page.locator('[data-blok-table-row]').first().locator('[data-blok-table-cell]').count()).toBeGreaterThan(COLUMNS);
+      expect(forced.length, forced.join('\n')).toBeLessThanOrEqual(1);
+      await page.mouse.up();
+    });
   });
 
   test('paints no mark at the corner', async ({ page }) => {

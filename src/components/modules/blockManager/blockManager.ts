@@ -3160,9 +3160,10 @@ export class BlockManager extends Module {
     this.savesLeftToParentSync.clear();
 
     if (promises.length > 0) {
-      this.pendingParentSyncPromise = Promise.all(promises).then(() => {
-        leftSaves.forEach((release) => release());
+      // Settled, not all: closing the editor waits for these marks, also when a save fails.
+      this.pendingParentSyncPromise = Promise.allSettled(promises).then(() => {
         this.pendingParentSyncPromise = null;
+        leftSaves.forEach((release) => release());
       });
     } else {
       leftSaves.forEach((release) => release());
@@ -3260,7 +3261,7 @@ export class BlockManager extends Module {
     const releasePendingWrite = YjsManager.beginPendingBlockDataWrite(block.id);
 
     // Every caller voids this promise (`void this.syncBlockDataToYjs(...)`, and
-    // `flushParentSyncs`' bare `Promise.all(...).then`), so a rejection here has
+    // `flushParentSyncs`' bare `Promise.allSettled(...).then`), so a rejection here has
     // no catcher anywhere and surfaces as an unhandled rejection — at teardown
     // that lands on tab close / SPA unmount, where a host reads it as an
     // unattributed page error. Nothing is swallowed: the failure is reported

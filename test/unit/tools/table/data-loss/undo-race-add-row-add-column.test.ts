@@ -202,22 +202,25 @@ const roomWith = (blocks: OutputBlockData[]): DocumentStore => {
   return store;
 };
 
+/** A document to read: the server's, or one editor's own copy. */
+type ReadableDoc = Pick<DocumentStore, 'toJSON'>;
+
 type Cell = { blocks?: unknown } | string | null;
 
-const tableContent = (server: DocumentStore, tableId: string): Cell[][] => {
+const tableContent = (server: ReadableDoc, tableId: string): Cell[][] => {
   const table = server.toJSON().find((block) => block.id === tableId);
 
   return ((table?.data as { content?: Cell[][] } | undefined)?.content ?? []);
 };
 
-const cellRefs = (server: DocumentStore, tableId: string): string[][][] =>
+const cellRefs = (server: ReadableDoc, tableId: string): string[][][] =>
   tableContent(server, tableId).map((row) => (Array.isArray(row) ? row : []).map((cell) => {
     const blocks = (cell as { blocks?: unknown } | null)?.blocks;
 
     return Array.isArray(blocks) ? blocks.filter((id): id is string => typeof id === 'string') : [];
   }));
 
-const childrenOf = (server: DocumentStore, parentId: string): string[] =>
+const childrenOf = (server: ReadableDoc, parentId: string): string[] =>
   server.toJSON().filter((block) => block.parent === parentId).map((block) => block.id ?? '');
 
 const textOf = (server: DocumentStore, id: string): string | undefined => {
@@ -267,7 +270,7 @@ const pressAddButton = (client: LiveClient, attribute: string, tableId = 'table-
 };
 
 /** Cells naming missing blocks, and table children no cell names, in the server doc. */
-const integrity = (server: DocumentStore, tableId = 'table-1'): {
+const integrity = (server: ReadableDoc, tableId = 'table-1'): {
   missingRefs: string[];
   unreferencedChildren: string[];
 } => {
@@ -349,6 +352,75 @@ describe('undo of an add-row or add-column that raced a peer\'s add-column or ad
   });
 });
 
+describe('undo of an added row or column whose cells a peer filled in', { timeout: 90000 }, () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    booted.splice(0).forEach(destroyCore);
+    holders.splice(0).forEach((holder) => holder.remove());
+    vi.restoreAllMocks();
+  });
+
+  const whole = { missingRefs: [], unreferencedChildren: [] };
+  const docOf = (client: LiveClient): ReadableDoc => client.core.moduleInstances.YjsManager;
+  /** Whether each editor can save. A save that finds a block without a cell gives nothing. */
+  const canSave = async (clients: LiveClient[]): Promise<boolean[]> =>
+    Promise.all(clients.map(async (client) => (await client.core.moduleInstances.Saver.save()) !== undefined));
+
+  it.each([
+    ['column', 'at once', 'higher', false], ['column', 'at once', 'lower', false],
+    ['column', 'at once', 'higher', true], ['column', 'at once', 'lower', true],
+    ['column', 'later', 'higher', false], ['column', 'later', 'lower', false],
+    ['column', 'later', 'higher', true], ['column', 'later', 'lower', true],
+    ['row', 'at once', 'lower', false], ['row', 'at once', 'lower', true],
+    ['row', 'later', 'higher', false], ['row', 'later', 'lower', false],
+    ['row', 'later', 'higher', true], ['row', 'later', 'lower', true],
+  ] as const)('leaves no block without a cell: a %s, the peer adds %s (undoer has the %s client id, keyed cells: %s)', async (what, when, rank, keyed) => {
+    const errorSpy = vi.spyOn(console, 'error');
+    const server = roomWith(tableBlocks(keyed));
+    const x = await bootLive(server, 'X');
+    const y = await bootLive(server, 'Y');
+    const [lo, hi] = [x, y].sort((p, q) => clientIdOf(p) - clientIdOf(q));
+    const undoer = rank === 'higher' ? hi : lo;
+    const other = undoer === hi ? lo : hi;
+    const [mine, theirs] = what === 'row'
+      ? ['data-blok-table-add-row', 'data-blok-table-add-col']
+      : ['data-blok-table-add-col', 'data-blok-table-add-row'];
+    const { YjsManager } = undoer.core.moduleInstances;
+    /** The undoer's copy before anyone else can clean it up, then every copy. */
+    const replay = async (run: () => void): Promise<void> => {
+      run();
+      expect(integrity(docOf(undoer)), 'the undoer, at once').toEqual(whole);
+      await settle();
+      expect(integrity(docOf(undoer)), 'the undoer, before the peer hears of it').toEqual(whole);
+      expect(await canSave([undoer])).toEqual([true]);
+      await pump(server, [x, y]);
+      expect([server, docOf(x), docOf(y)].map((doc) => integrity(doc))).toEqual([whole, whole, whole]);
+      expect(await canSave([x, y])).toEqual([true, true]);
+    };
+
+    await pump(server, [x, y]);
+    pressAddButton(undoer, mine);
+    if (when === 'later') {
+      await settle();
+      await pump(server, [x, y]);
+    }
+    pressAddButton(other, theirs);
+    await settle();
+    await pump(server, [x, y]);
+    YjsManager.stopCapturing();
+
+    await replay(() => YjsManager.undo());
+    await replay(() => YjsManager.redo());
+    await replay(() => YjsManager.undo());
+
+    expect(errorSpy.mock.calls.map((call) => String(call[0]))).toEqual([]);
+    server.destroy();
+  });
+});
+
 describe('undo that swaps a table cell back', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -398,6 +470,61 @@ describe('undo that swaps a table cell back', () => {
     expect(cells.get('k0')).not.toBe(replacement);
 
     expect(store.toJSON().map((block) => block.id)).toEqual(['T', 'e', 'f']);
+    expect(integrity(store, 'T')).toEqual({ missingRefs: [], unreferencedChildren: [] });
+    store.destroy();
+  });
+
+  it("looks through the table's blocks once for all the cells of a column", () => {
+    const store = new DocumentStore(new YBlockSerializer());
+    const history = new UndoHistory(store.undoScope, { BlockManager: { getBlockById: () => undefined } } as unknown as BlokModules);
+    const rows = Array.from({ length: 12 }, (_, at) => `r${at}`);
+
+    store.fromJSON([
+      {
+        id: 'T',
+        type: 'table',
+        content: rows.flatMap((row) => (row === 'r0' ? ['r0-text'] : [`${row}-text`, `${row}-pad`])),
+        data: { withHeadings: false, content: rows.map((rowId) => [{ id: 'k0', rowId, blocks: [`${rowId}-text`] }]) },
+      },
+      ...rows.flatMap((row) => [
+        { id: `${row}-text`, type: 'paragraph', data: { text: row }, parent: 'T' },
+        ...(row === 'r0' ? [] : [{ id: `${row}-pad`, type: 'paragraph', data: { text: '' }, parent: 'T' }]),
+      ]),
+    ]);
+
+    const table = store.blocksMap.get('T');
+    const data = table?.get('data');
+    const grid: unknown = data instanceof Y.Map ? data.get('content') : undefined;
+    const rowMaps: unknown = grid instanceof Y.Map ? grid.get('__rows') : undefined;
+    const order: unknown = table?.get('contentIds');
+
+    if (!(rowMaps instanceof Y.Map) || !(order instanceof Y.Array)) {
+      throw new Error('the table is not keyed');
+    }
+
+    const addCell = (rowId: string): void => {
+      const row: unknown = rowMaps.get(rowId);
+      const cells: unknown = row instanceof Y.Map ? row.get('__rows') : undefined;
+      const added = new Y.Map<unknown>();
+
+      if (!(cells instanceof Y.Map)) {
+        throw new Error('the table row is not keyed');
+      }
+      cells.set('added', added);
+      added.set('id', 'added');
+      added.set('rowId', rowId);
+      added.set('blocks', Y.Array.from(rowId === 'r0' ? [] : [`${rowId}-pad`]));
+    };
+
+    store.blocksMap.doc?.transact(() => addCell('r0'), 'local');
+    store.blocksMap.doc?.transact(() => rows.slice(1).forEach(addCell), 'remote');
+
+    const looks = vi.spyOn(order, 'toArray');
+
+    expect(history.undo()).toBe(true);
+    expect(looks).toHaveBeenCalledTimes(1);
+    looks.mockRestore();
+    expect(store.toJSON().map((block) => block.id)).toEqual(['T', ...rows.map((row) => `${row}-text`)]);
     expect(integrity(store, 'T')).toEqual({ missingRefs: [], unreferencedChildren: [] });
     store.destroy();
   });

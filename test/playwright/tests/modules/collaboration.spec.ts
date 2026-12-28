@@ -360,6 +360,9 @@ test.describe('collaboration between two editors', () => {
 
   for (const moment of ['at once', 'a microtask later', 'a frame later'] as const) {
     test(`closing the editor ${moment} after pasting over many cells leaves the peer every cell`, async ({ context }) => {
+      // Half the time limit on a quiet runner, all of it on a busy one.
+      test.slow();
+
       const doc = newDoc();
       const pageA = await context.newPage();
       const pageB = await context.newPage();

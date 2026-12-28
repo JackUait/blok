@@ -137,7 +137,7 @@ describe('table card look', () => {
   // Chrome paints a row starting on half a pixel half a pixel low; these rules put it back.
   it('paints a half-pixel row and the line above it where the layout put them', () => {
     expect(ruleBody('[data-blok-table-row-half] > [data-blok-table-cell] > [data-blok-table-cell-blocks]')).toMatch(/transform:\s*translateY\(calc\(-1 \* var\(--_blok-table-emoji-line-extra\)\)\)/);
-    const line = ruleBody('[data-blok-table-row]:has(+ [data-blok-table-row-half]) > [data-blok-table-cell]') ?? '';
+    const line = ruleBody('[data-blok-table-row][data-blok-table-row-above-half] > [data-blok-table-cell]') ?? '';
 
     expect(line).toMatch(/border-bottom-color:\s*transparent\s*!important/);
     expect(line).toMatch(/background-origin:\s*border-box/);

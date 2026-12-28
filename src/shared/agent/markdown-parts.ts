@@ -15,7 +15,7 @@ export interface MarkdownInParts<Part extends MarkdownPart = MarkdownPart> {
 
 const READERS = new WeakMap<MarkdownPort, MarkdownInParts | null>();
 
-/** Marks a Markdown port that writes nothing into its document. It gets the draft's own values; any other gets a copy. */
+/** Marks a Markdown port that writes nothing into what it is given. It gets the draft's own values; any other gets a copy. */
 export const onlyReads = (port: MarkdownPort, inParts: MarkdownInParts | null = null): MarkdownPort => {
   READERS.set(port, inParts);
 

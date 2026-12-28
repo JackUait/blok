@@ -272,7 +272,7 @@ export class DragController extends Module {
       return undefined;
     }
 
-    return this.Blok.BlockManager.blocks.find(candidate => candidate.holder === resolution.wrapper);
+    return blockAtHolder(this.Blok.BlockManager.blocks, resolution.wrapper);
   }
 
   private lazyInit(): void {

@@ -837,6 +837,8 @@ export class UndoHistory {
       return;
     }
 
+    const gone = new Map<Y.Array<unknown>, Set<string>>();
+
     new Set(ids).forEach((id) => {
       const block = blocks.get(id);
 
@@ -847,13 +849,18 @@ export class UndoHistory {
 
       const parentId = block?.get('parentId');
       const parent = typeof parentId === 'string' ? blocks.get(parentId) : undefined;
-      const siblings = parent?.get('contentIds');
+      const siblings: unknown = parent?.get('contentIds');
 
       if (siblings instanceof Y.Array) {
-        siblings.toArray().flatMap((sibling, index) => (sibling === id ? [index] : [])).reverse()
-          .forEach((index) => siblings.delete(index, 1));
+        gone.set(siblings, (gone.get(siblings) ?? new Set()).add(id));
       }
       blocks.delete(id);
+    });
+
+    // Once per list: a column's cells all stand in the one long list of the table.
+    gone.forEach((dropped, siblings) => {
+      siblings.toArray().flatMap((sibling, index) => (typeof sibling === 'string' && dropped.has(sibling) ? [index] : [])).reverse()
+        .forEach((index) => siblings.delete(index, 1));
     });
   }
 

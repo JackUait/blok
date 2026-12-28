@@ -40,7 +40,6 @@ internal sealed class RoomExport
     await converter.ResolveAsync([.. slots.Where(slot => !written.ContainsKey(slot.Target.Root.AsObject()))], cancellationToken);
 
     var texts = new Dictionary<JsonObject, string>(exported.Count, ReferenceEqualityComparer.Instance);
-    var text = new StringBuilder("{\"time\":").Append(time).Append(",\"blocks\":[");
 
     foreach (var block in exported)
     {
@@ -49,27 +48,29 @@ internal sealed class RoomExport
         known = McpJson.Write(block);
         Writes++;
       }
-      if (texts.Count > 0)
-      {
-        text.Append(',');
-      }
       texts.Add(block, known);
-      text.Append(known);
     }
-    text.Append(']');
+    var page = (JsonObject)fields.DeepClone();
+
+    page["time"] = time;
+    var held = HeldDocument.OfRoom(() => Text(time, exported.Select(block => texts[block]), fields), exported, page);
+
+    (written, last) = (texts, (held, fields));
+
+    return held;
+  }
+
+  private static string Text(long time, IEnumerable<string> blocks, JsonObject fields)
+  {
+    var text = new StringBuilder("{\"time\":").Append(time).Append(",\"blocks\":[").AppendJoin(',', blocks).Append(']');
+
     foreach (var (key, value) in fields)
     {
       text.Append(',').Append(McpJson.Write(JsonValue.Create(key))).Append(':');
       McpJson.WriteTo(text, value);
     }
-    var page = (JsonObject)fields.DeepClone();
 
-    page["time"] = time;
-    var held = HeldDocument.Of(text.Append('}').ToString(), exported, page);
-
-    (written, last) = (texts, (held, fields));
-
-    return held;
+    return text.Append('}').ToString();
   }
 
   /// <summary>

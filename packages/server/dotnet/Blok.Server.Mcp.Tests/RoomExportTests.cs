@@ -143,12 +143,35 @@ public sealed class RoomExportTests(BundleFixture fixture) : IClassFixture<Bundl
 
     list.RemoveAt(2);
     list.Insert(0, last);
-    var moved = HeldDocument.Of(blocks.ToJsonString(), [.. list.Select(block => block!.AsObject())], new JsonObject());
+    var moved = HeldDocument.OfRoom(() => blocks.ToJsonString(), [.. list.Select(block => block!.AsObject())], new JsonObject());
 
     moved.Follow(typed);
     await ReadAsync(bundle, moved);
     Assert.Equal("""["b2","b0","b1"]""", runtime.Change["root"]!.ToJsonString());
     Assert.Equal((2, 1), (runtime.Changes, runtime.Whole));
+  }
+
+  /// <summary>A large page's text for each edit makes .NET clean up all its memory during a call.</summary>
+  [Fact]
+  public async Task AnEditDoesNotWriteTheWholeText()
+  {
+    var bundle = new McpBundle(JintBlokRuntime.FromEmbeddedResource(poolSize: 1));
+    var (room, kept) = (Room(3), new RoomExport());
+    var first = await kept.ExportAsync(converter, room, CancellationToken.None);
+
+    await ReadAsync(bundle, first);
+    Assert.True(first.IsWritten);
+    room.Transact(transaction => Data(room, "b1")!.Set(transaction, "text", "typed"));
+    var typed = await kept.ExportAsync(converter, room, CancellationToken.None);
+
+    typed.Follow(first);
+    Assert.Contains("typed", await ReadAsync(bundle, typed), StringComparison.Ordinal);
+    Assert.False(typed.IsWritten);
+    // Written late, it is still the text of its own state.
+    room.Transact(transaction => Data(room, "b1")!.Set(transaction, "text", "later"));
+    await kept.ExportAsync(converter, room, CancellationToken.None);
+    Assert.Contains("typed", typed.Document, StringComparison.Ordinal);
+    Assert.DoesNotContain("later", typed.Document, StringComparison.Ordinal);
   }
 
   /// <summary>An await lets another call of the room in, so one export may end inside another.</summary>

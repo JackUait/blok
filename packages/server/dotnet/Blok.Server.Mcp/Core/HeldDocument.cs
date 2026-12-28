@@ -11,13 +11,19 @@ namespace Blok.Server.Mcp.Core;
 /// </summary>
 internal sealed class HeldDocument
 {
+  private readonly Lazy<string> document;
   private JsonNode? node;
   private IReadOnlyList<JsonObject>? blocks;
 
   private HeldDocument(string key, string document, HeldHistory history)
+      : this(key, new Lazy<string>(document), history)
   {
+  }
+
+  private HeldDocument(string key, Lazy<string> document, HeldHistory history)
+  {
+    this.document = document;
     Key = key;
-    Document = document;
     History = history;
   }
 
@@ -38,7 +44,10 @@ internal sealed class HeldDocument
   /// </summary>
   internal HeldDocument? Base { get; private set; }
 
-  internal string Document { get; }
+  internal string Document => document.Value;
+
+  /// <summary>Whether something needed the text yet.</summary>
+  internal bool IsWritten => document.IsValueCreated;
 
   internal HeldHistory History { get; }
 
@@ -62,11 +71,21 @@ internal sealed class HeldDocument
   }
 
   /// <param name="document">The document's text.</param>
-  /// <param name="blocks">Its blocks, when the caller has them already.</param>
-  /// <param name="page">Its other members, for a live room.</param>
-  internal static HeldDocument Of(string document, IReadOnlyList<JsonObject>? blocks = null, JsonObject? page = null)
+  internal static HeldDocument Of(string document)
   {
-    return new HeldDocument(NewKey(), document, new HeldHistory("{}")) { blocks = blocks, Page = page };
+    return new HeldDocument(NewKey(), document, new HeldHistory("{}"));
+  }
+
+  /// <summary>
+  /// A state of a live room. Its text is written when an engine needs all of it: a string that large for
+  /// each edit makes .NET clean up all its memory, and a call at that moment takes 150 ms.
+  /// </summary>
+  /// <param name="write">Writes the document's text.</param>
+  /// <param name="blocks">Its blocks.</param>
+  /// <param name="page">Its other members.</param>
+  internal static HeldDocument OfRoom(Func<string> write, IReadOnlyList<JsonObject> blocks, JsonObject page)
+  {
+    return new HeldDocument(NewKey(), new Lazy<string>(write), new HeldHistory("{}")) { blocks = blocks, Page = page };
   }
 
   /// <summary>Notes the state of the room before this one.</summary>
@@ -94,7 +113,7 @@ internal sealed class HeldDocument
   /// </summary>
   internal HeldDocument WithOtherStep(string revision)
   {
-    return new HeldDocument(NewKey(), Document, History.WithOtherStep(revision)) { From = Key, Sent = Sent };
+    return new HeldDocument(NewKey(), document, History.WithOtherStep(revision)) { From = Key, Sent = Sent };
   }
 
   /// <summary>The state a batch left, under the key the call gave for it.</summary>
@@ -114,7 +133,7 @@ internal sealed class HeldDocument
   /// <summary>The same document, under the key an engine keeps it by.</summary>
   internal HeldDocument Named(string key)
   {
-    return new HeldDocument(key, Document, History) { Sent = true, blocks = blocks, Page = Page };
+    return new HeldDocument(key, document, History) { Sent = true, blocks = blocks, Page = Page };
   }
 
   /// <summary>

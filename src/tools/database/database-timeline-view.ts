@@ -43,6 +43,7 @@ import { isHistoryKey } from './database-keyboard';
 import { listAutoScrollSpeed } from './database-auto-scroll';
 import { getElementDirection } from '../../components/utils/direction';
 import { startInlineRename } from '../../components/utils/inline-rename';
+import { drawPictures, watchPictures } from '../../components/utils/picture-when-shown';
 import { syncCommentBadge } from './database-comment-badge';
 import type { CommentBadges } from './database-comment-badge';
 import { createRowGutter } from './database-row-gutter';
@@ -370,6 +371,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     body.appendChild(this.createScroller());
     root.appendChild(body);
 
+    watchPictures(root, '[data-blok-database-timeline-table-row]');
     root.addEventListener('click', this.onClick);
     root.addEventListener('keydown', this.onKeyDown);
     root.addEventListener('pointerdown', this.onPointerDown);
@@ -1967,6 +1969,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
 
     return [title, bar].flatMap((source) => {
       if (source === undefined || this.root === null) return [];
+      drawPictures(source);
       const box = source.getBoundingClientRect();
       const el = source.cloneNode(true) as HTMLElement;
 

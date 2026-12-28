@@ -31,3 +31,68 @@ export const pictureWhenShown = (control: HTMLElement, draw: () => string | SVGE
 
   return added;
 };
+
+/** On a picture drawn late: never saved, so drawing it is no edit (`utils/mutations.ts`). */
+export const LATE_PICTURE = 'data-blok-late-picture';
+
+/** Controls with no picture yet. A `cloneNode` copy is not in here: draw the pictures before the copy is made. */
+const waiting = new WeakMap<Element, string>();
+const shown = new WeakSet<Element>();
+
+const elementOf = (icon: string): SVGElement => {
+  const template = document.createElement('div');
+
+  template.innerHTML = icon;
+  const picture = template.querySelector('svg');
+
+  if (picture === null) {
+    throw new Error('The picture of a control must be an svg');
+  }
+  picture.setAttribute(LATE_PICTURE, '');
+
+  return picture;
+};
+
+/**
+ * Leaves out the picture of a control in a row or card until {@link watchPictures} or {@link drawPictures} asks for it.
+ * @param control - a button, or a span right inside one
+ */
+export const pictureOnFirstShow = (control: HTMLElement, icon: string): void => {
+  waiting.set(control, icon);
+};
+
+/** Draws every picture left out inside a row, card or cell. For what shows its controls without a pointer or focus. */
+export const drawPictures = (part: Element): void => {
+  shown.add(part);
+  part.querySelectorAll<HTMLElement>('button, button > span').forEach((control) => {
+    const icon = waiting.get(control);
+
+    if (icon === undefined) {
+      return;
+    }
+    waiting.delete(control);
+    pictureWhenShown(control, () => elementOf(icon));
+  });
+};
+
+/** True once a row or card has its pictures: what is built into it later must draw its own at once. */
+export const picturesShown = (holder: Element | null): boolean => holder !== null && shown.has(holder);
+
+/**
+ * Draws a row's or card's pictures when the pointer, a finger or focus first comes into it.
+ * @param root - the view; it lives as long as its listeners
+ * @param holder - selector of a row or card
+ */
+export const watchPictures = (root: HTMLElement, holder: string): void => {
+  const draw = ({ target }: Event): void => {
+    const found = target instanceof Element ? target.closest(holder) : null;
+
+    if (found !== null && !shown.has(found)) {
+      drawPictures(found);
+    }
+  };
+
+  // Capture: the view's own listeners measure the control, so its picture must be in.
+  root.addEventListener('pointerover', draw, true);
+  root.addEventListener('focusin', draw, true);
+};

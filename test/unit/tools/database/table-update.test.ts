@@ -138,7 +138,11 @@ describe('DatabaseTableView.update', () => {
 
     state.selection = null;
     expect(view.update(optionsOf(state))).toBe(true);
-    expect(markup(root)).toBe(markup(mount().root));
+    const plain = mount().root;
+
+    // The row that held the selected cell keeps the pictures of its buttons.
+    plain.querySelector('[data-row-id="r1"]')?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+    expect(markup(root)).toBe(markup(plain));
   });
 
   it('draws a row again when its title was painted in place', () => {

@@ -41,6 +41,7 @@ import { DatabaseTableRowDrag } from './database-table-row-drag';
 import type { TableRowDropResult } from './database-table-row-drag';
 import { isMobileScreen } from '../../components/utils/browser';
 import { onHover } from '../../components/utils/tooltip';
+import { drawPictures, pictureOnFirstShow, picturesShown, watchPictures } from '../../components/utils/picture-when-shown';
 import { prefersReducedMotion } from '../../components/utils/reduced-motion';
 import { propertyHint } from './property-hint';
 import { syncCommentBadge } from './database-comment-badge';
@@ -135,7 +136,7 @@ export const createOpenButton = (): HTMLButtonElement => {
   open.tabIndex = -1;
   icon.setAttribute('aria-hidden', 'true');
   icon.setAttribute('data-blok-database-table-open-icon', '');
-  icon.innerHTML = IconPeekSide20;
+  pictureOnFirstShow(icon, IconPeekSide20);
   open.append(icon, document.createElement('span'));
 
   return open;
@@ -602,6 +603,8 @@ export class DatabaseTableView implements DatabaseViewRenderer {
 
     root.setAttribute('data-blok-database-table', '');
     this.root = root;
+    watchPictures(root, '[data-blok-database-table-row]');
+    this.noHover?.addEventListener?.('change', this.drawOpens);
 
     const scroller = document.createElement('div');
 
@@ -986,6 +989,13 @@ export class DatabaseTableView implements DatabaseViewRenderer {
   /** The selected title cell's OPEN, last fitted. */
   private anchorOpen: HTMLElement | null = null;
 
+  /** Without hover, OPEN shows on every row (database.css). */
+  private readonly noHover = typeof window.matchMedia === 'function' ? window.matchMedia('(hover: none)') : null;
+
+  private readonly drawOpens = (): void => {
+    if (this.noHover?.matches === true) this.root?.querySelectorAll('[data-blok-database-table-open]').forEach(drawPictures);
+  };
+
   /** OPEN shows on row hover: fit it to its title cell as the pointer comes into the row. */
   private readonly handleOver = (event: PointerEvent): void => {
     const row = event.target instanceof Element ? event.target.closest('[data-blok-database-table-row]') : null;
@@ -1013,6 +1023,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     this.menu?.destroy();
     this.menu = null;
     this.grid?.destroy();
+    this.noHover?.removeEventListener?.('change', this.drawOpens);
     this.scrollerObserver?.disconnect();
     this.scrollerObserver = null;
     this.resize?.destroy();
@@ -1548,7 +1559,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       add.setAttribute('data-blok-database-table-row-add', '');
       add.setAttribute('aria-label', this.t('tools.database.tableAddBelow'));
       add.tabIndex = -1;
-      add.innerHTML = IconPlus20;
+      pictureOnFirstShow(add, IconPlus20);
 
       const handle = document.createElement('button');
 
@@ -1556,7 +1567,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       handle.setAttribute('data-blok-database-table-row-handle', '');
       handle.setAttribute('aria-label', this.t('tools.database.tableDragHandle'));
       handle.tabIndex = -1;
-      handle.innerHTML = IconRowGrip20;
+      pictureOnFirstShow(handle, IconRowGrip20);
 
       gutter.append(add, handle, this.createCheckbox('data-blok-database-table-row-checkbox', this.t('tools.database.tableSelectRow')));
       rowEl.appendChild(gutter);
@@ -1645,6 +1656,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       open.id = `${cell.id}-open`;
       this.paintOpen(open, rowId);
       cell.appendChild(open);
+      if (this.noHover?.matches === true) drawPictures(open);
     }
     const run = this.createAutofillButton(cell, column.property, rowId, value);
     // A checkbox never carries data-empty, so unchecked counts as unfilled here.
@@ -1662,6 +1674,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       if (entries.length > 0) cell.appendChild(this.createCellActions(entries));
     }
     if (fillHandle !== null) cell.appendChild(fillHandle);
+    if (picturesShown(cell.parentElement)) drawPictures(cell);
   }
 
   /** research/16 §4, notion-spec-2 §18.2: the buttons a filled cell's hover box holds, by type. */
@@ -1693,7 +1706,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       button.tabIndex = -1;
       button.setAttribute('data-blok-database-table-cell-action', action);
       button.setAttribute('aria-label', this.t(key));
-      button.innerHTML = icon;
+      pictureOnFirstShow(button, icon);
       onHover(button, this.t(key), { placement: 'top' });
       pill.appendChild(button);
     }
@@ -1757,7 +1770,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     run.setAttribute('data-blok-database-table-autofill', '');
     run.id = `${cell.id}-autofill`;
     run.setAttribute('aria-label', this.t('tools.database.aiAutofillCell'));
-    run.innerHTML = IconWand16;
+    pictureOnFirstShow(run, IconWand16);
     onHover(run, this.t('tools.database.aiAutofillCell'), { placement: 'top' });
 
     return run;

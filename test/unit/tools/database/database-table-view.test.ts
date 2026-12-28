@@ -205,7 +205,10 @@ describe('DatabaseTableView', () => {
       const expected = document.createElement('span');
 
       expected.innerHTML = IconRowGrip20;
-      expect(root.querySelector('[data-blok-database-table-row-handle]')?.innerHTML).toBe(expected.innerHTML);
+      const handle = root.querySelector('[data-blok-database-table-row-handle]');
+
+      handle?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+      expect(handle?.querySelector('svg')?.innerHTML).toBe(expected.querySelector('svg')?.innerHTML);
     });
 
     it('draws a property\'s own icon in its header instead of the type icon (research/04, R-2022-11-17)', () => {
@@ -1903,7 +1906,8 @@ describe('DatabaseTableView', () => {
       const expected = document.createElement('span');
 
       expected.innerHTML = IconPeekSide20;
-      expect(open?.firstElementChild?.innerHTML).toBe(expected.innerHTML);
+      open?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+      expect(open?.firstElementChild?.querySelector('svg')?.innerHTML).toBe(expected.querySelector('svg')?.innerHTML);
       expect(open?.lastElementChild?.textContent).toBe('tools.database.tableOpen');
     });
 

@@ -74,7 +74,7 @@ Everything in Blok is built once and used everywhere (USER, 2026-12-26). The law
 | Visit every tool class of a `tools` config | `src/components/utils/tool-classes.ts` |
 | Styles only one late surface uses, on a page of any length | `OWN_TAGS` in `src/components/utils/lazy-styles.ts`; what may be in such a sheet: `speed.md` |
 | An element that must not show before its stylesheet is in | `showWithSheets` in `src/components/utils/lazy-styles.ts` |
-| The picture of a row or card control that only shows on hover | `pictureWhenShown` in `src/components/utils/picture-when-shown.ts` |
+| The picture of a row or card control that only shows on hover | `pictureWhenShown`, or for the rows of a view `pictureOnFirstShow` with `watchPictures`, in `src/components/utils/picture-when-shown.ts` |
 | Measure and move things when an element changes size | `watchLayout` in `src/components/utils/layout-steps.ts` |
 | Change a long list, or find its smallest or largest number | `src/shared/large-arrays.ts` |
 | Scroll while the pointer is held near an edge | `AutoScroll` in `src/components/modules/drag/utils/AutoScroll.ts`; where the band starts: `visibleBand` |

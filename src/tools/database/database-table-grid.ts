@@ -7,6 +7,7 @@ import { CELLS_MIME, cellText, gridToClipboard, parseClipboard, parseTypedCells,
 import { isReadOnlyType, readPropertyValue } from './property-values';
 import { isPlaceValue, placeText } from './tier3-values';
 import { prefersReducedMotion } from '../../components/utils/reduced-motion';
+import { drawPictures } from '../../components/utils/picture-when-shown';
 import { isEscapeConsumed } from '../../components/utils/consumed-escape';
 import { isModKey, modAriaKeys } from '../../components/utils/mod-key';
 
@@ -743,6 +744,8 @@ export class DatabaseTableGrid {
     else el.setAttribute(edgeAttribute, edges);
     el.setAttribute('tabindex', isAnchor ? '0' : '-1');
     if (!isAnchor) this.paintCellButton(el, false);
+    // The selected cell shows its buttons with no pointer over the row.
+    if (isAnchor && el.parentElement !== null) drawPictures(el.parentElement);
   }
 
   /** Which sides of the range box this cell draws: top, bottom, start, end. */

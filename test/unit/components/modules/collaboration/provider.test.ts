@@ -3207,6 +3207,178 @@ describe('createCollabProvider', () => {
       });
     });
 
+    describe('a right to write that changes while connected', () => {
+      const writing = async (): Promise<{
+        outbox: FakeOutbox; peer: DocumentStore; harness: Harness; socket: MockSocket; told: boolean[];
+      }> => {
+        const outbox = new FakeOutbox(LINEAGE_A);
+        const peer = newPeer();
+        const told: boolean[] = [];
+
+        peer.addBlock({ id: 'room', type: 'paragraph', data: { text: 'in the room' } });
+
+        const { harness, socket } = v2Handshake(outbox, { onWriteAccess: (allowed) => told.push(allowed) });
+
+        harness.store.onUpdate((update) => {
+          void outbox.appendLocal(update).then(() => harness.provider.drain(), () => undefined);
+        });
+        serverFirstSync(harness, socket, peer);
+        await settle();
+
+        return { outbox, peer, harness, socket, told };
+      };
+
+      it('is told in place, and the connection stays', async () => {
+        const { harness, socket, told } = await writing();
+
+        socket.deliver({ type: 'access', write: false });
+        expect(told).toEqual([false]);
+        socket.deliver({ type: 'access', write: true });
+        await settle();
+
+        expect(told).toEqual([false, true]);
+        expect(harness.sockets).toHaveLength(1);
+        expect(socket.closedWith).toBeNull();
+        expect(harness.statuses.at(-1)?.status).toBe('connected');
+      });
+
+      it('ends as before on a server that does not know the access token', async () => {
+        const { harness, socket, told } = await writing();
+
+        expect(socket.protocols).toContain('blok-sync.access');
+        socket.serverClose(4403, 'forbidden');
+        await settle();
+
+        expect(told, 'only the frame changes the right in place').toEqual([]);
+        expect(harness.statuses.at(-1)).toMatchObject({ status: 'error', detail: { error: 'forbidden' } });
+        expect(harness.sockets).toHaveLength(1);
+      });
+
+      it('journals what is still in the write buffer before writing stops', async () => {
+        const order: string[] = [];
+        const harness = createHarness(
+          { onWriteAccess: (allowed) => order.push(`access ${allowed}`) },
+          (seam) => ({ ...seam, flushPendingWrites: () => order.push('flush') })
+        );
+        const socket = connectAndHandshake(harness, PROTOCOL_V2);
+
+        completeFirstSync(harness, socket, newPeer());
+        order.length = 0;
+        socket.deliver({ type: 'access', write: false });
+
+        expect(order).toEqual(['flush', 'access false']);
+      });
+
+      it('takes the room again before writing returns, when words were refused in between', async () => {
+        const { outbox, peer, harness, socket, told } = await writing();
+
+        harness.store.addBlock({ id: 'refused', type: 'paragraph', data: { text: 'refused' } });
+        await settle();
+        socket.deliver({ type: 'access', write: false });
+        socket.deliver({
+          type: 'rejection', lineage: LINEAGE_A, operationId: operationFrames(socket)[0].operationId, code: 'read-only',
+        });
+        await settle();
+        expect(outbox.quarantined).toHaveLength(1);
+
+        socket.deliver({ type: 'access', write: true });
+        expect(told, 'writing came back on a document that holds refused words').toEqual([false]);
+        expect(harness.sockets).toHaveLength(2);
+
+        const next = harness.socket();
+
+        next.open(PROTOCOL_V2);
+        next.deliver(controlFrame());
+        expect(told).toEqual([false]);
+        next.deliver({ type: 'syncStep2', update: peer.encodeStateAsUpdate() });
+        await settle();
+
+        expect(told).toEqual([false, true]);
+        expect(harness.store.toJSON().map((block) => block.id)).toEqual(['room']);
+      });
+
+      it('sets a save that was still running aside with the refused words, and only then takes the room again', async () => {
+        const outbox = new FakeOutbox(LINEAGE_A);
+        const saves = { finish: (): void => undefined };
+        const running = new Promise<void>((resolve) => {
+          saves.finish = resolve;
+        });
+        const told: boolean[] = [];
+        const harness = createHarness(
+          { outbox, onWriteAccess: (allowed) => told.push(allowed) },
+          (seam) => ({ ...seam, savesSettled: () => running })
+        );
+        const socket = connectAndHandshake(harness, PROTOCOL_V2);
+        const peer = newPeer();
+        const refused = outbox.seed(new Uint8Array([1]));
+
+        serverFirstSync(harness, socket, peer);
+        await settle();
+        socket.deliver({ type: 'access', write: false });
+        socket.deliver({ type: 'rejection', lineage: LINEAGE_A, operationId: refused.operationId, code: 'read-only' });
+        await settle();
+        expect(outbox.quarantined, 'the words were set aside without the save that still ran').toEqual([]);
+
+        const late = outbox.seed(new Uint8Array([2]));
+
+        harness.provider.drain();
+        socket.deliver({ type: 'access', write: true });
+        await settle();
+        expect(operationIds(socket), 'a word that builds on the refused one was sent').toEqual([refused.operationId]);
+        expect(harness.sockets).toHaveLength(1);
+
+        saves.finish();
+        await settle();
+        expect(outbox.quarantined.flatMap((entry) => entry.moved.map((row) => row.operationId))).toEqual([refused.operationId, late.operationId]);
+        expect(harness.sockets).toHaveLength(2);
+        expect(told).toEqual([false]);
+      });
+
+      it('does not wait for a save that never ends', async () => {
+        const outbox = new FakeOutbox(LINEAGE_A);
+        const harness = createHarness({ outbox }, (seam) => ({ ...seam, savesSettled: () => new Promise(() => undefined) }));
+        const socket = connectAndHandshake(harness, PROTOCOL_V2);
+        const refused = outbox.seed(new Uint8Array([1]));
+
+        serverFirstSync(harness, socket, newPeer());
+        await settle();
+        socket.deliver({ type: 'rejection', lineage: LINEAGE_A, operationId: refused.operationId, code: 'read-only' });
+        await settle();
+        vi.advanceTimersByTime(2000);
+        await settle();
+
+        expect(outbox.quarantined).toHaveLength(1);
+      });
+
+      it('keeps a reader reading over a reconnect, and lets a writer write after one', async () => {
+        const { peer, harness, socket, told } = await writing();
+        const reconnect = async (from: MockSocket, reader: boolean): Promise<MockSocket> => {
+          from.serverClose(1006);
+          advanceToReconnect(harness);
+
+          const next = harness.socket();
+
+          next.open(PROTOCOL_V2);
+          next.deliver(controlFrame());
+          if (reader) {
+            next.deliver({ type: 'access', write: false });
+          }
+          serverFirstSync(harness, next, peer);
+          await settle();
+
+          return next;
+        };
+
+        socket.deliver({ type: 'access', write: false });
+
+        const next = await reconnect(socket, true);
+
+        expect(told).toEqual([false]);
+        await reconnect(next, false);
+        expect(told).toEqual([false, true]);
+      });
+    });
+
     it('transient server close leaves every row pending', async () => {
       const outbox = new FakeOutbox(LINEAGE_A);
       const peer = newPeer();
@@ -3694,6 +3866,20 @@ describe('createCollabProvider', () => {
           'a client that can drain v2 never offered it, so a v2 server can only select v1 and nothing it journals is ever acknowledged'
         ).toEqual([PROTOCOL_V2, PROTOCOL]);
         expect(withTicket.socket().protocols).toEqual([PROTOCOL_V2, PROTOCOL, 'tok-1']);
+      });
+
+      it('says that it knows the access frame only when a host acts on it', async () => {
+        const ticketSource = vi.fn(() => Promise.resolve('tok-1'));
+        const onWriteAccess = vi.fn();
+        const follows = createHarness({ outbox: new FakeOutbox(LINEAGE_A), ticketSource, onWriteAccess });
+        const v1Only = createHarness({ onWriteAccess });
+
+        follows.provider.connect();
+        v1Only.provider.connect();
+        await flushMicrotasks();
+
+        expect(follows.socket().protocols).toEqual([PROTOCOL_V2, PROTOCOL, 'blok-sync.access', 'tok-1']);
+        expect(v1Only.socket().protocols).toEqual([PROTOCOL]);
       });
 
       it('v1 selected with pending v2 rows sends none', async () => {

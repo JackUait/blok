@@ -613,7 +613,7 @@ func (r *liveRoom) onMessage(bytes []byte) {
 	case wire.BlokControl:
 		r.handleControl(frame.Tag)
 		return
-	case wire.Acknowledgement, wire.Rejection, wire.Identities:
+	case wire.Acknowledgement, wire.Rejection, wire.Identities, wire.Access:
 		if r.phase == phaseAwaitingControl {
 			return
 		}

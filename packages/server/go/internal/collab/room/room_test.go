@@ -127,6 +127,7 @@ func (m *fakeMember) ChangeCheck() auth.ChangeCheck          { return m.check }
 func (m *fakeMember) AcceptsControlFrames() bool             { return true }
 func (m *fakeMember) ActorID() string                        { return m.actor }
 func (m *fakeMember) ProtocolSource() collab.OperationSource { return m.source }
+func (m *fakeMember) FollowsAccess() bool                    { return m.source == collab.SourceClientV2 }
 func (m *fakeMember) RecheckAccess(context.Context) (bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -432,8 +433,9 @@ func TestActivityReportsJoinedActiveOnceInTheWindowAndLeft(t *testing.T) {
 }
 
 // Twins of RecheckExpelsOnlyRevokedMembersWithoutResettingTheRoom and
-// ARecheckThatThrowsExpelsTheMember (M32, G12): a revoked or failing check
-// closes 4403, the others stay, the room keeps its tag, and the expelled
+// ARecheckThatThrowsExpelsTheMember (M32, G12): a revoked member closes 4403.
+// A failed check says nothing about the right, so that member closes 4503 and
+// may come back. The others stay, the room keeps its tag, and the expelled
 // member's queued write never lands.
 func TestRecheckExpelsOnlyRevokedMembersWithoutResettingTheRoom(t *testing.T) {
 	manager, store, _ := newTestManager(t, OptionsWith(func(ro *Options) { ro.ExportDebounce = time.Hour; ro.ExportMaxDelay = time.Hour }), nil)
@@ -451,10 +453,11 @@ func TestRecheckExpelsOnlyRevokedMembersWithoutResettingTheRoom(t *testing.T) {
 	if err != nil || expelled != 2 {
 		t.Fatalf("recheck = %d, %v; want 2", expelled, err)
 	}
-	for _, member := range []*fakeMember{revoked, failing} {
-		if got := member.closed(); len(got) != 1 || got[0] != collab.CloseForbidden {
-			t.Fatalf("closes = %v, want one CloseForbidden", got)
-		}
+	if got := revoked.closed(); len(got) != 1 || got[0] != collab.CloseForbidden {
+		t.Fatalf("closes = %v, want one CloseForbidden", got)
+	}
+	if got := failing.closed(); len(got) != 1 || got[0] != collab.CloseAccessUnknown {
+		t.Fatalf("closes = %v, want one CloseAccessUnknown", got)
 	}
 	if got := allowed.closed(); len(got) != 0 {
 		t.Fatalf("the allowed member was closed: %v", got)
@@ -539,7 +542,8 @@ func TestAPolicyThatFailsAfterTheCallerCancelledStillExpels(t *testing.T) {
 	if err != nil || n != 1 {
 		t.Fatalf("recheck = %d, %v; want 1 expelled", n, err)
 	}
-	if got := member.closed(); len(got) != 1 || got[0] != collab.CloseForbidden {
+	// A failed check says nothing about the right, so the client may come back.
+	if got := member.closed(); len(got) != 1 || got[0] != collab.CloseAccessUnknown {
 		t.Fatalf("closes = %v", got)
 	}
 }

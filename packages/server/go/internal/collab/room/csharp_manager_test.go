@@ -1077,7 +1077,8 @@ func TestRecheckExpelsAMemberWhenPolicyAndLoggerThrow(t *testing.T) {
 	if err != nil || expelled != 1 {
 		t.Fatalf("recheck = %d, %v; want 1", expelled, err)
 	}
-	mgrClosedOnce(t, revoked.fakeMember, collab.CloseForbidden)
+	// A failed check says nothing about the right, so the client may come back.
+	mgrClosedOnce(t, revoked.fakeMember, collab.CloseAccessUnknown)
 	if got := allowed.closed(); len(got) != 0 {
 		t.Fatalf("the allowed member was closed: %v", got)
 	}
@@ -1099,8 +1100,9 @@ func TestFirstJoinIsRefusedWhenPolicyAndLoggerThrow(t *testing.T) {
 	var denied collab.JoinResult
 	mgrNoPanic(t, "the join", func() { denied = mgrTryJoin(t, manager, mgrDoc, peer) })
 
-	if denied.Status != collab.JoinForbidden || b.endpoint.Loads() != 0 || manager.LiveRoomCount() != 0 {
-		t.Fatalf("join %v, loads %d, rooms %d; want Forbidden, 0, 0", denied.Status, b.endpoint.Loads(), manager.LiveRoomCount())
+	// A failed check says nothing about the right, so the client may come back.
+	if denied.Status != collab.JoinUnavailable || b.endpoint.Loads() != 0 || manager.LiveRoomCount() != 0 {
+		t.Fatalf("join %v, loads %d, rooms %d; want Unavailable, 0, 0", denied.Status, b.endpoint.Loads(), manager.LiveRoomCount())
 	}
 }
 

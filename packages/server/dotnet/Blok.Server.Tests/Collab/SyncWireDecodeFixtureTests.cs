@@ -66,6 +66,7 @@ public sealed class SyncWireDecodeFixtureTests
           ["actorId"] = identity.ActorId,
         })]),
       },
+      AccessFrame access => new JsonObject { ["write"] = access.Write },
       UnknownFrame unknown => new JsonObject { ["messageType"] = Text(unknown.MessageType) },
       _ => [],
     };
@@ -163,6 +164,7 @@ public sealed class SyncWireDecodeFixtureTests
           Field(message, "lineage"),
           Field(message, "operationId"),
           Field(message, "code")),
+      "AccessFrame" => new AccessFrame(message["write"]!.GetValue<bool>()),
       "IdentitiesFrame" => new IdentitiesFrame([.. message["identities"]!.AsArray().Select(node =>
           new AwarenessIdentity(Unsigned(node!.AsObject(), "clientId"), Field(node!.AsObject(), "actorId")))]),
       var kind => throw new InvalidDataException($"unknown kind {kind}"),

@@ -141,7 +141,8 @@ test.describe('in a narrow window with a mouse', () => {
     await expect(page.getByTestId('settings-toggler')).toBeVisible();
     await expect(bar(page)).toHaveCount(0);
     await expect(page.locator('[data-blok-phone-block-menu]')).toHaveCount(0);
-    await calloutLine(page).dblclick();
+    // On the first word: the middle of the line is past the end of its text.
+    await calloutLine(page).dblclick({ position: { x: 10, y: 12 } });
     await expect(page.getByTestId('inline-toolbar').getByTestId('popover-container').first()).toBeVisible();
     await expect(page.locator('[data-blok-inline-toolbar-bar]')).toHaveCount(0);
   });

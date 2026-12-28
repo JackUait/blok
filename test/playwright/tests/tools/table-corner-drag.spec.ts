@@ -211,9 +211,7 @@ test.describe('Table corner drag resize', () => {
     const scroller = page.locator('[data-blok-table-scroll]');
     const firstRow = page.locator('[data-blok-table-row]').first().locator('[data-blok-table-cell]');
 
-    await scroller.evaluate((element) => {
-      element.scrollLeft = element.scrollWidth;
-    });
+    await scroller.evaluate((element) => element.scrollTo({ left: element.scrollWidth, behavior: 'instant' }));
     const edge = await firstRow.last().boundingBox();
 
     if (edge === null) {
@@ -228,7 +226,8 @@ test.describe('Table corner drag resize', () => {
     if (box === null) {
       throw new Error('the bar has no bounding box');
     }
-    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    // The bar is as tall as the table: its middle is below the window.
+    const at = { x: box.x + box.width / 2, y: edge.y + edge.height / 2 };
 
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();

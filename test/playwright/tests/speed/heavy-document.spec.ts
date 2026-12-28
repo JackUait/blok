@@ -206,8 +206,8 @@ interface Scenario {
   check?: (page: Page, size: number) => Promise<void>;
   /** Code runs it may add for each further block; PER_BLOCK when left out. */
   perBlock?: number;
-  /** Only for a row that reads: it checks its own result. Every other row must change the page (see {@link acting}). */
-  onlyReads?: boolean;
+  /** Only for a row that leaves the page as it was: it checks its own result. Every other row must change the page (see {@link acting}). */
+  checksItself?: boolean;
   /** Style passes a script may ask for, 0 when left out. One after the last change costs nothing: the paint reuses it. */
   forced?: number;
 }
@@ -227,13 +227,15 @@ const boxOf = async (locator: Locator): Promise<{ x: number; y: number; width: n
   return box;
 };
 
+const nothing = (): Promise<void> => Promise.resolve();
 /** Presses at `from` and drags down 180px in a few moves: work per move is what grows with the document. */
-const dragDown = async (page: Page, from: { x: number; y: number }, steps = [1, 2, 3, 4, 5, 6]): Promise<void> => {
+const dragDown = async (page: Page, from: { x: number; y: number }, steps = [1, 2, 3, 4, 5, 6], beforeDrop = nothing): Promise<void> => {
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   for (const step of steps) {
     await page.mouse.move(from.x + step * 5, from.y + step * 30);
   }
+  await beforeDrop();
   await page.mouse.up();
 };
 /** Presses at `from` and holds the pointer at the bottom edge, so the page scrolls under the gesture. */
@@ -261,7 +263,12 @@ const grip = async (page: Page): Promise<{ x: number; y: number }> => {
 
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
-const nothing = (): Promise<void> => Promise.resolve();
+/** With every block in hand there is no other place for them, so the drop changes nothing: the drag itself is checked. */
+const dragSelected = async (page: Page): Promise<void> => {
+  await dragDown(page, await grip(page), undefined, async () => {
+    await expect(page.getByTestId('drag-preview')).toBeVisible();
+  });
+};
 const dragOverText = async (page: Page): Promise<void> => {
   const box = await boxOf(page.locator('[data-blok-id="b1"]').getByText('Line').first());
 
@@ -509,7 +516,8 @@ const EVERY_BLOCK: Scenario[] = [
       await selectAll(page);
       await page.locator('[data-blok-id="b1"]').getByText('Line').first().hover();
     },
-    act: async (page) => dragDown(page, await grip(page)),
+    checksItself: true,
+    act: dragSelected,
   },
   { name: 'deleting everything', before: selectAll, act: (page) => press(page, 'Backspace') },
   {
@@ -574,7 +582,7 @@ const EVERY_BLOCK: Scenario[] = [
   {
     name: 'saving',
     before: nothing,
-    onlyReads: true,
+    checksItself: true,
     act: saveAll,
   },
 ];
@@ -656,7 +664,7 @@ const hasChanged = (page: Page): Promise<boolean> => page.evaluate(() => {
 /** Runs the scenario's action inside `measure`, and fails when it did nothing: such a row is green for no reason. */
 const acting = async <Result>(
   page: Page,
-  { act, name, onlyReads }: Scenario,
+  { act, name, checksItself }: Scenario,
   size: number,
   measure: (action: () => Promise<void>) => Promise<Result>
 ): Promise<Result> => {
@@ -666,7 +674,7 @@ const acting = async <Result>(
     await settle(page);
   });
 
-  expect(onlyReads === true || await hasChanged(page), `"${name}" changed nothing on the page`).toBe(true);
+  expect(checksItself === true || await hasChanged(page), `"${name}" changed nothing on the page`).toBe(true);
 
   return result;
 };

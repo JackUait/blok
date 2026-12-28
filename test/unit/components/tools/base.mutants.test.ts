@@ -133,6 +133,10 @@ describe('BaseToolAdapter settings', () => {
 
     adapter.setDefaultPlaceholder(false);
 
+    expect(adapter.settings).toStrictEqual({ placeholder: '' });
+
+    adapter.setDefaultPlaceholder(undefined);
+
     expect(adapter.settings).toStrictEqual({});
   });
 });

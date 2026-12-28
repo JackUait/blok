@@ -19,7 +19,7 @@ import { BlockEventComposer } from './__base';
 import { adoptFollowingSiblings, canOutdent, getIndentTarget, openIndentTarget } from './structural-siblings';
 import { deletesChildren, isChildToolAllowed } from '../../../utils/child-tools';
 import { resolveCaretRange } from '../../collaboration/caret-position';
-import { hiddenAncestors } from '../../blockManager/new-block-placement';
+import { hiddenAncestorsOnce } from '../../blockManager/new-block-placement';
 import { carriesReadOnly } from '../../../utils/read-only-blocks';
 import { deleteWithTrashToast } from '../../../utils/trash-toast';
 import { askBeforeDelete, deleteAsker, holdsLockedRoot, isAskingBeforeDelete } from '../../../utils/delete-confirm';
@@ -472,8 +472,10 @@ export class BlockSelectionKeys extends BlockEventComposer {
       } else {
         this.outdentSelectedBlocksStructurally(blocks);
       }
+      const hiddenAbove = hiddenAncestorsOnce((id) => BlockManager.getBlockById(id));
+
       blocks
-        .flatMap((block) => hiddenAncestors(block, (id) => BlockManager.getBlockById(id)).reverse())
+        .flatMap((block) => [...hiddenAbove(block)].reverse())
         .forEach((parent) => parent.call('expand'));
       // Inside the move group: its caret-after is read when the group ends.
       restore();

@@ -7,7 +7,7 @@ import { DATA_ATTR } from '../../constants/data-attributes';
 import { forgetNoSelection, pageSelection, setSelectionAside } from '../../utils/page-selection';
 import { restoreScroll, restoreScrollBeforePaint, scrollPlace, showCaret } from '../../utils/reveal-block';
 import { AttributeWatch } from '../../utils/attribute-watch';
-import { hiddenAncestors, hiddenBlockCheck, isCollapsedContainer } from '../blockManager/new-block-placement';
+import { hiddenAncestors, hiddenAncestorsOnce, hiddenBlockCheck, isCollapsedContainer } from '../blockManager/new-block-placement';
 import { carriesReadOnly, isBlockReadOnly } from '../../utils/read-only-blocks';
 import type { BlokModules } from '../../../types-internal/blok-modules';
 import type { Block } from '../../block';
@@ -2965,9 +2965,12 @@ export class UndoHistory {
     // Holders of replayed moves must sit at their places before ancestors are read.
     this.settleReplayedMoves();
 
+    const getBlock = (id: string): Block | undefined => BlockManager.getBlockById(id);
+    const search = { hiddenAbove: hiddenAncestorsOnce(getBlock) };
+
     [...replayed].forEach((id) => {
-      const block = BlockManager.getBlockById(id);
-      const hidden = block === undefined ? [] : hiddenAncestors(block, (parentId) => BlockManager.getBlockById(parentId));
+      const block = getBlock(id);
+      const hidden = block === undefined ? [] : search.hiddenAbove(block);
 
       // A closed parent that moved or came back with the block carried it along: inside it nothing changed (sweep G5-19).
       if (hidden.some((parent) => this.replayCarriers.has(parent.id))) {
@@ -2976,10 +2979,13 @@ export class UndoHistory {
 
       // Only toggles and tabs open. A closed row page stays closed: opening it writes to the doc.
       if (hidden.length > 0 && hidden.every((parent) => isCollapsedContainer(parent) || parent.name === 'tab')) {
-        hidden.reverse().forEach((parent) => parent.call('expand'));
+        [...hidden].reverse().forEach((parent) => parent.call('expand'));
+        // Opening one tab hides another.
+        search.hiddenAbove = hiddenAncestorsOnce(getBlock);
       }
     });
 
+    const isHidden = hiddenBlockCheck(getBlock);
     const inTab = (block: Block | undefined, seen: Set<string>): boolean => {
       const parent = block === undefined || block.parentId === null || seen.has(block.parentId) ? undefined : BlockManager.getBlockById(block.parentId);
 
@@ -2989,8 +2995,7 @@ export class UndoHistory {
     return [...replayed].some((id) => {
       const block = BlockManager.getBlockById(id);
 
-      return block !== undefined && inTab(block, new Set())
-        && hiddenAncestors(block, (parentId) => BlockManager.getBlockById(parentId)).length === 0;
+      return block !== undefined && inTab(block, new Set()) && !isHidden(block);
     });
   }
 

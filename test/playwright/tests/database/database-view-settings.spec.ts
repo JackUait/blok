@@ -147,6 +147,79 @@ test.describe('database view settings', () => {
     await expect.poll(box).toEqual({ width: 292, gap: 12 });
   });
 
+  test.describe('Add view', () => {
+    const tabs = (page: Page): Locator => page.locator('[data-blok-database-tab]');
+    const viewNames = async (page: Page): Promise<string[]> => page.evaluate(async () => {
+      const output = await window.blokInstance?.save();
+      const db = output?.blocks.find((block) => block.id === 'db-1');
+
+      return (db?.data as { views: Array<{ name: string }> }).views.map((view) => view.name);
+    });
+
+    test.beforeEach(async ({ page }) => {
+      await mount(page, blocks());
+      await page.locator('[data-blok-database-add-view]').click();
+      await page.locator('[data-blok-database-view-option="list"]').click();
+      await expect(byTestId(page, 'database-view-settings')).toBeVisible();
+    });
+
+    test('opens a New view panel with the empty name field focused, and Done names the view after its layout', async ({ page }) => {
+      const field = byTestId(page, 'database-settings-view-name');
+      const done = byTestId(page, 'database-new-view-done');
+
+      await expect(field).toBeFocused();
+      await expect(field).toHaveValue('');
+      await expect(tabs(page).last()).toHaveText('New view');
+      await byTestId(page, 'database-layout-gallery').click();
+      await expect(tabs(page).last()).toHaveText('New view');
+      await done.scrollIntoViewIfNeeded();
+      const inside = await done.evaluate((el) => {
+        const button = el.getBoundingClientRect();
+        const panel = el.parentElement?.getBoundingClientRect();
+
+        return panel !== undefined && button.left - panel.left === panel.right - button.right && button.width > panel.width / 2;
+      });
+
+      expect(inside).toBe(true);
+      await done.click();
+      await expect(byTestId(page, 'database-view-settings')).toBeHidden();
+      await expect(tabs(page).last()).toHaveText('Gallery');
+      expect(await viewNames(page)).toEqual(['Table', 'Gallery']);
+    });
+
+    test('stays open when it is scrolled after a layout was picked', async ({ page }) => {
+      const panel = byTestId(page, 'database-view-settings');
+
+      await byTestId(page, 'database-layout-gallery').click();
+      await panel.hover();
+      await page.mouse.wheel(0, 300);
+      await expect.poll(() => panel.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+      // The scroll is answered in the next frame. A closing panel fades, but is marked closed at once.
+      await panel.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+      await expect(page.locator('[data-blok-popover-opened="true"]').filter({ has: panel })).toHaveCount(1);
+      await expect(panel).toBeInViewport();
+    });
+
+    test('Escape names the view after its layout and focuses its tab', async ({ page }) => {
+      await page.keyboard.press('Escape');
+
+      await expect(byTestId(page, 'database-view-settings')).toBeHidden();
+      await expect(tabs(page).last()).toHaveText('List');
+      await expect(tabs(page).last()).toBeFocused();
+    });
+
+    test('one press on another tab keeps the typed name and shows that tab', async ({ page }) => {
+      await page.keyboard.type('Plan');
+      await tabs(page).first().click();
+
+      await expect(byTestId(page, 'database-view-settings')).toBeHidden();
+      await expect(tabs(page).first()).toHaveAttribute('aria-selected', 'true');
+      await expect(tabs(page).last()).toHaveText('Plan');
+      expect(await viewNames(page)).toEqual(['Table', 'Plan']);
+    });
+  });
+
   test('switches the layout and the load limit', async ({ page }) => {
     await mount(page, blocks());
     await byTestId(page, 'database-toolbar-settings').click();

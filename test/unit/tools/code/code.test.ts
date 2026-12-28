@@ -954,7 +954,7 @@ describe('CodeTool', () => {
 
       // Wait for async renderPreview to complete
       await vi.waitFor(() => {
-        expect(renderMermaid).toHaveBeenCalledWith('graph TD; A-->B;');
+        expect(renderMermaid).toHaveBeenCalledWith('graph TD; A-->B;', expect.any(Function));
       });
       expect(renderLatex).not.toHaveBeenCalled();
     });
@@ -980,6 +980,7 @@ describe('CodeTool', () => {
       const tool = new CodeTool(createOptions({ code, language: 'mermaid' }));
 
       tool.render();
+      await vi.waitFor(() => expect(drawn()).toBe(1));
       vi.mocked(renderMermaid).mockClear();
       document.documentElement.setAttribute('data-blok-theme', 'dark');
       await vi.waitFor(() => expect(drawn()).toBe(1));

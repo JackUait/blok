@@ -53,7 +53,6 @@ import {
 } from './constants';
 import type { CodeViewMode } from './constants';
 import { renderLatex } from '../../shared/katex';
-import { renderMermaid } from './mermaid-loader';
 import { pageTheme, watchPageTheme } from './page-theme';
 import { tokenizePrism, isHighlightable } from './prism-loader';
 import { LineGroups } from './line-groups';
@@ -72,6 +71,26 @@ import { CODE_FILENAME_ATTR, CODE_LANGUAGE_ATTR } from '../../components/modules
 import { overrideStatic } from '../../components/utils/override-static';
 import { SELF_PLACING_PARENTS } from '../nested-blocks';
 import { menuWidthPx } from '../../components/utils/popover/menu-width';
+import { onDemand } from '../../components/utils/on-demand';
+
+/** Both at once: the drawing code asks for Mermaid itself, but only after its own download. */
+const mermaidCode = /* @__PURE__ */ onDemand(() => Promise.all([import('./mermaid-loader'), import('mermaid')]));
+
+const drawMermaid = async (code: string): Promise<string> => {
+  try {
+    const [{ renderMermaid }] = await mermaidCode.load();
+
+    return await renderMermaid(code, pageTheme);
+  } catch (error) {
+    const text = document.createElement('span');
+
+    // The look of the drawing code's own errors.
+    text.className = 'text-red-500 text-sm';
+    text.textContent = error instanceof Error ? error.message : 'Unknown error';
+
+    return text.outerHTML;
+  }
+};
 
 const COPIED_FEEDBACK_DURATION = 1500;
 
@@ -464,7 +483,7 @@ export class CodeTool implements BlockTool {
       });
     }
     const rendered = language === 'mermaid'
-      ? await renderMermaid(code)
+      ? await drawMermaid(code)
       : await renderLatex(code);
 
     // The language may have changed while this rendered (an undo right after the pick).

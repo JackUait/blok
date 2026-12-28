@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import type { OutputData } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { Finger, PHONE, holdForMenu, middleOf, openBlok } from '../helpers/touch';
 
@@ -67,7 +68,7 @@ test('a finger held still on a block opens its menu, which acts on that block', 
 });
 
 // The hold picks the block the way a tap or hover does: a callout's text line is the callout, a cell is its table.
-for (const [name, data, pressed, left] of [
+const holds: [name: string, data: OutputData['blocks'], pressed: string, left: string[]][] = [
   ['the text line of a callout opens the callout menu', [
     { id: 'co', type: 'callout', data: { emoji: '', textColor: null, backgroundColor: null }, content: ['co-p'] },
     { id: 'co-p', type: 'paragraph', parent: 'co', data: { text: 'Callout row' } },
@@ -77,9 +78,11 @@ for (const [name, data, pressed, left] of [
     { id: 'table', type: 'table', data: { withHeadings: false, content: [['a1', 'b1'], ['a2', 'b2']] } },
     { id: 'after', type: 'paragraph', data: { text: 'After' } },
   ], '[data-blok-table-cell] [contenteditable="true"] >> nth=0', ['after']],
-] as const) {
+];
+
+for (const [name, data, pressed, left] of holds) {
   test(`a finger held still on ${name}`, async ({ page }) => {
-    await openBlok(page, [...data], 16);
+    await openBlok(page, data, 16);
     await holdForMenu(page, page.locator(pressed));
 
     await expect(page.getByTestId('block-tunes-popover')).toHaveAttribute('data-blok-popover-opened', 'true');

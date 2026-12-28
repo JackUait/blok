@@ -54,6 +54,13 @@ describe('openDatabaseConfirm', () => {
     expect(backdrop?.isConnected).toBe(false);
   });
 
+  // Without it the editor's Tab handling moves the current block behind the dialog and focus stays put.
+  it('owns its keyboard, so the editor behind it takes no key', () => {
+    void open();
+
+    expect(dialog()?.closest('[data-blok-keyboard-owner]')).not.toBeNull();
+  });
+
   it('shows the question with the confirm button above the cancel button', () => {
     void open();
 
@@ -276,5 +283,54 @@ describe('openDatabaseConfirm', () => {
         expect(body).not.toMatch(/background|(^|[^-])color\s*:/);
       }
     });
+  });
+});
+
+describe('openDatabaseChoice with label-only choices', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  const ask = (extra?: HTMLElement): Promise<number | null> => openDatabaseChoice({
+    title: 'Dependencies',
+    confirmLabel: 'Turn on dependencies',
+    closeLabel: 'Close',
+    role: 'dialog',
+    choicesLabel: 'Date shifting',
+    ...(extra === undefined ? {} : { extra }),
+    choices: [{ label: 'Overlap' }, { label: 'Maintain' }, { label: 'None' }],
+  });
+  const radios = (): HTMLElement[] => within(document.body).getAllByRole('radio');
+
+  it('names the group by its own label and leaves out the Cancel button and the empty descriptions', () => {
+    void ask();
+
+    expect(within(document.body).getByRole('radiogroup', { name: 'Date shifting' })).toBeInTheDocument();
+    expect(action('cancel')).toBeNull();
+    expect(document.querySelector('[data-blok-database-confirm-choice-description]')).toBeNull();
+  });
+
+  it('puts the extra control between the choices and the confirm button', () => {
+    const extra = document.createElement('button');
+
+    void ask(extra);
+
+    expect(extra.previousElementSibling).toHaveAttribute('data-blok-database-confirm-choices');
+    expect(extra.nextElementSibling).toBe(action('confirm'));
+  });
+
+  it('arrow keys move the pick and the focus, and wrap', async () => {
+    const answer = ask();
+
+    radios()[0].focus();
+    radios()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    expect(radios()[1]).toHaveFocus();
+    expect(radios().map((el) => el.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false']);
+    radios()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+    radios()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+    expect(radios()[2]).toHaveFocus();
+    action('confirm')?.click();
+
+    await expect(answer).resolves.toBe(2);
   });
 });

@@ -152,6 +152,8 @@ type Options struct {
 	// CollabStampAuthority is CollabStampAuthority: POST /edit inserts get the
 	// server's createdAt/By/With and lastEditedAt/By/With, and an update
 	// stamps its block's lastEdited*. False, the default, keeps the caller's.
+	// WithOwnStamps lets the host itself keep them for one edit. That is only
+	// in the Go server.
 	CollabStampAuthority bool
 
 	// Clock is the TimeProvider override: tickets, the rate limit window, S3

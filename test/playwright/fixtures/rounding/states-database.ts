@@ -599,6 +599,31 @@ export const surfaces: Surface[] = [
     },
   },
   {
+    id: 'db-st-dependencies', title: 'Timeline → first link → Dependencies', group: 'Dialogs', source: ['src/tools/database/database-dependencies-dialog.ts', 'src/tools/database/database-confirm-dialog.ts'],
+    open: async (page) => {
+      const day = new Date().toISOString().slice(0, 10);
+
+      await mount(page, database(views({ type: 'timeline', name: 'Timeline', timelineBy: 'p-due' }), [{ 'p-title': 'Alpha', 'p-due': day }, { 'p-title': 'Bravo', 'p-due': day }], RICH));
+      const bars = page.locator('[data-blok-database-timeline-bar]');
+
+      await bars.nth(0).hover();
+      const from = await bars.nth(0).locator('[data-blok-database-timeline-link-handle]').boundingBox();
+      const to = await bars.nth(1).boundingBox();
+
+      if (from === null || to === null) throw new Error('no layout');
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 5 });
+      await page.mouse.up();
+      const dialog = page.locator('[data-blok-database-confirm-dialog]');
+
+      await dialog.waitFor();
+      await settleMenu(page);
+
+      return dialog;
+    },
+  },
+  {
     id: 'db-st-form-preview', title: 'Form → Preview', group: 'Dialogs', source: [`${DB}/index.ts`, `${DB}/database-form-view.ts`],
     open: async (page) => {
       await mount(page, database(views({ type: 'form', name: 'Form' })), {}, FORMS);

@@ -266,8 +266,8 @@ test.describe('color picker, named rows', () => {
     const picked = picker.getByTestId('block-color-swatch-textColor-default');
     const other = picker.getByTestId('block-color-swatch-textColor-gray');
 
-    // Park the pointer away from the rows: a hovered row is filled.
-    await page.mouse.move(0, 0);
+    // Park the pointer on a title: a hovered row is filled, and off the menu the submenu closes.
+    await picker.getByTestId('block-color-section-textColor').getByTestId('block-color-title').hover();
     await expect(picked).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     const ink = await other.getByTestId('block-color-name').evaluate((el) => getComputedStyle(el).color);
 

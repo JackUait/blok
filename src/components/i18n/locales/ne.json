@@ -2539,6 +2539,8 @@
   "tools.database.settingsDependencyShiftMaintain": "सार्नुहोस् र वस्तुहरूबीचको समय कायम राख्नुहोस्",
   "tools.database.settingsDependencyShiftNone": "स्वतः नसार्नुहोस्",
   "tools.database.settingsDependencyWeekends": "सप्ताहान्त छल्नुहोस्",
+  "tools.database.dependenciesDialogDescription": "कुन वस्तुले अरूलाई रोक्छ वा अरूबाट रोकिएको छ भनी देखाउन निर्भरताहरू प्रयोग गर्नुहोस्।",
+  "tools.database.dependenciesDialogWeekendsDescription": "सारिएका वस्तुहरूलाई सप्ताहान्तमा सुरु वा समाप्त हुनबाट रोक्छ",
   "tools.database.linkedSourceMissing": "मूल डेटाबेस मेटाइएको छ र यसलाई सम्पादन गर्न सकिँदैन",
   "tools.database.linkedLinkSource": "डेटा स्रोत लिंक गर्नुहोस्",
   "tools.database.linkedPanelTitle": "नयाँ डेटाबेस",

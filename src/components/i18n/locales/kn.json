@@ -2539,6 +2539,8 @@
   "tools.database.settingsDependencyShiftMaintain": "ಸರಿಸಿ ಮತ್ತು ಐಟಂಗಳ ನಡುವಿನ ಅಂತರ ಉಳಿಸಿ",
   "tools.database.settingsDependencyShiftNone": "ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಸರಿಸಬೇಡಿ",
   "tools.database.settingsDependencyWeekends": "ವಾರಾಂತ್ಯಗಳನ್ನು ತಪ್ಪಿಸಿ",
+  "tools.database.dependenciesDialogDescription": "ಇತರ ಐಟಂಗಳನ್ನು ತಡೆಯುವ ಅಥವಾ ಅವುಗಳಿಂದ ತಡೆಯಲ್ಪಟ್ಟ ಐಟಂಗಳನ್ನು ತೋರಿಸಲು ಅವಲಂಬನೆಗಳನ್ನು ಬಳಸಿ.",
+  "tools.database.dependenciesDialogWeekendsDescription": "ಸರಿಸಿದ ಐಟಂಗಳು ವಾರಾಂತ್ಯದಲ್ಲಿ ಪ್ರಾರಂಭ ಅಥವಾ ಮುಕ್ತಾಯವಾಗದಂತೆ ತಡೆಯುತ್ತದೆ",
   "tools.database.linkedSourceMissing": "ಮೂಲ ಡೇಟಾಬೇಸ್ ಅನ್ನು ಅಳಿಸಲಾಗಿದೆ ಮತ್ತು ಅದನ್ನು ಸಂಪಾದಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ",
   "tools.database.linkedLinkSource": "ಡೇಟಾ ಮೂಲವನ್ನು ಲಿಂಕ್ ಮಾಡಿ",
   "tools.database.linkedPanelTitle": "ಹೊಸ ಡೇಟಾಬೇಸ್",

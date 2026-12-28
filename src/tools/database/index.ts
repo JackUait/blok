@@ -12,7 +12,7 @@ import type { AgentRun } from '../../../types/api';
 import type { BlockReplayCapture, DatabaseRowNotMovedPayload } from '../../../types/events/editor-events';
 import { HistoryDraftsCommit, type HistoryDraftsCommitPayload } from '../../components/events/HistoryDraftsCommit';
 import type { HistoryDraft, HistoryStep } from '../../../types/api/history';
-import type { AutofillSettings, ButtonAction, ButtonCallbackAction, ButtonSendNotificationAction, DatabaseAdapter, DatabaseData, DatabaseIcon, FilterConfig, DatabaseSavedAutomations, DatabaseConfig, DatabaseFormSubmission, DatabasePerson, DatabaseRow, DatabaseRowData, DatabaseRowMeta, OpenPagesIn, FormSettings, PropertyDefinition, PropertySettingsV2, PropertyType, DatabaseSourceRef, DatabaseLinkedSourceSnapshot, RelationRole, RelationSettings, TemplateRepeat, ViewType, SelectOption, DatabaseViewConfig, DeletedPropertyDefinition, PropertyValue, DatabasePermissionAction, DashboardWidget, DashboardRow, PageVisibility, DatabaseBacklink, DateReminderOffset, DatabaseMapLngLat, PlaceValue, LoadLimit, ViewCalculation } from './types';
+import type { AutofillSettings, ButtonAction, ButtonCallbackAction, ButtonSendNotificationAction, DatabaseAdapter, DatabaseData, DatabaseIcon, FilterConfig, DatabaseSavedAutomations, DatabaseConfig, DatabaseFormSubmission, DatabasePerson, DatabaseRow, DatabaseRowData, DatabaseRowMeta, OpenPagesIn, FormSettings, PropertyDefinition, PropertySettingsV2, PropertyType, DatabaseSourceRef, DatabaseLinkedSourceSnapshot, RelationRole, RelationSettings, TemplateRepeat, ViewType, SelectOption, DatabaseViewConfig, DeletedPropertyDefinition, PropertyValue, DatabasePermissionAction, DashboardWidget, DashboardRow, PageVisibility, DatabaseBacklink, DateReminderOffset, DependencySettings, DatabaseMapLngLat, PlaceValue, LoadLimit, ViewCalculation } from './types';
 import { countFilterRules } from './filter-tree';
 import { adapterRowValues, assignUniqueIds, createDefaultStatusOptions, createDefaultStatusSettings, filesOf, orderedStatusOptions, personIdsOf, readPropertyValue, statusGroupsOf, isListValueType, withEmptyLists, isReadOnlyType } from './property-values';
 import { isOutputData, isPlaceValue } from './tier3-values';
@@ -42,6 +42,7 @@ import { descendantsOf, nestRows, parentMap, relationPair, resolveSubItemsDispla
 import { comparePositions, positionsBetween } from './positions';
 import { mapRowValues } from './row-move';
 import { dependencyArrows, shiftDependents } from './dependencies';
+import { openDependenciesDialog } from './database-dependencies-dialog';
 import { templateMenuItems, templateRepeatItems, templateRepeatSummary } from './database-template-menu';
 import type { TemplateRepeatHost } from './database-template-menu';
 import { resolveDynamicProperties } from './dynamic-values';
@@ -852,6 +853,7 @@ export class DatabaseTool implements BlockTool {
   private readonly submittedForms = new Map<string, DatabaseFormSubmission | null>();
   private formQuestionEdit = false;
   private formPromptAbort: AbortController | null = null;
+  private dependenciesAbort: AbortController | null = null;
   /** Automations and AI autofill. Made once: every view switch makes a new sync with it. */
   private readonly hostLevers: DatabaseHostLevers;
 
@@ -3449,6 +3451,7 @@ export class DatabaseTool implements BlockTool {
     this.formPreview?.close();
     this.pinnedGroupModal?.close();
     this.formPromptAbort?.abort();
+    this.dependenciesAbort?.abort();
     this.api.events.off(DATABASE_GONE_EVENT, this.handleDatabaseGone);
     this.api.events.emit(DATABASE_GONE_EVENT, { databaseId: this.block.id });
     this.hostLevers.destroy();
@@ -9248,25 +9251,57 @@ export class DatabaseTool implements BlockTool {
   }
 
   /** Database settings → Dependencies: the "Blocked by" / "Blocking" pair. */
-  setDependenciesEnabled(on: boolean): void {
-    this.setRelationPairEnabled(on, 'blockedBy', 'blocking', 'tools.database.dependenciesBlockedByName', 'tools.database.dependenciesBlockingName', false);
+  setDependenciesEnabled(on: boolean, settings?: DependencySettings): void {
+    this.setRelationPairEnabled(on, 'blockedBy', 'blocking', 'tools.database.dependenciesBlockedByName', 'tools.database.dependenciesBlockingName', false, settings === undefined ? {} : { dependency: settings });
   }
 
-  /** The bars' link handle: onto the view's relation, else (findings C16) onto a new dependency pair. */
-  private timelineLink(arrowsProperty: PropertyDefinition | undefined): { link?: (from: string, to: string) => void } {
+  /**
+   * The bars' link handle: onto the view's relation, else it asks to turn dependencies on.
+   * Saved relations say whether they are on; there is no flag to keep in step with them.
+   */
+  private timelineLink(arrowsProperty: PropertyDefinition | undefined): { link?: (from: string, to: string) => void | Promise<void> } {
     if (arrowsProperty?.type === 'relation') {
       return { link: (from, to) => this.linkDependency(arrowsProperty.id, from, to) };
     }
 
-    return this.readOnly ? {} : { link: (from, to) => this.linkNewDependency(from, to) };
+    // Under the lock no pair can be added, so a handle would do nothing.
+    if (this.readOnly || this.structureLocked()) return {};
+    const schema = this.model.getSchema();
+    // Another view already draws links here: the database uses them, so do not ask.
+    const linked = this.model.getViews().some((view) => {
+      const id = resolveArrowsBy(view, schema);
+
+      return schema.some((p) => p.id === id && p.type === 'relation');
+    });
+
+    return { link: linked ? (from, to) => this.linkNewDependency(from, to) : () => this.askForDependencies() };
   }
 
-  /** findings C16: a link drawn before dependencies exist turns them on, then links. */
   private linkNewDependency(from: string, to: string): void {
-    if (this.dependencyPair() === undefined) this.setDependenciesEnabled(true);
-    const pair = this.dependencyPair();
+    this.inOneStep(() => {
+      if (this.dependencyPair() === undefined) this.setDependenciesEnabled(true);
+      const pair = this.dependencyPair();
 
-    if (pair !== undefined) this.linkDependency(pair.forward, from, to);
+      if (pair !== undefined) this.linkDependency(pair.forward, from, to);
+    });
+  }
+
+  /**
+   * Notion's first link: asks to turn dependencies on. As there, the arrow that asked is never saved,
+   * not even on a yes; the next one is.
+   */
+  private async askForDependencies(): Promise<void> {
+    this.dependenciesAbort?.abort();
+    const abort = new AbortController();
+
+    this.dependenciesAbort = abort;
+    const settings = await openDependenciesDialog({ i18n: this.api.i18n, directionSource: this.element, signal: abort.signal });
+
+    // The dialog is async: a peer may have turned them on, locked the database or deleted it.
+    if (settings === null || this.destroyed || this.readOnly || this.structureLocked() || this.dependencyPair() !== undefined) return;
+    this.keepTimelinePlace();
+    // One schema write: each write redraws, and a redraw uses the kept place up.
+    this.inOneStep(() => this.setDependenciesEnabled(true, settings));
   }
 
   /** A link drawn on the timeline: `from` blocks `to`. Both sides in one undo step. */
@@ -9317,7 +9352,7 @@ export class DatabaseTool implements BlockTool {
     this.setRelationPairEnabled(on, 'parentItem', 'subItems', 'tools.database.subItemsParentName', 'tools.database.subItemsChildrenName', true);
   }
 
-  private setRelationPairEnabled(on: boolean, forwardRole: RelationRole, backwardRole: RelationRole, forwardName: string, backwardName: string, forwardLimitOne: boolean): void {
+  private setRelationPairEnabled(on: boolean, forwardRole: RelationRole, backwardRole: RelationRole, forwardName: string, backwardName: string, forwardLimitOne: boolean, forwardSettings: PropertySettingsV2 = {}): void {
     if (this.readOnly || (this.model.isDatabaseLocked() && !this.unlockedForMe)) return;
     const pair = relationPair(this.model.getSchema(), this.dataId, forwardRole, backwardRole);
 
@@ -9337,6 +9372,7 @@ export class DatabaseTool implements BlockTool {
       return;
     }
     const forward = this.model.addProperty(this.api.i18n.t(forwardName), 'relation', undefined, {}, {
+      ...forwardSettings,
       relation: { targetDatabaseId: this.dataId, ...(forwardLimitOne ? { limit: 1 as const } : {}), twoWay: true, role: forwardRole },
     });
     const backward = this.model.addProperty(this.api.i18n.t(backwardName), 'relation', undefined, {}, {
@@ -9349,7 +9385,7 @@ export class DatabaseTool implements BlockTool {
       const prop = this.model.getProperty(id);
 
       if (prop !== undefined) {
-        void this.sync.syncCreateProperty({ id: prop.id, name: prop.name, type: prop.type, position: prop.position, ...(prop.relation !== undefined ? { relation: prop.relation } : {}) });
+        void this.sync.syncCreateProperty({ id: prop.id, name: prop.name, type: prop.type, position: prop.position, ...(prop.relation !== undefined ? { relation: prop.relation } : {}), ...(prop.dependency !== undefined ? { dependency: prop.dependency } : {}) });
       }
     });
     this.commitSchema();

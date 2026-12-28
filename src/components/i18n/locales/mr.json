@@ -2539,6 +2539,8 @@
   "tools.database.settingsDependencyShiftMaintain": "सरकवा आणि आयटममधील अंतर कायम ठेवा",
   "tools.database.settingsDependencyShiftNone": "आपोआप सरकवू नका",
   "tools.database.settingsDependencyWeekends": "शनिवार-रविवार टाळा",
+  "tools.database.dependenciesDialogDescription": "कोणते आयटम इतरांना अडवतात किंवा त्यांच्यामुळे अडले आहेत हे दाखवण्यासाठी अवलंबित्व वापरा.",
+  "tools.database.dependenciesDialogWeekendsDescription": "सरकवलेले आयटम शनिवार-रविवारी सुरू होण्यापासून किंवा संपण्यापासून रोखते",
   "tools.database.linkedSourceMissing": "मूळ डेटाबेस हटवला गेला आहे आणि तो संपादित करता येत नाही",
   "tools.database.linkedLinkSource": "डेटा स्रोत लिंक करा",
   "tools.database.linkedPanelTitle": "नवीन डेटाबेस",

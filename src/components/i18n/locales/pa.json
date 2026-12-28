@@ -2539,6 +2539,8 @@
   "tools.database.settingsDependencyShiftMaintain": "ਖਿਸਕਾਓ ਅਤੇ ਆਈਟਮਾਂ ਵਿਚਕਾਰ ਸਮਾਂ ਬਰਕਰਾਰ ਰੱਖੋ",
   "tools.database.settingsDependencyShiftNone": "ਆਪਣੇ-ਆਪ ਨਾ ਖਿਸਕਾਓ",
   "tools.database.settingsDependencyWeekends": "ਹਫ਼ਤੇ ਦੇ ਅੰਤ ਤੋਂ ਬਚੋ",
+  "tools.database.dependenciesDialogDescription": "ਕਿਹੜੀਆਂ ਆਈਟਮਾਂ ਹੋਰਾਂ ਨੂੰ ਰੋਕਦੀਆਂ ਹਨ ਜਾਂ ਉਹਨਾਂ ਕਰਕੇ ਰੁਕੀਆਂ ਹਨ, ਇਹ ਦਿਖਾਉਣ ਲਈ ਨਿਰਭਰਤਾਵਾਂ ਵਰਤੋ।",
+  "tools.database.dependenciesDialogWeekendsDescription": "ਖਿਸਕਾਈਆਂ ਆਈਟਮਾਂ ਨੂੰ ਹਫ਼ਤੇ ਦੇ ਅੰਤ ’ਤੇ ਸ਼ੁਰੂ ਜਾਂ ਖ਼ਤਮ ਹੋਣ ਤੋਂ ਰੋਕਦਾ ਹੈ",
   "tools.database.linkedSourceMissing": "ਮੂਲ ਡਾਟਾਬੇਸ ਮਿਟਾ ਦਿੱਤਾ ਗਿਆ ਹੈ ਅਤੇ ਇਸਨੂੰ ਸੰਪਾਦਿਤ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਦਾ",
   "tools.database.linkedLinkSource": "ਡਾਟਾ ਸਰੋਤ ਲਿੰਕ ਕਰੋ",
   "tools.database.linkedPanelTitle": "ਨਵਾਂ ਡਾਟਾਬੇਸ",

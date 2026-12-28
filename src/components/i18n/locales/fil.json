@@ -2539,6 +2539,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Ilipat at panatilihin ang pagitan ng mga item",
   "tools.database.settingsDependencyShiftNone": "Huwag awtomatikong ilipat",
   "tools.database.settingsDependencyWeekends": "Iwasan ang mga katapusan ng linggo",
+  "tools.database.dependenciesDialogDescription": "Gumamit ng mga dependency para ipakita ang mga item na humaharang o hinaharangan ng ibang item.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Pinipigilang magsimula o magtapos sa katapusan ng linggo ang mga inilipat na item",
   "tools.database.linkedSourceMissing": "Nabura na ang orihinal na database at hindi na ito mae-edit",
   "tools.database.linkedLinkSource": "Mag-link ng data source",
   "tools.database.linkedPanelTitle": "Bagong database",

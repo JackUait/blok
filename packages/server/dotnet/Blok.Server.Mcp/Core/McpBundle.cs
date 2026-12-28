@@ -58,22 +58,34 @@ internal sealed class McpBundle(IBlokRuntime runtime, long? allocationBudgetByte
     string?[] names = [document.Key, document.From, document.Base?.Key, McpJson.String(input["nextDocumentKey"])];
     string[] documents = [.. names.OfType<string>()];
 
-    if (from is not null)
-    {
-      var answer = await CallOnAsync(documents, brings: false, operation, named + from + rest, cancellationToken);
+    string? whole = null;
 
-      if (answer != DocumentNotKept)
+    while (true)
+    {
+      if (from is not null)
+      {
+        var answer = await CallOnAsync(documents, brings: false, operation, named + from + rest, cancellationToken);
+
+        if (answer != DocumentNotKept)
+        {
+          document.WasSent();
+
+          return ReadHeld(operation, answer);
+        }
+      }
+      whole ??= $"{named}\"document\":{document.Document},\"history\":{document.History.Text},{rest}";
+
+      var brought = await CallOnAsync(documents, brings: true, operation, whole, cancellationToken);
+
+      if (brought != JintBlokRuntime.DocumentKept)
       {
         document.WasSent();
 
-        return ReadHeld(operation, answer);
+        return ReadHeld(operation, brought);
       }
+      // Another call brought it while this one waited.
+      from = string.Empty;
     }
-    var whole = await CallOnAsync(documents, brings: true, operation, $"{named}\"document\":{document.Document},\"history\":{document.History.Text},{rest}", cancellationToken);
-
-    document.WasSent();
-
-    return ReadHeld(operation, whole);
   }
 
   /// <summary>

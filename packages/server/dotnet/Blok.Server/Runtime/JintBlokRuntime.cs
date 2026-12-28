@@ -247,6 +247,12 @@ internal sealed class JintBlokRuntime : IBlokRuntime
   // The bundle's answer from an engine that does not hold the named document (src/view/server-runtime.ts).
   private const string DocumentNotKept = "{\"documentNotKept\":true}";
 
+  /// <summary>
+  /// Answers a call that brings a document to a pool where a free engine has it by now: the caller
+  /// asks for it by name.
+  /// </summary>
+  internal const string DocumentKept = "{\"documentKept\":true}";
+
   public async ValueTask<string> InvokeUntilAsync(
       string operation,
       string inputJson,
@@ -263,14 +269,14 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     {
       var (result, engine) = await RunAsync(operation, inputJson, timeout, allocationBudgetBytes, documents, brings, gone, cancellationToken);
 
-      if (result != DocumentNotKept || !engines.Lacks(documents, engine))
+      if (engine is null || result != DocumentNotKept || !engines.Lacks(documents, engine))
       {
         return result;
       }
     }
   }
 
-  private async ValueTask<(string Result, Engine Engine)> RunAsync(
+  private async ValueTask<(string Result, Engine? Engine)> RunAsync(
       string operation,
       string inputJson,
       TimeSpan? timeout,
@@ -286,7 +292,10 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     ValidateConstraints(timeout, allocationBudgetBytes);
 
     using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, gone);
-    var engine = await TakeAsync(documents, brings, waiting.Token);
+    if (await TakeAsync(documents, brings, waiting.Token) is not { } engine)
+    {
+      return (DocumentKept, null);
+    }
     var deadline = Deadline(engine);
     var memory = Memory(engine);
     var callTimeout = timeout ?? this.timeout;
@@ -437,9 +446,16 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     free.Writer.TryWrite(true);
   }
 
-  private async ValueTask<Engine> TakeAsync(IReadOnlyList<string> documents, bool brings, CancellationToken cancellationToken)
+  // Null: the call brings a document that a free engine has.
+  private async ValueTask<Engine?> TakeAsync(IReadOnlyList<string> documents, bool brings, CancellationToken cancellationToken)
   {
     await free.Reader.ReadAsync(cancellationToken);
+    if (brings && engines.FreeHolder([documents[0]]))
+    {
+      free.Writer.TryWrite(true);
+
+      return null;
+    }
 
     return engines.Take(documents, brings)
         ?? throw new InvalidOperationException("The Blok runtime pool lost an engine.");

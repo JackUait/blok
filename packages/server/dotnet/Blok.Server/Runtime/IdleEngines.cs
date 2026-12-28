@@ -41,7 +41,8 @@ internal sealed class IdleEngines<TEngine>
   /// <summary>
   /// The engine for a call on these documents: the one that holds one of them, if it is free, so that
   /// not every engine needs a copy. Null when no engine is free. A call that brings the first of them
-  /// runs on an engine without that one, or the next call would lack it again.
+  /// runs on an engine without that one, or the next call would lack it again. <see cref="FreeHolder"/>
+  /// says first whether a free engine has it.
   /// </summary>
   internal TEngine? Take(IReadOnlyList<string> documents, bool brings = false)
   {
@@ -73,18 +74,24 @@ internal sealed class IdleEngines<TEngine>
       {
         engines.Insert(0, engine);
       }
-      var free = false;
-
       foreach (var name in documents)
       {
         if (holders.TryGetValue(name, out var has))
         {
           has.Remove(engine);
-          free |= has.Exists(engines.Contains);
         }
       }
 
-      return free;
+      return FreeHolder(documents);
+    }
+  }
+
+  /// <summary>Whether a free engine holds one of the documents.</summary>
+  internal bool FreeHolder(IReadOnlyList<string> documents)
+  {
+    lock (turn)
+    {
+      return documents.Any(name => holders.TryGetValue(name, out var has) && has.Exists(engines.Contains));
     }
   }
 

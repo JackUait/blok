@@ -149,7 +149,24 @@ public sealed class EngineChoiceTests
       await Task.WhenAll(Read(), Read());
     }
 
-    Assert.InRange(runtime.Whole, 1, 3);
+    Assert.InRange(runtime.Read, 1, 2);
+  }
+
+  /// <summary>
+  /// Eight calls at once on a document no engine has: those that waited for an engine find it there, and
+  /// each engine reads it once at most.
+  /// </summary>
+  [Fact]
+  public async Task CallsThatWaitedDoNotBringTheDocumentAgain()
+  {
+    var runtime = new Watched(JintBlokRuntime.FromEmbeddedResource(poolSize: 2));
+    var bundle = new McpBundle(runtime);
+    var held = HeldDocument.Of(Words("for eight"));
+
+    var answers = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => bundle.Holding(held).CallAsync("mcpRead", Input(write: true)))));
+
+    Assert.All(answers, answer => Assert.Contains("for eight", McpJson.Write(answer), StringComparison.Ordinal));
+    Assert.InRange(runtime.Read, 1, 2);
   }
 
   /// <summary>More documents than one engine keeps, each called in turn: with two free engines none is sent a second time.</summary>
@@ -238,6 +255,11 @@ public sealed class EngineChoiceTests
 
     internal int Whole => whole;
 
+    private int read;
+
+    /// <summary>The whole documents an engine read.</summary>
+    internal int Read => read;
+
     /// <summary>How long a whole document takes to write out.</summary>
     internal TimeSpan WritesOut { get; set; }
 
@@ -251,6 +273,15 @@ public sealed class EngineChoiceTests
       {
         Interlocked.Increment(ref whole);
         await Task.Delay(WritesOut, cancellationToken);
+
+        var answer = await real.InvokeUntilAsync(operation, inputJson, timeout, allocationBudgetBytes, documents, brings, gone, cancellationToken);
+
+        if (answer != JintBlokRuntime.DocumentKept)
+        {
+          Interlocked.Increment(ref read);
+        }
+
+        return answer;
       }
 
       return await real.InvokeUntilAsync(operation, inputJson, timeout, allocationBudgetBytes, documents, brings, gone, cancellationToken);

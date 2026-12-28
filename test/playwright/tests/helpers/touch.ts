@@ -158,7 +158,7 @@ export const openInsertSheet = async (page: Page): Promise<void> => {
 const option = (id: string, label: string, color: string, position: string): Record<string, string> => ({ id, label, color, position });
 
 /** A database of plants, open on one view. */
-export const garden = (type: 'board' | 'table' | 'list' | 'gallery'): OutputData['blocks'] => {
+export const garden = (type: 'board' | 'table' | 'list' | 'gallery', locked = false): OutputData['blocks'] => {
   const rows: Array<[string, string]> = [
     ['Sunflower', 'o-seed'], ['Plum tomato', 'o-bed'], ['Runner bean', 'o-bed'], ['Sweet basil', 'o-pick'],
   ];
@@ -172,7 +172,7 @@ export const garden = (type: 'board' | 'table' | 'list' | 'gallery'): OutputData
         title: 'Garden',
         activeViewId: 'v1',
         schema: [
-          { id: 'p-title', name: 'Plant', type: 'title', position: 'a0' },
+          { id: 'p-title', name: 'Plant', type: 'title', position: 'a0', ...(locked ? { databaseLocked: true } : {}) },
           { id: 'p-stage', name: 'Stage', type: 'select', position: 'a1', config: { options: [
             option('o-seed', 'Seed tray', 'yellow', 'a0'), option('o-bed', 'In the bed', 'green', 'a1'), option('o-pick', 'Ready', 'red', 'a2'),
           ] } },

@@ -1265,9 +1265,12 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     const moved = await quarantineTail(lineage, code);
 
     state.settingAside = null;
-    // The big edit went with the tail, so nothing waits any more.
-    if (moved && !state.destroyed) {
-      releaseOversized();
+
+    // The big edit went with the tail but is still in the document, and the store takes no
+    // edit before the next connection. So the page stays held until it has the room's document.
+    if (moved && state.oversizedIn !== null && state.synced) {
+      teardownGeneration(true);
+      scheduleReconnect(undefined, `${docId} set aside refused edits, one of them over the server's limit`);
     }
 
     if (state.redrainRequested) {
@@ -1320,7 +1323,8 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     // the rejected one, so sending them alone would apply a dependent edit the
     // server has no base for.
     state.rebuild = true;
-    state.settingAside = setAside(lineage, frame.code);
+    // One pass takes every row, so a second refusal needs no second one.
+    state.settingAside ??= setAside(lineage, frame.code);
   };
 
   const tellWriteAccess = (allowed: boolean): void => {
@@ -1355,7 +1359,8 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     if (state.rebuild && state.synced) {
       const { generation, settingAside } = state;
       const takeRoomAgain = (): void => {
-        if (!isStale(generation) && state.mayWrite) {
+        // Not synced: the connection dropped, and its reconnect takes the room, or the session ended.
+        if (!isStale(generation) && state.synced && state.mayWrite) {
           teardownGeneration(true);
           cycle.open();
         }
@@ -1927,6 +1932,17 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
 
   const openGeneration = (): void => {
     if (state.destroyed) {
+      return;
+    }
+
+    // Words typed on the new connection would be moved out with the refused ones.
+    if (state.settingAside !== null) {
+      void state.settingAside.then(() => {
+        if (state.phase === 'offline' && state.reconnectTimer === null) {
+          openGeneration();
+        }
+      });
+
       return;
     }
 

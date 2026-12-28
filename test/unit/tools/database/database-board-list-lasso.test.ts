@@ -111,7 +111,7 @@ describe('board and list take a lasso', () => {
 
       lasso(list, { left: 600, top: 10, right: 760, bottom: 40 });
       expect(list.hasAttribute('data-lassoing')).toBe(true);
-      document.dispatchEvent(new MouseEvent('mouseup'));
+      document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
       expect(list.hasAttribute('data-lassoing')).toBe(false);
     });
 
@@ -121,7 +121,26 @@ describe('board and list take a lasso', () => {
 
       lasso(list, { left: 600, top: 10, right: 760, bottom: 40 });
       expect(list.hasAttribute('data-resting')).toBe(false);
-      document.dispatchEvent(new MouseEvent('mouseup'));
+      document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+      expect(list.hasAttribute('data-resting')).toBe(true);
+      document.dispatchEvent(new Event('pointermove'));
+      expect(list.hasAttribute('data-resting')).toBe(false);
+    });
+
+    // Core's own mouseup handler sends the band once more; a mark left behind hides every row's controls.
+    it('clears the mark after the band core sends on the release itself', () => {
+      const list = mount(vi.fn());
+      const band = { left: 600, top: 10, right: 760, bottom: 40 };
+      const late = (): void => {
+        lasso(list, band);
+      };
+
+      document.addEventListener('mouseup', late);
+      lasso(list, band);
+      document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+      document.removeEventListener('mouseup', late);
+
+      expect(list.hasAttribute('data-lassoing')).toBe(false);
       expect(list.hasAttribute('data-resting')).toBe(true);
       document.dispatchEvent(new Event('pointermove'));
       expect(list.hasAttribute('data-resting')).toBe(false);

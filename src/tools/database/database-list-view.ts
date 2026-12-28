@@ -207,8 +207,9 @@ export class DatabaseListView implements DatabaseViewRenderer {
 
     if (wrapper === null || wrapper.hasAttribute('data-lassoing') === on) return;
     wrapper.toggleAttribute('data-lassoing', on);
-    if (on) document.addEventListener('mouseup', this.endLasso, { once: true, capture: true });
-    else document.removeEventListener('mouseup', this.endLasso, { capture: true });
+    // On window: core's mouseup listener on document sends the band once more, and would set the mark again.
+    if (on) window.addEventListener('mouseup', this.endLasso, { once: true });
+    else window.removeEventListener('mouseup', this.endLasso);
   }
 
   private readonly endLasso = (): void => {

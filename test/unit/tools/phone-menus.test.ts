@@ -5,13 +5,14 @@ import { Paragraph } from '../../../src/tools/paragraph';
 import { TabTool } from '../../../src/tools/tab';
 import { TabsTool } from '../../../src/tools/tabs';
 import { PasteMenuController } from '../../../src/tools/link/paste-menu/controller';
+import type { PasteMenuI18n } from '../../../src/tools/link/paste-menu/items';
 import { PagePicker } from '../../../src/tools/page/page-picker';
 import { TableCellSelection } from '../../../src/tools/table/table-cell-selection';
 import { createGripPopover } from '../../../src/tools/table/table-row-col-popover';
 import type { I18n } from '../../../types/api';
 
 const WORDS: Record<string, string> = { 'find.close': 'Close', 'a11y.back': 'Back', 'tools.table.rows': 'Rows', 'tools.table.title': 'Table' };
-const i18n = { t: (key: string) => WORDS[key] ?? key, has: () => false, getLocale: () => 'en', getEnglishTranslation: (key: string) => key } as unknown as I18n;
+const i18n = { t: (key: string) => WORDS[key] ?? key, has: () => false, getLocale: () => 'en', getEnglishTranslation: (key: string) => key } as unknown as I18n & PasteMenuI18n;
 const openSheet = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-blok-popover-sheet][data-blok-popover-opened="true"]');
 // jsdom keeps innerText out of textContent.
 const title = (): string | undefined => openSheet()?.querySelector<HTMLElement>('[data-blok-testid="popover-header-text"]')?.innerText;

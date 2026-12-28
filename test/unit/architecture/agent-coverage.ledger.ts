@@ -329,6 +329,8 @@ export const LEDGER: Record<CapabilityId, Coverage> = {
 
   // tune — internal tunes (tools.ts:323-341) and block settings items (blockSettings.ts)
   'tune:delete': cmd('block.delete'),
+  'tune:insert-below': cmd('block.insert'),
+  'tune:columns-menu': exempt('chrome', 'Opens the menu of the columns around the block; changes nothing in the document.'),
   'tune:copyLink': exempt('clipboard', 'Copies a link to the block to the OS clipboard; agents address blocks by id from doc.read.'),
   'tune:duplicate': cmd('block.duplicate'),
   'tune:duplicate-with-content': cmd('block.duplicate'),

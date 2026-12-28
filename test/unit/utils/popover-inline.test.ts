@@ -205,7 +205,7 @@ describe('PopoverInline', () => {
 
       const container = popover.getElement().querySelector<HTMLElement>(`[${DATA_ATTR.popoverContainer}]`);
 
-      expect(container?.style.boxShadow).toBe('var(--blok-shadow-outline-lg)');
+      expect(container?.style.boxShadow).toBe('var(--_blok-popover-shadow, var(--blok-shadow-outline-lg))');
       expect(container?.className).not.toMatch(/(^|\s)rounded/);
       expect(container?.className).toContain('px-(--blok-space-2)');
       expect(container?.className).toContain('pt-(--blok-space-1-5)');

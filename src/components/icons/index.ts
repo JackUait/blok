@@ -83,6 +83,8 @@ const HEXAGON_16 = '<path d="M8 2l5.25 3v6L8 14l-5.25-3V5Z" stroke="currentColor
 const LOCK_BODY_16 = '<rect x="2.75" y="6.5" width="10.5" height="7" rx="1.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const CENTER_RING_16 = '<circle cx="8" cy="8" r="1.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const SPEAKER_CONE_16 = '<path d="M7.25 4 4.75 6H3.5a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h1.25l2.5 2Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
+const INDENTED_LINES_20 = '<path d="M10 7.75h6.5M10 12.25h6.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
+const INDENTED_LINE_16 = '<path d="M8.5 8h5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 
 // Strokes, written inside a path's d next to the icon's own strokes.
 const LINK_OUT_SHAFT_STROKE_16 = 'M9.5 13.5l4-4';
@@ -808,6 +810,35 @@ export const IconUTurnLeft20 = `
 export const IconUndo20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="${/*#__PURE__*/ chevron(3.5, 7.5, 'left', 3.5)}M3.5 7.5h8.75a4.25 4.25 0 0 1 0 8.5H9.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
+export const IconRedo20 = `
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <path d="${/*#__PURE__*/ chevron(16.5, 7.5, 'right', 3.5)}M16.5 7.5H7.75a4.25 4.25 0 0 0 0 8.5h2.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
+export const IconIndent20 = `
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  ${TOP_AND_BOTTOM_RULES_20}
+  ${INDENTED_LINES_20}
+  <path d="${/*#__PURE__*/ chevron(6.25, 10, 'right', 2.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
+export const IconOutdent20 = `
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  ${TOP_AND_BOTTOM_RULES_20}
+  ${INDENTED_LINES_20}
+  <path d="${/*#__PURE__*/ chevron(3.75, 10, 'left', 2.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
+export const IconKeyboardHide20 = `
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <rect x="3" y="3.5" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M7.5 9.5h5${/*#__PURE__*/ chevron(10, 16.75, 'down', 2)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -3681,6 +3712,35 @@ export const IconUnderline16 = `
 export const IconUndo16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="${/*#__PURE__*/ chevron(2.5, 6, 'left', 3)}M2.5 6H10a3.5 3.5 0 0 1 0 7H7.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
+export const IconRedo16 = `
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <path d="${/*#__PURE__*/ chevron(13.5, 6, 'right', 3)}M13.5 6H6a3.5 3.5 0 0 0 0 7h2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
+export const IconIndent16 = `
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  ${TOP_AND_BOTTOM_RULES_16}
+  ${INDENTED_LINE_16}
+  <path d="${/*#__PURE__*/ chevron(5, 8, 'right', 2)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
+export const IconOutdent16 = `
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  ${TOP_AND_BOTTOM_RULES_16}
+  ${INDENTED_LINE_16}
+  <path d="${/*#__PURE__*/ chevron(3, 8, 'left', 2)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
+export const IconKeyboardHide16 = `
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <rect x="2" y="2" width="12" height="7" rx="2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M6 6.25h4${/*#__PURE__*/ chevron(8, 13.5, 'down', 1.75)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 

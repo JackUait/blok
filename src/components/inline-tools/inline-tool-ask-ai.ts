@@ -7,6 +7,8 @@ import { mountCharacter } from '../modules/assistant/character';
 import { dressSkillIcon } from '../modules/assistant/skill-icons';
 import { css as popoverItemCls } from '../utils/popover/components/popover-item/popover-item-default/popover-item-default.const';
 import { PopoverItemType } from '../utils/popover';
+import type { PopoverItemParams } from '../utils/popover';
+import { isMobileScreen } from '../utils';
 import { twMerge } from '../utils/tw';
 
 // Same hover and keyboard-focus tints as the toolbar's own cells.
@@ -98,10 +100,36 @@ export class AskAiInlineTool implements InlineTool {
       toggle.setAttribute('aria-expanded', String(!skills.hidden));
     });
 
+    if (isMobileScreen()) {
+      row.append(open);
+      root.append(row);
+
+      return [{ type: PopoverItemType.Html, element: root, name: 'askAi' }, this.skillsAsSheet()];
+    }
     row.append(open, toggle);
     root.append(row, skills);
 
     return { type: PopoverItemType.Html, element: root, name: 'askAi' };
+  }
+
+  /** The row over the keyboard has no room to fold out in. */
+  private skillsAsSheet(): PopoverItemParams {
+    const t = (key: string): string => this.api.i18n.t(key);
+
+    return {
+      name: 'askAiSkills',
+      icon: IconChevronDown16,
+      // The toolbar names a tool by its hint.
+      hint: { title: t('assistant.actions') },
+      children: {
+        hideChevron: true,
+        items: assistantActions('selection', t).map(({ label, prompt, icon }) => ({
+          title: label,
+          icon,
+          onActivate: () => this.run(prompt),
+        })),
+      },
+    };
   }
 
   /** Opens the bar, with a skill's prompt if given. The bar reads the selection before the toolbar closes. */

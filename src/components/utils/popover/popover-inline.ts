@@ -138,8 +138,6 @@ export class PopoverInline extends PopoverDesktop {
         css.popoverContainer,
         cssInline.popoverContainer
       );
-      // Own token so the other menus keep --blok-shadow-outline-lg.
-      this.nodes.popoverContainer.style.boxShadow = 'var(--blok-shadow-outline-lg)';
     }
 
     // The values show() writes when the card is not flipped. Both inherit to

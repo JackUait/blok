@@ -269,6 +269,7 @@ class Room {
       // of being quietly ignored by a harness that stands in for the server.
       case 'queryAwareness':
       case 'permissionDenied':
+      case 'access':
       case 'control':
       case 'limits':
       case 'acknowledgement':

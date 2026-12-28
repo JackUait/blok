@@ -375,6 +375,18 @@ const commitTogether = async (
 };
 
 /**
+ * Commits a batch that asks for nothing more. Otherwise the commit waits until
+ * the page has heard of every success, which a page being left may never do.
+ * @param transaction - the transaction, with all its requests made
+ */
+const commitNow = (transaction: IDBTransaction): void => {
+  const { commit }: { commit?: () => void } = transaction;
+
+  // Old browsers have no `commit`.
+  commit?.call(transaction);
+};
+
+/**
  * The lock manager to compact under, or null when the environment has none.
  * @param supplied - a lock manager the caller injected
  */
@@ -660,6 +672,7 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
         lineage,
         bytes: update,
       });
+      commitNow(store.transaction);
     });
 
     state.rows += 1;
@@ -688,6 +701,7 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
         bytes: operation.bytes,
         createdAt: operation.createdAt,
       });
+      commitNow(updatesStore.transaction);
     });
 
     state.rows += 1;

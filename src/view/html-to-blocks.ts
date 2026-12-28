@@ -35,6 +35,7 @@ import { CURRENT_RICH_TEXT_FIELDS } from '../shared/rich-text/fields';
 import { htmlToSegmentsNode } from './rich-text-node';
 import { splitPageTitle } from '../shared/page-title-icon';
 import { PAGE_REFERENCE_ATTR } from '../shared/page-reference';
+import { createImportIds } from '../shared/import-ids';
 
 export type { MarkdownDegradation } from '../markdown/blocks-to-markdown-core';
 
@@ -179,17 +180,6 @@ const runSteps = (ctx: Ctx, first: Step): void => {
  */
 const warn = (ctx: Ctx, construct: string, action: 'dropped' | 'degraded', detail: string): void => {
   ctx.warnings.push({ construct, action, detail });
-};
-
-/**
- * Ids are scoped to one conversion, so two documents converted in the same
- * millisecond cannot collide through a shared counter.
- */
-const createIdGenerator = (): () => string => {
-  const prefix = `html-${Date.now().toString(36)}`;
-  const state = { counter: 0 };
-
-  return () => `${prefix}-${(state.counter++).toString(36)}`;
 };
 
 /**
@@ -1891,7 +1881,7 @@ const currentRichTextFields = (type: string): string[] =>
  * @returns the blocks and their degradations
  */
 export const htmlToBlocksWithReport = (html: string, options: HtmlImportOptions = {}): HtmlImportResult => {
-  const ctx: Ctx = { nextId: createIdGenerator(), warnings: [], blocks: [], inCell: false, steps: [], holdsImage: new WeakMap(), onlyInline: new WeakMap(), unparented: [] };
+  const ctx: Ctx = { nextId: createImportIds('html'), warnings: [], blocks: [], inCell: false, steps: [], holdsImage: new WeakMap(), onlyInline: new WeakMap(), unparented: [] };
   const document = parse(html);
   const root = document.childNodes.find((node): node is HtmlElement => isElement(node) && node.tagName === 'html');
   const head = root?.childNodes.find((node) => isElement(node) && node.tagName === 'head');

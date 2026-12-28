@@ -1,4 +1,4 @@
-import { nanoid } from 'nanoid';
+import { createImportIds } from '../shared/import-ids';
 import type { Root, Nodes, List, ListItem, PhrasingContent, Table, Blockquote, RootContent, Definition } from '../../types/data-formats/markdown-tree';
 import type { OutputBlockData } from '../../types/data-formats/output-data';
 import type { InternalMarkdownImportConfig } from './types';
@@ -86,17 +86,6 @@ function trim(value: Rich): Rich {
 }
 
 /**
- * Creates a scoped ID generator. Each call to mdastToBlocks gets a fresh generator.
- * The random part keeps two conversions of the same millisecond apart.
- */
-function createIdGenerator(): () => string {
-  const prefix = `md-${Date.now().toString(36)}${nanoid(6)}`;
-  const state = { counter: 0 };
-
-  return () => `${prefix}-${(state.counter++).toString(36)}`;
-}
-
-/**
  * Collect every link/image definition in the tree.
  *
  * A definition may sit anywhere — after the references that use it, or inside a
@@ -131,7 +120,7 @@ function collectDefinitions(tree: Root): DefinitionMap {
 export function mdastToBlocks(tree: Root, config: InternalMarkdownImportConfig = {}, richText: 'html' | 'segments' = 'html'): OutputBlockData[] {
   const ctx: ConvertContext = {
     config,
-    generateId: createIdGenerator(),
+    generateId: createImportIds('md'),
     definitions: collectDefinitions(tree),
     ...(config.pageIdFromHref === undefined ? {} : { pageIdFor: config.pageIdFromHref }),
     write: richText === 'html' ? value => value.html : value => inlineTreeToSegments(value.tree),

@@ -1806,6 +1806,24 @@ editor.on('collaboration:status', ({ status, participants }) => {
   console.log(status, participants.map((person) => person.user.name));
 });
 
+// A dialog, a sheet, a file shown large, or a page inside a sheet opened or
+// went away. Blok adds no step to the browser's history for these, so an app
+// that wants Back to close them adds the step itself and calls close().
+// close() is what the layer's own Close button does: typed text is kept. It
+// returns false when the layer stays, for instance to ask about changes. Close
+// the newest first: a page inside a sheet goes back to the page before it.
+const layers = [];
+
+editor.on('layer:changed', ({ id, kind, coversWindow, open, close }) => {
+  if (open) {
+    layers.push({ id, close });
+  } else {
+    layers.splice(layers.findIndex((layer) => layer.id === id), 1);
+  }
+});
+
+const closeNewest = () => layers.at(-1)?.close() ?? true;
+
 // To react to content changes with access to the API, use the
 // onChange(api, event) config callback (async is allowed there):
 //   onChange: async (api) => { const data = await api.save(); }`,

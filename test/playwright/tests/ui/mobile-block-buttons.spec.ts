@@ -66,6 +66,28 @@ test('a finger held still on a block opens its menu, which acts on that block', 
   await expect.poll(() => page.evaluate(async () => (await window.blokInstance?.save())?.blocks.map((block) => block.id))).toEqual(['b0', 'b2', 'b3']);
 });
 
+// The hold picks the block the way a tap or hover does: a callout's text line is the callout, a cell is its table.
+for (const [name, data, pressed, left] of [
+  ['the text line of a callout opens the callout menu', [
+    { id: 'co', type: 'callout', data: { emoji: '', textColor: null, backgroundColor: null }, content: ['co-p'] },
+    { id: 'co-p', type: 'paragraph', parent: 'co', data: { text: 'Callout row' } },
+    { id: 'after', type: 'paragraph', data: { text: 'After' } },
+  ], '[data-blok-id="co-p"] [contenteditable="true"]', ['after']],
+  ['a table cell opens the table menu', [
+    { id: 'table', type: 'table', data: { withHeadings: false, content: [['a1', 'b1'], ['a2', 'b2']] } },
+    { id: 'after', type: 'paragraph', data: { text: 'After' } },
+  ], '[data-blok-table-cell] [contenteditable="true"] >> nth=0', ['after']],
+] as const) {
+  test(`a finger held still on ${name}`, async ({ page }) => {
+    await openBlok(page, [...data], 16);
+    await holdForMenu(page, page.locator(pressed));
+
+    await expect(page.getByTestId('block-tunes-popover')).toHaveAttribute('data-blok-popover-opened', 'true');
+    await page.getByRole('menuitem', { name: /Delete/ }).tap();
+    await expect.poll(() => page.evaluate(async () => (await window.blokInstance?.save())?.blocks.map((block) => block.id))).toEqual(left);
+  });
+}
+
 test.describe('a narrow window with a mouse', () => {
   test.use({ hasTouch: false, isMobile: false });
 

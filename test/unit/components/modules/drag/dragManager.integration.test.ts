@@ -1385,7 +1385,10 @@ describe("DragManager - Component Integration", () => {
         Object.defineProperty(window, "matchMedia", { configurable: true, value: original });
       });
 
-      const holdStill = (phone: boolean): { opened: Mock; end: Event; modules: BlokModules; blocks: Block[] } => {
+      const holdStill = (
+        phone: boolean,
+        nest?: (blocks: Block[]) => void,
+      ): { opened: Mock; end: Event; modules: BlokModules; blocks: Block[] } => {
         media(phone);
         const open = vi.fn(() => Promise.resolve());
         const { dragManager, blocks, wrapper, modules } = createDragManager({
@@ -1393,7 +1396,11 @@ describe("DragManager - Component Integration", () => {
         });
 
         document.body.appendChild(wrapper);
-        blocks.forEach((block) => wrapper.appendChild(block.holder));
+        blocks.forEach((block) => {
+          block.holder.setAttribute("data-blok-testid", "block-wrapper");
+          wrapper.appendChild(block.holder);
+        });
+        nest?.(blocks);
         const press = blocks[1].holder.querySelector("[data-blok-element-content]") as HTMLElement;
         const event = (type: string): Event => {
           const made = new Event(type, { bubbles: true, cancelable: true });
@@ -1423,6 +1430,35 @@ describe("DragManager - Component Integration", () => {
         expect(modules.BlockManager.move).not.toHaveBeenCalled();
         // The release's own click would land on the page behind the sheet.
         expect(end.defaultPrevented).toBe(true);
+      });
+
+      // The same block the tap and hover paths pick (resolveHoveredBlockWrapper).
+      const nestIn = (parent: Block, child: Block, slot: string): void => {
+        const container = document.createElement("div");
+
+        container.setAttribute(slot, "");
+        container.appendChild(child.holder);
+        parent.holder.querySelector("[data-blok-element-content]")?.appendChild(container);
+      };
+
+      it("opens the callout's menu for a hold on the callout's own text line", () => {
+        const { opened, modules, blocks } = holdStill(true, (all) => nestIn(all[0], all[1], "data-blok-child-toolbar"));
+
+        expect(opened).toHaveBeenCalledTimes(1);
+        expect(opened.mock.calls[0][0]).toBe(blocks[0]);
+        expect(modules.Toolbar.moveAndOpen).toHaveBeenCalledWith(blocks[0]);
+        // The menu's actions (Delete, Duplicate) act on the current block.
+        expect(modules.BlockManager.currentBlock).toBe(blocks[0]);
+      });
+
+      it("opens the table's menu for a hold on a block inside a table cell", () => {
+        const { opened, modules, blocks } = holdStill(true, (all) => nestIn(all[0], all[1], "data-blok-table-cell-blocks"));
+
+        expect(opened).toHaveBeenCalledTimes(1);
+        expect(opened.mock.calls[0][0]).toBe(blocks[0]);
+        expect(modules.Toolbar.moveAndOpen).toHaveBeenCalledWith(blocks[0]);
+        // The menu's actions (Delete, Duplicate) act on the current block.
+        expect(modules.BlockManager.currentBlock).toBe(blocks[0]);
       });
 
       it("opens nothing where the + and ⋮⋮ show, a tablet or a mouse", () => {

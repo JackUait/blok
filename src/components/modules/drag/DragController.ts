@@ -9,6 +9,7 @@ import { flashBlock } from '../../utils/flash-block';
 import { followsSibling } from '../../utils/follows-sibling';
 import { hide as hideTooltip } from '../../utils/tooltip';
 import { isPhoneTouch, TouchHold } from '../../utils/touch-hold';
+import { resolveHoveredBlockWrapper } from '../uiControllers/hovered-block-resolution';
 
 import { addColumnToList, wrapInNewColumnList } from '../../../tools/column-drop';
 import { SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
@@ -222,8 +223,12 @@ export class DragController extends Module {
         // A phone hides the ⋮⋮, so a still long press is its way into the block menu.
         if (still && isPhoneTouch()) {
           event.preventDefault();
-          this.Blok.Toolbar.moveAndOpen(block);
-          void this.Blok.BlockSettings.open(block, block.holder.getBoundingClientRect());
+          const owner = this.menuOwner(target, { x: point.clientX, y: point.clientY }) ?? block;
+
+          // The menu's actions (Delete, Duplicate) act on the current block, as from the ⋮⋮.
+          this.Blok.BlockManager.currentBlock = owner;
+          this.Blok.Toolbar.moveAndOpen(owner);
+          void this.Blok.BlockSettings.open(owner, owner.holder.getBoundingClientRect());
 
           return;
         }
@@ -233,6 +238,22 @@ export class DragController extends Module {
       onCancel: () => this.cleanup(),
     });
   };
+
+  /**
+   * The block whose menu a still hold opens, by the tap and hover rules: a
+   * cell block opens its table, a callout's text line opens the callout.
+   * @param target - the element the finger pressed
+   * @param point - the finger's client point
+   */
+  private menuOwner(target: Element, point: { x: number; y: number }): Block | undefined {
+    const resolution = resolveHoveredBlockWrapper(target, point);
+
+    if (resolution.kind !== 'block') {
+      return undefined;
+    }
+
+    return this.Blok.BlockManager.blocks.find(candidate => candidate.holder === resolution.wrapper);
+  }
 
   private lazyInit(): void {
     if (this.targetDetector && this.operations && this.a11y && this.listItemDescendants) {

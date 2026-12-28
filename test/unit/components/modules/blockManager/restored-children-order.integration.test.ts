@@ -262,6 +262,33 @@ describe('undo that puts many children back', () => {
     agreesWithDocument(booted);
   });
 
+  for (const kind of ['toggle', 'callout']) {
+    it(`${kind}: a tool that marks itself closed between two children hides the ones that come after`, async () => {
+      const ids = idsOf(12);
+      const booted = await boot(PARENTS[kind](ids));
+      const holderOf = (id: string): Element | undefined => booted.editor.module.blockManager.getBlockById(id)?.holder;
+
+      await removeByKey(booted, ids);
+      watch(booted, 'box', (id) => {
+        if (id === 'k5') {
+          // No Blok state changes: a host's own tool can write its own element.
+          holderOf('box')?.querySelector('[data-blok-toggle-children], [data-blok-nested-blocks]')
+            ?.parentElement?.setAttribute('data-blok-toggle-open', 'false');
+        }
+      });
+      const shown: string[] = [];
+      const emitter = booted.editor as unknown as { on: (name: string, listener: () => void) => void };
+
+      // Read inside the events: the parent draws itself again at the end.
+      emitter.on('block changed', () => {
+        shown.splice(0, shown.length, ...ids.filter(id => holderOf(id)?.classList.contains('hidden') === false));
+      });
+      undoAll(booted);
+
+      expect(shown.filter(id => id !== 'k11')).toEqual(ids.slice(0, 5));
+    });
+  }
+
   /** How often the undo reads a whole child list out of the document. */
   const wholeReads = async (kind: string, count: number, takeOut = (booted: Booted, ids: string[]) => remove(booted, ids.slice(1))): Promise<number> => {
     const ids = idsOf(count);
@@ -357,8 +384,33 @@ describe('undo that puts many children back', () => {
     return () => cost.total;
   };
 
+  /** Page elements read by a search in a parent for a marker it does not have. */
+  const elementsSearched = (): (() => number) => {
+    const cost = { total: 0 };
+    const real = Element.prototype.querySelector;
+
+    vi.spyOn(Element.prototype, 'querySelector').mockImplementation(function (this: Element, selector: string) {
+      const found = real.call(this, selector);
+
+      if (selector.includes('data-blok-toggle-open') && found === null) {
+        cost.total += this.getElementsByTagName('*').length;
+      }
+
+      return found;
+    });
+
+    return () => cost.total;
+  };
+
   // Ten times the children: ten times the work, not a hundred times.
   for (const kind of ['toggle', 'callout']) {
+    it(`${kind}: whether the parent is closed is told without reading all its children`, async () => {
+      const few = await costOf(kind, 100, elementsSearched);
+      const many = await costOf(kind, 1000, elementsSearched);
+
+      expect(many).toBeLessThan(Math.max(few, 1000) * 20);
+    }, 60_000);
+
     it(`${kind}: finding the place of each child does not read all the others`, async () => {
       const few = await costOf(kind, 100, elementsRead);
       const many = await costOf(kind, 1000, elementsRead);

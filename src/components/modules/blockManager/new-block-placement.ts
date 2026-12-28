@@ -2,9 +2,9 @@
  * Helpers for code that places a new block with `BlockHierarchy.placeBlock`,
  * which leaves tables/databases and visibility to its caller.
  */
-import { SELF_PLACING_PARENTS, withSlotlessDescendants } from '../../../tools/nested-blocks';
+import { CHILD_SLOT_SELECTOR, SELF_PLACING_PARENTS, withSlotlessDescendants } from '../../../tools/nested-blocks';
 import type { Block } from '../../block';
-import { findOwn } from '../../utils/own-element';
+import { findOwn, findOwnOutsideChildren } from '../../utils/own-element';
 
 type GetBlock = (id: string) => Block | undefined;
 
@@ -127,11 +127,14 @@ export const hiddenBlockCheck = (getBlock: GetBlock): (block: Block) => boolean 
 
 /**
  * Whether the block's own toggle marker is closed (a collapsed toggle or
- * toggle heading). A table or database has no marker of its own.
+ * toggle heading). A table or database has no marker of its own, and searching
+ * its whole grid for one costs a walk over every cell per new cell. Read anew
+ * each time: a host's own tool may write the marker, and nothing reports that.
  * @param block - the block to test
  */
 export const isCollapsedContainer = (block: Block): boolean =>
-  !SELF_PLACING_PARENTS.has(block.name) && findOwn(block.holder, '[data-blok-toggle-open="false"]') !== null;
+  !SELF_PLACING_PARENTS.has(block.name)
+  && findOwnOutsideChildren(block.holder, '[data-blok-toggle-open="false"]', CHILD_SLOT_SELECTOR) !== null;
 
 /**
  * Whether blocks pasted into this container's title go right after it, at its
@@ -156,11 +159,6 @@ export interface ParentVisibility {
   hidOne(): boolean;
 }
 
-// A table or database has no marker of its own, and searching its whole
-// grid for one costs a walk over every cell per new cell.
-const hasClosedMarker = (parent: Block): boolean =>
-  !SELF_PLACING_PARENTS.has(parent.name) && findOwn(parent.holder, '[data-blok-toggle-open="false"]') !== null;
-
 /**
  * {@link ParentVisibility} for one child of `parent`.
  * @param block - the child
@@ -168,7 +166,7 @@ const hasClosedMarker = (parent: Block): boolean =>
  * @param getBlock - block lookup by id
  */
 export const visibilityBeside = (block: Block, parent: Block, getBlock: GetBlock): ParentVisibility => ({
-  isClosed: () => hasClosedMarker(parent),
+  isClosed: () => isCollapsedContainer(parent),
   // Stops at the first visible sibling: a table cell row adds many children
   // to one parent, and none of them may cost a walk over all the others.
   hidesOthers: () => {
@@ -212,7 +210,7 @@ export const visibilityForRun = (
   getBlock: GetBlock
 ): ParentVisibility & { joined(block: Block): void } => {
   const joining = new Set(run.map(block => block.id));
-  const closed = hasClosedMarker(parent);
+  const closed = isCollapsedContainer(parent);
   const seen = { shown: false, hidden: false };
   const joined = (block: Block): void => {
     if (isHiddenByCollapsedParent(block)) {

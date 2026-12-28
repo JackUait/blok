@@ -399,6 +399,7 @@ func liveOrphanServer(t *testing.T, parent string, page ...string) *liveOrphans 
 	if err != nil {
 		t.Fatal(err)
 	}
+	awaitReadsAhead(t, server)
 	handle, _ := structured(t, opened.answer)["handle"].(string)
 	server.handles.mu.Lock()
 	live, ok := server.handles.entries[handle].session.(*liveSession)
@@ -555,4 +556,20 @@ func TestAStoredHalfMadePageIsReported(t *testing.T) {
 		t.Fatalf("pages %v, orphaned %v", pages, got)
 	}
 	wantOrphaned(t, structured(t, ran.answer), got)
+}
+
+// awaitReadsAhead waits for what blok_open started. It uses the server's bundle,
+// which a test may replace after it.
+func awaitReadsAhead(t *testing.T, server *Server) {
+	t.Helper()
+	for range 2000 {
+		server.reads.mu.Lock()
+		left := len(server.reads.count)
+		server.reads.mu.Unlock()
+		if left == 0 {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatal("the read ahead of the first call did not end")
 }

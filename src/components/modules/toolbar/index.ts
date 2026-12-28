@@ -1156,14 +1156,20 @@ export class Toolbar extends Module<ToolbarNodes> {
     }
   }
 
-  /** Close the toolbar; the next pointer move opens it again, also on the same block. */
-  public hideUntilPointerMoves(): void {
+  /**
+   * Hide the + and ⋮⋮; the next pointer move shows them again, also on the same block.
+   * @param options - keepFocusable: hide them by opacity only. A closed toolbar takes no
+   *   focus, so a menu that gives focus back to the ⋮⋮ would drop it on the page.
+   */
+  public hideUntilPointerMoves({ keepFocusable = false } = {}): void {
     this.cancelSettle();
     // An open block menu hangs on the ⋮⋮.
     if (this.Blok.BlockSettings.opened) {
       return;
     }
-    if (this.opened) {
+    if (keepFocusable) {
+      this.hideBlockActions();
+    } else if (this.opened) {
       this.close({ setExplicitlyClosed: false });
     }
     this.Blok.UI.forgetBlockHover();

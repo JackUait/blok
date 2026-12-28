@@ -76,7 +76,7 @@ const box = async (page: Page, id: string): Promise<Box> => {
 
 /** The id of the block the open + and ⋮⋮ belong to. */
 const gutterBlock = (page: Page): Promise<string | null> => page.evaluate(() => {
-  const toolbar = document.querySelector('[data-blok-testid="toolbar"][data-blok-opened]');
+  const toolbar = document.querySelector('[data-blok-testid="toolbar"][data-blok-opened] [data-blok-toolbar-actions][data-blok-opened]');
 
   return toolbar?.closest('[data-blok-id]')?.getAttribute('data-blok-id') ?? null;
 });
@@ -265,11 +265,30 @@ for (const way of ['a press outside', 'Escape'] as const) {
     await expect(page.getByTestId('block-tunes-popover')).toHaveCount(0);
     await rest(page);
     expect(await gutterBlock(page)).toBeNull();
+    // Escape gives focus back to the hidden handle instead of losing it to the page.
+    await expect(page.getByTestId('settings-toggler').and(page.locator(':focus'))).toHaveCount(way === 'Escape' ? 1 : 0);
 
     await page.mouse.move(other.x + 690, other.y + other.height / 2);
     await expect.poll(() => gutterBlock(page)).toBe('p6');
   });
 }
+
+test('Escape from a block menu opened with the keyboard keeps the gutter and focuses the handle again', async ({ page }) => {
+  await mount(page, FLAT);
+  await page.locator('[data-blok-id="p2"] [contenteditable]').click();
+  await page.keyboard.press('Alt+F10');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByTestId('settings-toggler')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('block-tunes-popover')).toHaveCount(1);
+  await rest(page);
+  await page.keyboard.press('Escape');
+
+  await expect(page.getByTestId('block-tunes-popover')).toHaveCount(0);
+  await rest(page);
+  await expect(page.getByTestId('settings-toggler')).toBeFocused();
+  expect(await gutterBlock(page)).toBe('p2');
+});
 
 test('a dropped file opens no gutter', async ({ page }) => {
   await mount(page, FLAT);

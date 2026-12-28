@@ -197,6 +197,35 @@ describe('DatabaseListRowDrag', () => {
     expect(row?.hasAttribute('data-blok-database-drag-source')).toBe(false);
   });
 
+  // Notion's row takes keyboard focus after Escape: its ring and 0.06 fill (r11-audit-db db-list-row-escape).
+  it('focuses the dragged row after Escape, without scrolling, and keeps it after the release', () => {
+    const row = wrapper.querySelector<HTMLElement>('[data-row-id="row-0"]');
+
+    row?.setAttribute('tabindex', '-1');
+    const focus = vi.spyOn(row as HTMLElement, 'focus');
+
+    drag.beginTracking('row-0', 0, 0);
+    document.dispatchEvent(new PointerEvent('pointermove', { clientX: 0, clientY: 80 }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+    expect(row).toHaveFocus();
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+
+    document.dispatchEvent(new PointerEvent('pointerup', { clientX: 0, clientY: 80 }));
+
+    expect(row).toHaveFocus();
+  });
+
+  it('moves no focus on an Escape before the drag starts', () => {
+    const row = wrapper.querySelector<HTMLElement>('[data-row-id="row-0"]');
+
+    row?.setAttribute('tabindex', '-1');
+    drag.beginTracking('row-0', 0, 0);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+    expect(row).not.toHaveFocus();
+  });
+
   it('drops the held source mark on destroy', () => {
     const row = wrapper.querySelector<HTMLElement>('[data-row-id="row-0"]');
 

@@ -654,6 +654,14 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   }
 }
 
+/* A phone held by a finger shows no + and ⋮⋮, as Notion. A still long press opens the block menu
+   instead (DragController). The query is PHONE_TOUCH_QUERY in utils/touch-hold.ts; keep the two equal. */
+@media (hover: none) and (pointer: coarse) and (max-width: 650px) {
+  [data-blok-toolbar] {
+    display: none;
+  }
+}
+
 /* Notion fades the gutter in over 200ms ease-out, again on each new block, and the old one out where it was.
    Two names, so a flip of the attribute restarts the fade without a layout read. On the content, not the
    actions: those ride a sideways scroller, see ride-scroll.ts. */

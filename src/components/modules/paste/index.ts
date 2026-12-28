@@ -825,11 +825,15 @@ export class Paste extends Module {
      * Afterwards `event.target` may be detached (the merge can rebuild the host
      * it pointed at), so the destination is re-read from the caret the deletion
      * left behind rather than from the event.
+     *
+     * Every other paste reaches its preventDefault without an await: Firefox
+     * pastes by itself as soon as the listeners return.
      */
-    const replacedTextSelection = await BlockEvents.clearCrossBlockTextSelectionForPaste();
+    const replacedTextSelection = CrossBlockSelection.textSelection !== null;
 
     if (replacedTextSelection) {
       event.preventDefault();
+      await BlockEvents.clearCrossBlockTextSelectionForPaste();
     }
 
     const currentBlock = (replacedTextSelection ? BlockManager.currentBlock : undefined) ??
@@ -839,13 +843,24 @@ export class Paste extends Module {
       return;
     }
 
-    if (event.target && this.isNativeBehaviour(event.target) && clipboard && !clipboard.types.includes('Files')) {
+    const target = replacedTextSelection ? currentBlock.currentInput : event.target;
+    const isNative = Boolean(target && this.isNativeBehaviour(target) && clipboard && !clipboard.types.includes('Files'));
+    const isException = this.toolRegistry.isException(currentBlock.name);
+
+    // The browser's paste is cancelled already, so the text must land here.
+    if (replacedTextSelection && clipboard && (isNative || isException)) {
+      this.typeAtCaret(blokClipboardText(clipboard.getData(BLOK_MIME_TYPE)) ?? clipboard.getData('text/plain'));
+
+      return;
+    }
+
+    if (isNative && clipboard) {
       this.pasteBlokTextIntoPlainHost(event, clipboard);
 
       return;
     }
 
-    if (this.toolRegistry.isException(currentBlock.name)) {
+    if (isException) {
       return;
     }
 
@@ -876,12 +891,21 @@ export class Paste extends Module {
   private pasteBlokTextIntoPlainHost(event: ClipboardEvent, clipboard: DataTransfer): void {
     const blok = clipboard.getData(BLOK_MIME_TYPE);
     const text = blok === '' || dom$.isNativeInput(event.target) ? null : blokClipboardText(blok);
-    const range = window.getSelection()?.rangeCount ? window.getSelection()?.getRangeAt(0) : undefined;
 
-    if (text === null || text === '' || range === undefined) {
+    if (text === null || text === '' || !window.getSelection()?.rangeCount) {
       return;
     }
     event.preventDefault();
+    this.typeAtCaret(text);
+  }
+
+  /** @param text - goes in at the caret, as if typed */
+  private typeAtCaret(text: string): void {
+    const range = window.getSelection()?.rangeCount ? window.getSelection()?.getRangeAt(0) : undefined;
+
+    if (text === '' || range === undefined) {
+      return;
+    }
 
     // insertText fires the input events the host refreshes on, and joins native undo. jsdom has no execCommand.
     // eslint-disable-next-line @typescript-eslint/no-deprecated -- no other API inserts text as a user edit

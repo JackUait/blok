@@ -4,6 +4,7 @@
  */
 
 import { previewSvg, WAVE_BARS } from './media-preview-art';
+import { readThenWrite } from './read-then-write';
 
 export type MediaPreviewKind = 'video' | 'audio' | 'image' | 'file';
 
@@ -107,12 +108,18 @@ export function springHome(stage: HTMLElement): () => void {
   stage.style.setProperty('--spring', easing);
   if (!canCapture) return () => undefined;
 
-  const played: Animation[] = moving.map(({ el, from, folded }) => el.animate(
-    folded
-      ? [{ transform: foldAt(foldScale(from)) }, { transform: foldAt(1) }]
-      : [{ transform: from }, { transform: getComputedStyle(el).transform }],
-    { duration: EXIT_MS, easing, delay: delayOf(el), fill: 'backwards' }
-  ));
+  const played: Animation[] = [];
+
+  readThenWrite(
+    moving,
+    ({ el, from, folded }) => ({
+      frames: folded
+        ? [{ transform: foldAt(foldScale(from)) }, { transform: foldAt(1) }]
+        : [{ transform: from }, { transform: getComputedStyle(el).transform }],
+      delay: delayOf(el),
+    }),
+    ({ el }, { frames, delay }) => played.push(el.animate(frames, { duration: EXIT_MS, easing, delay, fill: 'backwards' }))
+  );
 
   const flourish = (selector: string, keyframes: Keyframe[], options: KeyframeAnimationOptions): void => {
     stage.querySelectorAll(selector).forEach((el) => played.push(el.animate(keyframes, options)));

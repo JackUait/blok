@@ -10631,6 +10631,10 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   --blok-editor-gutter-end: var(--blok-phone-gutter);
 }
 
+[@media (hover: none) and (pointer: coarse) and (max-width: 650px)] [data-blok-toolbar] {
+  display: none;
+}
+
 [data-blok-gutter-fade="a"] {
   animation: blok-gutter-in-a 200ms ease-out;
 }

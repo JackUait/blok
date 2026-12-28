@@ -34,6 +34,7 @@ import { ToolbarPositioner } from './positioning';
 import { SettingsTogglerHandler } from './settings-toggler';
 import { getToolbarStyles } from './styles';
 import type { ToolbarNodes } from './types';
+import { readThenWrite } from '../../utils/read-then-write';
 
 /** The ghost's fade is 200ms; this removes it even if animationend never comes. */
 const GHOST_LIFETIME = 300;
@@ -1527,13 +1528,12 @@ export class Toolbar extends Module<ToolbarNodes> {
         && rect.top < controlRect.bottom && controlRect.top < rect.bottom;
     };
 
-    // Measure all, then write: a write before a measurement costs a style pass each time.
-    const parts = Array.from(actions.querySelectorAll<HTMLElement>('*'), (element) => ({ element, covered: covers(element) }));
+    readThenWrite([actions, ...Array.from(actions.querySelectorAll<HTMLElement>('*'))], covers, (element, covered) => {
+      const free = element === actions ? 'auto' : '';
 
-    actions.style.pointerEvents = covers(actions) ? 'none' : 'auto';
-    for (const { element, covered } of parts) {
-      element.style.pointerEvents = covered ? 'none' : '';
-    }
+      // eslint-disable-next-line no-param-reassign
+      element.style.pointerEvents = covered ? 'none' : free;
+    });
     this.restoreSettingsTogglerForLeftEdgeBlock(targetBlock);
   }
 

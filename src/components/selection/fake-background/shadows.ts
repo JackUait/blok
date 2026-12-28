@@ -1,4 +1,5 @@
 import type { LineGroup, LineRect } from './types';
+import { readThenWrite } from '../../utils/read-then-write';
 
 /**
  * Box-shadow calculations for fake background functionality.
@@ -60,8 +61,11 @@ export class FakeBackgroundShadows {
     const lineGroups = this.groupRectsByLine(allLineRects);
 
     // Apply box-shadow to each span based on its line position (for inter-span gaps)
-    spans.forEach((span) => {
-      this.applyMultiLineBoxShadow(span, lineGroups);
+    readThenWrite(spans, (span) => this.multiLineBoxShadow(span, lineGroups), (span, boxShadow) => {
+      if (boxShadow !== null) {
+        // eslint-disable-next-line no-param-reassign
+        span.style.boxShadow = boxShadow;
+      }
     });
   }
 
@@ -114,25 +118,25 @@ export class FakeBackgroundShadows {
   }
 
   /**
-   * Applies box-shadow to a span that may span multiple lines
+   * The box-shadow of a span that may span multiple lines, or null when it paints none
    * Calculates extensions based on the span's position within the overall selection
    * @param span - the span element
    * @param lineGroups - grouped line rectangles
    */
-  private static applyMultiLineBoxShadow(
+  private static multiLineBoxShadow(
     span: HTMLElement,
     lineGroups: LineGroup[]
-  ): void {
+  ): string | null {
     const clientRects = span.getClientRects();
 
     if (clientRects.length === 0) {
-      return;
+      return null;
     }
 
     const parent = span.parentElement;
 
     if (!parent) {
-      return;
+      return null;
     }
 
     const parentStyle = window.getComputedStyle(parent);
@@ -160,10 +164,7 @@ export class FakeBackgroundShadows {
       ? this.calculateLineBottomExtension(baseExtension, isLastLine, lineGroups, lastLineIndex)
       : baseExtension;
 
-    const boxShadow = this.buildBoxShadow(topExtension, bottomExtension);
-
-    // eslint-disable-next-line no-param-reassign
-    span.style.boxShadow = boxShadow;
+    return this.buildBoxShadow(topExtension, bottomExtension);
   }
 
   /**

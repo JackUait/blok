@@ -296,4 +296,81 @@ describe('undo that puts many children back', () => {
       expect(many).toBe(few);
     });
   }
+
+  /** What `count` children cost to bring back, by what `measure` counts from now on. */
+  const costOf = async (kind: string, count: number, measure: (ids: ReadonlySet<string>) => () => number): Promise<number> => {
+    const ids = idsOf(count);
+    const booted = await boot(PARENTS[kind](ids));
+
+    await removeByKey(booted, ids);
+    const total = measure(new Set(ids));
+
+    undoAll(booted);
+    const cost = total();
+
+    vi.restoreAllMocks();
+    expect(listOf(booted, 'box')).toEqual(ids);
+
+    return cost;
+  };
+
+  /** Page elements read by asking a parent of returned blocks for its children or their number. */
+  const elementsRead = (ids: ReadonlySet<string>): (() => number) => {
+    const cost = { total: 0 };
+    const holdsKids = (element: Element): boolean =>
+      ids.has(element.firstElementChild?.getAttribute('data-blok-id') ?? '') || ids.has(element.lastElementChild?.getAttribute('data-blok-id') ?? '');
+
+    for (const name of ['childElementCount', 'children'] as const) {
+      const real = Object.getOwnPropertyDescriptor(Element.prototype, name)?.get;
+
+      vi.spyOn(Element.prototype, name, 'get').mockImplementation(function (this: Element) {
+        cost.total += holdsKids(this) ? this.childNodes.length : 0;
+
+        return real?.call(this) as never;
+      });
+    }
+
+    return () => cost.total;
+  };
+
+  /** Ids compared while child lists are searched. */
+  const idsCompared = (ids: ReadonlySet<string>): (() => number) => {
+    const cost = { total: 0 };
+    const find = Array.prototype.indexOf;
+    const findLast = Array.prototype.lastIndexOf;
+
+    for (const name of ['indexOf', 'lastIndexOf', 'includes'] as const) {
+      const real = Array.prototype[name] as (this: unknown[], ...args: unknown[]) => number | boolean;
+
+      vi.spyOn(Array.prototype, name).mockImplementation(function (this: unknown[], ...args: unknown[]) {
+        if (typeof this[0] === 'string' && ids.has(this[0])) {
+          const at = name === 'lastIndexOf' ? findLast.call(this, args[0]) : find.call(this, args[0]);
+          const read = name === 'lastIndexOf' ? this.length - at : at + 1;
+
+          cost.total += at === -1 ? this.length : read;
+        }
+
+        return real.apply(this, args) as never;
+      });
+    }
+
+    return () => cost.total;
+  };
+
+  // Ten times the children: ten times the work, not a hundred times.
+  for (const kind of ['toggle', 'callout']) {
+    it(`${kind}: finding the place of each child does not read all the others`, async () => {
+      const few = await costOf(kind, 100, elementsRead);
+      const many = await costOf(kind, 1000, elementsRead);
+
+      expect(many).toBeLessThan(Math.max(few, 100) * 20);
+    }, 60_000);
+
+    it(`${kind}: listing each child does not search all the others`, async () => {
+      const few = await costOf(kind, 100, idsCompared);
+      const many = await costOf(kind, 1000, idsCompared);
+
+      expect(many).toBeLessThan(Math.max(few, 100) * 20);
+    }, 60_000);
+  }
 });

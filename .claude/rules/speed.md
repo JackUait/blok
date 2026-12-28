@@ -67,7 +67,8 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - `layout-steps.ts` (`watchLayout`, `runLayoutSteps`): follow an element's size. For a part many blocks have. All of them read, then all of them write, so 180 tables lay the page out as often as one.
 - `once-per-frame.ts`: draw once for everything that arrived since the last paint. For what follows other people or the text, and must not measure inside an event. Several parts that draw in one frame all read first, then all write (`measure` in `presence-carets.ts`).
 - `src/shared/large-arrays.ts`: append, insert, replace, smallest, largest. For any list that grows with the document: `push(...items)` throws past about 100,000 items.
-- `on-demand.ts`: code or data downloaded when first needed.
+- `on-demand.ts`: code or data downloaded when first needed. Load it with `import()` from everywhere, or from nowhere: a file that is also imported at the start becomes one more file of every start. Law: `on-demand-law.test.ts`.
+- `openWhenLoaded` in `src/tools/database/cells/lazy-editors.ts`: open an editor whose code is still on its way, without losing the click or the keys. The next editor to load on demand uses it. `warmCellEditors` downloads ahead, for editing only.
 - `editing-parts.ts`: a tool's code that only editing needs, downloaded while an editable page is idle. The first click waits for it if it comes sooner, and is not lost. Such code must not import from the tool's own chunk (bundle-outputs.test.ts): export what both use from an `editor-shared.ts`, like the image tool.
 - `modules/editing/kit.ts`: code only editing needs. A page that is only read never downloads it. A module moves there as an `EditingModule`: the shell keeps its name, the kit holds its code.
 - `events/ChangeBatch.ts`: redraw once for many changes. `asChangeBatch` around the writes, the event in what redraws. A tool that would count its neighbors after each write waits with `atBatchEnd`.

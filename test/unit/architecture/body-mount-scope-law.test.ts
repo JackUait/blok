@@ -122,6 +122,7 @@ const EXEMPTIONS: Record<string, Exemption> = {
   },
   'tools/image/download.ts': { reason: 'transient styleless <a download> clicked and removed' },
   'tools/video/index.ts': { reason: 'transient styleless <a download> clicked and removed' },
+  'tools/database/cells/lazy-editors.ts': { reason: 'unseen field that holds typed keys while an editor downloads, styled 100% inline; no utilities' },
   'tools/database/database-download.ts': { reason: 'transient styleless <a download> clicked and removed' },
   'tools/audio/index.ts': { reason: 'transient styleless <a download> clicked and removed' },
 };

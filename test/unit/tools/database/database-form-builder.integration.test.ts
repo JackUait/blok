@@ -1,10 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Blok } from '../../../../src/blok';
 import { DatabaseTool } from '../../../../src/tools/database';
 import { DatabaseRowTool } from '../../../../src/tools/database-row';
 import type { DatabaseConfig, DatabaseData, PropertyDefinition } from '../../../../src/tools/database/types';
 import type { Blok as PublicBlok, OutputBlockData, OutputData } from '../../../../types';
+import { loadCellEditors } from './cells/helpers';
+
+beforeAll(loadCellEditors);
 
 let editor: PublicBlok | undefined;
 let holder: HTMLDivElement | undefined;

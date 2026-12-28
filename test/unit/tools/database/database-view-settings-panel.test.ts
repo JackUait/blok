@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
+import { beforeAll, describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
 import { DatabaseModel } from '../../../../src/tools/database/database-model';
 import { openViewSettings } from '../../../../src/tools/database/database-view-settings-panel';
 import type { ViewSettingsContext, ViewSettingsStart } from '../../../../src/tools/database/database-view-settings-panel';
@@ -10,6 +10,9 @@ import { PopoverItemType } from '../../../../src/components/utils/popover/compon
 import type { PopoverItemParams } from '../../../../types/utils/popover/popover-item';
 import { NUMBER_LIST_ROLLUP } from '../../../../src/shared/database/value-helpers';
 import { menuWidth } from '../../../../src/components/utils/popover/menu-width';
+import { loadCellEditors } from './cells/helpers';
+
+beforeAll(loadCellEditors);
 
 const schema: PropertyDefinition[] = [
   { id: 'title', name: 'Name', type: 'title', position: 'a0' },

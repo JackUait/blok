@@ -1,10 +1,13 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { beforeAll, describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { templateMenuItems, templateRepeatItems, templateRepeatSummary } from '../../../../src/tools/database/database-template-menu';
 import type { TemplateMenuHost, TemplateRepeatHost } from '../../../../src/tools/database/database-template-menu';
 import { onHover } from '../../../../src/components/utils/tooltip';
 import type { TemplateRepeat } from '../../../../src/tools/database/types';
 import { LightweightI18n } from '../../../../src/components/i18n/lightweight-i18n';
 import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
+import { loadCellEditors } from './cells/helpers';
+
+beforeAll(loadCellEditors);
 
 vi.mock('../../../../src/components/utils/tooltip', () => ({ onHover: vi.fn() }));
 

@@ -178,7 +178,7 @@ export class DateMentions extends Module {
     this.picker?.close();
     const block = this.Blok.BlockManager.getBlockByChildNode(chip);
     // Loaded on the first click: the picker and its styles live with the database.
-    const [{ openDateEditor }] = await Promise.all([import('../../tools/database/cells/date-editor'), loadSheet('database')]);
+    const [{ openDateEditor }] = await Promise.all([import('../../tools/database/cells/late-editors'), loadSheet('database')]);
 
     if (block === undefined || !chip.isConnected || this.isDestroyed) {
       return;

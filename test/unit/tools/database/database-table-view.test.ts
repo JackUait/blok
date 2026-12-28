@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { beforeAll, describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import { DatabaseTableView, createTableState } from '../../../../src/tools/database/database-table-view';
 import type { TableHandlers, TableState, DatabaseTableViewOptions, TableGroup } from '../../../../src/tools/database/database-table-view';
@@ -12,6 +12,9 @@ import { hover, shownHint } from './hint-harness';
 import type { CalculationFn, DatabaseRow, DatabaseViewConfig, PropertyDefinition, PropertyType, PropertyValue } from '../../../../src/tools/database/types';
 import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 import { usePlatform } from '../../helpers/platform';
+import { loadCellEditors } from './cells/helpers';
+
+beforeAll(loadCellEditors);
 
 const schema: PropertyDefinition[] = [
   { id: 'p-title', name: 'Name', type: 'title', position: 'a0' },

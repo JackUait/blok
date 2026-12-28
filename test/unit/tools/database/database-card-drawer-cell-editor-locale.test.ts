@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach, afterAll } from 'vitest';
+import { beforeAll, describe, it, expect, vi, beforeEach, afterEach, afterAll } from 'vitest';
 
 import { DatabaseCardDrawer } from '../../../../src/tools/database/database-card-drawer';
 import type { CardDrawerOptions } from '../../../../src/tools/database/database-card-drawer';
@@ -7,6 +7,9 @@ import type { CellContext } from '../../../../src/tools/database/cells';
 import { PopoverRegistry } from '../../../../src/components/utils/popover/popover-registry';
 import type { DatabaseRow, PropertyDefinition } from '../../../../src/tools/database/types';
 import type { I18n } from '../../../../types/api';
+import { loadCellEditors } from './cells/helpers';
+
+beforeAll(loadCellEditors);
 
 const opened = vi.hoisted(() => ({ contexts: [] as unknown[] }));
 

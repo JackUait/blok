@@ -102,6 +102,7 @@ import type { BarWrite } from './timeline-dates';
 import { boardLayoutItems, calendarLayoutItems, galleryLayoutItems, timelineLayoutItems } from './database-layout-items';
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { legacyBodyInserts, pageContentSourceBlocks, rowDescription } from './row-body';
+import { warmCellEditors } from './cells/lazy-editors';
 import { applyDateDisplayChange, editorLocale, resolveWeekStart, toIsoDay } from './cells/date-format';
 import type { DateDisplayChange } from './cells/date-format';
 import type { DatabaseTableViewOptions, RowPeek, TableAutofill, TableGroup, TableHandlers, TableNesting, TableState } from './database-table-view';
@@ -6521,6 +6522,7 @@ export class DatabaseTool implements BlockTool {
 
     view.setAttribute(DATA_ATTR.platePart, '');
     view.setAttribute(DATA_ATTR.dragGhost, '');
+    if (!this.readOnly) warmCellEditors(this.model.getSchema().map(({ type }) => type));
 
     return view;
   }

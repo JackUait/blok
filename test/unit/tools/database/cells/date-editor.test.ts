@@ -1,12 +1,14 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { beforeAll, describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import { openCellEditor } from '../../../../../src/tools/database/cells';
 import type { CellEditorContext } from '../../../../../src/tools/database/cells/types';
 import { PopoverRegistry } from '../../../../../src/components/utils/popover/popover-registry';
 import { menuWidthPx } from '../../../../../src/components/utils/popover/menu-width';
-import { editorRoot, makeAnchor, makeEditorContext, makeProperty, press } from './helpers';
+import { editorRoot, makeAnchor, makeEditorContext, makeProperty, press, loadCellEditors } from './helpers';
 import en from '../../../../../src/components/i18n/locales/en.json';
 import type { DateReminderOffset, PropertyDefinition } from '../../../../../src/tools/database/types';
+
+beforeAll(loadCellEditors);
 
 const q = <T extends Element = HTMLElement>(selector: string): T => {
   const el = editorRoot()?.querySelector<T>(selector);

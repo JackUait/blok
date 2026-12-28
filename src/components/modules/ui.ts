@@ -4,6 +4,7 @@
  * @type {UI}
  */
 import type { EditorWidth } from '../../../types/api/width';
+import type { Block } from '../block';
 import { Module } from '../__module';
 import {
   DATA_ATTR,
@@ -167,6 +168,24 @@ export class UI extends Module<UINodes> {
    */
   public resetBlockHoverState(): void {
     this.blockHoverController?.resetHoverState();
+  }
+
+  /** Only a new pointer move shows the + and ⋮⋮ again. */
+  public forgetBlockHover(): void {
+    this.blockHoverController?.forgetHover();
+  }
+
+  /**
+   * The block beside which the + and ⋮⋮ belong for a pointer that rests.
+   * @param point - the resting pointer
+   */
+  public ownerAtRest(point: { x: number; y: number }): { block: Block; target: Element } | null {
+    return this.blockHoverController?.ownerAtRest(point.x, point.y) ?? null;
+  }
+
+  /** Where the last pointer move was. */
+  public get lastPointer(): { x: number; y: number } | null {
+    return this.blockHoverController?.lastPointer ?? null;
   }
 
   /**

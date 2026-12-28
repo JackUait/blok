@@ -97,6 +97,17 @@ describe('HistoryAPI', () => {
       expect(blok.YjsManager.undo).toHaveBeenCalledWith(true);
     });
 
+    it('a title key press that undoes something hides the + and handle, as the editor key does', () => {
+      const { historyApi, blok } = createHistoryApi();
+      const hideUntilPointerMoves = vi.fn();
+
+      blok.YjsManager.undo.mockReturnValue(true);
+      historyApi.state = { ...blok, I18n: { t: (key: string) => key }, Toolbar: { hideUntilPointerMoves } } as unknown as BlokModules;
+      historyApi.press('undo');
+
+      expect(hideUntilPointerMoves).toHaveBeenCalledTimes(1);
+    });
+
     it('exposes a redo method that proxies to the class method', () => {
       const { historyApi, blok } = createHistoryApi();
 

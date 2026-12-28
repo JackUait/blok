@@ -250,7 +250,7 @@ type BlokMock = {
   };
   CrossBlockSelection: { isCrossBlockSelectionStarted: boolean };
   DragManager?: { duplicateBlocksInPlace: Mock<(block: Block) => Promise<Block[]>> };
-  Toolbar: { close: Mock<() => void>; isDockedPhysicallyRight: boolean };
+  Toolbar: { close: Mock<() => void>; hideUntilPointerMoves: Mock<() => void>; isDockedPhysicallyRight: boolean };
   Caret: {
     positions: { START: string; END: string; DEFAULT: string };
     setToBlock: Mock<(block: Block, position: string, offset?: number) => void>;
@@ -291,7 +291,7 @@ const createBlokMock = (config: BlokConfig): BlokMock => ({
   },
   CrossBlockSelection: { isCrossBlockSelectionStarted: false },
   DragManager: { duplicateBlocksInPlace: vi.fn(async (): Promise<Block[]> => []) },
-  Toolbar: { close: vi.fn(), isDockedPhysicallyRight: false },
+  Toolbar: { close: vi.fn(), hideUntilPointerMoves: vi.fn(), isDockedPhysicallyRight: false },
   Caret: {
     positions: { START: 'start', END: 'end', DEFAULT: 'default' },
     setToBlock: vi.fn(),
@@ -886,11 +886,26 @@ describe('BlockSettings — mutation coverage', () => {
       await settings.open(asBlock(block), trigger);
       (document.activeElement as HTMLElement | null)?.blur();
 
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
       dismiss();
 
       expect(trigger).toHaveFocus();
+      // The focused button must stay on screen.
+      expect(blok.Toolbar.hideUntilPointerMoves).not.toHaveBeenCalled();
       expect(settings.opened).toBe(false);
       trigger.remove();
+    });
+
+    it('hides the + and handle when a press outside closed the menu', async () => {
+      const block = createBlockStub();
+
+      blok.BlockManager.currentBlock = asBlock(block);
+      await settings.open(asBlock(block));
+
+      (lastPopover() as unknown as { closesOnRelease: () => void }).closesOnRelease();
+
+      expect(settings.opened).toBe(false);
+      expect(blok.Toolbar.hideUntilPointerMoves).toHaveBeenCalledTimes(1);
     });
 
     it('never steals focus from wherever an activated item placed it', async () => {

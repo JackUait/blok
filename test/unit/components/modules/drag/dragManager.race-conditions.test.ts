@@ -151,6 +151,7 @@ const createDragManager = (overrides: ModuleOverrides = {}): DragManagerSetup =>
   const toolbar = {
     close: vi.fn(),
     moveAndOpen: vi.fn(),
+    settleAt: vi.fn(),
     skipNextSettingsToggle: vi.fn(),
   };
 

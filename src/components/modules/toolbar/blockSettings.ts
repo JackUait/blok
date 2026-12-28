@@ -644,6 +644,8 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     }
 
     this.close();
+    // Notion shows no + and ⋮⋮ after the menu until the pointer moves.
+    this.Blok.Toolbar.hideUntilPointerMoves();
   }
 
   private readonly noteEscape = (event: KeyboardEvent): void => {
@@ -1548,6 +1550,8 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
    */
   private onPopoverClose = (): void => {
     const trigger = this.settingsTrigger;
+    // Read before close(), which forgets it.
+    const escaped = this.escapePressed;
 
     this.closeKeptSelection = false;
     this.close();
@@ -1560,6 +1564,11 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
      */
     if (trigger !== null && !this.closeKeptSelection && document.activeElement === document.body) {
       trigger.focus();
+    }
+
+    // As after a press outside, but a keyboard user's focus on the ⋮⋮ keeps it.
+    if (escaped && (trigger === null || document.activeElement !== trigger)) {
+      this.Blok.Toolbar.hideUntilPointerMoves();
     }
   };
 

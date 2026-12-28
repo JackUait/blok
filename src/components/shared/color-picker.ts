@@ -69,7 +69,7 @@ export interface ColorPickerOptions {
   modes: [ColorPickerMode, ColorPickerMode];
   testIdPrefix: string;
   onColorSelect: (color: string | null, modeKey: string) => void;
-  /** Two columns when left out. A phone always gets the columns. */
+  /** Two columns when left out. A phone gets the columns or the list. */
   layout?: ColorPickerLayout;
   /**
    * Seed the active-color indicator per mode so the picker opens showing the
@@ -192,7 +192,9 @@ function recordRecentColor(entry: RecentColorEntry): void {
  */
 export function createColorPicker(options: ColorPickerOptions): ColorPickerHandle {
   const { i18n, modes, testIdPrefix, onColorSelect, initialActiveColors, bgSwatch } = options;
-  const layout = isMobileScreen() ? 'columns' : options.layout ?? 'columns';
+  const asked = options.layout ?? 'columns';
+  // A list stands on a sheet there (popover-sheet.css).
+  const layout = isMobileScreen() && asked !== 'list' ? 'columns' : asked;
   const state = {
     activeColors: Object.fromEntries(
       modes.map((m) => [m.key, initialActiveColors?.[m.key] ?? null])
@@ -352,6 +354,8 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
       swatches: swatchGridClassName,
     }[layout];
 
+    grid.setAttribute(DATA_ATTR.colorRows, '');
+
     for (const { entry, mode, preset } of recents) {
       if (mode === undefined || preset === undefined) {
         continue;
@@ -412,6 +416,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
     section.className = modeIndex === 0 ? twMerge(sectionClassName, { columns: columnLineClassName, list: twMerge(groupLineClassName, sectionLineClassName), swatches: '' }[layout]) : sectionClassName;
 
     grid.className = layout === 'swatches' ? swatchGridClassName : 'flex flex-col gap-px';
+    grid.setAttribute(DATA_ATTR.colorRows, '');
     sectionGrids.push(grid);
     section.append(title, grid);
     wrapper.appendChild(section);

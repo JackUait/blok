@@ -163,13 +163,13 @@ export const coverMinWidth = (anchor: HTMLElement, cover: boolean | 'value' | un
 /** A title's editor narrower than this is too small to type in: it covers OPEN instead. */
 const TITLE_MIN_WIDTH = 120;
 
-/** Without hover OPEN always stands at the end of a title cell. The editor ends before it, so one tap still opens the row. */
-export const coverTitleWidth = (anchor: HTMLElement, cover: boolean | 'value' | undefined, floor: number): string => {
+/** Without hover OPEN always stands at the end of a title cell. The editor ends before it, so one tap still opens the row. A set width: a field's own width would stretch the box over OPEN. */
+export const coverTitleWidth = (anchor: HTMLElement, cover: boolean | 'value' | undefined, floor: number): Pick<CellPopoverOptions, 'width' | 'minWidth'> => {
   const touch = typeof window.matchMedia === 'function' && window.matchMedia('(hover: none)').matches;
   const open = touch && cover === true ? anchor.querySelector('[data-blok-database-table-open]') : null;
   const free = open === null ? 0 : anchor.getBoundingClientRect().width - open.getBoundingClientRect().width;
 
-  return free >= TITLE_MIN_WIDTH ? `${free}px` : coverMinWidth(anchor, cover, floor);
+  return free >= TITLE_MIN_WIDTH ? { width: `${free}px` } : { minWidth: coverMinWidth(anchor, cover, floor) };
 };
 
 /**

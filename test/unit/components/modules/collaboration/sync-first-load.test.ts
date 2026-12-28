@@ -627,7 +627,7 @@ describe('collaboration — sync-first load', () => {
       const harness = await boot({ doc: 'my doc/1'.replace('/', '-') });
 
       expect(harness.socket().url).toBe('wss://sync.test/api/sync/my%20doc-1');
-      expect(harness.socket().protocols).toEqual([V2, 'blok-sync.v1']);
+      expect(harness.socket().protocols).toEqual([V2, 'blok-sync.v1', 'blok-sync.access']);
     });
   });
 
@@ -2610,7 +2610,7 @@ describe('collaboration — sync-first load', () => {
       await waitFor(() => harness.core.moduleInstances.BlockManager.blocks.length === 1, 'remote block');
 
       expect(harness.core.moduleInstances.ReadOnly.isEnabled).toBe(true);
-      expect(harness.socket().protocols).toEqual([V2, 'blok-sync.v1', `header.${payload}.signature`]);
+      expect(harness.socket().protocols).toEqual([V2, 'blok-sync.v1', 'blok-sync.access', `header.${payload}.signature`]);
     });
   });
 

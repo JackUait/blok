@@ -279,9 +279,45 @@ async fn activity_reports_joined_active_once_in_the_window_and_left() {
     manager.drain().await.expect("drain");
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_v2_member_is_told_when_its_right_to_write_changes() {
+    let (manager, _, _) = test_manager(Options::default(), None);
+    let member = FakeMember::v2();
+    let _membership = join(&manager, "doc", &member).await;
+    let told = || -> Vec<bool> {
+        member
+            .messages()
+            .into_iter()
+            .filter_map(|message| match message {
+                Message::Access { write } => Some(write),
+                _ => None,
+            })
+            .collect()
+    };
+    assert!(told().is_empty(), "a writer was told at join");
+
+    for write in [false, false, true] {
+        *lock(&member.next_write) = Some(write);
+        assert_eq!(manager.recheck_access("doc").await.expect("recheck"), 0);
+    }
+
+    assert_eq!(told(), [false, true]);
+    assert!(member.closed().is_empty(), "the member was closed");
+
+    let reader = FakeMember::new("", OperationSource::ClientV2, false);
+    let _reading = join(&manager, "doc", &reader).await;
+    assert!(
+        reader
+            .messages()
+            .contains(&Message::Access { write: false }),
+        "a reader was not told at join"
+    );
+}
+
 // Twins of RecheckExpelsOnlyRevokedMembersWithoutResettingTheRoom and
-// ARecheckThatThrowsExpelsTheMember (M32, G12): a revoked or failing check
-// closes 4403, the others stay, the room keeps its tag, and the expelled
+// ARecheckThatThrowsExpelsTheMember (M32, G12): a revoked member closes 4403.
+// A failed check says nothing about the right, so that member closes 4503 and
+// may come back. The others stay, the room keeps its tag, and the expelled
 // member's queued write never lands.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn recheck_expels_only_revoked_members_without_resetting_the_room() {
@@ -304,9 +340,8 @@ async fn recheck_expels_only_revoked_members_without_resetting_the_room() {
     failing.revoke(Some("policy failed"));
 
     assert_eq!(manager.recheck_access("doc").await.expect("recheck"), 2);
-    for member in [&revoked, &failing] {
-        assert_eq!(member.closed(), [CloseReason::Forbidden]);
-    }
+    assert_eq!(revoked.closed(), [CloseReason::Forbidden]);
+    assert_eq!(failing.closed(), [CloseReason::AccessUnknown]);
     assert!(allowed.closed().is_empty(), "the allowed member was closed");
     assert_eq!(
         store.peek("doc").expect("the working set").tag,

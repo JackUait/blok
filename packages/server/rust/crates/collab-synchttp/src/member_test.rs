@@ -11,7 +11,7 @@ use crate::test_support::*;
 
 fn new_test_member(max_queued_bytes: i64) -> SocketMember {
     SocketMember::new(MemberOptions {
-        can_write: true,
+        can_write: Arc::new(AtomicBool::new(true)),
         accepts_control_frames: true,
         max_queued_bytes,
         ..MemberOptions::default()

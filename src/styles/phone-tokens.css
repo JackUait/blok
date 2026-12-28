@@ -7,6 +7,19 @@
 :where([data-blok-popover]),
 :where([data-blok-top-layer]:not([data-blok-interface] *)) {
   --blok-phone-menu-row: 44px; /* a row in a menu, at least */
+  --blok-phone-sheet-row: 45px; /* a row on a sheet from the bottom, its line inside */
+  --blok-phone-sheet-text: 17px; /* the name in it */
+  --blok-phone-sheet-edge: 16px; /* the edge of a sheet to its cards, and between two cards */
+  --blok-phone-sheet-pad: 13px; /* the edge of a card to the icon, and the icon to the name */
+  --blok-phone-sheet-back: 58px; /* the back button in the head of a sheet */
+  --blok-phone-sheet-handle: 38px; /* the bar at the top of a sheet, its width */
+  --blok-phone-sheet-handle-line: 5px; /* the same bar, its height */
+  --blok-phone-sheet-handle-top: 6px; /* over that bar */
+  --blok-phone-tile: 46px; /* a block in the insert sheet */
+  --blok-phone-tile-text: 16px; /* its name */
+  --blok-phone-tile-gap: 14px; /* between the two columns */
+  --blok-phone-sheet-time: 470ms; /* a sheet comes and goes. To be tuned on a real phone */
+  --blok-phone-sheet-top: 10px; /* what a full sheet leaves of the page above it */
   --blok-phone-field: 36px; /* a search field in a menu */
   --blok-phone-card: 324px; /* a card at the caret, at most */
   --blok-phone-card-height: 211px; /* the same card: rows of the menu show above a keyboard */
@@ -20,6 +33,24 @@
   --blok-phone-heading-4: 1.1rem; /* a level 4 heading */
   --blok-phone-page-name: 120px; /* the names of a row page's properties */
   --blok-phone-page-title: 28px; /* the title of a page or a row page */
+  --blok-phone-view-button: 36px; /* the button of the open view, over a database */
+  --blok-phone-view-text: 15px; /* its name */
+  --blok-phone-view-tool: 32px; /* a button beside it: search, filter, settings, new */
+  --blok-phone-table-row: 45px; /* a row of a table view with one line, its rule inside */
+  --blok-phone-table-text: 16px; /* its text */
+  --blok-phone-table-line: 20px; /* a line of that text */
+  --blok-phone-table-chip: 24px; /* an option in it */
+  --blok-phone-card-name: 17px; /* the name on a card of a board or gallery */
+  --blok-phone-card-line: 25.5px; /* a line of that name */
+  --blok-phone-card-text: 14px; /* a value on a card, and under a name in a list */
+  --blok-phone-card-value: 30px; /* the row of such a value */
+  --blok-phone-card-new: 52px; /* the button that adds a card */
+  --blok-phone-calendar-week: 60px; /* a week of the calendar */
+  --blok-phone-calendar-title: 16px; /* the month over the calendar */
+  --blok-phone-calendar-dot: 6px; /* a day of the calendar that has pages */
+  --blok-phone-timeline-row: 44px; /* a row of the timeline */
+  --blok-phone-timeline-bar: 42px; /* the bar in it, 1 from both sides */
+  --blok-phone-list-name: 16px; /* the name in a list view */
   --blok-phone-link-row: 2rem; /* a result in the link card, at least */
   --blok-phone-link-icon: 1.5rem; /* the icon box of a typed address in the link card */
   --blok-phone-link-label: 32px; /* a section label in the link card */

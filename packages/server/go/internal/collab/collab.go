@@ -26,6 +26,9 @@ const (
 	CloseCommitUnavailable
 	// CloseRawWriteOnV2: a v2 member sent SyncStep2 or Update; 1008.
 	CloseRawWriteOnV2
+	// CloseAccessUnknown: the access check failed, which says nothing about
+	// the right; 4503, so the client comes back and is asked for again.
+	CloseAccessUnknown
 )
 
 // OperationSource is CollabOperationSource. The numbers are stored on disk.
@@ -53,7 +56,11 @@ type Member interface {
 	// connection carries no verified identity.
 	ActorID() string
 	ProtocolSource() OperationSource
-	// RecheckAccess checks the admitted read (and write) rights again.
+	// FollowsAccess is true for a client that acts on wire.Access. No other
+	// one is sent it.
+	FollowsAccess() bool
+	// RecheckAccess checks the admitted rights again; false closes the member.
+	// A v2 member that only lost or regained write stays, and CanWrite follows.
 	RecheckAccess(ctx context.Context) (bool, error)
 	// Send queues one encoded wire frame.
 	Send(frame []byte)

@@ -118,6 +118,18 @@ export const surfaces: Surface[] = [
     },
   },
   {
+    id: 'db-calendar-day', title: 'Calendar on a phone → pages of a day', group: 'Database panels', source: ['src/tools/database/database-calendar-day.ts'],
+    open: async (page) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await mount(page, database([view({ type: 'calendar', name: 'Calendar', calendarBy: 'p-due' })]));
+      await page.locator('[data-blok-database-calendar-day]').first().click();
+      await page.getByTestId('database-calendar-day-pages').waitFor();
+      await settleMenu(page);
+
+      return cardOf(page, '[data-blok-testid="database-calendar-day-pages"]');
+    },
+  },
+  {
     id: 'db-timeline-zoom', title: 'Timeline → zoom menu', group: 'Database menus', source: ['src/tools/database/index.ts'],
     open: async (page) => {
       await mount(page, database([view({ type: 'timeline', name: 'Timeline', timelineBy: 'p-due' })]));

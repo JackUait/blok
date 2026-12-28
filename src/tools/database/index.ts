@@ -151,6 +151,7 @@ import type { DrawerBacklink, LayoutTab, LayoutTabsDraft, LayoutTabsHost } from 
 import { relatedTabSources, thisPageFilter } from './layout-tab-relations';
 import { DatabaseKeyboard } from './database-keyboard';
 import { DatabaseTabBar, VIEW_ICONS } from './database-tab-bar';
+import { isMobileScreen, watchMobileScreen } from '../../components/utils/browser';
 import { foldTitleRow } from './database-view-bar-fold';
 import { IconArrowDiagonal20, IconCalendar20, IconReplace20, IconCreditCard20, IconCurrency20, IconDatabase20, IconDatabaseInline20, IconDatabaseLinked20, IconFolderQuestion20, IconFanDeck20, IconPackage20, IconPaintBrush20, IconTicket20, IconEmojiFlag20, IconEmojiLightbulb20, IconEmojiSmile20, IconFileDoc20, IconMap20, IconMessage20, IconTrash20, IconCheck20, IconChevronRight20, IconDownload20, IconImage20, IconForm20, IconViewForm20, IconMergeCells20, IconLock20, IconPencil20, IconExpandDiagonal20, IconPageLayout20, IconTable20, IconTimeline20, IconUpload20, IconWand20, IconInfo20, IconReturn16, IconTrash16, IconCheck16, IconTimeline16, IconWand16, IconFileDoc16, IconEmojiLightbulb16, IconCalendar16, IconEmojiFlag16, IconMessage16, IconEmojiSmile16, IconMap16, IconDatabase16, IconTicket16, IconCurrency16, IconCreditCard16, IconPaintBrush16, IconPackage16, IconFanDeck16 } from '../../components/icons';
 import { PopoverDesktop } from '../../components/utils/popover';
@@ -960,6 +961,7 @@ export class DatabaseTool implements BlockTool {
   private viewControls: DatabaseViewControls | null = null;
   private tabDisplayPref: TabDisplayPreference | null = null;
   private unregisterGroupToggle: (() => void) | null = null;
+  private stopPhoneWatch: (() => void) | null = null;
   /** Per board view: how many groups show before "Load more groups". Session only. */
   private readonly groupLimits = new Map<string, number>();
   /** Board and list rows picked with Cmd/Ctrl- or Shift-click. Session only. */
@@ -2519,6 +2521,8 @@ export class DatabaseTool implements BlockTool {
     this.tabBar = null;
     this.unregisterGroupToggle?.();
     this.unregisterGroupToggle = null;
+    this.stopPhoneWatch?.();
+    this.stopPhoneWatch = null;
     this.titleRowFold?.disconnect();
     this.titleRowFold = null;
     this.titleElement = null;
@@ -2695,6 +2699,10 @@ export class DatabaseTool implements BlockTool {
     viewBar.append(this.tabBar.render(), this.controls.toolbar);
     wrapper.append(viewBar, this.controls.filterBar);
     this.syncTitleRowAddBtn();
+    this.stopPhoneWatch ??= watchMobileScreen(() => {
+      this.rebuildTabBar();
+      this.rerenderView({ keepDrawer: true });
+    });
     this.unregisterGroupToggle ??= registerGroupToggle({
       // A locked database cannot save its folds, so it must not vote in the toggle.
       hasGroups: () => !this.structureLocked() && this.activeGroupKeys().length > 0,
@@ -3471,6 +3479,8 @@ export class DatabaseTool implements BlockTool {
     this.dashboardSources.clear();
     this.unregisterGroupToggle?.();
     this.unregisterGroupToggle = null;
+    this.stopPhoneWatch?.();
+    this.stopPhoneWatch = null;
     this.propertyMenu?.destroy();
     this.formulaEditor?.close();
     this.propertyMenu = null;
@@ -6037,7 +6047,9 @@ export class DatabaseTool implements BlockTool {
     const tabBarEl = this.ownTabBarElement();
     const views = this.model.getTabViews();
     const addBtn = this.tabBar.getAddBtnEl();
-    const single = views.length === 1;
+    // A phone keeps the title on a row of its own.
+    const phone = isMobileScreen() && !this.readOnly;
+    const single = views.length === 1 && !phone;
     // Not `controls`: while bound that is the holder's toolbar, and moving it here
     // files its writes under this block, so the two blocks redraw each other forever.
     const toolbar = this.ownControls.toolbar;
@@ -6074,7 +6086,7 @@ export class DatabaseTool implements BlockTool {
         lastTitle.after(this.tabBar.createTitleMoreButton(true));
       }
       if (tabBarEl instanceof HTMLElement) {
-        tabBarEl.style.display = views.length >= 2 ? '' : 'none';
+        tabBarEl.style.display = views.length >= 2 || phone ? '' : 'none';
       }
     }
     this.syncTitleRowFold(single);
@@ -7519,6 +7531,7 @@ export class DatabaseTool implements BlockTool {
       cellContext: this.cellContext(),
       ...this.commentBadgeLever(),
       ...this.calendarLever(this.dataId, viewConfig.id),
+      compact: isMobileScreen(),
       ...(focusDay !== undefined ? { focusDay } : {}),
       ...(inkFrom !== undefined ? { inkFrom } : {}),
       ...(afterDrop ? { afterDrop } : {}),
@@ -7674,6 +7687,7 @@ export class DatabaseTool implements BlockTool {
       today,
       locale: editorLocale(this.api.i18n),
       tableSwapped,
+      compact: isMobileScreen(),
       ...(origin !== undefined ? { origin } : {}),
       cellContext: this.cellContext(),
       ...this.commentBadgeLever(),
@@ -12969,6 +12983,12 @@ export class DatabaseTool implements BlockTool {
       return;
     }
 
+    if (optionId === NO_VALUE_GROUP_KEY) {
+      if (viewConfig !== undefined) this.moveNoValueGroup(prop, viewConfig, result);
+
+      return;
+    }
+
     if (prop.type === 'status') {
       if (viewConfig !== undefined) this.dropStatusColumn(prop, viewConfig, result);
 
@@ -13017,6 +13037,38 @@ export class DatabaseTool implements BlockTool {
 
     this.moveColumnInDom(optionId, beforeOptionId);
     void this.sync.syncUpdateProperty({ propertyId: groupByPropId, changes: { config: { options } } });
+  }
+
+  /**
+   * dnd lab db-group-reorder-in-menu: the no-value group moves to a place between two groups. Its place is a key
+   * in the same space as the groups' own keys (groupOrder, else the option positions), read by groupOptions.
+   */
+  private moveNoValueGroup(prop: PropertyDefinition, view: DatabaseViewConfig, { beforeOptionId, afterOptionId }: GroupDragResult): void {
+    if (prop.type === 'status') {
+      if (view.groupByStatus === 'group') return;
+      const sort = view.groupSettings?.sort ?? defaultGroupSort(prop.type);
+      const shown = statusSortedOptions(orderedStatusOptions(prop), sort, view.groupOrder);
+      // A status drop rewrites the whole order and turns the sort to Manual, as dropStatusColumn does.
+      const keys = shown.reduce<string[]>((all) => [...all, DatabaseModel.positionBetween(all.at(-1) ?? null, null)], []);
+      const order: Record<string, string> = Object.fromEntries(shown.map((o, i) => [o.id, keys[i]]));
+      const keyOf = (id: string | null): string | null => (id === null ? null : order[id] ?? null);
+
+      this.writeView(view.id, {
+        groupOrder: order,
+        groupSettings: { ...view.groupSettings, sort: 'manual' },
+        noValueGroupPosition: DatabaseModel.positionBetween(keyOf(afterOptionId), keyOf(beforeOptionId)),
+      });
+
+      return;
+    }
+    const order = view.groupOrder;
+    const keyOf = (id: string | null): string | null => {
+      const option = id === null ? undefined : prop.config?.options.find((o) => o.id === id);
+
+      return option === undefined ? null : order?.[option.id] ?? option.position;
+    };
+
+    this.writeView(view.id, { noValueGroupPosition: DatabaseModel.positionBetween(keyOf(afterOptionId), keyOf(beforeOptionId)) });
   }
 
   /**

@@ -2,7 +2,7 @@
 //! enqueue; one pump owns every write, and the receive loop never sends.
 
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicI64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
@@ -77,7 +77,9 @@ pub type Recheck = Arc<dyn Fn() -> BoxFuture<'static, Result<bool, Error>> + Sen
 
 /// SyncSocketMember's constructor arguments.
 pub struct MemberOptions {
-    pub can_write: bool,
+    /// Shared with the recheck, which changes it for a member that follows
+    /// access.
+    pub can_write: Arc<AtomicBool>,
     pub accepts_control_frames: bool,
     pub max_queued_bytes: i64,
     /// None means no budget (a rejected handshake).
@@ -86,6 +88,7 @@ pub struct MemberOptions {
     pub close_grace: Duration,
     pub actor_id: String,
     pub protocol_source: OperationSource,
+    pub follows_access: bool,
     /// None always allows.
     pub recheck: Option<Recheck>,
 }
@@ -94,13 +97,14 @@ impl Default for MemberOptions {
     /// protocol_source is ClientV1, C#'s default argument.
     fn default() -> Self {
         Self {
-            can_write: false,
+            can_write: Arc::new(AtomicBool::new(false)),
             accepts_control_frames: false,
             max_queued_bytes: 0,
             inbound: None,
             close_grace: Duration::ZERO,
             actor_id: String::new(),
             protocol_source: OperationSource::ClientV1,
+            follows_access: false,
             recheck: None,
         }
     }
@@ -118,12 +122,13 @@ struct Queue {
 }
 
 pub struct SocketMember {
-    can_write: bool,
+    can_write: Arc<AtomicBool>,
     accepts_control_frames: bool,
     max_queued_bytes: i64,
     close_grace: Duration,
     actor_id: String,
     protocol_source: OperationSource,
+    follows_access: bool,
     recheck: Option<Recheck>,
     inbound: Mutex<Option<InboundBudget>>,
     queued_bytes: AtomicI64,
@@ -149,6 +154,7 @@ impl SocketMember {
             },
             actor_id: options.actor_id,
             protocol_source: options.protocol_source,
+            follows_access: options.follows_access,
             recheck: options.recheck,
             inbound: Mutex::new(options.inbound),
             queued_bytes: AtomicI64::new(0),
@@ -396,7 +402,7 @@ impl SocketMember {
 
 impl Member for SocketMember {
     fn can_write(&self) -> bool {
-        self.can_write
+        self.can_write.load(Ordering::SeqCst)
     }
 
     fn accepts_control_frames(&self) -> bool {
@@ -409,6 +415,10 @@ impl Member for SocketMember {
 
     fn protocol_source(&self) -> OperationSource {
         self.protocol_source
+    }
+
+    fn follows_access(&self) -> bool {
+        self.follows_access
     }
 
     fn recheck_access(&self) -> BoxFuture<'_, Result<bool, Error>> {

@@ -560,7 +560,8 @@ func TestRecheckFailsClosedWhenAuthorizationThrows(t *testing.T) {
 	if err != nil || closed != 1 {
 		t.Fatalf("RecheckAccess = %d, %v", closed, err)
 	}
-	if close := revoked.closeFrame(t); close != CloseForbidden {
+	// A failed check says nothing about the right, so the client may come back.
+	if close := revoked.closeFrame(t); close != (CloseFrame{4503, "access check failed, retry"}) {
 		t.Fatalf("revoked closed %+v", close)
 	}
 	if got := synSyncedText(t, allowed); got != "seeded" {

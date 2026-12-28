@@ -39,6 +39,8 @@ export interface ViewBarParts {
   toolbar: { full: number; noIcons: number };
   /** The toolbar's search field is open. */
   searching?: boolean;
+  /** A phone's window: one button with the open view, and every tool beside it (database.css). */
+  phone?: boolean;
 }
 
 export interface ViewBarFold {
@@ -54,6 +56,9 @@ export interface ViewBarFold {
  * the tabs get another go; New goes last. Settings never goes.
  */
 export const planViewBarFold = (parts: ViewBarParts): ViewBarFold => {
+  if (parts.phone === true) {
+    return { tabs: 'compact', icons: true, newButton: true };
+  }
   const icons = parts.width - parts.toolbar.full >= ICON_FOLD_TAB_ROOM;
   const newButton = icons || parts.width >= NEW_FOLD_WIDTH;
   // New's room is not handed to the tabs: Notion shows "Table ⌄" at every width

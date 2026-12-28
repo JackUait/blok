@@ -3,6 +3,7 @@ import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { nanoid } from 'nanoid';
 import { menuWidth } from '../../components/utils/popover/menu-width';
 import { IconSearch20, IconSliders20, IconLock20, IconLockOpen20, IconPencilLine20, IconPlus20, IconChevronDown20, IconFilter20, IconSort20, IconPreview20, IconBolt20, IconWand20, IconCross20, IconChevronDoubleRight20, IconPageLayout20, IconExpandDiagonal20, IconArrowUp16, IconFilter16, IconPlus16, IconSort16 } from '../../components/icons';
+import { isMobileScreen } from '../../components/utils/browser';
 import { openDatabaseConfirm } from './database-confirm-dialog';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { propertyGlyph16 } from './database-property-types';
@@ -436,7 +437,11 @@ export class DatabaseViewControls {
   /** Notion's "New" split button (research/08): the main part adds a row, the chevron lists templates. */
   private newSplitButton(newRow: () => void, openMenu: ((anchor: HTMLElement) => void) | undefined): HTMLElement {
     const wrap = document.createElement('span');
-    const main = button('database-toolbar-new', this.t('toolbarNew'), { text: this.t('toolbarNew') });
+    const main = button('database-toolbar-new', this.t('toolbarNew'), { icon: IconPlus20 });
+    const word = document.createElement('span');
+
+    word.textContent = this.t('toolbarNew');
+    main.append(word);
     const chevron = button('database-toolbar-new-menu', this.t('templateMenuLabel'), { icon: IconChevronDown20 });
 
     wrap.setAttribute('data-blok-database-new', '');
@@ -630,7 +635,7 @@ export class DatabaseViewControls {
     const noDate = this.host.noDate?.();
 
     this.noDateButton.hidden = noDate === undefined;
-    this.noDateButton.textContent = noDate?.label ?? '';
+    this.drawNoDate(noDate);
     this.syncNoDateAttributes(noDate?.attributes ?? {});
     // notion-motion.md Round 52 §2: Notion's Map toolbar has no Sort.
     this.sortButton.hidden = titleOnly || saved.type === 'map';
@@ -658,6 +663,18 @@ export class DatabaseViewControls {
     }
     this.renderFilterBar(view);
     this.panel?.refresh();
+  }
+
+  private drawNoDate(control: NoDateControl | undefined): void {
+    if (control === undefined || !isMobileScreen()) {
+      this.noDateButton.removeAttribute('aria-label');
+      this.noDateButton.textContent = control?.label ?? '';
+
+      return;
+    }
+    this.noDateButton.setAttribute('aria-label', control.label);
+    this.noDateButton.innerHTML = control.icon;
+    this.noDateButton.append(String(control.count));
   }
 
   /** Swaps the attributes the last control put on the "No date" button for this one's. */
@@ -1251,6 +1268,7 @@ export class DatabaseViewControls {
     this.endSearchClose();
     if (this.searchInput.isConnected) {
       this.searchInput.removeAttribute('data-closing');
+      this.toolbar.setAttribute('data-searching', '');
       this.searchInput.after(this.searchClear);
       this.searchInput.focus();
       this.syncMinimize();
@@ -1260,6 +1278,7 @@ export class DatabaseViewControls {
     }
     this.searchInput.hidden = false;
     this.searchButton.after(this.searchInput, this.searchClear);
+    this.toolbar.setAttribute('data-searching', '');
     this.searchInput.focus();
     this.syncMinimize();
     this.syncSearching();
@@ -1288,6 +1307,7 @@ export class DatabaseViewControls {
     if (input.isConnected && !input.hasAttribute('data-closing') && hasTransition(input)) {
       // The field shrinks to nothing first; it leaves when that ends.
       input.setAttribute('data-closing', '');
+      this.toolbar.removeAttribute('data-searching');
       input.addEventListener('transitionend', this.finishSearchClose);
       this.searchCloseTimer = setTimeout(this.finishSearchClose, SEARCH_CLOSE_FALLBACK_MS);
     } else if (!input.hasAttribute('data-closing')) {
@@ -1302,6 +1322,7 @@ export class DatabaseViewControls {
     this.searchInput.removeAttribute('data-closing');
     this.searchInput.hidden = true;
     this.searchInput.remove();
+    this.toolbar.removeAttribute('data-searching');
   };
 
   private endSearchClose(): void {

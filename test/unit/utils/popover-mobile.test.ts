@@ -178,7 +178,7 @@ describe('PopoverMobile', () => {
 
       popover.show();
       expect(space(popover)).toEqual(['800px', '0px']);
-      expect(getNodes(popover).popoverContainer.className).toMatch(/max-h-\[calc\(var\(--_blok-sheet-space\)/);
+      expect(getNodes(popover).popover).toHaveAttribute(DATA_ATTR.popoverSheet, '');
 
       view.height = 460;
       view.dispatchEvent(new Event('resize'));
@@ -557,9 +557,10 @@ describe('PopoverMobile', () => {
       // Verify DOM state - new items are rendered
       expect(nodes.items.children.length).toBe(nestedItems.length);
 
-      // Verify header was created with parent title
-      expect(popoverHeaderMock.instances.length).toBe(1);
-      expect(popoverHeaderMock.instances[0].params.text).toBe('Parent');
+      // The first page has a header of its own.
+      expect(popoverHeaderMock.instances.length).toBe(2);
+      expect(popoverHeaderMock.instances[1].params.text).toBe('Parent');
+      expect(nodes.popover).toHaveAttribute(DATA_ATTR.popoverSheet, 'full');
 
       // Verify history state
       const history = getHistory(popover);
@@ -593,7 +594,7 @@ describe('PopoverMobile', () => {
       const header = popoverHeaderMock.instances[popoverHeaderMock.instances.length - 1];
 
       // Simulate back button click
-      header.params.onBackButtonClick();
+      header.params.onBackButtonClick?.();
 
       // Verify original items are restored
       expect(nodes.items.children.length).toBe(params.items.length);
@@ -798,7 +799,7 @@ describe('PopoverMobile', () => {
 
       popoverPrivate.showNestedItems(parentItem);
 
-      expect(popoverHeaderMock.instances[0].params.backButtonLabel).toBe('뒤로');
+      expect(popoverHeaderMock.instances[1].params.backButtonLabel).toBe('뒤로');
     });
 
     it('falls back to English when the optional back-button label is explicitly undefined', () => {
@@ -816,7 +817,7 @@ describe('PopoverMobile', () => {
 
       popoverPrivate.showNestedItems(parentItem);
 
-      expect(popoverHeaderMock.instances[0].params.backButtonLabel).toBe('Back');
+      expect(popoverHeaderMock.instances[1].params.backButtonLabel).toBe('Back');
     });
 
     it('points the items menu aria-labelledby at the header title id on a nested page', () => {
@@ -831,12 +832,12 @@ describe('PopoverMobile', () => {
 
       popoverPrivate.showNestedItems(parentItem);
 
-      const header = popoverHeaderMock.instances[0];
+      const header = popoverHeaderMock.instances[1];
 
       expect(nodes.items.getAttribute('aria-labelledby')).toBe(header.titleId);
     });
 
-    it('removes the items menu aria-labelledby when returning to the header-less root', () => {
+    it('removes the items menu aria-labelledby when returning to the first page', () => {
       const { popover } = createPopover();
       const nodes = getNodes(popover);
       const popoverPrivate = getPrivateApi(popover);
@@ -851,7 +852,7 @@ describe('PopoverMobile', () => {
 
       const header = popoverHeaderMock.instances[popoverHeaderMock.instances.length - 1];
 
-      header.params.onBackButtonClick();
+      header.params.onBackButtonClick?.();
 
       expect(nodes.items.hasAttribute('aria-labelledby')).toBe(false);
     });
@@ -869,6 +870,37 @@ describe('PopoverMobile', () => {
       popoverPrivate.showNestedItems(parentItem);
 
       expect(nodes.resultsAnnouncer.textContent).toBe('Parent');
+    });
+  });
+
+  describe('first page', () => {
+    it('has its name and a close word, and no way back', () => {
+      const { popover } = createPopover({ messages: { actions: 'Actions of a line', close: 'Shut' } });
+      const [ header ] = popoverHeaderMock.instances;
+
+      expect(header.params).toMatchObject({ text: 'Actions of a line', close: { label: 'Shut' } });
+      expect(header.params.onBackButtonClick).toBeUndefined();
+
+      popover.show();
+      header.params.close?.onClick();
+      expect(getIsHidden(popover)).toBe(true);
+    });
+
+    it('marks each run of rows as one card, without the hidden rows', () => {
+      const { popover } = createPopover({
+        items: [
+          { title: 'A', name: 'a', onActivate: vi.fn() },
+          { title: 'B', name: 'b', onActivate: vi.fn() },
+          { title: 'C', name: 'c', onActivate: vi.fn() },
+          { type: PopoverItemType.Separator },
+          { title: 'D', name: 'd', onActivate: vi.fn() },
+        ],
+      });
+      const places = (): Array<string | null> => Array.from(getNodes(popover).items.children, (row) => row.getAttribute(DATA_ATTR.popoverSheetRow));
+
+      expect(places()).toEqual(['first', 'middle', 'last', null, 'only']);
+      popover.toggleItemHiddenByName('a', true);
+      expect(places()).toEqual([null, 'first', 'last', null, 'only']);
     });
   });
 
@@ -892,8 +924,9 @@ describe('PopoverMobile', () => {
       popoverPrivate.updateItemsAndHeader(nextItems, 'Nested title');
 
       // Verify header is rendered
-      expect(popoverHeaderMock.MockPopoverHeader).toHaveBeenCalledTimes(1);
-      expect(popoverHeaderMock.instances[0].element).toBe(nodes.popoverContainer.firstChild);
+      expect(popoverHeaderMock.MockPopoverHeader).toHaveBeenCalledTimes(2);
+      expect(popoverHeaderMock.instances[0].destroy).toHaveBeenCalledTimes(1);
+      expect(popoverHeaderMock.instances[1].element).toBe(nodes.popoverContainer.firstElementChild?.lastElementChild);
 
       // Verify items are replaced
       expect(nodes.items.childElementCount).toBe(nextItems.length);
@@ -920,7 +953,7 @@ describe('PopoverMobile', () => {
       ];
 
       popoverPrivate.updateItemsAndHeader(firstItems, 'First title');
-      const [ firstHeader ] = popoverHeaderMock.instances;
+      const [, firstHeader ] = popoverHeaderMock.instances;
 
       popoverPrivate.updateItemsAndHeader(secondItems, 'Second title');
 
@@ -928,8 +961,8 @@ describe('PopoverMobile', () => {
       expect(firstHeader.destroy).toHaveBeenCalledTimes(1);
 
       // Verify second header was created and rendered
-      expect(popoverHeaderMock.MockPopoverHeader).toHaveBeenCalledTimes(2);
-      expect(popoverHeaderMock.instances[1].element).toBe(nodes.popoverContainer.firstChild);
+      expect(popoverHeaderMock.MockPopoverHeader).toHaveBeenCalledTimes(3);
+      expect(popoverHeaderMock.instances[2].element).toBe(nodes.popoverContainer.firstElementChild?.lastElementChild);
     });
   });
 });

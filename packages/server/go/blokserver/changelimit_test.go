@@ -103,7 +103,7 @@ type limitedApp struct {
 	hook   *limitedHook
 }
 
-func startLimited(t testing.TB, document string, journal bool) *limitedApp {
+func startLimited(t testing.TB, document string, journal bool, configure ...func(*Options)) *limitedApp {
 	t.Helper()
 	host := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet {
@@ -122,6 +122,9 @@ func startLimited(t testing.TB, document string, journal bool) *limitedApp {
 	o.CollabInboundFramesPerSecond = &off
 	o.RateLimitPerMinute = 100000
 	o.Authorization = hook
+	for _, change := range configure {
+		change(&o)
+	}
 	server, err := New(o)
 	if err != nil {
 		t.Fatal(err)

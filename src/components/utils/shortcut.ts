@@ -252,11 +252,19 @@ export class Shortcut {
   }
 
   /**
+   * @param event - the key press
+   * @returns true when this shortcut takes it
+   */
+  public matches(event: KeyboardEvent): boolean {
+    return this.checkKeys(event) && this.checkModifiers(event);
+  }
+
+  /**
    * Executes the callback if the keyboard event matches the shortcut
    * @param event - Keyboard event to check
    */
   private execute(event: KeyboardEvent): void {
-    if (this.checkKeys(event) && this.checkModifiers(event)) {
+    if (this.matches(event)) {
       this.callback(event);
     }
   }

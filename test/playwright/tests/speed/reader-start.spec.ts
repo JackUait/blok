@@ -5,6 +5,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Blok, OutputBlockData, ToolConstructable } from '@/types';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
+import { EDITING_KIT, holdBack } from '../helpers/hold-back';
 
 declare global {
   interface Window {
@@ -12,7 +13,6 @@ declare global {
   }
 }
 
-const EDITING_KIT = /\/kit-[\w-]+\.mjs/;
 /** Chunks named like the sheets a document of text has no use for. Code chunks can share the name. */
 const SHEET_NAMES = /\/(?:database|media|block-preview)-[\w-]+\.mjs/;
 
@@ -53,25 +53,6 @@ const sheetsIn = async (page: Page, requests: string[]): Promise<string[]> => {
   const bodies = await Promise.all(named.map(async (path) => (await page.request.get(new URL(path, page.url()).href)).text()));
 
   return named.filter((_path, index) => bodies[index].includes('tailwindcss v'));
-};
-
-/** Holds a chunk back, a sheet only when `isSheet`, until the returned call. */
-const holdBack = async (page: Page, chunk: RegExp, isSheet = false): Promise<() => void> => {
-  const held = { open: (): void => undefined };
-  const gate = new Promise<void>((resolve) => {
-    held.open = resolve;
-  });
-
-  await page.route(chunk, async (route) => {
-    const response = await route.fetch();
-
-    if (!isSheet || (await response.text()).includes('tailwindcss v')) {
-      await gate;
-    }
-    await route.fulfill({ response });
-  });
-
-  return () => held.open();
 };
 
 const ADDED = {

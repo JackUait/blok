@@ -179,8 +179,13 @@ export class ReadOnly extends Module {
    * @param isInitial - true when blok is initializing
    */
   private async applyWanted(isInitial: boolean): Promise<boolean> {
-    if (this.wantedReadOnly || editingKit.loaded !== null) {
-      this.dropEarlyInput();
+    // An editor made for editing is ready only with its code in, also in a room: its text must not show before it can be edited.
+    const needsKit = isInitial ? !this.hostRequestedReadOnly : !this.wantedReadOnly;
+
+    if (!needsKit || editingKit.loaded !== null) {
+      if (this.wantedReadOnly) {
+        this.dropEarlyInput();
+      }
 
       return this.applyReadOnly(this.wantedReadOnly, isInitial);
     }
@@ -208,18 +213,19 @@ export class ReadOnly extends Module {
     }
 
     // A later call may have asked for reading meanwhile: the last one wins, and it has already run.
-    if (!isInitial && state === this.readOnlyEnabled) {
-      return this.readOnlyEnabled;
+    if (isInitial || state !== this.readOnlyEnabled) {
+      this.earlyInput?.keepSelection();
+      await this.applyReadOnly(state, isInitial);
     }
 
     const early = this.earlyInput;
 
-    this.earlyInput = null;
-    const applied = await this.applyReadOnly(state, isInitial);
+    if (early !== null && editingKit.loaded !== null && !this.readOnlyEnabled) {
+      await early.replay(editingKit.loaded);
+      this.earlyInput = this.earlyInput === early ? null : this.earlyInput;
+    }
 
-    early?.replay();
-
-    return applied;
+    return this.readOnlyEnabled;
   }
 
   private get hostListensForEdits(): boolean {
@@ -349,6 +355,7 @@ export class ReadOnly extends Module {
     }
 
     if (!state) {
+      this.earlyInput?.commitTyped();
       // Reading loaded only the sheets its document used.
       void loadSheets(sheetsOfTools(this.config.tools));
     }

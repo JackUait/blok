@@ -94,6 +94,23 @@ describe('table group header press', () => {
     expect(selectedRows(el)).toEqual(['r1', 'r2', 'r3']);
   });
 
+  // r19 (live-r6-containers.md): Notion starts the row lasso from the strip past the last column too.
+  it('a press on the strip past the last column and a move pick the rows, and the release click keeps them', () => {
+    const { el } = buildDatabase(seed(), 'db', data());
+
+    placeRows(el);
+    const strip = el.querySelector('[data-row-id="r1"] [data-blok-database-table-filler]');
+
+    if (strip === null) throw new Error('no strip');
+    press(strip, 590, 110);
+    move(500, 150);
+    expect(selectedRows(el)).toEqual(['r1', 'r2']);
+    document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 500, clientY: 150 }));
+    strip.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+
+    expect(selectedRows(el)).toEqual(['r1', 'r2']);
+  });
+
   it('starts no text selection: selectstart is cancelled while the lasso runs', () => {
     const { el } = buildDatabase(seed(), 'db', data());
     const header = el.querySelector('[data-group-key="idea"] [data-blok-database-table-group-header]');

@@ -18,6 +18,7 @@ import { propertyHint } from './property-hint';
 import { PROPERTY_TYPE_META } from './database-property-types';
 import { syncCommentBadge } from './database-comment-badge';
 import { createRowGutter } from './database-row-gutter';
+import { restUntilPointerMoves } from './rest-after-drop';
 import type { CommentBadges } from './database-comment-badge';
 
 interface DatabaseListViewOptions {
@@ -212,6 +213,7 @@ export class DatabaseListView implements DatabaseViewRenderer {
 
   private readonly endLasso = (): void => {
     this.markLassoing(false);
+    restUntilPointerMoves(this.wrapper);
   };
 
   /** Redraws these rows' properties from the given rows, as a bulk edit types (research/35:235). */

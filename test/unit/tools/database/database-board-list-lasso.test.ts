@@ -115,6 +115,18 @@ describe('board and list take a lasso', () => {
       expect(list.hasAttribute('data-lassoing')).toBe(false);
     });
 
+    // r19 db-list-box-select-gesture: after the release Notion's row under the still pointer has no + ⋮⋮ or pencil.
+    it('rests on release until the pointer moves', () => {
+      const list = mount(vi.fn());
+
+      lasso(list, { left: 600, top: 10, right: 760, bottom: 40 });
+      expect(list.hasAttribute('data-resting')).toBe(false);
+      document.dispatchEvent(new MouseEvent('mouseup'));
+      expect(list.hasAttribute('data-resting')).toBe(true);
+      document.dispatchEvent(new Event('pointermove'));
+      expect(list.hasAttribute('data-resting')).toBe(false);
+    });
+
     it('clears the lasso mark when the band leaves for other blocks', () => {
       const list = mount(vi.fn());
 

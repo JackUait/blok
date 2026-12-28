@@ -426,6 +426,17 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
       expect(removed.map(([id]) => id)).toEqual(['b']);
     });
 
+    it('a container and a block deep inside it, without the one between them', async () => {
+      const { after, removed } = await merge([
+        N('c1'), { id: 'a', type: 'toggle', data: { text: 'a', isOpen: true }, content: ['m'] },
+        N('m', ['g'], 'a'), N('g', [], 'm'), N('d'), OUT,
+      ], ['c1', 'a', 'g', 'd']);
+
+      expect(treeOf(after)).toEqual([['c1', null], ['out', null]]);
+      expect(dataOf(after, 'c1')).toEqual({ items: ['c1', 'a', 'g', 'd'].map(content => ({ content })) });
+      expect(removed.map(([id]) => id)).toEqual(['a', 'd']);
+    });
+
     it('the host hears of each block first to last, at the place it had then', async () => {
       const { removed } = await merge([N('c1'), N('c2'), N('c3'), N('c4'), OUT], ['c1', 'c2', 'c3', 'c4']);
 

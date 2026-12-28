@@ -54,7 +54,7 @@ import { BLOK_MIME_TYPE } from '../../components/modules/paste/constants';
 import { placeIn, selectPlace } from '../../components/modules/paste/paste-place';
 import { preprocessPastedHtml } from '../../components/modules/paste/preprocess-pasted-html';
 import { findOwn } from '../../components/utils/own-element';
-import { LATE_PASTE_EVENT, markPasteContinuation, pasteContinuationSettled } from '../../components/utils/paste-continuation';
+import { LATE_PASTE_EVENT, markPasteContinuation, pasteContinuationSettled, preparePaste, type PastePreparation } from '../../components/utils/paste-continuation';
 import { logLabeled } from '../../components/utils/logger';
 import { cellBlockWithoutUnconfirmedPages, confirmPageIds, pageReferenceIds, pastedPageIds, withChildren } from '../../components/modules/paste/pasted-page-gate';
 import type { PageConfig } from '../page/types';
@@ -1972,8 +1972,14 @@ export class TableSubsystems {
 
     const pageIds = pastedPageIds(payload.cells.flat().flatMap(cell => withChildren(cell.blocks)), STUB_TOOL, tool => this.toolSanitizeConfig(tool));
 
-    if (pageIds.size === 0) {
-      this.landGridPaste(payload, { targetCell, targetRowIndex, targetColIndex, isTextOnlySingleCell, caretBlockId, contentOutsideTable }, gridEl);
+    // Its waiting comes first too: the paste after the table is in the table's undo step.
+    const after = contentOutsideTable === null
+      ? null
+      : preparePaste(gridEl, { 'text/html': contentOutsideTable.html, 'text/plain': contentOutsideTable.text });
+    const target = { targetCell, targetRowIndex, targetColIndex, isTextOnlySingleCell, caretBlockId, after };
+
+    if (pageIds.size === 0 && after?.waiting === undefined) {
+      this.landGridPaste(payload, target, gridEl);
 
       return;
     }
@@ -1982,7 +1988,7 @@ export class TableSubsystems {
     const selection = window.getSelection();
     const place = placeIn(caretBlock ?? undefined, selection !== null && selection.rangeCount > 0 ? selection.getRangeAt(0) : null);
 
-    void this.confirmPastedPages(gridEl, payload, pageIds).then(() => {
+    void Promise.all([this.confirmPastedPages(gridEl, payload, pageIds), after?.waiting]).then(() => {
       // The table can be gone, or closed for editing, while the host resolves.
       if (gridEl.isConnected && targetCell.isConnected && !this.host.readOnly) {
         // A one-cell paste goes in at the caret, which may have moved.
@@ -1990,7 +1996,7 @@ export class TableSubsystems {
           selectPlace(caretBlock, place);
         }
         gridEl.dispatchEvent(new Event(LATE_PASTE_EVENT, { bubbles: true }));
-        this.landGridPaste(payload, { targetCell, targetRowIndex, targetColIndex, isTextOnlySingleCell, caretBlockId, contentOutsideTable }, gridEl);
+        this.landGridPaste(payload, target, gridEl);
       }
     }).catch((error: unknown) => {
       logLabeled('Table: could not paste the cells', 'warn', error);
@@ -2048,11 +2054,11 @@ export class TableSubsystems {
       targetColIndex: number;
       isTextOnlySingleCell: boolean;
       caretBlockId: string | null;
-      contentOutsideTable: { html: string; text: string } | null;
+      after: PastePreparation | null;
     },
     gridEl: HTMLElement
   ): void {
-    const { targetCell, targetRowIndex, targetColIndex, isTextOnlySingleCell, caretBlockId, contentOutsideTable } = target;
+    const { targetCell, targetRowIndex, targetColIndex, isTextOnlySingleCell, caretBlockId, after } = target;
     const pasteCells = (): void => {
       if (isTextOnlySingleCell) {
         this.insertSingleCellPayloadInline(payload.cells[0][0]);
@@ -2065,7 +2071,7 @@ export class TableSubsystems {
       }
     };
 
-    if (contentOutsideTable === null) {
+    if (after === null) {
       pasteCells();
 
       return;
@@ -2091,7 +2097,7 @@ export class TableSubsystems {
       throw error;
     }
 
-    void this.pasteAfterTable(contentOutsideTable, endTransaction);
+    void this.pasteAfterTable(after, endTransaction);
   }
 
   /**
@@ -2101,7 +2107,7 @@ export class TableSubsystems {
    * default block it lands on is replaced by the pasted blocks.
    * Never rejects: the caller does not await it.
    */
-  private async pasteAfterTable(content: { html: string; text: string }, endTransaction: () => void): Promise<void> {
+  private async pasteAfterTable({ content, clipboard }: PastePreparation, endTransaction: () => void): Promise<void> {
     const tableId = this.host.blockId;
     const placeholder: { block: BlockAPI | null } = { block: null };
 
@@ -2118,10 +2124,8 @@ export class TableSubsystems {
       this.host.api.caret.setToBlock(block, 'start');
 
       const event = new Event('paste', { bubbles: true, cancelable: true });
-      const flavors: Record<string, string> = { 'text/html': content.html, 'text/plain': content.text };
-
       Object.defineProperty(event, 'clipboardData', {
-        value: { types: Object.keys(flavors), getData: (type: string): string => flavors[type] ?? '' },
+        value: clipboard ?? { types: Object.keys(content), getData: (type: string): string => content[type] ?? '' },
       });
       // Unmarked, it would start a gesture and close the undo step mid-paste.
       markPasteContinuation(event);

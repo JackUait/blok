@@ -96,17 +96,24 @@ Object.defineProperty(PlainTool, 'pasteConfig', { value: false });
 /** What the host answers about a pasted page link. */
 const host: { answer: Promise<{ title: string }> } = { answer: Promise.resolve({ title: 'Plan' }) };
 
+/** The host's callbacks in the order they ran. */
+const heard: string[] = [];
+
 const page = {
   class: Page,
-  config: { pageIdFromHref: (href: string) => /pg-(\w+)/.exec(href)?.[1], resolve: () => host.answer },
+  config: { pageIdFromHref: (href: string) => /pg-(\w+)/.exec(href)?.[1], resolve: (id: string) => {
+    heard.push(`resolve ${id}`);
+
+    return host.answer;
+  } },
 };
 
 const booted: Booted[] = [];
 const onChange = vi.fn();
 const onSave = vi.fn();
 
-const boot = async (blocks: OutputBlockData[] = PAGE): Promise<Booted> => {
-  const b = await bootExact(blocks, { tools: { ...ALL_TOOLS, plain: PlainTool, page }, onChange, onSave });
+const boot = async (blocks: OutputBlockData[] = PAGE, config: Record<string, unknown> = {}): Promise<Booted> => {
+  const b = await bootExact(blocks, { tools: { ...ALL_TOOLS, plain: PlainTool, page }, onChange, onSave, ...config });
 
   booted.push(b);
   await settle();
@@ -225,6 +232,7 @@ beforeEach(async () => {
   code.engine = code.gate();
   code.markdown = code.gate();
   code.loads = 0;
+  heard.length = 0;
   host.answer = Promise.resolve({ title: 'Plan' });
 });
 
@@ -849,5 +857,165 @@ describe('a paste of a page link while the host is slow to answer', () => {
     await answer.give();
     await answer.give();
     expect(textsOf(b)).toEqual(wanted);
+  });
+});
+
+describe('the host\'s onBeforePaste', () => {
+  const link = (id: number): string => `<p>See <a href="https://x.test/pg-${id}">Plan</a></p><p>end</p>`;
+  const COPY = { 'text/html': link(1), 'text/plain': 'See Plan\nend' };
+  const places: Array<[string, (b: Booted) => void | Promise<void>]> = [
+    ['at the caret', (b): void => select(b, ['a', 5])],
+    ['over text', selectText],
+    ['over blocks', (b): Promise<void> => selectBlocks(b, ['a', 'b'])],
+  ];
+  const pasteWith = async (place: (b: Booted) => void | Promise<void>, hook: (html: string) => string | null): Promise<Booted> => {
+    const b = await boot(PAGE, {
+      onBeforePaste: (html: string) => {
+        heard.push(`before ${/pg-./.exec(html)?.[0] ?? ''}`);
+
+        return hook(html);
+      },
+    });
+
+    await place(b);
+    paste(COPY);
+    await load();
+
+    return b;
+  };
+
+  it.each(places)('%s, runs first, and the host is asked only for what it leaves', async (_name, place) => {
+    await pasteWith(place, () => link(2));
+    expect(heard.slice(0, 2)).toEqual(['before pg-1', 'resolve 2']);
+    expect(heard.filter(what => what.startsWith('before'))).toHaveLength(1);
+    expect(heard).not.toContain('resolve 1');
+  });
+
+  it.each(places)('%s, a refused html costs no lookup', async (_name, place) => {
+    const b = await pasteWith(place, () => null);
+
+    expect(heard).toEqual(['before pg-1']);
+    expect(textsOf(b).join()).toContain('See Plan');
+  });
+
+  it.each(places)('%s, runs once when it throws, and the page stays as it was', async (_name, place) => {
+    const failures: unknown[] = [];
+    const note = (reason: unknown): void => {
+      failures.push(reason);
+    };
+
+    process.on('unhandledRejection', note);
+    const b = await pasteWith(place, () => {
+      throw new Error('host');
+    });
+
+    process.off('unhandledRejection', note);
+    expect(heard).toEqual(['before pg-1']);
+    expect(failures).toEqual([new Error('host')]);
+    expect(textsOf(b)).toEqual(['alpha one', 'beta two', 'zeta end', 'last line']);
+  });
+
+  it('runs before the text goes also with the code in and no page to ask about', async () => {
+    const seen: unknown[][] = [];
+    const state: { b?: Booted } = {};
+
+    code.engine.open();
+    code.markdown.open();
+    state.b = await boot(PAGE, {
+      tools: ALL_TOOLS,
+      onBeforePaste: (html: string) => {
+        seen.push(state.b === undefined ? [] : textsOf(state.b));
+
+        return html;
+      },
+    });
+    select(state.b, ['q', 0]);
+    paste({ 'text/plain': '# warm' });
+    await load();
+    state.b.editor.history.undo();
+    await settle();
+    selectText(state.b);
+    paste(COPY);
+    await settle();
+    await settle();
+    expect(seen).toEqual([['alpha one', 'beta two', 'zeta end', 'last line']]);
+    expect(textsOf(state.b)).not.toContain('beta two');
+  });
+
+  it('does not run for a paste that read-only dropped while the code loaded', async () => {
+    const onBeforePaste = vi.fn((html: string) => html);
+    const b = await boot(PAGE, { onBeforePaste });
+
+    select(b, ['a', 5]);
+    paste(COPY);
+    await internals(b).readOnly.toggle(true);
+    await load();
+    expect(onBeforePaste).not.toHaveBeenCalled();
+  });
+});
+
+describe('a table pasted into cells with text around it', () => {
+  const DOC: OutputBlockData[] = [
+    { id: 't', type: 'table', data: { withHeadings: false, withHeadingColumn: false, content: [[{ blocks: ['c1'] }, { blocks: ['c2'] }]] }, content: ['c1', 'c2'] },
+    P('c1', 'one', 't'), P('c2', 'two', 't'), P('q', 'last line'),
+  ];
+  const COPY = {
+    'text/html': '<table><tr><td>A</td><td>B</td></tr></table><p>See <a href="https://x.test/pg-1">Plan</a></p>',
+    'text/plain': 'A\tB\nSee Plan',
+  };
+  const typeElsewhere = async (b: Booted): Promise<void> => {
+    select(b, ['q', 4]);
+    press('x');
+    type(b, 'q', 4, 'x');
+    await settle();
+  };
+
+  it('waits for the host before anything changes, and typed words are a step of their own', async () => {
+    const answer: { give?: () => void } = {};
+
+    code.engine.open();
+    code.markdown.open();
+    host.answer = new Promise((resolve) => {
+      answer.give = (): void => resolve({ title: 'Plan' });
+    });
+    const b = await boot(DOC);
+
+    select(b, ['c1', 1]);
+    paste(COPY);
+    await vi.dynamicImportSettled();
+    await settle();
+    expect(textsOf(b).filter(text => text !== undefined)).toEqual(['one', 'two', 'last line']);
+    await typeElsewhere(b);
+    answer.give?.();
+    await settle();
+    await settle();
+
+    const texts = textsOf(b).filter(text => text !== undefined);
+
+    expect(texts.slice(0, 2)).toEqual(['A', 'B']);
+    expect(String(texts[2])).toMatch(/^See .*data-blok-page-id/);
+    expect(texts.at(-1)).toBe('lastx line');
+
+    b.editor.history.undo();
+    await settle();
+    expect(textsOf(b).filter(text => text !== undefined)).toEqual(['one', 'two', 'lastx line']);
+    b.editor.history.undo();
+    await settle();
+    expect(textsOf(b).filter(text => text !== undefined)).toEqual(['one', 'two', 'last line']);
+  });
+
+  it('puts the text in without formatting when the paste code fails, and does not ask for it again', async () => {
+    const b = await boot(DOC);
+
+    select(b, ['c1', 1]);
+    paste(COPY);
+    const { engine } = code;
+
+    code.engine = code.gate();
+    engine.fail();
+    await settle();
+    await settle();
+    expect(code.loads).toBe(1);
+    expect(textsOf(b).filter(text => text !== undefined)).toEqual(['A', 'B', 'See Plan', 'last line']);
   });
 });

@@ -95,13 +95,18 @@ export class PasteEngine {
    * @param trustPageIds - see {@link processDataTransfer}
    */
   public isReadyFor(clipboard: DataTransfer, trustPageIds = false): boolean {
+    if (this.pastes.get(clipboard)?.isPrepared === true) {
+      return true;
+    }
     if (this.waitsForMarkdown(clipboard)) {
       return false;
     }
+    // Runs the host's onBeforePaste, so it always sees the page before the paste changes it.
+    const paste = this.pasteOf(clipboard);
+
     if (this.pageConfig?.resolve === undefined) {
       return true;
     }
-    const paste = this.pasteOf(clipboard);
 
     // Only the converter finds the links in Markdown, and it is async.
     if (paste.markdown === undefined && /https?:/i.test(clipboard.getData('text/plain')) && this.takerOf(clipboard, paste, paste.html) === this.markdown) {
@@ -119,7 +124,6 @@ export class PasteEngine {
   public async prepareFor(clipboard: DataTransfer, trustPageIds = false): Promise<void> {
     const paste = this.pasteOf(clipboard);
 
-    paste.isPrepared = true;
     if (this.waitsForMarkdown(clipboard)) {
       // Without it the pipeline pastes the text as it is.
       await importMarkdown().catch(() => undefined);
@@ -138,6 +142,7 @@ export class PasteEngine {
     if (this.takerOf(clipboard, paste, html) === this.markdown) {
       paste.markdown = isMarkdownLoaded() ? await this.markdown.convert(clipboard.getData('text/plain'), paste.answers) : null;
     }
+    paste.isPrepared = true;
   }
 
   private waitsForMarkdown(clipboard: DataTransfer): boolean {

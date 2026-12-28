@@ -11,6 +11,32 @@ const continuations = new WeakMap<Event, Promise<void> | null>();
  */
 export const LATE_PASTE_EVENT = 'blok-late-paste';
 
+/** Asks the editor's paste handling to do the waiting of a paste a tool will finish later. */
+export const PREPARE_PASTE_EVENT = 'blok-prepare-paste';
+
+/** The detail of {@link PREPARE_PASTE_EVENT}: `content` by type goes in, the rest comes back. */
+export interface PastePreparation {
+  content: Record<string, string>;
+  /** What the continuation must carry, so its paste finds the waiting done. */
+  clipboard?: DataTransfer;
+  /** Settles when the waiting is over and never rejects. Absent when there is nothing to wait for. */
+  waiting?: Promise<void>;
+}
+
+/**
+ * Do the waiting of a continuation before the tool changes anything: the code
+ * it needs and the host's answers.
+ * @param target - the element the paste is made in
+ * @param content - what the continuation will paste, by type
+ */
+export const preparePaste = (target: HTMLElement, content: Record<string, string>): PastePreparation => {
+  const detail: PastePreparation = { content };
+
+  target.dispatchEvent(new CustomEvent(PREPARE_PASTE_EVENT, { bubbles: true, detail }));
+
+  return detail;
+};
+
 /**
  * Mark a paste event as the continuation of the current paste gesture.
  * @param event - the paste event about to be dispatched

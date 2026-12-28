@@ -5,7 +5,7 @@ import { followsSibling } from '../../utils/follows-sibling';
 import { isAskingBeforeDelete } from '../../utils/delete-confirm';
 import { selectionRoots } from '../../utils/selection-roots';
 import { isSelfPlacedParent } from '../blockManager/new-block-placement';
-import { isPasteContinuation, recordPasteHandling } from '../../utils/paste-continuation';
+import { isPasteContinuation, PREPARE_PASTE_EVENT, recordPasteHandling, type PastePreparation } from '../../utils/paste-continuation';
 import { log } from '../../utils/logger';
 import { inOneUndoStep } from '../../utils/one-undo-step';
 import { waitAtMost } from '../../utils/lazy-styles';
@@ -108,6 +108,9 @@ export class Paste extends Module {
   private blocksUnderPaste: { roots: Block[]; landed: Block[] | null; waiting: number } | null = null;
   /** The text the last waiting paste is to replace. */
   private textUnderPaste: TextUnderPaste | null = null;
+
+  /** Continuations whose code did not load: their plain text goes in without another load. */
+  private readonly unloaded = new WeakMap<DataTransfer, { error: unknown }>();
 
   /**
    * Whether the most recent keyboard activity had Shift held. A `paste`
@@ -226,6 +229,14 @@ export class Paste extends Module {
    * @param paste - the pipeline call
    */
   private async withEngine(clipboard: DataTransfer, how: PasteRun, paste: (engine: PasteEngine) => Promise<void>): Promise<void> {
+    const failure = this.unloaded.get(clipboard);
+
+    if (failure !== undefined) {
+      this.pasteUnloaded(failure.error, this.placeOfPaste(), clipboard, how);
+
+      return;
+    }
+
     const isReady = how.isPrepared === true || this.isReadyFor(clipboard, how);
 
     if (isReady && this.firstPastes === null) {
@@ -290,11 +301,46 @@ export class Paste extends Module {
     await paste(engine);
   }
 
+  /**
+   * Does the waiting of a paste a tool will finish later, before the tool
+   * opens its undo step.
+   */
+  private readonly prepareContinuation = (event: Event): void => {
+    const { detail } = event as CustomEvent<PastePreparation>;
+
+    // An editor nested in this one hears it first.
+    if (detail.clipboard !== undefined) {
+      return;
+    }
+    const clipboard = snapshotOf({
+      types: Object.keys(detail.content),
+      getData: (type: string): string => detail.content[type] ?? '',
+    } as unknown as DataTransfer);
+
+    detail.clipboard = clipboard;
+    if (this.isReadyFor(clipboard, {})) {
+      return;
+    }
+    detail.waiting = this.loadCodeFor(clipboard, {}).then(() => undefined, (error: unknown) => {
+      if (this.loadedEngine === null) {
+        this.unloaded.set(clipboard, { error });
+      }
+    });
+  };
+
   private pasteUnloaded(error: unknown, place: PastePlace, clipboard: DataTransfer, how: PasteRun): void {
+    this.throwHostError(error);
     if (this.canStillPaste()) {
       log('Paste: the paste code failed to load, so the clipboard text was pasted without formatting.', 'warn', error);
       this.startOwnStep(how);
       this.pasteAsPlainText(place, clipboard, how);
+    }
+  }
+
+  /** With the code in, only the host's own callback can fail the waiting: no reason to paste around it. */
+  private throwHostError(error: unknown): void {
+    if (this.loadedEngine !== null) {
+      throw error;
     }
   }
 
@@ -306,7 +352,8 @@ export class Paste extends Module {
    */
   private loadCodeFor(clipboard: DataTransfer, { plainOnly, trustPageIds }: PasteRun): Promise<PasteEngine> {
     const load = this.engine().then(async (engine) => {
-      if (plainOnly !== true) {
+      // A paste dropped by now runs no callback of the host and asks it nothing.
+      if (plainOnly !== true && this.canStillPaste()) {
         await engine.prepareFor(clipboard, trustPageIds);
       }
 
@@ -479,6 +526,7 @@ export class Paste extends Module {
     const holder = this.Blok.UI.nodes.holder;
 
     this.listeners.on(holder, 'paste', this.handlePasteEventWrapper);
+    this.listeners.on(holder, PREPARE_PASTE_EVENT, this.prepareContinuation);
     this.listeners.on(document, 'paste', this.handleDocumentPasteEvent);
     this.listeners.on(holder, 'keydown', this.handleShiftStateWrapper);
     this.listeners.on(holder, 'keyup', this.handleShiftStateWrapper);
@@ -496,6 +544,7 @@ export class Paste extends Module {
     const holder = this.Blok.UI.nodes.holder;
 
     this.listeners.off(holder, 'paste', this.handlePasteEventWrapper);
+    this.listeners.off(holder, PREPARE_PASTE_EVENT, this.prepareContinuation);
     this.listeners.off(document, 'paste', this.handleDocumentPasteEvent);
     this.listeners.off(holder, 'keydown', this.handleShiftStateWrapper);
     this.listeners.off(holder, 'keyup', this.handleShiftStateWrapper);
@@ -1107,6 +1156,9 @@ export class Paste extends Module {
       try {
         const failure = await load.then(() => null, (error: unknown) => ({ error }));
 
+        if (failure !== null) {
+          this.throwHostError(failure.error);
+        }
         if (this.canStillPaste()) {
           this.startOwnStep(how);
           await inOneUndoStep(BlockManager, () => this.pasteOverBlockSelection(clipboard, { ...how, isPrepared: true }, under.landed ?? under.roots, failure));

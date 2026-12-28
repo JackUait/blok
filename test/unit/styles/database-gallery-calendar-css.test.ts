@@ -350,11 +350,12 @@ describe('database gallery and calendar styles', () => {
     expect(ruleBody('[data-blok-database-ghost][data-card-layout="compact"] [data-blok-database-gallery-properties]')).toContain('flex-direction: row');
   });
 
-  // notion-motion.md Round 54 §6: the moving copy keeps the hover state (buttons, 0.06 fill); the held card hides its buttons.
-  it('shows the hover buttons and the drag fill on the gallery ghost, and hides the held card\'s buttons', () => {
+  // notion-motion.md Round 54 §6: the moving copy keeps the hover state (buttons, 0.06 fill). The held card shows its
+  // buttons only while the pointer is over it (dnd lab db-gallery-card-escape f1 and mid), as a board card does.
+  it('shows the hover buttons and the drag fill on the gallery ghost, and leaves the held card\'s buttons to hover', () => {
     expect(ruleBody('[data-blok-database-ghost] > [data-blok-database-gallery-card]')).toContain('background-color: var(--_blok-card-drag-fill, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * var(--_blok-gallery-hover-step)) / alpha))');
     expect(ruleBody('[data-blok-database-ghost]:not([data-carried]) > [data-blok-database-gallery-card] [data-blok-database-card-actions]')).toContain('opacity: 1');
-    expect(ruleBody('[data-blok-database-gallery-card][data-dragging] [data-blok-database-card-actions]')).toContain('opacity: 0');
+    expect(css).not.toContain('[data-blok-database-gallery-card][data-dragging] [data-blok-database-card-actions]');
   });
 
   // Notion: a drop day takes the selection plate's blue (rgba(35,131,226,0.14)), as a drop into a block does

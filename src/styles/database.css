@@ -15791,7 +15791,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * var(--_blok-gallery-hover-step)) / alpha);
 }
 
-/* notion-motion.md Round 54 §6: the copy keeps the hover buttons and a 0.06 fill; the held card shows no buttons. */
+/* notion-motion.md Round 54 §6: the copy keeps the hover buttons and a 0.06 fill. */
 [data-blok-database-ghost] > [data-blok-database-gallery-card] {
   background-color: var(--_blok-card-drag-fill, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * var(--_blok-gallery-hover-step)) / alpha));
 }
@@ -15802,10 +15802,6 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 [data-blok-database-ghost]:not([data-carried]) > [data-blok-database-gallery-card] [data-blok-database-card-actions] {
   opacity: 1;
-}
-
-[data-blok-database-gallery-card][data-dragging] [data-blok-database-card-actions] {
-  opacity: 0;
 }
 
 /* r14 db-gallery-card-between-groups: Notion lays a square selection plate over the empty group's row, no line. */

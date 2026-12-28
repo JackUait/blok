@@ -26478,10 +26478,6 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   opacity: 1;
 }
 
-[data-blok-database-gallery-card][data-dragging] [data-blok-database-card-actions] {
-  opacity: 0;
-}
-
 [data-blok-database-gallery-grid][data-drop="inside"] {
   background-color: var(--blok-blue-fill-selection-overlay);
   border-radius: 0;

@@ -93,6 +93,12 @@ func Encode(message Message) ([]byte, error) {
 			json = append(quote(json, identity.ActorID), '}')
 		}
 		b = appendVarBytes(appendVarUint(b, MessageIdentities), append(json, "]}"...))
+	case Access:
+		write := uint64(0)
+		if m.Write {
+			write = 1
+		}
+		b = appendVarUint(appendVarUint(b, MessageAccess), write)
 	default:
 		return nil, notEncodable("collab: this message cannot be put on the wire.")
 	}

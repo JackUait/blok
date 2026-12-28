@@ -227,6 +227,71 @@ describe('Page in Turn into', () => {
     expect(discard).not.toHaveBeenCalled();
   }, 30_000);
 
+  /** The text field of `t`. jsdom does not reflect `contentEditable`, so `Block.inputs` is empty here. */
+  const fieldOf = (instance: Runtime): HTMLElement => {
+    const field = blockOf(instance, 't').holder.querySelector<HTMLElement>('[data-blok-toggle-content]');
+
+    if (field === null) throw new Error('no field');
+
+    return field;
+  };
+
+  /** Types at the end of `t`, as a browser reports it. */
+  const typeAtEnd = (instance: Runtime, text: string): void => {
+    const input = fieldOf(instance);
+
+    input.focus();
+    document.getSelection()?.selectAllChildren(input);
+    document.getSelection()?.collapseToEnd();
+    const init = { inputType: 'insertText', data: text, bubbles: true, cancelable: true };
+
+    input.dispatchEvent(new InputEvent('beforeinput', init));
+    input.append(text);
+    document.getSelection()?.collapse(input, input.childNodes.length);
+    input.dispatchEvent(new InputEvent('input', init));
+  };
+
+  it.each([
+    ['in the same task', false],
+    ['while an input method composes', true],
+  ])('keeps words typed as the host answers, %s, in a step of their own', async (_case, composes) => {
+    const rename = vi.fn().mockResolvedValue(undefined);
+    const words = async (instance: Runtime): Promise<string> =>
+      JSON.stringify((await instance.save()).blocks.find((block) => block.id === 't')?.data);
+    const instance = await changeMeanwhile({ rename }, async (current) => {
+      if (composes) {
+        const input = fieldOf(current);
+
+        input.focus();
+        document.getSelection()?.selectAllChildren(input);
+        document.getSelection()?.collapseToEnd();
+        input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+      }
+      typeAtEnd(current, ' for May');
+      // Past the key's own task, only the composition holds the step.
+      if (composes) await settle(20);
+    });
+
+    document.body.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+    expect(rename.mock.calls).toEqual([['made', 'Plan & dates for May']]);
+    expect((await instance.save()).blocks.map((block) => block.type)).toEqual(['paragraph', 'page', 'paragraph']);
+
+    instance.history.undo();
+    await settle(50);
+    expect(await words(instance)).toContain('for May');
+
+    instance.history.undo();
+    await settle(50);
+    expect(await words(instance)).not.toContain('for May');
+    expect(await words(instance)).toContain('dates');
+
+    instance.history.redo();
+    await settle(50);
+    instance.history.redo();
+    await settle(50);
+    expect((await instance.save()).blocks.map((block) => block.type)).toEqual(['paragraph', 'page', 'paragraph']);
+  }, 30_000);
+
   it('gives the page words typed while it was renamed', async () => {
     const running: { instance?: Runtime } = {};
     const rename = vi.fn(async (_pageId: string, title: string) => {

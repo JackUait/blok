@@ -1363,6 +1363,57 @@
       }
     },
     {
+      "name": "accessRead",
+      "frameHex": "6c00",
+      "answer": {
+        "ok": true,
+        "kind": "AccessFrame",
+        "fields": {
+          "write": false
+        },
+        "reencoded": "6c00"
+      }
+    },
+    {
+      "name": "accessWrite",
+      "frameHex": "6c01",
+      "answer": {
+        "ok": true,
+        "kind": "AccessFrame",
+        "fields": {
+          "write": true
+        },
+        "reencoded": "6c01"
+      }
+    },
+    {
+      "name": "accessMissing",
+      "frameHex": "6c",
+      "answer": {
+        "ok": false,
+        "error": "the access payload must be 0 or 1",
+        "rule": null
+      }
+    },
+    {
+      "name": "accessTwo",
+      "frameHex": "6c02",
+      "answer": {
+        "ok": false,
+        "error": "the access payload must be 0 or 1",
+        "rule": null
+      }
+    },
+    {
+      "name": "accessTrailing",
+      "frameHex": "6c0100",
+      "answer": {
+        "ok": false,
+        "error": "1 trailing byte(s) after the message",
+        "rule": null
+      }
+    },
+    {
       "name": "identitiesEmpty",
       "frameHex": "6b117b226964656e746974696573223a5b5d7d",
       "answer": {
@@ -1778,13 +1829,13 @@
       }
     },
     {
-      "name": "unknown108",
-      "frameHex": "6c",
+      "name": "unknown109",
+      "frameHex": "6d",
       "answer": {
         "ok": true,
         "kind": "UnknownFrame",
         "fields": {
-          "messageType": "108"
+          "messageType": "109"
         },
         "reencoded": {
           "throws": "ArgumentException"

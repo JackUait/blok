@@ -3,6 +3,7 @@ package synchttp
 import (
 	"net"
 	"net/http"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -17,6 +18,9 @@ import (
 const (
 	ProtocolV1 = "blok-sync.v1"
 	ProtocolV2 = "blok-sync.v2"
+	// AccessToken is no version and never selected: the client says with it
+	// that it acts on the type-108 frame.
+	AccessToken = "blok-sync.access"
 )
 
 // handshakeResult is one of refused, rejected or accepted.
@@ -39,10 +43,14 @@ type rejected struct {
 type accepted struct {
 	subProtocol string
 	canWrite    bool
-	principal   string
-	actor       string
-	source      collab.OperationSource
-	user        auth.User
+	// passWrites is what the pass allows at most, whatever the hook says.
+	passWrites bool
+	principal  string
+	actor      string
+	source     collab.OperationSource
+	// followsAccess: a v2 client that offered AccessToken.
+	followsAccess bool
+	user          auth.User
 	// hasUser is false when no user reached the request at all.
 	hasUser bool
 }
@@ -97,7 +105,7 @@ func (e *Endpoint) admit(r *http.Request, doc string) (handshakeResult, string) 
 		}
 		var candidates []string
 		for _, offer := range offers {
-			if offer != ProtocolV1 && offer != ProtocolV2 {
+			if offer != ProtocolV1 && offer != ProtocolV2 && offer != AccessToken {
 				candidates = append(candidates, offer)
 			}
 		}
@@ -127,13 +135,15 @@ func (e *Endpoint) admit(r *http.Request, doc string) (handshakeResult, string) 
 		source = collab.SourceClientV2
 	}
 	return accepted{
-		subProtocol: subProtocol,
-		canWrite:    canWrite,
-		principal:   principal,
-		actor:       deriveActor(ticketUser, user, hasUser),
-		source:      source,
-		user:        user,
-		hasUser:     hasUser,
+		subProtocol:   subProtocol,
+		canWrite:      canWrite,
+		passWrites:    canWrite,
+		principal:     principal,
+		actor:         deriveActor(ticketUser, user, hasUser),
+		source:        source,
+		followsAccess: source == collab.SourceClientV2 && slices.Contains(offers, AccessToken),
+		user:          user,
+		hasUser:       hasUser,
 	}, key
 }
 

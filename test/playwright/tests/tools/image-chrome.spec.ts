@@ -466,6 +466,7 @@ test.describe('a tiny picture, as Notion', () => {
     await expect(imageBlock(page).locator('[data-action="alt-edit"]')).toBeHidden();
     await expect(imageBlock(page).locator('[data-role="resize-handle"][data-edge="left"]')).toBeHidden();
     await expect(imageBlock(page).locator('[data-role="resize-handle"][data-edge="right"]')).toBeHidden();
+    await expect(imageBlock(page).locator('[data-action="more"]')).toBeHidden();
   });
 
   test('keeps the alt tag and the side grips on a picture the tag fits on', async ({ page }) => {
@@ -476,6 +477,7 @@ test.describe('a tiny picture, as Notion', () => {
 
     await expect(tag).toHaveCSS('opacity', '1');
     await expect(imageBlock(page).locator('[data-role="resize-handle"][data-edge="right"]')).toHaveCSS('opacity', '1');
+    await expect(imageBlock(page).locator('[data-action="more"]')).toBeVisible();
 
     const fig = await box(figure(page), 'figure');
     const tagBox = await box(tag, 'alt tag');

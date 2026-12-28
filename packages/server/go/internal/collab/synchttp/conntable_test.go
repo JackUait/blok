@@ -64,6 +64,7 @@ func TestEveryRoomReasonMapsToItsClose(t *testing.T) {
 		collab.CloseBadAwareness:      {1008, "malformed awareness"},
 		collab.CloseCommitUnavailable: {4503, "commit unavailable, retry"},
 		collab.CloseRawWriteOnV2:      {1008, "raw write on a v2 session"},
+		collab.CloseAccessUnknown:     {4503, "access check failed, retry"},
 		collab.CloseReason(99):        {1011, "internal error"},
 		collab.CloseReason(-1):        {1011, "internal error"},
 	}

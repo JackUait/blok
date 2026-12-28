@@ -4,6 +4,7 @@ import type { ModuleConfig } from '../../../types-internal/module-config';
 import { Module } from '../../__module';
 import { CollaborationStatusChanged } from '../../events';
 import { createTicketSource, readTicketClaims, type TicketRequest } from '../../utils/access-pass';
+import { createLeaveListener } from '../../utils/leave-listener';
 import { logLabeled } from '../../utils/logger';
 
 import { readCaretPosition } from './caret-position';
@@ -242,6 +243,12 @@ export class Collaboration extends Module {
   /** A denied ticket, or a no-ticket headless copy without a write grant. */
   private writeDenied = false;
 
+  /**
+   * The room took the right to write away while connected. Never stored: the
+   * next connection says it again.
+   */
+  private accessDenied = false;
+
   /** What the host passed as `config.data`, shown read-only while offline. */
   private lastKnown: OutputBlockData[] = [];
 
@@ -318,6 +325,14 @@ export class Collaboration extends Module {
   private cacheSeeded = false;
 
   private flushOnPageHide: (() => void) | null = null;
+
+  /** Firefox closes the socket of a page that navigates or reloads before `pagehide`. */
+  private flushOnLeave: ((wanted: boolean) => void) | null = null;
+
+  private bufferedWritesUnhook: (() => void) | null = null;
+
+  /** Whether typing still waits in the write buffer. */
+  private typingWaits = false;
 
   /** True from the moment `destroy()` is entered, including while it waits. */
   private teardownStarted = false;
@@ -436,7 +451,7 @@ export class Collaboration extends Module {
    */
   public get isEditingBlocked(): boolean {
     return this.settings !== null
-      && (!(this.firstSynced || this.cacheAdopted) || this.writeDenied || this.terminal
+      && (!(this.firstSynced || this.cacheAdopted) || this.writeDenied || this.accessDenied || this.terminal
         || this.durabilityLost || this.retainedUnderV1);
   }
 
@@ -544,6 +559,7 @@ export class Collaboration extends Module {
     const next = this.saveStateOf(stats);
 
     this.syncUnloadGuard(stats.pendingOperations > 0);
+    this.syncLeaveListener();
 
     if (!force && this.save !== undefined && sameSaveState(this.save, next)) {
       return;
@@ -630,6 +646,11 @@ export class Collaboration extends Module {
 
     this.unloadGuard = (event: BeforeUnloadEvent): void => event.preventDefault();
     window.addEventListener('beforeunload', this.unloadGuard);
+  }
+
+  /** Listens for the page being left only while something of this person is on its way. */
+  private syncLeaveListener(): void {
+    this.flushOnLeave?.(this.typingWaits || (this.store?.unsent().length ?? 0) > 0);
   }
 
   /**
@@ -775,9 +796,13 @@ export class Collaboration extends Module {
     // freeze keeps the page running, so the deferred landing does happen
     // there; that is luck, not a guarantee.) Closing the hole needs a
     // synchronous save on the tool contract.
-    this.flushOnPageHide = (): void => {
+    const flush = (): void => {
       this.Blok.YjsManager.flushPendingBlockWrites();
       this.provider?.sendUnsent();
+    };
+
+    this.flushOnPageHide = (): void => {
+      flush();
       // The document first, then the goodbye. Nothing else tells the room this
       // tab is gone: a reload comes back under a NEW client id, so the entry
       // left behind is drawn as a second person for the 30s a peer takes to
@@ -785,6 +810,12 @@ export class Collaboration extends Module {
       this.provider?.announceDeparture();
     };
     window.addEventListener('pagehide', this.flushOnPageHide);
+    // No goodbye here: the person can still choose to stay.
+    this.flushOnLeave = createLeaveListener(flush);
+    this.bufferedWritesUnhook = this.Blok.YjsManager.onBufferedWritesChange((waiting) => {
+      this.typingWaits = waiting;
+      this.syncLeaveListener();
+    });
 
     // Before subscribing: `onAwarenessChange` throws until awareness exists.
     // Collab-gated, so "absent = zero cost" still holds.
@@ -901,6 +932,14 @@ export class Collaboration extends Module {
         this.identities = new Map(identities.map(({ clientId, actorId }) => [clientId, actorId]));
         this.emitStatus();
       },
+      onWriteAccess: (allowed) => {
+        this.accessDenied = !allowed;
+        void this.applyArbitration().then(() => {
+          if (!this.isDestroyed) {
+            this.seedEmptyDocument();
+          }
+        });
+      },
       // The provider issues two store writes of its own — the post-drain
       // residual append and a lineage quarantine — and neither goes through
       // `captured`. Same policy either way: block editing and drop the copy.
@@ -1007,6 +1046,7 @@ export class Collaboration extends Module {
         this.provider?.drain();
         void this.refreshSave();
       }));
+      this.syncLeaveListener();
 
       // AFTER the append has started, never before: the store counts the
       // transaction from the call, so this read is the one that reports work
@@ -1135,6 +1175,11 @@ export class Collaboration extends Module {
       this.flushOnPageHide = null;
     }
 
+    this.bufferedWritesUnhook?.();
+    this.bufferedWritesUnhook = null;
+    this.flushOnLeave?.(false);
+    this.flushOnLeave = null;
+
     if (this.readyReplay !== null) {
       window.clearTimeout(this.readyReplay);
       this.readyReplay = null;
@@ -1189,6 +1234,9 @@ export class Collaboration extends Module {
       // The relineage quarantine walks the outbox, so the last thing typed has
       // to be a row before it runs — this is the same flush `destroy` performs.
       flushPendingWrites: () => yjs.flushPendingBlockWrites(),
+      savesSettled: () => new Promise((resolve) => {
+        yjs.onPendingBlockWritesSettled(resolve);
+      }),
     };
   }
 
@@ -1529,7 +1577,7 @@ export class Collaboration extends Module {
 
     // Never before the first sync: a block written into a document that has
     // never carried server lineage has nowhere to go (rule 2).
-    if (settings === null || !(this.firstSynced || this.cacheAdopted) || this.writeDenied || this.terminal) {
+    if (settings === null || !(this.firstSynced || this.cacheAdopted) || this.writeDenied || this.accessDenied || this.terminal) {
       return;
     }
 

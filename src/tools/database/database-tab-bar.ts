@@ -474,6 +474,14 @@ export class DatabaseTabBar {
     const bar = this.element;
 
     if (focused === null || bar === null || focused.isConnected && focused.style.display !== 'none') return;
+    this.focusCurrent();
+  }
+
+  /** Focuses the current view's tab, or the pill that stands for it on a narrow bar. */
+  focusCurrent(): void {
+    const bar = this.element;
+
+    if (bar === null) return;
     const active = bar.querySelector<HTMLElement>(`[data-blok-database-tab][data-view-id="${CSS.escape(this.options.activeViewId)}"]`);
     const target = this.compactBtnEl ?? (active !== null && active.style.display !== 'none' ? active : null);
 
@@ -1258,6 +1266,23 @@ export class DatabaseTabBar {
     document.removeEventListener('pointerup', this.boundDragUp);
     document.removeEventListener('pointercancel', this.boundDragCancel);
     document.removeEventListener('keydown', this.boundDragKeyDown);
+  }
+
+  /** Shows a new name on its tab, which stays the same element: a press that is under way still becomes its click. */
+  setViewName(viewId: string, name: string): boolean {
+    const view = this.options.views.find((entry) => entry.id === viewId);
+    const label = this.element?.querySelector<HTMLElement>(`[data-blok-database-tab][data-view-id="${CSS.escape(viewId)}"] > [data-blok-database-tab-name]`) ?? null;
+
+    if (view === undefined || label === null) return false;
+    view.name = name;
+    label.textContent = name;
+    // The bar keeps its size, so only observing it again folds the new widths, before the next paint.
+    if (this.element !== null) {
+      this.resizeObserver?.unobserve(this.element);
+      this.resizeObserver?.observe(this.element);
+    }
+
+    return true;
   }
 
   setReadOnly(state: boolean): void {

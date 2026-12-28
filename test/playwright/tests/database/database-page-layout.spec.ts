@@ -1407,6 +1407,9 @@ test.describe('row page layout', () => {
     expect(gap ?? -1).toBeGreaterThanOrEqual(0);
     expect(gap ?? 16).toBeLessThan(16);
 
+    // A hover lands where the star is now. While the peek still slides in, the star moves on from under the pointer.
+    await expect(peek(page)).toHaveAttribute('data-open', '');
+    await peek(page).evaluate((drawer) => Promise.all(drawer.getAnimations().map((animation) => animation.finished)));
     await star.hover();
     await expect(page.getByText('Add to your favorites')).toBeVisible();
 

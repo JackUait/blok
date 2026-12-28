@@ -20,6 +20,15 @@ use crate::{OperationStore, Options, WorkingSetStore};
 
 pub type Log = Arc<dyn Fn(&str) + Send + Sync>;
 
+/// What the host's access check said about one member.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Access {
+    Allowed,
+    Denied,
+    /// The check itself failed.
+    Unknown,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Phase {
     New,
@@ -503,15 +512,17 @@ impl Room {
         if st.phase == Phase::Closed {
             return Ok(None);
         }
-        if !self
-            .is_member_allowed_locked(caller, member.as_ref())
-            .await?
-        {
+        let access = self.member_access_locked(caller, member.as_ref()).await?;
+        if access != Access::Allowed {
             if st.phase == Phase::New {
                 self.close_room_locked(st, None).await;
             }
             return Ok(Some(JoinResult {
-                status: JoinStatus::Forbidden,
+                status: if access == Access::Unknown {
+                    JoinStatus::Unavailable
+                } else {
+                    JoinStatus::Forbidden
+                },
                 membership: None,
                 err: None,
             }));
@@ -577,6 +588,10 @@ impl Room {
                     },
                 );
             }
+            // Only the lack of it: a client may write until it is told otherwise.
+            if member.follows_access() && !member.can_write() {
+                self.send_encoded(member.as_ref(), &Message::Access { write: false });
+            }
         }
         // Sent even when empty, so a reconnect overwrites the stale map the
         // client still holds.
@@ -589,7 +604,8 @@ impl Room {
         }))
     }
 
-    /// RecheckAccessAsync: expels every member that fails.
+    /// RecheckAccessAsync: expels every member that fails, and tells a
+    /// member that follows it when its right to write changed.
     pub(crate) async fn recheck_access(&self, caller: &Token) -> Result<usize, Error> {
         let _held = self.enter(caller).await?;
         let mut st = self.state.lock().await;
@@ -602,39 +618,50 @@ impl Room {
             let Some(member) = st.members.get(&id).map(|e| e.member.clone()) else {
                 continue;
             };
-            if !self
-                .is_member_allowed_locked(caller, member.as_ref())
-                .await?
-            {
-                self.expel_locked(st, id, CloseReason::Forbidden);
+            let wrote = member.can_write();
+            let access = self.member_access_locked(caller, member.as_ref()).await?;
+            if access != Access::Allowed {
+                let reason = if access == Access::Unknown {
+                    CloseReason::AccessUnknown
+                } else {
+                    CloseReason::Forbidden
+                };
+                self.expel_locked(st, id, reason);
                 expelled += 1;
+                continue;
+            }
+            let write = member.can_write();
+            if write != wrote && member.follows_access() {
+                self.send_encoded(member.as_ref(), &Message::Access { write });
             }
         }
         Ok(expelled)
     }
 
-    /// A failed check is a denial, except the caller's cancel. C# hands the
-    /// policy the caller's token; here the cancel drops the policy's future.
-    /// Biased: an answer already given wins, so a policy that failed is a
-    /// denial even when the caller has since cancelled, as in C#.
-    async fn is_member_allowed_locked(
+    /// A failed check lets nobody in, but it is no denial. The caller's cancel
+    /// is an error. C# hands the policy the caller's token; here the cancel
+    /// drops the policy's future. Biased: an answer already given wins, so a
+    /// policy that failed counts even when the caller has since cancelled, as
+    /// in C#.
+    async fn member_access_locked(
         &self,
         caller: &Token,
         member: &dyn Member,
-    ) -> Result<bool, Error> {
+    ) -> Result<Access, Error> {
         let answer = tokio::select! {
             biased;
             answer = member.recheck_access() => answer,
             () = caller.cancelled() => return Err(Error::Canceled),
         };
         match answer {
-            Ok(allowed) => Ok(allowed),
+            Ok(true) => Ok(Access::Allowed),
+            Ok(false) => Ok(Access::Denied),
             Err(err) => {
                 self.logf_surviving(&format!(
                     "collab: room \"{}\" could not recheck member access: {err}",
                     self.doc_id
                 ));
-                Ok(false)
+                Ok(Access::Unknown)
             }
         }
     }

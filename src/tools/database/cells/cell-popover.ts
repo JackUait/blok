@@ -56,7 +56,7 @@ export interface CellPopoverOptions {
   verticalMargin?: number;
   /** Under the anchor, its end edge on the anchor's end edge. */
   alignEnd?: boolean;
-  /** Below the anchor: what the popover follows on scroll, when the anchor may be redrawn away while open. */
+  /** Below the anchor or docked: what the popover follows on scroll, when the anchor may be redrawn away while open. */
   positionContext?: HTMLElement;
   /** Focus may sit here, outside the popover, without closing it. */
   focusHost?: HTMLElement;
@@ -203,14 +203,14 @@ const PANEL_CLASS = 'blok-database-panel';
  * Cover placement from a zero-size rect past the window's end: the clamp
  * pulls the box back in, so it hugs that edge and slides up only to fit.
  */
-const dockPlacement = (anchor: HTMLElement, top: number, margin: number): Pick<PopoverParams, 'cover' | 'viewportMargin'> & { position: DOMRect; positionContext: HTMLElement } => {
+const dockPlacement = (anchor: HTMLElement, top: number, margin: number, context = anchor): Pick<PopoverParams, 'cover' | 'viewportMargin'> & { position: DOMRect; positionContext: HTMLElement } => {
   const rtl = getComputedStyle(anchor).direction === 'rtl';
 
   return {
     cover: true,
     viewportMargin: margin,
     position: new DOMRect(rtl ? 0 : window.innerWidth, top, 0, 0),
-    positionContext: anchor,
+    positionContext: context,
   };
 };
 
@@ -270,11 +270,11 @@ export class CellPopover {
     const fit = aside !== undefined ? asidePlacement(aside) : below();
     const coverOrFit = cover === true || cover === 'value' ? coverPlacement(anchor, cover === 'value', cover === true && this.options.below === true) : fit;
     const docks = {
-      page: () => dockPlacement(anchor, (this.options.dockRow ?? anchor).getBoundingClientRect().bottom, 0),
+      page: () => dockPlacement(anchor, (this.options.dockRow ?? anchor).getBoundingClientRect().bottom, 0, this.options.positionContext),
       card: () => {
         const rect = anchor.getBoundingClientRect();
 
-        return dockPlacement(anchor, this.options.dockGap === undefined ? rect.top : rect.bottom + this.options.dockGap, DOCK_VIEWPORT_MARGIN);
+        return dockPlacement(anchor, this.options.dockGap === undefined ? rect.top : rect.bottom + this.options.dockGap, DOCK_VIEWPORT_MARGIN, this.options.positionContext);
       },
     };
     const dock = docked === 'page' ? docks.page : docks.card;

@@ -113,6 +113,7 @@ internal static class SyncEndpoint
     using (lease)
     {
       Func<CancellationToken, ValueTask<bool>>? recheckAccess = null;
+      SyncSocketMember? admitted = null;
 
       if (context.RequestServices.GetService<IBlokAuthorization>() is { } authorization)
       {
@@ -123,8 +124,23 @@ internal static class SyncEndpoint
             return false;
           }
 
-          return !accepted.CanWrite ||
-              await authorization.CanWriteDocumentAsync(accepted.User, doc, cancellationToken);
+          // A client that does not know the frame is never told of a change,
+          // so it keeps the right it came with, or is closed.
+          var follows = accepted.FollowsAccess;
+
+          if (!accepted.CanWrite && !(follows && accepted.PassWrites))
+          {
+            return true;
+          }
+
+          var writes = await authorization.CanWriteDocumentAsync(accepted.User, doc, cancellationToken);
+
+          if (admitted is not null)
+          {
+            admitted.CanWrite = writes;
+          }
+
+          return writes || follows;
         };
       }
 
@@ -137,7 +153,9 @@ internal static class SyncEndpoint
           actorId: accepted.ActorId,
           protocolSource: accepted.ProtocolSource,
           recheckAccess: recheckAccess,
-          time: time);
+          time: time,
+          followsAccess: accepted.FollowsAccess);
+      admitted = member;
       CollabJoinResult join;
 
       // Join before the upgrade: a draining server can still answer 503,

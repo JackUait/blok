@@ -338,6 +338,9 @@ const GESTURES: Gesture[] = [
   { id: 'W4D-C6', name: 'adding a view', run: async (page) => {
     await page.locator('[data-blok-database-add-view]').click();
     await page.locator('[data-blok-database-view-option="list"]').click();
+    // The tab reads "New view" only while the panel is open; closed, it reads what a redo brings back.
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('database-settings-view-name')).toBeHidden();
   } },
   { id: 'W4D-C7', name: 'renaming a view', run: async (page) => {
     // Rename opens View settings with its name field focused.

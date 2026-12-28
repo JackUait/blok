@@ -126,7 +126,7 @@ describe('sync-wire codec — committed fixtures (cross-impl contract)', () => {
   it('the fixture carries every message type this codec speaks', () => {
     expect(fixture.frames.map((frame) => frame.name).sort()).toEqual(
       [
-        'activity', 'awareness', 'blokControl', 'blokLimits', 'identities', 'permissionDenied',
+        'access', 'activity', 'awareness', 'blokControl', 'blokLimits', 'identities', 'permissionDenied',
         'queryAwareness', 'syncStep1', 'syncStep2', 'update',
       ].sort(),
     );
@@ -353,6 +353,19 @@ describe('sync-wire codec — activity and identities frames', () => {
     // One outer varuint and nothing else: the server reads identity and time from
     // the connection, so the frame has nothing to carry.
     expect(bytes).toHaveLength(1);
+  });
+
+  it('round-trips an access frame', () => {
+    for (const write of [false, true]) {
+      const bytes = encode({ type: 'access', write });
+
+      expect([...bytes]).toEqual([108, write ? 1 : 0]);
+      expect(decode(bytes)).toEqual({ type: 'access', write });
+    }
+  });
+
+  it.each([[[108]], [[108, 2]], [[108, 1, 0]]])('refuses the access frame %j', (bytes) => {
+    expect(decode(new Uint8Array(bytes)).type).toBe('malformed');
   });
 
   it('round-trips an identities frame', () => {

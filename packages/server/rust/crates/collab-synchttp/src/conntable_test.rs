@@ -87,6 +87,10 @@ fn every_room_reason_maps_to_its_close() {
             CloseReason::RawWriteOnV2,
             CloseFrame::new(1008, "raw write on a v2 session"),
         ),
+        (
+            CloseReason::AccessUnknown,
+            CloseFrame::new(4503, "access check failed, retry"),
+        ),
     ];
     for (reason, want) in cases {
         assert_eq!(close_for(reason), want, "reason {reason:?}");

@@ -28,6 +28,7 @@ var (
 	CloseCommitUnavailable   = CloseFrame{4503, "commit unavailable, retry"}
 	CloseBadAwareness        = CloseFrame{1008, "malformed awareness"}
 	CloseRawWriteOnV2        = CloseFrame{1008, "raw write on a v2 session"}
+	CloseAccessUnknown       = CloseFrame{4503, "access check failed, retry"}
 	CloseInternal            = CloseFrame{1011, "internal error"}
 )
 
@@ -47,6 +48,8 @@ func closeFor(reason collab.CloseReason) CloseFrame {
 		return CloseCommitUnavailable
 	case collab.CloseRawWriteOnV2:
 		return CloseRawWriteOnV2
+	case collab.CloseAccessUnknown:
+		return CloseAccessUnknown
 	}
 	return CloseInternal
 }

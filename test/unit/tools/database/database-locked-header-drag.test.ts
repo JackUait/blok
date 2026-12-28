@@ -94,6 +94,20 @@ describe('column headers of a locked database', () => {
     expect(band()).toBeNull();
   });
 
+  it.each(['table', 'board'] as const)('a finger that scrolls from a %s header draws no band and selects nothing', (type) => {
+    const { el, select } = build(type);
+    const header = el.querySelector(type === 'table'
+      ? '[data-blok-database-table-column-header][data-property-id="stage"]'
+      : '[data-option-id="o-todo"] [data-blok-database-column-header]');
+
+    header?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 200, clientY: 10, button: 0, pointerType: 'touch' }));
+    pointer('pointermove', document, 200, 60);
+
+    expect(header).not.toBeNull();
+    expect(document.querySelector('[data-blok-database-table-lasso]')).toBeNull();
+    expect(select).not.toHaveBeenCalled();
+  });
+
   it('a board column header drag selects the database', () => {
     const { el, select } = build('board');
 

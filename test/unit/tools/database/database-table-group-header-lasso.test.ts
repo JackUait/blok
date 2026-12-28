@@ -42,8 +42,8 @@ const placeRows = (el: HTMLElement): void => {
   });
 };
 
-const press = (target: Element, x: number, y: number): PointerEvent => {
-  const event = new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, buttons: 1, clientX: x, clientY: y });
+const press = (target: Element, x: number, y: number, pointerType = 'mouse'): PointerEvent => {
+  const event = new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, buttons: 1, clientX: x, clientY: y, pointerType });
 
   target.dispatchEvent(event);
 
@@ -109,6 +109,23 @@ describe('table group header press', () => {
     strip.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 
     expect(selectedRows(el)).toEqual(['r1', 'r2']);
+  });
+
+  it.each([
+    ['the strip past the last column', '[data-row-id="r1"] [data-blok-database-table-filler]'],
+    ['a group header', '[data-group-key="idea"] [data-blok-database-table-group-label]'],
+  ])('a finger that scrolls from %s picks no rows', (_name, selector) => {
+    const { el } = buildDatabase(seed(), 'db', data());
+
+    placeRows(el);
+    const target = el.querySelector(selector);
+
+    if (target === null) throw new Error('no target');
+    press(target, 590, 110, 'touch');
+    move(590, 185);
+
+    expect(document.querySelector('[data-blok-database-table-lasso]')).toBeNull();
+    expect(selectedRows(el)).toEqual([]);
   });
 
   it('starts no text selection: selectstart is cancelled while the lasso runs', () => {

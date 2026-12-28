@@ -9,9 +9,10 @@ const THRESHOLD = 6;
  * Notion starts a block lasso that selects the database. `onDrag` runs once the
  * pointer has moved past the threshold, and the band in `host` follows it until
  * the release; a press without a move stays a click.
- * A drag's release makes no click, so it opens no column menu.
+ * A drag's release makes no click, so it opens no column menu. A finger scrolls the page instead.
  */
 export const watchLockedHeaderDrag = (press: PointerEvent, host: HTMLElement, onDrag: () => void): void => {
+  if (press.pointerType === 'touch') return;
   const { clientX: x, clientY: y } = press;
   const drawn: { band: LassoBand | null } = { band: null };
   const done = (): void => {

@@ -930,13 +930,13 @@ export class DatabaseTableView implements DatabaseViewRenderer {
 
   /**
    * r6-notion-b item 15: a group header does not drag; a press on it (its buttons aside) starts the row lasso.
-   * So does a press on the strip past the last column.
+   * So does a press on the strip past the last column. A finger there scrolls the page.
    */
   private readonly handleLassoPress = (event: PointerEvent): void => {
     const target = event.target instanceof Element ? event.target : null;
 
     if (target?.closest('[data-blok-database-table-group-header], [data-blok-database-table-row] > [data-blok-database-table-filler]') == null || target.closest('button, a, input, [role="button"]') !== null
-      || event.button !== 0 || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
+      || event.pointerType === 'touch' || event.button !== 0 || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
       return;
     }
     this.endRowLasso();

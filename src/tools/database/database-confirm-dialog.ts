@@ -1,4 +1,4 @@
-import { DATA_ATTR } from '../../components/constants/data-attributes';
+import { DATA_ATTR, KEYBOARD_OWNER_QUESTION } from '../../components/constants/data-attributes';
 import { IconCheck16, IconCross16 } from '../../components/icons';
 import { openModalDialog } from '../../components/utils/modal-dialog';
 import type { DialogRole } from '../../components/utils/modal-dialog';
@@ -24,7 +24,7 @@ export interface DatabaseConfirmOptions {
   container?: HTMLElement;
   /** With `container`: still paint in the top layer, above the container's own top-layer children. */
   topLayer?: boolean;
-  /** Aborting closes the dialog as a dismiss: the modal it sits in is going away. */
+  /** Aborting closes the dialog as a dismiss: what asked is going away. */
   signal?: AbortSignal;
   /** A blue confirm and a borderless cancel, as Notion's form auto-create prompt (research/19 §3a). */
   primary?: boolean;
@@ -104,6 +104,11 @@ export const openDatabaseChoice = async (options: DatabaseConfirmOptions & { cho
 };
 
 const buildConfirm = (options: DatabaseConfirmOptions & { choicesLabel?: string }, choices: DatabaseChoice[], onPick?: (index: number) => void): Promise<boolean> => new Promise((resolve) => {
+  if (options.signal?.aborted === true) {
+    resolve(options.dismissAs ?? false);
+
+    return;
+  }
   const backdrop = document.createElement('div');
   const panel = document.createElement('div');
   const title = document.createElement('div');
@@ -111,8 +116,10 @@ const buildConfirm = (options: DatabaseConfirmOptions & { choicesLabel?: string 
   backdrop.setAttribute('data-blok-database-confirm', '');
   // Mounted on body: the popover scope brings the editor font and preflight.
   backdrop.setAttribute('data-blok-popover', '');
-  // Else the editor behind takes Tab and moves its current block.
-  backdrop.setAttribute(DATA_ATTR.keyboardOwner, '');
+  // Else the editor behind takes Tab and moves its current block. Undo still reaches it, unless a dialog that covers it asks.
+  const covered = options.container?.closest(`[${DATA_ATTR.keyboardOwner}]`) != null;
+
+  backdrop.setAttribute(DATA_ATTR.keyboardOwner, covered ? '' : KEYBOARD_OWNER_QUESTION);
   panel.setAttribute('data-blok-database-confirm-dialog', '');
   if (options.largeTitle === true) {
     panel.setAttribute('data-large-title', '');

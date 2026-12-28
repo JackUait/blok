@@ -853,6 +853,8 @@ export class DatabaseTool implements BlockTool {
   private readonly submittedForms = new Map<string, DatabaseFormSubmission | null>();
   private formQuestionEdit = false;
   private formPromptAbort: AbortController | null = null;
+  /** Aborts on destroy, and closes every question still open. */
+  private readonly gone = new AbortController();
   private dependenciesAbort: AbortController | null = null;
   /** Automations and AI autofill. Made once: every view switch makes a new sync with it. */
   private readonly hostLevers: DatabaseHostLevers;
@@ -1799,6 +1801,7 @@ export class DatabaseTool implements BlockTool {
       destructive: true,
       focusConfirm: true,
       directionSource: this.element,
+      signal: this.gone.signal,
     });
 
     // The dialog is async: the database may have changed under it.
@@ -2976,6 +2979,7 @@ export class DatabaseTool implements BlockTool {
       focusConfirm: true,
       trash: true,
       directionSource: this.element,
+      signal: this.gone.signal,
     });
   }
 
@@ -3452,6 +3456,7 @@ export class DatabaseTool implements BlockTool {
     this.pinnedGroupModal?.close();
     this.formPromptAbort?.abort();
     this.dependenciesAbort?.abort();
+    this.gone.abort();
     this.api.events.off(DATABASE_GONE_EVENT, this.handleDatabaseGone);
     this.api.events.emit(DATABASE_GONE_EVENT, { databaseId: this.block.id });
     this.hostLevers.destroy();
@@ -5927,6 +5932,7 @@ export class DatabaseTool implements BlockTool {
         // notion-motion.md Round 27 §3: Notion focuses "Delete view".
         focusConfirm: true,
         directionSource: this.element,
+        signal: this.gone.signal,
       }).then((ok) => {
         if (!ok || this.destroyed || this.model.getView(viewId) === undefined) return false;
         this.deleteView(viewId);
@@ -5945,6 +5951,7 @@ export class DatabaseTool implements BlockTool {
       closeLabel: t('tools.database.close'),
       largeTitle: true,
       directionSource: this.element,
+      signal: this.gone.signal,
       choices: [
         { label: t('tools.database.deleteLastViewOnly'), description: t('tools.database.deleteLastViewOnlyDescription') },
         { label: t('tools.database.deleteLastViewAndSource'), description: t('tools.database.deleteLastViewAndSourceDescription') },
@@ -10086,6 +10093,7 @@ export class DatabaseTool implements BlockTool {
       confirmLabel: action.confirmLabel ?? t('tools.database.buttonConfirmContinue'),
       cancelLabel: action.cancelLabel ?? t('tools.database.optionDeleteCancel'),
       directionSource: this.element,
+      signal: this.gone.signal,
     })).then(async (kept) => {
       const message = agentMessageOf(kept);
       // Anyone who can edit the button wrote this text, and the agent acts with
@@ -10097,6 +10105,7 @@ export class DatabaseTool implements BlockTool {
         confirmLabel: t('tools.database.buttonConfirmContinue'),
         cancelLabel: t('tools.database.optionDeleteCancel'),
         directionSource: this.element,
+        signal: this.gone.signal,
       });
 
       // The dialog took time: the row, the block, write access or the agent may be gone.
@@ -11819,6 +11828,7 @@ export class DatabaseTool implements BlockTool {
       cancelLabel: this.api.i18n.t('tools.database.optionDeleteCancel'),
       destructive: true,
       directionSource: this.element,
+      signal: this.gone.signal,
     }).then((trash) => {
       const view = this.model.getView(viewId);
 
@@ -12876,6 +12886,7 @@ export class DatabaseTool implements BlockTool {
       cancelLabel: this.api.i18n.t('tools.database.removeSortingCancel'),
       destructive: true,
       directionSource: this.element,
+      signal: this.gone.signal,
     }).then((remove) => {
       const view = owner.model.getView(viewId);
 
@@ -15035,6 +15046,7 @@ export class DatabaseTool implements BlockTool {
       destructive: true,
       filled: true,
       directionSource: this.element,
+      signal: this.gone.signal,
     });
 
     return confirmed && !this.destroyed && !this.readOnly;
@@ -15505,6 +15517,7 @@ export class DatabaseTool implements BlockTool {
     const iconWritable = (): boolean => writable() && menu.isIconPickerOpen;
     const menu = new DatabasePropertyMenu({
       i18n: this.api.i18n,
+      signal: this.gone.signal,
       hasPeople: this.hasPeople,
       databaseName: () => (this.title.trim() === '' ? this.api.i18n.t('tools.database.titlePlaceholder') : this.title.trim()),
       ...(onCustomizeLayout === undefined ? {} : { onCustomizeLayout }),

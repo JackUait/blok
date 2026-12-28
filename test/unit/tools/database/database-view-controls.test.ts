@@ -1050,6 +1050,18 @@ describe('DatabaseViewControls', () => {
       document.querySelectorAll('[data-blok-database-confirm]').forEach((el) => el.remove());
     });
 
+    it('closes the question, and saves nothing, when the controls are destroyed', async () => {
+      const { controls, host } = rowPage();
+
+      controls.filterBy('num', document.body);
+      click('database-view-save');
+      expect(dialog()).not.toBeNull();
+      controls.destroy();
+
+      await vi.waitFor(() => expect(dialog()).toBeNull());
+      expect(host.updateView).not.toHaveBeenCalled();
+    });
+
     it('asks "Updating layout for all pages…" before it saves, and saves on "Save for all pages"', async () => {
       const { controls, host } = rowPage();
 

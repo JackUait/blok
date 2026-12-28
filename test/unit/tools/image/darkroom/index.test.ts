@@ -360,8 +360,9 @@ describe('openDarkroom fix round 1', () => {
       });
       // Browsers deliver a first observation right after observe().
       vi.stubGlobal('ResizeObserver', class {
-        constructor(private readonly cb: () => void) {}
-        observe(): void { observers.push(() => this.cb()); }
+        constructor(private readonly cb: (entries: Array<{ target: Element }>) => void) {}
+        observe(target: Element): void { observers.push(() => this.cb([{ target }])); }
+        unobserve(): void {}
         disconnect(): void {}
       });
       vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true);

@@ -438,7 +438,8 @@ export const liveArrayOf = <T extends Placed>(block: T): readonly T[] | null => 
  * @param end - where to start; the block there is not looked at
  */
 export const nearestChildBefore = <T extends Placed>(blocks: readonly T[], parentId: string | null, end: number): T | undefined => {
-  if (knownChildren(blocks, parentId)?.size === 0) {
+  // In the middle of a write the store knows less than the array.
+  if (isExact(families.get(blocks), blocks) && knownChildren(blocks, parentId)?.size === 0) {
     return undefined;
   }
 

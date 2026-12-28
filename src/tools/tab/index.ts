@@ -48,8 +48,9 @@ export class TabTool implements BlockTool, TabHandle {
   private wrapper: HTMLElement | null = null;
   private childSlot: HTMLElement | null = null;
   private placeholder: HTMLElement | null = null;
-  /** A block that was in this tab at the last look. */
-  private knownChild: BlockAPI | null = null;
+  private hasChildren = false;
+  /** Whether the tab may have got its first block or lost its last one since the last look. */
+  private isStale = true;
   // A probe is never inserted, only read for its data: it must not listen.
   private readonly isProbe: boolean;
   private stopWatching: (() => void) | null = null;
@@ -65,7 +66,10 @@ export class TabTool implements BlockTool, TabHandle {
     if (!this.isProbe) {
       this.api.events.on('block changed', this.handleBlockChanged);
       // An undo, or another person, moves blocks without a change event.
-      this.stopWatching = onEmptyChange(this.blockId, this.refreshPlaceholder);
+      this.stopWatching = onEmptyChange(this.blockId, () => {
+        this.isStale = true;
+        this.refreshPlaceholder();
+      });
     }
   }
 
@@ -191,27 +195,24 @@ export class TabTool implements BlockTool, TabHandle {
     this.updatePlaceholder();
   };
 
-  private readonly refreshPlaceholder = oncePerTask(() => this.updatePlaceholder());
+  private readonly refreshPlaceholder = oncePerTask(() => {
+    // An event in the middle of the move may have looked too early.
+    this.isStale = true;
+    this.updatePlaceholder();
+  });
 
   private updatePlaceholder(): void {
     if (this.placeholder === null) {
       return;
     }
 
-    this.placeholder.classList.toggle('hidden', this.hasChildren() || this.readOnly);
-  }
-
-  /** Asked on every change of any block, and `getChildren` builds a wrapper for each child. */
-  private hasChildren(): boolean {
-    const known = this.knownChild;
-
-    if (known !== null && known.parentId === this.blockId && this.childSlot?.contains(known.holder) === true) {
-      return true;
+    // `getChildren` builds a wrapper for each child, and every change of any block comes here.
+    if (this.isStale) {
+      this.isStale = false;
+      this.hasChildren = this.api.blocks.getChildren(this.blockId).length > 0;
     }
 
-    this.knownChild = this.api.blocks.getChildren(this.blockId)[0] ?? null;
-
-    return this.knownChild !== null;
+    this.placeholder.classList.toggle('hidden', this.hasChildren || this.readOnly);
   }
 
   private readonly handlePlaceholderClick = (): void => {

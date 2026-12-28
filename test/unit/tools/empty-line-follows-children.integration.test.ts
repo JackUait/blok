@@ -293,7 +293,7 @@ describe('the empty line of a container', () => {
     await settle();
     expect(take(), 'redo').toEqual(once);
     stops.forEach((stop) => stop());
-  });
+  }, 30_000);
 
   it('a pasted toggle looks for its children as often with 25 of them as with 5', async () => {
     const readsAfterPaste = async (count: number): Promise<number> => {

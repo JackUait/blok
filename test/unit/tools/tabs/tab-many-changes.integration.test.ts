@@ -57,11 +57,8 @@ describe('a tab while many blocks change', () => {
     return reads;
   };
 
-  it('reads its children as often for 80 moved blocks as for 20', async () => {
-    const few = await readsOfTabs(20);
-
-    expect(few).toBeGreaterThan(0);
-    expect(await readsOfTabs(80)).toBe(few);
+  it('reads no children, of a full tab or an empty one, while other blocks move', async () => {
+    expect(await readsOfTabs(20)).toBe(0);
   });
 
   it('shows and hides the hint at once, and right after many changes in one go', async () => {

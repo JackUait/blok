@@ -1,3 +1,4 @@
+import { jsonCopy } from './dashboard';
 import type { DatabaseViewConfig } from './types';
 
 /** Lists every view reader counts on, that a host's saved view may lack. */
@@ -22,7 +23,7 @@ export const fillViewLists = (view: DatabaseViewConfig): void => {
 
 /** Saved views as Blok uses them: own copies, each with every list. */
 export const readSavedViews = (views: readonly DatabaseViewConfig[]): DatabaseViewConfig[] => views.map((saved) => {
-  const view = structuredClone(saved);
+  const view = jsonCopy(saved);
   const known = savedInstead.get(saved);
 
   if (known !== undefined) savedInstead.set(view, known);
@@ -33,7 +34,7 @@ export const readSavedViews = (views: readonly DatabaseViewConfig[]): DatabaseVi
 
 /** The views to save: a list that was not there and is still empty goes out as it came in. */
 export const viewsToSave = (views: readonly DatabaseViewConfig[]): DatabaseViewConfig[] => views.map((view) => {
-  const saved = structuredClone(view);
+  const saved = jsonCopy(view);
 
   for (const [key, value] of savedInstead.get(view) ?? []) {
     const list: unknown = Reflect.get(saved, key);

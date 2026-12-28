@@ -163,7 +163,7 @@ describe('block.update planning', () => {
     expect(draft.get('h')?.data).toEqual({ text: [{ text: 'New' }], level: 2, label: 'clean' });
     expect(sanitizeBlockData).toHaveBeenCalledExactlyOnceWith('header', {
       text: [{ text: 'New' }], label: 'dirty',
-    });
+    }, false);
     expect(normalize).toHaveBeenCalledExactlyOnceWith({
       text: [{ text: 'New' }], level: 2, label: 'clean',
     });
@@ -1208,7 +1208,7 @@ describe('Task9 controlling normalizer and placement boundaries', () => {
     });
     expect(sanitizeBlockData).toHaveBeenCalledWith('two', expect.objectContaining({
       title: [{ text: 'AB', marks: { bold: true } }],
-    }));
+    }), false);
   });
 
   it('removes omitted rich and ordinary keys from the normalizer whole-record result', () => {

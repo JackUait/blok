@@ -3,7 +3,7 @@ import type { OutputBlockData } from '../../../types';
 
 type MarkdownPort = AgentPorts['blocksToMarkdown'];
 
-/** The Markdown of some whole trees of a document. A port keeps more in it, for its own `join`. */
+/** The Markdown of some whole trees. A port keeps more in it, for its own `join`. */
 export interface MarkdownPart { readonly text: string }
 
 /** A Markdown port that can also write a document tree by tree, so that only the changed ones are written again. */

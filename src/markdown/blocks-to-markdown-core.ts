@@ -567,7 +567,9 @@ interface SerializationContext {
 const blockNamed = (id: string, context: SerializationContext): SerializableBlock | undefined => {
   const block = context.byId.get(id);
 
-  context.looksOutside ||= block === undefined;
+  if (block === undefined) {
+    Object.assign(context, { looksOutside: true });
+  }
 
   return block;
 };
@@ -1926,6 +1928,22 @@ const countedFrom = ({ text, footnotes }: MarkdownPart, before: number): string 
 const holdsStrayMarker = ({ text, footnotes }: MarkdownPart): boolean =>
   text.includes(FOOTNOTE_OPEN) && (text.match(FOOTNOTE_MARKER) ?? []).length !== footnotes.length;
 
+/** A kind is named once per document, and a block may have the name of a kind. Adds the part's kinds to `seen`. */
+const newWarningsOf = (part: MarkdownPart, seen: Set<string>): MarkdownDegradation[] => {
+  const own = new Set(part.inlineSeen);
+
+  return part.warnings.filter((item) => {
+    const isKind = item.detail === INLINE_LOSS_DETAILS[item.construct] && own.delete(item.construct);
+    const isNew = !isKind || !seen.has(item.construct);
+
+    if (isKind) {
+      seen.add(item.construct);
+    }
+
+    return isNew;
+  });
+};
+
 /**
  * What {@link serializeBlocksToMarkdown} gives for the blocks of all parts. Undefined when a part
  * needs a block of another one.
@@ -1947,19 +1965,7 @@ export const joinMarkdownParts = (parts: readonly MarkdownPart[]): { markdown: s
       ends.last = part.last;
     }
     part.footnotes.forEach((body) => footnotes.push(body));
-    // A kind is named once per document, and a block may have the name of a kind.
-    const own = new Set(part.inlineSeen);
-
-    for (const item of part.warnings) {
-      const isKind = item.detail === INLINE_LOSS_DETAILS[item.construct] && own.delete(item.construct);
-
-      if (!isKind || !inlineSeen.has(item.construct)) {
-        warnings.push(item);
-      }
-      if (isKind) {
-        inlineSeen.add(item.construct);
-      }
-    }
+    warnings.push(...newWarningsOf(part, inlineSeen));
   }
 
   return { markdown: resolveFootnotes(texts.join(''), footnotes), warnings };

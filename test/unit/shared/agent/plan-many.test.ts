@@ -143,9 +143,7 @@ describe('a command that writes many rows', () => {
         expect(JSON.stringify(answer), where).toBe(JSON.stringify(answers[1]));
         expect(JSON.stringify(many.lastEdits()), where).toBe(JSON.stringify(single.lastEdits()));
         expect(many.outputText(), where).toBe(single.outputText());
-        if (step === 1 && !answer.ok) {
-          expect(many.outputText(), where).toBe(before);
-        }
+        expect(step === 1 && !answer.ok ? many.outputText() : before, where).toBe(before);
         const outcome = answer.ok ? 'ok' : answer.error.code;
 
         outcomes[outcome] = (outcomes[outcome] ?? 0) + 1;

@@ -237,7 +237,7 @@ describe('block.insert planning', () => {
     expect(warnings).toEqual([expect.objectContaining({
       code: 'SANITIZED', commandIndex: 0, blockId: 'n1', field: 'text',
     })]);
-    expect(sanitizeBlockData).toHaveBeenCalledWith('paragraph', { text: [{ text: 'dirty' }], label: 'keep' });
+    expect(sanitizeBlockData).toHaveBeenCalledWith('paragraph', { text: [{ text: 'dirty' }], label: 'keep' }, true);
     expect(draft.get('n1')?.data).toEqual({ text: [{ text: 'clean' }], label: 'keep' });
   });
 
@@ -830,7 +830,7 @@ describe('block.insert controlling corrections', () => {
     expect(normalize).not.toHaveBeenCalled();
     expect(pending.draft.get('n1')?.data).toEqual({ text: [{ text: 'literal' }], label: 'clean' });
     expect(pending.plan.refs).toEqual({ pending: 'n1' });
-    expect(sanitizeBlockData).toHaveBeenCalledWith('hosted', { text: [{ text: 'literal' }], label: 'dirty' });
+    expect(sanitizeBlockData).toHaveBeenCalledWith('hosted', { text: [{ text: 'literal' }], label: 'dirty' }, false);
     expect(pending.warnings).toEqual([expect.objectContaining({
       code: 'SANITIZED', commandIndex: 0, blockId: 'n1', field: 'label',
     })]);

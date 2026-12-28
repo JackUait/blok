@@ -447,7 +447,7 @@ describe('text writes follow whole-record preparation', () => {
     });
     expect(sanitizeBlockData).toHaveBeenCalledWith('caption', expect.objectContaining({
       body: [{ text: 'AB', marks: { bold: true } }, { embed: { page: { id: 'page-1' } } }],
-    }));
+    }), false);
     expect(sanitizeBlockData.mock.calls.filter(([, data]) => Object.hasOwn(data, 'body'))).toHaveLength(1);
     expect(warnings).toEqual([
       expect.objectContaining({ code: 'UNKNOWN_MARK_DROPPED', commandIndex: 0, blockId: 'caption', field: 'body' }),

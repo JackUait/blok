@@ -469,15 +469,19 @@ export const buildDocumentModel = (
   const synthetic = { count: 0 };
   const syntheticIds = new Set<string>();
 
+  const takeUsedIds = (): void => {
+    for (const raw of rawBlocks) {
+      if (isRecord(raw) && typeof raw.id === 'string' && raw.id !== '') {
+        takenIds.add(raw.id);
+      }
+    }
+  };
+
   /** An id for a legacy container that has none — children hang off an id. */
   const nextSyntheticId = (): string => {
     // Only a legacy container without an id asks, so most documents never fill the set.
     if (synthetic.count === 0) {
-      for (const raw of rawBlocks) {
-        if (isRecord(raw) && typeof raw.id === 'string' && raw.id !== '') {
-          takenIds.add(raw.id);
-        }
-      }
+      takeUsedIds();
     }
     for (;;) {
       synthetic.count += 1;

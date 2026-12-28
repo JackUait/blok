@@ -38,7 +38,11 @@ const heldNow = (): number => {
 
     return JSON.stringify({ id, type, data, ...(parent !== null && { parent }), ...(content.length > 0 && { content }) }).length;
   });
-  const markdownText = [...markdown].map(made => String(membersOf(made, 'text') ?? '').length);
+  const markdownText = [...markdown].map((made) => {
+    const text = membersOf(made, 'text');
+
+    return typeof text === 'string' ? text.length : 0;
+  });
 
   return [...blockText, ...markdownText, ...[...titles].map(title => title.length)].reduce((sum, size) => sum + size, 0);
 };

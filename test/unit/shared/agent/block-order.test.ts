@@ -14,11 +14,12 @@ describe('the order of a document in runs', () => {
   it('takes no slice of the whole list: Jint gives each one room for all of it', () => {
     const places = Array.from({ length: 200 }, (_, at) => ({ id: `b${at}`, depth: 0 }));
     const slices = vi.fn();
+    const slice = places.slice.bind(places);
 
     places.slice = (...range) => {
       slices(...range);
 
-      return Array.prototype.slice.apply(places, range);
+      return slice(...range);
     };
     const order = BlockOrder.of(places);
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { hiddenAncestors, hiddenBlockCheck } from '../../../../../src/components/modules/blockManager/new-block-placement';
+import { hiddenAncestors, hiddenAncestorsOnce, hiddenBlockCheck } from '../../../../../src/components/modules/blockManager/new-block-placement';
 import type { Block } from '../../../../../src/components/block';
 
 const makeBlock = (id: string, parentId: string | null, open?: boolean): Block => {
@@ -42,6 +42,13 @@ describe('hiddenBlockCheck', () => {
 
     expect(blocks.map(isHidden)).toEqual(blocks.map((block) => hiddenAncestors(block, getBlock).length > 0));
     expect(blocks.filter(isHidden)).toHaveLength(34);
+  });
+
+  it('gives the same ancestors in the same order', () => {
+    const hiddenAbove = hiddenAncestorsOnce(getBlock);
+
+    expect(blocks.map((block) => hiddenAbove(block).map(({ id }) => id)))
+      .toEqual(blocks.map((block) => hiddenAncestors(block, getBlock).map(({ id }) => id)));
   });
 
   it('reads a parent once for all its children', () => {

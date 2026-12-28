@@ -36,6 +36,7 @@ import type { BlockOperations } from './operations';
 import type { BlockRepository } from './repository';
 import type { BlocksStore, ComposeBlockOptions } from './types';
 import { appendAll, insertAll } from '../../../shared/large-arrays';
+import { RestoredOrders } from './restored-orders';
 
 
 /**
@@ -2611,8 +2612,8 @@ export class BlockYjsSync {
         created.push({ block, targetIndex, parentId: entry.parentId, placement });
       }
 
-      // A parent that places its own children (a table) sorts them once, after
-      // the last one: each sort reads all of its cells.
+      // Every parent is sorted once more after its last child. One that places its
+      // own children (a table) only then: each sort reads all of its cells.
       const sortedLast = new Set<string>();
       const childSets = new Map<string, ReadonlySet<string>>();
       const childrenOf = (parentId: string): ReadonlySet<string> => {
@@ -2622,6 +2623,7 @@ export class BlockYjsSync {
 
         return children;
       };
+      const orders = new RestoredOrders();
 
       // Pass 2 — activate blocks (DOM insert + RENDERED), then emit events
       for (const { block, targetIndex, parentId, placement } of created) {
@@ -2642,13 +2644,15 @@ export class BlockYjsSync {
         }
         this.warnIfChildToolDenied(block, parentId);
 
-        if (sortsLast) {
-          sortedLast.add(parentId);
-        } else {
+        sortedLast.add(parentId);
+        // The next block's event may ask for the order, so it is right after each child.
+        if (!sortsLast && !orders.isInPlace(this.repository.getBlockById(parentId), block.id)) {
           this.reconcileParentChildOrderFromDoc(parentId);
+          orders.remember(parentId, this.dependencies.YjsManager.getBlockById(parentId)?.get('contentIds'));
         }
       }
 
+      orders.forget();
       sortedLast.forEach(parentId => this.reconcileParentChildOrderFromDoc(parentId));
     }, { extendThroughRAF: true });
   }

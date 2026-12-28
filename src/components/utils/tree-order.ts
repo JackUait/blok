@@ -3,7 +3,8 @@
  * sibling order, and the flat array is expected to be a depth-first walk.
  */
 
-import { childListIn, childrenIn, indexIn, knownChildren } from './block-structure';
+import { childListIn, childrenIn, indexIn, nearestChildBefore } from './block-structure';
+import { firstAfter } from './child-list';
 
 /** What these functions read from a block. */
 export interface TreeBlock {
@@ -58,23 +59,6 @@ const isUnder = (tree: BlockTreeView, block: TreeBlock, ancestorId: string): boo
 
 /** Siblings are searched for a run only when the one this far ahead is a sibling too: a short run costs less one by one. */
 const RUN = 16;
-
-/** The first place in the ordered `items` where `isBefore` no longer holds. */
-const firstAfter = <T>(items: readonly T[], isBefore: (item: T, at: number) => boolean): number => {
-  const range = { low: 0, high: items.length };
-
-  while (range.low < range.high) {
-    const middle = Math.floor((range.low + range.high) / 2);
-
-    if (isBefore(items[middle], middle)) {
-      range.low = middle + 1;
-    } else {
-      range.high = middle;
-    }
-  }
-
-  return range.low;
-};
 
 /** The index after the siblings that sit next to each other from `index` on; a store's own list of them says how many. */
 const endOfSiblings = (blocks: readonly TreeBlock[], index: number): number => {
@@ -289,11 +273,10 @@ export const placementImpliedByFlat = (
     throw new Error(`block "${block.id}" is not in the block array`);
   }
 
-  const siblings = parentId === null ? null : knownChildren(tree.blocks, parentId);
+  if (parentId !== null) {
+    const sibling = tree.getById(parentId) === undefined ? undefined : nearestChildBefore(tree.blocks, parentId, index);
 
-  // A first child has no sibling to find: the walk below would reach the start.
-  if (siblings !== null && (siblings.size === 0 || (siblings.size === 1 && siblings.has(block)))) {
-    return { parentId, afterId: null };
+    return { parentId, afterId: sibling?.id ?? null };
   }
 
   // Back from the block to the nearest sibling: a filter over every earlier

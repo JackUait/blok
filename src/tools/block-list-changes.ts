@@ -1,4 +1,5 @@
 import type { API } from '../../types';
+import { onEmptyChange } from '../components/utils/block-structure';
 
 type Events = API['events'];
 
@@ -23,12 +24,21 @@ const changesTheList = (data: unknown): boolean => {
     && (event.type === 'block-added' || event.type === 'block-removed');
 };
 
+/** How to stop watching the children, by the function that runs. */
+const watched = new WeakMap<() => void, () => void>();
+
 /**
- * Runs `run` after a block is added or removed. One listener for the whole
+ * Runs `run` after a block is added or removed, and when `parentId` gets its
+ * first child or loses its last one: a move adds and removes no block. One listener for the whole
  * editor: with one per tool, every key ran a listener for every toggle and
  * numbered item of the document.
  */
-export const onBlockListChange = (events: Events, run: () => void): void => {
+export const onBlockListChange = (events: Events, run: () => void, parentId?: string): void => {
+  if (parentId !== undefined) {
+    watched.get(run)?.();
+    watched.set(run, onEmptyChange(parentId, run));
+  }
+
   const known = feeds.get(events);
 
   if (known !== undefined) {
@@ -56,6 +66,9 @@ export const onBlockListChange = (events: Events, run: () => void): void => {
 };
 
 export const offBlockListChange = (events: Events, run: () => void): void => {
+  watched.get(run)?.();
+  watched.delete(run);
+
   const feed = feeds.get(events);
 
   if (feed?.runs.delete(run) === true && feed.runs.size === 0) {

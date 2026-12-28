@@ -1,6 +1,6 @@
 import type { Block } from '../block';
 import { DATA_ATTR } from '../constants/data-attributes';
-import { ChildList, Hints, seek } from './child-list';
+import { ChildList, firstAfter, Hints, seek } from './child-list';
 
 /**
  * Lookups in an editor's flat block array that would otherwise walk the whole
@@ -214,12 +214,43 @@ const mark = (family: Family, parentId: string | null, block: Placed, isListed: 
   }
 };
 
+/** By parent id, for all editors: the same id in another one only costs one more look. */
+const emptyWatchers = new Map<string, Set<() => void>>();
+
+/**
+ * Runs `run` whenever a block gets its first child or loses its last one, by
+ * any way: a move, an undo, another person. It runs in the middle of the
+ * change, so `run` must only note it.
+ * @param parentId - the block's id
+ * @param run - what to run
+ * @returns stops it
+ */
+export const onEmptyChange = (parentId: string, run: () => void): (() => void) => {
+  const runs = emptyWatchers.get(parentId) ?? new Set();
+
+  emptyWatchers.set(parentId, runs.add(run));
+
+  return () => {
+    runs.delete(run);
+    if (runs.size === 0 && emptyWatchers.get(parentId) === runs) {
+      emptyWatchers.delete(parentId);
+    }
+  };
+};
+
+const noteEmptyChange = (parentId: string | null): void => {
+  if (parentId !== null) {
+    emptyWatchers.get(parentId)?.forEach((run) => run());
+  }
+};
+
 const join = (family: Family, block: Placed): void => {
   mark(family, block.parentId, block, false);
   const children = family.byParent.get(block.parentId);
 
   if (children === undefined) {
     family.byParent.set(block.parentId, new Set([ block ]));
+    noteEmptyChange(block.parentId);
   } else {
     children.add(block);
   }
@@ -232,6 +263,7 @@ const leave = (family: Family, block: Placed, parentId: string | null): void => 
   children?.delete(block);
   if (children?.size === 0) {
     family.byParent.delete(parentId);
+    noteEmptyChange(parentId);
   }
 };
 
@@ -398,23 +430,35 @@ export const liveArrayOf = <T extends Placed>(block: T): readonly T[] | null => 
 
 /**
  * The last block before index `end` whose parent is `parentId` (null = the
- * root). Walks back from `end`, so the usual near sibling is found at once.
+ * root). Walks back from `end`, so the usual near sibling is found at once. A
+ * far one comes from the list of children: before the first child, a walk
+ * would reach the start of the document.
  * @param blocks - a store's live array, or any list of blocks
  * @param parentId - id of the parent block
  * @param end - where to start; the block there is not looked at
  */
 export const nearestChildBefore = <T extends Placed>(blocks: readonly T[], parentId: string | null, end: number): T | undefined => {
-  if (knownChildren(blocks, parentId)?.size === 0) {
+  // In the middle of a write the store knows less than the array.
+  if (isExact(families.get(blocks), blocks) && knownChildren(blocks, parentId)?.size === 0) {
     return undefined;
   }
 
   const cursor = { index: Math.min(end, blocks.length) - 1 };
+  const far = cursor.index - FEW_CHILDREN;
 
-  while (cursor.index >= 0 && blocks[cursor.index].parentId !== parentId) {
+  while (cursor.index >= 0 && cursor.index !== far && blocks[cursor.index].parentId !== parentId) {
     cursor.index--;
   }
 
-  return cursor.index < 0 ? undefined : blocks[cursor.index];
+  if (cursor.index < 0 || cursor.index !== far) {
+    return blocks[cursor.index];
+  }
+
+  const siblings = childListIn(blocks, parentId)?.rows;
+
+  return siblings === undefined
+    ? blocks.slice(0, far + 1).filter((block) => block.parentId === parentId).pop()
+    : siblings[firstAfter(siblings, (sibling) => indexIn(blocks, sibling) <= far) - 1];
 };
 
 /**

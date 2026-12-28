@@ -8,7 +8,7 @@ import { DATA_ATTR } from '../../constants/data-attributes';
 import { logLabeled } from '../../utils';
 import { CHILD_SLOT_SELECTOR, SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
 import { indexIn, knownChildren, noteParentWrite, structureStamp } from '../../utils/block-structure';
-import { listWithout } from '../../utils/child-list';
+import { expectJoins, joinAfter, listWithout } from '../../utils/child-list';
 import { homeSlotElement, resolveHomeSlot } from '../../utils/home-slot';
 import { moveElementBefore } from '../../utils/html';
 import { findOwn, isInsideAny } from '../../utils/own-element';
@@ -1328,7 +1328,16 @@ export class BlockHierarchy {
     const newParent = parentOf(parentId);
     const oldParents = new Set([...new Set(run.map(block => block.parentId))].map(parentOf));
 
-    if (newParent !== undefined && oldParents.size === 1 && oldParents.has(newParent) && isListedAfter(newParent.contentIds, [...ids], afterId, structureStamp(this.repository.blocks))) {
+    const staysInParent = newParent !== undefined && oldParents.size === 1 && oldParents.has(newParent);
+    const joined = staysInParent && run.length === 1 ? joinAfter(newParent.contentIds, run[0].id, afterId) : null;
+
+    if (joined !== null && newParent !== undefined) {
+      newParent.contentIds = joined;
+
+      return;
+    }
+
+    if (staysInParent && isListedAfter(newParent.contentIds, [...ids], afterId, structureStamp(this.repository.blocks))) {
       return;
     }
 
@@ -1350,6 +1359,7 @@ export class BlockHierarchy {
     const slot = afterId === null ? 0 : siblings.lastIndexOf(afterId) + 1;
 
     newParent.contentIds = [...siblings.slice(0, slot), ...ids, ...siblings.slice(slot)];
+    expectJoins(newParent.contentIds, slot + ids.size - 1);
   }
 
   /**

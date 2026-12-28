@@ -60,6 +60,37 @@ export const findOwn = (holder: Element, selector: string): Element | null => {
   return Array.from(holder.querySelectorAll(selector)).find(element => isOwnedBy(holder, element)) ?? null;
 };
 
+const findOutside = (root: Element, selector: string, areas: string): Element | null => {
+  for (const child of root.children) {
+    if (child.matches(BLOCK_HOLDER_SELECTOR)) {
+      continue;
+    }
+
+    const found = child.matches(selector) ? child : null;
+    const inside = found === null && !child.matches(areas) ? findOutside(child, selector, areas) : found;
+
+    if (inside !== null) {
+      return inside;
+    }
+  }
+
+  return null;
+};
+
+/**
+ * {@link findOwn} that does not look inside the block's child areas: a query
+ * for a missing marker reads every child of the block. A block without an area
+ * of its own is searched whole.
+ * @param holder - the block's holder
+ * @param selector - CSS selector to match; an area itself may match
+ * @param areas - CSS selector of the elements that hold only child blocks
+ */
+export const findOwnOutsideChildren = (holder: Element, selector: string, areas: string): Element | null => {
+  const area = holder.querySelector(areas);
+
+  return area !== null && isOwnedBy(holder, area) ? findOutside(holder, selector, areas) : findOwn(holder, selector);
+};
+
 /**
  * Every element matching `selector` that belongs to the block itself, in
  * document order. The counting form of {@link findOwn}.

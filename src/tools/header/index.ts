@@ -331,7 +331,7 @@ export class Header implements BlockTool {
     this.applyAnchorId();
 
     if (!readOnly && this._data.isToggleable) {
-      onBlockListChange(this.api.events, this.refreshBodyState);
+      onBlockListChange(this.api.events, this.refreshBodyState, this.blockId);
     }
   }
 
@@ -512,7 +512,9 @@ export class Header implements BlockTool {
     this.stopFollowingPersonalOpen();
   }
 
+  /** Without `removed` when the whole editor goes. */
   public destroy(): void {
+    offBlockListChange(this.api.events, this.refreshBodyState);
     this.stopFollowingPersonalOpen();
   }
 
@@ -562,7 +564,7 @@ export class Header implements BlockTool {
       this._bodyPlaceholderElement?.addEventListener('click', this.handleBodyPlaceholderClick);
 
       if (wasReadOnly && this._data.isToggleable) {
-        onBlockListChange(this.api.events, this.refreshBodyState);
+        onBlockListChange(this.api.events, this.refreshBodyState, this.blockId);
       }
 
       const translatedName = this.api.i18n.t(this.currentLevel.nameKey);

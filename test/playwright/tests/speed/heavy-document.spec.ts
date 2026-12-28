@@ -75,6 +75,11 @@ const tableOf = (cells: number): OutputBlockData[] => {
   ];
 };
 
+const tableAfter = (blocks: number): OutputBlockData[] => [
+  ...Array.from({ length: blocks }, (_, at) => ({ id: `p${at}`, type: 'paragraph', data: { text: 'Before' } })),
+  ...tableOf(100),
+];
+
 const toggleOf = (children: number): OutputBlockData[] => {
   const ids = Array.from({ length: children }, (_, at) => `c${at}`);
 
@@ -206,6 +211,8 @@ interface Scenario {
   check?: (page: Page, size: number) => Promise<void>;
   /** Code runs it may add for each further block; PER_BLOCK when left out. */
   perBlock?: number;
+  /** Only for a row that leaves the page as it was: it checks its own result. Every other row must change the page (see {@link acting}). */
+  checksItself?: boolean;
   /** Style passes a script may ask for, 0 when left out. One after the last change costs nothing: the paint reuses it. */
   forced?: number;
 }
@@ -225,13 +232,15 @@ const boxOf = async (locator: Locator): Promise<{ x: number; y: number; width: n
   return box;
 };
 
+const nothing = (): Promise<void> => Promise.resolve();
 /** Presses at `from` and drags down 180px in a few moves: work per move is what grows with the document. */
-const dragDown = async (page: Page, from: { x: number; y: number }, steps = [1, 2, 3, 4, 5, 6]): Promise<void> => {
+const dragDown = async (page: Page, from: { x: number; y: number }, steps = [1, 2, 3, 4, 5, 6], beforeDrop = nothing): Promise<void> => {
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   for (const step of steps) {
     await page.mouse.move(from.x + step * 5, from.y + step * 30);
   }
+  await beforeDrop();
   await page.mouse.up();
 };
 /** Presses at `from` and holds the pointer at the bottom edge, so the page scrolls under the gesture. */
@@ -279,7 +288,12 @@ const grip = async (page: Page): Promise<{ x: number; y: number }> => {
 
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
-const nothing = (): Promise<void> => Promise.resolve();
+/** With every block in hand there is no other place for them, so the drop changes nothing: the drag itself is checked. */
+const dragSelected = async (page: Page): Promise<void> => {
+  await dragDown(page, await grip(page), undefined, async () => {
+    await expect(page.getByTestId('drag-preview')).toBeVisible();
+  });
+};
 const dragOverText = async (page: Page): Promise<void> => {
   const box = await boxOf(page.locator('[data-blok-id="b1"]').getByText('Line').first());
 
@@ -288,7 +302,7 @@ const dragOverText = async (page: Page): Promise<void> => {
 
 type Turn = [type: string, data?: Record<string, unknown>];
 
-/** Turns one block into each kind in turn, the way the "turn into" menu does. */
+/** Turns one block into each kind in turn, as a host does. A click in the menu does more: see {@link clickTurnInto}. */
 const turn = async (page: Page, id: string, ...kinds: Turn[]): Promise<void> => {
   for (const [type, data] of kinds) {
     await page.evaluate(async ([target, tool, overrides]) => {
@@ -301,6 +315,34 @@ const turn = async (page: Page, id: string, ...kinds: Turn[]): Promise<void> => 
 const TOGGLE_HEADING: Turn = ['header', { level: 2, isToggleable: true }];
 /** Above every other heading, so all that follows goes in. */
 const TOP_TOGGLE_HEADING: Turn = ['header', { level: 1, isToggleable: true }];
+
+/** Windows and Linux have another chord, and Blok ignores the Mac one there: a row that pressed it measured nothing. */
+const TURN_CHORD = process.platform === 'darwin' ? 'Meta+Alt' : 'Control+Shift';
+
+/** Turns the selected blocks by key, and waits until `id` has turned. */
+const pressTurn = async (page: Page, digit: number, id: string, type: string): Promise<void> => {
+  await press(page, `${TURN_CHORD}+Digit${digit}`);
+  await expect(page.locator(`[data-blok-id="${id}"]`)).toHaveAttribute('data-blok-component', type);
+};
+
+const saveAll = async (page: Page): Promise<void> => {
+  const saved = await page.evaluate(async () => (await window.blokInstance?.save())?.blocks.length ?? 0);
+
+  expect(saved).toBeGreaterThanOrEqual(SHORT);
+};
+
+const openTurnInto = async (page: Page, id: string): Promise<void> => {
+  await page.locator(`[data-blok-id="${id}"]`).getByText(/^(Line|Part) /).first().click();
+  await press(page, `${MODIFIER_KEY}+/`);
+  await page.locator('[data-blok-item-name="convert-to"]').click();
+  await expect(page.locator('[data-blok-convert-item="true"]').first()).toBeVisible();
+};
+
+/** Clicks a kind in the open "Turn into" menu. */
+const clickTurnInto = async (page: Page, id: string, item: string, type: string): Promise<void> => {
+  await page.locator(`[data-blok-convert-item="true"][data-blok-item-name="${item}"]`).click();
+  await expect(page.locator(`[data-blok-id="${id}"]`)).toHaveAttribute('data-blok-component', type);
+};
 
 /** Makes a new line and types a Markdown start in it. */
 const typeStart = async (page: Page, start: string): Promise<void> => {
@@ -322,13 +364,27 @@ const ONE_BLOCK: Scenario[] = [
   { name: 'deleting the selection', before: inSelection, act: (page) => press(page, 'Backspace') },
   { name: 'duplicating the block', before: inTarget, act: (page) => press(page, `${MODIFIER_KEY}+d`) },
   { name: 'moving the block down', before: inTarget, act: (page) => press(page, `${MODIFIER_KEY}+Shift+ArrowDown`) },
-  { name: 'turning it into a heading', before: inTarget, act: (page) => press(page, `${MODIFIER_KEY}+Alt+1`) },
+  { name: 'turning it into a heading', before: inTarget, act: (page) => pressTurn(page, 1, TARGET, 'header') },
   { name: 'turning it into a toggle heading', before: inTarget, act: (page) => turn(page, TARGET, TOGGLE_HEADING) },
   { name: 'turning a toggle heading back', before: (page) => turn(page, TARGET, TOGGLE_HEADING), act: (page) => turn(page, TARGET, ['header', { level: 2 }]) },
   { name: 'turning it into a list', before: inTarget, act: (page) => turn(page, TARGET, ['list', { style: 'ordered' }], ['list', { style: 'unordered' }]) },
   { name: 'turning it into a toggle and back', before: inTarget, act: (page) => turn(page, TARGET, ['toggle'], ['paragraph']) },
   { name: 'turning it into a quote and a callout', before: inTarget, act: (page) => turn(page, TARGET, ['quote'], ['callout']) },
   { name: 'turning it into code and back', before: inTarget, act: (page) => turn(page, TARGET, ['code'], ['paragraph']) },
+  { name: 'turning it into code by key', before: inTarget, act: (page) => pressTurn(page, 8, TARGET, 'code') },
+  {
+    name: 'turning a heading into a toggle heading in the menu',
+    before: (page) => openTurnInto(page, 'b10'),
+    act: async (page) => {
+      await clickTurnInto(page, 'b10', 'toggle-header-2', 'header');
+      await expect.poll(() => page.evaluate(() => window.blokInstance?.blocks.getChildren('b10').length)).toBe(9);
+    },
+  },
+  ...([['toggle', 'toggle'], ['callout', 'callout'], ['bulleted-list', 'list'], ['header-1', 'header']] as const).map(([item, type]): Scenario => ({
+    name: `turning it into ${item} in the menu`,
+    before: (page) => openTurnInto(page, TARGET),
+    act: (page) => clickTurnInto(page, TARGET, item, type),
+  })),
   { name: 'typing the start of a heading', before: nothing, act: (page) => typeStart(page, '#') },
   { name: 'typing the start of a numbered list', before: nothing, act: (page) => typeStart(page, '1.') },
   { name: 'typing the start of a toggle', before: nothing, act: (page) => typeStart(page, '>') },
@@ -439,6 +495,15 @@ const ONE_CELL: Scenario[] = [
       expect(await selectedCells(page)).toBeGreaterThan(2);
     },
   },
+  {
+    name: 'clearing a table that stands after the other blocks',
+    document: tableAfter,
+    before: (page) => selectEveryCell(page),
+    act: (page) => press(page, 'Backspace'),
+    check: async (page, size) => {
+      expect(await savedLines(page)).toEqual([...Array.from({ length: size }, () => 'Before'), ...Array.from({ length: 100 }, () => '')]);
+    },
+  },
 ];
 
 /** Pastes a table with as many cells as the one on the page: over it from its first cell, or as a new one. */
@@ -486,7 +551,8 @@ const EVERY_BLOCK: Scenario[] = [
       await selectAll(page);
       await page.locator('[data-blok-id="b1"]').getByText('Line').first().hover();
     },
-    act: async (page) => dragDown(page, await grip(page)),
+    checksItself: true,
+    act: dragSelected,
   },
   { name: 'deleting everything', before: selectAll, act: (page) => press(page, 'Backspace') },
   {
@@ -504,7 +570,7 @@ const EVERY_BLOCK: Scenario[] = [
     act: (page) => press(page, `${MODIFIER_KEY}+z`),
   },
   { name: 'taking everything out of a toggle heading', before: (page) => turn(page, 'b0', TOP_TOGGLE_HEADING), act: (page) => turn(page, 'b0', ['paragraph']) },
-  { name: 'turning everything into headings', before: selectAll, act: (page) => press(page, `${MODIFIER_KEY}+Alt+3`) },
+  { name: 'turning everything into headings', before: selectAll, act: (page) => pressTurn(page, 3, TARGET, 'header') },
   { name: 'opening Move to for everything', document: pageAndDocumentOf, before: selectBelowDatabase, act: openMoveTo },
   {
     name: 'moving everything into a page',
@@ -551,9 +617,8 @@ const EVERY_BLOCK: Scenario[] = [
   {
     name: 'saving',
     before: nothing,
-    act: (page) => page.evaluate(async () => {
-      await window.blokInstance?.save();
-    }),
+    checksItself: true,
+    act: saveAll,
   },
 ];
 
@@ -599,8 +664,59 @@ const EACH_PART: Scenario[] = [
   },
 ];
 
+/**
+ * Whether the page differs from the last call: its blocks, what is open over
+ * them, the caret, the scroll place, or a copy that Blok made. Left out is what
+ * changes for a key that Blok ignores: the block toolbar, the focus mark and the
+ * screen reader message, which a timer clears.
+ */
+const hasChanged = (page: Page): Promise<boolean> => page.evaluate(() => {
+  const store = window as Window & { speedLaw?: { state: string; copies: number } };
+
+  if (store.speedLaw === undefined) {
+    const law = { state: '', copies: 0 };
+
+    store.speedLaw = law;
+    ['copy', 'cut'].forEach((name) => window.addEventListener(name, (event) => {
+      law.copies += event.defaultPrevented ? 1 : 0;
+    }));
+  }
+  const selection = document.getSelection();
+  const caret = [selection?.anchorNode, selection?.focusNode].map((node) =>
+    [(node instanceof Element ? node : node?.parentElement)?.closest('[data-blok-id]')?.getAttribute('data-blok-id'), node?.textContent].join());
+  const body = document.body.cloneNode(true) as HTMLElement;
+
+  body.querySelectorAll('[data-blok-toolbar], [data-blok-announcer]').forEach((element) => element.remove());
+  body.querySelectorAll('[data-blok-focus-mark]').forEach((element) => element.removeAttribute('data-blok-focus-mark'));
+  const state = [body.innerHTML, ...caret, selection?.anchorOffset, selection?.focusOffset, window.scrollY, store.speedLaw.copies].join('\n');
+  const changed = state !== store.speedLaw.state;
+
+  store.speedLaw.state = state;
+
+  return changed;
+});
+
+/** Runs the scenario's action inside `measure`, and fails when it did nothing: such a row is green for no reason. */
+const acting = async <Result>(
+  page: Page,
+  { act, name, checksItself }: Scenario,
+  size: number,
+  measure: (action: () => Promise<void>) => Promise<Result>
+): Promise<Result> => {
+  await hasChanged(page);
+  const result = await measure(async () => {
+    await act(page, size);
+    await settle(page);
+  });
+
+  expect(checksItself === true || await hasChanged(page), `"${name}" changed nothing on the page`).toBe(true);
+
+  return result;
+};
+
 /** A page of its own per count: on a reused page Chrome misses loops it compiled before. */
-const workAt = async (browser: Browser, size: number, { document = documentOf, before, act, check }: Scenario): Promise<Map<string, number>> => {
+const workAt = async (browser: Browser, size: number, scenario: Scenario): Promise<Map<string, number>> => {
+  const { document = documentOf, before, check } = scenario;
   const context = await browser.newContext();
   const page = await context.newPage();
 
@@ -608,10 +724,7 @@ const workAt = async (browser: Browser, size: number, { document = documentOf, b
   await before(page);
   await settle(page);
 
-  const work = await countWork(page, async () => {
-    await act(page, size);
-    await settle(page);
-  });
+  const work = await acting(page, scenario, size, (action) => countWork(page, action));
 
   await check?.(page, size);
   await context.close();
@@ -728,10 +841,7 @@ test.describe('a heavy document stays fast', () => {
       await scenario.before(page);
       await settle(page);
 
-      const forced = await forcedStyles(page, LONG, async () => {
-        await scenario.act(page, LONG);
-        await settle(page);
-      });
+      const forced = await acting(page, scenario, LONG, (action) => forcedStyles(page, LONG, action));
 
       expect(forced.slice(scenario.forced ?? 0), forced.join('\n')).toEqual([]);
     });

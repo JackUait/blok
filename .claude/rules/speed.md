@@ -57,6 +57,7 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - `drag/utils/AutoScroll.ts`: scroll while the pointer is held near an edge, one step a frame. For every drag and selection.
 - `size-watch.ts`: learn that something you measured has a new size. For any kept measurement.
 - `match-set.ts`: the elements that match a selector, kept from the reported changes. For an observer that would scan the page after every change.
+- `hiddenAncestorsOnce` and `hiddenBlockCheck` in `new-block-placement.ts`: what hides each of many blocks. The search for a parent's toggle mark reads all its children, so each parent is asked once. Make a new one after something opens.
 - `write-if-changed.ts`: write an attribute or a style only when its value changes. The browser restyles for an equal write too. For anything that writes on every frame or every change.
 - `near-viewport.ts`: media below the screen must not slow the first load. `whenNearViewport` starts a player, preview or script near the screen, `createLazyImage` makes every picture a document can hold, `fillWithLazyImages` is for pictures inside saved HTML. While a page opens, only what is on the screen starts (`holdEarlyMedia`). A picture itself starts as early as the browser's own lazy loading does. Law: `lazy-media-law.test.ts`.
 - `BlockManager.setParentOfRun`: a new parent for siblings next to each other. For any loop that would call `setBlockParent` on each of them; it falls back to that loop by itself. A replay uses the same through `SyncHandlers.setParentOfRun`.

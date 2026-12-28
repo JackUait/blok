@@ -465,6 +465,123 @@ describe('nearestChildBefore', () => {
     expect(nearestChildBefore(blocks, 'a', 1)).toBeUndefined();
     expect(nearestChildBefore(blocks, 'b', 4)).toBeUndefined();
   });
+
+  it('reads as many blocks before the first child with 4,000 blocks in front as with 100', () => {
+    const readsFor = (before: number): number => {
+      const reads = { count: 0 };
+      const blocks: Fake[] = [];
+      const pairs: Array<[string, string | null]> = [
+        ...Array.from({ length: before }, (_, i): [string, null] => [`p${i}`, null]),
+        ['box', null],
+        ...Array.from({ length: 40 }, (_, i): [string, string] => [`c${i}`, 'box']),
+      ];
+
+      registerBlockArray(blocks);
+      pairs.forEach(([id, parentId]) => {
+        const block = live(id, parentId);
+
+        Object.defineProperty(block, 'parentId', {
+          get: () => {
+            reads.count++;
+
+            return parentId;
+          },
+        });
+        blocks.push(block);
+        noteBlockAdded(blocks, block);
+      });
+
+      // The first question makes the list of children.
+      expect(nearestChildBefore(blocks, 'box', before + 1)).toBeUndefined();
+      reads.count = 0;
+      expect(nearestChildBefore(blocks, 'box', before + 1)).toBeUndefined();
+      expect(nearestChildBefore(blocks, 'box', before + 2)?.id).toBe('c0');
+
+      expect(nearestChildBefore(blocks, 'nobody', before + 2)).toBeUndefined();
+
+      return reads.count;
+    };
+
+    expect(readsFor(4000)).toBe(readsFor(100));
+  });
+});
+
+describe('nearestChildBefore while the tree and the array disagree', () => {
+  /** The answer by the book: a walk back to the start. */
+  const walked = (blocks: readonly Fake[], parentId: string | null, end: number): string | undefined =>
+    blocks.slice(0, end).filter((block) => block.parentId === parentId).pop()?.id;
+
+  const random = (seed: number): ((below: number) => number) => {
+    const state = { value: seed };
+
+    return (below) => {
+      state.value = (state.value * 48271) % 2147483647;
+
+      return state.value % below;
+    };
+  };
+
+  it.each(Array.from({ length: 12 }, (_, at) => at + 1))('answers as a walk over the array does, run %i', (seed) => {
+    const below = random(seed * 7919);
+    const parents = [null, 'a', 'b', 'gone'];
+    const blocks: Fake[] = [];
+    const compare = (moment: string): void => {
+      const ends = [0, 1, blocks.length, ...Array.from({ length: 6 }, () => below(blocks.length + 1))];
+
+      parents.forEach((parentId) => {
+        expect([moment, ...ends.map((end) => nearestChildBefore(blocks, parentId, end)?.id)])
+          .toEqual([moment, ...ends.map((end) => walked(blocks, parentId, end))]);
+      });
+    };
+    const add = (id: string, parentId: string | null, index: number): void => {
+      const block = live(id, parentId);
+
+      blocks.splice(index, 0, block);
+      compare('in the array, not reported yet');
+      noteStructureChange();
+      noteBlockAdded(blocks, block, index);
+    };
+    const steps = [
+      // A paste or a peer: the block is in the array before it has its parent.
+      (at: number): void => add(`n${blocks.length}-${at}`, parents[below(4)], below(blocks.length + 1)),
+      // A new parent, while the block still stands at its old place.
+      (): void => {
+        const block = blocks[below(blocks.length)];
+        const previous = block.parentId;
+
+        block.parentId = parents[below(4)];
+        noteParentChange(block, previous);
+      },
+      // A new place under the same parent, among the blocks of another one.
+      (): void => {
+        const [ block ] = blocks.splice(below(blocks.length), 1);
+
+        blocks.splice(below(blocks.length + 1), 0, block);
+        noteStructureChange();
+        noteBlocksMoved(blocks, [ block ]);
+      },
+      // An undo: the block left the array, its children did not.
+      (): void => {
+        const [ block ] = blocks.splice(below(blocks.length), 1);
+
+        compare('out of the array, not reported yet');
+        noteStructureChange();
+        noteBlockRemoved(blocks, block);
+      },
+    ];
+
+    registerBlockArray(blocks);
+    ['a', 'b', ...Array.from({ length: 90 }, (_, at) => `p${at}`)].forEach((id, at) => add(id, parents[below(12)] ?? null, at));
+    Array.from({ length: 200 }).forEach((_, at) => {
+      const step = below(steps.length);
+
+      steps[step](at);
+      // Many writes between two questions happen too.
+      if (below(3) > 0) {
+        compare(`after step ${at}, kind ${step}`);
+      }
+    });
+  });
 });
 
 describe('byIdIn', () => {

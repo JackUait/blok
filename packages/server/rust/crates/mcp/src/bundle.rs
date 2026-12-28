@@ -231,6 +231,7 @@ impl Bundle {
         if self.fails(op, input) {
             return Some(Err(BundleError(format!("{op}: failed for a test"))));
         }
+        #[cfg(test)]
         let mut gone = std::pin::pin!(gone);
         #[cfg(test)]
         if op == "agentKeepDocument" {

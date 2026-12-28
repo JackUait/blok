@@ -226,8 +226,8 @@ describe('video — resize handles keep clear of the controls', () => {
     expect(handle).toContain('var(--blok-video-keep-bottom)');
     expect(handle).toContain('height: var(--blok-video-handle-h)');
     expect(handle).toContain('transform: translateY(-50%)');
-    // The corner buttons start 12px in; the strip stops there.
-    expect(handle).toContain('width: var(--blok-space-3)');
+    // Notion's 15px strip comes from resize-cue.css; the clamp above keeps it off the corner buttons.
+    expect(handle).not.toMatch(/(^|[;{\s])width:/);
   });
 
   it('keeps the bar clear on a wide player', () => {

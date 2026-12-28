@@ -35006,7 +35006,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   top: clamp( calc(var(--blok-video-keep-top) + var(--blok-video-handle-h) * 0.575), calc(var(--blok-video-handle-frame) / 2), calc(var(--blok-video-handle-frame) - var(--blok-video-keep-bottom) - var(--blok-video-handle-h) * 0.575) );
   height: var(--blok-video-handle-h);
   transform: translateY(-50%);
-  width: var(--blok-space-3);
 }
 
 [data-blok-tool="video"] .blok-video-inner [data-role="resize-handle"]::after {

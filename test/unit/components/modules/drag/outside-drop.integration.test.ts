@@ -9,7 +9,7 @@ import type { Block } from '../../../../../src/components/block';
 import type { TreePlacement } from '../../../../../src/components/utils/tree-order';
 import { Paragraph } from '../../../../../src/tools/paragraph';
 import { ListItem } from '../../../../../src/tools/list';
-import { ColumnList, Column } from '../../../../../src/tools';
+import { ColumnList, Column, Toggle } from '../../../../../src/tools';
 import type { OutputBlockData } from '../../../../../types';
 
 interface TestEditor {
@@ -34,6 +34,8 @@ const ROWS: Record<string, { top: number; height: number; indent: number }> = {
   k1: { top: 420, height: 34, indent: 0 },
   k1n: { top: 454, height: 30, indent: 32 },
   k2: { top: 484, height: 34, indent: 0 },
+  m1: { top: 420, height: 40, indent: 0 },
+  t1c: { top: 560, height: 40, indent: 0 },
 };
 
 const blocks: OutputBlockData[] = [
@@ -49,6 +51,8 @@ const blocks: OutputBlockData[] = [
   { id: 'k2', type: 'list', data: { text: 'k2', style: 'unordered' }, parent: 'c1' },
   { id: 'c2', type: 'column', data: {}, parent: 'cols', content: ['m1'] },
   { id: 'm1', type: 'paragraph', data: { text: 'm1' }, parent: 'c2' },
+  { id: 't1', type: 'toggle', data: { text: 't1', isOpen: true }, content: ['t1c'] },
+  { id: 't1c', type: 'paragraph', data: { text: 't1c' }, parent: 't1' },
 ];
 
 const rectOf = (element: Element): DOMRect => {
@@ -88,7 +92,7 @@ describe('a file from outside over a list row', () => {
     vi.clearAllMocks();
     holder = document.createElement('div');
     document.body.appendChild(holder);
-    editor = new Blok({ holder, tools: { paragraph: Paragraph, list: ListItem, column_list: ColumnList, column: Column }, data: { blocks } }) as unknown as TestEditor;
+    editor = new Blok({ holder, tools: { paragraph: Paragraph, list: ListItem, column_list: ColumnList, column: Column, toggle: Toggle }, data: { blocks } }) as unknown as TestEditor;
     await editor.isReady;
     await new Promise(resolve => setTimeout(resolve, 0));
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
@@ -158,6 +162,30 @@ describe('a file from outside over a list row', () => {
 
     expect(over('b1c', 503, 318)).toEqual(slot);
     expect(reads).not.toHaveBeenCalled();
+  });
+
+  /** Drags a file over a block's lower half and reads the line's offsets from the holder. */
+  const lineUnder = (id: string): Record<'depth' | 'left' | 'right', string> => {
+    const target = holderOf(id);
+    const event = new Event('dragover', { bubbles: true, cancelable: true });
+
+    Object.defineProperties(event, {
+      dataTransfer: { value: { types: ['Files'], items: [{ kind: 'file', type: 'image/png' }], dropEffect: 'none' } },
+      clientX: { value: 503 },
+      clientY: { value: ROWS[id].top + ROWS[id].height - 4 },
+    });
+    target.dispatchEvent(event);
+    expect(target.getAttribute('data-drop-indicator')).toBe('bottom');
+
+    const read = (name: string): string => target.style.getPropertyValue(name);
+
+    return { depth: read('--drop-indicator-depth'), left: read('--drop-indicator-side-left'), right: read('--drop-indicator-side-right') };
+  };
+
+  it('starts the line of a block in a column or toggle at the block, not further in', () => {
+    // No stylesheet here, so the 6px overhang a column adds by its neighbor reads as 0.
+    expect(lineUnder('m1')).toEqual({ depth: '0', left: '6px', right: '6px' });
+    expect(lineUnder('t1c')).toEqual({ depth: '0', left: '6px', right: '12px' });
   });
 
   it('takes every mark off when cleared', () => {

@@ -10,6 +10,7 @@ import { log } from '../../utils/logger';
 import { inOneUndoStep } from '../../utils/one-undo-step';
 import { waitAtMost } from '../../utils/lazy-styles';
 import { DropParentTint, nestedToggleHalo } from '../drag/utils/DropParentTint';
+import { getListItemDepth } from '../drag/utils/depthUtils';
 import { ancestorLevel } from '../drag/utils/nestLevel';
 
 import { BLOK_MIME_TYPE, NEXT_SPACE_MIMES, NOTION_BLOCKS_V3_MIME } from './constants';
@@ -607,19 +608,11 @@ export class Paste extends Module {
       this.clearDropIndicator();
     }
 
-    // The shared drop-line CSS spans the block box from these content-box
-    // offsets, as DragController sets them for a block drag.
-    const content = findOwn(blockHolder, '[data-blok-element-content]');
-
-    if (content instanceof HTMLElement) {
-      const contentRect = content.getBoundingClientRect();
-
-      blockHolder.style.setProperty('--drop-indicator-side-left', `${contentRect.left - rect.left}px`);
-      blockHolder.style.setProperty('--drop-indicator-side-right', `${rect.right - contentRect.right}px`);
+    if (this.dropIndicatorHolder !== blockHolder) {
+      this.fitLineToBlock(blockHolder, rect);
     }
 
     blockHolder.setAttribute('data-drop-indicator', edge);
-    blockHolder.style.setProperty('--drop-indicator-depth', String(this.computeDropDepth(blockHolder)));
     this.applySeamShift(blockHolder, edge);
     this.dropIndicatorHolder = blockHolder;
     this.tintLandingParent(blockHolder);
@@ -730,27 +723,27 @@ export class Paste extends Module {
     return { parentId: block.parentId, afterId: followsSibling(blocks, block) && sibling !== undefined ? sibling.id : null };
   }
 
-  private computeDropDepth(blockHolder: HTMLElement): number {
-    const ancestorBlocks = blockHolder.parentElement?.closest('[data-blok-element]')
-      ? this.countAncestorBlocks(blockHolder)
-      : 0;
+  /**
+   * Spans the shared drop-line CSS over the block's own box, as DragController
+   * does for a block drag. A holder in a container already sits at its place
+   * there, so only a list row's own depth indents the line.
+   */
+  private fitLineToBlock(blockHolder: HTMLElement, rect: DOMRect): void {
+    const content = findOwn(blockHolder, '[data-blok-element-content]');
+    const block = this.Blok.BlockManager.blocks.find(candidate => candidate.holder === blockHolder);
 
-    const listWrapper = findOwn(blockHolder, '[data-list-depth]');
-    const listDepthRaw = listWrapper?.getAttribute('data-list-depth') ?? '0';
-    const listDepth = Number.parseInt(listDepthRaw, 10);
-    const listContribution = Number.isNaN(listDepth) ? 0 : listDepth;
+    if (content instanceof HTMLElement) {
+      const contentRect = content.getBoundingClientRect();
 
-    return ancestorBlocks + listContribution;
-  }
-
-  private countAncestorBlocks(blockHolder: HTMLElement): number {
-    const parent = blockHolder.parentElement?.closest('[data-blok-element]') as HTMLElement | null;
-
-    if (!parent) {
-      return 0;
+      blockHolder.style.setProperty('--drop-indicator-side-left', `${contentRect.left - rect.left}px`);
+      blockHolder.style.setProperty('--drop-indicator-side-right', `${rect.right - contentRect.right}px`);
     }
 
-    return 1 + this.countAncestorBlocks(parent);
+    blockHolder.style.setProperty('--drop-indicator-depth', String(getListItemDepth({ holder: blockHolder }) ?? 0));
+
+    if (content instanceof HTMLElement && block !== undefined) {
+      this.Blok.DragManager?.fitOutsideLineEnds(block);
+    }
   }
 
   private readonly clearOwnMarks = (): void => {

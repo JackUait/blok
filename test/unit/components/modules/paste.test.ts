@@ -139,6 +139,7 @@ type DragManagerMock = {
   isDragging: boolean;
   outsideDropSlot: ReturnType<typeof vi.fn<(target: Element, clientX: number, clientY: number, toolName: string, clearOwn: () => void) => { parentId: string | null; afterId: string | null } | null>>;
   clearOutsideDrop: ReturnType<typeof vi.fn<() => void>>;
+  fitOutsideLineEnds: ReturnType<typeof vi.fn<() => void>>;
 };
 
 type PasteMocks = {
@@ -224,6 +225,7 @@ const createPaste = (options?: CreatePasteOptions): { paste: Paste; mocks: Paste
     isDragging: false,
     outsideDropSlot: vi.fn<() => { parentId: string | null; afterId: string | null } | null>(() => null),
     clearOutsideDrop: vi.fn<() => void>(),
+    fitOutsideLineEnds: vi.fn<() => void>(),
   };
 
   const paste = new Paste({

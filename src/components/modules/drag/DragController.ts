@@ -966,6 +966,11 @@ export class DragController extends Module {
     return placement;
   }
 
+  /** Ends the line Paste draws at a block where a block drag's line there ends. */
+  public fitOutsideLineEnds(block: Block): void {
+    this.applyNestedLineEnd(block, this.slotLevel(block, 0, block.parentId, false));
+  }
+
   /** Takes the outside drop's line and halo off. */
   public clearOutsideDrop(): void {
     if (this.outsideDrop === null) {

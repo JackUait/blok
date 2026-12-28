@@ -202,6 +202,8 @@ interface Scenario {
   before: (page: Page) => Promise<void>;
   /** `size` is for a scenario that brings its own document. */
   act: (page: Page, size: number) => Promise<void>;
+  /** Fails when the action did nothing, or was not done when the count ended: it must not wait. */
+  check?: (page: Page, size: number) => Promise<void>;
   /** Code runs it may add for each further block; PER_BLOCK when left out. */
   perBlock?: number;
   /** Style passes a script may ask for, 0 when left out. One after the last change costs nothing: the paint reuses it. */
@@ -369,9 +371,40 @@ const ONE_BLOCK: Scenario[] = [
   },
 ];
 
+/** The text of each saved paragraph. */
+const savedLines = (page: Page): Promise<string[]> => page.evaluate(async () => {
+  const saved = await window.blokInstance?.save();
+
+  return (saved?.blocks ?? [])
+    .filter(({ type }) => type === 'paragraph')
+    .map(({ data }) => (data as { text: Array<{ text: string }> }).text.map(({ text }) => text).join(''));
+});
+const savedTexts = async (page: Page): Promise<string[]> => [...new Set(await savedLines(page))];
+/** Every cell of the table holds this text in the saved data. */
+const everyCellHolds = (text: string) => async (page: Page, size: number): Promise<void> => {
+  expect(await savedLines(page)).toEqual(Array.from({ length: size }, () => text));
+};
+const selectedCells = (page: Page): Promise<number> => page.locator('[data-blok-table-cell-selected]').count();
+
 const ONE_CELL: Scenario[] = [
-  { name: 'typing in a table cell', document: tableOf, before: (page) => caretIn(page, 'r2c1'), act: (page) => press(page, 'a') },
-  { name: 'Tab to the next cell', document: tableOf, before: (page) => caretIn(page, 'r2c1'), act: (page) => press(page, 'Tab') },
+  {
+    name: 'typing in a table cell',
+    document: tableOf,
+    before: (page) => caretIn(page, 'r2c1'),
+    act: (page) => press(page, 'a'),
+    check: async (page) => {
+      expect((await savedLines(page)).filter((line) => line !== 'Line').map((line) => line.replace('a', ''))).toEqual(['Line']);
+    },
+  },
+  {
+    name: 'Tab to the next cell',
+    document: tableOf,
+    before: (page) => caretIn(page, 'r2c1'),
+    act: (page) => press(page, 'Tab'),
+    check: async (page) => {
+      expect(await page.evaluate(() => document.activeElement?.closest('[data-blok-id]')?.getAttribute('data-blok-id'))).toBe('r2c2');
+    },
+  },
   {
     name: 'selecting table cells',
     document: tableOf,
@@ -380,6 +413,9 @@ const ONE_CELL: Scenario[] = [
       const box = await boxOf(page.locator('[data-blok-id="r2c1"]'));
 
       await dragDown(page, { x: box.x + 5, y: box.y + box.height / 2 });
+    },
+    check: async (page) => {
+      expect(await selectedCells(page)).toBeGreaterThan(2);
     },
   },
 ];
@@ -392,15 +428,6 @@ const pasteTableOfThatSize = (page: Page): Promise<void> => page.evaluate(() => 
   clipboardData.setData('text/html', `<table>${rows.map((cells) => `<tr>${'<td>New</td>'.repeat(cells)}</tr>`).join('')}</table>`);
   document.activeElement?.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
 });
-/** The different texts of the saved paragraphs. */
-const savedTexts = (page: Page): Promise<string[]> => page.evaluate(async () => {
-  const saved = await window.blokInstance?.save();
-  const texts = (saved?.blocks ?? [])
-    .filter(({ type }) => type === 'paragraph')
-    .map(({ data }) => (data as { text: Array<{ text: string }> }).text.map(({ text }) => text).join(''));
-
-  return [...new Set(texts)];
-});
 const withPastedCells = async (page: Page): Promise<void> => {
   await caretIn(page, 'r0c0');
   await pasteTableOfThatSize(page);
@@ -408,12 +435,12 @@ const withPastedCells = async (page: Page): Promise<void> => {
   await settle(page);
 };
 
-/** Escape selects the cell, then its row; Shift+ArrowDown adds the rows below. */
-const selectEveryRow = async (page: Page): Promise<void> => {
+/** Escape selects the cell, Shift and an arrow adds more. A second Escape would select the row, and Backspace keeps a table's last row. */
+const selectEveryCell = async (page: Page): Promise<void> => {
   const rows = await page.locator('[data-blok-table-row]').count();
 
   await caretIn(page, 'r0c0');
-  await press(page, 'Escape', 'Escape', ...Array.from({ length: rows - 1 }, () => 'Shift+ArrowDown'));
+  await press(page, 'Escape', ...Array.from({ length: rows - 1 }, () => 'Shift+ArrowDown'), ...Array.from({ length: 9 }, () => 'Shift+ArrowRight'));
   await expect(page.locator('[data-blok-table-cell-selected]')).toHaveCount(rows * 10);
 };
 const selectTable = async (page: Page): Promise<void> => {
@@ -423,7 +450,7 @@ const selectTable = async (page: Page): Promise<void> => {
     await expect(page.locator('[data-blok-id="table"][data-blok-selected="true"]')).toBeVisible({ timeout: 300 });
   }).toPass();
 };
-const clearEveryRow = async (page: Page): Promise<void> => {
+const clearEveryCell = async (page: Page): Promise<void> => {
   await press(page, 'Backspace');
   await expect.poll(() => savedTexts(page)).toEqual(['']);
 };
@@ -482,16 +509,23 @@ const EVERY_BLOCK: Scenario[] = [
     },
     act: (page) => press(page, `${MODIFIER_KEY}+Shift+z`),
   },
-  { name: 'duplicating a table', document: tableOf, before: selectTable, act: (page) => press(page, `${MODIFIER_KEY}+d`) },
-  { name: 'clearing every cell of a table', document: tableOf, before: selectEveryRow, act: (page) => press(page, 'Backspace') },
+  {
+    name: 'duplicating a table',
+    document: tableOf,
+    before: selectTable,
+    act: (page) => press(page, `${MODIFIER_KEY}+d`),
+    check: (page, size) => everyCellHolds('Line')(page, size * 2),
+  },
+  { name: 'clearing every cell of a table', document: tableOf, before: selectEveryCell, act: (page) => press(page, 'Backspace'), check: everyCellHolds('') },
   {
     name: 'undo of clearing every cell',
     document: tableOf,
     before: async (page) => {
-      await selectEveryRow(page);
-      await clearEveryRow(page);
+      await selectEveryCell(page);
+      await clearEveryCell(page);
     },
     act: (page) => press(page, `${MODIFIER_KEY}+z`),
+    check: everyCellHolds('Line'),
   },
   {
     name: 'saving',
@@ -512,6 +546,9 @@ const OPENING = Object.entries({
   document: () => [{ id: 'first', type: 'paragraph', data: { text: 'Line' } }],
   before: nothing,
   act: (page, size) => mount(page, document(size)),
+  check: async (page, size) => {
+    expect(await page.evaluate(() => window.blokInstance?.blocks.getBlocksCount())).toBeGreaterThanOrEqual(document(size).length);
+  },
 }));
 
 /** Work so big that a square in one function hides in the total. */
@@ -522,9 +559,12 @@ const EACH_PART: Scenario[] = [
     document: (size) => [{ id: 'start', type: 'paragraph', data: { text: 'Line' } }, ...tableOf(size)],
     before: (page) => caretIn(page, 'start'),
     act: pasteTableOfThatSize,
+    check: async (page, size) => {
+      expect((await savedLines(page)).filter((line) => line === 'New')).toHaveLength(size);
+    },
   },
-  { name: 'pasting over every cell of a table', document: tableOf, before: (page) => caretIn(page, 'r0c0'), act: pasteTableOfThatSize },
-  { name: 'undo of pasting over every cell', document: tableOf, before: withPastedCells, act: (page) => press(page, `${MODIFIER_KEY}+z`) },
+  { name: 'pasting over every cell of a table', document: tableOf, before: (page) => caretIn(page, 'r0c0'), act: pasteTableOfThatSize, check: everyCellHolds('New') },
+  { name: 'undo of pasting over every cell', document: tableOf, before: withPastedCells, act: (page) => press(page, `${MODIFIER_KEY}+z`), check: everyCellHolds('Line') },
   {
     name: 'redo of pasting over every cell',
     document: tableOf,
@@ -534,11 +574,12 @@ const EACH_PART: Scenario[] = [
       await expect.poll(() => savedTexts(page)).toEqual(['Line']);
     },
     act: (page) => press(page, `${MODIFIER_KEY}+Shift+z`),
+    check: everyCellHolds('New'),
   },
 ];
 
 /** A page of its own per count: on a reused page Chrome misses loops it compiled before. */
-const workAt = async (browser: Browser, size: number, { document = documentOf, before, act }: Scenario): Promise<Map<string, number>> => {
+const workAt = async (browser: Browser, size: number, { document = documentOf, before, act, check }: Scenario): Promise<Map<string, number>> => {
   const context = await browser.newContext();
   const page = await context.newPage();
 
@@ -551,6 +592,7 @@ const workAt = async (browser: Browser, size: number, { document = documentOf, b
     await settle(page);
   });
 
+  await check?.(page, size);
   await context.close();
 
   return work;

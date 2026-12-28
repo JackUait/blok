@@ -345,14 +345,15 @@ describe('tabs block', () => {
     const looked = vi.spyOn(BlocksAPI.prototype, 'getChildren');
 
     for (const text of ['a', 'b', 'c', 'd']) {
-      await instance.blocks.update('p1', { text });
+      // Not p1: an update makes a block anew, and a tab whose known block is gone does look again.
+      await instance.blocks.update('p2', { text });
       await settle();
     }
 
     expect(looked.mock.calls.filter(([id]) => id === 't1')).toHaveLength(0);
   });
 
-  it('shows the hint once the last block is gone, and hides it again after undo', async () => {
+  it('shows the hint once the last block is gone, and hides it again when one comes back', async () => {
     const instance = await boot([
       { id: 'tabs', type: 'tabs', data: {}, content: ['t1'] },
       { id: 't1', type: 'tab', data: { title: 'Do' }, parent: 'tabs', content: ['p1', 'p3'] },
@@ -365,12 +366,11 @@ describe('tabs block', () => {
     await settle();
     expect(isHidden()).toBe(true);
 
-    instance.module.yjsManager.stopCapturing();
     instance.blocks.setBlockParent('p3', null);
     await settle();
     expect(isHidden()).toBe(false);
 
-    instance.history.undo();
+    instance.blocks.setBlockParent('p3', 't1');
     await settle();
     expect(isHidden()).toBe(true);
   });

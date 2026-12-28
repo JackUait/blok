@@ -549,9 +549,11 @@ describe('column resize persists widthRatio to Yjs (dispatchChange)', () => {
     expect(right.style.flexGrow).toBe('1');
     expect(resizer.getAttribute('aria-valuenow')).toBe('50');
     expect(resizer.hasAttribute('data-dragging')).toBe(false);
+    expect(resizer.hasAttribute('data-resize-cancelled')).toBe(true);
 
     resizer.dispatchEvent(new PointerEvent('pointermove', { clientX: 60, bubbles: true }));
     resizer.dispatchEvent(new PointerEvent('pointerup', { clientX: 60, bubbles: true }));
+    expect(resizer.hasAttribute('data-resize-cancelled')).toBe(false);
 
     expect(left.style.flexGrow).toBe('1');
     expect(columns[0].dispatchChange).not.toHaveBeenCalled();

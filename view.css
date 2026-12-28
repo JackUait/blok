@@ -1537,6 +1537,12 @@
   inherits: true;
   initial-value: transparent;
 }
+:where([data-blok-nested-blocks], [data-blok-redactor] > [data-blok-depth]:not([data-blok-depth="0"])) {
+  --_blok-image-default-align: start;
+}
+:where([data-blok-tab-children], [data-blok-database-row-body], [data-blok-table-cell-blocks]) {
+  --_blok-image-default-align: center;
+}
 @property --blok-image-mend-angle {
   syntax: '<angle>';
   inherits: false;

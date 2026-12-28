@@ -4,6 +4,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { Blok, OutputData } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
+import { openBlok, PHONE } from '../helpers/touch';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
 const HOLDER_ID = 'blok';
@@ -88,6 +89,46 @@ test('inserts image via slash menu and embeds URL', async ({ page }) => {
   await expect(imageBlock).toHaveAttribute('data-state', 'rendered');
 });
 
+// Measured in Notion: a picture with no side saved is centered on the page, and starts at the left when nested.
+test('a picture with no side saved is centered on the page and starts at the left when nested', async ({ page }) => {
+  const image = (id: string, parent?: string): OutputData['blocks'][number] =>
+    ({ id, type: 'image', data: { url: SAMPLE_IMAGE_URL, alt: id, width: 30 }, ...(parent === undefined ? {} : { parent }) });
+
+  await createBlok(page, {
+    blocks: [
+      image('root'),
+      { id: 't', type: 'toggle', data: { text: 'Toggle', isOpen: true }, content: ['inToggle'] },
+      image('inToggle', 't'),
+      { id: 'c', type: 'callout', data: { emoji: '💡' }, content: ['inCallout'] },
+      image('inCallout', 'c'),
+      { id: 'l', type: 'list', data: { text: 'Row', style: 'unordered' }, content: ['inList'] },
+      image('inList', 'l'),
+    ],
+  });
+  await page.getByRole('button', { name: 'Expand' }).click();
+  await expect(page.getByAltText('inToggle')).toBeVisible();
+  /** Where the picture stands in its block's room: 0 at the left, 0.5 centered. */
+  const place = async (id: string): Promise<number> => page.locator(`[data-blok-id="${id}"] [data-blok-tool="image"]`).evaluate((root) => {
+    const figure = root.querySelector('figure');
+
+    if (figure === null) {
+      throw new Error('no figure');
+    }
+    const style = getComputedStyle(root);
+    const room = root.getBoundingClientRect();
+    const box = figure.getBoundingClientRect();
+    const left = room.left + parseFloat(style.paddingLeft);
+
+    return (box.left - left) / (room.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - box.width);
+  });
+
+  await expect(page.getByAltText('inList')).toBeVisible();
+  expect(await place('root')).toBeCloseTo(0.5, 1);
+  expect(await place('inToggle')).toBeCloseTo(0, 1);
+  expect(await place('inCallout')).toBeCloseTo(0, 1);
+  expect(await place('inList')).toBeCloseTo(0, 1);
+});
+
 test('clicking image opens lightbox; Escape closes it', async ({ page }) => {
   await createBlok(page, {
     blocks: [
@@ -107,6 +148,26 @@ test('clicking image opens lightbox; Escape closes it', async ({ page }) => {
 
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
+});
+
+test('on a touch screen the lightbox bar is in sight from the start and stays', async ({ browser }) => {
+  const context = await browser.newContext({ ...PHONE });
+  const page = await context.newPage();
+
+  await page.clock.install();
+  await openBlok(page, [{ id: 'pic', type: 'image', data: { url: SAMPLE_IMAGE_URL, alt: 'pic' } }]);
+  await page.getByAltText('pic').tap();
+
+  const bar = page.getByRole('dialog').getByRole('toolbar');
+  const zoom = bar.locator('[data-action="zoom-reset"]');
+
+  await expect(bar).toHaveCSS('opacity', '1');
+  await bar.locator('[data-action="zoom-in"]').tap();
+  await expect(zoom).toHaveText('125%');
+  // Longer than the 2s after which a resting mouse loses the bar.
+  await page.clock.runFor(5000);
+  await expect(bar).toHaveCSS('opacity', '1');
+  await context.close();
 });
 
 test('lightbox toolbar hides filename, shows copy-url, has no backdrop-filter', async ({ page }) => {

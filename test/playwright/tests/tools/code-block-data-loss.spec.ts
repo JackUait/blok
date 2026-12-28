@@ -130,6 +130,23 @@ test.describe('code block data loss', () => {
     expect(saved.blocks[0].data.code).toBe('');
   });
 
+  test('keeps what was typed when Backspace joins the next line into the code', async ({ page }) => {
+    await createBlok(page, { blocks: [
+      { type: 'code', data: { code: 'let x = 1;', language: 'javascript', lineNumbers: false } },
+      { type: 'paragraph', data: { text: 'last line' } },
+    ] });
+
+    await page.getByTestId('code-content').click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' typed');
+    await page.getByText('last line').click();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('Backspace');
+
+    await expect.poll(async () => (await save(page)).blocks.map(({ data }) => data.code))
+      .toEqual(['let x = 1; typed\nlast line']);
+  });
+
   test('keeps a slash-only paragraph in saved output', async ({ page }) => {
     await createBlok(page);
 

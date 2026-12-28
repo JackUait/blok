@@ -383,6 +383,22 @@ describe('CodeTool', () => {
       expect(data.code).toBe('line 1\nline 2');
     });
 
+    it('keeps what was typed since the block was rendered', async () => {
+      const { CodeTool } = await import('../../../../src/tools/code');
+      const tool = new CodeTool(createOptions({ code: 'line 1' }));
+      const element = tool.render();
+      const code = element.querySelector<HTMLElement>('[data-blok-testid="code-content"]');
+
+      if (code === null) {
+        throw new Error('no code element');
+      }
+      code.textContent = 'line 1 typed';
+      code.dispatchEvent(new InputEvent('input', { bubbles: true }));
+      tool.merge({ code: 'line 2', language: 'plain text' });
+
+      expect(tool.save(element).code).toBe('line 1 typed\nline 2');
+    });
+
     it('appends trailing BR when merged code ends with newline', async () => {
       const { CodeTool } = await import('../../../../src/tools/code');
       const tool = new CodeTool(createOptions({ code: 'line 1' }));

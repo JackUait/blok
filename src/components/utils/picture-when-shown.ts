@@ -1,17 +1,9 @@
-/**
- * The picture of a control that only shows on hover, drawn the first time it is
- * asked for. For a control that every row or card has: the pictures nobody sees
- * otherwise make each change of a long list slower. The control itself, its
- * name and its size must not wait for the picture.
- * @param control - the button that holds the picture and nothing else drawn
- * @param draw - an icon, or an element made for this control
- * @param fades - the picture changes right after: the browser must see it at rest first, or it skips the fade
- */
-export const pictureWhenShown = (control: HTMLElement, draw: () => string | SVGElement, { fades = false } = {}): SVGElement => {
+/** Puts the picture into its control, once. Reads no style, so a loop may call it. */
+const putPicture = (control: HTMLElement, draw: () => string | SVGElement): { picture: SVGElement; isNew: boolean } => {
   const drawn = control.querySelector('svg');
 
   if (drawn !== null) {
-    return drawn;
+    return { picture: drawn, isNew: false };
   }
   const picture = draw();
 
@@ -25,11 +17,27 @@ export const pictureWhenShown = (control: HTMLElement, draw: () => string | SVGE
   if (added === null) {
     throw new Error('The picture of a control must be an svg');
   }
-  if (fades) {
-    getComputedStyle(added).opacity;
+
+  return { picture: added, isNew: true };
+};
+
+/**
+ * The picture of a control that only shows on hover, drawn the first time it is
+ * asked for. For a control that every row or card has: the pictures nobody sees
+ * otherwise make each change of a long list slower. The control itself, its
+ * name and its size must not wait for the picture.
+ * @param control - the button that holds the picture and nothing else drawn
+ * @param draw - an icon, or an element made for this control
+ * @param fades - the picture changes right after: the browser must see it at rest first, or it skips the fade
+ */
+export const pictureWhenShown = (control: HTMLElement, draw: () => string | SVGElement, { fades = false } = {}): SVGElement => {
+  const { picture, isNew } = putPicture(control, draw);
+
+  if (fades && isNew) {
+    getComputedStyle(picture).opacity;
   }
 
-  return added;
+  return picture;
 };
 
 /** On a picture drawn late: never saved, so drawing it is no edit (`utils/mutations.ts`). */
@@ -71,7 +79,7 @@ export const drawPictures = (part: Element): void => {
       return;
     }
     waiting.delete(control);
-    pictureWhenShown(control, () => elementOf(icon));
+    putPicture(control, () => elementOf(icon));
   });
 };
 

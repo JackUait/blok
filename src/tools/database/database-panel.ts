@@ -309,7 +309,7 @@ export class DatabasePanel {
       this.popover.setHead({
         title: page.title ?? '',
         close: this.options.closeLabel ?? '',
-        ...(this.stack.length > 1 ? { back: { label: this.options.backLabel, onClick: () => this.back() } } : {}),
+        ...(this.stack.length > 1 ? { back: { label: this.options.backLabel, onClick: () => this.back() }, depth: this.stack.length - 1 } : {}),
       });
     } else if (this.stack.length > 1 || page.title !== undefined) {
       children.push(this.header(page.title ?? '', page.headerAction?.(this), page.titleIsLabel === true));

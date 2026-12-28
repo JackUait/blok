@@ -36,6 +36,7 @@
  */
 
 import { registerLayer } from './dismissable-layer';
+import { lastPointerPress } from './last-pointer-press';
 import { PopoverRegistry } from './popover/popover-registry';
 import { syncPortalDirection } from './portal-direction';
 import { promoteToTopLayer, removeFromTopLayer } from './top-layer';
@@ -68,28 +69,6 @@ const TABBABLE_SELECTOR = [
 
 /** Time budget for the close animation before forcing teardown (ms). */
 const CLOSE_ANIMATION_FALLBACK_MS = 260;
-
-/**
- * Element the user last pressed on, used to recover the dialog's opener when
- * `document.activeElement` cannot name it: WebKit does not focus a `<button>`
- * on click, so for every pointer-opened dialog there the captured
- * `activeElement` is `<body>` and restoring to it strands focus on close.
- *
- * The listener is installed at import rather than on the first
- * {@link openModalDialog} call because the press that opens the FIRST dialog
- * happens before any such call.
- */
-const lastPointerPress: { target: HTMLElement | null } = { target: null };
-
-if (typeof document !== 'undefined') {
-  document.addEventListener(
-    'pointerdown',
-    (event: PointerEvent) => {
-      lastPointerPress.target = event.target instanceof HTMLElement ? event.target : null;
-    },
-    true
-  );
-}
 
 /**
  * Resolves the control a press landed on: the pressed element itself or its

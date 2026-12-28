@@ -482,8 +482,8 @@ const blockAddedEvent = (id: string, holder: HTMLElement, index?: number): unkno
   event: { type: 'block-added', detail: { target: { id, holder }, index } },
 });
 
-const blockRemovedEvent = (id: string, holder: HTMLElement, index?: number): unknown => ({
-  event: { type: 'block-removed', detail: { target: { id, holder }, index } },
+const blockRemovedEvent = (id: string, holder: HTMLElement, index?: number, replaySource?: 'history' | 'remote'): unknown => ({
+  event: { type: 'block-removed', detail: { target: { id, holder }, index, replaySource } },
 });
 
 const blockMovedEvent = (id: string, holder: HTMLElement): unknown => ({
@@ -1865,7 +1865,7 @@ describe('TableCellBlocks — routing block lifecycle events into cells', () => 
 
     fixture.store.add('only');
     mountStoredBlock(fixture, 0, 0, 'only');
-    fixture.store.eventHandler()(blockRemovedEvent('only', fixture.store.byId('only').holder, 1));
+    fixture.store.eventHandler()(blockRemovedEvent('only', fixture.store.byId('only').holder, 1, 'history'));
     fixture.store.byId('only').holder.remove();
     fixture.store.isSyncingFromYjs = true;
 

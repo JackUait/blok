@@ -1652,7 +1652,7 @@ export class DragController extends Module {
 
     YjsManager.beginApiCall();
     YjsManager.joinMovesToStep(() => BlockManager.transactForTool(() => {
-      live.forEach(block => void BlockManager.removeBlock(block, true));
+      void BlockManager.removeTogether(live, { addLastBlock: true });
     }));
 
     const token = YjsManager.topUndoToken();

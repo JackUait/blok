@@ -149,4 +149,39 @@ describe('an agent action on a cell of every row of a table', () => {
     expect(few).toBeGreaterThan(0);
     expect(many).toBe(few);
   }, 60_000);
+
+  it('a table that goes with all its lines saves itself as often with many rows as with few', async () => {
+    const savesOf = async (rows: number): Promise<number> => {
+      const editor = await boot(rows);
+      const { BlockManager } = editor;
+      const table = BlockManager.getBlockById('tbl');
+
+      if (table === undefined) {
+        throw new Error('The table is missing.');
+      }
+      const save = vi.spyOn(Table.prototype, 'save');
+
+      // Lines first, as a drop into a page removes them.
+      await BlockManager.removeTogether([...BlockManager.blocks.filter(({ parentId }) => parentId === 'tbl').reverse(), table], { addLastBlock: true });
+      await settle(editor);
+      const saves = save.mock.calls.length;
+
+      save.mockRestore();
+      expect(BlockManager.getBlockById('tbl')).toBeUndefined();
+      editor.YjsManager.undo();
+      await settle(editor);
+      const ids = Array.from({ length: rows }, (_, row) => [0, 1, 2].map(col => `r${row}c${col}`));
+
+      expect(stored(editor)).toEqual({ grid: ids, children: ids.flat() });
+      if (core !== undefined) {
+        await destroyCore(core);
+      }
+      core = undefined;
+      holder?.replaceChildren();
+
+      return saves;
+    };
+
+    expect(await savesOf(12)).toBe(await savesOf(3));
+  }, 60_000);
 });

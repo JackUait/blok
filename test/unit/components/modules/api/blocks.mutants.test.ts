@@ -230,6 +230,8 @@ type BlokStub = {
   YjsManager: {
     stopCapturing: Mock<() => void>;
     beginApiCall: Mock<() => void>;
+    holdCapture: Mock<() => void>;
+    releaseCapture: Mock<() => void>;
     runAfterSavesOf: Mock<(blockId: string, run: () => void) => void>;
     transactWithoutCapture: Mock<(fn: () => void) => void>;
     loadPage: Mock<() => void>;
@@ -268,6 +270,8 @@ const createBlokStub = (blockManager: BlockManagerMock, overrides: Partial<BlokS
   YjsManager: {
     stopCapturing: vi.fn(),
     beginApiCall: vi.fn(),
+    holdCapture: vi.fn(),
+    releaseCapture: vi.fn(),
     runAfterSavesOf: vi.fn((_blockId: string, run: () => void) => run()),
     transactWithoutCapture: vi.fn(),
     loadPage: vi.fn(),

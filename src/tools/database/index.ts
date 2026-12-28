@@ -50,6 +50,7 @@ import type { TemplateRepeatHost } from './database-template-menu';
 import { resolveDynamicProperties } from './dynamic-values';
 import { safeHref } from '../../components/utils/sanitize-url';
 import { announce } from '../../components/utils/announcer';
+import { runConvert } from '../../components/utils/convert-refusal';
 import { isKeyboardModality } from '../../components/utils/input-modality';
 import { drawPictures } from '../../components/utils/picture-when-shown';
 import { bulkCloseClearsSelection, bulkEditableProperties, bulkStartValue, createSelectionBar, watchBulkCloseKey } from './database-selection-bar';
@@ -167,7 +168,7 @@ import { DatabaseFileDrop } from './database-file-drop';
 import type { FileDropPlace } from './database-file-drop';
 import type { MenuConfigItem } from '../../../types/tools/menu-config';
 import { databasePageHost, movedDatabases, rowMoveHost, subtreeOf } from '../page/database-page-move';
-import { discardPage } from '../page/turn-into-page';
+import { catchUp, discardPage } from '../page/turn-into-page';
 import type { PageConfig, PageRow, PageRowComment } from '../page/types';
 import type { DatabaseCommentData } from '../../../types/tools/database-comment';
 import type { PagePicker } from '../page/page-picker';
@@ -893,6 +894,8 @@ export class DatabaseTool implements BlockTool {
   private readonly submittedForms = new Map<string, DatabaseFormSubmission | null>();
   private formQuestionEdit = false;
   private formPromptAbort: AbortController | null = null;
+  /** Aborts on destroy, and closes every question still open. */
+  private readonly gone = new AbortController();
   private dependenciesAbort: AbortController | null = null;
   /** Automations and AI autofill. Made once: every view switch makes a new sync with it. */
   private readonly hostLevers: DatabaseHostLevers;
@@ -1023,8 +1026,8 @@ export class DatabaseTool implements BlockTool {
   private rowSelectionBar: HTMLElement | null = null;
   /** The pick count last announced for barless picks; paint also runs on redraws. */
   private announcedPickCount = 0;
-  /** A new board card left unnamed by Escape: selected alone, it shows no bar. Any other selection drops it. */
-  private barlessRowId: string | null = null;
+  /** Rows picked with no selection bar: an unnamed new card, a dropped list row, a list lasso. Any other selection drops them. */
+  private barlessRowIds: readonly string[] = [];
   /** The row a drop just landed: the next paint marks it so its halo fades in once. */
   private landedRowIds: readonly string[] = [];
   /** The rows an undo just unpicked: the next paint fades their tint out once. */
@@ -1884,6 +1887,7 @@ export class DatabaseTool implements BlockTool {
       destructive: true,
       focusConfirm: true,
       directionSource: this.element,
+      signal: this.gone.signal,
     });
 
     // The dialog is async: the database may have changed under it.
@@ -3061,6 +3065,7 @@ export class DatabaseTool implements BlockTool {
       focusConfirm: true,
       trash: true,
       directionSource: this.element,
+      signal: this.gone.signal,
     });
   }
 
@@ -3234,32 +3239,63 @@ export class DatabaseTool implements BlockTool {
     return parentId !== null && parentId !== undefined && this.api.blocks.getById(parentId)?.name === this.block.name;
   }
 
+  /** What a page of this database is made of. The title stands apart: only it can follow a page that is already made. */
+  private async readAsPage(): Promise<{ title: string; blocks: OutputBlockData[] }> {
+    const [root, ...rest] = subtreeOf((await this.api.saver.save()).blocks, this.block.id);
+
+    if (root === undefined) throw new Error(`Database ${this.block.id} cannot be read as a page`);
+    const { parent: _parent, ...top } = root;
+    const { title, ...data } = top.data as DatabaseData;
+
+    return { title: title ?? '', blocks: [{ ...top, data: { ...data, fullPage: true } }, ...rest] };
+  }
+
+  /** readAsPage() to compare. Without the time and author of the last edit: a new title changes those too. */
+  private withoutEditStamp({ title, blocks: [root, ...rest] }: { title: string; blocks: OutputBlockData[] }): { title: string; blocks: OutputBlockData[] } {
+    const { lastEditedAt: _at, lastEditedBy: _by, lastEditedWith: _with, ...top } = root;
+
+    return { title, blocks: [top, ...rest] };
+  }
+
   /**
    * Moves this database, its rows and their bodies into a new page, and puts
    * a database page link in its place as one undo step. The host makes the
-   * page first; if that fails nothing changes.
+   * page first; if that fails nothing changes. Nor does it when the database
+   * was edited meanwhile, but for its title, or is being edited: the page
+   * would lack the edit.
    */
   private async turnIntoPage(): Promise<void> {
     const host = databasePageHost(this.api);
 
     if (host === null || this.movingOut || this.readOnly || this.linked) return;
     const id = this.block.id;
-    const [root, ...rest] = subtreeOf((await this.api.saver.save()).blocks, id);
+    const source = await runConvert(this.api, () => this.readAsPage());
 
-    if (root === undefined) return;
-    const { parent: _parent, ...top } = root;
-    const title = this.title;
+    if (source === null) return;
+    const { title, blocks: [root, ...rest] } = source;
     const minted = generateBlockId();
-    const document: OutputData = { title, blocks: [{ ...top, data: { ...top.data, fullPage: true } }, ...rest] };
+    const document: OutputData = { title, blocks: [{ ...root, data: { ...root.data, title } }, ...rest] };
     const pageId = await Promise.resolve(host.config.create?.({ pageId: minted, title, document }))
       .then((answer) => createdId(answer) ?? minted, () => null);
 
     if (pageId === null) return;
-    // Lets what was typed meanwhile reach the undo history: once the database is gone, undo could not bring it back.
-    await this.api.saver.save();
     // The save and the host were async: the database may be gone or locked by now.
-    if (this.destroyed || this.readOnly || this.api.blocks.getById(id) === null) {
+    const gone = (): boolean => this.destroyed || this.readOnly || this.api.blocks.getById(id) === null;
+    const readAgain = async (): Promise<{ title: string; blocks: OutputBlockData[] }> => {
+      const now = this.withoutEditStamp(await this.readAsPage());
+
+      // save() does not see what is typed in an open editor, and it goes away with the database.
+      if (this.openDrafts().length > 0) throw new Error(`Database ${id} is being edited`);
+
+      return now;
+    };
+    // Read only refuses save().
+    const failure = gone() ? null : await catchUp(readAgain, host.config, pageId, this.withoutEditStamp(source))
+      .then(() => null, (error: unknown) => ({ error }));
+
+    if (failure !== null || gone()) {
       await discardPage(host.config, pageId);
+      if (failure !== null && !gone()) await runConvert(this.api, () => Promise.reject(failure.error));
 
       return;
     }
@@ -3518,16 +3554,9 @@ export class DatabaseTool implements BlockTool {
     };
   }
 
+  /** The saver drops an invalid block that has no rows, so data a person can see and fix must pass. */
   validate(savedData: DatabaseData): boolean {
-    if (sourceRefOf(savedData) !== undefined) {
-      return Array.isArray(savedData.views) && savedData.views.length > 0;
-    }
-    const titleCount = savedData.schema?.filter((p) => p.type === 'title').length ?? 0;
-    const hasExactlyOneTitle = titleCount === 1;
-    const hasViews = savedData.views !== undefined && savedData.views.length > 0;
-    const boardViewsValid = savedData.views?.filter((v) => v.type === 'board')
-      .every((v) => v.groupBy !== undefined) ?? true;
-    return hasExactlyOneTitle && hasViews && boardViewsValid;
+    return Array.isArray(savedData.views) && savedData.views.length > 0;
   }
 
   destroy(): void {
@@ -3543,6 +3572,7 @@ export class DatabaseTool implements BlockTool {
     this.pinnedGroupModal?.close();
     this.formPromptAbort?.abort();
     this.dependenciesAbort?.abort();
+    this.gone.abort();
     this.api.events.off(DATABASE_GONE_EVENT, this.handleDatabaseGone);
     this.api.events.emit(DATABASE_GONE_EVENT, { databaseId: this.block.id });
     this.hostLevers.destroy();
@@ -3974,15 +4004,19 @@ export class DatabaseTool implements BlockTool {
 
   /** A host undo or redo: an open editor's draft is written as its own step first, so the walk cannot drop it. */
   private readonly commitDraftsBeforeHistory = ({ commit }: HistoryDraftsCommitPayload): void => {
-    const open = [...this.openCellEditors].filter((editor) => editor.isOpen);
-    const controls = this.viewControls?.typingRunOpen === true ? this.viewControls : null;
+    const drafts = this.openDrafts();
 
-    if (this.destroyed || (open.length === 0 && controls === null)) return;
-    commit(() => {
-      open.forEach((editor) => editor.close());
-      controls?.endTypingRun();
-    });
+    if (this.destroyed || drafts.length === 0) return;
+    commit(() => drafts.forEach((write) => write()));
   };
+
+  /** One call for each open editor, which may hold text the document lacks: it writes the text and closes the editor. */
+  private openDrafts(): Array<() => void> {
+    const editors = [...this.openCellEditors].filter((editor) => editor.isOpen).map((editor) => () => editor.close());
+    const controls = this.viewControls;
+
+    return controls?.typingRunOpen === true ? [...editors, () => controls.endTypingRun()] : editors;
+  }
 
   /**
    * An undo or redo of this database closes every cell editor open over it,
@@ -6180,6 +6214,7 @@ export class DatabaseTool implements BlockTool {
         // notion-motion.md Round 27 §3: Notion focuses "Delete view".
         focusConfirm: true,
         directionSource: this.element,
+        signal: this.gone.signal,
       }).then((ok) => {
         if (!ok || this.destroyed || this.model.getView(viewId) === undefined) return false;
         this.deleteView(viewId);
@@ -6198,6 +6233,7 @@ export class DatabaseTool implements BlockTool {
       closeLabel: t('tools.database.close'),
       largeTitle: true,
       directionSource: this.element,
+      signal: this.gone.signal,
       choices: [
         { label: t('tools.database.deleteLastViewOnly'), description: t('tools.database.deleteLastViewOnlyDescription') },
         { label: t('tools.database.deleteLastViewAndSource'), description: t('tools.database.deleteLastViewAndSourceDescription') },
@@ -9466,6 +9502,7 @@ export class DatabaseTool implements BlockTool {
       cellContext: this.cellContext(),
       selectionBarSlot: () => context === undefined ? this.selectionBarSlot() : null,
       ...(context === undefined ? { peek: this.sidePeek() } : {}),
+      ...(context === undefined && !remote && !readOnly ? { pageDrop: this.pageDrop() } : {}),
       ...(readOnly ? { openRow: (rowId: string) => (context === undefined ? this.handleRowClick(rowId) : context.openRow(rowId)) } : {
         handlers: remote ? this.remoteTableHandlers(table) : this.tableHandlers(context, table),
       }),
@@ -10375,6 +10412,7 @@ export class DatabaseTool implements BlockTool {
       confirmLabel: action.confirmLabel ?? t('tools.database.buttonConfirmContinue'),
       cancelLabel: action.cancelLabel ?? t('tools.database.optionDeleteCancel'),
       directionSource: this.element,
+      signal: this.gone.signal,
     })).then(async (kept) => {
       const message = agentMessageOf(kept);
       // Anyone who can edit the button wrote this text, and the agent acts with
@@ -10386,6 +10424,7 @@ export class DatabaseTool implements BlockTool {
         confirmLabel: t('tools.database.buttonConfirmContinue'),
         cancelLabel: t('tools.database.optionDeleteCancel'),
         directionSource: this.element,
+        signal: this.gone.signal,
       });
 
       // The dialog took time: the row, the block, write access or the agent may be gone.
@@ -11292,7 +11331,17 @@ export class DatabaseTool implements BlockTool {
         this.editCardProperty(rowId, propertyId, anchor, () => this.focusListProperty(rowId, propertyId, context), context, false, true),
       onNewBelow: (rowId: string, groupKey: string | null) => this.addListRowBelow(rowId, groupKey, context),
       onOpenRow: (rowId: string) => (context === undefined ? this.handleRowClick(rowId) : context.openRow(rowId)),
-      ...(context === undefined && !this.readOnly ? { lassoRows: (rowIds: string[]) => this.selectRows(rowIds) } : {}),
+      ...(context === undefined && !this.readOnly ? {
+        // r19 db-list-box-select-gesture: Notion keeps the title row and shows no bar for a list lasso.
+        lassoRows: (rowIds: string[]) => {
+          this.barlessRowIds = rowIds;
+          this.selectRows(rowIds);
+        },
+        pickRowsByKey: (rowIds: string[]) => {
+          this.barlessRowIds = [];
+          this.selectRows(rowIds);
+        },
+      } : {}),
       onTitleEdit: (rowId: string, title: string) => {
         if (context !== undefined && !context.writable()) return;
         this.updateRowTitleBlock(rowId, titlePropId, title);
@@ -12117,6 +12166,7 @@ export class DatabaseTool implements BlockTool {
       cancelLabel: this.api.i18n.t('tools.database.optionDeleteCancel'),
       destructive: true,
       directionSource: this.element,
+      signal: this.gone.signal,
     }).then((trash) => {
       const view = this.model.getView(viewId);
 
@@ -12233,7 +12283,7 @@ export class DatabaseTool implements BlockTool {
         this.view.editTitle(rowData.id, {
           onEnter: () => this.handleAddRow(optionId, this.boardContainer ?? boardEl, subKey),
           onEscapeEmpty: () => {
-            this.barlessRowId = rowData.id;
+            this.barlessRowIds = [rowData.id];
             this.selectRows([rowData.id]);
           },
         });
@@ -12815,12 +12865,7 @@ export class DatabaseTool implements BlockTool {
           restUntilPointerMoves(this.boardContainer);
           this.handleRowDrop(result);
         },
-        pageDrop: {
-          measure: () => this.pageSlotFinder(),
-          refuses: (rowId) => databasePageHost(this.api)?.config.keepsRowComments !== true && this.rowHasComments(rowId),
-          onRefused: (rowId) => this.rowNotMoved(rowId, 'comments'),
-          onDrop: (rowId, slot) => { void this.dropRowOnPage({ rowId, afterId: slot.afterId }); },
-        },
+        pageDrop: this.pageDrop(),
       });
     }
 
@@ -12858,7 +12903,7 @@ export class DatabaseTool implements BlockTool {
       if (columnHeader !== null) {
         // r14 db-locked-database-drags: under the lock Notion's header press-drag selects the database.
         if (this.columnDrag === null && !this.readOnly && this.structureLocked()) {
-          watchLockedHeaderDrag(e, () => this.block.select?.());
+          watchLockedHeaderDrag(e, boardEl, () => this.block.select?.());
 
           return;
         }
@@ -12977,12 +13022,16 @@ export class DatabaseTool implements BlockTool {
       })()
       : undefined;
 
+    // notion-motion.md Round 94 §1 #2: the dropped row shows no bar, as on a board or calendar.
+    this.barlessRowIds = [rowId];
     if (this.sortsShown(view).length > 0) {
       // As a sorted table and board: a move to another group writes the group only (list unmeasured in Notion).
       if (regroup !== undefined) {
         this.writeRowValues(rowId, regroup);
         this.landRow(rowId);
       } else {
+        // r19 db-list-row-reorder-sorted: Notion selects the row before the answer and keeps it selected after "Don't remove".
+        this.landRow(rowId);
         this.askToRemoveSorting(rowId, beforeRowId, afterRowId);
       }
 
@@ -12992,8 +13041,6 @@ export class DatabaseTool implements BlockTool {
     releaseCaret();
     // r11-notion.md §3: another row under the still pointer shows no pencil until the pointer moves.
     restUntilPointerMoves(this.boardContainer);
-    // notion-motion.md Round 94 §1 #2: the dropped row shows no bar, as on a board or calendar.
-    this.barlessRowId = rowId;
     // Picked before the write, so the step records it and its undo picks the row again.
     this.selectRows([rowId]);
     this.placeRow(view, rowId, afterRowId, beforeRowId, this, regroup === undefined ? {} : {
@@ -13174,6 +13221,7 @@ export class DatabaseTool implements BlockTool {
       cancelLabel: this.api.i18n.t('tools.database.removeSortingCancel'),
       destructive: true,
       directionSource: this.element,
+      signal: this.gone.signal,
     }).then((remove) => {
       const view = owner.model.getView(viewId);
 
@@ -13773,8 +13821,8 @@ export class DatabaseTool implements BlockTool {
     const present = new Set(this.model.getOrderedRows().map((row) => row.id));
 
     [...this.rowSelection].filter((id) => !present.has(id)).forEach((id) => this.rowSelection.delete(id));
-    if (this.barlessRowId !== null && (this.rowSelection.size !== 1 || !this.rowSelection.has(this.barlessRowId))) {
-      this.barlessRowId = null;
+    if (this.barlessRowIds.length !== this.rowSelection.size || this.barlessRowIds.some((id) => !this.rowSelection.has(id))) {
+      this.barlessRowIds = [];
     }
     container.querySelectorAll<HTMLElement>('[data-blok-database-list-row], [data-blok-database-card], [data-blok-database-gallery-card], [data-blok-database-timeline-row], [data-blok-database-timeline-table-row], [data-blok-database-calendar-event]').forEach((el) => {
       const selected = this.rowSelection.has(el.getAttribute('data-row-id') ?? '');
@@ -13799,7 +13847,7 @@ export class DatabaseTool implements BlockTool {
     document.removeEventListener('pointerdown', this.handleSelectionOutside, true);
     const view = this.shownView();
     // notion-motion.md Round 52 §5, Round 54 §3: timeline picks show no bar either, one bar or many.
-    const barless = view?.type === 'board' || view?.type === 'gallery' || view?.type === 'timeline';
+    const barless = view?.type === 'board' || view?.type === 'gallery' || view?.type === 'timeline' || this.barlessRowIds.length > 0;
 
     // The bar's count was a polite live region; barless picks have no bar, so say the count.
     if (barless && this.rowSelection.size > 0 && this.rowSelection.size !== this.announcedPickCount) {
@@ -13817,7 +13865,7 @@ export class DatabaseTool implements BlockTool {
     // research/22 §1: Notion shows no bulk bar for picked calendar events.
     // notion-motion.md, Round 9: nor for a new board card left unnamed by Escape.
     // Round 12 "Board selection": nor for picked board cards; ⌘/ opens their menu (openSelectionMenu).
-    if (view?.type === 'calendar' || barless || this.barlessRowId !== null) {
+    if (view?.type === 'calendar' || barless) {
       return;
     }
     const visible = view === undefined ? [] : visibleRowPropertyIds(view, this.model.getSchema());
@@ -13913,7 +13961,7 @@ export class DatabaseTool implements BlockTool {
     const first = this.inViewOrder([...this.rowSelection])[0];
     const card = first === undefined
       ? null
-      : this.viewRoot()?.querySelector<HTMLElement>(`:is([data-blok-database-card], [data-blok-database-gallery-card])[data-row-id="${CSS.escape(first)}"]`) ?? null;
+      : this.viewRoot()?.querySelector<HTMLElement>(`:is([data-blok-database-card], [data-blok-database-gallery-card], [data-blok-database-list-row])[data-row-id="${CSS.escape(first)}"]`) ?? null;
 
     if (card === null || this.readOnly) return;
     const box = card.getBoundingClientRect();
@@ -14014,7 +14062,9 @@ export class DatabaseTool implements BlockTool {
   private readonly handleSelectionKeys = (event: KeyboardEvent): void => {
     const target = event.target instanceof HTMLElement ? event.target : null;
 
-    if (this.rowSelection.size === 0 || (target !== null && (target.isContentEditable || target.matches('input, textarea, select')))) {
+    // A confirm dialog over the picked rows keeps its own Escape and Backspace.
+    if (this.rowSelection.size === 0 || (target !== null && (target.isContentEditable || target.matches('input, textarea, select')
+      || target.closest('[data-blok-database-confirm]') !== null))) {
       return;
     }
     const mod = isModKey(event);
@@ -14035,7 +14085,7 @@ export class DatabaseTool implements BlockTool {
       act(() => this.duplicateSelection());
     } else if (!event.metaKey && !event.ctrlKey && (key === 'backspace' || key === 'delete')) {
       act(() => this.trashSelectionFromKeys());
-    } else if (mod && key === '/' && (this.shownView()?.type === 'board' || this.shownView()?.type === 'gallery')) {
+    } else if (mod && key === '/' && (this.shownView()?.type === 'board' || this.shownView()?.type === 'gallery' || this.barlessRowIds.length > 0)) {
       act(() => this.openSelectionMenu());
     } else if (mod && key === '/') {
       // A calendar pick has no bar; the key keeps its own meaning then.
@@ -15222,7 +15272,7 @@ export class DatabaseTool implements BlockTool {
   }
 
   /**
-   * A card dropped on the page around this database (USER DECISION 2026-12-25,
+   * A card or table row dropped on the page around this database (USER DECISION 2026-12-25,
    * db-card-drag-out-to-page): the row becomes a page block after `afterId`
    * (first when null), made by the host's `create` with the row's body, and
    * leaves the database in one undo step, as Notion. The host gets its
@@ -15259,8 +15309,18 @@ export class DatabaseTool implements BlockTool {
     }
   }
 
+  /** What a board card's and a table row's drag need to leave for the page. */
+  private pageDrop(): CardPageDrop {
+    return {
+      measure: () => this.pageSlotFinder(),
+      refuses: (rowId) => databasePageHost(this.api)?.config.keepsRowComments !== true && this.rowHasComments(rowId),
+      onRefused: (rowId) => this.rowNotMoved(rowId, 'comments'),
+      onDrop: (rowId, slot) => { void this.dropRowOnPage({ rowId, afterId: slot.afterId }); },
+    };
+  }
+
   /**
-   * The page slots around this database, measured once at the start of a card
+   * The page slots around this database, measured once at the start of a card or row
    * drag. Null when a row cannot become a page here. Only a database on the
    * page itself: inside a container the page has no slot beside it.
    */
@@ -15346,6 +15406,7 @@ export class DatabaseTool implements BlockTool {
       destructive: true,
       filled: true,
       directionSource: this.element,
+      signal: this.gone.signal,
     });
 
     return confirmed && !this.destroyed && !this.readOnly;
@@ -15816,6 +15877,7 @@ export class DatabaseTool implements BlockTool {
     const iconWritable = (): boolean => writable() && menu.isIconPickerOpen;
     const menu = new DatabasePropertyMenu({
       i18n: this.api.i18n,
+      signal: this.gone.signal,
       hasPeople: this.hasPeople,
       databaseName: () => (this.title.trim() === '' ? this.api.i18n.t('tools.database.titlePlaceholder') : this.title.trim()),
       ...(onCustomizeLayout === undefined ? {} : { onCustomizeLayout }),

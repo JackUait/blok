@@ -35,7 +35,10 @@ import type { CountCap, OpenMenuOptions, RowFavorite } from './database-table-me
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { DatabaseTableColumnResize, MIN_COLUMN_WIDTH } from './database-table-resize';
 import { DatabaseTableColumnDrag } from './database-table-column-drag';
+import { swallowReleaseClick } from './drag-click-guard';
+import { LassoBand } from './lasso-band';
 import { watchLockedHeaderDrag } from './locked-header-drag';
+import type { CardPageDrop } from './database-card-drag';
 import { DatabaseTableFreezeDrag } from './database-table-freeze-drag';
 import { DatabaseTableRowDrag } from './database-table-row-drag';
 import type { TableRowDropResult } from './database-table-row-drag';
@@ -64,7 +67,7 @@ import {
   IconCopy20,
   IconWarning20,
   IconInfo20,
-  IconChevronRight16,
+  IconDisclosure16,
   IconDotsHorizontal16,
   IconPlus16,
   IconWand16,
@@ -263,6 +266,8 @@ export interface DatabaseTableViewOptions {
    */
   structureLocked?: boolean;
   lockedHeaderDrag?: () => void;
+  /** Lets a row drag leave for the page around the database. */
+  pageDrop?: CardPageDrop;
   /** Opens a row page without any write handler: what a read-only viewer gets. */
   openRow?: (rowId: string) => void;
   /** The row shown in the side peek, if any, and how to close it: its OPEN reads CLOSE (notion-spec-2 §25.3). */
@@ -715,7 +720,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     });
 
     if (this.editable) {
-      gridEl.addEventListener('pointerdown', this.handleGroupHeaderPress);
+      gridEl.addEventListener('pointerdown', this.handleLassoPress);
     }
     if (this.editable && this.options.structureLocked === true) {
       gridEl.addEventListener('pointerdown', this.handleLockedHeaderPress);
@@ -746,6 +751,8 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       });
     }
     if (this.editable) {
+      const { pageDrop } = this.options;
+
       this.rowDrag = new DatabaseTableRowDrag({
         grid: gridEl,
         state: this.state,
@@ -756,6 +763,15 @@ export class DatabaseTableView implements DatabaseViewRenderer {
           if (selection?.kind !== 'rows' || !selection.rowIds.includes(rowId)) this.grid?.selectRows([rowId]);
         },
         onCancel: () => this.grid?.selectRows([]),
+        ...(pageDrop === undefined ? {} : {
+          pageDrop: {
+            ...pageDrop,
+            onDrop: (rowId, slot) => {
+              this.grid?.selectRows([]);
+              pageDrop.onDrop(rowId, slot);
+            },
+          },
+        }),
         onDrop: (result) => {
           if (this.options.view.sorts.length > 0) {
             this.handlers?.sortedRowDrop(result);
@@ -1030,7 +1046,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     this.columnDrag?.destroy();
     this.freezeDrag?.destroy();
     this.rowDrag?.destroy();
-    this.endHeaderLasso();
+    this.endRowLasso();
     this.handleRelease();
     this.removeSelectionBar();
   }
@@ -1044,48 +1060,36 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       || (this.menu !== null && this.menu === this.barMenu);
   }
 
-  /** A lasso started on a group header: where it began, its band once drawn, and the rows it picked last. */
-  private headerLasso: { x: number; y: number; band: HTMLElement | null; picked: string } | null = null;
+  /** A row lasso: where it began, its band once drawn, and the rows it picked last. */
+  private rowLasso: { x: number; y: number; band: LassoBand | null; picked: string } | null = null;
 
-  /** r6-notion-b item 15: a group header does not drag; a press on it (its buttons aside) starts the row lasso. */
-  private readonly handleGroupHeaderPress = (event: PointerEvent): void => {
+  /**
+   * r6-notion-b item 15: a group header does not drag; a press on it (its buttons aside) starts the row lasso.
+   * So does a press on the strip past the last column. A finger there scrolls the page.
+   */
+  private readonly handleLassoPress = (event: PointerEvent): void => {
     const target = event.target instanceof Element ? event.target : null;
 
-    if (target?.closest('[data-blok-database-table-group-header]') == null || target.closest('button, a, input, [role="button"]') !== null
-      || event.button !== 0 || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
+    if (target?.closest('[data-blok-database-table-group-header], [data-blok-database-table-row] > [data-blok-database-table-filler]') == null || target.closest('button, a, input, [role="button"]') !== null
+      || event.pointerType === 'touch' || event.button !== 0 || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
       return;
     }
-    this.endHeaderLasso();
-    this.headerLasso = { x: event.clientX, y: event.clientY, band: null, picked: '' };
+    this.endRowLasso();
+    this.rowLasso = { x: event.clientX, y: event.clientY, band: null, picked: '' };
     window.getSelection()?.removeAllRanges();
     document.addEventListener('selectstart', preventDefault);
-    document.addEventListener('pointermove', this.moveHeaderLasso);
-    document.addEventListener('pointerup', this.endHeaderLasso);
-    document.addEventListener('pointercancel', this.endHeaderLasso);
+    document.addEventListener('pointermove', this.moveRowLasso);
+    document.addEventListener('pointerup', this.endRowLasso);
+    document.addEventListener('pointercancel', this.endRowLasso);
   };
 
-  private readonly moveHeaderLasso = (event: PointerEvent): void => {
-    const lasso = this.headerLasso;
+  private readonly moveRowLasso = (event: PointerEvent): void => {
+    const lasso = this.rowLasso;
 
-    if (lasso === null) return;
-    if (lasso.band === null) {
-      lasso.band = document.createElement('div');
-      lasso.band.setAttribute('data-blok-database-table-lasso', '');
-      lasso.band.setAttribute('aria-hidden', 'true');
-      this.root?.appendChild(lasso.band);
-    }
-    const band = {
-      left: Math.min(lasso.x, event.clientX),
-      top: Math.min(lasso.y, event.clientY),
-      right: Math.max(lasso.x, event.clientX),
-      bottom: Math.max(lasso.y, event.clientY),
-    };
-
-    // Client coordinates (the band is fixed), never smaller than Notion's 2x2.
-    Object.assign(lasso.band.style, {
-      left: `${band.left}px`, top: `${band.top}px`, width: `${Math.max(2, band.right - band.left)}px`, height: `${Math.max(2, band.bottom - band.top)}px`,
-    });
-    const touched = [...this.root?.querySelectorAll<HTMLElement>('[data-blok-database-table-row]') ?? []].filter((rowEl) => {
+    if (lasso === null || this.root === null) return;
+    lasso.band ??= new LassoBand(this.root, lasso.x, lasso.y);
+    const band = lasso.band.to(event.clientX, event.clientY);
+    const touched = [...this.root.querySelectorAll<HTMLElement>('[data-blok-database-table-row]')].filter((rowEl) => {
       const r = rowEl.getBoundingClientRect();
 
       return r.right > band.left && r.left < band.right && r.bottom > band.top && r.top < band.bottom;
@@ -1098,13 +1102,15 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     }
   };
 
-  private readonly endHeaderLasso = (): void => {
-    this.headerLasso?.band?.remove();
-    this.headerLasso = null;
+  private readonly endRowLasso = (event?: Event): void => {
+    // The release would click the strip, and that picks its one row.
+    if (event?.type === 'pointerup' && this.rowLasso?.band != null) swallowReleaseClick();
+    this.rowLasso?.band?.remove();
+    this.rowLasso = null;
     document.removeEventListener('selectstart', preventDefault);
-    document.removeEventListener('pointermove', this.moveHeaderLasso);
-    document.removeEventListener('pointerup', this.endHeaderLasso);
-    document.removeEventListener('pointercancel', this.endHeaderLasso);
+    document.removeEventListener('pointermove', this.moveRowLasso);
+    document.removeEventListener('pointerup', this.endRowLasso);
+    document.removeEventListener('pointercancel', this.endRowLasso);
   };
 
   private readonly handlePress = (): void => {
@@ -1785,7 +1791,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     toggle.setAttribute('aria-expanded', String(nested.expanded));
     toggle.setAttribute('aria-label', this.t(nested.expanded ? 'tools.database.subItemsCollapse' : 'tools.database.subItemsExpand'));
     toggle.toggleAttribute('data-empty', !nested.hasChildren);
-    toggle.innerHTML = IconChevronRight16;
+    toggle.innerHTML = IconDisclosure16;
 
     return toggle;
   }
@@ -1829,7 +1835,9 @@ export class DatabaseTableView implements DatabaseViewRenderer {
   private readonly handleLockedHeaderPress = (event: PointerEvent): void => {
     const header = event.target instanceof Element ? event.target.closest('[data-blok-database-table-column-header]') : null;
 
-    if (header !== null && event.button === 0) watchLockedHeaderDrag(event, () => this.options.lockedHeaderDrag?.());
+    if (header !== null && event.button === 0 && this.root !== null) {
+      watchLockedHeaderDrag(event, this.root, () => this.options.lockedHeaderDrag?.());
+    }
   };
 
   // ─── Groups ───

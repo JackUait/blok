@@ -71,6 +71,16 @@ describe('filter bar pill reorder (r8-audit-db db-filter-bar-pill-reorder)', () 
   });
 });
 
+describe('frozen column copy (r19 db-table-column-reorder-frozen)', () => {
+  // Notion's copy over a frozen table is faint: fill 249,249,249 and glyph 198,197,194 on white.
+  it('draws the copy at 0.4 over the hover fill', () => {
+    const body = ruleBody(database, '[data-blok-database-table-column-ghost][data-held]');
+
+    expect(body).toContain('opacity: 0.4');
+    expect(body).toContain('background-image: linear-gradient(var(--blok-fill-hover-overlay), var(--blok-fill-hover-overlay))');
+  });
+});
+
 describe('table column headers', () => {
   it('show a grab cursor at rest', () => {
     expect(ruleBody(database, '[data-blok-database-table-column-header]')).toContain('cursor: grab');
@@ -128,8 +138,12 @@ describe('table row drag (research/verify/db1.json)', () => {
     expect(ruleBody(database, '[data-blok-database-table-row-ghost] > [data-blok-database-table-gutter]')).not.toContain('display: none');
   });
 
-  it('shows the target group header ⋯ and +', () => {
-    expect(ruleBody(database, '[data-blok-database-table-group-header][data-drop-target] > [data-blok-database-table-group-actions]')).not.toBe('');
+  // Notion presses a gutter button from 0.051 to 0.102.
+  it.each([
+    'table-row-add', 'table-row-handle', 'list-row-add', 'list-row-handle', 'timeline-table-row-add', 'timeline-table-row-handle',
+  ])('paints the press step on a held %s', (part) => {
+    expect(ruleBody(database, `[data-blok-database-${part}]:active`))
+      .toContain('background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)))');
   });
 
   // Notion's row starts 8px before its first cell, and the line spans the row: 752 from x 375 on a table at 383.

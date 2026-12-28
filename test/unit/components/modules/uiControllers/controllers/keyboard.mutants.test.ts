@@ -2208,6 +2208,17 @@ describe('KeyboardController — mutation coverage', () => {
       expect(event.defaultPrevented).toBe(false);
     });
 
+    it('undoes behind a question, which leaves the inert editor in view', () => {
+      const harness = enabledHarness();
+      const field = dialogOwner();
+
+      field.closest('[data-blok-keyboard-owner]')?.setAttribute('data-blok-keyboard-owner', 'question');
+      harness.wrapper.setAttribute('inert', '');
+      harness.press(field, { key: 'z', code: 'KeyZ', metaKey: true });
+
+      expect(harness.blok.YjsManager.undo).toHaveBeenCalledTimes(1);
+    });
+
     it('undoes from an owner outside the editor while the editor is not inert', () => {
       const harness = enabledHarness();
 

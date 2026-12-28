@@ -28,6 +28,7 @@ import { runSelectionActions, shortcut, type SelectionAction, type SelectionKeyC
 import { SelectionKeyActions } from './selection-key-actions';
 import { SelectionFormat } from './selection-format';
 import { isModKey } from '../../../utils/mod-key';
+import { inOneUndoStep } from '../../../utils/one-undo-step';
 
 const EDITING_HOST_SELECTOR = '[contenteditable]:not([contenteditable="false"])';
 
@@ -373,21 +374,30 @@ export class BlockSelectionKeys extends BlockEventComposer {
    * @returns true if the event was handled, false to fall through to default behavior
    */
   public handleIndent(event: KeyboardEvent): boolean {
-    const { BlockSelection } = this.Blok;
+    const { BlockManager, BlockSelection } = this.Blok;
 
     if (!BlockSelection.anyBlockSelected) {
       return this.indentTextSelection(event);
     }
 
-    const selectedBlocks = BlockSelection.selectedBlocks;
+    event.preventDefault();
+    // Each block nests in a write of its own.
+    void inOneUndoStep(BlockManager, () => this.indentSelectedBlocks(BlockSelection.selectedBlocks, event.shiftKey));
+
+    return true;
+  }
+
+  /**
+   * @param selectedBlocks - the selected blocks, in document order
+   * @param outdent - Shift+Tab instead of Tab
+   */
+  private async indentSelectedBlocks(selectedBlocks: Block[], outdent: boolean): Promise<void> {
     const listItems = selectedBlocks.filter((block) => block.name === LIST_TOOL_NAME);
     const structuralItems = selectedBlocks.filter((block) => block.name !== LIST_TOOL_NAME);
 
     const allListItems = structuralItems.length === 0;
 
     if (allListItems) {
-      event.preventDefault();
-
       /**
        * List nesting is STRUCTURAL (parentId/contentIds), the same as single-item
        * Tab — not a flat `data.depth` bump (Notion parity M-9/M-8). The list tool's
@@ -405,14 +415,14 @@ export class BlockSelectionKeys extends BlockEventComposer {
        * outdented by decrementing that carrier — all-or-nothing across the flat
        * items, so a selection that includes a depth-0 flat item is a no-op.
        */
-      if (event.shiftKey) {
+      if (outdent) {
         this.outdentListItemsStructurally(listItems);
-        void this.outdentFlatListItems(listItems);
+        await this.outdentFlatListItems(listItems);
       } else {
         this.indentSelectedBlocksStructurally(listItems);
       }
 
-      return true;
+      return;
     }
 
     /**
@@ -422,21 +432,16 @@ export class BlockSelectionKeys extends BlockEventComposer {
      * by their data-driven depth. A mixed selection is no longer a no-op — each kind
      * is handled independently and the relative structure of each is preserved.
      */
-    event.preventDefault();
+    const canShiftDepth = listItems.length > 0 && (outdent ? this.canOutdentListItems(listItems) : this.canIndentListItems(listItems));
+    // Started before the structural moves, and waited for after them.
+    const depthUpdate = canShiftDepth ? this.updateListItemsDepth(listItems, outdent ? -1 : 1) : undefined;
 
-    if (event.shiftKey) {
-      if (listItems.length > 0 && this.canOutdentListItems(listItems)) {
-        void this.updateListItemsDepth(listItems, -1);
-      }
+    if (outdent) {
       this.outdentSelectedBlocksStructurally(structuralItems);
     } else {
-      if (listItems.length > 0 && this.canIndentListItems(listItems)) {
-        void this.updateListItemsDepth(listItems, 1);
-      }
       this.indentSelectedBlocksStructurally(structuralItems);
     }
-
-    return true;
+    await depthUpdate;
   }
 
   /**
@@ -886,7 +891,9 @@ export class BlockSelectionKeys extends BlockEventComposer {
 
     const typedCharacter = isPrintable ? event.key : null;
 
-    void this.replaceCrossBlockTextSelection(selection).then((block) => {
+    void inOneUndoStep(BlockManager, async () => {
+      const block = await this.replaceCrossBlockTextSelection(selection);
+
       if (block === undefined) {
         return;
       }
@@ -915,12 +922,21 @@ export class BlockSelectionKeys extends BlockEventComposer {
    * `BlockManager.mergeBlocks` already owns the conversion/hierarchy rules for
    * joining two blocks.
    *
-   * Yjs groups transactions inside its capture window, so the removals and the
-   * merge land as ONE undo entry.
+   * The step is held: the removals and the merge are separate writes with
+   * waits between them, and they must undo as one.
    * @param selection - the cross-block text selection to delete
    * @returns the block the remaining content ended up in, or undefined
    */
   public async replaceCrossBlockTextSelection(selection: CrossBlockTextSelection): Promise<Block | undefined> {
+    return inOneUndoStep(this.Blok.BlockManager, () => this.deleteCrossBlockTextSelection(selection));
+  }
+
+  /**
+   * {@link replaceCrossBlockTextSelection} without the hold on the undo step.
+   * @param selection - the cross-block text selection to delete
+   * @returns the block the remaining content ended up in, or undefined
+   */
+  private async deleteCrossBlockTextSelection(selection: CrossBlockTextSelection): Promise<Block | undefined> {
     const { BlockManager, Caret, CrossBlockSelection } = this.Blok;
     const { first, last, mode, removed: doomed } = planTextSelection(BlockManager.blocks, selection);
 

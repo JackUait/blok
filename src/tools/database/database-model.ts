@@ -29,6 +29,7 @@ import { positionBetween } from '../../shared/database/positions';
 import { createSeedDefinition } from '../../shared/database/seed-layouts';
 import type { ViewCreateConfig } from '../../shared/database/schema-ops';
 import { applyViewChanges } from '../../shared/database/view-changes';
+import { fillViewLists, readSavedViews, viewsToSave } from '../../shared/database/saved-views';
 import { lastRowKey, pinnedRowOrders } from '../../shared/database/row-order';
 import type { ViewChanges } from '../../shared/database/view-changes';
 
@@ -122,7 +123,7 @@ export class DatabaseModel {
     this.deletedSlot = data?.deletedProperties !== undefined;
 
     if (data?.views !== undefined && data.views.length > 0) {
-      this.views = structuredClone(data.views);
+      this.views = readSavedViews(data.views);
     } else if (seed !== undefined && savedSchema === undefined) {
       this.views = seed.views;
     } else {
@@ -669,6 +670,7 @@ export class DatabaseModel {
     const view = this.views.find((v) => v.id === viewId);
     if (view === undefined) return;
     applyViewChanges(view, structuredClone(changes), this.schema);
+    fillViewLists(view);
   }
 
   deleteView(viewId: string): void {
@@ -690,7 +692,7 @@ export class DatabaseModel {
       this.schema = this.mergeById(this.schema, structuredClone(data.schema));
     }
     if (data.views !== undefined) {
-      this.views = this.mergeById(this.views, structuredClone(data.views));
+      this.views = this.mergeById(this.views, readSavedViews(data.views));
     }
   }
 
@@ -712,7 +714,7 @@ export class DatabaseModel {
    */
   replaceDefinition(data: Pick<DatabaseData, 'schema' | 'views' | 'deletedProperties'>): void {
     this.schema = structuredClone(data.schema);
-    this.views = structuredClone(data.views);
+    this.views = readSavedViews(data.views);
     // Absent means "not this caller's concern": most callers pass the schema and views only.
     if (data.deletedProperties !== undefined) this.deletedProperties = structuredClone(data.deletedProperties);
   }
@@ -734,7 +736,7 @@ export class DatabaseModel {
   snapshot(): DatabaseData {
     return {
       schema: structuredClone(this.schema),
-      views: structuredClone(this.views),
+      views: viewsToSave(this.views),
       activeViewId: this.activeViewId,
       ...(this.deletedSlot ? { deletedProperties: Object.fromEntries(this.getDeletedProperties().map((p) => [p.id, structuredClone(p)])) } : {}),
     };

@@ -2502,11 +2502,12 @@ export class UndoHistory {
     this.poppedInsertions = item?.insertions ?? null;
     this.sparesTextOfBornBlocks = direction === 'redo';
     const insertions = item?.insertions;
-    const emptied = item === undefined ? [] : this.pageKeysToEmpty(item);
+    // As insertions, yjs deletes the live ones in this same replay, so the opposite step
+    // brings them back, and lets the deleted ones not stand in the way of what it brings back.
+    const joined = item === undefined ? [] : [...this.pageKeysToEmpty(item), ...this.forgottenBlocksOver(item)];
 
-    // As insertions, yjs deletes them in this same replay, so the opposite step brings them back.
-    if (item !== undefined && emptied.length > 0) {
-      item.insertions = Y.mergeDeleteSets([item.insertions, deleteSetOf(emptied)]);
+    if (item !== undefined && joined.length > 0) {
+      item.insertions = Y.mergeDeleteSets([item.insertions, deleteSetOf(joined)]);
     }
     try {
       this.performYjsUndoRedo(() => {
@@ -4123,7 +4124,8 @@ export class UndoHistory {
     const { scope, undoStack, redoStack } = this.undoManager;
     const inScope = (item: Y.Item): boolean =>
       scope.some((type) => (type as unknown) === doc || Y.isParentOf(type as Y.AbstractType<unknown>, item));
-    const deletedByStacks = (id: Y.ID): boolean =>
+    const forgotten = deleteSetOf(this.forgottenBlocksOver(stackItem));
+    const deletedByStacks = (id: Y.ID): boolean => Y.isDeleted(forgotten, id) ||
       [...undoStack, ...redoStack].some((other) => Y.isDeleted(other.deletions, id));
     // yjs gives up on a map key another client wrote after this item, unless
     // that write is one undo/redo would remove anyway.
@@ -4177,6 +4179,42 @@ export class UndoHistory {
     }
 
     return deletable.length > 0 || [...toRedo].some(canBringBack) || this.pageKeysToEmpty(stackItem).length > 0;
+  }
+
+  /**
+   * Deleted blocks of this editor that sit over the ones `stackItem` brings
+   * back, under the same ids. A paste after a cut makes them. Once that paste
+   * is undone and a new action drops its redo step, no stack names them, and
+   * yjs takes them for another client's write and leaves the cut blocks out.
+   * @param stackItem - the undo or redo stack item about to be replayed
+   */
+  private forgottenBlocksOver(stackItem: StackItem): Y.Item[] {
+    const blocks = this.blocksScope;
+    const doc = blocks?.doc ?? null;
+
+    if (doc === null) {
+      return [];
+    }
+
+    const found: Y.Item[] = [];
+
+    doc.transact((transaction) => {
+      Y.iterateDeletedStructs(transaction, stackItem.deletions, (struct) => {
+        if (!(struct instanceof Y.Item) || struct.parent !== blocks) {
+          return;
+        }
+        const cursor: { item: Y.Item | null } = { item: struct.right };
+
+        while (cursor.item !== null) {
+          if (cursor.item.deleted && cursor.item.redone === null && cursor.item.id.client === doc.clientID) {
+            found.push(cursor.item);
+          }
+          cursor.item = cursor.item.right;
+        }
+      });
+    });
+
+    return found;
   }
 
   /**

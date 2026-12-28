@@ -194,12 +194,29 @@ export class TableCellsHandler extends BasePasteHandler implements PasteHandler 
     return parseClipboardHtml(data) !== null ? 90 : 0;
   }
 
+  claims(_data: unknown, context: HandlerContext): boolean {
+    return !isTableCellPaste(context);
+  }
+
+  /** The pages the host must confirm before `data` can be pasted. */
+  pagesToConfirm(data: string): Set<string> {
+    const payload = parseClipboardHtml(data, this.rulesFor);
+
+    return payload === null ? new Set() : this.pagesIn(payload);
+  }
+
+  private readonly rulesFor = (tool: string): SanitizerConfig | undefined => this.Blok.Tools.blockTools.get(tool)?.sanitizeConfig;
+
+  private pagesIn(payload: TableCellsClipboard): Set<string> {
+    return pastedPageIds(payload.cells.flat().flatMap(cell => withChildren(cell.blocks)), this.Blok.Tools.stubTool, this.rulesFor);
+  }
+
   async handle(data: unknown, context: HandlerContext): Promise<boolean> {
     if (typeof data !== 'string') {
       return false;
     }
 
-    const payload = parseClipboardHtml(data, tool => this.Blok.Tools.blockTools.get(tool)?.sanitizeConfig);
+    const payload = parseClipboardHtml(data, this.rulesFor);
 
     if (!payload) {
       return false;
@@ -216,12 +233,11 @@ export class TableCellsHandler extends BasePasteHandler implements PasteHandler 
       return false;
     }
 
-    const blocks = payload.cells.flat().flatMap(cell => withChildren(cell.blocks));
-    const rulesFor = (tool: string): SanitizerConfig | undefined => this.Blok.Tools.blockTools.get(tool)?.sanitizeConfig;
-    const pageIds = pastedPageIds(blocks, this.Blok.Tools.stubTool, rulesFor);
+    const { rulesFor } = this;
+    const pageIds = this.pagesIn(payload);
 
     if (pageIds.size > 0 && context.trustPageIds !== true) {
-      const confirmed = await confirmPastedPageIds(this.Blok, pageIds);
+      const confirmed = await confirmPastedPageIds(this.Blok, pageIds, context.answers);
 
       // The host's resolve may be slow: the editor can be gone by now.
       if (this.destroyed) {

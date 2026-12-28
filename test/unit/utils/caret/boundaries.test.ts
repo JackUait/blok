@@ -66,6 +66,7 @@ describe('caret/boundaries', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     // Clear selection
     window.getSelection()?.removeAllRanges();
     if (containerState.element) {
@@ -479,6 +480,36 @@ describe('caret/boundaries', () => {
   });
 
   describe('isCaretAtEndOfInput', () => {
+    it.each([
+      ['ends the line', 'a <time contenteditable="false">Today</time>', 2, true],
+      ['has text after it', 'a <time contenteditable="false">Today</time> b', 2, false],
+    ])('reads a caret behind a chip that %s', (_case, html, offset, atEnd) => {
+      const input = document.createElement('div');
+
+      input.contentEditable = 'true';
+      input.innerHTML = html;
+      getContainer().appendChild(input);
+      setupSelection(input, offset);
+
+      expect(isCaretAtEndOfInput(input)).toBe(atEnd);
+      expect(isCaretAtStartOfInput(input)).toBe(false);
+    });
+
+    it('does not read a chip\'s own padding as content behind the caret', () => {
+      const input = document.createElement('div');
+
+      input.contentEditable = 'true';
+      input.innerHTML = 'a <time contenteditable="false">Today</time>';
+      getContainer().appendChild(input);
+      setupSelection(input, 2);
+      // An empty chip is still 8 wide: its padding.
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        return new DOMRect(0, 0, this.childNodes.length === 0 ? 0 : 8, 0);
+      });
+
+      expect(isCaretAtEndOfInput(input)).toBe(true);
+    });
+
     it('should return true for empty input', () => {
       const input = document.createElement('div');
 

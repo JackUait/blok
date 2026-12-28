@@ -4,6 +4,7 @@ import { createDatabaseAutoScroll, rowAutoScrollSpeed } from './database-auto-sc
 import { prefersReducedMotion } from '../../components/utils/reduced-motion';
 import { drawPictures } from '../../components/utils/picture-when-shown';
 import { DatabaseDropLine, DROP_LINE_FADE_MS } from './database-drop-line';
+import type { CardPageDrop, CardPageSlot } from './database-card-drag';
 import type { TableState } from './database-table-grid';
 
 /** Notion starts a row drag once the pointer is more than 6px away. */
@@ -33,6 +34,8 @@ export interface TableRowDragOptions {
   onDrop: (result: TableRowDropResult) => void;
   /** Escape during a drag: Notion also drops the row selection. */
   onCancel?: () => void;
+  /** Lets one row leave the table for the page around its database, as a board card. */
+  pageDrop?: CardPageDrop;
 }
 
 /**
@@ -46,7 +49,13 @@ export class DatabaseTableRowDrag {
   private readonly onDrop: (result: TableRowDropResult) => void;
   private readonly onPress: ((rowId: string) => void) | undefined;
   private readonly onCancel: (() => void) | undefined;
-  private press: { rowEl: HTMLElement; x: number; y: number; offsetX: number; offsetY: number } | null = null;
+  private readonly pageDrop: CardPageDrop | undefined;
+  private readonly pageLine: DatabaseDropLine;
+  private pageSlotFinder: ReturnType<CardPageDrop['measure']> = null;
+  private pageRefuses = false;
+  /** Where on the page the row would land, while the pointer is off the database. */
+  private pageSlot: CardPageSlot | null = null;
+  private press: { finger: boolean; rowEl: HTMLElement; x: number; y: number; offsetX: number; offsetY: number } | null = null;
   private ghost: HTMLElement | null = null;
   /** The rows the drag carries: the pressed one, or every selected row when it is one of them. */
   private moving: HTMLElement[] = [];
@@ -67,8 +76,8 @@ export class DatabaseTableRowDrag {
    * group's title row down, and its line sits at the top of the group's body.
    */
   private emptyGroups: Array<{ section: HTMLElement; key: string; top: number; bottom: number; line: number }> = [];
-  private targetHeader: HTMLElement | null = null;
   private autoScroll: AutoScroll | null = null;
+  private lastX = 0;
   private lastY = 0;
 
   constructor(options: TableRowDragOptions) {
@@ -77,6 +86,8 @@ export class DatabaseTableRowDrag {
     this.onDrop = options.onDrop;
     this.onPress = options.onPress;
     this.onCancel = options.onCancel;
+    this.pageDrop = options.pageDrop;
+    this.pageLine = new DatabaseDropLine(this.grid);
     this.grid.addEventListener('pointerdown', this.handleDown);
   }
 
@@ -97,7 +108,7 @@ export class DatabaseTableRowDrag {
     event.preventDefault();
     const rect = rowEl.getBoundingClientRect();
 
-    this.press = { rowEl, x: event.clientX, y: event.clientY, offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top };
+    this.press = { finger: event.pointerType === 'touch', rowEl, x: event.clientX, y: event.clientY, offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top };
     document.addEventListener('pointermove', this.handleMove);
     document.addEventListener('pointerup', this.handleUp);
     document.addEventListener('pointercancel', this.handleCancel);
@@ -123,8 +134,9 @@ export class DatabaseTableRowDrag {
     this.copies.forEach((copy) => {
       Object.assign(copy.el.style, { left: `${event.clientX - press.offsetX}px`, top: `${event.clientY - press.offsetY + copy.dy}px` });
     });
+    this.lastX = event.clientX;
     this.lastY = event.clientY;
-    this.track(event.clientY);
+    this.track(event.clientX, event.clientY);
     this.autoScroll?.start(event.clientY);
   };
 
@@ -169,7 +181,10 @@ export class DatabaseTableRowDrag {
     // Notion hides every row's + ⋮⋮ and checkbox while a row drags; the copies keep theirs.
     this.grid.setAttribute('data-row-dragging', '');
     this.state.busy = true;
-    this.autoScroll = createDatabaseAutoScroll(this.grid, 'y', rowAutoScrollSpeed, () => this.track(this.lastY));
+    this.autoScroll = createDatabaseAutoScroll(this.grid, 'y', rowAutoScrollSpeed, () => this.track(this.lastX, this.lastY));
+    // Several rows have no single page. A finger that slips off the table must not take the row out of it.
+    this.pageSlotFinder = this.moving.length > 1 || this.press?.finger === true ? null : this.pageDrop?.measure() ?? null;
+    this.pageRefuses = this.pageSlotFinder !== null && this.pageDrop?.refuses?.(pressedId) === true;
   }
 
   private measureEmptyGroups(): Array<{ section: HTMLElement; key: string; top: number; bottom: number; line: number }> {
@@ -200,7 +215,28 @@ export class DatabaseTableRowDrag {
     return [...this.grid.querySelectorAll<HTMLElement>('[data-blok-database-table-row]')];
   }
 
-  private track(clientY: number): void {
+  /** Off the database the page's own line shows instead of the table's. */
+  private trackPage(clientX: number, clientY: number): boolean {
+    const slot = this.pageSlotFinder?.(clientX, clientY) ?? null;
+
+    this.pageSlot = slot;
+    if (slot === null) {
+      this.pageLine.hide();
+
+      return false;
+    }
+    this.target = null;
+    this.lineSlot = null;
+    this.line?.removeAttribute('data-visible');
+    if (!this.pageRefuses) {
+      this.pageLine.showHorizontal({ left: slot.left, centerY: slot.centerY, width: slot.width, slot: `page:${slot.afterId ?? ''}` });
+    }
+
+    return true;
+  }
+
+  private track(clientX: number, clientY: number): void {
+    if (this.trackPage(clientX, clientY)) return;
     // Rows and "+ New sub-item" lines, in table order; the carried rows' own sub-items move with them.
     const slots = this.slotEls().filter((el) => !this.excluded.has(el));
     const slot = slots.find((el) => {
@@ -220,7 +256,6 @@ export class DatabaseTableRowDrag {
     this.target = empty === undefined
       ? { before, after, groupKey, ...(parentId !== undefined ? { parentId } : {}) }
       : { before: null, after: null, groupKey };
-    this.markTargetGroup(groupKey);
 
     this.crossfade(empty?.section ?? slot);
     const line = this.line;
@@ -284,22 +319,6 @@ export class DatabaseTableRowDrag {
       .at(-1);
   }
 
-  /** Notion shows the ⋯ and + of the group a row would land in. Written only when the group changes. */
-  private markTargetGroup(groupKey: string | null): void {
-    const header = groupKey === null || groupKey === ''
-      ? null
-      : [...this.grid.querySelectorAll<HTMLElement>('[data-blok-database-table-group][data-group-key]')]
-        .find((section) => section.getAttribute('data-group-key') === groupKey)
-        ?.querySelector<HTMLElement>(':scope > [data-blok-database-table-group-header]') ?? null;
-
-    if (header === this.targetHeader) {
-      return;
-    }
-    this.targetHeader?.removeAttribute('data-drop-target');
-    header?.setAttribute('data-drop-target', '');
-    this.targetHeader = header;
-  }
-
   private createLine(): HTMLElement {
     const line = document.createElement('div');
 
@@ -335,6 +354,7 @@ export class DatabaseTableRowDrag {
     const target = this.target;
     const dragged = this.ghost !== null;
     const moving = this.moving;
+    const { pageSlot, pageRefuses } = this;
 
     this.fadeLine();
     this.stop();
@@ -342,7 +362,7 @@ export class DatabaseTableRowDrag {
       // A click selects the row before its menu opens.
       this.onPress?.(press.rowEl.getAttribute('data-row-id') ?? '');
     }
-    if (!dragged || press === null || target === null) {
+    if (!dragged || press === null || (target === null && pageSlot === null)) {
       return;
     }
     // A drag is not a click: the handle must not open its menu on release.
@@ -351,6 +371,10 @@ export class DatabaseTableRowDrag {
     setTimeout(() => document.removeEventListener('click', swallow, { capture: true }), 0);
 
     const rowId = press.rowEl.getAttribute('data-row-id') ?? '';
+
+    if (pageSlot !== null && pageRefuses) this.pageDrop?.onRefused?.(rowId);
+    else if (pageSlot !== null) this.pageDrop?.onDrop(rowId, pageSlot);
+    if (target === null) return;
     const rowIds = moving.length > 1 ? moving.map((el) => el.getAttribute('data-row-id') ?? '') : undefined;
     const beforeRowId = target.before?.getAttribute('data-row-id') ?? null;
     const afterRowId = target.after?.getAttribute('data-row-id') ?? null;
@@ -411,7 +435,10 @@ export class DatabaseTableRowDrag {
     this.press?.rowEl.removeAttribute('data-dragging');
     this.moving.forEach((el) => el.removeAttribute('data-dragging'));
     this.grid.removeAttribute('data-row-dragging');
-    this.markTargetGroup(null);
+    this.pageLine.hide();
+    this.pageSlotFinder = null;
+    this.pageRefuses = false;
+    this.pageSlot = null;
     this.copies.forEach(({ el }) => el.remove());
     this.moving = [];
     this.copies = [];

@@ -199,6 +199,9 @@ export class TableCellBlocks {
   private cellsPendingCheck = new Set<HTMLElement>();
   private pendingCheckScheduled = false;
 
+  /** Of the cells above, those the user's own delete emptied: no replay will put a line back in them. */
+  private readonly cellsEmptiedHere = new Set<HTMLElement>();
+
   /**
    * Maps a removed block's ID to the cell it was in and its flat-list index
    * when block-removed fired.
@@ -2183,10 +2186,6 @@ export class TableCellBlocks {
     const filled: { cell: HTMLElement | null; index: number } = { cell: null, index: 0 };
 
     for (const cell of cells) {
-      if (cell.querySelector(`[${CELL_BLOCKS_ATTR}] [data-blok-id]`) !== null) {
-        continue;
-      }
-
       if (filled.cell === null || !this.isOwnCell(cell) || this.previousCell(filled.cell) !== cell) {
         filled.index = this.indexForCell(cell);
       }
@@ -2590,7 +2589,12 @@ export class TableCellBlocks {
       return;
     }
 
-    this.dropBlockFromCell(cellPos.row, cellPos.col, blockId, detail.target.contentIds ?? [], detail.replaySource !== undefined);
+    const isReplay = detail.replaySource !== undefined;
+    const cell = this.dropBlockFromCell(cellPos.row, cellPos.col, blockId, detail.target.contentIds ?? [], isReplay);
+
+    if (cell !== null && !isReplay) {
+      this.cellsEmptiedHere.add(cell);
+    }
   }
 
   /**
@@ -2598,8 +2602,9 @@ export class TableCellBlocks {
    * line, so a cell never ends up with nothing to type in.
    * @param promoted - children core lifted out of a removed container
    * @param isReplay - an undo, a redo or a peer took the block out
+   * @returns the cell it was in
    */
-  private dropBlockFromCell(row: number, col: number, blockId: string, promoted: readonly string[] = [], isReplay = false): void {
+  private dropBlockFromCell(row: number, col: number, blockId: string, promoted: readonly string[] = [], isReplay = false): HTMLElement | null {
     this.model.removeBlockFromCell(row, col, blockId);
     if (isReplay) {
       this.signalReplayedDrop();
@@ -2614,6 +2619,8 @@ export class TableCellBlocks {
     }
 
     this.schedulePendingCellCheck();
+
+    return affectedCell;
   }
 
   /**
@@ -2996,22 +3003,27 @@ export class TableCellBlocks {
     queueMicrotask(() => {
       this.pendingCheckScheduled = false;
 
-      // During a Yjs undo/redo sync, cell blocks are restored by initializeCells()
-      // which runs shortly after. Inserting a phantom block here would race with
-      // that restoration and leave the cell with a duplicate/wrong block.
-      if (!this.api.blocks.isSyncingFromYjs) {
-        // Tracked: the fill must join the step that emptied the cell, or undo cannot restore it.
-        // One write for all: after each write the undo history sorts all the step's deletions.
-        const cells = [...this.cellsPendingCheck];
+      // An undo or redo puts its lines back itself, through initializeCells() soon after:
+      // a line made here would be a second one. The user's own delete (a join of two
+      // lines) opens the same window, and there nothing else fills the cell.
+      const isWindowOpen = this.api.blocks.isSyncingFromYjs;
+      const cells = [...this.cellsPendingCheck].filter(cell =>
+        (!isWindowOpen || this.cellsEmptiedHere.has(cell)) && cell.querySelector(`[${CELL_BLOCKS_ATTR}] [data-blok-id]`) === null);
 
-        if (cells.length > 1) {
-          inOneWrite(this.api, () => this.refillEmptiedCells(cells));
-        } else {
-          this.refillEmptiedCells(cells);
-        }
+      // Tracked: the fill must join the step that emptied the cell, or undo cannot restore it.
+      // One write for all: after each write the undo history sorts all the step's deletions.
+      if (cells.length > 1) {
+        inOneWrite(this.api, () => this.refillEmptiedCells(cells));
+      } else {
+        this.refillEmptiedCells(cells);
+      }
+      // The window holds back the write that would name the new lines.
+      if (isWindowOpen && cells.length > 0) {
+        this.signalCellReferenceDropped();
       }
 
       this.cellsPendingCheck.clear();
+      this.cellsEmptiedHere.clear();
       this.removedBlockCells.clear();
     });
   }

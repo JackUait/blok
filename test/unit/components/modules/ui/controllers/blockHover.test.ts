@@ -184,6 +184,26 @@ describe('BlockHoverController', () => {
       });
     });
 
+    // r19 db-table-column-reorder: Notion shows no block gutter while a column header slides.
+    it('lets go of the block while the pointer is on a floating copy with its own controls', () => {
+      const { controller, blok, eventsDispatcher } = createBlockHoverController();
+      const block = createMockBlock('block-1', 100, 200);
+      const copy = document.createElement('div');
+
+      Object.assign(blok.Toolbar, { opened: true });
+      copy.setAttribute('data-blok-own-controls', '');
+      document.body.appendChild(copy);
+      (controller as unknown as { enable: () => void }).enable();
+      (blok.BlockManager as { blocks: typeof blok.BlockManager.blocks }).blocks = [block];
+      vi.mocked(blok.BlockManager.getBlockByChildNode).mockReturnValue(block);
+
+      copy.dispatchEvent(new MouseEvent('mousemove', { clientX: 400, clientY: 150, bubbles: true }));
+      vi.runAllTimers();
+
+      expect(eventsDispatcher.emit).not.toHaveBeenCalledWith(BlockHovered, expect.anything());
+      expect(blok.Toolbar.closeOnHoverLeave).toHaveBeenCalled();
+    });
+
     it('does not emit duplicate events for same block', () => {
       const { controller, blok, eventsDispatcher } = createBlockHoverController();
       const block = createMockBlock('block-1', 100, 200);

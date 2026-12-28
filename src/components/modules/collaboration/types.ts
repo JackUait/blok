@@ -335,7 +335,7 @@ export interface CollabProviderOptions {
   socketFactory?: CollabSocketFactory;
   /** Connection state sink. */
   onStatus?: CollabStatusCallback;
-  /** How long to wait for the control frame before giving up (default 10s). */
+  /** How long to wait for the control frame, and at first for the first sync (default 10s). */
   handshakeTimeoutMs?: number;
   /** Awareness send window, including queryAwareness replies (default 100ms). */
   awarenessThrottleMs?: number;

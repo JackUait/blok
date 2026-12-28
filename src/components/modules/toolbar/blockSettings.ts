@@ -25,6 +25,7 @@ import { announceConversion } from '../../utils/conversion-announcement';
 import { announceDeletedRoots, selectionRoots } from '../../utils/selection-roots';
 import { holdNoSelection } from '../../utils/page-selection';
 import { runConvert } from '../../utils/convert-refusal';
+import { inOneUndoStep } from '../../utils/one-undo-step';
 import type { PopoverItemParams, Popover } from '../../utils/popover';
 import { PopoverDesktop, PopoverMobile, PopoverItemType } from '../../utils/popover';
 import { css as popoverItemCls } from '../../utils/popover/components/popover-item';
@@ -831,7 +832,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     const convertToItems = buildConvertMenuItems(
       buildConvertMenuEntries(columnsTool === null ? convertibleTools : [...convertibleTools, columnsTool], this.Blok.I18n, pageTool),
       async (entry) => {
-        const { Caret, Toolbar } = this.Blok;
+        const { BlockManager, Caret, Toolbar } = this.Blok;
 
         // Several blocks: the check is only the first block's kind, so the rest still turn.
         if (entry.isCurrent && !hasMultipleBlocksSelected) {
@@ -873,13 +874,14 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         // Toolbar.close() below would never run.
         const converted = await runConvert(
           this.Blok.API.methods,
-          () => this.convertBlock(
+          // Each block converts in a write of its own, with waits between them.
+          () => inOneUndoStep(BlockManager, () => this.convertBlock(
             currentBlock,
             selectedBlocks,
             hasMultipleBlocksSelected,
             tool,
             entry.data
-          )
+          ))
         );
         const newBlock = converted?.block ?? null;
 

@@ -15548,6 +15548,10 @@ button[data-blok-database-board-lane-count]:hover {
   background-color: var(--blok-fill-row-hover-overlay);
 }
 
+[data-blok-database-list-row-add]:active, [data-blok-database-list-row-handle]:active, [data-blok-database-timeline-table-row-add]:active, [data-blok-database-timeline-table-row-handle]:active {
+  background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+}
+
 [data-blok-database-list-row-add] svg {
   flex: none;
   width: 20px;
@@ -15581,6 +15585,7 @@ button[data-blok-database-board-lane-count]:hover {
   gap: var(--blok-space-2);
   flex: 1 1 0;
   min-width: 120px;
+  cursor: default;
 }
 
 [data-blok-database-list-row-title] {
@@ -15908,6 +15913,14 @@ button[data-blok-database-board-lane-count]:hover {
   display: none;
 }
 
+[data-blok-database-list][data-lassoing] [data-blok-database-list-row]:hover > [data-blok-database-list-row-gutter], [data-blok-database-list][data-resting] [data-blok-database-list-row]:hover > [data-blok-database-list-row-gutter] {
+  opacity: 0;
+}
+
+[data-blok-database-list][data-lassoing] [data-blok-database-list-row]:hover [data-blok-database-list-row-edit], [data-blok-database-list][data-resting] [data-blok-database-list-row]:hover [data-blok-database-list-row-edit] {
+  display: none;
+}
+
 [data-blok-database-board-container][data-resting] [data-blok-database-list-row]:not([data-blok-database-row-selected]):hover [data-blok-database-list-row-edit] {
   display: none;
 }
@@ -15993,7 +16006,7 @@ button[data-blok-database-board-lane-count]:hover {
   transition: opacity 80ms ease;
 }
 
-[data-blok-database-list-group-header]:hover [data-blok-database-list-group-actions], [data-blok-database-list-group-actions]:has(:focus-visible) {
+[data-blok-database-list-group]:hover > [data-blok-database-list-group-header] [data-blok-database-list-group-actions], [data-blok-database-list-group-actions]:has(:focus-visible) {
   opacity: 1;
 }
 
@@ -21428,7 +21441,7 @@ textarea[data-blok-database-cell-input] {
   height: 20px;
 }
 
-[data-blok-database-table-row]:hover [data-blok-database-table-open], [data-blok-database-table-cell][data-blok-database-table-cell-anchor] [data-blok-database-table-open], [data-blok-database-table-row-ghost][data-held] [data-blok-database-table-open] {
+[data-blok-database-table-row]:hover [data-blok-database-table-open], [data-blok-database-table-row][data-under-freeze] [data-blok-database-table-open], [data-blok-database-table-cell][data-blok-database-table-cell-anchor] [data-blok-database-table-open], [data-blok-database-table-row-ghost][data-held] [data-blok-database-table-open] {
   display: inline-flex;
 }
 
@@ -22129,6 +22142,10 @@ a[data-blok-database-comment-mention-chip] {
   background-color: var(--blok-fill-row-hover-overlay);
 }
 
+[data-blok-database-table-row-add]:active, [data-blok-database-table-row-handle]:active {
+  background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+}
+
 [data-blok-database-table-row-add] svg {
   flex: none;
   width: 20px;
@@ -22165,10 +22182,6 @@ a[data-blok-database-comment-mention-chip] {
 [data-blok-database-table-row-checkbox]:hover, [data-blok-database-table-select-all]:hover {
   opacity: 1;
   background-color: var(--blok-fill-row-hover-overlay);
-}
-
-[data-blok-database-table-header]:hover > [data-blok-database-table-gutter] > [data-blok-database-table-select-all] {
-  opacity: 1;
 }
 
 [data-blok-database-table-row-checkbox][aria-checked="true"], [data-blok-database-table-select-all][aria-checked="true"], [data-blok-database-table-select-all][aria-checked="mixed"] {
@@ -22551,7 +22564,7 @@ button[data-blok-database-table-calc] > [data-blok-database-table-calc-box]:hove
   transition: opacity 100ms ease-in-out;
 }
 
-[data-blok-database-table-group-header]:hover > [data-blok-database-table-group-actions], [data-blok-database-table-group-header][data-drop-target] > [data-blok-database-table-group-actions], [data-blok-database-table-group-header][data-popover-open] > [data-blok-database-table-group-actions], [data-blok-database-table-group-actions]:has(:focus-visible), [data-blok-database-board-lane-header]:hover > [data-blok-database-board-lane-actions], [data-blok-database-board-lane-header][data-drop-target] > [data-blok-database-board-lane-actions], [data-blok-database-board-lane-header][data-popover-open] > [data-blok-database-board-lane-actions], [data-blok-database-board-lane-actions]:has(:focus-visible) {
+[data-blok-database-table-group]:hover > [data-blok-database-table-group-header] > [data-blok-database-table-group-actions], [data-blok-database-table-group-header][data-popover-open] > [data-blok-database-table-group-actions], [data-blok-database-table-group-actions]:has(:focus-visible), [data-blok-database-board-lane-header]:hover > [data-blok-database-board-lane-actions], [data-blok-database-board-lane-header][data-drop-target] > [data-blok-database-board-lane-actions], [data-blok-database-board-lane-header][data-popover-open] > [data-blok-database-board-lane-actions], [data-blok-database-board-lane-actions]:has(:focus-visible) {
   opacity: 1;
   pointer-events: auto;
 }
@@ -22648,6 +22661,11 @@ button[data-blok-database-table-group-count]:hover {
   background-color: transparent;
   background-image: linear-gradient(rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2))), rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2))));
   box-shadow: none;
+}
+
+[data-blok-database-table-column-ghost][data-held] {
+  opacity: 0.4;
+  background-image: linear-gradient(var(--blok-fill-hover-overlay), var(--blok-fill-hover-overlay));
 }
 
 [data-blok-database-table-column-header][data-dragging] {
@@ -22758,10 +22776,6 @@ button[data-blok-database-table-group-count]:hover {
 [data-blok-database-table-selection-bar-leaving] {
   pointer-events: none;
   animation: blok-database-confirm-fade-out 200ms ease forwards;
-}
-
-[data-blok-database-selecting="table"] > [data-blok-database-view-toolbar] > [data-blok-database-toolbar-selection-hides] {
-  visibility: hidden;
 }
 
 [data-blok-database-table-selection-bar] > :not(:last-child), [data-blok-database-table-selection-bar-leaving] > :not(:last-child) {
@@ -26654,7 +26668,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 [data-blok-database-table-lasso] {
   position: fixed;
-  z-index: 2;
+  z-index: 4;
   border: 1px solid transparent;
   background-color: var(--blok-blue-fill-selection-overlay);
   pointer-events: none;
@@ -30701,6 +30715,10 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --blok-database-subitem-indent: 20px;
 }
 
+[data-blok-database-table] {
+  --blok-database-subitem-indent: 24px;
+}
+
 [data-blok-database-table-row][data-subitem-depth] [data-type="title"] {
   padding-inline-start: calc(var(--blok-space-2) + var(--blok-database-subitem-depth) * var(--blok-database-subitem-indent));
 }
@@ -30720,9 +30738,13 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   border: none;
   border-radius: var(--blok-radius-control-sm);
   background: transparent;
-  color: var(--blok-icon-faint);
+  color: var(--blok-icon-soft);
   vertical-align: middle;
   cursor: pointer;
+}
+
+[data-blok-database-subitem-toggle][aria-expanded="true"] {
+  color: var(--blok-icon);
 }
 
 [data-blok-database-subitem-toggle]:hover {
@@ -30730,7 +30752,15 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [data-blok-database-subitem-toggle][data-empty] {
-  opacity: 0.5;
+  opacity: 0;
+}
+
+[data-blok-database-table-row]:hover [data-blok-database-subitem-toggle][data-empty], [data-blok-database-subitem-toggle][data-empty][aria-expanded="true"], [data-blok-database-subitem-toggle][data-empty]:focus-visible {
+  opacity: 1;
+}
+
+[@media (hover: none)] [data-blok-database-subitem-toggle][data-empty] {
+  opacity: 1;
 }
 
 [data-blok-database-subitem-toggle] svg {
@@ -30753,7 +30783,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   width: 100%;
   height: 32px;
   padding: 0;
-  padding-inline-start: calc(var(--blok-space-2) + var(--blok-database-subitem-depth, 1) * var(--blok-database-subitem-indent));
+  padding-inline-start: calc(var(--blok-space-2) + var(--blok-space-4-5) + var(--blok-database-subitem-depth, 1) * var(--blok-database-subitem-indent));
   border: none;
   background: transparent;
   color: var(--blok-text-soft);

@@ -161,10 +161,11 @@ export class BlockHoverController extends Controller {
       /**
        * A part that shows its own + and ⋮⋮ (a database row) owns the gutter while
        * the pointer is on it: the block's toolbar hides, so only one set shows.
+       * So does its floating copy, which lies outside every block.
        */
       const ownControls = (event.target as Element | null)?.closest(`[${DATA_ATTR.ownControls}]`);
 
-      if (ownControls && closestBlockWrapper?.contains(ownControls) === true) {
+      if (ownControls && (!closestBlockWrapper || closestBlockWrapper.contains(ownControls))) {
         this.releaseHover();
 
         return;

@@ -171,6 +171,8 @@ export interface ComputedMenuHost {
 }
 
 export interface PropertyMenuOptions extends PropertyMenuCallbacks {
+  /** Aborting closes the delete question, which outlives the menu. */
+  signal?: AbortSignal;
   onIconUpdate?: PropertyMenuCallbacks['onUpdate'];
   i18n: I18n;
   /** Offer Person in Change type. */
@@ -372,6 +374,7 @@ export class DatabasePropertyMenu {
       destructive: true,
       focusConfirm: true,
       roomy: true,
+      signal: this.options.signal,
     }).then((confirmed) => {
       if (confirmed) this.options.onDelete(id);
     });

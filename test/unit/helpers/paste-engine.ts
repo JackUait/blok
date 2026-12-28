@@ -4,5 +4,9 @@
  * the load. The cold first paste has its own tests.
  */
 export const loadPasteEngine = async (): Promise<void> => {
-  await import('../../../src/components/modules/paste/engine');
+  await Promise.all([
+    import('../../../src/components/modules/paste/engine'),
+    // The pipeline loads this on the first pasted Markdown.
+    import('../../../src/markdown/index'),
+  ]);
 };

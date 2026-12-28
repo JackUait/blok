@@ -1333,6 +1333,75 @@ describe('collaboration — operation store', () => {
     });
   });
 
+  describe('counting what waits', () => {
+    const storeOnline = async (): Promise<OperationStore> => {
+      const store = storeWith();
+
+      await store.open();
+      await store.recordSession(tagWith(LINEAGE_A), false, 'v2');
+
+      return store;
+    };
+
+    /** Rows whose content is read from the outbox, by any means. */
+    const readsOfOutbox = (): { rows: number } => {
+      const reads = { rows: 0 };
+      const count = <T>(store: IDBObjectStore, request: IDBRequest<T>, rowsIn: (result: T) => number): IDBRequest<T> => {
+        if (store.name === 'outbox') {
+          request.addEventListener('success', () => {
+            reads.rows += rowsIn(request.result);
+          });
+        }
+
+        return request;
+      };
+      const { getAll, get } = IDBObjectStore.prototype;
+
+      vi.spyOn(IDBObjectStore.prototype, 'getAll').mockImplementation(function (this: IDBObjectStore, ...args) {
+        return count(this, getAll.apply(this, args), (rows: unknown[]) => rows.length);
+      });
+      vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(function (this: IDBObjectStore, ...args) {
+        return count(this, get.apply(this, args), (row: unknown) => Number(row !== undefined));
+      });
+
+      return reads;
+    };
+
+    it('reads no edit of this tab again, however many wait', async () => {
+      const store = await storeOnline();
+      const reads = readsOfOutbox();
+      const updates = Array.from({ length: 20 }, (_, at) => updateWith(`k${at}`, 'x'.repeat(at)));
+
+      for (const update of updates) {
+        await store.appendLocal(update);
+        await store.stats();
+      }
+
+      expect(await store.stats()).toMatchObject({
+        pendingOperations: 20,
+        pendingBytes: updates.reduce((total, update) => total + update.byteLength, 0),
+      });
+      expect(reads.rows).toBe(0);
+    });
+
+    it('reads an edit of another tab once, and forgets it when it is sent', async () => {
+      const store = await storeOnline();
+      const other = await storeOnline();
+      const mine = await store.appendLocal(updateWith('a', 'one'));
+      const theirs = await other.appendLocal(updateWith('b', 'two and more'));
+      const reads = readsOfOutbox();
+
+      expect(await store.stats()).toMatchObject({ pendingOperations: 2, pendingBytes: mine.bytes.byteLength + theirs.bytes.byteLength });
+      await Promise.all([store.stats(), store.stats()]);
+      expect(reads.rows).toBe(1);
+
+      await other.acknowledge(theirs.operationId);
+      expect(await store.stats()).toMatchObject({ pendingOperations: 1, pendingBytes: mine.bytes.byteLength });
+      await store.acknowledge(mine.operationId);
+      expect(await store.stats()).toMatchObject({ pendingOperations: 0, pendingBytes: 0 });
+    });
+  });
+
   describe('memory mode', () => {
     it('memory mode opens no IndexedDB database', async () => {
       const openSpy = vi.spyOn(factory, 'open');

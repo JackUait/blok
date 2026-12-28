@@ -2905,6 +2905,142 @@ describe('createCollabProvider', () => {
       ).toHaveLength(1);
     });
 
+    describe('while the row of an answered operation is still being deleted', () => {
+      /** The store deletes behind the appends that already wait, so a burst of edits keeps the row there for long. */
+      const answered = async (): Promise<{ outbox: FakeOutbox; harness: Harness; socket: MockSocket; peer: DocumentStore; rows: OutboxRow[]; deleted: () => Promise<void> }> => {
+        const outbox = new FakeOutbox(LINEAGE_A);
+        const peer = newPeer();
+        const { harness, socket } = v2Handshake(outbox);
+        const rows = [outbox.seed(new Uint8Array([1])), outbox.seed(new Uint8Array([2]))];
+        const gate: { open: () => void } = { open: () => undefined };
+        const waits = new Promise<void>((resolve) => {
+          gate.open = resolve;
+        });
+        const acknowledge = outbox.acknowledge.bind(outbox);
+
+        outbox.acknowledge = async (operationId): Promise<void> => {
+          await waits;
+          await acknowledge(operationId);
+        };
+        serverFirstSync(harness, socket, peer);
+        await settle();
+        socket.deliver({ type: 'acknowledgement', lineage: LINEAGE_A, operationId: rows[0].operationId, serverSequence: '1' });
+        await settle();
+
+        return { outbox, harness, socket, peer, rows, deleted: async () => {
+          gate.open();
+          await settle();
+        } };
+      };
+
+      it('the operation is not sent again, however many edits are stored', async () => {
+        const { outbox, harness, socket, rows, deleted } = await answered();
+
+        for (const _edit of [1, 2, 3]) {
+          harness.provider.drain();
+          outbox.commit();
+          await settle();
+        }
+        expect(operationIds(socket)).toEqual([rows[0].operationId]);
+
+        await deleted();
+        expect(operationIds(socket)).toEqual([rows[0].operationId, rows[1].operationId]);
+      });
+
+      it('a new connection sends it once more at most, and then the next one', async () => {
+        const { harness, socket, peer, rows, deleted } = await answered();
+
+        socket.serverClose(1006, 'dropped');
+        advanceToReconnect(harness);
+        const next = harness.socket();
+
+        next.open(PROTOCOL_V2);
+        next.deliver(controlFrame());
+        serverFirstSync(harness, next, peer);
+        await settle();
+        next.deliver({ type: 'acknowledgement', lineage: LINEAGE_A, operationId: rows[0].operationId, serverSequence: '1' });
+        await settle();
+        harness.provider.drain();
+        await settle();
+        expect(operationIds(next)).toEqual([rows[0].operationId]);
+
+        await deleted();
+        expect(operationIds(next)).toEqual([rows[0].operationId, rows[1].operationId]);
+      });
+
+      it('a reload before the deletion sends the same operation again and loses none', async () => {
+        const { outbox, harness, rows } = await answered();
+
+        harness.provider.destroy();
+        const { harness: reopened, socket } = v2Handshake(outbox);
+
+        serverFirstSync(reopened, socket, newPeer());
+        await settle();
+
+        expect(outbox.rows).toEqual(rows);
+        expect(operationIds(socket)).toEqual([rows[0].operationId]);
+      });
+
+      it('another tab goes on with the same edits, and each leaves the store only after its answer', async () => {
+        const { outbox, socket, rows, deleted } = await answered();
+        const other = v2Handshake(outbox);
+
+        serverFirstSync(other.harness, other.socket, newPeer());
+        await settle();
+        expect(operationIds(other.socket)).toEqual([rows[0].operationId]);
+
+        await deleted();
+        expect(outbox.rows).toEqual([rows[1]]);
+        expect(operationIds(socket)).toEqual([rows[0].operationId, rows[1].operationId]);
+
+        other.socket.deliver({ type: 'acknowledgement', lineage: LINEAGE_A, operationId: rows[0].operationId, serverSequence: '1' });
+        await settle();
+        expect(outbox.rows).toEqual([rows[1]]);
+        expect(operationIds(other.socket)).toEqual([rows[0].operationId, rows[1].operationId]);
+
+        socket.deliver({ type: 'acknowledgement', lineage: LINEAGE_A, operationId: rows[1].operationId, serverSequence: '2' });
+        await settle();
+        expect(outbox.rows).toEqual([]);
+      });
+
+      it('an edit stored while a deletion runs that then fails is sent without waiting for another', async () => {
+        const outbox = new FakeOutbox(LINEAGE_A);
+        const { harness, socket } = v2Handshake(outbox);
+        const row = outbox.seed(new Uint8Array([1]));
+        const gate: { fail: () => void } = { fail: () => undefined };
+
+        outbox.acknowledge = (): Promise<void> => new Promise((_resolve, reject) => {
+          gate.fail = () => reject(new Error('disk is full'));
+        });
+        serverFirstSync(harness, socket, newPeer());
+        await settle();
+        socket.deliver({ type: 'acknowledgement', lineage: LINEAGE_A, operationId: row.operationId, serverSequence: '1' });
+        await settle();
+        harness.provider.drain();
+        await settle();
+        expect(operationIds(socket)).toEqual([row.operationId]);
+
+        gate.fail();
+        await settle();
+        expect(operationIds(socket)).toEqual([row.operationId, row.operationId]);
+      });
+
+      it('a deletion that fails holds nothing back: the row goes out again with the next edit', async () => {
+        const outbox = new FakeOutbox(LINEAGE_A);
+        const { harness, socket } = v2Handshake(outbox);
+        const row = outbox.seed(new Uint8Array([1]));
+
+        outbox.acknowledge = (): Promise<void> => Promise.reject(new Error('disk is full'));
+        serverFirstSync(harness, socket, newPeer());
+        await settle();
+        socket.deliver({ type: 'acknowledgement', lineage: LINEAGE_A, operationId: row.operationId, serverSequence: '1' });
+        await settle();
+        harness.provider.drain();
+        await settle();
+        expect(operationIds(socket)).toEqual([row.operationId, row.operationId]);
+      });
+    });
+
     it('resends the same id after disconnect before ack', async () => {
       const outbox = new FakeOutbox(LINEAGE_A);
       const peer = newPeer();

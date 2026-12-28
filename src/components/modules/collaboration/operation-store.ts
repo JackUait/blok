@@ -487,6 +487,8 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
     own: PendingOperation[];
     /** The outbox starts with a row from before this tab, or nobody looked yet. */
     olderWaits: boolean;
+    /** Bytes of each outbox row by its key, null for a row that is not an edit. A stored row never changes. */
+    sizes: Map<IDBValidKey, number | null>;
     memoryOrder: number;
     memoryQuarantined: number;
     retained: PendingOperation[];
@@ -505,6 +507,7 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
     memory: [],
     own: [],
     olderWaits: true,
+    sizes: new Map(),
     memoryOrder: 0,
     memoryQuarantined: 0,
     retained: [],
@@ -751,7 +754,40 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
 
     const key = allocated.request?.result;
 
+    if (key !== undefined) {
+      state.sizes.set(key, operation.bytes.byteLength);
+    }
+
     return typeof key === 'number' ? key : 0;
+  };
+
+  /**
+   * The byte sizes of the edits that wait. Runs after every edit, so it reads
+   * the keys alone and the content only of rows other tabs wrote: reading every
+   * waiting row each time makes a burst of edits quadratic.
+   * @param db - the open database
+   */
+  const pendingSizes = async (db: IDBDatabase): Promise<number[]> => {
+    const [store] = idb.transact(db, [OUTBOX_STORE], 'readonly');
+    const keys = await read(store.getAllKeys());
+
+    await Promise.all(keys.filter((key) => !state.sizes.has(key)).map(async (key) => {
+      const value: unknown = await read(store.get(key));
+
+      state.sizes.set(key, toPendingOperation(key, value)?.bytes.byteLength ?? null);
+    }));
+
+    const waiting = new Set(keys);
+    const newest = keys.at(-1) ?? 0;
+
+    // A newer row may be stored since the keys were read.
+    state.sizes.forEach((_size, key) => {
+      if (!waiting.has(key) && Number(key) < Number(newest)) {
+        state.sizes.delete(key);
+      }
+    });
+
+    return keys.flatMap((key) => state.sizes.get(key) ?? []);
   };
 
   /**
@@ -1224,13 +1260,13 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
         };
       }
 
-      const pending = await outboxRows(db);
+      const pending = await pendingSizes(db);
       const [quarantineStore] = idb.transact(db, [QUARANTINE_STORE], 'readonly');
       const quarantined: unknown[] = await idb.getAll(quarantineStore);
 
       return {
         pendingOperations: pending.length + state.retained.length,
-        pendingBytes: pending.reduce((total, row) => total + row.bytes.byteLength, 0) + retainedBytes,
+        pendingBytes: pending.reduce((total, bytes) => total + bytes, 0) + retainedBytes,
         quarantinedOperations: quarantined.filter(
           (row) => (row as { kind?: unknown } | null)?.kind === 'operation'
         ).length,

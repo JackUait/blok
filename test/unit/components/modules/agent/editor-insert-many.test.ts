@@ -85,7 +85,7 @@ const stored = (editor: BlokModules): { grid: string[][]; children: string[] } =
   };
 };
 
-describe('an agent action that adds a cell to every row of a table', () => {
+describe('an agent action on a cell of every row of a table', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     holder = document.createElement('div');
@@ -105,9 +105,10 @@ describe('an agent action that adds a cell to every row of a table', () => {
   });
 
   it.each([
-    ['table.insertColumns', { at: 1, count: 1 }],
-    ['table.duplicateColumns', { at: 1, count: 1 }],
-  ])('%s saves the table as often for many rows as for few', async (name, args) => {
+    ['table.insertColumns', { at: 1, count: 1 }, 4],
+    ['table.duplicateColumns', { at: 1, count: 1 }, 4],
+    ['table.deleteColumns', { at: 1, count: 1 }, 2],
+  ])('%s saves the table as often for many rows as for few', async (name, args, columns) => {
     const savesOf = async (rows: number): Promise<number> => {
       const editor = await boot(rows);
 
@@ -122,7 +123,7 @@ describe('an agent action that adds a cell to every row of a table', () => {
       expect(result).toMatchObject({ ok: true });
       const after = stored(editor);
 
-      expect(after.grid.map(row => row.length)).toEqual(Array.from({ length: rows }, () => 4));
+      expect(after.grid.map(row => row.length)).toEqual(Array.from({ length: rows }, () => columns));
       expect(after.grid.flat().every(id => id !== '')).toBe(true);
       expect(after.children).toEqual(after.grid.flat());
       expect(Array.from(document.querySelectorAll('[data-blok-table-cell]'), shown =>

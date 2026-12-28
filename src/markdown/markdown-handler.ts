@@ -13,6 +13,7 @@ import { subtreeEndIndex } from '../components/utils/blocks-tree';
 import { parseUntrustedHtml } from '../components/utils/inert-html';
 import type { InternalMarkdownImportConfig } from './types';
 import { pastedPageId, pastedPageMentions, type PastedPageLink } from '../components/modules/paste/pasted-page-id';
+import { importMarkdown } from '../components/modules/paste/paste-code';
 
 /**
  * Whether `$$` math pastes as a Block equation: only when the editor has one.
@@ -280,7 +281,7 @@ export class MarkdownHandler extends BasePasteHandler implements PasteHandler {
    */
   private async convert(data: string): Promise<OutputBlockData[] | null> {
     try {
-      const { markdownToBlocks } = await import('./index');
+      const { markdownToBlocks } = await importMarkdown();
 
       // A line break the user pasted is one they can see; keep it. HTML text:
       // an inline paste below writes it into the DOM.

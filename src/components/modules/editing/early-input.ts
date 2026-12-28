@@ -39,7 +39,8 @@ const CONTROLS = `a, button, input, textarea, select, ${EDITABLE}`;
  */
 export class EarlyInput {
   private readonly steps: EarlyStep[] = [];
-  private readonly listening = new AbortController();
+  private listening = new AbortController();
+  private held = false;
   /** Blocks whose tool can be typed in while the page is only read. */
   private readonly typedIn = new Set<string>();
   /** A click moved the selection, and its new place is not kept yet. */
@@ -61,6 +62,10 @@ export class EarlyInput {
     const selection = window.getSelection();
 
     this.seen = [selection?.anchorNode ?? null, selection?.anchorOffset ?? 0, selection?.focusNode ?? null, selection?.focusOffset ?? 0];
+    this.listen();
+  }
+
+  private listen(): void {
     const options = { capture: true, signal: this.listening.signal };
 
     // On the window, so a kept key does not also do what it does on a page that is only read.
@@ -72,6 +77,29 @@ export class EarlyInput {
       this.drag.to = caretPointFromCoords(event.clientX, event.clientY, document);
     }, options);
     window.addEventListener('input', (event) => this.noteTyped(event), options);
+  }
+
+  /** True between `hold` and `resume`. */
+  public get isHeld(): boolean {
+    return this.held;
+  }
+
+  /** Stops taking and doing steps, and keeps the ones not done yet for `resume`. */
+  public hold(): void {
+    if (!this.held) {
+      this.keepSelection();
+      this.held = true;
+      this.listening.abort();
+    }
+  }
+
+  /** Takes steps again. The kept ones run with the next `replay`. */
+  public resume(): void {
+    if (this.held) {
+      this.held = false;
+      this.listening = new AbortController();
+      this.listen();
+    }
   }
 
   /** Forgets everything: the page stays read-only. */
@@ -134,6 +162,7 @@ export class EarlyInput {
       await this.runSteps();
     } finally {
       this.listening.abort();
+      this.replaying = this.held ? null : this.replaying;
     }
 
     // The person went on to a field of the host.
@@ -153,7 +182,7 @@ export class EarlyInput {
     if (settled !== undefined) {
       await settled;
     }
-    if (this.steps.length > 0) {
+    if (this.steps.length > 0 && !this.held) {
       await this.runSteps();
     }
   }

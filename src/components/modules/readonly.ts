@@ -183,16 +183,23 @@ export class ReadOnly extends Module {
     const needsKit = isInitial ? !this.hostRequestedReadOnly : !this.wantedReadOnly;
 
     if (!needsKit || editingKit.loaded !== null) {
-      if (this.wantedReadOnly) {
-        this.dropEarlyInput();
-      }
+      const state = this.wantedReadOnly;
+      const held = !state && this.earlyInput?.isHeld === true;
 
-      return this.applyReadOnly(this.wantedReadOnly, isInitial);
+      if (state) {
+        this.stopEarlyInput();
+      } else {
+        this.earlyInput?.resume();
+      }
+      const applied = await this.applyReadOnly(state, isInitial);
+
+      return held ? this.replayEarlyInput() : applied;
     }
 
     this.waitsForEditing = true;
     if (!isInitial) {
       this.earlyInput ??= new EarlyInput(this.Blok);
+      this.earlyInput.resume();
     }
     await Promise.all([
       editingKit.load().catch((error: unknown) => {
@@ -209,7 +216,7 @@ export class ReadOnly extends Module {
     const state = this.wantedReadOnly || editingKit.loaded === null;
 
     if (state) {
-      this.dropEarlyInput();
+      this.stopEarlyInput();
     }
 
     // A later call may have asked for reading meanwhile: the last one wins, and it has already run.
@@ -218,14 +225,27 @@ export class ReadOnly extends Module {
       await this.applyReadOnly(state, isInitial);
     }
 
+    return this.replayEarlyInput();
+  }
+
+  private async replayEarlyInput(): Promise<boolean> {
     const early = this.earlyInput;
 
     if (early !== null && editingKit.loaded !== null && !this.readOnlyEnabled) {
       await early.replay(editingKit.loaded);
-      this.earlyInput = this.earlyInput === early ? null : this.earlyInput;
+      this.earlyInput = this.earlyInput === early && !early.isHeld ? null : this.earlyInput;
     }
 
     return this.readOnlyEnabled;
+  }
+
+  /** A room can give the right to write back, so what was typed before it was taken away waits for that. */
+  private stopEarlyInput(): void {
+    if (!this.hostRequestedReadOnly && this.isEditingBlockedByCollaboration) {
+      this.earlyInput?.hold();
+    } else {
+      this.dropEarlyInput();
+    }
   }
 
   private get hostListensForEdits(): boolean {
@@ -279,6 +299,10 @@ export class ReadOnly extends Module {
     // A status blip with no state change (an offline flicker while editable)
     // must not run the cascade — BlockSelection would kill a live caret.
     if (this.wantedReadOnly === this.readOnlyEnabled) {
+      if (this.wantedReadOnly) {
+        this.stopEarlyInput();
+      }
+
       return this.readOnlyEnabled;
     }
 

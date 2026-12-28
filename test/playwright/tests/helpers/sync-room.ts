@@ -20,6 +20,8 @@ export interface SyncRoom {
   holdAcknowledgementsFrom: (text: string) => void;
   /** Changes the message limit. A connection learns it when it joins. */
   allow: (maxMessageBytes: number) => void;
+  /** Tells everybody in the room whether they may write from now on. */
+  mayWrite: (write: boolean) => void;
   /** Cuts every connection, as a restarted server does. */
   drop: () => void;
   close: () => Promise<void>;
@@ -180,6 +182,10 @@ export const openSyncRoom = async (options: { present?: string; maxMessageBytes?
     },
     allow: (maxMessageBytes) => {
       limit.bytes = maxMessageBytes;
+    },
+    mayWrite: (write) => {
+      broadcast({ type: 'access',
+        write });
     },
     drop: () => {
       server.clients.forEach((client) => client.terminate());

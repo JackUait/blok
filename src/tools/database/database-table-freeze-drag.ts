@@ -42,6 +42,9 @@ export class DatabaseTableFreezeDrag {
   private handle: HTMLElement | null = null;
   private drag: { target: number; line: HTMLElement; snap: HTMLElement | null } | null = null;
 
+  /** The row the handle covers, with its top and bottom in the window. */
+  private under: { row: HTMLElement; top: number; bottom: number } | null = null;
+
   constructor(private readonly options: FreezeDragOptions) {
     options.grid.addEventListener('pointermove', this.handleHover);
   }
@@ -103,9 +106,31 @@ export class DatabaseTableFreezeDrag {
     const top = this.handle?.getBoundingClientRect().top ?? 0;
 
     if (pill !== null && pill !== undefined) pill.style.top = `${event.clientY - PILL_HALF - top}px`;
+    this.markUnder(event);
   };
 
+  /** The handle takes the row's hover, and Notion's row keeps its Open pill. Looks again only past the row's edges. */
+  private markUnder({ clientX, clientY }: PointerEvent): void {
+    if (this.under !== null && clientY >= this.under.top && clientY < this.under.bottom) return;
+    // jsdom has no elementsFromPoint.
+    const hit = typeof document.elementsFromPoint === 'function' ? document.elementsFromPoint(clientX, clientY) : [];
+    const row = hit.find((el): el is HTMLElement => el instanceof HTMLElement && el.hasAttribute('data-blok-database-table-row'));
+
+    this.unmark();
+    if (row === undefined) return;
+    const { top, bottom } = row.getBoundingClientRect();
+
+    row.setAttribute('data-under-freeze', '');
+    this.under = { row, top, bottom };
+  }
+
+  private unmark(): void {
+    this.under?.row.removeAttribute('data-under-freeze');
+    this.under = null;
+  }
+
   private removeHandle(): void {
+    this.unmark();
     if (this.handle === null) return;
     offHover(this.handle);
     this.handle.remove();
@@ -157,6 +182,7 @@ export class DatabaseTableFreezeDrag {
       drag.snap ??= this.options.grid.appendChild(part('data-blok-database-table-freeze-snap'));
       place(drag.snap, boxes[target - 1].right - SNAP_INSET, grid.top, 1, grid.height);
     }
+    this.markUnder(event);
     const anchor = pill ?? drag.line;
     const text = target === this.options.frozen()
       ? this.options.t('tools.database.tableFreezeDragHint')

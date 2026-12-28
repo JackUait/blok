@@ -30,6 +30,23 @@ const fillOf = (color: string): string => {
   return color === 'gray' ? 'var(--blok-fill-strong)' : `var(--blok-${color}-fill-soft)`;
 };
 
+describe('list row cursor (r19 db-list-row-reorder)', () => {
+  // Notion's title area reads `default`; the rest of the row reads `pointer`.
+  it('shows the default cursor over the title area', () => {
+    expect(ruleBody(database, '[data-blok-database-list-row-main]')).toContain('cursor: default');
+    expect(ruleBody(database, '[data-blok-database-list-row]')).toContain('cursor: pointer');
+  });
+});
+
+describe('list row buttons in a lasso (r19 db-list-box-select-gesture)', () => {
+  it.each(['lassoing', 'resting'])('hides + ⋮⋮ and the pencil of the hovered row while the list is %s', (state) => {
+    const row = `[data-blok-database-list][data-${state}] [data-blok-database-list-row]:hover`;
+
+    expect(ruleBody(database, `${row} > [data-blok-database-list-row-gutter]`)).toContain('opacity: 0');
+    expect(ruleBody(database, `${row} [data-blok-database-list-row-edit]`)).toContain('display: none');
+  });
+});
+
 describe('list lasso cursor (r14 db-list-box-select-gesture)', () => {
   it('shows the default cursor over rows while a lasso runs', () => {
     expect(ruleBody(database, '[data-blok-database-list][data-lassoing] [data-blok-database-list-row]')).toContain('cursor: default');
@@ -358,7 +375,7 @@ describe('list title edit (findings-listgallery L05)', () => {
 });
 
 describe('grouped list (findings-listgallery L08, L10)', () => {
-  it('draws the caret as a 24px ink button and the "…" and "+" as 24px buttons shown on header hover', () => {
+  it('draws the caret as a 24px ink button and the "…" and "+" as 24px buttons shown while the pointer is in the group', () => {
     const toggle = ruleBody(database, '[data-blok-database-list-group-toggle]');
 
     expect(toggle).toContain('width: 24px');
@@ -367,7 +384,7 @@ describe('grouped list (findings-listgallery L08, L10)', () => {
     expect(ruleBody(database, '[data-blok-database-list-group-actions] button')).toContain('width: 24px');
     expect(ruleBody(database, '[data-blok-database-list-group-actions] button')).toContain('height: 24px');
     expect(ruleBody(database, '[data-blok-database-list-group-actions]')).toContain('opacity: 0');
-    expect(ruleBody(database, '[data-blok-database-list-group-header]:hover [data-blok-database-list-group-actions]')).toContain('opacity: 1');
+    expect(ruleBody(database, '[data-blok-database-list-group]:hover > [data-blok-database-list-group-header] [data-blok-database-list-group-actions]')).toContain('opacity: 1');
   });
 
   it('puts the first row 37px below the header top and 28px between groups, with no indent', () => {

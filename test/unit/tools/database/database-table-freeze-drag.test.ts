@@ -63,6 +63,8 @@ describe('table freeze divider drag', () => {
   });
 
   afterEach(() => {
+    // Some tests end mid-drag; its document listeners would run on into the next test.
+    document.dispatchEvent(new Event('pointercancel'));
     vi.restoreAllMocks();
     document.body.innerHTML = '';
   });
@@ -138,6 +140,42 @@ describe('table freeze divider drag', () => {
     // Still the current count: the hover text stays.
     at('pointermove', document, 1000, 560);
     expect(tooltip.showReadout).toHaveBeenLastCalledWith(expect.any(HTMLElement), 'tools.database.tableFreezeDragHint', expect.anything());
+  });
+
+  // r19 db-table-frozen-column-reposition: the handle covers the row, and Notion's row keeps its Open pill.
+  it('marks the row under the handle, and looks again only when the pointer leaves that row', () => {
+    const { el } = setup(2);
+    const rows = [560, 597].map((top) => {
+      const row = document.createElement('div');
+
+      row.setAttribute('data-blok-database-table-row', '');
+      el.appendChild(row);
+      box(row, 500, top, 880, 37);
+
+      return row;
+    });
+    const look = vi.fn((_x: number, y: number) => rows.filter((row) => {
+      const r = row.getBoundingClientRect();
+
+      return y >= r.top && y < r.bottom;
+    }));
+
+    Object.defineProperty(document, 'elementsFromPoint', { value: look, configurable: true });
+    const marked = (): boolean[] => rows.map((row) => row.hasAttribute('data-under-freeze'));
+
+    at('pointermove', el, 975, 565);
+    expect(marked()).toEqual([true, false]);
+    const grip = handle();
+
+    if (grip === null) throw new Error('no handle');
+    at('pointermove', grip, 975, 575);
+    expect(look).toHaveBeenCalledTimes(1);
+    at('pointerdown', grip, 975, 575);
+    at('pointermove', document, 1190, 600);
+    expect(marked()).toEqual([false, true]);
+    at('pointerup', document, 1190, 600);
+    expect(marked()).toEqual([false, false]);
+    Reflect.deleteProperty(document, 'elementsFromPoint');
   });
 
   it('a release on the current count writes nothing', () => {

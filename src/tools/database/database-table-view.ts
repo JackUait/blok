@@ -62,7 +62,7 @@ import {
   IconCopy20,
   IconWarning20,
   IconInfo20,
-  IconChevronRight16,
+  IconDisclosure16,
   IconDotsHorizontal16,
   IconPlus16,
   IconWand16,
@@ -1626,7 +1626,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     toggle.setAttribute('aria-expanded', String(nested.expanded));
     toggle.setAttribute('aria-label', this.t(nested.expanded ? 'tools.database.subItemsCollapse' : 'tools.database.subItemsExpand'));
     toggle.toggleAttribute('data-empty', !nested.hasChildren);
-    toggle.innerHTML = IconChevronRight16;
+    toggle.innerHTML = IconDisclosure16;
 
     return toggle;
   }

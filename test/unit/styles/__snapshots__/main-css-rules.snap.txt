@@ -46591,13 +46591,13 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [data-blok-tool="embed"] [data-role="resize-handle"][data-edge="corner"]::before {
-  background: color-mix(in srgb, var(--blok-icon-on-accent) 50%, transparent);
-  clip-path: polygon(12px 2px, 18px 2px, 18px 18px, 2px 18px, 2px 12px, 12px 12px);
+  background: hsl(from var(--blok-embed-block-resizer-inner-bg) h s l / calc(alpha + 0.05));
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M14 0C12.8955 0 12 .8954 12 2V12H2C.8955 12 0 12.8954 0 14S.8955 16 2 16H14C15.1045 16 16 15.1046 16 14V2C16 .8954 15.1045 0 14 0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 
 [data-blok-tool="embed"] [data-role="resize-handle"][data-edge="corner"]::after {
-  background: hsl(from var(--blok-embed-block-resizer-inner-bg) h s l / calc(alpha + 0.05));
-  clip-path: polygon(13px 3px, 17px 3px, 17px 17px, 3px 17px, 3px 13px, 13px 13px);
+  background: color-mix(in srgb, var(--blok-icon-on-accent) 50%, transparent);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M14 0C12.8955 0 12 .8954 12 2V12H2C.8955 12 0 12.8954 0 14S.8955 16 2 16H14C15.1045 16 16 15.1046 16 14V2C16 .8954 15.1045 0 14 0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 
 [data-resize-blocked="true"] {

@@ -1,8 +1,8 @@
 import type { I18n } from '../../../types/api';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { IconPlus20 } from '../../components/icons';
-import { createTooltipContent } from '../../components/modules/toolbar/tooltip';
-import { hide as hideTooltip, onHover, showReadout } from '../../components/utils/tooltip';
+import { createTooltipContent, TOOLTIP_INK } from '../../components/modules/toolbar/tooltip';
+import { hide as hideTooltip, onHover, show as showTooltip, showReadout } from '../../components/utils/tooltip';
 import { twMerge } from '../../components/utils/tw';
 import { getElementDirection } from '../../components/utils/direction';
 import type { TextDirection } from '../../components/utils/direction';
@@ -57,6 +57,9 @@ const VISUAL_CLASSES = [
 ];
 
 const ICON_SIZE = '12';
+/** The 20-unit + with 1 unit of air, so it reads 8px across as Notion's. Its line is thickened to stay about 1.1px. */
+const ICON_VIEW_BOX = '-1 -1 22 22';
+const ICON_STROKE = '2';
 
 /** A runaway guard: a grid that cannot change size would loop forever. */
 const MAX_STEPS_PER_MOVE = 200;
@@ -78,6 +81,8 @@ interface DragState {
  */
 /** The drawn bar inside an add button's hit strip. */
 const visualBar = (button: HTMLElement): HTMLElement => button.firstElementChild instanceof HTMLElement ? button.firstElementChild : button;
+
+const HINT = { placement: 'bottom', atOnce: true, anchor: visualBar } as const;
 
 const setInlineInsets = (el: HTMLElement, isRtl: boolean, start: string, end: string): void => {
   const { style } = el;
@@ -122,6 +127,8 @@ export class TableAddControls {
   private colVisible = false;
   private interactive = true;
   private dragState: DragState | null = null;
+  private hints = new Map<HTMLElement, HTMLElement>();
+  private dropFrame: number | null = null;
 
   private boundMouseMove: (e: MouseEvent) => void;
   private boundDocumentMouseMove: (e: MouseEvent) => void;
@@ -190,6 +197,10 @@ export class TableAddControls {
       // Capture phase: the thumb still says it is held. Its release ends a scroll.
       if (this.wrapper.querySelector(HELD_THUMB_SELECTOR) !== null) {
         this.restartScrollQuiet();
+      }
+      // A dropped block moves the table under a still pointer, and no move follows.
+      if (this.wrapper.closest(`[${DATA_ATTR.dragging}="true"]`) !== null) {
+        this.recheckAfterDrop();
       }
     };
     this.boundPointerOut = (e: MouseEvent): void => {
@@ -452,6 +463,10 @@ export class TableAddControls {
       cancelAnimationFrame(this.ownScrollFrame);
       this.ownScrollFrame = null;
     }
+    if (this.dropFrame !== null) {
+      cancelAnimationFrame(this.dropFrame);
+      this.dropFrame = null;
+    }
 
     if (this.scrollContainer && this.boundScrollHandler) {
       this.scrollContainer.removeEventListener('scroll', this.boundScrollHandler);
@@ -496,6 +511,15 @@ export class TableAddControls {
 
     const size = this.getTableSize();
     const target = this.dragState.axis === 'row' ? this.addRowBtn : this.addColBtn;
+    const bar = visualBar(target).getBoundingClientRect();
+
+    // The bubble is kept inside the window, so past the edge it would name a bar nobody sees (Notion shows none).
+    if (bar.top > window.innerHeight || bar.bottom < 0 || bar.left > window.innerWidth || bar.right < 0) {
+      hideTooltip();
+
+      return;
+    }
+
     // Notion's readout hangs 6px under the visible bar's 1px ring; a column's sits 4px toward the start.
     const opts = this.dragState.axis === 'row'
       ? { placement: 'bottom' as const, gap: 7, anchor: visualBar }
@@ -595,7 +619,7 @@ export class TableAddControls {
     return delta > 0;
   }
 
-  private handlePointerUp(_e: PointerEvent): void {
+  private handlePointerUp(e: PointerEvent): void {
     if (!this.dragState) {
       return;
     }
@@ -612,7 +636,7 @@ export class TableAddControls {
     document.body.style.cursor = '';
     hideTooltip();
     this.dragState = null;
-    this.markOwnScroll();
+    this.markOwnScroll(didDrag && e.pointerType !== 'touch' ? (): void => this.hintUnder(target, e) : undefined);
 
     if (!didDrag) {
       const clickHandler = axis === 'row' ? this.boundAddRowClick : this.boundAddColClick;
@@ -823,13 +847,39 @@ export class TableAddControls {
     }, HIDE_DELAY_MS);
   }
 
-  /** The scroll a click or drag-end makes fires its event before the next frame. */
-  private markOwnScroll(): void {
+  /** Notion: a drag released on its bar shows the bar's hint again. */
+  private hintUnder(bar: HTMLElement, point: Pick<PointerEvent, 'clientX' | 'clientY'>): void {
+    const hint = this.hints.get(bar);
+    const rect = bar.getBoundingClientRect();
+    const isOnBar = point.clientX >= rect.left && point.clientX < rect.right && point.clientY >= rect.top && point.clientY < rect.bottom;
+
+    if (hint !== undefined && isOnBar) {
+      showTooltip(bar, hint, HINT);
+    }
+  }
+
+  /** The drop itself runs on the mouseup after this pointerup, so the zones are read a frame later. */
+  private recheckAfterDrop(): void {
+    if (this.dropFrame !== null) {
+      cancelAnimationFrame(this.dropFrame);
+    }
+    this.dropFrame = requestAnimationFrame(() => {
+      this.dropFrame = null;
+      this.recheckZones();
+    });
+  }
+
+  /**
+   * The scroll a click or drag-end makes fires its event before the next frame.
+   * @param after - runs once that scroll is over; a scroll closes an open hint
+   */
+  private markOwnScroll(after?: () => void): void {
     if (this.ownScrollFrame !== null) {
       cancelAnimationFrame(this.ownScrollFrame);
     }
     this.ownScrollFrame = requestAnimationFrame(() => {
       this.ownScrollFrame = null;
+      after?.();
     });
   }
 
@@ -965,6 +1015,13 @@ export class TableAddControls {
     });
   }
 
+  private attachHint(btn: HTMLElement, lines: string[]): void {
+    const content = createTooltipContent(lines, TOOLTIP_INK);
+
+    this.hints.set(btn, content);
+    onHover(btn, content, HINT);
+  }
+
   private createAddRowButton(): HTMLElement {
     const btn = document.createElement('div');
 
@@ -990,10 +1047,10 @@ export class TableAddControls {
     this.appendIcon(visual);
     btn.appendChild(visual);
 
-    onHover(btn, createTooltipContent([
+    this.attachHint(btn, [
       this.i18n.t('tools.table.clickToAddRow'),
       this.i18n.t('tools.table.dragToAddRemoveRows'),
-    ]), { placement: 'bottom', atOnce: true, anchor: visualBar });
+    ]);
 
     return btn;
   }
@@ -1023,10 +1080,10 @@ export class TableAddControls {
     this.appendIcon(visual);
     btn.appendChild(visual);
 
-    onHover(btn, createTooltipContent([
+    this.attachHint(btn, [
       this.i18n.t('tools.table.clickToAddColumn'),
       this.i18n.t('tools.table.dragToAddRemoveColumns'),
-    ]), { placement: 'bottom', atOnce: true, anchor: visualBar });
+    ]);
 
     return btn;
   }
@@ -1039,7 +1096,8 @@ export class TableAddControls {
     if (svg) {
       svg.setAttribute('width', ICON_SIZE);
       svg.setAttribute('height', ICON_SIZE);
-      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('viewBox', ICON_VIEW_BOX);
+      svg.querySelector('path')?.setAttribute('stroke-width', ICON_STROKE);
       svg.classList.add('text-gray-500', 'pointer-events-none');
     }
   }

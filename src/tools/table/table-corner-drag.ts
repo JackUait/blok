@@ -1,6 +1,6 @@
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import type { I18n } from '../../../types/api';
-import { createTooltipContent } from '../../components/modules/toolbar/tooltip';
+import { createTooltipContent, TOOLTIP_INK } from '../../components/modules/toolbar/tooltip';
 import { show as showTooltip, showReadout, hide as hideTooltip } from '../../components/utils/tooltip';
 import { getElementDirection } from '../../components/utils/direction';
 
@@ -208,7 +208,7 @@ export class TableCornerDrag {
     // Notion paints no button here: the cursor and this hint are the whole affordance.
     showTooltip(
       this.hitZone,
-      createTooltipContent([this.i18n.t('tools.table.dragToAddRemoveRowsColumns')]),
+      createTooltipContent([this.i18n.t('tools.table.dragToAddRemoveRowsColumns')], TOOLTIP_INK),
       { placement: 'bottom', atOnce: true }
     );
   }

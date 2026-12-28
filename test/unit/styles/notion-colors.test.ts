@@ -291,7 +291,7 @@ describe('Blok parts that paint the same element as Notion', () => {
 
   it('draws tooltip text in the inverse ink', () => {
     expect(read('src/components/utils/tooltip.ts')).toContain("'text-text-on-accent text-xs text-start'");
-    expect(read('src/components/modules/toolbar/tooltip.ts')).toContain("span.style.color = 'var(--blok-text-on-accent)';");
+    expect(read('src/components/modules/toolbar/tooltip.ts')).toContain("TOOLTIP_INK = 'var(--blok-text-on-accent)';");
   });
 
   it('keeps destructive text and white button text at AA contrast, darker than Notion', () => {

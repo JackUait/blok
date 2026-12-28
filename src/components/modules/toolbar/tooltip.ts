@@ -21,12 +21,15 @@ export type TooltipLine = string | TooltipSegment[];
 /** The muted ink of a two-tone hint (Notion's inverse secondary, research/31 §1); the bright part uses the tooltip font colour. */
 export const TOOLTIP_MUTED_INK = 'var(--blok-text-on-accent-soft)';
 
+/** The tooltip's own ink. */
+export const TOOLTIP_INK = 'var(--blok-text-on-accent)';
+
 /**
  * Applies highlight styling (the tooltip ink, semibold weight) to a span element.
  */
 const applyHighlight = (span: HTMLElement): void => {
   // eslint-disable-next-line no-param-reassign -- intentional styling helper
-  span.style.color = 'var(--blok-text-on-accent)';
+  span.style.color = TOOLTIP_INK;
   // eslint-disable-next-line no-param-reassign -- intentional styling helper
   span.style.fontWeight = '500';
 };
@@ -37,15 +40,16 @@ const applyHighlight = (span: HTMLElement): void => {
  * Segment-based lines allow highlighting multiple specific tokens per line.
  *
  * @param lines - Array of lines; each line is a string or an array of TooltipSegment
+ * @param ink - Color of the text that is not highlighted. The table's hints are light throughout, as in Notion
  * @returns The tooltip container element
  */
-export const createTooltipContent = function(lines: TooltipLine[]): HTMLElement {
+export const createTooltipContent = function(lines: TooltipLine[], ink: string = TOOLTIP_MUTED_INK): HTMLElement {
   const container = $.make('div');
 
   container.style.display = 'flex';
   container.style.flexDirection = 'column';
   container.style.gap = '0px';
-  container.style.color = TOOLTIP_MUTED_INK;
+  container.style.color = ink;
 
   lines.forEach((line) => {
     const lineEl = $.make('div');

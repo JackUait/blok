@@ -1247,8 +1247,8 @@ describe('TableRowColControls — geometry and grip state', () => {
 
       vi.advanceTimersByTime(HIDE_DELAY_MS);
 
-      // The pointer never left the grip, so the scheduled hide must be off.
-      expect(controls.getVisibleGripIndices()).toStrictEqual({ col: 0, row: 0 });
+      // The pointer never left the grip, so the scheduled hide must be off. The row's grip goes at once.
+      expect(controls.getVisibleGripIndices()).toStrictEqual({ col: 0, row: -1 });
     });
 
     it('hides the grips when the pointer leaves a grip', () => {

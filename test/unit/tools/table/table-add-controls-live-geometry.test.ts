@@ -5,12 +5,14 @@ import { TableAddControls } from '../../../../src/tools/table/table-add-controls
 const mockShow = vi.fn();
 
 vi.mock('../../../../src/components/utils/tooltip', () => ({
+  show: vi.fn(),
   onHover: vi.fn(),
   hide: vi.fn(),
   showReadout: (...args: unknown[]): void => { mockShow(...args); },
 }));
 
 vi.mock('../../../../src/components/modules/toolbar/tooltip', () => ({
+  TOOLTIP_INK: '',
   createTooltipContent: (): HTMLElement => document.createElement('div'),
 }));
 

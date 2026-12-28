@@ -17,12 +17,14 @@ const mockShow = vi.fn();
 const mockCreateTooltipContent = vi.fn((_lines: string[]) => document.createElement('div'));
 
 vi.mock('../../../../src/components/utils/tooltip', () => ({
+  show: vi.fn(),
   onHover: (...args: unknown[]): void => { mockOnHover(...(args as [unknown, unknown, unknown])); },
   hide: (): void => { mockHide(); },
   showReadout: (...args: unknown[]): void => { mockShow(...args); },
 }));
 
 vi.mock('../../../../src/components/modules/toolbar/tooltip', () => ({
+  TOOLTIP_INK: '',
   createTooltipContent: (...args: unknown[]): HTMLElement => mockCreateTooltipContent(...(args as [string[]])),
 }));
 

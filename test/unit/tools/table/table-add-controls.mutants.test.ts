@@ -9,12 +9,14 @@ const mockHide = vi.fn();
 const mockShow = vi.fn();
 
 vi.mock('../../../../src/components/utils/tooltip', () => ({
+  show: vi.fn(),
   onHover: (...args: unknown[]): void => { mockOnHover(...args); },
   hide: (): void => { mockHide(); },
   showReadout: (...args: unknown[]): void => { mockShow(...args); },
 }));
 
 vi.mock('../../../../src/components/modules/toolbar/tooltip', () => ({
+  TOOLTIP_INK: '',
   createTooltipContent: (): HTMLElement => document.createElement('div'),
 }));
 
@@ -1207,7 +1209,10 @@ describe('TableAddControls — surviving-mutant coverage', () => {
 
       expect(svg.getAttribute('width')).toBe('12');
       expect(svg.getAttribute('height')).toBe('12');
-      expect(svg.getAttribute('viewBox')).toBe('0 0 24 24');
+      // Centered on the 20-unit drawing, so the + sits in the middle of the bar.
+      expect(svg.getAttribute('viewBox')).toBe('-1 -1 22 22');
+      // Drawn at 12px, the line would thin to 0.7px. Notion's is about 1.1px.
+      expect(svg.querySelector('path')?.getAttribute('stroke-width')).toBe('2');
       expect(svg.classList.contains('text-gray-500')).toBe(true);
     });
   });

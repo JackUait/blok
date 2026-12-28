@@ -62,7 +62,7 @@ import { DatabasePropertyMenu } from './database-property-menu';
 import { openRollupSetup } from './database-rollup-setup';
 import { propertyTypeMeta } from './database-property-types';
 import { DatabaseModel, NO_VALUE_GROUP_KEY } from './database-model';
-import { restUntilPointerMoves } from './rest-after-drop';
+import { holdTintUntilPress, restUntilPointerMoves } from './rest-after-drop';
 import { openLinkedAddView, openLinkedPicker } from './database-linked-picker';
 import { openNewSourcePanel } from './database-new-source-panel';
 import { planAiSetup } from './database-ai-setup';
@@ -10943,6 +10943,8 @@ export class DatabaseTool implements BlockTool {
   private handleViewRowDrop(result: TableRowDropResult): boolean {
     if (this.sortsShown(this.shownView()).length > 0) {
       this.onSortedRowDrop(result);
+      // r19: Notion's gallery card is selected while the question is open (a sorted timeline was not measured).
+      if (this.view instanceof DatabaseGalleryView) this.landRow(result.rowId);
 
       return false;
     }
@@ -10997,7 +10999,9 @@ export class DatabaseTool implements BlockTool {
     else context.redraw();
     if (gallery) {
       this.landRows(carried);
-      this.focusLandedItem(rowId);
+      const card = this.focusLandedItem(rowId);
+
+      if (groupKey === fromGroupKey) holdTintUntilPress(card);
     }
   }
 
@@ -12605,6 +12609,7 @@ export class DatabaseTool implements BlockTool {
           // The drop redraws the board; the container stays, so it carries the mark.
           restUntilPointerMoves(this.boardContainer);
           this.handleRowDrop(result);
+          this.keepDropControls(result);
         },
         pageDrop: this.pageDrop(),
       });
@@ -12856,6 +12861,18 @@ export class DatabaseTool implements BlockTool {
     void this.sync.syncMoveRow({ rowId, position: key });
   }
 
+  /** Notion keeps the ⋯ and + of the lane and column head a card landed in until the pointer moves. The drop redrew both. */
+  private keepDropControls({ toOptionId, toSubGroup }: CardDragResult): void {
+    if (toSubGroup === undefined) return;
+    const heads = [...this.boardContainer?.querySelectorAll<HTMLElement>([
+      `[data-blok-database-board-column-head][data-option-id="${CSS.escape(toOptionId)}"] > [data-blok-database-column-header]`,
+      `[data-blok-database-board-lane][data-sub-group="${CSS.escape(toSubGroup)}"] > [data-blok-database-board-lane-header]`,
+    ].join()) ?? []];
+
+    heads.forEach((head) => head.setAttribute('data-drop-target', ''));
+    document.addEventListener('pointermove', () => heads.forEach((head) => head.removeAttribute('data-drop-target')), { once: true, capture: true });
+  }
+
   private handleRowDrop(result: CardDragResult): void {
     const { rowId, toOptionId, beforeRowId, afterRowId } = result;
     const viewConfig = this.shownView();
@@ -12891,7 +12908,7 @@ export class DatabaseTool implements BlockTool {
       }
       this.writeRowValues(rowId, sortedChanges);
       this.landRow(rowId);
-      if (focusCard) this.focusLandedItem(rowId);
+      if (focusCard) holdTintUntilPress(this.focusLandedItem(rowId));
 
       return;
     }
@@ -12921,7 +12938,7 @@ export class DatabaseTool implements BlockTool {
     else move();
     this.rerenderView();
     this.landRows(carried);
-    if (focusCard) this.focusLandedItem(rowId);
+    if (focusCard) holdTintUntilPress(this.focusLandedItem(rowId));
   }
 
   /** The sorts this person sees: their own (D4) or the saved ones. */
@@ -12961,6 +12978,7 @@ export class DatabaseTool implements BlockTool {
       confirmLabel: this.api.i18n.t('tools.database.removeSortingConfirm'),
       cancelLabel: this.api.i18n.t('tools.database.removeSortingCancel'),
       destructive: true,
+      focusConfirm: true,
       directionSource: this.element,
       signal: this.gone.signal,
     }).then((remove) => {
@@ -13508,13 +13526,13 @@ export class DatabaseTool implements BlockTool {
    * A table drop leaves focus on body (Round 93), and so does a Timeline drop (Round 95 §2).
    * `day`: a calendar event split across weeks takes focus on the part in that day's week.
    */
-  private focusLandedItem(rowId: string, day?: string): void {
+  private focusLandedItem(rowId: string, day?: string): HTMLElement | undefined {
     const root = this.viewRoot();
     const id = CSS.escape(rowId);
     const items = [...root?.querySelectorAll<HTMLElement>(`:is(${LANDED_FOCUS_ITEM})[data-row-id="${id}"]`) ?? []];
     const item = items.find((el) => day !== undefined && el.closest('[data-blok-database-calendar-week]')?.querySelector(`[data-day="${CSS.escape(day)}"]`) != null) ?? items[0];
 
-    if (item === undefined) return;
+    if (item === undefined) return undefined;
     // List rows keep one tabbable item, so Tab and the arrows go on from here. Board and gallery cards are all tabbable.
     if (item.matches('[data-blok-database-list-row]')) {
       root?.querySelectorAll<HTMLElement>('[data-blok-database-list-row]').forEach((el) => el.setAttribute('tabindex', el === item ? '0' : '-1'));
@@ -13522,6 +13540,8 @@ export class DatabaseTool implements BlockTool {
     item.focus({ preventScroll: true });
     // A range from before the drag outlives focus (and jsdom's focus adds one); Notion leaves none.
     window.getSelection()?.removeAllRanges();
+
+    return item;
   }
 
   private clearRowSelection(): void {

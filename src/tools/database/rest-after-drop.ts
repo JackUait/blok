@@ -8,3 +8,13 @@ export const restUntilPointerMoves = (host: HTMLElement | null): void => {
   host.setAttribute('data-resting', '');
   document.addEventListener('pointermove', () => host.removeAttribute('data-resting'), { once: true, capture: true });
 };
+
+/**
+ * Keeps a dragged card's hover fill until the next press, wherever the pointer goes: Notion does so after
+ * Escape and after a drop in the card's own column.
+ */
+export const holdTintUntilPress = (card: HTMLElement | null | undefined): void => {
+  if (card === null || card === undefined || card.hasAttribute('data-tint-held')) return;
+  card.setAttribute('data-tint-held', '');
+  document.addEventListener('pointerdown', () => card.removeAttribute('data-tint-held'), { once: true, capture: true });
+};

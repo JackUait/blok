@@ -2539,6 +2539,8 @@
   "tools.database.settingsDependencyShiftMaintain": "פֿאַררוקן און האַלטן די צײַט צווישן פּונקטן",
   "tools.database.settingsDependencyShiftNone": "ניט פֿאַררוקן אויטאָמאַטיש",
   "tools.database.settingsDependencyWeekends": "אויסמײַדן סוף־וואָכן",
+  "tools.database.dependenciesDialogDescription": "ניצט אָפּהענגיקייטן צו ווײַזן פּונקטן וואָס בלאָקירן אַנדערע אָדער ווערן דורך זיי בלאָקירט.",
+  "tools.database.dependenciesDialogWeekendsDescription": "פֿאַרהיט אַז פֿאַררוקטע פּונקטן זאָלן זיך אָנהייבן אָדער ענדיקן סוף־וואָך",
   "tools.database.linkedSourceMissing": "דער אָריגינעלער דאַטאַבאַנק איז אויסגעמעקט געוואָרן און מע קען אים נישט רעדאַגירן",
   "tools.database.linkedLinkSource": "פֿאַרבינדן אַ דאַטן־מקור",
   "tools.database.linkedPanelTitle": "נײַער דאַטאַבאַנק",

@@ -2539,6 +2539,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Anjak dan kekalkan jarak masa antara item",
   "tools.database.settingsDependencyShiftNone": "Jangan anjak secara automatik",
   "tools.database.settingsDependencyWeekends": "Elakkan hujung minggu",
+  "tools.database.dependenciesDialogDescription": "Gunakan kebergantungan untuk menunjukkan item yang menyekat atau disekat oleh item lain.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Menghalang item yang dianjak daripada bermula atau berakhir pada hujung minggu",
   "tools.database.linkedSourceMissing": "Pangkalan data asal telah dipadamkan dan tidak boleh diedit",
   "tools.database.linkedLinkSource": "Pautkan sumber data",
   "tools.database.linkedPanelTitle": "Pangkalan data baharu",

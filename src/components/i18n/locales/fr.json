@@ -2565,6 +2565,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Décaler et conserver l’écart entre les éléments",
   "tools.database.settingsDependencyShiftNone": "Ne pas décaler automatiquement",
   "tools.database.settingsDependencyWeekends": "Éviter les week-ends",
+  "tools.database.dependenciesDialogDescription": "Utilisez les dépendances pour montrer les éléments qui en bloquent d’autres ou sont bloqués par eux.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Empêche les éléments décalés de commencer ou de finir le week-end",
   "tools.database.linkedSourceMissing": "La base de données d’origine a été supprimée et ne peut pas être modifiée",
   "tools.database.linkedLinkSource": "Lier une source de données",
   "tools.database.linkedPanelTitle": "Nouvelle base de données",

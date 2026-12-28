@@ -2565,6 +2565,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Помери и задржи размак између ставки",
   "tools.database.settingsDependencyShiftNone": "Не померај аутоматски",
   "tools.database.settingsDependencyWeekends": "Избегавај викенде",
+  "tools.database.dependenciesDialogDescription": "Користите зависности да прикажете ставке које блокирају друге ставке или су њима блокиране.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Померене ставке не почињу и не завршавају се викендом",
   "tools.database.linkedSourceMissing": "Оригинална база података је обрисана и не може да се уређује",
   "tools.database.linkedLinkSource": "Повежи извор података",
   "tools.database.linkedPanelTitle": "Нова база података",

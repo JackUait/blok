@@ -2539,6 +2539,8 @@
   "tools.database.settingsDependencyShiftMaintain": "جابه‌جایی و حفظ فاصله زمانی بین موردها",
   "tools.database.settingsDependencyShiftNone": "بدون جابه‌جایی خودکار",
   "tools.database.settingsDependencyWeekends": "پرهیز از آخر هفته‌ها",
+  "tools.database.dependenciesDialogDescription": "از وابستگی‌ها برای نشان دادن موردهایی استفاده کنید که موردهای دیگر را مسدود می‌کنند یا با آن‌ها مسدود شده‌اند.",
+  "tools.database.dependenciesDialogWeekendsDescription": "موردهای جابه‌جاشده در آخر هفته شروع یا تمام نمی‌شوند",
   "tools.database.linkedSourceMissing": "پایگاه داده اصلی حذف شده است و قابل ویرایش نیست",
   "tools.database.linkedLinkSource": "پیوند دادن منبع داده",
   "tools.database.linkedPanelTitle": "پایگاه داده جدید",

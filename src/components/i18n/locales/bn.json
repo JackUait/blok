@@ -2539,6 +2539,8 @@
   "tools.database.settingsDependencyShiftMaintain": "সরান ও আইটেমগুলোর মধ্যের ব্যবধান বজায় রাখুন",
   "tools.database.settingsDependencyShiftNone": "স্বয়ংক্রিয়ভাবে সরাবেন না",
   "tools.database.settingsDependencyWeekends": "সপ্তাহান্ত এড়িয়ে চলুন",
+  "tools.database.dependenciesDialogDescription": "কোন আইটেমগুলো অন্য আইটেমকে বাধা দেয় বা অন্য আইটেমে বাধা পায়, তা দেখাতে নির্ভরতা ব্যবহার করুন।",
+  "tools.database.dependenciesDialogWeekendsDescription": "সরানো আইটেম যেন সপ্তাহান্তে শুরু বা শেষ না হয়",
   "tools.database.linkedSourceMissing": "মূল ডেটাবেসটি মুছে ফেলা হয়েছে এবং এটি সম্পাদনা করা যাবে না",
   "tools.database.linkedLinkSource": "একটি ডেটা সোর্স লিঙ্ক করুন",
   "tools.database.linkedPanelTitle": "নতুন ডেটাবেস",

@@ -2539,6 +2539,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Siirrä ja säilytä kohteiden välinen aika",
   "tools.database.settingsDependencyShiftNone": "Älä siirrä automaattisesti",
   "tools.database.settingsDependencyWeekends": "Vältä viikonloppuja",
+  "tools.database.dependenciesDialogDescription": "Näytä riippuvuuksilla, mitkä kohteet estävät muita tai ovat niiden estämiä.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Siirretyt kohteet eivät ala tai pääty viikonloppuna",
   "tools.database.linkedSourceMissing": "Alkuperäinen tietokanta on poistettu, eikä sitä voi muokata",
   "tools.database.linkedLinkSource": "Linkitä tietolähde",
   "tools.database.linkedPanelTitle": "Uusi tietokanta",

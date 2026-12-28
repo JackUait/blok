@@ -2591,6 +2591,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Premakni in ohrani razmik med elementi",
   "tools.database.settingsDependencyShiftNone": "Ne premikaj samodejno",
   "tools.database.settingsDependencyWeekends": "Izogni se vikendom",
+  "tools.database.dependenciesDialogDescription": "Z odvisnostmi pokažite, kateri elementi blokirajo druge ali so zaradi njih blokirani.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Premaknjeni elementi se ne začnejo ali končajo med vikendom",
   "tools.database.linkedSourceMissing": "Izvirna podatkovna baza je bila izbrisana in je ni mogoče urejati",
   "tools.database.linkedLinkSource": "Poveži vir podatkov",
   "tools.database.linkedPanelTitle": "Nova zbirka podatkov",

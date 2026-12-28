@@ -2539,6 +2539,8 @@
   "tools.database.settingsDependencyShiftMaintain": "بگوازەرەوە و ماوەی نێوان بڕگەکان بپارێزە",
   "tools.database.settingsDependencyShiftNone": "بە شێوەی خۆکار مەگوازەرەوە",
   "tools.database.settingsDependencyWeekends": "خۆلادان لە کۆتایی هەفتە",
+  "tools.database.dependenciesDialogDescription": "پێوەبەستەییەکان بەکاربهێنە بۆ پیشاندانی ئەو بڕگانەی بڕگەی تر بەربەست دەکەن یان بەهۆیانەوە بەربەست کراون.",
+  "tools.database.dependenciesDialogWeekendsDescription": "ڕێگری دەکات لەوەی بڕگە گوازراوەکان لە کۆتایی هەفتەدا دەست پێ بکەن یان تەواو بن",
   "tools.database.linkedSourceMissing": "داتابەیسی ڕەسەن سڕاوەتەوە و ناتوانرێت دەستکاری بکرێت",
   "tools.database.linkedLinkSource": "بەستنەوەی سەرچاوەیەکی داتا",
   "tools.database.linkedPanelTitle": "داتابەیسی نوێ",

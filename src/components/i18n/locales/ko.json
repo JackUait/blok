@@ -2539,6 +2539,8 @@
   "tools.database.settingsDependencyShiftMaintain": "이동하고 항목 간 간격 유지",
   "tools.database.settingsDependencyShiftNone": "자동으로 이동하지 않음",
   "tools.database.settingsDependencyWeekends": "주말 피하기",
+  "tools.database.dependenciesDialogDescription": "종속성을 사용해 다른 항목을 차단하거나 다른 항목에 차단된 항목을 표시하세요.",
+  "tools.database.dependenciesDialogWeekendsDescription": "이동한 항목이 주말에 시작하거나 끝나지 않게 합니다",
   "tools.database.linkedSourceMissing": "원본 데이터베이스가 삭제되어 편집할 수 없습니다",
   "tools.database.linkedLinkSource": "데이터 소스 연결",
   "tools.database.linkedPanelTitle": "새 데이터베이스",

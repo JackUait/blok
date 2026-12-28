@@ -935,6 +935,8 @@ export type BlokMessageKey =
   | 'tools.database.deleteView'
   | 'tools.database.dependenciesBlockedByName'
   | 'tools.database.dependenciesBlockingName'
+  | 'tools.database.dependenciesDialogDescription'
+  | 'tools.database.dependenciesDialogWeekendsDescription'
   | 'tools.database.descriptionPlaceholder'
   | 'tools.database.divideBy'
   | 'tools.database.downloadCover'

@@ -2539,6 +2539,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Измествай и запазвай интервала между елементите",
   "tools.database.settingsDependencyShiftNone": "Не измествай автоматично",
   "tools.database.settingsDependencyWeekends": "Пропускай почивните дни",
+  "tools.database.dependenciesDialogDescription": "Използвайте зависимости, за да покажете кои елементи блокират други или са блокирани от тях.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Изместените елементи не започват и не завършват в почивни дни",
   "tools.database.linkedSourceMissing": "Оригиналната база данни е изтрита и не може да се редактира",
   "tools.database.linkedLinkSource": "Свържи източник на данни",
   "tools.database.linkedPanelTitle": "Нова база данни",

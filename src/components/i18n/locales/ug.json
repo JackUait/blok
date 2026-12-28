@@ -2539,6 +2539,8 @@
   "tools.database.settingsDependencyShiftMaintain": "يۆتكەش ۋە تۈرلەر ئارىسىدىكى ۋاقىتنى ساقلاش",
   "tools.database.settingsDependencyShiftNone": "ئاپتوماتىك يۆتكىمەسلىك",
   "tools.database.settingsDependencyWeekends": "ھەپتە ئاخىرىدىن ساقلىنىش",
+  "tools.database.dependenciesDialogDescription": "باشقا تۈرلەرنى توسۇۋاتقان ياكى ئۇلار تەرىپىدىن توسۇلغان تۈرلەرنى كۆرسىتىش ئۈچۈن بېقىنىشچانلىقنى ئىشلىتىڭ.",
+  "tools.database.dependenciesDialogWeekendsDescription": "يۆتكەلگەن تۈرلەرنىڭ ھەپتە ئاخىرىدا باشلىنىشى ياكى ئاخىرلىشىشىنىڭ ئالدىنى ئالىدۇ",
   "tools.database.linkedSourceMissing": "ئەسلى ساندان ئۆچۈرۈلدى، ئۇنى تەھرىرلىگىلى بولمايدۇ",
   "tools.database.linkedLinkSource": "سانلىق مەلۇمات مەنبەسى ئۇلاش",
   "tools.database.linkedPanelTitle": "يېڭى ساندان",

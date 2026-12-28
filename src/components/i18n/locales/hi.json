@@ -2539,6 +2539,8 @@
   "tools.database.settingsDependencyShiftMaintain": "खिसकाएँ और आइटम के बीच का अंतर बनाए रखें",
   "tools.database.settingsDependencyShiftNone": "अपने-आप न खिसकाएँ",
   "tools.database.settingsDependencyWeekends": "सप्ताहांत से बचें",
+  "tools.database.dependenciesDialogDescription": "निर्भरताओं से दिखाएँ कि कौन-से आइटम दूसरे आइटम को रोकते हैं या उनसे रुके हुए हैं।",
+  "tools.database.dependenciesDialogWeekendsDescription": "खिसकाए गए आइटम को सप्ताहांत पर शुरू या खत्म होने से रोकता है",
   "tools.database.linkedSourceMissing": "मूल डेटाबेस हटा दिया गया है और इसे संपादित नहीं किया जा सकता",
   "tools.database.linkedLinkSource": "डेटा स्रोत लिंक करें",
   "tools.database.linkedPanelTitle": "नया डेटाबेस",

@@ -3,6 +3,7 @@ import type { BlokEventMap } from '../events';
 import { FakeCursorAboutToBeToggled, FakeCursorHaveBeenSet } from '../events';
 import { SelectionUtils } from '../selection/index';
 import { PLATE, PLATE_LEAVING } from '../utils/block-neighbors';
+import { noteSelectedChange } from '../utils/selected-changes';
 import { delayTogether } from '../utils/delay-together';
 import type { EventsDispatcher } from '../utils/events';
 import { prefersReducedMotion } from '../utils/reduced-motion';
@@ -47,6 +48,9 @@ export class SelectionManager {
     const wasSelected = this.isSelected;
 
     this.isSelected = state;
+    if (wasSelected !== state) {
+      noteSelectedChange();
+    }
 
     // Toggle data attribute
     if (state) {

@@ -5,6 +5,8 @@ import { resolveCaretRange } from '../collaboration/caret-position';
 import { applyDirectedSpanningSelection } from '../../selection/cross-block-range';
 import { DATA_ATTR } from '../../constants/data-attributes';
 import { forgetNoSelection, pageSelection, setSelectionAside } from '../../utils/page-selection';
+import { selectOnly } from '../../utils/selected-blocks';
+import { selectedChanges } from '../../utils/selected-changes';
 import { restoreScroll, restoreScrollBeforePaint, scrollPlace, showCaret } from '../../utils/reveal-block';
 import { AttributeWatch } from '../../utils/attribute-watch';
 import { hiddenAncestors, hiddenAncestorsOnce, hiddenBlockCheck, isCollapsedContainer } from '../blockManager/new-block-placement';
@@ -525,6 +527,9 @@ export class UndoHistory {
   private caretAtRedoPress = false;
   /** The caret the last undo or redo restored, until the next gesture. */
   private restoredCaret: CaretSnapshot | null = null;
+
+  /** The block selection the last rebuild left whole, and {@link selectedChanges} right after it. */
+  private rebuiltSelection: { ids: readonly string[]; wanted: ReadonlySet<string>; changes: number } | null = null;
   /** A block's own control (a to-do checkbox) focused at the press in progress. */
   private controlAtPress: { control: HTMLElement; blockId: string } | null = null;
   /** The selection live when each step was last undone. Its redo restores it. */
@@ -3065,23 +3070,63 @@ export class UndoHistory {
    * (a tool that cannot take the data in place), and the rebuild drops focus
    * to the body.
    * @param blockId - the rebuilt block
+   * @param moreFollow - the same replay still rebuilds others, and calls again after the last one
+   * @returns whether the block is only marked: the last call settles the selection
    */
-  public reapplyCaretAfterRebuild(blockId: string): void {
+  public reapplyCaretAfterRebuild(blockId: string, moreFollow = false): boolean {
     const snapshot = this.restoredCaret;
 
     if (snapshot === null || snapshot.title === true) {
-      return;
+      return false;
+    }
+
+    if (snapshot.blocks !== undefined && moreFollow && this.markRebuilt(snapshot.blocks, blockId)) {
+      return true;
     }
 
     const restored = snapshot.blocks ?? [snapshot.blockId];
 
     if (snapshot.blocks !== undefined && this.reselectRebuilt(snapshot.blocks, snapshot.shown ?? [], blockId)) {
-      return;
+      return false;
     }
 
     if (restored.some((id) => this.isSelfOrInside(id, blockId))) {
       this.restoreCaretSnapshot(snapshot);
     }
+
+    return false;
+  }
+
+  /**
+   * Marks one rebuilt block of the restored selection as selected. Does not look
+   * at the other blocks: a replay can rebuild thousands.
+   * @param ids - the restored selection
+   * @param blockId - the rebuilt block
+   * @returns false when only the whole selection can be restored
+   */
+  private markRebuilt(ids: readonly string[], blockId: string): boolean {
+    const left = this.rebuiltSelection;
+
+    // Somebody selected or deselected a block since: the next rebuild brings the whole selection back.
+    if (left?.ids !== ids || left.changes !== selectedChanges() || !left.wanted.has(blockId)) {
+      return false;
+    }
+    const { BlockManager } = this.blok;
+    const block = BlockManager.getBlockById(blockId);
+    const first = ids.find((id) => BlockManager.getBlockById(id) !== undefined);
+
+    if (block === undefined || first === undefined) {
+      return false;
+    }
+    BlockManager.currentBlock = BlockManager.getBlockById(first);
+    // As selecting it alone does: a caret set since the last rebuild goes.
+    pageSelection()?.removeAllRanges();
+    selectOnly([block], new Set([block]));
+    left.changes = selectedChanges();
+    this.blok.BlockSelection.clearCache();
+    this.blurFocusedBlock();
+
+    return true;
   }
 
   /**
@@ -3111,6 +3156,7 @@ export class UndoHistory {
     BlockManager.currentBlock = found[0];
     found.filter(block => block.id === blockId || !block.selected).forEach(block => BlockSelection.selectBlock(block));
     this.blurFocusedBlock();
+    this.rebuiltSelection = { ids, wanted, changes: selectedChanges() };
 
     return true;
   }

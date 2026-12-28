@@ -1412,8 +1412,8 @@ export class YjsManager extends Module {
   }
 
   /** See {@link UndoHistory.reapplyCaretAfterRebuild}. */
-  public reapplyCaretAfterRebuild(blockId: string): void {
-    this.undoHistory.reapplyCaretAfterRebuild(blockId);
+  public reapplyCaretAfterRebuild(blockId: string, moreFollow?: boolean): boolean {
+    return this.undoHistory.reapplyCaretAfterRebuild(blockId, moreFollow);
   }
 
   /** See {@link UndoHistory.rebaseCaretSnapshots}. */

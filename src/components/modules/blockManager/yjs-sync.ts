@@ -20,7 +20,7 @@ import { moveElementAfter, moveElementBefore } from '../../utils/html';
 import { longestRun } from '../../utils/longest-run';
 import { composeOldShapeData, holdsWordsOfOthers } from '../../utils/old-shape';
 import { equals } from '../../utils/object';
-import { pageSelection } from '../../utils/page-selection';
+import { forgetNoSelection, holdNoSelection, pageSelection } from '../../utils/page-selection';
 import { sanitizeBlocks, stripUnsafeUrlsDeep } from '../../utils/sanitizer';
 import { dfsOrder, flatIndexForPlacement, isRunInPlace, subtreeEnd, type TreePlacement } from '../../utils/tree-order';
 import type { YjsManager } from '../yjs';
@@ -265,6 +265,12 @@ export class BlockYjsSync {
    * the operation's function returns (or its promise settles).
    */
   private activeOperationDepth = 0;
+
+  /** Rewrites of undo and redo that wait for their tool, or whose answer is not worked in yet. */
+  private readonly openHistoryRewrites = new Set<symbol>();
+
+  /** Set while blocks they rebuilt are marked, but the selection as a whole is not settled. */
+  private rebuiltByHistory: { blockId: string; endHold: () => void } | null = null;
 
   /** How many undo, redo or peer events are being applied right now. */
   private replayHandlerDepth = 0;
@@ -1639,6 +1645,11 @@ export class BlockYjsSync {
     // observers cannot write back to Yjs and clear the redo stack.
     this.markRewrittenFromDocument(blockId, data);
     this.applyingData.set(blockId, data);
+    const rewrite = Symbol(blockId);
+
+    if (replaySourceOf(origin) === 'history') {
+      this.openHistoryRewrites.add(rewrite);
+    }
     void this.withAtomicOperationAsync(async () => {
       const replaySource = replaySourceOf(origin);
 
@@ -1665,6 +1676,8 @@ export class BlockYjsSync {
         this.placeFollowedCaret(blockId);
         rebaseHistory?.();
         this.announceReplay(block, data, this.replayParticipation.get(blockId) ?? replaySource);
+        this.openHistoryRewrites.delete(rewrite);
+        this.settleRebuiltSelection();
       } else {
         // After an await, so outside `syncBlockFromYjs`'s mark.
         this.asPeerChange(origin, () => {
@@ -1678,12 +1691,57 @@ export class BlockYjsSync {
             replaySource: replaySourceOf(origin),
           });
         });
+        // Not before the rebuild: tools often answer all at once, and then the first rebuild would count as the last.
+        this.openHistoryRewrites.delete(rewrite);
         // The undo history set its caret in the old block before the await.
         if (replaySource === 'history') {
-          this.dependencies.YjsManager.reapplyCaretAfterRebuild(blockId);
+          this.reselectAfterRebuild(blockId);
         }
       }
-    }, { extendThroughRAF: true, blockId });
+    }, { extendThroughRAF: true, blockId }).finally(() => {
+      this.openHistoryRewrites.delete(rewrite);
+      this.settleRebuiltSelection();
+    });
+  }
+
+  /**
+   * Gives a block that undo or redo rebuilt its caret or selection back. While
+   * others still wait, a selected one is only marked: the last one settles all.
+   * @param blockId - the rebuilt block
+   */
+  private reselectAfterRebuild(blockId: string): void {
+    const isMarked = this.dependencies.YjsManager.reapplyCaretAfterRebuild(blockId, this.openHistoryRewrites.size > 0);
+
+    if (!isMarked) {
+      this.settleRebuiltSelection();
+
+      return;
+    }
+    if (this.rebuiltByHistory !== null) {
+      this.rebuiltByHistory.blockId = blockId;
+
+      return;
+    }
+    // Blocks are selected, so there is no caret. Asking the page again after each rebuild would lay it out each time.
+    void holdNoSelection(() => new Promise<void>((endHold) => {
+      this.rebuiltByHistory = { blockId, endHold };
+    }));
+  }
+
+  /** Settles the marked blocks once no rewrite waits, also when the last one rebuilt none of them. */
+  private settleRebuiltSelection(): void {
+    const blockId = this.rebuiltByHistory?.blockId;
+
+    if (this.openHistoryRewrites.size > 0 || blockId === undefined) {
+      return;
+    }
+    forgetNoSelection();
+    // A caret set after the last rebuild stays, and so does a selection cleared after it.
+    if (pageSelection() === null && this.repository.getBlockById(blockId)?.selected === true) {
+      this.dependencies.YjsManager.reapplyCaretAfterRebuild(blockId);
+    }
+    this.rebuiltByHistory?.endHold();
+    this.rebuiltByHistory = null;
   }
 
   /**

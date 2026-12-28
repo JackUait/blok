@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { within } from '@testing-library/dom';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -52,6 +55,42 @@ describe('openDatabaseConfirm', () => {
     expect(within(document.body).queryByRole('alertdialog')).toBeNull();
     panel?.dispatchEvent(new Event('animationend', { bubbles: true }));
     expect(backdrop?.isConnected).toBe(false);
+  });
+
+  it('lets undo through to the editor in view behind it, but not from over a dialog that covers it', () => {
+    const owner = (): string | null | undefined => document.querySelector('[data-blok-database-confirm]')?.getAttribute('data-blok-keyboard-owner');
+
+    void open();
+    expect(owner()).toBe('question');
+    document.body.innerHTML = '';
+    const cover = document.createElement('div');
+
+    cover.setAttribute('data-blok-keyboard-owner', '');
+    document.body.appendChild(cover);
+    void openDatabaseConfirm({ title: 'Discard?', confirmLabel: 'Discard', container: cover });
+    expect(owner()).toBe('');
+  });
+
+  it('does not open, and answers no, when what asked is already gone', async () => {
+    const gone = new AbortController();
+
+    gone.abort();
+    await expect(openDatabaseConfirm({ title: 'Delete?', confirmLabel: 'Delete', signal: gone.signal })).resolves.toBe(false);
+    expect(dialog()).toBeNull();
+  });
+
+  // A question left open after its editor keeps the keyboard from the next one.
+  it('is always tied to what asked: by a signal, or by the popover it stands in', () => {
+    const folder = resolve(process.cwd(), 'src/tools/database');
+    const untied = readdirSync(folder).filter((name) => name.endsWith('.ts') && name !== 'database-confirm-dialog.ts').flatMap((name) => {
+      const source = readFileSync(resolve(folder, name), 'utf8');
+
+      return [...source.matchAll(/^( *).*openDatabase(?:Confirm|Choice)\(\{\n[\s\S]*?\n\1\}\)/gm)]
+        .filter(([call]) => !/\bsignal[:,]|popoverSurface\(|container: root/.test(call))
+        .map(([call]) => `${name}: ${/title: .*/.exec(call)?.[0] ?? call}`);
+    });
+
+    expect(untied).toEqual([]);
   });
 
   // Without it the editor's Tab handling moves the current block behind the dialog and focus stays put.

@@ -150,7 +150,7 @@ export class PasteEngine {
   }
 
   private get pageConfig(): PageConfig | undefined {
-    return this.Blok.Tools.blockTools.get('page')?.settings as PageConfig | undefined;
+    return this.Blok.Tools.blockTools.get('page')?.settings;
   }
 
   private pasteOf(clipboard: DataTransfer): PreparedPaste {

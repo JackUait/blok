@@ -24,6 +24,9 @@ export interface PasteHandler {
    */
   canHandle(data: unknown): number;
 
+  /** Whether `handle` takes data `canHandle` accepts. Without it, it does. Changes nothing. */
+  claims?(data: unknown, context: HandlerContext): boolean;
+
   /**
    * Process the data and insert blocks.
    * @returns true if handled, false otherwise

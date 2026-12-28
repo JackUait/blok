@@ -12,6 +12,7 @@ import { enclosingCellTable } from '../components/utils/enclosing-cell-table';
 import { subtreeEndIndex } from '../components/utils/blocks-tree';
 import { parseUntrustedHtml } from '../components/utils/inert-html';
 import type { InternalMarkdownImportConfig } from './types';
+import type { HostAnswers } from '../components/modules/paste/host-answers';
 import { pastedPageId, pastedPageMentions, type PastedPageLink } from '../components/modules/paste/pasted-page-id';
 import { importMarkdown } from '../components/modules/paste/paste-code';
 
@@ -96,7 +97,7 @@ export class MarkdownHandler extends BasePasteHandler implements PasteHandler {
       return false;
     }
 
-    const rawOutputBlocks = await this.convert(data);
+    const rawOutputBlocks = context.markdown === undefined ? await this.convert(data, context.answers) : context.markdown;
 
     // The host's resolve may be slow: the editor can be gone by now. Handled,
     // so no later handler pastes it either.
@@ -278,8 +279,10 @@ export class MarkdownHandler extends BasePasteHandler implements PasteHandler {
    * the pipeline never reaches TextHandler and the paste silently does
    * nothing. Only conversion is guarded: a throw after insertMany must not
    * report false and get re-pasted as plain text on top of the inserted blocks.
+   * @param data - the Markdown
+   * @param answers - what the host said before, for this paste
    */
-  private async convert(data: string): Promise<OutputBlockData[] | null> {
+  async convert(data: string, answers?: HostAnswers): Promise<OutputBlockData[] | null> {
     try {
       const { markdownToBlocks } = await importMarkdown();
 
@@ -305,7 +308,7 @@ export class MarkdownHandler extends BasePasteHandler implements PasteHandler {
 
       // The host's titles may come async; the converter is sync. Ask first,
       // then convert again with the answers.
-      const pageIds = await pastedPageMentions(this.Blok.Tools, links);
+      const pageIds = await pastedPageMentions(this.Blok.Tools, links, answers);
       const mentions = new Map(links.map(({ href, text }, index) => [`${href}\n${text}`, pageIds[index]]));
 
       const convert: InternalMarkdownImportConfig = { ...config, pageIdFromHref: (href, text) => mentions.get(`${href}\n${text}`) };

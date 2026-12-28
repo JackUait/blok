@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { OutputBlockData } from '../../../types';
+import { Page } from '../../../src/tools';
 import { loadPasteEngine } from '../helpers/paste-engine';
-import { bootExact, holderOf, P, settle, type Booted } from './helpers/exactness';
+import { ALL_TOOLS, bootExact, holderOf, P, settle, type Booted } from './helpers/exactness';
 
 /**
  * A run of blocks pasted at a caret in a cell that is not the table's first
@@ -108,5 +109,57 @@ describe('blocks pasted at a caret in a later cell', () => {
     await settle();
 
     expect(await cells(booted)).toEqual([['T00'], ['TFirst', 'Middle', 'Second01'], ['T10'], ['hello']]);
+  });
+
+  describe('a copied cell with a page mention, while the host is slow to answer', () => {
+    const CELL = {
+      'text/html': `<table data-blok-table-cells='${JSON.stringify({
+        rows: 1, cols: 1, cells: [[{ blocks: [{ tool: 'paragraph', data: { text: 'See <a data-blok-page-id="1">Plan</a>' } }] }]],
+      }).replace(/'/g, '&#39;')}'><tr><td>See Plan</td></tr></table>`,
+      'text/plain': 'See Plan',
+    };
+    const bootSlow = async (): Promise<{ b: Booted; give: () => Promise<void> }> => {
+      const host: { give?: () => void } = {};
+      const answer = new Promise<{ title: string }>((resolve) => {
+        host.give = (): void => resolve({ title: 'Plan' });
+      });
+      const b = await bootExact(structuredClone(DOC), { tools: { ...ALL_TOOLS, page: { class: Page, config: { resolve: () => answer } } } });
+
+      booted = b;
+      await loadPasteEngine();
+
+      return {
+        b,
+        give: async (): Promise<void> => {
+          host.give?.();
+          await settle();
+          await settle();
+        },
+      };
+    };
+
+    it('lands where it was made when the caret has moved', async () => {
+      const { b, give } = await bootSlow();
+
+      pasteAt(b, 'c11', 2, CELL);
+      await settle();
+      expect((await cells(b))[3]).toEqual(['hello']);
+      const other = holderOf(b.root, 'out').querySelector<HTMLElement>('[contenteditable="true"]');
+
+      other?.focus();
+      window.getSelection()?.collapse(other?.firstChild ?? null, 3);
+      await give();
+      expect(holderOf(b.root, 'c11').textContent).toMatch(/^heSee .*llo$/);
+      expect(holderOf(b.root, 'out').textContent).toBe('outside');
+    });
+
+    it('is dropped when the editor is read-only by then', async () => {
+      const { b, give } = await bootSlow();
+
+      pasteAt(b, 'c11', 2, CELL);
+      await (b.editor.module as unknown as { readOnly: { toggle: (state: boolean) => Promise<boolean> } }).readOnly.toggle(true);
+      await give();
+      expect(b.root.textContent).not.toContain('See');
+    });
   });
 });

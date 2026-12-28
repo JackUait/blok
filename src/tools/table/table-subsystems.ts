@@ -51,6 +51,7 @@ import { TableScrollThumb } from './table-scroll-thumb';
 import { scrollToInlineEnd } from './table-direction';
 import type { CellPlacement, ClipboardBlockData, TableCellsClipboard } from './types';
 import { BLOK_MIME_TYPE } from '../../components/modules/paste/constants';
+import { placeIn, selectPlace } from '../../components/modules/paste/paste-place';
 import { preprocessPastedHtml } from '../../components/modules/paste/preprocess-pasted-html';
 import { findOwn } from '../../components/utils/own-element';
 import { markPasteContinuation, pasteContinuationSettled } from '../../components/utils/paste-continuation';
@@ -1977,14 +1978,28 @@ export class TableSubsystems {
       return;
     }
 
+    const caretBlock = this.blockOf(activeElement);
+    const selection = window.getSelection();
+    const place = placeIn(caretBlock ?? undefined, selection !== null && selection.rangeCount > 0 ? selection.getRangeAt(0) : null);
+
     void this.confirmPastedPages(gridEl, payload, pageIds).then(() => {
-      // The table can be gone while the host resolves.
-      if (gridEl.isConnected && targetCell.isConnected) {
+      // The table can be gone, or closed for editing, while the host resolves.
+      if (gridEl.isConnected && targetCell.isConnected && !this.host.readOnly) {
+        // A one-cell paste goes in at the caret, which may have moved.
+        if (caretBlock !== null && caretBlock.holder.isConnected) {
+          selectPlace(caretBlock, place);
+        }
         this.landGridPaste(payload, { targetCell, targetRowIndex, targetColIndex, isTextOnlySingleCell, caretBlockId, contentOutsideTable }, gridEl);
       }
     }).catch((error: unknown) => {
       logLabeled('Table: could not paste the cells', 'warn', error);
     });
+  }
+
+  private blockOf(element: HTMLElement): BlockAPI | null {
+    const id = element.closest('[data-blok-id]')?.getAttribute('data-blok-id') ?? null;
+
+    return id === null ? null : this.host.api.blocks.getById(id);
   }
 
   /**

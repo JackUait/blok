@@ -26,17 +26,22 @@ const code = vi.hoisted(() => {
     return { opened, open: parts.open ?? ((): void => undefined), fail: parts.fail ?? ((): void => undefined), isLoaded: false };
   };
 
-  return { gate, engine: gate(), markdown: gate() };
+  return { gate, engine: gate(), markdown: gate(), loads: 0 };
 });
 
 vi.mock('../../../src/components/modules/paste/paste-code', async (importOriginal) => {
   const actual = await importOriginal<typeof PasteCode>();
 
   return {
-    importEngine: () => code.engine.opened.then(() => actual.importEngine()),
+    importEngine: () => {
+      code.loads++;
+
+      return code.engine.opened.then(() => actual.importEngine());
+    },
     importMarkdown: async () => {
       const { markdown } = code;
 
+      code.loads++;
       await markdown.opened;
       const converter = await actual.importMarkdown();
 
@@ -61,6 +66,7 @@ vi.mock('../../../src/components/utils/logger', async (importOriginal) => ({
 
 import { DocumentStore } from '../../../src/components/modules/yjs/document-store';
 import { YBlockSerializer } from '../../../src/components/modules/yjs/serializer';
+import { BLOK_MIME_TYPE } from '../../../src/components/modules/paste/constants';
 import { loadPasteEngine } from '../helpers/paste-engine';
 import { Page, Paragraph } from '../../../src/tools';
 import { ALL_TOOLS, bootExact, holderOf, P, settle, sleep, snapshot, type Booted } from './helpers/exactness';
@@ -136,6 +142,16 @@ const select = (b: Booted, from: [string, number], to: [string, number] = from):
 
 const selectText = (b: Booted): void => select(b, ['a', 2], ['z', 2]);
 
+const selectBlocks = async (b: Booted, ids: string[]): Promise<void> => {
+  const { blockSelection } = b.editor.module as unknown as {
+    blockSelection: { selectBlock: (block: unknown) => void; adoptSelectionIntoNavigationMode: () => boolean };
+  };
+
+  ids.forEach(id => blockSelection.selectBlock(b.editor.module.blockManager.getBlockById(id)));
+  blockSelection.adoptSelectionIntoNavigationMode();
+  await settle();
+};
+
 const press = (key: string, init: KeyboardEventInit = {}): void => {
   (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
 };
@@ -208,6 +224,8 @@ beforeEach(async () => {
   await loadPasteEngine();
   code.engine = code.gate();
   code.markdown = code.gate();
+  code.loads = 0;
+  host.answer = Promise.resolve({ title: 'Plan' });
 });
 
 afterEach(async () => {
@@ -558,16 +576,6 @@ describe('during the wait', () => {
 });
 
 describe('a paste over selected blocks, before the paste code is in', () => {
-  const selectBlocks = async (b: Booted, ids: string[]): Promise<void> => {
-    const { blockSelection } = b.editor.module as unknown as {
-      blockSelection: { selectBlock: (block: unknown) => void; adoptSelectionIntoNavigationMode: () => boolean };
-    };
-
-    ids.forEach(id => blockSelection.selectBlock(b.editor.module.blockManager.getBlockById(id)));
-    blockSelection.adoptSelectionIntoNavigationMode();
-    await settle();
-  };
-
   it('words typed meanwhile are a step of their own', async () => {
     const b = await boot();
 
@@ -626,34 +634,220 @@ describe('a paste over selected blocks, before the paste code is in', () => {
   });
 });
 
-describe('a paste of a page link while the host is slow to answer', () => {
-  const LINK = { 'text/html': '<p>See <a href="https://x.test/pg-1">Plan</a></p><p>end</p>', 'text/plain': 'See Plan\nend' };
+describe('a load that failed is not tried again by the same paste', () => {
+  const makeCaret = (b: Booted): void => select(b, ['a', 5]);
+  const cases: Array<[string, (b: Booted) => void | Promise<void>]> = [
+    ['at the caret', makeCaret],
+    ['over text', selectText],
+    ['over blocks', (b): Promise<void> => selectBlocks(b, ['a', 'b'])],
+  ];
 
-  it('lands where it was made, and words typed elsewhere meanwhile are a step of their own', async () => {
-    const answer: { give: () => void } = { give: () => undefined };
-
-    host.answer = new Promise((resolve) => {
-      answer.give = (): void => resolve({ title: 'Plan' });
-    });
+  it.each(cases)('the paste code, %s', async (_name, place) => {
     const b = await boot();
+
+    await place(b);
+    paste(WORD);
+    const { engine } = code;
+
+    code.engine = code.gate();
+    engine.fail();
+    await settle();
+    await settle();
+    expect(code.loads).toBe(1);
+    expect(pageOf(b).join('\n')).toContain('new');
 
     code.engine.open();
     code.markdown.open();
-    select(b, ['a', 9]);
-    paste(LINK);
+    select(b, ['q', 0]);
+    paste(MARKDOWN);
     await vi.dynamicImportSettled();
     await settle();
+    await settle();
+    expect(textsOf(b)).toContain('Title');
+  });
+
+  it.each(cases)('the Markdown converter, %s', async (_name, place) => {
+    const b = await boot();
+
+    code.engine.open();
+    await place(b);
+    paste(MARKDOWN);
+    await vi.dynamicImportSettled();
+    await settle();
+    const { markdown } = code;
+
+    code.markdown = code.gate();
+    markdown.fail();
+    await settle();
+    await settle();
+    expect(code.loads).toBe(2);
+    expect(pageOf(b).join('\n')).toContain('# Title');
+  });
+});
+
+describe('a paste of a page link while the host is slow to answer', () => {
+  const MENTION = '<a data-blok-page-id="1">Plan</a>';
+  const kinds: Array<[string, Record<string, string>]> = [
+    ['HTML', { 'text/html': '<p>See <a href="https://x.test/pg-1">Plan</a></p><p>end</p>', 'text/plain': 'See Plan\nend' }],
+    ['HTML with a mention', { 'text/html': `<p>See ${MENTION}</p><p>end</p>`, 'text/plain': 'See Plan\nend' }],
+    ['Markdown', { 'text/plain': '# Top\n\nSee [Plan](https://x.test/pg-1)' }],
+    ['blocks', { [BLOK_MIME_TYPE]: JSON.stringify([{ id: 'c1', tool: 'paragraph', data: { text: `See ${MENTION}` } }, { id: 'c2', tool: 'paragraph', data: { text: 'end' } }]), 'text/plain': 'See Plan' }],
+  ];
+  const places: Array<[string, (b: Booted) => void | Promise<void>]> = [
+    ['the caret', (b): void => select(b, ['a', 5])],
+    ['selected text', selectText],
+    ['selected blocks', (b): Promise<void> => selectBlocks(b, ['a', 'b'])],
+  ];
+  const all = kinds.flatMap(([kind, data]) => places.map(([where, place]) => ({ kind, data, where, place })));
+
+  /** A host that answers when told to. */
+  const slowHost = (): { give: () => Promise<void> } => {
+    const parts: { give?: () => void } = {};
+
+    host.answer = new Promise((resolve) => {
+      parts.give = (): void => resolve({ title: 'Plan' });
+    });
+
+    return {
+      give: async (): Promise<void> => {
+        parts.give?.();
+        await settle();
+        await settle();
+      },
+    };
+  };
+
+  const ready = async (): Promise<Booted> => {
+    code.engine.open();
+    code.markdown.open();
+    const b = await boot();
+
+    select(b, ['q', 0]);
+    paste({ 'text/plain': '# warm' });
+    await vi.dynamicImportSettled();
+    await settle();
+    b.editor.history.undo();
+    await settle();
+
+    return b;
+  };
+
+  const fast = async (place: (b: Booted) => void | Promise<void>, data: Record<string, string>): Promise<unknown[]> => {
+    host.answer = Promise.resolve({ title: 'Plan' });
+    const b = await ready();
+
+    await place(b);
+    paste(data);
+    await settle();
+    await settle();
+
+    return textsOf(b);
+  };
+
+  it.each(all)('$kind over $where: lands there, apart from the words typed meanwhile', async ({ data, place }) => {
+    const wanted = await fast(place, data);
+
+    expect(wanted.join()).toContain('data-blok-page-id');
+    const answer = slowHost();
+    const b = await ready();
+
+    await place(b);
+    paste(data);
+    await settle();
+    expect(textsOf(b)).toEqual(['alpha one', 'beta two', 'zeta end', 'last line']);
+
     select(b, ['q', 4]);
     press('x');
     type(b, 'q', 4, 'x');
     await settle();
-    answer.give();
-    await settle();
-    await settle();
+    await answer.give();
+    expect(textsOf(b)).toEqual([...wanted.slice(0, -1), 'lastx line']);
 
-    expect(textsOf(b).at(-1)).toBe('lastx line');
     b.editor.history.undo();
     await settle();
     expect(textsOf(b)).toEqual(['alpha one', 'beta two', 'zeta end', 'lastx line']);
+    b.editor.history.undo();
+    await settle();
+    expect(textsOf(b)).toEqual(['alpha one', 'beta two', 'zeta end', 'last line']);
+  });
+
+  it.each(all)('$kind over $where: read-only drops it and keeps the text', async ({ data, place }) => {
+    const answer = slowHost();
+    const b = await ready();
+
+    await place(b);
+    paste(data);
+    await settle();
+    await internals(b).readOnly.toggle(true);
+    await answer.give();
+    expect(textsOf(b)).toEqual(['alpha one', 'beta two', 'zeta end', 'last line']);
+  });
+
+  it('goes to the caret when another person removes its block', async () => {
+    const [, data] = kinds[0];
+    const answer = slowHost();
+    const b = await ready();
+    const yjs = internals(b).yjsManager;
+    const peer = new DocumentStore(new YBlockSerializer());
+
+    peer.applyRemoteUpdate(yjs.encodeStateAsUpdate());
+    select(b, ['a', 5]);
+    paste(data);
+    select(b, ['q', 9]);
+    peer.removeBlock('a');
+    yjs.applyRemoteUpdate(peer.encodeStateAsUpdate(yjs.getStateVector()), 'peer');
+    await settle();
+    await answer.give();
+    expect(textsOf(b).slice(0, 2)).toEqual(['beta two', 'zeta end']);
+    expect(String(textsOf(b)[2])).toMatch(/^last lineSee /);
+  });
+
+  it('ends quietly when the editor goes', async () => {
+    const [, data] = kinds[0];
+    const answer = slowHost();
+    const b = await ready();
+
+    selectText(b);
+    paste(data);
+    await settle();
+    const before = b.editor.module.yjsManager.toJSON();
+
+    booted.splice(0);
+    onChange.mockClear();
+    await b.destroy();
+    await answer.give();
+    expect(before).toHaveLength(4);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('a later paste that asks nothing does not wait', async () => {
+    const answer = slowHost();
+    const b = await ready();
+
+    select(b, ['a', 5]);
+    paste(kinds[0][1]);
+    select(b, ['q', 0]);
+    paste(WORD);
+    await settle();
+    expect(textsOf(b).at(-1)).toBe('newlast line');
+    await answer.give();
+    expect(String(textsOf(b)[0])).toMatch(/^alphaSee /);
+  });
+
+  it('two at one caret land in the order they were made', async () => {
+    const wanted = await fast((b) => {
+      select(b, ['a', 5]);
+      paste(kinds[0][1]);
+    }, { 'text/html': '<p><a href="https://x.test/pg-2">Plan</a> two</p>', 'text/plain': 'Plan two' });
+    const answer = slowHost();
+    const b = await ready();
+
+    select(b, ['a', 5]);
+    paste(kinds[0][1]);
+    paste({ 'text/html': '<p><a href="https://x.test/pg-2">Plan</a> two</p>', 'text/plain': 'Plan two' });
+    await settle();
+    await answer.give();
+    await answer.give();
+    expect(textsOf(b)).toEqual(wanted);
   });
 });

@@ -13084,7 +13084,11 @@ export class DatabaseTool implements BlockTool {
     }
 
     const from = this.cardDragFromSubGroup;
-    const kept = personIdsOf(current).filter((id) => id !== from && id !== target);
+    const tags = personIdsOf(current);
+
+    // A drop in the card's own lane keeps the tag order.
+    if (target !== null && target === from && tags.includes(target)) return tags;
+    const kept = tags.filter((id) => id !== from && id !== target);
 
     return target === null ? kept : [...kept, target];
   }
@@ -13110,8 +13114,13 @@ export class DatabaseTool implements BlockTool {
       return target;
     }
 
+    const from = this.cardDragFromOptionId;
+    const tags = personIdsOf(current);
+
+    // A drop in the card's own column keeps the tag order.
+    if (target !== null && target === from && tags.includes(target)) return tags;
     // Notion takes the old tag out and adds the new one last: [B, C] from B to A is [C, A].
-    const kept = personIdsOf(current).filter((id) => id !== this.cardDragFromOptionId);
+    const kept = tags.filter((id) => id !== from);
 
     return target === null || kept.includes(target) ? kept : [...kept, target];
   }

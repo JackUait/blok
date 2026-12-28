@@ -337,6 +337,13 @@
 /* .blok-image-lightbox.is-dragging, .blok-image-lightbox__image, and
    .blok-image-lightbox.is-dragging .blok-image-lightbox__image live in main.css
    so direct readFileSync audits find them. */
+/* Notion's idle preview: the bar shows at once on a move, and fades when the pointer rests.
+   See-through only: a pointer over it, or a screen reader, still finds its buttons. */
+.blok-image-lightbox[data-idle] { cursor: none; }
+.blok-image-lightbox[data-idle] .blok-image-lightbox__bar {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
 .blok-image-lightbox.is-wheel-zooming .blok-image-lightbox__image {
   transition: none;
 }

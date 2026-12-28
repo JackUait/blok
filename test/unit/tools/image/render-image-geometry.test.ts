@@ -194,7 +194,7 @@ describe('openLightbox geometry parity', () => {
     const { frame } = parts(dialog());
 
     // Crop px width in O is 300.
-    expect(frame?.style.width).toBe(cssValue('width', 'min(95vw, 95vh * var(--blok-image-frame-ratio), var(--blok-image-frame-width))'));
+    expect(frame?.style.width).toBe(cssValue('width', 'min(100vw - var(--_blok-lightbox-sides), (100vh - 64px) * var(--blok-image-frame-ratio), var(--blok-image-frame-width))'));
     expect(frame?.style.getPropertyValue('--blok-image-frame-width')).toBe('300px');
     expect(frame?.style.getPropertyValue('--blok-image-frame-ratio')).toBe('0.75');
     close();

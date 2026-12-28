@@ -1,13 +1,16 @@
+import { onlyReads } from '../shared/agent/markdown-parts';
 import type { AgentContract, BlokCustomToolsFile, BlokToolManifest, HostService, ManifestOverrides } from '../../types';
 import type { AgentWarning } from '../../types/agent';
 import type { SanitizerConfig, ToolSanitizerConfig } from '../../types/configs/sanitizer-config';
 import type { OutputBlockData, OutputData } from '../../types/data-formats/output-data';
+import type { RichText } from '../../types/rich-text';
 import { getBlokVersion } from '../components/utils/version';
 import { markdownToBlocksWithReport } from '../markdown';
 import { COMMANDS } from '../shared/agent/commands';
 import { buildBuiltInSnapshot } from '../shared/built-in-snapshot';
 import { runtimesWithCustomTools, snapshotWithCustomTools } from '../shared/custom-tools-file';
 import type { AgentPorts } from '../shared/agent/types';
+import { hasPassed, hold, notePassed, placesToCheck } from '../shared/held-values';
 import { mintId } from '../shared/mint-id';
 import { protectPageReferenceAnchor } from '../shared/page-reference';
 import { outputBlocksToHtml, outputBlocksToSegments } from '../shared/rich-text/block-data';
@@ -16,8 +19,11 @@ import { segmentsToHtml } from '../shared/rich-text/segments-to-html';
 import { BUILT_IN_TOOL_RUNTIMES } from '../shared/tool-actions';
 import type { ToolRuntimeRegistry } from '../shared/tool-actions/runtime';
 import { buildAgentContract, buildToolManifest } from '../shared/tool-manifest';
-import { createRuleMerger, isPlaintextRule, walkSanitize, type StringCleaner } from '../shared/sanitize-walk';
-import { blocksToMarkdownWithReport } from './blocks-to-markdown';
+import { createRuleMerger, isPlaintextRule, walkPlain, walkSanitize, type StringCleaner } from '../shared/sanitize-walk';
+import { blocksToMarkdownWithReport, treesToMarkdownPart } from './blocks-to-markdown';
+import { joinMarkdownParts } from '../markdown/blocks-to-markdown-core';
+import type { MarkdownDegradation, MarkdownPart } from '../markdown/blocks-to-markdown-core';
+import type { MarkdownInParts } from '../shared/agent/markdown-parts';
 import { htmlToSegmentsNode } from './rich-text-node';
 import { needsSanitizing, sanitizeHtmlFragment, stripUnsafeUrlsFragment } from './sanitize';
 
@@ -48,6 +54,9 @@ const createHeadlessCleaner = (): StringCleaner => {
   };
 };
 
+// needsSanitizing, for the JSON text of many strings: it writes a carriage return and a null character as escapes.
+const NEEDS_CLEANING = /[<>&\u00A0]|\\r|\\u0000/;
+
 // One object: the cleaner remembers rules by identity.
 const NO_RULES: ToolSanitizerConfig = {};
 
@@ -65,6 +74,81 @@ const urlsOnly = (value: unknown): unknown => {
   return value;
 };
 
+const isObject = (value: unknown): value is Record<string, unknown> | unknown[] => typeof value === 'object' && value !== null;
+
+/** Holds a value the sanitizer made, and knows it as clean if it came out as it went in. */
+const holdCleaned = (cleaned: unknown, given: unknown, check: unknown): void => {
+  if (isObject(cleaned)) {
+    hold(cleaned);
+    if (JSON.stringify(cleaned) === JSON.stringify(given)) {
+      notePassed(cleaned, check);
+    }
+  }
+};
+
+/**
+ * The list, each row cleaned, for the document to hold. A held row or cell that came out as it
+ * went in is not cleaned again under the same `check`.
+ */
+const cleanRows = (list: readonly unknown[], check: unknown, clean: (row: unknown) => unknown): unknown[] => {
+  const known = (value: unknown): boolean => isObject(value) && hasPassed(value, check);
+  const cleanCell = (cell: unknown): unknown => {
+    const row = clean([cell]);
+    const cleaned: unknown = isArray(row) ? row[0] : null;
+
+    holdCleaned(cleaned, cell, check);
+
+    return cleaned;
+  };
+  const cleanCells = (row: readonly unknown[], places: readonly number[]): unknown[] => {
+    const cells = [...row];
+
+    for (const place of places) {
+      cells[place] = cleanCell(row[place]);
+    }
+    hold(cells);
+    if (places.every(place => known(cells[place]))) {
+      notePassed(cells, check);
+    }
+
+    return cells;
+  };
+  const cleanRow = (row: unknown): unknown => {
+    const cleaned = clean(row);
+
+    holdCleaned(cleaned, row, check);
+    if (isArray(cleaned) && known(cleaned)) {
+      cleaned.filter(isObject).forEach((cell) => {
+        hold(cell);
+        notePassed(cell, check);
+      });
+    }
+
+    return cleaned;
+  };
+  const cleanedList = list.map((row) => {
+    if (known(row)) {
+      return row;
+    }
+
+    const places = isArray(row) ? placesToCheck(row, check) : [];
+
+    return isArray(row) && places.length < row.length ? cleanCells(row, places) : cleanRow(row);
+  });
+
+  hold(cleanedList);
+
+  return cleanedList;
+};
+
+const markdownAnswer = ({ markdown, warnings }: { markdown: string; warnings: MarkdownDegradation[] }): { markdown: string; warnings: AgentWarning[] } => ({
+  markdown,
+  warnings: warnings.map((item): AgentWarning => ({
+    code: 'MARKDOWN_DEGRADED',
+    message: `${item.construct} ${item.action}: ${item.detail}`,
+  })),
+});
+
 export const createHeadlessPorts = (input: {
   sanitizeFor(type: string): ToolSanitizerConfig | undefined;
   richTextFieldsFor(type: string): string[];
@@ -76,24 +160,64 @@ export const createHeadlessPorts = (input: {
 }): AgentPorts => {
   const global = input.globalSanitizer ?? {};
   const cleanHeadless = createHeadlessCleaner();
+  const keys = new Map<string, Record<string, never>>();
+  // What a row passed: these ports' rules for one field of one type.
+  const keyOf = (type: string, field: string): unknown => {
+    const name = JSON.stringify([type, field]);
+    const key = keys.get(name) ?? {};
+
+    keys.set(name, key);
+
+    return key;
+  };
+
+  const markdownInParts: MarkdownInParts<MarkdownPart> = {
+    write: blocks => treesToMarkdownPart(outputBlocksToHtml(blocks, input.richTextFieldsFor)),
+    join: (parts) => {
+      const joined = joinMarkdownParts(parts);
+
+      return joined === undefined ? undefined : markdownAnswer(joined);
+    },
+  };
 
   return {
     htmlToSegments: htmlToSegmentsNode,
-    sanitizeBlockData: (type, data) => {
+    sanitizeBlockData: (type, data, held = false) => {
       const rich = input.richTextFieldsFor(type);
       const html = Object.fromEntries(Object.entries(data).map(([key, value]): [string, unknown] =>
         [key, rich.includes(key) && isRichText(value) ? segmentsToHtml(value) : value]));
       const rules = input.sanitizeFor(type) ?? NO_RULES;
-      const cleaned = Object.keys(rules).length === 0 && Object.keys(global).length === 0
-        ? urlsOnly(html)
-        : walkSanitize(html, rules, global, cleanHeadless);
+      const noRules = Object.keys(rules).length === 0 && Object.keys(global).length === 0;
+      const cleanAll = (value: Record<string, unknown>): unknown => {
+        if (noRules) {
+          return urlsOnly(value);
+        }
+
+        return NEEDS_CLEANING.test(JSON.stringify(value)) ? walkSanitize(value, rules, global, cleanHeadless) : walkPlain(value);
+      };
+      const rows = held ? Object.entries(html).filter((entry): entry is [string, unknown[]] => entry[0] !== '__proto__' && isArray(entry[1]) && entry[1].some(isArray)) : [];
+      const others = rows.length === 0 ? html : { ...html, ...Object.fromEntries(rows.map(([key]) => [key, null])) };
+      const cleaned = cleanAll(others);
 
       if (!isRecord(cleaned)) {
         throw new Error('Expected sanitized block data');
       }
+      rows.forEach(([key, list]) => {
+        cleaned[key] = cleanRows(list, keyOf(type, key), row => {
+          const alone = cleanAll({ [key]: [row] });
+          const back = isRecord(alone) ? alone[key] : undefined;
+
+          return isArray(back) ? back[0] : null;
+        });
+      });
 
       return Object.fromEntries(Object.entries(cleaned).map(([key, value]): [string, unknown] =>
         [key, rich.includes(key) && typeof value === 'string' ? htmlToSegmentsNode(value) : value]));
+    },
+    keepsText: (type, field) => {
+      const rules = input.sanitizeFor(type) ?? NO_RULES;
+
+      return Object.hasOwn(rules, field) && rules[field] === 'plaintext';
     },
     markdownToBlocks: async (md) => {
       const { blocks, warnings } = await markdownToBlocksWithReport(md);
@@ -106,18 +230,10 @@ export const createHeadlessPorts = (input: {
         })),
       };
     },
-    blocksToMarkdown: (doc) => {
-      const blocks = outputBlocksToHtml(doc.blocks, input.richTextFieldsFor);
-      const { markdown, warnings } = blocksToMarkdownWithReport({ ...doc, blocks });
-
-      return {
-        markdown,
-        warnings: warnings.map((item): AgentWarning => ({
-          code: 'MARKDOWN_DEGRADED',
-          message: `${item.construct} ${item.action}: ${item.detail}`,
-        })),
-      };
-    },
+    blocksToMarkdown: onlyReads(
+      doc => markdownAnswer(blocksToMarkdownWithReport({ ...doc, blocks: outputBlocksToHtml(doc.blocks, input.richTextFieldsFor) })),
+      markdownInParts
+    ),
     newId: input.newId ?? (() => mintId()),
     ...(input.openPageDocument !== undefined && { openPageDocument: input.openPageDocument }),
     ...(input.createPageDocument !== undefined && { createPageDocument: input.createPageDocument }),
@@ -128,6 +244,7 @@ export const createHeadlessPorts = (input: {
 export const loadStoredDocument = (
   doc: OutputData,
   richTextFieldsFor: (type: string) => string[],
+  read: (html: string) => RichText = htmlToSegmentsNode,
 ): OutputData => {
   const reserved = new Set<string>();
   const reserve = (value: unknown): void => {
@@ -190,7 +307,7 @@ export const loadStoredDocument = (
     return repaired;
   });
 
-  return { ...doc, blocks: outputBlocksToSegments(blocks, richTextFieldsFor, htmlToSegmentsNode) };
+  return { ...doc, blocks: outputBlocksToSegments(blocks, richTextFieldsFor, read) };
 };
 
 /** What the tool manifest is built from. */

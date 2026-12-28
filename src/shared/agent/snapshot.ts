@@ -1,13 +1,15 @@
 import { RowKeys, type RowKey } from '../database/row-keys';
+import { isHeld } from '../held-values';
 import { appendAll, largest } from '../large-arrays';
 import { BlockOrder } from './block-order';
 import { BlockStore } from './block-store';
 import { failure } from './errors';
-import { canonicalJson, hashText } from './revision';
+import { canonicalJson, hashText, hostNesting, hostSorted } from './revision';
 
 import type { OutputBlockData, OutputData } from '../../../types/data-formats/output-data';
 import type { PageCover, PageIcon } from '../../../types/tools/page';
 import type { Place } from './block-order';
+import type { MarkdownInParts, MarkdownPart } from './markdown-parts';
 
 export interface SnapBlock {
   id: string;
@@ -36,11 +38,13 @@ export const copyValue = (value: unknown): unknown => {
   return value;
 };
 
-export const copyRecord = (value: Record<string, unknown>): Record<string, unknown> => {
+export const copyRecord = (value: Record<string, unknown>, copyItem: (item: unknown) => unknown = copyValue): Record<string, unknown> => {
   const copy: Record<string, unknown> = {};
 
   for (const key of Object.keys(value)) {
-    const item = copyValue(value[key]);
+    const given = value[key];
+    // Most values are text or numbers: no call for those.
+    const item = typeof given === 'object' && given !== null ? copyItem(given) : given;
 
     // Assigning this one would set the prototype.
     if (key === '__proto__') {
@@ -51,6 +55,18 @@ export const copyRecord = (value: Record<string, unknown>): Record<string, unkno
   }
 
   return copy;
+};
+
+/** A copy that shares the held values in it: nothing writes into those. */
+export const copyUnheld = (value: unknown): unknown => {
+  if (typeof value !== 'object' || value === null || isHeld(value)) {
+    return value;
+  }
+  if (isArray(value)) {
+    return value.map(copyUnheld);
+  }
+
+  return isRecord(value) ? copyRecord(value, copyUnheld) : value;
 };
 
 export const cloneRecord = (value: Record<string, unknown>): Record<string, unknown> => {
@@ -75,6 +91,32 @@ const copyCover = (cover: PageCover): PageCover => {
     : { ...fields, type: cover.type, url: cover.url };
 };
 
+const COLUMNS = Symbol('columns by block');
+
+interface HeldRow extends Array<unknown> { [COLUMNS]?: ReadonlyMap<unknown, number> }
+
+const blocksIn = (cell: unknown): unknown[] => isRecord(cell) && isArray(cell.blocks) ? cell.blocks : [];
+
+/** The first column of each block in a row the document holds, kept on the row. */
+const heldColumns = (row: HeldRow): ReadonlyMap<unknown, number> => {
+  const known = row[COLUMNS];
+
+  if (known !== undefined) {
+    return known;
+  }
+  const columns = new Map<unknown, number>();
+
+  for (const [col, cell] of row.entries()) {
+    for (const id of isRecord(cell) && isArray(cell.blocks) ? cell.blocks : []) {
+      columns.set(id, columns.get(id) ?? col);
+    }
+  }
+
+  Object.defineProperty(row, COLUMNS, { value: columns });
+
+  return columns;
+};
+
 const cellPosition = (rows: unknown, member: string): { row: number; col: number } | null => {
   const grid = isArray(rows) ? rows : [];
 
@@ -82,7 +124,9 @@ const cellPosition = (rows: unknown, member: string): { row: number; col: number
     if (!isArray(row)) {
       continue;
     }
-    const col = row.findIndex(cell => isRecord(cell) && isArray(cell.blocks) && cell.blocks.includes(member));
+    const col = isHeld(row)
+      ? heldColumns(row).get(member) ?? -1
+      : row.findIndex(cell => blocksIn(cell).includes(member));
 
     if (col >= 0) {
       return { row: rowIndex, col };
@@ -95,27 +139,40 @@ const cellPosition = (rows: unknown, member: string): { row: number; col: number
 /** The texts of a block, kept for as long as nothing writes to it. */
 interface BlockTexts { output?: string; canonical?: string; depth?: number }
 
-const blockTexts = new WeakMap<SnapBlock, BlockTexts>();
+const TEXTS = Symbol('texts');
 
-const textsOf = (block: SnapBlock): BlockTexts => {
-  const known = blockTexts.get(block);
+/**
+ * Kept on the block, not enumerable, so that no copy of the block has them. A WeakMap would do the
+ * same, but Go's engine cleans up each entry of one by scanning all the others.
+ */
+interface TextedBlock extends SnapBlock { [TEXTS]?: BlockTexts }
+
+const textsOf = (block: TextedBlock): BlockTexts => {
+  const known = block[TEXTS];
 
   if (known !== undefined) {
     return known;
   }
   const texts: BlockTexts = {};
 
-  blockTexts.set(block, texts);
+  Object.defineProperty(block, TEXTS, { value: texts, configurable: true });
 
   return texts;
 };
 
-const outputOf = (block: SnapBlock, copy: (value: Record<string, unknown>) => Record<string, unknown>): OutputBlockData => ({
-  ...copy(block.rest),
+const forgetTexts = (block: TextedBlock): void => {
+  if (block[TEXTS] !== undefined) {
+    Reflect.deleteProperty(block, TEXTS);
+  }
+};
+
+/** With no `copy` the block's own values are in there: only for writing text from it. */
+const outputOf = (block: SnapBlock, copy?: (value: Record<string, unknown>) => Record<string, unknown>): OutputBlockData => ({
+  ...(copy === undefined ? block.rest : copy(block.rest)),
   id: block.id,
   type: block.type,
-  data: copy(block.data),
-  ...(block.tunes !== undefined && { tunes: copy(block.tunes) }),
+  data: copy === undefined ? block.data : copy(block.data),
+  ...(block.tunes !== undefined && { tunes: copy === undefined ? block.tunes : copy(block.tunes) }),
   ...(block.parent !== null && { parent: block.parent }),
   ...(block.content.length > 0 && { content: [...block.content] }),
 });
@@ -123,8 +180,37 @@ const outputOf = (block: SnapBlock, copy: (value: Record<string, unknown>) => Re
 // An empty run writes nothing between two commas.
 const isWritten = (text: string): boolean => text !== '';
 
-// Only for writing text from it: the block's own values are in there.
-const asIs = (value: Record<string, unknown>): Record<string, unknown> => value;
+const outputTextOf = (block: SnapBlock): string => {
+  const texts = textsOf(block);
+
+  texts.output ??= JSON.stringify(outputOf(block));
+
+  return texts.output;
+};
+
+const outputsOf = (blocks: readonly SnapBlock[]): OutputBlockData[] => {
+  const outputs: OutputBlockData[] = [];
+
+  for (const block of blocks) {
+    outputs.push(outputOf(block));
+  }
+
+  return outputs;
+};
+
+/** One text for all takes the least time. A text for each is kept, so that the next one after a write to a few is a join. */
+const runText = (blocks: readonly SnapBlock[], isNew: boolean): string =>
+  isNew ? JSON.stringify(outputsOf(blocks)).slice(1, -1) : blocks.map(outputTextOf).join(',');
+
+const typesIn = (blocks: readonly SnapBlock[]): string[] => {
+  const types = new Set<string>();
+
+  for (const block of blocks) {
+    types.add(block.type);
+  }
+
+  return [...types];
+};
 
 /** Levels of objects and arrays in a JSON value. */
 export const depthOf = (value: unknown): number => {
@@ -136,11 +222,13 @@ export const depthOf = (value: unknown): number => {
 };
 
 const sameList = (left: readonly string[], right: readonly string[]): boolean =>
-  left.length === right.length && left.every((id, index) => id === right[index]);
+  left === right || (left.length === right.length && left.every((id, index) => id === right[index]));
 
 export class DocSnapshot {
   /** Blocks no other snapshot holds. Any other block is shared: `edit` copies it before a write. */
   private readonly own = new Set<string>();
+  /** The blocks whose fields are this snapshot's own, but not the values in them. */
+  private readonly ownFields = new Set<string>();
   /** readingOrder(null), until a block is added, removed or moved. */
   private order: BlockOrder | null = null;
   /** Another snapshot holds the same `root` array: it is copied before a write. */
@@ -150,7 +238,7 @@ export class DocSnapshot {
   public icon?: PageIcon;
   public cover?: PageCover;
 
-  /** Made when first asked for. A clone starts without. */
+  /** Made when first asked for. */
   private readonly rows = new Map<string, RowKeys>();
 
   private constructor(
@@ -269,17 +357,20 @@ export class DocSnapshot {
     return { ...this.fields(), blocks: this.placed().map(block => outputOf(block, copyRecord)) };
   }
 
+  /** `toOutput()` that shares its values with the document: only for a reader that writes to none of them (see markdown-parts). */
+  public sharedOutput(): OutputData {
+    return { ...this.fields(), blocks: outputsOf(this.placed()) };
+  }
+
+  /** What `by` writes for some whole trees at a time, as `sharedOutput` gives them. Trees nobody wrote to are not written again. */
+  public treeParts(by: MarkdownInParts): MarkdownPart[] {
+    return this.ordered().eachTrees(by, ids => by.write(outputsOf(ids.map(id => this.placedBlock(id)))));
+  }
+
   /** `JSON.stringify(this.toOutput())`. A block nobody wrote to since the last time is not written again. */
   public outputText(): string {
     const fields = JSON.stringify(this.fields());
-    const blocks = this.ordered().each('output', ids => ids.map((id) => {
-      const block = this.placedBlock(id);
-      const texts = textsOf(block);
-
-      texts.output ??= JSON.stringify(outputOf(block, asIs));
-
-      return texts.output;
-    }).join(',')).filter(isWritten);
+    const blocks = this.ordered().each('output', (ids, _kept, isNew) => runText(this.blocks.many(ids), isNew)).filter(isWritten);
 
     return `${fields === '{}' ? '{' : `${fields.slice(0, -1)},`}"blocks":[${blocks.join(',')}]}`;
   }
@@ -287,14 +378,17 @@ export class DocSnapshot {
   /** `contentRevision(this.toOutput())`, kept per block as outputText. */
   public revision(): string {
     const fields = this.fields();
-    const blocks = this.ordered().each('canonical', ids => ids.map((id) => {
-      const block = this.placedBlock(id);
-      const texts = textsOf(block);
+    const blocks = this.ordered().each('canonical', (ids, kept, isNew) => {
+      const run = this.blocks.many(ids);
 
-      texts.canonical ??= canonicalJson(outputOf(block, asIs));
+      return hostSorted(() => `[${kept.output ??= runText(run, isNew)}]`)?.slice(1, -1) ?? run.map((block) => {
+        const texts = textsOf(block);
 
-      return texts.canonical;
-    }).join(',')).filter(isWritten);
+        texts.canonical ??= canonicalJson(outputOf(block));
+
+        return texts.canonical;
+      }).join(',');
+    }).filter(isWritten);
     const parts = [...Object.keys(fields), 'blocks'].sort().filter(key => key === 'blocks' || fields[key] !== undefined)
       .map(key => `${JSON.stringify(key)}:${key === 'blocks' ? `[${blocks.join(',')}]` : canonicalJson(fields[key])}`);
 
@@ -303,35 +397,41 @@ export class DocSnapshot {
 
   /** Levels of objects and arrays in `toOutput()`. */
   public nesting(): number {
-    const blocks = this.ordered().each('depth', ids => ids.reduce((deepest, id) => {
-      const block = this.placedBlock(id);
-      const texts = textsOf(block);
+    const blocks = this.ordered().each('depth', (ids, kept, isNew) => {
+      const run = this.blocks.many(ids);
+      const levels = hostNesting(() => `[${kept.output ??= runText(run, isNew)}]`);
 
-      texts.depth ??= depthOf(outputOf(block, asIs));
+      // Without the list around the run.
+      return levels !== undefined ? levels - 1 : run.reduce((deepest, block) => {
+        const texts = textsOf(block);
 
-      return Math.max(deepest, texts.depth);
-    }, 0));
+        texts.depth ??= depthOf(outputOf(block));
+
+        return Math.max(deepest, texts.depth);
+      }, 0);
+    });
 
     return Math.max(depthOf(this.fields()), 2 + Math.max(0, largest(blocks)));
   }
 
   /** The types of the blocks in reading order. */
   public types(): ReadonlySet<string> {
-    return new Set(this.ordered().each('types', ids => [...new Set(ids.map(id => this.placedBlock(id).type))]).flat());
+    return new Set(this.ordered().each('types', ids => typesIn(this.blocks.many(ids))).flat());
   }
 
   /**
-   * The ids, in `ids()` order, of the wanted blocks here that are not the same object in `other`.
-   * Between a snapshot and its clone it looks only at what was written.
+   * The ids, in `ids()` order, of the blocks here that are not the same object in `other`: all of them, or
+   * those of one type or with one field. Between a snapshot and its clone it looks only at what was written.
    */
-  public idsUnlike(other: DocSnapshot, wanted: (block: SnapBlock) => boolean): string[] {
+  public idsUnlike(other: DocSnapshot, only: { type?: string; field?: string } = {}): string[] {
     const unlike = this.blocks.unlike(other.blocks);
-    const found = (unlike === null ? this.ids() : [...unlike]).filter((id) => {
-      const block = this.blocks.get(id);
+    const found: string[] = [];
 
-      return block !== undefined && block !== other.blocks.get(id) && wanted(block);
-    });
-
+    for (const block of unlike ?? this.blocksUnlike(other)) {
+      if ((only.type === undefined || block.type === only.type) && (only.field === undefined || block.data[only.field] !== undefined)) {
+        found.push(block.id);
+      }
+    }
     if (unlike === null || found.length < 2) {
       return found;
     }
@@ -340,16 +440,43 @@ export class DocSnapshot {
     return this.ids().filter(id => among.has(id));
   }
 
-  /** Characters of the blocks here that `other` does not share: what this snapshot costs beside it. */
+  /** Whether both give the same `revision()`. Between a snapshot and what was made from it, only the written blocks are read. */
+  public hasContentOf(other: DocSnapshot): boolean {
+    if (other === this) {
+      return true;
+    }
+    const unlike = this.blocks.unlike(other.blocks);
+
+    if (unlike === null) {
+      return this.revision() === other.revision();
+    }
+    const isSame = (block: SnapBlock): boolean => {
+      const theirs = other.blocks.get(block.id);
+
+      return theirs !== undefined && canonicalJson(outputOf(block)) === canonicalJson(outputOf(theirs));
+    };
+
+    // A block only `other` has is missing in a list of children here.
+    return sameList(this.root, other.root) && unlike.every(isSame)
+      && canonicalJson(this.fields()) === canonicalJson(other.fields());
+  }
+
+  /** Characters of the blocks and page fields here that `other` does not share: what this snapshot costs beside it. */
   public sizeBeside(other: DocSnapshot): number {
-    return this.idsUnlike(other, () => true).reduce((sum, id) => {
-      const block = this.placedBlock(id);
-      const texts = textsOf(block);
+    const alone = this.blocks.unlike(other.blocks) ?? this.blocksUnlike(other);
+    const [fields, theirs] = [this, other].map(each => JSON.stringify(each.fields()));
 
-      texts.output ??= JSON.stringify(outputOf(block, asIs));
+    // The text of all has a comma between two blocks.
+    return runText(alone, true).length - Math.max(0, alone.length - 1) + (fields === theirs ? 0 : fields.length);
+  }
 
-      return sum + texts.output.length;
-    }, 0);
+  /** Characters of the Markdown that this snapshot keeps from an export, and `beside` does not. */
+  public markdownSize(beside?: DocSnapshot): number {
+    return this.order?.treesSize(beside?.order ?? null) ?? 0;
+  }
+
+  private blocksUnlike(other: DocSnapshot): SnapBlock[] {
+    return this.blocks.many(this.ids()).filter(block => block !== other.blocks.get(block.id));
   }
 
   private fields(): Record<string, unknown> {
@@ -375,15 +502,24 @@ export class DocSnapshot {
     return block;
   }
 
+  /** Reads the order now, for the copies made after it: what one of them writes per run, the others and this one keep too. */
+  public readOrder(): void {
+    this.ordered().places();
+  }
+
   /** A second snapshot of the same blocks. Neither sees what is later written through the other's `edit`. */
   public clone(): DocSnapshot {
     const snapshot = new DocSnapshot(this.blocks.fork(), this.root, copyRecord(this.head));
 
     // Shared from here on, so this snapshot copies before it writes too.
     this.own.clear();
+    this.ownFields.clear();
     this.rootShared = true;
     snapshot.rootShared = true;
     snapshot.order = this.order?.copy() ?? null;
+    this.rows.forEach((rows, id) => {
+      snapshot.rows.set(id, rows.copy(each => snapshot.blocks.get(each), () => snapshot.childrenOf(id)));
+    });
     snapshot.title = this.title;
     snapshot.icon = this.icon === undefined ? undefined : copyIcon(this.icon);
     snapshot.cover = this.cover === undefined ? undefined : copyCover(this.cover);
@@ -409,24 +545,29 @@ export class DocSnapshot {
   }
 
   /**
-   * This document with some blocks written, some taken out and the root in this order. `page` gives the title,
-   * icon and cover. `fits`: every parent names its children, and they name it.
+   * This document with some blocks written, some taken out and the root in this order, or in the order it has. `page`
+   * gives the title, icon and cover. `fits`: every parent names its children once, they name it, and each block is
+   * under the root. Only right when this document fits too.
    */
   public rewritten(
-    written: readonly SnapBlock[], removed: readonly string[], root: readonly string[], page: DocSnapshot
+    written: readonly SnapBlock[], removed: readonly string[], root: readonly string[] | undefined, page: DocSnapshot
   ): { document: DocSnapshot; fits: boolean } {
     const next = this.clone();
+
+    // A new list of children can order two rows with one key without a write to either.
+    next.rows.clear();
     const sameOrder = (block: SnapBlock): boolean => {
       const before = this.get(block.id);
 
       return before !== undefined && before.parent === block.parent && sameList(before.content, block.content);
     };
+    const newRoot = root === undefined || sameList(this.root, root) ? undefined : root;
 
-    if (removed.length > 0 || !sameList(this.root, root) || !written.every(sameOrder)) {
+    if (removed.length > 0 || newRoot !== undefined || !written.every(sameOrder)) {
       next.order = null;
     }
     for (const block of written) {
-      const existing = next.edit(block.id);
+      const existing = next.editFields(block.id);
 
       if (existing === undefined) {
         next.put(block);
@@ -437,16 +578,62 @@ export class DocSnapshot {
     for (const id of removed) {
       next.blocks.delete(id);
       next.own.delete(id);
+      next.ownFields.delete(id);
     }
-    next.root = [...root];
-    next.rootShared = false;
+    if (newRoot !== undefined) {
+      next.root = [...newRoot];
+      next.rootShared = false;
+    }
     Object.assign(next, { head: copyRecord(page.head), title: page.title, icon: page.icon, cover: page.cover });
 
-    const lists = new Map([null, ...written.flatMap(block => [block.parent, block.id])].map(id => [id, new Set(next.childrenOf(id))]));
-    const fits = [...lists].every(([parent, ids]) => [...ids].every(id => next.get(id)?.parent === parent))
-      && written.every(block => lists.get(block.parent)?.has(block.id) === true);
+    return { document: next, fits: next.fitsAfter(this, written, removed) };
+  }
 
-    return { document: next, fits };
+  /** Whether this document fits, when it is `before` with these blocks written and taken out, and `before` fits. */
+  private fitsAfter(before: DocSnapshot, written: readonly SnapBlock[], removed: readonly string[]): boolean {
+    const wrote = written.map(block => block.id);
+    const moved = [...removed, ...wrote].filter(id => before.get(id)?.parent !== this.get(id)?.parent);
+    // The parents that lost a block or got one.
+    const ends = new Set(moved.flatMap(id => [before.get(id)?.parent, this.get(id)?.parent]));
+    const parents = [...new Set([null, ...ends, ...wrote])].filter(id => id === null || (id !== undefined && this.has(id)));
+    // A list that stays needs no look at its blocks: it can be thousands, and only a moved one can be wrong in it.
+    const [stay, change] = [true, false].map(stays => parents.filter(id => sameList(before.childrenOf(id), this.childrenOf(id)) === stays));
+    const lists = new Map(change.map(id => [id, new Set(this.childrenOf(id))]));
+
+    return stay.every(id => !ends.has(id))
+      && [...lists].every(([parent, ids]) => ids.size === this.childrenOf(parent).length && [...ids].every(id => this.get(id)?.parent === parent))
+      && written.every(({ id, parent }) => parent === null || this.has(parent) ? lists.get(parent)?.has(id) ?? true : false)
+      && [...removed, ...change].every(id => before.childrenOf(id).every(child => this.get(child)?.parent !== id || lists.get(id)?.has(child) === true))
+      && this.areUnderRoot(written);
+  }
+
+  private areUnderRoot(blocks: readonly SnapBlock[]): boolean {
+    const known = new Set<string>();
+
+    return blocks.every((block) => {
+      const chain = new Set<string>();
+      const cursor: { id: string | null } = { id: block.id };
+
+      while (cursor.id !== null && !known.has(cursor.id)) {
+        if (chain.has(cursor.id)) {
+          return false;
+        }
+        chain.add(cursor.id);
+        cursor.id = this.get(cursor.id)?.parent ?? null;
+      }
+      chain.forEach(id => known.add(id));
+
+      return true;
+    });
+  }
+
+  /** Whether these blocks, as a host sent them, have the ids, parents and children that this document has. */
+  public hasLinksOf(blocks: readonly OutputBlockData[]): boolean {
+    return blocks.every(({ id, parent = null, content = [] }) => {
+      const block = id === undefined ? undefined : this.get(id);
+
+      return block !== undefined && block.parent === parent && sameList(block.content, content);
+    });
   }
 
   /** For reading only: other snapshots may hold the same block. */
@@ -456,27 +643,40 @@ export class DocSnapshot {
 
   /** The block, for writing to it now. Ask again after a clone. */
   public edit(id: string): SnapBlock | undefined {
+    return this.writable(id, record => copyRecord(record), this.own);
+  }
+
+  /** The block, for replacing its fields now. Other snapshots share the values in them, so never write into one. */
+  public editFields(id: string): SnapBlock | undefined {
+    return this.writable(id, record => ({ ...record }), this.ownFields);
+  }
+
+  private writable(
+    id: string,
+    copyFields: (record: Record<string, unknown>) => Record<string, unknown>,
+    copied: Set<string>
+  ): SnapBlock | undefined {
     const block = this.blocks.get(id);
 
     this.touch(id);
     this.order?.touch(id);
-    if (block === undefined || this.own.has(id)) {
+    if (block === undefined || this.own.has(id) || copied.has(id)) {
       if (block !== undefined) {
-        blockTexts.delete(block);
+        forgetTexts(block);
       }
 
       return block;
     }
     const copy: SnapBlock = {
       ...block,
-      data: copyRecord(block.data),
-      ...(block.tunes !== undefined && { tunes: copyRecord(block.tunes) }),
+      data: copyFields(block.data),
+      ...(block.tunes !== undefined && { tunes: copyFields(block.tunes) }),
       content: [...block.content],
-      rest: copyRecord(block.rest),
+      rest: copyFields(block.rest),
     };
 
     this.blocks.set(id, copy);
-    this.own.add(id);
+    copied.add(id);
 
     return copy;
   }
@@ -569,7 +769,7 @@ export class DocSnapshot {
     this.touch(block.id);
     this.blocks.set(block.id, block);
     this.own.add(block.id);
-    blockTexts.delete(block);
+    forgetTexts(block);
   }
 
   public drop(id: string): void {
@@ -579,14 +779,15 @@ export class DocSnapshot {
     }
     this.blocks.delete(id);
     this.own.delete(id);
+    this.ownFields.delete(id);
   }
 
   public link(id: string, parentId: string | null, afterId: string | null): void {
     if (!this.blocks.has(id) || (parentId !== null && !this.blocks.has(parentId))) {
       return;
     }
-    const block = this.edit(id);
-    const order = parentId === null ? this.ownRoot() : this.edit(parentId)?.content;
+    const block = this.editFields(id);
+    const order = parentId === null ? this.ownRoot() : this.editFields(parentId)?.content;
 
     if (block === undefined || order === undefined) {
       return;
@@ -635,12 +836,12 @@ export class DocSnapshot {
   }
 
   public unlink(id: string): void {
-    const block = this.edit(id);
+    const block = this.editFields(id);
 
     if (block === undefined) {
       return;
     }
-    const order = block.parent === null ? this.ownRoot() : this.edit(block.parent)?.content;
+    const order = block.parent === null ? this.ownRoot() : this.editFields(block.parent)?.content;
     const index = order?.indexOf(id) ?? -1;
 
     if (block.content.length > 0) {

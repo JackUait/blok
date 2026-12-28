@@ -169,15 +169,24 @@ func ValidatePoolSize(size *int) error {
 
 // Pool is a fixed set of engines with the bundle loaded.
 type Pool struct {
-	// free holds one token per idle engine.
-	free chan struct{}
-	mu   sync.Mutex
+	mu sync.Mutex
 	// idle is a stack: an engine keeps what the bundle built for its last
 	// call, so the one used last serves the next call fastest.
-	idle    []*Runtime
-	timeout time.Duration
-	budget  int64
-	load    func() (*Runtime, error)
+	idle []*Runtime
+	// holders has the engines of each document in known, oldest first.
+	holders map[string][]*Runtime
+	known   []string
+	// sizes has the length of each document in known, as it was brought.
+	sizes map[string]int
+	busy  map[*Runtime]work
+	// waiters are the calls that wait for an engine, oldest first.
+	waiters []*waiter
+	// patience is how long a call waits for a busy engine that holds its
+	// document, copyPatience how long for one that is getting it.
+	patience, copyPatience time.Duration
+	timeout                time.Duration
+	budget                 int64
+	load                   func() (*Runtime, error)
 }
 
 // NewPool builds every engine up front from the embedded bundle.
@@ -230,7 +239,7 @@ func newPool(program *goja.Program, size int, timeout time.Duration, budget int6
 	if budget == 0 {
 		budget = DefaultMemoryBudget
 	}
-	p := &Pool{free: make(chan struct{}, size), timeout: timeout, budget: budget}
+	p := &Pool{holders: map[string][]*Runtime{}, sizes: map[string]int{}, busy: map[*Runtime]work{}, patience: holderPatience, copyPatience: copyPatience, timeout: timeout, budget: budget}
 	p.load = func() (*Runtime, error) { return loadGuarded(program, p.timeout, p.budget) }
 	for range size {
 		engine, err := p.load()
@@ -242,29 +251,12 @@ func newPool(program *goja.Program, size int, timeout time.Duration, budget int6
 	return p, nil
 }
 
-// put never blocks: free has room for a token of every engine.
 func (p *Pool) put(engine *Runtime) {
 	p.mu.Lock()
-	p.idle = append(p.idle, engine)
-	p.mu.Unlock()
-	p.free <- struct{}{}
-}
-
-func (p *Pool) take(ctx context.Context) (*Runtime, error) {
-	select {
-	case <-p.free:
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	case <-NotNeeded(ctx):
-		return nil, ErrNotNeeded
-	}
-	p.mu.Lock()
 	defer p.mu.Unlock()
-	last := len(p.idle) - 1
-	engine := p.idle[last]
-	p.idle[last] = nil
-	p.idle = p.idle[:last]
-	return engine, nil
+	delete(p.busy, engine)
+	p.idle = append(p.idle, engine)
+	p.serve()
 }
 
 func loadGuarded(program *goja.Program, timeout time.Duration, budget int64) (*Runtime, error) {
@@ -316,9 +308,25 @@ func (p *Pool) Invoke(ctx context.Context, op, input string, timeout *time.Durat
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	engine, err := p.take(ctx)
+	// An engine that lacks the document says so at once. Asking one that holds
+	// it is less work than a second copy.
+	since := time.Now()
+	for {
+		result, engine, err := p.run(ctx, since, op, input, limit)
+		if err != nil || result != notKept || !p.lacks(documentsOf(ctx), engine, since) {
+			return result, err
+		}
+	}
+}
+
+// run runs the call on one engine, and gives the engine that is back in the pool.
+func (p *Pool) run(ctx context.Context, since time.Time, op, input string, limit time.Duration) (string, *Runtime, error) {
+	engine, err := p.take(ctx, input, since)
+	if errors.Is(err, errKept) {
+		return Kept, nil, nil
+	}
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 
 	result, reusable, err := engine.guardedInvoke(ctx, op, input, limit, p.budget)
@@ -326,11 +334,20 @@ func (p *Pool) Invoke(ctx context.Context, op, input string, timeout *time.Durat
 		// A slot that is not refilled is lost for good, so a failed rebuild
 		// puts the spent engine back.
 		if fresh, loadErr := p.load(); loadErr == nil {
+			p.forget(engine)
 			engine = fresh
 		}
 	}
+	p.mu.Lock()
+	if name := p.busy[engine].brings; err != nil && name != "" {
+		// The copy may have failed too.
+		p.drop([]string{name}, engine)
+	} else if err == nil && result != notKept {
+		p.remember(documentsOf(ctx), engine)
+	}
+	p.mu.Unlock()
 	p.put(engine)
-	return result, err
+	return result, engine, err
 }
 
 // guardedInvoke runs one call under the deadline, the memory watchdog and ctx.

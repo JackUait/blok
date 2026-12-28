@@ -18,7 +18,7 @@ describe('peek', () => {
     const read = vi.spyOn(ctx, 'read');
     const block = { id: 'r', type: 'database-row', data: { position: 'a0' }, parentId: 'db', children: [] };
 
-    allowPeek(ctx, id => (id === 'r' ? block : null), () => []);
+    allowPeek(ctx, id => (id === 'r' ? block : null), () => [], vi.fn());
 
     expect(peek(ctx, 'r')).toBe(block);
     expect(peek(ctx, 'gone')).toBeNull();

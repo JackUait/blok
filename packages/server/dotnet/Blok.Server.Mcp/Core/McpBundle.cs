@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Blok.Server.Mcp.Live;
 using Blok.Server.Runtime;
 
 namespace Blok.Server.Mcp.Core;
@@ -51,21 +52,62 @@ internal sealed class McpBundle(IBlokRuntime runtime, long? allocationBudgetByte
     var rest = McpJson.Write(input)[1..];
     var named = $"{{\"documentKey\":\"{document.Key}\",";
 
-    if (document.Sent)
+    var from = document.Sent
+        ? document.From is null ? string.Empty : $"\"documentFrom\":\"{document.From}\","
+        : await ChangeForEngineAsync(document, cancellationToken);
+    string?[] names = [document.Key, document.From, document.Base?.Key, McpJson.String(input["nextDocumentKey"])];
+    string[] documents = [.. names.OfType<string>()];
+
+    string? whole = null;
+
+    while (true)
     {
-      var from = document.From is null ? string.Empty : $"\"documentFrom\":\"{document.From}\",";
-      var answer = await CallTextAsync(operation, named + from + rest, cancellationToken);
-
-      if (answer != DocumentNotKept)
+      if (from is not null)
       {
-        return ReadHeld(operation, answer);
+        var answer = await CallOnAsync(documents, brings: false, operation, named + from + rest, cancellationToken);
+
+        if (answer != DocumentNotKept)
+        {
+          document.WasSent();
+
+          return ReadHeld(operation, answer);
+        }
       }
+      whole ??= $"{named}\"document\":{document.Document},\"history\":{document.History.Text},{rest}";
+
+      var brought = await CallOnAsync(documents, brings: true, operation, whole, cancellationToken);
+
+      if (brought != JintBlokRuntime.DocumentKept)
+      {
+        document.WasSent();
+
+        return ReadHeld(operation, brought);
+      }
+      // Another call brought it while this one waited.
+      from = string.Empty;
     }
-    var whole = await CallTextAsync(operation, $"{named}\"document\":{document.Document},\"history\":{document.History.Text},{rest}", cancellationToken);
+  }
 
-    document.Sent = true;
+  /// <summary>
+  /// What another person changed since the base, as input members. Null when no engine holds the base, or
+  /// when most of the document changed.
+  /// </summary>
+  private static async Task<string?> ChangeForEngineAsync(HeldDocument document, CancellationToken cancellationToken)
+  {
+    if (document.Base is not { } known || document.Page is not { } page)
+    {
+      return null;
+    }
+    await known.Ready.WaitAsync(cancellationToken);
+    if (!known.Sent)
+    {
+      return null;
+    }
+    var change = StepChange.InPlace(known.Blocks, document.Blocks, page) ?? StepChange.Between(known.Blocks, document.Blocks, page);
 
-    return ReadHeld(operation, whole);
+    return ((JsonArray)change["changed"]!).Count > document.Blocks.Count / 2
+        ? null
+        : $"\"documentFrom\":\"{known.Key}\",\"documentChange\":{McpJson.Write(change)},";
   }
 
   /// <summary>
@@ -93,8 +135,8 @@ internal sealed class McpBundle(IBlokRuntime runtime, long? allocationBudgetByte
         const string Operation = "agentKeepDocument";
         var input = $"{{\"documentKey\":\"{document.Key}\",\"mcp\":{McpJson.Write(flags)},\"document\":{document.Document}}}";
 
-        await runtime.InvokeUntilAsync(Operation, EngineNumbers(Operation, input), CallTimeout, allocationBudgetBytes, gone, read.Stopping);
-        document.Sent = true;
+        await runtime.InvokeUntilAsync(Operation, EngineNumbers(Operation, input), CallTimeout, allocationBudgetBytes, [document.Key], brings: true, gone, read.Stopping);
+        document.WasSent();
       }
       catch (Exception)
       {
@@ -113,6 +155,13 @@ internal sealed class McpBundle(IBlokRuntime runtime, long? allocationBudgetByte
     HeldAnswer = new HeldAnswer(texts.GetValueOrDefault("document"), texts.GetValueOrDefault("history"), steps as JsonObject);
 
     return answer;
+  }
+
+  // On the engine that holds one of these documents, if it is free.
+  private async Task<string> CallOnAsync(string[] documents, bool brings, string operation, string inputJson, CancellationToken cancellationToken)
+  {
+    return await runtime.InvokeUntilAsync(
+        operation, EngineNumbers(operation, inputJson), CallTimeout, allocationBudgetBytes, documents, brings, CancellationToken.None, cancellationToken);
   }
 
   internal async Task<string> CallTextAsync(string operation, string inputJson, CancellationToken cancellationToken = default)
@@ -238,6 +287,16 @@ internal static partial class McpJson
     }
 
     return members;
+  }
+
+  /// <summary>Each item of a list as the text it is. Null when it is no list.</summary>
+  internal static List<string>? ItemTexts(string text)
+  {
+    using var document = JsonDocument.Parse(text, ReadOptions);
+
+    return document.RootElement.ValueKind == JsonValueKind.Array
+        ? [.. document.RootElement.EnumerateArray().Select(item => item.GetRawText())]
+        : null;
   }
 
   // MAX_JSON_DEPTH (src/shared/mcp/wire-json.ts).

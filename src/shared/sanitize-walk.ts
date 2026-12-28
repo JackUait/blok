@@ -42,6 +42,35 @@ export const walkSanitize = (
   return dataToSanitize;
 };
 
+/** What walkSanitize gives for data with no string to clean, without a call for each string. */
+export const walkPlain = (data: DeepData, depth = 0): DeepData => {
+  if (depth > MAX_SANITIZE_DEPTH) {
+    return null;
+  }
+  if (Array.isArray(data)) {
+    return data.map(item => walkPlain(item, depth + 1));
+  }
+  if (!isObject(data)) {
+    return data;
+  }
+  const copy: Record<string, unknown> = {};
+
+  for (const key of Object.keys(data)) {
+    const item: unknown = data[key];
+
+    copy[key] = typeof item === 'object' && item !== null ? walkPlain(item as DeepData, depth + 1) : item;
+  }
+
+  // The deepest level the walk keeps holds no value, only nulls.
+  if (depth === MAX_SANITIZE_DEPTH) {
+    Object.keys(copy).forEach((key) => {
+      copy[key] = null;
+    });
+  }
+
+  return copy;
+};
+
 const cleanObject = (
   object: Record<string, unknown>,
   rules: DeepSanitizerRule | Record<string, DeepSanitizerRule>,

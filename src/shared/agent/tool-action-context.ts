@@ -2,6 +2,7 @@ import { approvalKey, approvalNeeded, plainLine } from './approval';
 import { AgentFailure } from './errors';
 import { splitCommandName } from './names';
 import { buildPlannedBlock, checkAgentInsert, emitMove, emitPatch } from './plan-block';
+import { emitPatches } from './plan-many';
 import { PREPARE_PENDING } from './plan-state';
 import { removesWithChildren } from './placement-rules';
 import { cloneRecord } from './snapshot';
@@ -29,6 +30,25 @@ const view = (block: SnapBlock): NonNullable<ReturnType<RecordingContext['read']
   parentId: block.parent,
   children: [...block.content],
 });
+
+/** The command's block as it is now. Its data is copied when a tool asks for it: the built-in table commands do not. */
+const targetView = (block: SnapBlock): NonNullable<ToolActionContext['block']> => {
+  // A later write replaces fields of the draft's block, never the values in them.
+  const fields = { ...block.data };
+  const made: { data?: Record<string, unknown> } = {};
+
+  return {
+    id: block.id,
+    type: block.type,
+    get data() {
+      return made.data ??= cloneRecord(fields);
+    },
+    set data(data) {
+      made.data = data;
+    },
+    children: [...block.content],
+  };
+};
 
 // A button lists a handful of callbacks and notifications; more is a loop, not a person's click.
 const MAX_HOST_EFFECTS = 20;
@@ -72,9 +92,7 @@ export const createActionContext = (state: PlanState, block: SnapBlock | undefin
 
   const context: RecordingContext = {
     tool,
-    ...(block !== undefined && { block: {
-      id: block.id, type: block.type, data: cloneRecord(block.data), children: [...block.content],
-    } }),
+    ...(block !== undefined && { block: targetView(block) }),
     read: id => {
       const found = state.draft.get(id);
 
@@ -201,7 +219,7 @@ export const createActionContext = (state: PlanState, block: SnapBlock | undefin
     const found = state.draft.get(id);
 
     return found === undefined ? null : { id, type: found.type, data: found.data, parentId: found.parent, children: found.content };
-  }, (databaseId, templates) => state.draft.rowKeys(databaseId, templates));
+  }, (databaseId, templates) => state.draft.rowKeys(databaseId, templates), writes => emitPatches(state, writes));
 };
 
 export const planToolAction = (state: PlanState, name: string, args: Record<string, unknown>): unknown => {

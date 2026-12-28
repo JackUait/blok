@@ -1,3 +1,5 @@
+import { notePassed, placesToCheck } from '../held-values';
+
 export const SCHEMA_PROFILE_KEYWORDS: readonly string[] = [
   'type', 'enum', 'const', 'properties', 'required', 'additionalProperties', 'patternProperties',
   'items', 'oneOf', 'anyOf', 'allOf', 'if', 'then', 'minimum', 'maximum', 'exclusiveMinimum',
@@ -238,7 +240,7 @@ const typeOf = (value: unknown): string => {
     return 'null';
   }
 
-  if (isArray(value)) {
+  if (Array.isArray(value)) {
     return 'array';
   }
 
@@ -453,18 +455,31 @@ type Fits = (value: unknown) => boolean;
 
 const own = (value: Record<string, unknown>, key: string): boolean => Object.prototype.hasOwnProperty.call(value, key);
 
-const fitsType = (types: readonly unknown[]): Fits => {
-  const names = new Set(types.includes('number') ? [...types, 'integer'] : types);
+/** What typeOf may give for a value of these types. */
+const typeNames = (types: readonly unknown[]): ReadonlySet<unknown> => new Set(types.includes('number') ? [...types, 'integer'] : types);
 
-  return value => names.has(typeOf(value));
-};
-
+// Loops, not callbacks, from here on: a large table or database checks tens of thousands of values in one command.
 const fitsArray = (schema: Schema): (value: unknown[]) => boolean => {
   const { minItems, maxItems } = schema;
   const item = fitsOf(isRecord(schema.items) ? schema.items : {});
 
-  return value => !(typeof minItems === 'number' && value.length < minItems) &&
-    !(typeof maxItems === 'number' && value.length > maxItems) && value.every(entry => item(entry));
+  return (value) => {
+    if ((typeof minItems === 'number' && value.length < minItems) || (typeof maxItems === 'number' && value.length > maxItems)) {
+      return false;
+    }
+    for (const place of placesToCheck(value, item)) {
+      const entry = value[place];
+
+      if (!item(entry)) {
+        return false;
+      }
+      if (typeof entry === 'object' && entry !== null) {
+        notePassed(entry, item);
+      }
+    }
+
+    return true;
+  };
 };
 
 const fitsObject = (schema: Schema): (value: Record<string, unknown>) => boolean => {
@@ -476,14 +491,24 @@ const fitsObject = (schema: Schema): (value: Record<string, unknown>) => boolean
   const { additionalProperties } = schema;
   const additional: Fits = additionalProperties === false ? () => false : fitsOf(isRecord(additionalProperties) ? additionalProperties : {});
 
-  return value => required.every(key => own(value, key)) && Object.keys(value).every((key) => {
-    const property = properties.get(key);
-    const matched = keyPatterns.filter(([pattern]) => pattern.test(key));
+  return (value) => {
+    for (const key of required) {
+      if (!Object.prototype.hasOwnProperty.call(value, key)) {
+        return false;
+      }
+    }
+    for (const key of Object.keys(value)) {
+      const property = properties.get(key);
+      const matched = keyPatterns.length === 0 ? keyPatterns : keyPatterns.filter(([pattern]) => pattern.test(key));
+      const rule = property === undefined && matched.length === 0 ? additional : property;
 
-    return property === undefined && matched.length === 0
-      ? additional(value[key])
-      : (property === undefined || property(value[key])) && matched.every(([, fits]) => fits(value[key]));
-  });
+      if ((rule !== undefined && !rule(value[key])) || (matched.length > 0 && !matched.every(([, fits]) => fits(value[key])))) {
+        return false;
+      }
+    }
+
+    return true;
+  };
 };
 
 const fitsBranches = (schema: Schema): Fits[] => {
@@ -505,40 +530,57 @@ const fitsBranches = (schema: Schema): Fits[] => {
 
 /** Whether `check` finds nothing, with the schema read once and no path or message built. A rule added to one goes in both. */
 const fitsOf = (schema: Schema): Fits => {
-  const type = own(schema, 'type') ? fitsType(isArray(schema.type) ? schema.type : [schema.type]) : undefined;
+  const names = own(schema, 'type') ? typeNames(isArray(schema.type) ? schema.type : [schema.type]) : undefined;
   const choices: unknown[] | undefined = isArray(schema.enum) ? schema.enum : undefined;
   const fixed = own(schema, 'const') ? { value: schema.const } : undefined;
   const ofArray = fitsArray.bind(null, schema);
   const ofObject = fitsObject.bind(null, schema);
   const made: { array?: ReturnType<typeof fitsArray>; object?: ReturnType<typeof fitsObject> } = {};
   const branches = fitsBranches(schema);
-  const scalar = (value: number | string): boolean => {
+  const anyNumber = [schema.minimum, schema.maximum, schema.exclusiveMinimum].every(rule => typeof rule !== 'number');
+  const anyString = [schema.minLength, schema.maxLength].every(rule => typeof rule !== 'number') && typeof schema.pattern !== 'string';
+  const fitsNumber = (value: number): boolean => {
     const problems: SchemaProblem[] = [];
 
-    if (typeof value === 'number') {
-      checkNumber(schema, value, '', problems);
-    } else {
-      checkString(schema, value, '', problems);
-    }
+    checkNumber(schema, value, '', problems);
+
+    return Number.isFinite(value) && problems.length === 0;
+  };
+  const fitsString = (value: string): boolean => {
+    const problems: SchemaProblem[] = [];
+
+    checkString(schema, value, '', problems);
 
     return problems.length === 0;
   };
-  const parts = (value: unknown): boolean => {
-    if (typeof value === 'number' || typeof value === 'string') {
-      return scalar(value);
+  const parts = (value: unknown): boolean => (isArray(value)
+    ? (made.array ??= ofArray())(value)
+    : !isRecord(value) || (made.object ??= ofObject())(value));
+
+  return (value) => {
+    if (names !== undefined && !names.has(typeOf(value))) {
+      return false;
     }
-    if (isArray(value)) {
-      return (made.array ??= ofArray())(value);
+    if (typeof value === 'number' && !(anyNumber && Number.isFinite(value)) && !fitsNumber(value)) {
+      return false;
+    }
+    if (typeof value === 'string' && !anyString && !fitsString(value)) {
+      return false;
+    }
+    if (choices !== undefined && !choices.some(choice => sameJson(choice, value))) {
+      return false;
+    }
+    if ((fixed !== undefined && !sameJson(fixed.value, value)) || (typeof value === 'object' && !parts(value))) {
+      return false;
+    }
+    for (const fits of branches) {
+      if (!fits(value)) {
+        return false;
+      }
     }
 
-    return !isRecord(value) || (made.object ??= ofObject())(value);
+    return true;
   };
-
-  return value => !(typeof value === 'number' && !Number.isFinite(value)) &&
-    (type === undefined || type(value)) &&
-    (choices === undefined || choices.some(choice => sameJson(choice, value))) &&
-    (fixed === undefined || sameJson(fixed.value, value)) &&
-    parts(value) && branches.every(fits => fits(value));
 };
 
 const checkValue = (schema: Schema, value: unknown, error: string | undefined): SchemaProblem[] => {

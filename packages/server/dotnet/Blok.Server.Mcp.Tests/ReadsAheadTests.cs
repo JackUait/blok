@@ -52,7 +52,7 @@ public sealed class ReadsAheadTests : IClassFixture<BundleFixture>, IDisposable
     }
 
     public async ValueTask<string> InvokeUntilAsync(
-        string operation, string inputJson, TimeSpan? timeout, long? allocationBudgetBytes, CancellationToken gone, CancellationToken cancellationToken = default)
+        string operation, string inputJson, TimeSpan? timeout, long? allocationBudgetBytes, IReadOnlyList<string> documents, bool brings, CancellationToken gone, CancellationToken cancellationToken = default)
     {
       lock (gate)
       {
@@ -177,10 +177,10 @@ public sealed class ReadsAheadTests : IClassFixture<BundleFixture>, IDisposable
         """;
     var runtime = new JintBlokRuntime(Script, 1);
     using var gone = new CancellationTokenSource();
-    var running = Task.Run(async () => await runtime.InvokeUntilAsync("spin", "600", null, null, gone.Token));
+    var running = Task.Run(async () => await runtime.InvokeUntilAsync("spin", "600", null, null, [], false, gone.Token));
 
     await Task.Delay(200);
-    var waiting = runtime.InvokeUntilAsync("count", "0", null, null, gone.Token).AsTask();
+    var waiting = runtime.InvokeUntilAsync("count", "0", null, null, [], false, gone.Token).AsTask();
 
     await gone.CancelAsync();
     await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting);

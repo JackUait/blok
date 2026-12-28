@@ -19,7 +19,7 @@ import { readCustomToolsFile, snapshotWithCustomTools } from '../shared/custom-t
 import { approvalQuestion, canElicit, elicitationApprover, readInputResponse } from '../shared/mcp/approval';
 import { isWriteBatch, surfaceError } from '../shared/mcp/errors';
 import { errorOutcome, modelFixable } from '../shared/mcp/calls';
-import { useHostHash } from '../shared/agent/revision';
+import { useHostHash, useHostNesting, useHostSortKeys } from '../shared/agent/revision';
 import { DocSnapshot } from '../shared/agent/snapshot';
 import { savedFileText } from '../shared/mcp/files';
 import { tooDeepToSave, useHostDepthScan } from '../shared/mcp/wire-json';
@@ -29,7 +29,7 @@ import { createHeadlessAgentSetup, createHeadlessPorts, loadStoredDocument } fro
 import { mediaOriginsPort } from './media-port';
 import { blocksToHtml } from './blocks-to-html';
 import { htmlToBlocksWithReport } from './html-to-blocks';
-import { historyOf, isSameState, keepDocument, keepLoaded, keptDocument, nameSteps, withOtherStep } from './kept-documents';
+import { dropOldDocuments, historyOf, isSameState, keepAfter, keepChanged, keepDocument, keepLoaded, keptDocument, nameSteps, withOtherStep } from './kept-documents';
 import type { DocumentState } from './kept-documents';
 import { mcpContractFor } from './mcp-contracts';
 import { contractFlagsOf, hostError, MCP_OPERATIONS } from './mcp-runtime';
@@ -855,64 +855,121 @@ const hostRevisionOf = (value: unknown): { now: string; afterWrite: string } | u
 /** The answer to a call that named a document this engine does not hold: the host sends the call again with it. */
 const DOCUMENT_NOT_KEPT = JSON.stringify({ documentNotKept: true });
 
+/** Characters of the ids that loading gave to blocks without one of their own. */
+const newIdsSize = (sent: OutputData, loaded: OutputData): number => loaded.blocks.reduce((sum, { id = '' }, index) =>
+  id === sent.blocks[index].id ? sum : sum + `"id":"${id}",`.length, 0);
+
+/** Characters of the links that a snapshot adds, where only the parent or only the child named the other. */
+const newLinksSize = (loaded: OutputData, made: DocSnapshot): number => loaded.blocks.reduce((sum, { id = '', parent, content }) => {
+  const block = made.get(id);
+
+  if (block === undefined || (block.content.length <= (content?.length ?? 0) && (block.parent === null || parent !== undefined))) {
+    return sum;
+  }
+
+  return sum + JSON.stringify({ parent: block.parent, content: block.content }).length;
+}, 0);
+
 /**
  * The document a call works on and its undo steps. A host that calls again and again on one document
  * names each state it is in (`documentKey`): the engine keeps that state, and the next call sends
  * only the name. Undefined: this engine does not hold it.
  */
 const documentStateOf = (input: Record<string, unknown>, callSize: number, wrong: string): DocumentState | undefined => {
-  const { documentKey: key, documentFrom: from, document } = input;
+  const { documentKey: key, documentFrom: from, documentChange: change, document } = input;
 
   if (typeof key === 'string' && document === undefined) {
-    return keptDocument(key) ?? (typeof from === 'string' ? withOtherStep(from, key) : undefined);
+    const made = (name: string): DocumentState | undefined => isRecord(change) ? withChange(name, key, input, change) : withOtherStep(name, key);
+
+    return keptDocument(key) ?? (typeof from === 'string' ? made(from) : undefined);
   }
   if (!isStoredDocument(document)) {
     throw new TypeError(wrong);
   }
   const { richTextFieldsFor } = isRecord(input.mcp) ? mcpSetup(input.mcp) : serverSetup(input);
-  const load = (raw: OutputData): OutputData => loadStoredDocument(raw, richTextFieldsFor);
-  const snapshot = DocSnapshot.fromOutput(load(document));
+  const grown = { size: 0 };
+  const load = (raw: OutputData): OutputData => {
+    const loaded = loadStoredDocument(raw, richTextFieldsFor, (html) => {
+      const text = htmlToSegmentsNode(html);
+
+      grown.size += Math.max(0, JSON.stringify(text).length - html.length);
+
+      return text;
+    });
+
+    grown.size += newIdsSize(raw, loaded);
+
+    return loaded;
+  };
+  const read = (loaded: OutputData): DocSnapshot => {
+    const made = DocSnapshot.fromOutput(loaded);
+
+    grown.size += newLinksSize(loaded, made);
+
+    return made;
+  };
+  const snapshot = read(load(document));
   const history = carriedHistory(input.history, snapshot, load, isStoredDocument);
-  const step = (entry: OutputData | 'other'): DocSnapshot | 'other' => entry === 'other' ? entry : DocSnapshot.fromOutput(entry);
+  const step = (entry: OutputData | 'other'): DocSnapshot | 'other' => entry === 'other' ? entry : read(entry);
   const state: DocumentState = {
     document: snapshot,
     past: (history?.past ?? []).map(step),
     future: (history?.future ?? []).map(step),
     lost: history?.lost === true,
     hostHasText: false,
+    linksAsSent: isRoomCall(input) && snapshot.hasLinksOf(document.blocks),
   };
 
-  return typeof key === 'string' ? keepLoaded(key, state, callSize) : state;
+  return typeof key === 'string' ? keepLoaded(key, state, callSize + grown.size) : state;
 };
 
 const isIds = (value: unknown): value is string[] => isArray(value) && value.every(id => typeof id === 'string');
 
 /**
- * The document one live undo or redo leaves. The room holds the step, so its host sends only what the step changes:
- * the blocks, the root's order and the page's own fields. `exact`: loading the whole document would give the same.
+ * The document after a change of the room: one live undo or redo, or another person's edits. The host sends only what
+ * is different: the blocks, the root's order if it changed and the page's own fields. `exact`: loading the whole document would give the same.
  */
-const replayedDocument = (document: DocSnapshot, input: Record<string, unknown>, replay: Record<string, unknown>): { document: DocSnapshot; exact: boolean } => {
+const changedDocument = (state: DocumentState, input: Record<string, unknown>, replay: Record<string, unknown>): { document: DocSnapshot; exact: boolean } | undefined => {
   const { removed, root, page } = replay;
   const changed: unknown = { ...(isRecord(page) && page), blocks: replay.changed };
 
-  if (!isStoredDocument(changed) || !isIds(removed) || !isIds(root)) {
-    throw new TypeError('agentExecute `replay` requires a `changed` array of blocks, and `removed` and `root` arrays of ids.');
+  if (!isStoredDocument(changed) || !isIds(removed) || (root !== undefined && !isIds(root))) {
+    return undefined;
   }
   const { richTextFieldsFor } = isRecord(input.mcp) ? mcpSetup(input.mcp) : serverSetup(input);
   const sent = new Map(changed.blocks.map(block => [block.id, block]));
-  const loaded = DocSnapshot.fromOutput(loadStoredDocument(changed, richTextFieldsFor));
-  // Loaded without their neighbors, the blocks lose the links the host sent.
+  // Without their neighbors the blocks cannot be linked, so they load without links and get the host's after it.
+  const alone = changed.blocks.map(({ parent: _parent, content: _content, ...block }) => block);
+  const loaded = DocSnapshot.fromOutput(loadStoredDocument({ ...changed, blocks: alone }, richTextFieldsFor));
   const linked = loaded.ids().flatMap((id) => {
     const block = loaded.get(id);
     const { parent = null, content = [] } = sent.get(id) ?? {};
 
     return block === undefined ? [] : [{ ...block, parent, content: [...content] }];
   });
-  const { document: target, fits } = document.rewritten(linked, removed, root, loaded);
+  const { document: target, fits } = state.document.rewritten(linked, removed, root, loaded);
   const asSent = linked.length === changed.blocks.length && linked.every(({ id, type, data, tunes }) =>
     deepEqual({ type, data, tunes }, { type: sent.get(id)?.type, data: sent.get(id)?.data, tunes: sent.get(id)?.tunes }));
 
-  return { document: target, exact: fits && asSent };
+  return { document: target, exact: state.linksAsSent && fits && asSent };
+};
+
+/** The state `from` after other people's edits, kept as `key`. Undefined when the host must send the whole document. */
+const withChange = (from: string, key: string, input: Record<string, unknown>, change: Record<string, unknown>): DocumentState | undefined => {
+  const before = keptDocument(from);
+
+  if (before === undefined) {
+    return undefined;
+  }
+  const made = changedDocument(before, input, change);
+
+  if (made?.exact !== true) {
+    return undefined;
+  }
+
+  return keepChanged(key, {
+    document: made.document, past: [], future: [], lost: false, hostHasText: false, linksAsSent: true, madeFrom: from,
+  }, before);
 };
 
 /** Keeps what the room's replay leaves under the key of the next call. False when the call names no keys. */
@@ -922,7 +979,7 @@ const keepReplayed = (input: Record<string, unknown>, held: DocumentState, docum
   if (typeof nextKey !== 'string' || typeof madeFrom !== 'string') {
     return false;
   }
-  keepDocument(nextKey, { ...held, document, hostHasText: false, madeFrom });
+  keepAfter(nextKey, { ...held, document, hostHasText: false, madeFrom }, held.document);
 
   return true;
 };
@@ -971,7 +1028,7 @@ const leftOver = (
     return whole();
   }
   const after: DocumentState = {
-    document, past, future, lost: lost === true, hostHasText: true, madeFrom: key,
+    document, past, future, lost: lost === true, hostHasText: true, linksAsSent: true, madeFrom: key,
   };
 
   // A room holds the steps itself, and compares the document with its own.
@@ -979,7 +1036,7 @@ const leftOver = (
     if (document === state.document) {
       return UNCHANGED;
     }
-    keepDocument(nextKey, { ...after, past: [], future: [], lost: false, hostHasText: false });
+    keepAfter(nextKey, { ...after, past: [], future: [], lost: false, hostHasText: false }, state.document);
 
     return whole();
   }
@@ -1007,9 +1064,18 @@ const agentKeepDocumentResult = (inputJson: string): string => {
   if (state === undefined) {
     return DOCUMENT_NOT_KEPT;
   }
-  revisionOf(state.document);
+  const isLive = isRecord(input.mcp) && input.mcp.mode === 'live';
+
+  // A live room counts its revisions itself.
+  if (!isLive) {
+    revisionOf(state.document);
+  }
   state.document.nesting();
-  state.hostHasText = state.document.outputText() === JSON.stringify(input.document);
+
+  const written = state.document.outputText();
+
+  // A live room compares the document with its own (see leftOver).
+  state.hostHasText = !isLive && written === JSON.stringify(input.document);
 
   return '{}';
 };
@@ -1106,7 +1172,11 @@ const agentExecuteResult = async (inputJson: string): Promise<string> => {
   if (held === undefined) {
     return DOCUMENT_NOT_KEPT;
   }
-  const replay = isRecord(input.replay) ? replayedDocument(held.document, input, input.replay) : undefined;
+  const replay = isRecord(input.replay) && isIds(input.replay.root) ? changedDocument(held, input, input.replay) : undefined;
+
+  if (isRecord(input.replay) && replay === undefined) {
+    throw new TypeError('agentExecute `replay` requires a `changed` array of blocks, and `removed` and `root` arrays of ids.');
+  }
   const state = replay === undefined ? held : withReplay(held, replay.document, batch);
   const session = createServerAgentSession(input, state, actor, (version) => {
     restoring.version = version;
@@ -1117,11 +1187,9 @@ const agentExecuteResult = async (inputJson: string): Promise<string> => {
   const untouched = typeof input.documentKey === 'string' ? { unchanged: true } : { document: input.document };
 
   try {
-    /*
-     * Not in one declaration list with the await below: the minifier would join them, and Jint
-     * then gave `before` the hash after the batch (measured).
-     */
-    const before = session.contentRevision();
+    state.document.readOrder();
+    // Not by the hash of the content: a live room needs none, and its call would write the whole document for it.
+    const isChanged = (): boolean => !session.snapshots().document.hasContentOf(state.document);
     // MCP only: a write on a read-only handle never runs (src/mcp stored and live sessions).
     const writes = mcp === undefined ? undefined : mcpWrites(mcp, batch);
 
@@ -1144,7 +1212,7 @@ const agentExecuteResult = async (inputJson: string): Promise<string> => {
     }
     const unused = withUnusedPages(ran, pages?.unused ?? []);
     // MCP only, as src/mcp/stored-session.ts: a file this deep is one no port could open again.
-    const tooDeep = mcp !== undefined && writes === true && unused.ok && session.contentRevision() !== before
+    const tooDeep = mcp !== undefined && writes === true && unused.ok && isChanged()
       ? tooDeepToSave(session.nesting())
       : null;
     const result: AgentResult = tooDeep === null ? unused : { ok: false, error: tooDeep.agentError, warnings: unused.warnings };
@@ -1163,7 +1231,7 @@ const agentExecuteResult = async (inputJson: string): Promise<string> => {
       return JSON.stringify({ result, unchanged: true, edits: [], writes, ...(kept && { kept }) });
     }
     // As src/mcp/stored-session.ts: a failed, reading or unchanged batch saves nothing.
-    const save = writes === true && result.ok && session.contentRevision() !== before;
+    const save = writes === true && result.ok && isChanged();
     const text = save && input.documentText !== undefined ? documentTextOf(input.documentText, session.output()) : undefined;
 
     const left = leftOver(input, state, session);
@@ -1302,7 +1370,7 @@ const agentPlanHostResult = async (inputJson: string): Promise<string> => {
   }
 };
 
-export const invoke = async (operation: string, inputJson: string): Promise<string> => {
+const run = async (operation: string, inputJson: string): Promise<string> => {
   switch (operation) {
     case 'markdownToBlocks':
       return JSON.stringify(await markdownToBlocksWithReport(parseMarkdown(inputJson)));
@@ -1472,6 +1540,14 @@ export const invoke = async (operation: string, inputJson: string): Promise<stri
   }
 };
 
+export const invoke = async (operation: string, inputJson: string): Promise<string> => {
+  try {
+    return await run(operation, inputJson);
+  } finally {
+    dropOldDocuments();
+  }
+};
+
 /** Takes a function the host's engine set up as a global, and removes the global. */
 const hostFunction = (name: string): ((...args: unknown[]) => unknown) | undefined => {
   const native: unknown = Reflect.get(globalThis, name);
@@ -1484,23 +1560,35 @@ const hostFunction = (name: string): ((...args: unknown[]) => unknown) | undefin
   return (...args) => Reflect.apply(native, undefined, args) as unknown;
 };
 
-/** A host's hash of a text. It answers undefined for a text it cannot read. */
-const hostTextHash = (name: string): ((text: string) => string | undefined) | undefined => {
+/** A host's own version of a function from text to text. It answers undefined for a text it cannot read. */
+const hostTextFunction = (name: string): ((text: string) => string | undefined) | undefined => {
   const native = hostFunction(name);
 
   return native && ((text) => {
-    const hash = native(text);
+    const answer = native(text);
 
-    return typeof hash === 'string' ? hash : undefined;
+    return typeof answer === 'string' ? answer : undefined;
   });
 };
 
-const hostHash = hostTextHash('blokHashText');
-const hostManifestHash = hostTextHash('blokHashManifest');
+const hostHash = hostTextFunction('blokHashText');
+const hostManifestHash = hostTextFunction('blokHashManifest');
+const hostSortKeys = hostTextFunction('blokSortKeys');
 const hostDepthScan = hostFunction('blokNestsDeeperThan');
+const hostNesting = hostFunction('blokNesting');
 
 if (hostHash !== undefined) {
   useHostHash(hostHash);
+}
+if (hostSortKeys !== undefined) {
+  useHostSortKeys(hostSortKeys);
+}
+if (hostNesting !== undefined) {
+  useHostNesting((text) => {
+    const levels = hostNesting(text);
+
+    return typeof levels === 'number' ? levels : undefined;
+  });
 }
 if (hostManifestHash !== undefined) {
   useHostManifestHash(hostManifestHash);

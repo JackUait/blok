@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AgentFailure } from '../../../../src/shared/agent/errors';
-import { DocSnapshot } from '../../../../src/shared/agent/snapshot';
+import { canonicalJson, contentRevision, useHostNesting, useHostSortKeys } from '../../../../src/shared/agent/revision';
+import { depthOf, DocSnapshot } from '../../../../src/shared/agent/snapshot';
 
 import type { SnapBlock } from '../../../../src/shared/agent/snapshot';
 import type { OutputData } from '../../../../types/data-formats/output-data';
@@ -776,5 +777,138 @@ describe('DocSnapshot unknown page icon keys', () => {
     mutateExtension(source.icon);
 
     expect(clone.toOutput()).toEqual({ icon: create(), blocks: [] });
+  });
+});
+
+describe('a host that sorts keys', () => {
+  afterEach(() => {
+    useHostSortKeys(() => undefined);
+  });
+
+  it('gets the blocks of a new document in one text, and the revision stays the same', () => {
+    const { input } = isolationFixture();
+    const wanted = contentRevision(DocSnapshot.fromOutput(input).toOutput());
+    const sortKeys = vi.fn((text: string) => canonicalJson(JSON.parse(text)));
+
+    useHostSortKeys(sortKeys);
+    const snapshot = DocSnapshot.fromOutput(input);
+
+    expect(snapshot.revision()).toBe(wanted);
+    expect(snapshot.revision()).toBe(wanted);
+    expect(sortKeys.mock.calls.map(([text]) => JSON.parse(text) as unknown)).toEqual([snapshot.toOutput().blocks]);
+  });
+
+  it('may answer nothing, and the bundle sorts the keys itself', () => {
+    const { input } = isolationFixture();
+    const wanted = contentRevision(DocSnapshot.fromOutput(input).toOutput());
+
+    useHostSortKeys(() => undefined);
+
+    expect(DocSnapshot.fromOutput(input).revision()).toBe(wanted);
+  });
+});
+
+describe('a host that counts levels', () => {
+  afterEach(() => {
+    useHostNesting(() => undefined);
+  });
+
+  it('gets the blocks of a new document in one text, and the nesting is its answer', () => {
+    const { input } = isolationFixture();
+    const wanted = DocSnapshot.fromOutput(input).nesting();
+    const levels = vi.fn((text: string) => depthOf(JSON.parse(text)));
+
+    useHostNesting(levels);
+    const snapshot = DocSnapshot.fromOutput(input);
+
+    expect(snapshot.nesting()).toBe(wanted);
+    expect(snapshot.nesting()).toBe(wanted);
+    expect(levels.mock.calls).toHaveLength(1);
+  });
+});
+
+describe('the texts a snapshot keeps', () => {
+  const paragraphs = (count: number): OutputData => ({
+    blocks: Array.from({ length: count }, (_, at) => ({ id: `p${at}`, type: 'paragraph', data: { text: [{ text: `Text ${at}` }] } })),
+  });
+
+  // Go's engine cleans up a WeakMap entry by scanning all entries of the map, so one per block is a second per document.
+  it('are not weak map entries, one for each block', () => {
+    const snapshot = DocSnapshot.fromOutput(paragraphs(300));
+    const set = vi.spyOn(WeakMap.prototype, 'set');
+
+    snapshot.revision();
+    snapshot.outputText();
+    snapshot.nesting();
+
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it('are not seen in a block, and a copy of the block has none', () => {
+    const snapshot = DocSnapshot.fromOutput(paragraphs(1));
+    const block = requireBlock(snapshot, 'p0');
+    const before = JSON.stringify(block);
+    const keys = Reflect.ownKeys(block);
+
+    snapshot.revision();
+
+    expect(JSON.stringify(requireBlock(snapshot, 'p0'))).toBe(before);
+    expect(Reflect.ownKeys({ ...requireBlock(snapshot, 'p0') })).toEqual(keys);
+  });
+});
+
+
+describe('a document with some blocks rewritten', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const many = 2_000;
+  const wide = (): DocSnapshot => DocSnapshot.fromOutput({ blocks: [
+    { id: 'db', type: 'database', data: {}, content: Array.from({ length: many }, (_, at) => `row${at}`) },
+    ...Array.from({ length: many }, (_, at) => ({ id: `row${at}`, type: 'database-row', data: {}, parent: 'db' })),
+    ...Array.from({ length: many }, (_, at) => ({ id: `p${at}`, type: 'paragraph', data: {} })),
+  ] });
+  const page = DocSnapshot.fromOutput({ blocks: [] });
+  const written = (before: DocSnapshot, id: string, fields: Partial<SnapBlock> = {}): SnapBlock => {
+    const block = before.get(id);
+
+    if (block === undefined) {
+      throw new Error(`no block ${id}`);
+    }
+
+    return { ...block, data: { text: [{ text: 'new' }] }, ...fields };
+  };
+
+  it.each([['the page', 'p7'], ['a database', 'row7']])('reads none of the other blocks of %s when their order stays', (_name, id) => {
+    const before = wide();
+    const block = written(before, id);
+    const read = vi.spyOn(DocSnapshot.prototype, 'get');
+    const { document, fits } = before.rewritten([block], [], undefined, page);
+
+    expect(read.mock.calls.length).toBeLessThan(30);
+    expect(fits).toBe(true);
+    expect(document.get(id)?.data).toEqual({ text: [{ text: 'new' }] });
+    expect(document.childrenOf(null)).toEqual(before.childrenOf(null));
+  });
+
+  it.each<[string, (before: DocSnapshot) => { written?: SnapBlock[]; removed?: string[] }]>([
+    ['a block of the page moves into another one', before => ({ written: [written(before, 'p7', { parent: 'db' })] })],
+    ['a row moves to the page', before => ({ written: [written(before, 'row7', { parent: null })] })],
+    ['a block of the page is gone', () => ({ removed: ['p7'] })],
+    ['a row is gone', () => ({ removed: ['row7'] })],
+    ['a new block names the page', before => ({ written: [written(before, 'p7', { id: 'new' })] })],
+    ['a new row names the database', before => ({ written: [written(before, 'row7', { id: 'new' })] })],
+    ['a block names a parent that is not there', before => ({ written: [written(before, 'p7', { parent: 'nowhere' })] })],
+  ])('does not fit when the lists stay and %s', (_name, change) => {
+    const before = wide();
+    const { written: blocks = [], removed = [] } = change(before);
+
+    expect(before.rewritten(blocks, removed, undefined, page).fits).toBe(false);
+    expect(before.rewritten(blocks, removed, before.childrenOf(null), page).fits).toBe(false);
   });
 });

@@ -5,7 +5,8 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-use crate::bundle::Bundle;
+use crate::bundle::{Bundle, Obj};
+use crate::held_document::HeldDocument;
 use crate::live_orphans_tests::{ORIGIN, SECRET, call, host};
 use crate::server::Mcp;
 use crate::server::tests::{execute, stored_write_with};
@@ -257,4 +258,141 @@ async fn a_live_room_sends_its_document_again_only_after_a_change() {
             named("mcpRead")
         ]
     );
+}
+
+#[test]
+fn the_blocks_of_a_document_are_read_once() {
+    let text = r#"{"time":1,"blocks":[{"id":"a"},{"id":"b"}]}"#;
+    let held = HeldDocument::of_room(text);
+    let first = held.blocks();
+    assert_eq!(*first[0], json!({ "id": "a" }));
+    assert_eq!(*first[1], json!({ "id": "b" }));
+    assert_eq!(held.blocks().as_ptr(), first.as_ptr());
+    // An export hands over the blocks it read, so no step reads them.
+    let read = first.to_vec();
+    let place = read.as_ptr();
+    let after = HeldDocument::of_room(text).with_export(read, Vec::new(), String::new());
+    assert_eq!(after.blocks().as_ptr(), place);
+    assert!(HeldDocument::of_room("{}").blocks().is_empty());
+}
+
+/// More documents than one engine keeps, each called in turn: with two
+/// engines that are free, none is sent a second time.
+#[tokio::test(flavor = "multi_thread")]
+async fn documents_called_in_turn_stay_with_their_engines() {
+    let bundle = Bundle::new(2).unwrap();
+    let held: Vec<HeldDocument> = (0..12).map(|at| words(&format!("words {at}"))).collect();
+    let input = input(true).val("view", &json!({ "detail": "outline" }));
+    for round in 0..3 {
+        for document in &held {
+            document
+                .call(&bundle, "mcpRead", input.clone())
+                .await
+                .unwrap();
+        }
+        if round == 0 {
+            bundle.held_calls.lock().unwrap().clear();
+        }
+    }
+    assert_eq!(
+        *bundle.held_calls.lock().unwrap(),
+        vec![named("mcpRead"); 24]
+    );
+}
+
+fn words(text: &str) -> HeldDocument {
+    let block = json!({ "id": "p", "type": "paragraph", "data": { "text": [{ "text": text }] } });
+    HeldDocument::of_room(&json!({ "blocks": [block] }).to_string())
+}
+
+fn input(write: bool) -> Obj {
+    Obj::new()
+        .val("mcp", &json!({ "mode": "live", "write": write }))
+        .val(
+            "actor",
+            &json!({ "id": "agent:c", "name": "c", "kind": "agent" }),
+        )
+        .val("revision", &json!({ "now": "l1", "afterWrite": "l2" }))
+}
+
+/// An engine asked for a document that another one holds says so, and never
+/// answers with its own: the choice only saves work.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_wrong_engine_never_answers_with_another_document() {
+    let bundle = Bundle::new(2).unwrap();
+    let rooms = [("one", "of the first"), ("two", "of the second")];
+    let read = input(true).val("view", &json!({ "detail": "full" }));
+    for (key, text) in rooms {
+        let held = words(text).named(key);
+        held.call(&bundle, "mcpRead", read.clone()).await.unwrap();
+    }
+    for (key, text) in rooms {
+        let named = read.clone().str("documentKey", key).finish();
+        let right = bundle.call_raw_on(&[key], "mcpRead", &named).await.unwrap();
+        assert!(right.to_value().to_string().contains(text));
+    }
+    for (key, other) in [("one", "two"), ("two", "one")] {
+        let named = read.clone().str("documentKey", key).finish();
+        let wrong = bundle.call_raw_on(&[other], "mcpRead", &named).await;
+        assert_eq!(
+            wrong.unwrap().to_value(),
+            json!({ "documentNotKept": true })
+        );
+    }
+}
+
+/// What a handle may do goes with each call: the engine that holds the
+/// document keeps nothing of it.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_engine_keeps_no_permission() {
+    let bundle = Bundle::new(2).unwrap();
+    let held = words("kept");
+    let batch = json!({ "commands": [{ "name": "text.insert", "args": { "id": "p", "at": 0, "text": "new " } }] });
+    for (write, wanted) in [(true, "\"ok\":true"), (false, "READ_ONLY")] {
+        let call = input(write).next_document("next").val("batch", &batch);
+        let answer = held.call(&bundle, "agentExecute", call).await.unwrap();
+        let text = answer.to_value().to_string();
+        assert!(text.contains(wanted), "{text}");
+        assert_eq!(text.contains("\"ok\":true"), write, "{text}");
+    }
+}
+
+/// The root of a long page is long too, so an edit that keeps its order leaves
+/// it out.
+#[tokio::test]
+async fn an_edit_names_the_root_only_when_a_block_moved() {
+    let block =
+        |id: &str, text: &str| json!({ "id": id, "type": "paragraph", "data": { "text": text } });
+    let (one, two, new) = (block("a", "one"), block("b", "two"), block("a", "new"));
+    let mut inside = two.clone();
+    inside["parent"] = json!("a");
+    let page = json!({ "title": "T" });
+    let base =
+        Arc::new(HeldDocument::of_room(&json!({ "blocks": [one, two] }).to_string()).named("base"));
+    for (blocks, want) in [
+        (
+            [&new, &two],
+            json!({ "changed": [new], "removed": [], "page": page }),
+        ),
+        (
+            [&two, &one],
+            json!({ "changed": [], "removed": [], "root": ["b", "a"], "page": page }),
+        ),
+        (
+            [&one, &inside],
+            json!({ "changed": [inside], "removed": [], "root": ["a"], "page": page }),
+        ),
+    ] {
+        let texts = blocks
+            .iter()
+            .map(|block| block.to_string().into())
+            .collect();
+        let blocks = blocks.map(|block| Arc::new(block.clone())).to_vec();
+        let held = HeldDocument::of_room("{}")
+            .with_export(blocks, texts, page.to_string())
+            .following(&base);
+        let (from, members) = held.change_for_engine().await.unwrap();
+        let members: Value = serde_json::from_str(&format!("{{{members}\"end\":0}}")).unwrap();
+        assert_eq!((from.as_str(), &members["documentChange"]), ("base", &want));
+    }
 }

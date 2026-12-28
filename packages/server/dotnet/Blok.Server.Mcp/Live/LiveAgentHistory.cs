@@ -21,6 +21,9 @@ internal sealed class LiveAgentHistory
   private readonly object origin;
   private readonly Func<RichTextFields> fields;
   private LiveUndoManager undoManager;
+  // Its own cache: a room export puts the HTML it read into the blocks, and the steps compare them without.
+  private readonly YDocConverter.ExportCache cache = new();
+  private (YDoc Doc, int Count, RichTextFields Fields, IReadOnlyList<JsonObject> Blocks)? read;
   private readonly List<Step> done = [];
   private readonly List<Step> undone = [];
   private readonly List<Mark> past = [];
@@ -41,6 +44,9 @@ internal sealed class LiveAgentHistory
       undone.Clear();
     };
   }
+
+  /// <summary>How often the whole room was exported for the steps.</summary>
+  internal int Exports { get; private set; }
 
   private LiveUndoManager NewUndoManager()
   {
@@ -75,7 +81,7 @@ internal sealed class LiveAgentHistory
   /// A write batch with edits: <paramref name="write"/> makes its one local write under the
   /// agent origin, which takes the document from <paramref name="was"/> to <paramref name="becomes"/>.
   /// </summary>
-  internal void Apply(JsonArray edits, Action write, JsonNode was, JsonNode becomes)
+  internal void Apply(JsonArray edits, Action write, IReadOnlyList<JsonObject> was, IReadOnlyList<JsonObject> becomes)
   {
     var step = new Step { Guards = GuardsBetween(was, becomes) };
     var before = Blocks();
@@ -223,7 +229,7 @@ internal sealed class LiveAgentHistory
     return null;
   }
 
-  private static Dictionary<string, (string Before, string After)> GuardsBetween(JsonNode was, JsonNode becomes)
+  private static Dictionary<string, (string Before, string After)> GuardsBetween(IReadOnlyList<JsonObject> was, IReadOnlyList<JsonObject> becomes)
   {
     var (before, after) = (BlocksOf(was), BlocksOf(becomes));
 
@@ -240,16 +246,16 @@ internal sealed class LiveAgentHistory
     {
       return false;
     }
-    var live = BlocksOf(new JsonObject { ["blocks"] = new JsonArray([.. Blocks().Select(block => block.DeepClone())]) });
+    var live = BlocksOf(Blocks());
 
     return guards.Any(guard => Guard(live, guard.Key) != (undo ? guard.Value.After : guard.Value.Before));
   }
 
-  private static Dictionary<string, JsonObject> BlocksOf(JsonNode? document)
+  private static Dictionary<string, JsonObject> BlocksOf(IReadOnlyList<JsonObject> list)
   {
     var blocks = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
 
-    foreach (var block in (document?["blocks"] as JsonArray ?? []).OfType<JsonObject>())
+    foreach (var block in list)
     {
       if (Id(block) is { } id)
       {
@@ -274,9 +280,9 @@ internal sealed class LiveAgentHistory
     {
       var form = view["form"];
 
-      return new JsonArray(
+      return McpJson.Write(new JsonArray(
           view["id"]?.DeepClone(), form?["closed"]?.DeepClone(), form?["public"]?.DeepClone(), form?["anonymous"]?.DeepClone(),
-          form?["submissionAccess"]?.DeepClone(), view["calendarSync"]?.DeepClone()).ToJsonString();
+          form?["submissionAccess"]?.DeepClone(), view["calendarSync"]?.DeepClone()));
     }).Order(StringComparer.Ordinal);
 
     return $"{locked}\n{string.Join("\n", views)}";
@@ -298,7 +304,7 @@ internal sealed class LiveAgentHistory
   };
 
   /// <summary>The ids StoreApplier.applyOne adds for each structural edit.</summary>
-  private static void Track(JsonArray edits, List<JsonObject> before, Step step)
+  private static void Track(JsonArray edits, IReadOnlyList<JsonObject> before, Step step)
   {
     var children = before.Where(block => Id(block) is not null)
         .ToDictionary(block => Id(block)!, block => (block["content"] as JsonArray ?? []).Select(id => id?.GetValue<string>()).OfType<string>().ToList(), StringComparer.Ordinal);
@@ -361,8 +367,20 @@ internal sealed class LiveAgentHistory
     }
   }
 
-  private List<JsonObject> Blocks() =>
-      [.. YDocConverter.Export(room.Doc, fields(), null, out _).OfType<JsonObject>()];
+  /// <summary>The room's blocks, exported again only after a change. Never write to them.</summary>
+  private IReadOnlyList<JsonObject> Blocks()
+  {
+    var known = fields();
+
+    if (read is not { } last || !ReferenceEquals(last.Doc, room.Doc) || last.Count != room.UpdateCount || !ReferenceEquals(last.Fields, known))
+    {
+      last = (room.Doc, room.UpdateCount, known, cache.Export(room.Doc, known, null, out _));
+      read = last;
+      Exports += 1;
+    }
+
+    return last.Blocks;
+  }
 
   private static string? Id(JsonObject block) => block["id"] is JsonValue id && id.TryGetValue<string>(out var text) ? text : null;
 

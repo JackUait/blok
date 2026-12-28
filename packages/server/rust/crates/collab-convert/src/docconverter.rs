@@ -179,10 +179,15 @@ impl<R: HtmlReader + Sync> DocConverter<R> {
         migrate_rich_text(doc, &mut RichTextInput::converting(self.fields(), read))
     }
 
+    /// The clock, as an export stamps it.
+    pub fn unix_milli(&self) -> i64 {
+        unix_milli((self.now)())
+    }
+
     /// {time, blocks, title?, icon?}, the legacy HTML slots read to segments.
     /// `time` is a BigInt: Go's int64, written as a plain integer.
     pub async fn export(&self, doc: &Doc) -> Result<Object, Error> {
-        let now = unix_milli((self.now)());
+        let now = self.unix_milli();
         let (mut blocks, slots) = match &self.log {
             Some(log) => {
                 let mut warn = |message: &str| log(message);

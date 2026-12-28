@@ -31,7 +31,7 @@ import { resolveWrapCells, revealedInLegacyView } from '../database/view-propert
 import { formAnswerProblem, formQuestions } from '../database/form-questions';
 import { MAX_NOTIFY_PEOPLE, runButtonActions } from '../database/button-actions';
 import { plainLine } from '../agent/approval';
-import { keptRowKeys, peek } from './peek';
+import { keptRowKeys, peek, updateMany } from './peek';
 import type { FormAnswerProblem } from '../database/form-questions';
 
 import type { InsertSpec } from '../../../types/agent';
@@ -786,9 +786,9 @@ const addProperty: ToolActionImpl<AddPropertyArgs, undefined, { propertyId: stri
 
     ctx.update(block.id, withNewProperty(state, property));
     if (isListValueType(args.type)) {
-      rowsOf(ctx, block.id)
+      updateMany(ctx, rowsOf(ctx, block.id)
         .filter(row => row.properties[property.id] === undefined || row.properties[property.id] === null)
-        .forEach(row => ctx.update(row.id, { properties: { ...row.properties, [property.id]: [] } }));
+        .map(row => ({ id: row.id, patch: { properties: { ...row.properties, [property.id]: [] } } })));
     }
 
     return { propertyId: property.id };
@@ -874,19 +874,17 @@ const deleteOption: ToolActionImpl<OptionArgs & { rows: 'delete' | 'keep' }> = {
     if (options.length <= 1) {
       ctx.fail('PRECONDITION_FAILED', 'A property keeps at least one option.');
     }
-    rowsOf(ctx, block.id)
-      .filter(row => holds(row.properties[args.propertyId], args.optionId))
-      .forEach((row) => {
-        const value = row.properties[args.propertyId];
+    const chosen = rowsOf(ctx, block.id).filter(row => holds(row.properties[args.propertyId], args.optionId));
 
-        if (args.rows === 'delete') {
-          ctx.remove(row.id, { withChildren: true });
-        } else {
-          ctx.update(row.id, {
-            properties: { ...row.properties, [args.propertyId]: Array.isArray(value) ? value.filter(id => id !== args.optionId) : null },
-          });
-        }
-      });
+    if (args.rows === 'delete') {
+      chosen.forEach(row => ctx.remove(row.id, { withChildren: true }));
+    } else {
+      updateMany(ctx, chosen.map(({ id, properties }) => {
+        const value = properties[args.propertyId];
+
+        return { id, patch: { properties: { ...properties, [args.propertyId]: Array.isArray(value) ? value.filter(each => each !== args.optionId) : null } } };
+      }));
+    }
     ctx.update(block.id, { schema: withOptions(state, index, options.filter(option => option.id !== args.optionId)) });
 
     return undefined;
@@ -2071,14 +2069,14 @@ const duplicateProperty: ToolActionImpl<{ propertyId: string }, undefined, { pro
     };
 
     ctx.update(block.id, withNewProperty(state, copy));
-    for (const row of rowsOf(ctx, block.id)) {
-      const value = row.properties[source.id];
+    const lists = isListValueType(copy.type);
+
+    updateMany(ctx, rowsOf(ctx, block.id).flatMap(({ id, properties }) => {
+      const value = properties[source.id];
       const empty = value === undefined || value === null;
 
-      if (!empty || isListValueType(copy.type)) {
-        ctx.update(row.id, { properties: { ...row.properties, [copy.id]: empty ? [] : jsonCopy(value) } });
-      }
-    }
+      return empty && !lists ? [] : { id, patch: { properties: { ...properties, [copy.id]: empty ? [] : jsonCopy(value) } } };
+    }));
 
     return { propertyId: copy.id };
   },
@@ -2195,12 +2193,12 @@ const deletePropertyPermanently: ToolActionImpl<{ propertyId: string }> = {
       deletedProperties: without(deletedPropertiesOf(block, state), args.propertyId),
       ...(schema.some((property, i) => property !== state.schema[i]) ? { schema } : {}),
     });
-    for (const row of rowBlocksOf(ctx, block.id)) {
-      const data = ctx.read(row.id)?.data;
+    updateMany(ctx, rowBlocksOf(ctx, block.id).flatMap(({ id }) => {
+      const data = peek(ctx, id)?.data;
       const patch = isRecord(data) ? strippedRow(data, args.propertyId) : undefined;
 
-      if (patch !== undefined) ctx.update(row.id, patch);
-    }
+      return patch === undefined ? [] : { id, patch };
+    }));
 
     return undefined;
   },
@@ -2278,7 +2276,7 @@ const EDITOR_ONLY_SOURCES = new Set<PropertyType>(['createdTime', 'lastEditedTim
 
 /** A row's kept originals (`convertedValues`), keyed by property id. */
 const convertedOf = (ctx: ToolActionContext, rowId: string): Record<string, ConvertedValue> => {
-  const data = ctx.read(rowId)?.data;
+  const data = peek(ctx, rowId)?.data;
   const kept = isRecord(data) ? data.convertedValues : undefined;
 
   return isRecord(kept) ? { ...kept } as Record<string, ConvertedValue> : {};
@@ -2315,21 +2313,23 @@ const changePropertyType: ToolActionImpl<{ propertyId: string; type: PropertyTyp
       : plan.property;
 
     ctx.update(block.id, { schema: state.schema.map((candidate, i) => (i === index ? next : candidate)) });
-    for (const write of plan.writes) {
-      const row = rows.find(candidate => candidate.id === write.rowId);
+    const rowsById = new Map(rows.map(row => [row.id, row]));
+
+    updateMany(ctx, plan.writes.flatMap((write) => {
+      const row = rowsById.get(write.rowId);
 
       if (row === undefined) {
-        continue;
+        return [];
       }
       // As DatabaseRow.updateConvertedValues: null drops the property's entry, and an empty map goes away.
       const others = Object.entries(row.convertedValues ?? {}).filter(([key]) => key !== property.id);
       const kept = Object.fromEntries(write.stash === null || write.stash === undefined ? others : [...others, [property.id, write.stash]]);
 
-      ctx.update(row.id, {
+      return { id: row.id, patch: {
         properties: { ...row.properties, [property.id]: write.value },
-        ...(write.stash === undefined ? {} : { convertedValues: Object.keys(kept).length === 0 ? undefined : kept }),
-      });
-    }
+        ...(write.stash === undefined ? {} : { convertedValues: Object.keys(kept).length === 0 ? null : kept }),
+      } };
+    }));
 
     return undefined;
   },

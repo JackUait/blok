@@ -11,7 +11,7 @@ publish = true
 [dependencies]
 icu_collator = "2.4.0"
 rquickjs = "=0.14.0"
-tokio = { version = "1", features = ["sync"] }
+tokio = { version = "1", features = ["macros", "sync", "time"] }
 
 [dev-dependencies]
 sha2 = "0.10"

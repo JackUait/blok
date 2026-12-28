@@ -149,6 +149,7 @@ const createBlockSelection = (overrides: ModuleOverrides = {}): BlockSelectionSe
     Paste: {
       MIME_TYPE: 'application/x-blok',
     } as unknown as BlokModules['Paste'],
+    YjsManager: { currentHistory: {} } as unknown as BlokModules['YjsManager'],
     ViewStateAPI: {
       methods: { get: vi.fn(() => undefined) },
     } as unknown as BlokModules['ViewStateAPI'],

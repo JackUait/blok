@@ -237,18 +237,19 @@ describe('copying a database whose row page tabs link databases', () => {
     expect(tabSources(blocks, copy ?? '')).toEqual({ Self: copy, Other: 'ext' });
   });
 
-  it('cut and paste: the pasted tab views the pasted database, not the removed one', async () => {
+  it('cut and paste: the pasted tab views the pasted database, and the copy of a second paste itself', async () => {
     const instance = await make(tabbedDoc());
     const written = await copyDatabase(instance, true);
 
     await instance.blocks.delete(instance.blocks.getBlockIndex('db'));
     await quiet();
     await paste(instance, written);
+    expect(tabSources((await instance.save()).blocks, 'db')).toEqual({ Self: 'db', Other: 'ext' });
+    await paste(instance, written);
 
     const blocks = (await instance.save()).blocks;
     const copy = copyId(blocks);
 
-    expect(blocks.some((block) => block.id === 'db')).toBe(false);
     expect(copy).toBeDefined();
     expect(tabSources(blocks, copy ?? '')).toEqual({ Self: copy, Other: 'ext' });
   });
@@ -389,18 +390,21 @@ describe('copying a database that names its own blocks', () => {
     await expectCopyRefs((await instance.save()).blocks);
   });
 
-  it('cut and paste: the pasted database names its own tabs block, not the removed one', async () => {
+  it('cut and paste: the pasted database names its own tabs block, and the copy of a second paste its own', async () => {
     const instance = await make(refsDoc());
+    const was = (await instance.save()).blocks.find((block) => block.id === 'db')?.data;
     const written = await copyDatabase(instance, true);
 
     await instance.blocks.delete(instance.blocks.getBlockIndex('db'));
     await quiet();
     await paste(instance, written);
 
-    const blocks = (await instance.save()).blocks;
+    const moved = (await instance.save()).blocks;
 
-    expect(blocks.some((block) => block.id === 'db')).toBe(false);
-    await expectCopyRefs(blocks, 'db');
+    expect(moved.find((block) => block.id === 'db')?.data).toEqual(was);
+    expect(moved.find((block) => block.id === 'lt')?.parent).toBe('db');
+    await paste(instance, written);
+    await expectCopyRefs((await instance.save()).blocks, 'db');
   });
 });
 
@@ -540,12 +544,15 @@ describe('copying a database gives the copy its own view ids', () => {
     expectOwnViewIds((await instance.save()).blocks);
   });
 
-  it('cut and paste: the pasted database gets new view ids too, like its new block id', async () => {
+  it('cut and paste: the pasted database keeps its view ids, and a second paste gets new ones', async () => {
     const instance = await make(viewsDoc());
+    const was = (await instance.save()).blocks.find((block) => block.id === 'db')?.data;
     const written = await copyDatabase(instance, true);
 
     await instance.blocks.delete(instance.blocks.getBlockIndex('db'));
     await quiet();
+    await paste(instance, written);
+    expect((await instance.save()).blocks.find((block) => block.id === 'db')?.data).toEqual(was);
     await paste(instance, written);
 
     expectOwnViewIds((await instance.save()).blocks, 'db');
@@ -672,17 +679,19 @@ describe('copying a database re-points its relations and row order at the copy',
     expect(relationsOf(blocks, 'db')).toEqual(ORIGINAL_RELATIONS);
   });
 
-  it('cut and paste: the relations and row order name the pasted rows, not the removed ones', async () => {
+  it('cut and paste: the relations and row order name the pasted rows, and those of a second paste its own', async () => {
     const instance = await make(relationsDoc());
+    const was = (await instance.save()).blocks.find((block) => block.id === 'db')?.data;
     const written = await copyDatabase(instance, true);
 
     await instance.blocks.delete(instance.blocks.getBlockIndex('db'));
     await quiet();
     await paste(instance, written);
+    expect((await instance.save()).blocks.find((block) => block.id === 'db')?.data).toEqual(was);
+    await paste(instance, written);
 
     const blocks = (await instance.save()).blocks;
 
-    expect(blocks.some((block) => block.id === 'db')).toBe(false);
     expectOwnRelations(blocks, copyId(blocks));
   });
 

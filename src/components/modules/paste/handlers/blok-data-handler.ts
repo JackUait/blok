@@ -10,7 +10,7 @@ import { generateBlockId } from '../../../utils/id-generator';
 import { log } from '../../../utils/logger';
 import { composeStubData, resolveBlockTool } from '../../../utils/stub-tool';
 import type { StubData } from '../../../../tools/stub';
-import { linkToBlock, takeCut, type CopyLink } from '../../../utils/copy-as-link';
+import { isCutOf, linkToBlock, takeCut, type CopyLink } from '../../../utils/copy-as-link';
 import { sanitizeBlocks } from '../../../utils/sanitizer';
 import { safeHref } from '../../../utils/sanitize-url';
 import { isPagePointer } from '../../../../shared/page-pointer';
@@ -40,7 +40,7 @@ interface BlokClipboardBlock extends Pick<SavedData, 'id' | 'data' | 'tool'> {
   tunes?: { [name: string]: BlockTuneData };
   parentId?: string | null;
   contentIds?: string[];
-  /** Set by a cut of a `copyAsLink` block: its first paste may recreate it. */
+  /** Set by a cut: its first paste may recreate a `copyAsLink` block, and keeps the ids in the document of the cut. */
   cut?: string;
   /** The link a `copyAsLink` block stood for when it was cut. */
   link?: CopyLink;
@@ -275,8 +275,9 @@ export class BlokDataHandler extends BasePasteHandler implements PasteHandler {
    * exported text, or is dropped when that is empty.
    * @param entries - the parsed clipboard entries
    * @param confirmed - the page ids that may stay page links or references
+   * @param moves - whether this is the first paste of a cut from this tab
    */
-  private linksForSingletons(entries: BlokClipboardBlock[], confirmed: ReadonlySet<string>): BlokClipboardBlock[] {
+  private linksForSingletons(entries: BlokClipboardBlock[], confirmed: ReadonlySet<string>, moves: boolean): BlokClipboardBlock[] {
     const { Tools, BlockManager } = this.Blok;
     // Built on first need: most pastes hold no such block.
     const live = { urls: undefined as Set<string> | undefined, pageIds: undefined as Set<string> | undefined };
@@ -298,18 +299,6 @@ export class BlokDataHandler extends BasePasteHandler implements PasteHandler {
       );
 
       return live.pageIds;
-    };
-    // Each token is taken once per paste, so every entry of one cut agrees.
-    const cuts = new Map<string, boolean>();
-    const isFreshCut = (token: unknown): boolean => {
-      if (typeof token !== 'string') {
-        return false;
-      }
-      if (!cuts.has(token)) {
-        cuts.set(token, takeCut(token));
-      }
-
-      return cuts.get(token) === true;
     };
 
     // Entries replaced by a link, and so their subtrees. Entries come parents first.
@@ -333,14 +322,11 @@ export class BlokDataHandler extends BasePasteHandler implements PasteHandler {
       const pageId = isPagePointer(entry.tool, entry.data) && typeof entry.data.pageId === 'string'
         ? entry.data.pageId
         : undefined;
-      // The cut is taken even when a live block wins, so a later paste of it links too.
-      const fresh = isFreshCut(entry.cut);
-
       if (pageId !== undefined && livePageIds().has(pageId)) {
         return [entry];
       }
 
-      if (fresh && (link === null || !liveUrls().has(link.url))) {
+      if (moves && (link === null || !liveUrls().has(link.url))) {
         if (link !== null) {
           liveUrls().add(link.url);
         }
@@ -642,12 +628,17 @@ export class BlokDataHandler extends BasePasteHandler implements PasteHandler {
   ): void {
     const { BlockManager, Caret, Tools } = this.Blok;
 
+    // Taken even when no entry needs it, so a later paste of the same cut is a copy.
+    const token = rawBlocks.find((entry) => entry.cut !== undefined)?.cut;
+    const cutHere = token !== undefined && isCutOf(token, this.Blok.YjsManager.currentHistory);
+    const moves = takeCut(token);
+
     // Some article shapes (e.g. flat-array exports) reference table children
     // ONLY via `data.content[r][c].blocks = [<id>]` and never set parentId
     // on the children themselves. Backfill parentId before classification so
     // those children get adopted by the table during the two-pass insert
     // instead of becoming detached top-level paragraphs.
-    const blocks = backfillTableChildParents(this.rowsOutsideDatabases(this.linksForSingletons(rawBlocks, confirmed)));
+    const blocks = backfillTableChildParents(this.rowsOutsideDatabases(this.linksForSingletons(rawBlocks, confirmed, moves)));
     const sanitizedBlocks = sanitizeBlocks(
       blocks,
       (name) => Tools.blockTools.get(name)?.sanitizeConfig ?? {},
@@ -727,8 +718,11 @@ export class BlokDataHandler extends BasePasteHandler implements PasteHandler {
     const oldIdToEntry = new Map<string, { newBlock: Block; original: BlokClipboardBlock }>();
     // Kept apart from oldIdToNewId: remapIds rewrites every matching string in the data.
     const copies = [...tableCells, ...documentFlow].map(({ sanitized, original }) => ({ id: original.id, type: sanitized.tool, data: sanitized.data }));
-    const copiedRefIds = mintDatabaseRefIds(copies, generateBlockId);
-    const copiedViewIds = mintDatabaseViewIds(copies, nanoid);
+    // Moved blocks are still named from outside, by links, relations and comments.
+    // One id in use gives all of them new ones: the references inside must agree.
+    const keepsIds = cutHere && copies.every(({ id }) => typeof id === 'string' && BlockManager.getBlockById(id) === undefined);
+    const copiedRefIds = keepsIds ? new Map(copies.map(({ id }) => [id, id])) : mintDatabaseRefIds(copies, generateBlockId);
+    const copiedViewIds = keepsIds ? new Map<string, Map<string, string>>() : mintDatabaseViewIds(copies, nanoid);
 
     // Group every insert + setBlockParent call into a single Yjs undo entry
     // so that one Cmd+Z removes the whole pasted set. Without this wrapper
@@ -824,6 +818,7 @@ export class BlokDataHandler extends BasePasteHandler implements PasteHandler {
           data: remapDatabaseViewIds(sanitized.tool, original.id, sanitized.data, copiedViewIds),
           forceTopLevel: true,
           origin: 'paste',
+          ...(keepsIds && { id: original.id }),
           ...this.tunesOf(sanitized.tool, original) });
 
         oldIdToEntry.set(original.id, { newBlock: block, original });

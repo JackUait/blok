@@ -59,7 +59,9 @@ export class MobileBar extends Module {
     const { activeElement } = document;
 
     return isPhoneTouch() && !this.Blok.ReadOnly.isEnabled && !this.Blok.InlineToolbar.standsInBar &&
-      activeElement instanceof HTMLElement && activeElement.isContentEditable && this.Blok.UI.nodes.redactor.contains(activeElement);
+      activeElement instanceof HTMLElement && activeElement.isContentEditable && this.Blok.UI.nodes.redactor.contains(activeElement) &&
+      // A block may hold an editor of its own, which has its own bar.
+      activeElement.closest(`[${DATA_ATTR.editor}]`) === this.Blok.UI.nodes.wrapper;
   }
 
   private show(): void {

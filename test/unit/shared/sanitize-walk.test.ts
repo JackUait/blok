@@ -8,6 +8,7 @@ import {
   isPlaintextRule,
   isRule,
   MAX_SANITIZE_DEPTH,
+  walkPlain,
   walkSanitize,
   wrapFunctionRule,
   type DeepData,
@@ -246,4 +247,23 @@ describe('sanitizer rules', () => {
       dom.window.close();
     }
   });
+
+  it('copies data with nothing to clean as the walk does', () => {
+    const deep = (levels: number): unknown => Array.from({ length: levels }).reduce<unknown>(inner => ({ inner: [inner] }), 'end');
+    const date = new Date(0);
+    const samples: unknown[] = [
+      { text: 'plain', none: undefined, nil: null, nan: Number.NaN, on: true, list: [1, [undefined, 'x'], {}], date }, deep(120), deep(127), deep(128), deep(140), [deep(128)], [], 'x', 5, null,
+      Object.create({ inherited: 1 }, { own: { value: 1, enumerable: true }, hidden: { value: 2 } }),
+    ];
+
+    for (const sample of samples) {
+      const data = sample as DeepData;
+      const copy = walkPlain(data);
+      const walked = walkSanitize(data, {}, {}, value => value);
+
+      expect(copy).toStrictEqual(walked);
+      expect(copy === data).toBe(walked === data);
+    }
+  });
+
 });

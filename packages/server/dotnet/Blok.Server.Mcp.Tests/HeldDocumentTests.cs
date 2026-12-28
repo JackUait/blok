@@ -37,6 +37,9 @@ public sealed class HeldDocumentTests : IClassFixture<BundleFixture>, IDisposabl
 
     internal List<string> Named { get; } = [];
 
+    /// <summary>Calls that sent only what changed since a document an engine holds.</summary>
+    internal List<string> Changed { get; } = [];
+
     /// <summary>Calls that carry the blocks of a document without naming it.</summary>
     internal List<string> Unnamed { get; } = [];
 
@@ -49,7 +52,7 @@ public sealed class HeldDocumentTests : IClassFixture<BundleFixture>, IDisposabl
       {
         var whole = inputJson.Contains("\"document\":{", StringComparison.Ordinal);
 
-        (whole ? Whole : Named).Add(operation);
+        (whole ? Whole : inputJson.Contains("\"documentChange\":{", StringComparison.Ordinal) ? Changed : Named).Add(operation);
         if (Forgets && !whole)
         {
           return ValueTask.FromResult("{\"documentNotKept\":true}");
@@ -172,7 +175,7 @@ public sealed class HeldDocumentTests : IClassFixture<BundleFixture>, IDisposabl
   }
 
   [Fact]
-  public async Task ALiveRoomSendsItsDocumentAgainOnlyAfterAChange()
+  public async Task ALiveRoomSendsItsDocumentOnceAndThenOnlyWhatAPersonChanged()
   {
     var (room, _) = await LiveRoomTests.OpenAsync();
     var runtime = new CountingRuntime(fixture.Host.Bundle.Runtime);
@@ -209,7 +212,8 @@ public sealed class HeldDocumentTests : IClassFixture<BundleFixture>, IDisposabl
 
     await room.Loop.RunAsync(() => room.WriteLocal(new object(), _ => YDocConverter.ApplyOps(room.Doc, [new CollabEditOp.Insert("p", Paragraph("from a person"), null, null)])));
     Assert.Contains("from a person", await ReadAsync(session), StringComparison.Ordinal);
-    Assert.Equal(["mcpRead", "mcpRead"], runtime.Whole);
+    Assert.Equal(["mcpRead"], runtime.Whole);
+    Assert.Equal(["mcpRead"], runtime.Changed);
     await room.CloseAsync();
   }
 }

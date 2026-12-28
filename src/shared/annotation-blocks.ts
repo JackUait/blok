@@ -17,12 +17,26 @@ interface FlatBlock {
   parentId?: string | null;
 }
 
+/** A loop: most documents hold none, and an export asks for every block. */
+const holdsAnnotation = (blocks: readonly FlatBlock[]): boolean => {
+  for (const block of blocks) {
+    if (isAnnotationType(block.type ?? block.tool)) {
+      return true;
+    }
+  }
+
+  return false;
+};
+
 /**
  * The blocks minus every annotation and everything under one. A reply hangs
  * off its thread, so dropping only the type would promote replies to the top.
  * @param blocks - a flat block list whose items name their parent
  */
 export const withoutAnnotations = <T extends FlatBlock>(blocks: readonly T[]): T[] => {
+  if (!holdsAnnotation(blocks)) {
+    return [...blocks];
+  }
   const byId = new Map<string, T>();
 
   for (const block of blocks) {

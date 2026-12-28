@@ -40,9 +40,9 @@ describe('the rows of a database in key order', () => {
   it('is what reading every row gives, after any row of changes', () => {
     const random = { seed: 7 };
     const next = (below: number): number => {
-      random.seed = (random.seed * 1103515245 + 12345) % 2147483648;
+      random.seed = (random.seed * 48271) % 2147483647;
 
-      return Math.floor(random.seed / 65536) % below;
+      return random.seed % below;
     };
     // Few keys, so many rows share one.
     const key = (): string => `a${next(12)}`;
@@ -78,6 +78,12 @@ describe('the rows of a database in key order', () => {
       for (const [databaseId, templates] of [['db', false], ['db', true], ['other', false]] as const) {
         expect(snapshot.rowKeys(databaseId, templates).map(each => each.id), `step ${step}, ${databaseId}`).toEqual(readAll(snapshot, databaseId, templates));
       }
+      const clone = snapshot.clone();
+
+      Object.assign(clone.edit(some())?.data ?? {}, { position: key() });
+      for (const each of [clone, snapshot]) {
+        expect(each.rowKeys('db', false).map(({ id }) => id), `a clone, step ${step}`).toEqual(readAll(each, 'db', false));
+      }
     }
   });
 
@@ -89,6 +95,19 @@ describe('the rows of a database in key order', () => {
     const looks = vi.spyOn(BlockStore.prototype, 'get');
 
     expect(snapshot.rowKeys('db', false)[150]).toEqual({ id: 'r5', position: 'a150V' });
+    expect(looks.mock.calls.length).toBeLessThan(4);
+  });
+
+  it('looks only at the row that changed in a clone', () => {
+    const source = snapshotOf(Array.from({ length: 200 }, (_, index) => row(`r${index}`, `a${String(index).padStart(3, '0')}`)));
+
+    source.rowKeys('db', false);
+    const clone = source.clone();
+
+    Object.assign(clone.edit('r5')?.data ?? {}, { position: 'a150V' });
+    const looks = vi.spyOn(BlockStore.prototype, 'get');
+
+    expect(clone.rowKeys('db', false)[150]).toEqual({ id: 'r5', position: 'a150V' });
     expect(looks.mock.calls.length).toBeLessThan(4);
   });
 

@@ -1,6 +1,6 @@
 import type { OutputBlockData } from '../../../types';
 import { isRichText, readRichTextLeniently } from './guards';
-import { segmentsToHtml, segmentsToUnmarkedHtml } from './segments-to-html';
+import { plainRunHtml, segmentsToHtml, segmentsToUnmarkedHtml } from './segments-to-html';
 import { canonicalizeSegments } from './html-to-segments';
 import type { RichText } from '../../../types/rich-text';
 
@@ -23,8 +23,11 @@ export interface ConvertOptions {
 
 type OptionsFor = (type: string) => ConvertOptions;
 
+const WITH_DOCUMENTS: ConvertOptions = Object.freeze({ nestedDocuments: true });
+const WITHOUT_DOCUMENTS: ConvertOptions = Object.freeze({ nestedDocuments: false });
+
 /** The nested-document gate for a block or tool of this type. */
-export const nestedDocumentsFor: OptionsFor = type => ({ nestedDocuments: type === 'database-row' });
+export const nestedDocumentsFor: OptionsFor = type => (type === 'database-row' ? WITH_DOCUMENTS : WITHOUT_DOCUMENTS);
 
 /**
  * {@link nestedDocumentsFor} plus the legacy containers, for readers of stored
@@ -87,7 +90,10 @@ const convertData = (
 ): Record<string, unknown> => {
   const changes: Record<string, unknown> = {};
 
-  for (const field of fields.filter(name => name in data)) {
+  for (const field of fields) {
+    if (!(field in data)) {
+      continue;
+    }
     const value = convertField(data[field]);
 
     if (value !== data[field]) {
@@ -176,6 +182,19 @@ export const outputBlocksToSegments = (
 const nestedOptionsFor = (options: ConvertOptions): OptionsFor =>
   options.legacyType !== undefined ? legacyNestingFor : nestedDocumentsFor;
 
+const richOf = (value: unknown[]): RichText => (isRichText(value) ? value : readRichTextLeniently(value));
+
+const htmlOf: Convert = value => (Array.isArray(value) ? plainRunHtml(value) ?? segmentsToHtml(richOf(value)) : value);
+
+const unmarkedHtmlOf: Convert = (value) => {
+  if (!Array.isArray(value)) {
+    return value;
+  }
+  const rich = richOf(value);
+
+  return segmentsToUnmarkedHtml(rich) ?? segmentsToHtml(rich);
+};
+
 /**
  * Segment fields → HTML strings. HTML strings and non-array values pass through.
  * An array that is not segments is read leniently: a tool never gets a raw array.
@@ -189,15 +208,7 @@ export function blockDataToHtml(
   return convertData(
     data,
     fields,
-    (value) => {
-      if (!Array.isArray(value)) {
-        return value;
-      }
-
-      const rich = isRichText(value) ? value : readRichTextLeniently(value);
-
-      return (options.unmarked === true ? segmentsToUnmarkedHtml(rich) : undefined) ?? segmentsToHtml(rich);
-    },
+    options.unmarked === true ? unmarkedHtmlOf : htmlOf,
     blocks => outputBlocksToHtml(blocks, resolve, nestedOptionsFor(options)),
     options
   );

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createHeadlessPorts } from '../../../src/view/agent-runtime';
 
 /** Ports for one tool, counting how often its allowlist is read. */
@@ -39,4 +39,20 @@ describe('cleaning the fields of a big batch', () => {
     expect(once).toBeGreaterThan(0);
     expect(reads()).toBe(once);
   });
+
+  it('looks at plain data once, not at each string in it', () => {
+    const ports = createHeadlessPorts({ sanitizeFor: () => ({ values: { b: true } }), richTextFieldsFor: () => [] });
+    const values = Array.from({ length: 50 }, (_, index) => `value ${index}`);
+    const looks = vi.spyOn(RegExp.prototype, 'test');
+
+    const plain = ports.sanitizeBlockData('row', { values });
+    const once = looks.mock.calls.length;
+    const marked = ports.sanitizeBlockData('row', { values: [...values, '<i>a</i><b>b</b>', 'a\rb', 'a\u0000b'] });
+
+    looks.mockRestore();
+    expect(plain).toEqual({ values });
+    expect(once).toBeLessThan(5);
+    expect(marked.values).toEqual([...values, 'a<b>b</b>', 'a\nb', 'ab']);
+  });
+
 });

@@ -1,3 +1,5 @@
+import { failure } from './errors';
+
 import type { SnapBlock } from './snapshot';
 
 // A store this far from its base makes a new one, so a fork copies few entries.
@@ -14,6 +16,23 @@ export class BlockStore {
     const changed = this.changes.get(id);
 
     return changed === undefined ? this.base.get(id) : changed ?? undefined;
+  }
+
+  /** The blocks with these ids. */
+  public many(ids: readonly string[]): SnapBlock[] {
+    const blocks: SnapBlock[] = [];
+
+    for (const id of ids) {
+      const changed = this.changes.get(id);
+      const block = changed === undefined ? this.base.get(id) : changed;
+
+      if (block === undefined || block === null) {
+        throw failure('INVALID_ARGS', `Block "${id}" disappeared from the snapshot.`, { path: '/blocks' });
+      }
+      blocks.push(block);
+    }
+
+    return blocks;
   }
 
   public has(id: string): boolean {
@@ -55,9 +74,24 @@ export class BlockStore {
     return copy;
   }
 
-  /** The ids whose block may differ between the two, or null when only a walk of both can tell. */
-  public unlike(other: BlockStore): ReadonlySet<string> | null {
-    return this.base === other.base ? new Set([...this.changes.keys(), ...other.changes.keys()]) : null;
+  /** The blocks here that are another object, or missing, in `other`. Null when only a walk of both can tell. */
+  public unlike(other: BlockStore): SnapBlock[] | null {
+    if (this.base !== other.base) {
+      return null;
+    }
+    const found: SnapBlock[] = [];
+
+    // A loop with no calls: a command on a database can write every row.
+    for (const id of new Set([...this.changes.keys(), ...other.changes.keys()])) {
+      const [here, there] = [this.changes.get(id), other.changes.get(id)];
+      const block = here === undefined ? this.base.get(id) : here;
+
+      if (block !== undefined && block !== null && block !== (there === undefined ? this.base.get(id) : there)) {
+        found.push(block);
+      }
+    }
+
+    return found;
   }
 
   private merged(): Map<string, SnapBlock> {

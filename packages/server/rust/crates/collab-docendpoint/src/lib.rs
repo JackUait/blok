@@ -2,7 +2,7 @@ mod client;
 
 pub use client::{
     Client, DEFAULT_MAX_RESPONSE_BYTES, Error, JSON_MAX_DEPTH, LINEAGE_HEADER, Loaded, Options,
-    Projection, SEQUENCE_HEADER, VERSION_HEADER, serialize,
+    Projection, SEQUENCE_HEADER, VERSION_HEADER, serialize, serialize_at,
 };
 
 #[cfg(test)]

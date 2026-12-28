@@ -10,6 +10,9 @@ const PRESET_NAMES = new Set(COLOR_PRESETS.map(preset => preset.name));
 // Most text holds none of these; one scan is cheaper than three replaces.
 const NEEDS_ESCAPE = /[&<>]/;
 
+/** What {@link segmentsToHtml} may write in another way. */
+const CHANGES_IN_HTML = /[&<>\n]/;
+
 const escapeText = (value: string): string => (NEEDS_ESCAPE.test(value)
   ? value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   : value);
@@ -212,6 +215,21 @@ const isUsed = (wrapper: Wrapper, marked: RichTextMarks[]): boolean => {
 
 const isCustomKey = (key: string): key is `tag:${string}` =>
   key.startsWith('tag:') && isSafeName(key.slice('tag:'.length));
+
+/**
+ * The HTML of a field that is one unmarked text run, as most are: what
+ * `isRichText` and {@link segmentsToHtml} give together, without either's walk.
+ * Undefined for any other value.
+ */
+export const plainRunHtml = (value: readonly unknown[]): string | undefined => {
+  const run = value.length === 1 ? value[0] : undefined;
+
+  if (typeof run !== 'object' || run === null || Array.isArray(run) || !('text' in run) || typeof run.text !== 'string') {
+    return undefined;
+  }
+
+  return CHANGES_IN_HTML.test(run.text) || Object.keys(run).length !== 1 ? undefined : run.text;
+};
 
 /** The one unmarked run most fields are: `leaf` alone writes it. A typed trailing break needs more. */
 const plainRun = (input: RichText): RichTextSegment | undefined => {

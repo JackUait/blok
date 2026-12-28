@@ -33,6 +33,8 @@ internal sealed class McpServerCore : IAsyncDisposable
   private Task? stopping;
   private readonly CancellationTokenSource preparing = new();
   private readonly ReadsAhead reads = new();
+
+  internal ReadsAhead Reads => reads;
   // Per handle, the last call to arrive: the next one starts after it.
   private readonly Dictionary<string, Task> arrivals = new(StringComparer.Ordinal);
   // Request id -> the place its handle call took when it was read.

@@ -13,6 +13,7 @@ use rquickjs::{Context, Ctx, Function, Object, Persistent, Value};
 use crate::budget::{Budget, Charge};
 use crate::guard::Guard;
 use crate::runtime::{Error, JsError, Stop};
+use crate::sort_keys::sort_keys;
 
 /// QuickJS's own stack limit. It must stay below the worker thread's stack
 /// (`worker::THREAD_STACK`), or deep recursion overflows the native stack and
@@ -371,8 +372,18 @@ fn install_text_helpers(ctx: &Ctx<'_>) -> rquickjs::Result<()> {
     let deeper = Function::new(ctx.clone(), |text: Coerced<String>, limit: i64| {
         nests_deeper_than(&text.0, limit)
     })?;
+    let sorted = Function::new(ctx.clone(), |text: rquickjs::String<'_>| {
+        text.to_string().ok().and_then(|text| sort_keys(&text))
+    })?;
+    let nesting = Function::new(ctx.clone(), |text: rquickjs::String<'_>| {
+        text.to_string()
+            .ok()
+            .map(|text| nesting_up_to(&text, i64::MAX))
+    })?;
     for (name, helper) in [
+        ("blokNesting", nesting),
         ("blokHashText", hash),
+        ("blokSortKeys", sorted),
         ("blokHashManifest", manifest),
         ("blokNestsDeeperThan", deeper),
     ] {
@@ -388,7 +399,13 @@ fn install_text_helpers(ctx: &Ctx<'_>) -> rquickjs::Result<()> {
 
 /// `textNestsDeeperThan` (src/shared/mcp/wire-json.ts).
 pub fn nests_deeper_than(text: &str, limit: i64) -> bool {
-    let (mut depth, mut in_string) = (0, false);
+    nesting_up_to(text, limit) > limit
+}
+
+/// `depthOf` (src/shared/agent/snapshot.ts) of the value a JSON text holds. It
+/// stops once past `limit`.
+fn nesting_up_to(text: &str, limit: i64) -> i64 {
+    let (mut depth, mut deepest, mut in_string) = (0, 0, false);
     let mut bytes = text.bytes();
     while let Some(byte) = bytes.next() {
         match byte {
@@ -399,15 +416,16 @@ pub fn nests_deeper_than(text: &str, limit: i64) -> bool {
             _ if in_string => {}
             b'{' | b'[' => {
                 depth += 1;
+                deepest = deepest.max(depth);
                 if depth > limit {
-                    return true;
+                    return deepest;
                 }
             }
             b'}' | b']' => depth -= 1,
             _ => {}
         }
     }
-    false
+    deepest
 }
 
 fn hash_text(text: &str) -> String {

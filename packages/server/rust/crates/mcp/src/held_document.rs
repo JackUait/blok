@@ -5,8 +5,9 @@
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
+use blok_jsruntime::Documents;
 use serde::Deserialize;
 use serde_json::Value;
 use serde_json::value::RawValue;
@@ -15,6 +16,7 @@ use tokio::sync::{Mutex as AsyncMutex, oneshot};
 
 use crate::bundle::{Bundle, BundleError, Obj, RawObject};
 use crate::reads_ahead::Place;
+use crate::remote::StepChange;
 
 pub(crate) struct HeldDocument {
     key: String,
@@ -23,8 +25,22 @@ pub(crate) struct HeldDocument {
     /// Held while an engine reads the document ahead of the first call.
     preparing: Arc<AsyncMutex<()>>,
     document: Arc<str>,
+    /// The document's blocks, read once for a live room's steps.
+    blocks: OnceLock<Vec<Arc<Value>>>,
     /// None in a live room, whose steps are its doc's.
     history: Option<HeldHistory>,
+    /// A live room's document as its export wrote it.
+    export: Option<Exported>,
+    /// The state of the room an engine got last, None once it has this one:
+    /// such an engine needs only what changed since.
+    base: Mutex<Option<Arc<HeldDocument>>>,
+}
+
+/// The text of each block, in the order of the blocks, and the other members
+/// as one object.
+struct Exported {
+    texts: Vec<Arc<str>>,
+    page: String,
 }
 
 /// Undo and redo steps, {past, future, lost?, revision}. `text` is as a call
@@ -66,6 +82,10 @@ const OTHER: &str = "\"other\"";
 /// (src/view/server-runtime.ts).
 const NOT_KEPT: &str = "documentNotKept";
 
+/// The pool's answer when a free engine has the brought document by now
+/// (`blok_jsruntime::DOCUMENT_KEPT`).
+const KEPT: &str = "documentKept";
+
 impl HeldDocument {
     pub(crate) fn new(document: &str, history: &str) -> HeldDocument {
         HeldDocument::with_key(
@@ -80,20 +100,11 @@ impl HeldDocument {
         HeldDocument::with_key(new_key(), false, document.into(), None)
     }
 
-    /// A room's fresh export, named by the key an engine keeps `document`
-    /// under when both are the same document. Otherwise the next call sends it.
-    pub(crate) fn of_room_kept_as(key: &str, document: &str, exported: &str) -> HeldDocument {
-        if same_document(document, exported) {
-            HeldDocument::with_key(key.to_owned(), true, exported.into(), None)
-        } else {
-            HeldDocument::of_room(exported)
-        }
-    }
-
-    /// What an undo or redo left in a room, under the key an engine keeps it by.
-    pub(crate) fn of_replay(kept_as: Option<String>, document: &str) -> HeldDocument {
-        let sent = kept_as.is_some();
-        HeldDocument::with_key(kept_as.unwrap_or_else(new_key), sent, document.into(), None)
+    /// The same document, under the key an engine keeps it by.
+    pub(crate) fn named(mut self, key: &str) -> HeldDocument {
+        self.key = key.to_owned();
+        self.sent = AtomicBool::new(true);
+        self
     }
 
     fn with_key(
@@ -107,12 +118,112 @@ impl HeldDocument {
             sent: AtomicBool::new(sent),
             preparing: Arc::default(),
             document,
+            blocks: OnceLock::new(),
             history,
+            export: None,
+            base: Mutex::default(),
         }
+    }
+
+    /// The state of a room that comes after `before`.
+    pub(crate) fn following(self, before: &Arc<HeldDocument>) -> HeldDocument {
+        // Held while an engine still reads it: then it is a base soon.
+        let reading = before.preparing.try_lock().is_err();
+        let base = if reading || before.sent.load(Ordering::Relaxed) {
+            Some(before.clone())
+        } else {
+            before.base().clone()
+        };
+        *self.base() = base;
+        self
+    }
+
+    fn base(&self) -> MutexGuard<'_, Option<Arc<HeldDocument>>> {
+        self.base.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn was_sent(&self) {
+        self.sent.store(true, Ordering::Relaxed);
+        *self.base() = None;
+    }
+
+    /// What another person changed since the base, as input members. None when
+    /// no engine holds the base, or when most of the document changed.
+    pub(crate) async fn change_for_engine(&self) -> Option<(String, String)> {
+        let base = self.base().clone()?;
+        drop(base.preparing.lock().await);
+        if !base.sent.load(Ordering::Relaxed) {
+            return None;
+        }
+        let Exported { texts, .. } = self.export.as_ref()?;
+        if let Some(changed) = changed_in_place(base.blocks(), self.blocks(), texts) {
+            return self.change_input(&base.key, changed, Vec::new(), None);
+        }
+        let mut before: HashMap<&str, &Arc<Value>> = HashMap::with_capacity(base.blocks().len());
+        for block in base.blocks() {
+            before.insert(block.get("id")?.as_str()?, block);
+        }
+        let (mut changed, mut root) = (Vec::new(), Vec::new());
+        for (block, text) in self.blocks().iter().zip(texts) {
+            let id = block.get("id")?.as_str()?;
+            // An export shares the blocks nobody wrote to with the one before.
+            if !before
+                .remove(id)
+                .is_some_and(|known| Arc::ptr_eq(known, block) || known == block)
+            {
+                changed.push(serde_json::from_str(text).ok()?);
+            }
+            if block.get("parent").is_none() {
+                root.push(id.to_owned());
+            }
+        }
+        let removed = before.into_keys().map(str::to_owned).collect();
+        self.change_input(&base.key, changed, removed, Some(root))
+    }
+
+    /// `root` is None when each block kept its place: the engine has the order.
+    fn change_input(
+        &self,
+        base: &str,
+        changed: Vec<&RawValue>,
+        removed: Vec<String>,
+        root: Option<Vec<String>>,
+    ) -> Option<(String, String)> {
+        let Exported { texts, page } = self.export.as_ref()?;
+        if changed.len() > texts.len() / 2 {
+            return None;
+        }
+        let change = StepChange {
+            changed,
+            removed,
+            root,
+            page: serde_json::from_str(page).ok()?,
+        };
+        let change = serde_json::to_string(&change).ok()?;
+        let members = format!("\"documentFrom\":\"{base}\",\"documentChange\":{change},");
+        Some((base.to_owned(), members))
     }
 
     pub(crate) fn document(&self) -> &str {
         &self.document
+    }
+
+    pub(crate) fn blocks(&self) -> &[Arc<Value>] {
+        self.blocks
+            .get_or_init(|| crate::remote::blocks_of(&self.document))
+    }
+
+    /// The document's blocks, which the caller has read already, their texts and
+    /// the other members as one object.
+    pub(crate) fn with_export(
+        mut self,
+        blocks: Vec<Arc<Value>>,
+        texts: Vec<Arc<str>>,
+        page: String,
+    ) -> HeldDocument {
+        let _ = self.blocks.set(blocks);
+        self.export = Some(Exported { texts, page });
+        self
     }
 
     pub(crate) fn history(&self) -> &str {
@@ -144,9 +255,16 @@ impl HeldDocument {
             let gone = async {
                 let _ = gone.await;
             };
-            let read = bundle.call_until(gone, "agentKeepDocument", &input).await;
+            let read = bundle
+                .call_until(
+                    gone,
+                    Documents::brought(&[&self.key]),
+                    "agentKeepDocument",
+                    &input,
+                )
+                .await;
             if let Some(Ok(_)) = read {
-                self.sent.store(true, Ordering::Relaxed);
+                self.was_sent();
             }
             drop(turn);
             drop(place);
@@ -158,32 +276,59 @@ impl HeldDocument {
         &self,
         bundle: &Bundle,
         op: &str,
-        members: Obj,
+        mut members: Obj,
     ) -> Result<RawObject, BundleError> {
         // Until then the engine reads the document.
         drop(self.preparing.lock().await);
+        let next = members.take_next_document();
         let rest = members.finish();
         let rest = &rest[1..];
         let key = &self.key;
-        if self.sent.load(Ordering::Relaxed) {
-            let named = format!("{{\"documentKey\":\"{key}\",{rest}");
-            let answer = bundle.call_raw(op, &named).await?;
-            if !answer.has(NOT_KEPT) {
+        let from = if self.sent.load(Ordering::Relaxed) {
+            Some((String::new(), String::new()))
+        } else {
+            self.change_for_engine().await
+        };
+        let base = from.as_ref().map(|(base, _)| base.as_str());
+        let documents: Vec<&str> = [Some(key.as_str()), base, next.as_deref()]
+            .into_iter()
+            .flatten()
+            .filter(|name| !name.is_empty())
+            .collect();
+        let mut change = from.as_ref().map(|(_, change)| change.as_str());
+        let mut whole = None;
+        loop {
+            if let Some(change) = change {
+                let named = format!("{{\"documentKey\":\"{key}\",{change}{rest}");
+                let answer = bundle.call_raw_on(documents.as_slice(), op, &named).await?;
+                if !answer.has(NOT_KEPT) {
+                    self.was_sent();
+                    return Ok(answer);
+                }
+            }
+            let whole = whole.get_or_insert_with(|| self.whole_input(rest));
+            let answer = bundle
+                .call_raw_on(Documents::brought(&documents), op, whole)
+                .await?;
+            if !answer.has(KEPT) {
+                self.was_sent();
                 return Ok(answer);
             }
+            // Another call brought it while this one waited.
+            change = Some("");
         }
+    }
+
+    fn whole_input(&self, rest: &str) -> String {
         let history = self
             .history
             .as_ref()
             .map(|history| format!("\"history\":{},", history.text()))
             .unwrap_or_default();
-        let whole = format!(
-            "{{\"documentKey\":\"{key}\",\"document\":{},{history}{rest}",
-            self.document
-        );
-        let answer = bundle.call_raw(op, &whole).await?;
-        self.sent.store(true, Ordering::Relaxed);
-        Ok(answer)
+        format!(
+            "{{\"documentKey\":\"{}\",\"document\":{},{history}{rest}",
+            self.key, self.document
+        )
     }
 
     /// The state a batch left, under the key the call gave for it. None when
@@ -234,15 +379,31 @@ impl HeldDocument {
     }
 }
 
-/// Compares two documents as JSON values, but for `time`: a room stamps it on
-/// every export, and no call reads it.
-fn same_document(left: &str, right: &str) -> bool {
-    let read = |text: &str| {
-        let mut document = serde_json::from_str::<serde_json::Map<String, Value>>(text).ok()?;
-        document.remove("time");
-        Some(document)
-    };
-    left == right || matches!((read(left), read(right)), (Some(left), Some(right)) if left == right)
+/// The texts of the blocks that changed when each block kept its place, or None.
+fn changed_in_place<'a>(
+    now: &[Arc<Value>],
+    after: &[Arc<Value>],
+    texts: &'a [Arc<str>],
+) -> Option<Vec<&'a RawValue>> {
+    if now.len() != after.len() {
+        return None;
+    }
+    let mut changed = Vec::new();
+    for ((before, block), text) in now.iter().zip(after).zip(texts) {
+        // An export shares the blocks nobody wrote to with the one before.
+        if Arc::ptr_eq(before, block) {
+            continue;
+        }
+        if before.get("id") != block.get("id")
+            || before.get("parent").is_none() != block.get("parent").is_none()
+        {
+            return None;
+        }
+        if before != block {
+            changed.push(serde_json::from_str(text).ok()?);
+        }
+    }
+    Some(changed)
 }
 
 pub(crate) fn new_key() -> String {

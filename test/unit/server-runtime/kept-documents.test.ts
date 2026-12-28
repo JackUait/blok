@@ -63,6 +63,31 @@ describe('a document the engine keeps', () => {
     expect(written.historySteps).toMatchObject({ past: ['before'], future: [] });
   });
 
+  it('does not write out the whole document of a live room, whose host never asks if it has the text', async () => {
+    const long = { blocks: [{ id: 'a', type: 'paragraph', data: { text: [{ text: 'x'.repeat(9000) }] } }, { id: 'b', type: 'paragraph', data: { text: [{ text: 'y'.repeat(9000) }] } }] };
+    const input = (key: string, mode: string): string => JSON.stringify({ mcp: { mode, write: true }, actor: { id: 'agent:c', name: 'c', kind: 'agent' }, documentKey: key, document: long });
+    const wholeTexts = async (key: string, mode: string): Promise<number> => {
+      const text = input(key, mode);
+      const write = JSON.stringify.bind(JSON);
+      const whole: unknown[] = [];
+      const stringify = vi.spyOn(JSON, 'stringify').mockImplementation((value: unknown) => {
+        if (typeof value === 'object' && value !== null && 'blocks' in value) {
+          whole.push(value);
+        }
+
+        return write(value);
+      });
+
+      await invoke('agentKeepDocument', text);
+      stringify.mockRestore();
+
+      return whole.length;
+    };
+
+    await expect(wholeTexts('text0', 'stored')).resolves.toBe(1);
+    await expect(wholeTexts('text1', 'live')).resolves.toBe(0);
+  });
+
   it('gives back a document it had to repair', async () => {
     const broken = { blocks: [{ id: 'a', type: 'paragraph', data: { text: 'one' }, parent: 'gone' }] };
 

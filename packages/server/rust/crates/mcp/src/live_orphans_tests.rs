@@ -25,6 +25,14 @@ async fn serve(handler: impl blok_http::Handler) -> std::net::SocketAddr {
 
 /// A collab host whose doc endpoint answers every document empty.
 pub(crate) async fn host(name: &str) -> std::net::SocketAddr {
+    host_asking(name, None).await.0
+}
+
+/// Like `host`, but asks `authorization` who may read and write.
+pub(crate) async fn host_asking(
+    name: &str,
+    authorization: Option<Arc<dyn blok_blokserver::Authorization>>,
+) -> (std::net::SocketAddr, blok_blokserver::Server) {
     let docs = serve(
         |request: Request, mut response: ResponseWriter| async move {
             if request.method() == "GET" {
@@ -54,10 +62,11 @@ pub(crate) async fn host(name: &str) -> std::net::SocketAddr {
         collab_directory: dir.join("collab").display().to_string(),
         doc_endpoint: format!("http://{docs}/docs"),
         rate_limit_per_minute: 0,
+        authorization,
         ..blok_blokserver::Options::default()
     })
     .unwrap();
-    serve(server.handler("")).await
+    (serve(server.handler("")).await, server)
 }
 
 pub(crate) async fn call(mcp: &Mcp, name: &str, args: Value) -> Result<Value, String> {

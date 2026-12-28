@@ -293,8 +293,22 @@ export const createComputedReader = (
     return result;
   };
 
+  // Databases that show no such value. They still count for MAX_COMPUTED_ROWS, once another one is worked out.
+  const plain = new Map<string, boolean>();
+  const isPlain = (databaseId: string): boolean => {
+    const known = plain.get(databaseId) ?? !schemaOf(get(databaseId)?.data ?? {}).some(p => SHOWN.has(p.type));
+
+    plain.set(databaseId, known);
+
+    return known;
+  };
+
   return (rowId, parentId) => {
-    if (parentId === null || get(rowId)?.type !== 'database-row') return undefined;
+    if (parentId === null || get(rowId)?.type !== 'database-row' || isPlain(parentId)) return undefined;
+    // In the order they were read, so the same databases are the ones past the limit.
+    plain.forEach((skipped, databaseId) => {
+      if (skipped) compute(databaseId);
+    });
     const values = compute(parentId)?.values.get(rowId);
 
     return values === undefined || Object.keys(values).length === 0 ? undefined : values;

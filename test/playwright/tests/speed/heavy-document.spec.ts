@@ -10,8 +10,9 @@ import { expect, test, type Browser, type Locator, type Page } from '@playwright
 import type { Blok, OutputBlockData } from '@/types';
 import { MODIFIER_KEY } from '../../../../src/components/constants';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
+import { layoutsOf } from '../helpers/layout-count';
 import { forcedStyles } from '../helpers/style-trace';
-import { countWork, EXACT_COUNTS, layoutsOf, rangesOf } from '../helpers/work-count';
+import { countWork, EXACT_COUNTS, rangesOf } from '../helpers/work-count';
 
 declare global {
   interface Window {

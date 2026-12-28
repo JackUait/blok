@@ -42,32 +42,6 @@ export const countWork = async (page: Page, action: () => Promise<void>): Promis
 };
 
 /**
- * How many times the browser lays out the page while `act` runs. Chromium only.
- * @param page - the page
- * @param act - what to measure
- */
-export const layoutsOf = async (page: Page, act: () => Promise<void>): Promise<number> => {
-  const cdp = await page.context().newCDPSession(page);
-
-  await cdp.send('Performance.enable');
-
-  const read = async (): Promise<number> => {
-    const { metrics } = await cdp.send('Performance.getMetrics');
-
-    return metrics.find(({ name }) => name === 'LayoutCount')?.value ?? NaN;
-  };
-  const before = await read();
-
-  await act();
-
-  const after = await read();
-
-  await cdp.detach();
-
-  return after - before;
-};
-
-/**
  * How many ranges the page makes while `act` runs. The browser updates each one
  * on every later DOM change until it is collected.
  * @param page - the page

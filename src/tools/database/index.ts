@@ -90,7 +90,7 @@ import { addDays, eventSpan } from './calendar-dates';
 import { formatDateValue } from '../../shared/database/date-value';
 import { freePropertyName } from '../../shared/database/schema-ops';
 import type { ViewCreateConfig } from '../../shared/database/schema-ops';
-import { DEFAULT_VIEW_NAMES, OPTION_GROUP_TYPES, layoutChange } from '../../shared/database/view-changes';
+import { DEFAULT_VIEW_NAMES, OPTION_GROUP_TYPES, isDefaultName, layoutChange } from '../../shared/database/view-changes';
 import { DatabaseTimelineView, timelineZoomLabelKey } from './database-timeline-view';
 import type { TimelineGroup, TimelineOrigin } from './database-timeline-view';
 import type { BarWrite } from './timeline-dates';
@@ -5587,7 +5587,28 @@ export class DatabaseTool implements BlockTool {
     to.removeAttribute('data-blok-database-tab-activating');
   }
 
+  /** The view whose New view panel is open; its tab reads "New view" until it gets a name. */
+  private unnamedViewId: string | undefined;
+
+  private tabViews(): DatabaseViewConfig[] {
+    const unnamed = this.model.getTabViews().find((view) => view.id === this.unnamedViewId && isDefaultName(view))?.id;
+
+    return localizeDatabaseViews(this.model.getTabViews(), this.api.i18n)
+      .map((view) => (view.id === unnamed ? { ...view, name: this.api.i18n.t('tools.database.newView') } : view));
+  }
+
+  /** Renames the tab in place, or draws the bar again when the tab is not there to rename. */
+  private showViewName(viewId: string): void {
+    const name = this.tabViews().find((view) => view.id === viewId)?.name;
+
+    if (name === undefined || this.tabBar?.setViewName(viewId, name) !== true) this.rebuildTabBar();
+  }
+
   addView(type: ViewType): void {
+    this.createView(type);
+  }
+
+  private createView(type: ViewType, naming = false): void {
     if (this.structureLocked()) return;
     const schema = this.model.getSchema();
     const statusProp = schema.find((p) => p.type === 'select') ?? schema.find((p) => p.type === 'status');
@@ -5603,6 +5624,7 @@ export class DatabaseTool implements BlockTool {
       groupBy: type === 'board' || type === 'chart' ? groupBy : undefined,
     });
     void this.sync.syncCreateView(structuredClone(newView));
+    if (naming) this.unnamedViewId = newView.id;
     this.switchView(newView.id);
     if (type === 'form') this.askFormAutoCreate(newView.id);
     else if (this.linked && type !== 'dashboard') this.openLinkedAddView(newView.id, type);
@@ -5614,14 +5636,24 @@ export class DatabaseTool implements BlockTool {
    */
   private addViewWithSettings(type: ViewType): void {
     const before = this.activeViewId;
-
-    this.addView(type);
     // Notion opens no panel for a new dashboard (notion-motion Round 15 A).
-    if (this.activeViewId === before || type === 'form' || type === 'dashboard' || this.linked) return;
-    const tab = this.element?.querySelector<HTMLElement>(`[data-blok-database-tab][data-view-id="${CSS.escape(this.activeViewId)}"]`);
+    const withPanel = type !== 'form' && type !== 'dashboard' && !this.linked;
+
+    this.createView(type, withPanel);
+    const viewId = this.activeViewId;
+
+    if (viewId === before || !withPanel) return;
+    const tab = this.element?.querySelector<HTMLElement>(`[data-blok-database-tab][data-view-id="${CSS.escape(viewId)}"]`);
     const anchor = tab?.isConnected === true && tab.offsetParent !== null ? tab : this.titleRowElement ?? this.element;
 
-    if (anchor !== null) this.controls.openSettings(anchor, 'layout');
+    if (anchor === null) return;
+    this.controls.openSettings(anchor, 'new', (escape) => {
+      if (this.unnamedViewId === viewId) this.unnamedViewId = undefined;
+      if (this.destroyed) return;
+      this.showViewName(viewId);
+      // A picked layout drew the bar again, so the tab that opened the panel may be gone.
+      if (escape) this.tabBar?.focusCurrent();
+    });
   }
 
   /**
@@ -6258,7 +6290,7 @@ export class DatabaseTool implements BlockTool {
 
   private createTabBar(): DatabaseTabBar {
     return new DatabaseTabBar({
-      views: localizeDatabaseViews(this.model.getTabViews(), this.api.i18n),
+      views: this.tabViews(),
       activeViewId: this.activeViewId,
       onTabClick: (viewId) => this.showView(viewId),
       onAddView: (type) => this.addViewWithSettings(type),
@@ -10899,7 +10931,8 @@ export class DatabaseTool implements BlockTool {
     if (context === undefined) this.rerenderView({ keepDrawer: true });
     else context.redraw();
     // The view settings "View name" field renames through here; the tabs show the name.
-    if (changes.name !== undefined) owner.rebuildTabBar();
+    if (changes.name !== undefined && changes.type !== undefined) owner.rebuildTabBar();
+    else if (changes.name !== undefined) owner.showViewName(viewId);
   }
 
   /**

@@ -249,6 +249,22 @@ describe('DatabaseTabBar — the view bar folds like Notion (notion-spec-2 §26.
     expect(mounted.el.querySelector('[data-blok-database-tab-compact]')?.textContent).toContain('List');
   });
 
+  it('folds a renamed tab the way a redrawn bar does: at the next observation, not in the same call', () => {
+    const mounted = mount(threeViews(), 'v3');
+    const pill = (): string | null | undefined => mounted.el.querySelector('[data-blok-database-tab-compact]')?.textContent;
+
+    layOut(mounted, 300);
+    const observe = vi.spyOn(StubResizeObserver.prototype, 'observe');
+
+    expect(mounted.tabBar.setViewName('v3', 'Plan')).toBe(true);
+    expect(mounted.el.querySelector('[data-view-id="v3"] [data-blok-database-tab-name]')?.textContent).toBe('Plan');
+    expect(pill()).toBeUndefined();
+    expect(observe).toHaveBeenCalledWith(mounted.el);
+
+    fire();
+    expect(pill()).toContain('Plan');
+  });
+
   it('opens the views list from "Table ⌄"', () => {
     const mounted = mount();
 

@@ -40,3 +40,36 @@ export const countWork = async (page: Page, action: () => Promise<void>): Promis
 
   return counts;
 };
+
+/**
+ * How many ranges the page makes while `act` runs. The browser updates each one
+ * on every later DOM change until it is collected.
+ * @param page - the page
+ * @param act - what to measure
+ */
+export const rangesOf = async (page: Page, act: () => Promise<void>): Promise<number> => {
+  const made = await page.evaluateHandle(() => {
+    const own = document.createRange;
+    const counter = { made: 0 };
+
+    document.createRange = (): Range => {
+      counter.made++;
+
+      return own.call(document);
+    };
+
+    return counter;
+  });
+
+  await act();
+
+  const count = await made.evaluate((counter) => {
+    Reflect.deleteProperty(document, 'createRange');
+
+    return counter.made;
+  });
+
+  await made.dispose();
+
+  return count;
+};

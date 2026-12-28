@@ -173,28 +173,123 @@ const changesOf = (live: Attributes, next: Attributes): Attributes | null => {
   return changes.length === 0 ? null : Object.fromEntries(changes);
 };
 
-/** Over the kept units, in final positions. Adjacent units with the same change share one call. */
-const formatOps = (before: Unit[], after: Unit[], matchAfter: number[]): RichTextOp[] => {
-  const ops: Array<RichTextOp & { op: 'format'; key: string }> = [];
+/** Collects format calls, front to back. Adjacent pieces with the same change share one call. */
+class FormatOps {
+  private readonly ops: Array<RichTextOp & { op: 'format'; key: string }> = [];
+  // The characters of one run share their marks object, so each run is compared once.
+  private pair: { live?: Attributes; next?: Attributes; changes: Attributes | null; key: string } = { changes: null, key: '' };
 
-  after.forEach((unit, index) => {
-    const changes = matchAfter[index] < 0 ? null : changesOf(before[matchAfter[index]].marks, unit.marks);
+  public add(index: number, length: number, live: Attributes, next: Attributes): void {
+    if (this.pair.live !== live || this.pair.next !== next) {
+      const changes = changesOf(live, next);
+
+      this.pair = { live, next, changes, key: JSON.stringify(changes) };
+    }
+
+    const { changes, key } = this.pair;
 
     if (changes === null) {
       return;
     }
 
-    const key = JSON.stringify(changes);
-    const last = ops.at(-1);
+    const last = this.ops.at(-1);
 
     if (last !== undefined && last.key === key && last.index + last.length === index) {
-      last.length += 1;
+      last.length += length;
     } else {
-      ops.push({ op: 'format', index, length: 1, attributes: changes, key });
+      this.ops.push({ op: 'format', index, length, attributes: { ...changes }, key });
+    }
+  }
+
+  public list(): RichTextOp[] {
+    return this.ops.map(({ key: _key, ...op }) => op);
+  }
+}
+
+/** Over the kept units, in final positions. */
+const formatOps = (before: Unit[], after: Unit[], matchAfter: number[]): RichTextOp[] => {
+  const ops = new FormatOps();
+
+  after.forEach((unit, index) => {
+    if (matchAfter[index] >= 0) {
+      ops.add(index, 1, before[matchAfter[index]].marks, unit.marks);
     }
   });
 
-  return ops.map(({ key: _key, ...op }) => op);
+  return ops.list();
+};
+
+/** Walks a live delta piece by piece, for as long as the wanted content is the same. */
+class LiveWalk {
+  public readonly ops = new FormatOps();
+  private readonly marks: Attributes[];
+  private op = 0;
+  private offset = 0;
+  private index = 0;
+
+  constructor(private readonly live: readonly ReadDeltaOp[]) {
+    this.marks = live.map(op => canonicalMarks(op.attributes));
+  }
+
+  public get isAtEnd(): boolean {
+    return this.op === this.live.length;
+  }
+
+  /** @returns false when the live text is not this embed here */
+  public takeEmbed(embed: unknown, marks: Attributes): boolean {
+    const insert = this.live[this.op]?.insert;
+
+    if (this.offset > 0 || !isPlainObject(insert) || !sameValue(insert, embed)) {
+      return false;
+    }
+    this.take(1, 1, marks);
+
+    return true;
+  }
+
+  /** @returns false when the live text does not go on with this text */
+  public takeText(text: string, marks: Attributes): boolean {
+    const rest = { text };
+
+    while (rest.text !== '') {
+      const insert = this.live[this.op]?.insert;
+      const piece = typeof insert === 'string' ? insert.slice(this.offset, this.offset + rest.text.length) : null;
+
+      if (piece === null || typeof insert !== 'string' || piece === '' || !rest.text.startsWith(piece)) {
+        return false;
+      }
+      this.take(piece.length, insert.length, marks);
+      rest.text = rest.text.slice(piece.length);
+    }
+
+    return true;
+  }
+
+  private take(length: number, opLength: number, marks: Attributes): void {
+    this.ops.add(this.index, length, this.marks[this.op], marks);
+    this.index += length;
+    this.offset += length;
+
+    if (this.offset === opLength) {
+      this.op += 1;
+      this.offset = 0;
+    }
+  }
+}
+
+/**
+ * The plan when only marks differ, piece by piece instead of per character.
+ * Null when any content differs.
+ */
+const planFormatOnly = (live: readonly ReadDeltaOp[], next: RichText): RichTextOp[] | null => {
+  const walk = new LiveWalk(live);
+  const isSame = next.every((segment) => {
+    const marks = (segment.marks ?? {}) as Attributes;
+
+    return isTextSegment(segment) ? walk.takeText(segment.text, marks) : walk.takeEmbed(segment.embed, marks);
+  });
+
+  return isSame && walk.isAtEnd ? walk.ops.list() : null;
 };
 
 /**
@@ -214,6 +309,12 @@ export const planRichTextEdit = (live: readonly ReadDeltaOp[], next: RichText): 
   // A respelling must write nothing, or two peers re-saving it ping-pong.
   if (JSON.stringify(deltaToSegments(live)) === JSON.stringify(next)) {
     return [];
+  }
+
+  const onlyFormat = planFormatOnly(live, next);
+
+  if (onlyFormat !== null) {
+    return onlyFormat;
   }
 
   const before = liveUnits(live);

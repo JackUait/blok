@@ -14,7 +14,7 @@
  */
 
 // Reading selection state
-export { getCaretNodeAndOffset, getCaretOffset } from './selection';
+export { getCaretNodeAndOffset, getCaretOffset, textOffsetOf } from './selection';
 
 // Focus operations
 export { focus, setSelectionToElement } from './focus';

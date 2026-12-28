@@ -93,7 +93,10 @@ export class ClearFormatInlineTool implements InlineTool {
       return;
     }
 
-    if (editEachHost(range, (slice) => this.clearRange(slice))) {
+    if (editEachHost(range, {
+      inRange: (part) => this.clearRange(part),
+      inHost: (host) => this.unwrapFormattingDescendants(host),
+    })) {
       return;
     }
 
@@ -155,7 +158,9 @@ export class ClearFormatInlineTool implements InlineTool {
    * Unwrap every formatting descendant of a root node
    * @param root - The root node to process
    */
-  private unwrapFormattingDescendants(root: ParentNode): void {
+  private unwrapFormattingDescendants(root: ParentNode): boolean {
+    const hadFormatting = root.querySelector(FORMATTING_SELECTOR) !== null;
+
     for (; ;) {
       const formatted = root.querySelector(FORMATTING_SELECTOR);
 
@@ -165,6 +170,8 @@ export class ClearFormatInlineTool implements InlineTool {
 
       unwrapElement(formatted);
     }
+
+    return hadFormatting;
   }
 
   /**

@@ -48,6 +48,7 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 - `blocks-between.ts`: blocks at a height. For anything that follows the pointer. `outsideCells` drops table cells from that stretch before you measure it. How far all blocks reach sideways, for a pointer beside them: `BlocksSpan` (`blocks-span.ts`), measured once until something changes.
 - `window/height-list.ts`: heights and places of rows, a million at the cost of a few. `blocks-between.ts` guesses with it. The page window must use it next.
 - `blocksOfRange` in `cross-block-range.ts`: the blocks between the ends of a selection, by their order. Never ask the browser's range which blocks it touches: it misses a block that is off the page, and a cut then loses it.
+- `HostSubRange` in `cross-block-range.ts`: each block's share of a text selection. Work on its `input` and ask `shareHasText`; its `range` is made on first read. The browser updates every range on every DOM change, so a range per block makes each later edit slow. To edit a selection, use `applyMark`, `removeMark` or `editEachHost`: they make ranges only for the two ends and select once.
 - `page-selection.ts`: read or hold the browser selection without a layout. `setSelectionAside` drops it before work that ends with blocks selected. `forgetNoSelection` ends that before others may select something.
 - `before-paint.ts`: work that needs the layout after a big change. The browser has just made it. `restoreScrollBeforePaint` (`reveal-block.ts`) puts the scroll place back there. The toolbar opens there after a drag, a duplicate and a paste: `moveAndOpen(block, target, { place: 'before-paint' })`.
 - `selected-blocks.ts`: change which blocks are selected. `BlockSelection.selectBlocks` and `unselectBlocks` for a list of them, never `selectBlock` in a loop.
@@ -105,5 +106,5 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 
 **How to measure**
 
-- Count work, do not time it, on a shared machine: `countWork` in `test/playwright/tests/helpers/work-count.ts`. It does not see time inside the browser (layout, `indexOf`), so take a CPU profile too.
+- Count work, do not time it, on a shared machine: `countWork` in `test/playwright/tests/helpers/work-count.ts`. It does not see time inside the browser (layout, `indexOf`), so take a CPU profile too. `layoutsOf` and `rangesOf` in the same file count two of those.
 - Measure before and after, with the same document. A speed change must not change the look, the saved data or the undo steps.

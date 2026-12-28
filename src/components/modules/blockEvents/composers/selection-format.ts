@@ -11,6 +11,7 @@ import { holdNoSelection } from '../../../utils/page-selection';
 import { isBlockReadOnly } from '../../../utils/read-only-blocks';
 import { selectionRoots } from '../../../utils/selection-roots';
 import { isToolConvertable } from '../../../utils/tools';
+import { wrapContents } from '../../../utils/wrap-contents';
 import { isInsideTableCell, isRestrictedInTableCell } from '../../../../tools/table/table-restrictions';
 import { CODE_TOOL_NAME, HEADER_TOOL_NAME, LIST_TOOL_NAME, TOGGLE_TOOL_NAME } from '../constants';
 
@@ -188,10 +189,7 @@ export const toggleWholeTextMark = (hosts: HTMLElement[], spec: MarkSpec): boole
       continue;
     }
 
-    const wrapper = document.createElement(spec.tag);
-
-    wrapper.append(...Array.from(host.childNodes));
-    host.append(wrapper);
+    wrapContents(host, document.createElement(spec.tag));
   }
 
   return !allMarked;

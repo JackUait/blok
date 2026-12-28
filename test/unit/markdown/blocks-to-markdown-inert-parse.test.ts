@@ -27,4 +27,14 @@ describe('blocksToMarkdown reads block HTML in an inert document', () => {
     expect(liveParses(setter)).toEqual([]);
     expect(markdown).toBe('secret ![](x)');
   });
+
+  it('parses no text without markup, and writes it the same', () => {
+    const setter = vi.spyOn(Element.prototype, 'innerHTML', 'set');
+    const texts = ['plain words', '  spaces kept inside  ', 'stars * and _lines_ and `ticks`', '# not a heading', 'https://example.com/a_b_c', '$5 and $6'];
+    const plain = texts.map((text) => blocksToMarkdown([{ tool: 'paragraph', data: { text } }]));
+
+    expect(setter).not.toHaveBeenCalled();
+    // An empty comment changes no text, but needs the parser.
+    expect(plain).toEqual(texts.map((text) => blocksToMarkdown([{ tool: 'paragraph', data: { text: `<!---->${text}` } }])));
+  });
 });

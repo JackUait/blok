@@ -88,6 +88,6 @@ describe('blocksToMarkdown — inline DOM serialization', () => {
      */
     vi.spyOn(Node.prototype, 'textContent', 'get').mockReturnValue(null);
 
-    expect(blocksToMarkdown([paragraph('ignored')])).toBe('');
+    expect(blocksToMarkdown([paragraph('<span>ignored</span>')])).toBe('');
   });
 });

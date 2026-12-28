@@ -1073,6 +1073,9 @@ describe('RectangleSelection', () => {
           const rect = new DOMRect(at % 2 === 0 ? 200 : 800, 40 + 120 * Math.floor(at / 2), 600, 120);
 
           row?.setAttribute('data-blok-table-row', '');
+          if (row instanceof HTMLElement) {
+            row.getBoundingClientRect = (): DOMRect => new DOMRect(200, rect.top, 1200, 120);
+          }
           cell.setAttribute('data-blok-table-cell', '');
           container.setAttribute('data-blok-table-cell-blocks', '');
           container.getBoundingClientRect = (): DOMRect => rect;

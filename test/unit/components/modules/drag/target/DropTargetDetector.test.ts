@@ -405,7 +405,10 @@ describe('DropTargetDetector', () => {
 
         row.setAttribute('data-blok-table-row', '');
         vi.spyOn(row, 'getBoundingClientRect').mockImplementation(() => new DOMRect(300, 100, right - 300, 2000));
-        table.holder.appendChild(row);
+        const root = document.createElement('div');
+
+        root.setAttribute('data-blok-table-root', '');
+        table.holder.appendChild(root).appendChild(row);
 
         const all = [place(createMockBlock('a'), 0, 100), table, ...cells, place(createMockBlock('z'), 2100, 2200)];
 

@@ -16,6 +16,7 @@ import { announce } from '../utils/announcer';
 import { editorClickLayer, isPlainPress, wrapsOwnInput } from '../utils/click-layer';
 import { childrenIn, structureStamp } from '../utils/block-structure';
 import { blocksBetween, outsideCells } from '../utils/blocks-between';
+import { BlocksSpan } from '../utils/blocks-span';
 import { SizeWatch } from '../utils/size-watch';
 import { keepNoSelection, pageSelection } from '../utils/page-selection';
 import { throttle } from '../utils';
@@ -24,7 +25,7 @@ import { findScrollableAncestor } from './drag/utils/findScrollableAncestor';
 import { AutoScroll, notionSelectionScrollSpeed, visibleBand, type ScrollBand } from './drag/utils/AutoScroll';
 
 import { CELL_BLOCKS_SELECTOR, CHILD_TOOLBAR_SELECTOR, findChildToolbarLine } from './uiControllers/hovered-block-resolution';
-import { largest, smallest } from '../../shared/large-arrays';
+import { smallest } from '../../shared/large-arrays';
 
 /**
  * RULES Q3: a press on a block's box that moves past the drag threshold drags
@@ -69,14 +70,6 @@ interface KnownBox {
   rect: DOMRect;
   reach: (RowReach & { pageLeft: number }) | null;
   ownLine: { top: number; bottom: number; pageTop: number } | null;
-}
-
-/** What was measured of a page that keeps its layout. */
-interface KeptBoxes {
-  layout: string;
-  byBlock: Map<Block, KnownBox>;
-  /** The ends of the widest blocks, once a box beside the editor asked. */
-  span: { left: number; right: number; pageLeft: number } | null;
 }
 
 interface LassoDetail {
@@ -177,7 +170,10 @@ export class RectangleSelection extends Module {
   private stackOfSelected: Block[] = [];
 
   /** The boxes {@link boxReader} measured, and the layout they are for. */
-  private boxes: KeptBoxes | null = null;
+  private boxes: { layout: string; byBlock: Map<Block, KnownBox> } | null = null;
+
+  /** How far the blocks reach, for a box that is still beside the editor. */
+  private readonly span = new BlocksSpan();
 
   /** Drops the boxes when a block they are for changes size. */
   private readonly measured = new SizeWatch(() => {
@@ -682,6 +678,7 @@ export class RectangleSelection extends Module {
   }
 
   private forgetBoxes(): void {
+    this.span.forget();
     this.boxes = null;
     this.measured.clear();
   }
@@ -942,38 +939,9 @@ export class RectangleSelection extends Module {
       return true;
     }
 
-    const kept = this.keptBoxes(redactorRect);
+    const span = this.span.of(this.Blok.BlockManager.blocks, redactorRect);
 
-    kept.span ??= { ...this.widestSpan(), pageLeft: redactorRect.left };
-
-    const moved = redactorRect.left - kept.span.pageLeft;
-    const left = Math.min(redactorRect.left, kept.span.left + moved);
-    const right = Math.max(redactorRect.right, kept.span.right + moved);
-
-    return band.right >= left && band.left <= right;
-  }
-
-  /**
-   * The left and right end of the widest blocks. A block in a table cell is not
-   * measured: off screen, each costs a layout of its own. The cells of a table's
-   * first row stand for them, so the scrolled-out part of a wide table counts.
-   */
-  private widestSpan(): { left: number; right: number } {
-    const { redactor } = this.Blok.UI.nodes;
-    const outside = outsideCells(this.Blok.BlockManager.blocks).map((block) => block.holder);
-    // Every table, also one inside a cell: its own columns may reach further.
-    const firstRows = Array.from(redactor.querySelectorAll('[data-blok-table-root]'))
-      .flatMap((table) => table.querySelector('[data-blok-table-row]') ?? []);
-    const cells = firstRows.flatMap((row) => Array.from(row.querySelectorAll(':scope > * > [data-blok-table-cell-blocks]')));
-    // A display:none holder (a collapsed toggle's child) measures 0,0,0,0 and would stretch the span to x=0.
-    const rects = [...outside, ...cells]
-      .map((element) => element.getBoundingClientRect())
-      .filter((rect) => rect.width > 0 || rect.height > 0);
-
-    // A column a peer makes wider changes no size of the page.
-    firstRows.forEach((row) => this.measured.watch(row, row.getBoundingClientRect()));
-
-    return { left: smallest(rects.map((rect) => rect.left)), right: largest(rects.map((rect) => rect.right)) };
+    return band.right >= Math.min(redactorRect.left, span.left) && band.left <= Math.max(redactorRect.right, span.right);
   }
 
   /**
@@ -1243,7 +1211,16 @@ export class RectangleSelection extends Module {
   private boxReader(): (block: Block) => BlockBox {
     const { redactor } = this.Blok.UI.nodes;
     const page = redactor.getBoundingClientRect();
-    const { byBlock } = this.keptBoxes(page);
+    const stamp = structureStamp(this.Blok.BlockManager.blocks);
+    const end = (redactor.lastElementChild?.getBoundingClientRect().bottom ?? page.bottom) - page.top;
+    const layout = [stamp, page.width, page.height, end.toFixed(2)].join();
+
+    if (this.boxes === null || stamp === null || this.boxes.layout !== layout) {
+      this.forgetBoxes();
+      this.boxes = { layout, byBlock: new Map() };
+    }
+
+    const { byBlock } = this.boxes;
 
     return (block) => {
       // A column that grows beside a taller one changes no size of the page.
@@ -1274,21 +1251,6 @@ export class RectangleSelection extends Module {
         },
       };
     };
-  }
-
-  /** What was measured while the page has this layout, empty after a change. */
-  private keptBoxes(page: DOMRect): KeptBoxes {
-    const { redactor } = this.Blok.UI.nodes;
-    const stamp = structureStamp(this.Blok.BlockManager.blocks);
-    const end = (redactor.lastElementChild?.getBoundingClientRect().bottom ?? page.bottom) - page.top;
-    const layout = [stamp, page.width, page.height, end.toFixed(2)].join();
-
-    if (this.boxes === null || stamp === null || this.boxes.layout !== layout) {
-      this.forgetBoxes();
-      this.boxes = { layout, byBlock: new Map(), span: null };
-    }
-
-    return this.boxes;
   }
 
   private measureReach(block: Block): RowReach {

@@ -11,6 +11,7 @@ import { pageIconNode } from './icon-node';
 import { readIcon } from './page-values';
 import { personAvatar } from '../../components/ui/person-avatar';
 import type { PageSearchResult } from './types';
+import { readThenWrite } from '../../components/utils/read-then-write';
 
 const listboxIds = { next: 0 };
 const COMBOBOX_ATTRIBUTES = [
@@ -1103,6 +1104,7 @@ export class PagePicker {
   private replayTurns(): void {
     const now = performance.now();
     const moves = !prefersReducedMotion();
+    const turning: Array<{ glyph: Element; from: string; elapsed: number }> = [];
 
     this.treeTurns.forEach((turn, pageId) => {
       const elapsed = now - turn.at;
@@ -1115,13 +1117,15 @@ export class PagePicker {
       this.entries.filter((entry) => entry.treePageId === pageId).forEach(({ element }) => {
         const glyph = element.querySelector(CHEVRON_SVG);
 
-        if (glyph === null || typeof glyph.animate !== 'function') {
-          return;
+        if (glyph !== null && typeof glyph.animate === 'function') {
+          turning.push({ glyph, from: turn.from, elapsed });
         }
-        const animation = glyph.animate([{ rotate: turn.from }, { rotate: getComputedStyle(glyph).rotate }], CHEVRON_TURN);
-
-        animation.currentTime = elapsed;
       });
+    });
+    readThenWrite(turning, ({ glyph }) => getComputedStyle(glyph).rotate, ({ glyph, from, elapsed }, rotate) => {
+      const animation = glyph.animate([{ rotate: from }, { rotate }], CHEVRON_TURN);
+
+      animation.currentTime = elapsed;
     });
   }
 

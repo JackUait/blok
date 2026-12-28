@@ -176,6 +176,8 @@ export class DatabaseListRowDrag {
     this.cleanup();
     if (held) {
       this.holdSourceUntilRelease(held);
+      // Notion's row takes focus here. Escape set the keyboard modality, so the row shows its focus ring.
+      held.focus({ preventScroll: true });
     }
   }
 

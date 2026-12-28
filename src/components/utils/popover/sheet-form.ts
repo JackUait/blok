@@ -1,6 +1,6 @@
 import { DATA_ATTR } from '../../constants/data-attributes';
 import { Dom } from '../../dom';
-import { lastPointerPress } from '../last-pointer-press';
+import { lastPointerPress, type PointerPress } from '../last-pointer-press';
 import { openLayer, type OpenLayer } from '../open-layers';
 import { SheetDrag } from '../sheet-drag';
 import { twMerge } from '../tw';
@@ -41,8 +41,8 @@ export class SheetForm {
   private pageLayers: OpenLayer[] = [];
   private pages: { count: number; goBack: () => void } = { count: 0, goBack: () => undefined };
 
-  /** Whether a press began in the sheet since it opened. */
-  private pressed = false;
+  /** The press that opened the sheet, when its click was still to come. */
+  private openingPress: PointerPress | null = null;
 
   /** Puts a sheet that still moves back at the end of its way. */
   private endSettling: (() => void) | null = null;
@@ -58,7 +58,6 @@ export class SheetForm {
     });
     this.overlay.addEventListener('click', options.onClose);
     popover.insertBefore(this.overlay, popover.firstChild);
-    popover.addEventListener('pointerdown', this.onPress, true);
     popover.addEventListener('click', this.onClick, true);
     popover.setAttribute(DATA_ATTR.popoverSheet, '');
 
@@ -89,7 +88,9 @@ export class SheetForm {
 
   /** Call before the menu shows. */
   public showOverlay(): void {
-    this.pressed = false;
+    const { target, press } = lastPointerPress;
+
+    this.openingPress = press?.click === null && !this.options.popover.contains(target) ? press : null;
     this.overlay.removeAttribute(DATA_ATTR.overlayHidden);
     this.overlay.className = twMerge(css.popoverOverlay, 'fixed inset-0 block visible z-3');
   }
@@ -174,20 +175,15 @@ export class SheetForm {
     this.drag.destroy();
     this.close();
     this.overlay.removeEventListener('click', this.options.onClose);
-    this.options.popover.removeEventListener('pointerdown', this.onPress, true);
     this.options.popover.removeEventListener('click', this.onClick, true);
   }
 
-  private readonly onPress = (): void => {
-    this.pressed = true;
-  };
-
   /**
    * A control that opens the sheet before its click, such as the grip of a table row, has that click land here.
-   * `detail` is 0 for a click with no pointer.
+   * Any other click goes through, also one with no press before it: a screen reader or a switch may send only that.
    */
   private readonly onClick = (event: MouseEvent): void => {
-    if (!this.pressed && event.detail > 0) {
+    if (this.openingPress?.click === event) {
       event.preventDefault();
       event.stopPropagation();
     }

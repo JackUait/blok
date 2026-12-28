@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DATABASE_DRAWINGS, PREVIEW_CARD_WIDTH, PREVIEW_OPEN_DELAY, ToolboxPreview } from '../../../../src/components/ui/toolbox-preview';
+import { onDemand } from '../../../../src/components/utils/on-demand';
+import { previewWithScene } from '../../../../src/components/utils/preview-scene';
 import type { ToolboxPreviewConfig } from '../../../../types';
 
 const sheets = vi.hoisted(() => {
@@ -174,6 +176,45 @@ describe('ToolboxPreview', () => {
 
     expect(cardRoot()?.hidden).toBe(false);
     expect(render.mock.calls.length).toBeLessThanOrEqual(2);
+  });
+
+  it('keeps the first card closed until its drawing has arrived, and asks for it when the pointer first rests', async () => {
+    const { surface, item } = makeAnchors();
+    const arrive: { now: (svg: string) => void } = { now: () => undefined };
+    const download = vi.fn(() => new Promise<string>((resolve) => {
+      arrive.now = resolve;
+    }));
+    const render = previewWithScene(onDemand(download), (scene) => scene);
+
+    preview.show({ item, surface, config: { render, description: 'x' } });
+    expect(download).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(PREVIEW_OPEN_DELAY);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(cardRoot()?.hidden ?? true).toBe(true);
+
+    arrive.now('<svg data-testid="art"></svg>');
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(cardRoot()?.hidden).toBe(false);
+    expect(cardRoot()?.querySelector('[data-testid="art"]')).not.toBeNull();
+  });
+
+  it('opens the card without its drawing after a failed download', async () => {
+    const { surface, item } = makeAnchors();
+    const render = previewWithScene(onDemand((): Promise<string> => Promise.reject(new Error('offline'))), (scene) => scene);
+
+    preview.show({ item, surface, config: { render, description: 'x' } });
+    await vi.advanceTimersByTimeAsync(PREVIEW_OPEN_DELAY);
+
+    expect(cardRoot()?.hidden).toBe(false);
+  });
+
+  it('asks for every drawing when the menu opens', () => {
+    const download = vi.fn(() => Promise.resolve('<svg></svg>'));
+
+    preview.warm([config(), { render: previewWithScene(onDemand(download), (scene) => scene), description: 'x' }]);
+
+    expect(download).toHaveBeenCalledTimes(1);
   });
 
   it('opens nothing when the menu hides while its sheets load', async () => {

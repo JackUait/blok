@@ -1,6 +1,5 @@
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
 
-import { DATA_ATTR } from '../../constants/data-attributes';
 import { isMobileScreen } from '../browser';
 import { isKeyboardModality } from '../input-modality';
 

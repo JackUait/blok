@@ -79,7 +79,7 @@ import { downloadImage } from './download';
 import { resolveConvertedUploader } from './converted-uploader';
 import { tr } from './i18n';
 import { deliverToRebuiltBlock, isStillInDocument, putBackOnRebuiltBlock, writeDerived } from './detached-upload';
-import { renderImagePreview } from './preview';
+import { imageScene, renderImagePreview } from './preview';
 import { figureInsets } from './figure-insets';
 import { overrideStatic } from '../../components/utils/override-static';
 import type { LazySheet } from '../../components/utils/lazy-styles';
@@ -141,7 +141,7 @@ export class ImageTool implements BlockTool {
 
   /** Core downloads these while an editable page is idle. */
   public static get 'blok.editingParts'(): Array<OnDemand<unknown>> {
-    return [imageEditor];
+    return [imageEditor, imageScene];
   }
 
   public static get describe(): typeof describeImage {

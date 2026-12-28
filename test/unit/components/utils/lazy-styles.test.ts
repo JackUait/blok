@@ -13,6 +13,7 @@ const failDatabaseChunk = (): void => {
 };
 vi.mock('../../../../src/styles/lazy/block-preview.css?inline', () => ({ default: '.bp{}' }));
 vi.mock('../../../../src/styles/lazy/preview-motion.css?inline', () => ({ default: '@keyframes k{}' }));
+vi.mock('../../../../src/styles/lazy/editing.css?inline', () => ({ default: '.ed{}' }));
 vi.mock('../../../../src/styles/lazy/presence.css?inline', () => ({ default: '.pr{}' }));
 vi.mock('../../../../src/styles/lazy/media.css?inline', () => ({
   default: '.m1{}[data-blok-sheet=media-2]{--blok-sheet:media-2}.m2{}[data-blok-sheet=media-3]{--blok-sheet:media-3}.m3{}',
@@ -194,13 +195,13 @@ describe('lazy stylesheets', () => {
   it('writes the preview animations with the other start sheets, in a tag of their own', async () => {
     const { mountStyles, loadSheets, sheetsForEditing } = await lazyStyles();
 
-    mountStyles(`.a{}${marker('fonts')}`, 'n0nce');
+    mountStyles(`.a{}${marker('fonts')}${marker('editing')}`, 'n0nce');
     await loadSheets(['fonts', ...sheetsForEditing({})]);
 
     expect([...document.head.querySelectorAll('style')].map((tag) => tag.id)).toEqual(['blok-styles', 'blok-preview-motion-styles']);
     expect(document.getElementById('blok-preview-motion-styles')?.textContent).toBe('@keyframes k{}');
     expect(document.getElementById('blok-preview-motion-styles')?.getAttribute('nonce')).toBe('n0nce');
-    expect(sheetText()).toBe('.a{}@font-face{font-family:Probe}');
+    expect(sheetText()).toBe('.a{}@font-face{font-family:Probe}.ed{}');
   });
 
   it('answers @supports itself in a sheet with its own tag: WebKit restyles every block for one', async () => {

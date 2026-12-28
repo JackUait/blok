@@ -347,6 +347,10 @@
   padding-block: var(--blok-menu-label-top) calc(var(--blok-menu-label-gap) - var(--blok-menu-plate-inset));
 }
 
+[data-blok-popover][data-blok-awaits-styles] {
+  opacity: 0;
+}
+
 [data-blok-popover-sheet] > [data-blok-popover-container] {
   border-radius: var(--blok-radius-dialog) var(--blok-radius-dialog) 0 0;
   background-color: var(--blok-fill-soft);

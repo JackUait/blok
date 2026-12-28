@@ -190,6 +190,14 @@ describe('a page opened to read', () => {
       expect([...sheets.asked]).toEqual(['fonts']);
     });
 
+    it('loads the sheet form of the menus before the blocks on a phone, also for a reader', async () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width'), addEventListener: () => undefined, removeEventListener: () => undefined }));
+      await openWith(['paragraph']);
+      vi.unstubAllGlobals();
+
+      expect([...sheets.asked]).toEqual(['fonts', 'phone-sheet']);
+    });
+
     it('loads the one the document uses', async () => {
       await openWith(['paragraph', 'media']);
 
@@ -203,13 +211,46 @@ describe('a page opened to read', () => {
     ])('loads all of them for %s', async (_name, types, config) => {
       await openWith(types, config);
 
-      expect([...sheets.asked].sort()).toEqual(['database', 'fonts', 'media']);
+      expect([...sheets.asked].sort()).toEqual(['database', 'editing', 'fonts', 'media']);
+    });
+
+    // Any write to #blok-styles restyles every block.
+    it.each([
+      ['every sheet its tools need', ['db'], {}],
+      ['tools that need none', ['paragraph'], { tools: { paragraph: Paragraph } }],
+    ])('has nothing left to write at the switch to editing on a page with %s', async (_name, types, config) => {
+      const editor = await openWith(types, config);
+
+      const atStart = new Set(sheets.asked);
+
+      await editor.readOnly.toggle(false);
+
+      // The preview sheets have tags of their own.
+      expect([...sheets.asked].filter((name) => !atStart.has(name) && !name.includes('preview'))).toEqual([]);
+    });
+
+    it.each([
+      ['is not downloaded for a reader', { readOnly: true }, 0],
+      ['is not downloaded for a reader whose host listens for edits', { readOnly: true, onChange: () => undefined }, 0],
+      ['is downloaded once an editable page is idle', { readOnly: false }, 1],
+    ])('what only editing draws %s', async (_name, config, times) => {
+      const load = vi.fn(() => Promise.resolve('<svg></svg>'));
+
+      class Drawn extends Paragraph {
+        public static get 'blok.editingParts'(): unknown[] {
+          return [{ loaded: null, load }];
+        }
+      }
+      await openWith(['drawn'], { tools: { drawn: Drawn }, ...config });
+      await runIdle();
+
+      expect(load).toHaveBeenCalledTimes(times);
     });
 
     it('loads all of them for a page that can be edited, and the animations of the preview card', async () => {
       await openWith(['paragraph'], { readOnly: false });
 
-      expect([...sheets.asked].sort()).toEqual(['database', 'fonts', 'media', 'preview-motion']);
+      expect([...sheets.asked].sort()).toEqual(['database', 'editing', 'fonts', 'media', 'preview-motion']);
     });
 
     it('loads the rest on the switch to editing', async () => {
@@ -217,7 +258,7 @@ describe('a page opened to read', () => {
 
       await editor.readOnly.toggle(false);
 
-      expect([...sheets.asked].sort()).toEqual(['database', 'fonts', 'media', 'preview-motion']);
+      expect([...sheets.asked].sort()).toEqual(['database', 'editing', 'fonts', 'media', 'preview-motion']);
     });
 
     it('loads what the next document needs before it shows it', async () => {

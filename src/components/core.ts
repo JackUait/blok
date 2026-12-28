@@ -11,7 +11,8 @@ import { editingKit } from './modules/editing';
 import type { Renderer } from './modules/renderer';
 import { LogLevels, isEmpty, isFunction, isObject, isString, log, setLogLevel } from './utils';
 import { cloneOutputBlocks } from './utils/clone-output-blocks';
-import { BOOT_SHEET_WAIT_MS, loadSheets, sheetsForEditing, sheetsOfDocument, sheetsOfTools, waitAtMost, writeLoadedSheets, type LazySheet } from './utils/lazy-styles';
+import { isMobileScreen } from './utils/browser';
+import { BOOT_SHEET_WAIT_MS, loadSheets, sheetsForEditing, sheetsForReading, waitAtMost, writeLoadedSheets, type LazySheet } from './utils/lazy-styles';
 import { expandPersistenceConfig, unwrapPersistedDocument } from './utils/persistence';
 import { normalizeReadOnlyConfig } from './utils/readonly-config';
 import { expandServerConfig } from './utils/server-config';
@@ -448,8 +449,10 @@ export class Core {
     const reading = normalizeReadOnlyConfig(this.config.readOnly).enabled;
     // A stored document that is still loading, or one collaboration brings, is not known yet.
     const isKnown = reading && this.pendingPersistedLoad === null && this.config.collaboration === undefined;
-    const readerSheets = isKnown ? sheetsOfDocument(this.config, this.config.data?.blocks) : sheetsOfTools(this.config.tools);
-    const sheets = loadSheets(['fonts', ...askAi, ...(reading ? readerSheets : sheetsForEditing(this.config.tools))]);
+    const readerSheets = sheetsForReading(this.config, isKnown ? this.config.data?.blocks : undefined);
+    // Before the blocks: a menu opened later would restyle them all. A window made narrow later loads it in SheetForm.
+    const phone: LazySheet[] = isMobileScreen() ? ['phone-sheet'] : [];
+    const sheets = loadSheets(['fonts', ...phone, ...askAi, ...(reading ? readerSheets : sheetsForEditing(this.config.tools))]);
 
     // Started here, so it overlaps the modules' prepare(). ReadOnly waits for it and reports a failure.
     if (!reading) {

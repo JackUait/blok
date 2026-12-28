@@ -14,7 +14,7 @@ declare global {
 }
 
 /** Chunks named like the sheets a document of text has no use for. Code chunks can share the name. */
-const SHEET_NAMES = /\/(?:database|media|block-preview|preview-motion)-[\w-]+\.mjs/;
+const SHEET_NAMES = /\/(?:database|media|editing|block-preview|preview-motion)-[\w-]+\.mjs/;
 
 const TEXT = 'A line of text that a reader can select.';
 const documentOfText: OutputBlockData[] = [
@@ -112,7 +112,7 @@ test.describe('A page that is only read', () => {
 
     await setReadOnly(page, false);
     expect(requests.filter((path) => EDITING_KIT.test(path))).toHaveLength(1);
-    await expect.poll(async () => (await sheetsIn(page, requests)).length).toBe(4);
+    await expect.poll(async () => (await sheetsIn(page, requests)).length).toBe(5);
   });
 
   test('gets the editing code while idle when its host listens for edits, so editing turns on at once', async ({ page }) => {

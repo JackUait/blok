@@ -1,7 +1,7 @@
 [data-blok-sheet='fonts'] { --blok-sheet: fonts; }
 @import './phone-tokens.css';
 @import './popover-animation.css';
-@import './popover-sheet.css';
+[data-blok-sheet='phone-sheet'] { --blok-sheet: phone-sheet; }
 @import './keyframes.css';
 [data-blok-sheet='media'] { --blok-sheet: media; }
 
@@ -1414,7 +1414,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 
 @import './tables.css';
 @import './slash-search.css';
-@import './emoji-picker.css';
+[data-blok-sheet='editing'] { --blok-sheet: editing; }
 [data-blok-sheet='database'] { --blok-sheet: database; }
 [data-blok-sheet='media-2'] { --blok-sheet: media-2; }
 @import './invalid-field.css';
@@ -1426,12 +1426,12 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 @import './columns.css';
 @import './tabs.css';
 @import './block-gaps.css';
-@import './resize-cue.css';
+[data-blok-sheet='editing-2'] { --blok-sheet: editing-2; }
 [data-blok-sheet='presence'] { --blok-sheet: presence; }
 @import './find.css';
 [data-blok-sheet='askai'] { --blok-sheet: askai; }
 @import './field.css';
-@import './link-picker.css';
+[data-blok-sheet='editing-3'] { --blok-sheet: editing-3; }
 @import './notifier-card.css';
 @import './spotlight.css';
 @import './loading.css';

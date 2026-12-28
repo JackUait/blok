@@ -1742,6 +1742,139 @@ describe('DatabaseViewControls', () => {
       expect(q('database-filter-option-blue')?.getAttribute('aria-checked')).toBe('true');
     });
   });
+  describe('an open date or relation filter keeps its elements when the view is drawn again', () => {
+    const when: PropertyDefinition = { id: 'when', name: 'When', type: 'date', position: 'a3' };
+    const link: PropertyDefinition = { id: 'link', name: 'Link', type: 'relation', position: 'a3', relation: { targetDatabaseId: 'other' } };
+    const day = (iso: string): HTMLElement | null => document.querySelector(`[data-blok-testid="database-filter-popover"] [data-blok-database-date-day="${iso}"]`);
+    const month = (): string | undefined => text(document.querySelector('[data-blok-testid="database-filter-popover"] [data-blok-database-date-month]'));
+    const field = (): HTMLInputElement => q('database-filter-value') as HTMLInputElement;
+    const enter = (): void => {
+      field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    };
+    const open = (property: PropertyDefinition, value: DatabaseViewConfig['filters'][number]['value'], levers: Partial<ViewControlsHost> = {}, operator = 'equals'): ReturnType<typeof setup> & { value: () => unknown } => {
+      const env = setup({ schema: () => [...schema, property], levers });
+
+      env.saved.view = { ...env.saved.view, filters: [{ id: 'f1', propertyId: property.id, operator, value }] };
+      env.controls.refresh();
+      click('database-filter-pill-f1');
+
+      return { ...env, value: () => env.controls.effective(env.saved.view).filters[0].value };
+    };
+    /** A browser sends the click only to an element that took both the press and the release. */
+    const pressAcross = (find: () => HTMLElement | null, redraw: () => void): void => {
+      const down = find();
+
+      down?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      redraw();
+      const up = find();
+
+      up?.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+      if (down !== null && down === up) down.click();
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 10, 13, 10, 0));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('a press on a day across a redraw is one pick', () => {
+      const { controls, value } = open(when, null);
+
+      pressAcross(() => day('2026-11-20'), () => controls.refresh());
+
+      expect(value()).toBe('2026-11-20');
+    });
+
+    it('a press on a related row across a redraw is one pick', () => {
+      const { controls, value } = open(link, [], { relatedRows: () => [{ id: 'x', title: 'Oak' }, { id: 'y', title: 'Elm' }] });
+
+      pressAcross(() => q('database-filter-related-y'), () => controls.refresh());
+
+      expect(value()).toEqual(['y']);
+    });
+
+    it('the shown month, the typed day and the focus in its field survive', () => {
+      const { controls } = open(when, null);
+
+      document.querySelector<HTMLElement>('[data-blok-database-date-next]')?.click();
+      field().focus();
+      field().value = 'march 5';
+      controls.refresh();
+
+      expect(month()).toBe('Dec 2026');
+      expect(field().value).toBe('march 5');
+      expect(field()).toHaveFocus();
+    });
+
+    it('the focus on a day of another month survives', () => {
+      const { controls } = open(when, null);
+
+      document.querySelector<HTMLElement>('[data-blok-database-date-next]')?.click();
+      const target = day('2026-12-10');
+
+      target?.focus();
+      controls.refresh();
+
+      expect(day('2026-12-10')).toBe(target);
+      expect(target).toHaveFocus();
+    });
+
+    it('a half-typed "Is between" day survives', () => {
+      const { controls } = open(when, '', {}, 'is_between');
+      const start = q('database-filter-between-start') as HTMLInputElement;
+
+      start.value = '2026-11';
+      start.dispatchEvent(new Event('input', { bubbles: true }));
+      start.focus();
+      controls.refresh();
+
+      expect((q('database-filter-between-start') as HTMLInputElement).value).toBe('2026-11');
+      expect(q('database-filter-between-start')).toHaveFocus();
+    });
+
+    it('a new related title, a new value and a new day are drawn', () => {
+      const rows = [{ id: 'x', title: 'Oak' }];
+      const related = open(link, [], { relatedRows: () => rows });
+
+      rows[0] = { id: 'x', title: 'Ash' };
+      related.controls.refresh();
+      expect(text(q('database-filter-related-x'))).toBe('Ash');
+      related.controls.destroy();
+      document.body.innerHTML = '';
+
+      const dated = open(when, null);
+
+      dated.saved.view = { ...dated.saved.view, filters: [{ id: 'f1', propertyId: 'when', operator: 'equals', value: '2025-03-05' }] };
+      dated.controls.refresh();
+      expect(month()).toBe('Mar 2025');
+      expect(field().value).toBe('March 5, 2025');
+      dated.saved.view = { ...dated.saved.view, filters: [{ id: 'f1', propertyId: 'when', operator: 'equals', value: null }] };
+      dated.controls.refresh();
+      vi.setSystemTime(new Date(2026, 10, 14, 0, 1));
+      dated.controls.refresh();
+      expect(day('2026-11-14')?.hasAttribute('data-today')).toBe(true);
+      expect(day('2026-11-13')?.hasAttribute('data-today')).toBe(false);
+    });
+
+    it('the day that is already set, typed or picked again, puts its name back in the field', () => {
+      open(when, '2026-11-20');
+
+      field().value = '11/20/26';
+      enter();
+      expect(field().value).toBe('November 20, 2026');
+
+      field().value = 'no day';
+      enter();
+      expect(field().getAttribute('aria-invalid')).toBe('true');
+      day('2026-11-20')?.click();
+      expect(field().value).toBe('November 20, 2026');
+      expect(field().hasAttribute('aria-invalid')).toBe(false);
+    });
+  });
   describe('chip popover (Notion: header with "…", token field, pill options)', () => {
     const select: PropertyDefinition = {
       id: 'sel',

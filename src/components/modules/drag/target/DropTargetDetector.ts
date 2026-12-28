@@ -16,8 +16,7 @@ import { blockHasContent } from '../utils/blockHasContent';
 import { tableGridRect } from '../utils/tableGrid';
 import { blockAtHolder, childrenIn, nearestChildBefore, structureStamp } from '../../../utils/block-structure';
 import { blocksBetween, outsideCells } from '../../../utils/blocks-between';
-import { SizeWatch } from '../../../utils/size-watch';
-import { largest, smallest } from '../../../../shared/large-arrays';
+import { BlocksSpan } from '../../../utils/blocks-span';
 import { isChildToolAllowed } from '../../../utils/child-tools';
 import { isBlockReadOnly } from '../../../utils/read-only-blocks';
 import {
@@ -201,9 +200,7 @@ export class DropTargetDetector {
   /** The gutter's tree walks, per drag; each entry is checked against the list on read. */
   private beforeCache = new WeakMap<Block, { at: number; index: number; block: Block }>();
   private endCache = new WeakMap<Block, { at: number; end: number; last: Block; after: Block | undefined }>();
-  /** How far the blocks reach sideways, from the first block's left edge, and the layout that is for. */
-  private span: { layout: string; left: number; right: number } | null = null;
-  private readonly measured = new SizeWatch(() => this.forgetSpan());
+  private readonly span = new BlocksSpan();
   private dragOriginX: number | null = null;
   private touchDrag = false;
   private blockIndentStep = DEFAULT_BLOCK_INDENT_STEP;
@@ -225,21 +222,8 @@ export class DropTargetDetector {
     this.indexCache = new WeakMap();
     this.beforeCache = new WeakMap();
     this.endCache = new WeakMap();
-    this.forgetSpan();
+    this.span.forget();
   }
-
-  private forgetSpan(): void {
-    this.span = null;
-    this.measured.clear();
-    document.removeEventListener('scroll', this.onScroll, { capture: true });
-  }
-
-  /** A scroll inside a block (a wide table) moves the blocks in it sideways. The page's scroll moves all alike. */
-  private readonly onScroll = ({ target }: Event): void => {
-    if (target instanceof Element && target.closest(createSelector(DATA_ATTR.element)) !== null) {
-      this.forgetSpan();
-    }
-  };
 
   /**
    * Whether the host can move blocks into `pageId`. Without it every page and
@@ -433,9 +417,8 @@ export class DropTargetDetector {
    */
   private isBesideEveryBlock(clientX: number): boolean {
     const { blocks } = this.blockManager;
-    const stamp = structureStamp(blocks);
 
-    if (stamp === null || blocks.length === 0) {
+    if (structureStamp(blocks) === null || blocks.length === 0) {
       return false;
     }
 
@@ -445,30 +428,9 @@ export class DropTargetDetector {
       return false;
     }
 
-    const layout = `${stamp},${first.width}`;
+    const { left, right } = this.span.of(blocks, first);
 
-    if (this.span?.layout !== layout) {
-      // A hidden block has no place.
-      const outside = outsideCells(blocks);
-      // A table's row can grow past the table, so it is watched for the cells in it.
-      const rows = outside
-        .filter(({ name }) => name === 'table')
-        .flatMap(({ holder }) => holder.querySelector('[data-blok-table-row]') ?? []);
-      const boxes = [...outside.map(({ holder }) => holder), ...rows]
-        .map(element => ({ element, rect: element.getBoundingClientRect() }));
-      const rects = boxes.map(({ rect }) => rect).filter(rect => rect.width > 0);
-
-      this.forgetSpan();
-      boxes.forEach(({ element, rect }) => this.measured.watch(element, rect));
-      document.addEventListener('scroll', this.onScroll, { capture: true, passive: true });
-      this.span = {
-        layout,
-        left: smallest(rects.map(rect => rect.left)) - first.left,
-        right: largest(rects.map(rect => rect.right)) - first.left,
-      };
-    }
-
-    return clientX < first.left + this.span.left || clientX > first.left + this.span.right;
+    return clientX < left || clientX > right;
   }
 
   /**

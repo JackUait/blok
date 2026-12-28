@@ -90,6 +90,29 @@ test.describe('gestures over a table', () => {
       expect(layouts).toBeLessThanOrEqual(LAYOUTS);
     });
 
+    test(`a selection box from outside the editor to a table of ${side} by ${side} measures no cell`, async ({ page }) => {
+      await open(page, side);
+      await page.getByTestId('redactor').evaluate((editor) => {
+        Object.assign(editor.style, { width: '600px', margin: '0 auto' });
+      });
+
+      const from = await boxOf(page, 'above6');
+
+      const layouts = await layoutsOf(page, async () => {
+        await page.mouse.move(20, from.y + 2);
+        await page.mouse.down();
+        for (const move of MOVES) {
+          await page.mouse.move(20 + move * 10, from.y + 2 + move * 30);
+        }
+        expect(await isSelected(page, 'table')).toBe(false);
+        await page.mouse.move(from.x + 40, from.y + 270);
+        await expect.poll(() => isSelected(page, 'table')).toBe(true);
+        await page.mouse.up();
+      });
+
+      expect(layouts).toBeLessThanOrEqual(LAYOUTS);
+    });
+
     test(`dragging a table of ${side} by ${side} measures no cell`, async ({ page }) => {
       await open(page, side);
       await page.locator('[data-blok-id="r0c0"]').hover();

@@ -16,6 +16,7 @@ import { announce } from '../utils/announcer';
 import { editorClickLayer, isPlainPress, wrapsOwnInput } from '../utils/click-layer';
 import { childrenIn, structureStamp } from '../utils/block-structure';
 import { blocksBetween, outsideCells } from '../utils/blocks-between';
+import { BlocksSpan } from '../utils/blocks-span';
 import { SizeWatch } from '../utils/size-watch';
 import { keepNoSelection, pageSelection } from '../utils/page-selection';
 import { throttle } from '../utils';
@@ -24,7 +25,7 @@ import { findScrollableAncestor } from './drag/utils/findScrollableAncestor';
 import { AutoScroll, notionSelectionScrollSpeed, visibleBand, type ScrollBand } from './drag/utils/AutoScroll';
 
 import { CELL_BLOCKS_SELECTOR, CHILD_TOOLBAR_SELECTOR, findChildToolbarLine } from './uiControllers/hovered-block-resolution';
-import { largest, smallest } from '../../shared/large-arrays';
+import { smallest } from '../../shared/large-arrays';
 
 /**
  * RULES Q3: a press on a block's box that moves past the drag threshold drags
@@ -170,6 +171,9 @@ export class RectangleSelection extends Module {
 
   /** The boxes {@link boxReader} measured, and the layout they are for. */
   private boxes: { layout: string; byBlock: Map<Block, KnownBox> } | null = null;
+
+  /** How far the blocks reach, for a box that is still beside the editor. */
+  private readonly span = new BlocksSpan();
 
   /** Drops the boxes when a block they are for changes size. */
   private readonly measured = new SizeWatch(() => {
@@ -674,6 +678,12 @@ export class RectangleSelection extends Module {
   }
 
   private forgetBoxes(): void {
+    this.span.forget();
+    this.dropBoxes();
+  }
+
+  /** Without the span: it watches the page itself, and is read before the boxes on every move. */
+  private dropBoxes(): void {
     this.boxes = null;
     this.measured.clear();
   }
@@ -929,19 +939,14 @@ export class RectangleSelection extends Module {
   private bandCrossesEditor(band: LassoRect): boolean {
     const redactorRect = this.Blok.UI.nodes.redactor.getBoundingClientRect();
 
-    // Every move asks: measure the blocks only when the editor's own box does not settle it.
+    // Every move asks: the blocks matter only when the editor's own box does not settle it.
     if (band.right >= redactorRect.left && band.left <= redactorRect.right) {
       return true;
     }
 
-    // A display:none holder (a collapsed toggle's child) measures 0,0,0,0 and would stretch the span to x=0.
-    const spans = this.Blok.BlockManager.blocks
-      .map((block) => block.holder.getBoundingClientRect())
-      .filter((rect) => rect.width > 0 || rect.height > 0);
-    const left = Math.min(redactorRect.left, smallest(spans.map((rect) => rect.left)));
-    const right = Math.max(redactorRect.right, largest(spans.map((rect) => rect.right)));
+    const span = this.span.of(this.Blok.BlockManager.blocks, redactorRect);
 
-    return band.right >= left && band.left <= right;
+    return band.right >= Math.min(redactorRect.left, span.left) && band.left <= Math.max(redactorRect.right, span.right);
   }
 
   /**
@@ -1216,7 +1221,7 @@ export class RectangleSelection extends Module {
     const layout = [stamp, page.width, page.height, end.toFixed(2)].join();
 
     if (this.boxes === null || stamp === null || this.boxes.layout !== layout) {
-      this.forgetBoxes();
+      this.dropBoxes();
       this.boxes = { layout, byBlock: new Map() };
     }
 

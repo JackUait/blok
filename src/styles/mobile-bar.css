@@ -1,0 +1,154 @@
+/* ─── The bar of tools over the keyboard of a phone (mobile-bar.ts) ──────── */
+
+/* The reset of the top layer (main.css) takes the place away from a weaker selector. */
+[data-blok-mobile-bar],
+[data-blok-mobile-bar][data-blok-top-layer][popover],
+[data-blok-inline-toolbar-bar][data-blok-top-layer][popover] {
+  position: fixed;
+  /* --_blok-bar-covered is what the keyboard hides. */
+  inset: auto var(--blok-space-3) calc(var(--_blok-bar-covered, 0px) + var(--blok-space-3) + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  width: auto;
+  height: var(--blok-touch-target);
+  border-radius: var(--blok-radius-control-lg);
+  background-color: var(--blok-fill-raised);
+  box-shadow: var(--blok-shadow-outline-md);
+}
+
+[data-blok-mobile-bar-tools] {
+  display: flex;
+  border-radius: inherit;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+[data-blok-mobile-bar] button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--blok-touch-target);
+  color: var(--blok-icon);
+}
+
+[data-blok-mobile-bar] button[aria-disabled='true'] {
+  color: var(--blok-icon-off);
+}
+
+[data-blok-mobile-bar] button[aria-pressed='true'] {
+  border-radius: inherit;
+  background-color: var(--blok-fill-hover-overlay);
+}
+
+/* The tools of selected text take the place of the bar. Their card draws the plate. */
+[data-blok-inline-toolbar-bar][data-blok-top-layer][popover] {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+[data-blok-inline-toolbar-bar] > [data-blok-popover-inline] {
+  min-width: 100%;
+}
+
+[data-blok-inline-toolbar-bar] > [data-blok-popover-inline] > [data-blok-popover-container] {
+  width: 100%;
+  max-width: none;
+  height: var(--blok-touch-target);
+  padding: 0;
+  border-radius: var(--blok-radius-control-lg);
+  background-color: var(--blok-fill-raised);
+  /* The card's own shadow is inline and reads this. */
+  --_blok-popover-shadow: var(--blok-shadow-outline-md);
+}
+
+[data-blok-inline-toolbar-bar] > [data-blok-popover-inline] > [data-blok-popover-container] > [data-blok-popover-items] {
+  display: flex;
+  gap: 0;
+  height: 100%;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+[data-blok-inline-toolbar-bar] > [data-blok-popover-inline] > [data-blok-popover-container] > [data-blok-popover-items] > * {
+  flex: none;
+  width: auto;
+  min-width: var(--blok-touch-target);
+  height: 100%;
+  white-space: nowrap;
+}
+
+/* ─── The menu of a block with no text (phone-block-menu.ts) ─────────────── */
+
+[data-blok-phone-block-menu] {
+  position: absolute;
+  z-index: 2;
+  /* The holder starts with the space above the block. A low block, such as a page row, has the button in its middle. */
+  top: calc(var(--_blok-gap-top) + min(var(--blok-space-2), (100% - var(--_blok-gap-top) - var(--_blok-gap-bottom) - 28px) / 2));
+  inset-inline-end: calc(var(--blok-frame-inset) + var(--blok-space-2));
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--blok-radius-control);
+  color: var(--blok-icon);
+  background-color: var(--blok-fill-raised);
+  box-shadow: var(--blok-shadow-outline-sm);
+}
+
+/* The finger gets more than the eye. */
+[data-blok-phone-block-menu]::after {
+  position: absolute;
+  inset: calc((28px - var(--blok-touch-target)) / 2);
+  content: '';
+}
+
+/* In a line of text a plate would be louder than the words. */
+[data-blok-phone-block-menu]:is([data-blok-phone-block-menu='page'], [data-blok-phone-block-menu='breadcrumb'], [data-blok-phone-block-menu='table_of_contents']) {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+/* A file's button takes the place of its download button, which is a row of the menu. */
+[data-blok-phone-block-menu='file'] {
+  top: calc(var(--_blok-gap-top) + min(19px, (100% - var(--_blok-gap-top) - var(--_blok-gap-bottom) - 28px) / 2));
+  inset-inline-end: calc(var(--blok-frame-inset) + var(--blok-space-3-5));
+  background-color: var(--blok-fill-page);
+  box-shadow: none;
+}
+
+/* The query of isPhoneTouch (touch-hold.ts), which decides about the button. */
+@media (hover: none) and (pointer: coarse) and (max-width: 650px) {
+  /* Words end before the button. */
+  [data-blok-component]:is([data-blok-component='page'], [data-blok-component='breadcrumb'], [data-blok-component='table_of_contents']):not([data-blok-readonly] *) > [data-blok-element-content],
+  [data-blok-tool='embed'] .blok-embed-empty__form {
+    padding-inline-end: var(--blok-touch-target);
+  }
+
+  /* In the place of its button. */
+  [data-blok-tool='file'] .blok-file-download:not([data-blok-readonly] *) {
+    display: none;
+  }
+
+  /* A line is too low for a finger. 6px is the room its neighbours keep before their text. */
+  [data-blok-component='divider']:not([data-blok-readonly] *) > [data-blok-element-content] {
+    position: relative;
+  }
+
+  [data-blok-component='divider']:not([data-blok-readonly] *) > [data-blok-element-content]::after {
+    position: absolute;
+    z-index: 1;
+    inset: -6px 0;
+    content: '';
+  }
+}
+
+/* The hint of an empty line is drawn past its box, so that the caret stands before it (placeholder.ts). On a phone it would make the page wider. */
+@media (max-width: 650px) {
+  [data-blok-element-content] [contenteditable='true']:is(:empty, [data-empty='true'], [data-blok-empty='true']) {
+    overflow-x: clip;
+  }
+}

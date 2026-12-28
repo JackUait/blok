@@ -832,6 +832,13 @@ const restoreBackwardWithinHost = (backward: boolean): void => {
 };
 
 /**
+ * @param value - what a tool declares as its mark
+ * @returns whether the engine can use it
+ */
+export const isMarkSpec = (value: unknown): value is MarkSpec =>
+  typeof value === 'object' && value !== null && 'tag' in value && typeof value.tag === 'string';
+
+/**
  * Whether every part of the range carries the mark.
  *
  * `every`, not `some`, so a cross-block selection that is only PARTLY marked

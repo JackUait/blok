@@ -3,6 +3,7 @@ import type { Block } from '../../../block';
 import type { BlockToolAdapter } from '../../../tools/block';
 import type { BlockColorData } from '../../../shared/block-color';
 import { createSelector, DATA_ATTR } from '../../../constants';
+import { isMarkSpec } from '../../../marks/mark-engine';
 import { lastUsedColor } from '../../../shared/last-used-color';
 import { runConvert } from '../../../utils/convert-refusal';
 import { holdNoSelection } from '../../../utils/page-selection';
@@ -146,9 +147,6 @@ const textNodesWithText = (host: HTMLElement): Text[] => {
 
   return nodes;
 };
-
-const isMarkSpec = (value: unknown): value is MarkSpec =>
-  typeof value === 'object' && value !== null && 'tag' in value && typeof value.tag === 'string';
 
 const markSelector = (spec: MarkSpec): string => [spec.tag, ...(spec.aliasTags ?? [])].join(',');
 

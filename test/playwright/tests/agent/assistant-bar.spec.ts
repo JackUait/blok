@@ -121,6 +121,8 @@ test.describe('in-editor assistant', () => {
   });
 
   test.beforeEach(async ({ page }) => {
+    // The page is shared, so a phone's size would stay for the tests after it.
+    await page.setViewportSize({ width: 1280, height: 720 });
     await gotoTestPage(page);
   });
 
@@ -280,6 +282,22 @@ test.describe('in-editor assistant', () => {
 
     expect(prompt).toContain('Fix spelling, grammar and punctuation in the selected text');
     expect(prompt).toContain('"The quick brown fox"');
+  });
+
+  test('on a phone the skills open as a sheet, and one runs on the selection', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setup(page, [reply('Done.')]);
+    await page.locator('[data-blok-id="p1"] [contenteditable]').click();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('Shift+End');
+    await page.getByRole('menuitem', { name: 'Suggestions' }).click();
+
+    const sheet = page.locator('[data-blok-popover-sheet][data-blok-popover-opened="true"]');
+
+    await expect(sheet.getByTestId('popover-header-text')).toHaveText('Suggestions');
+    await sheet.getByText('Fix spelling and grammar', { exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Hand it to Blok' }).getByText('Done.')).toBeVisible();
+    expect(String((await page.evaluate(() => window.assistantPrompts))?.[0])).toContain('"The quick brown fox"');
   });
 
   test('Ask AI in the inline toolbar, on a selection across two blocks, opens under the block where it ends', async ({ page }) => {

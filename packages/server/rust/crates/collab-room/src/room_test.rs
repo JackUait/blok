@@ -307,7 +307,9 @@ async fn a_v2_member_is_told_when_its_right_to_write_changes() {
     let reader = FakeMember::new("", OperationSource::ClientV2, false);
     let _reading = join(&manager, "doc", &reader).await;
     assert!(
-        reader.messages().contains(&Message::Access { write: false }),
+        reader
+            .messages()
+            .contains(&Message::Access { write: false }),
         "a reader was not told at join"
     );
 }

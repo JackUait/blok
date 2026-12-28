@@ -22,6 +22,10 @@
  * `[a]:nth-child(2) [b]` searches inside every block. `[a]:nth-child(2)` stays
  * cheap. Let the builder mark the element, or give it its place as `--i`.
  *
+ * `[a]:has(+ [b])` asks every `[a]` again when a child joins or leaves the
+ * parent they share: one more table row styled every cell of the table. Let the
+ * builder mark the element whose next one is `[b]`.
+ *
  * One such rule anywhere is enough, so every sheet and every compiled class is
  * checked.
  */
@@ -215,6 +219,40 @@ const countsPositions = (complex: string, isSubject = true): boolean => {
   return countsPositions(combinator === ' ' ? before : before.slice(0, -1).trimEnd(), false);
 };
 
+/** The compounds that ask what follows them, `[a]` in `[a]:has(+ [b]) > [c]`. */
+const askedForNext = (complex: string): string[] => {
+  const { combinator, subject } = lastStep(complex);
+  const own = /:has\(\s*[+~]/.test(subject) ? [ dropFunctional(subject, /:has\(/) ] : [];
+
+  if (combinator === '') {
+    return own;
+  }
+  const text = complex.trim();
+  const before = text.slice(0, text.length - subject.length).trimEnd();
+
+  return [ ...own, ...askedForNext(combinator === ' ' ? before : before.slice(0, -1).trimEnd()) ];
+};
+
+/** May ask what follows them: each parent holds one of them, or the few of a menu or a toolbar. Never a block, a row, a cell or a card. */
+const FEW_IN_THEIR_PARENT = new Set([
+  '.blok-image-uploading__sep',
+  ':not([data-blok-database-timeline-toolbar-spacer]):not(:last-child):not()::before',
+  '[data-blok-database-calendar-event-title]',
+  '[data-blok-database-confirm-title]',
+  '[data-blok-database-drawer-page-head]',
+  '[data-blok-database-drawer-prop-handle]',
+  '[data-blok-database-property-menu-name-input]',
+  '[data-blok-database-search-input]',
+  '[data-blok-database-title]',
+  '[data-blok-database-title]:is(:empty, [data-blok-empty="true"])::after',
+  '[data-blok-page-cover]',
+  '[data-blok-popover-item-separator]',
+  // Only the selected blocks of one table cell.
+  '[data-blok-selected="true"]',
+  // The arrow of a callout.
+  'button',
+]);
+
 const isCostly = (complex: string): boolean =>
   restylesLaterSiblings(complex) || pairsAnyElement(complex) || countsPositions(complex);
 
@@ -329,6 +367,26 @@ describe('sibling subject invalidation law', () => {
       .flatMap(file => offendersIn(readFileSync(file, 'utf-8'), relative(REPO_ROOT, file)));
 
     expect(offenders).toEqual([]);
+  });
+
+  it('finds the elements that ask what follows them', () => {
+    expect(askedForNext('[r]:has(+ [half]) > [k]')).toEqual([ '[r]' ]);
+    expect(askedForNext('[w] > [r]:not(:has(~ [half]))::before')).toEqual([ '[r]:not()::before' ]);
+    expect(askedForNext('[r]:has(> [half]) + [k]')).toEqual([]);
+  });
+
+  it('lets no element of a long list ask what follows it', () => {
+    const asking = walk(SRC_ROOT).filter(file => file.endsWith('.css')).flatMap((file) => {
+      const found: string[] = [];
+
+      postcss.parse(readFileSync(file, 'utf-8')).walkRules((rule) => {
+        found.push(...resolvedSelectors(rule).flatMap(askedForNext));
+      });
+
+      return found;
+    });
+
+    expect([ ...new Set(asking) ].sort()).toEqual([ ...FEW_IN_THEIR_PARENT ].sort());
   });
 
   it('keeps every compiled sibling class cheap', async () => {

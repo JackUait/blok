@@ -564,7 +564,12 @@ export class EditorApplier implements AgentApplier {
         for (const edit of plan.edits) {
           // Checked live, edit by edit: an earlier edit can move a block into or out of a read-only subtree.
           this.refuseReadOnlyTarget(edit);
-          await this.applyOne(edit, filled);
+          if (edit.op === 'insert') {
+            // No pause after it: in a pause the parent is saved whole, a table once per new cell.
+            this.applyInsert(edit, filled);
+          } else {
+            await this.applyOne(edit);
+          }
         }
       });
 
@@ -680,26 +685,27 @@ export class EditorApplier implements AgentApplier {
     );
   }
 
-  private async applyOne(edit: Edit, filled: ReadonlySet<string>): Promise<void> {
+  private applyInsert(edit: Extract<Edit, { op: 'insert' }>, filled: ReadonlySet<string>): void {
+    const { BlockManager } = this.Blok;
+    const parent = edit.parentId === null ? undefined : BlockManager.getBlockById(edit.parentId);
+
+    // insertMany drops a parentId it may not place itself: self-placing parents, and parents
+    // whose tool ownsChildren (column_list, tabs). Those children are placed explicitly.
+    if (parent !== undefined && (parent.tool.ownsChildren || isSelfPlacedParent(parent, id => BlockManager.getBlockById(id)))) {
+      this.insertSelfPlacedTree(edit.block, parent.id, edit.afterId, filled);
+    } else {
+      const placement = resolvePlacement(this.tree, edit.parentId, edit.afterId === null ? 'start' : { after: edit.afterId });
+      const blocks = this.flattenTree(edit.block, edit.parentId, filled).map(options => BlockManager.composeBlock(options));
+
+      BlockManager.insertMany(blocks, placement.index, { notify: true, yjsSync: 'add' });
+    }
+  }
+
+  private async applyOne(edit: Exclude<Edit, { op: 'insert' }>): Promise<void> {
     const { BlockManager, YjsManager } = this.Blok;
     const block = 'id' in edit ? BlockManager.getBlockById(edit.id) : undefined;
 
     switch (edit.op) {
-      case 'insert': {
-        const parent = edit.parentId === null ? undefined : BlockManager.getBlockById(edit.parentId);
-
-        // insertMany drops a parentId it may not place itself: self-placing parents, and parents
-        // whose tool ownsChildren (column_list, tabs). Those children are placed explicitly.
-        if (parent !== undefined && (parent.tool.ownsChildren || isSelfPlacedParent(parent, id => BlockManager.getBlockById(id)))) {
-          this.insertSelfPlacedTree(edit.block, parent.id, edit.afterId, filled);
-        } else {
-          const placement = resolvePlacement(this.tree, edit.parentId, edit.afterId === null ? 'start' : { after: edit.afterId });
-          const blocks = this.flattenTree(edit.block, edit.parentId, filled).map(options => BlockManager.composeBlock(options));
-
-          BlockManager.insertMany(blocks, placement.index, { notify: true, yjsSync: 'add' });
-        }
-        break;
-      }
       case 'remove': {
         // From the live blocks: a snapshot reads the whole document, once per deleted row.
         const ids = edit.withChildren && block !== undefined

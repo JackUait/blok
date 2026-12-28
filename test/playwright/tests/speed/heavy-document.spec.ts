@@ -12,6 +12,7 @@ import { MODIFIER_KEY } from '../../../../src/components/constants';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
 import { layoutsOf } from '../helpers/layout-count';
 import { forcedStyles } from '../helpers/style-trace';
+import { PHONE } from '../helpers/touch';
 import { countWork, EXACT_COUNTS, rangesOf } from '../helpers/work-count';
 
 declare global {
@@ -223,6 +224,8 @@ interface Scenario {
   perBlock?: number;
   /** Only for a row that leaves the page as it was: it checks its own result. Every other row must change the page (see {@link acting}). */
   checksItself?: boolean;
+  /** On a phone held by a finger, where the bar over the keyboard follows the caret. */
+  onPhone?: boolean;
   /** Style passes a script may ask for, 0 when left out. One after the last change costs nothing: the paint reuses it. */
   forced?: number;
 }
@@ -361,10 +364,21 @@ const typeStart = async (page: Page, start: string): Promise<void> => {
   await page.keyboard.type(`${start} `);
 };
 
+/** The caret in the last toggle's first line: a search for a line above it finds none in the whole document. */
+const inLastToggle = async (page: Page): Promise<void> => {
+  const line = page.locator('[data-blok-id$="c1"]').last();
+  const toggle = page.locator('[data-blok-id]').filter({ has: line }).last();
+
+  await toggle.getByRole('button').first().tap();
+  await line.getByText('Line').first().tap();
+  await expect(page.locator('[data-blok-mobile-bar]')).toBeVisible();
+};
+
 const ONE_BLOCK: Scenario[] = [
   { name: 'typing a letter', before: inTarget, act: (page) => press(page, 'a'), perBlock: PER_BLOCK_ON_HELD_KEY },
   { name: 'deleting a letter', before: inTarget, act: (page) => press(page, 'Backspace'), perBlock: PER_BLOCK_ON_HELD_KEY },
   { name: 'moving the caret by a letter', before: inTarget, act: (page) => press(page, 'ArrowLeft'), perBlock: PER_BLOCK_ON_HELD_KEY },
+  { name: 'moving the caret by a letter under the phone bar', onPhone: true, before: inLastToggle, act: (page) => press(page, 'ArrowLeft'), perBlock: PER_BLOCK_ON_HELD_KEY },
   { name: 'Enter', before: inTarget, act: (page) => press(page, 'Enter') },
   { name: 'Tab', before: (page) => caretIn(page, 'b12'), act: (page) => press(page, 'Tab') },
   { name: 'moving the caret down', before: inTarget, act: (page) => press(page, 'ArrowDown') },
@@ -805,9 +819,19 @@ const acting = async <Result>(
 
 /** A page of its own per count: on a reused page Chrome misses loops it compiled before. */
 const workAt = async (browser: Browser, size: number, scenario: Scenario): Promise<Map<string, number>> => {
-  const { document = documentOf, before, check } = scenario;
-  const context = await browser.newContext();
+  const { document = documentOf, before, check, onPhone = false } = scenario;
+  const context = await browser.newContext(onPhone ? PHONE : {});
   const page = await context.newPage();
+
+  if (onPhone) {
+    await page.addInitScript(() => window.addEventListener('DOMContentLoaded', () => {
+      const viewport = window.document.createElement('meta');
+
+      viewport.name = 'viewport';
+      viewport.content = 'width=device-width, initial-scale=1';
+      window.document.head.append(viewport);
+    }));
+  }
 
   await open(page, document(size));
   await before(page);

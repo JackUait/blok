@@ -1,5 +1,6 @@
 import type { BlokModules } from '../../../../types-internal/blok-modules';
 import type { Block } from '../../../block';
+import { nearestChildBefore } from '../../../utils/block-structure';
 import { isChildToolAllowed } from '../../../utils/child-tools';
 import { carriesReadOnly, isBlockReadOnly } from '../../../utils/read-only-blocks';
 import { CHILD_SLOT_SELECTOR, SELF_PLACING_PARENTS } from '../../../../tools/nested-blocks';
@@ -20,22 +21,8 @@ type BlockManager = BlokModules['BlockManager'];
  * @param block - the block whose preceding sibling to find
  */
 export const getPrecedingSibling = (BlockManager: BlockManager, block: Block): Block | null => {
-  const index = BlockManager.getBlockIndex(block);
-  const preceding = BlockManager.blocks.slice(0, index).reverse();
-
-  for (const candidate of preceding) {
-    // Reached the parent without finding a sibling: block is the first child.
-    if (candidate.id === block.parentId) {
-      return null;
-    }
-
-    // A comment thread is invisible: Tab nests under the visible line above it.
-    if (candidate.parentId === block.parentId && !candidate.isAnnotation) {
-      return candidate;
-    }
-  }
-
-  return null;
+  // A comment thread is invisible: Tab nests under the visible line above it.
+  return nearestChildBefore(BlockManager.blocks, block.parentId, BlockManager.getBlockIndex(block), (sibling) => !sibling.isAnnotation) ?? null;
 };
 
 /**
@@ -60,11 +47,7 @@ export const getVisiblePrecedingSibling = (BlockManager: BlockManager, block: Bl
     return flat;
   }
 
-  const preceding = BlockManager.blocks.slice(0, BlockManager.getBlockIndex(block)).reverse();
-  const parentAt = preceding.findIndex(candidate => candidate.id === block.parentId);
-  const inParent = parentAt === -1 ? preceding : preceding.slice(0, parentAt);
-
-  return inParent.find(candidate => candidate.parentId === block.parentId && !isHidden(candidate)) ?? null;
+  return nearestChildBefore(BlockManager.blocks, block.parentId, BlockManager.getBlockIndex(block), (sibling) => !isHidden(sibling)) ?? null;
 };
 
 const isUnderSelfPlacingParent = (BlockManager: BlockManager, block: Block): boolean => {

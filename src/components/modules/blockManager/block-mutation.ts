@@ -12,7 +12,7 @@ import type { BlockToolAdapter } from '../../tools/block';
 import { atBatchEnd } from '../../events/ChangeBatch';
 import { isEmpty, isObject, isString, log } from '../../utils';
 import { announce } from '../../utils/announcer';
-import { indexIn } from '../../utils/block-structure';
+import { blockAtHolder, indexIn, nearestChildBefore } from '../../utils/block-structure';
 import { convertStringToBlockData, isBlockConvertable } from '../../utils/blocks';
 import { isToolConvertable } from '../../utils/tools';
 import { isChildToolAllowed } from '../../utils/child-tools';
@@ -2124,24 +2124,15 @@ export class BlockMutation {
       return startIndex;
     }
 
+    const { blocks } = this.repository;
     const rootDepth = getBlockNestingDepth(start) ?? 0;
-    const subtreeIds = new Set<string>([start.id]);
-    // The first block that is neither a container child nor a deeper
-    // flat-indent follower ends the run.
-    const take = (block: Block | undefined): boolean => {
-      const belongs = block !== undefined && block !== null
-        && ((block.parentId !== null && subtreeIds.has(block.parentId)) || (getBlockNestingDepth(block) ?? 0) > rootDepth);
+    const endOf = (index: number): number => subtreeEnd({ blocks, getById: id => this.repository.getBlockById(id) }, index) - 1;
+    const cursor = { end: endOf(startIndex) };
+    const isDeeper = (block: Block | undefined): boolean => block !== undefined && (getBlockNestingDepth(block) ?? 0) > rootDepth;
 
-      if (belongs) {
-        subtreeIds.add(block.id);
-      }
-
-      return belongs;
-    };
-    const cursor = { end: startIndex };
-
-    while (take(this.repository.getBlockByIndex(cursor.end + 1))) {
-      cursor.end++;
+    // A deeper block right after belongs to the run too, with all under it.
+    while (isDeeper(blocks[cursor.end + 1])) {
+      cursor.end = endOf(cursor.end + 1);
     }
 
     return cursor.end;
@@ -2211,19 +2202,38 @@ export class BlockMutation {
    * @param group - the blocks that move
    */
   private siblingAbove(group: MoveGroup): number | undefined {
+    const { blocks } = this.repository;
     const movingDepth = getBlockNestingDepth(group.anchor) ?? 0;
-    const precedingIndices = Array.from({ length: group.start }, (_, offset) => group.start - 1 - offset);
+    const cell = tableCellOf(group.anchor);
+    // A comment thread is invisible: moving past it alone changes nothing the user sees.
+    const fits = (candidate: Block): boolean =>
+      !candidate.isAnnotation && tableCellOf(candidate) === cell && (getBlockNestingDepth(candidate) ?? 0) <= movingDepth;
+    // The lines of all cells are children of one table, so look in this cell only.
+    const sibling = cell !== null && group.anchor.holder.parentElement === cell
+      ? this.lineAbove(group, fits)
+      : nearestChildBefore(blocks, group.containerParentId, group.start, fits);
 
-    return precedingIndices.find((index) => {
-      const candidate = this.repository.getBlockByIndex(index);
+    return sibling === undefined ? undefined : this.repository.getBlockIndex(sibling);
+  }
 
-      // A comment thread is invisible: moving past it alone changes nothing the user sees.
-      return candidate !== undefined &&
-        candidate.parentId === group.containerParentId &&
-        !candidate.isAnnotation &&
-        tableCellOf(candidate) === tableCellOf(group.anchor) &&
-        (getBlockNestingDepth(candidate) ?? 0) <= movingDepth;
-    });
+  /**
+   * The nearest sibling before the group whose holder stands beside the group's.
+   * @param group - the blocks that move
+   * @param fits - passes over a sibling it says no to
+   */
+  private lineAbove(group: MoveGroup, fits: (candidate: Block) => boolean): Block | undefined {
+    const cursor = { holder: group.anchor.holder.previousElementSibling };
+
+    while (cursor.holder !== null) {
+      const candidate = blockAtHolder(this.repository.blocks, cursor.holder);
+
+      if (candidate !== undefined && candidate.parentId === group.containerParentId && fits(candidate)) {
+        return candidate;
+      }
+      cursor.holder = cursor.holder.previousElementSibling;
+    }
+
+    return undefined;
   }
 
   /**

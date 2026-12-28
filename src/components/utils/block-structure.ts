@@ -428,6 +428,37 @@ export const liveArrayOf = <T extends Placed>(block: T): readonly T[] | null => 
   return blocks === undefined || indexIn(blocks, block) === -1 ? null : blocks as readonly T[];
 };
 
+/** The index of the last child of `parentId` from `start` down to `stop`; less than `stop` when there is none. */
+const walkBack = (blocks: readonly Placed[], parentId: string | null, start: number, stop: number): number => {
+  const cursor = { index: start };
+
+  while (cursor.index >= stop && blocks[cursor.index].parentId !== parentId) {
+    cursor.index--;
+  }
+
+  return cursor.index;
+};
+
+/** The index of the last block before index `end` whose parent is `parentId`, or -1. */
+const childIndexBefore = (blocks: readonly Placed[], parentId: string | null, end: number): number => {
+  const start = Math.min(end, blocks.length) - 1;
+  const far = start - FEW_CHILDREN;
+  const near = walkBack(blocks, parentId, start, Math.max(0, far + 1));
+
+  if (near !== far || near < 0) {
+    return near;
+  }
+
+  const siblings = childListIn(blocks, parentId)?.rows;
+
+  if (siblings === undefined) {
+    return walkBack(blocks, parentId, far, 0);
+  }
+  const count = firstAfter(siblings, (sibling) => indexIn(blocks, sibling) <= far);
+
+  return count === 0 ? -1 : indexIn(blocks, siblings[count - 1]);
+};
+
 /**
  * The last block before index `end` whose parent is `parentId` (null = the
  * root). Walks back from `end`, so the usual near sibling is found at once. A
@@ -436,29 +467,26 @@ export const liveArrayOf = <T extends Placed>(block: T): readonly T[] | null => 
  * @param blocks - a store's live array, or any list of blocks
  * @param parentId - id of the parent block
  * @param end - where to start; the block there is not looked at
+ * @param fits - passes over a child it says no to
  */
-export const nearestChildBefore = <T extends Placed>(blocks: readonly T[], parentId: string | null, end: number): T | undefined => {
+export const nearestChildBefore = <T extends Placed>(
+  blocks: readonly T[],
+  parentId: string | null,
+  end: number,
+  fits: (child: T) => boolean = () => true
+): T | undefined => {
   // In the middle of a write the store knows less than the array.
   if (isExact(families.get(blocks), blocks) && knownChildren(blocks, parentId)?.size === 0) {
     return undefined;
   }
 
-  const cursor = { index: Math.min(end, blocks.length) - 1 };
-  const far = cursor.index - FEW_CHILDREN;
+  const cursor = { index: childIndexBefore(blocks, parentId, end) };
 
-  while (cursor.index >= 0 && cursor.index !== far && blocks[cursor.index].parentId !== parentId) {
-    cursor.index--;
+  while (cursor.index >= 0 && !fits(blocks[cursor.index])) {
+    cursor.index = childIndexBefore(blocks, parentId, cursor.index);
   }
 
-  if (cursor.index < 0 || cursor.index !== far) {
-    return blocks[cursor.index];
-  }
-
-  const siblings = childListIn(blocks, parentId)?.rows;
-
-  return siblings === undefined
-    ? blocks.slice(0, far + 1).filter((block) => block.parentId === parentId).pop()
-    : siblings[firstAfter(siblings, (sibling) => indexIn(blocks, sibling) <= far) - 1];
+  return blocks[cursor.index];
 };
 
 /**

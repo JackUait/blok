@@ -149,13 +149,16 @@ impl HeldDocument {
 
     /// What another person changed since the base, as input members. None when
     /// no engine holds the base, or when most of the document changed.
-    async fn change_for_engine(&self) -> Option<(String, String)> {
+    pub(crate) async fn change_for_engine(&self) -> Option<(String, String)> {
         let base = self.base().clone()?;
         drop(base.preparing.lock().await);
         if !base.sent.load(Ordering::Relaxed) {
             return None;
         }
-        let Exported { texts, page } = self.export.as_ref()?;
+        let Exported { texts, .. } = self.export.as_ref()?;
+        if let Some(changed) = changed_in_place(base.blocks(), self.blocks(), texts) {
+            return self.change_input(&base.key, changed, Vec::new(), None);
+        }
         let mut before: HashMap<&str, &Arc<Value>> = HashMap::with_capacity(base.blocks().len());
         for block in base.blocks() {
             before.insert(block.get("id")?.as_str()?, block);
@@ -174,21 +177,31 @@ impl HeldDocument {
                 root.push(id.to_owned());
             }
         }
+        let removed = before.into_keys().map(str::to_owned).collect();
+        self.change_input(&base.key, changed, removed, Some(root))
+    }
+
+    /// `root` is None when each block kept its place: the engine has the order.
+    fn change_input(
+        &self,
+        base: &str,
+        changed: Vec<&RawValue>,
+        removed: Vec<String>,
+        root: Option<Vec<String>>,
+    ) -> Option<(String, String)> {
+        let Exported { texts, page } = self.export.as_ref()?;
         if changed.len() > texts.len() / 2 {
             return None;
         }
         let change = StepChange {
             changed,
-            removed: before.into_keys().map(str::to_owned).collect(),
+            removed,
             root,
             page: serde_json::from_str(page).ok()?,
         };
         let change = serde_json::to_string(&change).ok()?;
-        let members = format!(
-            "\"documentFrom\":\"{}\",\"documentChange\":{change},",
-            base.key
-        );
-        Some((base.key.clone(), members))
+        let members = format!("\"documentFrom\":\"{base}\",\"documentChange\":{change},");
+        Some((base.to_owned(), members))
     }
 
     pub(crate) fn document(&self) -> &str {
@@ -364,6 +377,33 @@ impl HeldDocument {
             self.document.to_string()
         }
     }
+}
+
+/// The texts of the blocks that changed when each block kept its place, or None.
+fn changed_in_place<'a>(
+    now: &[Arc<Value>],
+    after: &[Arc<Value>],
+    texts: &'a [Arc<str>],
+) -> Option<Vec<&'a RawValue>> {
+    if now.len() != after.len() {
+        return None;
+    }
+    let mut changed = Vec::new();
+    for ((before, block), text) in now.iter().zip(after).zip(texts) {
+        // An export shares the blocks nobody wrote to with the one before.
+        if Arc::ptr_eq(before, block) {
+            continue;
+        }
+        if before.get("id") != block.get("id")
+            || before.get("parent").is_none() != block.get("parent").is_none()
+        {
+            return None;
+        }
+        if before != block {
+            changed.push(serde_json::from_str(text).ok()?);
+        }
+    }
+    Some(changed)
 }
 
 pub(crate) fn new_key() -> String {

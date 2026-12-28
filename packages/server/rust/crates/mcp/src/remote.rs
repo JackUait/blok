@@ -2522,12 +2522,13 @@ struct BlockLinks {
 
 /// The bundle's replay input (changedDocument in src/view/server-runtime.ts):
 /// the blocks a step writes, those it takes out, the root's order after it and
-/// the page's own fields.
+/// the page's own fields. No root: its order stays.
 #[derive(serde::Serialize)]
 pub(crate) struct StepChange<'a> {
     pub(crate) changed: Vec<&'a RawValue>,
     pub(crate) removed: Vec<String>,
-    pub(crate) root: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) root: Option<Vec<String>>,
     pub(crate) page: BTreeMap<String, &'a RawValue>,
 }
 
@@ -2563,7 +2564,7 @@ fn change_between<'a>(now: &str, after: &'a str) -> serde_json::Result<StepChang
     Ok(StepChange {
         changed,
         removed: before.into_keys().collect(),
-        root,
+        root: Some(root),
         page,
     })
 }

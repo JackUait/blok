@@ -356,3 +356,43 @@ async fn an_engine_keeps_no_permission() {
         assert_eq!(text.contains("\"ok\":true"), write, "{text}");
     }
 }
+
+/// The root of a long page is long too, so an edit that keeps its order leaves
+/// it out.
+#[tokio::test]
+async fn an_edit_names_the_root_only_when_a_block_moved() {
+    let block =
+        |id: &str, text: &str| json!({ "id": id, "type": "paragraph", "data": { "text": text } });
+    let (one, two, new) = (block("a", "one"), block("b", "two"), block("a", "new"));
+    let mut inside = two.clone();
+    inside["parent"] = json!("a");
+    let page = json!({ "title": "T" });
+    let base =
+        Arc::new(HeldDocument::of_room(&json!({ "blocks": [one, two] }).to_string()).named("base"));
+    for (blocks, want) in [
+        (
+            [&new, &two],
+            json!({ "changed": [new], "removed": [], "page": page }),
+        ),
+        (
+            [&two, &one],
+            json!({ "changed": [], "removed": [], "root": ["b", "a"], "page": page }),
+        ),
+        (
+            [&one, &inside],
+            json!({ "changed": [inside], "removed": [], "root": ["a"], "page": page }),
+        ),
+    ] {
+        let texts = blocks
+            .iter()
+            .map(|block| block.to_string().into())
+            .collect();
+        let blocks = blocks.map(|block| Arc::new(block.clone())).to_vec();
+        let held = HeldDocument::of_room("{}")
+            .with_export(blocks, texts, page.to_string())
+            .following(&base);
+        let (from, members) = held.change_for_engine().await.unwrap();
+        let members: Value = serde_json::from_str(&format!("{{{members}\"end\":0}}")).unwrap();
+        assert_eq!((from.as_str(), &members["documentChange"]), ("base", &want));
+    }
+}

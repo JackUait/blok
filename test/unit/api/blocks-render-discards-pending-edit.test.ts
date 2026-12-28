@@ -106,6 +106,7 @@ const createHarness = (): {
       selectBlock: vi.fn(),
     },
     Tools: { blockTools: new Map() },
+    ReadOnly: { isEnabled: false },
   } as unknown as BlokModules;
 
   return {

@@ -294,6 +294,8 @@ type BlokStub = {
   YjsManager: {
     stopCapturing: ReturnType<typeof vi.fn>;
     beginApiCall: ReturnType<typeof vi.fn>;
+    holdCapture: ReturnType<typeof vi.fn>;
+    releaseCapture: ReturnType<typeof vi.fn>;
     isTransactingWithoutCapture: boolean;
     runAfterSavesOf: Mock<(blockId: string, run: () => void) => void>;
     loadPage: ReturnType<typeof vi.fn>;
@@ -367,6 +369,8 @@ const createBlokStub = (
     YjsManager: {
       stopCapturing: vi.fn(),
       beginApiCall: vi.fn(),
+      holdCapture: vi.fn(),
+      releaseCapture: vi.fn(),
       isTransactingWithoutCapture: false,
       runAfterSavesOf: vi.fn((_blockId: string, run: () => void) => run()),
       loadPage: vi.fn(),

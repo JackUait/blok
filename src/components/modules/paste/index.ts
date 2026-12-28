@@ -7,6 +7,7 @@ import { selectionRoots } from '../../utils/selection-roots';
 import { isSelfPlacedParent } from '../blockManager/new-block-placement';
 import { recordPasteHandling } from '../../utils/paste-continuation';
 import { log } from '../../utils/logger';
+import { inOneUndoStep } from '../../utils/one-undo-step';
 import { waitAtMost } from '../../utils/lazy-styles';
 import { rangeAtTextOffsets, textOffsetOf } from '../../utils/caret/selection';
 import { DropParentTint, nestedToggleHalo } from '../drag/utils/DropParentTint';
@@ -838,15 +839,35 @@ export class Paste extends Module {
     // Read now: the awaits below can outlive the event, and the browser empties its clipboard then.
     const clipboard = event.clipboardData ? snapshotOf(event.clipboardData) : null;
     const loadedAtEvent = this.engineLoaded;
-    const { BlockManager, BlockEvents, BlockSelection, CrossBlockSelection, Toolbar } = this.Blok;
+    const { BlockManager, BlockSelection, CrossBlockSelection } = this.Blok;
 
     // Before the first await: a native paste into the focused block must not run as well.
     if (CrossBlockSelection.textSelection === null && BlockSelection.anyBlockSelected) {
       event.preventDefault();
-      await this.pasteOverBlockSelection(clipboard, loadedAtEvent);
+      // The landing line and the content are separate writes, and the engine can load between them.
+      await inOneUndoStep(BlockManager, () => this.pasteOverBlockSelection(clipboard, loadedAtEvent));
 
       return;
     }
+
+    if (CrossBlockSelection.textSelection === null) {
+      await this.pasteAtCaret(event, clipboard, loadedAtEvent);
+
+      return;
+    }
+
+    // The delete of the selection and the paste are one action.
+    await inOneUndoStep(BlockManager, () => this.pasteAtCaret(event, clipboard, loadedAtEvent));
+  };
+
+  /**
+   * Paste at the caret, first deleting a text selection that spans blocks.
+   * @param event - the paste
+   * @param clipboard - what the clipboard held at the event
+   * @param loadedAtEvent - whether the engine was loaded at the event
+   */
+  private async pasteAtCaret(event: ClipboardEvent, clipboard: DataTransfer | null, loadedAtEvent: boolean): Promise<void> {
+    const { BlockManager, BlockEvents, Toolbar } = this.Blok;
 
     /**
      * A paste over a cross-block text selection replaces it. The range spans two
@@ -897,7 +918,7 @@ export class Paste extends Module {
     }
 
     Toolbar.moveAndOpen();
-  };
+  }
 
   /**
    * A plain-text host (code) takes the browser's own paste, but Blok's text/plain

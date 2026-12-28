@@ -62,7 +62,7 @@ vi.mock('../../../src/components/utils/logger', async (importOriginal) => ({
 import { DocumentStore } from '../../../src/components/modules/yjs/document-store';
 import { YBlockSerializer } from '../../../src/components/modules/yjs/serializer';
 import { loadPasteEngine } from '../helpers/paste-engine';
-import { Paragraph } from '../../../src/tools';
+import { Page, Paragraph } from '../../../src/tools';
 import { ALL_TOOLS, bootExact, holderOf, P, settle, sleep, snapshot, type Booted } from './helpers/exactness';
 
 interface Internals {
@@ -87,12 +87,20 @@ class PlainTool extends Paragraph {}
 
 Object.defineProperty(PlainTool, 'pasteConfig', { value: false });
 
+/** What the host answers about a pasted page link. */
+const host: { answer: Promise<{ title: string }> } = { answer: Promise.resolve({ title: 'Plan' }) };
+
+const page = {
+  class: Page,
+  config: { pageIdFromHref: (href: string) => /pg-(\w+)/.exec(href)?.[1], resolve: () => host.answer },
+};
+
 const booted: Booted[] = [];
 const onChange = vi.fn();
 const onSave = vi.fn();
 
 const boot = async (blocks: OutputBlockData[] = PAGE): Promise<Booted> => {
-  const b = await bootExact(blocks, { tools: { ...ALL_TOOLS, plain: PlainTool }, onChange, onSave });
+  const b = await bootExact(blocks, { tools: { ...ALL_TOOLS, plain: PlainTool, page }, onChange, onSave });
 
   booted.push(b);
   await settle();
@@ -277,6 +285,25 @@ describe('a paste over text selected across blocks, before the paste code is in'
     await settle();
     expect(textsOf(b)).toContain('alFirst');
     expect(textsOf(b)).not.toContain('beta two');
+  });
+
+  it('asks for the Markdown converter once: a slow second try must not hold a page without the text', async () => {
+    const b = await boot();
+    const { markdown } = code;
+
+    selectText(b);
+    paste(MARKDOWN);
+    code.engine.open();
+    await vi.dynamicImportSettled();
+    await settle();
+    expect(textsOf(b)).toEqual(['alpha one', 'beta two', 'zeta end', 'last line']);
+
+    code.markdown = code.gate();
+    markdown.fail();
+    await settle();
+    await settle();
+
+    expect(pageOf(b).join('\n')).toContain('# Title');
   });
 
   it('keeps the old text when the code fails to load, and puts the plain text at the start of the selection', async () => {
@@ -596,5 +623,37 @@ describe('a paste over selected blocks, before the paste code is in', () => {
     await settle();
     await load();
     expect(textsOf(b)).toEqual(['alpha one', 'new', 'zeta end', 'last line']);
+  });
+});
+
+describe('a paste of a page link while the host is slow to answer', () => {
+  const LINK = { 'text/html': '<p>See <a href="https://x.test/pg-1">Plan</a></p><p>end</p>', 'text/plain': 'See Plan\nend' };
+
+  it('lands where it was made, and words typed elsewhere meanwhile are a step of their own', async () => {
+    const answer: { give: () => void } = { give: () => undefined };
+
+    host.answer = new Promise((resolve) => {
+      answer.give = (): void => resolve({ title: 'Plan' });
+    });
+    const b = await boot();
+
+    code.engine.open();
+    code.markdown.open();
+    select(b, ['a', 9]);
+    paste(LINK);
+    await vi.dynamicImportSettled();
+    await settle();
+    select(b, ['q', 4]);
+    press('x');
+    type(b, 'q', 4, 'x');
+    await settle();
+    answer.give();
+    await settle();
+    await settle();
+
+    expect(textsOf(b).at(-1)).toBe('lastx line');
+    b.editor.history.undo();
+    await settle();
+    expect(textsOf(b)).toEqual(['alpha one', 'beta two', 'zeta end', 'lastx line']);
   });
 });

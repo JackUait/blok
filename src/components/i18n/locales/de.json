@@ -2542,6 +2542,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Verschieben und Abstand zwischen Elementen beibehalten",
   "tools.database.settingsDependencyShiftNone": "Nicht automatisch verschieben",
   "tools.database.settingsDependencyWeekends": "Wochenenden vermeiden",
+  "tools.database.dependenciesDialogDescription": "Zeige mit Abhängigkeiten, welche Elemente andere blockieren oder von ihnen blockiert werden.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Verhindert, dass verschobene Elemente am Wochenende beginnen oder enden",
   "tools.database.linkedSourceMissing": "Die ursprüngliche Datenbank wurde gelöscht und kann nicht bearbeitet werden",
   "tools.database.linkedLinkSource": "Datenquelle verknüpfen",
   "tools.database.linkedPanelTitle": "Neue Datenbank",

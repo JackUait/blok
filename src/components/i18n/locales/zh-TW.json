@@ -2542,6 +2542,8 @@
   "tools.database.settingsDependencyShiftMaintain": "調整並保留項目間的時間間隔",
   "tools.database.settingsDependencyShiftNone": "不自動調整",
   "tools.database.settingsDependencyWeekends": "避開週末",
+  "tools.database.dependenciesDialogDescription": "使用相依性來顯示哪些項目阻擋其他項目，或受其他項目阻擋。",
+  "tools.database.dependenciesDialogWeekendsDescription": "避免調整後的項目在週末開始或結束",
   "tools.database.linkedSourceMissing": "原始資料庫已被刪除，無法編輯",
   "tools.database.linkedLinkSource": "連結資料來源",
   "tools.database.linkedPanelTitle": "新資料庫",

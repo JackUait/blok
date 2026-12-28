@@ -2542,6 +2542,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Forskyv og behold tiden mellom elementer",
   "tools.database.settingsDependencyShiftNone": "Ikke forskyv automatisk",
   "tools.database.settingsDependencyWeekends": "Unngå helger",
+  "tools.database.dependenciesDialogDescription": "Bruk avhengigheter til å vise elementer som blokkerer eller er blokkert av andre elementer.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Hindrer at forskjøvne elementer starter eller slutter i helger",
   "tools.database.linkedSourceMissing": "Den opprinnelige databasen ble slettet og kan ikke redigeres",
   "tools.database.linkedLinkSource": "Koble til en datakilde",
   "tools.database.linkedPanelTitle": "Ny database",

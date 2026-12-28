@@ -2594,6 +2594,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Зсувати зі збереженням інтервалу між елементами",
   "tools.database.settingsDependencyShiftNone": "Не зсувати автоматично",
   "tools.database.settingsDependencyWeekends": "Пропускати вихідні",
+  "tools.database.dependenciesDialogDescription": "Залежності показують, які елементи блокують інші, а які самі заблоковані.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Зсунуті елементи не починатимуться й не закінчуватимуться у вихідні",
   "tools.database.linkedSourceMissing": "Вихідну базу даних видалено, її не можна редагувати",
   "tools.database.linkedLinkSource": "Зв’язати джерело даних",
   "tools.database.linkedPanelTitle": "Нова база даних",

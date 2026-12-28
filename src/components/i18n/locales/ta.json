@@ -2542,6 +2542,8 @@
   "tools.database.settingsDependencyShiftMaintain": "நகர்த்தி, உருப்படிகளுக்கு இடையேயான நேரத்தைப் பராமரி",
   "tools.database.settingsDependencyShiftNone": "தானாக நகர்த்த வேண்டாம்",
   "tools.database.settingsDependencyWeekends": "வார இறுதிகளைத் தவிர்",
+  "tools.database.dependenciesDialogDescription": "பிறவற்றைத் தடுக்கும் அல்லது அவற்றால் தடுக்கப்பட்ட உருப்படிகளைக் காட்ட சார்புகளைப் பயன்படுத்தவும்.",
+  "tools.database.dependenciesDialogWeekendsDescription": "நகர்த்தப்பட்ட உருப்படிகள் வார இறுதியில் தொடங்குவதையோ முடிவதையோ தடுக்கும்",
   "tools.database.linkedSourceMissing": "அசல் தரவுத்தளம் நீக்கப்பட்டது, அதைத் திருத்த முடியாது",
   "tools.database.linkedLinkSource": "தரவு மூலத்தை இணை",
   "tools.database.linkedPanelTitle": "புதிய தரவுத்தளம்",

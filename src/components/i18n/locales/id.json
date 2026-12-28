@@ -2542,6 +2542,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Geser dan pertahankan jarak waktu antar-item",
   "tools.database.settingsDependencyShiftNone": "Jangan geser otomatis",
   "tools.database.settingsDependencyWeekends": "Hindari akhir pekan",
+  "tools.database.dependenciesDialogDescription": "Gunakan dependensi untuk menampilkan item yang memblokir atau diblokir oleh item lain.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Mencegah item yang digeser dimulai atau berakhir pada akhir pekan",
   "tools.database.linkedSourceMissing": "Basis data asli telah dihapus dan tidak dapat diedit",
   "tools.database.linkedLinkSource": "Tautkan sumber data",
   "tools.database.linkedPanelTitle": "Basis data baru",

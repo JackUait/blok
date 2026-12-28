@@ -28,8 +28,8 @@ const view = (id: string, type: string, extra: Record<string, unknown> = {}): Re
 const row = (id: string, parent: string, i: number, properties: Record<string, unknown>, extra: Record<string, unknown> = {}): OutputBlockData =>
   ({ id, type: 'database-row', parent, data: { position: `a${i}`, properties, ...extra } });
 
-const mount = async (page: Page, blocks: OutputBlockData[]): Promise<void> => {
-  await page.evaluate(async (input) => {
+const mount = async (page: Page, blocks: OutputBlockData[], direction: 'ltr' | 'rtl' = 'ltr'): Promise<void> => {
+  await page.evaluate(async ({ input, dir }) => {
     if (window.blokInstance) {
       await window.blokInstance.destroy?.();
       window.blokInstance = undefined;
@@ -44,6 +44,7 @@ const mount = async (page: Page, blocks: OutputBlockData[]): Promise<void> => {
     window.blokInstance = new window.Blok({
       holder,
       data: { blocks: input },
+      i18n: { direction: dir },
       tools: {
         database: {
           class: (window as unknown as Record<string, unknown>).BlokDatabase,
@@ -54,7 +55,7 @@ const mount = async (page: Page, blocks: OutputBlockData[]): Promise<void> => {
       },
     });
     await window.blokInstance.isReady;
-  }, blocks);
+  }, { input: blocks, dir: direction });
 };
 
 const saved = async (page: Page): Promise<OutputBlockData[]> => page.evaluate(async () => (await window.blokInstance?.save())?.blocks ?? []);
@@ -357,6 +358,132 @@ test.describe('dependencies', () => {
     expect(drawn.line).toEqual(['7px', '2px', 'rgb(173, 169, 163)', 'none']);
     expect(drawn.lineStart).toBeCloseTo(-1, 0);
     expect(drawn.own).toEqual(['0px', 'rgba(0, 0, 0, 0)']);
+  });
+});
+
+test.describe('the first dependency link', () => {
+  const blocks = (extra: Record<string, unknown> = {}): OutputBlockData[] => [
+    {
+      id: 'db-1',
+      type: 'database',
+      data: {
+        schema: [TITLE, { id: 'p-when', name: 'When', type: 'date', position: 'a1' }],
+        views: [view('v1', 'timeline', { timelineBy: 'p-when', timelineZoom: 'month' })],
+        activeViewId: 'v1',
+        ...extra,
+      },
+      content: ['a', 'b', 'c'],
+    },
+    row('a', 'db-1', 0, { 'p-title': 'Design', 'p-when': '2026-10-05/2026-10-07' }),
+    row('b', 'db-1', 1, { 'p-title': 'Build', 'p-when': '2026-10-08/2026-10-10' }),
+    row('c', 'db-1', 2, { 'p-title': 'Ship', 'p-when': '2026-10-13/2026-10-15' }),
+  ];
+  const bar = (page: Page, rowId: string): Locator => page.locator(`[data-blok-database-timeline-bar][data-row-id="${rowId}"]`);
+  const dialog = (page: Page): Locator => page.getByRole('dialog', { name: 'Dependencies' });
+  const heldArrow = (page: Page): Locator => page.locator('[data-blok-database-timeline-link-preview]');
+
+  /** Block data without the edit stamps, which are not part of what an undo gives back. */
+  const content = async (page: Page): Promise<Array<{ id?: string; data: unknown }>> => (await saved(page)).map(({ id, data }) => ({ id, data }));
+
+  const drawLink = async (page: Page, fromId: string, toId: string): Promise<void> => {
+    await bar(page, fromId).hover();
+    const from = await bar(page, fromId).locator('[data-blok-database-timeline-link-handle]').boundingBox();
+    const to = await bar(page, toId).boundingBox();
+
+    if (from === null || to === null) throw new Error('no layout');
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 6 });
+    await page.mouse.up();
+  };
+
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-09T12:00:00'));
+    await mount(page, blocks());
+  });
+
+  test('asks first, saves nothing on Escape or a press outside, and gives focus back', async ({ page }) => {
+    const before = await content(page);
+
+    await drawLink(page, 'b', 'c');
+    await expect(dialog(page)).toBeVisible();
+    await expect(heldArrow(page)).toHaveCount(1);
+    await expect(dialog(page).getByRole('radio', { name: 'Shift only when dates overlap' })).toBeChecked();
+    await expect(dialog(page).getByRole('switch', { name: 'Avoid weekends' })).toHaveAttribute('aria-checked', 'true');
+    await expectNoA11yViolations(page, { include: '[data-blok-database-confirm-dialog]' });
+    await page.keyboard.press('Escape');
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(heldArrow(page)).toHaveCount(0);
+    await expect(bar(page, 'b')).toBeFocused();
+    expect(await content(page)).toEqual(before);
+
+    await drawLink(page, 'b', 'c');
+    await expect(dialog(page)).toBeVisible();
+    await page.mouse.click(5, 5);
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(heldArrow(page)).toHaveCount(0);
+    expect(await content(page)).toEqual(before);
+  });
+
+  test('Tab stays inside, and the arrow keys pick a shift', async ({ page }) => {
+    await drawLink(page, 'b', 'c');
+    await expect(dialog(page).getByRole('button', { name: 'Close' })).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(dialog(page).getByRole('button', { name: 'Turn on dependencies' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('ArrowDown');
+    await expect(dialog(page).getByRole('radio', { name: 'Shift & maintain time between items' })).toBeChecked();
+  });
+
+  test('turning on saves the setting without the arrow; the next link saves at once; undo takes both back exactly', async ({ page }) => {
+    const before = await content(page);
+    const place = await bar(page, 'b').boundingBox();
+
+    await drawLink(page, 'b', 'c');
+    await dialog(page).getByRole('button', { name: 'Turn on dependencies' }).click();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect.poll(async () => JSON.stringify(await content(page))).toContain('"dependency":{"shift":"overlap","avoidWeekends":true}');
+    await expect(page.locator('[data-blok-database-timeline-arrow]')).toHaveCount(0);
+    expect((await bar(page, 'b').boundingBox())?.x).toBeCloseTo(place?.x ?? Number.NaN, 0);
+    const on = await content(page);
+
+    await drawLink(page, 'b', 'c');
+    await expect(page.locator('[data-blok-database-timeline-arrow][data-from="b"][data-to="c"]')).toHaveCount(1);
+    await expect(dialog(page)).toHaveCount(0);
+
+    await undo(page);
+    await expect.poll(() => content(page)).toEqual(on);
+    await undo(page);
+    await expect.poll(() => content(page)).toEqual(before);
+    await drawLink(page, 'b', 'c');
+    await expect(dialog(page)).toBeVisible();
+  });
+
+  test('on a phone in a right-to-left editor the dialog fits the screen and reads from the right', async ({ page }) => {
+    await mount(page, blocks(), 'rtl');
+    await drawLink(page, 'b', 'c');
+    await expect(dialog(page)).toBeVisible();
+    await page.setViewportSize({ width: 375, height: 667 });
+    const box = await dialog(page).boundingBox();
+    const close = await dialog(page).getByRole('button', { name: 'Close' }).boundingBox();
+    const title = await dialog(page).getByText('Dependencies', { exact: true }).boundingBox();
+
+    if (box === null || close === null || title === null) throw new Error('no layout');
+    expect(box.x).toBeGreaterThanOrEqual(16);
+    expect(box.x + box.width).toBeLessThanOrEqual(375 - 16);
+    expect(box.y + box.height).toBeLessThanOrEqual(667);
+    expect(close.x).toBeLessThan(box.x + box.width / 2);
+    expect(await dialog(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    const track = await dialog(page).locator('[data-blok-database-switch-track]').evaluate((el) => {
+      const outer = el.getBoundingClientRect();
+      const knob = el.firstElementChild?.getBoundingClientRect();
+
+      return { left: outer.left, knobInside: knob !== undefined && knob.left >= outer.left && knob.right <= outer.right };
+    });
+
+    expect(track.left).toBeLessThan(box.x + box.width / 2);
+    expect(track.knobInside).toBe(true);
   });
 });
 

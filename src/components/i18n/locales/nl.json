@@ -2542,6 +2542,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Verschuiven en tijd tussen items behouden",
   "tools.database.settingsDependencyShiftNone": "Niet automatisch verschuiven",
   "tools.database.settingsDependencyWeekends": "Weekenden vermijden",
+  "tools.database.dependenciesDialogDescription": "Gebruik afhankelijkheden om te laten zien welke items andere blokkeren of erdoor worden geblokkeerd.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Voorkomt dat verschoven items in het weekend beginnen of eindigen",
   "tools.database.linkedSourceMissing": "De oorspronkelijke database is verwijderd en kan niet worden bewerkt",
   "tools.database.linkedLinkSource": "Gegevensbron koppelen",
   "tools.database.linkedPanelTitle": "Nieuwe database",

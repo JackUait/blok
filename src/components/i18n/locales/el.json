@@ -2542,6 +2542,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Μετατόπιση με διατήρηση του χρόνου μεταξύ στοιχείων",
   "tools.database.settingsDependencyShiftNone": "Χωρίς αυτόματη μετατόπιση",
   "tools.database.settingsDependencyWeekends": "Αποφυγή Σαββατοκύριακων",
+  "tools.database.dependenciesDialogDescription": "Χρησιμοποιήστε εξαρτήσεις για να δείξετε ποια στοιχεία μπλοκάρουν άλλα ή μπλοκάρονται από αυτά.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Τα στοιχεία που μετατοπίζονται δεν ξεκινούν ούτε τελειώνουν Σαββατοκύριακο",
   "tools.database.linkedSourceMissing": "Η αρχική βάση δεδομένων διαγράφηκε και δεν μπορεί να επεξεργαστεί",
   "tools.database.linkedLinkSource": "Σύνδεση πηγής δεδομένων",
   "tools.database.linkedPanelTitle": "Νέα βάση δεδομένων",

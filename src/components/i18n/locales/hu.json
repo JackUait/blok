@@ -2542,6 +2542,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Eltolás az elemek közti idő megtartásával",
   "tools.database.settingsDependencyShiftNone": "Nincs automatikus eltolás",
   "tools.database.settingsDependencyWeekends": "Hétvégék kihagyása",
+  "tools.database.dependenciesDialogDescription": "A függőségekkel megmutathatja, mely elemek blokkolnak másokat, vagy melyeket blokkolják mások.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Az eltolt elemek nem kezdődnek és nem végződnek hétvégén",
   "tools.database.linkedSourceMissing": "Az eredeti adatbázis törölve lett, és nem szerkeszthető",
   "tools.database.linkedLinkSource": "Adatforrás csatolása",
   "tools.database.linkedPanelTitle": "Új adatbázis",

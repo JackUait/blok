@@ -2646,6 +2646,8 @@
   "tools.database.settingsDependencyShiftMaintain": "الإزاحة مع الحفاظ على المدة بين العناصر",
   "tools.database.settingsDependencyShiftNone": "عدم الإزاحة تلقائيًا",
   "tools.database.settingsDependencyWeekends": "تجنّب عطلات نهاية الأسبوع",
+  "tools.database.dependenciesDialogDescription": "استخدم التبعيات لإظهار العناصر التي تحظر عناصر أخرى أو المحظورة بواسطتها.",
+  "tools.database.dependenciesDialogWeekendsDescription": "يمنع بدء العناصر المُزاحة أو انتهاءها في عطلات نهاية الأسبوع",
   "tools.database.linkedSourceMissing": "تم حذف قاعدة البيانات الأصلية ولا يمكن تعديلها",
   "tools.database.linkedLinkSource": "ربط مصدر بيانات",
   "tools.database.linkedPanelTitle": "قاعدة بيانات جديدة",

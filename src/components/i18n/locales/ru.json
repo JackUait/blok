@@ -2594,6 +2594,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Сдвигать с сохранением интервала между элементами",
   "tools.database.settingsDependencyShiftNone": "Не сдвигать автоматически",
   "tools.database.settingsDependencyWeekends": "Пропускать выходные",
+  "tools.database.dependenciesDialogDescription": "Зависимости показывают, какие элементы блокируют другие, а какие сами заблокированы.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Сдвинутые элементы не будут начинаться или заканчиваться в выходные",
   "tools.database.linkedSourceMissing": "Исходная база данных удалена, её нельзя редактировать",
   "tools.database.linkedLinkSource": "Связать источник данных",
   "tools.database.linkedPanelTitle": "Новая база данных",

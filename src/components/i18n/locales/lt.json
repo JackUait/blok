@@ -2594,6 +2594,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Perkelti ir išlaikyti laiką tarp elementų",
   "tools.database.settingsDependencyShiftNone": "Neperkelti automatiškai",
   "tools.database.settingsDependencyWeekends": "Vengti savaitgalių",
+  "tools.database.dependenciesDialogDescription": "Naudokite priklausomybes, kad parodytumėte, kurie elementai blokuoja kitus arba yra jų blokuojami.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Perkelti elementai neprasidės ir nesibaigs savaitgalį",
   "tools.database.linkedSourceMissing": "Originali duomenų bazė ištrinta, jos redaguoti negalima",
   "tools.database.linkedLinkSource": "Susieti duomenų šaltinį",
   "tools.database.linkedPanelTitle": "Nauja duomenų bazė",

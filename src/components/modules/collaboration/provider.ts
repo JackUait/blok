@@ -223,6 +223,8 @@ interface ProviderState {
   destroyed: boolean;
   /** The one operation on the wire, or none. Never two at a time per provider. */
   inFlight: { operationId: string; lineage: string } | null;
+  /** Rows answered on this connection whose deletion has not committed: until then the outbox still names them as the oldest. */
+  retiring: number;
   /** Fires when an operation goes unanswered: reconnect and redrive the same id. */
   ackTimer: ReturnType<typeof setTimeout> | null;
   /** One drain pass at a time; a pass is asynchronous. */
@@ -352,6 +354,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     synced: false,
     destroyed: false,
     inFlight: null,
+    retiring: 0,
     ackTimer: null,
     draining: false,
     redrainRequested: false,
@@ -609,6 +612,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     // deliberately NOT reset here — `runDrain`'s own `finally` always restores
     // it, so a second reset would be a line nothing can tell apart.
     state.inFlight = null;
+    state.retiring = 0;
     state.resyncOwed = false;
     state.residual = 'none';
     state.wholeRoomOwed = false;
@@ -948,10 +952,11 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
    * One drain pass, and the late delivery of any wake it swallowed.
    */
   const runDrain = async (): Promise<void> => {
-    if (state.draining || state.settingAside !== null) {
+    if (state.draining || state.settingAside !== null || state.retiring > 0) {
       // The running pass read the outbox before this wake, so a row committed
       // since is not in its answer. Replayed when that pass finishes rather
-      // than dropped.
+      // than dropped. While an answered row is being deleted a pass would read
+      // that row and send it again.
       state.redrainRequested = true;
 
       return;
@@ -1103,16 +1108,30 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
 
     // The next operation waits for the deletion to COMMIT: draining first would
     // re-read a row this acknowledgement has already retired.
+    state.retiring += 1;
     void outbox.acknowledge(frame.operationId).then(
       () => {
         if (isStale(generation)) {
           return;
         }
 
+        state.retiring -= 1;
+        state.redrainRequested = false;
         drain();
       },
       (thrown: unknown) => {
         logLabeled(`collaboration could not delete an acknowledged operation of ${docId}`, 'error', thrown);
+
+        if (isStale(generation)) {
+          return;
+        }
+
+        state.retiring -= 1;
+
+        if (state.redrainRequested) {
+          state.redrainRequested = false;
+          drain();
+        }
       }
     );
   };

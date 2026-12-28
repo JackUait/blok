@@ -2542,6 +2542,8 @@
   "tools.database.settingsDependencyShiftMaintain": "നീക്കുക, ഇനങ്ങൾക്കിടയിലെ സമയം നിലനിർത്തുക",
   "tools.database.settingsDependencyShiftNone": "സ്വയമേവ നീക്കരുത്",
   "tools.database.settingsDependencyWeekends": "വാരാന്ത്യങ്ങൾ ഒഴിവാക്കുക",
+  "tools.database.dependenciesDialogDescription": "മറ്റ് ഇനങ്ങളെ തടയുന്നതോ അവയാൽ തടയപ്പെട്ടതോ ആയ ഇനങ്ങൾ കാണിക്കാൻ ആശ്രിതത്വങ്ങൾ ഉപയോഗിക്കുക.",
+  "tools.database.dependenciesDialogWeekendsDescription": "നീക്കിയ ഇനങ്ങൾ വാരാന്ത്യത്തിൽ തുടങ്ങുന്നതും അവസാനിക്കുന്നതും തടയുന്നു",
   "tools.database.linkedSourceMissing": "യഥാർത്ഥ ഡാറ്റാബേസ് ഇല്ലാതാക്കി, അത് എഡിറ്റ് ചെയ്യാനാകില്ല",
   "tools.database.linkedLinkSource": "ഒരു ഡാറ്റാ ഉറവിടം ലിങ്ക് ചെയ്യുക",
   "tools.database.linkedPanelTitle": "പുതിയ ഡാറ്റാബേസ്",

@@ -2542,6 +2542,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Shift & maintain time between items",
   "tools.database.settingsDependencyShiftNone": "Do not automatically shift",
   "tools.database.settingsDependencyWeekends": "Avoid weekends",
+  "tools.database.dependenciesDialogDescription": "Use dependencies to show items that are blocking — or blocked by — other items.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Prevent shifted items from starting or ending on weekends",
   "tools.database.linkedSourceMissing": "The original database was deleted and can’t be edited",
   "tools.database.linkedLinkSource": "Link a data source",
   "tools.database.linkedPanelTitle": "New database",

@@ -2542,6 +2542,8 @@
   "tools.database.settingsDependencyShiftMaintain": "አሸጋሽግና በንጥሎች መካከል ያለውን ጊዜ ጠብቅ",
   "tools.database.settingsDependencyShiftNone": "በራስ-ሰር አታሸጋሽግ",
   "tools.database.settingsDependencyWeekends": "የሳምንት መጨረሻ ቀናትን አስወግድ",
+  "tools.database.dependenciesDialogDescription": "የትኞቹ ንጥሎች ሌሎችን እንደሚያግዱ ወይም በሌሎች እንደታገዱ ለማሳየት ጥገኝነቶችን ይጠቀሙ።",
+  "tools.database.dependenciesDialogWeekendsDescription": "የተሸጋሸጉ ንጥሎች በሳምንት መጨረሻ እንዳይጀምሩ ወይም እንዳያበቁ ይከላከላል",
   "tools.database.linkedSourceMissing": "ዋናው የውሂብ ጎታ ተሰርዟል እና ሊስተካከል አይችልም",
   "tools.database.linkedLinkSource": "የውሂብ ምንጭ አገናኝ",
   "tools.database.linkedPanelTitle": "አዲስ የውሂብ ጎታ",

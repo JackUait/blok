@@ -2542,6 +2542,8 @@
   "tools.database.settingsDependencyShiftMaintain": "シフトしてアイテム間の期間を維持",
   "tools.database.settingsDependencyShiftNone": "自動でシフトしない",
   "tools.database.settingsDependencyWeekends": "週末を避ける",
+  "tools.database.dependenciesDialogDescription": "依存関係を使うと、他のアイテムをブロックしている、またはブロックされているアイテムを表示できます。",
+  "tools.database.dependenciesDialogWeekendsDescription": "シフトしたアイテムが週末に開始または終了しないようにします",
   "tools.database.linkedSourceMissing": "元のデータベースは削除されたため、編集できません",
   "tools.database.linkedLinkSource": "データソースをリンク",
   "tools.database.linkedPanelTitle": "新しいデータベース",

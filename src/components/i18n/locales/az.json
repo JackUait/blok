@@ -2542,6 +2542,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Sürüşdür və elementlər arasındakı vaxtı saxla",
   "tools.database.settingsDependencyShiftNone": "Avtomatik sürüşdürülməsin",
   "tools.database.settingsDependencyWeekends": "Həftəsonlarını keç",
+  "tools.database.dependenciesDialogDescription": "Başqa elementləri bloklayan və ya onların blokladığı elementləri göstərmək üçün asılılıqlardan istifadə edin.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Sürüşdürülən elementlərin həftəsonu başlamasının və ya bitməsinin qarşısını alır",
   "tools.database.linkedSourceMissing": "Orijinal verilənlər bazası silinib və redaktə edilə bilməz",
   "tools.database.linkedLinkSource": "Verilənlər mənbəyini bağla",
   "tools.database.linkedPanelTitle": "Yeni verilənlər bazası",

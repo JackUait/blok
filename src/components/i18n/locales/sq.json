@@ -2542,6 +2542,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Zhvendos dhe ruaj kohën mes elementeve",
   "tools.database.settingsDependencyShiftNone": "Mos zhvendos automatikisht",
   "tools.database.settingsDependencyWeekends": "Shmang fundjavat",
+  "tools.database.dependenciesDialogDescription": "Përdor varësitë për të treguar elementet që bllokojnë të tjera ose bllokohen prej tyre.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Pengon që elementet e zhvendosura të fillojnë ose të mbarojnë në fundjavë",
   "tools.database.linkedSourceMissing": "Baza origjinale e të dhënave u fshi dhe nuk mund të redaktohet",
   "tools.database.linkedLinkSource": "Lidh një burim të dhënash",
   "tools.database.linkedPanelTitle": "Bazë të dhënash e re",

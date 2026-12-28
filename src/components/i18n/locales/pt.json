@@ -2568,6 +2568,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Deslocar e manter o intervalo entre os itens",
   "tools.database.settingsDependencyShiftNone": "Não deslocar automaticamente",
   "tools.database.settingsDependencyWeekends": "Evitar fins de semana",
+  "tools.database.dependenciesDialogDescription": "Use dependências para mostrar os itens que bloqueiam outros ou são bloqueados por eles.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Impede que os itens deslocados comecem ou terminem no fim de semana",
   "tools.database.linkedSourceMissing": "O banco de dados original foi excluído e não pode ser editado",
   "tools.database.linkedLinkSource": "Vincular uma fonte de dados",
   "tools.database.linkedPanelTitle": "Novo banco de dados",

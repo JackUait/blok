@@ -2542,6 +2542,8 @@
   "tools.database.settingsDependencyShiftMaintain": "წანაცვლება ელემენტებს შორის დროის შენარჩუნებით",
   "tools.database.settingsDependencyShiftNone": "ავტომატური წანაცვლების გარეშე",
   "tools.database.settingsDependencyWeekends": "შაბათ-კვირის გამოტოვება",
+  "tools.database.dependenciesDialogDescription": "გამოიყენეთ დამოკიდებულებები, რომ აჩვენოთ, რომელი ელემენტები ბლოკავს სხვებს ან დაბლოკილია მათ მიერ.",
+  "tools.database.dependenciesDialogWeekendsDescription": "წანაცვლებული ელემენტები არ დაიწყება და არ დასრულდება შაბათ-კვირას",
   "tools.database.linkedSourceMissing": "ორიგინალი მონაცემთა ბაზა წაიშალა და მისი რედაქტირება შეუძლებელია",
   "tools.database.linkedLinkSource": "მონაცემთა წყაროს დაკავშირება",
   "tools.database.linkedPanelTitle": "ახალი მონაცემთა ბაზა",

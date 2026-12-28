@@ -2542,6 +2542,8 @@
   "tools.database.settingsDependencyShiftMaintain": "เลื่อนและคงระยะเวลาระหว่างรายการ",
   "tools.database.settingsDependencyShiftNone": "ไม่เลื่อนอัตโนมัติ",
   "tools.database.settingsDependencyWeekends": "หลีกเลี่ยงวันหยุดสุดสัปดาห์",
+  "tools.database.dependenciesDialogDescription": "ใช้การขึ้นต่อกันเพื่อแสดงรายการที่บล็อกหรือถูกบล็อกโดยรายการอื่น",
+  "tools.database.dependenciesDialogWeekendsDescription": "ป้องกันไม่ให้รายการที่เลื่อนเริ่มหรือสิ้นสุดในวันหยุดสุดสัปดาห์",
   "tools.database.linkedSourceMissing": "ฐานข้อมูลต้นฉบับถูกลบแล้วและไม่สามารถแก้ไขได้",
   "tools.database.linkedLinkSource": "ลิงก์แหล่งข้อมูล",
   "tools.database.linkedPanelTitle": "ฐานข้อมูลใหม่",

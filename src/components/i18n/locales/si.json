@@ -2542,6 +2542,8 @@
   "tools.database.settingsDependencyShiftMaintain": "මාරු කර අයිතම අතර කාලය පවත්වා ගන්න",
   "tools.database.settingsDependencyShiftNone": "ස්වයංක්‍රීයව මාරු නොකරන්න",
   "tools.database.settingsDependencyWeekends": "සති අන්ත මඟහරින්න",
+  "tools.database.dependenciesDialogDescription": "වෙනත් අයිතම අවහිර කරන හෝ ඒවායින් අවහිර වූ අයිතම පෙන්වීමට පරායත්තතා භාවිත කරන්න.",
+  "tools.database.dependenciesDialogWeekendsDescription": "මාරු කළ අයිතම සති අන්තයේ ආරම්භ වීම හෝ අවසන් වීම වළක්වයි",
   "tools.database.linkedSourceMissing": "මුල් දත්ත සමුදාය මකා දමා ඇති අතර එය සංස්කරණය කළ නොහැක",
   "tools.database.linkedLinkSource": "දත්ත මූලාශ්‍රයක් සම්බන්ධ කරන්න",
   "tools.database.linkedPanelTitle": "නව දත්ත ගබඩාව",

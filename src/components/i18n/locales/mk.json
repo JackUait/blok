@@ -2542,6 +2542,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Помести и задржи го времето меѓу ставките",
   "tools.database.settingsDependencyShiftNone": "Не поместувај автоматски",
   "tools.database.settingsDependencyWeekends": "Прескокнувај викенди",
+  "tools.database.dependenciesDialogDescription": "Користете зависности за да покажете кои ставки блокираат други или се блокирани од нив.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Поместените ставки не почнуваат и не завршуваат за викенд",
   "tools.database.linkedSourceMissing": "Оригиналната база на податоци е избришана и не може да се уредува",
   "tools.database.linkedLinkSource": "Поврзи извор на податоци",
   "tools.database.linkedPanelTitle": "Нова база на податоци",

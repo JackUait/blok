@@ -2594,6 +2594,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Posunout a zachovat odstup mezi položkami",
   "tools.database.settingsDependencyShiftNone": "Neposouvat automaticky",
   "tools.database.settingsDependencyWeekends": "Vynechat víkendy",
+  "tools.database.dependenciesDialogDescription": "Pomocí závislostí ukážete, které položky blokují jiné nebo jsou jimi blokovány.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Posunuté položky nebudou začínat ani končit o víkendu",
   "tools.database.linkedSourceMissing": "Původní databáze byla smazána a nelze ji upravit",
   "tools.database.linkedLinkSource": "Propojit zdroj dat",
   "tools.database.linkedPanelTitle": "Nová databáze",

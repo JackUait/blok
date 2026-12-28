@@ -2542,6 +2542,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Förskjut och behåll tiden mellan objekt",
   "tools.database.settingsDependencyShiftNone": "Förskjut inte automatiskt",
   "tools.database.settingsDependencyWeekends": "Undvik helger",
+  "tools.database.dependenciesDialogDescription": "Använd beroenden för att visa objekt som blockerar eller blockeras av andra objekt.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Hindrar förskjutna objekt från att börja eller sluta på helger",
   "tools.database.linkedSourceMissing": "Originaldatabasen har tagits bort och kan inte redigeras",
   "tools.database.linkedLinkSource": "Länka en datakälla",
   "tools.database.linkedPanelTitle": "Ny databas",

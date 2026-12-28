@@ -500,9 +500,8 @@ public sealed class CollabRoomTests
 
     time.Advance(TimeSpan.FromSeconds(2));
     await Waits.UntilAsync(() => endpoint.Saves.Count == 1, "the failing export");
-    await manager.SettleAsync();
-    time.Advance(TimeSpan.FromSeconds(2));
-    await Waits.UntilAsync(() => endpoint.Saves.Count == 2, "the retried export");
+    await Waits.UntilAdvancingAsync(
+        time, TimeSpan.FromSeconds(2), () => endpoint.Saves.Count == 2, "the retried export");
 
     Assert.Equal("hello!", endpoint.Saves[1].Data["text"]?.GetValue<string>());
 

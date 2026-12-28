@@ -2542,6 +2542,8 @@
   "tools.database.settingsDependencyShiftMaintain": "జరిపి, అంశాల మధ్య సమయాన్ని కొనసాగించు",
   "tools.database.settingsDependencyShiftNone": "స్వయంచాలకంగా జరపవద్దు",
   "tools.database.settingsDependencyWeekends": "వారాంతాలను నివారించు",
+  "tools.database.dependenciesDialogDescription": "ఇతర అంశాలను అడ్డుకునే లేదా వాటి వల్ల ఆగిన అంశాలను చూపడానికి ఆధారితత్వాలను ఉపయోగించండి.",
+  "tools.database.dependenciesDialogWeekendsDescription": "జరిపిన అంశాలు వారాంతంలో ప్రారంభం కాకుండా, ముగియకుండా చూస్తుంది",
   "tools.database.linkedSourceMissing": "అసలు డేటాబేస్ తొలగించబడింది, దాన్ని సవరించలేరు",
   "tools.database.linkedLinkSource": "డేటా మూలాన్ని లింక్ చేయండి",
   "tools.database.linkedPanelTitle": "కొత్త డేటాబేస్",

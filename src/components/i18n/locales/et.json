@@ -2542,6 +2542,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Nihuta ja säilita üksuste vaheline aeg",
   "tools.database.settingsDependencyShiftNone": "Ära nihuta automaatselt",
   "tools.database.settingsDependencyWeekends": "Väldi nädalavahetusi",
+  "tools.database.dependenciesDialogDescription": "Kasuta sõltuvusi, et näidata, millised üksused teisi blokeerivad või on nende poolt blokeeritud.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Nihutatud üksused ei alga ega lõpe nädalavahetusel",
   "tools.database.linkedSourceMissing": "Algne andmebaas kustutati ja seda ei saa muuta",
   "tools.database.linkedLinkSource": "Lingi andmeallikas",
   "tools.database.linkedPanelTitle": "Uus andmebaas",

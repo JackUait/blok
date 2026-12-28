@@ -81,7 +81,7 @@
     --blok-touch-text: 16px;
   }
 }
-@media (max-width: 650px) {
+@media (hover: none) and (pointer: coarse) and (max-width: 650px) {
   [data-blok-component]:is([data-blok-component='page'], [data-blok-component='breadcrumb'], [data-blok-component='table_of_contents']):not([data-blok-readonly] *) > [data-blok-element-content], [data-blok-tool='embed'] .blok-embed-empty__form {
     padding-inline-end: var(--blok-touch-target);
   }

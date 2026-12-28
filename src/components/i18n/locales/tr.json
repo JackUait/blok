@@ -2542,6 +2542,8 @@
   "tools.database.settingsDependencyShiftMaintain": "Kaydır ve öğeler arasındaki süreyi koru",
   "tools.database.settingsDependencyShiftNone": "Otomatik olarak kaydırma",
   "tools.database.settingsDependencyWeekends": "Hafta sonlarını atla",
+  "tools.database.dependenciesDialogDescription": "Diğer öğeleri engelleyen veya onlar tarafından engellenen öğeleri göstermek için bağımlılıkları kullanın.",
+  "tools.database.dependenciesDialogWeekendsDescription": "Kaydırılan öğelerin hafta sonu başlamasını veya bitmesini önler",
   "tools.database.linkedSourceMissing": "Orijinal veritabanı silindi ve düzenlenemez",
   "tools.database.linkedLinkSource": "Bir veri kaynağı bağla",
   "tools.database.linkedPanelTitle": "Yeni veritabanı",

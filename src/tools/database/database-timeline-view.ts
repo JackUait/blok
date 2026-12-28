@@ -93,8 +93,11 @@ export interface TimelineHandlers {
   /** `origin` is where the days sit now, for the next draw to keep. */
   toggleTable: (origin?: TimelineOrigin) => void;
   loadMore: (groupKey: string) => void;
-  /** A link drawn from one bar's handle onto another: `from` now blocks `to`. */
-  link?: (fromRowId: string, toRowId: string) => void;
+  /**
+   * A link drawn from one bar's handle onto another: `from` now blocks `to`.
+   * A returned promise means the link is still being asked about: the arrow stays until it settles.
+   */
+  link?: (fromRowId: string, toRowId: string) => void | Promise<void>;
   /** A table panel footer cell was clicked: pick its calculation. */
   openCalculationMenu?: (anchor: HTMLElement, propertyId: string) => void;
 }
@@ -287,6 +290,8 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
   private root: HTMLElement | null = null;
   private scroller: HTMLElement | null = null;
   private drag: BarDrag | RowDrag | LinkDrag | null = null;
+  /** Takes the arrow of a link that is being asked about off the screen. */
+  private dropHeldLink: (() => void) | null = null;
   private suppressClick = false;
   private nowTimer: ReturnType<typeof setTimeout> | undefined;
   private nowLine: HTMLElement | null = null;
@@ -2208,6 +2213,8 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
   }
 
   private clearDragMarks(): void {
+    // The dialog over the page sends the bar a pointerout; the target's days stay while it asks.
+    if (this.dropHeldLink !== null) return;
     this.root?.querySelectorAll('[data-blok-database-timeline-range], [data-blok-database-timeline-edge-readout]').forEach((el) => el.remove());
     this.root?.querySelectorAll('[data-range-edge]').forEach((el) => el.removeAttribute('data-range-edge'));
   }
@@ -2303,6 +2310,33 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     return bar === null || bar.getAttribute('data-row-id') === fromRowId || !(this.root?.contains(bar) ?? false) ? null : bar;
   }
 
+  /** Notion keeps the drawn arrow, the target's fill and its header days while the "Dependencies" dialog is open. */
+  private holdLink(fromRowId: string, target: HTMLElement, asking: void | Promise<void>): void {
+    if (!(asking instanceof Promise)) return;
+    this.dropHeldLink?.();
+    this.setLinkTarget(target);
+    this.markLinkTargetDays(target);
+    const preview = this.drawLinkPreview(fromRowId, undefined, 0, 0, target);
+    // The arrow is fixed to the window; the bars scroll with the page.
+    const follow = (): void => {
+      this.drawLinkPreview(fromRowId, preview, 0, 0, target);
+    };
+    const drop = (): void => {
+      if (this.dropHeldLink !== drop) return;
+      this.dropHeldLink = null;
+      document.removeEventListener('scroll', follow, true);
+      window.removeEventListener('resize', follow);
+      preview?.remove();
+      this.setLinkTarget(null);
+      this.clearDragMarks();
+    };
+
+    this.dropHeldLink = drop;
+    document.addEventListener('scroll', follow, { capture: true, passive: true });
+    window.addEventListener('resize', follow);
+    void asking.finally(drop);
+  }
+
   private setLinkTarget(bar: HTMLElement | null): void {
     this.rowsOf('[data-blok-database-timeline-bar][data-link-target]').forEach((el) => el.removeAttribute('data-link-target'));
     bar?.setAttribute('data-link-target', '');
@@ -2328,11 +2362,12 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     this.guardNextClick(true);
 
     if (drag.kind === 'link') {
-      const to = this.linkTargetAt(event.clientX, event.clientY, drag.rowId)?.getAttribute('data-row-id');
+      const target = this.linkTargetAt(event.clientX, event.clientY, drag.rowId);
+      const to = target?.getAttribute('data-row-id');
 
       this.setLinkTarget(null);
-      if (typeof to === 'string') {
-        this.options.handlers?.link?.(drag.rowId, to);
+      if (target !== null && typeof to === 'string') {
+        this.holdLink(drag.rowId, target, this.options.handlers?.link?.(drag.rowId, to));
       }
 
       return;
@@ -2553,6 +2588,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
   destroy(): void {
     clearTimeout(this.nowTimer);
     this.nowTimer = undefined;
+    this.dropHeldLink?.();
     this.endDrag();
     this.stopPlacing();
     this.dropHeldReadout();

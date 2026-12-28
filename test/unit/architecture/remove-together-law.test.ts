@@ -1,7 +1,7 @@
 /**
  * The remove-together law: core never removes blocks one by one in a loop. Each
  * removal writes the document, and a table that loses a line saves every cell.
- * `BlockManager.removeTogether` writes once, and a table saves once.
+ * `BlockManager.removeTogether` writes once, and a table saves at the first line and at the end.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';

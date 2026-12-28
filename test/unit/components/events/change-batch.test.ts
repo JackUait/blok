@@ -3,30 +3,47 @@ import { describe, expect, it, vi } from 'vitest';
 import { asChangeBatch, atGoEnd, inOneGo } from '../../../../src/components/events/ChangeBatch';
 
 describe('changes made in one go', () => {
-  it('run what waits once, after the last change', () => {
+  it('do the work at the first change and once after the last', () => {
     const steps: string[] = [];
     const save = (): void => {
       steps.push('save');
     };
-
-    inOneGo(() => {
-      steps.push('first');
-      expect(atGoEnd(save)).toBe(true);
-      inOneGo(() => {
-        steps.push('second');
-        expect(atGoEnd(save)).toBe(true);
-      });
-      steps.push('third');
+    const change = (name: string): void => {
+      steps.push(name);
+      if (!atGoEnd(save)) {
+        save();
+      }
+    };
+    const run = (): void => inOneGo(() => {
+      change('first');
+      inOneGo(() => change('second'));
+      change('third');
     });
 
-    expect(steps).toEqual(['first', 'second', 'third', 'save']);
+    run();
+    expect(steps).toEqual(['first', 'save', 'second', 'third', 'save']);
+    run();
+    expect(steps.slice(5)).toEqual(['first', 'save', 'second', 'third', 'save']);
     expect(atGoEnd(save)).toBe(false);
+  });
+
+  it('do the work once for a single change', () => {
+    const save = vi.fn();
+
+    inOneGo(() => {
+      if (!atGoEnd(save)) {
+        save();
+      }
+    });
+
+    expect(save).toHaveBeenCalledTimes(1);
   });
 
   it('run what waits also when a change fails', () => {
     const save = vi.fn();
 
     expect(() => inOneGo(() => {
+      atGoEnd(save);
       atGoEnd(save);
       throw new Error('failed');
     })).toThrow('failed');

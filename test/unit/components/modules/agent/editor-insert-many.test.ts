@@ -184,4 +184,22 @@ describe('an agent action on a cell of every row of a table', () => {
 
     expect(await savesOf(12)).toBe(await savesOf(3));
   }, 60_000);
+
+  it('the host hears of the table right after the first line that goes, then of the other lines', async () => {
+    const editor = await boot(4);
+    const heard: string[] = [];
+    const listen = ({ event }: { event: CustomEvent<{ target: { id: string } }> }): void => {
+      heard.push(`${event.type} ${event.detail.target.id}`);
+    };
+
+    editor.EventsAPI.methods.on('block changed', listen);
+    await editor.BlockManager.removeTogether(
+      editor.BlockManager.blocks.filter(({ id }) => id.endsWith('c1')).reverse(), { addLastBlock: false });
+    await settle(editor);
+    editor.EventsAPI.methods.off('block changed', listen);
+
+    expect([...new Set(heard)].slice(0, 5)).toEqual([
+      'block-removed r3c1', 'block-changed tbl', 'block-removed r2c1', 'block-removed r1c1', 'block-removed r0c1',
+    ]);
+  }, 60_000);
 });

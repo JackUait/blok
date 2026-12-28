@@ -58,6 +58,13 @@ describe('lazy sheets law', () => {
     expect(others).toEqual([]);
   });
 
+  // Tailwind gives a sheet with a @property an `@layer properties` block, with values for
+  // browsers that do not know the rule. A sheet with an @layer that lands between two others
+  // makes Chrome lay out the whole page. main.css holds these rules.
+  it.each(lazyEntries().map((entry) => [basename(entry), entry]))('%s registers no property and names no layer', (_name, entry) => {
+    expect(eagerCss(entry).match(/^\s*@(?:property|layer)\b.*$/gm) ?? []).toEqual([]);
+  });
+
   it('main.css does not also import a lazy sheet', () => {
     const lazySheets = lazyEntries().flatMap(localImports);
     const eager = localImports(MAIN_CSS);

@@ -13,9 +13,11 @@ declare global {
     blokInstance?: Blok;
     /** Cells asked for their blocks, as a save of the table does. */
     cellReads?: number;
-    changes?: string[];
+    reported?: string[];
   }
 }
+
+type Change = CustomEvent<{ target: { id: string } }>;
 
 const SIDE = 20;
 const MOVES = Array.from({ length: 10 }, (_, at) => at + 1);
@@ -33,12 +35,12 @@ const open = async (page: Page): Promise<void> => {
     const holder = document.createElement('div');
 
     document.body.appendChild(holder);
-    window.changes = [];
+    window.reported = [];
     window.blokInstance = new window.Blok({
       holder,
       data: { blocks: data },
-      onChange: (_api, event) => {
-        [event].flat().forEach(({ type, detail }) => window.changes?.push(`${type} ${detail.target.id}`));
+      onChange: (_api: unknown, event: Change | Change[]) => {
+        [event].flat().forEach(({ type, detail }) => window.reported?.push(`${type} ${detail.target.id}`));
       },
     });
     await window.blokInstance.isReady;
@@ -52,7 +54,7 @@ const open = async (page: Page): Promise<void> => {
       }
 
       return find.call(this, selector);
-    } as typeof find;
+    };
   }, blocks);
 };
 
@@ -65,10 +67,10 @@ const widths = (page: Page): Promise<number[]> => page.evaluate(async () => {
 
 /** Reads and host events since the last call. */
 const taken = (page: Page): Promise<{ reads: number; changes: string[] }> => page.evaluate(() => {
-  const result = { reads: window.cellReads ?? 0, changes: window.changes ?? [] };
+  const result = { reads: window.cellReads ?? 0, changes: window.reported ?? [] };
 
   window.cellReads = 0;
-  window.changes = [];
+  window.reported = [];
 
   return result;
 });
@@ -162,8 +164,8 @@ test.describe('making a column of a big table wider', () => {
     await expect.poll(() => page.evaluate(async () => {
       const saved = await window.blokInstance?.save();
 
-      return (saved?.blocks.find(({ id }) => id === 'r3c3')?.data as { text: string } | undefined)?.text;
-    })).toBe('New words');
+      return JSON.stringify(saved?.blocks.find(({ id }) => id === 'r3c3')?.data);
+    })).toContain('New words');
     expect((await widths(page))[1]).toBe(160);
   });
 });

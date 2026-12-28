@@ -212,6 +212,95 @@ test('animates tone selection and visible glyph swaps without moving or replacin
   await expect(picker).toBeHidden();
 });
 
+test('a new tone styles the page a few times, not once per emoji', async ({ page, browserName }) => {
+  // eslint-disable-next-line playwright/no-skipped-test -- the count comes from Chromium's debugger
+  test.skip(browserName !== 'chromium', 'Only Chromium counts its style passes');
+  await page.setViewportSize({ width: 320, height: 640 });
+  const picker = await openPicker(page);
+  const toggle = picker.locator('[data-emoji-picker-skin-toggle]');
+
+  await toggle.click();
+  const tone = picker.locator('[data-emoji-picker-skin-tone]').getByRole('button', { name: 'Skin tone 4', exact: true });
+
+  await expect(tone).toBeVisible();
+  const session = await page.context().newCDPSession(page);
+  const stylePasses = async (): Promise<number> => {
+    const { metrics } = await session.send('Performance.getMetrics');
+
+    return metrics.find(({ name }) => name === 'RecalcStyleCount')?.value ?? NaN;
+  };
+
+  await session.send('Performance.enable');
+  // Reads in the page itself: polling from outside would add passes of its own.
+  await toggle.evaluate((element) => {
+    const swapped = new Promise<number>((done) => {
+      new MutationObserver((_, observer) => {
+        observer.disconnect();
+        done(document.querySelectorAll('[data-emoji-skin-glyph]').length);
+      }).observe(element, { attributes: true, attributeFilter: ['data-emoji-skin-current'] });
+    });
+
+    Object.assign(window, { swapped });
+  });
+  const before = await stylePasses();
+
+  await tone.click();
+  const glyphs = await page.evaluate(() => (window as unknown as { swapped: Promise<number> }).swapped);
+  const passes = await stylePasses() - before;
+
+  await session.detach();
+  expect(glyphs).toBeGreaterThan(250);
+  // About 45 frames of the dial before the circle lands; one pass per emoji adds 150 or more.
+  expect(passes).toBeLessThan(120);
+  await expect(picker.locator('[data-emoji-native="👋"] [data-emoji-glyph]')).toHaveText('👋🏽');
+});
+
+for (const redraw of [false, true]) {
+  test(`a second tone picked while the first still pops ends on the second${redraw ? ', also in a grid drawn again' : ''}`, async ({ page }) => {
+    const picker = await openPicker(page);
+    const wave = picker.locator('[data-emoji-native="👋"]');
+    const toggle = picker.locator('[data-emoji-picker-skin-toggle]');
+    const pick = async (tone: string): Promise<void> => {
+      await toggle.click();
+      await picker.locator('[data-emoji-picker-skin-tone]').getByRole('button', { name: tone, exact: true }).click();
+    };
+
+    await scrollTo(wave, 'center');
+    // A pop is over before a second tone can land, so this one hardly moves.
+    await wave.evaluate((button) => {
+      new MutationObserver((_, observer) => {
+        const pops = button.querySelector('[data-emoji-skin-glyph]')?.getAnimations() ?? [];
+
+        observer.disconnect();
+        pops.forEach((pop) => pop.updatePlaybackRate(0.001));
+        Object.assign(window, { pops });
+      }).observe(button, { subtree: true, childList: true, characterData: true });
+    });
+    await pick('Skin tone 4');
+    await expect(wave).toHaveText('👋🏽');
+    const states = (): Promise<string[]> => page.evaluate(() => (window as unknown as { pops: Animation[] }).pops.map(({ playState }) => playState));
+
+    await expect.poll(states).toEqual(['running']);
+    if (redraw) {
+      const search = picker.getByRole('searchbox');
+      const grin = picker.locator('[data-emoji-native="😀"]').first();
+
+      await search.fill('wave');
+      await grin.waitFor({ state: 'detached' });
+      await search.fill('');
+      await grin.waitFor({ state: 'attached' });
+    }
+    await pick('Skin tone 2');
+    await expect(toggle).toHaveAttribute('data-emoji-skin-current', '1');
+    await expect(wave).toHaveText('👋🏻');
+    // Nothing of the first pop is left on the glyph that shows.
+    await expect.poll(() => wave.locator('[data-emoji-skin-glyph]').evaluate((glyph) => ({
+      moving: glyph.getAnimations().length,
+      opacity: getComputedStyle(glyph).opacity,
+    }))).toEqual({ moving: 0, opacity: '1' });
+  });
+}
+
 test('keeps the skin-tone dial inside the picker at 320px in dark mode', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.emulateMedia({ colorScheme: 'dark' });

@@ -4,7 +4,7 @@ import type { InlinePositioningOptions } from '../../../../../../src/components/
 import type { BlokModules } from '../../../../../../src/types-internal/blok-modules';
 import { SelectionUtils } from '../../../../../../src/components/selection/index';
 import { DATA_ATTR } from '../../../../../../src/components/constants';
-import { isMobileScreen } from '../../../../../../src/components/utils';
+import { isPhoneTouch } from '../../../../../../src/components/utils/touch-hold';
 import { IconDotsHorizontal20 } from '../../../../../../src/components/icons';
 
 /**
@@ -33,6 +33,11 @@ vi.mock('../../../../../../src/components/modules/toolbar/inline/positioner', ()
   InlinePositioner: class MockPositioner {
     apply = vi.fn(() => positionerHolder.side);
   },
+}));
+
+vi.mock('../../../../../../src/components/utils/touch-hold', async (original) => ({
+  ...await original<Record<string, unknown>>(),
+  isPhoneTouch: vi.fn(() => false),
 }));
 
 const ghostHolder = vi.hoisted(() => ({ mount: vi.fn() }));
@@ -309,10 +314,10 @@ describe('InlineToolbar.tryToShow error recovery', () => {
       await inlineToolbar.tryToShow();
       expect(inlineToolbar.standsInBar).toBe(false);
 
-      vi.mocked(isMobileScreen).mockReturnValue(true);
+      vi.mocked(isPhoneTouch).mockReturnValue(true);
       window.dispatchEvent(new Event('resize'));
       await vi.waitFor(() => expect(inlineToolbar.standsInBar).toBe(true));
-      vi.mocked(isMobileScreen).mockReturnValue(false);
+      vi.mocked(isPhoneTouch).mockReturnValue(false);
 
       expect(inlineToolbar.opened).toBe(true);
     });

@@ -697,7 +697,7 @@
 }
 
 /* The bar opens under a resting pointer. On a phone the menu of the block has its rows. */
-@media (max-width: 650px) {
+@media (hover: none) and (pointer: coarse) and (max-width: 650px) {
   [data-blok-tool="embed"] .blok-embed-toolbar {
     display: none;
   }

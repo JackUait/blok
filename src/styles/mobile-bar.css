@@ -120,7 +120,8 @@
   box-shadow: none;
 }
 
-@media (max-width: 650px) {
+/* The query of isPhoneTouch (touch-hold.ts), which decides about the button. */
+@media (hover: none) and (pointer: coarse) and (max-width: 650px) {
   /* Words end before the button. */
   [data-blok-component]:is([data-blok-component='page'], [data-blok-component='breadcrumb'], [data-blok-component='table_of_contents']):not([data-blok-readonly] *) > [data-blok-element-content],
   [data-blok-tool='embed'] .blok-embed-empty__form {

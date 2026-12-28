@@ -25,6 +25,7 @@ import { announceDeletedRoots, selectionRoots } from '../../utils/selection-root
 import { holdNoSelection } from '../../utils/page-selection';
 import { runConvert } from '../../utils/convert-refusal';
 import type { PopoverItemParams, Popover } from '../../utils/popover';
+import { isPhoneTouch } from '../../utils/touch-hold';
 import { PopoverDesktop, PopoverMobile, PopoverItemType } from '../../utils/popover';
 import { css as popoverItemCls } from '../../utils/popover/components/popover-item';
 import { menuWidthPx } from '../../utils/popover/menu-width';
@@ -1056,8 +1057,8 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         : tune)
       : commonTunes;
 
-    // Not on a wide screen: the plus beside the block does it there.
-    const insertBelow: MenuConfigItem[] = isMobileScreen()
+    // Only where no plus stands beside the block.
+    const insertBelow: MenuConfigItem[] = isPhoneTouch()
       ? [{
         icon: IconMoveDown20,
         title: this.Blok.I18n.t('tools.table.insertRowBelow'),
@@ -1070,7 +1071,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
       }]
       : [];
 
-    const columns = isMobileScreen() ? this.columnsAround(currentBlock) : undefined;
+    const columns = isPhoneTouch() ? this.columnsAround(currentBlock) : undefined;
     // A finger finds no room to touch the columns themselves.
     const columnsMenu: MenuConfigItem[] = columns === undefined ? [] : [{
       icon: IconColumns20,

@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
-import type { Locator, Page } from '@playwright/test';
-import type { OutputData } from '@/types';
+import type { Page } from '@playwright/test';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
-import { PHONE, barTool, garden, openBlok } from '../helpers/touch';
+import { Finger, PHONE, holdForMenu, middleOf, openBlok } from '../helpers/touch';
+
+test.use(PHONE);
 
 test.beforeAll(() => {
   ensureBlokBundleBuilt();
@@ -26,122 +27,69 @@ const covered = (page: Page): Promise<string[]> => page.evaluate(() => {
   });
 });
 
-test.describe('by touch', () => {
-  test.use(PHONE);
+/** Whether the + or the ⋮⋮ shows anywhere. */
+const gutterShown = (page: Page): Promise<boolean> => page.evaluate(() => [...document.querySelectorAll('[data-blok-testid="plus-button"], [data-blok-testid="settings-toggler"]')]
+  .some((button) => button.getBoundingClientRect().width > 0 && button.checkVisibility({ opacityProperty: true, visibilityProperty: true })));
 
-  test('a tap in text shows no buttons beside the line, the bar has them', async ({ page }) => {
-    await openBlok(page, blocks, 80);
-    await page.locator('[data-blok-id="b1"] [contenteditable="true"]').tap();
-    await expect(page.locator('[data-blok-mobile-bar]')).toBeVisible();
-    await expect(page.getByTestId('settings-toggler')).toBeHidden();
-    await expect(page.getByTestId('plus-button')).toBeHidden();
-  });
+// USER 2026-12-28, as Notion (r11-audit-blocks block-drag-touch): a phone shows no + and ⋮⋮ beside its blocks.
+test('a tap on a block shows no + and ⋮⋮', async ({ page }) => {
+  await openBlok(page, blocks, 80);
+  await page.locator('[data-blok-id="b1"] [contenteditable="true"]').tap();
+  // The toolbar opens on the tap: it must be in the page and still not show.
+  await expect(page.getByTestId('toolbar')).toHaveAttribute('data-blok-opened', 'true');
 
-  const inside = (id: string, parent: string): OutputData['blocks'][number] => ({ id, type: 'paragraph', data: { text: `Text of ${id}` }, parent });
-  /** Every block that holds blocks, with where a finger meets it. Columns leave a finger no room, so the menu of a block in them leads to theirs. */
-  const HOLDERS: Array<{ name: string; blocks: OutputData['blocks']; way: 'bar' | 'handle' | 'row'; spot: (page: Page) => Locator; at?: 'end' }> = [
-    { name: 'table', way: 'handle', spot: (page) => page.locator('[data-blok-table-cell]').last(), blocks: [
-      { id: 'box', type: 'table', data: { withHeadings: false, content: [['Rye', 'Oat']] } },
-    ] },
-    { name: 'callout', way: 'handle', at: 'end', spot: (page) => page.locator('[data-blok-id="box"]'), blocks: [
-      { id: 'box', type: 'callout', data: { emoji: '💡' }, content: ['one'] }, inside('one', 'box'),
-    ] },
-    { name: 'tabs', way: 'handle', spot: (page) => page.getByRole('tab', { name: 'Beta' }), blocks: [
-      { id: 'box', type: 'tabs', data: {}, content: ['t1', 't2'] },
-      { id: 't1', type: 'tab', data: { title: 'Alpha' }, parent: 'box', content: ['one'] }, inside('one', 't1'),
-      { id: 't2', type: 'tab', data: { title: 'Beta' }, parent: 'box', content: ['two'] }, inside('two', 't2'),
-    ] },
-    { name: 'toggle', way: 'bar', spot: (page) => page.getByText('Packing list', { exact: true }), blocks: [
-      { id: 'box', type: 'toggle', data: { text: 'Packing list', isOpen: true }, content: ['one'] }, inside('one', 'box'),
-    ] },
-    { name: 'toggle heading', way: 'bar', spot: (page) => page.getByText('Packing list', { exact: true }), blocks: [
-      { id: 'box', type: 'header', data: { text: 'Packing list', level: 2, isToggleable: true, isOpen: true }, content: ['one'] }, inside('one', 'box'),
-    ] },
-    { name: 'column list', way: 'row', spot: (page) => page.getByText('Text of two', { exact: true }), blocks: [
-      { id: 'box', type: 'column_list', data: {}, content: ['c1', 'c2'] },
-      { id: 'c1', type: 'column', data: {}, parent: 'box', content: ['one'] }, inside('one', 'c1'),
-      { id: 'c2', type: 'column', data: {}, parent: 'box', content: ['two'] }, inside('two', 'c2'),
-    ] },
-    { name: 'database', way: 'bar', spot: (page) => page.locator('[data-blok-database-title]').first(), blocks: garden('table') },
-  ];
-
-  for (const { name, blocks: held, way, spot, at } of HOLDERS) {
-    test(`a ${name} has a way to its own menu`, async ({ page }) => {
-      await openBlok(page, [...held, ...blocks], 80);
-      const target = spot(page);
-      const box = await target.boundingBox();
-
-      await target.tap({ position: at === 'end' ? { x: (box?.width ?? 0) - 6, y: 12 } : undefined });
-      await (way === 'handle' ? page.getByTestId('settings-toggler') : barTool(page, 'More options')).tap();
-      if (way === 'row') {
-        await page.getByRole('menuitem', { name: 'Columns', exact: true }).tap();
-      }
-      // A sheet that is left still slides out.
-      await expect(page.locator('[data-blok-testid="block-tunes-popover"][data-blok-popover-opened="true"]')).toHaveCount(1);
-      await expect(page.locator('[data-blok-testid="block-wrapper"][data-blok-selected="true"]').first()).toHaveAttribute('data-blok-id', held[0].id ?? '');
-    });
-  }
-
-  for (const { name, blocks: held, spot, at } of HOLDERS.filter(({ way }) => way === 'handle')) {
-    for (const side of [16, 80]) {
-      test(`with ${side} px beside it the buttons of a ${name} lie on no control, no text and not on the bar`, async ({ page }) => {
-        await openBlok(page, [...held, ...blocks], side);
-        const target = spot(page);
-        const box = await target.boundingBox();
-
-        await target.tap({ position: at === 'end' ? { x: (box?.width ?? 0) - 6, y: 12 } : undefined });
-        const handle = page.getByTestId('settings-toggler');
-
-        await expect(handle).toBeVisible();
-        await expect.poll(() => covered(page)).toEqual([]);
-        expect(await page.evaluate(() => {
-          const buttons = [...document.querySelectorAll('[data-blok-testid="plus-button"], [data-blok-testid="settings-toggler"]')]
-            .map((one) => one.getBoundingClientRect())
-            .filter(({ width }) => width > 0);
-          const bar = document.querySelector('[data-blok-mobile-bar]');
-          const others = [...document.querySelectorAll<HTMLElement>('[data-blok-element-content] :is(a, button, input, [role="button"], [role="tab"])')];
-
-          return {
-            under: others.filter((one) => {
-              const { left, top, width, height } = one.getBoundingClientRect();
-              const [x, y] = [left + width / 2, top + height / 2];
-
-              return one.checkVisibility() && width > 0 && buttons.some((own) => x > own.left && x < own.right && y > own.top && y < own.bottom);
-            }).map((one) => one.outerHTML.slice(0, 90)),
-            inWindow: buttons.every((own) => own.left >= 0 && own.top >= 0 && own.right <= innerWidth),
-            overBar: bar?.checkVisibility() === true && buttons.some((own) => own.bottom > bar.getBoundingClientRect().top),
-          };
-        })).toEqual({ under: [], inWindow: true, overBar: false });
-      });
-    }
-  }
-
-  test('a block may still be added under one that has no text', async ({ page }) => {
-    await openBlok(page, [{ id: 'rule', type: 'divider', data: {} }, ...blocks]);
-    await page.locator('[data-blok-id="rule"]').tap();
-    await page.getByRole('menuitem', { name: 'Insert below' }).tap();
-    await page.getByRole('option', { name: 'Quote', exact: true }).tap();
-    await expect.poll(async () => page.evaluate(async () => (await window.blokInstance?.save())?.blocks.map(({ type }) => type)))
-      .toEqual(['divider', 'quote', 'paragraph', 'paragraph', 'paragraph', 'paragraph']);
-  });
+  expect(await gutterShown(page)).toBe(false);
 });
 
-test.describe('on a tablet by touch', () => {
-  test.use({ ...PHONE, viewport: { width: 820, height: 1180 } });
+test('a long press drags the block, and no + and ⋮⋮ show during or after it', async ({ page }) => {
+  await openBlok(page, blocks, 16);
+  const target = await page.locator('[data-blok-id="b3"]').boundingBox();
+  const finger = await Finger.down(page, middleOf(await page.locator('[data-blok-id="b1"] [contenteditable="true"]').boundingBox()));
 
-  test('a tap in text shows both buttons beside the line, and no bar', async ({ page }) => {
-    await openBlok(page, blocks, 80);
-    await page.locator('[data-blok-id="b1"] [contenteditable="true"]').tap();
-    await expect(page.getByTestId('settings-toggler')).toBeVisible();
-    await expect(page.getByTestId('plus-button')).toBeVisible();
-    await expect(page.locator('[data-blok-mobile-bar]')).toHaveCount(0);
-    await page.getByTestId('settings-toggler').tap();
-    await expect(page.getByRole('menuitem', { name: /Delete/ })).toBeVisible();
-  });
+  await finger.hold();
+  await finger.move({ x: 100, y: (target?.y ?? 0) + (target?.height ?? 0) * 0.85 });
+  expect(await gutterShown(page)).toBe(false);
+  await finger.up();
+
+  await expect.poll(() => page.evaluate(async () => (await window.blokInstance?.save())?.blocks.map((block) => block.id))).toEqual(['b0', 'b2', 'b3', 'b1']);
+  // A drop opens the toolbar beside the block under the finger.
+  await expect(page.getByTestId('toolbar')).toHaveAttribute('data-blok-opened', 'true');
+  expect(await gutterShown(page)).toBe(false);
 });
 
-test.describe('in a narrow window with a mouse', () => {
-  test.use({ viewport: PHONE.viewport });
+test('a finger held still on a block opens its menu, which acts on that block', async ({ page }) => {
+  await openBlok(page, blocks, 16);
+  await holdForMenu(page, page.locator('[data-blok-id="b1"] [contenteditable="true"]'));
+
+  await expect(page.getByTestId('block-tunes-popover')).toHaveAttribute('data-blok-popover-opened', 'true');
+  await page.getByRole('menuitem', { name: /Delete/ }).tap();
+  await expect.poll(() => page.evaluate(async () => (await window.blokInstance?.save())?.blocks.map((block) => block.id))).toEqual(['b0', 'b2', 'b3']);
+});
+
+// The hold picks the block the way a tap or hover does: a callout's text line is the callout, a cell is its table.
+for (const [name, data, pressed, left] of [
+  ['the text line of a callout opens the callout menu', [
+    { id: 'co', type: 'callout', data: { emoji: '', textColor: null, backgroundColor: null }, content: ['co-p'] },
+    { id: 'co-p', type: 'paragraph', parent: 'co', data: { text: 'Callout row' } },
+    { id: 'after', type: 'paragraph', data: { text: 'After' } },
+  ], '[data-blok-id="co-p"] [contenteditable="true"]', ['after']],
+  ['a table cell opens the table menu', [
+    { id: 'table', type: 'table', data: { withHeadings: false, content: [['a1', 'b1'], ['a2', 'b2']] } },
+    { id: 'after', type: 'paragraph', data: { text: 'After' } },
+  ], '[data-blok-table-cell] [contenteditable="true"] >> nth=0', ['after']],
+] as const) {
+  test(`a finger held still on ${name}`, async ({ page }) => {
+    await openBlok(page, [...data], 16);
+    await holdForMenu(page, page.locator(pressed));
+
+    await expect(page.getByTestId('block-tunes-popover')).toHaveAttribute('data-blok-popover-opened', 'true');
+    await page.getByRole('menuitem', { name: /Delete/ }).tap();
+    await expect.poll(() => page.evaluate(async () => (await window.blokInstance?.save())?.blocks.map((block) => block.id))).toEqual(left);
+  });
+}
+
+test.describe('a narrow window with a mouse', () => {
+  test.use({ hasTouch: false, isMobile: false });
 
   for (const [where, side] of [['no margin', 16], ['a margin beside the text', 80]] as const) {
     for (const id of ['b1', 'b2']) {
@@ -177,10 +125,6 @@ test.describe('in a narrow window with a mouse', () => {
     await expect(page.getByTestId('settings-toggler')).toBeVisible();
     await expect(arrow).toHaveAttribute('aria-expanded', was === 'true' ? 'false' : 'true');
   });
-});
-
-test.describe('the controls of a block in a narrow window with a mouse', () => {
-  test.use({ viewport: PHONE.viewport });
 
   /** Controls of a block that the block buttons lie on, at their middle. */
   const blocked = (page: Page, id: string): Promise<string[]> => page.evaluate((block) => {

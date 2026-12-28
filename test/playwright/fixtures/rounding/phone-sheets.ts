@@ -29,6 +29,13 @@ const tool = async (page: Page, name: string): Promise<void> => {
   await page.locator(`[data-blok-popover-inline] [data-blok-item-name="${name}"]`).click();
 };
 
+/** The page of this test is a computer's. The bar comes only for a finger (isPhoneTouch). */
+const byFinger = (page: Page): Promise<void> => page.evaluate(() => {
+  const ask = window.matchMedia.bind(window);
+
+  window.matchMedia = (query) => ask(query.replace('(hover: none) and (pointer: coarse) and ', ''));
+});
+
 export const surfaces = [
   sheet('database-settings', { source: ['src/tools/database/database-panel.ts'] }, async (page) => {
     await table(page);
@@ -66,6 +73,7 @@ export const surfaces = [
     open: async (page: Page): Promise<Locator> => {
       await page.setViewportSize({ width: 390, height: 844 });
       await text(page);
+      await byFinger(page);
       await page.locator('[data-blok-id="line"] [contenteditable="true"]').click();
       const bar = page.locator('[data-blok-mobile-bar]');
 
@@ -81,6 +89,7 @@ export const surfaces = [
     open: async (page: Page): Promise<Locator> => {
       await page.setViewportSize({ width: 390, height: 844 });
       await text(page);
+      await byFinger(page);
       await selectWord(page, 'Plant the beans', 0, 5);
       const card = page.getByTestId('inline-toolbar').getByTestId('popover-container').first();
 

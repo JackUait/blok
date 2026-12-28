@@ -138,6 +138,23 @@ export const middleOf = (box: { x: number; y: number; width: number; height: num
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
 
+/** A phone shows no ⋮⋮: a finger held still on a block opens its menu. */
+export const holdForMenu = async (page: Page, target: Locator): Promise<void> => {
+  const finger = await Finger.down(page, middleOf(await target.boundingBox()));
+
+  await finger.hold();
+  await finger.up();
+};
+
+/**
+ * The insert sheet, which the + opens in a narrow window with a mouse. A finger
+ * on a phone has no + (it types "/" for the card), so the + is shown for the tap.
+ */
+export const openInsertSheet = async (page: Page): Promise<void> => {
+  await page.addStyleTag({ content: '[data-blok-toolbar] { display: block !important; }' });
+  await page.getByTestId('plus-button').tap();
+};
+
 const option = (id: string, label: string, color: string, position: string): Record<string, string> => ({ id, label, color, position });
 
 /** A database of plants, open on one view. */

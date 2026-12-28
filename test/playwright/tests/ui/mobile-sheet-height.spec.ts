@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
-import { PHONE, openBlok, showKeyboard, barTool } from '../helpers/touch';
+import { PHONE, holdForMenu, openBlok, openInsertSheet, showKeyboard } from '../helpers/touch';
 
 test.use(PHONE);
 
@@ -11,7 +11,7 @@ test.beforeAll(() => {
 test('the insert sheet stays in the visible space above the keyboard and scrolls inside', async ({ page }) => {
   await openBlok(page, [{ id: 'a', type: 'paragraph', data: { text: '' } }]);
   await page.locator('[contenteditable="true"]').first().tap();
-  await barTool(page, 'Insert block').tap();
+  await openInsertSheet(page);
 
   const popover = page.locator('[data-blok-testid="toolbox-popover"]');
   const sheet = popover.locator('[data-blok-popover-container]').first();
@@ -45,7 +45,7 @@ test('the insert sheet stays in the visible space above the keyboard and scrolls
 test('"Turn into" keeps the width of the block menu and leaves a strip of the page above it', async ({ page }) => {
   await openBlok(page, [{ id: 'a', type: 'paragraph', data: { text: 'A line' } }]);
   await page.locator('[contenteditable="true"]').first().tap();
-  await barTool(page, 'More options').tap();
+  await holdForMenu(page, page.locator('[contenteditable="true"]').first());
   const sheet = page.getByTestId('block-tunes-popover').locator('[data-blok-popover-container]').first();
 
   await expect(sheet).toBeVisible();

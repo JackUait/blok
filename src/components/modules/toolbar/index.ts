@@ -24,12 +24,12 @@ import { hide } from '../../utils/tooltip';
 import { ClickDragHandler } from './click-handler';
 import { computeVisualContentOffset, resolveVisualContentWidth } from './content-alignment';
 import { SETTINGS_POPOVER_ID } from './blockSettings';
-import { needsNoBlockButtons } from './phone-block-menu';
 import { PlusButtonHandler, TOOLBOX_POPOVER_ID } from './plus-button';
 import { ToolbarPositioner } from './positioning';
 import { SettingsTogglerHandler } from './settings-toggler';
 import { getToolbarStyles } from './styles';
 import type { ToolbarNodes } from './types';
+import { readThenWrite } from '../../utils/read-then-write';
 
 /** The ghost's fade is 200ms; this removes it even if animationend never comes. */
 const GHOST_LIFETIME = 300;
@@ -769,13 +769,12 @@ export class Toolbar extends Module<ToolbarNodes> {
      * whole table undraggable while the user edits cell text.
      */
     const isCalloutFirstChild = this.overlapsCalloutEmoji(targetBlock);
-    const byTouch = needsNoBlockButtons(targetBlock);
-    const hidePlusButton = isCalloutFirstChild || byTouch || this.Blok.ReadOnly.isEnabled;
+    const hidePlusButton = isCalloutFirstChild || this.Blok.ReadOnly.isEnabled;
 
     plusButton.style.display = hidePlusButton ? 'none' : '';
 
     if (settingsToggler) {
-      settingsToggler.style.display = isCalloutFirstChild || byTouch ? 'none' : '';
+      settingsToggler.style.display = isCalloutFirstChild ? 'none' : '';
     }
 
     /**
@@ -1354,13 +1353,11 @@ export class Toolbar extends Module<ToolbarNodes> {
     }
 
     const isCalloutFirstChild = this.overlapsCalloutEmoji(this.hoveredBlock);
-    const byTouch = this.hoveredBlock !== null && needsNoBlockButtons(this.hoveredBlock);
-    const hidePlusButton = isCalloutFirstChild || byTouch || this.Blok.ReadOnly.isEnabled;
+    const hidePlusButton = isCalloutFirstChild || this.Blok.ReadOnly.isEnabled;
 
     plusButton.style.display = hidePlusButton ? 'none' : '';
 
-    // By touch moveAndOpen has decided about the handle, focus never does.
-    if (settingsToggler && !byTouch) {
+    if (settingsToggler) {
       settingsToggler.style.display = isCalloutFirstChild ? 'none' : '';
     }
   }
@@ -1483,10 +1480,12 @@ export class Toolbar extends Module<ToolbarNodes> {
         && rect.top < controlRect.bottom && controlRect.top < rect.bottom;
     };
 
-    actions.style.pointerEvents = covers(actions) ? 'none' : 'auto';
-    for (const descendant of Array.from(actions.querySelectorAll<HTMLElement>('*'))) {
-      descendant.style.pointerEvents = covers(descendant) ? 'none' : '';
-    }
+    readThenWrite([actions, ...Array.from(actions.querySelectorAll<HTMLElement>('*'))], covers, (element, covered) => {
+      const free = element === actions ? 'auto' : '';
+
+      // eslint-disable-next-line no-param-reassign
+      element.style.pointerEvents = covered ? 'none' : free;
+    });
     this.restoreSettingsTogglerForLeftEdgeBlock(targetBlock);
   }
 

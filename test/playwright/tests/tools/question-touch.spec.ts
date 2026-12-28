@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
-import { PHONE, garden, openBlok, barTool } from '../helpers/touch';
+import { PHONE, garden, holdForMenu, openBlok } from '../helpers/touch';
 
 test.use(PHONE);
 
@@ -11,7 +11,7 @@ test.beforeAll(() => {
 test('a question opened by a tap has buttons for a finger and shows no focus ring', async ({ page }) => {
   await openBlok(page, garden('table'), 80);
   await page.locator('[data-blok-database-title]').tap();
-  await barTool(page, 'More options').tap();
+  await holdForMenu(page, page.locator('[data-blok-database-title]'));
   await page.getByTestId('block-tunes-popover').locator('[data-blok-item-name="delete"]').tap();
 
   const buttons = page.getByRole('alertdialog').getByRole('button');

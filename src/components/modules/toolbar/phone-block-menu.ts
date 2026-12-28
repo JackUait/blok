@@ -4,7 +4,7 @@ import { DATA_ATTR } from '../../constants/data-attributes';
 import { Dom } from '../../dom';
 import { BlockRendered, BlokMobileLayoutToggled } from '../../events';
 import { IconDotsHorizontal16 } from '../../icons';
-import { isMobileScreen } from '../../utils/browser';
+import { isPhoneTouch } from '../../utils/touch-hold';
 
 /** Blocks whose text, if any, is not what they are about: a tap puts no caret in them, so the bar never shows for them. */
 const WITH_BUTTON = new Set([
@@ -13,20 +13,7 @@ const WITH_BUTTON = new Set([
 /** These have nothing else to do on a tap. */
 const OPENED_BY_TAP = new Set(['divider', 'spacer']);
 
-/** Text of a callout, a table or columns is in blocks of their own, and the bar has the menu of those. */
-const hasOwnText = (block: Block): boolean => block.inputs.some((input) => input.closest(`[${DATA_ATTR.element}]`) === block.holder);
-
-/**
- * The buttons beside a block are for a resting pointer. By touch the bar has their work for a block with text,
- * and the block itself for one without. A block that has neither, such as one of the host, keeps them.
- * @param block - the block the buttons would stand beside
- * @returns whether they may go
- */
-export const needsNoBlockButtons = (block: Block): boolean =>
-  isMobileScreen() && !window.matchMedia('(any-hover: hover)').matches &&
-  (hasOwnText(block) || WITH_BUTTON.has(block.name) || OPENED_BY_TAP.has(block.name));
-
-/** The way into the menu of a block with no text on a phone, where no pointer rests on a block and shows its handle. */
+/** A way into the menu of a block with no text that a finger can see. A still hold opens the menu of any block (DragController). */
 export class PhoneBlockMenu extends Module {
   public prepare(): void {
     this.listeners.on(this.Blok.UI.nodes.redactor, 'click', this.onTap);
@@ -61,7 +48,7 @@ export class PhoneBlockMenu extends Module {
   };
 
   private isOn(): boolean {
-    return isMobileScreen() && !this.Blok.ReadOnly.isEnabled;
+    return isPhoneTouch() && !this.Blok.ReadOnly.isEnabled;
   }
 
   private addButton(block: Block): void {

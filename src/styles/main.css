@@ -651,6 +651,14 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   }
 }
 
+/* A phone held by a finger shows no + and ⋮⋮, as Notion. A still long press opens the block menu
+   instead (DragController). The query is PHONE_TOUCH_QUERY in utils/touch-hold.ts; keep the two equal. */
+@media (hover: none) and (pointer: coarse) and (max-width: 650px) {
+  [data-blok-toolbar] {
+    display: none;
+  }
+}
+
 /*
  * The + and drag handles ride the open block's sideways scroller (a wide table),
  * 1px per 1px scrolled. A scroll timeline runs on the compositor, in the same

@@ -11,6 +11,7 @@ import type { InlineToolAdapter } from '../../../tools/inline';
 import { isMobileScreen } from '../../../utils';
 import { phoneToolPlace } from '../../../../shared/inline-tool-order';
 import { standOnKeyboard } from '../../../utils/stand-on-keyboard';
+import { isPhoneTouch } from '../../../utils/touch-hold';
 import { getElementDirection } from '../../../utils/direction';
 import type { Popover, PopoverItemParams } from '../../../utils/popover';
 import { PopoverInline } from '../../../utils/popover/popover-inline';
@@ -262,7 +263,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     // A turned device or a split screen: the card must follow its text into the new window.
     this.listeners.on(window, 'resize', () => {
       this.positioner = new InlinePositioner(isMobileScreen());
-      if (this.opened && !this.hasDirectMenuOpen && this.standsInBar !== isMobileScreen()) {
+      if (this.opened && !this.hasDirectMenuOpen && this.standsInBar !== isPhoneTouch()) {
         this.close();
         void this.tryToShow();
 
@@ -773,7 +774,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
       ?? popoverElement?.getBoundingClientRect().width
       ?? 0;
 
-    if (directName === null && isMobileScreen()) {
+    if (directName === null && isPhoneTouch()) {
       this.takeBar();
     } else {
       this.followSelectionIntoTopLayer();
@@ -850,7 +851,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     });
     const nameOf = (item: PopoverItemParams): string | undefined => 'name' in item ? item.name : undefined;
 
-    return isMobileScreen()
+    return isPhoneTouch()
       ? grouped
         .filter((item) => item.type !== PopoverItemType.Separator)
         .sort((one, other) => phoneToolPlace(nameOf(one)) - phoneToolPlace(nameOf(other)))

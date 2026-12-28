@@ -7,12 +7,12 @@ import {
   IconRedo20, IconReplace20, IconTrash20, IconUndo20
 } from '../../icons';
 import { SelectionUtils } from '../../selection';
-import { isMobileScreen } from '../../utils/browser';
 import { askBeforeDelete, deleteAsker, holdsLockedRoot } from '../../utils/delete-confirm';
 import { removeFromTopLayer } from '../../utils/top-layer';
 import { caretStyles, hasCaretStyles } from './caret-styles';
 import { canOutdent, getIndentTarget } from '../blockEvents/composers/structural-siblings';
 import { standOnKeyboard } from '../../utils/stand-on-keyboard';
+import { isPhoneTouch } from '../../utils/touch-hold';
 import { visibleArea } from '../../utils/visible-area';
 import { findScrollableAncestor } from '../drag/utils/findScrollableAncestor';
 
@@ -58,7 +58,7 @@ export class MobileBar extends Module {
   private isTyping(): boolean {
     const { activeElement } = document;
 
-    return isMobileScreen() && !this.Blok.ReadOnly.isEnabled && !this.Blok.InlineToolbar.standsInBar &&
+    return isPhoneTouch() && !this.Blok.ReadOnly.isEnabled && !this.Blok.InlineToolbar.standsInBar &&
       activeElement instanceof HTMLElement && activeElement.isContentEditable && this.Blok.UI.nodes.redactor.contains(activeElement);
   }
 

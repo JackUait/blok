@@ -7,7 +7,7 @@ import type { Blok, OutputBlockData, ToolConstructable } from '@/types';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../../helpers/ensure-build';
 import { EDITING_KIT, holdBack } from '../../helpers/hold-back';
 import { modKey } from '../../helpers/mod-key';
-import { openSyncRoom } from '../../helpers/sync-room';
+import { openSyncRoom, type SyncRoom } from '../../helpers/sync-room';
 
 declare global {
   interface Window {
@@ -162,6 +162,112 @@ test.describe('Before the editing code is in', () => {
     await expect(page.getByTestId('own')).toContainText('said');
     await expect(page.getByTestId('own')).toContainText('typed');
     await expect.poll(() => page.evaluate(async () => JSON.stringify((await window.blokInstance?.save())?.blocks))).toMatch(/Hello.*(typed.*said|said.*typed)/);
+  });
+
+  test.describe('in a room that takes the right to write away and gives it back', () => {
+    const mayWrite = async (page: Page, room: SyncRoom, write: boolean): Promise<void> => {
+      room.mayWrite(write);
+      await page.waitForFunction((blocked) => {
+        const modules: unknown = Reflect.get(window.blokInstance ?? {}, 'module');
+        const session: unknown = typeof modules === 'object' && modules !== null ? Reflect.get(modules, 'collaboration') : null;
+
+        return typeof session === 'object' && session !== null && Reflect.get(session, 'isEditingBlocked') === blocked;
+      }, !write);
+    };
+
+    /** Opens the room for reading with one line, asks for editing, and types a letter into it. */
+    const typeEarly = async (page: Page, room: SyncRoom): Promise<() => void> => {
+      const writer = await page.context().newPage();
+      const open = async (target: Page, readOnly: boolean): Promise<void> => {
+        await target.goto(TEST_PAGE_URL);
+        await target.waitForFunction(() => typeof window.Blok === 'function');
+        await target.evaluate(async ({ server, reading }) => {
+          const holder = document.body.appendChild(document.createElement('div'));
+
+          window.blokInstance = new window.Blok({ holder, server, readOnly: reading, collaboration: { doc: 'page', user: { name: 'Newcomer' } } });
+          await window.blokInstance.isReady;
+        }, { server: room.url, reading: readOnly });
+      };
+
+      await open(writer, false);
+      await writer.locator('[data-blok-tool="paragraph"][contenteditable="true"]').first().click();
+      await writer.keyboard.type('Beta');
+      await expect.poll(room.text).toContain('Beta');
+      await writer.close();
+
+      const release = await holdBack(page, EDITING_KIT);
+
+      await open(page, true);
+      await expect(page.getByText('Beta', { exact: true })).toBeVisible();
+      await startEditing(page);
+      await page.getByText('Beta', { exact: true }).click();
+      await page.keyboard.press('End');
+      await page.keyboard.press('y');
+
+      return release;
+    };
+
+    const expectText = async (page: Page, room: SyncRoom, text: string): Promise<void> => {
+      await expect(page.locator('[data-blok-tool="paragraph"]')).toHaveText([text]);
+      await expect.poll(room.text).toContain(`"${text}"`);
+    };
+
+    test('all before the code is in', async ({ page }) => {
+      const room = await openSyncRoom();
+
+      try {
+        const release = await typeEarly(page, room);
+
+        await mayWrite(page, room, false);
+        await page.keyboard.press('x');
+        await mayWrite(page, room, true);
+        release();
+        expect(await editingStarted(page)).toBe(false);
+        await page.keyboard.press('z');
+        await expectText(page, room, 'Betayz');
+      } finally {
+        await room.close();
+      }
+    });
+
+    test('and gives it back after the code is in', async ({ page }) => {
+      const room = await openSyncRoom();
+
+      try {
+        const release = await typeEarly(page, room);
+
+        await mayWrite(page, room, false);
+        release();
+        expect(await editingStarted(page)).toBe(true);
+        await page.keyboard.press('x');
+        await expect(page.locator('[data-blok-tool="paragraph"]')).toHaveText(['Beta']);
+        await mayWrite(page, room, true);
+        await expectText(page, room, 'Betay');
+        await page.keyboard.press('z');
+        await expectText(page, room, 'Betayz');
+      } finally {
+        await room.close();
+      }
+    });
+
+    test('once what was typed is in', async ({ page }) => {
+      const room = await openSyncRoom();
+
+      try {
+        const release = await typeEarly(page, room);
+
+        release();
+        expect(await editingStarted(page)).toBe(false);
+        await expectText(page, room, 'Betay');
+        await mayWrite(page, room, false);
+        await page.keyboard.press('x');
+        await mayWrite(page, room, true);
+        await page.keyboard.press('z');
+        await expectText(page, room, 'Betayz');
+      } finally {
+        await room.close();
+      }
+    });
   });
 
   [undefined, false].forEach((loader) => {

@@ -2,6 +2,7 @@ import { PLACE } from '../../shared/neighbor-marks';
 import { DATA_ATTR } from '../constants/data-attributes';
 import { PLATE, PLATE_LEAVING } from './block-neighbors';
 import { closestOnce } from './closest-once';
+import { LATE_PICTURE } from './picture-when-shown';
 
 /**
  * UI attributes the open toolbox writes on the block's editable text (see
@@ -28,10 +29,10 @@ const isToolboxComboboxWrite = ({ type, attributeName, target }: MutationRecord,
 
 /**
  * What Blok draws inside a block, never saved: the toolbar, which moves into the
- * hovered block, also one inside a column or a tab, and what a table paints over a
- * cell selection (keep in sync with TableCellSelection).
+ * hovered block, also one inside a column or a tab, what a table paints over a
+ * cell selection (keep in sync with TableCellSelection), and the pictures of hover controls.
  */
-const CHROME = `[${DATA_ATTR.toolbar}], [data-blok-table-selection-overlay], [data-blok-table-selection-pill]`;
+const CHROME = `[${DATA_ATTR.toolbar}], [data-blok-table-selection-overlay], [data-blok-table-selection-pill], [${LATE_PICTURE}]`;
 
 /** What a tool writes on its own elements while cells are selected. */
 const TOOL_SELECTION_ATTRIBUTES = new Set<string>([

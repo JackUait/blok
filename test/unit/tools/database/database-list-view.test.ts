@@ -1038,7 +1038,13 @@ describe('DatabaseListView', () => {
 
       return list.querySelector<HTMLElement>('[data-blok-database-list-row-edit]');
     };
-    const icon = (svg: string): string => Object.assign(document.createElement('span'), { innerHTML: svg }).innerHTML;
+    const drawing = (svg: string): string | undefined => Object.assign(document.createElement('span'), { innerHTML: svg }).querySelector('svg')?.innerHTML;
+    // The picture is drawn when the pointer first comes into the row.
+    const drawnIn = (button: Element | null): string | undefined => {
+      button?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+
+      return button?.querySelector('svg')?.innerHTML;
+    };
 
     it.each([
       ['side', 'tools.page.openInSidePeek', IconPeekSide16],
@@ -1049,7 +1055,7 @@ describe('DatabaseListView', () => {
       const button = chip(mode);
 
       expect(button?.getAttribute('aria-label')).toBe(label);
-      expect(button?.innerHTML).toBe(icon(svg));
+      expect(drawnIn(button)).toBe(drawing(svg));
     });
 
     it('follows the mode while a title is edited with direct edit off', () => {
@@ -1062,7 +1068,7 @@ describe('DatabaseListView', () => {
       });
       const list = view.createView();
 
-      expect(list.querySelector('[data-blok-database-list-row-edit]')?.innerHTML).toBe(icon(IconPencilLine16));
+      expect(drawnIn(list.querySelector('[data-blok-database-list-row-edit]'))).toBe(drawing(IconPencilLine16));
     });
   });
 

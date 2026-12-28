@@ -16,6 +16,7 @@ import { getElementDirection } from '../../components/utils/direction';
 import { IconPlayerPlay20, IconPage20, IconPin20, IconPinFilled16, IconPlus16, IconDotsHorizontal16, IconPencilLine16, IconSidebarRight16 } from '../../components/icons';
 import { startInlineRename } from '../../components/utils/inline-rename';
 import { onHover } from '../../components/utils/tooltip';
+import { pictureOnFirstShow, watchPictures } from '../../components/utils/picture-when-shown';
 import { onPropertyHover } from './property-hint';
 import { PROPERTY_TYPE_META } from './database-property-types';
 import { syncCommentBadge } from './database-comment-badge';
@@ -248,6 +249,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
     }
 
     wrapper.appendChild(boardArea);
+    watchPictures(boardArea, '[data-blok-database-card]');
     boardArea.addEventListener('click', this.onCardPropertyClick);
     boardArea.addEventListener('keydown', this.onCardKeyDown);
     boardArea.addEventListener('keydown', this.onBoardTab);
@@ -1076,7 +1078,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
       editBtn.setAttribute('data-blok-database-edit-card', '');
       editBtn.setAttribute('data-row-id', row.id);
       editBtn.setAttribute('aria-label', this.i18n.t('tools.database.editCardTitle'));
-      editBtn.innerHTML = IconPencilLine16;
+      pictureOnFirstShow(editBtn, IconPencilLine16);
       // One hint node: the title edit swaps its text while the button opens the peek.
       const editHint = document.createElement('span');
 
@@ -1104,7 +1106,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
       menuBtn.setAttribute('data-blok-database-card-menu', '');
       menuBtn.setAttribute('data-row-id', row.id);
       menuBtn.setAttribute('aria-label', this.i18n.t('tools.database.cardMenuLabel'));
-      menuBtn.innerHTML = IconDotsHorizontal16;
+      pictureOnFirstShow(menuBtn, IconDotsHorizontal16);
       onHover(menuBtn, this.i18n.t('tools.database.galleryCardMore'), { placement: 'top' });
 
       actionsEl.appendChild(editBtn);

@@ -50,6 +50,7 @@ import { resolveDynamicProperties } from './dynamic-values';
 import { safeHref } from '../../components/utils/sanitize-url';
 import { announce } from '../../components/utils/announcer';
 import { isKeyboardModality } from '../../components/utils/input-modality';
+import { drawPictures } from '../../components/utils/picture-when-shown';
 import { bulkCloseClearsSelection, bulkEditableProperties, bulkStartValue, createSelectionBar, watchBulkCloseKey } from './database-selection-bar';
 import { menuWidthPx } from '../../components/utils/popover/menu-width';
 import { dbMenuWidthPx } from './database-menu-width';
@@ -11708,6 +11709,8 @@ export class DatabaseTool implements BlockTool {
 
     this.cardMenuPopover?.destroy();
     card.setAttribute('data-popover-open', '');
+    // A card picked with the arrows has no focus and maybe no pointer.
+    drawPictures(card);
     this.pickCard(card);
     const favorite = this.favoriteFor(rowId);
     const popover = openMenu(anchor, rowMenuItems({

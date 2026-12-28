@@ -1,4 +1,5 @@
 import type { AutoScroll } from '../../components/modules/drag/utils/AutoScroll';
+import { drawPictures } from '../../components/utils/picture-when-shown';
 import { copyGhostRadius, mountGhost } from './copy-ghost-radius';
 import { createDatabaseAutoScroll, listAutoScrollSpeed } from './database-auto-scroll';
 import { DatabaseDropLine } from './database-drop-line';
@@ -233,6 +234,7 @@ export class DatabaseListRowDrag {
     style.overflow = 'hidden';
 
     if (this.sourceRow) {
+      drawPictures(this.sourceRow);
       const clone = this.sourceRow.cloneNode(true) as HTMLElement;
 
       clone.removeAttribute('data-blok-database-drag-source');

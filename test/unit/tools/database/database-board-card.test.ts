@@ -207,7 +207,10 @@ describe('DatabaseBoardView card parity', () => {
     const expected = document.createElement('div');
 
     expected.innerHTML = IconPencilLine16;
-    expect(card(mount(), 'r1').querySelector('[data-blok-database-edit-card]')?.innerHTML).toBe(expected.innerHTML);
+    const edit = card(mount(), 'r1').querySelector('[data-blok-database-edit-card]');
+
+    edit?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+    expect(edit?.querySelector('svg')?.innerHTML).toBe(expected.querySelector('svg')?.innerHTML);
   });
 
   // feel findings B16, research/12:54: the card buttons hint after the hint delay.

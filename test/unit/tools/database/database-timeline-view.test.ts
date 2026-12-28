@@ -944,6 +944,7 @@ describe('DatabaseTimelineView', () => {
       const open = root.querySelector<HTMLElement>('[data-blok-database-timeline-table-row][data-row-id="r2"] [data-blok-database-timeline-table-title] [data-blok-database-table-open]');
 
       expect(open?.lastElementChild?.textContent).toBe('tools.database.tableOpen');
+      open?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
       expect(open?.querySelector('[data-blok-database-table-open-icon] svg')).not.toBeNull();
       open?.click();
       expect(handlers.openRow).toHaveBeenCalledWith('r2');

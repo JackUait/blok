@@ -14,6 +14,7 @@ import type { CommentBadges } from './database-comment-badge';
 import { getElementDirection } from '../../components/utils/direction';
 import { IconDotsHorizontal16, IconPencil16, IconPlus16 } from '../../components/icons';
 import { onHover } from '../../components/utils/tooltip';
+import { drawPictures, pictureOnFirstShow, watchPictures } from '../../components/utils/picture-when-shown';
 import { onPropertyHover } from './property-hint';
 import { startInlineRename } from '../../components/utils/inline-rename';
 import { swallowClickAfterCancel } from './drag-click-guard';
@@ -171,6 +172,7 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
       root.appendChild(this.options.grouped ? this.createGroup(group) : this.createGrid(group));
     }
 
+    watchPictures(root, '[data-blok-database-gallery-card]');
     root.addEventListener('click', this.onClick);
     root.addEventListener('keydown', this.onKeyDown);
     root.addEventListener('pointerdown', this.onPointerDown);
@@ -343,7 +345,7 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
       el.setAttribute(attribute, '');
       el.setAttribute('data-row-id', rowId);
       el.setAttribute('aria-label', label);
-      el.innerHTML = icon;
+      pictureOnFirstShow(el, icon);
       onHover(el, label, { placement: 'top' });
       actions.appendChild(el);
 
@@ -707,6 +709,7 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
   }
 
   private createGhost(card: HTMLElement, box: DOMRect): HTMLElement {
+    drawPictures(card);
     const ghost = document.createElement('div');
     const clone = card.cloneNode(true) as HTMLElement;
 

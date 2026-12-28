@@ -397,6 +397,8 @@ describe('CodeTool', () => {
       tool.merge({ code: 'line 2', language: 'plain text' });
 
       expect(tool.save(element).code).toBe('line 1 typed\nline 2');
+      // Its detection is still to come, and would count in a later test.
+      tool.destroy();
     });
 
     it('appends trailing BR when merged code ends with newline', async () => {
@@ -1926,7 +1928,7 @@ describe('CodeTool', () => {
       mockDetectLanguage.mockResolvedValue('python');
 
       const { CodeTool } = await import('../../../../src/tools/code');
-      const tool = new CodeTool(createOptions({ code: '', language: 'plain text' }));
+      const tool = new CodeTool(createOptions({ code: 'typed three times', language: 'plain text' }));
       vi.useFakeTimers();
       const el = tool.render();
       document.body.appendChild(el);
@@ -1937,7 +1939,10 @@ describe('CodeTool', () => {
       simulateInput(codeEl);
       simulateInput(codeEl);
       await vi.advanceTimersByTimeAsync(600);
-      expect(mockDetectLanguage.mock.calls).toEqual([['', expect.any(Function)]]);
+      // A block of an earlier test may still have a detection on the way: only the calls with this text count.
+      const calls = mockDetectLanguage.mock.calls.filter(([code]) => code === 'typed three times');
+
+      expect(calls).toEqual([['typed three times', expect.any(Function)]]);
 
       // Observable: after the single detection resolves, settings includes detected language
       await vi.advanceTimersByTimeAsync(0);

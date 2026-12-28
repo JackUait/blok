@@ -345,6 +345,8 @@ describe('TableResize', () => {
 
       expect(firstCol.style.width).toBe('300px');
       expect(grid.style.width).toBe('601px');
+      // The blue line goes at once, not at the release.
+      expect(handle.style.opacity).toBe('0');
 
       document.dispatchEvent(new PointerEvent('pointermove', { clientX: 340 }));
       document.dispatchEvent(new PointerEvent('pointerup', {}));

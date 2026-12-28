@@ -142,7 +142,7 @@ export const filterChip = (testId: string, label: string, parts: { glyph: string
   return el;
 };
 
-const UNTRACKED_TYPES: ReadonlySet<PropertyType> = new Set<PropertyType>(['date', 'createdTime', 'lastEditedTime', 'relation']);
+const DATE_TYPES: ReadonlySet<PropertyType> = new Set<PropertyType>(['date', 'createdTime', 'lastEditedTime']);
 const PERSON_TYPES: ReadonlySet<PropertyType> = new Set<PropertyType>(['person', 'createdBy', 'lastEditedBy']);
 
 /**
@@ -172,6 +172,8 @@ class FilterChipPages {
   private trackedRoot: HTMLElement | undefined;
   /** The simple popover's day field as last drawn, with the text it was drawn with. */
   private dayField: { input: HTMLInputElement; shown: string } | undefined;
+  /** Own edits. The day that is already set, picked again, must still replace the typed text. */
+  private writes = 0;
   /** Runs after "Add to advanced filter" closes the popover. */
   afterToAdvanced: (() => void) | undefined;
 
@@ -207,14 +209,22 @@ class FilterChipPages {
     };
   }
 
-  /** Undefined draws every time: a date page keeps its month and typed day outside the filter, a relation lists rows. */
+  /** All the page is drawn from. A list missing here goes stale in an open popover. */
   private reads(): string | undefined {
     const filter = this.current();
     const property = this.ctx.schema().find((p) => p.id === filter?.propertyId);
 
-    if (property === undefined || UNTRACKED_TYPES.has(property.type)) return undefined;
+    if (property === undefined) return undefined;
 
-    return JSON.stringify([filter, property, PERSON_TYPES.has(property.type) ? this.ctx.people?.() : undefined]);
+    return JSON.stringify([filter, property, this.readsBeside(property)]);
+  }
+
+  /** What the page draws besides the filter and its property. */
+  private readsBeside(property: PropertyDefinition): unknown {
+    if (PERSON_TYPES.has(property.type)) return this.ctx.people?.();
+    if (property.type === 'relation') return [this.ctx.relatedRows?.(property), this.ctx.thisPageDatabase?.()];
+
+    return DATE_TYPES.has(property.type) ? [toLocalDay(new Date()), this.writes] : undefined;
   }
 
   /** The value controls alone: an advanced rule's value flyout. A Checkbox pick calls `done`, as Notion's menu closes. */
@@ -335,6 +345,7 @@ class FilterChipPages {
 
       return;
     }
+    this.writes += 1;
     this.write((filters) => filters.map((f) => {
       if (f.id !== this.filterId) return f;
 
@@ -501,7 +512,7 @@ class FilterChipPages {
     const { value } = filter;
     const operator = splitOperator(filter.operator).operator;
 
-    const isDate = property.type === 'date' || property.type === 'createdTime' || property.type === 'lastEditedTime';
+    const isDate = DATE_TYPES.has(property.type);
 
     if (isDate && spanOf(operator, value) !== undefined) return this.relativeEditor(spanOf(operator, value) ?? DEFAULT_SPAN);
     if (!operatorNeedsValue(operator)) return [];

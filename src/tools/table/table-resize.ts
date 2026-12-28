@@ -1,5 +1,6 @@
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { setGridBusy } from './table-grid-busy';
+import { drawStyles } from '../../components/utils/drawn-styles';
 import { getElementDirection, inlineDelta } from '../../components/utils/direction';
 import type { TextDirection } from '../../components/utils/direction';
 import { watchLayout } from '../../components/utils/layout-steps';
@@ -58,6 +59,8 @@ export class TableResize {
   private boundPointerMove: (e: PointerEvent) => void;
   private boundPointerUp: (e: PointerEvent) => void;
   private boundPointerCancel: (e: PointerEvent) => void;
+  /** Set by a press. The widths of the moves are saved at the release. */
+  private endDrawing: (() => void) | null = null;
   private readonly preventSelect = (e: Event): void => e.preventDefault();
   /** Notion: Escape mid-drag puts the column back; the release then keeps it. */
   private readonly cancelOnEscape = (e: KeyboardEvent): void => {
@@ -130,6 +133,7 @@ export class TableResize {
     // and committing would overwrite them with the dragged ones.
     if (this.isDragging) {
       this.isDragging = false;
+      this.endDrawing?.();
       this.restoreDragStartStyles();
     }
     this.bodyObserver?.disconnect();
@@ -546,6 +550,8 @@ export class TableResize {
       target.setPointerCapture(e.pointerId);
     }
 
+    this.endDrawing = drawStyles([this.gridEl, ...colElements]);
+
     document.addEventListener('pointermove', this.boundPointerMove);
     document.addEventListener('pointerup', this.boundPointerUp);
     // With pointer capture the browser fires pointercancel INSTEAD of pointerup
@@ -594,6 +600,7 @@ export class TableResize {
     }
 
     this.isDragging = false;
+    this.endDrawing?.();
     setGridBusy(this.gridEl, false);
 
     // Record this release for double-click detection: a no-drag release arms the

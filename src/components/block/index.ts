@@ -920,6 +920,9 @@ export class Block extends EventsDispatcher<BlockEvents> {
   /** True while a change from `dispatchChange` (not a DOM mutation) is being reported. */
   public isDispatchedChange = false;
 
+  /** True while a change is being reported that no save can see: see `drawStyles`. */
+  public isDrawnOnlyChange = false;
+
   /** True while `dispatchChange` reports a change that touched no text. */
   private isTextUnchanged = false;
 
@@ -1379,6 +1382,12 @@ export class Block extends EventsDispatcher<BlockEvents> {
       this.toolRenderer.toolRenderedElement = result.newToolRoot;
     }
 
+    if (result.isDrawnOnly) {
+      this.reportDrawnChange();
+
+      return;
+    }
+
     this.inputManager.dropCache();
 
     if (!result.shouldFireUpdate) {
@@ -1394,6 +1403,18 @@ export class Block extends EventsDispatcher<BlockEvents> {
     this.call(BlockToolAPI.UPDATED);
     this.emit('didMutated', this);
   };
+
+  /** Listeners hear of it like of any change. Nothing is read again: no input and no text changed. */
+  private reportDrawnChange(): void {
+    this.isDrawnOnlyChange = true;
+
+    try {
+      this.call(BlockToolAPI.UPDATED);
+      this.emit('didMutated', this);
+    } finally {
+      this.isDrawnOnlyChange = false;
+    }
+  }
 
   /**
    * Remove redactor dom change event listener.

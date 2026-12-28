@@ -327,6 +327,39 @@ const cutFromElement = async (locator: Locator): Promise<Record<string, string>>
   return await withClipboardEvent(locator, 'cut');
 };
 
+/** Puts plain text on the clipboard with real keys, so no clipboard permission is needed. */
+const copyPlainText = async (page: Page, text: string): Promise<void> => {
+  await page.evaluate((value) => {
+    const field = document.createElement('textarea');
+
+    field.setAttribute('data-blok-testid', 'clipboard-source');
+    field.value = value;
+    document.body.append(field);
+    field.select();
+  }, text);
+  await page.keyboard.press('ControlOrMeta+c');
+  await page.getByTestId('clipboard-source').evaluate((field) => field.remove());
+};
+
+/** A block with a plain field and a line of text; the editor leaves its pastes to the browser. */
+const fieldToolSource = `class FieldTool {
+  static get pasteConfig() { return false; }
+  constructor({ data }) { this.data = data; }
+  render() {
+    const box = document.createElement('div');
+    const field = document.createElement('input');
+    const line = document.createElement('div');
+    field.setAttribute('data-blok-testid', 'field');
+    field.value = this.data.field ?? '';
+    line.setAttribute('data-blok-testid', 'line');
+    line.contentEditable = 'true';
+    line.textContent = this.data.line ?? '';
+    box.append(field, line);
+    return box;
+  }
+  save(box) { return { field: box.querySelector('input').value, line: box.querySelector('div').textContent }; }
+}`;
+
 test.describe('copy and paste', () => {
   test.beforeAll(() => {
     ensureBlokBundleBuilt();
@@ -335,6 +368,105 @@ test.describe('copy and paste', () => {
   test.beforeEach(async ({ page }) => {
     await gotoTestPage(page);
     await page.waitForFunction(() => typeof window.Blok === 'function');
+  });
+
+  // A paste event made by a script cannot show what the browser itself adds.
+  test.describe('pasting plain text with real keys lands once', () => {
+    const PASTED = 'PASTED';
+
+    /** Selects from a letter of one line to a letter of another, or of the same one. */
+    const select = async (from: Locator, start: number, to: Locator, end: number): Promise<void> => {
+      await from.click();
+
+      const last = await to.elementHandle();
+
+      await from.evaluate((element, { other, offsets }) => {
+        const first = element.firstChild;
+        const final = other?.firstChild;
+
+        if (!(first instanceof Text) || !(final instanceof Text)) {
+          throw new Error('a line with no text');
+        }
+        const range = document.createRange();
+
+        range.setStart(first, offsets[0]);
+        range.setEnd(final, offsets[1]);
+        window.getSelection()?.removeAllRanges();
+        window.getSelection()?.addRange(range);
+      }, { other: last, offsets: [start, end] });
+    };
+
+    const saved = async (page: Page): Promise<string> => JSON.stringify((await saveBlok(page)).blocks.map(({ data }) => data));
+
+    /** How often the text is there, with time for a second paste to land too. */
+    const timesPasted = async (page: Page): Promise<number> => {
+      await expect.poll(() => saved(page)).toContain(PASTED);
+      // eslint-disable-next-line playwright/no-wait-for-timeout -- nothing shows that a second paste will not come
+      await page.waitForTimeout(300);
+
+      return (await saved(page)).split(PASTED).length - 1;
+    };
+
+    const open = async (page: Page): Promise<void> => createBlok(page, {
+      tools: { field: { classCode: fieldToolSource } },
+      data: { blocks: [
+        { id: 'a', type: 'paragraph', data: { text: 'first line' } },
+        { id: 'b', type: 'paragraph', data: { text: 'second line' } },
+        { id: 'f', type: 'field', data: { field: 'field text', line: 'line text' } },
+        { id: 'c', type: 'code', data: { code: 'let x = 1;', language: 'javascript' } },
+      ] },
+    });
+    const text = (page: Page, id: string): Locator => page.locator(`[data-blok-id="${id}"] [contenteditable]`).first();
+
+    test('at a caret', async ({ page }) => {
+      await open(page);
+      await copyPlainText(page, PASTED);
+      await text(page, 'a').click();
+      await page.keyboard.press('ControlOrMeta+v');
+
+      expect(await timesPasted(page)).toBe(1);
+    });
+
+    test('over text of one block', async ({ page }) => {
+      await open(page);
+      await copyPlainText(page, PASTED);
+      await select(text(page, 'a'), 0, text(page, 'a'), 5);
+      await page.keyboard.press('ControlOrMeta+v');
+
+      expect(await timesPasted(page)).toBe(1);
+      expect(await saved(page)).toContain('PASTED line');
+    });
+
+    test('in a code block', async ({ page }) => {
+      await open(page);
+      await copyPlainText(page, PASTED);
+      await text(page, 'c').click();
+      await page.keyboard.press('ControlOrMeta+v');
+
+      expect(await timesPasted(page)).toBe(1);
+    });
+
+    test('in a field and in a line of a tool that leaves pastes to the browser', async ({ page }) => {
+      await open(page);
+      await copyPlainText(page, PASTED);
+      await page.getByTestId('field').click();
+      await page.keyboard.press('ControlOrMeta+v');
+      await expect(page.getByTestId('field')).toHaveValue(/^(?!.*PASTED.*PASTED).*PASTED/);
+
+      await page.getByTestId('line').click();
+      await page.keyboard.press('ControlOrMeta+v');
+      await expect(page.getByTestId('line')).toHaveText(/^(?!.*PASTED.*PASTED).*PASTED/);
+    });
+
+    test('over text selected across two paragraphs', async ({ page }) => {
+      await open(page);
+      await copyPlainText(page, PASTED);
+      await select(text(page, 'a'), 6, text(page, 'b'), 7);
+      await page.keyboard.press('ControlOrMeta+v');
+
+      expect(await timesPasted(page)).toBe(1);
+      expect(await saved(page)).toContain('first PASTEDline');
+    });
   });
 
   test.describe('pasting', () => {

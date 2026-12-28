@@ -708,6 +708,35 @@ describe('blocks.insertAt / blocks.moveTo', () => {
       expect(await savedCells(instance)).toMatchObject([[{ blocks: ['p1', 'p2'] }, { blocks: ['q2', 'q1'] }]]);
     }, 30_000);
 
+    it.each([
+      { name: 'after the first line of a cell', index: 2, afterId: 'p1', order: ['tbl', 'p1', 'n', 'p2', 'q1', 'q2'] },
+      { name: 'before the first line of the table', index: 1, afterId: null, order: ['tbl', 'n', 'p1', 'p2', 'q1', 'q2'] },
+      { name: 'after the last line of the table', index: 5, afterId: 'q2', order: ['tbl', 'p1', 'p2', 'q1', 'q2', 'n'] },
+    ])('adds a line $name to the shared doc without the order of the whole document', async ({ index, afterId, order }) => {
+      const instance = await boot(twoPerCell());
+      const addBlock = vi.spyOn(instance.module.yjsManager, 'addBlock');
+      const addBlockAt = vi.spyOn(instance.module.yjsManager, 'addBlockAt');
+      const { id } = instance.blocks.insertInsideParent('tbl', index, { text: 'n' });
+
+      expect(addBlock).not.toHaveBeenCalled();
+      expect(addBlockAt).toHaveBeenCalledWith(expect.objectContaining({ id }), { parentId: 'tbl', afterId });
+      expect(instance.module.yjsManager.toJSON().map(block => (block.id === id ? 'n' : block.id))).toEqual(order);
+    }, 30_000);
+
+    it('splits a line of a cell in the shared doc without the order of the whole document', async () => {
+      const instance = await boot(twoPerCell());
+      const addBlock = vi.spyOn(instance.module.yjsManager, 'addBlock');
+      const tail = document.createDocumentFragment();
+
+      tail.append('tail');
+      vi.spyOn(instance.module.caret, 'extractFragmentFromCaretPosition').mockReturnValue(tail);
+      instance.module.blockManager.currentBlockIndex = 1;
+      const { id } = instance.module.blockManager.split();
+
+      expect(addBlock).not.toHaveBeenCalled();
+      expect(instance.module.yjsManager.toJSON().map(block => (block.id === id ? 'n' : block.id))).toEqual(['tbl', 'p1', 'n', 'p2', 'q1', 'q2']);
+    }, 30_000);
+
     it('undo and redo of a reorder inside a table cell move the holders back and forth', async () => {
       const instance = await boot(twoPerCell());
 

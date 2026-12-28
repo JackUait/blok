@@ -676,16 +676,10 @@ export class BlockInsertion {
     // follow comes from the flat order. Walking back from the block stops at
     // the nearest one: a flat index in the doc would walk the whole document.
     if (parent !== undefined && isSelfPlacedParent(parent, this.getBlock)) {
-      const blocks = this.repository.blocks;
-      const start = blocks[index] === block ? index : blocks.indexOf(block);
+      const { blocks } = this.repository;
+      const at = blocks[index] === block ? index : blocks.indexOf(block);
 
-      if (start === -1) {
-        this.dependencies.YjsManager.addBlock({ ...blockData, parent: parent.id }, index);
-
-        return;
-      }
-
-      this.dependencies.YjsManager.addBlockAt(blockData, { parentId: parent.id, afterId: this.docSiblingBefore(start, parent) });
+      this.addToDocumentAtIndex(blockData, parent, at === -1 ? index : at);
 
       return;
     }
@@ -709,6 +703,19 @@ export class BlockInsertion {
       : [...before].reverse().find(isInDoc) ?? null;
 
     this.dependencies.YjsManager.addBlockAt(blockData, { parentId: block.parentId, afterId });
+  }
+
+  /**
+   * Adds a child of a table or database to the doc at flat `index`: after the
+   * sibling before it. `addBlock` would read the order of the whole document.
+   * @param blockData - the block's id, type, data and tunes
+   * @param parent - the table or database
+   * @param index - the flat index it goes to
+   */
+  private addToDocumentAtIndex(blockData: Parameters<BlockOperationsDependencies['YjsManager']['addBlockAt']>[0], parent: Block, index: number): void {
+    const start = Math.min(index, this.repository.blocks.length);
+
+    this.dependencies.YjsManager.addBlockAt(blockData, { parentId: parent.id, afterId: this.docSiblingBefore(start, parent) });
   }
 
   /**
@@ -1051,6 +1058,14 @@ export class BlockInsertion {
       return;
     }
 
+    const parent = current.parentId === null ? undefined : this.repository.getBlockById(current.parentId);
+
+    if (parent !== undefined) {
+      this.addToDocumentAtIndex(blockData, parent, insertIndex);
+
+      return;
+    }
+
     this.dependencies.YjsManager.addBlock({ ...blockData, parent: current.parentId ?? undefined }, insertIndex);
   }
 
@@ -1344,7 +1359,7 @@ export class BlockInsertion {
         const blockData = withTunes({ id: newBlockId, type: resolvedTool, data: resolvedChildData }, tunes);
 
         if (selfPlaced) {
-          this.dependencies.YjsManager.addBlock({ ...blockData, parent: parentId }, insertIndex);
+          this.addToDocumentAtIndex(blockData, parentBlock, insertIndex);
         } else {
           this.dependencies.YjsManager.addBlockAt(blockData, placement);
         }

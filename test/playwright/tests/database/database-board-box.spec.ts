@@ -7,10 +7,12 @@ import { expect, test, type Page } from '@playwright/test';
 import type { Blok, OutputBlockData } from '@/types';
 
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
+import { layoutsOf } from '../helpers/layout-count';
 
 declare global {
   interface Window {
     blokInstance?: Blok;
+    inputReads?: number;
   }
 }
 
@@ -102,4 +104,43 @@ test.describe('a selection box on a board', () => {
       expect(sizes.size).toBeGreaterThan(3);
     });
   }
+
+  test('a move that picks nothing new lays the board out once and does not read the block', async ({ page }) => {
+    await open(page);
+    const second = await page.locator('[data-blok-database-cards]').nth(1).boundingBox();
+
+    if (second === null) {
+      throw new Error('no second column');
+    }
+    const x = second.x - 3;
+
+    // In the empty part under the second column: no card is near.
+    await page.mouse.move(x + 60, 800);
+    await page.mouse.down();
+    await page.mouse.move(x + 70, 790);
+    await expect(page.locator('[data-blok-database-board-lasso]')).toHaveCount(1);
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    // Every read of the block's inputs goes through this selector.
+    await page.evaluate(() => {
+      const findAll = Element.prototype.querySelectorAll;
+
+      window.inputReads = 0;
+      Element.prototype.querySelectorAll = function (this: Element, selector: string) {
+        window.inputReads = (window.inputReads ?? 0) + (selector.includes('[contenteditable]') || selector.includes('textarea') ? 1 : 0);
+
+        return findAll.call(this, selector);
+      } as typeof findAll;
+    });
+
+    const layouts = await layoutsOf(page, async () => {
+      for (const move of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+        await page.mouse.move(x + 70 + move * 3, 790 - move * 3);
+        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+      }
+    });
+
+    expect(await page.evaluate(() => window.inputReads)).toBe(0);
+    expect(layouts).toBeLessThanOrEqual(12);
+    await page.mouse.up();
+  });
 });

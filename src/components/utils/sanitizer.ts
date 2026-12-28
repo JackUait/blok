@@ -31,8 +31,9 @@ import type { BlockToolData, SanitizerConfig, SanitizerRule } from '../../../typ
 import type { TagConfig, ToolSanitizerConfig } from '../../../types/configs/sanitizer-config';
 import type { SavedData } from '../../../types/data-formats';
 import { protectPageReferenceAnchor } from '../../shared/page-reference';
-import { cleanHtml, isMarkupFree, type CleanerTags } from './html-cleaner';
-import { createInertDiv, parseUntrustedHtml } from './inert-html';
+import { assertValid, cleanTree, isMarkupFree, type CleanerTags } from './html-cleaner';
+import type { LastRunMemo } from './last-run-memo';
+import { ParsedMarkup } from './parsed-markup';
 import { isSafeAttribute, PLAINTEXT } from '../../shared/sanitize-rules';
 import {
   cloneSanitizerConfig,
@@ -47,9 +48,10 @@ import {
   type RuleMerger,
   type StringCleaner,
 } from '../../shared/sanitize-walk';
+import { arePureRules } from '../../shared/pure-sanitize-rules';
 import { hasUnsafeUrlProtocol, isScriptCarryingAttribute, mayHoldUrlAttribute } from '../../shared/url-policy';
 import { deepMerge, isBoolean, isEmpty, isFunction, isObject, isString } from '../utils';
-import { normalizeInlineMarkupHtml, renameLegacyBoldHtml } from './inline-normalization';
+import { normalizeInlineMarkup, renameLegacyBold } from './inline-normalization';
 
 /**
  * Re-exported from the pure shared module so existing imports keep working;
@@ -64,7 +66,7 @@ export { isSafeAttribute, PLAINTEXT };
  * @param blocksData - blocks' data to sanitize
  * @param sanitizeConfig — sanitize config to use or function to get config for Tool
  * @param globalSanitizer — global sanitizer config defined on blok level
- * @param cleaner - {@link createTextCleaner}, shared by calls that clean one document block by block
+ * @param cleaner - {@link createTextCleaner}, shared by calls that clean one document
  */
 export const sanitizeBlocks = (
   blocksData: Array<Pick<SavedData, 'data' | 'tool'>>,
@@ -101,6 +103,14 @@ export const sanitizeBlocks = (
  * @returns {string} clean HTML
  */
 export const clean = (taintString: string, customConfig: SanitizerConfig = {}): string => {
+  const markup = new ParsedMarkup(taintString);
+
+  cleanMarkup(markup, customConfig);
+
+  return markup.text;
+};
+
+const cleanMarkup = (markup: ParsedMarkup, customConfig: SanitizerConfig): void => {
   /**
    * PLAINTEXT is a field-level directive, not a tag rule. Drop such entries at
    * the boundary so a config carrying one never reaches the cleaner.
@@ -114,6 +124,13 @@ export const clean = (taintString: string, customConfig: SanitizerConfig = {}): 
     tags.a = protectPageReferenceAnchor(anchorRule as TagConfig | ((el: Element) => TagConfig));
   }
 
+  assertValid(tags);
+  if (!markup.isParsed && isMarkupFree(markup.text)) {
+    return;
+  }
+  cleanTree(markup.root, tags);
+  markup.settle();
+
   /**
    * The cleaner allowlists the `href`/`src` ATTRIBUTE and never looks at its
    * value, so an allowlisted anchor keeps whatever scheme it carried. The
@@ -121,7 +138,7 @@ export const clean = (taintString: string, customConfig: SanitizerConfig = {}): 
    * public sanitizer (`api.sanitizer.clean`) and every caller that forgot it
    * shipped a live `javascript:` link.
    */
-  return stripUnsafeUrls(cleanHtml(taintString, tags));
+  stripUnsafeUrlsIn(markup);
 };
 
 /**
@@ -136,14 +153,14 @@ const allowsTag = (config: SanitizerConfig) => (tag: string): boolean => config[
  * @param {SanitizerConfig|boolean} rule - sanitizer rule
  * @param {SanitizerConfig} globalRules - global sanitizer config
  * @param mergeRules - merges the two
- * @returns {string}
+ * @returns the clean text, and whether it is known to hold no address that can execute
  */
 const cleanOneItem = (
   taintString: string,
   rule: DeepSanitizerRule,
   globalRules: SanitizerConfig,
   mergeRules: RuleMerger
-): string => {
+): { text: string; isSafe: boolean } => {
   /**
    * Plaintext fields are not markup — parsing them is what corrupts them.
    * Bypasses the global sanitizer too: a host-level config must not be able
@@ -152,32 +169,69 @@ const cleanOneItem = (
   // Nothing to clean: every step below returns such text unchanged. Skips
   // building the rules for each table cell's block id.
   if (isPlaintextRule(rule) || isMarkupFree(taintString)) {
-    return taintString;
+    return { text: taintString, isSafe: false };
   }
 
-  const effectiveRule = mergeRules(rule, globalRules);
+  const allowed = mergeRules(rule, globalRules) ?? (isEmpty(globalRules) ? null : globalRules);
+  const markup = new ParsedMarkup(taintString);
 
-  if (effectiveRule) {
-    const cleaned = clean(renameLegacyBoldHtml(taintString, allowsTag(effectiveRule)), effectiveRule);
-
-    return normalizeInlineMarkupHtml(applyAttributeOverrides(cleaned, effectiveRule));
+  if (allowed === null) {
+    stripUnsafeUrlsIn(markup);
+  } else {
+    renameLegacyBold(markup, allowsTag(allowed));
+    cleanMarkup(markup, allowed);
+    applyAttributeOverrides(markup, allowed);
   }
+  normalizeInlineMarkup(markup);
 
-  if (!isEmpty(globalRules)) {
-    const cleaned = clean(renameLegacyBoldHtml(taintString, allowsTag(globalRules)), globalRules);
-
-    return normalizeInlineMarkupHtml(applyAttributeOverrides(cleaned, globalRules));
-  }
-
-  return normalizeInlineMarkupHtml(stripUnsafeUrls(taintString));
+  return { text: markup.text, isSafe: markup.isParsed && unsafeUrlsIn(markup.root).length === 0 };
 };
 
-/** Cleans the texts of one run, merging the rules of each field once. Make a new one per run, with one set of global rules. */
-export const createTextCleaner = (): StringCleaner => {
+export interface TextCleaner extends StringCleaner {
+  /** Cleaned texts whose own tree had no address that can execute, so {@link stripUnsafeUrls} has nothing to do. */
+  safeTexts: ReadonlySet<string>;
+}
+
+/**
+ * Cleans the texts of one run, merging the rules of each field once. Make a new
+ * one per run, with one set of global rules.
+ * @param memo - texts cleaned before under the same rules. Not asked where a rule of the host could answer anew
+ */
+export const createTextCleaner = (memo?: LastRunMemo<string>): TextCleaner => {
   const mergeRules = createRuleMerger();
+  const pure = new Map<DeepSanitizerRule, boolean>();
+  const isPure = (rule: DeepSanitizerRule): boolean => {
+    const known = pure.get(rule) ?? (isObject(rule) && arePureRules(rule as SanitizerConfig));
 
-  return (text, rule, globalRules) => cleanOneItem(text, rule, globalRules, mergeRules);
+    pure.set(rule, known);
+
+    return known;
+  };
+
+  const safeTexts = new Set<string>();
+  const cleanOne: StringCleaner = (text, rule, globalRules) => {
+    const cleaned = cleanOneItem(text, rule, globalRules, mergeRules);
+
+    if (cleaned.isSafe) {
+      safeTexts.add(cleaned.text);
+    }
+
+    return cleaned.text;
+  };
+  const cleaner: StringCleaner = (text, rule, globalRules) =>
+    memo === undefined || isMarkupFree(text) || !isEmpty(globalRules) || !isPure(rule)
+      ? cleanOne(text, rule, globalRules)
+      : memo.get(rule, text, () => cleanOne(text, rule, globalRules));
+
+  return Object.assign(cleaner, { safeTexts });
 };
+
+/** By localName: `[href]` and getAttribute('href') miss xlink:href, which the parser puts in the XLink namespace, and an SVG link still follows it. */
+const unsafeUrlsIn = (root: ParentNode): Array<{ element: Element; attribute: Attr }> => Array.from(root.querySelectorAll('*'))
+  .flatMap((element) => Array.from(element.attributes)
+    .filter(({ localName, value }) => (localName === 'href' || localName === 'src') && hasUnsafeUrlProtocol(value, localName))
+    .map((attribute) => ({ element,
+      attribute })));
 
 /**
  * Remove `href`/`src` values whose scheme can execute (`javascript:`, `data:`).
@@ -189,41 +243,33 @@ export const createTextCleaner = (): StringCleaner => {
  * @returns the HTML with executable-scheme URL attributes removed
  */
 export const stripUnsafeUrls = (value: string): string => {
-  if (!mayHoldUrlAttribute(value)) {
-    return value;
+  const markup = new ParsedMarkup(value);
+
+  stripUnsafeUrlsIn(markup);
+
+  return markup.text;
+};
+
+// Needs a DOM, like clean(). Headless code uses stripUnsafeUrlsFragment
+// in src/view/sanitize.ts.
+const stripUnsafeUrlsIn = (markup: ParsedMarkup): void => {
+  if (!markup.isParsed && !mayHoldUrlAttribute(markup.text)) {
+    return;
   }
-
-  // Needs a DOM, like clean(). Headless code uses stripUnsafeUrlsFragment
-  // in src/view/sanitize.ts.
-  // A detached <div> of an inert document: the same context the cleaner and
-  // a block's innerHTML parse in. A <template> parses a leading <col> in
-  // column-group mode and drops every later tag, so it would miss them.
-  const root = createInertDiv();
-
-  root.innerHTML = value;
-
-  // By localName: `[href]` and getAttribute('href') miss xlink:href, which
-  // the parser puts in the XLink namespace, and an SVG link still follows it.
-  const unsafe = Array.from(root.querySelectorAll('*'))
-    .flatMap((element) => Array.from(element.attributes)
-      .filter(({ localName, value }) => (localName === 'href' || localName === 'src') && hasUnsafeUrlProtocol(value, localName))
-      .map((attribute) => ({ element,
-        attribute })));
 
   /**
    * The innerHTML round-trip is a parser, not a transform: it entity-encodes
    * bare `<`/`&` and silently deletes text that looks like a stray end tag.
    * That destroys plaintext fields (code, captions) which legitimately carry
    * those characters. Only pay the round-trip when an attribute actually
-   * needs stripping — otherwise the input is returned byte-identical.
+   * needs stripping — otherwise the text stays byte-identical.
    */
-  if (unsafe.length === 0) {
-    return value;
+  const unsafe = unsafeUrlsIn(markup.root);
+
+  if (unsafe.length > 0) {
+    unsafe.forEach(({ element, attribute }) => element.removeAttributeNode(attribute));
+    markup.settle();
   }
-
-  unsafe.forEach(({ element, attribute }) => element.removeAttributeNode(attribute));
-
-  return root.innerHTML;
 };
 
 /**
@@ -232,21 +278,24 @@ export const stripUnsafeUrls = (value: string): string => {
  * depends on the tool declaring a sanitize config (tag allowlisting stays
  * opt-in per tool), and so caller-owned data is never retained by reference.
  * @param data - stored block data
+ * @param rules - the tool's sanitize config
+ * @param safeTexts - see {@link TextCleaner.safeTexts}
  */
 export const stripUnsafeUrlsDeep = (
   data: BlockToolData,
-  rules?: SanitizerConfig | ToolSanitizerConfig
+  rules?: SanitizerConfig | ToolSanitizerConfig,
+  safeTexts?: ReadonlySet<string>
 ): BlockToolData => {
-  return stripUnsafeUrlsDeepValue(data, rules) as BlockToolData;
+  return stripUnsafeUrlsDeepValue(data, rules, safeTexts) as BlockToolData;
 };
 
-const stripUnsafeUrlsDeepValue = (value: DeepData, rules?: DeepSanitizerRule, depth = 0): DeepData => {
+const stripUnsafeUrlsDeepValue = (value: DeepData, rules?: DeepSanitizerRule, safeTexts?: ReadonlySet<string>, depth = 0): DeepData => {
   if (depth > MAX_SANITIZE_DEPTH) {
     return null;
   }
 
   if (Array.isArray(value)) {
-    return value.map((item) => stripUnsafeUrlsDeepValue(item, rules, depth + 1));
+    return value.map((item) => stripUnsafeUrlsDeepValue(item, rules, safeTexts, depth + 1));
   }
 
   if (isObject(value)) {
@@ -257,7 +306,7 @@ const stripUnsafeUrlsDeepValue = (value: DeepData, rules?: DeepSanitizerRule, de
       const ruleCandidate = rulesRecord !== undefined && Object.hasOwn(rulesRecord, key) ? rulesRecord[key] : undefined;
       const ruleForItem = ruleCandidate !== undefined && isRule(ruleCandidate) ? ruleCandidate : rules;
 
-      result[key] = stripUnsafeUrlsDeepValue(item as DeepData, ruleForItem, depth + 1);
+      result[key] = stripUnsafeUrlsDeepValue(item as DeepData, ruleForItem, safeTexts, depth + 1);
     });
 
     return result;
@@ -269,7 +318,7 @@ const stripUnsafeUrlsDeepValue = (value: DeepData, rules?: DeepSanitizerRule, de
      * that may merely look like markup. Running the pass would re-introduce
      * the corruption this sentinel exists to prevent.
      */
-    return isPlaintextRule(rules as DeepSanitizerRule) ? value : stripUnsafeUrls(value);
+    return isPlaintextRule(rules as DeepSanitizerRule) || safeTexts?.has(value) === true ? value : stripUnsafeUrls(value);
   }
 
   return value;
@@ -344,20 +393,18 @@ export const composeSanitizerConfig = (
   return base;
 };
 
-const applyAttributeOverrides = (html: string, rules: SanitizerConfig): string => {
-  if (typeof document === 'undefined' || !html || html.indexOf('<') === -1) {
-    return html;
+const applyAttributeOverrides = (markup: ParsedMarkup, rules: SanitizerConfig): void => {
+  if (typeof document === 'undefined' || !markup.hasElements) {
+    return;
   }
 
   const entries = Object.entries(rules).filter(([, value]) => isFunction(value));
 
   if (entries.length === 0) {
-    return html;
+    return;
   }
 
-  // A <div>, as the cleaner parsed it: a <template> parses a leading <col> in
-  // column-group mode and drops every later tag with its text.
-  const root = parseUntrustedHtml(html);
+  const { root } = markup;
 
   entries.forEach(([tag, rule]) => {
     const elements = root.querySelectorAll(tag);
@@ -387,6 +434,5 @@ const applyAttributeOverrides = (html: string, rules: SanitizerConfig): string =
       }
     });
   });
-
-  return root.innerHTML;
+  markup.settle();
 };

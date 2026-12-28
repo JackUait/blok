@@ -454,6 +454,24 @@ const MARKUP_SIGNIFICANT = /[<>&\r\0 \ud800-\udfff]/;
  */
 export const isMarkupFree = (html: string): boolean => !MARKUP_SIGNIFICANT.test(html);
 
+/** @throws {Error} when a rule is not an object, boolean, function or null */
+export const assertValid = (tags: CleanerTags): void => {
+  const valid = Object.values(tags).every((rule) => ['object', 'boolean', 'function'].includes(typeof rule));
+
+  if (!valid) {
+    throw new Error('The configuration was invalid');
+  }
+};
+
+/**
+ * {@link cleanHtml} on a tree, in place.
+ * @param root - inert element that holds the markup
+ * @param tags - tag rules that passed {@link assertValid}
+ */
+export const cleanTree = (root: HTMLElement, tags: CleanerTags): void => {
+  new CleanerRun(tags).cleanChildren(root);
+};
+
 /**
  * Keep only the tags and attributes `tags` allows. A tag not in `tags` is
  * unwrapped: its children stay, except for script/style text.
@@ -462,11 +480,7 @@ export const isMarkupFree = (html: string): boolean => !MARKUP_SIGNIFICANT.test(
  * @throws {Error} when a rule is not an object, boolean, function or null
  */
 export const cleanHtml = (html: string, tags: CleanerTags): string => {
-  const valid = Object.values(tags).every((rule) => ['object', 'boolean', 'function'].includes(typeof rule));
-
-  if (!valid) {
-    throw new Error('The configuration was invalid');
-  }
+  assertValid(tags);
 
   if (isMarkupFree(html)) {
     return html;

@@ -7,7 +7,7 @@ import {
   VOID_CONTENT_TAGS,
   type InlineElementView,
 } from '../../shared/inline-normalization-policy';
-import { parseUntrustedHtml } from './inert-html';
+import { ParsedMarkup } from './parsed-markup';
 import { unwrapElement } from './unwrap-element';
 import { ensureStrongElement } from '../inline-tools/utils/bold-dom-utils';
 
@@ -187,13 +187,27 @@ export const normalizeInlineMarkupIn = (root: ParentNode): boolean => {
  * @param html - HTML fragment
  */
 export const normalizeInlineMarkupHtml = (html: string): string => {
-  if (html === '' || !html.includes('<')) {
-    return html;
+  const markup = new ParsedMarkup(html);
+
+  normalizeInlineMarkup(markup);
+
+  return markup.text;
+};
+
+/**
+ * {@link normalizeInlineMarkupHtml} on a text that other steps read too.
+ * @param markup - the text
+ */
+export const normalizeInlineMarkup = (markup: ParsedMarkup): void => {
+  if (!markup.hasElements) {
+    return;
   }
 
-  const holder = parseUntrustedHtml(html);
+  const changed = normalizeInlineMarkupIn(markup.root);
 
-  return normalizeInlineMarkupIn(holder) ? holder.innerHTML : html;
+  if (changed) {
+    markup.settle();
+  }
 };
 
 /**
@@ -201,23 +215,19 @@ export const normalizeInlineMarkupHtml = (html: string): string => {
  * observer skips a `<b>` holding the caret, so without this a stored `<b>`
  * saves as either tag depending on where the caret was.
  * Run it BEFORE `clean()` so `<strong>`'s rule filters the attributes.
- * Returns the input verbatim when nothing was renamed.
- * @param html - HTML fragment
+ * Leaves the text verbatim when nothing was renamed.
+ * @param markup - the text
  * @param isAllowed - whether the field's config allows a lower-case tag
  */
-export const renameLegacyBoldHtml = (html: string, isAllowed: (tag: string) => boolean): string => {
-  if (!/<b[\s/>]/i.test(html) || !isAllowed('b') || !isAllowed('strong')) {
-    return html;
+export const renameLegacyBold = (markup: ParsedMarkup, isAllowed: (tag: string) => boolean): void => {
+  if (!/<b[\s/>]/i.test(markup.text) || !isAllowed('b') || !isAllowed('strong')) {
+    return;
   }
 
-  const holder = parseUntrustedHtml(html);
-  const bolds = Array.from(holder.querySelectorAll<HTMLElement>('b'));
+  const bolds = Array.from(markup.root.querySelectorAll<HTMLElement>('b'));
 
-  if (bolds.length === 0) {
-    return html;
+  if (bolds.length > 0) {
+    bolds.forEach((bold) => ensureStrongElement(bold));
+    markup.settle();
   }
-
-  bolds.forEach((bold) => ensureStrongElement(bold));
-
-  return holder.innerHTML;
 };

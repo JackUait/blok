@@ -15,6 +15,7 @@ import { EQUATION_SOURCE_ATTR } from './equation-mark';
 import { preserveDateMention } from './date-mention';
 import { isPersonMention, preservePersonMention } from './person-mention';
 import { preservePageReferenceAnchor } from './page-reference';
+import { pureRule } from './pure-sanitize-rules';
 
 /**
  * CSS properties that may remain on color-bearing inline elements (<mark>).
@@ -148,11 +149,11 @@ export const INLINE_TEXT_SANITIZE = {
   u: {},
   s: {},
   del: {},
-  a: preservePageReferenceAnchor,
+  a: pureRule(preservePageReferenceAnchor),
   code: {},
   sup: {},
   sub: {},
-  mark: preserveColorStyles,
-  span: preserveInlineSpan,
-  time: preserveDateMention,
+  mark: pureRule(preserveColorStyles),
+  span: pureRule(preserveInlineSpan),
+  time: pureRule(preserveDateMention),
 } as unknown as SanitizerConfig;

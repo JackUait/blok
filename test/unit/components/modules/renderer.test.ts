@@ -267,7 +267,7 @@ describe('Renderer module', () => {
     );
     expect(blockManager.insert).not.toHaveBeenCalled();
     // The document takes what the rendered blocks save, after the DOM rewrites.
-    expect(blockManager.normalizeRenderedBlocks).toHaveBeenCalledWith({ onlyMissingKeys: false });
+    expect(blockManager.normalizeRenderedBlocks).toHaveBeenCalledWith({ onlyMissingKeys: false, cleaner: expect.any(Function) });
     expect(blockManager.normalizeRenderedBlocks.mock.invocationCallOrder[0])
       .toBeGreaterThan(blockManager.insertMany.mock.invocationCallOrder[0]);
   });

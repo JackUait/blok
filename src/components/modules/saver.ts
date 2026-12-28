@@ -5,6 +5,7 @@
  * @version 2.0.0
  */
 import type { OutputData, SanitizerConfig } from '../../../types';
+import type { RichText } from '../../../types/rich-text';
 import type { BlockTuneData } from '../../../types/block-tunes/block-tune-data';
 import type { BlockToolData } from '../../../types/tools';
 import type { SavedData, ValidatedData } from '../../../types/data-formats';
@@ -22,10 +23,13 @@ import {
   validateHomeSlots,
   validateTreeOrder
 } from '../utils/hierarchy-invariant';
-import { sanitizeBlocks } from '../utils/sanitizer';
+import { createTextCleaner, sanitizeBlocks } from '../utils/sanitizer';
 import { generateDocumentId } from '../utils/id-generator';
 import { dfsOrder } from '../utils/tree-order';
 import { normalizeInlineImages } from './normalizeInlineImages';
+import { copyHostData } from '../utils/clone-output-blocks';
+import { isMarkupFree } from '../utils/html-cleaner';
+import { LastRunMemo } from '../utils/last-run-memo';
 import { htmlToSegmentsDom } from '../utils/rich-text-dom';
 import { outputBlocksToSegments } from '../../shared/rich-text/block-data';
 import { richTextOutputForHost } from '../utils/rich-text-output';
@@ -72,6 +76,12 @@ export class Saver extends Module {
    * Stores the last error raised during save attempt
    */
   private lastSaveError?: unknown;
+
+  /** Texts the last save cleaned. The tools are always asked; only the same text is not cleaned twice. */
+  private readonly cleanedTexts = new LastRunMemo<string>();
+
+  /** The rich text the last host save made of each cleaned text. */
+  private readonly readTexts = new LastRunMemo<RichText>();
 
   /**
    * Stores the in-flight save promise for deduplication.
@@ -545,7 +555,15 @@ export class Saver extends Module {
       return undefined;
     }
 
-    return this.makeOutput(orderGuardedData, dialect);
+    const output = this.makeOutput(orderGuardedData, dialect);
+
+    this.cleanedTexts.endRun();
+    // An internal save makes no segments, so it must not end this run.
+    if (dialect === 'host') {
+      this.readTexts.endRun();
+    }
+
+    return output;
   }
 
   /**
@@ -758,6 +776,21 @@ export class Saver extends Module {
   }
 
   private enforceTableViewReferenceInvariant(extracted: SaverValidatedData[]): SaverValidatedData[] {
+    if (!extracted.some(item => item.tool === 'table')) {
+      return extracted;
+    }
+
+    const childIdsByParent = new Map<string, string[]>();
+
+    extracted.forEach(({ id, parentId }) => {
+      if (typeof id === 'string' && typeof parentId === 'string') {
+        const siblings = childIdsByParent.get(parentId) ?? [];
+
+        siblings.push(id);
+        childIdsByParent.set(parentId, siblings);
+      }
+    });
+
     const savedIds = new Set(extracted.map(item => item.id).filter((id): id is string => typeof id === 'string'));
     const liveBlockById = new Map(this.Blok.BlockManager.blocks.map(block => [block.id, block]));
     const problems: string[] = [];
@@ -785,11 +818,7 @@ export class Saver extends Module {
       }
 
       const tableId = item.id;
-      const orphanIds = extracted
-        .filter(child => child.parentId === tableId)
-        .map(child => child.id)
-        .filter((id): id is string => typeof id === 'string')
-        .filter(id => !refs.has(id));
+      const orphanIds = (childIdsByParent.get(tableId) ?? []).filter(id => !refs.has(id));
 
       for (const orphanId of orphanIds) {
         const liveBlock = liveBlockById.get(orphanId);
@@ -861,6 +890,10 @@ export class Saver extends Module {
    * @returns the array to serialize (repaired copy in production, input otherwise)
    */
   private enforceTableCellOrderInvariant(extracted: SaverValidatedData[]): SaverValidatedData[] {
+    if (!extracted.some(item => item.tool === 'table')) {
+      return extracted;
+    }
+
     const liveBlockById = new Map(this.Blok.BlockManager.blocks.map(block => [block.id, block]));
 
     /**
@@ -1171,6 +1204,16 @@ export class Saver extends Module {
     logLabeled(message, 'error');
   }
 
+  /** @param html - a cleaned rich text field */
+  private toSegments(html: string): RichText {
+    if (isMarkupFree(html)) {
+      return htmlToSegmentsDom(html);
+    }
+
+    // The host owns the output and may change it, so it never gets the kept one.
+    return copyHostData(this.readTexts.get(null, html, () => htmlToSegmentsDom(html)));
+  }
+
   /**
    * Creates output object with saved data, time and version of blok
    * @param {ValidatedData} allExtractedData - data extracted from Blocks
@@ -1257,7 +1300,7 @@ export class Saver extends Module {
     // Convert BEFORE the collapse: it moves text into legacy paths (items[].content,
     // toggleList.title, body.blocks) that a tool's flat richTextFields cannot name.
     const segmentBlocks = dialect === 'host'
-      ? outputBlocksToSegments(extractedBlocks, resolve, htmlToSegmentsDom)
+      ? outputBlocksToSegments(extractedBlocks, resolve, html => this.toSegments(html))
       : extractedBlocks;
 
     const hostBlocks = dialect === 'host' && shouldCollapseToLegacy(dataModelConfig, detectedInputFormat)
@@ -1337,7 +1380,8 @@ export class Saver extends Module {
     const sanitizedBlocks = sanitizeBlocks(
       blocksToSanitize.map(({ data }) => data),
       getToolSanitizeConfig,
-      globalSanitizer
+      globalSanitizer,
+      createTextCleaner(this.cleanedTexts)
     );
 
     const updatedData = extractedData.map((blockData) => ({ ...blockData }));

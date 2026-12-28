@@ -63,6 +63,7 @@ import {
   renderCaptionRow,
   renderImage,
   renderOverlay,
+  syncAlignCtrl,
   updateOverlayTier,
 } from './ui';
 import { openDarkroom, type DarkroomResult } from './darkroom';
@@ -1077,7 +1078,7 @@ export class ImageTool implements BlockTool {
 
   public renderSettings(): MenuConfig {
     const i18n = this.api.i18n;
-    const currentAlignment: ImageAlignment = this.data.alignment ?? 'center';
+    const currentAlignment = this.shownAlignment();
     const captionVisible = this.captionShown();
     const alignments: { value: ImageAlignment; title: string; icon: string }[] = [
       { value: 'left',   title: i18n.t('tools.image.alignmentLeft'),   icon: IconAlignLeft20 },
@@ -1358,6 +1359,7 @@ export class ImageTool implements BlockTool {
     r.setAttribute('data-state', this.state.toLowerCase());
     r.setAttribute('data-size', this.data.size ?? 'full');
     r.setAttribute('data-align', this.data.alignment ?? 'center');
+    r.toggleAttribute('data-align-default', this.data.alignment === undefined);
     r.setAttribute('data-frame', this.data.frame ?? 'none');
     r.setAttribute('data-rounded', this.data.rounded === false ? 'off' : 'on');
     r.setAttribute(
@@ -1563,7 +1565,7 @@ export class ImageTool implements BlockTool {
     if (!this.readOnly) {
       const overlay = renderOverlay({
         state: {
-          alignment: this.data.alignment ?? 'center',
+          alignment: this.shownAlignment(),
           captionVisible: this.captionShown(),
           size: this.data.size ?? 'full',
         },
@@ -1579,6 +1581,11 @@ export class ImageTool implements BlockTool {
         i18n: this.api.i18n,
       });
       figure.appendChild(overlay);
+      // A move in or out of a nested place changes the side with no re-render.
+      const syncAlign = (): void => syncAlignCtrl(overlay, this.shownAlignment());
+
+      figure.addEventListener('pointerenter', syncAlign);
+      figure.addEventListener('focusin', syncAlign);
 
       const moreBtn = overlay.querySelector<HTMLButtonElement>('[data-action="more"]');
       moreBtn?.addEventListener('click', (event) => {
@@ -1712,7 +1719,7 @@ export class ImageTool implements BlockTool {
         figure,
         container,
         edge,
-        alignment: this.data.alignment ?? 'center',
+        alignment: () => this.shownAlignment(),
         // Resolved at drag start: only known once the image sits in a table cell.
         minWidthPx: () => resizeFloorPx(figure),
         // USER rule: a picture is never under 10% of its column.
@@ -1849,6 +1856,17 @@ export class ImageTool implements BlockTool {
     this.data.frame = next;
     this.block.dispatchChange();
     this.renderState();
+  }
+
+  /** The side the picture stands on. With none saved, CSS picks it by where the block is. */
+  private shownAlignment(): ImageAlignment {
+    if (this.data.alignment !== undefined) return this.data.alignment;
+    if (this.root === null) return 'center';
+    const style = getComputedStyle(this.root);
+
+    if (style.getPropertyValue('--_blok-image-default-align').trim() !== 'start') return 'center';
+
+    return style.direction === 'rtl' ? 'right' : 'left';
   }
 
   public setRounded(next: boolean): void {

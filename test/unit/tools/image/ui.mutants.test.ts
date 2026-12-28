@@ -298,8 +298,8 @@ describe('renderImage figure chrome', () => {
     expect(renderImage({ url: 'u', width: 42 }).style.width).toBe('42%');
   });
 
-  it('centres the image when the saved data carries no alignment', () => {
-    expect(renderImage({ url: 'u' }).style.textAlign).toBe('center');
+  it('leaves the side to CSS when the saved data carries no alignment', () => {
+    expect(renderImage({ url: 'u' }).style.textAlign).toBe('');
   });
 
   it('tags the figure so the tool can find it back in the DOM', () => {

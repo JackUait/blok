@@ -92,12 +92,12 @@ export function renderImage(
   data: Partial<ImageData> & { url: string },
   filters?: FilterSet
 ): HTMLElement {
-  const alignment = data.alignment ?? 'center';
   const figure = document.createElement('figure');
   figure.className = 'blok-image-inner';
   figure.setAttribute('data-role', 'image-figure');
   figure.style.margin = '0';
-  figure.style.textAlign = ALIGN_TO_TEXT_ALIGN[alignment];
+  // With no side saved, the figure takes the side its root gets from CSS.
+  if (data.alignment !== undefined) figure.style.textAlign = ALIGN_TO_TEXT_ALIGN[data.alignment];
   figure.style.position = 'relative';
   if (data.fullWidth === true) {
     showFullWidth(figure, true, data.fullWidthHeight);
@@ -1273,6 +1273,18 @@ function appendAlignCtrl(parent: HTMLElement, opts: OverlayOptions): void {
     option.innerHTML = ALIGN_ICON[value];
     tooltipOnHover(option, label, { placement: 'top' });
     option.addEventListener('click', (event) => {
+/** Shows `alignment` on the toolbar's align button and in its list. */
+export function syncAlignCtrl(overlay: HTMLElement, alignment: ImageAlign): void {
+  const trigger = overlay.querySelector<HTMLElement>('[data-action="align-trigger"]');
+
+  if (trigger === null || trigger.getAttribute('data-current') === alignment) return;
+  trigger.setAttribute('data-current', alignment);
+  trigger.innerHTML = ALIGN_ICON[alignment];
+  for (const value of ['left', 'center', 'right'] as ImageAlign[]) {
+    overlay.querySelector(`[data-action="align-${value}"]`)?.setAttribute('aria-pressed', String(value === alignment));
+  }
+}
+
       event.stopPropagation();
       tooltipHide();
       closePopover();

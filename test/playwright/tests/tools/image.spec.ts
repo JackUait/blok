@@ -88,6 +88,46 @@ test('inserts image via slash menu and embeds URL', async ({ page }) => {
   await expect(imageBlock).toHaveAttribute('data-state', 'rendered');
 });
 
+// Measured in Notion: a picture with no side saved is centered on the page, and starts at the left when nested.
+test('a picture with no side saved is centered on the page and starts at the left when nested', async ({ page }) => {
+  const image = (id: string, parent?: string): OutputData['blocks'][number] =>
+    ({ id, type: 'image', data: { url: SAMPLE_IMAGE_URL, alt: id, width: 30 }, ...(parent === undefined ? {} : { parent }) });
+
+  await createBlok(page, {
+    blocks: [
+      image('root'),
+      { id: 't', type: 'toggle', data: { text: 'Toggle', isOpen: true }, content: ['inToggle'] },
+      image('inToggle', 't'),
+      { id: 'c', type: 'callout', data: { emoji: '💡' }, content: ['inCallout'] },
+      image('inCallout', 'c'),
+      { id: 'l', type: 'list', data: { text: 'Row', style: 'unordered' }, content: ['inList'] },
+      image('inList', 'l'),
+    ],
+  });
+  await page.getByRole('button', { name: 'Expand' }).click();
+  await expect(page.getByAltText('inToggle')).toBeVisible();
+  /** Where the picture stands in its block's room: 0 at the left, 0.5 centered. */
+  const place = async (id: string): Promise<number> => page.locator(`[data-blok-id="${id}"] [data-blok-tool="image"]`).evaluate((root) => {
+    const figure = root.querySelector('figure');
+
+    if (figure === null) {
+      throw new Error('no figure');
+    }
+    const style = getComputedStyle(root);
+    const room = root.getBoundingClientRect();
+    const box = figure.getBoundingClientRect();
+    const left = room.left + parseFloat(style.paddingLeft);
+
+    return (box.left - left) / (room.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - box.width);
+  });
+
+  await expect(page.getByAltText('inList')).toBeVisible();
+  expect(await place('root')).toBeCloseTo(0.5, 1);
+  expect(await place('inToggle')).toBeCloseTo(0, 1);
+  expect(await place('inCallout')).toBeCloseTo(0, 1);
+  expect(await place('inList')).toBeCloseTo(0, 1);
+});
+
 test('clicking image opens lightbox; Escape closes it', async ({ page }) => {
   await createBlok(page, {
     blocks: [

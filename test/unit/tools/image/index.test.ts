@@ -554,6 +554,38 @@ describe('ImageTool — overlay actions', () => {
     expect(block.dispatchChange).toHaveBeenCalled();
   });
 
+  it('with no side saved, stands where its place puts it, and saves nothing', () => {
+    const tool = new ImageTool(createOptions({ url: 'https://x/y.png' }));
+    const root = tool.render();
+    const figure = root.querySelector<HTMLElement>('.blok-image-inner');
+    const trigger = root.querySelector('[data-action="align-trigger"]');
+
+    if (figure === null) throw new Error('no figure');
+    document.body.appendChild(root);
+    expect(root).toHaveAttribute('data-align-default');
+    expect(figure.style.textAlign).toBe('');
+    expect(trigger?.getAttribute('data-current')).toBe('center');
+
+    // What image.css gives it inside a toggle or a list.
+    root.style.setProperty('--_blok-image-default-align', 'start');
+    figure.dispatchEvent(new Event('pointerenter'));
+    expect(trigger?.getAttribute('data-current')).toBe('left');
+    expect(root.querySelector('[data-action="align-left"]')).toHaveAttribute('aria-pressed', 'true');
+    expect(root.querySelector('[data-action="align-center"]')).toHaveAttribute('aria-pressed', 'false');
+
+    root.style.direction = 'rtl';
+    figure.dispatchEvent(new Event('pointerenter'));
+    expect(trigger?.getAttribute('data-current')).toBe('right');
+    expect(tool.save().alignment).toBeUndefined();
+    root.remove();
+  });
+
+  it('a saved side is not a default one', () => {
+    const root = new ImageTool(createOptions({ url: 'u', alignment: 'center' })).render();
+
+    expect(root).not.toHaveAttribute('data-align-default');
+  });
+
   it('alignment trigger exposes current alignment on data-current', () => {
     const tool = new ImageTool(createOptions({ url: 'u', alignment: 'right' }));
     const root = tool.render();

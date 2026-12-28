@@ -275,6 +275,7 @@ class Room {
       case 'rejection':
       case 'activity':
       case 'identities':
+      case 'access':
         break;
       default:
         break;

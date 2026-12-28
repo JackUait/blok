@@ -2496,6 +2496,11 @@ describe('createCollabProvider', () => {
         this.lineage = lineage;
       }
 
+      /** What the host does on `connected`. */
+      public recordSession(lineage: string): void {
+        this.lineage = lineage;
+      }
+
       /** Puts a row in without going through the provider. */
       public seed(bytes: Uint8Array): OutboxRow {
         const row = { operationId: this.mintId(), lineage: this.lineage ?? LINEAGE_A, format: 2, bytes };
@@ -3621,7 +3626,7 @@ describe('createCollabProvider', () => {
         next.open(PROTOCOL_V2);
         next.deliver(controlFrame());
         next.deliver({ type: 'limits', maxMessageBytes: 300 });
-        outbox.lineage = LINEAGE_A;
+        outbox.recordSession(LINEAGE_A);
         // An empty state vector asked for it, so the answer is the whole room.
         next.deliver({ type: 'syncStep2', update: peer.encodeStateAsUpdate() });
         await settle();

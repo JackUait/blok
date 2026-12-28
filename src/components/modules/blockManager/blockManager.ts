@@ -23,6 +23,7 @@ import { BlockAPI } from '../../block/api';
 import { Blocks } from '../../blocks';
 import { DATA_ATTR } from '../../constants';
 import { BlockChanged, BlockRendered, BlockReplayed } from '../../events';
+import { inOneGo } from '../../events/ChangeBatch';
 import { generateBlockId, logLabeled } from '../../utils';
 import { createTextCleaner, sanitizeBlocks } from '../../utils/sanitizer';
 import { acceptsChildren, deletesChildren, isChildToolAllowed, resolveChildTool } from '../../utils/child-tools';
@@ -1249,11 +1250,11 @@ export class BlockManager extends Module {
 
       // Inside the transact: a removal can cascade to an emptied column that
       // writes Yjs itself, and that write must join this undo entry.
-      for (const block of blocks) {
+      inOneGo(() => blocks.forEach((block) => {
         if (this.getBlockIndex(block) !== -1) {
           removals.push(this.removeBlock(block, addLastBlock, true));
         }
-      }
+      }));
     });
 
     return Promise.all(removals).then(() => undefined);

@@ -2749,12 +2749,12 @@ export class TableCellBlocks {
       return;
     }
     // Many removals in a row: each signal reads every cell.
-    if (!atBatchEnd(this.signalNow)) {
+    if (!atGoEnd(this.signalNow)) {
       this.signalNow();
     }
   }
 
-  /** One function for good: a batch runs it once. */
+  /** One function for good: it then runs once. */
   private readonly signalNow = (): void => {
     if (!this.isDestroyed) {
       this.onCellReferenceDropped?.();

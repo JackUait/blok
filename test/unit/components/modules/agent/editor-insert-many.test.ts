@@ -9,7 +9,6 @@ import { Table } from '../../../../../src/tools/table';
 
 import type { BlokModules } from '../../../../../src/types-internal/blok-modules';
 import type { AgentSession } from '../../../../../types/agent';
-import type { OutputData } from '../../../../../types';
 
 let holder: HTMLDivElement | undefined;
 let core: Core | undefined;
@@ -108,7 +107,7 @@ describe('an agent action on a cell of every row of a table', () => {
     ['table.insertColumns', { at: 1, count: 1 }, 4],
     ['table.duplicateColumns', { at: 1, count: 1 }, 4],
     ['table.deleteColumns', { at: 1, count: 1 }, 2],
-  ])('%s saves the table as often for many rows as for few', async (name, args, columns) => {
+  ] as const)('%s saves the table as often for many rows as for few', async (name, args, columns) => {
     const savesOf = async (rows: number): Promise<number> => {
       const editor = await boot(rows);
 

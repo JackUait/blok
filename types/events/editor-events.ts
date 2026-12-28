@@ -371,5 +371,4 @@ export interface BlokEditorEventMap {
   'i18n:changed': I18nChangedPayload;
   'setting:changed': SettingChangedPayload;
   'collaboration:status': CollaborationStatusChangedPayload;
-  'layer:changed': LayerChangedPayload;
 }

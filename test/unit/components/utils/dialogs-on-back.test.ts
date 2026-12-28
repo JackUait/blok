@@ -69,7 +69,7 @@ describe('dialogs with an answer of their own to Back', () => {
         builder.close();
       },
       layout: () => ({}) as never, edit: vi.fn(), pages: () => [], previewId: () => null, onPreview: vi.fn(), properties: () => [],
-      onAddPin: vi.fn(), onAddToGroup: vi.fn(), onAddToSection: vi.fn(), visibility: () => 'always' as never, setVisibility: vi.fn(), onAddModule: vi.fn(),
+      onAddPin: vi.fn(), onAddToGroup: vi.fn(), onAddToSection: vi.fn(), visibility: () => 'always', setVisibility: vi.fn(), onAddModule: vi.fn(),
     };
     const builder = new PageLayoutBuilder(options);
 

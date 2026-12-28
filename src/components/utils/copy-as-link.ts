@@ -38,13 +38,13 @@ export const linkToBlock = (link: CopyLink, defaultTool: BlockToolAdapter): { to
 });
 
 /** Cuts not yet pasted in this tab, each with the history that can undo it. Another tab or a reload never sees them. */
-const pendingCuts = new Map<string, object>();
+const pendingCuts = new Map<string, Record<string, unknown>>();
 
 /**
  * Mint a token for a cut. Its first paste may recreate the block.
  * @param history - the undo history the cut is a step of
  */
-export const rememberCut = (history: object = {}): string => {
+export const rememberCut = (history: Record<string, unknown> = {}): string => {
   const token = generateBlockId();
 
   pendingCuts.set(token, history);
@@ -58,7 +58,7 @@ export const rememberCut = (history: object = {}): string => {
  * @param token - the `cut` field of a pasted entry
  * @param history - the undo history of the document the paste goes to
  */
-export const isCutOf = (token: unknown, history: object): boolean =>
+export const isCutOf = (token: unknown, history: Record<string, unknown>): boolean =>
   typeof token === 'string' && pendingCuts.get(token) === history;
 
 /**

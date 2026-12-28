@@ -161,7 +161,7 @@ export class YjsManager extends Module {
   private movesJoinStepDepth = 0;
 
   /** Replaced each time the history is cleared. */
-  private historyMark: object = {};
+  private historyMark: Record<string, unknown> = {};
 
   /**
    * Whether a move group is currently open (drag OR keyboard nesting).
@@ -391,7 +391,7 @@ export class YjsManager extends Module {
   // ========== Public API: CRUD ==========
 
   /** Another object once the history is cleared, as a newly loaded document does. */
-  public get currentHistory(): object {
+  public get currentHistory(): Record<string, unknown> {
     return this.historyMark;
   }
 

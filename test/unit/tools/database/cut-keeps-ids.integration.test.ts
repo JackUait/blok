@@ -138,7 +138,7 @@ describe('ids of blocks that are cut and pasted', () => {
 
     const now = await saved(editor);
 
-    expect(idsOf(now).toSorted()).toEqual(['before', ...moved].toSorted());
+    expect([...idsOf(now)].sort()).toEqual(['before', ...moved].sort());
     expect(databases(now)[0]?.data).toEqual(databases(was)[0]?.data);
   });
 
@@ -248,7 +248,7 @@ describe('ids of blocks that are cut and pasted', () => {
       const now = await saved(editor);
 
       expect(new Set(idsOf(now)).size).toBe(now.length);
-      expect(editor.module.blockManager.blocks.map((block) => block.id).toSorted()).toEqual(idsOf(now).toSorted());
+      expect(editor.module.blockManager.blocks.map((block) => block.id).sort()).toEqual([...idsOf(now)].sort());
 
       return now;
     };
@@ -283,6 +283,6 @@ describe('ids of blocks that are cut and pasted', () => {
 
     const back = await saved(editor);
 
-    expect(idsOf(back).toSorted()).toEqual(['before', ...moved].toSorted());
+    expect([...idsOf(back)].sort()).toEqual(['before', ...moved].sort());
   });
 });

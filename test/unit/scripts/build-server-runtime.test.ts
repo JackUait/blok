@@ -374,6 +374,12 @@ describe('buildServerRuntime', () => {
     });
   });
 
+  it('holds the table of HTML entities once', async () => {
+    const source = readFileSync(await buildServerRuntime(outDir), 'utf8');
+
+    expect(source.split('CounterClockwiseContourIntegral ')).toHaveLength(2);
+  });
+
   it('stays within the checked-in size budget', async () => {
     const budgetPath = join(__dirname, 'server-runtime-size-budget.json');
 

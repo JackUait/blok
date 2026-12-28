@@ -176,7 +176,9 @@ type Pool struct {
 	// holders has the engines of each document in known, oldest first.
 	holders map[string][]*Runtime
 	known   []string
-	busy    map[*Runtime]work
+	// sizes has the length of each document in known, as it was brought.
+	sizes map[string]int
+	busy  map[*Runtime]work
 	// waiters are the calls that wait for an engine, oldest first.
 	waiters []*waiter
 	// patience is how long a call waits for a busy engine that holds its
@@ -237,7 +239,7 @@ func newPool(program *goja.Program, size int, timeout time.Duration, budget int6
 	if budget == 0 {
 		budget = DefaultMemoryBudget
 	}
-	p := &Pool{holders: map[string][]*Runtime{}, busy: map[*Runtime]work{}, patience: holderPatience, copyPatience: copyPatience, timeout: timeout, budget: budget}
+	p := &Pool{holders: map[string][]*Runtime{}, sizes: map[string]int{}, busy: map[*Runtime]work{}, patience: holderPatience, copyPatience: copyPatience, timeout: timeout, budget: budget}
 	p.load = func() (*Runtime, error) { return loadGuarded(program, p.timeout, p.budget) }
 	for range size {
 		engine, err := p.load()
@@ -319,7 +321,7 @@ func (p *Pool) Invoke(ctx context.Context, op, input string, timeout *time.Durat
 
 // run runs the call on one engine, and gives the engine that is back in the pool.
 func (p *Pool) run(ctx context.Context, since time.Time, op, input string, limit time.Duration) (string, *Runtime, error) {
-	engine, err := p.take(ctx, since)
+	engine, err := p.take(ctx, input, since)
 	if errors.Is(err, errKept) {
 		return Kept, nil, nil
 	}

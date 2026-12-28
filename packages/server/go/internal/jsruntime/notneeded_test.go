@@ -12,7 +12,7 @@ func TestACallNobodyNeedsStopsOnlyWhileItWaits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	engine, err := pool.take(context.Background(), time.Now())
+	engine, err := pool.take(context.Background(), "", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}

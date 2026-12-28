@@ -56,7 +56,7 @@ func TestAPoolForgetsOldDocuments(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if len(pool.holders) > documentsKnown || len(pool.known) > documentsKnown {
+	if len(pool.holders) > documentsKnown || len(pool.known) > documentsKnown || len(pool.sizes) > documentsKnown {
 		t.Fatalf("the pool knows %d documents", len(pool.holders))
 	}
 }
@@ -109,7 +109,7 @@ func (p keepingPool) occupy(engine *Runtime, brings string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.idle = slices.DeleteFunc(p.idle, func(idle *Runtime) bool { return idle == engine })
-	p.busy[engine] = work{since: time.Now(), brings: brings}
+	p.busy[engine] = work{since: time.Now(), brings: brings, size: len(brings)}
 }
 
 // later makes the call, and returns once it waits for an engine.
@@ -247,6 +247,26 @@ func TestACallWaitsForTheCopyOnItsWay(t *testing.T) {
 	pool.put(holder)
 	if got := <-answer; got != Kept {
 		t.Fatalf("a second copy was made: %s", got)
+	}
+}
+
+// Its own copy would hold up the calls on other documents. "d after" is the state
+// after a write to "d".
+func TestACallWaitsForTheCopyOfAnotherDocument(t *testing.T) {
+	pool, holder := newKeepingPool(t, 2)
+	pool.remember([]string{"d", "d after"}, holder)
+	pool.patience = 0
+	for name, other := range map[string]string{"d": "2x", "d after": "e"} {
+		pool.occupy(holder, other)
+		answer := pool.later(OnDocuments(t.Context(), name), "ask")
+		pool.put(holder)
+		if got := <-answer; got != "kept" {
+			t.Fatalf("the call on %s was answered by another engine: %s", name, got)
+		}
+	}
+	pool.occupy(holder, "big")
+	if got := pool.call(false, "ask"); got != notKept {
+		t.Fatalf("the call waited for a larger document, and got %s", got)
 	}
 }
 

@@ -45,7 +45,12 @@ func documentsOf(ctx context.Context) []string {
 }
 
 // remember adds the engine to the holders of the documents, after those it has.
+// A state after a write is as large as the one before.
 func (p *Pool) remember(documents []string, engine *Runtime) {
+	size := 0
+	for _, name := range documents {
+		size = max(size, p.sizes[name])
+	}
 	for _, name := range documents {
 		holders, ok := p.holders[name]
 		if slices.Contains(holders, engine) {
@@ -54,9 +59,11 @@ func (p *Pool) remember(documents []string, engine *Runtime) {
 		if !ok {
 			if len(p.known) == documentsKnown {
 				delete(p.holders, p.known[0])
+				delete(p.sizes, p.known[0])
 				p.known = slices.Delete(p.known, 0, 1)
 			}
 			p.known = append(p.known, name)
+			p.sizes[name] = size
 		}
 		p.holders[name] = append(holders, engine)
 	}
@@ -102,6 +109,7 @@ func (p *Pool) forget(engine *Runtime) {
 			return false
 		}
 		delete(p.holders, name)
+		delete(p.sizes, name)
 		return true
 	})
 }

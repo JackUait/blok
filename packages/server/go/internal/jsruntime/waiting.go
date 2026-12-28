@@ -18,21 +18,27 @@ const (
 // waiter is a call that waits for an engine.
 type waiter struct {
 	documents []string
-	brings    bool
-	since     time.Time
+	// brings is the length of the document it carries, 0 for none.
+	brings int
+	since  time.Time
 	// engine gets one engine, or nil: a free one has the brought document.
 	engine chan *Runtime
 }
 
-// work is what a busy engine does. brings is the document it is given.
+// work is what a busy engine does. brings is the document it is given, and
+// size the length of that one.
 type work struct {
 	since  time.Time
 	brings string
+	size   int
 }
 
-// take waits for an engine. since is when the call began.
-func (p *Pool) take(ctx context.Context, since time.Time) (*Runtime, error) {
-	w := &waiter{documents: documentsOf(ctx), brings: ctx.Value(bringsKey{}) != nil, since: since, engine: make(chan *Runtime, 1)}
+// take waits for an engine for a call with this input. since is when it began.
+func (p *Pool) take(ctx context.Context, input string, since time.Time) (*Runtime, error) {
+	w := &waiter{documents: documentsOf(ctx), since: since, engine: make(chan *Runtime, 1)}
+	if ctx.Value(bringsKey{}) != nil && len(w.documents) > 0 {
+		w.brings = len(input)
+	}
 	p.mu.Lock()
 	p.waiters = append(p.waiters, w)
 	p.serve()
@@ -102,7 +108,7 @@ func (p *Pool) serve() {
 		if len(p.idle) == 0 {
 			return false
 		}
-		if w.brings && len(w.documents) > 0 && p.freeHolder(w.documents[:1]) {
+		if w.brings > 0 && p.freeHolder(w.documents[:1]) {
 			w.engine <- nil
 			return true
 		}
@@ -113,8 +119,9 @@ func (p *Pool) serve() {
 		engine := p.idle[at]
 		p.idle = slices.Delete(p.idle, at, at+1)
 		does := work{since: now}
-		if w.brings && len(w.documents) > 0 {
-			does.brings = w.documents[0]
+		if w.brings > 0 {
+			does.brings, does.size = w.documents[0], w.brings
+			p.sizes[does.brings] = w.brings
 			p.remember(w.documents[:1], engine)
 		}
 		p.busy[engine] = does
@@ -145,15 +152,19 @@ func (p *Pool) choose(w *waiter, now time.Time) int {
 }
 
 // worthWaiting says whether a busy engine that holds one of the documents will
-// be free sooner than another one has a copy.
+// be free sooner than another one has a copy. One that reads another document
+// may end a little later, if that one is up to twice as large. But the call's own
+// copy would keep an engine from the documents there, and their calls would then
+// bring copies too.
 func (p *Pool) worthWaiting(w *waiter, now time.Time) bool {
 	return slices.ContainsFunc(w.documents, func(name string) bool {
 		return slices.ContainsFunc(p.holders[name], func(holder *Runtime) bool {
 			does, busy := p.busy[holder]
 			limit := p.patience
-			if does.brings == name {
+			if does.brings == name || does.brings != "" && does.size <= 2*p.sizes[name] {
 				limit = p.copyPatience
-			} else if w.brings {
+			}
+			if w.brings > 0 && does.brings != name {
 				return false
 			}
 			return busy && now.Sub(does.since) < limit && now.Sub(w.since) < limit

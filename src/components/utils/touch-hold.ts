@@ -38,6 +38,15 @@ interface Press {
 /** Touches that already have an owner. A card's touch bubbles on to the block that holds the board. */
 const claimed = new WeakSet<Event>();
 
+/**
+ * Keeps a touch from every {@link TouchHold} above. For a control that starts
+ * its own drag on the press: the block would be picked up too.
+ * @param event - the control's touchstart
+ */
+export const claimTouch = (event: Event): void => {
+  claimed.add(event);
+};
+
 const pointOf = (touch: Touch | undefined): HeldPoint | null =>
   touch === undefined ? null : { clientX: touch.clientX, clientY: touch.clientY };
 

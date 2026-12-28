@@ -3,6 +3,7 @@ import type { I18n } from '../../../types/api';
 import { createTooltipContent, TOOLTIP_INK } from '../../components/modules/toolbar/tooltip';
 import { show as showTooltip, showReadout, hide as hideTooltip } from '../../components/utils/tooltip';
 import { getElementDirection } from '../../components/utils/direction';
+import { claimTouch } from '../../components/utils/touch-hold';
 
 
 import { columnSteps, rowSteps } from './table-add-steps';
@@ -123,6 +124,7 @@ export class TableCornerDrag {
 
     this.hitZone.addEventListener('mouseenter', this.boundMouseEnter);
     this.hitZone.addEventListener('mouseleave', this.boundMouseLeave);
+    this.hitZone.addEventListener('touchstart', claimTouch, { passive: true });
     this.hitZone.addEventListener('pointerdown', this.boundPointerDown);
 
     this.wrapper.appendChild(this.hitZone);

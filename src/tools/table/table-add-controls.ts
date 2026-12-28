@@ -2,6 +2,7 @@ import type { I18n } from '../../../types/api';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { IconPlus20 } from '../../components/icons';
 import { createTooltipContent, TOOLTIP_INK } from '../../components/modules/toolbar/tooltip';
+import { claimTouch } from '../../components/utils/touch-hold';
 import { hide as hideTooltip, onHover, show as showTooltip, showReadout } from '../../components/utils/tooltip';
 import { twMerge } from '../../components/utils/tw';
 import { getElementDirection } from '../../components/utils/direction';
@@ -229,6 +230,7 @@ export class TableAddControls {
     document.addEventListener('pointermove', this.boundTrackPointer, { capture: true, passive: true });
     document.addEventListener('pointerup', this.boundTrackPointerUp, { capture: true, passive: true });
 
+    [this.addRowBtn, this.addColBtn].forEach(btn => btn.addEventListener('touchstart', claimTouch, { passive: true }));
     this.addRowBtn.addEventListener('pointerdown', this.boundRowPointerDown);
     this.addColBtn.addEventListener('pointerdown', this.boundColPointerDown);
   }

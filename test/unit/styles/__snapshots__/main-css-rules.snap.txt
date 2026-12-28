@@ -11371,6 +11371,10 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 
 }
 
+:is([data-blok-table-grip], [data-blok-table-add-row], [data-blok-table-add-col], [data-blok-table-corner-drag]) {
+  touch-action: none;
+}
+
 [data-blok-table-grip]:not(.bg-gray-200):not(.bg-blue-500) {
   background-color: var(--blok-icon-faint);
   border-color: var(--_blok-table-grip-outline);

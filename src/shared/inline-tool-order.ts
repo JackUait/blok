@@ -37,7 +37,7 @@ export const INLINE_TOOL_ORDER: readonly string[] = [
  * the wide rows with words stand last. These are popover item names.
  */
 const PHONE_FIRST: readonly string[] = ['marker', 'bold', 'italic', 'underline', 'strikethrough', 'link', 'inlineCode'];
-const PHONE_LAST: readonly string[] = ['more', 'convert-to', 'askAi'];
+const PHONE_LAST: readonly string[] = ['more', 'convert-to', 'askAi', 'askAiSkills'];
 
 /**
  * @param name - the item's name, or undefined for an item without one

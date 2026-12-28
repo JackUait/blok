@@ -262,8 +262,11 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     // A turned device or a split screen: the card must follow its text into the new window.
     this.listeners.on(window, 'resize', () => {
       this.positioner = new InlinePositioner(isMobileScreen());
-      if (this.standsInBar && !isMobileScreen()) {
+      if (this.opened && !this.hasDirectMenuOpen && this.standsInBar !== isMobileScreen()) {
         this.close();
+        void this.tryToShow();
+
+        return;
       }
       if (!this.hasDirectMenuOpen) {
         this.placeCard();

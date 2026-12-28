@@ -354,11 +354,11 @@ func (l *liveSession) markRefusal(name string) json.RawMessage {
 
 // stepChange is the bundle's replay input (changedDocument in
 // src/view/server-runtime.ts): the blocks a step writes, those it takes out,
-// the root's order after it and the page's own fields.
+// the root's order after it and the page's own fields. No Root: its order stays.
 type stepChange struct {
 	Changed []json.RawMessage          `json:"changed"`
 	Removed []string                   `json:"removed"`
-	Root    []string                   `json:"root"`
+	Root    []string                   `json:"root,omitzero"`
 	Page    map[string]json.RawMessage `json:"page"`
 }
 
@@ -369,9 +369,8 @@ func replayBetween(now []exportedBlock, after json.RawMessage) stepChange {
 // changeBetween is what turns now into after. page holds the fields after it,
 // as an object that may hold the blocks too.
 func changeBetween(now, after []exportedBlock, page json.RawMessage) stepChange {
-	change := stepChange{Changed: []json.RawMessage{}, Removed: []string{}, Root: []string{}}
-	_ = json.Unmarshal(page, &change.Page)
-	delete(change.Page, "blocks")
+	change := changeOfPage(page)
+	change.Root = []string{}
 	before := map[string]json.RawMessage{}
 	for _, block := range now {
 		before[block.ID] = block.Raw
@@ -390,6 +389,32 @@ func changeBetween(now, after []exportedBlock, page json.RawMessage) stepChange 
 	}
 	sort.Strings(change.Removed)
 	return change
+}
+
+func changeOfPage(page json.RawMessage) stepChange {
+	change := stepChange{Changed: []json.RawMessage{}, Removed: []string{}}
+	_ = json.Unmarshal(page, &change.Page)
+	delete(change.Page, "blocks")
+	return change
+}
+
+// changeInPlace is changeBetween without the root when each block kept its
+// place: the engine has the order. False when one did not.
+func changeInPlace(now, after []exportedBlock, page json.RawMessage) (stepChange, bool) {
+	if len(now) != len(after) {
+		return stepChange{}, false
+	}
+	change := changeOfPage(page)
+	for i, block := range after {
+		if bytes.Equal(now[i].Raw, block.Raw) {
+			continue
+		}
+		if now[i].ID != block.ID || (now[i].Parent == nil) != (block.Parent == nil) {
+			return stepChange{}, false
+		}
+		change.Changed = append(change.Changed, block.Raw)
+	}
+	return change, true
 }
 
 // approvedReplay is the gate's answer: a refusal, a question, or neither when

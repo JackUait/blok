@@ -393,3 +393,23 @@ func TestALiveWriteReadsTheBlocksOfADocumentOnce(t *testing.T) {
 		t.Fatal("the next write read the same document again")
 	}
 }
+
+// The root of a long page is long too, so an edit that keeps its order leaves it out.
+func TestAnEditNamesTheRootOnlyWhenABlockMoved(t *testing.T) {
+	one, two, new := `{"id":"a","type":"paragraph","data":{"text":"one"}}`, `{"id":"b","type":"paragraph","data":{"text":"two"}}`, `{"id":"a","type":"paragraph","data":{"text":"new"}}`
+	inside := `{"id":"b","type":"paragraph","data":{"text":"two"},"parent":"a"}`
+	for blocks, want := range map[string]string{
+		new + "," + two:    `{"changed":[` + new + `],"removed":[],"page":{"title":"T"}}`,
+		two + "," + one:    `{"changed":[],"removed":[],"root":["b","a"],"page":{"title":"T"}}`,
+		one + "," + inside: `{"changed":[` + inside + `],"removed":[],"root":["a"],"page":{"title":"T"}}`,
+	} {
+		base := &heldDocument{key: "base", document: json.RawMessage(`{"blocks":[` + one + "," + two + `]}`)}
+		base.wasSent()
+		held := &heldDocument{document: json.RawMessage(`{"blocks":[` + blocks + `]}`), page: json.RawMessage(`{"title":"T"}`)}
+		held.base.Store(base)
+		change, from := held.changeForEngine(t.Context())
+		if got, _ := json.Marshal(change); string(got) != want || from != "base" {
+			t.Fatalf("%s from %q, not %s", got, from, want)
+		}
+	}
+}

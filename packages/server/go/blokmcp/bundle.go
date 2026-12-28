@@ -185,7 +185,10 @@ func (h *heldDocument) changeForEngine(ctx context.Context) (*stepChange, string
 	if !base.sent.Load() {
 		return nil, ""
 	}
-	change := changeBetween(base.exportedBlocks(), h.exportedBlocks(), h.page)
+	change, ok := changeInPlace(base.exportedBlocks(), h.exportedBlocks(), h.page)
+	if !ok {
+		change = changeBetween(base.exportedBlocks(), h.exportedBlocks(), h.page)
+	}
 	if len(change.Changed) > len(h.exportedBlocks())/2 {
 		return nil, ""
 	}

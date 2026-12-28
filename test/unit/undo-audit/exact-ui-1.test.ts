@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Block } from '../../../src/components/block';
+import { Table } from '../../../src/tools';
 import type { OutputBlockData } from '../../../types';
 import { ALL_TOOLS, bootExact, expectExactUndo, holderOf, P, settle, type Booted } from './helpers/exactness';
 
@@ -358,6 +359,107 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
         expect(JSON.stringify(after.saved)).toContain('"type":"multi"');
       });
     }
+  });
+
+  describe('UI-4 blocks that go into one, with children', () => {
+    const N = (id: string, content: string[] = [], parent?: string): OutputBlockData =>
+      ({ ...P(id, id, parent), ...(content.length > 0 ? { content } : {}) });
+    const treeOf = (snap: { saved: unknown }): Array<[string, string | null]> => savedOf(snap).map(bl => [bl.id, bl.parent ?? null]);
+
+    /** Merges `ids`, and gives the snapshots and the removals the host heard of, in order. */
+    const merge = async (blocks: OutputBlockData[], ids: string[]): Promise<{
+      before: { saved: unknown }; after: { saved: unknown }; removed: Array<[string, unknown]>;
+    }> => {
+      const removed: Array<[string, unknown]> = [];
+      const heard = { on: true };
+      const b = await boot(blocks, {
+        ...MULTI_CONFIG,
+        onChange: (_api: unknown, change: CustomEvent | CustomEvent[]) => {
+          for (const event of [change].flat()) {
+            if (heard.on && event.type === 'block-removed') {
+              removed.push([event.detail.target.id, event.detail.index]);
+            }
+          }
+        },
+      });
+      const act = menuAction(b, ids[0], ['convert-to', 'multi'], ids.slice(1));
+      const { before, after } = await expectExactUndo(b, async () => {
+        await act();
+        await vi.waitFor(() => expect(removed.length).toBeGreaterThanOrEqual(ids.length > 1 ? 1 : 0), { timeout: 3_000 });
+        heard.on = false;
+      });
+
+      return { before, after, removed };
+    };
+
+    it('two blocks next to each other leave their unselected children in place', async () => {
+      const { after, removed } = await merge([
+        N('c1'), N('a', ['a1', 'a2']), N('a1', [], 'a'), N('a2', [], 'a'), N('b', ['b1']), N('b1', [], 'b'), OUT,
+      ], ['c1', 'a', 'b']);
+
+      expect(treeOf(after)).toEqual([['c1', null], ['a1', null], ['a2', null], ['b1', null], ['out', null]]);
+      expect(dataOf(after, 'c1')).toEqual({ items: [{ content: 'c1' }, { content: 'a' }, { content: 'b' }] });
+      expect(removed.map(([id]) => id)).toEqual(['a', 'b']);
+    });
+
+    it('a child that stays keeps its own children, inside a callout too', async () => {
+      const { after } = await merge([
+        { id: 'box', type: 'callout', data: { emoji: '', textColor: null, backgroundColor: null }, content: ['c1', 'a', 'z'] },
+        N('c1', [], 'box'), N('a', ['a1'], 'box'), N('a1', ['a2'], 'a'), N('a2', [], 'a1'), N('z', [], 'box'), OUT,
+      ], ['c1', 'a']);
+
+      expect(treeOf(after)).toEqual([['box', null], ['c1', 'box'], ['a1', 'box'], ['a2', 'a1'], ['z', 'box'], ['out', null]]);
+    });
+
+    it('a parent and its child selected together keep the child as a block', async () => {
+      const { after } = await merge([N('c1'), N('a', ['a1']), N('a1', [], 'a'), OUT], ['c1', 'a', 'a1']);
+
+      expect(treeOf(after)).toEqual([['c1', null], ['a1', null], ['out', null]]);
+      expect(dataOf(after, 'c1')).toEqual({ items: [{ content: 'c1' }, { content: 'a' }] });
+    });
+
+    it('a parent that is the first block, with its selected child', async () => {
+      const { after, removed } = await merge([N('a', ['a1']), N('a1', [], 'a'), N('b'), OUT], ['a', 'a1', 'b']);
+
+      expect(savedOf(after).map(bl => bl.id)).toEqual(['a', 'a1', 'out']);
+      expect(dataOf(after, 'a')).toEqual({ items: [{ content: 'a' }, { content: 'b' }] });
+      expect(removed.map(([id]) => id)).toEqual(['b']);
+    });
+
+    it('the host hears of each block first to last, at the place it had then', async () => {
+      const { removed } = await merge([N('c1'), N('c2'), N('c3'), N('c4'), OUT], ['c1', 'c2', 'c3', 'c4']);
+
+      expect(removed).toEqual([['c2', 1], ['c3', 1], ['c4', 1]]);
+    });
+
+    it('many lines of a cell save the table and write the document as often as few', async () => {
+      const workOf = async (count: number): Promise<{ saves: number; writes: number }> => {
+        const ids = Array.from({ length: count }, (_, index) => `l${index}`);
+        const b = await boot([
+          { id: 'box', type: 'table', data: { withHeadings: false, content: [[{ blocks: ids }, { blocks: ['z'] }]] }, content: [...ids, 'z'] },
+          ...ids.map(id => N(id, [], 'box')), N('z', [], 'box'), OUT,
+        ], MULTI_CONFIG);
+        const yjs = b.editor.module.yjsManager as unknown as { removeBlock: (id: string) => void; removeBlocks: (ids: string[]) => void };
+        const save = vi.spyOn(Table.prototype, 'save');
+        const writes = [vi.spyOn(yjs, 'removeBlock'), vi.spyOn(yjs, 'removeBlocks')];
+
+        await menuAction(b, ids[0], ['convert-to', 'multi'], ids.slice(1))();
+        await settle();
+        const work = { saves: save.mock.calls.length, writes: writes.reduce((sum, spy) => sum + spy.mock.calls.length, 0) };
+
+        expect((await b.editor.save()).blocks.map(bl => bl.id)).toEqual(['box', ids[0], 'z', 'out']);
+        vi.restoreAllMocks();
+        mod(b).blockSettings.close();
+        await b.destroy();
+        booted = undefined;
+
+        return work;
+      };
+      const few = await workOf(3);
+
+      expect(few.writes).toBeGreaterThan(0);
+      expect(await workOf(12)).toEqual(few);
+    });
   });
 
   describe('UI-5 Turn into explodes items into separate blocks', () => {

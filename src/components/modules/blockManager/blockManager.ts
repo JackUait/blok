@@ -1229,7 +1229,8 @@ export class BlockManager extends Module {
   /**
    * Remove many blocks as one undo entry. They leave the shared document in one
    * write: a write each reads its whole order list. Hosts hear of each block.
-   * @param blocks - the blocks, highest index first
+   * @param blocks - the blocks, highest index first; first to last when children
+   *   of a block stay, because each child is placed after the block before it
    * @param options - how to remove them
    * @param options.addLastBlock - insert a default block when none is left
    * @param options.beforeCleanup - runs after the shared write, before the blocks leave the page
@@ -1252,7 +1253,8 @@ export class BlockManager extends Module {
       // writes Yjs itself, and that write must join this undo entry.
       inOneGo(() => blocks.forEach((block) => {
         if (this.getBlockIndex(block) !== -1) {
-          removals.push(this.removeBlock(block, addLastBlock, true));
+          // Children that stay move up, and only the full removal writes their new parent.
+          removals.push(this.removeBlock(block, addLastBlock, block.contentIds.length === 0));
         }
       }));
     });

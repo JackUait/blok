@@ -126,7 +126,7 @@ const buildSettings = (sources: Source[]) => {
       unselectBlock: vi.fn() },
     BlockManager: { currentBlock: blocks[0],
       replace,
-      removeBlock: vi.fn(async () => undefined) },
+      removeTogether: vi.fn(async () => undefined) },
     CrossBlockSelection: { isCrossBlockSelectionStarted: false },
     Tools: { blockTools: tools },
     API: { methods: api, blockDataForHost: (_tool: unknown, data: unknown) => data },

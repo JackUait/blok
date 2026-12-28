@@ -14,8 +14,6 @@ const REPO_ROOT = resolve(__dirname, '../../..');
 const KNOWN: Record<string, number> = {
   // A delete over blocks. To fix.
   'src/components/modules/blockEvents/composers/blockSelectionKeys.ts': 2,
-  // Blocks turned into one. To fix.
-  'src/components/modules/toolbar/blockSettings.ts': 1,
 };
 
 const EACH = /^(forEach|map|flatMap)$/;

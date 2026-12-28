@@ -483,12 +483,12 @@ describe('undo that swaps a table cell back', () => {
       {
         id: 'T',
         type: 'table',
-        content: rows.flatMap((row) => [`${row}-text`, `${row}-pad`]),
+        content: rows.flatMap((row) => (row === 'r0' ? ['r0-text'] : [`${row}-text`, `${row}-pad`])),
         data: { withHeadings: false, content: rows.map((rowId) => [{ id: 'k0', rowId, blocks: [`${rowId}-text`] }]) },
       },
       ...rows.flatMap((row) => [
         { id: `${row}-text`, type: 'paragraph', data: { text: row }, parent: 'T' },
-        { id: `${row}-pad`, type: 'paragraph', data: { text: '' }, parent: 'T' },
+        ...(row === 'r0' ? [] : [{ id: `${row}-pad`, type: 'paragraph', data: { text: '' }, parent: 'T' }]),
       ]),
     ]);
 
@@ -513,7 +513,7 @@ describe('undo that swaps a table cell back', () => {
       cells.set('added', added);
       added.set('id', 'added');
       added.set('rowId', rowId);
-      added.set('blocks', Y.Array.from([`${rowId}-pad`]));
+      added.set('blocks', Y.Array.from(rowId === 'r0' ? [] : [`${rowId}-pad`]));
     };
 
     store.blocksMap.doc?.transact(() => addCell('r0'), 'local');
@@ -522,8 +522,7 @@ describe('undo that swaps a table cell back', () => {
     const looks = vi.spyOn(order, 'toArray');
 
     expect(history.undo()).toBe(true);
-    // One for the first row's own cell, one for the cells of all other rows.
-    expect(looks.mock.calls.length).toBeLessThanOrEqual(2);
+    expect(looks).toHaveBeenCalledTimes(1);
     looks.mockRestore();
     expect(store.toJSON().map((block) => block.id)).toEqual(['T', ...rows.map((row) => `${row}-text`)]);
     expect(integrity(store, 'T')).toEqual({ missingRefs: [], unreferencedChildren: [] });

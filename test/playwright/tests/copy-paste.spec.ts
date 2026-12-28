@@ -1399,10 +1399,11 @@ test.describe('copy and paste', () => {
       { id: 'tgt', type: 'paragraph', data: { text: '' } },
     ];
 
-    /** Copy or cut the block `id` with its subtree, then paste it into the empty `tgt`. */
+    /**
+     * Copy or cut the block `id` with its subtree, then paste it into the empty `tgt`.
+     * Returns the ids on the page right before the paste: a cut block comes back with its own.
+     */
     const copyAndPaste = async (page: Page, id: string, kind: 'copy' | 'cut'): Promise<Set<string>> => {
-      const sourceIds = new Set((await saveBlok(page)).blocks.map((block) => block.id ?? ''));
-
       await page.locator(`[data-blok-id="${id}"] [contenteditable="true"]`).first().click();
       await page.keyboard.press(`${await modKey(page)}+a`);
       await page.keyboard.press(`${await modKey(page)}+a`);
@@ -1414,6 +1415,7 @@ test.describe('copy and paste', () => {
       if (kind === 'cut') {
         await expect(page.locator(`[data-blok-id="${id}"]`)).toHaveCount(0);
       }
+      const sourceIds = new Set((await saveBlok(page)).blocks.map((block) => block.id ?? ''));
 
       await page.locator('[data-blok-id="tgt"] [contenteditable="true"]').click();
       await paste(page, page.locator(':focus'), clipboardData);
@@ -2654,13 +2656,13 @@ test.describe('copy and paste', () => {
       { id: 'tgt', type: 'paragraph', data: { text: '' } },
     ];
 
-    /** The copied column_lists (any column_list but the source) as [columns' data, columns' texts]. */
-    const pastedLayouts = async (page: Page): Promise<unknown[]> => {
+    /** The pasted column_lists (any but the one still on the page, `source`) as [columns' data, columns' texts]. */
+    const pastedLayouts = async (page: Page, source: string | null): Promise<unknown[]> => {
       const { blocks } = await saveBlok(page);
       const byId = new Map(blocks.map((b) => [b.id, b]));
 
       return blocks
-        .filter((b) => b.type === 'column_list' && b.id !== 'cl')
+        .filter((b) => b.type === 'column_list' && b.id !== source)
         .map((list) => (list.content ?? []).map((columnId) => {
           const column = byId.get(columnId);
 
@@ -2688,7 +2690,7 @@ test.describe('copy and paste', () => {
 
       await pasteIntoTarget(page, clipboardData);
 
-      await expect.poll(() => pastedLayouts(page)).toEqual([[
+      await expect.poll(() => pastedLayouts(page, 'cl')).toEqual([[
         ['column', { widthRatio: 2 }, ['Left col']],
         ['column', {}, ['Right col']],
       ]]);
@@ -2706,7 +2708,7 @@ test.describe('copy and paste', () => {
 
       await pasteIntoTarget(page, clipboardData);
 
-      await expect.poll(() => pastedLayouts(page)).toEqual([[
+      await expect.poll(() => pastedLayouts(page, null)).toEqual([[
         ['column', { widthRatio: 2 }, ['Left col']],
         ['column', {}, ['Right col']],
       ]]);

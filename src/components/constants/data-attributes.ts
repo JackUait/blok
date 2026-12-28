@@ -719,6 +719,9 @@ export const DATA_ATTR = {
 /** `data-blok-keyboard-owner` value: Cmd/Ctrl+A there skips the text stage and selects every block. */
 export const KEYBOARD_OWNER_SELECT_ALL = 'select-all';
 
+/** `data-blok-keyboard-owner` value: a dialog that leaves the document in view. Undo and redo there reach the editor it makes inert. */
+export const KEYBOARD_OWNER_QUESTION = 'question';
+
 /** Event a keyboard owner dispatches to hand an arrow back to Blok at its edge. */
 export const KEYBOARD_OWNER_EDGE_EVENT = 'blok-keyboard-owner-edge';
 

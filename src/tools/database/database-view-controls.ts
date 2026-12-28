@@ -268,6 +268,8 @@ export class DatabaseViewControls {
     stepTimer: ReturnType<typeof setTimeout> | null;
   } | null = null;
   private destroyed = false;
+  /** Aborts on destroy, and closes a question still open. */
+  private readonly gone = new AbortController();
 
   constructor(host: ViewControlsHost) {
     this.host = host;
@@ -711,6 +713,7 @@ export class DatabaseViewControls {
   destroy(): void {
     this.endTypingRun();
     this.destroyed = true;
+    this.gone.abort();
     if (this.sortHistory !== null) liveSortControls.get(this.sortHistory.key)?.delete(this);
     this.endSearchClose();
     this.cancelSearchFold();
@@ -1000,6 +1003,7 @@ export class DatabaseViewControls {
       borderedCancel: true,
       focusConfirm: true,
       directionSource: this.toolbar,
+      signal: this.gone.signal,
     }).then((save) => {
       // A peer may have saved, reset or locked it while the dialog was open.
       if (!save || this.host.savedView()?.id !== view.id || this.host.locked() || this.host.readOnly() || !this.hasPersonalEdits(view.id)) return;

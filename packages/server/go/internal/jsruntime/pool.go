@@ -264,8 +264,12 @@ func (p *Pool) take(ctx context.Context) (*Runtime, error) {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	documents := documentsOf(ctx)
-	at := p.choose(documents, ctx.Value(bringsKey{}) != nil)
+	documents, brings := documentsOf(ctx), ctx.Value(bringsKey{}) != nil
+	if brings && len(documents) > 0 && p.freeHolder(documents[:1]) {
+		p.free <- struct{}{}
+		return nil, errKept
+	}
+	at := p.choose(documents, brings)
 	engine := p.idle[at]
 	p.idle = slices.Delete(p.idle, at, at+1)
 	p.remember(documents, engine)
@@ -334,6 +338,9 @@ func (p *Pool) Invoke(ctx context.Context, op, input string, timeout *time.Durat
 // run runs the call on one engine, and gives the engine that is back in the pool.
 func (p *Pool) run(ctx context.Context, op, input string, limit time.Duration) (string, *Runtime, error) {
 	engine, err := p.take(ctx)
+	if errors.Is(err, errKept) {
+		return Kept, nil, nil
+	}
 	if err != nil {
 		return "", nil, err
 	}

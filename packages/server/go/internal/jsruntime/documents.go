@@ -2,6 +2,7 @@ package jsruntime
 
 import (
 	"context"
+	"errors"
 	"slices"
 )
 
@@ -12,6 +13,12 @@ const documentsKnown = 256
 // notKept is the bundle's answer from an engine that does not hold the named
 // document (src/view/server-runtime.ts).
 const notKept = `{"documentNotKept":true}`
+
+// Kept answers a call that brings a document to a pool where a free engine has
+// it by now: the caller asks for it by name.
+const Kept = `{"documentKept":true}`
+
+var errKept = errors.New("jsruntime: a free engine has the document")
 
 type documentsKey struct{}
 
@@ -25,7 +32,8 @@ func OnDocuments(ctx context.Context, names ...string) context.Context {
 type bringsKey struct{}
 
 // Bringing says that the call carries the first of its documents whole. It
-// runs on an engine without that one, or the next call would lack it again.
+// runs on an engine without that one, or the next call would lack it again. The
+// answer is Kept when a free engine has it.
 func Bringing(ctx context.Context) context.Context {
 	return context.WithValue(ctx, bringsKey{}, true)
 }
@@ -86,14 +94,19 @@ func (p *Pool) lacks(documents []string, engine *Runtime) bool {
 	if at := slices.Index(p.idle, engine); at > 0 {
 		p.idle = slices.Insert(slices.Delete(p.idle, at, at+1), 0, engine)
 	}
-	free := false
 	for _, name := range documents {
 		if holders, ok := p.holders[name]; ok {
 			p.holders[name] = slices.DeleteFunc(holders, func(holder *Runtime) bool { return holder == engine })
-			free = free || slices.ContainsFunc(p.holders[name], func(holder *Runtime) bool { return slices.Contains(p.idle, holder) })
 		}
 	}
-	return free
+	return p.freeHolder(documents)
+}
+
+// freeHolder says whether a free engine holds one of the documents.
+func (p *Pool) freeHolder(documents []string) bool {
+	return slices.ContainsFunc(documents, func(name string) bool {
+		return slices.ContainsFunc(p.holders[name], func(holder *Runtime) bool { return slices.Contains(p.idle, holder) })
+	})
 }
 
 // forget drops the documents of an engine that is thrown away.

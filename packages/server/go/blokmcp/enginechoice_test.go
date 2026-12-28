@@ -207,22 +207,53 @@ func TestCallsAtOnceDoNotSendADocumentAgainAndAgain(t *testing.T) {
 		both.Go(read)
 		both.Wait()
 	}
-	if count := sent.count.Load(); count > 3 {
-		t.Fatalf("the document was sent %d times to two engines", count)
+	if read := sent.read.Load(); read > 2 {
+		t.Fatalf("two engines read the document %d times", read)
+	}
+}
+
+// Eight calls at once on a document no engine has: those that waited for an
+// engine find it there, and each engine reads it once at most.
+func TestCallsThatWaitedDoNotBringTheDocumentAgain(t *testing.T) {
+	fixture := newHeldFixture(t, twoParagraphs)
+	pool, err := newPool(2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixture.runtime.inner = pool
+	sent := &sentWhole{real: pool}
+	held := wordsDocument("for eight")
+	var all sync.WaitGroup
+	for range 8 {
+		all.Go(func() {
+			answer, err := (bundle{runtime: sent}).call(t.Context(), "mcpRead", heldInput(held, true), nil)
+			if err != nil || !strings.Contains(string(answer), "for eight") {
+				t.Errorf("%s %v", answer, err)
+			}
+		})
+	}
+	all.Wait()
+	if read := sent.read.Load(); read > 2 {
+		t.Fatalf("two engines read the document %d times", read)
 	}
 }
 
 type sentWhole struct {
-	real  invoker
-	count atomic.Int32
+	real invoker
+	// read counts the whole documents an engine read.
+	read atomic.Int32
 }
 
 func (s *sentWhole) Invoke(ctx context.Context, op, input string, timeout *time.Duration) (string, error) {
 	if strings.Contains(input, `"document":{`) {
-		s.count.Add(1)
 		// As long as a large document takes to write out: the first engine is
 		// free again by then.
 		time.Sleep(20 * time.Millisecond)
+		answer, err := s.real.Invoke(ctx, op, input, timeout)
+		if answer != jsruntime.Kept {
+			s.read.Add(1)
+		}
+		return answer, err
 	}
 	return s.real.Invoke(ctx, op, input, timeout)
 }

@@ -123,27 +123,38 @@ func (b bundle) call(ctx context.Context, op string, input any, out any) (json.R
 		named = true
 	}
 	ctx = jsruntime.OnDocuments(ctx, documentNames(wire)...)
-	if named {
-		answer, err := b.invoke(ctx, op, wire, nil)
+	var whole map[string]any
+	for {
+		if named {
+			answer, err := b.invoke(ctx, op, wire, nil)
+			if err != nil {
+				return nil, err
+			}
+			if !bytes.Equal(answer, documentNotKept) {
+				held.wasSent()
+				return answer, decodeAnswer(op, answer, out)
+			}
+		}
+		if whole == nil {
+			delete(wire, "documentFrom")
+			delete(wire, "documentChange")
+			whole = maps.Clone(wire)
+			whole["document"] = held.document
+			if held.history != nil {
+				whole["history"] = held.history.json()
+			}
+		}
+		answer, err := b.invoke(jsruntime.Bringing(ctx), op, whole, nil)
 		if err != nil {
 			return nil, err
 		}
-		if !bytes.Equal(answer, documentNotKept) {
+		if string(answer) != jsruntime.Kept {
 			held.wasSent()
 			return answer, decodeAnswer(op, answer, out)
 		}
+		// Another call brought it while this one waited.
+		named = true
 	}
-	delete(wire, "documentFrom")
-	delete(wire, "documentChange")
-	wire["document"] = held.document
-	if held.history != nil {
-		wire["history"] = held.history.json()
-	}
-	answer, err := b.invoke(jsruntime.Bringing(ctx), op, wire, out)
-	if err == nil {
-		held.wasSent()
-	}
-	return answer, err
 }
 
 // documentNames are the kept documents a call works from, then the one it leaves.

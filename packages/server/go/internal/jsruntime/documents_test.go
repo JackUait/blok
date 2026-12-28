@@ -133,25 +133,39 @@ func TestAnEngineThatLacksADocumentIsNotItsHolder(t *testing.T) {
 	}
 }
 
-func TestADocumentIsBroughtToAnEngineWithoutIt(t *testing.T) {
+// A call that waited with a whole document may find that an engine got it
+// meanwhile. The engine is asked for it by name: a copy more is work for nothing.
+func TestADocumentIsNotBroughtWhenAFreeEngineHasIt(t *testing.T) {
 	pool, err := newPoolFromSource(keepingScript, 2, time.Minute, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	ctx := OnDocuments(context.Background(), "d")
-	first, err := pool.take(ctx)
+	bring := func() string {
+		t.Helper()
+		answer, err := pool.Invoke(Bringing(ctx), "keep", "d", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return answer
+	}
+	if got := bring(); got != "kept" {
+		t.Fatalf("the first copy: %s", got)
+	}
+	if got := bring(); got != Kept {
+		t.Fatalf("a second copy was brought: %s", got)
+	}
+	// The engine is busy: the other one gets a copy.
+	holder, err := pool.take(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	pool.put(first)
-	second, err := pool.take(Bringing(ctx))
-	if err != nil || second == first {
-		t.Fatalf("the document was brought to the engine that has it: %v", err)
+	if got := bring(); got != "kept" {
+		t.Fatalf("no copy for the free engine: %s", got)
 	}
-	pool.put(second)
-	// Every engine has it: one dropped it, and the call still runs.
-	if _, err := pool.take(Bringing(ctx)); err != nil {
-		t.Fatal(err)
+	pool.put(holder)
+	if len(pool.free) != 2 || len(pool.idle) != 2 {
+		t.Fatalf("%d of 2 engines are free", len(pool.free))
 	}
 }
 

@@ -123,7 +123,8 @@ export class ReadOnly extends Module {
    * Effective read-only is the host's wish OR collaboration's veto. Turning it
    * OFF while collaboration blocks editing is refused outright rather than
    * silently ignored: an editor that reports itself editable while nothing it
-   * accepts can be saved is the worse lie.
+   * accepts can be saved is the worse lie. The wish is kept, and editing opens
+   * by itself once collaboration allows it.
    * @param state - (optional) read-only state or toggle
    * @param isInitial - (optional) true when blok is initializing
    */
@@ -131,6 +132,9 @@ export class ReadOnly extends Module {
     // `isInitial` is the boot call, which is the module APPLYING the arbitrated
     // state, not a host asking for one — refusing it would leave boot unapplied.
     if (!state && !isInitial && this.isEditingBlockedByCollaboration) {
+      // Kept, though refused now: the host asks once, and may ask before the
+      // grant arrives. Without it the editor would stay read-only for good.
+      this.hostRequestedReadOnly = false;
       log('Read-only cannot be turned off yet: the collaboration session is not synced, or grants no write access.', 'warn');
 
       return this.readOnlyEnabled;

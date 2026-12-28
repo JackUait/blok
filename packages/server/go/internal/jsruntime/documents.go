@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"time"
 )
 
 // documentsKnown bounds what a pool remembers. Each state of a document has
@@ -23,8 +24,8 @@ var errKept = errors.New("jsruntime: a free engine has the document")
 type documentsKey struct{}
 
 // OnDocuments names the kept documents a call works from and the ones it
-// leaves. The call runs on the engine that holds one of them, if it is free,
-// so that not every engine needs a copy.
+// leaves. The call runs on an engine that holds one of them, and waits a little
+// for it, so that not every engine needs a copy.
 func OnDocuments(ctx context.Context, names ...string) context.Context {
 	return context.WithValue(ctx, documentsKey{}, names)
 }
@@ -43,32 +44,7 @@ func documentsOf(ctx context.Context) []string {
 	return names
 }
 
-// choose gives the place in idle of the engine for a call. It only saves work:
-// an engine answers for a name it holds, and asks for the document otherwise.
-// A document with no free holder goes to the engine that rests longest: the one
-// used last would drop its others.
-func (p *Pool) choose(documents []string, brings bool) int {
-	if len(documents) == 0 {
-		return len(p.idle) - 1
-	}
-	if brings {
-		holders := p.holders[documents[0]]
-		if at := slices.IndexFunc(p.idle, func(engine *Runtime) bool { return !slices.Contains(holders, engine) }); at >= 0 {
-			return at
-		}
-	}
-	for _, name := range documents {
-		for _, engine := range p.holders[name] {
-			if at := slices.Index(p.idle, engine); at >= 0 {
-				return at
-			}
-		}
-	}
-	return 0
-}
-
-// remember adds the engine to the holders of the documents. One that helped out
-// while the others were busy comes after them.
+// remember adds the engine to the holders of the documents, after those it has.
 func (p *Pool) remember(documents []string, engine *Runtime) {
 	for _, name := range documents {
 		holders, ok := p.holders[name]
@@ -87,19 +63,24 @@ func (p *Pool) remember(documents []string, engine *Runtime) {
 }
 
 // lacks notes that the engine holds none of the documents, and says whether
-// one that does is free. Saying so was no work, so the engine rests on.
-func (p *Pool) lacks(documents []string, engine *Runtime) bool {
+// one that does is free, or will be soon. Saying so was no work, so the engine
+// rests on.
+func (p *Pool) lacks(documents []string, engine *Runtime, since time.Time) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if at := slices.Index(p.idle, engine); at > 0 {
 		p.idle = slices.Insert(slices.Delete(p.idle, at, at+1), 0, engine)
 	}
+	p.drop(documents, engine)
+	return p.freeHolder(documents) || p.worthWaiting(&waiter{documents: documents, since: since}, time.Now())
+}
+
+func (p *Pool) drop(documents []string, engine *Runtime) {
 	for _, name := range documents {
 		if holders, ok := p.holders[name]; ok {
 			p.holders[name] = slices.DeleteFunc(holders, func(holder *Runtime) bool { return holder == engine })
 		}
 	}
-	return p.freeHolder(documents)
 }
 
 // freeHolder says whether a free engine holds one of the documents.
@@ -113,6 +94,7 @@ func (p *Pool) freeHolder(documents []string) bool {
 func (p *Pool) forget(engine *Runtime) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	delete(p.busy, engine)
 	p.known = slices.DeleteFunc(p.known, func(name string) bool {
 		left := slices.DeleteFunc(p.holders[name], func(holder *Runtime) bool { return holder == engine })
 		if len(left) > 0 {

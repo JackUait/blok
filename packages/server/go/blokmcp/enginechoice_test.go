@@ -207,8 +207,8 @@ func TestCallsAtOnceDoNotSendADocumentAgainAndAgain(t *testing.T) {
 		both.Go(read)
 		both.Wait()
 	}
-	if read := sent.read.Load(); read > 2 {
-		t.Fatalf("two engines read the document %d times", read)
+	if written := sent.written.Load(); written > 3 {
+		t.Fatalf("the document was written out %d times for two engines", written)
 	}
 }
 
@@ -242,10 +242,13 @@ type sentWhole struct {
 	real invoker
 	// read counts the whole documents an engine read.
 	read atomic.Int32
+	// written counts those written out for a call.
+	written atomic.Int32
 }
 
 func (s *sentWhole) Invoke(ctx context.Context, op, input string, timeout *time.Duration) (string, error) {
 	if strings.Contains(input, `"document":{`) {
+		s.written.Add(1)
 		// As long as a large document takes to write out: the first engine is
 		// free again by then.
 		time.Sleep(20 * time.Millisecond)

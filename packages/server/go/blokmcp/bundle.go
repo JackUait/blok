@@ -214,7 +214,7 @@ func (b bundle) prepare(stopped, gone <-chan struct{}, held *heldDocument, flags
 		defer done()
 		defer close(ready)
 		input := map[string]any{"mcp": flags, "documentKey": held.key, "document": held.document}
-		if _, err := b.invoke(jsruntime.OnDocuments(ctx, held.key), "agentKeepDocument", input, nil); err == nil {
+		if _, err := b.invoke(jsruntime.Bringing(jsruntime.OnDocuments(ctx, held.key)), "agentKeepDocument", input, nil); err == nil {
 			held.sent.Store(true)
 		}
 	}()

@@ -112,6 +112,37 @@ test.describe('list view', () => {
     expect((await slot(page, 'r1', 'p-stage').locator('[data-blok-database-option-pill]').boundingBox())?.height).toBeCloseTo(18, 0);
   });
 
+  // r11-audit-db db-list-row-escape: Notion's row keeps a focus ring and its 0.06 fill after Escape.
+  test('a row drag cancelled with Escape leaves the row with its focus ring and fill', async ({ page }) => {
+    await mount(page, blocks({ type: 'list', name: 'List' }));
+    const from = await row(page, 'r1').boundingBox();
+    const to = await row(page, 'r3').boundingBox();
+
+    await page.mouse.move((from?.x ?? 0) + 60, (from?.y ?? 0) + 15);
+    await page.mouse.down();
+    await page.mouse.move((to?.x ?? 0) + 60, (to?.y ?? 0) + 8, { steps: 8 });
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await page.mouse.move(5, 5);
+
+    await expect(row(page, 'r1')).toBeFocused();
+    const look = await row(page, 'r1').evaluate((el) => {
+      const probe = document.createElement('div');
+
+      probe.style.color = 'var(--blok-blue-line-focus)';
+      el.append(probe);
+      const blue = getComputedStyle(probe).color;
+
+      probe.remove();
+
+      return { shadow: getComputedStyle(el).boxShadow, fill: getComputedStyle(el).backgroundColor, blue };
+    });
+
+    expect(look.shadow).toContain(`${look.blue} 0px 0px 0px 4px`);
+    expect(look.fill).not.toBe('rgba(0, 0, 0, 0)');
+    expect((await savedRows(page)).map((saved) => saved.id)).toEqual(['r1', 'r2', 'r3']);
+  });
+
   // listview.png (side-by-side-v1, List): a long title is cut with "…" and every property stays in view.
   // The title box keeps a 120px floor, so the properties must fit in the rest of the 640px row.
   // A select pill and a checkbox need about 100px, which leaves room whatever the platform font.

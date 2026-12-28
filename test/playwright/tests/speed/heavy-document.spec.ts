@@ -12,7 +12,7 @@ import { MODIFIER_KEY } from '../../../../src/components/constants';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
 import { layoutsOf } from '../helpers/layout-count';
 import { forcedStyles } from '../helpers/style-trace';
-import { countWork, EXACT_COUNTS, rangesOf } from '../helpers/work-count';
+import { countSearched, countWork, EXACT_COUNTS, rangesOf } from '../helpers/work-count';
 
 declare global {
   interface Window {
@@ -804,7 +804,7 @@ const acting = async <Result>(
 };
 
 /** A page of its own per count: on a reused page Chrome misses loops it compiled before. */
-const workAt = async (browser: Browser, size: number, scenario: Scenario): Promise<Map<string, number>> => {
+const workAt = async (browser: Browser, size: number, scenario: Scenario, count = countWork): Promise<Map<string, number>> => {
   const { document = documentOf, before, check } = scenario;
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -813,7 +813,7 @@ const workAt = async (browser: Browser, size: number, scenario: Scenario): Promi
   await before(page);
   await settle(page);
 
-  const work = await acting(page, scenario, size, (action) => countWork(page, action));
+  const work = await acting(page, scenario, size, (action) => count(page, action));
 
   await check?.(page, size);
   await context.close();
@@ -842,6 +842,9 @@ const browserWorkAt = async (browser: Browser, size: number, { document = docume
 
 type Growth = (short: Map<string, number>, long: Map<string, number>) => number;
 
+/** The place whose work grows most. */
+const steepest: Growth = (short, long) => Math.max(...[...long].map(([place, count]) => count / Math.max(short.get(place) ?? 0, RARE)));
+
 const total = (work: Map<string, number>): number => [...work.values()].reduce((sum, count) => sum + count, 0);
 
 /**
@@ -853,11 +856,12 @@ const lowestGrowth = async (
   browser: Browser,
   scenario: Scenario,
   growth: Growth,
-  limit: number
+  limit: number,
+  count = countWork
 ): Promise<number> => {
-  const short = await workAt(browser, SHORT, scenario);
+  const short = await workAt(browser, SHORT, scenario, count);
   const attempt = async (triesLeft: number): Promise<number> => {
-    const measured = growth(short, await workAt(browser, LONG, scenario));
+    const measured = growth(short, await workAt(browser, LONG, scenario, count));
 
     return measured < limit || triesLeft === 0 ? measured : Math.min(measured, await attempt(triesLeft - 1));
   };
@@ -908,12 +912,12 @@ const MANY_AT_ONCE: Scenario[] = [
   {
     name: 'pasting as many blocks as there are',
     before: (page) => caretIn(page, 'b1'),
-    act: (page) => page.evaluate((lines) => {
+    act: (page, size) => page.evaluate((lines) => {
       const clipboardData = new DataTransfer();
 
       clipboardData.setData('text/html', '<p>New</p>'.repeat(lines));
       document.activeElement?.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
-    }, LONG),
+    }, size),
     // The caret goes into the last pasted block.
     forced: 1,
   },
@@ -974,10 +978,14 @@ test.describe('a heavy document stays fast', () => {
 
   for (const scenario of EACH_PART) {
     test(`no part of ${scenario.name} grows faster than the document`, async ({ browser }) => {
-      const steepest: Growth = (short, long) =>
-        Math.max(...[...long].map(([place, count]) => count / Math.max(short.get(place) ?? 0, RARE)));
-
       expect(await lowestGrowth(browser, scenario, steepest, EACH_PLACE)).toBeLessThan(EACH_PLACE);
+    });
+  }
+
+  // A listener of every added, removed or moved block may look at that block, not at all that came with it.
+  for (const scenario of [...EACH_PART, ...MANY_AT_ONCE]) {
+    test(`no lookup of ${scenario.name} reads more per block in a long document`, async ({ browser }) => {
+      expect(await lowestGrowth(browser, scenario, steepest, EACH_PLACE, countSearched)).toBeLessThan(EACH_PLACE);
     });
   }
 });

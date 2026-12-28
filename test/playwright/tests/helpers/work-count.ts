@@ -73,3 +73,56 @@ export const rangesOf = async (page: Page, act: () => Promise<void>): Promise<nu
 
   return count;
 };
+
+/**
+ * How many elements the page's `querySelector` calls walk over while `act`
+ * runs, by selector. The browser walks them itself, so `countWork` sees one
+ * call whether the call reads ten elements or the whole page.
+ * @param page - the page
+ * @param act - what to measure
+ */
+export const countSearched = async (page: Page, act: () => Promise<void>): Promise<Map<string, number>> => {
+  const counter = await page.evaluateHandle(() => {
+    const walked: Record<string, number> = {};
+    const undo = [Element.prototype, Document.prototype, DocumentFragment.prototype].map((owner: ParentNode) => {
+      const { querySelector, querySelectorAll } = owner;
+      const note = (root: ParentNode, selector: string, stoppedEarly: boolean): void => {
+        // One entry for all block ids.
+        const place = selector.replace(/"[^"]*"/g, '""');
+
+        walked[place] = (walked[place] ?? 0) + (stoppedEarly ? 1 : querySelectorAll.call(root, '*').length);
+      };
+
+      Object.assign(owner, {
+        querySelector(this: ParentNode, selector: string): Element | null {
+          const found = querySelector.call(this, selector);
+
+          note(this, selector, found !== null);
+
+          return found;
+        },
+        querySelectorAll(this: ParentNode, selector: string): NodeListOf<Element> {
+          note(this, selector, false);
+
+          return querySelectorAll.call(this, selector);
+        },
+      });
+
+      return () => Object.assign(owner, { querySelector, querySelectorAll });
+    });
+
+    return { walked, stop: () => undo.forEach((each) => each()) };
+  });
+
+  await act();
+
+  const walked = await counter.evaluate(({ walked: counts, stop }) => {
+    stop();
+
+    return counts;
+  });
+
+  await counter.dispose();
+
+  return new Map(Object.entries(walked));
+};

@@ -643,6 +643,44 @@ describe('ImageTool — overlay actions', () => {
     expect(root.querySelector('.blok-image-frame')).toBeNull();
   });
 
+  // image-resize-full-bleed, measured in Notion: toolbar and grips are back 360ms after the
+  // release, with the pointer off the picture, and stay while it moves about outside.
+  it('keeps the toolbar and grips after a side drag released off the picture, until the picture is left', () => {
+    const root = new ImageTool(createOptions({ url: 'https://x/y.png' })).render();
+    const figure = root.querySelector<HTMLElement>('.blok-image-inner');
+    const handle = root.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="right"]');
+
+    if (figure === null || handle === null) throw new Error('dom missing');
+    document.body.appendChild(root);
+    handle.setPointerCapture = vi.fn();
+    handle.releasePointerCapture = vi.fn();
+    vi.spyOn(figure, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 0, y: 0, width: 300, height: 200 }));
+    const fire = (target: EventTarget, type: string, clientX: number): boolean =>
+      target.dispatchEvent(new PointerEvent(type, { pointerId: 1, clientX, clientY: 100, bubbles: true }));
+    const drag = (to: number): void => {
+      fire(handle, 'pointerdown', 295);
+      fire(handle, 'pointermove', to);
+      expect(root).not.toHaveAttribute('data-chrome-held');
+      fire(handle, 'pointerup', to);
+    };
+
+    drag(280);
+    expect(root).not.toHaveAttribute('data-chrome-held');
+
+    drag(900);
+    expect(root).toHaveAttribute('data-chrome-held');
+    fire(document.body, 'pointermove', 910);
+    expect(root).toHaveAttribute('data-chrome-held');
+    fire(figure, 'pointermove', 200);
+    fire(document.body, 'pointermove', 910);
+    expect(root).not.toHaveAttribute('data-chrome-held');
+
+    drag(900);
+    fire(document.body, 'pointerdown', 910);
+    expect(root).not.toHaveAttribute('data-chrome-held');
+    root.remove();
+  });
+
   it('getToolbarAnchorElement() returns the image wrapper so block toolbar centers at image top, not on the caption', () => {
     const tool = new ImageTool(createOptions({ url: 'https://x/y.png', caption: 'hi' }));
     const root = tool.render();

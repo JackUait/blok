@@ -181,6 +181,50 @@ describe('ToolbarPositioner', () => {
       expect(positioner.isInsideColumn).toBe(true);
     });
 
+    describe('a block on a phone with a control at the end of its line', () => {
+      /** Buttons of 36 at the end of a column from 16 to 374, so they lie over 302 to 374. */
+      const place = (control: DOMRect, wrap?: (element: HTMLElement) => HTMLElement): number | null => {
+        const plusButton = document.createElement('button');
+        const submit = document.createElement('button');
+
+        Object.defineProperty(plusButton, 'offsetWidth', { value: 36 });
+        mockBlock.pluginsContent.replaceChildren(wrap?.(submit) ?? submit);
+        vi.spyOn(submit, 'getBoundingClientRect').mockReturnValue(control);
+        [mockBlock.holder, mockBlock.pluginsContent].forEach((element) => {
+          vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(16, 200, 358, 40));
+        });
+
+        return positioner.calculateToolbarY({ targetBlock: mockBlock, hoveredTarget: null, isMobile: true }, plusButton);
+      };
+
+      it('has the buttons above it, clear of the control', () => {
+        expect(place(new DOMRect(320, 206, 50, 26))).toBe(-40);
+      });
+
+      it('keeps them on the line when the control is free to press', () => {
+        const onLine = place(new DOMRect(20, 206, 50, 26));
+
+        expect(onLine).toBeGreaterThanOrEqual(0);
+        // A row that is one wide link is still easy to press beside the buttons.
+        expect(place(new DOMRect(16, 200, 358, 40))).toBe(onLine);
+        // Not drawn.
+        expect(place(new DOMRect(0, 0, 0, 0))).toBe(onLine);
+      });
+
+      it('does not count a control of a block nested in it', () => {
+        const nested = (element: HTMLElement): HTMLElement => {
+          const holder = document.createElement('div');
+
+          holder.setAttribute('data-blok-element', '');
+          holder.append(element);
+
+          return holder;
+        };
+
+        expect(place(new DOMRect(320, 206, 50, 26), nested)).toBeGreaterThanOrEqual(0);
+      });
+    });
+
     describe('a table on a phone', () => {
       const place = (tableTop: number, name = 'table'): number | null => {
         const plusButton = document.createElement('button');

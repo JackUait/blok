@@ -230,6 +230,9 @@ const dropPaddingCell = (row: unknown, key: string, isFiller: IsFiller): string[
       return [];
     }
 
+    // Before the delete: a deleted cell lists nothing.
+    const listed = blocksListedBy(cell);
+
     cells.delete(key);
 
     // Two editors that padded the same cell each name it once.
@@ -238,7 +241,7 @@ const dropPaddingCell = (row: unknown, key: string, isFiller: IsFiller): string[
         .forEach((index) => order.delete(index, 1));
     }
 
-    return blocksListedBy(cell);
+    return listed;
   }
 
   if (!(row instanceof Y.Array)) {
@@ -252,9 +255,11 @@ const dropPaddingCell = (row: unknown, key: string, isFiller: IsFiller): string[
     return [];
   }
 
+  const listed = blocksListedBy(cell);
+
   row.delete(index, 1);
 
-  return blocksListedBy(cell);
+  return listed;
 };
 
 /** Whether the row still names a cell of column `key`. */

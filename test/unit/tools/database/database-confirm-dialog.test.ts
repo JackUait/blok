@@ -54,6 +54,13 @@ describe('openDatabaseConfirm', () => {
     expect(backdrop?.isConnected).toBe(false);
   });
 
+  // Without it the editor's Tab handling moves the current block behind the dialog and focus stays put.
+  it('owns its keyboard, so the editor behind it takes no key', () => {
+    void open();
+
+    expect(dialog()?.closest('[data-blok-keyboard-owner]')).not.toBeNull();
+  });
+
   it('shows the question with the confirm button above the cancel button', () => {
     void open();
 

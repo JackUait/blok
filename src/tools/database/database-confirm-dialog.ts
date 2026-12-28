@@ -1,3 +1,4 @@
+import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { IconCross16 } from '../../components/icons';
 import { openModalDialog } from '../../components/utils/modal-dialog';
 import type { DialogRole } from '../../components/utils/modal-dialog';
@@ -104,6 +105,8 @@ const buildConfirm = (options: DatabaseConfirmOptions, choices: DatabaseChoice[]
   backdrop.setAttribute('data-blok-database-confirm', '');
   // Mounted on body: the popover scope brings the editor font and preflight.
   backdrop.setAttribute('data-blok-popover', '');
+  // Else the editor behind takes Tab and moves its current block.
+  backdrop.setAttribute(DATA_ATTR.keyboardOwner, '');
   panel.setAttribute('data-blok-database-confirm-dialog', '');
   if (options.largeTitle === true) {
     panel.setAttribute('data-large-title', '');

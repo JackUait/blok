@@ -210,6 +210,8 @@ export class DatabaseTableGrid {
   private editorOpenedEmpty = false;
   /** The new row whose title was just committed; commit clears freshRowId before the editor closes. */
   private committedFreshRowId: string | undefined;
+  /** While many cells are written: each row's element, so no cell looks through all rows. */
+  private batchRowEls: Map<string, HTMLElement> | null = null;
 
   constructor(options: GridOptions) {
     this.root = options.root;
@@ -541,9 +543,17 @@ export class DatabaseTableGrid {
     return { rowId: rows[nr] ?? ref.rowId, propertyId: cols[nc] ?? ref.propertyId };
   }
 
+  private rowEl(rowId: string): HTMLElement | undefined {
+    const known = this.batchRowEls?.get(rowId);
+
+    if (known?.isConnected === true) return known;
+
+    return [...this.root.querySelectorAll<HTMLElement>('[data-blok-database-table-row]')]
+      .find((el) => el.getAttribute('data-row-id') === rowId);
+  }
+
   private cellEl(ref: CellRef): HTMLElement | null {
-    const rowEl = [...this.root.querySelectorAll<HTMLElement>('[data-blok-database-table-row]')]
-      .find((el) => el.getAttribute('data-row-id') === ref.rowId);
+    const rowEl = this.rowEl(ref.rowId);
 
     return [...(rowEl?.querySelectorAll<HTMLElement>('[role="gridcell"]') ?? [])]
       .find((el) => el.getAttribute('data-property-id') === ref.propertyId) ?? null;
@@ -1470,8 +1480,15 @@ export class DatabaseTableGrid {
       }
     };
 
-    if (this.callbacks.batchCells === undefined) write();
-    else this.callbacks.batchCells(write);
+    // Backwards: a row on the page twice is found as its first element.
+    this.batchRowEls = new Map([...this.root.querySelectorAll<HTMLElement>('[data-blok-database-table-row]')].reverse()
+      .map((el) => [el.getAttribute('data-row-id') ?? '', el]));
+    try {
+      if (this.callbacks.batchCells === undefined) write();
+      else this.callbacks.batchCells(write);
+    } finally {
+      this.batchRowEls = null;
+    }
     this.paint();
     this.callbacks.editEnded();
   }

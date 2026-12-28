@@ -226,6 +226,7 @@ import { openPinnedGroupModal, pinnedGroupRule } from './database-pinned-group-m
 import type { PinnedGroupModalHandle } from './database-pinned-group-modal';
 import { DatabaseFeedView } from './database-feed-view';
 import type { FeedReactions } from './database-feed-view';
+import { RowLinks } from './row-links';
 import { rowReactions } from './row-reactions';
 import { csvCellText, csvDatabaseBlocks, csvMergeTargets, parseCsv, planCsvMerge, serializeCsv, type CsvColumnTarget, type CsvImportSettings, type CsvMergeTarget } from './database-csv';
 import { openCsvImportDialog } from './database-csv-import-dialog';
@@ -285,6 +286,12 @@ interface RowBatch {
   cells: Set<string>;
   blocks?: Map<string, BlockAPI>;
   redraw?: { keepDrawer: boolean; rowsOnly: boolean };
+}
+
+/** While several rows are deleted: the links between rows as the run began, and the rows already deleted. */
+interface DeleteRun {
+  links: RowLinks | null;
+  gone: Set<string>;
 }
 
 type RowValues = Pick<DatabaseRow, 'properties' | 'position'>;
@@ -857,6 +864,7 @@ export class DatabaseTool implements BlockTool {
   private sourcePicker: DatabasePanel | null = null;
   /** Set while many rows are written: their blocks by id, the cells written, whether the model is behind, and the redraw to run at the end. */
   private rowBatch: RowBatch | null = null;
+  private deleteRun: DeleteRun | null = null;
   private changeRun: ChangeRun | null = null;
   /** The open Move to picker and its row. */
   private movePicker: { picker: PagePicker; rowId: string } | null = null;
@@ -5456,12 +5464,14 @@ export class DatabaseTool implements BlockTool {
   private deleteRowBlock(rowId: string): void {
     this.pendingDescriptions.delete(rowId);
     const linked = this.model.getSchema().some((property) => property.type === 'relation');
-
-    // The links to this row are read from the model, and an earlier delete of the batch changed them.
-    if (linked) this.catchUpRows();
     const pair = this.model.subItemPair();
+
+    // The links to this row are read from the model, and an earlier write of the batch changed them.
+    if (linked && this.deleteRun === null) this.catchUpRows();
     // Deleting a parent deletes its sub-items (research/05 §11.1).
-    const subItems = pair === undefined ? [] : descendantsOf(rowId, this.model.getOrderedRows(), pair.forward);
+    const subItems = pair === undefined || this.rowsLinkingTo(pair.forward, rowId).length === 0
+      ? []
+      : descendantsOf(rowId, this.model.getOrderedRows().filter((row) => this.deleteRun?.gone.has(row.id) !== true), pair.forward);
     const remove = (): void => {
       [...subItems].reverse().forEach((id) => this.removeRowBlock(id));
       this.removeRowBlock(rowId);
@@ -5477,11 +5487,53 @@ export class DatabaseTool implements BlockTool {
     this.syncRowsFromBlocks();
   }
 
+  /** Deletes rows with one read of the rows and of the links between them. */
+  private deleteRowBlocks(rowIds: string[], { before, after }: { before?: (rowId: string) => void; after?: (rowId: string) => void } = {}): void {
+    const outer = this.deleteRun;
+
+    this.batchRowWrites(() => {
+      this.deleteRun = { links: null, gone: new Set() };
+      try {
+        rowIds.forEach((rowId) => {
+          before?.(rowId);
+          this.deleteRowBlock(rowId);
+          after?.(rowId);
+        });
+      } finally {
+        this.deleteRun = outer;
+      }
+    });
+  }
+
+  /** The rows of this database that link to `rowId` through `propertyId` now, in order. */
+  private rowsLinkingTo(propertyId: string, rowId: string): string[] {
+    const run = this.deleteRun;
+    const names = (value: PropertyValue | undefined): boolean => relationIdsOf(value).includes(rowId);
+
+    if (run === null) {
+      return this.model.getOrderedRows().filter((other) => other.id !== rowId && names(other.properties[propertyId])).map((other) => other.id);
+    }
+    if (run.links === null) {
+      this.catchUpRows();
+      run.links = new RowLinks(this.model.getOrderedRows(), this.model.getSchema()
+        .filter((property) => property.type === 'relation' && property.relation?.targetDatabaseId === this.dataId)
+        .map((property) => property.id));
+    }
+
+    return run.links.of(propertyId, rowId).filter((id) => id !== rowId && !run.gone.has(id) && names(this.linkValue(id, propertyId)));
+  }
+
+  /** A row's stored relation. In a run of deletes the model is behind, so the row itself is asked. */
+  private linkValue(rowId: string, propertyId: string): PropertyValue | undefined {
+    return this.deleteRun === null ? this.model.getRow(rowId)?.properties[propertyId] : this.liveRowData(rowId)?.properties[propertyId];
+  }
+
   private removeRowBlock(rowId: string): void {
     this.unlinkDeletedRow(rowId);
     const blockIndex = this.api.blocks.getBlockIndex(rowId);
 
-    if (this.rowBatch !== null) this.rowBatch.blocks = undefined;
+    this.rowBatch?.blocks?.delete(rowId);
+    this.deleteRun?.gone.add(rowId);
     // false: Blok would put the caret in its current block, this database, which focuses the title.
     if (blockIndex !== undefined) {
       void this.api.blocks.delete(blockIndex, false);
@@ -10268,13 +10320,15 @@ export class DatabaseTool implements BlockTool {
     // An empty pick is never read back: undo then picks the rows it restores.
     if (this.stepPickTimer === null && picked.length > 0) this.noteStepPick(picked);
     this.batchRowWrites(() => {
-      for (const rowId of rowIds) {
-        if (this.cardDrawer?.openRowId === rowId) {
+      this.deleteRowBlocks(rowIds, {
+        before: (rowId) => {
+          if (this.cardDrawer?.openRowId !== rowId) return;
           this.cardDrawer.close();
-        }
-        this.deleteRowBlock(rowId);
-        void this.sync.syncDeleteRow({ rowId });
-      }
+          // A page that closes can still write what was typed in it.
+          if (this.deleteRun !== null) this.deleteRun.links = null;
+        },
+        after: (rowId) => void this.sync.syncDeleteRow({ rowId }),
+      });
       this.rerenderView({ keepDrawer: true, rowsOnly: true });
     });
   }
@@ -12212,7 +12266,7 @@ export class DatabaseTool implements BlockTool {
       }
       // Read at confirm time: a peer may have changed the group while the dialog was open.
       const rows = rowsOf(view);
-      const remove = (): void => rows.forEach((row) => this.deleteRowBlock(row.id));
+      const remove = (): void => this.deleteRowBlocks(rows.map((row) => row.id));
 
       if (this.api.blocks.transact !== undefined) {
         this.api.blocks.transact(remove);
@@ -14718,24 +14772,26 @@ export class DatabaseTool implements BlockTool {
    */
   private unlinkDeletedRow(rowId: string): void {
     const row = this.model.getRow(rowId);
+    const gone = this.deleteRun?.gone;
 
-    if (row === undefined || this.readOnly) return;
+    if (row === undefined || gone?.has(rowId) === true || this.readOnly) return;
     for (const property of this.model.getSchema()) {
       const settings = property.relation;
 
       if (property.type !== 'relation' || settings === undefined) continue;
       const synced = this.syncedMirror(property);
+      const own = settings.targetDatabaseId === this.dataId;
 
       if (synced !== undefined) {
         relationIdsOf(row.properties[property.id])
+          .filter((id) => !own || gone?.has(id) !== true)
           .forEach((id) => this.writeForeignRow(settings.targetDatabaseId, id, {
-            [synced]: removeRelatedIds(this.storedRelationOf(settings.targetDatabaseId, id, synced), rowId),
+            [synced]: removeRelatedIds(own ? this.linkValue(id, synced) : this.storedRelationOf(settings.targetDatabaseId, id, synced), rowId),
           }));
       }
-      if (settings.targetDatabaseId === this.dataId) {
-        this.model.getOrderedRows()
-          .filter((other) => other.id !== rowId && relationIdsOf(other.properties[property.id]).includes(rowId))
-          .forEach((other) => this.writeRelatedRow({ rowId: other.id, changes: { [property.id]: removeRelatedIds(other.properties[property.id], rowId) } }));
+      if (own) {
+        this.rowsLinkingTo(property.id, rowId)
+          .forEach((id) => this.writeRelatedRow({ rowId: id, changes: { [property.id]: removeRelatedIds(this.linkValue(id, property.id), rowId) } }));
       }
     }
   }

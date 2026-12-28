@@ -2803,23 +2803,23 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     ];
     // The header button fills its column, so its current width is never less
     // than the column. Its max-content width is what the content needs.
-    const contentWidth = (el: HTMLElement): number => {
-      const { style } = el;
-      const width = style.width;
+    // Every width is written before the first one is read: one layout, not one per row.
+    const widths = cells.map((el) => el.style.width);
 
-      style.width = 'max-content';
-      const measured = el.getBoundingClientRect().width;
+    cells.forEach(({ style }) => style.setProperty('width', 'max-content'));
+    const measured = cells.map((el) => el.getBoundingClientRect().width);
 
-      style.width = width;
-      // The AI Autofill sparkle sits beside the header button, not in it.
+    cells.forEach(({ style }, index) => style.setProperty('width', widths[index]));
+    // The AI Autofill sparkle sits beside the header button, not in it.
+    const besideWidth = (el: HTMLElement): number => {
       const sparkle = el.parentElement?.querySelector<HTMLElement>(':scope > [data-blok-database-table-autofill-open]');
 
       return sparkle === null || sparkle === undefined
-        ? measured
-        : measured + sparkle.getBoundingClientRect().width + (parseFloat(getComputedStyle(sparkle).marginInlineEnd) || 0);
+        ? 0
+        : sparkle.getBoundingClientRect().width + (parseFloat(getComputedStyle(sparkle).marginInlineEnd) || 0);
     };
     // Cell padding is 8px a side.
-    const widest = Math.max(0, ...cells.map(contentWidth)) + 16;
+    const widest = Math.max(0, ...cells.map((el, index) => measured[index] + besideWidth(el))) + 16;
 
     return Math.max(MIN_COLUMN_WIDTH, Math.ceil(widest));
   }

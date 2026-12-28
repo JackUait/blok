@@ -1293,6 +1293,30 @@ describe('DatabaseTableView', () => {
       expect(anchorCell(root)).toBe('r1/p-amount');
     });
 
+    it('Backspace on many cells looks through the rows as often as on a few', () => {
+      const looksFor = (count: number): number => {
+        const many = Array.from({ length: count }, (_value, i) => row(`m${i}`, `Row ${i}`, { 'p-amount': i + 1 }));
+        const { root, handlers, view } = mount({ rows: many });
+
+        selectCell(root, 'm0', 'p-amount');
+        many.slice(1).forEach(() => press(grid(root), 'ArrowDown', { shiftKey: true }));
+        const look = vi.spyOn(Element.prototype, 'querySelectorAll');
+
+        press(grid(root), 'Backspace');
+        const looks = look.mock.calls.filter(([selector]) => selector === '[data-blok-database-table-row]').length;
+
+        look.mockRestore();
+        expect(handlers.commitCell).toHaveBeenCalledTimes(count);
+        expect(many.map(({ id }) => cell(root, id, 'p-amount').textContent)).toEqual(many.map(() => ''));
+        view.destroy();
+        root.remove();
+
+        return looks;
+      };
+
+      expect(looksFor(24)).toBe(looksFor(3));
+    });
+
     it.each<[PropertyType, PropertyValue, PropertyValue]>([
       ['status', 'o-1', null],
       ['email', 'a@b.co', ''],
@@ -2347,6 +2371,27 @@ describe('DatabaseTableView', () => {
 
       // Button 200 + sparkle 20 + cell padding 16.
       expect(changes.properties?.find((p) => p.id === 'p-notes')?.width).toBe(236);
+    });
+
+    it('fitting a column sets every width before it measures one, then puts them back', () => {
+      const { root } = mount();
+      const handle = header(root, 'p-notes').querySelector<HTMLElement>('[data-blok-database-table-resize]');
+      const natural = (): number => [...root.querySelectorAll<HTMLElement>('*')].filter((el) => el.style.width === 'max-content').length;
+      const seen: number[] = [];
+
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => {
+        seen.push(natural());
+
+        return new DOMRect(0, 0, 100, 36);
+      });
+      handle?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+      const during = seen.filter((count) => count > 0);
+
+      // The header and the three rows.
+      expect(during.length).toBeGreaterThanOrEqual(4);
+      expect(new Set(during).size).toBe(1);
+      expect(during[0]).toBeGreaterThanOrEqual(4);
+      expect(natural()).toBe(0);
     });
 
     it('the header click opens the property menu, but not after a resize press', () => {

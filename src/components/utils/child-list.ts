@@ -71,6 +71,47 @@ export const listWithout = <T>(items: readonly T[], item: T): T[] => {
   return at === -1 ? [ ...items ] : items.slice(0, at).concat(items.slice(at + 1));
 };
 
+/** Up to this many ids, a search costs less than remembering them. */
+const FEW_IDS = 64;
+
+/** The ids in long lists that ids join one by one, and where the last one went. */
+const joining = new WeakMap<readonly string[], { ids: Set<string> | null; last: number }>();
+
+/** Call it for a new list that one more id may join: {@link joinAfter} then searches it no more. */
+export const expectJoins = (list: readonly string[], last: number): void => {
+  if (list.length > FEW_IDS) {
+    joining.set(list, { ids: null, last });
+  }
+};
+
+/**
+ * A copy of `list` with `id` right after `afterId` (null = first), or null when
+ * a search must tell: the list is new here, or it names `id`, or not `afterId`.
+ */
+export const joinAfter = (list: readonly string[], id: string, afterId: string | null): string[] | null => {
+  const known = joining.get(list);
+
+  if (known === undefined) {
+    return null;
+  }
+  // Made on the second join: for a single one a search costs less.
+  const ids = known.ids ?? new Set(list);
+
+  joining.delete(list);
+  // Another size: an id is named twice, or some were added in place.
+  if (ids.size !== list.length || ids.has(id) || (afterId !== null && !ids.has(afterId))) {
+    return null;
+  }
+
+  const before = list[known.last] === afterId ? known.last : list.lastIndexOf(afterId ?? '');
+  const slot = afterId === null ? 0 : before + 1;
+  const next = list.slice(0, slot).concat(id, list.slice(slot));
+
+  joining.set(next, { ids: ids.add(id), last: slot });
+
+  return next;
+};
+
 /** One change to a list: a block came to `at`, or the one there left. */
 export interface ListEdit {
   readonly at: number;

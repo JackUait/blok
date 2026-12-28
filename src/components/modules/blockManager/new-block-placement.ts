@@ -108,21 +108,32 @@ export const hiddenAncestors = (block: Block, getBlock: GetBlock): Block[] => {
 };
 
 /**
- * Whether something above a block hides it ({@link hiddenAncestors}), for many
- * blocks: the search for a parent's marker reads all its children, so each
- * parent is asked once. For one pass, while nothing opens or moves.
+ * {@link hiddenAncestors} for many blocks: the search for a parent's marker
+ * reads all its children, so each parent is asked once. For one pass, while
+ * nothing opens or moves: make a new one after that.
+ * @param getBlock - block lookup by id
+ */
+export const hiddenAncestorsOnce = (getBlock: GetBlock): (block: Block) => readonly Block[] => {
+  const above = new Map<string | null, readonly Block[]>();
+
+  return (block) => {
+    const hidden = above.get(block.parentId) ?? hiddenAncestors(block, getBlock);
+
+    above.set(block.parentId, hidden);
+
+    return hidden;
+  };
+};
+
+/**
+ * Whether something above a block hides it, for many blocks. For one pass, as
+ * {@link hiddenAncestorsOnce}.
  * @param getBlock - block lookup by id
  */
 export const hiddenBlockCheck = (getBlock: GetBlock): (block: Block) => boolean => {
-  const inside = new Map<string | null, boolean>();
+  const hiddenAbove = hiddenAncestorsOnce(getBlock);
 
-  return (block) => {
-    const isHidden = inside.get(block.parentId) ?? hiddenAncestors(block, getBlock).length > 0;
-
-    inside.set(block.parentId, isHidden);
-
-    return isHidden;
-  };
+  return (block) => hiddenAbove(block).length > 0;
 };
 
 /**

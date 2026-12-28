@@ -246,10 +246,10 @@ const EXPECTED_DYNAMIC_READS: ExpectedDynamicReads[] = [
   },
   {
     file: 'src/tools/table/table-operations.ts',
-    count: 10,
+    count: 11,
     pastedAttrs: ['colspan', 'rowspan'],
     reason:
-      'getCellPosition reads CELL_COL_ATTR from the rendered grid (own DOM), ' +
+      'getCellPosition reads CELL_COL_ATTR and CELL_ROW_ATTR from the rendered grid (own DOM), ' +
       'and ownRowIndex checks ROW_ATTR on the grid\'s own rows; ' +
       'parseSpan reads colspan/rowspan from pasted cells via parsePastedTable; ' +
       'applyHeaderCellRoles reads HEADING_COL_ATTR/HEADING_ROW_ATTR to derive ' +

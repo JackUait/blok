@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Blok } from '../../../../src/blok';
+import BlocksAPI from '../../../../src/components/modules/api/blocks';
 import { Paragraph } from '../../../../src/tools/paragraph';
 import { TabsTool } from '../../../../src/tools/tabs';
 import { TabTool } from '../../../../src/tools/tab';
@@ -337,6 +338,41 @@ describe('tabs block', () => {
     const anchor = instance.module.blockManager.getBlockById('tabs')?.getToolbarAnchorElement();
 
     expect(anchor?.closest('[data-blok-tabs-strip]') instanceof HTMLElement).toBe(true);
+  });
+
+  it('does not look through its blocks again for every block that changes', async () => {
+    const instance = await boot(doc());
+    const looked = vi.spyOn(BlocksAPI.prototype, 'getChildren');
+
+    for (const text of ['a', 'b', 'c', 'd']) {
+      await instance.blocks.update('p1', { text });
+      await settle();
+    }
+
+    expect(looked.mock.calls.filter(([id]) => id === 't1')).toHaveLength(0);
+  });
+
+  it('shows the hint once the last block is gone, and hides it again after undo', async () => {
+    const instance = await boot([
+      { id: 'tabs', type: 'tabs', data: {}, content: ['t1'] },
+      { id: 't1', type: 'tab', data: { title: 'Do' }, parent: 'tabs', content: ['p1', 'p3'] },
+      { id: 'p1', type: 'paragraph', data: { text: 'one' }, parent: 't1' },
+      { id: 'p3', type: 'paragraph', data: { text: 'three' }, parent: 't1' },
+    ]);
+    const isHidden = (): boolean | undefined => holderOf('t1').querySelector('[data-blok-tab-empty]')?.classList.contains('hidden');
+
+    await instance.blocks.delete(instance.blocks.getBlockIndex('p1'));
+    await settle();
+    expect(isHidden()).toBe(true);
+
+    instance.module.yjsManager.stopCapturing();
+    instance.blocks.setBlockParent('p3', null);
+    await settle();
+    expect(isHidden()).toBe(false);
+
+    instance.history.undo();
+    await settle();
+    expect(isHidden()).toBe(true);
   });
 
   it('marks the empty-tab hint as a stand-in for the first block', async () => {

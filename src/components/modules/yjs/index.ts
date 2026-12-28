@@ -160,6 +160,9 @@ export class YjsManager extends Module {
   /** Nesting depth of {@link joinMovesToStep}. */
   private movesJoinStepDepth = 0;
 
+  /** Replaced each time the history is cleared. */
+  private historyMark: object = {};
+
   /**
    * Whether a move group is currently open (drag OR keyboard nesting).
    * See `isMoveGroupActive`.
@@ -387,6 +390,11 @@ export class YjsManager extends Module {
 
   // ========== Public API: CRUD ==========
 
+  /** Another object once the history is cleared, as a newly loaded document does. */
+  public get currentHistory(): object {
+    return this.historyMark;
+  }
+
   /**
    * Load blocks from JSON data.
    * Clears all history when loading new data.
@@ -397,6 +405,7 @@ export class YjsManager extends Module {
 
     // Clear all history when loading new data
     this.undoHistory.clear();
+    this.historyMark = {};
 
     this.documentStore.fromJSON(blocks);
   }
@@ -1216,6 +1225,7 @@ export class YjsManager extends Module {
     this.flushPendingBlockWrites();
 
     this.undoHistory.clear();
+    this.historyMark = {};
   }
 
   /**

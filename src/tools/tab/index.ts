@@ -46,7 +46,6 @@ export class TabTool implements BlockTool, TabHandle {
   private wrapper: HTMLElement | null = null;
   private childSlot: HTMLElement | null = null;
   private placeholder: HTMLElement | null = null;
-  private updateQueued = false;
   // A probe is never inserted, only read for its data: it must not listen.
   private readonly isProbe: boolean;
 
@@ -168,8 +167,6 @@ export class TabTool implements BlockTool, TabHandle {
 
   public destroy(): void {
     this.api.events.off('block changed', this.handleBlockChanged);
-    // A queued update must not ask a destroyed editor.
-    this.placeholder = null;
   }
 
   /** The tabs block this panel is mounted in. */
@@ -177,18 +174,8 @@ export class TabTool implements BlockTool, TabHandle {
     return tabRegistry.container(this.wrapper?.parentElement?.closest(`[${TABS_ATTR.root}]`));
   }
 
-  /** Every change on the page comes here: many in one task cost two updates, not one each. */
   private readonly handleBlockChanged = (): void => {
-    if (this.updateQueued) {
-      return;
-    }
-
-    this.updateQueued = true;
     this.updatePlaceholder();
-    queueMicrotask(() => {
-      this.updateQueued = false;
-      this.updatePlaceholder();
-    });
   };
 
   private updatePlaceholder(): void {

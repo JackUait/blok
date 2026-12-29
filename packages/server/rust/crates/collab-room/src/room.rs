@@ -243,6 +243,9 @@ pub(crate) struct Room {
     /// becomes observable.
     pub local_updates: Arc<Mutex<Vec<Vec<u8>>>>,
     pub activity_queue: Mutex<ActivityQueue>,
+    /// The members of State, for after_received, which asks outside the lane.
+    /// Changes with them.
+    present: Mutex<Vec<(u64, Arc<dyn Member>)>>,
 
     pub export_timer: RoomTimer,
     pub evict_timer: RoomTimer,
@@ -385,6 +388,7 @@ impl Room {
             }),
             local_updates: Arc::new(Mutex::new(Vec::new())),
             activity_queue: Mutex::new(ActivityQueue::default()),
+            present: Mutex::new(Vec::new()),
             export_timer: RoomTimer::default(),
             evict_timer: RoomTimer::default(),
             persist_timer: RoomTimer::default(),
@@ -570,6 +574,7 @@ impl Room {
                 synced: false,
             },
         );
+        self.present().push((id, member.clone()));
         self.update_eviction_locked(st, None);
         self.record_activity_locked(st, &member.actor_id(), ActivityKind::Joined);
 
@@ -609,7 +614,14 @@ impl Room {
     pub(crate) async fn recheck_access(&self, caller: &Token) -> Result<usize, Error> {
         let _held = self.enter(caller).await?;
         let mut st = self.state.lock().await;
-        let st = &mut *st;
+        self.recheck_access_locked(&mut st, caller).await
+    }
+
+    pub(crate) async fn recheck_access_locked(
+        &self,
+        st: &mut State,
+        caller: &Token,
+    ) -> Result<usize, Error> {
         let mut expelled = 0;
         if st.phase != Phase::Ready {
             return Ok(0);
@@ -680,11 +692,28 @@ impl Room {
         Ok(())
     }
 
+    fn present(&self) -> MutexGuard<'_, Vec<(u64, Arc<dyn Member>)>> {
+        self.present.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Every member, with a mark of what it received up to now.
+    pub(crate) fn received(&self) -> Vec<(Arc<dyn Member>, u64)> {
+        self.present()
+            .iter()
+            .map(|(_, member)| (member.clone(), member.received()))
+            .collect()
+    }
+
+    fn remove_member_locked(&self, st: &mut State, id: u64) {
+        st.members.remove(&id);
+        self.present().retain(|(present, _)| *present != id);
+    }
+
     pub(crate) fn leave_locked(&self, st: &mut State, id: u64) {
         let Some(member) = st.members.get(&id).map(|e| e.member.clone()) else {
             return;
         };
-        st.members.remove(&id);
+        self.remove_member_locked(st, id);
         self.withdraw_awareness_locked(st, id, member.as_ref());
         self.update_eviction_locked(st, None);
         self.record_activity_locked(st, &member.actor_id(), ActivityKind::Left);
@@ -735,7 +764,7 @@ impl Room {
         let Some(member) = st.members.get(&id).map(|e| e.member.clone()) else {
             return;
         };
-        st.members.remove(&id);
+        self.remove_member_locked(st, id);
         self.withdraw_awareness_locked(st, id, member.as_ref());
         self.update_eviction_locked(st, None);
         self.close_member(member.as_ref(), reason);
@@ -797,6 +826,7 @@ impl Room {
             self.record_activity_locked(st, &member.actor_id(), ActivityKind::Left);
         }
         st.members.clear();
+        self.present().clear();
         self.dispose(st);
         if let Some(manager) = self.manager.upgrade() {
             manager.on_room_closed(&self.arc(), st.commit_unavailable, st.load_held_off);

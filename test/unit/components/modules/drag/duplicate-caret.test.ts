@@ -112,6 +112,7 @@ const createSetup = (
   const toolbar = {
     close: vi.fn(),
     moveAndOpen,
+    settleAt: vi.fn(),
     skipNextSettingsToggle: vi.fn(),
   };
 

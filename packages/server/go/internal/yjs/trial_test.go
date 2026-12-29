@@ -285,3 +285,74 @@ func TestATriedUpdateMayNotFreeWhatWaits(t *testing.T) {
 		}
 	}
 }
+
+// A drafted change is what the same change sends when it is made, and the
+// document stays as if it was never drafted.
+func TestADraftedChangeLeavesNothingBehind(t *testing.T) {
+	sent := 0
+	for seed := range uint64(60) {
+		r := rand.New(rand.NewPCG(seed, 11))
+		one, two := uint32(5), uint32(5)
+		drafted, twin := NewDoc(Options{ClientID: &one}), NewDoc(Options{ClientID: &two})
+		for _, d := range []*Doc{drafted, twin} {
+			d.GetMap(s("blocks"))
+			d.GetArray(s("root"))
+			d.GetText(s("words"))
+		}
+		emitted := 0
+		drafted.OnUpdate(func(UpdateEvent) { emitted++ })
+		for step := range 40 {
+			change := r.Uint64()
+			write := func(d *Doc) []byte { return scribble(rand.New(rand.NewPCG(change, 3)), d) }
+			before, heard := dump(drafted), emitted
+			update, err := drafted.Draft(func() error { write(drafted); return nil })
+			if err != nil {
+				t.Fatalf("seed %d step %d: %v", seed, step, err)
+			}
+			if after := dump(drafted); after != before || emitted != heard {
+				t.Fatalf("seed %d step %d changed the document:\n%s\n---\n%s", seed, step, before, after)
+			}
+			if update != nil {
+				sent++
+			}
+			if made := write(twin); !slices.Equal(update, made) {
+				t.Fatalf("seed %d step %d: the draft says %x and the change %x", seed, step, update, made)
+			}
+			write(drafted)
+			if !slices.Equal(encodeState(t, drafted, nil), encodeState(t, twin, nil)) {
+				t.Fatalf("seed %d step %d: the drafted document went its own way", seed, step)
+			}
+		}
+	}
+	if sent == 0 {
+		t.Fatal("no draft held a change")
+	}
+}
+
+func TestADraftThatFailsLeavesNothingBehind(t *testing.T) {
+	d := NewDoc(Options{})
+	list := d.GetArray(s("root"))
+	d.Transact(func(tx *Transaction) { list.Insert(tx, 0, []any{s("a"), s("b"), s("c")}) })
+	before, broken := dump(d), errors.New("broken")
+	fail := func(how func()) error {
+		_, err := d.Draft(func() error {
+			d.Transact(func(tx *Transaction) { list.Delete(tx, 1, 1); how() })
+			return broken
+		})
+		return err
+	}
+	if err := fail(func() {}); !errors.Is(err, broken) {
+		t.Fatalf("got %v", err)
+	}
+	func() {
+		defer func() {
+			if recover() != "in the middle" {
+				t.Error("a panic was not told")
+			}
+		}()
+		_ = fail(func() { panic("in the middle") })
+	}()
+	if after := dump(d); after != before {
+		t.Fatalf("the document changed:\n%s\n---\n%s", before, after)
+	}
+}

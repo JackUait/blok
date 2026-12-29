@@ -139,6 +139,8 @@ const getReplayUpdateParams = (capture: BlockReplayCapture): {
       typeof change.path[1] === 'string' ? change.path[1] : undefined;
     const isPosition = change.path.length === 1 && change.path[0] === 'position';
 
+    // The backend has no place for a row's other fields (a reminder, an icon). A cell changed in the same step must still go.
+    if (change.path[0] !== 'properties' && change.path[0] !== 'position') continue;
     if (propertyId === undefined && !isPosition) return;
     if (propertyId !== undefined && seen.has(propertyId)) return;
     if (

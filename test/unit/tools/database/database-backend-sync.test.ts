@@ -1236,10 +1236,6 @@ describe('DatabaseBackendSync', () => {
         ] },
         { ...base, changes: [
           ...base.changes,
-          { path: ['pageId'], beforePresent: true, afterPresent: true, after: 'unsupported-owned-page' },
-        ] },
-        { ...base, changes: [
-          ...base.changes,
           { path: ['position'], beforePresent: true, afterPresent: false },
         ] },
         { ...base, changes: [
@@ -1267,6 +1263,35 @@ describe('DatabaseBackendSync', () => {
       expect(adapter.createRow).not.toHaveBeenCalled();
       expect(adapter.moveRow).not.toHaveBeenCalled();
       expect(adapter.deleteRow).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { path: ['reminders'], after: { notes: { remind: 'on_day_of_event', timeZone: 'UTC' } } },
+      { path: ['reminders', 'notes'], after: { remind: 'on_day_of_event', timeZone: 'UTC' } },
+      { path: ['title'], after: 'Task' },
+      { path: ['icon'], after: 'x' },
+      { path: ['pageId'], after: 'page' },
+      { path: ['bodyBlocks'], after: true },
+    ])('sends a changed cell and position when the same step changes $path, which the backend has no place for', async ({ path, after }) => {
+      const adapter = createMockAdapter();
+      const sync = new DatabaseBackendSync(adapter);
+      const update = (changes: BlockReplayCapture['changes']): BlockReplayCapture => ({
+        blockId: 'r1', type: 'update', origin: 'undo', scope: 'keys',
+        native: { type: 'database-row', parent: { present: true, value: 'db' }, template: { present: false } },
+        changes,
+      });
+      const other = { path, beforePresent: true, afterPresent: true, after };
+
+      sync.syncReplayRow(update([
+        other,
+        { path: ['properties', 'notes'], beforePresent: true, afterPresent: true, after: 'short' },
+        { path: ['position'], beforePresent: true, afterPresent: true, after: 'a1' },
+      ]));
+      sync.syncReplayRow(update([other]));
+      await vi.runAllTimersAsync();
+
+      expect(vi.mocked(adapter.updateRow).mock.calls).toEqual([[{ rowId: 'r1', properties: { notes: 'short' } }]]);
+      expect(vi.mocked(adapter.moveRow).mock.calls).toEqual([[{ rowId: 'r1', position: 'a1' }]]);
     });
 
     it('does not treat inherited capture values as owned slots', async () => {

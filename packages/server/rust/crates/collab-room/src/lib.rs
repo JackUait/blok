@@ -5,6 +5,7 @@
 //! it.
 
 mod activity;
+mod after_received;
 mod cancel;
 mod changes;
 mod database_changes;
@@ -87,6 +88,8 @@ pub const MAX_CHANGE_BYTES: i64 = 4 * 1024 * 1024;
 
 #[cfg(test)]
 mod activity_test;
+#[cfg(test)]
+mod after_received_test;
 #[cfg(test)]
 mod awareness_test;
 #[cfg(test)]

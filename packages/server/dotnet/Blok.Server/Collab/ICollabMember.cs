@@ -87,6 +87,12 @@ internal interface ICollabMember
   /// </summary>
   ValueTask<bool> RecheckAccessAsync(CancellationToken cancellationToken);
 
+  /// <summary>
+  /// Completes once the room is done with all that came from the client before
+  /// this call, or the connection ended. Called outside the lane.
+  /// </summary>
+  Task WorkedThroughAsync() => Task.CompletedTask;
+
   /// <summary>One fully encoded wire frame (see <see cref="SyncWire"/>).</summary>
   void Send(byte[] frame);
 

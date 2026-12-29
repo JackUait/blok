@@ -22,6 +22,7 @@ import { syncCommentBadge } from './database-comment-badge';
 import type { CommentBadges } from './database-comment-badge';
 import { columnAccent, hueToken } from '../../shared/hue-token';
 import { restUntilPointerMoves } from './rest-after-drop';
+import { holdGutter, releaseGutter } from '../../components/utils/gutter-hold';
 
 interface DatabaseBoardViewOptions {
   readOnly: boolean;
@@ -285,10 +286,21 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
     this.markBoxing(false);
   };
 
+  private boxing = false;
+
   /** Cards under a running box take no hover: Notion shows no pill or hint while it runs. */
   private markBoxing(on: boolean): void {
     if (this.root !== null && this.root.hasAttribute('data-blok-database-boxing') !== on) {
       this.root.toggleAttribute('data-blok-database-boxing', on);
+    }
+    // Not read from the root: a redraw mid-box replaces it.
+    if (this.boxing !== on) {
+      this.boxing = on;
+      if (on) {
+        holdGutter();
+      } else {
+        releaseGutter();
+      }
     }
   }
 

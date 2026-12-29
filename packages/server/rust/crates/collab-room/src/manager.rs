@@ -93,7 +93,7 @@ pub(crate) struct Shared {
 pub struct Manager(pub(crate) Arc<Shared>);
 
 /// Runs work on its own task; a dropped caller cancels `caller`.
-async fn spawned<T: Send + 'static>(
+pub(crate) async fn spawned<T: Send + 'static>(
     work: impl Future<Output = Result<T, Error>> + Send + 'static,
 ) -> Result<T, Error> {
     match tokio::spawn(work).await {
@@ -128,7 +128,7 @@ impl Drop for Unclaimed {
     }
 }
 
-fn caller() -> (Token, CancelOnDrop) {
+pub(crate) fn caller() -> (Token, CancelOnDrop) {
     let token = Token::new();
     (token.clone(), CancelOnDrop(token))
 }
@@ -562,11 +562,15 @@ impl Manager {
         if doc_id.is_empty() {
             return Err(Error::EmptyDocId);
         }
-        let Some(room) = self.0.lock().rooms.get(doc_id).cloned() else {
+        let Some(room) = self.loaded(doc_id) else {
             return Ok(0);
         };
         let token = caller.clone();
         spawned(async move { room.recheck_access(&token).await }).await
+    }
+
+    pub(crate) fn loaded(&self, doc_id: &str) -> Option<Arc<Room>> {
+        self.0.lock().rooms.get(doc_id).cloned()
     }
 
     /// Publishes a checkpoint on a loaded document.

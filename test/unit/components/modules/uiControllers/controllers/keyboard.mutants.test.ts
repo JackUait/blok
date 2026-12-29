@@ -203,6 +203,7 @@ const createHarness = (options?: {
     },
     Toolbar: {
       moveAndOpen: vi.fn(),
+      hideUntilPointerMoves: vi.fn(),
       close: vi.fn(),
       toolbox: {
         get opened(): boolean {
@@ -1551,6 +1552,17 @@ describe('KeyboardController — mutation coverage', () => {
       harness.press(harness.outside, { key: 'z', ctrlKey: true });
 
       expect(harness.blok.YjsManager.undo).toHaveBeenCalledWith(true);
+    });
+
+    it('hides the + and handle after a step, and leaves them when there is nothing to undo', () => {
+      const harness = enabledHarness();
+
+      harness.press(harness.outside, { key: 'z', ctrlKey: true });
+      expect(harness.blok.Toolbar.hideUntilPointerMoves).toHaveBeenCalledTimes(1);
+
+      vi.mocked(harness.blok.YjsManager.undo).mockReturnValue(false);
+      harness.press(harness.outside, { key: 'z', ctrlKey: true });
+      expect(harness.blok.Toolbar.hideUntilPointerMoves).toHaveBeenCalledTimes(1);
     });
 
     // Notion U178: one undo takes back "/tod" and the menu closes; redo leaves it closed.

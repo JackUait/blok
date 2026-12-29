@@ -21,6 +21,11 @@ type readAhead struct {
 	space chan struct{}
 	gone  chan struct{}
 	done  <-chan struct{}
+	// came, served and passed count bytes: what the socket gave, what Read
+	// handed on, and what the reader was done with when it came for more.
+	came, served, passed int64
+	// waiters are closed once passed reaches their count.
+	waiters map[chan struct{}]int64
 }
 
 func newReadAhead(src *bufio.Reader, done <-chan struct{}) *readAhead {
@@ -83,6 +88,7 @@ func (r *readAhead) run(src *bufio.Reader, done <-chan struct{}) {
 
 // push keeps the buffer's capacity within the limit too.
 func (r *readAhead) push(b []byte) {
+	r.came += int64(len(b))
 	if len(r.buf)+len(b) > cap(r.buf) {
 		grown := make([]byte, len(r.buf), max(len(r.buf)+len(b), min(readAheadLimit, 2*cap(r.buf))))
 		copy(grown, r.buf)
@@ -96,6 +102,39 @@ func (r *readAhead) fail(err error) {
 	r.err = err
 	r.mu.Unlock()
 	wake(r.ready)
+}
+
+// passLocked: the framing reads on only when it used up what it had, and the
+// receiver receives on only when it is done with the message before.
+func (r *readAhead) passLocked() {
+	r.passed = r.served
+	for waiter, upTo := range r.waiters {
+		if upTo <= r.passed {
+			delete(r.waiters, waiter)
+			close(waiter)
+		}
+	}
+}
+
+// wait's channel closes once the first upTo bytes are passed. stop gives the
+// wait up.
+func (r *readAhead) wait(upTo int64) (waiter chan struct{}, stop func()) {
+	waiter = make(chan struct{})
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if upTo <= r.passed {
+		close(waiter)
+		return waiter, func() {}
+	}
+	if r.waiters == nil {
+		r.waiters = map[chan struct{}]int64{}
+	}
+	r.waiters[waiter] = upTo
+	return waiter, func() {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		delete(r.waiters, waiter)
+	}
 }
 
 // Read serves buffered bytes first, then the error that ended the socket.
@@ -112,8 +151,10 @@ func (r *readAhead) Read(p []byte) (int, error) {
 		default:
 		}
 		r.mu.Lock()
+		r.passLocked()
 		if len(r.buf) > 0 {
 			n := copy(p, r.buf)
+			r.served += int64(n)
 			r.buf = r.buf[n:]
 			if len(r.buf) == 0 {
 				r.buf = nil

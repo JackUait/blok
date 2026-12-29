@@ -279,7 +279,7 @@ describe('BlockYjsSync — remote reconcile fires host onChange (integration)', 
 
     priv.yjsSync = { isSyncingFromYjs: true,
       isReconciling: (): boolean => true,
-      isMaterializing: (): boolean => false,
+      isMaterializing: (): boolean => false, watchChanges: () => (): ReadonlySet<string> => new Set(),
       // The first announcement in a window; later ones are deduped.
       claimChangeAnnouncement: (): boolean => true,
       noteSuppressedMutation: (): void => {},

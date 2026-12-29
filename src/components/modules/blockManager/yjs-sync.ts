@@ -130,7 +130,7 @@ export interface SyncHandlers {
    * gate. Used to replay a mutation that was suppressed as a reconciler echo
    * but turned out to be the user's — see `noteSuppressedMutation`.
    */
-  resyncBlockData: (block: Block, options?: { untracked?: boolean; heldUserEdit?: boolean; normalize?: 'all'; derivedFrom?: readonly string[] }) => void;
+  resyncBlockData: (block: Block, options?: { untracked?: boolean; heldUserEdit?: boolean; normalize?: 'all'; derivedFrom?: readonly string[]; firstKeys?: ReadonlySet<string> }) => void;
 }
 
 /**
@@ -849,6 +849,9 @@ export class BlockYjsSync {
     appliedFromDocument: BlockToolData,
     derived: { normalize?: 'all'; derivedFrom?: readonly string[] }
   ): Promise<void> {
+    const before: unknown = this.dependencies.YjsManager.getBlockById(block.id)?.get('data');
+    const firstKeys = before instanceof YMap ? new Set<string>(before.keys()) : undefined;
+
     // The only caller voids this promise, so a tool whose `save()` throws has
     // no catcher anywhere and surfaces as an unhandled rejection the host reads
     // as an unattributed page error. Reported, not swallowed — the same
@@ -884,7 +887,7 @@ export class BlockYjsSync {
       return;
     }
 
-    this.handlers.resyncBlockData(block, { untracked: true, ...derived });
+    this.handlers.resyncBlockData(block, { untracked: true, ...derived, firstKeys });
     this.handlers.announceBlockChanged?.(block);
   }
 
@@ -1032,6 +1035,9 @@ export class BlockYjsSync {
    * still settling their own DOM and must not be touched (see batchHadRemove).
    */
   private readonly batchReparentedInto = new Set<string | null>();
+
+  /** Blocks whose save is under way, see {@link watchChanges}. */
+  private readonly watched = new Map<string, Set<Set<BlockChangeEvent['origin']>>>();
 
   /**
    * Unsubscribe handle for the Yjs change subscription, released on destroy.
@@ -1194,6 +1200,33 @@ export class BlockYjsSync {
   }
 
   /**
+   * Watches the document while a save of the block runs: what the save read is old after a change.
+   * @param blockId - the block
+   * @returns ends the watch, and tells where the changes of the block came from meanwhile
+   */
+  public watchChanges(blockId: string): () => ReadonlySet<BlockChangeEvent['origin']> {
+    const origins = new Set<BlockChangeEvent['origin']>();
+    const watches = this.watched.get(blockId) ?? new Set();
+
+    this.watched.set(blockId, watches.add(origins));
+
+    return () => {
+      watches.delete(origins);
+      if (watches.size === 0 && this.watched.get(blockId) === watches) {
+        this.watched.delete(blockId);
+      }
+
+      return origins;
+    };
+  }
+
+  private noteChanged(blockIds: readonly string[], origin: BlockChangeEvent['origin']): void {
+    for (const id of blockIds) {
+      this.watched.get(id)?.forEach((origins) => origins.add(origin));
+    }
+  }
+
+  /**
    * Subscribe to Yjs changes for undo/redo and remote DOM synchronization.
    *
    * Accepts undo/redo (local-history replay) AND remote origins (changes
@@ -1207,6 +1240,9 @@ export class BlockYjsSync {
     window.addEventListener('keydown', this.startAnnounceTask, true);
     window.addEventListener('pointerdown', this.startAnnounceTask, true);
     this.unsubscribeFromYjs = this.dependencies.YjsManager.onBlocksChanged((event: BlockChangeEvent) => {
+      if (this.watched.size > 0) {
+        this.noteChanged(event.type === 'batch-add' ? event.blockIds : [event.blockId], event.origin);
+      }
       if (
         event.origin === 'undo' ||
         event.origin === 'redo' ||

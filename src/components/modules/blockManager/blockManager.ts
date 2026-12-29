@@ -24,6 +24,7 @@ import { Blocks } from '../../blocks';
 import { DATA_ATTR } from '../../constants';
 import { BlockChanged, BlockRendered, BlockReplayed } from '../../events';
 import { generateBlockId, logLabeled } from '../../utils';
+import { equals } from '../../utils/object';
 import { sanitizeBlocks } from '../../utils/sanitizer';
 import { acceptsChildren, deletesChildren, isChildToolAllowed, resolveChildTool } from '../../utils/child-tools';
 import { assertHierarchy, validateHierarchy } from '../../utils/hierarchy-invariant';
@@ -45,6 +46,7 @@ import { BlockHierarchy } from './hierarchy';
 import { hideUnderCollapsedParent, isSelfPlacedParent } from './new-block-placement';
 import { BlockOperations } from './operations';
 import { BlockRepository } from './repository';
+import { SaveOrder, type SavePlace } from './save-order';
 import { BlockShortcuts } from './shortcuts';
 import type { BlocksStore, BlockMutationEventDetailWithoutTarget, ComposeBlockOptions, DerivedSource, InsertBlockOptions, InsertInsideParentOptions, PlannedConvert } from './types';
 import { BlockYjsSync } from './yjs-sync';
@@ -112,6 +114,24 @@ interface SyncBlockDataOptions {
    * when the save resolves.
    */
   heldUserEdit?: boolean;
+  /** The keys the document held for the block before an earlier save that this one follows. */
+  firstKeys?: ReadonlySet<string>;
+}
+
+/** A block that changes during every save would be saved for ever. */
+const MOST_SAVES = 5;
+
+/** What a save that runs again keeps from the ones that got old. */
+interface EarlierSaves {
+  saves: number;
+  /** The document's keys before another person's change. */
+  seen?: { seenKeys?: ReadonlySet<string>; seenNestedKeys?: DataKeySnapshot };
+  /** The document's keys before the first save. */
+  firstKeys?: ReadonlySet<string>;
+  /** What the first save read. */
+  firstData: BlockToolData;
+  /** The editor's own write keeps its place: later saves of the user already read what it changes. */
+  place?: SavePlace;
 }
 
 /** The hint from the options of the block's tool, if they have one. */
@@ -462,6 +482,8 @@ export class BlockManager extends Module {
 
   /** Scheduled parents changed by a derived write, with the undo step it joined. */
   private readonly joinedParentSyncs = new Map<string, JoinedStep>();
+
+  private readonly saveOrder = new SaveOrder();
 
   /**
    * Tracks the in-flight promise from flushParentSyncs so that transactForTool
@@ -3094,13 +3116,53 @@ export class BlockManager extends Module {
   }
 
   /**
+   * Whether another block object stands for this block's id now.
+   * @param block - the block
+   */
+  private isReplaced(block: Block): boolean {
+    const live = this.repository.getBlockById(block.id);
+
+    return live !== undefined && live !== block;
+  }
+
+  /**
+   * The keys the document holds for a block now, also of what is nested in its data.
+   * @param block - the block
+   */
+  private documentKeysOf(block: Block): { seenKeys?: ReadonlySet<string>; seenNestedKeys?: DataKeySnapshot } {
+    const ydata = this.Blok.YjsManager.getBlockById(block.id)?.get('data');
+
+    return ydata instanceof YMap ? { seenKeys: new Set<string>(ydata.keys()), seenNestedKeys: captureDataKeySnapshot(ydata) } : {};
+  }
+
+  /**
    * `syncBlockDataToYjs`'s body: save the block and enqueue the resulting
    * write. Split out so the in-flight registration above wraps every exit.
    * @param block - block whose saved data goes to Yjs
    * @param options - see `SyncBlockDataOptions`
    * @param pending - this save's in-flight release callback
+   * @param earlier - set when a save got old and runs again
    */
-  private async saveAndEnqueueBlockDataWrite(block: Block, options?: SyncBlockDataOptions, pending?: () => void): Promise<void> {
+  private async saveAndEnqueueBlockDataWrite(block: Block, options?: SyncBlockDataOptions, pending?: () => void, earlier?: EarlierSaves): Promise<void> {
+    // Undo waits for every pending write. One that never comes would hold it back for ever.
+    const place = earlier?.place ?? this.saveOrder.take(block.id, pending);
+
+    try {
+      await this.saveAndEnqueueInPlace(block, place, options, pending, earlier);
+    } finally {
+      this.saveOrder.leave(block.id, place);
+    }
+  }
+
+  /**
+   * `saveAndEnqueueBlockDataWrite` for a save that has its place.
+   * @param block - see there
+   * @param place - where among the block's saves this one lands
+   * @param options - see there
+   * @param pending - see there
+   * @param earlier - see there
+   */
+  private async saveAndEnqueueInPlace(block: Block, place: SavePlace, options?: SyncBlockDataOptions, pending?: () => void, earlier?: EarlierSaves): Promise<void> {
     // A stub's save() wraps the block it stands for. Its record already holds
     // that block, and writing the wrapper would replace the real data.
     // 'stub' is `Tools.stubTool`, read as a literal like Block does.
@@ -3122,15 +3184,28 @@ export class BlockManager extends Module {
     // cell colour or a row property a peer adds mid-flight is not deleted by
     // this save's deep assign either. Key sets only — no clone of the values —
     // so a big table costs one `keys()` per cell, not a deep copy of its text.
-    const ydata = this.Blok.YjsManager.getBlockById(block.id)?.get('data');
-    const seenKeys = ydata instanceof YMap ? new Set<string>(ydata.keys()) : undefined;
-    const seenNestedKeys = ydata instanceof YMap ? captureDataKeySnapshot(ydata) : undefined;
+    const seen = earlier?.seen ?? this.documentKeysOf(block);
+    const { seenKeys, seenNestedKeys } = seen;
+    const firstKeys = earlier === undefined ? options?.firstKeys ?? seenKeys : earlier.firstKeys;
+    const saves = (earlier?.saves ?? 0) + 1;
     // Read before the await: a move can land while save() runs, and a depth
     // saved under a list parent is still derived when the flush finds it at root.
     const derivedAtSave = this.derivedDataKeys(block);
-    const savedData = await block.save();
+    const endWatch = this.yjsSync.watchChanges(block.id);
+    const savedData = await block.save().catch((error: unknown) => {
+      endWatch();
+      throw error;
+    });
 
-    if (savedData === undefined) {
+    // Out of order, an old text comes back, or a write misses the undo step it belongs to.
+    const turn = place.waitForTurn();
+
+    if (turn !== undefined) await turn;
+    // Not in a `finally`: that ends the watch some microtasks before this line, and a change in between is missed.
+    const changedBy = endWatch();
+    const isOld = changedBy.size > 0;
+
+    if (savedData === undefined || place.isOvertaken) {
       return;
     }
 
@@ -3147,6 +3222,26 @@ export class BlockManager extends Module {
       : this.yjsSync.isSyncingFromYjs && this.yjsSync.isRewritingFromDocument(block);
 
     if (rewriting) {
+      return;
+    }
+
+    // A new block took over the id, with what this one held. Saved again, this one would bring the old data back.
+    if (isOld && this.isReplaced(block)) {
+      return;
+    }
+
+    // An edit landed while save() ran. Writing the text from before it would undo it, outside of any step.
+    if (isOld && saves < MOST_SAVES) {
+      // A key missing from `seen` is kept as another person's. The keys this editor wrote meanwhile must be in it.
+      const isOwnWrite = options?.normalize !== undefined;
+
+      if (!isOwnWrite) this.saveOrder.leave(block.id, place);
+      await this.saveAndEnqueueBlockDataWrite(block, options, pending, { saves, seen: changedBy.has('remote') ? seen : earlier?.seen, firstKeys, firstData: earlier?.firstData ?? savedData.data, ...(isOwnWrite && { place }) });
+
+      return;
+    }
+    // The next save cleans it. What a person typed is written even so.
+    if (isOld && options?.normalize !== undefined) {
       return;
     }
 
@@ -3172,13 +3267,17 @@ export class BlockManager extends Module {
       return;
     }
 
-    const flushOptions = { isMaterializing, savedKeys, seenKeys, seenNestedKeys, onlyMissingKeys: options?.normalize === 'missing', dropDerivedKeys: options?.normalize === 'all', derivedFrom: options?.derivedFrom, joinTypeStep: options?.joinTypeStep, joinStep: options?.joinStep, derivedAtSave };
+    // What changed since the first save of an own write is an edit, and its own save brings it as an undo step.
+    const firstData = options?.normalize === undefined ? undefined : earlier?.firstData;
+    const editedKeys = firstData === undefined ? [] : Object.keys({ ...firstData, ...savedData.data }).filter((key) => !equals(firstData[key], savedData.data[key]));
+    const flushOptions = { isMaterializing, savedKeys: [...new Set([...savedKeys, ...editedKeys])], seenKeys, firstKeys, seenNestedKeys, onlyMissingKeys: options?.normalize === 'missing', dropDerivedKeys: options?.normalize === 'all', derivedFrom: options?.derivedFrom, joinTypeStep: options?.joinTypeStep, joinStep: options?.joinStep, derivedAtSave };
 
     // Written now, not buffered: the buffer keeps only the newest flush
     // callback, so an untracked one would carry the user's buffered keystrokes
     // out of the undo stack. The write's own barrier drains those first.
     if (options?.normalize !== undefined) {
-      this.flushBlockDataWrites(block, new Map(Object.entries(data)), flushOptions);
+      if (options.normalize === 'all' && editedKeys.length === 0) place.overtake();
+      this.flushBlockDataWrites(block, new Map(Object.entries(data).filter(([key]) => !editedKeys.includes(key))), flushOptions);
 
       return;
     }
@@ -3187,6 +3286,7 @@ export class BlockManager extends Module {
     // block: a move coalesced with an edit of the same block still stamps.
     if (!isMaterializing && options?.nonEdit !== true) this.editsAwaitingFlush.add(block.id);
 
+    place.overtake();
     this.Blok.YjsManager.enqueueBlockDataWrite(block.id, data, (entries) => {
       return this.flushBlockDataWrites(block, entries, flushOptions);
     }, pending);
@@ -3218,7 +3318,10 @@ export class BlockManager extends Module {
    * @param options.seenKeys - the keys the document held when that save was
    *   captured, or undefined when the block carried no data map yet. A key the
    *   document gained afterwards is a peer's, so the prune spares it.
-   * @param options.seenNestedKeys - the same, per NESTED container: what each
+   * @param options.firstKeys - `seenKeys` of the first save, when that one got
+   *   old. A key the host wrote since is an undo step, so the untracked prune
+   *   must spare it.
+   * @param options.seenNestedKeys - like `seenKeys`, per NESTED container: what each
    *   `Y.Map` inside the block's data held at that moment. A nested key the
    *   document gained afterwards is a peer's, so the deep assign spares it.
    * @param options.onlyMissingKeys - see `normalizeBlockData`
@@ -3236,6 +3339,7 @@ export class BlockManager extends Module {
       isMaterializing: boolean;
       savedKeys: readonly string[];
       seenKeys?: ReadonlySet<string>;
+      firstKeys?: ReadonlySet<string>;
       seenNestedKeys?: DataKeySnapshot;
       onlyMissingKeys?: boolean;
       dropDerivedKeys?: boolean;
@@ -3379,7 +3483,7 @@ export class BlockManager extends Module {
       const pruneKeeps = options.dropDerivedKeys === true ? new Set(options.savedKeys.filter((key) => !derivedKeys.has(key))) : keptKeys;
 
       this.Blok.YjsManager.transactWithoutCapture(() => {
-        this.Blok.YjsManager.pruneBlockData(block.id, pruneKeeps, options.seenKeys);
+        this.Blok.YjsManager.pruneBlockData(block.id, pruneKeeps, options.firstKeys);
       });
     }
 

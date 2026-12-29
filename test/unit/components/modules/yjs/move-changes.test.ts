@@ -138,6 +138,23 @@ describe('moving unsent changes off a refused one', () => {
     expect(room.toJSON().find(({ id }) => id === 'l')?.data).toMatchObject({ style: 'checklist' });
   });
 
+  it('does not write a change twice that the room took without an answer', () => {
+    const { room, mine } = start();
+    const changes = [
+      changeOf(mine, () => mine.updateBlockData('p', 'text', `${TEXT} one`)),
+      changeOf(mine, () => mine.updateBlockData('p', 'text', `${TEXT} one two`)),
+    ];
+
+    room.applyRemoteUpdate(changes[0]);
+
+    const { moved, aside } = moveChanges({ room: room.encodeStateAsUpdate(), refused: [], changes, clientID: 501 });
+
+    kept(moved).forEach((update) => room.applyRemoteUpdate(update));
+
+    expect(aside).toEqual([null, null]);
+    expect(textOf(room, 'p')).toBe(`${TEXT} one two`);
+  });
+
   it('answers for each change on its own, so that one more refusal takes only that one', () => {
     const { room, mine } = start();
     const refused = changeOf(mine, () => mine.updateBlockData('p', 'text', `# ${TEXT}`));

@@ -2959,6 +2959,10 @@
 
 }
 
+@source not inline("{,!}container{,!}") {
+
+}
+
 @custom-variant mobile (@media (max-width: 650px)) {
 
 }

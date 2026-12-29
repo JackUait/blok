@@ -85,6 +85,8 @@
 @source not "../../packages/server";
 /* The pptx engine uses inline styles only; its CSS words would become utilities. */
 @source not "../tools/file/pptx";
+/* `container` is a variable name in the source, never a class. Its rules restyle the page at every breakpoint. */
+@source not inline("{,!}container{,!}");
 
 @custom-variant mobile (@media (max-width: 650px));
 @custom-variant not-mobile (@media (min-width: 651px));

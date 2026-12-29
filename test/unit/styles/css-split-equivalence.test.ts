@@ -1240,6 +1240,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const DATABASE_EDITOR_OPEN_HIDES_ACTIONS_BYTES = 297;
     // main.css: Tailwind skips the pptx engine folder (cafd284d).
     const MAIN_PPTX_SOURCE_SKIP_BYTES = 119;
+    // main.css: Tailwind makes no container class from the variable name.
+    const MAIN_CONTAINER_SKIP_BYTES = 156;
     // database.css: an unchecked table checkbox fills on hover (notion-spec-2 §18.2).
     const DATABASE_CHECKBOX_HOVER_BYTES = 750;
     // database.css: peek value editors open with no fade or scale too (notion-spec-2 §19.22).
@@ -2508,6 +2510,7 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + DATABASE_ROLLUP_CELL_ACTIONS_BYTES
       + DATABASE_EDITOR_OPEN_HIDES_ACTIONS_BYTES
       + MAIN_PPTX_SOURCE_SKIP_BYTES
+      + MAIN_CONTAINER_SKIP_BYTES
       + DATABASE_CHECKBOX_HOVER_BYTES
       + DATABASE_VALUE_EDITOR_NO_MOTION_BYTES
       + DATABASE_PLACE_VIEW_BAR_BYTES

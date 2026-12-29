@@ -1667,7 +1667,7 @@ export class DropTargetDetector {
    * after the toggle stack on its last row, so x picks the level, as over that
    * row itself. Null for any other container, and beside the lines.
    */
-  private closedUpToggleTarget(container: Block, clientX: number, sourceBlock: Block, elementUnderCursor: Element): DropTarget | null {
+  private closedUpToggleTarget(container: Block, clientX: number, sourceBlock: DragSource, elementUnderCursor: Element): DropTarget | null {
     if (this.touchDrag || container.name !== 'toggle' || !isOpenToggleBlock(container)) {
       return null;
     }

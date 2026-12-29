@@ -111,4 +111,38 @@ test.describe('link field: headings and link kinds', () => {
 
     await expect(paragraph.getByRole('link', { name: 'mail' })).toHaveAttribute('href', 'mailto:hi@example.com');
   });
+
+  test('keeps the field open when the pointer leaves it before the first key', async ({ page }) => {
+    await createBlok(page, [{ type: 'paragraph', data: { text: 'mail me' } }]);
+
+    const paragraph = page.locator(PARAGRAPH_SELECTOR, { hasText: 'mail me' });
+    const input = await openLinkField(page, paragraph, 'mail');
+
+    await page.getByRole('option').nth(1).click();
+    await expect(input).toHaveValue('mailto:');
+
+    await page.mouse.move(1, 1, { steps: 4 });
+
+    // Longer than a submenu waits before it closes, so a late close is seen.
+    const stayed = await page.evaluate(async (selector) => {
+      const end = performance.now() + 1000;
+
+      while (performance.now() < end) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        if (document.querySelector(selector) === null) {
+          return false;
+        }
+      }
+
+      return true;
+    }, LINK_INPUT_SELECTOR);
+
+    expect(stayed, 'the link field closed by itself').toBe(true);
+    await expect(input).toBeFocused();
+
+    await page.keyboard.type('hi@example.com');
+    await page.keyboard.press('Enter');
+
+    await expect(paragraph.getByRole('link', { name: 'mail' })).toHaveAttribute('href', 'mailto:hi@example.com');
+  });
 });

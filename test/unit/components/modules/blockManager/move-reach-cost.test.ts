@@ -127,7 +127,7 @@ describe('whether a block can move', () => {
   const askAll = (manager: Manager, id: string): void => {
     const block = at(manager, id);
 
-    manager.currentBlockIndex = manager.getBlockIndex(block);
+    Reflect.set(manager, 'currentBlockIndex', manager.getBlockIndex(block));
     manager.canMoveCurrentBlock('up');
     manager.canMoveCurrentBlock('down');
     getIndentTarget(manager, block);

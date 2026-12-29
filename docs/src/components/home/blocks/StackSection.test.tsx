@@ -63,7 +63,7 @@ describe('StackSection', () => {
     const { container } = renderStack();
 
     expect(codeOf(container)).toBe(
-      "import { Blok, defaultTools } from '@bloklabs/core/full';\n\nnew Blok({\n  holder: 'editor',\n  tools: defaultTools,\n});",
+      "import { Blok, allTools } from '@bloklabs/core/full';\n\nnew Blok({\n  holder: 'editor',\n  tools: allTools,\n});",
     );
   });
 
@@ -102,7 +102,7 @@ describe('StackSection', () => {
     fireEvent.click(screen.getByRole('button', { name: /Svelte/ }));
 
     expect(codeOf(container)).toContain("from '@bloklabs/svelte'");
-    expect(codeOf(container)).toContain('<BlokEditor tools={defaultTools} />');
+    expect(codeOf(container)).toContain('<BlokEditor tools={allTools} />');
   });
 
   it('mounts the Solid sample through the adapter component', () => {
@@ -111,7 +111,7 @@ describe('StackSection', () => {
     fireEvent.click(screen.getByRole('button', { name: /Solid/ }));
 
     expect(codeOf(container)).toContain("from '@bloklabs/solid'");
-    expect(codeOf(container)).toContain('<BlokEditor tools={defaultTools} />');
+    expect(codeOf(container)).toContain('<BlokEditor tools={allTools} />');
   });
 
   it('copies the code that is on screen', async () => {

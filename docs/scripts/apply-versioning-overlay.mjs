@@ -57,7 +57,7 @@ const PATCHES = [
 // The commit the live 3.0 docs were built from.
 const PUBLISHED_BLOCKS_DOCS = '9caaf4457a0dd0f8d4d5fd82fe0c6aeabba99588';
 // The last commit on main with the blocks design. Its pages cover what was added after 3.0.2.
-const LAST_BLOCKS_DOCS = '4b68a1130112ac9ebc49d5668aa2cf63dbb0a066';
+const LAST_BLOCKS_DOCS = '604a07e369f9fc77d82d21fa894adb7caeede447';
 
 // The tag's own install and build output, kept when its docs app is swapped.
 const LOCAL_ENTRIES = new Set(['node_modules', 'dist', '.react-router', 'coverage', 'test-results']);

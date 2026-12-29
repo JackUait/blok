@@ -14,20 +14,20 @@ interface Stack {
 const STACKS: Stack[] = [
   {
     id: 'vanilla',
-    code: `import { Blok, defaultTools } from '@bloklabs/core/full';
+    code: `import { Blok, allTools } from '@bloklabs/core/full';
 
 new Blok({
   holder: 'editor',
-  tools: defaultTools,
+  tools: allTools,
 });`,
   },
   {
     id: 'react',
     code: `import { useBlok, BlokContent } from '@bloklabs/react';
-import { defaultTools } from '@bloklabs/core/full';
+import { allTools } from '@bloklabs/core/full';
 
 function Editor() {
-  const editor = useBlok({ tools: defaultTools });
+  const editor = useBlok({ tools: allTools });
   return <BlokContent editor={editor} />;
 }`,
   },
@@ -35,9 +35,9 @@ function Editor() {
     id: 'vue',
     code: `<script setup>
 import { useBlok, BlokContent } from '@bloklabs/vue';
-import { defaultTools } from '@bloklabs/core/full';
+import { allTools } from '@bloklabs/core/full';
 
-const editor = useBlok({ tools: defaultTools });
+const editor = useBlok({ tools: allTools });
 </script>
 
 <template>
@@ -48,25 +48,25 @@ const editor = useBlok({ tools: defaultTools });
     id: 'svelte',
     code: `<script>
   import { BlokEditor } from '@bloklabs/svelte';
-  import { defaultTools } from '@bloklabs/core/full';
+  import { allTools } from '@bloklabs/core/full';
 </script>
 
-<BlokEditor tools={defaultTools} />`,
+<BlokEditor tools={allTools} />`,
   },
   {
     id: 'solid',
     code: `import { BlokEditor } from '@bloklabs/solid';
-import { defaultTools } from '@bloklabs/core/full';
+import { allTools } from '@bloklabs/core/full';
 
 export function Editor() {
-  return <BlokEditor tools={defaultTools} />;
+  return <BlokEditor tools={allTools} />;
 }`,
   },
   {
     id: 'angular',
     code: `import { Component } from '@angular/core';
 import { BlokEditorComponent } from '@bloklabs/angular';
-import { defaultTools } from '@bloklabs/core/full';
+import { allTools } from '@bloklabs/core/full';
 
 @Component({
   selector: 'app-editor',
@@ -75,7 +75,7 @@ import { defaultTools } from '@bloklabs/core/full';
   template: \`<blok-editor [tools]="tools" />\`,
 })
 export class EditorComponent {
-  tools = defaultTools;
+  tools = allTools;
 }`,
   },
   {
@@ -86,7 +86,7 @@ export class EditorComponent {
 <script>
   new BlokEditor.Blok({
     holder: 'editor',
-    tools: BlokEditor.defaultTools,
+    tools: BlokEditor.allTools,
   });
 </script>`,
   },

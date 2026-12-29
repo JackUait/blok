@@ -86,6 +86,27 @@ describe('CompareSection', () => {
     expect(cellsOf('Built-in blocks')[0]).toBe(`${count} built-in`);
   });
 
+  it('draws the five frameworks as logos and still names them to a screen reader', () => {
+    renderCompare();
+
+    const blok = within(rowOf('Framework adapters')).getAllByRole('cell')[0];
+
+    expect(blok.querySelectorAll('svg')).toHaveLength(5);
+    expect(blok).toHaveTextContent('React / Vue / Svelte / Solid / Angular');
+  });
+
+  it('makes the numbers of Blok stand out', () => {
+    const { container } = renderCompare();
+
+    expect([...container.querySelectorAll('.cx-num')].map((el) => el.textContent)).toEqual(['25', '69']);
+  });
+
+  it('seats Blok on top of his column, as decoration', () => {
+    renderCompare();
+
+    expect(screen.getByRole('columnheader', { name: 'Blok' }).querySelector('img')).toHaveAttribute('alt', '');
+  });
+
   it('marks the Blok column in every row', () => {
     const { container } = renderCompare();
 

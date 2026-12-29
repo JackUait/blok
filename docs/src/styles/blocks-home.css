@@ -9,13 +9,23 @@
 .hk-s { color: var(--fern-i); }
 
 /* ---------- The comparison table ---------- */
-.cx { display: grid; grid-template-columns: 1.25fr 1.5fr 1fr 1.1fr 1fr; margin-top: 60px; border-radius: 22px; box-shadow: var(--card-line); font-size: 16px; line-height: 1.4; }
+.cx { --seat: 200px; position: relative; isolation: isolate; display: grid; grid-template-columns: 1.3fr 1.35fr 1fr 1.1fr 1fr; padding: var(--seat) 0 14px; font-size: 18px; line-height: 1.35; }
+/* The card behind Blok's cells. Both column lines are needed: without the end it runs to the table's edge. */
+.cx::before { content: ""; position: absolute; z-index: -1; grid-column: 2 / 3; inset: var(--seat) 0 0; border-radius: 28px; background: var(--main); box-shadow: var(--shade); }
 .cx-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
-.cx-row > div { padding: 16px 20px; color: var(--ink2); border-top: 1px solid var(--line); }
-.cx-row > .cx-lab, .cx-row > .cx-blok { color: var(--ink); font-weight: 500; }
-.cx-row > .cx-blok { background: var(--ground); }
-.cx-row.cx-head > div { border-top: 0; font-size: 13px; font-weight: 400; color: var(--ink3); }
-.cx-q { position: relative; cursor: help; text-decoration: underline dotted; text-decoration-color: var(--ink3); text-underline-offset: 4px; }
+.cx-row > div { display: flex; align-items: center; min-height: 76px; padding: 12px 28px; border-top: 1px solid var(--line); color: var(--ink2); }
+.cx-row > .cx-lab { padding-left: 0; color: var(--ink); font-weight: 600; letter-spacing: -.015em; }
+.cx-row > .cx-blok { border-top-color: color-mix(in srgb, var(--main-ink) 14%, transparent); color: var(--main-ink); font-size: 21px; font-weight: 600; letter-spacing: -.02em; white-space: pre-wrap; }
+.cx-row.cx-head > div { min-height: 84px; border-top: 0; font-weight: 600; }
+.cx-row.cx-head > .cx-lab { color: transparent; }
+.cx-row.cx-head > .cx-blok { position: relative; font-size: 34px; letter-spacing: -.035em; }
+/* The picture keeps 12% of empty room under him; the offset puts his feet on the card. */
+.cx-head img { position: absolute; left: 50%; bottom: calc(100% - 29px); width: 230px; max-width: none; height: auto; transform: translateX(-50%); pointer-events: none; }
+.cx-num { margin-right: 2px; font-size: 46px; font-weight: 600; letter-spacing: -.05em; line-height: 1; }
+.cx-logos { display: flex; gap: 14px; }
+.cx-yes { display: inline-flex; align-items: center; gap: 8px; }
+.cx-blok .cx-yes svg { box-sizing: content-box; padding: 4px; border-radius: 50%; background: var(--main-ink); color: var(--main); }
+.cx-q { position: relative; cursor: help; text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 4px; }
 /* The second `content` gives the hint an empty spoken text: a screen reader gets it from aria-describedby. */
 .cx-q::after { content: attr(data-tip); content: attr(data-tip) / ''; box-sizing: border-box; position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 5; width: max-content; max-width: 250px; transform: translateX(-50%); padding: 8px 11px; border-radius: 8px; background: var(--ink); color: var(--sheet); font: 400 13px/1.4 var(--text); white-space: normal; pointer-events: none; opacity: 0; transition: opacity .12s; }
 /* Hover only, and after a wait. Focus must not show it: a click focuses the term. */
@@ -26,5 +36,13 @@
 
 @media (max-width: 900px) {
   /* The table keeps readable columns and scrolls sideways. */
-  .cx { grid-template-columns: 170px 190px repeat(3, 140px); margin-top: 36px; overflow-x: auto; font-size: 14px; }
+  .cx { --seat: 152px; grid-template-columns: minmax(118px, 1fr) minmax(172px, 1.3fr) repeat(3, minmax(132px, 1fr)); overflow-x: auto; font-size: 15px; scrollbar-width: none; }
+  /* The sideways scroll would cut the shadow off. */
+  .cx::before { box-shadow: none; }
+  .cx-row > div { min-height: 64px; padding: 10px 16px; }
+  .cx-row > .cx-blok { font-size: 17px; }
+  .cx-head img { bottom: calc(100% - 21px); width: 165px; }
+  .cx-num { font-size: 36px; }
+  .cx-logos { gap: 8px; }
+  .cx-logos svg { width: 21px; height: 21px; }
 }

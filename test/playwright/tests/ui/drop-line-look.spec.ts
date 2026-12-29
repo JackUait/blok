@@ -320,6 +320,54 @@ test.describe('drop line look', () => {
     await expect.poll(order).toEqual(['src', 'p2', 'IMG', 'p3', 'c', 'tail', 'empty', 'ec', 'end']);
   });
 
+  // file-drop-inside-containers, measured in Notion: a file takes the slots of a block drag over a list.
+  test('a file over a nested list row shows its child slot, and lands there, left in the column, as Notion', async ({ page }) => {
+    await createBlok(page, NESTED_LIST);
+    const row = page.locator('[data-blok-id="bc"]');
+    const text = await page.locator('[data-blok-id="bc"] [contenteditable="true"]').boundingBox();
+    const holder = await row.boundingBox();
+
+    if (!holder || !text) {
+      throw new Error('missing box');
+    }
+    const fire = async (x: number, types: string[]): Promise<void> => {
+      await page.locator('[data-blok-id="bc"] [data-blok-element-content]').first().evaluate(async (element, at) => {
+        const blob = await (await fetch('/test/playwright/fixtures/image/photo.jpg')).blob();
+        const dataTransfer = new DataTransfer();
+
+        dataTransfer.items.add(new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
+        for (const type of at.types) {
+          const event = new DragEvent(type, { bubbles: true, cancelable: true, clientX: at.x, clientY: at.y });
+
+          Object.defineProperty(event, 'dataTransfer', { value: dataTransfer });
+          element.dispatchEvent(event);
+        }
+      }, { x, y: holder.y + holder.height - 9, types });
+    };
+
+    // Left of the row's text: the slot beside it, in its parent.
+    await fire(text.x - 20, ['dragenter', 'dragover']);
+    await expect(page.locator('[data-blok-id="b1"]')).toHaveAttribute('data-blok-drop-parent', '');
+
+    await fire(text.x + 40, ['dragover']);
+    await expect(row).toHaveAttribute('data-blok-drop-parent', '');
+    await expect(page.locator('[data-blok-id="b1"]')).not.toHaveAttribute('data-blok-drop-parent', '');
+    const line = await pseudoBox(page, '[data-drop-indicator]', '::before');
+
+    // Two levels in, by Blok's 30px step: where the picture will stand, less the line's 6px.
+    expect(line.left).toBeCloseTo((await contentBox(page, 'bc')).x + 60 - 6, 0);
+
+    await fire(text.x + 40, ['drop']);
+    const saved = async (): Promise<unknown> => page.evaluate(async () => {
+      const image = (await window.blokInstance?.save())?.blocks.find(block => block.type === 'image');
+
+      return image === undefined ? null : { parent: image.parent, alignment: (image.data as { alignment?: string }).alignment };
+    });
+
+    await expect.poll(saved).toEqual({ parent: 'bc' });
+    await expect(page.locator('[data-drop-indicator], [data-blok-drop-parent], [data-drop-indicator-lead]')).toHaveCount(0);
+  });
+
   test('a root drop line is a 4px square rule as wide as the block box, 6px past the content box', async ({ page }) => {
     const target = await contentBox(page, 'p3');
 

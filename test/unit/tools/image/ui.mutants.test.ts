@@ -298,8 +298,8 @@ describe('renderImage figure chrome', () => {
     expect(renderImage({ url: 'u', width: 42 }).style.width).toBe('42%');
   });
 
-  it('centres the image when the saved data carries no alignment', () => {
-    expect(renderImage({ url: 'u' }).style.textAlign).toBe('center');
+  it('leaves the side to CSS when the saved data carries no alignment', () => {
+    expect(renderImage({ url: 'u' }).style.textAlign).toBe('');
   });
 
   it('tags the figure so the tool can find it back in the DOM', () => {
@@ -1226,10 +1226,35 @@ describe('openLightbox open animation', () => {
     });
   });
 
-  it('hides the thumbnail while the preview stands in for it', () => {
+  it('hides the thumbnail only while the preview flies out of it: at rest it shows behind the veil, as Notion', () => {
     const origin = openWithOrigin();
 
     expect(origin.style.opacity).toBe('0');
+    flushAnimations();
+    expect(origin.style.opacity).toBe('');
+  });
+
+  it('hides the thumbnail again while the preview flies back to it', () => {
+    const origin = document.createElement('div');
+
+    document.body.appendChild(origin);
+    planRect((el) => el === origin, { left: 100, top: 200, width: 50, height: 40 });
+    planDisplayRect({ left: 0, top: 0, width: 500, height: 400 });
+    const close = open({ url: 'https://x/a.png', origin });
+
+    flushAnimations();
+    close();
+    expect(origin.style.opacity).toBe('0');
+    flushAnimations();
+    expect(origin.style.opacity).toBe('');
+  });
+
+  it.each(['light', 'dark'])('takes the veil from the page theme (%s), though the bar is always dark', (theme) => {
+    document.documentElement.setAttribute('data-blok-theme', theme);
+    open({ url: 'https://x/a.png' });
+
+    expect(backdropEl()).toHaveAttribute('data-blok-theme-scope', theme);
+    document.documentElement.removeAttribute('data-blok-theme');
   });
 
   it('restores the thumbnail when the preview closes', () => {
@@ -1312,16 +1337,116 @@ describe('openLightbox open animation', () => {
     expect(anim.options).toStrictEqual({ duration: 260, easing: 'linear', fill: 'backwards' });
   });
 
-  it('slides the toolbar up into place', () => {
+  // image-lightbox-pan, measured in Notion: no bar until a move, gone 2s after the last one,
+  // also under a held button.
+  it('shows the bar on a pointer move and hides it two seconds after the last one', () => {
+    vi.useFakeTimers();
     open({ url: 'https://x/a.png' });
+    const dialog = required(document.body.querySelector<HTMLElement>('.blok-image-lightbox'), 'dialog');
+    const move = (): boolean => dialog.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, buttons: 1, pointerType: 'mouse' }));
 
-    const anim = firstAnimationFor(toolbarEl());
+    expect(animationsFor(toolbarEl())).toHaveLength(0);
+    expect(dialog).toHaveAttribute('data-idle');
+    move();
+    expect(dialog).not.toHaveAttribute('data-idle');
+    vi.advanceTimersByTime(1500);
+    move();
+    vi.advanceTimersByTime(1999);
+    expect(dialog).not.toHaveAttribute('data-idle');
+    vi.advanceTimersByTime(1);
+    expect(dialog).toHaveAttribute('data-idle');
+    vi.useRealTimers();
+  });
 
-    expect(anim.keyframes).toStrictEqual([
-      { opacity: 0, transform: 'translate(-50%, 12px)' },
-      { opacity: 1, transform: 'translate(-50%, 0px)' },
-    ]);
-    expect(anim.options).toStrictEqual({ duration: 320, delay: 140, easing: OPEN_EASING, fill: 'both' });
+  // A finger sends no move before it touches, so it could press buttons it never saw.
+  describe('under a finger', () => {
+    const dialogEl = (): HTMLElement => required(document.body.querySelector<HTMLElement>('.blok-image-lightbox'), 'dialog');
+    const noHover = (): void => {
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(hover: none)' }));
+    };
+    const press = (el: Element, pointerType: string): void => {
+      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType }));
+      el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType }));
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      HTMLElement.prototype.setPointerCapture ??= (): void => undefined;
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+
+    it('shows the bar from the start and keeps it, also after a tap on a button', () => {
+      noHover();
+      open({ url: 'https://x/a.png' });
+
+      expect(dialogEl()).not.toHaveAttribute('data-idle');
+      vi.advanceTimersByTime(5000);
+      expect(dialogEl()).not.toHaveAttribute('data-idle');
+      press(action(toolbarEl(), 'zoom-in'), 'touch');
+      action(toolbarEl(), 'zoom-in').focus();
+      vi.advanceTimersByTime(5000);
+      expect(dialogEl()).not.toHaveAttribute('data-idle');
+      expect(action(toolbarEl(), 'zoom-reset').textContent).toBe('125%');
+    });
+
+    it('slides the bar in, as it stays on screen', () => {
+      noHover();
+      open({ url: 'https://x/a.png' });
+
+      expect(firstAnimationFor(toolbarEl()).options).toStrictEqual({ duration: 320, delay: 140, easing: OPEN_EASING, fill: 'backwards' });
+    });
+
+    it('shows the bar when a finger opened the preview on a screen that also has a mouse', () => {
+      open({ url: 'https://x/a.png', pointerType: 'touch' });
+
+      vi.advanceTimersByTime(5000);
+      expect(dialogEl()).not.toHaveAttribute('data-idle');
+    });
+
+    it('only shows a hidden bar on the first tap, and presses its button on the next', () => {
+      open({ url: 'https://x/a.png' });
+      const button = action(toolbarEl(), 'zoom-in');
+
+      expect(dialogEl()).toHaveAttribute('data-idle');
+      press(button, 'touch');
+      expect(dialogEl()).not.toHaveAttribute('data-idle');
+      expect(action(toolbarEl(), 'zoom-reset').textContent).toBe('100%');
+      press(button, 'touch');
+      expect(action(toolbarEl(), 'zoom-reset').textContent).toBe('125%');
+      vi.advanceTimersByTime(5000);
+      expect(dialogEl()).not.toHaveAttribute('data-idle');
+    });
+
+    it('hides the bar again once a mouse moves and rests', () => {
+      noHover();
+      open({ url: 'https://x/a.png' });
+
+      dialogEl().dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }));
+      vi.advanceTimersByTime(2000);
+      expect(dialogEl()).toHaveAttribute('data-idle');
+    });
+  });
+
+  it('keeps the bar while keyboard focus is in it', () => {
+    vi.useFakeTimers();
+    open({ url: 'https://x/a.png' });
+    const dialog = required(document.body.querySelector<HTMLElement>('.blok-image-lightbox'), 'dialog');
+    const button = action(toolbarEl(), 'zoom-in');
+    const matches = vi.spyOn(button, 'matches').mockReturnValue(true);
+
+    button.focus();
+    expect(dialog).not.toHaveAttribute('data-idle');
+    vi.advanceTimersByTime(5000);
+    expect(dialog).not.toHaveAttribute('data-idle');
+    matches.mockReturnValue(false);
+    vi.advanceTimersByTime(2000);
+    expect(dialog).toHaveAttribute('data-idle');
+    vi.useRealTimers();
   });
 
   it('slides the navigation in from the side', () => {
@@ -1465,6 +1590,7 @@ describe('openLightbox close animation', () => {
     const close = open({ url: 'https://x/a.png' });
     const toolbar = toolbarEl();
 
+    toolbar.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
     animations.length = 0;
     close();
 
@@ -1525,6 +1651,7 @@ describe('openLightbox close animation', () => {
     const toolbar = toolbarEl();
     const nav = navEl();
 
+    toolbar.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
     animations.length = 0;
     close();
 
@@ -1816,7 +1943,7 @@ describe('openLightbox navigation', () => {
     });
 
     expect(() => action(navEl(), 'lightbox-next').click()).not.toThrow();
-    expect(second.style.opacity).toBe('0');
+    expect(second.style.opacity).toBe('0.3');
   });
 
   it('releases the thumbnail when the next image has none', () => {
@@ -1866,6 +1993,10 @@ describe('openLightbox navigation', () => {
     action(navEl(), 'lightbox-next').click();
 
     expect(first.style.opacity).toBe('0.7');
+    expect(second.style.opacity).toBe('');
+
+    animations.length = 0;
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(second.style.opacity).toBe('0');
   });
 });

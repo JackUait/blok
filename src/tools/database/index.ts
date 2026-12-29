@@ -3243,6 +3243,7 @@ export class DatabaseTool implements BlockTool {
     }
     // On load the holder is not known at render time.
     if (this.isHeldSource() && this.boardContainer !== null) this.dropChrome();
+    this.syncTitleMore();
     this.mountRows();
 
     // The insert wrote the raw seed into the shared document; one save
@@ -6083,34 +6084,51 @@ export class DatabaseTool implements BlockTool {
       tabBarEl.after(toolbar);
     }
 
-    this.titleRowElement.querySelector(':scope > [data-blok-database-title-more]')?.remove();
+    const writes = !this.viewsReadOnly && !this.structureLocked();
+    // Up to 650 px the toolbar has no ⤢ (database.css), so there the menu also shows without the right to change views.
+    const more = writes || (isMobileScreen() && !this.linked && !this.fullPage) ? this.tabBar.titleMoreButton(!single || !writes) : null;
+
+    this.titleRowElement.querySelectorAll(':scope > [data-blok-database-title-more]').forEach((el) => {
+      if (el !== more) el.remove();
+    });
     // A rebuild makes a new button; the old one stays in the title row unless it goes here.
     this.titleRowElement.querySelectorAll('[data-blok-database-add-view]').forEach((el) => {
       el.remove();
     });
-    if (single && !this.viewsReadOnly && !this.structureLocked() && addBtn !== null) {
+    if (single && writes && more !== null && addBtn !== null) {
       this.titleRowElement.insertBefore(addBtn, toolbar);
-      this.titleRowElement.insertBefore(this.tabBar.createTitleMoreButton(), toolbar);
+      if (toolbar.previousElementSibling !== more) this.titleRowElement.insertBefore(more, toolbar);
       if (tabBarEl instanceof HTMLElement) {
         tabBarEl.style.display = 'none';
       }
     } else {
-      if (!this.viewsReadOnly && !this.structureLocked() && addBtn !== null && tabBarEl !== null && !tabBarEl.contains(addBtn)) {
+      if (writes && addBtn !== null && tabBarEl !== null && !tabBarEl.contains(addBtn)) {
         tabBarEl.appendChild(addBtn);
       }
       // notion-motion.md Round 110 §1 #2: several views keep the ⋯, right after the title, shown on hover.
       // After a second source's title too: paintSourceTitle puts that right after the block's own title.
       const lastTitle = this.sourceTitleElement ?? this.titleElement;
 
-      if (!this.viewsReadOnly && !this.structureLocked() && lastTitle !== null) {
-        lastTitle.after(this.tabBar.createTitleMoreButton(true));
-      }
+      // Only when it is not there: a move takes its focus.
+      if (more !== null && lastTitle !== null && lastTitle.nextElementSibling !== more) lastTitle.after(more);
       if (tabBarEl instanceof HTMLElement) {
         tabBarEl.style.display = views.length >= 2 || phone ? '' : 'none';
       }
     }
     this.syncTitleRowFold(single);
     this.syncTitleRowShown();
+    this.syncTitleMore();
+  }
+
+  /** Without the right to change views its one row is "View database", so it hides while there is nothing to open. */
+  private syncTitleMore(): void {
+    const more = this.titleRowElement?.querySelector<HTMLElement>(':scope > [data-blok-database-title-more]') ?? null;
+
+    if (more === null) return;
+    const writes = !this.viewsReadOnly && !this.structureLocked();
+    const display = writes || this.fullPageOpener() !== undefined ? '' : 'none';
+
+    if (more.style.display !== display) more.style.display = display;
   }
 
   /**
@@ -10701,6 +10719,7 @@ export class DatabaseTool implements BlockTool {
     this.fullOpen ??= new DatabasePageTakeover(this.element);
     this.fullOpen.enter(this.block.id);
     this.viewControls?.syncFullPage();
+    this.syncTitleMore();
   }
 
   /** Back leaves the full page; Forward, a reload or a typed `#<id>?full` opens it. */
@@ -10718,6 +10737,7 @@ export class DatabaseTool implements BlockTool {
     }
     this.fullOpen?.leave();
     this.viewControls?.syncFullPage();
+    this.syncTitleMore();
   };
 
   /** Back closes a full row page; Forward (or a typed `#rowId?full`) opens it again. */

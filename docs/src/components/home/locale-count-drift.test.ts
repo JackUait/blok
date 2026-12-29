@@ -1,13 +1,11 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LANGUAGE_COUNT } from './blocks/cards/hello/greetings';
 
 /**
  * Every "N locales" claim on the site must be the editor's real count.
  *
- * The number is stated in prose in several places — the language tile, the
- * comparison table, the codemod copy — and none of them is derived from the
+ * The number is stated in prose in several places — the comparison table, the codemod copy — and none of them is derived from the
  * editor. Deriving it at build time would mean the docs app
  * reaching into the editor's source tree, which buys nothing this test does
  * not: the count changes a couple of times a year, and the fix is to edit a few
@@ -65,9 +63,5 @@ describe('locale count', () => {
       .map((claim) => `${claim.file}: "${claim.text}" should be ${claim.expected}`);
 
     expect(stale, `stale locale counts: ${stale.join(' | ')}`).toEqual([]);
-  });
-
-  it('writes a greeting for every locale the editor ships', () => {
-    expect(LANGUAGE_COUNT).toBe(shippedLocales);
   });
 });

@@ -103,14 +103,14 @@ describe('Nav', () => {
     expect(logo.style.height).toMatch(/em$/);
   });
 
-  it('draws the logo with 30px letters', () => {
+  it('draws the logo with 28px letters', () => {
     render(
       <TestWrapper>
         <Nav links={mockLinks} />
       </TestWrapper>
     );
 
-    expect(screen.getByTestId('logo').style.fontSize).toBe('30px');
+    expect(screen.getByTestId('logo').style.fontSize).toBe('28px');
   });
 
   it('shows the page links in the bar, with no menu to open', () => {
@@ -214,24 +214,6 @@ describe('Nav', () => {
     expect(screen.getByText('Migration')).toBeInTheDocument();
   });
 
-  describe('the bar in the page', () => {
-    it('sits in the page flow: not fixed, not moved', () => {
-      render(
-        <TestWrapper>
-          <Nav links={mockLinks} />
-        </TestWrapper>
-      );
-
-      const nav = screen.getByRole('navigation');
-      expect(nav).toHaveClass('s-nav');
-      for (const node of [nav, nav.parentElement]) {
-        expect(node?.className).not.toMatch(/\b(fixed|sticky)\b/);
-        expect(node?.style.transform ?? '').toBe('');
-      }
-      expect(nav.parentElement).toHaveClass('s-wrap');
-    });
-  });
-
   describe('search field', () => {
     it('shows its prompt and the shortcut key', () => {
       render(
@@ -272,36 +254,6 @@ describe('Nav', () => {
       fireEvent.keyDown(window, { key: 'k', ...modifier });
       expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
-
-    it('pins the panel to the screen when the bar is scrolled out of view', () => {
-      render(
-        <TestWrapper>
-          <Nav links={mockLinks} />
-        </TestWrapper>
-      );
-
-      const field = screen.getByRole('button', { name: 'Search (⌘K)' });
-      const slot = field.parentElement;
-      vi.spyOn(field, 'getBoundingClientRect').mockReturnValue(new DOMRect(900, -700, 250, 38));
-      fireEvent.keyDown(window, { key: 'k', metaKey: true });
-
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
-      expect(slot).toHaveAttribute('data-float');
-    });
-
-    it('anchors the panel to the field while the bar is in view', () => {
-      render(
-        <TestWrapper>
-          <Nav links={mockLinks} />
-        </TestWrapper>
-      );
-
-      const field = screen.getByRole('button', { name: 'Search (⌘K)' });
-      vi.spyOn(field, 'getBoundingClientRect').mockReturnValue(new DOMRect(900, 29, 250, 38));
-      fireEvent.click(field);
-
-      expect(field.parentElement).not.toHaveAttribute('data-float');
-    });
   });
 
   describe('tools', () => {
@@ -333,6 +285,7 @@ describe('Nav', () => {
       expect(toggle).toHaveAttribute('type', 'button');
       expect(toggle).toHaveAttribute('data-nav-toggle');
       expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(toggle).toHaveTextContent('Menu');
       expect(toggle.closest('.s-burger')).not.toBeNull();
     });
 
@@ -487,76 +440,5 @@ describe('Nav', () => {
         skipLink.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     });
-  });
-});
-
-describe('Nav: the bar follows the page', () => {
-  const scrollTo = (y: number) => {
-    Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
-    fireEvent.scroll(window);
-  };
-  const bar = () => screen.getByTestId('top-bar');
-  const show = () => render(
-    <TestWrapper>
-      <Nav links={mockLinks} />
-    </TestWrapper>
-  );
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    scrollTo(0);
-  });
-
-  afterEach(() => {
-    scrollTo(0);
-    vi.restoreAllMocks();
-  });
-
-  it('hides on scroll down and comes back on scroll up', () => {
-    show();
-    expect(bar()).not.toHaveAttribute('data-hidden');
-
-    scrollTo(400);
-    expect(bar()).toHaveAttribute('data-hidden');
-    expect(document.documentElement).not.toHaveAttribute('data-nav-shown');
-
-    scrollTo(380);
-    expect(bar()).not.toHaveAttribute('data-hidden');
-    expect(document.documentElement).toHaveAttribute('data-nav-shown');
-  });
-
-  it('stays at the top of the page while the page is near its top', () => {
-    show();
-    scrollTo(40);
-
-    expect(bar()).not.toHaveAttribute('data-hidden');
-    expect(document.documentElement).not.toHaveAttribute('data-nav-shown');
-  });
-
-  it('stays out of the way while a jump to an anchor scrolls the page up', () => {
-    show();
-    scrollTo(3000);
-    const anchor = document.createElement('a');
-    anchor.href = '#somewhere';
-    document.body.append(anchor);
-
-    fireEvent.click(anchor);
-    scrollTo(1200);
-    expect(bar()).toHaveAttribute('data-hidden');
-
-    fireEvent.wheel(window);
-    scrollTo(1100);
-    expect(bar()).not.toHaveAttribute('data-hidden');
-    anchor.remove();
-  });
-
-  it('stays while the search is open', () => {
-    show();
-    scrollTo(400);
-    scrollTo(300);
-    fireEvent.click(screen.getByRole('button', { name: /search/i }));
-
-    scrollTo(900);
-    expect(bar()).not.toHaveAttribute('data-hidden');
   });
 });

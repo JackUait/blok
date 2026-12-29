@@ -54,24 +54,6 @@ const THEME_FLASH = `
 
 export const links = () => [
   { rel: 'stylesheet', href: stylesheet },
-  // Only the upright latin subset: the other seven faces are unicode-range
-  // gated. crossOrigin is required even same-origin — fonts are always fetched
-  // in CORS mode, and without it the preload misses and the file downloads twice.
-  {
-    rel: 'preload',
-    as: 'font',
-    type: 'font/woff2',
-    href: '/fonts/plus-jakarta-sans-latin.woff2',
-    crossOrigin: 'anonymous',
-  },
-  // The headline is set in Comfortaa; without this it first paints in the body font.
-  {
-    rel: 'preload',
-    as: 'font',
-    type: 'font/woff2',
-    href: '/fonts/comfortaa-latin.woff2',
-    crossOrigin: 'anonymous',
-  },
   // Under /brand/: archived docs load the root's old icons under the old names.
   { rel: 'icon', type: 'image/x-icon', href: '/brand/favicon.ico' },
   { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/brand/favicon-16x16.png' },

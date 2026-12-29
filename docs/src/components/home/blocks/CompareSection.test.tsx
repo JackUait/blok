@@ -22,7 +22,7 @@ const rowOf = (label: string): HTMLElement => {
 const cellsOf = (label: string): string[] =>
   within(rowOf(label))
     .getAllByRole('cell')
-    .map((cell) => within(cell).queryByRole('img')?.getAttribute('aria-label') ?? cell.textContent);
+    .map((cell) => cell.textContent ?? '');
 
 const TIPS = [
   ['Typed JSON', 'Your content is saved as plain data. Every block has a fixed shape, so your code knows what to expect.'],
@@ -35,12 +35,10 @@ const TIPS = [
 ] as const;
 
 describe('CompareSection', () => {
-  it('renders the heading with the marker under "leave to you"', () => {
-    const { container } = renderCompare();
-    const heading = screen.getByRole('heading', { level: 2, name: 'Everything the others leave to you' });
+  it('renders the heading', () => {
+    renderCompare();
 
-    expect(heading.querySelector('u.ub')).toHaveTextContent('leave to you');
-    expect(container.querySelector('.b-sec.cmp-head')).toContainElement(heading);
+    expect(screen.getByRole('heading', { level: 2, name: 'Everything the others leave to you' })).toBeInTheDocument();
   });
 
   it('is a table with Blok and the three others as columns', () => {

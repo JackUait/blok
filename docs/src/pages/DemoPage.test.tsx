@@ -173,25 +173,23 @@ describe('DemoPage', () => {
       expect(section.getByText(/open the command menu/)).toBeInTheDocument();
     });
 
-    it('shows the five jobs as toy blocks under a heading that marks "you"', () => {
+    it('shows the five jobs as cards under the heading', () => {
       const { container } = renderDemoPage();
 
       const region = screen.getByRole('region', { name: named('What you can try here') });
-      expect(region.querySelector('h2 .ub')).toHaveTextContent(/^you$/);
-      expect([...region.querySelectorAll<HTMLElement>('.ty-tray > .ty')].map((b) => b.dataset.toy)).toEqual(['yellow', 'pink', 'blue', 'green', 'orange']);
+      expect([...region.querySelectorAll<HTMLElement>('.ty-tray > .ty')].map((b) => b.dataset.hue)).toEqual(['honey', 'berry', 'sky', 'fern', 'tang']);
       expect(container.querySelector('[data-hint-card], .dm-hint')).toBeNull();
     });
 
-    it('shows the next pages as four flood blocks, each with its toy color and an arrow', () => {
+    it('shows the next pages as four cards, each with its hue and an arrow', () => {
       renderDemoPage();
 
       const region = screen.getByRole('region', { name: named('Where to go next') });
-      expect(region.querySelector('h2 .ub')).toHaveTextContent(/^next$/);
-      const links = [...region.querySelectorAll<HTMLAnchorElement>('a.fl')];
-      expect(links.map((a) => a.dataset.flood)).toEqual(['yellow', 'blue', 'orange', 'pink']);
+      const links = [...region.querySelectorAll<HTMLAnchorElement>('a.nx-link')];
+      expect(links.map((a) => a.dataset.hue)).toEqual(['honey', 'sky', 'fern', 'iris']);
       for (const link of links) {
         expect(link).toHaveClass('tile');
-        expect(link.querySelector('.fl-ar svg')).toHaveAttribute('aria-hidden', 'true');
+        expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
         expect(link.querySelector('h3')).not.toBeNull();
       }
     });

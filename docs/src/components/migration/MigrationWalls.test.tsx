@@ -42,8 +42,8 @@ describe("MigrationWalls", () => {
     renderWalls();
     const colors = ["flat", "plugins", "engine", "framework"].map((id) => {
       const wall = screen.getByTestId(`wall-${id}`);
-      expect(wall.querySelector(".mg-was")).not.toHaveAttribute("data-toy");
-      return wall.querySelector(".mg-now")?.getAttribute("data-toy");
+      expect(wall.querySelector(".mg-was")).not.toHaveAttribute("data-hue");
+      return wall.querySelector(".mg-now")?.getAttribute("data-hue");
     });
     expect(new Set(colors).size).toBe(4);
     expect(colors).not.toContain(null);

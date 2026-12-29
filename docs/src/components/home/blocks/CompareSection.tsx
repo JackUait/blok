@@ -1,7 +1,8 @@
 import { useId } from 'react';
 import { useI18n } from '../../../contexts/I18nContext';
+import { HomeSection } from '../HomeSection';
 
-/** A key under home.whyBlok.cells, or `true` for a check mark. */
+/** A key under home.whyBlok.cells, or `true` for "Yes". */
 type CellValue = string | true;
 
 interface Row {
@@ -28,24 +29,13 @@ const ROWS: Row[] = [
 /** The cell keys that carry a hint. Each has a text under home.whyBlok.tips. */
 const HINTED = ['typedJson', 'flat', 'nodes', 'basicsOnly', 'primitives', 'plugin', 'addOn'];
 
-const Yes: React.FC<{ label: string }> = ({ label }) => (
-  <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label={label}>
-    <path d="m4.5 10.5 3.5 3.5 7.5-8" />
-  </svg>
-);
-
-/**
- * The "Everything the others leave to you" heading and the dark comparison table.
- *
- * The lab builds the table column by column. Here it is built row by row, so it
- * can carry table roles, and the rows share the table's column tracks.
- */
+/** Built from rows that share the table's column tracks, so it can carry table roles. */
 export const CompareSection: React.FC = () => {
   const { t } = useI18n();
   const tipId = useId();
 
   const renderValue = (value: CellValue): React.ReactNode => {
-    if (value === true) return <Yes label={t('home.whyBlok.yes')} />;
+    if (value === true) return t('home.whyBlok.yes');
 
     const text = t(`home.whyBlok.cells.${value}`);
 
@@ -59,13 +49,8 @@ export const CompareSection: React.FC = () => {
   };
 
   return (
-    <>
-      <div className="b-sec cmp-head">
-        <h2>
-          {t('home.whyBlok.title')} <u className="ub">{t('home.whyBlok.titleMark')}</u>
-        </h2>
-      </div>
-      <div className="cx cx-dark" role="table">
+    <HomeSection title={t('home.whyBlok.title')}>
+      <div className="cx" role="table">
         {/* The hint is drawn from data-tip and has no text of its own. These carry it to a screen reader. */}
         <div hidden>
           {HINTED.map((key) => (
@@ -97,6 +82,6 @@ export const CompareSection: React.FC = () => {
           </div>
         ))}
       </div>
-    </>
+    </HomeSection>
   );
 };

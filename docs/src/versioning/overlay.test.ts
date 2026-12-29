@@ -36,6 +36,16 @@ const checkoutTag = (tag: string, into: string, files: string[] = FILES): void =
 const read = (dir: string, file: string): string => readFileSync(join(dir, file), 'utf8');
 const count = (text: string, needle: string): number => text.split(needle).length - 1;
 
+// The archived 3.0 docs ask for these at the site root, which the newest docs own.
+describe('files archived docs load from the root', () => {
+  it.each(['plus-jakarta-sans-latin.woff2', 'comfortaa-latin.woff2', 'jetbrains-mono-latin.woff2', 'hello/alegreya.woff2', 'hello/amiri.woff2'])(
+    'keeps /fonts/%s',
+    (file) => {
+      expect(existsSync(join(repoRoot, 'docs/public/fonts', file))).toBe(true);
+    },
+  );
+});
+
 describe('applyOverlay', () => {
   let dir: string;
 

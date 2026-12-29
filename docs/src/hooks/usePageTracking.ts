@@ -5,7 +5,7 @@ import { useFramework } from "@/contexts/FrameworkContext";
 import { localizedPath, servedPath, splitLocalePath } from "@/seo/locales";
 import { currentVersionId } from "@/versioning/versions";
 
-const KNOWN_SECTIONS = ["demo", "docs", "migration", "changelog"] as const;
+const KNOWN_SECTIONS = ["demo", "docs", "migration", "roadmap", "changelog"] as const;
 
 /**
  * Not part of the page: FrameworkProvider rewrites it on every toggle and

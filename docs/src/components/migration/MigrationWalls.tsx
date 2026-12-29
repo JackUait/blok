@@ -2,12 +2,12 @@ import { useI18n } from "../../contexts/I18nContext";
 import { Typo } from "../common/Typo";
 import { MIGRATION_WALLS, type MigrationWall } from "./migration-data";
 
-/** One block color per wall. Blue is the hero's. */
-const WALL_TOY: Record<MigrationWall["id"], string> = {
-  flat: "yellow",
-  plugins: "pink",
-  engine: "green",
-  framework: "orange",
+/** One hue per wall. Sky is the hero's. */
+const WALL_HUE: Record<MigrationWall["id"], string> = {
+  flat: "honey",
+  plugins: "berry",
+  engine: "fern",
+  framework: "tang",
 };
 
 /** The gains section: each Editor.js ceiling paired with how Blok clears it.
@@ -28,7 +28,7 @@ export const MigrationWalls: React.FC = () => {
             <h3><Typo>{t(wall.oldTitleKey)}</Typo></h3>
             <p><Typo>{t(wall.oldDescKey)}</Typo></p>
           </div>
-          <div className="tile mg-now" data-toy={WALL_TOY[wall.id]}>
+          <div className="tile wash mg-now" data-hue={WALL_HUE[wall.id]}>
             <span className="mg-tag">{t("migration.wallNewLabel")}</span>
             <h3><Typo>{t(wall.newTitleKey)}</Typo></h3>
             <p><Typo>{t(wall.newDescKey)}</Typo></p>

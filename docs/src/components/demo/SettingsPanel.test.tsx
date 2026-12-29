@@ -116,7 +116,9 @@ describe('SettingsPanel', () => {
       renderPanel();
 
       const panel = screen.getByTestId('demo-settings-panel');
-      expect(panel.className).toContain('transition-transform');
+      expect(panel.className).toContain('transition-[translate,visibility]');
+      // Its shadow would show at the screen's edge.
+      expect(panel).toHaveClass('invisible');
       // The floating panel sits a gap away from the edge, so sliding it fully
       // out needs its own width plus that gap.
       expect(panel.className).toMatch(/translate-x-\[calc\(100%\+/);
@@ -138,7 +140,7 @@ describe('SettingsPanel', () => {
       renderPanel();
 
       const panel = screen.getByTestId('demo-settings-panel');
-      expect(panel.className).toContain('rounded-3xl');
+      expect(panel).toHaveClass('dm-panel');
       expect(panel.className).toContain('inset-y-3');
       expect(panel.className).toContain('right-3');
       expect(panel.className).not.toContain('inset-y-0');

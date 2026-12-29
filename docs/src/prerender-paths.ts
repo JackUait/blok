@@ -13,6 +13,7 @@ export const STATIC_PATHS: string[] = [
   '/server',
   '/migration',
   '/migration/reference',
+  '/roadmap',
   '/changelog',
   '/articles',
   '/404',

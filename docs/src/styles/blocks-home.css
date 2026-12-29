@@ -1,0 +1,103 @@
+/* ============================================================
+   The home page: the hero and its centered sections.
+   ============================================================ */
+
+.home { font: 16px/1.5 var(--text); color: var(--ink); }
+.home :is(h1, h2, h3, p) { margin: 0; }
+.home p { color: var(--ink2); }
+.home h2 { font-size: 32px; font-weight: 600; letter-spacing: -.022em; line-height: 1.2; text-wrap: balance; }
+
+.hero { padding-top: 76px; display: grid; justify-items: center; text-align: center; container-type: inline-size; }
+.hero-face { width: 72px; height: 88px; margin-bottom: 22px; }
+.hero-eye { fill: var(--sheet); transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) { .hero-eye { animation: hero-blink 5.5s infinite; } }
+@keyframes hero-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+.hero h1 { max-width: 15em; font-size: clamp(36px, 6.2cqi, 68px); font-weight: 700; letter-spacing: -.028em; line-height: 1.06; text-wrap: balance; }
+.hero-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 28px; }
+
+.hs { padding-top: 104px; }
+.hs-head { margin-bottom: 28px; text-align: center; }
+.hs-head p { margin-top: 8px; }
+
+/* ---------- Everything a page needs ---------- */
+.fc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.fc-cover { height: 172px; padding: 22px 0 0 26px; background: var(--w); overflow: hidden; }
+.fc-text { padding: 18px 20px 22px; }
+.fc-text h3 { font-size: 16px; font-weight: 600; line-height: 1.4; letter-spacing: 0; }
+.fc-text p { margin-top: 4px; font-size: 14px; }
+/* A corner of a page. It runs off the card's right and bottom edges. */
+.mini { height: 100%; padding: 16px; border-radius: 8px 0 0 0; background: var(--raised); box-shadow: var(--card-line); font-size: 13px; line-height: 1.45; overflow: hidden; }
+.mini b { font-weight: 600; }
+.mini .mini-title { display: block; margin-bottom: 6px; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.mini-row { display: flex; align-items: center; gap: 8px; margin-top: 7px; white-space: nowrap; }
+.mini-row:first-child { margin-top: 0; }
+.mini-row svg { flex: none; }
+.mini table { width: 115%; margin: -16px 0 0 -16px; border-collapse: collapse; }
+.mini td { padding: 9px 12px; border: 1px solid var(--line); white-space: nowrap; }
+
+.nums { margin-top: 40px; display: grid; grid-template-columns: repeat(3, 1fr); border-block: 1px solid var(--line); }
+.nums div { padding: 26px 24px; }
+.nums div + div { border-left: 1px solid var(--line); }
+.nums b { display: block; font-size: 44px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.nums span { color: var(--ink2); }
+
+/* ---------- See it work ---------- */
+.shot { display: block; border-radius: var(--r); box-shadow: var(--card-line); overflow: hidden; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot[data-theme-shot="dark"], .dark .shot[data-theme-shot="light"] { display: none; }
+.dark .shot[data-theme-shot="dark"] { display: block; }
+
+/* ---------- Drop Blok into your stack ---------- */
+.stk { max-width: 800px; margin: 0 auto; }
+.tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; margin-bottom: 10px; font: 14px/1.5 var(--text); }
+.tabs button { height: 32px; padding: 0 12px; border-radius: 6px; color: var(--ink2); }
+.tabs button:hover { background: var(--hover); }
+.tabs button[aria-pressed="true"] { background: var(--hover); color: var(--ink); font-weight: 500; }
+.tabs button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.stk-code { position: relative; border-radius: var(--r); background: var(--sunken); }
+.stk-code .in-key { position: absolute; top: 10px; right: 10px; background: var(--sunken); }
+.cw-pre { margin: 0; padding: 24px 26px; overflow-x: auto; font: 14px/1.65 var(--mono); }
+.hk-k, .hk-t, .hk-d { color: var(--iris-i); }
+.hk-s { color: var(--fern-i); }
+
+/* ---------- Everything the others leave to you ---------- */
+.cx { display: grid; grid-template-columns: 1.25fr 1.5fr 1fr 1.1fr 1fr; border-radius: var(--r); box-shadow: var(--card-line); font-size: 14px; line-height: 1.4; }
+.cx-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+.cx-row > div { padding: 12px 16px; color: var(--ink2); border-top: 1px solid var(--line); }
+.cx-row > .cx-lab, .cx-row > .cx-blok { color: var(--ink); font-weight: 500; }
+.cx-row > .cx-blok { background: var(--ground); }
+.cx-row.cx-head > div { border-top: 0; font-size: 13px; font-weight: 400; color: var(--ink3); }
+.cx-q { position: relative; cursor: help; text-decoration: underline dotted; text-decoration-color: var(--ink3); text-underline-offset: 4px; }
+/* The second `content` gives the hint an empty spoken text: a screen reader gets it from aria-describedby. */
+.cx-q::after { content: attr(data-tip); content: attr(data-tip) / ''; box-sizing: border-box; position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 5; width: max-content; max-width: 250px; transform: translateX(-50%); padding: 8px 11px; border-radius: 8px; background: var(--ink); color: var(--sheet); font: 400 13px/1.4 var(--text); white-space: normal; pointer-events: none; opacity: 0; transition: opacity .12s; }
+/* Hover only, and after a wait. Focus must not show it: a click focuses the term. */
+.cx-q:hover::after { opacity: 1; transition-delay: .4s; }
+/* The last column's hint hangs from the term's right side, or it leaves the page. */
+.cx-row > div:last-child .cx-q::after { left: auto; right: -16px; transform: none; }
+.cx-q:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 4px; }
+
+/* ---------- Trust and migration ---------- */
+.trust { text-align: center; }
+.trust blockquote { max-width: 24em; margin: 0 auto; font-size: 30px; font-weight: 600; letter-spacing: -.018em; line-height: 1.3; text-wrap: balance; }
+.trust p { margin-top: 14px; }
+.mig { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 28px 32px; border-radius: var(--r); background: var(--ground); }
+.home .mig h2 { font-size: 16px; letter-spacing: 0; line-height: 1.4; }
+
+@media (max-width: 900px) {
+  .fc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* The table keeps readable columns and scrolls sideways. */
+  .cx { grid-template-columns: 170px 190px repeat(3, 140px); overflow-x: auto; }
+}
+@media (max-width: 560px) {
+  .hero { padding-top: 36px; }
+  .hs { padding-top: 72px; }
+  .home h2 { font-size: 26px; }
+  .fc-grid { grid-template-columns: minmax(0, 1fr); }
+  .nums { grid-template-columns: 1fr; }
+  .nums div { padding: 16px 0; }
+  .nums div + div { border-left: 0; border-top: 1px solid var(--line); }
+  .tabs button { height: 44px; }
+  .cw-pre { padding-top: 48px; }
+  .trust blockquote { font-size: 23px; }
+  .mig { padding: 22px 20px; }
+}

@@ -9,7 +9,9 @@
     "changelog": "Changelog",
     "github": "GitHub",
     "searchAriaLabel": "Search (⌘K)",
-    "toggleMenu": "Toggle menu"
+    "toggleMenu": "Toggle menu",
+    "menu": "Menu",
+    "roadmap": "Roadmap"
   },
   "common": {
     "skipToContent": "Skip to content",
@@ -1836,48 +1838,74 @@
   },
   "home": {
     "hero": {
-      "tab": "See what is new",
-      "line1": "Editor people",
-      "line2": "know from Notion,",
-      "line3": "inside your",
-      "line3Mark": "own app",
+      "title": "Editor people know from Notion, inside your own app",
       "ctaGetStarted": "Get started",
-      "ctaTryItOut": "Try it out",
-      "note": "Open source · Apache 2.0"
+      "ctaTryItOut": "Try it out"
     },
-    "slider": {
-      "languages": "Languages",
-      "blocks": "Blocks",
-      "services": "Services",
-      "languagesCaption": "{count} languages included",
-      "previous": "Previous",
-      "next": "Next"
+    "live": {
+      "title": "Don’t read about it. Type.",
+      "loading": "Loading the editor…",
+      "failed": "The editor could not be loaded here.",
+      "hideJson": "Hide the JSON",
+      "showJson": "Show the JSON",
+      "sampleTitle": "Spring launch",
+      "sampleText": "The plan for <b>Atlas 2.0</b>. Change this line and watch the right side.",
+      "sampleTask1": "Book the launch call",
+      "sampleTask2": "Record the demo video"
     },
-    "migrationCard": {
-      "title": "Migrate from EditorJS",
-      "viewGuide": "View Migration Guide",
-      "viewCodemod": "View Codemod"
+    "features": {
+      "title": "Everything a page needs",
+      "cards": {
+        "text": {
+          "title": "Text that behaves",
+          "text": "Headings, lists, callouts, code and formulas. Type / to add any of them."
+        },
+        "databases": {
+          "title": "Databases",
+          "text": "One set of rows as a table, board, calendar, timeline or chart."
+        },
+        "tables": {
+          "title": "Tables",
+          "text": "Every cell is a small editor. Put lists, images or code inside."
+        },
+        "files": {
+          "title": "Files and embeds",
+          "text": "Images, video, audio and files. Paste a link and it opens in place."
+        },
+        "together": {
+          "title": "Writing together",
+          "text": "See who is on the page and where they type."
+        },
+        "ai": {
+          "title": "AI and agents",
+          "text": "Bring your own model. Agents can read and edit pages too."
+        }
+      },
+      "blocksValue": "25",
+      "blocksLabel": "blocks, built in",
+      "languagesValue": "69",
+      "languagesLabel": "languages included",
+      "viewsValue": "11",
+      "viewsLabel": "ways to view a database"
+    },
+    "board": {
+      "title": "See it work",
+      "lead": "A real Blok database, inside a page.",
+      "alt": "A Blok database shown as a board of launch tasks"
     },
     "frameworks": {
       "title": "Drop Blok into your stack",
-      "vanillaName": "Vanilla JS / TypeScript",
-      "vanillaTagline": "Framework-agnostic core",
+      "vanillaName": "JavaScript",
       "reactName": "React",
-      "reactTagline": "A hook and a component",
       "vueName": "Vue",
-      "vueTagline": "A composable and a component",
       "svelteName": "Svelte",
-      "svelteTagline": "A component and rune helpers",
       "solidName": "Solid",
-      "solidTagline": "Components for Solid 2 and 1.9",
       "angularName": "Angular",
-      "angularTagline": "A standalone component",
       "cdnName": "CDN",
-      "cdnTagline": "Use Blok without a bundler"
+      "groupLabel": "Framework"
     },
     "whyBlok": {
-      "title": "Everything the others",
-      "titleMark": "leave to you",
+      "title": "Everything the others leave to you",
       "yes": "Yes",
       "tips": {
         "typedJson": "Your content is saved as plain data. Every block has a fixed shape, so your code knows what to expect.",
@@ -1921,112 +1949,14 @@
         "firstClass": "First-class"
       }
     },
-    "live": {
-      "title": "Don’t read about it.",
-      "titleMark": "Type.",
-      "loading": "Loading the editor…",
-      "failed": "The editor could not be loaded here.",
-      "hideJson": "Hide the JSON",
-      "showJson": "Show the JSON",
-      "sampleTitle": "Spring launch",
-      "sampleText": "The plan for <b>Atlas 2.0</b>. Change this line and watch the right side.",
-      "sampleTask1": "Book the launch call",
-      "sampleTask2": "Record the demo video",
-      "more": "Try every block in the full editor"
-    },
-    "servicesCard": {
-      "caption": "services that embed from a pasted link",
-      "captionOne": "service that embeds from a pasted link",
-      "kindsLabel": "Kind of service",
-      "all": "All",
-      "wallLabel": "{count} services",
-      "idle": "Point at a service to see its name",
-      "sheetLabel": "Service",
-      "youPaste": "You paste",
-      "blokLoads": "Blok loads",
-      "previous": "Previous service",
-      "next": "Next service",
-      "close": "Close",
-      "counter": "{n} of {total}",
-      "kinds": {
-        "video": "Video",
-        "audio": "Audio",
-        "image": "Images",
-        "social": "Social",
-        "document": "Documents",
-        "table": "Tables",
-        "form": "Forms",
-        "code": "Code",
-        "design": "Design",
-        "chart": "Charts",
-        "map": "Maps",
-        "calendar": "Calendars"
-      },
-      "kindOne": {
-        "video": "Video",
-        "audio": "Audio",
-        "image": "Image",
-        "social": "Social",
-        "document": "Document",
-        "table": "Table",
-        "form": "Form",
-        "code": "Code",
-        "design": "Design",
-        "chart": "Chart",
-        "map": "Map",
-        "calendar": "Calendar"
-      }
-    },
-    "blocksCard": {
-      "caption": "blocks, built in",
-      "hint": "Press one. It opens as the real block, and you can type in it.",
-      "sheetLabel": "Block preview",
-      "previous": "Previous block",
-      "next": "Next block",
-      "close": "Close",
-      "counter": "{n} of {total}",
-      "waiting": "Blok is fetching the real {name} block",
-      "failed": "This block could not be loaded here.",
-      "blocks": {
-        "paragraph": { "name": "Paragraph", "what": "Plain text, the block everything starts as. Bold, links, colors and inline code live inside it." },
-        "header": { "name": "Header", "what": "Headings from H1 to H6. Any level can also fold the blocks under it." },
-        "list": { "name": "List", "what": "Bulleted, numbered and to-do lists, nested as deep as you like. Every item is its own block." },
-        "table": { "name": "Table", "what": "Rows and columns where every cell is a small editor of its own. Cells merge, split and take a color." },
-        "toggle": { "name": "Toggle", "what": "A line that opens. Tuck details under it and let the reader decide." },
-        "callout": { "name": "Callout", "what": "A tinted box with an emoji, for the thing nobody should miss. It holds other blocks." },
-        "database": { "name": "Database", "what": "One set of rows, many ways to see it: board, table, calendar, timeline, chart. Like a Notion database, inside your app." },
-        "divider": { "name": "Divider", "what": "A line between two thoughts. Type --- to get one." },
-        "spacer": { "name": "Spacer", "what": "Empty room you can drag taller or shorter, for lining things up across columns." },
-        "table_of_contents": { "name": "Table of contents", "what": "A list of the page’s headings that writes itself and follows every edit." },
-        "quote": { "name": "Quote", "what": "Someone else’s words, set apart. Two sizes." },
-        "code": { "name": "Code", "what": "Code with highlighting for 30+ languages, line numbers and a copy button. LaTeX and Mermaid show a live preview." },
-        "image": { "name": "Image", "what": "A picture by link, upload or paste, with a caption. It can be resized, cropped and drawn on." },
-        "column_list": { "name": "Columns", "what": "Blocks side by side. Drag one block next to another and the columns appear." },
-        "tabs": { "name": "Tabs", "what": "Content split into tabs, on top or down the side." },
-        "embed": { "name": "Embed", "what": "Paste a link from YouTube, Figma, CodePen or any of 100+ services and it plays in the page." },
-        "bookmark": { "name": "Bookmark", "what": "A link shown as a card with its title, description and picture." },
-        "page": { "name": "Page", "what": "A page inside the page. Your app keeps its body; the block is the door to it." },
-        "page-link": { "name": "Page link", "what": "A link to a page that already exists. Its title and icon stay up to date." },
-        "file": { "name": "File", "what": "Any file as a card: its name, a download button, and a look inside for PDFs and documents." },
-        "audio": { "name": "Audio", "what": "A player for music, podcasts and voice notes, with the track drawn as a landscape." },
-        "video": { "name": "Video", "what": "A video player with speed, loop, picture-in-picture and a theater mode." }
-      }
-    },
     "trusted": {
-      "title": "Companies that",
-      "titleMark": "trust",
-      "titleEnd": "us",
-      "tagline": "Global QSR leader",
       "quote": "Blok powers the internal knowledge base behind one of the world’s largest pizza chains.",
-      "statCountriesValue": "25+",
-      "statCountriesLabel": "Countries served",
-      "statStoresValue": "1,800+",
-      "statStoresLabel": "Stores worldwide",
-      "cta": "Build with Blok",
-      "contactTitle": "Bringing Blok to your team?",
-      "contactLead": "We’ll help you set it up and adapt it to exactly what you need.",
-      "contactTelegram": "Chat on Telegram",
-      "contactEmail": "Email us"
+      "stats": "1,800+ stores in 25+ countries"
+    },
+    "migrationCard": {
+      "title": "Coming from Editor.js?",
+      "text": "Tools convert your saved pages and help change your code.",
+      "viewGuide": "View migration guide"
     }
   },
   "footer": {
@@ -2114,9 +2044,7 @@
     "jsonOutputTitle": "JSON Output",
     "closeOutputTitle": "Close output panel",
     "closeOutputAriaLabel": "Close output panel",
-    "tryTitleLead": "What",
-    "tryTitleMark": "you",
-    "tryTitleRest": "can try here",
+    "tryTitle": "What you can try here",
     "trySlashTitle": "Slash commands",
     "trySlashDesc": "Type / in an empty block to open the command menu and insert a heading, list, quote, code block or image.",
     "tryDragTitle": "Drag and drop",
@@ -2127,8 +2055,7 @@
     "tryReadOnlyDesc": "Open Settings and switch the editor to read-only to see the page exactly as a reader gets it.",
     "tryJsonTitle": "JSON output",
     "tryJsonDesc": "The structure here is typed JSON. Text inside a block is stored as runs of text with their formatting marks, not as HTML. The content is saved as a plain array of blocks, ready to store or render anywhere.",
-    "nextTitleLead": "Where to go",
-    "nextTitleMark": "next",
+    "nextTitle": "Where to go next",
     "nextQuickStartDesc": "Install the package and mount your first editor in a few lines.",
     "nextConfigDesc": "Every option the Blok constructor accepts, and what each one defaults to.",
     "nextOutputDataDesc": "The exact JSON shape save() returns, block by block.",
@@ -2307,6 +2234,25 @@
     "moveReferenceLink": "Full reference: every rename, CSS map & tool compatibility",
     "referencePageTitle": "Migration reference",
     "referencePageDescription": "Every rename the codemod performs, the CSS map, and tool-by-tool compatibility."
+  },
+  "roadmap": {
+    "title": "Roadmap",
+    "lead": "What Blok can do today, and what we are building next.",
+    "comingLabel": "Coming",
+    "status": {
+      "building": "In progress",
+      "planned": "Planned",
+      "new": "New"
+    },
+    "comparisonTitle": "Better than in Notion",
+    "source": "Source",
+    "featuresTitle": "All features",
+    "filterLabel": "Show",
+    "filter": {
+      "all": "All",
+      "new": "New"
+    },
+    "needsSetup": "Needs setup in your app."
   },
   "changelog": {
     "badge": "Version History",

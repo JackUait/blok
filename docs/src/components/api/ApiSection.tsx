@@ -164,9 +164,8 @@ const QuickStartContent: React.FC = () => {
       <p className="d-intro">
         <Typo>{t('api.quickStart.lead')}</Typo>
       </p>
-      {steps.map((step, index) => (
+      {steps.map((step) => (
         <div key={step.id} className="d-step">
-          <div className="d-num" data-n={(index + 1) % 5}>{index + 1}</div>
           <div>
             <h2 id={step.id}><Typo>{step.title}</Typo></h2>
             <p><Typo>{step.description}</Typo></p>
@@ -178,7 +177,7 @@ const QuickStartContent: React.FC = () => {
           failure (the missing #editor container from the configure step
           above) so a stuck reader isn't left guessing. */}
       <div data-blok-testid="quick-start-checkpoint">
-        <p className="d-after">
+        <p className="d-call" data-c="ok">
           <Typo>{t('api.quickStart.checkpoint')}</Typo>
         </p>
         {framework === 'vanilla' && (

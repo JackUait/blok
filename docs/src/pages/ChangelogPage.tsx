@@ -10,123 +10,21 @@ import type { Release } from "@/types/changelog";
 import { NAV_LINKS } from "../utils/constants";
 import { useI18n } from "../contexts/I18nContext";
 import { Typo } from "../components/common/Typo";
-import { cn } from "@/lib/utils";
 import { trackEvent, ANALYTICS_EVENTS } from "@/lib/analytics";
 
-// Category icons as SVG components - refined strokes
-const Icons = {
-  added: () => (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 5v14M5 12h14" />
-    </svg>
-  ),
-  changed: () => (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6" />
-    </svg>
-  ),
-  fix: () => (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M20 6L9 17l-5-5" />
-    </svg>
-  ),
-  breaking: () => (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M13 2L4.5 12.5H11l-.5 9.5L19 11.5h-6.5L13 2z" />
-    </svg>
-  ),
-  deprecated: () => (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01" />
-    </svg>
-  ),
-  removed: () => (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-    </svg>
-  ),
-  security: () => (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-    </svg>
-  ),
-  external: () => (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3" />
-    </svg>
-  ),
-};
+const ExternalIcon: React.FC = () => (
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3" />
+  </svg>
+);
 
-const IconFor = ({ name }: { name: keyof typeof Icons }) => {
-  const IconComponent = Icons[name];
-  if (!IconComponent) {
-    return null;
-  }
-  return <IconComponent />;
+/** A release's changes under one heading per kind, breaking first, then in the order the kinds appear. */
+const groupByKind = (changes: Release["changes"]): [string, Release["changes"]][] => {
+  const written = changes.filter((change) => change.description.trim().length > 0);
+  const kinds = [...new Set<string>(written.map((change) => change.category))];
+  const ordered = [...kinds.filter((kind) => kind === "breaking"), ...kinds.filter((kind) => kind !== "breaking")];
+
+  return ordered.map((kind) => [kind, written.filter((change) => change.category === kind)]);
 };
 
 const LOCALE_MAP: Record<string, string> = {
@@ -252,9 +150,8 @@ const ChangelogContent: React.FC = () => {
           <h1>{t('changelog.title')}</h1>
         </div>
 
-        {visibleReleases.map((release, releaseIndex) => (
-          // The newest release is the one in the yellow block.
-          <article key={release.version} className={cn("tile cl-rel", releaseIndex === 0 && "is-new")}>
+        {visibleReleases.map((release) => (
+          <article key={release.version} className="cl-rel">
             <div className="cl-side">
               <div>
                 <h2>
@@ -278,46 +175,48 @@ const ChangelogContent: React.FC = () => {
                   )}
                 </h2>
                 <div className="cl-meta">
-                  <span className="cl-type">
+                  <span>
                     {translateOr(
                       `changelog.releaseType.${release.releaseType}`,
                       release.releaseType,
                     )}
                   </span>
+                  {" · "}
                   <span>{formatDate(release.date, locale)}</span>
                 </div>
               </div>
             </div>
 
             <div className="cl-list">
-              {release.changes
-                .filter((change) => change.description.trim().length > 0)
-                .map((change, index) => (
-                  <div key={index} className="cl-item">
-                    <span className="cl-kind" data-kind={change.category}>
-                      <IconFor name={change.category as keyof typeof Icons} />
-                      {translateOr(`changelog.category.${change.category}`, change.category)}
-                    </span>
-                    <div className="cl-text">
-                      <p>
-                        {formatDescription(change.description)}
-                        {change.link && (
-                          <Link to={change.link}>
-                            <Typo>{t('changelog.viewDocs')}</Typo>
-                            <Icons.external />
-                          </Link>
+              {groupByKind(release.changes).map(([kind, changes]) => (
+                <section key={kind}>
+                  <h3 className="cl-kind" data-kind={kind}>
+                    {translateOr(`changelog.category.${kind}`, kind)}
+                  </h3>
+                  <ul>
+                    {changes.map((change, index) => (
+                      <li key={index}>
+                        <p>
+                          {formatDescription(change.description)}
+                          {change.link && (
+                            <Link to={change.link}>
+                              <Typo>{t('changelog.viewDocs')}</Typo>
+                              <ExternalIcon />
+                            </Link>
+                          )}
+                        </p>
+                        {change.details && change.details.length > 0 && (
+                          <ul>
+                            {change.details.map((detail, detailIndex) => (
+                              <li key={detailIndex}>{formatDescription(detail)}</li>
+                            ))}
+                          </ul>
                         )}
-                      </p>
-                      {change.details && change.details.length > 0 && (
-                        <ul>
-                          {change.details.map((detail, detailIndex) => (
-                            <li key={detailIndex}>{formatDescription(detail)}</li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  </div>
-                ))}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
             </div>
           </article>
         ))}

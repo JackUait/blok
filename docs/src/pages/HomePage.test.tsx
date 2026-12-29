@@ -7,11 +7,11 @@ import { HomePage } from './HomePage';
 import { I18nProvider } from '../contexts/I18nContext';
 
 // The sections are other files' business. A marker each shows where the page puts them.
-vi.mock('../components/home/blocks/ToyBox', () => ({ ToyBox: () => <div data-blok-testid="toy-box" /> }));
 vi.mock('../components/home/blocks/LiveEditorSection', () => ({
   LiveEditorSection: () => <div data-blok-testid="live-editor-section" />,
 }));
-vi.mock('../components/home/blocks/PosterSlider', () => ({ PosterSlider: () => <div data-blok-testid="poster-slider" /> }));
+vi.mock('../components/home/blocks/FeaturesSection', () => ({ FeaturesSection: () => <div data-blok-testid="features-section" /> }));
+vi.mock('../components/home/blocks/BoardSection', () => ({ BoardSection: () => <div data-blok-testid="board-section" /> }));
 vi.mock('../components/home/blocks/StackSection', () => ({ StackSection: () => <div data-blok-testid="stack-section" /> }));
 vi.mock('../components/home/blocks/CompareSection', () => ({
   CompareSection: () => <div data-blok-testid="compare-section" />,
@@ -68,33 +68,21 @@ describe('HomePage', () => {
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
   });
 
-  it('lays the blocks out in the lab order inside one grid', () => {
+  it('lays the sections out in the lab order', () => {
     renderHome();
 
-    const wrap = screen.getByRole('main').firstElementChild;
-    expect(wrap).toHaveClass('s-wrap');
-    const bento = wrap?.firstElementChild;
-    expect(bento).toHaveClass('bento');
+    const home = screen.getByRole('main').firstElementChild;
 
-    expect([...(bento?.children ?? [])].map((child) => child.getAttribute('data-blok-testid'))).toEqual([
+    expect([...(home?.children ?? [])].map((child) => child.getAttribute('data-blok-testid'))).toEqual([
       'hero-content',
-      'hero-column',
       'live-editor-section',
-      'poster-slider',
+      'features-section',
+      'board-section',
       'stack-section',
       'compare-section',
       'trust-section',
       'migration-banner',
     ]);
-  });
-
-  it('puts the toy box in the hero column, above the install tile', () => {
-    renderHome();
-
-    const slot = screen.getByTestId('hero-toybox-slot');
-
-    expect(within(slot).getByTestId('toy-box')).toBeInTheDocument();
-    expect(slot.nextElementSibling).toBe(screen.getByTestId('hero-install'));
   });
 
   it('has no category bar', () => {
@@ -138,8 +126,8 @@ describe('HomePage', () => {
       </MemoryRouter>,
     );
 
-    expect(html).toContain('own app');
-    expect(html).toContain('yarn add @bloklabs/core');
+    expect(html).toContain('Get started');
+    expect(html).toContain('/docs/quick-start/');
     expect(html).not.toContain('<div hidden');
     expect(html).not.toContain('<template id="B:0"');
   });

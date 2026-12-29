@@ -15,10 +15,10 @@ const stepNumber = (id: string): number =>
   MIGRATION_STEPS.findIndex((step) => step.id === id) + 1;
 
 /** The block color says how much work a group is. */
-const GROUP_TOY: Record<CompatibilityGroup["id"], string> = {
-  "drop-in": "green",
-  auto: "yellow",
-  "not-bundled": "orange",
+const GROUP_HUE: Record<CompatibilityGroup["id"], string> = {
+  "drop-in": "fern",
+  auto: "honey",
+  "not-bundled": "tang",
 };
 
 const Arrow: React.FC = () => (
@@ -142,7 +142,7 @@ export const MigrationSteps: React.FC = () => {
 
         <div className="mr-sec" data-blok-testid="compatibility-matrix">
           {COMPATIBILITY_GROUPS.map((group) => (
-            <div key={group.id} className="tile mr-compat" data-toy={GROUP_TOY[group.id]} data-blok-testid="compatibility-group">
+            <div key={group.id} className="tile wash mr-compat" data-hue={GROUP_HUE[group.id]} data-blok-testid="compatibility-group">
               <h3><Typo>{t(group.titleKey)}</Typo></h3>
               <p><Typo>{t(group.hintKey)}</Typo></p>
               <ul>

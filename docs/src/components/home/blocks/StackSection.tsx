@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { siAngular, siHtml5, siJavascript, siReact, siSolid, siSvelte, siVuedotjs } from 'simple-icons';
 import { CopyKey } from '../../common/CopyKey';
+import { HomeSection } from '../HomeSection';
 import { useI18n } from '../../../contexts/I18nContext';
 import { BLOK_VERSION } from '../../../utils/constants';
 import { trackEvent, ANALYTICS_EVENTS } from '@/lib/analytics';
@@ -8,25 +8,12 @@ import { trackEvent, ANALYTICS_EVENTS } from '@/lib/analytics';
 interface Stack {
   /** Also the i18n key prefix under home.frameworks. */
   id: 'vanilla' | 'react' | 'vue' | 'svelte' | 'solid' | 'angular' | 'cdn';
-  file: string;
-  /** The brand color that fills the selected block. */
-  color: string;
-  /** Ink on the brand color. */
-  ink: string;
-  /** The brand mark, a 24-unit path. */
-  mark: string;
   code: string;
 }
-
-const DARK_INK = '#1c1c1b';
 
 const STACKS: Stack[] = [
   {
     id: 'vanilla',
-    file: 'editor.ts',
-    color: '#F7DF1E',
-    ink: DARK_INK,
-    mark: siJavascript.path,
     code: `import { Blok, defaultTools } from '@bloklabs/core/full';
 
 new Blok({
@@ -36,10 +23,6 @@ new Blok({
   },
   {
     id: 'react',
-    file: 'Editor.tsx',
-    color: '#61DAFB',
-    ink: DARK_INK,
-    mark: siReact.path,
     code: `import { useBlok, BlokContent } from '@bloklabs/react';
 import { defaultTools } from '@bloklabs/core/full';
 
@@ -50,10 +33,6 @@ function Editor() {
   },
   {
     id: 'vue',
-    file: 'Editor.vue',
-    color: '#4FC08D',
-    ink: DARK_INK,
-    mark: siVuedotjs.path,
     code: `<script setup>
 import { useBlok, BlokContent } from '@bloklabs/vue';
 import { defaultTools } from '@bloklabs/core/full';
@@ -67,10 +46,6 @@ const editor = useBlok({ tools: defaultTools });
   },
   {
     id: 'svelte',
-    file: 'Editor.svelte',
-    color: '#FF3E00',
-    ink: DARK_INK,
-    mark: siSvelte.path,
     code: `<script>
   import { BlokEditor } from '@bloklabs/svelte';
   import { defaultTools } from '@bloklabs/core/full';
@@ -80,10 +55,6 @@ const editor = useBlok({ tools: defaultTools });
   },
   {
     id: 'solid',
-    file: 'Editor.tsx',
-    color: '#2C4F7C',
-    ink: '#fff',
-    mark: siSolid.path,
     code: `import { BlokEditor } from '@bloklabs/solid';
 import { defaultTools } from '@bloklabs/core/full';
 
@@ -93,10 +64,6 @@ export function Editor() {
   },
   {
     id: 'angular',
-    file: 'editor.component.ts',
-    color: '#DD0031',
-    ink: '#fff',
-    mark: siAngular.path,
     code: `import { Component } from '@angular/core';
 import { BlokEditorComponent } from '@bloklabs/angular';
 import { defaultTools } from '@bloklabs/core/full';
@@ -113,10 +80,6 @@ export class EditorComponent {
   },
   {
     id: 'cdn',
-    file: 'index.html',
-    color: '#E34F26',
-    ink: DARK_INK,
-    mark: siHtml5.path,
     // Pinned to the published version, so a later release cannot change what a pasted snippet loads.
     code: `<div id="editor"></div>
 <script src="https://unpkg.com/@bloklabs/core@${BLOK_VERSION}/dist/blok.iife.js"></script>
@@ -159,13 +122,7 @@ const highlight = (code: string): React.ReactNode[] => {
   return out;
 };
 
-const brand = (stack: Stack, withInk: boolean): React.CSSProperties => {
-  const vars: Record<string, string> = withInk ? { '--c': stack.color, '--ci': stack.ink } : { '--c': stack.color };
-
-  return vars;
-};
-
-/** The "Drop Blok into your stack" heading, the seven framework blocks and the code window. */
+/** The seven ways to add Blok to an app, one code sample at a time. */
 export const StackSection: React.FC = () => {
   const { t } = useI18n();
   const [selected, setSelected] = useState(0);
@@ -178,39 +135,20 @@ export const StackSection: React.FC = () => {
   };
 
   return (
-    <>
-      <div className="b-sec">
-        <h2>{t('home.frameworks.title')}</h2>
-      </div>
-      <div className="fwsec" id="fwsec">
-        <div className="fwb-col">
+    <HomeSection title={t('home.frameworks.title')}>
+      <div className="stk">
+        <div className="tabs" role="group" aria-label={t('home.frameworks.groupLabel')}>
           {STACKS.map((stack, index) => (
-            <button
-              key={stack.id}
-              type="button"
-              className="fwb"
-              aria-pressed={index === selected}
-              style={brand(stack, true)}
-              onClick={() => select(index, stack.id)}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d={stack.mark} />
-              </svg>
-              <span>
-                <b>{t(`home.frameworks.${stack.id}Name`)}</b>
-                <small>{t(`home.frameworks.${stack.id}Tagline`)}</small>
-              </span>
+            <button key={stack.id} type="button" aria-pressed={index === selected} onClick={() => select(index, stack.id)}>
+              {t(`home.frameworks.${stack.id}Name`)}
             </button>
           ))}
         </div>
-        <div className="tile t-fwcode wide cw" style={brand(current, false)}>
-          <div className="cw-top">
-            <span className="cw-file cw-dot">{current.file}</span>
-            <CopyKey text={current.code} />
-          </div>
+        <div className="stk-code">
           <pre className="cw-pre">{highlight(current.code)}</pre>
+          <CopyKey text={current.code} />
         </div>
       </div>
-    </>
+    </HomeSection>
   );
 };

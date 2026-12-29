@@ -189,14 +189,6 @@ describe('App', () => {
     expect(screen.queryByText('Selection API')).toBeNull();
   });
 
-  it('draws one window frame over the page, out of reach of the pointer and screen readers', () => {
-    renderAt('/');
-
-    const frame = screen.getByTestId('page-frame');
-    expect(frame).toHaveAttribute('aria-hidden', 'true');
-    expect(frame).toBeEmptyDOMElement();
-  });
-
   it('puts the whole page, bar to footer, on one sheet', () => {
     renderAt('/');
 

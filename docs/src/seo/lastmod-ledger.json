@@ -1,11 +1,11 @@
 {
   "/": {
-    "hash": "64dd4d2e7690328b",
-    "date": "2026-12-25"
+    "hash": "b05e44d8b057120b",
+    "date": "2026-12-29"
   },
   "/404": {
-    "hash": "9fd0cfe88182a0d1",
-    "date": "2026-12-13"
+    "hash": "36cfb9ff05305d10",
+    "date": "2026-12-29"
   },
   "/articles": {
     "hash": "c3885b88a2bfa767",
@@ -16,16 +16,16 @@
     "date": "2026-12-14"
   },
   "/changelog": {
-    "hash": "2c5029ed46bdaf8f",
-    "date": "2026-12-13"
+    "hash": "e1868ba4b17c6180",
+    "date": "2026-12-29"
   },
   "/demo": {
-    "hash": "1b953fcd100fbd97",
-    "date": "2026-12-25"
+    "hash": "c3f5e67888fa939e",
+    "date": "2026-12-29"
   },
   "/docs": {
-    "hash": "e98805e84cfbe4ef",
-    "date": "2026-12-25"
+    "hash": "8ef4ac1816e364bc",
+    "date": "2026-12-29"
   },
   "/docs/accessibility": {
     "hash": "468e2c1ac08cfa58",
@@ -112,8 +112,8 @@
     "date": "2026-12-25"
   },
   "/docs/custom-block-tool": {
-    "hash": "e767751c0151953f",
-    "date": "2026-12-25"
+    "hash": "4c869cb6416a96b5",
+    "date": "2026-12-29"
   },
   "/docs/database": {
     "hash": "7587896c3f50bd89",
@@ -324,8 +324,8 @@
     "date": "2026-10-22"
   },
   "/docs/tutorial": {
-    "hash": "cce5fb1376ff976c",
-    "date": "2026-12-25"
+    "hash": "01f44b0fcbf19296",
+    "date": "2026-12-29"
   },
   "/docs/ui-api": {
     "hash": "ca032a6baf9e75fe",
@@ -364,16 +364,20 @@
     "date": "2026-12-25"
   },
   "/migration": {
-    "hash": "c5a43c8dc834a3e3",
-    "date": "2026-12-25"
+    "hash": "8ae93c39031a71ab",
+    "date": "2026-12-29"
   },
   "/migration/reference": {
-    "hash": "1524cebb71323b1e",
-    "date": "2026-12-25"
+    "hash": "6dde65a2a173a3ac",
+    "date": "2026-12-29"
   },
   "/presets": {
     "hash": "6b40043f0332a06e",
     "date": "2026-12-13"
+  },
+  "/roadmap": {
+    "hash": "1a716f87a20a9a0b",
+    "date": "2026-12-29"
   },
   "/server": {
     "hash": "14055e0d07c0606f",

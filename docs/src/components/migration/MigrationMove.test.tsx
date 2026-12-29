@@ -23,7 +23,7 @@ describe("MigrationMove", () => {
 
   it("shows the command in a dark terminal with a Copy key", () => {
     renderMove();
-    const term = screen.getByText(CODEMOD_DRY_RUN_COMMAND).closest(".t-inst");
+    const term = screen.getByText(CODEMOD_DRY_RUN_COMMAND).closest(".mg-run");
     expect(term).not.toBeNull();
     expect(screen.getByRole("button", { name: en.common.copy })).toHaveClass("in-key");
   });

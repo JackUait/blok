@@ -69,11 +69,10 @@ export const TutorialContent: React.FC = () => {
       </div>
 
       <div>
-        {STEPS.map((step, index) => {
+        {STEPS.map((step) => {
           const snippet = stepSnippet(step);
           return (
             <div key={step.key} className="d-step">
-              <div className="d-num" data-n={(index + 1) % 5}>{index + 1}</div>
               <div>
                 <h2>
                   <Typo>{t(`api.tutorial.steps.${step.key}.title`)}</Typo>

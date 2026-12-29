@@ -21,17 +21,17 @@ const NotFoundPage = () => (
     <PageMain>
       <div className="s-wrap">
         <div className="bento">
-          <div className="tile nf">
+          <div className="nf">
             <span className="pg-chip">404</span>
             <h1>
-              Page <u className="ub">not found</u>
+              Page not found
             </h1>
             <p>
               That URL does not exist. It may have moved, or the link that brought you here may be
               out of date.
             </p>
             <div className="cta">
-              <Link to="/" className="btn btn-ink">
+              <Link to="/" className="btn btn-main">
                 Back to home
               </Link>
               <Link to="/docs/quick-start" className="btn btn-line">

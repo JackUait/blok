@@ -117,19 +117,22 @@ describe('ChangelogPage', () => {
       expect(screen.queryByText(en.description)).not.toBeInTheDocument();
     });
 
-    it('marks each change with its kind, for the block color', () => {
-      renderChangelogPage();
-
-      expect(screen.getByText(en.category.breaking).closest('.cl-kind')).toHaveAttribute('data-kind', 'breaking');
-    });
-
-    it('draws each release as a block', () => {
+    it('groups the changes of a release by kind, breaking first', () => {
       const { container } = renderChangelogPage();
 
-      const releases = container.querySelectorAll('.tile.cl-rel');
-      expect(releases.length).toBeGreaterThan(0);
-      expect(container.querySelectorAll('.cl-rel.is-new')).toHaveLength(1);
-      expect(releases[0]).toHaveClass('is-new');
+      const older = container.querySelectorAll('.cl-rel')[1];
+      const headings = [...older.querySelectorAll('h3.cl-kind')];
+      expect(headings.map((heading) => heading.textContent)).toEqual([en.category.breaking, en.category.fix]);
+      expect(headings[0]).toHaveAttribute('data-kind', 'breaking');
+      expect(headings[0].nextElementSibling).toHaveTextContent('Drop the legacy API');
+      expect(headings[1].nextElementSibling).toHaveTextContent('Fix a thing');
+    });
+
+    it('draws a release as two plain columns, with no colored block and no icon', () => {
+      const { container } = renderChangelogPage();
+
+      expect(container.querySelectorAll('.cl-rel').length).toBeGreaterThan(0);
+      expect(container.querySelector('.cl-rel.tile, .cl-kind svg')).toBeNull();
     });
 
     it('labels a bare-⚠ BREAKING CHANGES entry as breaking', () => {

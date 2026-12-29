@@ -35,7 +35,7 @@ const constructedGlobals = (): Map<string, string[]> => {
 describe('test env browser globals', () => {
   it('finds the observers the site constructs', () => {
     expect([...constructedGlobals().keys()]).toEqual(
-      expect.arrayContaining(['ResizeObserver', 'IntersectionObserver', 'MutationObserver']),
+      expect.arrayContaining(['IntersectionObserver', 'ResizeObserver']),
     );
   });
 

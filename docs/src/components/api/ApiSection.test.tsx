@@ -502,14 +502,12 @@ describe('ApiSection', () => {
         'quick-start-configure',
         'quick-start-save',
       ]);
-      const numbers = [...document.querySelectorAll('.d-step .d-num')];
-      expect(numbers.map((number) => number.textContent)).toEqual(['1', '2', '3']);
-      expect(numbers.map((number) => number.getAttribute('data-n'))).toEqual(['1', '2', '3']);
+      expect(document.querySelector('.d-num')).toBeNull();
     });
 
     it('sets the troubleshooting note as a soft panel whose first question is its title', () => {
       render(<Providers><ApiSection section={mockQuickStartSection} /></Providers>);
-      const note = screen.getByTestId('quick-start-checkpoint').querySelector('.d-call');
+      const note = screen.getByTestId('quick-start-checkpoint').querySelector('.d-call:not([data-c])');
       expect(note?.querySelector('b')).toHaveTextContent('Nothing rendering, or a crash in the console?');
     });
 

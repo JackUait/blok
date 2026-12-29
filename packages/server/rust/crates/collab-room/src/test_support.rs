@@ -97,6 +97,10 @@ pub(crate) struct FakeMember {
     pub next_write: Mutex<Option<bool>>,
     pub found_write: Mutex<Option<bool>>,
     pub failure: Mutex<Option<String>>,
+    /// While set, an access check waits for it.
+    pub check_gate: Mutex<Option<Gate>>,
+    /// An access check panics.
+    pub check_panics: AtomicBool,
     /// While it holds false, what the member received is not worked through.
     pub reading: Option<tokio::sync::watch::Sender<bool>>,
 }
@@ -169,7 +173,13 @@ impl Member for FakeMember {
             *lock(&self.found_write) = Some(write);
         }
         let failure = lock(&self.failure).clone();
+        let gate = lock(&self.check_gate).clone();
+        let panics = self.check_panics.load(Ordering::SeqCst);
         Box::pin(async move {
+            assert!(!panics, "the policy panicked");
+            if let Some(gate) = gate {
+                gate.wait().await;
+            }
             match failure {
                 Some(failure) => Err(failure.into()),
                 None => Ok(!revoked),

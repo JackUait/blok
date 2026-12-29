@@ -223,7 +223,11 @@ const (
 // member of a loaded document against the Authorization hook and closes the
 // ones that fail with 4403. It answers how many were closed. A client
 // that offered blok-sync.access and may still read is not closed when it loses
-// or regains write: it is told, and stays.
+// or regains write: it is told, and stays. A check that fails closes its member
+// with 4503, and the client comes back to be checked again.
+//
+// When ctx ends first, the members that were not asked yet keep their rights,
+// and the error is that of ctx. Call it again then.
 func (s *Server) RecheckAccess(ctx context.Context, doc string) (int, error) {
 	if s.collab == nil {
 		return 0, ErrCollabDisabled
@@ -241,6 +245,10 @@ func (s *Server) RecheckAccess(ctx context.Context, doc string) (int, error) {
 // where the host commits the new rights, and rechecks every connection as
 // RecheckAccess does. No message is served between change and the recheck. It
 // answers how many connections were closed.
+//
+// The recheck has 5 seconds for all connections together. Who is not checked by
+// then is closed with 4503 and comes back to be checked again. Those count as
+// closed, and the error is context.DeadlineExceeded.
 //
 // ctx bounds the wait only. When it ends first, change does not run and the
 // error is ErrStillReceiving. What comes after the call does not lengthen the

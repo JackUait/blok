@@ -12,7 +12,7 @@ import { MODIFIER_KEY } from '../../../../src/components/constants';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
 import { layoutsOf } from '../helpers/layout-count';
 import { forcedStyles } from '../helpers/style-trace';
-import { PHONE } from '../helpers/touch';
+import { barTool, PHONE } from '../helpers/touch';
 import { countSearched, countWork, EXACT_COUNTS, rangesOf } from '../helpers/work-count';
 
 declare global {
@@ -400,7 +400,63 @@ const tapInLongToggle = async (page: Page, id: string): Promise<void> => {
   await expect(page.locator('[data-blok-mobile-bar]')).toBeVisible();
 };
 
+/** Code and styles of these load on demand, so the first opening does more than the next. */
+interface OnDemand extends Pick<Scenario, 'document' | 'onPhone' | 'before'> {
+  name: string;
+  open: (page: Page) => Promise<void>;
+  shown: (page: Page) => Locator;
+  close: (page: Page) => Promise<void>;
+}
+
+const ON_DEMAND: OnDemand[] = [
+  {
+    name: 'the emoji picker',
+    document: (size) => [{ id: 'callout', type: 'callout', data: {} }, ...documentOf(size)],
+    before: inTarget,
+    open: (page) => page.getByTestId('callout-emoji-btn').click(),
+    shown: (page) => page.locator('[data-emoji-picker-body] [data-emoji-native]').first(),
+    close: (page) => press(page, 'Escape'),
+  },
+  {
+    name: 'the link picker',
+    before: async (page) => {
+      await inTarget(page);
+      await press(page, 'Home', 'Shift+ArrowRight', 'Shift+ArrowRight');
+    },
+    open: (page) => press(page, `${MODIFIER_KEY}+k`),
+    shown: (page) => page.getByTestId('inline-tool-input'),
+    close: (page) => press(page, 'Escape'),
+  },
+  {
+    name: 'a phone sheet',
+    onPhone: true,
+    before: inLastToggle,
+    open: (page) => barTool(page, 'More options').tap(),
+    shown: (page) => page.locator('[data-blok-popover-sheet] [data-blok-popover-item]').first(),
+    close: (page) => page.touchscreen.tap(195, 60),
+  },
+];
+
+const openOnDemand = async (page: Page, { open: show, shown }: OnDemand): Promise<void> => {
+  await show(page);
+  await expect(shown(page)).toBeVisible();
+};
+
 const ONE_BLOCK: Scenario[] = [
+  ...ON_DEMAND.flatMap((menu): Scenario[] => [
+    { ...menu, name: `opening ${menu.name} for the first time`, act: (page) => openOnDemand(page, menu) },
+    {
+      ...menu,
+      name: `opening ${menu.name} again`,
+      before: async (page) => {
+        await menu.before(page);
+        await openOnDemand(page, menu);
+        await menu.close(page);
+        await expect(menu.shown(page)).toBeHidden();
+      },
+      act: (page) => openOnDemand(page, menu),
+    },
+  ]),
   { name: 'typing a letter', before: inTarget, act: (page) => press(page, 'a'), perBlock: PER_BLOCK_ON_HELD_KEY },
   { name: 'deleting a letter', before: inTarget, act: (page) => press(page, 'Backspace'), perBlock: PER_BLOCK_ON_HELD_KEY },
   { name: 'moving the caret by a letter', before: inTarget, act: (page) => press(page, 'ArrowLeft'), perBlock: PER_BLOCK_ON_HELD_KEY },

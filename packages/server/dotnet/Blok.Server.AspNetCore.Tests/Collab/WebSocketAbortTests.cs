@@ -69,9 +69,10 @@ public sealed class WebSocketAbortTests
         accept.KeepAliveTimeout = TimeSpan.FromMilliseconds(200);
       }
 
+      // Before the accept, which starts the keep-alive clock. An abort during
+      // the peer's send would reset the connection under it.
+      await sent.Task.WaitAsync(TimeSpan.FromSeconds(10));
       using var socket = await context.WebSockets.AcceptWebSocketAsync(accept);
-      // Long enough for every frame to sit in the transport's buffer.
-      await Task.Delay(300);
 
       if (keepAlive == true)
       {
@@ -86,6 +87,8 @@ public sealed class WebSocketAbortTests
       }
       else if (keepAlive == false)
       {
+        // One frame here means the ones behind it are here too.
+        await socket.ReceiveAsync(new byte[256], CancellationToken.None);
         socket.Abort();
       }
 
@@ -122,18 +125,7 @@ public sealed class WebSocketAbortTests
         "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n" +
         "Sec-WebSocket-Version: 13\r\n\r\n";
     await peer.SendAsync(Encoding.ASCII.GetBytes(request));
-    var head = new StringBuilder();
-    var one = new byte[1];
 
-    while (!head.ToString().EndsWith("\r\n\r\n", StringComparison.Ordinal))
-    {
-      Assert.Equal(1, await peer.ReceiveAsync(one));
-      head.Append((char)one[0]);
-    }
-
-    Assert.StartsWith("HTTP/1.1 101", head.ToString(), StringComparison.Ordinal);
-
-    // The peer never reads again, so it never answers a ping.
     var frame = new List<byte> { 0x82, 0x80 | 100, 1, 2, 3, 4 };
     frame.AddRange(Enumerable.Repeat((byte)0, 100).Select((value, index) => (byte)(value ^ (index % 4 + 1))));
     var all = Enumerable.Repeat(frame, Frames).SelectMany(bytes => bytes).ToArray();
@@ -146,6 +138,8 @@ public sealed class WebSocketAbortTests
     await peer.SendAsync(all);
     sent.SetResult();
 
+    // The peer never reads, so it never answers a ping. Reading the 101 would
+    // race with the abort: a reset may throw away what was not read yet.
     return await outcome.Task.WaitAsync(TimeSpan.FromSeconds(10));
   }
 }

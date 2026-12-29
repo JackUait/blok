@@ -41,7 +41,7 @@ const createBlokStub = (): BlokModules => {
     BlockManager: {
       noteUserInput: vi.fn(),
       isBlokEmpty: false,
-      currentBlock: null,
+      currentBlock: undefined,
       currentBlockIndex: -1,
       lastBlock: null,
       blocks: [],

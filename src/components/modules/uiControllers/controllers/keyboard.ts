@@ -1,4 +1,5 @@
 import type { Block } from '../../../block';
+import { SELF_PLACING_PARENTS } from '../../../../tools/nested-blocks';
 import { createSelector, DATA_ATTR } from '../../../constants';
 import { KEYBOARD_OWNER_QUESTION } from '../../../constants/data-attributes';
 import { getUserOS, isIosDevice } from '../../../utils/browser';
@@ -611,7 +612,7 @@ export class KeyboardController extends Controller {
       /**
        * Insert the default typed Block
        */
-      const newBlock = this.Blok.BlockManager.insert();
+      const newBlock = this.insertAfterCurrent();
 
       /**
        * Prevent default enter behaviour to prevent adding a new line (<div><br></div>) to the inserted block
@@ -626,6 +627,22 @@ export class KeyboardController extends Controller {
     }
 
     this.Blok.BlockSelection.clearSelection(event);
+  }
+
+  /**
+   * Adds an empty line after the current block and its children, under the
+   * same parent. A table or database places its children itself.
+   */
+  private insertAfterCurrent(): Block {
+    const { BlockManager } = this.Blok;
+    const { currentBlock } = BlockManager;
+    const parent = typeof currentBlock?.parentId === 'string' ? BlockManager.getBlockById(currentBlock.parentId) : undefined;
+
+    if (currentBlock === undefined || SELF_PLACING_PARENTS.has(parent?.name ?? '')) {
+      return BlockManager.insert();
+    }
+
+    return BlockManager.insert({ placement: { parentId: parent?.id ?? null, afterId: currentBlock.id } });
   }
 
   /**

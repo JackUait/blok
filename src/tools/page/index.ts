@@ -288,6 +288,11 @@ export class PageTool implements BlockTool {
     return root;
   }
 
+  /** The row: its line is as tall as itself, so the handle sits on its middle. */
+  public getToolbarAnchorElement(): HTMLElement | undefined {
+    return this.root?.querySelector('a') ?? undefined;
+  }
+
   /** Called again when the block moves, so the work runs once. */
   public rendered(): void {
     if (this.started || this.isProbe) {

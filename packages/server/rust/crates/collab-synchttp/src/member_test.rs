@@ -350,6 +350,47 @@ async fn a_frame_waiting_on_the_room_is_cancelled_when_the_close_grace_ends() {
     assert!(!membership.applied.load(Ordering::SeqCst));
 }
 
+/// Taking a right away waits for what a member sent. A message that still
+/// waits for the room must not hold it once the member is cut.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_member_cut_for_a_stuck_close_is_not_waited_for() {
+    let (server, mut client) = ws_pair().await;
+    let membership = Arc::new(WaitingMembership::default());
+    let member = Arc::new(SocketMember::new(MemberOptions {
+        max_queued_bytes: 1 << 30,
+        stuck_close: Duration::from_millis(200),
+        ..MemberOptions::default()
+    }));
+    member.send(vec![0; 32 << 20]);
+    let running = Arc::clone(&member);
+    let held = Arc::clone(&membership);
+    let done = tokio::spawn(async move {
+        running
+            .run(
+                &server,
+                Some(held.as_ref() as &dyn blok_collab::Membership),
+                1 << 20,
+                None,
+            )
+            .await;
+    });
+    let entered = membership.entered.notified();
+    client.write_all(&client_frame(0x82, &[1])).await.unwrap();
+    entered.await;
+    let mut worked = member.worked_through(member.received());
+    tokio::time::timeout(Duration::from_millis(500), &mut worked)
+        .await
+        .expect_err("not waited for while the room still has its message");
+
+    member.request_close(CLOSE_SLOW_CONSUMER);
+
+    tokio::time::timeout(Duration::from_secs(3), worked)
+        .await
+        .expect("still waited for 3 s after the close");
+    done.await.unwrap();
+    assert!(!membership.applied.load(Ordering::SeqCst));
+}
+
 // C# links its receive token to RequestAborted: a peer whose connection
 // drops while its frame waits for the room lane has that frame dropped.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

@@ -213,6 +213,11 @@ export class PageLink implements BlockTool {
     return root;
   }
 
+  /** The row, as for the page block: the handle sits on its middle. */
+  public getToolbarAnchorElement(): HTMLElement | undefined {
+    return this.root?.querySelector('a') ?? undefined;
+  }
+
   public rendered(): void {
     if (this.started || this.isProbe) {
       return;

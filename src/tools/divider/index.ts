@@ -39,6 +39,11 @@ export class DividerTool implements BlockTool {
    */
   constructor(_options: BlockToolConstructorOptions<DividerData>) {}
 
+  /** The rule: the handle sits on its middle, half a pixel low as in Notion, not half a pixel high. */
+  public getToolbarAnchorElement(): HTMLElement | undefined {
+    return this.element?.querySelector('hr') ?? undefined;
+  }
+
   /**
    * Render a wrapper with a semantic <hr> element inside.
    * Wrapper uses padding for spacing and minimal line-height so the

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { GUTTER_HOLD_EVENT } from '../../../../src/components/utils/gutter-hold';
 import type { Mock } from 'vitest';
 
 import { DatabaseGalleryView } from '../../../../src/tools/database/database-gallery-view';
@@ -738,6 +739,29 @@ describe('DatabaseGalleryView', () => {
 
       expect(empty.hasAttribute('data-drop')).toBe(false);
       expect(handlers.moveRow).toHaveBeenCalledWith({ rowId: 'r1', afterRowId: null, beforeRowId: null, groupKey: 'g2', fromGroupKey: 'g1' });
+    });
+
+    // Notion: the database's handle is back at once after a drop and after Escape, before the button is up.
+    it.each(['Escape', 'drop'])('hides the block gutter during a drag and gives it back at the pointer on %s', (end) => {
+      const { root } = mount({ groups: three() });
+      const [first] = layOut(root);
+      const heard: unknown[] = [];
+      const listen = (event: Event): void => {
+        heard.push((event as CustomEvent<unknown>).detail);
+      };
+
+      document.addEventListener(GUTTER_HOLD_EVENT, listen);
+      pointer('pointerdown', first, 10, 10);
+      expect(heard).toEqual([]);
+      pointer('pointermove', document, 250, 12);
+      expect(heard).toEqual([{ on: true }]);
+      if (end === 'Escape') {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      } else {
+        pointer('pointerup', document, 250, 12);
+      }
+      expect(heard).toEqual([{ on: true }, { on: false, rest: { x: 250, y: 12 } }]);
+      document.removeEventListener(GUTTER_HOLD_EVENT, listen);
     });
 
     it('cancels on Escape', () => {

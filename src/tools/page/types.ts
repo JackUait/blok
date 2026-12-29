@@ -98,9 +98,9 @@ export interface PageView {
 
 /** Page tool config. Every hook is optional. */
 export interface PageConfig {
-  /** Offers "Database - Full page", "Turn into page", and a board card dragged onto the page; with `loadDocument`, "Turn into inline database". Needs a `create` that stores `document`. */
+  /** Offers "Database - Full page", "Turn into page", and a board card or table row dragged onto the page; with `loadDocument`, "Turn into inline database". Needs a `create` that stores `document`. */
   databasePages?: boolean;
-  /** With `databasePages`: `false` keeps board cards in their database. A drag then shows no slot on the page. */
+  /** With `databasePages`: `false` keeps board cards and table rows in their database. A drag then shows no slot on the page. */
   cardsToPages?: boolean;
   /** `create` stores `row.comments`. Without it a row with comments is not dragged out, and "Move to" asks first. */
   keepsRowComments?: boolean;

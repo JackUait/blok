@@ -107,6 +107,7 @@ const UI_FILE_ROWS: Record<CapabilityId, Coverage> = {
   'ui-file:src/tools/database/database-chart-view.ts': exempt('view-only', 'Legend toggles and chart point drilldown change only what is shown; nothing is saved.'),
   'ui-file:src/tools/database/database-template-gallery.ts': cmds(['database.addProperty', 'database.addView', 'database.addRow'], 'The More templates gallery only picks a template or a source; an agent adds the properties, views and rows itself.'),
   'ui-file:src/tools/database/database-starter-modal.ts': cmds(['database.addProperty', 'database.addView', 'database.addRow'], 'The Customize step of a Suggested template only picks properties and views; an agent adds them and the sample rows itself.'),
+  'ui-file:src/tools/database/database-dependencies-dialog.ts': cmds(['database.addProperty', 'database.updateProperty'], 'Turns dependencies on: adds the "Blocked by" and "Blocking" relations and writes the date shifting settings.'),
   'ui-file:src/tools/database/database-confirm-dialog.ts': exempt('chrome', 'Confirm or cancel of a destructive action; the confirmed action has its own id.'),
   'ui-file:src/tools/database/database-feed-view.ts': exempt('view-only', 'Loads more rows or opens a row in the feed; the document does not change.'),
   'ui-file:src/tools/database/database-form-view.ts': cmds(['database.submitForm', 'database.updateView'], 'Submit is database.submitForm: the form\'s checks, the row and forms.onSubmit. Question settings are the view\'s properties entries.'),
@@ -328,6 +329,8 @@ export const LEDGER: Record<CapabilityId, Coverage> = {
 
   // tune — internal tunes (tools.ts:323-341) and block settings items (blockSettings.ts)
   'tune:delete': cmd('block.delete'),
+  'tune:insert-below': cmd('block.insert'),
+  'tune:columns-menu': exempt('chrome', 'Opens the menu of the columns around the block; changes nothing in the document.'),
   'tune:copyLink': exempt('clipboard', 'Copies a link to the block to the OS clipboard; agents address blocks by id from doc.read.'),
   'tune:duplicate': cmd('block.duplicate'),
   'tune:duplicate-with-content': cmd('block.duplicate'),

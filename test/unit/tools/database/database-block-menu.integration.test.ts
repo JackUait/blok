@@ -258,6 +258,22 @@ describe('the database block menu', () => {
     await expect(answer).resolves.toBe(false);
   });
 
+  it('closes the open question with the editor, and answers no', async () => {
+    const instance = await boot();
+    const answer = instance.module.blockManager.blocks.find(candidate => candidate.id === 'db')?.confirmDelete();
+
+    await vi.waitFor(() => {
+      expect(document.querySelector('[data-blok-database-confirm]')).not.toBeNull();
+    });
+    instance.destroy();
+    editor = undefined;
+
+    await expect(answer).resolves.toBe(false);
+    await vi.waitFor(() => {
+      expect(document.querySelector('[data-blok-database-confirm]')).toBeNull();
+    });
+  });
+
   it('Move to Trash in the dialog answers yes', async () => {
     const instance = await boot();
     const block = instance.module.blockManager.blocks.find(candidate => candidate.id === 'db');

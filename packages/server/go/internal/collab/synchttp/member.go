@@ -41,6 +41,14 @@ type peerWatcher interface {
 	Done() <-chan struct{}
 }
 
+// counter is a socket that tells what came and what is worked through
+// (ws.Conn).
+type counter interface {
+	Received() int64
+	Passed(upTo int64) (passed <-chan struct{}, stop func())
+	Done() <-chan struct{}
+}
+
 // MemberOptions are SyncSocketMember's constructor arguments.
 type MemberOptions struct {
 	CanWrite             bool
@@ -74,6 +82,11 @@ type SocketMember struct {
 	queuedBytes    atomic.Int64
 	requestedClose atomic.Pointer[CloseFrame]
 
+	// counts is the socket while Run reads it.
+	counts atomic.Pointer[counter]
+	// received is closed once nothing more is read.
+	received chan struct{}
+
 	mu        sync.Mutex
 	queue     []outbound
 	completed bool
@@ -96,7 +109,7 @@ func NewSocketMember(o MemberOptions) *SocketMember {
 	if o.StuckClose == 0 {
 		o.StuckClose = defaultStuckClose
 	}
-	m := &SocketMember{options: o, signal: make(chan struct{}, 1), closing: make(chan struct{})}
+	m := &SocketMember{options: o, signal: make(chan struct{}, 1), closing: make(chan struct{}), received: make(chan struct{})}
 	m.canWrite.Store(o.CanWrite)
 	return m
 }
@@ -120,6 +133,33 @@ func (m *SocketMember) RecheckAccess(ctx context.Context) (bool, error) {
 		return true, nil
 	}
 	return m.options.Recheck(ctx)
+}
+
+// Received is how much came from the client so far, read or not.
+func (m *SocketMember) Received() int64 {
+	if counts := m.counts.Load(); counts != nil {
+		return (*counts).Received()
+	}
+	return 0
+}
+
+// WorkedThrough waits until the room is done with every whole message in the
+// first upTo bytes. A connection that ends has nothing more to wait for.
+func (m *SocketMember) WorkedThrough(ctx context.Context, upTo int64) error {
+	counts := m.counts.Load()
+	if counts == nil {
+		return nil
+	}
+	passed, stop := (*counts).Passed(upTo)
+	defer stop()
+	select {
+	case <-passed:
+	case <-m.received:
+	case <-(*counts).Done():
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	return nil
 }
 
 // RequestedClose is the close that won, nil before one was requested.
@@ -245,7 +285,11 @@ func (m *SocketMember) Run(ctx context.Context, socket Socket, membership collab
 		}
 	}()
 
+	if counts, ok := socket.(counter); ok {
+		m.counts.Store(&counts)
+	}
 	m.receiveLoop(ctx, socket, membership, maxMessageBytes)
+	close(m.received)
 
 	if membership != nil {
 		membership.Leave()

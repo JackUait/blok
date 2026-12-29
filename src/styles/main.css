@@ -2,6 +2,7 @@
 @import './phone-tokens.css';
 @import './popover-animation.css';
 @import './popover-sheet.css';
+@import './mobile-bar.css';
 @import './keyframes.css';
 [data-blok-sheet='media'] { --blok-sheet: media; }
 
@@ -669,6 +670,12 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
  */
 [data-blok-toolbar-target] > [data-blok-element-content] > * > [data-blok-toolbar-scroller] {
   scroll-timeline: --blok-toolbar-ride inline;
+}
+
+/* Notion moves the handle of a block in a quote 19px out, past the quote's bar. Padding, not a margin: over the
+   gap the pointer stays on the toolbar, so the quote does not take it on the way. Before "right" below, which wins. */
+:where([data-blok-tool="quote"] > [data-blok-nested-blocks] > * > [data-blok-toolbar]) [data-blok-toolbar-actions] {
+  padding-inline-end: 35px;
 }
 
 /* Notion fades the gutter in over 200ms ease-out, again on each new block, and the old one out where it was.
@@ -1528,6 +1535,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   z-index: 3;
 }
 .blok-image-lightbox {
+  --_blok-lightbox-sides: 64px;
   --blok-space-0-5: 2px;
   --blok-space-1: 4px;
   --blok-space-1-5: 6px;
@@ -1544,6 +1552,9 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   cursor: zoom-in;
   touch-action: none;
   user-select: none;
+}
+@media (width <= 900px) {
+  .blok-image-lightbox { --_blok-lightbox-sides: 0px; }
 }
 .blok-image-lightbox[data-zoomed] {
   cursor: zoom-out;
@@ -1564,8 +1575,9 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   max-height: 100vh;
 }
 .blok-image-lightbox__image {
-  max-width: 95vw;
-  max-height: 95vh;
+  /* Notion keeps the picture 32px in from the screen's edges, on a narrow screen from its top and bottom only. */
+  max-width: calc(100vw - var(--_blok-lightbox-sides));
+  max-height: calc(100vh - 64px);
   object-fit: contain;
   transform: scale(1);
   transform-origin: center center;

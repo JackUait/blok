@@ -16,7 +16,8 @@ import type { PasteHandler } from './base';
 import { BasePasteHandler } from './base';
 import { parseUntrustedHtml } from '../../../utils/inert-html';
 import { PAGE_REFERENCE_ATTR, PAGE_REFERENCE_FALLBACK, preservePageReferenceAnchor } from '../../../../shared/page-reference';
-import { pastedPageMentions } from '../pasted-page-id';
+import type { HostAnswers } from '../host-answers';
+import { pageToAskAbout, pastedPageMentions, type PastedPageLink } from '../pasted-page-id';
 import { protectAnnotationSpan } from '../../../../shared/inline-text-sanitize';
 import { preserveDateMention } from '../../../../shared/date-mention';
 import { extractDepthFromPastedContent } from '../../../../tools/list/paste-handler';
@@ -40,6 +41,10 @@ interface ExpandedNodeEntry {
   /** Keep the entry even though its content is empty (layout containers). */
   keepEmpty?: boolean;
 }
+
+const pageLinkAnchors = (root: ParentNode): Element[] => Array.from(root.querySelectorAll(`a[href]:not([${PAGE_REFERENCE_ATTR}])`));
+
+const linkOf = (anchor: Element): PastedPageLink => ({ href: anchor.getAttribute('href') ?? '', text: anchor.textContent ?? '' });
 
 /**
  * HTML Handler Priority.
@@ -87,7 +92,7 @@ export class HtmlHandler extends BasePasteHandler implements PasteHandler {
 
     const wrapper = parseUntrustedHtml(data);
 
-    await this.mentionKnownPageLinks(wrapper);
+    await this.mentionKnownPageLinks(wrapper, context.answers);
 
     // The host's resolve may be slow: the editor can be gone by now. Handled,
     // so no later handler pastes it either.
@@ -106,17 +111,26 @@ export class HtmlHandler extends BasePasteHandler implements PasteHandler {
     return true;
   }
 
+  /** The pages the host must tell the titles of before `data` can be pasted. */
+  pagesToAskAbout(data: string): string[] {
+    return pageLinkAnchors(parseUntrustedHtml(data))
+      .map(link => pageToAskAbout(this.Blok.Tools, linkOf(link)))
+      .filter((pageId): pageId is string => pageId !== undefined);
+  }
+
   /**
    * A link to a page this host knows, whose text is the page's title or the
    * URL, comes back as that page's mention. The host's `pageIdFromHref` names
    * the page, never the pasted markup.
    * @param wrapper - the pasted html, detached
+   * @param answers - what the host said before, for this paste
    */
-  private async mentionKnownPageLinks(wrapper: HTMLElement): Promise<void> {
-    const links = Array.from(wrapper.querySelectorAll(`a[href]:not([${PAGE_REFERENCE_ATTR}])`));
+  private async mentionKnownPageLinks(wrapper: HTMLElement, answers?: HostAnswers): Promise<void> {
+    const links = pageLinkAnchors(wrapper);
     const pageIds = await pastedPageMentions(
       this.Blok.Tools,
-      links.map((link) => ({ href: link.getAttribute('href') ?? '', text: link.textContent ?? '' }))
+      links.map(linkOf),
+      answers
     );
 
     links.forEach((link, index) => {

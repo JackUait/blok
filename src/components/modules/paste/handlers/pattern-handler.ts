@@ -78,6 +78,24 @@ export class PatternHandler extends BasePasteHandler implements PasteHandler {
     return pattern || this.pageIdFor(text) !== undefined ? 60 : 0;
   }
 
+  /**
+   * Whether {@link handle} takes `data` with the selection as it is now, so no
+   * later handler gets it.
+   */
+  claims(data: unknown): boolean {
+    if (typeof data !== 'string' || this.canHandle(data) === 0) {
+      return false;
+    }
+    const pattern = this.toolRegistry.findToolForPattern(data);
+
+    return isHttpUrl(data) ? !this.hasSelection() || this.selectedEditable() !== null || this.takesUrl(pattern, data) : pattern !== undefined;
+  }
+
+  /** Bookmark's catch-all pattern would claim a link to this host; the text handler takes it. */
+  private takesUrl(pattern: ReturnType<ToolRegistry['findToolForPattern']>, url: string): boolean {
+    return pattern !== undefined && !(pattern.tool.name === 'bookmark' && isOwnHostLink(url, genericEmbedPolicy(this.config?.linkPaste).ownHosts));
+  }
+
   async handle(data: unknown, context: HandlerContext): Promise<boolean> {
     if (typeof data !== 'string') {
       return false;
@@ -102,8 +120,7 @@ export class PatternHandler extends BasePasteHandler implements PasteHandler {
         return true;
       }
 
-      // Bookmark's catch-all pattern would claim it; let the text handler take it.
-      if (!pattern || (pattern.tool.name === 'bookmark' && isOwnHostLink(data, genericEmbedPolicy(this.config?.linkPaste).ownHosts))) {
+      if (!this.takesUrl(pattern, data)) {
         return false;
       }
     }
@@ -147,15 +164,13 @@ export class PatternHandler extends BasePasteHandler implements PasteHandler {
    * Returns false when the selection is not inside one editable field.
    */
   private linkSelection(url: string): boolean {
-    const selection = window.getSelection();
-    const range = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
-    const container = range?.commonAncestorContainer;
-    const element = container instanceof Element ? container : container?.parentElement;
-    const editable = element?.closest('[contenteditable="true"]');
+    const selected = this.selectedEditable();
 
-    if (!range || !element || !editable) {
+    if (selected === null) {
       return false;
     }
+
+    const { range, element, editable } = selected;
 
     const linkConfig = this.config?.link ?? {};
     const parentAnchor = element.closest('a');
@@ -176,6 +191,17 @@ export class PatternHandler extends BasePasteHandler implements PasteHandler {
     range.selectNode(anchor);
 
     return true;
+  }
+
+  /** The selection, when one text field holds all of it. */
+  private selectedEditable(): { range: Range; element: Element; editable: Element } | null {
+    const selection = window.getSelection();
+    const range = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+    const container = range?.commonAncestorContainer;
+    const element = container instanceof Element ? container : container?.parentElement;
+    const editable = element?.closest('[contenteditable="true"]');
+
+    return range && element && editable ? { range, element, editable } : null;
   }
 
   private hasSelection(): boolean {

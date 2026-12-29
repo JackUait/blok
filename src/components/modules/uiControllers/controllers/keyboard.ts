@@ -1,5 +1,6 @@
 import type { Block } from '../../../block';
 import { createSelector, DATA_ATTR } from '../../../constants';
+import { KEYBOARD_OWNER_QUESTION } from '../../../constants/data-attributes';
 import { getUserOS, isIosDevice } from '../../../utils/browser';
 import { deliverOnSubmit } from '../../../utils/on-submit';
 import { getCaretOffset } from '../../../utils/caret/selection';
@@ -134,12 +135,15 @@ export class KeyboardController extends Controller {
     }
     this.pendingOwnerHistoryKey = null;
 
+    const target = event.target;
+    const owner = target instanceof Element ? target.closest(`[${DATA_ATTR.keyboardOwner}]`) : null;
     // An inert editor sits behind a modal dialog: undo would change a document the user cannot see.
-    if (event.defaultPrevented || this.isDisabled || this.wrapperElement?.closest('[inert]') != null) {
+    const isHidden = this.wrapperElement?.closest('[inert]') != null && owner?.getAttribute(DATA_ATTR.keyboardOwner) !== KEYBOARD_OWNER_QUESTION;
+
+    if (event.defaultPrevented || this.isDisabled || isHidden) {
       return;
     }
 
-    const target = event.target;
     const closestEditor = target instanceof Element ? target.closest('[data-blok-testid="blok-editor"]') : null;
 
     if ((closestEditor !== null && closestEditor !== this.wrapperElement) || !this.ownsHistoryKeyTarget(target)) {
@@ -1002,6 +1006,10 @@ export class KeyboardController extends Controller {
     }
 
     const applied = direction === 'undo' ? YjsManager.undo(true) : YjsManager.redo();
+
+    if (applied) {
+      Toolbar.hideUntilPointerMoves();
+    }
 
     // Notion says "Nothing to undo" only with the caret in the page (RM8), not with blocks block-selected (U121).
     const caretInEditor = this.wrapperElement?.contains(window.getSelection()?.anchorNode ?? null) === true;

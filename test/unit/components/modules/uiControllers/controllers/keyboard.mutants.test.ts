@@ -203,6 +203,7 @@ const createHarness = (options?: {
     },
     Toolbar: {
       moveAndOpen: vi.fn(),
+      hideUntilPointerMoves: vi.fn(),
       close: vi.fn(),
       toolbox: {
         get opened(): boolean {
@@ -1553,6 +1554,17 @@ describe('KeyboardController — mutation coverage', () => {
       expect(harness.blok.YjsManager.undo).toHaveBeenCalledWith(true);
     });
 
+    it('hides the + and handle after a step, and leaves them when there is nothing to undo', () => {
+      const harness = enabledHarness();
+
+      harness.press(harness.outside, { key: 'z', ctrlKey: true });
+      expect(harness.blok.Toolbar.hideUntilPointerMoves).toHaveBeenCalledTimes(1);
+
+      vi.mocked(harness.blok.YjsManager.undo).mockReturnValue(false);
+      harness.press(harness.outside, { key: 'z', ctrlKey: true });
+      expect(harness.blok.Toolbar.hideUntilPointerMoves).toHaveBeenCalledTimes(1);
+    });
+
     // Notion U178: one undo takes back "/tod" and the menu closes; redo leaves it closed.
     it.each([
       ['undo', { key: 'z', ctrlKey: true }],
@@ -2182,6 +2194,17 @@ describe('KeyboardController — mutation coverage', () => {
       expect(harness.blok.YjsManager.undo).not.toHaveBeenCalled();
       expect(harness.blok.YjsManager.redo).not.toHaveBeenCalled();
       expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('undoes behind a question, which leaves the inert editor in view', () => {
+      const harness = enabledHarness();
+      const field = dialogOwner();
+
+      field.closest('[data-blok-keyboard-owner]')?.setAttribute('data-blok-keyboard-owner', 'question');
+      harness.wrapper.setAttribute('inert', '');
+      harness.press(field, { key: 'z', code: 'KeyZ', metaKey: true });
+
+      expect(harness.blok.YjsManager.undo).toHaveBeenCalledTimes(1);
     });
 
     it('undoes from an owner outside the editor while the editor is not inert', () => {

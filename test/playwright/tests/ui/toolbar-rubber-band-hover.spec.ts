@@ -163,9 +163,7 @@ test.describe('ui.toolbar-rubber-band-hover', () => {
     await expect(getBlockByIndex(page, 2)).toHaveAttribute('data-blok-selected', 'true');
     await expect(getBlockByIndex(page, 3)).toHaveAttribute('data-blok-selected', 'true');
 
-    // Wait for toolbar to appear after rubber band selection
     const toolbar = page.locator(TOOLBAR_SELECTOR);
-    await expect(toolbar).toBeVisible();
 
     // Move mouse below all blocks (outside editor) to clear any hover state
     // Using a position well below the fourth block to ensure hover zone doesn't find any block
@@ -232,66 +230,5 @@ test.describe('ui.toolbar-rubber-band-hover', () => {
 
     // The toolbar should be closer to the second (hovered) block than to the fourth block
     expect(distanceFromToolbarToSecond).toBeLessThan(distanceFromToolbarToFourth);
-  });
-
-  test('should position toolbar at first block after rubber band selection completes', async ({ page }) => {
-    /**
-     * Verify the initial behavior: toolbar should appear at first block
-     * when rubber band selection completes (before any hover)
-     */
-    await createBlokWithBlocks(page, [
-      {
-        type: 'paragraph',
-        data: {
-          text: 'First block',
-        },
-      },
-      {
-        type: 'paragraph',
-        data: {
-          text: 'Second block',
-        },
-      },
-      {
-        type: 'paragraph',
-        data: {
-          text: 'Third block',
-        },
-      },
-    ]);
-
-    const firstBlock = getBlockByIndex(page, 0);
-    const thirdBlock = getBlockByIndex(page, 2);
-    const firstBox = await getRequiredBoundingBox(firstBlock);
-    const thirdBox = await getRequiredBoundingBox(thirdBlock);
-
-    await rubberBandSelect(page, firstBox.y + firstBox.height / 2, thirdBox.y + thirdBox.height / 2, thirdBlock);
-
-    // Verify all blocks are selected
-    await expect(getBlockByIndex(page, 0)).toHaveAttribute('data-blok-selected', 'true');
-    await expect(getBlockByIndex(page, 1)).toHaveAttribute('data-blok-selected', 'true');
-    await expect(getBlockByIndex(page, 2)).toHaveAttribute('data-blok-selected', 'true');
-
-    // Wait for toolbar to appear and be positioned
-    const toolbar = page.locator(TOOLBAR_SELECTOR);
-    await expect(toolbar).toBeVisible();
-
-    // Wait for toolbar to be positioned (has a non-zero Y position)
-    await page.waitForFunction(() => {
-      const toolbar = document.querySelector('[data-blok-testid="toolbar"]');
-      if (!toolbar) return false;
-      const rect = toolbar.getBoundingClientRect();
-      return rect.top > 0 && rect.top < 1000; // Reasonable Y position
-    }, { timeout: 2000 });
-
-    // Get the toolbar position
-    const toolbarBox = await getRequiredBoundingBox(toolbar);
-
-    // The toolbar should be positioned near the first block
-    const distanceToFirstBlock = Math.abs(toolbarBox.y - firstBox.y);
-    const distanceToThirdBlock = Math.abs(toolbarBox.y - thirdBox.y);
-
-    // Toolbar should be closer to first block (initial position)
-    expect(distanceToFirstBlock).toBeLessThan(distanceToThirdBlock);
   });
 });

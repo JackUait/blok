@@ -291,6 +291,11 @@ export const DATA_ATTR = {
   popoverSheetHead: 'data-blok-popover-sheet-head',
   /** A finger moves the sheet now */
   popoverSheetPulled: 'data-blok-popover-sheet-pulled',
+  /** The bar of tools over the keyboard of a phone */
+  mobileBar: 'data-blok-mobile-bar',
+  mobileBarTools: 'data-blok-mobile-bar-tools',
+  phoneBlockMenu: 'data-blok-phone-block-menu',
+  inlineToolbarBar: 'data-blok-inline-toolbar-bar',
   /** The bar at the top of a sheet */
   popoverSheetHandle: 'data-blok-popover-sheet-handle',
   /** The place of a row in its card on a sheet: first, middle, last or only */
@@ -718,6 +723,9 @@ export const DATA_ATTR = {
  */
 /** `data-blok-keyboard-owner` value: Cmd/Ctrl+A there skips the text stage and selects every block. */
 export const KEYBOARD_OWNER_SELECT_ALL = 'select-all';
+
+/** `data-blok-keyboard-owner` value: a dialog that leaves the document in view. Undo and redo there reach the editor it makes inert. */
+export const KEYBOARD_OWNER_QUESTION = 'question';
 
 /** Event a keyboard owner dispatches to hand an arrow back to Blok at its edge. */
 export const KEYBOARD_OWNER_EDGE_EVENT = 'blok-keyboard-owner-edge';

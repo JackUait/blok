@@ -40,6 +40,8 @@ A block never takes a hover fill, shadow or outline (Notion). Hovering a block s
 - A page mention takes `--blok-fill-mention-hover-overlay` plus a 3px spread of it. Date mentions, equations, inline code, list markers and plain links take no fill.
 - No focus ring on a block. An empty line shows its placeholder only while focused.
 - Only the innermost block's controls show; an outer block's + and ⋮⋮ hide while a part inside shows its own (USER 2026-12-15). A part with its own + and ⋮⋮ carries `data-blok-own-controls` (`DATA_ATTR.ownControls`); `gutter-controls-innermost-law.spec.ts` hovers each case.
+- After a drop the gutter sits beside the block now under the resting pointer, or nowhere: `Toolbar.settleAt(point)`. After an undo, a redo, a lasso, a file drop or a closed block menu it stays hidden until the pointer moves: `Toolbar.hideUntilPointerMoves()`. Escape from the block menu gives focus back to the ⋮⋮, so there it hides by opacity only (`keepFocusable`), and after a menu a key opened it stays in sight. A new gesture calls one of the two, never `moveAndOpen` (Notion, 2026-12-28; `gutter-at-rest.spec.ts`).
+- A drag inside a tool hides the gutter with `holdGutter()` and lets go with `releaseGutter()` (`src/components/utils/gutter-hold.ts`). Pass the pointer to bring the gutter back at once (cards); pass nothing to wait for a move (table columns, the board's box).
 - `test/playwright/tests/ui/hover-paint-law.spec.ts` hovers every tool. `test/unit/architecture/hover-paint-coverage-law.test.ts` fails when a block tool is missing from its registry (`test/playwright/fixtures/hover-paint-fixtures.ts`).
 - Kept on purpose: the toggle arrow tints when the pointer is anywhere on the title row (USER, 2026-08-19), and the spacer's dashed outline (exempt in the law).
 
@@ -123,6 +125,7 @@ Every rounded thing in Blok, now and in future, takes its corner from these rule
 - The law cannot tell a button from a chip, so it accepts any pill. Rule 5 for buttons is on you.
 - A hint is not a card: its corner is 6 at any height, `--blok-radius-control` (USER, 2026-12-24). Hover cards and menus stay 10. The law knows it as the `hint` role.
 - Phone: a sheet from the bottom is 12 at its two top corners and 0 at the foot. A run of its rows is one card, 10 at its ends, and a tile of the insert sheet is 10.
+- Phone: the bar of tools over the keyboard is 10, and so are the tools of selected text that take its place.
 - One exception (USER, 2026-12-14): a block's background fill is 3 (`--blok-radius-block-fill`) at any height. Notion's is 6, but the user wants it less round. The law knows it as the `block-fill` role.
 
 ### A scrollbar never runs into a rounded corner

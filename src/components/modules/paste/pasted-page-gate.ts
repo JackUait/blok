@@ -3,6 +3,7 @@ import type { PageConfig } from '../../../tools/page/types';
 import type { ClipboardBlockData } from '../../../shared/table/types';
 import type { BlokModules } from '../../../types-internal/blok-modules';
 import { PAGE_REFERENCE_ATTR, PAGE_REFERENCE_FALLBACK, mayHoldPageReference } from '../../../shared/page-reference';
+import { HostAnswers } from './host-answers';
 import { parseUntrustedDocument, parseUntrustedHtml } from '../../utils/inert-html';
 import { isPlaintextRule, isRule, type DeepSanitizerRule } from '../../../shared/sanitize-walk';
 
@@ -188,7 +189,7 @@ export const pageReferenceIds = (root: ParentNode): Set<string> =>
  * Page ids this document already holds: page and page link blocks, and mentions.
  * @param Blok - the editor's modules
  */
-const livePageIds = (Blok: BlokModules): Set<string> => {
+export const livePageIds = (Blok: BlokModules): Set<string> => {
   const ids = new Set<string>();
 
   Blok.BlockManager.blocks
@@ -212,30 +213,30 @@ const livePageIds = (Blok: BlokModules): Set<string> => {
  * @param page - the page tool's config
  * @param live - the page ids already in this document
  * @param ids - the pasted page ids
+ * @param answers - what the host said before, for this paste
  */
 export const confirmPageIds = async (
   page: PageConfig | undefined,
   live: ReadonlySet<string>,
-  ids: ReadonlySet<string>
+  ids: ReadonlySet<string>,
+  answers = new HostAnswers(page)
 ): Promise<Set<string>> => {
-  const unknown = [...ids].filter((pageId) => !live.has(pageId));
-  const granted = await Promise.all(unknown.map((pageId) => Promise.resolve()
-    .then(() => page?.resolve?.(pageId))
-    .then((info) => (info !== null && info !== undefined && info.access !== 'none' ? pageId : undefined))
-    .catch((): undefined => undefined)));
-
+  const isLive = (pageId: string): boolean => live.has(pageId) || answers.live.has(pageId);
+  const unknown = [...ids].filter((pageId) => !isLive(pageId));
+  const granted = await Promise.all(unknown.map(async (pageId) => (await answers.ask(pageId) === undefined ? undefined : pageId)));
   const allowed = new Set(granted);
 
-  return new Set([...ids].filter((pageId) => live.has(pageId) || allowed.has(pageId)));
+  return new Set([...ids].filter((pageId) => isLive(pageId) || allowed.has(pageId)));
 };
 
 /**
  * {@link confirmPageIds} for this editor.
  * @param Blok - the editor's modules
  * @param ids - the pasted page ids
+ * @param answers - what the host said before, for this paste
  */
-export const confirmPastedPageIds = (Blok: BlokModules, ids: ReadonlySet<string>): Promise<Set<string>> =>
-  confirmPageIds(Blok.Tools.blockTools.get('page')?.settings, livePageIds(Blok), ids);
+export const confirmPastedPageIds = (Blok: BlokModules, ids: ReadonlySet<string>, answers?: HostAnswers): Promise<Set<string>> =>
+  confirmPageIds(Blok.Tools.blockTools.get('page')?.settings, livePageIds(Blok), ids, answers);
 
 /**
  * The blocks and all their nested children, in order.
@@ -276,9 +277,10 @@ export const cellBlockWithoutUnconfirmedPages = (
  * which replaces a mention's text with a neutral one.
  * @param Blok - the editor's modules
  * @param html - the text/html flavour
+ * @param answers - what the host said before, for this paste
  * @returns the same string when every mention may stay
  */
-export const htmlWithConfirmedPageReferences = async (Blok: BlokModules, html: string): Promise<string> => {
+export const htmlWithConfirmedPageReferences = async (Blok: BlokModules, html: string, answers?: HostAnswers): Promise<string> => {
   if (!mayHoldPageReference(html)) {
     return html;
   }
@@ -289,7 +291,7 @@ export const htmlWithConfirmedPageReferences = async (Blok: BlokModules, html: s
   if (ids.size === 0) {
     return html;
   }
-  const confirmed = await confirmPastedPageIds(Blok, ids);
+  const confirmed = await confirmPastedPageIds(Blok, ids, answers);
   const denied = referenceAnchors(doc).filter((anchor) => !confirmed.has(anchor.getAttribute(PAGE_REFERENCE_ATTR) ?? ''));
 
   if (denied.length === 0) {

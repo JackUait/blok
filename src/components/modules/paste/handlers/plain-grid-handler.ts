@@ -46,12 +46,19 @@ export class PlainGridHandler extends BasePasteHandler implements PasteHandler {
     return size !== null && size.rows * size.cols <= MAX_GRID_CELLS ? 35 : 0;
   }
 
+  /** Whether a table may go where the paste is made. */
+  claims(_data: unknown, context: HandlerContext): boolean {
+    const { BlockManager } = this.Blok;
+    const parentId = BlockManager.currentBlock?.parentId ?? null;
+    const parent = parentId === null ? null : BlockManager.getBlockById(parentId);
+
+    return !isTableCellPaste(context) && isChildToolAllowed(parent, 'table');
+  }
+
   async handle(data: unknown, context: HandlerContext): Promise<boolean> {
     const { BlockManager, Caret } = this.Blok;
-    const current = BlockManager.currentBlock;
-    const parent = current?.parentId == null ? null : BlockManager.getBlockById(current.parentId);
 
-    if (typeof data !== 'string' || isTableCellPaste(context) || !isChildToolAllowed(parent, 'table')) {
+    if (typeof data !== 'string' || !this.claims(data, context)) {
       return false;
     }
 

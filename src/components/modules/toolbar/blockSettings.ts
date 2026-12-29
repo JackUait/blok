@@ -9,11 +9,12 @@ import { BlockAPI } from '../../block/api';
 import { Dom as $ } from '../../dom';
 import { BlockSettingsClosed, BlockSettingsOpened, BlokMobileLayoutToggled } from '../../events';
 import { Flipper } from '../../flipper';
-import { IconColumns20, IconCopy20, IconDotsHorizontal20, IconLink20, IconMoveTo20, IconReplace20, IconTrash20 } from '../../icons';
+import { IconColumns20, IconCopy20, IconDotsHorizontal20, IconLink20, IconMoveDown20, IconMoveTo20, IconReplace20, IconTrash20 } from '../../icons';
 import { columnsToolFor, resolveColumnWrapRoots, turnIntoColumns, wrapBlocksInColumns } from '../../../tools/column-drop';
 import { SelectionUtils } from '../../selection/index';
 import type { BlockToolAdapter } from '../../tools/block';
 import { isMobileScreen, keyCodes } from '../../utils';
+import { isKeyboardModality } from '../../utils/input-modality';
 import { beautifyShortcut } from '../../utils/string';
 import { getCaretOffset } from '../../utils/caret/selection';
 import { findCommonNestedContainer, scheduleCaretIntoNestedContainer } from '../../utils/nested-container-caret';
@@ -24,7 +25,9 @@ import { announceConversion } from '../../utils/conversion-announcement';
 import { announceDeletedRoots, selectionRoots } from '../../utils/selection-roots';
 import { holdNoSelection } from '../../utils/page-selection';
 import { runConvert } from '../../utils/convert-refusal';
+import { inOneUndoStep } from '../../utils/one-undo-step';
 import type { PopoverItemParams, Popover } from '../../utils/popover';
+import { isPhoneTouch } from '../../utils/touch-hold';
 import { PopoverDesktop, PopoverMobile, PopoverItemType } from '../../utils/popover';
 import { css as popoverItemCls } from '../../utils/popover/components/popover-item';
 import { menuWidthPx } from '../../utils/popover/menu-width';
@@ -199,6 +202,9 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
   /** True during an Escape press, so its close keeps the block selected (Notion U109). */
   private escapePressed = false;
 
+  /** A key opened the menu. A rebuild keeps the answer of the first open. */
+  private openedByKeyboard = false;
+
   /** Closes the open "Move to" picker. */
   private closeMovePicker: () => void = () => undefined;
 
@@ -317,6 +323,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
      * the flag stays true and the toolbar permanently stops appearing on hover.
      */
     this.isOpening = true;
+    this.openedByKeyboard = inPlace ? this.openedByKeyboard : isKeyboardModality();
     this.stopFocusWatch();
 
     try {
@@ -642,6 +649,8 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     }
 
     this.close();
+    // Notion shows no + and ⋮⋮ after the menu until the pointer moves.
+    this.Blok.Toolbar.hideUntilPointerMoves();
   }
 
   private readonly noteEscape = (event: KeyboardEvent): void => {
@@ -823,7 +832,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     const convertToItems = buildConvertMenuItems(
       buildConvertMenuEntries(columnsTool === null ? convertibleTools : [...convertibleTools, columnsTool], this.Blok.I18n, pageTool),
       async (entry) => {
-        const { Caret, Toolbar } = this.Blok;
+        const { BlockManager, Caret, Toolbar } = this.Blok;
 
         // Several blocks: the check is only the first block's kind, so the rest still turn.
         if (entry.isCurrent && !hasMultipleBlocksSelected) {
@@ -865,13 +874,14 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         // Toolbar.close() below would never run.
         const converted = await runConvert(
           this.Blok.API.methods,
-          () => this.convertBlock(
+          // Each block converts in a write of its own, with waits between them.
+          () => inOneUndoStep(BlockManager, () => this.convertBlock(
             currentBlock,
             selectedBlocks,
             hasMultipleBlocksSelected,
             tool,
             entry.data
-          )
+          ))
         );
         const newBlock = converted?.block ?? null;
 
@@ -1056,6 +1066,37 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         : tune)
       : commonTunes;
 
+    // Only where no plus stands beside the block.
+    const insertBelow: MenuConfigItem[] = isPhoneTouch()
+      ? [{
+        icon: IconMoveDown20,
+        title: this.Blok.I18n.t('tools.table.insertRowBelow'),
+        name: 'insert-below',
+        closeOnActivate: true,
+        onActivate: () => {
+          this.Blok.BlockManager.currentBlock = currentBlock;
+          this.Blok.Toolbar.insertBelowCurrent();
+        },
+      }]
+      : [];
+
+    const columns = isPhoneTouch() ? this.columnsAround(currentBlock) : undefined;
+    // A finger finds no room to touch the columns themselves.
+    const columnsMenu: MenuConfigItem[] = columns === undefined ? [] : [{
+      icon: IconColumns20,
+      title: this.Blok.I18n.t('toolNames.columns'),
+      name: 'columns-menu',
+      closeOnActivate: true,
+      onActivate: () => {
+        // This menu must be gone first: one that is open is not opened again.
+        queueMicrotask(() => {
+          // The delete row takes the current block, not the one the menu is for.
+          this.Blok.BlockManager.currentBlock = columns;
+          void this.open(columns, columns.holder);
+        });
+      },
+    }];
+
     // A locked block keeps Copy link and its own items, as Notion's locked database (notion-motion.md Round 67 §1).
     const locked = !hasMultipleBlocksSelected && currentBlock.toolLocked;
     const moveToItem = locked ? null : this.createMoveToItem(hasMultipleBlocksSelected ? selectionRoots(selectedBlocks) : [currentBlock]);
@@ -1078,6 +1119,8 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         items.push(
           ...actionTunes.filter((_tune, index) => index !== deleteIndex),
           duplicateItem,
+          ...insertBelow,
+          ...columnsMenu,
           ...moveTo,
           blockMenu.trashToast === false ? trash : this.withTrashToast(trash, currentBlock)
         );
@@ -1085,6 +1128,8 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         items.push(
           ...actionTunes.filter((_tune, index) => index !== deleteIndex),
           duplicateItem,
+          ...insertBelow,
+          ...columnsMenu,
           ...moveTo,
           { type: PopoverItemType.Separator },
           this.withDeleteConfirm(actionTunes[deleteIndex], currentBlock)
@@ -1198,6 +1243,14 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         this.openMovePicker(rootIds, targets, anchor, rules);
       },
     };
+  }
+
+  /**
+   * Goes on to the page of one row of the open menu. Does nothing when the block has no such row.
+   * @param name - the row's name
+   */
+  public openPage(name: string): void {
+    this.popover?.activateItemByName(name);
   }
 
   /**
@@ -1344,6 +1397,12 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     element.textContent = oneKind ? titles[0] : this.Blok.I18n.t('blockSettings.blocksSelected', { count: roots.length });
 
     return element;
+  }
+
+  private columnsAround(block: Block): Block | undefined {
+    const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
+
+    return parent === undefined || parent.name === 'column_list' ? parent : this.columnsAround(parent);
   }
 
   /**
@@ -1496,6 +1555,8 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
    */
   private onPopoverClose = (): void => {
     const trigger = this.settingsTrigger;
+    // Read before close(), which forgets it.
+    const escaped = this.escapePressed;
 
     this.closeKeptSelection = false;
     this.close();
@@ -1508,6 +1569,12 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
      */
     if (trigger !== null && !this.closeKeptSelection && document.activeElement === document.body) {
       trigger.focus();
+    }
+
+    // As after a press outside. Opened by a key it stays in sight: the popover
+    // registry focuses the ⋮⋮ after this.
+    if (escaped && !this.openedByKeyboard) {
+      this.Blok.Toolbar.hideUntilPointerMoves({ keepFocusable: true });
     }
   };
 

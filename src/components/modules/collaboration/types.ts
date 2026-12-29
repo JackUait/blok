@@ -328,7 +328,7 @@ export interface CollabProviderOptions {
   socketFactory?: CollabSocketFactory;
   /** Connection state sink. */
   onStatus?: CollabStatusCallback;
-  /** How long to wait for the control frame before giving up (default 10s). */
+  /** How long to wait for the control frame, and at first for the first sync (default 10s). */
   handshakeTimeoutMs?: number;
   /** Awareness send window, including queryAwareness replies (default 100ms). */
   awarenessThrottleMs?: number;
@@ -396,6 +396,14 @@ export interface CollabProviderOptions {
    * connection whose document holds nothing the server refused.
    */
   onWriteAccess?: (allowed: boolean) => void;
+
+  /**
+   * After a refused edit: stop the host's writing, put the refused rows aside
+   * and take the room's document over a new connection. Default false: the
+   * session stays as it is, and its next edit cannot be stored. An MCP session
+   * leaves it off, because the Go, C# and Rust servers do the same.
+   */
+  rejoinAfterRefusal?: boolean;
 }
 
 /** What {@link createCollabProvider} hands back. */

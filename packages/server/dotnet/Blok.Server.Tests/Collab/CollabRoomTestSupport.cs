@@ -821,6 +821,11 @@ internal sealed class FakeMember(
   /// <summary>When set, the gate is awaited without the caller's token.</summary>
   internal bool RecheckIgnoresCancellation { get; set; }
 
+  /// <summary>While set, what the member received is not worked through yet.</summary>
+  internal TaskCompletionSource? Reading { get; set; }
+
+  public Task WorkedThroughAsync() => Reading?.Task ?? Task.CompletedTask;
+
   public async ValueTask<bool> RecheckAccessAsync(CancellationToken cancellationToken)
   {
     RecheckEntered?.TrySetResult();

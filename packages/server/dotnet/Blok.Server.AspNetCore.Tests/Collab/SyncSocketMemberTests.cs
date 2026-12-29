@@ -225,6 +225,52 @@ public sealed class SyncSocketMemberTests
     Assert.True(lease.Disposed);
   }
 
+  /// <summary>
+  /// Taking a right away waits for what a member sent. A message that still
+  /// waits for the room must not hold it once the member is cut.
+  /// </summary>
+  [Fact]
+  public async Task AMemberCutForAStuckCloseIsNotWaitedFor()
+  {
+    var rooms = new SyncFakes().Manager;
+    var member = new SyncSocketMember(
+        canWrite: true,
+        acceptsControlFrames: false,
+        maxQueuedBytes: 1 << 30,
+        stuckClose: TimeSpan.FromMilliseconds(200));
+    var join = await rooms.JoinAsync(SyncApp.Doc, member, CancellationToken.None);
+    var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var free = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    // Keeps the room busy, so the message waits for its turn.
+    var held = ((ICollabRoomManager)rooms).AfterReceivedAsync(SyncApp.Doc, async _ =>
+    {
+      entered.SetResult();
+      await free.Task;
+    }).AsTask();
+    await entered.Task.WaitAsync(Deadline.Token());
+    using var listener = new TcpListener(IPAddress.Loopback, 0);
+    listener.Start();
+    using var peer = new TcpClient();
+    await peer.ConnectAsync((IPEndPoint)listener.LocalEndpoint);
+    using var accepted = await listener.AcceptTcpClientAsync();
+    using var client = WebSocket.CreateFromStream(peer.GetStream(), new WebSocketCreationOptions { IsServer = false });
+    using var socket = WebSocket.CreateFromStream(accepted.GetStream(), new WebSocketCreationOptions { IsServer = true });
+    member.Send(new byte[32 << 20]);
+    var run = member.RunAsync(socket, join.Membership, 1024, null, CancellationToken.None);
+    await client.SendAsync(new byte[] { 99 }, WebSocketMessageType.Binary, endOfMessage: true, CancellationToken.None);
+    await Task.Delay(300);
+    var worked = member.WorkedThroughAsync();
+    await Task.Delay(300);
+    Assert.False(worked.IsCompleted, "not waited for while the room still has its message");
+
+    member.Close(CollabCloseReason.Reset);
+
+    await worked.WaitAsync(TimeSpan.FromSeconds(5));
+    free.SetResult();
+    await held.WaitAsync(Deadline.Token());
+    await run.WaitAsync(Deadline.Token());
+  }
+
   private sealed class RecordingLease : IDisposable
   {
     internal bool Disposed { get; private set; }

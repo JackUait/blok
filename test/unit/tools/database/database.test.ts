@@ -960,15 +960,15 @@ describe('DatabaseTool', () => {
       expect(tool.validate(makeDefaultData({ views: [] }))).toBe(false);
     });
 
-    it('returns false when schema has no title property', () => {
+    it('keeps a database whose schema has no title property', () => {
       const tool = new DatabaseTool(createDatabaseOptions());
 
       expect(tool.validate(makeDefaultData({
         schema: [{ id: 'p1', name: 'Status', type: 'select', position: 'a0' }],
-      }))).toBe(false);
+      }))).toBe(true);
     });
 
-    it('returns false when schema has more than one title property', () => {
+    it('keeps a database whose schema has more than one title property', () => {
       const tool = new DatabaseTool(createDatabaseOptions());
 
       expect(tool.validate(makeDefaultData({
@@ -977,17 +977,17 @@ describe('DatabaseTool', () => {
           { id: 'p2', name: 'Another Title', type: 'title', position: 'a1' },
           { id: 'p3', name: 'Status', type: 'select', position: 'a2' },
         ],
-      }))).toBe(false);
+      }))).toBe(true);
     });
 
-    it('returns false when a board view has no groupBy', () => {
+    it('keeps a database with a board view that has no groupBy', () => {
       const tool = new DatabaseTool(createDatabaseOptions());
       const viewWithoutGroupBy: DatabaseViewConfig = {
         id: 'v1', name: 'Board', type: 'board', position: 'a0',
         sorts: [], filters: [], visibleProperties: [],
       };
 
-      expect(tool.validate(makeDefaultData({ views: [viewWithoutGroupBy] }))).toBe(false);
+      expect(tool.validate(makeDefaultData({ views: [viewWithoutGroupBy] }))).toBe(true);
     });
   });
 

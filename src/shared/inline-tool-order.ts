@@ -33,6 +33,23 @@ export const INLINE_TOOL_ORDER: readonly string[] = [
 ];
 
 /**
+ * The row over the keyboard of a phone: what a person uses most stands first,
+ * the wide rows with words stand last. These are popover item names.
+ */
+const PHONE_FIRST: readonly string[] = ['marker', 'bold', 'italic', 'underline', 'strikethrough', 'link', 'inlineCode'];
+const PHONE_LAST: readonly string[] = ['more', 'convert-to', 'askAi', 'askAiSkills'];
+
+/**
+ * @param name - the item's name, or undefined for an item without one
+ * @returns its place in the phone's row; items with the same place keep their order
+ */
+export const phoneToolPlace = (name: string | undefined): number => {
+  const first = PHONE_FIRST.indexOf(name ?? '');
+
+  return first === -1 ? PHONE_FIRST.length + 1 + PHONE_LAST.indexOf(name ?? '') : first;
+};
+
+/**
  * Built-in tools the inline toolbar moves out of its grid into the ⋯ menu.
  * These are popover item names (what a tool's render() calls itself), not
  * tool names: Superscript & subscript renders as 'sup-sub'.

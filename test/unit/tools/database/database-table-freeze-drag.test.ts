@@ -46,12 +46,14 @@ const at = (type: string, target: EventTarget, x: number, y: number): PointerEve
 const handle = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-blok-database-table-freeze-handle]');
 const snap = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-blok-database-table-freeze-snap]');
 
+const drags: DatabaseTableFreezeDrag[] = [];
+
 const setup = (frozen: number): { el: HTMLElement; onCommit: ReturnType<typeof vi.fn>; state: TableState } => {
   const el = grid(frozen);
   const onCommit = vi.fn();
   const state = { busy: false } as unknown as TableState;
 
-  new DatabaseTableFreezeDrag({ grid: el, state, frozen: () => frozen, onCommit, t: (key, vars) => (vars === undefined ? key : `${key} ${JSON.stringify(vars)}`) });
+  drags.push(new DatabaseTableFreezeDrag({ grid: el, state, frozen: () => frozen, onCommit, t: (key, vars) => (vars === undefined ? key : `${key} ${JSON.stringify(vars)}`) }));
 
   return { el, onCommit, state };
 };
@@ -63,6 +65,8 @@ describe('table freeze divider drag', () => {
   });
 
   afterEach(() => {
+    // A shown handle and a drag listen on the document, so they would run on into the next test.
+    drags.splice(0).forEach((drag) => drag.destroy());
     vi.restoreAllMocks();
     document.body.innerHTML = '';
   });
@@ -138,6 +142,106 @@ describe('table freeze divider drag', () => {
     // Still the current count: the hover text stays.
     at('pointermove', document, 1000, 560);
     expect(tooltip.showReadout).toHaveBeenLastCalledWith(expect.any(HTMLElement), 'tools.database.tableFreezeDragHint', expect.anything());
+  });
+
+  // r19 db-table-frozen-column-reposition: the handle covers the row, and Notion's row keeps its Open pill.
+  it('marks the row under the handle, and looks again only when the pointer leaves that row', () => {
+    const { el } = setup(2);
+    const rows = [560, 597].map((top) => {
+      const row = document.createElement('div');
+
+      row.setAttribute('data-blok-database-table-row', '');
+      el.appendChild(row);
+      box(row, 500, top, 880, 37);
+
+      return row;
+    });
+    const look = vi.fn((_x: number, y: number) => rows.filter((row) => {
+      const r = row.getBoundingClientRect();
+
+      return y >= r.top && y < r.bottom;
+    }));
+
+    Object.defineProperty(document, 'elementsFromPoint', { value: look, configurable: true });
+    const marked = (): boolean[] => rows.map((row) => row.hasAttribute('data-under-freeze'));
+
+    at('pointermove', el, 975, 565);
+    expect(marked()).toEqual([true, false]);
+    const grip = handle();
+
+    if (grip === null) throw new Error('no handle');
+    at('pointermove', grip, 975, 575);
+    expect(look).toHaveBeenCalledTimes(1);
+    at('pointerdown', grip, 975, 575);
+    at('pointermove', document, 1190, 600);
+    expect(marked()).toEqual([false, true]);
+    at('pointerup', document, 1190, 600);
+    expect(marked()).toEqual([false, false]);
+    Reflect.deleteProperty(document, 'elementsFromPoint');
+  });
+
+  it('moves the mark to the row that a scroll brings under a still pointer, and stops when the handle goes', () => {
+    const { el } = setup(2);
+    const rows = [560, 597].map((top) => {
+      const row = document.createElement('div');
+
+      row.setAttribute('data-blok-database-table-row', '');
+      el.appendChild(row);
+      box(row, 500, top, 880, 37);
+
+      return row;
+    });
+    const look = vi.fn(() => [rows[0]]);
+
+    Object.defineProperty(document, 'elementsFromPoint', { value: look, configurable: true });
+    const marked = (): boolean[] => rows.map((row) => row.hasAttribute('data-under-freeze'));
+
+    at('pointermove', el, 975, 565);
+    expect(marked()).toEqual([true, false]);
+    const grip = handle();
+
+    if (grip === null) throw new Error('no handle');
+    // The page scrolls by one row: the second row is now where the first was.
+    box(rows[0], 500, 523, 880, 37);
+    box(rows[1], 500, 560, 880, 37);
+    look.mockReturnValue([rows[1]]);
+    // A scroll event does not bubble, and any ancestor can be the scroller.
+    el.dispatchEvent(new Event('scroll'));
+    expect(marked()).toEqual([false, true]);
+    expect(look).toHaveBeenLastCalledWith(975, 565);
+    at('pointermove', grip, 975, 568);
+    expect(marked()).toEqual([false, true]);
+    expect(look).toHaveBeenCalledTimes(2);
+
+    at('pointerleave', grip, 900, 568);
+    el.dispatchEvent(new Event('scroll'));
+    expect(marked()).toEqual([false, false]);
+    expect(look).toHaveBeenCalledTimes(2);
+    Reflect.deleteProperty(document, 'elementsFromPoint');
+  });
+
+  it('marks the new row when a render replaces the one under a still pointer', () => {
+    const { el } = setup(2);
+    const add = (): HTMLElement => {
+      const row = document.createElement('div');
+
+      row.setAttribute('data-blok-database-table-row', '');
+      el.appendChild(row);
+      box(row, 500, 560, 880, 37);
+
+      return row;
+    };
+    const old = add();
+
+    Object.defineProperty(document, 'elementsFromPoint', { value: () => [...el.querySelectorAll('[data-blok-database-table-row]')], configurable: true });
+    at('pointermove', el, 975, 565);
+    expect(old.hasAttribute('data-under-freeze')).toBe(true);
+    old.remove();
+    const fresh = add();
+
+    at('pointermove', el, 975, 566);
+    expect(fresh.hasAttribute('data-under-freeze')).toBe(true);
+    Reflect.deleteProperty(document, 'elementsFromPoint');
   });
 
   it('a release on the current count writes nothing', () => {

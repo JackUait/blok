@@ -1112,6 +1112,8 @@ async fn cancelling_an_access_recheck_does_not_expel_an_allowed_member() {
             .is_cancelled(),
         "the recheck was not cancelled"
     );
+    // Until the room has seen the cancel, a failed policy still expels.
+    manager.settle().await;
     peer.fail_recheck("canceled");
     gate.open();
     manager.settle().await;

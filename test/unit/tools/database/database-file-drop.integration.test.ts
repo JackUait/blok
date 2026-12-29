@@ -144,4 +144,31 @@ describe('a file dropped on a database view', () => {
     // Its file popover opens on the cell, listing the new file: a picture shows as its thumbnail, as Notion's.
     await vi.waitFor(() => expect(document.querySelector('[data-blok-database-files-editor] img[data-blok-database-file-thumb]')?.getAttribute('alt')).toBe('landscape.jpg'));
   });
+
+  // file-drop-on-database: Notion leaves the new card selected.
+  it('on a board: the new card lands in that group, selected', () => {
+    const doc = makeDoc([
+      { id: 'db', name: 'database', parentId: null, data: {} },
+      rowSeed('r1', 'db', { properties: { title: 'Alpha', s: 'o1' }, position: 'a0' }),
+    ]);
+
+    (doc.api.tools.getBlockTools as ReturnType<typeof vi.fn>).mockReturnValue([{ name: 'image' }]);
+    const { el } = buildDatabase(doc, 'db', {
+      schema: [
+        { id: 'title', name: 'Name', type: 'title', position: 'a0' },
+        { id: 's', name: 'Stage', type: 'select', position: 'a1', config: { options: [{ id: 'o1', label: 'Build', position: 'a0' }] } },
+      ],
+      views: [{ id: 'v', name: 'Board', type: 'board', groupBy: 's', position: 'a0', sorts: [], filters: [], visibleProperties: ['s'] }],
+      activeViewId: 'v',
+    });
+    const card = el.querySelector('[data-blok-database-card][data-row-id="r1"]');
+
+    if (card === null) throw new Error('no card');
+    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 0, y: 100, width: 260, height: 40 }));
+    drop(card, 135, photo());
+    const added = doc.childrenOf('db').find((id) => id !== 'r1') ?? '';
+
+    expect(doc.row(added).properties.s).toBe('o1');
+    expect([...el.querySelectorAll('[data-blok-database-card][data-blok-database-row-selected]')].map((item) => item.getAttribute('data-row-id'))).toEqual([added]);
+  });
 });

@@ -83,6 +83,13 @@ const DEFAULT_AWARENESS_THROTTLE_MS = 100;
  */
 const MAX_HANDSHAKE_TIMEOUTS_SINCE_SYNC = 3;
 
+/**
+ * How often the wait for the first sync doubles. The sync comes in one message,
+ * so a slow line looks like a silent server until all of it is in, and the next
+ * try starts from zero. With the default wait: 10, 20, 40, then 80 seconds.
+ */
+const MAX_FIRST_SYNC_DOUBLINGS = 3;
+
 const BACKOFF_BASE_MS = 1000;
 const BACKOFF_CAP_MS = 30_000;
 
@@ -115,6 +122,9 @@ const EMPTY_STATE_VECTOR = new Uint8Array([0]);
 
 /** Rejection codes that are not final. `not-synced` is the only one. */
 const TRANSIENT_REJECTION_CODE = 'not-synced';
+
+/** The refusal that is about the person, not about the edit (protocol section 6). */
+const READ_ONLY_CODE = 'read-only';
 
 /** The rejection that says our history belongs to a lineage the server dropped. */
 const LINEAGE_MISMATCH_CODE = 'lineage-mismatch';
@@ -204,6 +214,8 @@ interface ProviderState {
    */
   oversizedSinceSync: number;
   handshakeTimeoutsSinceSync: number;
+  /** Tries since the last completed sync that ended before their first sync was in. */
+  firstSyncsMissed: number;
   /** Largest frame written on the CURRENT connection, in encoded bytes. */
   largestSentBytes: number;
   /**
@@ -223,6 +235,8 @@ interface ProviderState {
   destroyed: boolean;
   /** The one operation on the wire, or none. Never two at a time per provider. */
   inFlight: { operationId: string; lineage: string } | null;
+  /** Rows answered on this connection whose deletion has not committed: until then the outbox still names them as the oldest. */
+  retiring: number;
   /** Fires when an operation goes unanswered: reconnect and redrive the same id. */
   ackTimer: ReturnType<typeof setTimeout> | null;
   /** One drain pass at a time; a pass is asynchronous. */
@@ -321,6 +335,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
   const handshakeTimeoutMs = options.handshakeTimeoutMs ?? DEFAULT_HANDSHAKE_TIMEOUT_MS;
   const awarenessThrottleMs = options.awarenessThrottleMs ?? DEFAULT_AWARENESS_THROTTLE_MS;
   const random = options.random ?? ((): number => Math.random());
+  const rejoins = options.rejoinAfterRefusal === true;
 
   const state: ProviderState = {
     generation: 0,
@@ -345,6 +360,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     unauthorizedSinceSync: 0,
     oversizedSinceSync: 0,
     handshakeTimeoutsSinceSync: 0,
+    firstSyncsMissed: 0,
     largestSentBytes: 0,
     refusedFrameBytes: null,
     announcedMaxBytes: null,
@@ -352,6 +368,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     synced: false,
     destroyed: false,
     inFlight: null,
+    retiring: 0,
     ackTimer: null,
     draining: false,
     redrainRequested: false,
@@ -609,6 +626,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     // deliberately NOT reset here — `runDrain`'s own `finally` always restores
     // it, so a second reset would be a line nothing can tell apart.
     state.inFlight = null;
+    state.retiring = 0;
     state.resyncOwed = false;
     state.residual = 'none';
     state.wholeRoomOwed = false;
@@ -948,10 +966,11 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
    * One drain pass, and the late delivery of any wake it swallowed.
    */
   const runDrain = async (): Promise<void> => {
-    if (state.draining || state.settingAside !== null) {
+    if (state.draining || state.settingAside !== null || state.retiring > 0) {
       // The running pass read the outbox before this wake, so a row committed
       // since is not in its answer. Replayed when that pass finishes rather
-      // than dropped.
+      // than dropped. While an answered row is being deleted a pass would read
+      // that row and send it again.
       state.redrainRequested = true;
 
       return;
@@ -1103,18 +1122,49 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
 
     // The next operation waits for the deletion to COMMIT: draining first would
     // re-read a row this acknowledgement has already retired.
+    state.retiring += 1;
     void outbox.acknowledge(frame.operationId).then(
       () => {
         if (isStale(generation)) {
           return;
         }
 
+        state.retiring -= 1;
+        state.redrainRequested = false;
         drain();
       },
       (thrown: unknown) => {
         logLabeled(`collaboration could not delete an acknowledged operation of ${docId}`, 'error', thrown);
+
+        if (isStale(generation)) {
+          return;
+        }
+
+        state.retiring -= 1;
+
+        if (state.redrainRequested) {
+          state.redrainRequested = false;
+          drain();
+        }
       }
     );
+  };
+
+  const tellWriteAccess = (allowed: boolean): void => {
+    if (state.toldMayWrite === allowed) {
+      return;
+    }
+    state.toldMayWrite = allowed;
+    options.onWriteAccess?.(allowed);
+  };
+
+  /** Refused words are in the document: replaces it with the room's own over a new connection. */
+  const takeRoomAgain = (): void => {
+    // Not synced: the connection dropped, and its reconnect takes the room, or the session ended.
+    if (state.synced && state.mayWrite) {
+      teardownGeneration(true);
+      cycle.open();
+    }
   };
 
   /**
@@ -1132,8 +1182,14 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
         });
       });
     }
-    await quarantineTail(lineage, code);
+    const moved = await quarantineTail(lineage, code);
+
     state.settingAside = null;
+
+    // Rows that stayed would be refused again on every new connection.
+    if (moved && rejoins) {
+      takeRoomAgain();
+    }
 
     if (state.redrainRequested) {
       state.redrainRequested = false;
@@ -1185,15 +1241,19 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     // the rejected one, so sending them alone would apply a dependent edit the
     // server has no base for.
     state.rebuild = true;
-    state.settingAside = setAside(lineage, frame.code);
-  };
 
-  const tellWriteAccess = (allowed: boolean): void => {
-    if (state.toldMayWrite === allowed) {
+    if (!rejoins) {
+      state.settingAside = setAside(lineage, frame.code);
+
       return;
     }
-    state.toldMayWrite = allowed;
-    options.onWriteAccess?.(allowed);
+    // A reader stays on this connection; the next one asks for the right again.
+    state.mayWrite = state.mayWrite && frame.code !== READ_ONLY_CODE;
+    // The last typed words go aside with the refused ones. After that the store takes no edit before the next connection.
+    yjs.flushPendingWrites?.();
+    tellWriteAccess(false);
+    // One pass takes every row, so a second refusal needs no second one.
+    state.settingAside ??= setAside(lineage, frame.code);
   };
 
   /** Lets the host write again, once the document is the room's own. */
@@ -1219,17 +1279,16 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     // can be sent: take the room again first.
     if (state.rebuild && state.synced) {
       const { generation, settingAside } = state;
-      const takeRoomAgain = (): void => {
-        if (!isStale(generation) && state.mayWrite) {
-          teardownGeneration(true);
-          cycle.open();
-        }
-      };
 
       if (settingAside === null) {
         takeRoomAgain();
-      } else {
-        void settingAside.then(takeRoomAgain);
+      } else if (!rejoins) {
+        // Otherwise `setAside` does it once the refused rows are out.
+        void settingAside.then(() => {
+          if (!isStale(generation)) {
+            takeRoomAgain();
+          }
+        });
       }
 
       return;
@@ -1255,6 +1314,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     state.attempt = 0;
     state.unauthorizedSinceSync = 0;
     state.handshakeTimeoutsSinceSync = 0;
+    state.firstSyncsMissed = 0;
     report('connected');
     // After the report: the host lifts read-only here, and an edit needs the
     // lineage the report records.
@@ -1516,13 +1576,14 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     if (!state.synced) {
       state.firstSyncTimer = setTimeout(() => {
         state.firstSyncTimer = null;
+        state.firstSyncsMissed += 1;
         teardownGeneration(true);
 
         // Offline, not terminal: the control frame PROVED this is a Blok sync
         // endpoint, so silence after it is a server fault that may heal — the
         // same reading as a dropped connection, and it shows the degrade view.
         scheduleReconnect(undefined, `${docId} validated the handshake but sent no first sync`);
-      }, handshakeTimeoutMs);
+      }, handshakeTimeoutMs * 2 ** Math.min(state.firstSyncsMissed, MAX_FIRST_SYNC_DOUBLINGS));
     }
   };
 
@@ -1780,6 +1841,17 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
 
   const openGeneration = (): void => {
     if (state.destroyed) {
+      return;
+    }
+
+    // Words typed on the new connection would be moved out with the refused ones.
+    if (rejoins && state.settingAside !== null) {
+      void state.settingAside.then(() => {
+        if (state.phase === 'offline' && state.reconnectTimer === null) {
+          openGeneration();
+        }
+      });
+
       return;
     }
 

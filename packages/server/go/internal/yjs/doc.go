@@ -459,7 +459,7 @@ func flatten(byClient *clientStructMap) []Struct {
 func (d *Doc) cleanup(t *Transaction) []byte {
 	t.deleteSet.sortAndMerge()
 	if d.gc {
-		d.collectDeleted(t.deleteSet)
+		d.collectDeleted(t.deleteSet, func(*Item) bool { return false })
 	}
 	d.findDeletedEnds(t.deleteSet)
 	// yjs compares Map.get results, so a client first seen at clock 0 moved.
@@ -506,8 +506,9 @@ func (d *Doc) findDeletedEnds(deleted *DeleteSet) {
 }
 
 // collectDeleted is yjs's tryGcDeleteSet. The struct at an index is re-read
-// every step because collecting replaces entries in the same run.
-func (d *Doc) collectDeleted(deleted *DeleteSet) {
+// every step because collecting replaces entries in the same run. inside
+// reports an item whose parent is collected too, but not by this call.
+func (d *Doc) collectDeleted(deleted *DeleteSet, inside func(*Item) bool) {
 	for _, entry := range deleted.clients {
 		if _, ok := d.store.clients[entry.client]; !ok {
 			continue
@@ -516,7 +517,7 @@ func (d *Doc) collectDeleted(deleted *DeleteSet) {
 			end := entry.ranges[r].Clock + entry.ranges[r].Length
 			for index := d.store.findIndex(entry.client, entry.ranges[r].Clock); index < len(d.store.clients[entry.client]) && d.store.clients[entry.client][index].head().id.Clock < end; index++ {
 				if item, ok := d.store.clients[entry.client][index].(*Item); ok && item.deleted && !item.keep {
-					item.gc(d.store, false)
+					item.gc(d.store, inside(item))
 				}
 			}
 		}

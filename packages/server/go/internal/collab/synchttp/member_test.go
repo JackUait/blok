@@ -320,6 +320,39 @@ func TestAPeerThatTakesNothingIsCutWhenOurCloseCannotGoOut(t *testing.T) {
 	}
 }
 
+// Taking a right away waits for what a member sent. A message that still waits
+// for the room must not hold it once the member is cut.
+func TestAMemberCutForAStuckCloseIsNotWaitedFor(t *testing.T) {
+	server, client := wsPair(t)
+	membership := &waitingMembership{entered: make(chan struct{}), cancelled: make(chan struct{})}
+	member := NewSocketMember(MemberOptions{MaxQueuedBytes: 1 << 30, StuckClose: 200 * time.Millisecond})
+	member.Send(make([]byte, 32<<20))
+	done := runMember(t, member, server, membership, nil)
+	if _, err := client.Write(clientFrame(0x82, []byte{1})); err != nil {
+		t.Fatal(err)
+	}
+	<-membership.entered
+	worked := make(chan error, 1)
+	go func() { worked <- member.WorkedThrough(context.Background(), member.Received()) }()
+	select {
+	case <-worked:
+		t.Fatal("not waited for while the room still has its message")
+	case <-time.After(500 * time.Millisecond):
+	}
+
+	member.RequestClose(CloseSlowConsumer)
+
+	select {
+	case err := <-worked:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("still waited for 5 s after the close")
+	}
+	<-done
+}
+
 func TestAPeerThatNeverAnswersOurCloseIsAbortedAfterTheGrace(t *testing.T) {
 	server, client := wsPair(t)
 	member := NewSocketMember(MemberOptions{MaxQueuedBytes: 1, CloseGrace: 100 * time.Millisecond})

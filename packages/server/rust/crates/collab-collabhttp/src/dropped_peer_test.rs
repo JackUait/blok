@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
 use blok_auth::{Authorization, BoxFuture as AuthFuture, Error as AuthError, User};
+use blok_collab_room::Manager;
 use blok_collab_synchttp::{BudgetOptions, Config as SyncConfig, ConnectionTable, Endpoint};
 use blok_collab_wire::Message;
 use blok_route::Router;
@@ -15,7 +16,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::sync::Notify;
 
-use crate::test_support::{AppOptions, start, start_app};
+use crate::test_support::{AppOptions, Running, start, start_app};
 
 /// Holds every read check once held; C# GatedAuthorization.
 #[derive(Default)]
@@ -58,10 +59,10 @@ impl Authorization for GatedHook {
     }
 }
 
-struct Peer(TcpStream);
+pub(crate) struct Peer(TcpStream);
 
 impl Peer {
-    async fn connect(address: std::net::SocketAddr) -> Self {
+    pub(crate) async fn connect(address: std::net::SocketAddr) -> Self {
         let mut stream = TcpStream::connect(address).await.unwrap();
         stream
             .write_all(
@@ -83,7 +84,7 @@ impl Peer {
         Self(stream)
     }
 
-    async fn send(&mut self, message: &Message) {
+    pub(crate) async fn send(&mut self, message: &Message) {
         let payload = blok_collab_wire::encode(message).unwrap();
         let mut frame = vec![0x82];
         if payload.len() <= 125 {
@@ -98,7 +99,7 @@ impl Peer {
         self.0.write_all(&frame).await.unwrap();
     }
 
-    async fn receive(&mut self) -> Message {
+    pub(crate) async fn receive(&mut self) -> Message {
         let _first = self.0.read_u8().await.unwrap();
         let mut length = u64::from(self.0.read_u8().await.unwrap() & 0x7f);
         if length == 126 {
@@ -112,25 +113,23 @@ impl Peer {
     }
 }
 
-async fn text_after_a_queued_frame(drop_kind: &str) -> String {
-    let app = start_app(AppOptions::default()).await;
-    let hook = Arc::new(GatedHook::default());
-    let rooms = app.manager.clone();
+/// The sync endpoint over the rooms, without an operation store.
+pub(crate) async fn serve(
+    rooms: Manager,
+    hook: Arc<dyn Authorization>,
+    keep_alive_interval: Duration,
+) -> Running {
     let endpoint = Endpoint::new(SyncConfig {
         auth: "none".into(),
         secret: String::new(),
         origin_allowed: Arc::new(|origin| origin == "https://app.example.com"),
         rate_limit: Arc::new(|_| true),
         clock: Arc::new(SystemTime::now),
-        authorization: Some(hook.clone()),
+        authorization: Some(hook),
         rooms: Arc::new(rooms),
         has_operation_store: false,
         max_message_bytes: 1 << 20,
-        keep_alive_interval: if drop_kind == "keepalive" {
-            Duration::from_millis(100)
-        } else {
-            Duration::ZERO
-        },
+        keep_alive_interval,
         connections: Arc::new(ConnectionTable::new(0, 8)),
         budget: BudgetOptions {
             frames_per_second: 0,
@@ -143,7 +142,40 @@ async fn text_after_a_queued_frame(drop_kind: &str) -> String {
     });
     let mut router = Router::new();
     router.handle("/sync/{doc}", Some(&["GET"]), endpoint);
-    let running = start(router).await;
+    start(router).await
+}
+
+/// The document's text, as a client that joins now reads it.
+pub(crate) async fn text_at(address: std::net::SocketAddr) -> String {
+    let mut reader = Peer::connect(address).await;
+    let mirror = Doc::new(blok_yjs::Options::default());
+    reader
+        .send(&Message::SyncStep1 {
+            state_vector: mirror.encode_state_vector(),
+        })
+        .await;
+    let step2 = tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            if let Message::SyncStep2 { update } = reader.receive().await {
+                return update;
+            }
+        }
+    })
+    .await
+    .expect("a SyncStep2");
+    mirror.apply_update(&step2).unwrap();
+    mirror.get_text("content").unwrap().to_string()
+}
+
+async fn text_after_a_queued_frame(drop_kind: &str) -> String {
+    let app = start_app(AppOptions::default()).await;
+    let hook = Arc::new(GatedHook::default());
+    let keep_alive = if drop_kind == "keepalive" {
+        Duration::from_millis(100)
+    } else {
+        Duration::ZERO
+    };
+    let running = serve(app.manager.clone(), hook.clone(), keep_alive).await;
     let mut peer = Peer::connect(running.address).await;
 
     // The recheck runs inside the room lane, so a held hook holds the lane.
@@ -178,24 +210,7 @@ async fn text_after_a_queued_frame(drop_kind: &str) -> String {
     hook.release.notify_waiters();
     recheck.await.unwrap().unwrap();
 
-    let mut reader = Peer::connect(running.address).await;
-    let mirror = Doc::new(blok_yjs::Options::default());
-    reader
-        .send(&Message::SyncStep1 {
-            state_vector: mirror.encode_state_vector(),
-        })
-        .await;
-    let step2 = tokio::time::timeout(Duration::from_secs(10), async {
-        loop {
-            if let Message::SyncStep2 { update } = reader.receive().await {
-                return update;
-            }
-        }
-    })
-    .await
-    .expect("a SyncStep2");
-    mirror.apply_update(&step2).unwrap();
-    mirror.get_text("content").unwrap().to_string()
+    text_at(running.address).await
 }
 
 #[tokio::test(flavor = "multi_thread")]

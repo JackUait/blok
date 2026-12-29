@@ -1,4 +1,5 @@
-import { IconCross16 } from '../../components/icons';
+import { DATA_ATTR, KEYBOARD_OWNER_QUESTION } from '../../components/constants/data-attributes';
+import { IconCheck16, IconCross16 } from '../../components/icons';
 import { openModalDialog } from '../../components/utils/modal-dialog';
 import type { DialogRole } from '../../components/utils/modal-dialog';
 
@@ -9,7 +10,8 @@ export interface DatabaseConfirmOptions {
   /** Text in `description` drawn bold, as the database name in Notion's "Updating layout…" (research/11 §4). */
   emphasis?: string;
   confirmLabel: string;
-  cancelLabel: string;
+  /** Without it there is no Cancel button: pass `closeLabel`, so a pointer can still dismiss. */
+  cancelLabel?: string;
   /** Paints the confirm button red, as Notion does for Remove, Delete and Move to Trash. */
   destructive?: boolean;
   /** With `destructive`: a red fill, as Notion's Delete view, Discard and Reset (research/26 §5a). */
@@ -22,7 +24,7 @@ export interface DatabaseConfirmOptions {
   container?: HTMLElement;
   /** With `container`: still paint in the top layer, above the container's own top-layer children. */
   topLayer?: boolean;
-  /** Aborting closes the dialog as a dismiss: the modal it sits in is going away. */
+  /** Aborting closes the dialog as a dismiss: what asked is going away. */
   signal?: AbortSignal;
   /** A blue confirm and a borderless cancel, as Notion's form auto-create prompt (research/19 §3a). */
   primary?: boolean;
@@ -53,11 +55,16 @@ export interface DatabaseConfirmOptions {
   titleEmphasis?: { text: string; at: number };
   /** A 600 title, a 16px body and a borderless Cancel, as Notion's "Move database to Trash?" (notion-motion.md Round 65 §1). */
   trash?: boolean;
+  /** Text at the start edge, as Notion's "Dependencies" (dnd lab r5-notion.md §1). */
+  setup?: boolean;
+  /** A control between the choices and the buttons. */
+  extra?: HTMLElement;
 }
 
 export interface DatabaseChoice {
   label: string;
-  description: string;
+  /** Without one the card is a single line, and the pick is a checkmark. */
+  description?: string;
 }
 
 const counter = { next: 0 };
@@ -87,7 +94,7 @@ export const openDatabaseConfirm = (options: DatabaseConfirmOptions): Promise<bo
  * The confirm dialog with radio cards above its buttons, the first picked
  * (research/26 §5a). Resolves the picked card's index, or null when not confirmed.
  */
-export const openDatabaseChoice = async (options: DatabaseConfirmOptions & { choices: DatabaseChoice[] }): Promise<number | null> => {
+export const openDatabaseChoice = async (options: DatabaseConfirmOptions & { choices: DatabaseChoice[]; choicesLabel?: string }): Promise<number | null> => {
   const answer = { index: 0 };
   const confirmed = await buildConfirm(options, options.choices, (index) => {
     answer.index = index;
@@ -96,7 +103,12 @@ export const openDatabaseChoice = async (options: DatabaseConfirmOptions & { cho
   return confirmed ? answer.index : null;
 };
 
-const buildConfirm = (options: DatabaseConfirmOptions, choices: DatabaseChoice[], onPick?: (index: number) => void): Promise<boolean> => new Promise((resolve) => {
+const buildConfirm = (options: DatabaseConfirmOptions & { choicesLabel?: string }, choices: DatabaseChoice[], onPick?: (index: number) => void): Promise<boolean> => new Promise((resolve) => {
+  if (options.signal?.aborted === true) {
+    resolve(options.dismissAs ?? false);
+
+    return;
+  }
   const backdrop = document.createElement('div');
   const panel = document.createElement('div');
   const title = document.createElement('div');
@@ -104,6 +116,10 @@ const buildConfirm = (options: DatabaseConfirmOptions, choices: DatabaseChoice[]
   backdrop.setAttribute('data-blok-database-confirm', '');
   // Mounted on body: the popover scope brings the editor font and preflight.
   backdrop.setAttribute('data-blok-popover', '');
+  // Else the editor behind takes Tab and moves its current block. Undo still reaches it, unless a dialog that covers it asks.
+  const covered = options.container?.closest(`[${DATA_ATTR.keyboardOwner}]`) != null;
+
+  backdrop.setAttribute(DATA_ATTR.keyboardOwner, covered ? '' : KEYBOARD_OWNER_QUESTION);
   panel.setAttribute('data-blok-database-confirm-dialog', '');
   if (options.largeTitle === true) {
     panel.setAttribute('data-large-title', '');
@@ -119,6 +135,9 @@ const buildConfirm = (options: DatabaseConfirmOptions, choices: DatabaseChoice[]
   }
   if (options.trash === true) {
     panel.setAttribute('data-trash', '');
+  }
+  if (options.setup === true) {
+    panel.setAttribute('data-setup', '');
   }
   const close = options.closeLabel === undefined ? null : document.createElement('button');
 
@@ -158,7 +177,6 @@ const buildConfirm = (options: DatabaseConfirmOptions, choices: DatabaseChoice[]
       const card = document.createElement('button');
       const text = document.createElement('span');
       const label = document.createElement('span');
-      const hint = document.createElement('span');
       const dot = document.createElement('span');
 
       card.type = 'button';
@@ -166,30 +184,61 @@ const buildConfirm = (options: DatabaseConfirmOptions, choices: DatabaseChoice[]
       card.setAttribute('data-blok-database-confirm-choice', '');
       label.setAttribute('data-blok-database-confirm-choice-label', '');
       label.textContent = choice.label;
-      hint.setAttribute('data-blok-database-confirm-choice-description', '');
-      hint.textContent = choice.description;
-      dot.setAttribute('data-blok-database-confirm-choice-dot', '');
+      text.append(label);
+      if (choice.description === undefined) {
+        card.setAttribute('data-plain', '');
+        dot.setAttribute('data-blok-database-confirm-choice-check', '');
+        dot.innerHTML = IconCheck16;
+      } else {
+        const hint = document.createElement('span');
+
+        hint.setAttribute('data-blok-database-confirm-choice-description', '');
+        hint.textContent = choice.description;
+        text.append(hint);
+        dot.setAttribute('data-blok-database-confirm-choice-dot', '');
+      }
       dot.setAttribute('aria-hidden', 'true');
-      text.append(label, hint);
       card.append(text, dot);
-      card.addEventListener('click', () => {
-        picked.index = index;
-        onPick?.(index);
-        paint();
+      card.addEventListener('click', () => pick(index));
+      card.addEventListener('keydown', (event) => {
+        const step = ({ ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 } as Record<string, number | undefined>)[event.key];
+
+        if (step === undefined) return;
+        event.preventDefault();
+        const next = (index + step + choices.length) % choices.length;
+
+        pick(next);
+        cards[next]?.focus();
       });
 
       return card;
     });
+    const pick = (index: number): void => {
+      picked.index = index;
+      onPick?.(index);
+      paint();
+    };
     const paint = (): void => cards.forEach((card, index) => card.setAttribute('aria-checked', String(index === picked.index)));
 
-    panel.setAttribute('data-wide', '');
+    if (options.setup !== true) panel.setAttribute('data-wide', '');
     group.setAttribute('role', 'radiogroup');
     group.setAttribute('aria-labelledby', title.id);
+    if (options.choicesLabel !== undefined) {
+      const label = document.createElement('div');
+
+      label.id = `blok-database-confirm-choices-${counter.next}`;
+      label.setAttribute('data-blok-database-confirm-choices-label', '');
+      label.textContent = options.choicesLabel;
+      group.setAttribute('aria-labelledby', label.id);
+      panel.appendChild(label);
+    }
     group.setAttribute('data-blok-database-confirm-choices', '');
     group.append(...cards);
     paint();
     panel.appendChild(group);
   }
+
+  if (options.extra !== undefined) panel.appendChild(options.extra);
 
   const button = (name: 'confirm' | 'cancel', label: string): HTMLButtonElement => {
     const el = document.createElement('button');
@@ -203,7 +252,7 @@ const buildConfirm = (options: DatabaseConfirmOptions, choices: DatabaseChoice[]
   };
 
   const confirmButton = button('confirm', options.confirmLabel);
-  const cancelButton = button('cancel', options.cancelLabel);
+  const cancelButton = options.cancelLabel === undefined ? null : button('cancel', options.cancelLabel);
 
   if (options.destructive === true) {
     confirmButton.setAttribute('data-destructive', '');
@@ -215,7 +264,7 @@ const buildConfirm = (options: DatabaseConfirmOptions, choices: DatabaseChoice[]
     confirmButton.setAttribute('data-primary', '');
   }
   if ((options.primary === true && options.borderedCancel !== true) || options.quietCancel === true) {
-    cancelButton.setAttribute('data-quiet', '');
+    cancelButton?.setAttribute('data-quiet', '');
   }
   backdrop.appendChild(panel);
 
@@ -225,7 +274,7 @@ const buildConfirm = (options: DatabaseConfirmOptions, choices: DatabaseChoice[]
     role: options.role ?? 'alertdialog',
     labelledBy: title.id,
     ...(description === null ? {} : { describedBy: description.id }),
-    initialFocus: () => close ?? (options.primary === true || options.focusConfirm === true ? confirmButton : cancelButton),
+    initialFocus: () => close ?? (options.primary === true || options.focusConfirm === true ? confirmButton : cancelButton ?? confirmButton),
     directionSource: options.directionSource ?? null,
     ...(options.container === undefined ? {} : { container: options.container, topLayer: options.topLayer ?? false }),
     onDismiss: () => finish(options.dismissAs ?? false),
@@ -245,6 +294,6 @@ const buildConfirm = (options: DatabaseConfirmOptions, choices: DatabaseChoice[]
 
   options.signal?.addEventListener('abort', () => finish(options.dismissAs ?? false), { once: true });
   confirmButton.addEventListener('click', () => finish(true));
-  cancelButton.addEventListener('click', () => finish(false));
+  cancelButton?.addEventListener('click', () => finish(false));
   close?.addEventListener('click', () => finish(options.dismissAs ?? false));
 });

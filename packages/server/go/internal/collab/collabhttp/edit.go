@@ -77,7 +77,7 @@ func (h *Handlers) Edit(w http.ResponseWriter, r *http.Request) {
 	}
 	actor := synchttp.DeriveActor(ticketUser, user, hasUser)
 	// After the digest, which is of the request as sent, so a retry still matches.
-	if h.config.StampAuthority {
+	if h.config.StampAuthority && !room.HasOwnStamps(r.Context()) {
 		now := time.Now
 		if h.config.Now != nil {
 			now = h.config.Now

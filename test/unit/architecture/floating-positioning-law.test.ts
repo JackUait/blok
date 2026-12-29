@@ -182,7 +182,6 @@ const MANUAL_POSITION_CLASSIFICATIONS: Record<string, string> = {
   'tools/database/database-comment-mention-menu.ts': 'The "@" menu is placed from the comment box rect and the "@" x on open and on each redraw, in viewport coordinates; any scroll outside it, a blur, Escape or the box closing removes it.',
   'tools/database/database-table-row-drag.ts': 'Fixed pointer-following table row ghost refreshes coordinates on every drag pointer move.',
   'tools/database/database-table-freeze-drag.ts': 'Fixed freeze divider handle, the line and snap line that follow the pointer, placed from the grid and header boxes.',
-  'tools/database/database-table-view.ts': 'Fixed row lasso band from a group header press, drawn between the press point and the pointer.',
   'tools/database/database-timeline-view.ts': 'Timeline view bar resize and drag place the bar and indicator inside the timeline track on pointer move.',
   'tools/database/page-layout-builder.ts': 'Layout builder section drag places the dragged preview and drop line from local section rects on pointer move.',
   'tools/database/database-dashboard-editor.ts': 'Dashboard drop line, absolute inside the dashboard root, placed from row and widget rects on every drag pointer move and removed on drop or Escape.',
@@ -246,8 +245,10 @@ const SHARED_POSITION_CALL_CLASSIFICATIONS: Record<string, string> = {
 };
 
 const CAPTURE_SCROLL_CLASSIFICATIONS: Record<string, string> = {
+  'tools/database/database-table-freeze-drag.ts': 'Capture-phase scroll listener finds the row that scrolled under a still pointer and moves its Open pill mark; it places no floating surface.',
   'tools/database/peek-page-pan.ts': 'Capture-phase listener reads only its own pan bar scroll and moves the page by a relative offset; it places no floating surface.',
   'components/utils/touch-hold.ts': 'Capture-phase scroll listener cancels a pending touch long-press drag when any scroller moves; it places no floating surface.',
+  'components/modules/drag/DragController.ts': 'Capture-phase scroll listener drops the remembered pointer spot of a file drag, so the next dragover finds its slot again; it places no floating surface.',
   'components/modules/drag/utils/dragCursor.ts': 'Capture-phase scroll listener moves the grabbing cursor to the block that scrolled under a still pointer; it places no floating surface.',
   'components/ui/toolbox-preview.ts': 'Capture-phase scroll listener re-places the toolbox hover card when the menu list scrolls and closes it on any other scroll.',
   'components/utils/tooltip.ts': 'Capture-phase scroll listener intentionally dismisses the snapshot tooltip.',
@@ -256,6 +257,7 @@ const CAPTURE_SCROLL_CLASSIFICATIONS: Record<string, string> = {
   'tools/table-of-contents/index.ts': 'Capture-phase listener marks which heading is being read as any scroller moves; the thumb sits at the row offset inside the nav, never at viewport coordinates.',
   'tools/database/database-filter-chip.ts': 'Capture-phase scroll listener dismisses the once-placed "Invalid date" message.',
   'tools/database/database-comment-mention-menu.ts': 'Capture-phase scroll listener closes the "@" menu unless the scroll is its own list.',
+  'tools/database/database-timeline-view.ts': 'Capture-phase scroll listener redraws the arrow of a link that is being asked about while the page scrolls behind the "Dependencies" dialog.',
   'tools/table/table-row-col-controls.ts': 'Capture-phase listener catches the full-screen table modal\'s own scroll (scroll does not bubble) and re-places the grips in its overlay, including a column grip held fixed at the header line.',
   'tools/table/table-add-controls.ts': 'Capture-phase listener catches any scroll that moves the table under a still pointer (page, full-screen modal) and, once it stops, shows or hides the + bars; it places no floating surface.',
 };

@@ -61,6 +61,16 @@ pub trait Member: Send + Sync {
     /// that follows access and only lost or regained write stays, and
     /// can_write follows.
     fn recheck_access(&self) -> BoxFuture<'_, Result<bool, Error>>;
+    /// How much came from the client so far, served by the room or not: a mark
+    /// for `worked_through`. Asked outside the lane.
+    fn received(&self) -> u64 {
+        0
+    }
+    /// Resolves once the room is done with every whole message before the
+    /// mark, or the connection ended.
+    fn worked_through(&self, _mark: u64) -> BoxFuture<'_, ()> {
+        Box::pin(async {})
+    }
     /// Queues one encoded wire frame.
     fn send(&self, frame: Vec<u8>);
     fn close(&self, reason: CloseReason);

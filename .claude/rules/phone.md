@@ -17,3 +17,6 @@ paths:
 7. **The page never scrolls sideways, and zoom is never locked.**
 8. **Emulation does not prove a real phone.** Say which were tried.
 9. **Files, bookmarks and audio keep Blok's own drawings on a phone** (USER, 2026-12-24). Do not redraw them after another app.
+10. **By touch the tools of text stand in one bar over the keyboard** (`mobile-bar.ts`). The tools of selected text take its place. A phone held by a finger (`isPhoneTouch()`, the same query in CSS) shows no + and no handle beside any block (USER, 2026-12-28). A small window with a mouse keeps both and has no bar.
+11. **Every block has its menu by a still hold of 500 ms.** A table cell gives the table, the text line of a callout the callout. Text has it through the bar too, a block with no text through a button on it, a divider or spacer through a tap, columns through a row in the menu of a block inside.
+12. **After any block a new one can be added by touch:** the + of the bar, or "Insert below" in the menu.

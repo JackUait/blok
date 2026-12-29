@@ -3623,6 +3623,13 @@ button[data-blok-database-board-lane-count]:hover {
   background-color: var(--blok-fill-row-hover-overlay);
 }
 
+[data-blok-database-list-row-add]:active,
+[data-blok-database-list-row-handle]:active,
+[data-blok-database-timeline-table-row-add]:active,
+[data-blok-database-timeline-table-row-handle]:active {
+  background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+}
+
 /* notion-motion.md Round 69 §4: Notion's 20 svg; the 12-unit plus inks Notion's 12x12 at it. */
 [data-blok-database-list-row-add] svg {
   flex: none;
@@ -3664,6 +3671,8 @@ button[data-blok-database-board-lane-count]:hover {
   gap: var(--blok-space-2);
   flex: 1 1 0;
   min-width: 120px;
+  /* Notion's title area is not a link target to the eye; the rest of the row shows the pointer. */
+  cursor: default;
 }
 
 [data-blok-database-list-row-title] {
@@ -4046,6 +4055,17 @@ button[data-blok-database-board-lane-count]:hover {
   display: none;
 }
 
+/* r19 db-list-box-select-gesture: nor does Notion on a hovered row in a lasso, and after it until the pointer moves. */
+[data-blok-database-list][data-lassoing] [data-blok-database-list-row]:hover > [data-blok-database-list-row-gutter],
+[data-blok-database-list][data-resting] [data-blok-database-list-row]:hover > [data-blok-database-list-row-gutter] {
+  opacity: 0;
+}
+
+[data-blok-database-list][data-lassoing] [data-blok-database-list-row]:hover [data-blok-database-list-row-edit],
+[data-blok-database-list][data-resting] [data-blok-database-list-row]:hover [data-blok-database-list-row-edit] {
+  display: none;
+}
+
 /* After a drop another row under the still pointer keeps its fill but shows no pencil until the pointer moves
    (rest-after-drop.ts). The dropped row is the one selected row; it keeps its pencil, as Notion's does. */
 [data-blok-database-board-container][data-resting] [data-blok-database-list-row]:not([data-blok-database-row-selected]):hover [data-blok-database-list-row-edit] {
@@ -4146,7 +4166,7 @@ button[data-blok-database-board-lane-count]:hover {
   transition: opacity 80ms ease;
 }
 
-[data-blok-database-list-group-header]:hover [data-blok-database-list-group-actions],
+[data-blok-database-list-group]:hover > [data-blok-database-list-group-header] [data-blok-database-list-group-actions],
 [data-blok-database-list-group-actions]:has(:focus-visible) {
   opacity: 1;
 }
@@ -6454,6 +6474,107 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 [data-blok-database-confirm-choice][aria-checked="true"] [data-blok-database-confirm-choice-dot] {
   border: 5px solid var(--blok-red-line-accent);
   background-color: var(--blok-icon-on-accent);
+}
+
+/* Notion's "Dependencies" dialog (dnd lab r5-notion.md §1). A one-line choice is picked by a checkmark, never blue. */
+[data-blok-database-confirm-dialog][data-setup] [data-blok-database-confirm-close] {
+  inset-block-start: var(--blok-space-2-5);
+  inset-inline-end: var(--blok-space-2-5);
+}
+
+[data-blok-database-confirm-dialog][data-setup] [data-blok-database-confirm-title] {
+  padding-inline-end: var(--blok-space-6);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  text-align: start;
+}
+
+[data-blok-database-confirm-dialog][data-setup] [data-blok-database-confirm-description] {
+  margin-top: var(--blok-space-2);
+  line-height: 18px;
+  text-align: start;
+}
+
+[data-blok-database-confirm-choices-label] {
+  margin-top: var(--blok-space-3-5);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--blok-text-soft);
+}
+
+[data-blok-database-confirm-dialog][data-setup] [data-blok-database-confirm-choices] {
+  gap: var(--blok-space-1-5);
+  margin: var(--blok-space-2) 0 var(--blok-space-2-5);
+  padding-inline: 0;
+  border-block: 0;
+}
+
+[data-blok-database-confirm-choice][data-plain] {
+  min-height: 36px;
+  padding-block: var(--blok-space-2);
+  padding-inline: var(--blok-space-3);
+}
+
+[data-blok-database-confirm-choice][data-plain] [data-blok-database-confirm-choice-label] {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+[data-blok-database-confirm-choice][data-plain]:hover {
+  background-color: var(--blok-fill-row-hover-overlay);
+}
+
+[data-blok-database-confirm-choice][data-plain][aria-checked="true"] {
+  box-shadow: inset 0 0 0 1px var(--blok-line-strong);
+}
+
+[data-blok-database-confirm-choice-check] {
+  display: inline-flex;
+  flex: none;
+  visibility: hidden;
+  color: var(--blok-icon);
+}
+
+[data-blok-database-confirm-choice][data-plain][aria-checked="true"] [data-blok-database-confirm-choice-check] {
+  visibility: visible;
+}
+
+[data-blok-database-confirm-switch] {
+  display: flex;
+  align-items: center;
+  gap: var(--blok-space-3);
+  padding: 0;
+  border: 0;
+  border-radius: var(--blok-radius-control-lg);
+  background-color: transparent;
+  color: var(--blok-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+[data-blok-database-confirm-switch] > span:first-child {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+[data-blok-database-confirm-switch] [data-blok-database-confirm-choice-label],
+[data-blok-database-confirm-switch] [data-blok-database-confirm-choice-description] {
+  font-weight: 400;
+}
+
+[data-blok-database-confirm-switch]:focus-visible {
+  outline: 2px solid var(--blok-blue-line-focus);
+  outline-offset: 2px;
+}
+
+@media (hover: none) {
+  [data-blok-database-confirm-choice][data-plain],
+  [data-blok-database-confirm-switch] {
+    min-height: var(--blok-touch-target);
+  }
 }
 
 /* AI Autofill setup (database-autofill-setup.ts). Layout is not measured against Notion. */
@@ -10192,6 +10313,7 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-database-table-row]:hover [data-blok-database-table-open],
+[data-blok-database-table-row][data-under-freeze] [data-blok-database-table-open],
 [data-blok-database-table-cell][data-blok-database-table-cell-anchor] [data-blok-database-table-open],
 [data-blok-database-table-row-ghost][data-held] [data-blok-database-table-open] {
   display: inline-flex;
@@ -10974,6 +11096,11 @@ a[data-blok-database-comment-mention-chip] {
   background-color: var(--blok-fill-row-hover-overlay);
 }
 
+[data-blok-database-table-row-add]:active,
+[data-blok-database-table-row-handle]:active {
+  background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
+}
+
 /* notion-motion.md Round 69 §4: Notion's 20 svg; the 12-unit plus inks Notion's 12x12 at it. */
 [data-blok-database-table-row-add] svg {
   flex: none;
@@ -11009,7 +11136,7 @@ a[data-blok-database-comment-mention-chip] {
   border-radius: var(--blok-radius-checkbox);
 }
 
-/* notion-spec-2 §24.3: 0.7 on row hover, 1 under the pointer or once picked. Header hover is unmeasured and keeps 1. */
+/* notion-spec-2 §24.3: 0.7 on row hover, 1 under the pointer or once picked. The header box shows over its own slot only. */
 [data-blok-database-table-row]:hover > [data-blok-database-table-gutter] > [data-blok-database-table-row-checkbox]:not(:hover, [aria-checked="true"]) {
   opacity: 0.7;
 }
@@ -11018,10 +11145,6 @@ a[data-blok-database-comment-mention-chip] {
 [data-blok-database-table-select-all]:hover {
   opacity: 1;
   background-color: var(--blok-fill-row-hover-overlay);
-}
-
-[data-blok-database-table-header]:hover > [data-blok-database-table-gutter] > [data-blok-database-table-select-all] {
-  opacity: 1;
 }
 
 [data-blok-database-table-row-checkbox][aria-checked="true"],
@@ -11454,7 +11577,7 @@ button[data-blok-database-table-calc] > [data-blok-database-table-calc-box]:hove
   background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
 }
 
-/* notion-motion.md Round 10: ⋯ then + right after the pill (6px), 24px, radius 6, only on this header's hover.
+/* notion-motion.md Round 10: ⋯ then + right after the pill (6px), 24px, radius 6, while the pointer is anywhere in the group.
    Hidden ones take no clicks; opacity keeps them in the tab order so :focus-visible shows them.
    Round 29 §6: the board band's ⋯ and + are the same. */
 [data-blok-database-table-group-actions],
@@ -11466,8 +11589,7 @@ button[data-blok-database-table-calc] > [data-blok-database-table-calc-box]:hove
   transition: opacity 100ms ease-in-out;
 }
 
-[data-blok-database-table-group-header]:hover > [data-blok-database-table-group-actions],
-[data-blok-database-table-group-header][data-drop-target] > [data-blok-database-table-group-actions],
+[data-blok-database-table-group]:hover > [data-blok-database-table-group-header] > [data-blok-database-table-group-actions],
 [data-blok-database-table-group-header][data-popover-open] > [data-blok-database-table-group-actions],
 [data-blok-database-table-group-actions]:has(:focus-visible),
 [data-blok-database-board-lane-header]:hover > [data-blok-database-board-lane-actions],
@@ -11591,6 +11713,12 @@ button[data-blok-database-table-group-count]:hover {
   background-color: transparent;
   background-image: linear-gradient(rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2))), rgb(from var(--blok-fill-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2))));
   box-shadow: none;
+}
+
+/* r14 db-table-column-reorder-frozen: over a frozen table the copy is faint and only at the hover fill. */
+[data-blok-database-table-column-ghost][data-held] {
+  opacity: 0.4;
+  background-image: linear-gradient(var(--blok-fill-hover-overlay), var(--blok-fill-hover-overlay));
 }
 
 /* The dragged header's slot stays empty; the ghost stands for it. */
@@ -11734,11 +11862,6 @@ button[data-blok-database-table-group-count]:hover {
 [data-blok-database-table-selection-bar-leaving] {
   pointer-events: none;
   animation: blok-database-confirm-fade-out 200ms ease forwards;
-}
-
-/* notion-live/rowdrag-mid.png: the bar replaces Filter, Sort and Automations; the other icons and New stay put. */
-[data-blok-database-selecting="table"] > [data-blok-database-view-toolbar] > [data-blok-database-toolbar-selection-hides] {
-  visibility: hidden;
 }
 
 /* research/26 §3b, §4a: a shadow on the end side divides the segments. */
@@ -16084,7 +16207,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 /* r6-notion-b item 15: the row lasso a press on a table group header starts; client coordinates. */
 [data-blok-database-table-lasso] {
   position: fixed;
-  z-index: 2;
+  /* Over the sticky header (3). */
+  z-index: 4;
   border: 1px solid transparent;
   background-color: var(--blok-blue-fill-selection-overlay);
   pointer-events: none;
@@ -20677,12 +20801,17 @@ button[data-blok-database-feed-reaction]:hover,
   height: 16px;
 }
 
-/* The view sets the depth on each nested row; the indent per level is unmeasured. */
+/* The view sets the depth on each nested row. A list's and a timeline's indent per level is unmeasured. */
 [data-blok-database-table],
 [data-blok-database-list],
 [data-blok-database-timeline] {
   --blok-database-subitem-depth: 0;
   --blok-database-subitem-indent: 20px;
+}
+
+/* Notion's page icon moves 24 per level in a table. */
+[data-blok-database-table] {
+  --blok-database-subitem-indent: 24px;
 }
 
 [data-blok-database-table-row][data-subitem-depth] [data-type="title"] {
@@ -20705,17 +20834,34 @@ button[data-blok-database-feed-reaction]:hover,
   border: none;
   border-radius: var(--blok-radius-control-sm);
   background: transparent;
-  color: var(--blok-icon-faint);
+  color: var(--blok-icon-soft);
   vertical-align: middle;
   cursor: pointer;
+}
+
+[data-blok-database-subitem-toggle][aria-expanded="true"] {
+  color: var(--blok-icon);
 }
 
 [data-blok-database-subitem-toggle]:hover {
   background-color: var(--blok-fill-row-hover-overlay);
 }
 
+/* A row with no sub-items shows its triangle on hover only. */
 [data-blok-database-subitem-toggle][data-empty] {
-  opacity: 0.5;
+  opacity: 0;
+}
+
+[data-blok-database-table-row]:hover [data-blok-database-subitem-toggle][data-empty],
+[data-blok-database-subitem-toggle][data-empty][aria-expanded="true"],
+[data-blok-database-subitem-toggle][data-empty]:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  [data-blok-database-subitem-toggle][data-empty] {
+    opacity: 1;
+  }
 }
 
 [data-blok-database-subitem-toggle] svg {
@@ -20738,7 +20884,7 @@ button[data-blok-database-feed-reaction]:hover,
   width: 100%;
   height: 32px;
   padding: 0;
-  padding-inline-start: calc(var(--blok-space-2) + var(--blok-database-subitem-depth, 1) * var(--blok-database-subitem-indent));
+  padding-inline-start: calc(var(--blok-space-2) + var(--blok-space-4-5) + var(--blok-database-subitem-depth, 1) * var(--blok-database-subitem-indent));
   border: none;
   background: transparent;
   /* Not the add-row gray: its words need AA. */
@@ -21992,7 +22138,7 @@ button[data-blok-database-feed-reaction]:hover,
   flex: 1;
 }
 
-[data-blok-database-form-access] > button {
+[data-blok-database-form-access] > [data-blok-database-form-access-change] {
   padding: var(--blok-space-1) var(--blok-space-2);
   border: none;
   border-radius: var(--blok-radius-control);
@@ -22004,13 +22150,13 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 /* Round 61 §6: 28 tall, no vertical padding, 4 into the bar's 22 end padding. */
-[data-blok-database-form]:has(> [data-blok-database-form-access]) > [data-blok-database-form-access] > button {
+[data-blok-database-form]:has(> [data-blok-database-form-access]) > [data-blok-database-form-access] > [data-blok-database-form-access-change] {
   block-size: 28px;
   margin-inline-end: calc(var(--blok-space-1) * -1);
   padding-block: 0;
 }
 
-[data-blok-database-form-access] > button:hover {
+[data-blok-database-form-access] > [data-blok-database-form-access-change]:hover {
   background-color: var(--blok-fill-row-hover-overlay);
 }
 

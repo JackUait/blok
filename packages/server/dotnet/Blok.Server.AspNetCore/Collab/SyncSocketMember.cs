@@ -38,6 +38,14 @@ internal sealed class SyncSocketMember : ICollabMember
   private const int MinBytesPerReceive = 64;
 
   /// <summary>
+  /// What a connection may have waiting for the room, as Kestrel's transport
+  /// buffers by default. What is over it counts as sent later.
+  /// </summary>
+  private const long ReadAheadLimit = 1024 * 1024;
+
+  private const int MessageOverhead = 128;
+
+  /// <summary>
   /// How long a socket the runtime closed on a refused frame stays open for
   /// its close to reach the wire. Short: the lease is held all that time.
   /// </summary>
@@ -55,6 +63,14 @@ internal sealed class SyncSocketMember : ICollabMember
 
   private readonly Channel<Outbound> outbound = Channel.CreateUnbounded<Outbound>(
       new UnboundedChannelOptions { SingleReader = true, SingleWriter = false });
+  private readonly Channel<Inbound> ahead = Channel.CreateUnbounded<Inbound>(
+      new UnboundedChannelOptions { SingleReader = true, SingleWriter = false });
+  /// <summary>Written when the read-ahead may take more, or must stop.</summary>
+  private readonly Channel<bool> space = Channel.CreateBounded<bool>(
+      new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
+  private readonly TaskCompletionSource served = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  private long aheadBytes;
+  private bool serving;
   private readonly long maxQueuedBytes;
   private readonly TimeSpan closeGrace;
   private readonly TimeSpan stuckClose;
@@ -105,6 +121,21 @@ internal sealed class SyncSocketMember : ICollabMember
   public ValueTask<bool> RecheckAccessAsync(CancellationToken cancellationToken)
   {
     return recheckAccess?.Invoke(cancellationToken) ?? ValueTask.FromResult(true);
+  }
+
+  public Task WorkedThroughAsync()
+  {
+    if (!Volatile.Read(ref serving) || served.Task.IsCompleted)
+    {
+      return Task.CompletedTask;
+    }
+
+    var mark = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    // Nothing more is read once the line is complete; the rest is still served.
+    return ahead.Writer.TryWrite(new Inbound(null, null, mark))
+        ? Task.WhenAny(mark.Task, served.Task)
+        : served.Task;
   }
 
   /// <summary>The close that won, once one was requested.</summary>
@@ -319,17 +350,98 @@ internal sealed class SyncSocketMember : ICollabMember
       int maxMessageBytes,
       CancellationToken cancellationToken)
   {
+    var reading = ReadAheadAsync(socket, membership is not null, maxMessageBytes, cancellationToken);
+
+    try
+    {
+      if (membership is not null)
+      {
+        Volatile.Write(ref serving, true);
+        await ServeAsync(membership, cancellationToken);
+      }
+    }
+    catch (Exception error) when (IsSocketGone(error))
+    {
+      // Our own abort lands here as a cancelled wait for the room.
+      return false;
+    }
+    finally
+    {
+      served.TrySetResult();
+      space.Writer.TryWrite(true);
+    }
+
+    return await reading;
+  }
+
+  /// <summary>Hands the room one message after the other, in the order they came.</summary>
+  private async Task ServeAsync(CollabMembership membership, CancellationToken cancellationToken)
+  {
+    await foreach (var item in ahead.Reader.ReadAllAsync(cancellationToken))
+    {
+      if (item.Mark is not null)
+      {
+        item.Mark.TrySetResult();
+
+        continue;
+      }
+
+      if (RequestedClose is null)
+      {
+        if (item.Close is { } close)
+        {
+          RequestClose(close);
+        }
+        else if (inbound?.Allows(item.Frame!) == false)
+        {
+          RequestClose(SyncClose.InboundRateExceeded);
+        }
+        else
+        {
+          await membership.ReceiveAsync(item.Frame!, cancellationToken);
+        }
+      }
+
+      if (Interlocked.Add(ref aheadBytes, -item.Cost) < ReadAheadLimit)
+      {
+        space.Writer.TryWrite(true);
+      }
+    }
+  }
+
+  /// <summary>
+  /// Reads messages while the room works on earlier ones, so that
+  /// <see cref="WorkedThroughAsync"/> knows what came. A message is taken while
+  /// the ones before it are within <see cref="ReadAheadLimit"/>.
+  /// </summary>
+  /// <returns>True when the socket failed a receive on its own.</returns>
+  private async Task<bool> ReadAheadAsync(
+      WebSocket socket,
+      bool joined,
+      int maxMessageBytes,
+      CancellationToken cancellationToken)
+  {
     var buffer = ArrayPool<byte>.Shared.Rent(ReceiveBufferSize);
     using var message = new MemoryStream();
     // With no membership (a rejected handshake), or once a close was
     // requested, frames are read only to reach the peer's close.
-    var discarding = false;
+    var discarding = !joined;
     var receives = 0;
 
     try
     {
       while (true)
       {
+        while (!discarding && Interlocked.Read(ref aheadBytes) >= ReadAheadLimit)
+        {
+          await space.Reader.ReadAsync(cancellationToken);
+
+          if (served.Task.IsCompleted)
+          {
+            return false;
+          }
+        }
+
         var result = await socket.ReceiveAsync(buffer.AsMemory(), cancellationToken);
 
         if (result.MessageType == WebSocketMessageType.Close)
@@ -337,34 +449,24 @@ internal sealed class SyncSocketMember : ICollabMember
           return false;
         }
 
-        if (membership is null || discarding || RequestedClose is not null)
+        if (discarding || RequestedClose is not null)
         {
-          discarding = true;
-
-          continue;
-        }
-
-        if (result.MessageType == WebSocketMessageType.Text)
-        {
-          RequestClose(SyncClose.TextFrame);
           discarding = true;
 
           continue;
         }
 
         var received = message.Length + result.Count;
+        // Refused only after the messages before it are served.
+        SyncCloseFrame? refusal =
+            result.MessageType == WebSocketMessageType.Text ? SyncClose.TextFrame
+            : ++receives > ReceiveSlack + (received / MinBytesPerReceive) ? SyncClose.InboundRateExceeded
+            : received > maxMessageBytes ? SyncClose.TooBig
+            : null;
 
-        if (++receives > ReceiveSlack + (received / MinBytesPerReceive))
+        if (refusal is not null)
         {
-          RequestClose(SyncClose.InboundRateExceeded);
-          discarding = true;
-
-          continue;
-        }
-
-        if (received > maxMessageBytes)
-        {
-          RequestClose(SyncClose.TooBig);
+          ahead.Writer.TryWrite(new Inbound(null, refusal, null));
           discarding = true;
 
           continue;
@@ -377,19 +479,11 @@ internal sealed class SyncSocketMember : ICollabMember
           continue;
         }
 
-        var frame = message.ToArray();
+        var item = new Inbound(message.ToArray(), null, null);
         message.SetLength(0);
         receives = 0;
-
-        if (inbound?.Allows(frame) == false)
-        {
-          RequestClose(SyncClose.InboundRateExceeded);
-          discarding = true;
-
-          continue;
-        }
-
-        await membership.ReceiveAsync(frame, cancellationToken);
+        Interlocked.Add(ref aheadBytes, item.Cost);
+        ahead.Writer.TryWrite(item);
       }
     }
     catch (WebSocketException) when (socket.State == WebSocketState.Aborted)
@@ -404,8 +498,16 @@ internal sealed class SyncSocketMember : ICollabMember
     }
     finally
     {
+      ahead.Writer.TryComplete();
       ArrayPool<byte>.Shared.Return(buffer);
     }
+  }
+
+  /// <summary>A message, a refusal in its place in line, or a mark that a caller waits for.</summary>
+  private readonly record struct Inbound(byte[]? Frame, SyncCloseFrame? Close, TaskCompletionSource? Mark)
+  {
+    /// <summary>Never only the bytes: a flood of empty messages takes memory too.</summary>
+    internal long Cost => Frame is null ? 0 : Frame.Length + MessageOverhead;
   }
 
   private readonly record struct Outbound(byte[]? Frame, SyncCloseFrame? Close);

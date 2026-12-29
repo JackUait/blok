@@ -452,6 +452,33 @@ describe('an edit while a save of its block runs', () => {
     expect(timers.mock.calls.filter(([, delay]) => delay === LONGEST_WAIT_MS)).toEqual([]);
   });
 
+  for (const [kind, change] of [['a change', undefined], ['derived data', { derived: true, from: ['text'] }]] as const) {
+    it(`a save of ${kind} does not write what a block held before it was replaced`, async () => {
+      const { editor, doc, texts } = await openAndSettle();
+
+      gate.shut = true;
+      editor.blocks.getById('b')?.dispatchChange(change);
+      await vi.waitFor(() => expect(gate.waiting.length).toBeGreaterThanOrEqual(1));
+      const first = gate.waiting.splice(0);
+      // Tunes make a new block object with the same id.
+      const updated = editor.blocks.update('b', { text: 'New' }, {});
+
+      await vi.waitFor(() => expect(gate.waiting.length).toBeGreaterThanOrEqual(1));
+      gate.shut = false;
+      gate.waiting.splice(0).forEach((end) => end());
+      await updated;
+      expect(texts()[1]).toEqual({ text: 'New' });
+      // A later save can put it right again, so every state counts.
+      const seen: unknown[] = [];
+
+      doc.onDocUpdate(() => seen.push(texts()[1]));
+      first.forEach((end) => end());
+      await letSavesEnd();
+
+      expect([...seen, texts()[1]].filter((data) => (data as ParagraphData).text !== 'New')).toEqual([]);
+    });
+  }
+
   it('stops watching the block when its save fails', async () => {
     const { editor } = await open(false);
     const { yjsSync } = (editor as unknown as { module: { blockManager: { yjsSync: BlockYjsSync } } }).module.blockManager;

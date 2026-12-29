@@ -3116,6 +3116,16 @@ export class BlockManager extends Module {
   }
 
   /**
+   * Whether another block object stands for this block's id now.
+   * @param block - the block
+   */
+  private isReplaced(block: Block): boolean {
+    const live = this.repository.getBlockById(block.id);
+
+    return live !== undefined && live !== block;
+  }
+
+  /**
    * The keys the document holds for a block now, also of what is nested in its data.
    * @param block - the block
    */
@@ -3212,6 +3222,11 @@ export class BlockManager extends Module {
       : this.yjsSync.isSyncingFromYjs && this.yjsSync.isRewritingFromDocument(block);
 
     if (rewriting) {
+      return;
+    }
+
+    // A new block took over the id, with what this one held. Saved again, this one would bring the old data back.
+    if (isOld && this.isReplaced(block)) {
       return;
     }
 

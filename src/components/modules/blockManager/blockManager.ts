@@ -2050,6 +2050,20 @@ export class BlockManager extends Module {
     this.yjsSync.followCaret(...args);
   }
 
+  /**
+   * See `BlockYjsSync.noteUserAct`.
+   * @param target - what the person's event went to
+   */
+  public noteUserAct(target: EventTarget | null): void {
+    // Runs on every key and press; the lookups below matter only in a window.
+    if (!this.yjsSync.isSyncingFromYjs) {
+      return;
+    }
+    const nodes = [target, window.getSelection()?.anchorNode];
+
+    this.yjsSync.noteUserAct(nodes.map((node) => node instanceof Node ? this.repository.getBlockByChildNode(node) : undefined));
+  }
+
   /** See `BlockYjsSync.landHeldUserEdits`. */
   public landHeldUserEdits(): void {
     this.yjsSync.landHeldUserEdits();
@@ -2614,6 +2628,12 @@ export class BlockManager extends Module {
     source: 'mutation' | 'replay' = 'mutation'
   ): Block {
     const isEcho = this.yjsSync.isSyncingFromYjs && this.yjsSync.isReconciling(block);
+
+    // Before the announcement below: the user's own change always goes out.
+    if (isEcho && source === 'mutation' && mutationType === BlockChangedMutationType) {
+      this.yjsSync.claimForUser(block);
+    }
+
     // A keystroke inside a remote window is the user's own.
     const fromRemote = isEcho && this.yjsSync.isApplyingRemote && !this.yjsSync.hasUserTypedWhileReconciling(block);
     const origin = fromRemote ? this.remoteOriginLabel : 'local';

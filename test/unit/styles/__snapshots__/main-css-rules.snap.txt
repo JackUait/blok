@@ -11263,8 +11263,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 
 [data-blok-table-cell-blocks] {
   text-align: var(--_blok-start-side, left);
-  content-visibility: auto;
-  contain-intrinsic-size: auto 1.5em;
+  contain: layout style paint;
 }
 
 [data-blok-table-cell-blocks][data-blok-cell-placement$="-center"] {

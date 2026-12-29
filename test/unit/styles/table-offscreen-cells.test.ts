@@ -1,25 +1,29 @@
 /**
- * A big table's cells must not all be styled and laid out at once. jsdom has
- * no CSS cascade, so this reads the stylesheet.
+ * The browser checks every `content-visibility: auto` box on each frame of a
+ * scroll, so a table's many parts must not be such boxes. jsdom has no CSS
+ * cascade, so this reads the stylesheets.
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-const css = readFileSync(resolve(__dirname, '../../../src/styles/tables.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const STYLES = resolve(__dirname, '../../../src/styles');
+const rules = readdirSync(STYLES).filter(name => name.endsWith('.css')).flatMap((name) => {
+  const css = readFileSync(resolve(STYLES, name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
-const bodiesOf = (selector: string): string[] => Array.from(css.matchAll(/([^{}]+)\{([^{}]*)\}/g))
-  .filter(match => (match[1] ?? '').replace(/\s+/g, ' ').trim() === selector)
-  .map(match => (match[2] ?? '').replace(/\s+/g, ' '));
+  return Array.from(css.matchAll(/([^{}]+)\{([^{}]*)\}/g), match => ({ selector: match[1].replace(/\s+/g, ' ').trim(), body: match[2] }));
+});
 
 describe('table cells off screen', () => {
-  it('skips rendering a cell\'s blocks until the cell nears the screen', () => {
-    const body = bodiesOf('[data-blok-table-cell-blocks]').join(' ');
+  it('are drawn like the others: no part of a table is a box checked on each frame', () => {
+    expect(rules.some(({ selector }) => selector === '[data-blok-table-cell-blocks]')).toBe(true);
+    expect(rules.filter(({ selector, body }) => selector.includes('data-blok-table') && /content-visibility:\s*auto/.test(body)).map(({ selector }) => selector)).toEqual([]);
+  });
 
-    expect(body).toMatch(/content-visibility:\s*auto/);
-    // `auto` keeps the size the cell last rendered at; 1.5em is an empty paragraph's
-    // height, so a never-shown empty row is as tall as a shown one.
-    expect(body).toMatch(/contain-intrinsic-size:\s*auto\s+1\.5em/);
+  it('round to whole pixels on their own, so a card in a cell at half a pixel stays in place', () => {
+    const cell = rules.find(({ selector }) => selector === '[data-blok-table-cell-blocks]');
+
+    expect(cell?.body).toMatch(/contain:\s*layout style paint/);
   });
 });

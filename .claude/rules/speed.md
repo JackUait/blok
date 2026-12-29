@@ -34,6 +34,7 @@ Every action must be fast in a heavy document, not only on a demo page (USER, 20
 - Never hang a `*` rule, or an inherited property such as `cursor`, off a mark on the editor root: setting the mark restyles every element. Mark the parts near the pointer, as `DragCursor` does.
 - A `[mark] + [mark] > X` rule rechecks every `X` in later blocks when a marked block moves. Name something only marked blocks have.
 - The browser lays out a whole text again on every letter. Long code is drawn in groups of lines (`src/tools/code/line-groups.ts`). Change a group's content, never add or remove a group for one edit: every group after it is styled again.
+- Never put `content-visibility: auto` on something a document has many of, such as a table cell. The browser checks every such box on each frame of a scroll, lays out the ones that come and go, and looks up the pointer again. The law is `table-cell-boxes.spec.ts`.
 - One plain pass over the blocks per action is fine. A DOM read or a second loop inside that pass is not.
 
 **On the server** (Go, C# and Rust alike)

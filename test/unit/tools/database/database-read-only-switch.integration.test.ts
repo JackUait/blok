@@ -146,15 +146,15 @@ describe('a database whose editor switches between reading and writing in place'
     expect(await titleRows()).toEqual(names.map((name) => `database-title-${name}`));
   });
 
-  it.each([1, 2])('opened for reading, then writing, then reading, with %i view(s): the title menu is gone', async (views) => {
+  it.each([1, 2])('opened for reading, then writing, then reading, with %i view(s): the title menu closes, and only "View database" is left', async (views) => {
     const api = await make(doc(views), true);
 
     await setReadOnly(api, false);
     expect(await titleRows()).not.toEqual([]);
     await setReadOnly(api, true);
 
-    expect(titleMore()).toBeNull();
     expect(document.querySelector('[data-blok-popover-opened="true"]')).toBeNull();
+    expect(await titleRows()).toEqual(['database-title-view-database']);
   });
 
   it('opened for reading, then writing: the same controls as opened for writing', async () => {
@@ -294,8 +294,36 @@ describe('a database whose editor switches between reading and writing in place'
       expect(await titleRows()).toEqual(['view-database', 'edit', 'edit-icon', 'edit-layout', 'hide'].map((name) => `database-title-${name}`));
     });
 
-    it('in a wide window a reader has no title menu', async () => {
-      await make(doc(2), true);
+  });
+
+  // A reader has no toolbar, so its full page button is gone in a wide window as well.
+  describe('in a wide window, for a reader', () => {
+    it.each([1, 2])('with %i view(s) the title menu has "View database" alone', async (views) => {
+      await make(doc(views), true);
+
+      expect(await titleRows()).toEqual(['database-title-view-database']);
+    });
+
+    it('the row opens the database, and the menu is gone while it is open', async () => {
+      await make(doc(1), true);
+      await titleRows();
+      document.querySelector<HTMLElement>('[data-blok-item-name="database-title-view-database"]')?.click();
+      await quiet();
+
+      expect(holder?.querySelector('[data-blok-database-full-open]')).not.toBeNull();
+      expect(titleMore()?.style.display).toBe('none');
+    });
+
+    it('a database that is a full page has no title menu', async () => {
+      const [database, ...rows] = doc(1);
+
+      await make([{ ...database, data: { ...database.data, fullPage: true } }, ...rows], true);
+
+      expect(titleMore()).toBeNull();
+    });
+
+    it('a locked database has none: its toolbar still has the full page button', async () => {
+      await make(doc(2, true), false);
 
       expect(titleMore()).toBeNull();
     });

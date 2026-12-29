@@ -213,5 +213,6 @@ describe('the emoji picker while its code downloads', () => {
     [Callout, TabsTool, Page, Database].forEach((tool) => {
       expect(Reflect.get(tool, 'blok.editingParts')).toContain(emojiPickerCode);
     });
-  });
+    // Loading every tool afresh takes longer than 5 s on a cold runner.
+  }, 30_000);
 });

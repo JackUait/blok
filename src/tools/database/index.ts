@@ -6086,8 +6086,9 @@ export class DatabaseTool implements BlockTool {
     }
 
     const writes = !this.viewsReadOnly && !this.structureLocked();
-    // Up to 650 px the toolbar has no ⤢ (database.css), so there the menu also shows without the right to change views.
-    const more = writes || (isMobileScreen() && !this.linked && !this.fullPage) ? this.tabBar.titleMoreButton(!single || !writes) : null;
+    // A reader has no toolbar, and up to 650 px it has no ⤢ (database.css). Then this menu is the way to the full page.
+    const noOpener = this.viewsReadOnly || isMobileScreen();
+    const more = writes || (noOpener && !this.linked && !this.fullPage) ? this.tabBar.titleMoreButton(!single || !writes) : null;
 
     this.titleRowElement.querySelectorAll(':scope > [data-blok-database-title-more]').forEach((el) => {
       if (el !== more) el.remove();

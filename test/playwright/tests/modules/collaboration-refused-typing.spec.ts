@@ -227,7 +227,7 @@ test.describe(`Typing after the room refused a change, round ${round}`, () => {
     });
   });
 
-  test('keeps what somebody else writes in the line, and a selection over two lines', async ({ page }) => {
+  test('keeps what somebody else writes in the line, and selected letters over two lines', async ({ page }) => {
     await withRoom(['Plan', 'Below', 'Last'], async (room) => {
       await join(page, room);
       await getRefused(page, room);
@@ -237,14 +237,32 @@ test.describe(`Typing after the room refused a change, round ${round}`, () => {
       await page.keyboard.press('Home');
       await page.keyboard.press('Shift+ArrowDown');
       await page.keyboard.press('Shift+ArrowDown');
-      const selected = await page.evaluate(() => document.querySelectorAll('[data-blok-selected="true"]').length);
+      const selected = () => page.evaluate(() => window.getSelection()?.toString().split(/\s+/).filter(Boolean));
 
+      await expect.poll(selected, { message: 'the letters were not selected' }).toEqual(['Below', 'Last']);
       await takeCopy(page, room);
 
       await expect(lines(page).first()).toHaveText('Their Plan mine');
       await expect.poll(room.text).toContain('Their Plan mine');
-      expect(selected, 'nothing was selected').toBeGreaterThan(0);
-      expect(await page.evaluate(() => document.querySelectorAll('[data-blok-selected="true"]').length)).toBe(selected);
+      expect(await selected()).toEqual(['Below', 'Last']);
+    });
+  });
+
+  test('keeps two chosen lines', async ({ page }) => {
+    await withRoom(['Plan', 'Below', 'Last'], async (room) => {
+      const chosen = page.getByTestId('editor').locator('[data-blok-selected="true"]');
+
+      await join(page, room);
+      await getRefused(page, room);
+      await page.keyboard.type(' mine');
+      await lines(page).nth(1).click();
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Shift+ArrowDown');
+      await expect(chosen).toHaveText(['Below', 'Last']);
+      await takeCopy(page, room);
+
+      await expect.poll(room.text).toContain('Plan mine');
+      await expect(chosen).toHaveText(['Below', 'Last']);
     });
   });
 
@@ -254,11 +272,11 @@ test.describe(`Typing after the room refused a change, round ${round}`, () => {
       await getRefused(page, room);
       await lines(page).nth(1).click();
       await page.keyboard.type('/');
-      const menu = page.getByTestId('toolbox-popover').getByTestId('popover-container');
+      const menu = page.locator('[data-blok-testid="toolbox-popover"][data-blok-popover-opened="true"]');
 
-      await expect(menu).toBeVisible();
+      await expect(menu).toHaveCount(1);
       await takeCopy(page, room);
-      await expect(menu).toBeVisible();
+      await expect(menu).toHaveCount(1);
       await page.keyboard.press('Escape');
     });
   });
@@ -378,7 +396,7 @@ test.describe(`Typing after the room refused a change, round ${round}`, () => {
       await row.hover();
       await row.locator('[data-blok-database-table-open]').click();
       await expect(drawer).toBeVisible();
-      const title = drawer.getByText('Alpha', { exact: true }).first();
+      const title = drawer.locator('[data-blok-database-drawer-title]');
 
       await title.click();
       await page.keyboard.press('End');
@@ -387,6 +405,7 @@ test.describe(`Typing after the room refused a change, round ${round}`, () => {
       await expect(drawer).toBeVisible();
       await page.keyboard.type(' two');
 
+      await expect(title).toHaveValue('Alpha one two');
       await expect.poll(room.text).toContain('Alpha one two');
     });
   });

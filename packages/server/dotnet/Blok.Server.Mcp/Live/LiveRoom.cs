@@ -21,7 +21,7 @@ internal sealed class LiveRoom : IRoomSeam
 {
   private readonly LiveLoop loop;
   private readonly Func<long> clock;
-  private readonly List<byte[]> held = [];
+  private readonly List<Action> held = [];
   private LiveTimer? awarenessCheck;
   private int holds;
   private bool closed;
@@ -184,9 +184,9 @@ internal sealed class LiveRoom : IRoomSeam
     var waiting = held.ToList();
 
     held.Clear();
-    foreach (var update in waiting)
+    foreach (var work in waiting)
     {
-      ApplyNow(update);
+      work();
     }
   }
 
@@ -221,13 +221,21 @@ internal sealed class LiveRoom : IRoomSeam
 
   public void ApplyRemote(byte[] update)
   {
-    if (holds > 0)
+    if (!TryHold(() => ApplyNow(update)))
     {
-      held.Add(update);
-
-      return;
+      ApplyNow(update);
     }
-    ApplyNow(update);
+  }
+
+  public bool TryHold(Action work)
+  {
+    if (holds == 0)
+    {
+      return false;
+    }
+    held.Add(work);
+
+    return true;
   }
 
   public void ResetForRelineage()

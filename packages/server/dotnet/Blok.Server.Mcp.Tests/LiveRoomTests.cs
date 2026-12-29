@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Net.WebSockets;
+using System.Text.Json.Nodes;
 using Blok.Server.Collab;
 using Blok.Server.Mcp.Live;
 using Blok.Server.Yjs;
@@ -179,9 +180,45 @@ public sealed class LiveRoomTests
     await Assert.ThrowsAnyAsync<Exception>(() => opening);
   }
 
-  internal static async Task<(LiveRoom Room, Host Host)> OpenAsync()
+  [Fact]
+  public async Task ARoomSwapWaitsUntilTheBatchReleasesIt()
   {
-    var host = new Host();
+    var (room, host) = await OpenAsync(PageOf("a", "b"));
+    var before = room.Doc;
+    var peer = new YDoc();
+    var update = peer.Transact(tx => peer.GetMap("m").Set(tx, "peer", "x"))!;
+
+    await host.RefuseAWriteAsync(room);
+    await room.Loop.RunAsync(room.HoldDocFrames);
+    await host.CloseAsync(1001);
+    await host.NextOpeningAsync();
+    await host.SendAsync(new SyncUpdateFrame(update));
+    // A blank round trip: once it is answered, the frames before it have been handled.
+    await host.SendAsync(new QueryAwarenessFrame());
+    await host.NextAsync<AwarenessFrame>();
+
+    Assert.Same(before, room.Doc);
+
+    await room.Loop.RunAsync(room.ReleaseDocFrames);
+
+    Assert.NotSame(before, room.Doc);
+    Assert.Equal((2, 1), await room.Loop.RunAsync(() => Task.FromResult((room.Doc.GetMap("blocks").Count, room.Doc.GetMap("m").Count))));
+    await room.CloseAsync();
+  }
+
+  /// <summary>The whole state of a page of paragraphs with these ids.</summary>
+  internal static byte[] PageOf(params string[] ids)
+  {
+    var doc = new YDoc();
+
+    YDocConverter.Seed(doc, [.. ids.Select(id => new JsonObject { ["id"] = id, ["type"] = "paragraph", ["data"] = new JsonObject() })]);
+
+    return doc.EncodeStateAsUpdate();
+  }
+
+  internal static async Task<(LiveRoom Room, Host Host)> OpenAsync(byte[]? page = null)
+  {
+    var host = new Host { Page = page ?? new YDoc().EncodeStateAsUpdate() };
     var room = await LiveRoom.OpenAsync(
         (_, _) => host.AcceptAsync(),
         null,
@@ -201,11 +238,14 @@ public sealed class LiveRoomTests
     /// <summary>What the host selects; null selects nothing.</summary>
     internal string? SubProtocol { get; init; } = RoomProvider.SubprotocolV2;
 
+    /// <summary>What every connection gets as the whole room.</summary>
+    internal byte[] Page { get; init; } = new YDoc().EncodeStateAsUpdate();
+
     internal WebSocket? Server => server;
 
     internal TaskCompletionSource Accepted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    /// <summary>The SyncStep1 that opened the latest connection.</summary>
+    /// <summary>The SyncStep1 that opened the latest connection, once it is answered.</summary>
     internal async Task<SyncStep1Frame> NextOpeningAsync()
     {
       var frame = await opening.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -213,6 +253,19 @@ public sealed class LiveRoomTests
       opening = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
       return frame;
+    }
+
+    /// <summary>Leaves the room with a write it will never take, so the next connection rebuilds its copy.</summary>
+    internal async Task RefuseAWriteAsync(LiveRoom room)
+    {
+      await NextOpeningAsync();
+      await room.Loop.RunAsync(() => room.WriteLocal(new object(), tx => room.Doc.GetMap("refused").Set(tx, "a", "one")));
+      var operation = await NextAsync<OperationFrame>();
+
+      await SendAsync(new RejectionFrame(Lineage, operation.OperationId, "read-only"));
+      // A blank round trip: once it is answered, the rejection has been handled.
+      await SendAsync(new QueryAwarenessFrame());
+      await NextAsync<AwarenessFrame>();
     }
 
     internal async Task CloseAsync(int code)
@@ -241,9 +294,11 @@ public sealed class LiveRoomTests
       }
       _ = Task.Run(async () =>
       {
-        opening.TrySetResult(await NextAsync<SyncStep1Frame>());
+        var asked = await NextAsync<SyncStep1Frame>();
+
         await SendAsync(new BlokControlFrame(new CollabWorkingSetTag(2, 1, Lineage)));
-        await SendAsync(new SyncStep2Frame(new YDoc().EncodeStateAsUpdate()));
+        await SendAsync(new SyncStep2Frame(Page));
+        opening.TrySetResult(asked);
       });
 
       return new RoomConnection(client);

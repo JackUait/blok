@@ -1289,6 +1289,13 @@ pub(crate) async fn send_operation(
     .await;
 }
 
+/// Sends one raw update from a protocol 1 member.
+pub(crate) async fn receive_v1(manager: &Manager, update: Vec<u8>) {
+    let membership = join(manager, TEST_DOC, &FakeMember::v1(true)).await;
+    receive(&membership, Message::SyncUpdate { update }).await;
+    membership.leave();
+}
+
 /// Joins a read-only probe, asks with vector and answers the room's
 /// SyncStep2 update.
 pub(crate) async fn probe_step2(manager: &Manager, doc: &str, vector: Vec<u8>) -> Vec<u8> {

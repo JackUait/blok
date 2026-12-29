@@ -468,6 +468,9 @@ export class BlockManager extends Module {
   /** Scheduled parents changed by a derived write, with the undo step it joined. */
   private readonly joinedParentSyncs = new Map<string, JoinedStep>();
 
+  /** By block id: the editor's own writes (a cleanup, derived data) whose save still runs. */
+  private readonly ownWritesInFlight = new Map<string, Set<Promise<void>>>();
+
   /**
    * Tracks the in-flight promise from flushParentSyncs so that transactForTool
    * can chain stopCapturing after all parent data has been written to Yjs.
@@ -3062,12 +3065,31 @@ export class BlockManager extends Module {
     // from a `finally` escapes the try it belongs to.
     try {
       try {
-        await this.saveAndEnqueueBlockDataWrite(block, options, releasePendingWrite);
+        const write = this.saveAndEnqueueBlockDataWrite(block, options, releasePendingWrite);
+
+        await (options?.normalize === undefined ? write : this.trackOwnWrite(block.id, write));
       } finally {
         releasePendingWrite();
       }
     } catch (error) {
       logLabeled(`Blok: syncing block «${block.id}» to the collaborative document failed`, 'error', error);
+    }
+  }
+
+  /**
+   * Keep an own write in `ownWritesInFlight` until it ends.
+   * @param blockId - the block it is for
+   * @param write - the write
+   */
+  private async trackOwnWrite(blockId: string, write: Promise<void>): Promise<void> {
+    const writes = this.ownWritesInFlight.get(blockId) ?? new Set();
+
+    this.ownWritesInFlight.set(blockId, writes.add(write));
+    try {
+      await write;
+    } finally {
+      writes.delete(write);
+      if (writes.size === 0) this.ownWritesInFlight.delete(blockId);
     }
   }
 
@@ -3118,11 +3140,15 @@ export class BlockManager extends Module {
     // Read before the await: a move can land while save() runs, and a depth
     // saved under a list parent is still derived when the flush finds it at root.
     const derivedAtSave = this.derivedDataKeys(block);
+    // This save reads what they change. Landing first, it would make that a step of the user.
+    const ownWritesBefore = options?.normalize === undefined ? [...this.ownWritesInFlight.get(block.id) ?? []] : [];
     const endWatch = this.yjsSync.watchChanges(block.id);
     const savedData = await block.save().catch((error: unknown) => {
       endWatch();
       throw error;
     });
+
+    if (ownWritesBefore.length > 0) await Promise.allSettled(ownWritesBefore);
     // Not in a `finally`: that ends the watch some microtasks before this line, and a change in between is missed.
     const changedBy = endWatch();
     const isOld = changedBy.size > 0;

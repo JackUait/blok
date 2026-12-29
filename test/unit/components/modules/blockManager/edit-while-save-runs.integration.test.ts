@@ -256,6 +256,27 @@ describe('an edit while a save of its block runs', () => {
     expect(texts()[1]).toMatchObject({ items: expect.arrayContaining([{ id: 'first' }, { id: 'theirs' }]) });
   });
 
+  it('a change the tool takes back while its saves run leaves no undo step', async () => {
+    const { editor, texts } = await open(false);
+    const block = editor.blocks.getById('b');
+
+    // A picked file: the tool shows it and reports it twice.
+    gate.shut = true;
+    gate.items = [{ id: 'picked' }];
+    block?.dispatchChange();
+    block?.dispatchChange();
+    await vi.waitFor(() => expect(gate.waiting.length).toBe(2));
+    // Its upload fails: the tool takes the file back.
+    gate.items = undefined;
+    block?.dispatchChange({ derived: true, from: ['items'] });
+    block?.dispatchChange();
+    await vi.waitFor(() => expect(gate.waiting.length).toBe(4));
+    await letSavesEnd();
+
+    expect(texts()).toEqual(OPENED);
+    expect(editor.history.canUndo()).toBe(false);
+  });
+
   it('stops watching the block when its save fails', async () => {
     const { editor } = await open(false);
     const { yjsSync } = (editor as unknown as { module: { blockManager: { yjsSync: BlockYjsSync } } }).module.blockManager;

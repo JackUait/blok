@@ -53,7 +53,7 @@ const textOf = (doc: Y.Doc, id: string): Y.Text => {
   return text;
 };
 
-const join = async (page: Page, room: SyncRoom, offline: { offline?: boolean; offlineScope?: string } = {}): Promise<void> => {
+const join = async (page: Page, room: SyncRoom, offline: { offline?: boolean; offlineScope?: string } = {}, wait = 5_000): Promise<void> => {
   await page.goto(TEST_PAGE_URL);
   await page.waitForFunction(() => typeof window.Blok === 'function');
   await page.evaluate(async ({ server, stored }) => {
@@ -71,7 +71,7 @@ const join = async (page: Page, room: SyncRoom, offline: { offline?: boolean; of
     await editor.isReady;
   }, { server: room.url,
     stored: offline });
-  await expect(page.getByTestId('editor').locator('[data-blok-collab="connected"]')).toHaveCount(1);
+  await expect(page.getByTestId('editor').locator('[data-blok-collab="connected"]')).toHaveCount(1, { timeout: wait });
 };
 
 const lines = (page: Page): Locator => page.getByTestId('editor').locator(PARAGRAPH);
@@ -514,7 +514,7 @@ test.describe('Typing after the room refused a change', () => {
       test.skip(count > 3000 && browserName !== 'chromium', 'The longest page is timed in one browser.');
       test.setTimeout(180_000);
       await withRoom(Array.from({ length: count }, (_, index) => `Line ${index}`), async (room) => {
-        await join(page, room);
+        await join(page, room, {}, 60_000);
         await expect(lines(page).first()).toHaveText('Line 0');
         await getRefused(page, room);
         await page.keyboard.type(' typed');
@@ -542,7 +542,8 @@ test.describe('Typing after the room refused a change', () => {
 
         const seen = await page.evaluate(() => (window as unknown as { seenAtSwap: { added: number; removed: number; longest: number } }).seenAtSwap);
 
-        test.info().annotations.push({ type: 'longest frame at the swap', description: `${count} lines: ${Math.round(seen.longest)} ms` });
+        // The list reporter prints no annotations.
+        console.log(`Longest frame at the swap, ${browserName}, ${count} lines: ${Math.round(seen.longest)} ms`);
         expect([seen.added, seen.removed], 'lines that were drawn anew').toEqual([0, 0]);
       });
     });

@@ -90,6 +90,15 @@ const dragBelow = (editor: TestEditor, sourceId: string, targetId: string): void
   }
 };
 
+// jsdom has none, and the toolbar asks for it a frame after a drop.
+beforeEach(() => {
+  Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => null });
+});
+
+afterEach(() => {
+  Reflect.deleteProperty(document, 'elementFromPoint');
+});
+
 describe('table cell drag undo', () => {
   let holder: HTMLDivElement;
   let editor: TestEditor | null;

@@ -158,6 +158,49 @@ test.describe('page body as child blocks', () => {
       .not.toContain('Second line');
   });
 
+  for (const { name, rowId, after } of [
+    { name: 'the first line of the first row', rowId: 'r1', after: 0 },
+    { name: 'the last line of the first row', rowId: 'r1', after: 1 },
+    { name: 'the first line of the last row', rowId: 'r3', after: 0 },
+    { name: 'the last line of the last row', rowId: 'r3', after: 1 },
+  ]) {
+    test(`a paste with ${name} chosen lands after it in the row, and one undo takes it back`, async ({ page }) => {
+      const own = ['Body one', 'Body two'];
+      const pasted = [...own.slice(0, after + 1), 'Pasted one', 'Pasted two', ...own.slice(after + 1)];
+      const linesOf = async (): Promise<string[]> => (await saved(page)).filter((b) => b.parent === rowId).map(textOf);
+      const roots = async (): Promise<string[]> => (await saved(page)).filter((b) => b.parent === undefined).map((b) => b.id);
+
+      await mount(page, blocks().filter((b) => b.id !== 'b1').flatMap((b): OutputBlockData[] => {
+        const { content: _content, ...row } = b;
+
+        return b.id === rowId
+          ? [
+            { ...row, content: ['b1', 'b2'] },
+            ...own.map((text, index): OutputBlockData => ({ id: `b${index + 1}`, type: 'paragraph', parent: rowId, data: { text } })),
+          ]
+          : [b.type === 'database-row' ? row : b];
+      }));
+      await openRow(page, rowId);
+      await body(page).getByText(own[after]).click();
+      await page.keyboard.press('Escape');
+      await expect(body(page).locator('[data-blok-selected="true"]')).toHaveCount(1);
+      await page.evaluate(() => {
+        const transfer = new DataTransfer();
+
+        transfer.setData('text/plain', 'Pasted one\n\nPasted two');
+        (document.activeElement ?? document.body).dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }));
+      });
+
+      await expect.poll(linesOf).toEqual(pasted);
+      expect(await roots()).toEqual(['p-before', 'db-1', 'p-after']);
+      await expect(body(page).getByText('Pasted two')).toBeVisible();
+
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect.poll(linesOf).toEqual(own);
+      expect(await roots()).toEqual(['p-before', 'db-1', 'p-after']);
+    });
+  }
+
   test('body blocks copied from one row paste into another row, toggle child included', async ({ page }) => {
     await mount(page, blocks().flatMap((b): OutputBlockData[] => {
       if (b.id === 'r1') {

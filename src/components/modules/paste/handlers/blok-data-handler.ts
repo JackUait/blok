@@ -2,6 +2,7 @@ import { nanoid } from 'nanoid';
 import type { SanitizerConfig } from '../../../../../types/configs/sanitizer-config';
 import type { SavedData } from '../../../../../types/data-formats';
 import type { BlockToolData } from '../../../../../types';
+import type { BlocksCutPastedPayload } from '../../../../../types/events/editor-events';
 import type { BlockTuneData } from '../../../../../types/block-tunes/block-tune-data';
 import type { BlokModules } from '../../../../types-internal/blok-modules';
 import type { Block } from '../../../block';
@@ -62,7 +63,8 @@ export class BlokDataHandler extends BasePasteHandler implements PasteHandler {
     Blok: BlokModules,
     toolRegistry: ToolRegistry,
     sanitizerBuilder: SanitizerConfigBuilder,
-    private readonly config: { sanitizer?: SanitizerConfig }
+    private readonly config: { sanitizer?: SanitizerConfig },
+    private readonly tellCutPasted?: (payload: BlocksCutPastedPayload) => void
   ) {
     super(Blok, toolRegistry, sanitizerBuilder);
   }
@@ -906,6 +908,14 @@ export class BlokDataHandler extends BasePasteHandler implements PasteHandler {
       BlockManager.transactForTool(runInsertPasses);
     } else {
       runInsertPasses();
+    }
+
+    if (typeof token === 'string' && !keepsIds) {
+      this.tellCutPasted?.({
+        cut: token,
+        blocks: Object.fromEntries([...oldIdToEntry].map(([id, { newBlock }]) => [id, newBlock.id])),
+        views: Object.fromEntries([...copiedViewIds].map(([id, views]) => [id, Object.fromEntries(views)])),
+      });
     }
   }
 }

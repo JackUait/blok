@@ -1,6 +1,7 @@
 import type { SanitizerConfig } from '../../../../types/configs/sanitizer-config';
 import type { BlokConfig } from '../../../../types';
 import type { OutputBlockData } from '../../../../types/data-formats/output-data';
+import type { BlocksCutPastedPayload } from '../../../../types/events/editor-events';
 import type { BlokModules } from '../../../types-internal/blok-modules';
 import { Dom as dom$ } from '../../dom';
 import { composeSanitizerConfig, clean } from '../../utils/sanitizer';
@@ -50,7 +51,8 @@ export class PasteEngine {
   constructor(
     private readonly Blok: BlokModules,
     private readonly config: BlokConfig,
-    private readonly toolRegistry: ToolRegistry
+    private readonly toolRegistry: ToolRegistry,
+    tellCutPasted?: (payload: BlocksCutPastedPayload) => void
   ) {
     this.sanitizerBuilder = new SanitizerConfigBuilder(Blok.Tools.blockTools, config);
 
@@ -60,7 +62,7 @@ export class PasteEngine {
     // text/plain twin, and routing picks the first eligible handler in this
     // list. Trying HTML first keeps images, links and other structure that the
     // markdown twin drops; markdown still wins when no usable HTML is present.
-    this.blokData = new BlokDataHandler(Blok, toolRegistry, this.sanitizerBuilder, config);
+    this.blokData = new BlokDataHandler(Blok, toolRegistry, this.sanitizerBuilder, config, tellCutPasted);
     this.tableCells = new TableCellsHandler(Blok, toolRegistry, this.sanitizerBuilder);
     this.html = new HtmlHandler(Blok, toolRegistry, this.sanitizerBuilder, config);
     this.markdown = new MarkdownHandler(Blok, toolRegistry, this.sanitizerBuilder);

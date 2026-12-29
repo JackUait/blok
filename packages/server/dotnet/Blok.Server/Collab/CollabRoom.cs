@@ -2559,8 +2559,12 @@ internal sealed class CollabRoom : IDisposable
   /// update is applied like any other (Locked Decision 9). Answers the
   /// engine's own account of what the apply did, or null when nothing was
   /// applied.
+  ///
+  /// <paramref name="whole"/> also refuses an update that would only wait: a
+  /// v2 client drops its copy on the acknowledgement. A v1 peer gets none,
+  /// and may send the base later.
   /// </summary>
-  private ApplyResult? ApplyRemoteLocked(byte[] update)
+  private ApplyResult? ApplyRemoteLocked(byte[] update, bool whole = false)
   {
     var inspection = UpdateInspector.Inspect(update);
 
@@ -2574,6 +2578,14 @@ internal sealed class CollabRoom : IDisposable
 
     try
     {
+      if (whole && doc!.ParksNew(inspection.Decoded))
+      {
+        log?.Invoke(
+            $"collab: room \"{DocId}\" dropped an update that needs changes it does not have");
+
+        return null;
+      }
+
       var applied = doc!.ApplyUpdate(inspection.Decoded);
 
       return applied.Outcome == ApplyOutcome.Applied ? applied : null;
@@ -3001,7 +3013,7 @@ internal sealed class CollabRoom : IDisposable
         break;
     }
 
-    if (ApplyRemoteLocked(operation.Update) is not { } applied)
+    if (ApplyRemoteLocked(operation.Update, whole: true) is not { } applied)
     {
       RejectLocked(membership, operation, "invalid-update");
 

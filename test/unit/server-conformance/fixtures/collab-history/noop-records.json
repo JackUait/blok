@@ -1,5 +1,5 @@
 {
-  "$comment": "v2 operations a journal room applies but that change nothing. Captured by CollabNoOpRecordsCaptureTests; do not edit by hand. Each case is a fresh room seeded with \u0060seed\u0060, a v2 writer and one other member. Updates are base64 Yjs v1 updates. \u0060frames\u0060 is what the writer receives for the step, \u0060relayed\u0060 whether the other member got anything, and \u0060journal\u0060 the records at the end.",
+  "$comment": "v2 operations that change nothing in a journal room, and one it refuses because it could only wait. Captured by CollabNoOpRecordsCaptureTests; do not edit by hand. Each case is a fresh room seeded with \u0060seed\u0060, a v2 writer and one other member. Updates are base64 Yjs v1 updates. \u0060frames\u0060 is what the writer receives for the step, \u0060relayed\u0060 whether the other member got anything, and \u0060journal\u0060 the records at the end.",
   "seed": "hello",
   "cases": [
     {
@@ -205,7 +205,7 @@
       ]
     },
     {
-      "name": "a delete of an unknown item is parked and journalled",
+      "name": "a delete of an unknown item is refused and leaves nothing behind",
       "steps": [
         {
           "operationId": "00000000000000000000000000000001",
@@ -227,24 +227,21 @@
           "update": "AAEHAQAB",
           "frames": [
             {
-              "type": "update"
-            },
-            {
-              "type": "acknowledgement",
+              "type": "rejection",
               "operationId": "00000000000000000000000000000002",
-              "serverSequence": "2"
+              "code": "invalid-update"
             }
           ],
-          "relayed": true
+          "relayed": false
         },
         {
           "operationId": "00000000000000000000000000000003",
           "update": "AAEHAQAB",
           "frames": [
             {
-              "type": "acknowledgement",
+              "type": "rejection",
               "operationId": "00000000000000000000000000000003",
-              "serverSequence": "2"
+              "code": "invalid-update"
             }
           ],
           "relayed": false
@@ -254,10 +251,6 @@
         {
           "sequence": "1",
           "operationId": "00000000000000000000000000000001"
-        },
-        {
-          "sequence": "2",
-          "operationId": "00000000000000000000000000000002"
         }
       ]
     }

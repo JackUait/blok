@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/journal"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/operation"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/wire"
@@ -504,12 +505,20 @@ func (r *Room) applyRemoteLocked(update []byte) (yjs.ApplyResult, bool) {
 }
 
 // applyWriteLocked is applyRemoteLocked for a member's own write, which its
-// change check may refuse. A non-empty refusal is the rejection code.
+// change check may refuse. An operation that would only wait is refused too:
+// a v2 client drops its copy on the acknowledgement. A v1 peer gets none, and
+// may send the base later. A non-empty refusal is the rejection code.
 func (r *Room) applyWriteLocked(membership *Membership, update []byte) (applied yjs.ApplyResult, refusal string) {
 	decoded, ok := r.screenLocked(update)
 	if ok {
-		if check := membership.member.ChangeCheck(); check != nil && !r.allowsLocked(check, decoded) {
-			return yjs.ApplyResult{}, changeRefused
+		if check := membership.member.ChangeCheck(); check != nil {
+			// The check refuses what would only wait, too.
+			if !r.allowsLocked(check, decoded) {
+				return yjs.ApplyResult{}, changeRefused
+			}
+		} else if membership.member.ProtocolSource() == collab.SourceClientV2 && r.doc.ParksNew(decoded) {
+			r.logf(`collab: room "` + r.docID + `" dropped an update that needs changes it does not have`)
+			return yjs.ApplyResult{}, "invalid-update"
 		}
 		applied, ok = r.applyDecodedLocked(decoded)
 	}

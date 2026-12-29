@@ -77,12 +77,10 @@ test.describe('plus button after block tunes', () => {
 
     await expect(blockTunesPopover).toBeVisible();
 
-    // The plus button is intentionally hidden while the tunes popover is open.
-    // Close the popover first via Escape, then click the plus to open the toolbox.
+    // The plus button is hidden while the tunes popover is open, and after Escape until the pointer moves.
+    // A click checks the button before it moves the pointer, so the move comes first.
     await page.keyboard.press('Escape');
     await expect(blockTunesPopover).toBeHidden();
-
-    // After Escape the + stays hidden until the pointer moves.
     await block.hover();
 
     const plusButton = page.locator(PLUS_BUTTON_SELECTOR);

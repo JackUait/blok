@@ -21858,6 +21858,11 @@ button[data-blok-database-feed-reaction]:hover,
   }
 }
 
+/* Notion's copy of a dragged question shows its ⋯; the faded card does not. After the rule above, which weighs the same. */
+[data-blok-database-ghost] > [data-blok-database-form-question]:not(:hover) [data-blok-database-form-question-menu] {
+  opacity: 1;
+}
+
 [data-blok-database-form-provider-answer] {
   text-align: start;
   cursor: pointer;
@@ -22132,6 +22137,15 @@ button[data-blok-database-feed-reaction]:hover,
 [data-blok-database-form-option]:hover :is([data-blok-database-form-option-handle], [data-blok-database-form-option-delete]),
 [data-blok-database-form-option]:has(:focus-visible) :is([data-blok-database-form-option-handle], [data-blok-database-form-option-delete]) {
   visibility: visible;
+}
+
+/* Notion shows no fill, grip or Delete under the still pointer after a drop. */
+[data-resting] [data-blok-database-form-option]:hover {
+  background-color: transparent;
+}
+
+[data-resting] [data-blok-database-form-option]:hover :is([data-blok-database-form-option-handle], [data-blok-database-form-option-delete]) {
+  visibility: hidden;
 }
 
 /* Round 77 §4: the handle draws a 20 glyph in the 16 box, ink 173,169,163 (dark 125,122,117); the delete glyph is 18, ink 142,139,134 (dark 173,169,163). */

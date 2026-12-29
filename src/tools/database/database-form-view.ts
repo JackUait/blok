@@ -25,6 +25,7 @@ import { propertyTypeMeta } from './database-property-types';
 import { openFlyout } from './database-sort-flyouts';
 import type { DatabaseViewRenderer } from './database-view-renderer';
 import { isReadOnlyType } from './property-values';
+import { restView } from './rest-after-drop';
 import { FORM_ASKABLE, formAnswerProblem, formQuestions } from '../../shared/database/form-questions';
 import type { DatabasePerson, DatabaseRow, DatabaseSourceRef, DatabaseViewConfig, FormSettings, PropertyDefinition, PropertyType, PropertyValue, SelectOption, ViewPropertySetting } from './types';
 import { resolveViewProperties, withPropertySetting } from './view-settings';
@@ -808,6 +809,7 @@ export class DatabaseFormView implements DatabaseViewRenderer {
       const placed = placeDroppedOption(property, others, index, dragged);
       const before = others[index];
 
+      restView(set);
       set.insertBefore(row, before === undefined ? add : rowOf(before.id));
       send(state.options.map((option) => (option.id === dropped ? placed : option)).sort((a, b) => (a.position < b.position ? -1 : 1)));
     }, () => undefined, ROW);

@@ -31785,6 +31785,10 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   opacity: 0;
 }
 
+[data-blok-database-ghost] > [data-blok-database-form-question]:not(:hover) [data-blok-database-form-question-menu] {
+  opacity: 1;
+}
+
 [data-blok-database-form-provider-answer] {
   text-align: start;
   cursor: pointer;
@@ -32033,6 +32037,14 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 
 [data-blok-database-form-option]:hover :is([data-blok-database-form-option-handle], [data-blok-database-form-option-delete]), [data-blok-database-form-option]:has(:focus-visible) :is([data-blok-database-form-option-handle], [data-blok-database-form-option-delete]) {
   visibility: visible;
+}
+
+[data-resting] [data-blok-database-form-option]:hover {
+  background-color: transparent;
+}
+
+[data-resting] [data-blok-database-form-option]:hover :is([data-blok-database-form-option-handle], [data-blok-database-form-option-delete]) {
+  visibility: hidden;
 }
 
 [data-blok-database-form-option-handle] {

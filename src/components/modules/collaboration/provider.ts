@@ -1386,10 +1386,14 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
 
     // About this change, not about the right to write.
     if (
-      rejoins && refused !== null && frame.code !== READ_ONLY_CODE && !state.rebuild &&
+      rejoins && frame.code !== READ_ONLY_CODE && !state.rebuild &&
       options.outbox.refuseOne !== undefined && yjs.takeRoom !== undefined
     ) {
-      holdBehind(frame.operationId, frame.code, refused);
+      // `sendUnsent` sent it out of turn, maybe on top of a refused one. Its
+      // row is still here, or written anew, and gets its answer in its turn.
+      if (refused !== null) {
+        holdBehind(frame.operationId, frame.code, refused);
+      }
 
       return;
     }

@@ -9,6 +9,7 @@ use std::task::{Context, Poll, Waker};
 
 use tokio::io::{AsyncRead, AsyncReadExt, ReadBuf};
 use tokio::sync::{Notify, watch};
+use tokio::time::Instant;
 
 /// Kestrel's SocketTransportOptions.MaxReadBufferSize default: the most
 /// unconsumed bytes its transport buffers, upgraded or not (measured).
@@ -25,6 +26,8 @@ struct State {
     /// Bytes the socket gave, and bytes the framing took.
     came: u64,
     served: u64,
+    /// When the socket last gave bytes.
+    last_came: Option<Instant>,
 }
 
 #[derive(Default)]
@@ -49,6 +52,13 @@ impl Shared {
         self.lock().buf.len()
     }
 
+    /// When bytes last came, and whether the read-ahead is full, so that
+    /// nothing more is read.
+    pub(crate) fn life(&self) -> (Option<Instant>, bool) {
+        let state = self.lock();
+        (state.last_came, state.buf.len() >= LIMIT)
+    }
+
     pub(crate) fn came(&self) -> u64 {
         self.lock().came
     }
@@ -67,6 +77,7 @@ impl Shared {
     fn push(&self, bytes: &[u8]) {
         let mut state = self.lock();
         state.came += bytes.len() as u64;
+        state.last_came = Some(Instant::now());
         // Grow by hand: extend's doubling would pass LIMIT.
         let (len, capacity) = (state.buf.len(), state.buf.capacity());
         if len + bytes.len() > capacity {

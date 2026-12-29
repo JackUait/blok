@@ -784,6 +784,8 @@ impl Utf8State {
 #[cfg(test)]
 mod abort_test;
 #[cfg(test)]
+mod alive_test;
+#[cfg(test)]
 mod fuzz_test;
 #[cfg(test)]
 mod passed_test;

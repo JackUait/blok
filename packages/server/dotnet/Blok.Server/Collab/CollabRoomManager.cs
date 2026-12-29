@@ -1387,8 +1387,8 @@ internal sealed partial class CollabRoomManager : ICollabRoomManager, ICollabDoc
     // Opened meanwhile: its members may have been let in before the change.
     if (Loaded(documentId) is { } opened && opened != room)
     {
-      failure = await CollabHostChange.RunAsync(
-          async limit => expelled += await opened.RecheckAccessAsync(limit), timeProvider, failure);
+      (var more, failure) = await opened.RecheckEverybodyAsync(failure);
+      expelled += more;
     }
 
     if (failure is not null)

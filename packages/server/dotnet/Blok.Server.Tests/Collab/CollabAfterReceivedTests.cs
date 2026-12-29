@@ -149,6 +149,137 @@ public sealed class CollabAfterReceivedTests
         manager.AfterReceivedAsync("", _ => Task.CompletedTask).AsTask());
   }
 
+  /// <summary>
+  /// One check that does not end in time must not keep the members after it in
+  /// the document unchecked.
+  /// </summary>
+  [Theory]
+  [InlineData(false, false)]
+  [InlineData(false, true)]
+  [InlineData(true, false)]
+  [InlineData(true, true)]
+  public async Task ClosesEverybodyItCouldNotCheckInTime(bool openedMeanwhile, bool ignoresTheLimit)
+  {
+    var slow = new FakeMember { RecheckIgnoresCancellation = ignoresTheLimit };
+    var lost = new FakeMember();
+    var entered = NewSource();
+    var gate = NewSource();
+    CollabMembership? membership = null;
+
+    async Task EnterAsync()
+    {
+      await JoinAsync(slow);
+      membership = await JoinAsync(lost);
+    }
+
+    if (!openedMeanwhile)
+    {
+      await EnterAsync();
+    }
+
+    var call = AfterReceivedAsync(async _ =>
+    {
+      if (openedMeanwhile)
+      {
+        await EnterAsync();
+      }
+
+      slow.RecheckEntered = entered;
+      slow.RecheckGate = gate;
+      lost.Allowed = false;
+    });
+    await entered.Task.WaitAsync(Long);
+    time.Advance(TimeSpan.FromSeconds(5));
+
+    await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call);
+    Assert.Equal([CollabCloseReason.AccessUnknown], slow.Closes);
+    Assert.Equal([CollabCloseReason.AccessUnknown], lost.Closes);
+    await AssertWritesNothingAsync(membership!);
+    gate.SetResult();
+  }
+
+  [Fact]
+  public async Task GoesOnAfterACheckThatFails()
+  {
+    var failing = new FakeMember();
+    var lost = new FakeMember();
+    var allowed = new FakeMember();
+    await JoinAsync(failing);
+    var membership = await JoinAsync(lost);
+    await JoinAsync(allowed);
+
+    var closed = await AfterReceivedAsync(_ =>
+    {
+      failing.RecheckFailure = new InvalidOperationException("the policy failed");
+      lost.Allowed = false;
+
+      return Task.CompletedTask;
+    });
+
+    Assert.Equal(2, closed);
+    Assert.Equal([CollabCloseReason.AccessUnknown], failing.Closes);
+    Assert.Equal([CollabCloseReason.Forbidden], lost.Closes);
+    Assert.Empty(allowed.Closes);
+    await AssertWritesNothingAsync(membership);
+  }
+
+  [Fact]
+  public async Task ClosesNobodyWhoseCheckIsFine()
+  {
+    var first = await JoinAsync();
+    var second = await JoinAsync();
+
+    Assert.Equal(0, await AfterReceivedAsync(_ => Task.CompletedTask));
+    Assert.Empty(first.Closes);
+    Assert.Empty(second.Closes);
+  }
+
+  /// <summary>
+  /// The time limit is for the checks. A document that is busy for longer must
+  /// not keep its members unchecked.
+  /// </summary>
+  [Fact]
+  public async Task WaitsForABusyDocumentOpenedMeanwhile()
+  {
+    var lost = new FakeMember();
+    var entered = NewSource();
+    var gate = NewSource();
+    var joining = new FakeMember { RecheckEntered = entered, RecheckGate = gate };
+    var changed = NewSource();
+    CollabMembership? membership = null;
+    Task? joined = null;
+
+    var call = AfterReceivedAsync(async _ =>
+    {
+      membership = await JoinAsync(lost);
+      lost.Allowed = false;
+      // Its access check holds the document.
+      joined = manager.JoinAsync(DocId, joining, CancellationToken.None).AsTask();
+      await entered.Task;
+      changed.SetResult();
+    });
+    await changed.Task.WaitAsync(Long);
+    await Task.Delay(Short);
+    time.Advance(TimeSpan.FromSeconds(5));
+    gate.SetResult();
+    await joined!;
+
+    Assert.Equal(1, await call);
+    Assert.Equal([CollabCloseReason.Forbidden], lost.Closes);
+    await AssertWritesNothingAsync(membership!);
+  }
+
+  /// <summary>What the member still sends reaches nobody.</summary>
+  private async Task AssertWritesNothingAsync(CollabMembership membership)
+  {
+    var later = new FakeMember();
+    await JoinAsync(later);
+    await membership.ReceiveAsync(
+        SyncWire.Encode(new SyncUpdateFrame(YDocs.UpdateAppending(YDocs.NewClient(), " stolen"))));
+
+    Assert.Empty(later.Received.OfType<SyncUpdateFrame>());
+  }
+
   private async Task AssertGivenUpAsync()
   {
     using var limit = new CancellationTokenSource(Short);
@@ -174,9 +305,17 @@ public sealed class CollabAfterReceivedTests
   private async Task<FakeMember> JoinAsync(bool reading = false)
   {
     var member = new FakeMember { Reading = reading ? NewSource() : null };
-    Assert.Equal(CollabJoinStatus.Joined, (await manager.JoinAsync(DocId, member)).Status);
+    await JoinAsync(member);
 
     return member;
+  }
+
+  private async Task<CollabMembership> JoinAsync(FakeMember member)
+  {
+    var result = await manager.JoinAsync(DocId, member);
+    Assert.Equal(CollabJoinStatus.Joined, result.Status);
+
+    return result.Membership!;
   }
 
   private static TaskCompletionSource NewSource()

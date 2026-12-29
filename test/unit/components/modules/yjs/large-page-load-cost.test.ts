@@ -15,6 +15,8 @@ interface TestEditor {
 
 const FEW = 10;
 const MANY = 40;
+/** Searched for once per late sheet, when it arrives: only the first editor on a page pays. */
+const LATE_STYLES = 'style[data-blok-styles]';
 /** Room for a busy machine: the test counts searches, not time. */
 const SLOW = 60_000;
 
@@ -47,7 +49,7 @@ const editorWideSearches = async (count: number): Promise<string[]> => {
     return vi.spyOn(prototype, 'querySelectorAll').mockImplementation(function (this: Element | Document, selector: string) {
       const redactor = holder.querySelector(`[${DATA_ATTR.redactor}]`);
 
-      if (redactor !== null && this.contains(redactor)) searches.push(selector);
+      if (redactor !== null && this.contains(redactor) && selector !== LATE_STYLES) searches.push(selector);
 
       return original.call(this, selector);
     });

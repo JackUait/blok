@@ -20,8 +20,11 @@ export interface SyncRoom {
   holdAcknowledgementsFrom: (text: string) => void;
   /** Refuses every operation that adds `text`, the way the server refuses one change. */
   refuse: (text: string) => void;
-  /** Answers a question for the whole document this many ms late. */
-  slowCopies: (ms: number) => void;
+  /** Refuses the next operation, whatever is in it. */
+  refuseNext: () => void;
+  /** Keeps answers to a question for the whole document back until `releaseCopies`. */
+  holdCopies: () => void;
+  releaseCopies: () => void;
   /** How often somebody asked for the whole document. */
   wholeCopies: () => number;
   /** Connections since the room opened. */
@@ -45,8 +48,9 @@ export const openSyncRoom = async (options: { present?: string; seed?: (doc: Y.D
   const hold: { from: string | null; on: boolean } = { from: null,
     on: false };
   const joined = { count: 0 };
-  const refusal: { texts: string[]; delay: number; asked: number } = { texts: [],
-    delay: 0,
+  const refusal: { texts: string[]; next: boolean; held: (() => void)[] | null; asked: number } = { texts: [],
+    next: false,
+    held: null,
     asked: 0 };
 
   if (options.seed !== undefined) {
@@ -61,7 +65,8 @@ export const openSyncRoom = async (options: { present?: string; seed?: (doc: Y.D
     handleProtocols: (protocols) => (protocols.has(PROTOCOL) ? PROTOCOL : false),
   });
 
-  const text = (): string => JSON.stringify(doc.getMap('blocks').toJSON());
+  // Browsers write some spaces as U+00A0.
+  const text = (): string => JSON.stringify(doc.getMap('blocks').toJSON()).replaceAll('\u00a0', ' ');
   const broadcast = (frame: SyncWireFrame, except?: ServerSocket): void => {
     for (const client of server.clients) {
       if (client !== except) {
@@ -99,11 +104,12 @@ export const openSyncRoom = async (options: { present?: string; seed?: (doc: Y.D
   };
 
   const commit = (socket: ServerSocket, frame: Extract<SyncWireFrame, { type: 'operation' }>): void => {
-    const refused = Y.decodeUpdate(frame.update).structs.some((struct) => struct instanceof Y.Item
+    const refused = refusal.next || Y.decodeUpdate(frame.update).structs.some((struct) => struct instanceof Y.Item
       && struct.content instanceof Y.ContentString
       && refusal.texts.some((one) => struct.content instanceof Y.ContentString && struct.content.str.includes(one)));
 
     if (refused) {
+      refusal.next = false;
       socket.send(encode({ type: 'rejection',
         lineage: LINEAGE,
         operationId: frame.operationId,
@@ -152,8 +158,8 @@ export const openSyncRoom = async (options: { present?: string; seed?: (doc: Y.D
 
         refusal.asked += isWhole ? 1 : 0;
 
-        if (isWhole && refusal.delay > 0) {
-          setTimeout(answer, refusal.delay);
+        if (isWhole && refusal.held !== null) {
+          refusal.held.push(answer);
         } else {
           answer();
         }
@@ -203,8 +209,17 @@ export const openSyncRoom = async (options: { present?: string; seed?: (doc: Y.D
     refuse: (refused) => {
       refusal.texts.push(refused);
     },
-    slowCopies: (ms) => {
-      refusal.delay = ms;
+    refuseNext: () => {
+      refusal.next = true;
+    },
+    holdCopies: () => {
+      refusal.held ??= [];
+    },
+    releaseCopies: () => {
+      const held = refusal.held ?? [];
+
+      refusal.held = null;
+      held.forEach((answer) => answer());
     },
     wholeCopies: () => refusal.asked,
     connections: () => joined.count,

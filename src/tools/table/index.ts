@@ -1378,7 +1378,7 @@ export class Table implements BlockTool {
             `[data-blok-id="${CSS.escape(blockId)}"]`
           ) != null;
 
-          if (parentId === '' && mountedHere) {
+          if (parentId === '' && mountedHere && !isAwaited) {
             this.api.blocks.setBlockParent(blockId, tableId);
 
             return true;
@@ -1445,6 +1445,25 @@ export class Table implements BlockTool {
     }
 
     return data;
+  }
+
+  /**
+   * save() names lines a peer has not sent yet, for the shared document. A host
+   * could not load them: they are missing, or still another table's.
+   * @param data - what save() returned
+   */
+  public dataForHost(data: TableData): TableData {
+    const isOurs = (id: string): boolean => this.cellBlocks?.isAwaitedFromPeer(id) !== true;
+    const { content } = data;
+
+    if (!Array.isArray(content) || content.every(row => row.every(cell => !isCellWithBlocks(cell) || cell.blocks.every(isOurs)))) {
+      return data;
+    }
+
+    return {
+      ...data,
+      content: content.map(row => row.map(cell => (isCellWithBlocks(cell) ? { ...cell, blocks: cell.blocks.filter(isOurs) } : cell))),
+    };
   }
 
   /**

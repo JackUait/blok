@@ -62,6 +62,7 @@ const createModuleSaver = (config: Partial<BlokConfig>, collaborating: boolean):
   const block = {
     id: 'p1',
     name: 'paragraph',
+    dataForHost: (data: unknown): unknown => data,
     save: vi.fn(() => Promise.resolve({ id: 'p1', tool: 'paragraph', data: { text: '<strong>a</strong> b' }, time: 0 })),
     validate: vi.fn(() => Promise.resolve(true)),
     parentId: null,

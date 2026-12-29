@@ -59,6 +59,7 @@ const createBlockMock = (options: {
     : vi.fn(() => Promise.resolve(savedData));
 
   return {
+    dataForHost: (data: unknown): unknown => data,
     save: saveFn,
     validate: vi.fn(() => Promise.resolve(options.isValid ?? true)),
     parentId: null,
@@ -156,6 +157,7 @@ const createGatedBlock = (options: { id: string; live: { text: string } }): {
 
   const block = {
     id: options.id,
+    dataForHost: (data: unknown): unknown => data,
     save: saveMock,
     validate: vi.fn(() => Promise.resolve(true)),
     parentId: null,
@@ -351,6 +353,7 @@ describe('Save race condition fixes', () => {
     it('clears pending save even when save fails', async () => {
       const error = new Error('save explosion');
       const failBlock = {
+        dataForHost: (data: unknown): unknown => data,
         save: vi.fn().mockRejectedValue(error),
         validate: vi.fn(),
         parentId: null,

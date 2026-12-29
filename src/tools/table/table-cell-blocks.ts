@@ -211,7 +211,8 @@ export class TableCellBlocks {
   /**
    * Lines a peer's grid names that are not here yet. That peer sends them, so this
    * editor adds nothing for them, and save() keeps the names: core writes a drawn
-   * table back, and a grid without them would erase the peer's.
+   * table back, and a grid without them would erase the peer's. A line leaves
+   * this set once it is ours or has left its cell, or save() would keep a stale name.
    */
   private readonly awaitedFromPeer = new Set<string>();
 
@@ -1340,7 +1341,7 @@ export class TableCellBlocks {
       const key = JSON.stringify(ids);
       const text = this.fallbackTexts.get(key);
 
-      if (this.peerFallbackCells.has(key) || ids.some(id => this.awaitedFromPeer.has(id))) {
+      if (this.peerFallbackCells.has(key) || ids.some(id => this.isAwaitedFromPeer(id))) {
         return;
       }
 
@@ -1833,7 +1834,10 @@ export class TableCellBlocks {
 
     // insertBefore(el, null) is equivalent to appendChild
     container.insertBefore(block.holder, nextSiblingHolder);
-    this.api.blocks.setBlockParent(blockId, this.tableBlockId);
+    // An older editor sends an awaited line and its parent as two writes; the second is that peer's.
+    if (!this.isAwaitedFromPeer(blockId) || !this.api.blocks.isApplyingRemoteChange) {
+      this.api.blocks.setBlockParent(blockId, this.tableBlockId);
+    }
     this.stripPlaceholders(container);
   }
 
@@ -2403,6 +2407,7 @@ export class TableCellBlocks {
    */
   private dropBlockFromCell(row: number, col: number, blockId: string, promoted: readonly string[] = []): HTMLElement | null {
     this.model.removeBlockFromCell(row, col, blockId);
+    this.awaitedFromPeer.delete(blockId);
     this.signalCellReferenceDropped();
     const affectedCell = this.getCell(row, col);
 
@@ -2939,6 +2944,10 @@ export class TableCellBlocks {
 
   /** True for a line only a peer's grid names so far; see `awaitedFromPeer`. */
   public isAwaitedFromPeer(blockId: string): boolean {
+    if (this.awaitedFromPeer.size > 0 && this.api.blocks.getById?.(blockId)?.parentId === this.tableBlockId) {
+      this.awaitedFromPeer.delete(blockId);
+    }
+
     return this.awaitedFromPeer.has(blockId);
   }
 

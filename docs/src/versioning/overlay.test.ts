@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyOverlay, BLOCKS_DOCS_COMMIT } from '../../scripts/apply-versioning-overlay.mjs';
+import { applyOverlay, blocksDocsCommit } from '../../scripts/apply-versioning-overlay.mjs';
 
 const FILES = ['react-router.config.ts', 'vite.config.ts', 'src/components/layout/Nav.tsx', 'src/vite-env.d.ts'];
 // jsdom swaps the global URL class, which node's fileURLToPath rejects.
@@ -125,8 +125,8 @@ describe('applyOverlay', () => {
     expect(() => applyOverlay({ tagDocsDir: dir, sourceDocsDir })).toThrow(/Overlay anchor not found in .*Nav\.tsx/);
   });
 
-  // A 3.0 tag cut before the blocks design gets the docs app frozen at BLOCKS_DOCS_COMMIT.
-  describe('the blocks design, from 3.0.0 on', () => {
+  // Every 3.0 release shows the blocks design, also one cut after main moved to a newer look.
+  describe('the blocks design, in 3.0 only', () => {
     const DESIGN_MARKER = 'src/components/home/blocks';
     let blocksDocsDir: string;
 
@@ -152,7 +152,7 @@ describe('applyOverlay', () => {
       }
     };
 
-    it.each(['3.0.0', '3.0.2'])('gives a %s tag the frozen docs app, never the current one', (tagVersion) => {
+    it.each(['3.0.0', '3.0.2', '3.0.3', '3.0.12'])('gives a %s tag the frozen docs app, never the current one', (tagVersion) => {
       checkoutPreDesignTag();
       applyOverlay({ tagDocsDir: dir, sourceDocsDir, blocksDocsDir, tagVersion });
 
@@ -168,15 +168,35 @@ describe('applyOverlay', () => {
 
     it('refuses to rebuild a 3.0 tag without the frozen docs app', () => {
       checkoutPreDesignTag();
-      expect(() => applyOverlay({ tagDocsDir: dir, sourceDocsDir, tagVersion: '3.0.2' })).toThrow(/--blocks-docs/);
+      expect(() => applyOverlay({ tagDocsDir: dir, sourceDocsDir, tagVersion: '3.0.2' })).toThrow(/blocks docs/);
       expect(existsSync(join(dir, 'src/components/home/OldHero.tsx'))).toBe(true);
     });
 
-    it('is checked out by the backfill at the frozen commit', () => {
-      const workflow = readFileSync(join(repoRoot, '.github/workflows/docs-backfill.yml'), 'utf8');
-      expect(BLOCKS_DOCS_COMMIT).toMatch(/^[0-9a-f]{40}$/);
-      expect(workflow).toContain(`ref: ${BLOCKS_DOCS_COMMIT}\n          path: blocks`);
-      expect(workflow).toContain('--blocks-docs blocks/docs');
+    it('replaces a newer look in a 3.0 patch cut from main', () => {
+      checkoutPreDesignTag();
+      mkdirSync(join(dir, DESIGN_MARKER), { recursive: true });
+      writeFileSync(join(dir, DESIGN_MARKER, 'Newer.tsx'), 'export const Newer = null;\n');
+      applyOverlay({ tagDocsDir: dir, sourceDocsDir, blocksDocsDir, tagVersion: '3.0.3' });
+
+      expect(existsSync(join(dir, DESIGN_MARKER, 'Newer.tsx'))).toBe(false);
+      expect(read(dir, 'src/root.tsx')).toBe('frozen src/root.tsx');
+    });
+
+    it('rebuilds a published 3.0 release from the commit its live pages came from', () => {
+      const published = blocksDocsCommit('3.0.2');
+      expect(published).toMatch(/^[0-9a-f]{40}$/);
+      expect(blocksDocsCommit('3.0.0')).toBe(published);
+      expect(blocksDocsCommit('v3.0.1')).toBe(published);
+    });
+
+    it('builds a later 3.0 patch from the last blocks docs, which cover newer features', () => {
+      expect(blocksDocsCommit('3.0.3')).toMatch(/^[0-9a-f]{40}$/);
+      expect(blocksDocsCommit('3.0.3')).not.toBe(blocksDocsCommit('3.0.2'));
+      expect(blocksDocsCommit('3.0.12')).toBe(blocksDocsCommit('3.0.3'));
+    });
+
+    it.each(['1.16.1', '2.1.0', '3.1.0', '3.10.0', '4.0.0', undefined])('has no blocks docs for %s', (version) => {
+      expect(blocksDocsCommit(version)).toBeNull();
     });
 
     it('is a no-op on a second run', () => {
@@ -187,7 +207,7 @@ describe('applyOverlay', () => {
       expect(read(dir, 'src/root.tsx')).toBe(before);
     });
 
-    it('leaves a tag that already has it as it is', () => {
+    it('leaves 3.1 and later with the design they ship with', () => {
       checkoutTag('v1.7.0', dir);
       mkdirSync(join(dir, DESIGN_MARKER), { recursive: true });
       const before = FILES.map((file) => read(dir, file));

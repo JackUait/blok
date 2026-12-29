@@ -60,14 +60,8 @@ jobs:
           path: tag
           persist-credentials: false
           # The root snapshot's sitemap dates each page by `git log -1`; a shallow clone collapses them.
+          # The 3.0 graft reads its docs app from this history too.
           fetch-depth: 0
-      # The docs app the live 3.0 docs were built from, so a rebuild keeps their look and copy.
-      # Same commit as BLOCKS_DOCS_COMMIT in apply-versioning-overlay.mjs.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: 9caaf4457a0dd0f8d4d5fd82fe0c6aeabba99588
-          path: blocks
-          persist-credentials: false
       # setup-node-deps has no working-directory input, so install by hand in tag/.
       # Corepack must be enabled before setup-node switches Node, or `yarn` is missing.
       - name: Enable Corepack
@@ -83,11 +77,11 @@ jobs:
         working-directory: tag
         run: yarn install --immutable
       - name: Graft versioning onto the tag
-        run: node source/docs/scripts/apply-versioning-overlay.mjs --tag-docs tag/docs --source-docs source/docs --blocks-docs blocks/docs
+        run: node source/docs/scripts/apply-versioning-overlay.mjs --tag-docs tag/docs --source-docs source/docs
       - name: Build library and docs deps
         working-directory: tag
         run: yarn build && (cd docs && yarn install --frozen-lockfile)
-      # The 3.0 graft swaps in the frozen docs app, and the tag's build refuses a stale page-date ledger.
+      # The 3.0 graft swaps in a pinned docs app, and the tag's build refuses a stale page-date ledger.
       # The ledger script refuses untracked page inputs, so the grafted files are staged first.
       # Older tags have no ledger.
       - name: Refresh the tag's page dates

@@ -260,6 +260,77 @@ public sealed class BlokAgentRoomTests
         AgentParityNormalizer.Stable(AgentParityNormalizer.Normalize(JsonNode.Parse(state.Json)!.AsObject(), ids)));
   }
 
+  // Twins in go/blokagent and rust blokagent: large_batch_test.
+  private static string LargeDocument() => new JsonObject
+  {
+    ["blocks"] = new JsonArray([.. Enumerable.Range(0, LargeSize).Select(i => new JsonObject
+    {
+      ["id"] = $"b{i}", ["type"] = "paragraph", ["data"] = new JsonObject { ["text"] = $"Line {i}" },
+    })]),
+  }.ToJsonString();
+
+  private static string LargeBatch(string? alsoUpdates = null) => new JsonObject
+  {
+    ["commands"] = new JsonArray([.. Enumerable.Range(0, LargeSize).Select(i => $"b{i}").Concat(alsoUpdates is null ? [] : [alsoUpdates]).Select(id => new JsonObject
+    {
+      ["name"] = "block.update",
+      ["args"] = new JsonObject { ["id"] = id, ["data"] = new JsonObject { ["text"] = $"New {id}" } },
+    })]),
+  }.ToJsonString();
+
+  private const int LargeSize = 4002;
+  private const string UndoBatch = """{"commands":[{"name":"history.undo","args":{}}]}""";
+  private const string RedoBatch = """{"commands":[{"name":"history.redo","args":{}}]}""";
+
+  private static int NewTexts(JsonNode document) =>
+      document["blocks"]!.AsArray().Count(block => block!["data"]!["text"]!.ToJsonString().Contains("New b", StringComparison.Ordinal));
+
+  [Fact]
+  public async Task AStoredBatchOverEveryBlockOfALargeDocumentFitsTheDefaultBudget()
+  {
+    var session = new BlokAgentExecutor(Runtime.Value).OpenSession(Actor);
+    var document = LargeDocument();
+
+    foreach (var (batch, expected) in new[] { (LargeBatch(), LargeSize), (UndoBatch, 0), (RedoBatch, LargeSize) })
+    {
+      var execution = await session.ExecuteAsync(document, batch);
+
+      Assert.NotNull(execution.DocumentJson);
+      document = execution.DocumentJson;
+      Assert.Equal(expected, NewTexts(JsonNode.Parse(document)!));
+    }
+  }
+
+  [Fact]
+  public async Task ARoomBatchOverEveryBlockOfALargeDocumentFitsTheDefaultBudget()
+  {
+    endpoint.HoldsDocument(DocId, JsonNode.Parse(LargeDocument())!.AsObject());
+    var (executor, rooms) = Create(operations);
+
+    foreach (var (batch, expected) in new[] { (LargeBatch(), LargeSize), (UndoBatch, 0), (RedoBatch, LargeSize) })
+    {
+      var execution = await executor.ExecuteInRoomAsync(DocId, batch, Actor);
+
+      Assert.True(JsonNode.Parse(execution.ResultJson)!["ok"]!.GetValue<bool>(), execution.ResultJson[..Math.Min(300, execution.ResultJson.Length)]);
+      Assert.Equal(expected, NewTexts(await StateAsync(rooms)));
+    }
+  }
+
+  [Fact]
+  public async Task ALargeRoomBatchThatFailsAtItsLastCommandLeavesTheRoomAsItWas()
+  {
+    endpoint.HoldsDocument(DocId, JsonNode.Parse(LargeDocument())!.AsObject());
+    var (executor, rooms) = Create(operations);
+    var before = (await StateAsync(rooms))["blocks"]!.ToJsonString();
+    var head = await HeadAsync(rooms);
+
+    var execution = await executor.ExecuteInRoomAsync(DocId, LargeBatch("missing"), Actor);
+
+    Assert.Equal("BLOCK_NOT_FOUND", JsonNode.Parse(execution.ResultJson)!["error"]!["code"]!.GetValue<string>());
+    Assert.Equal(before, (await StateAsync(rooms))["blocks"]!.ToJsonString());
+    Assert.Equal(head, await HeadAsync(rooms));
+  }
+
   private sealed class RoomTarget(string docId) : IBlokPageTarget
   {
     public ValueTask<BlokPageLocation?> ResolveAsync(string pageId, BlokAgentActor actor, CancellationToken cancellationToken = default) =>

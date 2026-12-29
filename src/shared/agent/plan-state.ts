@@ -19,6 +19,8 @@ import type { DocSnapshot, SnapBlock } from './snapshot';
 import type { HostEffect, PlannerContext, PlannerTool } from './types';
 import { appendAll } from '../large-arrays';
 
+const COLOR_FIELDS = Object.entries(BLOCK_COLOR_FIELDS);
+
 const pageIdOf = (segment: RichTextSegment): string[] =>
   'embed' in segment && 'page' in segment.embed ? [segment.embed.page.id] : [];
 
@@ -59,6 +61,18 @@ export const unresolvedRefMessage = (ref: string, isBlock: boolean, known: reado
   return `Ref "${ref}" was not set by an earlier command in this batch.${listed}`
     + ` Give the command that creates a block "ref": "${example}", then later commands use "$${example}".`
     + ' A ref lasts one batch; a later batch uses the ids in the result\'s refs.';
+};
+
+const copyEdit = (raw: Edit): Edit => {
+  const edit = { ...raw };
+
+  for (const [key, value] of Object.entries(raw)) {
+    if (typeof value === 'object' && value !== null) {
+      Object.defineProperty(edit, key, { value: copyUnheld(value) });
+    }
+  }
+
+  return edit;
 };
 
 export class PlanState {
@@ -327,13 +341,7 @@ export class PlanState {
     const clone = globalThis.structuredClone;
 
     for (const raw of edits) {
-      const edit = typeof clone === 'function' ? clone(raw) : { ...raw };
-
-      if (typeof clone !== 'function') {
-        Object.entries(raw).forEach(([key, value]) => {
-          Object.defineProperty(edit, key, { value: copyUnheld(value) });
-        });
-      }
+      const edit = typeof clone === 'function' ? clone(raw) : copyEdit(raw);
 
       this.edits.push(edit);
       this.editCommand.push(this.index);
@@ -417,7 +425,7 @@ export class PlanState {
       }
     }
 
-    for (const [field, mode] of Object.entries(BLOCK_COLOR_FIELDS)) {
+    for (const [field, mode] of COLOR_FIELDS) {
       const value = input[field];
 
       // Stored and copied colours stay as they are: the editor keeps them too.
@@ -464,7 +472,10 @@ export class PlanState {
       this.fail('INVALID_ARGS', `"${field}" takes plain text or rich-text segments.`, path);
     }
 
-    for (const [index, segment] of value.entries()) {
+    const isRich = isRichText(value);
+
+    // Every reason below but a bad embed also fails isRichText, so text alone is not looked at again.
+    for (const [index, segment] of isRich && !value.some(item => 'embed' in item) ? [] : value.entries()) {
       const at = `${path}/${index}`;
 
       if (!isRecord(segment) || ('text' in segment && 'embed' in segment)) {
@@ -483,12 +494,17 @@ export class PlanState {
         this.fail('INVALID_ARGS', 'Expected one text or embed segment with no extra fields.', at);
       }
     }
-    if (!isRichText(value)) {
+    if (!isRich) {
       this.fail('INVALID_ARGS', 'Expected rich-text segments.', path);
     }
 
+    // Text alone: nothing below has a mark or a page to look at.
+    if (value.every(segment => segment.marks === undefined && !('embed' in segment))) {
+      return this.ctx.richText.canonicalize(value);
+    }
+
     // Built per field read from this block's own value, so the cost does not grow with the doc.
-    const echoed = new Set(isRichText(current) ? current.filter(segment => segment.marks !== undefined).map(runKey) : []);
+    const echoed = new Set(value.some(segment => segment.marks !== undefined) && isRichText(current) ? current.filter(segment => segment.marks !== undefined).map(runKey) : []);
     const notes = new Set<string>();
     const resolveLink = this.ctx.ports.resolveLink ?? defaultLinkResolver;
     const mentioned = new Set(isRichText(current) ? current.flatMap(pageIdOf) : []);

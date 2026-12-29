@@ -902,7 +902,7 @@ const documentStateOf = (input: Record<string, unknown>, callSize: number, wrong
     return loaded;
   };
   const read = (loaded: OutputData): DocSnapshot => {
-    const made = DocSnapshot.fromOutput(loaded);
+    const made = DocSnapshot.fromOutput(loaded, true);
 
     grown.size += newLinksSize(loaded, made);
 

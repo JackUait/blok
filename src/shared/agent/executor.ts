@@ -430,11 +430,14 @@ const checkCancel = (signal: AbortSignal | undefined, orphaned: HostReceipt[] = 
 
 const checkRevision = (
   checked: AgentBatch,
-  revision: string,
+  current: () => string,
   snapshot: () => DocSnapshot,
   ctx: BatchInput['ctx']
 ): void => {
-  if (checked.expectRevision !== undefined && checked.expectRevision !== revision) {
+  // Asked for only here: for a stored document it is a hash of all of it.
+  const revision = checked.expectRevision === undefined ? undefined : current();
+
+  if (checked.expectRevision !== revision) {
     throw failure('STALE', 'The document changed since you read it. Read it again, then retry.', {
       details: { revision, current: staleContext(checked, snapshot(), ctx) },
     });
@@ -447,7 +450,7 @@ const checkSource = (input: PlanningInput, checked: ReturnType<typeof checkEnvel
   if (checked.writes && input.applier.isReadOnly()) {
     throw failure('READ_ONLY', 'The document is read-only now. Reads still work.');
   }
-  checkRevision(batch, input.applier.revision(), () => input.applier.snapshot(), input.ctx);
+  checkRevision(batch, () => input.applier.revision(), () => input.applier.snapshot(), input.ctx);
 
   return batch;
 };
@@ -586,13 +589,13 @@ const batchFailure = (
 };
 
 /** The last plan runs in the apply's turn, so it cannot stop to ask: a new ask means someone locked a database meanwhile. */
-const finalPlan = <T>(plan: () => T, batch: AgentBatch, revision: string, snapshot: DocSnapshot, ctx: BatchInput['ctx']): T => {
+const finalPlan = <T>(plan: () => T, batch: AgentBatch, revision: () => string, snapshot: DocSnapshot, ctx: BatchInput['ctx']): T => {
   try {
     return plan();
   } catch (error) {
     if (error instanceof AgentFailure && error.error.code === 'APPROVAL_REQUIRED') {
       throw failure('STALE', 'The document changed while this batch waited. Read it again, then retry.', {
-        details: { revision, current: staleContext(batch, snapshot, ctx) },
+        details: { revision: revision(), current: staleContext(batch, snapshot, ctx) },
       });
     }
     throw error;
@@ -734,7 +737,7 @@ export const runBatch = async (input: BatchInput): Promise<AgentResult> => {
 
     // Keep the fresh snapshot and apply in the same synchronous turn.
     const snapshot = input.applier.snapshot();
-    const current = input.applier.revision();
+    const current = (): string => input.applier.revision();
 
     checkRevision(batch, current, () => snapshot, input.ctx);
 
@@ -768,7 +771,7 @@ export const runBatch = async (input: BatchInput): Promise<AgentResult> => {
 
       if (preparedType !== type && (preparedType !== undefined || (requires?.length ?? 0) > 0)) {
         throw failure('STALE', 'The insertion type changed during preparation. Read the document again, then retry.', {
-          commandIndex: index, details: { revision: current, current: staleContext(batch, snapshot, input.ctx) },
+          commandIndex: index, details: { revision: current(), current: staleContext(batch, snapshot, input.ctx) },
         });
       }
     });

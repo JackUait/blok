@@ -46,6 +46,26 @@ describe('planning a batch', () => {
     })))).toBe(0);
   });
 
+  const runStored = async (batch: Record<string, unknown>): Promise<unknown> => JSON.parse(await invoke('agentExecute', JSON.stringify({
+    actor: { id: 'agent:c', name: 'c', kind: 'agent' }, document: documentOf(20), batch,
+  })));
+  const updates = Array.from({ length: 10 }, (_, index) => ({ name: 'block.update', args: { id: `b${index}`, data: { text: [{ text: 'New' }] } } }));
+
+  it('hashes only the document it leaves when the batch names no revision', async () => {
+    const revision = vi.spyOn(DocSnapshot.prototype, 'revision');
+
+    expect(await runStored({ commands: updates })).toMatchObject({ result: { ok: true } });
+    expect(revision).toHaveBeenCalledTimes(1);
+    expect(await runStored({ commands: updates, expectRevision: 'h1' })).toMatchObject({ result: { ok: false, error: { code: 'STALE' } } });
+  });
+
+  it('writes a text into one copy of the document, not two', async () => {
+    const write = vi.spyOn(DocSnapshot.prototype, 'editFields');
+
+    expect(await runStored({ commands: updates })).toMatchObject({ result: { ok: true } });
+    expect(write).toHaveBeenCalledTimes(updates.length);
+  });
+
   it('searches its edits as often for 40 inserted blocks as for 4', async () => {
     const find = vi.spyOn(Array.prototype, 'find');
     const searches = async (count: number): Promise<number> => {

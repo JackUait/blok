@@ -1,4 +1,4 @@
-import { notePassed, placesToCheck } from '../held-values';
+import { everyFits } from '../held-values';
 
 export const SCHEMA_PROFILE_KEYWORDS: readonly string[] = [
   'type', 'enum', 'const', 'properties', 'required', 'additionalProperties', 'patternProperties',
@@ -467,18 +467,8 @@ const fitsArray = (schema: Schema): (value: unknown[]) => boolean => {
     if ((typeof minItems === 'number' && value.length < minItems) || (typeof maxItems === 'number' && value.length > maxItems)) {
       return false;
     }
-    for (const place of placesToCheck(value, item)) {
-      const entry = value[place];
 
-      if (!item(entry)) {
-        return false;
-      }
-      if (typeof entry === 'object' && entry !== null) {
-        notePassed(entry, item);
-      }
-    }
-
-    return true;
+    return everyFits(value, item);
   };
 };
 
@@ -491,18 +481,23 @@ const fitsObject = (schema: Schema): (value: Record<string, unknown>) => boolean
   const { additionalProperties } = schema;
   const additional: Fits = additionalProperties === false ? () => false : fitsOf(isRecord(additionalProperties) ? additionalProperties : {});
 
+  // Apart, since a closure in the loop below costs every key a scope of its own.
+  const fitsPatterns = (key: string, item: unknown): boolean => {
+    const matched = keyPatterns.filter(([pattern]) => pattern.test(key));
+    const rule = properties.get(key) ?? (matched.length === 0 ? additional : undefined);
+
+    return (rule === undefined || rule(item)) && matched.every(([, fits]) => fits(item));
+  };
+  const fitsKey = keyPatterns.length > 0 ? fitsPatterns : (key: string, item: unknown): boolean => (properties.get(key) ?? additional)(item);
+
   return (value) => {
     for (const key of required) {
-      if (!Object.prototype.hasOwnProperty.call(value, key)) {
+      if (!own(value, key)) {
         return false;
       }
     }
     for (const key of Object.keys(value)) {
-      const property = properties.get(key);
-      const matched = keyPatterns.length === 0 ? keyPatterns : keyPatterns.filter(([pattern]) => pattern.test(key));
-      const rule = property === undefined && matched.length === 0 ? additional : property;
-
-      if ((rule !== undefined && !rule(value[key])) || (matched.length > 0 && !matched.every(([, fits]) => fits(value[key])))) {
+      if (!fitsKey(key, value[key])) {
         return false;
       }
     }
@@ -546,6 +541,10 @@ const fitsOf = (schema: Schema): Fits => {
 
     return Number.isFinite(value) && problems.length === 0;
   };
+  const { minLength, maxLength } = schema;
+  // A character is one or two units, so most lengths need no counting.
+  const surelyFits = (value: string): boolean => typeof schema.pattern !== 'string'
+    && (typeof minLength !== 'number' || value.length >= 2 * minLength) && (typeof maxLength !== 'number' || value.length <= maxLength);
   const fitsString = (value: string): boolean => {
     const problems: SchemaProblem[] = [];
 
@@ -564,7 +563,7 @@ const fitsOf = (schema: Schema): Fits => {
     if (typeof value === 'number' && !(anyNumber && Number.isFinite(value)) && !fitsNumber(value)) {
       return false;
     }
-    if (typeof value === 'string' && !anyString && !fitsString(value)) {
+    if (typeof value === 'string' && !anyString && !surelyFits(value) && !fitsString(value)) {
       return false;
     }
     if (choices !== undefined && !choices.some(choice => sameJson(choice, value))) {
@@ -572,6 +571,11 @@ const fitsOf = (schema: Schema): Fits => {
     }
     if ((fixed !== undefined && !sameJson(fixed.value, value)) || (typeof value === 'object' && !parts(value))) {
       return false;
+    }
+
+    // Most schemas have none, and a loop over nothing still costs an iterator.
+    if (branches.length === 0) {
+      return true;
     }
     for (const fits of branches) {
       if (!fits(value)) {

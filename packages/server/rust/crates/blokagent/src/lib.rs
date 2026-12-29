@@ -57,6 +57,8 @@ mod host_fixture_test;
 #[cfg(test)]
 mod kept_documents_test;
 #[cfg(test)]
+mod large_batch_test;
+#[cfg(test)]
 mod normalize_test;
 #[cfg(test)]
 mod parity_test;

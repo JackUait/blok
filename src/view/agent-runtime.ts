@@ -11,6 +11,7 @@ import { buildBuiltInSnapshot } from '../shared/built-in-snapshot';
 import { runtimesWithCustomTools, snapshotWithCustomTools } from '../shared/custom-tools-file';
 import type { AgentPorts } from '../shared/agent/types';
 import { hasPassed, hold, notePassed, placesToCheck } from '../shared/held-values';
+import { mapRecord } from '../shared/map-record';
 import { mintId } from '../shared/mint-id';
 import { protectPageReferenceAnchor } from '../shared/page-reference';
 import { outputBlocksToHtml, outputBlocksToSegments } from '../shared/rich-text/block-data';
@@ -68,7 +69,7 @@ const urlsOnly = (value: unknown): unknown => {
     return value.map(urlsOnly);
   }
   if (isRecord(value)) {
-    return Object.fromEntries(Object.entries(value).map(([key, item]): [string, unknown] => [key, urlsOnly(item)]));
+    return mapRecord(value, urlsOnly);
   }
 
   return value;
@@ -184,8 +185,7 @@ export const createHeadlessPorts = (input: {
     htmlToSegments: htmlToSegmentsNode,
     sanitizeBlockData: (type, data, held = false) => {
       const rich = input.richTextFieldsFor(type);
-      const html = Object.fromEntries(Object.entries(data).map(([key, value]): [string, unknown] =>
-        [key, rich.includes(key) && isRichText(value) ? segmentsToHtml(value) : value]));
+      const html = mapRecord(data, (value, key) => (rich.includes(key) && isRichText(value) ? segmentsToHtml(value) : value));
       const rules = input.sanitizeFor(type) ?? NO_RULES;
       const noRules = Object.keys(rules).length === 0 && Object.keys(global).length === 0;
       const cleanAll = (value: Record<string, unknown>): unknown => {
@@ -195,7 +195,7 @@ export const createHeadlessPorts = (input: {
 
         return NEEDS_CLEANING.test(JSON.stringify(value)) ? walkSanitize(value, rules, global, cleanHeadless) : walkPlain(value);
       };
-      const rows = held ? Object.entries(html).filter((entry): entry is [string, unknown[]] => entry[0] !== '__proto__' && isArray(entry[1]) && entry[1].some(isArray)) : [];
+      const rows = held && Object.values(html).some(isArray) ? Object.entries(html).filter((entry): entry is [string, unknown[]] => entry[0] !== '__proto__' && isArray(entry[1]) && entry[1].some(isArray)) : [];
       const others = rows.length === 0 ? html : { ...html, ...Object.fromEntries(rows.map(([key]) => [key, null])) };
       const cleaned = cleanAll(others);
 
@@ -211,8 +211,7 @@ export const createHeadlessPorts = (input: {
         });
       });
 
-      return Object.fromEntries(Object.entries(cleaned).map(([key, value]): [string, unknown] =>
-        [key, rich.includes(key) && typeof value === 'string' ? htmlToSegmentsNode(value) : value]));
+      return mapRecord(cleaned, (value, key) => (rich.includes(key) && typeof value === 'string' ? htmlToSegmentsNode(value) : value));
     },
     keepsText: (type, field) => {
       const rules = input.sanitizeFor(type) ?? NO_RULES;

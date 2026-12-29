@@ -3612,7 +3612,8 @@ export class DatabaseTool implements BlockTool {
     this.syncFileDrop();
     this.scheduleDue();
 
-    this.rerenderView();
+    if (this.viewsReadOnly) this.controls.dropSearch();
+    this.rerenderView({ keepDrawer: this.turnCardDrawer() });
     this.api.events.emit(DATABASE_RENDERED_EVENT, { databaseId: this.block.id });
   }
 
@@ -6121,8 +6122,9 @@ export class DatabaseTool implements BlockTool {
     }
 
     const writes = !this.viewsReadOnly && !this.structureLocked();
-    // Up to 650 px the toolbar has no ⤢ (database.css), so there the menu also shows without the right to change views.
-    const more = writes || (isMobileScreen() && !this.linked && !this.fullPage) ? this.tabBar.titleMoreButton(!single || !writes) : null;
+    // A reader has no toolbar, and up to 650 px it has no ⤢ (database.css). Then this menu is the way to the full page.
+    const noOpener = this.viewsReadOnly || isMobileScreen();
+    const more = writes || (noOpener && !this.linked && !this.fullPage) ? this.tabBar.titleMoreButton(!single || !writes) : null;
 
     this.titleRowElement.querySelectorAll(':scope > [data-blok-database-title-more]').forEach((el) => {
       if (el !== more) el.remove();
@@ -12276,6 +12278,28 @@ export class DatabaseTool implements BlockTool {
     drawer?.destroy();
     // destroy() skips onClose; a held picker must not keep its keys suspended.
     this.endRelatedPeek();
+  }
+
+  /** Turns an open row page in place; false when there is none to keep. One opened from a dashboard follows that dashboard, so it closes. */
+  private turnCardDrawer(): boolean {
+    const session = this.cardDrawerSession;
+    const drawer = this.cardDrawer;
+    const rowId = drawer?.openRowId ?? null;
+
+    if (session === null || session.origin !== undefined || drawer === null || rowId === null) return false;
+    const root = document.activeElement?.closest('[data-blok-database-drawer]') ?? null;
+    const focusedButton = focusedButtonKey(root);
+
+    session.readOnly = this.readOnly;
+    drawer.setReadOnly(this.readOnly, this.coverUploader());
+    if (root !== null) refocusButton(root, focusedButton);
+    if (this.templates.some((template) => template.id === rowId)) this.showTemplateBanner(rowId);
+    if (this.config.rowPages !== undefined && !this.readOnly && this.model.getRow(rowId) !== undefined) {
+      if (this.model.getRow(rowId)?.pageId === undefined) drawer.setRowPageLookup(rowId, 'pending');
+      void this.resolveRowPage(rowId);
+    }
+
+    return true;
   }
 
   private revokeCardDrawer(origin: DrawerAuthority): void {

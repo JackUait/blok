@@ -1293,3 +1293,36 @@ test.describe('property rows', () => {
     await expect.poll(notes).toBeUndefined();
   });
 });
+
+test.describe('the editor turns to writing while a row page is open', () => {
+  const long = (mode: 'side' | 'full'): OutputBlockData[] => blocks({ openPagesIn: mode }).flatMap((block): OutputBlockData[] => {
+    if (block.id === 'b1') {
+      return Array.from({ length: 40 }, (_, at) => ({ id: `b${at + 1}`, type: 'paragraph', parent: 'r1', data: { text: `Line ${at + 1}` } }));
+    }
+
+    return [block.id === 'r1' ? { ...block, content: Array.from({ length: 40 }, (_, at) => `b${at + 1}`) } : block];
+  });
+
+  for (const mode of ['side', 'full'] as const) {
+    test(`${mode}: the text a person reads stays where it is, and takes text`, async ({ page }) => {
+      await mount(page, long(mode), true);
+      await openRow(page, 'r1');
+      await expect(peek(page)).toHaveAttribute('data-open', '');
+      await expect.poll(() => peek(page).evaluate((el) => el.getAnimations().length)).toBe(0);
+      const line = body(page).getByText('Line 30', { exact: true });
+      const top = (): Promise<number> => line.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+
+      await line.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      const before = await top();
+
+      await page.evaluate(async () => { await window.blokInstance?.readOnly.set(false); });
+      await expect(peekTitle(page)).not.toHaveAttribute('readonly', '');
+      await expect.poll(async () => Math.abs(await top() - before)).toBeLessThanOrEqual(1);
+
+      await line.click();
+      await page.keyboard.press('End');
+      await page.keyboard.type(' more');
+      await expect(body(page).getByText('Line 30 more', { exact: true })).toBeVisible();
+    });
+  }
+});

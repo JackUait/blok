@@ -209,6 +209,34 @@ describe('a database whose editor switches between reading and writing in place'
     expect(field).toHaveFocus();
   });
 
+  it('a search ends when the page turns to reading: every row shows, and no field stays', async () => {
+    const [database, first] = doc(1);
+    const api = await make([
+      { ...database, content: ['r1', 'r2'] },
+      first,
+      { id: 'r2', type: 'database-row', parent: 'db', data: { properties: { t: 'Other', notes: 'n' }, position: 'a1' } },
+    ], false);
+    const shown = (): Array<string | null> => [...root().querySelectorAll('[data-blok-database-table-row][data-row-id]')].map((el) => el.getAttribute('data-row-id'));
+
+    root().querySelector<HTMLElement>('[data-blok-testid="database-toolbar-search"]')?.click();
+    const field = root().querySelector<HTMLInputElement>('[data-blok-testid="database-search-input"]');
+
+    if (field === null) throw new Error('no search field');
+    field.value = 'Other';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    await quiet();
+    expect(shown()).toEqual(['r2']);
+    await setReadOnly(api, true);
+
+    expect(shown()).toEqual(['r1', 'r2']);
+    await setReadOnly(api, false);
+
+    expect(shown()).toEqual(['r1', 'r2']);
+    expect(root().querySelector('[data-blok-testid="database-search-input"]')).toBeNull();
+    expect(root().querySelector('[data-blok-database-search-clear]')).toBeNull();
+    expect(root().querySelector<HTMLElement>('[data-blok-testid="database-toolbar-search"]')?.hidden).toBe(false);
+  });
+
   // The toolbar's full page button is hidden up to 650 px, so the title menu is the only way there.
   describe('on a phone, for people who may not change views', () => {
     it.each([1, 2])('a reader, with %i view(s), gets the title menu with "View database" alone', async (views) => {

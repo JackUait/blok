@@ -63,6 +63,7 @@ import { nanoid } from 'nanoid';
 import { PageLayoutBuilder } from './page-layout-builder';
 import { RowPageTakeover } from './row-page-takeover';
 import { OverflowList, tabsThatFit } from '../../components/utils/overflow-list';
+import { findScrollableAncestor } from '../../components/modules/drag/utils/findScrollableAncestor';
 import { NoEditorConstructorError, loadEditorConstructor } from '../../components/utils/editor-constructor';
 import { logLabeled } from '../../components/utils/logger';
 import { prefersReducedMotion } from '../../components/utils/reduced-motion';
@@ -178,6 +179,7 @@ interface BlokInstance {
   save(): Promise<OutputData>;
   destroy(): void;
   isReady: Promise<void>;
+  readOnly?: { set(state: boolean): Promise<boolean> };
   i18n: { update(options: { direction: 'ltr' | 'rtl' }): Promise<void> };
 }
 
@@ -533,7 +535,7 @@ export class DatabaseCardDrawer {
   private readonly takeover: RowPageTakeover;
   /** Held while a side or center peek shows: the page under it does not scroll. */
   private readonly pageScroll = new ScrollLocker();
-  private readonly readOnly: boolean;
+  private readOnly: boolean;
   private readonly i18n: I18n | undefined;
   private readonly toolsConfig: ToolsConfig | undefined;
   private readonly rowPages: DatabaseRowPages | undefined;
@@ -585,7 +587,7 @@ export class DatabaseCardDrawer {
   private readonly onEscapeClose: CardDrawerOptions['onEscapeClose'];
   private readonly onCoverChange: CardDrawerOptions['onCoverChange'];
   private readonly onCoverPositionChange: CardDrawerOptions['onCoverPositionChange'];
-  private readonly uploadCover: CardDrawerOptions['uploadCover'];
+  private uploadCover: CardDrawerOptions['uploadCover'];
   private readonly onPageLayoutChange: CardDrawerOptions['onPageLayoutChange'];
   private readonly onPageLayoutBirth: CardDrawerOptions['onPageLayoutBirth'];
   private readonly onCustomizeDiscard: CardDrawerOptions['onCustomizeDiscard'];
@@ -749,6 +751,83 @@ export class DatabaseCardDrawer {
 
   get isOpen(): boolean {
     return this.drawer !== null;
+  }
+
+  /** Turns the open page to reading or writing in place: it keeps its form, body, scroll and focus. */
+  setReadOnly(readOnly: boolean, uploadCover: CardDrawerOptions['uploadCover']): void {
+    const row = this.currentRow;
+
+    this.readOnly = readOnly;
+    this.uploadCover = uploadCover;
+    if (this.drawer === null || row === null) return;
+    if (readOnly) this.dropEdits();
+    this.drawer.querySelector<HTMLTextAreaElement>('[data-blok-database-drawer-title]')?.toggleAttribute('readonly', readOnly);
+    this.syncCopyLinkButton();
+    this.syncActionsButton();
+    this.keepPlace(() => {
+      this.refreshSchema(this.schema);
+      this.drawer?.querySelector('[data-blok-database-drawer-page-head]')?.replaceWith(this.buildPageHead(row));
+    });
+    this.turnBody(row);
+  }
+
+  /** Closes what only a writer may have open. Drafts go: from here nothing may be written. */
+  private dropEdits(): void {
+    this.closeModeMenu();
+    this.cancelCellEditor();
+    this.emojiPicker?.close();
+    this.coverPicker?.close();
+    this.coverPicker = null;
+    this.propertyTypePopover?.close();
+    this.coverReposition?.cancel();
+    if (this.draft !== null) this.discardTabDraft();
+    this.draft = null;
+    this.closeBuilder();
+  }
+
+  /** The head and the properties above the body change their height; the text a person reads must not move. */
+  private keepPlace(change: () => void): void {
+    const body = this.drawer?.querySelector<HTMLElement>('[data-blok-database-drawer-editor]') ?? null;
+    const scroller = findScrollableAncestor(body) ?? document.scrollingElement;
+    const scrolled = (scroller?.scrollTop ?? 0) > 0;
+    const before = body?.getBoundingClientRect().top ?? 0;
+
+    change();
+    if (body === null || scroller === null || !scrolled) return;
+    scroller.scrollTop += body.getBoundingClientRect().top - before;
+  }
+
+  private turnBody(row: DatabaseRow): void {
+    const holder = this.drawer?.querySelector<HTMLElement>('[data-blok-database-drawer-editor]') ?? null;
+
+    // A page the host mounted is the host's to turn.
+    if (holder === null || this.mountedPageId !== undefined) return;
+    if (this.attachedBodyRowId === row.id) {
+      holder.toggleAttribute('inert', this.readOnly || this.pendingBodyRows.has(row.id));
+
+      return;
+    }
+    if (this.rowPages === undefined && this.rowBody !== undefined && !this.readOnly) {
+      // The old body turns into blocks here. Later, not now: during the switch core reports no change, so the host would not save them.
+      queueMicrotask(() => {
+        if (this.readOnly || this.currentRowId !== row.id || this.currentRow === null || this.attachedBodyRowId !== null || !holder.isConnected) return;
+        const latest = this.currentRow;
+
+        this.keepPlace(() => {
+          this.blokInstance?.destroy();
+          this.blokInstance = null;
+          this.isBodyChanged = null;
+          holder.replaceChildren();
+          this.initNestedEditor(holder, latest);
+        });
+      });
+
+      return;
+    }
+    const instance = this.blokInstance;
+
+    // One that is still loading reads the flag when it is made.
+    void instance?.isReady.then(() => (this.blokInstance === instance ? instance.readOnly?.set(this.readOnly) : undefined));
   }
 
   setDescriptionPropertyId(propertyId: string): void {

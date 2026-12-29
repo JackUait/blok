@@ -3580,7 +3580,7 @@ export class DatabaseTool implements BlockTool {
     this.syncFileDrop();
     this.scheduleDue();
 
-    this.rerenderView();
+    this.rerenderView({ keepDrawer: this.turnCardDrawer() });
     this.api.events.emit(DATABASE_RENDERED_EVENT, { databaseId: this.block.id });
   }
 
@@ -12236,6 +12236,28 @@ export class DatabaseTool implements BlockTool {
     drawer?.destroy();
     // destroy() skips onClose; a held picker must not keep its keys suspended.
     this.endRelatedPeek();
+  }
+
+  /** Turns an open row page in place; false when there is none to keep. One opened from a dashboard follows that dashboard, so it closes. */
+  private turnCardDrawer(): boolean {
+    const session = this.cardDrawerSession;
+    const drawer = this.cardDrawer;
+    const rowId = drawer?.openRowId ?? null;
+
+    if (session === null || session.origin !== undefined || drawer === null || rowId === null) return false;
+    const root = document.activeElement?.closest('[data-blok-database-drawer]') ?? null;
+    const focusedButton = focusedButtonKey(root);
+
+    session.readOnly = this.readOnly;
+    drawer.setReadOnly(this.readOnly, this.coverUploader());
+    if (root !== null) refocusButton(root, focusedButton);
+    if (this.templates.some((template) => template.id === rowId)) this.showTemplateBanner(rowId);
+    if (this.config.rowPages !== undefined && !this.readOnly && this.model.getRow(rowId) !== undefined) {
+      if (this.model.getRow(rowId)?.pageId === undefined) drawer.setRowPageLookup(rowId, 'pending');
+      void this.resolveRowPage(rowId);
+    }
+
+    return true;
   }
 
   private revokeCardDrawer(origin: DrawerAuthority): void {

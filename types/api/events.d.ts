@@ -1,4 +1,4 @@
-import { BlokEditorEventMap, BlockReplayCapture, DatabaseRowNotMovedPayload, LayerChangedPayload } from '../events/editor-events';
+import { BlokEditorEventMap, BlockReplayCapture, BlocksCutPastedPayload, DatabaseRowNotMovedPayload, LayerChangedPayload } from '../events/editor-events';
 
 /**
  * Describes Blok`s events API.
@@ -16,6 +16,7 @@ export interface Events {
    */
   emit(eventName: 'block replayed', data: BlockReplayCapture): void;
   emit(eventName: 'database:rowNotMoved', data: DatabaseRowNotMovedPayload): void;
+  emit(eventName: 'blocks:cutPasted', data: BlocksCutPastedPayload): void;
   emit(eventName: 'layer:changed', data: LayerChangedPayload): void;
   emit<Name extends keyof BlokEditorEventMap>(eventName: Name, data: BlokEditorEventMap[Name]): void;
 
@@ -35,6 +36,7 @@ export interface Events {
    */
   off(eventName: 'block replayed', callback: (data: BlockReplayCapture) => void): void;
   off(eventName: 'database:rowNotMoved', callback: (data: DatabaseRowNotMovedPayload) => void): void;
+  off(eventName: 'blocks:cutPasted', callback: (data: BlocksCutPastedPayload) => void): void;
   off(eventName: 'layer:changed', callback: (data: LayerChangedPayload) => void): void;
   off<Name extends keyof BlokEditorEventMap>(eventName: Name, callback: (data: BlokEditorEventMap[Name]) => void): void;
 
@@ -54,6 +56,7 @@ export interface Events {
    */
   on(eventName: 'block replayed', callback: (data: BlockReplayCapture) => void): void;
   on(eventName: 'database:rowNotMoved', callback: (data: DatabaseRowNotMovedPayload) => void): void;
+  on(eventName: 'blocks:cutPasted', callback: (data: BlocksCutPastedPayload) => void): void;
   on(eventName: 'layer:changed', callback: (data: LayerChangedPayload) => void): void;
   on<Name extends keyof BlokEditorEventMap>(eventName: Name, callback: (data: BlokEditorEventMap[Name]) => void): void;
 

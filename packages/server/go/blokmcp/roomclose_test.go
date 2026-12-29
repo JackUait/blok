@@ -250,3 +250,22 @@ func TestAClosedRoomDoesNotWaitWhenTheServerClosedFirst(t *testing.T) {
 		t.Fatalf("close waited %v after the server closed", waited)
 	}
 }
+
+func TestASessionStartsOnTheDocTheRoomHoldsOnceItsLockIsFree(t *testing.T) {
+	room, _ := closingRoom(t)
+	live := &liveSession{room: room}
+	started := make(chan struct{})
+	room.mu.Lock()
+	go func() {
+		live.start()
+		close(started)
+	}()
+	// Long enough for a start that does not wait for the lock to touch the doc.
+	time.Sleep(50 * time.Millisecond)
+	room.resetDoc()
+	room.mu.Unlock()
+	<-started
+	if live.undoDoc != room.doc {
+		t.Fatal("the undo steps follow a doc the room no longer holds")
+	}
+}

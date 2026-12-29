@@ -16,20 +16,26 @@ public sealed class WebSocketAbortTests
 {
   private const int Frames = 200;
 
-  [Fact]
-  public async Task NoBufferedFrameIsReceivedAfterAnAbort()
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task NoBufferedFrameIsReceivedAfterAnAbort(bool slowPeer)
   {
-    var outcome = await ReceiveAfterAbortAsync(keepAlive: false);
+    var outcome = await ReceiveAfterAbortAsync(keepAlive: false, slowPeer);
 
+    Assert.True(outcome.FramesWereSent, "the abort came before the frames, so it proves nothing");
     Assert.Equal(0, outcome.Frames);
     Assert.NotNull(outcome.Error);
   }
 
-  [Fact]
-  public async Task NoBufferedFrameIsReceivedAfterAKeepAliveTimeout()
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task NoBufferedFrameIsReceivedAfterAKeepAliveTimeout(bool slowPeer)
   {
-    var outcome = await ReceiveAfterAbortAsync(keepAlive: true);
+    var outcome = await ReceiveAfterAbortAsync(keepAlive: true, slowPeer);
 
+    Assert.True(outcome.FramesWereSent, "the abort came before the frames, so it proves nothing");
     Assert.Equal(0, outcome.Frames);
     Assert.NotNull(outcome.Error);
   }
@@ -43,11 +49,12 @@ public sealed class WebSocketAbortTests
     Assert.Equal(Frames, outcome.Frames);
   }
 
-  private sealed record Outcome(int Frames, string? Error);
+  private sealed record Outcome(int Frames, string? Error, bool FramesWereSent);
 
-  private static async Task<Outcome> ReceiveAfterAbortAsync(bool? keepAlive)
+  private static async Task<Outcome> ReceiveAfterAbortAsync(bool? keepAlive, bool slowPeer = false)
   {
     var outcome = new TaskCompletionSource<Outcome>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var sent = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     var builder = WebApplication.CreateBuilder();
     builder.WebHost.UseUrls("http://127.0.0.1:0");
     await using var app = builder.Build();
@@ -62,9 +69,10 @@ public sealed class WebSocketAbortTests
         accept.KeepAliveTimeout = TimeSpan.FromMilliseconds(200);
       }
 
+      // Before the accept, which starts the keep-alive clock. An abort during
+      // the peer's send would reset the connection under it.
+      await sent.Task.WaitAsync(TimeSpan.FromSeconds(10));
       using var socket = await context.WebSockets.AcceptWebSocketAsync(accept);
-      // Long enough for every frame to sit in the transport's buffer.
-      await Task.Delay(300);
 
       if (keepAlive == true)
       {
@@ -79,9 +87,12 @@ public sealed class WebSocketAbortTests
       }
       else if (keepAlive == false)
       {
+        // One frame here means the ones behind it are here too.
+        await socket.ReceiveAsync(new byte[256], CancellationToken.None);
         socket.Abort();
       }
 
+      var framesWereSent = sent.Task.IsCompleted;
       var frames = 0;
       string? error = null;
       var buffer = new byte[256];
@@ -99,7 +110,7 @@ public sealed class WebSocketAbortTests
         error = exception.GetType().Name + ": " + exception.Message;
       }
 
-      outcome.TrySetResult(new Outcome(frames, error));
+      outcome.TrySetResult(new Outcome(frames, error, framesWereSent));
     });
     await app.StartAsync();
 
@@ -114,23 +125,21 @@ public sealed class WebSocketAbortTests
         "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n" +
         "Sec-WebSocket-Version: 13\r\n\r\n";
     await peer.SendAsync(Encoding.ASCII.GetBytes(request));
-    var head = new StringBuilder();
-    var one = new byte[1];
 
-    while (!head.ToString().EndsWith("\r\n\r\n", StringComparison.Ordinal))
-    {
-      Assert.Equal(1, await peer.ReceiveAsync(one));
-      head.Append((char)one[0]);
-    }
-
-    Assert.StartsWith("HTTP/1.1 101", head.ToString(), StringComparison.Ordinal);
-
-    // The peer never reads again, so it never answers a ping.
     var frame = new List<byte> { 0x82, 0x80 | 100, 1, 2, 3, 4 };
     frame.AddRange(Enumerable.Repeat((byte)0, 100).Select((value, index) => (byte)(value ^ (index % 4 + 1))));
     var all = Enumerable.Repeat(frame, Frames).SelectMany(bytes => bytes).ToArray();
-    await peer.SendAsync(all);
 
+    if (slowPeer)
+    {
+      await Task.Delay(TimeSpan.FromSeconds(1));
+    }
+
+    await peer.SendAsync(all);
+    sent.SetResult();
+
+    // The peer never reads, so it never answers a ping. Reading the 101 would
+    // race with the abort: a reset may throw away what was not read yet.
     return await outcome.Task.WaitAsync(TimeSpan.FromSeconds(10));
   }
 }

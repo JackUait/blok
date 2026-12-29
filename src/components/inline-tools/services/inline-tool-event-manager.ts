@@ -52,6 +52,8 @@ export interface InlineToolEventHandler {
   isRelevant?(selection: Selection): boolean;
 }
 
+type ReadOnlyCheck = (selection: Selection) => boolean;
+
 /**
  * Singleton manager for inline tool document-level events.
  *
@@ -61,8 +63,8 @@ export interface InlineToolEventHandler {
  */
 export class InlineToolEventManager {
   private static instance: InlineToolEventManager | null = null;
-  /** The editors using the manager. A set, so a second release is harmless. */
-  private static readonly owners = new Set<unknown>();
+  /** The editors using the manager, each with its check. A map, so a second release is harmless. */
+  private static readonly owners = new Map<unknown, ReadOnlyCheck | undefined>();
   private readonly handlers = new Map<string, InlineToolEventHandler>();
   private listenersRegistered = false;
 
@@ -84,9 +86,10 @@ export class InlineToolEventManager {
   /**
    * An editor starts using the manager.
    * @param owner - the editor's handle, passed again to {@link release}
+   * @param isReadOnly - whether the selection is in this editor and may only be read there
    */
-  public static acquire(owner: unknown): void {
-    InlineToolEventManager.owners.add(owner);
+  public static acquire(owner: unknown, isReadOnly?: ReadOnlyCheck): void {
+    InlineToolEventManager.owners.set(owner, isReadOnly);
   }
 
   /**
@@ -264,6 +267,12 @@ export class InlineToolEventManager {
 
       // A plain-text field drops formatting on save, so block the browser's too.
       if (isInsidePlainTextField(nodeToElement(selection.anchorNode))) {
+        event.preventDefault();
+
+        return;
+      }
+
+      if ([...InlineToolEventManager.owners.values()].some((isReadOnly) => isReadOnly?.(selection))) {
         event.preventDefault();
 
         return;

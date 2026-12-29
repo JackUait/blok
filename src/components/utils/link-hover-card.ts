@@ -103,10 +103,10 @@ interface LinkHoverCardOptions {
   labels: LinkHoverCardLabels;
   callbacks: LinkHoverCardCallbacks;
   /**
-   * Whether the edit affordance should be shown. Returns false in read-only
-   * mode, where editing the href is not possible.
+   * Whether the edit affordance should be shown for this link. Returns false
+   * over read-only text, where editing the href is not possible.
    */
-  canEdit: () => boolean;
+  canEdit: (anchor: HTMLAnchorElement) => boolean;
 }
 
 /**
@@ -182,7 +182,7 @@ export class LinkHoverCard {
 
   private readonly callbacks: LinkHoverCardCallbacks;
 
-  private readonly canEdit: () => boolean;
+  private readonly canEdit: (anchor: HTMLAnchorElement) => boolean;
 
   constructor(options: LinkHoverCardOptions) {
     this.labels = options.labels;
@@ -241,7 +241,7 @@ export class LinkHoverCard {
     // The `hidden` attribute alone doesn't hide it: the button's `inline-flex`
     // utility (same specificity as the UA `[hidden] { display: none }` rule)
     // wins, so also force `display` inline — an inline style beats the class.
-    const canEdit = this.canEdit();
+    const canEdit = this.canEdit(anchor);
 
     this.nodes.editButton.hidden = !canEdit;
     this.nodes.editButton.style.display = canEdit ? '' : 'none';

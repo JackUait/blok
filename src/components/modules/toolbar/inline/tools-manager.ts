@@ -4,6 +4,7 @@ import { Dom as $ } from '../../../dom';
 import { SelectionUtils } from '../../../selection/index';
 import { CommonInternalSettings } from '../../../tools/base';
 import type { InlineToolAdapter } from '../../../tools/inline';
+import { isTextReadOnly } from '../../../utils/read-only-text';
 
 /**
  * InlineToolsManager handles getting and creating inline tool instances.
@@ -25,19 +26,18 @@ export class InlineToolsManager {
   }
 
   /**
-   * Get tools available for current block (filtered by read-only)
+   * Get tools available for current block (those that write are left out over read-only text)
    */
   public getAvailableTools(): InlineToolAdapter[] {
-    const { ReadOnly } = this.getBlok();
     const currentBlock = this.getCurrentBlock();
 
     if (!currentBlock) {
       return [];
     }
 
-    return Array.from(currentBlock.tool.inlineTools.values()).filter((tool) => {
-      return !(ReadOnly.isEnabled && !tool.isReadOnlySupported);
-    });
+    const readOnly = isTextReadOnly(this.getBlok(), this.resolveSelection());
+
+    return Array.from(currentBlock.tool.inlineTools.values()).filter((tool) => !readOnly || tool.isReadOnlySupported);
   }
 
   /**

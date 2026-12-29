@@ -234,6 +234,20 @@ describe('InlineToolbar inline tool instance destroy lifecycle', () => {
     expect(destroyB).toHaveBeenCalledTimes(1);
   });
 
+  it('says when the selected text has other tools than the open ones', async () => {
+    stubOpenInstances([{ render: vi.fn(() => ({ name: 'a' })) }]);
+    expect(inlineToolbar.hasOtherTools).toBe(false);
+
+    await inlineToolbar.tryToShow();
+    expect(inlineToolbar.hasOtherTools).toBe(false);
+
+    internals().toolsManager.getAvailableTools.mockReturnValue([]);
+    expect(inlineToolbar.hasOtherTools).toBe(true);
+
+    internals().toolsManager.getAvailableTools.mockReturnValue([{ name: 'tool-0' }, { name: 'tool-1' }]);
+    expect(inlineToolbar.hasOtherTools).toBe(true);
+  });
+
   it('close() tolerates instances without destroy and a destroy that throws', async () => {
     const throwingDestroy = vi.fn(() => {
       throw new Error('tool teardown blew up');

@@ -274,6 +274,11 @@ export class SelectionController extends Controller {
       this.pointerSelection = null;
     }
 
+    // Keys, selection handles and scripts change the range with no press that would close the toolbar.
+    if (!clickedOutsideBlockContent && this.Blok.InlineToolbar.hasOtherTools) {
+      this.Blok.InlineToolbar.close();
+    }
+
     if (this.Blok.InlineToolbar.opened && !this.Blok.InlineToolbar.hasNestedPopoverOpen) {
       return;
     }

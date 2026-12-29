@@ -4,6 +4,7 @@ import type { PropertyDefinition } from '../../shared/database/types';
 import type { CellEditorHandle } from '../../tools/database/cells/types';
 import { TODO_KEYS } from '../../tools/list/constants';
 import { loadSheet } from '../utils/lazy-styles';
+import { isElementReadOnly } from '../utils/read-only-text';
 import { personAvatar } from '../ui/person-avatar';
 import type { Block } from '../block';
 
@@ -30,7 +31,7 @@ export class TodoMeta extends Module {
     this.listeners.on(this.Blok.UI.nodes.wrapper, 'click', (event: Event) => {
       const target = event.target instanceof Element ? event.target.closest<HTMLElement>(PICKER_SELECTOR) : null;
 
-      if (target === null || target.closest(`[${DATA_ATTR.editor}]`) !== this.Blok.UI.nodes.wrapper || this.Blok.ReadOnly.isEnabled) {
+      if (target === null || target.closest(`[${DATA_ATTR.editor}]`) !== this.Blok.UI.nodes.wrapper || isElementReadOnly(this.Blok, target)) {
         return;
       }
       event.preventDefault();

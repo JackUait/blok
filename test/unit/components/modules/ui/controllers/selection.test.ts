@@ -690,6 +690,28 @@ describe('SelectionController', () => {
       expect(blok.InlineToolbar.tryToShow).not.toHaveBeenCalled();
     });
 
+    it.each([ true, false ])('shows the open toolbar anew when the selected text has other tools: %s', (hasOtherTools) => {
+      const { controller, blok, wrapper } = createSelectionController();
+      const content = document.createElement('div');
+
+      content.setAttribute('data-blok-testid', 'block-content');
+      content.textContent = 'text';
+      wrapper.appendChild(content);
+      Object.assign(blok.InlineToolbar, { opened: true, hasOtherTools });
+      vi.mocked(blok.InlineToolbar.close).mockImplementation(() => {
+        Object.assign(blok.InlineToolbar, { opened: false, hasOtherTools: false });
+      });
+      window.getSelection()?.selectAllChildren(content);
+
+      controller.enable();
+      document.dispatchEvent(new Event('selectionchange'));
+      vi.runAllTimers();
+
+      expect(blok.InlineToolbar.close).toHaveBeenCalledTimes(hasOtherTools ? 1 : 0);
+      expect(blok.InlineToolbar.tryToShow).toHaveBeenCalledTimes(hasOtherTools ? 1 : 0);
+      window.getSelection()?.removeAllRanges();
+    });
+
     it('closes inline toolbar when clicked outside block content', async () => {
       const { controller, blok } = createSelectionController();
       const outsideElement = document.createElement('div');

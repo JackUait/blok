@@ -13,6 +13,7 @@ import { phoneToolPlace } from '../../../../shared/inline-tool-order';
 import { standOnKeyboard } from '../../../utils/stand-on-keyboard';
 import { isPhoneTouch } from '../../../utils/touch-hold';
 import { getElementDirection } from '../../../utils/direction';
+import { isTextReadOnly } from '../../../utils/read-only-text';
 import type { Popover, PopoverItemParams } from '../../../utils/popover';
 import { PopoverInline } from '../../../utils/popover/popover-inline';
 import { PopoverItemType } from '../../../utils/popover/components/popover-item';
@@ -274,7 +275,13 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
       }
     });
 
-    InlineToolEventManager.acquire(this);
+    // Bold and superscript listen for their keys there, not through this toolbar.
+    InlineToolEventManager.acquire(this, (selection) => {
+      const { anchorNode } = selection;
+      const element = anchorNode instanceof Element ? anchorNode : anchorNode?.parentElement;
+
+      return element?.closest(`[${DATA_ATTR.editor}]`) === this.Blok.UI.nodes.wrapper && isTextReadOnly(this.Blok, selection);
+    });
 
     // Schedule initialization
     this.lifecycleManager.schedule();
@@ -432,6 +439,18 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
    */
   public isRestoredRange(range: Range | null): boolean {
     return range !== null && this.restoredRange !== null && InlineToolbar.samePoints(range, this.restoredRange);
+  }
+
+  /** Whether the open toolbar offers other tools than the selected text has: a read-only block has fewer. */
+  public get hasOtherTools(): boolean {
+    if (!this.opened) {
+      return false;
+    }
+
+    const wanted = this.toolsManager.getAvailableTools();
+    const shown = new Set([...this.tools.keys()].map(({ name }) => name));
+
+    return wanted.length !== shown.size || wanted.some(({ name }) => !shown.has(name));
   }
 
   /**
@@ -991,6 +1010,11 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
    * Activates inline tool triggered by keyboard shortcut
    */
   private async activateToolByShortcut(toolName: string): Promise<void> {
+    // Below, a tool runs even with no toolbar open, so its key is stopped here.
+    if (this.Blok.Tools.inlineTools.get(toolName)?.isReadOnlySupported !== true && isTextReadOnly(this.Blok, SelectionUtils.get())) {
+      return;
+    }
+
     /**
      * Some popover-entry tools expose a direct keyboard-apply hook (e.g. Marker
      * re-applies the last-used color). Their shortcut applies instantly rather

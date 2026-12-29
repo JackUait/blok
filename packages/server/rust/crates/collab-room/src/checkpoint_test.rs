@@ -181,7 +181,8 @@ async fn pending_yjs_state_prevents_checkpoint_advancement() {
     let second = update_appending(&author, "b");
 
     send_operation(&membership, &writer, OP_ONE, update_appending(&other, "z")).await;
-    send_operation(&membership, &writer, OP_TWO, second).await;
+    // Protocol 1: over protocol 2 it is refused.
+    receive_v1(&manager, second).await;
     manager.settle().await;
 
     assert!(

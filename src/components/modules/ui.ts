@@ -1776,6 +1776,15 @@ export class UI extends Module<UINodes> {
       return;
     }
 
+    // A held button is a text selection or a drag, not a hover: no new card.
+    if (event.buttons !== 0) {
+      if (this.linkHoverCard?.anchor !== anchor) {
+        this.linkHoverCard?.hide();
+      }
+
+      return;
+    }
+
     const card = this.ensureLinkHoverCard();
 
     /** Back on the shown link before the grace hide fired: keep the card. */
@@ -1805,6 +1814,13 @@ export class UI extends Module<UINodes> {
     const related = event.relatedTarget as Node | null;
 
     if (related !== null && anchor.contains(related)) {
+      return;
+    }
+
+    // Under a held button the card would stand in the way of the text selection.
+    if (event.buttons !== 0) {
+      this.linkHoverCard?.hide();
+
       return;
     }
 

@@ -2548,6 +2548,35 @@ describe('UI module — mutants', () => {
       expect(document.body.contains(wrapper)).toBe(false);
     });
 
+    // inline-link-drag-in-text, measured in Notion: the card stays while the press is on the link,
+    // goes when the pointer leaves it, and does not come back under the held button.
+    it('opens no card under a held button, and hides a shown one as the pointer leaves the link', () => {
+      vi.useFakeTimers();
+
+      const { redactor } = createHoverUI();
+      const anchor = addAnchor(redactor, 'https://example.com/drag');
+      const drag = (type: string): void => {
+        anchor.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: 10, clientY: 10, buttons: 1 }));
+      };
+
+      drag('mousemove');
+      vi.advanceTimersByTime(600);
+      expect(cardWrappers()).toHaveLength(0);
+
+      mouseMove(anchor, 10, 10);
+      vi.advanceTimersByTime(400);
+      drag('mousemove');
+      vi.advanceTimersByTime(600);
+      expect(cardWrappers()).toHaveLength(1);
+
+      drag('mouseout');
+      expect(cardWrappers()[0].getAttribute('data-state')).toBe('closed');
+      vi.advanceTimersByTime(200);
+      drag('mousemove');
+      vi.advanceTimersByTime(600);
+      expect(cardWrappers()).toHaveLength(0);
+    });
+
     it('switches to another anchor on the next hover', () => {
       vi.useFakeTimers();
 

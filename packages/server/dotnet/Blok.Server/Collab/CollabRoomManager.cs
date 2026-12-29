@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -1357,6 +1358,53 @@ internal sealed partial class CollabRoomManager : ICollabRoomManager, ICollabDoc
     }
 
     return room is null ? 0 : await room.RecheckAccessAsync(cancellationToken);
+  }
+
+  public async ValueTask<int> AfterReceivedAsync(
+      string documentId,
+      Func<CancellationToken, Task> change,
+      CancellationToken cancellationToken = default)
+  {
+    ArgumentException.ThrowIfNullOrEmpty(documentId);
+    ArgumentNullException.ThrowIfNull(change);
+    var room = Loaded(documentId);
+    var expelled = 0;
+    Exception? failure;
+
+    if (room is not null)
+    {
+      (expelled, failure) = await room.AfterReceivedAsync(change, cancellationToken);
+    }
+    else if (cancellationToken.IsCancellationRequested)
+    {
+      throw new CollabStillReceivingException(new OperationCanceledException(cancellationToken));
+    }
+    else
+    {
+      failure = await CollabHostChange.RunAsync(change, timeProvider);
+    }
+
+    // Opened meanwhile: its members may have been let in before the change.
+    if (Loaded(documentId) is { } opened && opened != room)
+    {
+      failure = await CollabHostChange.RunAsync(
+          async limit => expelled += await opened.RecheckAccessAsync(limit), timeProvider, failure);
+    }
+
+    if (failure is not null)
+    {
+      ExceptionDispatchInfo.Throw(failure);
+    }
+
+    return expelled;
+  }
+
+  private CollabRoom? Loaded(string documentId)
+  {
+    lock (rooms)
+    {
+      return rooms.GetValueOrDefault(documentId);
+    }
   }
 
   /// <summary>

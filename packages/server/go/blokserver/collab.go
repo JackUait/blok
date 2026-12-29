@@ -213,6 +213,10 @@ var (
 	ErrPurgeUnsupported   = room.ErrPurgeUnsupported
 )
 
+// ErrStillReceiving is AfterReceived's refusal, matched with errors.Is: the
+// change did not run.
+var ErrStillReceiving = room.ErrStillReceiving
+
 // PurgeOutcome is CollabDocumentPurgeOutcome.
 type PurgeOutcome int
 
@@ -238,6 +242,37 @@ func (s *Server) RecheckAccess(ctx context.Context, doc string) (int, error) {
 		return 0, err
 	}
 	return manager.RecheckAccess(ctx, doc)
+}
+
+// AfterReceived takes a right away without losing what people already sent.
+// It waits until every message that this server received for doc before the
+// call is worked through, under the rights it came with. Then it runs change,
+// where the host commits the new rights, and rechecks every connection as
+// RecheckAccess does. No message is served between change and the recheck. It
+// answers how many connections were closed.
+//
+// ctx bounds the wait only. When it ends first, change does not run and the
+// error is ErrStillReceiving. What comes after the call does not lengthen the
+// wait, and a connection that ended is not waited for.
+//
+// change holds up everybody in doc. Its context ends after 5 seconds, and it
+// must return then. It must not call this server for the same doc: that waits
+// for change itself. The connections are rechecked after a change that failed
+// too, because it may have been committed.
+//
+// Use RecheckAccess where a right must end at once, such as a removed person
+// or a signed-out session. A client that is over the read-ahead limit of 1 MiB
+// has more on the way, and that counts as later. Call it on each server that
+// serves doc, as RecheckAccess.
+func (s *Server) AfterReceived(ctx context.Context, doc string, change func(context.Context) error) (int, error) {
+	if s.collab == nil {
+		return 0, ErrCollabDisabled
+	}
+	manager, err := s.collab.get()
+	if err != nil {
+		return 0, err
+	}
+	return manager.AfterReceived(ctx, doc, change)
 }
 
 // PurgeDocument is ICollabDocumentPurger.PurgeDocumentAsync: authorize

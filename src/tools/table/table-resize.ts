@@ -70,6 +70,11 @@ export class TableResize {
     this.colWidths[this.dragColIndex] = this.startColWidth;
     this.restoreDragStartStyles();
     this.updateHandlePositions();
+    const handle = this.handles[this.dragColIndex];
+
+    if (handle !== undefined) {
+      handle.style.opacity = '0';
+    }
     this.onDrag?.();
   };
 

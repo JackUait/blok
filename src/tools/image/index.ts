@@ -63,6 +63,7 @@ import {
   renderCaptionRow,
   renderImage,
   renderOverlay,
+  syncAlignCtrl,
   updateOverlayTier,
 } from './ui';
 import type { DarkroomResult } from './darkroom';
@@ -1087,7 +1088,7 @@ export class ImageTool implements BlockTool {
 
   public renderSettings(): MenuConfig {
     const i18n = this.api.i18n;
-    const currentAlignment: ImageAlignment = this.data.alignment ?? 'center';
+    const currentAlignment = this.shownAlignment();
     const captionVisible = this.captionShown();
     const alignments: { value: ImageAlignment; title: string; icon: string }[] = [
       { value: 'left',   title: i18n.t('tools.image.alignmentLeft'),   icon: IconAlignLeft20 },
@@ -1404,6 +1405,7 @@ export class ImageTool implements BlockTool {
     r.setAttribute('data-state', this.state.toLowerCase());
     r.setAttribute('data-size', this.data.size ?? 'full');
     r.setAttribute('data-align', this.data.alignment ?? 'center');
+    r.toggleAttribute('data-align-default', this.data.alignment === undefined);
     r.setAttribute('data-frame', this.data.frame ?? 'none');
     r.setAttribute('data-rounded', this.data.rounded === false ? 'off' : 'on');
     r.setAttribute(
@@ -1581,7 +1583,7 @@ export class ImageTool implements BlockTool {
         if (event.shiftKey) {
           return;
         }
-        openLightbox({ url: this.data.url, alt: this.data.alt, fileName: this.data.fileName, crop: this.data.crop, ...pickEdits(this.data), origin: originEl, i18n: this.api.i18n, filters: this.filters, navigation: this.collectNavigation() });
+        openLightbox({ url: this.data.url, alt: this.data.alt, fileName: this.data.fileName, crop: this.data.crop, ...pickEdits(this.data), origin: originEl, pointerType: event instanceof PointerEvent ? event.pointerType : undefined, i18n: this.api.i18n, filters: this.filters, navigation: this.collectNavigation() });
       });
       this.reloadAttempts = 0;
       imgEl.addEventListener('error', () => this.handleImgLoadFailure(imgEl, figure));
@@ -1609,7 +1611,7 @@ export class ImageTool implements BlockTool {
     if (!this.readOnly) {
       const overlay = renderOverlay({
         state: {
-          alignment: this.data.alignment ?? 'center',
+          alignment: this.shownAlignment(),
           captionVisible: this.captionShown(),
           size: this.data.size ?? 'full',
         },
@@ -1625,6 +1627,11 @@ export class ImageTool implements BlockTool {
         i18n: this.api.i18n,
       });
       figure.appendChild(overlay);
+      // A move in or out of a nested place changes the side with no re-render.
+      const syncAlign = (): void => syncAlignCtrl(overlay, this.shownAlignment());
+
+      figure.addEventListener('pointerenter', syncAlign);
+      figure.addEventListener('focusin', syncAlign);
 
       const moreBtn = overlay.querySelector<HTMLButtonElement>('[data-action="more"]');
       moreBtn?.addEventListener('click', (event) => {
@@ -1745,20 +1752,25 @@ export class ImageTool implements BlockTool {
     const container = figure.parentElement ?? figure;
     const root = this.root;
     const endDrag = (): void => this.root?.removeAttribute('data-resizing');
+    const drag = { resized: false };
+    const onUp = (event: PointerEvent): void => {
+      endDrag();
+      if (drag.resized) this.holdChrome(figure, event);
+    };
     // The figure as it was before the drag, put back on Escape.
     const start = { width: '', margin: '', crop: '', fullWidth: false };
     const edges: ResizeEdge[] = ['left', 'right'];
     for (const edge of edges) {
       const handle = this.createResizeHandle(edge);
       figure.appendChild(handle);
-      handle.addEventListener('pointerup', endDrag);
+      handle.addEventListener('pointerup', onUp);
       handle.addEventListener('pointercancel', endDrag);
       const detach = attachResizeHandle({
         handle,
         figure,
         container,
         edge,
-        alignment: this.data.alignment ?? 'center',
+        alignment: () => this.shownAlignment(),
         // Resolved at drag start: only known once the image sits in a table cell.
         minWidthPx: () => resizeFloorPx(figure),
         // USER rule: a picture is never under 10% of its column.
@@ -1767,6 +1779,7 @@ export class ImageTool implements BlockTool {
         ease: 'after-first-move',
         // Notion hides the + and drag handle while a picture is resized.
         onStart: () => {
+          drag.resized = false;
           start.width = figure.style.getPropertyValue('width');
           start.margin = figure.style.getPropertyValue('margin');
           start.crop = figure.style.getPropertyValue('--blok-image-crop-height');
@@ -1775,6 +1788,7 @@ export class ImageTool implements BlockTool {
           this.watchFullWidth();
         },
         onCancel: () => {
+          drag.resized = false;
           endDrag();
           // An empty value removes the property. Only these three change during a drag (full-width.ts).
           figure.style.setProperty('width', start.width);
@@ -1789,6 +1803,7 @@ export class ImageTool implements BlockTool {
             showFullWidth(figure, bleed, this.data.fullWidthHeight);
           }
           figure.style.setProperty('width', bleed || over > 0 ? '' : `${percent}%`);
+          drag.resized = true;
           this.root?.setAttribute('data-resizing', 'true');
         },
         onCommit: (percent, bleed) => {
@@ -1812,6 +1827,38 @@ export class ImageTool implements BlockTool {
       this.watchFullWidth();
     }
     this.attachHeightHandle(figure);
+  }
+
+  /**
+   * As Notion: a side drag released off the picture leaves its toolbar and grips
+   * shown, until the pointer has been on the picture and left it, or presses elsewhere.
+   */
+  private holdChrome(figure: HTMLElement, release: PointerEvent): void {
+    const root = this.root;
+    const box = figure.getBoundingClientRect();
+    const onPicture = release.clientX >= box.left && release.clientX <= box.right
+      && release.clientY >= box.top && release.clientY <= box.bottom;
+
+    if (root === null || onPicture) return;
+    const state = { visited: false };
+    const within = (event: Event): boolean => event.target instanceof Node && figure.contains(event.target);
+    const drop = (): void => {
+      root.removeAttribute('data-chrome-held');
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerdown', onPress, true);
+    };
+    const onMove = (event: Event): void => {
+      if (within(event)) state.visited = true;
+      else if (state.visited) drop();
+    };
+    const onPress = (event: Event): void => {
+      if (!within(event)) drop();
+    };
+
+    root.setAttribute('data-chrome-held', '');
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerdown', onPress, true);
+    this.resizeDetach.push(drop);
   }
 
   /** Keeps a full-width picture's reach current; started on the first drag or for saved full-width data. */
@@ -1855,6 +1902,17 @@ export class ImageTool implements BlockTool {
     handle.setAttribute('data-role', 'resize-handle');
     handle.setAttribute('data-edge', edge);
     return handle;
+  }
+
+  /** The side the picture stands on. With none saved, CSS picks it by where the block is. */
+  private shownAlignment(): ImageAlignment {
+    if (this.data.alignment !== undefined) return this.data.alignment;
+    if (this.root === null) return 'center';
+    const style = getComputedStyle(this.root);
+
+    if (style.getPropertyValue('--_blok-image-default-align').trim() !== 'start') return 'center';
+
+    return style.direction === 'rtl' ? 'right' : 'left';
   }
 
   private setAlignment(next: ImageAlignment): void {

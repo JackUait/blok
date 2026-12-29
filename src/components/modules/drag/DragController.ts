@@ -4,7 +4,7 @@ import { BlockToolAPI } from '../../block';
 import type { Block } from '../../block';
 import { DATA_ATTR } from '../../constants';
 import { announce } from '../../utils/announcer';
-import { blockAtHolder, childrenIn, structureStamp } from '../../utils/block-structure';
+import { blockAtHolder, childrenIn, nearestChildBefore, structureStamp } from '../../utils/block-structure';
 import { getElementDirection } from '../../utils/direction';
 import { flashBlock } from '../../utils/flash-block';
 import { followsSibling } from '../../utils/follows-sibling';
@@ -20,7 +20,7 @@ import { DragA11y } from './a11y/DragA11y';
 import { DragOperations } from './operations/DragOperations';
 import { DragPreview } from './preview/DragPreview';
 import { DragStateMachine, isActuallyDragging, isDragActive } from './state/DragStateMachine';
-import { DropTargetDetector, type DropTarget } from './target/DropTargetDetector';
+import { DropTargetDetector, type DragSource, type DropTarget } from './target/DropTargetDetector';
 import { AutoScroll, notionEdgeScrollSpeed, visibleBand } from './utils/AutoScroll';
 import { DragCursor } from './utils/dragCursor';
 import { dropFades } from './utils/dropFades';
@@ -62,6 +62,7 @@ import type { OutputBlockData, OutputData } from '../../../../types';
 import { movedDatabases } from '../../../tools/page/database-page-move';
 import { logLabeled } from '../../utils/logger';
 import { largest, smallest } from '../../../shared/large-arrays';
+import type { TreePlacement } from '../../utils/tree-order';
 
 interface BoundHandlers {
   onMouseMove: (e: MouseEvent) => void;
@@ -201,6 +202,16 @@ export class DragController extends Module {
     // Initialization happens lazily; only the touch long-press needs a listener up front.
     document.addEventListener('touchstart', this.onTouchStart, { passive: true });
   }
+
+  /** The slot shown for a file from outside, and the pointer it was found at. */
+  private outsideDrop: { target: Element | null; clientX: number; clientY: number; block: Block; placement: TreePlacement } | null = null;
+
+  /** A scroll moves the rows under a still pointer: the next dragover finds the slot again. */
+  private readonly onOutsideScroll = (): void => {
+    if (this.outsideDrop !== null) {
+      this.outsideDrop.target = null;
+    }
+  };
 
   /** The running drag came from a long press. */
   private touchDrag = false;
@@ -832,6 +843,26 @@ export class DragController extends Module {
       || (dropTarget.edge === 'bottom' && dropTarget.parentId === dropTarget.block.id && hasOwnDropIntoZone(dropTarget.block));
 
     this.dropsIntoTarget = dropTarget.into === true;
+    this.paintSlot(dropTarget, dropsInto, sourceBlock, sourceBlocks);
+    this.announceDropPosition(dropTarget.block, dropTarget.edge, sourceBlocks, isDuplicate, appendInto);
+
+    const measured = this.measureDrop(dropTarget.block);
+
+    // Last: the line is a new box, so any measurement after it lays out the page again.
+    if (!staysMarked && marked !== null) {
+      this.clearLine(marked);
+    }
+    this.showLine(dropTarget, dropsInto);
+    this.rememberDrop(dropTarget, isDuplicate, dropTarget.block.holder, measured);
+  }
+
+  /**
+   * Draws what goes with a drop slot: the place of its line or bar, the hint
+   * lines, and the halo of the container the drop lands in. {@link showLine}
+   * comes after the last measurement.
+   */
+  private paintSlot(dropTarget: DropTarget, dropsInto: boolean, sourceBlock: DragSource, sourceBlocks: Block[]): void {
+    const verticalEdge = dropTarget.edge === 'top' || dropTarget.edge === 'bottom' ? dropTarget.edge : null;
 
     dropTarget.block.holder.style.setProperty('--drop-indicator-depth', String(dropTarget.depth));
 
@@ -894,17 +925,10 @@ export class DragController extends Module {
         this.moveHintLinesToContent(dropTarget.block, dropTarget.edge);
       }
     }
+  }
 
-    this.announceDropPosition(dropTarget.block, dropTarget.edge, sourceBlocks, isDuplicate, appendInto);
-
-    const measured = this.measureDrop(dropTarget.block);
-
-    // Last: the line is a new box, so any measurement after it lays out the page again.
-    if (!staysMarked && marked !== null) {
-      this.clearLine(marked);
-    }
-    dropTarget.block.holder.setAttribute('data-drop-indicator', dropsInto ? 'into' : dropTarget.edge);
-    this.rememberDrop(dropTarget, isDuplicate, dropTarget.block.holder, measured);
+  private showLine(slot: DropTarget, dropsInto: boolean): void {
+    slot.block.holder.setAttribute('data-drop-indicator', dropsInto ? 'into' : slot.edge);
   }
 
   private dropNowhere(marked: Block | null): void {
@@ -964,6 +988,115 @@ export class DragController extends Module {
       fade.cancel();
       fade.play();
     });
+  }
+
+  /**
+   * A file (or a link) from outside over a list row, or over a row nested in
+   * one: Notion gives it the slot a dragged block takes there. Draws the slot
+   * and says where a drop lands, or null where the caller's own line applies.
+   * @param target - the element under the pointer
+   * @param clientX - pointer X
+   * @param clientY - pointer Y
+   * @param toolName - the tool the file becomes, for the parents' child rules
+   * @param clearOwn - takes the caller's line and halo off. Runs before this one
+   *   paints: both may tint the same container.
+   */
+  public outsideDropSlot(target: Element, clientX: number, clientY: number, toolName: string, clearOwn: () => void): TreePlacement | null {
+    const shown = this.outsideDrop;
+
+    // A held file fires dragover over and over: a still pointer reads no layout.
+    if (shown?.target === target && shown.clientX === clientX && shown.clientY === clientY) {
+      return shown.placement;
+    }
+
+    const holder = target.closest(`[${DATA_ATTR.element}]`);
+    const row = this.isDragging || holder === null ? undefined : blockAtHolder(this.Blok.BlockManager.blocks, holder);
+    const isListRow = row !== undefined
+      && (row.name === 'list' || (row.parentId !== null && this.Blok.BlockManager.getBlockById(row.parentId)?.name === 'list'))
+      && !inTableCell(row);
+
+    if (!isListRow) {
+      this.clearOutsideDrop();
+
+      return null;
+    }
+
+    this.lazyInit();
+    if (shown === null) {
+      this.blockIndentStep = readBlockIndentStep(this.Blok.UI.nodes.wrapper);
+      this.sourceIndentStep = this.blockIndentStep;
+      this.targetDetector?.setSourceBlocks([]);
+      this.targetDetector?.setBlockIndentStep(this.blockIndentStep);
+    }
+
+    const source: DragSource = { id: '', name: toolName, parentId: null, holder: document.createElement('div') };
+    const slot = this.targetDetector?.determineDropTarget(target, clientX, clientY, source) ?? null;
+    const isLine = slot !== null && (slot.edge === 'top' || slot.edge === 'bottom')
+      && slot.into !== true && slot.onto !== true && slot.page === undefined && slot.zone === undefined;
+
+    if (!isLine) {
+      this.clearOutsideDrop();
+
+      return null;
+    }
+    if (shown === null) {
+      clearOwn();
+      document.addEventListener('scroll', this.onOutsideScroll, { capture: true, passive: true });
+    }
+    if (shown?.block === slot.block) {
+      this.clearLine(slot.block);
+    }
+
+    this.dropAfter = slot.after === true;
+    this.paintSlot(slot, false, source, []);
+
+    const placement = this.outsideDropPlacement(slot, toolName);
+
+    // As in a block drag: another block's line goes only after the last measurement.
+    if (shown !== null && shown.block !== slot.block) {
+      this.clearLine(shown.block);
+    }
+    this.showLine(slot, false);
+
+    this.outsideDrop = { target, clientX, clientY, block: slot.block, placement };
+
+    return placement;
+  }
+
+  /** Ends the line Paste draws at a block where a block drag's line there ends. */
+  public fitOutsideLineEnds(block: Block): void {
+    this.applyNestedLineEnd(block, this.slotLevel(block, 0, block.parentId, false));
+  }
+
+  /** Takes the outside drop's line and halo off. */
+  public clearOutsideDrop(): void {
+    const shown = this.outsideDrop;
+
+    if (shown === null) {
+      return;
+    }
+
+    document.removeEventListener('scroll', this.onOutsideScroll, { capture: true });
+    this.clearLine(shown.block);
+    this.parentTint.clear();
+    this.dropAfter = false;
+    this.outsideDrop = null;
+  }
+
+  /** Where a file dropped at the drawn line goes: the place handleDropImpl gives a block dropped there. */
+  private outsideDropPlacement(slot: DropTarget, toolName: string): TreePlacement {
+    const { BlockManager } = this.Blok;
+    const { block, depth } = slot;
+    const edge = slot.edge === 'top' ? 'top' : 'bottom';
+    const slotParentId = this.resolveParentForDrop(block, edge);
+    const anchor = this.resolveMoveAnchor(block, edge, slotParentId, []);
+    const index = BlockManager.getBlockIndex(anchor) + (edge === 'bottom' ? 1 : 0);
+    const parentId = slotParentId === null
+      ? this.structuralParentAt(index, toolName, depth)
+      : this.deeperListParentAt(index, toolName, slotParentId, depth) ?? slotParentId;
+    const sibling = nearestChildBefore(BlockManager.blocks, parentId, index);
+
+    return { parentId, afterId: sibling?.id ?? null };
   }
 
   /**
@@ -1687,7 +1820,7 @@ export class DragController extends Module {
    * end. They are background layers on the holder's ::after, which reaches
    * `--drop-hint-reach` px past the holder's inline start for the container line.
    */
-  private applyHintLines(block: Block, edge: 'top' | 'bottom', depth: number, sourceBlock: Block, level: number): void {
+  private applyHintLines(block: Block, edge: 'top' | 'bottom', depth: number, sourceBlock: DragSource, level: number): void {
     if (this.targetDetector === null) {
       return;
     }
@@ -2573,24 +2706,57 @@ export class DragController extends Module {
     dropDepth: number,
     movingIds: Set<string>
   ): string | null {
+    return this.structuralParentAt(this.Blok.BlockManager.getBlockIndex(movedBlock), movedBlock.name, dropDepth, movingIds);
+  }
+
+  /** {@link resolveStructuralParentForDepth} for a `toolName` block at a flat index, in the tree or not yet. */
+  private structuralParentAt(index: number, toolName: string, dropDepth: number, movingIds: Set<string> = new Set()): string | null {
     // A root drop needs no anchor — skip walking (and measuring) every predecessor.
     if (dropDepth <= 0) {
       return null;
     }
 
-    const index = this.Blok.BlockManager.getBlockIndex(movedBlock);
-    const preceding = this.Blok.BlockManager.blocks
-      .slice(0, index)
-      .reverse()
-      .filter(candidate => !movingIds.has(candidate.id))
-      .map(candidate => ({
-        id: candidate.id,
-        isList: candidate.name === 'list',
-        acceptsChildren: isChildToolAllowed(candidate, movedBlock.name) && !isBlockReadOnly(candidate, (id) => this.Blok.BlockManager.getBlockById(id)),
-        depth: this.Blok.BlockManager.getBlockDepth(candidate),
-      }));
+    const { blocks } = this.Blok.BlockManager;
+    const depthOf = (candidate: Block): number => this.Blok.BlockManager.getBlockDepth(candidate);
+    const cursor = { index: index - 1 };
 
-    return resolveStructuralParent(movedBlock.name === 'list', dropDepth, preceding);
+    // The nesting rule never looks past the first block above the wanted depth.
+    while (cursor.index >= 0 && (movingIds.has(blocks[cursor.index].id) || depthOf(blocks[cursor.index]) >= dropDepth)) {
+      cursor.index--;
+    }
+
+    if (cursor.index < 0) {
+      return null;
+    }
+
+    const candidate = blocks[cursor.index];
+
+    return resolveStructuralParent(toolName === 'list', dropDepth, [{
+      id: candidate.id,
+      isList: candidate.name === 'list',
+      acceptsChildren: isChildToolAllowed(candidate, toolName) && !isBlockReadOnly(candidate, (id) => this.Blok.BlockManager.getBlockById(id)),
+      depth: depthOf(candidate),
+    }]);
+  }
+
+  /**
+   * The list item above that a drop inside `parentId` nests under, or null when
+   * it stays in `parentId`: the drop is no deeper than its list levels there.
+   */
+  private deeperListParentAt(index: number, toolName: string, parentId: string, dropDepth: number, movingIds: Set<string> = new Set()): string | null {
+    const { BlockManager } = this.Blok;
+    const parent = BlockManager.getBlockById(parentId);
+    // dropDepth counts list levels only. The block tree also counts the
+    // containers above the list (a toggle), so add those back.
+    const listDepth = this.listLevelsFrom(parentId);
+
+    if (parent === undefined || dropDepth <= listDepth) {
+      return null;
+    }
+
+    const containerDepth = BlockManager.getBlockDepth(parent) + 1 - listDepth;
+
+    return this.structuralParentAt(index, toolName, dropDepth + containerDepth, movingIds);
   }
 
   /**
@@ -2622,16 +2788,7 @@ export class DragController extends Module {
       return;
     }
 
-    // dropDepth counts list levels only. The block tree also counts the
-    // containers above the list (a toggle), so add those back.
-    const listDepth = this.listAncestorCount(block);
-
-    if (dropDepth <= listDepth) {
-      return;
-    }
-
-    const containerDepth = BlockManager.getBlockDepth(block) - listDepth;
-    const nestedParentId = this.resolveStructuralParentForDepth(block, dropDepth + containerDepth, movingIds);
+    const nestedParentId = this.deeperListParentAt(BlockManager.getBlockIndex(block), block.name, parentId, dropDepth, movingIds);
 
     if (nestedParentId === null || nestedParentId === parentId) {
       return;
@@ -2645,18 +2802,15 @@ export class DragController extends Module {
     }
   }
 
-  /**
-   * How many list items the block sits under, counting up to the first ancestor that is not a list.
-   * @param block - the block to measure
-   */
-  private listAncestorCount(block: Block, seen: Set<string> = new Set([block.id])): number {
-    const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
+  /** How many list items sit in a row from `parentId` up, to the first ancestor that is not a list. */
+  private listLevelsFrom(parentId: string | null, seen: Set<string> = new Set()): number {
+    const parent = parentId === null ? undefined : this.Blok.BlockManager.getBlockById(parentId);
 
     if (parent?.name !== 'list' || seen.has(parent.id)) {
       return 0;
     }
 
-    return 1 + this.listAncestorCount(parent, seen.add(parent.id));
+    return 1 + this.listLevelsFrom(parent.parentId, seen.add(parent.id));
   }
 
   /**
@@ -3376,6 +3530,7 @@ export class DragController extends Module {
     this.touchHold.cancel();
     document.removeEventListener('touchstart', this.onTouchStart);
     this.stopDropFocusWatch();
+    this.clearOutsideDrop();
     this.cleanup();
   }
 }

@@ -97,6 +97,8 @@ pub(crate) struct FakeMember {
     pub next_write: Mutex<Option<bool>>,
     pub found_write: Mutex<Option<bool>>,
     pub failure: Mutex<Option<String>>,
+    /// While it holds false, what the member received is not worked through.
+    pub reading: Option<tokio::sync::watch::Sender<bool>>,
 }
 
 impl FakeMember {
@@ -114,6 +116,15 @@ impl FakeMember {
     /// C# V2Member.
     pub fn v2() -> Arc<FakeMember> {
         FakeMember::new("", OperationSource::ClientV2, true)
+    }
+    /// A v2 member that received something nobody worked through yet.
+    pub fn reading() -> Arc<FakeMember> {
+        Arc::new(FakeMember {
+            source: Some(OperationSource::ClientV2),
+            write: true,
+            reading: Some(tokio::sync::watch::Sender::new(false)),
+            ..FakeMember::default()
+        })
     }
     pub fn revoke(&self, failure: Option<&str>) {
         self.revoked.store(failure.is_none(), Ordering::SeqCst);
@@ -162,6 +173,17 @@ impl Member for FakeMember {
             match failure {
                 Some(failure) => Err(failure.into()),
                 None => Ok(!revoked),
+            }
+        })
+    }
+    fn received(&self) -> u64 {
+        1
+    }
+    fn worked_through(&self, mark: u64) -> BoxFuture<'_, ()> {
+        assert_eq!(mark, 1, "the mark is what the member had received");
+        Box::pin(async {
+            if let Some(reading) = &self.reading {
+                let _ = reading.subscribe().wait_for(|done| *done).await;
             }
         })
     }

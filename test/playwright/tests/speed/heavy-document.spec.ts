@@ -307,6 +307,20 @@ const dragSelected = async (page: Page): Promise<void> => {
     await expect(page.getByTestId('drag-preview')).toBeVisible();
   });
 };
+/** A list row with the whole document above it. */
+const lastListRow = (page: Page): Locator => page.locator('[data-blok-id$="6"]').last();
+/** Moves a file over the lower half of that row, where it can go beside the row or into it. */
+const dragFileOver = async (page: Page): Promise<void> => {
+  await lastListRow(page).evaluate((row) => {
+    const box = row.getBoundingClientRect();
+    const dataTransfer = new DataTransfer();
+
+    dataTransfer.items.add(new File([''], 'picture.png', { type: 'image/png' }));
+    [1, 2, 3, 4, 5, 6].forEach((step) => row.dispatchEvent(new DragEvent('dragover', {
+      bubbles: true, cancelable: true, dataTransfer, clientX: box.x + step * 40, clientY: box.bottom - 6,
+    })));
+  });
+};
 const dragOverText = async (page: Page): Promise<void> => {
   const box = await boxOf(page.locator('[data-blok-id="b1"]').getByText('Line').first());
 
@@ -475,6 +489,14 @@ const ONE_BLOCK: Scenario[] = [
     name: 'dragging a block while the page scrolls',
     before: (page) => page.locator('[data-blok-id="b1"]').getByText('Line').first().hover(),
     act: async (page) => dragAtEdge(page, await grip(page)),
+  },
+  {
+    name: 'dragging a file from outside over a list row',
+    before: (page) => lastListRow(page).scrollIntoViewIfNeeded(),
+    act: dragFileOver,
+    check: (page) => expect(lastListRow(page)).toHaveAttribute('data-drop-indicator', 'bottom'),
+    checksItself: true,
+    perBlock: PER_BLOCK_ON_HELD_KEY,
   },
   {
     name: 'undo of a letter',

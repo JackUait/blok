@@ -239,7 +239,6 @@ pub(crate) struct Inner {
     pub(crate) keep_alive_sending: AtomicBool,
     done: watch::Sender<bool>,
     gone: watch::Sender<bool>,
-    #[cfg_attr(not(test), allow(dead_code))]
     ahead: Option<Arc<read_ahead::Shared>>,
     disposed: AtomicBool,
 }
@@ -358,6 +357,21 @@ impl Conn {
     pub async fn peer_gone(&self) {
         let mut gone = self.inner.gone.subscribe();
         let _ = gone.wait_for(|gone| *gone).await;
+    }
+
+    /// How many bytes came from the peer so far, read by receive or not. The
+    /// read-ahead stops at its limit, so there may be more on the way.
+    pub fn received(&self) -> u64 {
+        self.inner.ahead.as_ref().map_or(0, |ahead| ahead.came())
+    }
+
+    /// Resolves once the caller of receive is done with every whole message
+    /// in the first up_to bytes: it called receive again. It stays pending
+    /// when the connection ends first; see done.
+    pub async fn passed(&self, up_to: u64) {
+        if let Some(ahead) = &self.inner.ahead {
+            ahead.passed(up_to).await;
+        }
     }
 
     /// Bytes read ahead and not yet received.
@@ -771,6 +785,8 @@ impl Utf8State {
 mod abort_test;
 #[cfg(test)]
 mod fuzz_test;
+#[cfg(test)]
+mod passed_test;
 #[cfg(test)]
 mod peer_gone_test;
 #[cfg(test)]

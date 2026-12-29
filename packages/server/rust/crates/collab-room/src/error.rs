@@ -42,6 +42,9 @@ pub enum Error {
     PurgeNotAuthorized,
     /// The registered operation store cannot purge; holds its type name.
     PurgeUnsupported(String),
+    /// The wait of after_received was over before all that was received was
+    /// worked through. The change did not run.
+    StillReceiving,
     /// A restore whose point is gone; the restore answers NotFound.
     RestorePointMissing,
     /// A host's own store failure.
@@ -90,6 +93,9 @@ impl fmt::Display for Error {
                 f,
                 "{PURGE_UNSUPPORTED}: the registered collabstore.OperationStore ({store}) must also implement collabstore.PurgeStore"
             ),
+            Error::StillReceiving => {
+                f.write_str("collab: what was received before is not worked through yet.")
+            }
             Error::RestorePointMissing => f.write_str("collab: the restore point is gone"),
             Error::Other(err) => err.fmt(f),
         }

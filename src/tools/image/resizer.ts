@@ -188,7 +188,8 @@ export interface AttachResizeHandleOptions {
   figure: HTMLElement;
   container: HTMLElement;
   edge: ResizeEdge;
-  alignment?: ImageAlignment;
+  /** The anchor the width grows around. A thunk is read at drag start. */
+  alignment?: ImageAlignment | (() => ImageAlignment);
   /**
    * Smallest media width in pixels. May be a thunk resolved at drag start for
    * context-dependent floors (e.g. an image inside a table cell) that are only
@@ -228,6 +229,7 @@ interface DragState {
   moves: number;
   minWidthPx: number | undefined;
   bleedWidth: number | undefined;
+  alignFrac: number;
 }
 
 /** Vertical clamp for embeds. 96 is Notion's embed floor. */
@@ -354,9 +356,9 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     moves: 0,
     minWidthPx: undefined,
     bleedWidth: undefined,
+    alignFrac: 0.5,
   };
 
-  const alignFrac = alignmentFraction(opts.alignment ?? 'center');
   const clearMarks = (): void => {
     opts.figure.removeAttribute(RESIZE_BLOCKED_ATTR);
     setMark(opts.figure, RESIZING_ATTR, false);
@@ -378,6 +380,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     state.moves = 0;
     state.minWidthPx = typeof opts.minWidthPx === 'function' ? opts.minWidthPx() : opts.minWidthPx;
     state.bleedWidth = opts.bleedWidthPx?.();
+    state.alignFrac = alignmentFraction((typeof opts.alignment === 'function' ? opts.alignment() : opts.alignment) ?? 'center');
     opts.handle.setPointerCapture(event.pointerId);
     event.preventDefault();
     escape.arm();
@@ -390,7 +393,7 @@ export function attachResizeHandle(opts: AttachResizeHandleOptions): () => void 
     startWidth: state.startWidth,
     startX: state.startX,
     currentX,
-    alignFrac,
+    alignFrac: state.alignFrac,
     minWidthPx: state.minWidthPx,
     minPercent: opts.minPercent,
     snap,

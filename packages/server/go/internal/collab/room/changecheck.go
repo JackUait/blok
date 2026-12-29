@@ -48,15 +48,17 @@ func (r *Room) allowsLocked(check auth.ChangeCheck, update *yjs.DecodedUpdate) (
 	return len(change.Blocks)+len(change.Page) == 0 || check(change)
 }
 
-// allowsOpsLocked is allowsLocked for an edit: it is made on a copy first,
-// for the update it would send.
+// allowsOpsLocked is allowsLocked for an edit: it is drafted first, for the
+// update it would send. That costs what the edit holds, not what the document
+// does.
 func (r *Room) allowsOpsLocked(check auth.ChangeCheck, ops []convert.EditOp) (bool, error) {
-	_, updates, err := applyToCopy(r.lifetime, r.doc, r.converter, ops)
-	if err != nil || len(updates) == 0 {
+	convert.TypeRoots(r.doc)
+	update, err := r.doc.Draft(func() error { return r.converter.ApplyOps(r.lifetime, r.doc, ops) })
+	if err != nil || update == nil {
 		return true, err
 	}
-	decoded, err := yjs.Decode(updates[0])
-	if err != nil || len(updates) > 1 {
+	decoded, err := yjs.Decode(update)
+	if err != nil {
 		return false, err
 	}
 	return r.allowsLocked(check, decoded), nil

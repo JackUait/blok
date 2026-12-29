@@ -48,6 +48,9 @@ const LAYOUT_TOOLS = new Set(['column', 'column_list', 'tab', 'database-row']);
 /** Notion keeps a drop inside the outermost toggle from 2px into its box: its halo's inset. */
 const HALO_INSET_X = 2;
 
+/** What a target is found for: a dragged block, or a stand-in for a file from outside. */
+export type DragSource = Pick<Block, 'id' | 'name' | 'parentId' | 'holder'>;
+
 export interface DropTarget {
   block: Block;
   edge: 'top' | 'bottom' | 'left' | 'right';
@@ -71,7 +74,7 @@ export interface DropTarget {
 }
 
 /** The page a page block opens, read from its tool root. Null for any other block. */
-export const ownPageId = (block: Block): string | null =>
+export const ownPageId = (block: DragSource): string | null =>
   block.holder.querySelector(`:scope > [${DATA_ATTR.elementContent}] > [${DATA_ATTR.dropPage}]`)?.getAttribute(DATA_ATTR.dropPage) ?? null;
 
 export interface ContentRect {
@@ -488,7 +491,7 @@ export class DropTargetDetector {
     elementUnderCursor: Element,
     clientX: number,
     clientY: number,
-    sourceBlock: Block
+    sourceBlock: DragSource
   ): DropTarget | null {
     // A drop on the inter-column gutter (a resize separator) inserts a NEW column
     // between the two columns it divides — the natural "drop on the divider"
@@ -769,7 +772,7 @@ export class DropTargetDetector {
    */
   private slotUnderBlockAbove(
     targetBlock: Block,
-    sourceBlock: Block,
+    sourceBlock: DragSource,
     clientX: number,
     clientY: number,
     elementUnderCursor: Element
@@ -816,7 +819,7 @@ export class DropTargetDetector {
    */
   private lineAboveContainer(
     container: Block,
-    sourceBlock: Block,
+    sourceBlock: DragSource,
     clientX: number,
     clientY: number,
     elementUnderCursor: Element
@@ -837,7 +840,7 @@ export class DropTargetDetector {
     block: Block,
     clientX: number,
     clientY: number,
-    sourceBlock: Block,
+    sourceBlock: DragSource,
     elementUnderCursor: Element
   ): DropTarget | undefined {
     const container = this.outermostContainerOf(block);
@@ -949,7 +952,7 @@ export class DropTargetDetector {
     edge: 'left' | 'right',
     clientX: number,
     clientY: number,
-    sourceBlock: Block,
+    sourceBlock: DragSource,
     elementUnderCursor: Element
   ): DropTarget | undefined {
     const top = holder.top;
@@ -1107,7 +1110,7 @@ export class DropTargetDetector {
    * The child line takes a pointer from 30px left of its start to its end.
    * Null where the row takes no child or its slot is not raised.
    */
-  private raisedSlotDepth(block: Block, sourceBlock: Block | undefined, clientX: number, clientY: number): number | null {
+  private raisedSlotDepth(block: Block, sourceBlock: DragSource | undefined, clientX: number, clientY: number): number | null {
     const content = block.holder.querySelector(`:scope > [${DATA_ATTR.elementContent}]`);
 
     if (block.name !== 'list' || !raisesChildSlot(block.holder) || !(content instanceof HTMLElement)) {
@@ -1150,7 +1153,7 @@ export class DropTargetDetector {
    * (the into-quote line), when x is in its band: from 30px before the line's
    * inline start to its end. Null when there is no such line or x is outside.
    */
-  private nestedLineInBand(block: Block, holder: HTMLElement, sourceBlock: Block, clientX: number): NestedLine | null {
+  private nestedLineInBand(block: Block, holder: HTMLElement, sourceBlock: DragSource, clientX: number): NestedLine | null {
     const content = holder.querySelector(`:scope > [${DATA_ATTR.elementContent}]`);
 
     if (!(content instanceof HTMLElement)) {
@@ -1205,7 +1208,7 @@ export class DropTargetDetector {
   }
 
   /** A list row's child slot line, or null where nothing may nest under it. */
-  private childSlotLine(block: Block, content: HTMLElement, sourceBlock: Block, isRtl: boolean): NestedLine | null {
+  private childSlotLine(block: Block, content: HTMLElement, sourceBlock: DragSource, isRtl: boolean): NestedLine | null {
     const own = getListItemDepth(block);
 
     if (block.name !== 'list' || own === null) {
@@ -1373,7 +1376,7 @@ export class DropTargetDetector {
    */
   private besideDraggedRow(
     resolved: { block: Block | undefined; holder: HTMLElement | null },
-    sourceBlock: Block,
+    sourceBlock: DragSource,
     clientX: number,
     clientY: number
   ): { block: Block | undefined; holder: HTMLElement | null } {
@@ -1466,7 +1469,7 @@ export class DropTargetDetector {
     blockHolder: HTMLElement,
     clientX: number,
     clientY: number,
-    sourceBlock: Block,
+    sourceBlock: DragSource,
     elementUnderCursor: Element
   ): DropTarget | null {
     const firstChild = firstShownNestedChild(targetBlock);
@@ -1531,7 +1534,7 @@ export class DropTargetDetector {
    * below; r12: a short block flips one px past its middle).
    * Null below the split, on a tall row, and on a callout's first line.
    */
-  private upperRowSlot(row: Block, clientX: number, clientY: number, sourceBlock: Block, elementUnderCursor: Element): DropTarget | null {
+  private upperRowSlot(row: Block, clientX: number, clientY: number, sourceBlock: DragSource, elementUnderCursor: Element): DropTarget | null {
     const rect = row.holder.getBoundingClientRect();
     const upper = clientY <= rect.top + rect.height / 2;
 
@@ -1625,7 +1628,7 @@ export class DropTargetDetector {
     clientX: number,
     clientY: number,
     isTopHalf: boolean,
-    sourceBlock: Block,
+    sourceBlock: DragSource,
     elementUnderCursor: Element
   ): DropTarget | null {
     const parent = targetBlock.parentId === null ? undefined : this.blockManager.getBlockById(targetBlock.parentId);
@@ -1691,7 +1694,7 @@ export class DropTargetDetector {
     hovered: Block,
     clientX: number,
     clientY: number,
-    sourceBlock: Block,
+    sourceBlock: DragSource,
     elementUnderCursor: Element
   ): DropTarget | null | undefined {
     // Below the last row, in the space that closes the toggles, the row is still that last row.
@@ -1776,7 +1779,7 @@ export class DropTargetDetector {
     level: number,
     clientX: number,
     clientY: number,
-    sourceBlock: Block,
+    sourceBlock: DragSource,
     elementUnderCursor: Element,
     hovered: Block
   ): DropTarget | null {
@@ -2531,14 +2534,14 @@ export class DropTargetDetector {
    * @param clientY - Optional cursor Y position: under a list row with no list row below, the nearer line wins first
    * @returns The target depth (0 for root level, 1+ for nested)
    */
-  calculateTargetDepth(targetBlock: Block, targetEdge: 'top' | 'bottom', sourceBlock?: Block, clientX?: number, clientY?: number): number {
+  calculateTargetDepth(targetBlock: Block, targetEdge: 'top' | 'bottom', sourceBlock?: DragSource, clientX?: number, clientY?: number): number {
     return this.touchDrag && clientX !== undefined
       ? this.depthAt(targetBlock, targetEdge, sourceBlock, this.touchDepthX(targetBlock, targetEdge))
       : this.depthAt(targetBlock, targetEdge, sourceBlock, clientX, clientY);
   }
 
   /** {@link calculateTargetDepth} for a pointer at x, y. */
-  private depthAt(targetBlock: Block, targetEdge: 'top' | 'bottom', sourceBlock?: Block, clientX?: number, clientY?: number): number {
+  private depthAt(targetBlock: Block, targetEdge: 'top' | 'bottom', sourceBlock?: DragSource, clientX?: number, clientY?: number): number {
     const raised = targetEdge === 'bottom' && clientX !== undefined && clientY !== undefined
       ? this.raisedSlotDepth(targetBlock, sourceBlock, clientX, clientY)
       : null;
@@ -2571,7 +2574,7 @@ export class DropTargetDetector {
     //     nests relative to ANY nesting context (list item OR indented block) —
     //     so read neighbours generically.
     const sourceIsList = sourceBlock !== undefined && getListItemDepth(sourceBlock) !== null;
-    const depthOf = (block: Block): number | null =>
+    const depthOf = (block: DragSource): number | null =>
       sourceIsList ? getListItemDepth(block) : getBlockNestingDepth(block);
 
     const previousDepth = depthOf(previousBlock);
@@ -2742,7 +2745,7 @@ export class DropTargetDetector {
    * @param pointerDriven - whether the pointer picked the depth (a real drag)
    * @returns the depth to preview
    */
-  private clampToApplicableDepth(depth: number, dropIndex: number, sourceBlock?: Block, pointerDriven = false): number {
+  private clampToApplicableDepth(depth: number, dropIndex: number, sourceBlock?: DragSource, pointerDriven = false): number {
     // No source (unit tests, the parity guard) leaves auto-resolution untouched.
     if (depth <= 0 || sourceBlock === undefined) {
       return depth;
@@ -2869,7 +2872,7 @@ export class DropTargetDetector {
    * @param element - the element under the pointer
    * @param sourceBlock - the primary dragged block
    */
-  private pagePartTarget(element: Element, sourceBlock: Block): DropTarget | null {
+  private pagePartTarget(element: Element, sourceBlock: DragSource): DropTarget | null {
     const part = element.closest(`[${DATA_ATTR.dropPage}]`);
 
     // A tool root names its whole block; the block's band decides (determineDropTarget).
@@ -2890,8 +2893,8 @@ export class DropTargetDetector {
    * @param part - the crumb that shows the plate; null for the page block
    * @param sourceBlock - the primary dragged block
    */
-  private pageTarget(owner: Block, pageId: string, part: HTMLElement | null, sourceBlock: Block): DropTarget | null {
-    const sources = this.sourceBlocks.length > 0 ? this.sourceBlocks : [sourceBlock];
+  private pageTarget(owner: Block, pageId: string, part: HTMLElement | null, sourceBlock: DragSource): DropTarget | null {
+    const sources: DragSource[] = this.sourceBlocks.length > 0 ? this.sourceBlocks : [sourceBlock];
 
     if (pageId === '' || this.pageDropCheck === null || !this.pageDropCheck(owner, pageId)) {
       return null;
@@ -2907,8 +2910,8 @@ export class DropTargetDetector {
     return { block: owner, edge: 'bottom', depth: 0, parentId: owner.parentId, page: { pageId, part } };
   }
 
-  private dropIntoTarget(owner: Block, sourceBlock: Block): DropTarget | null {
-    const sources = this.sourceBlocks.length > 0 ? this.sourceBlocks : [sourceBlock];
+  private dropIntoTarget(owner: Block, sourceBlock: DragSource): DropTarget | null {
+    const sources: DragSource[] = this.sourceBlocks.length > 0 ? this.sourceBlocks : [sourceBlock];
     const sourceIds = new Set(sources.map(block => block.id));
     const roots = sources.filter(block => block.parentId === null || !sourceIds.has(block.parentId));
     const isInsideSource = (block: Block | undefined, seen: Set<string>): boolean =>
@@ -2933,7 +2936,7 @@ export class DropTargetDetector {
    * @param clientY - pointer Y
    * @param sourceBlock - the primary dragged block
    */
-  private emptyToggleIntoTarget(block: Block, clientY: number, sourceBlock: Block): DropTarget | null {
+  private emptyToggleIntoTarget(block: Block, clientY: number, sourceBlock: DragSource): DropTarget | null {
     if (!isToggleBlock(block) || childrenIn(this.blockManager.blocks, block.id).length > 0) {
       return null;
     }

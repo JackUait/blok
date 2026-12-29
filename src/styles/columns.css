@@ -82,6 +82,11 @@
   opacity: 1;
 }
 
+/* Escape ends the resize while the button is still held: no line, as in Notion. */
+[data-blok-column-resizer][data-resize-cancelled]::before {
+  opacity: 0;
+}
+
 /*
  * While a block is being dragged, suppress the gutter handle entirely. Otherwise
  * the cursor passing over a separator triggers :hover and reveals the gray handle

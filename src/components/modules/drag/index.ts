@@ -1,5 +1,6 @@
 import type { ModuleConfig } from '../../../types-internal/module-config';
 import type { Block } from '../../block';
+import type { TreePlacement } from '../../utils/tree-order';
 import { EditingModule } from '../editing';
 import type * as EditingKit from '../editing/kit';
 import type { DragController } from './DragController';
@@ -28,6 +29,18 @@ export class DragManager extends EditingModule<DragController> {
 
   public duplicateBlocksInPlace(...args: Parameters<DragController['duplicateBlocksInPlace']>): Promise<Block[]> {
     return this.real?.duplicateBlocksInPlace(...args) ?? Promise.resolve([]);
+  }
+
+  public outsideDropSlot(...args: Parameters<DragController['outsideDropSlot']>): TreePlacement | null {
+    return this.real?.outsideDropSlot(...args) ?? null;
+  }
+
+  public fitOutsideLineEnds(block: Block): void {
+    this.real?.fitOutsideLineEnds(block);
+  }
+
+  public clearOutsideDrop(): void {
+    this.real?.clearOutsideDrop();
   }
 
   protected build(kit: typeof EditingKit, options: ModuleConfig): DragController {

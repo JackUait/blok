@@ -175,11 +175,16 @@ async fn recheck_access_of_an_unloaded_document_expels_nobody() {
 }
 
 // C# resolves ICollabWorkingSetStore and ICollabRoomManager; the room
-// manager's two Rust entry points answer the same message.
+// manager's three Rust entry points answer the same message.
 #[tokio::test]
 async fn collab_services_throw_when_collaboration_is_disabled() {
     let s = Server::new(Options::default()).unwrap();
     let err = s.recheck_access("doc").await.unwrap_err();
+    assert_eq!(err.to_string(), "Collaboration is disabled.");
+    let err = s
+        .after_received("doc", Duration::ZERO, || async { Ok(()) })
+        .await
+        .unwrap_err();
     assert_eq!(err.to_string(), "Collaboration is disabled.");
     let err = s.purge_document("doc", Some(allow())).await.unwrap_err();
     assert_eq!(err.to_string(), "Collaboration is disabled.");

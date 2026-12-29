@@ -54,11 +54,18 @@ describe('media resize, as Notion', () => {
     expect(valueOf(embed, '[data-blok-tool="embed"] [data-role="embed-figure"][data-resizing] .blok-embed-toolbar', 'opacity')).toBe('0');
   });
 
-  it('draws the embed corner L with a half-clear rim and a fill a step darker than the pill', () => {
+  // Notion's svg: a 16-unit path across the whole 20px corner, round ends, and a 1.5 rim over the fill.
+  it('draws the embed corner as Notion\'s path: a fill a step darker than the pill under a half-clear rim', () => {
     const corner = '[data-blok-tool="embed"] [data-role="resize-handle"][data-edge="corner"]';
+    const fill = valueOf(cue, `${corner}::before`, 'mask') ?? '';
+    const rim = valueOf(cue, `${corner}::after`, 'mask') ?? '';
 
-    expect(valueOf(cue, `${corner}::before`, 'background')).toBe('color-mix(in srgb, var(--blok-icon-on-accent) 50%, transparent)');
-    expect(valueOf(cue, `${corner}::after`, 'background')).toBe('hsl(from var(--blok-embed-block-resizer-inner-bg) h s l / calc(alpha + 0.05))');
+    expect(valueOf(cue, `${corner}::before`, 'background')).toBe('hsl(from var(--blok-embed-block-resizer-inner-bg) h s l / calc(alpha + 0.05))');
+    expect(valueOf(cue, `${corner}::after`, 'background')).toBe('color-mix(in srgb, var(--blok-icon-on-accent) 50%, transparent)');
+    expect(fill).toContain("viewBox='0 0 16 16'");
+    expect(fill).toContain("d='M14 0C12.8955 0 12 .8954 12 2V12H2");
+    expect(rim).toContain("stroke-width='1.5'");
+    expect(valueOf(cue, `${corner}::before`, 'clip-path')).toBeUndefined();
   });
 });
 
@@ -67,6 +74,10 @@ describe('column gutter line, as Notion', () => {
 
   it('runs the full column list, through its 12px padding', () => {
     expect(valueOf(columns, '[data-blok-column-resizer]::before', 'inset-block')).toBe('calc(-1 * var(--blok-gap-columns-padding))');
+  });
+
+  it('goes away when Escape cancels the resize, though the pointer is still over the gutter', () => {
+    expect(valueOf(columns, '[data-blok-column-resizer][data-resize-cancelled]::before', 'opacity')).toBe('0');
   });
 });
 

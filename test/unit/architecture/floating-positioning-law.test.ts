@@ -249,6 +249,7 @@ const CAPTURE_SCROLL_CLASSIFICATIONS: Record<string, string> = {
   'tools/database/peek-page-pan.ts': 'Capture-phase listener reads only its own pan bar scroll and moves the page by a relative offset; it places no floating surface.',
   'components/utils/touch-hold.ts': 'Capture-phase scroll listener cancels a pending touch long-press drag when any scroller moves; it places no floating surface.',
   'components/modules/collaboration/far-holders.ts': 'Capture-phase scroll listener draws other people\'s marks once their block comes near the window; they are placed inside the block, never at viewport coordinates.',
+  'components/modules/drag/DragController.ts': 'Capture-phase scroll listener drops the remembered pointer spot of a file drag, so the next dragover finds its slot again; it places no floating surface.',
   'components/modules/drag/utils/dragCursor.ts': 'Capture-phase scroll listener moves the grabbing cursor to the block that scrolled under a still pointer; it places no floating surface.',
   'components/utils/blocks-span.ts': 'Capture-phase scroll listener, on only during a drag or a selection box, drops the kept reach of the blocks when something inside a block scrolls; it places no floating surface.',
   'components/ui/toolbox-preview.ts': 'Capture-phase scroll listener re-places the toolbox hover card when the menu list scrolls and closes it on any other scroll.',

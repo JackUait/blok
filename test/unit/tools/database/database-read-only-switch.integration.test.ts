@@ -29,9 +29,10 @@ const schema: PropertyDefinition[] = [
   { id: 'notes', name: 'Notes', type: 'text', position: 'a1' },
 ];
 
-const doc = (views: number): OutputBlockData[] => [
+const doc = (views: number, locked = false): OutputBlockData[] => [
   { id: 'db', type: 'database', content: ['r1'], data: {
-    title: 'Projects', emoji: '🌱', schema, activeViewId: 'v1',
+    title: 'Projects', emoji: '🌱', activeViewId: 'v1',
+    schema: schema.map((property) => (locked && property.type === 'title' ? { ...property, databaseLocked: true } : property)),
     views: Array.from({ length: views }, (_, at) => table(`v${at + 1}`, `a${at}`)),
   } },
   { id: 'r1', type: 'database-row', parent: 'db', data: { properties: { t: 'Row', notes: 'n' }, position: 'a0' } },
@@ -54,6 +55,13 @@ const make = async (blocks: OutputBlockData[], readOnly: boolean): Promise<API> 
   return ready;
 };
 
+/** A window of 650 px or less. */
+const onPhone = (): void => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(max-width: 650px)', media: query, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+  }));
+};
+
 const setReadOnly = async (api: API, state: boolean): Promise<void> => {
   await api.readOnly.set(state);
   await quiet();
@@ -73,7 +81,7 @@ const titleRows = async (): Promise<string[]> => {
   titleMore()?.click();
   await quiet();
 
-  return [...document.querySelectorAll('[data-blok-popover-opened="true"] [data-blok-item-name^="database-title-"]')]
+  return [...document.querySelectorAll('[data-blok-item-name^="database-title-"]')]
     .map((item) => item.getAttribute('data-blok-item-name') ?? '');
 };
 
@@ -110,6 +118,7 @@ const row = (): Element => {
 describe('a database whose editor switches between reading and writing in place', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    history.replaceState(null, '', '/editor');
     holder = document.createElement('div');
     document.body.appendChild(holder);
   });
@@ -198,5 +207,69 @@ describe('a database whose editor switches between reading and writing in place'
 
     expect(el.querySelector('[data-blok-database-title-more]')).toBeNull();
     expect(field).toHaveFocus();
+  });
+
+  // The toolbar's full page button is hidden up to 650 px, so the title menu is the only way there.
+  describe('on a phone, for people who may not change views', () => {
+    it.each([1, 2])('a reader, with %i view(s), gets the title menu with "View database" alone', async (views) => {
+      onPhone();
+      await make(doc(views), true);
+
+      expect(await titleRows()).toEqual(['database-title-view-database']);
+    });
+
+    it.each([1, 2])('a locked database, with %i view(s), has the same menu', async (views) => {
+      onPhone();
+      await make(doc(views, true), false);
+
+      expect(await titleRows()).toEqual(['database-title-view-database']);
+    });
+
+    it('the row opens the database, and the menu is gone while it is open', async () => {
+      onPhone();
+      await make(doc(1), true);
+      await titleRows();
+
+      document.querySelector<HTMLElement>('[data-blok-item-name="database-title-view-database"]')?.click();
+      await quiet();
+
+      expect(holder?.querySelector('[data-blok-database-full-open]')).not.toBeNull();
+      expect(titleMore()?.style.display).toBe('none');
+
+      history.back();
+      await new Promise<void>((resolve) => { window.addEventListener('popstate', () => resolve(), { once: true }); });
+      await quiet();
+
+      expect(titleMore()?.style.display).toBe('');
+    });
+
+    it('a database that is a full page has none: there is nothing to open', async () => {
+      onPhone();
+      const [database, ...rows] = doc(1);
+
+      await make([{ ...database, data: { ...database.data, fullPage: true } }, ...rows], true);
+
+      expect(titleMore()).toBeNull();
+    });
+
+    it('the button and its focus stay when the page turns to writing, and the menu gets its other rows', async () => {
+      onPhone();
+      const api = await make(doc(2), true);
+      const button = titleMore();
+
+      if (button === null) throw new Error('no title menu');
+      button.focus();
+      await setReadOnly(api, false);
+
+      expect(titleMore()).toBe(button);
+      expect(button).toHaveFocus();
+      expect(await titleRows()).toEqual(['view-database', 'edit', 'edit-icon', 'edit-layout', 'hide'].map((name) => `database-title-${name}`));
+    });
+
+    it('in a wide window a reader has no title menu', async () => {
+      await make(doc(2), true);
+
+      expect(titleMore()).toBeNull();
+    });
   });
 });

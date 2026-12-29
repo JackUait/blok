@@ -30,7 +30,7 @@ import { modificationsObserverBatchTimeout } from '../../../../../src/components
  */
 
 interface BlockManagerPrivateAccess {
-  yjsSync: { isSyncingFromYjs: boolean; isMaterializing: (block: Block) => boolean; settleMaterialization: (blockId: string) => void };
+  yjsSync: { isSyncingFromYjs: boolean; isMaterializing: (block: Block) => boolean; watchChanges: () => () => ReadonlySet<string>; settleMaterialization: (blockId: string) => void };
   repository: BlockRepository;
   blockDidMutated: (mutationType: string, block: unknown, detail: Record<string, unknown>) => unknown;
 }
@@ -112,7 +112,7 @@ const createHarness = (seed: SeedBlock[]): Harness => {
 
   const priv = blockManager as unknown as BlockManagerPrivateAccess;
 
-  priv.yjsSync = { isSyncingFromYjs: false, isMaterializing: (): boolean => false, settleMaterialization: (): void => undefined };
+  priv.yjsSync = { isSyncingFromYjs: false, isMaterializing: (): boolean => false, watchChanges: () => (): ReadonlySet<string> => new Set(), settleMaterialization: (): void => undefined };
 
   const workingArea = document.createElement('div');
 

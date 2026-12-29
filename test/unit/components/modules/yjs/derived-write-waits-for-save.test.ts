@@ -10,7 +10,7 @@ import type { BlokConfig } from '../../../../../types';
 import { BlockChangedMutationType } from '../../../../../types/events/block/BlockChanged';
 
 interface BlockManagerPrivateAccess {
-  yjsSync: { isSyncingFromYjs: boolean; isMaterializing: (block: unknown) => boolean };
+  yjsSync: { isSyncingFromYjs: boolean; isMaterializing: (block: unknown) => boolean; watchChanges: () => () => ReadonlySet<string> };
   blockDidMutated: (mutationType: string, block: unknown, detail: Record<string, unknown>) => unknown;
 }
 
@@ -41,7 +41,7 @@ const createHarness = (): {
 
   const priv = blockManager as unknown as BlockManagerPrivateAccess;
 
-  priv.yjsSync = { isSyncingFromYjs: false, isMaterializing: (): boolean => false };
+  priv.yjsSync = { isSyncingFromYjs: false, isMaterializing: (): boolean => false, watchChanges: () => (): ReadonlySet<string> => new Set() };
   // Loaded, not edited: the block is not part of any undo step.
   yjs.transactWithoutCapture(() => {
     yjs.addBlock({ id: 'f', type: 'file', data: { url: '' } });

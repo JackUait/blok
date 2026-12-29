@@ -26,7 +26,7 @@ import type { BlokModules } from '../../../../../src/types-internal/blok-modules
  */
 
 interface BlockManagerPrivateAccess {
-  yjsSync: { isSyncingFromYjs: boolean; isMaterializing: (block: Block) => boolean };
+  yjsSync: { isSyncingFromYjs: boolean; isMaterializing: (block: Block) => boolean; watchChanges: () => () => ReadonlySet<string> };
   repository: BlockRepository;
   blockDidMutated: (mutationType: string, block: unknown, detail: Record<string, unknown>) => unknown;
 }
@@ -99,7 +99,7 @@ const createHarness = (seed: SeedBlock[]): Harness => {
 
   const priv = blockManager as unknown as BlockManagerPrivateAccess;
 
-  priv.yjsSync = { isSyncingFromYjs: false, isMaterializing: (): boolean => false };
+  priv.yjsSync = { isSyncingFromYjs: false, isMaterializing: (): boolean => false, watchChanges: () => (): ReadonlySet<string> => new Set() };
 
   const workingArea = document.createElement('div');
 

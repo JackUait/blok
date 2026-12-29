@@ -327,7 +327,7 @@ const createHarness = (options: HarnessOptions): Harness => {
   privateFields.yjsSync = {
     isSyncingFromYjs: false,
     isReconciling: (): boolean => false,
-    isMaterializing: (): boolean => false,
+    isMaterializing: (): boolean => false, watchChanges: () => (): ReadonlySet<string> => new Set(),
     settleMaterialization: vi.fn(),
     placeFromDocument: vi.fn((): boolean => false),
     withAtomicOperation: vi.fn((fn: () => void): void => fn()),

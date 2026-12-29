@@ -23,7 +23,7 @@ import { BlockChangedMutationType } from '../../../../../types/events/block/Bloc
  */
 
 interface BlockManagerPrivateAccess {
-  yjsSync: { isSyncingFromYjs: boolean; isMaterializing: (block: unknown) => boolean };
+  yjsSync: { isSyncingFromYjs: boolean; isMaterializing: (block: unknown) => boolean; watchChanges: () => () => ReadonlySet<string> };
   blockDidMutated: (mutationType: string, block: unknown, detail: Record<string, unknown>) => unknown;
 }
 
@@ -73,7 +73,7 @@ const createHarness = (): Harness => {
   const priv = blockManager as unknown as BlockManagerPrivateAccess;
 
   priv.yjsSync = { isSyncingFromYjs: false,
-    isMaterializing: (): boolean => false };
+    isMaterializing: (): boolean => false, watchChanges: () => (): ReadonlySet<string> => new Set() };
 
   yjsManager.addBlock({ id: 'b1',
     type: 'paragraph',

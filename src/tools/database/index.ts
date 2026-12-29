@@ -3580,6 +3580,7 @@ export class DatabaseTool implements BlockTool {
     this.syncFileDrop();
     this.scheduleDue();
 
+    if (this.viewsReadOnly) this.controls.dropSearch();
     this.rerenderView({ keepDrawer: this.turnCardDrawer() });
     this.api.events.emit(DATABASE_RENDERED_EVENT, { databaseId: this.block.id });
   }

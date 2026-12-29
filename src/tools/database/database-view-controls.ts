@@ -1319,6 +1319,19 @@ export class DatabaseViewControls {
     this.syncSearching();
   }
 
+  /** A reader has no toolbar to clear a search with. The caller redraws the rows. */
+  dropSearch(): void {
+    if (this.query === '' && !this.searchInput.isConnected) return;
+    this.query = '';
+    this.searchInput.value = '';
+    this.searchClear.remove();
+    this.searchButton.hidden = this.bareTitleOnly();
+    this.finishSearchClose();
+    this.syncMinimize();
+    this.syncSearching();
+    this.paintMatches();
+  }
+
   private readonly finishSearchClose = (): void => {
     this.endSearchClose();
     this.searchInput.removeAttribute('data-closing');

@@ -4705,17 +4705,6 @@ button[data-blok-database-board-lane-count]:hover {
   white-space: nowrap;
 }
 
-[data-blok-database-layout-canvas] [data-blok-database-drawer-pin] [data-blok-database-drawer-prop-head] {
-  cursor: grab;
-  touch-action: none;
-}
-
-/* With no label to grab, the pin itself drags. */
-[data-blok-database-layout-canvas] [data-blok-database-drawer-pin][data-labelless] {
-  cursor: grab;
-  touch-action: none;
-}
-
 /* Notion: a dragged module fades in place to 0.18 on a 1.25 blue ring; its copy follows on a light blue ring.
    A drag source, not a selected state. */
 [data-blok-database-layout-module][data-dragging] {
@@ -4731,6 +4720,54 @@ button[data-blok-database-board-lane-count]:hover {
 
 [data-blok-database-ghost="layout-module"] {
   box-shadow: var(--blok-blue-line-strong) 0 0 0 1.25px, var(--blok-blue-line-strong) 0 0 0 1.25px inset;
+}
+
+/* Notion's copy shows its •••; the faded card does not. */
+[data-blok-database-ghost="layout-module"] [data-blok-database-layout-module-menu] {
+  opacity: 1;
+}
+
+[data-blok-database-layout-builder] [data-blok-database-layout-module][data-dragging] [data-blok-database-layout-module-menu] {
+  opacity: 0;
+}
+
+/* A drop slot takes no room. Its line runs through the middle of the 12px gap above the next card. */
+[data-blok-database-layout-slot] {
+  position: relative;
+  block-size: 0;
+}
+
+[data-blok-database-layout-panel-body] > [data-blok-database-layout-slot] {
+  margin-block-end: calc(-1 * var(--blok-space-3));
+}
+
+[data-blok-database-layout-slot]::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -8px;
+  inset-inline: 0;
+  block-size: 4px;
+  border-radius: var(--blok-radius-pill);
+  background-color: var(--blok-blue-line-drop);
+  opacity: 0.28;
+  pointer-events: none;
+  transition: opacity 0.14s cubic-bezier(0.2, 0, 0, 1);
+}
+
+@starting-style {
+  [data-blok-database-layout-slot]::before {
+    opacity: 0;
+  }
+}
+
+[data-blok-database-layout-slot][data-target]::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-blok-database-layout-slot]::before {
+    transition: none;
+  }
 }
 
 [data-blok-database-layout-builder][data-dragging],
@@ -4878,6 +4915,15 @@ button[data-blok-database-board-lane-count]:hover {
 [data-blok-database-layout-pin-row]:hover > [data-blok-database-layout-pin-handle] + [data-blok-database-layout-pin-icon],
 [data-blok-database-layout-pin-row][data-dragging] > [data-blok-database-layout-pin-handle] + [data-blok-database-layout-pin-icon] {
   opacity: 0;
+}
+
+/* After a drop Notion shows the glyph, not the ⋮⋮, under the still pointer. */
+[data-blok-database-panel][data-resting] [data-blok-database-layout-pin-row]:hover > [data-blok-database-layout-pin-handle] {
+  opacity: 0;
+}
+
+[data-blok-database-panel][data-resting] [data-blok-database-layout-pin-row]:hover > [data-blok-database-layout-pin-handle] + [data-blok-database-layout-pin-icon] {
+  opacity: 1;
 }
 
 [data-blok-database-layout-pin-row][hidden],
@@ -12976,6 +13022,11 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 /* notion-motion.md Round 45 §1: Notion's settings panels stop at 80% of the window (573.6 at 717). */
+/* It takes the focus itself only while a row drags or in a sheet, never as a Tab stop. */
+[data-blok-database-panel]:focus-visible {
+  outline: none;
+}
+
 [data-blok-database-panel] {
   display: flex;
   flex-direction: column;

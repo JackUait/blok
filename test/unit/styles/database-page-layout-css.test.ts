@@ -204,8 +204,6 @@ describe('database row page layout css', () => {
     expect(placeholder).toContain('color: var(--blok-text-faint)');
     expect(placeholder).toContain('font-size: 14px');
     expect(placeholder).toContain('font-weight: 400');
-    // With no label to grab, the builder drags the pin itself, on touch too.
-    expect(ruleBody('[data-blok-database-layout-canvas] [data-blok-database-drawer-pin][data-labelless]')).toContain('touch-action: none');
   });
 
   it('lets the pins scroller shrink in its row, and flips the arrows in RTL', () => {
@@ -501,12 +499,14 @@ describe('database row page layout css', () => {
 
   // The ⠿ handle takes the pointer only; touch must not scroll instead of dragging.
   // Notion (dnd lab): a dragged module fades in place to 0.18 on a 1.25 blue ring; its copy has a light blue ring.
-  it('lets module handles and builder pins drag on touch, and fades the dragged module', () => {
+  // Pins reorder in the Heading menu only, so a canvas pin offers no grab.
+  it('lets module handles drag on touch, offers no grab on a canvas pin, and fades the dragged module', () => {
     const handle = ruleBody('[data-blok-database-layout-module-handle]');
 
     expect(handle).toContain('cursor: grab');
     expect(handle).toContain('touch-action: none');
-    expect(ruleBody('[data-blok-database-layout-canvas] [data-blok-database-drawer-pin] [data-blok-database-drawer-prop-head]')).toContain('touch-action: none');
+    expect(ruleBody('[data-blok-database-layout-canvas] [data-blok-database-drawer-pin] [data-blok-database-drawer-prop-head]')).toBe('');
+    expect(ruleBody('[data-blok-database-layout-canvas] [data-blok-database-drawer-pin][data-labelless]')).toBe('');
     const dragged = ruleBody('[data-blok-database-layout-module][data-dragging]');
 
     expect(dragged).toContain('opacity: 0.18');

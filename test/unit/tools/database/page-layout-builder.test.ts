@@ -1001,14 +1001,24 @@ describe('PageLayoutBuilder', () => {
       const rows = [...(headingMenu()?.querySelectorAll<HTMLElement>('[data-blok-database-layout-pin-list="pinned"] [data-blok-database-layout-pin-row]') ?? [])];
 
       rows.forEach((row, i) => vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, i * 29, 290, 28)));
+      const search = headingMenu()?.querySelector<HTMLElement>('[data-blok-database-panel-input]');
+
+      expect(search).toHaveFocus();
       rows[1]?.querySelector('[data-blok-database-layout-pin-handle]')
         ?.dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientY: 43, bubbles: true, cancelable: true }));
+      // Notion's search field has no ring during a list drag. The focus stays in the menu, so its keys go on.
+      expect(search).not.toHaveFocus();
+      expect(headingMenu()?.contains(document.activeElement)).toBe(true);
       document.dispatchEvent(new PointerEvent('pointermove', { clientY: 10, bubbles: true }));
       expect(rows[1]?.style.transform).toBe('translateY(-29px)');
       expect(rows[0]?.style.transform).toBe('translateY(29px)');
       document.dispatchEvent(new PointerEvent('pointerup', { clientY: 10, bubbles: true }));
 
       expect(canvasPins()).toEqual(['p-due', 'p-status']);
+      // Notion shows the type glyph, not the grip, under the still pointer after the drop.
+      expect(headingMenu()?.closest('[data-resting]') ?? headingMenu()?.querySelector('[data-resting]')).not.toBeNull();
+      expect(headingMenu()?.querySelector('[data-blok-database-panel-input]')).not.toHaveFocus();
+      expect(headingMenu()?.contains(document.activeElement)).toBe(true);
       builder().querySelector<HTMLElement>('[data-blok-database-layout-apply]')?.click();
       const edit = vi.mocked(options.onPageLayoutChange)?.mock.calls.at(-1)?.[0];
 
@@ -1412,6 +1422,77 @@ describe('PageLayoutBuilder', () => {
       expect(propertyCard('p-due').hasAttribute('data-selected')).toBe(true);
       expect(propertyCard('p-status').hasAttribute('data-selected')).toBe(false);
       drawer.destroy();
+    });
+
+    // shots/notion db-layout-module-move.f1: a faint line in every other slot from the pickup, none in the module's own.
+    describe('drop slots of a dragged module', () => {
+      const THREE = (): PropertyDefinition[] => [
+        ...schemaWith({ pageLayoutPlacements: [{ id: 'p-due', place: 'page' }, { id: 'p-status', place: 'page' }, { id: 'p-notes', place: 'panel' }] }),
+        { id: 'p-notes', name: 'Notes', type: 'text', position: 'a3' },
+      ];
+      const slots = (): Array<string | null> => [...builder().querySelectorAll('[data-blok-database-layout-slot]')]
+        .map((slot) => `${slot.closest('[data-blok-database-layout-canvas]') === null ? 'panel' : 'page'}:${slot.getAttribute('data-before-id') ?? 'end'}`);
+      const target = (): number => [...builder().querySelectorAll('[data-blok-database-layout-slot]')].findIndex((slot) => slot.hasAttribute('data-target'));
+      const start = (id: string): void => {
+        ['p-due', 'p-status'].forEach((card, i) => vi.spyOn(propertyCard(card), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100 + i * 112, 500, 100)));
+        propertyCard(id).querySelector('[data-blok-database-layout-module-handle]')
+          ?.dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientX: 10, clientY: 110, bubbles: true, cancelable: true }));
+      };
+      const move = (y: number): void => {
+        document.dispatchEvent(new PointerEvent('pointermove', { clientX: 10, clientY: y, bubbles: true }));
+      };
+
+      it('draws a line in every valid slot but its own, and marks the one under the pointer', () => {
+        const { drawer } = customize({ schema: THREE() });
+
+        start('p-due');
+        expect(slots()).toEqual([]);
+        move(130);
+
+        expect(slots()).toEqual(['page:end', 'panel:p-notes', 'panel:end']);
+        expect(target()).toBe(-1);
+        move(400);
+        expect(target()).toBe(0);
+        document.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
+
+        expect(slots()).toEqual([]);
+        drawer.destroy();
+      });
+
+      it('keeps the order when it is let go over its own slot, and selects it', () => {
+        const { drawer } = customize({ schema: THREE() });
+
+        start('p-due');
+        move(130);
+        document.dispatchEvent(new PointerEvent('pointerup', { clientX: 10, clientY: 130, bubbles: true }));
+
+        expect(cardsIn(canvas())).toEqual(['heading', 'group', 'p-due', 'p-status', '+', 'content']);
+        expect(propertyCard('p-due').hasAttribute('data-selected')).toBe(true);
+        drawer.destroy();
+      });
+
+      it('moves the module to the marked slot', () => {
+        const { drawer } = customize({ schema: THREE() });
+
+        start('p-due');
+        move(400);
+        document.dispatchEvent(new PointerEvent('pointerup', { clientX: 10, clientY: 400, bubbles: true }));
+
+        expect(cardsIn(canvas())).toEqual(['heading', 'group', 'p-status', 'p-due', '+', 'content']);
+        drawer.destroy();
+      });
+
+      it('offers no panel slot to a module the panel cannot hold', () => {
+        const { drawer } = customize({ schema: [...schemaWith({ pageLayoutPlacements: [{ id: 'p-rel', place: 'page' }] }), { id: 'p-rel', name: 'Projects', type: 'relation', position: 'a4' }] });
+
+        propertyCard('p-rel').querySelector('[data-blok-database-layout-module-handle]')
+          ?.dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientX: 10, clientY: 110, bubbles: true, cancelable: true }));
+        move(130);
+
+        expect(slots().filter((slot) => slot?.startsWith('panel'))).toEqual([]);
+        document.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
+        drawer.destroy();
+      });
     });
 
     it('moves a module to the panel and back, and removes it, from its ••• menu', () => {

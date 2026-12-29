@@ -62,8 +62,8 @@ func (s *memberSet) received() map[receiver]int64 {
 
 // AfterReceived runs change once all that the document's members sent before
 // the call is worked through, and rechecks every member before the document
-// serves anything else. It answers how many members the recheck closed. ctx
-// bounds the wait only.
+// serves anything else. It answers how many members the recheck closed, those
+// it could not check in time too. ctx bounds the wait only.
 func (m *Manager) AfterReceived(ctx context.Context, docID string, change func(context.Context) error) (int, error) {
 	if docID == "" {
 		return 0, ErrEmptyDocID
@@ -83,11 +83,8 @@ func (m *Manager) AfterReceived(ctx context.Context, docID string, change func(c
 	}
 	// Opened meanwhile: its members may have been let in before the change.
 	if opened := m.loaded(docID); opened != nil && opened != r {
-		failed := limited(ctx, func(ctx context.Context) error {
-			more, err := opened.recheckAccess(ctx)
-			expelled += more
-			return err
-		})
+		more, failed := opened.recheckEverybody(ctx)
+		expelled += more
 		err = errors.Join(err, failed)
 	}
 	return expelled, err
@@ -111,11 +108,27 @@ func (r *Room) afterReceived(ctx context.Context, change func(context.Context) e
 	defer r.lane.leave()
 	err = limited(ctx, change)
 	// Also after a failure: the change may have been made all the same.
-	failed := limited(ctx, func(ctx context.Context) (err error) {
-		expelled, err = r.recheckAccessLocked(ctx)
+	expelled, failed := r.recheckEverybodyLocked(ctx)
+	return expelled, errors.Join(err, failed)
+}
+
+// recheckEverybody waits for the document without a limit: a member that is
+// not asked would keep its old right.
+func (r *Room) recheckEverybody(ctx context.Context) (int, error) {
+	if err := r.lane.enter(context.WithoutCancel(ctx)); err != nil {
+		return 0, err
+	}
+	defer r.lane.leave()
+	return r.recheckEverybodyLocked(ctx)
+}
+
+// recheckEverybodyLocked closes every member that is not checked in time.
+func (r *Room) recheckEverybodyLocked(ctx context.Context) (expelled int, err error) {
+	err = limited(ctx, func(ctx context.Context) (err error) {
+		expelled, err = r.recheckAccessLocked(ctx, true)
 		return err
 	})
-	return expelled, errors.Join(err, failed)
+	return expelled, err
 }
 
 // limited outlives the caller: a change that is made needs its recheck.

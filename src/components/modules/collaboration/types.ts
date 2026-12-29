@@ -1,4 +1,5 @@
 import type { MovedChanges } from '../yjs/move-changes';
+import type { CollaborationConnectResult } from '../../../../types/api';
 import type { CollaborationTerminalReason } from '../../events/CollaborationStatusChanged';
 import type { AwarenessChange } from '../yjs/types';
 
@@ -456,6 +457,12 @@ export interface CollabProviderOptions {
 export interface CollabProvider {
   /** Start connecting. Idempotent while a connection is live or pending. */
   connect(): void;
+
+  /**
+   * Start the next try now instead of after its pause. A running try is left
+   * alone, and no wait gets shorter. See `Collaboration.connect` in `types/api`.
+   */
+  connectNow(): CollaborationConnectResult;
   /** Stop for good: close the socket, unhook the seam, cancel every timer. */
   destroy(): void;
 

@@ -1,6 +1,7 @@
 import { logLabeled } from '../../utils/logger';
 
 import { decode, encode } from './sync-wire';
+import type { CollaborationConnectResult } from '../../../../types/api';
 import type {
   CollabOutbox,
   CollabOutboxRow,
@@ -201,6 +202,8 @@ interface ProviderState {
   /** Armed once the control frame validates; a first sync is what disarms it. */
   firstSyncTimer: ReturnType<typeof setTimeout> | null;
   reconnectTimer: ReturnType<typeof setTimeout> | null;
+  /** The host is being told of the lost connection, so its `connect` replaces the wait. */
+  reportingOffline: boolean;
   awarenessTimer: ReturnType<typeof setTimeout> | null;
   awarenessClients: Set<number>;
   /** A queryAwareness reply needs every state, not just the deltas. */
@@ -369,6 +372,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     handshakeTimer: null,
     firstSyncTimer: null,
     reconnectTimer: null,
+    reportingOffline: false,
     awarenessTimer: null,
     awarenessClients: new Set<number>(),
     awarenessFull: false,
@@ -715,12 +719,18 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
   const scheduleReconnect = (code: number | undefined, reason: string | undefined): void => {
     const delay = nextDelayMs(code);
 
-    report('offline', { code, reason, retryInMs: delay });
-
+    // Before the report: a host may call `connectNow` from it, which has to find this timer.
     state.reconnectTimer = setTimeout(() => {
       state.reconnectTimer = null;
       cycle.open();
     }, delay);
+
+    state.reportingOffline = true;
+    try {
+      report('offline', { code, reason, retryInMs: delay });
+    } finally {
+      state.reportingOffline = false;
+    }
   };
 
   /**
@@ -2089,11 +2099,33 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
         return;
       }
 
-      if (state.reconnectTimer !== null) {
+      if (state.reconnectTimer !== null && !state.reportingOffline) {
         return;
       }
 
+      state.reconnectTimer = clearTimer(state.reconnectTimer);
       openGeneration();
+    },
+    connectNow: (): CollaborationConnectResult => {
+      if (state.destroyed || state.phase === 'terminal') {
+        return 'stopped';
+      }
+
+      if (state.synced) {
+        return 'connected';
+      }
+
+      // No timer after the first try: one runs, or starts by itself once the
+      // edits that must leave the document are aside.
+      if (state.phase !== 'idle' && state.reconnectTimer === null) {
+        return 'running';
+      }
+
+      // `firstSyncsMissed` and `attempt` stay: they hold the waits reached so far.
+      state.reconnectTimer = clearTimer(state.reconnectTimer);
+      openGeneration();
+
+      return 'started';
     },
     sendUnsent,
     announceDeparture: (): void => {

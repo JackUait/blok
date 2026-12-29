@@ -1,8 +1,9 @@
 // Grafts the version picker onto a checkout of an old release tag, so its docs
 // can be built as an archived snapshot.
-// A 3.0 tag cut before the blocks design gets today's whole docs app instead;
-// older docs keep the design, logo and Russian docs they shipped with.
-// Usage: node apply-versioning-overlay.mjs --tag-docs <dir> --source-docs <dir>
+// A 3.0 tag cut before the blocks design gets the docs app frozen at
+// BLOCKS_DOCS_COMMIT instead; older docs keep the design, logo and Russian docs
+// they shipped with.
+// Usage: node apply-versioning-overlay.mjs --tag-docs <dir> --source-docs <dir> [--blocks-docs <dir>]
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -54,6 +55,10 @@ const PATCHES = [
 // The first release whose docs show the blocks design (and the Blok logo, without the Russian docs).
 const DESIGN_SINCE = [3, 0, 0];
 
+// The commit the live 3.0 docs were built from. Newer docs apps have a newer look and
+// newer copy, and 3.0 must keep its own. docs-backfill.yml checks out this same commit.
+export const BLOCKS_DOCS_COMMIT = '9caaf4457a0dd0f8d4d5fd82fe0c6aeabba99588';
+
 // Present only in docs built with the blocks design.
 const DESIGN_MARKER = join('src', 'components', 'home', 'blocks');
 
@@ -88,21 +93,23 @@ export const hasBlocksDesign = (tagVersion) => {
 };
 
 // The whole app, not a patch: the design touches hundreds of files and deletes some.
-// It also brings today's page copy, so a 3.0 rebuild after main documents newer
-// features would show them in the 3.0 docs.
-const swapInCurrentDocs = (tagDocsDir, sourceDocsDir) => {
+const swapInBlocksDocs = (tagDocsDir, blocksDocsDir) => {
   for (const entry of readdirSync(tagDocsDir)) {
     if (!LOCAL_ENTRIES.has(entry)) rmSync(join(tagDocsDir, entry), { recursive: true, force: true });
   }
-  for (const entry of readdirSync(sourceDocsDir)) {
-    if (!LOCAL_ENTRIES.has(entry)) cpSync(join(sourceDocsDir, entry), join(tagDocsDir, entry), { recursive: true });
+  for (const entry of readdirSync(blocksDocsDir)) {
+    if (!LOCAL_ENTRIES.has(entry)) cpSync(join(blocksDocsDir, entry), join(tagDocsDir, entry), { recursive: true });
   }
 };
 
-export const applyOverlay = ({ tagDocsDir, sourceDocsDir, tagVersion }) => {
+export const applyOverlay = ({ tagDocsDir, sourceDocsDir, blocksDocsDir, tagVersion }) => {
   if (hasBlocksDesign(tagVersion)) {
     // A tag with the design already ships the version picker and the scripts.
-    if (!existsSync(join(tagDocsDir, DESIGN_MARKER))) swapInCurrentDocs(tagDocsDir, sourceDocsDir);
+    if (existsSync(join(tagDocsDir, DESIGN_MARKER))) return;
+    if (!blocksDocsDir) {
+      throw new Error(`${tagVersion} needs --blocks-docs: the docs app at commit ${BLOCKS_DOCS_COMMIT}.`);
+    }
+    swapInBlocksDocs(tagDocsDir, blocksDocsDir);
     return;
   }
   cpSync(join(sourceDocsDir, 'src', 'versioning'), join(tagDocsDir, 'src', 'versioning'), {
@@ -123,15 +130,21 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     options: {
       'tag-docs': { type: 'string' },
       'source-docs': { type: 'string' },
+      'blocks-docs': { type: 'string' },
     },
   });
   if (!values['tag-docs'] || !values['source-docs']) {
-    console.error('Usage: apply-versioning-overlay.mjs --tag-docs <dir> --source-docs <dir>');
+    console.error('Usage: apply-versioning-overlay.mjs --tag-docs <dir> --source-docs <dir> [--blocks-docs <dir>]');
     process.exit(1);
   }
   const tagDocsDir = resolve(values['tag-docs']);
   // The tag's own package.json says which release it is.
   const tagVersion = JSON.parse(readFileSync(join(tagDocsDir, '..', 'package.json'), 'utf8')).version;
-  applyOverlay({ tagDocsDir, sourceDocsDir: resolve(values['source-docs']), tagVersion });
+  applyOverlay({
+    tagDocsDir,
+    sourceDocsDir: resolve(values['source-docs']),
+    blocksDocsDir: values['blocks-docs'] && resolve(values['blocks-docs']),
+    tagVersion,
+  });
   console.log(`versioning overlay applied to ${resolve(values['tag-docs'])}`);
 }

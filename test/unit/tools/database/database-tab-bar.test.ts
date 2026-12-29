@@ -1239,6 +1239,49 @@ describe('DatabaseTabBar', () => {
       (row(list, viewId).querySelector('[data-blok-database-tab-overflow-menu]') as HTMLButtonElement).click();
     };
 
+    it('stays open with its typed search when the bar turns read-only and back', () => {
+      const { bar, el, list } = open();
+      const input = list.querySelector<HTMLInputElement>('[data-blok-field="search"] input');
+
+      if (input === null) throw new Error('no search field');
+      input.value = 'Al';
+      bar.setReadOnly(true);
+      bar.setReadOnly(false);
+
+      expect(document.querySelector('[data-blok-database-tab-overflow-dropdown]')).toBe(list);
+      expect(input.value).toBe('Al');
+      expect(input).toHaveFocus();
+
+      bar.destroy();
+      el.remove();
+    });
+
+    it('left open by a bar that turned read-only, opens no menu of a view', () => {
+      const { bar, el, list } = open();
+
+      bar.setReadOnly(true);
+      openRowMenu(list, 'v2');
+      expect(document.querySelector('[data-blok-database-tab-context]')).toBeNull();
+      bar.setReadOnly(false);
+      openRowMenu(list, 'v2');
+      expect(document.querySelector('[data-blok-database-tab-context]')).not.toBeNull();
+
+      bar.destroy();
+      el.remove();
+    });
+
+    it('its open menu of a view closes when the bar turns read-only', () => {
+      const { bar, el, list } = open();
+
+      openRowMenu(list, 'v2');
+      expect(document.querySelector('[data-blok-database-tab-context]')).not.toBeNull();
+      bar.setReadOnly(true);
+      expect(document.querySelector('[data-blok-database-tab-context]')).toBeNull();
+
+      bar.destroy();
+      el.remove();
+    });
+
     it('opens with a focused "Search for a view..." field in the shared field look', () => {
       const { bar, el, list } = open();
       const field = list.querySelector('[data-blok-field="search"]');

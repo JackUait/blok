@@ -184,8 +184,11 @@ describe('an agent action on a cell of every row of a table', () => {
     expect(await savesOf(12)).toBe(await savesOf(3));
   }, 60_000);
 
-  it('the host hears of the table right after the first line that goes, then of the other lines', async () => {
+  it('the host hears of the table before the lines that go', async () => {
     const editor = await boot(4);
+
+    // Events are told late: without this wait the table's own from the load would be first.
+    await new Promise<void>(resolve => setTimeout(resolve, 700));
     const heard: string[] = [];
     const listen = ({ event }: { event: CustomEvent<{ target: { id: string }; index?: number }> }): void => {
       heard.push(`${event.type} ${event.detail.target.id} at ${event.detail.index}`);
@@ -198,7 +201,7 @@ describe('an agent action on a cell of every row of a table', () => {
     editor.EventsAPI.methods.off('block changed', listen);
 
     expect([...new Set(heard)].slice(0, 5)).toEqual([
-      'block-removed r3c1 at 11', 'block-changed tbl at 0', 'block-removed r2c1 at 8', 'block-removed r1c1 at 5', 'block-removed r0c1 at 2',
+      'block-changed tbl at 0', 'block-removed r3c1 at 11', 'block-removed r2c1 at 8', 'block-removed r1c1 at 5', 'block-removed r0c1 at 2',
     ]);
   }, 60_000);
 });

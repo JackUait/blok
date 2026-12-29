@@ -441,6 +441,18 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     return range !== null && this.restoredRange !== null && InlineToolbar.samePoints(range, this.restoredRange);
   }
 
+  /** Whether the open toolbar offers other tools than the selected text has: a read-only block has fewer. */
+  public get hasOtherTools(): boolean {
+    if (!this.opened) {
+      return false;
+    }
+
+    const wanted = this.toolsManager.getAvailableTools();
+    const shown = new Set([...this.tools.keys()].map(({ name }) => name));
+
+    return wanted.length !== shown.size || wanted.some(({ name }) => !shown.has(name));
+  }
+
   /**
    * Open the Link tool's editing menu for a given anchor, prefilled with its
    * href. Selects the anchor contents first so the Link tool resolves the

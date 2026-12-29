@@ -11,6 +11,7 @@
  */
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as Y from 'yjs';
 
 import { Core } from '../../../../../src/components/core';
 import type { CollaborationConfig } from '../../../../../src/components/modules/collaboration';
@@ -137,6 +138,15 @@ class Room {
   /** Refuses the next operation with this code, once. */
   public rejectOnce: string | null = null;
 
+  /** Refuses each operation this answers a code for. */
+  public refuses: ((update: Uint8Array) => string | null) | null = null;
+
+  /** How often a member asked for the whole document. */
+  public wholeCopies = 0;
+
+  /** While not null, answers with the whole document wait here. */
+  public heldCopies: (() => void)[] | null = null;
+
   private sequence = 0;
 
   /**
@@ -240,14 +250,7 @@ class Room {
 
     switch (frame.type) {
       case 'syncStep1':
-        member.outbound.push({
-          type: 'syncStep2',
-          update: this.doc.encodeStateAsUpdate(frame.stateVector),
-        });
-        member.outbound.push({
-          type: 'syncStep1',
-          stateVector: this.doc.getStateVector(),
-        });
+        this.answerSync(member, frame.stateVector);
         break;
       case 'syncStep2':
       case 'update':
@@ -285,15 +288,54 @@ class Room {
   }
 
   /**
+   * @param member - who asked
+   * @param stateVector - what they have; one byte is an empty document
+   */
+  private answerSync(member: Member, stateVector: Uint8Array): void {
+    const answer = (): void => {
+      member.outbound.push({
+        type: 'syncStep2',
+        update: this.doc.encodeStateAsUpdate(stateVector),
+      });
+      member.outbound.push({
+        type: 'syncStep1',
+        stateVector: this.doc.getStateVector(),
+      });
+    };
+
+    if (stateVector.byteLength > 1) {
+      answer();
+
+      return;
+    }
+
+    this.wholeCopies += 1;
+
+    if (this.heldCopies === null) {
+      answer();
+    } else {
+      this.heldCopies.push(answer);
+    }
+  }
+
+  /** Sends the answers that were held, and holds no more. */
+  public releaseCopies(): void {
+    const held = this.heldCopies ?? [];
+
+    this.heldCopies = null;
+    held.forEach((answer) => answer());
+  }
+
+  /**
    * Protocol section 7.2 + section 8: commit once, acknowledge always.
    * @param member - who sent it
    * @param frame - the operation frame
    */
   private commit(member: Member, frame: Extract<SyncWireFrame, { type: 'operation' }>): void {
     // A room that is not ready yet: the client must keep the row and retry.
-    if (this.rejectOnce !== null) {
-      const code = this.rejectOnce;
+    const code = this.rejectOnce ?? this.refuses?.(frame.update) ?? null;
 
+    if (code !== null) {
       this.rejectOnce = null;
       member.outbound.push({
         type: 'rejection',
@@ -1126,7 +1168,7 @@ describe('collaboration lifecycle — losing work across connect, disconnect and
     }).toEqual({ room: ['shared', 'next'], page: ['shared', 'next'], readOnly: false });
   }, 20_000);
 
-  it('opens one connection for each refused edit, and none while nobody types', async () => {
+  it('stays on its connection through refused edits, and while nobody types', async () => {
     const room = new Room();
 
     room.seed([{ id: 'b1', type: 'paragraph', data: { text: 'shared' } }]);
@@ -1138,8 +1180,8 @@ describe('collaboration lifecycle — losing work across connect, disconnect and
     for (const time of [1, 2, 3]) {
       room.rejectOnce = 'invalid-update';
       peer.core.moduleInstances.YjsManager.addBlock({ id: `refused-${time}`, type: 'paragraph', data: { text: `refused ${time}` } }, 1);
-      await converge(room, () => peer.sockets.length > time && collabAttr(peer.core) === 'connected' && !peer.core.moduleInstances.ReadOnly.isEnabled, 'an open page');
-      expect(peer.sockets, `after ${time} refused edits`).toHaveLength(1 + time);
+      await converge(room, () => room.rejectOnce === null && docTexts(peer.core).length === 1, 'the refused edit to leave');
+      expect(peer.sockets, `after ${time} refused edits`).toHaveLength(1);
     }
 
     // Longer than the first steps of the reconnect backoff.
@@ -1151,7 +1193,7 @@ describe('collaboration lifecycle — losing work across connect, disconnect and
       return Date.now() > idleUntil;
     }, 'a quiet while');
 
-    expect(peer.sockets).toHaveLength(4);
+    expect(peer.sockets).toHaveLength(1);
     expect(docTexts(peer.core)).toEqual(['shared']);
   }, 30_000);
 
@@ -1167,7 +1209,7 @@ describe('collaboration lifecycle — losing work across connect, disconnect and
     await waitConnected(room, peer);
     room.rejectOnce = 'invalid-update';
     peer.core.moduleInstances.YjsManager.addBlock({ id: 'refused', type: 'paragraph', data: { text: 'refused' } }, 1);
-    await converge(room, () => peer.sockets.length > 1 && reports.at(-1)?.save?.state === 'quarantined', 'the host to hear of it');
+    await converge(room, () => docTexts(peer.core).length === 1 && reports.at(-1)?.save?.state === 'quarantined', 'the host to hear of it');
 
     expect(docTexts(peer.core)).toEqual(['shared']);
     expect(reports.at(-1)?.save).toMatchObject({ state: 'quarantined', reason: 'operation-rejected', quarantinedOperations: 1 });
@@ -1497,4 +1539,287 @@ describe('collaboration lifecycle — losing work across connect, disconnect and
     ).toEqual(['stranded by a dead session']);
     expect(docTexts(alice.core)).toEqual(['stranded by a dead session']);
   }, 40_000);
+
+  /**
+   * A refusal is about one change. What is typed between it and the room's
+   * copy has to end in the room, or in quarantine when its line cannot exist.
+   */
+  describe('typing after a refused change', () => {
+    /** Words of the quarantined operations, one entry for each. */
+    const wordsAside = async (scope: string): Promise<string[]> =>
+      (await rawRows(scope, 'quarantine')).filter(({ kind }) => kind === 'operation').map(({ bytes }) =>
+        Y.decodeUpdate(bytes as Uint8Array).structs
+          .map((struct) => (struct instanceof Y.Item && struct.content instanceof Y.ContentString ? struct.content.str : ''))
+          .join(''));
+
+    const yjsOf = (peer: Peer): Core['moduleInstances']['YjsManager'] => peer.core.moduleInstances.YjsManager;
+    const adds = (update: Uint8Array, letter: string): boolean => Y.decodeUpdate(update).structs
+      .some((struct) => struct instanceof Y.Item && struct.content instanceof Y.ContentString && struct.content.str.includes(letter));
+    const isOpen = (peer: Peer): boolean => !peer.core.moduleInstances.ReadOnly.isEnabled;
+    const addLine = (peer: Peer, id: string, text = id): void => {
+      yjsOf(peer).addBlock({ id, type: 'paragraph', data: { text } }, 1);
+    };
+
+    const joined = async (scope: string, offline = true): Promise<{ room: Room; peer: Peer }> => {
+      const room = new Room();
+
+      room.seed([
+        { id: 'b1', type: 'paragraph', data: { text: 'shared' } },
+        { id: 'b2', type: 'paragraph', data: { text: 'below' } },
+      ]);
+
+      const peer = await bootPeer(room, scope, offline);
+
+      await waitConnected(room, peer);
+      await settle(room);
+
+      return { room, peer };
+    };
+
+    /** Gets one change refused and stops before the room's copy arrives. */
+    const refuse = async (room: Room, change: () => void): Promise<void> => {
+      room.heldCopies = [];
+      room.rejectOnce = 'invalid-update';
+      change();
+      await converge(room, () => room.rejectOnce === null, 'the refusal');
+      expect(room.rejectOnce, 'nothing was refused').toBeNull();
+    };
+
+    const arrive = async (room: Room, done: () => boolean): Promise<void> => {
+      room.releaseCopies();
+      await converge(room, done, 'the words to reach the room');
+    };
+
+    it.each([true, false])('keeps the page open, and what is typed goes to the room (local copy: %s)', async (offline) => {
+      const { room, peer } = await joined('gap', offline);
+
+      await refuse(room, () => addLine(peer, 'refused'));
+      expect(isOpen(peer), 'the refusal closed the page').toBe(true);
+
+      yjsOf(peer).updateBlockData('b1', 'text', 'shared and more');
+      addLine(peer, 'new', 'a new line');
+      await tick(20);
+      expect(isOpen(peer), 'typing closed the page').toBe(true);
+      await arrive(room, () => room.texts().includes('a new line'));
+
+      expect(room.texts()).toEqual(['shared and more', 'a new line', 'below']);
+      expect(docTexts(peer.core)).toEqual(room.texts());
+      expect(peer.sockets, 'the connection was thrown away').toHaveLength(1);
+      expect(isOpen(peer)).toBe(true);
+    }, 30_000);
+
+    it('keeps the elements of the lines that did not change', async () => {
+      const { room, peer } = await joined('same-elements');
+      const holderOf = (id: string): HTMLElement | undefined => peer.core.moduleInstances.BlockManager.getBlockById(id)?.holder;
+      const before = ['b1', 'b2'].map(holderOf);
+
+      await refuse(room, () => addLine(peer, 'refused'));
+      yjsOf(peer).updateBlockData('b1', 'text', 'shared and more');
+      await arrive(room, () => room.texts()[0] === 'shared and more');
+
+      expect(before.every((holder) => holder?.isConnected === true)).toBe(true);
+      expect(['b1', 'b2'].map(holderOf), 'the lines were drawn anew').toEqual(before);
+      expect(holderOf('refused')).toBeUndefined();
+    }, 30_000);
+
+    it('offers the words of a line that cannot exist, and only those', async () => {
+      const { room, peer } = await joined('no-line');
+
+      await refuse(room, () => addLine(peer, 'refused', 'R'));
+      yjsOf(peer).updateBlockData('refused', 'text', 'Rinside');
+      yjsOf(peer).updateBlockData('b1', 'text', 'shared beside');
+      await arrive(room, () => room.texts()[0] === 'shared beside');
+
+      expect(room.texts()).toEqual(['shared beside', 'below']);
+      expect((await wordsAside('no-line')).filter((words) => words !== '')).toEqual(['R', 'inside']);
+    }, 30_000);
+
+    it('keeps what a peer writes in the same line meanwhile', async () => {
+      const { room, peer } = await joined('with-peer');
+      const other = await bootPeer(room, 'other');
+
+      await waitConnected(room, other);
+      await refuse(room, () => addLine(peer, 'refused'));
+      // The held answer is not made before it is released, so it holds this too.
+      yjsOf(other).updateBlockData('b1', 'text', 'Peer: shared');
+      yjsOf(peer).updateBlockData('b1', 'text', 'shared, mine');
+      await arrive(room, () => room.texts()[0] === 'Peer: shared, mine');
+
+      expect(room.texts()).toEqual(['Peer: shared, mine', 'below']);
+      expect(docTexts(peer.core)).toEqual(room.texts());
+      expect(docTexts(other.core)).toEqual(room.texts());
+    }, 30_000);
+
+    it('takes a second refusal out alone, and never sends a refused change again', async () => {
+      const { room, peer } = await joined('twice');
+
+      await refuse(room, () => addLine(peer, 'refused', 'R'));
+      room.refuses = (update) => (adds(update, '@') ? 'invalid-update' : null);
+      yjsOf(peer).updateBlockData('b1', 'text', 'shared 1');
+      yjsOf(peer).updateBlockData('b1', 'text', 'shared 1@');
+      yjsOf(peer).updateBlockData('b1', 'text', 'shared 1@2');
+      await arrive(room, () => room.texts()[0] === 'shared 12');
+
+      const sent = peer.socket().sent.flatMap((frame) => (frame.type === 'operation' ? [frame.update] : []));
+
+      expect(room.texts()).toEqual(['shared 12', 'below']);
+      expect(docTexts(peer.core)).toEqual(room.texts());
+      expect(sent.filter((update) => adds(update, 'R')), 'the first refused change').toHaveLength(1);
+      expect(sent.filter((update) => adds(update, '@')), 'the second refused change').toHaveLength(1);
+      expect((await wordsAside('twice')).join('')).toBe('R@');
+    }, 30_000);
+
+    it('asks for one whole copy when a hundred changes in a row are refused', async () => {
+      const { room, peer } = await joined('many');
+      const joining = room.wholeCopies;
+      const known = new Set(['b1', 'b2']);
+
+      room.refuses = (update) => {
+        const probe = new DocumentStore(new YBlockSerializer());
+
+        probe.applyRemoteUpdate(room.doc.encodeStateAsUpdate());
+        probe.applyRemoteUpdate(update);
+
+        const isNew = probe.orderedIds().some((id) => !known.has(id));
+
+        probe.destroy();
+
+        return isNew ? 'change-not-allowed' : null;
+      };
+      Array.from({ length: 100 }, (_, index) => index).forEach((index) => addLine(peer, `pasted-${index}`, `w${index}.`));
+      yjsOf(peer).updateBlockData('b1', 'text', 'shared after');
+      await converge(room, () => room.texts()[0] === 'shared after', 'the allowed change', 20_000);
+
+      const rows = await rawRows('many', 'quarantine');
+
+      expect(room.texts()).toEqual(['shared after', 'below']);
+      expect(docTexts(peer.core)).toEqual(room.texts());
+      expect(room.wholeCopies - joining, 'whole copies of the page over the wire').toBe(1);
+      expect(rows.filter(({ kind }) => kind === 'snapshot').length, 'whole copies of the page on the disk').toBeLessThanOrEqual(1);
+      expect((await wordsAside('many')).filter((words) => words !== '').sort())
+        .toEqual(Array.from({ length: 100 }, (_, index) => `w${index}.`).sort());
+    }, 60_000);
+
+    it('costs nothing while no change is refused', async () => {
+      const { room, peer } = await joined('no-cost');
+      const joining = room.wholeCopies;
+      const whole = vi.spyOn(yjsOf(peer), 'encodeStateAsUpdate');
+      // A new document of the editor takes its maps first.
+      const maps = vi.spyOn(Y.Doc.prototype, 'getMap');
+
+      for (const count of Array.from({ length: 30 }, (_, index) => index + 1)) {
+        yjsOf(peer).updateBlockData('b1', 'text', `shared${'x'.repeat(count)}`);
+      }
+      await converge(room, () => room.texts()[0] === `shared${'x'.repeat(30)}`, 'the typing');
+
+      expect(room.wholeCopies - joining).toBe(0);
+      expect(whole).not.toHaveBeenCalled();
+      expect(new Set(maps.mock.contexts).size, 'documents in use while typing').toBeLessThanOrEqual(1);
+    }, 30_000);
+
+    it('keeps the words when the connection is lost before the copy arrives', async () => {
+      const { room, peer } = await joined('lost-link');
+
+      await refuse(room, () => addLine(peer, 'refused', 'R'));
+      yjsOf(peer).updateBlockData('b1', 'text', 'shared one');
+      room.heldCopies = null;
+      peer.socket().serverClose(1006);
+      yjsOf(peer).updateBlockData('b1', 'text', 'shared one two');
+      await converge(room, () => room.texts()[0] === 'shared one two', 'the words after the new connection');
+
+      expect(room.texts()).toEqual(['shared one two', 'below']);
+      expect(docTexts(peer.core)).toEqual(room.texts());
+      expect((await wordsAside('lost-link')).join('')).toBe('R');
+    }, 30_000);
+
+    it('waits for a copy that does not come, says that words are not saved, and asks no second time', async () => {
+      const { room, peer } = await joined('no-copy');
+      const reports: CollaborationStatusChangedPayload[] = [];
+
+      peer.core.moduleInstances.API.methods.events.on('collaboration:status', (payload) => reports.push(payload));
+      const joining = room.wholeCopies;
+
+      await refuse(room, () => addLine(peer, 'refused', 'R'));
+      yjsOf(peer).updateBlockData('b1', 'text', 'shared, waiting');
+      await tick(500);
+      await settle(room);
+
+      expect(room.wholeCopies - joining).toBe(1);
+      expect(room.texts()).toEqual(['shared', 'below']);
+      expect(docTexts(peer.core)).toContain('shared, waiting');
+      expect(isOpen(peer)).toBe(true);
+      expect(reports.at(-1)?.save?.state).toBe('quarantined');
+    }, 30_000);
+
+    it('puts the words aside once at the next opening when the tab closes before the copy arrives', async () => {
+      const { room, peer } = await joined('closed-tab');
+
+      await refuse(room, () => addLine(peer, 'refused', 'R'));
+      yjsOf(peer).updateBlockData('b1', 'text', 'shared, late');
+      await tick(100);
+      destroyCore(booted.splice(booted.indexOf(peer.core), 1)[0]);
+      room.heldCopies = null;
+      await tick(700);
+
+      const reopened = await bootPeer(room, 'closed-tab');
+
+      await waitConnected(room, reopened);
+      await settle(room);
+
+      expect(room.texts(), 'the words are offered, so they must not be in the line as well').toEqual(['shared', 'below']);
+      expect(docTexts(reopened.core)).toEqual(room.texts());
+      expect((await wordsAside('closed-tab')).filter((words) => words !== '')).toEqual(['R', ', late']);
+    }, 30_000);
+
+    it('leaves the words of another tab alone', async () => {
+      const { room, peer } = await joined('two-tabs');
+      const tab = await bootPeer(room, 'two-tabs');
+
+      await waitConnected(room, tab);
+      // Both tabs send from one outbox, so either can get the refusal.
+      room.refuses = (update) => (adds(update, 'R') ? 'invalid-update' : null);
+      await refuse(room, () => addLine(peer, 'refused', 'R'));
+      yjsOf(tab).updateBlockData('b2', 'text', 'below, from the other tab');
+      yjsOf(peer).updateBlockData('b1', 'text', 'shared, from this tab');
+      await arrive(room, () => room.texts().join('|') === 'shared, from this tab|below, from the other tab');
+
+      expect(room.texts()).toEqual(['shared, from this tab', 'below, from the other tab']);
+      expect(docTexts(tab.core)).toEqual(room.texts());
+      expect((await wordsAside('two-tabs')).join(''), 'words that were sent and put aside').toBe('R');
+    }, 30_000);
+
+    it('undoes what was typed after the refusal, and nothing of a peer or of the refused change', async () => {
+      const { room, peer } = await joined('undo');
+      const other = await bootPeer(room, 'undo-other');
+
+      await waitConnected(room, other);
+      await refuse(room, () => addLine(peer, 'refused', 'R'));
+      yjsOf(peer).stopCapturing();
+      yjsOf(peer).updateBlockData('b1', 'text', 'shared, mine');
+      yjsOf(other).updateBlockData('b2', 'text', 'below, theirs');
+      await arrive(room, () => room.texts().join('|') === 'shared, mine|below, theirs');
+
+      // More steps than were made: none of them may reach behind the refusal.
+      Array.from({ length: 4 }).forEach(() => yjsOf(peer).undo());
+      yjsOf(peer).flushPendingBlockWrites();
+      await converge(room, () => room.texts()[0] === 'shared', 'the undo');
+
+      expect(room.texts()).toEqual(['shared', 'below, theirs']);
+      expect(docTexts(peer.core)).toEqual(room.texts());
+    }, 30_000);
+
+    it('closes the page when the right to write is taken in the gap', async () => {
+      const { room, peer } = await joined('cut-to-view');
+
+      await refuse(room, () => addLine(peer, 'refused', 'R'));
+      yjsOf(peer).updateBlockData('b1', 'text', 'shared, late');
+      peer.socket().deliver({ type: 'access', write: false });
+      room.refuses = () => 'read-only';
+      await arrive(room, () => !isOpen(peer));
+
+      expect(isOpen(peer)).toBe(false);
+      expect(room.texts()).toEqual(['shared', 'below']);
+      expect((await wordsAside('cut-to-view')).join('')).toBe('R, late');
+    }, 30_000);
+  });
 });

@@ -709,6 +709,45 @@ describe('collaboration — sync-first load', () => {
     });
   });
 
+  describe('collaboration.connect()', () => {
+    const connect = (core: Core): string | undefined => core.moduleInstances.API.methods.collaboration?.connect();
+
+    it('takes the first sync on a try that the host started', async () => {
+      const harness = await boot({ data: { blocks: [{ type: 'paragraph', data: { text: 'last known' } }] } });
+
+      expect(connect(harness.core)).toBe('running');
+      harness.socket().open();
+      harness.socket().serverClose(4503, 'busy');
+
+      expect(connect(harness.core)).toBe('started');
+      expect(harness.sockets).toHaveLength(2);
+      await waitFor(() => blockTexts(harness.core)[0] === 'last known', 'degraded render');
+
+      firstSync(harness, [{ type: 'paragraph', data: { text: 'from the server' } }]);
+      await waitFor(() => blockTexts(harness.core)[0] === 'from the server', 'first sync');
+
+      await waitFor(() => !harness.core.moduleInstances.ReadOnly.isEnabled, 'editing');
+
+      expect(connect(harness.core)).toBe('connected');
+    });
+
+    it('says stopped without a session', async () => {
+      const { core } = await boot({ collaboration: false });
+
+      expect(connect(core)).toBe('stopped');
+    });
+
+    it('says stopped after the server refused for good', async () => {
+      const harness = await boot();
+
+      harness.socket().open();
+      harness.socket().serverClose(4403, 'forbidden');
+
+      expect(connect(harness.core)).toBe('stopped');
+      expect(harness.sockets).toHaveLength(1);
+    });
+  });
+
   describe('degrade to last known', () => {
     it('renders config.data read-only without touching the document, then swaps on the first sync', async () => {
       const harness = await boot({ data: { blocks: [{ type: 'paragraph', data: { text: 'last known' } }] } });

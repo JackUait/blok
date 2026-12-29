@@ -29,3 +29,4 @@ export * from './placeholder';
 export * from './tokens';
 export * from './marks';
 export * from './agent';
+export * from './collaboration';

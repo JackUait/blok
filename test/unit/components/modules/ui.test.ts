@@ -836,21 +836,24 @@ describe("UI module", () => {
       expect(bindSpy).not.toHaveBeenCalled();
     });
 
-    it("collapses bottom zone min-height in read-only mode and restores it when editing", () => {
+    it("opens with a short end for a reader, and keeps the bottom zone once the page was editable", () => {
       const { ui } = createUI({ configOverrides: { minHeight: 120 } });
       const bottomZone = (ui as { nodes: UI["nodes"] }).nodes.bottomZone;
 
-      // Read-write mode keeps the configured min-height (clickable add-block area)
-      ui.toggleReadOnly(false);
-      expect(bottomZone.style.minHeight).toBe("120px");
-
-      // Read-only mode collapses the zone — it has no purpose without the click handler
       ui.toggleReadOnly(true);
       expect(bottomZone.style.minHeight).toBe("0px");
 
-      // Returning to read-write restores the configured min-height
       ui.toggleReadOnly(false);
       expect(bottomZone.style.minHeight).toBe("120px");
+
+      // A page that gets shorter here moves whoever is at its end.
+      ui.toggleReadOnly(true);
+      expect(bottomZone.style.minHeight).toBe("120px");
+      expect(bottomZone.classList.contains("cursor-text")).toBe(false);
+
+      ui.toggleReadOnly(false);
+      expect(bottomZone.style.minHeight).toBe("120px");
+      expect(bottomZone.classList.contains("cursor-text")).toBe(true);
     });
 
     it("stamps data-blok-readonly on the wrapper in read-only mode and removes it when editing", () => {

@@ -67,6 +67,7 @@ const createBlokStub = () => {
       currentBlockIndex: -1,
       lastBlock: undefined,
       insert: vi.fn(),
+      noteUserAct: vi.fn(),
       insertAtEnd: vi.fn(),
       unsetCurrentBlock: vi.fn(),
       setCurrentBlockByChildNode: vi.fn((): unknown => undefined),
@@ -655,14 +656,14 @@ describe('UI module — mutants', () => {
       expect(() => ui.toggleReadOnly(true)).not.toThrow();
     });
 
-    it('collapses the bottom zone read-only and restores it read-write', () => {
+    it('collapses the bottom zone of a page that opens read-only, until it is editable', () => {
       const { ui, bottomZone, config } = createMadeUI({ configOverrides: { minHeight: 120 } });
-
-      ui.toggleReadOnly(false);
-      expect(bottomZone.style.minHeight).toBe(`${config.minHeight as number}px`);
 
       ui.toggleReadOnly(true);
       expect(bottomZone.style.minHeight).toBe('0px');
+
+      ui.toggleReadOnly(false);
+      expect(bottomZone.style.minHeight).toBe(`${config.minHeight as number}px`);
     });
 
     it('flips block content contenteditable with the mode', () => {

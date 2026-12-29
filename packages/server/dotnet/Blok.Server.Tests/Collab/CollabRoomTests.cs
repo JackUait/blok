@@ -3805,8 +3805,10 @@ public sealed class CollabRoomTests
     await membership.ReceiveAsync(
         Operation(membership, OpOne, YDocs.UpdateAppending(other, "z")),
         CancellationToken.None);
-    await membership.ReceiveAsync(
-        Operation(membership, OpTwo, second),
+    // Protocol 1: over protocol 2 it is refused.
+    var stock = await Join(manager, new FakeMember());
+    await stock.ReceiveAsync(
+        SyncWire.Encode(new SyncUpdateFrame(second)),
         CancellationToken.None);
     await manager.SettleAsync();
 
@@ -3832,6 +3834,140 @@ public sealed class CollabRoomTests
     YDocs.Apply(replica, published.State.ToArray());
 
     Assert.Equal(await ExportedTextAsync(manager), YDocs.Text(replica));
+  }
+
+  /// <summary>
+  /// The client drops its copy on an acknowledgement, so an update the room
+  /// can only park must be refused, and none of it kept.
+  /// </summary>
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task AnOperationWithoutItsBaseIsRefused(bool deletes)
+  {
+    endpoint.Holds(DocId, "hello");
+    var manager = CreateJournalManager();
+    var writer = V2Member();
+    var membership = await Join(manager, writer);
+    var other = new FakeMember();
+    await Join(manager, other);
+    var author = await SyncedClientAsync(manager, "hello");
+    var first = YDocs.UpdateAppending(author, "a");
+    var second = deletes ? YDocs.UpdateDeleting(author, 5, 1) : YDocs.UpdateAppending(author, "b");
+    var before = await ServerStateAsync(manager);
+    writer.Received.Clear();
+    other.Received.Clear();
+
+    await membership.ReceiveAsync(Operation(membership, OpOne, second), CancellationToken.None);
+
+    Assert.Equal(
+        "invalid-update",
+        Assert.IsType<RejectionFrame>(Assert.Single(writer.Received)).Code);
+    Assert.Empty(other.Received);
+    Assert.Empty(writer.Closes);
+    Assert.Empty(operations.Committed(DocId));
+    Assert.Equal(before, await ServerStateAsync(manager));
+
+    await membership.ReceiveAsync(Operation(membership, OpTwo, first), CancellationToken.None);
+    Assert.Equal("helloa", await ExportedTextAsync(manager));
+    Assert.True(await manager.CheckpointAsync(DocId, CancellationToken.None));
+    Assert.Equal("helloa", YDocs.Replay([operations.Checkpoint(DocId)!.State.ToArray()]));
+
+    await membership.ReceiveAsync(Operation(membership, OpThree, second), CancellationToken.None);
+    Assert.Equal(deletes ? "hello" : "helloab", await ExportedTextAsync(manager));
+    Assert.Equal(2, operations.Committed(DocId).Count);
+  }
+
+  /// <summary>
+  /// A room sends what it holds parked to everyone who joins, and their
+  /// closing sync sends it back, alone or with new words.
+  /// </summary>
+  [Fact]
+  public async Task WhatTheRoomAlreadyHoldsParkedDoesNotRefuseAnOperation()
+  {
+    endpoint.Holds(DocId, "hello");
+    var manager = CreateJournalManager();
+    var stock = await Join(manager, new FakeMember());
+    var author = await SyncedClientAsync(manager, "hello");
+    YDocs.UpdateAppending(author, "a");
+    await stock.ReceiveAsync(
+        SyncWire.Encode(new SyncUpdateFrame(YDocs.UpdateAppending(author, "b"))),
+        CancellationToken.None);
+    // Deletes the "a" the room does not have.
+    await stock.ReceiveAsync(
+        SyncWire.Encode(new SyncUpdateFrame(YDocs.UpdateDeleting(author, 5, 1))),
+        CancellationToken.None);
+    var writer = V2Member();
+    var membership = await Join(manager, writer);
+    var joiner = await SyncedClientAsync(manager, "hello");
+    Assert.True(joiner.HasPending);
+    var room = joiner.EncodeStateVector();
+
+    await membership.ReceiveAsync(
+        Operation(membership, OpOne, joiner.EncodeStateAsUpdate(room)), CancellationToken.None);
+    Assert.IsType<AcknowledgementFrame>(writer.Received[^1]);
+    Assert.Equal(2, operations.Committed(DocId).Count);
+
+    YDocs.UpdateAppending(joiner, "!");
+    await membership.ReceiveAsync(
+        Operation(membership, OpTwo, joiner.EncodeStateAsUpdate(room)), CancellationToken.None);
+    Assert.IsType<AcknowledgementFrame>(writer.Received[^1]);
+    Assert.Equal("hello!", await ExportedTextAsync(manager));
+
+    // The same again with one more part that waits for something new.
+    var stranger = await SyncedClientAsync(manager, "hello!");
+    YDocs.UpdateAppending(stranger, "c");
+    YDocs.Apply(joiner, YDocs.UpdateAppending(stranger, "d"));
+    var held = await ServerStateAsync(manager);
+    await membership.ReceiveAsync(
+        Operation(membership, OpThree, joiner.EncodeStateAsUpdate(room)), CancellationToken.None);
+    Assert.Equal("invalid-update", Assert.IsType<RejectionFrame>(writer.Received[^1]).Code);
+    Assert.Equal(held, await ServerStateAsync(manager));
+    Assert.Equal(3, operations.Committed(DocId).Count);
+  }
+
+  /// <summary>
+  /// Merging parked parts keeps the wider of two that start together, so one
+  /// that covers several parked ones would replace their words.
+  /// </summary>
+  [Fact]
+  public async Task WordsThatWaitCannotBeSwapped()
+  {
+    endpoint.Holds(DocId, "hello");
+    var manager = CreateJournalManager();
+    var stock = await Join(manager, new FakeMember());
+    var author = await SyncedClientAsync(manager, "hello");
+    var first = YDocs.UpdateAppending(author, "a");
+    foreach (var word in new[] { "b", "c" })
+    {
+      await stock.ReceiveAsync(
+          SyncWire.Encode(new SyncUpdateFrame(YDocs.UpdateAppending(author, word))),
+          CancellationToken.None);
+    }
+
+    var forger = new YDoc((uint)author.ClientId);
+    YDocs.Apply(forger, YDocs.FullState(await SyncedClientAsync(manager, "hello")));
+    YDocs.UpdateAppending(forger, "a");
+    var writer = V2Member();
+    var membership = await Join(manager, writer);
+
+    await membership.ReceiveAsync(
+        Operation(membership, OpOne, YDocs.UpdateAppending(forger, "XY")), CancellationToken.None);
+
+    Assert.Equal("invalid-update", Assert.IsType<RejectionFrame>(writer.Received[^1]).Code);
+    await stock.ReceiveAsync(SyncWire.Encode(new SyncUpdateFrame(first)), CancellationToken.None);
+    Assert.Equal("helloabc", await ExportedTextAsync(manager));
+  }
+
+  /// <summary>All the room holds, with what is parked.</summary>
+  private static async Task<byte[]> ServerStateAsync(CollabRoomManager manager)
+  {
+    var probe = new FakeMember(canWrite: false);
+    var membership = await Join(manager, probe);
+    await membership.ReceiveAsync(SyncWire.Encode(new SyncStep1Frame([0])), CancellationToken.None);
+    await membership.LeaveAsync();
+
+    return Assert.IsType<SyncStep2Frame>(probe.Received.First(frame => frame is SyncStep2Frame)).Update;
   }
 
   /// <summary>

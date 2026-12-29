@@ -561,7 +561,7 @@ tail rather than retrying it.
 | `lineage-mismatch` | The operation names a lineage the server no longer serves. |
 | `read-only` | The connection has no write permission for this document. |
 | `not-synced` | The operation arrived before the connection finished its sync phase. |
-| `invalid-update` | The update bytes are not a Yjs update this server can apply. |
+| `invalid-update` | The update bytes are not a Yjs update this server can apply, or a part of them would only wait for changes the server does not hold (see below). |
 | `oversized-update` | The operation exceeds the server's configured message limit (announced in the type-101 limits frame). |
 | `operation-id-conflict` | The same `operationId` was already committed with different bytes. |
 
@@ -572,10 +572,23 @@ never silently drops them. `read-only` is on that list deliberately — a write
 verdict that flips mid-typing must leave the typed content recoverable rather
 than lost.
 
+Yjs keeps ("parks") a part of an update whose base is missing, and shows it
+only once the base arrives. An acknowledgement of such a part would make the
+client drop its only copy of words nobody can see. So the server refuses the
+whole operation with `invalid-update` when any part of it would be parked. It
+decides before it applies, stores or relays anything.
+
+A part the server already holds parked does not count. The server sends its
+parked parts to everyone who joins, and the residual diff sends them back,
+alone or with new edits. A part counts as held only when one parked struct
+covers all its clocks. Protocol 1 updates get no answer, so they are still
+applied and parked.
+
 A server whose host limits what a writer may change can also send
 `change-not-allowed`: the update does more than this writer may do, or the
-server could not tell what it does. An update that needs parts the server does
-not hold is one it could not tell. This code is not in the table, because only
+server could not tell what it does. An update with a part that would be newly
+parked is one it could not tell, and so is one that would let a parked part in.
+This code is not in the table, because only
 the Go server sends it so far. It is final, like any code a client does not
 know. The server decides before it applies, stores or relays the update. A
 protocol 1 write gets no answer, as with a read-only writer: it is dropped.
@@ -662,7 +675,8 @@ the exception to section 8:
   type-103 frame may carry. That operation is still recorded.
 
 "Changes nothing" is decided by the CRDT engine, not by the bytes: an update
-that integrates no new struct, deletes nothing new and parks nothing new. A
+that integrates no new struct, deletes nothing new and parks nothing new. An
+operation that would park something new is refused (section 6). A protocol 1
 delete of an item the server has never seen is parked, so it is recorded.
 The parked measure counts covered clocks only, so parked content that changes
 over the same clocks reads as "no change" (see the remarks on C#

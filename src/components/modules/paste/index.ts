@@ -2,6 +2,7 @@ import { Module } from '../../__module';
 import { Dom as dom$ } from '../../dom';
 import { findOwn } from '../../utils/own-element';
 import { blockAtHolder, indexIn, nearestChildBefore } from '../../utils/block-structure';
+import { BlocksCutPasted } from '../../events/BlocksCutPasted';
 import { followsSibling } from '../../utils/follows-sibling';
 import { isAskingBeforeDelete } from '../../utils/delete-confirm';
 import { selectionRoots } from '../../utils/selection-roots';
@@ -75,7 +76,7 @@ export class Paste extends Module {
   private toolRegistry!: ToolRegistry;
   private readonly engineCode = onDemand(async (): Promise<PasteEngine> => {
     const { PasteEngine: Engine } = await importEngine();
-    const engine = new Engine(this.Blok, this.config, this.toolRegistry);
+    const engine = new Engine(this.Blok, this.config, this.toolRegistry, (payload) => this.eventsDispatcher.emitNotification(BlocksCutPasted, payload));
 
     if (this.isDestroyed) {
       engine.destroy();
@@ -1206,7 +1207,8 @@ export class Paste extends Module {
   /**
    * An empty block right after `block` and its children, at its level.
    * A table or database places its children itself, so under one the insert
-   * keeps the flat-index path; a placement there misses the cell's indent.
+   * keeps the flat index and names the parent. The index alone names none in a
+   * database row, and past the last cell it means "after the table".
    * @param block - the block to land after
    */
   private insertAfterSubtree(block: Block): Block {
@@ -1224,7 +1226,7 @@ export class Paste extends Module {
     const start = BlockManager.getBlockIndex(block) + 1;
     const end = BlockManager.blocks.slice(start).findIndex(candidate => !isUnder(candidate));
 
-    return BlockManager.insert({ index: end === -1 ? BlockManager.blocks.length : start + end, inferParent: true });
+    return BlockManager.insertInsideParent(parent.id, end === -1 ? BlockManager.blocks.length : start + end);
   }
 
   /**

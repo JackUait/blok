@@ -18,6 +18,7 @@ mod doc;
 mod encode;
 mod integrator;
 mod item;
+mod parks;
 mod store;
 mod text;
 mod types;
@@ -39,6 +40,8 @@ mod decode_test;
 mod headid_test;
 #[cfg(test)]
 mod integration_test;
+#[cfg(test)]
+mod parks_test;
 #[cfg(test)]
 mod pending_test;
 #[cfg(test)]

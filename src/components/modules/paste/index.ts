@@ -12,7 +12,6 @@ import { inOneUndoStep } from '../../utils/one-undo-step';
 import { waitAtMost } from '../../utils/lazy-styles';
 import { DropParentTint, nestedToggleHalo } from '../drag/utils/DropParentTint';
 import { getListItemDepth } from '../drag/utils/depthUtils';
-import { ancestorLevel } from '../drag/utils/nestLevel';
 
 import { BLOK_MIME_TYPE, NEXT_SPACE_MIMES, NOTION_BLOCKS_V3_MIME } from './constants';
 import { ToolRegistry } from './tool-registry';
@@ -740,7 +739,6 @@ export class Paste extends Module {
 
     this.parentTint.show(
       tinted?.holder ?? null,
-      tinted === null ? 0 : ancestorLevel(tinted, lookup),
       0,
       0,
       tinted === null ? undefined : nestedToggleHalo(tinted, lookup)

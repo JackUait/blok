@@ -24,7 +24,7 @@ import { AutoScroll, notionEdgeScrollSpeed } from './utils/AutoScroll';
 import { DragCursor } from './utils/dragCursor';
 import { DropParentTint, HALO_INSET, nestedToggleHalo } from './utils/DropParentTint';
 import { fadeFrozen, freezePaint } from './utils/frozenPaint';
-import { ancestorLevel, boxLevel, containerLevel, drawnFlatDepth, NEST_END_STEP } from './utils/nestLevel';
+import { ancestorLevel, boxLevel, containerLevel, drawnEndInset, NEST_END_STEP } from './utils/nestLevel';
 import { tableGridRect } from './utils/tableGrid';
 import { finishColumnDropAnimations } from './utils/ColumnDropAnimation';
 import { DRAG_CONFIG, hasPassedThreshold } from './utils/drag.constants';
@@ -1153,7 +1153,7 @@ export class DragController extends Module {
     const name = isRtl ? '--drop-indicator-side-left' : '--drop-indicator-side-right';
     const current = parseFloat(block.holder.style.getPropertyValue(name)) || 0;
 
-    block.holder.style.setProperty(name, `${current + (depth - drawnFlatDepth(block.holder)) * NEST_END_STEP}px`);
+    block.holder.style.setProperty(name, `${current + depth * NEST_END_STEP - drawnEndInset(block.holder)}px`);
   }
 
   /**

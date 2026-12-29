@@ -320,7 +320,7 @@ for (const dir of ['ltr', 'rtl'] as const) {
       expect(Math.abs((bar?.center ?? 0) - expectedBarCenter)).toBeLessThan(2);
     });
 
-    test('the line band before a column stacks into that column, in the lower half of its last block too', async ({ page }) => {
+    test('the line band before a column stacks into that column, just past the middle of its last block too', async ({ page }) => {
       await createBlok(page, dir, twoColumns());
 
       const from = await handleOf(page, 'Newcomer');
@@ -331,7 +331,7 @@ for (const dir of ['ltr', 'rtl'] as const) {
         throw new Error('missing box');
       }
 
-      await startDrag(page, from, dir === 'ltr' ? gutter.x + gutter.width - 10 : gutter.x + 10, target.y + target.height * 0.8);
+      await startDrag(page, from, dir === 'ltr' ? gutter.x + gutter.width - 10 : gutter.x + 10, target.y + target.height * 0.6);
       await finishDrag(page);
 
       const saved = await saveBlok(page);

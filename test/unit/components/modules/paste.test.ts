@@ -1232,6 +1232,22 @@ describe('Paste module', () => {
         expect(container.getAttribute('data-blok-drop-parent')).toBe('');
       });
 
+      it('draws the tint of a nested container on its own box, with no step added', async () => {
+        const { mocks, container, child, root } = await setUp('callout', false);
+        const nested = mocks.BlockManager.blocks.find(block => block.id === 'c');
+
+        if (nested === undefined) {
+          throw new Error('missing container');
+        }
+        nested.parentId = 'r';
+        root.appendChild(container);
+
+        over(child, 90);
+
+        expect(container.getAttribute('data-blok-drop-parent')).toBe('');
+        expect(container.style.getPropertyValue('--drop-parent-left')).toBe('0px');
+      });
+
       it('fades the tint out when the line moves to the page', async () => {
         const { container, root } = await setUp('callout', false);
 

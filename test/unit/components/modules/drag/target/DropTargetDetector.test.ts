@@ -4223,15 +4223,15 @@ describe('DropTargetDetector', () => {
       document.body.appendChild(list.holder);
 
       const at = (x: number): string => {
-        const target = det.determineDropTarget(resizer, x, 110, source);
+        const target = det.determineDropTarget(resizer, x, 130, source);
 
         return target === null ? 'none' : `${target.block.id} ${target.edge}`;
       };
 
-      expect(at(505)).toBe('left-child top');
+      expect(at(505)).toBe('left-child bottom');
       expect(at(508)).toBe('right-child left');
       expect(at(523)).toBe('right-child left');
-      expect(at(526)).toBe('right-child top');
+      expect(at(526)).toBe('right-child bottom');
 
       list.holder.remove();
     });

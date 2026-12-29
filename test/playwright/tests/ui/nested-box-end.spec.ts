@@ -161,4 +161,49 @@ test.describe('a nested block ends 6px further in per level, as in Notion', () =
       expect(new Set(ends).size, `${parent}: ${ends.join(', ')}`).toBe(1);
     }
   });
+
+  for (const id of ['t2p', 'cp', 'qp', 'cqp']) {
+    test(`the drop line under ${id} is as wide as its box`, async ({ page }) => {
+      await mount(page, { width: 1100, align: 'center' });
+
+      const handle = page.getByTestId('settings-toggler');
+      const contentOf = (blockId: string): Promise<{ x: number; y: number; width: number; height: number } | null> =>
+        page.locator(`[data-blok-id="${blockId}"]`).evaluate((element) => {
+          const rect = element.querySelector('[data-blok-element-content]')?.getBoundingClientRect();
+
+          return rect === undefined ? null : { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+        });
+
+      await page.locator('[data-blok-id="root"]').hover();
+      await expect(handle).toBeVisible();
+
+      const grip = await handle.boundingBox();
+      const target = await contentOf(id);
+
+      if (grip === null || target === null) {
+        throw new Error('missing box');
+      }
+
+      await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(target.x + 100, target.y + target.height - 8, { steps: 12 });
+
+      const holder = page.locator(`[data-blok-id="${id}"]`);
+
+      await expect(holder).toHaveAttribute('data-drop-indicator', 'bottom');
+
+      const line = await holder.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const style = getComputedStyle(element, '::before');
+
+        return { left: box.left + parseFloat(style.left), right: box.right - parseFloat(style.right) };
+      });
+
+      await page.keyboard.press('Escape');
+      await page.mouse.up();
+
+      expect(line.left).toBeCloseTo(target.x - 6, 0);
+      expect(line.right).toBeCloseTo(target.x + target.width + 6, 0);
+    });
+  }
 });

@@ -3227,7 +3227,7 @@ describe("DragManager - Component Integration", () => {
         const end = createBlockStub({ id: "end" });
 
         document.body.append(parent.holder, child.holder, end.holder);
-        child.holder.style.setProperty("--_blok-end-depth", "1");
+        child.holder.style.marginRight = "6px";
         (parent.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 40));
         (parent.holder.querySelector("[data-blok-element-content]")!.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 0, 400, 40));
         (child.holder.getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 40, 394, 40));

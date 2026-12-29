@@ -7,7 +7,6 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
-use blok_jsruntime::Documents;
 use serde::Deserialize;
 use serde_json::Value;
 use serde_json::value::RawValue;
@@ -247,20 +246,23 @@ impl HeldDocument {
             return;
         }
         tokio::spawn(async move {
-            let input = Obj::new()
-                .val("mcp", &flags)
-                .str("documentKey", &self.key)
-                .raw("document", &self.document)
-                .finish();
+            let input = || {
+                Obj::new()
+                    .val("mcp", &flags)
+                    .str("documentKey", &self.key)
+                    .raw("document", &self.document)
+                    .finish()
+            };
             let gone = async {
                 let _ = gone.await;
             };
             let read = bundle
-                .call_until(
+                .bring_until(
                     gone,
-                    Documents::brought(&[&self.key]),
+                    &[&self.key],
                     "agentKeepDocument",
-                    &input,
+                    self.document.len(),
+                    input,
                 )
                 .await;
             if let Some(Ok(_)) = read {
@@ -296,7 +298,6 @@ impl HeldDocument {
             .filter(|name| !name.is_empty())
             .collect();
         let mut change = from.as_ref().map(|(_, change)| change.as_str());
-        let mut whole = None;
         loop {
             if let Some(change) = change {
                 let named = format!("{{\"documentKey\":\"{key}\",{change}{rest}");
@@ -306,9 +307,9 @@ impl HeldDocument {
                     return Ok(answer);
                 }
             }
-            let whole = whole.get_or_insert_with(|| self.whole_input(rest));
+            let whole = || self.whole_input(rest);
             let answer = bundle
-                .call_raw_on(Documents::brought(&documents), op, whole)
+                .bring_raw(&documents, op, self.document.len(), whole)
                 .await?;
             if !answer.has(KEPT) {
                 self.was_sent();

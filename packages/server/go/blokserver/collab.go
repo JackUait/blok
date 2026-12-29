@@ -194,6 +194,14 @@ func (l *lazyRuntime) Invoke(ctx context.Context, op, input string, timeout *tim
 	return l.pool.Invoke(ctx, op, input, timeout)
 }
 
+func (l *lazyRuntime) InvokeBringing(ctx context.Context, op string, size int, write func() (string, error), timeout *time.Duration) (string, error) {
+	l.once.Do(func() { l.pool, l.err = newCollabRuntime(l.options) })
+	if l.err != nil {
+		return "", l.err
+	}
+	return l.pool.InvokeBringing(ctx, op, size, write, timeout)
+}
+
 // ErrCollabDisabled: a collab call on a server built without CollabEnabled.
 var ErrCollabDisabled = errors.New("Collaboration is disabled.")
 

@@ -207,7 +207,7 @@ func TestCallsAtOnceDoNotSendADocumentAgainAndAgain(t *testing.T) {
 		both.Go(read)
 		both.Wait()
 	}
-	if written := sent.written.Load(); written > 3 {
+	if written := sent.written.Load(); written > 2 {
 		t.Fatalf("the document was written out %d times for two engines", written)
 	}
 }
@@ -233,30 +233,30 @@ func TestCallsThatWaitedDoNotBringTheDocumentAgain(t *testing.T) {
 		})
 	}
 	all.Wait()
-	if read := sent.read.Load(); read > 2 {
+	if read := sent.written.Load(); read > 2 {
 		t.Fatalf("two engines read the document %d times", read)
 	}
 }
 
 type sentWhole struct {
 	real invoker
-	// read counts the whole documents an engine read.
-	read atomic.Int32
-	// written counts those written out for a call.
+	// written counts the whole documents written out for a call.
 	written atomic.Int32
 }
 
 func (s *sentWhole) Invoke(ctx context.Context, op, input string, timeout *time.Duration) (string, error) {
 	if strings.Contains(input, `"document":{`) {
 		s.written.Add(1)
+	}
+	return s.real.Invoke(ctx, op, input, timeout)
+}
+
+func (s *sentWhole) InvokeBringing(ctx context.Context, op string, size int, write func() (string, error), timeout *time.Duration) (string, error) {
+	return s.real.(bringer).InvokeBringing(ctx, op, size, func() (string, error) {
+		s.written.Add(1)
 		// As long as a large document takes to write out: the first engine is
 		// free again by then.
 		time.Sleep(20 * time.Millisecond)
-		answer, err := s.real.Invoke(ctx, op, input, timeout)
-		if answer != jsruntime.Kept {
-			s.read.Add(1)
-		}
-		return answer, err
-	}
-	return s.real.Invoke(ctx, op, input, timeout)
+		return write()
+	}, timeout)
 }

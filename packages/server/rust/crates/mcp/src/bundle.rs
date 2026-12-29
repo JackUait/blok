@@ -2,6 +2,7 @@
 //! bundle (docs/plans/2026-11-06-csharp-mcp-research/08-bundle-contract.md);
 //! this crate only does IO.
 
+use std::borrow::Cow;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -46,9 +47,6 @@ pub struct Bundle {
     /// Tests only: a whole document takes this long to write out.
     #[cfg(test)]
     pub(crate) slow_whole: std::sync::Mutex<Option<std::time::Duration>>,
-    /// Tests only: whole documents that no engine read, since one had them.
-    #[cfg(test)]
-    pub(crate) kept_answers: std::sync::atomic::AtomicUsize,
     /// Tests only: calls that sent what changed since a kept document.
     #[cfg(test)]
     pub(crate) change_calls: std::sync::atomic::AtomicUsize,
@@ -95,6 +93,16 @@ impl BusyReads {
     fn left(&self) {
         self.state.lock().unwrap().1 -= 1;
     }
+}
+
+/// A client's number past f64 crosses rmcp as a stand-in (lenient.rs); the
+/// engine reads it back as Infinity. mcpCheckCall keeps it: the step it gives
+/// back would carry Infinity as null.
+fn engine_numbers<'a>(op: &str, input: &'a str) -> Cow<'a, str> {
+    if op != "mcpCheckCall" && input.contains(crate::lenient::INFINITY_STAND_IN) {
+        return crate::lenient::restore_infinities(input).into();
+    }
+    input.into()
 }
 
 // A big batch can take seconds; the pool's own 10 s default would cut it.
@@ -153,8 +161,6 @@ impl Bundle {
             #[cfg(test)]
             slow_whole: std::sync::Mutex::default(),
             #[cfg(test)]
-            kept_answers: std::sync::atomic::AtomicUsize::new(0),
-            #[cfg(test)]
             change_calls: std::sync::atomic::AtomicUsize::new(0),
             #[cfg(test)]
             busy: std::sync::Mutex::default(),
@@ -204,24 +210,11 @@ impl Bundle {
         op: &str,
         input: &str,
     ) -> Option<Result<String, BundleError>> {
-        // A client's number past f64 crosses rmcp as a stand-in (lenient.rs);
-        // the engine reads it back as Infinity. mcpCheckCall keeps it: the
-        // step it gives back would carry Infinity as null.
-        let restored;
-        let input = if op != "mcpCheckCall" && input.contains(crate::lenient::INFINITY_STAND_IN) {
-            restored = crate::lenient::restore_infinities(input);
-            restored.as_str()
-        } else {
-            input
-        };
+        let input = engine_numbers(op, input);
+        let input = input.as_ref();
         #[cfg(test)]
         if input.contains("\"documentKey\":") {
-            let whole = input.contains("\"document\":{");
-            self.held_calls.lock().unwrap().push((op.to_owned(), whole));
-            let slow = *self.slow_whole.lock().unwrap();
-            if let (true, Some(slow)) = (whole, slow) {
-                tokio::time::sleep(slow).await;
-            }
+            self.held_calls.lock().unwrap().push((op.to_owned(), false));
             if input.contains("\"documentChange\":{") {
                 self.change_calls
                     .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -229,6 +222,37 @@ impl Bundle {
         }
         #[cfg(test)]
         if self.fails(op, input) {
+            return Some(Err(BundleError(format!("{op}: failed for a test"))));
+        }
+        let timeout = Some(CALL_TIMEOUT);
+        let answer = self
+            .pool
+            .invoke_until(
+                gone,
+                documents,
+                op,
+                input,
+                timeout,
+                Some(self.budget),
+                Some(true),
+            )
+            .await?;
+        Some(answer.map_err(|e| BundleError(format!("{op}: {e}"))))
+    }
+
+    /// Like `call_until`, for a call that brings the first of the documents
+    /// whole. `write` gives the input, of about `size` bytes, once an engine
+    /// needs it.
+    pub(crate) async fn bring_until(
+        &self,
+        gone: impl Future<Output = ()>,
+        documents: &[&str],
+        op: &str,
+        size: usize,
+        write: impl Fn() -> String,
+    ) -> Option<Result<String, BundleError>> {
+        #[cfg(test)]
+        if self.fail.lock().unwrap().is_some() && self.fails(op, &write()) {
             return Some(Err(BundleError(format!("{op}: failed for a test"))));
         }
         #[cfg(test)]
@@ -251,22 +275,30 @@ impl Bundle {
         let timeout = Some(CALL_TIMEOUT);
         let answer = self
             .pool
-            .invoke_until(
+            .bring_until(
                 gone,
                 documents,
                 op,
-                input,
+                size,
+                || self.written(op, &write()),
                 timeout,
                 Some(self.budget),
                 Some(true),
             )
             .await?;
-        #[cfg(test)]
-        if matches!(&answer, Ok(text) if text == blok_jsruntime::DOCUMENT_KEPT) {
-            self.kept_answers
-                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        }
         Some(answer.map_err(|e| BundleError(format!("{op}: {e}"))))
+    }
+
+    /// A whole document as its engine gets it.
+    fn written(&self, op: &str, input: &str) -> String {
+        #[cfg(test)]
+        {
+            self.held_calls.lock().unwrap().push((op.to_owned(), true));
+            if let Some(slow) = *self.slow_whole.lock().unwrap() {
+                std::thread::sleep(slow);
+            }
+        }
+        engine_numbers(op, input).into_owned()
     }
 
     /// Tests only: whether `fail` fails this call.
@@ -301,9 +333,26 @@ impl Bundle {
         op: &str,
         input: &str,
     ) -> Result<RawObject, BundleError> {
-        let text = self.call_on(documents, op, input).await?;
+        self.raw_of(op, &self.call_on(documents, op, input).await?)
+    }
+
+    /// Like `call_raw_on`, for a call that brings the first of the documents
+    /// whole.
+    pub(crate) async fn bring_raw(
+        &self,
+        documents: &[&str],
+        op: &str,
+        size: usize,
+        write: impl Fn() -> String,
+    ) -> Result<RawObject, BundleError> {
+        let needed = std::future::pending();
+        let answer = self.bring_until(needed, documents, op, size, write).await;
+        self.raw_of(op, &answer.expect("a call that is always needed runs")?)
+    }
+
+    fn raw_of(&self, op: &str, text: &str) -> Result<RawObject, BundleError> {
         #[allow(unused_mut)]
-        let mut raw = RawObject::parse(&text).map_err(|e| BundleError(format!("{op}: {e}")))?;
+        let mut raw = RawObject::parse(text).map_err(|e| BundleError(format!("{op}: {e}")))?;
         #[cfg(test)]
         if let Some((dropping, member)) = *self.drop_member.lock().unwrap()
             && op == dropping

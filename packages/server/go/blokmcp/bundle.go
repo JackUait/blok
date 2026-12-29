@@ -17,6 +17,12 @@ type invoker interface {
 	Invoke(ctx context.Context, op, input string, timeout *time.Duration) (string, error)
 }
 
+// bringer is an invoker that asks for a large input once an engine needs it. A
+// host's own runtime may not be one: it gets the input at once.
+type bringer interface {
+	InvokeBringing(ctx context.Context, op string, size int, write func() (string, error), timeout *time.Duration) (string, error)
+}
+
 // bundle calls the shared runtime's mcp* operations. Their output is kept as
 // raw JSON, so a document's bytes and key order pass through untouched.
 type bundle struct{ runtime invoker }
@@ -144,7 +150,7 @@ func (b bundle) call(ctx context.Context, op string, input any, out any) (json.R
 				whole["history"] = held.history.json()
 			}
 		}
-		answer, err := b.invoke(jsruntime.Bringing(ctx), op, whole, nil)
+		answer, err := b.bring(ctx, op, len(held.document), whole)
 		if err != nil {
 			return nil, err
 		}
@@ -217,7 +223,7 @@ func (b bundle) prepare(stopped, gone <-chan struct{}, held *heldDocument, flags
 		defer done()
 		defer close(ready)
 		input := map[string]any{"mcp": flags, "documentKey": held.key, "document": held.document}
-		if _, err := b.invoke(jsruntime.Bringing(jsruntime.OnDocuments(ctx, held.key)), "agentKeepDocument", input, nil); err == nil {
+		if _, err := b.bring(jsruntime.OnDocuments(ctx, held.key), "agentKeepDocument", len(held.document), input); err == nil {
 			held.sent.Store(true)
 		}
 	}()
@@ -234,6 +240,24 @@ func (b bundle) invoke(ctx context.Context, op string, input any, out any) (json
 	}
 	timeout := callTimeout
 	answer, err := b.runtime.Invoke(ctx, op, string(engineJSON(op, written)), &timeout)
+	return answered(op, answer, err, out)
+}
+
+// bring runs op on an input that holds a whole document of this size.
+func (b bundle) bring(ctx context.Context, op string, size int, input map[string]any) (json.RawMessage, error) {
+	runtime, ok := b.runtime.(bringer)
+	if !ok {
+		return b.invoke(jsruntime.Bringing(ctx), op, input, nil)
+	}
+	timeout := callTimeout
+	answer, err := runtime.InvokeBringing(ctx, op, size, func() (string, error) {
+		written, err := marshal(input)
+		return string(engineJSON(op, written)), err
+	}, &timeout)
+	return answered(op, answer, err, nil)
+}
+
+func answered(op, answer string, err error, out any) (json.RawMessage, error) {
 	if err != nil {
 		// The engine's stack means nothing to a caller: a limit is named.
 		var failure *jsruntime.Failure

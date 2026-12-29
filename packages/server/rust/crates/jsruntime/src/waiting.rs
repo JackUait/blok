@@ -69,20 +69,17 @@ impl Drop for Wait<'_> {
 }
 
 impl Shared {
-    /// Waits for an engine for a call with this input that began at `since`.
+    /// Waits for an engine for a call with an input of this size that began at
+    /// `since`.
     /// None when the call brings a document that a free engine has.
     pub(crate) async fn take(
         self: &Arc<Self>,
         documents: Documents<'_>,
-        input: &str,
+        size: usize,
         since: Instant,
     ) -> Option<Worker> {
         let (sender, engine) = oneshot::channel();
-        let brings = if documents.is_brought() {
-            input.len()
-        } else {
-            0
-        };
+        let brings = if documents.is_brought() { size } else { 0 };
         self.idle().wait(documents, brings, since, sender);
         let mut wait = Wait {
             shared: self,

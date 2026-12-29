@@ -44,4 +44,20 @@ internal interface IBlokRuntime
       CancellationToken gone,
       CancellationToken cancellationToken = default) =>
       InvokeAsync(operation, inputJson, timeout, allocationBudgetBytes, cancellationToken);
+
+  /// <summary>
+  /// Runs one operation that brings the first of <paramref name="documents"/> whole.
+  /// <paramref name="write"/> gives the input, of about <paramref name="length"/> characters, once an
+  /// engine that lacks the document is chosen: the text is large, and work for nothing otherwise.
+  /// </summary>
+  ValueTask<string> BringUntilAsync(
+      string operation,
+      int length,
+      Func<string> write,
+      TimeSpan? timeout,
+      long? allocationBudgetBytes,
+      IReadOnlyList<string> documents,
+      CancellationToken gone,
+      CancellationToken cancellationToken = default) =>
+      InvokeUntilAsync(operation, write(), timeout, allocationBudgetBytes, documents, brings: true, gone, cancellationToken);
 }

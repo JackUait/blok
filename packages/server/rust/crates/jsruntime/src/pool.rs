@@ -232,6 +232,19 @@ impl Shared {
     }
 }
 
+/// An engine whose call has not started. Its input may panic while it is
+/// written, and a slot that is not given back is lost for good.
+struct Taken<'a>(&'a Shared, Option<Worker>);
+
+impl Drop for Taken<'_> {
+    fn drop(&mut self) {
+        if let Some(worker) = self.1.take() {
+            self.0.idle().ended(&[], worker.slot, Left::Failure);
+            self.0.put(worker);
+        }
+    }
+}
+
 /// A fixed set of engines with the bundle loaded, each on its own thread.
 pub struct Pool {
     shared: Arc<Shared>,
@@ -459,7 +472,46 @@ impl Pool {
             Ok(limits) => limits,
             Err(err) => return Some(Err(err)),
         };
-        let documents = documents.into();
+        let write = || input.to_owned();
+        self.run_until(gone, documents.into(), op, input.len(), write, limits)
+            .await
+    }
+
+    /// Like [`Pool::invoke_until`], for a call that brings the first of the
+    /// documents whole. `write` gives the input, of about `size` bytes, once an
+    /// engine that lacks the document is chosen: the text is large, and work
+    /// for nothing otherwise.
+    #[doc(hidden)]
+    #[allow(clippy::too_many_arguments)]
+    pub async fn bring_until(
+        &self,
+        gone: impl Future<Output = ()>,
+        documents: &[&str],
+        op: &str,
+        size: usize,
+        write: impl Fn() -> String,
+        timeout: Option<Duration>,
+        memory_budget: Option<i64>,
+        charging_held: Option<bool>,
+    ) -> Option<Result<String, InvokeError>> {
+        let limits = match self.call_limits(timeout, memory_budget, charging_held) {
+            Ok(limits) => limits,
+            Err(err) => return Some(Err(err)),
+        };
+        let documents = Documents::brought(documents);
+        self.run_until(gone, documents, op, size.max(1), write, limits)
+            .await
+    }
+
+    async fn run_until(
+        &self,
+        gone: impl Future<Output = ()>,
+        documents: Documents<'_>,
+        op: &str,
+        size: usize,
+        write: impl Fn() -> String,
+        limits: (Duration, i64, bool),
+    ) -> Option<Result<String, InvokeError>> {
         let mut gone = std::pin::pin!(gone);
         let since = Instant::now();
         // An engine that lacks the document says so at once. Asking one that
@@ -468,12 +520,15 @@ impl Pool {
             let worker = tokio::select! {
                 biased;
                 () = &mut gone => return None,
-                worker = self.shared.take(documents, input, since) => worker,
+                worker = self.shared.take(documents, size, since) => worker,
             };
             let Some(worker) = worker else {
                 return Some(Ok(DOCUMENT_KEPT.to_owned()));
             };
             let slot = worker.slot;
+            let mut taken = Taken(&self.shared, Some(worker));
+            let input = write();
+            let worker = taken.1.take().expect("jsruntime: taken once");
             let answer = self.run_on(worker, documents, op, input, limits).await;
             let lacking = matches!(&answer, Ok(text) if text == NOT_KEPT);
             if !lacking || !self.shared.idle().lacks(documents, slot, since) {
@@ -517,14 +572,14 @@ impl Pool {
         worker: Worker,
         documents: Documents<'_>,
         op: &str,
-        input: &str,
+        input: String,
         (timeout, budget, held): (Duration, i64, bool),
     ) -> Result<String, InvokeError> {
         let cancel = Arc::new(AtomicBool::new(false));
         let woken: Arc<Woken> = Arc::default();
         let mut on_drop = CancelOnDrop(Some((cancel.clone(), woken.clone())));
         let (reply, answer) = oneshot::channel();
-        let (op, input, documents) = (op.to_owned(), input.to_owned(), documents.names());
+        let (op, documents) = (op.to_owned(), documents.names());
         let (shared, slot) = (self.shared.clone(), worker.clone());
         worker.send(Box::new(move |engine| {
             let deadline = Instant::now() + timeout;

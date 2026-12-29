@@ -33,11 +33,12 @@ type work struct {
 	size   int
 }
 
-// take waits for an engine for a call with this input. since is when it began.
-func (p *Pool) take(ctx context.Context, input string, since time.Time) (*Runtime, error) {
+// take waits for an engine for a call with an input of this size. since is when
+// it began.
+func (p *Pool) take(ctx context.Context, size int, since time.Time) (*Runtime, error) {
 	w := &waiter{documents: documentsOf(ctx), since: since, engine: make(chan *Runtime, 1)}
 	if ctx.Value(bringsKey{}) != nil && len(w.documents) > 0 {
-		w.brings = len(input)
+		w.brings = size
 	}
 	p.mu.Lock()
 	p.waiters = append(p.waiters, w)

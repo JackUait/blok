@@ -14,6 +14,7 @@ internal sealed class HeldDocument
   private readonly Lazy<string> document;
   private JsonNode? node;
   private IReadOnlyList<JsonObject>? blocks;
+  private int length;
 
   private HeldDocument(string key, string document, HeldHistory history)
       : this(key, new Lazy<string>(document), history)
@@ -49,6 +50,9 @@ internal sealed class HeldDocument
   /// <summary>Whether something needed the text yet.</summary>
   internal bool IsWritten => document.IsValueCreated;
 
+  /// <summary>About how long the text is, without writing it.</summary>
+  internal int Length => IsWritten ? Document.Length : length;
+
   internal HeldHistory History { get; }
 
   /// <summary>The document to read from. Never write to it.</summary>
@@ -83,9 +87,10 @@ internal sealed class HeldDocument
   /// <param name="write">Writes the document's text.</param>
   /// <param name="blocks">Its blocks.</param>
   /// <param name="page">Its other members.</param>
-  internal static HeldDocument OfRoom(Func<string> write, IReadOnlyList<JsonObject> blocks, JsonObject page)
+  /// <param name="length">About how long its text is.</param>
+  internal static HeldDocument OfRoom(Func<string> write, IReadOnlyList<JsonObject> blocks, JsonObject page, int length = 0)
   {
-    return new HeldDocument(NewKey(), new Lazy<string>(write), new HeldHistory("{}")) { blocks = blocks, Page = page };
+    return new HeldDocument(NewKey(), new Lazy<string>(write), new HeldHistory("{}")) { blocks = blocks, Page = page, length = length };
   }
 
   /// <summary>Notes the state of the room before this one.</summary>
@@ -113,7 +118,7 @@ internal sealed class HeldDocument
   /// </summary>
   internal HeldDocument WithOtherStep(string revision)
   {
-    return new HeldDocument(NewKey(), document, History.WithOtherStep(revision)) { From = Key, Sent = Sent };
+    return new HeldDocument(NewKey(), document, History.WithOtherStep(revision)) { From = Key, Sent = Sent, length = length };
   }
 
   /// <summary>The state a batch left, under the key the call gave for it.</summary>
@@ -133,7 +138,7 @@ internal sealed class HeldDocument
   /// <summary>The same document, under the key an engine keeps it by.</summary>
   internal HeldDocument Named(string key)
   {
-    return new HeldDocument(key, document, History) { Sent = true, blocks = blocks, Page = Page };
+    return new HeldDocument(key, document, History) { Sent = true, blocks = blocks, Page = Page, length = length };
   }
 
   /// <summary>

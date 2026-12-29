@@ -298,6 +298,17 @@ func loadGuarded(program *goja.Program, timeout time.Duration, budget int64) (*R
 // least MinimumTimeout. Errors are a *Failure, a *ConstraintError, or
 // ctx.Err().
 func (p *Pool) Invoke(ctx context.Context, op, input string, timeout *time.Duration) (string, error) {
+	return p.invoke(ctx, op, len(input), func() (string, error) { return input, nil }, timeout)
+}
+
+// InvokeBringing is Invoke for a call that brings the first of its documents
+// whole. write gives the input, of about size bytes, once an engine that lacks
+// the document is chosen: the text is large, and work for nothing otherwise.
+func (p *Pool) InvokeBringing(ctx context.Context, op string, size int, write func() (string, error), timeout *time.Duration) (string, error) {
+	return p.invoke(Bringing(ctx), op, max(size, 1), write, timeout)
+}
+
+func (p *Pool) invoke(ctx context.Context, op string, size int, write func() (string, error), timeout *time.Duration) (string, error) {
 	limit := p.timeout
 	if timeout != nil {
 		if *timeout < MinimumTimeout {
@@ -312,7 +323,7 @@ func (p *Pool) Invoke(ctx context.Context, op, input string, timeout *time.Durat
 	// it is less work than a second copy.
 	since := time.Now()
 	for {
-		result, engine, err := p.run(ctx, since, op, input, limit)
+		result, engine, err := p.run(ctx, since, op, size, write, limit)
 		if err != nil || result != notKept || !p.lacks(documentsOf(ctx), engine, since) {
 			return result, err
 		}
@@ -320,8 +331,8 @@ func (p *Pool) Invoke(ctx context.Context, op, input string, timeout *time.Durat
 }
 
 // run runs the call on one engine, and gives the engine that is back in the pool.
-func (p *Pool) run(ctx context.Context, since time.Time, op, input string, limit time.Duration) (string, *Runtime, error) {
-	engine, err := p.take(ctx, input, since)
+func (p *Pool) run(ctx context.Context, since time.Time, op string, size int, write func() (string, error), limit time.Duration) (string, *Runtime, error) {
+	engine, err := p.take(ctx, size, since)
 	if errors.Is(err, errKept) {
 		return Kept, nil, nil
 	}
@@ -329,7 +340,11 @@ func (p *Pool) run(ctx context.Context, since time.Time, op, input string, limit
 		return "", nil, err
 	}
 
-	result, reusable, err := engine.guardedInvoke(ctx, op, input, limit, p.budget)
+	result, reusable := "", true
+	input, err := write()
+	if err == nil {
+		result, reusable, err = engine.guardedInvoke(ctx, op, input, limit, p.budget)
+	}
 	if !reusable {
 		// A slot that is not refilled is lost for good, so a failed rebuild
 		// puts the spent engine back.

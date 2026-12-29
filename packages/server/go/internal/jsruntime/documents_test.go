@@ -2,6 +2,7 @@ package jsruntime
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"testing"
@@ -298,6 +299,34 @@ func TestADocumentIsNotBroughtWhenAFreeEngineHasIt(t *testing.T) {
 	pool.occupy(holder, "")
 	if got := pool.call(true, "keep"); got != "kept" {
 		t.Fatalf("no copy for the free engine: %s", got)
+	}
+	pool.put(holder)
+	if len(pool.idle) != 2 || len(pool.busy) != 0 {
+		t.Fatalf("%d of 2 engines are free", len(pool.idle))
+	}
+}
+
+// A large document takes long to write out, so that waits until an engine needs it.
+func TestABroughtDocumentIsWrittenForTheEngineThatGetsIt(t *testing.T) {
+	pool, holder := newKeepingPool(t, 2)
+	written := 0
+	bring := func(broken error) (string, error) {
+		return pool.InvokeBringing(OnDocuments(t.Context(), "d"), "keep", 1, func() (string, error) {
+			written++
+			return "d", broken
+		}, nil)
+	}
+	if got, err := bring(nil); got != Kept || err != nil || written != 0 {
+		t.Fatalf("a free engine has it: answered %s %v, written %d times", got, err, written)
+	}
+	pool.occupy(holder, "")
+	broken := errors.New("no text")
+	if _, err := bring(broken); !errors.Is(err, broken) || !slices.Equal(pool.holders["d"], []*Runtime{holder}) {
+		t.Fatalf("a text that failed: %v, %d holders", err, len(pool.holders["d"]))
+	}
+	written = 0
+	if got, err := bring(nil); got != "kept" || err != nil || written != 1 {
+		t.Fatalf("no copy for the free engine: %s %v, written %d times", got, err, written)
 	}
 	pool.put(holder)
 	if len(pool.idle) != 2 || len(pool.busy) != 0 {

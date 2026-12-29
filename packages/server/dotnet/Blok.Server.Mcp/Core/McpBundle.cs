@@ -58,13 +58,13 @@ internal sealed class McpBundle(IBlokRuntime runtime, long? allocationBudgetByte
     string?[] names = [document.Key, document.From, document.Base?.Key, McpJson.String(input["nextDocumentKey"])];
     string[] documents = [.. names.OfType<string>()];
 
-    string? whole = null;
+    string Whole() => $"{named}\"document\":{document.Document},\"history\":{document.History.Text},{rest}";
 
     while (true)
     {
       if (from is not null)
       {
-        var answer = await CallOnAsync(documents, brings: false, operation, named + from + rest, cancellationToken);
+        var answer = await CallOnAsync(documents, operation, named + from + rest, cancellationToken);
 
         if (answer != DocumentNotKept)
         {
@@ -73,9 +73,7 @@ internal sealed class McpBundle(IBlokRuntime runtime, long? allocationBudgetByte
           return ReadHeld(operation, answer);
         }
       }
-      whole ??= $"{named}\"document\":{document.Document},\"history\":{document.History.Text},{rest}";
-
-      var brought = await CallOnAsync(documents, brings: true, operation, whole, cancellationToken);
+      var brought = await BringAsync(documents, operation, document.Length, Whole, CancellationToken.None, cancellationToken);
 
       if (brought != JintBlokRuntime.DocumentKept)
       {
@@ -133,9 +131,9 @@ internal sealed class McpBundle(IBlokRuntime runtime, long? allocationBudgetByte
       try
       {
         const string Operation = "agentKeepDocument";
-        var input = $"{{\"documentKey\":\"{document.Key}\",\"mcp\":{McpJson.Write(flags)},\"document\":{document.Document}}}";
+        string Input() => $"{{\"documentKey\":\"{document.Key}\",\"mcp\":{McpJson.Write(flags)},\"document\":{document.Document}}}";
 
-        await runtime.InvokeUntilAsync(Operation, EngineNumbers(Operation, input), CallTimeout, allocationBudgetBytes, [document.Key], brings: true, gone, read.Stopping);
+        await BringAsync([document.Key], Operation, document.Length, Input, gone, read.Stopping);
         document.WasSent();
       }
       catch (Exception)
@@ -158,10 +156,17 @@ internal sealed class McpBundle(IBlokRuntime runtime, long? allocationBudgetByte
   }
 
   // On the engine that holds one of these documents, if it is free.
-  private async Task<string> CallOnAsync(string[] documents, bool brings, string operation, string inputJson, CancellationToken cancellationToken)
+  private async Task<string> CallOnAsync(string[] documents, string operation, string inputJson, CancellationToken cancellationToken)
   {
     return await runtime.InvokeUntilAsync(
-        operation, EngineNumbers(operation, inputJson), CallTimeout, allocationBudgetBytes, documents, brings, CancellationToken.None, cancellationToken);
+        operation, EngineNumbers(operation, inputJson), CallTimeout, allocationBudgetBytes, documents, brings: false, CancellationToken.None, cancellationToken);
+  }
+
+  // The document is written out once an engine needs it.
+  private async Task<string> BringAsync(string[] documents, string operation, int length, Func<string> write, CancellationToken gone, CancellationToken cancellationToken)
+  {
+    return await runtime.BringUntilAsync(
+        operation, length, () => EngineNumbers(operation, write()), CallTimeout, allocationBudgetBytes, documents, gone, cancellationToken);
   }
 
   internal async Task<string> CallTextAsync(string operation, string inputJson, CancellationToken cancellationToken = default)

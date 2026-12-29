@@ -250,7 +250,7 @@ internal sealed class JintBlokRuntime : IBlokRuntime
   /// </summary>
   internal const string DocumentKept = "{\"documentKept\":true}";
 
-  public async ValueTask<string> InvokeUntilAsync(
+  public ValueTask<string> InvokeUntilAsync(
       string operation,
       string inputJson,
       TimeSpan? timeout,
@@ -260,13 +260,40 @@ internal sealed class JintBlokRuntime : IBlokRuntime
       CancellationToken gone,
       CancellationToken cancellationToken = default)
   {
+    ArgumentNullException.ThrowIfNull(inputJson);
+
+    return RunUntilAsync(operation, brings ? inputJson.Length : 0, () => inputJson, timeout, allocationBudgetBytes, documents, gone, cancellationToken);
+  }
+
+  public ValueTask<string> BringUntilAsync(
+      string operation,
+      int length,
+      Func<string> write,
+      TimeSpan? timeout,
+      long? allocationBudgetBytes,
+      IReadOnlyList<string> documents,
+      CancellationToken gone,
+      CancellationToken cancellationToken = default) =>
+      RunUntilAsync(operation, Math.Max(1, length), write, timeout, allocationBudgetBytes, documents, gone, cancellationToken);
+
+  // brings is the length of the document the call carries, or 0.
+  private async ValueTask<string> RunUntilAsync(
+      string operation,
+      int brings,
+      Func<string> write,
+      TimeSpan? timeout,
+      long? allocationBudgetBytes,
+      IReadOnlyList<string> documents,
+      CancellationToken gone,
+      CancellationToken cancellationToken)
+  {
     var since = Stopwatch.GetTimestamp();
 
     // An engine that lacks the document says so at once. Asking one that holds it is less work than a
     // second copy.
     while (true)
     {
-      var (result, engine) = await RunAsync(operation, inputJson, timeout, allocationBudgetBytes, documents, brings, since, gone, cancellationToken);
+      var (result, engine) = await RunAsync(operation, brings, write, timeout, allocationBudgetBytes, documents, since, gone, cancellationToken);
 
       if (engine is null || result != DocumentNotKept || !engines.Lacks(documents, engine, since))
       {
@@ -277,25 +304,36 @@ internal sealed class JintBlokRuntime : IBlokRuntime
 
   private async ValueTask<(string Result, Engine? Engine)> RunAsync(
       string operation,
-      string inputJson,
+      int brings,
+      Func<string> write,
       TimeSpan? timeout,
       long? allocationBudgetBytes,
       IReadOnlyList<string> documents,
-      bool brings,
       long since,
       CancellationToken gone,
       CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(operation);
-    ArgumentNullException.ThrowIfNull(inputJson);
 
     ValidateConstraints(timeout, allocationBudgetBytes);
 
     using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, gone);
-    if (await engines.TakeAsync(documents, brings ? inputJson.Length : 0, since, waiting.Token) is not { } engine)
+    if (await engines.TakeAsync(documents, brings, since, waiting.Token) is not { } engine)
     {
       // The call brings a document that a free engine has.
       return (DocumentKept, null);
+    }
+    string inputJson;
+
+    try
+    {
+      inputJson = write();
+    }
+    catch
+    {
+      engines.Failed(engine);
+      engines.Put(engine);
+      throw;
     }
     var deadline = Deadline(engine);
     var memory = Memory(engine);

@@ -1,5 +1,6 @@
 use std::future::pending;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use tokio::task::JoinHandle;
@@ -270,6 +271,34 @@ async fn a_document_is_not_brought_when_a_free_engine_has_it() {
     // The engine is busy: the other one gets a copy.
     let holder = occupy(&pool, slot, None);
     assert_eq!(bring(&pool, "keep").await.unwrap(), "kept");
+    pool.give_back(holder);
+    assert_eq!(pool.free_engines(), 2);
+}
+
+// A large document takes long to write out, so that waits until an engine needs it.
+#[tokio::test]
+async fn a_brought_document_is_written_for_the_engine_that_gets_it() {
+    let (pool, slot) = one_holder().await;
+    let written = AtomicUsize::new(0);
+    let write = || {
+        written.fetch_add(1, Ordering::Relaxed);
+        "d".to_owned()
+    };
+    let bring = || pool.bring_until(pending(), &["d"], "keep", 1, write, None, None, None);
+    assert_eq!(bring().await.unwrap().unwrap(), DOCUMENT_KEPT);
+    assert_eq!(written.load(Ordering::Relaxed), 0, "a free engine has it");
+    let holder = occupy(&pool, slot, None);
+    let other = pool.clone();
+    let broken = tokio::spawn(async move {
+        let write = || -> String { panic!("no text") };
+        other
+            .bring_until(pending(), &["d"], "keep", 1, write, None, None, None)
+            .await
+    });
+    assert!(broken.await.unwrap_err().is_panic());
+    assert_eq!(pool.idle().holders["d"], [slot]);
+    assert_eq!(bring().await.unwrap().unwrap(), "kept");
+    assert_eq!(written.load(Ordering::Relaxed), 1);
     pool.give_back(holder);
     assert_eq!(pool.free_engines(), 2);
 }

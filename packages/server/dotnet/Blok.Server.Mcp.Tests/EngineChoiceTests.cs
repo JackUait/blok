@@ -251,6 +251,30 @@ public sealed class EngineChoiceTests
     Assert.Equal("longest", await Take(queue, brings: true));
   }
 
+  /// <summary>A large document takes long to write out, so that waits until an engine needs it.</summary>
+  [Fact]
+  public async Task ABroughtDocumentIsWrittenForTheEngineThatGetsIt()
+  {
+    IBlokRuntime runtime = new JintBlokRuntime(Script, 2);
+    var written = 0;
+    async Task<string> Bring(string name, Func<string> write) =>
+        await runtime.BringUntilAsync("op", 1, write, null, null, [name], CancellationToken.None);
+    string Write()
+    {
+      written++;
+
+      return "d";
+    }
+
+    Assert.Equal("d", await Bring("d", Write));
+    Assert.Equal(1, written);
+    Assert.Equal(JintBlokRuntime.DocumentKept, await Bring("d", Write));
+    Assert.Equal(1, written);
+    // An engine whose text failed goes back, and does not hold the document.
+    await Assert.ThrowsAsync<InvalidOperationException>(() => Bring("e", () => throw new InvalidOperationException("no text")));
+    Assert.EndsWith("e", await Bring("e", () => "e"), StringComparison.Ordinal);
+  }
+
   /// <summary>Two calls at once on an unchanged document: the second engine gets it once at most, and no engine gets one it has.</summary>
   [Fact]
   public async Task CallsAtOnceDoNotSendADocumentAgainAndAgain()
@@ -268,7 +292,7 @@ public sealed class EngineChoiceTests
       await Task.WhenAll(Read(), Read());
     }
 
-    Assert.InRange(runtime.Whole, 1, 3);
+    Assert.InRange(runtime.Whole, 1, 2);
   }
 
   /// <summary>
@@ -285,7 +309,7 @@ public sealed class EngineChoiceTests
     var answers = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => bundle.Holding(held).CallAsync("mcpRead", Input(write: true)))));
 
     Assert.All(answers, answer => Assert.Contains("for eight", McpJson.Write(answer), StringComparison.Ordinal));
-    Assert.InRange(runtime.Read, 1, 2);
+    Assert.InRange(runtime.Whole, 1, 2);
   }
 
   /// <summary>More documents than one engine keeps, each called in turn: with two free engines none is sent a second time.</summary>
@@ -374,36 +398,28 @@ public sealed class EngineChoiceTests
 
     internal int Whole => whole;
 
-    private int read;
-
-    /// <summary>The whole documents an engine read.</summary>
-    internal int Read => read;
-
     /// <summary>How long a whole document takes to write out.</summary>
     internal TimeSpan WritesOut { get; set; }
 
     public ValueTask<string> InvokeAsync(string operation, string inputJson, TimeSpan? timeout = null, CancellationToken cancellationToken = default) =>
         real.InvokeAsync(operation, inputJson, timeout, cancellationToken);
 
-    public async ValueTask<string> InvokeUntilAsync(
-        string operation, string inputJson, TimeSpan? timeout, long? allocationBudgetBytes, IReadOnlyList<string> documents, bool brings, CancellationToken gone, CancellationToken cancellationToken = default)
+    public ValueTask<string> InvokeUntilAsync(
+        string operation, string inputJson, TimeSpan? timeout, long? allocationBudgetBytes, IReadOnlyList<string> documents, bool brings, CancellationToken gone, CancellationToken cancellationToken = default) =>
+        real.InvokeUntilAsync(operation, inputJson, timeout, allocationBudgetBytes, documents, brings, gone, cancellationToken);
+
+    public ValueTask<string> BringUntilAsync(
+        string operation, int length, Func<string> write, TimeSpan? timeout, long? allocationBudgetBytes, IReadOnlyList<string> documents, CancellationToken gone, CancellationToken cancellationToken = default)
     {
-      if (inputJson.Contains("\"document\":{", StringComparison.Ordinal))
+      string Counted()
       {
         Interlocked.Increment(ref whole);
-        await Task.Delay(WritesOut, cancellationToken);
+        Thread.Sleep(WritesOut);
 
-        var answer = await real.InvokeUntilAsync(operation, inputJson, timeout, allocationBudgetBytes, documents, brings, gone, cancellationToken);
-
-        if (answer != JintBlokRuntime.DocumentKept)
-        {
-          Interlocked.Increment(ref read);
-        }
-
-        return answer;
+        return write();
       }
 
-      return await real.InvokeUntilAsync(operation, inputJson, timeout, allocationBudgetBytes, documents, brings, gone, cancellationToken);
+      return real.BringUntilAsync(operation, length, Counted, timeout, allocationBudgetBytes, documents, gone, cancellationToken);
     }
   }
 }

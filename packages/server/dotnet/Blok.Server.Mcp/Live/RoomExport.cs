@@ -53,7 +53,7 @@ internal sealed class RoomExport
     var page = (JsonObject)fields.DeepClone();
 
     page["time"] = time;
-    var held = HeldDocument.OfRoom(() => Text(time, exported.Select(block => texts[block]), fields), exported, page);
+    var held = HeldDocument.OfRoom(() => Text(time, exported.Select(block => texts[block]), fields), exported, page, McpJson.Write(page).Length + texts.Values.Sum(text => text.Length + 1));
 
     (written, last) = (texts, (held, fields));
 

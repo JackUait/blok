@@ -1,5 +1,4 @@
 use std::sync::Arc;
-use std::sync::atomic::Ordering;
 use std::time::{Duration, UNIX_EPOCH};
 
 use blok_collab_convert::{DocConverter, Error, HtmlReader, RichTextHtml};
@@ -445,14 +444,13 @@ async fn calls_at_once_do_not_send_a_document_again_and_again() {
     }
     let calls = bundle.held_calls.lock().unwrap();
     let written = calls.iter().filter(|call| call.1).count();
-    assert!(written <= 2, "written out {written} times for two engines");
+    assert!(written <= 1, "written out {written} times for two engines");
 }
 
 /// The whole documents that engines read.
 fn copies_read(bundle: &Bundle) -> usize {
     let calls = bundle.held_calls.lock().unwrap();
-    let kept = bundle.kept_answers.load(Ordering::Relaxed);
-    calls.iter().filter(|call| call.1).count() - kept
+    calls.iter().filter(|call| call.1).count()
 }
 
 /// Eight calls at once on a document no engine has: those that waited for an

@@ -1,4 +1,5 @@
 import type { OutputBlockData } from '../../../../types';
+import type { CollaborationConnectResult } from '../../../../types/api';
 import type { CollaborationStatusChangedPayload } from '../../../../types/events/editor-events';
 import type { ModuleConfig } from '../../../types-internal/module-config';
 import { Module } from '../../__module';
@@ -703,6 +704,16 @@ export class Collaboration extends Module {
       // to the module's own latch.
       this.retainedUnderV1 = true;
     });
+  }
+
+  /** See `Collaboration.connect` in `types/api`. */
+  public connectNow(): CollaborationConnectResult {
+    if (this.settings === null || this.terminal || this.teardownStarted) {
+      return 'stopped';
+    }
+
+    // No provider yet: `load` makes it and connects.
+    return this.provider?.connectNow() ?? 'running';
   }
 
   /** Resolves when everything typed so far is in the copy on this device. */

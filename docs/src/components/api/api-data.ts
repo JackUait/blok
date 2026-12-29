@@ -1806,6 +1806,15 @@ editor.on('collaboration:status', ({ status, participants }) => {
   console.log(status, participants.map((person) => person.user.name));
 });
 
+// A "Try again" button starts the next try now. The wait for the document stays
+// as long as it had become, and unsent edits stay in the queue. The answer is
+// 'started', 'running' (a try is under way and is left alone), 'connected', or
+// 'stopped' (it ended for good: open a new editor). Call it on a person's
+// press, not on every 'offline'.
+retryButton.addEventListener('click', () => {
+  console.log(editor.collaboration.connect());
+});
+
 // A dialog, a sheet, a file shown large, or a page inside a sheet opened or
 // went away. Blok adds no step to the browser's history for these, so an app
 // that wants Back to close them adds the step itself and calls close().

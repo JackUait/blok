@@ -18,6 +18,16 @@ export interface SyncRoom {
   named: () => string[];
   /** Stops acknowledging from the first operation that leaves `text` in the document. */
   holdAcknowledgementsFrom: (text: string) => void;
+  /** Refuses every operation that adds `text`, the way the server refuses one change. */
+  refuse: (text: string) => void;
+  /** Answers a question for the whole document this many ms late. */
+  slowCopies: (ms: number) => void;
+  /** How often somebody asked for the whole document. */
+  wholeCopies: () => number;
+  /** Connections since the room opened. */
+  connections: () => number;
+  /** Writes as somebody else who is in the room. */
+  write: (edit: (doc: Y.Doc) => void) => void;
   close: () => Promise<void>;
 }
 
@@ -25,9 +35,9 @@ export interface SyncRoom {
  * Opens a `blok-sync.v2` room for one document. It answers the first sync,
  * commits and acknowledges operations, and learns whose client id is whose by
  * the server's rule: only from an awareness frame with that single id.
- * @param options - `present` puts somebody in the room who answers a newcomer at once
+ * @param options - `present` puts somebody in the room who answers a newcomer at once, `seed` fills the document first
  */
-export const openSyncRoom = async (options: { present?: string } = {}): Promise<SyncRoom> => {
+export const openSyncRoom = async (options: { present?: string; seed?: (doc: Y.Doc) => void } = {}): Promise<SyncRoom> => {
   const doc = new Y.Doc();
   const awareness = new Awareness(new Y.Doc());
   const owners = new Map<number, string>();
@@ -35,6 +45,13 @@ export const openSyncRoom = async (options: { present?: string } = {}): Promise<
   const hold: { from: string | null; on: boolean } = { from: null,
     on: false };
   const joined = { count: 0 };
+  const refusal: { texts: string[]; delay: number; asked: number } = { texts: [],
+    delay: 0,
+    asked: 0 };
+
+  if (options.seed !== undefined) {
+    doc.transact(() => options.seed?.(doc));
+  }
 
   awareness.setLocalState(options.present === undefined ? null : { user: { name: options.present } });
 
@@ -82,6 +99,19 @@ export const openSyncRoom = async (options: { present?: string } = {}): Promise<
   };
 
   const commit = (socket: ServerSocket, frame: Extract<SyncWireFrame, { type: 'operation' }>): void => {
+    const refused = Y.decodeUpdate(frame.update).structs.some((struct) => struct instanceof Y.Item
+      && struct.content instanceof Y.ContentString
+      && refusal.texts.some((one) => struct.content instanceof Y.ContentString && struct.content.str.includes(one)));
+
+    if (refused) {
+      socket.send(encode({ type: 'rejection',
+        lineage: LINEAGE,
+        operationId: frame.operationId,
+        code: 'change-not-allowed' }));
+
+      return;
+    }
+
     const known = committed.get(frame.operationId);
     const serverSequence = known ?? String(committed.size + 1);
 
@@ -111,10 +141,22 @@ export const openSyncRoom = async (options: { present?: string } = {}): Promise<
       const frame = decode(new Uint8Array(data));
 
       if (frame.type === 'syncStep1') {
-        socket.send(encode({ type: 'syncStep2',
-          update: Y.encodeStateAsUpdate(doc, frame.stateVector) }));
-        socket.send(encode({ type: 'syncStep1',
-          stateVector: Y.encodeStateVector(doc) }));
+        // One byte is the state of an empty document.
+        const isWhole = frame.stateVector.byteLength <= 1;
+        const answer = (): void => {
+          socket.send(encode({ type: 'syncStep2',
+            update: Y.encodeStateAsUpdate(doc, frame.stateVector) }));
+          socket.send(encode({ type: 'syncStep1',
+            stateVector: Y.encodeStateVector(doc) }));
+        };
+
+        refusal.asked += isWhole ? 1 : 0;
+
+        if (isWhole && refusal.delay > 0) {
+          setTimeout(answer, refusal.delay);
+        } else {
+          answer();
+        }
       }
 
       if (frame.type === 'operation') {
@@ -157,6 +199,21 @@ export const openSyncRoom = async (options: { present?: string } = {}): Promise<
     named: () => [ ...owners.values() ],
     holdAcknowledgementsFrom: (from) => {
       hold.from = from;
+    },
+    refuse: (refused) => {
+      refusal.texts.push(refused);
+    },
+    slowCopies: (ms) => {
+      refusal.delay = ms;
+    },
+    wholeCopies: () => refusal.asked,
+    connections: () => joined.count,
+    write: (edit) => {
+      const before = Y.encodeStateVector(doc);
+
+      doc.transact(() => edit(doc));
+      broadcast({ type: 'update',
+        update: Y.encodeStateAsUpdate(doc, before) });
     },
     close: async () => {
       awareness.destroy();

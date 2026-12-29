@@ -23,7 +23,7 @@ One press with one result (Enter, other menus, clicks, hints, hovering, undo) ke
 
 **MCP (USER, 2026-12-25):** every MCP call answers in under 70 ms, whatever the call and the size of the document, in Go, C# and Rust.
 
-**The law:** `test/playwright/tests/speed/heavy-document.spec.ts`. It counts how often Blok's code runs, at 400 and at 1,200 blocks.
+**The law:** `test/playwright/tests/speed/heavy-document.ts` holds the rows and the laws; the `heavy-*.spec.ts` files beside it run them. It counts how often Blok's code runs, at 400 and at 1,200 blocks.
 
 **The law for agent commands:** `test/unit/architecture/agent-batch-cost-law.test.ts`. It counts the blocks each command of a batch looks at. A command looks at what it changes: never list all ids, never walk all rows. A new command needs a case there. In a tool action that must walk many blocks, use `peek` (`src/shared/tool-actions/peek.ts`), not `ctx.read`, which copies the block. For the order of a database's rows use `rowKeysOf` (`src/shared/tool-actions/database.ts`), which does not read them again.
 

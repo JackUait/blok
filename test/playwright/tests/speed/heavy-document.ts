@@ -5,11 +5,15 @@
  * It counts how often Blok's code runs, not milliseconds, so a busy machine
  * cannot fail it. On a failure, look for a walk over every block or a DOM write
  * to every block. See .claude/rules/speed.md.
+ *
+ * The scenarios and the laws are here. The heavy-*.spec.ts files beside this one
+ * run them, in parts that fit a CI shard. A new row in a list runs by itself; a
+ * new list needs a spec. A test is named in the spec: CI books its time there.
  */
-import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
+import { expect, type Browser, type Locator, type Page } from '@playwright/test';
 import type { Blok, OutputBlockData } from '@/types';
 import { MODIFIER_KEY } from '../../../../src/components/constants';
-import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
+import { TEST_PAGE_URL } from '../helpers/ensure-build';
 import { layoutsOf } from '../helpers/layout-count';
 import { forcedStyles } from '../helpers/style-trace';
 import { barTool, PHONE } from '../helpers/touch';
@@ -989,8 +993,6 @@ const lowestGrowth = async (
   return attempt(2);
 };
 
-test.use({ launchOptions: { args: [EXACT_COUNTS] } });
-
 /**
  * One step that changes every block. What it reads from the page (the caret, the
  * scroll place, the toolbar's place) must be read before the first change or in
@@ -1041,69 +1043,61 @@ const MANY_AT_ONCE: Scenario[] = [
   },
 ];
 
-test.describe('a heavy document stays fast', () => {
-  test.describe.configure({ timeout: 120_000 });
+type WithBrowser = (fixtures: { browser: Browser }) => Promise<void>;
 
-  test.beforeAll(() => {
-    ensureBlokBundleBuilt();
-  });
+/** Two halves of a list too long for one spec file. */
+export const halvesOf = (scenarios: Scenario[]): [Scenario[], Scenario[]] => {
+  const middle = Math.ceil(scenarios.length / 2);
 
-  for (const scenario of [...ONE_BLOCK, ...ONE_CELL]) {
-    test(`${scenario.name} costs the same in a long document`, async ({ browser }) => {
-      const perBlock: Growth = (short, long) => (total(long) - total(short)) / (LONG - SHORT);
-      const limit = scenario.perBlock ?? PER_BLOCK;
+  return [scenarios.slice(0, middle), scenarios.slice(middle)];
+};
 
-      expect(await lowestGrowth(browser, scenario, perBlock, limit)).toBeLessThan(limit);
-    });
-  }
+export const costsTheSame = (scenario: Scenario): WithBrowser => async ({ browser }) => {
+  const perBlock: Growth = (short, long) => (total(long) - total(short)) / (LONG - SHORT);
+  const limit = scenario.perBlock ?? PER_BLOCK;
 
-  for (const scenario of EVERY_BLOCK) {
-    test(`${scenario.name} grows no faster than the document`, async ({ browser }) => {
-      const times: Growth = (short, long) => total(long) / total(short);
+  expect(await lowestGrowth(browser, scenario, perBlock, limit)).toBeLessThan(limit);
+};
 
-      expect(await lowestGrowth(browser, scenario, times, WHOLE)).toBeLessThan(WHOLE);
-    });
-  }
+export const growsNoFaster = (scenario: Scenario): WithBrowser => async ({ browser }) => {
+  const times: Growth = (short, long) => total(long) / total(short);
 
-  for (const scenario of MANY_AT_ONCE) {
-    test(`${scenario.name} makes the browser style the page only for the paint`, async ({ page }) => {
-      await open(page, (scenario.document ?? documentOf)(LONG));
-      await scenario.before(page);
-      await settle(page);
+  expect(await lowestGrowth(browser, scenario, times, WHOLE)).toBeLessThan(WHOLE);
+};
 
-      const forced = await acting(page, scenario, LONG, (action) => forcedStyles(page, LONG, action));
+export const stylesOnlyForThePaint = (scenario: Scenario) => async ({ page }: { page: Page }): Promise<void> => {
+  await open(page, (scenario.document ?? documentOf)(LONG));
+  await scenario.before(page);
+  await settle(page);
 
-      expect(forced.slice(scenario.forced ?? 0), forced.join('\n')).toEqual([]);
-    });
-  }
+  const forced = await acting(page, scenario, LONG, (action) => forcedStyles(page, LONG, action));
 
-  for (const scenario of ALL_TEXT) {
-    test(`${scenario.name} lays out the page and makes ranges no more often in a long document`, async ({ browser }) => {
-      const short = await browserWorkAt(browser, SHORT, scenario);
-      const long = await browserWorkAt(browser, LONG, scenario);
+  expect(forced.slice(scenario.forced ?? 0), forced.join('\n')).toEqual([]);
+};
 
-      expect(long.layouts - short.layouts).toBeLessThan(MORE_BROWSER_WORK);
-      expect(long.ranges - short.ranges).toBeLessThan(MORE_BROWSER_WORK);
-    });
-  }
+export const laysOutNoMoreOften = (scenario: Scenario): WithBrowser => async ({ browser }) => {
+  const short = await browserWorkAt(browser, SHORT, scenario);
+  const long = await browserWorkAt(browser, LONG, scenario);
 
-  // The browser needs time of its own to paint such a selection, so the toolbar may not ask every block.
-  test('opening the toolbar over all text does almost nothing per block', async ({ browser }) => {
-    const perBlock: Growth = (short, long) => (total(long) - total(short)) / (LONG - SHORT);
+  expect(long.layouts - short.layouts).toBeLessThan(MORE_BROWSER_WORK);
+  expect(long.ranges - short.ranges).toBeLessThan(MORE_BROWSER_WORK);
+};
 
-    expect(await lowestGrowth(browser, { name: 'selecting all text', before: inTarget, act: selectAllText }, perBlock, TOOLBAR)).toBeLessThan(TOOLBAR);
-  });
+// The browser needs time of its own to paint such a selection, so the toolbar may not ask every block.
+export const opensTheToolbar: WithBrowser = async ({ browser }) => {
+  const perBlock: Growth = (short, long) => (total(long) - total(short)) / (LONG - SHORT);
 
-  for (const scenario of EACH_PART) {
-    test(`no part of ${scenario.name} grows faster than the document`, async ({ browser }) => {
-      expect(await lowestGrowth(browser, scenario, steepest, EACH_PLACE)).toBeLessThan(EACH_PLACE);
-    });
-  }
+  expect(await lowestGrowth(browser, { name: 'selecting all text', before: inTarget, act: selectAllText }, perBlock, TOOLBAR)).toBeLessThan(TOOLBAR);
+};
 
-  // A listener of every added, removed or moved block may look at that block, not at all that came with it.
-  for (const scenario of [...EACH_PART, ...MANY_AT_ONCE]) {
-    test(`no lookup of ${scenario.name} reads more per block in a long document`, async ({ browser }) => {
-      expect(await lowestGrowth(browser, scenario, steepest, EACH_PLACE, countSearched)).toBeLessThan(EACH_PLACE);
-    });
-  }
-});
+export const noPartGrowsFaster = (scenario: Scenario): WithBrowser => async ({ browser }) => {
+  expect(await lowestGrowth(browser, scenario, steepest, EACH_PLACE)).toBeLessThan(EACH_PLACE);
+};
+
+// A listener of every added, removed or moved block may look at that block, not at all that came with it.
+export const noLookupReadsMore = (scenario: Scenario): WithBrowser => async ({ browser }) => {
+  expect(await lowestGrowth(browser, scenario, steepest, EACH_PLACE, countSearched)).toBeLessThan(EACH_PLACE);
+};
+
+// At the end, so a new row at the head of a list merges by itself.
+export { ALL_TEXT, EACH_PART, EVERY_BLOCK, EXACT_COUNTS, MANY_AT_ONCE, ONE_BLOCK, ONE_CELL };

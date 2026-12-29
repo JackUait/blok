@@ -668,13 +668,18 @@ public sealed class DocEndpointClientTests
     {
       source.Cancel();
     }
-    else
+
+    var save = client.SaveAsync("doc", new JsonObject(), null, null, source.Token);
+
+    if (!before)
     {
-      source.CancelAfter(TimeSpan.FromMilliseconds(200));
+      // A cancel while it still connects reads as an early one.
+      using var socket = await accepted;
+      await socket.ReceiveAsync(new byte[1].AsMemory());
+      source.Cancel();
     }
 
-    var error = await Assert.ThrowsAsync<TaskCanceledException>(
-        () => client.SaveAsync("doc", new JsonObject(), null, null, source.Token));
+    var error = await Assert.ThrowsAsync<TaskCanceledException>(() => save);
 
     Assert.Equal(text, error.Message);
     GC.KeepAlive(accepted);

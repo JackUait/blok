@@ -38,6 +38,8 @@ import { promoteToTopLayer, removeFromTopLayer } from '../../components/utils/to
 import { registerLayer } from '../../components/utils/dismissable-layer';
 import { inlineDelta, logicalArrow, type TextDirection } from '../../components/utils/direction';
 import { syncPortalDirection } from '../../components/utils/portal-direction';
+import { lastPointerPress } from '../../components/utils/last-pointer-press';
+import { openLayer } from '../../components/utils/open-layers';
 
 const ALIGN_TO_TEXT_ALIGN: Record<ImageAlign, string> = {
   left: 'left',
@@ -818,12 +820,21 @@ export function openLightbox(opts: LightboxOptions): () => void {
   const close = (): void => {
     if (animState.closing) return;
     animState.closing = true;
+    layer.end();
     cancelRunning();
     if (originState.el && canAnimate(displayState.el)) closeWithFlip(originState.el);
     else closeFadeOnly();
   };
 
   playOpen();
+
+  const layer = openLayer({
+    kind: 'preview',
+    coversWindow: true,
+    element: dialog,
+    from: [opts.origin, previousFocus, lastPointerPress.target],
+    close,
+  });
 
   const onKey = (event: KeyboardEvent): void => {
     if (event.key === 'Escape' || event.key === ' ') {

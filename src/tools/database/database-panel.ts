@@ -30,6 +30,8 @@ export interface PanelPage {
   /** The undo and redo keys walk no history while this page shows, as {@link DatabasePanelOptions.ignoresHistoryKeys}. */
   ignoresHistoryKeys?: boolean;
   build: (panel: DatabasePanel) => HTMLElement[];
+  /** All that `build` reads. While it is the same, a refresh keeps the elements a person may be pressing. */
+  reads?: () => string | undefined;
 }
 
 export interface DatabasePanelOptions {
@@ -135,6 +137,8 @@ export class DatabasePanel {
   /** Flyouts opened over this panel: they close with it. */
   private readonly owned = new Set<DatabasePanel>();
   private closed = false;
+  /** The page last drawn, and what it read then. */
+  private drawn: { page: PanelPage; reads: string | undefined } | undefined;
   private ignoresHistoryKeys: boolean;
   /** The width render() last wrote, so a width the opener set survives redraws. */
   private sizing: string;
@@ -262,6 +266,10 @@ export class DatabasePanel {
   /** Rebuilds the current page, keeping focus on the same control when it still exists. */
   refresh(): void {
     if (this.closed) return;
+    const page = this.stack[this.stack.length - 1];
+    const reads = page.reads?.();
+
+    if (reads !== undefined && this.drawn?.page === page && this.drawn.reads === reads) return;
     const focusKey = document.activeElement instanceof HTMLElement && this.element.contains(document.activeElement)
       ? document.activeElement.getAttribute('data-blok-testid')
       : null;
@@ -309,12 +317,13 @@ export class DatabasePanel {
       this.popover.setHead({
         title: page.title ?? '',
         close: this.options.closeLabel ?? '',
-        ...(this.stack.length > 1 ? { back: { label: this.options.backLabel, onClick: () => this.back() } } : {}),
+        ...(this.stack.length > 1 ? { back: { label: this.options.backLabel, onClick: () => this.back() }, depth: this.stack.length - 1 } : {}),
       });
     } else if (this.stack.length > 1 || page.title !== undefined) {
       children.push(this.header(page.title ?? '', page.headerAction?.(this), page.titleIsLabel === true));
     }
     children.push(...page.build(this));
+    this.drawn = { page, reads: page.reads?.() };
     if (page.name === undefined) {
       this.element.removeAttribute('data-blok-database-panel-page');
     } else {

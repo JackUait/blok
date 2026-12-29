@@ -5,35 +5,38 @@ const popoverState: { shown: number; destroyed: number; titles: string[] } = { s
 vi.mock('../../../../src/components/utils/popover', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
 
+  class MockPopoverDesktop {
+    private el = document.createElement('div');
+    constructor(args: { items?: Array<{ title?: string }> }) {
+      popoverState.titles = (args.items ?? []).map(item => item.title ?? '');
+    }
+    show(): void {
+      popoverState.shown += 1;
+      this.el.setAttribute('data-blok-popover-opened', 'true');
+      document.body.appendChild(this.el);
+    }
+    destroy(): void {
+      popoverState.destroyed += 1;
+      this.el.remove();
+    }
+    on(_event: string, _handler: () => void): void {
+      // no-op
+    }
+    off(_event: string, _handler: () => void): void {
+      // no-op
+    }
+    hide(): void {
+      // no-op
+    }
+    getElement(): HTMLElement {
+      return this.el;
+    }
+  }
+
   return {
     ...actual,
-    PopoverDesktop: class MockPopoverDesktop {
-      private el = document.createElement('div');
-      constructor(args: { items?: Array<{ title?: string }> }) {
-        popoverState.titles = (args.items ?? []).map(item => item.title ?? '');
-      }
-      show(): void {
-        popoverState.shown += 1;
-        this.el.setAttribute('data-blok-popover-opened', 'true');
-        document.body.appendChild(this.el);
-      }
-      destroy(): void {
-        popoverState.destroyed += 1;
-        this.el.remove();
-      }
-      on(_event: string, _handler: () => void): void {
-        // no-op
-      }
-      off(_event: string, _handler: () => void): void {
-        // no-op
-      }
-      hide(): void {
-        // no-op
-      }
-      getElement(): HTMLElement {
-        return this.el;
-      }
-    },
+    PopoverDesktop: MockPopoverDesktop,
+    popoverOrSheet: (params: ConstructorParameters<typeof MockPopoverDesktop>[0]) => new MockPopoverDesktop(params),
   };
 });
 

@@ -27,6 +27,7 @@ const COLUMNS: Blocks = [
   { id: 'c1', type: 'column', data: {}, parent: 'box', content: ['one'] }, line('one', 'c1'),
   { id: 'c2', type: 'column', data: {}, parent: 'box', content: ['two'] }, line('two', 'c2'),
 ];
+const PICTURE = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22600%22 height=%22400%22%3E%3Crect width=%22600%22 height=%22400%22 fill=%22%23789%22/%3E%3C/svg%3E';
 const cell = (page: Page): Locator => page.locator('[data-blok-table-cell]').first();
 const calloutLine = (page: Page): Locator => page.getByText('Text of one', { exact: true });
 const tab = (page: Page): Locator => page.getByRole('tab', { name: 'Beta' });
@@ -53,6 +54,42 @@ test.describe('on a phone', () => {
       await menus(page).getByRole('menuitem', { name: 'Insert below' }).tap();
       await page.getByRole('option', { name: 'Quote', exact: true }).tap();
       await expect.poll(() => saved(page)).toEqual(['paragraph', blocks[0].type, 'quote']);
+    });
+  }
+
+  test('a block can be added above a table that starts the page, with the caret in it, in one undo step', async ({ page }) => {
+    await openBlok(page, [...TABLE, line('after')]);
+    await holdForMenu(page, cell(page));
+    await menus(page).getByRole('menuitem', { name: 'Insert above', exact: true }).tap();
+    await page.getByRole('option', { name: 'Quote', exact: true }).tap();
+    await expect.poll(() => saved(page)).toEqual(['quote', 'table', 'paragraph']);
+    await expect(page.locator('[data-blok-component="quote"] [contenteditable="true"]').first()).toBeFocused();
+
+    await bar(page).getByRole('button', { name: 'Undo', exact: true }).tap();
+    await expect.poll(() => saved(page)).toEqual(['table', 'paragraph']);
+  });
+
+  test('a block can be added above a picture that starts the page', async ({ page }) => {
+    await openBlok(page, [{ id: 'pic', type: 'image', data: { url: PICTURE } }, line('after')]);
+    await page.locator('[data-blok-id="pic"]').getByRole('button', { name: 'More options', exact: true }).tap();
+    await menus(page).getByRole('menuitem', { name: 'Insert above', exact: true }).tap();
+    await page.getByRole('option', { name: 'Quote', exact: true }).tap();
+    await expect.poll(() => saved(page)).toEqual(['quote', 'image', 'paragraph']);
+  });
+
+  for (const [row, order] of [['Insert above', ['quote', 'database']], ['Insert below', ['database', 'quote']]] satisfies Array<[string, string[]]>) {
+    test(`${row}: a block can stand beside a locked database, which stays as it is`, async ({ page }) => {
+      const database = (): Promise<unknown> => page.evaluate(async () => (await window.blokInstance?.save())?.blocks.find(({ id }) => id === 'garden')?.data);
+
+      await openBlok(page, garden('table', true));
+      const before = await database();
+
+      await holdForMenu(page, page.locator('[data-blok-database-title]').first());
+      await expect(menus(page).getByRole('menuitem', { name: 'Duplicate' })).toHaveCount(0);
+      await menus(page).getByRole('menuitem', { name: row, exact: true }).tap();
+      await page.getByRole('option', { name: 'Quote', exact: true }).tap();
+      await expect.poll(() => saved(page)).toEqual(order);
+      expect(await database()).toEqual(before);
     });
   }
 

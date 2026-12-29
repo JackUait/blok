@@ -614,6 +614,7 @@
   border-radius: var(--blok-radius-control-lg);
   background-color: var(--blok-fill-raised);
   box-shadow: var(--blok-shadow-outline-md);
+  outline: 1px solid transparent;
 }
 
 [data-blok-mobile-bar-tools] {
@@ -647,6 +648,7 @@
 [data-blok-inline-toolbar-bar][data-blok-top-layer][popover] {
   background-color: transparent;
   box-shadow: none;
+  outline: none;
 }
 
 [data-blok-inline-toolbar-bar] > [data-blok-popover-inline] {
@@ -660,6 +662,7 @@
   padding: 0;
   border-radius: var(--blok-radius-control-lg);
   background-color: var(--blok-fill-raised);
+  outline: 1px solid transparent;
   --_blok-popover-shadow: var(--blok-shadow-outline-md);
 }
 

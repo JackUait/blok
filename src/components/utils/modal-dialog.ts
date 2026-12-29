@@ -36,6 +36,8 @@
  */
 
 import { registerLayer } from './dismissable-layer';
+import { lastPointerPress } from './last-pointer-press';
+import { openLayer, type OpenLayer } from './open-layers';
 import { PopoverRegistry } from './popover/popover-registry';
 import { syncPortalDirection } from './portal-direction';
 import { promoteToTopLayer, removeFromTopLayer } from './top-layer';
@@ -68,28 +70,6 @@ const TABBABLE_SELECTOR = [
 
 /** Time budget for the close animation before forcing teardown (ms). */
 const CLOSE_ANIMATION_FALLBACK_MS = 260;
-
-/**
- * Element the user last pressed on, used to recover the dialog's opener when
- * `document.activeElement` cannot name it: WebKit does not focus a `<button>`
- * on click, so for every pointer-opened dialog there the captured
- * `activeElement` is `<body>` and restoring to it strands focus on close.
- *
- * The listener is installed at import rather than on the first
- * {@link openModalDialog} call because the press that opens the FIRST dialog
- * happens before any such call.
- */
-const lastPointerPress: { target: HTMLElement | null } = { target: null };
-
-if (typeof document !== 'undefined') {
-  document.addEventListener(
-    'pointerdown',
-    (event: PointerEvent) => {
-      lastPointerPress.target = event.target instanceof HTMLElement ? event.target : null;
-    },
-    true
-  );
-}
 
 /**
  * Resolves the control a press landed on: the pressed element itself or its
@@ -145,6 +125,12 @@ export interface OpenModalDialogOptions {
 
   /** Called when the dialog is dismissed via Escape or an outside pointer. */
   onDismiss: (reason: ModalDismissReason) => void;
+
+  /** What Back does on a phone. Defaults to what Escape does. Set it where Escape throws typed text away. */
+  onBack?: () => void;
+
+  /** What a host is told that opened. Defaults to `dialog`. */
+  kind?: 'dialog' | 'preview';
 
   /**
    * Extra teardown run during close (after focus restore). Used by callers
@@ -464,11 +450,26 @@ export const openModalDialog = (options: OpenModalDialogOptions): ModalDialogHan
     return false;
   };
 
+  const told: { layer: OpenLayer | null } = { layer: null };
+  const tell = (): void => {
+    // Layout sizes: a dialog that grows into place is already as large as it will be.
+    const fills = surface.offsetWidth >= window.innerWidth && surface.offsetHeight >= window.innerHeight;
+
+    told.layer = openLayer({
+      kind: options.kind ?? 'dialog',
+      coversWindow: options.kind === 'preview' || fills,
+      element: content,
+      from: [options.anchor, options.directionSource, previouslyFocused, lastPointerPress.target],
+      close: options.onBack ?? ((): void => options.onDismiss('escape')),
+    });
+  };
+
   // Inert needs the element connected. Preview/crop/alt mount synchronously
   // (container appends immediately); the notifier appends into its toast
   // wrapper only after this returns, so defer to the microtask in that case.
   if (content.isConnected) {
     applyInert();
+    tell();
   }
 
   // Focus synchronously when the target already exists (preview's close button
@@ -482,6 +483,9 @@ export const openModalDialog = (options: OpenModalDialogOptions): ModalDialogHan
       }
       applyInert();
       focusInitial();
+      if (told.layer === null) {
+        tell();
+      }
     });
   }
 
@@ -491,6 +495,7 @@ export const openModalDialog = (options: OpenModalDialogOptions): ModalDialogHan
       return;
     }
     released.done = true;
+    told.layer?.end();
 
     surface.removeEventListener('keydown', onKeyDownTrap);
     document.removeEventListener('focusin', onFocusIn, true);

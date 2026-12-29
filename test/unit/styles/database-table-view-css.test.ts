@@ -7,6 +7,7 @@ import { resolveColor } from './helpers/notion-color';
 import { readMainCss } from './helpers/read-main-css';
 
 const css = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const main = readFileSync(resolve(__dirname, '../../../src/styles/main.css'), 'utf8');
 const colors = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
 
 /** Body of the first rule whose selector list holds `selector`. */
@@ -658,7 +659,7 @@ describe('database table frozen edge', () => {
     const shadow = ruleBody('[data-blok-database-table-scroller] [data-frozen-edge]');
     const steps = /--_blok-database-frozen-shadow:\s*1px 0 0 [^;]*?calc\(30% \* var\(--blok-database-frozen-shadow-on\)\)[^;]*?2px 0 0 [^;]*?calc\(50% \* var\(--blok-database-frozen-shadow-on\)\)[^;]*?3px 0 0 [^;]*?calc\(30% \* var\(--blok-database-frozen-shadow-on\)\)/;
 
-    expect(css).toMatch(/@property --blok-database-frozen-shadow-on\s*\{\s*syntax: '<number>';\s*inherits: false;\s*initial-value: 0;/);
+    expect(main).toMatch(/@property --blok-database-frozen-shadow-on\s*\{\s*syntax: '<number>';\s*inherits: false;\s*initial-value: 0;/);
     expect(shadow).toMatch(steps);
     expect(shadow).toMatch(/box-shadow:\s*var\(--_blok-database-frozen-shadow\)/);
     expect(shadow).toMatch(/transition:\s*--blok-database-frozen-shadow-on 200ms ease(;|$)/);

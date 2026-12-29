@@ -19,10 +19,10 @@ const windowIs = ({ finger }: { finger: boolean }): void => {
 describe('the tools for a finger', () => {
   const editors: Blok[] = [];
 
-  const open = async (): Promise<HTMLElement> => {
+  const open = async (place: Element = document.body): Promise<HTMLElement> => {
     const holder = document.createElement('div');
 
-    document.body.append(holder);
+    place.append(holder);
     const editor = new Blok({
       holder, tabSync: false, tools: { paragraph: Paragraph, image: ImageTool },
       data: { blocks: [{ id: 'line', type: 'paragraph', data: { text: 'Plant the beans' } }, { id: 'pic', type: 'image', data: { url: 'https://example.com/a.png' } }] },
@@ -60,6 +60,20 @@ describe('the tools for a finger', () => {
 
     await vi.waitFor(() => expect(holder.querySelector('[data-blok-mobile-bar]')).not.toBeNull());
     expect(holder.querySelector('[data-blok-phone-block-menu="image"]')).not.toBeNull();
+  });
+
+  it('are one bar, of the inner editor, when an editor stands in a block of another one', async () => {
+    windowIs({ finger: true });
+    const outer = await open();
+    const block = outer.querySelector('[data-blok-id="pic"]');
+
+    if (block === null) {
+      throw new Error('no block to stand in');
+    }
+    const inner = await open(block);
+
+    await vi.waitFor(() => expect(inner.querySelector('[data-blok-mobile-bar]')).not.toBeNull());
+    await vi.waitFor(() => expect(document.querySelectorAll('[data-blok-mobile-bar]')).toHaveLength(1));
   });
 
   it('do not come in a window just as narrow with a mouse, which has the buttons beside a block', async () => {

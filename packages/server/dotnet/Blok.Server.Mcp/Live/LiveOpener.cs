@@ -170,23 +170,33 @@ internal sealed class LiveOpener(McpConfig config, McpHttpCaller http, McpBundle
       var revision = McpJson.String(surface["contractRevision"]?["live"]) ?? string.Empty;
       var unavailable = surface["liveUnavailableCommands"] as JsonArray;
       var history = new LiveVersionHistory(http, url, sync.Origin, guard is null ? null : guard.NextAsync);
-      var session = new LiveSession(room, bundle, flags, caller, write, revision, unavailable, history)
+
+      return await StartAsync(room, () => new LiveSession(room, bundle, flags, caller, write, revision, unavailable, history)
       {
         Pages = Pages,
         Uploads = Uploads,
         DocumentId = documentId,
         Fields = fields,
-      };
-
-      await room.Loop.RunAsync(session.Start);
-
-      return session;
+      });
     }
     catch
     {
       await room.CloseAsync();
       throw;
     }
+  }
+
+  /// <summary>Builds the session on the room's loop: its undo steps touch a doc that already takes other people's updates.</summary>
+  internal static Task<LiveSession> StartAsync(LiveRoom room, Func<LiveSession> build)
+  {
+    return room.Loop.RunAsync(() =>
+    {
+      var session = build();
+
+      session.Start();
+
+      return Task.FromResult(session);
+    });
   }
 
   private async Task<McpHostError> RoomErrorAsync(string? terminal, CancellationToken cancellationToken)

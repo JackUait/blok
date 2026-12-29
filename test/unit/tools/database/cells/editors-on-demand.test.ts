@@ -8,7 +8,8 @@ import { editorRoot, makeAnchor, makeEditorContext, makeProperty, press, pressOu
 
 const EDITORS = '../../../../../src/tools/database/cells/late-editors';
 const people = [{ id: 'ada', name: 'Ada' }, { id: 'bob', name: 'Bob' }];
-const download: { arrive: () => void; failures: number; count: number } = { arrive: () => undefined, failures: 0, count: 0 };
+const notYet = (): void => undefined;
+const download: { arrive: () => void; failures: number; count: number } = { arrive: notYet, failures: 0, count: 0 };
 
 const later = async <T>(original: () => Promise<T>): Promise<T> => {
   download.count += 1;
@@ -30,7 +31,8 @@ const settle = (): Promise<void> => new Promise((resolve) => {
 });
 
 const arrive = async (): Promise<void> => {
-  await vi.waitFor(() => expect(download.count).toBeGreaterThan(0));
+  // The first import of the file can take longer than `settle` waits.
+  await vi.waitFor(() => expect(download.arrive).not.toBe(notYet));
   await settle();
   download.arrive();
   await settle();
@@ -60,7 +62,7 @@ const type = (text: string): void => {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.resetModules();
-  Object.assign(download, { arrive: () => undefined, failures: 0, count: 0 });
+  Object.assign(download, { arrive: notYet, failures: 0, count: 0 });
   vi.doMock(EDITORS, (original) => later(() => original<typeof LateEditors>()));
 });
 
@@ -82,7 +84,7 @@ describe('a cell editor that is still downloading', () => {
 
     await arrive();
 
-    expect(editorRoot()?.querySelector('[data-blok-database-date-editor]')).not.toBeNull();
+    expect(editorRoot()?.hasAttribute('data-blok-database-date-editor')).toBe(true);
     expect(handle.isOpen).toBe(true);
 
     handle.close();

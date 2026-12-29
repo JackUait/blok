@@ -903,6 +903,15 @@ export class BlockObserver {
   }
 
   /**
+   * Tells the subscribers what a swapped document changed: no transaction of
+   * the new document says it.
+   * @param events - in the order a peer's changes would come
+   */
+  public announce(events: readonly BlockChangeEvent[]): void {
+    events.forEach((event) => this.emitChange(event));
+  }
+
+  /**
    * Detach from the observed document, KEEPING the change subscribers.
    *
    * This is the half of `destroy` a lineage reset needs: the Y.Doc is being

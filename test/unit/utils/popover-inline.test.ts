@@ -780,6 +780,50 @@ describe('PopoverInline', () => {
   });
 
   describe('handleMouseLeave', () => {
+    it('keeps a nested popover open when the pointer leaves it', () => {
+      vi.useFakeTimers();
+
+      try {
+        const popover = createPopoverInline({
+          items: [
+            {
+              icon: 'Icon',
+              title: 'Tool With Actions',
+              name: 'tool-with-actions',
+              children: {
+                items: [
+                  {
+                    title: 'Child Action',
+                    name: 'child-action',
+                    onActivate: vi.fn(),
+                  },
+                ],
+              },
+            },
+          ],
+        });
+        const instance = popover as unknown as PopoverInlineInternal;
+        const parentItem = instance.items.find(
+          (item): item is PopoverItemDefault => item instanceof PopoverItemDefault && item.hasChildren
+        );
+
+        document.body.appendChild(popover.getElement());
+        popover.show();
+        instance.showNestedItems(parentItem!);
+
+        const opened = instance.nestedPopover;
+
+        expect(opened).toBeInstanceOf(PopoverDesktop);
+
+        opened?.getElement().dispatchEvent(new PointerEvent('pointerleave', { relatedTarget: document.body }));
+        vi.advanceTimersByTime(1000);
+
+        expect(instance.nestedPopover).toBe(opened);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('should NOT close nested popover when mouse leaves the popover container', () => {
       const onClose = vi.fn();
       const popover = createPopoverInline({

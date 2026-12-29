@@ -1,3 +1,4 @@
+import type { MovedChanges } from '../yjs/move-changes';
 import type { CollaborationConnectResult } from '../../../../types/api';
 import type { CollaborationTerminalReason } from '../../events/CollaborationStatusChanged';
 import type { AwarenessChange } from '../yjs/types';
@@ -94,6 +95,23 @@ export interface CollabOutboxRow {
   bytes: Uint8Array;
 }
 
+/** What `CollabDocSeam.takeRoom` needs. */
+export interface RoomToTake {
+  /** The room's whole document and every update since. */
+  room: readonly Uint8Array[];
+  refused: readonly Uint8Array[];
+  changes: readonly Uint8Array[];
+}
+
+/** What became of one held row; null when nothing is left of that half. */
+export interface HeldReplacement {
+  operationId: string;
+  /** Written anew, to be sent. */
+  moved: Uint8Array | null;
+  /** Hangs on the refused change, to be quarantined. */
+  aside: Uint8Array | null;
+}
+
 /** Narrows a lineage quarantine. */
 export interface QuarantineFilter {
   /**
@@ -130,6 +148,19 @@ export interface CollabOutbox {
   acknowledge(operationId: string): Promise<void>;
   /** Moves every row of `lineage`, plus a recovery snapshot, to quarantine. */
   quarantineLineage(lineage: string, reason: string, snapshot: Uint8Array, filter?: QuarantineFilter): Promise<number>;
+  /**
+   * Quarantines one refused row and holds back the later rows of its writer:
+   * nobody sends those until `replaceHeld`. An outbox without this method
+   * loses its whole lineage on a refusal.
+   * @returns whether the refused change is in this tab's document
+   */
+  refuseOne?(operationId: string, reason: string, snapshot: Uint8Array | null): Promise<boolean>;
+  /** This tab's held rows in the order they were made, also those still being stored. */
+  heldRows?(): CollabOutboxRow[];
+  /** Swaps held rows for what they became. A row that is gone by then stays gone. */
+  replaceHeld?(replacements: readonly HeldReplacement[], reason: string): Promise<void>;
+  /** The change of this tab whose refusal another tab got, or null. This tab's rows are held from then on. */
+  wasRefusedElsewhere?(): Promise<Uint8Array | null>;
   /** Lossy hint that another tab committed something. Never fires for this tab. */
   onCommitted(listener: () => void): () => void;
 }
@@ -216,6 +247,18 @@ export interface CollabDocSeam {
    * headless member must not end its session. Defaults to that method.
    */
   rebuildFromRoom?(): void;
+
+  /**
+   * Swap in the room's document after it refused a local change, with this
+   * person's later changes written anew on top. Unlike `rebuildFromRoom` the
+   * page stays: only blocks that differ are drawn. Awareness subscriptions do
+   * not survive, as in {@link resetForRelineage}.
+   * @returns what became of each change, for the outbox
+   */
+  takeRoom?(changes: RoomToTake): MovedChanges;
+
+  /** Resolves when nobody composes a letter and every save has reached the write buffer. */
+  whenCalm?(): Promise<void>;
 
   /**
    * Flush the coalescing block-write buffer, so the last thing typed exists as
@@ -383,6 +426,9 @@ export interface CollabProviderOptions {
    * quarantine it belongs to.
    */
   onOperationAcknowledged?: (serverSequence: string) => void;
+
+  /** Every change that waited behind a refused one has its answer, so the document can be copied again. */
+  onCaughtUp?: () => void;
 
   /**
    * The room's full client-id-to-verified-actor-id map, sent on join and

@@ -938,6 +938,15 @@ describe('dist weight (consumer parse cost)', () => {
     }
   })
 
+  it('emits the drawings of the brand marks as one JSON.parse string', () => {
+    const markChunks = chunkFiles().filter((file) => basename(file).startsWith('brand-marks-'))
+    expect(markChunks).toHaveLength(1)
+    const code = readFileSync(markChunks[0], 'utf-8')
+    expect(code.split('JSON.parse(')).toHaveLength(2)
+    // What is left beside the string is the code that draws a mark.
+    expect(code.replace(/JSON\.parse\(`(?:[^`\\]|\\[\s\S])*`\)/, '').length).toBeLessThan(2000)
+  })
+
   it('does not ship the raw emoji-mart set, which the two emoji data chunks replace', () => {
     expect(chunkFiles().length).toBeGreaterThan(0)
     expect(chunkFiles().filter((file) => basename(file).startsWith('native-'))).toEqual([])

@@ -108,6 +108,9 @@ const ACTIVITY_HANDSHAKE_INTERVAL_MS = 60_000;
  */
 const ACK_TIMEOUT_MS = 15_000;
 
+/** As long as the longest wait for a first sync: the answer is the same size. */
+const COPY_TIMEOUT_MS = 80_000;
+
 /** How long refused words wait for a tool whose save does not end. Sending waits with them. */
 const SAVES_DEADLINE_MS = 2000;
 
@@ -237,7 +240,7 @@ interface ProviderState {
   synced: boolean;
   destroyed: boolean;
   /** The one operation on the wire, or none. Never two at a time per provider. */
-  inFlight: { operationId: string; lineage: string } | null;
+  inFlight: { operationId: string; lineage: string; bytes: Uint8Array } | null;
   /** Rows answered on this connection whose deletion has not committed: until then the outbox still names them as the oldest. */
   retiring: number;
   /** Fires when an operation goes unanswered: reconnect and redrive the same id. */
@@ -274,6 +277,20 @@ interface ProviderState {
   rebuild: boolean;
   /** Refused rows are being moved out of the outbox. Nothing is sent, and the room is not taken again, before it ends. */
   settingAside: Promise<void> | null;
+  /**
+   * One change was refused and the later ones are held, until the document is
+   * the room's own again. Outlives the connection: the next one asks anew.
+   */
+  gap: { refused: Uint8Array; reason: string } | null;
+  /**
+   * The room's document and every update since, kept only from a refusal until
+   * the outbox is empty: the next refusal then needs no second copy.
+   */
+  room: Uint8Array[] | null;
+  /** The answer with the room's document is on its way on this connection. */
+  copyAsked: boolean;
+  /** Fires when that answer does not come. */
+  copyTimer: ReturnType<typeof setTimeout> | null;
   /** What this connection may do; a new one may write until the server says otherwise. */
   mayWrite: boolean;
   /** What `onWriteAccess` was told last. Outlives the connection, so a reconnect does not blink. */
@@ -384,6 +401,10 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     mayWrite: true,
     toldMayWrite: true,
     wholeRoomOwed: false,
+    gap: null,
+    room: null,
+    copyAsked: false,
+    copyTimer: null,
     lastActivitySentAt: null,
   };
 
@@ -625,6 +646,10 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     state.firstSyncTimer = clearTimer(state.firstSyncTimer);
     state.awarenessTimer = clearTimer(state.awarenessTimer);
     state.ackTimer = clearTimer(state.ackTimer);
+    state.copyTimer = clearTimer(state.copyTimer);
+    state.copyAsked = false;
+    // Updates are missed from here on.
+    state.room = null;
     // Per connection: the in-flight slot, a deferred resync and the once-only
     // residual round all belong to the socket that opened them. `draining` is
     // deliberately NOT reset here — `runDrain`'s own `finally` always restores
@@ -851,7 +876,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     }
 
     sendBytes(socket, bytes);
-    state.inFlight = { operationId: row.operationId, lineage: row.lineage };
+    state.inFlight = { operationId: row.operationId, lineage: row.lineage, bytes: row.bytes };
     state.ackTimer = setTimeout(() => {
       state.ackTimer = null;
       teardownGeneration(true);
@@ -928,6 +953,10 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     }
 
     if (row === null) {
+      if (state.room !== null) {
+        state.room = null;
+        options.onCaughtUp?.();
+      }
       requestResidualSync(socket);
 
       return false;
@@ -993,6 +1022,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
       state.protocol !== 'v2' ||
       // An operation before our own first sync draws `not-synced`.
       !state.synced ||
+      state.gap !== null ||
       state.inFlight !== null
     ) {
       return;
@@ -1044,6 +1074,14 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
    */
   const handleResync = (stateVector: Uint8Array): void => {
     const outbox = options.outbox;
+
+    // The document still holds the refused change.
+    if (state.gap !== null) {
+      state.residual = 'none';
+      state.resyncOwed = true;
+
+      return;
+    }
 
     if (state.residual !== 'requested') {
       state.resyncOwed = true;
@@ -1207,6 +1245,113 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     }
   };
 
+  /** Asks for the room's document on this connection. Without one, the next connection asks as it opens. */
+  const askForRoom = (): void => {
+    if (state.gap === null || state.room !== null || state.copyAsked || !state.synced || state.socket === null) {
+      return;
+    }
+    state.copyAsked = true;
+    state.copyTimer = setTimeout(() => {
+      state.copyTimer = null;
+      teardownGeneration(true);
+      scheduleReconnect(undefined, `${docId} did not send its document after a refused change`);
+    }, COPY_TIMEOUT_MS);
+    send(state.socket, { type: 'syncStep1', stateVector: EMPTY_STATE_VECTOR });
+  };
+
+  /**
+   * Puts this person's later changes on the room's document. From the flush to
+   * `replaceHeld` nothing may wait: an edit in between would be written on the
+   * old document and sent for the new one.
+   */
+  const takeRoom = async (): Promise<void> => {
+    const { gap } = state;
+    const { outbox } = options;
+
+    await yjs.whenCalm?.();
+
+    const { room, origin } = state;
+
+    if (gap === null || state.gap !== gap || room === null || outbox?.heldRows === undefined || outbox.replaceHeld === undefined || yjs.takeRoom === undefined) {
+      return;
+    }
+    yjs.flushPendingWrites?.();
+
+    const held = outbox.heldRows();
+
+    // The new document has a new presence id. Others would keep the old one for 30 s.
+    announceDeparture();
+    state.unhookDoc?.();
+    state.unhookAwareness?.();
+
+    const { moved, aside } = yjs.takeRoom({ room, refused: [gap.refused], changes: held.map(({ bytes }) => bytes) });
+
+    if (origin !== null) {
+      hookSeam(origin);
+      state.awarenessClients.clear();
+      state.awarenessJoin = true;
+      scheduleAwareness(false);
+    }
+    state.gap = null;
+
+    const replaced = outbox.replaceHeld(
+      held.map(({ operationId }, index) => ({ operationId, moved: moved[index], aside: aside[index] })),
+      gap.reason
+    ).catch((thrown: unknown) => {
+      logLabeled(`collaboration could not store the moved operations of ${docId}`, 'error', thrown);
+      options.onOutboxFailure?.(thrown);
+    }).then(() => {
+      if (state.settingAside === replaced) {
+        state.settingAside = null;
+      }
+      state.redrainRequested = false;
+      drain();
+    });
+
+    state.settingAside = replaced;
+  };
+
+  const openGap = (refused: Uint8Array, reason: string): void => {
+    state.gap = { refused, reason };
+
+    if (state.room === null) {
+      askForRoom();
+    } else {
+      void takeRoom();
+    }
+  };
+
+  /** Takes one refused change out alone. The page stays open, and what is typed meanwhile is held. */
+  const holdBehind = (operationId: string, code: string, refused: Uint8Array): void => {
+    yjs.flushPendingWrites?.();
+
+    // One copy of the page for a chain of refusals.
+    const snapshot = state.room === null && options.keepsLocalCopy === true ? yjs.encodeStateAsUpdate() : null;
+    const held = (options.outbox?.refuseOne?.(operationId, code, snapshot) ?? Promise.resolve(false)).then((isMine) => {
+      state.settingAside = null;
+
+      if (isMine) {
+        openGap(refused, code);
+      }
+      state.redrainRequested = false;
+      drain();
+    }, (thrown: unknown) => {
+      state.settingAside = null;
+      logLabeled(`collaboration could not set a refused operation of ${docId} aside`, 'error', thrown);
+      options.onOutboxFailure?.(thrown);
+    });
+
+    state.settingAside = held;
+  };
+
+  const checkOtherTabs = (): void => {
+    void options.outbox?.wasRefusedElsewhere?.().then((refused) => {
+      if (refused !== null && !state.destroyed) {
+        openGap(refused, 'operation-rejected');
+      }
+    }, () => undefined);
+  };
+
   /**
    * Frame 104. The codes are an OPEN set (protocol section 6): an unrecognised
    * one is FINAL, because treating it as malformed would leave the row in the
@@ -1225,7 +1370,9 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
       return;
     }
 
-    if (state.inFlight?.operationId === frame.operationId) {
+    const refused = state.inFlight?.operationId === frame.operationId ? state.inFlight.bytes : null;
+
+    if (refused !== null) {
       state.inFlight = null;
       state.ackTimer = clearTimer(state.ackTimer);
     }
@@ -1246,6 +1393,23 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
 
       return;
     }
+
+    // About this change, not about the right to write.
+    if (
+      rejoins && frame.code !== READ_ONLY_CODE && !state.rebuild &&
+      options.outbox.refuseOne !== undefined && yjs.takeRoom !== undefined
+    ) {
+      // `sendUnsent` sent it out of turn, maybe on top of a refused one. Its
+      // row is still here, or written anew, and gets its answer in its turn.
+      if (refused !== null) {
+        holdBehind(frame.operationId, frame.code, refused);
+      }
+
+      return;
+    }
+    // Everything goes aside now, held rows too.
+    state.gap = null;
+    state.room = null;
 
     // Final. The tail goes with it: later updates in this lineage may depend on
     // the rejected one, so sending them alone would apply a dependent edit the
@@ -1330,6 +1494,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
     // lineage the report records.
     grantWrite();
 
+    askForRoom();
     // A completed sync is what makes a v2 write legal: an operation sent before
     // it is answered `not-synced`.
     drain();
@@ -1439,6 +1604,15 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
   const handleFrame = (socket: WebSocketLike, origin: ProviderOrigin, frame: SyncWireFrame): void => {
     switch (frame.type) {
       case 'syncStep2':
+        if (state.gap !== null && !state.rebuild && (state.copyAsked || state.wholeRoomOwed)) {
+          state.copyTimer = clearTimer(state.copyTimer);
+          state.copyAsked = false;
+          state.wholeRoomOwed = false;
+          state.room = [frame.update];
+          markSynced();
+          void takeRoom();
+          break;
+        }
         if (state.wholeRoomOwed) {
           rebuildFromRoom(origin);
         }
@@ -1446,6 +1620,7 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
         markSynced();
         break;
       case 'update':
+        state.room?.push(frame.update);
         yjs.applyRemoteUpdate(frame.update, origin);
         break;
       case 'syncStep1':
@@ -1768,8 +1943,8 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
 
       // A state vector carries no history, so it is safe before validation.
       // An empty one after a refusal: the answer is then the whole room.
-      state.wholeRoomOwed = state.rebuild;
-      send(socket, { type: 'syncStep1', stateVector: state.rebuild ? EMPTY_STATE_VECTOR : yjs.getStateVector() });
+      state.wholeRoomOwed = state.rebuild || state.gap !== null;
+      send(socket, { type: 'syncStep1', stateVector: state.wholeRoomOwed ? EMPTY_STATE_VECTOR : yjs.getStateVector() });
     };
 
     socket.onmessage = (event): void => {
@@ -1908,7 +2083,10 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
 
   // Another tab's commit is the only outbox change this provider does not cause
   // itself; its own tab's appends are woken by `drain()` from the module.
-  const unhookCommitted = options.outbox?.onCommitted(() => drain()) ?? null;
+  const unhookCommitted = options.outbox?.onCommitted(() => {
+    checkOtherTabs();
+    drain();
+  }) ?? null;
 
   return {
     connect: (): void => {

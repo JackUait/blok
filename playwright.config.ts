@@ -58,6 +58,8 @@ const CROSS_BROWSER_TESTS = [
   '**/copy-paste.spec.ts',
   // Engines differ in whether a text field shares the document's selection
   '**/modules/collaboration-host-selection.spec.ts',
+  // Focus, carets, selection and the browser store differ, and no letter may be lost in any engine
+  '**/modules/collaboration-refused-typing.spec.ts',
   // Cross-block text selection is built on engine-specific Selection/Range and
   // CSS Custom Highlight behaviour — it must be proven on all three engines
   '**/modules/cross-block-text-selection.spec.ts',

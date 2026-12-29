@@ -992,7 +992,8 @@ describe('collaboration — operation store', () => {
     });
 
     it('two tabs allocate distinct localOrder values without a lock', async () => {
-      const request = vi.fn(async () => undefined);
+      // No lock is ever granted, so an edit that waited for one would hang here.
+      const request = vi.fn((_name: string) => new Promise<void>(() => undefined));
       const locks: OfflineCacheLocks = { request };
       const tabA = storeWith({ locks });
 
@@ -1009,7 +1010,12 @@ describe('collaboration — operation store', () => {
 
       expect(second.localOrder).not.toBe(first.localOrder);
       expect([ first.localOrder, second.localOrder ]).toEqual([ 1, 2 ]);
-      expect(request).not.toHaveBeenCalled();
+
+      const names = request.mock.calls.map(([ name ]) => name);
+
+      // Each tab only says that it is open, under a name of its own.
+      expect(names.filter((name) => !name.startsWith('blok-ops-tab:'))).toEqual([]);
+      expect(new Set(names).size).toBe(names.length);
     });
   });
 

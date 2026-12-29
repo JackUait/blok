@@ -7,7 +7,7 @@ import { editorRichTextFieldsFor } from './editor-ports';
 type SnapshotModules = Pick<BlokModules, 'Tools' | 'YjsManager'> & Partial<Pick<BlokModules, 'BlockManager'>>;
 
 /** The data of blocks as segments, by the data the document gave: that object is another one after a change. */
-const convertedData = new WeakMap<object, Record<string, unknown>>();
+const convertedData = new WeakMap<Record<string, unknown>, Record<string, unknown>>();
 
 type OutputBlock = ReturnType<BlokModules['YjsManager']['toJSON']>[number];
 

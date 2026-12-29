@@ -1,4 +1,12 @@
+import { AbstractType } from 'yjs';
+
 import type * as Y from 'yjs';
+
+/** Any shared type: Yjs types them by their event, so two of them never fit one parameter. */
+interface SharedType {
+  doc: Y.Doc | null;
+  _item: Y.Item | null;
+}
 
 /**
  * What was read from a shared type, kept until something in that type changes.
@@ -6,7 +14,7 @@ import type * as Y from 'yjs';
  * tool or a host.
  */
 export class KeptReads {
-  private readonly values = new WeakMap<object, unknown>();
+  private readonly values = new WeakMap<SharedType, unknown>();
 
   /** Call for each new document. */
   public watch(doc: Y.Doc): void {
@@ -18,7 +26,7 @@ export class KeptReads {
     });
   }
 
-  public read<T>(type: Y.AbstractType<unknown>, make: () => T): T {
+  public read<T>(type: SharedType, make: () => T): T {
     // What an open transaction already changed is forgotten only when it ends.
     if ((type.doc?._transaction?.changed.size ?? 0) > 0) {
       return make();
@@ -34,12 +42,14 @@ export class KeptReads {
   }
 
   /** The type and all that contain it. */
-  private forget(type: Y.AbstractType<unknown>): void {
-    const next: { type: unknown } = { type };
+  private forget(type: SharedType): void {
+    const next: { type: SharedType | null } = { type };
 
-    while (typeof next.type === 'object' && next.type !== null) {
+    while (next.type !== null) {
       this.values.delete(next.type);
-      next.type = '_item' in next.type ? (next.type as Y.AbstractType<unknown>)._item?.parent : undefined;
+      const parent: unknown = next.type._item?.parent;
+
+      next.type = parent instanceof AbstractType ? parent : null;
     }
   }
 }

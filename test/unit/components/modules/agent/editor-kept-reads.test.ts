@@ -12,7 +12,7 @@ import { Paragraph } from '../../../../../src/tools/paragraph';
 import { Table } from '../../../../../src/tools/table';
 
 import type { BlokModules } from '../../../../../src/types-internal/blok-modules';
-import type { AgentSession } from '../../../../../types/agent';
+import type { AgentBatch, AgentCommand, AgentSession } from '../../../../../types/agent';
 
 vi.mock('../../../../../src/shared/agent/planner', { spy: true });
 
@@ -71,7 +71,7 @@ const close = (): void => {
   holder.replaceChildren();
 };
 
-const update = (id: string, text: string): { commands: Array<{ name: string; args: Record<string, unknown> }> } =>
+const update = (id: string, text: string): AgentBatch =>
   ({ commands: [{ name: 'block.update', args: { id, data: { text } } }] });
 
 describe('what an agent command reads of the document', () => {
@@ -150,7 +150,7 @@ describe('what an agent command reads of the document', () => {
       await settle(editor);
       expect(YjsManager.keptBlocks()).toEqual(YjsManager.toJSON());
     };
-    const run = async (name: string, args: Record<string, unknown>): Promise<void> => {
+    const run = async (name: AgentCommand['name'], args: Record<string, unknown>): Promise<void> => {
       expect(await agent.execute({ commands: [{ name, args }] })).toMatchObject({ ok: true });
       await same();
     };

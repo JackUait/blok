@@ -8,7 +8,7 @@ import type { HandlerContext } from '../types';
 
 import type { PasteHandler } from './base';
 import { BasePasteHandler } from './base';
-import { isTableCellPaste, tableDataFromClipboard } from './table-cells-handler';
+import { insertPastedTable, isTableCellPaste, tableDataFromClipboard } from './table-cells-handler';
 
 /**
  * Plain text gives one block per line, a table one per cell. This cap keeps a
@@ -68,12 +68,7 @@ export class PlainGridHandler extends BasePasteHandler implements PasteHandler {
       return false;
     }
 
-    const block = BlockManager.insert({
-      tool: 'table',
-      data: tableDataFromClipboard(payload),
-      replace: context.canReplaceCurrentBlock,
-      origin: 'paste',
-    });
+    const block = insertPastedTable(BlockManager, tableDataFromClipboard(payload), context.canReplaceCurrentBlock);
 
     Caret.setToBlock(block, Caret.positions.END);
 

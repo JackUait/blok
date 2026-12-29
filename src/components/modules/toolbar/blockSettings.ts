@@ -33,10 +33,11 @@ import { css as popoverItemCls } from '../../utils/popover/components/popover-it
 import { menuWidthPx } from '../../utils/popover/menu-width';
 import { isToolConvertable, translateToolTitle } from '../../utils/tools';
 import { prepareImportString } from '../blockManager/block-mutation';
+import { isSelfPlacedParent } from '../blockManager/new-block-placement';
 import { isBlockReadOnly } from '../../utils/read-only-blocks';
 import { deleteWithTrashToast, showTrashToast } from '../../utils/trash-toast';
 import { askBeforeDelete } from '../../utils/delete-confirm';
-import { assertCanMoveAll, type BlockTree } from '../api/block-placement';
+import { assertCanMoveAll, lastChildBefore, type BlockTree } from '../api/block-placement';
 import { PagePicker } from '../../../tools/page/page-picker';
 import { pageToolFor, turnIntoPage } from '../../../tools/page/turn-into-page';
 import { filterMoveTargets, hasMoveTarget, listMoveTargets } from './move-to';
@@ -2140,6 +2141,11 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     }
 
     const blockIndex = BlockManager.getBlockIndex(block);
+    const parent = block.parentId === null ? undefined : BlockManager.getBlockById(block.parentId);
+    // The index alone names no parent. A table or database places its children itself.
+    const place = parent !== undefined && !isSelfPlacedParent(parent, id => BlockManager.getBlockById(id))
+      ? { parentId: parent.id, afterId: lastChildBefore(BlockManager, parent.id, blockIndex) }
+      : undefined;
 
     /**
      * Remove the original block first
@@ -2149,7 +2155,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     /**
      * Create a new block for each item
      */
-    const createdBlocks = items.map((content, index) => {
+    const createdBlocks = items.reduce<Block[]>((created, content, index) => {
       /**
        * Import the content using the target tool's conversion config
        */
@@ -2164,13 +2170,17 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
       const newBlockData = { ...importedData,
         ...toolboxData };
 
-      return BlockManager.insert({
+      created.push(BlockManager.insert({
         tool: targetToolName,
         data: newBlockData,
-        index: blockIndex + index,
         needToFocus: false,
-      });
-    });
+        ...(place === undefined
+          ? { index: blockIndex + index }
+          : { placement: { parentId: place.parentId, afterId: created.at(-1)?.id ?? place.afterId } }),
+      }));
+
+      return created;
+    }, []);
 
     return createdBlocks.length > 0 ? createdBlocks[createdBlocks.length - 1] : null;
   }

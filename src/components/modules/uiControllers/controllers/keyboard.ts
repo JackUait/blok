@@ -15,6 +15,7 @@ import { isAskingBeforeDelete } from '../../../utils/delete-confirm';
 import { PopoverRegistry } from '../../../utils/popover/popover-registry';
 import { turnIntoShortcut, type TurnIntoTarget } from '../../blockEvents/composers/selection-format';
 import { isInsideKeyboardOwner } from '../../blockEvents/utils/keyboard';
+import { rightAfter } from '../../blockManager/new-block-placement';
 import { noteDeleteForNbsp } from '../../../utils/delete-boundary-nbsp';
 import { KEYS_REQUIRING_CARET_CAPTURE } from '../constants';
 
@@ -611,7 +612,8 @@ export class KeyboardController extends Controller {
       /**
        * Insert the default typed Block
        */
-      const newBlock = this.Blok.BlockManager.insert();
+      const { currentBlock } = BlockManager;
+      const newBlock = BlockManager.insert(currentBlock === undefined ? {} : rightAfter(currentBlock, BlockManager));
 
       /**
        * Prevent default enter behaviour to prevent adding a new line (<div><br></div>) to the inserted block

@@ -5,6 +5,8 @@
 import { SELF_PLACING_PARENTS, withSlotlessDescendants } from '../../../tools/nested-blocks';
 import type { Block } from '../../block';
 import { findOwn } from '../../utils/own-element';
+import { subtreeEnd } from '../../utils/tree-order';
+import type { InsertBlockOptions } from './types';
 
 type GetBlock = (id: string) => Block | undefined;
 
@@ -22,6 +24,26 @@ export const isSelfPlacedParent = (block: Block, getBlock: GetBlock): boolean =>
     );
 
   return walk(block, new Set<string>());
+};
+
+/**
+ * Where an insert puts a new block right after `block` and its children, at
+ * its level. Without it, `insert` goes by the flat index and names no parent.
+ * A table or database places its children itself, so under one the insert
+ * keeps the flat index and names the parent.
+ * @param block - the block to land after
+ * @param tree - all blocks in flat order, and the lookup by id
+ */
+export const rightAfter = (
+  block: Block,
+  tree: { blocks: Block[]; getBlockById: GetBlock }
+): Pick<InsertBlockOptions, 'placement' | 'index' | 'parentId'> => {
+  const getById: GetBlock = id => tree.getBlockById(id);
+  const parent = block.parentId === null ? undefined : getById(block.parentId);
+
+  return parent === undefined || !isSelfPlacedParent(parent, getById)
+    ? { placement: { parentId: parent?.id ?? null, afterId: block.id } }
+    : { index: subtreeEnd({ blocks: tree.blocks, getById }, tree.blocks.indexOf(block)), parentId: parent.id };
 };
 
 /**

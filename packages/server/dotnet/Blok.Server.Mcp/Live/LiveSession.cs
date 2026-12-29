@@ -216,7 +216,7 @@ internal sealed class LiveSession : IHandleSession
             cancellationToken = CancellationToken.None;
           }
         }
-        ran = Uploads is null ? await bundle.CallAsync("agentExecute", input, cancellationToken) : await Uploads.ExecuteAsync(bundle, input, cancellationToken);
+        ran = Uploads is null ? await bundle.CallAsync("agentExecute", input, cancellationToken) : await Uploads.ExecuteAsync(bundle, input, upload => UnheldAsync(upload, input, cancellationToken), cancellationToken);
       }
 
       if (ran["ask"] is JsonObject ask)
@@ -475,6 +475,29 @@ internal sealed class LiveSession : IHandleSession
       await Pages!.LogAsync("blok-mcp: the room could not be read after a batch failed, so no page is reported", error);
 
       return [];
+    }
+  }
+
+  /// <summary>The room takes other people's edits while the host uploads, so the next run reads the room again.</summary>
+  private async Task UnheldAsync(Func<Task> upload, JsonObject input, CancellationToken cancellationToken)
+  {
+    room.ReleaseDocFrames();
+    try
+    {
+      await upload();
+    }
+    finally
+    {
+      room.HoldDocFrames();
+    }
+    var fresh = await SessionInputAsync(cancellationToken);
+
+    foreach (var name in (string[])["document", "revision"])
+    {
+      var value = fresh[name];
+
+      fresh.Remove(name);
+      input[name] = value;
     }
   }
 

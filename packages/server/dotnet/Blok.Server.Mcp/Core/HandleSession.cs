@@ -224,7 +224,7 @@ internal sealed class StoredSession : IHandleSession
           cancellationToken = CancellationToken.None;
         }
       }
-      ran = Uploads is null ? await bundle.CallAsync("agentExecute", input, cancellationToken) : await Uploads.ExecuteAsync(bundle, input, cancellationToken);
+      ran = Uploads is null ? await bundle.CallAsync("agentExecute", input, cancellationToken) : await Uploads.ExecuteAsync(bundle, input, null, cancellationToken);
     }
 
     if (ran["ask"] is JsonObject ask)

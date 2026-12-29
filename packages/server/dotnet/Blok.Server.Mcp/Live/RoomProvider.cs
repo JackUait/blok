@@ -14,6 +14,9 @@ internal interface IRoomSeam
   /// <summary>Applies a peer's or the host's update; throws when the bytes cannot be applied.</summary>
   void ApplyRemote(byte[] update);
 
+  /// <summary>Keeps <paramref name="work"/> for after the running batch, in order with the updates; false when none runs.</summary>
+  bool TryHold(Action work);
+
   /// <summary>A new, empty doc and awareness that keep the local presence state.</summary>
   void ResetForRelineage();
 
@@ -573,6 +576,11 @@ internal sealed class RoomProvider
         // Only the answer to an empty vector: any other one is a diff.
         if (wholeRoomOwed)
         {
+          // The batch must not write into the new doc while its content is held.
+          if (seam.TryHold(() => HandleLate(target, step2)))
+          {
+            break;
+          }
           RebuildFromRoom();
         }
         seam.ApplyRemote(step2.Update);
@@ -609,6 +617,14 @@ internal sealed class RoomProvider
       default:
         // Permission denied, identities: a headless member has no use for them.
         break;
+    }
+  }
+
+  private void HandleLate(RoomConnection target, SyncStep2Frame step2)
+  {
+    if (socket == target)
+    {
+      HandleFrame(target, step2);
     }
   }
 

@@ -9,7 +9,8 @@ namespace Blok.Server.Mcp.Core;
 /// </summary>
 internal sealed class UploadPorts(BlokMcpUploads uploads, Action<string, Exception>? log = null)
 {
-  internal async Task<JsonObject> ExecuteAsync(McpBundle bundle, JsonObject input, CancellationToken cancellationToken)
+  /// <summary>Runs the batch and its uploads. <paramref name="during"/> wraps each upload: a live room takes other people's edits meanwhile.</summary>
+  internal async Task<JsonObject> ExecuteAsync(McpBundle bundle, JsonObject input, Func<Func<Task>, Task>? during, CancellationToken cancellationToken)
   {
     var answers = new JsonArray();
     var settings = new JsonObject { ["root"] = false, ["byUrl"] = uploads.Uploader.UploadByUrl is not null, ["limits"] = Limits() };
@@ -24,7 +25,9 @@ internal sealed class UploadPorts(BlokMcpUploads uploads, Action<string, Excepti
       {
         return ran;
       }
-      answers.Add(await RunAsync(call, cancellationToken));
+      async Task UploadAsync() => answers.Add(await RunAsync(call, cancellationToken));
+
+      await (during is null ? UploadAsync() : during(UploadAsync));
     }
   }
 

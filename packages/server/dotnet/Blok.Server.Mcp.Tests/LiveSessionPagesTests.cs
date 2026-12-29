@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Blok.Server.Collab;
 using Blok.Server.Mcp.Core;
 using Blok.Server.Mcp.Live;
 using Blok.Server.Mcp.Outbound;
@@ -145,6 +146,59 @@ public sealed class LiveSessionPagesTests(BundleFixture fixture) : IClassFixture
     }
 
     public Task<JsonObject> CloseAsync(string reason) => Task.FromResult(new JsonObject());
+  }
+
+  [Fact]
+  public async Task AnUploadThatOutlastsARoomSwapWritesIntoTheWholePage()
+  {
+    var (room, host) = await LiveRoomTests.OpenAsync(LiveRoomTests.PageOf("a", "b"));
+    var uploads = new BlokMcpUploads
+    {
+      Uploader = new BlokMcpUploader
+      {
+        UploadByFile = async (_, _, stop) =>
+        {
+          var before = room.Doc;
+
+          await host.CloseAsync(1001);
+          for (var tries = 0; tries < 1000 && ReferenceEquals(room.Doc, before); tries += 1)
+          {
+            await Task.Delay(10, stop);
+          }
+
+          Assert.NotSame(before, room.Doc);
+
+          return new BlokMcpUploadedFile(new Uri("https://cdn.test/cat.png"));
+        },
+      },
+    };
+    var session = new LiveSession(
+        room, fixture.Host.Bundle, new McpConfig { Sync = new McpSync("ws://127.0.0.1:1/sync", null), Uploads = uploads }.SurfaceFlags(), Caller, true, "", null,
+        new LiveVersionHistory(new McpHttpCaller(), "ws://127.0.0.1:1/sync/doc", null, null), TimeSpan.FromMilliseconds(50))
+    {
+      Uploads = new UploadPorts(uploads),
+    };
+
+    await room.Loop.RunAsync(session.Start);
+    await host.RefuseAWriteAsync(room);
+
+    var ran = await session.ExecuteAsync(Batch(new JsonObject
+    {
+      ["name"] = "image.uploadFile",
+      ["args"] = new JsonObject { ["data"] = "cG5nLWJ5dGVz", ["fileName"] = "cat.png", ["position"] = new JsonObject { ["after"] = "a" } },
+    }), Caller, null, CancellationToken.None);
+
+    Assert.True(McpJson.Bool(ran.Answer?["structuredContent"]?["ok"]), ran.Answer?.ToJsonString());
+    Assert.Equal("paragraph image paragraph", await TypesAsync());
+
+    var undone = await session.ExecuteAsync(Batch(new JsonObject { ["name"] = "history.undo", ["args"] = new JsonObject() }), Caller, null, CancellationToken.None);
+
+    Assert.True(McpJson.Bool(undone.Answer?["structuredContent"]?["ok"]), undone.Answer?.ToJsonString());
+    Assert.Equal("paragraph paragraph", await TypesAsync());
+    await room.CloseAsync();
+
+    Task<string> TypesAsync() => room.Loop.RunAsync(() => Task.FromResult(
+        string.Join(' ', YDocConverter.Export(room.Doc, RichTextFields.BuiltIn, null, out _).Select(block => McpJson.String(block?["type"])))));
   }
 
   private async Task<(LiveSession Session, List<string> Made, LiveRoom Room)> OpenAsync(FakeTarget? target = null, string documentId = "doc")

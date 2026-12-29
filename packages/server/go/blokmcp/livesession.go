@@ -384,6 +384,17 @@ func (l *liveSession) orphaned(ctx context.Context, pages []string, result json.
 	return &executed{answer: answer}, err
 }
 
+// followDoc moves the undo steps to the room's doc after a swap. Call it
+// each time mu is taken before a write.
+func (l *liveSession) followDoc() {
+	if l.undoDoc == l.room.doc {
+		return
+	}
+	l.undo.Destroy()
+	l.undo, l.undoDoc = yjs.NewUndoManager(l.room.doc), l.room.doc
+	l.done, l.undone = nil, nil
+}
+
 func (l *liveSession) execute(ctx context.Context, call *callContext, batch json.RawMessage) (*executed, error) {
 	room := l.room
 	room.mu.Lock()
@@ -401,11 +412,7 @@ func (l *liveSession) execute(ctx context.Context, call *callContext, batch json
 	if versions == nil && room.end != nil {
 		return l.failed(ctx, nil, l.endError(ctx, room.end))
 	}
-	if l.undoDoc != room.doc {
-		l.undo.Destroy()
-		l.undo, l.undoDoc = yjs.NewUndoManager(room.doc), room.doc
-		l.done, l.undone = nil, nil
-	}
+	l.followDoc()
 	mark := len(room.order)
 	document, revision, err := l.exportLocked(ctx)
 	if err != nil {
@@ -436,6 +443,7 @@ func (l *liveSession) execute(ctx context.Context, call *callContext, batch json
 		room.mu.Unlock()
 		run()
 		room.mu.Lock()
+		l.followDoc()
 		if fresh, freshRevision, err := l.exportLocked(ctx); err == nil {
 			document = fresh
 			input["document"], input["revision"] = fresh, freshRevision

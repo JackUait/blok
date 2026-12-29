@@ -17,6 +17,8 @@ import { IconPlayerPlay20, IconPage20, IconPin20, IconPinFilled16, IconPlus16, I
 import { startInlineRename } from '../../components/utils/inline-rename';
 import { onHover } from '../../components/utils/tooltip';
 import { pictureOnFirstShow, watchPictures } from '../../components/utils/picture-when-shown';
+import { drawStyles } from '../../components/utils/drawn-styles';
+import { itemsTouching } from '../../components/utils/stacked-items';
 import { onPropertyHover } from './property-hint';
 import { PROPERTY_TYPE_META } from './database-property-types';
 import { syncCommentBadge } from './database-comment-badge';
@@ -123,12 +125,6 @@ type Band = { left: number; top: number; right: number; bottom: number };
 const isBand = (value: unknown): value is Band =>
   typeof value === 'object' && value !== null && 'left' in value && 'top' in value && 'right' in value && 'bottom' in value;
 
-const touches = (el: Element, band: Band): boolean => {
-  const r = el.getBoundingClientRect();
-
-  return r.right > band.left && r.left < band.right && r.bottom > band.top && r.top < band.bottom;
-};
-
 /**
  * DOM rendering layer for the kanban board.
  * Receives ordered data and creates plain DOM elements (NOT contenteditable).
@@ -146,7 +142,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
   private readonly aggregateHint: string | undefined;
   private readonly settings: Pick<DatabaseBoardViewOptions, 'view' | 'schema' | 'bodyOf' | 'locale' | 'onPropertyEdit' | 'subGroups' | 'onLaneToggle' | 'cellContext' | 'getTotal' | 'onLoadMore' | 'commentBadges' | 'addCardLabel' | 'lassoRows' | 'pinnedGroups' | 'structureLocked' | 'laneAddable' | 'checkboxGroup'>;
   private root: HTMLElement | null = null;
-  private box: { startX: number; startY: number; el: HTMLElement | null; picked: string | null } | null = null;
+  private box: { startX: number; startY: number; el: HTMLElement | null; endDrawing: (() => void) | null; picked: string | null } | null = null;
   private readonly editHints = new WeakMap<HTMLElement, HTMLElement>();
   private editing: ({ rowId: string; input: HTMLInputElement } & CardTitleHooks) | null = null;
 
@@ -326,7 +322,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
       || (target === area && event.clientY >= area.getBoundingClientRect().top + area.clientHeight)) {
       return;
     }
-    this.box = { startX: event.clientX, startY: event.clientY, el: null, picked: null };
+    this.box = { startX: event.clientX, startY: event.clientY, el: null, endDrawing: null, picked: null };
     document.addEventListener('pointermove', this.onBoxMove);
     document.addEventListener('pointerup', this.endBox);
     document.addEventListener('pointercancel', this.endBox);
@@ -353,6 +349,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
       // Fixed, in client coordinates: the board area scrolls sideways and is not positioned.
       Object.assign(box.el.style, { position: 'fixed', zIndex: '2', pointerEvents: 'none', backgroundColor: 'var(--blok-blue-fill-selection-overlay)' });
       this.root?.appendChild(box.el);
+      box.endDrawing = drawStyles([box.el]);
       this.markBoxing(true);
     }
 
@@ -363,12 +360,14 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
       bottom: Math.max(box.startY, event.clientY),
     };
 
+    // Before the box moves: a card measured after that lays the board out once more.
+    const touched = this.cardsIn(band);
+
     // Notion's box is never smaller than 2x2.
     Object.assign(box.el.style, {
       left: `${band.left}px`, top: `${band.top}px`, width: `${Math.max(2, band.right - band.left)}px`, height: `${Math.max(2, band.bottom - band.top)}px`,
     });
 
-    const touched = this.cardsIn(band);
     const key = touched.join(' ');
 
     if (key !== box.picked) {
@@ -380,6 +379,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
   private readonly endBox = (): void => {
     const drawn = this.box?.el !== null && this.box?.el !== undefined;
 
+    this.box?.endDrawing?.();
     this.box?.el?.remove();
     this.markBoxing(false);
     if (drawn) this.rest();
@@ -397,8 +397,10 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
 
   /** Row ids of the shown cards a client-coordinate band touches, in board order. */
   private cardsIn(band: Band): string[] {
-    const touched = [...(this.root?.querySelectorAll<HTMLElement>('[data-blok-database-card]') ?? [])]
-      .filter((cardEl) => cardEl.closest('[data-blok-database-board-lane][data-collapsed]') === null && touches(cardEl, band))
+    const columns = [...(this.root?.querySelectorAll('[data-blok-database-cards]') ?? [])]
+      .filter((cards) => cards.closest('[data-blok-database-board-lane][data-collapsed]') === null);
+    const touched = columns.flatMap((cards) => itemsTouching(cards.children, band))
+      .filter((cardEl) => cardEl.hasAttribute('data-blok-database-card'))
       .map((cardEl) => cardEl.getAttribute('data-row-id') ?? '');
 
     return [...new Set(touched)];

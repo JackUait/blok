@@ -1,9 +1,8 @@
 import type { Block } from '../block';
 import { childListIn, childrenIn, indexIn, structureStamp } from './block-structure';
 import type { ChildList, ListEdit } from './child-list';
+import { hasPlace as isShown, searchStack } from './stacked-items';
 import { HeightList } from './window/height-list';
-
-const isShown = (rect: DOMRect): boolean => rect.width > 0 && rect.height > 0;
 
 /** What earlier looks learned about the top-level blocks. The heights are only a guess: every answer is checked on the page. */
 interface Known {
@@ -103,18 +102,6 @@ export const blocksBetween = (
     return rect;
   };
 
-  /** The first shown root in `[at, end)`, or `end`; hidden ones have no place of their own. */
-  const shownFrom = (at: number, end: number): number => {
-    const probe = { at };
-
-    while (probe.at < end && !isShown(rectOf(probe.at))) {
-      probe.at++;
-    }
-    known.heights.fit(at, probe.at, 0);
-
-    return probe.at;
-  };
-
   /** Keeps the height between two measured roots. `next` means only hidden ones lie between them. */
   const learn = (above: number, below: number, next: boolean): void => {
     if (above === -1 || below === -1) {
@@ -130,34 +117,18 @@ export const blocksBetween = (
   };
 
   /** The first root from `low` on whose top is below `y`. */
-  const firstBelow = (y: number, low: number): number => {
-    // Roots before `low` start at or above y, roots from `high` on start below it.
-    const range = { low, high: roots.length, above: -1, below: -1, tries: 0 };
-
-    while (range.low < range.high) {
-      const guess = range.tries++ < GUESSES
-        ? known.heights.rowAt(y - (known.origin ?? 0))
-        : Math.floor((range.low + range.high) / 2);
-      const at = Math.min(Math.max(guess, range.low), range.high - 1);
-      const shown = shownFrom(at, range.high);
-
-      if (shown === range.high) {
-        range.high = at;
-        continue;
-      }
-      if (rectOf(shown).top > y) {
-        range.high = at;
-        range.below = shown;
-      } else {
-        range.low = shown + 1;
-        range.above = shown;
-      }
-      learn(range.above, range.below, range.low >= range.high);
-      known.origin = rectOf(shown).top - known.heights.topOf(shown);
-    }
-
-    return range.low;
-  };
+  const firstBelow = (y: number, low: number): number => searchStack({
+    length: roots.length,
+    low,
+    rectAt: rectOf,
+    isPast: (rect) => rect.top > y,
+    guess: (tries) => (tries < GUESSES ? known.heights.rowAt(y - (known.origin ?? 0)) : null),
+    onHidden: (from, to) => known.heights.fit(from, to, 0),
+    onStep: ({ found, above, below, isOver }) => {
+      learn(above?.at ?? -1, below?.at ?? -1, isOver);
+      known.origin = found.rect.top - known.heights.topOf(found.at);
+    },
+  }).low;
 
   // The two ends give the usual height of a row, so the first guess is a good one.
   if (known.origin === null && roots.length > 1 && isShown(rectOf(0)) && isShown(rectOf(roots.length - 1))) {

@@ -3,6 +3,7 @@ import type { BlokEventMap } from '../events';
 import { RedactorDomChanged } from '../events';
 import type { RedactorDomChangedPayload } from '../events/RedactorDomChanged';
 import type { EventsDispatcher } from '../utils/events';
+import { isDrawnStyle } from '../utils/drawn-styles';
 import { closestOnce } from '../utils/closest-once';
 import { groupMutationsByElement, isMutationBelongsToElement, isSelectionMark } from '../utils/mutations';
 
@@ -168,6 +169,12 @@ export interface MutationHandleResult {
   shouldFireUpdate: boolean;
 
   /**
+   * Whether the batch holds only what a gesture draws (see `drawStyles`): no
+   * text and no saved data changed.
+   */
+  isDrawnOnly: boolean;
+
+  /**
    * New tool root element if it was replaced, null otherwise
    */
   newToolRoot: HTMLElement | null;
@@ -235,9 +242,14 @@ export class MutationHandler {
     const isMutationRecords = !isManuallyDispatched && !isInputEventHandler;
 
     const newToolRoot = isMutationRecords ? this.detectToolRootChange(mutationsOrInputEvent) : null;
-    const shouldFireUpdate = this.shouldFireUpdate(mutationsOrInputEvent);
+    const shouldFireUpdate = !isMutationRecords || !this.isMutationFree(mutationsOrInputEvent);
+    // Stops at the first record that is neither: a paste brings thousands.
+    const isDrawnOnly = isMutationRecords
+      && mutationsOrInputEvent.length > 0
+      && shouldFireUpdate
+      && mutationsOrInputEvent.every((record) => isDrawnStyle(record) || this.isMutationFree([ record ]));
 
-    return { shouldFireUpdate, newToolRoot };
+    return { shouldFireUpdate, isDrawnOnly, newToolRoot };
   }
 
   /**
@@ -276,21 +288,14 @@ export class MutationHandler {
   }
 
   /**
-   * Determine if a mutation should trigger a block update event.
-   * Filters out mutations that only affect mutation-free elements.
+   * Whether every record only affects mutation-free elements: no change of the
+   * block. An empty batch does not.
    */
-  private shouldFireUpdate(mutationsOrInputEvent: MutationRecord[] | InputEvent | undefined): boolean {
-    const isManuallyDispatched = mutationsOrInputEvent === undefined;
-    const isInputEventHandler = mutationsOrInputEvent instanceof InputEvent;
-
-    if (isManuallyDispatched || isInputEventHandler) {
-      return true;
-    }
-
+  private isMutationFree(records: MutationRecord[]): boolean {
     const toolElement = this.getToolElement();
     const mutationFreeAt = closestOnce('[data-blok-mutation-free="true"]');
 
-    const everyRecordIsMutationFree = mutationsOrInputEvent.length > 0 && mutationsOrInputEvent.every((record) => {
+    return records.length > 0 && records.every((record) => {
       const { addedNodes, removedNodes, target } = record;
       const changedNodes = [
         ...Array.from(addedNodes),
@@ -337,7 +342,5 @@ export class MutationHandler {
           && toolElement.contains(mutationFreeAncestor);
       });
     });
-
-    return !everyRecordIsMutationFree;
   }
 }

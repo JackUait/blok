@@ -1,6 +1,7 @@
 import { Module } from '../../__module';
 import { Dom as dom$ } from '../../dom';
 import { findOwn } from '../../utils/own-element';
+import { BlocksCutPasted } from '../../events/BlocksCutPasted';
 import { followsSibling } from '../../utils/follows-sibling';
 import { isAskingBeforeDelete } from '../../utils/delete-confirm';
 import { selectionRoots } from '../../utils/selection-roots';
@@ -202,7 +203,7 @@ export class Paste extends Module {
     }
 
     const load = importEngine().then(({ PasteEngine: Engine }) => {
-      const engine = new Engine(this.Blok, this.config, this.toolRegistry);
+      const engine = new Engine(this.Blok, this.config, this.toolRegistry, (payload) => this.eventsDispatcher.emitNotification(BlocksCutPasted, payload));
 
       this.loadedEngine = engine;
 

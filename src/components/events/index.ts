@@ -8,6 +8,8 @@ import type { BlockHovered, BlockHoveredPayload } from './BlockHovered';
 import type { BlockRenderedPayload } from './BlockRendered';
 import { BlockRendered } from './BlockRendered';
 import { BlockReplayed } from './BlockReplayed';
+import type { BlocksCutPastedPayload } from './BlocksCutPasted';
+import { BlocksCutPasted } from './BlocksCutPasted';
 import type { BlocksRenderedPayload } from './BlocksRendered';
 import { BlocksRendered } from './BlocksRendered';
 import type { BlockSettingsClosedPayload } from './BlockSettingsClosed';
@@ -47,6 +49,7 @@ export {
   BlockRendered,
   BlockReplayed,
   BlocksRendered,
+  BlocksCutPasted,
   FakeCursorAboutToBeToggled,
   FakeCursorHaveBeenSet,
   BlokMobileLayoutToggled,
@@ -72,6 +75,7 @@ export interface BlokEventMap {
   [BlockRendered]: BlockRenderedPayload;
   [BlockReplayed]: BlockReplayCapture;
   [BlocksRendered]: BlocksRenderedPayload;
+  [BlocksCutPasted]: BlocksCutPastedPayload;
   [FakeCursorAboutToBeToggled]: FakeCursorAboutToBeToggledPayload;
   [FakeCursorHaveBeenSet]: FakeCursorHaveBeenSetPayload;
   [BlokMobileLayoutToggled]: BlokMobileLayoutToggledPayload;

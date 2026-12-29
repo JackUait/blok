@@ -334,6 +334,29 @@ func TestABroughtDocumentIsWrittenForTheEngineThatGetsIt(t *testing.T) {
 	}
 }
 
+// The caller gets the panic, and the pool keeps its engine.
+func TestAWriteThatPanicsGivesItsEngineBack(t *testing.T) {
+	pool, holder := newKeepingPool(t, 2)
+	pool.occupy(holder, "")
+	func() {
+		defer func() {
+			if got := recover(); got != "no text" {
+				t.Fatalf("the caller got %v", got)
+			}
+		}()
+		_, _ = pool.InvokeBringing(OnDocuments(t.Context(), "d"), "keep", 1, func() (string, error) {
+			panic("no text")
+		}, nil)
+	}()
+	if !slices.Equal(pool.holders["d"], []*Runtime{holder}) {
+		t.Fatalf("%d engines count as holders of a document one of them never got", len(pool.holders["d"]))
+	}
+	pool.put(holder)
+	if len(pool.idle) != 2 || len(pool.busy) != 0 {
+		t.Fatalf("%d of 2 engines are free", len(pool.idle))
+	}
+}
+
 // Asking an engine for a document it lacks is no work. If it counted as the one
 // used last, every document would be brought to its neighbor.
 func TestAnEngineThatLacksADocumentStillRestsLongest(t *testing.T) {

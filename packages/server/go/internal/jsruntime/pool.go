@@ -341,7 +341,7 @@ func (p *Pool) run(ctx context.Context, since time.Time, op string, size int, wr
 	}
 
 	result, reusable := "", true
-	input, err := write()
+	input, err := p.written(engine, write)
 	if err == nil {
 		result, reusable, err = engine.guardedInvoke(ctx, op, input, limit, p.budget)
 	}
@@ -353,16 +353,40 @@ func (p *Pool) run(ctx context.Context, since time.Time, op string, size int, wr
 			engine = fresh
 		}
 	}
-	p.mu.Lock()
-	if name := p.busy[engine].brings; err != nil && name != "" {
-		// The copy may have failed too.
-		p.drop([]string{name}, engine)
-	} else if err == nil && result != notKept {
+	if err != nil {
+		p.dropBrought(engine)
+	} else if result != notKept {
+		p.mu.Lock()
 		p.remember(documentsOf(ctx), engine)
+		p.mu.Unlock()
 	}
-	p.mu.Unlock()
 	p.put(engine)
 	return result, engine, err
+}
+
+// written gives the input for engine. If write panics, the engine goes back to
+// the pool and the caller gets the panic.
+func (p *Pool) written(engine *Runtime, write func() (string, error)) (string, error) {
+	ended := false
+	defer func() {
+		if !ended {
+			p.dropBrought(engine)
+			p.put(engine)
+		}
+	}()
+	input, err := write()
+	ended = true
+	return input, err
+}
+
+// dropBrought forgets the document a failed call brought: the copy may have
+// failed too.
+func (p *Pool) dropBrought(engine *Runtime) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if name := p.busy[engine].brings; name != "" {
+		p.drop([]string{name}, engine)
+	}
 }
 
 // guardedInvoke runs one call under the deadline, the memory watchdog and ctx.

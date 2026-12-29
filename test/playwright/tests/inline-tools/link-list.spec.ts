@@ -71,6 +71,10 @@ const openLinkField = async (page: Page, text: string): Promise<Locator> => {
   // The menu scales in: measure nothing until the field has its full height.
   // Rounded to 1/64px, Chrome's layout step: Firefox reports 28.0000019 at a fractional y.
   await expect.poll(async () => Math.round(((await input.boundingBox())?.height ?? 0) * 64) / 64).toBe(28);
+  // 27.9994 rounds to 28 as well: the box still moves until the motion has ended.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations()
+    .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+    .map((animation) => animation.finished)));
 
   return input;
 };

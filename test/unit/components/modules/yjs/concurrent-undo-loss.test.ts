@@ -173,22 +173,9 @@ describe('concurrent undo — undoing a delete the peer wrote into', () => {
    * as CRDT deletes do — but the person who deleted it presses undo straight
    * away, and the block comes back. B's sentence must come back with it.
    */
-  // STAYS RED — two separate causes, both measured at undo time by dumping the
-  // undoing peer's struct store.
-  //
-  // 1. With gc on (`new Y.Doc()`, document-store.ts:98) the peer's characters
-  //    are already ContentDeleted — the bytes are gone. Turning gc off DOES
-  //    keep them (measured: ContentString ", typed by ..." survives).
-  // 2. But the test still fails with gc off, because that item is not in the
-  //    stack item's `deletions`, and `redoItem` (yjs Item.js:143) resurrects
-  //    only structs that ARE — rebuilding the block from `content.copy()`, an
-  //    empty type. The peer's run was never in this peer's delete set, so
-  //    nothing brings it back.
-  //
-  // So gc is not the floor; (2) is. Closing it means adding the remotely
-  // deleted-on-integration items to the stack item's deletions at the
-  // remote-apply seam — document-store / block-observer, not this module.
-  it.fails('brings back the peer\'s concurrent typing when the delete is undone', () => {
+  // A cannot do this alone: B's words are not in A's undo step. B's editor puts
+  // them back when the block returns, so the second sync matters.
+  it('brings back the peer\'s concurrent typing when the delete is undone', () => {
     storeB.updateBlockData('b2', 'text', 'Second, typed by B');
     storeA.removeBlock('b2');
 

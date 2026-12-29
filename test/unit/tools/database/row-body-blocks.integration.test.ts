@@ -12,6 +12,7 @@ interface TestEditor {
   destroy: () => void;
   blocks: API['blocks'];
   history: { undo: () => void; redo: () => void };
+  readOnly: API['readOnly'];
 }
 
 const settle = (): Promise<void> => new Promise(resolve => {
@@ -382,6 +383,109 @@ describe('row bodies are child blocks of the row', () => {
     expect(drawerBody()?.contains(holderOf('r1'))).toBe(true);
     expect(drawerBody()?.textContent).toContain('first body');
     expect(drawer?.querySelector('[data-blok-database-drawer-add-prop]')).toBeNull();
+  });
+
+  // A page can open for reading and turn to writing a moment later.
+  describe('an open row page when the editor switches between reading and writing', () => {
+    const drawer = (): HTMLElement | null => holder?.querySelector<HTMLElement>('[data-blok-database-drawer]') ?? null;
+    const title = (): HTMLTextAreaElement | null => holder?.querySelector<HTMLTextAreaElement>('[data-blok-database-drawer-title]') ?? null;
+
+    it('stays open with its caret and its scroll, and can be written', async () => {
+      const api = await make(docWithBodies(), true);
+
+      await openRow('r1');
+      const page = drawer();
+      const body = drawerBody();
+      const content = page?.querySelector<HTMLElement>('[data-blok-database-drawer-content]') ?? null;
+
+      if (page === null || content === null) throw new Error('row page did not open');
+      expect(body?.hasAttribute('inert')).toBe(true);
+      title()?.focus();
+      title()?.setSelectionRange(1, 2);
+      content.scrollTop = 40;
+      await api.readOnly.set(false);
+      await quiet();
+
+      expect(drawer()).toBe(page);
+      expect(drawerBody()).toBe(body);
+      expect(body?.hasAttribute('inert')).toBe(false);
+      expect(body?.contains(holderOf('c1'))).toBe(true);
+      expect(title()).toHaveFocus();
+      expect([title()?.readOnly, title()?.selectionStart, title()?.selectionEnd]).toEqual([false, 1, 2]);
+      expect(content.scrollTop).toBe(40);
+      expect(page.querySelector('[data-blok-database-drawer-add-prop]')).not.toBeNull();
+      expect(page.querySelector('[data-blok-database-drawer-add-icon]')).not.toBeNull();
+    });
+
+    it('saves what is typed in it after the switch', async () => {
+      const api = await make(docWithBodies(), true);
+
+      await openRow('r1');
+      await api.readOnly.set(false);
+      await quiet();
+      const input = title();
+
+      if (input === null) throw new Error('row page closed');
+      input.value = 'Typed later';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await quiet();
+
+      const row = (await api.save()).blocks.find((block) => block.id === 'r1');
+
+      expect((row?.data as { properties: Record<string, unknown> }).properties.t).toBe('Typed later');
+    });
+
+    it('stays open when the page turns to reading, and can no longer be written', async () => {
+      const api = await make(docWithBodies());
+
+      await openRow('r1');
+      const page = drawer();
+
+      expect(page).not.toBeNull();
+      await api.readOnly.set(true);
+      await quiet();
+
+      expect(drawer()).toBe(page);
+      expect(title()?.readOnly).toBe(true);
+      expect(drawerBody()?.hasAttribute('inert')).toBe(true);
+      expect(page?.querySelector('[data-blok-database-drawer-add-prop]')).toBeNull();
+      expect(page?.querySelector('[data-blok-database-drawer-add-icon]')).toBeNull();
+    });
+
+    it('a template page keeps its banner, and loses the button that repeats it', async () => {
+      const api = await make([
+        databaseBlock(),
+        { id: 'r1', type: 'database-row', parent: 'db', data: { properties: { t: 'One' }, position: 'a0' } },
+        { id: 'tpl', type: 'database-row', parent: 'db', data: { properties: { t: 'Bug' }, position: 'a1', template: true } },
+      ]);
+
+      api.blocks.getById('db')?.call('openTemplate', 'tpl' as never);
+      await quiet();
+      const page = drawer();
+
+      expect(page?.querySelector('[data-blok-database-template-repeat]')).not.toBeNull();
+      await api.readOnly.set(true);
+      await quiet();
+
+      expect(drawer()).toBe(page);
+      expect(page?.querySelector('[data-blok-database-template-banner]')).not.toBeNull();
+      expect(page?.querySelector('[data-blok-database-template-repeat]')).toBeNull();
+    });
+
+    it('a body kept in the old form becomes blocks once the page can be written', async () => {
+      const api = await make(legacyDoc(), true);
+
+      await openRow('r1');
+      const page = drawer();
+
+      expect(api.blocks.getChildren('r1')).toHaveLength(0);
+      await api.readOnly.set(false);
+      await quiet();
+
+      expect(drawer()).toBe(page);
+      expect(api.blocks.getChildren('r1')).toHaveLength(2);
+      expect(drawerBody()?.contains(holderOf('r1'))).toBe(true);
+    });
   });
 
   it('opens a board card for a read-only viewer', async () => {

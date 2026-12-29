@@ -22,16 +22,29 @@ public sealed class SyncWaitingWordsTests
   }
 
   /// <summary>The client answers every ping, so a busy document must not look like a dead client.</summary>
-  [Fact]
-  public async Task AClientThatAnswersPingsStaysWhileItsWordsWait()
+  [Theory]
+  [InlineData(1)]
+  [InlineData(5)]
+  public async Task AClientThatAnswersPingsStaysWhileItsWordsWait(int words)
   {
-    var (kept, aborted) = await WaitAsync(words: 5, close: false);
+    var (kept, aborted) = await WaitAsync(words);
 
-    Assert.Equal((5, false), (kept, aborted));
+    Assert.Equal((words, false), (kept, aborted));
+  }
+
+  /// <summary>A peer that never answers is cut while the document is busy, not only after it.</summary>
+  [Theory]
+  [InlineData(1)]
+  [InlineData(5)]
+  public async Task ASilentPeerIsCutWhileItsWordsWait(int words)
+  {
+    var (kept, aborted) = await WaitAsync(words, silent: true);
+
+    Assert.Equal((0, true), (kept, aborted));
   }
 
   /// <summary>Sends words while the document is busy, and tells how many were kept.</summary>
-  private async Task<(int Kept, bool Aborted)> WaitAsync(int words, bool close)
+  private async Task<(int Kept, bool Aborted)> WaitAsync(int words, bool close = false, bool silent = false)
   {
     var operations = new FakeCollabOperationStore();
     await using var app = await SyncApp.StartAsync(
@@ -52,7 +65,7 @@ public sealed class SyncWaitingWordsTests
     var recheck = app.Fakes.Manager.RecheckAccessAsync(SyncApp.Doc).AsTask();
     await gate.Entered.WaitAsync(Deadline.Token());
     // Receiving is also what answers the pings.
-    var answers = CountKeptAsync(client, words);
+    var answers = silent ? null : CountKeptAsync(client, words);
 
     for (var i = 1; i <= words; i++)
     {
@@ -66,6 +79,14 @@ public sealed class SyncWaitingWordsTests
 
     // Many times the keep-alive timeout.
     await Task.Delay(2000);
+    answers ??= CountKeptAsync(client, words);
+
+    if (silent)
+    {
+      // Receiving would answer the pings of a socket that was not cut.
+      return await answers.WaitAsync(TimeSpan.FromSeconds(1));
+    }
+
     gate.Release();
     await recheck.WaitAsync(Deadline.Token());
 

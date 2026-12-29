@@ -14,7 +14,7 @@ import { ListItem } from '../../../../../src/tools/list';
 import { Paragraph } from '../../../../../src/tools/paragraph';
 import { Table } from '../../../../../src/tools/table';
 import type { OutputBlockData } from '../../../../../types';
-import type { BlockToolConstructable } from '../../../../../types/tools';
+import type { BlockToolConstructable, ToolSettings } from '../../../../../types/tools';
 
 const LINEAGE = '0123456789abcdef0123456789abcdef';
 
@@ -85,6 +85,9 @@ export const settle = async (rounds = 5): Promise<void> => {
 export interface Person {
   core: Core;
   takeSent: () => Uint8Array[];
+  /** What this person last told the room about themselves: caret, name, open cell. */
+  takePresence: () => Uint8Array[];
+  receivePresence: (update: Uint8Array) => void;
   receive: (update: Uint8Array) => void;
   /** The server tells this person whether they may write. */
   mayWrite: (write: boolean) => void;
@@ -95,9 +98,13 @@ export interface Room {
   server: DocumentStore;
   a: Person;
   b: Person;
+  /** Whoever joined later. */
+  others: Person[];
 }
 
-const boot = async (server: DocumentStore, clientId: number, reader = false): Promise<Person> => {
+type Tools = Record<string, BlockToolConstructable | ToolSettings>;
+
+const boot = async (server: DocumentStore, clientId: number, reader = false, tools: Tools = {}): Promise<Person> => {
   const holder = document.createElement('div');
 
   document.body.appendChild(holder);
@@ -123,6 +130,7 @@ const boot = async (server: DocumentStore, clientId: number, reader = false): Pr
       header: { class: Header as unknown as BlockToolConstructable },
       list: { class: ListItem as unknown as BlockToolConstructable },
       table: { class: Table as unknown as BlockToolConstructable },
+      ...tools,
     },
     server: 'https://sync.test/api/',
     collaboration,
@@ -155,7 +163,7 @@ const boot = async (server: DocumentStore, clientId: number, reader = false): Pr
   }
   await settle();
 
-  const taken = { count: 0 };
+  const taken = { count: 0, presence: 0 };
 
   return {
     core,
@@ -167,6 +175,15 @@ const boot = async (server: DocumentStore, clientId: number, reader = false): Pr
 
       return frames;
     },
+    takePresence: () => {
+      const frames = socket.sent.slice(taken.presence).map(decode)
+        .flatMap((frame) => (frame.type === 'awareness' ? [frame.update] : []));
+
+      taken.presence = socket.sent.length;
+
+      return frames;
+    },
+    receivePresence: (update) => socket.deliver({ type: 'awareness', update }),
     receive: (update) => socket.deliver({ type: 'update', update }),
     mayWrite: (write) => socket.deliver({ type: 'access', write }),
     connections: () => sockets.length,
@@ -176,12 +193,21 @@ const boot = async (server: DocumentStore, clientId: number, reader = false): Pr
 export const storeOf = (person: Pick<Person, 'core'>): DocumentStore =>
   (person.core.moduleInstances.YjsManager as unknown as { documentStore: DocumentStore }).documentStore;
 
-export const openRoom = async (blocks: OutputBlockData[]): Promise<Room> => {
+export const openRoom = async (blocks: OutputBlockData[], tools?: Tools): Promise<Room> => {
   const server = new DocumentStore(new YBlockSerializer());
 
   server.fromJSON(blocks.map((block) => ({ ...block, id: block.id ?? '' })));
 
-  return { server, a: await boot(server, 1), b: await boot(server, 2) };
+  return { server, a: await boot(server, 1, false, tools), b: await boot(server, 2, false, tools), others: [] };
+};
+
+/** A third person, or a second tab: to the room both are one more editor. */
+export const joinRoom = async (room: Room, clientId: number, tools?: Tools): Promise<Person> => {
+  const person = await boot(room.server, clientId, false, tools);
+
+  room.others.push(person);
+
+  return person;
 };
 
 /** One person who may only read when the page opens. */
@@ -193,29 +219,30 @@ export const openAsReader = async (blocks: OutputBlockData[]): Promise<Person> =
   return boot(server, 1, true);
 };
 
-/** Hands each side what the other sent, until nobody sends anything new. */
-export const exchange = async ({ server, a, b }: Room, first: 'a' | 'b' = 'a'): Promise<void> => {
-  for (let round = 0; round < 12; round++) {
-    const fromA = a.takeSent();
-    const fromB = b.takeSent();
+/** Hands each side what the other said about themselves. Throttled on the way out, so call it after `settle`. */
+export const exchangePresence = ({ a, b }: Room): void => {
+  a.takePresence().forEach((update) => b.receivePresence(update));
+  b.takePresence().forEach((update) => a.receivePresence(update));
+};
 
-    if (fromA.length + fromB.length === 0) {
+/** Hands everyone what the others sent, until nobody sends anything new. */
+export const exchange = async ({ server, a, b, others }: Room, first: 'a' | 'b' = 'a'): Promise<void> => {
+  const people = [...(first === 'a' ? [a, b] : [b, a]), ...others];
+
+  for (let round = 0; round < 12; round++) {
+    const sent = people.map((person) => ({ person, updates: person.takeSent() }));
+
+    if (sent.every(({ updates }) => updates.length === 0)) {
       return;
     }
 
-    const deliverA = (): void => fromA.forEach((update) => {
+    sent.forEach(({ person, updates }) => updates.forEach((update) => {
       server.applyRemoteUpdate(update);
-      b.receive(update);
-    });
-    const deliverB = (): void => fromB.forEach((update) => {
-      server.applyRemoteUpdate(update);
-      a.receive(update);
-    });
-
-    (first === 'a' ? [deliverA, deliverB] : [deliverB, deliverA]).forEach((deliver) => deliver());
+      people.filter((other) => other !== person).forEach((other) => other.receive(update));
+    }));
     await settle();
   }
-  throw new Error('the two editors never stopped sending');
+  throw new Error('the editors never stopped sending');
 };
 
 export const closeRooms = (): void => {

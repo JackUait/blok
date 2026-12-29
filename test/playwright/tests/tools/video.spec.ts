@@ -6,6 +6,7 @@ import type { Blok, OutputData } from '@/types';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
 import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
 import { menuWidth } from '../../../../src/components/utils/popover/menu-width';
+import { resizeEaseCheck } from '../helpers/resize-ease';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
 const HOLDER_ID = 'blok';
@@ -810,50 +811,6 @@ test.describe('a narrow player (capsule)', () => {
     await expect(block.locator('[data-role="menu-tiles"]')).toBeHidden();
   });
 });
-
-// r12-notion item 4: Notion eases each width step over 0.2s while a side handle is held. A change made by the
-// gesture's first pointermove jumps in one frame; the release drops the transition.
-const resizeEaseCheck = async (page: Page, figure: Locator): Promise<void> => {
-  await figure.hover();
-  const handle = figure.locator('[data-role="resize-handle"][data-edge="right"]').first();
-  const box = await handle.boundingBox();
-
-  if (!box) {
-    throw new Error('no handle box');
-  }
-  const x = box.x + box.width / 2;
-  const y = box.y + box.height / 2;
-  const widthNextFrame = (): Promise<number> => figure.evaluate((el) => new Promise<number>((resolve) => {
-    requestAnimationFrame(() => resolve(el.getBoundingClientRect().width));
-  }));
-  const settled = (): Promise<number> => figure.evaluate(async (el) => {
-    await Promise.all(el.getAnimations().map((a) => a.finished));
-
-    return el.getBoundingClientRect().width;
-  });
-  const transition = (): Promise<string> => figure.evaluate((el) => `${getComputedStyle(el).transitionProperty} ${getComputedStyle(el).transitionDuration} ${getComputedStyle(el).transitionTimingFunction}`);
-  const start = await figure.evaluate((el) => el.getBoundingClientRect().width);
-
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x - 40, y);
-  const firstFrame = await widthNextFrame();
-  const first = await settled();
-
-  expect(first).toBeLessThan(start - 1);
-  expect(Math.abs(firstFrame - first)).toBeLessThan(0.5);
-
-  await page.mouse.move(x - 100, y);
-  const nextFrame = await widthNextFrame();
-
-  expect(await transition()).toBe('width 0.2s ease');
-  const second = await settled();
-
-  expect(second).toBeLessThan(first - 1);
-  expect(nextFrame).toBeGreaterThan(second + 1);
-  await page.mouse.up();
-  expect(await transition()).toBe('all 0s ease');
-};
 
 test('a side resize of a video jumps on its first move and eases each later step over 0.2s, as Notion', async ({ page }) => {
   await createBlok(page, { blocks: [{ type: 'video', data: { url: SAMPLE_VIDEO_URL } }] });

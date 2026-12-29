@@ -1588,7 +1588,7 @@ export class Table implements BlockTool {
       ? mergePaddedCells(incoming.content, this.model.snapshot().content)
       : new Set<string>();
 
-    if (isGridFilled && this.replayNewLooks(before, normalized.content, currentGeneration)) {
+    if (isGridFilled && this.drawNewLooks(before, normalized.content, currentGeneration)) {
       return;
     }
 
@@ -1761,14 +1761,13 @@ export class Table implements BlockTool {
   }
 
   /**
-   * An undo or redo that changed only colors and placements draws just those
-   * cells. False when it changed more, or when a cell does not show its blocks.
+   * New data with only other colors and placements draws just those cells. False when it changed more, or when a cell does not show its blocks.
    */
-  private replayNewLooks(before: TableData, raw: LegacyCellContent[][], generation: number): boolean {
+  private drawNewLooks(before: TableData, raw: LegacyCellContent[][], generation: number): boolean {
     const gridEl = this.gridElement;
 
     if (
-      !this.api.blocks.isSyncingFromYjs || this.api.blocks.isApplyingRemoteChange
+      this.api.blocks.isApplyingRemoteChange
       || gridEl === null || !this.element?.parentNode || this.subsystems.isInUse
     ) {
       return false;
@@ -1789,6 +1788,10 @@ export class Table implements BlockTool {
 
     if (range !== null) {
       this.subsystems.cellSelectionSubsystem?.selectRange(range);
+    }
+    // Blocks come late only in a replay.
+    if (!this.api.blocks.isSyncingFromYjs) {
+      return true;
     }
     // Every cell shows its blocks here, so the two passes below run only if one moves.
     this.cellWatch = watchCells(gridEl);

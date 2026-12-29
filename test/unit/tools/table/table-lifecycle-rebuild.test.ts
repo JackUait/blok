@@ -828,7 +828,7 @@ describe('Table lifecycle rebuild', () => {
       table.save(container.firstElementChild as HTMLElement).content;
 
     /** A filled table of two cells, inside an undo's sync window. */
-    const openTable = (): { table: Table; options: ReturnType<typeof createTableOptions>; blocks: Map<string, { holder: HTMLElement }>; part: (selector: string) => Element | null } => {
+    const openTable = (syncs = true): { table: Table; options: ReturnType<typeof createTableOptions>; blocks: Map<string, { holder: HTMLElement }>; part: (selector: string) => Element | null } => {
       const blocks = new Map(['a', 'b'].map((id, index) => {
         const holder = document.createElement('div');
 
@@ -848,7 +848,7 @@ describe('Table lifecycle rebuild', () => {
 
       container.appendChild(table.render());
       table.rendered();
-      Object.assign(options.api.blocks, { isSyncingFromYjs: true });
+      Object.assign(options.api.blocks, { isSyncingFromYjs: syncs });
 
       return { table, options, blocks, part: selector => container.querySelector(selector) };
     };
@@ -872,6 +872,21 @@ describe('Table lifecycle rebuild', () => {
       expect(second.style.backgroundColor).toBe('');
       expect(second.querySelector('[data-blok-table-cell-blocks]')?.hasAttribute('data-blok-cell-placement')).toBe(false);
       expect(contentOf(table)[0][1]).not.toHaveProperty('color');
+    });
+
+    it('draws only the cells that differ for an update by the API too', () => {
+      const { table, part } = openTable(false);
+      const grip = part('[data-blok-table-grip]');
+
+      table.setData({ withHeadings: false, withHeadingColumn: false, content: [[cell('a'), cell('b', { color: 'red' })]] });
+
+      const [first, second] = Array.from(container.querySelectorAll<HTMLElement>('[data-blok-table-cell]'));
+
+      expect(second.style.backgroundColor).toBe('red');
+      expect(first.style.backgroundColor).toBe('');
+      expect(contentOf(table)[0][1]).toMatchObject({ blocks: ['b'], color: 'red' });
+      expect(grip).not.toBeNull();
+      expect(part('[data-blok-table-grip]')).toBe(grip);
     });
 
     it('still draws everything else that changed along with a color', () => {

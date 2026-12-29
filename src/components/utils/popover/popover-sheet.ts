@@ -15,6 +15,8 @@ export interface SheetHead {
   close: string;
   /** Absent on the first page. */
   back?: { label: string; onClick: () => void };
+  /** How many pages lie under this one. Without it a page with a way back lies on one. */
+  depth?: number;
 }
 
 /** A desktop menu as a sheet from the bottom of a phone. A submenu is a page over it. */
@@ -23,6 +25,9 @@ export class PopoverSheet extends PopoverDesktop {
   private readonly full: boolean;
   private header: PopoverHeader | null = null;
   private head: SheetHead | null = null;
+
+  /** Set on a submenu: the sheet it lies on. */
+  private base: SheetForm | null = null;
 
   /** The open submenu. */
   private page: PopoverSheet | null = null;
@@ -39,11 +44,16 @@ export class PopoverSheet extends PopoverDesktop {
       container: this.nodes.popoverContainer,
       canGrow: () => this.nodes.items.scrollHeight > this.nodes.items.clientHeight,
       onClose: () => this.closeMenu(),
+      from: () => [params.trigger, params.positionContext],
     });
   }
 
-  public setHead({ title, close, back }: SheetHead): void {
+  public setHead({ title, close, back, depth = 1 }: SheetHead): void {
     this.head = { title, close, back };
+    // A submenu is a sheet of its own, so its way back is that sheet's.
+    if (this.base === null) {
+      this.form.setPages(back === undefined ? 0 : depth, () => back?.onClick());
+    }
     this.header?.destroy();
     this.header = new PopoverHeader({
       text: title,
@@ -60,13 +70,13 @@ export class PopoverSheet extends PopoverDesktop {
   public override show(): void {
     this.form.showOverlay();
     super.show();
-    this.form.open();
+    this.form.open(this.base === null ? undefined : { sheet: this.base, goBack: () => this.hide() });
     this.form.setFull(this.full);
   }
 
   public override hide(): void {
-    this.form.close();
     this.page?.hide();
+    this.form.close();
     super.hide();
   }
 
@@ -118,6 +128,7 @@ export class PopoverSheet extends PopoverDesktop {
       autoFocusFirstItem: false,
     }, true);
 
+    page.base = this.form;
     page.setHead({
       title: item.childrenTitle ?? (item instanceof PopoverItemDefault ? item.title ?? '' : ''),
       close: this.head?.close ?? '',

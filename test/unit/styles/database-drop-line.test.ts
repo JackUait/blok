@@ -101,7 +101,7 @@ describe('database drop line css', () => {
     const landed = ':is([data-blok-database-list-row], [data-blok-database-gallery-card])[data-blok-database-row-landed]';
     const body = ruleBody(database, landed);
 
-    expect(database).toMatch(/@property --_blok-database-landed-tint \{ syntax: '<color>'; inherits: false; initial-value: transparent; \}/);
+    expect(read('main.css')).toMatch(/@property --_blok-database-landed-tint \{ syntax: '<color>'; inherits: false; initial-value: transparent; \}/);
     // A list row's pick is the blue plate (--_blok-pick-tint); a gallery card's stays gray.
     expect(body).toContain('--_blok-database-landed-tint: var(--_blok-pick-tint, var(--blok-fill-strong-overlay))');
     expect(ruleBody(database, '[data-blok-database-list-row]:is([data-blok-database-row-landed], [data-blok-database-row-leaving])'))

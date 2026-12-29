@@ -442,7 +442,7 @@ const watchFrames = (page: Page): Promise<void> => page.evaluate(() => {
   const seen = (element: Element | null): boolean =>
     element !== null && element.getBoundingClientRect().height > 0 && getComputedStyle(element).visibility === 'visible' && getComputedStyle(element).opacity !== '0';
   const look = (): void => {
-    const styles = document.getElementById('blok-styles')?.textContent ?? '';
+    const styles = [...document.querySelectorAll('#blok-styles, style[data-blok-styles]')].map((tag) => tag.textContent ?? '').join('');
     const menu = document.querySelector('[data-blok-popover][data-blok-popover-opened="true"]');
 
     frames.push({

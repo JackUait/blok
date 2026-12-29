@@ -1211,45 +1211,52 @@ describe('lazy stylesheets stay out of the startup closure', () => {
     })
   }
 
-  // A lazy sheet's CSS replaces its marker rule in #blok-styles. A marker inside
-  // @media or @layer would put the whole sheet under that condition.
-  it('keeps every lazy sheet marker a top-level rule of the built main sheet', () => {
-    const chunks = chunkFiles()
-    const main = chunks.map((file) => readFileSync(file, 'utf-8')).find((code) => code.includes('[data-blok-sheet=fonts]'))
-    expect(main, 'no chunk holds the main sheet').toBeDefined()
-    const start = (main ?? '').indexOf('/*! tailwindcss')
-    const end = (main ?? '').indexOf('`', start)
-    const root = postcss.parse((main ?? '').slice(start, end))
+  // The main sheet is cut into <style> elements at its marker rules. A marker
+  // inside @media or @layer would cut that block in two.
+  // A late sheet is cut at its own part markers in the same way.
+  const cssIn = (code: string): string => {
+    const start = code.indexOf('/*! tailwindcss')
+
+    return code.slice(start, code.indexOf('`', start))
+  }
+  const sheetWith = (text: string): string => {
+    const code = chunkFiles().map((file) => readFileSync(file, 'utf-8')).find((one) => one.includes('/*! tailwindcss') && one.includes(text))
+
+    expect(code, `no chunk holds ${text}`).toBeDefined()
+
+    return cssIn(code ?? '')
+  }
+  const markersOf = (css: string): Array<{ name: string; topLevel: boolean }> => {
     const markers: Array<{ name: string; topLevel: boolean }> = []
-    root.walkRules((rule) => {
+
+    postcss.parse(css).walkRules((rule) => {
       const match = /^\[data-blok-sheet=([a-z0-9-]+)\]$/.exec(rule.selector)
       if (match !== null) markers.push({ name: match[1], topLevel: rule.parent?.type === 'root' })
     })
+
+    return markers
+  }
+
+  it('keeps every lazy sheet marker a top-level rule of the built main sheet', () => {
+    const markers = markersOf(sheetWith('[data-blok-sheet=fonts]'))
     expect(markers.map((marker) => marker.name).sort()).toEqual([...Object.keys(LAZY_FINGERPRINTS), ...SHEET_PARTS].sort())
     expect(markers.filter((marker) => !marker.topLevel)).toEqual([])
   })
 
   // Tailwind reads more than src, so a class the code has dropped can come back from another file.
   it('holds no has-* class that watches aria-expanded: WebKit walks the whole page for one', () => {
-    const main = chunkFiles().map((file) => readFileSync(file, 'utf-8')).find((code) => code.includes('[data-blok-sheet=fonts]')) ?? ''
-    const start = main.indexOf('/*! tailwindcss')
     const classes: string[] = []
-    postcss.parse(main.slice(start, main.indexOf('`', start))).walkRules(/:has\([^{]*has-/, (rule) => {
+    postcss.parse(sheetWith('[data-blok-sheet=fonts]')).walkRules(/:has\([^{]*has-/, (rule) => {
       classes.push(...rule.selectors)
     })
     expect(classes.length).toBeGreaterThan(0)
     expect(classes.filter((selector) => selector.includes('aria-expanded'))).toEqual([])
   })
 
-  // These come in after the blocks, in tags of their own (OWN_TAGS in lazy-styles.ts).
+  // These come in after the blocks (AFTER_BLOCKS in lazy-styles.ts).
   // The compiler can add each of these at-rules by itself, and the browser then restyles every block.
   it('builds the preview sheets without what restyles every block', () => {
-    const sheetOf = (fingerprint: string): postcss.Root => {
-      const code = chunkFiles().map((file) => readFileSync(file, 'utf-8')).find((text) => text.includes(fingerprint)) ?? ''
-      const start = code.indexOf('/*! tailwindcss')
-      return postcss.parse(code.slice(start, code.indexOf('`', start)))
-    }
-    const card = sheetOf(LAZY_FINGERPRINTS['block-preview'])
+    const card = postcss.parse(sheetWith(LAZY_FINGERPRINTS['block-preview']))
     const atRules = new Set<string>()
     const selectors: string[] = []
     const unreadable: string[] = []
@@ -1265,8 +1272,38 @@ describe('lazy stylesheets stay out of the startup closure', () => {
     expect(selectors.filter((selector) => !selector.startsWith('.blok-toolbox-preview'))).toEqual([])
     expect([...atRules].filter((name) => name !== 'media' && name !== 'supports')).toEqual([])
     expect(unreadable).toEqual([])
-    const motion = sheetOf(LAZY_FINGERPRINTS['preview-motion']).nodes.filter((node) => node.type !== 'comment')
+    const motion = postcss.parse(sheetWith(LAZY_FINGERPRINTS['preview-motion'])).nodes.filter((node) => node.type !== 'comment')
     expect(motion.filter((node) => node.type !== 'atrule' || node.name !== 'keyframes')).toEqual([])
+  })
+
+  it.each(['media', 'editing'] as const)('keeps every part marker a top-level rule of the built %s sheet', (sheet) => {
+    const parts = SHEET_PARTS.filter((name) => name.startsWith(`${sheet}-`))
+
+    expect(parts.length).toBeGreaterThan(0)
+    expect(markersOf(sheetWith(LAZY_FINGERPRINTS[sheet]))).toEqual(parts.map((name) => ({ name, topLevel: true })))
+  })
+
+  // A sheet with an @layer that lands between two others makes Chrome lay out the whole page.
+  it.each(Object.entries(LAZY_FINGERPRINTS))('the built %s sheet names no layer', (_name, fingerprint) => {
+    expect(sheetWith(fingerprint).match(/@layer[^{;]*/g) ?? []).toEqual([])
+  })
+
+  it('the built main sheet names the properties layer first, with the values of the late sheets in it', () => {
+    const root = postcss.parse(sheetWith('[data-blok-sheet=fonts]'))
+    const layers: string[] = []
+    const fallbacks = new Set<string>()
+
+    root.walkAtRules('layer', (rule) => {
+      layers.push(rule.params)
+      if (rule.params === 'properties') rule.walkDecls((declaration) => void fallbacks.add(declaration.prop))
+    })
+
+    expect(layers[0]).toBe('properties')
+    expect([
+      '--blok-image-mend-angle', '--_blok-image-mend-surface', '--_blok-embed-window-tone', '--_blok-database-header-tint',
+      '--blok-database-frozen-shadow-on', '--_blok-database-landed-tint', '--blok-preview-video-second', '--blok-assistant-aura-angle',
+      '--emoji-stage-wash', '--_blok-link-fade-top', '--_blok-link-fade-bottom',
+    ].filter((name) => !fallbacks.has(name))).toEqual([])
   })
 
   it('ships each lazy sheet in a chunk that Tailwind compiled', () => {

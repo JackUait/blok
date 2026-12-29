@@ -45,14 +45,19 @@ const mount = async (page: Page, id: string, blocks: OutputBlockData[], nonce?: 
   }, { holderId: id, input: blocks, styleNonce: nonce });
 };
 
-const blokStyleTags = async (page: Page): Promise<Array<{ id: string; nonce: string; markers: string[] }>> =>
-  page.evaluate(() => [...document.head.querySelectorAll('style[id^="blok"]')]
-    .filter((tag) => tag.id.startsWith('blok-styles'))
-    .map((tag) => ({
-      id: tag.id,
-      nonce: (tag as HTMLStyleElement).nonce,
-      markers: [...(tag.textContent ?? '').matchAll(/\[data-blok-sheet=([a-z0-9-]+)\]/g)].map((match) => match[1]),
-    })));
+/** Blok's <style> elements in document order, and the sheets still to come. */
+const blokStyles = async (page: Page): Promise<{ ids: string[]; nonces: string[]; pending: string[]; faces: number }> =>
+  page.evaluate(() => {
+    const tags = [...document.head.querySelectorAll<HTMLStyleElement>('#blok-styles, style[data-blok-styles]')];
+    const css = tags.map((tag) => tag.textContent ?? '').join('');
+
+    return {
+      ids: tags.map((tag) => tag.id),
+      nonces: [...new Set(tags.map((tag) => tag.nonce))],
+      pending: [...css.matchAll(/\[data-blok-sheet=([a-z0-9-]+)\]/g)].map((match) => match[1]),
+      faces: css.match(/@font-face/g)?.length ?? 0,
+    };
+  });
 
 /** A fresh page whose stylesheet chunk matching `pattern` fails to load. */
 const pageWithoutChunk = async (
@@ -91,19 +96,18 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('lazy stylesheets', () => {
-  test('a database is styled the moment the editor is ready, from the one #blok-styles', async ({ page }) => {
+  test('a database is styled the moment the editor is ready, with one #blok-styles in front', async ({ page }) => {
     await mount(page, 'blok', DATABASE, 'n0nce');
 
-    const [tag, ...others] = await blokStyleTags(page);
+    const { ids, nonces, pending } = await blokStyles(page);
 
-    expect(others).toEqual([]);
-    expect(tag?.id).toBe('blok-styles');
-    expect(tag?.nonce).toBe('n0nce');
-    // Fonts, database and media (the page has media tools) are in. Ask AI
-    // needs an assistant, the phone sheet a phone. The toolbox preview sheets have tags of their own.
-    const pending = tag?.markers.filter((name) => !['presence', 'block-preview', 'preview-motion'].includes(name));
-
-    expect(pending).toEqual(['phone-sheet', 'askai']);
+    expect(ids[0]).toBe('blok-styles');
+    expect(ids.slice(1).every((id) => id === '')).toBe(true);
+    expect(nonces).toEqual(['n0nce']);
+    // Fonts, database and media (the page has media tools) are in. Ask AI needs
+    // an assistant, the phone sheet a phone. Core loads the toolbox preview
+    // sheet at idle, so whether it is in yet depends on timing.
+    expect(pending.filter((name) => name !== 'presence' && name !== 'block-preview')).toEqual(['phone-sheet', 'askai']);
     // database.css paints the wrapper in the database ink.
     await expect(page.locator('[data-blok-database-wrapper]').first()).toHaveCSS('color', 'rgb(44, 44, 43)');
   });
@@ -113,7 +117,7 @@ test.describe('lazy stylesheets', () => {
 
     // image.css places the block; unstyled it would be `static`.
     await expect(page.locator('[data-blok-tool="image"]').first()).toHaveCSS('position', 'relative', { timeout: 1 });
-    expect((await blokStyleTags(page))[0]?.markers.some((name) => name.startsWith('media'))).toBe(false);
+    expect((await blokStyles(page)).pending.some((name) => name.startsWith('media'))).toBe(false);
   });
 
   test('with an assistant, the Ask AI sheet is in the moment the editor is ready', async ({ page }) => {
@@ -127,7 +131,7 @@ test.describe('lazy stylesheets', () => {
       await blok.isReady;
     });
 
-    expect((await blokStyleTags(page))[0]?.markers.includes('askai')).toBe(false);
+    expect((await blokStyles(page)).pending.includes('askai')).toBe(false);
   });
 
   test('"Nothing found" never shows its drawing unstyled, in an editor with no media tool', async ({ browser }) => {
@@ -155,7 +159,7 @@ test.describe('lazy stylesheets', () => {
 
       await blok.isReady;
     });
-    expect((await blokStyleTags(page))[0]?.markers.includes('media')).toBe(true);
+    expect((await blokStyles(page)).pending.includes('media')).toBe(true);
 
     const paragraph = page.locator('[data-blok-testid="block-wrapper"][data-blok-component="paragraph"]');
 
@@ -169,7 +173,7 @@ test.describe('lazy stylesheets', () => {
 
     await expect(art).toBeVisible();
     // media-empty.css sizes the drawing; it may show only once that is in.
-    expect((await blokStyleTags(page))[0]?.markers.includes('media-2')).toBe(false);
+    expect((await blokStyles(page)).pending.includes('media-2')).toBe(false);
     await expect(art).toHaveCSS('display', 'block');
     await context.close();
   });
@@ -187,7 +191,7 @@ test.describe('lazy stylesheets', () => {
       expect(aborted).toHaveLength(1);
 
       await expect(page.locator('[data-blok-database-wrapper]').first()).toBeVisible();
-      expect((await blokStyleTags(page))[0]?.markers.includes(sheet)).toBe(true);
+      expect((await blokStyles(page)).pending.includes(sheet)).toBe(true);
       expect(errors).toEqual([]);
       await close();
     });
@@ -203,11 +207,58 @@ test.describe('lazy stylesheets', () => {
 
   test('a second editor adds no second copy of any sheet', async ({ page }) => {
     await mount(page, 'one', DATABASE);
+    const before = (await blokStyles(page)).ids.length;
+
     await mount(page, 'two', DATABASE);
 
-    expect((await blokStyleTags(page)).map((tag) => tag.id)).toEqual(['blok-styles']);
-    // Each sheet is spliced in once: the four bundled faces appear four times, not eight.
-    expect(await page.evaluate(() => document.getElementById('blok-styles')?.textContent?.match(/@font-face/g)?.length)).toBe(4);
+    const { ids, faces } = await blokStyles(page);
+
+    expect(ids).toHaveLength(before);
+    expect(ids.filter((id) => id === 'blok-styles')).toHaveLength(1);
+    // Each sheet is in once: the four bundled faces appear four times, not eight.
+    expect(faces).toBe(4);
+  });
+
+  test('a sheet that arrives late makes the browser parse that sheet alone', async ({ browser }) => {
+    // A fresh page: the loaded sheets are page-wide, and another test may have loaded media.
+    const context = await browser.newContext();
+    const page = await context.newPage();
+
+    await page.goto(TEST_PAGE_URL);
+    await page.waitForFunction(() => typeof window.Blok === 'function');
+    await page.evaluate(async () => {
+      const holder = document.createElement('div');
+
+      holder.id = 'blok';
+      document.body.appendChild(holder);
+      const { BlokOriginal, BlokParagraph } = window as unknown as { BlokOriginal: typeof window.Blok; BlokParagraph: unknown };
+      const blok = new BlokOriginal({ holder, tools: { paragraph: BlokParagraph } });
+
+      await blok.isReady;
+    });
+    // Core loads this one when the page is idle.
+    await expect.poll(async () => (await blokStyles(page)).pending.includes('block-preview')).toBe(false);
+
+    const parsedAgain = await page.evaluate(async () => {
+      const tags = [...document.head.querySelectorAll<HTMLStyleElement>('#blok-styles, style[data-blok-styles]')];
+      // An element whose text is written again gets a new sheet object.
+      const before = tags.map((tag) => tag.sheet);
+      const toolsUrl = '/dist/tools.mjs';
+      const { Image } = await import(toolsUrl) as { Image: unknown };
+      const holder = document.createElement('div');
+
+      document.body.appendChild(holder);
+      const { BlokOriginal } = window as unknown as { BlokOriginal: typeof window.Blok };
+      const second = new BlokOriginal({ holder, tools: { image: { class: Image } } });
+
+      await second.isReady;
+
+      return tags.filter((tag, index) => tag.sheet !== before[index]).map((tag) => tag.dataset.blokStyles ?? '');
+    });
+
+    expect(parsedAgain.length).toBeGreaterThan(0);
+    expect(parsedAgain.filter((name) => !name.startsWith('media'))).toEqual([]);
+    await context.close();
   });
 
   test('the toolbox preview card is styled when it first opens', async ({ page }) => {

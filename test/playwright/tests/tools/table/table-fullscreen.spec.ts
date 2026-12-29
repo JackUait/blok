@@ -118,10 +118,9 @@ const createLargeTable = async (page: Page): Promise<number> => {
     }],
   });
 
-  // A sheet that boot gave up on comes in late and restyles the whole page; the
-  // preview sheet comes in at idle. On a busy runner either lands inside a measured open or close.
-  await page.waitForFunction(() => document.getElementById('blok-preview-styles') !== null
-    && !/\[data-blok-sheet=fonts\]/.test(document.getElementById('blok-styles')?.textContent ?? ''));
+  // Boot adds lazy sheets late (block-preview at idle), and each one restyles
+  // the whole page. On a busy runner that lands inside a measured open or close.
+  await page.waitForFunction(() => !/\[data-blok-sheet=(fonts|block-preview)\]/.test([...document.querySelectorAll('#blok-styles, style[data-blok-styles]')].map((tag) => tag.textContent ?? '').join('')));
 
   return page.locator(TABLE_SELECTOR).evaluate(el => el.closest('[data-blok-element-content]')?.querySelectorAll('*').length ?? 0);
 };

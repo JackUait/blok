@@ -14,7 +14,8 @@ import {
   IconClearContents20, IconTableCellMenuDots20, IconPaintRoller20, IconMergeCells20, IconSplitCell20 } from '../../components/icons';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { isEscapeConsumed } from '../../components/utils/consumed-escape';
-import { PopoverDesktop, PopoverItemType } from '../../components/utils/popover';
+import { popoverOrSheet, PopoverItemType } from '../../components/utils/popover';
+import type { PopoverDesktop } from '../../components/utils/popover';
 import { twMerge } from '../../components/utils/tw';
 
 import { isCaretAtEndOfInput, isCaretAtStartOfInput } from '../../components/utils/caret';
@@ -2223,7 +2224,7 @@ export class TableCellSelection {
 
     const pillBox = this.pill.getBoundingClientRect();
 
-    this.pillPopover = new PopoverDesktop({
+    this.pillPopover = popoverOrSheet({
       items,
       trigger: this.pill,
       flippable: true,
@@ -2233,7 +2234,7 @@ export class TableCellSelection {
       cover: true,
       position: new DOMRect(pillBox.left + pillBox.width / 2, pillBox.top + pillBox.height / 2, 0, 0),
       positionContext: this.grid,
-    });
+    }, { title: this.i18n.t('tools.table.title'), close: this.i18n.t('find.close'), back: this.i18n.t('a11y.back') });
 
     this.pillPopover.on(PopoverEvent.Closed, () => {
       if (this.pillPopover === null) {

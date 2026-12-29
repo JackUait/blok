@@ -299,6 +299,7 @@ export class PageLayoutBuilder {
       escape: true,
       outside: false,
       onDismiss: () => undefined,
+      onBack: () => this.cancel(),
     });
     window.addEventListener('beforeunload', this.holdLeave);
     navigationOf()?.addEventListener('navigate', this.holdTraverse);

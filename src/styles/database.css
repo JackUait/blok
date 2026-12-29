@@ -9740,12 +9740,6 @@ textarea[data-blok-database-cell-input] {
   outline: none;
 }
 
-@property --_blok-database-header-tint {
-  syntax: '<color>';
-  inherits: false;
-  initial-value: transparent;
-}
-
 /* Sticky inside its scroller. Unverified against page scroll: the scroller
    clips on both axes. */
 [data-blok-database-table-header] {
@@ -10194,12 +10188,6 @@ textarea[data-blok-database-cell-input] {
    Three attributes, so it beats the vertical-lines rule above. */
 [data-blok-database-table-grid] [data-frozen][data-frozen-edge] {
   border-inline-end: 1px solid var(--blok-line-overlay);
-}
-
-@property --blok-database-frozen-shadow-on {
-  syntax: '<number>';
-  inherits: false;
-  initial-value: 0;
 }
 
 /* Round 28 §5: about 3px of shadow (239, 243, 250 on white). Stacked box-shadows, not a pseudo-element:
@@ -11975,12 +11963,6 @@ button[data-blok-database-table-group-count]:hover {
   from {
     opacity: 0;
   }
-}
-
-@property --_blok-database-landed-tint {
-  syntax: '<color>';
-  inherits: false;
-  initial-value: transparent;
 }
 
 /* Round 64 §1: a List row or Gallery card an undo brings back fades its pick in.

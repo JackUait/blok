@@ -415,14 +415,18 @@ describe("UI module", () => {
       expect(document.querySelectorAll("#blok-styles")).toHaveLength(1);
     });
 
-    it("keeps one #blok-styles, and splices a loaded lazy sheet in at its marker", async () => {
+    const blokCss = (): string => [...document.querySelectorAll("#blok-styles, style[data-blok-styles]")]
+      .map((tag) => tag.textContent)
+      .join("");
+
+    it("keeps one #blok-styles, and puts a loaded lazy sheet in at its marker", async () => {
       const { ui } = createUI();
 
       await loadSheet("fonts");
       (ui as unknown as { loadStyles: () => void }).loadStyles();
 
       expect(document.querySelectorAll('style[id^="blok-styles"]')).toHaveLength(1);
-      expect(document.getElementById("blok-styles")?.textContent).toContain(
+      expect(blokCss()).toContain(
         ".a{}@font-face{font-family:Probe}.b{}",
       );
     });
@@ -432,7 +436,7 @@ describe("UI module", () => {
 
       (ui as unknown as { loadStyles: () => void }).loadStyles();
 
-      expect(document.getElementById("blok-styles")?.textContent).toMatch(
+      expect(blokCss()).toMatch(
         /\.b\{\}\n\[data-blok-interface\] ::highlight\(x\)\{\}$/,
       );
     });

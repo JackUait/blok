@@ -73,7 +73,7 @@ const watchUnstyled = (page: Page, sheet: string): Promise<void> => page.evaluat
   const look = (): void => {
     const added = document.querySelector('[data-blok-id="added"]');
 
-    if (added !== null && marker.test(document.getElementById('blok-styles')?.textContent ?? '')) {
+    if (added !== null && marker.test([...document.querySelectorAll('#blok-styles, style[data-blok-styles]')].map((tag) => tag.textContent ?? '').join(''))) {
       heights.push(added.getBoundingClientRect().height);
     }
     requestAnimationFrame(look);
@@ -120,7 +120,7 @@ test.describe('A page that is only read', () => {
 
     await expect.poll(async () => (await sheetsIn(page, requests)).length).toBeGreaterThan(0);
     // A sheet written while someone reads restyles the page and drops frames.
-    expect(await page.evaluate(() => document.getElementById('blok-styles')?.textContent)).toMatch(/data-blok-sheet=["']?database/);
+    expect(await page.evaluate(() => [...document.querySelectorAll('#blok-styles, style[data-blok-styles]')].map((tag) => tag.textContent ?? '').join(''))).toMatch(/data-blok-sheet=["']?database/);
     expect(requests.filter((path) => EDITING_KIT.test(path))).toHaveLength(1);
     await expect.poll(() => page.evaluate(() => {
       void window.blokInstance?.readOnly.toggle(true);

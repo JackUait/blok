@@ -29,6 +29,7 @@ import { Toolbar } from '../components/modules/toolbar/index';
 import { InlineToolbar } from '../components/modules/toolbar/inline/index';
 import { MobileBar } from '../components/modules/toolbar/mobile-bar';
 import { PhoneBlockMenu } from '../components/modules/toolbar/phone-block-menu';
+import { OpenLayers } from '../components/modules/openLayers';
 
 /** . */
 import { BlockEvents } from '../components/modules/blockEvents/reading';
@@ -111,6 +112,7 @@ export interface BlokModules {
   FrameFocus: FrameFocus,
   MobileBar: MobileBar,
   PhoneBlockMenu: PhoneBlockMenu,
+  OpenLayers: OpenLayers,
   Assistant: Assistant,
   DragManager: DragManager,
   ModificationsObserver: ModificationsObserver,

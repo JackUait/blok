@@ -30,6 +30,8 @@ import type { HistoryDraftsCommitPayload } from './HistoryDraftsCommit';
 import { HistoryDraftsCommit } from './HistoryDraftsCommit';
 import type { I18nChangedPayload } from './I18nChanged';
 import { I18nChanged } from './I18nChanged';
+import type { LayerChangedPayload } from './LayerChanged';
+import { LayerChanged } from './LayerChanged';
 import { RedactorDomChanged } from './RedactorDomChanged';
 import type { RedactorDomChangedPayload } from './RedactorDomChanged';
 import { SaveFailed } from './SaveFailed';
@@ -59,6 +61,7 @@ export {
   ContrastChanged,
   CollaborationStatusChanged,
   HistoryDraftsCommit,
+  LayerChanged,
 };
 
 /**
@@ -84,4 +87,5 @@ export interface BlokEventMap {
   [ContrastChanged]: ContrastChangedPayload;
   [CollaborationStatusChanged]: CollaborationStatusChangedPayload;
   [HistoryDraftsCommit]: HistoryDraftsCommitPayload;
+  [LayerChanged]: LayerChangedPayload;
 }

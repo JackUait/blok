@@ -20,8 +20,8 @@ const popoverState = vi.hoisted(() => ({
   closed: null as null | (() => void),
 }));
 
-vi.mock('../../../../src/components/utils/popover', () => ({
-  PopoverDesktop: class MockPopoverDesktop {
+vi.mock('../../../../src/components/utils/popover', () => {
+  class MockPopoverDesktop {
     private el = document.createElement('div');
 
     constructor(params: { items: unknown[] }) {
@@ -46,13 +46,18 @@ vi.mock('../../../../src/components/utils/popover', () => ({
     getElement(): HTMLElement {
       return this.el;
     }
-  },
-  PopoverItemType: {
-    Default: 'default',
-    Separator: 'separator',
-    Html: 'html',
-  },
-}));
+  }
+
+  return {
+    PopoverDesktop: MockPopoverDesktop,
+    popoverOrSheet: (params: ConstructorParameters<typeof MockPopoverDesktop>[0]) => new MockPopoverDesktop(params),
+    PopoverItemType: {
+      Default: 'default',
+      Separator: 'separator',
+      Html: 'html',
+    },
+  };
+});
 
 /** The options and the focus hook the pill menu's colour picker was built with. */
 const colorPickerState = vi.hoisted(() => ({

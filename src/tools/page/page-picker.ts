@@ -1,6 +1,7 @@
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { IconArrowDiagonal20, IconCalendar20, IconChevronRight20, IconPage20, IconPlus20, IconTable20 } from '../../components/icons';
-import { PopoverDesktop } from '../../components/utils/popover';
+import { PopoverDesktop, popoverOrSheet } from '../../components/utils/popover';
+import { isKeyboardModality } from '../../components/utils/input-modality';
 import { isMobileScreen } from '../../components/utils/browser';
 import { prefersReducedMotion } from '../../components/utils/reduced-motion';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
@@ -316,7 +317,7 @@ export class PagePicker {
       ...(look?.width !== undefined ? { width: look.width } : {}),
     };
 
-    this.popover = new PopoverDesktop(look?.at === undefined
+    const placed = look?.at === undefined
       ? params
       : {
         ...params,
@@ -325,8 +326,14 @@ export class PagePicker {
         positionContext: look.at.positionContext,
         ...(look.at.flipBy !== undefined ? { coverFlipOffset: look.at.flipBy } : {}),
         ...(look.at.margin !== undefined ? { viewportMargin: look.at.margin } : {}),
-      });
-    if (options.searchField === undefined && isMobileScreen()) {
+      };
+    const phone = isMobileScreen();
+
+    // Without a field the person types in the text, so the menu stays beside it.
+    this.popover = options.searchField === undefined
+      ? new PopoverDesktop(placed)
+      : popoverOrSheet(placed, { title: this.label, full: true, close: this.t('find.close'), back: this.t('a11y.back') });
+    if (options.searchField === undefined && phone) {
       this.popover.getElement().setAttribute('data-blok-phone-card', '');
       this.popover.getElement().style.setProperty('--max-height', 'var(--blok-phone-mention-height)');
     }
@@ -344,7 +351,10 @@ export class PagePicker {
     this.listbox.setAttribute('role', 'listbox');
     this.listbox.setAttribute('aria-label', this.label);
     this.claimCombobox(this.search?.getInput() ?? anchor);
-    this.search?.focus();
+    // A field with focus brings the keyboard over the rows of a sheet.
+    if (!phone || isKeyboardModality()) {
+      this.search?.focus();
+    }
     this.render();
     this.loadTree(null);
   }

@@ -56,7 +56,7 @@ describe('lazy sheets law', () => {
     expect(eagerCss(entry[0])).not.toContain('@property');
   });
 
-  it('the preview sheets have their tags after #blok-styles, so their markers are the last rules of main.css', () => {
+  it('the preview sheets come in after the blocks, so their markers are the last rules of main.css', () => {
     expect(readFileSync(MAIN_CSS, 'utf-8').trimEnd().endsWith("[data-blok-sheet='preview-motion'] { --blok-sheet: preview-motion; }\n[data-blok-sheet='block-preview'] { --blok-sheet: block-preview; }")).toBe(true);
   });
 
@@ -93,6 +93,13 @@ describe('lazy sheets law', () => {
 
     expect([...named].sort()).toEqual([...DATABASE_DRAWINGS].sort());
     expect(others).toEqual([]);
+  });
+
+  // Tailwind gives a sheet with a @property an `@layer properties` block, with values for
+  // browsers that do not know the rule. A sheet with an @layer that lands between two others
+  // makes Chrome lay out the whole page. main.css holds these rules.
+  it.each(lazyEntries().map((entry) => [basename(entry), entry]))('%s registers no property and names no layer', (_name, entry) => {
+    expect(eagerCss(entry).match(/^\s*@(?:property|layer)\b.*$/gm) ?? []).toEqual([]);
   });
 
   it('main.css does not also import a lazy sheet', () => {

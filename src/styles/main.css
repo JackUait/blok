@@ -967,6 +967,23 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   initial-value: 0;
 }
 
+/* Not in the late sheets: @property brings an @layer there, and that lays out the whole page. */
+@property --blok-image-mend-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --_blok-image-mend-surface { syntax: '<color>'; inherits: false; initial-value: transparent; }
+/* Registered so the window's tint blends from one scene's colour to the next. */
+@property --_blok-embed-window-tone { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --_blok-database-header-tint { syntax: '<color>'; inherits: false; initial-value: transparent; }
+@property --blok-database-frozen-shadow-on { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --_blok-database-landed-tint { syntax: '<color>'; inherits: false; initial-value: transparent; }
+/* An integer, so the clock can animate it. */
+@property --blok-preview-video-second { syntax: '<integer>'; inherits: false; initial-value: 0; }
+@property --blok-assistant-aura-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+/* Registered so the stage shadow can crossfade from one emoji's color to the next. */
+@property --emoji-stage-wash { syntax: '<color>'; inherits: true; initial-value: transparent; }
+/* Registered so the link picker's fades can grow and shrink instead of snapping. */
+@property --_blok-link-fade-top { syntax: '<length>'; inherits: false; initial-value: 0; }
+@property --_blok-link-fade-bottom { syntax: '<length>'; inherits: false; initial-value: 0; }
+
 [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover]),
 [data-blok-element-content][data-blok-flash] {
   --_blok-plate-top: inherit;
@@ -1696,17 +1713,6 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 
 /* Last: the twins beat their originals by source order, not specificity. */
 
-/*
-  The clock of block-preview/media.css: an integer, so it can animate. Not in that
-  sheet: for each @property Tailwind adds a rule for `*`, and a sheet with one
-  restyles the whole page when it comes in.
-*/
-@property --blok-preview-video-second {
-  syntax: '<integer>';
-  inherits: false;
-  initial-value: 0;
-}
-
-/* The last rules: these sheets get style tags of their own, right after this one (lazy-styles.ts). */
+/* The last rules: these sheets come in after the blocks (AFTER_BLOCKS in lazy-styles.ts). */
 [data-blok-sheet='preview-motion'] { --blok-sheet: preview-motion; }
 [data-blok-sheet='block-preview'] { --blok-sheet: block-preview; }

@@ -3,6 +3,7 @@ import { DATA_ATTR } from '../../components/constants';
 import { ScrollLocker } from '../../components/utils/scroll-locker';
 import { promoteToTopLayer, removeFromTopLayer, TOP_LAYER_MARKER_ATTR } from '../../components/utils/top-layer';
 import { onHover } from '../../components/utils/tooltip';
+import { openLayer, type OpenLayer } from '../../components/utils/open-layers';
 
 export const FULLSCREEN_ATTR = 'data-blok-table-fullscreen';
 const BACKDROP_ATTR = 'data-blok-table-fullscreen-backdrop';
@@ -206,6 +207,7 @@ export class TableFullscreen {
   private maxSize: TableSize = { cols: MAX_SIZE, rows: MAX_SIZE };
 
   private host: HTMLElement | null = null;
+  private layer: OpenLayer | null = null;
   /** The tool root the button sits in, watched for the pointer coming near. */
   private root: HTMLElement | null = null;
   private backdrop: HTMLElement | null = null;
@@ -449,6 +451,17 @@ export class TableFullscreen {
     window.addEventListener('keydown', this.onKeydown, true);
     this.host = host;
     this.syncButton();
+    this.layer = openLayer({
+      kind: 'dialog',
+      coversWindow: true,
+      element: host,
+      from: [host],
+      close: () => {
+        // A press on the button leaves the size field, which takes the typed size.
+        this.commitSizeEdit();
+        this.close();
+      },
+    });
     this.animateOpen(host, backdrop, source, anchor, shape);
   }
 
@@ -463,6 +476,8 @@ export class TableFullscreen {
       return;
     }
     this.host = null;
+    this.layer?.end();
+    this.layer = null;
 
     window.removeEventListener('keydown', this.onKeydown, true);
     this.endSizeEdit();

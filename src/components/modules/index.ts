@@ -46,6 +46,7 @@ import { ReadOnly } from './readonly';
 import { RectangleSelection } from './rectangleSelection';
 import { Renderer } from './renderer';
 import { MediaFailures } from './mediaFailures';
+import { OpenLayers } from './openLayers';
 import { Saver } from './saver';
 import { BlockSettings } from './toolbar/blockSettings';
 import { Toolbar } from './toolbar/index';
@@ -100,6 +101,7 @@ export const Modules = {
   InlineToolbar,
   MobileBar,
   PhoneBlockMenu,
+  OpenLayers,
 
   // Modules
   I18n,

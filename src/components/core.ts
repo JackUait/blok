@@ -475,6 +475,7 @@ export class Core {
       'FrameFocus',
       'MobileBar',
       'PhoneBlockMenu',
+      'OpenLayers',
       'AgentAPI',
       'Assistant',
       'PageReferences',

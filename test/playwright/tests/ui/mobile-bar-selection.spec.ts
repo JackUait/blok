@@ -98,3 +98,18 @@ test('a formula made of text in two blocks gives the place of the tools back to 
   await expect(tools(page)).toBeHidden();
   await expect(page.locator('[data-blok-mobile-bar]')).toBeVisible();
 });
+
+test('the bar and the tools of selected text keep an edge in forced colours, which take shadows away', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await write(page);
+  const edge = (part: Locator): Promise<string> => part.evaluate((node) => {
+    const { outlineStyle, outlineWidth } = getComputedStyle(node);
+
+    return `${outlineStyle} ${outlineWidth}`;
+  });
+
+  expect(await edge(page.locator('[data-blok-mobile-bar]'))).toBe('solid 1px');
+  await selectWord(page);
+  await expect(tools(page)).toBeVisible();
+  expect(await edge(tools(page))).toBe('solid 1px');
+});

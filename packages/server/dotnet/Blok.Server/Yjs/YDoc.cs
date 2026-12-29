@@ -147,6 +147,17 @@ internal sealed class YDoc
     return ApplyUpdate(decoded);
   }
 
+  /// <summary>
+  /// Whether applying <paramref name="update"/> would leave a new part of it
+  /// waiting for changes this document does not hold. Changes nothing.
+  /// </summary>
+  public bool ParksNew(DecodedUpdate update)
+  {
+    ArgumentNullException.ThrowIfNull(update);
+
+    return new ParkCheck(Store, update).ParksNew();
+  }
+
   /// <summary>One transaction, marked remote, for the whole update.</summary>
   public ApplyResult ApplyUpdate(DecodedUpdate update)
   {

@@ -137,6 +137,9 @@ export class UI extends Module<UINodes> {
   /** Whether this editor holds a reference to the shared announcer. */
   private announcerRegistered = false;
 
+  /** The page could be edited since it was opened. */
+  private wasEditable = false;
+
   /**
    * Handlers for simple event behaviors
    */
@@ -399,13 +402,15 @@ export class UI extends Module<UINodes> {
     );
     this.Blok.PageTitle?.syncLayoutAttributes();
 
-    /**
-     * Collapse the bottom zone in read-only mode. Its only purpose is to act as
-     * a clickable area below the last block for adding/focusing a block, which is
-     * disabled in read-only mode. Restore the configured min-height when editing.
-     */
+    if (!readOnlyEnabled) {
+      this.wasEditable = true;
+    }
+
+    // A reader has no use for the bottom zone. Once it was there it stays:
+    // without it the page gets shorter and moves whoever is at its end.
     if (this.nodes.bottomZone) {
-      this.nodes.bottomZone.style.minHeight = readOnlyEnabled ? '0px' : `${this.config.minHeight}px`;
+      this.nodes.bottomZone.style.minHeight = this.wasEditable ? `${this.config.minHeight}px` : '0px';
+      this.nodes.bottomZone.classList.toggle('cursor-text', !readOnlyEnabled);
     }
 
     /**

@@ -332,6 +332,26 @@ export interface DatabaseRowNotMovedPayload {
 }
 
 /**
+ * Payload for the `blocks:cutPasted` event: blocks that were cut are pasted, and
+ * had to get new ids, for instance in another document. A host that keeps things
+ * by block id, such as comments, can move them along. It is not sent for a copy,
+ * or for a paste that keeps its ids.
+ *
+ * All of it but the new ids comes from the clipboard, which a page can forge:
+ * check that the person may change the old blocks before you act on it.
+ */
+export interface BlocksCutPastedPayload {
+  /** The same for every paste of one cut. A second paste of it is a copy. */
+  readonly cut: string;
+
+  /** Old block id to new block id, children too. */
+  readonly blocks: Readonly<Record<string, string>>;
+
+  /** Old database id to its views, old view id to new view id. */
+  readonly views: Readonly<Record<string, Readonly<Record<string, string>>>>;
+}
+
+/**
  * Payload for the `layer:changed` event: something opened over the page, or went away.
  */
 export interface LayerChangedPayload {

@@ -16,7 +16,7 @@ interface HeldFrames {
 
 declare global {
   interface Window {
-    heldFrames?: HeldFrames;
+    heldUndoFrames?: HeldFrames;
   }
 }
 
@@ -38,7 +38,7 @@ const holdFrames = (page: Page): Promise<void> => page.evaluate(() => {
   const waiting: FrameRequestCallback[] = [];
 
   window.requestAnimationFrame = (callback) => waiting.push(callback);
-  window.heldFrames = {
+  window.heldUndoFrames = {
     waiting,
     release: () => {
       window.requestAnimationFrame = real;
@@ -47,7 +47,7 @@ const holdFrames = (page: Page): Promise<void> => page.evaluate(() => {
   };
 });
 
-const releaseFrames = (page: Page): Promise<void> => page.evaluate(() => window.heldFrames?.release());
+const releaseFrames = (page: Page): Promise<void> => page.evaluate(() => window.heldUndoFrames?.release());
 
 /** Puts the caret at the end of a cell without a click: a click waits for frames. */
 const caretInCell = (page: Page, index: number): Promise<void> => page.evaluate((nth) => {

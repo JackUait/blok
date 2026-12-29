@@ -1716,6 +1716,11 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   transition: none;
 }
 
+/* Notion shows no hover fill on a dropped row until the pointer moves. */
+[data-blok-popover-item-sortable][data-resting] {
+  background-color: transparent;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-blok-list-reorder-row] {
     transition: none;

@@ -14789,19 +14789,21 @@ button[data-blok-database-table-group-count]:hover {
   padding-inline-start: var(--blok-space-1-5);
 }
 
-/* notion-motion.md Round 20 §4: a 12x22 handle on the card's left edge (x - 8), shown on hover.
-   Its top is unmeasured: level with the card's header. */
+/* Notion: a 12x22 plate on the card's left edge (x - 8), 7 under its top, on a 2px rim in the card's fill. Shown on hover. */
 [data-blok-database-color-rules] [data-blok-database-panel-list-item] {
   position: relative;
 }
 
 [data-blok-database-color-rules] [data-blok-database-panel-handle] {
   position: absolute;
-  inset-block-start: var(--blok-space-1);
+  inset-block-start: 7px;
   inset-inline-start: -8px;
   z-index: 1;
   width: 12px;
   height: 22px;
+  border-radius: var(--blok-radius-control-sm);
+  background-color: var(--blok-fill-strong);
+  box-shadow: 0 0 0 2px var(--blok-fill-soft);
   color: var(--blok-icon-soft);
   opacity: 0;
 }

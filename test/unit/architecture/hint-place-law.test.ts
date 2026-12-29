@@ -57,7 +57,6 @@ const SIDES: Record<string, Side[]> = {
   'tools/database/database-feed-view.ts': ['below'],
   'tools/database/database-list-view.ts': ['below'],
   'tools/database/database-map-view.ts': ['below'],
-  'tools/database/database-tab-bar.ts': ['below'],
   'tools/database/database-view-settings-panel.ts': ['below'],
   'tools/database/page-layout-builder.ts': ['below'],
   'tools/file/preview-chrome.ts': ['below'],
@@ -72,6 +71,8 @@ const SIDES: Record<string, Side[]> = {
   'tools/database/property-hint.ts': ['beside'],
   // More than one place in one file.
   'tools/database/cells/display.ts': ['above', 'below'],
+  // A tab below, a row of the tab list beside.
+  'tools/database/database-tab-bar.ts': ['below', 'beside'],
   'tools/database/database-card-drawer.ts': ['above', 'below', 'given'],
   'tools/database/database-form-view.ts': ['below', 'beside'],
   'tools/database/database-property-menu.ts': ['below', 'beside', 'given'],

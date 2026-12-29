@@ -61,6 +61,18 @@ describe('Popover: sortable items', () => {
     expect([...document.querySelectorAll('[data-blok-item-name]')].map((el) => el.getAttribute('data-blok-item-name'))).toEqual(['b', 'a', 'c', 'new']);
   });
 
+  // shots/notion db-template-reorder.f3: the dropped row has no hover fill under the still pointer.
+  it('rests a dropped row until the pointer moves', () => {
+    open();
+    itemEl('a').dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientY: 14, bubbles: true, cancelable: true }));
+    document.dispatchEvent(new PointerEvent('pointermove', { clientY: 50 }));
+    expect(itemEl('a').hasAttribute('data-resting')).toBe(false);
+    document.dispatchEvent(new PointerEvent('pointerup', { clientY: 50 }));
+    expect(itemEl('a').hasAttribute('data-resting')).toBe(true);
+    document.dispatchEvent(new PointerEvent('pointermove', { clientY: 51 }));
+    expect(itemEl('a').hasAttribute('data-resting')).toBe(false);
+  });
+
   it('keeps a plain click an activation', () => {
     open();
     itemEl('b').dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientY: 43, bubbles: true, cancelable: true }));

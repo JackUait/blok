@@ -3,6 +3,7 @@ import { IconChevronRight16, IconDotsHorizontal16, IconMenu16 } from '../../../.
 import { makeShortcutHtml, shortcutToAriaKeyshortcuts, shortcutToReadable } from '../../../../key-icon';
 import { log } from '../../../../logger';
 import { startListReorder } from '../../../../list-reorder';
+import { restUntilPointerMoves } from '../../../../rest-until-pointer-moves';
 import { onHover } from '../../../../tooltip';
 import { twMerge } from '../../../../tw';
 import { PopoverItem } from '../popover-item';
@@ -275,6 +276,7 @@ export class PopoverItemDefault extends PopoverItem {
           // The list shows the new order at once; the menu need not redraw.
           if (before !== undefined) before.before(root);
           else others.at(-1)?.after(root);
+          restUntilPointerMoves(root);
           sortable.onMove(before?.getAttribute('data-blok-item-name') ?? null);
         },
       });

@@ -2064,6 +2064,13 @@ export class BlockManager extends Module {
     this.yjsSync.noteUserAct(nodes.map((node) => node instanceof Node ? this.repository.getBlockByChildNode(node) : undefined));
   }
 
+  /** A step of the user starts. The event it comes from, if any, has told more: where they act. */
+  public noteUserStep(): void {
+    if (!this.yjsSync.isUserActing) {
+      this.noteUserAct(null);
+    }
+  }
+
   /** See `BlockYjsSync.landHeldUserEdits`. */
   public landHeldUserEdits(): void {
     this.yjsSync.landHeldUserEdits();

@@ -138,4 +138,20 @@ describe('an edit of a person inside the window of a peer\'s change', () => {
     await settle();
     expect(textOf(doc, 'b')).toBe('From the peer');
   });
+
+  it('a paste that waited, and starts its step with no event, is a step of its own', async () => {
+    const { editor, doc, peerWrites } = await open();
+
+    peerWrites('b', 'From the peer');
+    await tasks();
+    window.getSelection()?.collapse(field('b'), 1);
+    doc.beginGesture('discrete');
+    field('b').append(' edited');
+    await settle();
+    expect(textOf(doc, 'b')).toBe('From the peer edited');
+
+    editor.history.undo();
+    await settle();
+    expect(textOf(doc, 'b')).toBe('From the peer');
+  });
 });

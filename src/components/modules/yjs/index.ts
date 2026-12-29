@@ -1260,6 +1260,8 @@ export class YjsManager extends Module {
    * @param kind - see {@link UndoHistory.beginGesture}
    */
   public beginGesture(kind: GestureKind): void {
+    // A paste that waited starts its step with no event of its own.
+    this.Blok?.BlockManager?.noteUserStep?.();
     const inFlight = new Set(this.pendingBlockWrites);
 
     if (this.undoHistory.beginGesture(kind) && inFlight.size > 0) {

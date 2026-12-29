@@ -682,6 +682,11 @@ export class BlockYjsSync {
     }));
   }
 
+  /** Whether a person acted while a window was open, and it is still open. */
+  public get isUserActing(): boolean {
+    return this.notTheActors !== null;
+  }
+
   /**
    * Take a change inside an open window for the user's, when they acted after
    * the window opened and nothing else could have made it.

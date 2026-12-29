@@ -169,4 +169,20 @@ describe('typing over selected lines in a table cell', () => {
     expect(typedZ(saved)?.parent).toBe('t');
     expect(viewTable(saved)?.grid[0][1].texts).toEqual(['paragraph:B1', 'paragraph:B2', 'paragraph:z']);
   });
+
+  it.each([
+    ['with a line below the table', (blocks: OutputBlockData[]) => blocks],
+    ['at the end of the page', (blocks: OutputBlockData[]) => blocks.filter(({ id }) => id !== 'after')],
+  ])('a paste over the last line of the last cell lands in that cell: %s', async (_where, cut) => {
+    booted = await boot({ blocks: cut(doc().blocks) }, { dataModel: 'hierarchical' });
+
+    await pasteAfterCmdA(booted, 'd', 2, 'z');
+    const saved = await booted.editor.save();
+
+    expect(typedZ(saved)?.parent).toBe('t');
+    expect(viewTable(saved)?.grid.map((row) => row.map(({ texts }) => texts))).toEqual([
+      [['paragraph:A'], ['paragraph:B1', 'paragraph:B2']],
+      [['paragraph:C'], ['paragraph:D', 'paragraph:z']],
+    ]);
+  });
 });

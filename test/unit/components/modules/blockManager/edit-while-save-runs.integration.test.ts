@@ -256,25 +256,55 @@ describe('an edit while a save of its block runs', () => {
     expect(texts()[1]).toMatchObject({ items: expect.arrayContaining([{ id: 'first' }, { id: 'theirs' }]) });
   });
 
-  it('a change the tool takes back while its saves run leaves no undo step', async () => {
-    const { editor, texts } = await open(false);
-    const block = editor.blocks.getById('b');
-
-    // A picked file: the tool shows it and reports it twice.
-    gate.shut = true;
-    gate.items = [{ id: 'picked' }];
-    block?.dispatchChange();
-    block?.dispatchChange();
-    await vi.waitFor(() => expect(gate.waiting.length).toBe(2));
-    // Its upload fails: the tool takes the file back.
-    gate.items = undefined;
-    block?.dispatchChange({ derived: true, from: ['items'] });
-    block?.dispatchChange();
-    await vi.waitFor(() => expect(gate.waiting.length).toBe(4));
+  /** Lets the held saves end one after another, the last one first. */
+  const endLastFirst = async (): Promise<void> => {
+    gate.shut = false;
+    for (const end of gate.waiting.splice(0).reverse()) {
+      end();
+      await task();
+    }
     await letSavesEnd();
+  };
+
+  for (const [order, endSaves] of [['in turn', letSavesEnd], ['the last one first', endLastFirst]] as const) {
+    it(`a change the tool takes back while its saves run leaves no undo step (they end ${order})`, async () => {
+      const { editor, texts } = await open(false);
+      const block = editor.blocks.getById('b');
+
+      // The cleanup of the opened page must not be among the held saves.
+      await letSavesEnd();
+      // A picked file: the tool shows it and reports it twice.
+      gate.shut = true;
+      gate.items = [{ id: 'picked' }];
+      block?.dispatchChange();
+      block?.dispatchChange();
+      await vi.waitFor(() => expect(gate.waiting.length).toBeGreaterThanOrEqual(2));
+      // Its upload fails: the tool takes the file back.
+      gate.items = undefined;
+      block?.dispatchChange({ derived: true, from: ['items'] });
+      block?.dispatchChange();
+      await vi.waitFor(() => expect(gate.waiting.length).toBeGreaterThanOrEqual(4));
+      await endSaves();
+
+      expect(texts()).toEqual(OPENED);
+      expect(editor.history.canUndo()).toBe(false);
+    });
+  }
+
+  it('a save that started first and ends last does not bring back what was taken away', async () => {
+    const { editor, texts } = await open(false);
+
+    await letSavesEnd();
+    gate.shut = true;
+    gate.items = [{ id: 'gone' }];
+    editor.blocks.getById('b')?.dispatchChange();
+    await vi.waitFor(() => expect(gate.waiting.length).toBeGreaterThanOrEqual(1));
+    gate.items = undefined;
+    editor.blocks.getById('b')?.dispatchChange();
+    await vi.waitFor(() => expect(gate.waiting.length).toBeGreaterThanOrEqual(2));
+    await endLastFirst();
 
     expect(texts()).toEqual(OPENED);
-    expect(editor.history.canUndo()).toBe(false);
   });
 
   it('stops watching the block when its save fails', async () => {

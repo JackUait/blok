@@ -119,6 +119,22 @@ interface SyncBlockDataOptions {
 /** A block that changes during every save would be saved for ever. */
 const MOST_SAVES = 5;
 
+/** Where a save stands among the saves of its block. */
+interface SavePlace {
+  whenLeft: Promise<void>;
+  leave: () => void;
+}
+
+/** What a save that runs again keeps from the ones that got old. */
+interface EarlierSaves {
+  saves: number;
+  /** The document's keys before another person's change. */
+  seen?: { seenKeys?: ReadonlySet<string>; seenNestedKeys?: DataKeySnapshot };
+  /** The document's keys before the first save. */
+  firstKeys?: ReadonlySet<string>;
+  place?: SavePlace;
+}
+
 /** The hint from the options of the block's tool, if they have one. */
 const ownPlaceholder = (block: Block): string | false | undefined => {
   const { placeholder } = block.tool.settings;
@@ -468,8 +484,8 @@ export class BlockManager extends Module {
   /** Scheduled parents changed by a derived write, with the undo step it joined. */
   private readonly joinedParentSyncs = new Map<string, JoinedStep>();
 
-  /** By block id: the editor's own writes (a cleanup, derived data) whose save still runs. */
-  private readonly ownWritesInFlight = new Map<string, Set<Promise<void>>>();
+  /** By block id: the saves whose write has not landed, in the order it must land. */
+  private readonly savesInOrder = new Map<string, Set<SavePlace>>();
 
   /**
    * Tracks the in-flight promise from flushParentSyncs so that transactForTool
@@ -3092,9 +3108,7 @@ export class BlockManager extends Module {
     // from a `finally` escapes the try it belongs to.
     try {
       try {
-        const write = this.saveAndEnqueueBlockDataWrite(block, options, releasePendingWrite);
-
-        await (options?.normalize === undefined ? write : this.trackOwnWrite(block.id, write));
+        await this.saveAndEnqueueBlockDataWrite(block, options, releasePendingWrite);
       } finally {
         releasePendingWrite();
       }
@@ -3104,20 +3118,38 @@ export class BlockManager extends Module {
   }
 
   /**
-   * Keep an own write in `ownWritesInFlight` until it ends.
-   * @param blockId - the block it is for
-   * @param write - the write
+   * Take the last place among the block's saves.
+   * @param blockId - the block
    */
-  private async trackOwnWrite(blockId: string, write: Promise<void>): Promise<void> {
-    const writes = this.ownWritesInFlight.get(blockId) ?? new Set();
+  private takeSavePlace(blockId: string): SavePlace {
+    const places = this.savesInOrder.get(blockId) ?? new Set();
+    const left: { resolve: () => void } = { resolve: () => undefined };
+    const whenLeft = new Promise<void>((resolve) => {
+      left.resolve = resolve;
+    });
+    const place: SavePlace = {
+      whenLeft,
+      leave: () => {
+        places.delete(place);
+        if (places.size === 0 && this.savesInOrder.get(blockId) === places) this.savesInOrder.delete(blockId);
+        left.resolve();
+      },
+    };
 
-    this.ownWritesInFlight.set(blockId, writes.add(write));
-    try {
-      await write;
-    } finally {
-      writes.delete(write);
-      if (writes.size === 0) this.ownWritesInFlight.delete(blockId);
-    }
+    this.savesInOrder.set(blockId, places.add(place));
+
+    return place;
+  }
+
+  /**
+   * The saves of the block that must land before the one at `place`.
+   * @param blockId - the block
+   * @param place - a place `takeSavePlace` gave
+   */
+  private savesBefore(blockId: string, place: SavePlace): Array<Promise<void>> {
+    const places = [...this.savesInOrder.get(blockId) ?? []];
+
+    return places.slice(0, places.indexOf(place)).map(({ whenLeft }) => whenLeft);
   }
 
   /**
@@ -3136,9 +3168,28 @@ export class BlockManager extends Module {
    * @param block - block whose saved data goes to Yjs
    * @param options - see `SyncBlockDataOptions`
    * @param pending - this save's in-flight release callback
-   * @param earlier - how many saves got old before this one, the document's keys before another person's change, and before the first save
+   * @param earlier - set when a save got old and runs again
    */
-  private async saveAndEnqueueBlockDataWrite(block: Block, options?: SyncBlockDataOptions, pending?: () => void, earlier?: { saves: number; seen?: ReturnType<BlockManager['documentKeysOf']>; firstKeys?: ReadonlySet<string> }): Promise<void> {
+  private async saveAndEnqueueBlockDataWrite(block: Block, options?: SyncBlockDataOptions, pending?: () => void, earlier?: EarlierSaves): Promise<void> {
+    // The editor's own write keeps its place when it saves again: later saves of the user already read what it changes.
+    const place = earlier?.place ?? this.takeSavePlace(block.id);
+
+    try {
+      await this.saveAndEnqueueInPlace(block, place, options, pending, earlier);
+    } finally {
+      place.leave();
+    }
+  }
+
+  /**
+   * `saveAndEnqueueBlockDataWrite` for a save that has its place.
+   * @param block - see there
+   * @param place - where among the block's saves this one lands
+   * @param options - see there
+   * @param pending - see there
+   * @param earlier - see there
+   */
+  private async saveAndEnqueueInPlace(block: Block, place: SavePlace, options?: SyncBlockDataOptions, pending?: () => void, earlier?: EarlierSaves): Promise<void> {
     // A stub's save() wraps the block it stands for. Its record already holds
     // that block, and writing the wrapper would replace the real data.
     // 'stub' is `Tools.stubTool`, read as a literal like Block does.
@@ -3167,15 +3218,16 @@ export class BlockManager extends Module {
     // Read before the await: a move can land while save() runs, and a depth
     // saved under a list parent is still derived when the flush finds it at root.
     const derivedAtSave = this.derivedDataKeys(block);
-    // This save reads what they change. Landing first, it would make that a step of the user.
-    const ownWritesBefore = options?.normalize === undefined ? [...this.ownWritesInFlight.get(block.id) ?? []] : [];
     const endWatch = this.yjsSync.watchChanges(block.id);
     const savedData = await block.save().catch((error: unknown) => {
       endWatch();
       throw error;
     });
 
-    if (ownWritesBefore.length > 0) await Promise.allSettled(ownWritesBefore);
+    const before = this.savesBefore(block.id, place);
+
+    // Out of order, an old text comes back, or a write misses the undo step it belongs to.
+    if (before.length > 0) await Promise.all(before);
     // Not in a `finally`: that ends the watch some microtasks before this line, and a change in between is missed.
     const changedBy = endWatch();
     const isOld = changedBy.size > 0;
@@ -3203,7 +3255,10 @@ export class BlockManager extends Module {
     // An edit landed while save() ran. Writing the text from before it would undo it, outside of any step.
     if (isOld && saves < MOST_SAVES) {
       // A key missing from `seen` is kept as another person's. The keys this editor wrote meanwhile must be in it.
-      await this.saveAndEnqueueBlockDataWrite(block, options, pending, { saves, seen: changedBy.has('remote') ? seen : earlier?.seen, firstKeys });
+      const isOwnWrite = options?.normalize !== undefined;
+
+      if (!isOwnWrite) place.leave();
+      await this.saveAndEnqueueBlockDataWrite(block, options, pending, { saves, seen: changedBy.has('remote') ? seen : earlier?.seen, firstKeys, ...(isOwnWrite && { place }) });
 
       return;
     }

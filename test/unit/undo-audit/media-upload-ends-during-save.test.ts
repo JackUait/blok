@@ -119,7 +119,7 @@ describe('an upload that ends while saves of its block run', () => {
 
         pick();
         await vi.waitFor(() => expect(jobs).toHaveLength(1));
-        await b.editor.blocks.delete(1);
+        await (b.editor.blocks.delete as (index: number) => Promise<void>)(1);
         jobs[0].reject(new Error('500'));
         await settle();
         const gone = await snapshot(b.editor, b.root);

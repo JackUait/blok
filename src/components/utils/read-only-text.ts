@@ -11,14 +11,15 @@ const blockAt = ({ BlockManager }: Modules, node: Node | null): Block | undefine
 };
 
 /** The blocks that hold selected text, from the first to the last. */
-const blocksOf = (modules: Modules, { anchorNode, focusNode }: Selection, range: Range | null): Block[] => {
-  const anchor = blockAt(modules, anchorNode);
-  const focus = blockAt(modules, focusNode);
+const blocksOf = (modules: Modules, selection: Selection): Block[] => {
+  const anchor = blockAt(modules, selection.anchorNode);
+  const focus = blockAt(modules, selection.focusNode);
 
-  if (!anchor || !focus || anchor === focus || range === null) {
+  if (!anchor || !focus || anchor === focus || selection.rangeCount === 0) {
     return [anchor, focus].flatMap((block) => block ?? []);
   }
 
+  const range = selection.getRangeAt(0);
   const { blocks } = modules.BlockManager;
   const [first, last] = [blocks.indexOf(anchor), blocks.indexOf(focus)].sort((one, other) => one - other);
   const end = document.createRange();
@@ -53,7 +54,5 @@ export const isTextReadOnly = (modules: Modules, selection: Selection | null): b
     return false;
   }
 
-  const range = selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
-
-  return blocksOf(modules, selection, range).some((block) => isBlockReadOnly(block, (id) => modules.BlockManager.getBlockById(id)));
+  return blocksOf(modules, selection).some((block) => isBlockReadOnly(block, (id) => modules.BlockManager.getBlockById(id)));
 };

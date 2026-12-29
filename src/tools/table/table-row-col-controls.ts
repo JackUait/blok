@@ -5,7 +5,7 @@ import { hide as hideTooltip, showReadout } from '../../components/utils/tooltip
 import { twMerge } from '../../components/utils/tw';
 
 import type { CellColorMode } from './table-cell-color-picker';
-import { BORDER_WIDTH, CELL_ATTR, CELL_COL_ATTR, CELL_ROW_ATTR, ownRows } from './table-core';
+import { BORDER_WIDTH, CELL_ATTR, CELL_COL_ATTR, CELL_ROW_ATTR, ownRows, rowCells } from './table-core';
 import { colEdgeX, gridX } from './table-direction';
 import { collapseGrip, createGripDotsSvg, expandGrip, GRIP_PILL_LENGTH, sizeGrip } from './table-grip-visuals';
 import { getCumulativeColEdges, TableRowColDrag, type DropPoint } from './table-row-col-drag';
@@ -18,9 +18,34 @@ const GRIP_ROW_ATTR = 'data-blok-table-grip-row';
 /** Present on grips whose row/column is locked in place by a merge. */
 export const GRIP_DRAG_DISABLED_ATTR = 'data-blok-table-grip-drag-disabled';
 const HIDE_DELAY_MS = 150;
+const MOUSE_EVENTS = ['pointermove', 'pointerdown', 'pointerup'] as const;
 /** Set by table-fullscreen.ts on the modal box and its header. */
 const FULLSCREEN_ATTR = 'data-blok-table-fullscreen';
 const FULLSCREEN_HEADER_SELECTOR = '[data-blok-table-fullscreen-header]';
+
+/** Where a mouse rests, and what it was over when it got there. */
+interface StillMouse {
+  readonly x: number;
+  readonly y: number;
+  readonly over: EventTarget | null;
+  /** Something else lies over the table there. */
+  readonly isCovered?: boolean;
+}
+
+/** The row at `y` from the grid's top, or -1. Halves the list, so a long table reads a few rows. */
+const rowAtY = (rows: HTMLElement[], y: number, from = 0, to = rows.length): number => {
+  if (from >= to) {
+    return -1;
+  }
+  const middle = Math.floor((from + to) / 2);
+  const { offsetTop, offsetHeight } = rows[middle];
+
+  if (y < offsetTop) {
+    return rowAtY(rows, y, from, middle);
+  }
+
+  return y < offsetTop + offsetHeight ? middle : rowAtY(rows, y, middle + 1, to);
+};
 
 interface GripFrame {
   gridOffset: number;
@@ -183,6 +208,8 @@ export class TableRowColControls {
   private isInsideTable = false;
   private rowResizeObserver: ResizeObserver | null = null;
   private rides = new Map<HTMLElement, Ride>();
+  /** Null for a finger and while a button is held: then the grips stay where they are. */
+  private mouse: StillMouse | null = null;
 
   private drag: TableRowColDrag;
   private canDrag: ((type: 'row' | 'col', index: number) => boolean) | undefined;
@@ -191,6 +218,12 @@ export class TableRowColControls {
   private boundMouseOver: (e: MouseEvent) => void;
   private boundMouseLeave: (e: MouseEvent) => void;
   private boundPointerDown: (e: PointerEvent) => void;
+  private readonly keepMouse = ({ pointerType, buttons, clientX, clientY, target }: PointerEvent): void => {
+    this.mouse = pointerType === 'mouse' && buttons === 0 ? { x: clientX, y: clientY, over: target } : null;
+  };
+  private readonly forgetMouse = (): void => {
+    this.mouse = null;
+  };
   private boundScrollHandler: (() => void) | null = null;
   private boundModalScrollHandler: ((e: Event) => void) | null = null;
 
@@ -233,6 +266,8 @@ export class TableRowColControls {
     // A merged cell covers several rows/cols, and mouseover fires only on entry.
     this.grid.addEventListener('mousemove', this.boundMouseOver);
     this.grid.addEventListener('mouseleave', this.boundMouseLeave);
+    MOUSE_EVENTS.forEach(name => document.addEventListener(name, this.keepMouse, { capture: true, passive: true }));
+    document.documentElement.addEventListener('mouseleave', this.forgetMouse);
   }
 
   /**
@@ -470,6 +505,8 @@ export class TableRowColControls {
     this.grid.removeEventListener('mouseover', this.boundMouseOver);
     this.grid.removeEventListener('mousemove', this.boundMouseOver);
     this.grid.removeEventListener('mouseleave', this.boundMouseLeave);
+    MOUSE_EVENTS.forEach(name => document.removeEventListener(name, this.keepMouse, { capture: true }));
+    document.documentElement.removeEventListener('mouseleave', this.forgetMouse);
     this.clearHideTimeout();
     this.destroyGrips();
   }
@@ -507,8 +544,13 @@ export class TableRowColControls {
     if (this.overlay) {
       // Scroll does not bubble, so the full-screen modal's own scroll is caught here.
       this.boundModalScrollHandler = (e: Event) => {
-        if (e.target instanceof HTMLElement && e.target.hasAttribute(FULLSCREEN_ATTR) && e.target.contains(this.grid)) {
+        if (e.target === this.scrollContainer || !(e.target instanceof Node) || !e.target.contains(this.grid)) {
+          return;
+        }
+        if (e.target instanceof HTMLElement && e.target.hasAttribute(FULLSCREEN_ATTR)) {
           this.positionGrips();
+        } else {
+          this.followMouse();
         }
       };
       document.addEventListener('scroll', this.boundModalScrollHandler, { capture: true, passive: true });
@@ -919,10 +961,58 @@ export class TableRowColControls {
     const target = e.target as HTMLElement;
     const cell = this.findOwnCell(target);
 
-    if (!cell) {
+    if (cell) {
+      this.showGripsOf(cell);
+    }
+  }
+
+  /**
+   * The browser sends no mouse event when the page moves under a mouse at rest,
+   * so the row under it comes from the table's own sizes.
+   */
+  private followMouse(): void {
+    const at = this.mouse;
+
+    if (at === null || this.isGripInteractionLocked() || this.draggedType !== null) {
       return;
     }
+    const rows = ownRows(this.grid);
+    const row = rowAtY(rows, at.y - this.grid.getBoundingClientRect().top);
+    const wasOnCell = at.over instanceof Element && this.findOwnCell(at.over) !== null;
 
+    if (row < 0) {
+      this.mouse = { x: at.x, y: at.y, over: null };
+      if (wasOnCell && this.hideTimeout === null) {
+        this.scheduleHideAll();
+      }
+
+      return;
+    }
+    const isShown = row >= this.activeRowGripIndex && row < this.activeRowGripIndex + this.hoverRowSpan;
+
+    if (at.isCovered === true || (wasOnCell && isShown)) {
+      return;
+    }
+    const hit = (wasOnCell ? this.cellBelow(rows[row], at.x) : null) ?? document.elementFromPoint(at.x, at.y);
+    const cell = hit === null ? null : this.findOwnCell(hit);
+    // A grip scrolls away from the mouse. Anything else that is no cell stays: asking again walks every cell.
+    const isCovered = cell === null && !hit?.closest(`[${GRIP_ATTR}]`);
+
+    this.mouse = { x: at.x, y: at.y, over: cell, isCovered };
+    if (cell !== null) {
+      this.showGripsOf(cell);
+    }
+  }
+
+  /** The cell of `row` in the hovered column, or null where a merge puts another cell under the mouse. */
+  private cellBelow(row: HTMLElement, x: number): HTMLElement | null {
+    const cell = rowCells(row).find(own => own.getAttribute(CELL_COL_ATTR) === String(this.activeColGripIndex));
+    const box = cell?.getBoundingClientRect();
+
+    return cell !== undefined && box !== undefined && x >= box.left && x < box.right ? cell : null;
+  }
+
+  private showGripsOf(cell: HTMLElement): void {
     this.clearHideTimeout();
 
     const position = this.getPointerPosition(cell);

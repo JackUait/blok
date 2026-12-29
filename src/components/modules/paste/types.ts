@@ -1,6 +1,8 @@
 import type { PasteEvent } from '../../../../types';
 import type { SanitizerRule } from '../../../../types/configs/sanitizer-config';
+import type { OutputBlockData } from '../../../../types/data-formats/output-data';
 import type { Block } from '../../block';
+import type { HostAnswers } from './host-answers';
 import type { TreePlacement } from '../../utils/tree-order';
 import type { BlockToolAdapter } from '../../tools/block';
 
@@ -65,6 +67,10 @@ export interface HandlerContext {
   fromBlokClipboard?: boolean;
   /** Set only by the editor's own html import, never by a clipboard: page ids are not checked. */
   trustPageIds?: boolean;
+  /** What the host said of the pages this paste names. */
+  answers?: HostAnswers;
+  /** The converted Markdown, when it was made before the paste could land. Null: it cannot be converted. */
+  markdown?: OutputBlockData[] | null;
   /** A file drop at the line drawn above a block: where the files go. */
   dropPlacement?: TreePlacement;
 }

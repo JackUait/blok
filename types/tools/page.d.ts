@@ -192,6 +192,11 @@ export interface PageConfig {
    * the reverse. Both undo as one step here. The page's document is left as
    * it is, so undo can bring the link back.
    *
+   * When only the database's title changed before `create` answered, `rename`
+   * gets the newer title and the link goes in. After any other change, while
+   * a cell is still being edited, or without `rename`, the database stays, the
+   * user sees that it was not converted, and `discard` gets the page.
+   *
    * A board card, or a table row by its grip, dragged out of a database on the
    * page, onto the page around it, becomes a page there the same way: `create` gets the row's title and
    * body as `document`, a link takes the drop slot, and the row leaves the

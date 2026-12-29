@@ -1,6 +1,8 @@
 import { Dom as dom$ } from '../../dom';
 import { rangeAtTextOffsets, textOffsetOf } from '../../utils/caret/selection';
-import type { Block } from '../../block';
+
+/** A block, from inside the editor or from the public API. */
+interface PlacedBlock { id: string; holder: HTMLElement }
 
 /**
  * Where a paste was made, read in its event. Kept as a block id and a text
@@ -27,13 +29,13 @@ export interface PastePlace {
  * still list its old ones.
  * @param block - the block
  */
-const inputsOf = (block: Block | undefined): HTMLElement[] => (block?.holder instanceof HTMLElement ? dom$.findAllInputs(block.holder) : []);
+const inputsOf = (block: PlacedBlock | undefined): HTMLElement[] => (block?.holder instanceof HTMLElement ? dom$.findAllInputs(block.holder) : []);
 
 /**
  * @param block - the block the paste is made in
  * @param range - the selection, or null when there is none
  */
-export const placeIn = (block: Block | undefined, range: Range | null): PastePlace => {
+export const placeIn = (block: PlacedBlock | undefined, range: Range | null): PastePlace => {
   const inputs = inputsOf(block);
   const inputIndex = range === null ? -1 : inputs.findIndex(input => input.contains(range.startContainer));
   const input = inputs[inputIndex];
@@ -62,7 +64,7 @@ export const placeIn = (block: Block | undefined, range: Range | null): PastePla
  * @param block - the block of the place
  * @param place - read in the paste event
  */
-export const placeNow = (block: Block, place: PastePlace): { input: HTMLElement; range: Range } | undefined => {
+export const placeNow = (block: PlacedBlock, place: PastePlace): { input: HTMLElement; range: Range } | undefined => {
   const inputs = inputsOf(block);
   const input = place.inputIndex === null ? undefined : inputs[place.inputIndex] ?? inputs.at(-1);
 
@@ -77,4 +79,24 @@ export const placeNow = (block: Block, place: PastePlace): { input: HTMLElement;
     : rangeAtTextOffsets(input, place.offset, place.endOffset);
 
   return { input, range };
+};
+
+/**
+ * Selects the place again.
+ * @param block - the block of the place
+ * @param place - read in the paste event
+ * @returns the input it is in, or undefined when it was in no input
+ */
+export const selectPlace = (block: PlacedBlock, place: PastePlace): HTMLElement | undefined => {
+  const now = placeNow(block, place);
+
+  if (now === undefined) {
+    return undefined;
+  }
+  // Focus first: moving focus between inputs can reset the selection.
+  now.input.focus({ preventScroll: true });
+  window.getSelection()?.removeAllRanges();
+  window.getSelection()?.addRange(now.range);
+
+  return now.input;
 };

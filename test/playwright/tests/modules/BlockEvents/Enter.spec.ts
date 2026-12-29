@@ -3,6 +3,7 @@ import type { Blok, OutputData } from '../../../../../types';
 import { ensureBlokBundleBuilt } from '../../helpers/ensure-build';
 import { BLOK_INTERFACE_SELECTOR } from '../../../../../src/components/constants';
 import { expect, gotoTestPage, test } from '../../helpers/shared-page';
+import { historyKeys } from '../../helpers/history-keys';
 import { savedAsHtml } from '../../helpers/saved-as-html';
 
 const HOLDER_ID = 'blok';
@@ -242,6 +243,64 @@ test.describe('enter keydown', () => {
 
     expect(blocks).toHaveLength(1);
   });
+
+  const LINE = 'Due <time data-blok-date="2026-12-16">December 16, 2026</time>';
+  const toLineEnd = {
+    name: 'the end of the line itself',
+    place: (line: Locator): Promise<void> =>
+      line.evaluate((element) => window.getSelection()?.collapse(element, element.childNodes.length)),
+  };
+  const byEndKey = { name: 'the End key', place: (line: Locator): Promise<void> => line.press('End') };
+  const HOLDING_BLOCKS: Array<{ name: string; blocks: OutputData['blocks']; carets: Array<typeof toLineEnd> }> = [
+    { name: 'a paragraph', blocks: [{ id: 'line', type: 'paragraph', data: { text: LINE } }], carets: [toLineEnd, byEndKey] },
+    // No End key: Firefox puts the caret inside the mention then, and the list splits it.
+    { name: 'a list item', blocks: [{ id: 'line', type: 'list', data: { text: LINE, style: 'unordered' } }], carets: [toLineEnd] },
+    {
+      name: 'a table cell',
+      blocks: [
+        { id: 'grid', type: 'table', data: { withHeadings: false, content: [[{ blocks: ['line'] }]] }, content: ['line'] },
+        { id: 'line', type: 'paragraph', parent: 'grid', data: { text: LINE } },
+      ],
+      carets: [toLineEnd, byEndKey],
+    },
+  ];
+
+  for (const { name, blocks, carets } of HOLDING_BLOCKS) {
+    for (const caret of carets) {
+      test(`starts a new line behind a mention that ends ${name}, caret from ${caret.name}`, async ({ page }) => {
+        await resetBlok(page);
+        await page.evaluate(async ({ holder, data }) => {
+          window.blokInstance = new window.Blok({ holder, data });
+          await window.blokInstance.isReady;
+        }, { holder: HOLDER_ID, data: { blocks } });
+        const lines = page.locator(`${BLOK_INTERFACE_SELECTOR} [contenteditable="true"]:not(:has([contenteditable="true"]))`);
+        const line = lines.filter({ has: page.locator('[data-blok-date]') });
+        const type = blocks.find(({ id }) => id === 'line')?.type;
+        const texts = async (): Promise<unknown[]> =>
+          (await saveBlok(page)).blocks.filter((block) => block.type === type).map((block) => (block.data as { text: unknown }).text);
+        const before = await texts();
+
+        await expect(line.locator('[data-blok-date]')).toHaveAttribute('contenteditable', 'false');
+        expect(before).toHaveLength(1);
+        expect(before[0]).toContain('data-blok-date="2026-12-16"');
+        await line.focus();
+        await caret.place(line);
+        await page.keyboard.press('Enter');
+        await page.keyboard.type('next');
+
+        await expect.poll(texts).toEqual([before[0], 'next']);
+
+        const { undo } = await historyKeys(page);
+
+        // The letters and the new line can be one step or two.
+        await expect.poll(async () => {
+          await page.keyboard.press(undo);
+
+          return texts();
+        }).toEqual(before);
+      });
+    }
+  }
 });
 
 declare global {

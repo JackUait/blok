@@ -1903,7 +1903,7 @@ describe('Paste module', () => {
         selectedInput.dispatchEvent(event);
 
         expect(event.defaultPrevented).toBe(true);
-        await vi.waitFor(() => expect(processSpy).toHaveBeenCalledWith(expect.anything(), replacementInput, expect.any(Boolean)));
+        await vi.waitFor(() => expect(processSpy).toHaveBeenCalledWith(expect.anything(), replacementInput, expect.objectContaining({ isPrepared: true })));
         expect(mocks.BlockManager.insert).toHaveBeenCalledWith({ placement: { parentId: null, afterId: 'c' } });
         expect(mocks.BlockManager.replaceSelectedBlocks).not.toHaveBeenCalled();
         expect(mocks.BlockManager.setCurrentBlockByChildNode).not.toHaveBeenCalled();
@@ -1919,7 +1919,7 @@ describe('Paste module', () => {
         document.body.dispatchEvent(event);
 
         expect(event.defaultPrevented).toBe(true);
-        await vi.waitFor(() => expect(processSpy).toHaveBeenCalledWith(expect.anything(), replacementInput, expect.any(Boolean)));
+        await vi.waitFor(() => expect(processSpy).toHaveBeenCalledWith(expect.anything(), replacementInput, expect.objectContaining({ isPrepared: true })));
         expect(mocks.BlockManager.insert).toHaveBeenCalledWith({ placement: { parentId: null, afterId: 'c' } });
       });
 
@@ -2069,9 +2069,7 @@ describe('Paste module', () => {
 
       div.dispatchEvent(event);
 
-      await new Promise(resolve => setTimeout(resolve, 10));
-
-      expect(markdownSpy).toHaveBeenCalledWith('# Title', expect.anything());
+      await vi.waitFor(() => expect(markdownSpy).toHaveBeenCalledWith('# Title', expect.anything()), { timeout: 5000 });
 
       markdownSpy.mockRestore();
     });

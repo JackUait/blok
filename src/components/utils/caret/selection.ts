@@ -54,9 +54,16 @@ export const getCaretNodeAndOffset = (): [Node | null, number] => {
    * But in Firefox, focusOffset can be 1 with the single child.
    */
   const fallbackChild = initialFocusNode.childNodes[initialFocusOffset - 1] ?? null;
-  const textContent = fallbackChild?.textContent ?? null;
 
-  return [fallbackChild, textContent !== null ? textContent.length : 0];
+  if (fallbackChild === null) {
+    return [null, 0];
+  }
+
+  // An offset in an element counts children: its text length would make `Range` throw.
+  return [
+    fallbackChild,
+    fallbackChild.nodeType === Node.ELEMENT_NODE ? fallbackChild.childNodes.length : (fallbackChild.textContent ?? '').length,
+  ];
 };
 
 /**

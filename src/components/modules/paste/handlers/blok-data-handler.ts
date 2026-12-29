@@ -29,6 +29,7 @@ import type { HandlerContext, PatternMatch } from '../types';
 import type { PasteHandler } from './base';
 import { BasePasteHandler } from './base';
 import { PatternHandler } from './pattern-handler';
+import type { HostAnswers } from '../host-answers';
 import { confirmPastedPageIds, dataWithoutUnconfirmedPages, pastedPageIds, pastedPointerId } from '../pasted-page-gate';
 
 /**
@@ -92,7 +93,7 @@ export class BlokDataHandler extends BasePasteHandler implements PasteHandler {
     const plainData = context.plainData;
 
     if (!hasPatterns || !plainData || context.fromBlokClipboard === true) {
-      await this.insertCheckedBlocks(parsedBlokData, context.canReplaceCurrentBlock);
+      await this.insertCheckedBlocks(parsedBlokData, context.canReplaceCurrentBlock, context.answers);
 
       return true;
     }
@@ -105,17 +106,25 @@ export class BlokDataHandler extends BasePasteHandler implements PasteHandler {
       return true;
     }
 
-    await this.insertCheckedBlocks(parsedBlokData, context.canReplaceCurrentBlock);
+    await this.insertCheckedBlocks(parsedBlokData, context.canReplaceCurrentBlock, context.answers);
 
     return true;
+  }
+
+  /** The pages the host must confirm before `data`, a block list, can be pasted. */
+  pagesToConfirm(data: string): Set<string> {
+    const entries = JSON.parse(data) as BlokClipboardBlock[];
+
+    return pastedPageIds(entries.map(entry => this.withResolvedTool(entry)), this.Blok.Tools.stubTool, this.rulesFor);
   }
 
   /**
    * Inserts the entries once the host has confirmed the pages they name.
    * @param entries - the parsed clipboard entries
    * @param canReplace - whether the empty current block may be replaced
+   * @param answers - what the host said before, for this paste
    */
-  private async insertCheckedBlocks(entries: BlokClipboardBlock[], canReplace: boolean): Promise<void> {
+  private async insertCheckedBlocks(entries: BlokClipboardBlock[], canReplace: boolean, answers?: HostAnswers): Promise<void> {
     // Resolved first: a stub can wrap a page link.
     const resolved = entries.map(entry => this.withResolvedTool(entry));
     const pageIds = pastedPageIds(resolved, this.Blok.Tools.stubTool, this.rulesFor);
@@ -126,7 +135,7 @@ export class BlokDataHandler extends BasePasteHandler implements PasteHandler {
       return;
     }
 
-    const confirmed = await confirmPastedPageIds(this.Blok, pageIds);
+    const confirmed = await confirmPastedPageIds(this.Blok, pageIds, answers);
 
     // The host's resolve may be slow: the editor can be gone by now.
     if (!this.destroyed) {

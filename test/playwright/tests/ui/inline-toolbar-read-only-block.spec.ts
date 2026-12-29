@@ -147,6 +147,30 @@ test.describe('text of a block that acts read-only', () => {
     });
   }
 
+  test('gets the tools of the open line when that is selected next', async ({ page }) => {
+    await mount(page, 'A closed line');
+
+    await selectFrom(block(page, 'closed'));
+    await expect(item(page, 'note')).toBeVisible();
+
+    await selectFrom(block(page, 'open'));
+    await expect(item(page, 'bold')).toBeVisible();
+  });
+
+  for (const from of [ 'closed', 'open' ]) {
+    test(`loses the tools of the open line when the next selection starts in "${from}" and ends in "closed"`, async ({ page }) => {
+      await mount(page, 'A closed line');
+
+      await selectFrom(block(page, 'open'));
+      await expect(item(page, 'bold')).toBeVisible();
+
+      await selectFrom(block(page, from), block(page, 'closed'));
+      await expect(item(page, 'bold')).toHaveCount(0);
+      await expect(item(page, 'note')).toBeVisible();
+      expect(await itemNames(page)).toEqual([ 'note' ]);
+    });
+  }
+
   test('offers to copy a link and not to edit it', async ({ page }) => {
     await mount(page, RICH);
 

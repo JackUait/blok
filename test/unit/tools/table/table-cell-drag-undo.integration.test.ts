@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import Blok from '../../../../src/blok';
 import type { Block } from '../../../../src/components/block';
@@ -90,12 +90,12 @@ const dragBelow = (editor: TestEditor, sourceId: string, targetId: string): void
   }
 };
 
-// jsdom has none, and the toolbar asks for it a frame after a drop.
-beforeEach(() => {
+// jsdom has none, and a drop asks for it one frame later.
+beforeAll(() => {
   Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => null });
 });
 
-afterEach(() => {
+afterAll(() => {
   Reflect.deleteProperty(document, 'elementFromPoint');
 });
 

@@ -100,11 +100,14 @@ for (const width of [1280, 390]) {
       }
 
       test('text block menus are headed by their kind, then Turn into and Color (selection lab RULES M3, M5)', async ({ page }) => {
+        const menu = page.getByTestId('block-tunes-popover');
+
         await page.keyboard.press('Escape');
+        // On a phone the closed sheet stays in the page until it has slid out.
+        await expect(menu).toHaveCount(0);
         await page.getByText('Less noise. More room for ideas.', { exact: true }).click();
         await page.getByTestId('settings-toggler').click();
 
-        const menu = page.getByTestId('block-tunes-popover');
         const container = menu.getByTestId('popover-container').first();
 
         await expect(menu.getByRole('menuitem', { name: 'Color', exact: true })).toBeVisible();

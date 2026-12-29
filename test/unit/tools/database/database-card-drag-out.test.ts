@@ -122,6 +122,58 @@ describe('DatabaseCardDrag onto the page', () => {
     expect([lines[0].style.left, lines[0].style.top, lines[0].style.width, lines[0].style.height]).toEqual(['375px', '-42px', '720px', '4px']);
   });
 
+  describe('the cursor over the page', () => {
+    let host: HTMLElement;
+    let above: HTMLElement;
+
+    /** The page of an editor: a block above the one that holds the board. */
+    beforeEach(() => {
+      host = document.createElement('div');
+      host.setAttribute('data-blok-interface', 'blok');
+      const redactor = document.createElement('div');
+
+      redactor.setAttribute('data-blok-redactor', '');
+      above = document.createElement('div');
+      const block = document.createElement('div');
+
+      block.appendChild(wrapper);
+      redactor.append(above, block);
+      host.appendChild(redactor);
+      document.body.appendChild(host);
+    });
+
+    afterEach(() => {
+      host.remove();
+    });
+
+    const move = (target: Element, y: number): void => {
+      target.dispatchEvent(new PointerEvent('pointermove', { clientX: 50, clientY: y, bubbles: true }));
+    };
+    const grabbing = (): number => document.querySelectorAll('[data-blok-drag-cursor]').length;
+
+    // r19 db-card-drag-out-to-page: Notion shows `grabbing` over the page, and a card's own cursor inside the database.
+    it('is grabbing at a page slot and gone back in the database', () => {
+      drag.beginTracking('row-0', 50, 30);
+      move(above, -30);
+      expect(above.hasAttribute('data-blok-drag-cursor')).toBe(true);
+
+      move(wrapper, 80);
+      expect(grabbing()).toBe(0);
+    });
+
+    it('is gone after the drop and after Escape', () => {
+      drag.beginTracking('row-0', 50, 30);
+      move(above, -30);
+      above.dispatchEvent(new PointerEvent('pointerup', { clientX: 50, clientY: -30, bubbles: true }));
+      expect(grabbing()).toBe(0);
+
+      drag.beginTracking('row-0', 50, 30);
+      move(above, -30);
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(grabbing()).toBe(0);
+    });
+  });
+
   it('hands the row to the page on release there, and moves nothing in the board', () => {
     drag.beginTracking('row-0', 50, 30);
     document.dispatchEvent(new PointerEvent('pointermove', { clientX: 50, clientY: -30 }));

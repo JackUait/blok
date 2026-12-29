@@ -22,6 +22,8 @@
   --_blok-search-input-bg: var(--blok-gray-fill-page-overlay);
   /* notion-motion.md "Board": a dragged card takes this neutral fill in light; dark resets it, so the card keeps its hover fill. */
   --_blok-card-drag-fill: var(--blok-fill-strong-overlay);
+  /* Lightness steps of a hovered gallery card: Notion's rgb(247, 247, 247) in light, rgb(47, 47, 47) in dark. */
+  --_blok-gallery-hover-step: 3;
   /* Round 78 §3: a respondent's checkbox ring is the strong line in light; dark is unmeasured and keeps the builder's soft line. */
   --_blok-form-answer-ring: var(--blok-line-strong-overlay);
   /* A hovered database view tab: the row hover in light, Notion's gray soft fill in dark (measured rgba(255, 255, 235, 0.1)). */
@@ -205,6 +207,7 @@
     --_blok-bg-light: var(--blok-fill-soft);
     --_blok-search-input-bg: var(--blok-gray-fill-page-overlay);
     --_blok-card-drag-fill: initial;
+    --_blok-gallery-hover-step: 6;
     --_blok-form-answer-ring: var(--blok-line-soft-overlay);
     --_blok-tab-hover: var(--blok-gray-fill-soft-overlay);
 
@@ -223,6 +226,7 @@
   --_blok-bg-light: var(--blok-fill-soft);
   --_blok-search-input-bg: var(--blok-gray-fill-page-overlay);
   --_blok-card-drag-fill: initial;
+  --_blok-gallery-hover-step: 6;
   --_blok-form-answer-ring: var(--blok-line-soft-overlay);
   --_blok-tab-hover: var(--blok-gray-fill-soft-overlay);
 

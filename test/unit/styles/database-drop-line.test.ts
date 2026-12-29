@@ -16,12 +16,12 @@ const read = (file: string): string => readFileSync(resolve(__dirname, '../../..
 
 const database = read('database.css');
 
-const ruleBody = (css: string, selector: string): string => {
-  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = css.match(new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{([^{}]*)\\}`));
-
-  return match?.[1] ?? '';
-};
+/** Every declaration block whose selector list contains `selector`, joined. */
+const ruleBody = (css: string, selector: string): string =>
+  [ ...css.matchAll(/(?<=^|[{}])\s*([^{}@]+?)\s*\{([^{}]*)\}/g) ]
+    .filter((rule) => rule[1].split(/,(?![^(]*\))/).map((part) => part.trim()).includes(selector))
+    .map((rule) => rule[2])
+    .join(';');
 
 describe('database drop line css', () => {
   it('shares the table view measured drop-line token, light and dark', () => {
@@ -59,7 +59,7 @@ describe('database drop line css', () => {
 
   // research/live-db-views-1.md: while it drags, the source card takes its own column's card tint.
   it('fills the card being dragged with its column\'s card tint', () => {
-    expect(ruleBody(database, '[data-blok-database-card][data-blok-database-drag-source]'))
+    expect(ruleBody(database, '[data-blok-database-card]:is([data-blok-database-drag-source], [data-tint-held])'))
       .toContain('background-color: var(--_blok-group-card-hover, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 2.5) / alpha))');
     // The ghost keeps the drag fill: light sets it; both dark blocks reset it.
     const colors = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
@@ -96,13 +96,13 @@ describe('database drop line css', () => {
     expect(database).not.toContain('[data-blok-component="database"][data-blok-selected="true"] > [data-blok-element-content]::after');
   });
 
-  // notion-motion.md Round 64 §1: a List row or Gallery card an undo brings back fades its pick in (~200ms).
-  it('fades a landed list row or gallery card tint in over 200ms ease, and not under reduced motion', () => {
-    const landed = ':is([data-blok-database-list-row], [data-blok-database-gallery-card])[data-blok-database-row-landed]';
+  // notion-motion.md Round 64 §1: a List row an undo brings back fades its pick in (~200ms).
+  it('fades a landed list row tint in over 200ms ease, and not under reduced motion', () => {
+    const landed = '[data-blok-database-list-row][data-blok-database-row-landed]';
     const body = ruleBody(database, landed);
 
     expect(read('main.css')).toMatch(/@property --_blok-database-landed-tint \{ syntax: '<color>'; inherits: false; initial-value: transparent; \}/);
-    // A list row's pick is the blue plate (--_blok-pick-tint); a gallery card's stays gray.
+    // A list row's pick is the blue plate (--_blok-pick-tint).
     expect(body).toContain('--_blok-database-landed-tint: var(--_blok-pick-tint, var(--blok-fill-strong-overlay))');
     expect(ruleBody(database, '[data-blok-database-list-row]:is([data-blok-database-row-landed], [data-blok-database-row-leaving])'))
       .toContain('--_blok-pick-tint: var(--blok-blue-fill-selection-overlay)');
@@ -116,13 +116,28 @@ describe('database drop line css', () => {
   });
 
   // notion-motion.md Round 65 §2 (List swap): the pick an undo replaces fades out over ~200ms.
-  it('fades a leaving list row or gallery card tint out over 200ms ease, and not under reduced motion', () => {
-    const leaving = ':is([data-blok-database-list-row], [data-blok-database-gallery-card])[data-blok-database-row-leaving]';
+  it('fades a leaving list row tint out over 200ms ease, and not under reduced motion', () => {
+    const leaving = '[data-blok-database-list-row][data-blok-database-row-leaving]';
     const body = ruleBody(database, leaving);
 
     expect(body).toContain('background-image: linear-gradient(var(--_blok-database-landed-tint), var(--_blok-database-landed-tint))');
     expect(body).toContain('animation: blok-database-leaving-tint 200ms ease');
     expect(database).toMatch(/@keyframes blok-database-leaving-tint \{ from \{ --_blok-database-landed-tint: var\(--_blok-pick-tint, var\(--blok-fill-strong-overlay\)\); \} \}/);
+    const off = database.lastIndexOf(`${leaving} { animation: none; }`);
+
+    expect(off).toBeGreaterThan(database.indexOf(`${leaving} {`));
+    expect(database.lastIndexOf('@media (prefers-reduced-motion: reduce)', off)).toBeGreaterThan(database.indexOf(`${leaving} {`));
+  });
+
+  // Its pick is the board's plate, so the plate fades, and the base stays hidden: a base of 1 would flash when the mark goes.
+  it('fades a leaving gallery card plate out over 200ms ease, and not under reduced motion', () => {
+    const leaving = '[data-blok-database-gallery-card][data-blok-database-row-leaving]::after';
+    const body = ruleBody(database, leaving);
+
+    expect(body).toContain('background-color: var(--blok-blue-fill-selection-overlay)');
+    expect(body).toContain('animation: blok-database-leaving-plate 200ms ease');
+    expect(body).not.toContain('opacity');
+    expect(database).toMatch(/@keyframes blok-database-leaving-plate \{ from \{ opacity: 1; \} \}/);
     const off = database.lastIndexOf(`${leaving} { animation: none; }`);
 
     expect(off).toBeGreaterThan(database.indexOf(`${leaving} {`));
@@ -135,7 +150,7 @@ describe('database drop line css', () => {
     const body = ruleBody(database, leaving);
 
     expect(body).toContain('animation: blok-database-leaving 200ms ease forwards');
-    expect(ruleBody(database, '[data-blok-database-calendar-event][data-blok-database-row-selected]::after, [data-blok-database-calendar-event][data-blok-database-row-leaving]::after')).toContain('background-color: var(--blok-fill-strong-overlay)');
+    expect(ruleBody(database, leaving)).toContain('background-color: var(--blok-fill-strong-overlay)');
     expect(database).toMatch(/@keyframes blok-database-leaving \{ to \{ opacity: 0; \} \}/);
     const off = database.lastIndexOf(`${leaving} { animation: none; opacity: 0; }`);
 

@@ -95,6 +95,36 @@ describe('board card drag with several cards selected', () => {
     drag.destroy();
   });
 
+  // r19 db-board-multi-card-drag: the plate hides on the sources only, so a copy that keeps the mark shows a second plate.
+  it('leaves the selection mark off every copy', () => {
+    const wrapper = board(['a', 'c']);
+    const drag = new DatabaseCardDrag({ wrapper, onDrop: vi.fn() });
+
+    drag.beginTracking('a', 20, 10);
+    pointer('pointermove', 20, 30);
+
+    expect(document.querySelectorAll('[data-blok-database-ghost] [data-blok-database-card]')).toHaveLength(2);
+    expect(document.querySelector('[data-blok-database-ghost] [data-blok-database-row-selected]')).toBeNull();
+    expect(wrapper.querySelectorAll('[data-blok-database-row-selected]')).toHaveLength(2);
+    drag.destroy();
+  });
+
+  it('gives each copy the card fill of its own column', () => {
+    const wrapper = board(['a', 'd']);
+    const columns = wrapper.querySelectorAll<HTMLElement>('[data-blok-database-column]');
+
+    columns[0].style.setProperty('--_blok-group-card', 'red');
+    columns[1].style.setProperty('--_blok-group-card', 'blue');
+    const drag = new DatabaseCardDrag({ wrapper, onDrop: vi.fn() });
+
+    drag.beginTracking('a', 20, 10);
+    pointer('pointermove', 20, 30);
+    const copies = [...document.querySelectorAll<HTMLElement>('[data-blok-database-ghost]')];
+
+    expect(copies.map((copy) => copy.style.getPropertyValue('--_blok-group-card'))).toEqual(['red', 'blue']);
+    drag.destroy();
+  });
+
   it('carries only the dragged card when it is not selected', () => {
     const onDrop = vi.fn();
     const drag = new DatabaseCardDrag({ wrapper: board(['a', 'b']), onDrop });

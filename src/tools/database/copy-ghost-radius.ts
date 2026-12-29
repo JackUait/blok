@@ -12,6 +12,20 @@ export const copyGhostRadius = (source: Element, ghost: HTMLElement): void => {
   style.borderBottomLeftRadius = computed.borderBottomLeftRadius;
 };
 
+/** Marks of the card in its view. A copy sits outside the rules that hide them during a drag. */
+const VIEW_MARKS = [
+  'data-blok-database-drag-source', 'data-blok-database-row-selected', 'data-blok-database-row-landed', 'data-blok-database-row-leaving',
+  'data-dragging', 'data-drop', 'data-tint-held', 'data-ring-held',
+];
+
+export const cloneForGhost = (source: HTMLElement): HTMLElement => {
+  const clone = source.cloneNode(true) as HTMLElement;
+
+  VIEW_MARKS.forEach((name) => clone.removeAttribute(name));
+
+  return clone;
+};
+
 /**
  * Mounts a drag ghost in the source's editor wrapper. Blok's tokens, font and
  * attribute rules resolve only inside it: on document.body a clone renders as

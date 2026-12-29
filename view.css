@@ -669,6 +669,7 @@
   --_blok-bg-light: var(--blok-fill-soft);
   --_blok-search-input-bg: var(--blok-gray-fill-page-overlay);
   --_blok-card-drag-fill: var(--blok-fill-strong-overlay);
+  --_blok-gallery-hover-step: 3;
   --_blok-form-answer-ring: var(--blok-line-strong-overlay);
   --_blok-tab-hover: var(--blok-fill-row-hover-overlay);
   --_blok-table-grip-outline: var(--blok-fill-raised);
@@ -782,6 +783,7 @@
     --_blok-bg-light: var(--blok-fill-soft);
     --_blok-search-input-bg: var(--blok-gray-fill-page-overlay);
     --_blok-card-drag-fill: initial;
+    --_blok-gallery-hover-step: 6;
     --_blok-form-answer-ring: var(--blok-line-soft-overlay);
     --_blok-tab-hover: var(--blok-gray-fill-soft-overlay);
     --_blok-table-grip-outline: var(--blok-fill-raised);
@@ -791,6 +793,7 @@
   --_blok-bg-light: var(--blok-fill-soft);
   --_blok-search-input-bg: var(--blok-gray-fill-page-overlay);
   --_blok-card-drag-fill: initial;
+  --_blok-gallery-hover-step: 6;
   --_blok-form-answer-ring: var(--blok-line-soft-overlay);
   --_blok-tab-hover: var(--blok-gray-fill-soft-overlay);
   --_blok-table-grip-outline: var(--blok-fill-raised);

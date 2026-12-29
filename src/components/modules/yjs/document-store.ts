@@ -2926,6 +2926,7 @@ export class DocumentStore {
    * `YjsManager.resetForRelineage`), and the rendered DOM.
    */
   public resetForRelineage(): void {
+    this.movedText.reset();
     this.swapDocument(() => undefined);
   }
 
@@ -2943,9 +2944,11 @@ export class DocumentStore {
     const others = [...(this.awareness?.states.keys() ?? [])].filter((client) => client !== this.awareness?.clientID);
     const theirs = this.awareness === null || others.length === 0 ? null : encodeAwarenessUpdate(this.awareness, others);
 
+    const former = this.ydoc.clientID;
+    // The new document's own id would clash with its next letters.
+    const { clientID } = new Y.Doc();
+
     this.swapDocument((doc) => {
-      // The new document's own id would clash with its next letters.
-      const { clientID } = new Y.Doc();
       const moved = moveChanges({ room: whole, refused, changes, clientID });
 
       Y.applyUpdate(doc, whole, REMOTE_APPLY_ORIGIN);
@@ -2957,6 +2960,7 @@ export class DocumentStore {
       });
       answer.moved = moved;
     });
+    this.movedText.roomTaken([former, clientID], [...refused, ...answer.moved?.aside ?? []].filter((update) => update !== null));
 
     if (this.awareness !== null && theirs !== null) {
       applyAwarenessUpdate(this.awareness, theirs, REMOTE_APPLY_ORIGIN);
@@ -2990,7 +2994,6 @@ export class DocumentStore {
     this.yPage = this.ydoc.getMap('page');
     this.structure = new StructureWatch(this.ydoc, this.yBlocksMap, this.yRootOrder);
     this.orders = new OrderMirror(this.ydoc, this.yBlocksMap, this.yRootOrder);
-    this.movedText.reset();
     fill(this.ydoc);
     this.ydoc.on('afterTransaction', this.readMoves);
 

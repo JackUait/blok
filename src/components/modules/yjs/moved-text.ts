@@ -412,16 +412,59 @@ export class MovedText {
   private returned: LeftBehind[] = [];
   private lastDeleted: OwnMove['older'] = null;
   private incoming: Uint8Array | null = null;
+  /** Ids this editor wrote under before the document was replaced by the room's own. */
+  private readonly formerClients = new Set<number>();
 
   constructor(private readonly host: MovedTextHost) {}
 
   public reset(): void {
+    this.forgetMoves();
+    this.leftBehind.clear();
+    this.formerClients.clear();
+  }
+
+  /**
+   * The document was replaced by the room's own: what a peer left behind is kept.
+   * @param clients - the ids this editor's text in the new document has
+   * @param setAside - changes whose words are offered, so they must not come back as well
+   */
+  public roomTaken(clients: readonly number[], setAside: readonly Uint8Array[]): void {
+    this.forgetMoves();
+    clients.forEach((client) => this.formerClients.add(client));
+
+    const offered = Y.createDeleteSet();
+
+    // A gap in an update is a struct too: its letters went with the moved half.
+    setAside.flatMap((update) => Y.decodeUpdate(update).structs).filter((struct) => struct instanceof Y.Item).forEach(({ id: { client, clock }, length: len }) => {
+      offered.clients.set(client, [...offered.clients.get(client) ?? [], { clock, len }]);
+    });
+
+    const gone = Y.mergeDeleteSets([offered]);
+
+    this.leftBehind.forEach((left, id) => {
+      const texts = left.texts
+        .map((text) => ({ ...text, unseen: new Set(text.shown.filter((unit) => text.unseen.has(keyOf(unit)) && !isIn(gone, unit)).map(keyOf)) }))
+        .filter(({ unseen }) => unseen.size > 0);
+      const values = left.values.filter((value) => !isIn(gone, value.id));
+
+      if (texts.length + values.length === 0) {
+        this.leftBehind.delete(id);
+      } else {
+        this.leftBehind.set(id, { blockId: id, texts, values });
+      }
+    });
+  }
+
+  private forgetMoves(): void {
     this.ownMoves = [];
     this.keptFor.clear();
     this.planned = [];
-    this.leftBehind.clear();
     this.returned = [];
     this.lastDeleted = null;
+  }
+
+  private isOwnClient(client: number, doc: Y.Doc | null): boolean {
+    return client === doc?.clientID || this.formerClients.has(client);
   }
 
   /**
@@ -482,7 +525,7 @@ export class MovedText {
     }
 
     const doc = transaction.doc;
-    const isOwn = (unit: Unit): boolean => unit.client === doc.clientID;
+    const isOwn = (unit: Unit): boolean => this.isOwnClient(unit.client, doc);
     const sent = { set: null as DeleteSet | null };
     const deletedByPeer = (): DeleteSet => {
       sent.set ??= Y.decodeUpdate(this.incoming ?? new Uint8Array()).ds;
@@ -494,7 +537,7 @@ export class MovedText {
 
     this.planTwins(change, deletedByPeer);
     change.removed.forEach((id) => this.planRemoved(change, id, isOwn, deletedByPeer, cut));
-    if ((doc.store.clients.get(doc.clientID)?.length ?? 0) > 0) {
+    if ([doc.clientID, ...this.formerClients].some((client) => (doc.store.clients.get(client)?.length ?? 0) > 0)) {
       [...change.removed, ...change.added].forEach((id) => this.keepUnseen(change, id, isOwn, deletedByPeer));
     }
     change.added.forEach((id) => this.returned.push(...[this.leftBehind.get(id) ?? []].flat()));
@@ -616,7 +659,7 @@ export class MovedText {
     }
 
     const doc = yblock.doc;
-    const isUnseen = (item: Y.Item): boolean => item.id.client === doc?.clientID && change.hadValue(item) && !isIn(deletedByPeer(), item.id);
+    const isUnseen = (item: Y.Item): boolean => this.isOwnClient(item.id.client, doc) && change.hadValue(item) && !isIn(deletedByPeer(), item.id);
     const data = yblock._map.get('data');
 
     // Turned into another type meanwhile: the old one comes back, and nothing in the new data fits it.

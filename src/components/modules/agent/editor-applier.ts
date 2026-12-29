@@ -20,6 +20,7 @@ import { adjustCaretOffset, captureCaretAcrossRewrite } from '../blockManager/re
 import { readCaretPosition, resolveCaretRange } from '../collaboration/caret-position';
 import type { CaretHistoryEntry } from '../yjs/types';
 import { createRevisionCounter, editorSnapshot } from './editor-snapshot';
+import { pageSelection } from '../../utils/page-selection';
 import { isBlockReadOnly, carriesReadOnly } from '../../utils/read-only-blocks';
 import { unconvertibleTools } from '../../utils/tools';
 import { dfsOrder } from '../../utils/tree-order';
@@ -627,7 +628,7 @@ export class EditorApplier implements AgentApplier {
   }
 
   private async keepingCaret(block: Block, write: () => Promise<unknown>): Promise<void> {
-    const selection = document.getSelection();
+    const selection = pageSelection();
     const restore = captureCaretAcrossRewrite(block, selection);
     const position = readCaretPosition(block.id, block.inputs, selection);
     const input = position === null ? undefined : block.inputs[position.inputIndex];

@@ -20,6 +20,7 @@ import { codeBreadcrumb } from './breadcrumb';
 import { caretLineIndex, LineRowMeter, rowHeight, textPosition } from './line-geometry';
 import type { CodeDOMRefs } from './dom-builder';
 import { handleCodeKeydown } from './code-keyboard';
+import { pageSelection } from '../../components/utils/page-selection';
 import { popoverOrSheet } from '../../components/utils/popover';
 import type { PopoverDesktop } from '../../components/utils/popover';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
@@ -1210,8 +1211,8 @@ export class CodeTool implements BlockTool {
    * the <br> (a stable boundary WebKit preserves).
    */
   private pinCaretBeforeSentinelBr(code: HTMLElement, br: HTMLBRElement): void {
-    const sel = window.getSelection();
-    if (!sel || sel.rangeCount === 0 || !sel.isCollapsed) return;
+    const sel = pageSelection();
+    if (!sel || !sel.isCollapsed) return;
 
     const range = sel.getRangeAt(0);
     const { startContainer, startOffset } = range;

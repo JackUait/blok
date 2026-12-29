@@ -25,7 +25,8 @@ const KNOWN = [ '--_blok-gap-top' ];
 
 /** Whether the element the selector styles is the one that wears the mark. */
 const stylesMarked = (selector: selectorParser.Selector): boolean => {
-  const last = selector.nodes.slice(selector.nodes.findLastIndex((node) => node.type === 'combinator') + 1);
+  const start = selector.nodes.reduce((at, node, index) => (node.type === 'combinator' ? index + 1 : at), 0);
+  const last = selector.nodes.slice(start);
 
   if (last.some((node) => selectorParser.isPseudoElement(node))) {
     return false;

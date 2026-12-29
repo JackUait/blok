@@ -602,7 +602,11 @@ export class BlockYjsSync {
 
   /** The local caret when it is in a block's own text, counted from both ends of that text. */
   public localCaret(): { blockId: string; anchor: TextPlace; head: TextPlace } | null {
-    const selection = document.getSelection();
+    // Asked anew for each message. An older "none" misses a caret put in a block
+    // since then without its focus, and the peer's text would drop that caret.
+    forgetNoSelection();
+
+    const selection = pageSelection();
     const node = selection?.focusNode ?? null;
     const block = node === null ? undefined : this.repository.getBlockByChildNode(node);
     const position = block === undefined ? null : readCaretPosition(block.id, block.inputs, selection);
@@ -1520,7 +1524,7 @@ export class BlockYjsSync {
       const remoteParentId = typeof rawParentId === 'string' ? rawParentId : null;
 
       if (remoteParentId !== block.parentId && !this.replayParentOfRun(block, remoteParentId, origin)) {
-        const restoreCaret = origin === 'remote' ? captureCaretAcrossMove(block, document.getSelection()) : null;
+        const restoreCaret = origin === 'remote' ? captureCaretAcrossMove(block, pageSelection()) : null;
 
         this.withAtomicOperation(() => {
           this.placeOrReparent(block, this.docPlacementInMemory(blockId, remoteParentId), remoteParentId);
@@ -1663,7 +1667,7 @@ export class BlockYjsSync {
       // put the caret back where the text was BEFORE the redo, so redoing
       // typed text left the caret at the end of the old text.
       const restoreCaret = origin === 'remote'
-        ? captureCaretAcrossRewrite(block, document.getSelection())
+        ? captureCaretAcrossRewrite(block, pageSelection())
         : null;
       const rebaseHistory = origin === 'remote' ? this.captureHistoryCaretsAcrossRewrite(block) : null;
       const success = await block.setData(data).finally(() => {
@@ -1901,7 +1905,7 @@ export class BlockYjsSync {
 
     const oldHolder = target.holder;
     const restoreCaret = record.replaySource === 'remote'
-      ? captureCaretAcrossRebuild(target, document.getSelection())
+      ? captureCaretAcrossRebuild(target, pageSelection())
       : null;
     // A closed toggle hid its children with a class the new tool knows nothing about.
     const hidByClosedToggle = record.tool !== target.name && findOwn(oldHolder, '[data-blok-toggle-open="false"]') !== null;

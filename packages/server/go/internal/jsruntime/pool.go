@@ -52,6 +52,9 @@ const (
 type Failure struct {
 	Kind Kind
 	Err  error
+	// Agent marks an agent call. Every one runs before the host writes, so
+	// its message can say that nothing was written.
+	Agent bool
 }
 
 func (f *Failure) Error() string {

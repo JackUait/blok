@@ -59,6 +59,8 @@ mod kept_documents_test;
 #[cfg(test)]
 mod large_batch_test;
 #[cfg(test)]
+mod limit_message_test;
+#[cfg(test)]
 mod normalize_test;
 #[cfg(test)]
 mod parity_test;

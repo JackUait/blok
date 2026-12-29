@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Blok.Server.Agent;
 using Blok.Server.Collab;
+using Blok.Server.Documents;
 using Blok.Server.Runtime;
 using Blok.Server.Tests.Collab;
 using Xunit;
@@ -28,12 +29,12 @@ public sealed class BlokAgentRoomTests
       """)!.AsObject());
   }
 
-  private (BlokAgentExecutor Executor, CollabRoomManager Rooms) Create(ICollabOperationStore? journal)
+  private (BlokAgentExecutor Executor, CollabRoomManager Rooms) Create(ICollabOperationStore? journal, IBlokRuntime? runtime = null)
   {
     var converter = new CollabDocConverter(time, RichTextRuntime.Reader);
     var rooms = new CollabRoomManager(store, endpoint, converter, new CollabRoomOptions(), time, _ => { }, journal);
 
-    return (new BlokAgentExecutor(Runtime.Value, rooms, converter), rooms);
+    return (new BlokAgentExecutor(runtime ?? Runtime.Value, rooms, converter), rooms);
   }
 
   [Fact]
@@ -288,7 +289,7 @@ public sealed class BlokAgentRoomTests
   [Fact]
   public async Task AStoredBatchOverEveryBlockOfALargeDocumentFitsTheDefaultBudget()
   {
-    var session = new BlokAgentExecutor(Runtime.Value).OpenSession(Actor);
+    var session = new BlokAgentExecutor(DefaultBudget()).OpenSession(Actor);
     var document = LargeDocument();
 
     foreach (var (batch, expected) in new[] { (LargeBatch(), LargeSize), (UndoBatch, 0), (RedoBatch, LargeSize) })
@@ -305,7 +306,7 @@ public sealed class BlokAgentRoomTests
   public async Task ARoomBatchOverEveryBlockOfALargeDocumentFitsTheDefaultBudget()
   {
     endpoint.HoldsDocument(DocId, JsonNode.Parse(LargeDocument())!.AsObject());
-    var (executor, rooms) = Create(operations);
+    var (executor, rooms) = Create(operations, DefaultBudget());
 
     foreach (var (batch, expected) in new[] { (LargeBatch(), LargeSize), (UndoBatch, 0), (RedoBatch, LargeSize) })
     {
@@ -320,7 +321,7 @@ public sealed class BlokAgentRoomTests
   public async Task ALargeRoomBatchThatFailsAtItsLastCommandLeavesTheRoomAsItWas()
   {
     endpoint.HoldsDocument(DocId, JsonNode.Parse(LargeDocument())!.AsObject());
-    var (executor, rooms) = Create(operations);
+    var (executor, rooms) = Create(operations, DefaultBudget());
     var before = (await StateAsync(rooms))["blocks"]!.ToJsonString();
     var head = await HeadAsync(rooms);
 
@@ -329,6 +330,49 @@ public sealed class BlokAgentRoomTests
     Assert.Equal("BLOCK_NOT_FOUND", JsonNode.Parse(execution.ResultJson)!["error"]!["code"]!.GetValue<string>());
     Assert.Equal(before, (await StateAsync(rooms))["blocks"]!.ToJsonString());
     Assert.Equal(head, await HeadAsync(rooms));
+  }
+
+  public static TheoryData<long, int, BlokConversionFailure, string> Limits => new()
+  {
+    { 160L * 1024 * 1024, 60_000, BlokConversionFailure.DocumentTooLarge, "The agent call ran past the runtime's per-call allocation budget. Nothing was written." },
+    { 16L * 1024 * 1024 * 1024, 100, BlokConversionFailure.TimedOut, "The agent call ran past the runtime's timeout. Nothing was written." },
+  };
+
+  // Twins in go/blokagent and rust blokagent: limit_message_test.
+  [Theory]
+  [MemberData(nameof(Limits))]
+  public async Task ABatchThatHitsALimitSaysSoAndThatNothingWasWritten(long budget, int milliseconds, BlokConversionFailure reason, string message)
+  {
+    endpoint.HoldsDocument(DocId, JsonNode.Parse(LargeDocument())!.AsObject());
+    var (executor, rooms) = Create(operations, new LimitedCalls(Runtime.Value, budget, TimeSpan.FromMilliseconds(milliseconds)));
+    var before = (await StateAsync(rooms))["blocks"]!.ToJsonString();
+    var head = await HeadAsync(rooms);
+
+    foreach (var run in new Func<Task>[]
+    {
+      async () => await executor.ExecuteAsync(LargeDocument(), LargeBatch(), Actor),
+      async () => await executor.ExecuteInRoomAsync(DocId, LargeBatch(), Actor),
+    })
+    {
+      var error = await Assert.ThrowsAsync<BlokDocumentConversionException>(run);
+
+      Assert.Equal(reason, error.Reason);
+      Assert.Equal(message, error.Message);
+      Assert.NotNull(error.InnerException);
+      Assert.IsNotType<BlokDocumentConversionException>(error.InnerException);
+    }
+    Assert.Equal(before, (await StateAsync(rooms))["blocks"]!.ToJsonString());
+    Assert.Equal(head, await HeadAsync(rooms));
+  }
+
+  // The default budget, with time enough for a busy machine.
+  private static LimitedCalls DefaultBudget() => new(Runtime.Value, 512L * 1024 * 1024, TimeSpan.FromMinutes(1));
+
+  /// <summary>The real runtime, with other limits.</summary>
+  private sealed class LimitedCalls(IBlokRuntime inner, long budget, TimeSpan limit) : IBlokRuntime
+  {
+    public ValueTask<string> InvokeAsync(string operation, string inputJson, TimeSpan? timeout = null, CancellationToken cancellationToken = default) =>
+        inner.InvokeAsync(operation, inputJson, limit, budget, cancellationToken);
   }
 
   private sealed class RoomTarget(string docId) : IBlokPageTarget

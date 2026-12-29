@@ -58,7 +58,7 @@ func fromJSON(err error) error {
 func fromRuntime(err error) error {
 	var failure *jsruntime.Failure
 	if errors.As(err, &failure) {
-		return &blokdocs.ConversionError{Reason: blokdocs.Reason(failure.Kind), Err: failure}
+		return &blokdocs.ConversionError{Reason: blokdocs.Reason(failure.Kind), Err: &jsruntime.Failure{Kind: failure.Kind, Err: failure.Err, Agent: true}}
 	}
 	return err
 }

@@ -96,7 +96,17 @@ impl fmt::Display for Error {
             Error::Json(err) => write!(f, "blokagent: not JSON: {err}"),
             Error::Argument { message, .. } => f.write_str(message),
             Error::InvalidOperation(message) | Error::InvalidData(message) => f.write_str(message),
-            Error::Conversion(err) => err.fmt(f),
+            // Every agent call runs before the host writes.
+            // LOCKSTEP: C# AgentRuntimeCalls, Go ConversionError.Error.
+            Error::Conversion(err) => match err.reason {
+                Reason::TimedOut => f.write_str(
+                    "The agent call ran past the runtime's timeout. Nothing was written.",
+                ),
+                Reason::DocumentTooLarge => f.write_str(
+                    "The agent call ran past the runtime's per-call allocation budget. Nothing was written.",
+                ),
+                _ => err.fmt(f),
+            },
             Error::Constraint(err) => err.fmt(f),
             Error::Cancelled(CancelReason::Cancelled) => f.write_str("context canceled"),
             Error::Cancelled(CancelReason::DeadlineExceeded) => {

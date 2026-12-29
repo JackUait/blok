@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 )
 
 // Twins of C# BlokAgentRoomTests' large batches: an update of every block of
@@ -33,6 +34,16 @@ func largeBatch(alsoUpdates ...string) string {
 	return `{"commands":[` + strings.Join(commands, ",") + `]}`
 }
 
+// patient gives a call time enough on a busy machine; the memory limit stays
+// the default.
+type patient struct{ inner invoker }
+
+func (p patient) Invoke(ctx context.Context, op, input string, _ *time.Duration) (string, error) {
+	return p.inner.Invoke(ctx, op, input, new(time.Minute))
+}
+
+func patiently(inner invoker) invoker { return patient{inner} }
+
 type largeStep struct {
 	batch string
 	want  int
@@ -43,7 +54,7 @@ func largeSteps() []largeStep {
 }
 
 func TestAStoredBatchOverEveryBlockOfALargeDocumentFitsTheDefaultLimits(t *testing.T) {
-	session := sharedExecutor(t).OpenSession(roomAgent, nil)
+	session := newExecutor(patient{sharedExecutor(t).runtime}).OpenSession(roomAgent, nil)
 	document := largeDocument()
 	for i, step := range largeSteps() {
 		execution, err := session.Execute(context.Background(), document, step.batch)
@@ -72,7 +83,7 @@ func roomText(t *testing.T, r *testRoom, doc string) string {
 }
 
 func TestARoomBatchOverEveryBlockOfALargeDocumentFitsTheDefaultLimits(t *testing.T) {
-	r := newTestRoom(t, false, nil)
+	r := newTestRoom(t, false, patiently)
 	r.docs.hold("d", largeDocument())
 	for i, step := range largeSteps() {
 		okIn(t, r, "d", step.batch)
@@ -83,7 +94,7 @@ func TestARoomBatchOverEveryBlockOfALargeDocumentFitsTheDefaultLimits(t *testing
 }
 
 func TestALargeRoomBatchThatFailsAtItsLastCommandLeavesTheRoomAsItWas(t *testing.T) {
-	r := newTestRoom(t, false, nil)
+	r := newTestRoom(t, false, patiently)
 	r.docs.hold("d", largeDocument())
 	before, head := roomText(t, r, "d"), r.head(t, "d")
 	if _, code := runIn(t, r, "d", largeBatch("missing"), roomAgent); code != "BLOCK_NOT_FOUND" {

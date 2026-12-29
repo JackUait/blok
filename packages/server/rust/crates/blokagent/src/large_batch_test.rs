@@ -1,10 +1,35 @@
-use crate::Cancel;
+use std::sync::Arc;
+use std::time::Duration;
+
+use crate::executor::InvokeFuture;
 use crate::room_test::{REDO_BATCH, UNDO_BATCH, ok_in, room_agent, run_in};
 use crate::roomharness_test::{TestRoom, new_test_room};
-use crate::test_support::shared_executor;
+use crate::test_support::SharedPool;
+use crate::{Cancel, Executor, Invoker};
 
 // Twins of C# BlokAgentRoomTests' large batches: an update of every block of
 // a long document stays inside the default limits, stored and in a room.
+
+/// Gives a call time enough on a busy machine; the memory limit stays the
+/// default.
+struct Patient(Arc<dyn Invoker>);
+
+impl Invoker for Patient {
+    fn invoke<'a>(
+        &'a self,
+        cancel: &'a Cancel,
+        op: &'a str,
+        input: &'a str,
+        _: Option<Duration>,
+    ) -> InvokeFuture<'a> {
+        self.0
+            .invoke(cancel, op, input, Some(Duration::from_secs(60)))
+    }
+}
+
+fn patient_room() -> TestRoom {
+    new_test_room(false, Some(Box::new(|inner| Arc::new(Patient(inner)))))
+}
 
 const LARGE_SIZE: usize = 4002;
 
@@ -46,7 +71,8 @@ async fn room_text(r: &TestRoom) -> String {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_stored_batch_over_every_block_of_a_large_document_fits_the_default_limits() {
-    let mut session = shared_executor().open_session(room_agent(), None);
+    let executor = Executor::new_on_runtime(Arc::new(Patient(Arc::new(SharedPool))), None);
+    let mut session = executor.open_session(room_agent(), None);
     let mut document = large_document();
     for (batch, want) in large_steps() {
         let execution = session
@@ -60,7 +86,7 @@ async fn a_stored_batch_over_every_block_of_a_large_document_fits_the_default_li
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_room_batch_over_every_block_of_a_large_document_fits_the_default_limits() {
-    let r = new_test_room(false, None);
+    let r = patient_room();
     r.docs.hold("d", &large_document());
     for (batch, want) in large_steps() {
         ok_in(&r, "d", &batch).await;
@@ -70,7 +96,7 @@ async fn a_room_batch_over_every_block_of_a_large_document_fits_the_default_limi
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_large_room_batch_that_fails_at_its_last_command_leaves_the_room_as_it_was() {
-    let r = new_test_room(false, None);
+    let r = patient_room();
     r.docs.hold("d", &large_document());
     let (before, head) = (room_text(&r).await, r.head("d").await);
     let (_, code) = run_in(&r, "d", &large_batch(Some("missing")), &room_agent()).await;

@@ -94,8 +94,8 @@ internal sealed class BlokAgentExecutor(IBlokRuntime runtime) : IBlokAgentExecut
 
     try
     {
-      output = JsonNode.Parse(await runtime.InvokeAsync(
-          "agentExecute", input.ToJsonString(), cancellationToken: cancellationToken))
+      output = JsonNode.Parse(await runtime.InvokeAgentAsync(
+          "agentExecute", input.ToJsonString(), cancellationToken))
           ?? throw new InvalidOperationException("The Blok runtime returned no agent execution.");
     }
     catch (Exception error) when (made is { Count: > 0 })
@@ -149,7 +149,7 @@ internal sealed class BlokAgentExecutor(IBlokRuntime runtime) : IBlokAgentExecut
       return (null, null);
     }
 
-    var needed = JsonNode.Parse(await runtime.InvokeAsync("agentPagesNeeded", input.ToJsonString(), cancellationToken: cancellationToken)) as JsonObject
+    var needed = JsonNode.Parse(await runtime.InvokeAgentAsync("agentPagesNeeded", input.ToJsonString(), cancellationToken)) as JsonObject
         ?? throw new InvalidOperationException("The Blok runtime returned no page count.");
 
     if (needed["result"] is JsonObject refused)
@@ -233,8 +233,8 @@ internal sealed class BlokAgentExecutor(IBlokRuntime runtime) : IBlokAgentExecut
   private async ValueTask<BlokAgentExecution> RunPageActionAsync(
       JsonObject input, BlokAgentActor actor, IBlokPageTarget pages, CancellationToken cancellationToken)
   {
-    var output = JsonNode.Parse(await runtime.InvokeAsync(
-        "agentPlanHost", input.ToJsonString(), cancellationToken: cancellationToken))
+    var output = JsonNode.Parse(await runtime.InvokeAgentAsync(
+        "agentPlanHost", input.ToJsonString(), cancellationToken))
         ?? throw new InvalidOperationException("The Blok runtime returned no host plan.");
     var sourceResult = output["result"] as JsonObject
         ?? throw new InvalidOperationException("The Blok runtime returned no source result.");
@@ -352,8 +352,8 @@ internal sealed class BlokAgentExecutor(IBlokRuntime runtime) : IBlokAgentExecut
   public async ValueTask<string> GetContractAsync(
       BlokAgentOptions? options = null, CancellationToken cancellationToken = default)
   {
-    var output = JsonNode.Parse(await runtime.InvokeAsync(
-        "manifest", Common(options).ToJsonString(), cancellationToken: cancellationToken))
+    var output = JsonNode.Parse(await runtime.InvokeAgentAsync(
+        "manifest", Common(options).ToJsonString(), cancellationToken))
         ?? throw new InvalidOperationException("The Blok runtime returned no agent contract.");
 
     return output["contract"]?.ToJsonString()
@@ -367,8 +367,8 @@ internal sealed class BlokAgentExecutor(IBlokRuntime runtime) : IBlokAgentExecut
 
     input["history"] = new JsonObject();
 
-    var output = JsonNode.Parse(await runtime.InvokeAsync(
-        "manifest", input.ToJsonString(), cancellationToken: cancellationToken))
+    var output = JsonNode.Parse(await runtime.InvokeAgentAsync(
+        "manifest", input.ToJsonString(), cancellationToken))
         ?? throw new InvalidOperationException("The Blok runtime returned no agent contract.");
 
     return output["contract"]?.ToJsonString()
@@ -378,8 +378,8 @@ internal sealed class BlokAgentExecutor(IBlokRuntime runtime) : IBlokAgentExecut
   public async ValueTask<string> GetRoomContractAsync(
       BlokAgentOptions? options = null, CancellationToken cancellationToken = default)
   {
-    var output = JsonNode.Parse(await runtime.InvokeAsync(
-        "manifest", RoomCommon(options).ToJsonString(), cancellationToken: cancellationToken))
+    var output = JsonNode.Parse(await runtime.InvokeAgentAsync(
+        "manifest", RoomCommon(options).ToJsonString(), cancellationToken))
         ?? throw new InvalidOperationException("The Blok runtime returned no agent contract.");
 
     return output["contract"]?.ToJsonString()
@@ -460,7 +460,7 @@ internal sealed class BlokAgentExecutor(IBlokRuntime runtime) : IBlokAgentExecut
       // Jint checks the batch against the contract the host's options build; only its
       // "nothing to replay" answer, from a session that holds no steps, lets the room replay.
       input["document"] = new JsonObject { ["blocks"] = new JsonArray() };
-      var gate = JsonNode.Parse(await runtime.InvokeAsync("agentExecute", input.ToJsonString(), cancellationToken: cancellationToken))?["result"] as JsonObject
+      var gate = JsonNode.Parse(await runtime.InvokeAgentAsync("agentExecute", input.ToJsonString(), cancellationToken))?["result"] as JsonObject
           ?? throw new InvalidOperationException("The Blok runtime returned no agent result.");
 
       if (gate["error"]?["code"]?.GetValue<string>() is not ("NOTHING_TO_UNDO" or "NOTHING_TO_REDO"))
@@ -890,7 +890,7 @@ internal sealed class BlokAgentExecutor(IBlokRuntime runtime) : IBlokAgentExecut
     }
 
     input["document"] = document;
-    var output = JsonNode.Parse(await runtime.InvokeAsync("agentExecute", input.ToJsonString(), cancellationToken: cancellationToken))
+    var output = JsonNode.Parse(await runtime.InvokeAgentAsync("agentExecute", input.ToJsonString(), cancellationToken))
         ?? throw new InvalidOperationException("The Blok runtime returned no agent execution.");
     var result = output["result"] as JsonObject
         ?? throw new InvalidOperationException("The Blok runtime returned no agent result.");
@@ -1183,7 +1183,7 @@ internal sealed class BlokAgentExecutor(IBlokRuntime runtime) : IBlokAgentExecut
     batch["expectRevision"] = current;
     input["document"] = document;
 
-    var output = JsonNode.Parse(await runtime.InvokeAsync("agentExecute", input.ToJsonString(), cancellationToken: cancellationToken));
+    var output = JsonNode.Parse(await runtime.InvokeAgentAsync("agentExecute", input.ToJsonString(), cancellationToken));
 
     if (output?["result"] is not JsonObject result || result["error"]?["code"]?.GetValue<string>() != "STALE")
     {

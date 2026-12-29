@@ -1,6 +1,7 @@
 import { logLabeled } from '../../utils/logger';
 
 import { decode, encode } from './sync-wire';
+import type { CollaborationConnectResult } from '../../../../types/api';
 import type {
   CollabOutbox,
   CollabOutboxRow,
@@ -690,12 +691,13 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
   const scheduleReconnect = (code: number | undefined, reason: string | undefined): void => {
     const delay = nextDelayMs(code);
 
-    report('offline', { code, reason, retryInMs: delay });
-
+    // Before the report: a host may call `connectNow` from it, which has to find this timer.
     state.reconnectTimer = setTimeout(() => {
       state.reconnectTimer = null;
       cycle.open();
     }, delay);
+
+    report('offline', { code, reason, retryInMs: delay });
   };
 
   /**
@@ -1916,6 +1918,27 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
       }
 
       openGeneration();
+    },
+    connectNow: (): CollaborationConnectResult => {
+      if (state.destroyed || state.phase === 'terminal') {
+        return 'stopped';
+      }
+
+      if (state.synced) {
+        return 'connected';
+      }
+
+      // No timer after the first try: one runs, or starts by itself once the
+      // edits that must leave the document are aside.
+      if (state.phase !== 'idle' && state.reconnectTimer === null) {
+        return 'running';
+      }
+
+      // `firstSyncsMissed` and `attempt` stay: they hold the waits reached so far.
+      state.reconnectTimer = clearTimer(state.reconnectTimer);
+      openGeneration();
+
+      return 'started';
     },
     sendUnsent,
     announceDeparture: (): void => {

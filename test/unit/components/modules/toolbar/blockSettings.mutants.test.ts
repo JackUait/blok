@@ -244,6 +244,7 @@ type BlokMock = {
     replace: Mock<(block: Block, tool: string, data?: unknown) => Block>;
     insert: Mock<(options: unknown) => Block>;
     removeBlock: Mock<(block: Block, addLastBlock: boolean) => Promise<void>>;
+    removeTogether: Mock<(blocks: readonly Block[], options: { addLastBlock: boolean }) => Promise<void>>;
     getBlockIndex: Mock<(block: Block) => number>;
     getBlockById: Mock<(id: string) => Block | undefined>;
     getBlock: Mock<(holder: HTMLElement) => Block | undefined>;
@@ -286,6 +287,7 @@ const createBlokMock = (config: BlokConfig): BlokMock => ({
     replace: vi.fn(() => asBlock(createBlockStub())),
     insert: vi.fn(() => asBlock(createBlockStub())),
     removeBlock: vi.fn(async () => undefined),
+    removeTogether: vi.fn(async () => undefined),
     getBlockIndex: vi.fn(() => 0),
     getBlockById: vi.fn(() => undefined),
     getBlock: vi.fn(() => undefined),
@@ -1576,9 +1578,10 @@ describe('BlockSettings — mutation coverage', () => {
         style: 'ordered',
       });
       // Only the blocks folded into the first one are removed.
-      expect(blok.BlockManager.removeBlock).toHaveBeenCalledTimes(1);
-      expect(blok.BlockManager.removeBlock.mock.calls[0][0]).toBe(asBlock(second));
-      expect(blok.BlockManager.removeBlock.mock.calls[0][1]).toBe(false);
+      expect(blok.BlockManager.removeTogether).toHaveBeenCalledTimes(1);
+      expect(blok.BlockManager.removeTogether.mock.calls[0][0]).toHaveLength(1);
+      expect(blok.BlockManager.removeTogether.mock.calls[0][0][0]).toBe(asBlock(second));
+      expect(blok.BlockManager.removeTogether.mock.calls[0][1]).toStrictEqual({ addLastBlock: false });
       expect(blok.BlockSelection.selectBlock.mock.calls).toStrictEqual([[asBlock(merged)]]);
       expect(blok.Caret.setToBlock).not.toHaveBeenCalled();
     });
@@ -1597,7 +1600,7 @@ describe('BlockSettings — mutation coverage', () => {
       await activatable(childrenOf(items, 'convert-to'), 'list').onActivate({});
 
       expect(blok.BlockManager.replace).not.toHaveBeenCalled();
-      expect(blok.BlockManager.removeBlock).not.toHaveBeenCalled();
+      expect(blok.BlockManager.removeTogether).not.toHaveBeenCalled();
       expect(blok.Caret.setToBlock).not.toHaveBeenCalled();
     });
 

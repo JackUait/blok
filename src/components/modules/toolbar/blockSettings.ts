@@ -2009,14 +2009,8 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
      */
     const newBlock = BlockManager.replace(firstBlock, targetToolName, newBlockData);
 
-    /**
-     * Remove the remaining blocks (they've been merged into the first one)
-     */
-    const remainingBlocks = blocks.slice(1);
-
-    for (const block of remainingBlocks) {
-      await BlockManager.removeBlock(block, false);
-    }
+    // First to last: hosts hear of the removals in this order.
+    await BlockManager.removeTogether(blocks.slice(1), { addLastBlock: false });
 
     return newBlock;
   }

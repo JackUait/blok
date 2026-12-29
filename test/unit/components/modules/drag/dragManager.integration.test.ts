@@ -5339,7 +5339,10 @@ describe("DragManager - Component Integration", () => {
       (crumbBlock as unknown as { tool: unknown }).tool = { isLayout: false, settings };
       const bindOutsideStep = vi.fn();
 
-      Object.assign(setup.modules.BlockManager, { removeBlock });
+      const removeTogether = vi.fn((blocks: readonly Block[], { addLastBlock }: { addLastBlock: boolean }) =>
+        Promise.all(blocks.map(block => removeBlock(block, addLastBlock))).then(() => undefined));
+
+      Object.assign(setup.modules.BlockManager, { removeBlock, removeTogether });
       // The removal makes the step: before it the top is an older one.
       Object.assign(setup.modules.YjsManager, { topUndoToken: vi.fn(() => (removed.any ? token : undefined)), bindOutsideStep });
       Object.assign(setup.modules, {
@@ -5359,7 +5362,7 @@ describe("DragManager - Component Integration", () => {
       ((crumbBlock.holder.querySelector("[data-blok-element-content]") as HTMLElement).getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 200, 100, 44));
       document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 222 }));
 
-      return { ...setup, crumb, crumbBlock, removeBlock, savePart, token, bindOutsideStep };
+      return { ...setup, crumb, crumbBlock, removeBlock, removeTogether, savePart, token, bindOutsideStep };
     };
 
     // gate r10: a dragged block's nested child went to the page and stayed here too.
@@ -5369,7 +5372,7 @@ describe("DragManager - Component Integration", () => {
         { id: "block-1", type: "paragraph", data: { text: "P" }, content: ["child"] },
         { id: "child", type: "paragraph", data: { text: "C" }, parent: "block-1" },
       ];
-      const { blocks, modules, removeBlock, crumbBlock } = crumbSetup({ loadDocument: vi.fn(() => ({ blocks: [] })), saveDocument }, saved, target);
+      const { blocks, modules, removeBlock, removeTogether, crumbBlock } = crumbSetup({ loadDocument: vi.fn(() => ({ blocks: [] })), saveDocument }, saved, target);
       const child = createBlockStub({ id: "child", parentId: "block-1" });
 
       blocks.splice(1, 0, child);
@@ -5380,6 +5383,8 @@ describe("DragManager - Component Integration", () => {
 
       expect(saveDocument).toHaveBeenCalledWith("top", { blocks: [saved[0], saved[1]] });
       expect(removeBlock.mock.calls.map(([block]) => block.id)).toEqual(["child", "block-1"]);
+      // One removal for all of them: a table that loses its lines one by one saves every cell each time.
+      expect(removeTogether).toHaveBeenCalledTimes(1);
       expect(modules.BlockManager.move).not.toHaveBeenCalled();
     });
 

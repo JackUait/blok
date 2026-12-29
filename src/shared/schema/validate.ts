@@ -608,17 +608,24 @@ const readSchema = (schema: Schema): { error?: string; fits?: Fits } => {
   return error === undefined ? { fits: fitsOf(schema) } : { error };
 };
 
-const fixedSchemas = new WeakMap<Schema, ReturnType<typeof readSchema>>();
+type Validate = (schema: Schema, value: unknown) => SchemaProblem[];
+
+/** A validateAgainst that reads each schema once: use one for as long as no schema can change. */
+export const fixedValidator = (): Validate => {
+  const read = new WeakMap<Schema, ReturnType<typeof readSchema>>();
+
+  return (schema, value) => {
+    const checked = read.get(schema) ?? readSchema(schema);
+
+    read.set(schema, checked);
+
+    // The full check runs only for a value that does not fit: it names what is wrong.
+    return checked.fits?.(value) === true ? [] : checkValue(schema, value, checked.error);
+  };
+};
 
 /** validateAgainst for a schema that never changes, such as a contract's: it reads the schema itself once. */
-export const validateAgainstFixed = (schema: Schema, value: unknown): SchemaProblem[] => {
-  const checked = fixedSchemas.get(schema) ?? readSchema(schema);
-
-  fixedSchemas.set(schema, checked);
-
-  // The full check runs only for a value that does not fit: it names what is wrong.
-  return checked.fits?.(value) === true ? [] : checkValue(schema, value, checked.error);
-};
+export const validateAgainstFixed: Validate = fixedValidator();
 
 const findUnknown = (schema: unknown, path: string): string[] => {
   if (!isRecord(schema)) {

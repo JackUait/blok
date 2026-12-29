@@ -1,5 +1,6 @@
 import type { API, BlockAPI } from '../../../types';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
+import { atGoEnd } from '../../components/events/ChangeBatch';
 import { hasCrossHostSelectionWithin } from '../../components/selection/cross-block-range';
 import { convertStringToBlockData } from '../../components/utils/blocks';
 import { linkToHtml } from '../../components/utils/copy-as-link';
@@ -2748,8 +2749,18 @@ export class TableCellBlocks {
 
       return;
     }
-    this.onCellReferenceDropped?.();
+    // Many removals in a row: each signal reads every cell.
+    if (!atGoEnd(this.signalNow)) {
+      this.signalNow();
+    }
   }
+
+  /** One function for good: it then runs once. */
+  private readonly signalNow = (): void => {
+    if (!this.isDestroyed) {
+      this.onCellReferenceDropped?.();
+    }
+  };
 
   /**
    * A replay takes blocks out one by one, in one task, and each signal reads

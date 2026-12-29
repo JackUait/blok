@@ -1006,8 +1006,12 @@ export class DatabaseTabBar {
       onSelect: (viewId, byKeyboard) => {
         this.activateTab(viewId, byKeyboard);
       },
-      onReorder: (viewId, afterId, beforeId) => this.reorderBetween(viewId, afterId, beforeId),
+      // The list can outlive the right to change views: setReadOnly keeps it open.
+      onReorder: (viewId, afterId, beforeId) => {
+        if (!this.readOnly) this.reorderBetween(viewId, afterId, beforeId);
+      },
       onMenu: (button, viewId, row) => {
+        if (this.readOnly) return;
         const tab = this.element?.querySelector<HTMLElement>(`[data-blok-database-tab][data-view-id="${CSS.escape(viewId)}"]`);
 
         this.showViewMenu(button, viewId, {
@@ -1296,6 +1300,9 @@ export class DatabaseTabBar {
     }
 
     if (state) {
+      // Their rows change views. The "N more…" list stays: it also picks one.
+      this.closeContextPopover();
+      this.closeViewPopover();
       this.addBtnEl.remove();
     } else {
       // Only re-attach to bar if the button isn't already placed elsewhere (e.g. title row)

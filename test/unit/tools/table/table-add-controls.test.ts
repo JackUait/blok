@@ -14,16 +14,18 @@ const georgianI18n: I18n = {
 const mockOnHover = vi.fn();
 const mockHide = vi.fn();
 const mockShow = vi.fn();
-const mockCreateTooltipContent = vi.fn((_lines: string[]) => document.createElement('div'));
+const mockCreateTooltipContent = vi.fn((_lines: string[], _ink?: string) => document.createElement('div'));
 
 vi.mock('../../../../src/components/utils/tooltip', () => ({
+  show: vi.fn(),
   onHover: (...args: unknown[]): void => { mockOnHover(...(args as [unknown, unknown, unknown])); },
   hide: (): void => { mockHide(); },
   showReadout: (...args: unknown[]): void => { mockShow(...args); },
 }));
 
 vi.mock('../../../../src/components/modules/toolbar/tooltip', () => ({
-  createTooltipContent: (...args: unknown[]): HTMLElement => mockCreateTooltipContent(...(args as [string[]])),
+  TOOLTIP_INK: 'tooltip-ink',
+  createTooltipContent: (...args: unknown[]): HTMLElement => mockCreateTooltipContent(...(args as [string[], string?])),
 }));
 
 const ADD_ROW_ATTR = 'data-blok-table-add-row';
@@ -1358,7 +1360,7 @@ describe('TableAddControls', () => {
       expect(mockCreateTooltipContent).toHaveBeenCalledWith([
         'tools.table.clickToAddRow',
         'tools.table.dragToAddRemoveRows',
-      ]);
+      ], 'tooltip-ink');
     });
 
     it('creates tooltip content with Click and Drag lines for the column button', () => {
@@ -1377,7 +1379,7 @@ describe('TableAddControls', () => {
       expect(mockCreateTooltipContent).toHaveBeenCalledWith([
         'tools.table.clickToAddColumn',
         'tools.table.dragToAddRemoveColumns',
-      ]);
+      ], 'tooltip-ink');
     });
 
     it('distinguishes Georgian drag instructions from the paired click actions', () => {
@@ -1396,11 +1398,11 @@ describe('TableAddControls', () => {
       expect(mockCreateTooltipContent).toHaveBeenNthCalledWith(1, [
         'დააწკაპუნეთ ახალი სტრიქონის დასამატებლად',
         'ჩავლებით გადაიტანეთ სტრიქონების დასამატებლად ან წასაშლელად',
-      ]);
+      ], 'tooltip-ink');
       expect(mockCreateTooltipContent).toHaveBeenNthCalledWith(2, [
         'დააწკაპუნეთ ახალი სვეტის დასამატებლად',
         'ჩავლებით გადაიტანეთ სვეტების დასამატებლად ან წასაშლელად',
-      ]);
+      ], 'tooltip-ink');
     });
 
     it('shows dimension tooltip when row drag exceeds threshold', () => {

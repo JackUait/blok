@@ -3422,12 +3422,12 @@ describe('resize wiring', () => {
     expect(scrollHazeMock().update).toHaveBeenCalledTimes(1);
   });
 
-  it('hides the grips while a resize drag runs', () => {
+  it('keeps the grips while a resize drag runs, as in Notion', () => {
     createHarness();
 
-    (resizeArgs()[3] as ResizeHook)();
+    (resizeArgs()[3] as ResizeHook | undefined)?.();
 
-    expect(rowColMock().hideAllGrips).toHaveBeenCalledTimes(1);
+    expect(rowColMock().hideAllGrips).not.toHaveBeenCalled();
   });
 
   it('keeps the add-row button and the haze in step during the drag', () => {
@@ -4648,12 +4648,10 @@ describe('gestures that run after their collaborators are gone', () => {
   it('runs the resize callbacks after a teardown', () => {
     const harness = createHarness();
     const args = resizeArgs();
-    const onResizeDragStart = args[3] as () => void;
     const onResizeDragEnd = args[4] as () => void;
 
     harness.subsystems.teardown();
 
-    expect(() => onResizeDragStart()).not.toThrow();
     expect(() => onResizeDragEnd()).not.toThrow();
   });
 });

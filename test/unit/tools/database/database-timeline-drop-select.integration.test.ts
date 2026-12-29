@@ -132,6 +132,8 @@ describe('timeline bar drop selection', () => {
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
 
     expect(timeline.hasAttribute('data-dragging')).toBe(false);
+    // shots/notion db-timeline-bar-escape.stretch.key: the pick of the edge press goes too.
+    expect(holder?.querySelector('[data-blok-database-timeline-row][data-row-id="r2"]')?.hasAttribute('data-blok-database-row-selected')).toBe(false);
     pointer('pointermove', document, xOf(addDays(today(), 3)));
     pointer('pointerup', document, xOf(addDays(today(), 3)));
     await quiet();

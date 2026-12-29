@@ -353,9 +353,10 @@ test.describe('dependencies', () => {
       };
     });
 
-    expect(drawn.ring).toEqual(['8px', '8px', '2px', 'rgb(173, 169, 163)', 'none']);
+    // Something blocks this bar, so its connector is in the arrow's color.
+    expect(drawn.ring).toEqual(['8px', '8px', '2px', 'rgb(216, 163, 47)', 'none']);
     expect(drawn.ringStart).toBeCloseTo(6, 0);
-    expect(drawn.line).toEqual(['7px', '2px', 'rgb(173, 169, 163)', 'none']);
+    expect(drawn.line).toEqual(['7px', '2px', 'rgb(216, 163, 47)', 'none']);
     expect(drawn.lineStart).toBeCloseTo(-1, 0);
     expect(drawn.own).toEqual(['0px', 'rgba(0, 0, 0, 0)']);
   });

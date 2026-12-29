@@ -46,6 +46,7 @@ import { startInlineRename } from '../../components/utils/inline-rename';
 import { syncCommentBadge } from './database-comment-badge';
 import type { CommentBadges } from './database-comment-badge';
 import { createRowGutter } from './database-row-gutter';
+import { hideRingUntilBlur, restView } from './rest-after-drop';
 import { openNoDatePanel } from './database-no-date';
 import type { NoDateControl } from './database-no-date';
 import type { DatabasePanel } from './database-panel';
@@ -369,6 +370,8 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     const body = document.createElement('div');
 
     body.setAttribute('data-blok-database-timeline-body', '');
+    // Core leaves Shift-click inside to pickRow.
+    body.setAttribute(DATA_ATTR.selectionOwner, '');
     if (this.tableShown) {
       body.appendChild(this.createTable());
     }
@@ -1364,6 +1367,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
 
       // Just past the end edge, so it never takes the resize zone.
       link.setAttribute('data-blok-database-timeline-link-handle', '');
+      link.toggleAttribute('data-linked', (this.options.arrows ?? []).some((arrow) => arrow.from === row.id || arrow.to === row.id));
       link.setAttribute('aria-hidden', 'true');
       link.innerHTML = IconChevronRight20;
       // The hover rule keys on this, not on `svg`: a tag after :hover restyles every icon under any hovered element.
@@ -1927,7 +1931,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
 
   /**
    * Notion: a curve from the source bar's end to the pointer while a dependency is drawn.
-   * Over another bar it snaps to that bar's start and ends in an arrowhead.
+   * It is gray (database.css) until it is over another bar, where it snaps to that bar's start.
    */
   private drawLinkPreview(rowId: string, drawn: SVGSVGElement | undefined, x: number, y: number, target: HTMLElement | null): SVGSVGElement | undefined {
     const bar = this.rowsOf('[data-blok-database-timeline-bar]').find((el) => el.getAttribute('data-row-id') === rowId);
@@ -1956,9 +1960,8 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
       (this.root ?? document.body).appendChild(svg);
     }
     svg.firstElementChild?.setAttribute('d', `M ${x0} ${y0} C ${x0 + bend} ${y0}, ${x1 - bend} ${y1}, ${x1} ${y1}`);
-    svg.lastElementChild?.setAttribute('d', target === null
-      ? ''
-      : `M ${x1 - LINK_ARROW * dir} ${y1 - LINK_ARROW} L ${x1} ${y1} L ${x1 - LINK_ARROW * dir} ${y1 + LINK_ARROW}`);
+    svg.lastElementChild?.setAttribute('d', `M ${x1 - LINK_ARROW * dir} ${y1 - LINK_ARROW} L ${x1} ${y1} L ${x1 - LINK_ARROW * dir} ${y1 + LINK_ARROW}`);
+    if (svg.hasAttribute('data-target') !== (target !== null)) svg.toggleAttribute('data-target', target !== null);
 
     return svg;
   }
@@ -2290,17 +2293,17 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     drag.target?.row.removeAttribute('data-drop');
     drag.target = target;
     target?.row.setAttribute('data-drop', target.side);
-    // Notion: a 4px line across the whole row (panel and chart); the line draws its own notch.
-    const root = this.root?.getBoundingClientRect();
+    // Notion: a 4px line over the chart only, none over the title panel; the line draws its own notch.
+    const chart = this.scroller?.getBoundingClientRect();
 
-    if (target === null || root === undefined) {
+    if (target === null || chart === undefined) {
       drag.line?.hide();
 
       return;
     }
     const box = target.row.getBoundingClientRect();
 
-    drag.line?.showHorizontal({ left: root.left, width: root.width, centerY: target.side === 'before' ? box.top : box.bottom, slot: target });
+    drag.line?.showHorizontal({ left: chart.left, width: chart.width, centerY: target.side === 'before' ? box.top : box.bottom, slot: target });
   }
 
   /** The other bar under the pointer while a link is drawn. */
@@ -2373,6 +2376,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
       return;
     }
 
+    restView(this.root);
     if (drag.kind === 'bar' && drag.carried.length > 0) {
       this.dropCarried(drag);
 
@@ -2459,6 +2463,10 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
         this.previewBar({ ...drag, mode: 'move', active: false, overDay: drag.grabDay, overPx: drag.grabPx });
       }
       drag.carried.forEach((rowId) => this.previewBar({ ...drag, rowId, mode: 'move', active: false, overDay: drag.grabDay, overPx: drag.grabPx }));
+      const pressed = this.rowsOf('[data-blok-database-timeline-bar]').find((el) => el.getAttribute('data-row-id') === drag.rowId);
+
+      if (pressed !== undefined) hideRingUntilBlur(pressed);
+      restView(this.root);
     }
     this.guardNextClick(wasActive);
   };

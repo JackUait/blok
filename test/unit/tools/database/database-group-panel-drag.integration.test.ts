@@ -114,6 +114,18 @@ describe('View settings › Group: reorder groups by their handle (notion-motion
     vi.restoreAllMocks();
   });
 
+  // shots/notion db-group-reorder-in-menu.f1: a group with no value is its name in plain text; the options are pills.
+  it('names the group with no value in plain text', async () => {
+    await make(doc());
+    await openGroupPage();
+    const pill = (key: string): Element | null | undefined =>
+      document.querySelector(`[data-item-id="${key}"] [data-blok-database-group-visibility-row]`)?.querySelector('[data-blok-database-option-pill]');
+
+    expect(pill('a')).not.toBeNull();
+    expect(pill('a')).toBeDefined();
+    expect(pill(NO_VALUE)).toBeNull();
+  });
+
   it('moves a group down on the board and in the list, and one undo puts it back', async () => {
     const api = await make(doc());
 

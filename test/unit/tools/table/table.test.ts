@@ -1624,7 +1624,7 @@ describe('Table Tool', () => {
       document.body.removeChild(element);
     });
 
-    it('hides grips when resize drag starts', () => {
+    it('keeps grips when resize drag starts', () => {
       const options = createTableOptions({
         content: [['A', 'B'], ['C', 'D']],
         colWidths: [200, 200],
@@ -1650,10 +1650,10 @@ describe('Table Tool', () => {
 
       handle.dispatchEvent(new PointerEvent('pointerdown', { clientX: 200, bubbles: true }));
 
-      // All grips should be hidden
+      // Notion keeps them while the column is resized.
       const visibleAfter = element.querySelectorAll('[data-blok-table-grip-visible]');
 
-      expect(visibleAfter.length).toBe(0);
+      expect(visibleAfter.length).toBe(visibleBefore.length);
 
       // Clean up drag
       document.dispatchEvent(new PointerEvent('pointerup', {}));

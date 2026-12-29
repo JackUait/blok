@@ -398,8 +398,13 @@ export class DatabasePropertyMenu {
     const redraw = (patch: Partial<PropertyDefinition>, kept: string | undefined): void => {
       this.swap();
       this.drawHeaderMenu({ ...property, ...patch }, this.options.liveAnchor?.() ?? anchor, viewItems, { ...shown, ...patch }, kept);
-      // The tiles live in the Edit property submenu: open it again.
+      // The tiles live in the Edit property submenu: open it again, with no entrance.
       this.popover?.activateItemByName('editProperty');
+      const submenu = this.popover?.getElement().querySelector<HTMLElement>('[data-blok-nested] [data-blok-popover-container]') ?? null;
+
+      if (submenu === null) return;
+      submenu.style.transition = 'none';
+      requestAnimationFrame(() => submenu.style.removeProperty('transition'));
     };
     const update = this.showAsUpdate(property, name, redraw);
 
@@ -1513,6 +1518,9 @@ export class DatabasePropertyMenu {
         // The host saves the list and the Manual sort together; the menu then shows "Sort Manual".
         this.options.onOptionsChange?.(property.id, options, true);
         this.redrawWith?.({ optionSort: undefined, config: { ...property.config, options } });
+        // The redraw dropped the focus to <body>, where the next Enter would go to the page.
+        this.popover?.getElement().querySelector('[data-blok-item-name="optionSort"]')
+          ?.closest<HTMLElement>('[data-blok-popover-items]')?.focus({ preventScroll: true });
       },
       ...(property.type === 'status'
         ? { onSetDefault: (defaultOptionId: string) => update({ status: { groups: status?.groups ?? [], ...status, defaultOptionId } }) }

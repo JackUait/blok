@@ -580,8 +580,9 @@ export class DatabaseTabBar {
   /**
    * notion-motion.md Round 14, Round 15 §A: the name, then "Table view of New database", under the tab.
    * Round 23 §7: a dashboard has no source, so it reads "Dashboard view".
+   * A row of the "N more…" list hints the same, on its left.
    */
-  private bindTabHint(tab: HTMLElement, view: DatabaseViewConfig): void {
+  private bindTabHint(tab: HTMLElement, view: DatabaseViewConfig, inList = false): void {
     const { api, sourceTitle } = this.options;
 
     if (api === undefined || sourceTitle === undefined) {
@@ -598,7 +599,8 @@ export class DatabaseTabBar {
 
       hint.replaceChildren(propertyHint(view.name, detail));
     });
-    onHover(tab, hint, { bare: true, placement: 'bottom', align: 'start', delay: TAB_HINT_DELAY });
+    if (inList) onHover(tab, hint, { bare: true, placement: 'left', align: 'start', delay: TAB_HINT_DELAY });
+    else onHover(tab, hint, { bare: true, placement: 'bottom', align: 'start', delay: TAB_HINT_DELAY });
   }
 
   private openContextPopover(tab: HTMLElement, viewId: string): void {
@@ -1005,6 +1007,11 @@ export class DatabaseTabBar {
         close: this.t('tools.database.close', 'Close'),
       },
       readOnly: this.readOnly,
+      onRow: (row, viewId) => {
+        const view = orderedViews.find((candidate) => candidate.id === viewId);
+
+        if (view !== undefined) this.bindTabHint(row, view, true);
+      },
       onSelect: (viewId, byKeyboard) => {
         this.activateTab(viewId, byKeyboard);
       },

@@ -616,6 +616,11 @@ describe('conditional color rule handle (notion-motion.md Round 20 §4)', () => 
     expect(body).toContain('opacity: 0');
     expect(body).toContain('color: var(--blok-icon-soft)');
     expect(ruleBody(database, '[data-blok-database-color-rules] [data-blok-database-panel-list-item]:hover > [data-blok-database-panel-handle]')).toContain('opacity: 1');
+    // shots/notion db-conditional-color-rule-reorder.json: a 12x22 plate, 7 under the card's top, on a 2px rim in the card's fill.
+    expect(body).toContain('inset-block-start: 7px');
+    expect(body).toContain('background-color: var(--blok-fill-strong)');
+    expect(body).toContain('box-shadow: 0 0 0 2px var(--blok-fill-soft)');
+    expect(body).toContain('border-radius: var(--blok-radius-control-sm)');
   });
 });
 

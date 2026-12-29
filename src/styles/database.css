@@ -4705,17 +4705,6 @@ button[data-blok-database-board-lane-count]:hover {
   white-space: nowrap;
 }
 
-[data-blok-database-layout-canvas] [data-blok-database-drawer-pin] [data-blok-database-drawer-prop-head] {
-  cursor: grab;
-  touch-action: none;
-}
-
-/* With no label to grab, the pin itself drags. */
-[data-blok-database-layout-canvas] [data-blok-database-drawer-pin][data-labelless] {
-  cursor: grab;
-  touch-action: none;
-}
-
 /* Notion: a dragged module fades in place to 0.18 on a 1.25 blue ring; its copy follows on a light blue ring.
    A drag source, not a selected state. */
 [data-blok-database-layout-module][data-dragging] {
@@ -4731,6 +4720,54 @@ button[data-blok-database-board-lane-count]:hover {
 
 [data-blok-database-ghost="layout-module"] {
   box-shadow: var(--blok-blue-line-strong) 0 0 0 1.25px, var(--blok-blue-line-strong) 0 0 0 1.25px inset;
+}
+
+/* Notion's copy shows its •••; the faded card does not. */
+[data-blok-database-ghost="layout-module"] [data-blok-database-layout-module-menu] {
+  opacity: 1;
+}
+
+[data-blok-database-layout-builder] [data-blok-database-layout-module][data-dragging] [data-blok-database-layout-module-menu] {
+  opacity: 0;
+}
+
+/* A drop slot takes no room. Its line runs through the middle of the 12px gap above the next card. */
+[data-blok-database-layout-slot] {
+  position: relative;
+  block-size: 0;
+}
+
+[data-blok-database-layout-panel-body] > [data-blok-database-layout-slot] {
+  margin-block-end: calc(-1 * var(--blok-space-3));
+}
+
+[data-blok-database-layout-slot]::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -8px;
+  inset-inline: 0;
+  block-size: 4px;
+  border-radius: var(--blok-radius-pill);
+  background-color: var(--blok-blue-line-drop);
+  opacity: 0.28;
+  pointer-events: none;
+  transition: opacity 0.14s cubic-bezier(0.2, 0, 0, 1);
+}
+
+@starting-style {
+  [data-blok-database-layout-slot]::before {
+    opacity: 0;
+  }
+}
+
+[data-blok-database-layout-slot][data-target]::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-blok-database-layout-slot]::before {
+    transition: none;
+  }
 }
 
 [data-blok-database-layout-builder][data-dragging],
@@ -4878,6 +4915,15 @@ button[data-blok-database-board-lane-count]:hover {
 [data-blok-database-layout-pin-row]:hover > [data-blok-database-layout-pin-handle] + [data-blok-database-layout-pin-icon],
 [data-blok-database-layout-pin-row][data-dragging] > [data-blok-database-layout-pin-handle] + [data-blok-database-layout-pin-icon] {
   opacity: 0;
+}
+
+/* After a drop Notion shows the glyph, not the ⋮⋮, under the still pointer. */
+[data-blok-database-panel][data-resting] [data-blok-database-layout-pin-row]:hover > [data-blok-database-layout-pin-handle] {
+  opacity: 0;
+}
+
+[data-blok-database-panel][data-resting] [data-blok-database-layout-pin-row]:hover > [data-blok-database-layout-pin-handle] + [data-blok-database-layout-pin-icon] {
+  opacity: 1;
 }
 
 [data-blok-database-layout-pin-row][hidden],
@@ -12975,6 +13021,11 @@ button[data-blok-database-table-group-count]:hover {
   background-color: var(--blok-fill-row-hover-overlay);
 }
 
+/* It takes the focus itself only while a row drags or in a sheet, never as a Tab stop. */
+[data-blok-database-panel]:focus-visible {
+  outline: none;
+}
+
 /* notion-motion.md Round 45 §1: Notion's settings panels stop at 80% of the window (573.6 at 717). */
 [data-blok-database-panel] {
   display: flex;
@@ -14738,19 +14789,21 @@ button[data-blok-database-table-group-count]:hover {
   padding-inline-start: var(--blok-space-1-5);
 }
 
-/* notion-motion.md Round 20 §4: a 12x22 handle on the card's left edge (x - 8), shown on hover.
-   Its top is unmeasured: level with the card's header. */
+/* Notion: a 12x22 plate on the card's left edge (x - 8), 7 under its top, on a 2px rim in the card's fill. Shown on hover. */
 [data-blok-database-color-rules] [data-blok-database-panel-list-item] {
   position: relative;
 }
 
 [data-blok-database-color-rules] [data-blok-database-panel-handle] {
   position: absolute;
-  inset-block-start: var(--blok-space-1);
+  inset-block-start: 7px;
   inset-inline-start: -8px;
   z-index: 1;
   width: 12px;
   height: 22px;
+  border-radius: var(--blok-radius-control-sm);
+  background-color: var(--blok-fill-strong);
+  box-shadow: 0 0 0 2px var(--blok-fill-soft);
   color: var(--blok-icon-soft);
   opacity: 0;
 }
@@ -16498,14 +16551,20 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   outline: 2px solid var(--blok-blue-line-focus);
 }
 
-/* findings C01/C02: the dragged event stays opaque with its hover fill; a move drags a faded ghost. */
-[data-blok-database-calendar-event][data-dragging] {
-  background-color: hsl(from var(--blok-calendar-item-fill) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
+/* Set after Escape cancels a drag, and gone once the focus leaves the event. */
+[data-blok-database-calendar-event][data-ring-held]:focus-visible {
+  outline: none;
 }
 
-/* r8-notion.md §4: an event being resized keeps its hover fill, from the press to after the release. */
-[data-blok-database-calendar]:is([data-dragging="start"], [data-dragging="end"]) [data-blok-database-calendar-event][data-dragging] {
+/* Notion: the pressed event keeps its hover fill while it moves or stretches, and after Escape.
+   The other picked events a move carries stay on their resting fill. */
+[data-blok-database-calendar-event]:is([data-dragging=""], [data-tint-held]) {
   background-color: var(--blok-calendar-item-hover-fill);
+}
+
+/* Notion's moving events show no pick halo. */
+[data-blok-database-calendar][data-dragging="move"] [data-blok-database-calendar-event][data-dragging]::after {
+  content: none;
 }
 
 [data-blok-database-calendar-ghost] {
@@ -16522,15 +16581,22 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   white-space: nowrap;
   /* The event it carries is a bar, not a card. */
   border-radius: var(--blok-radius-control);
-  background-color: var(--blok-calendar-item-fill);
+  background-color: var(--blok-calendar-item-hover-fill);
   box-shadow: var(--blok-shadow-outline-sm);
   color: var(--blok-text);
   opacity: 0.4;
   pointer-events: none;
 }
 
+[data-blok-database-calendar-ghost][data-carried] {
+  background-color: var(--blok-calendar-item-fill);
+}
+
 /* Notion: a "No date" row is carried as the row itself, on the row hover fill, faded as the event copy is. */
 [data-blok-database-calendar-ghost="row"] {
+  position: fixed;
+  font-size: 14px;
+  line-height: 20px;
   flex-wrap: nowrap;
   gap: var(--blok-space-1-5);
   padding: 0 var(--blok-space-1-5);
@@ -16641,14 +16707,15 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   cursor: default;
 }
 
-/* r8-notion.md §4: no resize cursor on the page while an edge is dragged. */
+/* r8-notion.md §4: no resize cursor on the page while an edge is dragged: `pointer` over the event, `default` past it. */
 [data-blok-database-calendar][data-dragging="start"],
-[data-blok-database-calendar][data-dragging="end"],
-[data-blok-database-calendar][data-dragging="start"] [data-blok-database-calendar-event],
-[data-blok-database-calendar][data-dragging="end"] [data-blok-database-calendar-event],
+[data-blok-database-calendar][data-dragging="end"] {
+  cursor: default;
+}
+
 [data-blok-database-calendar][data-dragging="start"] [data-blok-database-calendar-resize],
 [data-blok-database-calendar][data-dragging="end"] [data-blok-database-calendar-resize] {
-  cursor: default;
+  cursor: pointer;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -17092,6 +17159,20 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 [data-blok-database-timeline-table-row] {
   position: relative;
   box-sizing: border-box;
+}
+
+/* Notion's picked row is a rounded plate 2px in (32 tall in the 36 row). */
+[data-blok-database-timeline-table-row][data-blok-database-row-selected] {
+  background-image: none;
+}
+
+[data-blok-database-timeline-table-row][data-blok-database-row-selected]::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: var(--blok-radius-control);
+  background-color: var(--blok-fill-strong-overlay);
+  pointer-events: none;
 }
 
 [data-blok-database-timeline-table-row] > :not([data-blok-database-timeline-table-row-gutter]) {
@@ -17567,6 +17648,11 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   outline: 2px solid var(--blok-blue-line-focus);
 }
 
+/* Set after Escape cancels a drag, and gone once the focus leaves the bar. */
+[data-blok-database-timeline-bar][data-ring-held]:focus-visible {
+  outline: none;
+}
+
 /* notion-motion.md Round 48 A5: a far-zoom bar can be 11 wide; both 6px sides would hold it at 12. The title runs past the end anyway. */
 [data-blok-database-timeline][data-zoom="quarter"] [data-blok-database-timeline-bar],
 [data-blok-database-timeline][data-zoom="year"] [data-blok-database-timeline-bar],
@@ -17596,6 +17682,12 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background-color: var(--blok-fill-row-hover-overlay);
 }
 
+/* Notion moves and stretches a bar on its plain fill, and shows no hover fill under the still pointer after a drop. */
+[data-blok-database-timeline]:is([data-dragging="move"], [data-dragging="start"], [data-dragging="end"]) [data-blok-database-timeline-bar][data-dragging]::before,
+[data-resting] [data-blok-database-timeline-bar]:hover::before {
+  background-color: transparent;
+}
+
 /* research/35 §1.5: a picked row shows only on its bar, as a halo 2px inside it (gray, not Notion's blue). */
 [data-blok-database-timeline-row][data-blok-database-row-selected] {
   background-image: none;
@@ -17622,6 +17714,11 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 [data-blok-database-timeline-row][data-blok-database-row-selected] [data-blok-database-timeline-bar]::after {
   opacity: 1;
   transition: none;
+}
+
+/* Notion's moving bars show no pick halo; the drop picks them again. */
+[data-blok-database-timeline][data-dragging="move"] [data-blok-database-timeline-bar][data-dragging]::after {
+  opacity: 0;
 }
 
 [data-blok-database-timeline-bar][data-dragging] {
@@ -18177,7 +18274,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   margin-block-start: var(--blok-space-0-25);
 }
 
-[data-blok-database-no-date-row]:hover {
+[data-blok-database-no-date-row]:hover,
+[data-blok-database-no-date-row][data-dragging] {
   background-color: var(--blok-fill-row-hover-overlay);
 }
 
@@ -21031,6 +21129,7 @@ button[data-blok-database-feed-reaction]:hover,
   block-size: 10px;
   translate: 0 -50%;
   border-radius: 50%;
+  --_blok-database-link-ink: var(--blok-icon-faint);
   opacity: 0;
   cursor: pointer;
   /* Leaving fades out; Notion's fade-out is unread (notion-motion.md Round 72 §2). */
@@ -21041,6 +21140,11 @@ button[data-blok-database-feed-reaction]:hover,
   opacity: 1;
   /* notion-motion.md Round 72 §2: Notion's dot is at full opacity in the first frame. */
   transition: none;
+}
+
+/* Notion shows no dot under the still pointer after a drop. */
+[data-resting] [data-blok-database-timeline-bar]:hover [data-blok-database-timeline-link-handle] {
+  opacity: 0;
 }
 
 /* findings C22: the zoom menu's rows are 28px. */
@@ -21073,7 +21177,7 @@ button[data-blok-database-feed-reaction]:hover,
   inset-inline-end: 100%;
   inline-size: 7px;
   translate: 0 -50%;
-  border-block-start: 2px solid var(--blok-icon-faint);
+  border-block-start: 2px solid var(--_blok-database-link-ink);
   pointer-events: none;
 }
 
@@ -21086,7 +21190,7 @@ button[data-blok-database-feed-reaction]:hover,
   inline-size: 8px;
   block-size: 8px;
   translate: 0 -50%;
-  border: 2px solid var(--blok-icon-faint);
+  border: 2px solid var(--_blok-database-link-ink);
   border-radius: 50%;
   background-color: var(--blok-fill-page);
   pointer-events: none;
@@ -21106,7 +21210,7 @@ button[data-blok-database-feed-reaction]:hover,
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  border: 2px solid var(--blok-icon-faint);
+  border: 2px solid var(--_blok-database-link-ink);
   background-color: var(--blok-popover-fill);
 }
 
@@ -21114,7 +21218,12 @@ button[data-blok-database-feed-reaction]:hover,
   display: block;
   inline-size: 6px;
   block-size: 6px;
-  color: var(--blok-icon-faint);
+  color: var(--_blok-database-link-ink);
+}
+
+/* A bar that has a dependency: its dot is in the arrow's color. */
+[data-blok-database-timeline-link-handle][data-linked] {
+  --_blok-database-link-ink: var(--blok-yellow-line-accent);
 }
 
 /* Notion: the bar a dependency would link to takes the row hover fill, no ring. It is the hover layer
@@ -21134,10 +21243,15 @@ button[data-blok-database-feed-reaction]:hover,
   pointer-events: none;
 }
 
+/* Gray until it is over a bar it can link to. */
 [data-blok-database-timeline-link-preview] path {
   fill: none;
-  stroke: var(--blok-yellow-line-accent);
+  stroke: var(--blok-icon-faint);
   stroke-width: 1.5;
+}
+
+[data-blok-database-timeline-link-preview][data-target] path {
+  stroke: var(--blok-yellow-line-accent);
 }
 
 [data-blok-database-timeline][data-dragging="link"] {
@@ -21797,6 +21911,11 @@ button[data-blok-database-feed-reaction]:hover,
   }
 }
 
+/* Notion's copy of a dragged question shows its ⋯; the faded card does not. After the rule above, which weighs the same. */
+[data-blok-database-ghost] > [data-blok-database-form-question]:not(:hover) [data-blok-database-form-question-menu] {
+  opacity: 1;
+}
+
 [data-blok-database-form-provider-answer] {
   text-align: start;
   cursor: pointer;
@@ -22071,6 +22190,15 @@ button[data-blok-database-feed-reaction]:hover,
 [data-blok-database-form-option]:hover :is([data-blok-database-form-option-handle], [data-blok-database-form-option-delete]),
 [data-blok-database-form-option]:has(:focus-visible) :is([data-blok-database-form-option-handle], [data-blok-database-form-option-delete]) {
   visibility: visible;
+}
+
+/* Notion shows no fill, grip or Delete under the still pointer after a drop. */
+[data-resting] [data-blok-database-form-option]:hover {
+  background-color: transparent;
+}
+
+[data-resting] [data-blok-database-form-option]:hover :is([data-blok-database-form-option-handle], [data-blok-database-form-option-delete]) {
+  visibility: hidden;
 }
 
 /* Round 77 §4: the handle draws a 20 glyph in the 16 box, ink 173,169,163 (dark 125,122,117); the delete glyph is 18, ink 142,139,134 (dark 173,169,163). */

@@ -211,7 +211,7 @@ describe('database timeline styles', () => {
     // Notion hides the link circles while a dependency is drawn.
     expect(ruleBody('[data-blok-database-timeline]:is([data-dragging="move"], [data-dragging="start"], [data-dragging="end"], [data-dragging="link"]) [data-blok-database-timeline-link-handle]')).toContain('opacity: 0');
     // Notion's curve reads rgb(216,163,47).
-    expect(ruleBody('[data-blok-database-timeline-link-preview] path')).toContain('stroke: var(--blok-yellow-line-accent)');
+    expect(ruleBody('[data-blok-database-timeline-link-preview][data-target] path')).toContain('stroke: var(--blok-yellow-line-accent)');
   });
 
   // The link dot sits past the end handle, so the two never overlap.

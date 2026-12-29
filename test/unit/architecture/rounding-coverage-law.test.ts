@@ -39,6 +39,7 @@ const NOT_A_SURFACE: Record<string, string> = {
   'src/components/utils/popover/components/popover-item/popover-item-default/popover-item-default.ts': 'the shared row; the menus it sits in are listed',
   'src/tools/database/cells/cell-popover.ts': 'the cell editors\' shared card; each editor is listed',
   'src/components/utils/modal-dialog.ts': 'the shared dialog shell; each dialog built on it is listed',
+  'src/tools/database/database-calendar-view.ts': 'a dragged row\'s copy, over its own popover; it copies the row\'s shape',
   'src/tools/database/peek-page-pan.ts': 'the peek page\'s scroll bar; the scrollbar corner law owns it',
   'src/tools/image/darkroom/motion.ts': 'the veil and shell of the image editor\'s open animation; the editor itself is listed',
 };

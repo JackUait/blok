@@ -579,12 +579,20 @@ export class TableRowColControls {
     grip.appendChild(createGripDotsSvg(type === 'col' ? 'horizontal' : 'vertical'));
 
     grip.addEventListener('pointerdown', this.boundPointerDown);
+    this.drag.watchTouch(grip);
     grip.addEventListener('mouseenter', () => {
       if (this.overlay) {
         this.clearHideTimeout();
       }
-      if (!this.isGripInteractionLocked()) {
-        expandGrip(grip, type);
+      if (this.isGripInteractionLocked()) {
+        return;
+      }
+      expandGrip(grip, type);
+      // Notion: on a grip, the other axis's pill goes. The next cell hovered brings it back.
+      if (type === 'col') {
+        this.hideRowGrip();
+      } else {
+        this.hideColGrip();
       }
     });
     grip.addEventListener('mouseleave', () => {
@@ -1022,7 +1030,7 @@ export class TableRowColControls {
   }
 
   /**
-   * Immediately hide all grips (no delay). Used when resize drag starts.
+   * Immediately hide all grips (no delay). Used when the table's size starts to change.
    */
   public hideAllGrips(): void {
     this.clearHideTimeout();

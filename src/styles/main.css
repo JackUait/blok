@@ -346,7 +346,7 @@
 /* Notion shows no table or image controls while a block is dragged. The table
  * bars' opacity is an inline style (table-add-controls.ts), so this hides by
  * visibility. */
-[data-blok-interface][data-blok-dragging="true"] :is([data-blok-table-add-row], [data-blok-table-add-col]),
+[data-blok-interface][data-blok-dragging="true"] :is([data-blok-table-add-row], [data-blok-table-add-col], [data-blok-table-grip]),
 [data-blok-interface][data-blok-dragging="true"] :is([data-role="image-overlay"], [data-action="alt-edit"], [data-role="resize-handle"]) {
   visibility: hidden;
 }
@@ -1714,6 +1714,11 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   position: relative;
   z-index: 1;
   transition: none;
+}
+
+/* Notion shows no hover fill on a dropped row until the pointer moves. */
+[data-blok-popover-item-sortable][data-resting] {
+  background-color: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {

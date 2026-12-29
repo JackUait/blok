@@ -221,7 +221,7 @@ describe('tooltips take Notion\'s look in both themes (research/26 §5, research
     const hint = readFileSync(resolve(__dirname, '../../../src/components/modules/toolbar/tooltip.ts'), 'utf8');
     const ui = readFileSync(resolve(__dirname, '../../../src/tools/image/ui.ts'), 'utf8');
 
-    expect(hint).toContain("span.style.color = 'var(--blok-text-on-accent)';");
+    expect(hint).toContain("TOOLTIP_INK = 'var(--blok-text-on-accent)';");
     // The lightbox tooltip is kept dark, so its soft ink is the dark one.
     expect(read('image.css')).toContain('.blok-image-lightbox-tooltip__shortcut { color: var(--blok-text-soft);');
     expect(ui).toContain("root.setAttribute(DATA_ATTR.themeScope, 'dark');");

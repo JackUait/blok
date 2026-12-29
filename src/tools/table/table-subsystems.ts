@@ -1364,9 +1364,8 @@ export class TableSubsystems {
         this.addControls?.syncRowButtonWidth();
         this.syncScrollHints();
       },
-      () => {
-        this.rowColControls?.hideAllGrips();
-      },
+      // Notion keeps the grips during a column resize. The rows' ResizeObserver re-places them.
+      undefined,
       () => {
         this.addControls?.syncRowButtonWidth();
         this.syncScrollHints();

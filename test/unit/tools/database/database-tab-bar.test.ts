@@ -274,6 +274,32 @@ describe('DatabaseTabBar', () => {
       el.remove();
     });
 
+    // shots/notion db-view-list-reorder-in-menu.drop660: a row of the "N more…" list hints the same text on its left.
+    it('gives a row of the overflow list the same hint, on its left', () => {
+      destroyTooltip();
+      vi.useFakeTimers();
+      const views = Array.from({ length: 3 }, (_, i) => makeView({ id: `v${i}`, position: `a${i}`, name: `Board ${i}`, type: 'board' }));
+      const bar = new DatabaseTabBar({
+        views, activeViewId: 'v0', onTabClick, onAddView, onRename, onDuplicate, onDelete, onReorder, api,
+        sourceTitle: () => 'Projects',
+      });
+      const el = bar.render();
+
+      document.body.appendChild(el);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (bar as any).handleOverflow(1);
+      el.querySelector<HTMLElement>('[data-blok-database-tab-more]')?.click();
+      hover(document.querySelector('[data-blok-database-tab-overflow-item][data-view-id="v1"]'));
+      vi.advanceTimersByTime(TAB_HINT_DELAY - 1);
+      expect(shownHint()).toBeNull();
+      vi.advanceTimersByTime(1);
+
+      expect(shownHint()?.text).toContain('Board 1tools.database.tabViewOf');
+      expect(shownHint()?.placement).toBe('left');
+      bar.destroy();
+      el.remove();
+    });
+
     // notion-motion.md Round 23 §7: a dashboard has no source, so its hint reads "Dashboard" / "Dashboard view".
     it('names a dashboard, then its layout with no database', () => {
       destroyTooltip();

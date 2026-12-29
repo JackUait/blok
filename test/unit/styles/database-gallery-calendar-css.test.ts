@@ -371,7 +371,7 @@ describe('database gallery and calendar styles', () => {
   it('sizes the resize zone and keeps the hover fill while resizing', () => {
     expect(ruleBody('[data-blok-database-calendar-resize]')).toContain('inline-size: 10px');
     expect(ruleBody('[data-blok-database-calendar-resize="end"]')).toContain('inset-inline-end: -2px');
-    expect(ruleBody('[data-blok-database-calendar]:is([data-dragging="start"], [data-dragging="end"]) [data-blok-database-calendar-event][data-dragging]'))
+    expect(ruleBody('[data-blok-database-calendar-event]:is([data-dragging=""], [data-tint-held])'))
       .toContain('background-color: var(--blok-calendar-item-hover-fill)');
   });
 

@@ -37,6 +37,8 @@ export interface OverflowListOptions {
   labels: { search: string; handle: string; menu: string; newItem: string; noResults: string; close?: string };
   /** Read-only rows only open their item: no handle, no "•••". */
   readOnly: boolean;
+  /** Each row, once it is drawn. */
+  onRow?: (row: HTMLElement, id: string) => void;
   /** `byKeyboard`: Enter in the search field picked it. */
   onSelect: (id: string, byKeyboard: boolean) => void;
   /** A row dropped between two neighbours; null at either end. Omitted: no drag handle. */
@@ -470,6 +472,7 @@ export class OverflowList {
       this.options.onSelect(row.id, event.detail === 0);
       this.close();
     });
+    this.options.onRow?.(item, row.id);
 
     return item;
   }

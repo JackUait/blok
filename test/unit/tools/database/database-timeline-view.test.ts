@@ -2087,6 +2087,47 @@ describe('DatabaseTimelineView', () => {
       expect(view.interacting).toBe(false);
     });
 
+    // shots/notion db-timeline-bar-escape.key: no ring, no hover fill and no link handle under the still pointer.
+    it.each(['move', 'end'] as const)('shows no ring and rests the bar after Escape ends a %s', (mode) => {
+      const { root } = mount();
+      const pressed = bar(root, 'r1');
+      const target = mode === 'move' ? pressed : pressed.querySelector('[data-blok-database-timeline-resize="end"]');
+
+      if (target === null) throw new Error('no edge');
+      layOut(root);
+      pressed.focus();
+      pointer('pointerdown', target, xOf('2026-10-09'), 50);
+      pointer('pointermove', document, xOf('2026-10-12'), 50);
+      key(document, 'Escape');
+
+      expect(pressed).toHaveFocus();
+      expect(pressed.hasAttribute('data-ring-held')).toBe(true);
+      expect(root.hasAttribute('data-resting')).toBe(true);
+      pointer('pointerup', document, xOf('2026-10-12'), 50);
+      pointer('pointermove', document, xOf('2026-10-12') + 1, 50);
+      expect(root.hasAttribute('data-resting')).toBe(false);
+    });
+
+    // A drop redraws the view, so the mark sits on the container the tool keeps.
+    it('rests the kept container after a drop, until the pointer moves', () => {
+      const host = document.createElement('div');
+      const { root } = mount();
+
+      host.setAttribute('data-blok-database-board-container', '');
+      document.body.appendChild(host);
+      host.appendChild(root);
+      layOut(root);
+      pointer('pointerdown', bar(root, 'r1'), xOf('2026-10-09'), 50);
+      pointer('pointermove', document, xOf('2026-10-12'), 50);
+      expect(host.hasAttribute('data-resting')).toBe(false);
+      pointer('pointerup', document, xOf('2026-10-12'), 50);
+
+      expect(host.hasAttribute('data-resting')).toBe(true);
+      pointer('pointermove', document, xOf('2026-10-12') + 1, 50);
+      expect(host.hasAttribute('data-resting')).toBe(false);
+      host.remove();
+    });
+
     it('keeps Cmd+Z from the editor while a bar is dragged', () => {
       const { root } = mount();
 
@@ -2711,6 +2752,14 @@ describe('DatabaseTimelineView', () => {
     };
     const withTable = timelineView({ showTimelineTable: true });
 
+    // Core leaves Shift-click inside a selection owner to the view's own range pick.
+    it('owns Shift-click on its rows and bars', () => {
+      const { root } = mount({ view: withTable });
+
+      expect(bar(root, 'r1').closest('[data-blok-selection-owner]')).not.toBeNull();
+      expect(root.querySelector('[data-blok-database-timeline-table-row]')?.closest('[data-blok-selection-owner]')).not.toBeNull();
+    });
+
     it('shows no row handle in the chart lanes, only in the table panel', () => {
       const { root } = mount({ view: withTable });
 
@@ -2729,20 +2778,22 @@ describe('DatabaseTimelineView', () => {
       expect(handlers.moveRow).toHaveBeenCalledWith(expect.objectContaining({ rowId: 'r1', afterRowId: 'r2', groupKey: '', fromGroupKey: '' }));
     });
 
-    // Notion (dnd lab, db-timeline-row-reorder): a 4px line across the whole row, and a copy of the bar follows
-    // the pointer; the bar itself keeps its ink.
-    it('marks the drop with a line across the row and carries a copy of the bar', () => {
+    // Notion (shots db-timeline-row-reorder.mid, db-timeline-row-between-groups.mid): a 4px line over the chart only,
+    // none over the title panel, and a copy of the bar follows the pointer; the bar itself keeps its ink.
+    it('marks the drop with a line across the chart and carries a copy of the bar', () => {
       const { root } = mount({ view: withTable });
 
       layOutRows(root);
       rect(root, 0, 80, 2000, 400);
+      rect(scroller(root), 280, 80, 1720, 400);
       pointer('pointerdown', handle(root, 'r1'), 5, 110);
       pointer('pointermove', document, 5, 100 + 36 + 30);
       const line = document.querySelector<HTMLElement>('[data-blok-database-drop-line]');
       const ghost = root.querySelector<HTMLElement>('[data-blok-database-timeline-row-ghost]:not([data-blok-database-timeline-table-row-copy])');
 
       expect(line?.style.height).toBe('4px');
-      expect(line?.style.width).toBe('2000px');
+      expect(line?.style.left).toBe('280px');
+      expect(line?.style.width).toBe('1720px');
       expect(line?.style.top).toBe(`${100 + 72 - 2}px`);
       expect(ghost).not.toBeNull();
       expect(ghost?.hasAttribute('data-row-id')).toBe(false);
@@ -2790,6 +2841,37 @@ describe('DatabaseTimelineView', () => {
 
   // Ledger D27: arrows ship (72b7c159). The tool turns `arrowsBy` into pairs (database-dependencies-tool.test.ts:91); the view draws the pairs.
   describe('dependency arrows', () => {
+    // shots/notion db-timeline-dependency-link.f1, .first-mid: gray with a head until it is over a bar.
+    it('draws the draft arrow with a head from the start, and marks it once it has a target', () => {
+      const { root } = mount({ handlers: { ...makeHandlers(), link: vi.fn() } });
+      const hit: { el: Element | null } = { el: null };
+      const elementFromPoint = document.elementFromPoint;
+      const preview = (): Element | null => root.querySelector('[data-blok-database-timeline-link-preview]');
+
+      document.elementFromPoint = () => hit.el;
+      try {
+        pointer('pointerdown', bar(root, 'r1').querySelector('[data-blok-database-timeline-link-handle]') ?? root, 100, 50);
+        pointer('pointermove', document, 140, 60);
+        expect(preview()?.querySelector('[data-arrow]')?.getAttribute('d')).not.toBe('');
+        expect(preview()?.hasAttribute('data-target')).toBe(false);
+
+        hit.el = bar(root, 'r2');
+        pointer('pointermove', document, 180, 60);
+        expect(preview()?.hasAttribute('data-target')).toBe(true);
+        pointer('pointerup', document, 180, 60);
+      } finally {
+        document.elementFromPoint = elementFromPoint;
+      }
+    });
+
+    // shots/notion db-timeline-dependency-link.saved-f600.
+    it('marks the link handle of a bar that has a dependency', () => {
+      const { root } = mount({ handlers: { ...makeHandlers(), link: vi.fn() }, groups: single([...rows().slice(0, 2), row('r4', 'Free', '2026-10-20')]), arrows: [{ from: 'r1', to: 'r2' }] });
+      const linked = (id: string): boolean | undefined => bar(root, id).querySelector('[data-blok-database-timeline-link-handle]')?.hasAttribute('data-linked');
+
+      expect([linked('r1'), linked('r2'), linked('r4')]).toEqual([true, true, false]);
+    });
+
     const arrows = (root: HTMLElement): string[] => [...root.querySelectorAll('[data-blok-database-timeline-arrow]')]
       .map((arrow) => `${arrow.getAttribute('data-from') ?? ''}>${arrow.getAttribute('data-to') ?? ''}${arrow.hasAttribute('data-conflict') ? '!' : ''}`);
 

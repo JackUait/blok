@@ -1144,6 +1144,99 @@ describe('DatabaseCalendarView', () => {
       expect(second.querySelector('[data-blok-database-calendar-resize="start"]')).toBeNull();
     });
 
+    // The selection keys listen on document in the capture phase and stop Escape there.
+    it('cancels the drag on Escape before the selection keys take it, and keeps the pick', () => {
+      const stopKey = vi.fn((event: Event) => event.stopPropagation());
+      const { root, handlers } = mount();
+
+      document.addEventListener('keydown', stopKey, true);
+      try {
+        layOut(root);
+        pointer('pointerdown', events(root, 'r1')[0], 550, 110);
+        pointer('pointermove', document, 350, 210);
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+        expect(root.querySelector('[data-blok-database-calendar-ghost]')).toBeNull();
+        pointer('pointerup', document, 350, 210);
+      } finally {
+        document.removeEventListener('keydown', stopKey, true);
+      }
+      expect(stopKey).not.toHaveBeenCalled();
+      expect(handlers.setDate).not.toHaveBeenCalled();
+    });
+
+    // shots/notion db-calendar-event-escape.key: no ring, the event keeps its hover fill, no day "+".
+    it('shows no ring and no day "+" after Escape, and keeps the hover fill until the next press', () => {
+      const { root } = mount();
+
+      layOut(root);
+      const launch = events(root, 'r1')[0];
+
+      launch.focus();
+      pointer('pointerdown', launch, 550, 110);
+      pointer('pointermove', document, 350, 210);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+      expect(launch).toHaveFocus();
+      expect(launch.hasAttribute('data-ring-held')).toBe(true);
+      expect(launch.hasAttribute('data-tint-held')).toBe(true);
+      expect(root.getAttribute('data-dragging')).toBe('drop');
+      pointer('pointerup', document, 350, 210);
+      pointer('pointerdown', document, 10, 590);
+      expect(launch.hasAttribute('data-tint-held')).toBe(false);
+    });
+
+    it('gives the focus back to the redrawn event, with no ring, after Escape ends a stretch', () => {
+      const { root } = mount();
+
+      layOut(root);
+      const launch = events(root, 'r1')[0];
+
+      launch.focus();
+      pointer('pointerdown', launch.querySelector('[data-blok-database-calendar-resize="end"]') ?? root, 595, 110);
+      pointer('pointermove', document, 150, 210);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+      const redrawn = events(root, 'r1')[0];
+
+      expect(redrawn).toHaveFocus();
+      expect(redrawn.hasAttribute('data-ring-held')).toBe(true);
+      expect(redrawn.hasAttribute('data-tint-held')).toBe(false);
+    });
+
+    // shots/notion db-calendar-multi-event-drag.drag: only the pressed event and its copy are gray.
+    it('marks the carried events and their copies apart from the pressed one', () => {
+      const handlers = { ...makeHandlers(), selected: () => ['r1', 'r2'], setDates: vi.fn() };
+      const { root } = mount({ handlers });
+
+      layOut(root);
+      pointer('pointerdown', events(root, 'r1')[0], 550, 110);
+      pointer('pointermove', document, 550, 310);
+
+      expect(events(root, 'r1')[0].getAttribute('data-dragging')).toBe('');
+      expect(events(root, 'r2')[0].getAttribute('data-dragging')).toBe('carried');
+      expect([...root.querySelectorAll('[data-blok-database-calendar-ghost]')].map((el) => el.hasAttribute('data-carried'))).toEqual([false, true]);
+      pointer('pointerup', document, 550, 310);
+    });
+
+    // shots/notion db-calendar-event-modifier-duplicate.alt: the pickup day is tinted too while Alt is held.
+    it('tints the pickup day only while Alt is held', () => {
+      const { root } = mount({ handlers: { ...makeHandlers(), duplicateTo: vi.fn() } });
+      const move = (altKey: boolean): void => {
+        document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 560, clientY: 130, pointerId: 1, altKey }));
+      };
+
+      layOut(root);
+      pointer('pointerdown', events(root, 'r1')[0], 550, 110);
+      move(false);
+      expect(day(root, '2026-10-09').hasAttribute('data-drop')).toBe(false);
+      move(true);
+      expect(day(root, '2026-10-09').hasAttribute('data-drop')).toBe(true);
+      move(false);
+      expect(day(root, '2026-10-09').hasAttribute('data-drop')).toBe(false);
+      pointer('pointerup', document, 560, 130);
+    });
+
     it('writes nothing when dropped on the day it started on, or after Escape', () => {
       const { root, handlers } = mount();
 
@@ -1268,6 +1361,9 @@ describe('DatabaseCalendarView', () => {
       expect(day(root, '2026-10-14').getAttribute('data-drop')).toBe('');
       // Notion carries a copy of the row with the pointer.
       expect(root.querySelector('[data-blok-database-calendar-ghost="row"]')?.textContent).toContain('Someday');
+      // The copy floats over the open popover, which is in the top layer; the source row stays gray.
+      expect(root.querySelector('[data-blok-database-calendar-ghost="row"]')?.hasAttribute('data-blok-top-layer')).toBe(true);
+      expect(items()[0].hasAttribute('data-dragging')).toBe(true);
       pointer('pointerup', document, 350, 210);
       expect(root.querySelector('[data-blok-database-calendar-ghost]')).toBeNull();
       expect(panel()).toBeNull();

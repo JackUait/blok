@@ -379,13 +379,132 @@ describe('calendar event hover area (research/r2-verify/db.json)', () => {
   });
 });
 
-describe('calendar edge stretch cursor (research/r14-notion-db1-db2.md db-calendar-event-escape)', () => {
-  // Notion's cursor is `default` at the pointer while an edge is stretched, over the held event and its edge strip too.
-  it.each(['start', 'end'])('shows `default` over events and edge strips while the %s edge drags', (edge) => {
+describe('calendar edge stretch cursor (research/r8-notion.md §4)', () => {
+  // Measured with no screenshots mid-gesture: `pointer` over the held event and its edge strip, `default` over a day.
+  it.each(['start', 'end'])('shows `pointer` over the event while the %s edge drags', (edge) => {
     const scope = `[data-blok-database-calendar][data-dragging="${edge}"]`;
 
-    expect(ruleBody(database, `${scope} [data-blok-database-calendar-event]`)).toContain('cursor: default');
-    expect(ruleBody(database, `${scope} [data-blok-database-calendar-resize]`)).toContain('cursor: default');
+    expect(ruleBody(database, scope)).toContain('cursor: default');
+    expect(ruleBody(database, `${scope} [data-blok-database-calendar-event]`)).toBe('');
+    expect(ruleBody(database, `${scope} [data-blok-database-calendar-resize]`)).toContain('cursor: pointer');
+  });
+});
+
+describe('calendar event drag paints (shots/notion db-calendar-event-move-day, -multi-event-drag, -event-escape)', () => {
+  it('carries the pressed event on its hover fill and the others on their resting fill', () => {
+    expect(ruleBody(database, '[data-blok-database-calendar-ghost]')).toContain('background-color: var(--blok-calendar-item-hover-fill)');
+    expect(ruleBody(database, '[data-blok-database-calendar-ghost][data-carried]')).toContain('background-color: var(--blok-calendar-item-fill)');
+  });
+
+  it('keeps the hover fill on the pressed event only, and drops the pick halo while events move', () => {
+    expect(ruleBody(database, '[data-blok-database-calendar-event]:is([data-dragging=""], [data-tint-held])')).toContain('background-color: var(--blok-calendar-item-hover-fill)');
+    expect(ruleBody(database, '[data-blok-database-calendar-event][data-dragging]')).toBe('');
+    expect(ruleBody(database, '[data-blok-database-calendar][data-dragging="move"] [data-blok-database-calendar-event][data-dragging]::after')).toContain('content: none');
+  });
+
+  it('hides the ring Escape would show on the event', () => {
+    expect(ruleBody(database, '[data-blok-database-calendar-event][data-ring-held]:focus-visible')).toContain('outline: none');
+  });
+
+  it('draws the carried "No date" row in the window, at the row\'s own text size, and keeps its source gray', () => {
+    const ghost = ruleBody(database, '[data-blok-database-calendar-ghost="row"]');
+
+    expect(ghost).toContain('position: fixed');
+    expect(ghost).toContain('font-size: 14px');
+    expect(ghost).toContain('line-height: 20px');
+    expect(ruleBody(database, '[data-blok-database-no-date-row][data-dragging]')).toContain('background-color: var(--blok-fill-row-hover-overlay)');
+  });
+});
+
+describe('timeline bar drag paints (shots/notion db-timeline-bar-move, -multi-bar-move, -bar-escape)', () => {
+  const moving = '[data-blok-database-timeline][data-dragging="move"] [data-blok-database-timeline-bar][data-dragging]';
+
+  it('moves every bar with no pick halo', () => {
+    expect(ruleBody(database, `${moving}::after`)).toContain('opacity: 0');
+  });
+
+  it('shows no hover fill while an edge stretches the bar', () => {
+    const stretched = '[data-blok-database-timeline]:is([data-dragging="move"], [data-dragging="start"], [data-dragging="end"]) [data-blok-database-timeline-bar][data-dragging]::before';
+
+    expect(ruleBody(database, stretched)).toContain('background-color: transparent');
+  });
+
+  it('shows no hover fill and no link handle under the still pointer after a drop', () => {
+    expect(ruleBody(database, '[data-resting] [data-blok-database-timeline-bar]:hover::before')).toContain('background-color: transparent');
+    expect(ruleBody(database, '[data-resting] [data-blok-database-timeline-bar]:hover [data-blok-database-timeline-link-handle]')).toContain('opacity: 0');
+  });
+
+  it('hides the ring Escape would show on the bar', () => {
+    expect(ruleBody(database, '[data-blok-database-timeline-bar][data-ring-held]:focus-visible')).toContain('outline: none');
+  });
+
+  // Notion's plate is 196x32 in a 36 row, radius 6.
+  it('draws a picked panel row as a rounded plate 2px in', () => {
+    const plate = ruleBody(database, '[data-blok-database-timeline-table-row][data-blok-database-row-selected]::after');
+
+    expect(ruleBody(database, '[data-blok-database-timeline-table-row][data-blok-database-row-selected]')).toContain('background-image: none');
+    expect(plate).toContain('inset: 2px');
+    expect(plate).toContain('border-radius: var(--blok-radius-control)');
+    expect(plate).toContain('background-color: var(--blok-fill-strong-overlay)');
+  });
+
+  it('draws the draft dependency gray until it has a target, and a linked bar\'s handle in the arrow\'s color', () => {
+    expect(ruleBody(database, '[data-blok-database-timeline-link-preview] path')).toContain('stroke: var(--blok-icon-faint)');
+    expect(ruleBody(database, '[data-blok-database-timeline-link-preview][data-target] path')).toContain('stroke: var(--blok-yellow-line-accent)');
+    expect(ruleBody(database, '[data-blok-database-timeline-link-handle][data-linked]')).toContain('--_blok-database-link-ink: var(--blok-yellow-line-accent)');
+  });
+});
+
+describe('form drag paints (shots/notion db-form-question-reorder.f1, db-form-select-option-reorder.drop60)', () => {
+  it('shows the ⋯ on the carried question', () => {
+    const shown = '[data-blok-database-ghost] > [data-blok-database-form-question]:not(:hover) [data-blok-database-form-question-menu]';
+
+    expect(ruleBody(database, shown)).toContain('opacity: 1');
+    // Same weight as the rule that hides the ⋯ on a card that is not hovered, so it must come after it.
+    expect(database.indexOf(shown)).toBeGreaterThan(database.indexOf('[data-blok-database-form-question-menu]:not(:focus-visible, [aria-expanded="true"])'));
+  });
+
+  it('shows no fill, grip or Delete on an option under the still pointer after a drop', () => {
+    const option = '[data-resting] [data-blok-database-form-option]:hover';
+
+    expect(ruleBody(database, option)).toContain('background-color: transparent');
+    expect(ruleBody(database, `${option} :is([data-blok-database-form-option-handle], [data-blok-database-form-option-delete])`)).toContain('visibility: hidden');
+  });
+});
+
+describe('page layout drag paints (shots/notion db-layout-module-move, db-layout-heading-pin-move)', () => {
+  it('shows the ••• on the copy, not on the faded module', () => {
+    // The builder prefix outweighs the hover rule: the faded module is still under the pointer.
+    expect(ruleBody(database, '[data-blok-database-ghost="layout-module"] [data-blok-database-layout-module-menu]')).toContain('opacity: 1');
+    expect(ruleBody(database, '[data-blok-database-layout-builder] [data-blok-database-layout-module][data-dragging] [data-blok-database-layout-module-menu]')).toContain('opacity: 0');
+  });
+
+  it('draws a faint line in each slot and a full one under the pointer', () => {
+    const line = ruleBody(database, '[data-blok-database-layout-slot]::before');
+
+    expect(line).toContain('block-size: 4px');
+    expect(line).toContain('background-color: var(--blok-blue-line-drop)');
+    expect(line).toContain('opacity: 0.28');
+    expect(ruleBody(database, '[data-blok-database-layout-slot][data-target]::before')).toContain('opacity: 1');
+    // The panel's rows are spaced by a flex gap: a slot must add none.
+    expect(ruleBody(database, '[data-blok-database-layout-panel-body] > [data-blok-database-layout-slot]')).toContain('margin-block-end: calc(-1 * var(--blok-space-3))');
+  });
+
+  it('shows the type glyph, not the grip, on a pin row while the menu rests', () => {
+    const row = '[data-blok-database-panel][data-resting] [data-blok-database-layout-pin-row]:hover > [data-blok-database-layout-pin-handle]';
+
+    expect(ruleBody(database, row)).toContain('opacity: 0');
+    expect(ruleBody(database, `${row} + [data-blok-database-layout-pin-icon]`)).toContain('opacity: 1');
+  });
+
+  it('keeps the menu from showing a ring when a drag parks the focus on it', () => {
+    expect(ruleBody(database, '[data-blok-database-panel]:focus-visible')).toContain('outline: none');
+  });
+});
+
+describe('sortable menu row drop (shots/notion db-template-reorder.f3)', () => {
+  it('shows no hover fill until the pointer moves', () => {
+    expect(ruleBody(read('main.css'), '[data-blok-popover-item-sortable][data-resting]')).toContain('background-color: transparent');
   });
 });
 

@@ -1394,6 +1394,10 @@ describe('DatabaseFormView builder answers', () => {
 
     expect(propertyId).toBe('pick');
     expect((next.find((option) => option.id === 'o2')?.position ?? 'z') < 'a0').toBe(true);
+    // shots/notion db-form-select-option-reorder.drop60, .drop660: no fill, grip or Delete until the pointer moves.
+    expect(rows[1]?.closest('[data-resting]')).not.toBeNull();
+    document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientY: 6 }));
+    expect(rows[1]?.closest('[data-resting]')).toBeNull();
   });
 
   // r8-audit-db db-form-select-option-reorder: Notion's grip hints "Drag to move" on its left after the hover delay,

@@ -13,7 +13,7 @@ import { PopoverItemType } from '../../components/utils/popover/components/popov
 import type { PopoverItemParams } from '../../components/utils/popover/components/popover-item';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
 import { DATABASE_MENU_CLASS, DATABASE_SUBMENU_CLOSE_DELAY_MS, DATABASE_SUBMENU_OPEN_DELAY_MS } from './database-group-menu';
-import { DatabaseDropLine } from './database-drop-line';
+import { restUntilPointerMoves } from './rest-after-drop';
 import { startListReorder } from '../../components/utils/list-reorder';
 import { openDatabaseConfirm } from './database-confirm-dialog';
 import { DatabasePanel, panelInput, panelLabel, panelRow, panelSeparator, panelSwitch } from './database-panel';
@@ -152,8 +152,12 @@ const NARROW_BUILDER = '(max-width: 1000px)';
 /** A pointer must travel this far before a press on a handle becomes a drag. */
 const DRAG_THRESHOLD = 6;
 
-/** Half the gap between module cards, where the drop line sits. */
-const CARD_GAP_HALF = 6;
+/** One place a dragged module can land, and the line that marks it. `beforeId` null: after the last card. */
+interface LayoutSlot {
+  el: HTMLElement;
+  place: 'page' | 'panel';
+  beforeId: string | null;
+}
 
 /** research/09 §5: Notion's `eyeFill`, `eyeSlash`, `eyeClosed`. */
 const EYE: Record<PageVisibility, string> = { always: IconPreview16, hideWhenEmpty: IconEyeSlash16, hidden: IconEyeClosed16 };
@@ -639,17 +643,16 @@ export class PageLayoutBuilder {
 
   /**
    * Pointer drag from a module's ⠿ (research/09 anatomy L39). A module lands in the
-   * canvas or the side panel column; the drop line marks where. A press that does not
+   * canvas or the side panel column; a line in each slot marks where. A press that does not
    * travel is a click. Pins reorder in the Heading menu's list, as in Notion.
    */
   private startDrag(event: PointerEvent, id: string, source: HTMLElement): void {
     if (event.button !== 0) return;
     event.preventDefault();
     const def = this.options.properties().find((candidate) => candidate.id === id);
-    const line = new DatabaseDropLine(this.root, this.root);
     const box = source.getBoundingClientRect();
     const grab = { x: event.clientX - box.left, y: event.clientY - box.top };
-    const state: { dragging: boolean; ghost: HTMLElement | null; target: { place: 'page' | 'panel'; beforeId: string | null } | null } = { dragging: false, ghost: null, target: null };
+    const state: { dragging: boolean; ghost: HTMLElement | null; slots: LayoutSlot[]; target: LayoutSlot | null } = { dragging: false, ghost: null, slots: [], target: null };
     const move = (moveEvent: PointerEvent): void => {
       if (!state.dragging && Math.hypot(moveEvent.clientX - event.clientX, moveEvent.clientY - event.clientY) <= DRAG_THRESHOLD) return;
       if (!state.dragging) {
@@ -658,28 +661,33 @@ export class PageLayoutBuilder {
         source.setAttribute('data-dragging', '');
         this.root.setAttribute('data-dragging', '');
         state.ghost = this.moduleGhost(source, box);
+        state.slots = def === undefined ? [] : this.drawSlots(def, source);
       }
       if (state.ghost !== null) {
         state.ghost.style.left = `${moveEvent.clientX - grab.x}px`;
         state.ghost.style.top = `${moveEvent.clientY - grab.y}px`;
       }
-      state.target = this.moduleTarget(moveEvent, def, line);
+      const target = this.moduleTarget(moveEvent, id, state.slots);
+
+      if (target === state.target) return;
+      state.target?.el.removeAttribute('data-target');
+      target?.el.setAttribute('data-target', '');
+      state.target = target;
     };
     const end = (drop: boolean): void => {
       document.removeEventListener('pointermove', move);
       document.removeEventListener('pointerup', up);
       document.removeEventListener('pointercancel', cancel);
-      line.destroy();
+      state.slots.forEach((slot) => slot.el.remove());
       state.ghost?.remove();
       source.removeAttribute('data-dragging');
       this.root.removeAttribute('data-dragging');
       if (!state.dragging) return;
       this.swallowClick();
-      if (drop && state.target !== null) {
-        this.options.edit(placeBefore(id, state.target.place, state.target.beforeId, def));
-        // Notion leaves the dropped module selected.
-        this.select(propertyKey(id));
-      }
+      if (!drop) return;
+      if (state.target !== null) this.options.edit(placeBefore(id, state.target.place, state.target.beforeId, def));
+      // Notion leaves the dropped module selected.
+      this.select(propertyKey(id));
     };
     const up = (): void => end(true);
     const cancel = (): void => end(false);
@@ -714,31 +722,48 @@ export class PageLayoutBuilder {
     return ghost;
   }
 
-  /** The column under the pointer, and the module card the dragged one lands before. */
-  private moduleTarget(event: PointerEvent, def: PropertyDefinition | undefined, line: DatabaseDropLine): { place: 'page' | 'panel'; beforeId: string | null } | null {
+  /** The property cards a column holds, in order. */
+  private propertyCards(place: LayoutSlot['place']): HTMLElement[] {
+    return [...(place === 'panel' ? this.panelBody : this.canvas).querySelectorAll<HTMLElement>(':scope > [data-blok-database-layout-module="property"]')];
+  }
+
+  /** Notion: a faint line in every slot the module can take, from the pickup on; none in its own slot. */
+  private drawSlots(def: PropertyDefinition, source: HTMLElement): LayoutSlot[] {
+    const places: Array<LayoutSlot['place']> = this.panelBody.hidden || !canPlaceInPanel(def) ? ['page'] : ['page', 'panel'];
+
+    return places.flatMap((place) => {
+      const cards = this.propertyCards(place);
+      const own = cards.indexOf(source);
+      const end = place === 'panel' ? this.addToPanelButton : this.addModuleButton;
+
+      return [...cards, end].flatMap((next, index) => {
+        if (own !== -1 && (index === own || index === own + 1)) return [];
+        const el = document.createElement('div');
+        const beforeId = next === end ? null : next.getAttribute('data-property-id');
+
+        el.setAttribute('data-blok-database-layout-slot', '');
+        el.setAttribute('aria-hidden', 'true');
+        if (beforeId !== null) el.setAttribute('data-before-id', beforeId);
+        next.before(el);
+
+        return [{ el, place, beforeId }];
+      });
+    });
+  }
+
+  /** The slot under the pointer; null over the module's own slot, or where it cannot go. */
+  private moduleTarget(event: PointerEvent, id: string, slots: LayoutSlot[]): LayoutSlot | null {
     const rect = this.panelColumn.getBoundingClientRect();
     const place = !this.panelBody.hidden && event.clientX >= rect.left && event.clientX <= rect.right ? 'panel' : 'page';
-
-    if (def === undefined || (place === 'panel' && !canPlaceInPanel(def))) {
-      line.hide();
-
-      return null;
-    }
-    const container = place === 'panel' ? this.panelBody : this.canvas;
-    const cards = [...container.querySelectorAll<HTMLElement>(':scope > [data-blok-database-layout-module="property"]')]
-      .filter((card) => card.getAttribute('data-property-id') !== def.id);
-    const before = cards.find((card) => {
+    const before = this.propertyCards(place).find((card) => {
+      if (card.getAttribute('data-property-id') === id) return false;
       const box = card.getBoundingClientRect();
 
       return event.clientY < box.top + box.height / 2;
     });
-    const end = place === 'panel' ? this.addToPanelButton : this.addModuleButton;
-    const edge = before?.getBoundingClientRect().top ?? (cards.at(-1)?.getBoundingClientRect().bottom ?? end.getBoundingClientRect().top);
-    const span = (place === 'panel' ? this.panelBody : this.cardOf('heading')).getBoundingClientRect();
+    const beforeId = before?.getAttribute('data-property-id') ?? null;
 
-    line.showHorizontal({ left: span.left, width: span.width, centerY: before === undefined && cards.length > 0 ? edge + CARD_GAP_HALF : edge - CARD_GAP_HALF });
-
-    return { place, beforeId: before?.getAttribute('data-property-id') ?? null };
+    return slots.find((slot) => slot.place === place && slot.beforeId === beforeId) ?? null;
   }
 
   /** The click that ends a drag is not a module pick. */
@@ -992,6 +1017,7 @@ export class PageLayoutBuilder {
     const menu = this.moduleMenu?.panel.root;
 
     if (menu === undefined) return;
+    this.parkFocus(menu);
     const rows = [...menu.querySelectorAll<HTMLElement>([
       '[data-blok-database-layout-menu-group] > [data-blok-database-layout-group-row]',
       '[data-blok-database-layout-menu-section] > *',
@@ -1017,11 +1043,19 @@ export class PageLayoutBuilder {
     });
   }
 
+  /** Notion's search field shows no ring during a list drag. The focus stays in the menu, so its keys go on. */
+  private parkFocus(menu: HTMLElement): void {
+    menu.setAttribute('tabindex', '-1');
+    menu.focus({ preventScroll: true });
+  }
+
   /** The Heading menu's pinned list reorders like Notion's: its rows follow the pointer and slide. */
   private startPinDrag(event: PointerEvent, id: string, source: HTMLElement): void {
     const list = source.parentElement;
+    const menu = this.moduleMenu?.panel.root;
 
-    if (list === null) return;
+    if (list === null || menu === undefined) return;
+    this.parkFocus(menu);
     const rows = [...list.querySelectorAll<HTMLElement>(':scope > [data-blok-database-layout-pin-row]')].filter((row) => !row.hidden);
     const def = this.options.properties().find((candidate) => candidate.id === id);
 
@@ -1031,6 +1065,7 @@ export class PageLayoutBuilder {
       onDrop: (index) => {
         const beforeId = rows.filter((row) => row !== source)[index]?.getAttribute('data-property-id') ?? null;
 
+        restUntilPointerMoves(menu);
         this.options.edit(placeBefore(id, 'heading', beforeId, def));
       },
     });

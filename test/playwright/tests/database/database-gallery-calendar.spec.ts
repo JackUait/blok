@@ -477,26 +477,24 @@ test.describe('gallery', () => {
       await expect(drawer(page)).toHaveCount(0);
     });
 
-    test('the selected card is gray, never blue, with the same ink as the others', async ({ page }) => {
+    // Highlight rule 7: the board card's plate, 2px in.
+    test('the selected card takes the selection plate, with the same fill and ink as the others', async ({ page }) => {
       await mount(page, blocks({ type: 'gallery' }));
       await clickBlank(page);
       await page.keyboard.press('ArrowDown');
 
-      const look = async (rowId: string): Promise<{ image: string; color: string; bg: string }> =>
+      const look = async (rowId: string): Promise<{ plate: string; inset: string; shown: string; color: string; bg: string }> =>
         card(page, rowId).evaluate((el) => {
           const style = getComputedStyle(el);
+          const plate = getComputedStyle(el, '::after');
 
-          return { image: style.backgroundImage, color: style.color, bg: style.backgroundColor };
+          return { plate: plate.backgroundColor, inset: plate.top, shown: plate.opacity, color: style.color, bg: style.backgroundColor };
         });
       const picked = await look('r1');
       const other = await look('r2');
-      const isBlue = (value: string): boolean => [...value.matchAll(/rgba?\((\d+),\s*(\d+),\s*(\d+)/g)]
-        .some(([, r, g, b]) => Number(b) > Number(r) + 40 && Number(b) > Number(g) + 20);
 
-      expect(picked.image).not.toBe('none');
-      expect(isBlue(picked.image)).toBe(false);
-      expect(isBlue(picked.bg)).toBe(false);
-      expect(picked.color).toBe(other.color);
+      expect(picked).toEqual({ ...other, plate: 'rgba(35, 131, 226, 0.14)', inset: '2px', shown: '1' });
+      expect(other.shown).toBe('0');
     });
 
     test('Enter renames the selected card; Escape selects it again, a second Escape clears', async ({ page }) => {

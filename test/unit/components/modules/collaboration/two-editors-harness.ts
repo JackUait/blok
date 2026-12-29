@@ -98,6 +98,8 @@ export interface Room {
   server: DocumentStore;
   a: Person;
   b: Person;
+  /** Whoever joined later. */
+  others: Person[];
 }
 
 type Tools = Record<string, BlockToolConstructable | ToolSettings>;
@@ -196,7 +198,16 @@ export const openRoom = async (blocks: OutputBlockData[], tools?: Tools): Promis
 
   server.fromJSON(blocks.map((block) => ({ ...block, id: block.id ?? '' })));
 
-  return { server, a: await boot(server, 1, false, tools), b: await boot(server, 2, false, tools) };
+  return { server, a: await boot(server, 1, false, tools), b: await boot(server, 2, false, tools), others: [] };
+};
+
+/** A third person, or a second tab: to the room both are one more editor. */
+export const joinRoom = async (room: Room, clientId: number, tools?: Tools): Promise<Person> => {
+  const person = await boot(room.server, clientId, false, tools);
+
+  room.others.push(person);
+
+  return person;
 };
 
 /** One person who may only read when the page opens. */
@@ -214,29 +225,24 @@ export const exchangePresence = ({ a, b }: Room): void => {
   b.takePresence().forEach((update) => a.receivePresence(update));
 };
 
-/** Hands each side what the other sent, until nobody sends anything new. */
-export const exchange = async ({ server, a, b }: Room, first: 'a' | 'b' = 'a'): Promise<void> => {
-  for (let round = 0; round < 12; round++) {
-    const fromA = a.takeSent();
-    const fromB = b.takeSent();
+/** Hands everyone what the others sent, until nobody sends anything new. */
+export const exchange = async ({ server, a, b, others }: Room, first: 'a' | 'b' = 'a'): Promise<void> => {
+  const people = [...(first === 'a' ? [a, b] : [b, a]), ...others];
 
-    if (fromA.length + fromB.length === 0) {
+  for (let round = 0; round < 12; round++) {
+    const sent = people.map((person) => ({ person, updates: person.takeSent() }));
+
+    if (sent.every(({ updates }) => updates.length === 0)) {
       return;
     }
 
-    const deliverA = (): void => fromA.forEach((update) => {
+    sent.forEach(({ person, updates }) => updates.forEach((update) => {
       server.applyRemoteUpdate(update);
-      b.receive(update);
-    });
-    const deliverB = (): void => fromB.forEach((update) => {
-      server.applyRemoteUpdate(update);
-      a.receive(update);
-    });
-
-    (first === 'a' ? [deliverA, deliverB] : [deliverB, deliverA]).forEach((deliver) => deliver());
+      people.filter((other) => other !== person).forEach((other) => other.receive(update));
+    }));
     await settle();
   }
-  throw new Error('the two editors never stopped sending');
+  throw new Error('the editors never stopped sending');
 };
 
 export const closeRooms = (): void => {

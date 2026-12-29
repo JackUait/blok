@@ -1,6 +1,7 @@
 /**
  * One person deletes a block while another changes a value in it. Undo of the
  * delete brings the block back as it was, so the value must not be missing.
+ * The person who changed it then puts the newer value back.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -77,26 +78,29 @@ describe('a value one person changes while another deletes its block', { timeout
     ['a heading level', 'title', 'level', () => 3, (data?: Record<string, unknown>) => data?.level, 4],
     ['a checked box', 'todo', 'checked', () => false, (data?: Record<string, unknown>) => data?.checked, true],
     ['the color of a table cell', 'tbl', 'content', recolored, (data?: Record<string, unknown>) => cellOf(data)?.color, 'red'],
-  ])('is as before after undo, and after redo and undo: %s', async (_name, id, key, next, read, before) => {
+  ])('is as before after undo, until the newer one is back: %s', async (_name, id, key, next, read, before) => {
     const room = await openRoom(BLOCKS, TOOLS);
 
     await exchange(room);
     storeOf(room.b).updateBlockData(id, key, next(room));
+    const newer = read(storeOf(room.b).toJSON().find((block) => block.id === id)?.data);
+
     remove(room.a, id);
     await settle();
     await exchange(room);
     expect(dataOf(room, id)).toBeUndefined();
 
-    await replay(room, 'undo');
-    expect(read(dataOf(room, id))).toEqual(before);
+    room.a.core.moduleInstances.YjsManager.undo();
+    await settle();
+    expect(read(storeOf(room.a).toJSON().find((block) => block.id === id)?.data)).toEqual(before);
+    await exchange(room);
+    expect(read(dataOf(room, id))).toEqual(newer);
 
+    // Redo leaves a block another person wrote into since the undo.
     await replay(room, 'redo');
-    expect(dataOf(room, id)).toBeUndefined();
-
     await replay(room, 'undo');
-    expect(read(dataOf(room, id))).toEqual(before);
     [room.a, room.b].forEach((person) => {
-      expect(read(storeOf(person).toJSON().find((block) => block.id === id)?.data)).toEqual(before);
+      expect(read(storeOf(person).toJSON().find((block) => block.id === id)?.data)).toEqual(newer);
     });
   });
 

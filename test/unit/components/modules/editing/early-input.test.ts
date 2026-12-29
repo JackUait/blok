@@ -27,7 +27,7 @@ describe('EarlyInput', () => {
 
     text.textContent = 'Beta';
     const early = new EarlyInput({
-      UI: { nodes: { redactor } },
+      UI: { nodes: { redactor, holder: redactor } },
       BlockManager: { getBlockByChildNode: () => ({ id: 'b', holder: text }) },
     } as unknown as BlokModules);
 

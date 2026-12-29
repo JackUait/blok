@@ -5,7 +5,7 @@ import { rangeAtTextOffsets, textOffsetOf } from '../../utils/caret/selection';
 import { getUserOS } from '../../utils/browser';
 import { isModKey } from '../../utils/mod-key';
 import { markPasteContinuation, pasteContinuationSettled } from '../../utils/paste-continuation';
-import type { EarlyStep, TextPlace } from './early-input';
+import type { EarlyStep, PointerPlace, TextPlace } from './early-input';
 
 /* eslint-disable @typescript-eslint/no-deprecated -- no other API edits text as a person does. jsdom has none. */
 const command = (name: string, value?: string): void => {
@@ -125,6 +125,34 @@ const paste = async (data: DataTransfer): Promise<void> => {
   }
 };
 
+/** Holds a file over its place, as the browser does before every drop, and drops it there. */
+const moveFile = (Blok: BlokModules, place: PointerPlace, data: DataTransfer, isDropped: boolean): Promise<void> => {
+  const { BlockManager } = Blok;
+  // Someone else may have deleted the block meanwhile.
+  const holder = (BlockManager.getBlockById(place.blockId) ?? BlockManager.lastBlock)?.holder;
+
+  if (holder === undefined) {
+    return Promise.resolve();
+  }
+  const { left, top } = holder.getBoundingClientRect();
+  const [clientX, clientY] = [left + place.x, top + place.y];
+  const under = document.elementFromPoint?.(clientX, clientY) ?? null;
+  const redrawn = under !== null && holder.contains(under) ? under : holder;
+  const target = holder.contains(place.target) ? place.target : redrawn;
+  const sendDrag = (type: string): Event => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY });
+
+    Object.defineProperty(event, 'dataTransfer', { value: data });
+    markPasteContinuation(event);
+    target.dispatchEvent(event);
+
+    return event;
+  };
+  const over = sendDrag('dragover');
+
+  return pasteContinuationSettled(isDropped ? sendDrag('drop') : over);
+};
+
 /** Lets work that starts right after an event finish. */
 const nextTask = (): Promise<void> => new Promise((resolve) => {
   setTimeout(resolve);
@@ -177,5 +205,7 @@ export const replayStep = (Blok: BlokModules, step: EarlyStep): Promise<void> | 
       return nextTask();
     case 'paste':
       return paste(step.data);
+    case 'file':
+      return moveFile(Blok, step.place, step.data, step.isDropped);
   }
 };

@@ -13,7 +13,23 @@ export interface TextPlace {
   offset: number;
 }
 
+/** A pointer's place, measured from its block: the page can scroll or be redrawn before the step is done. */
+export interface PointerPlace {
+  target: Element;
+  blockId: string;
+  x: number;
+  y: number;
+}
+
 type DomPoint = { node: Node; offset: number };
+
+/** A file held over the page, or dropped on it. */
+interface FileDrag {
+  kind: 'file';
+  isDropped: boolean;
+  place: PointerPlace;
+  data: DataTransfer;
+}
 
 /** One thing a person did, as data: the code that does it again is in the editing kit. */
 export type EarlyStep =
@@ -22,7 +38,8 @@ export type EarlyStep =
   | { kind: 'key'; event: KeyboardEvent }
   | { kind: 'pause' }
   | { kind: 'cut' }
-  | { kind: 'paste'; data: DataTransfer };
+  | { kind: 'paste'; data: DataTransfer }
+  | FileDrag;
 
 const TEXT_KEYS = new Set([
   'Enter', 'Backspace', 'Delete', 'Tab', 'Escape', 'Home', 'End', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
@@ -34,7 +51,7 @@ const EDITABLE = '[contenteditable="true"], [contenteditable="plaintext-only"]';
 const CONTROLS = `a, button, input, textarea, select, ${EDITABLE}`;
 
 /**
- * Clicks and keys a person makes on the page while its editing code downloads.
+ * Clicks, keys and file drops a person makes on the page while its editing code downloads.
  * They are done again, in order, once editing works.
  */
 export class EarlyInput {
@@ -53,6 +70,8 @@ export class EarlyInput {
   private drag: { from: DomPoint | null; to: DomPoint | null } = { from: null, to: null };
   /** The text the last kept selection covers. */
   private range: Range | null = null;
+  /** The file held over the page now. */
+  private heldFile: FileDrag | null = null;
   private replaying: Promise<void> | null = null;
   private replayStep: typeof EditingKit.replayStep | null = null;
   /** The event on its way is one of our own. So a step sends its event at once: a late one would be kept again, forever. */
@@ -76,6 +95,10 @@ export class EarlyInput {
     window.addEventListener('pointerup', (event) => {
       this.drag.to = caretPointFromCoords(event.clientX, event.clientY, document);
     }, options);
+    // Unhandled, the browser opens a dropped file in place of the page.
+    window.addEventListener('dragover', (event) => this.noteFile(event), options);
+    window.addEventListener('dragleave', (event) => this.noteFileLeft(event), options);
+    window.addEventListener('drop', (event) => this.keepDrop(event), options);
     window.addEventListener('input', (event) => this.noteTyped(event), options);
   }
 
@@ -89,6 +112,7 @@ export class EarlyInput {
     if (!this.held) {
       this.keepSelection();
       this.held = true;
+      this.heldFile = null;
       this.listening.abort();
     }
   }
@@ -106,6 +130,7 @@ export class EarlyInput {
   public drop(): void {
     this.listening.abort();
     this.steps.length = 0;
+    this.heldFile = null;
     this.typedIn.clear();
   }
 
@@ -160,6 +185,11 @@ export class EarlyInput {
 
     try {
       await this.runSteps();
+      // Its line shows at once, and a drop with no further move lands at it.
+      if (this.heldFile !== null) {
+        this.steps.push(this.heldFile);
+        void this.act();
+      }
     } finally {
       this.listening.abort();
       this.replaying = this.held ? null : this.replaying;
@@ -288,6 +318,56 @@ export class EarlyInput {
     if (event.clipboardData !== null && this.isForText(event)) {
       this.keep(event, { kind: 'paste', data: snapshotOf(event.clipboardData) });
     }
+  }
+
+  private noteFile(event: DragEvent): void {
+    // Once the switch is done, the editor takes a held file itself.
+    if (this.replaying !== null || this.isActing || !this.isFileOverEditor(event)) {
+      return;
+    }
+    event.preventDefault();
+    if (event.dataTransfer !== null) {
+      Object.assign(event.dataTransfer, { dropEffect: 'copy' });
+    }
+    this.heldFile = this.fileDrag(event, false);
+  }
+
+  private noteFileLeft({ relatedTarget }: DragEvent): void {
+    if (!(relatedTarget instanceof Node && this.Blok.UI.nodes.holder.contains(relatedTarget))) {
+      this.heldFile = null;
+    }
+  }
+
+  private keepDrop(event: DragEvent): void {
+    if (this.isActing || !this.isFileOverEditor(event)) {
+      return;
+    }
+    const step = this.fileDrag(event, true);
+
+    this.heldFile = null;
+    // A click before the drop comes first.
+    this.keepSelection();
+    this.isTyping = false;
+    event.preventDefault();
+    if (step !== null) {
+      this.keep(event, step);
+    }
+  }
+
+  private isFileOverEditor({ target, dataTransfer }: DragEvent): boolean {
+    return target instanceof Element && this.Blok.UI.nodes.holder.contains(target) && Array.from(dataTransfer?.types ?? []).includes('Files');
+  }
+
+  /** Null beside the blocks, where a file has no place. */
+  private fileDrag({ target, clientX, clientY, dataTransfer }: DragEvent, isDropped: boolean): FileDrag | null {
+    const block: Block | undefined = target instanceof Element ? this.Blok.BlockManager.getBlockByChildNode(target) : undefined;
+
+    if (!(target instanceof Element) || block === undefined || dataTransfer === null) {
+      return null;
+    }
+    const { left, top } = block.holder.getBoundingClientRect();
+
+    return { kind: 'file', isDropped, place: { target, blockId: block.id, x: clientX - left, y: clientY - top }, data: snapshotOf(dataTransfer) };
   }
 
   private keep(event: Event, step: EarlyStep): void {

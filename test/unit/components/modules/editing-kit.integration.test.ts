@@ -366,4 +366,72 @@ describe('the editing kit', () => {
       await switched;
     });
   });
+
+  describe('a file dragged over the page while it downloads', () => {
+    const send = (type: string, target: Element, relatedTarget: Element | null = null): Event => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      const file = new File(['x'], 'notes.txt', { type: 'text/plain' });
+      const dataTransfer = { types: ['Files'], files: [file], items: [{ kind: 'file', type: file.type, getAsFile: () => file }], dropEffect: 'none', getData: () => '', setData: () => undefined };
+
+      Object.defineProperties(event, { dataTransfer: { value: dataTransfer }, clientX: { value: 5 }, clientY: { value: 5 }, relatedTarget: { value: relatedTarget } });
+      target.dispatchEvent(event);
+
+      return event;
+    };
+    const row = (id: string): HTMLElement => {
+      const found = document.querySelector<HTMLElement>(`[data-blok-id="${id}"]`);
+
+      if (found === null) {
+        throw new Error(`no block ${id}`);
+      }
+
+      return found;
+    };
+    const marked = (): number => document.querySelectorAll('[data-drop-indicator]').length;
+
+    it('does not open the file in place of the page, and its drop is done once the code is in', async () => {
+      const editor = await open(true, ['p1', 'p2']);
+      const release = holdKit();
+      const switched = editor.readOnly.toggle(false);
+      const drops: Element[] = [];
+
+      expect(send('dragover', row('p2')).defaultPrevented).toBe(true);
+      document.addEventListener('drop', (event) => drops.push(event.target as Element), { once: true });
+      expect(send('drop', row('p2')).defaultPrevented).toBe(true);
+      expect(drops).toEqual([]);
+      release();
+      await switched;
+
+      await vi.waitFor(() => expect(drops).toEqual([row('p2')]));
+      expect(marked()).toBe(0);
+    });
+
+    it('shows its line as soon as the code is in, with the pointer held still', async () => {
+      const editor = await open(true, ['p1', 'p2']);
+      const release = holdKit();
+      const switched = editor.readOnly.toggle(false);
+
+      send('dragover', row('p2'));
+      expect(marked()).toBe(0);
+      release();
+      await switched;
+
+      await vi.waitFor(() => expect(row('p2').hasAttribute('data-drop-indicator')).toBe(true));
+    });
+
+    it('is forgotten when it leaves the page, and is not ours outside the editor', async () => {
+      const editor = await open(true, ['p1', 'p2']);
+      const release = holdKit();
+      const switched = editor.readOnly.toggle(false);
+
+      send('dragover', row('p2'));
+      send('dragleave', row('p2'));
+      expect(send('drop', document.body).defaultPrevented).toBe(false);
+      release();
+      await switched;
+      await settle();
+
+      expect(marked()).toBe(0);
+    });
+  });
 });

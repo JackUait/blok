@@ -536,7 +536,8 @@ export class Paste extends Module {
   };
 
   private handleDropEventWrapper = (event: Event): void => {
-    void this.handleDropEvent(event as DragEvent);
+    // So that a drop made again after a wait can tell when it has landed.
+    recordPasteHandling(event, this.handleDropEvent(event as DragEvent));
   };
 
   private handleDragOverEventWrapper = (event: Event): void => {

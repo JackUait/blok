@@ -112,6 +112,113 @@ test.describe('Before the editing code is in', () => {
     });
   });
 
+  test.describe('a file dropped while the editing code downloads lands where it lands on a page that can be edited', () => {
+    const text = (id: string, parent?: string): OutputBlockData => ({ id, type: 'paragraph', data: { text: id }, ...(parent === undefined ? {} : { parent }) });
+    const BLOCKS: OutputBlockData[] = [
+      text('start'),
+      { id: 'row', type: 'list', data: { text: 'row', style: 'unordered' }, content: ['inner'] },
+      { id: 'inner', type: 'list', data: { text: 'inner', style: 'unordered', depth: 1 }, parent: 'row' },
+      { id: 'columns', type: 'column_list', data: {}, content: ['left', 'right'] },
+      { id: 'left', type: 'column', data: {}, parent: 'columns', content: ['inLeft'] },
+      text('inLeft', 'left'),
+      { id: 'right', type: 'column', data: {}, parent: 'columns', content: ['inRight', 'underRight'] },
+      text('inRight', 'right'),
+      text('underRight', 'right'),
+      { id: 'toggle', type: 'toggle', data: { text: 'toggle', isOpen: true }, content: ['inToggle', 'underToggle'] },
+      text('inToggle', 'toggle'),
+      text('underToggle', 'toggle'),
+      { id: 'table', type: 'table', data: { withHeadings: false, content: [[{ blocks: ['cell'] }, { blocks: ['nextCell'] }]] }, content: ['cell', 'nextCell'] },
+      text('cell', 'table'),
+      text('nextCell', 'table'),
+      text('end'),
+    ];
+    /** Where the pointer is: a block, how far in from its text's start, and up from its bottom. */
+    const PLACES: Array<{ name: string; over: string; x: number; fromBottom: number; parent: string | undefined }> = [
+      { name: 'into a nested list row', over: 'inner', x: 200, fromBottom: 4, parent: 'inner' },
+      { name: 'beside a nested list row', over: 'inner', x: -20, fromBottom: 4, parent: 'row' },
+      { name: 'in a column', over: 'inRight', x: 60, fromBottom: 4, parent: 'right' },
+      { name: 'in a toggle', over: 'inToggle', x: 60, fromBottom: 4, parent: 'toggle' },
+      { name: 'in a table cell', over: 'cell', x: 20, fromBottom: 4, parent: 'table' },
+      { name: 'above a plain block', over: 'end', x: 60, fromBottom: 34, parent: undefined },
+    ];
+
+    const openPage = async (page: Page, readOnly: boolean): Promise<void> => {
+      await page.goto(TEST_PAGE_URL);
+      await page.waitForFunction(() => typeof window.Blok === 'function');
+      await page.evaluate(async ([blocks, isRead]) => {
+        // A variable keeps TypeScript from resolving the built file.
+        const toolsUrl = '/dist/tools.mjs';
+        const { Paragraph, List, ColumnList, Column, Toggle, Table, Image } = await import(toolsUrl) as Record<string, ToolConstructable>;
+        const uploadByFile = (): Promise<{ url: string }> => Promise.resolve({ url: 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=' });
+        const holder = document.body.appendChild(document.createElement('div'));
+
+        window.blokInstance = new window.Blok({
+          holder,
+          readOnly: isRead,
+          tools: { paragraph: Paragraph, list: List, column_list: ColumnList, column: Column, toggle: Toggle, table: Table, image: { class: Image, config: { uploader: { uploadByFile } } } },
+          data: { blocks },
+        });
+        await window.blokInstance.isReady;
+      }, [BLOCKS, readOnly] as const);
+      // A toggle opens closed.
+      await page.getByRole('button', { name: 'Expand' }).click();
+      await expect(block(page, 'inToggle')).toBeVisible();
+    };
+    const drag = (page: Page, { over, x, fromBottom }: typeof PLACES[number], types: string[]): Promise<void> => page.evaluate(([id, dx, up, events]) => {
+      const row = document.querySelector(`[data-blok-id="${id}"]`);
+
+      row?.scrollIntoView({ block: 'center' });
+      const field = row?.querySelector('[contenteditable]') ?? row;
+      const clientX = (field?.getBoundingClientRect().left ?? 0) + dx;
+      const clientY = (row?.getBoundingClientRect().bottom ?? 0) - up;
+      const dataTransfer = new DataTransfer();
+
+      dataTransfer.items.add(new File(['x'], 'picture.png', { type: 'image/png' }));
+      events.forEach((type) => document.elementFromPoint(clientX, clientY)?.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer, clientX, clientY })));
+    }, [over, x, fromBottom, types] as const);
+    /** Every block and its parent, in order. A block the editor made has no name of its own. */
+    const tree = (page: Page): Promise<string[]> => page.evaluate(async (known) => {
+      const saved = await window.blokInstance?.save();
+
+      return (saved?.blocks ?? []).map(({ id = '', type, parent }) => `${known.includes(id) ? id : type} in ${parent ?? 'page'}`);
+    }, BLOCKS.map(({ id = '' }) => id));
+    const hasPicture = (page: Page): Promise<void> => expect.poll(async () => (await tree(page)).filter((line) => line.startsWith('image')).length).toBe(1);
+
+    PLACES.forEach((place) => {
+      test(place.name, async ({ page }) => {
+        await openPage(page, false);
+        await drag(page, place, ['dragover', 'drop']);
+        await hasPicture(page);
+        const wanted = await tree(page);
+
+        expect(wanted).toContain(`image in ${place.parent ?? 'page'}`);
+
+        const release = await holdBack(page, EDITING_KIT);
+
+        await openPage(page, true);
+        await startEditing(page);
+        await drag(page, place, ['dragover', 'drop']);
+        await expect(page.locator('[data-blok-tool="image"]')).toHaveCount(0);
+        release();
+        expect(await editingStarted(page)).toBe(false);
+        await hasPicture(page);
+        expect(await tree(page)).toEqual(wanted);
+
+        // Held still over the page when the code comes, and dropped with no further move.
+        const releaseAgain = await holdBack(page, EDITING_KIT);
+
+        await openPage(page, true);
+        await startEditing(page);
+        await drag(page, place, ['dragover']);
+        releaseAgain();
+        await editingStarted(page);
+        await drag(page, place, ['drop']);
+        await hasPicture(page);
+        expect(await tree(page)).toEqual(wanted);
+      });
+    });
+  });
+
   test('text typed into a tool that ignores read-only is kept by the switch', async ({ page }) => {
     const release = await holdBack(page, EDITING_KIT);
 

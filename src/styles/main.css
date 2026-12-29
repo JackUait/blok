@@ -353,11 +353,6 @@
   visibility: hidden;
 }
 
-/* No hover fill on a page row under a drag. */
-[data-blok-interface][data-blok-dragging="true"] a[data-blok-page-state]:hover {
-  background-color: transparent;
-}
-
 /* A touch drag's card, as Notion's phone. Only the held one is filled: a fill
  * on the moving one would fade the drop line and the text under it. */
 [data-blok-interface="drag-preview"][data-blok-touch-card] {

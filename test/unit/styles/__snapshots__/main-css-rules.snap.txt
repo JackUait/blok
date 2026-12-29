@@ -10600,10 +10600,6 @@
   visibility: hidden;
 }
 
-[data-blok-interface][data-blok-dragging="true"] a[data-blok-page-state]:hover {
-  background-color: transparent;
-}
-
 [data-blok-interface="drag-preview"][data-blok-touch-card] {
   border-radius: var(--blok-radius-block-fill);
   box-shadow: var(--blok-shadow-outline-lg);

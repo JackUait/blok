@@ -141,14 +141,19 @@ test('Alt over a page shows the plate, copies the block in, and undo and redo re
   expect(await savedIds(page)).toEqual(['p1', 'pg', 'p2']);
 });
 
-test('a page row under a drag shows no hover fill, and one dragged by its handle no pressed fill', async ({ page }) => {
+test('a page row keeps its hover fill under a drag, and one dragged by its handle has no pressed fill', async ({ page }) => {
   await mount(page, PAGES);
   const row = '[data-blok-id="pg"] a[data-blok-page-state]';
   const target = await box(page, 'pg');
 
+  await page.mouse.move(target.x + 40, target.y + target.height / 2);
+  await expect.poll(() => styleOf(page, row, 'background-color')).not.toBe(CLEAR);
+  const hovered = await styleOf(page, row, 'background-color');
+
   await pressGrip(page, 'p2');
   await page.mouse.move(target.x + 40, target.y + target.height / 2, { steps: 12 });
-  await expect.poll(() => styleOf(page, row, 'background-color')).toBe(CLEAR);
+  await expect(page.locator('[data-blok-id="pg"]')).toHaveAttribute('data-drop-indicator', 'into');
+  await expect.poll(() => styleOf(page, row, 'background-color')).toBe(hovered);
   await page.keyboard.press('Escape');
   await page.mouse.up();
 

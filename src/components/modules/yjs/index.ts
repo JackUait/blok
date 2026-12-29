@@ -1737,6 +1737,13 @@ export class YjsManager extends Module {
     return this.documentStore.onAnyUpdate(callback);
   }
 
+  /** See `DocumentStore.holdsSameBlocks`. */
+  public holdsSameBlocks(update: Uint8Array): boolean {
+    this.flushPendingBlockWrites();
+
+    return this.documentStore.holdsSameBlocks(update);
+  }
+
   /**
    * Encode this document's state vector for diff exchange with a peer.
    */

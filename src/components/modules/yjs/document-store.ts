@@ -17,6 +17,7 @@ import { LOCAL_ORIGIN_TAGS, type AwarenessChange, type BlockPlacement, type Loca
 import { logLabeled } from '../../utils/logger';
 import { equalityKey, equals } from '../../utils/object';
 import { appendAll } from '../../../shared/large-arrays';
+import { deepEqual } from '../../../shared/deep-equal';
 
 /**
  * Default transaction origin for updates applied through the binary seam
@@ -2841,6 +2842,22 @@ export class DocumentStore {
     copy.ydoc.destroy();
 
     return preview;
+  }
+
+  /**
+   * Whether a document made from `update` alone has the same blocks as this one,
+   * in the same places and with the same data.
+   * @param update - the full state of another document
+   */
+  public holdsSameBlocks(update: Uint8Array): boolean {
+    const other = new DocumentStore(this.serializer);
+
+    Y.applyUpdate(other.ydoc, update);
+    const isSame = deepEqual(other.toJSON(), this.toJSON());
+
+    other.destroy();
+
+    return isSame;
   }
 
   public getStateVector(): Uint8Array {

@@ -17,6 +17,8 @@ declare global {
     tabSaves?: number;
     /** While true, this tab's BroadcastChannel listeners hear nothing. */
     dropTabMessages?: boolean;
+    /** How many blocks left this page since it opened. */
+    removedBlocks?: number;
     /** Focuses or blurs this tab as far as Blok can tell. */
     setTabFocus?: (focused: boolean) => void;
     /** Lets a tab opened with `untilDrawn` get ready. */
@@ -67,6 +69,15 @@ const installDroppableChannel = (): void => {
   BroadcastChannel.prototype.removeEventListener = function (this: BroadcastChannel, type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void {
     remove.call(this, type, wrapped.get(listener) ?? listener, options);
   };
+};
+
+const countRemovedBlocks = (): void => {
+  window.removedBlocks = 0;
+  new MutationObserver((records) => records.forEach(({ removedNodes }) => removedNodes.forEach((node) => {
+    if (node instanceof Element && node.hasAttribute('data-blok-id') && !node.isConnected) {
+      window.removedBlocks = (window.removedBlocks ?? 0) + 1;
+    }
+  }))).observe(document, { childList: true, subtree: true });
 };
 
 /**
@@ -223,6 +234,22 @@ const arrowIn = (page: Page): Locator =>
 
 test.describe('tab sync', () => {
   test.describe.configure({ timeout: 45_000 });
+
+  test('a second tab that loaded the same document does not draw its blocks again', async ({ browser }) => {
+    const context = await browser.newContext();
+
+    await context.addInitScript(countRemovedBlocks);
+    const a = await openTab(context);
+    const b = await openTab(context);
+
+    await appendToFirst(a, ' typed in A');
+    await expect(editorIn(b).getByText('first typed in A')).toBeVisible();
+    expect(await b.evaluate(() => window.removedBlocks)).toBe(0);
+
+    await appendToFirst(b, ' and in B');
+    await expect(editorIn(a).getByText('first typed in A and in B')).toBeVisible();
+    expect(await savedOrder(b)).toEqual(await savedOrder(a));
+  });
 
   test('an edit in one tab appears in the others', async ({ browser }) => {
     const context = await browser.newContext();

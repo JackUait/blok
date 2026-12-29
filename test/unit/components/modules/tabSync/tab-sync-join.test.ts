@@ -213,6 +213,22 @@ describe('TabSync — roles, leader lock and join', () => {
     expect(b.fake.ModificationsObserver.onRoleChanged).toHaveBeenLastCalledWith('leader');
   });
 
+  it('a joiner that shows the leader document already keeps its blocks and still takes the document', async () => {
+    const platform = createFakePlatform();
+
+    await startTab(platform, { recordId: 'A', seed: 'leader text' });
+    const b = makeTab(platform, { recordId: 'B' });
+
+    b.fake.YjsManager.holdsSameBlocks.mockReturnValue(true);
+    await b.sync.start(CONTEXT);
+    await settle();
+
+    expect(b.sync.role).toBe('follower');
+    expect(b.fake.BlockManager.clear).not.toHaveBeenCalled();
+    expect(b.fake.YjsManager.resetForRelineage).toHaveBeenCalledTimes(1);
+    expect(b.fake.text()).toBe('leader text');
+  });
+
   it('a joiner nobody answers goes solo after the timeout and keeps its content', async () => {
     const platform = createFakePlatform();
 

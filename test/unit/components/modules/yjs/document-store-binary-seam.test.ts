@@ -371,6 +371,24 @@ describe('DocumentStore binary provider seam', () => {
       expect(callback).toHaveBeenCalledWith(expect.any(Uint8Array), 'local');
     });
 
+    it('tells whether another document has the same blocks', () => {
+      const load = (store: DocumentStore, text: string): void => {
+        store.fromJSON([paragraph('a1', 'Hello'), paragraph('a2', text)]);
+      };
+
+      load(storeA, 'World');
+      load(storeB, 'World');
+      expect(storeB.holdsSameBlocks(storeA.encodeStateAsUpdate())).toBe(true);
+
+      storeA.updateBlockData('a2', 'text', 'Changed');
+      expect(storeB.holdsSameBlocks(storeA.encodeStateAsUpdate())).toBe(false);
+
+      storeA.updateBlockData('a2', 'text', 'World');
+      storeA.addBlock(paragraph('a3', ''));
+      expect(storeB.holdsSameBlocks(storeA.encodeStateAsUpdate())).toBe(false);
+      expect(storeB.toJSON()).toHaveLength(2);
+    });
+
     it('accepts a non-local string origin', () => {
       storeA.addBlock(paragraph('a1', 'Hello'));
 

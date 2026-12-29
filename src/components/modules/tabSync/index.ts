@@ -1024,7 +1024,11 @@ export class TabSync extends Module {
       // Same order as Collaboration.resetForRelineage: clear the DOM without
       // touching the document, swap to a fresh Y.Doc, then let the leader's
       // state materialise through the ordinary remote path.
-      await BlockManager.clear(false, { skipYjsSync: true });
+      // The usual second tab loaded what the leader shows. Its blocks stay: the
+      // state below adds only blocks that are not on the page.
+      if (!YjsManager.holdsSameBlocks(update)) {
+        await BlockManager.clear(false, { skipYjsSync: true });
+      }
       // Left or destroyed during the clear: the document is no longer ours to swap.
       if (this.session === null) {
         return;

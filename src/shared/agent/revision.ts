@@ -36,4 +36,33 @@ const cyrb53 = (text: string): string => {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
 };
 
-export const contentRevision = (doc: OutputData): string => `h${cyrb53(canonicalJson(doc))}`;
+type HostText = (text: string) => string | undefined;
+
+type HostCount = (text: string) => number | undefined;
+
+const host: { hash?: HostText; sortKeys?: HostText; nesting?: HostCount } = {};
+
+/** Gives a host's own cyrb53: the loop above is slow in the servers' engines. It may answer undefined. */
+export const useHostHash = (hash: HostText): void => {
+  host.hash = hash;
+};
+
+/** Gives a host's own canonicalJson, over the text JSON.stringify writes. It may answer undefined. */
+export const useHostSortKeys = (sortKeys: HostText): void => {
+  host.sortKeys = sortKeys;
+};
+
+/** canonicalJson of the value with this text. Undefined: the host does not sort. */
+export const hostSorted = (text: () => string): string | undefined => host.sortKeys?.(text());
+
+/** Gives a host's own count of the levels of objects and arrays in a JSON text. It may answer undefined. */
+export const useHostNesting = (nesting: HostCount): void => {
+  host.nesting = nesting;
+};
+
+/** Undefined: the host does not count. */
+export const hostNesting = (text: () => string): number | undefined => host.nesting?.(text());
+
+export const hashText = (text: string): string => `h${host.hash?.(text) ?? cyrb53(text)}`;
+
+export const contentRevision = (doc: OutputData): string => hashText(canonicalJson(doc));

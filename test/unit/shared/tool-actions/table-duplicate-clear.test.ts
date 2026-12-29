@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { validateAgainst } from '../../../../src/shared/schema/validate';
 import { BUILT_IN_TOOL_RUNTIMES } from '../../../../src/shared/tool-actions';
 import { TABLE_ACTION_HANDLERS } from '../../../../src/shared/tool-actions/table';
+import { TableModel } from '../../../../src/shared/table/table-model';
 import { TABLE_ACTIONS } from '../../../../src/shared/tool-descriptions/table';
 import { createFakeCtx, docOf } from './fake-ctx';
 
@@ -161,5 +162,24 @@ describe('duplicate and clear declarations', () => {
     expect(validateAgainst(action?.args ?? {}, {}).length).toBeGreaterThan(0);
     expect(validateAgainst(action?.args ?? {}, { range: { fromRow: 0 } }).length).toBeGreaterThan(0);
     expect(BUILT_IN_TOOL_RUNTIMES.get('table')?.actions.clearCells).toBe(handler('clearCells'));
+  });
+});
+
+describe('a command on a big table', () => {
+  const COMMANDS: Array<[string, Record<string, unknown>]> = [
+    ['insertRows', { at: 20 }], ['insertColumns', { at: 1 }], ['duplicateRows', { at: 20 }], ['duplicateColumns', { at: 1 }],
+    ['fillCells', { range: { fromRow: 0, fromCol: 1, toRow: 39, toCol: 1 }, direction: 'down' }],
+    ['clearCells', { range: { fromRow: 0, fromCol: 1, toRow: 39, toCol: 1 } }],
+  ];
+
+  it.each(COMMANDS)('%s looks at a few cells per cell it writes, never at the whole grid', (name, args) => {
+    const { ctx } = make(40, 4);
+    const cells = vi.spyOn(TableModel.prototype, 'getCellBlocks');
+    const grids = vi.spyOn(TableModel.prototype, 'snapshot');
+
+    handler(name).run(ctx, args, undefined);
+
+    expect(cells.mock.calls.length).toBeLessThanOrEqual(40 * 4);
+    expect(grids.mock.calls.length).toBeLessThanOrEqual(2);
   });
 });

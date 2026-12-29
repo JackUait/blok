@@ -165,7 +165,7 @@ describe('EmojiPicker open speed', () => {
   });
 
   it('warms the emoji dataset on intent, before the picker is ever opened', async () => {
-    const { prefetchEmojiPickerData } = await import('../../../../../src/tools/callout/emoji-picker');
+    const { prefetchEmojiPickerData } = await import('../../../../../src/components/utils/emoji/emoji-prefetch');
 
     expect(mockLoadEmojiData).not.toHaveBeenCalled();
 
@@ -175,7 +175,7 @@ describe('EmojiPicker open speed', () => {
   });
 
   it('warms the locale annotations too, so a non-English open pays no second round trip', async () => {
-    const { prefetchEmojiPickerData } = await import('../../../../../src/tools/callout/emoji-picker');
+    const { prefetchEmojiPickerData } = await import('../../../../../src/components/utils/emoji/emoji-prefetch');
 
     prefetchEmojiPickerData('de');
 
@@ -184,7 +184,7 @@ describe('EmojiPicker open speed', () => {
   });
 
   it('keeps warming cheap — repeated intent signals do not refetch', async () => {
-    const { prefetchEmojiPickerData } = await import('../../../../../src/tools/callout/emoji-picker');
+    const { prefetchEmojiPickerData } = await import('../../../../../src/components/utils/emoji/emoji-prefetch');
 
     prefetchEmojiPickerData('en');
     prefetchEmojiPickerData('en');
@@ -198,7 +198,7 @@ describe('EmojiPicker open speed', () => {
   it('never rejects when prefetching fails — a warm-up must not surface errors', async () => {
     mockLoadEmojiData.mockRejectedValueOnce(new Error('offline'));
 
-    const { prefetchEmojiPickerData } = await import('../../../../../src/tools/callout/emoji-picker');
+    const { prefetchEmojiPickerData } = await import('../../../../../src/components/utils/emoji/emoji-prefetch');
     const onUnhandled = vi.fn();
 
     window.addEventListener('unhandledrejection', onUnhandled);

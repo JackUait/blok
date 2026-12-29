@@ -1,6 +1,6 @@
-using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Globalization;
 using System.Reflection;
-using System.Threading.Channels;
 using Acornima.Ast;
 using Blok.Server.Documents;
 using Jint;
@@ -9,6 +9,8 @@ using Jint.Native;
 using Jint.Native.Function;
 using Jint.Native.Object;
 using Jint.Runtime;
+using Jint.Runtime.Descriptors;
+using Jint.Runtime.Interop;
 
 namespace Blok.Server.Runtime;
 
@@ -123,11 +125,7 @@ internal sealed class JintBlokRuntime : IBlokRuntime
   private readonly Lazy<Prepared<Script>> parsed;
   private readonly TimeSpan timeout;
   private readonly long allocationBudgetBytes;
-  // The engine used last is taken first: it keeps what earlier calls built.
-  private readonly ConcurrentStack<Engine> engines = new();
-
-  // One token for each engine in the stack.
-  private readonly Channel<bool> free = Channel.CreateUnbounded<bool>();
+  private readonly EngineQueue<Engine> engines = new();
 
   internal JintBlokRuntime(
       string script,
@@ -188,7 +186,7 @@ internal sealed class JintBlokRuntime : IBlokRuntime
             exception);
       }
 
-      Return(engine);
+      engines.Put(engine);
     }
   }
 
@@ -235,19 +233,108 @@ internal sealed class JintBlokRuntime : IBlokRuntime
       CancellationToken cancellationToken = default) =>
       InvokeAsync(operation, inputJson, timeout, allocationBudgetBytes: null, cancellationToken);
 
-  public async ValueTask<string> InvokeAsync(
+  public ValueTask<string> InvokeAsync(
       string operation,
       string inputJson,
       TimeSpan? timeout,
       long? allocationBudgetBytes,
+      CancellationToken cancellationToken = default) =>
+      InvokeUntilAsync(operation, inputJson, timeout, allocationBudgetBytes, [], brings: false, CancellationToken.None, cancellationToken);
+
+  // The bundle's answer from an engine that does not hold the named document (src/view/server-runtime.ts).
+  private const string DocumentNotKept = "{\"documentNotKept\":true}";
+
+  /// <summary>
+  /// Answers a call that brings a document to a pool where a free engine has it by now: the caller
+  /// asks for it by name.
+  /// </summary>
+  internal const string DocumentKept = "{\"documentKept\":true}";
+
+  public ValueTask<string> InvokeUntilAsync(
+      string operation,
+      string inputJson,
+      TimeSpan? timeout,
+      long? allocationBudgetBytes,
+      IReadOnlyList<string> documents,
+      bool brings,
+      CancellationToken gone,
       CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(operation);
     ArgumentNullException.ThrowIfNull(inputJson);
+
+    return RunUntilAsync(operation, brings ? inputJson.Length : 0, () => inputJson, timeout, allocationBudgetBytes, documents, gone, cancellationToken);
+  }
+
+  public ValueTask<string> BringUntilAsync(
+      string operation,
+      int length,
+      Func<string> write,
+      TimeSpan? timeout,
+      long? allocationBudgetBytes,
+      IReadOnlyList<string> documents,
+      CancellationToken gone,
+      CancellationToken cancellationToken = default) =>
+      RunUntilAsync(operation, Math.Max(1, length), write, timeout, allocationBudgetBytes, documents, gone, cancellationToken);
+
+  // brings is the length of the document the call carries, or 0.
+  private async ValueTask<string> RunUntilAsync(
+      string operation,
+      int brings,
+      Func<string> write,
+      TimeSpan? timeout,
+      long? allocationBudgetBytes,
+      IReadOnlyList<string> documents,
+      CancellationToken gone,
+      CancellationToken cancellationToken)
+  {
+    var since = Stopwatch.GetTimestamp();
+
+    // An engine that lacks the document says so at once. Asking one that holds it is less work than a
+    // second copy.
+    while (true)
+    {
+      var (result, engine) = await RunAsync(operation, brings, write, timeout, allocationBudgetBytes, documents, since, gone, cancellationToken);
+
+      if (engine is null || result != DocumentNotKept || !engines.Lacks(documents, engine, since))
+      {
+        return result;
+      }
+    }
+  }
+
+  private async ValueTask<(string Result, Engine? Engine)> RunAsync(
+      string operation,
+      int brings,
+      Func<string> write,
+      TimeSpan? timeout,
+      long? allocationBudgetBytes,
+      IReadOnlyList<string> documents,
+      long since,
+      CancellationToken gone,
+      CancellationToken cancellationToken)
+  {
+    ArgumentNullException.ThrowIfNull(operation);
 
     ValidateConstraints(timeout, allocationBudgetBytes);
 
-    var engine = await TakeAsync(cancellationToken);
+    using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, gone);
+    if (await engines.TakeAsync(documents, brings, since, waiting.Token) is not { } engine)
+    {
+      // The call brings a document that a free engine has.
+      return (DocumentKept, null);
+    }
+    string inputJson;
+
+    try
+    {
+      inputJson = write();
+    }
+    catch
+    {
+      engines.Failed(engine);
+      engines.Put(engine);
+      throw;
+    }
     var deadline = Deadline(engine);
     var memory = Memory(engine);
     var callTimeout = timeout ?? this.timeout;
@@ -261,7 +348,7 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     using var waitLimit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
     var reusable = true;
     var running = false;
-    string result;
+    string? result = null;
 
     try
     {
@@ -363,6 +450,14 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     finally
     {
       deadline.End();
+      if (result is null)
+      {
+        engines.Failed(engine);
+      }
+      else if (result != DocumentNotKept)
+      {
+        engines.Keeps(documents, engine);
+      }
 
       /*
        * The pool is fixed size, so a slot that is not refilled is gone for
@@ -376,31 +471,20 @@ internal sealed class JintBlokRuntime : IBlokRuntime
       try
       {
         returnedEngine = reusable ? engine : CreateEngine();
+        if (!reusable)
+        {
+          engines.Forget(engine);
+        }
       }
       catch (Exception)
       {
         returnedEngine = engine;
       }
 
-      Return(returnedEngine);
+      engines.Put(returnedEngine);
     }
 
-    return result;
-  }
-
-  private void Return(Engine engine)
-  {
-    engines.Push(engine);
-    free.Writer.TryWrite(true);
-  }
-
-  private async ValueTask<Engine> TakeAsync(CancellationToken cancellationToken)
-  {
-    await free.Reader.ReadAsync(cancellationToken);
-
-    return engines.TryPop(out var engine)
-        ? engine
-        : throw new InvalidOperationException("The Blok runtime pool lost an engine.");
+    return (result, engine);
   }
 
   /*
@@ -464,6 +548,11 @@ internal sealed class JintBlokRuntime : IBlokRuntime
     try
     {
       engine.Execute(Prelude);
+      AddTextHelper(engine, "blokHashText", HashText);
+      AddTextHelper(engine, "blokHashManifest", HashManifest);
+      AddTextHelper(engine, "blokSortKeys", SortKeys);
+      AddTextHelper(engine, "blokNestsDeeperThan", NestsDeeperThan);
+      AddTextHelper(engine, "blokNesting", Nesting);
 
       return first ? engine.Execute(script) : engine.Execute(ready);
     }
@@ -472,6 +561,104 @@ internal sealed class JintBlokRuntime : IBlokRuntime
       memory.End();
       deadline.End();
     }
+  }
+
+  // The bundle's own loops as native code, over UTF-16 units: cyrb53 and canonicalJson (src/shared/agent/revision.ts),
+  // fnv1a (src/shared/tool-manifest.ts) and textNestsDeeperThan (src/shared/mcp/wire-json.ts).
+  private static void AddTextHelper(Engine engine, string name, Func<JsValue, JsValue[], JsValue> helper)
+  {
+    engine.Global.FastSetProperty(name, new PropertyDescriptor(new ClrFunction(engine, name, helper), writable: true, enumerable: false, configurable: true));
+  }
+
+  private static JsValue NestsDeeperThan(JsValue self, JsValue[] arguments)
+  {
+    var limit = arguments[1].AsNumber();
+
+    return NestingUpTo(arguments[0].AsString(), limit) > limit ? JsBoolean.True : JsBoolean.False;
+  }
+
+  private static JsValue Nesting(JsValue self, JsValue[] arguments)
+  {
+    return arguments.Length > 0 && arguments[0].IsString()
+        ? JsNumber.Create(NestingUpTo(arguments[0].AsString(), double.PositiveInfinity))
+        : JsValue.Undefined;
+  }
+
+  // depthOf (src/shared/agent/snapshot.ts) of the value a JSON text holds. It stops once past the limit.
+  private static int NestingUpTo(string text, double limit)
+  {
+    var (depth, deepest) = (0, 0);
+    var inString = false;
+
+    for (var at = 0; at < text.Length; at++)
+    {
+      switch (text[at])
+      {
+        case '\\' when inString:
+          at++;
+          break;
+        case '"':
+          inString = !inString;
+          break;
+        case '{' or '[' when !inString:
+          deepest = Math.Max(deepest, ++depth);
+          if (depth > limit)
+          {
+            return deepest;
+          }
+          break;
+        case '}' or ']' when !inString:
+          depth--;
+          break;
+      }
+    }
+
+    return deepest;
+  }
+
+  private static JsValue HashManifest(JsValue self, JsValue[] arguments)
+  {
+    if (arguments.Length == 0 || !arguments[0].IsString())
+    {
+      return JsValue.Undefined;
+    }
+    var hash = 0x811c9dc5u;
+
+    foreach (var unit in arguments[0].AsString())
+    {
+      hash = unchecked((hash ^ unit) * 0x01000193u);
+    }
+
+    return hash.ToString("x8", CultureInfo.InvariantCulture);
+  }
+
+  private static JsValue SortKeys(JsValue self, JsValue[] arguments)
+  {
+    return arguments.Length > 0 && arguments[0].IsString() && JsonKeySorter.Sort(arguments[0].AsString()) is { } sorted
+        ? new JsString(sorted)
+        : JsValue.Undefined;
+  }
+
+  private static JsValue HashText(JsValue self, JsValue[] arguments)
+  {
+    if (arguments.Length == 0 || !arguments[0].IsString())
+    {
+      return JsValue.Undefined;
+    }
+    var (h1, h2) = (0xdeadbeefu, 0x41c6ce57u);
+
+    unchecked
+    {
+      foreach (var unit in arguments[0].AsString())
+      {
+        h1 = (h1 ^ unit) * 2654435761u;
+        h2 = (h2 ^ unit) * 1597334677u;
+      }
+      h1 = ((h1 ^ (h1 >> 16)) * 2246822507u) ^ ((h2 ^ (h2 >> 13)) * 3266489909u);
+      h2 = ((h2 ^ (h2 >> 16)) * 2246822507u) ^ ((h1 ^ (h1 >> 13)) * 3266489909u);
+    }
+
+    return (((ulong)(h2 & 0x1fffff) << 32) | h1).ToString("x", CultureInfo.InvariantCulture);
   }
 
   /*

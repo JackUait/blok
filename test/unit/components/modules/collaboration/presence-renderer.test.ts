@@ -663,6 +663,30 @@ describe('presence renderer', () => {
     });
   });
 
+  it('reads for faces and carets before it writes either', () => {
+    const harness = setup();
+    const drawnAtRead: number[] = [];
+
+    vi.spyOn(Range.prototype, 'getBoundingClientRect').mockImplementation(() => {
+      drawnAtRead.push(harness.host.querySelectorAll('[aria-hidden]').length);
+
+      return new DOMRect(10, 0, 0, 18);
+    });
+    harness.renderer.render([
+      named(98, 'Lin', 'block-1'),
+      named(99, 'Grace', 'block-2'),
+      peer(97, {
+        user: { name: 'Ann' },
+        agentCursor: { actorId: 'bot', name: 'Bot', blockId: 'block-3' },
+      }),
+    ], 42);
+
+    // Two faces and two carets.
+    expect(drawnAtRead).toEqual([0, 0, 0, 0]);
+    expect(face(harness.holderOf('block-1'))).not.toBeNull();
+    expect(caret(harness.holderOf('block-2'))).not.toBeNull();
+  });
+
   describe('cleanup', () => {
     it('leaves the holder exactly as it found it when a peer leaves', () => {
       const harness = setup();

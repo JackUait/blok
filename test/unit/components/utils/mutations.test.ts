@@ -52,6 +52,20 @@ describe('isMutationBelongsToElement', () => {
     expect(isMutationBelongsToElement(createMutation({ type: 'attributes', attributeName: 'data-blok-focus-mark', target: editable }), element)).toBe(false);
   });
 
+  it('ignores a picture drawn late into a control, but not another picture there', () => {
+    const element = document.createElement('div');
+    const control = document.createElement('button');
+    const late = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const other = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+
+    late.setAttribute('data-blok-late-picture', '');
+    control.append(late, other);
+    element.appendChild(control);
+
+    expect(isMutationBelongsToElement(createMutation({ target: control, addedNodes: toNodeList([late]) }), element)).toBe(false);
+    expect(isMutationBelongsToElement(createMutation({ target: control, addedNodes: toNodeList([late, other]) }), element)).toBe(true);
+  });
+
   it('ignores the toolbar in a block inside a column, and its text', () => {
     const column = document.createElement('div');
     const block = document.createElement('div');

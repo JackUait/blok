@@ -1,5 +1,6 @@
 import type { SanitizerConfig } from '../../types';
 import type { TagConfig } from '../../types/configs/sanitizer-config';
+import { isPureRule, pureRule } from './pure-sanitize-rules';
 import { isSafeAttribute } from './sanitize-rules';
 
 type AttributeMap = { [attr: string]: boolean | string };
@@ -72,6 +73,10 @@ const mergedObjectRule = (own: AttributeMap, claim: AttributeMap): AttributeMap 
   ...Object.fromEntries(Object.entries(claim).filter(([name, rule]) => rule !== false && !isBlokAttribute(name))),
   ...own,
 });
+
+/** A combined rule is pure when every rule it asks is. */
+const pureAs = (asked: unknown[], combined: (el: Element) => TagConfig): (el: Element) => TagConfig =>
+  asked.every(isPureRule) ? pureRule(combined) : combined;
 
 /** What an inline tool's rule claims on a shared tag: nothing for an attribute-less rule. */
 const claimOf = (rule: unknown): AttributeMap | true | undefined => {
@@ -150,14 +155,14 @@ export function composeFieldSanitize<Rule extends Record<string, unknown>>(base:
     const baseRule: unknown = Object.hasOwn(base, tag) ? base[tag] : undefined;
 
     if (isTagFunction(baseRule) && isTagFunction(ownRule)) {
-      Object.assign(composed, { [tag]: combinedFunctionRule(ownRule, baseRule) });
+      Object.assign(composed, { [tag]: pureAs([ownRule, baseRule], combinedFunctionRule(ownRule, baseRule)) });
       continue;
     }
 
     const claim = claimOf(baseRule);
 
     if (claim !== undefined && isTagFunction(ownRule)) {
-      Object.assign(composed, { [tag]: combinedTagRule(ownRule, claim) });
+      Object.assign(composed, { [tag]: pureAs([ownRule], combinedTagRule(ownRule, claim)) });
     }
     // A `true` claim on a block object rule is not added: no object can say "every safe attribute".
     if (isAttributeMap(claim) && isAttributeMap(ownRule)) {

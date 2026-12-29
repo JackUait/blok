@@ -100,6 +100,24 @@ describe('TabSync — roles, leader lock and join', () => {
     vi.restoreAllMocks();
   });
 
+  it('stays solo and posts nothing while the document holds a part of the page', async () => {
+    const platform = createFakePlatform();
+    const seen = listen(platform);
+    const tab = makeTab(platform);
+
+    Object.assign(tab.fake.YjsManager, { isPartial: true });
+    await tab.sync.start(CONTEXT);
+    await settle();
+
+    expect(tab.sync.role).toBe('solo');
+    expect(seen).toEqual([]);
+
+    Object.assign(tab.fake.YjsManager, { isPartial: false });
+    await tab.sync.start(CONTEXT);
+
+    expect(tab.sync.role).toBe('leader');
+  });
+
   it('stays solo, posts nothing and reports no role when tab sync cannot run', async () => {
     const platform = createFakePlatform();
     const seen = listen(platform);
@@ -193,6 +211,22 @@ describe('TabSync — roles, leader lock and join', () => {
 
     expect(b.sync.role).toBe('leader');
     expect(b.fake.ModificationsObserver.onRoleChanged).toHaveBeenLastCalledWith('leader');
+  });
+
+  it('a joiner that shows the leader document already keeps its blocks and still takes the document', async () => {
+    const platform = createFakePlatform();
+
+    await startTab(platform, { recordId: 'A', seed: 'leader text' });
+    const b = makeTab(platform, { recordId: 'B' });
+
+    b.fake.YjsManager.holdsSameBlocks.mockReturnValue(true);
+    await b.sync.start(CONTEXT);
+    await settle();
+
+    expect(b.sync.role).toBe('follower');
+    expect(b.fake.BlockManager.clear).not.toHaveBeenCalled();
+    expect(b.fake.YjsManager.resetForRelineage).toHaveBeenCalledTimes(1);
+    expect(b.fake.text()).toBe('leader text');
   });
 
   it('a joiner nobody answers goes solo after the timeout and keeps its content', async () => {

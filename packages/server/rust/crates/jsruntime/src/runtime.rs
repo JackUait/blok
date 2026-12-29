@@ -89,7 +89,7 @@ impl Runtime {
 
     pub(crate) fn from_source(name: &str, source: &str) -> Result<Runtime, Error> {
         let (name, source) = (name.to_owned(), source.to_owned());
-        let worker = Worker::spawn(move || crate::engine::Engine::load(&name, &source, None))?;
+        let worker = Worker::spawn(0, move || crate::engine::Engine::load(&name, &source, None))?;
         Ok(Runtime { worker })
     }
 

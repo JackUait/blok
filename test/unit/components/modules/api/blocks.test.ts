@@ -89,6 +89,7 @@ type BlockManagerMock = {
   getBlock: ReturnType<typeof vi.fn>;
   move: ReturnType<typeof vi.fn>;
   removeBlock: ReturnType<typeof vi.fn>;
+  removeTogether: ReturnType<typeof vi.fn>;
   insert: ReturnType<typeof vi.fn>;
   insertMany: ReturnType<typeof vi.fn>;
   composeBlock: ReturnType<typeof vi.fn>;
@@ -120,6 +121,7 @@ const createBlockManagerMock = (initialBlocks: BlockStub[] = [ createBlockStub()
       return blockManager.blocks.find((block) => block.holder === element);
     }) as ReturnType<typeof vi.fn>,
     move: vi.fn(),
+    removeTogether: vi.fn(),
     removeBlock: vi.fn((block?: BlockStub) => {
       if (!block) {
         throw new Error('Block not found');
@@ -268,6 +270,7 @@ type BlokStub = {
     enable: ReturnType<typeof vi.fn>;
     discardPendingChanges: ReturnType<typeof vi.fn>;
   };
+  ReadOnly: { isEnabled: boolean };
   Renderer: {
     render: ReturnType<typeof vi.fn>;
     markRenderStart: ReturnType<typeof vi.fn>;
@@ -294,6 +297,7 @@ type BlokStub = {
   YjsManager: {
     stopCapturing: ReturnType<typeof vi.fn>;
     beginApiCall: ReturnType<typeof vi.fn>;
+    removeBlocks: ReturnType<typeof vi.fn>;
     holdCapture: ReturnType<typeof vi.fn>;
     releaseCapture: ReturnType<typeof vi.fn>;
     isTransactingWithoutCapture: boolean;
@@ -341,6 +345,7 @@ const createBlokStub = (
       enable: vi.fn(),
       discardPendingChanges: vi.fn(),
     },
+    ReadOnly: { isEnabled: false },
     Renderer: {
       render: vi.fn(async (_blocks: OutputBlockData[]) => {}) as ReturnType<typeof vi.fn>,
       markRenderStart: vi.fn(),
@@ -369,6 +374,7 @@ const createBlokStub = (
     YjsManager: {
       stopCapturing: vi.fn(),
       beginApiCall: vi.fn(),
+      removeBlocks: vi.fn(),
       holdCapture: vi.fn(),
       releaseCapture: vi.fn(),
       isTransactingWithoutCapture: false,
@@ -645,6 +651,17 @@ describe('BlocksAPI', () => {
       await Promise.resolve();
       expect(blok.Toolbar.close).toHaveBeenCalledOnce();
       await deletion;
+    });
+
+    it('takes blocks that go together out in one go, last first, and closes the toolbar once', async () => {
+      const blocks = ['a', 'b', 'c'].map((id) => createBlockStub({ id }));
+      const { blocksApi, blockManager, blok } = createBlocksApi({ blocks });
+
+      await blocksApi.methods.delete(2, false, { together: ['a', 'gone', 'c'] });
+
+      expect(blockManager.removeTogether.mock.calls).toEqual([[[blocks[2], blocks[0]], { addLastBlock: true }]]);
+      expect(blockManager.removeBlock).not.toHaveBeenCalled();
+      expect(blok.Toolbar.close).toHaveBeenCalledOnce();
     });
 
     it('removes block and re-focuses current block', async () => {

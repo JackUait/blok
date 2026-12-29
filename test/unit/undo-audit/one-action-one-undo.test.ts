@@ -291,14 +291,13 @@ describe('the step held for a delete ends with it', () => {
 
   it('a delete that fails half way does not leave the step held', async () => {
     const b = await boot(PARAGRAPHS);
-    const { blockSelectionKeys } = (b.editor.module as unknown as {
-      blockEvents: { blockSelectionKeys: { replaceCrossBlockTextSelection: (selection: unknown) => Promise<unknown> } };
-    }).blockEvents;
-    const { crossBlockSelection } = b.editor.module as unknown as { crossBlockSelection: { textSelection: unknown } };
+    const { blockEvents } = b.editor.module as unknown as {
+      blockEvents: { clearCrossBlockTextSelectionForPaste: () => Promise<boolean> };
+    };
 
     vi.spyOn(internals(b).blockManager, 'removeBlock').mockRejectedValueOnce(new Error('the tool failed'));
     selectAcross(b, 'a', 'z');
-    await expect(blockSelectionKeys.replaceCrossBlockTextSelection(crossBlockSelection.textSelection)).rejects.toThrow('the tool failed');
+    await expect(blockEvents.clearCrossBlockTextSelectionForPaste()).rejects.toThrow('the tool failed');
     await settle();
     expect(undoManager(b).captureTimeout).not.toBe(Infinity);
   });

@@ -2,7 +2,7 @@
  * The database block menu's Edit icon (notion-motion.md Round 66 §1): the emoji
  * picker, then the icon before the title.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Blok } from '../../../../src/blok';
 import type { Block } from '../../../../src/components/block';
@@ -10,6 +10,7 @@ import { Paragraph } from '../../../../src/tools/paragraph';
 import { DatabaseTool } from '../../../../src/tools/database';
 import { DatabaseRowTool } from '../../../../src/tools/database-row';
 import type { OutputBlockData, OutputData } from '../../../../types';
+import { readyPicker } from '../../../../src/components/shared/late-emoji-picker';
 
 interface PickerCall {
   anchor: HTMLElement;
@@ -20,7 +21,6 @@ interface PickerCall {
 const pickers = vi.hoisted(() => ({ opened: [] as unknown[], options: [] as unknown[] }));
 
 vi.mock('../../../../src/tools/callout/emoji-picker', () => ({
-  prefetchEmojiPickerData: vi.fn(),
   EmojiPicker: class {
     private readonly element = document.createElement('div');
 
@@ -36,6 +36,10 @@ vi.mock('../../../../src/tools/callout/emoji-picker', () => ({
       pickers.opened.push({ anchor, rect, handlers });
 
       return Promise.resolve();
+    }
+
+    isOpen(): boolean {
+      return false;
     }
 
     close(): void {}
@@ -120,6 +124,11 @@ const savedData = async (instance: Runtime): Promise<Record<string, unknown>> =>
 const editIcon = (instance: Runtime): void => {
   toolItems(instance).find(entry => entry.name === 'database-edit-icon')?.onActivate?.();
 };
+
+// With the code there, a click opens the picker at once.
+beforeAll(async () => {
+  await readyPicker.load();
+});
 
 describe('the database block menu\'s Edit icon', () => {
   beforeEach(() => {

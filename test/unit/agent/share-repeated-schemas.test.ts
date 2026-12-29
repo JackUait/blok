@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { shareRepeatedSchemas } from '../../../src/agent/schema-walk';
 
@@ -40,5 +40,22 @@ describe('shareRepeatedSchemas', () => {
     expect(defs.position_2).toEqual({
       oneOf: [{ type: 'object', properties: { before: { $ref: '#/$defs/before' } } }, { type: 'object', properties: { after: { $ref: '#/$defs/before' } } }],
     });
+  });
+
+  it('writes a schema again only when one inside it moved', () => {
+    const repeated = (index: number): Record<string, unknown> => ({ type: 'string', description: `A description, number ${index}.` });
+    const group = (index: number): Record<string, unknown> => ({ type: 'object', properties: { a: repeated(index), b: { type: 'object', properties: { c: repeated(index) } } } });
+    const root = { type: 'object', properties: Object.fromEntries(Array.from({ length: 40 }, (_, index) => [`p${index}`, group(index)])) };
+    const defs: Record<string, unknown> = {};
+    const stringify = vi.spyOn(JSON, 'stringify');
+
+    shareRepeatedSchemas(root, defs, 20);
+    const calls = stringify.mock.calls.length;
+
+    stringify.mockRestore();
+    expect(Object.keys(defs)).toHaveLength(40);
+    expect(root.properties.p3).toEqual({ type: 'object', properties: { a: { $ref: '#/$defs/a_34' }, b: { type: 'object', properties: { c: { $ref: '#/$defs/a_34' } } } } });
+    // 160 schemas; 40 times one is moved out of 2 others.
+    expect(calls).toBeLessThan(500);
   });
 });

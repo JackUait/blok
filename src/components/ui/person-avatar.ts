@@ -1,3 +1,4 @@
+import { createLazyImage } from '../utils/near-viewport';
 import { safeImageSrc } from '../utils/sanitize-url';
 
 /** Notion's avatar sizes: 18 on a to-do, 20 in a menu row, 56 on the profile card. */
@@ -20,15 +21,17 @@ const LETTER_CLASSES: Record<PersonAvatarSize, string> = {
  * ring, as Notion draws a person without a photo.
  * @param person - the name, and the photo if any
  * @param size - the box in px
+ * @param options - how the photo loads
+ * @param options.lazy - for a person in the document, who may be far below the screen
  */
-export const personAvatar = (person: { name: string; avatarUrl?: string }, size: PersonAvatarSize): HTMLElement => {
+export const personAvatar = (person: { name: string; avatarUrl?: string }, size: PersonAvatarSize, { lazy = false }: { lazy?: boolean } = {}): HTMLElement => {
   const src = person.avatarUrl === undefined ? null : safeImageSrc(person.avatarUrl);
   const box = `${BOX_CLASSES[size]} flex-none rounded-full`;
 
   if (src !== null) {
-    const img = document.createElement('img');
+    const img = lazy ? createLazyImage(src) : document.createElement('img');
 
-    img.src = src;
+    if (!lazy) img.src = src;
     img.alt = '';
     img.className = `${box} object-cover bg-popover-fill`;
     img.setAttribute('data-blok-person-avatar', '');

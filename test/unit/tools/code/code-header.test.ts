@@ -341,8 +341,8 @@ describe('code block header', () => {
       const CodeTool = await loadTool();
       const el = new CodeTool(createOptions({ code: 'x' })).render();
 
-      expect(query(el, 'code-controls')?.className).toContain('group-has-[[aria-expanded=true]]/code:opacity-100');
-      expect(query(el, 'code-filename-slot')?.className).toContain('group-has-[[aria-expanded=true]]/code:data-[empty=true]:flex');
+      expect(query(el, 'code-controls')?.className).toContain('group-has-[[data-popover-open]]/code:opacity-100');
+      expect(query(el, 'code-filename-slot')?.className).toContain('group-has-[[data-popover-open]]/code:data-[empty=true]:flex');
     });
   });
 

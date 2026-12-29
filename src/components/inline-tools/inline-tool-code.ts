@@ -3,6 +3,8 @@ import { inlineCodeSanitize } from '../../shared/tool-descriptions/sanitize/inli
 import type { InlineTool, SanitizerConfig } from '../../../types';
 import type { MenuConfig } from '../../../types/tools';
 import { editEachHost, hasMark } from '../marks/mark-engine';
+import { unwrapElement } from '../utils/unwrap-element';
+import { wrapContents } from '../utils/wrap-contents';
 import { IconCode20 } from '../icons';
 
 import {
@@ -101,7 +103,7 @@ export class CodeInlineTool implements InlineTool {
     const shouldUnwrap = hasMark(CODE_MARK, range);
     const edit = (part: Range): Range | undefined => shouldUnwrap ? this.unwrapCodeTags(part) : this.wrapWithCode(part);
 
-    if (editEachHost(range, edit)) {
+    if (editEachHost(range, { inRange: edit, inHost: (host) => shouldUnwrap ? this.removeNestedCode(host) : this.wrapHostWithCode(host) })) {
       return;
     }
 
@@ -201,6 +203,20 @@ export class CodeInlineTool implements InlineTool {
   }
 
   /**
+   * {@link wrapWithCode} for all of an editing host's text
+   * @param host - the editing host
+   */
+  private wrapHostWithCode(host: HTMLElement): boolean {
+    const code = document.createElement('code');
+
+    this.removeNestedCode(host);
+    wrapContents(host, code);
+    this.normalizeNbspInElement(code);
+
+    return true;
+  }
+
+  /**
    * Replace non-breaking spaces (\u00A0) with regular spaces in all text nodes of an element
    * @param element - The element to normalize
    */
@@ -249,7 +265,7 @@ export class CodeInlineTool implements InlineTool {
     const firstChild = marker.firstChild;
     const lastChild = marker.lastChild;
 
-    this.unwrapElement(marker);
+    unwrapElement(marker);
 
     const kept = firstChild && lastChild ? document.createRange() : undefined;
 
@@ -302,33 +318,16 @@ export class CodeInlineTool implements InlineTool {
   /**
    * Remove nested code tags from a root node
    * @param root - The root node to process
+   * @returns whether there was any
    */
-  private removeNestedCode(root: ParentNode): void {
+  private removeNestedCode(root: ParentNode): boolean {
     const codeNodes = root.querySelectorAll('code');
 
     codeNodes.forEach((node) => {
-      this.unwrapElement(node);
+      unwrapElement(node);
     });
-  }
 
-  /**
-   * Unwrap an element by moving its children to the parent
-   * @param element - The element to unwrap
-   */
-  private unwrapElement(element: Element): void {
-    const parent = element.parentNode;
-
-    if (!parent) {
-      element.remove();
-
-      return;
-    }
-
-    while (element.firstChild) {
-      parent.insertBefore(element.firstChild, element);
-    }
-
-    parent.removeChild(element);
+    return codeNodes.length > 0;
   }
 
   /**

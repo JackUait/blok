@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getCaretOffset } from '../../../../src/components/utils/caret';
-import { holdNoSelection, pageSelection } from '../../../../src/components/utils/page-selection';
+import { forgetNoSelection, holdNoSelection, pageSelection, setSelectionAside } from '../../../../src/components/utils/page-selection';
 
 describe('pageSelection', () => {
   let field: HTMLElement;
@@ -42,12 +42,55 @@ describe('pageSelection', () => {
     expect(pageSelection()?.anchorOffset).toBe(1);
   });
 
+  it('sees a selection made in the same task without focus once the work before it lets go', () => {
+    expect(pageSelection()).toBeNull();
+
+    forgetNoSelection();
+    window.getSelection()?.selectAllChildren(field);
+
+    expect(pageSelection()?.anchorNode).toBe(field);
+  });
+
   it('getCaretOffset shares the one read', () => {
     const read = vi.spyOn(window, 'getSelection');
 
     expect(getCaretOffset(field)).toBe(0);
     expect(getCaretOffset(field)).toBe(0);
     expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  describe('setSelectionAside', () => {
+    it('drops the selection once and answers the later reads', () => {
+      window.getSelection()?.selectAllChildren(field);
+      setSelectionAside();
+      const read = vi.spyOn(window, 'getSelection');
+
+      expect(pageSelection()).toBeNull();
+      expect(read).not.toHaveBeenCalled();
+    });
+
+    it.each([['forward', 1, 3], ['backward', 3, 1]])('puts a %s selection back', (_name, anchor, focus) => {
+      const text = field.firstChild;
+
+      if (text === null) throw new Error('no text');
+      window.getSelection()?.setBaseAndExtent(text, anchor, text, focus);
+      setSelectionAside()();
+
+      expect([window.getSelection()?.anchorOffset, window.getSelection()?.focusOffset]).toEqual([anchor, focus]);
+    });
+
+    it('leaves a selection made meanwhile, and one in a focused field', () => {
+      window.getSelection()?.selectAllChildren(field);
+      const back = setSelectionAside();
+
+      field.focus();
+      window.getSelection()?.collapse(field.firstChild, 2);
+      back();
+      expect(window.getSelection()?.anchorOffset).toBe(2);
+
+      setSelectionAside();
+      expect(window.getSelection()?.rangeCount).toBe(1);
+    });
   });
 
   describe('holdNoSelection', () => {

@@ -9,6 +9,7 @@ import { linkedRowHome } from '../database/linked-source';
 import { copyDashboardWidgets, isWidgetView, jsonCopy, MAX_WIDGETS_PER_ROW, WIDGET_VIEW_TYPES, ownedWidgetViews, placeWidget, removeWidgetsShowing, tabViews } from '../database/dashboard';
 import type { WidgetPlacement } from '../database/dashboard';
 import { newRowValues, prefillFilters, THIS_PAGE_FILTER_VALUE } from '../database/new-row-values';
+import type { RowKey } from '../database/row-keys';
 import { lastRowKey, pinnedRowOrders, rowOrderKey, UNORDERED_VIEW_TYPES } from '../database/row-order';
 import { descendantsOf, relationPair } from '../database/sub-item-tree';
 import { typeConversion } from '../database/property-conversion';
@@ -30,6 +31,7 @@ import { resolveWrapCells, revealedInLegacyView } from '../database/view-propert
 import { formAnswerProblem, formQuestions } from '../database/form-questions';
 import { MAX_NOTIFY_PEOPLE, runButtonActions } from '../database/button-actions';
 import { plainLine } from '../agent/approval';
+import { keptRowKeys, peek, updateMany } from './peek';
 import type { FormAnswerProblem } from '../database/form-questions';
 
 import type { InsertSpec } from '../../../types/agent';
@@ -70,8 +72,8 @@ const lockedSchema = (schema: unknown): boolean => Array.isArray(schema)
 
 /** A database held in another database follows that one's lock, up the chain (the editor's holderLocked). */
 const holderLocked = (ctx: ToolActionContext, id: string, seen: ReadonlySet<string> = new Set([id])): boolean => {
-  const parentId = ctx.read(id)?.parentId ?? null;
-  const parent = parentId === null || seen.has(parentId) ? null : ctx.read(parentId);
+  const parentId = peek(ctx, id)?.parentId ?? null;
+  const parent = parentId === null || seen.has(parentId) ? null : peek(ctx, parentId);
 
   if (parentId === null || parent?.type !== 'database') {
     return false;
@@ -126,21 +128,26 @@ const openDatabase = (ctx: ToolActionContext): { block: TargetBlock; state: Data
 export const sortedByPosition = <T extends { position: string }>(items: T[]): T[] =>
   [...items].sort((a, b) => comparePositions(a.position, b.position));
 
-/** A position next to `ref` (by id), or after the last item. */
-export const positionAround = <T extends { id: string; position: string }>(ctx: ToolActionContext, items: T[], ref: Placement = {}): string => {
-  const sorted = sortedByPosition(items);
+/** A key next to `ref` among items already in order. `moving` is an item that leaves its place: it is no neighbor. */
+const positionIn = (ctx: ToolActionContext, sorted: readonly RowKey[], ref: Placement = {}, moving?: string): string => {
   const anchor = ref.before ?? ref.after;
 
   if (anchor === undefined) {
     return positionBetween(sorted.at(-1)?.position ?? null, null);
   }
-  const index = sorted.findIndex(item => item.id === anchor);
+  const index = anchor === moving ? -1 : sorted.findIndex(item => item.id === anchor);
+  const beside = (step: 1 | -1): string | null =>
+    sorted[sorted[index + step]?.id === moving ? index + 2 * step : index + step]?.position ?? null;
   const item = sorted[index] ?? ctx.fail('PRECONDITION_FAILED', `No item with id ${anchor}.`);
 
   return ref.before === undefined
-    ? positionBetween(item.position, sorted[index + 1]?.position ?? null)
-    : positionBetween(sorted[index - 1]?.position ?? null, item.position);
+    ? positionBetween(item.position, beside(1))
+    : positionBetween(beside(-1), item.position);
 };
+
+/** A position next to `ref` (by id), or after the last item. */
+export const positionAround = <T extends { id: string; position: string }>(ctx: ToolActionContext, items: T[], ref: Placement = {}): string =>
+  positionIn(ctx, sortedByPosition(items), ref);
 
 // newView keeps `groupBy: undefined` as the editor model does; saved JSON drops it, so a write must too.
 const savedView = (view: DatabaseViewConfig): DatabaseViewConfig => jsonCopy(view);
@@ -657,22 +664,34 @@ interface RowRef {
   template: boolean;
 }
 
+const rowRef = (row: ReturnType<typeof peek>): RowRef | undefined => {
+  if (row === null || row.type !== 'database-row') {
+    return undefined;
+  }
+  const data: Record<string, unknown> = typeof row.data === 'object' && row.data !== null ? { ...row.data } : {};
+  const properties = data.properties;
+
+  return {
+    id: row.id,
+    position: typeof data.position === 'string' ? data.position : '',
+    properties: typeof properties === 'object' && properties !== null ? { ...properties } : {},
+    template: data.template === true,
+  };
+};
+
 /** Every database-row child, templates included. The order key is `data.position`. */
 const rowBlocksOf = (ctx: ToolActionContext, databaseId: string): RowRef[] =>
-  (ctx.read(databaseId)?.children ?? []).flatMap((rowId) => {
-    const row = ctx.read(rowId);
-    const data: Record<string, unknown> = typeof row?.data === 'object' && row.data !== null ? { ...row.data } : {};
-    const properties = data.properties;
+  (peek(ctx, databaseId)?.children ?? []).flatMap(rowId => rowRef(peek(ctx, rowId)) ?? []);
 
-    return row === null || row.type !== 'database-row'
-      ? []
-      : [{
-        id: rowId,
-        position: typeof data.position === 'string' ? data.position : '',
-        properties: typeof properties === 'object' && properties !== null ? { ...properties } : {},
-        template: data.template === true,
-      }];
-  });
+/** One row or template of the database, without reading the others. */
+const rowBlockOf = (ctx: ToolActionContext, databaseId: string, rowId: string): RowRef | undefined => {
+  const block = peek(ctx, rowId);
+
+  return block?.parentId === databaseId ? rowRef(block) : undefined;
+};
+
+export const hasRow = (ctx: ToolActionContext, databaseId: string, rowId: unknown): boolean =>
+  typeof rowId === 'string' && rowBlockOf(ctx, databaseId, rowId)?.template === false;
 
 /** The database's rows. A template is a row block too, but no view, query or row write sees it (DatabaseTool.syncRowsFromBlocks). */
 export const rowsOf = (ctx: ToolActionContext, databaseId: string): RowRef[] =>
@@ -680,6 +699,17 @@ export const rowsOf = (ctx: ToolActionContext, databaseId: string): RowRef[] =>
 
 const templatesOf = (ctx: ToolActionContext, databaseId: string): RowRef[] =>
   rowBlocksOf(ctx, databaseId).filter(row => row.template);
+
+/** The rows, or the templates, in key order: their ids and keys only. */
+const rowKeysOf = (ctx: ToolActionContext, databaseId: string, templates = false): readonly RowKey[] =>
+  keptRowKeys(ctx, databaseId, templates) ?? sortedByPosition(templates ? templatesOf(ctx, databaseId) : rowsOf(ctx, databaseId));
+
+/** The same in the order of the database's children, which decides between rows with one key in a view's own order. */
+const rowKeysAsPlaced = (ctx: ToolActionContext, databaseId: string): RowKey[] => {
+  const keys = new Map(rowKeysOf(ctx, databaseId).map(row => [row.id, row]));
+
+  return (peek(ctx, databaseId)?.children ?? []).flatMap(id => keys.get(id) ?? []);
+};
 
 const propertyAt = (ctx: ToolActionContext, state: DatabaseState, propertyId: string): number => {
   const index = state.schema.findIndex(property => property.id === propertyId);
@@ -753,9 +783,9 @@ const addProperty: ToolActionImpl<AddPropertyArgs, undefined, { propertyId: stri
 
     ctx.update(block.id, withNewProperty(state, property));
     if (isListValueType(args.type)) {
-      rowsOf(ctx, block.id)
+      updateMany(ctx, rowsOf(ctx, block.id)
         .filter(row => row.properties[property.id] === undefined || row.properties[property.id] === null)
-        .forEach(row => ctx.update(row.id, { properties: { ...row.properties, [property.id]: [] } }));
+        .map(row => ({ id: row.id, patch: { properties: { ...row.properties, [property.id]: [] } } })));
     }
 
     return { propertyId: property.id };
@@ -841,19 +871,17 @@ const deleteOption: ToolActionImpl<OptionArgs & { rows: 'delete' | 'keep' }> = {
     if (options.length <= 1) {
       ctx.fail('PRECONDITION_FAILED', 'A property keeps at least one option.');
     }
-    rowsOf(ctx, block.id)
-      .filter(row => holds(row.properties[args.propertyId], args.optionId))
-      .forEach((row) => {
-        const value = row.properties[args.propertyId];
+    const chosen = rowsOf(ctx, block.id).filter(row => holds(row.properties[args.propertyId], args.optionId));
 
-        if (args.rows === 'delete') {
-          ctx.remove(row.id, { withChildren: true });
-        } else {
-          ctx.update(row.id, {
-            properties: { ...row.properties, [args.propertyId]: Array.isArray(value) ? value.filter(id => id !== args.optionId) : null },
-          });
-        }
-      });
+    if (args.rows === 'delete') {
+      chosen.forEach(row => ctx.remove(row.id, { withChildren: true }));
+    } else {
+      updateMany(ctx, chosen.map(({ id, properties }) => {
+        const value = properties[args.propertyId];
+
+        return { id, patch: { properties: { ...properties, [args.propertyId]: Array.isArray(value) ? value.filter(each => each !== args.optionId) : null } } };
+      }));
+    }
     ctx.update(block.id, { schema: withOptions(state, index, options.filter(option => option.id !== args.optionId)) });
 
     return undefined;
@@ -903,8 +931,7 @@ const missingIds = (ctx: ToolActionContext, databaseId: string, property: Proper
   if (property.type !== 'relation' || property.relation?.targetDocumentId !== undefined || schemaOf(ctx, target) === undefined) {
     return undefined;
   }
-  const rows = new Set(rowsOf(ctx, target).map(each => each.id));
-  const id = relationIdsOf(value).find(each => !rows.has(each));
+  const id = relationIdsOf(value).find(each => !hasRow(ctx, target, each));
 
   return id === undefined ? undefined : { id, where: `Property ${property.id} relates to database ${target}, which has no row ${id}.` };
 };
@@ -967,13 +994,17 @@ const withEmptyLists = (state: DatabaseState, properties: Record<string, unknown
     .map(property => [property.id, []])),
 });
 
-const rowOf = (ctx: ToolActionContext, databaseId: string, rowId: string): RowRef =>
-  rowsOf(ctx, databaseId).find(row => row.id === rowId)
-    ?? ctx.fail('PRECONDITION_FAILED', `Block ${rowId} is not a row of this database.`);
+const rowOf = (ctx: ToolActionContext, databaseId: string, rowId: string): RowRef => {
+  const row = rowBlockOf(ctx, databaseId, rowId);
 
-const templateOf = (ctx: ToolActionContext, databaseId: string, templateId: string): RowRef =>
-  templatesOf(ctx, databaseId).find(row => row.id === templateId)
-    ?? ctx.fail('PRECONDITION_FAILED', `Block ${templateId} is not a template of this database.`);
+  return row === undefined || row.template ? ctx.fail('PRECONDITION_FAILED', `Block ${rowId} is not a row of this database.`) : row;
+};
+
+const templateOf = (ctx: ToolActionContext, databaseId: string, templateId: string): RowRef => {
+  const row = rowBlockOf(ctx, databaseId, templateId);
+
+  return row?.template === true ? row : ctx.fail('PRECONDITION_FAILED', `Block ${templateId} is not a template of this database.`);
+};
 
 /** Page fields a row copies from a template (writeNewRow, applyTemplate). */
 const PAGE_FIELDS = ['icon', 'cover', 'coverPosition', 'fullWidth'] as const;
@@ -1046,8 +1077,11 @@ const openOrder = (state: DatabaseState): { view?: DatabaseViewConfig; order?: R
 };
 
 /** A key next to the row `ref` names, in a view's manual order of `rows`. */
-const keyAround = (ctx: ToolActionContext, rows: RowRef[], order: Record<string, string> | undefined, ref: Placement): string =>
-  positionAround(ctx, rows.map(each => ({ id: each.id, position: rowOrderKey(each, order) })), ref);
+const keyAround = (
+  ctx: ToolActionContext, databaseId: string, order: Record<string, string> | undefined, ref: Placement, moving?: string
+): string => positionIn(ctx, order === undefined
+  ? rowKeysOf(ctx, databaseId)
+  : sortedByPosition(rowKeysAsPlaced(ctx, databaseId).map(each => ({ id: each.id, position: rowOrderKey(each, order) }))), ref, moving);
 
 /** The views with new own orders, by view id. */
 const withRowOrders = (state: DatabaseState, orders: Record<string, Record<string, string>>): { views: DatabaseViewConfig[] } => ({
@@ -1098,7 +1132,7 @@ const pageOf = (ctx: ToolActionContext, blockId: string, state: DatabaseState, f
     if (host === undefined) {
       return ctx.fail('PRECONDITION_FAILED', `Database ${blockId} is not shown on a row page, so page names nothing. Leave page out.`);
     }
-    if (!rowsOf(ctx, host).some(each => each.id === page)) {
+    if (!hasRow(ctx, host, page)) {
       return ctx.fail('PRECONDITION_FAILED', `Block ${page} is not a row of database ${host}, whose row pages show this view.`);
     }
 
@@ -1142,7 +1176,8 @@ const addRow: ToolActionImpl<AddRowArgs, undefined, { rowId: string }> = {
     const { block, dataId, state } = rowHome(ctx);
     const titleId = state.schema.find(property => property.type === 'title')?.id;
     const defaultId = state.schema.find(property => property.type === 'title')?.defaultTemplateId;
-    const pick = args.template === undefined ? templatesOf(ctx, dataId).find(template => template.id === defaultId) : undefined;
+    const byDefault = args.template === undefined && defaultId !== undefined ? rowBlockOf(ctx, dataId, defaultId) : undefined;
+    const pick = byDefault?.template === true ? byDefault : undefined;
     const template = args.template === null ? undefined : pick ?? (typeof args.template === 'string' ? templateOf(ctx, dataId, args.template) : undefined);
     const context = dynamicContext(ctx);
     // As newRowProperties: written raw, so a filter on a deleted option does not refuse the row.
@@ -1156,17 +1191,17 @@ const addRow: ToolActionImpl<AddRowArgs, undefined, { rowId: string }> = {
     const properties = withStatusDefaults(state, withEmptyLists(state, filled));
     const page = template === undefined ? {} : rawData(ctx, template.id);
     const reminders = template === undefined ? undefined : copiedReminders(isRecord(page.reminders) ? page.reminders as Record<string, DateReminder> : undefined, properties, context.now);
-    const rows = rowsOf(ctx, dataId);
+    const rows = rowKeysOf(ctx, dataId);
     const placement = { before: args.before, after: args.after };
     const anchored = args.before !== undefined || args.after !== undefined;
     // As createRowData: past every own order's keys too, so the row goes last in every view.
-    const position = anchored ? positionAround(ctx, rows, placement) : positionBetween(lastRowKey(rows, state.views.map(view => view.rowOrder)), null);
+    const position = anchored ? positionIn(ctx, rows, placement) : positionBetween(lastRowKey(rows.slice(-1), state.views.map(view => view.rowOrder)), null);
     const { view, order } = openOrder(state);
     const id = ctx.newId();
 
     // As addTableRow, and first: in the editor an insert opens a sync window that reads a later database write as an echo.
     if (anchored && view !== undefined && order !== undefined) {
-      ctx.update(block.id, withRowOrders(state, { [view.id]: { ...order, [id]: keyAround(ctx, rows, order, placement) } }));
+      ctx.update(block.id, withRowOrders(state, { [view.id]: { ...order, [id]: keyAround(ctx, dataId, order, placement) } }));
     }
     // As linkPageBack, and before the insert: the row page lists the new row on its two-way side.
     if (rowPage !== undefined) {
@@ -1202,7 +1237,7 @@ const insertPlainRow = (ctx: ToolActionContext, dataId: string, state: DatabaseS
   return ctx.insert({
     type: 'database-row',
     id: ctx.newId(),
-    data: { properties, position: positionBetween(lastRowKey(rowsOf(ctx, dataId), state.views.map(each => each.rowOrder)), null), title: titleOf(state, properties) ?? '' },
+    data: { properties, position: positionBetween(lastRowKey(rowKeysOf(ctx, dataId).slice(-1), state.views.map(each => each.rowOrder)), null), title: titleOf(state, properties) ?? '' },
     parentId: dataId,
   });
 };
@@ -1318,7 +1353,7 @@ const pressButton: ToolActionImpl<{ rowId: string; propertyId: string }> = {
 
         return { schema: other.schema, rows: rowsOf(ctx, home).map(row => ({ id: row.id, position: row.position, properties: row.properties as Record<string, PropertyValue> })) };
       },
-      rowValues: (rowId) => rowsOf(ctx, dataId).find(row => row.id === rowId)?.properties as Record<string, PropertyValue> | undefined,
+      rowValues: (rowId) => (hasRow(ctx, dataId, rowId) ? rowBlockOf(ctx, dataId, rowId)?.properties : undefined) as Record<string, PropertyValue> | undefined,
       notify: (action, to, message) => {
         const recipients = cleanIds(to);
         const text = cleanText(message, MAX_HOOK_MESSAGE);
@@ -1538,7 +1573,7 @@ const setRowValues: ToolActionImpl<{ rowId: string; values: Record<string, unkno
   run: (ctx, args) => {
     const { dataId, state } = rowHome(ctx);
     // Editing a template's values is a row edit too (the editor's template page).
-    const row = rowBlocksOf(ctx, dataId).find(candidate => candidate.id === args.rowId)
+    const row = rowBlockOf(ctx, dataId, args.rowId)
       ?? ctx.fail('PRECONDITION_FAILED', `Block ${args.rowId} is not a row of this database.`);
     const effects: Array<() => void> = [];
     const values = Object.fromEntries(Object.entries(checkedValues(ctx, dataId, state, args.values, row.template)).map(([propertyId, value]) => {
@@ -1572,7 +1607,7 @@ const setRowValues: ToolActionImpl<{ rowId: string; values: Record<string, unkno
 };
 
 /** As DatabaseTool.unlinkDeletedRow: the row leaves the relations of this database that point at it, and their other sides. */
-const unlinkRow = (ctx: ToolActionContext, databaseId: string, schema: PropertyDefinition[], rowId: string): void => {
+const unlinkRow = (ctx: ToolActionContext, databaseId: string, schema: PropertyDefinition[], rowId: string, rows: readonly RowRef[]): void => {
   const values = liveValues(ctx, databaseId, rowId) ?? {};
 
   for (const property of schema) {
@@ -1587,8 +1622,11 @@ const unlinkRow = (ctx: ToolActionContext, databaseId: string, schema: PropertyD
       relationIdsOf(values[property.id]).forEach(id => writeRelated(ctx, settings.targetDatabaseId, id, synced, current => removeRelated(current, rowId)));
     }
     if (settings.targetDatabaseId === databaseId) {
-      rowsOf(ctx, databaseId)
-        .filter(other => other.id !== rowId && relationIdsOf(other.properties[property.id]).includes(rowId))
+      const holds = (values: Record<string, unknown> | undefined): boolean => relationIdsOf(values?.[property.id]).includes(rowId);
+
+      // A delete only takes links away, so `rows` may be older than the writes: what holds the link now held it then.
+      rows
+        .filter(other => other.id !== rowId && holds(other.properties) && holds(liveValues(ctx, databaseId, other.id)))
         .forEach(other => writeRelated(ctx, databaseId, other.id, property.id, current => removeRelated(current, rowId)));
     }
   }
@@ -1605,7 +1643,7 @@ const subtreeOf = (ctx: ToolActionContext, id: string): string[] =>
 const deleteRow: ToolActionImpl<{ rowId: string }, undefined, { removedIds: string[] }> = {
   run: (ctx, args) => {
     const { dataId, state } = rowHome(ctx);
-    const target = rowBlocksOf(ctx, dataId).find(candidate => candidate.id === args.rowId)
+    const target = rowBlockOf(ctx, dataId, args.rowId)
       ?? ctx.fail('PRECONDITION_FAILED', `Block ${args.rowId} is not a row of this database.`);
 
     if (target.template) {
@@ -1628,12 +1666,14 @@ const deleteRow: ToolActionImpl<{ rowId: string }, undefined, { removedIds: stri
       return { removedIds };
     }
     const pair = relationPair(state.schema, dataId, 'parentItem', 'subItems');
-    const subItems = pair === undefined ? [] : descendantsOf(target.id, rowsOf(ctx, dataId), pair.forward);
+    const relatesItself = state.schema.some(property => property.type === 'relation' && property.relation?.targetDatabaseId === dataId);
+    const rows = relatesItself ? rowsOf(ctx, dataId) : [];
+    const subItems = pair === undefined ? [] : descendantsOf(target.id, rows, pair.forward);
     const doomed = [...[...subItems].reverse(), target.id];
     const removedIds = [target.id, ...subItems].flatMap(id => subtreeOf(ctx, id));
 
     doomed.forEach((id) => {
-      unlinkRow(ctx, dataId, state.schema, id);
+      unlinkRow(ctx, dataId, state.schema, id, rows);
       ctx.remove(id, { withChildren: true });
     });
 
@@ -1660,13 +1700,14 @@ const copiedPage = (ctx: ToolActionContext, sourceId: string, properties: Record
 const duplicateRow: ToolActionImpl<{ rowId: string }, undefined, { rowId: string }> = {
   run: (ctx, args) => {
     const { block, dataId, state } = rowHome(ctx);
-    const source = rowBlocksOf(ctx, dataId).find(candidate => candidate.id === args.rowId)
+    const source = rowBlockOf(ctx, dataId, args.rowId)
       ?? ctx.fail('PRECONDITION_FAILED', `Block ${args.rowId} is not a row of this database.`);
-    const siblings = source.template ? templatesOf(ctx, dataId) : rowsOf(ctx, dataId);
-    const ordered = sortedByPosition(siblings);
+    const ordered = rowKeysOf(ctx, dataId, source.template);
     const next = ordered[ordered.findIndex(each => each.id === source.id) + 1]?.position ?? null;
     const pair = source.template ? undefined : relationPair(state.schema, dataId, 'parentItem', 'subItems');
     const family = [source.id, ...(pair === undefined ? [] : descendantsOf(source.id, rowsOf(ctx, dataId), pair.forward))];
+    // Read before the inserts, which may write to a row's relations.
+    const originals = new Map(family.map(id => [id, rowBlockOf(ctx, dataId, id)]));
     const copies = new Map(family.map(id => [id, ctx.newId()]));
     const remap = (value: unknown): Array<{ id: string }> =>
       relationIdsOf(value).flatMap(id => (copies.has(id) ? [{ id: copies.get(id) ?? id }] : []));
@@ -1676,8 +1717,8 @@ const duplicateRow: ToolActionImpl<{ rowId: string }, undefined, { rowId: string
 
     // A view with its own order gets keys for the copies too, right after the original there.
     if (view !== undefined && order !== undefined) {
-      const keyOf = (each: RowRef): string => order[each.id] ?? each.position;
-      const manual = [...rowsOf(ctx, dataId)].sort((a, b) => comparePositions(keyOf(a), keyOf(b)));
+      const keyOf = (each: RowKey): string => rowOrderKey(each, order);
+      const manual = rowKeysAsPlaced(ctx, dataId).sort((a, b) => comparePositions(keyOf(a), keyOf(b)));
       const after = manual[manual.findIndex(each => each.id === source.id) + 1];
       const keys = { ...order };
       const viewKeys = positionsBetween(keyOf(source), after === undefined ? null : keyOf(after), family.length);
@@ -1690,7 +1731,7 @@ const duplicateRow: ToolActionImpl<{ rowId: string }, undefined, { rowId: string
     }
 
     for (const [index, sourceId] of family.entries()) {
-      const original = siblings.find(each => each.id === sourceId);
+      const original = originals.get(sourceId);
       const id = copies.get(sourceId);
 
       if (original === undefined || id === undefined) {
@@ -1760,11 +1801,12 @@ const moveRowTo: ToolActionImpl<{ rowId: string; databaseId: string }> = {
     if (args.databaseId === block.id || args.databaseId === dataId || target === null || target.type !== block.type || targetSchema === undefined || (isRecord(target.data) && isRecord(target.data.source))) {
       ctx.fail('PRECONDITION_FAILED', `${args.databaseId} is not another database of this document; a linked view of a database is not one either.`);
     }
-    const rows = rowsOf(ctx, dataId);
     const pair = relationPair(state.schema, dataId, 'parentItem', 'subItems');
+    // Only sub-items need the other rows.
+    const rows = pair === undefined ? [moving] : rowsOf(ctx, dataId);
     const family = new Set([moving.id, ...(pair === undefined ? [] : descendantsOf(moving.id, rows, pair.forward))]);
     const targetPair = relationPair(targetSchema ?? [], args.databaseId, 'parentItem', 'subItems');
-    const cursor = { after: sortedByPosition(rowsOf(ctx, args.databaseId)).at(-1)?.position ?? null };
+    const cursor = { after: rowKeysOf(ctx, args.databaseId).at(-1)?.position ?? null };
     const moved = rows.filter(each => family.has(each.id)).map((each) => {
       const properties: Record<string, unknown> = mapRowValues(each.properties as Record<string, PropertyValue>, state.schema, targetSchema ?? []);
 
@@ -1811,9 +1853,8 @@ const moveRow: ToolActionImpl<{ rowId: string; group?: string } & Placement> = {
     exactlyOnePlacement(ctx, args);
     const { block, dataId, state } = rowHome(ctx);
     const current = rowOf(ctx, dataId, args.rowId);
-    const others = rowsOf(ctx, dataId).filter(row => row.id !== args.rowId);
     const { view, order } = openOrder(state);
-    const key = keyAround(ctx, others, order, { before: args.before, after: args.after });
+    const key = keyAround(ctx, dataId, order, { before: args.before, after: args.after }, args.rowId);
     const values = args.group === undefined ? {} : { properties: { ...current.properties, ...groupValue(ctx, state, args.group) } };
 
     if (view !== undefined && order !== undefined) {
@@ -2025,14 +2066,14 @@ const duplicateProperty: ToolActionImpl<{ propertyId: string }, undefined, { pro
     };
 
     ctx.update(block.id, withNewProperty(state, copy));
-    for (const row of rowsOf(ctx, block.id)) {
-      const value = row.properties[source.id];
+    const lists = isListValueType(copy.type);
+
+    updateMany(ctx, rowsOf(ctx, block.id).flatMap(({ id, properties }) => {
+      const value = properties[source.id];
       const empty = value === undefined || value === null;
 
-      if (!empty || isListValueType(copy.type)) {
-        ctx.update(row.id, { properties: { ...row.properties, [copy.id]: empty ? [] : jsonCopy(value) } });
-      }
-    }
+      return empty && !lists ? [] : { id, patch: { properties: { ...properties, [copy.id]: empty ? [] : jsonCopy(value) } } };
+    }));
 
     return { propertyId: copy.id };
   },
@@ -2149,12 +2190,12 @@ const deletePropertyPermanently: ToolActionImpl<{ propertyId: string }> = {
       deletedProperties: without(deletedPropertiesOf(block, state), args.propertyId),
       ...(schema.some((property, i) => property !== state.schema[i]) ? { schema } : {}),
     });
-    for (const row of rowBlocksOf(ctx, block.id)) {
-      const data = ctx.read(row.id)?.data;
+    updateMany(ctx, rowBlocksOf(ctx, block.id).flatMap(({ id }) => {
+      const data = peek(ctx, id)?.data;
       const patch = isRecord(data) ? strippedRow(data, args.propertyId) : undefined;
 
-      if (patch !== undefined) ctx.update(row.id, patch);
-    }
+      return patch === undefined ? [] : { id, patch };
+    }));
 
     return undefined;
   },
@@ -2179,7 +2220,7 @@ const addTemplate: ToolActionImpl<Record<string, never>, undefined, { templateId
       type: 'database-row',
       data: {
         properties: titleId === undefined ? {} : { [titleId]: '' },
-        position: positionAround(ctx, templatesOf(ctx, dataId)),
+        position: positionIn(ctx, rowKeysOf(ctx, dataId, true)),
         title: '',
         template: true,
       },
@@ -2232,7 +2273,7 @@ const EDITOR_ONLY_SOURCES = new Set<PropertyType>(['createdTime', 'lastEditedTim
 
 /** A row's kept originals (`convertedValues`), keyed by property id. */
 const convertedOf = (ctx: ToolActionContext, rowId: string): Record<string, ConvertedValue> => {
-  const data = ctx.read(rowId)?.data;
+  const data = peek(ctx, rowId)?.data;
   const kept = isRecord(data) ? data.convertedValues : undefined;
 
   return isRecord(kept) ? { ...kept } as Record<string, ConvertedValue> : {};
@@ -2269,21 +2310,23 @@ const changePropertyType: ToolActionImpl<{ propertyId: string; type: PropertyTyp
       : plan.property;
 
     ctx.update(block.id, { schema: state.schema.map((candidate, i) => (i === index ? next : candidate)) });
-    for (const write of plan.writes) {
-      const row = rows.find(candidate => candidate.id === write.rowId);
+    const rowsById = new Map(rows.map(row => [row.id, row]));
+
+    updateMany(ctx, plan.writes.flatMap((write) => {
+      const row = rowsById.get(write.rowId);
 
       if (row === undefined) {
-        continue;
+        return [];
       }
       // As DatabaseRow.updateConvertedValues: null drops the property's entry, and an empty map goes away.
       const others = Object.entries(row.convertedValues ?? {}).filter(([key]) => key !== property.id);
       const kept = Object.fromEntries(write.stash === null || write.stash === undefined ? others : [...others, [property.id, write.stash]]);
 
-      ctx.update(row.id, {
+      return { id: row.id, patch: {
         properties: { ...row.properties, [property.id]: write.value },
-        ...(write.stash === undefined ? {} : { convertedValues: Object.keys(kept).length === 0 ? undefined : kept }),
-      });
-    }
+        ...(write.stash === undefined ? {} : { convertedValues: Object.keys(kept).length === 0 ? null : kept }),
+      } };
+    }));
 
     return undefined;
   },

@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { revealBlock, SCROLL_SETTLE_MS, SPOTLIGHT_MS } from '../../../../src/components/utils/reveal-block';
+import { jumpToTop, restoreScroll, restoreScrollBeforePaint, revealBlock, SCROLL_SETTLE_MS, scrollPlace, showCaret, showNearest, SPOTLIGHT_MS } from '../../../../src/components/utils/reveal-block';
 import * as motion from '../../../../src/components/utils/reduced-motion';
+import { stubFrames } from '../../helpers/stub-frames';
 
 const rect = (top: number, height: number): DOMRect => new DOMRect(0, top, 300, height);
 
@@ -135,5 +136,132 @@ describe('revealBlock', () => {
 
     expect(SPOTLIGHT_MS).toBe(1200);
     expect(css).toMatch(new RegExp(`blok-spotlight-flash ${SPOTLIGHT_MS}ms`));
+  });
+});
+
+describe('scrolling to a place in the document', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    Element.prototype.scrollIntoView = vi.fn();
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(500);
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(800);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.innerHTML = '';
+  });
+
+  it('jumps to a block with the host\'s room above it, gliding unless motion is reduced', () => {
+    const { holder } = makeBlock();
+
+    vi.spyOn(holder, 'getBoundingClientRect').mockReturnValue(rect(2000, 80));
+    jumpToTop(holder, 60);
+    jumpToTop(holder);
+    vi.spyOn(motion, 'prefersReducedMotion').mockReturnValue(true);
+    jumpToTop(holder);
+
+    expect(vi.mocked(window.scrollTo).mock.calls).toEqual([
+      [{ top: 2440, behavior: 'smooth' }],
+      [{ top: 2500, behavior: 'smooth' }],
+      [{ top: 2500, behavior: 'instant' }],
+    ]);
+  });
+
+  it('shows a block with the smallest scroll, and jumps for a held key', () => {
+    const { holder } = makeBlock();
+
+    showNearest(holder);
+    showNearest(holder, { glide: false });
+
+    expect(vi.mocked(holder.scrollIntoView).mock.calls).toEqual([[{ block: 'nearest', behavior: 'smooth' }], [{ block: 'nearest' }]]);
+  });
+
+  it('shows a caret past either edge with 30px of room, and leaves a visible one alone', () => {
+    showCaret({ top: 0, bottom: 800 });
+    expect(window.scrollBy).not.toHaveBeenCalled();
+
+    showCaret({ top: -5, bottom: 15 });
+    showCaret({ top: 790, bottom: 810 });
+
+    expect(vi.mocked(window.scrollBy).mock.calls).toEqual([[0, -35], [0, 40]]);
+  });
+
+  it('puts the window back only after a move bigger than the slack', () => {
+    restoreScroll(500);
+    restoreScroll(900, 400);
+    expect(window.scrollTo).not.toHaveBeenCalled();
+
+    restoreScroll(499);
+    restoreScroll(901, 400);
+
+    expect(vi.mocked(window.scrollTo).mock.calls).toEqual([[0, 499], [0, 901]]);
+  });
+});
+
+describe('restoreScrollBeforePaint', () => {
+  const place = { y: 500 };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    place.y = 500;
+    vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => place.y);
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  afterEach(() => {
+    restoreScroll(0);
+    vi.restoreAllMocks();
+  });
+
+  it('reads and sets the place only with the next frame', () => {
+    const frames = stubFrames();
+    const read = vi.spyOn(window, 'scrollY', 'get');
+
+    read.mockClear();
+    restoreScrollBeforePaint(400);
+    expect(read).not.toHaveBeenCalled();
+    expect(window.scrollTo).not.toHaveBeenCalled();
+
+    frames.next();
+    expect(vi.mocked(window.scrollTo).mock.calls).toEqual([[0, 400]]);
+  });
+
+  it('keeps the first place when more work follows in the same frame', () => {
+    const frames = stubFrames();
+
+    restoreScrollBeforePaint(scrollPlace());
+    place.y = 0;
+    expect(scrollPlace()).toBe(500);
+    restoreScrollBeforePaint(scrollPlace());
+
+    frames.next();
+    expect(vi.mocked(window.scrollTo).mock.calls).toEqual([[0, 500]]);
+    expect(scrollPlace()).toBe(0);
+  });
+
+  it('comes before a later scroll to a block, and never after it', () => {
+    const frames = stubFrames();
+
+    restoreScrollBeforePaint(400);
+    showNearest(document.body);
+
+    expect(vi.mocked(window.scrollTo).mock.invocationCallOrder[0])
+      .toBeLessThan(vi.mocked(Element.prototype.scrollIntoView).mock.invocationCallOrder[0]);
+    frames.next();
+    expect(window.scrollTo).toHaveBeenCalledTimes(1);
+  });
+
+  it('is dropped by a restore that does not wait', () => {
+    const frames = stubFrames();
+
+    restoreScrollBeforePaint(400);
+    restoreScroll(500);
+    frames.next();
+
+    expect(window.scrollTo).not.toHaveBeenCalled();
   });
 });

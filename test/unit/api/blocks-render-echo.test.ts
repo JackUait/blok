@@ -42,6 +42,7 @@ type BlokStub = {
   YjsManager: { loadPage: ReturnType<typeof vi.fn>; getPageFields: ReturnType<typeof vi.fn> };
   BlockSelection: { selectBlock: ReturnType<typeof vi.fn> };
   Tools: { blockTools: Map<string, unknown> };
+  ReadOnly: { isEnabled: boolean };
 };
 
 const savedDoc = (text: string): OutputData => ({
@@ -77,6 +78,7 @@ const createBlocksApi = (currentContent: OutputData | undefined): { blocksApi: B
       selectBlock: vi.fn(),
     },
     Tools: { blockTools: new Map() },
+    ReadOnly: { isEnabled: false },
   };
 
   const moduleConfig: ModuleConfig = {

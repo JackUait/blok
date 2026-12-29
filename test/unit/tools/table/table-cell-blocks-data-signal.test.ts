@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { CELL_BLOCKS_ATTR, TableCellBlocks } from '../../../../src/tools/table/table-cell-blocks';
 import type { TableModel } from '../../../../src/tools/table/table-model';
 import type { API } from '../../../../types';
+import { deleteOneByOne } from '../../helpers/delete-one-by-one';
 
 /**
  * Dropping a cell reference is the ONE table data change that no block event
@@ -133,21 +134,49 @@ describe('TableCellBlocks — signalling a table data change on cell-block remov
   it('dispatches one table change when many cell blocks go together', async () => {
     const { instance, deleteBlock, handler, dispatchChange, destroy } = setup();
 
-    deleteBlock.mockImplementation(() => {
-      handler({
-        event: { type: 'block-removed', detail: { target: { id: 'cell-block', holder: document.createElement('div') }, index: 1 } },
-      });
+    const deleteOne = vi.fn(() => handler({
+      event: { type: 'block-removed', detail: { target: { id: 'cell-block', holder: document.createElement('div') }, index: 1 } },
+    }));
 
-      return Promise.resolve();
-    });
+    deleteBlock.mockImplementation(deleteOneByOne(id => Number(id.slice(1)), deleteOne));
 
     instance.deleteBlocks(['c1', 'c2', 'c3']);
 
-    expect(deleteBlock).toHaveBeenCalledTimes(3);
+    expect(deleteOne).toHaveBeenCalledTimes(3);
     expect(dispatchChange).toHaveBeenCalledTimes(1);
 
     await Promise.resolve();
     destroy();
+  });
+
+  it('dispatches a change for the first and after the last when an undo takes many cell blocks out', async () => {
+    const { handler, dispatchChange, destroy } = setup();
+    const remove = (): void => handler({
+      event: { type: 'block-removed', detail: { target: { id: 'cell-block', holder: document.createElement('div') }, index: 1, replaySource: 'history' } },
+    });
+
+    Array.from({ length: 50 }).forEach(remove);
+    expect(dispatchChange).toHaveBeenCalledTimes(1);
+    await Promise.resolve();
+    expect(dispatchChange).toHaveBeenCalledTimes(2);
+
+    remove();
+    expect(dispatchChange).toHaveBeenCalledTimes(3);
+    await Promise.resolve();
+    expect(dispatchChange).toHaveBeenCalledTimes(3);
+    destroy();
+  });
+
+  it('says nothing more once the table is gone', async () => {
+    const { handler, dispatchChange, destroy } = setup();
+
+    ['history', 'history'].forEach((replaySource) => handler({
+      event: { type: 'block-removed', detail: { target: { id: 'cell-block', holder: document.createElement('div') }, index: 1, replaySource } },
+    }));
+    destroy();
+    await Promise.resolve();
+
+    expect(dispatchChange).toHaveBeenCalledTimes(1);
   });
 
   it('stays quiet for a block this table never tracked', async () => {

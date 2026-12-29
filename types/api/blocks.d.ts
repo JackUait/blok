@@ -200,7 +200,12 @@ export interface Blocks {
    *   block after deletion. Defaults to `true` (interactive delete). Pass `false`
    *   for programmatic deletion so the user's caret is not moved.
    */
-  delete(index?: number, setCaret?: boolean): Promise<void>;
+  delete(
+    index?: number,
+    setCaret?: boolean,
+    /** @internal `together`: ids the caller deletes in the same go, this block included. They leave the shared document in one write. */
+    options?: { together?: readonly string[] },
+  ): Promise<void>;
 
   /**
    * Moves a block to a new index
@@ -353,6 +358,8 @@ export interface Blocks {
   insertMany(
     blocks: OutputBlockData[] | LooseOutputBlockData[],
     index?: number,
+    /** @internal `announceEach`: one block-added event per block, not one per batch. */
+    options?: { announceEach?: boolean },
   ): BlockAPI[];
 
 

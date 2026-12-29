@@ -8,6 +8,7 @@ import {
   removeFromTopLayer,
 } from './top-layer';
 import { twJoin } from './tw';
+import { setAttributeIfChanged } from './write-if-changed';
 
 // TooltipContent / TooltipOptions are declared in the published types
 // (types/api/tooltip.d.ts) as the single source of truth, so the package's
@@ -860,18 +861,13 @@ class Tooltip {
     const wrapper = this.nodes.wrapper;
     const visibility = isShown ? VISIBILITY_VISIBLE : VISIBILITY_HIDDEN;
     const priority = isShown ? '' : 'important';
-    const setIfChanged = (name: string, value: string): void => {
-      if (wrapper.getAttribute(name) !== value) {
-        wrapper.setAttribute(name, value);
-      }
-    };
 
     // The aria observer calls this on every attribute write, so a write that changes nothing must not happen.
     if (wrapper.style.getPropertyValue(VISIBILITY_PROPERTY) !== visibility || wrapper.style.getPropertyPriority(VISIBILITY_PROPERTY) !== priority) {
       wrapper.style.setProperty(VISIBILITY_PROPERTY, visibility, priority);
     }
-    setIfChanged(ARIA_HIDDEN_ATTRIBUTE, isShown ? ARIA_HIDDEN_FALSE : ARIA_HIDDEN_TRUE);
-    setIfChanged('data-blok-shown', isShown ? 'true' : 'false');
+    setAttributeIfChanged(wrapper, ARIA_HIDDEN_ATTRIBUTE, isShown ? ARIA_HIDDEN_FALSE : ARIA_HIDDEN_TRUE);
+    setAttributeIfChanged(wrapper, 'data-blok-shown', isShown ? 'true' : 'false');
   }
 
   /**

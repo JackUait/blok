@@ -2,7 +2,6 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, type Mock }
 
 import type { BlokEventMap } from '../../../../src/components/events';
 import { RectangleSelection } from '../../../../src/components/modules/rectangleSelection';
-import { SelectionUtils } from '../../../../src/components/selection';
 import { EventsDispatcher } from '../../../../src/components/utils/events';
 import { noteStructureChange, registerBlockArray } from '../../../../src/components/utils/block-structure';
 import type { Block as BlockType } from '../../../../src/components/block';
@@ -281,6 +280,9 @@ const DEFAULT_BLOCKS: BlockSpec[] = [
   { id: 'b2', holder: B2 },
 ];
 
+/** Lets the edge scroll run `count` frames. */
+const frames = (count: number): void => Array.from({ length: count }).forEach(() => vi.advanceTimersToNextFrame());
+
 const createHarness = (options: HarnessOptions = {}): Harness => {
   const specs = options.blocks ?? DEFAULT_BLOCKS;
   const scroll = {
@@ -496,6 +498,7 @@ const createHarness = (options: HarnessOptions = {}): Harness => {
     },
     PageTitle: options.title === undefined ? undefined : { titleElement: titleOf(options.title, hitRegions) },
     Toolbar: toolbar,
+    InlineToolbar: { opened: false },
     BlockSelection: blockSelection,
     BlockManager: blockManager,
     I18n: {
@@ -1293,11 +1296,12 @@ describe('RectangleSelection — surviving mutants', () => {
       h.rect.startSelection(640, 500);
       h.moveTo(660, 100);
 
-      vi.advanceTimersByTime(20);
-      expect(scrolled(h.scrollBy)).toBe(-15);
+      // 0.79 px per ms, 16 ms a frame. The first frame only starts the clock.
+      frames(2);
+      expect(scrolled(h.scrollBy)).toBe(-12);
 
-      vi.advanceTimersByTime(20);
-      expect(scrolled(h.scrollBy)).toBe(-31);
+      frames(1);
+      expect(scrolled(h.scrollBy)).toBe(-25);
     });
 
     it('speeds the running loop up at once on a move deeper into the band, with one loop', () => {
@@ -1312,10 +1316,10 @@ describe('RectangleSelection — surviving mutants', () => {
 
       const before = scrolled(h.scrollBy);
 
-      vi.advanceTimersByTime(20);
+      frames(1);
 
       /** 2.54 px per ms 5px in, against 0.79 at 40px. */
-      expect(scrolled(h.scrollBy) - before).toBeGreaterThanOrEqual(50);
+      expect(scrolled(h.scrollBy) - before).toBeGreaterThanOrEqual(40);
       expect(vi.getTimerCount()).toBe(1);
     });
 
@@ -1349,7 +1353,7 @@ describe('RectangleSelection — surviving mutants', () => {
 
       h.rect.startSelection(640, 440);
       h.moveTo(660, 40);
-      vi.advanceTimersByTime(20);
+      frames(3);
 
       /** One tick found the top and the loop ended. */
       expect(h.scrollBy).toHaveBeenCalledTimes(1);
@@ -1357,9 +1361,9 @@ describe('RectangleSelection — surviving mutants', () => {
 
       h.scroll.y = 30;
       h.moveTo(660, 70);
-      vi.advanceTimersByTime(20);
+      frames(2);
 
-      expect(h.scroll.y).toBe(15);
+      expect(h.scroll.y).toBe(18);
     });
 
     it('re-derives the band on each tick, since the anchor moves with the content', () => {
@@ -1367,12 +1371,12 @@ describe('RectangleSelection — surviving mutants', () => {
 
       h.rect.startSelection(640, 500);
       h.moveTo(700, 820);
-      vi.advanceTimersByTime(20);
+      frames(2);
 
-      /** 15 px scrolled: the anchor rose 15 px, the pointer did not move. */
-      expect(scrolled(h.scrollBy)).toBe(15);
-      expect(h.overlayRectangle.style.top).toBe('407px');
-      expect(h.overlayRectangle.style.height).toBe('335px');
+      /** 12 px scrolled: the anchor rose 12 px, the pointer did not move. */
+      expect(scrolled(h.scrollBy)).toBe(12);
+      expect(h.overlayRectangle.style.top).toBe('410px');
+      expect(h.overlayRectangle.style.height).toBe('332px');
       expect(h.overlayRectangle.style.left).toBe('576px');
       expect(h.overlayRectangle.style.width).toBe('60px');
     });
@@ -1446,12 +1450,12 @@ describe('RectangleSelection — surviving mutants', () => {
       h.rect.startSelection(640, 500);
       h.moveTo(660, 690);
 
-      vi.advanceTimersByTime(20);
+      frames(2);
       const first = scrolled(h.scrollerScrollBy);
 
       expect(first).toBeGreaterThan(0);
 
-      vi.advanceTimersByTime(20);
+      frames(1);
       expect(Math.abs(scrolled(h.scrollerScrollBy) - 2 * first)).toBeLessThanOrEqual(1);
       expect(h.scrollBy).not.toHaveBeenCalled();
     });
@@ -1464,18 +1468,18 @@ describe('RectangleSelection — surviving mutants', () => {
 
       h.rect.startSelection(640, 500);
       h.moveTo(660, 100);
-      vi.advanceTimersByTime(20);
+      frames(2);
 
-      expect(scrolled(h.scrollerScrollBy)).toBe(-15);
+      expect(scrolled(h.scrollerScrollBy)).toBe(-12);
 
       h.rect.endSelection();
       h.releaseThrottle();
       h.scrollerScrollBy.mockClear();
       h.rect.startSelection(640, 500);
       h.moveTo(660, 820);
-      vi.advanceTimersByTime(20);
+      frames(2);
 
-      expect(scrolled(h.scrollerScrollBy)).toBe(15);
+      expect(scrolled(h.scrollerScrollBy)).toBe(12);
     });
   });
 
@@ -1849,7 +1853,7 @@ describe('RectangleSelection — surviving mutants', () => {
     it('drags on when the document has no live selection to clear', () => {
       const h = createHarness();
 
-      vi.spyOn(SelectionUtils, 'get').mockReturnValue(null);
+      vi.spyOn(window, 'getSelection').mockReturnValue(null);
 
       h.rect.startSelection(250, 280);
       h.moveTo(940, 320);

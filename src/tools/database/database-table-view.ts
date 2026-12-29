@@ -44,9 +44,11 @@ import { DatabaseTableRowDrag } from './database-table-row-drag';
 import type { TableRowDropResult } from './database-table-row-drag';
 import { isMobileScreen } from '../../components/utils/browser';
 import { onHover } from '../../components/utils/tooltip';
+import { drawPictures, pictureOnFirstShow, picturesShown, watchPictures } from '../../components/utils/picture-when-shown';
 import { prefersReducedMotion } from '../../components/utils/reduced-motion';
 import { propertyHint } from './property-hint';
 import { syncCommentBadge } from './database-comment-badge';
+import { placeChildren } from './place-children';
 import type { CommentBadges } from './database-comment-badge';
 import { propertyTypeMeta } from './database-property-types';
 import type { PopoverDesktop } from '../../components/utils/popover';
@@ -137,7 +139,7 @@ export const createOpenButton = (): HTMLButtonElement => {
   open.tabIndex = -1;
   icon.setAttribute('aria-hidden', 'true');
   icon.setAttribute('data-blok-database-table-open-icon', '');
-  icon.innerHTML = IconPeekSide20;
+  pictureOnFirstShow(icon, IconPeekSide20);
   open.append(icon, document.createElement('span'));
 
   return open;
@@ -219,6 +221,8 @@ export interface TableHandlers {
   bulkEdit: (rowIds: string[], anchor: HTMLElement) => void;
   /** A paste, fill or bulk edit: cell writes, then new rows. One undo step. `whenIdle`: redraw once the view is idle. */
   commitCells: (changes: CellChange[], newRows: Array<Record<string, PropertyValue>>, whenIdle?: boolean) => void;
+  /** Runs many `commitCell` calls as one batch. It adds no undo step of its own. */
+  batchCells?: (write: () => void) => void;
   editFilters: (anchor: HTMLElement) => void;
   /** Whether a search is on: an empty result then offers "Clear search". */
   searching?: () => boolean;
@@ -320,6 +324,72 @@ interface Column {
   /** The last frozen column: the darker line and the scroll shadow go after it. */
   frozenEdge?: boolean;
 }
+
+const resolveColumns = ({ view, schema }: DatabaseTableViewOptions): Column[] => {
+  const byId = new Map(schema.map((p) => [p.id, p]));
+  const visible = resolveViewProperties(view, schema).filter((p) => p.visible && byId.has(p.id));
+  const frozen = resolveFrozenColumnCount(view);
+  const [titleWidth, columnWidth] = isMobileScreen()
+    ? [PHONE_TITLE_WIDTH, PHONE_COLUMN_WIDTH]
+    : [DEFAULT_TITLE_WIDTH, DEFAULT_COLUMN_WIDTH];
+  const sized = visible.map((setting) => {
+    const property = byId.get(setting.id) as PropertyDefinition;
+
+    const width = setting.width ?? (property.type === 'title' ? titleWidth : columnWidth);
+
+    // An older, narrower saved width draws at the minimum; the saved value stays until the user resizes.
+    return { property, wrap: setting.wrap, width: Math.max(MIN_COLUMN_WIDTH, width) };
+  });
+
+  return sized.map((column, index) => {
+    const frozenAt = sized.slice(0, index).reduce((sum, c) => sum + c.width, 0);
+
+    return index < frozen ? { ...column, frozenAt, frozenEdge: index === Math.min(frozen, sized.length) - 1 } : column;
+  });
+};
+
+/** One line of a body: a row, or an open parent's "+ New sub-item". */
+interface TableLine {
+  key: string;
+  row?: DatabaseRow;
+  /** What the line shows beside the row's own data: its place in the sub-item tree. */
+  nested: string;
+  el: HTMLElement;
+}
+
+interface TableBody {
+  el: HTMLElement;
+  lines: Map<string, TableLine>;
+  /** Everything under the rows: Load more, New page, the footer, the empty state. */
+  tail: HTMLElement[];
+}
+
+const lineKey = (rowId: string): string => `row ${rowId}`;
+
+/** The view settings that change only which rows show, their order, or what stands under them. */
+const ROW_SETTINGS: ReadonlySet<string> = new Set(['name', 'position', 'sorts', 'filters', 'filterTree', 'rowOrder', 'loadLimit', 'calculations', 'collapsedGroups', 'colorRules']);
+
+/**
+ * Everything a table draws besides its rows and column widths. While it stays the same,
+ * new rows can go into the table on the page.
+ */
+const frameOf = (options: DatabaseTableViewOptions): string => {
+  const { view, schema, groups, cellContext, handlers } = options;
+  const given = (from: DatabaseTableViewOptions | TableHandlers): string[] =>
+    Object.entries(from).filter(([, value]) => value !== undefined).map(([key]) => key).sort();
+
+  return JSON.stringify([
+    given(options), handlers === undefined ? null : given(handlers), Object.keys(cellContext ?? {}).sort(),
+    options.readOnly, options.structureLocked, options.titlePropertyId, options.locale, options.groupAggregateHint,
+    Object.entries(view).filter(([key]) => !ROW_SETTINGS.has(key) && key !== 'properties'),
+    resolveViewProperties(view, schema).map(({ width: _width, ...setting }) => setting),
+    schema,
+    schema.map((property) => cellContext?.valueProperty?.(property) ?? null),
+    groups?.map(({ key, label, option }) => ({ key, label, option })),
+    // A date can read "Today".
+    new Date().toDateString(),
+  ]);
+};
 
 /** notion-motion.md Round 11 "Footer labels": footer labels that differ from the menu item name. A percent takes its count's label. */
 const FOOTER_LABEL_KEYS: Partial<Record<CalculationFn, string>> = {
@@ -466,10 +536,14 @@ export const formatCalculation = (
  * `data-blok-database-table` and each row `data-row-id`: the tool finds both.
  */
 export class DatabaseTableView implements DatabaseViewRenderer {
-  private readonly options: DatabaseTableViewOptions;
+  private options: DatabaseTableViewOptions;
   private readonly state: TableState;
   private readonly columns: Column[];
   private readonly rowMap = new Map<string, DatabaseRow>();
+  /** The rows on the page, by group key. */
+  private readonly bodies = new Map<string, TableBody>();
+  /** Rows whose cells were filled again since they were drawn: they may differ from the row they were drawn from. */
+  private readonly refilled = new Set<string>();
   private grid: DatabaseTableGrid | null = null;
   private resize: DatabaseTableColumnResize | null = null;
   private columnDrag: DatabaseTableColumnDrag | null = null;
@@ -498,7 +572,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
   constructor(options: DatabaseTableViewOptions) {
     this.options = options;
     this.state = options.state ?? createTableState();
-    this.columns = this.resolveColumns();
+    this.columns = resolveColumns(options);
     for (const row of this.allRows()) {
       this.rowMap.set(row.id, row);
     }
@@ -527,30 +601,6 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     return this.options.groups !== undefined ? this.options.groups.flatMap((group) => group.rows) : this.options.rows;
   }
 
-  private resolveColumns(): Column[] {
-    const { view, schema } = this.options;
-    const byId = new Map(schema.map((p) => [p.id, p]));
-    const visible = resolveViewProperties(view, schema).filter((p) => p.visible && byId.has(p.id));
-    const frozen = resolveFrozenColumnCount(view);
-    const [titleWidth, columnWidth] = isMobileScreen()
-      ? [PHONE_TITLE_WIDTH, PHONE_COLUMN_WIDTH]
-      : [DEFAULT_TITLE_WIDTH, DEFAULT_COLUMN_WIDTH];
-    const sized = visible.map((setting) => {
-      const property = byId.get(setting.id) as PropertyDefinition;
-
-      const width = setting.width ?? (property.type === 'title' ? titleWidth : columnWidth);
-
-      // An older, narrower saved width draws at the minimum; the saved value stays until the user resizes.
-      return { property, wrap: setting.wrap, width: Math.max(MIN_COLUMN_WIDTH, width) };
-    });
-
-    return sized.map((column, index) => {
-      const frozenAt = sized.slice(0, index).reduce((sum, c) => sum + c.width, 0);
-
-      return index < frozen ? { ...column, frozenAt, frozenEdge: index === Math.min(frozen, sized.length) - 1 } : column;
-    });
-  }
-
   // ─── Renderer contract ───
 
   createView(): HTMLDivElement {
@@ -558,6 +608,8 @@ export class DatabaseTableView implements DatabaseViewRenderer {
 
     root.setAttribute('data-blok-database-table', '');
     this.root = root;
+    watchPictures(root, '[data-blok-database-table-row]');
+    this.noHover?.addEventListener?.('change', this.drawOpens);
 
     const scroller = document.createElement('div');
 
@@ -592,7 +644,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     // Cmd+A here goes to Blok's block selection (blockSelection.ts).
     gridEl.setAttribute(DATA_ATTR.keyboardOwner, KEYBOARD_OWNER_SELECT_ALL);
     gridEl.setAttribute('aria-label', this.t('tools.database.tableLabel'));
-    gridEl.setAttribute('aria-rowcount', String(this.allRows().length + Math.max(1, this.options.groups?.length ?? 0)));
+    this.countRows(gridEl);
     gridEl.setAttribute('aria-colcount', String(this.columns.length));
     gridEl.setAttribute('aria-multiselectable', 'true');
     gridEl.setAttribute('data-vertical-lines', String(resolveShowVerticalLines(this.options.view)));
@@ -634,9 +686,10 @@ export class DatabaseTableView implements DatabaseViewRenderer {
           : {}),
         editEnded: () => this.handlers?.editEnded(),
         deleteRows: (...args) => this.handlers?.deleteRows(...args),
-        duplicateRows: (rowIds) => rowIds.forEach((rowId) => this.handlers?.duplicateRow(rowId)),
+        duplicateRows: (rowIds) => this.batch(() => rowIds.forEach((rowId) => this.handlers?.duplicateRow(rowId))),
         selectionChanged: () => this.syncSelectionChrome(),
         commitCells: (changes, newRows) => this.handlers?.commitCells(changes, newRows),
+        batchCells: (write) => this.batch(write),
         bulkEdit: (rowIds) => this.openBulkPicker(rowIds),
         rowCommand: (rowId, command) => this.rowCommand(rowId, command),
         rowsEscaped: () => this.handlers?.rowsEscaped?.(),
@@ -731,6 +784,14 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       });
     }
 
+    this.frame = frameOf(this.options);
+    this.showDrawn(root, gridEl);
+
+    return root;
+  }
+
+  /** The last steps of a draw, whole or in place. */
+  private showDrawn(root: HTMLElement, gridEl: HTMLElement): void {
     // The grid paints once it is in the page; a pending edit needs a placed anchor.
     queueMicrotask(() => {
       if (root.isConnected) {
@@ -738,10 +799,75 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       }
     });
     this.markDropped(gridEl);
-    this.grid.paint();
+    this.grid?.paint();
     this.afterDrop = false;
+  }
 
-    return root;
+  private countRows(gridEl: HTMLElement): void {
+    gridEl.setAttribute('aria-rowcount', String(this.allRows().length + Math.max(1, this.options.groups?.length ?? 0)));
+  }
+
+  /** Many row writes at once: the tool then reads the rows and redraws one time. */
+  private batch(write: () => void): void {
+    if (this.handlers?.batchCells === undefined) write();
+    else this.handlers.batchCells(write);
+  }
+
+  /** What the table on the page was drawn with, besides its rows. */
+  private frame = '';
+
+  /** Draws only what changed: new, moved, edited and gone rows, and column widths. A row stays the same object while nothing it shows changed. */
+  update(options: DatabaseTableViewOptions): boolean {
+    const { root, gridEl } = this;
+    const sections = new Map([...gridEl?.querySelectorAll<HTMLElement>(':scope > [data-blok-database-table-group]') ?? []].map((el) => [el.getAttribute('data-group-key') ?? '', el]));
+
+    if (root === null || gridEl === null || this.interacting || this.frame !== frameOf(options)) return false;
+    if (options.groups?.some(({ key }) => sections.get(key)?.hasAttribute('data-collapsed') !== this.state.collapsed.has(key)) === true) return false;
+
+    this.menu?.destroy();
+    this.menu = null;
+    this.options = options;
+    // A focused cell that leaves with its row clears these: showDrawn puts the focus back from them.
+    const { focused, focusedCell } = this.state;
+
+    this.rowMap.clear();
+    this.allRows().forEach((row) => this.rowMap.set(row.id, row));
+    this.fitColumns(resolveColumns(options));
+    if (this.state.droppedRowId !== undefined) this.refilled.add(this.state.droppedRowId);
+    for (const { key, rows } of options.groups ?? [{ key: '', rows: options.rows }]) {
+      const body = this.bodies.get(key);
+      const count = sections.get(key)?.querySelector(':scope > [data-blok-database-table-group-header] > [data-blok-database-table-group-count]');
+      const total = options.groupAggregate?.(key);
+
+      if (count !== null && count !== undefined && total !== undefined && count.textContent !== total) count.textContent = total;
+      if (body !== undefined) {
+        this.drawLines(body, rows, key);
+        this.drawTail(body, rows, key);
+      }
+    }
+    this.refilled.clear();
+    Object.assign(this.state, { focused, focusedCell });
+    this.countRows(gridEl);
+    this.showDrawn(root, gridEl);
+
+    return true;
+  }
+
+  /** New widths go on the cells that stay; the rest are built with them. */
+  private fitColumns(columns: Column[]): void {
+    const changed = columns.filter((column, index) => column.width !== this.columns[index].width || column.frozenAt !== this.columns[index].frozenAt);
+
+    this.columns.splice(0, this.columns.length, ...columns);
+    if (changed.length === 0) return;
+    this.anchorOpen = null;
+    this.overRow = null;
+    const byId = new Map(changed.map((column) => [column.property.id, column]));
+
+    this.gridEl?.querySelectorAll<HTMLElement>(':is([role="columnheader"], [role="gridcell"], [data-blok-database-table-calc])[data-property-id]').forEach((cell) => {
+      const column = byId.get(cell.getAttribute('data-property-id') ?? '');
+
+      if (column !== undefined) this.sizeCell(cell, column);
+    });
   }
 
   /** notion-motion.md Round 40 §1: the dropped row's tint fades in (database.css, while data-landed is on). */
@@ -839,6 +965,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     const cell = this.findRow(wrapper, rowId)?.querySelector<HTMLElement>(`[role="gridcell"][data-property-id="${CSS.escape(this.options.titlePropertyId)}"]`);
 
     if (cell !== null && cell !== undefined) {
+      this.refilled.add(rowId);
       this.fillCell(cell, rowId);
     }
   }
@@ -878,6 +1005,13 @@ export class DatabaseTableView implements DatabaseViewRenderer {
   /** The selected title cell's OPEN, last fitted. */
   private anchorOpen: HTMLElement | null = null;
 
+  /** Without hover, OPEN shows on every row (database.css). */
+  private readonly noHover = typeof window.matchMedia === 'function' ? window.matchMedia('(hover: none)') : null;
+
+  private readonly drawOpens = (): void => {
+    if (this.noHover?.matches === true) this.root?.querySelectorAll('[data-blok-database-table-open]').forEach(drawPictures);
+  };
+
   /** OPEN shows on row hover: fit it to its title cell as the pointer comes into the row. */
   private readonly handleOver = (event: PointerEvent): void => {
     const row = event.target instanceof Element ? event.target.closest('[data-blok-database-table-row]') : null;
@@ -905,6 +1039,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     this.menu?.destroy();
     this.menu = null;
     this.grid?.destroy();
+    this.noHover?.removeEventListener?.('change', this.drawOpens);
     this.scrollerObserver?.disconnect();
     this.scrollerObserver = null;
     this.resize?.destroy();
@@ -1188,63 +1323,85 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     return Math.min(total, this.state.loaded.get(groupKey) ?? resolveLoadLimit(this.options.view));
   }
 
-  private createBody(rows: DatabaseRow[], groupKey: string, group?: TableGroup): DocumentFragment {
+  private createBody(rows: DatabaseRow[], groupKey: string): DocumentFragment {
     const fragment = document.createDocumentFragment();
-    const body = document.createElement('div');
+    const el = document.createElement('div');
 
-    body.setAttribute('role', 'rowgroup');
-    body.setAttribute('data-blok-database-table-body', '');
-    const shown = this.visibleCount(groupKey, rows.length);
+    el.setAttribute('role', 'rowgroup');
+    el.setAttribute('data-blok-database-table-body', '');
+    const body: TableBody = { el, lines: new Map(), tail: this.createTail(rows, groupKey) };
+
+    this.bodies.set(groupKey, body);
+    this.drawLines(body, rows, groupKey);
+    fragment.append(el, ...body.tail);
+
+    return fragment;
+  }
+
+  /** Puts the shown rows in the body. A line that shows the same thing keeps its element. */
+  private drawLines(body: TableBody, rows: DatabaseRow[], groupKey: string): void {
+    const drawn = body.lines;
+    const lines: TableLine[] = [];
+    const add = (key: string, nested: string, create: () => HTMLElement, row?: DatabaseRow): void => {
+      const known = drawn.get(key);
+      const kept = known !== undefined && known.row === row && known.nested === nested && (row === undefined || !this.refilled.has(row.id));
+
+      lines.push(kept ? known : { key, nested, el: create(), ...(row !== undefined ? { row } : {}) });
+    };
     // Open parents waiting for their "+ New sub-item" line, deepest last.
     const open: Array<{ id: string; depth: number }> = [];
     const closeTo = (depth: number): void => {
       while (open.length > 0 && open[open.length - 1].depth >= depth) {
         const parent = open.pop();
 
-        if (parent !== undefined) body.appendChild(this.createAddSubItem(parent.id, parent.depth + 1));
+        if (parent !== undefined) add(`add ${parent.id}`, String(parent.depth), () => this.createAddSubItem(parent.id, parent.depth + 1));
       }
     };
 
-    for (const row of rows.slice(0, shown)) {
+    for (const row of rows.slice(0, this.visibleCount(groupKey, rows.length))) {
       const info = this.options.nesting?.info(row.id);
 
       closeTo(info?.depth ?? 0);
-      body.appendChild(this.createRow(row, groupKey));
+      add(lineKey(row.id), info === undefined ? '' : `${info.depth} ${String(info.hasChildren)} ${String(info.expanded)}`, () => this.createRow(row, groupKey), row);
       if (info?.expanded === true && this.editable && this.options.nesting?.addSubItem !== undefined) {
         open.push({ id: row.id, depth: info.depth });
       }
     }
     closeTo(0);
-    fragment.appendChild(body);
+    placeChildren(body.el, lines.map(({ el }) => el));
+    Object.assign(body, { lines: new Map(lines.map((line) => [line.key, line])) });
+  }
 
-    if (rows.length === 0 && group === undefined && (this.options.view.filters.length > 0 || this.handlers?.searching?.() === true)) {
-      fragment.appendChild(this.createEmptyState());
+  private createTail(rows: DatabaseRow[], groupKey: string): HTMLElement[] {
+    const footer = (): HTMLElement[] => (this.hasShownCalculation() ? [this.createFooter(rows)] : []);
 
-      return fragment;
+    if (rows.length === 0 && this.options.groups === undefined && (this.options.view.filters.length > 0 || this.handlers?.searching?.() === true)) {
+      return [this.createEmptyState()];
     }
-    if (rows.length === 0 && group === undefined) {
-      if (this.editable) {
-        fragment.appendChild(this.createBlankLine(this.createAddRow(groupKey)));
-      }
-      fragment.append(this.createBlankLine(null), this.createBlankLine(null));
-      if (this.hasShownCalculation()) {
-        fragment.appendChild(this.createFooter(rows));
-      }
-
-      return fragment;
-    }
-    if (shown < rows.length) {
-      fragment.appendChild(this.createLoadMore(groupKey));
-    }
-    if (this.editable) {
-      fragment.appendChild(this.createAddRow(groupKey));
-    }
-    // notion-motion.md Round 10: no footer row until a shown column is calculated; the header menu sets the first one.
-    if (this.hasShownCalculation()) {
-      fragment.appendChild(this.createFooter(rows));
+    if (rows.length === 0 && this.options.groups === undefined) {
+      return [
+        ...(this.editable ? [this.createBlankLine(this.createAddRow(groupKey))] : []),
+        this.createBlankLine(null),
+        this.createBlankLine(null),
+        ...footer(),
+      ];
     }
 
-    return fragment;
+    return [
+      ...(this.visibleCount(groupKey, rows.length) < rows.length ? [this.createLoadMore(groupKey)] : []),
+      ...(this.editable ? [this.createAddRow(groupKey)] : []),
+      // notion-motion.md Round 10: no footer row until a shown column is calculated; the header menu sets the first one.
+      ...footer(),
+    ];
+  }
+
+  private drawTail(body: TableBody, rows: DatabaseRow[], groupKey: string): void {
+    const tail = this.createTail(rows, groupKey);
+
+    if (tail.length === body.tail.length && tail.every((el, index) => el.isEqualNode(body.tail[index]))) return;
+    body.tail.forEach((el) => el.remove());
+    body.el.after(...tail);
+    Object.assign(body, { tail });
   }
 
   /**
@@ -1408,7 +1565,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       add.setAttribute('data-blok-database-table-row-add', '');
       add.setAttribute('aria-label', this.t('tools.database.tableAddBelow'));
       add.tabIndex = -1;
-      add.innerHTML = IconPlus20;
+      pictureOnFirstShow(add, IconPlus20);
 
       const handle = document.createElement('button');
 
@@ -1416,7 +1573,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       handle.setAttribute('data-blok-database-table-row-handle', '');
       handle.setAttribute('aria-label', this.t('tools.database.tableDragHandle'));
       handle.tabIndex = -1;
-      handle.innerHTML = IconRowGrip20;
+      pictureOnFirstShow(handle, IconRowGrip20);
 
       gutter.append(add, handle, this.createCheckbox('data-blok-database-table-row-checkbox', this.t('tools.database.tableSelectRow')));
       rowEl.appendChild(gutter);
@@ -1505,6 +1662,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       open.id = `${cell.id}-open`;
       this.paintOpen(open, rowId);
       cell.appendChild(open);
+      if (this.noHover?.matches === true) drawPictures(open);
     }
     const run = this.createAutofillButton(cell, column.property, rowId, value);
     // A checkbox never carries data-empty, so unchecked counts as unfilled here.
@@ -1522,6 +1680,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       if (entries.length > 0) cell.appendChild(this.createCellActions(entries));
     }
     if (fillHandle !== null) cell.appendChild(fillHandle);
+    if (picturesShown(cell.parentElement)) drawPictures(cell);
   }
 
   /** research/16 §4, notion-spec-2 §18.2: the buttons a filled cell's hover box holds, by type. */
@@ -1553,7 +1712,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       button.tabIndex = -1;
       button.setAttribute('data-blok-database-table-cell-action', action);
       button.setAttribute('aria-label', this.t(key));
-      button.innerHTML = icon;
+      pictureOnFirstShow(button, icon);
       onHover(button, this.t(key), { placement: 'top' });
       pill.appendChild(button);
     }
@@ -1617,7 +1776,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     run.setAttribute('data-blok-database-table-autofill', '');
     run.id = `${cell.id}-autofill`;
     run.setAttribute('aria-label', this.t('tools.database.aiAutofillCell'));
-    run.innerHTML = IconWand16;
+    pictureOnFirstShow(run, IconWand16);
     onHover(run, this.t('tools.database.aiAutofillCell'), { placement: 'top' });
 
     return run;
@@ -1662,6 +1821,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     const rowId = cell instanceof HTMLElement ? cell.closest('[data-row-id]')?.getAttribute('data-row-id') : null;
 
     if (!(cell instanceof HTMLElement) || typeof rowId !== 'string') return;
+    this.refilled.add(rowId);
     const update = event instanceof CustomEvent ? (event.detail as { propertyId?: unknown; value?: PropertyValue } | null) : null;
     const row = this.rowMap.get(rowId);
 
@@ -1770,7 +1930,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
   }
 
   private createGroupContent(group: TableGroup): DocumentFragment {
-    const fragment = this.createBody(group.rows, group.key, group);
+    const fragment = this.createBody(group.rows, group.key);
 
     fragment.prepend(this.createHeader());
 
@@ -1790,6 +1950,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
 
     if (collapse) {
       this.state.collapsed.add(key);
+      this.bodies.delete(key);
       content.replaceChildren();
     } else {
       this.state.collapsed.delete(key);
@@ -2150,7 +2311,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
         title: this.t('tools.database.tableDuplicate'),
         icon: IconCopy20,
         closeOnActivate: true,
-        onActivate: () => rowIds.forEach((rowId) => handlers.duplicateRow(rowId)),
+        onActivate: () => this.batch(() => rowIds.forEach((rowId) => handlers.duplicateRow(rowId))),
       },
       {
         name: 'database-table-selection-delete',
@@ -2642,23 +2803,23 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     ];
     // The header button fills its column, so its current width is never less
     // than the column. Its max-content width is what the content needs.
-    const contentWidth = (el: HTMLElement): number => {
-      const { style } = el;
-      const width = style.width;
+    // Every width is written before the first one is read: one layout, not one per row.
+    const widths = cells.map((el) => el.style.width);
 
-      style.width = 'max-content';
-      const measured = el.getBoundingClientRect().width;
+    cells.forEach(({ style }) => style.setProperty('width', 'max-content'));
+    const measured = cells.map((el) => el.getBoundingClientRect().width);
 
-      style.width = width;
-      // The AI Autofill sparkle sits beside the header button, not in it.
+    cells.forEach(({ style }, index) => style.setProperty('width', widths[index]));
+    // The AI Autofill sparkle sits beside the header button, not in it.
+    const besideWidth = (el: HTMLElement): number => {
       const sparkle = el.parentElement?.querySelector<HTMLElement>(':scope > [data-blok-database-table-autofill-open]');
 
       return sparkle === null || sparkle === undefined
-        ? measured
-        : measured + sparkle.getBoundingClientRect().width + (parseFloat(getComputedStyle(sparkle).marginInlineEnd) || 0);
+        ? 0
+        : sparkle.getBoundingClientRect().width + (parseFloat(getComputedStyle(sparkle).marginInlineEnd) || 0);
     };
     // Cell padding is 8px a side.
-    const widest = Math.max(0, ...cells.map(contentWidth)) + 16;
+    const widest = Math.max(0, ...cells.map((el, index) => measured[index] + besideWidth(el))) + 16;
 
     return Math.max(MIN_COLUMN_WIDTH, Math.ceil(widest));
   }

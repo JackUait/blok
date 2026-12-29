@@ -751,7 +751,7 @@ describe('Round 60 small look gaps', () => {
   });
 
   it('fills the cover group divider rgb(240, 239, 237)', () => {
-    expect(ruleBody('[data-blok-database-drawer-cover-controls] > button + button::before')).toContain('background: var(--blok-line-soft)');
+    expect(ruleBody('[data-blok-database-drawer-cover-controls] > button:not(:first-child)::before')).toContain('background: var(--blok-line-soft)');
     expect(resolveColor('var(--blok-line-soft)', 'light')).toBe('rgb(240, 239, 237)');
   });
 });

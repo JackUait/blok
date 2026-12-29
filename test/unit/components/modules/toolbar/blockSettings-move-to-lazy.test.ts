@@ -16,7 +16,10 @@ import type { OutputBlockData } from '../../../../../types';
 vi.mock('../../../../../src/components/modules/api/block-placement', async (importOriginal) => {
   const actual = await importOriginal<typeof placement>();
 
-  return { ...actual, assertCanMoveAll: vi.fn(actual.assertCanMoveAll) };
+  return {
+    ...actual,
+    moveAllChecker: vi.fn((...args: Parameters<typeof placement.moveAllChecker>) => vi.fn(actual.moveAllChecker(...args))),
+  };
 });
 
 let holder: HTMLDivElement | undefined;
@@ -68,7 +71,7 @@ describe('block menu "Move to"', () => {
     vi.restoreAllMocks();
   });
 
-  it('checks one page on open, and lists every page when picked', async () => {
+  const createCore = async (): Promise<Core> => {
     holder = document.createElement('div');
     document.body.appendChild(holder);
     core = new Core({
@@ -78,12 +81,28 @@ describe('block menu "Move to"', () => {
     });
     await core.isReady;
     await quiet();
-    vi.mocked(placement.assertCanMoveAll).mockClear();
+    vi.mocked(placement.moveAllChecker).mockClear();
 
-    const paragraph = core.moduleInstances.BlockManager.getBlockById('p');
+    return core;
+  };
+
+  it('opened by its shortcut, reads the moved blocks once', async () => {
+    const { BlockManager, BlockSettings } = (await createCore()).moduleInstances;
+
+    BlockManager.currentBlock = BlockManager.getBlockById('p');
+
+    expect(BlockSettings.openMoveTo()).toBe(true);
+    expect(placement.moveAllChecker).toHaveBeenCalledTimes(1);
+    expect(document.querySelectorAll('[data-blok-testid="page-picker-option"]')).toHaveLength(ROWS.length);
+  });
+
+  it('checks one page on open, and lists every page when picked', async () => {
+    const { BlockManager, BlockSettings } = (await createCore()).moduleInstances;
+
+    const paragraph = BlockManager.getBlockById('p');
 
     if (paragraph === undefined) throw new Error('missing paragraph');
-    await core.moduleInstances.BlockSettings.open(paragraph);
+    await BlockSettings.open(paragraph);
     const moveTo = await vi.waitFor(() => {
       const found = document.querySelector<HTMLElement>('[data-blok-testid="block-tunes-popover"] [data-blok-item-name="move-to"]');
 
@@ -92,7 +111,8 @@ describe('block menu "Move to"', () => {
       return found;
     });
 
-    expect(placement.assertCanMoveAll).toHaveBeenCalledTimes(1);
+    expect(placement.moveAllChecker).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(placement.moveAllChecker).mock.results[0].value).toHaveBeenCalledTimes(1);
 
     moveTo.click();
     const options = await vi.waitFor(() => {

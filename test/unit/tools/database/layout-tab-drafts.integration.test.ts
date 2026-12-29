@@ -14,6 +14,7 @@ interface TestEditor {
   save: () => Promise<OutputData>;
   destroy: () => void;
   history: { undo: () => void; redo: () => void; canUndo: () => boolean };
+  events: { emit: (name: string, payload: unknown) => void };
 }
 
 const quiet = async (): Promise<void> => {
@@ -74,13 +75,13 @@ const OLD = 0;
 let editor: TestEditor | undefined;
 let holder: HTMLDivElement | undefined;
 
-const make = async (blocks: OutputBlockData[]): Promise<void> => {
+const make = async (blocks: OutputBlockData[], Database: typeof DatabaseTool = DatabaseTool): Promise<void> => {
   editor = new Blok({
     holder,
     dataModel: 'hierarchical',
     tools: {
       paragraph: Paragraph,
-      database: { class: DatabaseTool },
+      database: { class: Database },
       'database-row': DatabaseRowTool,
       tabs: TabsTool,
       tab: TabTool,
@@ -268,6 +269,41 @@ describe('row page layout: draft view tabs', () => {
       expect((await savedBlocks()).filter((block) => block.type === 'tabs')).toEqual([]);
       expect(editor?.history.canUndo()).toBe(false);
     });
+  });
+
+  it('does not list its rows again each time somebody\'s caret moves', async () => {
+    const listed: string[] = [];
+
+    class Watched extends DatabaseTool {
+      constructor(options: ConstructorParameters<typeof DatabaseTool>[0]) {
+        super(options);
+        const { blocks } = options.api;
+        const list = blocks.getChildren.bind(blocks);
+
+        blocks.getChildren = (id) => {
+          listed.push(id);
+
+          return list(id);
+        };
+      }
+    }
+
+    await make(doc(), Watched);
+
+    const person = (id: number, blockId: string): Record<string, unknown> =>
+      ({ userId: null, present: true, self: id === 1, clientIds: [id], lastActiveAt: null, blockId, user: { name: '', color: '#000000', glyph: null, label: null } });
+    const move = async (blockId: string): Promise<void> => {
+      editor?.events.emit('collaboration:status', { status: 'connected', participants: [person(1, 'r1'), person(2, blockId)] });
+      await quiet();
+    };
+
+    await move('r1');
+    expect(listed).toContain('db');
+    listed.splice(0);
+    await move('x');
+    await move('y');
+
+    expect(listed).toEqual([]);
   });
 
   it('hides a draft tab another session made, on the row page and in the builder', async () => {

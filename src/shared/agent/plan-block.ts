@@ -1,6 +1,6 @@
 import { isRichText } from '../rich-text/guards';
 import { cleanupEmptiedColumnList } from '../tool-actions/columns';
-import { forgetCellBlock } from '../tool-actions/table';
+import { forgetCellBlock, keepsRows } from '../tool-actions/table';
 import { carriedBlockColors } from '../turn-into';
 import { convertMissing, convertShape, emitAfterSwap, emitBeforeSwap } from './plan-convert';
 import { checkChildType, checkMove, removesWithChildren, satisfiesChildTools } from './placement-rules';
@@ -488,7 +488,7 @@ const requireTool = (state: PlanState, block: SnapBlock): PlannerTool => state.t
 const pointerKey = (key: string): string => key.replace(/~/g, '~0').replace(/\//g, '~1');
 const sameField = (left: Record<string, unknown>, right: Record<string, unknown>, field: string): boolean =>
   Object.hasOwn(left, field) === Object.hasOwn(right, field) &&
-  (!Object.hasOwn(left, field) || JSON.stringify(left[field]) === JSON.stringify(right[field]));
+  (!Object.hasOwn(left, field) || left[field] === right[field] || JSON.stringify(left[field]) === JSON.stringify(right[field]));
 
 const REACTIONS_PREFIX = 'reactions:';
 
@@ -507,6 +507,12 @@ const refuseOthersReactions = (state: PlanState, fields: readonly string[], path
     });
   }
 };
+
+// A removed rich field clears to no text: deleted, the editor kept the old text.
+const clearedValues = (tool: PlannerTool): Readonly<Record<string, unknown>> => ({
+  ...Object.fromEntries(tool.entry.richTextFields.map(field => [field, []])),
+  ...tool.runtime.cleared,
+});
 
 /** `stored` names fields rebuilt from the draft (see PlanState.prepareData). */
 export const planUpdate = (state: PlanState, args: Record<string, unknown>, stored: readonly string[] = []): unknown => {
@@ -566,27 +572,24 @@ export const emitPatch = (
   }
 
   refuseOthersReactions(state, Object.keys(patch), '/data');
-  // A removed rich field clears to no text: deleted, the editor kept the old text.
-  const cleared: Readonly<Record<string, unknown>> = {
-    ...Object.fromEntries(tool.entry.richTextFields.map(field => [field, []])),
-    ...tool.runtime.cleared,
-  };
+  const isEmptied = (key: string): boolean => patch[key] === null || patch[key] === undefined;
+  const emptied = Object.keys(patch).filter(isEmptied);
+  const cleared = emptied.length === 0 ? {} : clearedValues(tool);
   // A removed key with a cleared value is written as that value: deleting it would let the tool
   // refill it on load with a default the user did not ask for.
-  const clearing = Object.fromEntries(Object.entries(patch)
-    .filter(([key, value]) => (value === null || value === undefined) && Object.hasOwn(cleared, key))
-    .map(([key]) => [key, cleared[key]]));
-  const removed = Object.entries(patch)
-    .filter(([key, value]) => (value === null || value === undefined) && !Object.hasOwn(clearing, key)).map(([key]) => key);
+  const clearing = Object.fromEntries(emptied.filter(key => Object.hasOwn(cleared, key)).map(key => [key, cleared[key]]));
+  const removed = emptied.filter(key => !Object.hasOwn(clearing, key));
+  const kept = emptied.length === 0 ? patch : Object.fromEntries(Object.entries(patch).filter(([key]) => !isEmptied(key)));
   const written = input === undefined ? {} : state.prepareData(
-    block.type, { ...Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== null && value !== undefined)), ...clearing },
-    '/data', block.id, { normalize: false, stored, current: block.data }
+    block.type, { ...kept, ...clearing }, '/data', block.id, { normalize: false, stored, current: block.data }
   );
-  const merged = { ...cloneRecord(block.data), ...written };
+  // The check is a tool's own code, which may write into what it gets. A normalizer gets its own copy below.
+  const checked = tool.runtime.rejectWrite !== undefined && tool.runtime.normalize === undefined;
+  const merged = { ...(checked ? cloneRecord(block.data) : block.data), ...written };
 
   removed.forEach(key => Reflect.deleteProperty(merged, key));
 
-  const normalized = tool.runtime.normalize === undefined ? merged : tool.runtime.normalize(cloneRecord(merged));
+  const normalized = tool.runtime.normalize === undefined ? merged : tool.runtime.normalize(keepsRows(tool.runtime) ? merged : cloneRecord(merged));
 
   if (!isRecord(normalized)) {
     state.fail('INVALID_ARGS', 'Normalized block data must be a record.', '/data');
@@ -609,15 +612,16 @@ export const emitPatch = (
   }
 
   const rich = tool.entry.richTextFields;
-  const produced: Record<string, unknown> = Object.fromEntries(rich
-    .filter(field => Object.hasOwn(normalized, field) && !sameField(merged, normalized, field))
-    .map(field => [field, normalized[field]]));
-  const effective: Record<string, unknown> = {
-    ...Object.fromEntries(Object.entries(normalized).filter(([key]) => !Object.hasOwn(produced, key))),
-    ...(Object.keys(produced).length === 0 ? {} : state.prepareData(
-      block.type, produced, '/data', block.id, { normalize: false, stored: Object.keys(produced) }
-    )),
-  };
+  const produced = normalized === merged ? [] : rich
+    .filter(field => Object.hasOwn(normalized, field) && !sameField(merged, normalized, field));
+  const effective: Record<string, unknown> = { ...normalized };
+
+  if (produced.length > 0) {
+    produced.forEach(field => Reflect.deleteProperty(effective, field));
+    Object.assign(effective, state.prepareData(
+      block.type, Object.fromEntries(produced.map(field => [field, normalized[field]])), '/data', block.id, { normalize: false, stored: produced }
+    ));
+  }
 
   removed.forEach(key => Reflect.deleteProperty(effective, key));
 
@@ -644,13 +648,13 @@ export const emitPatch = (
     edits.push({ op: 'setRichText', id: block.id, field, value });
   }
 
-  const fields = new Set([...Object.keys(patch), ...Object.keys(block.data), ...Object.keys(effective)]);
-  const dataPatch: Record<string, unknown> = Object.fromEntries([...fields]
-    .filter(field => !rich.includes(field) || !Object.hasOwn(effective, field))
-    .filter(field => Object.hasOwn(patch, field) || !sameField(block.data, effective, field))
-    .map(field => [field, Object.hasOwn(effective, field) ? effective[field] : null]));
+  const isWritten = (field: string): boolean => (!rich.includes(field) || !Object.hasOwn(effective, field))
+    && (Object.hasOwn(patch, field) || !sameField(block.data, effective, field));
+  const changed = [patch, block.data, effective].flatMap(fields => Object.keys(fields).filter(isWritten));
 
-  if (Object.keys(dataPatch).length > 0) {
+  if (changed.length > 0) {
+    const dataPatch = Object.fromEntries([...new Set(changed)].map(field => [field, Object.hasOwn(effective, field) ? effective[field] : null]));
+
     edits.push({ op: 'setData', id: block.id, patch: dataPatch });
   }
   if (tunes !== undefined) {

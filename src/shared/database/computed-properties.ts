@@ -6,6 +6,7 @@ import { isDate, isRef } from './formula/types';
 import { MIXED_FORMULA, NUMBER_LIST_ROLLUP, PAGE_LIST_ROLLUP, readPropertyValue } from './value-helpers';
 import { relationIdsOf } from './relation-values';
 import { computeRollup, isNumberList, isPageList, rollupHasFormat, rollupResultType } from './rollup';
+import { deepEqual } from '../deep-equal';
 import type { DatabaseRow, NumberDisplay, PropertyDefinition, PropertyValue } from './types';
 
 /** A database in this document, as another database reads it. */
@@ -95,6 +96,28 @@ const withoutFormat = (own: NumberDisplay | undefined, shape: NumberDisplay | un
 const signatureOf = (schema: PropertyDefinition[]): string =>
   JSON.stringify(schema.map((p) => [p.id, p.name, p.type, p.formula, p.relation, p.rollup]));
 
+/** `filled` holds the fields of `row` and its computed values. Lists and records count as the same only when they are the same objects. */
+const sameFields = ({ computed: _computed, ...filled }: DatabaseRow, row: DatabaseRow): boolean => {
+  const own = Object.entries(filled);
+
+  return own.length === Object.keys(row).length && own.every(([key, value]) => Reflect.get(row, key) === value);
+};
+
+type IndexedSource = { source: DatabaseSource; byId: Map<string, DatabaseRow> };
+
+/** Of two rows with one id, the first counts. */
+const indexSource = (source: DatabaseSource): IndexedSource => {
+  const byId = new Map<string, DatabaseRow>();
+
+  source.rows.forEach((row) => {
+    const { id } = row;
+
+    if (!byId.has(id)) byId.set(id, row);
+  });
+
+  return { source, byId };
+};
+
 /**
  * Formula, rollup and relation values, worked out from the row blocks on
  * every sync. Nothing here is written to a row: the values live in
@@ -106,7 +129,9 @@ export class ComputedProperties {
   private ctx: ComputeContext;
   private readonly compiled = new Map<string, CompileResult>();
   /** Per row: the inputs signature and the computed record it gave. */
-  private readonly memo = new Map<string, { key: string; computed: Record<string, PropertyValue>; limited: string[] }>();
+  private readonly memo = new Map<string, { key: string; clock: string; computed: Record<string, PropertyValue>; limited: string[]; row: DatabaseRow }>();
+  /** The last apply: its input rows by id, its output, and what else its answers came from. */
+  private last: { input: Map<string, DatabaseRow>; output: Map<string, DatabaseRow>; shared: string; ownOnly: boolean } | null = null;
   /** Per apply: values worked out so far, and the ones being worked out (cycle guard). */
   private values = new Map<string, PropertyValue>();
   private raw = new Map<string, FormulaValue>();
@@ -117,6 +142,8 @@ export class ComputedProperties {
   private readonly busy = new Set<string>();
   private rows = new Map<string, DatabaseRow>();
   private reverse = new Map<string, Map<string, string[]>>();
+  /** Only while `apply` runs: each database read once, its rows by id. Later reads must see live rows. */
+  private sources: Map<string, IndexedSource | undefined> | null = null;
 
   private readonly person = (id: string): { name: string } | undefined => this.ctx.people?.find((p) => p.id === id);
 
@@ -124,16 +151,23 @@ export class ComputedProperties {
     this.ctx = { databaseId, now: new Date(0) };
   }
 
-  /** Rows with `computed` filled. The schema has no computed property: rows come back as they are. */
+  /**
+   * Rows with `computed` filled. The schema has no computed property: rows come back as they are.
+   * A row whose inputs did not change comes back as the same object, so a view can tell what to draw again.
+   */
   apply(schema: PropertyDefinition[], rows: DatabaseRow[], ctx: ComputeContext): DatabaseRow[] {
     this.schema = schema;
     // The memo key has no people: a new directory (it loads late) recomputes every row.
-    if (ctx.people !== this.ctx.people) this.memo.clear();
+    if (ctx.people !== this.ctx.people) {
+      this.memo.clear();
+      this.last = null;
+    }
     this.ctx = ctx;
     const computedProps = schema.filter((p) => COMPUTED.has(p.type));
 
     if (computedProps.length === 0) {
       this.memo.clear();
+      this.last = null;
 
       return rows;
     }
@@ -143,28 +177,81 @@ export class ComputedProperties {
     this.pass = passBudget();
     this.rows = new Map(rows.map((r) => [r.id, r]));
     this.reverse = this.buildReverse(schema, rows);
+    this.sources = new Map();
+    try {
+      return this.computeRows(schema, computedProps, rows, ctx);
+    } finally {
+      this.sources = null;
+    }
+  }
+
+  private computeRows(schema: PropertyDefinition[], computedProps: PropertyDefinition[], rows: DatabaseRow[], ctx: ComputeContext): DatabaseRow[] {
     const schemaKey = signatureOf(schema);
     const clock = computedProps.some((p) => p.type === 'formula' && CLOCK.test(p.formula?.expression ?? '')) ? String(ctx.now.getTime()) : '';
     const external = JSON.stringify(computedProps
       .filter((p) => p.type !== 'formula')
       .map((p) => this.externalSignature(p)));
 
-    return rows.map((row) => {
-      const key = JSON.stringify([schemaKey, clock, external, row.properties, row.meta ?? null, this.relatedSignature(row, computedProps)]);
-      const hit = this.memo.get(row.id);
+    const drawn = JSON.stringify([schemaKey, external]);
+    const shared = `${clock} ${drawn}`;
+    const ownOnly = computedProps.every((p) => p.type !== 'relation' || p.relation === undefined || p.relation.targetDatabaseId === ctx.databaseId);
+    // Another database can change with no change here, so its rows are always compared.
+    const stale = this.last?.shared === shared && this.last.ownOnly && ownOnly ? this.staleRows(this.last.input, computedProps) : null;
+    const output = new Map<string, DatabaseRow>();
 
-      if (hit !== undefined && hit.key === key) {
-        hit.limited.forEach((id) => this.limits.add(`${row.id}\u0000${id}`));
+    for (const row of rows) {
+      const known = stale === null || stale.has(row.id) ? undefined : this.last?.output.get(row.id);
 
-        return { ...row, computed: hit.computed };
-      }
-      const computed = Object.fromEntries(computedProps.map((p) => [p.id, this.valueFor(row.id, p)]));
-      const limited = computedProps.filter((p) => this.limited(row.id, p.id)).map((p) => p.id);
+      if (known !== undefined) this.keepLimits(row.id);
+      output.set(row.id, known ?? this.computeRow(row, drawn, clock, computedProps));
+    }
+    this.last = { input: this.rows, output, shared, ownOnly };
 
-      this.memo.set(row.id, { key, computed, limited });
+    return rows.map((row) => output.get(row.id) ?? row);
+  }
 
-      return { ...row, computed };
-    });
+  private keepLimits(rowId: string): void {
+    this.memo.get(rowId)?.limited.forEach((id) => this.limits.add(`${rowId}\u0000${id}`));
+  }
+
+  private computeRow(row: DatabaseRow, drawn: string, clock: string, computedProps: PropertyDefinition[]): DatabaseRow {
+    const key = JSON.stringify([drawn, row.properties, row.meta ?? null, this.relatedSignature(row, computedProps)]);
+    const hit = this.memo.get(row.id);
+
+    if (hit !== undefined && hit.key === key && hit.clock === clock) {
+      this.keepLimits(row.id);
+      if (sameFields(hit.row, row)) return hit.row;
+      hit.row = { ...row, computed: hit.computed };
+
+      return hit.row;
+    }
+    const computed = Object.fromEntries(computedProps.map((p) => [p.id, this.valueFor(row.id, p)]));
+    const limited = computedProps.filter((p) => this.limited(row.id, p.id)).map((p) => p.id);
+    // Only the clock moved and every value stayed: the views need not draw the row again.
+    const shown = hit?.key === key && sameFields(hit.row, row) && deepEqual([hit.limited, hit.computed], [limited, computed]) ? hit.row : { ...row, computed };
+
+    this.memo.set(row.id, { key, clock, computed, limited, row: shown });
+
+    return shown;
+  }
+
+  /** The rows that differ from the last apply, and every row that reads one of them through a relation. */
+  private staleRows(before: ReadonlyMap<string, DatabaseRow>, computedProps: PropertyDefinition[]): Set<string> {
+    const changed = new Set([
+      ...[...this.rows].filter(([id, row]) => before.get(id) !== row).map(([id]) => id),
+      ...[...before.keys()].filter((id) => !this.rows.has(id)),
+    ]);
+
+    if (changed.size === 0) return changed;
+    const relations = computedProps.filter((p) => p.type === 'relation').map((p) => p.id);
+    const pointsAt = (row: DatabaseRow | undefined): string[] => (row === undefined ? [] : relations.flatMap((id) => relationIdsOf(row.properties[id])));
+
+    // A one-way relation shows on both ends: the rows a changed row points at, or did, read it too.
+    return new Set([
+      ...changed,
+      ...[...changed].flatMap((id) => [...pointsAt(before.get(id)), ...pointsAt(this.rows.get(id))]),
+      ...[...this.rows.values()].filter((row) => pointsAt(row).some((id) => changed.has(id))).map((row) => row.id),
+    ]);
   }
 
   /**
@@ -262,6 +349,20 @@ export class ComputedProperties {
   }
 
   private source(databaseId: string): DatabaseSource | undefined {
+    return this.sources === null ? this.readSource(databaseId) : this.indexed(databaseId)?.source;
+  }
+
+  private indexed(databaseId: string): IndexedSource | undefined {
+    if (this.sources?.has(databaseId) === true) return this.sources.get(databaseId);
+    const source = this.readSource(databaseId);
+    const indexed = source === undefined ? undefined : indexSource(source);
+
+    this.sources?.set(databaseId, indexed);
+
+    return indexed;
+  }
+
+  private readSource(databaseId: string): DatabaseSource | undefined {
     if (databaseId === this.ctx.databaseId) {
       return { schema: this.schema, rows: [...this.rows.values()], valueProperty: (p) => this.valueProperty(p) };
     }
@@ -293,7 +394,10 @@ export class ComputedProperties {
       const pointers = new Map<string, string[]>();
 
       rows.forEach((row) => relationIdsOf(row.properties[property.id]).forEach((id) => {
-        pointers.set(id, [...(pointers.get(id) ?? []), row.id]);
+        const known = pointers.get(id);
+
+        if (known === undefined) pointers.set(id, [row.id]);
+        else known.push(row.id);
       }));
       reverse.set(property.id, pointers);
     }
@@ -310,12 +414,10 @@ export class ComputedProperties {
     const ids = [...new Set([...stored, ...back])];
 
     if (property.relation?.targetDocumentId !== undefined || databaseId === undefined) return ids;
-    const source = this.source(databaseId);
+    if (ids.length === 0) return ids;
+    const target = this.indexed(databaseId);
 
-    if (source === undefined) return ids;
-    const existing = new Set(source.rows.map((r) => r.id));
-
-    return ids.filter((id) => existing.has(id));
+    return target === undefined ? ids : ids.filter((id) => target.byId.has(id));
   }
 
   private relatedSignature(row: DatabaseRow, computedProps: PropertyDefinition[]): unknown {
@@ -323,12 +425,12 @@ export class ComputedProperties {
       .filter((p) => p.type === 'relation')
       .map((p) => {
         const ids = this.relatedIds(row.id, p);
-        const source = p.relation === undefined ? undefined : this.source(p.relation.targetDatabaseId);
+        const source = p.relation === undefined || ids.length === 0 ? undefined : this.indexed(p.relation.targetDatabaseId);
 
         return ids.map((id) => {
-          const target = source?.rows.find((r) => r.id === id);
+          const target = source?.byId.get(id);
 
-          return [id, target?.properties ?? null, target?.computed ?? null];
+          return [id, target?.properties ?? null, target?.computed ?? null, target?.icon ?? null];
         });
       });
   }
@@ -374,18 +476,19 @@ export class ComputedProperties {
     const settings = property.rollup;
     const relation = this.schema.find((p) => p.id === settings?.relationPropertyId);
     const databaseId = relation?.relation?.targetDatabaseId;
-    const source = databaseId === undefined ? undefined : this.source(databaseId);
+    const indexed = databaseId === undefined ? undefined : this.indexed(databaseId);
+    const source = indexed?.source;
     const target = source?.schema.find((p) => p.id === settings?.targetPropertyId);
 
     // Rollup of a rollup: H-rr says no, "this could create unintended loops".
-    if (settings === undefined || relation === undefined || source === undefined || target === undefined || target.type === 'rollup') return null;
+    if (settings === undefined || relation === undefined || indexed === undefined || source === undefined || target === undefined || target.type === 'rollup') return null;
     const self = databaseId === this.ctx.databaseId;
     const ids = this.relatedIds(rowId, relation);
 
     // Each page keeps its title, so a text filter or a search on the rollup still reads the names (database-query `pageTitles`).
     if (isPageList(settings.function, target)) {
       return ids.map((id) => {
-        const page = source.rows.find((r) => r.id === id);
+        const page = indexed.byId.get(id);
         const name = page === undefined ? undefined : readPropertyValue(page, target);
 
         return { id, title: typeof name === 'string' ? name : '' };
@@ -393,7 +496,7 @@ export class ComputedProperties {
     }
     const values = ids.map((id) => {
       if (self && COMPUTED.has(target.type)) return this.valueFor(id, target);
-      const row = source.rows.find((r) => r.id === id);
+      const row = indexed.byId.get(id);
 
       return row === undefined ? undefined : readPropertyValue(row, target);
     });
@@ -432,10 +535,8 @@ export class ComputedProperties {
       onLimit: () => this.limits.add(key),
       pass: this.pass,
       relatedValue: (databaseId, relatedRowId, ref) => {
-        const source = this.source(databaseId);
-
         if (databaseId === this.ctx.databaseId && COMPUTED.has(ref.type)) return this.valueFor(relatedRowId, ref);
-        const relatedRow = source?.rows.find((r) => r.id === relatedRowId);
+        const relatedRow = this.indexed(databaseId)?.byId.get(relatedRowId);
 
         return relatedRow === undefined ? undefined : readPropertyValue(relatedRow, ref);
       },

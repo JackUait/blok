@@ -473,4 +473,59 @@ describe('undo that swaps a table cell back', () => {
     expect(integrity(store, 'T')).toEqual({ missingRefs: [], unreferencedChildren: [] });
     store.destroy();
   });
+
+  it("looks through the table's blocks once for all the cells of a column", () => {
+    const store = new DocumentStore(new YBlockSerializer());
+    const history = new UndoHistory(store.undoScope, { BlockManager: { getBlockById: () => undefined } } as unknown as BlokModules);
+    const rows = Array.from({ length: 12 }, (_, at) => `r${at}`);
+
+    store.fromJSON([
+      {
+        id: 'T',
+        type: 'table',
+        content: rows.flatMap((row) => (row === 'r0' ? ['r0-text'] : [`${row}-text`, `${row}-pad`])),
+        data: { withHeadings: false, content: rows.map((rowId) => [{ id: 'k0', rowId, blocks: [`${rowId}-text`] }]) },
+      },
+      ...rows.flatMap((row) => [
+        { id: `${row}-text`, type: 'paragraph', data: { text: row }, parent: 'T' },
+        ...(row === 'r0' ? [] : [{ id: `${row}-pad`, type: 'paragraph', data: { text: '' }, parent: 'T' }]),
+      ]),
+    ]);
+
+    const table = store.blocksMap.get('T');
+    const data = table?.get('data');
+    const grid: unknown = data instanceof Y.Map ? data.get('content') : undefined;
+    const rowMaps: unknown = grid instanceof Y.Map ? grid.get('__rows') : undefined;
+    const order: unknown = table?.get('contentIds');
+
+    if (!(rowMaps instanceof Y.Map) || !(order instanceof Y.Array)) {
+      throw new Error('the table is not keyed');
+    }
+
+    const addCell = (rowId: string): void => {
+      const row: unknown = rowMaps.get(rowId);
+      const cells: unknown = row instanceof Y.Map ? row.get('__rows') : undefined;
+      const added = new Y.Map<unknown>();
+
+      if (!(cells instanceof Y.Map)) {
+        throw new Error('the table row is not keyed');
+      }
+      cells.set('added', added);
+      added.set('id', 'added');
+      added.set('rowId', rowId);
+      added.set('blocks', Y.Array.from(rowId === 'r0' ? [] : [`${rowId}-pad`]));
+    };
+
+    store.blocksMap.doc?.transact(() => addCell('r0'), 'local');
+    store.blocksMap.doc?.transact(() => rows.slice(1).forEach(addCell), 'remote');
+
+    const looks = vi.spyOn(order, 'toArray');
+
+    expect(history.undo()).toBe(true);
+    expect(looks).toHaveBeenCalledTimes(1);
+    looks.mockRestore();
+    expect(store.toJSON().map((block) => block.id)).toEqual(['T', ...rows.map((row) => `${row}-text`)]);
+    expect(integrity(store, 'T')).toEqual({ missingRefs: [], unreferencedChildren: [] });
+    store.destroy();
+  });
 });

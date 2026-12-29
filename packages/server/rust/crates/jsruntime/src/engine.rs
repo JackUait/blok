@@ -13,6 +13,7 @@ use rquickjs::{Context, Ctx, Function, Object, Persistent, Value};
 use crate::budget::{Budget, Charge};
 use crate::guard::Guard;
 use crate::runtime::{Error, JsError, Stop};
+use crate::sort_keys::sort_keys;
 
 /// QuickJS's own stack limit. It must stay below the worker thread's stack
 /// (`worker::THREAD_STACK`), or deep recursion overflows the native stack and
@@ -116,6 +117,7 @@ impl Engine {
                 .get("toWellFormed")?;
             install_locale_compare(&ctx)?;
             install_json_parse_depth(&ctx, &well_formed)?;
+            install_text_helpers(&ctx)?;
             // A base object in QuickJS, absent from Jint and goja.
             ctx.globals().remove("queueMicrotask")?;
             let well_formed = Persistent::save(&ctx, well_formed);
@@ -355,6 +357,96 @@ const JSON_PARSE_WRAPPER: &str = r#"(parse, tooDeepAt, SyntaxErrorType, wellForm
   }.parse;
   Object.defineProperty(JSON, 'parse', { value: wrapped, writable: true, enumerable: false, configurable: true });
 }"#;
+
+/// Gives the bundle three of its own loops as native code: cyrb53
+/// (src/shared/agent/revision.ts), fnv1a (src/shared/tool-manifest.ts) and
+/// textNestsDeeperThan (src/shared/mcp/wire-json.ts). A text with a lone surrogate is no `str`,
+/// so the bundle hashes that one itself.
+fn install_text_helpers(ctx: &Ctx<'_>) -> rquickjs::Result<()> {
+    let hash = Function::new(ctx.clone(), |text: rquickjs::String<'_>| {
+        text.to_string().ok().map(|text| hash_text(&text))
+    })?;
+    let manifest = Function::new(ctx.clone(), |text: rquickjs::String<'_>| {
+        text.to_string().ok().map(|text| fnv1a(&text))
+    })?;
+    let deeper = Function::new(ctx.clone(), |text: Coerced<String>, limit: i64| {
+        nests_deeper_than(&text.0, limit)
+    })?;
+    let sorted = Function::new(ctx.clone(), |text: rquickjs::String<'_>| {
+        text.to_string().ok().and_then(|text| sort_keys(&text))
+    })?;
+    let nesting = Function::new(ctx.clone(), |text: rquickjs::String<'_>| {
+        text.to_string()
+            .ok()
+            .map(|text| nesting_up_to(&text, i64::MAX))
+    })?;
+    for (name, helper) in [
+        ("blokNesting", nesting),
+        ("blokHashText", hash),
+        ("blokSortKeys", sorted),
+        ("blokHashManifest", manifest),
+        ("blokNestsDeeperThan", deeper),
+    ] {
+        ctx.globals().prop(
+            name,
+            rquickjs::object::Property::from(helper)
+                .writable()
+                .configurable(),
+        )?;
+    }
+    Ok(())
+}
+
+/// `textNestsDeeperThan` (src/shared/mcp/wire-json.ts).
+pub fn nests_deeper_than(text: &str, limit: i64) -> bool {
+    nesting_up_to(text, limit) > limit
+}
+
+/// `depthOf` (src/shared/agent/snapshot.ts) of the value a JSON text holds. It
+/// stops once past `limit`.
+fn nesting_up_to(text: &str, limit: i64) -> i64 {
+    let (mut depth, mut deepest, mut in_string) = (0, 0, false);
+    let mut bytes = text.bytes();
+    while let Some(byte) = bytes.next() {
+        match byte {
+            b'\\' if in_string => {
+                bytes.next();
+            }
+            b'"' => in_string = !in_string,
+            _ if in_string => {}
+            b'{' | b'[' => {
+                depth += 1;
+                deepest = deepest.max(depth);
+                if depth > limit {
+                    return deepest;
+                }
+            }
+            b'}' | b']' => depth -= 1,
+            _ => {}
+        }
+    }
+    deepest
+}
+
+fn hash_text(text: &str) -> String {
+    let (mut h1, mut h2) = (0xdead_beef_u32, 0x41c6_ce57_u32);
+    for unit in text.encode_utf16() {
+        h1 = (h1 ^ u32::from(unit)).wrapping_mul(2_654_435_761);
+        h2 = (h2 ^ u32::from(unit)).wrapping_mul(1_597_334_677);
+    }
+    h1 = (h1 ^ (h1 >> 16)).wrapping_mul(2_246_822_507)
+        ^ (h2 ^ (h2 >> 13)).wrapping_mul(3_266_489_909);
+    h2 = (h2 ^ (h2 >> 16)).wrapping_mul(2_246_822_507)
+        ^ (h1 ^ (h1 >> 13)).wrapping_mul(3_266_489_909);
+    format!("{:x}", (u64::from(h2 & 0x1f_ffff) << 32) | u64::from(h1))
+}
+
+fn fnv1a(text: &str) -> String {
+    let hash = text.encode_utf16().fold(0x811c_9dc5_u32, |hash, unit| {
+        (hash ^ u32::from(unit)).wrapping_mul(0x0100_0193)
+    });
+    format!("{hash:08x}")
+}
 
 fn install_json_parse_depth<'js>(
     ctx: &Ctx<'js>,

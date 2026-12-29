@@ -1,7 +1,10 @@
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { setGridBusy } from './table-grid-busy';
+import { drawStyles } from '../../components/utils/drawn-styles';
 import { getElementDirection, inlineDelta } from '../../components/utils/direction';
 import type { TextDirection } from '../../components/utils/direction';
+import { watchLayout } from '../../components/utils/layout-steps';
+import type { LayoutStep } from '../../components/utils/layout-steps';
 
 import { BORDER_WIDTH, CELL_ATTR, CELL_COL_ATTR, ROW_ATTR } from './table-core';
 import { gridX } from './table-direction';
@@ -50,12 +53,14 @@ export class TableResize {
   private handles: HTMLElement[] = [];
   private needsInitialApply: boolean;
   private bodyObserver: MutationObserver | null = null;
-  private rowObserver: ResizeObserver | null = null;
+  private rowSizes: ReturnType<typeof watchLayout> | null = null;
 
   private boundPointerDown: (e: PointerEvent) => void;
   private boundPointerMove: (e: PointerEvent) => void;
   private boundPointerUp: (e: PointerEvent) => void;
   private boundPointerCancel: (e: PointerEvent) => void;
+  /** Set by a press. The widths of the moves are saved at the release. */
+  private endDrawing: (() => void) | null = null;
   private readonly preventSelect = (e: Event): void => e.preventDefault();
   /** Notion: Escape mid-drag puts the column back; the release then keeps it. */
   private readonly cancelOnEscape = (e: KeyboardEvent): void => {
@@ -118,18 +123,23 @@ export class TableResize {
     this.gridEl.addEventListener('pointerdown', this.boundPointerDown);
   }
 
+  public get isInUse(): boolean {
+    return this.isDragging;
+  }
+
   public destroy(): void {
     // Torn down mid-drag (a paste, an undo, a remote change): put the old widths
     // back and do not commit. The caller may have just set new model widths,
     // and committing would overwrite them with the dragged ones.
     if (this.isDragging) {
       this.isDragging = false;
+      this.endDrawing?.();
       this.restoreDragStartStyles();
     }
     this.bodyObserver?.disconnect();
     this.bodyObserver = null;
-    this.rowObserver?.disconnect();
-    this.rowObserver = null;
+    this.rowSizes?.disconnect();
+    this.rowSizes = null;
     setGridBusy(this.gridEl, false);
     this.gridEl.removeEventListener('pointerdown', this.boundPointerDown);
     document.removeEventListener('pointermove', this.boundPointerMove);
@@ -178,7 +188,7 @@ export class TableResize {
     // Notion: 150ms, after a 50ms wait, so a pointer passing over does not flash it.
     handle.style.transition = 'opacity 150ms ease 50ms';
     handle.setAttribute('contenteditable', 'false');
-    this.roundOuterEdge(handle, colIndex);
+    this.roundOuterEdge(handle, colIndex, getElementDirection(this.gridEl) === 'rtl');
 
     const showUnlessOnSelection = (e: MouseEvent): void => {
       if (!this.isDragging) {
@@ -226,9 +236,8 @@ export class TableResize {
    * The last handle's line runs along the table's outer edge, so its outer
    * corners follow the table's rounding.
    */
-  private roundOuterEdge(handle: HTMLElement, colIndex: number): void {
+  private roundOuterEdge(handle: HTMLElement, colIndex: number, isRtl: boolean): void {
     const isOuter = colIndex === this.colWidths.length - 1;
-    const isRtl = getElementDirection(this.gridEl) === 'rtl';
     const right = isOuter && !isRtl ? 'var(--blok-radius-table)' : '';
     const left = isOuter && isRtl ? 'var(--blok-radius-table)' : '';
     const el: HTMLElement = handle;
@@ -255,8 +264,8 @@ export class TableResize {
   }
 
   /**
-   * A new ResizeObserver reports each rendered row once on observe(), and
-   * that report clips the handles, so clipping here too would measure twice.
+   * watchLayout runs its job once at the start, and that clips the handles,
+   * so clipping here too would measure twice.
    */
   private observeRowSizes(): void {
     if (typeof ResizeObserver === 'undefined') {
@@ -265,18 +274,27 @@ export class TableResize {
       return;
     }
 
-    this.rowObserver?.disconnect();
-    this.rowObserver = new ResizeObserver(() => {
-      if (this.needsInitialApply && !this.isDragging) {
-        const measured = readPixelWidths(this.gridEl);
+    this.rowSizes?.disconnect();
+    this.rowSizes = watchLayout(this.bodyRows(), () => this.measureRows());
+  }
 
-        if (measured.length === this.colWidths.length && measured.some((w, i) => w > 0 && Math.abs(w - this.colWidths[i]) > 0.5)) {
-          this.repositionFor(measured);
-        }
-      }
-      this.clipHandlesToVisibleBorders();
-    });
-    this.bodyRows().forEach(row => this.rowObserver?.observe(row));
+  /** The clips need no new layout: moving a handle sideways keeps its top and height. */
+  private measureRows(): LayoutStep {
+    const measured = this.needsInitialApply && !this.isDragging ? readPixelWidths(this.gridEl) : [];
+    const isMoved = measured.length === this.colWidths.length && measured.some((w, i) => w > 0 && Math.abs(w - this.colWidths[i]) > 0.5);
+
+    if (isMoved) {
+      this.colWidths = [...measured];
+    }
+    const placeHandles = isMoved ? this.measureHandles() : null;
+    const clipHandles = this.measureClips();
+
+    return () => {
+      placeHandles?.();
+      clipHandles();
+
+      return undefined;
+    };
   }
 
   private bodyRows(): HTMLElement[] {
@@ -313,16 +331,26 @@ export class TableResize {
   }
 
   private clipHandlesToVisibleBorders(): void {
+    this.measureClips()();
+  }
+
+  /** @returns what writes the clips it measured */
+  private measureClips(): () => void {
     const rows = this.bodyRows();
     const crossed = this.crossedRowsByBorder(rows);
 
-    this.handles.forEach((handle, border) => {
-      const el: HTMLElement = handle;
+    const clips = this.handles.map((handle, border) => {
       const hidden = crossed.get(border);
-      const clip = hidden === undefined ? '' : this.clipForVisibleRows(el, rows, hidden);
 
-      if (el.style.clipPath !== clip) {
-        el.style.clipPath = clip;
+      return hidden === undefined ? '' : this.clipForVisibleRows(handle, rows, hidden);
+    });
+
+    return () => this.handles.forEach((handle, border) => {
+      const { style } = handle;
+      const clip = clips[border] ?? '';
+
+      if (style.clipPath !== clip) {
+        style.clipPath = clip;
       }
     });
   }
@@ -430,12 +458,18 @@ export class TableResize {
   }
 
   private updateHandlePositions(): void {
-    this.handles.forEach((handle, i) => {
-      const handleEl: HTMLElement = handle;
+    this.measureHandles()();
+  }
 
-      handleEl.style.left = `${this.getHandleOffsetPx(i)}px`;
-      handleEl.style.setProperty('--blok-table-resize-line-x', `${this.getLineOffsetPx(i)}px`);
-      this.roundOuterEdge(handleEl, i);
+  /** @returns what writes the places it measured */
+  private measureHandles(): () => void {
+    const isRtl = getElementDirection(this.gridEl) === 'rtl';
+    const places = this.handles.map((handle, i) => ({ handle, left: `${this.getHandleOffsetPx(i)}px`, line: `${this.getLineOffsetPx(i)}px` }));
+
+    return () => places.forEach(({ handle, left, line }, i) => {
+      Object.assign(handle.style, { left });
+      handle.style.setProperty('--blok-table-resize-line-x', line);
+      this.roundOuterEdge(handle, i, isRtl);
     });
   }
 
@@ -516,6 +550,8 @@ export class TableResize {
       target.setPointerCapture(e.pointerId);
     }
 
+    this.endDrawing = drawStyles([this.gridEl, ...colElements]);
+
     document.addEventListener('pointermove', this.boundPointerMove);
     document.addEventListener('pointerup', this.boundPointerUp);
     // With pointer capture the browser fires pointercancel INSTEAD of pointerup
@@ -564,6 +600,7 @@ export class TableResize {
     }
 
     this.isDragging = false;
+    this.endDrawing?.();
     setGridBusy(this.gridEl, false);
 
     // Record this release for double-click detection: a no-drag release arms the

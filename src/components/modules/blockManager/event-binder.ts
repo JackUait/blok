@@ -8,7 +8,7 @@ import { BlockChangedMutationType } from '../../../../types/events/block/BlockCh
 import type { Block } from '../../block';
 import type { BlokEventMap } from '../../events';
 import type { EventsDispatcher } from '../../utils/events';
-import type { BlockEvents } from '../blockEvents';
+import type { BlockEvents } from '../blockEvents/reading';
 
 import type { BlockMutationEventDetailWithoutTarget } from './types';
 
@@ -42,7 +42,7 @@ export interface ModuleListeners {
  */
 export interface BlockEventBinderDependencies {
   /** BlockEvents module for handling block-level events */
-  blockEvents: BlockEvents;
+  blockEvents: Pick<BlockEvents, 'keydown' | 'keyup' | 'input' | 'compositionend' | 'handleCommandX'>;
   /** Mutable listeners that can be cleared in read-only mode */
   listeners: ModuleListeners;
   /** Events dispatcher for emitting mutation events */
@@ -51,9 +51,14 @@ export interface BlockEventBinderDependencies {
   getBlockIndex: (block: Block) => number;
   /** Callback when block is mutated */
   onBlockMutated: BlockMutationCallback;
+  /** Finish the late setup of the blocks the event goes through */
+  finishSetupAt?: (event: Event) => void;
   /** Check if an event should be handled by this editor instance */
   shouldHandleEvent?: (event: Event) => boolean;
 }
+
+/** What a block listens to once its late setup ran. */
+const LATE_EVENTS = ['focus', 'keydown', 'keyup', 'input', 'compositionend'];
 
 /**
  * BlockEventBinder handles event binding/unbinding for blocks
@@ -188,7 +193,12 @@ export class BlockEventBinder {
    * @param blocks - Blocks to bind events to
    */
   public enableBindings(blocks: Block[]): void {
-    const { blockEvents, listeners } = this.dependencies;
+    const { blockEvents, finishSetupAt, listeners } = this.dependencies;
+
+    if (finishSetupAt !== undefined) {
+      // Capture: listeners added on the way down still hear this event.
+      LATE_EVENTS.forEach((type) => listeners.on(document, type, finishSetupAt, true));
+    }
 
     // Bind document cut event
     listeners.on(document, 'cut', (event: Event) => {

@@ -25,7 +25,7 @@ import { TableRowSnap } from './table-row-snap';
 import { TableCellSelection } from './table-cell-selection';
 import type { CellMark, FillDirection, SelectionRange } from './table-cell-selection';
 import type { TableGrid } from './table-core';
-import { ROW_ATTR, CELL_ATTR, CELL_ROW_ATTR, CELL_COL_ATTR } from './table-core';
+import { ROW_ATTR, CELL_ATTR, CELL_ROW_ATTR, CELL_COL_ATTR, cellInRow, ownRowAt } from './table-core';
 import { TableCornerDrag } from './table-corner-drag';
 import type { TableModel } from './table-model';
 import {
@@ -53,6 +53,7 @@ import type { CellPlacement, ClipboardBlockData, TableCellsClipboard } from './t
 import { BLOK_MIME_TYPE } from '../../components/modules/paste/constants';
 import { placeIn, selectPlace } from '../../components/modules/paste/paste-place';
 import { preprocessPastedHtml } from '../../components/modules/paste/preprocess-pasted-html';
+import { andThen } from '../../components/utils/layout-steps';
 import { findOwn } from '../../components/utils/own-element';
 import { LATE_PASTE_EVENT, markPasteContinuation, pasteContinuationSettled, preparePaste, type PastePreparation } from '../../components/utils/paste-continuation';
 import { logLabeled } from '../../components/utils/logger';
@@ -235,6 +236,15 @@ export class TableSubsystems {
     this.initScrollHaze();
     this.observeDirection(gridEl);
     this.watchEmojiLines(gridEl);
+  }
+
+  /**
+   * Whether a rebuild would close or cancel something: an open menu, a drag,
+   * a "+" button or a hint on screen.
+   */
+  public get isInUse(): boolean {
+    return [this.resize, this.addControls, this.cornerDrag, this.rowColControls, this.cellSelection]
+      .some(part => part?.isInUse === true);
   }
 
   private watchEmojiLines(gridEl: HTMLElement): void {
@@ -699,11 +709,10 @@ export class TableSubsystems {
           enableScrollOverflow(this.host.ensureScrollContainer());
           populateNewCells(gridEl, this.host.cellBlocks);
           updateHeadingColumnStyles(this.host.gridElement, this.host.model.withHeadingColumn);
-          // Refresh the overflow haze so the right-edge scroll affordance
-          // appears immediately when the new column overflows the container.
-          this.syncScrollHints();
         });
       },
+      // The hints measure, so only once a move has added all its columns and rows.
+      onColumnsAdded: () => this.syncScrollHints(),
       onRemoveLastRow: () => {
         this.host.runStructuralOp(() => {
           const rowCount = this.host.grid.getRowCount(gridEl);
@@ -960,9 +969,9 @@ export class TableSubsystems {
    * index lookup, which resolves a covered coordinate to the wrong cell.
    */
   private cellAt(gridEl: HTMLElement, row: number, col: number): HTMLElement | null {
-    const cells = gridEl.querySelectorAll<HTMLElement>(`[${CELL_ROW_ATTR}="${row}"][${CELL_COL_ATTR}="${col}"]`);
+    const rowEl = ownRowAt(gridEl, row);
 
-    return Array.from(cells).find(cell => cell.closest('table') === gridEl) ?? null;
+    return rowEl === undefined ? null : cellInRow(rowEl, col);
   }
 
   /**
@@ -1015,23 +1024,21 @@ export class TableSubsystems {
       ? this.host.grid.getColumnCount(gridEl)
       : this.host.grid.getRowCount(gridEl);
 
-    Array.from({ length: count }, (_, i) => i).forEach((i) => {
+    const copies = Array.from({ length: count }, (_, i) => i).flatMap((i) => {
       const source = type === 'row' ? { row: sourceIndex, col: i } : { row: i, col: sourceIndex };
       const target = type === 'row' ? { row: targetIndex, col: i } : { row: i, col: targetIndex };
 
       const sourceCell = this.cellAt(gridEl, source.row, source.col);
       const targetCell = this.cellAt(gridEl, target.row, target.col);
 
-      if (!sourceCell || !targetCell || sourceCell === targetCell) {
-        return;
-      }
+      return !sourceCell || !targetCell || sourceCell === targetCell
+        ? []
+        : [{ source, target, cell: targetCell, blocks: this.readCellBlocks(sourceCell) }];
+    });
 
-      this.pasteCellPayload(targetCell, { blocks: this.readCellBlocks(sourceCell) });
-      this.host.model.setCellBlocks(
-        target.row,
-        target.col,
-        this.host.cellBlocks?.getBlockIdsFromCells([targetCell]) ?? [],
-      );
+    this.replaceCells(copies.map(({ target, cell, blocks }) => ({ ...target, cell, blocks })));
+    copies.forEach(({ source, target, cell }) => {
+      const targetCell: HTMLElement = cell;
 
       const color = this.host.model.getCellColor(source.row, source.col);
       const textColor = this.host.model.getCellTextColor(source.row, source.col);
@@ -1495,35 +1502,35 @@ export class TableSubsystems {
     const cols = Array.from({ length: range.maxCol - range.minCol + 1 }, (_, i) => range.minCol + i);
 
     this.host.runTransactedStructuralOp(() => {
-      rows.forEach(row => {
-        cols.forEach(col => {
-          const isSourceCell = direction === 'right' ? col === range.minCol : row === range.minRow;
+      const fills = rows.flatMap(row => cols.flatMap(col => {
+        const isSourceCell = direction === 'right' ? col === range.minCol : row === range.minRow;
 
-          if (isSourceCell) {
-            return;
-          }
+        if (isSourceCell) {
+          return [];
+        }
 
-          const [sourceRow, sourceCol] = direction === 'right' ? [row, range.minCol] : [range.minRow, col];
-          // A covered source copies the merged cell shown there. A covered
-          // target has no <td> (getCell returns null) and is skipped.
-          const [originRow, originCol] = this.host.model.getMergeOrigin(sourceRow, sourceCol) ?? [sourceRow, sourceCol];
-          const sourceCell = this.host.grid.getCell(gridEl, originRow, originCol);
-          const targetCell = this.host.grid.getCell(gridEl, row, col);
+        const [sourceRow, sourceCol] = direction === 'right' ? [row, range.minCol] : [range.minRow, col];
+        // A covered source copies the merged cell shown there. A covered
+        // target has no <td> (getCell returns null) and is skipped.
+        const [originRow, originCol] = this.host.model.getMergeOrigin(sourceRow, sourceCol) ?? [sourceRow, sourceCol];
+        const sourceCell = this.host.grid.getCell(gridEl, originRow, originCol);
+        const targetCell = this.host.grid.getCell(gridEl, row, col);
 
-          if (!sourceCell || !targetCell || sourceCell === targetCell) {
-            return;
-          }
+        return !sourceCell || !targetCell || sourceCell === targetCell
+          ? []
+          : [{ row, col, cell: targetCell, blocks: this.readCellBlocks(sourceCell) }];
+      }));
 
-          this.pasteCellPayload(targetCell, { blocks: this.readCellBlocks(sourceCell) });
-
-          this.host.model.setCellBlocks(
-            row,
-            col,
-            this.host.cellBlocks?.getBlockIdsFromCells([targetCell]) ?? [],
-          );
-        });
-      });
+      this.replaceCells(fills);
     });
+  }
+
+  /** Give each cell copies of its blocks, on screen and in the model. */
+  private replaceCells(entries: ReadonlyArray<{ row: number; col: number; cell: HTMLElement; blocks: ClipboardBlockData[] }>): void {
+    const { cellBlocks, model } = this.host;
+
+    cellBlocks?.replaceCellContents(entries);
+    entries.forEach(({ row, col, cell }) => model.setCellBlocks(row, col, cellBlocks?.getBlockIdsFromCells([cell]) ?? []));
   }
 
   /**
@@ -1732,13 +1739,17 @@ export class TableSubsystems {
         }
         this.addControls?.setInteractive(!isMultiCell);
         this.cornerDrag?.setInteractive(!isMultiCell);
-        // Notion keeps the grips through a range drag: the start cell's pair is pinned,
-        // and the hovered cell's pair follows the pointer.
-        this.rowColControls?.setGripsDisplay(!hasSelection || isMultiCell);
-
         // A merged cell pins one grip pair standing for all the rows/cols it covers.
         const caretRange = hasSelection && !isMultiCell ? this.cellSelection?.getSelectedRange() : null;
         const rangeStart = hasSelection && isMultiCell ? this.cellSelection?.getRangeStart() : null;
+
+        // Notion keeps the grips through a range drag: the start cell's pair is pinned,
+        // and the hovered cell's pair follows the pointer.
+        if (hasSelection && !isMultiCell) {
+          this.rowColControls?.undisplayShownGrips(caretRange ? { row: caretRange.minRow, col: caretRange.minCol } : null);
+        } else {
+          this.rowColControls?.setGripsDisplay(true);
+        }
 
         if (caretRange) {
           this.rowColControls?.pinCell({
@@ -1811,6 +1822,7 @@ export class TableSubsystems {
       getMergeOrigin: (row, col) => {
         return this.host.model.getMergeOrigin(row, col);
       },
+      hasMerges: () => this.host.model.hasMerges(),
       onFormatCells: (cells, mark) => {
         this.handleCellFormat(cells, mark);
       },
@@ -1844,10 +1856,12 @@ export class TableSubsystems {
 
     // The thumb first: its rail makes the wrapper taller, and the hazes end with the scroller.
     this.scrollThumb = new TableScrollThumb();
-    this.scrollThumb.init(this.host.element, this.host.scrollContainer, () => {
-      this.addControls?.syncRowButtonWidth();
-      this.scrollHaze?.update();
-    }, { underAddRow: !this.host.readOnly });
+    this.scrollThumb.init(
+      this.host.element,
+      this.host.scrollContainer,
+      andThen(() => this.addControls?.measureBars() ?? ((): undefined => undefined), () => this.scrollHaze?.measure()),
+      { underAddRow: !this.host.readOnly }
+    );
     this.scrollHaze = new TableScrollHaze();
     this.scrollHaze.init(this.host.element, this.host.scrollContainer);
   }
@@ -2387,41 +2401,26 @@ export class TableSubsystems {
       // coordinate (merge-safe getCell) so the DOM cell we write matches the
       // logical model write below — a physical NodeList index would diverge in
       // any merge-touched row and drop or misplace the pasted blocks.
-      Array.from({ length: payload.rows }, (_, r) => r).forEach((r) => {
-        Array.from({ length: payload.cols }, (_, c) => c).forEach((c) => {
-          const cellPayload = payload.cells[r][c];
-
+      const targets = payload.cells.slice(0, payload.rows).flatMap((payloadRow, r) =>
+        payloadRow.slice(0, payload.cols).flatMap((cellPayload, c) => {
+          const row = startRow + r;
+          const col = startCol + c;
           // Skip merge-covered source positions: they are not real cells, so
           // pasting them would wipe whatever sits at the destination.
-          if (cellPayload.covered) {
-            return;
-          }
+          const cell = cellPayload.covered ? null : this.host.grid.getCell(gridEl, row, col);
 
-          const cell = this.host.grid.getCell(gridEl, startRow + r, startCol + c);
+          return cell === null ? [] : [{ row, col, cell, blocks: cellPayload.blocks, cellPayload }];
+        }));
 
-          if (cell) {
-            this.pasteCellPayload(cell, cellPayload);
+      this.replaceCells(targets);
+      targets.forEach(({ row, col, cell: target, cellPayload }) => {
+        const cell: HTMLElement = target;
 
-            // Sync pasted block IDs to model
-            const blockIds = this.host.cellBlocks?.getBlockIdsFromCells([cell]) ?? [];
-
-            this.host.model.setCellBlocks(startRow + r, startCol + c, blockIds);
-
-            // Restore cell colors from clipboard
-            const destRow = startRow + r;
-            const destCol = startCol + c;
-
-            this.host.model.setCellColor(destRow, destCol, cellPayload.color);
-            cell.style.backgroundColor = cellPayload.color ?? '';
-
-            this.host.model.setCellTextColor(destRow, destCol, cellPayload.textColor);
-            cell.style.color = cellTextColor(cellPayload.textColor, cellPayload.color);
-
-            // Restore the 9-way content placement (model + rendered container),
-            // mirroring the color restore above.
-            this.applyCellPlacement(cell, destRow, destCol, cellPayload.placement);
-          }
-        });
+        this.host.model.setCellColor(row, col, cellPayload.color);
+        this.host.model.setCellTextColor(row, col, cellPayload.textColor);
+        cell.style.backgroundColor = cellPayload.color ?? '';
+        cell.style.color = cellTextColor(cellPayload.textColor, cellPayload.color);
+        this.applyCellPlacement(cell, row, col, cellPayload.placement);
       });
 
       // Reconstruct merges carried by the payload: without this, a copied
@@ -2554,15 +2553,9 @@ export class TableSubsystems {
     const currentColCount = this.host.grid.getColumnCount(gridEl);
 
     // Auto-expand rows
-    Array.from({ length: Math.max(0, neededRows - currentRowCount) }).forEach(() => {
-      const hadMerges = this.host.model.hasMerges();
-
-      this.host.model.addRow();
-      this.applyStructuralDom(hadMerges, () => this.host.grid.addRow(gridEl));
-      populateNewCells(gridEl, this.host.cellBlocks);
-      updateHeadingStyles(this.host.gridElement, this.host.model.withHeadings);
-      updateHeadingColumnStyles(this.host.gridElement, this.host.model.withHeadingColumn);
-    });
+    if (neededRows > currentRowCount) {
+      this.addRowsAtEnd(gridEl, neededRows - currentRowCount, true);
+    }
 
     // Auto-expand columns
     Array.from({ length: Math.max(0, neededCols - currentColCount) }).forEach(() => {
@@ -2579,36 +2572,5 @@ export class TableSubsystems {
       populateNewCells(gridEl, this.host.cellBlocks);
       updateHeadingColumnStyles(this.host.gridElement, this.host.model.withHeadingColumn);
     });
-  }
-
-  /**
-   * Replace the contents of a single cell with data from the clipboard payload.
-   */
-  private pasteCellPayload(
-    cell: HTMLElement,
-    payloadCell: { blocks: ClipboardBlockData[] },
-  ): void {
-    const cellBlocks = this.host.cellBlocks;
-    const container = cell.querySelector<HTMLElement>(`[${CELL_BLOCKS_ATTR}]`);
-
-    if (!cellBlocks || !container) {
-      return;
-    }
-
-    cellBlocks.deleteBlocks(cellBlocks.getBlockIdsFromCells([cell]));
-
-    if (payloadCell.blocks.length === 0) {
-      cellBlocks.ensureCellHasBlock(cell);
-
-      return;
-    }
-
-    for (const blockData of payloadCell.blocks) {
-      const block = cellBlocks.insertClipboardBlock(blockData);
-
-      container.appendChild(block.holder);
-      this.host.api.blocks.setBlockParent(block.id, this.host.blockId ?? '');
-      cellBlocks.insertClipboardChildren(block.id, blockData.children);
-    }
   }
 }

@@ -88,6 +88,7 @@ vi.mock('../../../../src/tools/table/table-row-col-controls', () => ({
     public positionGrips = vi.fn();
     public hideAllGrips = vi.fn();
     public setGripsDisplay = vi.fn();
+    public undisplayShownGrips = vi.fn();
     public setActiveGrip = vi.fn();
     public pinCell = vi.fn();
 
@@ -184,6 +185,7 @@ interface CornerDragOptions {
   i18n: I18n;
   onAddRow: () => void;
   onAddColumn: () => void;
+  onColumnsAdded?: () => void;
   onRemoveLastRow: () => void;
   onRemoveLastColumn: () => void;
   onDragStart: () => void;
@@ -260,6 +262,7 @@ interface MockRowColControls {
   positionGrips: Mock;
   hideAllGrips: Mock;
   setGripsDisplay: Mock;
+  undisplayShownGrips: Mock;
   setActiveGrip: Mock;
   pinCell: Mock;
 }
@@ -528,6 +531,21 @@ const createHarness = (options: HarnessOptions = {}): Harness => {
     insertClipboardBlock: (block: ClipboardBlockData): BlockAPI =>
       api.blocks.insert(block.tool, block.data, {}, order.length, false, false, undefined, block.tunes),
     insertClipboardChildren: vi.fn(),
+    replaceCellContents: (entries: ReadonlyArray<{ cell: HTMLElement; blocks: ClipboardBlockData[] }>): void => {
+      entries.forEach(({ cell, blocks }) => {
+        cellBlocks.deleteBlocks(cellBlocks.getBlockIdsFromCells([cell]));
+        blocks.forEach(line => {
+          const block = cellBlocks.insertClipboardBlock(line);
+
+          cell.querySelector(`[${CELL_BLOCKS_ATTR}]`)?.appendChild(block.holder);
+          api.blocks.setBlockParent(block.id, 'blockId' in options ? options.blockId ?? '' : 'table-1');
+          cellBlocks.insertClipboardChildren(block.id, line.children);
+        });
+        if (blocks.length === 0) {
+          ensureCellHasBlock(cell);
+        }
+      });
+    },
   } as unknown as TableCellBlocks;
 
   const transactions: string[] = [];
@@ -2253,6 +2271,7 @@ describe('corner-drag wiring', () => {
     const harness = createHarness({ colWidths: [40, 60] });
 
     cornerDragOptions().onAddColumn();
+    cornerDragOptions().onColumnsAdded?.();
 
     expect(scrollHazeMock().update).toHaveBeenCalled();
     expect(harness.model.cols).toBe(3);
@@ -2703,7 +2722,8 @@ describe('cell-selection wiring', () => {
     expect(resizeMock().enabled).toBe(true);
     expect(addControlsMock().setInteractive).toHaveBeenCalledWith(true);
     expect(cornerDragMock().setInteractive).toHaveBeenCalledWith(true);
-    expect(rowColMock().setGripsDisplay).toHaveBeenCalledWith(false);
+    expect(rowColMock().undisplayShownGrips).toHaveBeenCalledTimes(1);
+    expect(rowColMock().setGripsDisplay).not.toHaveBeenCalled();
   });
 
   it('suppresses the pointer gestures for a multi-cell range', () => {

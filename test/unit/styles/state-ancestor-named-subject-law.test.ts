@@ -7,6 +7,9 @@
  * in a table of 50 rows restyled 124 buttons and their icons, seven times per
  * value. A subject with no feature at all (`[a]:hover > *`) puts everything on
  * it. Give the subject an attribute of its own.
+ *
+ * The marks core sets on a block count as states too. The block can be a table,
+ * and `[a][aria-current] > div` then restyles every `div` in all its cells.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -21,7 +24,9 @@ const SRC_ROOT = join(REPO_ROOT, 'src');
 const STYLES_ENTRY = join(SRC_ROOT, 'styles/main.css');
 const CLASS_FILE = /\.(ts|tsx|vue|html|css)$/;
 const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
-const STATE = /:(?:has\(|hover|focus|active)/;
+/** What core sets on the holder of a block, see blockSelection.ts and selection-manager.ts. */
+const BLOCK_MARK = 'aria-current|data-blok-(?:selected|navigation-focused|toolbar-target|stretched|drag-source|drop-parent)';
+const STATE = new RegExp(`:(?:has\\(|hover|focus|active)|\\[(?:${BLOCK_MARK})(?![\\w-])`);
 
 /** Tags that stand in every table row, toolbar or text. */
 const COMMON_TAG = /^(?:a|button|div|input|li|p|path|span|svg)(?![\w-])/i;
@@ -127,7 +132,7 @@ const offendersIn = (css: string, label: string): string[] => {
 
 /** Class tokens Tailwind can turn into a state above a subject: `group-*`, `in-*` and arbitrary variants with a state. */
 const harvest = (source: string): string[] =>
-  [ ...source.matchAll(/(?<=^|[\s'"`])(?:[\w:-]*(?:group-|in-)|[\w:-]*\[[^\s'"`\]]*:(?:has|hover|focus|active))[^\s'"`]+/g) ].map(([ token ]) => token);
+  [ ...source.matchAll(/(?<=^|[\s'"`])(?:[\w:-]*(?:group-|in-)|[\w:-]*\[[^\s'"`\]]*(?::(?:has|hover|focus|active)|\[(?:aria-current|data-blok-)))[^\s'"`]+/g) ].map(([ token ]) => token);
 
 const CANARY = '[&:hover_*]:mt-2';
 
@@ -150,6 +155,10 @@ describe('state above a named subject law', () => {
     expect(restylesAllBelow('[a]:hover :where([b], .c)::after')).toBe(false);
     expect(restylesAllBelow('[a]:hover [b] img')).toBe(false);
     expect(restylesAllBelow('[a] > button:hover')).toBe(false);
+    expect(restylesAllBelow('.a[aria-current="true"] > div')).toBe(true);
+    expect(restylesAllBelow('[data-blok-selected] [b] svg')).toBe(true);
+    expect(restylesAllBelow('.a[aria-current="true"] > [b]')).toBe(false);
+    expect(restylesAllBelow('[data-blok-selected-count] > div')).toBe(false);
     expect(restylesAllBelow('[a] > *')).toBe(false);
   });
 

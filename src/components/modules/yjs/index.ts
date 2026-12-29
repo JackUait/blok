@@ -6,7 +6,9 @@ import type { ModuleConfig } from '../../../types-internal/module-config';
 import type { Attribution } from '../../../shared/agent/attribution';
 import { modificationsObserverBatchTimeout } from '../../constants';
 import { Module } from '../../__module';
+import { BlocksRendered } from '../../events';
 import { logLabeled } from '../../utils';
+import { whenIdle, type SliceTask } from '../../utils/slices';
 
 import { BlockObserver } from './block-observer';
 import { DocumentStore, type DataKeySnapshot } from './document-store';
@@ -112,10 +114,10 @@ export class YjsManager extends Module {
   private readonly tokenByRelease = new WeakMap<() => void, symbol>();
 
   /** The block each in-flight save belongs to, when its caller named one. */
-  private readonly blockByPendingWrite = new Map<symbol, string>();
+  private readonly pendingWritesOf = new Map<string, Set<symbol>>();
 
   /** Work waiting on in-flight saves; see {@link runAfterSavesOf}. */
-  private afterSaves: Array<{ tokens: Set<symbol>; run: () => void }> = [];
+  private readonly afterSaves = new Map<symbol, Array<{ tokens: Set<symbol>; run: () => void }>>();
 
   /**
    * Destroy's OWN continuation, run once `pendingBlockWrites` falls back to
@@ -180,6 +182,8 @@ export class YjsManager extends Module {
     return this.isDragMoveGroup;
   }
 
+  private lateToolMarks: SliceTask | null = null;
+
   /**
    * Constructor - initializes all components
    */
@@ -212,6 +216,7 @@ export class YjsManager extends Module {
 
     // ONE placement callback replays recorded moves during move-undo /
     // move-redo (parent restore + position, see replayMovePlacement).
+    this.undoHistory.setRunCallback((ids, placement, origin) => this.replayRunPlacement(ids, placement, origin));
     this.undoHistory.setPlacementCallback((blockId, placement, origin) => {
       this.replayMovePlacement(blockId, placement, origin);
     });
@@ -231,7 +236,14 @@ export class YjsManager extends Module {
     });
 
     this.observeDocument();
+
+    this.eventsDispatcher.on(BlocksRendered, this.onBlocksRendered);
   }
+
+  private readonly onBlocksRendered = (): void => {
+    this.lateToolMarks?.cancel();
+    this.lateToolMarks = whenIdle(() => this.undoHistory.watchToolMarks());
+  };
 
   /**
    * Point the observer at the store's CURRENT roots and undo manager. Called
@@ -270,7 +282,12 @@ export class YjsManager extends Module {
     const source = transaction.local ? replay : 'remote';
 
     event.keysChanged.forEach((key: string) => {
-      this.valueListeners.get(key)?.(event.target.get(key), source);
+      const listener = this.valueListeners.get(key);
+
+      if (listener !== undefined) {
+        this.undoHistory.noteHostHeard();
+        listener(event.target.get(key), source);
+      }
     });
   };
 
@@ -369,6 +386,38 @@ export class YjsManager extends Module {
   }
 
   /**
+   * {@link replayMovePlacement} for blocks that go one after another: one
+   * write of the document and one of the page instead of one per block.
+   * @param ids - the blocks, in their new order
+   * @param placement - where the first one goes
+   * @param origin - the direction
+   * @returns false, with nothing changed, when they must go one by one
+   */
+  private replayRunPlacement(ids: readonly string[], placement: BlockPlacement, origin: 'move-undo' | 'move-redo'): boolean {
+    if (!this.documentStore.canPlaceRun(ids, placement)) {
+      return false;
+    }
+
+    const staying = ids.filter((id) => this.documentStore.parentOf(id) === placement.parentId);
+
+    if (staying.length === 0) {
+      const blockManager = this.Blok?.BlockManager;
+
+      if (!blockManager?.canReplayRun(ids, placement)) {
+        return false;
+      }
+      this.documentStore.applyRunPlacement(ids, placement, 'no-capture');
+      blockManager.reparentRunFromHistoryReplay(ids, placement, origin);
+    } else if (staying.length !== ids.length) {
+      return false;
+    }
+
+    this.documentStore.applyRunPlacement(ids, placement, origin);
+
+    return true;
+  }
+
+  /**
    * In-memory half of the replay parent restore (see replayMovePlacement).
    */
   private reparentInMemoryFromReplay(blockId: string, parentId: string | null): void {
@@ -420,6 +469,18 @@ export class YjsManager extends Module {
     return this.documentStore.toJSON();
   }
 
+  /** See `DocumentStore.keptBlocks`: for reading only. */
+  public keptBlocks(): YjsOutputBlockData[] {
+    this.flushPendingBlockWrites();
+
+    return this.documentStore.keptBlocks();
+  }
+
+  /** See `DocumentStore.keptData`: for comparing only. Flushes nothing. */
+  public keptData(blockId: string): Record<string, unknown> | undefined {
+    return this.documentStore.keptData(blockId);
+  }
+
   /**
    * The ids `toJSON` would emit, in order, without serializing block data.
    * Same barrier as `toJSON` so the reconciler keeps its flush timing.
@@ -438,7 +499,7 @@ export class YjsManager extends Module {
    */
   public addBlock(blockData: YjsOutputBlockData, index?: number): Y.Map<unknown> {
     this.flushPendingBlockWrites();
-    this.undoHistory.markCaretBeforeChange();
+    this.markCaretBeforeWrite();
 
     return this.documentStore.addBlock(this.withCreationStamp(blockData, blockData.parent), index);
   }
@@ -535,7 +596,7 @@ export class YjsManager extends Module {
    */
   public addBlockAt(blockData: YjsOutputBlockData, placement: BlockPlacement): Y.Map<unknown> {
     this.flushPendingBlockWrites();
-    this.undoHistory.markCaretBeforeChange();
+    this.markCaretBeforeWrite();
 
     return this.documentStore.addBlockAt(this.withCreationStamp(blockData, placement.parentId), placement);
   }
@@ -547,7 +608,7 @@ export class YjsManager extends Module {
    */
   public addBlocksAt(blockDatas: YjsOutputBlockData[], placement: BlockPlacement): void {
     this.flushPendingBlockWrites();
-    this.undoHistory.markCaretBeforeChange();
+    this.markCaretBeforeWrite();
     this.documentStore.addBlocksAt(blockDatas.map(blockData => this.withCreationStamp(blockData, placement.parentId)), placement);
   }
 
@@ -557,7 +618,7 @@ export class YjsManager extends Module {
    */
   public removeBlock(id: string): void {
     this.flushPendingBlockWrites();
-    this.undoHistory.markCaretBeforeChange();
+    this.markCaretBeforeWrite();
 
     this.documentStore.removeBlock(id);
   }
@@ -568,7 +629,7 @@ export class YjsManager extends Module {
    */
   public removeBlocks(ids: readonly string[]): void {
     this.flushPendingBlockWrites();
-    this.undoHistory.markCaretBeforeChange();
+    this.markCaretBeforeWrite();
 
     this.documentStore.removeBlocks(ids);
   }
@@ -585,7 +646,7 @@ export class YjsManager extends Module {
    */
   public replaceBlockContent(id: string, type: string, data: Record<string, unknown>): boolean {
     this.flushPendingBlockWrites();
-    this.undoHistory.markCaretBeforeChange();
+    this.markCaretBeforeWrite();
 
     return this.documentStore.replaceBlockContent(id, type, data);
   }
@@ -626,6 +687,31 @@ export class YjsManager extends Module {
   }
 
   /**
+   * {@link moveBlockTo} for blocks that go one after another: one document
+   * write, and the history entries the moves one by one would record.
+   * @param ids - Block ids to move, in their new order
+   * @param placement - Target parent and the sibling the first one follows
+   */
+  public moveBlocksTo(ids: readonly string[], placement: BlockPlacement): void {
+    this.flushPendingBlockWrites();
+
+    const entries = this.documentStore.planRunMove(ids, placement);
+
+    if (entries === null) {
+      ids.forEach((id, at) => this.moveBlockTo(id, { parentId: placement.parentId, afterId: at === 0 ? placement.afterId : ids[at - 1] }));
+
+      return;
+    }
+
+    this.undoHistory.markCaretBeforeChange();
+    this.documentStore.applyRunPlacement(ids, placement, this.movesJoinStep ? 'local' : 'move');
+
+    if (!this.movesJoinStep) {
+      entries.forEach((entry) => this.undoHistory.recordMove(entry, this.isInMoveGroup));
+    }
+  }
+
+  /**
    * A block's current doc placement (parent + preceding sibling), or null
    * when the block is not in the doc. `BlockManager.setBlockParent` reads
    * this BEFORE a drag-reparent write so the pending move entry records
@@ -663,6 +749,16 @@ export class YjsManager extends Module {
   }
 
   /**
+   * {@link applyBlockPlacement} for blocks that go one after another.
+   * @param ids - Block ids, in their new order
+   * @param placement - Target parent and the sibling the first one follows
+   */
+  public applyRunPlacement(ids: readonly string[], placement: BlockPlacement): void {
+    this.flushPendingBlockWrites();
+    this.documentStore.applyRunPlacement(ids, placement, 'local');
+  }
+
+  /**
    * Update a property in block data.
    * @param id - Block id
    * @param key - Data property key
@@ -678,7 +774,7 @@ export class YjsManager extends Module {
     // value. The flush body calls this method itself, but the buffer's
     // dispatch guard makes that nested drain a no-op, not a recursion.
     this.flushPendingBlockWrites();
-    this.undoHistory.markCaretBeforeChange();
+    this.markCaretBeforeWrite();
 
     return this.documentStore.updateBlockData(id, key, value, seen);
   }
@@ -711,7 +807,7 @@ export class YjsManager extends Module {
     // non-flush-body write — buffered typing must land first so the tune
     // change never reorders ahead of the text it followed.
     this.flushPendingBlockWrites();
-    this.undoHistory.markCaretBeforeChange();
+    this.markCaretBeforeWrite();
 
     this.documentStore.updateBlockTune(id, tuneName, tuneData);
   }
@@ -780,7 +876,7 @@ export class YjsManager extends Module {
 
     this.pendingBlockWrites.add(token);
     if (blockId !== undefined) {
-      this.blockByPendingWrite.set(token, blockId);
+      this.pendingWritesOf.set(blockId, (this.pendingWritesOf.get(blockId) ?? new Set<symbol>()).add(token));
     }
 
     const release = (): void => {
@@ -788,7 +884,9 @@ export class YjsManager extends Module {
       if (!this.pendingBlockWrites.delete(token)) {
         return;
       }
-      this.blockByPendingWrite.delete(token);
+      if (blockId !== undefined) {
+        this.forgetPendingWriteOf(blockId, token);
+      }
 
       this.splitAfterLandedWrite(token);
       this.runWorkAfterSave(token);
@@ -812,26 +910,42 @@ export class YjsManager extends Module {
    * @param run - the work
    */
   public runAfterSavesOf(blockId: string, run: () => void): void {
-    const tokens = new Set([...this.blockByPendingWrite].filter(([, id]) => id === blockId).map(([token]) => token));
+    const tokens = new Set(this.pendingWritesOf.get(blockId));
 
     if (tokens.size === 0) {
       run();
 
       return;
     }
-    this.afterSaves.push({ tokens, run });
+
+    const work = { tokens, run };
+
+    tokens.forEach((token) => {
+      const waiting = this.afterSaves.get(token) ?? [];
+
+      waiting.push(work);
+      this.afterSaves.set(token, waiting);
+    });
+  }
+
+  private forgetPendingWriteOf(blockId: string, token: symbol): void {
+    const tokens = this.pendingWritesOf.get(blockId);
+
+    tokens?.delete(token);
+    if (tokens?.size === 0) {
+      this.pendingWritesOf.delete(blockId);
+    }
   }
 
   /**
    * @param token - a save that was just handed to the write buffer
    */
   private runWorkAfterSave(token: symbol): void {
-    const ready = this.afterSaves.filter((entry) => entry.tokens.delete(token) && entry.tokens.size === 0);
+    const waiting = this.afterSaves.get(token) ?? [];
 
-    if (ready.length === 0) {
-      return;
-    }
-    this.afterSaves = this.afterSaves.filter((entry) => entry.tokens.size > 0);
+    this.afterSaves.delete(token);
+    const ready = waiting.filter((entry) => entry.tokens.delete(token) && entry.tokens.size === 0);
+
     ready.forEach(({ run }) => {
       try {
         run();
@@ -1113,12 +1227,13 @@ export class YjsManager extends Module {
 
   /**
    * Redo the last undone operation.
+   * @param keyPress - the user pressed the redo key, not an API call
    * @returns whether a step applied
    */
-  public redo(): boolean {
+  public redo(keyPress = false): boolean {
     this.beforeUserStep.forEach((listener) => listener());
 
-    return this.undoHistory.redo();
+    return this.undoHistory.redo(undefined, keyPress);
   }
 
   /**
@@ -1311,8 +1426,8 @@ export class YjsManager extends Module {
   }
 
   /** See {@link UndoHistory.reapplyCaretAfterRebuild}. */
-  public reapplyCaretAfterRebuild(blockId: string): void {
-    this.undoHistory.reapplyCaretAfterRebuild(blockId);
+  public reapplyCaretAfterRebuild(blockId: string, moreFollow?: boolean): boolean {
+    return this.undoHistory.reapplyCaretAfterRebuild(blockId, moreFollow);
   }
 
   /** See {@link UndoHistory.rebaseCaretSnapshots}. */
@@ -1352,6 +1467,17 @@ export class YjsManager extends Module {
       this.stepHolds--;
       this.releaseCapture();
     };
+  }
+
+  /**
+   * The mark for the undo step a write may open. An untracked write opens none
+   * and its mark is dropped, but taking it searches the whole editor, and a
+   * page load writes every block.
+   */
+  private markCaretBeforeWrite(): void {
+    if (!this.documentStore.isTransactingWithoutCapture) {
+      this.undoHistory.markCaretBeforeChange();
+    }
   }
 
   /**
@@ -1582,7 +1708,7 @@ export class YjsManager extends Module {
 
     // Read before the update: it can take the caret's block off the page.
     const caret = this.Blok?.BlockManager?.localCaret?.() ?? null;
-    const moved = this.documentStore.applyRemoteUpdate(update, origin);
+    const moved = this.documentStore.applyRemoteUpdate(update, origin, caret?.blockId ?? null);
     const anchor = caret === null ? null : moved.follow(caret.blockId, caret.anchor);
     const head = caret === null ? null : moved.follow(caret.blockId, caret.head);
 
@@ -1611,12 +1737,28 @@ export class YjsManager extends Module {
     return this.documentStore.onAnyUpdate(callback);
   }
 
+  /** See `DocumentStore.holdsSameBlocks`. */
+  public holdsSameBlocks(update: Uint8Array): boolean {
+    this.flushPendingBlockWrites();
+
+    return this.documentStore.holdsSameBlocks(update);
+  }
+
   /**
    * Encode this document's state vector for diff exchange with a peer.
    */
   public getStateVector(): Uint8Array {
     this.flushPendingBlockWrites();
     return this.documentStore.getStateVector();
+  }
+
+  /** See `DocumentStore.isPartial`. */
+  public get isPartial(): boolean {
+    return this.documentStore.isPartial;
+  }
+
+  public set isPartial(isPartial: boolean) {
+    this.documentStore.isPartial = isPartial;
   }
 
   /**
@@ -1742,6 +1884,8 @@ export class YjsManager extends Module {
       return;
     }
     this.isTearingDown = true;
+    this.eventsDispatcher.off(BlocksRendered, this.onBlocksRendered);
+    this.lateToolMarks?.cancel();
 
     // Land buffered writes while the doc is still observable, and cancel
     // trailing timers so nothing fires against a destroyed doc.

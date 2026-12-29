@@ -80,6 +80,19 @@ describe('server quality gates', () => {
     expect(tools.tools['dotnet-reportgenerator-globaltool']?.version).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
+  // With both on, the default, the host under test answers 500 with an InvalidProgramException.
+  it('measures .NET coverage with exactly one way to instrument', () => {
+    const runs = (workflow('.github/workflows/ci.yml').jobs.server?.steps ?? [])
+      .map(step => step.run ?? '')
+      .join('\n');
+    const settings = read('packages/server/dotnet/coverage.runsettings');
+    const modes = ['Static', 'Dynamic']
+      .map(mode => new RegExp(`<Enable${mode}ManagedInstrumentation>(True|False)<`).exec(settings)?.[1]);
+
+    expect(runs).toContain('--settings packages/server/dotnet/coverage.runsettings');
+    expect(modes.sort()).toEqual(['False', 'True']);
+  });
+
   it('formats, vets, audits, tests and measures the Go server in CI', () => {
     const steps = workflow('.github/workflows/ci.yml').jobs['server-security']?.steps ?? [];
     const runs = steps

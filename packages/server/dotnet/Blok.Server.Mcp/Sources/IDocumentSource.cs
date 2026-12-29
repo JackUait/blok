@@ -4,7 +4,15 @@ using Blok.Server.Mcp.Core;
 namespace Blok.Server.Mcp.Sources;
 
 /// <summary>A loaded document. For a missing one, Raw is the empty document a first save creates.</summary>
-internal sealed record LoadedDocument(JsonNode Raw, string? Version, bool Missing = false);
+internal sealed record LoadedDocument(string Text, string? Version, bool Missing = false)
+{
+  internal LoadedDocument(JsonNode document, string? Version, bool Missing = false)
+      : this(McpJson.Write(document), Version, Missing)
+  {
+  }
+
+  internal JsonNode Raw => McpJson.Parse(Text) ?? new JsonObject();
+}
 
 /// <summary>Where stored handles load and save documents, as Node's DocumentSource.</summary>
 internal interface IDocumentSource

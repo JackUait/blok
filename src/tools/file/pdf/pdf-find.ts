@@ -5,6 +5,7 @@ import { findTextMatches } from '../../../shared/text-match';
 import { hintButton, pillDivider, pillText, type PreviewChrome } from '../preview-chrome';
 import type { PdfDocumentLike } from './pdf-types';
 import { isModKey } from '../../../components/utils/mod-key';
+import { MORE, whenIdle, type SliceTask } from '../../../components/utils/slices';
 
 /** What find needs from the page view. */
 export interface PdfFindView {
@@ -29,23 +30,9 @@ interface Match {
   end: number;
 }
 
-/** Without requestIdleCallback (Safari), a short task stands in for an idle period. */
-const IDLE_SLICE_MS = 8;
-/** An idle callback runs by then even on a busy page, so the search keeps moving. */
-const IDLE_TIMEOUT_MS = 200;
+/** The search moves on by then even on a busy page. */
+const SEARCH_WAIT_MS = 200;
 const TEXT_SPANS = '.blok-file-preview-pdf-text span[role="presentation"]';
-
-function whenIdle(run: (deadline: IdleDeadline) => void): void {
-  if (typeof requestIdleCallback === 'function') {
-    requestIdleCallback(run, { timeout: IDLE_TIMEOUT_MS });
-
-    return;
-  }
-  setTimeout(() => {
-    const end = performance.now() + IDLE_SLICE_MS;
-    run({ didTimeout: false, timeRemaining: () => Math.max(0, end - performance.now()) });
-  }, 0);
-}
 
 const onNextFrame = (run: () => void): void => {
   if (typeof requestAnimationFrame === 'function') {
@@ -123,8 +110,10 @@ export function mountPdfFind(
     done: boolean;
     paintQueued: boolean;
     destroyed: boolean;
+    /** The next step of the search. */
+    queued: SliceTask | null;
     open: { group: HTMLElement; input: HTMLInputElement; count: HTMLElement; unlayer: () => void; back: Element | null } | null;
-  } = { query: '', gen: 0, matches: [], active: null, done: true, paintQueued: false, destroyed: false, open: null };
+  } = { query: '', gen: 0, matches: [], active: null, done: true, paintQueued: false, destroyed: false, queued: null, open: null };
 
   const showCount = (): void => {
     const count = state.open?.count;
@@ -234,6 +223,7 @@ export function mountPdfFind(
 
   const search = (query: string): void => {
     state.gen += 1;
+    state.queued?.cancel();
     const gen = state.gen;
     const live = (): boolean => !state.destroyed && state.gen === gen;
     state.query = query;
@@ -255,45 +245,42 @@ export function mountPdfFind(
       showCount();
     };
 
-    const step = (deadline: IdleDeadline): void => {
-      if (!live()) {
+    /** One page. The scheduler calls it again while there is time. */
+    const step = (): typeof MORE | void => {
+      if (cursor.at >= order.length) {
+        finish();
+
         return;
       }
-      while (cursor.at < order.length) {
-        const page = order[cursor.at];
-        if (texts[page] === undefined) {
-          // The read runs in the worker; the next chunk starts once it is back.
-          doc.getPage(page + 1)
-            .then((proxy) => proxy.getTextContent())
-            .then((content) => {
-              texts[page] ??= readPageText(content);
-            }, () => {
-              // A page whose text cannot be read has nothing to find.
-              texts[page] ??= { text: '', pieces: [] };
-            })
-            .then(() => {
-              if (live()) {
-                take(page, query);
-                cursor.at += 1;
-                whenIdle(step);
-              }
-            }, () => undefined);
+      const page = order[cursor.at];
+      if (texts[page] === undefined) {
+        // The read runs in the worker; the next step starts once it is back.
+        doc.getPage(page + 1)
+          .then((proxy) => proxy.getTextContent())
+          .then((content) => {
+            texts[page] ??= readPageText(content);
+          }, () => {
+            // A page whose text cannot be read has nothing to find.
+            texts[page] ??= { text: '', pieces: [] };
+          })
+          .then(() => {
+            if (live()) {
+              take(page, query);
+              cursor.at += 1;
+              state.queued = whenIdle(step, SEARCH_WAIT_MS);
+            }
+          }, () => undefined);
 
-          return;
-        }
-        take(page, query);
-        cursor.at += 1;
-        if (deadline.timeRemaining() <= 0) {
-          break;
-        }
+        return;
       }
+      take(page, query);
+      cursor.at += 1;
       if (cursor.at < order.length) {
-        whenIdle(step);
-      } else {
-        finish();
+        return MORE;
       }
+      finish();
     };
-    whenIdle(step);
+    state.queued = whenIdle(step, SEARCH_WAIT_MS);
   };
 
   const close = (): void => {
@@ -303,6 +290,7 @@ export function mountPdfFind(
     }
     state.open = null;
     state.gen += 1;
+    state.queued?.cancel();
     open.unlayer();
     open.group.remove();
     layers.disconnect();

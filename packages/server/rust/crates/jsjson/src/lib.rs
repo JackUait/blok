@@ -15,6 +15,7 @@ mod error;
 mod node;
 mod number;
 mod parse;
+mod same;
 mod str;
 mod value;
 
@@ -23,5 +24,6 @@ pub use error::{Error, ErrorKind};
 pub use node::{Kind, Node, NodeMember, Options, append_quoted, parse_node};
 pub use number::{NAN_BITS, format_number, nan};
 pub use parse::{PARSE_MAX_DEPTH, parse};
+pub use same::same_members;
 pub use str::{Str, compare, to_string_lossy};
 pub use value::{Member, Object, Value, key_order, stringify};

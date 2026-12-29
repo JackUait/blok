@@ -2,9 +2,9 @@
  * Helpers for code that places a new block with `BlockHierarchy.placeBlock`,
  * which leaves tables/databases and visibility to its caller.
  */
-import { SELF_PLACING_PARENTS, withSlotlessDescendants } from '../../../tools/nested-blocks';
+import { CHILD_SLOT_SELECTOR, SELF_PLACING_PARENTS, withSlotlessDescendants } from '../../../tools/nested-blocks';
 import type { Block } from '../../block';
-import { findOwn } from '../../utils/own-element';
+import { findOwn, findOwnOutsideChildren } from '../../utils/own-element';
 
 type GetBlock = (id: string) => Block | undefined;
 
@@ -108,12 +108,44 @@ export const hiddenAncestors = (block: Block, getBlock: GetBlock): Block[] => {
 };
 
 /**
+ * {@link hiddenAncestors} for many blocks: the search for a parent's marker
+ * reads all its children, so each parent is asked once. For one pass, while
+ * nothing opens or moves: make a new one after that.
+ * @param getBlock - block lookup by id
+ */
+export const hiddenAncestorsOnce = (getBlock: GetBlock): (block: Block) => readonly Block[] => {
+  const above = new Map<string | null, readonly Block[]>();
+
+  return (block) => {
+    const hidden = above.get(block.parentId) ?? hiddenAncestors(block, getBlock);
+
+    above.set(block.parentId, hidden);
+
+    return hidden;
+  };
+};
+
+/**
+ * Whether something above a block hides it, for many blocks. For one pass, as
+ * {@link hiddenAncestorsOnce}.
+ * @param getBlock - block lookup by id
+ */
+export const hiddenBlockCheck = (getBlock: GetBlock): (block: Block) => boolean => {
+  const hiddenAbove = hiddenAncestorsOnce(getBlock);
+
+  return (block) => hiddenAbove(block).length > 0;
+};
+
+/**
  * Whether the block's own toggle marker is closed (a collapsed toggle or
- * toggle heading). A table or database has no marker of its own.
+ * toggle heading). A table or database has no marker of its own, and searching
+ * its whole grid for one costs a walk over every cell per new cell. Read anew
+ * each time: a host's own tool may write the marker, and nothing reports that.
  * @param block - the block to test
  */
 export const isCollapsedContainer = (block: Block): boolean =>
-  !SELF_PLACING_PARENTS.has(block.name) && findOwn(block.holder, '[data-blok-toggle-open="false"]') !== null;
+  !SELF_PLACING_PARENTS.has(block.name)
+  && findOwnOutsideChildren(block.holder, '[data-blok-toggle-open="false"]', CHILD_SLOT_SELECTOR) !== null;
 
 /**
  * Whether blocks pasted into this container's title go right after it, at its
@@ -128,23 +160,27 @@ export const pastesAfterCollapsed = (block: Block, getBlock: GetBlock): boolean 
   return isCollapsedContainer(block) && (parent === undefined || !isSelfPlacedParent(parent, getBlock));
 };
 
+/** What a parent's own marker and its other children say about whether it hides a child. */
+export interface ParentVisibility {
+  /** Whether the parent's own toggle marker is closed. */
+  isClosed(): boolean;
+  /** Whether it has other children, and every one that is not a hidden layout piece is hidden. */
+  hidesOthers(): boolean;
+  /** Whether a collapsed parent hid one of its other children. */
+  hidOne(): boolean;
+}
+
 /**
- * Hides a placed block whose parent is collapsed, by the rule setBlockParent
- * uses: the parent's own toggle marker is closed, or every other non-layout
- * child is hidden.
- * @param block - the block, already placed
+ * {@link ParentVisibility} for one child of `parent`.
+ * @param block - the child
+ * @param parent - its parent
  * @param getBlock - block lookup by id
  */
-export const hideUnderCollapsedParent = (block: Block, getBlock: GetBlock): void => {
-  const parent = block.parentId === null ? undefined : getBlock(block.parentId);
-
-  if (parent === undefined) {
-    return;
-  }
-
+export const visibilityBeside = (block: Block, parent: Block, getBlock: GetBlock): ParentVisibility => ({
+  isClosed: () => isCollapsedContainer(parent),
   // Stops at the first visible sibling: a table cell row adds many children
   // to one parent, and none of them may cost a walk over all the others.
-  const otherChildrenAllHidden = (): boolean => {
+  hidesOthers: () => {
     const counted = { any: false };
 
     for (const childId of parent.contentIds) {
@@ -163,14 +199,72 @@ export const hideUnderCollapsedParent = (block: Block, getBlock: GetBlock): void
     }
 
     return counted.any;
-  };
-  // A table or database has no marker of its own, and searching its whole
-  // grid for one costs a walk over every cell per new cell.
-  const hasClosedMarker = (): boolean =>
-    !SELF_PLACING_PARENTS.has(parent.name) && findOwn(parent.holder, '[data-blok-toggle-open="false"]') !== null;
-  const collapsed = hasClosedMarker() || otherChildrenAllHidden();
+  },
+  hidOne: () => parent.contentIds.some(id => {
+    const sibling = id === block.id ? undefined : getBlock(id);
 
-  if (collapsed) {
+    return sibling !== undefined && isHiddenByCollapsedParent(sibling);
+  }),
+});
+
+/**
+ * {@link ParentVisibility} for blocks that join `parent` one after another:
+ * each sees the children from before and the ones that `joined`. Reads the
+ * children and the marker once for the whole run.
+ * @param run - the blocks that join, already listed in the parent
+ * @param parent - their new parent
+ * @param getBlock - block lookup by id
+ */
+export const visibilityForRun = (
+  run: readonly Block[],
+  parent: Block,
+  getBlock: GetBlock
+): ParentVisibility & { joined(block: Block): void } => {
+  const joining = new Set(run.map(block => block.id));
+  const closed = isCollapsedContainer(parent);
+  const seen = { shown: false, hidden: false };
+  const joined = (block: Block): void => {
+    if (isHiddenByCollapsedParent(block)) {
+      seen.hidden = true;
+    } else if (!block.holder.classList.contains('hidden')) {
+      seen.shown = true;
+    }
+  };
+
+  parent.contentIds.forEach(id => {
+    const sibling = joining.has(id) ? undefined : getBlock(id);
+
+    if (sibling !== undefined) {
+      joined(sibling);
+    }
+  });
+
+  return {
+    isClosed: () => closed,
+    hidesOthers: () => seen.hidden && !seen.shown,
+    hidOne: () => seen.hidden,
+    joined,
+  };
+};
+
+/**
+ * Hides a placed block whose parent is collapsed, by the rule setBlockParent
+ * uses: the parent's own toggle marker is closed, or every other non-layout
+ * child is hidden.
+ * @param block - the block, already placed
+ * @param getBlock - block lookup by id
+ * @param visibility - what the parent shows, when the caller has read it
+ */
+export const hideUnderCollapsedParent = (block: Block, getBlock: GetBlock, visibility?: ParentVisibility): void => {
+  const parent = block.parentId === null ? undefined : getBlock(block.parentId);
+
+  if (parent === undefined) {
+    return;
+  }
+
+  const { isClosed, hidesOthers } = visibility ?? visibilityBeside(block, parent, getBlock);
+
+  if (isClosed() || hidesOthers()) {
     block.holder.classList.add('hidden');
   }
 };

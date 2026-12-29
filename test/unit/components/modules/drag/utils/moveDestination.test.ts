@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { resolveMoveDestination } from '../../../../../../src/components/modules/drag/utils/moveDestination';
+import { resolveMoveDestination, sourcesAreLive } from '../../../../../../src/components/modules/drag/utils/moveDestination';
 import { DATA_ATTR } from '../../../../../../src/components/constants';
 import type { Block } from '../../../../../../src/components/block';
-import { noteStructureChange, registerBlockArray } from '../../../../../../src/components/utils/block-structure';
+import { indexIn, noteStructureChange, registerBlockArray } from '../../../../../../src/components/utils/block-structure';
 
 const createHolder = (): HTMLElement => {
   const holder = document.createElement('div');
@@ -21,6 +21,63 @@ const createBlock = (id: string, parentId: string | null = null): Block => ({
   contentIds: [],
   holder: createHolder(),
 } as unknown as Block);
+
+/** A live array that counts how often a block is read from it. */
+const countedArray = (blocks: Block[]): { blocks: Block[]; reads: { count: number } } => {
+  const reads = { count: 0 };
+  const counted = new Proxy(blocks, {
+    get: (target, key): unknown => {
+      reads.count += typeof key === 'string' && /^\d+$/.test(key) ? 1 : 0;
+
+      return Reflect.get(target, key) as unknown;
+    },
+  });
+
+  registerBlockArray(counted);
+
+  return { blocks: counted, reads };
+};
+
+describe('work for a drag of many blocks', () => {
+  const SIZE = 400;
+  const page = (): Block[] => Array.from({ length: SIZE }, (_, index) => createBlock(`b${index}`));
+
+  it('compares no dragged block with every other one', () => {
+    const blocks = page();
+    const contains = blocks.map(block => vi.spyOn(block.holder, 'contains'));
+
+    resolveMoveDestination(blocks, blocks.slice(0, SIZE - 1), blocks[SIZE - 1], 'bottom');
+
+    expect(contains.reduce((total, spy) => total + spy.mock.calls.length, 0)).toBeLessThanOrEqual(SIZE);
+  });
+
+  it('reads a few blocks per move after the first one', () => {
+    const { blocks, reads } = countedArray(page());
+    const sources = blocks.slice(0, SIZE - 2);
+
+    expect(resolveMoveDestination(blocks, sources, blocks[SIZE - 1], 'bottom')?.finalFirstIndex).toBe(2);
+    // The place of a block not asked about yet takes one native search.
+    indexIn(blocks, blocks[SIZE - 2]);
+    reads.count = 0;
+
+    expect(resolveMoveDestination(blocks, sources, blocks[SIZE - 2], 'bottom')?.finalFirstIndex).toBe(1);
+    expect(sourcesAreLive(blocks, sources)).toBe(true);
+    expect(reads.count).toBeLessThan(100);
+  });
+
+  it('sees a source that left the document', () => {
+    const blocks = page();
+    const sources = blocks.slice(0, 3);
+
+    registerBlockArray(blocks);
+    expect(sourcesAreLive(blocks, sources)).toBe(true);
+
+    blocks.splice(1, 1);
+    noteStructureChange();
+
+    expect(sourcesAreLive(blocks, sources)).toBe(false);
+  });
+});
 
 describe('resolveMoveDestination', () => {
   it('asks no other block whether a block without nested ones carries it', () => {

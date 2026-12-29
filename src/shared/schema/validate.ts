@@ -1,3 +1,5 @@
+import { everyFits } from '../held-values';
+
 export const SCHEMA_PROFILE_KEYWORDS: readonly string[] = [
   'type', 'enum', 'const', 'properties', 'required', 'additionalProperties', 'patternProperties',
   'items', 'oneOf', 'anyOf', 'allOf', 'if', 'then', 'minimum', 'maximum', 'exclusiveMinimum',
@@ -65,13 +67,29 @@ const sameJson = (a: unknown, b: unknown): boolean => {
     keys.every(key => Object.prototype.hasOwnProperty.call(b, key) && sameJson(a[key], b[key]));
 };
 
+const MAX_PATTERNS = 500;
+const patterns = new Map<string, RegExp>();
+
+/** Compiled once: a big batch checks one schema thousands of times. */
+const patternOf = (source: string): RegExp => {
+  const pattern = patterns.get(source) ?? new RegExp(source, 'u');
+
+  // A host may keep making new schemas.
+  if (patterns.size >= MAX_PATTERNS) {
+    patterns.clear();
+  }
+  patterns.set(source, pattern);
+
+  return pattern;
+};
+
 export const validPattern = (value: unknown): boolean => {
   if (typeof value !== 'string') {
     return false;
   }
 
   try {
-    new RegExp(value, 'u');
+    patternOf(value);
 
     return true;
   } catch {
@@ -222,7 +240,7 @@ const typeOf = (value: unknown): string => {
     return 'null';
   }
 
-  if (isArray(value)) {
+  if (Array.isArray(value)) {
     return 'array';
   }
 
@@ -267,7 +285,7 @@ const checkString = (schema: Schema, value: string, path: string, out: SchemaPro
     out.push({ path, message: `must have at most ${schema.maxLength} characters` });
   }
 
-  if (typeof schema.pattern === 'string' && !new RegExp(schema.pattern, 'u').test(value)) {
+  if (typeof schema.pattern === 'string' && !patternOf(schema.pattern).test(value)) {
     out.push({ path, message: `must match ${schema.pattern}` });
   }
 };
@@ -288,7 +306,7 @@ const checkArray = (schema: Schema, value: unknown[], path: string, out: SchemaP
 
 const checkObject = (schema: Schema, value: Record<string, unknown>, path: string, out: SchemaProblem[]): void => {
   const properties = isRecord(schema.properties) ? schema.properties : {};
-  const patterns = isRecord(schema.patternProperties) ? Object.entries(schema.patternProperties) : [];
+  const keyPatterns = isRecord(schema.patternProperties) ? Object.entries(schema.patternProperties) : [];
 
   const required = isArray(schema.required) ? schema.required : [];
 
@@ -302,7 +320,7 @@ const checkObject = (schema: Schema, value: Record<string, unknown>, path: strin
     const at = pointer(path, key);
     const declared = Object.prototype.hasOwnProperty.call(properties, key);
     const sub = declared ? properties[key] : undefined;
-    const matched = patterns.filter(([pattern]) => new RegExp(pattern, 'u').test(key));
+    const matched = keyPatterns.filter(([pattern]) => patternOf(pattern).test(key));
 
     if (isRecord(sub)) {
       check(sub, item, at, out);
@@ -433,10 +451,143 @@ const check = (schema: Schema, value: unknown, path: string, out: SchemaProblem[
   }
 };
 
-export const validateAgainst = (schema: Schema, value: unknown): SchemaProblem[] => {
-  // Check every branch before matching; unused invalid branches must also fail.
-  const error = schemaError(schema);
+type Fits = (value: unknown) => boolean;
 
+const own = (value: Record<string, unknown>, key: string): boolean => Object.prototype.hasOwnProperty.call(value, key);
+
+/** What typeOf may give for a value of these types. */
+const typeNames = (types: readonly unknown[]): ReadonlySet<unknown> => new Set(types.includes('number') ? [...types, 'integer'] : types);
+
+// Loops, not callbacks, from here on: a large table or database checks tens of thousands of values in one command.
+const fitsArray = (schema: Schema): (value: unknown[]) => boolean => {
+  const { minItems, maxItems } = schema;
+  const item = fitsOf(isRecord(schema.items) ? schema.items : {});
+
+  return (value) => {
+    if ((typeof minItems === 'number' && value.length < minItems) || (typeof maxItems === 'number' && value.length > maxItems)) {
+      return false;
+    }
+
+    return everyFits(value, item);
+  };
+};
+
+const fitsObject = (schema: Schema): (value: Record<string, unknown>) => boolean => {
+  const required = (isArray(schema.required) ? schema.required : []).filter((key): key is string => typeof key === 'string');
+  const properties = new Map(Object.entries(isRecord(schema.properties) ? schema.properties : {})
+    .map(([key, sub]): [string, Fits] => [key, isRecord(sub) ? fitsOf(sub) : () => true]));
+  const keyPatterns = Object.entries(isRecord(schema.patternProperties) ? schema.patternProperties : {})
+    .map(([source, sub]): [RegExp, Fits] => [patternOf(source), isRecord(sub) ? fitsOf(sub) : () => true]);
+  const { additionalProperties } = schema;
+  const additional: Fits = additionalProperties === false ? () => false : fitsOf(isRecord(additionalProperties) ? additionalProperties : {});
+
+  // Apart, since a closure in the loop below costs every key a scope of its own.
+  const fitsPatterns = (key: string, item: unknown): boolean => {
+    const matched = keyPatterns.filter(([pattern]) => pattern.test(key));
+    const rule = properties.get(key) ?? (matched.length === 0 ? additional : undefined);
+
+    return (rule === undefined || rule(item)) && matched.every(([, fits]) => fits(item));
+  };
+  const fitsKey = keyPatterns.length > 0 ? fitsPatterns : (key: string, item: unknown): boolean => (properties.get(key) ?? additional)(item);
+
+  return (value) => {
+    for (const key of required) {
+      if (!own(value, key)) {
+        return false;
+      }
+    }
+    for (const key of Object.keys(value)) {
+      if (!fitsKey(key, value[key])) {
+        return false;
+      }
+    }
+
+    return true;
+  };
+};
+
+const fitsBranches = (schema: Schema): Fits[] => {
+  const branches = (keyword: string): Fits[] => {
+    const entries: unknown[] = isArray(schema[keyword]) ? schema[keyword] : [];
+
+    return entries.filter(isRecord).map(fitsOf);
+  };
+  const [one, any, all] = [branches('oneOf'), branches('anyOf'), branches('allOf')];
+  const when = isRecord(schema.if) && isRecord(schema.then) ? { test: fitsOf(schema.if), then: fitsOf(schema.then) } : undefined;
+
+  return [
+    ...(isArray(schema.oneOf) ? [(value: unknown): boolean => one.filter(fits => fits(value)).length === 1] : []),
+    ...(isArray(schema.anyOf) ? [(value: unknown): boolean => any.some(fits => fits(value))] : []),
+    ...all,
+    ...(when === undefined ? [] : [(value: unknown): boolean => !when.test(value) || when.then(value)]),
+  ];
+};
+
+/** Whether `check` finds nothing, with the schema read once and no path or message built. A rule added to one goes in both. */
+const fitsOf = (schema: Schema): Fits => {
+  const names = own(schema, 'type') ? typeNames(isArray(schema.type) ? schema.type : [schema.type]) : undefined;
+  const choices: unknown[] | undefined = isArray(schema.enum) ? schema.enum : undefined;
+  const fixed = own(schema, 'const') ? { value: schema.const } : undefined;
+  const ofArray = fitsArray.bind(null, schema);
+  const ofObject = fitsObject.bind(null, schema);
+  const made: { array?: ReturnType<typeof fitsArray>; object?: ReturnType<typeof fitsObject> } = {};
+  const branches = fitsBranches(schema);
+  const anyNumber = [schema.minimum, schema.maximum, schema.exclusiveMinimum].every(rule => typeof rule !== 'number');
+  const anyString = [schema.minLength, schema.maxLength].every(rule => typeof rule !== 'number') && typeof schema.pattern !== 'string';
+  const fitsNumber = (value: number): boolean => {
+    const problems: SchemaProblem[] = [];
+
+    checkNumber(schema, value, '', problems);
+
+    return Number.isFinite(value) && problems.length === 0;
+  };
+  const { minLength, maxLength } = schema;
+  // A character is one or two units, so most lengths need no counting.
+  const surelyFits = (value: string): boolean => typeof schema.pattern !== 'string'
+    && (typeof minLength !== 'number' || value.length >= 2 * minLength) && (typeof maxLength !== 'number' || value.length <= maxLength);
+  const fitsString = (value: string): boolean => {
+    const problems: SchemaProblem[] = [];
+
+    checkString(schema, value, '', problems);
+
+    return problems.length === 0;
+  };
+  const parts = (value: unknown): boolean => (isArray(value)
+    ? (made.array ??= ofArray())(value)
+    : !isRecord(value) || (made.object ??= ofObject())(value));
+
+  return (value) => {
+    if (names !== undefined && !names.has(typeOf(value))) {
+      return false;
+    }
+    if (typeof value === 'number' && !(anyNumber && Number.isFinite(value)) && !fitsNumber(value)) {
+      return false;
+    }
+    if (typeof value === 'string' && !anyString && !surelyFits(value) && !fitsString(value)) {
+      return false;
+    }
+    if (choices !== undefined && !choices.some(choice => sameJson(choice, value))) {
+      return false;
+    }
+    if ((fixed !== undefined && !sameJson(fixed.value, value)) || (typeof value === 'object' && !parts(value))) {
+      return false;
+    }
+
+    // Most schemas have none, and a loop over nothing still costs an iterator.
+    if (branches.length === 0) {
+      return true;
+    }
+    for (const fits of branches) {
+      if (!fits(value)) {
+        return false;
+      }
+    }
+
+    return true;
+  };
+};
+
+const checkValue = (schema: Schema, value: unknown, error: string | undefined): SchemaProblem[] => {
   if (error !== undefined) {
     return [{ path: '', message: error }];
   }
@@ -447,6 +598,34 @@ export const validateAgainst = (schema: Schema, value: unknown): SchemaProblem[]
 
   return out;
 };
+
+// Checks every branch of the schema before matching; unused invalid branches must also fail.
+export const validateAgainst = (schema: Schema, value: unknown): SchemaProblem[] => checkValue(schema, value, schemaError(schema));
+
+const readSchema = (schema: Schema): { error?: string; fits?: Fits } => {
+  const error = schemaError(schema);
+
+  return error === undefined ? { fits: fitsOf(schema) } : { error };
+};
+
+type Validate = (schema: Schema, value: unknown) => SchemaProblem[];
+
+/** A validateAgainst that reads each schema once: use one for as long as no schema can change. */
+export const fixedValidator = (): Validate => {
+  const read = new WeakMap<Schema, ReturnType<typeof readSchema>>();
+
+  return (schema, value) => {
+    const checked = read.get(schema) ?? readSchema(schema);
+
+    read.set(schema, checked);
+
+    // The full check runs only for a value that does not fit: it names what is wrong.
+    return checked.fits?.(value) === true ? [] : checkValue(schema, value, checked.error);
+  };
+};
+
+/** validateAgainst for a schema that never changes, such as a contract's: it reads the schema itself once. */
+export const validateAgainstFixed: Validate = fixedValidator();
 
 const findUnknown = (schema: unknown, path: string): string[] => {
   if (!isRecord(schema)) {

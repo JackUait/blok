@@ -68,6 +68,11 @@ describe('core BlockTool hooks reach every framework adapter', () => {
     expect(read(path), `${path} does not publish ${hook}`).toMatch(new RegExp(`\\n\\s+${hook}\\?: \\(`));
   });
 
+  it.each(FACTORIES)('%s marks isReadOnly when the spec has none, so core does not list the block', (path) => {
+    expect(read(path)).toMatch(/if \(spec\.isReadOnly === undefined\) \{\n\s+Reflect\.set\(\w+\.prototype\.isReadOnly, Symbol\.for\('blok\.never-read-only'\), true\);/);
+    expect(read('src/components/block/index.ts')).toContain("Symbol.for('blok.never-read-only')");
+  });
+
   // removed() maps to the spec's onRemoved; a database block needs its { deleted } argument.
   it('core passes removed() a { deleted } argument', () => {
     expect(read('types/tools/block-tool.d.ts')).toMatch(/\n\s+removed\?\(removal\?: \{ deleted: boolean \}\)/);

@@ -48,8 +48,7 @@ const canonicalJson = (value: unknown): string => {
   return JSON.stringify(value) ?? 'null';
 };
 
-export const canonicalHash = (value: unknown): string => {
-  const text = canonicalJson(value);
+const fnv1a = (text: string): string => {
   // eslint-disable-next-line no-restricted-syntax -- a closure per character is most of a manifest build in the servers' engines
   let hash = 0x811c9dc5;
 
@@ -59,6 +58,21 @@ export const canonicalHash = (value: unknown): string => {
   }
 
   return (hash >>> 0).toString(16).padStart(8, '0');
+};
+
+type ManifestHash = (text: string) => string | undefined;
+
+const host: { hash?: ManifestHash } = {};
+
+/** Gives a host's own fnv1a: the loop above is half of a server's start. It may answer undefined. */
+export const useHostManifestHash = (hash: ManifestHash): void => {
+  host.hash = hash;
+};
+
+export const canonicalHash = (value: unknown): string => {
+  const text = canonicalJson(value);
+
+  return host.hash?.(text) ?? fnv1a(text);
 };
 
 export const structuralDataSchema = (richTextFields: string[]): BlokSchema => ({
@@ -86,28 +100,30 @@ const isPlainRecord = (value: unknown): value is Record<string, unknown> => {
   return prototype === Object.prototype || prototype === null;
 };
 
-const isJsonValue = (value: unknown, ancestors = new Set<Record<string, unknown> | unknown[]>()): boolean => {
-  if (value === null || typeof value === 'string' || typeof value === 'boolean') {
-    return true;
-  }
+const notJson = (): TypeError => new TypeError('Not a JSON value.');
 
-  if (typeof value === 'number') {
-    return Number.isFinite(value);
+/** A copy of a JSON value. Reads each part once: in the servers' engines a manifest build is mostly this. */
+const jsonCopy = (value: unknown, ancestors = new Set<unknown>()): unknown => {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))) {
+    return value;
   }
-
   if ((!Array.isArray(value) && !isPlainRecord(value)) || ancestors.has(value) || Object.getOwnPropertySymbols(value).length > 0) {
-    return false;
+    throw notJson();
   }
+  const keys = Object.keys(value);
 
+  // An array with a hole or an extra key, or an object with a hidden key.
+  if (keys.length !== (Array.isArray(value) ? value.length : Object.getOwnPropertyNames(value).length)) {
+    throw notJson();
+  }
   ancestors.add(value);
-  const valid = Array.isArray(value)
-    ? Object.keys(value).length === value.length && value.every(item => isJsonValue(item, ancestors))
-    : Object.getOwnPropertyNames(value).length === Object.keys(value).length
-      && Object.values(value).every(item => isJsonValue(item, ancestors));
+  const copy = Array.isArray(value)
+    ? value.map(item => jsonCopy(item, ancestors))
+    : Object.fromEntries(keys.map(key => [key, jsonCopy(value[key], ancestors)]));
 
   ancestors.delete(value);
 
-  return valid;
+  return copy;
 };
 
 const isStringArray = (value: unknown): value is string[] =>
@@ -163,15 +179,13 @@ const acceptDescription = <T>(
   }
 
   try {
-    const serialized: unknown = isDescription(candidate) && isJsonValue(candidate)
-      ? JSON.parse(JSON.stringify(candidate))
-      : undefined;
+    const copy = jsonCopy(candidate);
 
-    if (isDescription(serialized) && deepEqual(serialized, candidate)) {
-      return serialized;
+    if (isDescription(copy)) {
+      return copy;
     }
   } catch {
-    // A third-party getter or JSON conversion can throw.
+    // Not JSON, or a third-party getter threw.
   }
 
   warn(`Tool "${name}": describe() did not return a JSON tool description; it is listed as structural.`);

@@ -89,9 +89,9 @@ const checkCommand = (
   };
 };
 
-const attempt = <T>(run: () => T): T | AgentFailure => {
+const attemptCommand = (...args: Parameters<typeof checkCommand>): ReturnType<typeof checkCommand> | AgentFailure => {
   try {
-    return run();
+    return checkCommand(...args);
   } catch (error) {
     if (error instanceof AgentFailure) {
       return error;
@@ -122,7 +122,7 @@ export const checkEnvelope = (
 
   // Check every command, so one failed batch names every mistake. entries() also visits holes.
   for (const [index, raw] of list.entries()) {
-    const checked = attempt(() => checkCommand(raw, index, commands, validate));
+    const checked = attemptCommand(raw, index, commands, validate);
 
     if (checked instanceof AgentFailure) {
       problems.push(checked);

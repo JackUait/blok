@@ -14,6 +14,7 @@ import { getUserOS } from '../../utils/browser';
 import { hiddenAncestors } from '../blockManager/new-block-placement';
 import { syncPortalDirection } from '../../utils/portal-direction';
 import { prefersReducedMotion } from '../../utils/reduced-motion';
+import { findScrollableAncestor } from '../drag/utils/findScrollableAncestor';
 import type { FindBar } from './find-bar';
 import type { Cap, FindMarks, MarkRect, MatchBox, MatchMarks } from './find-marks';
 import type { FindPass, PassSide } from './find-pass';
@@ -27,23 +28,10 @@ import { findRanges } from './text-index';
 import type { TextPoint } from './text-point';
 import { pointOf, startsAtOrAfter } from './text-point';
 import { isModKey } from '../../utils/mod-key';
+import { onDemand } from '../../utils/on-demand';
 
 /** The bar code. Shared by every editor on the page; loaded on the first Cmd+F. */
-const kit: { loaded: typeof Kit | null; pending: Promise<typeof Kit> | null } = { loaded: null, pending: null };
-
-/** One shared load; a failed one is dropped so the next Cmd+F tries again. */
-const loadKit = (): Promise<typeof Kit> => {
-  kit.pending ??= import('./find-kit').then((loaded) => {
-    kit.loaded = loaded;
-
-    return loaded;
-  }, (error: unknown) => {
-    kit.pending = null;
-    throw error;
-  });
-
-  return kit.pending;
-};
+const kit = /* @__PURE__ */ onDemand(() => import('./find-kit'));
 
 const EDITOR_SELECTOR = '[data-blok-testid="blok-editor"]';
 const editorOf = (node: Node): Element | null =>
@@ -214,18 +202,6 @@ interface MarkHost {
 const rectsOf = (range: Range): DOMRect[] =>
   typeof range.getClientRects === 'function' ? [...range.getClientRects()].filter((rect) => rect.width > 0 || rect.height > 0) : [];
 
-const scrollParentOf = (element: Element): HTMLElement | null => {
-  const parent = element.parentElement;
-
-  if (parent === null) {
-    return null;
-  }
-
-  const isScroller = /(auto|scroll|overlay)/.test(getComputedStyle(parent).overflowY) && parent.scrollHeight > parent.clientHeight;
-
-  return isScroller ? parent : scrollParentOf(parent);
-};
-
 /**
  * @class Find
  * @classdesc The find bar, match painting and replace.
@@ -316,7 +292,7 @@ export class Find extends Module {
     if (this.pending !== null) {
       this.pending.replace ||= withReplace;
 
-      return loadKit().then(() => undefined, () => undefined);
+      return kit.load().then(() => undefined, () => undefined);
     }
 
     // Read before the stand-in field takes focus and the selection.
@@ -327,7 +303,7 @@ export class Find extends Module {
     document.body.appendChild(pending.field);
     pending.field.focus({ preventScroll: true });
 
-    return loadKit().then((loaded) => {
+    return kit.load().then((loaded) => {
       pending.loaded = loaded;
       this.adopt(pending);
     }, (error: unknown) => {
@@ -1332,7 +1308,7 @@ export class Find extends Module {
 
     const element = range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement;
     const scrollStart = element?.closest(EDITOR_SELECTOR) ?? element ?? this.Blok.UI.nodes.wrapper;
-    const parent = scrollParentOf(scrollStart);
+    const parent = findScrollableAncestor(scrollStart, 'y', { page: true });
     const view = parent?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
     const behavior: ScrollBehavior = prefersReducedMotion() ? 'instant' : 'smooth';
 

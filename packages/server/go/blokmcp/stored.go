@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"sync"
 )
 
@@ -52,11 +53,12 @@ type storedSession struct {
 	// makes go through the source as that caller, as the handle's own do.
 	opener *caller
 
-	mu       sync.Mutex
-	document json.RawMessage
-	history  json.RawMessage
-	version  *string
-	stale    bool
+	mu      sync.Mutex
+	held    *heldDocument
+	version *string
+	stale   bool
+	// gone closes with the handle. Nil for a shared one, which is not read ahead.
+	gone *gone
 }
 
 var emptyHistory = json.RawMessage(`{}`)
@@ -69,8 +71,18 @@ func (s *Server) openStored(ctx context.Context, documentID string, write bool, 
 	}
 	return &storedSession{
 		server: s, documentID: documentID, write: write, source: source, exists: !first.missing, opener: who,
-		document: first.document, history: emptyHistory, version: first.version,
+		held: holdDocument(first.document, emptyHistory), version: first.version,
+		gone: newGone(),
 	}, nil
+}
+
+// prepare does nothing for a shared handle: another process may serve it.
+func (st *storedSession) prepare(done func()) {
+	if st.server.shared != nil {
+		done()
+		return
+	}
+	st.server.bundle.prepare(st.server.stopped, st.gone.closed, st.held, st.server.mcpFlags("stored", st.write), done)
 }
 
 func (st *storedSession) openInfo() map[string]any {
@@ -86,7 +98,7 @@ func (st *storedSession) reloaded(ctx context.Context) json.RawMessage {
 	if err := st.reload(ctx); err != nil {
 		return nil
 	}
-	return st.document
+	return st.held.document
 }
 
 // reload starts a fresh agent, as Node does after a refused save.
@@ -95,7 +107,7 @@ func (st *storedSession) reload(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	st.document, st.version, st.history, st.stale = loaded.document, loaded.version, emptyHistory, false
+	st.held, st.version, st.stale = holdDocument(loaded.document, emptyHistory), loaded.version, false
 	return nil
 }
 
@@ -107,9 +119,8 @@ func (st *storedSession) sessionInput(call *callContext) map[string]any {
 	}
 	return map[string]any{
 		"mcp":      st.server.mcpFlags("stored", st.write),
-		"document": st.document,
+		"document": st.held,
 		"actor":    actor,
-		"history":  st.history,
 	}
 }
 
@@ -117,8 +128,9 @@ func (st *storedSession) sessionInput(call *callContext) map[string]any {
 func (st *storedSession) snapshot() HandleRecord {
 	record := HandleRecord{
 		V: 1, ContractRevision: st.server.surface.ContractRevision.Stored, DocumentID: st.documentID, Write: st.write,
-		Version: st.version, Stale: st.stale, Document: st.document, History: st.history,
+		Version: st.version, Stale: st.stale, Document: st.held.document, History: st.held.history.json(),
 	}
+	st.server.heldKeys.remember(st.held)
 	if st.opener != nil {
 		record.Principal, record.ClientName, record.Scopes, record.Actor = st.opener.principal, st.opener.clientName, st.opener.scopes, st.opener.actor
 	}
@@ -136,7 +148,7 @@ func (s *Server) restoreStored(record HandleRecord) *storedSession {
 	}
 	return &storedSession{
 		server: s, documentID: record.DocumentID, write: record.Write, source: s.sourceFor(opener), exists: true, opener: opener,
-		document: record.Document, history: history, version: record.Version, stale: record.Stale,
+		held: s.heldKeys.restore(record.Document, history), version: record.Version, stale: record.Stale,
 	}
 }
 
@@ -162,8 +174,9 @@ type executeOutput struct {
 	Result       json.RawMessage `json:"result"`
 	Document     json.RawMessage `json:"document"`
 	History      json.RawMessage `json:"history"`
+	HistorySteps *stepNames      `json:"historySteps"`
+	Unchanged    bool            `json:"unchanged"`
 	Save         bool            `json:"save"`
-	DocumentText *string         `json:"documentText"`
 }
 
 func (st *storedSession) execute(ctx context.Context, call *callContext, batch json.RawMessage) (*executed, error) {
@@ -191,21 +204,30 @@ func (st *storedSession) execute(ctx context.Context, call *callContext, batch j
 			ctx = context.WithoutCancel(ctx)
 		}
 	}
-	input["documentText"] = st.source.documentForm()
+	nextKey := newDocumentKey()
+	input["nextDocumentKey"] = nextKey
 	var out executeOutput
 	if err := st.server.agentExecute(ctx, input, &out, func(run func()) { run() }); err != nil {
-		return st.server.reportStopped(ctx, createdOf(made), st.document, nil, err)
+		return st.server.reportStopped(ctx, createdOf(made), st.held.document, nil, err)
 	}
 	input = nil
 	if out.Ask != nil {
 		return &executed{ask: out.Ask}, nil
 	}
 	// A failed batch wrote nothing, so memory is the parent as saved.
-	out.Result = finishPages(out.Result, made, st.document)
-	if !out.Save || out.DocumentText == nil {
-		st.keep(out)
+	out.Result = finishPages(out.Result, made, st.held.document)
+	next, err := st.held.after(&out, nextKey)
+	if err != nil {
+		return st.server.reportStopped(ctx, createdOf(made), st.held.document, nil, err)
+	}
+	if !out.Save {
+		st.held = next
 		answer, err := st.server.executeAnswer(ctx, map[string]any{"result": out.Result})
 		return &executed{answer: answer}, err
+	}
+	if next == st.held {
+		err := errors.New("blok-mcp: agentExecute gave no document to save")
+		return st.server.reportStopped(ctx, createdOf(made), st.held.document, nil, err)
 	}
 	// As Node: the answer is built before the save, so nothing that can fail
 	// follows it, and a failed answer saved nothing a retry would repeat.
@@ -218,10 +240,10 @@ func (st *storedSession) execute(ctx context.Context, call *callContext, batch j
 		st.stale = true
 		return st.server.reportStopped(ctx, createdOf(made), st.reloaded(ctx), out.Result, err)
 	}
-	docBytes := []byte(*out.DocumentText)
-	out.DocumentText = nil
-	st.document = nil
-	st.history = nil
+	docBytes, err := next.textFor(st.source.documentForm())
+	if err != nil {
+		return st.server.reportStopped(ctx, createdOf(made), st.held.document, out.Result, err)
+	}
 	saved, err := st.source.save(ctx, st.documentID, docBytes, st.version)
 	if err != nil {
 		failure, ok := asSurface(err)
@@ -239,7 +261,7 @@ func (st *storedSession) execute(ctx context.Context, call *callContext, batch j
 		})
 		return &executed{answer: answer}, answerErr
 	}
-	st.keep(out)
+	st.held = next
 	st.version = saved
 	version, _ := marshal(saved)
 	return &executed{answer: bytes.Replace(built, []byte(`"`+standIn+`"`), version, 1)}, nil
@@ -265,7 +287,7 @@ func (st *storedSession) pageAction(ctx context.Context, call *callContext, inpu
 			Revision json.RawMessage `json:"revision"`
 		}
 		_ = json.Unmarshal(result, &parsed)
-		st.history = withOtherStep(st.history, parsed.Revision)
+		st.held = st.held.withOtherStep(parsed.Revision)
 	}
 	if page.pending {
 		answerInput["delivery"] = delivery{Durable: false, Pending: true, ServerSequence: nil, SavedVersion: nil}
@@ -281,16 +303,12 @@ func (st *storedSession) openerOr(who *caller) *caller {
 	return who
 }
 
-func (st *storedSession) keep(out executeOutput) {
-	if len(out.Document) > 0 {
-		st.document = out.Document
+func (st *storedSession) close() (int, bool) {
+	if st.gone != nil {
+		st.gone.close()
 	}
-	if len(out.History) > 0 {
-		st.history = out.History
-	}
+	return 0, false
 }
-
-func (st *storedSession) close() (int, bool) { return 0, false }
 
 // isBatchEnvelope is the bundle's check: commands is an array of objects.
 func isBatchEnvelope(batch json.RawMessage) bool {

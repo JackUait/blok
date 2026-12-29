@@ -10,7 +10,7 @@ import type { SettingChangedPayload } from './components/events/SettingChanged';
 import { getBlokVersion, isObject, isFunction, logLabeled } from './components/utils';
 import { announce } from './components/utils/announcer';
 import { registerEditorConstructor } from './components/utils/editor-constructor';
-import { prefersReducedMotion } from './components/utils/reduced-motion';
+import { jumpToTop } from './components/utils/reveal-block';
 import {
   readyState,
   registerInstance,
@@ -931,9 +931,7 @@ class Blok {
    * @param topOffset - scroll top offset in pixels
    */
   private static scrollToHashBlock(blok: Core, el: Element, blockId: string | null, topOffset: number): void {
-    const y = el.getBoundingClientRect().top + window.scrollY - topOffset;
-
-    window.scrollTo({ top: y, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+    jumpToTop(el, topOffset);
 
     if (blockId !== null) {
       Blok.selectBlockById(blok, blockId);

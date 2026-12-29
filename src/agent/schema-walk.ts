@@ -275,33 +275,68 @@ const uniqueName = (base: string, taken: Schema): string => {
  * Mutates `root` and `defs`.
  */
 export function shareRepeatedSchemas(root: Schema, defs: Schema, minLength: number): void {
-  const walk = (visit: (node: Schema, json: string, set: (next: Schema) => void, key: string | undefined) => void, skip?: string): void => {
-    const step: Visit = (child, set, key) => {
-      if (!isSchema(child)) {
+  // Each schema's JSON, until one inside it moves.
+  const texts = new WeakMap<Schema, string>();
+  const textOf = (node: Schema): string => {
+    const text = texts.get(node) ?? JSON.stringify(node);
+
+    texts.set(node, text);
+
+    return text;
+  };
+  const top = (visit: Visit, skip?: string): void => {
+    eachSchemaChild(root, visit);
+    Object.keys(defs).filter(name => name !== skip).forEach(name => visit(defs[name], next => put(defs, name, next), undefined));
+  };
+
+  const repeats = (): Map<string, { count: number; keys: string[] }> => {
+    const seen = new Map<string, { count: number; keys: string[] }>();
+    const count: Visit = (child, _set, key) => {
+      // A schema inside a short one is shorter still.
+      if (!isSchema(child) || textOf(child).length < minLength) {
         return;
       }
-      visit(child, JSON.stringify(child), set, key);
-      eachSchemaChild(child, step);
+      if (typeof child.$ref !== 'string') {
+        const entry = seen.get(textOf(child)) ?? { count: 0, keys: [] };
+
+        entry.count += 1;
+        entry.keys.push(...(key === undefined ? [] : [key]));
+        seen.set(textOf(child), entry);
+      }
+      eachSchemaChild(child, count);
     };
 
-    eachSchemaChild(root, step);
-    Object.keys(defs).filter(name => name !== skip).forEach(name => step(defs[name], next => put(defs, name, next), undefined));
+    top(count);
+
+    return seen;
+  };
+
+  /** Points every copy of `move.json` in a schema at `move.ref`. True when the schema's own JSON changed. */
+  const point = (child: unknown, set: (next: Schema) => void, move: { json: string; ref: string; rewritten: Set<Schema> }): boolean => {
+    if (!isSchema(child)) {
+      return false;
+    }
+    if (textOf(child) === move.json) {
+      set({ $ref: move.ref });
+
+      return true;
+    }
+    if (textOf(child).length > move.json.length) {
+      const inside: boolean[] = [];
+
+      eachSchemaChild(child, (item, setItem) => inside.push(point(item, setItem, move)));
+      if (inside.includes(true)) {
+        texts.delete(child);
+        move.rewritten.add(child);
+      }
+    }
+
+    // One object may sit in two places: the second finds it already rewritten.
+    return move.rewritten.has(child);
   };
 
   for (;;) {
-    const seen = new Map<string, { count: number; keys: string[] }>();
-
-    walk((node, json, _set, key) => {
-      if (json.length < minLength || typeof node.$ref === 'string') {
-        return;
-      }
-      const entry = seen.get(json) ?? { count: 0, keys: [] };
-
-      entry.count += 1;
-      entry.keys.push(...(key === undefined ? [] : [key]));
-      seen.set(json, entry);
-    });
-    const best = [...seen].filter(([, entry]) => entry.count > 1).sort(([a], [b]) => b.length - a.length)[0];
+    const best = [...repeats()].filter(([, entry]) => entry.count > 1).sort(([a], [b]) => b.length - a.length)[0];
 
     if (best === undefined) {
       return;
@@ -315,11 +350,10 @@ export function shareRepeatedSchemas(root: Schema, defs: Schema, minLength: numb
       return;
     }
     put(defs, name, definition);
-    walk((_node, nodeJson, set) => {
-      if (nodeJson === json) {
-        set({ $ref: `#/$defs/${name}` });
-      }
+    const move = { json, ref: `#/$defs/${name}`, rewritten: new Set<Schema>() };
+
+    top((child, set) => {
+      point(child, set, move);
     }, name);
   }
 }
-

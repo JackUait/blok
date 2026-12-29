@@ -7,6 +7,8 @@ import { TableModel } from '../../../../src/tools/table/table-model';
 import { CELL_ATTR, ROW_ATTR, CELL_ROW_ATTR, CELL_COL_ATTR } from '../../../../src/tools/table/table-core';
 import { DATA_ATTR } from '../../../../src/components/constants/data-attributes';
 import type { CellContent, LegacyCellContent } from '../../../../src/tools/table/types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
+import { deleteOneByOne } from '../../helpers/delete-one-by-one';
 
 interface InsertCall {
   tool: string | undefined;
@@ -175,6 +177,7 @@ const createStore = (): Store => {
       get isSyncingFromYjs() {
         return state.isSyncingFromYjs;
       },
+      insertMany: insertManyViaInsert,
       insert,
       insertInsideParent: (parentId: string, index?: number): BlockAPI => {
         const created = insert('paragraph', {}, {}, index, true);
@@ -183,13 +186,11 @@ const createStore = (): Store => {
 
         return created;
       },
-      delete: (index: number, setCaret?: boolean): Promise<void> => {
+      delete: deleteOneByOne(id => blocks.findIndex(block => block.id === id), (index, setCaret) => {
         deleteCalls.push(index);
         deleteMovesCaret.push(setCaret);
         blocks.splice(index, 1);
-
-        return Promise.resolve();
-      },
+      }),
       getBlockByIndex: (index: number): BlockAPI | undefined => {
         // Mirrors the repository: -1 is the LAST block, everything else indexes
         // straight into the store. Dropping the -1 rule makes guards that only
@@ -1766,6 +1767,62 @@ describe('TableCellBlocks — routing block lifecycle events into cells', () => 
     expect(fixture.model.getCellBlocks(0, 0)).toEqual(['typed']);
     expect(created.parentId).toBe('table-1');
     expect(editable.hasAttribute('data-blok-placeholder-active')).toBe(false);
+  });
+
+  it("never searches another table's cell for a block added there", () => {
+    const fixture = setup({ rows: 1, cols: 1 });
+    const other = setup({ rows: 1, cols: 1 });
+    const created = fixture.store.add('typed', 'paragraph', {}, 'table-2');
+    const container = other.grid.container(0, 0);
+
+    container.appendChild(created.holder);
+
+    const search = vi.spyOn(container, 'querySelectorAll');
+
+    fixture.store.eventHandler()(blockAddedEvent('typed', created.holder, 1));
+
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it('searches a cell once for all the blocks added to it in one task', async () => {
+    const fixture = setup({ rows: 1, cols: 1 });
+    const container = fixture.grid.container(0, 0);
+    const handler = fixture.store.eventHandler();
+    const older = document.createElement('div');
+
+    older.setAttribute('data-blok-placeholder-active', 'true');
+    container.appendChild(older);
+
+    const search = vi.spyOn(container, 'querySelectorAll');
+    const searches = (): number => search.mock.calls.filter(([selector]) => selector.includes('placeholder-active')).length;
+
+    ['one', 'two', 'three'].forEach((id, at) => {
+      const { holder } = fixture.store.add(id);
+
+      container.appendChild(holder);
+      handler(blockAddedEvent(id, holder, at + 1));
+    });
+
+    expect(searches()).toBe(0);
+    await Promise.resolve();
+    expect(searches()).toBe(1);
+    expect(older.hasAttribute('data-blok-placeholder-active')).toBe(false);
+  });
+
+  it('leaves a cell alone when the table goes in the same task as the added block', async () => {
+    const fixture = setup({ rows: 1, cols: 1 });
+    const container = fixture.grid.container(0, 0);
+    const { holder } = fixture.store.add('one');
+
+    container.appendChild(holder);
+    fixture.store.eventHandler()(blockAddedEvent('one', holder, 1));
+
+    const search = vi.spyOn(container, 'querySelectorAll');
+
+    fixture.instance.destroy();
+    await Promise.resolve();
+
+    expect(search).not.toHaveBeenCalled();
   });
 
   it('does not steal parentage from a block another container already owns', () => {
@@ -3740,6 +3797,45 @@ describe('TableCellBlocks — a move inside the grid but outside any cell', () =
 
     expect(() => fixture.store.eventHandler()(blockMovedEvent('loose', loose.holder))).not.toThrow();
     expect(holderIds(fixture.grid.container(0, 0))).toEqual([]);
+  });
+});
+
+describe('TableCellBlocks — many tables hear of one move', () => {
+  it('looks for the cell of a block outside every table once, not once per table', async () => {
+    const tables = Array.from({ length: 20 }, () => setup({ rows: 1, cols: 1 }));
+    const stranger = tables[0].store.add('stranger');
+
+    document.body.appendChild(stranger.holder);
+    const lookUps = vi.spyOn(stranger.holder, 'closest');
+
+    tables.forEach(({ store }) => store.eventHandler()(blockMovedEvent('stranger', stranger.holder)));
+    await flushMicrotasks();
+
+    expect(lookUps).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives a block that gets its parent after the event to the table it sits in', async () => {
+    const tables = Array.from({ length: 3 }, () => setup({ rows: 1, cols: 1 }));
+    const { store, grid } = tables[1];
+    const mover = store.add('mover');
+
+    grid.container(0, 0).appendChild(mover.holder);
+    tables.forEach((table) => table.store.eventHandler()(blockMovedEvent('mover', mover.holder)));
+    mover.parentId = 'table-1';
+    await flushMicrotasks();
+
+    expect(tables.map(({ model }) => model.getCellBlocks(0, 0))).toEqual([[], ['mover'], []]);
+  });
+
+  it('leaves it alone while that table is being rebuilt', async () => {
+    const [ around, rebuilt ] = [ setup({ rows: 1, cols: 1 }), setup({ rows: 1, cols: 1, isStructuralOpActive: () => true }) ];
+    const mover = rebuilt.store.add('mover', 'paragraph', {}, 'table-1');
+
+    rebuilt.grid.container(0, 0).appendChild(mover.holder);
+    [ around, rebuilt ].forEach(({ store }) => store.eventHandler()(blockMovedEvent('mover', mover.holder)));
+    await flushMicrotasks();
+
+    expect(rebuilt.model.getCellBlocks(0, 0)).toEqual([]);
   });
 });
 

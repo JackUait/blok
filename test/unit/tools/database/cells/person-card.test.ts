@@ -4,6 +4,7 @@ import { renderCellValue } from '../../../../../src/tools/database/cells';
 import { onHover } from '../../../../../src/components/utils/tooltip';
 import type * as Tooltip from '../../../../../src/components/utils/tooltip';
 import { makeEditorContext, makeProperty } from './helpers';
+import { watchImageSources } from '../../../helpers/watch-sources';
 
 vi.mock('../../../../../src/components/utils/tooltip', async (importOriginal) => ({
   ...await importOriginal<typeof Tooltip>(),
@@ -51,6 +52,17 @@ describe('person profile card', () => {
 
     expect(card?.querySelector('[data-blok-database-person-card-name]')?.textContent).toBe('tools.database.personYou');
     expect(card?.querySelector('[data-blok-database-person-card-avatar]')?.textContent).toBe('A');
+  });
+
+  it('starts no photo for a chip or its card that is off the screen', () => {
+    const sources = watchImageSources();
+
+    renderCellValue(makeProperty('person'), ['u-ada'], makeEditorContext({ people: PEOPLE }));
+
+    expect(sources).toEqual([
+      { src: 'https://example.com/ada.png', loading: 'lazy' },
+      { src: 'https://example.com/ada.png', loading: 'lazy' },
+    ]);
   });
 
   it('an unknown person has no card', () => {

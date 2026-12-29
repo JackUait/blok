@@ -2,6 +2,7 @@ import type { DatabaseRow, PropertyValue } from './types';
 import { coverImageOf, pageContentPreview } from './row-body';
 import type { BodyBlock } from './row-body';
 import type { ResolvedCardPreview } from './view-settings';
+import { createLazyImage } from '../../components/utils/near-viewport';
 import { safeImageSrc } from '../../components/utils/sanitize-url';
 
 /** The first URL in a files or url value. */
@@ -24,13 +25,10 @@ function fillImage(box: HTMLElement, url: string | undefined, scope: CardPreview
     return;
   }
 
-  const img = document.createElement('img');
+  const img = createLazyImage(src);
 
   img.setAttribute(`data-blok-database-${scope}-image`, '');
-  img.alt = '';
-  img.loading = 'lazy';
   img.draggable = false;
-  img.src = src;
   box.appendChild(img);
 }
 

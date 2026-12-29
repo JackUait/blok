@@ -735,6 +735,17 @@ describe('CrossBlockSelection — mutation coverage', () => {
       expect(module.isCrossBlockSelectionStarted).toBe(false);
     });
 
+    it('looks at no block when none is selected: every key after a click asks', () => {
+      module.watchSelection(mouseDownOn(p[3]));
+
+      const reads = vi.fn(() => []);
+
+      Object.defineProperty(module['Blok'].BlockSelection, 'selectedBlocks', { configurable: true, get: reads });
+      module.clear(new KeyboardEvent('keydown', { key: 'a' }));
+
+      expect(reads).not.toHaveBeenCalled();
+    });
+
     it('forgets the gesture without touching the caret when nothing is selected', () => {
       module.watchSelection(mouseDownOn(p[3]));
       mouseOverOn(p[1], p[3]);

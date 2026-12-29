@@ -282,6 +282,14 @@ export interface CollaborationStatusChangedPayload {
   save?: {
     state: 'saved' | 'pending' | 'blocked' | 'quarantined' | 'unavailable';
     reason?: 'local-storage-failed' | 'operation-rejected' | 'legacy-protocol';
+
+    /**
+     * An edit is over the server's message limit. With `pending` the editor is
+     * read-only: the edit stays in the document and in `save()`, and goes out by
+     * itself on a connection that takes its size. With `quarantined` it was left
+     * by an earlier page load and is set aside, and the page opened without it.
+     */
+    cause?: 'oversized-update';
     pendingOperations: number;
     pendingBytes: number;
     quarantinedOperations: number;

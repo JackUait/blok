@@ -2,6 +2,7 @@ import type { AutoScroll } from '../../components/modules/drag/utils/AutoScroll'
 import { DragCursor } from '../../components/modules/drag/utils/dragCursor';
 import { holdGutter, releaseGutter } from '../../components/utils/gutter-hold';
 import { TouchHold } from '../../components/utils/touch-hold';
+import { drawPictures } from '../../components/utils/picture-when-shown';
 import type { HeldPoint } from '../../components/utils/touch-hold';
 import { cloneForGhost, copyGhostContext, copyGhostRadius, mountGhost } from './copy-ghost-radius';
 import { cardAutoScrollSpeed, cardVerticalAutoScrollSpeed, createDatabaseAutoScroll } from './database-auto-scroll';
@@ -410,6 +411,7 @@ export class DatabaseCardDrag {
     style.overflow = 'hidden';
 
     if (this.sourceCard) {
+      drawPictures(this.sourceCard);
       const clone = cloneForGhost(this.sourceCard);
 
       clone.style.opacity = '';
@@ -461,6 +463,7 @@ export class DatabaseCardDrag {
       if (ghost === undefined) {
         return;
       }
+      drawPictures(card);
       ghost.setAttribute('data-carried', '');
       ghost.appendChild(cloneForGhost(card));
       copyGhostContext(card, null, ghost, { properties: CARD_CONTEXT });

@@ -84,6 +84,8 @@ const createBlockStub = (options: BlockStubOptions): Block => {
     preservedData: options.preservedData ?? {},
     save: vi.fn(() => Promise.resolve(options.saveData === undefined ? undefined : { data: options.saveData })),
     call: vi.fn(),
+    has: vi.fn(() => true),
+    finishSetup: vi.fn(),
     destroy: vi.fn(() => Promise.resolve()),
     setPlaceholder: vi.fn(),
   } as unknown as Block;
@@ -278,6 +280,9 @@ const createHarness = (options: HarnessOptions): Harness => {
       const writable = block as { parentId: string | null };
       writable.parentId = parentId;
     }),
+    // One by one, so the tests see each block get its parent.
+    setParentOfRun: vi.fn(() => false),
+    inLeavingOrder: vi.fn((run: readonly Block[]) => run),
     updateBlockIndentation: vi.fn(),
     getBlockDepth: vi.fn(() => 0),
     reindentSubtree: vi.fn(),
@@ -331,6 +336,7 @@ const createHarness = (options: HarnessOptions): Harness => {
     settleMaterialization: vi.fn(),
     placeFromDocument: vi.fn((): boolean => false),
     withAtomicOperation: vi.fn((fn: () => void): void => fn()),
+    noteLocalAddDuringSync: vi.fn(),
     withAtomicOperationAsync: vi.fn((fn: () => Promise<void>): Promise<void> => fn()),
     subscribe: vi.fn(),
     destroy: vi.fn(),
@@ -1641,6 +1647,9 @@ describe('BlockManager.insertMany serialization and side effects', () => {
       [{ id: 'added', type: 'paragraph', data: {} }],
       { parentId: null, afterId: null }
     );
+    // Without this a table on a shared page never writes which blocks its cells hold.
+    expect(addHarness.yjsSync.noteLocalAddDuringSync).toHaveBeenCalledWith('added');
+    expect(loadHarness.yjsSync.noteLocalAddDuringSync).not.toHaveBeenCalled();
   });
 });
 

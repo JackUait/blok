@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Blok.Server.Mcp.Live;
 using Blok.Server.Runtime;
 
 namespace Blok.Server.Mcp.Core;
@@ -11,14 +12,161 @@ internal sealed class McpBundle(IBlokRuntime runtime, long? allocationBudgetByte
   // Agent batches on a cold JIT can pass the runtime's 10 s default.
   private static readonly TimeSpan CallTimeout = TimeSpan.FromSeconds(60);
 
+  // The operations a stored handle's document goes to.
+  private static readonly HashSet<string> OnDocument = ["agentExecute", "agentPagesNeeded", "agentPlanHost", "mcpRead", "mcpDescribe"];
+
+  private HeldDocument? held;
+
   internal IBlokRuntime Runtime => runtime;
+
+  /// <summary>The kept documents of handles a shared store holds.</summary>
+  internal HeldKeys HeldKeys { get; private init; } = new();
+
+  /// <summary>What the last agentExecute on the held document left of it.</summary>
+  internal HeldAnswer HeldAnswer { get; private set; } = new(null, null, null);
+
+  /// <summary>This bundle for one call on a held document: an operation on a document that is given none gets this one.</summary>
+  internal McpBundle Holding(HeldDocument document)
+  {
+    return new McpBundle(runtime, allocationBudgetBytes) { held = document, HeldKeys = HeldKeys };
+  }
 
   internal async Task<JsonObject> CallAsync(string operation, JsonObject input, CancellationToken cancellationToken = default)
   {
+    if (held is not null && OnDocument.Contains(operation) && !input.ContainsKey("document"))
+    {
+      return await CallHeldAsync(held, operation, input, cancellationToken);
+    }
     var text = await runtime.InvokeAsync(operation, EngineNumbers(operation, McpJson.Write(input)), CallTimeout, allocationBudgetBytes, cancellationToken);
 
     return McpJson.Parse(text) as JsonObject
         ?? throw new InvalidOperationException($"The runtime answered {operation} with a value that is not an object.");
+  }
+
+  // The bundle's answer from an engine that does not hold the named document (src/view/server-runtime.ts).
+  private const string DocumentNotKept = "{\"documentNotKept\":true}";
+
+  private async Task<JsonObject> CallHeldAsync(HeldDocument document, string operation, JsonObject input, CancellationToken cancellationToken)
+  {
+    await document.Ready.WaitAsync(cancellationToken);
+    var rest = McpJson.Write(input)[1..];
+    var named = $"{{\"documentKey\":\"{document.Key}\",";
+
+    var from = document.Sent
+        ? document.From is null ? string.Empty : $"\"documentFrom\":\"{document.From}\","
+        : await ChangeForEngineAsync(document, cancellationToken);
+    string?[] names = [document.Key, document.From, document.Base?.Key, McpJson.String(input["nextDocumentKey"])];
+    string[] documents = [.. names.OfType<string>()];
+
+    string Whole() => $"{named}\"document\":{document.Document},\"history\":{document.History.Text},{rest}";
+
+    while (true)
+    {
+      if (from is not null)
+      {
+        var answer = await CallOnAsync(documents, operation, named + from + rest, cancellationToken);
+
+        if (answer != DocumentNotKept)
+        {
+          document.WasSent();
+
+          return ReadHeld(operation, answer);
+        }
+      }
+      var brought = await BringAsync(documents, operation, document.Length, Whole, CancellationToken.None, cancellationToken);
+
+      if (brought != JintBlokRuntime.DocumentKept)
+      {
+        document.WasSent();
+
+        return ReadHeld(operation, brought);
+      }
+      // Another call brought it while this one waited.
+      from = string.Empty;
+    }
+  }
+
+  /// <summary>
+  /// What another person changed since the base, as input members. Null when no engine holds the base, or
+  /// when most of the document changed.
+  /// </summary>
+  private static async Task<string?> ChangeForEngineAsync(HeldDocument document, CancellationToken cancellationToken)
+  {
+    if (document.Base is not { } known || document.Page is not { } page)
+    {
+      return null;
+    }
+    await known.Ready.WaitAsync(cancellationToken);
+    if (!known.Sent)
+    {
+      return null;
+    }
+    var change = StepChange.InPlace(known.Blocks, document.Blocks, page) ?? StepChange.Between(known.Blocks, document.Blocks, page);
+
+    return ((JsonArray)change["changed"]!).Count > document.Blocks.Count / 2
+        ? null
+        : $"\"documentFrom\":\"{known.Key}\",\"documentChange\":{McpJson.Write(change)},";
+  }
+
+  /// <summary>
+  /// Lets an engine read the document before the first call on it, which then waits for no more than
+  /// what is left. A failure is that call's to report.
+  /// </summary>
+  /// <param name="document">The document.</param>
+  /// <param name="flags">The input's mcp object.</param>
+  /// <param name="read">The read's place, given back here.</param>
+  /// <param name="gone">Nobody will call on the document: a read that waits for an engine ends.</param>
+  internal void Prepare(HeldDocument document, JsonObject flags, ReadAhead read, CancellationToken gone)
+  {
+    if (document.Sent || !document.Ready.IsCompleted)
+    {
+      read.Place.Dispose();
+
+      return;
+    }
+    document.Ready = Task.Run(async () =>
+    {
+      using var place = read.Place;
+
+      try
+      {
+        const string Operation = "agentKeepDocument";
+        string Input() => $"{{\"documentKey\":\"{document.Key}\",\"mcp\":{McpJson.Write(flags)},\"document\":{document.Document}}}";
+
+        await BringAsync([document.Key], Operation, document.Length, Input, gone, read.Stopping);
+        document.WasSent();
+      }
+      catch (Exception)
+      {
+        // The first call sends the document itself.
+      }
+    }, CancellationToken.None);
+  }
+
+  // The document and its steps stay text: only the engine reads them.
+  private JsonObject ReadHeld(string operation, string text)
+  {
+    var answer = McpJson.ParseMembers(text, ["document", "history"], out var texts)
+        ?? throw new InvalidOperationException($"The runtime answered {operation} with a value that is not an object.");
+
+    answer.Remove("historySteps", out var steps);
+    HeldAnswer = new HeldAnswer(texts.GetValueOrDefault("document"), texts.GetValueOrDefault("history"), steps as JsonObject);
+
+    return answer;
+  }
+
+  // On the engine that holds one of these documents, if it is free.
+  private async Task<string> CallOnAsync(string[] documents, string operation, string inputJson, CancellationToken cancellationToken)
+  {
+    return await runtime.InvokeUntilAsync(
+        operation, EngineNumbers(operation, inputJson), CallTimeout, allocationBudgetBytes, documents, brings: false, CancellationToken.None, cancellationToken);
+  }
+
+  // The document is written out once an engine needs it.
+  private async Task<string> BringAsync(string[] documents, string operation, int length, Func<string> write, CancellationToken gone, CancellationToken cancellationToken)
+  {
+    return await runtime.BringUntilAsync(
+        operation, length, () => EngineNumbers(operation, write()), CallTimeout, allocationBudgetBytes, documents, gone, cancellationToken);
   }
 
   internal async Task<string> CallTextAsync(string operation, string inputJson, CancellationToken cancellationToken = default)
@@ -117,6 +265,182 @@ internal static partial class McpJson
     using var document = JsonDocument.Parse(text, ReadOptions);
 
     return NodeOf(document.RootElement);
+  }
+
+  /// <summary>Parses an object, keeping the named members as the text they are. Null when it is no object.</summary>
+  internal static JsonObject? ParseMembers(string text, string[] asText, out Dictionary<string, string> texts)
+  {
+    using var document = JsonDocument.Parse(text, ReadOptions);
+
+    texts = [];
+    if (document.RootElement.ValueKind != JsonValueKind.Object)
+    {
+      return null;
+    }
+    var members = new JsonObject();
+
+    foreach (var property in document.RootElement.EnumerateObject())
+    {
+      if (asText.Contains(property.Name))
+      {
+        texts[property.Name] = property.Value.GetRawText();
+      }
+      else
+      {
+        members[property.Name] = NodeOf(property.Value);
+      }
+    }
+
+    return members;
+  }
+
+  /// <summary>Each item of a list as the text it is. Null when it is no list.</summary>
+  internal static List<string>? ItemTexts(string text)
+  {
+    using var document = JsonDocument.Parse(text, ReadOptions);
+
+    return document.RootElement.ValueKind == JsonValueKind.Array
+        ? [.. document.RootElement.EnumerateArray().Select(item => item.GetRawText())]
+        : null;
+  }
+
+  // MAX_JSON_DEPTH (src/shared/mcp/wire-json.ts).
+  private static readonly JsonDocumentOptions ReadDocument = new() { MaxDepth = 48 };
+
+  /// <summary>
+  /// A file's listed title as titleOfText reads it (src/shared/mcp/files.ts), null for none.
+  /// False is a text for the bundle to judge.
+  /// </summary>
+  internal static bool TryReadTitle(string text, out string? title)
+  {
+    title = null;
+    try
+    {
+      using var document = JsonDocument.Parse(text, ReadDocument);
+
+      // The last of repeated keys, as in JSON.parse.
+      if (document.RootElement.ValueKind == JsonValueKind.Object
+          && document.RootElement.TryGetProperty("title", out var named) && named.ValueKind == JsonValueKind.String)
+      {
+        title = named.GetString();
+      }
+
+      return true;
+    }
+    catch (Exception error) when (error is JsonException or InvalidOperationException)
+    {
+      return false;
+    }
+  }
+
+  /// <summary>
+  /// parseDocumentText (src/shared/mcp/files.ts) for a text it takes unchanged. Null is a text for
+  /// the bundle: one it refuses, or one it may have to repair.
+  /// </summary>
+  internal static string? PlainDocument(string text)
+  {
+    try
+    {
+      using var document = JsonDocument.Parse(text, ReadDocument);
+
+      return document.RootElement.ValueKind == JsonValueKind.Object
+          && document.RootElement.TryGetProperty("blocks", out var blocks) && blocks.ValueKind == JsonValueKind.Array
+          ? Compacted(text)
+          : null;
+    }
+    catch (JsonException)
+    {
+      return null;
+    }
+  }
+
+  // No number of this many digits is past double.
+  private const int LongestPlainNumber = 300;
+
+  // Valid JSON without its whitespace. Null for a surrogate escape, and for a number that may be
+  // past double: the bundle repairs the one and saves the other as null.
+  private static string? Compacted(string text)
+  {
+    var output = new System.Text.StringBuilder(text.Length);
+    var kept = 0;
+    var digits = 0;
+
+    for (var at = 0; at < text.Length; at++)
+    {
+      var c = text[at];
+
+      switch (c)
+      {
+        case '"':
+          for (at++; text[at] != '"'; at++)
+          {
+            if (text[at] == '\\' && text[++at] == 'u' && text[at + 1] is 'd' or 'D')
+            {
+              return null;
+            }
+          }
+          break;
+        case ' ' or '\n' or '\r' or '\t':
+          output.Append(text, kept, at - kept);
+          kept = at + 1;
+          break;
+        case 'e' or 'E' when digits > 0:
+          return null;
+      }
+      digits = char.IsAsciiDigit(c) ? digits + 1 : 0;
+      if (digits > LongestPlainNumber)
+      {
+        return null;
+      }
+    }
+
+    return output.Append(text, kept, text.Length - kept).ToString();
+  }
+
+  /// <summary>JSON.stringify's compact text as JSON.stringify(value, null, 2) writes it.</summary>
+  internal static string Indent(string compact)
+  {
+    var text = new System.Text.StringBuilder(compact.Length * 2);
+    var depth = 0;
+
+    for (var at = 0; at < compact.Length; at++)
+    {
+      var c = compact[at];
+
+      switch (c)
+      {
+        case '"':
+          var end = at + 1;
+
+          while (compact[end] != '"')
+          {
+            end += compact[end] == '\\' ? 2 : 1;
+          }
+          text.Append(compact, at, end + 1 - at);
+          at = end;
+          break;
+        case '{' or '[' when compact[at + 1] is '}' or ']':
+          text.Append(c).Append(compact[++at]);
+          break;
+        case '{' or '[':
+          text.Append(c).Append('\n').Append(' ', ++depth * 2);
+          break;
+        case '}' or ']':
+          text.Append('\n').Append(' ', --depth * 2).Append(c);
+          break;
+        case ',':
+          text.Append(",\n").Append(' ', depth * 2);
+          break;
+        case ':':
+          text.Append(": ");
+          break;
+        default:
+          text.Append(c);
+          break;
+      }
+    }
+
+    return text.ToString();
   }
 
   private static JsonNode? NodeOf(JsonElement element)

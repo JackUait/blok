@@ -410,13 +410,16 @@ export class Dom {
    * @returns {boolean}
    */
   public static isEmpty(node: Node, ignoreChars?: string): boolean {
-    if (this.isLeaf(node)) {
+    // Sibling by sibling: `childNodes` makes a live list per node, and this runs for every block of a large change.
+    const at = { child: node.firstChild };
+
+    if (at.child === null) {
       return this.isNodeEmpty(node, ignoreChars);
     }
 
     // Stops early: this runs after every letter, and highlighted code is tens of thousands of elements.
-    for (const child of node.childNodes) {
-      if (!this.isEmpty(child, ignoreChars)) {
+    for (; at.child !== null; at.child = at.child.nextSibling) {
+      if (!this.isEmpty(at.child, ignoreChars)) {
         return false;
       }
     }
@@ -603,51 +606,18 @@ export class Dom {
       null
     );
 
-    const findNode = (
-      nextNode: Node | null,
-      accumulatedOffset: number,
-      previousNode: Node | null,
-      previousNodeLength: number
-    ): { node: Node | null; offset: number } => {
-      if (!nextNode && previousNode) {
-        const baseOffset = accumulatedOffset - previousNodeLength;
-        const safeTotalOffset = Math.max(totalOffset - baseOffset, 0);
-        const offsetInsidePrevious = Math.min(safeTotalOffset, previousNodeLength);
+    // A loop: a long code block has more text nodes than the engine allows nested calls.
+    const cursor: { node: Node | null; last: Node | null; before: number } = { node: walker.nextNode(), last: null, before: 0 };
 
-        return {
-          node: previousNode,
-          offset: offsetInsidePrevious,
-        };
-      }
+    while (cursor.node !== null && cursor.before + (cursor.node.textContent ?? '').length < totalOffset) {
+      cursor.before += (cursor.node.textContent ?? '').length;
+      cursor.last = cursor.node;
+      cursor.node = walker.nextNode();
+    }
 
-      if (!nextNode) {
-        return {
-          node: null,
-          offset: 0,
-        };
-      }
-
-      const textContent = nextNode.textContent ?? '';
-      const nodeLength = textContent.length;
-      const hasReachedOffset = accumulatedOffset + nodeLength >= totalOffset;
-
-      if (hasReachedOffset) {
-        return {
-          node: nextNode,
-          offset: Math.min(totalOffset - accumulatedOffset, nodeLength),
-        };
-      }
-
-      return findNode(
-        walker.nextNode(),
-        accumulatedOffset + nodeLength,
-        nextNode,
-        nodeLength
-      );
-    };
-
-    const initialNode = walker.nextNode();
-    const { node, offset } = findNode(initialNode, 0, null, 0);
+    // Past the end of the text: the end of its last node.
+    const node = cursor.node ?? cursor.last;
+    const offset = cursor.node === null ? cursor.last?.textContent?.length ?? 0 : totalOffset - cursor.before;
 
     if (!node) {
       return {

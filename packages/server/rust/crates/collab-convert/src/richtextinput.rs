@@ -1,9 +1,22 @@
 use std::collections::{HashMap, HashSet};
 
-use blok_jsjson::{Str, Value, to_string_lossy};
+use blok_jsjson::{Object, Str, Value, to_string_lossy};
 
-use crate::export::{DataError, RichTextHtml};
+use crate::export::{DataError, RichTextHtml, has_lone_surrogate};
 use crate::fields::RichTextFields;
+
+/// Answers HTML that is its own text, one run holding the same string,
+/// without the runtime: it opens no tag and no reference, and holds nothing
+/// the parser rewrites. plain-html.json pins it in every language.
+pub(crate) fn plain_segments(html: &[u16]) -> Option<Vec<Value>> {
+    let rewritten = |unit: &u16| matches!(unit, 0 | 0x0a | 0x0d | 0x26 | 0x3c);
+    if html.iter().any(rewritten) || has_lone_surrogate(html) {
+        return None;
+    }
+    let mut run = Object::new();
+    run.set(Str::from("text"), Value::String(Str::from(html)));
+    Some(vec![Value::Object(run)])
+}
 
 /// What the seed and edit paths do with a rich field's HTML (C#
 /// RichTextInput.cs). HTML needs the runtime, which the converter never
@@ -16,6 +29,8 @@ pub struct RichTextInput<'a> {
     collect: bool,
     found: Vec<RichTextHtml>,
     seen: HashSet<Str>,
+    /// Whether a string read as empty is not empty.
+    pub(crate) needs_runtime: bool,
 }
 
 impl<'a> RichTextInput<'a> {
@@ -27,10 +42,13 @@ impl<'a> RichTextInput<'a> {
             collect: false,
             found: Vec::new(),
             seen: HashSet::new(),
+            needs_runtime: false,
         }
     }
 
-    /// Records each HTML string once and reads it as empty.
+    /// Records each HTML string once and reads one that needs the runtime as
+    /// empty. While `needs_runtime` is false, what was built from it is what
+    /// `converting` would build.
     pub fn collecting(fields: &'a RichTextFields) -> RichTextInput<'a> {
         RichTextInput {
             collect: true,
@@ -81,6 +99,10 @@ impl<'a> RichTextInput<'a> {
                     html: Str::from(html),
                 });
             }
+            if let Some(plain) = plain_segments(html) {
+                return Ok(plain);
+            }
+            self.needs_runtime = true;
             return Ok(Vec::new());
         }
         Err(DataError::new(format!(

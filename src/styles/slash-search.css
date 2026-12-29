@@ -75,7 +75,7 @@ span[data-blok-slash-search] {
  *
  * So the native scrollbar is hidden in EVERY engine and Blok draws its own
  * thumb (`[data-blok-popover-scrollbar]`, sized and positioned in JS from the
- * scroll metrics — see popover-abstract `updateScrollbar`). The 4px content
+ * scroll metrics — see utils/scroll-thumb.ts). The 4px content
  * indent comes entirely from the container padding (--blok-space-1); the 4px
  * thumb is an overlay 1px from the popover edge. Rows keep their 4px plate
  * inset while it shows (menu geometry mantra), so the thumb floats over the

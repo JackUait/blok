@@ -2,6 +2,9 @@ import { vi, type Mock } from 'vitest';
 import type { PdfViewLib } from '../../../../../src/tools/file/pdf/pdf-view';
 import type { PdfDocumentLike, PdfPageLike, PdfViewport } from '../../../../../src/tools/file/pdf/pdf-types';
 import { detachedChrome, type PreviewChrome } from '../../../../../src/tools/file/preview-chrome';
+import { FakeObserver } from '../../../helpers/fake-intersection-observer';
+
+export { FakeObserver };
 
 export const PX_PER_PT = 96 / 72;
 
@@ -88,31 +91,6 @@ export const textLayerLib: PdfViewLib = {
     return { cancel: () => undefined };
   },
 };
-
-/** A stand-in IntersectionObserver the test drives. Every instance is kept. */
-export class FakeObserver {
-  static all: FakeObserver[] = [];
-  readonly targets: Element[] = [];
-  readonly disconnect = vi.fn();
-
-  constructor(private readonly callback: IntersectionObserverCallback, readonly options: IntersectionObserverInit = {}) {
-    FakeObserver.all.push(this);
-  }
-
-  observe(target: Element): void {
-    this.targets.push(target);
-  }
-
-  unobserve(target: Element): void {
-    this.targets.splice(this.targets.indexOf(target), 1);
-  }
-
-  /** Report targets `from`..`to` (1-based) on screen and every other one off it. */
-  show(from: number, to: number): void {
-    const entries = this.targets.map((target, i) => ({ target, isIntersecting: i + 1 >= from && i + 1 <= to }));
-    this.callback(entries as unknown as IntersectionObserverEntry[], this as unknown as IntersectionObserver);
-  }
-}
 
 /** The observer watching the page boxes: the first one made. */
 export const pageObserver = (): FakeObserver => {

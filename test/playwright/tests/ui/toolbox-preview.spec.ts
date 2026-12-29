@@ -258,6 +258,7 @@ test.describe('Toolbox hover preview', () => {
         const card = document.createElement('div');
         const paper = document.createElement('div');
 
+        root.className = 'blok-toolbox-preview';
         root.setAttribute('data-blok-interface', 'block-preview');
         root.setAttribute('data-preview-fit-probe', `${toolName}/${entry.name ?? ''}`);
         root.style.position = 'static';
@@ -425,6 +426,7 @@ test.describe('Toolbox hover preview', () => {
           return;
         }
 
+        root.className = 'blok-toolbox-preview';
         root.setAttribute('data-blok-interface', 'block-preview');
         root.style.position = 'static';
         card.setAttribute('data-blok-preview-card', '');

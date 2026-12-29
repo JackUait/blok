@@ -1,13 +1,15 @@
 import type { I18n } from '../../../types/api';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { getElementDirection } from '../../components/utils/direction';
+import { runLayoutSteps, watchLayout } from '../../components/utils/layout-steps';
+import type { LayoutStep } from '../../components/utils/layout-steps';
 import { hide as hideTooltip, showReadout } from '../../components/utils/tooltip';
 import { twMerge } from '../../components/utils/tw';
 
 import type { CellColorMode } from './table-cell-color-picker';
-import { BORDER_WIDTH, CELL_ATTR, CELL_COL_ATTR, CELL_ROW_ATTR, ownRows } from './table-core';
+import { BORDER_WIDTH, CELL_ATTR, CELL_COL_ATTR, CELL_ROW_ATTR, isOwnRow, ownRows } from './table-core';
 import { colEdgeX, gridX } from './table-direction';
-import { collapseGrip, createGripDotsSvg, expandGrip, GRIP_PILL_LENGTH, sizeGrip } from './table-grip-visuals';
+import { collapseGrip, expandGrip, gripDots, GRIP_PILL_LENGTH, sizeGrip } from './table-grip-visuals';
 import { getCumulativeColEdges, TableRowColDrag, type DropPoint } from './table-row-col-drag';
 import { createGripPopover } from './table-row-col-popover';
 import type { PopoverState } from './table-row-col-popover';
@@ -181,8 +183,11 @@ export class TableRowColControls {
   private pinnedRowSpan = 1;
   private pinnedColSpan = 1;
   private isInsideTable = false;
-  private rowResizeObserver: ResizeObserver | null = null;
+  private rowResizes: ReturnType<typeof watchLayout> | null = null;
   private rides = new Map<HTMLElement, Ride>();
+  /** Grips that show or may still fade. The others are at rest, so hiding them for a moment changes nothing. */
+  private awakeGrips = new Set<HTMLElement>();
+  private undisplayedGrips = new Set<HTMLElement>();
 
   private drag: TableRowColDrag;
   private canDrag: ((type: 'row' | 'col', index: number) => boolean) | undefined;
@@ -463,6 +468,11 @@ export class TableRowColControls {
     return this.popoverState.popover !== null;
   }
 
+  /** A menu is open or a grip is held. */
+  public get isInUse(): boolean {
+    return this.isGripInteractionLocked() || this.drag.isTracking;
+  }
+
   public destroy(): void {
     this.destroyPopover();
     this.unlockGrip();
@@ -527,8 +537,8 @@ export class TableRowColControls {
   }
 
   private destroyGrips(): void {
-    this.rowResizeObserver?.disconnect();
-    this.rowResizeObserver = null;
+    this.rowResizes?.disconnect();
+    this.rowResizes = null;
     this.detachScrollListener();
     this.colGrips.forEach(g => g.remove());
     this.rowGrips.forEach((g) => {
@@ -537,6 +547,8 @@ export class TableRowColControls {
     });
     this.colGrips = [];
     this.rowGrips = [];
+    this.awakeGrips.clear();
+    this.undisplayedGrips.clear();
     this.activeColGripIndex = -1;
     this.activeRowGripIndex = -1;
     this.hoverColSpan = 1;
@@ -575,8 +587,6 @@ export class TableRowColControls {
 
     sizeGrip(grip, type, false);
     grip.style.transform = CENTRED;
-
-    grip.appendChild(createGripDotsSvg(type === 'col' ? 'horizontal' : 'vertical'));
 
     grip.addEventListener('pointerdown', this.boundPointerDown);
     grip.addEventListener('mouseenter', () => {
@@ -640,22 +650,30 @@ export class TableRowColControls {
    * Called after resize or structural changes.
    */
   public positionGrips(): void {
+    runLayoutSteps([() => this.measureGrips()]);
+  }
+
+  private measureGrips(): LayoutStep | undefined {
     const rows = ownRows(this.grid);
     const firstRow = rows[0];
 
     if (!firstRow) {
-      return;
+      return undefined;
     }
 
     const edges = getCumulativeColEdges(this.grid);
     const direction = getElementDirection(this.grid);
     const frame = this.getGripFrame(direction);
 
-    // Every read before the first write: a read after one lays out the whole table.
     const centers = this.rowGrips.map((_, i) => this.rowCenter(i, rows));
+    const halves = this.colGrips.map(grip => grip.offsetWidth / 2);
 
-    this.colGrips.forEach((grip, i) => this.placeColGrip(grip, i, edges, direction, frame));
-    this.rowGrips.forEach((grip, i) => this.placeRowGrip(grip, centers[i], frame));
+    return () => {
+      this.colGrips.forEach((grip, i) => this.placeColGrip(grip, i, halves[i], edges, direction, frame));
+      this.rowGrips.forEach((grip, i) => this.placeRowGrip(grip, centers[i], frame));
+
+      return undefined;
+    };
   }
 
   private positionGrip(type: 'row' | 'col', index: number): void {
@@ -671,13 +689,14 @@ export class TableRowColControls {
     if (type === 'row') {
       this.placeRowGrip(grip, this.rowCenter(index, ownRows(this.grid)), frame);
     } else {
-      this.placeColGrip(grip, index, getCumulativeColEdges(this.grid), direction, frame);
+      this.placeColGrip(grip, index, grip.offsetWidth / 2, getCumulativeColEdges(this.grid), direction, frame);
     }
   }
 
   private placeColGrip(
     grip: HTMLElement,
     i: number,
+    half: number,
     edges: number[],
     direction: 'ltr' | 'rtl',
     frame: GripFrame
@@ -708,7 +727,6 @@ export class TableRowColControls {
     // The overlay does not clip, and a hidden grip still takes up layout space.
     // A grip must fit whole inside the visible strip: a top-level scroller ends
     // at the editor's edge, and a grip hanging past it makes the page scroll sideways.
-    const half = grip.offsetWidth / 2;
     const visibleStart = frame.visibleStart + half;
     const visibleEnd = frame.visibleStart + frame.visibleWidth - half;
     const isOutOfView = adjustedX < visibleStart || adjustedX > visibleEnd;
@@ -891,20 +909,11 @@ export class TableRowColControls {
   }
 
   /**
-   * Set up ResizeObserver to watch for row height changes and reposition grips.
+   * Watch for row height changes and reposition grips.
    */
   private observeRowHeights(): void {
-    this.rowResizeObserver?.disconnect();
-
-    this.rowResizeObserver = new ResizeObserver(() => {
-      this.positionGrips();
-    });
-
-    const rows = ownRows(this.grid);
-
-    rows.forEach(row => {
-      this.rowResizeObserver?.observe(row);
-    });
+    this.rowResizes?.disconnect();
+    this.rowResizes = watchLayout(ownRows(this.grid), () => this.measureGrips());
   }
 
   private isGripInteractionLocked(): boolean {
@@ -958,7 +967,7 @@ export class TableRowColControls {
       return null;
     }
 
-    if (Array.from(ownRows(this.grid)).includes(row)) {
+    if (isOwnRow(this.grid, row)) {
       return cell;
     }
 
@@ -1007,17 +1016,41 @@ export class TableRowColControls {
    * Preserves visibility of the grip with an active popover.
    */
   public setGripsDisplay(visible: boolean): void {
-    const display = visible ? '' : 'none';
+    if (!visible) {
+      this.undisplay([...this.colGrips, ...this.rowGrips].filter(grip => grip !== this.popoverState.grip));
 
-    [...this.colGrips, ...this.rowGrips].forEach(grip => {
+      return;
+    }
+
+    this.undisplayedGrips.forEach(grip => {
       const el: HTMLElement = grip;
 
-      // Don't hide the grip that has an active popover
-      if (!visible && grip === this.popoverState.grip) {
-        return;
-      }
+      el.style.display = '';
 
-      el.style.display = display;
+      if (!grip.hasAttribute('data-blok-table-grip-visible')) {
+        this.awakeGrips.delete(grip);
+      }
+    });
+    this.undisplayedGrips.clear();
+  }
+
+  /**
+   * Take only the grips a person can see, and the pair about to be pinned, out
+   * of display until `setGripsDisplay(true)`. It cuts their fades. Every other
+   * grip stays as it is: hiding each one restyles the whole table's grips.
+   */
+  public undisplayShownGrips(next: { row: number; col: number } | null): void {
+    const pair = next === null ? [] : [this.colGrips[next.col], this.rowGrips[next.row]].filter(grip => grip !== undefined);
+
+    this.undisplay([...this.awakeGrips, ...pair].filter(grip => grip !== this.popoverState.grip));
+  }
+
+  private undisplay(grips: HTMLElement[]): void {
+    grips.forEach(grip => {
+      const el: HTMLElement = grip;
+
+      el.style.display = 'none';
+      this.undisplayedGrips.add(grip);
     });
   }
 
@@ -1095,6 +1128,7 @@ export class TableRowColControls {
     }
 
     el.className = twMerge(GRIP_CAPSULE_CLASSES, GRIP_VISIBLE_CLASSES);
+    this.awakeGrips.add(el);
     el.setAttribute('data-blok-table-grip-visible', '');
 
     if (instant) {
@@ -1102,24 +1136,21 @@ export class TableRowColControls {
       el.style.transition = '';
     }
 
-    const svg = el.querySelector('svg');
+    const svg = gripDots(el, type);
 
-    if (svg) {
-      svg.classList.remove('text-white', 'opacity-100');
-      svg.classList.add('text-gray-400', 'opacity-0');
-    }
+    svg.classList.remove('text-white', 'opacity-100');
+    svg.classList.add('text-gray-400', 'opacity-0');
   }
 
   private applyActiveClasses(grip: HTMLElement): void {
+    const svg = gripDots(grip, grip.hasAttribute(GRIP_COL_ATTR) ? 'col' : 'row', { fades: true });
+
     Object.assign(grip, { className: twMerge(GRIP_CAPSULE_CLASSES, GRIP_ACTIVE_CLASSES) });
+    this.awakeGrips.add(grip);
     grip.setAttribute('data-blok-table-grip-visible', '');
 
-    const svg = grip.querySelector('svg');
-
-    if (svg) {
-      svg.classList.remove('text-gray-400', 'opacity-0');
-      svg.classList.add('text-white', 'opacity-100');
-    }
+    svg.classList.remove('text-gray-400', 'opacity-0');
+    svg.classList.add('text-white', 'opacity-100');
   }
 
   private hideAllGripsExcept(activeGrip: HTMLElement): void {
@@ -1159,17 +1190,14 @@ export class TableRowColControls {
   }
 
   private handleDragStateChange(isDragging: boolean, dragType: 'row' | 'col' | null, dropPoint?: DropPoint): void {
-    [...this.colGrips, ...this.rowGrips].forEach(grip => {
-      const el: HTMLElement = grip;
-
-      el.style.display = isDragging ? 'none' : '';
-    });
-
     if (isDragging) {
+      this.undisplay([...this.colGrips, ...this.rowGrips]);
       this.draggedType = dragType;
 
       return;
     }
+
+    this.setGripsDisplay(true);
 
     const crossType = this.draggedType === 'row' ? 'col' : 'row';
 

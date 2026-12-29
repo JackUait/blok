@@ -779,18 +779,20 @@ export class BlockObserver {
     }
 
     // Snapshot every affected value before even the first move subscriber.
+    // A load replays nothing, and copying it would copy the whole document.
+    const isLoad = origin === 'load';
     const captures = new Map<string, BlockReplayCapture>();
 
-    for (const id of buckets.adds) {
+    for (const id of isLoad ? [] : buckets.adds) {
       captures.set(id, this.captureBlock(id, 'add', origin, buckets, priorSlots));
     }
-    for (const id of buckets.removes) {
+    for (const id of isLoad ? [] : buckets.removes) {
       captures.set(id, this.captureBlock(id, 'remove', origin, buckets, priorSlots));
     }
     // Only this editor's own history replay; a remote update can reuse the manager as origin.
     const ownReplay = this.undoManager !== null && transaction.origin === this.undoManager && transaction.local;
 
-    for (const id of updates) {
+    for (const id of isLoad ? [] : updates) {
       const capture = this.captureBlock(id, 'update', origin, buckets, priorSlots);
       const relocation = ownReplay ? this.captureRelocation(id, capture.native, buckets) : undefined;
 

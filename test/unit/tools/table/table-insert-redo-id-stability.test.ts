@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Blok } from '../../../../src/blok';
+import { BlockHierarchy } from '../../../../src/components/modules/blockManager/hierarchy';
 import { Paragraph } from '../../../../src/tools/paragraph';
 import { Table } from '../../../../src/tools/table';
 import type { OutputData } from '../../../../types';
@@ -157,5 +158,52 @@ describe('table insert undo/redo id stability', () => {
     const cellChildren = afterRedo.blocks.filter((b) => b.parent === table?.id).map((b) => b.id);
 
     expect([...cellChildren].sort()).toEqual([...originalCellIds].sort());
+  }, 30_000);
+
+  it('redo places each cell block once, and keeps the lines of a cell in order', async () => {
+    const instance = new Blok({
+      holder,
+      tools: { paragraph: Paragraph, table: Table },
+      data: { blocks: [{ id: 'p1', type: 'paragraph', data: { text: 'hello' } }] },
+    }) as unknown as TestEditor;
+
+    editor = instance;
+    await instance.isReady;
+
+    instance.blocks.insert(
+      'table',
+      { withHeadings: false, content: [['One', 'Two<br><br>Three'], ['Four', 'Five']] },
+      {},
+      instance.blocks.getBlocksCount(),
+      true
+    );
+    await sleep(700);
+
+    const before = await instance.save();
+    const table = before.blocks.find((b) => b.type === 'table');
+    const alone = (table?.data as { content: { blocks: string[] }[][] }).content.flat()
+      .filter((cell) => cell.blocks.length === 1)
+      .map((cell) => cell.blocks[0]);
+
+    expect(alone.length).toBeGreaterThanOrEqual(3);
+
+    instance.history.undo();
+    await savedWhen(instance, (data) => data.blocks.length === 1, 'the undo to remove the table');
+
+    const place = vi.spyOn(BlockHierarchy.prototype, 'setBlockParent');
+
+    instance.history.redo();
+
+    const after = await savedWhen(
+      instance,
+      (data) => data.blocks.filter((b) => b.parent === table?.id).length === before.blocks.filter((b) => b.parent === table?.id).length,
+      'the redo to restore the table'
+    );
+    const placed = place.mock.calls.map(([block]) => block.id).filter((id) => alone.includes(id));
+
+    expect(placed.sort()).toEqual([...alone].sort());
+    expect(after.blocks.find((b) => b.type === 'table')).toEqual(table);
+    expect(after.blocks.filter((b) => b.parent === table?.id).map((b) => b.id))
+      .toEqual(before.blocks.filter((b) => b.parent === table?.id).map((b) => b.id));
   }, 30_000);
 });

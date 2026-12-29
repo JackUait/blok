@@ -1,9 +1,9 @@
-// Type only: the host's loadPicker brings the picker and its landings.
-import type { EmojiPicker } from '../../../tools/callout/emoji-picker';
-import type { Landing, chooseLanding, playLanding } from '../../../tools/callout/emoji-landing';
+import type { Landing } from '../../../tools/callout/emoji-landing';
 import { IconEmojiSmile16 } from '../../icons';
 import { DATA_ATTR } from '../../constants/data-attributes';
+import { emojiPickerCode, LateEmojiPicker } from '../../shared/late-emoji-picker';
 import { loadEmojiGrid } from '../../utils/emoji/emoji-data';
+import { whenIdle } from '../../utils/slices';
 import { pageIconNode } from '../../../tools/page/icon-node';
 import type { PageIcon } from '../../../../types/tools/page';
 
@@ -13,17 +13,6 @@ export interface IconControlHost {
   isReadOnly(): boolean;
   labels(): { add: string; change: string };
   picker(): { i18n: { t(key: string): string }; locale: string };
-  /**
-   * Core passes the lazy loader from ./load-picker. A tool passes its static
-   * imports instead: an import() of the picker in a tool's graph makes esbuild
-   * ship the picker's shared code to every ./tools consumer.
-   */
-  loadPicker(): Promise<PickerCode>;
-}
-
-export interface PickerCode {
-  Picker: typeof EmojiPicker;
-  landings: { chooseLanding: typeof chooseLanding; playLanding: typeof playLanding };
 }
 
 /** The ghost box that fits a glyph of this face's font size; landings size the ghost's glyph at 0.9 of its box. */
@@ -66,11 +55,11 @@ const faceNode = (icon: PageIcon): Node => {
 
 /** `trailing` stays after the icon or Add icon, in the same row. */
 export const createIconControl = (row: HTMLElement, host: IconControlHost, trailing: () => HTMLElement[] = () => []): { redraw(): void; destroy(): void } => {
-  const slot: { picker: EmojiPicker | null; locale: string | null; watch: MutationObserver | null; destroyed: boolean } = {
+  const slot: { picker: LateEmojiPicker | null; locale: string | null; watch: MutationObserver | null; warmed: boolean } = {
     picker: null,
     locale: null,
     watch: null,
-    destroyed: false,
+    warmed: false,
   };
 
   // The open picker is anchored to the button and gives focus back to it, so a
@@ -83,26 +72,17 @@ export const createIconControl = (row: HTMLElement, host: IconControlHost, trail
     landing.stop = null;
   };
 
-  const openPicker = (anchor: HTMLElement): void => {
-    // A failed chunk opens nothing; the next click tries again.
-    host.loadPicker().then((code) => {
-      // Destroy or read-only can land while the code loads.
-      if (!slot.destroyed && !host.isReadOnly()) {
-        showPicker(code, anchor);
-      }
-    }, () => undefined);
-  };
-
   /** Flies the picked glyph from the picker into the icon, as a callout does. */
-  const land = ({ chooseLanding, playLanding }: PickerCode['landings'], previous: PageIcon | null, native: string, origin: DOMRect): void => {
+  const land = (previous: PageIcon | null, native: string, origin: DOMRect): void => {
+    const landings = emojiPickerCode.loaded?.landings;
     const face = shown.button?.querySelector('span');
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
 
-    if (face === null || face === undefined || reduceMotion) {
+    if (landings === undefined || face === null || face === undefined || reduceMotion) {
       return;
     }
-    landing.last = chooseLanding(landing.last);
-    landing.stop = playLanding(landing.last, {
+    landing.last = landings.chooseLanding(landing.last);
+    landing.stop = landings.playLanding(landing.last, {
       from: origin,
       face,
       surface: shown.button ?? face,
@@ -112,7 +92,7 @@ export const createIconControl = (row: HTMLElement, host: IconControlHost, trail
     });
   };
 
-  const showPicker = ({ Picker, landings }: PickerCode, anchor: HTMLElement): void => {
+  const openPicker = (anchor: HTMLElement): void => {
     const { i18n, locale } = host.picker();
 
     const handlers = {
@@ -122,7 +102,7 @@ export const createIconControl = (row: HTMLElement, host: IconControlHost, trail
         stopLanding();
         host.setIcon({ type: 'emoji', value: native });
         if (origin !== undefined && native !== '') {
-          land(landings, previous, native, origin);
+          land(previous, native, origin);
         }
       },
       onRemove: (): void => host.setIcon(null),
@@ -130,9 +110,8 @@ export const createIconControl = (row: HTMLElement, host: IconControlHost, trail
     const icon = host.getIcon();
 
     if (slot.picker === null || slot.locale !== locale) {
-      slot.picker?.getElement().remove();
-      slot.picker = new Picker({
-        ...handlers,
+      slot.picker?.destroy();
+      slot.picker = new LateEmojiPicker({
         i18n,
         locale,
         curated: false,
@@ -140,22 +119,26 @@ export const createIconControl = (row: HTMLElement, host: IconControlHost, trail
       });
       slot.locale = locale;
     }
-    const element = slot.picker.getElement();
-
-    if (!element.isConnected) {
-      document.body.append(element);
-    }
-    // The picker has no close callback; it hides its root on close.
-    slot.watch?.disconnect();
-    slot.watch = new MutationObserver(() => {
-      if (element.hidden) {
-        anchor.setAttribute('aria-expanded', 'false');
+    slot.picker.open(anchor, undefined, {
+      ...handlers,
+      current: icon?.type === 'emoji' ? icon.value : '',
+      wanted: () => !host.isReadOnly(),
+      mount: (element) => {
+        if (!element.isConnected) {
+          document.body.append(element);
+        }
+        // The picker has no close callback; it hides its root on close.
         slot.watch?.disconnect();
-      }
+        slot.watch = new MutationObserver(() => {
+          if (element.hidden) {
+            anchor.setAttribute('aria-expanded', 'false');
+            slot.watch?.disconnect();
+          }
+        });
+        anchor.setAttribute('aria-expanded', 'true');
+        slot.watch.observe(element, { attributes: true, attributeFilter: ['hidden'] });
+      },
     });
-    anchor.setAttribute('aria-expanded', 'true');
-    slot.watch.observe(element, { attributes: true, attributeFilter: ['hidden'] });
-    void slot.picker.open(anchor, undefined, { ...handlers, current: icon?.type === 'emoji' ? icon.value : '' });
   };
 
   const closePicker = (): void => {
@@ -221,6 +204,11 @@ export const createIconControl = (row: HTMLElement, host: IconControlHost, trail
     if (readOnly || kind !== shown.kind) {
       closePicker();
     }
+    // A reader never needs it.
+    if (!readOnly && !slot.warmed) {
+      slot.warmed = true;
+      whenIdle(() => void emojiPickerCode.load().catch(() => undefined));
+    }
     row.toggleAttribute('data-has-icon', icon !== null);
     if (kind !== shown.kind) {
       const hadFocus = shown.button !== null && shown.button.contains(document.activeElement);
@@ -268,17 +256,13 @@ export const createIconControl = (row: HTMLElement, host: IconControlHost, trail
   };
 
   redraw();
-  // Loaded now, like the emoji grid, so the first open does not wait for it.
-  host.loadPicker().catch(() => undefined);
 
   return {
     redraw,
     destroy: (): void => {
-      slot.destroyed = true;
       stopLanding();
       slot.watch?.disconnect();
-      slot.picker?.close();
-      slot.picker?.getElement().remove();
+      slot.picker?.destroy();
       row.replaceChildren();
       shown.kind = null;
       shown.button = null;

@@ -226,6 +226,10 @@ const PASSES: Record<DelimKind, (runs: DelimItem[]) => void> = { attention: atte
  * @param order - which kind goes first
  */
 const resolveContainer = (runs: DelimItem[], order: DelimKind[]): void => {
+  if (runs.length === 0) {
+    return;
+  }
+
   const [first, second] = order;
 
   PASSES[first](runs.filter((run) => kindOf(run) === first));

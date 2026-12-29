@@ -1,6 +1,7 @@
 import { IconPageEmpty20, IconAlarm16, IconCheck16, IconWarning16 } from '../../../components/icons';
 import { DATA_ATTR } from '../../../components/constants/data-attributes';
 import { hide as hideHint, onHover, show as showHint } from '../../../components/utils/tooltip';
+import { createLazyImage } from '../../../components/utils/near-viewport';
 import { safeHref, safeImageSrc, urlScheme } from '../../../components/utils/sanitize-url';
 import type { DatabasePerson, PlaceValue, PropertyDefinition, PropertyValue, SelectOption } from '../types';
 import { filesOf, personIdsOf, statusGroupOf } from '../property-values';
@@ -261,14 +262,11 @@ const attachPersonCard = (chip: HTMLElement, person: DatabasePerson, ctx: CellCo
   const card = document.createElement('div');
   const name = document.createElement('div');
   const src = person.avatarUrl === undefined ? null : safeImageSrc(person.avatarUrl);
-  const avatar = document.createElement(src === null ? 'span' : 'img');
+  const avatar = src === null ? document.createElement('span') : createLazyImage(src);
 
   card.setAttribute('data-blok-database-person-card', '');
   avatar.setAttribute('data-blok-database-person-card-avatar', '');
-  if (avatar instanceof HTMLImageElement && src !== null) {
-    avatar.src = src;
-    avatar.alt = '';
-  } else {
+  if (src === null) {
     avatar.textContent = [...person.name][0] ?? '';
     avatar.setAttribute('aria-hidden', 'true');
   }
@@ -288,11 +286,8 @@ const renderPeople = (cell: HTMLElement, value: PropertyValue | undefined, ctx: 
     chip.setAttribute('data-blok-database-person-chip', '');
     chip.setAttribute('data-person-id', id);
     if (avatar !== null) {
-      const img = document.createElement('img');
+      const img = createLazyImage(avatar);
 
-      img.setAttribute('loading', 'lazy');
-      img.src = avatar;
-      img.alt = '';
       img.setAttribute('data-blok-database-person-avatar', '');
       chip.appendChild(img);
     } else {

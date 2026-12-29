@@ -38,14 +38,23 @@ func (r Reason) String() string {
 }
 
 // ConversionError is a conversion that failed. Branch on Reason; the message
-// is fixed per reason. A caller's own cancellation is never one: the
-// methods return ctx.Err() for it.
+// is fixed per reason, with its own text for a stopped agent call. A
+// caller's own cancellation is never one: the methods return ctx.Err() for it.
 type ConversionError struct {
 	Reason Reason
 	Err    error
 }
 
 func (e *ConversionError) Error() string {
+	// LOCKSTEP: C# AgentRuntimeCalls, Rust blokagent errors.rs.
+	if failure, ok := e.Err.(*jsruntime.Failure); ok && failure.Agent {
+		switch e.Reason {
+		case TimedOut:
+			return "The agent call ran past the runtime's timeout. Nothing was written."
+		case DocumentTooLarge:
+			return "The agent call ran past the runtime's per-call allocation budget. Nothing was written."
+		}
+	}
 	switch e.Reason {
 	case InvalidDocument:
 		return "This is not a usable Blok document."

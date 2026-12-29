@@ -1,3 +1,5 @@
+import { largest } from '../../../shared/large-arrays';
+
 /**
  * Flush callback for one block's coalesced writes. Receives the merged
  * {key → latest value} entries buffered during the window and reports whether
@@ -175,7 +177,7 @@ export class BlockWriteBuffer {
     const wroteAt = writeTimes.filter((time): time is number => time !== null);
 
     if (wroteAt.length > 0) {
-      this.trailingFlushListener?.(Math.max(...wroteAt));
+      this.trailingFlushListener?.(largest(wroteAt));
     }
 
     if (failures.length === 1) {

@@ -520,4 +520,97 @@ describe('ComputedProperties', () => {
       expect(valueOf(rows, 'p1', open)).toBe(1);
     });
   });
+
+  describe('many rows', () => {
+    /** Rows that count how often their id is read. */
+    const counted = (count: number, properties: (index: number) => Record<string, PropertyValue>): { rows: DatabaseRow[]; reads: () => number } => {
+      const seen = { reads: 0 };
+      const rows = Array.from({ length: count }, (_, index) => Object.defineProperty(row(`r${index}`, properties(index)), 'id', {
+        enumerable: true,
+        get: () => {
+          seen.reads += 1;
+
+          return `r${index}`;
+        },
+      }));
+
+      return { rows, reads: () => seen.reads };
+    };
+
+    it('checks the related rows of its own database without a walk over every row per row', () => {
+      const parent = relation('parent', 'db');
+      const { rows, reads } = counted(200, (index) => ({ parent: index === 0 ? null : [{ id: `r${index - 1}` }] }));
+      const result = new ComputedProperties('db').apply([title, parent], rows, { databaseId: 'db', now: NOW });
+
+      // A one-way relation in one database shows both ways.
+      expect(valueOf(result, 'r5', parent)).toEqual([{ id: 'r4' }, { id: 'r6' }]);
+      expect(reads()).toBeLessThanOrEqual(200 * 20);
+    });
+
+    it('asks for a related database once per pass, and again on the next pass', () => {
+      const tasks = relation('tasks', 'db-tasks');
+      const total = rollup('total', 'tasks', 'amount', 'sum');
+      const live = { amount: 2 };
+      const { rows: taskRows, reads } = counted(200, () => ({}));
+      const resolveDatabase = vi.fn((): DatabaseSource => ({
+        schema: [title, amount],
+        rows: taskRows.map((task) => Object.defineProperties({ ...task }, { ...Object.getOwnPropertyDescriptors(task), properties: { value: { amount: live.amount }, enumerable: true } })),
+      }));
+      const engine = new ComputedProperties('db');
+      const rows = Array.from({ length: 100 }, (_, index) => row(`p${index}`, { tasks: [{ id: `r${index}` }, { id: 'gone' }] }));
+      const first = engine.apply([title, tasks, total], rows, { databaseId: 'db', now: NOW, resolveDatabase });
+
+      expect(valueOf(first, 'p7', tasks)).toEqual([{ id: 'r7' }]);
+      expect(valueOf(first, 'p7', total)).toBe(2);
+      expect(resolveDatabase.mock.calls.length).toBeLessThanOrEqual(5);
+      expect(reads()).toBeLessThanOrEqual(200 * 20);
+
+      live.amount = 5;
+      expect(valueOf(engine.apply([title, tasks, total], rows, { databaseId: 'db', now: NOW, resolveDatabase }), 'p7', total)).toBe(5);
+    });
+
+    it('gives back the same row while nothing it reads changed, and works out only the rows that read a change', () => {
+      const parent = relation('parent', 'db');
+      const total = rollup('total', 'parent', 'amount', 'sum');
+      const schema = [title, amount, parent, total];
+      const engine = new ComputedProperties('db');
+      const rows = Array.from({ length: 50 }, (_, index) => row(`r${index}`, { amount: index, parent: index === 0 ? null : [{ id: `r${index - 1}` }] }));
+      const first = engine.apply(schema, rows, { databaseId: 'db', now: NOW });
+      const again = engine.apply(schema, [...rows], { databaseId: 'db', now: NOW });
+
+      expect(again.filter((shown, index) => shown !== first[index])).toEqual([]);
+
+      const edited = rows.map((r) => (r.id === 'r7' ? row('r7', { ...r.properties, amount: 100 }) : r));
+      const next = engine.apply(schema, edited, { databaseId: 'db', now: NOW });
+
+      // r6 and r8 show r7 through the relation; no other row reads it.
+      expect(next.filter((shown, index) => shown !== first[index]).map((r) => r.id)).toEqual(['r6', 'r7', 'r8']);
+      expect(valueOf(next, 'r8', total)).toBe(109);
+      expect(valueOf(next, 'r6', total)).toBe(105);
+    });
+
+    it('sees a related row go and come back', () => {
+      const parent = relation('parent', 'db');
+      const engine = new ComputedProperties('db');
+      const rows = [row('r0', {}), row('r1', { parent: [{ id: 'r0' }] }), row('r2', {})];
+
+      engine.apply([title, parent], rows, { databaseId: 'db', now: NOW });
+      const without = engine.apply([title, parent], rows.slice(1), { databaseId: 'db', now: NOW });
+
+      expect(valueOf(without, 'r1', parent)).toEqual([]);
+      expect(valueOf(engine.apply([title, parent], rows, { databaseId: 'db', now: NOW }), 'r1', parent)).toEqual([{ id: 'r0' }]);
+    });
+
+    it('asks another database again even when no row here changed', () => {
+      const tasks = relation('tasks', 'db-tasks');
+      const live = { rows: [row('t1', {})] };
+      const resolveDatabase = (): DatabaseSource => ({ schema: [title], rows: live.rows });
+      const engine = new ComputedProperties('db');
+      const rows = [row('p', { tasks: [{ id: 't1' }] })];
+
+      engine.apply([title, tasks], rows, { databaseId: 'db', now: NOW, resolveDatabase });
+      live.rows = [];
+      expect(valueOf(engine.apply([title, tasks], rows, { databaseId: 'db', now: NOW, resolveDatabase }), 'p', tasks)).toEqual([]);
+    });
+  });
 });

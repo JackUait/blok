@@ -1082,6 +1082,16 @@ describe('Blocks', () => {
     });
   });
 
+  it('takes a new order of more blocks than a call can take as arguments', () => {
+    const blocks = createBlocks();
+    const block = createMockBlock('block');
+
+    blocks.push(block);
+    blocks.reorder(Array.from({ length: 300_000 }, () => block));
+
+    expect(blocks.length).toBe(300_000);
+  });
+
   describe('insertMany', () => {
     it('reads the selection before the blocks are on the page, where the read is cheap', () => {
       const blocks = createBlocks();
@@ -1418,6 +1428,85 @@ describe('Blocks', () => {
         expect(blocks.blocks[0]).toBe(block1);
         expect(block1.call).not.toHaveBeenCalledWith(BlockToolAPI.REMOVED, expect.anything());
       });
+    });
+  });
+
+  describe('the cost of one block in a long document', () => {
+    beforeEach(() => {
+      vi.clearAllMocks();
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    const realBlock = (id: string): Block => {
+      const block = createMockBlock(id);
+
+      registerBlockHolder(block.holder, block);
+
+      return block;
+    };
+
+    /** Counts the searches and copies that walk the whole array. */
+    const walksOf = (blocks: Blocks): (() => number) => {
+      const spies = (['includes', 'indexOf', 'find', 'slice'] as const).map((method) => vi.spyOn(blocks.blocks, method));
+
+      return () => spies.reduce((sum, spy) => sum + spy.mock.calls.length, 0);
+    };
+
+    it('removes blocks without a walk over the rest', () => {
+      const blocks = createBlocks();
+
+      blocks.insertMany(Array.from({ length: 50 }, (_, index) => realBlock(`b${index}`)), 0);
+      const walks = walksOf(blocks);
+
+      while (blocks.length > 0) {
+        blocks.remove(0);
+      }
+
+      expect(walks()).toBe(0);
+      expect(workingArea.children).toHaveLength(0);
+    });
+
+    it('activates blocks that joined the array together without a walk over it', () => {
+      const blocks = createBlocks();
+      const added = Array.from({ length: 50 }, (_, index) => realBlock(`b${index}`));
+
+      added.forEach((block, index) => blocks.addToArray(index, block));
+      const walks = walksOf(blocks);
+
+      added.forEach((block) => blocks.activateBlock(block));
+
+      expect(walks()).toBe(0);
+      expect(Array.from(workingArea.children)).toEqual(added.map((block) => block.holder));
+    });
+
+    it('activates a first child without a copy of the document', () => {
+      const blocks = createBlocks();
+      const child = createMockBlock('child', 'paragraph', 'gone');
+      const next = realBlock('next');
+
+      blocks.push(next);
+      blocks.addToArray(0, child);
+      const walks = walksOf(blocks);
+
+      blocks.activateBlock(child);
+
+      expect(walks()).toBe(0);
+      expect(Array.from(workingArea.children)).toEqual([child.holder, next.holder]);
+    });
+
+    it('moves a block without a walk over the document', () => {
+      const blocks = createBlocks();
+
+      blocks.insertMany(Array.from({ length: 5 }, (_, index) => realBlock(`b${index}`)), 0);
+      const walks = walksOf(blocks);
+
+      blocks.move(3, 1);
+
+      expect(walks()).toBe(0);
+      expect(blocks.array.map((block) => block.id)).toEqual(['b0', 'b2', 'b3', 'b1', 'b4']);
     });
   });
 
@@ -2524,6 +2613,53 @@ describe('Blocks', () => {
 
       expect(byId('b').holder.parentElement).toBe(slot);
       expect(domIds(workingArea)).toEqual(['a', 'c']);
+    });
+
+    /** Thousands of blocks an undo brings back into one slot, each far from the next one there. */
+    const crowd = (): { blocks: Blocks; byId: (id: string) => Block; slot: HTMLElement; mountAt: (index: number) => void } => {
+      const { blocks, byId } = arranged(Array.from({ length: 60 }, (_, at) => ({ id: `b${at}` })));
+      const slot = document.createElement('div');
+
+      blocks.array.forEach((block) => registerBlockHolder(block.holder, block));
+
+      return { blocks, byId, slot, mountAt: (index) => blocks.mount(byId(`b${index}`), index, slot) };
+    };
+
+    it.each([
+      ['at its end', [], Array.from({ length: 40 }, (_, at) => `b${at}`)],
+      ['before a later block', ['b59'], [...Array.from({ length: 40 }, (_, at) => `b${at}`), 'b59']],
+    ])('asks the children of a slot once while blocks are added %s', (_, present, order) => {
+      const { byId, slot, mountAt } = crowd();
+
+      present.forEach((id) => slot.appendChild(byId(id).holder));
+      const listed = vi.spyOn(Array, 'from');
+
+      Array.from({ length: 40 }).forEach((__, index) => {
+        // Where a new block is first drawn: often already in the slot, after the one before it.
+        slot.insertBefore(byId(`b${index}`).holder, index === 0 ? null : byId(`b${index - 1}`).holder.nextSibling);
+        // A new child is mounted once for its parent and once for its place.
+        mountAt(index);
+        mountAt(index);
+      });
+      const walks = listed.mock.calls.filter(([list]) => list === slot.children).length;
+
+      expect(domIds(slot)).toEqual(order);
+      expect(walks).toBeLessThanOrEqual(1);
+    });
+
+    it('asks again when the slot or the array changed after the last mount', () => {
+      const { blocks, byId, slot, mountAt } = crowd();
+
+      [0, 1, 2].forEach(mountAt);
+      slot.appendChild(byId('b30').holder);
+      mountAt(10);
+      expect(domIds(slot)).toEqual(['b0', 'b1', 'b2', 'b10', 'b30']);
+
+      byId('b30').holder.remove();
+      blocks.mount(byId('b10'), 10, slot);
+      blocks.relocate([byId('b0')], 40);
+      blocks.mount(byId('b12'), 11, slot);
+      expect(domIds(slot)).toEqual(['b12', 'b0', 'b1', 'b2', 'b10']);
     });
 
     it('is a move: no rendered hook, array untouched', () => {

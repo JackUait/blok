@@ -1,10 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { beforeAll, describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import { openCellEditor } from '../../../../../src/tools/database/cells';
 import type { CellEditorContext } from '../../../../../src/tools/database/cells/types';
 import type { PropertyDefinition, PropertyType } from '../../../../../src/tools/database/types';
 import { PopoverRegistry } from '../../../../../src/components/utils/popover/popover-registry';
-import { makeAnchor, makeEditorContext, makeProperty } from './helpers';
+import { makeAnchor, makeEditorContext, makeProperty, loadCellEditors } from './helpers';
+
+beforeAll(loadCellEditors);
 
 /** The row page's value cell, as notion-spec §7 measures it: 434x34 at (1002, 434) → editor at 1001, 435 wide. */
 const CELL = { x: 100, y: 200, width: 434, height: 34 };

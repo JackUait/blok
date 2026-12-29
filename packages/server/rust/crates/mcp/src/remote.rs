@@ -4,7 +4,7 @@
 //! headless-session.ts a headless agent uses, plus src/mcp/live/live-session.ts.
 //! The bundle plans each batch; the task exports, applies and sends.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -14,6 +14,7 @@ use blok_collab_wire::{Message, decode, encode};
 use blok_jsjson::{Node, Options as JsonOptions, parse_node};
 use blok_yjs::{Direction, Doc, Options as DocOptions};
 use ring::rand::{SecureRandom, SystemRandom};
+use serde_json::value::RawValue;
 use serde_json::{Map, Value, json};
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::{Instant, sleep_until};
@@ -21,8 +22,11 @@ use tokio::time::{Instant, sleep_until};
 use crate::awareness::{self, Awareness};
 use crate::bundle::{Bundle, BundleInvoker, Obj};
 use crate::errors::{Fault, HostError};
+use crate::held_document::{self, HeldDocument};
 use crate::live::Tickets;
 use crate::outbound::Outbound;
+use crate::reads_ahead::Place;
+use crate::room_export::RoomExport;
 use crate::ws::{self, Event, Refused, Socket};
 
 const SUPPORTED_FORMAT: i32 = 2;
@@ -170,6 +174,7 @@ pub struct ExecuteInput {
 }
 
 enum Command {
+    Prepare(Place),
     Execute(ExecuteInput, oneshot::Sender<Result<Executed, Fault>>),
     Read(Value, Value, oneshot::Sender<Result<String, Fault>>),
     IsEmpty(oneshot::Sender<Result<bool, Fault>>),
@@ -244,6 +249,11 @@ impl RemoteRoom {
             .map_err(|_| Fault::Internal("the room is gone".to_owned()))?
     }
 
+    /// Lets an engine read the document once `start` is called.
+    pub(crate) fn preparing(&self) -> Preparing {
+        Preparing(self.commands.downgrade())
+    }
+
     /// `{ unsavedBatches, hostRecordLags }`, after the room said goodbye.
     pub async fn close(&self) -> Value {
         let (reply, answer) = oneshot::channel();
@@ -256,12 +266,30 @@ impl RemoteRoom {
     }
 }
 
+/// Starts a room's reading ahead of its first call. Weak, so that it does not
+/// keep a closed room running.
+pub(crate) struct Preparing(mpsc::WeakUnboundedSender<Command>);
+
+impl Preparing {
+    pub(crate) fn start(self, place: Place) {
+        if let Some(commands) = self.0.upgrade() {
+            let _ = commands.send(Command::Prepare(place));
+        }
+    }
+}
+
 /// Joins the room and waits for its first sync, up to SYNC_TIMEOUT.
 pub async fn open(shared: Arc<LiveShared>, spec: RoomSpec) -> Result<RemoteRoom, Fault> {
     let (commands, received) = mpsc::unbounded_channel();
     let (synced, first_sync) = oneshot::channel();
     let room = Room::new(shared.clone(), spec, synced);
-    tokio::spawn(room.run(received));
+    tokio::spawn(async move {
+        let mut room = room;
+        room.run(received).await;
+        // Freeing a big document takes long, and whoever closed the room may
+        // wait on this thread.
+        tokio::task::spawn_blocking(move || drop(room));
+    });
     let waited = tokio::time::timeout(SYNC_TIMEOUT, first_sync).await;
     match waited {
         Ok(Ok(Ok(protocol))) => Ok(RemoteRoom { commands, protocol }),
@@ -317,7 +345,8 @@ struct Batch {
 }
 
 enum Approved {
-    Yes,
+    /// The key an engine keeps the approved document under, if it does.
+    Yes(Option<String>),
     Ask(Value),
     /// The result to answer with; nothing runs.
     Refused(String),
@@ -376,6 +405,11 @@ struct Room {
     doc: Doc,
     local: Arc<Mutex<Vec<Vec<u8>>>>,
     count: Arc<AtomicU64>,
+    /// `doc` as exported last, at that `count`. Dropped when `doc` or `count` is replaced.
+    held: Option<(u64, Arc<HeldDocument>)>,
+    /// Dropped when the room ends: ends a read ahead that still waits.
+    reading: Option<oneshot::Sender<()>>,
+    room_export: RoomExport,
     awareness: Awareness,
     random: SystemRandom,
     socket: Option<Socket>,
@@ -520,6 +554,9 @@ impl Room {
             doc,
             local,
             count,
+            held: None,
+            reading: None,
+            room_export: RoomExport::default(),
             awareness,
             random: SystemRandom::new(),
             socket: None,
@@ -575,7 +612,7 @@ impl Room {
 
     // ---- the loop ----
 
-    async fn run(mut self, mut commands: mpsc::UnboundedReceiver<Command>) {
+    async fn run(&mut self, mut commands: mpsc::UnboundedReceiver<Command>) {
         loop {
             if self.phase == Phase::Terminal && self.first_sync.is_none() && self.end.is_none() {
                 // Terminal before anyone held the room: nothing more to do.
@@ -599,7 +636,10 @@ impl Room {
                         let _ = reply.send(answer);
                     }
                     Some(Command::Document(reply)) => {
-                        let document = self.export().await;
+                        let document = self
+                            .export()
+                            .await
+                            .map(|held| held.document().to_owned());
                         #[cfg(test)]
                         let document = if self.shared.bundle.fail_room_read.load(Ordering::SeqCst) {
                             Err(Fault::Internal("failed for a test".to_owned()))
@@ -615,6 +655,18 @@ impl Room {
                     Some(Command::Read(view, actor, reply)) => {
                         let answer = self.read(&view, &actor).await;
                         let _ = reply.send(answer);
+                    }
+                    Some(Command::Prepare(place)) => {
+                        if self.end.is_none()
+                            && let Ok(held) = self.held().await
+                        {
+                            let mut mcp = self.shared.flags.clone();
+                            mcp["mode"] = json!("live");
+                            mcp["write"] = json!(!self.read_only);
+                            let (reading, gone) = oneshot::channel();
+                            self.reading = Some(reading);
+                            held.prepare(self.shared.bundle.clone(), mcp, gone, place);
+                        }
                     }
                     Some(Command::IsEmpty(reply)) => {
                         let answer = match self.end.clone() {
@@ -829,6 +881,7 @@ impl Room {
             return;
         }
         self.end = Some(end.clone());
+        self.reading = None;
         let error = self.end_error(&end);
         for batch in &mut self.batches {
             if let Some(waiter) = batch.waiter.take() {
@@ -924,6 +977,7 @@ impl Room {
         doc.enable_undo();
         watch(&doc, &self.local, &self.count);
         self.doc = doc;
+        self.held = None;
         self.lineage = None;
         self.schedule_reconnect(code);
     }
@@ -1084,6 +1138,7 @@ impl Room {
         if let Some(waiting) = self.first_sync.take() {
             // l<n> counts updates from the session's start, not the first sync.
             self.count.store(0, Ordering::SeqCst);
+            self.held = None;
             let _ = waiting.send(Ok(self.protocol));
         }
         self.drain().await;
@@ -1241,6 +1296,7 @@ impl Room {
         doc.enable_undo();
         watch(&doc, &self.local, &self.count);
         self.doc = doc;
+        self.held = None;
         // Their steps lived in the old copy.
         self.done.clear();
         self.undone.clear();
@@ -1437,35 +1493,39 @@ impl Room {
 
     // ---- the agent ----
 
-    fn session_input(&self, write: bool, document: &str, actor: &Value) -> Obj {
+    /// The input of a call on the room; `HeldDocument::call` adds the document.
+    fn session_input(&self, write: bool, actor: &Value) -> Obj {
         let mut mcp = self.shared.flags.clone();
         mcp["mode"] = json!("live");
         mcp["write"] = json!(write);
         let n = self.count.load(Ordering::SeqCst);
-        Obj::new()
-            .val("mcp", &mcp)
-            .raw("document", document)
-            .val("actor", actor)
-            .val(
-                "revision",
-                &json!({ "now": format!("l{n}"), "afterWrite": format!("l{}", n + 1) }),
-            )
+        Obj::new().val("mcp", &mcp).val("actor", actor).val(
+            "revision",
+            &json!({ "now": format!("l{n}"), "afterWrite": format!("l{}", n + 1) }),
+        )
     }
 
-    async fn export(&self) -> Result<String, Fault> {
-        self.export_doc(&self.doc).await
+    async fn held(&mut self) -> Result<Arc<HeldDocument>, Fault> {
+        let count = self.count.load(Ordering::SeqCst);
+        if let Some((at, held)) = &self.held
+            && *at == count
+        {
+            return Ok(held.clone());
+        }
+        let mut held = self.export().await?;
+        if let Some((_, before)) = &self.held {
+            held = held.following(before);
+        }
+        let held = Arc::new(held);
+        self.held = Some((count, held.clone()));
+        Ok(held)
     }
 
-    async fn export_doc(&self, doc: &Doc) -> Result<String, Fault> {
-        let exported = self
-            .shared
-            .converter
-            .export(doc)
+    async fn export(&mut self) -> Result<HeldDocument, Fault> {
+        self.room_export
+            .export(&self.shared.converter, &self.doc)
             .await
-            .map_err(|e| Fault::Internal(e.to_string()))?;
-        let bytes = blok_collab_docendpoint::serialize(&blok_jsjson::Value::Object(exported))
-            .map_err(|e| Fault::Internal(e.to_string()))?;
-        Ok(String::from_utf8_lossy(&bytes).into_owned())
+            .map_err(Fault::Internal)
     }
 
     async fn pages_needed(
@@ -1477,25 +1537,24 @@ impl Room {
         if self.end.is_some() || self.read_only {
             return Ok(json!({ "count": 0 }));
         }
-        let document = self.export().await?;
+        let held = self.held().await?;
         let input = self
-            .session_input(!self.read_only, &document, actor)
+            .session_input(!self.read_only, actor)
             .val("batch", batch)
             .val("approval", approval);
-        let input = input.finish();
-        Ok(self.shared.bundle.call("agentPagesNeeded", &input).await?)
+        let needed = held
+            .call(&self.shared.bundle, "agentPagesNeeded", input)
+            .await?;
+        Ok(needed.to_value())
     }
 
     async fn read(&mut self, view: &Value, actor: &Value) -> Result<String, Fault> {
         if let Some(end) = self.end.clone() {
             return Err(self.end_error(&end).into());
         }
-        let document = self.export().await?;
-        let input = self
-            .session_input(!self.read_only, &document, actor)
-            .val("view", view)
-            .finish();
-        let raw = self.shared.bundle.call_raw("mcpRead", &input).await?;
+        let held = self.held().await?;
+        let input = self.session_input(!self.read_only, actor).val("view", view);
+        let raw = held.call(&self.shared.bundle, "mcpRead", input).await?;
         Ok(raw.text("answer").unwrap_or("null").to_owned())
     }
 
@@ -1525,10 +1584,12 @@ impl Room {
         } else {
             None
         };
-        let document = self.export().await?;
+        let held = self.held().await?;
+        let next_key = held_document::new_key();
         let mut call = self
-            .session_input(!self.read_only, &document, &input.actor)
+            .session_input(!self.read_only, &input.actor)
             .val("batch", &input.batch)
+            .next_document(&next_key)
             .val("approval", &input.approval);
         if let Some(history) = &version_history {
             call = call.val("versionHistory", history);
@@ -1545,11 +1606,7 @@ impl Room {
         if !input.page_writes.is_empty() {
             call = call.val("pageWrites", &json!(input.page_writes));
         }
-        let out = self
-            .shared
-            .bundle
-            .call_raw("agentExecute", &call.finish())
-            .await?;
+        let out = held.call(&self.shared.bundle, "agentExecute", call).await?;
         if let Some(ask) = out.value("ask") {
             return Ok(Executed::Ask(ask));
         }
@@ -1572,14 +1629,29 @@ impl Room {
         }
         let edits = out.text("edits").unwrap_or("[]").to_owned();
         if edits != "[]" {
-            self.apply(
-                &edits,
-                out.text("document").unwrap_or("{}"),
-                &result_text,
-                &document,
-                comments_only(&input.batch),
-            )
-            .await?;
+            let exported = self
+                .apply(
+                    &edits,
+                    out.text("document").unwrap_or("{}"),
+                    &result_text,
+                    &held,
+                    comments_only(&input.batch),
+                )
+                .await?;
+            if let Some(exported) = exported {
+                // The engine keeps what the batch made under `next_key`.
+                let same = self
+                    .room_export
+                    .same_as(out.text("document").unwrap_or("{}"));
+                self.held = Some((
+                    self.count.load(Ordering::SeqCst),
+                    Arc::new(if same {
+                        exported.named(&next_key)
+                    } else {
+                        exported
+                    }),
+                ));
+            }
             // A comment batch leaves the undo history alone, as Node's executor does.
             if !comments_only(&input.batch) {
                 self.marks_past.push(Mark::Own);
@@ -1684,30 +1756,28 @@ impl Room {
         })
     }
 
+    /// Writes the edits to the room and answers its document after them.
     async fn apply(
         &mut self,
         edits: &str,
         after: &str,
         result: &str,
-        before: &str,
+        before: &HeldDocument,
         comments: bool,
-    ) -> Result<(), Fault> {
+    ) -> Result<Option<HeldDocument>, Fault> {
         let ops = blok_blokagent::translate(&parse(edits)?, &parse(after)?, &parse(result)?)
             .map_err(|e| Fault::Internal(format!("{e:?}")))?;
-        let before_blocks = blocks_of(before);
         let edits: Value = serde_json::from_str(edits).unwrap_or(Value::Null);
         if comments {
             // A person's comment is no undo step, so neither is the agent's.
-            return self
-                .shared
-                .converter
-                .apply_ops(&self.doc, &ops)
-                .await
-                .map_err(|err| {
-                    self.read_only = true;
-                    Fault::Internal(err.to_string())
-                });
+            let applied = self.shared.converter.apply_ops(&self.doc, &ops).await;
+            if let Err(err) = applied {
+                self.read_only = true;
+                return Err(Fault::Internal(err.to_string()));
+            }
+            return Ok(self.export().await.ok());
         }
+        let before_blocks = before.blocks();
         let mut step = Step {
             serial: None,
             ids: BTreeSet::new(),
@@ -1715,7 +1785,7 @@ impl Room {
             parents: BTreeSet::new(),
             shape: String::new(),
         };
-        step_ids(&edits, &before_blocks, &mut step);
+        step_ids(&edits, before_blocks, &mut step);
         let stacked = self.doc.stack_top(Direction::Undo);
         self.doc.set_capturing(true);
         let applied = self.shared.converter.apply_ops(&self.doc, &ops).await;
@@ -1735,7 +1805,8 @@ impl Room {
                 "failed for a test after the room write".to_owned(),
             ));
         }
-        let after_blocks = blocks_of(&self.export().await?);
+        let exported = self.export().await?;
+        let after_blocks = exported.blocks();
         for block in before_blocks.iter().chain(after_blocks.iter()) {
             if let Some(id) = str_of(block, "id")
                 && step.ids.contains(id)
@@ -1746,7 +1817,7 @@ impl Room {
         }
         let top = self.doc.stack_top(Direction::Undo);
         step.serial = if top != stacked { top } else { None };
-        step.shape = shape(&step, &after_blocks);
+        step.shape = shape(&step, after_blocks);
         self.done.push(step);
         self.undone.clear();
         while self.done.len() > HISTORY_STEPS {
@@ -1755,7 +1826,7 @@ impl Room {
                 self.doc.forget_step(serial);
             }
         }
-        Ok(())
+        Ok(Some(exported))
     }
 
     /// history.undo / history.redo: the bundle checks the call, then the
@@ -1767,7 +1838,8 @@ impl Room {
             .call_raw(
                 "agentExecute",
                 &self
-                    .session_input(!self.read_only, r#"{"blocks":[]}"#, &input.actor)
+                    .session_input(!self.read_only, &input.actor)
+                    .raw("document", r#"{"blocks":[]}"#)
                     .val("batch", &input.batch)
                     .finish(),
             )
@@ -1837,10 +1909,15 @@ impl Room {
             let after = fork.stack_top(other);
             replayed = Some((if after != before { after } else { None }, update));
         }
-        let target = self.export_doc(&fork).await?;
+        let mut fork_export = RoomExport::default();
+        let target = fork_export
+            .export(&self.shared.converter, &fork)
+            .await
+            .map_err(Fault::Internal)?;
+        let held = self.held().await?;
         // Node asks before it checks for a conflict.
-        match self.approve_replay(input, &target, direction).await? {
-            Approved::Yes => {}
+        let kept_as = match self.approve_replay(input, &held, target.document()).await? {
+            Approved::Yes(key) => key,
             Approved::Ask(question) => {
                 self.put_back(undo, step);
                 return Ok(Executed::Ask(question));
@@ -1852,11 +1929,11 @@ impl Room {
                     delivery: Delivery::None,
                 });
             }
-        }
+        };
         let mut step = step;
-        let blocks = blocks_of(&self.export().await?);
+        let blocks = held.blocks();
         let top = self.doc.stack_top(direction);
-        if shape(&step, &blocks) != step.shape || (step.serial.is_some() && top != step.serial) {
+        if shape(&step, blocks) != step.shape || (step.serial.is_some() && top != step.serial) {
             let word = if undo { "undone" } else { "redone" };
             let message = format!(
                 "Someone else changed the blocks this step added, removed or moved, so it can no longer be {word}. Re-read the document before retrying."
@@ -1867,6 +1944,7 @@ impl Room {
                 delivery: Delivery::None,
             });
         }
+        step.shape = shape(&step, target.blocks());
         if let Some((serial, update)) = replayed {
             step.serial = serial;
             watch(&fork, &self.local, &self.count);
@@ -1878,8 +1956,16 @@ impl Room {
                     .push(update);
                 self.count.fetch_add(1, Ordering::SeqCst);
             }
+            // The doc is the fork now, and `target` is its export.
+            self.room_export = fork_export;
+            self.held = Some((
+                self.count.load(Ordering::SeqCst),
+                Arc::new(match kept_as {
+                    Some(key) => target.named(&key),
+                    None => target,
+                }),
+            ));
         }
-        step.shape = shape(&step, &blocks_of(&target));
         if undo {
             self.undone.push(step);
             let mark = self.marks_past.pop().unwrap_or(Mark::Own);
@@ -1947,51 +2033,22 @@ impl Room {
     async fn approve_replay(
         &self,
         input: &ExecuteInput,
+        held: &HeldDocument,
         target: &str,
-        direction: Direction,
     ) -> Result<Approved, Fault> {
-        let target: Value =
-            serde_json::from_str(target).map_err(|e| Fault::Internal(e.to_string()))?;
-        let document = self.export().await?;
-        let mut mcp = self.shared.flags.clone();
-        mcp["mode"] = json!("live");
-        mcp["write"] = json!(!self.read_only);
-        // The carried history is kept only at the document's own revision.
-        let read = self
-            .shared
-            .bundle
-            .call_raw(
-                "mcpRead",
-                &Obj::new()
-                    .val("mcp", &mcp)
-                    .raw("document", &document)
-                    .val("actor", &input.actor)
-                    .val("view", &json!({}))
-                    .finish(),
-            )
-            .await?;
-        let view: Value = serde_json::from_str(read.text("answer").unwrap_or("null"))
+        let next_key = held_document::new_key();
+        let replay = change_between(held.document(), target)
+            .and_then(|change| serde_json::to_string(&change))
             .map_err(|e| Fault::Internal(e.to_string()))?;
-        let revision = view
-            .pointer("/structuredContent/revision")
-            .cloned()
-            .unwrap_or(Value::Null);
-        let history = if direction == Direction::Undo {
-            json!({ "past": [target], "future": [], "revision": revision })
-        } else {
-            json!({ "past": [], "future": [target], "revision": revision })
-        };
-        let out = self
-            .shared
-            .bundle
-            .call_raw(
+        let out = held
+            .call(
+                &self.shared.bundle,
                 "agentExecute",
-                &self
-                    .session_input(!self.read_only, &document, &input.actor)
-                    .val("history", &history)
+                self.session_input(!self.read_only, &input.actor)
+                    .next_document(&next_key)
+                    .raw("replay", &replay)
                     .val("batch", &input.batch)
-                    .val("approval", &input.approval)
-                    .finish(),
+                    .val("approval", &input.approval),
             )
             .await?;
         if let Some(ask) = out.value("ask") {
@@ -2002,7 +2059,7 @@ impl Room {
                 out.text("result").unwrap_or("{}").to_owned(),
             ));
         }
-        Ok(Approved::Yes)
+        Ok(Approved::Yes(out.has("kept").then_some(next_key)))
     }
 
     /// Reads the room until the doc counts an update past `before`, or
@@ -2462,15 +2519,77 @@ fn uuid(bytes: &[u8; 16]) -> String {
     )
 }
 
-fn blocks_of(document: &str) -> Vec<Value> {
-    serde_json::from_str::<Value>(document)
-        .ok()
-        .and_then(|d| d.get("blocks").and_then(Value::as_array).cloned())
-        .unwrap_or_default()
+#[derive(serde::Deserialize)]
+struct BlockLinks {
+    #[serde(default)]
+    id: String,
+    #[serde(default)]
+    parent: Option<String>,
+}
+
+/// The bundle's replay input (changedDocument in src/view/server-runtime.ts):
+/// the blocks a step writes, those it takes out, the root's order after it and
+/// the page's own fields. No root: its order stays.
+#[derive(serde::Serialize)]
+pub(crate) struct StepChange<'a> {
+    pub(crate) changed: Vec<&'a RawValue>,
+    pub(crate) removed: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) root: Option<Vec<String>>,
+    pub(crate) page: BTreeMap<String, &'a RawValue>,
+}
+
+/// A document's blocks and its other members, each as its text.
+fn raw_members(
+    document: &str,
+) -> serde_json::Result<(Vec<&RawValue>, BTreeMap<String, &RawValue>)> {
+    let mut page: BTreeMap<String, &RawValue> = serde_json::from_str(document)?;
+    let blocks = page
+        .remove("blocks")
+        .map_or(Ok(Vec::new()), |blocks| serde_json::from_str(blocks.get()))?;
+    Ok((blocks, page))
+}
+
+/// What turns the document `now` into `after`.
+fn change_between<'a>(now: &str, after: &'a str) -> serde_json::Result<StepChange<'a>> {
+    let mut before = BTreeMap::new();
+    for raw in raw_members(now)?.0 {
+        let block: BlockLinks = serde_json::from_str(raw.get())?;
+        before.insert(block.id, raw.get());
+    }
+    let (blocks, page) = raw_members(after)?;
+    let (mut changed, mut root) = (Vec::new(), Vec::new());
+    for raw in blocks {
+        let block: BlockLinks = serde_json::from_str(raw.get())?;
+        if before.remove(&block.id) != Some(raw.get()) {
+            changed.push(raw);
+        }
+        if block.parent.is_none() {
+            root.push(block.id);
+        }
+    }
+    Ok(StepChange {
+        changed,
+        removed: before.into_keys().collect(),
+        root: Some(root),
+        page,
+    })
+}
+
+pub(crate) fn blocks_of(document: &str) -> Vec<Arc<Value>> {
+    #[derive(serde::Deserialize)]
+    struct Blocks {
+        #[serde(default)]
+        blocks: Vec<Value>,
+    }
+    serde_json::from_str::<Blocks>(document).map_or_else(
+        |_| Vec::new(),
+        |read| read.blocks.into_iter().map(Arc::new).collect(),
+    )
 }
 
 /// The blocks a batch added, removed or moved (store-applier.ts applyOne).
-fn step_ids(edits: &Value, before: &[Value], step: &mut Step) {
+fn step_ids(edits: &Value, before: &[Arc<Value>], step: &mut Step) {
     let children_of = |id: &str| -> Vec<String> {
         before
             .iter()
@@ -2534,7 +2653,7 @@ fn step_ids(edits: &Value, before: &[Value], step: &mut Step) {
 
 /// The step's blocks as the document has them now, with each parent's
 /// order of them. Only compared with itself.
-fn shape(step: &Step, blocks: &[Value]) -> String {
+fn shape(step: &Step, blocks: &[Arc<Value>]) -> String {
     let find = |id: &str| blocks.iter().find(|b| str_of(b, "id") == Some(id));
     let placement = |id: &str| -> Value {
         let Some(block) = find(id) else {
@@ -2599,7 +2718,7 @@ fn shape(step: &Step, blocks: &[Value]) -> String {
         .map(|id| match find(id) {
             None => json!("gone"),
             Some(_) if step.placed_only.contains(id) => placement(id),
-            Some(block) => block.clone(),
+            Some(block) => Value::clone(block),
         })
         .collect();
     let parents: Vec<Value> = step
@@ -2629,6 +2748,16 @@ mod tests {
         })
         .unwrap();
         assert!(!page_doc_is_empty(&doc, &fields).unwrap());
+    }
+
+    #[test]
+    fn a_step_change_holds_only_what_the_step_changes() {
+        let now = r#"{"time":1,"title":"Now","blocks":[{"id":"a","data":{"n":1}},{"id":"b","content":["c"]},{"id":"c","parent":"b"},{"id":"d"}]}"#;
+        let after = r#"{"time":1,"title":"Before","blocks":[{"id":"d"},{"id":"a","data":{"n":2}},{"id":"b"}]}"#;
+        assert_eq!(
+            serde_json::to_string(&change_between(now, after).unwrap()).unwrap(),
+            r#"{"changed":[{"id":"a","data":{"n":2}},{"id":"b"}],"removed":["c"],"root":["d","a","b"],"page":{"time":1,"title":"Before"}}"#
+        );
     }
 
     #[test]
@@ -2720,10 +2849,10 @@ mod tests {
 
     #[test]
     fn a_step_counts_the_blocks_it_added_removed_or_moved() {
-        let before = vec![
+        let before = shared(vec![
             json!({ "id": "a", "content": ["c"] }),
             json!({ "id": "c", "parent": "a" }),
-        ];
+        ]);
         let edits = json!([
             { "op": "insert", "block": { "id": "n", "children": [{ "id": "n2", "children": [] }] } },
             { "op": "move", "id": "m" },
@@ -2751,6 +2880,10 @@ mod tests {
         );
     }
 
+    fn shared(blocks: Vec<Value>) -> Vec<Arc<Value>> {
+        blocks.into_iter().map(Arc::new).collect()
+    }
+
     #[test]
     fn a_peer_edit_inside_a_step_block_changes_its_shape() {
         let mut step = Step {
@@ -2760,13 +2893,13 @@ mod tests {
             parents: BTreeSet::from([None]),
             shape: String::new(),
         };
-        let before = vec![json!({ "id": "p1", "data": { "text": "Hello" } })];
+        let before = shared(vec![json!({ "id": "p1", "data": { "text": "Hello" } })]);
         step.shape = shape(&step, &before);
-        let typed = vec![json!({ "id": "p1", "data": { "text": "Hello!" } })];
-        let other = vec![
+        let typed = shared(vec![json!({ "id": "p1", "data": { "text": "Hello!" } })]);
+        let other = shared(vec![
             json!({ "id": "p1", "data": { "text": "Hello" } }),
             json!({ "id": "x", "parent": "q" }),
-        ];
+        ]);
         assert_ne!(shape(&step, &typed), step.shape);
         assert_eq!(shape(&step, &other), step.shape);
         assert_ne!(shape(&step, &[]), step.shape);

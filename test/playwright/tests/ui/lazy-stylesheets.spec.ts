@@ -3,6 +3,7 @@ import type { Browser, Page } from '@playwright/test';
 import type { Blok, OutputBlockData } from '@/types';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
+import { countStyled } from '../helpers/style-trace';
 
 declare global {
   interface Window {
@@ -103,10 +104,10 @@ test.describe('lazy stylesheets', () => {
     expect(ids[0]).toBe('blok-styles');
     expect(ids.slice(1).every((id) => id === '')).toBe(true);
     expect(nonces).toEqual(['n0nce']);
-    // Fonts, database and media (the page has media tools) are in, and Ask AI
-    // needs an assistant. Core loads the toolbox preview sheet at idle, so
-    // whether it is in yet depends on timing.
-    expect(pending.filter((name) => name !== 'presence' && name !== 'block-preview')).toEqual(['askai']);
+    // Fonts, database and media (the page has media tools) are in. Ask AI needs
+    // an assistant, the phone sheet a phone. Core loads the toolbox preview
+    // sheet at idle, so whether it is in yet depends on timing.
+    expect(pending.filter((name) => name !== 'presence' && name !== 'block-preview')).toEqual(['phone-sheet', 'askai']);
     // database.css paints the wrapper in the database ink.
     await expect(page.locator('[data-blok-database-wrapper]').first()).toHaveCSS('color', 'rgb(44, 44, 43)');
   });
@@ -274,6 +275,48 @@ test.describe('lazy stylesheets', () => {
     await expect(card).toBeVisible();
     // block-preview.css fixes the card at 248px.
     await expect(card).toHaveCSS('width', '248px');
+  });
+
+  test('the toolbox preview sheet comes in after the blocks and restyles none of them', async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const release: { now: () => void } = { now: () => undefined };
+    const held = new Promise<void>((resolve) => {
+      release.now = resolve;
+    });
+
+    await page.route(/\/dist\/(?:pure-)?chunks\/block-preview-[\w-]{8}\.mjs$/, async (route) => {
+      const response = await route.fetch();
+
+      if ((await response.text()).includes('/*! tailwindcss')) {
+        await held;
+      }
+      await route.fulfill({ response });
+    });
+    await page.goto(TEST_PAGE_URL);
+    await page.waitForFunction(() => typeof window.Blok === 'function');
+    const asked = page.waitForRequest(/block-preview-[\w-]{8}\.mjs$/);
+
+    await mount(page, 'blok', Array.from({ length: 200 }, (_, at) => ({ id: `p${at}`, type: 'paragraph', data: { text: `Line ${at}` } })));
+    await asked;
+    // The page's other idle work ends before the count starts.
+    await page.waitForLoadState('load');
+    await page.evaluate(() => new Promise<void>((resolve) => {
+      setTimeout(resolve, 500);
+    }));
+    const elements = await page.evaluate(() => document.querySelectorAll('*').length);
+
+    const styled = await countStyled(page, async () => {
+      release.now();
+      await page.waitForFunction(() => [...document.querySelectorAll('style')].some((tag) => /--blok-preview-video-second:\s*8/.test(tag.textContent ?? '')));
+      await page.evaluate(() => new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }));
+    });
+
+    expect(elements).toBeGreaterThan(1000);
+    expect(styled).toBeLessThan(elements / 10);
+    await context.close();
   });
 
   test('under a nonce-only style policy the lazy sheets still apply', async ({ browser }) => {

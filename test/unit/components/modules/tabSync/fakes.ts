@@ -303,6 +303,7 @@ export const createFakeBlok = (options: { recordId?: string; minted?: boolean; r
         remoteOrigins.add(origin);
         Y.applyUpdate(doc, u, origin);
       }),
+      holdsSameBlocks: vi.fn((_u: Uint8Array): boolean => false),
       onDocUpdate: (l: (u: Uint8Array, origin: unknown) => void) => {
         updateListeners.add(l);
 

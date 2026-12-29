@@ -425,3 +425,49 @@ describe('avatar layer — teardown', () => {
     expect(holder.outerHTML).toBe(before);
   });
 });
+
+describe('avatar layer — a block far from the screen', () => {
+  const near = new Map<Element, () => void>();
+
+  beforeEach(() => {
+    near.clear();
+    vi.useFakeTimers();
+    vi.stubGlobal('IntersectionObserver', class {
+      public constructor(private readonly callback: (entries: Array<{ isIntersecting: boolean; target: Element }>) => void) {}
+
+      public observe(target: Element): void {
+        near.set(target, () => this.callback([{ isIntersecting: true, target }]));
+      }
+
+      public unobserve(target: Element): void {
+        near.delete(target);
+      }
+
+      public disconnect(): void {
+        near.clear();
+      }
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('gets its faces when it comes near, and nothing before that', () => {
+    const harness = setup();
+    const holder = harness.holderOf('block-1');
+    const box = vi.spyOn(holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 50_000, 100, 40));
+    const range = vi.spyOn(Range.prototype, 'getBoundingClientRect');
+
+    harness.layer.render([peer(1)]);
+
+    expect(harness.gutterOf('block-1')).toBeNull();
+    expect(range).not.toHaveBeenCalled();
+
+    box.mockReturnValue(new DOMRect(0, 900, 100, 40));
+    near.get(holder)?.();
+    vi.advanceTimersByTime(20);
+
+    expect(harness.facesIn('block-1')).toHaveLength(1);
+  });
+});

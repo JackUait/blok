@@ -14,6 +14,7 @@ import { DEFAULT_LANGUAGE, GUTTER_LINE_STYLES, LANGUAGE_COLORS, LANGUAGES, PLAIN
 import { buildCalloutDOM } from '../../../tools/callout/dom-builder';
 import { calloutColorStyle } from '../../../tools/callout/colors';
 import { buildCodeDOM, setActiveViewMode } from '../../../tools/code/dom-builder';
+import { pageTheme } from '../../../tools/code/page-theme';
 import { createMarker } from '../../../tools/list/dom-builder';
 import { DATA_ATTR } from '../../constants/data-attributes';
 import { isSheetLoaded, loadSheet } from '../../utils/lazy-styles';
@@ -744,7 +745,7 @@ const MATH_RENDER_MS = 150;
 
 /** Mermaid stays out of core until an agent writes a diagram; the real block loads it then too. */
 const renderPreview = async (language: string, code: string): Promise<string> =>
-  (language === 'mermaid' ? (await import('../../../tools/code/mermaid-loader')).renderMermaid(code) : renderLatex(code));
+  (language === 'mermaid' ? (await import('../../../tools/code/mermaid-loader')).renderMermaid(code, pageTheme) : renderLatex(code));
 
 /**
  * The editable code block's markup, as the real block renders: its controls show on hover only,

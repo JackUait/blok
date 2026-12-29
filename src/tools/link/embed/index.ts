@@ -45,6 +45,7 @@ import {
   type EmbedMatch,
   type EmbedService,
 } from '../registry';
+import { isObject } from '../../../shared/type-guards';
 import { brandMarkElement } from '../../../components/utils/brand-mark-services';
 import { embedTypeIcon } from '../paste-menu/items';
 import { createUrlMirror } from '../../../components/utils/url-mirror';
@@ -55,6 +56,7 @@ import { renderEmbedPreview } from './preview';
 import { DEFAULT_HEIGHT, DEFAULT_WIDTH, clampRatioHeight, embedFrameSize, embedMinHeightPx, embedMinWidthPx } from './frame-size';
 import { overrideStatic } from '../../../components/utils/override-static';
 import type { LazySheet } from '../../../components/utils/lazy-styles';
+import { whenNearViewport } from '../../../components/utils/near-viewport';
 import { hugPlate } from '../../../components/utils/plate-hug';
 
 export interface EmbedData extends BlockToolData {
@@ -76,6 +78,16 @@ export interface EmbedData extends BlockToolData {
 const TELEGRAM_WIDGET_SRC = 'https://telegram.org/js/telegram-widget.js?22';
 const TWITTER_WIDGET_SRC = 'https://platform.twitter.com/widgets.js';
 const THREADS_WIDGET_SRC = 'https://www.threads.com/embed.js';
+
+/** `window.instgrm.Embeds.process`, which the Threads script shares with Instagram's. */
+const drawThreadsPosts = (): void => {
+  const sdk: unknown = Reflect.get(window, 'instgrm');
+  const embeds = isObject(sdk) ? sdk.Embeds : undefined;
+
+  if (isObject(embeds) && typeof embeds.process === 'function') {
+    Reflect.apply(embeds.process, embeds, []);
+  }
+};
 
 /**
  * Gate every URL that reaches a live sink (iframe `src`, widget anchor
@@ -236,6 +248,7 @@ export class Embed implements BlockTool {
   private data: Partial<EmbedData>;
   private root: HTMLElement | null = null;
   private resizeDetach: (() => void)[] = [];
+  private stopNearWatch: () => void = () => undefined;
   /** Whether the reader clicked to load this generic embed. Lives only here, never in saved data. */
   private genericLoaded = false;
   /** Stable id linking the URL input to its inline error via aria-describedby. */
@@ -510,6 +523,7 @@ export class Embed implements BlockTool {
       return;
     }
 
+    this.stopNearWatch();
     this.detachResizers();
     hugPlate(this.root, null);
 
@@ -560,11 +574,28 @@ export class Embed implements BlockTool {
     }
   }
 
+  public destroy(): void {
+    this.stopNearWatch();
+  }
+
+  /**
+   * Adds a provider's script when the post nears the screen. The script turns
+   * every marked quote on the page into a frame, so a quote gets its mark only then.
+   */
+  private startNearViewport(container: HTMLElement, script: HTMLScriptElement, quote?: { element: HTMLElement; mark: string }): void {
+    this.stopNearWatch = whenNearViewport(container, () => {
+      quote?.element.classList.add(quote.mark);
+      container.appendChild(script);
+    }, { print: true });
+  }
+
   /** Only reached for a registry match whose kind is 'script'. */
   private buildScript(service: string): HTMLElement {
     const container = document.createElement('div');
 
     container.setAttribute('data-blok-testid', 'embed-script');
+    // The script and what it draws come while the reader scrolls; they are not edits.
+    container.setAttribute(DATA_ATTR.mutationFree, 'true');
 
     const remoteId = this.data.source ? matchEmbedService(this.data.source)?.remoteId ?? '' : '';
 
@@ -575,7 +606,7 @@ export class Embed implements BlockTool {
       script.src = TELEGRAM_WIDGET_SRC;
       script.setAttribute('data-telegram-post', remoteId);
       script.setAttribute('data-width', '100%');
-      container.appendChild(script);
+      this.startNearViewport(container, script);
 
       return container;
     }
@@ -586,7 +617,6 @@ export class Embed implements BlockTool {
       // still produce the official markup.
       const threadsQuote = document.createElement('blockquote');
 
-      threadsQuote.className = 'text-post-media';
       threadsQuote.setAttribute('data-text-post-permalink', this.embedSrc());
       threadsQuote.setAttribute('data-text-post-version', '0');
 
@@ -601,7 +631,9 @@ export class Embed implements BlockTool {
 
       threadsScript.async = true;
       threadsScript.src = THREADS_WIDGET_SRC;
-      container.appendChild(threadsScript);
+      // The script draws the marked posts only on its first run. Later ones have to ask.
+      threadsScript.addEventListener('load', drawThreadsPosts);
+      this.startNearViewport(container, threadsScript, { element: threadsQuote, mark: 'text-post-media' });
 
       return container;
     }
@@ -614,8 +646,6 @@ export class Embed implements BlockTool {
     // matched the X registry pattern, which pins the host to x.com/twitter.com.
     const blockquote = document.createElement('blockquote');
 
-    blockquote.className = 'twitter-tweet';
-
     const anchor = document.createElement('a');
 
     anchor.href = toSafeEmbedSrc(this.data.source);
@@ -627,7 +657,7 @@ export class Embed implements BlockTool {
 
     script.async = true;
     script.src = TWITTER_WIDGET_SRC;
-    container.appendChild(script);
+    this.startNearViewport(container, script, { element: blockquote, mark: 'twitter-tweet' });
 
     return container;
   }
@@ -1120,6 +1150,8 @@ export class Embed implements BlockTool {
 
     iframe.setAttribute('data-blok-testid', 'embed-frame');
     iframe.setAttribute('title', this.frameTitle());
+    // Before the address, or the frame starts at once.
+    iframe.setAttribute('loading', 'lazy');
     iframe.src = this.embedSrc();
     iframe.style.width = '100%';
     iframe.style.height = '100%';
@@ -1139,7 +1171,6 @@ export class Embed implements BlockTool {
       iframe.setAttribute('referrerpolicy', 'no-referrer');
       iframe.setAttribute('credentialless', '');
     }
-    iframe.setAttribute('loading', 'lazy');
     iframe.setAttribute('frameborder', '0');
 
     return iframe;

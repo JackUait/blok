@@ -80,6 +80,12 @@ public sealed class BlokDocumentConversionException : Exception
     Reason = reason;
   }
 
+  internal BlokDocumentConversionException(BlokConversionFailure reason, string message, Exception innerException)
+      : base(message, innerException)
+  {
+    Reason = reason;
+  }
+
   /// <summary>
   /// What went wrong, as a value to branch on. The three constructors that take
   /// a message leave it <see cref="BlokConversionFailure.Unknown"/>.

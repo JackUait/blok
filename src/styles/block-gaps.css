@@ -87,6 +87,8 @@
   --_blok-gap-toggle-kids-bottom: -2px;
   --_blok-gap-toggle-heading-kids: 5.5px;
   --_blok-gap-first-in-toggle: -4px;
+  /* the smallest length a browser keeps, 1/64px */
+  --_blok-gap-step: 0.015625px;
   --_blok-gap-last-in-toggle: -8px;
   --_blok-gap-after-list-in-toggle: -16px;
   /* Notion: 2.5px under the quote line's glyph box, which is the 2.5px of leading at its line box bottom. */
@@ -315,13 +317,11 @@
 }
 
 [data-blok-follows="parent-list"] {
-  --_blok-subpixel: 0.015625px;
-  margin-top: calc(-1 * var(--blok-gap-nested) + var(--_blok-gap-first-in-toggle) - var(--_blok-subpixel));
+  margin-top: calc(-1 * var(--blok-gap-nested) + var(--_blok-gap-first-in-toggle) - var(--_blok-gap-step));
 }
 
 :is([data-blok-component="page"], [data-blok-component="page-link"])[data-blok-follows="parent"] {
-  --_blok-subpixel: 0.015625px;
-  margin-top: calc(-1 * var(--blok-gap-nested) - var(--_blok-subpixel));
+  margin-top: calc(-1 * var(--blok-gap-nested) - var(--_blok-gap-step));
 }
 
 /* One rule per level, not a custom property: a custom property inherits into a container's
@@ -360,7 +360,10 @@
 
 /* ─── Containers ───
    Inside a container the pairs are the page's pairs. What changes is the edge:
-   where the first child starts and where the block after the container starts. */
+   where the first child starts and where the block after the container starts.
+   data-blok-place (block-neighbors.ts) says which child is first, second and last. Never use
+   :first-child here: a slot can hold a spacer for blocks that are off the page.
+   generate-view-css.mjs turns the mark back into :first-child, as the view draws every block. */
 
 /* Toggle and toggle heading: the first child sits 4.5px under the title line,
    plus its own space above. After the last child, 6px more than its own space below. */
@@ -383,21 +386,21 @@
 }
 
 /* A toggle, page link or list item first in a toggle closes up 4px more. */
-[data-blok-toggle-children] > :is([data-blok-component="toggle"], [data-blok-component="page"], [data-blok-component="page-link"], [data-blok-component="list"]):first-child {
+[data-blok-toggle-children] > :is([data-blok-component="toggle"], [data-blok-component="page"], [data-blok-component="page-link"], [data-blok-component="list"])[data-blok-place~="first"] {
   margin-top: var(--_blok-gap-first-in-toggle);
 }
 
 /* A callout's line is its first child, so the page link right under it is the second. */
-[data-blok-component="toggle"] > [data-blok-element-content] > [data-blok-tool] > [data-blok-toggle-children] > :is([data-blok-component="page"], [data-blok-component="page-link"]):first-child,
-[data-blok-component="header"] > [data-blok-element-content] > * > [data-blok-toggle-children] > :is([data-blok-component="page"], [data-blok-component="page-link"]):first-child,
-[data-blok-component="callout"] > [data-blok-element-content] > [data-blok-tool] > [data-blok-toggle-children] > :is([data-blok-component="page"], [data-blok-component="page-link"]):is(:first-child, :nth-child(2)),
-[data-blok-component="quote"] > [data-blok-element-content] > [data-blok-tool="quote"] > [data-blok-nested-blocks] > :is([data-blok-component="page"], [data-blok-component="page-link"]):first-child {
+[data-blok-component="toggle"] > [data-blok-element-content] > [data-blok-tool] > [data-blok-toggle-children] > :is([data-blok-component="page"], [data-blok-component="page-link"])[data-blok-place~="first"],
+[data-blok-component="header"] > [data-blok-element-content] > * > [data-blok-toggle-children] > :is([data-blok-component="page"], [data-blok-component="page-link"])[data-blok-place~="first"],
+[data-blok-component="callout"] > [data-blok-element-content] > [data-blok-tool] > [data-blok-toggle-children] > :is([data-blok-component="page"], [data-blok-component="page-link"]):is([data-blok-place~="first"], [data-blok-place~="second"]),
+[data-blok-component="quote"] > [data-blok-element-content] > [data-blok-tool="quote"] > [data-blok-nested-blocks] > :is([data-blok-component="page"], [data-blok-component="page-link"])[data-blok-place~="first"] {
   --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 3.1px);
 }
 
 /* A toggle or page link last in a toggle does not add the 6px. Its margin folds
    into the children box's -2px, so it carries both. */
-[data-blok-component="toggle"] > [data-blok-element-content] > [data-blok-tool] > [data-blok-toggle-children] > :is([data-blok-component="toggle"], [data-blok-component="page"], [data-blok-component="page-link"]):last-child {
+[data-blok-component="toggle"] > [data-blok-element-content] > [data-blok-tool] > [data-blok-toggle-children] > :is([data-blok-component="toggle"], [data-blok-component="page"], [data-blok-component="page-link"])[data-blok-place~="last"] {
   margin-bottom: var(--_blok-gap-last-in-toggle);
 }
 
@@ -414,29 +417,39 @@
 
 /* Callout: a heading on the callout's first line, or right under it, has no extra
    space above; one further down keeps it. */
-[data-blok-component="callout"] [data-blok-nested-blocks] > :is([data-blok-component="header"]:first-child, [data-blok-component="header"]:nth-child(2)):has(> [data-blok-element-content] > [data-blok-heading-level="1"], > [data-blok-element-content] > * > * > [data-blok-heading-level="1"]) {
+[data-blok-component="callout"] [data-blok-nested-blocks] > :is([data-blok-component="header"][data-blok-place~="first"], [data-blok-component="header"][data-blok-place~="second"]):has(> [data-blok-element-content] > [data-blok-heading-level="1"], > [data-blok-element-content] > * > * > [data-blok-heading-level="1"]) {
   --_blok-gap-top: 0.75px;
 }
 
-[data-blok-component="callout"] [data-blok-nested-blocks] > :is([data-blok-component="header"]:first-child, [data-blok-component="header"]:nth-child(2)):has(> [data-blok-element-content] > [data-blok-heading-level="2"], > [data-blok-element-content] > * > * > [data-blok-heading-level="2"]) {
+[data-blok-component="callout"] [data-blok-nested-blocks] > :is([data-blok-component="header"][data-blok-place~="first"], [data-blok-component="header"][data-blok-place~="second"]):has(> [data-blok-element-content] > [data-blok-heading-level="2"], > [data-blok-element-content] > * > * > [data-blok-heading-level="2"]) {
   --_blok-gap-top: 1.5px;
 }
 
-[data-blok-component="callout"] [data-blok-nested-blocks] > :is([data-blok-component="header"]:first-child, [data-blok-component="header"]:nth-child(2)):has(> [data-blok-element-content] > [data-blok-heading-level="3"], > [data-blok-element-content] > * > * > [data-blok-heading-level="3"]) {
+[data-blok-component="callout"] [data-blok-nested-blocks] > :is([data-blok-component="header"][data-blok-place~="first"], [data-blok-component="header"][data-blok-place~="second"]):has(> [data-blok-element-content] > [data-blok-heading-level="3"], > [data-blok-element-content] > * > * > [data-blok-heading-level="3"]) {
   --_blok-gap-top: 1.25px;
 }
 
 /* Column: a heading on top of a column sits like a paragraph. */
-[data-blok-column] [data-blok-nested-blocks] > [data-blok-component="header"]:first-child:has(> [data-blok-element-content] > [data-blok-heading-level="1"], > [data-blok-element-content] > * > * > [data-blok-heading-level="1"]) {
+[data-blok-column] [data-blok-nested-blocks] > [data-blok-component="header"][data-blok-place~="first"]:has(> [data-blok-element-content] > [data-blok-heading-level="1"], > [data-blok-element-content] > * > * > [data-blok-heading-level="1"]) {
   --_blok-gap-top: 0.75px;
 }
 
-[data-blok-column] [data-blok-nested-blocks] > [data-blok-component="header"]:first-child:has(> [data-blok-element-content] > [data-blok-heading-level="2"], > [data-blok-element-content] > * > * > [data-blok-heading-level="2"]) {
+[data-blok-column] [data-blok-nested-blocks] > [data-blok-component="header"][data-blok-place~="first"]:has(> [data-blok-element-content] > [data-blok-heading-level="2"], > [data-blok-element-content] > * > * > [data-blok-heading-level="2"]) {
   --_blok-gap-top: 1.5px;
 }
 
-[data-blok-column] [data-blok-nested-blocks] > [data-blok-component="header"]:first-child:has(> [data-blok-element-content] > [data-blok-heading-level="3"], > [data-blok-element-content] > * > * > [data-blok-heading-level="3"]) {
+[data-blok-column] [data-blok-nested-blocks] > [data-blok-component="header"][data-blok-place~="first"]:has(> [data-blok-element-content] > [data-blok-heading-level="3"], > [data-blok-element-content] > * > * > [data-blok-heading-level="3"]) {
   --_blok-gap-top: 1.25px;
+}
+
+/* A block whose stylesheet is still loading, last so that it beats every gap above.
+   No height instead of `display: none`: the block can be scrolled to, and its tool measures its width. */
+[data-blok-element][data-blok-awaits-styles] {
+  visibility: hidden;
+  height: 0;
+  min-height: 0;
+  padding-block: 0;
+  overflow: clip;
 }
 
 /* An inline equation never makes its line taller, as in Notion: a tall one overhangs it.

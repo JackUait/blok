@@ -21,6 +21,7 @@ type Executor struct {
 	runtime invoker
 	rooms   *Rooms
 	history *roomHistory
+	kept    keptDocuments
 	// beforeHistoryLane runs between an undo's head read and its room lane,
 	// for tests.
 	beforeHistoryLane func()

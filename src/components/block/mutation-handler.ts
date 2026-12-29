@@ -3,7 +3,9 @@ import type { BlokEventMap } from '../events';
 import { RedactorDomChanged } from '../events';
 import type { RedactorDomChangedPayload } from '../events/RedactorDomChanged';
 import type { EventsDispatcher } from '../utils/events';
-import { groupMutationsByElement, isMutationBelongsToElement } from '../utils/mutations';
+import { isDrawnStyle } from '../utils/drawn-styles';
+import { closestOnce } from '../utils/closest-once';
+import { groupMutationsByElement, isMutationBelongsToElement, isSelectionMark } from '../utils/mutations';
 
 interface Watcher {
   /** The block's holder. Its tool element is always inside. */
@@ -95,7 +97,13 @@ class MutationRouter {
     return [...near].sort((one, other) => (this.watchers.get(one) ?? 0) - (this.watchers.get(other) ?? 0));
   }
 
-  private readonly route = ({ mutations }: RedactorDomChangedPayload): void => {
+  private readonly route = (payload: RedactorDomChangedPayload): void => {
+    // Selecting a big table writes several marks per cell.
+    const mutations = payload.mutations.filter((mutation) => !isSelectionMark(mutation));
+
+    if (mutations.length === 0) {
+      return;
+    }
     const watchers = this.watchersNear(mutations);
     const elements = watchers.map(watcher => watcher.getToolElement());
     const watched = new Set<Node>(elements.filter((element) => element !== null));
@@ -159,6 +167,12 @@ export interface MutationHandleResult {
    * Whether the mutation should trigger a block update event
    */
   shouldFireUpdate: boolean;
+
+  /**
+   * Whether the batch holds only what a gesture draws (see `drawStyles`): no
+   * text and no saved data changed.
+   */
+  isDrawnOnly: boolean;
 
   /**
    * New tool root element if it was replaced, null otherwise
@@ -228,9 +242,14 @@ export class MutationHandler {
     const isMutationRecords = !isManuallyDispatched && !isInputEventHandler;
 
     const newToolRoot = isMutationRecords ? this.detectToolRootChange(mutationsOrInputEvent) : null;
-    const shouldFireUpdate = this.shouldFireUpdate(mutationsOrInputEvent);
+    const shouldFireUpdate = !isMutationRecords || !this.isMutationFree(mutationsOrInputEvent);
+    // Stops at the first record that is neither: a paste brings thousands.
+    const isDrawnOnly = isMutationRecords
+      && mutationsOrInputEvent.length > 0
+      && shouldFireUpdate
+      && mutationsOrInputEvent.every((record) => isDrawnStyle(record) || this.isMutationFree([ record ]));
 
-    return { shouldFireUpdate, newToolRoot };
+    return { shouldFireUpdate, isDrawnOnly, newToolRoot };
   }
 
   /**
@@ -269,20 +288,14 @@ export class MutationHandler {
   }
 
   /**
-   * Determine if a mutation should trigger a block update event.
-   * Filters out mutations that only affect mutation-free elements.
+   * Whether every record only affects mutation-free elements: no change of the
+   * block. An empty batch does not.
    */
-  private shouldFireUpdate(mutationsOrInputEvent: MutationRecord[] | InputEvent | undefined): boolean {
-    const isManuallyDispatched = mutationsOrInputEvent === undefined;
-    const isInputEventHandler = mutationsOrInputEvent instanceof InputEvent;
-
-    if (isManuallyDispatched || isInputEventHandler) {
-      return true;
-    }
-
+  private isMutationFree(records: MutationRecord[]): boolean {
     const toolElement = this.getToolElement();
+    const mutationFreeAt = closestOnce('[data-blok-mutation-free="true"]');
 
-    const everyRecordIsMutationFree = mutationsOrInputEvent.length > 0 && mutationsOrInputEvent.every((record) => {
+    return records.length > 0 && records.every((record) => {
       const { addedNodes, removedNodes, target } = record;
       const changedNodes = [
         ...Array.from(addedNodes),
@@ -295,6 +308,10 @@ export class MutationHandler {
       // includes the container they came from. In that case we fall back to the
       // mutation record's `target` (the container from which the node was removed).
       const resolveElement = (node: Node): Element | null => {
+        if (node.parentNode === target && $.isElement(target)) {
+          // Inside the target, so in the same zone. Many blocks moved at once differ only here.
+          return target;
+        }
         if (!$.isElement(node)) {
           // Text/comment node: use parent, or fall back to the mutation target.
           return node.parentElement ?? ($.isElement(target) ? target : null);
@@ -318,14 +335,12 @@ export class MutationHandler {
         // Only consider mutation-free zones that are WITHIN this block's own tool
         // element. A mutation-free container in a parent block (e.g., toggle's
         // [data-blok-toggle-children]) must not suppress child block mutations.
-        const mutationFreeAncestor = elementToCheck.closest('[data-blok-mutation-free="true"]');
+        const mutationFreeAncestor = mutationFreeAt(elementToCheck);
 
         return mutationFreeAncestor !== null
           && toolElement !== null
           && toolElement.contains(mutationFreeAncestor);
       });
     });
-
-    return !everyRecordIsMutationFree;
   }
 }

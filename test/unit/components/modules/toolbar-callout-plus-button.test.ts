@@ -10,13 +10,14 @@
  * - focusin handler preserves hidden state while toolbar targets callout first child.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EventsDispatcher } from '../../../../src/components/utils/events';
 import { Toolbar } from '../../../../src/components/modules/toolbar';
 import type { BlokEventMap } from '../../../../src/components/events';
 import type { BlokModules } from '../../../../src/types-internal/blok-modules';
 import type { Block } from '../../../../src/components/block';
+import { editingKit } from '../../../../src/components/modules/editing';
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -93,6 +94,11 @@ function createBlock(overrides: Partial<Block> & { id: string }): Block {
 }
 
 // ─── tests ──────────────────────────────────────────────────────────────────
+
+// The toolbox comes with the editing kit.
+beforeAll(async () => {
+  await editingKit.load();
+});
 
 describe('Toolbar — callout first-child plus button visibility', () => {
   beforeEach(() => {

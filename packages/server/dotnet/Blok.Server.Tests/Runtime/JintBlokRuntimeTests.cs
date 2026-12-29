@@ -562,7 +562,7 @@ public sealed class JintBlokRuntimeTests
   public async Task ConvertsALongArticleWhoseFieldsCarryInlineMarkup(string operation)
   {
     var runtime = JintBlokRuntime.FromEmbeddedResource(poolSize: 1, timeout: TimeSpan.FromMinutes(5));
-    var input = MarkedUpArticle();
+    var input = MarkedUpArticle(1800);
 
     Assert.True(input.Length > 700_000, $"the document has to be long enough to matter: {input.Length}");
 
@@ -572,10 +572,9 @@ public sealed class JintBlokRuntimeTests
   }
 
   /// <summary>
-  /// The budget reaches a conversion, and the old default was the defect: the
-  /// very document the theory above converts fails at 64 MiB, which is exactly
-  /// what shipped. A caller that lowers it back gets a bounded conversion and a
-  /// reason it can act on rather than an engine type.
+  /// The budget reaches a conversion: a caller that lowers it gets a bounded
+  /// conversion and a reason it can act on rather than an engine type. Four times
+  /// the article above, since that one can fit in 64 MiB.
   /// </summary>
   [Fact]
   public async Task StopsAConversionThatOutgrowsTheBudgetItWasGiven()
@@ -586,7 +585,7 @@ public sealed class JintBlokRuntimeTests
         allocationBudgetBytes: 64 * 1024 * 1024);
 
     var failure = await Assert.ThrowsAsync<BlokDocumentConversionException>(
-        async () => await runtime.InvokeAsync("blocksToHtml", MarkedUpArticle()));
+        async () => await runtime.InvokeAsync("blocksToHtml", MarkedUpArticle(7200)));
 
     Assert.Equal(BlokConversionFailure.DocumentTooLarge, failure.Reason);
   }
@@ -666,11 +665,11 @@ public sealed class JintBlokRuntimeTests
     };
     """;
 
-  private static string MarkedUpArticle()
+  private static string MarkedUpArticle(int count)
   {
     const string plain = "An entirely ordinary paragraph with no markup at all inside it, ";
     const string marked = "Ships <b>today</b> &amp; see <a href=\"https://example.com/a\">the details</a>, ";
-    var blocks = Enumerable.Range(0, 1800).Select(index => new
+    var blocks = Enumerable.Range(0, count).Select(index => new
     {
       id = $"b{index}",
       type = "paragraph",

@@ -639,21 +639,42 @@ describe('PopoverAbstract — mutation coverage', () => {
       expect(popover.onShowSpy).toHaveBeenCalledTimes(1);
     });
 
-    it('sizes the scrollbar synchronously, before the deferred frame', () => {
+    it('measures the scrollbar once, before the paint: a read right after opening lays out the whole page', () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'] });
+
       const popover = makePopover({ items: twoItems() });
       const nodes = popover.testNodes;
+      const measured = vi.fn(() => 800);
 
       setMetrics(nodes.items, { clientHeight: 200,
-        scrollHeight: 800,
         offsetTop: 36 });
+      Object.defineProperty(nodes.items, 'scrollHeight', { configurable: true, get: measured });
 
       popover.show();
+      expect(measured).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(50);
 
       expect(nodes.scrollbarThumb.hidden).toBe(false);
       expect(nodes.scrollbarThumb.style.height).toBe('50px');
     });
 
-    it('re-measures the scrollbar on the next frame, once layout has settled', () => {
+    it('measures nothing when the menu closed before the paint', () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'] });
+
+      const popover = makePopover({ items: twoItems() });
+      const nodes = popover.testNodes;
+      const measured = vi.fn(() => 800);
+
+      Object.defineProperty(nodes.items, 'scrollHeight', { configurable: true, get: measured });
+      popover.show();
+      popover.hide();
+      vi.advanceTimersByTime(50);
+
+      expect(measured).not.toHaveBeenCalled();
+    });
+
+    it('measures the scrollbar once layout has settled', () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'] });
 
       const popover = makePopover({ items: twoItems() });

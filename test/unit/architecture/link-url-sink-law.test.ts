@@ -56,7 +56,8 @@ const EXEMPT_SINKS: Record<string, string> = {
     'HTMLImageElement src — <img> is not a script-execution sink (javascript: URLs do not run in img)',
   'bookmark/index.ts » this.data.favicon':
     'HTMLImageElement src — <img> is not a script-execution sink (javascript: URLs do not run in img)',
-  // The cover or the favicon, drawn as the card's cover, wash and glow.
+  'bookmark/index.ts » this.data.image':
+    'HTMLImageElement src — <img> is not a script-execution sink (javascript: URLs do not run in img)',
   'bookmark/index.ts » src':
     'HTMLImageElement src — <img> is not a script-execution sink (javascript: URLs do not run in img)',
 };
@@ -81,6 +82,8 @@ function walk(dir: string): string[] {
 }
 
 const ASSIGNMENT_SINK = /\.(src|href)\s*=\s*(.+?);\s*$/;
+/** The shared maker of document pictures; it writes its argument to `src`. */
+const LAZY_IMAGE_SINK = /\bcreateLazyImage\(([^)]+)\)/;
 const SET_ATTRIBUTE_SINK = /\.setAttribute\(\s*'(src|href)'\s*,\s*([^)]+)\)/;
 
 function collectSinks(): Sink[] {
@@ -93,6 +96,11 @@ function collectSinks(): Sink[] {
     lines.forEach((text, index) => {
       const match = ASSIGNMENT_SINK.exec(text) ?? SET_ATTRIBUTE_SINK.exec(text);
 
+      const lazy = LAZY_IMAGE_SINK.exec(text);
+
+      if (lazy) {
+        sinks.push({ file: rel, line: index + 1, attribute: 'src', rhs: lazy[1].trim() });
+      }
       if (match) {
         sinks.push({ file: rel, line: index + 1, attribute: match[1], rhs: match[2].trim() });
       }

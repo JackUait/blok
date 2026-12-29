@@ -1,33 +1,12 @@
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { getElementDirection } from '../../components/utils/direction';
+import { watchLayout } from '../../components/utils/layout-steps';
+import type { LayoutStep } from '../../components/utils/layout-steps';
 import { FULLSCREEN_ATTR } from './table-fullscreen';
+import { OLD_REACH, READS_REACH, REACH, registerTableProperties } from './table-properties';
 
-const BLEED_START = '--_blok-table-bleed-start';
-const BLEED_END = '--_blok-table-bleed-end';
 /** tables.css drops a spanning table's edge fades: Notion has none there. */
 const BLEED_ATTR = 'data-blok-table-bleed';
-
-/**
- * Registers the vars (see tables.css) from here rather than with `@property`:
- * the generated view.css keeps every `@property`, and the view has no use for these.
- */
-const registration = { done: false };
-
-const registerBleedProperties = (): void => {
-  const properties: Array<[string, boolean]> = [[BLEED_START, true], [BLEED_END, true], ['--_blok-table-hang', false], ['--_blok-table-end-room', false]];
-
-  if (registration.done || typeof CSS === 'undefined' || typeof CSS.registerProperty !== 'function') {
-    return;
-  }
-  registration.done = true;
-  properties.forEach(([name, inherits]) => {
-    try {
-      CSS.registerProperty({ name, syntax: '<length>', inherits, initialValue: '0px' });
-    } catch {
-      // Already registered: another table or another Blok bundle on the page did it.
-    }
-  });
-};
 
 /**
  * Whether the table spans the editor, so nothing past its scroller is on screen.
@@ -56,39 +35,45 @@ const layoutLeft = (el: HTMLElement): number => {
  * @returns stops watching and clears the writes
  */
 export const watchTableBleed = (wrapper: HTMLElement): (() => void) => {
-  registerBleedProperties();
+  // For a subclass with its own prepare.
+  registerTableProperties();
   const watched = new Set<Element>([wrapper]);
   const written = { host: null as HTMLElement | null, start: '', end: '' };
 
-  const write = (host: HTMLElement, start: number, end: number): void => {
+  const write = (host: HTMLElement, start: number, end: number): LayoutStep | undefined => {
     const startPx = `${Math.max(0, Math.round(start))}px`;
     const endPx = `${Math.max(0, Math.round(end))}px`;
 
     if (written.host === host && written.start === startPx && written.end === endPx) {
-      return;
+      return undefined;
     }
-    written.host = host;
-    written.start = startPx;
-    written.end = endPx;
-    host.toggleAttribute(BLEED_ATTR, startPx !== '0px' || endPx !== '0px');
-    host.style.setProperty(BLEED_START, startPx);
-    host.style.setProperty(BLEED_END, endPx);
+    // A page has one Blok stylesheet, and an older Blok may have put it there.
+    const names = getComputedStyle(wrapper).getPropertyValue(READS_REACH).trim() === '' ? OLD_REACH : REACH;
+
+    return () => {
+      written.host = host;
+      written.start = startPx;
+      written.end = endPx;
+      host.toggleAttribute(BLEED_ATTR, startPx !== '0px' || endPx !== '0px');
+      host.style.setProperty(names.start, startPx);
+      host.style.setProperty(names.end, endPx);
+
+      return undefined;
+    };
   };
 
-  const measure = (): void => {
+  const measure = (): LayoutStep | undefined => {
     const host = wrapper.parentElement;
 
     // Full screen zeroes the bleed in tables.css.
     if (host === null || !host.hasAttribute(DATA_ATTR.elementContent) || host.hasAttribute(FULLSCREEN_ATTR)) {
-      return;
+      return undefined;
     }
 
     const editor = host.closest(`[${DATA_ATTR.element}]`)?.parentElement ?? null;
 
     if (!(editor instanceof HTMLElement) || !editor.hasAttribute(DATA_ATTR.redactor)) {
-      write(host, 0, 0);
-
-      return;
+      return write(host, 0, 0);
     }
 
     if (!watched.has(editor)) {
@@ -103,23 +88,19 @@ export const watchTableBleed = (wrapper: HTMLElement): (() => void) => {
     const left = contentLeft - editorLeft;
     const right = editorLeft + editor.offsetWidth - contentRight;
 
-    if (getElementDirection(wrapper) === 'rtl') {
-      write(host, right, left);
-    } else {
-      write(host, left, right);
-    }
+    return getElementDirection(wrapper) === 'rtl' ? write(host, right, left) : write(host, left, right);
   };
 
-  const observer = new ResizeObserver(measure);
-
-  observer.observe(wrapper);
+  // First: the other parts of the table measure what this moves.
+  const observer = watchLayout([wrapper], measure, { first: true });
 
   return () => {
     observer.disconnect();
     if (written.host !== null) {
       written.host.removeAttribute(BLEED_ATTR);
-      written.host.style.removeProperty(BLEED_START);
-      written.host.style.removeProperty(BLEED_END);
+      const { style } = written.host;
+
+      [REACH, OLD_REACH].flatMap(Object.values<string>).forEach((name) => style.removeProperty(name));
     }
   };
 };

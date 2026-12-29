@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { beforeAll, describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { DatabaseViewControls } from '../../../../src/tools/database/database-view-controls';
 import type { ViewControlsHost } from '../../../../src/tools/database/database-view-controls';
 import { operatorPick } from '../../../../src/tools/database/database-filter-chip';
@@ -9,6 +9,9 @@ import { PopoverDesktop } from '../../../../src/components/utils/popover/popover
 import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 import { PAGE_LIST_ROLLUP } from '../../../../src/shared/database/value-helpers';
 import { IconLockOpen20, IconPencilLine20, IconSigma20 } from '../../../../src/components/icons';
+import { loadCellEditors } from './cells/helpers';
+
+beforeAll(loadCellEditors);
 
 const schema: PropertyDefinition[] = [
   { id: 'title', name: 'Name', type: 'title', position: 'a0' },

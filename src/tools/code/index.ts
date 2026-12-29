@@ -20,6 +20,7 @@ import { codeBreadcrumb } from './breadcrumb';
 import { caretLineIndex, LineRowMeter, rowHeight, textPosition } from './line-geometry';
 import type { CodeDOMRefs } from './dom-builder';
 import { handleCodeKeydown } from './code-keyboard';
+import { pageSelection } from '../../components/utils/page-selection';
 import { popoverOrSheet } from '../../components/utils/popover';
 import type { PopoverDesktop } from '../../components/utils/popover';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
@@ -53,7 +54,6 @@ import {
 } from './constants';
 import type { CodeViewMode } from './constants';
 import { renderLatex } from '../../shared/katex';
-import { renderMermaid } from './mermaid-loader';
 import { pageTheme, watchPageTheme } from './page-theme';
 import { tokenizePrism, isHighlightable } from './prism-loader';
 import { LineGroups } from './line-groups';
@@ -72,6 +72,26 @@ import { CODE_FILENAME_ATTR, CODE_LANGUAGE_ATTR } from '../../components/modules
 import { overrideStatic } from '../../components/utils/override-static';
 import { SELF_PLACING_PARENTS } from '../nested-blocks';
 import { menuWidthPx } from '../../components/utils/popover/menu-width';
+import { onDemand } from '../../components/utils/on-demand';
+
+/** Both at once: the drawing code asks for Mermaid itself, but only after its own download. */
+const mermaidCode = /* @__PURE__ */ onDemand(() => Promise.all([import('./mermaid-loader'), import('mermaid')]));
+
+const drawMermaid = async (code: string): Promise<string> => {
+  try {
+    const [{ renderMermaid }] = await mermaidCode.load();
+
+    return await renderMermaid(code, pageTheme);
+  } catch (error) {
+    const text = document.createElement('span');
+
+    // The look of the drawing code's own errors.
+    text.className = 'text-red-500 text-sm';
+    text.textContent = error instanceof Error ? error.message : 'Unknown error';
+
+    return text.outerHTML;
+  }
+};
 
 const COPIED_FEEDBACK_DURATION = 1500;
 
@@ -464,7 +484,7 @@ export class CodeTool implements BlockTool {
       });
     }
     const rendered = language === 'mermaid'
-      ? await renderMermaid(code)
+      ? await drawMermaid(code)
       : await renderLatex(code);
 
     // The language may have changed while this rendered (an undo right after the pick).
@@ -495,6 +515,7 @@ export class CodeTool implements BlockTool {
       this._picker?.hide();
       this._dom.languageButton.removeAttribute('aria-haspopup');
       this._dom.languageButton.removeAttribute('aria-expanded');
+      this._dom.languageButton.removeAttribute('data-popover-open');
       this._dom.languageButton.className = LANGUAGE_LABEL_STYLES;
       this._dom.languageButton.tabIndex = -1;
     } else {
@@ -949,6 +970,7 @@ export class CodeTool implements BlockTool {
     }
 
     this._dom.languageButton.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    this._dom.languageButton.toggleAttribute('data-popover-open', expanded);
   }
 
   private renderLanguageLabel(id: string): void {
@@ -1189,8 +1211,8 @@ export class CodeTool implements BlockTool {
    * the <br> (a stable boundary WebKit preserves).
    */
   private pinCaretBeforeSentinelBr(code: HTMLElement, br: HTMLBRElement): void {
-    const sel = window.getSelection();
-    if (!sel || sel.rangeCount === 0 || !sel.isCollapsed) return;
+    const sel = pageSelection();
+    if (!sel || !sel.isCollapsed) return;
 
     const range = sel.getRangeAt(0);
     const { startContainer, startOffset } = range;

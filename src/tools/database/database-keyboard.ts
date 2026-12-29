@@ -1,4 +1,4 @@
-import { historyKeyOf } from '../../components/utils/history-keys';
+import { historyKeyOf } from '../../components/utils/mod-key';
 
 export interface DatabaseKeyboardOptions {
   wrapper: HTMLElement;

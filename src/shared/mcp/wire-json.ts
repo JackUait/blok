@@ -109,8 +109,16 @@ const stringEnd = (text: string, from: number): number => {
   return text.length;
 };
 
-/** Whether JSON text nests deeper than `limit`. Brackets inside strings do not count. Valid JSON is not checked here. */
-export const textNestsDeeperThan = (text: string, limit: number): boolean => {
+type DepthScan = (text: string, limit: number) => boolean;
+
+const host: { scan?: DepthScan } = {};
+
+/** Gives a host's own `textNestsDeeperThan`: the scan below is slow in the servers' engines. */
+export const useHostDepthScan = (scan: DepthScan): void => {
+  host.scan = scan;
+};
+
+const scanDepth = (text: string, limit: number): boolean => {
   /* eslint-disable no-restricted-syntax -- runs per character of a whole file in the ports' engines.
      Not a global regex: goja starts each search of non-ASCII text at its first character. */
   let depth = 0;
@@ -140,7 +148,10 @@ export const textNestsDeeperThan = (text: string, limit: number): boolean => {
   return false;
 };
 
+/** Whether JSON text nests deeper than `limit`. Brackets inside strings do not count. Valid JSON is not checked here. */
+export const textNestsDeeperThan = (text: string, limit: number): boolean => host.scan?.(text, limit) ?? scanDepth(text, limit);
+
 /** The refusal for a batch whose document would nest past MAX_JSON_DEPTH; null when it fits. Checked before any save. */
-export const tooDeepToSave = (document: unknown): McpSurfaceError | null => nestsDeeperThan(document, MAX_JSON_DEPTH)
+export const tooDeepToSave = (levels: number): McpSurfaceError | null => levels > MAX_JSON_DEPTH
   ? surfaceError('INVALID_ARGS', `This batch would nest the document deeper than ${MAX_JSON_DEPTH} levels of objects and arrays, so nothing was saved. Send flatter data.`)
   : null;

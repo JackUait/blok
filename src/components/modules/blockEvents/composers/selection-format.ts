@@ -3,13 +3,16 @@ import type { Block } from '../../../block';
 import type { BlockToolAdapter } from '../../../tools/block';
 import type { BlockColorData } from '../../../shared/block-color';
 import { createSelector, DATA_ATTR } from '../../../constants';
+import { asChangeBatch } from '../../../events/ChangeBatch';
 import { isMarkSpec } from '../../../marks/mark-engine';
 import { lastUsedColor } from '../../../shared/last-used-color';
+import { ownEditingHosts, reportOffPageEdits } from '../../../selection/cross-block-range';
 import { runConvert } from '../../../utils/convert-refusal';
 import { holdNoSelection } from '../../../utils/page-selection';
 import { isBlockReadOnly } from '../../../utils/read-only-blocks';
 import { selectionRoots } from '../../../utils/selection-roots';
 import { isToolConvertable } from '../../../utils/tools';
+import { wrapContents } from '../../../utils/wrap-contents';
 import { isInsideTableCell, isRestrictedInTableCell } from '../../../../tools/table/table-restrictions';
 import { CODE_TOOL_NAME, HEADER_TOOL_NAME, LIST_TOOL_NAME, TOGGLE_TOOL_NAME } from '../constants';
 
@@ -184,10 +187,7 @@ export const toggleWholeTextMark = (hosts: HTMLElement[], spec: MarkSpec): boole
       continue;
     }
 
-    const wrapper = document.createElement(spec.tag);
-
-    wrapper.append(...Array.from(host.childNodes));
-    host.append(wrapper);
+    wrapContents(host, document.createElement(spec.tag));
   }
 
   return !allMarked;
@@ -199,7 +199,10 @@ export const toggleWholeTextMark = (hosts: HTMLElement[], spec: MarkSpec): boole
  * @param block - a selected block
  */
 const ownTextInputs = (block: Block): HTMLElement[] =>
-  block.inputs.filter((input) => input.isContentEditable && input.closest(BLOCK_HOLDER_SELECTOR) === block.holder);
+  block.holder.isConnected
+    ? block.inputs.filter((input) => input.isContentEditable && input.closest(BLOCK_HOLDER_SELECTOR) === block.holder)
+    // `isContentEditable` speaks for elements on the page only.
+    : ownEditingHosts(block);
 
 /**
  * Format shortcuts on a block selection: turn into, Cmd+Shift+H and the mark
@@ -262,26 +265,30 @@ export class SelectionFormat extends BlockEventComposer {
     // The converts await tool code; the hold keeps them in one undo step.
     YjsManager.holdCapture();
 
-    try {
-      await runConvert(this.Blok.API.methods, () => holdNoSelection(async () => {
-        for (const block of roots) {
-          if (!(await this.isAlready(block, target))) {
-            await BlockManager.convert(block, target.tool, target.data, { skipSectionAdoption: roots.length > 1 });
+    // The blocks are selected again inside the hold: a selection read after the
+    // converts would lay the whole changed page out before the frame does.
+    await holdNoSelection(async () => {
+      try {
+        await runConvert(this.Blok.API.methods, () => asChangeBatch(this.Blok.API.methods.events, async () => {
+          for (const block of roots) {
+            if (!(await this.isAlready(block, target))) {
+              await BlockManager.convert(block, target.tool, target.data, { skipSectionAdoption: roots.length > 1 });
+            }
           }
-        }
-      }));
-    } finally {
-      YjsManager.releaseCapture();
-    }
-
-    // Convert swaps in new Block objects; keep the set selected.
-    for (const id of ids) {
-      const block = BlockManager.getBlockById(id);
-
-      if (block !== undefined && !block.selected) {
-        BlockSelection.selectBlock(block);
+        }));
+      } finally {
+        YjsManager.releaseCapture();
       }
-    }
+
+      // Convert swaps in new Block objects; keep the set selected.
+      for (const id of ids) {
+        const block = BlockManager.getBlockById(id);
+
+        if (block !== undefined && !block.selected) {
+          BlockSelection.selectBlock(block);
+        }
+      }
+    });
   }
 
   private async isAlready(block: Block, target: TurnIntoTarget): Promise<boolean> {
@@ -359,7 +366,10 @@ export class SelectionFormat extends BlockEventComposer {
 
     event.preventDefault();
     event.stopPropagation();
-    toggleWholeTextMark(roots.flatMap(ownTextInputs), spec);
+    const hosts = roots.flatMap(ownTextInputs);
+
+    toggleWholeTextMark(hosts, spec);
+    reportOffPageEdits(hosts);
 
     return true;
   }

@@ -26,7 +26,7 @@ interface TestEditor {
   module: {
     blockManager: { blocks: Block[] };
     blockSelection: { selectBlock: (b: Block) => void };
-    dragManager: DragManager;
+    dragManager: DragManager & { real: DragManager };
     yjsManager: { stopCapturing: () => void };
   };
 }
@@ -116,8 +116,8 @@ describe('duplicates landing next to a table', () => {
   it('alt-drag of a heading dropped below a table copies a heading at the root, outside the cells', async () => {
     const instance = await boot([{ id: 'h', type: 'header', data: { text: 'Head', level: 2 } }, ...table()]);
 
-    instance.module.dragManager.lazyInit();
-    await instance.module.dragManager.handleDuplicate([byId(instance, 'h')], byId(instance, 'tbl'), 'bottom');
+    instance.module.dragManager.real.lazyInit();
+    await instance.module.dragManager.real.handleDuplicate([byId(instance, 'h')], byId(instance, 'tbl'), 'bottom');
     await flush();
     const out = await prodSave(instance);
     const copies = out.blocks.filter(b => b.id !== 'h' && (b.data as { text?: string }).text === 'Head');
@@ -129,8 +129,8 @@ describe('duplicates landing next to a table', () => {
   it('alt-drag of a table dropped below another table copies a table', async () => {
     const instance = await boot([...table(), { id: 'z', type: 'paragraph', data: { text: 'z' } }]);
 
-    instance.module.dragManager.lazyInit();
-    await instance.module.dragManager.handleDuplicate(
+    instance.module.dragManager.real.lazyInit();
+    await instance.module.dragManager.real.handleDuplicate(
       [byId(instance, 'tbl'), byId(instance, 'a'), byId(instance, 'b')], byId(instance, 'z'), 'bottom',
     );
     await flush();

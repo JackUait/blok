@@ -3,6 +3,7 @@ import { Table } from '../../../../src/tools/table';
 import type { TableData, TableConfig } from '../../../../src/tools/table/types';
 import type { RowColAction } from '../../../../src/tools/table/table-row-col-controls';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 /**
  * Tests for the setData generation guard.
@@ -39,6 +40,7 @@ const createMockAPI = (overrides: Partial<Record<string, unknown>> = {}): API =>
     blocks: {
       delete: vi.fn(),
       getChildren: vi.fn().mockReturnValue([]),
+      insertMany: insertManyViaInsert,
       insert: vi.fn().mockImplementation(() => {
         const holder = document.createElement('div');
 
@@ -86,6 +88,7 @@ describe('Table setData generation guard', () => {
       blocks: {
         delete: vi.fn(),
         isSyncingFromYjs: false,
+        insertMany: insertManyViaInsert,
         insert: vi.fn().mockImplementation(() => {
           insertCounter++;
           const blockId = `cell-block-${insertCounter}`;
@@ -163,6 +166,7 @@ describe('Table setData generation guard', () => {
       blocks: {
         delete: vi.fn(),
         isSyncingFromYjs: false,
+        insertMany: insertManyViaInsert,
         insert: vi.fn().mockImplementation(() => {
           insertCounter++;
           const blockId = `cell-block-${insertCounter}`;
@@ -221,6 +225,7 @@ describe('Table setData generation guard', () => {
       blocks: {
         delete: vi.fn(),
         isSyncingFromYjs: false,
+        insertMany: insertManyViaInsert,
         insert: vi.fn().mockImplementation(() => {
           insertCounter++;
           const blockId = `cell-block-${insertCounter}`;
@@ -310,6 +315,7 @@ describe('Table setData generation guard', () => {
           }
         }),
         isSyncingFromYjs: false,
+        insertMany: insertManyViaInsert,
         insert: vi.fn().mockImplementation(() => {
           insertCounter++;
           const blockId = `cell-block-${insertCounter}`;
@@ -375,6 +381,7 @@ describe('Table setData generation guard', () => {
           }
         }),
         isSyncingFromYjs: false,
+        insertMany: insertManyViaInsert,
         insert: vi.fn().mockImplementation(() => {
           insertCounter++;
           const blockId = `cell-block-${insertCounter}`;
@@ -437,6 +444,7 @@ describe('Table setData generation guard', () => {
           }
         }),
         isSyncingFromYjs: false,
+        insertMany: insertManyViaInsert,
         insert: vi.fn().mockImplementation(() => {
           insertCounter++;
           const blockId = `cell-block-${insertCounter}`;

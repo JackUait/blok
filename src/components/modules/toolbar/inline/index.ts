@@ -6,7 +6,9 @@ import { DATA_ATTR, INLINE_TOOLBAR_INTERFACE_VALUE } from '../../../constants';
 import { Dom as $ } from '../../../dom';
 import { IconDotsHorizontal20 } from '../../../icons';
 import { InlineToolEventManager } from '../../../inline-tools/services/inline-tool-event-manager';
+import { getEditingHost, shareOfHost } from '../../../selection/cross-block-range';
 import { SelectionUtils } from '../../../selection/index';
+import { setupSlicesOf } from '../../../utils/slices';
 import type { InlineToolAdapter } from '../../../tools/inline';
 import { isMobileScreen } from '../../../utils';
 import { phoneToolPlace } from '../../../../shared/inline-tool-order';
@@ -237,7 +239,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
       () => this.close(),
       () => this.Blok.CrossBlockSelection.textSelection !== null
     );
-    this.lifecycleManager = new InlineLifecycleManager(getBlok, () => this.initialize());
+    this.lifecycleManager = new InlineLifecycleManager(getBlok, () => this.initialize(), setupSlicesOf(this.eventsDispatcher));
 
     /**
      * Handle arrow key events for inline toolbar
@@ -686,7 +688,12 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     this.nodes.wrapper.setAttribute('aria-label', this.Blok.I18n.t('a11y.textFormatting'));
     this.nodes.wrapper.setAttribute('aria-orientation', 'horizontal');
 
-    $.append(this.Blok.UI.nodes.wrapper, this.nodes.wrapper);
+    const editor = this.Blok.UI.nodes.wrapper;
+    const hoverToolbar = this.Blok.Toolbar.nodes?.wrapper;
+
+    // The hover toolbar stays last: each time it leaves for a block from between
+    // two others, the browser looks for siblings to restyle in the whole page.
+    editor.insertBefore(this.nodes.wrapper, hoverToolbar?.parentElement === editor ? hoverToolbar : null);
   }
 
   /**
@@ -779,7 +786,11 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     } else {
       this.followSelectionIntoTopLayer();
     }
-    this.applyPosition(popoverWidth, popoverSize?.height ?? 0);
+
+    // Read once: over a long selection each read takes the browser milliseconds.
+    const anchor = this.standsInBar ? undefined : this.readAnchor();
+
+    this.applyPosition(popoverWidth, popoverSize?.height ?? 0, anchor);
 
     // Mount popover
     if (popoverMountElement && this.nodes.wrapper) {
@@ -792,7 +803,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     const renderedRect = popoverElement?.getBoundingClientRect();
 
     if (renderedRect && renderedRect.width > 0) {
-      this.applyPosition(renderedRect.width, renderedRect.height);
+      this.applyPosition(renderedRect.width, renderedRect.height, anchor);
     }
 
     if (directName !== null) {
@@ -917,7 +928,8 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
 
   /**
    * The range's last line box, where the selection ends. Read right after the
-   * selection's own rect, so layout is already clean.
+   * selection's own rect, so layout is already clean. Asks only the last block
+   * when it can: the browser makes a rect for every line of the range.
    */
   private lastLineRect(): DOMRect | undefined {
     const selection = SelectionUtils.get();
@@ -926,17 +938,28 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
       return undefined;
     }
 
-    return [...(selection as Selection).getRangeAt(0).getClientRects()].reverse().find((rect) => rect.width > 0);
+    const range = (selection as Selection).getRangeAt(0);
+    const lastHost = getEditingHost(range.endContainer);
+    const inLastHost = lastHost === null || lastHost.contains(range.startContainer) ? null : shareOfHost(range, lastHost);
+    const lastRectOf = (part: Range): DOMRect | undefined => [...part.getClientRects()].reverse().find((rect) => rect.width > 0);
+
+    return (inLastHost === null ? undefined : lastRectOf(inLastHost.range)) ?? lastRectOf(range);
+  }
+
+  /** Where the selection is on the screen. */
+  private readAnchor(): { selectionRect: DOMRect; endRect: DOMRect | undefined } {
+    return { selectionRect: SelectionUtils.rect, endRect: this.lastLineRect() };
   }
 
   /**
    * Calculate and apply position to wrapper
    */
-  private applyPosition(popoverWidth: number, popoverHeight = 0): void {
+  private applyPosition(popoverWidth: number, popoverHeight = 0, anchor?: ReturnType<InlineToolbar['readAnchor']>): void {
     if (!this.nodes.wrapper || this.standsInBar) {
       return;
     }
 
+    const { selectionRect, endRect } = anchor ?? this.readAnchor();
     const uiWrapper = this.Blok.UI.nodes.wrapper;
     const offsetParent = this.nodes.wrapper.offsetParent as HTMLElement | null;
     const isContainedByUiWrapper = offsetParent === uiWrapper;
@@ -944,7 +967,6 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
       ? uiWrapper.getBoundingClientRect()
       : new DOMRect(0, 0, 0, 0);
     const contentRect = this.Blok.UI.contentRect;
-    const selectionRect = SelectionUtils.rect;
     // The toolbar follows the editor's direction, not the selected block's own `dir`.
     const direction = getElementDirection(uiWrapper);
 
@@ -955,7 +977,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     const side = this.positioner.apply({
       wrapper: this.nodes.wrapper,
       selectionRect,
-      endRect: this.lastLineRect(),
+      endRect,
       column: column === null
         ? null
         : { left: column.left - INLINE_TOOLBAR_COLUMN_OUTSET, right: column.right + INLINE_TOOLBAR_COLUMN_OUTSET },

@@ -26,7 +26,10 @@ export class SaverAPI extends Module {
   public async save(): Promise<OutputData> {
     const errorText = 'Blok\'s content can not be saved in read-only mode';
 
-    if (this.Blok.ReadOnly.isEnabled) {
+    // An edit the server cannot take locks the page, and this is how the host gets it out.
+    const lockedByOversizedEdit = this.Blok.Collaboration?.holdsOversizedEdit && !this.Blok.ReadOnly.isRequestedByHost;
+
+    if (this.Blok.ReadOnly.isEnabled && !lockedByOversizedEdit) {
       logLabeled(errorText, 'warn');
 
       throw new Error(errorText);

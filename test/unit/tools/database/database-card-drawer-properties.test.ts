@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 
 import type * as LazyStyles from '../../../../src/components/utils/lazy-styles';
 
@@ -10,6 +10,7 @@ import { pageLayoutOf } from '../../../../src/tools/database/page-layout';
 import type { PageLayoutOp } from '../../../../src/tools/database/page-layout';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
 import { hover, shownHint } from './hint-harness';
+import { readyPicker } from '../../../../src/components/shared/late-emoji-picker';
 
 const loadSheet = vi.hoisted(() => vi.fn((_name: string): Promise<void> => Promise.resolve()));
 
@@ -80,6 +81,11 @@ afterEach(() => {
 
 const valueOf = (options: CardDrawerOptions, propertyId: string): HTMLElement | null =>
   options.wrapper.querySelector<HTMLElement>(`[data-blok-database-drawer-prop-value][data-property-id="${propertyId}"]`);
+
+// With the code there, a click opens the picker at once.
+beforeAll(async () => {
+  await readyPicker.load();
+});
 
 describe('DatabaseCardDrawer — Phase 2 properties', () => {
   beforeEach(() => {

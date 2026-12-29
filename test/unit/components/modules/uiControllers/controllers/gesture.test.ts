@@ -53,6 +53,7 @@ describe('GestureController', () => {
         return selectedBlocks;
       } },
       BlockManager: { getBlockByChildNode: () => ({ inputs: [input], tool: { isLineBreaksEnabled: lineBreaks } }), noteUserInput, noteUserAct, landHeldUserEdits },
+      ModificationsObserver: { awaitsTouches: false },
       BlockSettings: { contains: (node: HTMLElement) => blockMenu?.contains(node) === true },
       // Bold defers to the browser at a caret; code writes a placeholder.
       Tools: { inlineTools: new Map([
@@ -500,6 +501,7 @@ describe('GestureController', () => {
     title.textContent = 'Lab';
     document.body.appendChild(title);
     controller.state = {
+      ModificationsObserver: { awaitsTouches: false },
       YjsManager: yjs,
       BlockSelection: { anyBlockSelected: false },
       BlockManager: { getBlockByChildNode: () => undefined, noteUserInput, noteUserAct, landHeldUserEdits },

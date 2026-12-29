@@ -25,6 +25,32 @@ export const isEmailAtext = (char: string | undefined): boolean => char === '+' 
 export const canPrecedeWww = (char: string | undefined): boolean =>
   char === undefined || char === '(' || char === '*' || char === '_' || char === '[' || char === ']' || char === '~' || isSpaceOrLineEnding(char);
 
+/** What every literal holds: an email its `@`, a URL its prefix. */
+const LITERAL_MARK = /@|www\.|https?:\/\//gi;
+
+/**
+ * Every index an autolink literal may start at, in order. The scanner looks
+ * for one only there, not at each character.
+ * @param src - source text
+ */
+export const literalStarts = (src: string): number[] => {
+  if (src.search(LITERAL_MARK) === -1) {
+    return [];
+  }
+
+  const starts = Array.from(src.matchAll(LITERAL_MARK), ({ 0: mark, index }) => {
+    const cursor = { at: index };
+
+    while (mark === '@' && isEmailAtext(src[cursor.at - 1])) {
+      cursor.at--;
+    }
+
+    return cursor.at;
+  });
+
+  return starts.sort((a, b) => a - b);
+};
+
 /**
  * The tokenizer half. One per parse: it remembers trail answers, which
  * keeps `www.a.....(many dots)b` linear.
@@ -432,6 +458,11 @@ const urlAt = (value: string, start: number, protocol: string, runs: DomainRuns)
  * @param value - text node value
  */
 const urlMatches = (value: string): Match[] => {
+  // Every URL holds one of these. Most text holds neither.
+  if (!value.includes('.') && !value.includes('://')) {
+    return [];
+  }
+
   const found: Match[] = [];
   const pattern = new RegExp(URL_START.source, 'gi');
   const runs = new DomainRuns(value);
@@ -585,15 +616,25 @@ const phrasingParents = (root: Parent): Parent[] => {
   return parents;
 };
 
+/** What a leaf's source must hold for its text to hold a literal. `&` may stand for any character. */
+const MAY_HOLD_LITERAL = /[&/@]|www/i;
+
 /**
  * The text-node pass: URLs first over the whole leaf, then emails.
  * @param children - a leaf's children
+ * @param src - the leaf's source
  */
-export const linkLiteralsInText = (children: PhrasingContent[]): PhrasingContent[] => {
+export const linkLiteralsInText = (children: PhrasingContent[], src: string): PhrasingContent[] => {
+  if (!MAY_HOLD_LITERAL.test(src)) {
+    return children;
+  }
+
   const root: Parent = { children };
+  // A pass only adds text and links, so the same parents serve both.
+  const parents = phrasingParents(root);
 
   for (const find of [urlMatches, emailMatches]) {
-    for (const parent of phrasingParents(root)) {
+    for (const parent of parents) {
       parent.children = replaceIn(parent.children, find) ?? parent.children;
     }
   }

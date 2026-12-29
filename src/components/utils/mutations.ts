@@ -1,4 +1,8 @@
+import { PLACE } from '../../shared/neighbor-marks';
 import { DATA_ATTR } from '../constants/data-attributes';
+import { PLATE, PLATE_LEAVING } from './block-neighbors';
+import { closestOnce } from './closest-once';
+import { LATE_PICTURE } from './picture-when-shown';
 
 /**
  * UI attributes the open toolbox writes on the block's editable text (see
@@ -16,20 +20,19 @@ const TOOLBOX_COMBOBOX_ATTRIBUTES = new Set([
   'aria-activedescendant',
 ]);
 
-const isToolboxComboboxWrite = ({ type, attributeName, target }: MutationRecord): boolean => {
+const isToolboxComboboxWrite = ({ type, attributeName, target }: MutationRecord, isInText: InPart): boolean => {
   return type === 'attributes'
     && attributeName !== null
     && TOOLBOX_COMBOBOX_ATTRIBUTES.has(attributeName)
-    && target instanceof Element
-    && target.closest('[contenteditable="true"]') !== null;
+    && isInText(target);
 };
 
 /**
  * What Blok draws inside a block, never saved: the toolbar, which moves into the
- * hovered block, also one inside a column or a tab, and what a table paints over a
- * cell selection (keep in sync with TableCellSelection).
+ * hovered block, also one inside a column or a tab, what a table paints over a
+ * cell selection (keep in sync with TableCellSelection), and the pictures of hover controls.
  */
-const CHROME = `[${DATA_ATTR.toolbar}], [data-blok-table-selection-overlay], [data-blok-table-selection-pill]`;
+const CHROME = `[${DATA_ATTR.toolbar}], [data-blok-table-selection-overlay], [data-blok-table-selection-pill], [${LATE_PICTURE}]`;
 
 /** What a tool writes on its own elements while cells are selected. */
 const TOOL_SELECTION_ATTRIBUTES = new Set<string>([
@@ -38,14 +41,38 @@ const TOOL_SELECTION_ATTRIBUTES = new Set<string>([
   DATA_ATTR.toolSelection,
 ]);
 
-const isInChrome = (node: Node): boolean => {
-  const element = node instanceof Element ? node : node.parentElement;
+/** What core writes while blocks are selected: on a block's holder and on its content element (SelectionManager). */
+const SELECTION_MARKS = new Set<string>([DATA_ATTR.selected, PLATE, PLATE_LEAVING]);
 
-  return element !== null && element.closest(CHROME) !== null;
+/** A mark of core's own block selection. A tool or a host may use the same names on other elements. */
+export const isSelectionMark = ({ type, attributeName, target }: MutationRecord): boolean =>
+  type === 'attributes'
+  && attributeName !== null
+  && SELECTION_MARKS.has(attributeName)
+  && target instanceof Element
+  && (target.hasAttribute(DATA_ATTR.element) || target.hasAttribute(DATA_ATTR.elementContent));
+
+type InPart = (node: Node) => boolean;
+
+const partCheck = (selector: string): InPart => {
+  const partAbove = closestOnce(selector);
+
+  return (node) => partAbove(node instanceof Element ? node : node.parentElement) !== null;
 };
 
+/** What the records of one batch share: make it once per batch. */
+interface BatchChecks {
+  isInChrome: InPart;
+  isInText: InPart;
+}
+
+const batchChecks = (): BatchChecks => ({
+  isInChrome: partCheck(CHROME),
+  isInText: partCheck('[contenteditable="true"]'),
+});
+
 /** Hovering a block or selecting cells is not an edit. */
-const isChromeWrite = ({ type, attributeName, target, addedNodes, removedNodes }: MutationRecord): boolean => {
+const isChromeWrite = ({ type, attributeName, target, addedNodes, removedNodes }: MutationRecord, isInChrome: InPart): boolean => {
   if (isInChrome(target) || (type === 'attributes' && attributeName !== null && TOOL_SELECTION_ATTRIBUTES.has(attributeName))) {
     return true;
   }
@@ -60,10 +87,12 @@ const isChromeWrite = ({ type, attributeName, target, addedNodes, removedNodes }
  * (utils/placeholder.ts; set on the editable host, which tools save by its
  * innerHTML), the joined-fill sides of a mark (utils/mark-joins.ts; the mark
  * sanitizer drops them on save), the focus mark (utils/input-modality.ts;
- * follows focus into every block), the toolbox's combobox attributes, the
- * toolbar and the selection of table cells.
+ * follows focus into every block), the wait for a stylesheet
+ * (utils/lazy-styles.ts), a block's place in its container
+ * (utils/block-neighbors.ts), the toolbox's combobox attributes, the toolbar
+ * and the selection of table cells.
  */
-const isTechnicalMutation = (mutationRecord: MutationRecord): boolean => {
+const isTechnicalMutation = (mutationRecord: MutationRecord, { isInChrome, isInText }: BatchChecks): boolean => {
   if (mutationRecord.type === 'attributes' && (
     mutationRecord.attributeName === 'data-blok-empty'
     || mutationRecord.attributeName === 'data-blok-toggle-open'
@@ -71,12 +100,14 @@ const isTechnicalMutation = (mutationRecord: MutationRecord): boolean => {
     || mutationRecord.attributeName === DATA_ATTR.placeholderActive
     || mutationRecord.attributeName === DATA_ATTR.markJoined
     || mutationRecord.attributeName === DATA_ATTR.focusMark
+    || mutationRecord.attributeName === DATA_ATTR.awaitsStyles
+    || mutationRecord.attributeName === PLACE
     || mutationRecord.attributeName === 'data-blok-placeholder-visible'
   )) {
     return true;
   }
 
-  return isToolboxComboboxWrite(mutationRecord) || isChromeWrite(mutationRecord);
+  return isToolboxComboboxWrite(mutationRecord, isInText) || isChromeWrite(mutationRecord, isInChrome);
 };
 
 /**
@@ -87,7 +118,7 @@ const isTechnicalMutation = (mutationRecord: MutationRecord): boolean => {
 export const isMutationBelongsToElement = (mutationRecord: MutationRecord, element: Element): boolean => {
   const { type, target, addedNodes, removedNodes } = mutationRecord;
 
-  if (isTechnicalMutation(mutationRecord)) {
+  if (isTechnicalMutation(mutationRecord, batchChecks())) {
     return false;
   }
 
@@ -129,6 +160,7 @@ export const isMutationBelongsToElement = (mutationRecord: MutationRecord, eleme
 export const groupMutationsByElement = (mutations: MutationRecord[], watched: ReadonlySet<Node>): Map<Node, MutationRecord[]> => {
   const byElement = new Map<Node, MutationRecord[]>();
   const none: Node[] = [];
+  const checks = batchChecks();
   const watchedAbove = new Map<Node, Node[]>();
   const add = (node: Node, mutationRecord: MutationRecord): void => {
     const list = byElement.get(node);
@@ -166,7 +198,7 @@ export const groupMutationsByElement = (mutations: MutationRecord[], watched: Re
   };
 
   for (const mutationRecord of mutations) {
-    if (isTechnicalMutation(mutationRecord)) {
+    if (isTechnicalMutation(mutationRecord, checks)) {
       continue;
     }
 

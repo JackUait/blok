@@ -6,9 +6,12 @@ import * as Y from 'yjs';
 
 import { DocumentStore } from '../../../../../src/components/modules/yjs/document-store';
 import { planRichTextEdit } from '../../../../../src/components/modules/yjs/rich-text-write';
+import * as textDiff from '../../../../../src/components/modules/yjs/text-diff';
 import { YBlockSerializer } from '../../../../../src/components/modules/yjs/serializer';
 import { segmentsToDeltaOps } from '../../../../../src/shared/rich-text/delta';
 import type { RichText } from '../../../../../types/rich-text';
+
+vi.mock('../../../../../src/components/modules/yjs/text-diff', { spy: true });
 
 /**
  * The rich write path (`DocumentStore.updateBlockData` on a `Y.XmlText`).
@@ -336,6 +339,79 @@ describe('narrow writes', () => {
     store.updateBlockData('b1', 'text', 'a <b>boXld</b> b');
 
     expect(ops).toEqual([{ op: 'insert', index: 4, text: 'X', attributes: { bold: true } }]);
+  });
+});
+
+describe('formatting a long run', () => {
+  it('compares the marks once per run, not once per character', () => {
+    const text = 'word '.repeat(400);
+    const reads = { count: 0 };
+    const marks = new Proxy({ bold: true as const }, {
+      ownKeys: (target) => {
+        reads.count++;
+
+        return Reflect.ownKeys(target);
+      },
+    });
+
+    expect(planRichTextEdit([{ insert: text }], [{ text, marks }]))
+      .toEqual([{ op: 'format', index: 0, length: text.length, attributes: { bold: true } }]);
+    expect(reads.count).toBeLessThan(10);
+  });
+
+  it('gives each call its own attributes: yjs writes into them', () => {
+    const live = [{ insert: 'one' }, { insert: ' two', attributes: { bold: true } }, { insert: ' one' }];
+    const ops = planRichTextEdit(live, [{ text: 'one two one', marks: { bold: true } }]);
+
+    expect(ops).toHaveLength(2);
+    expect((ops[0] as { attributes?: unknown }).attributes).not.toBe((ops[1] as { attributes?: unknown }).attributes);
+  });
+});
+
+describe('a change of marks only', () => {
+  const marksOf = (seed: number): Record<string, unknown> => ({
+    ...(seed % 2 === 0 && { bold: true }),
+    ...(seed % 3 === 0 && { italic: true }),
+    ...(seed % 5 === 0 && { color: 'red' }),
+  });
+
+  /** One call per stretch of units with the same change. */
+  const expectedOps = (before: Array<Record<string, unknown>>, after: Array<Record<string, unknown>>): Op[] =>
+    after.reduce<Op[]>((ops, next, index) => {
+      const live = before[index];
+      const changed = [...new Set([...Object.keys(live), ...Object.keys(next)])].sort().filter((key) => live[key] !== next[key]);
+      const attributes = Object.fromEntries(changed.map((key) => [key, next[key] ?? null]));
+      const last = ops.at(-1);
+
+      if (changed.length === 0) {
+        return ops;
+      }
+      if (last !== undefined && Number(last.index) + Number(last.length) === index && JSON.stringify(last.attributes) === JSON.stringify(attributes)) {
+        return [...ops.slice(0, -1), { ...last, length: Number(last.length) + 1 }];
+      }
+
+      return [...ops, { op: 'format', index, length: 1, attributes }];
+    }, []);
+
+  it('is planned piece by piece: the text is not compared letter by letter', () => {
+    vi.mocked(textDiff.diffText).mockClear();
+    planRichTextEdit([{ insert: 'one two' }], [{ text: 'one' }, { text: ' two', marks: { bold: true } }]);
+
+    expect(textDiff.diffText).not.toHaveBeenCalled();
+  });
+
+  it('gives the same calls as a comparison of every letter, however the text is cut', () => {
+    const embed = { formula: { source: 'x' } };
+
+    for (let round = 0; round < 200; round++) {
+      // Two different cuts of the same twelve units; unit 6 is an embed.
+      const seedsOf = (width: number): number[] => Array.from({ length: 12 }, (_, at) => (at === 6 ? round + 1 : Math.floor(at / width) * (round + width)));
+      const [before, after] = [seedsOf(1 + round % 4).map(marksOf), seedsOf(1 + round % 5).map(marksOf)];
+      const live = before.map((attributes, at) => ({ insert: at === 6 ? embed : 'abcdefghijkl'[at], attributes }));
+      const next = after.map((marks, at) => (at === 6 ? { embed, marks } : { text: 'abcdefghijkl'[at], marks })) as unknown as RichText;
+
+      expect(planRichTextEdit(live, next)).toEqual(expectedOps(before, after));
+    }
   });
 });
 

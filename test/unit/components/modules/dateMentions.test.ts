@@ -89,6 +89,19 @@ describe('live date mentions', () => {
     expect(chips()[0].textContent).toBe('Tomorrow');
   });
 
+  it('does not search the whole page after a change when a chip is there', async () => {
+    await open(`Due ${dateMentionHtml('2026-12-12')}`);
+    const wrapper = state.holder?.querySelector('[data-blok-editor]');
+    const scans = vi.spyOn(Element.prototype, 'querySelectorAll');
+
+    chips()[0].parentElement?.append(document.createElement('br'));
+    await settle();
+    const chipScans = scans.mock.calls.filter(([selector], call) => scans.mock.contexts[call] === wrapper && selector.includes('data-blok-date'));
+
+    expect(wrapper).not.toBeNull();
+    expect(chipScans).toEqual([]);
+  });
+
   describe('hover card', () => {
     const card = (): HTMLElement | null => document.querySelector('[data-blok-testid="date-mention-card"]');
     const hover = (chip: HTMLElement): void => {

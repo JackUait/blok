@@ -1,11 +1,12 @@
 use std::fmt;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::oneshot;
 
+use crate::documents::{DOCUMENT_KEPT, Documents, Idle, Left, NOT_KEPT};
 use crate::engine::{Engine, Limits};
 use crate::runtime::{BUNDLE, Error, Stop};
 use crate::worker::{self, Worker};
@@ -216,28 +217,37 @@ pub fn validate_constraints(
 
 type LoadFn = Arc<dyn Fn() -> Result<Engine, StartupError> + Send + Sync>;
 
-struct Shared {
+pub(crate) struct Shared {
     load: Mutex<LoadFn>,
-    /// The engine used last is taken first: it keeps what earlier calls built.
-    idle: Mutex<Vec<Worker>>,
-    /// One token for each idle engine.
-    free: mpsc::UnboundedSender<()>,
+    idle: Mutex<Idle>,
 }
 
 impl Shared {
-    fn put(&self, worker: Worker) {
-        self.idle
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .push(worker);
-        let _ = self.free.send(());
+    pub(crate) fn idle(&self) -> MutexGuard<'_, Idle> {
+        self.idle.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
+    pub(crate) fn put(&self, worker: Worker) {
+        self.idle().put(worker);
+    }
+}
+
+/// An engine whose call has not started. Its input may panic while it is
+/// written, and a slot that is not given back is lost for good.
+struct Taken<'a>(&'a Shared, Option<Worker>);
+
+impl Drop for Taken<'_> {
+    fn drop(&mut self) {
+        if let Some(worker) = self.1.take() {
+            self.0.idle().ended(&[], worker.slot, Left::Failure);
+            self.0.put(worker);
+        }
     }
 }
 
 /// A fixed set of engines with the bundle loaded, each on its own thread.
 pub struct Pool {
     shared: Arc<Shared>,
-    free: tokio::sync::Mutex<mpsc::UnboundedReceiver<()>>,
     #[cfg(test)]
     size: usize,
     timeout: Duration,
@@ -339,19 +349,16 @@ impl Pool {
         };
         let (name, source) = (name.to_owned(), source.to_owned());
         let load: LoadFn = Arc::new(move || load_guarded(&name, &source, timeout, budget));
-        let (free, waiting) = mpsc::unbounded_channel();
         let shared = Arc::new(Shared {
             load: Mutex::new(load.clone()),
             idle: Mutex::default(),
-            free,
         });
-        for _ in 0..size {
+        for slot in 0..size {
             let load = load.clone();
-            shared.put(Worker::spawn(move || load()).map_err(PoolError::Startup)?);
+            shared.put(Worker::spawn(slot, move || load()).map_err(PoolError::Startup)?);
         }
         Ok(Pool {
             shared,
-            free: tokio::sync::Mutex::new(waiting),
             #[cfg(test)]
             size,
             timeout,
@@ -377,13 +384,33 @@ impl Pool {
     }
 
     #[cfg(test)]
+    pub(crate) fn give_back(&self, worker: Worker) {
+        self.shared.put(worker);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn forget(&self, slot: usize) {
+        self.shared.idle().forget(slot);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn documents_known(&self) -> usize {
+        self.shared.idle().documents_known()
+    }
+
+    #[cfg(test)]
     pub(crate) fn limits(&self) -> (Duration, i64, usize) {
         (self.timeout, self.budget, self.size)
     }
 
     #[cfg(test)]
-    pub(crate) async fn free_engines(&self) -> usize {
-        self.free.lock().await.len()
+    pub(crate) fn free_engines(&self) -> usize {
+        self.shared.idle().workers.len()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn idle(&self) -> MutexGuard<'_, Idle> {
+        self.shared.idle()
     }
 
     /// Runs one operation on a free engine, waiting for one if all are busy.
@@ -410,6 +437,112 @@ impl Pool {
         memory_budget: Option<i64>,
         charging_held: Option<bool>,
     ) -> Result<String, InvokeError> {
+        let needed = std::future::pending();
+        self.invoke_until(
+            needed,
+            &[] as &[&str],
+            op,
+            input,
+            timeout,
+            memory_budget,
+            charging_held,
+        )
+        .await
+        .expect("jsruntime: a call that is always needed runs")
+    }
+
+    /// Like [`Pool::invoke_with`], but waits for an engine only until `gone`
+    /// ends, and is None then. A call that runs goes on: stopping it would
+    /// replace the engine, with everything it keeps between calls.
+    /// `documents` names the kept documents the call works from and the one it
+    /// leaves: it runs on an engine that holds one of them, and waits a little
+    /// for it.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn invoke_until<'a>(
+        &self,
+        gone: impl Future<Output = ()>,
+        documents: impl Into<Documents<'a>>,
+        op: &str,
+        input: &str,
+        timeout: Option<Duration>,
+        memory_budget: Option<i64>,
+        charging_held: Option<bool>,
+    ) -> Option<Result<String, InvokeError>> {
+        let limits = match self.call_limits(timeout, memory_budget, charging_held) {
+            Ok(limits) => limits,
+            Err(err) => return Some(Err(err)),
+        };
+        let write = || input.to_owned();
+        self.run_until(gone, documents.into(), op, input.len(), write, limits)
+            .await
+    }
+
+    /// Like [`Pool::invoke_until`], for a call that brings the first of the
+    /// documents whole. `write` gives the input, of about `size` bytes, once an
+    /// engine that lacks the document is chosen: the text is large, and work
+    /// for nothing otherwise.
+    #[doc(hidden)]
+    #[allow(clippy::too_many_arguments)]
+    pub async fn bring_until(
+        &self,
+        gone: impl Future<Output = ()>,
+        documents: &[&str],
+        op: &str,
+        size: usize,
+        write: impl Fn() -> String,
+        timeout: Option<Duration>,
+        memory_budget: Option<i64>,
+        charging_held: Option<bool>,
+    ) -> Option<Result<String, InvokeError>> {
+        let limits = match self.call_limits(timeout, memory_budget, charging_held) {
+            Ok(limits) => limits,
+            Err(err) => return Some(Err(err)),
+        };
+        let documents = Documents::brought(documents);
+        self.run_until(gone, documents, op, size.max(1), write, limits)
+            .await
+    }
+
+    async fn run_until(
+        &self,
+        gone: impl Future<Output = ()>,
+        documents: Documents<'_>,
+        op: &str,
+        size: usize,
+        write: impl Fn() -> String,
+        limits: (Duration, i64, bool),
+    ) -> Option<Result<String, InvokeError>> {
+        let mut gone = std::pin::pin!(gone);
+        let since = Instant::now();
+        // An engine that lacks the document says so at once. Asking one that
+        // holds it is less work than a second copy.
+        loop {
+            let worker = tokio::select! {
+                biased;
+                () = &mut gone => return None,
+                worker = self.shared.take(documents, size, since) => worker,
+            };
+            let Some(worker) = worker else {
+                return Some(Ok(DOCUMENT_KEPT.to_owned()));
+            };
+            let slot = worker.slot;
+            let mut taken = Taken(&self.shared, Some(worker));
+            let input = write();
+            let worker = taken.1.take().expect("jsruntime: taken once");
+            let answer = self.run_on(worker, documents, op, input, limits).await;
+            let lacking = matches!(&answer, Ok(text) if text == NOT_KEPT);
+            if !lacking || !self.shared.idle().lacks(documents, slot, since) {
+                return Some(answer);
+            }
+        }
+    }
+
+    fn call_limits(
+        &self,
+        timeout: Option<Duration>,
+        memory_budget: Option<i64>,
+        charging_held: Option<bool>,
+    ) -> Result<(Duration, i64, bool), InvokeError> {
         let timeout = match timeout {
             None => self.timeout,
             Some(t) if t < MINIMUM_TIMEOUT => {
@@ -431,25 +564,22 @@ impl Pool {
             }
             Some(b) => b,
         };
-        let held = charging_held.unwrap_or(self.held);
-        let worker = {
-            let mut free = self.free.lock().await;
-            free.recv()
-                .await
-                .expect("jsruntime: the pool holds its own sender");
-            self.shared
-                .idle
-                .lock()
-                .unwrap_or_else(|p| p.into_inner())
-                .pop()
-                .expect("jsruntime: each token has an engine")
-        };
+        Ok((timeout, budget, charging_held.unwrap_or(self.held)))
+    }
 
+    async fn run_on(
+        &self,
+        worker: Worker,
+        documents: Documents<'_>,
+        op: &str,
+        input: String,
+        (timeout, budget, held): (Duration, i64, bool),
+    ) -> Result<String, InvokeError> {
         let cancel = Arc::new(AtomicBool::new(false));
         let woken: Arc<Woken> = Arc::default();
         let mut on_drop = CancelOnDrop(Some((cancel.clone(), woken.clone())));
         let (reply, answer) = oneshot::channel();
-        let (op, input) = (op.to_owned(), input.to_owned());
+        let (op, documents) = (op.to_owned(), documents.names());
         let (shared, slot) = (self.shared.clone(), worker.clone());
         worker.send(Box::new(move |engine| {
             let deadline = Instant::now() + timeout;
@@ -468,6 +598,12 @@ impl Pool {
                 run = Err(Error::Stopped(Stop::Timeout));
             }
             let (result, reusable) = classify(run);
+            let left = match &result {
+                Ok(text) if text == NOT_KEPT => Left::Nothing,
+                Ok(_) => Left::Documents,
+                Err(_) => Left::Failure,
+            };
+            shared.idle().ended(&documents, slot.slot, left);
             if reusable {
                 // Before the answer, so the caller's next call finds it.
                 shared.put(slot);
@@ -483,6 +619,7 @@ impl Pool {
                     .clone();
                 if let Ok(Ok(fresh)) = catch_unwind(AssertUnwindSafe(|| load())) {
                     *engine = fresh;
+                    shared.idle().forget(slot.slot);
                 }
                 shared.put(slot);
             }

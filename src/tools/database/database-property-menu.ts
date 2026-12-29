@@ -8,7 +8,7 @@ import type { PopoverItemParams } from '../../../types/utils/popover/popover-ite
 import type { PopoverParams } from '../../../types/utils/popover/popover';
 import { PopoverEvent } from '../../../types/utils/popover/popover-event';
 import type { I18n } from '../../../types';
-import { EmojiPicker } from '../callout/emoji-picker';
+import { LateEmojiPicker } from '../../components/shared/late-emoji-picker';
 import { NUMBER_FORMATS, numberDivideBy } from './cells/number-format';
 import { OPTION_COLORS, optionColorLabelKey, optionSwatch } from './cells/option-colors';
 import { addablePropertyTypes, propertyTypeMeta } from './database-property-types';
@@ -309,7 +309,7 @@ export class DatabasePropertyMenu {
   private shown: PropertyDefinition | null = null;
   /** Menus opened over this one, such as a status option's; they close with it. */
   private readonly overClosers = new Set<() => void>();
-  private emojiPicker: EmojiPicker | null = null;
+  private emojiPicker: LateEmojiPicker | null = null;
   /** Holds the picker in the top layer. Outside the menu popover, so a pick still lands after the menu closes. */
   private pickerLayer: HTMLElement | null = null;
   /** What the menu opened from; the icon picker mounts beside it. */
@@ -441,12 +441,13 @@ export class DatabasePropertyMenu {
   /**
    * A redraw of the board replaces the header this menu sits on. Placed on the detached one,
    * the popover closes on the next nested scroll, such as the board's own scroll restore.
-   * The host calls this after each redraw; an options edit calls it too.
+   * The host calls this after each redraw; an options edit calls it too. A redraw that keeps
+   * the header can still move it: rows came or went above it.
    */
   followLiveHeader(): void {
     const live = this.options.liveAnchor?.();
 
-    if (this.popover === null || live === null || live === undefined || live === this.anchor || this.anchor?.isConnected !== false) return;
+    if (this.popover === null || live === null || live === undefined || (live !== this.anchor && this.anchor?.isConnected !== false)) return;
     this.anchor = live;
     const { position, positionContext } = headerMenuPosition(live);
 
@@ -822,8 +823,7 @@ export class DatabasePropertyMenu {
 
   destroy(): void {
     this.close();
-    this.emojiPicker?.close();
-    this.emojiPicker?.getElement().remove();
+    this.emojiPicker?.destroy();
     this.emojiPicker = null;
     if (this.pickerLayer !== null) removeFromTopLayer(this.pickerLayer);
     this.pickerLayer?.remove();
@@ -962,19 +962,21 @@ export class DatabasePropertyMenu {
       },
     };
 
-    if (this.emojiPicker === null) {
-      this.emojiPicker = new EmojiPicker({ ...handlers, i18n: this.options.i18n, locale: this.options.i18n.getLocale() });
-    }
-    const element = this.emojiPicker.getElement();
-    const layer = this.pickerLayer ?? document.createElement('div');
+    this.emojiPicker ??= new LateEmojiPicker({ i18n: this.options.i18n, locale: this.options.i18n.getLocale() });
+    this.emojiPicker.open(anchor, undefined, {
+      ...handlers,
+      current: property.icon ?? '',
+      mount: (element) => {
+        const layer = this.pickerLayer ?? document.createElement('div');
 
-    this.pickerLayer = layer;
-    if (!layer.isConnected) document.body.appendChild(layer);
-    if (!layer.contains(element)) layer.appendChild(element);
-    // The top layer paints in show order: shown again, it lands above the menu and any peek under it.
-    removeFromTopLayer(layer);
-    promoteToTopLayer(layer);
-    void this.emojiPicker.open(anchor, undefined, { ...handlers, current: property.icon ?? '' });
+        this.pickerLayer = layer;
+        if (!layer.isConnected) document.body.appendChild(layer);
+        if (!layer.contains(element)) layer.appendChild(element);
+        // The top layer paints in show order: shown again, it lands above the menu and any peek under it.
+        removeFromTopLayer(layer);
+        promoteToTopLayer(layer);
+      },
+    });
   }
 
   private entry(

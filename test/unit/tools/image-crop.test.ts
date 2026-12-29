@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import { renderImage } from '../../../src/tools/image/ui';
 import { IconSliders16 } from '../../../src/components/icons';
 
@@ -29,6 +29,7 @@ describe('renderImage with crop', () => {
 });
 
 import { ImageTool } from '../../../src/tools/image';
+import { imageEditor } from '../../../src/tools/image/editor-loader';
 import type { API, BlockAPI } from '../../../types';
 import type { ImageData } from '../../../types/tools/image';
 
@@ -116,6 +117,8 @@ describe('renderOverlay crop button', () => {
 });
 
 describe('ImageTool crop lifecycle', () => {
+  // Its first use downloads it; editor-on-demand.test.ts covers the wait.
+  beforeAll(() => imageEditor.load());
   beforeEach(() => {
     if (!('popover' in HTMLElement.prototype)) {
       Object.defineProperty(HTMLElement.prototype, 'popover', {

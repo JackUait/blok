@@ -296,6 +296,43 @@ describe('caret/boundaries', () => {
     });
   });
 
+  describe('measuring', () => {
+    const sliceOf = (html: string, offset: number, direction: 'left' | 'right'): { empty: boolean; measured: number } => {
+      const input = document.createElement('div');
+
+      input.innerHTML = html;
+      document.body.appendChild(input);
+
+      const measure = vi.spyOn(document.body, 'appendChild');
+      const text = input.firstChild;
+
+      if (text === null) {
+        throw new Error('the slice needs a text node');
+      }
+
+      const empty = checkContenteditableSliceForEmptiness(input, text, offset, direction);
+      const measured = measure.mock.calls.length;
+
+      measure.mockRestore();
+      input.remove();
+
+      return { empty, measured };
+    };
+
+    it.each(['left', 'right'] as const)('answers for visible text on the %s without adding to the page', (direction) => {
+      expect(sliceOf('some text', 4, direction)).toEqual({ empty: false, measured: 0 });
+    });
+
+    it('answers at the very start and end of a text without adding to the page', () => {
+      expect(sliceOf('some text', 0, 'left')).toEqual({ empty: true, measured: 0 });
+      expect(sliceOf('some text', 9, 'right')).toEqual({ empty: true, measured: 0 });
+    });
+
+    it('still measures spaces, which may or may not take room', () => {
+      expect(sliceOf('text ', 4, 'right').measured).toBe(1);
+    });
+  });
+
   describe('isCaretAtStartOfInput', () => {
     it('should return true for empty input', () => {
       const input = document.createElement('div');

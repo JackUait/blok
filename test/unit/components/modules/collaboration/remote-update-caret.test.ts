@@ -243,6 +243,39 @@ describe('a remote edit to the block the caret sits in', () => {
     vi.restoreAllMocks();
   });
 
+  // Reading "no selection" costs a layout, so it is remembered for the blocks of
+  // one message. Kept until the next message, it would miss the caret put here.
+  it('sees a caret put in the block after an earlier message of the same task', async () => {
+    const { core, socket, peer, holder } = await boot(
+      'doc-two-messages',
+      { paragraph: { class: Paragraph } },
+      [
+        { id: 'b1', type: 'paragraph', data: { text: 'hello world' } },
+        { id: 'b2', type: 'paragraph', data: { text: 'other' } },
+      ]
+    );
+    const editable = core.moduleInstances.BlockManager.blocks[0].pluginsContent;
+    const deliver = (id: string, text: string): void => {
+      const before = peer.getStateVector();
+
+      peer.updateBlockData(id, 'text', text);
+      socket.deliver({ type: 'update', update: peer.encodeStateAsUpdate(before) });
+    };
+
+    editable.setAttribute('contenteditable', 'true');
+    document.getSelection()?.removeAllRanges();
+
+    deliver('b2', 'other words');
+    putCaret(editable, 5);
+    deliver('b1', 'hello brave world');
+    peer.destroy();
+
+    await waitFor(() => (holder.textContent ?? '').includes('brave'), "the peer's text");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(readCaret(holder)).toMatchObject({ anchorInsideBlock: true, anchorText: 'hello brave world', offset: 5 });
+  }, 30_000);
+
   it('leaves the local caret inside the block', async () => {
     const { core, socket, peer, holder } = await boot(
       'doc-caret',

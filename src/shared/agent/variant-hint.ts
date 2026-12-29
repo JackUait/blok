@@ -9,9 +9,20 @@ type VariantSource = Pick<PlannerToolEntry, 'name' | 'data' | 'variants'>;
 
 const squash = (value: string): string => value.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-/** A schema's per-field rules without root rules like `required`, which do not apply to partial writes. */
-export const fieldRules = (schema: JsonSchema): JsonSchema => Object.fromEntries(Object.entries(schema).filter(([key]) =>
-  key === 'properties' || key === 'patternProperties' || key === 'additionalProperties'));
+const rulesOf = new WeakMap<JsonSchema, JsonSchema>();
+
+/**
+ * A schema's per-field rules without root rules like `required`, which do not apply to partial writes.
+ * One object per schema, so a validator that knows a schema by its identity checks it once.
+ */
+export const fieldRules = (schema: JsonSchema): JsonSchema => {
+  const rules = rulesOf.get(schema) ?? Object.fromEntries(Object.entries(schema).filter(([key]) =>
+    key === 'properties' || key === 'patternProperties' || key === 'additionalProperties'));
+
+  rulesOf.set(schema, rules);
+
+  return rules;
+};
 
 /**
  * Variants whose name, title or a data value matches an unregistered type name ("checklist" is a list style).

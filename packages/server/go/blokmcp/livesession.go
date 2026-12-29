@@ -13,7 +13,6 @@ import (
 
 	"github.com/JackUait/blok/packages/server/go/v3/internal/agentbridge"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/convert"
-	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/docendpoint"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/yjs"
 )
 
@@ -235,20 +234,37 @@ func (l *liveSession) notSaved() []int {
 
 // exportLocked is the room document as the bundle reads it, with the
 // revision it reports. Call with mu held.
-func (l *liveSession) exportLocked(ctx context.Context) (json.RawMessage, map[string]string, error) {
-	exported, err := l.room.converter.Export(ctx, l.room.doc)
-	if err != nil {
-		return nil, nil, err
-	}
-	written, err := docendpoint.Serialize(exported)
-	if err != nil {
-		return nil, nil, err
+func (l *liveSession) exportLocked(ctx context.Context) (*heldDocument, map[string]string, error) {
+	if l.room.held == nil {
+		held, err := l.room.export.export(ctx, l.room.converter, l.room.doc)
+		if err != nil {
+			return nil, nil, err
+		}
+		held.base.Store(l.room.base)
+		l.room.held, l.room.base = held, nil
 	}
 	revision := map[string]string{"now": fmt.Sprintf("l%d", l.room.count), "afterWrite": fmt.Sprintf("l%d", l.room.count+1)}
-	return written, revision, nil
+	return l.room.held, revision, nil
 }
 
-func (l *liveSession) sessionInput(call *callContext, document json.RawMessage, revision map[string]string) map[string]any {
+func (l *liveSession) prepare(done func()) {
+	go func() {
+		l.room.mu.Lock()
+		defer l.room.mu.Unlock()
+		if l.room.end != nil || l.room.destroyed {
+			done()
+			return
+		}
+		held, _, err := l.exportLocked(context.Background())
+		if err != nil {
+			done()
+			return
+		}
+		l.server.bundle.prepare(l.server.stopped, l.room.gone.closed, held, l.server.mcpFlags("live", l.write), done)
+	}()
+}
+
+func (l *liveSession) sessionInput(call *callContext, document *heldDocument, revision map[string]string) map[string]any {
 	return map[string]any{
 		"mcp":      l.server.mcpFlags("live", l.write && !l.readOnly),
 		"document": document,
@@ -352,6 +368,8 @@ type liveExecuteOutput struct {
 	Edits    json.RawMessage `json:"edits"`
 	Writes   bool            `json:"writes"`
 	Restore  string          `json:"restore"`
+	// Kept: the engine holds what the replayed step leaves under nextDocumentKey.
+	Kept bool `json:"kept"`
 }
 
 func (l *liveSession) failed(ctx context.Context, result json.RawMessage, failure *surfaceErr) (*executed, error) {
@@ -371,7 +389,7 @@ func (l *liveSession) parentNow(ctx context.Context) json.RawMessage {
 	if err != nil {
 		return nil
 	}
-	return document
+	return document.document
 }
 
 // orphaned fails the batch for refused, reporting pages as orphaned.
@@ -413,6 +431,8 @@ func (l *liveSession) execute(ctx context.Context, call *callContext, batch json
 	}
 	input := l.sessionInput(call, document, revision)
 	input["batch"] = batch
+	nextKey := newDocumentKey()
+	input["nextDocumentKey"] = nextKey
 	if call.approval != nil {
 		input["approval"] = call.approval
 	}
@@ -515,10 +535,12 @@ func (l *liveSession) execute(ctx context.Context, call *callContext, batch json
 			room.flushAppendsLocked()
 			return nil, err
 		}
+		room.export.keptAs(after, nextKey, out.Document)
 		// A comment is no undo step, so it leaves the history marks alone,
 		// as Node's executor does.
 		if !comments {
-			l.recordStep(stepFor(out.Edits, document), document, after, stacked)
+			before := document.exportedBlocks()
+			l.recordStep(stepFor(out.Edits, before), before, after.exportedBlocks(), stacked)
 			l.marksPast = append(l.marksPast, historyMark{})
 			l.marksFuture = nil
 		}

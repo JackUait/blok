@@ -913,6 +913,31 @@ describe('BoldInlineTool mutants', () => {
       expect(await visitsFor(500)).toBe(await visitsFor(5));
     });
 
+    it('looks for a b only in what changed, not in the whole page', async () => {
+      const editor = editorWith('<p>text</p>');
+      const { Bold, cleanup } = await loadFreshBold();
+      const byTag = vi.spyOn(document, 'getElementsByTagName');
+      const bySelector = vi.spyOn(document, 'querySelector');
+      const readSelection = vi.spyOn(window, 'getSelection');
+
+      try {
+        new Bold();
+
+        const added = document.createElement('p');
+
+        added.textContent = 'plain';
+        editor.appendChild(added);
+        readSelection.mockClear();
+        observerCallbacks[0]([childListRecord(editor, [added])], liveObservers[0]);
+
+        expect(byTag).not.toHaveBeenCalled();
+        expect(bySelector).not.toHaveBeenCalled();
+        expect(readSelection).not.toHaveBeenCalled();
+      } finally {
+        cleanup();
+      }
+    });
+
     it('converts the b around a node added inside it', async () => {
       const editor = editorWith('<b>old</b>');
       const legacy = mustFind(editor, 'b');

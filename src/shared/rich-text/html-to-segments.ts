@@ -311,24 +311,18 @@ const contentOf = (item: unknown): RichTextSegment | undefined => {
   return embed === undefined ? undefined : { embed };
 };
 
-/**
- * One spelling per document: marks in fixed order, empty marks and empty runs
- * dropped, adjacent runs with equal marks merged. Malformed items, embeds
- * and mark values are dropped, never thrown on. The echo check in
- * `blocks.render` compares this output, so it must be stable.
- * @param rich - segments in any spelling
- */
-export const canonicalizeSegments = (rich: RichText): RichText => {
+/** The run with its marks in order; `undefined` for an item no reader can show. */
+const canonicalRun = (raw: unknown): RichTextSegment | undefined => {
+  const content = contentOf(raw);
+
+  return content === undefined ? undefined : withMarks(content, (raw as { marks?: unknown }).marks);
+};
+
+/** Drops empty runs and joins neighbors with equal marks. Takes runs that are canonical one by one. */
+const mergeRuns = (runs: RichTextSegment[]): RichText => {
   const out: RichTextSegment[] = [];
 
-  for (const raw of rich as unknown[]) {
-    const content = contentOf(raw);
-
-    if (content === undefined) {
-      continue;
-    }
-
-    const segment = withMarks(content, (raw as { marks?: unknown }).marks);
+  for (const segment of runs) {
     const previous = out[out.length - 1];
 
     if (isTextSegment(segment) && segment.text === '') {
@@ -343,6 +337,16 @@ export const canonicalizeSegments = (rich: RichText): RichText => {
 
   return out;
 };
+
+/**
+ * One spelling per document: marks in fixed order, empty marks and empty runs
+ * dropped, adjacent runs with equal marks merged. Malformed items, embeds
+ * and mark values are dropped, never thrown on. The echo check in
+ * `blocks.render` compares this output, so it must be stable.
+ * @param rich - segments in any spelling
+ */
+export const canonicalizeSegments = (rich: RichText): RichText =>
+  mergeRuns((rich as unknown[]).map(canonicalRun).filter((run): run is RichTextSegment => run !== undefined));
 
 /** A lone trailing `<br>` is the contenteditable placeholder, not a typed line. */
 const dropPlaceholderBreak = (rich: RichText): RichText => {
@@ -366,5 +370,8 @@ export const inlineTreeToSegments = (nodes: InlineNode[]): RichText => {
 
   walk(nodes, {}, out);
 
-  return dropPlaceholderBreak(canonicalizeSegments(out));
+  // The walk writes each text run canonical. An embed's value is the page's own, so it is checked.
+  const runs = out.map(run => (isTextSegment(run) ? run : canonicalRun(run)));
+
+  return dropPlaceholderBreak(mergeRuns(runs.filter((run): run is RichTextSegment => run !== undefined)));
 };

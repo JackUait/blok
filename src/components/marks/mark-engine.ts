@@ -1,12 +1,16 @@
 import type { SanitizerConfig } from '../../../types';
 import type { MarkSnapshot, MarkSpec, MarkValue } from '../../../types/api';
-import { applyDirectedSpanningSelection, getEditingHost, splitRangeByEditingHost } from '../selection/cross-block-range';
+import { applyDirectedSpanningSelection, getEditingHost, rangeOfContents, reportOffPageEdits, shareHasText, shareOfHost, splitRangeByEditingHost } from '../selection/cross-block-range';
+import type { HostSubRange } from '../selection/cross-block-range';
 import {
   collectFormattingAncestors,
   extendRangeToTrailingWhitespace,
   findFormattingAncestor,
   isRangeFormatted,
 } from '../inline-tools/utils/formatting-range-utils';
+import type { TextArea } from '../inline-tools/utils/formatting-range-utils';
+import { unwrapElement } from '../utils/unwrap-element';
+import { wrapContents } from '../utils/wrap-contents';
 
 /**
  * Range-aware inline-mark engine.
@@ -117,7 +121,7 @@ const matchesMarkFamily = <State>(spec: MarkSpec<State>, element: Element): bool
  * @param spec - mark description
  * @param range - range to check
  */
-const hasMarkWithinHost = <State>(spec: MarkSpec<State>, range: Range): boolean => {
+const hasMarkWithinHost = <State>(spec: MarkSpec<State>, range: TextArea): boolean => {
   return isRangeFormatted(range, (element) => matchesMarkSpec(spec, element), { ignoreWhitespace: true });
 };
 
@@ -246,24 +250,6 @@ const isBareWrapper = (element: HTMLElement): boolean => {
   return Array.from(element.attributes).every((attribute) => {
     return attribute.name === 'style' || attribute.name === 'class';
   });
-};
-
-/**
- * Unwrap an element, moving its children to its parent
- * @param element - element to unwrap
- */
-const unwrapElement = (element: HTMLElement): void => {
-  const parent = element.parentNode;
-
-  if (!parent) {
-    return;
-  }
-
-  while (element.firstChild) {
-    parent.insertBefore(element.firstChild, element);
-  }
-
-  parent.removeChild(element);
 };
 
 /**
@@ -433,6 +419,14 @@ const selectContents = (element: HTMLElement): void => {
 };
 
 /**
+ * What an edit does with the element it made. Over several blocks it is
+ * {@link leaveSelection}: each selection change lays out the whole page.
+ */
+type SelectResult = (element: HTMLElement) => void;
+
+const leaveSelection: SelectResult = () => undefined;
+
+/**
  * Split a wrapper around a range so only the selected portion gets the new
  * spec values. Produces up to three segments: before (original), selected
  * (updated), after (original).
@@ -440,12 +434,14 @@ const selectContents = (element: HTMLElement): void => {
  * @param range - selection range within the wrapper
  * @param spec - mark description
  * @param state - state for function-form values
+ * @param select - selects the updated segment
  */
 const splitWrapperAroundRange = <State>(
   wrapper: HTMLElement,
   range: Range,
   spec: MarkSpec<State>,
-  state: State | undefined
+  state: State | undefined,
+  select: SelectResult
 ): HTMLElement => {
   const parent = wrapper.parentNode;
 
@@ -491,9 +487,29 @@ const splitWrapperAroundRange = <State>(
   }
 
   parent.replaceChild(fragment, wrapper);
-  selectContents(middle);
+  select(middle);
 
   return middle;
+};
+
+/**
+ * Family wrappers inside a new wrapper would nest duplicate formatting: strip
+ * the spec's properties from them, and unwrap the ones left bare.
+ * @param spec - mark description
+ * @param wrapper - the new wrapper with its content
+ */
+const clearNestedFamily = <State>(spec: MarkSpec<State>, wrapper: HTMLElement): void => {
+  const nestedFamily = Array.from(wrapper.querySelectorAll(specTagNames(spec).join(','))).filter(
+    (nested): nested is HTMLElement => nested instanceof HTMLElement && matchesMarkFamily(spec, nested)
+  );
+
+  for (const nested of nestedFamily) {
+    stripSpecFrom(nested, spec);
+
+    if (isBareWrapper(nested)) {
+      unwrapElement(nested);
+    }
+  }
 };
 
 /**
@@ -502,8 +518,14 @@ const splitWrapperAroundRange = <State>(
  * @param spec - mark description
  * @param state - state for function-form values
  * @param range - range to format
+ * @param select - selects the new wrapper
  */
-const applyMarkWithinHost = <State>(spec: MarkSpec<State>, state: State | undefined, range: Range): HTMLElement[] => {
+const applyMarkWithinHost = <State>(
+  spec: MarkSpec<State>,
+  state: State | undefined,
+  range: Range,
+  select: SelectResult = selectContents
+): HTMLElement[] => {
   if (range.collapsed) {
     return [];
   }
@@ -519,7 +541,7 @@ const applyMarkWithinHost = <State>(spec: MarkSpec<State>, state: State | undefi
       return [containing];
     }
 
-    return [splitWrapperAroundRange(containing, range, spec, state)];
+    return [splitWrapperAroundRange(containing, range, spec, state, select)];
   }
 
   splitFamilyAtBoundaries(spec, range);
@@ -537,23 +559,8 @@ const applyMarkWithinHost = <State>(spec: MarkSpec<State>, state: State | undefi
   writeSpecOnto(wrapper, spec, state);
   wrapper.appendChild(range.extractContents());
 
-  /**
-   * Family wrappers that travelled into the new wrapper would nest duplicate
-   * formatting — strip the spec's properties from them (after extraction, so
-   * no live range boundary can be re-seated by the unwrapping), and unwrap
-   * the ones left bare
-   */
-  const nestedFamily = Array.from(wrapper.querySelectorAll(specTagNames(spec).join(','))).filter(
-    (nested): nested is HTMLElement => nested instanceof HTMLElement && matchesMarkFamily(spec, nested)
-  );
-
-  for (const nested of nestedFamily) {
-    stripSpecFrom(nested, spec);
-
-    if (isBareWrapper(nested)) {
-      unwrapElement(nested);
-    }
-  }
+  // After extraction, so no live range boundary can be re-seated by the unwrapping.
+  clearNestedFamily(spec, wrapper);
 
   range.insertNode(wrapper);
 
@@ -563,7 +570,31 @@ const applyMarkWithinHost = <State>(spec: MarkSpec<State>, state: State | undefi
     }
   }
 
-  selectContents(wrapper);
+  select(wrapper);
+
+  return [wrapper];
+};
+
+/**
+ * Whether a mark around the host itself decides: only the range edits handle that.
+ * @param spec - mark description
+ * @param host - an editing host
+ */
+const sitsInFamily = <State>(spec: MarkSpec<State>, host: HTMLElement): boolean =>
+  host.closest(specTagNames(spec).join(',')) !== null;
+
+/**
+ * {@link applyMarkWithinHost} for all of a host's text, with no range.
+ * @param spec - mark description
+ * @param state - state for function-form values
+ * @param host - an editing host with text
+ */
+const applyMarkToHost = <State>(spec: MarkSpec<State>, state: State | undefined, host: HTMLElement): HTMLElement[] => {
+  const wrapper = document.createElement(spec.tag);
+
+  writeSpecOnto(wrapper, spec, state);
+  wrapContents(host, wrapper);
+  clearNestedFamily(spec, wrapper);
 
   return [wrapper];
 };
@@ -637,12 +668,39 @@ const restoreSelectionByText = (selection: Selection, parent: HTMLElement | null
 };
 
 /**
+ * Remove the spec's declared properties from the family wrappers around an
+ * area's text, unwrapping wrappers left bare. Returns the wrappers that survived.
+ * @param spec - mark description
+ * @param area - a range, or a host whose whole text is meant
+ */
+const stripFamily = <State>(spec: MarkSpec<State>, area: TextArea): HTMLElement[] =>
+  collectFormattingAncestors(area, (element) => matchesMarkFamily(spec, element)).filter((wrapper) => {
+    stripSpecFrom(wrapper, spec);
+
+    if (!isBareWrapper(wrapper)) {
+      return true;
+    }
+    unwrapElement(wrapper);
+
+    return false;
+  });
+
+/**
+ * {@link removeMarkWithinHost} for all of a host's text, with no range.
+ * @param spec - mark description
+ * @param host - an editing host
+ */
+const removeMarkFromHost = <State>(spec: MarkSpec<State>, host: HTMLElement): HTMLElement[] =>
+  host.querySelector(specTagNames(spec).join(',')) === null ? [] : stripFamily(spec, host);
+
+/**
  * Remove the spec's declared properties from family wrappers in the range,
  * unwrapping wrappers left bare. Returns the wrappers that survived.
  * @param spec - mark description
  * @param range - range to deformat
+ * @param reselect - whether to put the selection back on the text
  */
-const removeMarkWithinHost = <State>(spec: MarkSpec<State>, range: Range): HTMLElement[] => {
+const removeMarkWithinHost = <State>(spec: MarkSpec<State>, range: Range, reselect = true): HTMLElement[] => {
   const selection = window.getSelection();
   const familyOf = (element: Element): boolean => matchesMarkFamily(spec, element);
 
@@ -674,19 +732,9 @@ const removeMarkWithinHost = <State>(spec: MarkSpec<State>, range: Range): HTMLE
     splitFamilyAtBoundaries(spec, range);
   }
 
-  const survivors: HTMLElement[] = [];
+  const survivors = stripFamily(spec, range);
 
-  for (const wrapper of collectFormattingAncestors(range, familyOf)) {
-    stripSpecFrom(wrapper, spec);
-
-    if (isBareWrapper(wrapper)) {
-      unwrapElement(wrapper);
-    } else {
-      survivors.push(wrapper);
-    }
-  }
-
-  if (!selection) {
+  if (!selection || !reselect) {
     return survivors;
   }
 
@@ -732,13 +780,13 @@ const restoreSelectionFromAnchors = (
   }
 };
 
-/**
- * `remove` when the range already carries the mark, `apply` otherwise.
- * Returns true when the mark is now applied.
- * @param spec - mark description
- * @param state - state for function-form values
- * @param range - range to toggle
- */
+/** The two hosts a range starts and ends in, or null when it does not go from one to another. */
+const hostsAtEnds = (range: Range): [HTMLElement, HTMLElement] | null => {
+  const [first, last] = [getEditingHost(range.startContainer), getEditingHost(range.endContainer)];
+
+  return first !== null && last !== null && first !== last ? [first, last] : null;
+};
+
 /**
  * Split a range across editing hosts, or return null when it lies within one.
  *
@@ -748,21 +796,45 @@ const restoreSelectionFromAnchors = (
  * whole, it DELETES the selected content instead of marking it.
  * @param range - the range a mark operation was asked to act on
  */
-export const hostSlicesOf = (range: Range): Range[] | null => {
+const hostSharesOf = (range: Range): HostSubRange[] | null => {
   /**
    * Zero-length shares (a selection ending at offset 0 of the next block) carry
    * no characters to mark, and the surgery below assumes there are some.
    */
-  const slices = splitRangeByEditingHost(range)
-    .map((slice) => slice.range)
-    .filter((slice) => slice.toString().length > 0);
+  const shares = splitRangeByEditingHost(range).filter(shareHasText);
 
-  const [first, last] = [getEditingHost(range.startContainer), getEditingHost(range.endContainer)];
   // One share with text still needs clamping when the range starts at the very end of the block before.
-  const isAcross = first !== null && last !== null && first !== last;
-
-  return slices.length > 1 || isAcross ? slices : null;
+  return shares.length > 1 || hostsAtEnds(range) !== null ? shares : null;
 };
+
+/**
+ * The ranges of {@link hostSharesOf}. Each one slows later DOM changes, so an edit over many blocks takes the shares.
+ * @param range - the range to split
+ */
+export const hostSlicesOf = (range: Range): Range[] | null => hostSharesOf(range)?.map((share) => share.range) ?? null;
+
+/** Whether a mark on this range is one mark per block, not a single one. */
+export const isOverBlocks = (range: Range): boolean => hostSharesOf(range) !== null;
+
+/** An edit on each block's share of a selection: by range, and by host where all of its text is meant. */
+interface ShareEdit<Result> {
+  inRange: (range: Range) => Result;
+  inHost: (host: HTMLElement) => Result;
+}
+
+/**
+ * Edits every share. Only the outer two go by range: the selection is put back
+ * from them. A range per block would slow each DOM change after it.
+ * @param shares - the shares with text, in document order
+ * @param edit - the edit
+ */
+const editShares = <Result>(shares: HostSubRange[], { inRange, inHost }: ShareEdit<Result>): Result[] =>
+  shares.map((share, index) => share.coversWholeInput && index > 0 && index < shares.length - 1
+    ? inHost(share.input)
+    : inRange(share.range));
+
+/** The ranges of the outer two shares. */
+const outerRanges = (shares: HostSubRange[]): Range[] => [...shares.slice(0, 1), ...shares.slice(1).slice(-1)].map((share) => share.range);
 
 /**
  * Re-select a range spanning the given per-host slices.
@@ -847,11 +919,19 @@ export const isMarkSpec = (value: unknown): value is MarkSpec =>
  * @param range - range to test
  */
 export const hasMark = <State>(spec: MarkSpec<State>, range: Range): boolean => {
-  const slices = hostSlicesOf(range);
+  const ends = hostsAtEnds(range);
+  const first = ends === null ? null : shareOfHost(range, ends[0]);
 
-  return slices === null
+  // The toolbar asks this once per tool: without the mark at the start, no other block has to be found.
+  if (first !== null && shareHasText(first) && !hasMarkWithinHost(spec, first.range)) {
+    return false;
+  }
+
+  const shares = hostSharesOf(range);
+
+  return shares === null
     ? hasMarkWithinHost(spec, range)
-    : slices.every((slice) => hasMarkWithinHost(spec, slice));
+    : shares.every((share) => hasMarkWithinHost(spec, share.coversWholeInput ? share.input : share.range));
 };
 
 /**
@@ -867,10 +947,10 @@ export const applyMark = <State>(spec: MarkSpec<State>, state: State | undefined
   takes?: (host: HTMLElement) => boolean;
   finish?: (wrapper: HTMLElement) => void;
 } = {}): HTMLElement[] => {
-  const slices = hostSlicesOf(range);
+  const shares = hostSharesOf(range);
   const backward = isSelectionBackwardOver(range);
 
-  if (slices === null) {
+  if (shares === null) {
     const changed = applyMarkWithinHost(spec, state, range);
 
     restoreBackwardWithinHost(backward);
@@ -878,18 +958,19 @@ export const applyMark = <State>(spec: MarkSpec<State>, state: State | undefined
     return changed;
   }
 
-  const { takes = (): boolean => true, finish } = overBlocks;
-  const marked = slices.filter((slice) => {
-    const host = getEditingHost(slice.startContainer);
-
-    return host !== null && takes(host);
-  });
-  const applied = marked.flatMap((slice) => applyMarkWithinHost(spec, state, slice));
+  const { takes, finish } = overBlocks;
+  const marked = takes === undefined ? shares : shares.filter((share) => takes(share.input));
+  const inRange = (part: Range): HTMLElement[] => applyMarkWithinHost(spec, state, part, leaveSelection);
+  const applied = editShares(marked, {
+    inRange,
+    inHost: (host) => sitsInFamily(spec, host) ? inRange(rangeOfContents(host)) : applyMarkToHost(spec, state, host),
+  }).flat();
 
   if (finish !== undefined) {
     applied.forEach(finish);
   }
-  reselectAcrossHosts(slices, backward);
+  reportOffPageEdits(marked.map((share) => share.input));
+  reselectAcrossHosts(outerRanges(shares), backward);
 
   return applied;
 };
@@ -900,10 +981,10 @@ export const applyMark = <State>(spec: MarkSpec<State>, state: State | undefined
  * @param range - range to unmark
  */
 export const removeMark = <State>(spec: MarkSpec<State>, range: Range): HTMLElement[] => {
-  const slices = hostSlicesOf(range);
+  const shares = hostSharesOf(range);
   const backward = isSelectionBackwardOver(range);
 
-  if (slices === null) {
+  if (shares === null) {
     const changed = removeMarkWithinHost(spec, range);
 
     restoreBackwardWithinHost(backward);
@@ -911,35 +992,61 @@ export const removeMark = <State>(spec: MarkSpec<State>, range: Range): HTMLElem
     return changed;
   }
 
-  const removed = slices.flatMap((slice) => removeMarkWithinHost(spec, slice));
+  const inRange = (part: Range): HTMLElement[] => removeMarkWithinHost(spec, part, false);
+  const removed = editShares(shares, {
+    inRange,
+    inHost: (host) => sitsInFamily(spec, host) ? inRange(rangeOfContents(host)) : removeMarkFromHost(spec, host),
+  });
 
-  reselectAcrossHosts(slices, backward);
+  reportOffPageEdits(shares.map((share) => share.input));
+  reselectAcrossHosts(outerRanges(shares), backward);
 
-  return removed;
+  return removed.flat();
 };
 
 /**
  * Runs an edit that is only safe inside one editing host on each block's share
  * of a selection over blocks, and selects the result again.
  * @param range - the selection
- * @param edit - edits one share and gives back the range of what it made
+ * @param edit - edits one share
+ * @param edit.inRange - gives back the range of what it made
+ * @param edit.inHost - does the same to all of a host's text; false when there was nothing to change
  * @returns false when the range is in one host: the caller edits it itself
  */
-export const editEachHost = (range: Range, edit: (slice: Range) => Range | undefined): boolean => {
-  const slices = hostSlicesOf(range);
+export const editEachHost = (range: Range, edit: {
+  inRange: (part: Range) => Range | undefined;
+  inHost: (host: HTMLElement) => boolean;
+}): boolean => {
+  const shares = hostSharesOf(range);
 
-  if (slices === null) {
+  if (shares === null) {
     return false;
   }
 
   const backward = isSelectionBackwardOver(range);
-  const edited = slices.map(edit).filter((slice): slice is Range => slice !== undefined);
+  const untouched = new Set<Node>();
+  const edited = editShares(shares, {
+    inRange: edit.inRange,
+    inHost: (host): undefined => {
+      if (!edit.inHost(host)) {
+        untouched.add(host);
+      }
+    },
+  }).filter((part): part is Range => part !== undefined);
 
+  reportOffPageEdits(shares.map((share) => share.input), untouched);
   reselectAcrossHosts(edited, backward);
 
   return true;
 };
 
+/**
+ * `remove` when the range already carries the mark, `apply` otherwise.
+ * Returns true when the mark is now applied.
+ * @param spec - mark description
+ * @param state - state for function-form values
+ * @param range - range to toggle
+ */
 export const toggleMark = <State>(spec: MarkSpec<State>, state: State | undefined, range: Range): boolean => {
   if (hasMark(spec, range)) {
     removeMark(spec, range);

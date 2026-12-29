@@ -342,7 +342,8 @@ export class BoldInlineTool implements InlineTool {
     }
 
     // Reading the selection can lay out the whole page, and this runs on every letter.
-    if (document.getElementsByTagName('b').item(0) === null) {
+    // Nor search the whole page for a <b>: it runs once per block when many change.
+    if (!Array.from(roots).some((root) => root.isConnected && (root.tagName === 'B' || root.querySelector('b') !== null))) {
       BoldInlineTool.keptForCaret = [];
 
       return;

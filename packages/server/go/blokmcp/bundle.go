@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"time"
 
 	"github.com/JackUait/blok/packages/server/go/v3/internal/jsruntime"
@@ -14,6 +15,12 @@ import (
 // invoker runs one bundle operation; a *jsruntime.Pool is one.
 type invoker interface {
 	Invoke(ctx context.Context, op, input string, timeout *time.Duration) (string, error)
+}
+
+// bringer is an invoker that asks for a large input once an engine needs it. A
+// host's own runtime may not be one: it gets the input at once.
+type bringer interface {
+	InvokeBringing(ctx context.Context, op string, size int, write func() (string, error), timeout *time.Duration) (string, error)
 }
 
 // bundle calls the shared runtime's mcp* operations. Their output is kept as
@@ -94,14 +101,163 @@ var rawEscapes = map[string]string{
 }
 
 // call runs op on input and decodes the answer into out (a pointer), unless
-// out is nil. The raw answer is returned too.
+// out is nil. The raw answer is returned too. A heldDocument in the input is
+// sent only to an engine that does not hold it.
 func (b bundle) call(ctx context.Context, op string, input any, out any) (json.RawMessage, error) {
+	members, _ := input.(map[string]any)
+	held, ok := members["document"].(*heldDocument)
+	if !ok {
+		return b.invoke(ctx, op, input, out)
+	}
+	if held.ready != nil {
+		// Until then the engine reads the document. A cancelled call fails in invoke.
+		select {
+		case <-held.ready:
+		case <-ctx.Done():
+			return b.invoke(ctx, op, map[string]any{}, nil)
+		}
+	}
+	wire := maps.Clone(members)
+	delete(wire, "document")
+	wire["documentKey"] = held.key
+	if held.from != "" {
+		wire["documentFrom"] = held.from
+	}
+	named := held.sent.Load()
+	if change, from := held.changeForEngine(ctx); !named && change != nil {
+		wire["documentFrom"], wire["documentChange"] = from, change
+		named = true
+	}
+	ctx = jsruntime.OnDocuments(ctx, documentNames(wire)...)
+	var whole map[string]any
+	for {
+		if named {
+			answer, err := b.invoke(ctx, op, wire, nil)
+			if err != nil {
+				return nil, err
+			}
+			if !bytes.Equal(answer, documentNotKept) {
+				held.wasSent()
+				return answer, decodeAnswer(op, answer, out)
+			}
+		}
+		if whole == nil {
+			delete(wire, "documentFrom")
+			delete(wire, "documentChange")
+			whole = maps.Clone(wire)
+			whole["document"] = held.document
+			if held.history != nil {
+				whole["history"] = held.history.json()
+			}
+		}
+		answer, err := b.bring(ctx, op, len(held.document), whole)
+		if err != nil {
+			return nil, err
+		}
+		if string(answer) != jsruntime.Kept {
+			held.wasSent()
+			return answer, decodeAnswer(op, answer, out)
+		}
+		// Another call brought it while this one waited.
+		named = true
+	}
+}
+
+// documentNames are the kept documents a call works from, then the one it leaves.
+func documentNames(wire map[string]any) []string {
+	var names []string
+	for _, member := range []string{"documentKey", "documentFrom", "nextDocumentKey"} {
+		if name, ok := wire[member].(string); ok {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+// changeForEngine is what another person changed since base, and base's key.
+// Nil when no engine holds base, or when most of the document changed.
+func (h *heldDocument) changeForEngine(ctx context.Context) (*stepChange, string) {
+	base := h.base.Load()
+	if base == nil {
+		return nil, ""
+	}
+	if base.ready != nil {
+		select {
+		case <-base.ready:
+		case <-ctx.Done():
+			return nil, ""
+		}
+	}
+	if !base.sent.Load() {
+		return nil, ""
+	}
+	change, ok := changeInPlace(base.exportedBlocks(), h.exportedBlocks(), h.page)
+	if !ok {
+		change = changeBetween(base.exportedBlocks(), h.exportedBlocks(), h.page)
+	}
+	if len(change.Changed) > len(h.exportedBlocks())/2 {
+		return nil, ""
+	}
+	return &change, base.key
+}
+
+// prepare lets an engine read the document before the first call on it, which
+// then waits for no more than what is left. A failure is that call's to report.
+// done is called when the read ends, or when none is needed.
+func (b bundle) prepare(stopped, gone <-chan struct{}, held *heldDocument, flags map[string]any, done func()) {
+	if held.sent.Load() {
+		done()
+		return
+	}
+	ready := make(chan struct{})
+	held.ready = ready
+	ctx, cancel := context.WithCancel(jsruntime.UnlessNotNeeded(context.Background(), gone))
+	go func() {
+		select {
+		case <-stopped:
+		case <-ready:
+		}
+		cancel()
+	}()
+	go func() {
+		defer done()
+		defer close(ready)
+		input := map[string]any{"mcp": flags, "documentKey": held.key, "document": held.document}
+		if _, err := b.bring(jsruntime.OnDocuments(ctx, held.key), "agentKeepDocument", len(held.document), input); err == nil {
+			held.sent.Store(true)
+		}
+	}()
+}
+
+// documentNotKept is the bundle's answer from an engine that does not hold
+// the named document (src/view/server-runtime.ts).
+var documentNotKept = []byte(`{"documentNotKept":true}`)
+
+func (b bundle) invoke(ctx context.Context, op string, input any, out any) (json.RawMessage, error) {
 	written, err := marshal(input)
 	if err != nil {
 		return nil, err
 	}
 	timeout := callTimeout
 	answer, err := b.runtime.Invoke(ctx, op, string(engineJSON(op, written)), &timeout)
+	return answered(op, answer, err, out)
+}
+
+// bring runs op on an input that holds a whole document of this size.
+func (b bundle) bring(ctx context.Context, op string, size int, input map[string]any) (json.RawMessage, error) {
+	runtime, ok := b.runtime.(bringer)
+	if !ok {
+		return b.invoke(jsruntime.Bringing(ctx), op, input, nil)
+	}
+	timeout := callTimeout
+	answer, err := runtime.InvokeBringing(ctx, op, size, func() (string, error) {
+		written, err := marshal(input)
+		return string(engineJSON(op, written)), err
+	}, &timeout)
+	return answered(op, answer, err, nil)
+}
+
+func answered(op, answer string, err error, out any) (json.RawMessage, error) {
 	if err != nil {
 		// The engine's stack means nothing to a caller: a limit is named.
 		var failure *jsruntime.Failure
@@ -116,10 +272,18 @@ func (b bundle) call(ctx context.Context, op string, input any, out any) (json.R
 		return nil, fmt.Errorf("blok-mcp: bundle operation %s failed: %w", op, err)
 	}
 	raw := json.RawMessage(answer)
-	if out != nil {
-		if err := json.Unmarshal(raw, out); err != nil {
-			return nil, fmt.Errorf("blok-mcp: bundle operation %s answered unreadable JSON: %w", op, err)
-		}
+	if err := decodeAnswer(op, raw, out); err != nil {
+		return nil, err
 	}
 	return raw, nil
+}
+
+func decodeAnswer(op string, raw json.RawMessage, out any) error {
+	if out == nil {
+		return nil
+	}
+	if err := json.Unmarshal(raw, out); err != nil {
+		return fmt.Errorf("blok-mcp: bundle operation %s answered unreadable JSON: %w", op, err)
+	}
+	return nil
 }

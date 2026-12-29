@@ -2,6 +2,7 @@ import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate, removeAwareness
 import * as Y from 'yjs';
 
 import { getUnixTime } from './clock';
+import { KeptReads } from './kept-reads';
 import { GRID_ORDER_KEY, GRID_ROWS_KEY, isDiffableTextKey, isListSlotMapKey, isOrderedIdArrayKey, stripNul, toSerializableValue, type YBlockSerializer, type YjsOutputBlockData, stripNulIfString } from './serializer';
 import { OrderMirror } from './order-mirror';
 import { StructureWatch } from './structure-watch';
@@ -10,11 +11,13 @@ import { MovedText, type MovedTextResult } from './moved-text';
 import { writeRichText } from './rich-text-write';
 import { diffText } from './text-diff';
 import { readPageFields, writePageField, type PageFields } from './page-fields';
-import { LOCAL_ORIGIN_TAGS, type AwarenessChange, type BlockPlacement, type LocalOriginTag, type UndoScopeType } from './types';
+import { LOCAL_ORIGIN_TAGS, type AwarenessChange, type BlockPlacement, type LocalOriginTag, type SingleMoveEntry, type UndoScopeType } from './types';
 // The narrow module, not the utils barrel: the collab fixture generator
 // bundles this file for node.
 import { logLabeled } from '../../utils/logger';
-import { equals } from '../../utils/object';
+import { equalityKey, equals } from '../../utils/object';
+import { appendAll } from '../../../shared/large-arrays';
+import { deepEqual } from '../../../shared/deep-equal';
 
 /**
  * Default transaction origin for updates applied through the binary seam
@@ -121,6 +124,29 @@ export const captureDataKeySnapshot = (value: unknown): DataKeySnapshot => {
  * see `deriveOrderedIds` for the dedupe/orphan laws.
  */
 /**
+ * Reads which id comes before a given one, then treats that one as gone. A
+ * walk past ids that left is never repeated, so a whole run costs one pass.
+ * @param order - the ids of one order array
+ */
+const previousStaying = (order: readonly string[]): (id: string) => string | null => {
+  const places = new Map(order.map((id, at) => [ id, at ]));
+  /** For an id that left: where the walk to its left ended. */
+  const left = new Map<number, number>();
+
+  return (id) => {
+    const at = places.get(id) ?? 0;
+    const cursor = { at: at - 1 };
+
+    while (left.has(cursor.at)) {
+      cursor.at = left.get(cursor.at) ?? -1;
+    }
+    left.set(at, cursor.at);
+
+    return cursor.at < 0 ? null : order[cursor.at];
+  };
+};
+
+/**
  * One block whose parent link and order-array membership disagreed after a
  * merge: the parentId to end up with (null = root), and whether the block
  * still has to be attached to that parent's order array.
@@ -145,6 +171,13 @@ export class DocumentStore {
    * which swaps the whole document. Nothing else may reassign it.
    */
   private ydoc: Y.Doc = new Y.Doc();
+
+  /**
+   * True while the document holds only a part of the page. The rest counts as
+   * deleted in it, so its state deletes the rest wherever it is applied: it must
+   * not be sent or kept. Today's join brings the whole page, so nothing sets it.
+   */
+  public isPartial = false;
 
   /**
    * id → per-block Y.Map. Membership lives here; order lives in the order
@@ -195,10 +228,13 @@ export class DocumentStore {
 
       return Math.abs(order.indexOf(id) - order.indexOf(otherId)) === 1;
     },
+    isWhole: () => !this.isPartial,
     forgetDeleted: (deleted) => this.onDeletionSettled?.(deleted),
   });
 
   private readonly readMoves = (transaction: Y.Transaction): void => this.movedText.observe(transaction);
+
+  private readonly keptReads = new KeptReads();
 
   /** Runs a carried-text write; the undo history replaces it to join the step that typed `typedIn`. */
   public carriedTextWriter: (write: () => void, typedIn: { client: number; clock: number } | null) => void = (write) => write();
@@ -208,6 +244,7 @@ export class DocumentStore {
 
   constructor(serializer: YBlockSerializer) {
     this.serializer = serializer;
+    this.keptReads.watch(this.ydoc);
     this.ydoc.on('afterTransaction', this.readMoves);
   }
 
@@ -455,11 +492,31 @@ export class DocumentStore {
    * contradicts the parent link (or a child listed under two parents).
    */
   public toJSON(): YjsOutputBlockData[] {
+    return this.outputBlocks((yblock) => this.serializer.yBlockToOutputData(yblock));
+  }
+
+  /**
+   * As `toJSON`, but a block nothing wrote to since the last call is not read
+   * again. Its `data` and `tunes` are the same objects as then: never write to
+   * them, nor give them to a tool or a host.
+   */
+  public keptBlocks(): YjsOutputBlockData[] {
+    return this.outputBlocks((yblock) => this.keptReads.read(yblock, () => this.serializer.yBlockToOutputData(yblock, this.keptReads)));
+  }
+
+  /** The data of a block as plain values. For comparing only: see `KeptReads`. */
+  public keptData(id: string): Record<string, unknown> | undefined {
+    const ydata = this.getBlockById(id)?.get('data');
+
+    return ydata instanceof Y.Map ? this.serializer.yMapToObject(ydata, 0, this.keptReads) : undefined;
+  }
+
+  private outputBlocks(read: (yblock: Y.Map<unknown>) => YjsOutputBlockData | null): YjsOutputBlockData[] {
     const hierarchy = this.hierarchyView();
 
     return this.deriveOrderedIds(hierarchy).flatMap((id) => {
       const yblock = this.yBlocksMap.get(id);
-      const block = yblock instanceof Y.Map ? this.serializer.yBlockToOutputData(yblock) : null;
+      const block = yblock instanceof Y.Map ? read(yblock) : null;
 
       // A peer can write any shape; the readers run inside the observer, so a
       // malformed block is skipped (order slot included), never thrown on.
@@ -883,7 +940,7 @@ export class DocumentStore {
 
     this.transact(() => {
       this.orders.deleteBlock(id);
-      this.removeFromOrderArrays(id);
+      this.removeFromOrderArrays([ id ]);
     }, 'local');
   }
 
@@ -1005,6 +1062,79 @@ export class DocumentStore {
   }
 
   /**
+   * Whether {@link applyRunPlacement} puts these blocks exactly where placing
+   * them one after another would: every block is listed once, and the parent
+   * and the sibling they go after are where the placement says.
+   * @param ids - Block ids, in their new order
+   * @param placement - Target parent and the sibling the first one follows
+   */
+  public canPlaceRun(ids: readonly string[], placement: BlockPlacement): boolean {
+    const { afterId } = placement;
+    const parentId = typeof placement.parentId === 'string' ? stripNul(placement.parentId) : null;
+    const target = parentId === null ? this.yRootOrder : this.getBlockById(parentId)?.get('contentIds');
+    const run = new Set(ids);
+
+    return target instanceof Y.Array
+      && run.size === ids.length
+      && (afterId === null || (!run.has(afterId) && this.orders.holding(afterId).some((order) => order === target)))
+      && (parentId === null || !this.isAnyAbove(run, parentId))
+      && ids.every((id) => this.getBlockById(id) !== undefined && this.orders.holding(id).length === 1);
+  }
+
+  /**
+   * The history entries of moving these blocks to `placement` one after
+   * another, each as if the ones before it had moved. Null when they must
+   * really go one by one: see {@link canPlaceRun}, one is already under
+   * the parent, or a merge listed a block twice.
+   * @param ids - Block ids, in their new order
+   * @param placement - Target parent and the sibling the first one follows
+   */
+  public planRunMove(ids: readonly string[], placement: BlockPlacement): SingleMoveEntry[] | null {
+    const parentId = typeof placement.parentId === 'string' ? stripNul(placement.parentId) : null;
+
+    if (!this.canPlaceRun(ids, placement) || ids.some((id) => this.rawParentId(id) === parentId)) {
+      return null;
+    }
+
+    const leftOf = new Map<Y.Array<string>, (id: string) => string | null>();
+    const isListedTwice = (order: Y.Array<string>): boolean => new Set(this.orders.idsIn(order)).size !== this.orders.idsIn(order).length;
+
+    if ([...new Set(ids.map((id) => this.orders.holding(id)[0]))].some(isListedTwice)) {
+      return null;
+    }
+
+    return ids.map((blockId, at) => {
+      const [ order ] = this.orders.holding(blockId);
+      const previous = leftOf.get(order) ?? previousStaying(this.orders.idsIn(order));
+
+      leftOf.set(order, previous);
+
+      return {
+        blockId,
+        from: { parentId: this.rawParentId(blockId), afterId: previous(blockId) },
+        to: { parentId, afterId: at === 0 ? placement.afterId : ids[at - 1] },
+      };
+    });
+  }
+
+  /** Whether one of `ids` is `parentId` or an ancestor of it, or its chain loops. */
+  private isAnyAbove(ids: ReadonlySet<string>, parentId: string): boolean {
+    const visited = new Set<string>();
+    const cursor: { id: string | null } = { id: parentId };
+
+    while (cursor.id !== null) {
+      if (ids.has(cursor.id) || visited.has(cursor.id)) {
+        return true;
+      }
+
+      visited.add(cursor.id);
+      cursor.id = this.rawParentId(cursor.id);
+    }
+
+    return false;
+  }
+
+  /**
    * Whether moving the block to this placement would change nothing: it
    * already holds it, the placement anchors after the block itself, or the
    * parent would close a cycle (refused, see `applyPlacement`).
@@ -1049,12 +1179,17 @@ export class DocumentStore {
    * @param origin - Transaction origin
    */
   public applyPlacement(id: string, placement: BlockPlacement, origin: LocalOriginTag): void {
-    const yblock = this.getBlockById(id);
+    this.applyRunPlacement([ id ], placement, origin);
+  }
 
-    if (yblock === undefined) {
-      return;
-    }
-
+  /**
+   * {@link applyPlacement} for blocks that go one after another: one
+   * transaction, and one write per order array.
+   * @param ids - Block ids, in their new order
+   * @param placement - Target parent and the sibling the first one follows
+   * @param origin - Transaction origin
+   */
+  public applyRunPlacement(ids: readonly string[], placement: BlockPlacement, origin: LocalOriginTag): void {
     // Scrub ONCE, then work in doc space: the doc's map keys are stripped on
     // the way in (`addBlock`, `fromJSON`), so an unscrubbed parentId misses the
     // cycle check and the parent lookup as well as writing a server-aborting
@@ -1062,8 +1197,9 @@ export class DocumentStore {
     const parentId = typeof placement.parentId === 'string'
       ? stripNul(placement.parentId)
       : placement.parentId;
+    const run = ids.filter((id) => this.getBlockById(id) !== undefined && (parentId === null || !this.wouldFormCycle(id, parentId)));
 
-    if (parentId !== null && this.wouldFormCycle(id, parentId)) {
+    if (run.length === 0) {
       return;
     }
 
@@ -1073,13 +1209,17 @@ export class DocumentStore {
       // 'move'. Move replay relies on this — a spurious parentId item would
       // emit an 'update' whose undo/redo-origin handling re-runs setData on
       // the block mid-replay. (delete on an absent key is already a no-op.)
-      if (parentId === null) {
-        yblock.delete('parentId');
-      } else if (yblock.get('parentId') !== parentId) {
-        yblock.set('parentId', parentId);
-      }
+      run.forEach((id) => {
+        const yblock = this.getBlockById(id);
 
-      this.removeFromOrderArrays(id);
+        if (parentId === null) {
+          yblock?.delete('parentId');
+        } else if (yblock?.get('parentId') !== parentId) {
+          yblock?.set('parentId', parentId);
+        }
+      });
+
+      this.removeFromOrderArrays(run);
 
       const target = this.resolveTargetOrder(parentId ?? undefined);
 
@@ -1087,11 +1227,15 @@ export class DocumentStore {
         return;
       }
 
-      this.orders.insert(target, this.placementSlot(target, placement.afterId), [id]);
+      this.orders.insert(target, this.placementSlot(target, placement.afterId), run);
 
       // A replay must stay a pure 'move'; the keys went on the first move in.
-      if (origin !== 'move-undo' && origin !== 'move-redo' && this.isInAnonymousAnswer(id)) {
-        this.unsignSubtree(id);
+      const unsigned = origin === 'move-undo' || origin === 'move-redo' ? [] : run.filter((id) => this.isInAnonymousAnswer(id));
+
+      if (unsigned.length > 0) {
+        const children = this.childIndex();
+
+        unsigned.forEach((id) => this.unsignSubtree(id, children));
       }
     }, origin);
   }
@@ -1129,7 +1273,7 @@ export class DocumentStore {
       yblock?.delete('createdWith');
       yblock?.delete('lastEditedBy');
       yblock?.delete('lastEditedWith');
-      queue.push(...(children.get(next) ?? []).filter((child) => !seen.has(child)));
+      appendAll(queue, (children.get(next) ?? []).filter((child) => !seen.has(child)));
     }
     this.onUnsigned?.(queue);
   }
@@ -1172,6 +1316,13 @@ export class DocumentStore {
     return yblock instanceof Y.Map ? yblock : undefined;
   }
 
+  /** The parent the doc names for a block, dangling or not. Unlike {@link getPlacement} it searches no order array. */
+  public parentOf(id: string): string | null {
+    const parentId = this.getBlockById(id)?.get('parentId');
+
+    return typeof parentId === 'string' ? parentId : null;
+  }
+
   /**
    * A block's current placement: its doc parentId (possibly dangling) plus
    * the sibling it follows in whichever order array holds it (null = first
@@ -1186,9 +1337,7 @@ export class DocumentStore {
       return null;
     }
 
-    const rawParentId = yblock.get('parentId');
-    const parentId = typeof rawParentId === 'string' ? rawParentId : null;
-
+    const parentId = this.parentOf(id);
     const order = this.orders.holding(id).at(0);
 
     if (order === undefined) {
@@ -1201,12 +1350,17 @@ export class DocumentStore {
   }
 
   /**
-   * Remove EVERY occurrence of the id from every order array (duplicate
+   * Remove EVERY occurrence of the ids from every order array (duplicate
    * ids can appear after concurrent moves merge — this is the write-side
    * half of the read-side dedupe). Must run inside a transaction.
    */
-  private removeFromOrderArrays(id: string): void {
-    this.orders.holding(id).forEach((order) => this.orders.remove(order, new Set([ id ])));
+  private removeFromOrderArrays(ids: readonly string[]): void {
+    const held = new Map<Y.Array<string>, Set<string>>();
+
+    ids.forEach((id) => this.orders.holding(id).forEach((order) => {
+      held.set(order, (held.get(order) ?? new Set<string>()).add(id));
+    }));
+    held.forEach((idsInOrder, order) => this.orders.remove(order, idsInOrder));
   }
 
   /**
@@ -1575,7 +1729,7 @@ export class DocumentStore {
     // per row. Runs BEFORE the Y.Map branch below — a grid IS a Y.Map, and
     // deep-merging an array onto it would rewrite the wrapper's own keys.
     if (Array.isArray(value) && this.serializer.isGridMap(currentValue)) {
-      if (equals(this.serializer.gridMapToPlain(currentValue), value)) {
+      if (equals(this.serializer.yValueToPlain(currentValue, 1, this.keptReads), value)) {
         return false;
       }
 
@@ -2090,7 +2244,7 @@ export class DocumentStore {
     const rows = target.get(GRID_ROWS_KEY) as Y.Map<unknown>;
     const order = target.get(GRID_ORDER_KEY) as Y.Array<string>;
     const currentKeys = this.serializer.gridRowKeys(target);
-    const currentRows = currentKeys.map((key) => this.serializer.yValueToPlain(rows.get(key)));
+    const currentRows = currentKeys.map((key) => this.serializer.yValueToPlain(rows.get(key), 2, this.keptReads));
     // NOT order-preserving: a crossing pair is exactly what this wrapper
     // exists to express. A grid records a move in the `__rowKeys` order array,
     // so a row that crossed its neighbours keeps its container; rejecting the
@@ -2253,9 +2407,23 @@ export class DocumentStore {
     const middleSources = range(source.length).filter((index) => assignment[index] === null);
     const middleTargets = range(current.length).filter((index) => !takenTarget.has(index));
 
+    // Free targets by content: a pair-by-pair search costs the rows' square.
+    const freeTargets = new Map<string, number[]>();
+
+    // Backwards, so that pop() gives the first one.
+    for (const index of middleSources.length === 0 ? [] : [...middleTargets].reverse()) {
+      const key = equalityKey(current[index]);
+      const same = freeTargets.get(key);
+
+      if (same === undefined) {
+        freeTargets.set(key, [index]);
+      } else {
+        same.push(index);
+      }
+    }
+
     for (const sourceIndex of middleSources) {
-      const match = middleTargets
-        .find((index) => !takenTarget.has(index) && equals(current[index], source[sourceIndex]));
+      const match = freeTargets.get(equalityKey(source[sourceIndex]))?.pop();
 
       if (match !== undefined) {
         pair(sourceIndex, match);
@@ -2567,7 +2735,7 @@ export class DocumentStore {
    *   a module-level remote sentinel. Must NOT be a LocalOriginTag — those
    *   mark this editor's own writes and are tracked by the undo scope.
    */
-  public applyRemoteUpdate(update: Uint8Array, origin?: unknown): MovedTextResult {
+  public applyRemoteUpdate(update: Uint8Array, origin?: unknown, caretIn: string | null = null): MovedTextResult {
     const effectiveOrigin = origin ?? REMOTE_APPLY_ORIGIN;
 
     // Throw BEFORE registering the origin: a local tag in the remote set
@@ -2592,7 +2760,7 @@ export class DocumentStore {
       // Separate transaction, same origin — see `reconcileStructure` for why it
       // can be neither inside the remote transaction nor a local one.
       this.reconcileStructure(before, effectiveOrigin);
-    });
+    }, caretIn);
   }
 
   /**
@@ -2676,6 +2844,22 @@ export class DocumentStore {
     return preview;
   }
 
+  /**
+   * Whether a document made from `update` alone has the same blocks as this one,
+   * in the same places and with the same data.
+   * @param update - the full state of another document
+   */
+  public holdsSameBlocks(update: Uint8Array): boolean {
+    const other = new DocumentStore(this.serializer);
+
+    Y.applyUpdate(other.ydoc, update);
+    const isSame = deepEqual(other.toJSON(), this.toJSON());
+
+    other.destroy();
+
+    return isSame;
+  }
+
   public getStateVector(): Uint8Array {
     return Y.encodeStateVector(this.ydoc);
   }
@@ -2686,6 +2870,10 @@ export class DocumentStore {
    *   vector is missing are encoded; otherwise the full document.
    */
   public encodeStateAsUpdate(stateVector?: Uint8Array): Uint8Array {
+    if (this.isPartial) {
+      throw new Error('This document holds only a part of the page; its state would delete the rest.');
+    }
+
     return Y.encodeStateAsUpdate(this.ydoc, stateVector);
   }
 
@@ -2945,7 +3133,9 @@ export class DocumentStore {
     this.yPage = this.ydoc.getMap('page');
     this.structure = new StructureWatch(this.ydoc, this.yBlocksMap, this.yRootOrder);
     this.orders = new OrderMirror(this.ydoc, this.yBlocksMap, this.yRootOrder);
+    this.isPartial = false;
     this.movedText.reset();
+    this.keptReads.watch(this.ydoc);
     this.ydoc.on('afterTransaction', this.readMoves);
 
     previous.destroy();

@@ -1594,7 +1594,7 @@
   transition: background 0.1s ease-in-out;
 }
 
-[data-blok-database-drawer-cover-controls] > button + button::before {
+[data-blok-database-drawer-cover-controls] > button:not(:first-child)::before {
   content: '';
   position: absolute;
   inset-block-start: var(--blok-space-1);
@@ -1604,7 +1604,7 @@
   background: var(--blok-line-soft);
 }
 
-[data-blok-database-drawer-cover-controls] > button + button {
+[data-blok-database-drawer-cover-controls] > button:not(:first-child) {
   margin-inline-start: calc(var(--blok-space-1) * 2 + var(--blok-border-width-hairline));
 }
 
@@ -1627,11 +1627,11 @@
   transition-delay: 0s;
 }
 
-[data-blok-database-drawer-cover-repositioning] > [data-blok-database-drawer-cover-controls] > button + button {
+[data-blok-database-drawer-cover-repositioning] > [data-blok-database-drawer-cover-controls] > button:not(:first-child) {
   margin-inline-start: 0;
 }
 
-[data-blok-database-drawer-cover-repositioning] > [data-blok-database-drawer-cover-controls] > button + button::before {
+[data-blok-database-drawer-cover-repositioning] > [data-blok-database-drawer-cover-controls] > button:not(:first-child)::before {
   content: none;
 }
 
@@ -3019,9 +3019,9 @@ button[data-blok-database-board-lane-count]:hover {
   height: 16px;
 }
 
-/* "Last edited", then 6 to the next note; the rest sit 4 apart. The subject names the notes: a bare "* + *"
-   is checked on every element on the page and restyles it on every insert. */
-[data-blok-database-row-menu-footer] > * + :is([data-blok-database-row-menu-footer-person], [data-blok-database-row-menu-footer-time], [data-blok-database-row-menu-footer-counts]) {
+/* "Last edited", then 6 to the next note; the rest sit 4 apart. Never "* + note": a pair that
+   starts at any element is checked over the whole page when a child leaves or joins the editor. */
+[data-blok-database-row-menu-footer] > :is([data-blok-database-row-menu-footer-person], [data-blok-database-row-menu-footer-time], [data-blok-database-row-menu-footer-counts]):not(:first-child) {
   margin-block-start: var(--blok-menu-note-gap);
 }
 
@@ -10540,7 +10540,7 @@ textarea[data-blok-database-cell-input] {
   border-radius: var(--blok-radius-control-lg);
 }
 
-[data-blok-database-comment] > div:first-of-type {
+[data-blok-database-comment] > [data-blok-database-comment-first] {
   display: flex;
   align-items: baseline;
   gap: var(--blok-space-2);

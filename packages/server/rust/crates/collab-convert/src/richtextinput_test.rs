@@ -24,7 +24,7 @@ fn an_empty_string_needs_no_runtime() {
 fn collecting_records_each_html_once_in_the_order_met() {
     let fields = RichTextFields::built_in();
     let mut input = RichTextInput::collecting(&fields);
-    for html in ["<b>a</b>", "b", "<b>a</b>"] {
+    for html in ["<b>a</b>", "<i>b</i>", "<b>a</b>"] {
         assert_eq!(
             input.segments(&s("paragraph"), &s("text"), &s(html)),
             Ok(Vec::new())
@@ -41,10 +41,22 @@ fn collecting_records_each_html_once_in_the_order_met() {
             RichTextHtml {
                 kind: s("paragraph"),
                 field: s("text"),
-                html: s("b"),
+                html: s("<i>b</i>"),
             },
         ]
     );
+}
+
+#[test]
+fn collecting_answers_plain_text_and_still_records_it() {
+    let fields = RichTextFields::built_in();
+    let mut input = RichTextInput::collecting(&fields);
+    let read = input
+        .segments(&s("paragraph"), &s("text"), &s("b"))
+        .unwrap_or_else(|err| panic!("{err}"));
+    assert_eq!(read.len(), 1);
+    assert_eq!(input.found().len(), 1);
+    assert!(!input.needs_runtime);
 }
 
 #[test]

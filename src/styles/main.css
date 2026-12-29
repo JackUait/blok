@@ -1,7 +1,7 @@
 [data-blok-sheet='fonts'] { --blok-sheet: fonts; }
 @import './phone-tokens.css';
 @import './popover-animation.css';
-@import './popover-sheet.css';
+[data-blok-sheet='phone-sheet'] { --blok-sheet: phone-sheet; }
 @import './mobile-bar.css';
 @import './keyframes.css';
 [data-blok-sheet='media'] { --blok-sheet: media; }
@@ -81,8 +81,12 @@
 @source not "../../.claude";
 @source not "../../scripts";
 @source not "../../.storybook";
+/* A generated bundle: it names the classes of the last release, also those the code has dropped. */
+@source not "../../packages/server";
 /* The pptx engine uses inline styles only; its CSS words would become utilities. */
 @source not "../tools/file/pptx";
+/* `container` is a variable name in the source, never a class. Its rules restyle the page at every breakpoint. */
+@source not inline("{,!}container{,!}");
 
 @custom-variant mobile (@media (max-width: 650px));
 @custom-variant not-mobile (@media (min-width: 651px));
@@ -533,6 +537,8 @@
  */
 [data-blok-content-align="center"]:not([data-blok-width="full"]) [data-blok-element][data-blok-depth]:not([data-blok-depth="0"]):not([data-blok-stretched="true"]) > [data-blok-element-content],
 [data-blok-content-align="right"]:not([data-blok-width="full"]) [data-blok-element][data-blok-depth]:not([data-blok-depth="0"]):not([data-blok-stretched="true"]) > [data-blok-element-content] {
+  --_blok-block-depth: inherit;
+  --_blok-slot-depth: inherit;
   --_blok-indent: calc(var(--_blok-block-depth, 0) * var(--blok-block-indent-step, var(--_blok-indent-step-default)) + var(--_blok-slot-depth, 0) * var(--_blok-slot-indent-step, 0px));
   max-width: calc(min(var(--blok-content-max-width, var(--max-width-content)), 100% + var(--_blok-indent)) - var(--_blok-indent));
 }
@@ -659,19 +665,6 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   }
 }
 
-/*
- * The + and drag handles ride the open block's sideways scroller (a wide table),
- * 1px per 1px scrolled. A scroll timeline runs on the compositor, in the same
- * frame as the scroll; a scroll handler would lag a frame behind. The range in
- * px makes progress equal the scroll offset. Only the open block's own scroller
- * is named: two of the same name in one scope leave the timeline inactive.
- * The scope sits on the editor wrapper, in isolation.css. Browsers without
- * scroll timelines get the same ride from toolbar/index.ts.
- */
-[data-blok-toolbar-target] > [data-blok-element-content] > * > [data-blok-toolbar-scroller] {
-  scroll-timeline: --blok-toolbar-ride inline;
-}
-
 /* Notion moves the handle of a block in a quote 19px out, past the quote's bar. Padding, not a margin: over the
    gap the pointer stays on the toolbar, so the quote does not take it on the way. Before "right" below, which wins. */
 :where([data-blok-tool="quote"] > [data-blok-nested-blocks] > * > [data-blok-toolbar]) [data-blok-toolbar-actions] {
@@ -680,7 +673,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 
 /* Notion fades the gutter in over 200ms ease-out, again on each new block, and the old one out where it was.
    Two names, so a flip of the attribute restarts the fade without a layout read. On the content, not the
-   actions: the actions' own animation slot rides a sideways scroller. */
+   actions: those ride a sideways scroller, see ride-scroll.ts. */
 [data-blok-gutter-fade="a"] {
   animation: blok-gutter-in-a 200ms ease-out;
 }
@@ -709,26 +702,6 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 @media (prefers-reduced-motion: reduce) {
   [data-blok-gutter-fade] {
     animation: none;
-  }
-}
-
-@keyframes blok-toolbar-ride {
-  to { translate: -100000px 0; }
-}
-
-@keyframes blok-toolbar-ride-rtl {
-  to { translate: 100000px 0; }
-}
-
-@supports (animation-timeline: --blok-toolbar-ride) {
-  [data-blok-toolbar-actions][data-blok-toolbar-riding] {
-    animation: blok-toolbar-ride linear both;
-    animation-timeline: --blok-toolbar-ride;
-    animation-range: 0px 100000px;
-  }
-
-  [dir="rtl"] [data-blok-toolbar-actions][data-blok-toolbar-riding] {
-    animation-name: blok-toolbar-ride-rtl;
   }
 }
 
@@ -804,6 +777,20 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
  * --blok-block-indent-step is public: declare it on your own slot to opt
  * indentation back IN, or on any ancestor to rescale nesting.
  */
+/* Written on every nested holder. They do not inherit, so a new depth restyles
+ * the holder, not everything in the block; the aligned column pulls them in. */
+@property --_blok-block-depth {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --_blok-slot-depth {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
 /* Nesting inside a slot (toggle > p > p), where the step is 0: the step is
  * captured here, outside every slot, so the public knob still scales it. */
 :where([data-blok-interface=view]) {
@@ -993,6 +980,11 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 /* An integer, so the clock can animate it. */
 @property --blok-preview-video-second { syntax: '<integer>'; inherits: false; initial-value: 0; }
 @property --blok-assistant-aura-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+/* Registered so the stage shadow can crossfade from one emoji's color to the next. */
+@property --emoji-stage-wash { syntax: '<color>'; inherits: true; initial-value: transparent; }
+/* Registered so the link picker's fades can grow and shrink instead of snapping. */
+@property --_blok-link-fade-top { syntax: '<length>'; inherits: false; initial-value: 0; }
+@property --_blok-link-fade-bottom { syntax: '<length>'; inherits: false; initial-value: 0; }
 
 [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover]),
 [data-blok-element-content][data-blok-flash] {
@@ -1401,30 +1393,30 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
  * token (repeating the fallback that level's rule declares in heading.css).
  * `1.5em` is the button's content box, where the emoji centres (EMOJI_BUTTON_STYLES).
  */
-[data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > :first-child :is(h1, h2, h3)) {
+[data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > [data-blok-place~="first"] :is(h1, h2, h3)) {
   --_blok-callout-emoji-line: 1.5em;
 
   margin-top: calc((var(--_blok-callout-heading-size) * var(--blok-heading-line-height, 1.3) - var(--_blok-callout-emoji-line)) / 2 + 1px);
 }
-[data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > :first-child h1) {
+[data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > [data-blok-place~="first"] h1) {
   --_blok-callout-heading-size: var(--blok-heading-1-font-size, 1.875rem);
 }
-[data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > :first-child h2) {
+[data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > [data-blok-place~="first"] h2) {
   --_blok-callout-heading-size: var(--blok-heading-2-font-size, 1.5rem);
 }
-[data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > :first-child h3) {
+[data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > [data-blok-place~="first"] h3) {
   --_blok-callout-heading-size: var(--blok-heading-3-font-size, 1.25rem);
 }
 @media (max-width: 650px) {
-  [data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > :first-child h1) {
+  [data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > [data-blok-place~="first"] h1) {
     --_blok-callout-heading-size: var(--blok-heading-1-font-size, var(--blok-phone-heading-1));
   }
 
-  [data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > :first-child h2) {
+  [data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > [data-blok-place~="first"] h2) {
     --_blok-callout-heading-size: var(--blok-heading-2-font-size, var(--blok-phone-heading-2));
   }
 
-  [data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > :first-child h3) {
+  [data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > [data-blok-place~="first"] h3) {
     --_blok-callout-heading-size: var(--blok-heading-3-font-size, var(--blok-phone-heading-3));
   }
 }
@@ -1456,7 +1448,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 
 @import './tables.css';
 @import './slash-search.css';
-@import './emoji-picker.css';
+[data-blok-sheet='editing'] { --blok-sheet: editing; }
 [data-blok-sheet='database'] { --blok-sheet: database; }
 [data-blok-sheet='media-2'] { --blok-sheet: media-2; }
 @import './invalid-field.css';
@@ -1468,13 +1460,12 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 @import './columns.css';
 @import './tabs.css';
 @import './block-gaps.css';
-[data-blok-sheet='block-preview'] { --blok-sheet: block-preview; }
-@import './resize-cue.css';
+[data-blok-sheet='editing-2'] { --blok-sheet: editing-2; }
 [data-blok-sheet='presence'] { --blok-sheet: presence; }
 @import './find.css';
 [data-blok-sheet='askai'] { --blok-sheet: askai; }
 @import './field.css';
-@import './link-picker.css';
+[data-blok-sheet='editing-3'] { --blok-sheet: editing-3; }
 @import './notifier-card.css';
 @import './spotlight.css';
 @import './loading.css';
@@ -1723,3 +1714,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 }
 
 /* Last: the twins beat their originals by source order, not specificity. */
+
+/* The last rules: these sheets come in after the blocks (AFTER_BLOCKS in lazy-styles.ts). */
+[data-blok-sheet='preview-motion'] { --blok-sheet: preview-motion; }
+[data-blok-sheet='block-preview'] { --blok-sheet: block-preview; }

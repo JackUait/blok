@@ -7,6 +7,8 @@ import { expect, gotoTestPage, test } from '../helpers/shared-page';
 declare global {
   interface Window {
     blokInstance?: Blok;
+    /** Where the last scroll of the window ended. */
+    __restedAt?: number;
   }
 }
 
@@ -56,27 +58,19 @@ const createEditorWithData = async (
   );
 };
 
-/**
- * Wait for smooth scroll to fully complete.
- * Step 1: Wait for scroll to start (scrollY > 0).
- * Step 2: Wait for scroll to stabilize — poll every 50ms until scrollY hasn't
- *         changed for two consecutive polls (~100ms of no movement).
- */
-const waitForScrollToComplete = async (page: Page): Promise<void> => {
-  // Wait for scroll animation to begin
-  await page.waitForFunction(() => window.scrollY > 0, { timeout: 5000 });
+const openPage = async (page: Page): Promise<void> => {
+  await gotoTestPage(page);
+  await page.evaluate(() => {
+    window.__restedAt = undefined;
+    document.addEventListener('scrollend', () => {
+      window.__restedAt = window.scrollY;
+    });
+  });
+};
 
-  // Wait for scroll animation to finish: scrollY must be stable for 2 consecutive 100ms polls
-  await page.waitForFunction(
-    () => {
-      const key = '__scrollStableCheck';
-      const win = window as unknown as { [key: string]: number | undefined };
-      const prev = win[key];
-      win[key] = window.scrollY;
-      return prev !== undefined && prev === window.scrollY;
-    },
-    { timeout: 5000, polling: 100 }
-  );
+/** Waits for the browser to say the glide is over. Two equal positions do not say it: a busy page stalls in the middle. */
+const waitForScrollToComplete = async (page: Page): Promise<void> => {
+  await page.waitForFunction(() => window.scrollY > 0 && window.__restedAt === window.scrollY);
 };
 
 test.describe('scroll to block on hash', () => {
@@ -85,7 +79,7 @@ test.describe('scroll to block on hash', () => {
   });
 
   test('scrolls to the target block when URL contains a hash matching a block ID', async ({ page }) => {
-    await gotoTestPage(page);
+    await openPage(page);
     await page.addStyleTag({ content: 'body { min-height: 3000px; }' });
 
     // Set the hash before creating the editor so it reads it during isReady
@@ -112,7 +106,7 @@ test.describe('scroll to block on hash', () => {
   });
 
   test('does not scroll when hash is absent', async ({ page }) => {
-    await gotoTestPage(page);
+    await openPage(page);
     // No hash set, no min-height needed
     await createEditorWithData(page, { blocks: SCROLL_TEST_BLOCKS });
 
@@ -122,7 +116,7 @@ test.describe('scroll to block on hash', () => {
 
   test('topOffset is respected: scroll position is offset by the configured amount', async ({ page }) => {
     // --- Run 1: topOffset = 0 ---
-    await gotoTestPage(page);
+    await openPage(page);
     await page.addStyleTag({ content: 'body { min-height: 3000px; }' });
     await page.evaluate((hash) => {
       window.history.replaceState(null, '', '#' + hash);
@@ -134,7 +128,7 @@ test.describe('scroll to block on hash', () => {
     const scrollYWithoutOffset = await page.evaluate(() => window.scrollY);
 
     // --- Run 2: topOffset = 80 ---
-    await gotoTestPage(page);
+    await openPage(page);
     await page.addStyleTag({ content: 'body { min-height: 3000px; }' });
     await page.evaluate((hash) => {
       window.history.replaceState(null, '', '#' + hash);
@@ -157,7 +151,7 @@ test.describe('scroll to block on hash', () => {
     // `api.blocks.render()` after isReady. The target block is not in the DOM
     // when the hash is read, so the scroll must be deferred and retried once
     // blocks.render() finishes.
-    await gotoTestPage(page);
+    await openPage(page);
     await page.addStyleTag({ content: 'body { min-height: 3000px; }' });
 
     await page.evaluate((hash) => {
@@ -216,7 +210,7 @@ test.describe('scroll to block on hash', () => {
   });
 
   test('hash arrival selects the block and adds no pulse or flash on top', async ({ page }) => {
-    await gotoTestPage(page);
+    await openPage(page);
     await page.addStyleTag({ content: 'body { min-height: 3000px; }' });
 
     await page.evaluate((hash) => {
@@ -247,7 +241,7 @@ test.describe('scroll to block on hash', () => {
   });
 
   test('visually selects (highlights) the target block after scrolling', async ({ page }) => {
-    await gotoTestPage(page);
+    await openPage(page);
     await page.addStyleTag({ content: 'body { min-height: 3000px; }' });
 
     await page.evaluate((hash) => {

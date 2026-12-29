@@ -9,11 +9,13 @@ import { BlockToolAPI, type Block } from '../../block';
 import { moveElementBefore } from '../../utils/html';
 import { SELF_PLACING_PARENTS, withSlotlessDescendants } from '../../../tools/nested-blocks';
 import { markDeletedLocally } from '../../utils/local-delete';
+import { listWithout } from '../../utils/child-list';
 import { deletesChildren } from '../../utils/child-tools';
 import { subtreeEnd } from '../../utils/tree-order';
 import type { BlockRepository } from './repository';
 import type { BlockDidMutated, BlockOperationsDependencies, OperationsContext } from './operations-context';
 import type { BlocksStore } from './types';
+import { appendAll, insertAll } from '../../../shared/large-arrays';
 
 /**
  * Every block beneath `block` (excluded), through the live `contentIds` links.
@@ -21,7 +23,7 @@ import type { BlocksStore } from './types';
  * @param block - root of the subtree
  * @param repository - where the child ids resolve
  */
-export const collectDescendants = (block: Block, repository: BlockRepository): Block[] => {
+export const collectDescendants = (block: Block, repository: Pick<BlockRepository, 'getBlockById'>): Block[] => {
   const result: Block[] = [];
   const visited = new Set<string>([block.id]);
   const stack = [...block.contentIds];
@@ -42,7 +44,7 @@ export const collectDescendants = (block: Block, repository: BlockRepository): B
     }
 
     result.push(childBlock);
-    stack.push(...childBlock.contentIds);
+    appendAll(stack, childBlock.contentIds);
   }
 
   return result;
@@ -102,12 +104,13 @@ export class BlockRemoval {
         ? this.repository.getBlockById(block.parentId)
         : undefined;
 
-      const indexInParent = parentBlock !== undefined
+      // Only children need the slot, and finding it reads the parent's whole list.
+      const indexInParent = parentBlock !== undefined && block.contentIds.length > 0
         ? parentBlock.contentIds.indexOf(block.id)
         : -1;
 
       if (parentBlock !== undefined) {
-        parentBlock.contentIds = parentBlock.contentIds.filter(id => id !== block.id);
+        parentBlock.contentIds = listWithout(parentBlock.contentIds, block.id);
       }
 
       /**
@@ -140,7 +143,7 @@ export class BlockRemoval {
         // Promote children ONE level — to the removed block's own parent (the
         // grandparent), not unconditionally to root. When the removed block was
         // itself at root (no parent) this falls back to promoting to root.
-        promotedIds.push(...this.promoteChildrenToParent(block, block.contentIds, parentBlock, indexInParent, blocksStore));
+        appendAll(promotedIds, this.promoteChildrenToParent(block, block.contentIds, parentBlock, indexInParent, blocksStore));
       }
 
       markDeletedLocally(block);
@@ -364,7 +367,7 @@ export class BlockRemoval {
     // Slot the promoted children into the grandparent's contentIds where the
     // removed container used to sit, keeping sibling document order intact.
     if (parentBlock !== undefined && !grandIsColumn && indexInParent >= 0 && promotedChildIds.length > 0) {
-      parentBlock.contentIds.splice(indexInParent, 0, ...promotedChildIds);
+      insertAll(parentBlock.contentIds, indexInParent, promotedChildIds);
     }
 
     return promotedChildIds;
@@ -391,7 +394,7 @@ export class BlockRemoval {
       return;
     }
 
-    rest.splice(subtreeEnd({ blocks: rest, getById }, topIndex), 0, ...blocks.filter(candidate => moving.has(candidate)));
+    insertAll(rest, subtreeEnd({ blocks: rest, getById }, topIndex), blocks.filter(candidate => moving.has(candidate)));
     this.repository.reorderBlocks(rest);
 
     // Last first: each mount anchors on the holders after it.

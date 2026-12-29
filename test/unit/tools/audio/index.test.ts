@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { FakeObserver } from '../../helpers/fake-intersection-observer';
 import type { API, BlockAPI, BlockTool, BlockToolConstructorOptions } from '../../../../types';
 import type { MenuConfig } from '../../../../types/tools/menu-config';
 import type { AudioConfig, AudioData } from '../../../../types/tools/audio';
@@ -176,21 +177,13 @@ describe('AudioTool', () => {
   });
 
   it('an offscreen player downloads nothing until it nears the viewport', () => {
-    const near: Array<(entries: Array<{ isIntersecting: boolean }>) => void> = [];
-
-    vi.stubGlobal('IntersectionObserver', class {
-      constructor(callback: (entries: Array<{ isIntersecting: boolean }>) => void) {
-        near.push(callback);
-      }
-      public observe(): void {}
-      public disconnect(): void {}
-    });
+    vi.stubGlobal('IntersectionObserver', FakeObserver);
     const tool = new AudioTool(opts({ url: 'https://x/y.mp3' }));
     const audio = tool.render().querySelector('audio');
 
     expect(audio?.getAttribute('preload')).toBe('none');
 
-    near.forEach((fire) => fire([{ isIntersecting: true }]));
+    FakeObserver.live().forEach((observer) => observer.show(1, observer.targets.length));
 
     expect(audio?.getAttribute('preload')).toBe('metadata');
   });

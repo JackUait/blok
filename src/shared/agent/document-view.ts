@@ -8,6 +8,7 @@ import { failure } from './errors';
 import { inAnonymousAnswer } from './json-applier';
 
 import type { DocumentView, ViewArgs, ViewBlock, ViewComment, ViewComments } from '../../../types/agent';
+import type { Place } from './block-order';
 import type { DocSnapshot, SnapBlock } from './snapshot';
 import type { PlannerContext } from './types';
 
@@ -126,8 +127,25 @@ const requireContent = (snap: DocSnapshot, id: string, ctx: ViewContext, path: s
   }
 };
 
-const contentOrder = (snap: DocSnapshot, rootId: string | null, ctx: ViewContext): Array<{ id: string; depth: number }> =>
-  snap.readingOrder(rootId).filter(item => !inAnnotation(snap, item.id, ctx));
+/** Page content in reading order: no comment thread, nor anything under one. A parent comes before its children. */
+const contentOrder = (snap: DocSnapshot, rootId: string | null, ctx: ViewContext): ReadonlyArray<{ id: string; depth: number }> => {
+  const hidden = new Set<string>();
+  const order = snap.readingOrder(rootId);
+
+  if (![...snap.types()].some(isAnnotationIn(ctx))) {
+    return order;
+  }
+
+  for (const { id } of order) {
+    const block = snap.get(id);
+
+    if (block !== undefined && ((block.parent !== null && hidden.has(block.parent)) || ctx.tools.get(block.type)?.entry.children.annotation === true)) {
+      hidden.add(id);
+    }
+  }
+
+  return hidden.size === 0 ? order : order.filter(item => !hidden.has(item.id));
+};
 
 /** Comments one read lists, over all its rows; the rest are counted. */
 const COMMENTS_PER_READ = 200;
@@ -256,10 +274,12 @@ const viewBlock = (
   if (pageTitle !== undefined) {
     entry.pageTitle = pageTitle;
   }
-  const children = block.content.filter(id => !inAnnotation(snap, id, ctx));
+  const hidden = args.depth !== undefined && depth === args.depth
+    ? block.content.filter(id => !inAnnotation(snap, id, ctx)).length
+    : 0;
 
-  if (args.depth !== undefined && depth === args.depth && children.length > 0) {
-    entry.childCount = children.length;
+  if (hidden > 0) {
+    entry.childCount = hidden;
   }
   if (tool === undefined) {
     entry.opaque = true;
@@ -308,6 +328,8 @@ export const buildDocumentView = (
   /** Who the reader acts for: their comments read as own. */
   viewer?: string
 ): DocumentView => {
+  // Before the copy: the next read of this document then finds its order.
+  source.readOrder();
   // Later commands mutate the live draft in place.
   const snap = source.clone();
   const rootId = args.rootId ?? null;
@@ -318,9 +340,12 @@ export const buildDocumentView = (
   args.ids?.forEach((id, index) => requireContent(snap, id, ctx, `/ids/${index}`));
 
   const ids = args.ids === undefined ? undefined : new Set(args.ids);
-  const order = contentOrder(snap, rootId, ctx).filter(item =>
+  const all = contentOrder(snap, rootId, ctx);
+  const order = ids === undefined && args.depth === undefined ? all : all.filter(item =>
     (ids === undefined || ids.has(item.id)) && (args.depth === undefined || item.depth <= args.depth));
-  const start = args.cursor === undefined ? 0 : order.findIndex(item => `c:${item.id}` === args.cursor);
+  const { cursor } = args;
+  const from = cursor?.startsWith('c:') === true ? cursor.slice(2) : undefined;
+  const start = cursor === undefined ? 0 : order.findIndex(item => item.id === from);
 
   if (start < 0) {
     throw failure('INVALID_ARGS', 'The cursor is no longer valid: the document changed. Re-read from the start.', { path: '/cursor' });
@@ -362,7 +387,13 @@ export const viewRows = (
   ctx: ViewContext,
   limit: number
 ): { rows: ViewBlock[]; more: number } => {
-  const order = contentOrder(snap, null, ctx).filter(item => ids.has(item.id));
+  const order: Place[] = [];
+
+  for (const place of contentOrder(snap, null, ctx)) {
+    if (ids.has(place.id)) {
+      order.push(place);
+    }
+  }
   const computedFor = computedReader(snap);
   const budget = new CommentBudget();
   const rows = order.slice(0, limit).flatMap(({ id, depth }) => {

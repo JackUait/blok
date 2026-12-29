@@ -7,20 +7,22 @@ import { Array as YArray, Map as YMap, XmlText as YXmlText } from 'yjs';
 
 import type { BlockToolData, SanitizerConfig } from '../../../../types';
 import { BlockToolAPI } from '../../block';
-import { REPLAYED_ORDER } from '../../utils/index-move-neighbours';
+import { REPLAYED_DEPTH, REPLAYED_ORDER } from '../../utils/index-move-neighbours';
 import type { Block } from '../../block';
 import { modificationsObserverBatchTimeout } from '../../constants';
 import { DATA_ATTR } from '../../constants/data-attributes';
 import { logLabeled } from '../../utils';
-import { indexIn, orderStamp } from '../../utils/block-structure';
+import { childrenIn, indexIn, orderStamp } from '../../utils/block-structure';
 import { acceptsChildren, isChildToolAllowed } from '../../utils/child-tools';
+import { listWithout } from '../../utils/child-list';
+import { delayTogether } from '../../utils/delay-together';
 import { moveElementAfter, moveElementBefore } from '../../utils/html';
 import { longestRun } from '../../utils/longest-run';
 import { composeOldShapeData, holdsWordsOfOthers } from '../../utils/old-shape';
 import { equals } from '../../utils/object';
-import { pageSelection } from '../../utils/page-selection';
+import { forgetNoSelection, holdNoSelection, pageSelection } from '../../utils/page-selection';
 import { sanitizeBlocks, stripUnsafeUrlsDeep } from '../../utils/sanitizer';
-import { dfsOrder, flatIndexForPlacement, subtreeEnd, type TreePlacement } from '../../utils/tree-order';
+import { dfsOrder, flatIndexForPlacement, isRunInPlace, subtreeEnd, type TreePlacement } from '../../utils/tree-order';
 import type { YjsManager } from '../yjs';
 import type { BlockChangeEvent, BlockReplayCapture, TransactionOrigin } from '../yjs/types';
 
@@ -33,6 +35,8 @@ import type { MovedCaret, TextPlace } from '../yjs/moved-text';
 import type { BlockOperations } from './operations';
 import type { BlockRepository } from './repository';
 import type { BlocksStore, ComposeBlockOptions } from './types';
+import { appendAll, insertAll } from '../../../shared/large-arrays';
+import { RestoredOrders } from './restored-orders';
 
 
 /**
@@ -103,6 +107,10 @@ export interface SyncHandlers {
   insertDefaultBlock: (skipYjsSync: boolean, id?: string) => Block;
   /** Called to set the parent of a block, updating contentIds and DOM placement */
   setBlockParent: (block: Block, parentId: string | null) => void;
+  /** Whether {@link setBlockParent} would change nothing but the child order. */
+  isAlreadyPlaced?: (block: Block, parentId: string) => boolean;
+  /** {@link setBlockParent} for siblings next to each other. False, with nothing changed, when they must go one by one. */
+  setParentOfRun?: (run: readonly Block[], parentId: string | null) => boolean;
   /**
    * Move a block and its subtree to a tree placement (model, holders,
    * visibility), without writing the document.
@@ -132,6 +140,9 @@ export interface SyncHandlers {
    */
   resyncBlockData: (block: Block, options?: { untracked?: boolean; heldUserEdit?: boolean; normalize?: 'all'; derivedFrom?: readonly string[] }) => void;
 }
+
+/** Up to this many moved blocks are checked one by one; past it, one read of the whole order costs less. */
+const FEW_MOVED = 64;
 
 /**
  * BlockYjsSync handles synchronization between DOM blocks and Yjs document
@@ -254,6 +265,12 @@ export class BlockYjsSync {
    * the operation's function returns (or its promise settles).
    */
   private activeOperationDepth = 0;
+
+  /** Rewrites of undo and redo that wait for their tool, or whose answer is not worked in yet. */
+  private readonly openHistoryRewrites = new Set<symbol>();
+
+  /** Set while blocks they rebuilt are marked, but the selection as a whole is not settled. */
+  private rebuiltByHistory: { blockId: string; endHold: () => void } | null = null;
 
   /**
    * Null until a person acts while a window is open. What changes after that,
@@ -601,7 +618,11 @@ export class BlockYjsSync {
 
   /** The local caret when it is in a block's own text, counted from both ends of that text. */
   public localCaret(): { blockId: string; anchor: TextPlace; head: TextPlace } | null {
-    const selection = document.getSelection();
+    // Asked anew for each message. An older "none" misses a caret put in a block
+    // since then without its focus, and the peer's text would drop that caret.
+    forgetNoSelection();
+
+    const selection = pageSelection();
     const node = selection?.focusNode ?? null;
     const block = node === null ? undefined : this.repository.getBlockByChildNode(node);
     const position = block === undefined ? null : readCaretPosition(block.id, block.inputs, selection);
@@ -744,8 +765,14 @@ export class BlockYjsSync {
    * every block: while one is open `isReconciling` is true for everything, so
    * nothing is consumed and the record survives to be replayed when it closes.
    */
-  private drainSuppressedMutations(): void {
+  private drainSuppressedMutations(closed?: string): void {
     const order = orderStamp();
+
+    // Only the last window to close looks at every record. One before it can free no block but its own.
+    if (order === this.drainedAtOrder && this.unscopedSyncCount === 0 && this.reconcilingBlocks.size > 0 && this.drainLeaf(closed)) {
+      return;
+    }
+
     // A block with a window of its own, or any block under a window over the page, is still held.
     // That holds only while no block came or went: the record of a removed block goes at once.
     const isSettled = order === this.drainedAtOrder;
@@ -777,50 +804,80 @@ export class BlockYjsSync {
     this.userTypedWhileReconciling.forEach(collect);
     this.rewrittenFromDocument.forEach((_data, blockId) => collect(blockId));
 
-    pending.forEach((blockId) => {
-      // Looked up fresh: a rematerialise replaces the instance that mutated,
-      // and saving the dead one would write a block the document no longer has.
-      const block = this.repository.getBlockById(blockId);
+    pending.forEach((blockId) => this.drainRecordOf(blockId));
+  }
 
-      if (block !== undefined && this.isReconciling(block)) {
+  /**
+   * {@link drainSuppressedMutations} for one block with nothing under it.
+   * @param blockId - the block whose window closed, if it has one
+   * @returns false when other blocks may be free too
+   */
+  private drainLeaf(blockId: string | undefined): boolean {
+    const block = blockId === undefined ? undefined : this.repository.getBlockById(blockId);
+
+    if (blockId === undefined || block?.contentIds.length !== 0) {
+      return false;
+    }
+    if (!this.isReconciling(block)) {
+      this.announcedChanges.delete(blockId);
+    }
+
+    const holds = [this.suppressedMutations, this.deferredMutations, this.userTypedWhileReconciling, this.rewrittenFromDocument];
+
+    if (holds.some((held) => held.has(blockId))) {
+      this.drainRecordOf(blockId);
+    }
+
+    return true;
+  }
+
+  /**
+   * Settle what is held for one block, if no window holds it any more.
+   * @param blockId - the block
+   */
+  private drainRecordOf(blockId: string): void {
+    // Looked up fresh: a rematerialise replaces the instance that mutated,
+    // and saving the dead one would write a block the document no longer has.
+    const block = this.repository.getBlockById(blockId);
+
+    if (block !== undefined && this.isReconciling(block)) {
+      return;
+    }
+
+    const suppressed = this.suppressedMutations.delete(blockId);
+    const deferred = this.deferredMutations.delete(blockId);
+    const appliedFromDocument = this.rewrittenFromDocument.get(blockId);
+    const derivedFrom = this.heldDerivedChanges.get(blockId);
+
+    this.heldDerivedChanges.delete(blockId);
+
+    // The baseline belongs to the window that just closed; a later window
+    // must arm itself.
+    this.rewrittenFromDocument.delete(blockId);
+    this.replayParticipation.delete(blockId);
+
+    // Cleared together with the record, or a stale "the user typed here"
+    // flag would make this block's every later reconciler rewrite replay.
+    this.userTypedWhileReconciling.delete(blockId);
+
+    if ((suppressed || deferred) && block !== undefined && !this.destroyed) {
+      // No user provenance, but a baseline to diff against: the block may be
+      // holding nothing but the reconciler's own rewrite, and writing that
+      // back would push this client's sanitized view over the peer's
+      // content. Let the applied value decide.
+      const derived = derivedFrom === undefined ? {} : { normalize: 'all' as const, derivedFrom };
+
+      if (!suppressed && appliedFromDocument !== undefined) {
+        void this.replayUnlessItIsTheRewrite(block, appliedFromDocument, derived);
+
         return;
       }
 
-      const suppressed = this.suppressedMutations.delete(blockId);
-      const deferred = this.deferredMutations.delete(blockId);
-      const appliedFromDocument = this.rewrittenFromDocument.get(blockId);
-      const derivedFrom = this.heldDerivedChanges.get(blockId);
-
-      this.heldDerivedChanges.delete(blockId);
-
-      // The baseline belongs to the window that just closed; a later window
-      // must arm itself.
-      this.rewrittenFromDocument.delete(blockId);
-      this.replayParticipation.delete(blockId);
-
-      // Cleared together with the record, or a stale "the user typed here"
-      // flag would make this block's every later reconciler rewrite replay.
-      this.userTypedWhileReconciling.delete(blockId);
-
-      if ((suppressed || deferred) && block !== undefined && !this.destroyed) {
-        // No user provenance, but a baseline to diff against: the block may be
-        // holding nothing but the reconciler's own rewrite, and writing that
-        // back would push this client's sanitized view over the peer's
-        // content. Let the applied value decide.
-        const derived = derivedFrom === undefined ? {} : { normalize: 'all' as const, derivedFrom };
-
-        if (!suppressed && appliedFromDocument !== undefined) {
-          void this.replayUnlessItIsTheRewrite(block, appliedFromDocument, derived);
-
-          return;
-        }
-
-        // A record with no user provenance goes back untracked: it may still
-        // be the editor's own late rewrite, and that must not become an undo
-        // step of its own. A held derived change still joins its source's step.
-        this.handlers.resyncBlockData(block, suppressed ? { untracked: false } : { untracked: true, ...derived });
-      }
-    });
+      // A record with no user provenance goes back untracked: it may still
+      // be the editor's own late rewrite, and that must not become an undo
+      // step of its own. A held derived change still joins its source's step.
+      this.handlers.resyncBlockData(block, suppressed ? { untracked: false } : { untracked: true, ...derived });
+    }
   }
 
   /**
@@ -919,7 +976,9 @@ export class BlockYjsSync {
    * weaker because it does not DROP the write — the value still reaches the
    * document, it just does not become an undo step.
    */
-  private readonly settlingBlocks = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly settlingBlocks = new Map<string, () => void>();
+
+  private readonly afterSettling = delayTogether(modificationsObserverBatchTimeout);
 
   /**
    * Whether a write-back for `block` right now belongs to the editor's own
@@ -956,16 +1015,8 @@ export class BlockYjsSync {
    * @param blockId - id of the block being materialised
    */
   private markMaterializing(blockId: string): void {
-    const open = this.settlingBlocks.get(blockId);
-
-    if (open !== undefined) {
-      clearTimeout(open);
-    }
-
-    this.settlingBlocks.set(
-      blockId,
-      setTimeout(() => this.settleMaterialization(blockId), modificationsObserverBatchTimeout)
-    );
+    this.settlingBlocks.get(blockId)?.();
+    this.settlingBlocks.set(blockId, this.afterSettling(() => this.settleMaterialization(blockId)));
   }
 
   /**
@@ -983,13 +1034,13 @@ export class BlockYjsSync {
    * @param blockId - id of the block that has settled
    */
   public settleMaterialization(blockId: string): void {
-    const timer = this.settlingBlocks.get(blockId);
+    const cancel = this.settlingBlocks.get(blockId);
 
-    if (timer === undefined) {
+    if (cancel === undefined) {
       return;
     }
 
-    clearTimeout(timer);
+    cancel();
     this.settlingBlocks.delete(blockId);
 
     if (this.settlingBlocks.size === 0) {
@@ -1125,7 +1176,7 @@ export class BlockYjsSync {
     // Any close can be the one that frees a block — including a container's,
     // which is the only window a nested block's record ever sits under.
     if (delta === -1) {
-      this.drainSuppressedMutations();
+      this.drainSuppressedMutations(blockId);
     }
   }
 
@@ -1247,7 +1298,7 @@ export class BlockYjsSync {
 
     // Drop the settling timers WITHOUT sealing: a torn-down editor must not
     // reach back into the Yjs manager it no longer owns.
-    this.settlingBlocks.forEach((timer) => clearTimeout(timer));
+    this.settlingBlocks.forEach((cancel) => cancel());
     this.settlingBlocks.clear();
   }
 
@@ -1355,18 +1406,14 @@ export class BlockYjsSync {
    * @param parentId - the parent whose children just took a replay reparent
    */
   private reconcileHolderOrderForParent(parentId: string | null): void {
-    const siblings = this.groupByParent().get(parentId);
-
-    if (siblings !== undefined) {
-      this.reconcileSiblingOrder(siblings);
-    }
+    this.reconcileSiblingOrder(childrenIn(this.repository.blocks, parentId));
   }
 
   /**
    * Re-assert document order within a single group of true DOM siblings,
    * moving any holder that drifted back after its array-order predecessor.
    */
-  private reconcileSiblingOrder(siblings: Block[]): void {
+  private reconcileSiblingOrder(siblings: readonly Block[]): void {
     siblings.slice(1).forEach((block, index) => {
       const prevHolder = siblings[index].holder;
       const currHolder = block.holder;
@@ -1401,7 +1448,7 @@ export class BlockYjsSync {
     const violations = this.repository.idIndexViolations().map(message => `  - ${message}`);
 
     for (const siblings of this.groupByParent().values()) {
-      violations.push(...this.collectDomOrderViolations(siblings));
+      appendAll(violations, this.collectDomOrderViolations(siblings));
     }
 
     if (violations.length === 0) {
@@ -1462,6 +1509,47 @@ export class BlockYjsSync {
   }
 
   /**
+   * Gives `block` the parent the doc has, together with the siblings beside it
+   * that the same undo or redo sends to the same parent: one by one, each of
+   * them reads the order of the whole document. Their own update events then
+   * find the parent in place. The move sync puts them in the doc's order.
+   * @param block - the block whose parent the doc changed
+   * @param parentId - its doc parent (null = root)
+   * @param origin - who changed it; a peer's move keeps the caret block by block
+   * @returns false, with nothing changed, when the block goes on its own
+   */
+  private replayParentOfRun(block: Block, parentId: string | null, origin: TransactionOrigin): boolean {
+    if (origin === 'remote' || this.handlers.setParentOfRun === undefined || this.pendingMovedBlockIds.size < 2) {
+      return false;
+    }
+
+    const siblings = childrenIn(this.repository.blocks, block.parentId);
+    const docParentOf = (id: string): unknown => this.dependencies.YjsManager.getBlockById(id)?.get('parentId') ?? null;
+    const goesAlong = (candidate: Block): boolean =>
+      this.pendingMovedBlockIds.has(candidate.id) && docParentOf(candidate.id) === parentId;
+    const at = siblings.indexOf(block);
+    const before = siblings.slice(0, at).reverse().findIndex(candidate => !goesAlong(candidate));
+    const after = siblings.slice(at).findIndex(candidate => !goesAlong(candidate));
+    const run = siblings.slice(before === -1 ? 0 : at - before, after === -1 ? undefined : at + after).filter(goesAlong);
+    const placed = { together: false };
+
+    this.withAtomicOperation(() => {
+      placed.together = run.length > 1 && this.handlers.setParentOfRun?.(run, parentId) === true;
+      if (placed.together) {
+        this.reconcileParentChildOrderFromDoc(parentId);
+        run.forEach(moved => this.callStructuralMoved(moved));
+      }
+    });
+
+    if (placed.together) {
+      this.batchReparentedInto.add(parentId);
+      run.forEach(moved => this.warnIfChildToolDenied(moved, parentId));
+    }
+
+    return placed.together;
+  }
+
+  /**
    * Handle block update from Yjs (undo/redo or a remote peer)
    * @param blockId - the block the doc changed
    * @param origin - who changed it, which decides whether the local caret is
@@ -1503,8 +1591,8 @@ export class BlockYjsSync {
       const rawParentId = yblock.get('parentId');
       const remoteParentId = typeof rawParentId === 'string' ? rawParentId : null;
 
-      if (remoteParentId !== block.parentId) {
-        const restoreCaret = origin === 'remote' ? captureCaretAcrossMove(block, document.getSelection()) : null;
+      if (remoteParentId !== block.parentId && !this.replayParentOfRun(block, remoteParentId, origin)) {
+        const restoreCaret = origin === 'remote' ? captureCaretAcrossMove(block, pageSelection()) : null;
 
         this.withAtomicOperation(() => {
           this.placeOrReparent(block, this.docPlacementInMemory(blockId, remoteParentId), remoteParentId);
@@ -1515,6 +1603,8 @@ export class BlockYjsSync {
         this.warnIfChildToolDenied(block, remoteParentId);
         this.revealForMovedCaret(block, restoreCaret);
       }
+    } else if (block.parentId !== null && this.replayParentOfRun(block, null, origin)) {
+      // All of the run is in place.
     } else if (block.parentId !== null || block.holder.closest(`[${DATA_ATTR.nestedBlocks}]`) !== null) {
       // A root block whose holder still sits in a container slot takes this
       // branch too: a removed column promotes its children in memory but lifts
@@ -1555,6 +1645,9 @@ export class BlockYjsSync {
       this.markRewrittenFromDocument(blockId, data);
       this.withAtomicOperation(() => {
         this.rematerialize(block, { tool: yjsType, data, tunes, lastEditedAt, lastEditedBy, lastEditedWith, replaySource: replaySourceOf(origin) });
+        if (block.name === 'list') {
+          this.giveItemsTheirOwnDepth(blockId);
+        }
       }, { extendThroughRAF: true, blockId });
 
       return;
@@ -1624,6 +1717,11 @@ export class BlockYjsSync {
     // observers cannot write back to Yjs and clear the redo stack.
     this.markRewrittenFromDocument(blockId, data);
     this.applyingData.set(blockId, data);
+    const rewrite = Symbol(blockId);
+
+    if (replaySourceOf(origin) === 'history') {
+      this.openHistoryRewrites.add(rewrite);
+    }
     void this.withAtomicOperationAsync(async () => {
       const replaySource = replaySourceOf(origin);
 
@@ -1637,7 +1735,7 @@ export class BlockYjsSync {
       // put the caret back where the text was BEFORE the redo, so redoing
       // typed text left the caret at the end of the old text.
       const restoreCaret = origin === 'remote'
-        ? captureCaretAcrossRewrite(block, document.getSelection())
+        ? captureCaretAcrossRewrite(block, pageSelection())
         : null;
       const rebaseHistory = origin === 'remote' ? this.captureHistoryCaretsAcrossRewrite(block) : null;
       const success = await block.setData(data).finally(() => {
@@ -1650,6 +1748,8 @@ export class BlockYjsSync {
         this.placeFollowedCaret(blockId);
         rebaseHistory?.();
         this.announceReplay(block, data, this.replayParticipation.get(blockId) ?? replaySource);
+        this.openHistoryRewrites.delete(rewrite);
+        this.settleRebuiltSelection();
       } else {
         // After an await, so outside `syncBlockFromYjs`'s mark.
         this.asPeerChange(origin, () => {
@@ -1663,12 +1763,57 @@ export class BlockYjsSync {
             replaySource: replaySourceOf(origin),
           });
         });
+        // Not before the rebuild: tools often answer all at once, and then the first rebuild would count as the last.
+        this.openHistoryRewrites.delete(rewrite);
         // The undo history set its caret in the old block before the await.
         if (replaySource === 'history') {
-          this.dependencies.YjsManager.reapplyCaretAfterRebuild(blockId);
+          this.reselectAfterRebuild(blockId);
         }
       }
-    }, { extendThroughRAF: true, blockId });
+    }, { extendThroughRAF: true, blockId }).finally(() => {
+      this.openHistoryRewrites.delete(rewrite);
+      this.settleRebuiltSelection();
+    });
+  }
+
+  /**
+   * Gives a block that undo or redo rebuilt its caret or selection back. While
+   * others still wait, a selected one is only marked: the last one settles all.
+   * @param blockId - the rebuilt block
+   */
+  private reselectAfterRebuild(blockId: string): void {
+    const isMarked = this.dependencies.YjsManager.reapplyCaretAfterRebuild(blockId, this.openHistoryRewrites.size > 0);
+
+    if (!isMarked) {
+      this.settleRebuiltSelection();
+
+      return;
+    }
+    if (this.rebuiltByHistory !== null) {
+      this.rebuiltByHistory.blockId = blockId;
+
+      return;
+    }
+    // Blocks are selected, so there is no caret. Asking the page again after each rebuild would lay it out each time.
+    void holdNoSelection(() => new Promise<void>((endHold) => {
+      this.rebuiltByHistory = { blockId, endHold };
+    }));
+  }
+
+  /** Settles the marked blocks once no rewrite waits, also when the last one rebuilt none of them. */
+  private settleRebuiltSelection(): void {
+    const blockId = this.rebuiltByHistory?.blockId;
+
+    if (this.openHistoryRewrites.size > 0 || blockId === undefined) {
+      return;
+    }
+    forgetNoSelection();
+    // A caret set after the last rebuild stays, and so does a selection cleared after it.
+    if (pageSelection() === null && this.repository.getBlockById(blockId)?.selected === true) {
+      this.dependencies.YjsManager.reapplyCaretAfterRebuild(blockId);
+    }
+    this.rebuiltByHistory?.endHold();
+    this.rebuiltByHistory = null;
   }
 
   /**
@@ -1703,6 +1848,10 @@ export class BlockYjsSync {
     return richKeys.every((key) => {
       if ((key in data) !== (key in shown)) {
         return false;
+      }
+
+      if (typeof data[key] === 'string' && data[key] === shown[key]) {
+        return true;
       }
 
       const mine = this.dependencies.YjsManager.richSegmentsOf(shown[key]);
@@ -1824,7 +1973,7 @@ export class BlockYjsSync {
 
     const oldHolder = target.holder;
     const restoreCaret = record.replaySource === 'remote'
-      ? captureCaretAcrossRebuild(target, document.getSelection())
+      ? captureCaretAcrossRebuild(target, pageSelection())
       : null;
     // A closed toggle hid its children with a class the new tool knows nothing about.
     const hidByClosedToggle = record.tool !== target.name && findOwn(oldHolder, '[data-blok-toggle-open="false"]') !== null;
@@ -1866,10 +2015,15 @@ export class BlockYjsSync {
    */
   private reshowChildren(parent: Block): void {
     const getBlock = (id: string): Block | undefined => this.repository.getBlockById(id);
-    const children = parent.contentIds.map(getBlock).filter((child): child is Block => child !== undefined);
+    const holders = parent.contentIds
+      .map(getBlock)
+      .flatMap((child) => (child === undefined ? [] : slotlessRun(child, getBlock)))
+      .map((shown) => shown.holder);
 
-    children.forEach((child) => child.holder.classList.remove('hidden'));
-    children.forEach((child) => hideUnderCollapsedParent(child, getBlock));
+    // Asked once: with all of them in view, only the parent's own marker can hide them.
+    const isCollapsed = isCollapsedContainer(parent);
+
+    holders.forEach((holder) => holder.classList.toggle('hidden', isCollapsed));
   }
 
   /**
@@ -1888,6 +2042,13 @@ export class BlockYjsSync {
         return;
       }
       visited.add(parentId);
+
+      const leftBehind = parent.contentIds
+        .map(id => this.repository.getBlockById(id))
+        .filter((child): child is Block => child !== undefined && oldHolder.contains(child.holder));
+
+      // Those it cannot take together stay in the old holder, for the loop.
+      this.handlers.setParentOfRun?.(leftBehind, parentId);
 
       for (const childId of [...parent.contentIds]) {
         const child = this.repository.getBlockById(childId);
@@ -2054,9 +2215,7 @@ export class BlockYjsSync {
    * @param order - the doc order known to memory, including `blockId`
    * @returns a flat index, or -1 when the doc does not list the block
    */
-  private memoryIndexFromDocNeighbour(blockId: string, parentId: string | undefined, order: string[]): number {
-    const docIndex = order.indexOf(blockId);
-
+  private memoryIndexFromDocNeighbour(blockId: string, parentId: string | undefined, order: string[], docIndex: number = order.indexOf(blockId)): number {
     if (docIndex <= 0) {
       return docIndex;
     }
@@ -2085,8 +2244,9 @@ export class BlockYjsSync {
 
     // Walk back past doc predecessors memory has not put in the parent yet: a
     // redo adds a column before the move that fills its left neighbour.
-    for (const id of order.slice(0, docIndex).reverse()) {
-      const candidate = this.repository.getBlockById(id);
+    // By index: a copy of the order per block is a square for a pasted table.
+    for (const cursor = { at: docIndex - 1 }; cursor.at >= 0; cursor.at--) {
+      const candidate = this.repository.getBlockById(order[cursor.at]);
 
       if (candidate !== undefined && candidate.id === parentId) {
         return blocks.indexOf(candidate) + 1;
@@ -2372,6 +2532,12 @@ export class BlockYjsSync {
     }
   }
 
+  private placesItsOwnChildren(parentId: string): boolean {
+    const parent = this.repository.getBlockById(parentId);
+
+    return parent !== undefined && isSelfPlacedParent(parent, (id) => this.repository.getBlockById(id));
+  }
+
   /**
    * A parent that places its own children (a table) keeps no child order in
    * the doc, so replay adds them in an arbitrary order. The parent tool says
@@ -2552,7 +2718,7 @@ export class BlockYjsSync {
         const placement = this.docPlacementInMemory(entry.blockId, entry.parentId ?? null, order, entry.docIndex);
         const targetIndex = placement !== undefined
           ? this.flatIndexFor(placement)
-          : this.memoryIndexFromDocNeighbour(entry.blockId, entry.parentId, order);
+          : this.memoryIndexFromDocNeighbour(entry.blockId, entry.parentId, order, entry.docIndex);
         const block = this.composeBlockOrStub({
           id: entry.blockId,
           tool: entry.toolName,
@@ -2580,6 +2746,19 @@ export class BlockYjsSync {
         created.push({ block, targetIndex, parentId: entry.parentId, placement });
       }
 
+      // Every parent is sorted once more after its last child. One that places its
+      // own children (a table) only then: each sort reads all of its cells.
+      const sortedLast = new Set<string>();
+      const childSets = new Map<string, ReadonlySet<string>>();
+      const childrenOf = (parentId: string): ReadonlySet<string> => {
+        const children = childSets.get(parentId) ?? new Set(this.repository.getBlockById(parentId)?.contentIds);
+
+        childSets.set(parentId, children);
+
+        return children;
+      };
+      const orders = new RestoredOrders();
+
       // Pass 2 — activate blocks (DOM insert + RENDERED), then emit events
       for (const { block, targetIndex, parentId, placement } of created) {
         this.blocksStore.activateBlock(block);
@@ -2587,12 +2766,28 @@ export class BlockYjsSync {
 
         // Set parent relationship if needed — this moves the block into the toggle's
         // DOM child container, updates parent's contentIds, and applies indentation.
-        if (parentId !== undefined) {
+        if (parentId === undefined) {
+          continue;
+        }
+
+        const sortsLast = this.placesItsOwnChildren(parentId);
+
+        // The table placed its cells' blocks while it drew itself.
+        if (!sortsLast || this.handlers.isAlreadyPlaced?.(block, parentId) !== true || !childrenOf(parentId).has(block.id)) {
           this.placeOrReparent(block, placement, parentId);
+        }
+        this.warnIfChildToolDenied(block, parentId);
+
+        sortedLast.add(parentId);
+        // The next block's event may ask for the order, so it is right after each child.
+        if (!sortsLast && !orders.isInPlace(this.repository.getBlockById(parentId), block.id)) {
           this.reconcileParentChildOrderFromDoc(parentId);
-          this.warnIfChildToolDenied(block, parentId);
+          orders.remember(parentId, this.dependencies.YjsManager.getBlockById(parentId)?.get('contentIds'));
         }
       }
+
+      orders.forget();
+      sortedLast.forEach(parentId => this.reconcileParentChildOrderFromDoc(parentId));
     }, { extendThroughRAF: true });
   }
 
@@ -2635,7 +2830,7 @@ export class BlockYjsSync {
       const indexInParent = parentBlock?.contentIds.indexOf(block.id) ?? -1;
 
       if (parentBlock !== undefined) {
-        parentBlock.contentIds = parentBlock.contentIds.filter(id => id !== block.id);
+        parentBlock.contentIds = listWithout(parentBlock.contentIds, block.id);
       }
 
       // Children move up ONE level, into the removed block's slot in its
@@ -2648,7 +2843,7 @@ export class BlockYjsSync {
       const promoted = block.contentIds.filter(childId => this.repository.getBlockById(childId) !== undefined);
 
       if (grandParent !== undefined && indexInParent >= 0) {
-        grandParent.contentIds.splice(indexInParent, 0, ...promoted.filter(id => !grandParent.contentIds.includes(id)));
+        insertAll(grandParent.contentIds, indexInParent, promoted.filter(id => !grandParent.contentIds.includes(id)));
       }
 
       // Promote children before removing the parent block. Without this,
@@ -2915,7 +3110,7 @@ export class BlockYjsSync {
       movedIntoParents.forEach((parentId) => this.reconcileParentChildOrderFromDoc(parentId));
     });
 
-    const reordered = this.syncBlockOrderFromYjs();
+    const reordered = this.isEachInDocPlace(movedIds) ? [] : this.syncBlockOrderFromYjs();
 
     // Holder moves must not echo back to Yjs as fresh local writes, which
     // would pollute the undo/redo stacks — same window the batch reconcile
@@ -2925,6 +3120,29 @@ export class BlockYjsSync {
       // parent's sibling order against the (now correct) array, exactly
       // as the batch reconcile does for a captured reparent.
       new Set([...movedIntoParents, ...reordered]).forEach((parentId) => this.reconcileHolderOrderForParent(parentId));
+    });
+  }
+
+  /**
+   * Whether a few moved blocks already sit where the doc puts them. The others
+   * kept their order, so then all of it is right, and nobody has to read it.
+   * @param movedIds - the blocks a replay moved in the doc
+   */
+  private isEachInDocPlace(movedIds: readonly string[]): boolean {
+    const { blocks } = this.repository;
+    const tree = { blocks, getById: (id: string) => this.repository.getBlockById(id) };
+
+    return movedIds.length <= FEW_MOVED && movedIds.every((id) => {
+      const block = this.repository.getBlockById(id);
+      const placement = this.dependencies.YjsManager.getBlockPlacement(id);
+
+      if (block === undefined || placement === null || block.parentId !== placement.parentId || isSelfPlacedParent(block, tree.getById)) {
+        return false;
+      }
+
+      const index = indexIn(blocks, block);
+
+      return isRunInPlace(tree, index, subtreeEnd(tree, index) - index, placement);
     });
   }
 
@@ -2944,6 +3162,11 @@ export class BlockYjsSync {
     const inDocOrder = [...this.repository.blocks]
       .sort((a, b) => (docRank.get(a.id) ?? unlisted) - (docRank.get(b.id) ?? unlisted));
     const orderedBlocks = dfsOrder({ blocks: inDocOrder, getById: (id) => this.repository.getBlockById(id) });
+
+    if (orderedBlocks.every((block, index) => this.repository.blocks[index] === block)) {
+      return new Set();
+    }
+
     const childOrder = (): Map<string | null, string> => {
       const children = new Map<string | null, string[]>();
 
@@ -2986,11 +3209,6 @@ export class BlockYjsSync {
    */
   private moveMisplaced(ordered: readonly Block[]): void {
     const { blocks } = this.repository;
-
-    if (ordered.every((block, index) => blocks[index] === block)) {
-      return;
-    }
-
     const places = new Map(blocks.map((block, index) => [block, index]));
     const kept = longestRun(ordered.flatMap((block) => places.get(block) ?? []));
 
@@ -3032,6 +3250,29 @@ export class BlockYjsSync {
 
     // An unmounted holder stays unmounted: a peer's table child waits for its cell.
     this.blocksStore.move(toIndex, fromIndex, block.holder.parentElement === null, true);
+  }
+
+  /**
+   * The items in a block that is no longer an item take the depth of their own
+   * records again: they still hold the one they took from it.
+   * @param parentId - the block that was an item
+   */
+  private giveItemsTheirOwnDepth(parentId: string): void {
+    const { YjsManager } = this.dependencies;
+
+    this.repository.getBlockById(parentId)?.contentIds.forEach((id) => {
+      const child = this.repository.getBlockById(id);
+      const data = child?.name === 'list' ? YjsManager.getBlockById(id)?.get('data') : undefined;
+
+      if (child === undefined || !(data instanceof YMap)) {
+        return;
+      }
+
+      const index = this.handlers.getBlockIndex(child);
+      const depth: unknown = data.get('depth');
+
+      child.call(BlockToolAPI.MOVED, { fromIndex: index, toIndex: index, structural: true, [REPLAYED_DEPTH]: typeof depth === 'number' ? depth : 0 });
+    });
   }
 
   /**

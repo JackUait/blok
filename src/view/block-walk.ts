@@ -55,6 +55,11 @@ export const walkBlocks = <Context>(
 
     const next = enter(block, level.context);
 
+    // Most blocks have no children: no level for those.
+    if (next.children.length === 0) {
+      leave(block.id);
+      continue;
+    }
     levels.push({ blocks: next.children, at: 0, context: next.context, ownerId: block.id });
   }
 };

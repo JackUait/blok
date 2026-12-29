@@ -1,6 +1,8 @@
 import { createPreview, h } from '../../components/utils/block-preview';
-import SCENE from './preview-scene.svg?raw';
+import { previewWithScene, sceneArt } from '../../components/utils/preview-scene';
 import { IconExpandFullscreen16, IconPlayerPause16, IconPlayerPlay20, IconPlayerVolume16 } from '../../components/icons';
+
+export const videoScene = /* @__PURE__ */ sceneArt(() => import('./preview-scene.svg?raw'));
 
 const glyph = (part: string, svg: string): HTMLElement => {
   const el = h('span', { 'data-part': part, 'aria-hidden': 'true' });
@@ -11,12 +13,7 @@ const glyph = (part: string, svg: string): HTMLElement => {
 };
 
 /** A playing video of a night caravan: the play press fades, then the scene pans while the clock and progress bar run. */
-export const renderVideoPreview = (): HTMLElement => {
-  const scene = h('div', { 'data-part': 'scene' });
-
-  // The scene is static and never contains user data.
-  scene.innerHTML = SCENE;
-
+export const renderVideoPreview = /* @__PURE__ */ previewWithScene(videoScene, (scene) => {
   const track = h(
     'div',
     { 'data-part': 'track' },
@@ -53,4 +50,4 @@ export const renderVideoPreview = (): HTMLElement => {
       )
     )
   );
-};
+});

@@ -782,8 +782,7 @@ describe('KeyboardNavigation — arrow navigation side effects', () => {
     harness.nav.handleArrowLeftAndUp(event);
 
     expect(event.preventDefault).toHaveBeenCalledTimes(1);
-    expect(harness.moveAndOpen.mock.calls[0][0]).toBe(block);
-    expect(harness.hideBlockActions).toHaveBeenCalledTimes(1);
+    expect(harness.moveAndOpen.mock.calls).toEqual([[block, undefined, { buttons: false }]]);
   });
 
   it('a successful ArrowDown hop repositions the toolbar with its block handles hidden', () => {
@@ -794,8 +793,7 @@ describe('KeyboardNavigation — arrow navigation side effects', () => {
     harness.nav.handleArrowRightAndDown(event);
 
     expect(event.preventDefault).toHaveBeenCalledTimes(1);
-    expect(harness.moveAndOpen.mock.calls[0][0]).toBe(block);
-    expect(harness.hideBlockActions).toHaveBeenCalledTimes(1);
+    expect(harness.moveAndOpen.mock.calls).toEqual([[block, undefined, { buttons: false }]]);
   });
 });
 

@@ -11,6 +11,8 @@ import type { OutputBlockData } from '../../../types/data-formats/output-data';
 import type { PageIcon } from '../../../types/tools/page';
 import type { PlanState } from './plan-state';
 import type { SnapBlock } from './snapshot';
+import { partsOf, readsOnly } from './markdown-parts';
+import type { AgentPorts } from './types';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -285,9 +287,22 @@ const planImport = (source: 'markdown' | 'html') => (state: PlanState, args: Rec
 export const planMarkdownInsert = planImport('markdown');
 export const planHtmlInsert = planImport('html');
 
+const exported = (state: PlanState, { markdown, warnings }: ReturnType<AgentPorts['blocksToMarkdown']>): unknown => {
+  readWarnings(state, warnings).forEach(item => state.warnings.push({ ...item, commandIndex: state.index }));
+
+  return { markdown };
+};
+
 export const planMarkdownExport = (state: PlanState, args: Record<string, unknown>): unknown => {
   const rootId = args.rootId === undefined ? undefined : state.resolveId(args.rootId, '/rootId');
-  const doc = state.draft.toOutput();
+  const { ports } = state.ctx;
+  const inParts = rootId === undefined ? partsOf(ports.blocksToMarkdown) : null;
+  const joined = inParts?.join(state.draft.treeParts(inParts));
+
+  if (joined !== undefined) {
+    return exported(state, joined);
+  }
+  const doc = readsOnly(ports.blocksToMarkdown) ? state.draft.sharedOutput() : state.draft.toOutput();
 
   if (rootId !== undefined) {
     const keep = new Set(state.draft.subtree(rootId));
@@ -304,9 +319,5 @@ export const planMarkdownExport = (state: PlanState, args: Record<string, unknow
     });
   }
 
-  const { markdown, warnings } = state.ctx.ports.blocksToMarkdown(doc);
-
-  readWarnings(state, warnings).forEach(item => state.warnings.push({ ...item, commandIndex: state.index }));
-
-  return { markdown };
+  return exported(state, ports.blocksToMarkdown(doc));
 };

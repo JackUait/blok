@@ -10,6 +10,7 @@ import { isCellWithBlocks } from '../../../../src/tools/table/types';
 import { stubTableLayout } from './table-layout-stub';
 import type { RowColAction } from '../../../../src/tools/table/table-row-col-controls';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 /** Drop the minted column/row ids so a test that is not about ids can compare the rest exactly. */
 const withoutIds = (cell: unknown): unknown => {
@@ -1442,7 +1443,7 @@ describe('Table Tool', () => {
       table.destroy();
 
       // All 4 cell blocks should be deleted
-      expect(mockDelete).toHaveBeenCalledTimes(4);
+      expect(mockDelete.mock.calls).toEqual([[expect.any(Number), false, { together: expect.objectContaining({ length: 4 }) }]]);
 
       document.body.removeChild(element);
     });
@@ -2137,10 +2138,7 @@ describe('Table Tool', () => {
       expect(mockGetBlockIndex).toHaveBeenCalledWith('mock-block-1');
       expect(mockGetBlockIndex).toHaveBeenCalledWith('mock-block-2');
 
-      // Verify delete was called with the indices (sorted descending to avoid index shift)
-      expect(mockDelete).toHaveBeenCalledTimes(2);
-      expect(mockDelete).toHaveBeenNthCalledWith(1, 1, true);
-      expect(mockDelete).toHaveBeenNthCalledWith(2, 0, true);
+      expect(mockDelete.mock.calls).toEqual([[1, true, { together: ['mock-block-1', 'mock-block-2'] }]]);
 
       document.body.removeChild(element);
     });
@@ -2201,11 +2199,7 @@ describe('Table Tool', () => {
       expect(mockGetBlockIndex).toHaveBeenCalledWith('mock-block-1');
       expect(mockGetBlockIndex).toHaveBeenCalledWith('mock-block-3');
 
-      // Verify delete was called with the indices (sorted descending to avoid index shift)
-      // Index 2 should be deleted before index 0
-      expect(mockDelete).toHaveBeenCalledTimes(2);
-      expect(mockDelete).toHaveBeenNthCalledWith(1, 2, true);
-      expect(mockDelete).toHaveBeenNthCalledWith(2, 0, true);
+      expect(mockDelete.mock.calls).toEqual([[2, true, { together: ['mock-block-1', 'mock-block-3'] }]]);
 
       document.body.removeChild(element);
     });
@@ -3895,13 +3889,12 @@ describe('Table Tool', () => {
         return { id: blockId, holder };
       };
       const mockInsert = vi.fn().mockImplementation(createBlock);
-      const mockInsertMany = vi.fn().mockImplementation((specs: unknown[]) => specs.map(createBlock));
       const mockDelete = vi.fn();
       const mockSetBlockParent = vi.fn();
       const mockApi = createMockAPI({
         blocks: {
           insert: mockInsert,
-          insertMany: mockInsertMany,
+          insertMany: insertManyViaInsert,
           delete: mockDelete,
           getCurrentBlockIndex: vi.fn().mockReturnValue(0),
           getBlocksCount: vi.fn().mockReturnValue(0),
@@ -4611,7 +4604,7 @@ describe('Table Tool', () => {
       table.setData({ content: [['X', 'Y']], withHeadings: false });
 
       // All 4 original cell blocks should be deleted
-      expect(mockDelete).toHaveBeenCalledTimes(4);
+      expect(mockDelete.mock.calls).toEqual([[expect.any(Number), true, { together: expect.objectContaining({ length: 4 }) }]]);
     });
 
     it('skips deleteAllBlocks during Yjs-driven setData', () => {
@@ -4717,7 +4710,7 @@ describe('Table Tool', () => {
       table.destroy();
 
       // All 4 cell blocks should be deleted during normal destroy
-      expect(mockDelete).toHaveBeenCalledTimes(4);
+      expect(mockDelete.mock.calls).toEqual([[expect.any(Number), false, { together: expect.objectContaining({ length: 4 }) }]]);
 
       document.body.removeChild(element);
     });

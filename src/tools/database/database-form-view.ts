@@ -1,8 +1,6 @@
 import { menuWidth } from '../../components/utils/popover/menu-width';
 import { createCoverControl } from '../../components/modules/pageTitle/cover-control';
 import { createIconControl } from '../../components/modules/pageTitle/icon-control';
-import { EmojiPicker } from '../callout/emoji-picker';
-import { chooseLanding, playLanding } from '../callout/emoji-landing';
 import { isPageCover } from '../../shared/page-cover';
 import { readIcon } from '../page/page-values';
 import { IconChevronUpDown20, IconMenu20, IconPlus20, IconTrash20, IconCalendar16, IconDotsHorizontal16, IconLock16, IconChevronUpDown16 } from '../../components/icons';
@@ -11,6 +9,7 @@ import { getUserOS } from '../../components/utils/browser';
 import { prefersReducedMotion } from '../../components/utils/reduced-motion';
 import { follow, hide as hideTooltip, offHover, onHover } from '../../components/utils/tooltip';
 import type { I18n } from '../../../types';
+import { createLazyImage } from '../../components/utils/near-viewport';
 import { safeImageSrc } from '../../components/utils/sanitize-url';
 import { DEFAULT_MAX_SIZE } from '../file/constants';
 import { openCellEditor, renderCellValue } from './cells';
@@ -479,8 +478,6 @@ export class DatabaseFormView implements DatabaseViewRenderer {
       isReadOnly: readOnly,
       labels: () => ({ add: t('tools.database.formIcon'), change: t('title.changeIcon') }),
       picker: () => ({ i18n, locale: this.options.i18n.getLocale?.() ?? 'en' }),
-      // Static on purpose: the database already ships the picker, and core's lazy loader would leak it into ./tools bundles.
-      loadPicker: () => Promise.resolve({ Picker: EmojiPicker, landings: { chooseLanding, playLanding } }),
     }, () => [cover.addButton]);
 
     row.setAttribute('data-blok-database-form-header-row', '');
@@ -524,12 +521,10 @@ export class DatabaseFormView implements DatabaseViewRenderer {
     const chip = document.createElement('p');
     const [before, after = ''] = this.options.i18n.t('tools.database.formRespondentPill', { name: '\u0000' }).split('\u0000');
     const avatarUrl = person.avatarUrl === undefined ? null : safeImageSrc(person.avatarUrl);
-    const avatar = document.createElement(avatarUrl === null ? 'span' : 'img');
+    const avatar = avatarUrl === null ? document.createElement('span') : createLazyImage(avatarUrl);
 
     chip.setAttribute('data-blok-database-form-respondent', '');
-    if (avatar instanceof HTMLImageElement && avatarUrl !== null) {
-      avatar.src = avatarUrl;
-      avatar.alt = '';
+    if (avatarUrl !== null) {
       avatar.setAttribute('data-blok-database-person-avatar', '');
     } else {
       // Drawn by CSS from the attribute, as a person chip's initial.

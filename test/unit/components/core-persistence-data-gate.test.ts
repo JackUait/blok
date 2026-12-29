@@ -135,6 +135,7 @@ vi.mock('../../../src/components/modules', () => {
   class MockReadOnly {
     public state?: BlokModules;
     public prepare = mockRegistry.modules.readOnlyPrepare;
+    public warmEditing = vi.fn();
   }
 
   /**

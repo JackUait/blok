@@ -15,6 +15,7 @@ import type { BlokEventMap } from '../../../../../src/components/events';
 import type { BlokModules } from '../../../../../src/types-internal/blok-modules';
 import type { API, BlockToolConstructable, BlockToolData } from '../../../../../types';
 import en from '../../../../../src/components/i18n/locales/en.json';
+import { selectMany } from '../../../helpers/select-many';
 
 const messages: Record<string, string> = en;
 const settingsInstances: BlockSettings[] = [];
@@ -119,12 +120,13 @@ const buildSettings = (sources: Source[]) => {
       isControlsHidden: false },
     BlockSelection: { selectedBlocks: blocks,
       selectBlock: vi.fn(),
+      ...selectMany,
       clearCache: vi.fn(),
       clearSelection: vi.fn(),
       unselectBlock: vi.fn() },
     BlockManager: { currentBlock: blocks[0],
       replace,
-      removeBlock: vi.fn(async () => undefined) },
+      removeTogether: vi.fn(async () => undefined) },
     CrossBlockSelection: { isCrossBlockSelectionStarted: false },
     Tools: { blockTools: tools },
     API: { methods: api, blockDataForHost: (_tool: unknown, data: unknown) => data },

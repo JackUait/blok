@@ -14,7 +14,8 @@ import { ToolNotFoundError } from '../../errors/tool-not-found';
 import { richTextInputToHtml } from '../../utils/rich-text-input';
 import { isInsideTableCell, isRestrictedInTableCell } from '../../../tools/table/table-restrictions';
 import { acceptsChildren, resolveChildTool } from '../../utils/child-tools';
-import { nearestChildBefore } from '../../utils/block-structure';
+import { indexIn, nearestChildBefore } from '../../utils/block-structure';
+import { withoutLazyMarks } from '../../utils/near-viewport';
 import { subtreeEndIndex } from '../../utils/blocks-tree';
 import { SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
 import { findOwn } from '../../utils/own-element';
@@ -105,21 +106,18 @@ export class BlockInsertion {
   private readonly getBlock = (id: string): Block | undefined => this.repository.getBlockById(id);
 
   /**
-   * Re-home each child onto a new parent via `setBlockParent` so DOM reparenting
-   * and collapsed-state propagation run atomically per child. Mirrors
-   * BlockMutation.reparentChildren — used by the insert-replace path to keep a
+   * Re-home the children onto a new parent through the hierarchy, so the page
+   * and collapsed state follow — used by the insert-replace path to keep a
    * replaced container's children instead of orphaning them.
-   * @param childIds - ids of the children to reparent
+   * @param childIds - ids of the children to reparent, in flat order
    * @param newParentId - the block to reparent them onto
    */
   private reparentChildrenTo(childIds: string[], newParentId: string | null): void {
-    for (const childId of childIds) {
-      const childBlock = this.repository.getBlockById(childId);
+    const children = childIds
+      .map(this.getBlock)
+      .filter((child): child is Block => child !== undefined);
 
-      if (childBlock !== undefined) {
-        this.hierarchy.setBlockParent(childBlock, newParentId);
-      }
-    }
+    this.hierarchy.reparentSiblings(children, newParentId);
   }
 
   /**
@@ -302,9 +300,8 @@ export class BlockInsertion {
       && !SELF_PLACING_PARENTS.has(blockToReplace.name);
     const releasesChildren = rehomesChildren && releasesChildrenOnTurnInto(blockToReplace, resolvedToolName, data);
 
-    // Last child first: each one leaving goes to the end of the old block's run.
     if (rehomesChildren) {
-      this.reparentChildrenTo([...replacedContentIds].reverse(), replacedParentId);
+      this.reparentChildrenTo(replacedContentIds, replacedParentId);
     }
 
     // Detached first, so a column descendant's removed() hook finds nothing to unwrap.
@@ -679,29 +676,18 @@ export class BlockInsertion {
     // follow comes from the flat order. Walking back from the block stops at
     // the nearest one: a flat index in the doc would walk the whole document.
     if (parent !== undefined && isSelfPlacedParent(parent, this.getBlock)) {
-      const blocks = this.repository.blocks;
-      const start = blocks[index] === block ? index : blocks.indexOf(block);
+      const { blocks } = this.repository;
+      const at = blocks[index] === block ? index : blocks.indexOf(block);
 
-      if (start === -1) {
-        this.dependencies.YjsManager.addBlock({ ...blockData, parent: parent.id }, index);
-
-        return;
-      }
-
-      this.dependencies.YjsManager.addBlockAt(blockData, { parentId: parent.id, afterId: this.docSiblingBefore(start, parent) });
+      this.addToDocumentAtIndex(blockData, parent, at === -1 ? index : at);
 
       return;
     }
 
     const { blocks } = this.repository;
     const isInDoc = (id: string): boolean => this.dependencies.YjsManager.getBlockById(id) !== undefined;
-    const rootBefore = (end: number): string | null => {
-      const candidate = nearestChildBefore(blocks, null, end);
-
-      return candidate === undefined || isInDoc(candidate.id)
-        ? candidate?.id ?? null
-        : rootBefore(this.repository.getBlockIndex(candidate));
-    };
+    const rootBefore = (end: number): string | null =>
+      nearestChildBefore(blocks, null, end, (candidate) => isInDoc(candidate.id))?.id ?? null;
     const position = parent?.contentIds.indexOf(block.id) ?? -1;
     const before = position === -1 ? parent?.contentIds : parent?.contentIds.slice(0, position);
     const place = this.repository.getBlockIndex(block);
@@ -710,6 +696,19 @@ export class BlockInsertion {
       : [...before].reverse().find(isInDoc) ?? null;
 
     this.dependencies.YjsManager.addBlockAt(blockData, { parentId: block.parentId, afterId });
+  }
+
+  /**
+   * Adds a child of a table or database to the doc at flat `index`: after the
+   * sibling before it. `addBlock` would read the order of the whole document.
+   * @param blockData - the block's id, type, data and tunes
+   * @param parent - the table or database
+   * @param index - the flat index it goes to
+   */
+  private addToDocumentAtIndex(blockData: Parameters<BlockOperationsDependencies['YjsManager']['addBlockAt']>[0], parent: Block, index: number): void {
+    const start = Math.min(index, this.repository.blocks.length);
+
+    this.dependencies.YjsManager.addBlockAt(blockData, { parentId: parent.id, afterId: this.docSiblingBefore(start, parent) });
   }
 
   /**
@@ -869,7 +868,7 @@ export class BlockInsertion {
 
       wrapper.appendChild(extractedFragment as DocumentFragment);
 
-      const extractedText = $.isEmpty(wrapper) ? '' : wrapper.innerHTML;
+      const extractedText = $.isEmpty(wrapper) ? '' : withoutLazyMarks(wrapper.innerHTML);
 
       // Get truncated text (what remains in original block after extraction).
       // Exclude mutation-free decorations (e.g. a list item's bullet/number
@@ -878,8 +877,8 @@ export class BlockInsertion {
       // read/overwrite the marker instead of the real content — duplicating the
       // item text into the bullet and rendering a large ghost. See
       // updateBlocksContentEditable for the source-side guard.
-      const truncatedText = currentBlock.holder
-        .querySelector('[contenteditable="true"]:not([data-blok-mutation-free])')?.innerHTML ?? '';
+      const truncatedText = withoutLazyMarks(currentBlock.holder
+        .querySelector('[contenteditable="true"]:not([data-blok-mutation-free])')?.innerHTML ?? '');
 
       // Same tool: the source block's full data with only `text` replaced, so it
       // is complete in a single transaction. A named tail tool starts from
@@ -1052,6 +1051,14 @@ export class BlockInsertion {
       return;
     }
 
+    const parent = current.parentId === null ? undefined : this.repository.getBlockById(current.parentId);
+
+    if (parent !== undefined) {
+      this.addToDocumentAtIndex(blockData, parent, insertIndex);
+
+      return;
+    }
+
     this.dependencies.YjsManager.addBlock({ ...blockData, parent: current.parentId ?? undefined }, insertIndex);
   }
 
@@ -1139,7 +1146,7 @@ export class BlockInsertion {
    */
   private clampIntoSubtree(parent: Block, index: number): number {
     const blocks = this.repository.blocks;
-    const first = blocks.indexOf(parent) + 1;
+    const first = indexIn(blocks, parent) + 1;
 
     if (index <= first) {
       return first;
@@ -1184,7 +1191,7 @@ export class BlockInsertion {
   private subtreeEnd(parent: Block): number {
     const blocks = this.repository.blocks;
 
-    return subtreeEnd({ blocks, getById: id => this.repository.getBlockById(id) }, blocks.indexOf(parent));
+    return subtreeEnd({ blocks, getById: id => this.repository.getBlockById(id) }, indexIn(blocks, parent));
   }
 
   /**
@@ -1345,7 +1352,7 @@ export class BlockInsertion {
         const blockData = withTunes({ id: newBlockId, type: resolvedTool, data: resolvedChildData }, tunes);
 
         if (selfPlaced) {
-          this.dependencies.YjsManager.addBlock({ ...blockData, parent: parentId }, insertIndex);
+          this.addToDocumentAtIndex(blockData, parentBlock, insertIndex);
         } else {
           this.dependencies.YjsManager.addBlockAt(blockData, placement);
         }

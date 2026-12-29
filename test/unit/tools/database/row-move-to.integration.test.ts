@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Blok } from '../../../../src/blok';
 import { Paragraph } from '../../../../src/tools/paragraph';
@@ -16,6 +16,7 @@ import type { SyncWireFrame } from '../../../../src/components/modules/collabora
 import { DocumentStore } from '../../../../src/components/modules/yjs/document-store';
 import { YBlockSerializer } from '../../../../src/components/modules/yjs/serializer';
 import type { BlockReplayCapture } from '../../../../types/events/editor-events';
+import { readyPicker } from '../../../../src/components/shared/late-emoji-picker';
 
 interface TestEditor {
   isReady: Promise<unknown>;
@@ -868,6 +869,11 @@ const dashboardPasteDropDrag = (
     button: 0, pointerId: 1, clientX: 5, clientY: y, bubbles: true, cancelable: true,
   }));
 };
+
+// With the code there, a click opens the picker at once.
+beforeAll(async () => {
+  await readyPicker.load();
+});
 
 describe('row ⋮⋮ menu with a real editor', () => {
   beforeEach(() => {

@@ -15,6 +15,8 @@ export const LAYOUT_DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
  * a deleted layout block).
  */
 export const LAYOUT_MAKER_ABSENCE_MS = 10 * 60_000;
+/** How often a room where nobody comes or goes looks for abandoned drafts: the search walks every row. */
+export const DRAFT_SEARCH_MS = 10_000;
 
 interface Presence {
   present: ReadonlySet<number>;
@@ -35,6 +37,13 @@ export class LayoutDraftSession {
   /** When this editor first saw each draft block, on its own clock: the maker's `at` may be skewed. */
   private readonly firstSeen = new Map<string, number>();
 
+  private stamp = 0;
+
+  /** Another number each time somebody comes or goes, or the connection does. A moving caret keeps it. */
+  public get roomStamp(): number {
+    return this.stamp;
+  }
+
   public get connected(): boolean {
     return this.presence !== null;
   }
@@ -45,11 +54,15 @@ export class LayoutDraftSession {
 
     if (self !== undefined) this.self = [...self.clientIds];
     if (status.status !== 'connected') {
+      this.stamp += this.presence === null ? 0 : 1;
       this.presence = null;
 
       return;
     }
     const ids = new Set(participants.flatMap((participant) => participant.clientIds));
+    const before = this.presence?.present;
+
+    this.stamp += before?.size === ids.size && [...ids].every((id) => before.has(id)) ? 0 : 1;
 
     ids.forEach((id) => this.lastSeen.set(id, now));
     this.presence = {

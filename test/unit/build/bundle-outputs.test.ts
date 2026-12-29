@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { isBuiltin } from 'node:module'
 import { basename, resolve, join, dirname, relative } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { init as initLexer, parse as parseModule } from 'es-module-lexer/minimal'
 import postcss from 'postcss'
 import ts from 'typescript'
@@ -13,6 +14,9 @@ const repoRoot = resolve(__dirname, '../../../')
 const dist = resolve(repoRoot, 'dist')
 const typesDir = resolve(repoRoot, 'types')
 const srcDir = resolve(repoRoot, 'src')
+
+const READER_START_BUDGET = 1_717_000
+const START_FILES_BUDGET = 264
 
 /**
  * Walk every emitted JS file in dist and collect the set of *external* packages
@@ -508,6 +512,24 @@ describe('eager ESM path ships no ES2023+ runtime APIs', () => {
     expect(bytes).toBeLessThan(3.72 * 1024 * 1024)
   })
 
+  // What a page of text that is only read downloads: the core, the tools and the font sheet.
+  // The budget only goes down. Move code to src/components/modules/editing/kit.ts instead of raising it.
+  // A raise names its reason. From 1,710,000: 7 KB of undo and merged text in core (move-replay, moved-text, undo-history, yjs-sync).
+  it('keeps the start of a page that is only read under its gzip budget', async () => {
+    await initLexer()
+    const fonts = listJsFiles(dist).filter((file) => /fonts-[^/]*\.mjs$/.test(file))
+    expect(fonts).toHaveLength(1)
+    const bytes = [...new Set([...staticClosure(['blok', 'tools']), ...fonts])].reduce((sum, file) => sum + gzipSync(readFileSync(file)).byteLength, 0)
+    expect(bytes).toBeLessThan(READER_START_BUDGET)
+  })
+
+  // Without a bundler each file is a request, and HTTP/1.1 sends six at a time.
+  // The budget only goes down. An icon file of its own is allowed only where code loaded on demand draws the icon too.
+  it('keeps the start in few files', async () => {
+    await initLexer()
+    expect(staticClosure(['blok', 'tools']).size).toBeLessThan(START_FILES_BUDGET)
+  })
+
   // The autolink scheme regex in src/markdown/engine/inline-scan.ts. The entity table is no
   // fingerprint: src/html/entities.ts holds the same table.
   const MARKDOWN_PARSER_FINGERPRINT = String.raw`[A-Za-z][+\-.\dA-Za-z]{1,31}:`
@@ -591,6 +613,8 @@ describe('opt-in subsystems load behind import()', () => {
       fingerprints: ['html.insert runs only in the editor.', 'The insert plan has no created block.'],
       entries: ['blok.mjs', 'full.mjs'],
     },
+    // src/components/modules/editing/kit.ts: a page that is only read never loads it.
+    'the editing kit': { fingerprints: ['deleteByDrag', 'Drop into a page: the page already holds a dragged block'], entries: ['blok.mjs', 'full.mjs'] },
     // full.mjs ships the Callout tool, which imports the picker itself.
     'the emoji picker': { fingerprints: ['EmojiPicker: failed to build required elements'], entries: ['blok.mjs'] },
   }
@@ -1004,6 +1028,17 @@ describe('dist weight (consumer parse cost)', () => {
     expect(codeBytes).toBeLessThan(16.5 * 1024 * 1024)
   })
 
+  it('writes a long block of style rules once per file', () => {
+    // The color tokens repeat under every theme and contrast query. share-repeated-rules.mjs keeps one copy.
+    const repeats = esFiles.flatMap((file) => {
+      const blocks = [...readFileSync(file, 'utf-8').matchAll(/\{(--blok-[^{}`]{1000,})\}/g)].map(([, block]) => block)
+
+      return blocks.filter((block, index) => blocks.indexOf(block) !== index).map((block) => `${relative(dist, file)}: ${block.slice(0, 60)}`)
+    })
+
+    expect(repeats).toEqual([])
+  })
+
   // Minifiers keep the newlines inside string and template literals (the SVG
   // icon strings are multi-line), so only newlines in the code itself count.
   const codeLineCount = (code: string): number => {
@@ -1165,13 +1200,16 @@ describe('lazy stylesheets stay out of the startup closure', () => {
   const LAZY_FINGERPRINTS = {
     fonts: '@font-face{font-family:JetBrains Mono',
     database: '[data-blok-database-wrapper]{color:',
-    'block-preview': '[data-blok-interface=block-preview]{',
+    'block-preview': '.blok-toolbox-preview{',
+    'preview-motion': '@keyframes blok-preview-text-caret{',
+    editing: '[data-emoji-picker-body]::-webkit-scrollbar{',
+    'phone-sheet': '[data-blok-popover-sheet][data-blok-popover-sheet-pulled]>[data-blok-popover-container]{',
     presence: '[data-blok-presence-caret]{',
     media: '.blok-darkroom{--blok-darkroom-stroke:',
     askai: '[data-blok-assistant],[data-blok-assistant][data-blok-top-layer][popover]{',
   }
-  // The media sheet's later parts each replace their own marker (see lazy-styles.ts).
-  const SHEET_PARTS = ['media-2', 'media-3', 'media-4', 'media-5']
+  // The later parts of the media and editing sheets each replace their own marker (see lazy-styles.ts).
+  const SHEET_PARTS = ['editing-2', 'editing-3', 'media-2', 'media-3', 'media-4', 'media-5']
 
   for (const entry of ['blok.mjs', 'full.mjs']) {
     it(`${entry} reaches no lazy sheet through static imports`, async () => {
@@ -1188,9 +1226,11 @@ describe('lazy stylesheets stay out of the startup closure', () => {
   // inside @media or @layer would cut that block in two.
   // A late sheet is cut at its own part markers in the same way.
   const cssIn = (code: string): string => {
-    const start = code.indexOf('/*! tailwindcss')
+    // share-repeated-rules.mjs joins the sheet from strings and the blocks they share.
+    const [joined] = /^[^`]*(?:`\+[\w$]+\+`[^`]*)*/.exec(code.slice(code.indexOf('/*! tailwindcss'))) ?? ['']
+    const blocks = new Map([...code.matchAll(/([\w$]+)=`(--blok-[^`]{1000,})`/g)].map(([, name, block]) => [name, block]))
 
-    return code.slice(start, code.indexOf('`', start))
+    return joined.replace(/`\+([\w$]+)\+`/g, (_, name: string) => blocks.get(name) ?? '')
   }
   const sheetWith = (text: string): string => {
     const code = chunkFiles().map((file) => readFileSync(file, 'utf-8')).find((one) => one.includes('/*! tailwindcss') && one.includes(text))
@@ -1216,8 +1256,44 @@ describe('lazy stylesheets stay out of the startup closure', () => {
     expect(markers.filter((marker) => !marker.topLevel)).toEqual([])
   })
 
-  it('keeps every part marker a top-level rule of the built media sheet', () => {
-    expect(markersOf(sheetWith(LAZY_FINGERPRINTS.media))).toEqual(SHEET_PARTS.map((name) => ({ name, topLevel: true })))
+  // Tailwind reads more than src, so a class the code has dropped can come back from another file.
+  it('holds no has-* class that watches aria-expanded: WebKit walks the whole page for one', () => {
+    const classes: string[] = []
+    postcss.parse(sheetWith('[data-blok-sheet=fonts]')).walkRules(/:has\([^{]*has-/, (rule) => {
+      classes.push(...rule.selectors)
+    })
+    expect(classes.length).toBeGreaterThan(0)
+    expect(classes.filter((selector) => selector.includes('aria-expanded'))).toEqual([])
+  })
+
+  // These come in after the blocks (AFTER_BLOCKS in lazy-styles.ts).
+  // The compiler can add each of these at-rules by itself, and the browser then restyles every block.
+  it('builds the preview sheets without what restyles every block', () => {
+    const card = postcss.parse(sheetWith(LAZY_FINGERPRINTS['block-preview']))
+    const atRules = new Set<string>()
+    const selectors: string[] = []
+    const unreadable: string[] = []
+    card.walkAtRules((rule) => {
+      atRules.add(rule.name)
+      // lazy-styles.ts takes the rules out of an @supports only when it holds nothing but plain rules.
+      if (rule.name === 'supports' && rule.nodes?.some((node) => node.type !== 'rule' || node.nodes.some((child) => child.type !== 'decl')) !== false) unreadable.push(rule.params)
+    })
+    card.walkRules((rule) => {
+      selectors.push(...rule.selectors)
+    })
+    expect(selectors.length).toBeGreaterThan(500)
+    expect(selectors.filter((selector) => !selector.startsWith('.blok-toolbox-preview'))).toEqual([])
+    expect([...atRules].filter((name) => name !== 'media' && name !== 'supports')).toEqual([])
+    expect(unreadable).toEqual([])
+    const motion = postcss.parse(sheetWith(LAZY_FINGERPRINTS['preview-motion'])).nodes.filter((node) => node.type !== 'comment')
+    expect(motion.filter((node) => node.type !== 'atrule' || node.name !== 'keyframes')).toEqual([])
+  })
+
+  it.each(['media', 'editing'] as const)('keeps every part marker a top-level rule of the built %s sheet', (sheet) => {
+    const parts = SHEET_PARTS.filter((name) => name.startsWith(`${sheet}-`))
+
+    expect(parts.length).toBeGreaterThan(0)
+    expect(markersOf(sheetWith(LAZY_FINGERPRINTS[sheet]))).toEqual(parts.map((name) => ({ name, topLevel: true })))
   })
 
   // A sheet with an @layer that lands between two others makes Chrome lay out the whole page.
@@ -1239,6 +1315,7 @@ describe('lazy stylesheets stay out of the startup closure', () => {
     expect([
       '--blok-image-mend-angle', '--_blok-image-mend-surface', '--_blok-embed-window-tone', '--_blok-database-header-tint',
       '--blok-database-frozen-shadow-on', '--_blok-database-landed-tint', '--blok-preview-video-second', '--blok-assistant-aura-angle',
+      '--emoji-stage-wash', '--_blok-link-fade-top', '--_blok-link-fade-bottom',
     ].filter((name) => !fallbacks.has(name))).toEqual([])
   })
 
@@ -1396,12 +1473,14 @@ describe('a consumer that imports one tool gets only that tool (tree shaking)', 
       maxBuffer: 256 * 1024 * 1024,
     })
 
-  // Measured 45,149 (rolldown) and 68,055 (esbuild) bytes with one lib entry
-  // per tool (vite.config.mjs toolEntries); ceilings keep ~15% headroom.
+  // Measured 45,149 (rolldown) and 37,561 (esbuild) bytes with one lib entry
+  // per tool (vite.config.mjs toolEntries). esbuild also keeps ~2.3 KB of the icons-shared file.
+  // esbuild adds every chunk that tools.mjs imports and that an import() chunk
+  // imports too. So code loaded on demand must not import from a tool's chunk.
   // A tool that imports src/blok (even with import()) keeps the whole core here: ~2.5 MB more.
   it.each([
     ['vite (rolldown)', bundleWithVite, 55_000],
-    ['esbuild', bundleWithEsbuild, 78_000],
+    ['esbuild', bundleWithEsbuild, 36_000],
   ])('%s drops the tools a Paragraph-only import never uses', async (_name, bundleConsumer, ceiling) => {
     const code = await bundleConsumer()
     const kept = Object.entries(UNUSED_TOOL_FINGERPRINTS).filter(([, print]) => code.includes(print)).map(([tool]) => tool)

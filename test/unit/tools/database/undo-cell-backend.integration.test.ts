@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { Core } from '../../../../src/components/core';
 import { DatabaseRow, Paragraph } from '../../../../src/tools';
 import { DatabaseTool } from '../../../../src/tools/database';
 import type { DatabaseAdapter, DatabaseViewConfig, PropertyDefinition, PropertyValue } from '../../../../src/tools/database/types';
 import type { OutputData } from '../../../../types';
+import { loadCellEditors } from './cells/helpers';
 
 const schema: PropertyDefinition[] = [
   { id: 't', name: 'Name', type: 'title', position: 'a0' },
@@ -93,6 +94,9 @@ const clearCell = (propertyId: string): void => {
 };
 
 describe('undo of a cleared cell reaches the backend', () => {
+  // Escape closes the date editor at once only when its code is here.
+  beforeAll(loadCellEditors);
+
   afterEach(() => {
     if (core !== undefined) Object.values(core.moduleInstances).forEach(destroyQuietly);
     core = undefined;

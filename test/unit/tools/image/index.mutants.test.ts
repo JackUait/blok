@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import type { Mock } from 'vitest';
 import { ImageTool } from '../../../../src/tools/image';
 import { renderImagePreview } from '../../../../src/tools/image/preview';
@@ -47,6 +47,7 @@ vi.mock('../../../../src/tools/image/ui', async (importOriginal) => {
 import { convertGifToWebm } from '../../../../src/tools/image/gif-to-webm';
 import { downloadImage } from '../../../../src/tools/image/download';
 import { openDarkroom } from '../../../../src/tools/image/darkroom';
+import { imageEditor } from '../../../../src/tools/image/editor-loader';
 import { probeImageDimensions } from '../../../../src/tools/image/probe-dimensions';
 import { attachResizeHandle } from '../../../../src/tools/image/resizer';
 import { openLightbox } from '../../../../src/tools/image/ui';
@@ -163,6 +164,11 @@ afterEach(() => {
   // or the tools's reduced-motion fallback path stops being exercised.
   Reflect.deleteProperty(Element.prototype, 'animate');
   document.body.replaceChildren();
+});
+
+// The editor is downloaded on demand; with it in, a click opens it at once.
+beforeAll(async () => {
+  await imageEditor.load();
 });
 
 describe('ImageTool — save() persists exactly what was set', () => {

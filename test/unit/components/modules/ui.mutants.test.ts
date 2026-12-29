@@ -6,13 +6,14 @@
  * registry. Every fixture uses distinct text/coords so a mutant that retargets
  * one node cannot hide behind another identical one.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UI } from '../../../../src/components/modules/ui';
 import { Flipper } from '../../../../src/components/flipper';
 import { SelectionUtils } from '../../../../src/components/selection/index';
 import { destroyAnnouncer } from '../../../../src/components/utils/announcer';
 import * as Logger from '../../../../src/components/utils/logger';
 import { syncPortalDirection } from '../../../../src/components/utils/portal-direction';
+import { editingKit } from '../../../../src/components/modules/editing';
 import { KeyboardController } from '../../../../src/components/modules/uiControllers/controllers/keyboard';
 import { SelectionController } from '../../../../src/components/modules/uiControllers/controllers/selection';
 import { BlockHoverController } from '../../../../src/components/modules/uiControllers/controllers/blockHover';
@@ -66,6 +67,7 @@ const createBlokStub = () => {
       currentBlockIndex: -1,
       lastBlock: undefined,
       insert: vi.fn(),
+      noteUserAct: vi.fn(),
       insertAtEnd: vi.fn(),
       unsetCurrentBlock: vi.fn(),
       setCurrentBlockByChildNode: vi.fn((): unknown => undefined),
@@ -138,6 +140,7 @@ const createBlokStub = () => {
     NotifierAPI: {
       methods: { show: vi.fn() },
     },
+    ModificationsObserver: { awaitsTouches: false },
     YjsManager: {
       markCaretBeforeChange: vi.fn(),
     },
@@ -490,11 +493,16 @@ describe('UI module — mutants', () => {
   });
 
   describe('prepare()', () => {
+    beforeAll(async () => {
+      await editingKit.load();
+    });
+
     it('wires controllers with the module config, dispatcher and state', async () => {
       const harness = createBareUI();
       const { ui, blok, config, eventsDispatcher } = harness;
 
       await ui.prepare();
+      ui.toggleReadOnly(false);
 
       const keyboard = priv(ui).keyboardController as Record<string, unknown>;
       const selection = priv(ui).selectionController as Record<string, unknown>;
@@ -532,6 +540,7 @@ describe('UI module — mutants', () => {
       const hoverWrapper = vi.spyOn(BlockHoverController.prototype, 'setWrapperElement');
 
       await ui.prepare();
+      ui.toggleReadOnly(false);
 
       const nodes = (ui as unknown as { nodes: UI['nodes'] }).nodes;
 
@@ -695,7 +704,7 @@ describe('UI module — mutants', () => {
       expect(() => ui.toggleReadOnly(false)).not.toThrow();
     });
 
-    it('schedules an idle re-bind with the historical timeout', () => {
+    it('schedules an idle re-bind within the historical timeout', () => {
       const { ui } = createMadeUI();
       const idleCallback = vi.fn();
 
@@ -707,7 +716,11 @@ describe('UI module — mutants', () => {
 
       ui.toggleReadOnly(false);
 
-      expect(idleCallback).toHaveBeenCalledWith(expect.any(Function), { timeout: 2000 });
+      // Older work in the page's queue can only bring it forward.
+      const [, options] = idleCallback.mock.calls[0] as [unknown, { timeout: number }];
+
+      expect(options.timeout).toBeGreaterThan(0);
+      expect(options.timeout).toBeLessThanOrEqual(2000);
     });
 
     it('stamps readonly and controls-hidden attributes on the wrapper', () => {
@@ -2990,6 +3003,18 @@ describe('UI module — mutants', () => {
 
       ui.setDirection('rtl');
       expect(wrapper.getAttribute('dir')).toBe('rtl');
+    });
+
+    // Chrome styles every block again on a dir write, even an unchanged one.
+    it('does not write dir again when the direction stays', () => {
+      const { ui, wrapper } = createMadeUI();
+      const write = vi.spyOn(wrapper, 'setAttribute');
+
+      ui.setDirection('ltr');
+      expect(write.mock.calls.filter(([name]) => name === 'dir')).toEqual([]);
+
+      ui.setDirection('rtl');
+      expect(write.mock.calls.filter(([name]) => name === 'dir')).toEqual([['dir', 'rtl']]);
     });
 
     // The toolbar sits inside block holders, under a block's own dir.

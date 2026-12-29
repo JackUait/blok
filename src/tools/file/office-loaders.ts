@@ -1,5 +1,5 @@
 import type { DeckView, SlideView } from './pptx/viewer';
-import type { readZip } from './zip/read-zip';
+import type { ZipParts } from './zip-parts';
 
 /**
  * Dynamic-import the in-house docx renderer (code-split out of the main bundle).
@@ -14,14 +14,16 @@ export async function loadDocxRenderer(): Promise<
 }
 
 /**
- * Dynamic-import the zip reader (code-split out of the main bundle). We parse .xlsx as a
- * raw OOXML zip rather than via a spreadsheet library: ExcelJS's reader breaks
- * when re-bundled by Vite (its worksheet reader throws on `_processWorksheetEntry`
- * once polyfills are double-bundled), and SheetJS dropped the npm registry. The
- * docx renderer reads its package with it too.
+ * Opens an .xlsx package with the zip reader (code-split out of the main bundle).
+ * We parse .xlsx as a raw OOXML zip rather than via a spreadsheet library: ExcelJS's
+ * reader breaks when re-bundled by Vite (its worksheet reader throws on
+ * `_processWorksheetEntry` once polyfills are double-bundled), and SheetJS dropped
+ * the npm registry.
  */
-export async function loadZipReader(): Promise<typeof readZip> {
-  return (await import('./zip/read-zip')).readZip;
+export async function openZipParts(buf: ArrayBuffer): Promise<ZipParts> {
+  // Never a static import: the docx chunk uses it too. An app that imports only
+  // Paragraph would then load the File tool's chunk (bundle-outputs.test.ts).
+  return (await import('./zip-parts')).ZipParts.open(buf);
 }
 
 /** Dynamic-import the in-house pptx viewer (code-split out of the main bundle). */

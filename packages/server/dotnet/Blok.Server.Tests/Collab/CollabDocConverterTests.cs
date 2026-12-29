@@ -291,7 +291,7 @@ public sealed class CollabDocConverterTests
   {
     var reader = new RecordingHtmlReader();
     var converter = new CollabDocConverter(time, reader);
-    var atCap = new string('x', CollabDocConverter.MaxEditHtmlChars);
+    var atCap = "<" + new string('x', CollabDocConverter.MaxEditHtmlChars - 1);
 
     await converter.ApplyOpsAsync(LegacyHtmlDoc(), Ops(
         $$"""{ "op": "update", "id": "a", "data": { "text": "{{atCap}}" } }"""));
@@ -303,9 +303,85 @@ public sealed class CollabDocConverterTests
     Assert.Single(reader.Timeouts);
   }
 
+  /// <summary>
+  /// fixtures/plain-html.json is shared with Go, Rust and the client's reader:
+  /// plain HTML is its own text, and starting the engine for it costs a cold join.
+  /// </summary>
+  [Fact]
+  public async Task PlainTextNeedsNoRuntime()
+  {
+    var fixture = RichTextFixtures.ReadJson("plain-html.json");
+    var plain = fixture["plain"]!.AsArray().Select(html => html!.GetValue<string>()).ToArray();
+    var markup = fixture["markup"]!.AsArray().Select(html => html!.GetValue<string>()).ToArray();
+    var reader = new RecordingHtmlReader();
+    var converter = new CollabDocConverter(time, reader);
+    var exported = (await converter.ExportAsync(HtmlDoc(plain)))["blocks"]!.AsArray();
+
+    Assert.NotEmpty(plain);
+    Assert.Empty(reader.Html);
+
+    for (var index = 0; index < plain.Length; index++)
+    {
+      Assert.Equal(
+          RichTextRuntime.Segments(plain[index]).ToJsonString(),
+          exported[index]!["data"]!["text"]!.ToJsonString());
+    }
+
+    await converter.ExportAsync(HtmlDoc(markup));
+
+    Assert.Equal(markup, reader.Html);
+
+    // The engine rewrites half a surrogate pair.
+    Assert.Null(RichTextInput.PlainSegments("a\ud800"));
+    Assert.Null(RichTextInput.PlainSegments("\udc00\ud800"));
+    Assert.NotNull(RichTextInput.PlainSegments("\ud83d\ude00"));
+  }
+
+  /// <summary>Every minted row key is one more walk of the same row.</summary>
+  [Fact]
+  public async Task ASeedWithoutMarkupBuildsEachBlockOnce()
+  {
+    var reader = new RecordingHtmlReader();
+    var minted = 0;
+
+    YDocConverter.RowKeySource.Value = () => $"r{minted++}";
+
+    try
+    {
+      await new CollabDocConverter(time, reader).SeedAsync(new YDoc(), JsonNode.Parse(
+          """{"blocks":[{"id":"t","type":"table","data":{"content":[["a","b"],["c","d"]]}},{"id":"p","type":"paragraph","data":{"text":"plain"}}]}""")!);
+    }
+    finally
+    {
+      YDocConverter.RowKeySource.Value = null;
+    }
+
+    Assert.Equal(2, minted);
+    Assert.Empty(reader.Html);
+  }
+
+  private static YDoc HtmlDoc(string[] texts)
+  {
+    var doc = new YDoc();
+
+    doc.Transact(transaction =>
+    {
+      for (var index = 0; index < texts.Length; index++)
+      {
+        doc.GetMap("blocks").Set(transaction, $"b{index}", Block($"b{index}", "paragraph",
+            new YMap([new KeyValuePair<string, object?>("text", texts[index])])));
+        doc.GetArray("root").Insert(transaction, index, [$"b{index}"]);
+      }
+    });
+
+    return doc;
+  }
+
   private sealed class RecordingHtmlReader : IRichTextHtmlReader
   {
     internal List<TimeSpan?> Timeouts { get; } = [];
+
+    internal List<string> Html { get; } = [];
 
     public ValueTask<IReadOnlyList<JsonArray>> ReadAsync(
         IReadOnlyList<RichTextHtml> fields,
@@ -313,6 +389,7 @@ public sealed class CollabDocConverterTests
         CancellationToken cancellationToken = default)
     {
       Timeouts.Add(timeout);
+      Html.AddRange(fields.Select(field => field.Html));
 
       return ValueTask.FromResult<IReadOnlyList<JsonArray>>([.. fields.Select(_ => new JsonArray())]);
     }

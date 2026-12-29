@@ -1,7 +1,8 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
 import type { PageConfig, PageData, PageIcon, PageInfo } from '../../../../src/tools/page/types';
 import { usePlatform } from '../../helpers/platform';
+import { readyPicker } from '../../../../src/components/shared/late-emoji-picker';
 import '../../helpers/editor-color-picker';
 
 const picker = vi.hoisted(() => ({
@@ -11,7 +12,6 @@ const picker = vi.hoisted(() => ({
 }));
 
 vi.mock('../../../../src/tools/callout/emoji-picker', () => ({
-  prefetchEmojiPickerData: vi.fn(),
   EmojiPicker: class {
     private readonly element = document.createElement('div');
 
@@ -112,6 +112,11 @@ const allHooks = (info: PageInfo = { title: 'Roadmap' }): PageConfig => {
     peek: vi.fn(),
   };
 };
+
+// With the code there, a click opens the picker at once.
+beforeAll(async () => {
+  await readyPicker.load();
+});
 
 describe('Page tool actions', () => {
   beforeEach(() => {

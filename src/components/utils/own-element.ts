@@ -22,6 +22,22 @@ const isOwnedBy = (holder: Element, element: Element): boolean => {
 };
 
 /**
+ * Whether `element` sits in one of `holders`. Climbs from the element, so the
+ * cost follows the nesting, not how many holders there are.
+ * @param element - the element; being one of the holders itself does not count
+ * @param holders - the holders
+ */
+export const isInsideAny = (element: Element, holders: ReadonlySet<Element>): boolean => {
+  const cursor = { element: element.parentElement };
+
+  while (cursor.element !== null && !holders.has(cursor.element)) {
+    cursor.element = cursor.element.parentElement;
+  }
+
+  return cursor.element !== null;
+};
+
+/**
  * The first element matching `selector` that belongs to the block itself.
  *
  * Use this instead of `holder.querySelector` for any marker nested blocks also
@@ -44,6 +60,37 @@ export const findOwn = (holder: Element, selector: string): Element | null => {
   return Array.from(holder.querySelectorAll(selector)).find(element => isOwnedBy(holder, element)) ?? null;
 };
 
+const findOutside = (root: Element, selector: string, areas: string): Element | null => {
+  for (const child of root.children) {
+    if (child.matches(BLOCK_HOLDER_SELECTOR)) {
+      continue;
+    }
+
+    const found = child.matches(selector) ? child : null;
+    const inside = found === null && !child.matches(areas) ? findOutside(child, selector, areas) : found;
+
+    if (inside !== null) {
+      return inside;
+    }
+  }
+
+  return null;
+};
+
+/**
+ * {@link findOwn} that does not look inside the block's child areas: a query
+ * for a missing marker reads every child of the block. A block without an area
+ * of its own is searched whole.
+ * @param holder - the block's holder
+ * @param selector - CSS selector to match; an area itself may match
+ * @param areas - CSS selector of the elements that hold only child blocks
+ */
+export const findOwnOutsideChildren = (holder: Element, selector: string, areas: string): Element | null => {
+  const area = holder.querySelector(areas);
+
+  return area !== null && isOwnedBy(holder, area) ? findOutside(holder, selector, areas) : findOwn(holder, selector);
+};
+
 /**
  * Every element matching `selector` that belongs to the block itself, in
  * document order. The counting form of {@link findOwn}.
@@ -52,6 +99,17 @@ export const findOwn = (holder: Element, selector: string): Element | null => {
  */
 export const findAllOwn = (holder: Element, selector: string): Element[] =>
   Array.from(holder.querySelectorAll(selector)).filter(element => isOwnedBy(holder, element));
+
+/**
+ * Whether `root` has a child that matches the first selector, with a child
+ * that matches the next one, and so on: `:scope > a > b`. A query for that
+ * reads every element of the block, and a toggle heading can hold the page.
+ * @param root - the block's holder
+ * @param selectors - one per level
+ */
+export const hasChildAt = (root: Element, [selector, ...rest]: readonly string[]): boolean =>
+  selector === undefined
+  || Array.from(root.children).some((child) => child.matches(selector) && hasChildAt(child, rest));
 
 /**
  * A copy of a block's element without nested child blocks and without tool

@@ -1,5 +1,6 @@
 import type { CellContent, CellPlacement, LegacyCellContent, TableData, TableTextSize } from './types';
 import { isCellWithBlocks } from './types';
+import { hasMerge, isKnownUnmerged, isSettledGrid } from './settled-grid';
 import { alignRowsToColumns, ensureTableIdsWith, repairMintFor } from './table-ids';
 import { isSafeCssColor } from '../css-color';
 import { mintId } from '../mint-id';
@@ -17,6 +18,45 @@ export interface MergeResult {
   blocksToRelocate: string[];
 }
 
+/** The cell as saved data has it. settled-grid.ts knows the order of its fields. */
+const cellCopy = (c: CellContent): CellContent => {
+  const cell: CellContent = { blocks: [...c.blocks] };
+
+  if (c.id !== undefined) {
+    cell.id = c.id;
+  }
+
+  if (c.rowId !== undefined) {
+    cell.rowId = c.rowId;
+  }
+
+  if (c.color !== undefined) {
+    cell.color = c.color;
+  }
+
+  if (c.textColor !== undefined) {
+    cell.textColor = c.textColor;
+  }
+
+  if (c.placement !== undefined) {
+    cell.placement = c.placement;
+  }
+
+  if (c.colspan !== undefined && c.colspan > 1) {
+    cell.colspan = c.colspan;
+  }
+
+  if (c.rowspan !== undefined && c.rowspan > 1) {
+    cell.rowspan = c.rowspan;
+  }
+
+  if (c.mergedInto !== undefined) {
+    cell.mergedInto = [...c.mergedInto];
+  }
+
+  return cell;
+};
+
 /**
  * Pure data model for table state.
  *
@@ -26,7 +66,9 @@ export interface MergeResult {
  * No DOM, no API — just data.
  */
 export class TableModel {
-  private contentGrid: CellContent[][];
+  private contentGrid: CellContent[][] = [];
+  /** The rows and cells this model may write to, or null when it may write to all. Any other belongs to the caller. */
+  private own: { rows: Set<CellContent[]>; cells: Set<CellContent> } | null = null;
   private withHeadingsValue: boolean;
   private withHeadingColumnValue: boolean;
   private stretchedValue: boolean;
@@ -36,16 +78,18 @@ export class TableModel {
   private readonly mint: () => string;
   private readonly seededRepair: boolean;
 
-  /** O(1) reverse lookup: blockId -> { row, col } */
-  private blockCellMap: Map<string, { row: number; col: number }>;
+  /** O(1) reverse lookup: blockId -> { row, col }. Null until asked for, in a model that shares its rows. */
+  private blockCells: Map<string, { row: number; col: number }> | null = null;
 
   /**
    * @param data - the table data
    * @param options - `mintId` mints new row and column ids; `seededRepair`
    *   makes up the ids `data` lacks from the grid itself (see `repairMintFor`)
-   *   instead of with `mintId`, so editors sharing a doc agree on them
+   *   instead of with `mintId`, so editors sharing a doc agree on them.
+   *   `shareRows` keeps the rows of `data` until a write to one, if they need
+   *   no repair (see `sharedContent`)
    */
-  constructor(data?: Partial<TableData>, options: { mintId?: () => string; seededRepair?: boolean } = {}) {
+  constructor(data?: Partial<TableData>, options: { mintId?: () => string; seededRepair?: boolean; shareRows?: boolean } = {}) {
     this.mint = options.mintId ?? (() => mintId());
     this.seededRepair = options.seededRepair === true;
     this.withHeadingsValue = data?.withHeadings ?? false;
@@ -55,9 +99,72 @@ export class TableModel {
     this.initialColWidthValue = data?.initialColWidth;
     this.textSizeValue = data?.textSize ?? 'compact';
 
-    this.contentGrid = this.normalizeContent(data?.content);
-    this.blockCellMap = new Map();
+    if (options.shareRows === true && isSettledGrid(data?.content)) {
+      this.contentGrid = [...data.content];
+      this.own = { rows: new Set(), cells: new Set() };
+    } else {
+      this.contentGrid = this.normalizeContent(data?.content);
+    }
     this.rebuildBlockCellMap();
+  }
+
+  /** The row, for changing which cells are in it. */
+  private ownRow(index: number): CellContent[] {
+    const row = this.contentGrid[index];
+
+    if (this.own === null || this.own.rows.has(row)) {
+      return row;
+    }
+    const copy = [...row];
+
+    this.contentGrid[index] = copy;
+    this.own.rows.add(copy);
+
+    return copy;
+  }
+
+  /** Every cell of the rows with a merge. */
+  private visitMergeCells(visit: (cell: CellContent, row: number, col: number) => void): void {
+    this.contentGrid.forEach((row, r) => {
+      if (!isKnownUnmerged(row) && hasMerge(row)) {
+        // Read each cell as it is now: a visit may have made the row this model's own.
+        row.forEach((_cell, c) => visit(this.contentGrid[r][c], r, c));
+      }
+    });
+  }
+
+  /** The cell, for writing to it. */
+  private ownCell(row: number, col: number): CellContent {
+    const cells = this.ownRow(row);
+    const cell = cells[col];
+
+    if (this.own === null || this.own.cells.has(cell)) {
+      return cell;
+    }
+    const copy = { ...cell, blocks: [...cell.blocks] };
+
+    cells[col] = copy;
+    this.own.cells.add(copy);
+
+    return copy;
+  }
+
+  private get blockCellMap(): Map<string, { row: number; col: number }> {
+    return this.blockCells ??= this.readBlockCells();
+  }
+
+  private readBlockCells(): Map<string, { row: number; col: number }> {
+    const cells = new Map<string, { row: number; col: number }>();
+
+    this.contentGrid.forEach((cellsOfRow, row) => {
+      for (const [col, { blocks }] of cellsOfRow.entries()) {
+        for (const id of blocks) {
+          cells.set(id, { row, col });
+        }
+      }
+    });
+
+    return cells;
   }
 
   // ─── Dimension getters ──────────────────────────────────────────
@@ -107,45 +214,7 @@ export class TableModel {
       withHeadings: this.withHeadingsValue,
       withHeadingColumn: this.withHeadingColumnValue,
       stretched: this.stretchedValue,
-      content: this.contentGrid.map(row =>
-        row.map(c => {
-          const cell: CellContent = { blocks: [...c.blocks] };
-
-          if (c.id !== undefined) {
-            cell.id = c.id;
-          }
-
-          if (c.rowId !== undefined) {
-            cell.rowId = c.rowId;
-          }
-
-          if (c.color !== undefined) {
-            cell.color = c.color;
-          }
-
-          if (c.textColor !== undefined) {
-            cell.textColor = c.textColor;
-          }
-
-          if (c.placement !== undefined) {
-            cell.placement = c.placement;
-          }
-
-          if (c.colspan !== undefined && c.colspan > 1) {
-            cell.colspan = c.colspan;
-          }
-
-          if (c.rowspan !== undefined && c.rowspan > 1) {
-            cell.rowspan = c.rowspan;
-          }
-
-          if (c.mergedInto !== undefined) {
-            cell.mergedInto = [...c.mergedInto];
-          }
-
-          return cell;
-        })
-      ),
+      content: this.contentGrid.map(row => row.map(cellCopy)),
     };
 
     if (this.colWidthsValue !== undefined) {
@@ -161,6 +230,36 @@ export class TableModel {
     }
 
     return base;
+  }
+
+  /**
+   * The content of `snapshot`, in which a row or cell of the given data that
+   * nothing wrote to is that same row or cell. For reading only.
+   */
+  sharedContent(): CellContent[][] {
+    const { own } = this;
+
+    if (own === null) {
+      return this.contentGrid.map(row => row.map(cellCopy));
+    }
+
+    return this.contentGrid.map((row) => {
+      if (!own.rows.has(row)) {
+        return row;
+      }
+      const cells: CellContent[] = [];
+
+      for (const cell of row) {
+        cells.push(own.cells.has(cell) ? cellCopy(cell) : cell);
+      }
+
+      return cells;
+    });
+  }
+
+  /** Whether the data needed no repair, so every cell still is as it was given or was written to since. */
+  get sharesRows(): boolean {
+    return this.own !== null;
   }
 
   // ─── Cell operations ────────────────────────────────────────────
@@ -191,12 +290,12 @@ export class TableModel {
     const existing = this.blockCellMap.get(blockId);
 
     if (existing) {
-      const oldCell = this.contentGrid[existing.row][existing.col];
+      const oldCell = this.ownCell(existing.row, existing.col);
 
       oldCell.blocks = oldCell.blocks.filter(id => id !== blockId);
     }
 
-    const blocks = this.contentGrid[row][col].blocks;
+    const { blocks } = this.ownCell(row, col);
     const insertAt = index === undefined
       ? blocks.length
       : Math.max(0, Math.min(index, blocks.length));
@@ -213,7 +312,7 @@ export class TableModel {
       return;
     }
 
-    const cell = this.contentGrid[row][col];
+    const cell = this.ownCell(row, col);
     const idx = cell.blocks.indexOf(blockId);
 
     if (idx === -1) {
@@ -248,13 +347,13 @@ export class TableModel {
       const prior = this.blockCellMap.get(id);
 
       if (prior !== undefined && (prior.row !== row || prior.col !== col)) {
-        const priorCell = this.contentGrid[prior.row][prior.col];
+        const priorCell = this.ownCell(prior.row, prior.col);
 
         priorCell.blocks = priorCell.blocks.filter(existingId => existingId !== id);
       }
     }
 
-    this.contentGrid[row][col].blocks = [...blockIds];
+    this.ownCell(row, col).blocks = [...blockIds];
 
     // Add new entries to map
     for (const id of blockIds) {
@@ -274,6 +373,15 @@ export class TableModel {
   }
 
   /**
+   * Get the column id and row id of a cell, or undefined outside the grid.
+   */
+  getCellIds(row: number, col: number): Pick<CellContent, 'id' | 'rowId'> | undefined {
+    const cell = this.contentGrid[row]?.[col];
+
+    return cell === undefined ? undefined : { id: cell.id, rowId: cell.rowId };
+  }
+
+  /**
    * Set the background color for a cell. Pass undefined to remove.
    */
   setCellColor(row: number, col: number, color: string | undefined): void {
@@ -286,9 +394,9 @@ export class TableModel {
     }
 
     if (color === undefined) {
-      delete this.contentGrid[row][col].color;
+      delete this.ownCell(row, col).color;
     } else if (isSafeCssColor(color)) {
-      this.contentGrid[row][col].color = color;
+      this.ownCell(row, col).color = color;
     }
   }
 
@@ -316,9 +424,9 @@ export class TableModel {
     }
 
     if (color === undefined) {
-      delete this.contentGrid[row][col].textColor;
+      delete this.ownCell(row, col).textColor;
     } else if (isSafeCssColor(color)) {
-      this.contentGrid[row][col].textColor = color;
+      this.ownCell(row, col).textColor = color;
     }
   }
 
@@ -341,9 +449,9 @@ export class TableModel {
       return;
     }
     if (placement === undefined) {
-      delete this.contentGrid[row][col].placement;
+      delete this.ownCell(row, col).placement;
     } else {
-      this.contentGrid[row][col].placement = placement;
+      this.ownCell(row, col).placement = placement;
     }
   }
 
@@ -374,6 +482,7 @@ export class TableModel {
     }));
 
     this.contentGrid.splice(clampedIndex, 0, newRow);
+    this.own?.rows.add(newRow);
     this.shiftMergedIntoRows(clampedIndex, 1);
     this.expandSpansForInsertedRow(clampedIndex);
     this.rebuildBlockCellMap();
@@ -398,10 +507,6 @@ export class TableModel {
     const blocksToDelete = this.collectBlocksInRow(index);
 
     this.contentGrid.splice(index, 1);
-
-    for (const id of blocksToDelete) {
-      this.blockCellMap.delete(id);
-    }
 
     this.shiftMergedIntoRows(index, -1);
     this.rebuildBlockCellMap();
@@ -450,7 +555,9 @@ export class TableModel {
     const cellsToPopulate: Array<{ row: number; col: number }> = [];
     const columnId = this.mint();
 
-    this.contentGrid.forEach((row, r) => {
+    this.contentGrid.forEach((_row, r) => {
+      const row = this.ownRow(r);
+
       row.splice(clampedIndex, 0, { blocks: [], id: columnId, rowId: row[0]?.rowId });
       cellsToPopulate.push({ row: r, col: clampedIndex });
     });
@@ -484,13 +591,7 @@ export class TableModel {
 
     const blocksToDelete = this.collectBlocksInColumn(index);
 
-    for (const row of this.contentGrid) {
-      row.splice(index, 1);
-    }
-
-    for (const id of blocksToDelete) {
-      this.blockCellMap.delete(id);
-    }
+    this.contentGrid.forEach((_row, r) => this.ownRow(r).splice(index, 1));
 
     if (this.colWidthsValue !== undefined) {
       this.colWidthsValue.splice(index, 1);
@@ -519,11 +620,12 @@ export class TableModel {
       return { type: 'move-column', index: from, toIndex: to };
     }
 
-    for (const row of this.contentGrid) {
+    this.contentGrid.forEach((_row, r) => {
+      const row = this.ownRow(r);
       const [moved] = row.splice(from, 1);
 
       row.splice(to, 0, moved);
-    }
+    });
 
     if (this.colWidthsValue !== undefined) {
       const [movedWidth] = this.colWidthsValue.splice(from, 1);
@@ -551,7 +653,7 @@ export class TableModel {
     this.textSizeValue = data.textSize ?? 'compact';
 
     this.contentGrid = this.normalizeContent(data.content);
-    this.blockCellMap.clear();
+    this.own = null;
     this.rebuildBlockCellMap();
   }
 
@@ -632,15 +734,16 @@ export class TableModel {
       return result;
     }
 
-    const origin = this.contentGrid[minRow][minCol];
+    const origin = this.ownCell(minRow, minCol);
 
     // First, if any cell in the selection is itself an origin of a merge,
     // split it so we work with flat cells
     this.contentGrid.slice(minRow, maxRow + 1).forEach((row, ri) => {
       const r = minRow + ri;
 
-      row.slice(minCol, maxCol + 1).forEach((cell, ci) => {
+      row.slice(minCol, maxCol + 1).forEach((_cell, ci) => {
         const c = minCol + ci;
+        const cell = this.contentGrid[r][c];
 
         if (r === minRow && c === minCol) {
           return;
@@ -665,7 +768,7 @@ export class TableModel {
 
       this.contentGrid[r].slice(minCol, maxCol + 1).forEach((_cell, ci) => {
         const c = minCol + ci;
-        const gridCell = this.contentGrid[r][c];
+        const gridCell = this.ownCell(r, c);
 
         for (const blockId of gridCell.blocks) {
           collectedBlocks.push(blockId);
@@ -839,14 +942,12 @@ export class TableModel {
   private collectRowSpans(): Array<[number, number]> {
     const spans: Array<[number, number]> = [];
 
-    this.contentGrid.forEach((row, r) => {
-      row.forEach(cell => {
-        const rowspan = cell.rowspan ?? 1;
+    this.visitMergeCells((cell, r) => {
+      const rowspan = cell.rowspan ?? 1;
 
-        if (rowspan > 1) {
-          spans.push([r, r + rowspan]);
-        }
-      });
+      if (rowspan > 1) {
+        spans.push([r, r + rowspan]);
+      }
     });
 
     return spans;
@@ -856,14 +957,12 @@ export class TableModel {
   private collectColSpans(): Array<[number, number]> {
     const spans: Array<[number, number]> = [];
 
-    this.contentGrid.forEach(row => {
-      row.forEach((cell, c) => {
-        const colspan = cell.colspan ?? 1;
+    this.visitMergeCells((cell, _r, c) => {
+      const colspan = cell.colspan ?? 1;
 
-        if (colspan > 1) {
-          spans.push([c, c + colspan]);
-        }
-      });
+      if (colspan > 1) {
+        spans.push([c, c + colspan]);
+      }
     });
 
     return spans;
@@ -921,7 +1020,7 @@ export class TableModel {
    * Used by mergeCells to flatten existing merges before re-merging.
    */
   private splitCellInternal(row: number, col: number): void {
-    const cell = this.contentGrid[row][col];
+    const cell = this.ownCell(row, col);
     const colspan = cell.colspan ?? 1;
     const rowspan = cell.rowspan ?? 1;
 
@@ -936,7 +1035,7 @@ export class TableModel {
           return;
         }
 
-        const spanned = this.contentGrid[r][c];
+        const spanned = this.ownCell(r, c);
 
         delete spanned.mergedInto;
         spanned.blocks = [];
@@ -1144,14 +1243,10 @@ export class TableModel {
    * Called after inserting (delta=1) or deleting (delta=-1) a row.
    */
   private shiftMergedIntoRows(startRow: number, delta: number): void {
-    this.contentGrid.forEach((_row, r) => {
-      this.contentGrid[r].forEach((_cell, c) => {
-        const gridCell = this.contentGrid[r][c];
-
-        if (gridCell.mergedInto !== undefined && gridCell.mergedInto[0] >= startRow) {
-          gridCell.mergedInto = [gridCell.mergedInto[0] + delta, gridCell.mergedInto[1]];
-        }
-      });
+    this.visitMergeCells((gridCell, r, c) => {
+      if (gridCell.mergedInto !== undefined && gridCell.mergedInto[0] >= startRow) {
+        this.ownCell(r, c).mergedInto = [gridCell.mergedInto[0] + delta, gridCell.mergedInto[1]];
+      }
     });
   }
 
@@ -1160,14 +1255,10 @@ export class TableModel {
    * Called after inserting (delta=1) or deleting (delta=-1) a column.
    */
   private shiftMergedIntoCols(startCol: number, delta: number): void {
-    this.contentGrid.forEach((_row, r) => {
-      this.contentGrid[r].forEach((_cell, c) => {
-        const gridCell = this.contentGrid[r][c];
-
-        if (gridCell.mergedInto !== undefined && gridCell.mergedInto[1] >= startCol) {
-          gridCell.mergedInto = [gridCell.mergedInto[0], gridCell.mergedInto[1] + delta];
-        }
-      });
+    this.visitMergeCells((gridCell, r, c) => {
+      if (gridCell.mergedInto !== undefined && gridCell.mergedInto[1] >= startCol) {
+        this.ownCell(r, c).mergedInto = [gridCell.mergedInto[0], gridCell.mergedInto[1] + delta];
+      }
     });
   }
 
@@ -1176,26 +1267,23 @@ export class TableModel {
    * crosses the insertion point, increment their rowspan, and mark new cells as covered.
    */
   private expandSpansForInsertedRow(insertedRow: number): void {
-    this.contentGrid.forEach((_row, r) => {
-      this.contentGrid[r].forEach((_cell, c) => {
-        const gridCell = this.contentGrid[r][c];
-        const rowspan = gridCell.rowspan ?? 1;
-        const colspan = gridCell.colspan ?? 1;
+    this.visitMergeCells((gridCell, r, c) => {
+      const rowspan = gridCell.rowspan ?? 1;
+      const colspan = gridCell.colspan ?? 1;
 
-        if (rowspan <= 1 && colspan <= 1) {
-          return;
-        }
+      if (rowspan <= 1 && colspan <= 1) {
+        return;
+      }
 
-        if (r >= insertedRow || r + rowspan <= insertedRow) {
-          return;
-        }
+      if (r >= insertedRow || r + rowspan <= insertedRow) {
+        return;
+      }
 
-        // Increment rowspan to absorb the new row
-        gridCell.rowspan = rowspan + 1;
+      // Increment rowspan to absorb the new row
+      this.ownCell(r, c).rowspan = rowspan + 1;
 
-        // Mark the new row's cells within the colspan as covered
-        this.markInsertedRowCells(insertedRow, r, c, colspan);
-      });
+      // Mark the new row's cells within the colspan as covered
+      this.markInsertedRowCells(insertedRow, r, c, colspan);
     });
   }
 
@@ -1206,7 +1294,7 @@ export class TableModel {
       if (dc === originCol && originRow === insertedRow) {
         return;
       }
-      const gridCell = this.contentGrid[insertedRow][dc];
+      const gridCell = this.ownCell(insertedRow, dc);
 
       gridCell.mergedInto = [originRow, originCol];
       gridCell.blocks = [];
@@ -1218,25 +1306,22 @@ export class TableModel {
    * crosses the insertion point, increment their colspan, and mark new cells as covered.
    */
   private expandSpansForInsertedCol(insertedCol: number): void {
-    this.contentGrid.forEach((_row, r) => {
-      this.contentGrid[r].forEach((_cell, c) => {
-        const gridCell = this.contentGrid[r][c];
-        const rowspan = gridCell.rowspan ?? 1;
-        const colspan = gridCell.colspan ?? 1;
+    this.visitMergeCells((gridCell, r, c) => {
+      const rowspan = gridCell.rowspan ?? 1;
+      const colspan = gridCell.colspan ?? 1;
 
-        if (rowspan <= 1 && colspan <= 1) {
-          return;
-        }
+      if (rowspan <= 1 && colspan <= 1) {
+        return;
+      }
 
-        if (c >= insertedCol || c + colspan <= insertedCol) {
-          return;
-        }
+      if (c >= insertedCol || c + colspan <= insertedCol) {
+        return;
+      }
 
-        gridCell.colspan = colspan + 1;
+      this.ownCell(r, c).colspan = colspan + 1;
 
-        // Mark the new column's cells within the rowspan as covered
-        this.markInsertedColCells(insertedCol, r, c, rowspan);
-      });
+      // Mark the new column's cells within the rowspan as covered
+      this.markInsertedColCells(insertedCol, r, c, rowspan);
     });
   }
 
@@ -1247,7 +1332,7 @@ export class TableModel {
       if (dr === originRow && insertedCol === originCol) {
         return;
       }
-      const gridCell = this.contentGrid[dr][insertedCol];
+      const gridCell = this.ownCell(dr, insertedCol);
 
       gridCell.mergedInto = [originRow, originCol];
       gridCell.blocks = [];
@@ -1277,7 +1362,7 @@ export class TableModel {
   }
 
   private handleOriginInDeletedRow(rowIndex: number, c: number): void {
-    const cell = this.contentGrid[rowIndex][c];
+    const cell = this.ownCell(rowIndex, c);
     const rowspan = cell.rowspan ?? 1;
     const colspan = cell.colspan ?? 1;
 
@@ -1300,8 +1385,8 @@ export class TableModel {
     rowIndex: number, c: number, nextRow: number,
     rowspan: number, colspan: number, newRowspan: number
   ): void {
-    const cell = this.contentGrid[rowIndex][c];
-    const newOrigin = this.contentGrid[nextRow][c];
+    const cell = this.ownCell(rowIndex, c);
+    const newOrigin = this.ownCell(nextRow, c);
 
     newOrigin.blocks = [...cell.blocks];
     cell.blocks = [];
@@ -1335,7 +1420,7 @@ export class TableModel {
    */
   private carryOriginStyling(fromRow: number, fromCol: number, toRow: number, toCol: number): void {
     const { color, textColor, placement } = this.contentGrid[fromRow][fromCol];
-    const target = this.contentGrid[toRow][toCol];
+    const target = this.ownCell(toRow, toCol);
 
     delete target.color;
     delete target.textColor;
@@ -1355,11 +1440,10 @@ export class TableModel {
       return;
     }
 
-    const origin = this.contentGrid[originRow]?.[originCol];
-
-    if (!origin) {
+    if (this.contentGrid[originRow]?.[originCol] === undefined) {
       return;
     }
+    const origin = this.ownCell(originRow, originCol);
 
     const oRowspan = origin.rowspan ?? 1;
     const oColspan = origin.colspan ?? 1;
@@ -1399,9 +1483,9 @@ export class TableModel {
 
         if (spanned?.mergedInto?.[0] === oldOriginRow && spanned?.mergedInto?.[1] === oldOriginCol) {
           if (newRef === undefined) {
-            delete spanned.mergedInto;
+            delete this.ownCell(dr, dc).mergedInto;
           } else {
-            spanned.mergedInto = newRef;
+            this.ownCell(dr, dc).mergedInto = newRef;
           }
         }
       });
@@ -1429,7 +1513,7 @@ export class TableModel {
         const spanned = this.contentGrid[dr]?.[dc];
 
         if (spanned?.mergedInto) {
-          delete spanned.mergedInto;
+          delete this.ownCell(dr, dc).mergedInto;
         }
       });
     });
@@ -1456,7 +1540,7 @@ export class TableModel {
   }
 
   private handleOriginInDeletedCol(colIndex: number, r: number): void {
-    const cell = this.contentGrid[r][colIndex];
+    const cell = this.ownCell(r, colIndex);
     const rowspan = cell.rowspan ?? 1;
     const colspan = cell.colspan ?? 1;
 
@@ -1479,8 +1563,8 @@ export class TableModel {
     colIndex: number, r: number, nextCol: number,
     rowspan: number, colspan: number, newColspan: number
   ): void {
-    const cell = this.contentGrid[r][colIndex];
-    const newOrigin = this.contentGrid[r][nextCol];
+    const cell = this.ownCell(r, colIndex);
+    const newOrigin = this.ownCell(r, nextCol);
 
     newOrigin.blocks = [...cell.blocks];
     cell.blocks = [];
@@ -1516,11 +1600,10 @@ export class TableModel {
       return;
     }
 
-    const origin = this.contentGrid[originRow]?.[originCol];
-
-    if (!origin) {
+    if (this.contentGrid[originRow]?.[originCol] === undefined) {
       return;
     }
+    const origin = this.ownCell(originRow, originCol);
 
     const oColspan = origin.colspan ?? 1;
     const oRowspan = origin.rowspan ?? 1;
@@ -1561,7 +1644,7 @@ export class TableModel {
         const spanned = this.contentGrid[dr]?.[dc];
 
         if (spanned?.mergedInto) {
-          delete spanned.mergedInto;
+          delete this.ownCell(dr, dc).mergedInto;
         }
       });
     });
@@ -1609,16 +1692,14 @@ export class TableModel {
     const rowCount = this.contentGrid.length;
     const mapping = this.buildMoveMapping(rowCount, from, to);
 
-    this.contentGrid.forEach((_row, r) => {
-      this.contentGrid[r].forEach((_cell, c) => {
-        const gridCell = this.contentGrid[r][c];
+    this.visitMergeCells((gridCell, r, c) => {
+      if (gridCell.mergedInto !== undefined) {
+        const originRow = mapping[gridCell.mergedInto[0]];
 
-        if (gridCell.mergedInto !== undefined) {
-          const oldOriginRow = gridCell.mergedInto[0];
-
-          gridCell.mergedInto = [mapping[oldOriginRow], gridCell.mergedInto[1]];
+        if (originRow !== gridCell.mergedInto[0]) {
+          this.ownCell(r, c).mergedInto = [originRow, gridCell.mergedInto[1]];
         }
-      });
+      }
     });
   }
 
@@ -1630,16 +1711,14 @@ export class TableModel {
     const colCount = this.cols;
     const mapping = this.buildMoveMapping(colCount, from, to);
 
-    this.contentGrid.forEach((_row, r) => {
-      this.contentGrid[r].forEach((_cell, c) => {
-        const gridCell = this.contentGrid[r][c];
+    this.visitMergeCells((gridCell, r, c) => {
+      if (gridCell.mergedInto !== undefined) {
+        const originCol = mapping[gridCell.mergedInto[1]];
 
-        if (gridCell.mergedInto !== undefined) {
-          const oldOriginCol = gridCell.mergedInto[1];
-
-          gridCell.mergedInto = [gridCell.mergedInto[0], mapping[oldOriginCol]];
+        if (originCol !== gridCell.mergedInto[1]) {
+          this.ownCell(r, c).mergedInto = [gridCell.mergedInto[0], originCol];
         }
-      });
+      }
     });
   }
 
@@ -1764,20 +1843,9 @@ export class TableModel {
     return { blocks: [] };
   }
 
-  /**
-   * Rebuild the blockCellMap from the content grid.
-   * Called after any structural operation that shifts row/col indices.
-   */
+  /** Must be called after any structural operation that shifts row or column indices. */
   private rebuildBlockCellMap(): void {
-    this.blockCellMap.clear();
-
-    this.contentGrid.forEach((row, r) => {
-      row.forEach((cell, c) => {
-        for (const blockId of cell.blocks) {
-          this.blockCellMap.set(blockId, { row: r, col: c });
-        }
-      });
-    });
+    this.blockCells = this.own === null ? this.readBlockCells() : null;
   }
 
   private isInBounds(row: number, col: number): boolean {

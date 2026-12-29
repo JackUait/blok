@@ -50,19 +50,32 @@ const readAttributes = (source: string): Attribute[] | null => {
   return attributes;
 };
 
+/** What a reader makes of the markup. `Parent` is whatever it hangs children on. */
+export interface InlineBuilder<Parent> {
+  text(parent: Parent, value: string): void;
+  /** `source` answers the element's own markup, once the whole text is read. */
+  element(parent: Parent, name: string, attributes: Attribute[], source: () => string): Parent;
+}
+
+interface OpenTag<Parent> {
+  name: string;
+  node: Parent;
+  range: { start: number; end: number };
+}
+
 /**
- * Reads text with plain inline tags, all closed in order, into the tree the
- * full parser builds. Null for anything else. Most stored text is like this,
- * and in a server's script engine the full parser is many times slower.
+ * Reads text with plain inline tags, all closed in order, as the full parser
+ * would. False for anything else: what was built until then is of no use.
  */
-export const readPlainInline = (html: string): DocumentFragment | null => {
+export const buildPlainInline = <Parent>(html: string, root: Parent, builder: InlineBuilder<Parent>): boolean => {
   // The full parser rewrites these two.
   if (html.includes('\r') || html.includes('\0')) {
-    return null;
+    return false;
   }
 
-  const fragment = createDocumentFragment();
-  const open: Array<{ name: string; node: ParentNode }> = [ { name: '', node: fragment } ];
+  const open: Array<OpenTag<Parent>> = [ { name: '', node: root, range: { start: 0, end: html.length } } ];
+  const add = (parent: Parent, name: string, attributes: Attribute[], range: OpenTag<Parent>['range']): Parent =>
+    builder.element(parent, name, attributes, () => html.slice(range.start, range.end));
   const cursor = { at: 0 };
 
   while (cursor.at < html.length) {
@@ -71,10 +84,10 @@ export const readPlainInline = (html: string): DocumentFragment | null => {
     const current = open[open.length - 1];
 
     if (text === null) {
-      return null;
+      return false;
     }
     if (text !== '') {
-      appendChild(current.node, createTextNode(text));
+      builder.text(current.node, text);
     }
     if (start === -1) {
       break;
@@ -84,15 +97,16 @@ export const readPlainInline = (html: string): DocumentFragment | null => {
     const tag = html.slice(start + 1, end);
 
     if (end === -1) {
-      return null;
+      return false;
     }
     cursor.at = end + 1;
 
     if (tag === 'br') {
-      appendChild(current.node, createElement(tag, NS.HTML, []));
+      add(current.node, tag, [], { start, end: cursor.at });
       continue;
     }
     if (tag === `/${current.name}` && open.length > 1) {
+      current.range.end = cursor.at;
       open.pop();
       continue;
     }
@@ -102,14 +116,35 @@ export const readPlainInline = (html: string): DocumentFragment | null => {
     const attributes = space === -1 ? [] : readAttributes(tag.slice(space));
 
     if (attributes === null || !PLAIN_TAGS.has(name) || (name === 'a' && open.some((parent) => parent.name === name))) {
-      return null;
+      return false;
     }
 
-    const element = createElement(name, NS.HTML, attributes);
+    const range = { start, end: start };
 
-    appendChild(current.node, element);
-    open.push({ name, node: element });
+    open.push({ name, node: add(current.node, name, attributes, range), range });
   }
 
-  return open.length === 1 ? fragment : null;
+  return open.length === 1;
+};
+
+const TREE: InlineBuilder<ParentNode> = {
+  text: (parent, value) => appendChild(parent, createTextNode(value)),
+  element: (parent, name, attributes) => {
+    const element = createElement(name, NS.HTML, attributes);
+
+    appendChild(parent, element);
+
+    return element;
+  },
+};
+
+/**
+ * {@link buildPlainInline} into the tree the full parser builds, or null. Most
+ * stored text is like this, and in a server's script engine the full parser is
+ * many times slower.
+ */
+export const readPlainInline = (html: string): DocumentFragment | null => {
+  const fragment = createDocumentFragment();
+
+  return buildPlainInline<ParentNode>(html, fragment, TREE) ? fragment : null;
 };

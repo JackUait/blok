@@ -3,6 +3,7 @@ import { Table } from '../../../../src/tools/table';
 import { buildClipboardHtml } from '../../../../src/tools/table/table-cell-clipboard';
 import type { TableData, TableConfig, TableCellsClipboard, CellContent } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 /**
  * Regression: pasting a multi-cell block onto a destination region that overlaps
@@ -26,6 +27,7 @@ const createMockAPI = (): API => ({
   },
   i18n: { t: (key: string) => key },
   blocks: {
+    insertMany: insertManyViaInsert,
     insert: vi.fn().mockImplementation((_tool: string, _data: unknown, _tunes: unknown, index: number) => {
       const holder = document.createElement('div');
       const id = `blk-${index}-${Math.random().toString(36).slice(2, 7)}`;

@@ -1,7 +1,6 @@
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import workerSource from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?raw';
 import { createSafeObjectUrl } from '../../../shared/safe-object-url';
-import { canCompileWasm } from './pdf-loader';
 
 const SOURCE_MAP = /\s*\/\/# sourceMappingURL=\S*\s*$/;
 
@@ -53,11 +52,13 @@ const state = { workerSet: false };
  * there is no such file, so the worker runs from a blob. Where the page's CSP
  * blocks wasm, the blob also carries the JS decoders: the CSP that blocks
  * wasm blocks importing them from a blob or data url too.
+ * The loader says whether wasm runs. Imported from it, the answer would make an
+ * app that imports only Paragraph load the File tool's chunk (bundle-outputs.test.ts).
  */
-export const boot = async (): Promise<typeof pdfjs> => {
+export const boot = async (canUseWasm: boolean): Promise<typeof pdfjs> => {
   if (!state.workerSet) {
     const plain = workerSource.replace(SOURCE_MAP, '');
-    const source = canCompileWasm() ? plain : withFallbacks(plain, await loadDecoders()) ?? plain;
+    const source = canUseWasm ? plain : withFallbacks(plain, await loadDecoders()) ?? plain;
     pdfjs.GlobalWorkerOptions.workerSrc = createSafeObjectUrl(new Blob([source], { type: 'text/javascript' }));
     state.workerSet = true;
   }

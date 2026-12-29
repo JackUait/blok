@@ -4,7 +4,8 @@ on:
   push:
     branches: ["main"]
   pull_request:
-    branches: ["**"]
+    # Off on this branch for now: speed.yml runs instead. Put "**" back before the merge.
+    branches: ["while-only-speed-tests-run"]
 
 # Only PR runs are cancelled. A main run cancelled mid-CodeQL uploads a
 # failed SARIF, and code scanning then reports CodeQL errors for main. A
@@ -427,6 +428,7 @@ jobs:
             --configuration Release \
             --filter "${{ matrix.filter }}" \
             --collect:"Code Coverage;Format=Cobertura" \
+            --settings packages/server/dotnet/coverage.runsettings \
             --results-directory .server-test-results
 
       - name: Upload .NET coverage part
@@ -923,43 +925,49 @@ jobs:
             shard: 1/1
           - project: chromium-default
             browser: chromium
-            shard: 1/8
+            shard: 1/9
           - project: chromium-default
             browser: chromium
-            shard: 2/8
+            shard: 2/9
           - project: chromium-default
             browser: chromium
-            shard: 3/8
+            shard: 3/9
           - project: chromium-default
             browser: chromium
-            shard: 4/8
+            shard: 4/9
           - project: chromium-default
             browser: chromium
-            shard: 5/8
+            shard: 5/9
           - project: chromium-default
             browser: chromium
-            shard: 6/8
+            shard: 6/9
           - project: chromium-default
             browser: chromium
-            shard: 7/8
+            shard: 7/9
           - project: chromium-default
             browser: chromium
-            shard: 8/8
+            shard: 8/9
+          - project: chromium-default
+            browser: chromium
+            shard: 9/9
           - project: chromium-undo
             browser: chromium
-            shard: 1/5
+            shard: 1/6
           - project: chromium-undo
             browser: chromium
-            shard: 2/5
+            shard: 2/6
           - project: chromium-undo
             browser: chromium
-            shard: 3/5
+            shard: 3/6
           - project: chromium-undo
             browser: chromium
-            shard: 4/5
+            shard: 4/6
           - project: chromium-undo
             browser: chromium
-            shard: 5/5
+            shard: 5/6
+          - project: chromium-undo
+            browser: chromium
+            shard: 6/6
     uses: ./.github/workflows/e2e.yml
     with:
       artifact-name: dist

@@ -5,13 +5,18 @@
 //! (see `worker.rs`) with a native stack sized for the bundle's recursion.
 
 mod budget;
+mod documents;
 mod engine;
 mod guard;
 mod json_input;
 mod pool;
 mod runtime;
+mod sort_keys;
+mod waiting;
 mod worker;
 
+pub use documents::{DOCUMENT_KEPT, Documents};
+pub use engine::nests_deeper_than;
 pub use pool::{
     ConstraintError, DEFAULT_MEMORY_BUDGET, DEFAULT_TIMEOUT, Failure, InvokeError, Kind,
     MINIMUM_MEMORY_BUDGET, MINIMUM_TIMEOUT, Options, Pool, PoolError, StartupCause, StartupError,
@@ -21,6 +26,8 @@ pub use runtime::{Error, JsError, Runtime, Stop};
 
 #[cfg(test)]
 mod csharp_runtime_test;
+#[cfg(test)]
+mod documents_test;
 #[cfg(test)]
 mod guard_test;
 #[cfg(test)]

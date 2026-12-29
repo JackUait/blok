@@ -778,9 +778,16 @@ fn compose_page(
     Ok(vec![("title", title), ("icon", icon), ("cover", cover)])
 }
 
-type Prepared = (Vec<(Str, Map)>, Vec<In>);
+/// A seed built and screened, not yet written.
+pub(crate) struct ComposedSeed {
+    prepared: Vec<(Str, Map)>,
+    top_level: Vec<In>,
+}
 
-fn compose(blocks: &[Node], input: &mut RichTextInput<'_>) -> Result<Prepared, Error> {
+pub(crate) fn compose(
+    blocks: &[Node],
+    input: &mut RichTextInput<'_>,
+) -> Result<ComposedSeed, Error> {
     let mut prepared = Vec::new();
     let mut top_level = Vec::new();
     for node in blocks {
@@ -806,7 +813,10 @@ fn compose(blocks: &[Node], input: &mut RichTextInput<'_>) -> Result<Prepared, E
         }
         prepared.push((id, m));
     }
-    Ok((prepared, top_level))
+    Ok(ComposedSeed {
+        prepared,
+        top_level,
+    })
 }
 
 /// The HTML in the rich fields of blocks, each once, found by the walk
@@ -831,36 +841,47 @@ pub fn seed(
     input: &mut RichTextInput<'_>,
     page: Option<&Object<SourceValue>>,
 ) -> Result<(), Error> {
-    let (prepared, top_level) = compose(blocks, input)?;
-    let page_fields = page.map(compose_page).transpose()?;
-    let block_map = doc.get_map(BLOCKS_ROOT)?;
-    let root_order = doc.get_array(ORDER_ROOT)?;
-    let page_map = match page_fields {
-        Some(_) => Some(doc.get_map(PAGE_ROOT)?),
-        None => None,
-    };
-    doc.transact(|t| {
-        if let (Some(fields), Some(page_map)) = (&page_fields, &page_map) {
-            for (key, value) in fields {
-                match value {
-                    Some(value) => page_map.set(t, *key, value.clone())?,
-                    None if page_map.get(*key).is_some() => page_map.delete(t, *key)?,
-                    None => {}
+    compose(blocks, input)?.write(doc, page)
+}
+
+impl ComposedSeed {
+    /// Replaces the doc's blocks and page fields, in one transaction. The
+    /// built maps join the doc, so it takes self.
+    pub(crate) fn write(self, doc: &Doc, page: Option<&Object<SourceValue>>) -> Result<(), Error> {
+        let ComposedSeed {
+            prepared,
+            top_level,
+        } = self;
+        let page_fields = page.map(compose_page).transpose()?;
+        let block_map = doc.get_map(BLOCKS_ROOT)?;
+        let root_order = doc.get_array(ORDER_ROOT)?;
+        let page_map = match page_fields {
+            Some(_) => Some(doc.get_map(PAGE_ROOT)?),
+            None => None,
+        };
+        doc.transact(|t| {
+            if let (Some(fields), Some(page_map)) = (&page_fields, &page_map) {
+                for (key, value) in fields {
+                    match value {
+                        Some(value) => page_map.set(t, *key, value.clone())?,
+                        None if page_map.get(*key).is_some() => page_map.delete(t, *key)?,
+                        None => {}
+                    }
                 }
             }
-        }
-        let length = root_order.len();
-        if length > 0 {
-            root_order.delete(t, 0, length as i64)?;
-        }
-        block_map.clear(t)?;
-        for (id, block) in prepared {
-            block_map.set(t, id, block)?;
-        }
-        if !top_level.is_empty() {
-            root_order.insert(t, 0, top_level)?;
-        }
+            let length = root_order.len();
+            if length > 0 {
+                root_order.delete(t, 0, length as i64)?;
+            }
+            block_map.clear(t)?;
+            for (id, block) in prepared {
+                block_map.set(t, id, block)?;
+            }
+            if !top_level.is_empty() {
+                root_order.insert(t, 0, top_level)?;
+            }
+            Ok(())
+        })?;
         Ok(())
-    })?;
-    Ok(())
+    }
 }

@@ -4,6 +4,7 @@ import type { I18n } from '../../../types';
 import type { DatabaseRow, OpenPagesIn, PropertyDefinition, PropertyValue, SelectOption } from './types';
 import type { DatabaseViewRenderer } from './database-view-renderer';
 import { filesOf, isImageFile, readPropertyValue } from './property-values';
+import { createLazyImage } from '../../components/utils/near-viewport';
 import { safeImageSrc } from '../../components/utils/sanitize-url';
 import { createGroupPill, renderCellValue } from './cells';
 import { checkboxGroupName } from './database-group-checkbox';
@@ -13,6 +14,7 @@ import type { CellContext } from './cells';
 import { IconPlayerPlay20, IconPlus16, IconDotsHorizontal16, IconPencilLine16, IconExpandDiagonal16, IconPeekCenter16, IconPeekSide16 } from '../../components/icons';
 import { startInlineRename } from '../../components/utils/inline-rename';
 import { onHover } from '../../components/utils/tooltip';
+import { pictureOnFirstShow, watchPictures } from '../../components/utils/picture-when-shown';
 import { DATA_ATTR, KEYBOARD_OWNER_EDGE_EVENT } from '../../components/constants/data-attributes';
 import { propertyHint } from './property-hint';
 import { PROPERTY_TYPE_META } from './database-property-types';
@@ -163,6 +165,7 @@ export class DatabaseListView implements DatabaseViewRenderer {
     }
 
     wrapper.querySelector(ROW_SELECTOR)?.setAttribute('tabindex', '0');
+    watchPictures(wrapper, ROW_SELECTOR);
     wrapper.addEventListener('click', this.onClick);
     // Open in side peek keeps the caret in the title until its click lands.
     wrapper.addEventListener('mousedown', (event) => {
@@ -771,7 +774,7 @@ export class DatabaseListView implements DatabaseViewRenderer {
 
     edit.setAttribute('aria-label', label);
     edit.tabIndex = -1;
-    edit.innerHTML = icon;
+    pictureOnFirstShow(edit, icon);
 
     return edit;
   }
@@ -978,13 +981,11 @@ const showImageThumbnails = (cell: HTMLElement, value: PropertyValue | undefined
     const src = isImageFile(file) ? safeImageSrc(file.url) : null;
 
     if (chip !== null && src !== null) {
-      const img = document.createElement('img');
+      const img = createLazyImage(src);
 
       img.setAttribute('data-blok-database-list-file-thumb', '');
       img.alt = file.name;
-      img.loading = 'lazy';
       img.draggable = false;
-      img.src = src;
       chip.replaceWith(img);
     }
   }

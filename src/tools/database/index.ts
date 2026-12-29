@@ -7,9 +7,11 @@ import { DATABASE_COMMENT_HANDLERS } from '../../shared/tool-actions/database-co
 import { databaseSanitize } from '../../shared/tool-descriptions/sanitize/blocks';
 import { INLINE_TEXT_SANITIZE } from '../../shared/inline-text-sanitize';
 import { clean as cleanHtml } from '../../components/utils/sanitizer';
+import { equals } from '../../components/utils/object';
 import type { API, BlockAPI, BlockTool, BlockToolConstructorOptions, BlockToolData, NavigationStep, OutputBlockData, OutputData, PageHeaderAction, ToolboxConfig, ToolboxConfigEntry, ToolSanitizerConfig } from '../../../types';
 import type { AgentRun } from '../../../types/api';
 import type { BlockReplayCapture, DatabaseRowNotMovedPayload } from '../../../types/events/editor-events';
+import { ChangeBatch } from '../../components/events/ChangeBatch';
 import { BlocksLeave, type BlocksLeavePayload } from '../../components/events/BlocksLeave';
 import { CellTyping, type CellTypingPayload } from '../../components/events/CellTyping';
 import { HistoryDraftsCommit, type HistoryDraftsCommitPayload } from '../../components/events/HistoryDraftsCommit';
@@ -52,12 +54,14 @@ import { safeHref } from '../../components/utils/sanitize-url';
 import { announce } from '../../components/utils/announcer';
 import { runConvert } from '../../components/utils/convert-refusal';
 import { isKeyboardModality } from '../../components/utils/input-modality';
+import { drawPictures } from '../../components/utils/picture-when-shown';
 import { bulkCloseClearsSelection, bulkEditableProperties, bulkStartValue, createSelectionBar, watchBulkCloseKey } from './database-selection-bar';
 import { menuWidthPx } from '../../components/utils/popover/menu-width';
 import { dbMenuWidthPx } from './database-menu-width';
 import { CALCULATION_LABEL_KEYS, calcHighlight, calcMenuAt, calculationItems, DATABASE_CALC_MENU_CLASS, DATABASE_HEADER_MENU_CLASS, openMenu, rowMenuFooter, rowMenuItems, selectionActionItems, selectionMenuItems } from './database-table-menus';
 import type { OpenMenuOptions, RowFavorite } from './database-table-menus';
-import { EmojiPicker, prefetchEmojiPickerData } from '../callout/emoji-picker';
+import { emojiPickerCode, LateEmojiPicker, prefetchEmojiPicker } from '../../components/shared/late-emoji-picker';
+import type { OnDemand } from '../../components/utils/on-demand';
 import { refreshCommentBadges } from './database-comment-badge';
 import type { CommentBadges } from './database-comment-badge';
 import { DatabasePropertyMenu } from './database-property-menu';
@@ -101,9 +105,10 @@ import type { BarWrite } from './timeline-dates';
 import { boardLayoutItems, calendarLayoutItems, galleryLayoutItems, timelineLayoutItems } from './database-layout-items';
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { legacyBodyInserts, pageContentSourceBlocks, rowDescription } from './row-body';
+import { warmCellEditors } from './cells/lazy-editors';
 import { applyDateDisplayChange, editorLocale, resolveWeekStart, toIsoDay } from './cells/date-format';
 import type { DateDisplayChange } from './cells/date-format';
-import type { RowPeek, TableAutofill, TableGroup, TableHandlers, TableNesting, TableState } from './database-table-view';
+import type { DatabaseTableViewOptions, RowPeek, TableAutofill, TableGroup, TableHandlers, TableNesting, TableState } from './database-table-view';
 import type { CellChange } from './database-table-grid';
 import { LinkedRows } from './linked-rows';
 import type { TableRowDropResult } from './database-table-row-drag';
@@ -223,13 +228,14 @@ import { openPinnedGroupModal, pinnedGroupRule } from './database-pinned-group-m
 import type { PinnedGroupModalHandle } from './database-pinned-group-modal';
 import { DatabaseFeedView } from './database-feed-view';
 import type { FeedReactions } from './database-feed-view';
+import { RowLinks } from './row-links';
 import { rowReactions } from './row-reactions';
 import { csvCellText, csvDatabaseBlocks, csvMergeTargets, parseCsv, planCsvMerge, serializeCsv, type CsvColumnTarget, type CsvImportSettings, type CsvMergeTarget } from './database-csv';
 import { openCsvImportDialog } from './database-csv-import-dialog';
 import { formatNumberValue } from './cells/number-format';
 import { downloadBlob } from './database-download';
 import { chartExportPage } from './database-chart-export';
-import { LAYOUT_MAKER_ABSENCE_MS, layoutDraftSession, type LayoutDraftSession } from './layout-drafts';
+import { DRAFT_SEARCH_MS, LAYOUT_MAKER_ABSENCE_MS, layoutDraftSession, type LayoutDraftSession } from './layout-drafts';
 import { layoutDraftOf } from '../tabs/draft';
 import { scanBacklinkSources } from './backlinks';
 import type { BacklinkSource } from './backlinks';
@@ -274,6 +280,38 @@ interface NativeWidgetContext {
   openRow(rowId: string, mode?: OpenPagesIn): void;
   /** A dashboard widget's own Duplicate and Delete, for its view settings. */
   readonly widget?: { duplicate(): void; remove(): void };
+}
+
+/** One action that writes many rows: their blocks by id, the cells written, the redraw asked for, and whether the model is behind. */
+interface RowBatch {
+  stale: boolean;
+  cells: Set<string>;
+  blocks?: Map<string, BlockAPI>;
+  redraw?: { keepDrawer: boolean; rowsOnly: boolean };
+}
+
+/** While several rows are deleted: the links between rows as the run began, and the rows already deleted. */
+interface DeleteRun {
+  links: RowLinks | null;
+  gone: Set<string>;
+}
+
+type RowValues = Pick<DatabaseRow, 'properties' | 'position'>;
+
+/** While a change batch runs: what to show at its end, and the rows to read when something asks for them before that. */
+interface ChangeRun {
+  depth: number;
+  own: boolean;
+  related: boolean;
+  redraw: boolean;
+  /** Changed since the model last read them. */
+  rows: Set<string>;
+  /** The rows before the first change, as the view shows them. */
+  shown: DatabaseRow[] | null;
+  /** What each agent write left in its row, until the model reads it. */
+  written: Map<string, RowValues>;
+  /** The row of the current event, before that event's write. */
+  before: RowValues | undefined;
 }
 
 interface ChangedBlock {
@@ -629,6 +667,14 @@ const unknownKeys = (data: DatabaseData | undefined): Record<string, unknown> =>
  * Orchestrates a single DatabaseModel (schema + rows + view configs), DatabaseView (DOM),
  * DatabaseBackendSync (adapter), and a DatabaseTabBar for view switching.
  */
+/** A row block's data and metadata, and the model row made from them. */
+interface ReadRow {
+  data: DatabaseRowData | undefined;
+  meta: DatabaseRowMeta;
+  titlePropId: string | null;
+  row: DatabaseRow;
+}
+
 /** A row block's creation and edit metadata, without absent fields. */
 const rowMetaOf = (child: BlockAPI): DatabaseRowMeta => {
   // Each getter asks the shared document, so read it once.
@@ -704,6 +750,11 @@ export class DatabaseTool implements BlockTool {
   /** Core loads these before the first render. Subclasses inherit it. */
   public static get 'blok.toolSheets'(): LazySheet[] {
     return ['database'];
+  }
+
+  /** Core downloads these while an editable page is idle. */
+  public static get 'blok.editingParts'(): Array<OnDemand<unknown>> {
+    return [emojiPickerCode];
   }
 
   /** Core adds these to the editor's English before I18n starts. Subclasses inherit it. */
@@ -813,6 +864,10 @@ export class DatabaseTool implements BlockTool {
   private linkPicker: boolean;
   /** The open "New database" / "New view" panel of a linked view. */
   private sourcePicker: DatabasePanel | null = null;
+  /** Set while many rows are written: their blocks by id, the cells written, whether the model is behind, and the redraw to run at the end. */
+  private rowBatch: RowBatch | null = null;
+  private deleteRun: DeleteRun | null = null;
+  private changeRun: ChangeRun | null = null;
   /** The open Move to picker and its row. */
   private movePicker: { picker: PagePicker; rowId: string } | null = null;
   /** Rows waiting on the host's `create` for a move to a page: a second pick must not make a second page. */
@@ -828,7 +883,7 @@ export class DatabaseTool implements BlockTool {
   private databaseIcon: DatabaseIcon | undefined;
   /** The emoji Edit icon picked; it takes the place of `databaseIcon`. */
   private databaseEmoji = '';
-  private iconPicker: EmojiPicker | null = null;
+  private iconPicker: LateEmojiPicker | null = null;
   /** The Suggested template this database was made from (research/27 §1). */
   private starter: StarterId | undefined;
   private iconElement: HTMLButtonElement | null = null;
@@ -846,7 +901,7 @@ export class DatabaseTool implements BlockTool {
   /** Rows whose sub-item toggle is open. This person's, for this session. */
   private readonly expandedSubItems = new Set<string>();
   /** Template rows, by position. Kept out of the model's rows. */
-  private templates: DatabaseRow[] = [];
+  private savedTemplates: DatabaseRow[] = [];
   /** What every row's empty-page prompt last drew from. */
   private rowPromptKey = '';
   /** Formula, rollup and relation values, worked out on every row sync. */
@@ -865,6 +920,9 @@ export class DatabaseTool implements BlockTool {
   private dependenciesAbort: AbortController | null = null;
   /** Automations and AI autofill. Made once: every view switch makes a new sync with it. */
   private readonly hostLevers: DatabaseHostLevers;
+  private hasBackendColumns = false;
+  /** Rows an agent is moving to another database, by the position it gave them. After a failed move the position no longer matches. */
+  private readonly leavingRows = new Map<string, string>();
 
   private element: HTMLDivElement | null = null;
   private titleElement: HTMLElement | null = null;
@@ -920,7 +978,7 @@ export class DatabaseTool implements BlockTool {
   private selectionMenu: PopoverDesktop | null = null;
   /** Escapes pressed while that menu was up: they close it and keep the pick. */
   private readonly selectionMenuEscapes = new WeakSet<KeyboardEvent>();
-  private reactionPicker: EmojiPicker | null = null;
+  private reactionPicker: LateEmojiPicker | null = null;
   private stopComments: (() => void) | undefined;
   /** Comments in the document, used only when the host gives no `comments` hook. */
   private readonly builtInComments: BuiltInCommentsUi;
@@ -966,6 +1024,8 @@ export class DatabaseTool implements BlockTool {
   private movingOut = false;
   /** Set while a full redraw waits for an inline edit or drag to end. */
   private redrawWhenIdleRetry: (() => void) | null = null;
+  /** Every change that waits is one a view can draw row by row. */
+  private waitingForRowsOnly = false;
   /** Whether each row the views drew had a body when they read it. Cleared on every redraw. */
   private readonly bodyRows = new Map<string, boolean>();
   /** Rows to recheck in the next microtask; `all` after a block was added, removed or moved. */
@@ -1099,6 +1159,7 @@ export class DatabaseTool implements BlockTool {
     }, this.config.automations, this.config.ai);
     this.activateView(this.activeViewId);
     this.api.events.on('block changed', this.handleBlockChanged);
+    this.api.events.on(ChangeBatch, this.handleChangeBatch);
     this.api.events.on('block replayed', this.handleBlockReplayed);
     this.api.events.on(HistoryDraftsCommit, this.commitDraftsBeforeHistory);
     this.api.events.on(BlocksLeave, this.keepTypedIn);
@@ -1212,21 +1273,32 @@ export class DatabaseTool implements BlockTool {
     const rowId = target.id;
 
     if (event?.type === 'block-moved') {
+      const arrived = detail.parentId === this.dataId ? this.liveRowData(rowId) : undefined;
+
+      this.leavingRows.delete(rowId);
+      // The model has no such row yet: without this, each value it brought would count as an edit.
+      if (arrived !== undefined) this.changeRun?.written.set(rowId, arrived);
       this.syncAgentRelocation(rowId, detail.oldParentId, detail.parentId);
 
       return;
     }
     if (event?.type === 'block-changed' && target.parentId === this.dataId) {
       // Read now: the model still holds the values from before this write.
-      const before = this.model.getRow(rowId) ?? this.templates.find((template) => template.id === rowId);
+      const before = this.changeRun === null ? this.rowOrTemplate(rowId) : this.changeRun.before;
       const data = this.liveRowData(rowId);
+      const leavesTo = this.leavesTo(detail.agent);
+      const carried = typeof leavesTo === 'string' && before !== undefined && data !== undefined ? this.carriedValues(before, data, leavesTo) : {};
+
+      if (data !== undefined) this.changeRun?.written.set(rowId, data);
       const changes = Object.fromEntries(Object.entries(data?.properties ?? {})
-        .filter(([propertyId, value]) => JSON.stringify(value) !== JSON.stringify(before?.properties[propertyId] ?? null)));
+        .filter(([propertyId, value]) => JSON.stringify(value) !== JSON.stringify(before?.properties[propertyId] ?? null)
+          && JSON.stringify(value) !== JSON.stringify(carried[propertyId])));
 
       if (this.destroyed || this.readOnly) return;
+      if (leavesTo !== undefined && typeof data?.position === 'string' && data.position !== before?.position) this.leavingRows.set(rowId, data.position);
       if (Object.keys(changes).length > 0) this.sync.syncUpdateRow({ rowId, properties: changes });
       // A write the same batch then moves to another database is part of that move: the move's delete covers it.
-      if (before !== undefined && typeof data?.position === 'string' && data.position !== before.position && !this.leavesWith(detail.agent)) {
+      if (before !== undefined && typeof data?.position === 'string' && data.position !== before.position && leavesTo === undefined) {
         void this.sync.syncMoveRow({ rowId, position: data.position });
       }
 
@@ -1237,13 +1309,41 @@ export class DatabaseTool implements BlockTool {
     queueMicrotask(() => {
       const data = this.liveRowData(rowId);
 
+      if (data !== undefined) this.changeRun?.written.set(rowId, data);
       if (this.destroyed || this.readOnly || data === undefined || this.api.blocks.getById(rowId)?.parentId !== this.dataId) return;
       void this.sync.syncCreateRow({ id: rowId, properties: { ...data.properties }, position: data.position, ...(isTemplateData(data) ? { template: true } : {}) });
     });
   };
 
-  private leavesWith(agent: unknown): boolean {
-    return typeof agent === 'object' && agent !== null && 'movingTo' in agent && agent.movingTo !== this.dataId;
+  /** Where the agent's batch moves the row next (null: top level), or undefined when it stays here. */
+  private leavesTo(agent: unknown): string | null | undefined {
+    if (typeof agent !== 'object' || agent === null || !('movingTo' in agent) || agent.movingTo === this.dataId) return undefined;
+
+    return typeof agent.movingTo === 'string' ? agent.movingTo : null;
+  }
+
+  /** What a move to another database writes into the row by itself (moveRowTo). Any other value is an edit. */
+  private carriedValues(before: RowValues, written: DatabaseRowData, databaseId: string): Record<string, PropertyValue> {
+    const target = this.readDatabaseSource(databaseId);
+
+    if (target === undefined) return {};
+    const properties = mapRowValues(before.properties, this.model.getSchema(), target.schema);
+    const pair = this.model.subItemPair();
+    const targetPair = relationPair(target.schema, databaseId, 'parentItem', 'subItems');
+
+    if (pair !== undefined && targetPair !== undefined) {
+      // Of its parent and sub-items a row keeps those that move along.
+      const kept = (from: string, to: string): PropertyValue => {
+        const moving = new Set(relationIdsOf(written.properties[to]));
+
+        return relationIdsOf(before.properties[from]).filter((id) => moving.has(id)).map((id) => ({ id }));
+      };
+
+      properties[targetPair.forward] = kept(pair.forward, targetPair.forward);
+      properties[targetPair.backward] = kept(pair.backward, targetPair.backward);
+    }
+
+    return withEmptyLists(target.schema, properties);
   }
 
   /** A view's own row order the agent changed goes to the backend, as placeRow sends it. */
@@ -3136,22 +3236,17 @@ export class DatabaseTool implements BlockTool {
     };
     const handlers = { onSelect: (native: string): void => write(native), onRemove: (): void => write('') };
 
-    if (this.iconPicker === null) {
-      // notion-motion.md Round 67 §1: 408x356 from the menu; focus stays in Filter.
-      this.iconPicker = new EmojiPicker({
-        ...handlers,
-        i18n: this.api.i18n,
-        locale: this.api.i18n.getLocale?.() ?? 'en',
-        centred: true,
-        filterKeys: true,
-        size: { width: 408, height: 356 },
-      });
-    }
-    const element = this.iconPicker.getElement();
-
-    if (!element.isConnected) document.body.appendChild(element);
-    void this.iconPicker.open(anchor, handle, {
+    // notion-motion.md Round 67 §1: 408x356 from the menu; focus stays in Filter.
+    this.iconPicker ??= new LateEmojiPicker({
+      i18n: this.api.i18n,
+      locale: this.api.i18n.getLocale?.() ?? 'en',
+      centred: true,
+      filterKeys: true,
+      size: { width: 408, height: 356 },
+    });
+    this.iconPicker.open(anchor, handle, {
       ...handlers,
+      wanted: () => this.titleEditable(),
       // notion-motion.md Round 69 §3: one grid row taller from the icon than from the menu.
       height: from !== undefined ? 390 : 356,
       current: this.databaseEmoji,
@@ -3369,22 +3464,17 @@ export class DatabaseTool implements BlockTool {
    * As `linkedFirstView` for a local pick (R:2021-12-23): the blank view of
    * a fresh remote pick becomes a copy of the source's first table view.
    */
-  private adoptRemoteFirstView(sourceViews: DatabaseViewConfig[]): DatabaseViewConfig[] {
+  private adoptRemoteFirstView(sourceViews: DatabaseViewConfig[]): DatabaseViewConfig[] | null {
     const views = this.model.getViews();
     const placeholder = this.remotePlaceholderView;
 
     this.remotePlaceholderView = null;
-    if (placeholder === null || views.length !== 1 || views[0].id !== placeholder) return views;
+    if (placeholder === null || views.length !== 1 || views[0].id !== placeholder) return null;
     const listed = sourceViews.filter((view) => view.type !== 'form' && view.type !== 'dashboard');
     const first = listed.find((view) => view.type === 'table') ?? listed[0];
 
-    if (first === undefined) return views;
-    const copy = { ...structuredClone(first), id: nanoid(), position: 'a0' };
-
-    if (this.activeViewId === placeholder) this.activeViewId = copy.id;
-    this.block.dispatchChange();
-
-    return [copy];
+    // Keeps the id: a view that replaces one still on its way to the document leaves both there.
+    return first === undefined ? null : [{ ...structuredClone(first), id: placeholder, position: 'a0' }];
   }
 
   private async loadRemoteSource(documentId: string, databaseId: string): Promise<void> {
@@ -3415,20 +3505,22 @@ export class DatabaseTool implements BlockTool {
     }
     if (this.source?.documentId !== documentId || this.source.databaseId !== databaseId) return;
     const wasMissing = this.sourceMissing();
-    const viewsBefore = this.model.getViews();
+    const adopted = found.snapshot === null ? null : this.adoptRemoteFirstView(found.snapshot.views ?? []);
 
     this.remoteSnapshot = found.snapshot === null ? null : structuredClone(found.snapshot);
     if (found.snapshot === null) {
       this.model.setRows([]);
     } else {
       if (found.snapshot.title !== undefined) this.lastSourceTitle = found.snapshot.title;
-      this.model.replaceDefinition({ schema: structuredClone(found.snapshot.schema), views: this.adoptRemoteFirstView(found.snapshot.views ?? []) });
+      this.model.replaceDefinition({ schema: structuredClone(found.snapshot.schema), views: adopted ?? this.model.getViews() });
       this.model.setRows(structuredClone(found.snapshot.rows));
     }
     // The banner hides the add-view "+"; an adopted first view is a new tab.
-    if (wasMissing !== this.sourceMissing() || this.model.getViews()[0]?.id !== viewsBefore[0]?.id) this.rebuildTabBar();
+    if (wasMissing !== this.sourceMissing() || adopted !== null) this.rebuildTabBar();
     if (this.writesRemoteRows) this.redrawWhenIdle();
     else this.rerenderView();
+    // Joins the step of the pick: one undo takes back the link, however late the source answers.
+    if (adopted !== null) this.block.dispatchChange({ derived: true, from: ['source'] });
   }
 
   private async loadFromBackend(): Promise<void> {
@@ -3439,6 +3531,7 @@ export class DatabaseTool implements BlockTool {
     }
 
     this.model.hydrate(data);
+    this.hasBackendColumns = true;
     const views = this.model.getTabViews();
 
     if (views.length > 0 && !views.some((v) => v.id === this.activeViewId)) {
@@ -3446,6 +3539,14 @@ export class DatabaseTool implements BlockTool {
     }
 
     this.rerenderView();
+  }
+
+  /** The columns and views the backend sent. The document gets them with the next edit, so an agent asks here (editor-snapshot.ts). */
+  readUnsavedData(param: { receive: (data: Partial<DatabaseData>) => void }): void {
+    if (!this.hasBackendColumns) return;
+    const { schema, views } = this.model.snapshot();
+
+    param.receive({ schema, views });
   }
 
   save(_blockContent: HTMLElement): DatabaseData {
@@ -3506,6 +3607,7 @@ export class DatabaseTool implements BlockTool {
     this.bulkEditor?.close();
     this.openCellEditors.clear();
     this.api.events.off('block changed', this.handleBlockChanged);
+    this.api.events.off(ChangeBatch, this.handleChangeBatch);
     this.api.events.off('block replayed', this.handleBlockReplayed);
     this.api.events.off(HistoryDraftsCommit, this.commitDraftsBeforeHistory);
     this.api.events.off(BlocksLeave, this.keepTypedIn);
@@ -3546,11 +3648,9 @@ export class DatabaseTool implements BlockTool {
     this.cardMenuPopover?.destroy();
     this.dropCardPick?.();
     this.selectionMenu?.destroy();
-    this.reactionPicker?.close();
-    this.reactionPicker?.getElement().remove();
+    this.reactionPicker?.destroy();
     this.reactionPicker = null;
-    this.iconPicker?.close();
-    this.iconPicker?.getElement().remove();
+    this.iconPicker?.destroy();
     this.iconPicker = null;
     this.stopComments?.();
     this.unwatchHostBacklinks();
@@ -3722,61 +3822,96 @@ export class DatabaseTool implements BlockTool {
   // Row projection from child blocks
   // ---------------------------------------------------------------------------
 
-  private syncRowsFromBlocks(): void {
+  /** The rows as last read, by block id: a row that did not change stays the same object. */
+  private readRows: ReadonlyMap<string, ReadRow> = new Map();
+
+  /** One row block as the model keeps it. */
+  private readRow(child: BlockAPI, titlePropId: string, changed?: ReadonlySet<string>): ReadRow {
+    const known = this.readRows.get(child.id);
+
+    if (known !== undefined && changed?.has(child.id) === false && known.titlePropId === titlePropId) return known;
+    const live: Array<{ data: DatabaseRowData; same: boolean }> = [];
+
+    child.call('readData', {
+      receive: (data: DatabaseRowData, same?: true) => live.push({ data, same: same ?? false }),
+      ...(known?.data !== undefined ? { seen: known.data } : {}),
+    });
+    const rowData = live[0]?.data ?? child.preservedData as DatabaseRowData | undefined;
+    const meta: DatabaseRowMeta = rowData?.anonymous === true ? anonymousRowMeta(rowMetaOf(child)) : rowMetaOf(child);
+
+    if (known !== undefined && live[0]?.same && known.titlePropId === titlePropId && equals(known.meta, meta)) return known;
+    const properties = { ...(rowData?.properties ?? {}) };
+    const mergedTitle = rowData?.title;
+    const leaving = this.leavingRows.has(child.id) && this.leavingRows.get(child.id) === rowData?.position;
+
+    // A row born with a top-level `title` keeps the MERGED title there;
+    // `properties[titlePropId]` is a mirror a concurrent burst can leave
+    // stale, so read the merged value and heal the mirror from it. A row
+    // written before `title` existed has none, reads the mirror as before,
+    // and is never written to.
+    if (mergedTitle !== undefined && titlePropId !== '' && properties[titlePropId] !== mergedTitle) {
+      properties[titlePropId] = mergedTitle;
+      // A row on its way out already has the other database's columns.
+      if (!leaving) {
+        child.call('updateProperties', { [titlePropId]: mergedTitle });
+        child.dispatchChange();
+      }
+    }
+    const reactions = rowReactions(rowData);
+
+    return {
+      data: rowData,
+      meta,
+      // Never matches, so the row is read again: a failed move leaves its title to heal.
+      titlePropId: leaving ? null : titlePropId,
+      row: {
+        id: child.id,
+        position: rowData?.position ?? '',
+        properties,
+        ...(typeof rowData?.pageId === 'string' && rowData.pageId.length > 0 ? { pageId: rowData.pageId } : {}),
+        ...(typeof rowData?.icon === 'string' && rowData.icon !== '' ? { icon: rowData.icon } : {}),
+        ...(typeof rowData?.cover === 'string' && rowData.cover !== '' ? { cover: rowData.cover } : {}),
+        ...(typeof rowData?.coverPosition === 'number' ? { coverPosition: rowData.coverPosition } : {}),
+        ...(typeof rowData?.fullWidth === 'boolean' ? { fullWidth: rowData.fullWidth } : {}),
+        ...(rowData?.reminders !== undefined ? { reminders: rowData.reminders } : {}),
+        ...(Object.keys(reactions).length > 0 ? { reactions } : {}),
+        ...(Object.keys(meta).length > 0 ? { meta } : {}),
+      },
+    };
+  }
+
+  /** `changed`: the only rows to read again. Leave it out when a row can have changed without an event. */
+  private syncRowsFromBlocks(changed?: ReadonlySet<string>): void {
+    if (this.rowBatch !== null) {
+      this.rowBatch.stale = true;
+
+      return;
+    }
     if (this.source?.documentId !== undefined) return;
+    this.changeRun?.rows.clear();
+    this.changeRun?.written.clear();
     this.pullLinkedSchema();
     const children = this.sourceMissing() ? [] : this.api.blocks.getChildren(this.dataId);
     const titlePropId = this.titlePropertyId();
     const templateIds = new Set<string>();
+    const read = new Map<string, ReadRow>();
     const all: DatabaseRow[] = children
       .filter((child) => child.name === 'database-row')
       .map((child) => {
-        const live: DatabaseRowData[] = [];
+        const entry = this.readRow(child, titlePropId, changed);
 
-        child.call('readData', { receive: (data: DatabaseRowData) => live.push(data) });
-        const rowData = live[0] ?? child.preservedData as DatabaseRowData | undefined;
-        const properties = { ...(rowData?.properties ?? {}) };
-        const mergedTitle = rowData?.title;
+        read.set(child.id, entry);
+        if (isTemplateData(entry.data)) templateIds.add(child.id);
 
-        // A row born with a top-level `title` keeps the MERGED title there;
-        // `properties[titlePropId]` is a mirror a concurrent burst can leave
-        // stale, so read the merged value and heal the mirror from it. A row
-        // written before `title` existed has none, reads the mirror as before,
-        // and is never written to.
-        if (mergedTitle !== undefined && titlePropId !== '') {
-          if (properties[titlePropId] !== mergedTitle) {
-            properties[titlePropId] = mergedTitle;
-            child.call('updateProperties', { [titlePropId]: mergedTitle });
-            child.dispatchChange();
-          }
-        }
-
-        const meta: DatabaseRowMeta = rowData?.anonymous === true ? anonymousRowMeta(rowMetaOf(child)) : rowMetaOf(child);
-        const reactions = rowReactions(rowData);
-
-        if (isTemplateData(rowData)) {
-          templateIds.add(child.id);
-        }
-
-        return {
-          id: child.id,
-          position: rowData?.position ?? '',
-          properties,
-          ...(typeof rowData?.pageId === 'string' && rowData.pageId.length > 0 ? { pageId: rowData.pageId } : {}),
-          ...(typeof rowData?.icon === 'string' && rowData.icon !== '' ? { icon: rowData.icon } : {}),
-          ...(typeof rowData?.cover === 'string' && rowData.cover !== '' ? { cover: rowData.cover } : {}),
-          ...(typeof rowData?.coverPosition === 'number' ? { coverPosition: rowData.coverPosition } : {}),
-          ...(typeof rowData?.fullWidth === 'boolean' ? { fullWidth: rowData.fullWidth } : {}),
-          ...(rowData?.reminders !== undefined ? { reminders: rowData.reminders } : {}),
-          ...(Object.keys(reactions).length > 0 ? { reactions } : {}),
-          ...(Object.keys(meta).length > 0 ? { meta } : {}),
-        };
+        return entry.row;
       });
+
+    this.readRows = read;
     // A template is a row block so it keeps its body, but no view, query,
     // calculation or ID number may ever see it.
     const rows = all.filter((row) => !templateIds.has(row.id));
 
-    this.templates = all.filter((row) => templateIds.has(row.id)).sort((a, b) => comparePositions(a.position, b.position));
+    this.savedTemplates = all.filter((row) => templateIds.has(row.id)).sort((a, b) => comparePositions(a.position, b.position));
     const numbered = this.model.getSchema()
       .filter((property) => property.type === 'uniqueId')
       .reduce((acc, property) => assignUniqueIds(acc, property.id), rows);
@@ -4155,6 +4290,11 @@ export class DatabaseTool implements BlockTool {
     if (this.isLayoutTabsChange(target)) this.queueLayoutTabsSync();
     const own = this.isOwnRowChange(target);
 
+    if (this.changeRun !== null) {
+      this.noteRunChange(this.changeRun, target, own);
+
+      return;
+    }
     if (this.reprojectQueued || !(own || this.isRelatedChange(target))) {
       return;
     }
@@ -4162,13 +4302,56 @@ export class DatabaseTool implements BlockTool {
     this.reprojectQueued = true;
     const run = (): void => {
       this.reprojectQueued = false;
-      if (this.view instanceof DatabaseDashboardView) this.redrawWhenIdle();
-      else this.reprojectRows();
+      this.showChangedRows();
     };
 
     // A related database re-reads its own rows in a microtask queued by the
     // same event; wait one more tick so this one reads them after that.
     queueMicrotask(own ? run : () => queueMicrotask(run));
+  };
+
+  private showChangedRows(run?: ChangeRun): void {
+    if (this.view instanceof DatabaseDashboardView) this.redrawWhenIdle();
+    else this.reprojectRows(run?.shown ?? undefined, run?.redraw);
+  }
+
+  private noteRunChange(run: ChangeRun, target: ChangedBlock | undefined, own: boolean): void {
+    const related = this.isRelatedChange(target);
+    const rowId = own && typeof target?.id === 'string' ? target.id : undefined;
+
+    if (!own && !related) return;
+    Object.assign(run, { own: run.own || own, related: run.related || related, shown: run.shown ?? this.model.peekOrderedRows() });
+    if (rowId !== undefined) {
+      // Taken here: a later handler of this event can make the model read the row.
+      Object.assign(run, { before: run.written.get(rowId) ?? this.model.peekRow(rowId) ?? this.savedTemplates.find((template) => template.id === rowId) });
+      run.rows.add(rowId);
+    }
+    this.model.expireRows(() => this.syncRowsFromBlocks(new Set(run.rows)));
+  }
+
+  /**
+   * An agent's run of edits shows once, at its end. That is still inside its
+   * undo step, which the writes made here join. Until then the model reads the
+   * changed rows only when something asks for rows, as an automation does.
+   */
+  private readonly handleChangeBatch = (payload: unknown): void => {
+    const running = (payload as { running?: unknown } | undefined)?.running === true;
+    const run = this.changeRun;
+
+    if (run === null) {
+      if (running) this.changeRun = { depth: 1, own: false, related: false, redraw: false, rows: new Set(), shown: null, written: new Map(), before: undefined };
+
+      return;
+    }
+    run.depth += running ? 1 : -1;
+    if (run.depth > 0) return;
+    this.changeRun = null;
+    if (this.destroyed) return;
+    if (run.own || run.redraw) this.showChangedRows(run);
+    // A related database reads its own rows first, in this same event.
+    if (run.related) queueMicrotask(() => {
+      if (!this.destroyed) this.showChangedRows(run.own ? undefined : run);
+    });
   };
 
   /**
@@ -4280,8 +4463,14 @@ export class DatabaseTool implements BlockTool {
   }
 
   private readonly handleCollaborationStatus = (payload: unknown): void => {
-    this.layoutDrafts.notePresence(payload as Parameters<LayoutDraftSession['notePresence']>[0], Date.now());
-    this.queueDraftCleanup();
+    const now = Date.now();
+
+    this.layoutDrafts.notePresence(payload as Parameters<LayoutDraftSession['notePresence']>[0], now);
+    // A status comes with every caret move of every person.
+    if (this.layoutDrafts.roomStamp !== this.draftSearch.room || now - this.draftSearch.at >= DRAFT_SEARCH_MS) {
+      this.draftSearch = { room: this.layoutDrafts.roomStamp, at: now };
+      this.queueDraftCleanup();
+    }
     if (!this.layoutDrafts.connected || this.draftGraceTimer !== null) return;
     // A quiet room sends no status: check again once a maker could have been away the whole window.
     this.draftGraceTimer = setTimeout(() => {
@@ -4290,6 +4479,7 @@ export class DatabaseTool implements BlockTool {
     }, LAYOUT_MAKER_ABSENCE_MS);
   };
 
+  private draftSearch = { room: -1, at: 0 };
   private draftGraceTimer: ReturnType<typeof setTimeout> | null = null;
   private draftCleanupQueued = false;
 
@@ -4960,7 +5150,7 @@ export class DatabaseTool implements BlockTool {
       return true;
     }
 
-    return typeof target.id === 'string' && this.model.getRow(target.id) !== undefined;
+    return typeof target.id === 'string' && this.model.peekRow(target.id) !== undefined;
   }
 
   /** Another database of this editor rendered: re-read it if this one relates to it. */
@@ -5010,7 +5200,8 @@ export class DatabaseTool implements BlockTool {
     return target.name === 'database-row' && typeof target.parentId === 'string' && related.includes(target.parentId);
   }
 
-  private reprojectRows(): void {
+  /** `shown`: the rows the view shows, when the model may be ahead of it. */
+  private reprojectRows(shown?: DatabaseRow[], redraw = false): void {
     if (this.boardContainer === null) {
       return;
     }
@@ -5019,7 +5210,7 @@ export class DatabaseTool implements BlockTool {
 
     this.mountRows();
 
-    const before = this.model.getOrderedRows();
+    const before = shown ?? this.model.getOrderedRows();
     const schemaBefore = JSON.stringify(this.model.getSchema());
 
     this.syncRowsFromBlocks();
@@ -5041,12 +5232,12 @@ export class DatabaseTool implements BlockTool {
       // Compared with what the page shows, not with the model before this
       // sync: a redo can reach the model by another path first, and the page
       // then keeps the old value.
-      const shown = this.cardDrawer?.openRow ?? openBefore;
+      const pageRow = this.cardDrawer?.openRow ?? openBefore;
 
       if (openAfter === undefined) {
         // The open row is gone (an undo took back its add): its page goes too.
         this.cardDrawer?.close();
-      } else if (JSON.stringify(shown) !== JSON.stringify(openAfter)) {
+      } else if (JSON.stringify(pageRow) !== JSON.stringify(openAfter)) {
         this.cardDrawer?.syncOpenRow(openAfter);
       }
     }
@@ -5055,8 +5246,8 @@ export class DatabaseTool implements BlockTool {
     const titleShownElsewhere = this.model.getSchema().some((property) => property.type === 'formula'
       || (property.type === 'relation' && property.relation?.targetDatabaseId === this.dataId));
 
-    if (schemaChanged || retitled === null || (retitled.length > 0 && (titleShownElsewhere || this.activeViewQueries(this.titlePropertyId())))) {
-      this.redrawWhenIdle();
+    if (redraw || schemaChanged || retitled === null || (retitled.length > 0 && (titleShownElsewhere || this.activeViewQueries(this.titlePropertyId())))) {
+      this.redrawWhenIdle(true);
 
       return;
     }
@@ -5086,16 +5277,18 @@ export class DatabaseTool implements BlockTool {
     }
 
     const titlePropId = this.titlePropertyId();
-    const withoutTitle = (row: DatabaseRow): string => {
-      const { [titlePropId]: _title, ...rest } = row.properties;
-
-      return JSON.stringify({ ...row, properties: rest });
-    };
+    const known = new Set(this.model.getSchema().map((property) => property.id));
+    const shownView = JSON.stringify(this.shownView() ?? {});
+    // An undo can take a property away before its values: those values show nowhere.
+    const matters = (id: string): boolean => id !== titlePropId && (known.has(id) || shownView.includes(JSON.stringify(id)));
+    const withoutTitle = (row: DatabaseRow): string =>
+      JSON.stringify({ ...row, properties: Object.fromEntries(Object.entries(row.properties).filter(([id]) => matters(id))) });
     const retitled: DatabaseRow[] = [];
 
     for (const [index, row] of after.entries()) {
       const old = before[index];
 
+      if (old === row) continue;
       if (withoutTitle(old) !== withoutTitle(row)) {
         return null;
       }
@@ -5151,7 +5344,12 @@ export class DatabaseTool implements BlockTool {
    * Redraw the board now, or once the inline edit or drag ends. A redraw
    * replaces the board and would throw away the open input or the drag.
    */
-  private redrawWhenIdle(): void {
+  private redrawWhenIdle(rowsOnly = false): void {
+    if (rowsOnly && this.changeRun !== null) {
+      this.changeRun.redraw = true;
+
+      return;
+    }
     const dashboard = this.view instanceof DatabaseDashboardView ? this.view : undefined;
     const container = this.boardContainer;
     const source = dashboard === undefined || container === null ? undefined
@@ -5181,11 +5379,12 @@ export class DatabaseTool implements BlockTool {
       return;
     }
     if (!this.isInteracting()) {
-      this.rerenderView({ keepDrawer: true });
+      this.rerenderView({ keepDrawer: true, rowsOnly });
 
       return;
     }
 
+    this.waitingForRowsOnly = rowsOnly && (this.redrawWhenIdleRetry === null || this.waitingForRowsOnly);
     if (this.redrawWhenIdleRetry !== null) {
       return;
     }
@@ -5195,7 +5394,7 @@ export class DatabaseTool implements BlockTool {
     const retry = (): void => {
       setTimeout(() => {
         if (this.redrawWhenIdleRetry === retry && !this.isInteracting()) {
-          this.rerenderView({ keepDrawer: true });
+          this.rerenderView({ keepDrawer: true, rowsOnly: this.waitingForRowsOnly });
         }
       }, 0);
     };
@@ -5226,8 +5425,7 @@ export class DatabaseTool implements BlockTool {
    * `properties[titlePropId]` mirror — see DatabaseRowTool.updateTitle.
    */
   private updateRowTitleBlock(rowId: string, titlePropId: string, title: string): void {
-    const children = this.api.blocks.getChildren(this.dataId);
-    const rowBlock = children.find((child) => child.id === rowId);
+    const rowBlock = this.rowBlockOf(rowId);
 
     if (rowBlock !== undefined) {
       rowBlock.call('updateTitle', { title, titlePropertyId: titlePropId });
@@ -5265,7 +5463,7 @@ export class DatabaseTool implements BlockTool {
     rowBlock.dispatchChange({ derived: true });
     this.syncRowsFromBlocks();
     // Host answers land at any time: a redraw now would close an editor mid-typing.
-    this.redrawWhenIdle();
+    this.redrawWhenIdle(true);
     this.sync.syncUpdateRow({ rowId, properties: stored });
 
     return true;
@@ -5292,7 +5490,7 @@ export class DatabaseTool implements BlockTool {
     );
     void this.sync.syncCreateRow({ id: rowData.id, properties: rowData.properties, position: rowData.position });
     if (options.rerender) {
-      this.redrawWhenIdle();
+      this.redrawWhenIdle(true);
     } else {
       this.syncRowsFromBlocks();
     }
@@ -5302,14 +5500,19 @@ export class DatabaseTool implements BlockTool {
 
   private deleteRowBlock(rowId: string): void {
     this.pendingDescriptions.delete(rowId);
+    const linked = this.model.getSchema().some((property) => property.type === 'relation');
     const pair = this.model.subItemPair();
+
+    // The links to this row are read from the model, and an earlier write of the batch changed them.
+    if (linked && this.deleteRun === null) this.catchUpRows();
     // Deleting a parent deletes its sub-items (research/05 §11.1).
-    const subItems = pair === undefined ? [] : descendantsOf(rowId, this.model.getOrderedRows(), pair.forward);
+    const subItems = pair === undefined || this.rowsLinkingTo(pair.forward, rowId).length === 0
+      ? []
+      : descendantsOf(rowId, this.model.getOrderedRows().filter((row) => this.deleteRun?.gone.has(row.id) !== true), pair.forward);
     const remove = (): void => {
       [...subItems].reverse().forEach((id) => this.removeRowBlock(id));
       this.removeRowBlock(rowId);
     };
-    const linked = this.model.getSchema().some((property) => property.type === 'relation');
 
     subItems.forEach((id) => void this.sync.syncDeleteRow({ rowId: id }));
     if (linked && this.api.blocks.transact !== undefined) {
@@ -5321,14 +5524,117 @@ export class DatabaseTool implements BlockTool {
     this.syncRowsFromBlocks();
   }
 
+  /** Deletes rows with one read of the rows and of the links between them. */
+  private deleteRowBlocks(rowIds: string[], { before, after }: { before?: (rowId: string) => void; after?: (rowId: string) => void } = {}): void {
+    const outer = this.deleteRun;
+
+    this.batchRowWrites(() => {
+      this.deleteRun = { links: null, gone: new Set() };
+      try {
+        rowIds.forEach((rowId) => {
+          before?.(rowId);
+          this.deleteRowBlock(rowId);
+          after?.(rowId);
+        });
+      } finally {
+        this.deleteRun = outer;
+      }
+    });
+  }
+
+  /** The rows of this database that link to `rowId` through `propertyId` now, in order. */
+  private rowsLinkingTo(propertyId: string, rowId: string): string[] {
+    const run = this.deleteRun;
+    const names = (value: PropertyValue | undefined): boolean => relationIdsOf(value).includes(rowId);
+
+    if (run === null) {
+      return this.model.getOrderedRows().filter((other) => other.id !== rowId && names(other.properties[propertyId])).map((other) => other.id);
+    }
+    if (run.links === null) {
+      this.catchUpRows();
+      run.links = new RowLinks(this.model.getOrderedRows(), this.model.getSchema()
+        .filter((property) => property.type === 'relation' && property.relation?.targetDatabaseId === this.dataId)
+        .map((property) => property.id));
+    }
+
+    return run.links.of(propertyId, rowId).filter((id) => id !== rowId && !run.gone.has(id) && names(this.linkValue(id, propertyId)));
+  }
+
+  /** A row's stored relation. In a run of deletes the model is behind, so the row itself is asked. */
+  private linkValue(rowId: string, propertyId: string): PropertyValue | undefined {
+    return this.deleteRun === null ? this.model.getRow(rowId)?.properties[propertyId] : this.liveRowData(rowId)?.properties[propertyId];
+  }
+
   private removeRowBlock(rowId: string): void {
     this.unlinkDeletedRow(rowId);
     const blockIndex = this.api.blocks.getBlockIndex(rowId);
 
+    this.rowBatch?.blocks?.delete(rowId);
+    this.deleteRun?.gone.add(rowId);
     // false: Blok would put the caret in its current block, this database, which focuses the title.
     if (blockIndex !== undefined) {
       void this.api.blocks.delete(blockIndex, false);
     }
+  }
+
+  /** The block of one row. A batch of writes looks its blocks up in one map. */
+  private rowBlockOf(rowId: string): BlockAPI | undefined {
+    const children = (): BlockAPI[] => this.api.blocks.getChildren(this.dataId);
+
+    if (this.rowBatch === null) return children().find((child) => child.id === rowId);
+    this.rowBatch.blocks ??= new Map(children().map((child) => [child.id, child]));
+
+    return this.rowBatch.blocks.get(rowId);
+  }
+
+  /**
+   * Many row writes, adds or deletes with one read of the rows and one redraw at
+   * the end: each costs every row. The model is behind until then, so a step
+   * that reads what an earlier one wrote calls `catchUpRows` first.
+   */
+  private batchRowWrites(work: () => void): void {
+    if (this.rowBatch !== null) {
+      work();
+
+      return;
+    }
+    const batch: RowBatch = { stale: false, cells: new Set() };
+
+    this.rowBatch = batch;
+    try {
+      work();
+    } finally {
+      this.catchUpRows();
+      this.rowBatch = null;
+      if (batch.redraw !== undefined) this.rerenderView(batch.redraw);
+    }
+  }
+
+  /** A step of a batch that reads and writes the model by itself: a relation also writes the rows it links. */
+  private outsideRowBatch(work: () => void): void {
+    const batch = this.rowBatch;
+
+    this.catchUpRows();
+    this.rowBatch = null;
+
+    try {
+      work();
+    } finally {
+      this.rowBatch = batch;
+    }
+  }
+
+  /** Bring the model up to date in the middle of a batch. */
+  private catchUpRows(): void {
+    const batch = this.rowBatch;
+
+    if (batch === null || !batch.stale) return;
+    this.rowBatch = null;
+    this.syncRowsFromBlocks();
+    batch.stale = false;
+    batch.cells.clear();
+    batch.blocks = undefined;
+    this.rowBatch = batch;
   }
 
   /** What a row keeps of these values. */
@@ -5348,8 +5654,7 @@ export class DatabaseTool implements BlockTool {
   }
 
   private updateRowBlock(rowId: string, propertyChanges: Record<string, PropertyValue>): void {
-    const children = this.api.blocks.getChildren(this.dataId);
-    const rowBlock = children.find((child) => child.id === rowId);
+    const rowBlock = this.rowBlockOf(rowId);
     const stored = this.storedValues(propertyChanges);
 
     // A cleared date takes its reminder along in the same write, so one undo restores both.
@@ -6343,6 +6648,7 @@ export class DatabaseTool implements BlockTool {
 
     view.setAttribute(DATA_ATTR.platePart, '');
     view.setAttribute(DATA_ATTR.dragGhost, '');
+    if (!this.readOnly) warmCellEditors(this.model.getSchema().map(({ type }) => type));
 
     return view;
   }
@@ -6908,17 +7214,28 @@ export class DatabaseTool implements BlockTool {
   private paintRowColors(viewEl: HTMLElement, view: DatabaseViewConfig): void {
     const colors = resolveRowColors(this.model.getOrderedRows(), view, this.model.getValueSchema(), new Date(), this.config.people?.me?.() ?? null);
     const rowSelector = ':is([data-blok-database-table-row], [data-blok-database-card], [data-blok-database-list-row], [data-blok-database-feed-card], '
-      + '[data-blok-database-calendar-event], [data-blok-database-calendar-no-date-item], [data-blok-database-timeline-bar])';
-    const paint = (rowEl: HTMLElement, color: { row?: string; cells: Record<string, string> }): void => {
-      if (color.row !== undefined) rowEl.setAttribute('data-blok-database-color', color.row);
-      for (const [propertyId, cellColor] of Object.entries(color.cells)) {
-        rowEl.querySelector(`[data-property-id="${CSS.escape(propertyId)}"]`)?.setAttribute('data-blok-database-color', cellColor);
-      }
-    };
+      + '[data-blok-database-calendar-event], [data-blok-database-calendar-no-date-item], [data-blok-database-timeline-bar])[data-row-id]';
+    const wanted = new Map<Element, string>();
 
-    for (const [rowId, color] of colors) {
-      viewEl.querySelectorAll<HTMLElement>(`[data-row-id="${CSS.escape(rowId)}"]${rowSelector}`).forEach((rowEl) => paint(rowEl, color));
+    if (colors.size > 0) {
+      viewEl.querySelectorAll(rowSelector).forEach((rowEl) => {
+        const color = colors.get(rowEl.getAttribute('data-row-id') ?? '');
+
+        if (color?.row !== undefined) wanted.set(rowEl, color.row);
+        for (const [propertyId, cellColor] of Object.entries(color?.cells ?? {})) {
+          const cell = rowEl.querySelector(`[data-property-id="${CSS.escape(propertyId)}"]`);
+
+          if (cell !== null) wanted.set(cell, cellColor);
+        }
+      });
     }
+    // A view drawn in place keeps its rows, and with them the colors of the last draw.
+    viewEl.querySelectorAll('[data-blok-database-color]').forEach((el) => {
+      if (!wanted.has(el)) el.removeAttribute('data-blok-database-color');
+    });
+    wanted.forEach((color, el) => {
+      if (el.getAttribute('data-blok-database-color') !== color) el.setAttribute('data-blok-database-color', color);
+    });
   }
 
   private isOptionGroup(propertyId: string | undefined): boolean {
@@ -7238,13 +7555,10 @@ export class DatabaseTool implements BlockTool {
     if (this.reactionPicker === null) {
       const locale = this.api.i18n.getLocale?.() ?? 'en';
 
-      prefetchEmojiPickerData(locale);
-      this.reactionPicker = new EmojiPicker({ ...handlers, i18n: this.api.i18n, locale, curated: false, pickOnly: true, label: this.api.i18n.t('tools.database.feedAddReaction') });
+      prefetchEmojiPicker(locale);
+      this.reactionPicker = new LateEmojiPicker({ i18n: this.api.i18n, locale, curated: false, pickOnly: true, label: this.api.i18n.t('tools.database.feedAddReaction') });
     }
-    const element = this.reactionPicker.getElement();
-
-    if (!element.isConnected) document.body.appendChild(element);
-    void this.reactionPicker.open(anchor, undefined, handlers);
+    this.reactionPicker.open(anchor, undefined, { ...handlers, wanted: () => !this.readOnly && !this.destroyed });
   }
 
   /**
@@ -7374,7 +7688,7 @@ export class DatabaseTool implements BlockTool {
 
     this.inOneStep(write);
     this.cardDrawer?.setSchema(localizeDatabaseSchema(this.model.getSchema(), this.api.i18n));
-    this.rerenderView({ keepDrawer: true });
+    this.rerenderView({ keepDrawer: true, rowsOnly: true });
     // From the dialog a skipped column is the person's own "Don't import", not a missing match.
     const skipped = targets === undefined && plan.skippedColumns.length > 0
       ? ` ${this.api.i18n.t('tools.database.csvSkipped', { columns: plan.skippedColumns.join(', ') })}`
@@ -7932,7 +8246,9 @@ export class DatabaseTool implements BlockTool {
     // A shift and the change that caused it are one undo step.
     this.inOneStep(() => {
       this.updateRowBlock(rowId, changes);
-      shifts.forEach((shift) => this.updateRowBlock(shift.rowId, changesOf(shift.write)));
+      this.batchRowWrites(() => {
+        shifts.forEach((shift) => this.updateRowBlock(shift.rowId, changesOf(shift.write)));
+      });
     });
     this.sync.syncUpdateRow({ rowId, properties: changes });
     shifts.forEach((shift) => this.sync.syncUpdateRow({ rowId: shift.rowId, properties: changesOf(shift.write) }));
@@ -8222,11 +8538,11 @@ export class DatabaseTool implements BlockTool {
           enabled: () => this.groupsMovable(),
           move: (key: string, beforeKey: string | null, afterKey: string | null) => {
             this.handleGroupDrop({ optionId: key, beforeOptionId: beforeKey, afterOptionId: afterKey });
-            this.rerenderView({ keepDrawer: true });
+            this.rerenderView({ keepDrawer: true, rowsOnly: true });
           },
         },
       } : {}),
-      rerender: () => context === undefined ? this.rerenderView({ keepDrawer: true }) : context.redraw(),
+      rerender: () => context === undefined ? this.rerenderView({ keepDrawer: true, rowsOnly: true }) : context.redraw(),
       // The source draws the view, so it holds the layout rows, the export and the row page layout.
       layoutItems: () => data().layoutItems(),
       actions: () => data().csvActions(),
@@ -9270,6 +9586,12 @@ export class DatabaseTool implements BlockTool {
   }
 
   private createNativeTableView(titlePropId: string, viewConfig: DatabaseViewConfig, context?: NativeWidgetContext): { renderer: DatabaseTableView; root: HTMLDivElement } {
+    const renderer: DatabaseTableView = new DatabaseTableView(this.tableOptions(titlePropId, viewConfig, () => renderer, context));
+
+    return { renderer, root: renderer.createView() };
+  }
+
+  private tableOptions(titlePropId: string, viewConfig: DatabaseViewConfig, table: () => DatabaseTableView, context?: NativeWidgetContext): DatabaseTableViewOptions {
     const groupBy = viewConfig.groupBy;
     const groups = groupBy !== undefined && this.model.getProperty(groupBy) !== undefined
       ? this.tableGroups(groupBy, viewConfig, (context?.controls ?? this.controls).search)
@@ -9287,7 +9609,8 @@ export class DatabaseTool implements BlockTool {
 
     const remote = context === undefined && this.writesRemoteRows;
     const readOnly = context === undefined ? this.readOnly && !remote : !context.writable();
-    const renderer: DatabaseTableView = new DatabaseTableView({
+
+    return {
       readOnly,
       // r14 db-locked-database-drags: a header press-drag under the lock selects the database block.
       ...(remote || (context?.owner ?? this).structureLocked() ? { structureLocked: true, lockedHeaderDrag: () => this.block.select?.() } : {}),
@@ -9306,16 +9629,14 @@ export class DatabaseTool implements BlockTool {
       ...(context === undefined ? { peek: this.sidePeek() } : {}),
       ...(context === undefined && !remote && !readOnly ? { pageDrop: this.pageDrop() } : {}),
       ...(readOnly ? { openRow: (rowId: string) => (context === undefined ? this.handleRowClick(rowId) : context.openRow(rowId)) } : {
-        handlers: remote ? this.remoteTableHandlers(() => renderer) : this.tableHandlers(context, () => renderer),
+        handlers: remote ? this.remoteTableHandlers(table) : this.tableHandlers(context, table),
       }),
       ...this.commentLever(),
       ...(this.config.favorites !== undefined ? { favorite: (rowId: string) => this.favoriteFor(rowId) } : {}),
       ...this.autofillLever(readOnly, context),
-      notify: (message) => this.api.notifier.show({ message }),
+      notify: (message: string) => this.api.notifier.show({ message }),
       ...(readOnly ? {} : { buttonError: (property: PropertyDefinition) => this.buttonHasError(property.id) }),
-    });
-
-    return { renderer, root: renderer.createView() };
+    };
   }
 
   /**
@@ -9354,7 +9675,7 @@ export class DatabaseTool implements BlockTool {
     } else {
       expanded.add(rowId);
     }
-    if (context === undefined) this.rerenderView({ keepDrawer: true });
+    if (context === undefined) this.rerenderView({ keepDrawer: true, rowsOnly: true });
     else context.redraw();
   }
 
@@ -9422,7 +9743,7 @@ export class DatabaseTool implements BlockTool {
 
     if (this.readOnly || row === undefined || from === to || relationIdsOf(row.properties[blockedById]).includes(from)) return;
     this.commitRelation(to, blockedById, [...relationIdsOf(row.properties[blockedById]).map((id) => ({ id })), { id: from }]);
-    this.rerenderView({ keepDrawer: true });
+    this.rerenderView({ keepDrawer: true, rowsOnly: true });
   }
 
   /** A new row under `parentId`: its "Parent item" and the parent's "Sub-items", in one undo step. */
@@ -9449,7 +9770,7 @@ export class DatabaseTool implements BlockTool {
     void this.sync.syncCreateRow({ id: rowData.id, properties: rowData.properties, position: rowData.position });
     (context?.state.expanded ?? this.expandedSubItems).add(parentId);
     this.syncRowsFromBlocks();
-    if (context === undefined) this.rerenderView({ keepDrawer: true });
+    if (context === undefined) this.rerenderView({ keepDrawer: true, rowsOnly: true });
     else context.redraw();
 
     return rowData.id;
@@ -9492,8 +9813,8 @@ export class DatabaseTool implements BlockTool {
     });
 
     this.model.updateProperty(forward.id, { relation: { ...(forward.relation ?? { targetDatabaseId: this.dataId }), syncedPropertyId: backward.id } });
+    this.writeEmptyLists(forward.id, backward.id);
     [forward.id, backward.id].forEach((id) => {
-      this.writeEmptyLists(id);
       const prop = this.model.getProperty(id);
 
       if (prop !== undefined) {
@@ -9557,7 +9878,7 @@ export class DatabaseTool implements BlockTool {
       commitReminder: (rowId, propertyId, reminder) => { if (writable()) this.commitReminder(rowId, propertyId, reminder); },
       commitBulkReminder: (rowIds, propertyId, reminder, picked) => writable() ? this.commitBulkReminder(rowIds, propertyId, reminder, picked) : [],
       dateDisplayChanger: (propertyId) => this.dateDisplayChanger(propertyId, context),
-      editEnded: () => context === undefined ? this.redrawWhenIdle() : context.redraw(),
+      editEnded: () => context === undefined ? this.redrawWhenIdle(true) : context.redraw(),
       addRow: (groupKey, afterRowId) => this.addTableRow(groupKey, afterRowId, context),
       // The group menu and its writes act on the shown view, so a widget's table gets neither.
       ...(context === undefined ? {
@@ -9598,12 +9919,13 @@ export class DatabaseTool implements BlockTool {
       moveRow: (result) => this.handleTableRowDrop(result, context),
       sortedRowDrop: (result) => this.onSortedRowDrop(result, context),
       bulkEdit: () => undefined,
+      batchCells: (write) => this.batchRowWrites(write),
       commitCells: (changes, newRows, whenIdle) => this.commitTableCells(changes, newRows, context, whenIdle),
       editFilters: (anchor) => { if (writable()) (context?.controls ?? this.controls).openSettings(anchor, 'filter'); },
       searching: () => (context?.controls ?? this.controls).search !== '',
       clearSearch: () => (context?.controls ?? this.controls).clearSearch(),
       groupToggled: (key, collapsed) => { if (writable()) (context?.owner ?? this).saveGroupCollapse(context?.viewId ?? this.activeViewId, key, collapsed); },
-      rerender: () => context === undefined ? this.rerenderView({ keepDrawer: true }) : context.redraw(),
+      rerender: () => context === undefined ? this.rerenderView({ keepDrawer: true, rowsOnly: true }) : context.redraw(),
       // Locked: no option edits, so the select editor offers no "Create" (research/05 §12), and no rollup setup.
       ...(this.structureLocked() ? {} : {
         optionsChange: (propertyId: string, options: SelectOption[], manual?: boolean) => { if (writable()) this.handleTableOptionsChange(propertyId, options, manual); },
@@ -9746,11 +10068,16 @@ export class DatabaseTool implements BlockTool {
   private commitTableCell(rowId: string, propertyId: string, input: PropertyValue): void {
     if (this.readOnly || this.destroyed) return;
     if (this.model.getProperty(propertyId)?.type === 'relation') {
-      this.commitRelation(rowId, propertyId, input);
+      this.outsideRowBatch(() => this.commitRelation(rowId, propertyId, input));
 
       return;
     }
     const value = this.knownOptionsOnly(propertyId, input);
+    const cell = JSON.stringify([rowId, propertyId]);
+
+    // The comparison below needs what an earlier write of this batch left here.
+    if (this.rowBatch?.cells.has(cell) === true) this.catchUpRows();
+    this.rowBatch?.cells.add(cell);
 
     if (JSON.stringify(this.model.getRow(rowId)?.properties[propertyId] ?? null) === JSON.stringify(value)) return;
     const titlePropId = this.titlePropertyId();
@@ -9762,6 +10089,7 @@ export class DatabaseTool implements BlockTool {
     }
     this.sync.syncUpdateRow({ rowId, properties: { [propertyId]: value } });
     if (this.cardDrawer?.openRowId === rowId) {
+      this.catchUpRows();
       this.cardDrawer.syncOpenRow(this.rowOrTemplate(rowId));
     }
   }
@@ -9807,10 +10135,14 @@ export class DatabaseTool implements BlockTool {
   private commitTableCells(changes: CellChange[], newRows: Array<Record<string, PropertyValue>>, context?: NativeWidgetContext, whenIdle = false): void {
     if (this.readOnly || this.destroyed || (context !== undefined && !context.writable()) || (changes.length === 0 && newRows.length === 0)) return;
     const run = (): void => {
-      changes.forEach(({ rowId, propertyId, value }) => this.commitTableCell(rowId, propertyId, value));
-      newRows.forEach((values) => {
+      this.batchRowWrites(() => {
+        changes.forEach(({ rowId, propertyId, value }) => this.commitTableCell(rowId, propertyId, value));
+      });
+      this.batchRowWrites(() => newRows.reduce<string | null>((last, values) => {
         const titlePropId = this.titlePropertyId();
-        const rowData = this.model.createRowData({ ...this.newRowProperties(titlePropId, undefined, NO_VALUE_GROUP_KEY, undefined, context?.view), ...values });
+        const born = this.model.createRowData({ ...this.newRowProperties(titlePropId, undefined, NO_VALUE_GROUP_KEY, undefined, context?.view), ...values });
+        // The model has no row of this paste yet, so each goes after the one before it.
+        const rowData = last === null ? born : { ...born, position: DatabaseModel.positionBetween(last, null) };
         const title = rowData.properties[titlePropId];
 
         this.api.blocks.insertAt(
@@ -9820,7 +10152,9 @@ export class DatabaseTool implements BlockTool {
         );
         this.syncRowsFromBlocks();
         void this.sync.syncCreateRow({ id: rowData.id, properties: rowData.properties, position: rowData.position });
-      });
+
+        return rowData.position;
+      }, null));
     };
 
     if (this.api.blocks.transact !== undefined) {
@@ -9829,8 +10163,8 @@ export class DatabaseTool implements BlockTool {
       run();
     }
     if (context !== undefined) context.redraw();
-    else if (whenIdle) this.redrawWhenIdle();
-    else this.rerenderView({ keepDrawer: true });
+    else if (whenIdle) this.redrawWhenIdle(true);
+    else this.rerenderView({ keepDrawer: true, rowsOnly: true });
   }
 
   /**
@@ -9890,7 +10224,7 @@ export class DatabaseTool implements BlockTool {
     });
     if (ownOrder !== undefined) void this.sync.syncUpdateView({ viewId: view.id, changes: { rowOrder: structuredClone(rowOrder) } });
     made.forEach(({ rowData, position }) => void this.sync.syncCreateRow({ id: rowData.id, properties: rowData.properties, position }));
-    this.rerenderView({ keepDrawer: true });
+    this.rerenderView({ keepDrawer: true, rowsOnly: true });
     this.landPick(made.map(({ rowData }) => rowData.id), false, true);
   }
 
@@ -9912,7 +10246,7 @@ export class DatabaseTool implements BlockTool {
 
       this.commitTableCell(rowId, propertyId, property.files?.limit === 1 ? [added[added.length - 1]] : [...current, ...added]);
       // The popover reads the drawn cell, so the view shows the new files first.
-      this.rerenderView({ keepDrawer: true });
+      this.rerenderView({ keepDrawer: true, rowsOnly: true });
       if (this.view instanceof DatabaseTableView) this.view.openCellEditor({ rowId, propertyId });
     });
   }
@@ -9953,7 +10287,7 @@ export class DatabaseTool implements BlockTool {
       this.insertNewRow(rowData, position);
     }
     void this.sync.syncCreateRow({ id: rowData.id, properties: rowData.properties, position });
-    if (context === undefined) this.rerenderView({ keepDrawer: true });
+    if (context === undefined) this.rerenderView({ keepDrawer: true, rowsOnly: true });
     else context.redraw();
 
     this.markFresh(rowData.id);
@@ -9990,7 +10324,7 @@ export class DatabaseTool implements BlockTool {
     }
     this.deleteRowBlock(rowId);
     void this.sync.syncDeleteRow({ rowId });
-    this.rerenderView({ keepDrawer: true });
+    this.rerenderView({ keepDrawer: true, rowsOnly: true });
 
     return true;
   }
@@ -10023,14 +10357,18 @@ export class DatabaseTool implements BlockTool {
     if (this.readOnly) return;
     // An empty pick is never read back: undo then picks the rows it restores.
     if (this.stepPickTimer === null && picked.length > 0) this.noteStepPick(picked);
-    for (const rowId of rowIds) {
-      if (this.cardDrawer?.openRowId === rowId) {
-        this.cardDrawer.close();
-      }
-      this.deleteRowBlock(rowId);
-      void this.sync.syncDeleteRow({ rowId });
-    }
-    this.rerenderView({ keepDrawer: true });
+    this.batchRowWrites(() => {
+      this.deleteRowBlocks(rowIds, {
+        before: (rowId) => {
+          if (this.cardDrawer?.openRowId !== rowId) return;
+          this.cardDrawer.close();
+          // A page that closes can still write what was typed in it.
+          if (this.deleteRun !== null) this.deleteRun.links = null;
+        },
+        after: (rowId) => void this.sync.syncDeleteRow({ rowId }),
+      });
+      this.rerenderView({ keepDrawer: true, rowsOnly: true });
+    });
   }
 
   /**
@@ -10039,11 +10377,14 @@ export class DatabaseTool implements BlockTool {
    */
   /** `overrides`: values the copy of `rowId` itself takes (its sub-items keep theirs). Returns the copy's id. */
   private duplicateTableRow(rowId: string, overrides: Record<string, PropertyValue> = {}): string | undefined {
+    const pair = this.model.subItemPair();
+
+    // A parent's list of sub-items is read from the model, and an earlier copy of the batch changed it.
+    if (pair !== undefined) this.catchUpRows();
     const row = this.model.getRow(rowId);
 
     if (row === undefined || this.readOnly) return undefined;
     const ordered = this.model.getOrderedRows();
-    const pair = this.model.subItemPair();
     const subItems = pair === undefined ? [] : descendantsOf(rowId, ordered, pair.forward);
     const copies = new Map([rowId, ...subItems].map((id) => [id, nanoid()]));
     const titlePropId = this.titlePropertyId();
@@ -10123,7 +10464,7 @@ export class DatabaseTool implements BlockTool {
     created.forEach((copy) => void this.sync.syncCreateRow({ ...copy, properties: adapterRowValues(copy.properties, this.model.getSchema()).properties }));
     if (view !== undefined && placed !== undefined) void this.viewOwner().sync.syncUpdateView({ viewId: view.id, changes: { rowOrder: structuredClone(placed) } });
     this.syncRowsFromBlocks();
-    this.rerenderView({ keepDrawer: true });
+    this.rerenderView({ keepDrawer: true, rowsOnly: true });
 
     return copies.get(rowId);
   }
@@ -10184,7 +10525,7 @@ export class DatabaseTool implements BlockTool {
 
     if (toAgent === null && !needsConfirmation(actions)) {
       this.runWithEditedToast(actions, rowId, run);
-      this.rerenderView({ keepDrawer: true });
+      this.rerenderView({ keepDrawer: true, rowsOnly: true });
 
       return;
     }
@@ -10217,7 +10558,7 @@ export class DatabaseTool implements BlockTool {
       if (!sends || this.readOnly || this.destroyed || this.model.getRow(rowId) === undefined) return;
       if (message !== null && !this.agentCanRun()) return;
       this.runWithEditedToast(kept, rowId, run);
-      this.rerenderView({ keepDrawer: true });
+      this.rerenderView({ keepDrawer: true, rowsOnly: true });
     }).finally(() => {
       this.agentPressOpen = false;
     });
@@ -10340,7 +10681,7 @@ export class DatabaseTool implements BlockTool {
     }
     if (this.readOnly || this.destroyed || this.model.getRow(param.rowId) === undefined) return;
     Object.entries(param.changes).forEach(([key, value]) => this.commitTableCell(param.rowId, key, value));
-    this.redrawWhenIdle();
+    this.redrawWhenIdle(true);
   }
 
   // ---------------------------------------------------------------------------
@@ -10350,6 +10691,13 @@ export class DatabaseTool implements BlockTool {
   /** This database's page templates, by position. */
   templateList(): DatabaseRow[] {
     return [...this.templates];
+  }
+
+  private get templates(): DatabaseRow[] {
+    // Reads the rows first when they are behind; templates come from the same read.
+    this.model.getRow('');
+
+    return this.savedTemplates;
   }
 
   private rowOrTemplate(rowId: string): DatabaseRow | undefined {
@@ -10467,7 +10815,7 @@ export class DatabaseTool implements BlockTool {
     this.inOneStep(() => this.insertNewRow(rowData, rowData.position, template));
     void this.sync.syncCreateRow({ id: rowData.id, properties: rowData.properties, position: rowData.position });
     this.syncRowsFromBlocks();
-    this.rerenderView({ keepDrawer: true });
+    this.rerenderView({ keepDrawer: true, rowsOnly: true });
     this.handleRowClick(rowData.id);
 
     return rowData.id;
@@ -10503,7 +10851,7 @@ export class DatabaseTool implements BlockTool {
     this.inOneStep(() => this.insertNewRow(rowData, rowData.position, template));
     void this.sync.syncCreateRow({ id: rowData.id, properties: rowData.properties, position: rowData.position });
     this.syncRowsFromBlocks();
-    this.rerenderView({ keepDrawer: true });
+    this.rerenderView({ keepDrawer: true, rowsOnly: true });
     this.handleRowClick(rowData.id);
 
     return rowData.id;
@@ -10566,7 +10914,7 @@ export class DatabaseTool implements BlockTool {
     if (Object.keys(changes).length > 0) this.sync.syncUpdateRow({ rowId: param.rowId, properties: changes });
     this.syncRowsFromBlocks();
     this.cardDrawer?.syncOpenRow(this.rowOrTemplate(param.rowId));
-    this.rerenderView({ keepDrawer: true });
+    this.rerenderView({ keepDrawer: true, rowsOnly: true });
   }
 
   /** "+ New template": an empty template, opened for editing. */
@@ -10966,7 +11314,7 @@ export class DatabaseTool implements BlockTool {
     owner.model.updateView(viewId, changes);
     owner.block.dispatchChange();
     void owner.sync.syncUpdateView({ viewId, changes: structuredClone(changes) });
-    if (context === undefined) this.rerenderView({ keepDrawer: true });
+    if (context === undefined) this.rerenderView({ keepDrawer: true, rowsOnly: true });
     else context.redraw();
     // The view settings "View name" field renames through here; the tabs show the name.
     if (changes.name !== undefined && changes.type !== undefined) owner.rebuildTabBar();
@@ -11033,7 +11381,7 @@ export class DatabaseTool implements BlockTool {
 
     if ((carried.length > 1 || reparents.length > 0) && this.api.blocks.transact !== undefined) this.api.blocks.transact(move);
     else move();
-    if (context === undefined) this.rerenderView({ keepDrawer: true });
+    if (context === undefined) this.rerenderView({ keepDrawer: true, rowsOnly: true });
     else context.redraw();
     if (gallery) {
       this.landRows(carried);
@@ -11579,6 +11927,8 @@ export class DatabaseTool implements BlockTool {
 
     this.cardMenuPopover?.destroy();
     card.setAttribute('data-popover-open', '');
+    // A card picked with the arrows has no focus and maybe no pointer.
+    drawPictures(card);
     this.pickCard(card);
     const favorite = this.favoriteFor(rowId);
     const popover = openMenu(anchor, rowMenuItems({
@@ -11958,7 +12308,7 @@ export class DatabaseTool implements BlockTool {
       }
       // Read at confirm time: a peer may have changed the group while the dialog was open.
       const rows = rowsOf(view);
-      const remove = (): void => rows.forEach((row) => this.deleteRowBlock(row.id));
+      const remove = (): void => this.deleteRowBlocks(rows.map((row) => row.id));
 
       if (this.api.blocks.transact !== undefined) {
         this.api.blocks.transact(remove);
@@ -12075,7 +12425,7 @@ export class DatabaseTool implements BlockTool {
 
     // Lane columns have no header count: a redraw keeps the header and lane counts right.
     if (subKey !== undefined) {
-      this.rerenderView({ keepDrawer: true });
+      this.rerenderView({ keepDrawer: true, rowsOnly: true });
       void this.sync.syncCreateRow({ id: rowData.id, properties: rowData.properties, position: rowData.position });
       editNewCard();
 
@@ -12491,7 +12841,7 @@ export class DatabaseTool implements BlockTool {
           if (this.model.getProperty(propertyId)?.type === 'relation') {
             this.commitRelation(rowId, propertyId, input);
             this.keepTimelinePlace();
-            this.rerenderView({ keepDrawer: true });
+            this.rerenderView({ keepDrawer: true, rowsOnly: true });
 
             return;
           }
@@ -12502,7 +12852,7 @@ export class DatabaseTool implements BlockTool {
           if (JSON.stringify(this.rowOrTemplate(rowId)?.properties[propertyId] ?? null) === JSON.stringify(value)) return;
           this.updateRowBlock(rowId, { [propertyId]: value });
           this.keepTimelinePlace();
-          this.rerenderView({ keepDrawer: true });
+          this.rerenderView({ keepDrawer: true, rowsOnly: true });
           this.sync.syncUpdateRow({ rowId, properties: { [propertyId]: value } });
         },
         onReminderChange: (rowId, propertyId, reminder) => { if (writable()) this.commitReminder(rowId, propertyId, reminder, true); },
@@ -12546,7 +12896,7 @@ export class DatabaseTool implements BlockTool {
           row?.dispatchChange();
           this.syncRowsFromBlocks();
           this.cardDrawer?.syncOpenRow(this.rowOrTemplate(rowId));
-          this.rerenderView({ keepDrawer: true });
+          this.rerenderView({ keepDrawer: true, rowsOnly: true });
         },
         onCoverPositionChange: (rowId, position) => {
           if (!writable()) return;
@@ -12556,7 +12906,7 @@ export class DatabaseTool implements BlockTool {
           row?.dispatchChange();
           this.syncRowsFromBlocks();
           this.cardDrawer?.syncOpenRow(this.rowOrTemplate(rowId));
-          this.rerenderView({ keepDrawer: true });
+          this.rerenderView({ keepDrawer: true, rowsOnly: true });
         },
         uploadCover: this.coverUploader(),
         onIconChange: (rowId, icon) => {
@@ -12567,7 +12917,7 @@ export class DatabaseTool implements BlockTool {
           row?.dispatchChange();
           this.syncRowsFromBlocks();
           this.cardDrawer?.syncOpenRow(this.rowOrTemplate(rowId));
-          this.rerenderView({ keepDrawer: true });
+          this.rerenderView({ keepDrawer: true, rowsOnly: true });
         },
         rowActions: (rowId) => {
           // A template's page: the row actions would miss it, as they read the rows only.
@@ -12853,7 +13203,7 @@ export class DatabaseTool implements BlockTool {
       write: () => this.updateRowBlock(rowId, regroup),
       sync: () => this.sync.syncUpdateRow({ rowId, properties: regroup }),
     });
-    this.rerenderView();
+    this.rerenderView({ rowsOnly: true });
     this.landRow(rowId);
     this.focusLandedItem(rowId);
   }
@@ -13003,7 +13353,7 @@ export class DatabaseTool implements BlockTool {
     this.selectRows(carried);
     if (carried.length > 1 && this.api.blocks.transact !== undefined) this.api.blocks.transact(move);
     else move();
-    this.rerenderView();
+    this.rerenderView({ rowsOnly: true });
     this.landRows(carried);
     if (focusCard) holdTintUntilPress(this.focusLandedItem(rowId));
   }
@@ -13025,7 +13375,7 @@ export class DatabaseTool implements BlockTool {
       return;
     }
     this.updateRowBlock(rowId, changes);
-    if (context === undefined) this.rerenderView();
+    if (context === undefined) this.rerenderView({ rowsOnly: true });
     else context.redraw();
     this.sync.syncUpdateRow({ rowId, properties: changes });
   }
@@ -13123,7 +13473,7 @@ export class DatabaseTool implements BlockTool {
     if (personal) {
       controls.dropPersonalSorts(view);
     }
-    if (context === undefined) this.rerenderView();
+    if (context === undefined) this.rerenderView({ rowsOnly: true });
     else context.redraw();
     if (Object.keys(viewChanges).length > 0) {
       void owner.sync.syncUpdateView({ viewId: view.id, changes: structuredClone(viewChanges) });
@@ -13404,17 +13754,18 @@ export class DatabaseTool implements BlockTool {
     if (removed.length === 0) return;
     const gone = new Set(removed.map((option) => option.id));
 
-    for (const row of this.model.getOrderedRows()) {
-      const current = row.properties[propertyId];
-      const ids = Array.isArray(current) ? personIdsOf(current) : [];
-      const value = Array.isArray(current) ? ids.filter((id) => !gone.has(id)) : null;
-      const holdsRemoved = typeof current === 'string' ? gone.has(current) : ids.some((id) => gone.has(id));
+    this.batchRowWrites(() => {
+      for (const row of this.model.getOrderedRows()) {
+        const current = row.properties[propertyId];
+        const ids = Array.isArray(current) ? personIdsOf(current) : [];
+        const value = Array.isArray(current) ? ids.filter((id) => !gone.has(id)) : null;
+        const holdsRemoved = typeof current === 'string' ? gone.has(current) : ids.some((id) => gone.has(id));
 
-      if (holdsRemoved) {
+        if (!holdsRemoved) continue;
         this.updateRowBlock(row.id, { [propertyId]: value });
         this.sync.syncUpdateRow({ rowId: row.id, properties: { [propertyId]: value } });
       }
-    }
+    });
   }
 
   /**
@@ -13765,7 +14116,7 @@ export class DatabaseTool implements BlockTool {
         this.bulkEditor = null;
         if (property.type === 'text' && !written.any) showDraft();
         if (bulkCloseClearsSelection(property.type, closeKey.key(), written.any)) this.clearRowSelection();
-        if (displayChanged.any) this.rerenderView({ keepDrawer: true });
+        if (displayChanged.any) this.rerenderView({ keepDrawer: true, rowsOnly: true });
       },
     });
     if (!this.bulkEditor.isOpen) closeKey.stop();
@@ -13832,7 +14183,7 @@ export class DatabaseTool implements BlockTool {
   }
 
   private duplicateSelection(): void {
-    [...this.rowSelection].forEach((rowId) => this.duplicateTableRow(rowId));
+    this.batchRowWrites(() => [...this.rowSelection].forEach((rowId) => this.duplicateTableRow(rowId)));
     this.paintRowSelection();
   }
 
@@ -13840,8 +14191,10 @@ export class DatabaseTool implements BlockTool {
     const rowIds = [...this.rowSelection];
 
     this.rowSelection.clear();
-    this.deleteTableRows(rowIds);
-    this.rerenderView({ keepDrawer: true });
+    this.batchRowWrites(() => {
+      this.deleteTableRows(rowIds);
+      this.rerenderView({ keepDrawer: true, rowsOnly: true });
+    });
   }
 
   /** Gallery cards and list rows trashed by key get the "Moved to Trash" toast (findings K05). */
@@ -14019,8 +14372,10 @@ export class DatabaseTool implements BlockTool {
    */
   private resolveMovedRows(before: DatabaseRow[], after: DatabaseRow[]): void {
     if (this.config.rowPages === undefined || this.readOnly) return;
+    const known = new Map(before.map((row) => [row.id, row]));
+
     for (const row of after) {
-      const previous = before.find(({ id }) => id === row.id);
+      const previous = known.get(row.id);
 
       if (previous === undefined || (previous.pageId === undefined && row.pageId === undefined)) continue;
       if (row.pageId === undefined || !equalsOutputData(this.legacyBodyOf(previous), this.legacyBodyOf(row))) {
@@ -14342,7 +14697,7 @@ export class DatabaseTool implements BlockTool {
     const id = this.insertRow({ [this.titlePropertyId()]: title }, { rerender: false });
 
     if (id === undefined) return null;
-    this.redrawWhenIdle();
+    this.redrawWhenIdle(true);
 
     return id;
   }
@@ -14407,7 +14762,7 @@ export class DatabaseTool implements BlockTool {
     if (param.done !== undefined) {
       // Written from another database: the model already holds it, so no change event redraws this one.
       param.done();
-      this.rerenderView({ keepDrawer: true });
+      this.rerenderView({ keepDrawer: true, rowsOnly: true });
     }
   }
 
@@ -14510,24 +14865,26 @@ export class DatabaseTool implements BlockTool {
    */
   private unlinkDeletedRow(rowId: string): void {
     const row = this.model.getRow(rowId);
+    const gone = this.deleteRun?.gone;
 
-    if (row === undefined || this.readOnly) return;
+    if (row === undefined || gone?.has(rowId) === true || this.readOnly) return;
     for (const property of this.model.getSchema()) {
       const settings = property.relation;
 
       if (property.type !== 'relation' || settings === undefined) continue;
       const synced = this.syncedMirror(property);
+      const own = settings.targetDatabaseId === this.dataId;
 
       if (synced !== undefined) {
         relationIdsOf(row.properties[property.id])
+          .filter((id) => !own || gone?.has(id) !== true)
           .forEach((id) => this.writeForeignRow(settings.targetDatabaseId, id, {
-            [synced]: removeRelatedIds(this.storedRelationOf(settings.targetDatabaseId, id, synced), rowId),
+            [synced]: removeRelatedIds(own ? this.linkValue(id, synced) : this.storedRelationOf(settings.targetDatabaseId, id, synced), rowId),
           }));
       }
-      if (settings.targetDatabaseId === this.dataId) {
-        this.model.getOrderedRows()
-          .filter((other) => other.id !== rowId && relationIdsOf(other.properties[property.id]).includes(rowId))
-          .forEach((other) => this.writeRelatedRow({ rowId: other.id, changes: { [property.id]: removeRelatedIds(other.properties[property.id], rowId) } }));
+      if (own) {
+        this.rowsLinkingTo(property.id, rowId)
+          .forEach((id) => this.writeRelatedRow({ rowId: id, changes: { [property.id]: removeRelatedIds(this.linkValue(id, property.id), rowId) } }));
       }
     }
   }
@@ -14700,17 +15057,22 @@ export class DatabaseTool implements BlockTool {
    * the property first and adds to a row creates the key itself, and that
    * add races this birth last-writer-wins.
    */
-  private writeEmptyLists(propertyId: string): void {
-    const property = this.model.getProperty(propertyId);
+  private writeEmptyLists(...propertyIds: string[]): void {
+    const lists = propertyIds.filter((id) => {
+      const type = this.model.getProperty(id)?.type;
 
-    if (property === undefined || !isListValueType(property.type)) return;
-    const missing = new Set(this.model.getOrderedRows()
-      .filter((row) => row.properties[propertyId] === undefined || row.properties[propertyId] === null)
-      .map((row) => row.id));
+      return type !== undefined && isListValueType(type);
+    });
+
+    if (lists.length === 0) return;
+    const rows = new Map(this.model.getOrderedRows().map((row) => [row.id, row.properties]));
 
     for (const child of this.api.blocks.getChildren(this.dataId)) {
-      if (!missing.has(child.id)) continue;
-      child.call('updateProperties', { [propertyId]: [] });
+      const properties = rows.get(child.id);
+      const missing = properties === undefined ? [] : lists.filter((id) => properties[id] === undefined || properties[id] === null);
+
+      if (missing.length === 0) continue;
+      child.call('updateProperties', Object.fromEntries(missing.map((id) => [id, []])));
       child.dispatchChange();
     }
     this.syncRowsFromBlocks();
@@ -14806,8 +15168,10 @@ export class DatabaseTool implements BlockTool {
       plan.property.relation = { targetDatabaseId: this.dataId };
     }
     this.model.replaceProperty(plan.property);
+    const byId = new Map(children.map((child) => [child.id, child]));
+
     for (const write of plan.writes) {
-      const child = children.find((block) => block.id === write.rowId);
+      const child = byId.get(write.rowId);
 
       if (child === undefined) continue;
       child.call('updateProperties', { [propertyId]: write.value });
@@ -14841,14 +15205,15 @@ export class DatabaseTool implements BlockTool {
     );
 
     this.showInActiveView(copy, context);
-    for (const row of this.model.getOrderedRows()) {
-      const value = row.properties[propertyId];
+    this.batchRowWrites(() => {
+      for (const row of this.model.getOrderedRows()) {
+        const value = row.properties[propertyId];
 
-      if (value !== undefined && value !== null) {
+        if (value === undefined || value === null) continue;
         this.updateRowBlock(row.id, { [copy.id]: structuredClone(value) });
         this.sync.syncUpdateRow({ rowId: row.id, properties: { [copy.id]: value } });
       }
-    }
+    });
     this.writeEmptyLists(copy.id);
     void this.sync.syncCreateProperty({ ...settings, id: copy.id, name: copy.name, type, position: copy.position, ...(config !== undefined ? { config } : {}) });
     this.commitSchema();
@@ -15086,7 +15451,7 @@ export class DatabaseTool implements BlockTool {
 
       this.inOwnStep(() => this.takeRowOut(rowId, content.body));
       this.syncRowsFromBlocks();
-      this.rerenderView({ keepDrawer: true });
+      this.rerenderView({ keepDrawer: true, rowsOnly: true });
       announce(this.api.i18n.t('tools.database.movedRowTo', { title: name === '' ? this.api.i18n.t('tools.database.relationUntitled') : name, target: title }));
     } finally {
       this.pageMoves.delete(rowId);
@@ -15432,7 +15797,7 @@ export class DatabaseTool implements BlockTool {
     if (openRowId !== undefined && openRowId !== null && family.has(openRowId)) this.cardDrawer?.close();
     this.inOneStep(move);
     this.syncRowsFromBlocks();
-    this.rerenderView({ keepDrawer: true });
+    this.rerenderView({ keepDrawer: true, rowsOnly: true });
     for (const { row } of moved) {
       void this.sync.syncDeleteRow({ rowId: row.id }, true);
       this.api.blocks.getById(databaseId)?.call('adoptMovedRow', { rowId: row.id });
@@ -15990,7 +16355,50 @@ export class DatabaseTool implements BlockTool {
   }
 
 
-  private rerenderView(options: { keepDrawer?: boolean } = {}): void {
+  /** Draws the changed rows into the view on the page. False: the view cannot, so it must be drawn again. */
+  private redrawRows(keepDrawer: boolean): boolean {
+    const { view, boardContainer } = this;
+    const saved = this.shownView();
+    const viewEl = boardContainer?.querySelector<HTMLElement>(':scope > [data-blok-database-table]') ?? null;
+
+    if (!(view instanceof DatabaseTableView) || viewEl === null || saved?.type !== 'table'
+      || this.linkPicker || this.sourceMissing() || this.otherSourceId(saved) !== undefined) {
+      return false;
+    }
+    const focusedButton = focusedButtonKey(viewEl);
+
+    this.syncRowsFromBlocks();
+    const viewConfig = this.controls.effective(saved);
+
+    if (!view.update(this.tableOptions(this.titlePropertyId(), viewConfig, () => view))) return false;
+    this.stopWaitingForIdle();
+    this.paintLinkedTitle();
+    this.paintRowColors(viewEl, viewConfig);
+    if (!keepDrawer) {
+      this.cardDrawer?.destroy();
+      this.cardDrawer = null;
+    }
+    this.paintRowSelection();
+    this.ensureCardDrawer();
+    this.controls.refresh();
+    this.propertyMenu?.followLiveHeader();
+    refocusButton(viewEl, focusedButton);
+
+    return true;
+  }
+
+  /** `rowsOnly`: only rows, their order or what shows of them changed, so a view that can keeps the rest of its DOM. */
+  private rerenderView(options: { keepDrawer?: boolean; rowsOnly?: boolean } = {}): void {
+    if (this.rowBatch !== null) {
+      const { redraw } = this.rowBatch;
+
+      this.rowBatch.redraw = {
+        keepDrawer: options.keepDrawer === true && redraw?.keepDrawer !== false,
+        rowsOnly: options.rowsOnly === true && redraw?.rowsOnly !== false,
+      };
+
+      return;
+    }
     if (this.binding !== null) {
       this.binding.redraw();
 
@@ -16005,6 +16413,7 @@ export class DatabaseTool implements BlockTool {
       return;
     }
 
+    if (options.rowsOnly === true && this.redrawRows(options.keepDrawer === true)) return;
     this.stopWaitingForIdle();
     this.bodyRows.clear();
 

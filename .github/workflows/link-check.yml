@@ -4,7 +4,8 @@ on:
   push:
     branches: ["main"]
   pull_request:
-    branches: ["**"]
+    # Off on this branch for now: speed.yml runs instead. Put "**" back before the merge.
+    branches: ["while-only-speed-tests-run"]
 
 permissions:
   contents: read

@@ -52,10 +52,11 @@ import { formatBytes } from '../../components/utils/format-bytes';
 import { resolveUploadError } from '../../components/utils/media-upload-error';
 import { pickDisplayMaxSize } from '../../components/utils/max-size';
 import { safeDownloadHref } from '../../components/utils/sanitize-url';
-import { renderVideoPreview } from './preview';
+import { renderVideoPreview, videoScene } from './preview';
 import { overrideStatic } from '../../components/utils/override-static';
 import { whenNearViewport } from '../../components/utils/near-viewport';
 import type { LazySheet } from '../../components/utils/lazy-styles';
+import type { OnDemand } from '../../components/utils/on-demand';
 import { menuWidthPx } from '../../components/utils/popover/menu-width';
 import { hugPlate } from '../../components/utils/plate-hug';
 
@@ -74,6 +75,11 @@ export class VideoTool implements BlockTool {
   /** Core loads these before the first render. Subclasses inherit it. */
   public static get 'blok.toolSheets'(): LazySheet[] {
     return ['media'];
+  }
+
+  /** Core downloads these while an editable page is idle. */
+  public static get 'blok.editingParts'(): Array<OnDemand<unknown>> {
+    return [videoScene];
   }
 
   public static get describe(): typeof describeVideo {
@@ -354,6 +360,7 @@ export class VideoTool implements BlockTool {
    */
   public destroy(): void {
     this.cancelConversionIfGone();
+    this.stopNearWatch();
   }
 
   /**

@@ -1,5 +1,5 @@
 import { isPageCover } from '../page-cover';
-import { copyRecord, copyValue } from './snapshot';
+import { copyRecord, copyUnheld, copyValue } from './snapshot';
 
 import type { Edit, PlannedBlock } from '../../../types/agent';
 import type { DocSnapshot, SnapBlock } from './snapshot';
@@ -11,6 +11,12 @@ export interface EditStamp {
   with?: string;
   at: number;
 }
+
+/** How a written value gets into the snapshot. */
+type TakeValue = (value: unknown) => unknown;
+
+/** For a snapshot that lives no longer than the edits do. */
+export const shareValue: TakeValue = value => value;
 
 const isAnonymousAnswer = (block: SnapBlock): boolean =>
   block.type === 'database-row' && block.data.anonymous === true;
@@ -29,7 +35,7 @@ const SIGNED_KEYS = ['createdBy', 'createdWith', 'lastEditedBy', 'lastEditedWith
 
 // A block moved into an anonymous answer drops the ids it was made with, as DocumentStore.applyPlacement does.
 const unsignTree = (snap: DocSnapshot, id: string, seen = new Set<string>()): void => {
-  const block = seen.has(id) ? undefined : snap.get(id);
+  const block = seen.has(id) ? undefined : snap.editFields(id);
 
   if (block === undefined) {
     return;
@@ -122,15 +128,15 @@ const removeBlock = (snap: DocSnapshot, edit: Extract<Edit, { op: 'remove' }>, s
   [...block.content].reduce<string | null>((after, child) => {
     snap.unlink(child);
     snap.link(child, parentId, after);
-    stampOn(snap, snap.get(child), stamp);
+    stampOn(snap, snap.editFields(child), stamp);
 
     return child;
   }, previous);
   snap.drop(edit.id);
 };
 
-const setData = (snap: DocSnapshot, edit: Extract<Edit, { op: 'setData' }>, stamp: EditStamp | null): void => {
-  const block = snap.get(edit.id);
+const setData = (snap: DocSnapshot, edit: Extract<Edit, { op: 'setData' }>, stamp: EditStamp | null, take: TakeValue): void => {
+  const block = snap.editFields(edit.id);
 
   if (block === undefined) {
     return;
@@ -140,7 +146,7 @@ const setData = (snap: DocSnapshot, edit: Extract<Edit, { op: 'setData' }>, stam
       Reflect.deleteProperty(block.data, key);
     } else {
       Object.defineProperty(block.data, key, {
-        value: copyValue(value),
+        value: take(value),
         enumerable: true,
         writable: true,
         configurable: true,
@@ -150,12 +156,12 @@ const setData = (snap: DocSnapshot, edit: Extract<Edit, { op: 'setData' }>, stam
   stampOn(snap, block, stamp);
 };
 
-const setRichText = (snap: DocSnapshot, edit: Extract<Edit, { op: 'setRichText' }>, stamp: EditStamp | null): void => {
-  const block = snap.get(edit.id);
+const setRichText = (snap: DocSnapshot, edit: Extract<Edit, { op: 'setRichText' }>, stamp: EditStamp | null, take: TakeValue): void => {
+  const block = snap.editFields(edit.id);
 
   if (block !== undefined) {
     Object.defineProperty(block.data, edit.field, {
-      value: copyValue(edit.value),
+      value: take(edit.value),
       enumerable: true,
       writable: true,
       configurable: true,
@@ -165,7 +171,7 @@ const setRichText = (snap: DocSnapshot, edit: Extract<Edit, { op: 'setRichText' 
 };
 
 const setTunes = (snap: DocSnapshot, edit: Extract<Edit, { op: 'setTunes' }>, stamp: EditStamp | null): void => {
-  const block = snap.get(edit.id);
+  const block = snap.editFields(edit.id);
 
   if (block === undefined) {
     return;
@@ -189,7 +195,7 @@ const setTunes = (snap: DocSnapshot, edit: Extract<Edit, { op: 'setTunes' }>, st
 };
 
 const replaceType = (snap: DocSnapshot, edit: Extract<Edit, { op: 'replaceType' }>, stamp: EditStamp | null): void => {
-  const block = snap.get(edit.id);
+  const block = snap.editFields(edit.id);
 
   if (block !== undefined) {
     block.type = edit.type;
@@ -217,7 +223,7 @@ const setPageField = (snap: DocSnapshot, edit: Extract<Edit, { op: 'setPageField
   }
 };
 
-export const applyEdits = (snap: DocSnapshot, edits: readonly Edit[], stamp: EditStamp | null): void => {
+export const applyEdits = (snap: DocSnapshot, edits: readonly Edit[], stamp: EditStamp | null, take: TakeValue = copyUnheld): void => {
   for (const edit of edits) {
     switch (edit.op) {
       case 'insert':
@@ -230,13 +236,13 @@ export const applyEdits = (snap: DocSnapshot, edits: readonly Edit[], stamp: Edi
         snap.unlink(edit.id);
         snap.link(edit.id, edit.parentId, edit.afterId);
         unsignIfAnonymous(snap, edit.id);
-        stampOn(snap, snap.get(edit.id), stamp);
+        stampOn(snap, snap.editFields(edit.id), stamp);
         break;
       case 'setData':
-        setData(snap, edit, stamp);
+        setData(snap, edit, stamp, take);
         break;
       case 'setRichText':
-        setRichText(snap, edit, stamp);
+        setRichText(snap, edit, stamp, take);
         break;
       case 'setTunes':
         setTunes(snap, edit, stamp);

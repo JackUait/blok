@@ -1,8 +1,7 @@
 import { getCaretXPosition, isCaretAtLastLine } from '../../utils/caret';
-import { historyKeyOf } from '../../utils/history-keys';
 import { BLOK_MIME_TYPE } from '../paste/constants';
 import { blokClipboardText } from '../paste/blok-clipboard-text';
-import { isModKey } from '../../utils/mod-key';
+import { historyKeyOf, isModKey } from '../../utils/mod-key';
 
 export interface TitleKeyboardHost {
   isReadOnly(): boolean;

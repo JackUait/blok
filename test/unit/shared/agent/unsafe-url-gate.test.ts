@@ -249,4 +249,21 @@ describe('script URLs an agent writes into block data', () => {
 
     expect(error.others).toEqual([expect.objectContaining({ code: 'DATA_REJECTED', commandIndex: 1 })]);
   });
+
+  it('reads what a row held before only when it writes an unsafe URL', () => {
+    const read = { stored: 0 };
+    const row = { type: 'database-row', data: { get properties() {
+      read.stored += 1;
+
+      return { link: 'https://old.example' };
+    } }, parent: null };
+    const write = (link: string): number =>
+      unsafeUrlProblems({ op: 'setData', id: 'r', patch: { properties: { link: { url: link } } } }, 0, () => row).length;
+
+    expect(write('https://new.example')).toBe(0);
+    expect(read.stored).toBe(0);
+    expect(write('javascript:alert(1)')).toBe(1);
+    expect(read.stored).toBeGreaterThan(0);
+  });
+
 });

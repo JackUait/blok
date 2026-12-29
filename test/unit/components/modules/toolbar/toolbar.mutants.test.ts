@@ -6,7 +6,7 @@
  * that close() performs.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
 import { Toolbar } from '../../../../../src/components/modules/toolbar';
 import { EventsDispatcher } from '../../../../../src/components/utils/events';
@@ -14,6 +14,7 @@ import type { BlokEventMap } from '../../../../../src/components/events';
 import type { BlokModules } from '../../../../../src/types-internal/blok-modules';
 import type { Block } from '../../../../../src/components/block';
 import type * as UtilsModule from '../../../../../src/components/utils';
+import { editingKit } from '../../../../../src/components/modules/editing';
 
 vi.mock('../../../../../src/components/utils', async () => {
   const actual = await vi.importActual<typeof UtilsModule>('../../../../../src/components/utils');
@@ -274,6 +275,11 @@ const createHarness = (options: HarnessOptions = {}): Harness => {
     dragManager,
   };
 };
+
+// The toolbox comes with the editing kit.
+beforeAll(async () => {
+  await editingKit.load();
+});
 
 describe('Toolbar — public surface', () => {
   beforeEach(() => {
@@ -802,10 +808,10 @@ describe('Toolbar — public surface', () => {
       expect(h.wrapper.parentElement).toBe(h.editorWrapper);
     });
 
-    it('warns and stays shut before the toolbox is built', () => {
+    it('warns and stays shut before the toolbar is drawn', () => {
       const first = makeBlock({ id: 'first' });
       const second = makeBlock({ id: 'second' });
-      const h = createHarness({ withoutToolbox: true });
+      const h = createHarness({ omitWrapper: true, withoutToolbox: true });
 
       h.blockSelection.selectedBlocks = [first, second];
       h.toolbar.moveAndOpenForMultipleBlocks();
@@ -924,8 +930,8 @@ describe('Toolbar — public surface', () => {
   });
 
   describe('toolbox facade', () => {
-    it('reports no state and does nothing before the toolbox is built', () => {
-      const h = createHarness({ withoutToolbox: true });
+    it('reports no state and does nothing before the toolbar is drawn', () => {
+      const h = createHarness({ omitWrapper: true, withoutToolbox: true });
 
       expect(h.toolbar.toolbox.opened).toBe(undefined);
       expect(h.toolbar.toolbox.hasFocus()).toBe(undefined);
@@ -1125,7 +1131,7 @@ describe('Toolbar — public surface', () => {
     });
 
     it('survives a rebuild before the toolbox exists', () => {
-      const h = createHarness({ withoutToolbox: true });
+      const h = createHarness({ omitWrapper: true, withoutToolbox: true });
 
       expect(() => h.toolbar.refreshToolboxItems()).not.toThrow();
     });
@@ -1297,9 +1303,9 @@ describe('Toolbar — public surface', () => {
       expect(h.plusButton.style.display).toBe('none');
     });
 
-    it('warns and stays shut before the toolbox is built', () => {
+    it('warns and stays shut before the toolbar is drawn', () => {
       const block = makeBlock({ id: 'anchor' });
-      const h = createHarness({ withoutToolbox: true });
+      const h = createHarness({ omitWrapper: true, withoutToolbox: true });
 
       h.toolbar.moveAndOpen(block);
 

@@ -1,5 +1,6 @@
 import { createDefaultStatusSettings } from './schema-ops';
 import type { DatabaseRow, FileValue, PersonValue, PropertyDefinition, PropertyType, PropertyValue, SelectOption, SelectOptionSort, StatusGroup } from './types';
+import { largest } from '../large-arrays';
 
 /*
  * Pure value helpers shared by the editor (src/tools/database/property-values.ts
@@ -188,7 +189,7 @@ export const assignUniqueIds = (rows: DatabaseRow[], propertyId: string): Databa
     }
   }
 
-  const next = { value: claimed.size === 0 ? 1 : Math.max(...claimed) + 1 };
+  const next = { value: claimed.size === 0 ? 1 : largest([...claimed]) + 1 };
 
   for (const row of pending) {
     assigned.set(row.id, next.value);

@@ -134,6 +134,12 @@ type liveRoom struct {
 	wholeRoomOwed      bool
 	lastActivitySentAt time.Time
 
+	// held is doc as exported last; nil once doc changed.
+	held   *heldDocument
+	export roomExport
+	// base is the state an engine got last, once doc changed after it.
+	base *heldDocument
+
 	// session is the lineage appends are stamped with: set when a sync
 	// completes, dropped when that lineage is quarantined.
 	session        *string
@@ -144,8 +150,10 @@ type liveRoom struct {
 	nextSeq        *string
 	changed        *sync.Cond
 	end            *roomEnd
-	opened         chan error
-	refusedBy      error
+	// gone closes when the room ends or its handle does.
+	gone      *gone
+	opened    chan error
+	refusedBy error
 }
 
 func newOperationID() string {
@@ -156,7 +164,7 @@ func newOperationID() string {
 
 func newLiveRoom(url, docID string, origin *string, tickets func(bool) (string, error), converter *convert.DocConverter) *liveRoom {
 	r := &liveRoom{url: url, docID: docID, origin: origin, tickets: tickets, converter: converter, phase: phaseIdle,
-		protocol: "v1", residual: "none", fates: map[string]*outboxFate{}, opened: make(chan error, 1)}
+		protocol: "v1", residual: "none", fates: map[string]*outboxFate{}, opened: make(chan error, 1), gone: newGone()}
 	r.changed = sync.NewCond(&r.mu)
 	r.resetDoc()
 	return r
@@ -177,8 +185,12 @@ func (r *liveRoom) resetDoc() {
 			r.aware.setLocal(fields, true)
 		}
 	}
+	r.held, r.base = nil, nil
 	r.unhookDoc = r.doc.OnUpdate(func(event yjs.UpdateEvent) {
 		r.count++
+		if r.held != nil {
+			r.held, r.base = nil, r.held.asBase()
+		}
 		r.changed.Broadcast()
 		if event.Local {
 			r.onLocalUpdate(event.Update)
@@ -439,6 +451,7 @@ func (r *liveRoom) finish(end roomEnd) {
 		return
 	}
 	r.end = &end
+	r.gone.close()
 	r.changed.Broadcast()
 }
 
@@ -951,6 +964,7 @@ func (r *liveRoom) close() {
 	}
 	r.announceDeparture()
 	r.destroyed = true
+	r.gone.close()
 	conn := r.conn
 	r.teardownGeneration(true)
 	r.reconnectTimer = stopTimer(r.reconnectTimer)

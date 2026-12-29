@@ -1,10 +1,11 @@
 // test/unit/tools/callout/callout.test.ts
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
 import { PopoverItemType } from '../../../../types/utils/popover/popover-item-type';
 import type { CalloutData, CalloutConfig } from '../../../../src/tools/callout/types';
 import { TOGGLE_ATTR } from '../../../../src/tools/toggle/constants';
+import { readyPicker } from '../../../../src/components/shared/late-emoji-picker';
 
 vi.mock('../../../../src/components/utils/emoji/emoji-data', () => ({
   loadEmojiGrid: vi.fn().mockResolvedValue([]),
@@ -39,6 +40,11 @@ const createOptions = (
   api: createMockAPI(),
   readOnly: overrides.readOnly ?? false,
   block: { id: 'callout-block-id' } as never,
+});
+
+// With the code there, a click opens the picker at once.
+beforeAll(async () => {
+  await readyPicker.load();
 });
 
 describe('CalloutTool', () => {
@@ -855,19 +861,22 @@ describe('CalloutTool', () => {
       vi.doMock('../../../../src/tools/callout/emoji-picker', () => {
         class MockEmojiPicker {
           getElement() { return document.createElement('div'); }
+          isOpen() { return false; }
+          close() {}
           open(...args: unknown[]) { emojiPickerOpenSpy(...args); }
         }
-        return { EmojiPicker: MockEmojiPicker, prefetchEmojiPickerData: vi.fn() };
+        return { EmojiPicker: MockEmojiPicker };
       });
       const { CalloutTool } = await import('../../../../src/tools/callout');
       const tool = new CalloutTool(createOptions());
       const wrapper = tool.render();
       const emojiBtn = wrapper.querySelector('[data-blok-testid="callout-emoji-btn"]') as HTMLButtonElement;
 
+      document.body.append(wrapper);
       emojiBtn.click();
-      await Promise.resolve(); // flush microtasks
 
-      expect(emojiPickerOpenSpy).toHaveBeenCalledOnce();
+      await vi.waitFor(() => expect(emojiPickerOpenSpy).toHaveBeenCalledOnce());
+      wrapper.remove();
       vi.doUnmock('../../../../src/tools/callout/emoji-picker');
       vi.doUnmock('../../../../src/tools/callout/emoji-data');
     });

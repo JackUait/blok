@@ -1,6 +1,8 @@
 import type { Block } from '../../../block';
 import { HEADER_PATTERN, CHECKLIST_PATTERN, UNORDERED_LIST_PATTERN, ORDERED_LIST_PATTERN, ALPHA_ORDERED_LIST_PATTERN, TOGGLE_HEADER_PATTERN, TOGGLE_PATTERN, HEADER_TOOL_NAME, LIST_TOOL_NAME, TOGGLE_TOOL_NAME, DIVIDER_TOOL_NAME, DIVIDER_PATTERN, QUOTE_TOOL_NAME, QUOTE_PATTERN, CODE_TOOL_NAME, CODE_PATTERN } from '../constants';
 import { hasUnsafeScheme } from '../../../utils/sanitize-url';
+import { textAtOffset } from '../../../utils/caret/text-at-offset';
+import { withoutLazyMarks } from '../../../utils/near-viewport';
 import { htmlToPlainText } from '../../../utils/plain-text';
 import { isSamePageLink } from '../../../../tools/link/registry';
 import { announceConversion } from '../../../utils/conversion-announcement';
@@ -29,33 +31,6 @@ const getTextBeforeCaret = (container: HTMLElement, node: Node, offset: number):
   preCaretRange.setEnd(node, offset);
 
   return preCaretRange.toString();
-};
-
-/**
- * Resolve a character offset (measured from the start of `container`'s text,
- * as returned by {@link getTextBeforeCaret}) to the concrete text node and
- * local offset it falls in. Returns null if the offset is out of range.
- */
-const resolveTextOffset = (container: HTMLElement, targetOffset: number): { node: Text; offset: number } | null => {
-  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
-
-  const walk = (consumed: number): { node: Text; offset: number } | null => {
-    const node = walker.nextNode() as Text | null;
-
-    if (node === null) {
-      return null;
-    }
-
-    const length = node.textContent?.length ?? 0;
-
-    if (consumed + length >= targetOffset) {
-      return { node, offset: targetOffset - consumed };
-    }
-
-    return walk(consumed + length);
-  };
-
-  return walk(0);
 };
 
 /**
@@ -556,7 +531,7 @@ export class MarkdownShortcuts extends BlockEventComposer {
     }
 
     const matchStartOffset = textBeforeCaret.length - fullMatch.length;
-    const matchStart = resolveTextOffset(currentInput, matchStartOffset);
+    const matchStart = textAtOffset(currentInput, matchStartOffset);
 
     if (matchStart === null) {
       return false;
@@ -1027,7 +1002,7 @@ export class MarkdownShortcuts extends BlockEventComposer {
    * Extract HTML content after a shortcut prefix.
    */
   private extractRemainingHtml(input: HTMLElement, shortcutLength: number): string {
-    const innerHTML = input.innerHTML || '';
+    const innerHTML = withoutLazyMarks(input.innerHTML || '');
 
     const temp = document.createElement('div');
 

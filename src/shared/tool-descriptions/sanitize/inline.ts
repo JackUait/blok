@@ -2,12 +2,13 @@ import type { SanitizerConfig } from '../../../../types';
 import { isInvisibleBackground } from '../../default-page-colors';
 import { EQUATION_SOURCE_ATTR as EQUATION_ATTR } from '../../equation-mark';
 import { preservePageReferenceAnchor } from '../../page-reference';
+import { pureRule } from '../../pure-sanitize-rules';
 
 const ALLOWED_STYLE_PROPS = new Set(['color', 'background-color']);
 
 export const markerSanitize = (): SanitizerConfig => {
   return {
-    mark: (node: Element): { [attr: string]: boolean | string } => {
+    mark: pureRule((node: Element): { [attr: string]: boolean | string } => {
       // A MathML or SVG copy has no CSSStyleDeclaration; drop its style.
       const style = (node as Partial<HTMLElement>).style;
 
@@ -51,7 +52,7 @@ export const markerSanitize = (): SanitizerConfig => {
       }
 
       return style.length > 0 ? { style: true } : {};
-    },
+    }),
   };
 };
 
@@ -77,7 +78,7 @@ export const clearFormatSanitize = (): SanitizerConfig => {
 
 export const linkSanitize = (): SanitizerConfig => {
   return {
-    a: preservePageReferenceAnchor,
+    a: pureRule(preservePageReferenceAnchor),
   };
 };
 

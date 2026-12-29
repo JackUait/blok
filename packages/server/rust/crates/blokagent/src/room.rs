@@ -14,7 +14,8 @@ use sha2::{Digest, Sha256};
 
 use crate::cancel::Cancel;
 use crate::errors::{Error, from_json, into_room, no_answer};
-use crate::executor::{Executor, Invoker, agent_execute_on, has_command};
+use crate::executor::{Executor, Invoker, has_command};
+use crate::kept_documents::{KeptDocuments, execute_kept};
 use crate::pagecreate::{Created, stopped_after_creating, stranded};
 use crate::roomhistory::{RoomHistory, RoomStep, between};
 use crate::translate::translate;
@@ -88,6 +89,7 @@ impl fmt::Debug for Rooms {
 pub(crate) struct Live {
     pub manager: Manager,
     pub history: Arc<RoomHistory>,
+    pub kept: Arc<KeptDocuments>,
     pub policy: Option<HistoryPolicy>,
 }
 
@@ -100,9 +102,15 @@ impl Live {
         rooms
             .manager
             .on_document_replaced(move |doc_id| forget.forget(doc_id));
+        let kept = Arc::new(KeptDocuments::default());
+        let forget = kept.clone();
+        rooms
+            .manager
+            .on_document_replaced(move |doc_id| forget.forget(doc_id));
         Live {
             manager: rooms.manager,
             history,
+            kept,
             policy: rooms.policy,
         }
     }
@@ -306,6 +314,8 @@ impl Executor {
         let plan = plan_batch(
             self.runtime.clone(),
             live.manager.clone(),
+            live.kept.clone(),
+            doc_id,
             input.clone(),
             slot.clone(),
         );
@@ -531,24 +541,35 @@ impl Executor {
 fn plan_batch(
     runtime: Arc<dyn Invoker>,
     manager: Manager,
+    kept: Arc<KeptDocuments>,
+    doc_id: &str,
     input: Node,
     slot: Arc<Mutex<Planned>>,
 ) -> PlanOps {
-    let input = Arc::new(input);
+    let (doc_id, input) = (doc_id.to_owned(), Arc::new(input));
     Arc::new(move |doc: Doc| {
-        let (runtime, manager, input, slot) = (
+        let (runtime, manager, kept, doc_id, input, slot) = (
             runtime.clone(),
             manager.clone(),
+            kept.clone(),
+            doc_id.clone(),
             input.clone(),
             slot.clone(),
         );
         Box::pin(async move {
-            plan_once(runtime.as_ref(), &manager, &input, &slot, &doc)
-                .await
-                .map_err(|err| match err {
-                    PlanError::Agent(err) => into_room(err),
-                    PlanError::Nothing => blok_collab_room::Error::Other(Box::new(NoRoomWrite)),
-                })
+            plan_once(
+                runtime.as_ref(),
+                &manager,
+                (&kept, &doc_id),
+                &input,
+                &slot,
+                &doc,
+            )
+            .await
+            .map_err(|err| match err {
+                PlanError::Agent(err) => into_room(err),
+                PlanError::Nothing => blok_collab_room::Error::Other(Box::new(NoRoomWrite)),
+            })
         })
     })
 }
@@ -567,6 +588,7 @@ impl<E: Into<Error>> From<E> for PlanError {
 async fn plan_once(
     runtime: &dyn Invoker,
     manager: &Manager,
+    (kept, doc_id): (&KeptDocuments, &str),
     input: &Node,
     slot: &Mutex<Planned>,
     doc: &Doc,
@@ -580,9 +602,7 @@ async fn plan_once(
         slot.before = Some(exported);
         slot.before_maps = before_maps;
     }
-    let mut input = input.clone();
-    input.set("document", document).map_err(from_json)?;
-    let output = agent_execute_on(runtime, &Cancel::new(), &input).await?;
+    let (output, after) = execute_kept(runtime, kept, doc_id, input, document).await?;
     // A batch waiting on a person's yes applied nothing.
     if let Some(ask) = field(Some(&output), "ask")?.filter(|a| a.kind == Kind::Object) {
         slot.lock().unwrap_or_else(PoisonError::into_inner).result =
@@ -600,10 +620,10 @@ async fn plan_once(
     let Some(edits) = field(Some(&output), "edits")?.filter(|e| e.kind == Kind::Array) else {
         return Err(no_answer("edits").into());
     };
-    let Some(after) = field(Some(&output), "document")?.filter(|d| d.kind == Kind::Object) else {
+    let Some(after) = after else {
         return Err(no_answer("document").into());
     };
-    let ops = translate(edits, after, result)?;
+    let ops = translate(edits, &after, result)?;
     // A journal room answers zero ops with its head and writes nothing; a
     // plain room would persist.
     if ops.is_empty() && !manager.has_journal() {

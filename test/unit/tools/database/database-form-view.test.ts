@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 import { DatabaseFormView } from '../../../../src/tools/database/database-form-view';
@@ -8,6 +8,9 @@ import type { DatabaseViewConfig, FormSettings, PropertyDefinition } from '../..
 import { PopoverDesktop } from '../../../../src/components/utils/popover/popover-desktop';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
 import { hover, shownHint } from './hint-harness';
+import { loadCellEditors } from './cells/helpers';
+
+beforeAll(loadCellEditors);
 
 /** An icon string as the DOM serializes it once it is set as innerHTML. */
 const markup = (svg: string): string => Object.assign(document.createElement('span'), { innerHTML: svg }).innerHTML;

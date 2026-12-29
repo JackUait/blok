@@ -709,6 +709,13 @@ describe('Toolbox — surviving-mutant coverage', () => {
    * @param options - per-test wiring
    * @param options.block - what getBlockByIndex answers with
    */
+  const built: Toolbox[] = [];
+
+  // A menu left open keeps work in the queue all menus share.
+  afterEach(() => {
+    built.splice(0).forEach((toolbox) => toolbox.destroy());
+  });
+
   const buildToolbox = (options: {
     tools?: [string, BlockToolAdapter][];
     block?: BlockAPI;
@@ -734,6 +741,8 @@ describe('Toolbox — surviving-mutant coverage', () => {
       triggerElement: options.triggerElement,
       listboxId: options.listboxId,
     });
+
+    built.push(toolbox);
 
     return { toolbox,
       api };

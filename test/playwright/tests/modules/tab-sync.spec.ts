@@ -17,8 +17,12 @@ declare global {
     tabSaves?: number;
     /** While true, this tab's BroadcastChannel listeners hear nothing. */
     dropTabMessages?: boolean;
+    /** How many blocks left this page since it opened. */
+    removedBlocks?: number;
     /** Focuses or blurs this tab as far as Blok can tell. */
     setTabFocus?: (focused: boolean) => void;
+    /** Lets a tab opened with `untilDrawn` get ready. */
+    letReady?: () => Promise<void>;
   }
 }
 
@@ -67,6 +71,15 @@ const installDroppableChannel = (): void => {
   };
 };
 
+const countRemovedBlocks = (): void => {
+  window.removedBlocks = 0;
+  new MutationObserver((records) => records.forEach(({ removedNodes }) => removedNodes.forEach((node) => {
+    if (node instanceof Element && node.hasAttribute('data-blok-id') && !node.isConnected) {
+      window.removedBlocks = (window.removedBlocks ?? 0) + 1;
+    }
+  }))).observe(document, { childList: true, subtree: true });
+};
+
 /**
  * Headless Chromium under Playwright reports EVERY page as visible and
  * focused at all times, and bringToFront() fires no focus, blur or
@@ -87,7 +100,7 @@ const installFocusSwitch = (): void => {
   };
 };
 
-const openTab = async (context: BrowserContext, options: { droppableChannel?: boolean; source?: OutputData; autoId?: boolean } = {}): Promise<Page> => {
+const openTab = async (context: BrowserContext, options: { droppableChannel?: boolean; source?: OutputData; autoId?: boolean; untilDrawn?: boolean } = {}): Promise<Page> => {
   const page = await context.newPage();
 
   await page.addInitScript(installFocusSwitch);
@@ -97,7 +110,7 @@ const openTab = async (context: BrowserContext, options: { droppableChannel?: bo
   }
   await page.goto(TEST_PAGE_URL);
   await page.waitForFunction(() => typeof window.Blok === 'function');
-  await page.evaluate(async ({ source, holderId, storeKey, autoId }) => {
+  await page.evaluate(async ({ source, holderId, storeKey, autoId, untilDrawn }) => {
     const holder = document.createElement('div');
 
     holder.id = holderId;
@@ -109,25 +122,45 @@ const openTab = async (context: BrowserContext, options: { droppableChannel?: bo
     }
     window.tabSaves = 0;
 
+    const idle = window.requestIdleCallback.bind(window);
+    const held: IdleRequestCallback[] = [];
+
+    if (untilDrawn) {
+      window.requestIdleCallback = (callback) => held.push(callback);
+    }
+
     const editor = new window.Blok({
       holder: holderId,
       ...(autoId ? {} : { documentId: 'e2e-doc' }),
-      persistence: {
-        load: async () => JSON.parse(localStorage.getItem(storeKey) ?? 'null') as unknown,
-        save: async (data: unknown) => {
-          window.tabSaves = (window.tabSaves ?? 0) + 1;
-          const version = `v-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      // A page that loads by itself is inert until ready, so only given data can be edited early.
+      ...(untilDrawn ? {
+        data: (JSON.parse(localStorage.getItem(storeKey) ?? 'null') as { data: unknown }).data,
+        onSave: (data: unknown) => localStorage.setItem(storeKey, JSON.stringify({ data, version: `v-${Date.now()}` })),
+      } : {
+        persistence: {
+          load: async () => JSON.parse(localStorage.getItem(storeKey) ?? 'null') as unknown,
+          save: async (data: unknown) => {
+            window.tabSaves = (window.tabSaves ?? 0) + 1;
+            const version = `v-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-          localStorage.setItem(storeKey, JSON.stringify({ data, version }));
+            localStorage.setItem(storeKey, JSON.stringify({ data, version }));
 
-          return { version };
+            return { version };
+          },
         },
-      },
+      }),
     });
 
-    await editor.isReady;
     window.blokInstance = editor;
-  }, { source: options.source ?? SOURCE, holderId: HOLDER_ID, storeKey: STORE_KEY, autoId: options.autoId === true });
+    window.letReady = async () => {
+      window.requestIdleCallback = idle;
+      held.splice(0).forEach((callback) => idle(callback));
+      await editor.isReady;
+    };
+    if (!untilDrawn) {
+      await editor.isReady;
+    }
+  }, { source: options.source ?? SOURCE, holderId: HOLDER_ID, storeKey: STORE_KEY, autoId: options.autoId === true, untilDrawn: options.untilDrawn === true });
 
   return page;
 };
@@ -202,6 +235,22 @@ const arrowIn = (page: Page): Locator =>
 test.describe('tab sync', () => {
   test.describe.configure({ timeout: 45_000 });
 
+  test('a second tab that loaded the same document does not draw its blocks again', async ({ browser }) => {
+    const context = await browser.newContext();
+
+    await context.addInitScript(countRemovedBlocks);
+    const a = await openTab(context);
+    const b = await openTab(context);
+
+    await appendToFirst(a, ' typed in A');
+    await expect(editorIn(b).getByText('first typed in A')).toBeVisible();
+    expect(await b.evaluate(() => window.removedBlocks)).toBe(0);
+
+    await appendToFirst(b, ' and in B');
+    await expect(editorIn(a).getByText('first typed in A and in B')).toBeVisible();
+    expect(await savedOrder(b)).toEqual(await savedOrder(a));
+  });
+
   test('an edit in one tab appears in the others', async ({ browser }) => {
     const context = await browser.newContext();
     const a = await openTab(context);
@@ -239,6 +288,29 @@ test.describe('tab sync', () => {
     await appendToFirst(b, ' from B');
     await expect(editorIn(a).getByText('first from B')).toBeVisible();
     await context.close();
+  });
+
+  test('an edit made in a second tab before it is ready keeps the text of both tabs', async ({ browser }) => {
+    const context = await browser.newContext();
+
+    try {
+      const first = await openTab(context);
+
+      await appendToFirst(first, ' one');
+      await expect.poll(() => storedDocument(first)).toContain('first one');
+
+      const second = await openTab(context, { untilDrawn: true });
+
+      await expect(editorIn(second).getByText('first one')).toBeVisible();
+      await appendToFirst(second, ' two');
+      await second.evaluate(() => window.letReady?.());
+
+      await expect.poll(() => storedDocument(second)).toContain('first one two');
+      await expect(editorIn(second).getByText('first one two')).toBeVisible();
+      await expect(editorIn(first).getByText('first one')).toBeVisible();
+    } finally {
+      await context.close();
+    }
   });
 
   test('three tabs opened together produce no duplicate blocks', async ({ browser }) => {

@@ -10,7 +10,7 @@ import { runConvert } from '../../../utils/convert-refusal';
 import { isToolConvertable } from '../../../utils/tools';
 import { hasEscapeLayer } from '../../../utils/dismissable-layer';
 import { announceHistoryPress } from '../../../utils/history-announcement';
-import { historyKeyOf, type HistoryKey } from '../../../utils/history-keys';
+import { historyKeyOf, type HistoryKey } from '../../../utils/mod-key';
 import { isAskingBeforeDelete } from '../../../utils/delete-confirm';
 import { PopoverRegistry } from '../../../utils/popover/popover-registry';
 import { turnIntoShortcut, type TurnIntoTarget } from '../../blockEvents/composers/selection-format';
@@ -667,14 +667,14 @@ export class KeyboardController extends Controller {
      * and falls through to `navigationMode.handleEscape`, which does not
      * know about this menu and incorrectly enables navigation mode.
      */
-    if (this.Blok.BlockEvents.emojiTrigger.opened) {
+    if (this.Blok.BlockEvents.emojiTrigger?.opened === true) {
       event.stopPropagation();
       this.Blok.BlockEvents.emojiTrigger.close();
 
       return;
     }
 
-    if (this.Blok.BlockEvents.pageReferenceTrigger.opened) {
+    if (this.Blok.BlockEvents.pageReferenceTrigger?.opened === true) {
       event.stopPropagation();
       this.Blok.BlockEvents.pageReferenceTrigger.close();
 
@@ -1005,16 +1005,17 @@ export class KeyboardController extends Controller {
       Toolbar.toolbox.close();
     }
 
-    const applied = direction === 'undo' ? YjsManager.undo(true) : YjsManager.redo();
+    const applied = direction === 'undo' ? YjsManager.undo(true) : YjsManager.redo(true);
+
+    // Asked only when nothing changed: after a change of many blocks the read styles the whole page.
+    const isCaretInEditor = (): boolean => this.wrapperElement?.contains(window.getSelection()?.anchorNode ?? null) === true;
 
     if (applied) {
       Toolbar.hideUntilPointerMoves();
     }
 
     // Notion says "Nothing to undo" only with the caret in the page (RM8), not with blocks block-selected (U121).
-    const caretInEditor = this.wrapperElement?.contains(window.getSelection()?.anchorNode ?? null) === true;
-
-    if (!applied && direction === 'undo' && (BlockSelection.anyBlockSelected || !caretInEditor)) {
+    if (!applied && direction === 'undo' && (BlockSelection.anyBlockSelected || !isCaretInEditor())) {
       return;
     }
 

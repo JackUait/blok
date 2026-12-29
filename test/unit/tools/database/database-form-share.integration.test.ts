@@ -415,6 +415,7 @@ describe('form Share panel (research/19 §3d)', () => {
 
       expect(shown.textContent).toBe('Submitting response as Ada');
       expect(shown.querySelector('img[data-blok-database-person-avatar]')?.getAttribute('src')).toBe('https://example.test/ada.png');
+      expect(shown.querySelector('img')?.getAttribute('loading')).toBe('lazy');
       expect(need('[data-blok-database-form]').firstElementChild).toBe(shown);
     });
 

@@ -255,18 +255,15 @@ describe('BlockSelection', () => {
   describe('selectBlock', () => {
     it('saves selection, clears native selection and selects block', () => {
       const { blockSelection, blocks, modules, selectionSpy } = createBlockSelection();
-      const removeAllRanges = vi.fn();
 
-      vi.spyOn(SelectionUtils, 'get').mockReturnValue({
-        removeAllRanges,
-      } as unknown as Selection);
+      window.getSelection()?.selectAllChildren(document.body);
 
       const inlineToolbarClose = modules.InlineToolbar.close as ReturnType<typeof vi.fn>;
 
       blockSelection.selectBlock(blocks[0]);
 
       expect(selectionSpy.save).toHaveBeenCalledTimes(1);
-      expect(removeAllRanges).toHaveBeenCalledTimes(1);
+      expect(window.getSelection()?.rangeCount).toBe(0);
       expect(blocks[0].selected).toBe(true);
       expect(inlineToolbarClose).toHaveBeenCalledTimes(1);
     });
@@ -358,6 +355,21 @@ describe('BlockSelection', () => {
       expect(blocks[1].selected).toBe(false);
       expect(crossBlockSelection.clear).toHaveBeenCalledWith(event);
       expect(rectangleSelection.clearSelection).not.toHaveBeenCalled();
+    });
+
+    it('clears all but the kept blocks, and does not touch those', () => {
+      const { blockSelection, blocks, modules } = createBlockSelection();
+
+      blocks[0].selected = true;
+      blocks[1].selected = true;
+      const written = vi.spyOn(blocks[0], 'selected', 'set');
+
+      blockSelection.clearSelectionExcept(new Set([blocks[0], blocks[2]]));
+
+      expect(blocks.map((block) => block.selected)).toEqual([true, false, false]);
+      expect(written).not.toHaveBeenCalled();
+      expect((modules.CrossBlockSelection as unknown as { clear: () => void }).clear).toHaveBeenCalled();
+      expect(blockSelection.anyBlockSelected).toBe(true);
     });
 
     it('restores previous selection when requested', () => {
@@ -628,6 +640,21 @@ describe('BlockSelection', () => {
       await blockSelection.copySelectedBlocks(clipboardEvent);
 
       expect(clipboardData.setData).toHaveBeenCalledWith('text/plain', '- [x] done task\n- [ ] open task');
+    });
+
+    it('reads each block once when no block is copied as a link', async () => {
+      const { blockSelection, blocks, modules } = createBlockSelection();
+      const clipboardData = { setData: vi.fn() };
+
+      blocks.forEach((block, index) => {
+        Object.assign(block, { id: `block-${index}`, selected: true });
+      });
+      await blockSelection.copySelectedBlocks({ preventDefault: vi.fn(), clipboardData } as unknown as ClipboardEvent);
+
+      const saved = clipboardData.setData.mock.calls.find(([format]) => format === 'application/x-blok')?.[1] as string;
+
+      expect((JSON.parse(saved) as Array<{ id: string }>).map(({ id }) => id)).toEqual(['block-0', 'block-1', 'block-2']);
+      expect(modules.BlockManager.getBlockDepth).toHaveBeenCalledTimes(blocks.length);
     });
 
     it('bug1: default copy of a list writes SEMANTIC list HTML (not paragraphs) to text/html', async () => {

@@ -1,9 +1,10 @@
-import { hiddenAncestors } from '../blockManager/new-block-placement';
+import { hiddenBlockCheck } from '../blockManager/new-block-placement';
 import { Module } from '../../__module';
 import { BlockToolAPI } from '../../block';
 import type { Block } from '../../block';
 import { DATA_ATTR } from '../../constants';
 import { announce } from '../../utils/announcer';
+import { blockAtHolder, childrenIn, nearestChildBefore, structureStamp } from '../../utils/block-structure';
 import { getElementDirection } from '../../utils/direction';
 import { flashBlock } from '../../utils/flash-block';
 import { followsSibling } from '../../utils/follows-sibling';
@@ -20,8 +21,9 @@ import { DragOperations } from './operations/DragOperations';
 import { DragPreview } from './preview/DragPreview';
 import { DragStateMachine, isActuallyDragging, isDragActive } from './state/DragStateMachine';
 import { DropTargetDetector, type DragSource, type DropTarget } from './target/DropTargetDetector';
-import { AutoScroll, notionEdgeScrollSpeed } from './utils/AutoScroll';
+import { AutoScroll, notionEdgeScrollSpeed, visibleBand } from './utils/AutoScroll';
 import { DragCursor } from './utils/dragCursor';
+import { dropFades } from './utils/dropFades';
 import { DropParentTint, HALO_INSET, nestedToggleHalo } from './utils/DropParentTint';
 import { fadeFrozen, freezePaint } from './utils/frozenPaint';
 import { ancestorLevel, boxLevel, containerLevel, NEST_END_STEP } from './utils/nestLevel';
@@ -29,6 +31,7 @@ import { tableGridRect } from './utils/tableGrid';
 import { finishColumnDropAnimations } from './utils/ColumnDropAnimation';
 import { DRAG_CONFIG, hasPassedThreshold } from './utils/drag.constants';
 import { raisesChildSlot } from './utils/raisedChildSlot';
+import { eventHit } from './utils/eventHit';
 import { findScrollableAncestor } from './utils/findScrollableAncestor';
 import { ListItemDescendants } from './utils/ListItemDescendants';
 import { DEFAULT_BLOCK_INDENT_STEP, getBlockNestingDepth, getListItemDepth, readBlockIndentStep } from './utils/depthUtils';
@@ -49,13 +52,16 @@ import { closesUpOnLastRow, toggleChain } from './utils/toggleChain';
 import {
   hasLogicalSourceAncestor,
   isMoveTargetValid,
+  outermostBlocks,
   resolveMoveDestination,
+  sourcesAreLive,
 } from './utils/moveDestination';
 import { dropCaretOnBodyPress, surfaceOwnsPress } from './utils/dragSurface';
 import { blocksForPage, pageDropHost, pageMoveEffects, pageVerdict, type PageDropHost } from './utils/pageDrop';
 import type { OutputBlockData, OutputData } from '../../../../types';
 import { movedDatabases } from '../../../tools/page/database-page-move';
 import { logLabeled } from '../../utils/logger';
+import { largest, smallest } from '../../../shared/large-arrays';
 import type { TreePlacement } from '../../utils/tree-order';
 
 interface BoundHandlers {
@@ -106,6 +112,19 @@ const dragRoots = (sourceBlocks: Block[]): Block[] => {
   return sourceBlocks.filter(block => block.parentId === null || !ids.has(block.parentId));
 };
 
+/** The fields that decide what a drop shows. A page drop is always drawn again. */
+const DROP_FIELDS = ['block', 'edge', 'depth', 'parentId', 'zone', 'into', 'onto', 'after'] as const;
+
+/** The drop the page shows, and what its marks were worked out from. */
+interface ShownDrop {
+  target: DropTarget;
+  isDuplicate: boolean;
+  /** Null when the blocks do not report their changes: the drop is then drawn on every move. */
+  stamp: number | null;
+  measured: readonly number[];
+  fades: Animation[];
+}
+
 export class DragController extends Module {
   private stateMachine: DragStateMachine = new DragStateMachine();
   private preview: DragPreview = new DragPreview();
@@ -126,6 +145,7 @@ export class DragController extends Module {
   private dropAfter = false;
   /** Where the last pointer move found its target, for retarget. */
   private lastPointer: { x: number; y: number; alt: boolean } | null = null;
+  private shownDrop: ShownDrop | null = null;
   private readonly parentTint = new DropParentTint();
   /** Px per nesting level of a non-list block, read once per drag. */
   private blockIndentStep = DEFAULT_BLOCK_INDENT_STEP;
@@ -208,7 +228,7 @@ export class DragController extends Module {
     }
 
     const holder = target.closest(`[${DATA_ATTR.element}]`);
-    const block = holder === null ? undefined : this.Blok.BlockManager.blocks.find(candidate => candidate.holder === holder);
+    const block = blockAtHolder(this.Blok.BlockManager.blocks, holder);
 
     if (block === undefined) {
       return;
@@ -264,7 +284,7 @@ export class DragController extends Module {
       return undefined;
     }
 
-    return this.Blok.BlockManager.blocks.find(candidate => candidate.holder === resolution.wrapper);
+    return blockAtHolder(this.Blok.BlockManager.blocks, resolution.wrapper);
   }
 
   private lazyInit(): void {
@@ -520,9 +540,7 @@ export class DragController extends Module {
     // holder sits inside another dragged block's holder (a toggle's or callout's
     // child, a table cell block) is already in that clone, so it is left out.
     // Flat children (list items, by depth) have holders of their own and show.
-    const previewBlocks = blocksToMove.filter(
-      b => !blocksToMove.some(other => other !== b && other.holder.contains(b.holder))
-    );
+    const previewBlocks = outermostBlocks(blocksToMove);
 
     const isStacked = previewBlocks.length > 1 && hierarchyDescendants.length === 0;
 
@@ -569,20 +587,10 @@ export class DragController extends Module {
 
     // Initialize auto-scroll with scrollable container
     const scrollContainer = findScrollableAncestor(this.Blok.UI.nodes.wrapper);
-    const scrollerBounds = (): { start: number; end: number } => {
-      if (scrollContainer === null) {
-        return { start: 0, end: window.innerHeight };
-      }
-
-      const rect = scrollContainer.getBoundingClientRect();
-
-      return { start: Math.max(0, rect.top), end: Math.min(window.innerHeight, rect.bottom) };
-    };
-
     this.autoScroll = new AutoScroll(scrollContainer, {
-      bounds: scrollerBounds,
+      bounds: () => visibleBand(scrollContainer),
       speed: (distance) => {
-        const { start, end } = scrollerBounds();
+        const { start, end } = visibleBand(scrollContainer);
 
         return notionEdgeScrollSpeed(end - start)(distance);
       },
@@ -632,16 +640,18 @@ export class DragController extends Module {
       this.startActualDrag(sourceBlocks.length);
     }
 
-    // Update preview position
-    this.preview.updatePosition(e.clientX, e.clientY);
+    // Starting the drag drew the preview and the cursor, so that move asks again.
+    const hit = shouldStartDrag || this.touchDrag ? null : eventHit(e, this.Blok.UI.nodes.wrapper);
 
-    // Find drop target and update indicator
-    this.updateDropTarget(e.clientX, e.clientY, e.altKey);
-
-    // Handle auto-scroll
+    // Reads the scroller's box, so it goes before anything is written.
     if (this.autoScroll && isActuallyDragging(state)) {
       this.autoScroll.start(e.clientY);
     }
+
+    this.updateDropTarget(e.clientX, e.clientY, e.altKey, hit);
+
+    // Last, so nothing is measured after the first move has placed the ghost.
+    this.preview.updatePosition(e.clientX, e.clientY);
   }
 
   private startActualDrag(blockCount: number): void {
@@ -706,9 +716,10 @@ export class DragController extends Module {
    * What is under the pointer, past the drag preview. The preview takes no
    * pointer events; it hides only for content that turns them back on, since
    * hiding it lays out the page twice per move.
+   * @param hit - what the mouse event already found there, if it did
    */
-  private elementUnderPointer(clientX: number, clientY: number): Element | null {
-    const element = document.elementFromPoint(clientX, clientY);
+  private elementUnderPointer(clientX: number, clientY: number, hit: Element | null): Element | null {
+    const element = hit ?? document.elementFromPoint(clientX, clientY);
 
     if (element === null || this.preview.getElement()?.contains(element) !== true) {
       return element;
@@ -722,7 +733,7 @@ export class DragController extends Module {
     return behind;
   }
 
-  private updateDropTarget(pointerX: number, clientY: number, isDuplicate = false): void {
+  private updateDropTarget(pointerX: number, clientY: number, isDuplicate = false, hit: Element | null = null): void {
     this.lastPointer = { x: pointerX, y: clientY, alt: isDuplicate };
     // Notion's phone picks the drop by y alone: the finger's x never reaches the detector.
     const clientX = this.touchDrag ? (this.Blok.UI.contentRect.left + this.Blok.UI.contentRect.right) / 2 : pointerX;
@@ -734,21 +745,13 @@ export class DragController extends Module {
       return;
     }
 
-    // Clear previous indicator from state
-    const currentState = this.stateMachine.getState();
-    if (currentState.type === 'dragging' && currentState.targetBlock) {
-      currentState.targetBlock.holder.removeAttribute('data-drop-indicator');
-      currentState.targetBlock.holder.style.removeProperty('--drop-indicator-depth');
-      this.clearContentIndicatorOffsets(currentState.targetBlock);
-    }
-    this.clearDropZone();
-
-    const elementUnderCursor = this.elementUnderPointer(clientX, clientY);
+    const marked = state.type === 'dragging' ? state.targetBlock : null;
+    const elementUnderCursor = this.elementUnderPointer(clientX, clientY, hit);
 
     this.dragCursor?.moveTo(elementUnderCursor, { x: clientX, y: clientY });
     if (!elementUnderCursor) {
-      this.stateMachine.updateTarget(null, null);
-      this.parentTint.show(null);
+      this.dropNowhere(marked);
+
       return;
     }
 
@@ -764,14 +767,15 @@ export class DragController extends Module {
     this.dropAfter = dropTarget?.after === true;
 
     if (dropTarget?.page !== undefined) {
+      this.clearMarks(marked);
       this.showPageDrop(dropTarget.block, dropTarget.page, sourceBlocks, isDuplicate);
 
       return;
     }
 
     if (!dropTarget) {
-      this.stateMachine.updateTarget(null, null);
-      this.parentTint.show(null);
+      this.dropNowhere(marked);
+
       return;
     }
 
@@ -779,17 +783,15 @@ export class DragController extends Module {
     const hasLiveParticipants =
       blocks.includes(dropTarget.block)
       && this.Blok.BlockManager.getBlockIndex(dropTarget.block) !== -1
-      && sourceBlocks.every(
-        block =>
-          blocks.includes(block)
-          && this.Blok.BlockManager.getBlockIndex(block) !== -1
-      );
+      && sourcesAreLive(blocks, sourceBlocks);
     const verticalEdge =
       dropTarget.edge === 'top' || dropTarget.edge === 'bottom'
         ? dropTarget.edge
         : null;
     const appendInto = dropTarget.zone !== undefined || dropTarget.into === true || dropTarget.onto === true;
-    const hasValidMoveDestination = hasLiveParticipants && (
+    const isShown = this.isDropShown(dropTarget, isDuplicate);
+    // The shown drop was checked, and no block changed its place since.
+    const hasValidMoveDestination = isShown || hasLiveParticipants && (
       verticalEdge !== null
         ? isDuplicate
           || resolveMoveDestination(
@@ -802,9 +804,25 @@ export class DragController extends Module {
     );
 
     if (!hasValidMoveDestination || this.dropTouchesReadOnly(dropTarget, verticalEdge, sourceBlocks, appendInto)) {
-      this.stateMachine.updateTarget(null, null);
-      this.parentTint.show(null);
+      this.dropNowhere(marked);
+
       return;
+    }
+
+    if (isShown) {
+      this.restartFades();
+
+      return;
+    }
+
+    const staysMarked = marked === dropTarget.block;
+
+    // Clearing a line lays out the page again at the next measurement, so another
+    // block's line goes only after this one is measured.
+    if (staysMarked || dropTarget.zone !== undefined) {
+      this.clearMarks(marked);
+    } else {
+      this.clearDropZone();
     }
 
     // Update state with new target
@@ -817,6 +835,7 @@ export class DragController extends Module {
       this.dropZone = dropTarget.zone;
       dropTarget.zone.setAttribute(DATA_ATTR.dropIntoActive, '');
       this.announceDropPosition(dropTarget.block, 'bottom', sourceBlocks, isDuplicate, true);
+      this.rememberDrop(dropTarget, isDuplicate, dropTarget.zone);
 
       return;
     }
@@ -829,11 +848,21 @@ export class DragController extends Module {
     this.dropsIntoTarget = dropTarget.into === true;
     this.paintSlot(dropTarget, dropsInto, sourceBlock, sourceBlocks);
     this.announceDropPosition(dropTarget.block, dropTarget.edge, sourceBlocks, isDuplicate, appendInto);
+
+    const measured = this.measureDrop(dropTarget.block);
+
+    // Last: the line is a new box, so any measurement after it lays out the page again.
+    if (!staysMarked && marked !== null) {
+      this.clearLine(marked);
+    }
+    this.showLine(dropTarget, dropsInto);
+    this.rememberDrop(dropTarget, isDuplicate, dropTarget.block.holder, measured);
   }
 
   /**
-   * Draws a drop slot: its line or bar, the hint lines, and the halo of the
-   * container the drop lands in.
+   * Draws what goes with a drop slot: the place of its line or bar, the hint
+   * lines, and the halo of the container the drop lands in. {@link showLine}
+   * comes after the last measurement.
    */
   private paintSlot(dropTarget: DropTarget, dropsInto: boolean, sourceBlock: DragSource, sourceBlocks: Block[]): void {
     const verticalEdge = dropTarget.edge === 'top' || dropTarget.edge === 'bottom' ? dropTarget.edge : null;
@@ -899,9 +928,69 @@ export class DragController extends Module {
         this.moveHintLinesToContent(dropTarget.block, dropTarget.edge);
       }
     }
+  }
 
-    // Last: the line is a new box, so any measurement after it lays out the page again.
-    dropTarget.block.holder.setAttribute('data-drop-indicator', dropsInto ? 'into' : dropTarget.edge);
+  private showLine(slot: DropTarget, dropsInto: boolean): void {
+    slot.block.holder.setAttribute('data-drop-indicator', dropsInto ? 'into' : slot.edge);
+  }
+
+  private dropNowhere(marked: Block | null): void {
+    this.clearMarks(marked);
+    this.stateMachine.updateTarget(null, null);
+    this.parentTint.show(null);
+  }
+
+  /** Takes every mark of the last drop target off the page. */
+  private clearMarks(marked: Block | null): void {
+    if (marked !== null) {
+      this.clearLine(marked);
+    }
+    this.clearDropZone();
+  }
+
+  private clearLine(block: Block): void {
+    block.holder.removeAttribute('data-drop-indicator');
+    block.holder.style.removeProperty('--drop-indicator-depth');
+    this.clearContentIndicatorOffsets(block);
+  }
+
+  /** The sizes the line's place was worked out from. A scroll moves the line with its block, so places do not count. */
+  private measureDrop(block: Block): readonly number[] {
+    const page = this.Blok.UI.nodes.redactor.getBoundingClientRect();
+    const holder = block.holder.getBoundingClientRect();
+
+    return [page.width, page.height, holder.width, holder.height, holder.left - page.left];
+  }
+
+  private rememberDrop(target: DropTarget, isDuplicate: boolean, root: HTMLElement, measured = this.measureDrop(target.block)): void {
+    this.shownDrop = {
+      target,
+      isDuplicate,
+      stamp: structureStamp(this.Blok.BlockManager.blocks),
+      measured,
+      fades: dropFades(root),
+    };
+  }
+
+  /** Whether the page already shows this drop, worked out from the same blocks and sizes. */
+  private isDropShown(target: DropTarget, isDuplicate: boolean): boolean {
+    const shown = this.shownDrop;
+
+    if (shown === null || shown.stamp === null || shown.isDuplicate !== isDuplicate || shown.stamp !== structureStamp(this.Blok.BlockManager.blocks)) {
+      return false;
+    }
+
+    const isSame = DROP_FIELDS.every(field => shown.target[field] === target[field]);
+
+    return isSame && this.measureDrop(target.block).every((size, index) => size === shown.measured[index]);
+  }
+
+  /** The line fades in again on every move, also where it stays. */
+  private restartFades(): void {
+    this.shownDrop?.fades.forEach((fade) => {
+      fade.cancel();
+      fade.play();
+    });
   }
 
   /**
@@ -924,7 +1013,7 @@ export class DragController extends Module {
     }
 
     const holder = target.closest(`[${DATA_ATTR.element}]`);
-    const row = this.isDragging || holder === null ? undefined : this.Blok.BlockManager.blocks.find(block => block.holder === holder);
+    const row = this.isDragging || holder === null ? undefined : blockAtHolder(this.Blok.BlockManager.blocks, holder);
     const isListRow = row !== undefined
       && (row.name === 'list' || (row.parentId !== null && this.Blok.BlockManager.getBlockById(row.parentId)?.name === 'list'))
       && !inTableCell(row);
@@ -957,12 +1046,20 @@ export class DragController extends Module {
       clearOwn();
       document.addEventListener('scroll', this.onOutsideScroll, { capture: true, passive: true });
     }
-    this.clearOutsideLine();
+    if (shown?.block === slot.block) {
+      this.clearLine(slot.block);
+    }
 
     this.dropAfter = slot.after === true;
     this.paintSlot(slot, false, source, []);
 
     const placement = this.outsideDropPlacement(slot, toolName);
+
+    // As in a block drag: another block's line goes only after the last measurement.
+    if (shown !== null && shown.block !== slot.block) {
+      this.clearLine(shown.block);
+    }
+    this.showLine(slot, false);
 
     this.outsideDrop = { target, clientX, clientY, block: slot.block, placement };
 
@@ -976,27 +1073,17 @@ export class DragController extends Module {
 
   /** Takes the outside drop's line and halo off. */
   public clearOutsideDrop(): void {
-    if (this.outsideDrop === null) {
+    const shown = this.outsideDrop;
+
+    if (shown === null) {
       return;
     }
 
     document.removeEventListener('scroll', this.onOutsideScroll, { capture: true });
-    this.clearOutsideLine();
+    this.clearLine(shown.block);
     this.parentTint.clear();
     this.dropAfter = false;
     this.outsideDrop = null;
-  }
-
-  private clearOutsideLine(): void {
-    const block = this.outsideDrop?.block;
-
-    if (block === undefined) {
-      return;
-    }
-
-    block.holder.removeAttribute('data-drop-indicator');
-    block.holder.style.removeProperty('--drop-indicator-depth');
-    this.clearContentIndicatorOffsets(block);
   }
 
   /** Where a file dropped at the drawn line goes: the place handleDropImpl gives a block dropped there. */
@@ -1010,7 +1097,7 @@ export class DragController extends Module {
     const parentId = slotParentId === null
       ? this.structuralParentAt(index, toolName, depth)
       : this.deeperListParentAt(index, toolName, slotParentId, depth) ?? slotParentId;
-    const sibling = BlockManager.blocks.slice(0, index).reverse().find(candidate => candidate.parentId === parentId);
+    const sibling = nearestChildBefore(BlockManager.blocks, parentId, index);
 
     return { parentId, afterId: sibling?.id ?? null };
   }
@@ -1044,7 +1131,14 @@ export class DragController extends Module {
     const blocks = this.Blok.BlockManager.blocks;
     const slot = this.Blok.BlockManager.getBlockIndex(block) + (edge === 'bottom' ? 1 : 0);
     const level = (candidate: Block): number => this.levelOf(candidate) - base;
-    const above = blocks.slice(0, slot).reverse().find(candidate => !sourceBlocks.includes(candidate) && level(candidate) <= depth - 1);
+    const dragged = new Set(sourceBlocks);
+    const cursor = { index: slot - 1 };
+
+    while (cursor.index >= 0 && (dragged.has(blocks[cursor.index]) || level(blocks[cursor.index]) > depth - 1)) {
+      cursor.index--;
+    }
+
+    const above = cursor.index < 0 ? undefined : blocks[cursor.index];
 
     return above !== undefined && level(above) === depth - 1 && above.name === 'list' ? above : null;
   }
@@ -1061,9 +1155,15 @@ export class DragController extends Module {
 
       return up !== undefined && (up === parent || isUnder(up, seen.add(block.id)));
     };
-    const after = BlockManager.blocks.slice(BlockManager.getBlockIndex(parent) + 1);
-    const end = after.findIndex(block => !isUnder(block));
-    const subtree = (end === -1 ? after : after.slice(0, end)).filter(block => !parent.holder.contains(block.holder));
+    const { blocks } = BlockManager;
+    const start = BlockManager.getBlockIndex(parent) + 1;
+    const cursor = { index: start };
+
+    while (cursor.index < blocks.length && isUnder(blocks[cursor.index])) {
+      cursor.index++;
+    }
+
+    const subtree = blocks.slice(start, cursor.index).filter(block => !parent.holder.contains(block.holder));
     const last = subtree[subtree.length - 1];
     const extent = last === undefined ? 0 : last.holder.getBoundingClientRect().bottom - parent.holder.getBoundingClientRect().bottom;
 
@@ -1338,6 +1438,7 @@ export class DragController extends Module {
    * Removes the drop-target mark from the named drop zone, if one is marked.
    */
   private clearDropZone(): void {
+    this.shownDrop = null;
     this.dropZone?.removeAttribute(DATA_ATTR.dropIntoActive);
     this.dropZone = null;
     this.dropsIntoTarget = false;
@@ -1411,8 +1512,7 @@ export class DragController extends Module {
     last: OutputBlockData[],
     triesLeft: number
   ): Promise<OutputBlockData[]> {
-    const saved = await this.Blok.Saver.save();
-    const snapshot = saved === undefined ? [] : blocksForPage(saved.blocks, ids);
+    const snapshot = blocksForPage(await this.Blok.Saver.savePart(ids) ?? [], ids);
     const there = new Set(original.blocks.map(block => block.id));
 
     if (snapshot.length === 0 || JSON.stringify(snapshot) === JSON.stringify(last)) {
@@ -1450,11 +1550,7 @@ export class DragController extends Module {
     if (last !== undefined && !alreadyLast) {
       const oldParentIds = new Set(roots.flatMap(root => (root.parentId === null ? [] : [root.parentId])));
       const run = (): void => YjsManager.transactMoves(() => {
-        roots.reduce((afterId, root) => {
-          BlockManager.moveTo(root, { parentId: null, afterId });
-
-          return root.id;
-        }, last.id);
+        BlockManager.moveAllTo(roots, { parentId: null, afterId: last.id });
         // A column left empty deletes itself on rendered(), as after any drop.
         oldParentIds.forEach(id => BlockManager.getBlockById(id)?.call('rendered'));
       }, true);
@@ -1556,7 +1652,7 @@ export class DragController extends Module {
 
     YjsManager.beginApiCall();
     YjsManager.joinMovesToStep(() => BlockManager.transactForTool(() => {
-      live.forEach(block => void BlockManager.removeBlock(block, true));
+      void BlockManager.removeTogether(live, { addLastBlock: true });
     }));
 
     const token = YjsManager.topUndoToken();
@@ -1759,10 +1855,10 @@ export class DragController extends Module {
       return;
     }
 
-    const reach = Math.max(0, -Math.min(...lines.map(line => line.start)));
+    const reach = Math.max(0, -smallest(lines.map(line => line.start)));
     // A shallower line can end past the holder's inline end (a toggle child's
     // holder stops where the child's box does).
-    const endReach = Math.max(0, ...lines.map(({ up }) => up * NEST_END_STEP - end));
+    const endReach = Math.max(0, largest(lines.map(({ up }) => up * NEST_END_STEP - end)));
     const width = holderRect.width + reach;
     // The ::after is `tail` px taller: the nested lines on its top, the root line under them.
     const tail = this.topLevelTail(block, edge, depth);
@@ -1852,13 +1948,13 @@ export class DragController extends Module {
       .filter(holder => holder.getBoundingClientRect().height > 0);
     const last = holders[holders.length - 1];
 
-    return (last === undefined ? undefined : this.Blok.BlockManager.blocks.find(candidate => candidate.holder === last)) ?? block;
+    return blockAtHolder(this.Blok.BlockManager.blocks, last) ?? block;
   }
 
   private toggleChainOf(block: Block): Block[] {
     const { BlockManager } = this.Blok;
-    const lastShown = (container: Block): Block | undefined => BlockManager.blocks
-      .filter(candidate => candidate.parentId === container.id && container.holder.contains(candidate.holder) && candidate.holder.getBoundingClientRect().height > 0)
+    const lastShown = (container: Block): Block | undefined => childrenIn(BlockManager.blocks, container.id)
+      .filter(candidate => container.holder.contains(candidate.holder) && candidate.holder.getBoundingClientRect().height > 0)
       .pop();
 
     return toggleChain(block, id => BlockManager.getBlockById(id), lastShown);
@@ -1945,9 +2041,8 @@ export class DragController extends Module {
 
     const frozen = freezePaint(parts);
 
-    holder.removeAttribute('data-drop-indicator');
-    holder.style.removeProperty('--drop-indicator-depth');
-    this.clearContentIndicatorOffsets(block);
+    this.shownDrop = null;
+    this.clearLine(block);
 
     return frozen;
   }
@@ -2266,9 +2361,9 @@ export class DragController extends Module {
   private unselectHidden(blocks: Block[]): void {
     const { BlockManager, BlockSelection } = this.Blok;
 
-    blocks
-      .filter(block => block.selected && hiddenAncestors(block, id => BlockManager.getBlockById(id)).length > 0)
-      .forEach(block => BlockSelection.unselectBlock(block));
+    const isHidden = hiddenBlockCheck(id => BlockManager.getBlockById(id));
+
+    BlockSelection.unselectBlocks(blocks.filter(block => block.selected && isHidden(block)));
   }
 
   /**
@@ -2593,9 +2688,7 @@ export class DragController extends Module {
 
     const holder = document.elementFromPoint(point.x, point.y)?.closest(`[${DATA_ATTR.element}]`);
 
-    return holder === null || holder === undefined
-      ? undefined
-      : this.Blok.BlockManager.blocks.find(block => block.holder === holder);
+    return blockAtHolder(this.Blok.BlockManager.blocks, holder);
   }
 
   /**
@@ -2640,18 +2733,27 @@ export class DragController extends Module {
       return null;
     }
 
-    const preceding = this.Blok.BlockManager.blocks
-      .slice(0, index)
-      .reverse()
-      .filter(candidate => !movingIds.has(candidate.id))
-      .map(candidate => ({
-        id: candidate.id,
-        isList: candidate.name === 'list',
-        acceptsChildren: isChildToolAllowed(candidate, toolName) && !isBlockReadOnly(candidate, (id) => this.Blok.BlockManager.getBlockById(id)),
-        depth: this.Blok.BlockManager.getBlockDepth(candidate),
-      }));
+    const { blocks } = this.Blok.BlockManager;
+    const depthOf = (candidate: Block): number => this.Blok.BlockManager.getBlockDepth(candidate);
+    const cursor = { index: index - 1 };
 
-    return resolveStructuralParent(toolName === 'list', dropDepth, preceding);
+    // The nesting rule never looks past the first block above the wanted depth.
+    while (cursor.index >= 0 && (movingIds.has(blocks[cursor.index].id) || depthOf(blocks[cursor.index]) >= dropDepth)) {
+      cursor.index--;
+    }
+
+    if (cursor.index < 0) {
+      return null;
+    }
+
+    const candidate = blocks[cursor.index];
+
+    return resolveStructuralParent(toolName === 'list', dropDepth, [{
+      id: candidate.id,
+      isList: candidate.name === 'list',
+      acceptsChildren: isChildToolAllowed(candidate, toolName) && !isBlockReadOnly(candidate, (id) => this.Blok.BlockManager.getBlockById(id)),
+      depth: depthOf(candidate),
+    }]);
   }
 
   /**
@@ -3259,7 +3361,7 @@ export class DragController extends Module {
         flashBlock(firstCopy.holder);
       }
 
-      this.Blok.Toolbar.moveAndOpen(firstCopy);
+      this.Blok.Toolbar.moveAndOpen(firstCopy, undefined, { place: 'before-paint' });
     }
 
     return duplicated;
@@ -3415,7 +3517,7 @@ export class DragController extends Module {
     if (!blockToShow) {
       return;
     }
-    this.Blok.Toolbar.moveAndOpen(blockToShow);
+    this.Blok.Toolbar.moveAndOpen(blockToShow, undefined, { place: 'before-paint' });
   }
 
   /**

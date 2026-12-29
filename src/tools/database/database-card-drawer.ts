@@ -24,7 +24,7 @@ import { onPropertyHover } from './property-hint';
 import { createTooltipContent } from '../../components/modules/toolbar/tooltip';
 import { createHeadingToggle } from '../table/table-heading-toggle';
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
-import { EmojiPicker } from '../callout/emoji-picker';
+import { LateEmojiPicker } from '../../components/shared/late-emoji-picker';
 import { loadEmojiGrid } from '../../components/utils/emoji/emoji-data';
 import { fileChipIcon } from './page-icon';
 import { openCoverPicker, validateCoverFile } from '../audio/cover-picker';
@@ -625,7 +625,7 @@ export class DatabaseCardDrawer {
   private coverPicker: CoverPickerHandle | null = null;
   /** The cover's Reposition mode while it is on. */
   private coverReposition: { cancel(): void } | null = null;
-  private emojiPicker: EmojiPicker | null = null;
+  private emojiPicker: LateEmojiPicker | null = null;
   /** The properties section is folded away. Session only. */
   private propsCollapsed = false;
   /** Properties the page hides are shown for now. Kept across rows; a reload resets it (research/09 "Other checks"). */
@@ -1212,8 +1212,7 @@ export class DatabaseCardDrawer {
     this.draft = null;
     this.placeholder = null;
     this.closeBuilder();
-    this.emojiPicker?.close();
-    this.emojiPicker?.getElement().remove();
+    this.emojiPicker?.destroy();
     this.emojiPicker = null;
     this.coverPicker?.close();
     this.coverPicker = null;
@@ -1282,8 +1281,7 @@ export class DatabaseCardDrawer {
     this.draft = null;
     this.placeholder = null;
     this.closeBuilder();
-    this.emojiPicker?.close();
-    this.emojiPicker?.getElement().remove();
+    this.emojiPicker?.destroy();
     this.emojiPicker = null;
     this.coverPicker?.close();
     this.coverPicker = null;
@@ -1983,18 +1981,18 @@ export class DatabaseCardDrawer {
       onRemove: (): void => onIconChange(rowId, null),
     };
 
-    if (this.emojiPicker === null) {
-      // notion-motion.md Round 68 §3: 408x390 centred under the icon; focus stays in Filter.
-      this.emojiPicker = new EmojiPicker({ ...handlers, i18n, locale: i18n.getLocale(), centred: true, filterKeys: true, size: { width: 408, height: 390 } });
-    }
-    const element = this.emojiPicker.getElement();
-
-    if (!element.isConnected) {
-      overlayMountFor(anchor).appendChild(element);
-    }
+    // notion-motion.md Round 68 §3: 408x390 centred under the icon; focus stays in Filter.
+    this.emojiPicker ??= new LateEmojiPicker({ i18n, locale: i18n.getLocale(), centred: true, filterKeys: true, size: { width: 408, height: 390 } });
     const current = this.currentRowId === rowId ? this.currentRow?.icon ?? '' : '';
 
-    void this.emojiPicker.open(anchor, undefined, { ...handlers, current });
+    this.emojiPicker.open(anchor, undefined, {
+      ...handlers,
+      current,
+      wanted: () => !this.readOnly,
+      mount: (element) => {
+        if (!element.isConnected) overlayMountFor(anchor).append(element);
+      },
+    });
   }
 
   /** "Properties" with a caret that folds the section away. */

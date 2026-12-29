@@ -43,7 +43,7 @@ export const TAKEOVER_SETTLE_WAIT_MS = 10_000;
 
 const SAVE_POLL_MS = 50;
 
-interface StartContext { loadedFromPersistence: boolean; isEmpty: boolean }
+interface StartContext { loadedFromPersistence: boolean; isEmpty: boolean; edited?: boolean }
 
 /** One live connection to the other tabs of this document. */
 interface Session { key: string; channel: TabChannel; lock: LeaderLock; recordId: string }
@@ -225,6 +225,9 @@ export class TabSync extends Module {
     if (this.session !== null || this.destroyed || !this.isAllowed()) {
       return;
     }
+
+    // Made before this tab listened, so subscribeOutbound() never sees it.
+    this.editedSinceStart ||= context.edited === true;
 
     try {
       const key = this.resolveKey(context);
@@ -412,9 +415,12 @@ export class TabSync extends Module {
     this.postOutboxAfterRender();
   }
 
-  /** Off with `tabSync: false` and with `collaboration`, whose server already syncs tabs. */
+  /**
+   * Off with `tabSync: false` and with `collaboration`, whose server already syncs tabs.
+   * Off for a part of a page: another tab would take the rest as deleted.
+   */
   private isAllowed(): boolean {
-    return this.config.tabSync !== false && this.config.collaboration === undefined;
+    return this.config.tabSync !== false && this.config.collaboration === undefined && !this.Blok.YjsManager.isPartial;
   }
 
   /**
@@ -1018,7 +1024,11 @@ export class TabSync extends Module {
       // Same order as Collaboration.resetForRelineage: clear the DOM without
       // touching the document, swap to a fresh Y.Doc, then let the leader's
       // state materialise through the ordinary remote path.
-      await BlockManager.clear(false, { skipYjsSync: true });
+      // The usual second tab loaded what the leader shows. Its blocks stay: the
+      // state below adds only blocks that are not on the page.
+      if (!YjsManager.holdsSameBlocks(update)) {
+        await BlockManager.clear(false, { skipYjsSync: true });
+      }
       // Left or destroyed during the clear: the document is no longer ours to swap.
       if (this.session === null) {
         return;

@@ -7,6 +7,7 @@ import type { BodyBlock } from './row-body';
 import { resolveViewProperties } from './view-settings';
 import { pageIconElement, showsPageIcon } from './page-icon';
 import { htmlToPlainText } from '../../components/utils/plain-text';
+import { createLazyImage } from '../../components/utils/near-viewport';
 import { safeImageSrc } from '../../components/utils/sanitize-url';
 import { onHover } from '../../components/utils/tooltip';
 import { onPropertyHover } from './property-hint';
@@ -438,10 +439,8 @@ export class DatabaseFeedView implements DatabaseViewRenderer {
     const url = raw === undefined ? null : safeImageSrc(raw);
 
     if (url !== null) {
-      const img = document.createElement('img');
+      const img = createLazyImage(url);
 
-      img.src = url;
-      img.alt = '';
       img.setAttribute('data-blok-database-person-avatar', '');
 
       return img;
@@ -502,12 +501,9 @@ export class DatabaseFeedView implements DatabaseViewRenderer {
     const src = typeof url === 'string' ? safeImageSrc(url) : null;
 
     if (src === null) return;
-    const img = document.createElement('img');
+    const img = createLazyImage(src);
 
     img.setAttribute('data-blok-database-feed-image', '');
-    img.alt = '';
-    img.loading = 'lazy';
-    img.src = src;
     body.appendChild(img);
   }
 

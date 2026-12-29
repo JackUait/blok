@@ -197,10 +197,51 @@ describe('ScrollThumb', () => {
 
     metrics.scrollHeight = 800;
     scroller.append(document.createElement('div'));
-    // A MutationObserver reports in a microtask.
+    // Reported in a microtask, measured in the next frame.
     await Promise.resolve();
+    expect(thumb.element.style.height).toBe('100px');
+    await new Promise((resolve) => {
+      requestAnimationFrame(resolve);
+    });
 
     expect(thumb.element.style.height).toBe('50px');
+  });
+
+  it('measures once for many changes before a paint, and never after destroy', () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+    const { thumb } = mount({ clientHeight: 200, scrollHeight: 400, scrollTop: 0 });
+    const update = vi.spyOn(thumb, 'update');
+
+    thumb.updateBeforePaint();
+    thumb.updateBeforePaint();
+    vi.advanceTimersByTime(20);
+    expect(update).toHaveBeenCalledTimes(1);
+
+    thumb.updateBeforePaint();
+    thumb.destroy();
+    vi.advanceTimersByTime(20);
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it('measures nothing before a paint while its card is closed', () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+    const host = card(200);
+    const scroller = document.createElement('div');
+    const state = { shown: false };
+
+    host.append(scroller);
+    stubMetrics(scroller, { clientHeight: 200, scrollHeight: 400, scrollTop: 0 });
+
+    const thumb = new ScrollThumb({ host, scroller, shown: () => state.shown });
+
+    thumb.updateBeforePaint();
+    vi.advanceTimersByTime(20);
+    expect(thumb.element.hidden).toBe(true);
+
+    state.shown = true;
+    thumb.updateBeforePaint();
+    vi.advanceTimersByTime(20);
+    expect(thumb.element.hidden).toBe(false);
   });
 
   it('scrolls the list when the thumb is dragged', () => {

@@ -1,6 +1,7 @@
 import { Module } from '../../__module';
 import { Dom as dom$ } from '../../dom';
 import { findOwn } from '../../utils/own-element';
+import { blockAtHolder, indexIn, nearestChildBefore } from '../../utils/block-structure';
 import { BlocksCutPasted } from '../../events/BlocksCutPasted';
 import { followsSibling } from '../../utils/follows-sibling';
 import { isAskingBeforeDelete } from '../../utils/delete-confirm';
@@ -10,11 +11,13 @@ import { isPasteContinuation, PREPARE_PASTE_EVENT, recordPasteHandling, type Pas
 import { log } from '../../utils/logger';
 import { inOneUndoStep } from '../../utils/one-undo-step';
 import { waitAtMost } from '../../utils/lazy-styles';
+import { onDemand } from '../../utils/on-demand';
 import { DropParentTint, nestedToggleHalo } from '../drag/utils/DropParentTint';
 import { getListItemDepth } from '../drag/utils/depthUtils';
 import { ancestorLevel } from '../drag/utils/nestLevel';
 
-import { BLOK_MIME_TYPE, NEXT_SPACE_MIMES, NOTION_BLOCKS_V3_MIME } from './constants';
+import { snapshotOf } from './clipboard-snapshot';
+import { BLOK_MIME_TYPE } from './constants';
 import { ToolRegistry } from './tool-registry';
 import { blokClipboardText } from './blok-clipboard-text';
 // Type only: the pipeline loads on the first paste.
@@ -50,37 +53,6 @@ interface PasteRun {
   placement?: TreePlacement;
 }
 
-const snapshots = new WeakSet<DataTransfer>();
-
-/**
- * A copy of a DataTransfer that stays readable after its event is over.
- * Reads every listed type plus the flavours the pipeline asks for by name,
- * since `types` does not always list them.
- * @param dataTransfer - the event's clipboard or drop data
- */
-const snapshotOf = (dataTransfer: DataTransfer): DataTransfer => {
-  // One paste keeps one copy: the pipeline knows by it what the paste was prepared with.
-  if (snapshots.has(dataTransfer)) {
-    return dataTransfer;
-  }
-
-  const types = Array.from(dataTransfer.types ?? []);
-  const named = ['text/plain', 'text/html', BLOK_MIME_TYPE, NOTION_BLOCKS_V3_MIME, ...NEXT_SPACE_MIMES];
-  const data = new Map([...new Set([...types, ...named])].filter(type => type !== 'Files').map(type => [type, dataTransfer.getData(type)]));
-  const files = Array.from(dataTransfer.files ?? []);
-  const items = Array.from(dataTransfer.items ?? []).map((item) => {
-    const file = item.kind === 'file' ? item.getAsFile() : null;
-
-    return { kind: item.kind, type: item.type, getAsFile: (): File | null => file };
-  });
-  // FilesHandler checks for setData to tell a DataTransfer from other data.
-  const parts = { types, files, items, getData: (type: string): string => data.get(type) ?? '', setData: (): void => undefined };
-  const snapshot = parts as unknown as DataTransfer;
-
-  snapshots.add(snapshot);
-
-  return snapshot;
-};
 
 /** A clipboard that holds only `text`, for paste without formatting. */
 const plainTextOnly = (text: string): DataTransfer => snapshotOf({
@@ -102,8 +74,16 @@ export class Paste extends Module {
   public readonly MIME_TYPE = BLOK_MIME_TYPE;
 
   private toolRegistry!: ToolRegistry;
-  private engineLoad: Promise<PasteEngine> | null = null;
-  private loadedEngine: PasteEngine | null = null;
+  private readonly engineCode = onDemand(async (): Promise<PasteEngine> => {
+    const { PasteEngine: Engine } = await importEngine();
+    const engine = new Engine(this.Blok, this.config, this.toolRegistry, (payload) => this.eventsDispatcher.emitNotification(BlocksCutPasted, payload));
+
+    if (this.isDestroyed) {
+      engine.destroy();
+    }
+
+    return engine;
+  });
   /** Pastes made before the pipeline loaded, run one at a time in order. Null when none wait. */
   private firstPastes: Promise<void> | null = null;
   /** The selected blocks the last waiting paste goes after, and those it left selected once it landed. */
@@ -138,7 +118,7 @@ export class Paste extends Module {
    * Closes the link paste menu if it is still open.
    */
   public destroy(): void {
-    this.engineLoad?.then(engine => engine.destroy(), () => undefined);
+    this.engineCode.loaded?.destroy();
   }
 
   /**
@@ -196,28 +176,8 @@ export class Paste extends Module {
     await this.withEngine(snapshot, how, engine => engine.processDataTransfer(snapshot, pasteTarget, how.trustPageIds, how.placement));
   }
 
-  /** The paste pipeline. One shared load; a failed one is dropped so the next paste tries again. */
   private engine(): Promise<PasteEngine> {
-    if (this.engineLoad !== null) {
-      return this.engineLoad;
-    }
-
-    const load = importEngine().then(({ PasteEngine: Engine }) => {
-      const engine = new Engine(this.Blok, this.config, this.toolRegistry, (payload) => this.eventsDispatcher.emitNotification(BlocksCutPasted, payload));
-
-      this.loadedEngine = engine;
-
-      return engine;
-    });
-
-    this.engineLoad = load;
-    load.catch(() => {
-      if (this.engineLoad === load) {
-        this.engineLoad = null;
-      }
-    });
-
-    return load;
+    return this.engineCode.load();
   }
 
   /**
@@ -324,7 +284,7 @@ export class Paste extends Module {
       return;
     }
     detail.waiting = this.loadCodeFor(clipboard, {}).then(() => undefined, (error: unknown) => {
-      if (this.loadedEngine === null) {
+      if (this.engineCode.loaded === null) {
         this.unloaded.set(clipboard, { error });
       }
     });
@@ -341,7 +301,7 @@ export class Paste extends Module {
 
   /** With the code in, only the host's own callback can fail the waiting: no reason to paste around it. */
   private throwHostError(error: unknown): void {
-    if (this.loadedEngine !== null) {
+    if (this.engineCode.loaded !== null) {
       throw error;
     }
   }
@@ -370,7 +330,7 @@ export class Paste extends Module {
 
   /** Whether a paste of `clipboard` has nothing to wait for. */
   private isReadyFor(clipboard: DataTransfer, { plainOnly, trustPageIds }: PasteRun): boolean {
-    return this.loadedEngine !== null && (plainOnly === true || this.loadedEngine.isReadyFor(clipboard, trustPageIds));
+    return this.engineCode.loaded !== null && (plainOnly === true || this.engineCode.loaded.isReadyFor(clipboard, trustPageIds));
   }
 
   /** The person may have typed since the paste: what lands now is a step of its own. */
@@ -577,7 +537,8 @@ export class Paste extends Module {
   };
 
   private handleDropEventWrapper = (event: Event): void => {
-    void this.handleDropEvent(event as DragEvent);
+    // So that a drop made again after a wait can tell when it has landed.
+    recordPasteHandling(event, this.handleDropEvent(event as DragEvent));
   };
 
   private handleDragOverEventWrapper = (event: Event): void => {
@@ -725,7 +686,7 @@ export class Paste extends Module {
    */
   private tintLandingParent(blockHolder: HTMLElement): void {
     const { BlockManager } = this.Blok;
-    const block = BlockManager.blocks.find(candidate => candidate.holder === blockHolder);
+    const block = blockAtHolder(BlockManager.blocks, blockHolder);
     const parent = block?.parentId == null ? undefined : BlockManager.getBlockById(block.parentId);
     const tinted = parent === undefined || parent.tool.isLayout || parent.name === 'list' || parent.name === 'table' || !parent.holder.contains(blockHolder)
       ? null
@@ -755,7 +716,7 @@ export class Paste extends Module {
    */
   private replacePlate(event: DragEvent, blockHolder: HTMLElement): HTMLElement | null {
     const picture = findOwn(blockHolder, '[data-blok-plate-hug]');
-    const block = this.Blok.BlockManager.blocks.find(candidate => candidate.holder === blockHolder);
+    const block = blockAtHolder(this.Blok.BlockManager.blocks, blockHolder);
 
     if (!(picture instanceof HTMLElement) || block === undefined) {
       return null;
@@ -777,7 +738,7 @@ export class Paste extends Module {
    */
   private applySeamShift(blockHolder: HTMLElement, edge: 'top' | 'bottom'): void {
     const { BlockManager } = this.Blok;
-    const block = BlockManager.blocks.find(candidate => candidate.holder === blockHolder);
+    const block = blockAtHolder(BlockManager.blocks, blockHolder);
 
     if (edge !== 'top' || block === undefined || !followsSibling(BlockManager.blocks, block)) {
       blockHolder.style.removeProperty('--drop-line-shift');
@@ -806,7 +767,7 @@ export class Paste extends Module {
 
     const { BlockManager } = this.Blok;
     const blocks = BlockManager.blocks;
-    const block = blocks.find(candidate => candidate.holder === holder);
+    const block = blockAtHolder(blocks, holder);
 
     // Below an empty block with no line card the file may still fill or replace it.
     if (block === undefined || (edge === 'bottom' && block.isEmpty && findOwn(holder, '[data-blok-drop-cue="line"]') === null)) {
@@ -817,7 +778,7 @@ export class Paste extends Module {
       return { parentId: block.parentId, afterId: block.id };
     }
 
-    const sibling = blocks.slice(0, blocks.indexOf(block)).reverse().find(previous => previous.parentId === block.parentId);
+    const sibling = nearestChildBefore(blocks, block.parentId, indexIn(blocks, block));
 
     return { parentId: block.parentId, afterId: followsSibling(blocks, block) && sibling !== undefined ? sibling.id : null };
   }
@@ -829,7 +790,7 @@ export class Paste extends Module {
    */
   private fitLineToBlock(blockHolder: HTMLElement, rect: DOMRect): void {
     const content = findOwn(blockHolder, '[data-blok-element-content]');
-    const block = this.Blok.BlockManager.blocks.find(candidate => candidate.holder === blockHolder);
+    const block = blockAtHolder(this.Blok.BlockManager.blocks, blockHolder);
 
     if (content instanceof HTMLElement) {
       const contentRect = content.getBoundingClientRect();
@@ -1099,7 +1060,7 @@ export class Paste extends Module {
       }
     }
 
-    Toolbar.moveAndOpen();
+    Toolbar.moveAndOpen(undefined, undefined, { place: 'before-paint' });
   }
 
   /**

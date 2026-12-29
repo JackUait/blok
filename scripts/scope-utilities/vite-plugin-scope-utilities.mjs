@@ -1,11 +1,13 @@
 import { scopeUtilitiesLayer } from './scope-tailwind-utilities.mjs';
+import { shareRepeatedRules } from './share-repeated-rules.mjs';
 import { splitIsSubjects } from './split-is-subjects.mjs';
 
 /**
  * Vite plugin: scope Blok's compiled Tailwind utilities to Blok's interface
  * roots and hoist them out of `@layer utilities`. See
  * scope-tailwind-utilities.mjs for the full rationale. It also splits
- * `:is(a, b)` subjects in every Blok sheet, see split-is-subjects.mjs.
+ * `:is(a, b)` subjects in every Blok sheet, see split-is-subjects.mjs,
+ * and writes a long block that repeats only once, see share-repeated-rules.mjs.
  *
  * main.css is imported with `?inline` (see src/components/modules/ui.ts), so
  * Vite generates the utilities via @tailwindcss/vite (a `pre` transform), then
@@ -38,7 +40,9 @@ export default function scopeUtilitiesPlugin() {
         } catch {
           return null;
         }
-        return { code: `${prefix}${JSON.stringify(rewrite(css))};`, map: null };
+        const { constants, expression } = shareRepeatedRules(rewrite(css));
+
+        return { code: `${constants}${prefix}${expression};`, map: null };
       }
 
       // Raw-CSS shape (defensive).

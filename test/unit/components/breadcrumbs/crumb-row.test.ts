@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildCrumbRow, type CrumbRowOptions } from '../../../../src/components/breadcrumbs/crumb-row';
 import type { PageSearchResult } from '../../../../src/tools/page/types';
+import { watchImageSources } from '../../helpers/watch-sources';
 
 const trail = (count: number): PageSearchResult[] =>
   Array.from({ length: count }, (_, index) => ({ pageId: `p${index + 1}`, title: `Page ${index + 1}` }));
@@ -143,5 +144,13 @@ describe('buildCrumbRow', () => {
 
     expect(row.getAttribute('data-blok-breadcrumb')).toBe('bar');
     expect(texts(row)).toEqual(['Page 1', 'Page 3', 'Page 4']);
+  });
+
+  it('loads the pages\' picture icons only near the screen', () => {
+    const sources = watchImageSources();
+
+    buildCrumbRow([{ pageId: 'p1', title: 'Home', icon: { type: 'image', url: 'https://example.com/i.png' } }], options());
+
+    expect(sources).toEqual([{ src: 'https://example.com/i.png', loading: 'lazy' }]);
   });
 });

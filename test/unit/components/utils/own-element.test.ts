@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DATA_ATTR } from '../../../../src/components/constants/data-attributes';
-import { findAllOwn, findOwn, isTextBlankWithoutChrome, ownClone, textWithoutChrome } from '../../../../src/components/utils/own-element';
+import { findAllOwn, findOwn, findOwnOutsideChildren, isTextBlankWithoutChrome, ownClone, textWithoutChrome } from '../../../../src/components/utils/own-element';
 
 const makeHolder = (): HTMLElement => {
   const holder = document.createElement('div');
@@ -160,5 +160,33 @@ describe('text without tool chrome', () => {
     expect(isTextBlankWithoutChrome(root(''))).toBe(true);
     expect(isTextBlankWithoutChrome(root('<p> \n</p><p></p>'))).toBe(true);
     expect(isTextBlankWithoutChrome(root(`<span ${DATA_ATTR.chrome}>arrow</span>`))).toBe(true);
+  });
+});
+
+describe('findOwnOutsideChildren', () => {
+  const CLOSED = '[data-blok-toggle-open="false"]';
+  const AREAS = '[data-blok-toggle-children], [data-blok-nested-blocks]';
+
+  it('finds what findOwn finds for each shape of a parent', () => {
+    const beside = makeCallout([makeToggle(false)]);
+    const markedArea = makeCallout([makeToggle(true)]);
+    const noArea = makeHolder();
+    const own = document.createElement('div');
+
+    own.append(makeToggle(false), document.createElement('p'));
+    noArea.append(own);
+    beside.append(document.createElement('p'));
+    markedArea.firstElementChild?.setAttribute('data-blok-toggle-open', 'false');
+    const shapes = [
+      makeToggle(true, [makeToggle(false)]), makeToggle(false, [makeToggle(true)]), makeCallout([makeToggle(false)]), beside, markedArea, noArea, makeHolder(),
+    ];
+
+    expect(shapes.map(holder => findOwnOutsideChildren(holder, CLOSED, AREAS))).toEqual(shapes.map(holder => findOwn(holder, CLOSED)));
+
+    // A tool may set the marker after its child area, or have no area at all.
+    beside.lastElementChild?.setAttribute('data-blok-toggle-open', 'false');
+    own.lastElementChild?.setAttribute('data-blok-toggle-open', 'false');
+    expect(findOwnOutsideChildren(beside, CLOSED, AREAS)).toBe(beside.lastElementChild);
+    expect(findOwnOutsideChildren(noArea, CLOSED, AREAS)).toBe(own.lastElementChild);
   });
 });

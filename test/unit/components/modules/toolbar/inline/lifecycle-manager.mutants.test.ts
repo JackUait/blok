@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 
 import { InlineLifecycleManager } from '../../../../../../src/components/modules/toolbar/inline/lifecycle-manager';
+import { createSlices } from '../../../../../../src/components/utils/slices';
 import type { BlokModules } from '../../../../../../src/types-internal/blok-modules';
 
 interface Fixture {
@@ -12,7 +13,7 @@ const build = (blok: unknown): Fixture => {
   const initialize = vi.fn<() => void>();
 
   return {
-    manager: new InlineLifecycleManager(() => blok as BlokModules, initialize),
+    manager: new InlineLifecycleManager(() => blok as BlokModules, initialize, createSlices()),
     initialize,
   };
 };

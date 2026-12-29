@@ -972,7 +972,7 @@ describe('PopoverAbstract', () => {
       expect(strayItem.getAttribute(DATA_ATTR.hidden)).toBe('true');
     });
 
-    it('re-measures the scrollbar after a tab change', () => {
+    it('re-measures the scrollbar after a tab change', async () => {
       const tabs = makeTabs('heading', 'toggle-heading');
       const popover = makePopover({ items: tabbedItems(tabs) });
       const { items, scrollbarThumb } = popover.testNodes;
@@ -981,6 +981,7 @@ describe('PopoverAbstract', () => {
         throw new Error('Expected a scrollbar thumb');
       }
 
+      popover.show();
       stubMetrics(items, { clientHeight: 100,
         scrollHeight: 300,
         offsetTop: 0 });
@@ -992,6 +993,9 @@ describe('PopoverAbstract', () => {
       });
 
       tabs.dispatchEvent(new Event('blok-popover-tabs-change', { bubbles: true }));
+      await new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      });
 
       expect(scrollbarThumb.hidden).toBe(false);
       expect(scrollbarThumb.style.height).toBe('33px');

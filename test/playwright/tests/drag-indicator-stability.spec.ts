@@ -14,6 +14,7 @@ interface IndicatorLogEntry {
 declare global {
   interface Window {
     __indicatorLog?: IndicatorLogEntry[];
+    __fadeStarts?: number;
     blokInstance?: Blok;
     Blok: new (...args: unknown[]) => Blok;
   }
@@ -160,5 +161,62 @@ test.describe('drop indicator stability', () => {
     expect(log.length).toBeGreaterThan(40);
     expect(log.filter(entry => entry.edge === null)).toHaveLength(0);
     expect([...distinctStates]).toHaveLength(1);
+  });
+
+  test('the line fades in again on every move, also inside one drop slot', async ({ page }) => {
+    await createBlok(page);
+
+    const boxOf = async (text: string): Promise<{ x: number; y: number; width: number; height: number }> => {
+      const box = await page.getByTestId('block-wrapper').filter({ hasText: text }).first().boundingBox();
+
+      if (box === null) {
+        throw new Error(`no box for "${text}"`);
+      }
+
+      return box;
+    };
+    const sourceBox = await boxOf('Grade description');
+
+    await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2);
+
+    const settings = page.locator(SETTINGS_BUTTON_SELECTOR);
+
+    await expect(settings).toBeVisible();
+
+    const settingsBox = await settings.boundingBox();
+    const target = await boxOf('A trailing paragraph');
+
+    if (settingsBox === null) {
+      throw new Error('missing bounding box');
+    }
+
+    await page.mouse.move(settingsBox.x + settingsBox.width / 2, settingsBox.y + settingsBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(target.x + 40, target.y + target.height - 4, { steps: 10 });
+    await expect(page.locator('[data-drop-indicator="bottom"]')).toHaveCount(1);
+
+    /** How far the line's fade got: 0 to 200 ms, null once it ended. */
+    const fade = (): Promise<number | null> => page.evaluate(() => {
+      const line = document.querySelector('[data-drop-indicator]')?.getAnimations({ subtree: true })
+        .find(animation => animation instanceof CSSAnimation && animation.animationName === 'blok-drop-fade-in');
+
+      return line === undefined ? null : Number(line.currentTime);
+    });
+
+    for (const step of [1, 2, 3]) {
+      await expect.poll(fade).toBeNull();
+      await page.evaluate(() => {
+        window.__fadeStarts = 0;
+        document.addEventListener('animationstart', event => {
+          if (event.animationName === 'blok-drop-fade-in') {
+            window.__fadeStarts = (window.__fadeStarts ?? 0) + 1;
+          }
+        }, { once: true });
+      });
+      await page.mouse.move(target.x + 40 + step, target.y + target.height - 4);
+      await expect.poll(() => page.evaluate(() => window.__fadeStarts)).toBe(1);
+    }
+
+    await page.mouse.up();
   });
 });

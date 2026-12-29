@@ -1,26 +1,8 @@
 import { DATA_ATTR } from '../../components/constants/data-attributes';
+import { runLayoutSteps, watchLayout } from '../../components/utils/layout-steps';
+import type { LayoutStep } from '../../components/utils/layout-steps';
 import { FULLSCREEN_ATTR } from './table-fullscreen';
-
-/** Read by the selection layer in main.css. */
-const SIDES = ['top', 'right', 'bottom', 'left'] as const;
-const varName = (side: typeof SIDES[number]): string => `--_blok-selection-${side}`;
-
-const registration = { done: false };
-
-/** Not inherited, so a write on scroll restyles the selection layer only, not every cell. */
-const registerTintProperties = (): void => {
-  if (registration.done || typeof CSS === 'undefined' || typeof CSS.registerProperty !== 'function') {
-    return;
-  }
-  registration.done = true;
-  SIDES.forEach((side) => {
-    try {
-      CSS.registerProperty({ name: varName(side), syntax: '<length>', inherits: false, initialValue: '0px' });
-    } catch {
-      // Already registered: another Blok bundle on the page did it.
-    }
-  });
-};
+import { TINT_INSETS } from './table-properties';
 
 /**
  * Fits the selected-block tint to the part of the grid a user sees. The scroller
@@ -34,7 +16,6 @@ const registerTintProperties = (): void => {
  * @returns stops watching and clears the writes
  */
 export const watchTableTint = (wrapper: HTMLElement, scroller: HTMLElement): (() => void) => {
-  registerTintProperties();
   const written = { host: null as HTMLElement | null, values: '' };
 
   const write = (host: HTMLElement | null, insets: number[] | null): void => {
@@ -47,29 +28,31 @@ export const watchTableTint = (wrapper: HTMLElement, scroller: HTMLElement): (()
     written.host = host;
     written.values = values;
     if (host !== null && insets !== null) {
-      SIDES.forEach((side, i) => host.style.setProperty(varName(side), `${insets[i]}px`));
+      TINT_INSETS.forEach((name, i) => host.style.setProperty(name, `${insets[i]}px`));
     }
   };
 
   const clear = (): void => {
     const host = written.host;
 
-    SIDES.forEach((side) => host?.style.removeProperty(varName(side)));
+    TINT_INSETS.forEach((name) => host?.style.removeProperty(name));
     written.host = null;
     written.values = '';
   };
 
   const grid = (): Element | null => scroller.querySelector(':scope > table');
 
-  const measure = (): void => {
+  const measure = (): LayoutStep => {
     const host = wrapper.parentElement;
     const table = grid();
 
     // Full screen animates with transforms, which skew rects: keep the plain box there.
     if (host === null || table === null || !host.hasAttribute(DATA_ATTR.elementContent) || host.hasAttribute(FULLSCREEN_ATTR)) {
-      write(null, null);
+      return () => {
+        write(null, null);
 
-      return;
+        return undefined;
+      };
     }
 
     const c = host.getBoundingClientRect();
@@ -87,23 +70,28 @@ export const watchTableTint = (wrapper: HTMLElement, scroller: HTMLElement): (()
     };
 
     // Rounded inward: a pixel past the scroller's edge would make the page scroll sideways.
-    write(host, [
+    const insets = [
       Math.ceil(visible.top - boxTop),
       Math.ceil(boxLeft + host.clientWidth - visible.right),
       Math.ceil(boxTop + host.clientHeight - visible.bottom),
       Math.ceil(visible.left - boxLeft),
-    ]);
+    ];
+
+    return () => {
+      write(host, insets);
+
+      return undefined;
+    };
   };
 
-  const observer = new ResizeObserver(measure);
-  const observed = [wrapper, scroller, grid()].filter((el): el is Element => el !== null);
+  const observer = watchLayout([wrapper, scroller, grid()].filter((el): el is Element => el !== null), measure);
+  const onScroll = (): void => runLayoutSteps([measure]);
 
-  observed.forEach((el) => observer.observe(el));
-  scroller.addEventListener('scroll', measure, { passive: true });
+  scroller.addEventListener('scroll', onScroll, { passive: true });
 
   return () => {
     observer.disconnect();
-    scroller.removeEventListener('scroll', measure);
+    scroller.removeEventListener('scroll', onScroll);
     clear();
   };
 };

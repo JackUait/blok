@@ -13,6 +13,7 @@ import type { BlockOrigin, BlockToolData, PasteEvent, OutputBlockData } from '..
 import type { BlockTuneData } from '../../../../types/block-tunes/block-tune-data';
 import type { Block } from '../../block';
 import { logLabeled } from '../../utils';
+import { indexIn } from '../../utils/block-structure';
 import { resolveRuntimeEnv, validateHierarchy, validateTreeOrder } from '../../utils/hierarchy-invariant';
 import type { TreePlacement } from '../../utils/tree-order';
 import { BlockInsertion, type PasteOptions } from './block-insertion';
@@ -41,7 +42,8 @@ export class BlockOperations implements OperationsContext {
   public readonly factory: BlockFactory;
   public readonly hierarchy: BlockHierarchy;
   private _yjsSync!: BlockYjsSync; // Set via setter after initialization
-  private _parentWriter?: (block: Block, parentId: string | null) => void;
+  private _parentWriter?: OperationsContext['parentWriter'];
+  private _runParentWriter?: OperationsContext['runParentWriter'];
   public readonly blockDidMutated: BlockDidMutated;
 
   private readonly insertion: BlockInsertion;
@@ -120,16 +122,24 @@ export class BlockOperations implements OperationsContext {
   /**
    * Set the document-aware reparent (BlockManager.setBlockParent).
    * @param writer - reparent that also writes the shared document
+   * @param runWriter - the same for siblings next to each other
    */
-  public setParentWriter(writer: (block: Block, parentId: string | null) => void): void {
+  public setParentWriter(writer: OperationsContext['parentWriter'], runWriter?: OperationsContext['runParentWriter']): void {
     this._parentWriter = writer;
+    this._runParentWriter = runWriter;
   }
 
   /**
    * Document-aware reparent; memory-only until BlockManager sets one.
    */
-  public get parentWriter(): (block: Block, parentId: string | null) => void {
+  public get parentWriter(): OperationsContext['parentWriter'] {
     return this._parentWriter ?? ((block, parentId) => this.hierarchy.setBlockParent(block, parentId));
+  }
+
+  /** {@link parentWriter} for siblings. */
+  public get runParentWriter(): OperationsContext['runParentWriter'] {
+    return this._runParentWriter
+      ?? ((run, parentId) => this.hierarchy.inLeavingOrder(run, parentId).forEach(block => this.parentWriter(block, parentId)));
   }
 
   /**
@@ -246,7 +256,7 @@ export class BlockOperations implements OperationsContext {
       return this.currentIndexHint;
     }
 
-    const index = blocks.indexOf(current);
+    const index = indexIn(blocks, current);
     // Replace paths swap in a new Block object with the same id; follow it.
     const found = index >= 0 ? current : this.repository.getBlockById(current.id);
 
@@ -258,7 +268,7 @@ export class BlockOperations implements OperationsContext {
     }
 
     this.current = found;
-    this.currentIndexHint = found === current ? index : blocks.indexOf(found);
+    this.currentIndexHint = found === current ? index : indexIn(blocks, found);
 
     return this.currentIndexHint;
   }
@@ -508,7 +518,18 @@ export class BlockOperations implements OperationsContext {
    * @param blocksStore - The blocks store to modify
    */
   public moveTo(block: Block, placement: TreePlacement, blocksStore: BlocksStore): void {
-    this.runOperation('moveTo', () => this.mutation.moveTo(block, placement, blocksStore));
+    this.moveAllTo([ block ], placement, blocksStore);
+  }
+
+  /**
+   * Moves blocks, each with its subtree, one after another to a parent and
+   * sibling. See BlockMutation.moveTo.
+   * @param roots - the blocks to move, in document order, none inside another
+   * @param placement - their new parent and the first one's previous sibling
+   * @param blocksStore - The blocks store to modify
+   */
+  public moveAllTo(roots: readonly Block[], placement: TreePlacement, blocksStore: BlocksStore): void {
+    this.runOperation('moveTo', () => this.mutation.moveTo(roots, placement, blocksStore));
   }
 
   /**

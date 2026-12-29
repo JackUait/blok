@@ -1,10 +1,10 @@
 import { AgentFailure, failure, problemOf } from './errors';
-import { applyEdits } from './json-applier';
-import { mediaProblems, unsafeUrlProblems } from './media-gate';
+import { applyEdits, shareValue } from './json-applier';
+import { hasUrlCells, mediaProblems, unsafeUrlProblems } from './media-gate';
 import { PREPARE_PENDING } from './plan-state';
 import { fieldRules } from './variant-hint';
 
-import type { AgentError, PlannedBlock } from '../../../types/agent';
+import type { AgentError, Edit, PlannedBlock } from '../../../types/agent';
 import type { PlanState } from './plan-state';
 import type { DocSnapshot } from './snapshot';
 import type { JsonSchema } from './types';
@@ -70,7 +70,9 @@ const checkKeys = (
   type: string | undefined,
   patch: Record<string, unknown>
 ): AgentError | undefined => {
-  const written = Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== null));
+  const written = Object.values(patch).includes(null)
+    ? Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== null))
+    : patch;
 
   if (type === undefined || Object.keys(written).length === 0) {
     return undefined;
@@ -100,12 +102,41 @@ export const validateWrites = (state: PlanState, snapshot: DocSnapshot): void =>
     }
   };
 
+  // Plain edits change neither a block's type nor its place, so the replay takes them in when something else reads it.
+  const waiting: Edit[] = [];
+  const urlCells = new Map<string, boolean>();
+  const isPlainRow = (edit: Edit): boolean => {
+    if (edit.op !== 'setData' || state.ctx.ports.media !== undefined || !state.plain.has(edit)) {
+      return false;
+    }
+    const block = replay.get(edit.id);
+    const parentId = block?.parent ?? '';
+    const known = urlCells.get(parentId) ?? hasUrlCells(block?.type, replay.get(parentId));
+
+    urlCells.set(parentId, known);
+
+    return !known;
+  };
+
   for (const [index, edit] of state.edits.entries()) {
     const commandIndex = state.editCommand[index];
 
     if (commandIndex === undefined) {
       throw new Error('Planned edit has no command index.');
     }
+    if (edit.op === 'setData' && isPlainRow(edit)) {
+      add(checkKeys(state, commandIndex, edit.id, replay.get(edit.id)?.type, edit.patch));
+      waiting.push(edit);
+      continue;
+    }
+    // No URL field and no HTML of its own: with no media hook, only the schema can refuse it.
+    if (edit.op === 'setRichText' && state.ctx.ports.media === undefined) {
+      add(checkKeys(state, commandIndex, edit.id, replay.get(edit.id)?.type, { [edit.field]: edit.value }));
+      waiting.push(edit);
+      continue;
+    }
+    applyEdits(replay, waiting.splice(0), null, shareValue);
+    urlCells.clear();
     switch (edit.op) {
       case 'insert':
         checkTree(state, commandIndex, edit.block).forEach(add);
@@ -136,7 +167,7 @@ export const validateWrites = (state: PlanState, snapshot: DocSnapshot): void =>
         richTextFields: type => state.tool(type)?.entry.richTextFields ?? [],
       }).forEach(add);
     }
-    applyEdits(replay, [edit], null);
+    applyEdits(replay, [edit], null, shareValue);
   }
 
   const [first, ...rest] = rejected;

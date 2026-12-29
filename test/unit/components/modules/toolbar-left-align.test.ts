@@ -14,7 +14,7 @@
  * 4. close() resets the toolbar content wrapper's marginLeft.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EventsDispatcher } from '../../../../src/components/utils/events';
 import { Toolbar } from '../../../../src/components/modules/toolbar';
@@ -22,6 +22,7 @@ import type { BlokEventMap } from '../../../../src/components/events';
 import type { BlokModules } from '../../../../src/types-internal/blok-modules';
 import type { Block } from '../../../../src/components/block';
 import { DATA_ATTR } from '../../../../src/components/constants/data-attributes';
+import { editingKit } from '../../../../src/components/modules/editing';
 
 /**
  * Create a minimal Toolbar instance pre-wired for moveAndOpen testing.
@@ -92,6 +93,11 @@ function createToolbar(blokOverrides: Partial<BlokModules> = {}): {
 }
 
 // ─── tests ──────────────────────────────────────────────────────────────────
+
+// The toolbox comes with the editing kit.
+beforeAll(async () => {
+  await editingKit.load();
+});
 
 describe('Toolbar moveAndOpen — leftAlignElement update', () => {
   beforeEach(() => {

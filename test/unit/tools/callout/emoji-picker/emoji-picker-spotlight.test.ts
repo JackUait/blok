@@ -42,6 +42,7 @@ const svgBody = (markup: string): string => {
   const holder = document.createElement('div');
 
   holder.innerHTML = markup.trim();
+  holder.querySelector('svg')?.removeAttribute('data-emoji-nav-icon');
 
   return holder.innerHTML.replace(/\s+/g, ' ');
 };

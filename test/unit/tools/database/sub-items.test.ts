@@ -17,6 +17,18 @@ const view = (patch: Partial<DatabaseViewConfig> = {}): DatabaseViewConfig =>
   ({ id: 'v', name: 'T', type: 'table', position: 'a0', sorts: [], filters: [], visibleProperties: [], ...patch });
 
 describe('sub-items', () => {
+  it('nests many rows with a few looks at each, not one look at every row for each row', () => {
+    const many = Array.from({ length: 200 }, (_value, i) => row(`p${String(i).padStart(3, '0')}`, i % 10 === 0 ? undefined : `p${String(i - (i % 10)).padStart(3, '0')}`));
+    const parents = parentMap(many, 'parent');
+    const look = vi.spyOn(parents, 'get');
+    const nested = nestRows(many, many, parents, { id: 'v', name: 'V', type: 'table', position: 'a0', sorts: [], filters: [], visibleProperties: [], subItemsFilter: 'parentsAndSubItems' }, new Set(['p010']));
+
+    expect(look.mock.calls.length).toBeLessThanOrEqual(many.length * 3);
+    expect(nested.map((line) => line.row.id).slice(0, 4)).toEqual(['p000', 'p010', 'p011', 'p012']);
+    expect(nested).toHaveLength(20 + 9);
+    expect(nested[0].hasChildren).toBe(true);
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
   });

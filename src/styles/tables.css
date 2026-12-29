@@ -23,7 +23,7 @@
 [data-blok-table-row-half] > [data-blok-table-cell] > [data-blok-table-cell-blocks] {
   transform: translateY(calc(-1 * var(--_blok-table-emoji-line-extra)));
 }
-[data-blok-table-row]:has(+ [data-blok-table-row-half]) > [data-blok-table-cell] {
+[data-blok-table-row][data-blok-table-row-above-half] > [data-blok-table-cell] {
   border-bottom-color: transparent !important;
   background-image: linear-gradient(
     to top,
@@ -222,8 +222,21 @@
  * line, so its arc meets the table's arc as one ring. The lines are physical
  * in both directions, so the split logical corners mirror in RTL.
  */
-/* The bleed vars stop here and the hang vars are not inherited (registered in
-   table-bleed.ts), so the cells never carry them. */
+/* Written on the block's content element, read by the scroller two levels down, and
+   registered without inheritance (table-properties.ts): each level must pull them in. */
+[data-blok-table-root],
+[data-blok-table-scroll] {
+  --_blok-table-reach-start: inherit;
+  --_blok-table-reach-end: inherit;
+}
+
+/* Tells table-bleed.ts that this sheet reads the reach vars. */
+[data-blok-table-root] {
+  --_blok-table-reads-reach: 1;
+}
+
+/* An editor of Blok 3.0 or older on the same page uses this sheet too. It writes the
+   inherited bleed vars, which stop here. The hang vars are not inherited. */
 [data-blok-table-scroll] > table {
   --_blok-table-bleed-start: initial;
   --_blok-table-bleed-end: initial;
@@ -236,7 +249,7 @@
 
 /*
  * A top-level table scrolls across the whole editor, like Notion: the scroller
- * hangs out to the editor's edges (bleed vars, from table-bleed.ts) and pads
+ * hangs out to the editor's edges (reach vars, from table-bleed.ts) and pads
  * the table back to the text column. Scrolled to the end, the table stops
  * 32px before the editor's end. The end padding equals the hang, so a percent
  * table stays as wide as the wrapper's content box; the table's negative end
@@ -248,11 +261,11 @@
  */
 [data-blok-table-scroll] {
   --_blok-table-pill-room: 8px;
-  --_blok-table-hang: max(var(--_blok-table-pill-room), var(--_blok-table-bleed-end, 0px));
-  --_blok-table-end-room: max(var(--_blok-table-pill-room), min(var(--_blok-table-bleed-end, 0px), 32px));
+  --_blok-table-hang: max(var(--_blok-table-pill-room), var(--_blok-table-reach-end, 0px), var(--_blok-table-bleed-end, 0px));
+  --_blok-table-end-room: max(var(--_blok-table-pill-room), min(max(var(--_blok-table-reach-end, 0px), var(--_blok-table-bleed-end, 0px)), 32px));
 
-  margin-inline-start: calc(-1 * var(--_blok-table-bleed-start, 0px));
-  padding-inline-start: var(--_blok-table-bleed-start, 0px);
+  margin-inline-start: calc(-1 * max(var(--_blok-table-reach-start, 0px), var(--_blok-table-bleed-start, 0px)));
+  padding-inline-start: max(var(--_blok-table-reach-start, 0px), var(--_blok-table-bleed-start, 0px));
   margin-inline-end: calc(-1 * var(--_blok-table-hang));
   padding-inline-end: var(--_blok-table-hang);
   /* No rubber-band at the scroll ends. The bounce moves the grid by a compositor
@@ -514,6 +527,8 @@
   gap (ADD_BAR_HIT + ADD_BAR_GAP in table-add-controls.ts).
 */
 [data-blok-table-fullscreen] [data-blok-table-scroll] {
+  --_blok-table-reach-start: 0px;
+  --_blok-table-reach-end: 0px;
   --_blok-table-bleed-start: 0px;
   --_blok-table-bleed-end: 0px;
 
@@ -880,10 +895,4 @@
   [data-blok-table-fullscreen-toggle] {
     opacity: 1;
   }
-}
-
-/* A drag over cells selects cells, not text. */
-[data-blok-tool="table"] [data-blok-gesture-owner] {
-  -webkit-user-select: none;
-  user-select: none;
 }

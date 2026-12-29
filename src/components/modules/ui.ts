@@ -29,9 +29,10 @@ import { hasUnsafeScheme } from '../utils/sanitize-url';
 import { isSamePageLink } from '../../tools/link/registry';
 
 // Controllers and handlers
+import { editingKit } from './editing';
 import { BlockHoverController } from './uiControllers/controllers/blockHover';
-import { GestureController } from './uiControllers/controllers/gesture';
-import { KeyboardController } from './uiControllers/controllers/keyboard';
+import type { GestureController } from './uiControllers/controllers/gesture';
+import type { KeyboardController } from './uiControllers/controllers/keyboard';
 import { SelectionController } from './uiControllers/controllers/selection';
 import { createDocumentClickedHandler } from './uiControllers/handlers/click';
 import { placeCaretBesideRow } from './uiControllers/handlers/row-click';
@@ -40,6 +41,8 @@ import { ToggleShortcuts } from '../../tools/toggle/toggle-shortcuts';
 import { ANNOTATION_ATTR } from '../../shared/annotation-mark';
 import { EQUATION_SOURCE_ATTR } from '../../shared/equation-mark';
 import { watchBlockNeighbors } from '../utils/block-neighbors';
+import { setupSlicesOf, type SliceTask } from '../utils/slices';
+import { setAttributeIfChanged } from '../utils/write-if-changed';
 
 /**
  * Classes that hide an empty, focused block's placeholder while the toolbox is open.
@@ -115,6 +118,8 @@ export class UI extends Module<UINodes> {
   private selectionController: SelectionController | null = null;
   private blockHoverController: BlockHoverController | null = null;
   private toggleShortcuts: ToggleShortcuts | null = null;
+
+  private lateRebind: SliceTask | null = null;
 
   /**
    * Hoverable card shown when the pointer rests on a link while editing —
@@ -312,25 +317,7 @@ export class UI extends Module<UINodes> {
    * Initialize controllers with their dependencies
    */
   private initializeControllers(): void {
-    /**
-     * Keyboard controller needs someToolbarOpened callback to avoid circular dependencies
-     */
-    this.keyboardController = new KeyboardController({
-      config: this.config,
-      eventsDispatcher: this.eventsDispatcher,
-      someToolbarOpened: () => this.someToolbarOpened,
-    });
-    this.keyboardController.state = this.Blok;
-    this.keyboardController.setRedactorElement(this.nodes.redactor);
     this.stopBlockNeighbors = watchBlockNeighbors(this.nodes.redactor);
-    this.keyboardController.setWrapperElement(this.nodes.wrapper);
-
-    this.gestureController = new GestureController({
-      config: this.config,
-      eventsDispatcher: this.eventsDispatcher,
-    });
-    this.gestureController.state = this.Blok;
-    this.gestureController.setWrapperElement(this.nodes.wrapper);
 
     /**
      * Selection controller needs wrapper element for click detection
@@ -369,6 +356,34 @@ export class UI extends Module<UINodes> {
     });
   }
 
+  /** The controllers only editing needs. Their code is in the editing kit. */
+  private ensureEditingControllers(): void {
+    const kit = editingKit.loaded;
+
+    if (kit === null || this.keyboardController !== null) {
+      return;
+    }
+
+    /**
+     * Keyboard controller needs someToolbarOpened callback to avoid circular dependencies
+     */
+    this.keyboardController = new kit.KeyboardController({
+      config: this.config,
+      eventsDispatcher: this.eventsDispatcher,
+      someToolbarOpened: () => this.someToolbarOpened,
+    });
+    this.keyboardController.state = this.Blok;
+    this.keyboardController.setRedactorElement(this.nodes.redactor);
+    this.keyboardController.setWrapperElement(this.nodes.wrapper);
+
+    this.gestureController = new kit.GestureController({
+      config: this.config,
+      eventsDispatcher: this.eventsDispatcher,
+    });
+    this.gestureController.state = this.Blok;
+    this.gestureController.setWrapperElement(this.nodes.wrapper);
+  }
+
   /**
    * Toggle read-only state
    *
@@ -382,6 +397,9 @@ export class UI extends Module<UINodes> {
    * @param {boolean} readOnlyEnabled - "read only" state
    */
   public toggleReadOnly(readOnlyEnabled: boolean): void {
+    // A rebind still queued for editing must not run in read-only mode.
+    this.lateRebind?.cancel();
+
     /**
      * Expose the read-only state in the DOM as a public styling hook.
      */
@@ -455,22 +473,14 @@ export class UI extends Module<UINodes> {
      */
     this.updateBlocksContentEditable(true);
 
-    const idleCallback = window.requestIdleCallback;
-
-    if (typeof idleCallback !== 'function') {
-      return;
-    }
-
     /**
      * Re-bind on idle to preserve historical behavior when additional nodes appear later.
      */
-    idleCallback(() => {
+    this.lateRebind = setupSlicesOf(this.eventsDispatcher).add(() => {
       // destroy() can come first: listeners bound after it are never removed.
       if (!this.isDestroyed) {
         bindListeners();
       }
-    }, {
-      timeout: 2000,
     });
   }
 
@@ -503,7 +513,7 @@ export class UI extends Module<UINodes> {
   public checkEmptiness(): void {
     const { BlockManager } = this.Blok;
 
-    this.nodes.wrapper.setAttribute(DATA_ATTR.empty, BlockManager.isBlokEmpty ? 'true' : 'false');
+    setAttributeIfChanged(this.nodes.wrapper, DATA_ATTR.empty, BlockManager.isBlokEmpty ? 'true' : 'false');
   }
 
   /**
@@ -563,7 +573,10 @@ export class UI extends Module<UINodes> {
     }
 
     this.nodes.wrapper.classList.toggle('[direction:rtl]', isRtl);
-    this.nodes.wrapper.setAttribute('dir', direction);
+    // Chrome styles every block again on a dir write, even an unchanged one.
+    if (flipped) {
+      this.nodes.wrapper.setAttribute('dir', direction);
+    }
     // The content column mirrors, so the cached rect is on the old side.
     this.contentRectCache = null;
 
@@ -642,13 +655,15 @@ export class UI extends Module<UINodes> {
    * @param options - `live`: edits already reach the host, so the blocks take input while the skeleton fades
    */
   public async hideLoading(options: { live?: boolean } = {}): Promise<void> {
+    const { loading } = this;
+
     // destroy() may call this before BlockManager is prepared, when blocks cannot be read yet.
-    if (this.loading === null) {
+    if (loading === null) {
       return;
     }
 
     if (this.isDestroyed) {
-      this.loading.destroy();
+      loading.destroy();
 
       return;
     }
@@ -657,7 +672,7 @@ export class UI extends Module<UINodes> {
     const targets = ((): HTMLElement[] => {
       try {
         // Bar i must land on block i's visible content box. Direct child only, so a nested block's box is never picked.
-        return this.Blok.BlockManager.blocks.map(({ holder }) =>
+        return this.Blok.BlockManager.blocks.slice(0, loading.barCount).map(({ holder }) =>
           holder.querySelector<HTMLElement>(`:scope > [${DATA_ATTR.elementContent}]`) ?? holder
         );
       } catch (error) {
@@ -667,7 +682,7 @@ export class UI extends Module<UINodes> {
       }
     })();
 
-    await this.loading.hide(targets, options);
+    await loading.hide(targets, options);
   }
 
   /**
@@ -1309,6 +1324,7 @@ export class UI extends Module<UINodes> {
      * Enable keyboard controller for document keydown handling
      * Keyboard controller also handles beforeinput and caret capture
      */
+    this.ensureEditingControllers();
     // Before the keyboard controller: both listen on the document in the
     // capture phase, and a gesture must start before an undo key replays.
     this.gestureController?.enable();

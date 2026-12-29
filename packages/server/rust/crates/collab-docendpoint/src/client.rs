@@ -557,8 +557,13 @@ fn version_of(envelope: &Node) -> Result<Option<String>, Error> {
 /// default encoder: escapes as Utf8JsonWriter, numbers as .NET formats
 /// them, and refused past depth 512.
 pub fn serialize(value: &Value) -> Result<Vec<u8>, Error> {
+    serialize_at(value, 0)
+}
+
+/// Writes a value that sits `depth` levels deep in a document.
+pub fn serialize_at(value: &Value, depth: usize) -> Result<Vec<u8>, Error> {
     let mut out = Vec::new();
-    append_net(&mut out, value, 0).map_err(|too_deep| {
+    append_net(&mut out, value, depth).map_err(|too_deep| {
         if too_deep {
             endpoint_error(format!(
                 "collab: the document is nested too deeply to send (over {JSON_MAX_DEPTH} levels)."

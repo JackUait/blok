@@ -4,6 +4,7 @@ import type { TableModel } from '../../../../src/tools/table/table-model';
 import type { TableData, TableConfig } from '../../../../src/tools/table/types';
 import { isCellWithBlocks } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 /**
  * A Yjs replay hands setData the converged grid. When a merge raced a peer's
@@ -25,6 +26,7 @@ const createMockAPI = (): API => ({
   },
   i18n: { t: (key: string) => key },
   blocks: {
+    insertMany: insertManyViaInsert,
     insert: vi.fn().mockImplementation(() => {
       const holder = document.createElement('div');
       const id = `mock-${Math.random().toString(36).slice(2, 8)}`;

@@ -189,6 +189,17 @@ const createHarness = (): Harness => {
       });
     },
     ensureCellHasBlock: vi.fn(),
+    replaceCellContents: (entries: ReadonlyArray<{ cell: HTMLElement; blocks: ClipboardBlockData[] }>): void => {
+      entries.forEach(({ cell, blocks: lines }) => {
+        cellBlocks.deleteBlocks(cellBlocks.getBlockIdsFromCells([cell]));
+        lines.forEach(line => {
+          const block = cellBlocks.insertClipboardBlock(line);
+
+          cell.querySelector(`[${CELL_BLOCKS_ATTR}]`)?.appendChild(block.holder);
+          cellBlocks.insertClipboardChildren(block.id, line.children);
+        });
+      });
+    },
     focusClearedCell: vi.fn(),
     indexAfterTableSubtree: (): number => blocks.size,
   } as unknown as TableCellBlocks;

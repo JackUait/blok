@@ -14,12 +14,18 @@
  * entry holds a `<name>-2`, `<name>-3`… marker before each later part, and
  * main.css holds the same marker where that part goes.
  */
+import { DATA_ATTR } from '../constants/data-attributes';
+
+import { eachToolClass } from './tool-classes';
 
 /** Each entry imports a file from src/styles/lazy, which Tailwind compiles like main.css. */
 const LOADERS = {
   fonts: () => import('../../styles/lazy/fonts.css?inline'),
   database: () => import('../../styles/lazy/database.css?inline'),
   'block-preview': () => import('../../styles/lazy/block-preview.css?inline'),
+  'preview-motion': () => import('../../styles/lazy/preview-motion.css?inline'),
+  editing: () => import('../../styles/lazy/editing.css?inline'),
+  'phone-sheet': () => import('../../styles/lazy/phone-sheet.css?inline'),
   presence: () => import('../../styles/lazy/presence.css?inline'),
   media: () => import('../../styles/lazy/media.css?inline'),
   askai: () => import('../../styles/lazy/askai.css?inline'),
@@ -46,12 +52,24 @@ export const BOOT_SHEET_WAIT_MS = 3000;
 
 const EAGER_ID = 'blok-styles';
 
+/**
+ * Sheets that every page loads after its blocks. An element of its own is not
+ * enough for them: Firefox restyles every block for a selector of attributes
+ * only, WebKit for an `@supports` or a `@keyframes`, and Chromium for an
+ * `@property`. So such a sheet hangs its rules on a class, and its animations
+ * are a sheet for {@link sheetsForEditing}. Their markers are main.css's last rules.
+ */
+const AFTER_BLOCKS: ReadonlySet<string> = new Set(['block-preview', 'preview-motion']);
+
 /** On every element after the first. Holds the sheet's name, or nothing for a piece of main.css. */
 const PART_ATTRIBUTE = 'data-blok-styles';
 
 interface Registry {
   css: Map<string, string>;
+  /** Downloaded ahead by {@link downloadSheets}, not in use yet. */
+  downloaded: Map<string, string>;
   loads: Map<string, Promise<void>>;
+  startedAt: Map<string, number>;
   /** Sheets already written beside a given #blok-styles. */
   written: WeakMap<Element, Set<string>>;
 }
@@ -72,7 +90,7 @@ const registry = (): Registry => {
     return existing;
   }
 
-  const created: Registry = { css: new Map(), loads: new Map(), written: new WeakMap() };
+  const created: Registry = { css: new Map(), downloaded: new Map(), loads: new Map(), startedAt: new Map(), written: new WeakMap() };
 
   scope[REGISTRY] = created;
 
@@ -95,6 +113,13 @@ const partsOf = (name: string, sheet: string, index = 1): Array<[string, string]
     ? [[marker, sheet]]
     : [[marker, sheet.slice(0, found.index)], ...partsOf(name, sheet.slice(found.index + found[0].length), index + 1)];
 };
+
+const SUPPORTS = /@supports ([^{]+)\{((?:[^{}]*\{[^{}]*\})*)\}/g;
+
+/** The compiler wraps newer colors in `@supports`. Answered here, so the browser meets none. */
+const withoutSupports = (css: string): string => typeof CSS === 'undefined' || typeof CSS.supports !== 'function'
+  ? css
+  : css.replace(SUPPORTS, (_whole, condition: string, rules: string) => CSS.supports(condition.trim()) ? rules : '');
 
 /** main.css cut at its markers. A marker is a piece too, with its sheet's name. */
 const piecesOf = (css: string): Array<{ name: string; css: string }> => {
@@ -150,7 +175,7 @@ export const writeLoadedSheets = (): void => {
   const after = [...before];
   const homeless: HTMLStyleElement[] = [];
 
-  missing.flatMap(([name, sheet]) => partsOf(name, sheet)).forEach(([marker, part]) => {
+  missing.flatMap(([name, sheet]) => partsOf(name, AFTER_BLOCKS.has(name) ? withoutSupports(sheet) : sheet)).forEach(([marker, part]) => {
     const pattern = markerOf(marker);
     const home = after.findIndex((text) => pattern.test(text));
 
@@ -191,20 +216,50 @@ export const mountStyles = (css: string, nonce: string | undefined): void => {
 };
 
 /**
+ * Fetches sheets a page may need later without using them: a write restyles the
+ * whole page, a dropped frame in a long document. {@link loadSheets} then writes them at once.
+ */
+export const downloadSheets = (names: readonly LazySheet[]): void => {
+  const { downloaded, loads } = registry();
+
+  names.filter((name) => !loads.has(name) && !downloaded.has(name)).forEach((name) => {
+    LOADERS[name]()
+      .then((module) => downloaded.set(name, module.default))
+      .catch(() => undefined);
+  });
+};
+
+/**
  * Loads lazy sheets, each once per page, and writes the new ones together when
- * the last has arrived. Never rejects: a failed load leaves the marker in
+ * the last has arrived: in the caller's task when all were downloaded ahead. Never rejects: a failed load leaves the marker in
  * place. It is not retried, because browsers keep a failed import's result.
  */
 export const loadSheets = async (names: readonly LazySheet[]): Promise<void> => {
-  const { css, loads } = registry();
+  const { css, downloaded, loads, startedAt } = registry();
   const fresh = [...new Set(names)].filter((name) => !loads.has(name));
-  const arrived = Promise.all(fresh.map((name) => LOADERS[name]()
+  const ahead = fresh.flatMap((name): Array<[LazySheet, string]> => {
+    const sheet = downloaded.get(name);
+
+    return sheet === undefined ? [] : [[name, sheet]];
+  });
+
+  if (ahead.length > 0 && ahead.length === fresh.length) {
+    ahead.forEach(([name, sheet]) => css.set(name, sheet));
+    writeLoadedSheets();
+    fresh.forEach((name) => loads.set(name, Promise.resolve()));
+  }
+
+  const missing = fresh.filter((name) => !loads.has(name));
+  const arrived = Promise.all(missing.map((name) => LOADERS[name]()
     .then((module) => {
       css.set(name, module.default);
     })
     .catch(() => undefined))).then(writeLoadedSheets);
 
-  fresh.forEach((name) => loads.set(name, arrived));
+  missing.forEach((name) => {
+    loads.set(name, arrived);
+    startedAt.set(name, performance.now());
+  });
 
   await Promise.all(names.map((name) => loads.get(name)));
 };
@@ -242,51 +297,90 @@ export const toolSheets = (toolClass: unknown): LazySheet[] => {
  */
 export const sheetsOfTools = (tools: unknown): LazySheet[] => {
   const found = new Set<LazySheet>();
-  const seen = new Set<unknown>();
 
-  const visit = (entry: unknown): void => {
-    const toolClass: unknown = typeof entry === 'object' && entry !== null ? (entry as { class?: unknown }).class : entry;
-
-    if (typeof toolClass !== 'function' || seen.has(toolClass)) {
-      return;
-    }
-    seen.add(toolClass);
-    toolSheets(toolClass).forEach((name) => found.add(name));
-
-    const linked = toolClass as { provides?: unknown; companionTools?: unknown };
-
-    [linked.provides, linked.companionTools].forEach((map) => {
-      if (typeof map === 'object' && map !== null) {
-        Object.values(map).forEach(visit);
-      }
-    });
-  };
-
-  if (typeof tools === 'object' && tools !== null) {
-    Object.values(tools).forEach(visit);
-  }
+  eachToolClass(tools, (toolClass) => toolSheets(toolClass).forEach((name) => found.add(name)));
 
   return [...found];
 };
 
-/** Runs `task` when the page is idle; no-op without a window. */
-export const whenIdle = (task: () => void): void => {
-  if (typeof window === 'undefined') {
+/**
+ * What a page loads before it can be edited: every tool's sheets, the pickers and grips only editing
+ * shows, and the animations of the toolbox preview card. WebKit restyles every block when those come in later.
+ */
+export const sheetsForEditing = (tools: unknown): LazySheet[] => ['editing', 'preview-motion', ...sheetsOfTools(tools)];
+
+/** Above this, looking for the tools a document uses would slow its first screen. */
+const MAX_BLOCKS_READ = 10_000;
+
+/**
+ * The sheets a document needs to be read: those of the tools its blocks name.
+ * Every tool's when the blocks cannot tell: a host changes them while they
+ * render, a type is not in the `tools` config, or a database can open rows
+ * whose content is not here yet.
+ */
+const sheetsOfDocument = (
+  config: { tools?: unknown; onBeforeRender?: unknown; migrations?: unknown },
+  blocks: unknown
+): LazySheet[] => {
+  const all = sheetsOfTools(config.tools);
+
+  if (all.length === 0 || config.onBeforeRender !== undefined || config.migrations !== undefined || !Array.isArray(blocks) || blocks.length > MAX_BLOCKS_READ) {
+    return all;
+  }
+
+  const tools = new Map<unknown, unknown>(Object.entries(config.tools ?? {}));
+  const types = [...new Set(blocks.map((block: { type?: unknown } | null) => block?.type))];
+
+  const named = sheetsOfTools(types.map((type) => tools.get(type)));
+
+  return named.includes('database') || !types.every((type) => type === 'paragraph' || tools.has(type)) ? all : named;
+};
+
+/**
+ * What a page that is only read loads.
+ * The switch to editing writes the missing sheets in one go. When every tool's sheet is in already, the editing
+ * one would cost a restyle of the whole page there, so it comes along here.
+ * @param blocks - what the page shows; leave it out when that is not known
+ */
+export const sheetsForReading = (config: Parameters<typeof sheetsOfDocument>[0], blocks?: unknown): LazySheet[] => {
+  const names = blocks === undefined ? sheetsOfTools(config.tools) : sheetsOfDocument(config, blocks);
+  const { loads } = registry();
+
+  return sheetsOfTools(config.tools).every((name) => names.includes(name) || loads.has(name)) ? [...names, 'editing'] : names;
+};
+
+/** How much longer a sheet is worth waiting for. Counted from its first request, so waits do not add up. */
+const waitLeft = (name: LazySheet): number => {
+  const now = performance.now();
+
+  return isSheetLoaded(name) ? 0 : Math.max(0, BOOT_SHEET_WAIT_MS - (now - (registry().startedAt.get(name) ?? now)));
+};
+
+/** Loads the sheets and waits for the missing ones, at most as long as boot does. */
+export const readySheets = async (names: readonly LazySheet[]): Promise<void> => {
+  const loaded = loadSheets(names);
+  const wait = Math.max(0, ...names.map(waitLeft));
+
+  if (wait > 0) {
+    await waitAtMost(loaded, wait);
+  }
+};
+
+/**
+ * Loads the sheets and shows the element only once they are in, so it is never seen unstyled.
+ * A sheet that fails or stalls shows it anyway.
+ */
+export const showWithSheets = (element: HTMLElement, names: readonly LazySheet[]): void => {
+  if (names.every(isSheetLoaded)) {
     return;
   }
-  const run = (): void => {
-    if (typeof window === 'undefined') {
-      return;
-    }
-    task();
-  };
 
-  if (typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(run);
+  const ready = readySheets(names);
 
-    return;
+  if (names.some((name) => waitLeft(name) > 0)) {
+    element.setAttribute(DATA_ATTR.awaitsStyles, '');
+    void ready.then(() => element.removeAttribute(DATA_ATTR.awaitsStyles));
   }
-  setTimeout(run, 1);
 };
 
 /** Resolves when `promise` does, or after `ms`, whichever comes first. */

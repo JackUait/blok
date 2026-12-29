@@ -1240,6 +1240,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const DATABASE_EDITOR_OPEN_HIDES_ACTIONS_BYTES = 297;
     // main.css: Tailwind skips the pptx engine folder (cafd284d).
     const MAIN_PPTX_SOURCE_SKIP_BYTES = 119;
+    // main.css: Tailwind makes no container class from the variable name.
+    const MAIN_CONTAINER_SKIP_BYTES = 156;
     // database.css: an unchecked table checkbox fills on hover (notion-spec-2 §18.2).
     const DATABASE_CHECKBOX_HOVER_BYTES = 750;
     // database.css: peek value editors open with no fade or scale too (notion-spec-2 §19.22).
@@ -1429,7 +1431,7 @@ describe('main.css split — cascade-preserving equivalence', () => {
     // database.css: gallery, calendar and timeline start at the text column like the table (side-by-side-4 #2).
     const DATABASE_VIEW_CONTENT_INSET_BYTES = 842;
     // A lazy sheet's marker rule in main.css is longer than the @import it replaces.
-    const LAZY_SHEET_MARKER_BYTES = ['fonts', 'database', 'block-preview', 'presence']
+    const LAZY_SHEET_MARKER_BYTES = ['fonts', 'database', 'block-preview', 'preview-motion', 'presence']
       .reduce((sum, name) => sum + `[data-blok-sheet='${name}'] { --blok-sheet: ${name}; }`.length - `@import './${name}.css';`.length, 0);
     // database.css: Edit formula help examples with "= result" and a copy button (notion-spec-2 §25.1).
     const DATABASE_FORMULA_HELP_EXAMPLES_BYTES = 851;
@@ -2216,6 +2218,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const NOTION_DERIVED_CONTRAST_BYTES = 110_566;
     // Find bar primary button hovers and presses by Notion's hover function (find.css), measured +353.
     const HOVER_FUNCTION_BYTES = 353;
+    // Place marks instead of position selectors in containers (block-gaps.css, main.css), measured +592.
+    const PLACE_MARK_BYTES = 592;
     // breadcrumb.css + its gap, separator token and tab corner: the Breadcrumb block and its page menus (2026-12-14, measured growth).
     const BREADCRUMB_BYTES = 8_977;
     // main.css + colors.css: the selection plate's Notion box, joins and fade, less the database's own fade (2026-12-15, measured growth).
@@ -2506,6 +2510,7 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + DATABASE_ROLLUP_CELL_ACTIONS_BYTES
       + DATABASE_EDITOR_OPEN_HIDES_ACTIONS_BYTES
       + MAIN_PPTX_SOURCE_SKIP_BYTES
+      + MAIN_CONTAINER_SKIP_BYTES
       + DATABASE_CHECKBOX_HOVER_BYTES
       + DATABASE_VALUE_EDITOR_NO_MOTION_BYTES
       + DATABASE_PLACE_VIEW_BAR_BYTES
@@ -2952,7 +2957,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + BLOCK_FLASH_BYTES
       + NOTION_COLOR_TOKENS_BYTES
       + NOTION_DERIVED_CONTRAST_BYTES
-      + HOVER_FUNCTION_BYTES;
+      + HOVER_FUNCTION_BYTES
+      + PLACE_MARK_BYTES;
     const counted = new Set<string>();
     // A lazy entry holds no rules of its own, only the import of the sheet it loads.
     const actual = lazyEntries().reduce(

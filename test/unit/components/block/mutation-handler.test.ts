@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { MutationHandler } from '../../../../src/components/block/mutation-handler';
+import { drawStyles } from '../../../../src/components/utils/drawn-styles';
 import { DATA_ATTR } from '../../../../src/components/constants/data-attributes';
 import { EventsDispatcher } from '../../../../src/components/utils/events';
 import type { BlokEventMap } from '../../../../src/components/events';
@@ -451,6 +452,51 @@ describe('MutationHandler', () => {
       const result = mutationHandler.handleMutation([mutation]);
 
       expect(result.shouldFireUpdate).toBe(false);
+    });
+  });
+
+  describe('handleMutation - what a gesture draws', () => {
+    const styleOf = (target: Node): MutationRecord => createMutationRecord({ type: 'attributes', attributeName: 'style', target });
+
+    it('is a change of the block with nothing to save, until the gesture ends', () => {
+      const column = document.createElement('col');
+
+      toolElement?.append(column);
+      createMutationHandler();
+      expect(mutationHandler.handleMutation([styleOf(column)])).toMatchObject({ shouldFireUpdate: true, isDrawnOnly: false });
+
+      const end = drawStyles([column]);
+
+      expect(mutationHandler.handleMutation([styleOf(column)])).toMatchObject({ shouldFireUpdate: true, isDrawnOnly: true });
+
+      end();
+      expect(mutationHandler.handleMutation([styleOf(column)])).toMatchObject({ shouldFireUpdate: true, isDrawnOnly: false });
+    });
+
+    it('is saved when anything else changed in the same batch', () => {
+      const column = document.createElement('col');
+      const cell = document.createElement('td');
+      const chrome = document.createElement('div');
+
+      chrome.setAttribute('data-blok-mutation-free', 'true');
+      toolElement?.append(column, cell, chrome);
+      createMutationHandler();
+      const end = drawStyles([column]);
+      const others = [
+        createMutationRecord({ target: cell }),
+        createMutationRecord({ type: 'characterData', target: cell }),
+        styleOf(cell),
+        createMutationRecord({ type: 'attributes', attributeName: 'class', target: column }),
+      ];
+
+      others.forEach((other) => {
+        expect(mutationHandler.handleMutation([styleOf(column), other]).isDrawnOnly).toBe(false);
+      });
+      // What core never counts as a change does not make it one.
+      expect(mutationHandler.handleMutation([styleOf(column), styleOf(chrome)]).isDrawnOnly).toBe(true);
+      expect(mutationHandler.handleMutation([styleOf(chrome)])).toMatchObject({ shouldFireUpdate: false, isDrawnOnly: false });
+      expect(mutationHandler.handleMutation(undefined).isDrawnOnly).toBe(false);
+      end();
     });
   });
 

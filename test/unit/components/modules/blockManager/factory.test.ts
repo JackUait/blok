@@ -472,7 +472,7 @@ describe('BlockFactory', () => {
       expect(bindBlockEventsFn).toHaveBeenCalledTimes(1);
     });
 
-    it('defers event binding via requestIdleCallback when bindEventsImmediately is false', () => {
+    it('defers event binding until the page is idle when bindEventsImmediately is false', async () => {
       const block = factory.composeBlock({
         tool: 'paragraph',
         bindEventsImmediately: false,
@@ -480,8 +480,7 @@ describe('BlockFactory', () => {
 
       expect(block.name).toBe('paragraph');
       expect(bindBlockEventsFn).not.toHaveBeenCalled();
-      // requestIdleCallback should be called via polyfill
-      expect(window.requestIdleCallback).toHaveBeenCalled();
+      await vi.waitFor(() => expect(bindBlockEventsFn).toHaveBeenCalledWith(block));
     });
 
     it('does not bind events in read-only mode', () => {
@@ -718,10 +717,7 @@ describe('BlockFactory', () => {
       });
 
       expect(block.name).toBe('paragraph');
-      // Wait for the setTimeout in the polyfill to execute
-      await new Promise(resolve => setTimeout(resolve, 10));
-
-      expect(bindBlockEventsFn).toHaveBeenCalledTimes(1);
+      await vi.waitFor(() => expect(bindBlockEventsFn).toHaveBeenCalledTimes(1));
     });
   });
 });

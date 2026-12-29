@@ -233,6 +233,13 @@ impl FilesSource {
         };
         self.assert_exact_name(id, &path)?;
         let text = String::from_utf8_lossy(&bytes);
+        if let Some(document) = plain_document(&text) {
+            return Ok(Loaded {
+                document,
+                version: Some(sha256_hex(&bytes)),
+                missing: false,
+            });
+        }
         let parsed = self
             .bundle
             .call_raw(
@@ -374,7 +381,10 @@ impl FilesSource {
                 let text = std::fs::read(self.dir.join(file_name(id)))
                     .ok()
                     .map(|bytes| String::from_utf8_lossy(&bytes).into_owned());
-                json!({ "id": id, "text": text })
+                match text.as_deref().map(title_of) {
+                    Some(Some(title)) => json!({ "id": id, "title": title }),
+                    _ => json!({ "id": id, "text": text }),
+                }
             })
             .collect();
         let mut input = json!({ "entries": entries, "limit": limit });
@@ -388,6 +398,78 @@ impl FilesSource {
         Ok(Listing::from_page(&page))
     }
 }
+
+/// A file's listed title as titleOfText reads it (src/shared/mcp/files.ts),
+/// with an inner None for no title. An outer None is a text for the bundle to
+/// judge.
+fn title_of(text: &str) -> Option<Option<String>> {
+    if blok_jsruntime::nests_deeper_than(text, MAX_DOCUMENT_DEPTH) {
+        return None;
+    }
+    let members = crate::bundle::RawObject::parse(text).ok()?;
+    match members.text("title") {
+        Some(title) if title.starts_with('"') => serde_json::from_str(title).ok().map(Some),
+        _ => Some(None),
+    }
+}
+
+/// `parseDocumentText` (src/shared/mcp/files.ts) for a text it takes unchanged.
+/// None is a text for the bundle: one it refuses, or one it may have to repair.
+fn plain_document(text: &str) -> Option<String> {
+    if blok_jsruntime::nests_deeper_than(text, MAX_DOCUMENT_DEPTH) {
+        return None;
+    }
+    let members = crate::bundle::RawObject::parse(text).ok()?;
+    if !members.text("blocks")?.starts_with('[') {
+        return None;
+    }
+    compacted(text)
+}
+
+/// Valid JSON without its whitespace. None for a surrogate escape, and for a
+/// number that may be past f64: the bundle repairs the one and saves the other
+/// as null.
+fn compacted(text: &str) -> Option<String> {
+    let bytes = text.as_bytes();
+    let mut out = String::with_capacity(text.len());
+    let (mut kept, mut at, mut digits) = (0, 0, 0);
+    while at < bytes.len() {
+        let byte = bytes[at];
+        match byte {
+            b'"' => {
+                at += 1;
+                while bytes[at] != b'"' {
+                    if bytes[at] == b'\\' {
+                        at += 1;
+                        if bytes[at] == b'u' && matches!(bytes[at + 1], b'd' | b'D') {
+                            return None;
+                        }
+                    }
+                    at += 1;
+                }
+            }
+            b' ' | b'\n' | b'\r' | b'\t' => {
+                out.push_str(&text[kept..at]);
+                kept = at + 1;
+            }
+            b'e' | b'E' if digits > 0 => return None,
+            _ => {}
+        }
+        digits = if byte.is_ascii_digit() { digits + 1 } else { 0 };
+        if digits > LONGEST_PLAIN_NUMBER {
+            return None;
+        }
+        at += 1;
+    }
+    out.push_str(&text[kept..]);
+    Some(out)
+}
+
+/// No number of this many digits is past f64.
+const LONGEST_PLAIN_NUMBER: usize = 300;
+
+/// `MAX_JSON_DEPTH` (src/shared/mcp/wire-json.ts).
+const MAX_DOCUMENT_DEPTH: i64 = 48;
 
 #[cfg(unix)]
 fn file_mode(path: &Path) -> Option<u32> {

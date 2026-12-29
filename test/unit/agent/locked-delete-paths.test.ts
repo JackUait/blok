@@ -79,12 +79,29 @@ const tableHolding = (): OutputData => ({ blocks: [
   paragraph('d', 'TB'),
 ] as unknown as OutputData['blocks'] });
 
+const togglesHolding = (): OutputData => ({ blocks: [
+  { id: 'g1', type: 'toggle', content: ['g2'], data: { text: 'Outer' } },
+  { id: 'g2', type: 'toggle', parent: 'g1', content: ['cl'], data: { text: 'Inner' } },
+  { id: 'cl', type: 'column_list', parent: 'g2', content: ['c1', 'c2'], data: {} },
+  { id: 'c1', type: 'column', parent: 'cl', content: ['g3'], data: {} },
+  { id: 'c2', type: 'column', parent: 'cl', content: ['p2'], data: {} },
+  { id: 'g3', type: 'toggle', parent: 'c1', content: ['L'], data: { text: 'Deep' } },
+  ...lockedDb('L', 'g3'),
+  paragraph('p2', 'c2'),
+] as unknown as OutputData['blocks'] });
+
 /** Every agent path that removes blocks, each aimed at a subtree that holds a locked database. */
 const REMOVALS: Array<{ path: string; seed: () => OutputData; command: string; args: Record<string, unknown> }> = [
   { path: 'block.delete of a row whose page holds it', seed: rowHolding, command: 'block.delete', args: { id: 'r' } },
   { path: 'database.deleteRow of that row', seed: rowHolding, command: 'database.deleteRow', args: { id: 'D', rowId: 'r' } },
   { path: 'database.deleteOption with rows: delete', seed: rowHolding, command: 'database.deleteOption', args: { id: 'D', propertyId: 'tag', optionId: 'red', rows: 'delete' } },
   { path: 'block.delete of the holding database', seed: rowHolding, command: 'block.delete', args: { id: 'D' } },
+  { path: 'block.delete of a toggle that holds it', seed: togglesHolding, command: 'block.delete', args: { id: 'g3' } },
+  { path: 'block.delete of a toggle that holds it five levels down', seed: togglesHolding, command: 'block.delete', args: { id: 'g1' } },
+  { path: 'block.delete of a column', seed: columnsHolding, command: 'block.delete', args: { id: 'c1' } },
+  { path: 'block.delete of a tab', seed: tabsHolding, command: 'block.delete', args: { id: 't1' } },
+  { path: 'block.delete of the tabs', seed: tabsHolding, command: 'block.delete', args: { id: 'T' } },
+  { path: 'block.delete of the table', seed: tableHolding, command: 'block.delete', args: { id: 'TB' } },
   { path: 'column_list.removeColumn', seed: columnsHolding, command: 'column_list.removeColumn', args: { id: 'cl', index: 0 } },
   { path: 'block.delete of the column list', seed: columnsHolding, command: 'block.delete', args: { id: 'cl' } },
   { path: 'tabs.deleteTab', seed: tabsHolding, command: 'tabs.deleteTab', args: { id: 'T', tabId: 't1' } },
@@ -110,6 +127,23 @@ describe.each(SESSIONS)('an agent never removes a locked database (%s session)',
       const result = await run(session, command, args);
 
       expect(result.ok ? undefined : result.error).toMatchObject({ code: 'PRECONDITION_FAILED', details: { reason: 'locked', blockIds: ['L'] } });
+      expect(await idsOf(session)).toEqual(before);
+    } finally {
+      await session.close();
+    }
+  });
+
+  it('refuses a batch whose last delete takes a locked database along, and removes nothing', async () => {
+    const doc = togglesHolding();
+    const session = open({ blocks: [...Array.from({ length: 5 }, (_, index) => paragraph(`x${index}`)), ...doc.blocks] as OutputData['blocks'] });
+    const before = await idsOf(session);
+
+    try {
+      const result = await session.execute({
+        commands: ['x0', 'x1', 'x2', 'x3', 'x4', 'g1'].map(id => ({ name: 'block.delete', args: { id } })),
+      });
+
+      expect(result.ok ? undefined : result.error).toMatchObject({ code: 'PRECONDITION_FAILED', commandIndex: 5, details: { reason: 'locked', blockIds: ['L'] } });
       expect(await idsOf(session)).toEqual(before);
     } finally {
       await session.close();

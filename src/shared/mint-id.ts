@@ -5,7 +5,14 @@ export const mintId = (length = 10): string => {
   const cryptoApi = globalThis.crypto;
 
   if (typeof cryptoApi?.getRandomValues === 'function') {
-    return Array.from(cryptoApi.getRandomValues(new Uint8Array(length)), byte => ALPHABET[byte & 63]).join('');
+    const letters: string[] = [];
+
+    // A command on a big table mints an id for each row.
+    for (const byte of cryptoApi.getRandomValues(new Uint8Array(length))) {
+      letters.push(ALPHABET[byte & 63]);
+    }
+
+    return letters.join('');
   }
 
   return Array.from({ length }, () => ALPHABET[Math.floor(Math.random() * 64)]).join('');

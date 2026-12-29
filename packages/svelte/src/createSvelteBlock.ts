@@ -437,5 +437,10 @@ export function createSvelteBlock<Data = BlockToolData, Config = Record<string, 
     Object.defineProperty(SvelteBlock, key, { value, writable: true, enumerable: true, configurable: true });
   }
 
+  // Core walks the blocks that can be read-only. The method stays callable, and an override in a subclass has no mark.
+  if (spec.isReadOnly === undefined) {
+    Reflect.set(SvelteBlock.prototype.isReadOnly, Symbol.for('blok.never-read-only'), true);
+  }
+
   return SvelteBlock;
 }

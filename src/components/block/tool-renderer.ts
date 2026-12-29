@@ -1,6 +1,7 @@
 import type { BlockTool as IBlockTool , ToolConfig } from '../../../types';
 import { DATA_ATTR, TEST_ID } from '../constants';
 import { Dom as $ } from '../dom';
+import { atBatchEnd } from '../events/ChangeBatch';
 import { log } from '../utils';
 
 import { StyleManager } from './style-manager';
@@ -30,7 +31,7 @@ const getScaffold = (): { wrapper: HTMLDivElement; content: HTMLElement } => {
   return { wrapper: scaffold.wrapper, content: scaffold.content };
 };
 
-/** The rendered() calls of the blocks made in this task, for one shared frame callback. */
+/** The rendered() calls of the blocks made in this task or batch, for one shared frame callback. */
 const drawn: { calls: Array<() => void> | null } = { calls: null };
 
 /**
@@ -53,7 +54,10 @@ const inNextFrame = (call: () => void): void => {
   };
 
   drawn.calls = calls;
-  queueMicrotask(close);
+  // Blocks changed one after another are made in one task each, but drawn in one frame.
+  if (!atBatchEnd(close)) {
+    queueMicrotask(close);
+  }
   requestAnimationFrame(() => {
     close();
     calls.forEach(run => run());

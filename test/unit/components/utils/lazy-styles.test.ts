@@ -12,6 +12,8 @@ const failDatabaseChunk = (): void => {
   });
 };
 vi.mock('../../../../src/styles/lazy/block-preview.css?inline', () => ({ default: '.bp{}' }));
+vi.mock('../../../../src/styles/lazy/preview-motion.css?inline', () => ({ default: '@keyframes k{}' }));
+vi.mock('../../../../src/styles/lazy/editing.css?inline', () => ({ default: '.ed{}' }));
 vi.mock('../../../../src/styles/lazy/presence.css?inline', () => ({ default: '.pr{}' }));
 vi.mock('../../../../src/styles/lazy/media.css?inline', () => ({
   default: '.m1{}[data-blok-sheet=media-2]{--blok-sheet:media-2}.m2{}[data-blok-sheet=media-3]{--blok-sheet:media-3}.m3{}',
@@ -23,6 +25,8 @@ const REGISTRY = LAZY_REGISTRY;
 const marker = (name: string): string => `[data-blok-sheet=${name}]{--blok-sheet:${name}}`;
 
 const lazyStyles = async (): Promise<typeof LazyStyles> => import('../../../../src/components/utils/lazy-styles');
+
+const partOf = (name: string): Element | null => document.querySelector(`style[data-blok-styles="${name}"]`);
 
 const styleParts = (): HTMLStyleElement[] => [...document.querySelectorAll<HTMLStyleElement>('#blok-styles, style[data-blok-styles]')];
 
@@ -64,6 +68,38 @@ describe('lazy stylesheets', () => {
     await loadSheet('database');
 
     expect(sheetText()).toBe('.a{}.db{}.b{}');
+  });
+
+  it('downloads a sheet ahead without a write, then writes it in the task that needs it', async () => {
+    const { mountStyles, downloadSheets, loadSheets, isSheetLoaded } = await lazyStyles();
+    const eager = `.a{}${marker('database')}${marker('media')}`;
+
+    mountStyles(eager, undefined);
+    downloadSheets(['database']);
+    // The mocked chunks arrive in a later task.
+    await import('../../../../src/styles/lazy/database.css?inline');
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+    expect(sheetText()).toBe(eager);
+    expect(isSheetLoaded('database')).toBe(false);
+
+    void loadSheets(['database']);
+    expect(sheetText()).toBe(`.a{}.db{}${marker('media')}`);
+    expect(isSheetLoaded('database')).toBe(true);
+  });
+
+  it('writes a sheet downloaded ahead together with one that is not here yet', async () => {
+    const { mountStyles, downloadSheets, loadSheets } = await lazyStyles();
+
+    mountStyles(`${marker('database')}${marker('presence')}`, undefined);
+    downloadSheets(['database']);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+    await loadSheets(['database', 'presence']);
+
+    expect(sheetText()).toBe('.db{}.pr{}');
   });
 
   it.each([
@@ -231,6 +267,58 @@ describe('lazy stylesheets', () => {
     expect(sheetText()).toBe('@font-face{font-family:Probe}.db{}.pr{}.end{}');
   });
 
+  it('gives the toolbox preview sheet a tag of its own, so it restyles no block', async () => {
+    const { mountStyles, loadSheet } = await lazyStyles();
+    const host = document.createElement('style');
+
+    host.id = 'host';
+    document.head.append(host);
+    mountStyles(`.a{}${marker('database')}${marker('block-preview')}`, 'n0nce');
+    const write = vi.spyOn(document.getElementById('blok-styles') as HTMLElement, 'textContent', 'set');
+
+    await loadSheet('block-preview');
+    await loadSheet('block-preview');
+
+    expect(write).not.toHaveBeenCalled();
+    expect([...document.head.querySelectorAll('style')].map((tag) => tag.id)).toEqual(['blok-styles', '', '', 'host']);
+    expect(partOf('block-preview')?.textContent).toBe('.bp{}');
+    expect(partOf('block-preview')?.getAttribute('nonce')).toBe('n0nce');
+
+    await loadSheet('database');
+
+    expect(sheetText()).toBe('.a{}.db{}.bp{}');
+  });
+
+  it('writes the preview animations with the other start sheets, in a tag of their own', async () => {
+    const { mountStyles, loadSheets, sheetsForEditing } = await lazyStyles();
+
+    mountStyles(`.a{}${marker('fonts')}${marker('editing')}${marker('preview-motion')}`, 'n0nce');
+    await loadSheets(['fonts', ...sheetsForEditing({})]);
+
+    expect([...document.head.querySelectorAll('style')].map((tag) => tag.id)).toEqual(['blok-styles', '', '', '']);
+    expect(partOf('preview-motion')?.textContent).toBe('@keyframes k{}');
+    expect(partOf('preview-motion')?.getAttribute('nonce')).toBe('n0nce');
+    expect(sheetText()).toBe('.a{}@font-face{font-family:Probe}.ed{}@keyframes k{}');
+  });
+
+  it('answers @supports itself in a sheet that comes in after the blocks: WebKit restyles every block for one', async () => {
+    vi.stubGlobal('CSS', { supports: (condition: string) => condition === '(color:new)' });
+    vi.doMock('../../../../src/styles/lazy/block-preview.css?inline', () => ({
+      default: '.a{color:old}@supports (color:new){.a{color:new}.b{color:new}}@media print{@supports (color:never) {.c{color:never}}.d{}}',
+    }));
+    try {
+      const { mountStyles, loadSheet } = await lazyStyles();
+
+      mountStyles('', undefined);
+      await loadSheet('block-preview');
+
+      expect(partOf('block-preview')?.textContent).toBe('.a{color:old}.a{color:new}.b{color:new}@media print{.d{}}');
+    } finally {
+      vi.unstubAllGlobals();
+      vi.doMock('../../../../src/styles/lazy/block-preview.css?inline', () => ({ default: '.bp{}' }));
+    }
+  });
+
   it('shares one load between callers', async () => {
     const { loadSheet } = await lazyStyles();
 
@@ -276,55 +364,6 @@ describe('lazy stylesheets', () => {
     expect(REGISTRY.description).toMatch(/^blok\.lazySheets@.+/);
   });
 
-  it('runs idle work in requestIdleCallback when there is one', async () => {
-    const { whenIdle } = await lazyStyles();
-    const idle: Array<() => void> = [];
-    const task = vi.fn();
-
-    vi.stubGlobal('requestIdleCallback', (callback: () => void) => idle.push(callback));
-    try {
-      whenIdle(task);
-      expect(task).not.toHaveBeenCalled();
-      idle.forEach((callback) => callback());
-      expect(task).toHaveBeenCalledTimes(1);
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it('skips queued idle work when window is torn down before it fires', async () => {
-    const { whenIdle } = await lazyStyles();
-    const idle: Array<() => void> = [];
-    const task = vi.fn();
-
-    vi.stubGlobal('requestIdleCallback', (callback: () => void) => idle.push(callback));
-    try {
-      whenIdle(task);
-      vi.stubGlobal('window', undefined);
-      idle.forEach((callback) => callback());
-      expect(task).not.toHaveBeenCalled();
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it('falls back to a timer for idle work', async () => {
-    const { whenIdle } = await lazyStyles();
-    const task = vi.fn();
-
-    vi.useFakeTimers();
-    vi.stubGlobal('requestIdleCallback', undefined);
-    try {
-      whenIdle(task);
-      expect(task).not.toHaveBeenCalled();
-      vi.runAllTimers();
-      expect(task).toHaveBeenCalledTimes(1);
-    } finally {
-      vi.unstubAllGlobals();
-      vi.useRealTimers();
-    }
-  });
-
   it('waits at most the given time for a stalled promise', async () => {
     const { waitAtMost } = await lazyStyles();
     const settled = { done: false };
@@ -341,5 +380,53 @@ describe('lazy stylesheets', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  describe('an element shown with its sheets', () => {
+    const WAITS = 'data-blok-awaits-styles';
+    const stall = (): void => {
+      vi.doMock('../../../../src/styles/lazy/database.css?inline', () => new Promise(() => undefined));
+    };
+
+    it('waits for them, then shows', async () => {
+      const { showWithSheets, loadSheet } = await lazyStyles();
+      const element = document.createElement('div');
+
+      showWithSheets(element, ['database']);
+      expect(element.hasAttribute(WAITS)).toBe(true);
+
+      await loadSheet('database');
+      await vi.waitFor(() => expect(element.hasAttribute(WAITS)).toBe(false));
+    });
+
+    it('is shown at once when they are in, or when it needs none', async () => {
+      const { showWithSheets, loadSheet } = await lazyStyles();
+      const [styled, plain] = [document.createElement('div'), document.createElement('div')];
+
+      await loadSheet('database');
+      showWithSheets(styled, ['database']);
+      showWithSheets(plain, []);
+      expect([styled, plain].map((element) => element.hasAttribute(WAITS))).toEqual([false, false]);
+    });
+
+    it('is shown when a sheet stalls, and the next one does not wait again', async () => {
+      stall();
+      vi.useFakeTimers();
+      try {
+        const { showWithSheets, BOOT_SHEET_WAIT_MS } = await lazyStyles();
+        const [first, second, third] = ['a', 'b', 'c'].map(() => document.createElement('div'));
+
+        showWithSheets(first, ['database']);
+        await vi.advanceTimersByTimeAsync(BOOT_SHEET_WAIT_MS - 1);
+        showWithSheets(second, ['database']);
+        expect([first, second].map((element) => element.hasAttribute(WAITS))).toEqual([true, true]);
+
+        await vi.advanceTimersByTimeAsync(1);
+        showWithSheets(third, ['database']);
+        expect([first, second, third].map((element) => element.hasAttribute(WAITS))).toEqual([false, false, false]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });

@@ -356,7 +356,7 @@ describe('stored document session', () => {
   it('hashes each document state once across a write, a failed write and the reads after them', async () => {
     const session = track(open());
     const before = session.revision();
-    const toOutput = vi.spyOn(DocSnapshot.prototype, 'toOutput');
+    const hash = vi.spyOn(DocSnapshot.prototype, 'revision');
 
     expect(session.revision()).toBe(before);
     const written = await session.execute({ commands: [{ name: 'block.insert', args: { type: 'paragraph', data: { text: 'new' } } }] });
@@ -365,7 +365,7 @@ describe('stored document session', () => {
 
     expect(written.ok).toBe(true);
     expect(failed).toMatchObject({ ok: false, error: { code: 'BLOCK_NOT_FOUND' } });
-    expect(toOutput).toHaveBeenCalledTimes(1);
+    expect(hash).toHaveBeenCalledTimes(1);
     expect(read.revision).not.toBe(before);
     expect(session.revision()).toBe(read.revision);
     expect(read.revision).toBe(contentRevision(session.output()));
@@ -379,6 +379,18 @@ describe('stored document session', () => {
 
     expect(pageTitle).toHaveBeenCalledTimes(1);
     expect(result).toMatchObject({ ok: true, results: [{ blocks: [{ id: 'pb', pageTitle: 'Linked page' }] }] });
+  });
+
+  it('plans a write batch once: each field is cleaned a single time', async () => {
+    const sanitizeBlockData = vi.fn<AgentPorts['sanitizeBlockData']>((_type, data) => data);
+    const session = track(open(sourceDocument(), { ports: stubPorts({ sanitizeBlockData }) }));
+
+    const result = await session.execute({ commands: [
+      { name: 'block.insert', args: { id: 'one', type: 'paragraph', data: { text: 'one' }, position: 'end' } },
+    ] });
+
+    expect(result).toMatchObject({ ok: true, changed: { created: ['one'] } });
+    expect(sanitizeBlockData).toHaveBeenCalledTimes(1);
   });
 
   it('exposes exactly the edits applied by the last successful stored batch', async () => {

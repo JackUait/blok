@@ -55,7 +55,7 @@ describe('table card look', () => {
     [':nth-last-child(4)', 'border-end-start-radius', `${shortWhenLtr} ${R}`],
     [':last-child', 'border-end-end-radius', `${shortWhenRtl} ${R}`],
   ])('rounds the toolbox preview table corner cell %s the same way', (pseudo, property, value) => {
-    const body = ruleBody(`[data-blok-interface='block-preview'] [data-blok-preview='table'] [data-cell]${pseudo}`);
+    const body = ruleBody(`.blok-toolbox-preview [data-blok-preview='table'] [data-cell]${pseudo}`);
 
     expect(body).toMatch(new RegExp(`${property}:\\s*${escape(value)};`));
   });
@@ -106,7 +106,7 @@ describe('table card look', () => {
   });
 
   describe('toolbox preview matches the real table', () => {
-    const heading = "[data-blok-interface='block-preview'] [data-blok-preview='table'] [data-cell='heading']";
+    const heading = ".blok-toolbox-preview [data-blok-preview='table'] [data-cell='heading']";
 
     it('sets the heading in the cell ink at medium weight, with no darker line under it', () => {
       const body = ruleBody(heading);
@@ -117,7 +117,7 @@ describe('table card look', () => {
     });
 
     it('sets body cells in the cell ink', () => {
-      expect(ruleBody("[data-blok-interface='block-preview'] [data-blok-preview='table'] [data-cell]")).toMatch(/color:\s*var\(--blok-text\)/);
+      expect(ruleBody(".blok-toolbox-preview [data-blok-preview='table'] [data-cell]")).toMatch(/color:\s*var\(--blok-text\)/);
     });
   });
 
@@ -137,7 +137,7 @@ describe('table card look', () => {
   // Chrome paints a row starting on half a pixel half a pixel low; these rules put it back.
   it('paints a half-pixel row and the line above it where the layout put them', () => {
     expect(ruleBody('[data-blok-table-row-half] > [data-blok-table-cell] > [data-blok-table-cell-blocks]')).toMatch(/transform:\s*translateY\(calc\(-1 \* var\(--_blok-table-emoji-line-extra\)\)\)/);
-    const line = ruleBody('[data-blok-table-row]:has(+ [data-blok-table-row-half]) > [data-blok-table-cell]') ?? '';
+    const line = ruleBody('[data-blok-table-row][data-blok-table-row-above-half] > [data-blok-table-cell]') ?? '';
 
     expect(line).toMatch(/border-bottom-color:\s*transparent\s*!important/);
     expect(line).toMatch(/background-origin:\s*border-box/);

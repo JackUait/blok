@@ -1325,9 +1325,11 @@ test.describe('table tool', () => {
 
     test('grip pills are capsules containing only a dots SVG icon', async ({ page }) => {
       await createTable2x2(page);
+      await page.locator(CELL_SELECTOR).first().click();
 
-       
-      const firstGrip = page.locator(GRIP_SELECTOR).first();
+      const firstGrip = page.locator(COL_GRIP_SELECTOR).first();
+
+      await expect(firstGrip).toBeVisible();
 
       // Pill should have exactly one child element (the dots SVG icon)
       const childInfo = await firstGrip.evaluate(el => ({

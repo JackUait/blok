@@ -1,5 +1,6 @@
 import { DATA_ATTR } from '../../constants/data-attributes';
-import { loadSheet, whenIdle } from '../lazy-styles';
+import { loadSheet } from '../lazy-styles';
+import { whenIdle } from '../slices';
 import { PopoverRegistry } from './popover-registry';
 import { Flipper } from '../../flipper';
 import type { ArrowTarget } from '../../flipper';
@@ -31,31 +32,8 @@ import type {
   Flipper as FlipperHandle,
 } from '@/types/utils/popover/popover';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
+import { mousePlace } from '../mouse-place';
 import { visibleArea } from '../visible-area';
-
-
-/**
- * Last observed pointer position, tracked globally via a document-level
- * mousemove listener. Used by `PopoverDesktop` to distinguish the
- * synthesized post-paint mouseover (which fires at the same coordinates
- * the pointer was already sitting at) from a genuine mouseover triggered
- * by real pointer motion.
- *
- * Fields are null until the first mousemove is observed in this document.
- */
-const pointerTracker: { x: number | null; y: number | null } = { x: null, y: null };
-
-const POINTER_TRACKER_KEY = '__blokPopoverPointerTracker__';
-
-// Install the tracker once per document; installing from multiple
-// PopoverDesktop modules is a no-op.
-if (typeof document !== 'undefined' && !(document as unknown as Record<string, unknown>)[POINTER_TRACKER_KEY]) {
-  document.addEventListener('mousemove', (event: MouseEvent) => {
-    pointerTracker.x = event.clientX;
-    pointerTracker.y = event.clientY;
-  }, { capture: true });
-  (document as unknown as Record<string, unknown>)[POINTER_TRACKER_KEY] = true;
-}
 
 interface AnchorSnapshot {
   rect: DOMRect;
@@ -1443,8 +1421,8 @@ export class PopoverDesktop extends PopoverAbstract {
     this.disarmSuppressSyncHover();
 
     this.suppressSyncHover = true;
-    this.suppressSyncHoverPointer = pointerTracker.x !== null && pointerTracker.y !== null
-      ? { x: pointerTracker.x, y: pointerTracker.y }
+    this.suppressSyncHoverPointer = mousePlace.x !== null && mousePlace.y !== null
+      ? { x: mousePlace.x, y: mousePlace.y }
       : null;
 
     if (this.suppressSyncHoverPointer === null) {
@@ -3085,7 +3063,7 @@ export class PopoverDesktop extends PopoverAbstract {
 
     // Filtering changes the list height, hence whether/where the thumb sits.
     if (menuChanged && isOpen) {
-      this.updateScrollbar();
+      this.scrollThumb?.updateBeforePaint();
       this.readOpenSize();
     }
 

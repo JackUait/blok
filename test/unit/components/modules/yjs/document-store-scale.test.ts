@@ -212,3 +212,26 @@ describe('DocumentStore — removing many blocks', () => {
     expect(store.getStateVector()).toEqual(before);
   });
 });
+
+describe('DocumentStore — a changed grid', () => {
+  /** How often two values are compared key by key while every row of a grid changes. */
+  const comparisons = (count: number): number => {
+    const rows = (color?: string): unknown[] => Array.from({ length: count }, (_, row) => [{ blocks: [`r${row}`], ...(color === undefined ? {} : { color }) }]);
+    const store = createStore();
+
+    store.fromJSON([{ id: 'T', type: 'table', data: { content: rows() } }]);
+    const keys = vi.spyOn(Object, 'keys');
+
+    store.updateBlockData('T', 'content', rows('red'));
+    const calls = keys.mock.calls.length;
+
+    keys.mockRestore();
+    expect(store.toJSON()[0].data.content).toEqual(rows('red'));
+
+    return calls;
+  };
+
+  it('compares each row a fixed number of times', () => {
+    expect(comparisons(200)).toBeLessThanOrEqual(comparisons(20) * 11);
+  });
+});

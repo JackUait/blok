@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import {
   buildMentionElement,
   MENTION_CLASS,
@@ -6,8 +6,25 @@ import {
   MENTION_LABEL_CLASS,
   MENTION_SANITIZE_CONFIG,
 } from '../../../../src/tools/link/mention/mention';
+import { watchImageSources } from '../../helpers/watch-sources';
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('buildMentionElement', () => {
+  it('loads the favicon only near the screen', () => {
+    const sources = watchImageSources();
+
+    buildMentionElement({ url: 'https://example.com', favicon: 'https://example.com/favicon.ico' });
+
+    expect(sources).toEqual([{ src: 'https://example.com/favicon.ico', loading: 'lazy' }]);
+  });
+
   it('returns an anchor with the mention class, href, target and rel', () => {
     const el = buildMentionElement({ url: 'https://example.com/path', title: 'Example' });
 

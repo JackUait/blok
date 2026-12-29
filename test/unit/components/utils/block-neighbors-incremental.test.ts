@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { watchBlockNeighbors } from '../../../../src/components/utils/block-neighbors';
 
 const TOOLS = ['paragraph', 'list', 'toggle', 'page', 'page-link', 'header'];
-const MARKS = /^data-blok-(follows|nest-out|plate-|precedes)/;
+const MARKS = /^data-blok-(follows|nest-out|plate-|precedes|place)/;
 
 const randomFrom = (seed: number): (() => number) => {
   const state = { value: seed };
@@ -32,11 +32,19 @@ const holderOf = (random: () => number, depth: number): HTMLElement => {
     slot.append(...Array.from({ length: 1 + Math.floor(random() * 3) }, () => holderOf(random, 0)));
     holder.firstElementChild?.append(slot);
   }
+  if (tool === 'header' && random() < 0.5) {
+    const cell = document.createElement('div');
+
+    cell.setAttribute('data-blok-nested-blocks', '');
+    cell.setAttribute('data-blok-table-cell-blocks', '');
+    cell.append(holderOf(random, 0));
+    holder.firstElementChild?.append(cell);
+  }
 
   return holder;
 };
 
-/** One random edit: add, remove, select, indent or move a block. */
+/** One random edit: add, remove, select, indent or move a block, or put a list's blocks in a new list. */
 const editOnce = (root: HTMLElement, random: () => number, levels: number): void => {
   const holders = [...root.querySelectorAll('[data-blok-element]')].slice(1);
   const holder = holders[Math.floor(random() * holders.length)];
@@ -51,6 +59,13 @@ const editOnce = (root: HTMLElement, random: () => number, levels: number): void
     holder.getAttribute('data-blok-selected') === 'true'
       ? holder.removeAttribute('data-blok-selected')
       : holder.setAttribute('data-blok-selected', 'true');
+  } else if (kind < 0.75) {
+    const lists = [...root.querySelectorAll('[data-blok-nested-blocks]')];
+    const old = lists.at(Math.floor(random() * lists.length));
+    const next = old?.cloneNode(false) as Element | undefined;
+
+    next?.append(...old?.children ?? []);
+    next !== undefined && old?.replaceWith(next);
   } else if (kind < 0.85) {
     holder.setAttribute('data-blok-depth', String(Math.floor(random() * levels)));
   } else if (!holder.contains(other)) {
@@ -85,11 +100,11 @@ describe('watchBlockNeighbors after small changes', () => {
     vi.restoreAllMocks();
   });
 
-  it.each(Array.from({ length: 12 }, (_, index) => index + 1))('ends with the marks a full pass gives (seed %i)', async (seed) => {
+  it.each(Array.from({ length: 24 }, (_, index) => index + 1))('ends with the marks a full pass gives (seed %i)', async (seed) => {
     const random = randomFrom(seed * 7919);
     const root = document.createElement('div');
-    // Even seeds keep the list a valid tree, so no step falls back to a full pass.
-    const levels = seed % 2 === 0 ? 2 : 3;
+    // Two levels: always a valid tree. Three: often turns flat and back. Five: mostly flat.
+    const levels = [2, 3, 5][seed % 3];
 
     root.setAttribute('data-blok-redactor', '');
     root.append(...Array.from({ length: 25 }, () => holderOf(random, Math.floor(random() * 2))));
@@ -106,7 +121,10 @@ describe('watchBlockNeighbors after small changes', () => {
     stop();
   });
 
-  it('reads a fixed number of holders for one added block, however long the document is', async () => {
+  it.each([
+    ['', '0'],
+    [' in a list that is not a tree', '3'],
+  ])('reads a fixed number of holders for one added block%s, however long the document is', async (_, strayDepth) => {
     const readsFor = async (length: number): Promise<number> => {
       const root = document.createElement('div');
       const paragraph = (): HTMLElement => {
@@ -120,6 +138,7 @@ describe('watchBlockNeighbors after small changes', () => {
 
       root.setAttribute('data-blok-redactor', '');
       root.append(...Array.from({ length }, paragraph));
+      root.children[5].setAttribute('data-blok-depth', strayDepth);
       const stop = watchBlockNeighbors(root);
 
       root.children[length / 2].after(paragraph());

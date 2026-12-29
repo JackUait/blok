@@ -1,4 +1,5 @@
 import { getCaretOffset } from '../../../utils/caret';
+import { textAtOffset } from '../../../utils/caret/text-at-offset';
 import { getElementDirection, logicalArrow } from '../../../utils/direction';
 import type { ProcessedEmoji } from '../../../utils/emoji/emoji-data';
 import { loadEmojiData } from '../../../utils/emoji/emoji-data';
@@ -11,6 +12,7 @@ import { isTextLikeBlock } from '../utils/text-like-block';
 import { prefetchEmojiPickerData } from '../../../utils/emoji/emoji-prefetch';
 // Type only: the picker loads with the first menu, so the bare editor bundle does not carry it.
 import type { EmojiPicker } from '../../../../tools/callout/emoji-picker';
+import { emojiPickerCode } from '../../../shared/late-emoji-picker';
 
 import { BlockEventComposer } from './__base';
 
@@ -98,34 +100,9 @@ function skinnedNative(emoji: ProcessedEmoji): string {
   return emoji.skins[tone] ?? emoji.skins[0] ?? emoji.native;
 }
 
-/**
- * Locate the text node and local offset `targetOffset` (measured from the
- * start of `container`'s plain text) falls in. Mirrors the technique
- * MarkdownShortcuts uses to resolve a plain-text offset back into the DOM.
- */
-function resolveTextPosition(container: HTMLElement, targetOffset: number): { node: Text; offset: number } | null {
-  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
-
-  const walk = (consumed: number): { node: Text; offset: number } | null => {
-    const node = walker.nextNode() as Text | null;
-
-    if (node === null) {
-      return null;
-    }
-
-    if (consumed + node.length >= targetOffset) {
-      return { node, offset: targetOffset - consumed };
-    }
-
-    return walk(consumed + node.length);
-  };
-
-  return walk(0);
-}
-
 /** Bounding rect of the single character at `offset` in `container`'s plain text. */
 function rectAtOffset(container: HTMLElement, offset: number): DOMRect | undefined {
-  const position = resolveTextPosition(container, offset);
+  const position = textAtOffset(container, offset);
 
   if (position === null) {
     return undefined;
@@ -140,18 +117,8 @@ function rectAtOffset(container: HTMLElement, offset: number): DOMRect | undefin
   return range.getBoundingClientRect();
 }
 
-const pickerLoad: { pending: Promise<typeof EmojiPicker | null> | null } = { pending: null };
-
-/** The picker class, or null when its chunk fails to load. One shared load; a failed one is dropped so the next ":" tries again. */
-const loadPicker = (): Promise<typeof EmojiPicker | null> => {
-  pickerLoad.pending ??= import('../../../../tools/callout/emoji-picker').then(({ EmojiPicker: Picker }) => Picker, () => {
-    pickerLoad.pending = null;
-
-    return null;
-  });
-
-  return pickerLoad.pending;
-};
+/** The picker class, or null when its chunk fails to load. */
+const loadPicker = (): Promise<typeof EmojiPicker | null> => emojiPickerCode.load().then(({ Picker }) => Picker, () => null);
 
 /**
  * Detects a ":query" span at the caret in a text-like block and opens a

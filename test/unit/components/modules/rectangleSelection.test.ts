@@ -1,8 +1,10 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 import { RectangleSelection } from '../../../../src/components/modules/rectangleSelection';
-import { SelectionUtils } from '../../../../src/components/selection';
+import { AutoScroll } from '../../../../src/components/modules/drag/utils/AutoScroll';
+import { noteStructureChange, registerBlockArray } from '../../../../src/components/utils/block-structure';
 import { EventsDispatcher } from '../../../../src/components/utils/events';
+import { fakeResizeObserver } from '../../helpers/fake-resize-observer';
 import type { BlokEventMap } from '../../../../src/components/events';
 import type { BlokModules } from '../../../../src/types-internal/blok-modules';
 import type { Block as BlockType } from '../../../../src/components/block';
@@ -705,12 +707,11 @@ describe('RectangleSelection', () => {
     const internal = rectangleSelection as unknown as {
       processMouseMove: (event: MouseEvent) => void;
       changingRectangle: (event: MouseEvent) => void;
-      scrollByZones: (clientY: number) => void;
       mousedown: boolean;
     };
 
     const changeSpy = vi.spyOn(internal, 'changingRectangle').mockImplementation(() => undefined);
-    const scrollSpy = vi.spyOn(internal, 'scrollByZones').mockImplementation(() => undefined);
+    const scrollSpy = vi.spyOn(AutoScroll.prototype, 'start').mockImplementation(() => undefined);
 
     internal.mousedown = true;
 
@@ -730,11 +731,10 @@ describe('RectangleSelection', () => {
 
     const internal = rectangleSelection as unknown as {
       processMouseMove: (event: MouseEvent) => void;
-      scrollByZones: (clientY: number) => void;
       mousedown: boolean;
     };
 
-    const scrollSpy = vi.spyOn(internal, 'scrollByZones').mockImplementation(() => undefined);
+    const scrollSpy = vi.spyOn(AutoScroll.prototype, 'start').mockImplementation(() => undefined);
 
     internal.mousedown = false;
     internal.processMouseMove({ clientY: 5, buttons: 0 } as unknown as MouseEvent);
@@ -760,114 +760,15 @@ describe('RectangleSelection', () => {
     expect(changeSpy).toHaveBeenCalledWith();
   });
 
-  it('stops scrolling when cursor leaves scroll zones', () => {
-    const { rectangleSelection } = createRectangleSelection();
-    const internal = rectangleSelection as unknown as {
-      scrollByZones: (clientY: number) => void;
-      isScrolling: boolean;
-      inScrollZone: number | null;
-    };
-
-    Object.defineProperty(document.documentElement, 'clientHeight', {
-      configurable: true,
-      value: 1000,
-    });
-
-    internal.isScrolling = true;
-    internal.scrollByZones(200);
-
-    expect(internal.isScrolling).toBe(false);
-    expect(internal.inScrollZone).toBeNull();
-  });
-
-  it('triggers vertical scrolling when mouse enters scroll zones', () => {
-    const {
-      rectangleSelection,
-    } = createRectangleSelection();
-
-    const internal = rectangleSelection as unknown as {
-      scrollByZones: (clientY: number) => void;
-      scrollVertical: (speed: number) => void;
-      isScrolling: boolean;
-    };
-
-    const scrollSpy = vi.spyOn(internal, 'scrollVertical').mockImplementation(() => undefined);
-
-    Object.defineProperty(document.documentElement, 'clientHeight', {
-      configurable: true,
-      value: 1000,
-    });
-
-    internal.isScrolling = false;
-    internal.scrollByZones(10);
-    expect(scrollSpy.mock.calls[0]?.[0]).toBeLessThan(0);
-
-    internal.isScrolling = false;
-    scrollSpy.mockClear();
-    internal.scrollByZones(995);
-    expect(scrollSpy.mock.calls[0]?.[0]).toBeGreaterThan(0);
-  });
-
-  it('scrolls vertically while mouse button is pressed in a scroll zone', () => {
-    const { rectangleSelection } = createRectangleSelection();
-    const internal = rectangleSelection as unknown as {
-      scrollByZones: (clientY: number) => void;
-      inScrollZone: number | null;
-      mousedown: boolean;
-      mouseY: number;
-    };
-
-    const changeSpy = vi.spyOn(
-      rectangleSelection as unknown as { changingRectangle: () => void },
-      'changingRectangle'
-    ).mockImplementation(() => undefined);
-
-    vi.useFakeTimers({ toFake: ['setTimeout'] });
-    let now = 1_000_000;
-
-    vi.spyOn(Date, 'now').mockImplementation(() => now);
-    Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: 1000 });
-
-    internal.mousedown = true;
-    internal.mouseY = 995;
-
-    let yOffset = 0;
-
-    const scrollYSpy = vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => yOffset);
-
-    const scrollBySpy = vi.spyOn(window, 'scrollBy').mockImplementation((options?: ScrollToOptions | number) => {
-      if (typeof options === 'object') {
-        yOffset += options.top ?? 0;
-      }
-    });
-
-    internal.scrollByZones(995);
-    now += 20;
-    vi.runOnlyPendingTimers();
-
-    internal.inScrollZone = null;
-    vi.runOnlyPendingTimers();
-    vi.useRealTimers();
-
-    // 5px from the bottom of a 1000px viewport: Notion's curve gives 3.26 px per ms, 65px in 20 ms.
-    expect(scrollBySpy).toHaveBeenCalledWith({ top: 65, behavior: 'instant' });
-    // The pointer stays put on screen; the band follows via the moving anchor.
-    expect(internal.mouseY).toBe(995);
-    expect(changeSpy).toHaveBeenCalledWith();
-
-    scrollBySpy.mockRestore();
-    scrollYSpy.mockRestore();
-  });
-
   it.each([
     ['move', () => document.body.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, buttons: 1, clientX: 90, clientY: 90 }))],
     ['scroll', () => document.dispatchEvent(new Event('scroll'))],
   ])('an editor destroyed during a drag drops the %s that still waits', (_name, fire) => {
     vi.useFakeTimers();
     const { rectangleSelection, toolbar, blockContent } = createRectangleSelection();
-    const selection = { removeAllRanges: vi.fn() };
+    const selection = { rangeCount: 1, removeAllRanges: vi.fn() };
 
-    vi.spyOn(SelectionUtils, 'get').mockReturnValue(selection as unknown as Selection);
+    vi.spyOn(window, 'getSelection').mockReturnValue(selection as unknown as Selection);
     rectangleSelection.prepare();
     (rectangleSelection as unknown as { mousedown: boolean }).mousedown = true;
     blockContent.remove();
@@ -887,200 +788,394 @@ describe('RectangleSelection', () => {
     expect(waiting).toBe(0);
   });
 
-  it('stops auto-scrolling when the page cannot scroll any further', () => {
-    const { rectangleSelection } = createRectangleSelection();
-    const internal = rectangleSelection as unknown as {
-      scrollByZones: (clientY: number) => void;
-      mousedown: boolean;
-      isScrolling: boolean;
-    };
-
-    vi.useFakeTimers({ toFake: ['setTimeout'] });
-    let now = 1_000_000;
-
-    vi.spyOn(Date, 'now').mockImplementation(() => now);
-    Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: 1000 });
-
-    internal.mousedown = true;
-    internal.isScrolling = false;
-
-    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(400);
-    const scrollBySpy = vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
-
-    internal.scrollByZones(995);
-    now += 20;
-    vi.runOnlyPendingTimers();
-
-    const queuedTicks = vi.getTimerCount();
-
-    vi.useRealTimers();
-
-    expect(queuedTicks).toBe(0);
-    expect(internal.isScrolling).toBe(false);
-    expect(scrollBySpy).toHaveBeenCalledTimes(1);
-  });
-
-  describe('auto-scroll speed', () => {
-    type ScrollInternals = {
-      scrollByZones: (clientY: number) => void;
-      inScrollZone: number | null;
-      mousedown: boolean;
-      isScrolling: boolean;
-      scroller: HTMLElement | null;
-    };
-
+  describe('a band held near an edge', () => {
     /** Holds the button down over a 1000px viewport and records every scroll step. */
-    const holdAtEdge = (): { internal: ScrollInternals; steps: number[]; atEnd: { value: boolean } } => {
+    const hold = (range = Infinity): { rect: RectangleSelection; move: (clientY: number) => void; steps: number[]; draws: () => number } => {
       const { rectangleSelection } = createRectangleSelection();
-      const internal = rectangleSelection as unknown as ScrollInternals;
+      const internal = rectangleSelection as unknown as {
+        processMouseMove: (event: MouseEvent) => void;
+        changingRectangle: () => void;
+        mousedown: boolean;
+      };
       const steps: number[] = [];
-      const atEnd = { value: false };
-      let offset = 0;
+      const page = { offset: 0 };
+      const draw = vi.spyOn(internal, 'changingRectangle').mockImplementation(() => undefined);
 
-      vi.spyOn(rectangleSelection as unknown as { changingRectangle: () => void }, 'changingRectangle').mockImplementation(() => undefined);
       Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: 1000 });
-      vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => offset);
+      vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => page.offset);
       vi.spyOn(window, 'scrollBy').mockImplementation((options?: ScrollToOptions | number) => {
         const top = typeof options === 'object' ? options.top ?? 0 : 0;
 
         steps.push(top);
-        offset += atEnd.value ? 0 : top;
+        page.offset = Math.min(range, page.offset + top);
       });
-
       internal.mousedown = true;
-      internal.isScrolling = false;
-
-      return { internal, steps, atEnd };
-    };
-
-    /** Fakes the clock the loop reads; `run` lets `ms` pass with one loop tick every `tickMs`. */
-    const fakeClock = (): { run: (ms: number, tickMs?: number) => void } => {
-      vi.useFakeTimers({ toFake: ['setTimeout'] });
-      let now = 1_000_000;
-
-      vi.spyOn(Date, 'now').mockImplementation(() => now);
 
       return {
-        run: (ms, tickMs = 10) => {
-          const end = now + ms;
-
-          while (now < end) {
-            now += tickMs;
-            vi.runOnlyPendingTimers();
-          }
-        },
+        rect: rectangleSelection,
+        move: (clientY) => internal.processMouseMove({ clientY, buttons: 1 } as unknown as MouseEvent),
+        steps,
+        draws: () => draw.mock.calls.length,
       };
     };
+    const frames = (count: number): void => Array.from({ length: count }).forEach(() => vi.advanceTimersToNextFrame());
+    /** Px scrolled in ten frames with the pointer held at `clientY`. */
+    const scrolledAt = (clientY: number): number => {
+      const { rect, move, steps } = hold();
 
-    /** Px scrolled in `ms` with the pointer held at `clientY`. */
-    const scrolledAt = (clientY: number, ms: number): number => {
-      const clock = fakeClock();
-      const { internal, steps } = holdAtEdge();
-
-      internal.scrollByZones(clientY);
-      clock.run(ms);
-      internal.inScrollZone = null;
-      clock.run(10);
-      vi.useRealTimers();
+      move(clientY);
+      frames(11);
+      rect.endSelection();
       vi.restoreAllMocks();
 
       return Math.abs(steps.reduce((sum, step) => sum + step, 0));
     };
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    });
 
     afterEach(() => {
       vi.useRealTimers();
     });
 
     it('scrolls faster the deeper the pointer is in the band, as Notion', () => {
-      expect(scrolledAt(995, 100)).toBeGreaterThan(scrolledAt(960, 100) * 1.5);
-      expect(scrolledAt(5, 100)).toBeGreaterThan(scrolledAt(40, 100) * 1.5);
-    });
-
-    it('keeps one speed while the pointer holds still, with no ramp over time', () => {
-      const clock = fakeClock();
-      const { internal, steps } = holdAtEdge();
-
-      internal.scrollByZones(995);
-      clock.run(3000);
-      internal.inScrollZone = null;
-      clock.run(50);
-
-      const early = steps.slice(0, 10).reduce((sum, step) => sum + step, 0);
-      const late = steps.slice(-10).reduce((sum, step) => sum + step, 0);
-
-      expect(Math.abs(late - early)).toBeLessThanOrEqual(1);
+      expect(scrolledAt(995)).toBeGreaterThan(scrolledAt(960) * 1.5);
+      expect(scrolledAt(5)).toBeGreaterThan(scrolledAt(40) * 1.5);
     });
 
     it('starts the band 7.25% in from each edge, as Notion\'s lasso (110-116px on 1556)', () => {
       // 72.5px on a 1000px viewport.
-      expect(scrolledAt(1000 - 72, 100)).toBeGreaterThan(0);
-      expect(scrolledAt(1000 - 73, 100)).toBe(0);
-      expect(scrolledAt(72, 100)).toBeGreaterThan(0);
-      expect(scrolledAt(73, 100)).toBe(0);
+      expect(scrolledAt(1000 - 72)).toBeGreaterThan(0);
+      expect(scrolledAt(1000 - 73)).toBe(0);
+      expect(scrolledAt(72)).toBeGreaterThan(0);
+      expect(scrolledAt(73)).toBe(0);
     });
 
     it('keeps scrolling at full speed while the pointer is dragged out of the window', () => {
-      expect(scrolledAt(1005, 100)).toBeGreaterThanOrEqual(scrolledAt(1000, 100));
-      expect(scrolledAt(1005, 100)).toBeGreaterThan(0);
-      expect(scrolledAt(-5, 100)).toBeGreaterThan(0);
+      expect(scrolledAt(1005)).toBe(scrolledAt(1000));
+      expect(scrolledAt(-5)).toBeGreaterThan(0);
     });
 
-    it('does not scroll while the pointer is above the scroller, as Notion over its top bar', () => {
-      const clock = fakeClock();
-      const { internal, steps } = holdAtEdge();
-      const scroller = document.createElement('div');
+    it('draws the band once per step, and stops for good when the drag ends', () => {
+      const { rect, move, steps, draws } = hold();
 
-      vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 44, 800, 956));
-      Object.defineProperty(scroller, 'scrollBy', { configurable: true, value: vi.fn() });
-      internal.scroller = scroller;
+      move(995);
+      frames(4);
+      expect(steps).toHaveLength(3);
+      expect(draws()).toBe(1 + 3);
 
-      internal.scrollByZones(5);
-      clock.run(200);
-
-      expect(steps).toEqual([]);
-      expect(internal.isScrolling).toBe(false);
+      rect.endSelection();
+      frames(4);
+      expect(steps).toHaveLength(3);
     });
 
-    it('scrolls the same distance in the same time on a slow machine as on a fast one', () => {
-      /** Holds the edge for `span` ms with one loop tick every `tickMs`; returns the distance scrolled. */
-      const scrolledIn = (span: number, tickMs: number): number => {
-        const clock = fakeClock();
-        const { internal, steps } = holdAtEdge();
+    it('stops at the end of the page until the pointer moves again', () => {
+      const { move, steps } = hold(10);
 
-        internal.scrollByZones(995);
-        clock.run(span, tickMs);
-        internal.inScrollZone = null;
-        clock.run(tickMs, tickMs);
-        vi.useRealTimers();
-        vi.restoreAllMocks();
+      move(995);
+      frames(10);
+      expect(steps).toHaveLength(2);
 
-        return steps.reduce((sum, step) => sum + step, 0);
-      };
-
-      for (const span of [500, 3000]) {
-        const fast = scrolledIn(span, 5);
-        const slow = scrolledIn(span, 25);
-
-        expect(slow).toBeGreaterThan(fast * 0.9);
-        expect(slow).toBeLessThan(fast * 1.1);
-      }
-    });
-
-    it('runs one scroll loop when the pointer leaves the edge and comes straight back', () => {
-      const clock = fakeClock();
-      const { internal } = holdAtEdge();
-
-      internal.scrollByZones(995);
-      internal.scrollByZones(500);
-      internal.scrollByZones(995);
-      clock.run(40);
-
-      // Each live loop keeps one tick queued.
-      expect(vi.getTimerCount()).toBe(1);
+      move(996);
+      frames(10);
+      expect(steps).toHaveLength(3);
     });
   });
 
-  it('shrinks overlay rectangle to the starting point', () => {
+  it('draws nothing twice when the scroll event comes for a step it already drew', () => {
+    const { rectangleSelection, blokWrapper } = createRectangleSelection();
+    const top = { value: 0 };
+    const internal = rectangleSelection as unknown as {
+      trySelectNextBlock: () => void;
+      changingRectangle: (event?: Partial<MouseEvent>) => void;
+      processScroll: (scrolled: EventTarget | null) => void;
+      mousedown: boolean;
+    };
+
+    rectangleSelection.prepare();
+    registerBlockArray((rectangleSelection as unknown as { Blok: BlokModules }).Blok.BlockManager.blocks);
+    vi.spyOn(blokWrapper, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, top.value, 800, 800));
+    internal.mousedown = true;
+    internal.changingRectangle({ clientX: 50, clientY: 50 });
+
+    const select = vi.spyOn(internal, 'trySelectNextBlock');
+
+    internal.processScroll(document);
+    expect(select).not.toHaveBeenCalled();
+
+    // An inner scroller moves blocks under the band without moving the editor.
+    internal.processScroll(document.createElement('div'));
+    expect(select).toHaveBeenCalledTimes(1);
+
+    top.value = -30;
+    internal.processScroll(document);
+    expect(select).toHaveBeenCalledTimes(2);
+  });
+
+  describe('work for a tall box', () => {
+    const ROWS = 300;
+    /** A page of 20px rows, each fifth one the child of the row before it, with a box over all but the last row. */
+    const tallBox = (): {
+      move: (clientY: number) => void;
+      scroll: (by: number, scrolled?: EventTarget) => void;
+      grow: () => void;
+      growInside: () => Element;
+      reads: () => number;
+      lookups: () => number;
+      selected: () => number;
+    } => {
+      const { rectangleSelection, blockManager, blockSelection, blokWrapper } = createRectangleSelection();
+      const internal = rectangleSelection as unknown as {
+        changingRectangle: (event?: Partial<MouseEvent>) => void;
+        processScroll: (scrolled: EventTarget | null) => void;
+        mousedown: boolean;
+      };
+      const page = { top: 0, extra: 0, inside: 0 };
+      const spies: Mock[] = [];
+      const chosen = new Set<number>();
+
+      rectangleSelection.prepare();
+      registerBlockArray(blockManager.blocks);
+      vi.spyOn(blokWrapper, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, -page.top, 800, ROWS * 20 + page.extra));
+      Array.from({ length: ROWS }).forEach((_, index) => {
+        const holder = document.createElement('div');
+        const measure = vi.fn(() => {
+          const isLast = index === ROWS - 1;
+          const above = index > 0 ? page.extra + (isLast ? 0 : page.inside) : 0;
+
+          return new DOMRect(0, index * 20 - page.top + above, 800, 20 + (index === 0 ? page.extra + page.inside : 0));
+        });
+
+        holder.getBoundingClientRect = measure;
+        spies.push(measure);
+        blokWrapper.appendChild(holder);
+        blockManager.blocks.push({ id: `b${index}`, holder, tool: { ownsChildren: false }, parentId: index % 5 === 4 ? `b${index - 1}` : null } as unknown as BlockType);
+      });
+      noteStructureChange();
+      blockSelection.selectBlockByIndex.mockImplementation((index) => chosen.add(index));
+      blockSelection.unSelectBlockByIndex.mockImplementation((index) => chosen.delete(index));
+      internal.mousedown = true;
+      internal.changingRectangle({ clientX: 100, clientY: (ROWS - 2) * 20 - 5 });
+
+      return {
+        move: (clientY) => internal.changingRectangle({ clientX: 100, clientY }),
+        scroll: (by, scrolled = document) => {
+          page.top += by;
+          internal.processScroll(scrolled);
+        },
+        grow: () => {
+          page.extra += 200;
+        },
+        /** The first block grows, but the page's size and end stay. */
+        growInside: () => {
+          page.inside += 200;
+
+          return blockManager.blocks[0].holder;
+        },
+        reads: () => spies.reduce((total, spy) => total + spy.mock.calls.length, 0),
+        lookups: () => blockManager.getBlockById.mock.calls.length,
+        selected: () => chosen.size,
+      };
+    };
+
+    it('measures a few blocks per move, not every block in the box', () => {
+      const box = tallBox();
+      const before = box.reads();
+
+      box.move((ROWS - 1) * 20 - 5);
+      box.scroll(10);
+
+      expect(box.reads() - before).toBeLessThan(80);
+    });
+
+    it('measures no block in a table cell', () => {
+      const { rectangleSelection, blockManager, blokWrapper } = createRectangleSelection();
+      const internal = rectangleSelection as unknown as {
+        changingRectangle: (event?: Partial<MouseEvent>) => void;
+        mousedown: boolean;
+      };
+      const add = (id: string, parentId: string | null, inside: HTMLElement): Mock => {
+        const holder = document.createElement('div');
+        const measure = vi.fn(() => new DOMRect(0, 0, 800, 400));
+
+        holder.getBoundingClientRect = measure;
+        inside.appendChild(holder);
+        blockManager.blocks.push({ id, name: 'x', holder, tool: { ownsChildren: id === 't' }, parentId } as unknown as BlockType);
+
+        return measure;
+      };
+
+      rectangleSelection.prepare();
+      vi.spyOn(blokWrapper, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, 800, 400));
+      add('t', null, blokWrapper);
+      const cell = blockManager.blocks[0].holder.appendChild(document.createElement('div'));
+
+      cell.setAttribute('data-blok-table-cell-blocks', '');
+      const inCell = add('c', 't', cell);
+
+      internal.mousedown = true;
+      internal.changingRectangle({ clientX: 100, clientY: 100 });
+
+      expect(rectangleSelection.isRectActivated()).toBe(true);
+      expect(inCell).not.toHaveBeenCalled();
+    });
+
+    describe('while the box is still beside the editor', () => {
+      /** An editor from x 200 to 1000 with a paragraph and a table, whose last column is scrolled out to x 1400. */
+      const besideEditor = (): { move: (clientX: number) => void; crosses: () => boolean; line: Mock; inCells: Mock[] } => {
+        const { rectangleSelection, blockManager, blokWrapper } = createRectangleSelection();
+        const internal = rectangleSelection as unknown as {
+          changingRectangle: (event?: Partial<MouseEvent>) => void;
+          mousedown: boolean;
+          rectCrossesBlocks: boolean;
+          startX: number;
+        };
+        const add = (id: string, parentId: string | null, inside: HTMLElement, rect: DOMRect): Mock => {
+          const holder = document.createElement('div');
+          const measure = vi.fn(() => rect);
+
+          holder.getBoundingClientRect = measure;
+          inside.appendChild(holder);
+          blockManager.blocks.push({ id, name: 'x', holder, tool: { ownsChildren: id === 't' }, parentId } as unknown as BlockType);
+
+          return measure;
+        };
+
+        rectangleSelection.prepare();
+        registerBlockArray(blockManager.blocks);
+        vi.spyOn(blokWrapper, 'getBoundingClientRect').mockImplementation(() => new DOMRect(200, 0, 800, 400));
+        const line = add('p', null, blokWrapper, new DOMRect(200, 0, 800, 40));
+
+        add('t', null, blokWrapper, new DOMRect(200, 40, 800, 360));
+        const grid = blockManager.blocks[1].holder.appendChild(document.createElement('div'));
+
+        grid.setAttribute('data-blok-table-root', '');
+        const inCells = Array.from({ length: 6 }, (_, at) => {
+          const row = at % 2 === 0 ? grid.appendChild(document.createElement('div')) : grid.lastElementChild;
+          const cell = document.createElement('div');
+          const container = document.createElement('div');
+          const rect = new DOMRect(at % 2 === 0 ? 200 : 800, 40 + 120 * Math.floor(at / 2), 600, 120);
+
+          row?.setAttribute('data-blok-table-row', '');
+          if (row instanceof HTMLElement) {
+            row.getBoundingClientRect = (): DOMRect => new DOMRect(200, rect.top, 1200, 120);
+          }
+          cell.setAttribute('data-blok-table-cell', '');
+          container.setAttribute('data-blok-table-cell-blocks', '');
+          container.getBoundingClientRect = (): DOMRect => rect;
+          row?.appendChild(cell).appendChild(container);
+
+          return add(`c${at}`, 't', container, rect);
+        });
+
+        noteStructureChange();
+        internal.mousedown = true;
+
+        return {
+          move: (clientX) => {
+            internal.startX = clientX - 210;
+            internal.changingRectangle({ clientX, clientY: 100 });
+          },
+          crosses: () => internal.rectCrossesBlocks,
+          line,
+          inCells,
+        };
+      };
+
+      it('measures no block in a table cell', () => {
+        const { move, crosses, inCells } = besideEditor();
+
+        move(100);
+
+        expect(crosses()).toBe(false);
+        expect(inCells.map((measure) => measure.mock.calls.length)).toEqual(inCells.map(() => 0));
+      });
+
+      it('measures the width of the blocks once, not on every move', () => {
+        const { move, line } = besideEditor();
+
+        move(100);
+        const before = line.mock.calls.length;
+
+        Array.from({ length: 20 }, (_, at) => move(100 + at));
+
+        // The search for blocks at the height of the box may still measure this one.
+        expect(line.mock.calls.length - before).toBeLessThanOrEqual(20);
+      });
+
+      it('still reaches the blocks through the scrolled-out part of a wide table', () => {
+        const { move, crosses } = besideEditor();
+
+        move(1390);
+        expect(crosses()).toBe(true);
+        move(1650);
+        expect(crosses()).toBe(false);
+      });
+    });
+
+    it('does not compare the blocks in the box with each other', () => {
+      const box = tallBox();
+      const before = box.lookups();
+
+      box.move((ROWS - 1) * 20 - 5);
+
+      expect(box.lookups() - before).toBeLessThan(ROWS * 5);
+    });
+
+    it('measures again after an inner scroller moved or a block grew', () => {
+      const box = tallBox();
+      const first = box.reads();
+
+      box.scroll(0, document.createElement('div'));
+      expect(box.reads() - first).toBeGreaterThan(ROWS / 2);
+
+      const selected = box.selected();
+
+      box.grow();
+      box.move((ROWS - 2) * 20 - 5);
+      expect(box.selected()).toBeLessThan(selected);
+    });
+
+    it('sees a block change size while the page keeps its size and its end', () => {
+      const observer = fakeResizeObserver();
+
+      try {
+        const box = tallBox();
+        const selected = box.selected();
+
+        observer.report(box.growInside());
+        box.move((ROWS - 2) * 20 - 5);
+        expect(box.selected()).toBeLessThan(selected);
+      } finally {
+        observer.restore();
+      }
+    });
+  });
+
+  it('measures the blocks before it moves the rectangle', () => {
+    const { rectangleSelection } = createRectangleSelection();
+    const internal = rectangleSelection as unknown as {
+      trySelectNextBlock: () => void;
+      changingRectangle: (event?: Partial<MouseEvent>) => void;
+      overlayRectangle: HTMLDivElement;
+      mousedown: boolean;
+    };
+    const shown: string[] = [];
+
+    rectangleSelection.prepare();
+    internal.mousedown = true;
+    vi.spyOn(internal, 'trySelectNextBlock').mockImplementation(() => {
+      shown.push(internal.overlayRectangle.style.display + internal.overlayRectangle.style.width);
+    });
+    internal.changingRectangle({ clientX: 50, clientY: 50 });
+    internal.changingRectangle({ clientX: 90, clientY: 90 });
+
+    expect(shown).toEqual(['none', 'block50px']);
+    expect(internal.overlayRectangle.style.width).toBe('90px');
+  });
+
+  it('draws a point at the anchor while the pointer is on it', () => {
     const {
       rectangleSelection,
       blokWrapper,
@@ -1089,16 +1184,20 @@ describe('RectangleSelection', () => {
     rectangleSelection.prepare();
 
     const internal = rectangleSelection as unknown as {
-      shrinkRectangleToPoint: () => void;
+      updateRectangleSize: () => void;
       overlayRectangle: HTMLDivElement;
       startX: number;
       startY: number;
+      mouseX: number;
+      mouseY: number;
     };
 
     internal.overlayRectangle = blokWrapper.querySelector('[data-blok-testid="overlay-rectangle"]') as HTMLDivElement;
     // The anchor is relative to the redactor, which sits at client (30, 40).
     internal.startX = 150;
     internal.startY = 260;
+    internal.mouseX = 180;
+    internal.mouseY = 300;
 
     vi.spyOn(blokWrapper, 'getBoundingClientRect').mockReturnValue({
       top: 40, bottom: 840, left: 30, right: 830, width: 800, height: 800,
@@ -1109,7 +1208,7 @@ describe('RectangleSelection', () => {
     const scrollXSpy = vi.spyOn(window, 'scrollX', 'get').mockReturnValue(10);
     const scrollYSpy = vi.spyOn(window, 'scrollY', 'get').mockReturnValue(20);
 
-    internal.shrinkRectangleToPoint();
+    internal.updateRectangleSize();
 
     expect(internal.overlayRectangle.style.left).toBe('180px');
     expect(internal.overlayRectangle.style.top).toBe('300px');
@@ -1371,10 +1470,8 @@ describe('RectangleSelection', () => {
       rectangleSelection as unknown as { inverseSelection: () => void },
       'inverseSelection'
     );
-    const selectionRemove = vi.fn();
-    const selectionSpy = vi.spyOn(SelectionUtils, 'get').mockReturnValue({
-      removeAllRanges: selectionRemove,
-    } as unknown as Selection);
+
+    window.getSelection()?.selectAllChildren(document.body);
 
     internal.changingRectangle({
       clientX: 200,
@@ -1386,9 +1483,7 @@ describe('RectangleSelection', () => {
     expect(toolbar.close).toHaveBeenCalled();
     expect(trySelectSpy).toHaveBeenCalledWith();
     expect(inverseSpy).toHaveBeenCalled();
-    expect(selectionRemove).toHaveBeenCalled();
-
-    selectionSpy.mockRestore();
+    expect(window.getSelection()?.rangeCount).toBe(0);
   });
 
   describe('a drag that moves the band without a block under the pointer', () => {

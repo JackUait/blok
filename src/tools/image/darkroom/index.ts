@@ -2,7 +2,6 @@ import type { ImageAdjust, ImageCrop, ImageCropShape, ImageMarkup } from '../../
 import { DATA_ATTR } from '../../../components/constants/data-attributes';
 import { IconFlipHorizontal20, IconRotateLeft20, IconSplitView20 } from '../../../components/icons';
 import { openModalDialog, type ModalDialogHandle } from '../../../components/utils/modal-dialog';
-import { historyKeyOf } from '../../../components/utils/history-keys';
 import { rovingRadioGroup } from '../../../components/utils/roving-radio-group';
 import { ScrollThumb } from '../../../components/utils/scroll-thumb';
 import { beautifyShortcut } from '../../../components/utils/string';
@@ -33,7 +32,7 @@ import { freeCornersPath, shapeGlyph } from './shape-glyph';
 import { openShortcutSheet } from './shortcuts';
 import { clampView, FIT, panView, toView, zoomViewAt, type View } from './view-zoom';
 import { cameraPlane, createDissolve, createVeil, fitCameraPlane, flyOut, isOnScreen } from './motion';
-import { isModKey, modAriaKeys } from '../../../components/utils/mod-key';
+import { historyKeyOf, isModKey, modAriaKeys } from '../../../components/utils/mod-key';
 
 export interface DarkroomResult {
   /** Null only when the rect is the full image and nothing is straightened. */

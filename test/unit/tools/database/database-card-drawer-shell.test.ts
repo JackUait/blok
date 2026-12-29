@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { DatabaseCardDrawer } from '../../../../src/tools/database/database-card-drawer';
 import type { CardDrawerOptions } from '../../../../src/tools/database/database-card-drawer';
 import type { DatabaseRow } from '../../../../src/tools/database/types';
@@ -9,6 +9,7 @@ import { IconChevronDoubleRight20, IconChevronLeft20, IconExpandDiagonal20, Icon
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
 import { hover, shownHint } from './hint-harness';
 import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
+import { readyPicker } from '../../../../src/components/shared/late-emoji-picker';
 
 vi.mock('../../../../src/blok', () => ({
   Blok: vi.fn(function stubBlok() {
@@ -88,6 +89,11 @@ const installPopover = (): { shown: Element[]; restore: () => void } => {
     }),
   };
 };
+
+// With the code there, a click opens the picker at once.
+beforeAll(async () => {
+  await readyPicker.load();
+});
 
 describe('DatabaseCardDrawer shell', () => {
   let popover: ReturnType<typeof installPopover>;

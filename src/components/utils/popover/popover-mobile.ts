@@ -13,7 +13,7 @@ import { css } from './popover.const';
 import { PopoverStatesHistory } from './utils/popover-states-history';
 
 import type { PopoverMobileNodes, PopoverParams } from '@/types/utils/popover/popover';
-import { markSheetCards, SHEET_EXIT_TIMEOUT, SheetForm } from './sheet-form';
+import { markMenuCards, SHEET_EXIT_TIMEOUT, SheetForm } from './sheet-form';
 
 
 
@@ -125,7 +125,7 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
 
   protected override onTabsChange(): void {
     super.onTabsChange();
-    this.markCards();
+    markMenuCards(this.nodes.items);
 
     if (this.flipper.isActivated) {
       this.flipper.deactivate();
@@ -343,16 +343,12 @@ export class PopoverMobile extends PopoverAbstract<PopoverMobileNodes> {
 
   protected override appendItemElements(): void {
     super.appendItemElements();
-    this.markCards();
+    markMenuCards(this.nodes.items);
   }
 
   public override toggleItemHiddenByName(name: string, isHidden: boolean): void {
     super.toggleItemHiddenByName(name, isHidden);
-    this.markCards();
-  }
-
-  private markCards(): void {
-    markSheetCards(this.nodes.items.children, (part) => part.hasAttribute(DATA_ATTR.popoverItem) && !part.hasAttribute(DATA_ATTR.popoverItemHtml));
+    markMenuCards(this.nodes.items);
   }
 
   /**

@@ -175,7 +175,7 @@ export const planBatch = (input: {
     }
 
     const createdAt = state.changed.created.length;
-    const existing = command.ref === undefined ? undefined : new Set(state.draft.ids());
+    const before = command.ref === undefined ? undefined : state.draft.clone();
     const result = (() => {
       try {
         return handler === undefined ? planToolAction(state, command.name, command.args) : handler(state, command.args);
@@ -195,7 +195,7 @@ export const planBatch = (input: {
     if (command.ref !== undefined) {
       const id = isRecord(result) ? result.id : undefined;
 
-      if (typeof id !== 'string' || id === '' || existing?.has(id) === true ||
+      if (typeof id !== 'string' || id === '' || before?.has(id) === true ||
         !state.draft.has(id) || !state.changed.created.slice(createdAt).includes(id)) {
         throw failure('INVALID_ARGS', `"${command.name}" creates no referenced block, so it cannot carry a ref.`, {
           commandIndex: index, path: `/commands/${index}/ref`,

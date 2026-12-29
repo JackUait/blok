@@ -231,7 +231,7 @@ describe('tooltips take Notion\'s look in both themes (research/26 §5, research
   it('the toolbox preview card, Notion\'s slash-menu hint, writes in the tooltip ink', () => {
     const preview = read('block-preview.css');
 
-    expect(preview).toContain("[data-blok-interface='block-preview'] [data-blok-preview-card] { padding: var(--blok-preview-card-pad); border-radius: var(--blok-radius-surface); background: var(--blok-fill-accent); color: var(--blok-text-on-accent);");
+    expect(preview).toContain(".blok-toolbox-preview [data-blok-preview-card] { padding: var(--blok-preview-card-pad); border-radius: var(--blok-radius-surface); background: var(--blok-fill-accent); color: var(--blok-text-on-accent);");
   });
 
   it('a hint\'s second line is Notion\'s inverse secondary ink', () => {

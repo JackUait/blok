@@ -1,4 +1,5 @@
 import { isSheetLoaded, loadSheet, type LazySheet } from '../utils/lazy-styles';
+import { sceneOf } from '../utils/preview-scene';
 import { syncPortalDirection } from '../utils/portal-direction';
 import { promoteToTopLayer, removeFromTopLayer } from '../utils/top-layer';
 
@@ -10,7 +11,10 @@ export const PREVIEW_CARD_WIDTH = 248;
 /** How long the pointer rests on a row before the first card opens (see CLAUDE.md). */
 export const PREVIEW_OPEN_DELAY = 320;
 
-export const PREVIEW_SHEETS: LazySheet[] = ['block-preview'];
+export const PREVIEW_SHEETS: LazySheet[] = ['block-preview', 'preview-motion'];
+
+/** The card's rules hang on it: Firefox restyles every block when rules on attributes alone come in. */
+export const PREVIEW_CLASS = 'blok-toolbox-preview';
 
 /** Drawings that read the database sheet's tokens (block-preview/database.css). */
 export const DATABASE_DRAWINGS = ['database', 'board'];
@@ -90,6 +94,7 @@ export class ToolboxPreview {
     }
 
     PREVIEW_SHEETS.forEach((name) => void loadSheet(name));
+    void sceneOf(params.config.render)?.load().catch(() => undefined);
 
     this.openTimer = setTimeout(() => {
       this.openTimer = null;
@@ -97,7 +102,14 @@ export class ToolboxPreview {
     }, PREVIEW_OPEN_DELAY);
   }
 
-  /** The first card opens only once the sheets its drawing needs are in. */
+  /** Call when the menu opens: the drawings are then in before a pointer rests on a row. */
+  public warm(configs: Iterable<ToolboxPreviewConfig>): void {
+    for (const { render } of configs) {
+      void sceneOf(render)?.load().catch(() => undefined);
+    }
+  }
+
+  /** The first card opens only once its drawing and the sheets that one needs are in. */
   private openPending(): void {
     const pending = this.pending;
 
@@ -107,8 +119,9 @@ export class ToolboxPreview {
 
     const drawing = pending.config.render();
     const sheets = sheetsFor(drawing);
+    const scene = sceneOf(pending.config.render);
 
-    if (sheets.every(isSheetLoaded)) {
+    if (scene === null && sheets.every(isSheetLoaded)) {
       this.pending = null;
       this.open(pending, drawing);
 
@@ -117,7 +130,7 @@ export class ToolboxPreview {
 
     this.waitingForSheets = true;
     // One wait only: a failed load resolves too, and the card then opens unstyled.
-    void Promise.all(sheets.map(loadSheet)).then(() => {
+    void Promise.all([...sheets.map(loadSheet), scene?.load().catch(() => undefined)]).then(() => {
       const latest = this.pending;
 
       if (!this.waitingForSheets || latest === null) {
@@ -125,7 +138,7 @@ export class ToolboxPreview {
       }
       this.waitingForSheets = false;
       this.pending = null;
-      this.open(latest, latest === pending ? drawing : undefined);
+      this.open(latest, latest === pending && scene === null ? drawing : undefined);
     });
   }
 
@@ -250,6 +263,7 @@ export class ToolboxPreview {
     const { card, paper, caption } = createPreviewCard();
 
     // Body-mounted: the scope attribute carries utilities, preflight and theme tokens.
+    root.className = PREVIEW_CLASS;
     root.setAttribute('data-blok-interface', 'block-preview');
     root.setAttribute('data-blok-testid', 'toolbox-preview');
     root.setAttribute('aria-hidden', 'true');

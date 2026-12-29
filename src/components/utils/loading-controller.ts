@@ -33,6 +33,11 @@ export class LoadingController {
     return this.busy;
   }
 
+  /** How many blocks {@link hide} can use: one for each bar. */
+  public get barCount(): number {
+    return this.skeleton?.bars.length ?? 0;
+  }
+
   public show(): void {
     // Blok boots once per controller, so showing again during or after a hide is not supported.
     if (!this.args.config.enabled || this.started || this.hiding !== null || this.destroyed) {

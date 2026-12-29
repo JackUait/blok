@@ -349,8 +349,7 @@ const resolveFillShortcut = (e: KeyboardEvent): FillDirection | null => {
 const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max);
 
 /**
- * Whether a grip drag or column resize owns the grid. Cell selection's own
- * cross-cell drag still disables user-select on it.
+ * Whether a grip drag, a column resize or a running cross-cell drag owns the grid.
  */
 const isOtherInteractionActive = (grid: HTMLElement): boolean => {
   return isGridBusy(grid) || grid.hasAttribute(DATA_ATTR.gestureOwner);
@@ -397,6 +396,8 @@ interface CellSelectionOptions {
   getCellSpan?: (row: number, col: number) => { colspan: number; rowspan: number };
   /** Returns the origin of the merge covering (row, col), or null when the cell is not merged. Used to expand the rect UP/LEFT onto merge origins. */
   getMergeOrigin?: (row: number, col: number) => [number, number] | null;
+  /** False = no cell of the table is merged, so a rect needs no look at each cell in it. */
+  hasMerges?: () => boolean;
   /** Escape on a selected row selects the table as a block (RULES C6). */
   onSelectTable?: () => void;
   /** Backspace on selected rows deletes them, as one undo step (RULES C6). */
@@ -433,6 +434,8 @@ export class TableCellSelection {
   private pillLeftOut = false;
   private pillPopover: PopoverDesktop | null = null;
   private resizeObserver: ResizeObserver | null = null;
+  private observedCells = new Set<HTMLElement>();
+  private lassoOverlay: HTMLElement | null = null;
 
   private onCopy: ((cells: HTMLElement[], clipboardData: DataTransfer) => void) | undefined;
   private onCut: ((cells: HTMLElement[], clipboardData: DataTransfer) => void) | undefined;
@@ -450,6 +453,7 @@ export class TableCellSelection {
   private onSplitCell: ((range: SelectionRange) => void) | undefined;
   private getCellSpan: ((row: number, col: number) => { colspan: number; rowspan: number }) | undefined;
   private getMergeOrigin: ((row: number, col: number) => [number, number] | null) | undefined;
+  private hasMerges: () => boolean;
   private onFormatCells: ((cells: HTMLElement[], mark: CellMark) => void) | undefined;
   private onSelectTable: (() => void) | undefined;
   private onDeleteRows: ((minRow: number, maxRow: number) => void) | undefined;
@@ -504,6 +508,7 @@ export class TableCellSelection {
     this.onSplitCell = options.onSplitCell;
     this.getCellSpan = options.getCellSpan;
     this.getMergeOrigin = options.getMergeOrigin;
+    this.hasMerges = options.hasMerges ?? ((): boolean => true);
     this.onFormatCells = options.onFormatCells;
     this.onSelectTable = options.onSelectTable;
     this.onDeleteRows = options.onDeleteRows;
@@ -556,6 +561,11 @@ export class TableCellSelection {
     window.addEventListener('keydown', this.boundLadderKeyDown, true);
     document.addEventListener('copy', this.boundCopyHandler);
     document.addEventListener('cut', this.boundCutHandler);
+  }
+
+  /** The cell menu is open or a range is being dragged. */
+  public get isInUse(): boolean {
+    return this.pillPopover !== null || this.anchorCell !== null;
   }
 
   public destroy(): void {
@@ -858,10 +868,10 @@ export class TableCellSelection {
   }
 
   /**
-   * A drag that spans cells is a range, not text: no native selection inside the
-   * grid, and Blok's cross-block selection stands down even once the pointer
-   * leaves the table. Notion paints no text highlight there. `user-select` comes
-   * from tables.css: a style written on the grid would count as an edit.
+   * A drag that spans cells is a range, not text: Blok's cross-block selection
+   * stands down even once the pointer leaves the table, and the drag start
+   * clears the native one, which then does not grow over other cells. No
+   * `user-select` on the grid: Blink inherits it, so it restyles every cell.
    */
   private setRangeDrag(on: boolean): void {
     this.grid.toggleAttribute(DATA_ATTR.gestureOwner, on);
@@ -876,15 +886,14 @@ export class TableCellSelection {
     this.rectangleSelection.cancelActiveSelection();
 
     // Also directly hide the overlay since cancelActiveSelection() doesn't work when called repeatedly
-    const overlay = document.querySelector('[data-blok-overlay-rectangle]');
-
-    if (!overlay) {
-      return;
+    // Looked up once: every mouse move comes here, and a miss walks the whole page.
+    if (this.lassoOverlay?.isConnected !== true) {
+      this.lassoOverlay = document.querySelector<HTMLElement>('[data-blok-overlay-rectangle]');
     }
 
-    const overlayElement = overlay as HTMLElement;
-
-    overlayElement.style.display = 'none';
+    if (this.lassoOverlay !== null && this.lassoOverlay.style.display !== 'none') {
+      this.lassoOverlay.style.display = 'none';
+    }
   }
 
   private handlePointerUp(): void {
@@ -1735,11 +1744,7 @@ export class TableCellSelection {
    * overlapping merge) even though the merged cell is painted as selected.
    */
   private expandRectToMergedSpans(rect: SelectionRange): SelectionRange {
-    if (!this.getCellSpan) {
-      return rect;
-    }
-
-    return this.expandRectStep(rect);
+    return this.hasMerges() ? this.expandRectStep(rect) : rect;
   }
 
   private expandRectStep(rect: SelectionRange): SelectionRange {
@@ -1949,23 +1954,22 @@ export class TableCellSelection {
   }
 
   /**
-   * Start observing selected cells for size changes so the overlay
-   * stays in sync when cell content grows or shrinks.
+   * Observe the selected cells for size changes so the overlay stays in sync
+   * when cell content grows or shrinks. Only cells that joined or left are
+   * touched: each newly observed cell is measured and reported once.
    */
   private observeCellResizes(): void {
-    this.disconnectResizeObserver();
-
-    if (this.selectedCells.length === 0) {
-      return;
-    }
-
-    this.resizeObserver = new ResizeObserver(() => {
+    this.resizeObserver ??= new ResizeObserver(() => {
       this.repositionOverlay();
     });
 
-    for (const cell of this.selectedCells) {
-      this.resizeObserver.observe(cell);
-    }
+    const observer = this.resizeObserver;
+    const before = this.observedCells;
+    const now = new Set(this.selectedCells);
+
+    before.forEach(cell => !now.has(cell) && observer.unobserve(cell));
+    now.forEach(cell => !before.has(cell) && observer.observe(cell));
+    this.observedCells = now;
   }
 
   private disconnectResizeObserver(): void {
@@ -1973,6 +1977,7 @@ export class TableCellSelection {
       this.resizeObserver.disconnect();
       this.resizeObserver = null;
     }
+    this.observedCells = new Set();
   }
 
   private createRangeHandle(corner: RangeCorner): HTMLElement {
@@ -2432,10 +2437,9 @@ export class TableCellSelection {
     minCol: number,
     maxCol: number,
   ): HTMLElement[] {
-    const hasCoordAttrs = this.grid.querySelector(`[${CELL_ROW_ATTR}]`) !== null;
-
-    if (!hasCoordAttrs) {
-      // Fallback: index-based lookup for grids without coordinate attributes
+    // With no merge in the table a cell sits at its own index. Also the
+    // fallback for grids without coordinate attributes.
+    if (!this.hasMerges() || this.grid.querySelector(`[${CELL_ROW_ATTR}]`) === null) {
       return rows
         .slice(minRow, maxRow + 1)
         .flatMap(row => rowCells(row).slice(minCol, maxCol + 1));

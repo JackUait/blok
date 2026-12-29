@@ -14,7 +14,9 @@ import { buildBlockColorTunes } from '../../components/shared/block-color';
 import { describeList } from '../../shared/tool-descriptions/list';
 import type { MoveEvent } from '../../../types/tools/hook-events';
 import { setupPlaceholder } from '../../components/utils/placeholder';
-import { INDEX_MOVE_NEIGHBOURS, REPARENT_IN_PLACE, REPLAYED_ORDER, type IndexMoveNeighbours } from '../../components/utils/index-move-neighbours';
+import { INDEX_MOVE_NEIGHBOURS, REPARENT_IN_PLACE, REPLAYED_DEPTH, REPLAYED_ORDER, type IndexMoveNeighbours } from '../../components/utils/index-move-neighbours';
+
+import { offBlockListChange, onBlockListChange } from '../block-list-changes';
 
 import {
   rerenderListItem,
@@ -51,7 +53,7 @@ import { editorLocale } from '../database/cells/date-format';
 import { isModKey } from '../../components/utils/mod-key';
 
 /** A moved() event that may carry the neighbours of an index move core no longer makes. */
-type IndexMoveEvent = MoveEvent & { [INDEX_MOVE_NEIGHBOURS]?: IndexMoveNeighbours; [REPARENT_IN_PLACE]?: true; [REPLAYED_ORDER]?: true };
+type IndexMoveEvent = MoveEvent & { [INDEX_MOVE_NEIGHBOURS]?: IndexMoveNeighbours; [REPARENT_IN_PLACE]?: true; [REPLAYED_ORDER]?: true; [REPLAYED_DEPTH]?: number };
 
 export class ListItem implements BlockTool {
   // Feeds only the agent planner; in-editor conversion still runs conversionConfig's functions.
@@ -126,27 +128,15 @@ export class ListItem implements BlockTool {
     }
     if (ordered) {
       this.markerManager = new OrderedMarkerManager(this.api.blocks);
-      this.api.events.on('block changed', this.handleBlockChanged);
+      onBlockListChange(this.api.events, this.renumber);
     } else {
       this.markerManager = null;
-      this.api.events.off('block changed', this.handleBlockChanged);
+      offBlockListChange(this.api.events, this.renumber);
     }
   }
 
-  private isBlockChangedEventPayload(data: unknown): data is { event: { type: string } } {
-    return typeof data === 'object' && data !== null && 'event' in data &&
-      typeof data.event === 'object' && data.event !== null && 'type' in data.event &&
-      typeof data.event.type === 'string';
-  }
-
-  private handleBlockChanged = (data: unknown): void => {
-    if (!this.isBlockChangedEventPayload(data)) {
-      return;
-    }
-
-    if (data.event.type === 'block-removed' || data.event.type === 'block-added') {
-      this.markerManager?.scheduleUpdateAll();
-    }
+  private readonly renumber = (): void => {
+    this.markerManager?.scheduleUpdateAll();
   };
 
   sanitize?: ToolSanitizerConfig | undefined;
@@ -373,10 +363,13 @@ export class ListItem implements BlockTool {
       // depth stays, as a reload of the same data shows it.
       const parentId = this.parentBlockId();
       const parentRebuilt = parentId !== null && parentId === this.placedParentId;
-      const derivedDepth = structuralDepth ?? (parentRebuilt ? this.getDepth() : 0);
+      const derivedDepth = structuralDepth ?? (parentRebuilt ? event[REPLAYED_DEPTH] ?? this.getDepth() : 0);
 
       this.adjustDepthTo(derivedDepth);
-      this.updateMarkerForDepth(derivedDepth, this._data.style);
+      // A number is counted below, once for the whole list. Here it would walk the list for each item.
+      if (this._data.style !== 'ordered') {
+        this.updateMarkerForDepth(derivedDepth, this._data.style);
+      }
       this.wasStructurallyNested = structuralDepth !== null;
     } else if (event[REPARENT_IN_PLACE] !== true && event[REPLAYED_ORDER] !== true) {
       // A reparent in place keeps the carried depth: the drag rules below read
@@ -474,6 +467,7 @@ export class ListItem implements BlockTool {
       skipDepthPromotion,
       pointerDepth,
       neighbours,
+      parentId: this.parentBlockId(),
     });
 
     // A drop may set the structural parent before this runs, so getDepth()
@@ -497,7 +491,7 @@ export class ListItem implements BlockTool {
       return;
     }
 
-    this.api.events.off('block changed', this.handleBlockChanged);
+    offBlockListChange(this.api.events, this.renumber);
 
     this.markerManager?.scheduleUpdateAll();
   }

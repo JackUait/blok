@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
-import { renderVideoPreview } from '../../../../src/tools/video/preview';
+import { renderVideoPreview, videoScene } from '../../../../src/tools/video/preview';
 
 const css = readFileSync(resolve(__dirname, '../../../../src/styles/block-preview/media.css'), 'utf8');
 const MOTION = '@media (prefers-reduced-motion: no-preference)';
@@ -65,6 +65,8 @@ const pathError = (d: string): string | null => {
 };
 
 describe('video toolbox preview', () => {
+  beforeAll(() => videoScene.load());
+
   // Invalid path data logs a console error and the shape loses its tail.
   it('draws every path with valid path data', () => {
     const broken = [...renderVideoPreview().querySelectorAll('path')]

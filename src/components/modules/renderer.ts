@@ -3,7 +3,8 @@ import { Module } from '../__module';
 import type { Block } from '../block';
 import type { BlockToolAdapter } from '../tools/block';
 import { generateBlockId, log, logLabeled } from '../utils';
-import { sanitizeBlocks, stripUnsafeUrlsDeep } from '../utils/sanitizer';
+import { LastRunMemo } from '../utils/last-run-memo';
+import { createTextCleaner, sanitizeBlocks, stripUnsafeUrlsDeep, type TextCleaner } from '../utils/sanitizer';
 import {
   analyzeDataFormat,
   expandToHierarchical,
@@ -16,11 +17,14 @@ import { migrateMarkColors } from '../utils/color-migration';
 import { migrateBlocks } from '../migration/block-migrations';
 import { richTextInputToHtml } from '../utils/rich-text-input';
 import { applyLinkConfig } from '../utils/apply-link-config';
+import { holdEarlyMedia } from '../utils/near-viewport';
+import { setupSlicesOf } from '../utils/slices';
 import { DATA_ATTR } from '../constants';
 import { composeOldShapeData, holdsWordsOfOthers } from '../utils/old-shape';
 import { composeStubData, resolveBlockTool } from '../utils/stub-tool';
 import { BlocksRendered } from '../events';
 import { SELF_PLACING_PARENTS } from '../../tools/nested-blocks';
+import { appendAll } from '../../shared/large-arrays';
 
 /**
  * Reorders stored blocks into a depth-first walk of their tree: roots in input
@@ -37,7 +41,7 @@ import { SELF_PLACING_PARENTS } from '../../tools/nested-blocks';
  * untouched: the renderer renames them later, so an id would be ambiguous here.
  * @param blocks - stored blocks, already expanded to the flat model
  */
-const toDepthFirstOrder = (blocks: OutputBlockData[]): OutputBlockData[] => {
+export const toDepthFirstOrder = (blocks: OutputBlockData[]): OutputBlockData[] => {
   const ids = blocks.flatMap(block => typeof block.id === 'string' ? [block.id] : []);
   const idSet = new Set(ids);
 
@@ -91,7 +95,7 @@ const toDepthFirstOrder = (blocks: OutputBlockData[]): OutputBlockData[] => {
         unlisted.set(block, rest.flatMap(child => typeof child.id === 'string' ? [child.id] : []));
       }
 
-      stack.push(...[...listed, ...rest].reverse());
+      appendAll(stack, [...listed, ...rest].reverse());
     }
   };
 
@@ -202,15 +206,25 @@ export class Renderer extends Module {
 
     return new Promise((resolve) => {
       const renderedCount = this.insertRenderedBlocks(blocksData, options);
+      // After the insert, which may throw: a hold nobody ends would hold back every editor on the page.
+      const releaseMedia = holdEarlyMedia();
+
+      // Optional: unit fixtures build the Renderer without the module.
+      this.Blok.ModificationsObserver?.awaitTouches();
 
       /**
        * Wait till browser will render inserted Blocks and resolve a promise
        */
       window.requestIdleCallback(() => {
-        wrapper.setAttribute(DATA_ATTR.rendered, '');
-        this.eventsDispatcher.emit(BlocksRendered, { count: renderedCount });
-        this.config.onAfterRender?.(this.Blok.API.methods);
-        resolve();
+        // Toolbars and block listeners must be there when isReady resolves.
+        setupSlicesOf(this.eventsDispatcher).finishInParts(() => {
+          // First: the host's code below may throw.
+          releaseMedia();
+          wrapper.setAttribute(DATA_ATTR.rendered, '');
+          this.eventsDispatcher.emit(BlocksRendered, { count: renderedCount });
+          this.config.onAfterRender?.(this.Blok.API.methods);
+          resolve();
+        });
       }, { timeout: 2000 });
     });
   }
@@ -327,6 +341,7 @@ export class Renderer extends Module {
      * Track seen IDs to detect and resolve duplicates
      */
     const seenIds = new Set<string>();
+    const cleaner = createTextCleaner(new LastRunMemo());
 
     /**
      * Create Blocks instances
@@ -426,7 +441,7 @@ export class Renderer extends Module {
        */
       const renderData = availabilityResult.tool === Tools.stubTool
         ? availabilityResult.data
-        : this.sanitizeToolData(availabilityResult.tool, availabilityResult.data);
+        : this.sanitizeToolData(availabilityResult.tool, availabilityResult.data, cleaner);
 
       return buildBlock(availabilityResult.tool, renderData);
     });
@@ -451,8 +466,8 @@ export class Renderer extends Module {
     // the keys: its blocks belong to their authors, and a receiver's default
     // races the author's own choice of that key.
     BlockManager.normalizeRenderedBlocks(rendersSharedDocument
-      ? { recordOnly: true }
-      : { onlyMissingKeys: options.skipYjsSync === true });
+      ? { recordOnly: true, cleaner }
+      : { onlyMissingKeys: options.skipYjsSync === true, cleaner });
 
     return blocks.length;
   }
@@ -508,20 +523,22 @@ export class Renderer extends Module {
    * URL-scheme safety pass.
    * @param tool - resolved tool name the block will be rendered with
    * @param data - stored block data
+   * @param cleaner - the cleaner of this render
    */
-  private sanitizeToolData(tool: string, data: BlockToolData): BlockToolData {
+  private sanitizeToolData(tool: string, data: BlockToolData, cleaner: TextCleaner): BlockToolData {
     const { Tools } = this.Blok;
 
     const [sanitized] = sanitizeBlocks(
       [{ tool, data }],
       (name) => Tools.blockTools.get(name)?.sanitizeConfig,
-      this.config.sanitizer
+      this.config.sanitizer,
+      cleaner
     );
 
     // URL-scheme safety must not depend on the tool declaring a sanitize
     // config: run the scheme-only pass unconditionally (tag allowlisting
     // stays opt-in per tool). Also rebuilds the data containers, so stored
     // caller-owned objects are never retained by reference.
-    return stripUnsafeUrlsDeep(sanitized.data, Tools.blockTools.get(tool)?.sanitizeConfig);
+    return stripUnsafeUrlsDeep(sanitized.data, Tools.blockTools.get(tool)?.sanitizeConfig, cleaner.safeTexts);
   }
 }

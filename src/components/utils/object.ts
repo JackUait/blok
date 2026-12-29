@@ -79,6 +79,23 @@ const arraysEqual = (arr1: unknown[], arr2: unknown[]): boolean => {
 };
 
 /**
+ * A string that two values share exactly when {@link equals} holds (but NaN,
+ * which equals nothing). Finds equal values among many without comparing pairs.
+ * @param value - any value
+ */
+export const equalityKey = (value: unknown): string => {
+  if (value === null || typeof value !== 'object') {
+    return typeof value === 'string' ? JSON.stringify(value) : `${typeof value} ${String(value)}`;
+  }
+
+  if (Array.isArray(value)) {
+    return `[${value.map(equalityKey).join()}]`;
+  }
+
+  return `{${Object.entries(value).map(([key, entry]) => `${JSON.stringify(key)}:${equalityKey(entry)}`).sort().join()}}`;
+};
+
+/**
  * Compares two values deeply for equality
  * @param var1 - value to compare
  * @param var2 - value to compare with

@@ -10,12 +10,17 @@ import { BlockChanged } from '../../events/BlockChanged';
 import { BlockHovered } from '../../events/BlockHovered';
 import { BlockSettingsClosed } from '../../events/BlockSettingsClosed';
 import { BlockSettingsOpened } from '../../events/BlockSettingsOpened';
-import { Toolbox, ToolboxEvent } from '../../ui/toolbox';
+import type { Toolbox } from '../../ui/toolbox';
 import { recentsKeyOf } from '../../ui/toolbox-recents';
 import { getUserOS, isMobileScreen, log } from '../../utils';
 import { getElementDirection } from '../../utils/direction';
 import { isHiddenInTree } from '../blockManager/new-block-placement';
+import { rideScroll } from '../../utils/ride-scroll';
+import { editingKit } from '../editing';
+import type * as EditingKit from '../editing/kit';
 import { RovingTabindexController } from '../../utils/roving-tabindex';
+import { setupSlicesOf, type SliceTask } from '../../utils/slices';
+import { beforePaint } from '../../utils/before-paint';
 import { hide } from '../../utils/tooltip';
 
 /**
@@ -90,11 +95,11 @@ export class Toolbar extends Module<ToolbarNodes> {
    */
   private hoveredBlock: Block | null = null;
 
-  /** The holder whose sideways scroller carries the ride timeline's name, see rideScroller(). */
+  /** The last holder marked as the toolbar's target, see rideScroller(). */
   private ridingHolder: HTMLElement | null = null;
 
-  /** Detaches the scroll-listener ride in browsers without scroll timelines. */
-  private stopRidingListener: (() => void) | null = null;
+  /** The sideways scroller the handles ride, and what ends the ride. */
+  private ride: { scroller: HTMLElement; stop: () => void } | null = null;
 
   /**
    * Flag to track if toolbar was explicitly closed (e.g., after block deletion).
@@ -115,9 +120,10 @@ export class Toolbar extends Module<ToolbarNodes> {
   /** The + and ⋮⋮ let the pointer through: they were shown from a resting column resizer. */
   private controlsDisplayOnly = false;
 
+  private lateDraw: SliceTask | null = null;
+
   /**
-   * Toolbox class instance
-   * It will be created in requestIdleCallback so it can be null in some period of time
+   * Null until the toolbar is drawn, and while a page is only read
    */
   private toolboxInstance: Toolbox | null = null;
 
@@ -169,6 +175,9 @@ export class Toolbar extends Module<ToolbarNodes> {
 
   /** Pending frame from {@link scheduleReposition}. */
   private repositionFrame: number | null = null;
+
+  /** Drops a move that waits for the paint, see {@link moveBeforePaint}. */
+  private forgetWaitingMove: () => void = () => undefined;
 
   /** The frame {@link settleAt} waits for. */
   private settleFrame: number | null = null;
@@ -339,8 +348,10 @@ export class Toolbar extends Module<ToolbarNodes> {
         this.toolboxInstance?.close();
       },
       openWithoutSlash: () => {
-        if (this.toolboxInstance === null) {
-          log('toolbox.openWithoutSlash() called before initialization is finished', 'warn');
+        const toolbox = this.readyToolbox();
+
+        if (toolbox === null) {
+          this.whenToolboxLoads('openWithoutSlash');
 
           return;
         }
@@ -355,14 +366,16 @@ export class Toolbar extends Module<ToolbarNodes> {
           }
         }
 
-        this.toolboxInstance.open(false);
+        toolbox.open(false);
       },
       open: () => {
         /**
          * If Toolbox is not initialized yet, do nothing
          */
-        if (this.toolboxInstance === null)  {
-          log('toolbox.open() called before initialization is finished', 'warn');
+        const toolbox = this.readyToolbox();
+
+        if (toolbox === null) {
+          this.whenToolboxLoads('open');
 
           return;
         }
@@ -388,19 +401,21 @@ export class Toolbar extends Module<ToolbarNodes> {
           }
         }
 
-        this.toolboxInstance.open();
+        toolbox.open();
       },
       toggle: () => {
         /**
          * If Toolbox is not initialized yet, do nothing
          */
-        if (this.toolboxInstance === null)  {
-          log('toolbox.toggle() called before initialization is finished', 'warn');
+        const toolbox = this.readyToolbox();
+
+        if (toolbox === null) {
+          this.whenToolboxLoads('toggle');
 
           return;
         }
 
-        this.toolboxInstance.toggle();
+        toolbox.toggle();
       },
       hasFocus: () => this.toolboxInstance?.hasFocus(),
     };
@@ -472,18 +487,20 @@ export class Toolbar extends Module<ToolbarNodes> {
      * modes. Subsequent toggles just flip plus-button visibility.
      */
     if (this.nodes.wrapper === undefined) {
-      window.requestIdleCallback(async () => {
+      // A second toggle before it is drawn must not draw a second toolbar.
+      this.lateDraw?.cancel();
+      this.lateDraw = setupSlicesOf(this.eventsDispatcher).add(() => {
         // destroy() can come first: a toolbar drawn after it is never removed.
-        if (this.isDestroyed) {
-          return;
+        if (!this.isDestroyed) {
+          void this.drawFirstTime(readOnlyEnabled);
         }
-
-        await this.drawUI();
-        this.enableModuleBindings();
-        this.applyReadOnlyToPlusButton(readOnlyEnabled);
-      }, { timeout: 2000 });
+      });
 
       return;
+    }
+
+    if (!readOnlyEnabled) {
+      this.readyToolbox();
     }
 
     this.applyReadOnlyToPlusButton(readOnlyEnabled);
@@ -498,6 +515,12 @@ export class Toolbar extends Module<ToolbarNodes> {
     if (readOnlyEnabled && this.Blok.ReadOnly.isControlsHidden) {
       this.close();
     }
+  }
+
+  private async drawFirstTime(readOnlyEnabled: boolean): Promise<void> {
+    await this.drawUI();
+    this.enableModuleBindings();
+    this.applyReadOnlyToPlusButton(readOnlyEnabled);
   }
 
   /**
@@ -635,15 +658,50 @@ export class Toolbar extends Module<ToolbarNodes> {
   }
 
   /**
+   * {@link moveAndOpen} when the page is laid out for the next paint. A menu
+   * opened until then keeps its place, and a block removed until then gets no toolbar.
+   */
+  private moveBeforePaint(block: Block | undefined, target?: Element | null): void {
+    if (this.toolboxInstance?.opened) {
+      this.toolboxInstance.close();
+    }
+    if (this.Blok.BlockSettings.opened) {
+      this.Blok.BlockSettings.close();
+    }
+    this.forgetWaitingMove = beforePaint(() => {
+      const hasMenu = this.toolboxInstance?.opened === true || this.Blok.BlockSettings.opened || this.Blok.BlockSettings.isOpening;
+
+      if (block?.holder.isConnected === true && !hasMenu) {
+        this.moveAndOpen(block, target);
+      }
+    });
+  }
+
+  /**
    * Move Toolbar to the passed (or current) Block
    * @param block - block to move Toolbar near it
    * @param target - optional target element that was hovered (for content offset calculation)
+   * @param options - options of this move
+   * @param options.buttons - false keeps the + and ⋮⋮ hidden, for a move by the arrow keys
+   * @param options.place - 'before-paint' after a change of many blocks: measuring at once would
+   *   lay the whole page out in the middle of the change. Nobody sees the toolbar at its old place.
    */
-  public moveAndOpen(block?: Block | null, target?: Element | null): void {
+  public moveAndOpen(
+    block?: Block | null,
+    target?: Element | null,
+    { buttons = true, place = 'at-once' }: { buttons?: boolean; place?: 'at-once' | 'before-paint' } = {}
+  ): void {
+    this.forgetWaitingMove();
+    if (place === 'before-paint') {
+      this.moveBeforePaint(block ?? this.Blok.BlockManager.currentBlock, target);
+
+      return;
+    }
+
     /**
-     * Some UI elements creates inside requestIdleCallback, so the can be not ready yet
+     * Some UI elements are created when the page is idle, so they can be not ready yet
      */
-    if (this.toolboxInstance === null)  {
+    if (this.nodes.wrapper === undefined)  {
       log('Can\'t open Toolbar since Blok initialization is not finished yet', 'warn');
 
       return;
@@ -671,7 +729,7 @@ export class Toolbar extends Module<ToolbarNodes> {
     /**
      * Close Toolbox when we move toolbar
      */
-    if (this.toolboxInstance.opened) {
+    if (this.toolboxInstance?.opened === true) {
       this.toolboxInstance.close();
     }
 
@@ -812,20 +870,16 @@ export class Toolbar extends Module<ToolbarNodes> {
       return;
     }
 
+    // Read before the move: after it, the read styles the whole toolbar once more.
+    // A toolbar that is off the page has no direction to read yet.
+    const dockedRightBefore = wrapper.isConnected ? this.isDockedPhysicallyRight : null;
+
     /**
      * Move Toolbar to the Top coordinate of Block
      */
     this.positioner.moveToY(this.nodes, toolbarY);
 
-    // Re-inserting a toolbar that already sits last throws away the style of
-    // all its parts. It is still re-inserted when focus is inside it: removal
-    // is what moves that focus out today.
-    const inPlace = targetBlockHolder.lastElementChild === wrapper
-      && !wrapper.contains(document.activeElement);
-
-    if (!inPlace) {
-      targetBlockHolder.appendChild(wrapper);
-    }
+    this.seatLast(wrapper, targetBlockHolder);
 
     /** Set up draggable on the target block using the settings toggler as drag handle */
     if (settingsToggler && !this.Blok.ReadOnly.isEnabled) {
@@ -839,13 +893,15 @@ export class Toolbar extends Module<ToolbarNodes> {
     const blockContentElement = targetBlockHolder.querySelector<HTMLElement>(`[${DATA_ATTR.elementContent}]`);
 
     if (blockContentElement) {
-      this.toolboxInstance.updateLeftAlignElement(blockContentElement);
+      this.toolboxInstance?.updateLeftAlignElement(blockContentElement);
     }
+
+    const dockedRight = dockedRightBefore ?? this.isDockedPhysicallyRight;
 
     /**
      * Apply content offset for nested elements (e.g., nested list items)
      */
-    this.positioner.applyContentOffset(this.nodes, targetBlock, this.isPositionedRight, this.isDockedPhysicallyRight);
+    this.positioner.applyContentOffset(this.nodes, targetBlock, this.isPositionedRight, dockedRight);
     this.rideScroller(targetBlockHolder);
 
     /**
@@ -870,7 +926,7 @@ export class Toolbar extends Module<ToolbarNodes> {
 
     this.open();
 
-    if (movedBlock) {
+    if (movedBlock && buttons) {
       this.fadeGutterIn();
     }
 
@@ -891,8 +947,13 @@ export class Toolbar extends Module<ToolbarNodes> {
       this.shieldLeftEdgeControl(targetBlock);
     }
 
+    // Before the measuring below, so that one layout covers both.
+    if (!buttons) {
+      this.hideBlockActions();
+    }
+
     if (blockContentElement) {
-      this.syncContentToBlock(targetBlockHolder, blockContentElement);
+      this.syncContentToBlock(targetBlockHolder, blockContentElement, dockedRight);
     }
   }
 
@@ -904,8 +965,13 @@ export class Toolbar extends Module<ToolbarNodes> {
    * whichever side it docks to — see the two clamp helpers below.
    * @param targetBlockHolder - Block holder element
    * @param blockContentElement - `[data-blok-element-content]` element inside the holder
+   * @param dockedRight - {@link isDockedPhysicallyRight}, when the caller has read it
    */
-  private syncContentToBlock(targetBlockHolder: HTMLElement, blockContentElement: HTMLElement): void {
+  private syncContentToBlock(
+    targetBlockHolder: HTMLElement,
+    blockContentElement: HTMLElement,
+    dockedRight = this.isDockedPhysicallyRight
+  ): void {
     if (this.nodes.content === undefined) {
       return;
     }
@@ -915,7 +981,7 @@ export class Toolbar extends Module<ToolbarNodes> {
     const visualOffset = computeVisualContentOffset(targetBlockHolder, contentRect, wrapperRect);
     const actionsWidth = this.nodes.actions?.offsetWidth ?? 0;
     const contentWidth = resolveVisualContentWidth(targetBlockHolder, contentRect, wrapperRect);
-    const clampedOffset = this.isDockedPhysicallyRight
+    const clampedOffset = dockedRight
       ? this.clampOffsetForRightDock(visualOffset, contentWidth, actionsWidth, wrapperRect)
       : this.clampOffsetForLeftDock(visualOffset, actionsWidth, wrapperRect);
     const effectiveOffset = this.positioner.isInsideColumn ? visualOffset : clampedOffset;
@@ -981,6 +1047,8 @@ export class Toolbar extends Module<ToolbarNodes> {
    * @param block - optional block to position the toolbar at (defaults to first selected block)
    */
   public moveAndOpenForMultipleBlocks(block?: Block): void {
+    this.forgetWaitingMove();
+
     /**
      * readOnly: { hideControls: true } — pure document view, no hover toolbar
      */
@@ -1010,9 +1078,9 @@ export class Toolbar extends Module<ToolbarNodes> {
     }
 
     /**
-     * Some UI elements creates inside requestIdleCallback, so they can be not ready yet
+     * Some UI elements are created when the page is idle, so they can be not ready yet
      */
-    if (this.toolboxInstance === null) {
+    if (this.nodes.wrapper === undefined) {
       log('Can\'t open Toolbar since Blok initialization is not finished yet', 'warn');
 
       return;
@@ -1021,7 +1089,7 @@ export class Toolbar extends Module<ToolbarNodes> {
     /**
      * Close Toolbox when we move toolbar
      */
-    if (this.toolboxInstance.opened) {
+    if (this.toolboxInstance?.opened === true) {
       this.toolboxInstance.close();
     }
 
@@ -1091,7 +1159,7 @@ export class Toolbar extends Module<ToolbarNodes> {
     const blockContentElement = targetBlockHolder.querySelector<HTMLElement>(`[${DATA_ATTR.elementContent}]`);
 
     if (blockContentElement) {
-      this.toolboxInstance.updateLeftAlignElement(blockContentElement);
+      this.toolboxInstance?.updateLeftAlignElement(blockContentElement);
     }
 
     /**
@@ -1120,6 +1188,7 @@ export class Toolbar extends Module<ToolbarNodes> {
    */
   public settleAt(point: { x: number; y: number }): void {
     this.cancelSettle();
+    this.forgetWaitingMove();
     // A page or a copy can land after the editor is gone.
     if (this.isDestroyed) {
       return;
@@ -1163,6 +1232,7 @@ export class Toolbar extends Module<ToolbarNodes> {
    */
   public hideUntilPointerMoves({ keepFocusable = false } = {}): void {
     this.cancelSettle();
+    this.forgetWaitingMove();
     // An open block menu hangs on the ⋮⋮.
     if (this.Blok.BlockSettings.opened) {
       return;
@@ -1189,6 +1259,7 @@ export class Toolbar extends Module<ToolbarNodes> {
    * @param options - Optional configuration
    */
   public close(options?: ToolbarCloseOptions): void {
+    this.forgetWaitingMove();
     this.stopRiding();
     this.setControlsDisplayOnly(false);
     // eslint-disable-next-line @typescript-eslint/no-deprecated
@@ -1465,24 +1536,19 @@ export class Toolbar extends Module<ToolbarNodes> {
    */
   /**
    * Let the + and drag handles ride the block's sideways scroller, if its tool
-   * marked one (a wide table), so they move with its content. main.css drives
-   * them from a scroll timeline; without one, a scroll listener does it.
-   *
-   * The timeline's name stays on the last wide block ridden, even after the
-   * toolbar closes: adding or dropping a named timeline restyles the whole
-   * editor, so it moves only when another wide block is hovered.
+   * marked one (a wide table), so they move with its content.
    *
    * @param holder - The holder of the block the toolbar opened on
    */
   private rideScroller(holder: HTMLElement): void {
-    this.stopRiding();
-
     const actions = this.nodes.actions;
     const scroller = holder.querySelector<HTMLElement>(
       `:scope > [${DATA_ATTR.elementContent}] > * > [${DATA_ATTR.toolbarScroller}]`
     );
 
     if (actions === undefined || scroller === null || scroller.scrollWidth <= scroller.clientWidth) {
+      this.stopRiding();
+
       return;
     }
 
@@ -1491,30 +1557,20 @@ export class Toolbar extends Module<ToolbarNodes> {
       holder.setAttribute(DATA_ATTR.toolbarTarget, '');
       this.ridingHolder = holder;
     }
-    actions.setAttribute(DATA_ATTR.toolbarRiding, '');
-
-    if (typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('animation-timeline', '--blok-toolbar-ride')) {
+    // A new ride moves the handles only at the next paint: code that measures them before it would read them unmoved.
+    if (this.ride?.scroller === scroller) {
       return;
     }
-
-    // In the scroll event itself, not a frame later.
-    const follow = (): void => {
-      actions.style.translate = `${-scroller.scrollLeft}px 0`;
-    };
-
-    follow();
-    scroller.addEventListener('scroll', follow, { passive: true });
-    this.stopRidingListener = () => {
-      scroller.removeEventListener('scroll', follow);
-      actions.style.translate = '';
-    };
+    this.stopRiding();
+    this.ride = { scroller, stop: rideScroll(actions, scroller) };
+    actions.setAttribute(DATA_ATTR.toolbarRiding, '');
   }
 
-  /** Stops the handles riding. The timeline's name stays put, see rideScroller(). */
+  /** Stops the handles riding. */
   private stopRiding(): void {
     this.nodes.actions?.removeAttribute(DATA_ATTR.toolbarRiding);
-    this.stopRidingListener?.();
-    this.stopRidingListener = null;
+    this.ride?.stop();
+    this.ride = null;
   }
 
   private shieldLeftEdgeControl(targetBlock: Block): void {
@@ -1591,7 +1647,19 @@ export class Toolbar extends Module<ToolbarNodes> {
       /**
        * Move Toolbar back to the Blok wrapper to save it from deletion
        */
-      this.Blok.UI.nodes.wrapper.appendChild(this.nodes.wrapper);
+      this.seatLast(this.nodes.wrapper, this.Blok.UI.nodes.wrapper);
+    }
+  }
+
+  /**
+   * Makes the toolbar the last child of an element.
+   * Re-inserting a toolbar that already sits last throws away the style of
+   * all its parts. It is still re-inserted when focus is inside it: removal
+   * is what moves that focus out today.
+   */
+  private seatLast(wrapper: HTMLElement, parent: HTMLElement): void {
+    if (parent.lastElementChild !== wrapper || wrapper.contains(document.activeElement)) {
+      parent.appendChild(wrapper);
     }
   }
 
@@ -1653,6 +1721,10 @@ export class Toolbar extends Module<ToolbarNodes> {
     ghost.setAttribute('aria-hidden', 'true');
     ghost.inert = true;
     wrapper.before(ghost);
+    if (this.ride !== null && ghostActions instanceof HTMLElement) {
+      // A copy does not take the ride along.
+      rideScroll(ghostActions, this.ride.scroller);
+    }
 
     const remove = (): void => ghost.remove();
 
@@ -1785,15 +1857,6 @@ export class Toolbar extends Module<ToolbarNodes> {
     /**
      * Appending Toolbar components to itself
      */
-    const toolboxElement = this.makeToolbox();
-
-    /**
-     * The stable `TOOLBOX_POPOVER_ID` is applied to the popover's listbox
-     * (items) container by the Toolbox (via `listboxId`), so the plus button's
-     * `aria-controls` resolves to the actual `role="listbox"` element it opens.
-     */
-    $.append(actions, toolboxElement);
-
     const blockSettingsElement = this.Blok.BlockSettings.getElement();
 
     if (!blockSettingsElement) {
@@ -1806,12 +1869,46 @@ export class Toolbar extends Module<ToolbarNodes> {
      * Append toolbar to the Blok
      */
     $.append(this.Blok.UI.nodes.wrapper, wrapper);
+
+    // Nothing opens it while reading.
+    if (!this.Blok.ReadOnly.isEnabled) {
+      this.readyToolbox();
+    }
+  }
+
+  /** A host can open the toolbox on a page that was only read: its code comes first. */
+  private whenToolboxLoads(action: 'open' | 'openWithoutSlash' | 'toggle'): void {
+    if (this.nodes.wrapper === undefined || editingKit.loaded !== null) {
+      log(`toolbox.${action}() called before initialization is finished`, 'warn');
+
+      return;
+    }
+
+    editingKit.load().then(() => {
+      if (!this.isDestroyed) {
+        this.toolbox[action]();
+      }
+    }, (error: unknown) => log('The toolbox did not load.', 'warn', error));
+  }
+
+  /**
+   * The toolbox, built on first need. Null until the toolbar is drawn and the editing kit is in.
+   */
+  private readyToolbox(): Toolbox | null {
+    const { wrapper, settingsToggler } = this.nodes;
+    const kit = editingKit.loaded;
+
+    if (this.toolboxInstance === null && wrapper !== undefined && settingsToggler !== undefined && kit !== null) {
+      settingsToggler.after(this.makeToolbox(kit));
+    }
+
+    return this.toolboxInstance;
   }
 
   /**
    * Creates the Toolbox instance and return it's rendered element
    */
-  private makeToolbox(): Element {
+  private makeToolbox({ Toolbox, ToolboxEvent }: typeof EditingKit): Element {
     /**
      * Make the Toolbox
      */
@@ -1821,6 +1918,8 @@ export class Toolbar extends Module<ToolbarNodes> {
       i18nLabels: this.toolboxI18nLabels(),
       i18n: this.Blok.I18n,
       triggerElement: this.nodes.plusButton,
+      leftAlignElement: this.hoveredBlock?.holder.querySelector<HTMLElement>(`[${DATA_ATTR.elementContent}]`) ?? undefined,
+      // The plus button's aria-controls names this id.
       listboxId: TOOLBOX_POPOVER_ID,
       selectBlock: (block) => {
         const target = this.Blok.BlockManager.getBlockById(block.id);
@@ -2423,6 +2522,7 @@ export class Toolbar extends Module<ToolbarNodes> {
   private destroy(): void {
     this.cancelSettle();
     this.cancelScheduledReposition();
+    this.forgetWaitingMove();
     this.stopRiding();
     this.ridingHolder?.removeAttribute(DATA_ATTR.toolbarTarget);
     this.ridingHolder = null;

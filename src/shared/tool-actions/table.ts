@@ -1,15 +1,18 @@
 import { isSafeCssColor } from '../css-color';
 import { mintId } from '../mint-id';
 import { insertedColumnWidth } from '../table/column-widths';
+import { isSettledGrid } from '../table/settled-grid';
 import { alignRowsToColumns, ensureTableIdsWith } from '../table/table-ids';
 import { TableModel } from '../table/table-model';
 import { isCellWithBlocks } from '../table/types';
+import { peek } from './peek';
 
 import type { BlockPosition } from '../../../types/api/blocks';
 import type { RichText } from '../../../types/rich-text';
 import type { ToolActionContext, ToolActionImpl } from '../../../types/tools/tool-description';
 import type { SelectionRect } from '../table/table-model';
 import type { CellContent, CellPlacement } from '../table/types';
+import type { ToolRuntime } from './runtime';
 
 const isObjectRow = (row: unknown): row is CellContent[] =>
   Array.isArray(row) && row.every(isCellWithBlocks);
@@ -18,7 +21,8 @@ export const normalizeTable = (
   data: Record<string, unknown>,
   mint: () => string = () => mintId(10),
 ): Record<string, unknown> => {
-  if (!Array.isArray(data.content)) {
+  // A settled table comes out as it went in.
+  if (!Array.isArray(data.content) || isSettledGrid(data.content)) {
     return data;
   }
 
@@ -35,6 +39,15 @@ export const normalizeTable = (
 
   return { ...data, content: rows.map(row => (isObjectRow(row) ? fixed.next().value ?? row : row)) };
 };
+
+export const normalizeSavedTable = (data: Record<string, unknown>): Record<string, unknown> => normalizeTable(data);
+
+/**
+ * Whether no code of the tool may write into the data it gets on a write, so the rows in it can be held (see held-values).
+ * A host's normalizer or check gets data of its own.
+ */
+export const keepsRows = (runtime: Pick<ToolRuntime, 'normalize' | 'rejectWrite'>): boolean =>
+  runtime.rejectWrite === undefined && (runtime.normalize === undefined || runtime.normalize === normalizeSavedTable);
 
 type TargetBlock = NonNullable<ToolActionContext['block']>;
 
@@ -79,18 +92,29 @@ const cellsIn = (rect: SelectionRect): Array<[number, number]> =>
 
 // Same key storedCellTexts uses: a cell's row and column ids.
 const cellKey = (model: TableModel, row: number, col: number): string => {
-  const cell = model.snapshot().content[row]?.[col];
+  const ids = model.getCellIds(row, col);
 
-  return isCellWithBlocks(cell) ? JSON.stringify([cell.rowId, cell.id]) : '';
+  return ids === undefined ? '' : JSON.stringify([ids.rowId, ids.id]);
 };
 
 export const tableTarget = (ctx: ToolActionContext): TargetBlock =>
   ctx.block ?? ctx.fail('INVALID_ARGS', 'Pass the id of a table block.');
 
+/** The table's data without a copy, for a model that never writes into it. */
+const peekedData = (ctx: ToolActionContext, block: TargetBlock): Record<string, unknown> => {
+  const data = peek(ctx, block.id)?.data;
+
+  return typeof data === 'object' && data !== null ? { ...data } : { ...block.data };
+};
+
 export const tableModel = (ctx: ToolActionContext, block: TargetBlock): TableModel =>
-  new TableModel(block.data, { mintId: () => ctx.newId() });
+  new TableModel(peekedData(ctx, block), { mintId: () => ctx.newId(), shareRows: true });
 
 const storedCellTexts = (block: TargetBlock, model: TableModel): ReadonlyMap<string, string> => {
+  // Such a model was given no text cell.
+  if (model.sharesRows) {
+    return new Map();
+  }
   const content: unknown[] = Array.isArray(block.data.content) ? block.data.content : [];
   const rows = content.map((row): unknown[] => Array.isArray(row) ? row : []);
   const aligned = alignRowsToColumns(rows.map(row => isObjectRow(row) ? row : []));
@@ -117,12 +141,13 @@ export const commitTable = (
   model: TableModel,
   texts?: ReadonlyMap<string, string>,
 ): void => {
-  const { content, colWidths } = model.snapshot();
-  const preserved = content.map(row => row.map(cell => {
+  const { colWidths } = model;
+  const content = model.sharedContent();
+  const preserved = texts === undefined || texts.size === 0 ? content : content.map(row => row.map(cell => {
     if (!isCellWithBlocks(cell)) {
       return cell;
     }
-    const text = texts?.get(JSON.stringify([cell.rowId, cell.id]));
+    const text = texts.get(JSON.stringify([cell.rowId, cell.id]));
 
     return text === undefined ? cell : { ...cell, text };
   }));
@@ -137,12 +162,19 @@ export const commitTable = (
  * moves, drag and reload read that order.
  */
 const cellSlot = (ctx: ToolActionContext, model: TableModel, row: number, col: number): BlockPosition => {
-  const upTo = indices(0, row).flatMap(r => indices(0, r === row ? col : model.cols - 1).map((c): [number, number] => [r, c]));
-  const anchor = upTo.reverse()
-    .flatMap(([r, c]) => model.getCellBlocks(r, c).reverse())
-    .find(id => ctx.read(id) !== null);
+  const at = { row, col };
 
-  return anchor === undefined ? 'start' : { after: anchor };
+  while (at.row >= 0) {
+    const anchor = model.getCellBlocks(at.row, at.col).reverse().find(id => peek(ctx, id) !== null);
+
+    if (anchor !== undefined) {
+      return { after: anchor };
+    }
+    at.row -= at.col === 0 ? 1 : 0;
+    at.col = (at.col === 0 ? model.cols : at.col) - 1;
+  }
+
+  return 'start';
 };
 
 export const seedCell = (
@@ -253,7 +285,7 @@ const insertColumns: ToolActionImpl<InsertArgs, undefined, { childIds: string[] 
 
 // A cell may name a block that no longer exists; the real context refuses to remove it.
 const removeCellBlocks = (ctx: ToolActionContext, ids: string[]): void => {
-  ids.filter(id => ctx.read(id) !== null).forEach(id => ctx.remove(id, { withChildren: true }));
+  ids.filter(id => peek(ctx, id) !== null).forEach(id => ctx.remove(id, { withChildren: true }));
 };
 
 const openTable = (ctx: ToolActionContext): { block: TargetBlock; model: TableModel; texts: Map<string, string> } => {
@@ -355,7 +387,7 @@ const copyCellContent = (
   [row, col]: [number, number],
 ): void => {
   const copies = model.getCellBlocks(sourceRow, sourceCol)
-    .filter(id => ctx.read(id) !== null)
+    .filter(id => peek(ctx, id) !== null)
     .map((id) => {
       const copy = copyBlockTree(ctx, id, tableId, cellSlot(ctx, model, row, col));
 
@@ -496,11 +528,11 @@ const fillCells: ToolActionImpl<{ range: CellRange; direction: 'right' | 'down' 
  * the one before it in the cell, as the editor's reorderChildrenToGrid does.
  */
 const keepCellBlocksTogether = (ctx: ToolActionContext, tableId: string, model: TableModel, rect: SelectionRect): void => {
-  const blocks = model.getCellBlocks(rect.minRow, rect.minCol).filter(id => ctx.read(id) !== null);
+  const blocks = model.getCellBlocks(rect.minRow, rect.minCol).filter(id => peek(ctx, id) !== null);
 
   blocks.forEach((id, i) => {
     const prev = blocks[i - 1];
-    const order = ctx.read(tableId)?.children ?? [];
+    const order = peek(ctx, tableId)?.children ?? [];
 
     if (prev !== undefined && order[order.indexOf(id) - 1] !== prev) {
       ctx.move(id, { parentId: tableId, position: { after: prev } });

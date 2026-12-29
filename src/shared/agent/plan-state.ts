@@ -2,13 +2,14 @@ import { isRichText, readEmbed } from '../rich-text/guards';
 import { lockedAmong } from './approval';
 import { annotationMessage, annotationOf } from './document-view';
 import { failure, warning } from './errors';
-import { applyEdits } from './json-applier';
+import { applyEdits, shareValue } from './json-applier';
 import { RICH_TEXT_MARKS } from '../tool-descriptions/rich-text';
 import { looksLikeMarkdown } from './markdown-lookalike';
 import { BLOCK_COLOR_FIELDS, defaultLinkResolver, dropLinkOnPageMention, looseMarkInput, normalizeAgentMarks, snapBlockColor } from './mark-input';
 import { snapshotTree } from './placement-rules';
 import { KNOWN_MARKS } from './rich-text-ops';
-import { cloneRecord, copyValue } from './snapshot';
+import { copyUnheld } from './snapshot';
+import { keepsRows } from '../tool-actions/table';
 
 import type { AgentErrorCode, AgentWarning, AgentWarningCode, ChangedSet, Edit, PlannedBlock, TextRangeRef } from '../../../types/agent';
 import type { RichText, RichTextMarks, RichTextSegment } from '../../../types/rich-text';
@@ -16,6 +17,9 @@ import type { EditStamp } from './json-applier';
 import type { PlacementTree } from './placement-rules';
 import type { DocSnapshot, SnapBlock } from './snapshot';
 import type { HostEffect, PlannerContext, PlannerTool } from './types';
+import { appendAll } from '../large-arrays';
+
+const COLOR_FIELDS = Object.entries(BLOCK_COLOR_FIELDS);
 
 const pageIdOf = (segment: RichTextSegment): string[] =>
   'embed' in segment && 'page' in segment.embed ? [segment.embed.page.id] : [];
@@ -25,6 +29,10 @@ export const PREPARE_PENDING: unique symbol = Symbol('prepare-pending');
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isArray = (value: unknown): value is unknown[] => Array.isArray(value);
+/** Whether both write the same JSON. A list is compared item by item, so rows both share cost nothing. */
+const sameText = (left: unknown, right: unknown): boolean => left === right || (isArray(left) && isArray(right)
+  ? left.length === right.length && left.every((item, index) => item === right[index] || JSON.stringify([item]) === JSON.stringify([right[index]]))
+  : JSON.stringify(left) === JSON.stringify(right));
 const pointerKey = (key: string): string => key.replace(/~/g, '~0').replace(/\//g, '~1');
 const nameOf = (parentId: string | null): string => parentId === null ? 'the root' : `"${parentId}"`;
 const sortKeys = (value: unknown): unknown => isRecord(value)
@@ -55,10 +63,24 @@ export const unresolvedRefMessage = (ref: string, isBlock: boolean, known: reado
     + ' A ref lasts one batch; a later batch uses the ids in the result\'s refs.';
 };
 
+const copyEdit = (raw: Edit): Edit => {
+  const edit = { ...raw };
+
+  for (const [key, value] of Object.entries(raw)) {
+    if (typeof value === 'object' && value !== null) {
+      Object.defineProperty(edit, key, { value: copyUnheld(value) });
+    }
+  }
+
+  return edit;
+};
+
 export class PlanState {
   public index = 0;
   public readonly edits: Edit[] = [];
   public readonly editCommand: number[] = [];
+  /** The edits of emitPlain. */
+  public readonly plain = new Set<Edit>();
   public readonly results: unknown[] = [];
   public readonly refs: Record<string, string> = {};
   public readonly changed: ChangedSet = { created: [], updated: [], moved: [], removed: [] };
@@ -302,17 +324,24 @@ export class PlanState {
     return { parentId: resolved, afterId: position === 'start' ? null : siblings[siblings.length - 1] ?? null };
   }
 
+  /**
+   * emit for a patch whose values nothing writes into later, so the plan and the draft share them.
+   * It has no URL but in the cells of a `url` property, and no field that needs more than its schema check.
+   */
+  public emitPlain(edit: Extract<Edit, { op: 'setData' }>): void {
+    this.edits.push(edit);
+    this.editCommand.push(this.index);
+    this.plain.add(edit);
+    this.changed.updated.push(edit.id);
+    this.touched.add(edit.id);
+    applyEdits(this.draft, [edit], this.stamp, shareValue);
+  }
+
   public emit(...edits: Edit[]): void {
     const clone = globalThis.structuredClone;
 
     for (const raw of edits) {
-      const edit = typeof clone === 'function' ? clone(raw) : { ...raw };
-
-      if (typeof clone !== 'function') {
-        Object.entries(raw).forEach(([key, value]) => {
-          Object.defineProperty(edit, key, { value: copyValue(value) });
-        });
-      }
+      const edit = typeof clone === 'function' ? clone(raw) : copyEdit(raw);
 
       this.edits.push(edit);
       this.editCommand.push(this.index);
@@ -327,7 +356,7 @@ export class PlanState {
           const ids = edit.withChildren ? this.draft.subtree(edit.id) : [edit.id];
           this.refuseLockedRemoval(ids);
 
-          this.changed.removed.push(...ids);
+          appendAll(this.changed.removed, ids);
           ids.forEach(id => this.touched.delete(id));
           const lifted = edit.withChildren ? [] : this.draft.childrenOf(edit.id);
 
@@ -373,7 +402,7 @@ export class PlanState {
     options: { normalize?: boolean; stored?: readonly string[]; current?: Readonly<Record<string, unknown>> } = {}
   ): Record<string, unknown> {
     const tool = this.tool(type);
-    const input = cloneRecord(raw);
+    const input = { ...raw };
 
     for (const field of tool?.entry.richTextFields ?? []) {
       const value = input[field];
@@ -396,7 +425,7 @@ export class PlanState {
       }
     }
 
-    for (const [field, mode] of Object.entries(BLOCK_COLOR_FIELDS)) {
+    for (const [field, mode] of COLOR_FIELDS) {
       const value = input[field];
 
       // Stored and copied colours stay as they are: the editor keeps them too.
@@ -416,10 +445,10 @@ export class PlanState {
       }
     }
 
-    const sanitized = this.ctx.ports.sanitizeBlockData(type, cloneRecord(input));
+    const sanitized = this.ctx.ports.sanitizeBlockData(type, { ...input }, tool === undefined || keepsRows(tool.runtime));
 
     for (const key of Object.keys(input)) {
-      if (JSON.stringify(sanitized[key]) !== JSON.stringify(input[key])) {
+      if (!sameText(sanitized[key], input[key])) {
         this.warn('SANITIZED', `"${key}" was changed by the sanitizer. Read the block to see what was kept.`, { blockId, field: key });
       }
     }
@@ -443,7 +472,10 @@ export class PlanState {
       this.fail('INVALID_ARGS', `"${field}" takes plain text or rich-text segments.`, path);
     }
 
-    for (const [index, segment] of value.entries()) {
+    const isRich = isRichText(value);
+
+    // Every reason below but a bad embed also fails isRichText, so text alone is not looked at again.
+    for (const [index, segment] of isRich && !value.some(item => 'embed' in item) ? [] : value.entries()) {
       const at = `${path}/${index}`;
 
       if (!isRecord(segment) || ('text' in segment && 'embed' in segment)) {
@@ -462,12 +494,17 @@ export class PlanState {
         this.fail('INVALID_ARGS', 'Expected one text or embed segment with no extra fields.', at);
       }
     }
-    if (!isRichText(value)) {
+    if (!isRich) {
       this.fail('INVALID_ARGS', 'Expected rich-text segments.', path);
     }
 
+    // Text alone: nothing below has a mark or a page to look at.
+    if (value.every(segment => segment.marks === undefined && !('embed' in segment))) {
+      return this.ctx.richText.canonicalize(value);
+    }
+
     // Built per field read from this block's own value, so the cost does not grow with the doc.
-    const echoed = new Set(isRichText(current) ? current.filter(segment => segment.marks !== undefined).map(runKey) : []);
+    const echoed = new Set(value.some(segment => segment.marks !== undefined) && isRichText(current) ? current.filter(segment => segment.marks !== undefined).map(runKey) : []);
     const notes = new Set<string>();
     const resolveLink = this.ctx.ports.resolveLink ?? defaultLinkResolver;
     const mentioned = new Set(isRichText(current) ? current.flatMap(pageIdOf) : []);

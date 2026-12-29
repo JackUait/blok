@@ -15,13 +15,14 @@
  * holder is inside a table cell and skips the override if so.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EventsDispatcher } from '../../../../src/components/utils/events';
 import { Toolbar } from '../../../../src/components/modules/toolbar';
 import type { BlokEventMap } from '../../../../src/components/events';
 import type { BlokModules } from '../../../../src/types-internal/blok-modules';
 import type { Block } from '../../../../src/components/block';
+import { editingKit } from '../../../../src/components/modules/editing';
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -100,6 +101,11 @@ function createToolbar(blokOverrides: Partial<BlokModules> = {}): {
 }
 
 // ─── tests ──────────────────────────────────────────────────────────────────
+
+// The toolbox comes with the editing kit.
+beforeAll(async () => {
+  await editingKit.load();
+});
 
 describe('Toolbar toolbox.open() — table cell currentBlock preservation', () => {
   beforeEach(() => {

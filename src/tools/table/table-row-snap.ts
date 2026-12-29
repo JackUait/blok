@@ -1,5 +1,8 @@
-const ROW = '[data-blok-table-row]';
+import { ownRows } from './table-core';
+
 const ATTR = 'data-blok-table-row-half';
+/** Said by the row itself: a rule that looks at the next row restyles every cell when a row is added. */
+const ABOVE_ATTR = 'data-blok-table-row-above-half';
 
 /**
  * Chromium paints a table row whose top sits on half a CSS pixel half a pixel low,
@@ -34,14 +37,13 @@ export class TableRowSnap {
   private sync(): void {
     const engineRounds = 'userAgentData' in navigator && window.devicePixelRatio % 2 === 0;
 
-    for (const row of this.grid.querySelectorAll<HTMLElement>(ROW)) {
-      if (row.closest('table') !== this.grid) {
-        continue;
-      }
+    // Every read before the first write: a write between two reads lays the page out again for each row.
+    const marks = ownRows(this.grid).map(row =>
+      ({ row, isHalf: engineRounds && Math.abs(Math.abs(row.getBoundingClientRect().top % 1) - 0.5) < 0.01 }));
 
-      const offset = row.getBoundingClientRect().top % 1;
-
-      row.toggleAttribute(ATTR, engineRounds && Math.abs(Math.abs(offset) - 0.5) < 0.01);
-    }
+    marks.forEach(({ row, isHalf }, at) => {
+      row.toggleAttribute(ATTR, isHalf);
+      row.toggleAttribute(ABOVE_ATTR, marks[at + 1]?.isHalf ?? false);
+    });
   }
 }

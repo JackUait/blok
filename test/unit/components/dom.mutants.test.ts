@@ -545,6 +545,14 @@ describe('Dom — behaviours that no other test pins', () => {
       expect(result.offset).toBe(2);
     });
 
+    it('walks more text nodes than nested calls fit', () => {
+      const root = document.createElement('div');
+
+      root.append(...Array.from({ length: 30_000 }, () => document.createTextNode('a')));
+
+      expect(Dom.getNodeByOffset(root, 29_999)).toEqual({ node: root.childNodes[29_998], offset: 1 });
+    });
+
     it('returns nothing when the only text node is empty', () => {
       const root = document.createElement('div');
 

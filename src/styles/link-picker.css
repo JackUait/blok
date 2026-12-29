@@ -1,19 +1,6 @@
 /* ─── Inline link field: recent links, pages, heading outline ──────────────
    Markup comes from inline-tool-link.ts. */
 
-/* Registered so the fades can grow and shrink instead of snapping. */
-@property --_blok-link-fade-top {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0;
-}
-
-@property --_blok-link-fade-bottom {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0;
-}
-
 /* The card's own ink: softer than the editor's text. */
 [data-link-field] {
   color: var(--blok-text);

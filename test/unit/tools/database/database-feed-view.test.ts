@@ -5,6 +5,7 @@ import type { FeedViewOptions } from '../../../../src/tools/database/database-fe
 import type { DatabaseRow, DatabaseViewConfig, PropertyDefinition } from '../../../../src/tools/database/types';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
 import { hover, shownHint } from './hint-harness';
+import { watchImageSources } from '../../helpers/watch-sources';
 
 const schema: PropertyDefinition[] = [
   { id: 'p-title', name: 'Name', type: 'title', position: 'a0' },
@@ -248,6 +249,15 @@ describe('DatabaseFeedView', () => {
       expect(avatar?.getAttribute('src')).toBe('https://example.com/ada.png');
       expect(avatar?.getAttribute('alt')).toBe('');
       expect(avatar?.hasAttribute('data-blok-database-person-avatar')).toBe(true);
+    });
+
+    it('loads the picture only near the screen', () => {
+      const sources = watchImageSources();
+
+      render({ personAvatar: () => 'https://example.com/ada.png' });
+
+      expect(sources.length).toBeGreaterThan(0);
+      expect(sources.filter(({ loading }) => loading !== 'lazy')).toEqual([]);
     });
 
     it('drops an unsafe picture URL and keeps the initial', () => {

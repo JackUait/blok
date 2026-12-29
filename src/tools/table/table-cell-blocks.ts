@@ -1,10 +1,13 @@
 import type { API, BlockAPI } from '../../../types';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
+import { atGoEnd } from '../../components/events/ChangeBatch';
 import { hasCrossHostSelectionWithin } from '../../components/selection/cross-block-range';
 import { convertStringToBlockData } from '../../components/utils/blocks';
 import { linkToHtml } from '../../components/utils/copy-as-link';
 import { getElementDirection, logicalArrow } from '../../components/utils/direction';
 import { parseUntrustedHtml } from '../../components/utils/inert-html';
+import { oncePerTask } from '../../components/utils/once-per-task';
+import { restoreScroll } from '../../components/utils/reveal-block';
 import {
   isCaretAtStartOfInput,
   isCaretAtEndOfInput,
@@ -14,10 +17,10 @@ import {
 } from '../../components/utils/caret';
 import { PAGE_REFERENCE_ATTR, PAGE_REFERENCE_FALLBACK, mayHoldPageReference } from '../../shared/page-reference';
 
-import { CELL_ATTR, ROW_ATTR, CELL_COL_ATTR, ownCells, ownRows } from './table-core';
+import { CELL_ATTR, ROW_ATTR, CELL_COL_ATTR, cellInRow, isOwnRow, ownCells, ownRowAt, ownRows } from './table-core';
 import { cellBlockFallbackText, parseCellContentToBlocks } from './table-cell-paste';
 import type { CellBlockInsert } from './table-cell-paste';
-import { getCellPosition } from './table-operations';
+import { getCellPosition, inOneWrite } from './table-operations';
 import type { TableModel } from './table-model';
 import type { ClipboardBlockData, LegacyCellContent, CellContent } from './types';
 import { isCellWithBlocks } from './types';
@@ -129,6 +132,42 @@ export interface ConvertedBlock {
   minted: string;
 }
 
+type MovedBlockOwner = Pick<TableCellBlocks, 'adoptIfOurs' | 'ignoresEvents'>;
+
+const ownersByGrid = new WeakMap<Element, MovedBlockOwner>();
+const settling = new Map<HTMLElement, string>();
+
+/** The table whose grid holds `cell`, not one around it. */
+const ownerOf = (cell: Element): MovedBlockOwner | undefined => {
+  const parent = cell.parentElement;
+
+  return parent === null ? undefined : ownersByGrid.get(parent) ?? ownerOf(parent);
+};
+
+/**
+ * Offers a moved block to the table it sits in, once the running code is done.
+ * Shared by all tables: each hears of every move, so one look-up per table and
+ * block would cost their product.
+ */
+const adoptOnceSettled = (holder: HTMLElement, blockId: string): void => {
+  if (settling.size === 0) {
+    queueMicrotask(() => {
+      const moved = [...settling];
+
+      settling.clear();
+      moved.forEach(([settled, id]) => {
+        const cell = settled.closest(`[${CELL_ATTR}]`);
+        const owner = cell === null ? undefined : ownerOf(cell);
+
+        if (owner?.ignoresEvents === false) {
+          owner.adoptIfOurs(settled, id);
+        }
+      });
+    });
+  }
+  settling.set(holder, blockId);
+};
+
 /**
  * Manages nested blocks within table cells.
  * Handles block lifecycle and keyboard navigation.
@@ -141,11 +180,17 @@ export class TableCellBlocks {
   private _activeCellWithBlocks: CellPosition | null = null;
   private onNavigateToCell?: CellNavigationCallback;
 
+  /** Set while {@link keepingTableEnd} runs: the last block of the table, as last seen. */
+  private tableEnd: { last: { id: string; index: number } | null } | null = null;
+
   /** Set by destroy so a frame queued before it cannot repair a table that is gone. */
   private isDestroyed = false;
 
   /** Set while {@link signalOnce} runs. */
   private heldSignal: { isDue: boolean } | null = null;
+
+  /** Set from the first removal of an undo, redo or peer change until that change has landed. */
+  private replayedSignal: { isDue: boolean } | null = null;
 
   /**
    * Cells that need an empty-check after a block-removed event.
@@ -194,7 +239,7 @@ export class TableCellBlocks {
    */
   private readonly blocksAwaitingCell = new Set<string>();
 
-  /** When true, ensureCellHasBlock is inserting its own repair block — skip claim heuristics for it. */
+  /** When true, this class is inserting blocks it places itself — skip claim heuristics for them. */
   private isRepairingCell = false;
 
   /** Ids the running initializeCells pass has mounted, so a second reference to one is not a park. */
@@ -205,6 +250,13 @@ export class TableCellBlocks {
 
   /** Keys like fallbackTexts, for a peer's cell: that peer writes the text, so this editor adds nothing. */
   private readonly peerFallbackCells = new Set<string>();
+
+  private readonly containersToStrip = new Set<HTMLElement>();
+
+  private readonly stripWaitingContainers = oncePerTask(() => {
+    this.containersToStrip.forEach(container => this.stripPlaceholders(container));
+    this.containersToStrip.clear();
+  });
 
   private readonly repairIds: Set<string>;
 
@@ -224,6 +276,7 @@ export class TableCellBlocks {
     this.convertedBlocks = options.convertedBlocks ?? new Map<string, ConvertedBlock>();
     this.paddedFillIds = options.paddedFillIds ?? new Set();
 
+    ownersByGrid.set(this.gridElement, this);
     this.api.events.on('block changed', this.handleBlockMutation);
     this.gridElement.addEventListener('click', this.handleCellBlankSpaceClick);
   }
@@ -603,7 +656,59 @@ export class TableCellBlocks {
    * core never moves a table's children for it (tables are self-placing).
    */
   public indexAfterTableSubtree(): number {
-    return this.indexAfterSubtreeOf(this.tableBlockId);
+    return this.indexAfterKnownEnd() ?? this.indexAfterSubtreeOf(this.tableBlockId);
+  }
+
+  /** Remembers a block just added to the table, so {@link keepingTableEnd} can go on from it. */
+  private noteAdded(block: Pick<BlockAPI, 'id'> | undefined, index: number): void {
+    if (this.tableEnd !== null && block !== undefined) {
+      this.tableEnd.last = { id: block.id, index };
+    }
+  }
+
+  /** Adds a block at the end of the table. */
+  private addAtEnd(insert: (index: number) => BlockAPI): BlockAPI {
+    const index = this.indexAfterTableSubtree();
+    const block = insert(index);
+
+    this.noteAdded(block, index);
+
+    return block;
+  }
+
+  /**
+   * Runs `fill`, which adds blocks at the end of the table one by one. The end
+   * is then found from where it was last, not from the start of the table.
+   */
+  private keepingTableEnd<T>(fill: () => T): T {
+    const outer = this.tableEnd;
+
+    this.tableEnd = outer ?? { last: null };
+
+    try {
+      return fill();
+    } finally {
+      this.tableEnd = outer;
+    }
+  }
+
+  /** The end of the table, searched from its last known block; undefined when that block moved or left. */
+  private indexAfterKnownEnd(): number | undefined {
+    const last = this.tableEnd?.last ?? null;
+
+    if (last === null || this.api.blocks.getBlockIndex(last.id) !== last.index) {
+      return undefined;
+    }
+
+    const inside = new Set<string>();
+    const cursor: { id: string | null | undefined } = { id: last.id };
+
+    while (cursor.id != null && cursor.id !== this.tableBlockId && !inside.has(cursor.id)) {
+      inside.add(cursor.id);
+      cursor.id = this.api.blocks.getById?.(cursor.id)?.parentId;
+    }
+
+    return cursor.id === this.tableBlockId ? this.endOf(inside.add(this.tableBlockId), last.index + 1) : undefined;
   }
 
   /**
@@ -614,12 +719,7 @@ export class TableCellBlocks {
    */
   private indexForCell(cell: HTMLElement): number {
     // A cell's child block may contain another table; its cells are not siblings.
-    const row = cell.parentElement;
-    const isOwnCell = cell.hasAttribute(CELL_ATTR)
-      && row?.hasAttribute(ROW_ATTR) === true
-      && (row.parentElement === this.gridElement || (row.parentElement?.tagName === 'TBODY' && row.parentElement.parentElement === this.gridElement));
-
-    if (!isOwnCell) {
+    if (!cell.hasAttribute(CELL_ATTR) || !this.isOwnCell(cell)) {
       return this.indexAfterTableSubtree();
     }
 
@@ -643,17 +743,17 @@ export class TableCellBlocks {
    * @param cell - a cell of this grid
    */
   private lastBlockBefore(cell: Element): string | undefined {
-    const previous = this.previousCell(cell);
+    const lastIn = (previous: Element): string | undefined => Array.from(previous.querySelector(`[${CELL_BLOCKS_ATTR}]`)?.children ?? [])
+      .map(child => child.getAttribute('data-blok-id'))
+      .filter(id => id !== null)
+      .at(-1);
+    const cursor = { cell: this.previousCell(cell) };
 
-    if (previous === null) {
-      return undefined;
+    while (cursor.cell !== null && lastIn(cursor.cell) === undefined) {
+      cursor.cell = this.previousCell(cursor.cell);
     }
 
-    const ids = Array.from(previous.querySelector(`[${CELL_BLOCKS_ATTR}]`)?.children ?? [])
-      .map(child => child.getAttribute('data-blok-id'))
-      .filter(id => id !== null);
-
-    return ids.at(-1) ?? this.lastBlockBefore(previous);
+    return cursor.cell === null ? undefined : lastIn(cursor.cell);
   }
 
   /**
@@ -679,16 +779,19 @@ export class TableCellBlocks {
    * @param blockId - the block
    */
   public indexAfterSubtreeOf(blockId: string): number {
-    const count = this.api.blocks.getBlocksCount();
     const rootIndex = this.api.blocks.getBlockIndex(blockId);
 
-    if (rootIndex === undefined) {
-      return count;
-    }
+    return rootIndex === undefined ? this.api.blocks.getBlocksCount() : this.endOf(new Set([blockId]), rootIndex + 1);
+  }
 
+  /**
+   * The first index from `start` on that is not under a block of `inside`.
+   * @param inside - block ids; grows with the blocks found under them
+   */
+  private endOf(inside: Set<string>, start: number): number {
     // Walked, not listed: a list of every later index cost the whole document per new cell.
-    const inside = new Set<string>([blockId]);
-    const cursor = { index: rootIndex + 1 };
+    const count = this.api.blocks.getBlocksCount();
+    const cursor = { index: start };
 
     while (cursor.index < count) {
       const block = this.api.blocks.getBlockByIndex(cursor.index);
@@ -837,20 +940,20 @@ export class TableCellBlocks {
 
   /** A nested table's cell is inside this grid but belongs to that table. */
   private isOwnCell(cell: HTMLElement): boolean {
-    return Array.from(ownRows(this.gridElement)).some(row => row === cell.parentElement);
+    return isOwnRow(this.gridElement, cell.parentElement);
   }
 
   /**
    * Get a cell element by row and column index
    */
   private getCell(row: number, col: number): HTMLElement | null {
-    const rowEl = ownRows(this.gridElement)[row];
+    const rowEl = ownRowAt(this.gridElement, row);
 
     if (!rowEl) {
       return null;
     }
 
-    return rowEl.querySelector<HTMLElement>(`:scope > [${CELL_ATTR}][${CELL_COL_ATTR}="${col}"]`);
+    return cellInRow(rowEl, col);
   }
 
   /**
@@ -877,6 +980,35 @@ export class TableCellBlocks {
     }
 
     return this.api.blocks.insert('paragraph', { text: cellBlockFallbackText(insert.data) }, {}, index, false);
+  }
+
+  /**
+   * Insert paragraphs at the end of the table, as one step whatever their
+   * number. Hosts still hear of each one.
+   */
+  private insertParagraphs(lines: ReadonlyArray<Pick<ClipboardBlockData, 'data' | 'tunes'>>): BlockAPI[] {
+    if (lines.length === 0) {
+      return [];
+    }
+
+    // The caller places them. Until then all of them sit in the first cell, and
+    // claiming them there searches that ever longer cell once per line.
+    this.isRepairingCell = true;
+
+    try {
+      const index = this.indexAfterTableSubtree();
+      const added = this.api.blocks.insertMany(
+        lines.map(({ data, tunes }) => ({ type: 'paragraph', data, tunes, parent: this.tableBlockId })),
+        index,
+        { announceEach: true }
+      );
+
+      this.noteAdded(added.at(-1), index + added.length - 1);
+
+      return added;
+    } finally {
+      this.isRepairingCell = false;
+    }
   }
 
   /**
@@ -915,6 +1047,50 @@ export class TableCellBlocks {
       // Tool unavailable — degrade to a paragraph carrying whatever text it had.
       return this.api.blocks.insert('paragraph', { text: cellBlockFallbackText(copied.data) }, {}, index, false);
     }
+  }
+
+  /**
+   * Replace what each cell holds with copies of the given blocks. All old
+   * blocks go in one delete and plain lines come in one insert: one call per
+   * cell walks the whole table every time.
+   * @param entries - cells of this table and their new blocks; no blocks = an empty line
+   */
+  public replaceCellContents(entries: ReadonlyArray<{ cell: HTMLElement; blocks: ClipboardBlockData[] }>): void {
+    const targets = entries.flatMap(({ cell, blocks }) => {
+      const container = cell.querySelector<HTMLElement>(`[${CELL_BLOCKS_ATTR}]`);
+
+      return container === null ? [] : [{ cell, container, blocks }];
+    });
+    const waiting: Array<{ line: ClipboardBlockData; container: HTMLElement }> = [];
+    const flush = (): void => {
+      const batch = waiting.splice(0);
+
+      this.insertParagraphs(batch.map(({ line }) => line)).forEach((block, i) => batch[i].container.appendChild(block.holder));
+    };
+
+    this.deleteBlocks(this.getBlockIdsFromCells(targets.map(({ cell }) => cell)));
+    this.keepingTableEnd(() => targets.forEach(({ container, blocks }) => blocks.forEach(line => {
+      if (this.isPlainLine(line)) {
+        waiting.push({ line: { ...line, data: neutralizeCopiedPageReferences(line.data) }, container });
+
+        return;
+      }
+      flush();
+
+      const block = this.addAtEnd(index => this.insertClipboardBlock(line, index));
+
+      container.appendChild(block.holder);
+      this.api.blocks.setBlockParent(block.id, this.tableBlockId);
+      this.insertClipboardChildren(block.id, line.children);
+    })));
+    flush();
+    // Last: an empty line goes right after the blocks of the cell before it.
+    this.fillEmptyCells(targets.filter(({ blocks }) => blocks.length === 0).map(({ cell }) => cell), { announceEach: true });
+  }
+
+  /** A paragraph that is copied as it is: no nested blocks, and no link in its place. */
+  private isPlainLine(line: ClipboardBlockData): boolean {
+    return line.tool === 'paragraph' && (line.children?.length ?? 0) === 0 && this.copyAsLink(line.tool, line.data) === undefined;
   }
 
   /** An owning block may copy as a reference, but never as another owner. */
@@ -1018,29 +1194,48 @@ export class TableCellBlocks {
     });
   }
 
+  /**
+   * @param content - the grid to fill
+   * @param kept - `row:col` of cells that already show their lines
+   */
   public initializeCells(
-    content: InitCellContent[][]
+    content: InitCellContent[][],
+    kept: ReadonlySet<string> = new Set()
   ): CellContent[][] {
     this.mountedThisPass.clear();
 
     try {
-      return this.initializeCellsPass(content);
+      return this.keepingTableEnd(() => this.initializeCellsPass(content, kept));
     } finally {
       this.mountedThisPass.clear();
     }
   }
 
   private initializeCellsPass(
-    content: InitCellContent[][]
+    content: InitCellContent[][],
+    kept: ReadonlySet<string>
   ): CellContent[][] {
     const rowElements = ownRows(this.gridElement);
     const normalizedContent: CellContent[][] = [];
+
+    // One look over the grid, not one per kept cell.
+    if (kept.size > 0) {
+      this.stripPlaceholders(this.gridElement);
+    }
     // Every (row, col) the model-driven loop below describes. The completeness
     // sweep uses this to find rendered cells the model never covered — without
     // depending on DOM/holder state, which varies across call sites and tests.
     const visited = new Set<string>();
     // Rendered cells by `row:col`, so a claimed cell's text can join its origin.
     const origins = new Map<string, { container: HTMLElement; entry: CellContent }>();
+    // New paragraphs wait here and go in together: one insert each walks the
+    // whole table. Anything else that inserts or mounts a block flushes first.
+    const waiting: Array<{ data: Record<string, unknown>; place: (block: BlockAPI) => void }> = [];
+    const flush = (): void => {
+      const batch = waiting.splice(0);
+
+      this.insertParagraphs(batch).forEach((block, i) => batch[i].place(block));
+    };
 
     content.forEach((rowData, rowIndex) => {
       const row = rowElements[rowIndex];
@@ -1066,6 +1261,7 @@ export class TableCellBlocks {
           // origin's own content, as the view renders it. A peer's text is
           // left to that peer, like an empty cell below.
           if (origin !== undefined && cellContent.text !== undefined && !this.api.blocks.isApplyingRemoteChange) {
+            flush();
             origin.entry.blocks.push(...this.mountTextBlocks(origin.container, cellContent.text));
           }
 
@@ -1074,7 +1270,7 @@ export class TableCellBlocks {
           return;
         }
 
-        const cell = row.querySelector<HTMLElement>(`:scope > [${CELL_ATTR}][${CELL_COL_ATTR}="${colIndex}"]`);
+        const cell = cellInRow(row, colIndex);
 
         if (!cell) {
           return;
@@ -1089,14 +1285,20 @@ export class TableCellBlocks {
         const referencedBlockIds = isCellWithBlocks(cellContent) && cellContent.blocks.length > 0
           ? [...cellContent.blocks]
           : null;
+        const isKept = kept.has(`${rowIndex}:${colIndex}`);
+
+        if (referencedBlockIds !== null && !isKept) {
+          flush();
+        }
+
         const mounted = referencedBlockIds
-          ? this.mountBlocksInCell(container, referencedBlockIds)
+          ? this.mountOrKeep(container, referencedBlockIds, isKept)
           : null;
         const mountedIds = mounted?.mountedIds ?? [];
         const replacements = mounted?.replacements ?? new Map<string, string>();
-        const kept = referencedBlockIds?.filter(id => mounted?.dropped.has(id) !== true) ?? [];
+        const listed = referencedBlockIds?.filter(id => mounted?.dropped.has(id) !== true) ?? [];
         // A cell whose every id was dropped is an empty cell, not one awaiting blocks.
-        const listedIds = kept.length > 0 ? kept : null;
+        const listedIds = listed.length > 0 ? listed : null;
 
         const cellColorProps: Pick<CellContent, 'color' | 'textColor'> = {};
         // Span + placement metadata the model round-trips but initializeCells
@@ -1164,33 +1366,49 @@ export class TableCellBlocks {
           // from that structured payload instead of re-parsing flattened HTML.
           const seedBlocks = isCellWithBlocks(cellContent) ? cellContent.blockData : undefined;
 
-          const mount = (block: ReturnType<API['blocks']['insert']>): void => {
+          const mount = (block: BlockAPI): void => {
             container.appendChild(block.holder);
             this.api.blocks.setBlockParent(block.id, this.tableBlockId);
             ids.push(block.id);
           };
+          // A remote write of string cells is converted by every open
+          // editor; recording it lets the losers drop their set.
+          const recordConverted = (block: BlockAPI): void => {
+            if (typeof cellContent === 'string') {
+              this.convertedBlocks.set(block.id, {
+                row: rowIndex,
+                col: colIndex,
+                index: ids.length,
+                minted: JSON.stringify(block.preservedData),
+              });
+            }
+          };
+          const inserts = seedBlocks !== undefined && seedBlocks.length > 0 ? [] : parseCellContentToBlocks(text);
 
-          if (seedBlocks !== undefined && seedBlocks.length > 0) {
+          if (listedIds === null && inserts.length > 0 && inserts.every(({ tool }) => tool === 'paragraph')) {
+            inserts.forEach(({ data }) => waiting.push({
+              data: { text: cellBlockFallbackText(data) },
+              place: (block) => {
+                container.appendChild(block.holder);
+                recordConverted(block);
+                ids.push(block.id);
+                this.stripPlaceholders(container);
+              },
+            }));
+          } else if (seedBlocks !== undefined && seedBlocks.length > 0) {
+            flush();
             seedBlocks.forEach(seed => {
-              const block = this.insertClipboardBlock(seed);
+              const block = this.addAtEnd(index => this.insertClipboardBlock(seed, index));
 
               mount(block);
               this.insertClipboardChildren(block.id, seed.children);
             });
           } else {
-            parseCellContentToBlocks(text).forEach(insert => {
-              const block = this.insertCellContentBlock(insert);
+            flush();
+            inserts.forEach(insert => {
+              const block = this.addAtEnd(index => this.insertCellContentBlock(insert, index));
 
-              // A remote write of string cells is converted by every open
-              // editor; recording it lets the losers drop their set.
-              if (typeof cellContent === 'string') {
-                this.convertedBlocks.set(block.id, {
-                  row: rowIndex,
-                  col: colIndex,
-                  index: ids.length,
-                  minted: JSON.stringify(block.preservedData),
-                });
-              }
+              recordConverted(block);
               mount(block);
               this.insertClipboardChildren(block.id, 'children' in insert ? insert.children : undefined);
             });
@@ -1206,11 +1424,14 @@ export class TableCellBlocks {
         }
 
         origins.set(`${rowIndex}:${colIndex}`, { container, entry: normalizedRow[normalizedRow.length - 1] });
-        this.stripPlaceholders(container);
+        if (!isKept) {
+          this.stripPlaceholders(container);
+        }
       });
 
       normalizedContent.push(normalizedRow);
     });
+    flush();
 
     // ── Model==grid completeness sweep ──────────────────────────────────
     // The loop above is driven by the STORED model, so it only touches cells
@@ -1252,7 +1473,7 @@ export class TableCellBlocks {
             return;
           }
 
-          const block = this.api.blocks.insert('paragraph', { text: '' }, {}, this.indexAfterTableSubtree(), false);
+          const block = this.addAtEnd(index => this.api.blocks.insert('paragraph', { text: '' }, {}, index, false));
 
           container.appendChild(block.holder);
           this.api.blocks.setBlockParent(block.id, this.tableBlockId);
@@ -1356,8 +1577,11 @@ export class TableCellBlocks {
     const named = new Set(this.model.snapshot().content.flat().flatMap(cell => (isCellWithBlocks(cell) ? cell.blocks : [])));
     // An emptied-cell stand-in is unnamed too when a later grid write (a peer, an agent batch)
     // gave its cell other blocks first. Left in place it is a child no cell shows.
-    const unnamed = [...new Set([...this.paddedFillIds, ...this.repairIds])].filter(id => {
-      const block = this.api.blocks.getById?.(id);
+    const standIns = new Set([...this.paddedFillIds, ...this.repairIds]);
+    // An undo of the clear took its stand-ins away, and a look-up of a gone block warns.
+    const children = standIns.size > 0 ? new Set(this.api.blocks.getById?.(this.tableBlockId)?.contentIds) : new Set<string>();
+    const unnamed = [...standIns].filter(id => {
+      const block = children.has(id) ? this.api.blocks.getById?.(id) : null;
 
       if (block?.isEmpty !== true || block.parentId !== this.tableBlockId) {
         this.paddedFillIds.delete(id);
@@ -1606,6 +1830,22 @@ export class TableCellBlocks {
     });
   }
 
+  /** {@link stripPlaceholders} for a cell that may get many blocks: the new one now, the rest once per task. */
+  private stripAddedPlaceholders(container: HTMLElement, holder: HTMLElement): void {
+    this.stripPlaceholders(holder);
+    this.containersToStrip.add(container);
+    this.stripWaitingContainers();
+  }
+
+  private mountOrKeep(container: HTMLElement, blockIds: string[], isKept: boolean): ReturnType<TableCellBlocks['mountBlocksInCell']> {
+    if (!isKept) {
+      return this.mountBlocksInCell(container, blockIds);
+    }
+    blockIds.forEach(id => this.mountedThisPass.add(id));
+
+    return { mountedIds: blockIds, replacements: new Map(), dropped: new Set() };
+  }
+
   /**
    * Mount existing blocks into a cell container by their IDs.
    * Returns the IDs of blocks that were successfully mounted and a map of
@@ -1683,16 +1923,16 @@ export class TableCellBlocks {
         const copiedData = link === undefined
           ? neutralizeCopiedPageReferences(block.preservedData)
           : link.data;
-        const duplicate = this.api.blocks.insert(
+        const duplicate = this.addAtEnd(index => this.api.blocks.insert(
           link?.tool ?? block.name,
           copiedData,
           {},
-          this.indexAfterTableSubtree(),
+          index,
           false,
           false,
           undefined,
           link === undefined ? block.preservedTunes : {},
-        );
+        ));
 
         container.appendChild(duplicate.holder);
         this.api.blocks.setBlockParent(duplicate.id, this.tableBlockId);
@@ -1807,7 +2047,7 @@ export class TableCellBlocks {
     // insertBefore(el, null) is equivalent to appendChild
     container.insertBefore(block.holder, nextSiblingHolder);
     this.api.blocks.setBlockParent(blockId, this.tableBlockId);
-    this.stripPlaceholders(container);
+    this.stripAddedPlaceholders(container, block.holder);
   }
 
   /**
@@ -1904,8 +2144,9 @@ export class TableCellBlocks {
    *   peer's stand-in may replace it (see `yieldRepairsToPeers`). Defaults to
    *   true when the fill is untracked.
    * @param options.padded - the cell is one a merge padded (see `mergePaddedCells`)
+   * @param options.index - the cell's slot, for a caller that already knows it
    */
-  public ensureCellHasBlock(cell: HTMLElement, options: { track?: boolean; standIn?: boolean; padded?: boolean } = {}): void {
+  public ensureCellHasBlock(cell: HTMLElement, options: { track?: boolean; standIn?: boolean; padded?: boolean; index?: number } = {}): void {
     const container = cell.querySelector<HTMLElement>(`[${CELL_BLOCKS_ATTR}]`);
 
     if (!container) {
@@ -1927,7 +2168,7 @@ export class TableCellBlocks {
     this.isRepairingCell = true;
 
     const fill = (): void => {
-      const block = this.api.blocks.insert('paragraph', { text: '' }, {}, this.indexForCell(cell), true, false, undefined, undefined, undefined, this.tableBlockId);
+      const block = this.api.blocks.insert('paragraph', { text: '' }, {}, options.index ?? this.indexForCell(cell), true, false, undefined, undefined, undefined, this.tableBlockId);
 
       if (options.standIn ?? options.track !== true) {
         this.repairIds.add(block.id);
@@ -1952,6 +2193,24 @@ export class TableCellBlocks {
   }
 
   /**
+   * An empty line for each cell a removal emptied, in the order they were emptied:
+   * the order hosts hear of them and undo takes them back. Mostly that is from the
+   * last cell to the first, so a cell right before the one just filled has the same
+   * slot. Looked up per cell, each lookup walks back over every emptied cell.
+   */
+  private refillEmptiedCells(cells: readonly HTMLElement[]): void {
+    const filled: { cell: HTMLElement | null; index: number } = { cell: null, index: 0 };
+
+    for (const cell of cells) {
+      if (filled.cell === null || !this.isOwnCell(cell) || this.previousCell(filled.cell) !== cell) {
+        filled.index = this.indexForCell(cell);
+      }
+      filled.cell = cell;
+      this.ensureCellHasBlock(cell, { track: true, standIn: true, index: filled.index });
+    }
+  }
+
+  /**
    * {@link ensureCellHasBlock} for many cells at once. Empty cells that follow
    * each other in grid order get their blocks from one insertMany, placed
    * right after the blocks of the last earlier cell that has any, so the
@@ -1959,8 +2218,9 @@ export class TableCellBlocks {
    * @param cells - this table's own cells, in grid order
    * @param options - as for {@link ensureCellHasBlock}
    * @param options.track - the fill joins the current undo step
+   * @param options.announceEach - one block-added event per cell, not one per run
    */
-  public fillEmptyCells(cells: readonly HTMLElement[], options: { track?: boolean } = {}): void {
+  public fillEmptyCells(cells: readonly HTMLElement[], options: { track?: boolean; announceEach?: boolean } = {}): void {
     const runs: Array<{ after: string | undefined; cells: Array<{ cell: HTMLElement; container: HTMLElement }> }> = [];
     const scan = { after: undefined as string | undefined, open: false };
 
@@ -2008,7 +2268,8 @@ export class TableCellBlocks {
       const index = run.after !== undefined ? this.indexAfterSubtreeOf(run.after) : firstIndex();
       const blocks = this.api.blocks.insertMany(
         run.cells.map(() => ({ type: 'paragraph', data: { text: '' }, parent: this.tableBlockId })),
-        index
+        index,
+        { announceEach: options.announceEach === true }
       );
 
       blocks.forEach((block, i) => {
@@ -2209,8 +2470,9 @@ export class TableCellBlocks {
 
     const existingContainer = holder.closest<HTMLElement>(`[${CELL_BLOCKS_ATTR}]`);
 
-    if (existingContainer) {
-      this.stripPlaceholders(existingContainer);
+    // Another table's cell is that table's: a big paste puts all its lines in one cell first.
+    if (existingContainer && this.gridElement.contains(existingContainer)) {
+      this.stripAddedPlaceholders(existingContainer, holder);
     }
 
     // Sync to model if holder landed in a cell but isn't tracked yet (e.g.
@@ -2344,9 +2606,10 @@ export class TableCellBlocks {
       return;
     }
 
-    const cell = this.dropBlockFromCell(cellPos.row, cellPos.col, blockId, detail.target.contentIds ?? []);
+    const isReplay = detail.replaySource !== undefined;
+    const cell = this.dropBlockFromCell(cellPos.row, cellPos.col, blockId, detail.target.contentIds ?? [], isReplay);
 
-    if (cell !== null && detail.replaySource === undefined) {
+    if (cell !== null && !isReplay) {
       this.cellsEmptiedHere.add(cell);
     }
   }
@@ -2355,11 +2618,16 @@ export class TableCellBlocks {
    * Take a block out of its cell's model and queue the cell for a stand-in
    * line, so a cell never ends up with nothing to type in.
    * @param promoted - children core lifted out of a removed container
+   * @param isReplay - an undo, a redo or a peer took the block out
    * @returns the cell it was in
    */
-  private dropBlockFromCell(row: number, col: number, blockId: string, promoted: readonly string[] = []): HTMLElement | null {
+  private dropBlockFromCell(row: number, col: number, blockId: string, promoted: readonly string[] = [], isReplay = false): HTMLElement | null {
     this.model.removeBlockFromCell(row, col, blockId);
-    this.signalCellReferenceDropped();
+    if (isReplay) {
+      this.signalReplayedDrop();
+    } else {
+      this.signalCellReferenceDropped();
+    }
     const affectedCell = this.getCell(row, col);
 
     if (affectedCell) {
@@ -2399,28 +2667,19 @@ export class TableCellBlocks {
    * Nested table cells are inside the outer grid, but belong to another table.
    */
   private handleBlockMoved(detail: { target: { id: string; holder: HTMLElement } }): void {
-    const blockId = detail.target.id;
+    const { id: blockId, holder } = detail.target;
     const cellPos = this.model.findCellForBlock(blockId);
-    const cell = detail.target.holder.closest<HTMLElement>(`[${CELL_ATTR}]`);
 
     if (!cellPos) {
-      const adoptIfOurs = (): void => {
-        const settledCell = detail.target.holder.closest<HTMLElement>(`[${CELL_ATTR}]`);
-
-        if (settledCell !== null && this.getCellPosition(settledCell) !== null
-          && this.model.findCellForBlock(blockId) === null
-          && this.api.blocks.getById?.(blockId)?.parentId === this.tableBlockId) {
-          this.syncBlockToModel(settledCell, blockId);
-        }
-      };
-
-      adoptIfOurs();
+      this.adoptIfOurs(holder, blockId);
       // A drag sets the new parent after block-moved fires (a nested bullet
       // dragged out to a top-level line of its cell).
-      queueMicrotask(adoptIfOurs);
+      adoptOnceSettled(holder, blockId);
 
       return;
     }
+
+    const cell = holder.closest<HTMLElement>(`[${CELL_ATTR}]`);
 
     // The holder is still inside our grid: the block was moved within this
     // table. Re-sync the model to the holder's new cell AND position — the
@@ -2454,6 +2713,25 @@ export class TableCellBlocks {
     this.dropBlockFromCell(cellPos.row, cellPos.col, blockId);
   }
 
+  /** Takes a block that no cell refers to, when its holder sits in a cell of this table and the table is its parent. */
+  public adoptIfOurs(holder: HTMLElement, blockId: string): void {
+    // First, and cheap: every table hears of every moved block.
+    if (!this.gridElement.contains(holder) || this.model.findCellForBlock(blockId) !== null) {
+      return;
+    }
+    const cell = holder.closest<HTMLElement>(`[${CELL_ATTR}]`);
+
+    if (cell !== null && this.getCellPosition(cell) !== null
+      && this.api.blocks.getById?.(blockId)?.parentId === this.tableBlockId) {
+      this.syncBlockToModel(cell, blockId);
+    }
+  }
+
+  /** Whether the table takes no part in block events now. */
+  public get ignoresEvents(): boolean {
+    return this.isExitingTable || (this.isStructuralOpActive() && !this.api.blocks.isSyncingFromYjs);
+  }
+
   /**
    * Tell the table its own data changed.
    *
@@ -2471,7 +2749,41 @@ export class TableCellBlocks {
 
       return;
     }
-    this.onCellReferenceDropped?.();
+    // Many removals in a row: each signal reads every cell.
+    if (!atGoEnd(this.signalNow)) {
+      this.signalNow();
+    }
+  }
+
+  /** One function for good: it then runs once. */
+  private readonly signalNow = (): void => {
+    if (!this.isDestroyed) {
+      this.onCellReferenceDropped?.();
+    }
+  };
+
+  /**
+   * A replay takes blocks out one by one, in one task, and each signal reads
+   * every cell. So it signals for the first and once more after the last. A
+   * local removal must signal at once: its write belongs to the open undo step.
+   */
+  private signalReplayedDrop(): void {
+    if (this.replayedSignal !== null) {
+      this.replayedSignal.isDue = true;
+
+      return;
+    }
+
+    const replayed = { isDue: false };
+
+    this.replayedSignal = replayed;
+    this.signalCellReferenceDropped();
+    queueMicrotask(() => {
+      this.replayedSignal = null;
+      if (replayed.isDue && !this.isDestroyed) {
+        this.signalCellReferenceDropped();
+      }
+    });
   }
 
   /** Runs `fn` and signals once after it, however many references it drops: each signal reads every cell. */
@@ -2726,7 +3038,12 @@ export class TableCellBlocks {
         (!isWindowOpen || this.cellsEmptiedHere.has(cell)) && cell.querySelector(`[${CELL_BLOCKS_ATTR}] [data-blok-id]`) === null);
 
       // Tracked: the fill must join the step that emptied the cell, or undo cannot restore it.
-      cells.forEach(cell => this.ensureCellHasBlock(cell, { track: true, standIn: true }));
+      // One write for all: after each write the undo history sorts all the step's deletions.
+      if (cells.length > 1) {
+        inOneWrite(this.api, () => this.refillEmptiedCells(cells));
+      } else {
+        this.refillEmptiedCells(cells);
+      }
       // The window holds back the write that would name the new lines.
       if (isWindowOpen && cells.length > 0) {
         this.signalCellReferenceDropped();
@@ -2818,14 +3135,19 @@ export class TableCellBlocks {
       .filter((index): index is number => index !== undefined)
       .sort((a, b) => b - a);
 
+    if (blockIndices.length === 0) {
+      return;
+    }
+
     const savedScrollY = window.scrollY;
 
-    const deletePromises = this.signalOnce(() => blockIndices.map(index => this.api.blocks.delete(index, setCaret)));
+    // One call for all: a call each places the caret and closes the toolbar once per block.
+    const deleted = this.signalOnce(() => (blockIndices.length > 1
+      ? this.api.blocks.delete(blockIndices[0], setCaret, { together: [...withSubtrees] })
+      : this.api.blocks.delete(blockIndices[0], setCaret)));
 
-    void Promise.all(deletePromises).then(() => {
-      if (window.scrollY !== savedScrollY) {
-        window.scrollTo(0, savedScrollY);
-      }
+    void Promise.resolve(deleted).then(() => {
+      restoreScroll(savedScrollY);
     });
   }
 
@@ -2953,6 +3275,8 @@ export class TableCellBlocks {
     this._activeCellWithBlocks = null;
     this.cellsPendingCheck.clear();
     this.removedBlockCells.clear();
+    this.stripWaitingContainers.cancel();
+    this.containersToStrip.clear();
     this.deferredEvents.length = 0;
     this.isDestroyed = true;
   }
@@ -2966,9 +3290,9 @@ export class TableCellBlocks {
 
     this.deferredEvents.length = 0;
 
-    for (const data of events) {
-      this.handleBlockMutation(data);
-    }
+    // The blocks of all events are gone by now: a signal per event would save the
+    // table each time and look up every one of them.
+    this.signalOnce(() => events.forEach(data => this.handleBlockMutation(data)));
   }
 
   /**

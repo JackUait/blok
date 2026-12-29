@@ -14,8 +14,10 @@
 mod cancel;
 mod errors;
 mod executor;
+mod kept_documents;
 mod pageaction;
 mod pagecreate;
+mod placed_blocks;
 mod room;
 mod roomhistory;
 mod roomreplay;
@@ -53,9 +55,17 @@ mod history_hooks_test;
 #[cfg(test)]
 mod host_fixture_test;
 #[cfg(test)]
+mod kept_documents_test;
+#[cfg(test)]
+mod large_batch_test;
+#[cfg(test)]
+mod limit_message_test;
+#[cfg(test)]
 mod normalize_test;
 #[cfg(test)]
 mod parity_test;
+#[cfg(test)]
+mod placed_blocks_test;
 #[cfg(test)]
 mod room_fuzz_test;
 #[cfg(test)]

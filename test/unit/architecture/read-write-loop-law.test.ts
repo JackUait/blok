@@ -19,9 +19,6 @@ const KNOWN: Record<string, number> = {
   // Writes only to copies that are not on the page yet.
   'src/components/modules/drag/utils/frozenPaint.ts': 1,
   'src/components/utils/notifier/draw.ts': 1,
-  // One round per person in the room.
-  'src/components/modules/collaboration/presence-avatars.ts': 1,
-  'src/components/modules/collaboration/presence-carets.ts': 1,
   // The next line's breaks are measured after the split of the one before.
   'src/components/selection/fake-background/wrappers.ts': 1,
   // Drag copies and arrows: one round per carried row or arrow. To fix.
@@ -34,10 +31,8 @@ const KNOWN: Record<string, number> = {
   'src/tools/database/database-timeline-view.ts': 2,
   // Tables: one round per row, handle or grip. To fix.
   'src/tools/table/table-fullscreen.ts': 1,
-  'src/tools/table/table-resize.ts': 1,
-  'src/tools/table/table-row-col-controls.ts': 3,
+  'src/tools/table/table-row-col-controls.ts': 2,
   'src/tools/table/table-row-col-drag.ts': 2,
-  'src/tools/table/table-row-snap.ts': 1,
   // Slide text is fitted line by line.
   'src/tools/file/pptx/renderer/TextRenderer.ts': 1,
 };

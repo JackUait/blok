@@ -29,7 +29,8 @@ import { COLOR_PRESETS, blockFillVar, colorVarName } from '../../components/shar
 import { getUserOS } from '../../components/utils/browser';
 import { startInlineRename } from '../../components/utils/inline-rename';
 import { beautifyShortcut } from '../../components/utils/string';
-import { EmojiPicker } from '../callout/emoji-picker';
+import { emojiPickerCode, LateEmojiPicker } from '../../components/shared/late-emoji-picker';
+import type { OnDemand } from '../../components/utils/on-demand';
 import { openModalDialog, type ModalDialogHandle } from '../../components/utils/modal-dialog';
 import { CSS } from '../../components/utils/notifier/draw';
 import { twJoin } from '../../components/utils/tw';
@@ -124,6 +125,11 @@ const isRenameShortcut = (event: KeyboardEvent): boolean =>
 
 /** A page block points to a host-owned page. Only its ID is saved. */
 export class PageTool implements BlockTool {
+  /** Core downloads these while an editable page is idle. */
+  public static get 'blok.editingParts'(): Array<OnDemand<unknown>> {
+    return [emojiPickerCode];
+  }
+
   public static get describe(): typeof describePage {
     return describePage;
   }
@@ -163,7 +169,7 @@ export class PageTool implements BlockTool {
   private renaming = false;
   /** Turn into inline database is waiting for the page's document. */
   private movingIn = false;
-  private emojiPicker: EmojiPicker | null = null;
+  private emojiPicker: LateEmojiPicker | null = null;
   private readonly preview = new PageHoverPreview(() => this.previewContent(), () => this.previewBody());
 
   constructor(options: BlockToolConstructorOptions<PageData, PageConfig>) {
@@ -366,8 +372,7 @@ export class PageTool implements BlockTool {
     document.removeEventListener('keydown', this.handleDocumentKeydown);
     this.preview.hide();
     this.accessDialog?.close();
-    this.emojiPicker?.close();
-    this.emojiPicker?.getElement().remove();
+    this.emojiPicker?.destroy();
     this.emojiPicker = null;
   }
 
@@ -662,19 +667,11 @@ export class PageTool implements BlockTool {
       onRemove: (): void => save(null),
     };
 
-    if (this.emojiPicker === null) {
-      this.emojiPicker = new EmojiPicker({ ...handlers, i18n: this.api.i18n, locale: this.api.i18n.getLocale() });
-    }
-
-    const element = this.emojiPicker.getElement();
-
-    if (!element.isConnected) {
-      document.body.appendChild(element);
-    }
+    this.emojiPicker ??= new LateEmojiPicker({ i18n: this.api.i18n, locale: this.api.i18n.getLocale() });
     const icon = this.info?.icon;
     const current = icon?.type === 'emoji' ? icon.value : '';
 
-    void this.emojiPicker.open(anchor, undefined, { ...handlers, current });
+    this.emojiPicker.open(anchor, undefined, { ...handlers, current });
   }
 
   private async createPage(): Promise<void> {
@@ -944,7 +941,7 @@ export class PageTool implements BlockTool {
     if (this.state === 'no-access') {
       slot.innerHTML = IconLock20;
     } else {
-      slot.replaceChildren(pageIconNode(this.isNavigable ? readIcon(this.info?.icon) : undefined, this.data.kind === 'database' ? IconTable20 : pageGlyph(this.isNavigable ? this.info?.empty : undefined)));
+      slot.replaceChildren(pageIconNode(this.isNavigable ? readIcon(this.info?.icon) : undefined, this.data.kind === 'database' ? IconTable20 : pageGlyph(this.isNavigable ? this.info?.empty : undefined), { lazy: true }));
     }
 
     return slot;

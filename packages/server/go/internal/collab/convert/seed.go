@@ -692,50 +692,55 @@ type preparedBlock struct {
 	block *yjs.Map
 }
 
-func compose(blocks []*jsjson.Node, input *RichTextInput) ([]preparedBlock, []any, error) {
-	var prepared []preparedBlock
-	topLevel := []any{}
+// composedSeed is a seed built and screened, not yet written.
+type composedSeed struct {
+	prepared []preparedBlock
+	topLevel []any
+}
+
+func compose(blocks []*jsjson.Node, input *RichTextInput) (*composedSeed, error) {
+	composed := &composedSeed{topLevel: []any{}}
 	for _, node := range blocks {
 		// fromJSON reads block.id off every entry: null throws, a primitive is skipped.
 		if node.Kind == jsjson.KindNull {
-			return nil, nil, dataError("collab: a block entry is null.")
+			return nil, dataError("collab: a block entry is null.")
 		}
 		if node.Kind != jsjson.KindObject {
 			continue
 		}
 		idNode, err := member(node, "id")
 		if err != nil {
-			return nil, nil, errors.Join(ErrNotUnicode, err)
+			return nil, errors.Join(ErrNotUnicode, err)
 		}
 		if idNode == nil || idNode.Kind != jsjson.KindString {
 			continue
 		}
 		v, err := strictValue(node)
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		block := v.(*jsjson.Object)
 		id, _ := getString(block, "id")
 		if _, err := noNul(id, "a block id"); err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		m, err := blockMap(id, block, input)
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
-		prepared = append(prepared, preparedBlock{id, m})
+		composed.prepared = append(composed.prepared, preparedBlock{id, m})
 		if _, hasParent := lookup(block, "parent"); !hasParent {
-			topLevel = append(topLevel, id)
+			composed.topLevel = append(composed.topLevel, id)
 		}
 	}
-	return prepared, topLevel, nil
+	return composed, nil
 }
 
 // CollectSeedHTML is the HTML in the rich fields of blocks, each once, found
 // by the walk Seed runs. It writes nothing and fails where Seed would.
 func CollectSeedHTML(blocks []*jsjson.Node, fields *RichTextFields) ([]RichTextHTML, error) {
 	input := Collecting(fields)
-	if _, _, err := compose(blocks, input); err != nil {
+	if _, err := compose(blocks, input); err != nil {
 		return nil, err
 	}
 	return input.Found(), nil
@@ -747,12 +752,19 @@ func CollectSeedHTML(blocks []*jsjson.Node, fields *RichTextFields) ([]RichTextH
 // icon; values is never touched. Everything that can refuse runs before the
 // transaction opens, so a refused document leaves the doc as it was.
 func Seed(doc *yjs.Doc, blocks []*jsjson.Node, input *RichTextInput, page *jsjson.Object) error {
-	prepared, topLevel, err := compose(blocks, input)
+	composed, err := compose(blocks, input)
 	if err != nil {
 		return err
 	}
+	return composed.write(doc, page)
+}
+
+// write replaces the doc's blocks and page fields, in one transaction. The
+// built maps join the doc, so it runs once.
+func (c *composedSeed) write(doc *yjs.Doc, page *jsjson.Object) error {
 	var pageFields []entry
 	if page != nil {
+		var err error
 		if pageFields, err = composePage(page); err != nil {
 			return err
 		}
@@ -774,11 +786,11 @@ func Seed(doc *yjs.Doc, blocks []*jsjson.Node, input *RichTextInput, page *jsjso
 			rootOrder.Delete(t, 0, length)
 		}
 		blockMap.Clear(t)
-		for _, p := range prepared {
+		for _, p := range c.prepared {
 			blockMap.Set(t, p.id, p.block)
 		}
-		if len(topLevel) > 0 {
-			rootOrder.Insert(t, 0, topLevel)
+		if len(c.topLevel) > 0 {
+			rootOrder.Insert(t, 0, c.topLevel)
 		}
 	})
 	return nil

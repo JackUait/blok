@@ -1,0 +1,7 @@
+/* Loaded by src/components/utils/lazy-styles.ts. The @tailwind line makes Tailwind compile and optimize this file as it does main.css. Only what a page that is read never shows. Each editing-N marker starts the part that goes at the same marker in main.css. */
+@import '../emoji-picker.css';
+[data-blok-sheet='editing-2'] { --blok-sheet: editing-2; }
+@import '../resize-cue.css';
+[data-blok-sheet='editing-3'] { --blok-sheet: editing-3; }
+@import '../link-picker.css';
+@tailwind utilities source(none);

@@ -77,7 +77,110 @@ func newVM() *goja.Runtime {
 	vm.SetMaxCallStackSize(MaxCallStackSize)
 	installLocaleCompare(vm)
 	installJSONParseDepth(vm)
+	installTextHelpers(vm)
 	return vm
+}
+
+// installTextHelpers gives the bundle some of its own loops as native code: cyrb53
+// and canonicalJson (src/shared/agent/revision.ts), depthOf (src/shared/agent/snapshot.ts), fnv1a (src/shared/tool-manifest.ts)
+// and textNestsDeeperThan (src/shared/mcp/wire-json.ts). They read UTF-16 units, so a lone surrogate
+// counts as itself.
+func installTextHelpers(vm *goja.Runtime) {
+	hashWith := func(hash func(int, func(int) uint16) string) func(goja.FunctionCall) goja.Value {
+		return func(call goja.FunctionCall) goja.Value {
+			text, ok := call.Argument(0).(goja.String)
+			if !ok {
+				return goja.Undefined()
+			}
+			return vm.ToValue(hash(text.Length(), text.CharAt))
+		}
+	}
+	deeper := func(call goja.FunctionCall) goja.Value {
+		text, ok := call.Argument(0).(goja.String)
+		if !ok {
+			return goja.Undefined()
+		}
+		return vm.ToValue(nestsDeeperThan(text.Length(), text.CharAt, call.Argument(1).ToInteger()))
+	}
+	nesting := func(call goja.FunctionCall) goja.Value {
+		text, ok := call.Argument(0).(goja.String)
+		if !ok {
+			return goja.Undefined()
+		}
+		return vm.ToValue(nestingUpTo(text.Length(), text.CharAt, math.MaxInt64))
+	}
+	sorted := func(call goja.FunctionCall) goja.Value {
+		text, ok := call.Argument(0).(goja.String)
+		if !ok {
+			return goja.Undefined()
+		}
+		canonical, ok := sortKeys(text.String())
+		if !ok {
+			return goja.Undefined()
+		}
+		return vm.ToValue(canonical)
+	}
+	for name, helper := range map[string]func(goja.FunctionCall) goja.Value{
+		"blokHashText": hashWith(hashUnits), "blokHashManifest": hashWith(fnv1a), "blokNestsDeeperThan": deeper, "blokSortKeys": sorted, "blokNesting": nesting,
+	} {
+		if err := vm.GlobalObject().DefineDataProperty(name, vm.ToValue(helper), goja.FLAG_TRUE, goja.FLAG_TRUE, goja.FLAG_FALSE); err != nil {
+			panic(err)
+		}
+	}
+}
+
+// NestsDeeperThan is textNestsDeeperThan (src/shared/mcp/wire-json.ts).
+func NestsDeeperThan(text string, limit int64) bool {
+	return nestsDeeperThan(len(text), func(i int) uint16 { return uint16(text[i]) }, limit)
+}
+
+func nestsDeeperThan(length int, at func(int) uint16, limit int64) bool {
+	return nestingUpTo(length, at, limit) > limit
+}
+
+// nestingUpTo is depthOf (src/shared/agent/snapshot.ts) of the value a JSON
+// text holds. It stops once past limit.
+func nestingUpTo(length int, at func(int) uint16, limit int64) int64 {
+	depth, deepest := int64(0), int64(0)
+	inString := false
+	for i := 0; i < length; i++ {
+		unit := at(i)
+		switch {
+		case inString && unit == '\\':
+			i++
+		case unit == '"':
+			inString = !inString
+		case inString:
+		case unit == '{' || unit == '[':
+			depth++
+			if deepest = max(deepest, depth); depth > limit {
+				return deepest
+			}
+		case unit == '}' || unit == ']':
+			depth--
+		}
+	}
+	return deepest
+}
+
+func hashUnits(length int, at func(int) uint16) string {
+	h1, h2 := uint32(0xdeadbeef), uint32(0x41c6ce57)
+	for i := range length {
+		unit := uint32(at(i))
+		h1 = (h1 ^ unit) * 2654435761
+		h2 = (h2 ^ unit) * 1597334677
+	}
+	h1 = (h1^h1>>16)*2246822507 ^ (h2^h2>>13)*3266489909
+	h2 = (h2^h2>>16)*2246822507 ^ (h1^h1>>13)*3266489909
+	return strconv.FormatUint(uint64(h2&0x1fffff)<<32|uint64(h1), 16)
+}
+
+func fnv1a(length int, at func(int) uint16) string {
+	hash := uint32(0x811c9dc5)
+	for i := range length {
+		hash = (hash ^ uint32(at(i))) * 0x01000193
+	}
+	return fmt.Sprintf("%08x", hash)
 }
 
 // maxJSONDepth is Jint's Options.Json.MaxParseDepth default, which C# keeps:

@@ -13,11 +13,14 @@ import { Dom as $ } from '../dom';
 import { blocksToMarkdown, type MarkdownPageOptions } from '../../markdown/blocks-to-markdown';
 import { safeHref } from '../utils/sanitize-url';
 import type { PageConfig } from '../../tools/page/types';
-import { textRangeDeletePlan, type CrossBlockTextSelection } from '../selection/cross-block-range';
+import { planTextSelection, shareHasText, type CrossBlockTextSelection } from '../selection/cross-block-range';
 import { SelectionUtils } from '../selection/index';
 import { clean, composeSanitizerConfig } from '../utils/sanitizer';
-import { prefersReducedMotion } from '../utils/reduced-motion';
+import { showNearest } from '../utils/reveal-block';
 import { announce } from '../utils/announcer';
+import { SelectionFakeCursor } from '../selection/fake-cursor';
+import { pageSelection } from '../utils/page-selection';
+import { byIdIn } from '../utils/block-structure';
 import { selectOnly } from '../utils/selected-blocks';
 import { Shortcuts } from '../utils/shortcuts';
 import { translateToolName, translateToolTitle } from '../utils/tools';
@@ -43,9 +46,10 @@ import type { ClipboardBlockData } from '../../tools/table/types';
 import type { TableData } from '../../shared/table/types';
 import { getElementDirection } from '../utils/direction';
 import { isInAnnotation } from './blockManager/new-block-placement';
-import { cutBlockToRange, sliceHtmlByText, type BlockCut } from '../utils/range-cut';
+import { rangeCutter, sliceHtmlByText, type BlockCut } from '../utils/range-cut';
 import { isInsideKeyboardOwner } from './blockEvents/utils/keyboard';
 import { isModKey } from '../utils/mod-key';
+import { smallest } from '../../shared/large-arrays';
 
 /**
  * A run of consecutive selected blocks for clipboard serialization: either a
@@ -153,7 +157,7 @@ const rebaseToSelection = (entries: ClipboardEntry[]): ClipboardEntry[] => {
   }
 
   const baseOf = new Map(runs.flatMap((run) => {
-    const base = Math.min(...run.map((entry) => depthOf(entry) ?? 0));
+    const base = smallest(run.map((entry) => depthOf(entry) ?? 0));
 
     return run.map((entry) => [entry, base] as const);
   }));
@@ -589,6 +593,39 @@ export class BlockSelection extends Module {
    * @param {boolean} restoreSelection - if true, restore saved selection
    */
   public clearSelection(reason?: Event, restoreSelection = false): void {
+    this.endSelectionState(reason, restoreSelection);
+
+    if (!this.anyBlockSelected) {
+      return;
+    }
+
+    /** Now all blocks cleared */
+    this.allBlocksSelected = false;
+  }
+
+  /**
+   * As clearSelection, but blocks in `kept` stay as they are: clearing a block
+   * and selecting it again styles the page twice.
+   * @param kept - the blocks the next selection holds too
+   */
+  public clearSelectionExcept(kept: ReadonlySet<Block>): void {
+    // A fake cursor is removed only by deselecting its block.
+    if (SelectionFakeCursor.isPlaced()) {
+      this.clearSelection();
+
+      return;
+    }
+    this.endSelectionState();
+    selectOnly(this.selectedBlocks.filter((block) => !kept.has(block)), new Set());
+    this.clearCache();
+  }
+
+  /**
+   * Everything clearSelection does besides deselecting the blocks.
+   * @param reason - event caused clear of selection
+   * @param restoreSelection - if true, restore saved selection
+   */
+  private endSelectionState(reason?: Event, restoreSelection = false): void {
     const { RectangleSelection } = this.Blok;
 
     this.needToSelectAll = false;
@@ -620,13 +657,6 @@ export class BlockSelection extends Module {
     if (RectangleSelection.isRectActivated()) {
       this.Blok.RectangleSelection.clearSelection();
     }
-
-    if (!this.anyBlockSelected) {
-      return;
-    }
-
-    /** Now all blocks cleared */
-    this.allBlocksSelected = false;
   }
 
   /**
@@ -672,10 +702,13 @@ export class BlockSelection extends Module {
     // A linked block stands alone: its descendants are not part of the link.
     const copiedBlocks = this.withoutLinkedDescendants(allBlocks, links);
     const linkedData = this.serializeBlocksForClipboard(copiedBlocks, links, undefined, parts);
+    const hasStandIns = links.size > 0 || allBlocks.some((block) => isPagePointer(block.name, block.preservedData));
     const cutToken = options.cut === true ? rememberCut(this.Blok.YjsManager.currentHistory) : null;
     // Blok's own flavor carries linked blocks as themselves; paste decides
     // whether each one may stay a block or must become its link.
-    const savedData = this.serializeBlocksForClipboard(allBlocks, links, cutToken, parts);
+    // With no link and no page the two lists differ only by the token of the cut.
+    const plainData = cutToken === null ? linkedData : linkedData.map((entry) => ({ ...entry, cut: cutToken }));
+    const savedData = hasStandIns ? this.serializeBlocksForClipboard(allBlocks, links, cutToken, parts) : plainData;
 
     /**
      * List blocks render as non-semantic `<div role="listitem">` with a marker
@@ -780,23 +813,19 @@ export class BlockSelection extends Module {
    * @param selection - the cross-block text selection to serialize
    */
   public copyCrossBlockTextSelection(event: ClipboardEvent, selection: CrossBlockTextSelection): void {
-    const { blocks: all } = this.Blok.BlockManager;
-    const first = selection.subRanges[0].block;
-    const last = selection.subRanges[selection.subRanges.length - 1].block;
     // A host the range only touches contributes no characters to copy.
     const withText = selection.subRanges
-      .filter((sub) => sub.range.toString().length > 0)
+      .filter(shareHasText)
       .map((sub) => sub.block);
     // A cut removes every block between the ends, even one with no text of its
     // own (a table, tabs), so the copy must carry it. Parents first, for collect.
-    const plan = textRangeDeletePlan(all, first, last);
-    const removed = plan === null || plan.mode === 'none' ? [] : plan.inside;
+    const { blocks: all } = this.Blok.BlockManager;
+    const { first, last, mode, removed } = planTextSelection(all, selection);
+    const cut = new Set([first.block, last.block, ...removed]);
     // A cut copies only what it deletes: not the text of the table cells it keeps.
-    const taken = plan === null || plan.mode === 'none' || event.type !== 'cut'
-      ? withText
-      : withText.filter((block) => block === first || block === last || removed.includes(block));
-    const blocks = [...new Set([...taken, ...removed])]
-      .sort((a, b) => all.indexOf(a) - all.indexOf(b));
+    const taken = mode === 'none' || event.type !== 'cut' ? withText : withText.filter((block) => cut.has(block));
+    const copied = new Set([...taken, ...removed]);
+    const blocks = all.filter((block) => copied.has(block));
 
     // Each block keeps its type, cut to the selected text. handleCut deletes
     // right after this call, so the copy must stay synchronous up to setData.
@@ -1346,10 +1375,10 @@ export class BlockSelection extends Module {
     }
 
     const dropped = new Set<string>();
+    const byId = byIdIn(blocks);
 
     return blocks.filter((block) => {
-      const parentId = block.parentId;
-      const parent = parentId === null ? undefined : blocks.find((candidate) => candidate.id === parentId);
+      const parent = block.parentId === null ? undefined : byId.get(block.parentId);
       const isDropped = parent !== undefined && (dropped.has(parent.id) || links.has(parent) || isPagePointer(parent.name, parent.preservedData));
 
       if (isDropped) {
@@ -1404,8 +1433,9 @@ export class BlockSelection extends Module {
   private cutToRange(blocks: Block[], range: Range): { blocks: Block[]; parts: BlockParts } {
     const parts: BlockParts = new Map();
     const dropped = new Set<string>();
+    const cutOf = rangeCutter(range);
     const kept = blocks.filter((block) => {
-      const cut = cutBlockToRange(block.holder, range);
+      const cut = cutOf(block);
 
       if (cut.kind === 'none') {
         return false;
@@ -1481,11 +1511,13 @@ export class BlockSelection extends Module {
    */
   private withoutTableCellBlocks(blocks: Block[]): Block[] {
     const holders = new Set<Element>(blocks.map((block) => block.holder));
+    const tables = new Set(blocks.filter((block) => block.name === TABLE_TOOL_NAME).map((block) => block.id));
 
     return blocks.filter((block) => {
       const table = block.holder.closest(TABLE_CELL_BLOCKS_SELECTOR)?.closest(BLOCK_HOLDER_SELECTOR);
 
-      return table == null || !holders.has(table);
+      // A line off the page is in no cell element: its parents tell.
+      return table == null ? !this.hasAncestorIn(block, tables) : !holders.has(table);
     });
   }
 
@@ -1512,9 +1544,7 @@ export class BlockSelection extends Module {
   public selectBlock(block: Block): void {
     /** Save selection */
     this.selection.save();
-    const selection = SelectionUtils.get();
-
-    selection?.removeAllRanges();
+    pageSelection()?.removeAllRanges();
 
     const blockToSelect = block;
 
@@ -1544,6 +1574,33 @@ export class BlockSelection extends Module {
 
     blockToUnselect.selected = false;
 
+    this.clearCache();
+  }
+
+  /**
+   * {@link selectBlock} for several blocks, next to the ones already selected.
+   * @param blocks - the blocks to select
+   */
+  public selectBlocks(blocks: readonly Block[]): void {
+    if (blocks.length === 0) {
+      return;
+    }
+
+    this.selectBlock(blocks[0]);
+    selectOnly(blocks.filter(block => !block.selected), new Set(blocks));
+
+    if (blocks.length > 1) {
+      // The caret is gone by now, and there is none to come back to.
+      this.selection.save();
+    }
+  }
+
+  /**
+   * {@link unselectBlock} for several blocks. The others stay as they are.
+   * @param blocks - the blocks to unselect
+   */
+  public unselectBlocks(blocks: readonly Block[]): void {
+    selectOnly(blocks.filter(block => block.selected), new Set());
     this.clearCache();
   }
 
@@ -1856,10 +1913,7 @@ export class BlockSelection extends Module {
     /**
      * Scroll block into view if needed
      */
-    block.holder.scrollIntoView({
-      behavior: prefersReducedMotion() ? 'instant' : 'smooth',
-      block: 'nearest',
-    });
+    showNearest(block.holder);
   }
 
   /**

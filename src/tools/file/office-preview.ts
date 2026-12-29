@@ -1,8 +1,8 @@
 import type { PreviewKind } from './preview';
 import type { FilePreviewOptions } from './preview-modal';
 import { loadBinaryPreview } from './binary-preview';
-import { ZipParts } from './zip-parts';
-import { loadDocxRenderer, loadPptxRenderer } from './office-loaders';
+import type { ZipParts } from './zip-parts';
+import { loadDocxRenderer, loadPptxRenderer, openZipParts } from './office-loaders';
 import { buildErrorInto } from './preview-error';
 import { openDeckStage } from './deck-stage';
 import { docxPagedView, mountPager } from './page-pager';
@@ -161,7 +161,7 @@ async function readSheetNames(parts: ZipParts): Promise<Map<string, string>> {
  * renderer: inflate limits, no DOCTYPE.
  */
 export async function readWorkbook(buf: ArrayBuffer): Promise<GridSheet[]> {
-  const parts = await ZipParts.open(buf);
+  const parts = await openZipParts(buf);
   const sharedDoc = await parts.optionalXml('xl/sharedStrings.xml');
   const shared = sharedDoc === null ? [] : childrenNamed(sharedDoc.documentElement, 'si').map(sharedString);
   const styles = readStyles(await parts.optionalXml('xl/styles.xml'));

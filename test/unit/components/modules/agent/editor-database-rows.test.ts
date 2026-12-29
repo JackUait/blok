@@ -210,6 +210,39 @@ describe('database rows through the editor agent session', () => {
     session.close();
   }, 30_000);
 
+  it('deleting an option and its rows reads the whole document as often for six rows as for two', async () => {
+    const reads: number[] = [];
+
+    for (const count of [2, 6]) {
+      const ids = Array.from({ length: count }, (_, index) => `r${index}`);
+      const data = seed();
+      const [database] = data.blocks;
+      const options = [{ id: 'o', label: 'o', position: 'a0' }, { id: 'kept', label: 'kept', position: 'a1' }];
+
+      Object.assign(database.data, { schema: [...database.data.schema as unknown[], { id: 'st', name: 'Status', type: 'select', position: 'a3', config: { options } }] });
+      database.content?.push(...ids);
+      data.blocks.push(...ids.flatMap((id, index) => [
+        { ...rowBlock(id, { t: id, par: [], sub: [], st: 'o' }, `a${3 + index}`), content: [`${id}-a`, `${id}-b`] },
+        { id: `${id}-a`, type: 'paragraph', parent: id, data: { text: 'One' }, content: [`${id}-c`] },
+        { id: `${id}-c`, type: 'paragraph', parent: `${id}-a`, data: { text: 'Under one' } },
+        { id: `${id}-b`, type: 'paragraph', parent: id, data: { text: 'Two' } },
+      ]));
+      const Blok = await boot(data);
+      const removed = vi.spyOn(Blok.BlockManager, 'removeBlock');
+      const read = vi.spyOn(Blok.YjsManager, 'toJSON');
+      const session = createEditorAgentSession(Blok, actor);
+      const result: AgentResult = await session.execute({ commands: [{ name: 'database.deleteOption', args: { id: 'db', propertyId: 'st', optionId: 'o', rows: 'delete' } }] });
+
+      reads.push(read.mock.calls.length);
+      expect(result).toMatchObject({ ok: true });
+      expect(removed.mock.calls.slice(0, 4).map(([block]) => block.id)).toEqual(['r0-b', 'r0-c', 'r0-a', 'r0']);
+      expect([...saved(Blok).keys()]).toEqual(['db', 'p', 'p-body', 'c', 'z']);
+      session.close();
+    }
+
+    expect(reads[1]).toBe(reads[0]);
+  }, 30_000);
+
   it('database.addRow on a linked view puts the row in the source, which both views then show', async () => {
     const data = seed();
 
@@ -304,4 +337,39 @@ describe('database rows through the editor agent session', () => {
     expect((blocks.get('r2')?.data.properties as Record<string, unknown>).fwd).toEqual([]);
     session.close();
   }, 30_000);
+
+  it('a command that writes every row makes the open database read its rows once, not once per row', async () => {
+    const count = 30;
+    const ids = Array.from({ length: count }, (_, index) => `r${index}`);
+    const Blok = await boot({
+      blocks: [
+        {
+          id: 'db',
+          type: 'database',
+          data: {
+            schema: [{ id: 't', name: 'Title', type: 'title', position: 'a0' }, { id: 'n', name: 'Points', type: 'number', position: 'a1' }],
+            views: [{ id: 'v', name: 'Table', type: 'table', position: 'a0', sorts: [], filters: [], visibleProperties: ['t', 'n'] }],
+            activeViewId: 'v',
+          },
+          content: ids,
+        },
+        ...ids.map((id, index) => rowBlock(id, { t: id, n: index }, `a${String(index).padStart(2, '0')}`)),
+      ],
+    });
+    const session = createEditorAgentSession(Blok, actor);
+    const reads = vi.spyOn(DatabaseRow.prototype, 'readData');
+    const result: AgentResult = await session.execute({ commands: [{ name: 'database.changePropertyType', args: { id: 'db', propertyId: 'n', type: 'text' } }] });
+
+    expect(result.ok).toBe(true);
+    expect(reads.mock.calls.length).toBeLessThanOrEqual(count * 8);
+    expect(saved(Blok).get('r7')?.data.properties).toMatchObject({ n: '7' });
+    const cell = Blok.UI.nodes.wrapper.querySelector('[data-row-id="r7"] [data-property-id="n"]');
+
+    expect(cell?.textContent?.trim()).toBe('7');
+
+    await session.execute({ commands: [{ name: 'history.undo', args: {} }] });
+    expect(saved(Blok).get('r7')?.data.properties).toMatchObject({ n: 7 });
+    expect(saved(Blok).get('r29')?.data.properties).toMatchObject({ n: 29 });
+    session.close();
+  }, 60_000);
 });

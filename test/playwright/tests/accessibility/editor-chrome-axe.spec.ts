@@ -301,6 +301,7 @@ test.describe('editor chrome accessibility', () => {
       await expect(firstOption).toHaveAttribute('role', 'option');
       await expect(firstOption).toHaveAttribute('aria-selected', 'true');
 
+      await expectPopoverSettled(popover.locator(POPOVER_CONTAINER).first());
       await expectNoA11yViolations(page, {
         include: TOOLBOX_POPOVER_SELECTOR,
         label: 'toolbox popover (slash)',
@@ -325,6 +326,7 @@ test.describe('editor chrome accessibility', () => {
       await expect(plusButton).toHaveAttribute('aria-expanded', 'true');
       await expect(popover.locator(VISIBLE_POPOVER_ITEM).first()).toBeVisible();
 
+      await expectPopoverSettled(popover.locator(POPOVER_CONTAINER).first());
       await expectNoA11yViolations(page, {
         include: TOOLBOX_POPOVER_SELECTOR,
         label: 'toolbox popover (plus button)',
@@ -361,6 +363,7 @@ test.describe('editor chrome accessibility', () => {
       await expect(announcer).toHaveAttribute('role', 'status');
       await expect(announcer).toHaveAttribute('aria-live', 'polite');
 
+      await expectPopoverSettled(popover.locator(POPOVER_CONTAINER).first());
       await expectNoA11yViolations(page, {
         include: TOOLBOX_POPOVER_SELECTOR,
         label: 'toolbox popover (filtered)',

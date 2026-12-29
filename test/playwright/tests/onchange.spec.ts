@@ -923,6 +923,113 @@ test.describe('onChange callback', () => {
     expect(calls).toHaveLength(0);
   });
 
+  test.describe('selecting the children of a tool whose child slot is not mutation-free', () => {
+    const CONTAINER = `class Container {
+      constructor({ data, api, block }) { this.data = data; this.api = api; this.block = block; }
+      render() {
+        this.root = document.createElement('div');
+        this.own = document.createElement('div');
+        this.slot = document.createElement('div');
+        this.own.contentEditable = 'true';
+        this.own.textContent = this.data.text;
+        this.own.setAttribute('data-blok-testid', 'container-own');
+        this.slot.setAttribute('data-blok-nested-blocks', '');
+        this.root.append(this.own, this.slot);
+        return this.root;
+      }
+      rendered() { this.api.blocks.getChildren(this.block.id).forEach(({ holder }) => this.slot.append(holder)); }
+      save() { return { text: this.own.textContent }; }
+    }`;
+    const changesOf = async (page: Page, id: string): Promise<number> => {
+      const events = (await getOnChangeCalls(page)).flat();
+
+      return events.filter(({ type, detail }) => type === BlockChangedMutationType
+        && (detail?.target as { id?: string } | undefined)?.id === id).length;
+    };
+    const child = (page: Page): Locator => page.locator(PARAGRAPH_SELECTOR).filter({ hasText: 'child one' });
+
+    test.beforeEach(async ({ page }) => {
+      await createBlok(page, {
+        tools: [ { name: 'container', classCode: CONTAINER } ],
+        blocks: [
+          { id: 'box', type: 'container', data: { text: 'own text' }, content: [ 'kid1', 'kid2' ] },
+          { id: 'kid1', type: 'paragraph', data: { text: 'child one' }, parent: 'box' },
+          { id: 'kid2', type: 'paragraph', data: { text: 'child two' }, parent: 'box' },
+        ],
+      });
+      await expect(page.getByTestId('container-own').locator('xpath=..')).toContainText('child one');
+      await child(page).click();
+      await waitForBatchProcessing(page);
+      await page.evaluate(() => {
+        (window as unknown as Window & WindowTestState).__onChangeCalls = [];
+      });
+    });
+
+    test('reports no more than one change per step', async ({ page }) => {
+      const counts: number[] = [];
+      const step = async (key: string, isSelected: boolean): Promise<void> => {
+        const before = await changesOf(page, 'box');
+
+        await page.keyboard.press(key);
+        await expect.poll(async () => await child(page).getAttribute('data-blok-selected') === 'true').toBe(isSelected);
+        await expect(child(page)).not.toHaveAttribute('data-blok-plate-leaving', /.*/);
+        await waitForBatchProcessing(page);
+        await waitForBatchProcessing(page);
+        counts.push(await changesOf(page, 'box') - before);
+      };
+
+      await step('Escape', true);
+      await step('Shift+ArrowDown', true);
+      // The end of the fade is not a second one.
+      await step('Escape', false);
+
+      expect(counts.map((count) => count <= 1)).toEqual([ true, true, true ]);
+    });
+
+    test('still reports and saves an edit made in the same batch', async ({ page }) => {
+      const batch = await child(page).evaluate(async (holder) => {
+        const own = document.querySelector('[data-blok-testid="container-own"]');
+        const text = holder.querySelector('[contenteditable="true"]');
+        const seen = new Promise<string[]>((resolve) => {
+          new MutationObserver((records, observer) => {
+            observer.disconnect();
+            resolve(records.map(({ type, attributeName }) => attributeName ?? type));
+          }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+        });
+
+        document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+        own?.replaceChildren('own edit');
+        text?.replaceChildren('child edit');
+
+        return seen;
+      });
+
+      expect(batch).toEqual(expect.arrayContaining([ 'data-blok-selected', 'data-blok-plate', 'childList' ]));
+      await waitForBatchProcessing(page);
+
+      expect(await changesOf(page, 'box')).toBeGreaterThan(0);
+      expect(await changesOf(page, 'kid1')).toBeGreaterThan(0);
+      const saved = await page.evaluate(() => window.blokInstance?.save());
+
+      expect(saved?.blocks.map(({ data }) => (data as { text: unknown }).text))
+        .toEqual([ 'own edit', [ { text: 'child edit' } ], [ { text: 'child two' } ] ]);
+    });
+
+    for (const name of [ 'data-host-note', 'data-blok-selected-by-host', 'data-blok-plate-note' ]) {
+      test(`still reports ${name} written on a selected block`, async ({ page }) => {
+        await page.keyboard.press('Escape');
+        await expect(child(page)).toHaveAttribute('data-blok-selected', 'true');
+        await waitForBatchProcessing(page);
+        const before = await changesOf(page, 'box');
+
+        await child(page).evaluate((holder, attribute) => holder.setAttribute(attribute, 'x'), name);
+        await waitForBatchProcessing(page);
+
+        expect(await changesOf(page, 'box')).toBeGreaterThan(before);
+      });
+    }
+  });
+
   test('should be called on blocks.clear() with removed and added blocks', async ({ page }) => {
     await createBlok(page, {
       blocks: [

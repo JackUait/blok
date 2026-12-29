@@ -8,6 +8,8 @@
 
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { getElementDirection } from '../../components/utils/direction';
+import { andThen, runLayoutSteps, watchLayout } from '../../components/utils/layout-steps';
+import type { LayoutStep } from '../../components/utils/layout-steps';
 import { ScrollThumb } from '../../components/utils/scroll-thumb';
 
 const RAIL_ATTR = 'data-blok-table-thumb-rail';
@@ -19,17 +21,17 @@ export class TableScrollThumb {
   private thumb: ScrollThumb | null = null;
   private wrapper: HTMLElement | null = null;
   private scrollContainer: HTMLElement | null = null;
-  private observer: ResizeObserver | null = null;
-  private onToggle: (() => void) | null = null;
+  private resizes: ReturnType<typeof watchLayout> | null = null;
+  private onToggle: LayoutStep | null = null;
   private shown = false;
 
   /**
    * @param wrapper - The table root, the scroller's parent
    * @param scrollContainer - The scroll container with overflow-x: auto
-   * @param onToggle - Called when the rail comes or goes: it changes the wrapper's height
+   * @param onToggle - A layout job to run when the rail comes or goes: it changes the wrapper's height
    * @param options.underAddRow - The table has an add-row bar: the rail sits below it (tables.css)
    */
-  public init(wrapper: HTMLElement, scrollContainer: HTMLElement, onToggle?: () => void, options?: { underAddRow: boolean }): void {
+  public init(wrapper: HTMLElement, scrollContainer: HTMLElement, onToggle?: LayoutStep, options?: { underAddRow: boolean }): void {
     const rail = document.createElement('div');
 
     // A value, not a :has() on the root: that made opening full screen restyle every cell.
@@ -47,35 +49,43 @@ export class TableScrollThumb {
     this.thumb = new ScrollThumb({ host: rail, scroller: scrollContainer, axis: 'x' });
     // The thumb watches the scroller's box only. The page can change width with
     // that box unchanged, and the grid can outgrow it.
-    this.observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.update());
-    [wrapper, scrollContainer, scrollContainer.firstElementChild].forEach((el) => {
-      if (el !== null) {
-        this.observer?.observe(el);
-      }
-    });
+    this.resizes = watchLayout([wrapper, scrollContainer, scrollContainer.firstElementChild].filter((el) => el !== null), () => this.measure());
     this.update();
   }
 
   /** Measure again, e.g. after a column resize or add/delete. */
   public update(): void {
-    // Shown first: a hidden rail cannot be measured.
-    this.thumb?.update();
-    this.place();
-    this.thumb?.update();
+    runLayoutSteps([() => this.measure()]);
+  }
 
+  /** The thumb shows the rail, which cannot be placed while hidden, then follows the rail's new width. */
+  private measure(): LayoutStep | undefined {
+    const { thumb } = this;
+
+    if (thumb === null) {
+      return undefined;
+    }
+    const job = [() => this.place(), () => thumb.measure(), () => this.toggle()].reduce(andThen, () => thumb.measure());
+
+    return job();
+  }
+
+  private toggle(): LayoutStep | undefined {
     const shown = this.rail !== null && !this.rail.hidden;
 
-    if (shown !== this.shown) {
-      this.shown = shown;
-      this.onToggle?.();
+    if (shown === this.shown) {
+      return undefined;
     }
+    this.shown = shown;
+
+    return this.onToggle?.();
   }
 
   public destroy(): void {
-    this.observer?.disconnect();
+    this.resizes?.disconnect();
     this.thumb?.destroy();
     this.rail?.remove();
-    this.observer = null;
+    this.resizes = null;
     this.onToggle = null;
     this.shown = false;
     this.thumb = null;
@@ -88,12 +98,12 @@ export class TableScrollThumb {
    * Offsets, not rects: the full-screen transforms would skew rects.
    * The grid's end margin is negative on a table that spans the editor.
    */
-  private place(): void {
+  private place(): LayoutStep {
     const { rail, wrapper, scrollContainer: sc } = this;
     const grid = sc?.firstElementChild;
 
     if (rail === null || wrapper === null || !sc || rail.hidden || !(grid instanceof HTMLElement)) {
-      return;
+      return () => undefined;
     }
 
     const isRtl = getElementDirection(wrapper) === 'rtl';
@@ -109,7 +119,11 @@ export class TableScrollThumb {
       ? gapLeft + px(scStyle.paddingLeft) + px(gridStyle.marginLeft) - px(wrapperStyle.paddingLeft)
       : gapRight + px(scStyle.paddingRight) + px(gridStyle.marginRight) - px(wrapperStyle.paddingRight);
 
-    rail.style.marginInlineStart = `${Math.round(start)}px`;
-    rail.style.marginInlineEnd = `${Math.round(end)}px`;
+    return () => {
+      rail.style.marginInlineStart = `${Math.round(start)}px`;
+      rail.style.marginInlineEnd = `${Math.round(end)}px`;
+
+      return undefined;
+    };
   }
 }

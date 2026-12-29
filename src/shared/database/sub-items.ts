@@ -67,13 +67,23 @@ export const nestRows = (
   }
   const shownIds = new Set(shown.map((row) => row.id));
   const pool = filter === 'parents' ? all : shown;
-  const childrenOf = (id: string): DatabaseRow[] => pool.filter((row) => parents.get(row.id) === id);
+  const childrenOf = new Map<string, DatabaseRow[]>();
+
+  pool.forEach((row) => {
+    const parent = parents.get(row.id);
+
+    if (parent === undefined) return;
+    const children = childrenOf.get(parent);
+
+    if (children === undefined) childrenOf.set(parent, [row]);
+    else children.push(row);
+  });
   const out: NestedRow[] = [];
   const seen = new Set<string>();
   const walk = (row: DatabaseRow, depth: number): void => {
     if (seen.has(row.id)) return;
     seen.add(row.id);
-    const children = childrenOf(row.id);
+    const children = childrenOf.get(row.id) ?? [];
 
     out.push({ row, depth, hasChildren: children.length > 0 });
     if (expanded.has(row.id)) {

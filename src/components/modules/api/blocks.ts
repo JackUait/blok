@@ -17,7 +17,8 @@ import { richTextInputToHtml } from '../../utils/rich-text-input';
 import { sanitizeBlocks, stripUnsafeUrlsDeep } from '../../utils/sanitizer';
 import { applyBlockMigration } from '../../migration/block-migrations';
 import { announce } from '../../utils/announcer';
-import { prefersReducedMotion } from '../../utils/reduced-motion';
+import { jumpToTop } from '../../utils/reveal-block';
+import { readySheets, sheetsForReading } from '../../utils/lazy-styles';
 import { childrenIn } from '../../utils/block-structure';
 import { cloneOutputBlocks, copyHostData } from '../../utils/clone-output-blocks';
 import { normalizeTableChildParents } from '../../utils/data-model-transform';
@@ -74,7 +75,7 @@ export class BlocksAPI extends Module {
       renderFromHTML: (data: string): Promise<void> => this.renderFromHTML(data),
       importMarkdown: (md: string, options?: MarkdownImportConfig): Promise<OutputData> => this.importMarkdown(md, options),
       exportMarkdown: (options?: { title?: boolean }): Promise<string> => this.exportMarkdown(options),
-      delete: (index?: number, setCaret?: boolean): Promise<void> => this.delete(index, setCaret),
+      delete: (index?: number, setCaret?: boolean, options?: { together?: readonly string[] }): Promise<void> => this.delete(index, setCaret, options),
       move: (toIndex: number, fromIndex?: number): void => this.move(toIndex, fromIndex),
       getBlockByIndex: (index: number): BlockAPIInterface | undefined => this.getBlockByIndex(index),
       getById: (id: string): BlockAPIInterface | null => this.getById(id),
@@ -96,7 +97,7 @@ export class BlocksAPI extends Module {
       startBlockMutationWatching: (blockId: string): void => this.startBlockMutationWatching(blockId),
       splitBlock: this.splitBlock,
       insertInsideParent: this.insertInsideParent,
-      transact: (fn: () => void): void => this.transact(fn),
+      transact: (fn: () => void, options?: { sameStep?: boolean }): void => this.transact(fn, options),
       transactWithoutCapture: (fn: () => void, options?: { derivedFrom?: string; from?: readonly string[] }): void => this.transactWithoutCapture(fn, options),
       beginTransaction: (): void => this.beginTransaction(),
       endTransaction: (): void => this.endTransaction(),
@@ -244,10 +245,13 @@ export class BlocksAPI extends Module {
    *   block after deletion. Defaults to `true` (interactive delete). Pass `false`
    *   for programmatic deletion (e.g. React `useBlocks.remove`) so the user's
    *   caret is not stolen from wherever they are typing.
+   * @param options - internal
+   * @param options.together - ids to delete in one go instead of the block at the index
    */
   public async delete(
     blockIndex: number = this.Blok.BlockManager.currentBlockIndex,
-    setCaret = true
+    setCaret = true,
+    { together }: { together?: readonly string[] } = {}
   ): Promise<void> {
     this.Blok.YjsManager.beginApiCall();
     const block = this.Blok.BlockManager.getBlockByIndex(blockIndex);
@@ -261,7 +265,7 @@ export class BlocksAPI extends Module {
     const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
 
     try {
-      await this.removeInOneStep(block);
+      await (together === undefined ? this.removeInOneStep(block) : this.removeTogether(together));
     } catch (error: unknown) {
       logLabeled(error as string, 'warn');
 
@@ -290,6 +294,21 @@ export class BlocksAPI extends Module {
     }
 
     this.Blok.Toolbar.close();
+  }
+
+  /**
+   * Deletes many blocks, last first, so no index shifts before its turn.
+   * @param ids - ids of the blocks
+   */
+  private removeTogether(ids: readonly string[]): Promise<void> {
+    const { BlockManager } = this.Blok;
+    const blocks = ids
+      .map((id) => BlockManager.getBlockById(id))
+      .filter((block) => block !== undefined)
+      .map((block) => ({ block, index: BlockManager.getBlockIndex(block) }))
+      .sort((a, b) => b.index - a.index);
+
+    return BlockManager.removeTogether(blocks.map(({ block }) => block), { addLastBlock: true });
   }
 
   /**
@@ -372,6 +391,11 @@ export class BlocksAPI extends Module {
   private async replaceDocument(data: OutputData | LooseOutputData, { keepId }: { keepId: boolean }): Promise<void> {
     if (data === undefined || data.blocks === undefined) {
       throw new Error('Incorrect data passed to the render() method');
+    }
+
+    // Reading loads only the sheets its document uses, and this one may use more.
+    if (this.Blok.ReadOnly.isEnabled) {
+      await readySheets(sheetsForReading(this.config, data.blocks));
     }
 
     /**
@@ -459,6 +483,9 @@ export class BlocksAPI extends Module {
     this.refuseWholesaleReplace('renderFromHTML');
     // Before the clear: a failed load must leave the document as it was.
     await this.Blok.Paste.load();
+    if (this.Blok.ReadOnly.isEnabled) {
+      await readySheets(sheetsForReading(this.config));
+    }
 
     this.Blok.Renderer.markRenderStart();
     // One undo step for the clear and the paste: the paste opens its own group,
@@ -884,7 +911,8 @@ export class BlocksAPI extends Module {
    */
   private insertMany = (
     blocks: OutputBlockData[] | LooseOutputBlockData[],
-    index: number = this.Blok.BlockManager.blocks.length
+    index: number = this.Blok.BlockManager.blocks.length,
+    { announceEach = false }: { announceEach?: boolean } = {}
   ): BlockAPIInterface[] => {
     this.validateIndex(index);
     this.Blok.YjsManager.beginApiCall();
@@ -935,7 +963,7 @@ export class BlocksAPI extends Module {
     // reloads the doc from this batch alone, which silently deleted every other
     // block from Yjs (peers and the next reload) while the in-memory store —
     // and so `save()` — still looked right.
-    this.Blok.BlockManager.insertMany(blocksToInsert, at, { notify: true, yjsSync: 'add' });
+    this.Blok.BlockManager.insertMany(blocksToInsert, at, { notify: announceEach ? 'each' : true, yjsSync: 'add' });
 
     return blocksToInsert.map((block) => new BlockAPI(block, this.Blok.API));
   };
@@ -1179,8 +1207,13 @@ export class BlocksAPI extends Module {
    * Execute a function within a transaction, grouping all block operations
    * into a single undo entry.
    */
-  private transact(fn: () => void): void {
+  private transact(fn: () => void, options?: { sameStep?: boolean }): void {
     this.Blok.YjsManager.beginApiCall();
+    if (options?.sameStep === true) {
+      this.Blok.YjsManager.transact(fn);
+
+      return;
+    }
     this.Blok.YjsManager.joinMovesToStep(() => this.Blok.BlockManager.transactForTool(fn));
   }
 
@@ -1292,14 +1325,7 @@ export class BlocksAPI extends Module {
       this.Blok.Renderer.pendingHashScroll = null;
     }
 
-    const topOffset = this.config.scrollToBlock?.topOffset ?? 0;
-    const y = el.getBoundingClientRect().top + window.scrollY - topOffset;
-
-    /**
-     * A reader who asked for reduced motion gets the jump, not the glide. Every
-     * other animated affordance in the editor already honours this.
-     */
-    window.scrollTo({ top: y, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+    jumpToTop(el, this.config.scrollToBlock?.topOffset);
 
     const block = target.blockId === null
       ? undefined

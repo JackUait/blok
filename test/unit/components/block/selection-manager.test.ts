@@ -128,6 +128,32 @@ describe('SelectionManager', () => {
       expect(holder.hasAttribute(LEAVING)).toBe(false);
     });
 
+    it('ends the fade of blocks deselected together in one task, so their watcher works once', async () => {
+      const list = document.createElement('div');
+      const blocks = Array.from({ length: 30 }, () => {
+        const own = document.createElement('div');
+        const content = document.createElement('div');
+
+        own.appendChild(content);
+        list.appendChild(own);
+
+        return new SelectionManager(own, () => content, () => false, null, new StyleManager(own, content));
+      });
+
+      blocks.forEach((block) => Object.assign(block, { selected: true }));
+      blocks.forEach((block) => Object.assign(block, { selected: false }));
+      blocks[3].selected = true;
+      await Promise.resolve();
+
+      expect(vi.getTimerCount()).toBe(1);
+      vi.advanceTimersByTime(199);
+      expect(list.querySelectorAll(`[${LEAVING}]`)).toHaveLength(29);
+      vi.advanceTimersByTime(1);
+      expect(list.querySelectorAll(`[${LEAVING}]`)).toHaveLength(0);
+      expect(blocks[3].selected).toBe(true);
+      expect(list.children[3].firstElementChild?.getAttribute('data-blok-plate')).toBe('in');
+    });
+
     it('does not mark a block that was never selected', () => {
       selectionManager.selected = false;
 

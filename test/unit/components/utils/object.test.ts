@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { deepMerge, equals } from '../../../../src/components/utils/object';
+import { deepMerge, equalityKey, equals } from '../../../../src/components/utils/object';
 
 describe('object', () => {
   describe('deepMerge', () => {
@@ -203,6 +203,21 @@ describe('object', () => {
 
     it('should handle objects with different key orders', () => {
       expect(equals({ a: 1, b: 2 }, { b: 2, a: 1 })).toBe(true);
+    });
+  });
+
+  describe('equalityKey', () => {
+    it('is the same exactly for equal values', () => {
+      const values = [
+        null, undefined, 0, -0, 1, '1', '', 'null', true, [], {}, [1, 2], ['1,2'], [[1], 2], [1, [2]], { a: 1, b: 2 }, { b: 2, a: 1 },
+        { a: undefined }, { a: null }, { a: '1,"b":2' }, { 'a":1,"b': 2 }, [{ blocks: ['x'] }], [{ blocks: ['x'], color: 'red' }],
+      ];
+
+      for (const left of values) {
+        for (const right of values) {
+          expect(equalityKey(left) === equalityKey(right)).toBe(equals(left, right));
+        }
+      }
     });
   });
 });

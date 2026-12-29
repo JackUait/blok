@@ -1,12 +1,15 @@
 import * as Y from 'yjs';
 
-import { getCaretOffset } from '../../../components/utils/caret/index';
+import { getCaretOffset, textOffsetOf } from '../../../components/utils/caret/index';
 import { resolveCaretRange } from '../collaboration/caret-position';
 import { applyDirectedSpanningSelection } from '../../selection/cross-block-range';
 import { DATA_ATTR } from '../../constants/data-attributes';
-import { pageSelection } from '../../utils/page-selection';
+import { forgetNoSelection, pageSelection, setSelectionAside } from '../../utils/page-selection';
+import { selectOnly } from '../../utils/selected-blocks';
+import { selectedChanges } from '../../utils/selected-changes';
+import { restoreScroll, restoreScrollBeforePaint, scrollPlace, showCaret } from '../../utils/reveal-block';
 import { AttributeWatch } from '../../utils/attribute-watch';
-import { hiddenAncestors, isCollapsedContainer } from '../blockManager/new-block-placement';
+import { hiddenAncestors, hiddenAncestorsOnce, hiddenBlockCheck, isCollapsedContainer } from '../blockManager/new-block-placement';
 import { carriesReadOnly, isBlockReadOnly } from '../../utils/read-only-blocks';
 import type { BlokModules } from '../../../types-internal/blok-modules';
 import type { Block } from '../../block';
@@ -14,6 +17,7 @@ import type { Block } from '../../block';
 import {
   blocksListedBy,
   dropPaddingOfRemovedColumn,
+  type ColumnsLeft,
   gridWrapperItemOf,
   isCellBlockList,
   isEmptyParagraph,
@@ -23,10 +27,12 @@ import {
   namesOnlyPaddingCells,
 } from './grid-padding';
 import { CAPTURE_TIMEOUT_MS, TYPING_WINDOW_MS } from './serializer';
+import { moveRuns } from './move-runs';
 import { putBackOrder } from './put-back-order';
-import type { BlockPlacement, CaretSnapshot, CaretHistoryEntry, MoveHistoryEntry, MoveReplayCallback, OutsideResult, OutsideStepEffects, SingleMoveEntry, UndoScopeType } from './types';
+import type { BlockPlacement, CaretSnapshot, CaretHistoryEntry, MoveHistoryEntry, MoveReplayCallback, OutsideResult, OutsideStepEffects, RunReplayCallback, SingleMoveEntry, UndoScopeType } from './types';
 import { structureStamp } from '../../utils/block-structure';
 import { logLabeled } from '../../utils/logger';
+import { replaceAll } from '../../../shared/large-arrays';
 
 type StackItem = Y.UndoManager['undoStack'][number];
 
@@ -284,6 +290,9 @@ export class UndoHistory {
    */
   private poppedInsertions: StackItem['insertions'] | null = null;
 
+  /** For {@link dropPaddingOfRemovedColumn}: of this replay only. */
+  private columnsLeft: ColumnsLeft = new Map();
+
   /**
    * Whether the in-flight replay spares the TEXT inside a block it spares, and
    * not just that block's structure. True for a redo, false for an undo.
@@ -505,10 +514,22 @@ export class UndoHistory {
   private selectionAtUndoPress: CaretSnapshot | null = null;
   /** The undo in progress came from a key press, not an API call. */
   private undoIsKeyPress = false;
+
+  /**
+   * The scroll place may go back with the next paint. Only for a step no host heard of:
+   * a host that scrolls after its own undo call must win.
+   */
+  private scrollMayWait = false;
+
+  /** Puts back the browser selection that {@link putSelectionAside} took away. */
+  private bringSelectionBack: (() => void) | null = null;
   /** A text caret was live at the redo press in progress. */
   private caretAtRedoPress = false;
   /** The caret the last undo or redo restored, until the next gesture. */
   private restoredCaret: CaretSnapshot | null = null;
+
+  /** The block selection the last rebuild left whole, and {@link selectedChanges} right after it. */
+  private rebuiltSelection: { ids: readonly string[]; wanted: ReadonlySet<string>; changes: number } | null = null;
   /** A block's own control (a to-do checkbox) focused at the press in progress. */
   private controlAtPress: { control: HTMLElement; blockId: string } | null = null;
   /** The selection live when each step was last undone. Its redo restores it. */
@@ -532,6 +553,9 @@ export class UndoHistory {
    * an existing `SingleMoveEntry`. Set by YjsManager.
    */
   private placementCallback: MoveReplayCallback;
+
+  /** Replays neighboring moves of a group in one write. See `setRunCallback`. */
+  private runCallback: RunReplayCallback = () => false;
 
   /** Puts the holders of replayed moves at their places. See {@link setMoveSettler}. */
   private settleReplayedMoves: () => void = () => undefined;
@@ -594,7 +618,7 @@ export class UndoHistory {
         if (mayDelete) {
           this.deleteStandIns([
             ...blocksListedBy((item.content as { type?: unknown }).type),
-            ...dropPaddingOfRemovedColumn(item, this.poppedInsertions, this.isFiller),
+            ...dropPaddingOfRemovedColumn(item, this.poppedInsertions, this.isFiller, this.columnsLeft),
           ]);
         }
 
@@ -818,6 +842,8 @@ export class UndoHistory {
       return;
     }
 
+    const gone = new Map<Y.Array<unknown>, Set<string>>();
+
     new Set(ids).forEach((id) => {
       const block = blocks.get(id);
 
@@ -828,13 +854,18 @@ export class UndoHistory {
 
       const parentId = block?.get('parentId');
       const parent = typeof parentId === 'string' ? blocks.get(parentId) : undefined;
-      const siblings = parent?.get('contentIds');
+      const siblings: unknown = parent?.get('contentIds');
 
       if (siblings instanceof Y.Array) {
-        siblings.toArray().flatMap((sibling, index) => (sibling === id ? [index] : [])).reverse()
-          .forEach((index) => siblings.delete(index, 1));
+        gone.set(siblings, (gone.get(siblings) ?? new Set()).add(id));
       }
       blocks.delete(id);
+    });
+
+    // Once per list: a column's cells all stand in the one long list of the table.
+    gone.forEach((dropped, siblings) => {
+      siblings.toArray().flatMap((sibling, index) => (typeof sibling === 'string' && dropped.has(sibling) ? [index] : [])).reverse()
+        .forEach((index) => siblings.delete(index, 1));
     });
   }
 
@@ -1582,6 +1613,14 @@ export class UndoHistory {
   }
 
   /**
+   * Set the callback that replays several moves of a group in one write.
+   * @param callback - see {@link RunReplayCallback}
+   */
+  public setRunCallback(callback: RunReplayCallback): void {
+    this.runCallback = callback;
+  }
+
+  /**
    * Set what runs after a replay and before its selection is restored, to put
    * the holders of the moves it replayed at their places.
    */
@@ -1778,19 +1817,15 @@ export class UndoHistory {
    * block's place): undo removes them again, so they cannot be an anchor.
    */
   private idLeftOf(item: Y.Item, stackItem: StackItem): string | null {
-    const { left } = item;
+    const isSkipped = (left: Y.Item): boolean => Y.isDeleted(stackItem.insertions, left.id)
+      || (left.deleted && !Y.isDeleted(stackItem.deletions, left.id));
+    const cursor = { left: item.left };
 
-    if (left === null) {
-      return null;
+    while (cursor.left !== null && isSkipped(cursor.left)) {
+      cursor.left = cursor.left.left;
     }
 
-    const insertedHere = Y.isDeleted(stackItem.insertions, left.id);
-
-    if (insertedHere || (left.deleted && !Y.isDeleted(stackItem.deletions, left.id))) {
-      return this.idLeftOf(left, stackItem);
-    }
-
-    const last: unknown = left.content.getContent().at(-1);
+    const last: unknown = cursor.left?.content.getContent().at(-1);
 
     return typeof last === 'string' ? last : null;
   }
@@ -2262,13 +2297,14 @@ export class UndoHistory {
     // Before the replay moves it.
     this.selectionAtUndoPress = this.liveCaretSnapshot();
     this.undoIsKeyPress = keyPress;
+    this.scrollMayWait = keyPress;
     this.controlAtPress = this.focusedBlockControl();
 
     // Save scroll position before DOM manipulation. Removing focused elements
     // from the DOM (e.g., undoing an Enter in a table cell removes cell paragraph
     // blocks) can cause the browser to scroll to the top. We restore scroll after
     // caret restoration to catch cases where the referenced block no longer exists.
-    const savedScrollY = window.scrollY;
+    const savedScrollY = scrollPlace();
     const setAside: CaretStackTop[] = [];
     const carriedBefore = this.caretRedoStack.at(-1);
     const applied = ((): boolean => {
@@ -2292,9 +2328,46 @@ export class UndoHistory {
     }
     this.selectionAtUndoPress = null;
     this.undoIsKeyPress = false;
+    this.leaveSelection();
     this.restoreScrollIfJumped(savedScrollY);
 
     return applied;
+  }
+
+  /**
+   * Before a replay that ends with blocks selected: drops the browser selection
+   * while the page is still laid out.
+   * @param entry - the step to replay
+   * @param position - the end of the step it goes to
+   */
+  private putSelectionAside(entry: CaretHistoryEntry | undefined, position: 'before' | 'after'): void {
+    if (entry === undefined || entry.outsideEditor === true || this.controlAtPress !== null || this.bringSelectionBack !== null) {
+      return;
+    }
+    const target = position === 'before'
+      ? UndoHistory.undoSelection(entry)
+      : this.selectionAtUndo.get(entry) ?? entry.after ?? entry.before;
+
+    // One block keeps the range: selecting it saves the caret to come back to.
+    if (target?.blocks !== undefined && target.blocks.length > 1) {
+      this.bringSelectionBack = setSelectionAside();
+    }
+  }
+
+  /** The press is over. The host may select something right after it, and ask in the same task. */
+  private leaveSelection(): void {
+    this.settleSelectionAside();
+    forgetNoSelection();
+  }
+
+  /** After the replay: a step that selected no blocks after all leaves the browser selection as it was. */
+  private settleSelectionAside(): void {
+    const bringBack = this.bringSelectionBack;
+
+    this.bringSelectionBack = null;
+    if (bringBack !== null && !this.blok?.BlockSelection?.anyBlockSelected) {
+      bringBack();
+    }
   }
 
   /**
@@ -2342,6 +2415,7 @@ export class UndoHistory {
       return false;
     }
 
+    this.putSelectionAside(this.caretUndoStack.at(-1), 'before');
     const caretEntry = this.replayTrackedEntry('undo', setAside.flatMap((top) => top.item ?? []));
 
     // No item: the caret entries left have none either. The replay shed them
@@ -2361,17 +2435,28 @@ export class UndoHistory {
     return false;
   }
 
+  /**
+   * Replays a move group: each run of neighbors in one write when it can be,
+   * else each move by its full placement through the one placement callback.
+   * @param group - the recorded moves
+   * @param origin - the direction
+   */
+  private replayMoveGroup(group: MoveHistoryEntry, origin: 'move-undo' | 'move-redo'): void {
+    moveRuns(group, origin === 'move-undo' ? 'from' : 'to').forEach(({ moves, ids, placement }) => {
+      if (group.length === 1 || !this.runCallback(ids, placement, origin)) {
+        moves.forEach((move) => this.placementCallback(move.blockId, move.placement, origin));
+      }
+    });
+  }
+
   /** Reverse the top move group, newest move first. */
   private undoMoveGroup(): void {
     const group = this.moveUndoStack.pop() ?? [];
 
     this.moveRedoStack.push(group);
 
-    // Each entry replays its full FROM placement (parent + preceding
-    // sibling) through the one placement callback.
-    [...group].reverse().forEach((move) => {
-      this.placementCallback(move.blockId, move.from, 'move-undo');
-    });
+    this.putSelectionAside(this.caretUndoStack.at(-1), 'before');
+    this.replayMoveGroup(group, 'move-undo');
     this.replayedBlocks = new Set(group.map((move) => move.blockId));
     this.replayCarriers = this.replayedBlocks;
 
@@ -2446,6 +2531,7 @@ export class UndoHistory {
       this.blocksBornInPoppedEntry = new Set();
       this.blocksReplacedInPoppedEntry = new Set();
       this.poppedInsertions = null;
+      this.columnsLeft = new Map();
       this.sparesTextOfBornBlocks = false;
     }
 
@@ -2645,9 +2731,11 @@ export class UndoHistory {
    * Redo the last undone operation.
    * Checks move stack first since moves are handled separately from Yjs UndoManager.
    * Restores caret position after the redo operation.
+   * @param expectedToken - redo only this step, only while it is on top
+   * @param keyPress - the user pressed the redo key
    * @returns whether a step applied
    */
-  public redo(expectedToken?: CaretHistoryEntry): boolean {
+  public redo(expectedToken?: CaretHistoryEntry, keyPress = false): boolean {
     // Same barrier as undo: buffered writes must not outlive the replay.
     this.flushPendingWritesHook();
     this.applyHeldAfter();
@@ -2669,8 +2757,9 @@ export class UndoHistory {
 
     this.caretAtRedoPress = live !== null && live.blocks === undefined;
 
+    this.scrollMayWait = keyPress;
     // Save scroll position before DOM manipulation (same rationale as undo).
-    const savedScrollY = window.scrollY;
+    const savedScrollY = scrollPlace();
 
     this.controlAtPress = this.focusedBlockControl();
 
@@ -2702,7 +2791,7 @@ export class UndoHistory {
         return false;
       }
       if (displaced) {
-        return this.reachPastRefusedMove(this.caretRedoStack, this.moveRedoStack, () => this.redo());
+        return this.reachPastRefusedMove(this.caretRedoStack, this.moveRedoStack, () => this.redo(undefined, keyPress));
       }
     }
 
@@ -2712,11 +2801,8 @@ export class UndoHistory {
       // Push back to undo stack
       this.moveUndoStack.push(lastMoveGroup);
 
-      // Redo all moves in the group, in original order: each entry
-      // replays its full TO placement through the placement callback.
-      for (const move of lastMoveGroup) {
-        this.placementCallback(move.blockId, move.to, 'move-redo');
-      }
+      this.putSelectionAside(this.caretRedoStack.at(-1), 'after');
+      this.replayMoveGroup(lastMoveGroup, 'move-redo');
       const landedHidden = this.landedHidden.get(lastMoveGroup);
 
       this.replayCarriers = new Set(lastMoveGroup.map((move) => move.blockId));
@@ -2729,12 +2815,15 @@ export class UndoHistory {
 
       this.pushCaretAndRestore(caretEntry, this.caretUndoStack, 'after');
       this.putBackUnderReachedPast(caretEntry, this.caretUndoStack, this.undoManager.undoStack, this.moveUndoStack);
+      this.leaveSelection();
       this.restoreScrollIfJumped(savedScrollY);
 
       return true;
     }
 
     const item = this.undoManager.redoStack.at(-1);
+
+    this.putSelectionAside(this.caretRedoStack.at(-1), 'after');
     const caretEntry = this.replayTrackedEntry('redo');
 
     if (this.poppedStackItem !== null || item === undefined) {
@@ -2742,16 +2831,18 @@ export class UndoHistory {
 
       this.pushCaretAndRestore(caretEntry, this.caretUndoStack, 'after');
       this.putBackUnderReachedPast(caretEntry, this.caretUndoStack, this.undoManager.undoStack, this.moveUndoStack);
+      this.leaveSelection();
       this.restoreScrollIfJumped(savedScrollY);
 
       return applied;
     }
+    this.leaveSelection();
 
     // A spent item left the history and nothing later can depend on it: try
     // the next. One that is waiting stays on top and, like a refused one,
     // holds every later step back.
     if (expectedToken === undefined && !this.undoManager.redoStack.includes(item)) {
-      return this.redo();
+      return this.redo(undefined, keyPress);
     }
 
     return false;
@@ -2771,7 +2862,7 @@ export class UndoHistory {
     const liveEntries = new Set(live.map((item) => this.entryByStackItem.get(item)));
     const shed = new Set(entries.filter((entry) => entry.kind !== 'move' && !liveEntries.has(entry)));
 
-    entries.splice(0, entries.length, ...entries.filter((entry) => !shed.has(entry)));
+    replaceAll(entries, entries.filter((entry) => !shed.has(entry)));
 
     const performed = this.poppedStackItem === null ? undefined : this.entryByStackItem.get(this.poppedStackItem);
     const carried = performed ?? [...shed].at(-1);
@@ -2892,9 +2983,12 @@ export class UndoHistory {
     // Holders of replayed moves must sit at their places before ancestors are read.
     this.settleReplayedMoves();
 
+    const getBlock = (id: string): Block | undefined => BlockManager.getBlockById(id);
+    const search = { hiddenAbove: hiddenAncestorsOnce(getBlock) };
+
     [...replayed].forEach((id) => {
-      const block = BlockManager.getBlockById(id);
-      const hidden = block === undefined ? [] : hiddenAncestors(block, (parentId) => BlockManager.getBlockById(parentId));
+      const block = getBlock(id);
+      const hidden = block === undefined ? [] : search.hiddenAbove(block);
 
       // A closed parent that moved or came back with the block carried it along: inside it nothing changed (sweep G5-19).
       if (hidden.some((parent) => this.replayCarriers.has(parent.id))) {
@@ -2903,10 +2997,13 @@ export class UndoHistory {
 
       // Only toggles and tabs open. A closed row page stays closed: opening it writes to the doc.
       if (hidden.length > 0 && hidden.every((parent) => isCollapsedContainer(parent) || parent.name === 'tab')) {
-        hidden.reverse().forEach((parent) => parent.call('expand'));
+        [...hidden].reverse().forEach((parent) => parent.call('expand'));
+        // Opening one tab hides another.
+        search.hiddenAbove = hiddenAncestorsOnce(getBlock);
       }
     });
 
+    const isHidden = hiddenBlockCheck(getBlock);
     const inTab = (block: Block | undefined, seen: Set<string>): boolean => {
       const parent = block === undefined || block.parentId === null || seen.has(block.parentId) ? undefined : BlockManager.getBlockById(block.parentId);
 
@@ -2916,8 +3013,7 @@ export class UndoHistory {
     return [...replayed].some((id) => {
       const block = BlockManager.getBlockById(id);
 
-      return block !== undefined && inTab(block, new Set())
-        && hiddenAncestors(block, (parentId) => BlockManager.getBlockById(parentId)).length === 0;
+      return block !== undefined && inTab(block, new Set()) && !isHidden(block);
     });
   }
 
@@ -2974,19 +3070,95 @@ export class UndoHistory {
    * (a tool that cannot take the data in place), and the rebuild drops focus
    * to the body.
    * @param blockId - the rebuilt block
+   * @param moreFollow - the same replay still rebuilds others, and calls again after the last one
+   * @returns whether the block is only marked: the last call settles the selection
    */
-  public reapplyCaretAfterRebuild(blockId: string): void {
+  public reapplyCaretAfterRebuild(blockId: string, moreFollow = false): boolean {
     const snapshot = this.restoredCaret;
 
     if (snapshot === null || snapshot.title === true) {
-      return;
+      return false;
+    }
+
+    if (snapshot.blocks !== undefined && moreFollow && this.markRebuilt(snapshot.blocks, blockId)) {
+      return true;
     }
 
     const restored = snapshot.blocks ?? [snapshot.blockId];
 
+    if (snapshot.blocks !== undefined && this.reselectRebuilt(snapshot.blocks, snapshot.shown ?? [], blockId)) {
+      return false;
+    }
+
     if (restored.some((id) => this.isSelfOrInside(id, blockId))) {
       this.restoreCaretSnapshot(snapshot);
     }
+
+    return false;
+  }
+
+  /**
+   * Marks one rebuilt block of the restored selection as selected. Does not look
+   * at the other blocks: a replay can rebuild thousands.
+   * @param ids - the restored selection
+   * @param blockId - the rebuilt block
+   * @returns false when only the whole selection can be restored
+   */
+  private markRebuilt(ids: readonly string[], blockId: string): boolean {
+    const left = this.rebuiltSelection;
+
+    // Somebody selected or deselected a block since: the next rebuild brings the whole selection back.
+    if (left?.ids !== ids || left.changes !== selectedChanges() || !left.wanted.has(blockId)) {
+      return false;
+    }
+    const { BlockManager } = this.blok;
+    const block = BlockManager.getBlockById(blockId);
+    const first = ids.find((id) => BlockManager.getBlockById(id) !== undefined);
+
+    if (block === undefined || first === undefined) {
+      return false;
+    }
+    BlockManager.currentBlock = BlockManager.getBlockById(first);
+    // As selecting it alone does: a caret set since the last rebuild goes.
+    pageSelection()?.removeAllRanges();
+    selectOnly([block], new Set([block]));
+    left.changes = selectedChanges();
+    this.blok.BlockSelection.clearCache();
+    this.blurFocusedBlock();
+
+    return true;
+  }
+
+  /**
+   * Selects a rebuilt block again and leaves the rest of the restored selection as it is.
+   * One replay can rebuild many blocks, and selecting all of them each time is quadratic.
+   * @param ids - the restored selection
+   * @param shown - see {@link CaretSnapshot.shown}
+   * @param blockId - the rebuilt block
+   * @returns false when the whole selection has to be restored instead
+   */
+  private reselectRebuilt(ids: readonly string[], shown: readonly string[], blockId: string): boolean {
+    const { BlockManager, BlockSelection } = this.blok;
+    const wanted = new Set(ids);
+
+    // A single block also takes navigation mode, which only the whole restore sets.
+    if (wanted.size < 2 || !wanted.has(blockId) || BlockSelection.selectedBlocks.some(block => !wanted.has(block.id))) {
+      return false;
+    }
+
+    const found = ids.flatMap((id) => BlockManager.getBlockById(id) ?? []);
+
+    if (found.length < 2) {
+      return false;
+    }
+
+    this.reopenShown(shown);
+    BlockManager.currentBlock = found[0];
+    found.filter(block => block.id === blockId || !block.selected).forEach(block => BlockSelection.selectBlock(block));
+    this.blurFocusedBlock();
+    this.rebuiltSelection = { ids, wanted, changes: selectedChanges() };
+
+    return true;
   }
 
   /**
@@ -3905,7 +4077,14 @@ export class UndoHistory {
    * middle of the step's writes, while the selection is still being cleared.
    */
   private blockSelectionSnapshot(): CaretSnapshot | null {
-    const ids = (this.blok?.BlockSelection?.selectedBlocks ?? []).map((block) => block.id);
+    const selection = this.blok?.BlockSelection;
+
+    // Asked on every key and caret move: `selectedBlocks` walks the whole document.
+    if (selection === undefined || !selection.anyBlockSelected) {
+      return null;
+    }
+
+    const ids = selection.selectedBlocks.map((block) => block.id);
     const [first] = ids;
 
     return first === undefined ? null : { blockId: first, inputIndex: 0, offset: 0, blocks: ids };
@@ -3997,13 +4176,16 @@ export class UndoHistory {
     // yjs gives up on a map key another client wrote after this item, unless
     // that write is one undo/redo would remove anyway.
     const keyIsFree = (item: Y.Item): boolean => {
-      const right = item.right;
+      const cursor = { right: item.right };
 
-      if (right === null || right.redone !== null) {
-        return true;
+      while (cursor.right !== null && cursor.right.redone === null) {
+        if (!Y.isDeleted(stackItem.insertions, cursor.right.id) && !deletedByStacks(cursor.right.id)) {
+          return false;
+        }
+        cursor.right = cursor.right.right;
       }
 
-      return (Y.isDeleted(stackItem.insertions, right.id) || deletedByStacks(right.id)) && keyIsFree(right);
+      return true;
     };
     const born = this.blocksBornInPoppedEntry;
     const replaced = this.blocksReplacedInPoppedEntry;
@@ -4248,12 +4430,13 @@ export class UndoHistory {
       return;
     }
 
+    const isHidden = hiddenBlockCheck(parentId => BlockManager.getBlockById(parentId));
     const hidden = entry
       .map(move => move.blockId)
       .filter((id) => {
         const block = BlockManager.getBlockById(id);
 
-        return block !== undefined && hiddenAncestors(block, parentId => BlockManager.getBlockById(parentId)).length > 0;
+        return block !== undefined && isHidden(block);
       });
 
     if (hidden.length > 0) {
@@ -4462,6 +4645,15 @@ export class UndoHistory {
     };
   }
 
+  /** Searches the page for `toolSelection` marks before the first key asks. A key that comes earlier does it itself. */
+  public watchToolMarks(): void {
+    const { redactor } = this.blok.UI.nodes;
+
+    if (!this.blok.ReadOnly.isEnabled) {
+      this.hasToolSelectionMark(redactor);
+    }
+  }
+
   /** Whether any element under `root` carries a `toolSelection` mark. Every keystroke asks. */
   private hasToolSelectionMark(root: HTMLElement | Document): boolean {
     if (this.toolMarks?.root !== root) {
@@ -4550,12 +4742,7 @@ export class UndoHistory {
       return null;
     }
 
-    const preEnd = document.createRange();
-
-    preEnd.selectNodeContents(block.inputs[inputIndex]);
-    preEnd.setEnd(range.endContainer, range.endOffset);
-
-    return { blockId: block.id, inputIndex, offset: preEnd.toString().length };
+    return { blockId: block.id, inputIndex, offset: textOffsetOf(block.inputs[inputIndex], range.endContainer, range.endOffset) };
   }
 
   /**
@@ -4570,12 +4757,7 @@ export class UndoHistory {
       return null;
     }
 
-    const preEnd = document.createRange();
-
-    preEnd.selectNodeContents(input);
-    preEnd.setEnd(range.endContainer, range.endOffset);
-
-    return preEnd.toString().length;
+    return textOffsetOf(input, range.endContainer, range.endOffset);
   }
 
   /**
@@ -4656,14 +4838,23 @@ export class UndoHistory {
    * set focus to the first block at the top of the article).
    */
   private restoreScrollIfJumped(savedScrollY: number): void {
-    if (Math.abs(window.scrollY - savedScrollY) > window.innerHeight) {
-      window.scrollTo(0, savedScrollY);
-    }
+    const placed = this.caretJustRestored && this.restoredCaret?.blocks === undefined;
 
-    if (this.caretJustRestored) {
-      this.caretJustRestored = false;
+    this.caretJustRestored = false;
+    if (!placed && this.scrollMayWait) {
+      restoreScrollBeforePaint(savedScrollY, () => window.innerHeight);
+
+      return;
+    }
+    restoreScroll(savedScrollY, window.innerHeight);
+    if (placed) {
       UndoHistory.revealCaret();
     }
+  }
+
+  /** A host callback ran during this undo or redo and may scroll: the scroll place goes back in the call itself. */
+  public noteHostHeard(): void {
+    this.scrollMayWait = false;
   }
 
   /**
@@ -4808,10 +4999,15 @@ export class UndoHistory {
       return false;
     }
 
+    // The other blocks of the selection are gone: one block saves the caret, see putSelectionAside.
+    if (found.length === 1) {
+      this.settleSelectionAside();
+    }
+
     // One focusable block takes navigation mode back below, so leaving it is
     // not announced. Same condition as adoptSelectionIntoNavigationMode.
     BlockSelection.disableNavigationMode(false, !(found.length === 1 && found[0].focusable));
-    BlockSelection.clearSelection();
+    BlockSelection.clearSelectionExcept(new Set(found));
     // The next edit and the toolbar follow the current block.
     BlockManager.currentBlock = found[0];
     const foundIds = new Set(found.map(block => block.id));
@@ -4821,28 +5017,36 @@ export class UndoHistory {
       return parent !== undefined && (foundIds.has(parent.id) || hasAncestorIn(parent));
     };
 
+    const opened = new Set<string | null>();
+
     found.forEach((block) => {
       // Inside another found block it opens nothing: a collapsed toggle in the selection stays collapsed.
       // Every ancestor counts, not only the hidden ones: a selected database shows, its closed row does not.
-      if (!hasAncestorIn(block)) {
+      if (!opened.has(block.parentId) && !hasAncestorIn(block)) {
+        opened.add(block.parentId);
         hiddenAncestors(block, id => BlockManager.getBlockById(id))
           .reverse()
           .forEach(parent => parent.call('expand'));
       }
-      BlockSelection.selectBlock(block);
     });
+    BlockSelection.selectBlocks(found);
 
     // A focused input gets its caret back after the replay's DOM writes.
     // Focus goes to the body, as after Escape: that is Blok's block-selection
     // focus model. "Never drop focus to the body" (FR4) is for caret steps.
-    const active = document.activeElement;
-
-    if (active instanceof HTMLElement && BlockManager.getBlockByChildNode(active) !== undefined) {
-      active.blur();
-    }
+    this.blurFocusedBlock();
     BlockSelection.adoptSelectionIntoNavigationMode();
 
     return true;
+  }
+
+  /** Takes the focus out of a block, so a block selection holds the keys. */
+  private blurFocusedBlock(): void {
+    const active = document.activeElement;
+
+    if (active instanceof HTMLElement && this.blok.BlockManager.getBlockByChildNode(active) !== undefined) {
+      active.blur();
+    }
   }
 
   /**
@@ -4916,12 +5120,12 @@ export class UndoHistory {
 
     walker.currentNode = node;
 
-    const nextText = (): Node | null => {
-      const candidate = walker.nextNode();
+    const cursor = { next: walker.nextNode() };
 
-      return candidate === null || (candidate instanceof Text && candidate.length > 0) ? candidate : nextText();
-    };
-    const next = nextText();
+    while (cursor.next !== null && !(cursor.next instanceof Text && cursor.next.length > 0)) {
+      cursor.next = walker.nextNode();
+    }
+    const { next } = cursor;
 
     if (next !== null) {
       range.setStart(next, 0);
@@ -4978,25 +5182,14 @@ export class UndoHistory {
   /**
    * Scroll just enough to show a restored caret. Runs after
    * {@link restoreScrollIfJumped}, which can throw the page back past it.
-   * Same arithmetic as `Caret.set`.
    */
   private static revealCaret(): void {
     const selection = window.getSelection();
 
-    if (selection === null || selection.rangeCount === 0) {
-      return;
-    }
-
-    const margin = 30;
-    const { top, bottom } = selection.getRangeAt(0).getBoundingClientRect();
-
-    if (top < 0) {
-      window.scrollBy(0, top - margin);
-    } else if (bottom > window.innerHeight) {
-      window.scrollBy(0, bottom - window.innerHeight + margin);
+    if (selection !== null && selection.rangeCount > 0) {
+      showCaret(selection.getRangeAt(0).getBoundingClientRect());
     }
   }
-
 
   /**
    * Clear all history stacks (move, caret, and Yjs UndoManager) and pending state.

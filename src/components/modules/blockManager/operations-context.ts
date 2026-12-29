@@ -71,6 +71,8 @@ export interface OperationsContext {
    * open move group). `hierarchy.setBlockParent` changes memory only.
    */
   readonly parentWriter: (block: Block, parentId: string | null) => void;
+  /** {@link parentWriter} for siblings next to each other, in flat order. */
+  readonly runParentWriter: (run: readonly Block[], parentId: string | null) => void;
 
   /** Current block index, read with no stopCapturing side effect. */
   readonly rawCurrentBlockIndex: number;

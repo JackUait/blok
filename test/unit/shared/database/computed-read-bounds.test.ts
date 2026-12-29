@@ -43,6 +43,15 @@ const related = (ring: boolean, rowsEach = 1, size = SIZE): Map<string, Computed
   return blocks;
 };
 
+const plainDatabase = (rows: number): Map<string, ComputedReadBlock> => {
+  const ids = Array.from({ length: rows }, (_, index) => `plain-r${index}`);
+
+  return new Map<string, ComputedReadBlock>([
+    ['plain', { type: 'database', content: ids, data: { schema: [{ id: 't', name: 'Name', type: 'title', position: 'a0' }] } }],
+    ...ids.map((id): [string, ComputedReadBlock] => [id, { type: 'database-row', content: [], data: { position: 'a0', properties: { t: id } } }]),
+  ]);
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
 });
@@ -97,5 +106,28 @@ describe('computed reads over related databases do bounded work', () => {
 
     expect(read('db0-r0', 'db0')).toMatchObject({ f: { unavailable: expect.stringMatching(/too large/i) } });
     expect(apply).not.toHaveBeenCalled();
+  });
+
+  it('does not look at the other rows of a database that shows no computed value', () => {
+    const blocks = plainDatabase(500);
+    const get = vi.fn((id: string) => blocks.get(id));
+    const read = createComputedReader(get);
+
+    expect(read('plain-r0', 'plain')).toBeUndefined();
+    expect(read('plain-r1', 'plain')).toBeUndefined();
+    expect(get.mock.calls.length).toBeLessThan(5);
+  });
+
+  it('counts the rows of such a database for the ones read after it, not before', () => {
+    const blocks = new Map([...related(false, 1, 1), ...plainDatabase(5000)]);
+    const after = createComputedReader(id => blocks.get(id));
+
+    expect(after('plain-r0', 'plain')).toBeUndefined();
+    expect(after('db0-r0', 'db0')).toMatchObject({ f: { unavailable: expect.stringMatching(/too large/i) } });
+    const before = createComputedReader(id => blocks.get(id));
+
+    expect(before('db0-r0', 'db0')).toMatchObject({ f: 1 });
+    expect(before('plain-r0', 'plain')).toBeUndefined();
+    expect(before('db0-r0', 'db0')).toMatchObject({ f: 1 });
   });
 });

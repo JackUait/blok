@@ -36,6 +36,11 @@ internal static class HostProcess
     startInfo.Environment["BLOK_COLLAB_JOURNAL"] = "";
     startInfo.Environment["BLOK_RICH_TEXT_FIELDS"] = "";
 
+    // Both load HostRequestReport into the host.
+    var tests = typeof(HostRequestReport).Assembly;
+    startInfo.Environment["DOTNET_STARTUP_HOOKS"] = tests.Location;
+    startInfo.Environment["ASPNETCORE_HOSTINGSTARTUPASSEMBLIES"] = tests.GetName().Name;
+
     if (environment is not null)
     {
       foreach (var (key, value) in environment)

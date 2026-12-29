@@ -114,8 +114,10 @@ func (s *Server) buildRoomManager() (*room.Manager, error) {
 		// Only the built-in journal states its append limit.
 		operations = o.CollabOperationStore
 	} else if s.hasJournal() {
-		// The built-in journal on its default limit, as C# constructs it.
-		local, err := journal.NewStore(o.CollabDirectory, journal.StoreOptions{Log: s.collabLog})
+		local, err := journal.NewStore(o.CollabDirectory, journal.StoreOptions{
+			MaxUpdateBytes: journalUpdateLimit(o.CollabMaxMessageBytes),
+			Log:            s.collabLog,
+		})
 		if err != nil {
 			return nil, err
 		}
@@ -132,6 +134,13 @@ func (s *Server) buildRoomManager() (*room.Manager, error) {
 		Activity:   o.CollabActivityObserver,
 		Notes:      o.CollabRecordNotes,
 	}), nil
+}
+
+// journalUpdateLimit lets the built-in journal keep whatever a socket may
+// send, up to what a record can hold. A lower message limit does not lower
+// it: an HTTP edit is not a socket message.
+func journalUpdateLimit(maxMessageBytes int) int64 {
+	return min(max(int64(maxMessageBytes), journal.DefaultMaxUpdateBytes), journal.MaxUpdateLength)
 }
 
 func (o *settings) roomOptions(clock func() time.Time) room.Options {
@@ -183,6 +192,14 @@ func (l *lazyRuntime) Invoke(ctx context.Context, op, input string, timeout *tim
 		return "", l.err
 	}
 	return l.pool.Invoke(ctx, op, input, timeout)
+}
+
+func (l *lazyRuntime) InvokeBringing(ctx context.Context, op string, size int, write func() (string, error), timeout *time.Duration) (string, error) {
+	l.once.Do(func() { l.pool, l.err = newCollabRuntime(l.options) })
+	if l.err != nil {
+		return "", l.err
+	}
+	return l.pool.InvokeBringing(ctx, op, size, write, timeout)
 }
 
 // ErrCollabDisabled: a collab call on a server built without CollabEnabled.

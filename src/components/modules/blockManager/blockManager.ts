@@ -23,17 +23,20 @@ import { BlockAPI } from '../../block/api';
 import { Blocks } from '../../blocks';
 import { DATA_ATTR } from '../../constants';
 import { BlockChanged, BlockRendered, BlockReplayed } from '../../events';
+import { inOneGo } from '../../events/ChangeBatch';
 import { generateBlockId, logLabeled } from '../../utils';
-import { sanitizeBlocks } from '../../utils/sanitizer';
+import { createTextCleaner, sanitizeBlocks } from '../../utils/sanitizer';
 import { acceptsChildren, deletesChildren, isChildToolAllowed, resolveChildTool } from '../../utils/child-tools';
 import { assertHierarchy, validateHierarchy } from '../../utils/hierarchy-invariant';
 import { findOwn } from '../../utils/own-element';
+import type { StringCleaner } from '../../../shared/sanitize-walk';
 import { adoptsSectionOnConvert, endsSection } from '../../../shared/turn-into';
 import { releasesChildrenOnTurnInto } from '../../utils/turn-into-children';
 import type { TreePlacement } from '../../utils/tree-order';
 import { lastChildBefore } from '../api/block-placement';
 import { getBlockNestingDepth } from '../drag/utils/depthUtils';
 import { isInsideTableCell } from '../../../tools/table/table-restrictions';
+import { resolveHomeSlot } from '../../utils/home-slot';
 import { SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
 import { Dom as $ } from '../../dom';
 
@@ -56,7 +59,8 @@ import { agentAttribution, type Attribution } from '../../../shared/agent/attrib
 import { REPARENT_IN_PLACE } from '../../utils/index-move-neighbours';
 import { announce } from '../../utils/announcer';
 import { assistantPlaceholder } from '../../utils/placeholder';
-import { indexIn } from '../../utils/block-structure';
+import { blockOfHolder, indexIn } from '../../utils/block-structure';
+import { setupSlicesOf } from '../../utils/slices';
 import { SelectionTree } from '../../utils/selection-tree';
 import { planSelectionMove } from '../blockEvents/composers/selection-move';
 
@@ -112,6 +116,8 @@ interface SyncBlockDataOptions {
    * when the save resolves.
    */
   heldUserEdit?: boolean;
+  /** Shared by the blocks of one pass, so the rules of a field are merged once. */
+  cleaner?: StringCleaner;
 }
 
 /** The hint from the options of the block's tool, if they have one. */
@@ -460,6 +466,9 @@ export class BlockManager extends Module {
    */
   private readonly trackedParentSyncs = new Set<string>();
 
+  /** Marks of saves left to a scheduled parent sync, by parent. Closing the editor waits for them. */
+  private readonly savesLeftToParentSync = new Map<string, Array<() => void>>();
+
   /** Scheduled parents changed by a derived write, with the undo step it joined. */
   private readonly joinedParentSyncs = new Map<string, JoinedStep>();
 
@@ -565,6 +574,10 @@ export class BlockManager extends Module {
 
         return;
       }
+      // A block that only moved has nothing new to add, unless its tool may write in rendered().
+      if (!block.has(BlockToolAPI.RENDERED) && this.documentHasEmittedKeys(block)) {
+        return;
+      }
       this.normalizeBlockData(block, { onlyMissingKeys: true, joinTypeStep: true });
     });
 
@@ -599,6 +612,16 @@ export class BlockManager extends Module {
       eventsDispatcher: this.eventsDispatcher,
       getBlockIndex: (block) => this.repository.getBlockIndex(block),
       onBlockMutated: this.blockDidMutated.bind(this),
+      finishSetupAt: (event: Event) => {
+        if (!setupSlicesOf(this.eventsDispatcher).pending) {
+          return;
+        }
+        event.composedPath().forEach((node) => {
+          if (node instanceof Element) {
+            blockOfHolder(node)?.finishSetup();
+          }
+        });
+      },
       shouldHandleEvent: (event: Event) => {
         const target = event.target;
 
@@ -694,6 +717,8 @@ export class BlockManager extends Module {
         setBlockParent: (block, parentId) => {
           this.hierarchy.setBlockParent(block, parentId);
         },
+        isAlreadyPlaced: (block, parentId) => this.hierarchy.isAlreadyPlaced(block, parentId),
+        setParentOfRun: (run, parentId) => this.hierarchy.setParentOfRun(run, parentId),
         placeBlock: (block, placement) => {
           const oldParentId = block.parentId;
           const withDom = this.hierarchy.mayMountHolder(block, placement.parentId);
@@ -745,7 +770,10 @@ export class BlockManager extends Module {
 
     // Set yjsSync on operations to complete circular dependency
     this.operations.setYjsSync(this.yjsSync);
-    this.operations.setParentWriter((block, parentId) => this.setBlockParent(block, parentId));
+    this.operations.setParentWriter(
+      (block, parentId) => this.setBlockParent(block, parentId),
+      (run, parentId) => this.setParentOfRun(run, parentId)
+    );
 
     // Initialize shortcuts
     this.shortcuts = new BlockShortcuts(
@@ -787,6 +815,8 @@ export class BlockManager extends Module {
     if (!readOnlyEnabled) {
       this.eventBinder.enableBindings(this.blocks);
     } else {
+      // Late setup after this would bind the keys again.
+      this.blocks.forEach((block) => block.finishSetup());
       this.eventBinder.disableBindings();
     }
   }
@@ -881,7 +911,7 @@ export class BlockManager extends Module {
     blocks: Block[],
     index = 0,
     { notify = false, skipYjsSync = false, yjsSync = 'replace' }: {
-      notify?: boolean;
+      notify?: boolean | 'each';
       skipYjsSync?: boolean;
       yjsSync?: 'replace' | 'add';
     } = {}
@@ -932,6 +962,8 @@ export class BlockManager extends Module {
      */
     if (!skipYjsSync) {
       if (yjsSync === 'add') {
+        // Inside a sync window the parent's own data (a table's cell references) is written only for these.
+        blocks.forEach((block) => this.yjsSync.noteLocalAddDuringSync(block.id));
         this.addBlocksToDocument(blockDataArray, index, underExistingParents);
       } else {
         this.Blok.YjsManager.fromJSON(blockDataArray);
@@ -977,11 +1009,10 @@ export class BlockManager extends Module {
     // fires ONE for the whole atomic batch — enough to bump a subscription
     // version without an event storm. Gated on `notify` so the render/seed path
     // (Renderer.render) stays silent (it has its own block:rendered events).
-    if (notify && blocks.length > 0) {
-      this.blockDidMutated(BlockAddedMutationType, blocks[0], {
-        index,
-        parentId: blocks[0].parentId,
-      });
+    // 'each' is for a caller that once inserted them one by one: hosts keep their events.
+    if (notify !== false) {
+      blocks.slice(0, notify === 'each' ? undefined : 1).forEach((block, i) =>
+        this.blockDidMutated(BlockAddedMutationType, block, { index: index + i, parentId: block.parentId }));
     }
   }
 
@@ -1196,6 +1227,42 @@ export class BlockManager extends Module {
   }
 
   /**
+   * Remove many blocks as one undo entry. They leave the shared document in one
+   * write: a write each reads its whole order list. Hosts hear of each block.
+   * @param blocks - the blocks, highest index first; first to last when children
+   *   of a block stay, because each child is placed after the block before it
+   * @param options - how to remove them
+   * @param options.addLastBlock - insert a default block when none is left
+   * @param options.beforeCleanup - runs after the shared write, before the blocks leave the page
+   */
+  public removeTogether(
+    blocks: readonly Block[],
+    { addLastBlock, beforeCleanup }: { addLastBlock: boolean; beforeCleanup?: () => void }
+  ): Promise<void> {
+    // Teardown is not a deletion, see removeBlock.
+    if (this.isDestroyed) {
+      return Promise.resolve();
+    }
+    const removals: Promise<void>[] = [];
+
+    this.Blok.YjsManager.transact(() => {
+      this.Blok.YjsManager.removeBlocks(blocks.map((block) => block.id));
+      beforeCleanup?.();
+
+      // Inside the transact: a removal can cascade to an emptied column that
+      // writes Yjs itself, and that write must join this undo entry.
+      inOneGo(() => blocks.forEach((block) => {
+        if (this.getBlockIndex(block) !== -1) {
+          // Children that stay move up, and only the full removal writes their new parent.
+          removals.push(this.removeBlock(block, addLastBlock, block.contentIds.length === 0));
+        }
+      }));
+    });
+
+    return Promise.all(removals).then(() => undefined);
+  }
+
+  /**
    * Expand a set of blocks to include each block's flat-indent followers — the
    * consecutive following blocks nested more deeply via the unified list-nesting
    * depth ({@link getBlockNestingDepth}). This mirrors Notion, where selecting a
@@ -1352,7 +1419,6 @@ export class BlockManager extends Module {
         ? undefined
         : { parentId: null, afterId: lastChildBefore({ blocks: this.blocks, getBlockById: (id) => this.getBlockById(id) }, null, insertionIndex) };
     })();
-    const blockIds = selectedBlockEntries.map(({ block }) => block.id);
 
     const defaultBlock = this.config.defaultBlock;
 
@@ -1365,22 +1431,16 @@ export class BlockManager extends Module {
     // Generate new block ID upfront for the transaction (only if needed)
     const newBlockId = shouldInsertReplacement ? generateBlockId() : undefined;
 
-    // Single Yjs transaction for all removals + insertion (single undo entry)
-    this.Blok.YjsManager.transact(() => {
-      this.Blok.YjsManager.removeBlocks(blockIds);
-
-      if (newBlockId !== undefined && placement !== undefined) {
-        this.Blok.YjsManager.addBlockAt({ id: newBlockId, type: defaultToolName, data: {} }, placement);
-      } else if (newBlockId !== undefined) {
-        this.Blok.YjsManager.addBlock({ id: newBlockId, type: defaultToolName, data: {} }, insertionIndex);
-      }
-
-      // DOM cleanup (Yjs already handled above), highest index first. Inside the
-      // transact because a removal can cascade to an emptied column that writes
-      // Yjs itself, and that write must join this undo entry.
-      for (const { block } of selectedBlockEntries) {
-        void this.removeBlock(block, false, true);
-      }
+    // The replacement joins the removals' undo entry.
+    void this.removeTogether(selectedBlockEntries.map(({ block }) => block), {
+      addLastBlock: false,
+      beforeCleanup: () => {
+        if (newBlockId !== undefined && placement !== undefined) {
+          this.Blok.YjsManager.addBlockAt({ id: newBlockId, type: defaultToolName, data: {} }, placement);
+        } else if (newBlockId !== undefined) {
+          this.Blok.YjsManager.addBlock({ id: newBlockId, type: defaultToolName, data: {} }, insertionIndex);
+        }
+      },
     });
 
     // Insert replacement block (skip Yjs sync since we handled it above)
@@ -1783,39 +1843,7 @@ export class BlockManager extends Module {
     //   - Yjs sync (undo/redo/remote) which drives re-renders via its own path.
     //     Only an operation BODY counts: the RAF tail that `extendThroughRAF`
     //     keeps open after a local insert would swallow the next API call's move.
-    const actualNewParentId = block.parentId;
-    /**
-     * Only a DRAG move group (or an adapter-flagged pointer drag) fires the tool
-     * MOVED hook itself via the drag `move()` pipeline, so skip it here to avoid a
-     * double-fire. A KEYBOARD move group (Tab/Shift+Tab nesting) does NOT fire
-     * MOVED elsewhere, so this path must fire it — otherwise a list item nested via
-     * the keyboard updates its model (parentId) but never re-renders its indent.
-     */
-    const isDragMove = this.Blok.YjsManager.isDragMoveGroupActive || this._isPointerDragActive;
-
-    if (actualNewParentId !== oldParentId && !this.yjsSync.isRunningOperationBody && !isDragMove) {
-      const index = this.repository.getBlockIndex(block);
-
-      this.blockDidMutated(BlockMovedMutationType, block, {
-        fromIndex: index,
-        toIndex: index,
-        parentId: actualNewParentId,
-        oldParentId,
-      });
-
-      // A reparent IS a move in the tree, so fire the tool's MOVED lifecycle hook
-      // too — not just the BlockMoved mutation event. Tools re-render their
-      // nesting-dependent UI here (e.g. the list tool recomputes its structural
-      // depth and applies the indent margin in moved()). Without this, keyboard
-      // Tab/Shift+Tab nesting changed the model but left the block visually
-      // un-indented. The drag path fires MOVED itself (and is excluded above via
-      // isDragMove), so this never double-fires.
-      block.call(BlockToolAPI.MOVED, {
-        fromIndex: index,
-        toIndex: index,
-        [REPARENT_IN_PLACE]: true,
-      });
-    }
+    this.announceNewParent(block, oldParentId);
 
     // Sync the child block's parentId to Yjs so undo/redo can restore the relationship.
     // Without this, blocks created via insertDefaultBlockAtIndex + setBlockParent (e.g.,
@@ -1881,6 +1909,87 @@ export class BlockManager extends Module {
     }
 
     this.Blok.YjsManager.applyBlockPlacement(block.id, placement, { capture: true });
+  }
+
+  /**
+   * Fires what a new parent means for listeners and for the block's tool.
+   * @param block - the block, already under its new parent
+   * @param oldParentId - the parent it had
+   * @param previousSiblingId - the sibling it follows, when the caller knows it
+   */
+  private announceNewParent(block: Block, oldParentId: string | null, previousSiblingId?: string | null): void {
+    const actualNewParentId = block.parentId;
+    /**
+     * Only a DRAG move group (or an adapter-flagged pointer drag) fires the tool
+     * MOVED hook itself via the drag `move()` pipeline, so skip it here to avoid a
+     * double-fire. A KEYBOARD move group (Tab/Shift+Tab nesting) does NOT fire
+     * MOVED elsewhere, so this path must fire it — otherwise a list item nested via
+     * the keyboard updates its model (parentId) but never re-renders its indent.
+     */
+    const isDragMove = this.Blok.YjsManager.isDragMoveGroupActive || this._isPointerDragActive;
+
+    if (actualNewParentId !== oldParentId && !this.yjsSync.isRunningOperationBody && !isDragMove) {
+      const index = this.repository.getBlockIndex(block);
+
+      this.blockDidMutated(BlockMovedMutationType, block, {
+        fromIndex: index,
+        toIndex: index,
+        parentId: actualNewParentId,
+        oldParentId,
+        ...(previousSiblingId !== undefined && { previousSiblingId }),
+      });
+
+      // A reparent IS a move in the tree, so fire the tool's MOVED lifecycle hook
+      // too — not just the BlockMoved mutation event. Tools re-render their
+      // nesting-dependent UI here (e.g. the list tool recomputes its structural
+      // depth and applies the indent margin in moved()). Without this, keyboard
+      // Tab/Shift+Tab nesting changed the model but left the block visually
+      // un-indented. The drag path fires MOVED itself (and is excluded above via
+      // isDragMove), so this never double-fires.
+      block.call(BlockToolAPI.MOVED, {
+        fromIndex: index,
+        toIndex: index,
+        [REPARENT_IN_PLACE]: true,
+      });
+    }
+  }
+
+  /**
+   * {@link setBlockParent} for siblings next to each other. When they keep
+   * their places in the page, all of it is one write to the page and one to
+   * the document; else each goes on its own.
+   * @param run - the siblings, in flat order
+   * @param newParentId - the parent they get, or null for the root
+   */
+  public setParentOfRun(run: readonly Block[], newParentId: string | null): void {
+    if (run.length === 0) {
+      return;
+    }
+
+    const { YjsManager } = this.Blok;
+    const oldParentId = run[0].parentId;
+    const inOrder = this.hierarchy.inLeavingOrder(run, newParentId);
+    const parent = newParentId === null ? undefined : this.getBlockById(newParentId);
+    // A move group records each block, and a replay may write only what the document lacks.
+    const isNewToDocument = !this.yjsSync.isSyncingFromYjs
+      || run.every(block => (YjsManager.getBlockById(block.id)?.get('parentId') ?? null) !== newParentId);
+    const together = isNewToDocument && !YjsManager.isInMoveGroup && !this.yjsSync.isRunningOperationBody
+      && (newParentId === null || acceptsChildren(parent))
+      && this.hierarchy.setParentOfRun(run, newParentId);
+
+    if (!together) {
+      inOrder.forEach(block => this.setBlockParent(block, newParentId));
+
+      return;
+    }
+
+    const placement = this.resolveYjsPlacement(run[0], newParentId);
+    // One by one, each leaving block lands right after the parent it leaves.
+    const isLeaving = inOrder !== run;
+
+    inOrder.forEach((block, at) =>
+      this.announceNewParent(block, oldParentId, isLeaving || at === 0 ? placement.afterId : run[at - 1].id));
+    YjsManager.applyRunPlacement(run.map(block => block.id), placement);
   }
 
   /**
@@ -1980,6 +2089,57 @@ export class BlockManager extends Module {
       // placeBlock fired the descendants' MOVED before this block's, so a
       // nested list item read this block's old depth for its bullet. Run them again.
       this.hierarchy.reindentSubtree(block);
+    }, { extendThroughRAF: true });
+  }
+
+  /**
+   * Whether {@link reparentRunFromHistoryReplay} can put these blocks at
+   * `placement` in one write. Not into, out of or inside a table: it places
+   * its cells itself.
+   * @param ids - the blocks
+   * @param placement - where the first one goes
+   */
+  public canReplayRun(ids: readonly string[], placement: TreePlacement): boolean {
+    const { parentId, afterId } = placement;
+    const blocks = ids.map((id) => this.repository.getBlockById(id));
+    const hasOwnHome = (id: string | null): boolean => {
+      const home = resolveHomeSlot(id, (blockId) => this.repository.getBlockById(blockId));
+
+      return home.kind === 'root' || (home.kind === 'slot' && home.slot.closest('[data-blok-table-cell-blocks]') === null);
+    };
+
+    return (parentId === null || this.repository.getBlockById(parentId) !== undefined)
+      && (afterId === null || this.repository.getBlockById(afterId)?.parentId === parentId)
+      && blocks.every((block) => block !== undefined && !isInsideTableCell(block) && this.hierarchy.mayMountHolder(block, parentId))
+      && [ parentId, ...new Set(blocks.map((block) => block?.parentId ?? null)) ].every(hasOwnHome);
+  }
+
+  /**
+   * {@link reparentFromHistoryReplay} for blocks that go one after another.
+   * The caller asked {@link canReplayRun}.
+   * @param ids - the blocks, in their new order
+   * @param placement - where the first one goes
+   * @param origin - undo tells the last block first, as its moves replay
+   */
+  public reparentRunFromHistoryReplay(ids: readonly string[], placement: TreePlacement, origin: 'move-undo' | 'move-redo'): void {
+    const run = ids.map((id) => this.repository.getBlockById(id)).filter((block): block is Block => block !== undefined);
+    const oldParentIds = new Map(run.map((block) => [ block, block.parentId ]));
+    const told = origin === 'move-undo' ? [ ...run ].reverse() : run;
+    const syncVisibility = this.hierarchy.visibilitySyncFor(run, placement.parentId);
+
+    // Same window as reparentFromHistoryReplay.
+    this.yjsSync.withAtomicOperation(() => {
+      this.hierarchy.placeBlocks(run, placement);
+
+      told.forEach((block) => {
+        syncVisibility(block, oldParentIds.get(block) ?? null);
+
+        const index = this.repository.getBlockIndex(block);
+
+        block.call(BlockToolAPI.MOVED, { fromIndex: index, toIndex: index, structural: true });
+        this.hierarchy.reindentSubtree(block);
+      });
+      this.hierarchy.announceChildPlaced(placement.parentId);
     }, { extendThroughRAF: true });
   }
 
@@ -2107,6 +2267,24 @@ export class BlockManager extends Module {
    */
   public moveTo(block: Block, placement: TreePlacement): void {
     this.moveCellBlock(block, () => this.operations.moveTo(block, placement, this.blocksStore));
+  }
+
+  /**
+   * {@link moveTo} for several blocks, one after another, as one undo step:
+   * one write of the page and of the document for all of them.
+   * @param roots - the blocks to move, in document order, none inside another
+   * @param placement - their new parent and the first one's previous sibling
+   */
+  public moveAllTo(roots: readonly Block[], placement: TreePlacement): void {
+    const isTogether = roots.every((root) => root.parentId !== placement.parentId && root.id !== placement.afterId);
+
+    this.Blok.YjsManager.transactMoves(() => {
+      if (isTogether) {
+        this.operations.moveAllTo(roots, placement, this.blocksStore);
+      } else {
+        roots.forEach((root, at) => this.moveTo(root, { parentId: placement.parentId, afterId: at === 0 ? placement.afterId : roots[at - 1].id }));
+      }
+    });
   }
 
   private moveCellBlock(block: Block | undefined, move: () => void): void {
@@ -2240,9 +2418,7 @@ export class BlockManager extends Module {
     // Not in a move group: that would put the adoption on the move stack, one
     // undo apart from the convert. Plain reparents are tracked writes and join
     // the convert's step, like the release in the other direction.
-    for (const sibling of siblingsToAdopt) {
-      this.setBlockParent(sibling, toggleHeading.id);
-    }
+    this.setParentOfRun(siblingsToAdopt, toggleHeading.id);
   }
 
   /**
@@ -2270,18 +2446,15 @@ export class BlockManager extends Module {
 
   /**
    * Move every child of `block` up to `block`'s own parent, right after it, in
-   * order. Inside a callout or column they stay in it. Last child first: each
-   * one leaving goes to the end of the container's run.
+   * order. Inside a callout or column they stay in it.
    * @param block - the (toggle) container whose children are released
    */
   private releaseChildrenToOwnLevel(block: Block): void {
-    for (const childId of [...block.contentIds].reverse()) {
-      const child = this.getBlockById(childId);
+    const children = block.contentIds
+      .map(childId => this.getBlockById(childId))
+      .filter((child): child is Block => child !== undefined);
 
-      if (child !== undefined) {
-        this.setBlockParent(child, block.parentId);
-      }
-    }
+    this.setParentOfRun(children, block.parentId);
   }
 
   /**
@@ -2653,7 +2826,8 @@ export class BlockManager extends Module {
     // Skip the reconciler's own echo (undo/redo/remote) to avoid corrupting the undo stack.
     // Also skip if a pointer drag is active — the browser can mutate contenteditable DOM across
     // cell boundaries during a drag, and we must not write that corrupted state to Yjs.
-    if (mutationType === BlockChangedMutationType && !this._isPointerDragActive) {
+    // A change that only draws a gesture has nothing to save yet.
+    if (mutationType === BlockChangedMutationType && !this._isPointerDragActive && !block.isDrawnOnlyChange) {
       // A replay announcement is not a local edit; only a real mutation
       // needs checking when the window closes.
       // A tool's own dispatchChange after a local insert's body is the caller's
@@ -2663,11 +2837,32 @@ export class BlockManager extends Module {
       if (isEcho && source === 'mutation' && !ownWrite) {
         this.yjsSync.noteSuppressedMutation(block);
       } else if (!isEcho || ownWrite) {
-        void this.syncBlockDataToYjs(block, this.mutationSyncOptions(block));
+        this.syncMutation(block);
       }
     }
 
     return block;
+  }
+
+  /**
+   * Save a changed block, unless the parent sync that already waits in this
+   * turn does the very same save: a paste over a table's cells would read
+   * every cell twice.
+   * @param block - the block that changed
+   */
+  private syncMutation(block: Block): void {
+    const options = this.mutationSyncOptions(block);
+
+    if (options !== undefined || !this.parentsSyncScheduled.has(block.id) || !this.trackedParentSyncs.has(block.id)) {
+      void this.syncBlockDataToYjs(block, options);
+
+      return;
+    }
+
+    const left = this.savesLeftToParentSync.get(block.id) ?? [];
+
+    left.push(this.Blok.YjsManager.beginPendingBlockDataWrite(block.id));
+    this.savesLeftToParentSync.set(block.id, left);
   }
 
   /**
@@ -2757,7 +2952,8 @@ export class BlockManager extends Module {
     block: Block,
     detailData: Record<string, unknown>
   ): { parentId?: string | null; previousSiblingId?: string | null; oldParentId?: string | null } {
-    if (mutationType !== BlockAddedMutationType && mutationType !== BlockMovedMutationType) {
+    // A move of many blocks brings its sibling: the search below would walk past all that landed.
+    if ((mutationType !== BlockAddedMutationType && mutationType !== BlockMovedMutationType) || 'previousSiblingId' in detailData) {
       return {};
     }
 
@@ -2772,10 +2968,13 @@ export class BlockManager extends Module {
     const blocks = (this.repository as BlockRepository | undefined)?.blocks ?? [];
     // In depth-first order the nearest earlier block with the same parent is
     // the previous sibling, unless the parent itself comes first.
-    const index = blocks.indexOf(block);
-    const previous = index <= 0
-      ? undefined
-      : blocks.slice(0, index).reverse().find(candidate => candidate.id === parentId || candidate.parentId === parentId);
+    const cursor = { index: indexIn(blocks, block) - 1 };
+
+    while (cursor.index >= 0 && blocks[cursor.index].id !== parentId && blocks[cursor.index].parentId !== parentId) {
+      cursor.index--;
+    }
+
+    const previous = cursor.index < 0 ? undefined : blocks[cursor.index];
     const previousSiblingId = previous === undefined || previous.id === parentId ? null : previous.id;
 
     return { parentId, previousSiblingId };
@@ -2838,6 +3037,8 @@ export class BlockManager extends Module {
    * @param blockById - id→block lookup built from `blocks`
    */
   private reconcileChildrenToParents(blocks: Block[], blockById: Map<string, Block>): void {
+    const listedBy = new Map<Block, Set<string>>();
+
     for (const block of blocks) {
       if (block.parentId === null) {
         continue;
@@ -2852,7 +3053,12 @@ export class BlockManager extends Module {
 
         continue;
       }
-      if (!parent.contentIds.includes(block.id)) {
+
+      const listed = listedBy.get(parent) ?? new Set(parent.contentIds);
+
+      listedBy.set(parent, listed);
+      if (!listed.has(block.id)) {
+        listed.add(block.id);
         parent.contentIds.push(block.id);
       }
     }
@@ -2985,14 +3191,21 @@ export class BlockManager extends Module {
           : this.syncBlockDataToYjs(parent, { untracked: true, normalize: 'all', joinStep: this.joinedParentSyncs.get(parentId) }));
       }
     }
+    const leftSaves = [...this.savesLeftToParentSync.values()].flat();
+
     this.parentsSyncScheduled.clear();
     this.trackedParentSyncs.clear();
     this.joinedParentSyncs.clear();
+    this.savesLeftToParentSync.clear();
 
     if (promises.length > 0) {
-      this.pendingParentSyncPromise = Promise.all(promises).then(() => {
+      // Settled, not all: closing the editor waits for these marks, also when a save fails.
+      this.pendingParentSyncPromise = Promise.allSettled(promises).then(() => {
         this.pendingParentSyncPromise = null;
+        leftSaves.forEach((release) => release());
       });
+    } else {
+      leftSaves.forEach((release) => release());
     }
   }
 
@@ -3003,8 +3216,9 @@ export class BlockManager extends Module {
    * @param options - see `normalizeBlockData`
    * @param options.onlyMissingKeys - see `normalizeBlockData`
    * @param options.recordOnly - see `normalizeBlockData`
+   * @param options.cleaner - the cleaner of that render: a text it met is not cleaned again
    */
-  public normalizeRenderedBlocks(options?: { onlyMissingKeys?: boolean; recordOnly?: boolean }): void {
+  public normalizeRenderedBlocks(options?: { onlyMissingKeys?: boolean; recordOnly?: boolean; cleaner?: StringCleaner }): void {
     if (this.Blok.ReadOnly.isEnabled) {
       return;
     }
@@ -3019,10 +3233,19 @@ export class BlockManager extends Module {
    */
   public normalizeBlocksRenderedReadOnly(): void {
     const recordOnly = this.Blok.Collaboration?.isEnabled ?? false;
+    const cleaner = createTextCleaner();
 
     this.blocks
       .filter((block) => !this.emittedDataKeys.has(block))
-      .forEach((block) => this.normalizeBlockData(block, { recordOnly }));
+      .forEach((block) => this.normalizeBlockData(block, { recordOnly, cleaner }));
+  }
+
+  /** Whether a save of this block was seen before, and the document still has every key of it. */
+  private documentHasEmittedKeys(block: Block): boolean {
+    const emitted = this.emittedDataKeys.get(block);
+    const data = this.Blok.YjsManager.getBlockById(block.id)?.get('data');
+
+    return emitted !== undefined && data instanceof YMap && [...emitted].every((key) => data.has(key));
   }
 
   /**
@@ -3044,10 +3267,11 @@ export class BlockManager extends Module {
    *   default races the author's own choice of that key. The record keeps
    *   the user's later removal of a key an undo step.
    * @param options.joinTypeStep - see `SyncBlockDataOptions.joinTypeStep`
+   * @param options.cleaner - see `SyncBlockDataOptions.cleaner`
    */
-  public normalizeBlockData(block: Block, options?: { onlyMissingKeys?: boolean; recordOnly?: boolean; joinTypeStep?: boolean }): void {
+  public normalizeBlockData(block: Block, options?: { onlyMissingKeys?: boolean; recordOnly?: boolean; joinTypeStep?: boolean; cleaner?: StringCleaner }): void {
     if (options?.recordOnly === true) {
-      void this.syncBlockDataToYjs(block, { untracked: true, normalize: 'record' });
+      void this.syncBlockDataToYjs(block, { untracked: true, normalize: 'record', cleaner: options.cleaner });
 
       return;
     }
@@ -3056,6 +3280,7 @@ export class BlockManager extends Module {
       untracked: true,
       normalize: options?.onlyMissingKeys === true ? 'missing' : 'all',
       joinTypeStep: options?.joinTypeStep,
+      cleaner: options?.cleaner,
     });
   }
 
@@ -3075,7 +3300,7 @@ export class BlockManager extends Module {
     const releasePendingWrite = YjsManager.beginPendingBlockDataWrite(block.id);
 
     // Every caller voids this promise (`void this.syncBlockDataToYjs(...)`, and
-    // `flushParentSyncs`' bare `Promise.all(...).then`), so a rejection here has
+    // `flushParentSyncs`' bare `Promise.allSettled(...).then`), so a rejection here has
     // no catcher anywhere and surfaces as an unhandled rejection — at teardown
     // that lands on tab close / SPA unmount, where a host reads it as an
     // unattributed page error. Nothing is swallowed: the failure is reported
@@ -3156,7 +3381,8 @@ export class BlockManager extends Module {
     const [{ data }] = sanitizeBlocks(
       [{ tool: block.name, data: savedData.data }],
       () => block.tool.sanitizeConfig,
-      this.config.sanitizer
+      this.config.sanitizer,
+      options?.cleaner
     );
     const savedKeys = Object.keys(data);
 

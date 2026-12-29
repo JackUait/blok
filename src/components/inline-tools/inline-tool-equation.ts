@@ -12,7 +12,7 @@ import { DATA_ATTR } from '../constants/data-attributes';
 import { IconEquation20, IconReturn16 } from '../icons';
 import { blockTakesTool } from './utils/block-takes-tool';
 import { hostSlicesOf } from '../marks/mark-engine';
-import { getEditingHost } from '../selection/cross-block-range';
+import { getEditingHost, reportOffPageEdits } from '../selection/cross-block-range';
 import { SelectionUtils } from '../selection/index';
 import { PopoverItemType } from '../utils/popover';
 import { renderLatex } from '../../shared/katex';
@@ -283,6 +283,7 @@ export class EquationInlineTool implements InlineTool {
    * @returns when each formula is drawn
    */
   private insertChips(selection: Selection, shares: Range[]): Array<Promise<void>> {
+    const hosts = shares.map(share => getEditingHost(share.commonAncestorContainer));
     const chips = shares.map((share) => {
       const text = sourceOf(share);
       const chip = this.insertChip(selection, share);
@@ -295,6 +296,8 @@ export class EquationInlineTool implements InlineTool {
 
       return chip;
     });
+
+    reportOffPageEdits(hosts.filter((host): host is HTMLElement => host !== null));
 
     return chips
       .filter((chip): chip is HTMLElement => chip !== null)
@@ -328,8 +331,11 @@ export class EquationInlineTool implements InlineTool {
 
     /**
      * Place the caret right after the inserted equation so typing continues
-     * outside the math span.
+     * outside the math span. A block that is off the page takes no caret.
      */
+    if (!span.isConnected) {
+      return span;
+    }
     selection.removeAllRanges();
     const after = document.createRange();
 

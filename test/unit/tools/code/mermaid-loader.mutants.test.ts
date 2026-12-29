@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
+import { pageTheme } from '../../../../src/tools/code/page-theme';
+
 const mermaid = vi.hoisted(() => ({
   initialize: vi.fn<(config: unknown) => void>(),
   parse: vi.fn<(code: string, options?: unknown) => Promise<boolean>>(async () => true),
@@ -31,7 +33,7 @@ describe('mermaid loader mutants', () => {
   });
 
   it('parses with errors suppressed, then renders under a generated id', async () => {
-    const svg = await renderMermaid('graph TD; A-->B');
+    const svg = await renderMermaid('graph TD; A-->B', pageTheme);
 
     expect(mermaid.parse.mock.calls).toStrictEqual([['graph TD; A-->B', { suppressErrors: true }]]);
     expect(mermaid.render.mock.calls[0][0]).toMatch(/^mermaid-/);
@@ -41,7 +43,7 @@ describe('mermaid loader mutants', () => {
   it('reports invalid syntax without rendering anything', async () => {
     mermaid.parse.mockResolvedValue(false);
 
-    await expect(renderMermaid('nonsense')).resolves
+    await expect(renderMermaid('nonsense', pageTheme)).resolves
       .toBe('<span class="text-red-500 text-sm">Invalid Mermaid syntax</span>');
     expect(mermaid.render).not.toHaveBeenCalled();
   });
@@ -49,14 +51,14 @@ describe('mermaid loader mutants', () => {
   it('escapes every markup character of a failure message', async () => {
     mermaid.render.mockRejectedValue(new Error('a & b < c > d " e \' f'));
 
-    await expect(renderMermaid('graph TD; A-->B')).resolves
+    await expect(renderMermaid('graph TD; A-->B', pageTheme)).resolves
       .toBe('<span class="text-red-500 text-sm">a &amp; b &lt; c &gt; d &quot; e &#39; f</span>');
   });
 
   it('names an unknown failure when what was thrown is not an Error', async () => {
     mermaid.render.mockRejectedValue('just a string');
 
-    await expect(renderMermaid('graph TD; A-->B')).resolves
+    await expect(renderMermaid('graph TD; A-->B', pageTheme)).resolves
       .toBe('<span class="text-red-500 text-sm">Unknown error</span>');
   });
 });

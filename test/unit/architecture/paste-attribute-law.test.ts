@@ -246,15 +246,17 @@ const EXPECTED_DYNAMIC_READS: ExpectedDynamicReads[] = [
   },
   {
     file: 'src/tools/table/table-operations.ts',
-    count: 6,
+    count: 11,
     pastedAttrs: ['colspan', 'rowspan'],
     reason:
-      'getCellPosition reads CELL_COL_ATTR from the rendered grid (own DOM), ' +
+      'getCellPosition reads CELL_COL_ATTR and CELL_ROW_ATTR from the rendered grid (own DOM), ' +
       'and ownRowIndex checks ROW_ATTR on the grid\'s own rows; ' +
       'parseSpan reads colspan/rowspan from pasted cells via parsePastedTable; ' +
       'applyHeaderCellRoles reads HEADING_COL_ATTR/HEADING_ROW_ATTR to derive ' +
       'columnheader/rowheader roles, and updateHeadingColumnStyles finds each ' +
-      'row\'s logical column-0 cell by CELL_COL_ATTR — all stamped by the tool ' +
+      'row\'s logical column-0 cell by CELL_COL_ATTR; setOrRemove looks before it ' +
+      'writes, and findCellsToKeep finds a cell\'s CELL_BLOCKS_ATTR box; showsEveryBlock reads the id of each ' +
+      'block holder in a cell — all stamped by the tool ' +
       'on its own rendered grid, never read off pasted DOM',
   },
   {

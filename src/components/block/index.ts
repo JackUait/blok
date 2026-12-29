@@ -27,6 +27,7 @@ import { syncAnnotationFocus } from '../utils/annotation-focus';
 import { noteParentChange, registerBlockHolder } from '../utils/block-structure';
 import { isSameBlockData } from '../utils/blocks';
 import { joinTouchingMarks } from '../utils/mark-joins';
+import { setupSlicesOf, WAIT_MS, whenIdle, type SliceTask } from '../utils/slices';
 import { EventsDispatcher } from '../utils/events';
 import { findAllOwn, hasContentMatching, isContentEmpty } from '../utils/own-element';
 
@@ -49,6 +50,9 @@ const isPageHeaderAction = (value: unknown): value is PageHeaderAction => {
   return typeof action.name === 'string' && typeof action.label === 'string' && typeof action.onActivate === 'function'
     && (action.icon === undefined || typeof action.icon === 'string');
 };
+
+/** On an adapter's isReadOnly that always says no. A symbol, because an adapter may run with another version of core. */
+const NEVER_READ_ONLY = Symbol.for('blok.never-read-only');
 
 /** Tags that hold media content. */
 const MEDIA_SELECTOR = ['img', 'iframe', 'video', 'audio', 'source', 'input', 'textarea', 'twitterwidget'].join(',');
@@ -102,7 +106,7 @@ interface BlockConstructorOptions {
   contentIds?: string[];
 
   /**
-   * When true, bind internal mutation watchers immediately instead of deferring via requestIdleCallback.
+   * When true, bind internal mutation watchers immediately instead of when the page is idle.
    * Use for user-created blocks where mutations need to be tracked right away.
    * Note: This controls Block-internal events (MutationObserver, input focus).
    * Module-level events (keyboard handlers) are controlled separately by BlockManager.
@@ -287,6 +291,11 @@ export class Block extends EventsDispatcher<BlockEvents> {
    * Manages block tunes
    */
   private readonly tunesManager: TunesManager;
+
+  /** Input listeners and what else waits for the page. Null when done at once. */
+  private lateSetup: SliceTask | null = null;
+
+  private readonly afterSetup: Array<() => void> = [];
 
   /**
    * Promise that resolves when the block is ready (rendered)
@@ -505,7 +514,12 @@ export class Block extends EventsDispatcher<BlockEvents> {
       if (bindMutationWatchersImmediately) {
         bindEvents();
       } else {
-        window.requestIdleCallback(bindEvents);
+        const setUp = (): void => {
+          bindEvents();
+          this.afterSetup.splice(0).forEach((run) => run());
+        };
+
+        this.lateSetup = eventBus === undefined ? whenIdle(setUp, WAIT_MS) : setupSlicesOf(eventBus).add(setUp);
       }
     }
 
@@ -514,6 +528,25 @@ export class Block extends EventsDispatcher<BlockEvents> {
       this.syncContentDirection();
       this.joinTouchingMarks();
     });
+  }
+
+  /**
+   * Runs `run` together with this block's own late setup, or now if that is done.
+   * @param run - work that can wait as long as the input listeners can
+   */
+  public whenSetUp(run: () => void): void {
+    if (this.lateSetup?.pending === true) {
+      this.afterSetup.push(run);
+    } else {
+      run();
+    }
+  }
+
+  /**
+   * Finish the late setup now: a person is about to act in this block.
+   */
+  public finishSetup(): void {
+    this.lateSetup?.finishNow();
   }
 
   /**
@@ -563,7 +596,7 @@ export class Block extends EventsDispatcher<BlockEvents> {
    * @param dragHandle - The element to use as the drag handle
    * @param dragManager - DragManager instance to handle drag operations
    */
-  public setupDraggable(dragHandle: HTMLElement, dragManager: DragController): void {
+  public setupDraggable(dragHandle: HTMLElement, dragManager: Pick<DragController, 'setupDragHandle'>): void {
     /** Clean up any existing draggable */
     this.cleanupDraggable();
 
@@ -610,6 +643,11 @@ export class Block extends EventsDispatcher<BlockEvents> {
 
       log(`Error during '${methodName}' call: ${errorMessage}`, 'error');
     }
+  }
+
+  /** Whether the tool has this method, which {@link call} would run. */
+  public has(methodName: string): boolean {
+    return isFunction((this.toolInstance as unknown as Record<string, unknown>)[methodName]);
   }
 
   /** True when the tool asks before its block menu Delete removes it. */
@@ -882,6 +920,9 @@ export class Block extends EventsDispatcher<BlockEvents> {
   /** True while a change from `dispatchChange` (not a DOM mutation) is being reported. */
   public isDispatchedChange = false;
 
+  /** True while a change is being reported that no save can see: see `drawStyles`. */
+  public isDrawnOnlyChange = false;
+
   /** True while `dispatchChange` reports a change that touched no text. */
   private isTextUnchanged = false;
 
@@ -976,6 +1017,7 @@ export class Block extends EventsDispatcher<BlockEvents> {
     this.destroyCallbacks.clear();
     callbacks.forEach((cb) => cb());
 
+    this.lateSetup?.cancel();
     this.toolRenderer.destroy();
     this.mutationHandler.destroy();
     this.inputManager.destroy();
@@ -1251,6 +1293,13 @@ export class Block extends EventsDispatcher<BlockEvents> {
     return this.selectionManager.selected;
   }
 
+  /** Whether the tool can ever say that it is read-only. {@link readOnlyAskers} lists these blocks. */
+  public get canBeReadOnly(): boolean {
+    const { isReadOnly } = this.toolInstance;
+
+    return isFunction(isReadOnly) && Reflect.get(isReadOnly, NEVER_READ_ONLY) !== true;
+  }
+
   /** The tool's own read-only answer (BlockTool.isReadOnly). Ancestors are not asked here. */
   public get toolReadOnly(): boolean {
     return this.askTool('isReadOnly');
@@ -1333,6 +1382,12 @@ export class Block extends EventsDispatcher<BlockEvents> {
       this.toolRenderer.toolRenderedElement = result.newToolRoot;
     }
 
+    if (result.isDrawnOnly) {
+      this.reportDrawnChange();
+
+      return;
+    }
+
     this.inputManager.dropCache();
 
     if (!result.shouldFireUpdate) {
@@ -1348,6 +1403,18 @@ export class Block extends EventsDispatcher<BlockEvents> {
     this.call(BlockToolAPI.UPDATED);
     this.emit('didMutated', this);
   };
+
+  /** Listeners hear of it like of any change. Nothing is read again: no input and no text changed. */
+  private reportDrawnChange(): void {
+    this.isDrawnOnlyChange = true;
+
+    try {
+      this.call(BlockToolAPI.UPDATED);
+      this.emit('didMutated', this);
+    } finally {
+      this.isDrawnOnlyChange = false;
+    }
+  }
 
   /**
    * Remove redactor dom change event listener.

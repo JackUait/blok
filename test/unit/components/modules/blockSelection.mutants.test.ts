@@ -379,6 +379,19 @@ describe('BlockSelection — surviving mutants', () => {
       expect(blocks[1].selected).toBe(true);
       expect(blockSelection.anyBlockSelected).toBe(true);
     });
+
+    it('reads the page selection once for many blocks: each read after a change lays the page out', () => {
+      const { blockSelection, blocks } = createSetup();
+
+      window.getSelection()?.removeAllRanges();
+
+      const read = vi.spyOn(window, 'getSelection');
+
+      blocks.forEach((block) => blockSelection.selectBlock(block));
+
+      expect(blocks.length).toBeGreaterThan(1);
+      expect(read).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('toggleReadOnly', () => {

@@ -71,11 +71,9 @@ const EXEMPTIONS: Record<string, Exemption> = {
   // Mounted element is built (and scope-attributed) in another module.
   'components/utils/notifier/index.ts': { scopedBy: 'components/utils/notifier/draw.ts' },
   'components/modules/drag/DragController.ts': { scopedBy: 'components/modules/drag/preview/DragPreview.ts' },
-  'tools/callout/index.ts': { scopedBy: 'tools/callout/emoji-picker/index.ts' },
-  'tools/tabs/index.ts': { scopedBy: 'tools/callout/emoji-picker/index.ts' },
+  'components/shared/late-emoji-picker.ts': { scopedBy: 'tools/callout/emoji-picker/index.ts' },
   'tools/database/database-property-menu.ts': { scopedBy: 'tools/callout/emoji-picker/index.ts' },
   'tools/database/database-card-drawer.ts': { scopedBy: 'tools/callout/emoji-picker/index.ts' },
-  'tools/database/index.ts': { scopedBy: 'tools/callout/emoji-picker/index.ts' },
   'components/modules/blockEvents/composers/emojiTrigger.ts': { scopedBy: 'tools/callout/emoji-picker/index.ts' },
   'components/modules/pageTitle/icon-control.ts': { scopedBy: 'tools/callout/emoji-picker/index.ts' },
   'components/utils/popover/popover-desktop.ts': { scopedBy: 'components/utils/popover/popover-abstract.ts' },
@@ -122,6 +120,7 @@ const EXEMPTIONS: Record<string, Exemption> = {
   },
   'tools/image/download.ts': { reason: 'transient styleless <a download> clicked and removed' },
   'tools/video/index.ts': { reason: 'transient styleless <a download> clicked and removed' },
+  'components/utils/open-when-loaded.ts': { reason: 'unseen field that holds typed keys while an editor downloads, styled 100% inline; no utilities' },
   'tools/database/database-download.ts': { reason: 'transient styleless <a download> clicked and removed' },
   'tools/audio/index.ts': { reason: 'transient styleless <a download> clicked and removed' },
 };

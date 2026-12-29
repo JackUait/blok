@@ -1,9 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { beforeAll, describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import { DatabaseTableView, createTableState } from '../../../../src/tools/database/database-table-view';
 import type { TableHandlers, DatabaseTableViewOptions } from '../../../../src/tools/database/database-table-view';
 import { PopoverRegistry } from '../../../../src/components/utils/popover/popover-registry';
 import type { DatabaseRow, PropertyDefinition } from '../../../../src/tools/database/types';
+import { loadCellEditors } from './cells/helpers';
+
+beforeAll(loadCellEditors);
 
 // research/17 §1: a table date cell with a reminder.
 const schema: PropertyDefinition[] = [

@@ -8,6 +8,7 @@ import { Dom as $ } from '../../../dom';
 import { twMerge } from '../../../utils/tw';
 import { DRAG_CONFIG, PREVIEW_STYLES } from '../utils/drag.constants';
 import { tableGridRect } from '../utils/tableGrid';
+import { largest } from '../../../../shared/large-arrays';
 
 /** The selection plate and flash draw from these marks (main.css); a copy keeps them, so the ghost would show a plate. */
 const PLATE_MARKS = ['data-blok-plate', 'data-blok-plate-cover', 'data-blok-flash'];
@@ -27,6 +28,8 @@ const tableGhostRect = (content: HTMLElement): DOMRect | null => {
 
 export class DragPreview {
   private element: HTMLElement | null = null;
+  /** The pointer when the ghost got its `left` and `top`. */
+  private placedAt: { element: HTMLElement; x: number; y: number } | null = null;
   /** Pointer position inside the grabbed block, so the ghost keeps that spot under the pointer (Notion). */
   private grabX = 0;
   private grabY = 0;
@@ -170,9 +173,9 @@ export class DragPreview {
     const positions = blockInfo.map(info => info.top - firstTop);
 
     // Calculate total dimensions
-    const maxWidth = Math.max(...blockInfo.map(info => info.width), 0);
+    const maxWidth = Math.max(largest(blockInfo.map(info => info.width)), 0);
     const totalHeight = measured.length > 0
-      ? Math.max(...measured.map(info => info.bottom)) - firstTop
+      ? largest(measured.map(info => info.bottom)) - firstTop
       : 0;
 
     // Create stacked blocks
@@ -221,7 +224,9 @@ export class DragPreview {
   }
 
   /**
-   * Update preview position based on cursor coordinates
+   * Update preview position based on cursor coordinates. Only the first call
+   * places the box. Later ones shift it: a new `left` or `top` lays out the
+   * page, and after a layout the browser searches it for the pointer once more.
    * @param clientX - Cursor X position
    * @param clientY - Cursor Y position
    */
@@ -230,6 +235,16 @@ export class DragPreview {
       return;
     }
 
+    if (this.placedAt?.element === this.element) {
+      // Whole device pixels, as a box is drawn at, or the text would blur.
+      const snap = (shift: number): number => Math.round(shift * window.devicePixelRatio) / window.devicePixelRatio;
+
+      this.element.style.transform = `translate(${snap(clientX - this.placedAt.x)}px, ${snap(clientY - this.placedAt.y)}px)`;
+
+      return;
+    }
+
+    this.placedAt = { element: this.element, x: clientX, y: clientY };
     // The grab was measured from the content; the ghost starts at the block box.
     this.element.style.left = `${clientX - this.grabX - this.boxX}px`;
     this.element.style.top = `${clientY - this.grabY - this.boxY}px`;
@@ -282,5 +297,6 @@ export class DragPreview {
     }
 
     this.element = null;
+    this.placedAt = null;
   }
 }

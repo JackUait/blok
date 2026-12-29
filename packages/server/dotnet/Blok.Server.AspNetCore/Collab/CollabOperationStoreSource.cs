@@ -26,9 +26,21 @@ internal sealed class CollabOperationStoreSource(IServiceProvider provider)
     return options.CollabEnabled && options.CollabJournal
       ? new LocalCollabOperationStore(
           options.CollabDirectory,
+          UpdateLimit(options.CollabMaxMessageBytes),
           log: BlokServerServiceCollectionExtensions.CollabLog(provider))
       : null;
   });
+
+  /// <summary>
+  /// The built-in journal keeps whatever a socket may send, up to what a
+  /// record can hold. A lower message limit does not lower it: an HTTP edit
+  /// is not a socket message.
+  /// </summary>
+  internal static long UpdateLimit(int maxMessageBytes) =>
+      Math.Clamp(
+          maxMessageBytes,
+          LocalCollabOperationStore.DefaultMaxUpdateBytes,
+          CollabJournalCodec.MaxUpdateLength);
 
   internal ICollabOperationStore? Store => store.Value;
 

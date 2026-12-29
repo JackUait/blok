@@ -20,12 +20,12 @@ const HAND_WRITTEN = /(?<!\|\|\s*)\b\w+\.(?:metaKey \|\| \w+\.ctrlKey|ctrlKey \|
 
 /** File → how many hand-written reads it may have, and why. */
 const ALLOWED: Record<string, { count: number; why: string }> = {
-  'components/utils/mod-key.ts': { count: 1, why: 'The rule itself, for systems other than the Mac.' },
-  'components/utils/history-keys.ts': { count: 1, why: 'Undo keys of systems other than the Mac.' },
+  'components/utils/mod-key.ts': { count: 2, why: 'The rule itself and the undo keys, for systems other than the Mac.' },
   'components/utils/shortcut.ts': { count: 1, why: 'A tool that names CTRL takes Control on a Mac on purpose.' },
   'components/modules/ui.ts': { count: 1, why: 'A click on a link, not a key.' },
   'components/modules/blockEvents/composers/blockSelectionKeys.ts': { count: 1, why: 'Skips SelectionFormat when no chord is held; it checks the keys itself.' },
   'components/modules/blockEvents/composers/keyboardNavigation.ts': { count: 1, why: 'Only stands down: the arrow handlers leave the chord alone.' },
+  'components/modules/editing/early-input.ts': { count: 1, why: 'Only stands down: a letter is typing when no chord is held.' },
   'components/modules/uiControllers/controllers/gesture.ts': { count: 1, why: 'Any held key ends a typing step.' },
   'tools/database/database-calendar-view.ts': { count: 1, why: 'A click on an event, not a key.' },
   'tools/database/database-timeline-view.ts': { count: 1, why: 'A click on a row title, not a key.' },

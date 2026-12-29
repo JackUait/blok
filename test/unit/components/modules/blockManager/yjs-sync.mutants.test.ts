@@ -192,6 +192,7 @@ const createDocHarness = (): DocHarness => {
     addBlockAt,
     transactWithoutCapture,
     orderedIds,
+    getBlockPlacement: vi.fn(() => null),
     onBlocksChanged: vi.fn(() => vi.fn()),
     yMapToObject: vi.fn((map: YMap<unknown>): Record<string, unknown> => map.toJSON()),
     transact: vi.fn((fn: () => void) => fn()),
@@ -2181,6 +2182,34 @@ describe('BlockYjsSync — mutation kills', () => {
       harness.yjsSync.settleMaterialization('member-two');
 
       expect(stopCapturingSpy(harness)).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes the settling windows of blocks that arrive together with one timer', () => {
+      vi.useFakeTimers();
+
+      try {
+        const ids = Array.from({ length: 30 }, (_, index) => `member-${index}`);
+        const members = new Map(ids.map((id) => [id, createBlock({ id })]));
+        const harness = createHarness({ blocks: [createBlock({ id: 'anchor' })] });
+
+        composeSpy(harness.factory, (options) => members.get(options.id ?? '') ?? createBlock({ id: 'composed' }));
+        ids.forEach((id) => harness.doc.put(id, { type: 'paragraph' }));
+        harness.doc.setOrder(['anchor', ...ids]);
+
+        const timers = vi.spyOn(globalThis, 'setTimeout');
+
+        harness.emit({ blockIds: ids, type: 'batch-add', origin: 'remote' });
+
+        expect(timers.mock.calls.filter(([, delay]) => delay === 400)).toHaveLength(1);
+        expect([...members.values()].every((block) => harness.yjsSync.isMaterializing(block))).toBe(true);
+
+        vi.advanceTimersByTime(400);
+
+        expect([...members.values()].some((block) => harness.yjsSync.isMaterializing(block))).toBe(false);
+        expect(stopCapturingSpy(harness)).toHaveBeenCalledTimes(1);
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('restarts the settling window when the same block is materialised again', () => {

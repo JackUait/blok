@@ -163,7 +163,7 @@ describe('block.update planning', () => {
     expect(draft.get('h')?.data).toEqual({ text: [{ text: 'New' }], level: 2, label: 'clean' });
     expect(sanitizeBlockData).toHaveBeenCalledExactlyOnceWith('header', {
       text: [{ text: 'New' }], label: 'dirty',
-    });
+    }, false);
     expect(normalize).toHaveBeenCalledExactlyOnceWith({
       text: [{ text: 'New' }], level: 2, label: 'clean',
     });
@@ -435,6 +435,45 @@ describe('block.update planning', () => {
       expect.objectContaining({ code: 'UNVERIFIED_PAGE', commandIndex: 0, blockId: 'h', field: 'text' }),
       expect.objectContaining({ code: 'UNKNOWN_MARK_DROPPED', commandIndex: 0, blockId: 'h', field: 'text' }),
     ]);
+  });
+
+  it('a tool that writes into the data it checks changes nothing stored', () => {
+    const image = registered('image');
+    const tools = new Map(TOOLS);
+    const seen: unknown[] = [];
+
+    tools.set('image', tool('image', image.entry, {
+      ...image.runtime,
+      rejectWrite: (data) => {
+        seen.push(structuredClone(data.crop));
+        Object.assign(data.crop as Record<string, unknown>, { x: 99 });
+
+        return undefined;
+      },
+    }));
+    const snapshot = DocSnapshot.fromOutput({ blocks: [{ id: 'img', type: 'image', data: { url: 'u', crop: { x: 1 } } }] });
+
+    planBatch({
+      snapshot, batch: { commands: [{ name: 'block.update', args: { id: 'img', data: { alt: 'Alt' } } }] },
+      ctx: { ...plannerContext({ tools }), validate: () => [] }, stamp: { actorId: 'agent', at: 1 }, warnings: [],
+    });
+
+    expect(seen).toEqual([{ x: 1 }]);
+    expect(snapshot.get('img')?.data.crop).toEqual({ x: 1 });
+  });
+
+  it('hands the sanitizer the values of the command, not copies of them', () => {
+    const ctx = plannerContext();
+    const sanitize = vi.spyOn(ctx.ports, 'sanitizeBlockData');
+    const text = [{ text: 'First' }];
+    const list = [{ deep: [1] }];
+
+    planBatch({
+      snapshot: DocSnapshot.fromOutput(doc), batch: { commands: [{ name: 'block.update', args: { id: 'h', data: { text, list } } }] },
+      ctx: { ...ctx, validate: () => [] }, stamp: { actorId: 'agent', at: 1 }, warnings: [],
+    });
+
+    expect(sanitize.mock.calls[0]?.[1].list).toBe(list);
   });
 
   it('preserves earlier edit payloads and caller data through later updates and draft mutation', () => {
@@ -1169,7 +1208,7 @@ describe('Task9 controlling normalizer and placement boundaries', () => {
     });
     expect(sanitizeBlockData).toHaveBeenCalledWith('two', expect.objectContaining({
       title: [{ text: 'AB', marks: { bold: true } }],
-    }));
+    }), false);
   });
 
   it('removes omitted rich and ordinary keys from the normalizer whole-record result', () => {

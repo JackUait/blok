@@ -122,26 +122,24 @@ const resolveOffsetToNode = (
 ): { node: Node; nodeOffset: number } => {
   const textNodes = collectTextNodes(root);
 
-  const walk = (index: number, remaining: number): { node: Node; nodeOffset: number } => {
-    if (index >= textNodes.length) {
-      const lastText = textNodes[textNodes.length - 1];
+  const cursor = { index: 0, remaining: offset };
 
-      return lastText !== undefined
-        ? { node: lastText, nodeOffset: lastText.textContent?.length ?? 0 }
-        : { node: root, nodeOffset: 0 };
-    }
+  while (cursor.index < textNodes.length && cursor.remaining > (textNodes[cursor.index].textContent?.length ?? 0)) {
+    cursor.remaining -= textNodes[cursor.index].textContent?.length ?? 0;
+    cursor.index++;
+  }
 
-    const current = textNodes[index];
-    const length = current.textContent?.length ?? 0;
+  const current = textNodes.at(cursor.index);
 
-    if (remaining <= length) {
-      return { node: current, nodeOffset: remaining };
-    }
+  if (current !== undefined) {
+    return { node: current, nodeOffset: cursor.remaining };
+  }
 
-    return walk(index + 1, remaining - length);
-  };
+  const lastText = textNodes.at(-1);
 
-  return walk(0, offset);
+  return lastText !== undefined
+    ? { node: lastText, nodeOffset: lastText.textContent?.length ?? 0 }
+    : { node: root, nodeOffset: 0 };
 };
 
 /**

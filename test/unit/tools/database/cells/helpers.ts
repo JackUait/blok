@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 
+import { lateEditors } from '../../../../../src/tools/database/cells/lazy-editors';
 import type { CellEditorContext } from '../../../../../src/tools/database/cells/types';
 import type { PropertyDefinition, PropertyType, SelectOption } from '../../../../../src/tools/database/types';
 
@@ -46,4 +47,9 @@ export const press = (target: EventTarget, key: string, init: KeyboardEventInit 
 export const pressOutside = (): void => {
   document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+};
+
+/** For `beforeAll`: with the code there, a click opens these editors at once. */
+export const loadCellEditors = async (): Promise<void> => {
+  await lateEditors.load();
 };

@@ -2,6 +2,7 @@ import type { AutoScroll } from '../../components/modules/drag/utils/AutoScroll'
 import { copyGhostContext, mountGhost } from './copy-ghost-radius';
 import { createDatabaseAutoScroll, rowAutoScrollSpeed } from './database-auto-scroll';
 import { prefersReducedMotion } from '../../components/utils/reduced-motion';
+import { drawPictures } from '../../components/utils/picture-when-shown';
 import { DatabaseDropLine, DROP_LINE_FADE_MS } from './database-drop-line';
 import { PageDropCursor } from './database-card-drag';
 import type { CardPageDrop, CardPageSlot } from './database-card-drag';
@@ -155,6 +156,7 @@ export class DatabaseTableRowDrag {
     this.moving = selected.length > 1 ? selected : [rowEl];
     this.copies = this.moving.map((el) => {
       const rect = el.getBoundingClientRect();
+      drawPictures(el);
       const ghost = el.cloneNode(true) as HTMLElement;
 
       ghost.removeAttribute('data-blok-database-table-row');

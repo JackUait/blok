@@ -1,4 +1,5 @@
 import { IconPage20, IconPageEmpty20 } from '../../components/icons';
+import { createLazyImage } from '../../components/utils/near-viewport';
 import { safeImageSrc } from '../../components/utils/sanitize-url';
 import type { PageIcon } from './types';
 
@@ -17,8 +18,11 @@ const fitToSheet = (svg: string): string => svg.replace('width="20" height="20" 
 /** Notion's default page icon: the bare sheet for a page with no content, the lined sheet otherwise. */
 export const pageGlyph = (empty: boolean | undefined): string => fitToSheet(empty === true ? IconPageEmpty20 : IconPage20);
 
-/** The icon's content: an emoji, a safe image, or the glyph (the page glyph by default). */
-export const pageIconNode = (icon: PageIcon | undefined, fallback: string = IconPage20): Node => {
+/**
+ * The icon's content: an emoji, a safe image, or the glyph (the page glyph by default).
+ * `lazy` is for an icon in the document, which may be far below the screen.
+ */
+export const pageIconNode = (icon: PageIcon | undefined, fallback: string = IconPage20, { lazy = false }: { lazy?: boolean } = {}): Node => {
   if (icon?.type === 'emoji') {
     return document.createTextNode(icon.value);
   }
@@ -26,9 +30,9 @@ export const pageIconNode = (icon: PageIcon | undefined, fallback: string = Icon
   const src = icon?.type === 'image' ? safeImageSrc(icon.url) : null;
 
   if (src !== null) {
-    const img = document.createElement('img');
+    const img = lazy ? createLazyImage(src) : document.createElement('img');
 
-    img.src = src;
+    if (!lazy) img.src = src;
     img.alt = '';
 
     return img;

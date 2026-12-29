@@ -125,13 +125,13 @@ export const TAB_STYLES = [
 ].join(' ');
 /**
  * An empty filename takes no room at rest; it shows while the block is hovered or focused.
- * The `group-has-[[aria-expanded=true]]` rule keeps it while the language picker is open:
+ * The `group-has-[[data-popover-open]]` rule keeps it while the language picker is open:
  * the picker mounts on <body>, so opening it ends both hover and focus-within.
  */
 export const FILENAME_SLOT_STYLES = [
   'flex min-w-0 items-center gap-0.5 overflow-hidden',
   'before:content-[\'\'] before:shrink-0 before:w-px before:h-3.5 before:mx-0.5 before:bg-line-code',
-  'data-[empty=true]:hidden group-hover/code:data-[empty=true]:flex group-focus-within/code:data-[empty=true]:flex group-has-[[aria-expanded=true]]/code:data-[empty=true]:flex',
+  'data-[empty=true]:hidden group-hover/code:data-[empty=true]:flex group-focus-within/code:data-[empty=true]:flex group-has-[[data-popover-open]]/code:data-[empty=true]:flex',
 ].join(' ');
 /** Shows where the caret is, like `fibonacci() › if (n <= 1)`, while the code is focused. */
 export const BREADCRUMB_STYLES = 'flex flex-1 min-w-0 items-center justify-end gap-1 pb-1.5 font-mono text-xs text-text-soft whitespace-nowrap overflow-hidden select-none';
@@ -156,7 +156,7 @@ export const FILENAME_INPUT_STYLES = [
   '[field-sizing:content] rounded-(--blok-radius-inner,var(--blok-radius-control)) bg-fill-soft-overlay border-0 outline-hidden placeholder:text-text-off-overlay',
 ].join(' ');
 /** Same reveal as the filename slot, including while the language picker is open. */
-export const HEADER_CONTROLS_STYLES = 'ms-auto pb-0.5 flex shrink-0 items-center gap-1 opacity-0 group-hover/code:opacity-100 group-focus-within/code:opacity-100 group-has-[[aria-expanded=true]]/code:opacity-100 transition-opacity';
+export const HEADER_CONTROLS_STYLES = 'ms-auto pb-0.5 flex shrink-0 items-center gap-1 opacity-0 group-hover/code:opacity-100 group-focus-within/code:opacity-100 group-has-[[data-popover-open]]/code:opacity-100 transition-opacity';
 /** `h-*`/`min-w-*` keep every header button the same square size. */
 export const HEADER_BUTTON_STYLES = 'select-none gap-1 px-1.5 h-7 min-w-7 text-xs font-medium rounded-(--blok-radius-in-tab-framed,var(--blok-radius-inner,var(--blok-radius-control))) cursor-pointer bg-transparent border-0 text-text-soft transition-colors can-hover:hover:bg-fill-row-hover-overlay flex items-center justify-center';
 export const HEADER_BUTTON_MATCHED_STYLES = 'select-none gap-1 px-2 h-8.5 min-w-8.5 text-xs font-medium rounded-(--blok-radius-in-tab-framed,var(--blok-radius-inner,var(--blok-radius-control))) cursor-pointer bg-transparent border-0 text-text-soft transition-colors can-hover:hover:bg-fill-row-hover-overlay flex items-center justify-center';

@@ -89,6 +89,7 @@ const createMockYjsManager = (): YjsManager => {
     orderedIds: vi.fn((): string[] =>
       toJSON().map((block) => block.id).filter((id): id is string => typeof id === 'string')),
     getBlockById: vi.fn(() => undefined),
+    getBlockPlacement: vi.fn(() => null),
     onBlocksChanged: vi.fn(() => vi.fn()),
     fromJSON: vi.fn(),
     yMapToObject: vi.fn((yMap: YMap<unknown>) => {
@@ -449,46 +450,50 @@ describe('BlockYjsSync', () => {
       });
 
       // Undoing a change of the whole page updates every block at once.
-      it('does not look up every waiting block each time one is done', async () => {
-        const count = 200;
-        const ids = Array.from({ length: count }, (_, index) => `b${index}`);
-        const store = createBlocksStore(ids.map((id) => createMockBlock({ id, data: { text: 'old' } })));
+      describe('many blocks at once', () => {
+        /** Updates `count` blocks in one undo and waits until every window is closed. */
+        const updateMany = async (count: number): Promise<{ lookUps: number; checks: number }> => {
+          const ids = Array.from({ length: count }, (_, index) => `b${index}`);
+          const store = createBlocksStore(ids.map((id) => createMockBlock({ id, data: { text: 'old' } })));
 
-        repository = new BlockRepository();
-        repository.initialize(store);
-        yjsSync = new BlockYjsSync(createMockDependencies(mockYjsManager), repository, factory, mockHandlers, store);
-        mockOnBlocksChanged(mockYjsManager).mockImplementation((cb) => {
-          callback = cb as (event: BlockChangeEvent) => void;
+          repository = new BlockRepository();
+          repository.initialize(store);
+          yjsSync = new BlockYjsSync(createMockDependencies(mockYjsManager), repository, factory, mockHandlers, store);
+          mockOnBlocksChanged(mockYjsManager).mockImplementation((cb) => {
+            callback = cb as (event: BlockChangeEvent) => void;
 
-          return vi.fn();
+            return vi.fn();
+          });
+          yjsSync.subscribe();
+          mockGetBlockById(mockYjsManager).mockReturnValue(createMockYMap({ type: 'paragraph', data: createMockYMap({ text: 'new' }) }));
+
+          const lookUp = vi.spyOn(repository, 'getBlockById');
+          const check = vi.spyOn(Map.prototype, 'has');
+
+          ids.forEach((blockId) => callback({ blockId, type: 'update', origin: 'undo' }));
+          await vi.waitFor(() => expect(ids.some((id) => {
+            const block = repository.getBlockById(id);
+
+            return block !== undefined && yjsSync.isReconciling(block);
+          })).toBe(false));
+          const counts = { lookUps: lookUp.mock.calls.length, checks: check.mock.calls.length };
+
+          check.mockRestore();
+          lookUp.mockRestore();
+
+          return counts;
+        };
+
+        it('does not look up every waiting block each time one is done', async () => {
+          expect((await updateMany(200)).lookUps).toBeLessThan(200 * 40);
         });
-        yjsSync.subscribe();
-        mockGetBlockById(mockYjsManager).mockReturnValue(createMockYMap({ type: 'paragraph', data: createMockYMap({ text: 'new' }) }));
 
-        const lookUp = vi.spyOn(repository, 'getBlockById');
+        it('does not check every waiting block each time one is done', async () => {
+          const few = await updateMany(100);
+          const many = await updateMany(400);
 
-        ids.forEach((blockId) => callback({ blockId, type: 'update', origin: 'undo' }));
-        await vi.waitFor(() => expect(ids.some((id) => {
-          const block = repository.getBlockById(id);
-
-          return block !== undefined && yjsSync.isReconciling(block);
-        })).toBe(false));
-
-        expect(lookUp.mock.calls.length).toBeLessThan(count * 40);
-      });
-
-      // A paste opens one window for each block it adds, and none names its block.
-      it('looks up no waiting block while a window over the whole page is open', () => {
-        // Stays open for a frame after its body, as a paste's does.
-        yjsSync.withAtomicOperation(() => undefined, { extendThroughRAF: true });
-        repository.blocks.forEach((block) => yjsSync.noteSuppressedMutation(block));
-        yjsSync.withAtomicOperation(() => undefined);
-
-        const lookUp = vi.spyOn(repository, 'getBlockById');
-
-        yjsSync.withAtomicOperation(() => undefined);
-
-        expect(lookUp).not.toHaveBeenCalled();
+          expect(many.checks).toBeLessThan(few.checks * 6);
+        });
       });
 
       it('does not update when block not found', () => {

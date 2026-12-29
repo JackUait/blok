@@ -14,11 +14,13 @@ import type { Block } from "../../../../../src/components/block";
 import { DATA_ATTR } from "../../../../../src/components/constants";
 import { PageLink } from "../../../../../src/tools/page-link";
 import type { API } from "../../../../../types";
+import { noteStructureChange, registerBlockArray } from "../../../../../src/components/utils/block-structure";
 import { flatIndexForPlacement } from "../../../../../src/components/utils/tree-order";
 import type { TreePlacement } from "../../../../../src/components/utils/tree-order";
 import * as tooltip from "../../../../../src/components/utils/tooltip";
 import * as announcer from "../../../../../src/components/utils/announcer";
 import { finishColumnDropAnimations } from "../../../../../src/components/modules/drag/utils/ColumnDropAnimation";
+import { selectMany } from "../../../helpers/select-many";
 
 vi.mock(
   "../../../../../src/components/modules/drag/utils/ColumnDropAnimation",
@@ -164,6 +166,7 @@ const createDragManager = (
     selectedBlocks: [] as Block[],
     clearSelection: vi.fn(),
     selectBlock: vi.fn(),
+    ...selectMany,
   };
 
   const toolbar = {
@@ -283,8 +286,12 @@ describe("DragManager - Component Integration", () => {
     const rect = { top: 200, bottom: 250, left: 0, right: 100, width: 100, height: 50, x: 0, y: 200, toJSON: () => ({}) };
     // The drop looks under the pointer once more, after the preview is gone.
     const preview = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-blok-testid="drag-preview"]');
-    const startDrag = (): Block[] => {
-      const { dragManager, blocks } = createDragManager();
+    const startDrag = (register: (blocks: Block[]) => void = () => undefined): Block[] => {
+      const { dragManager, blocks, wrapper } = createDragManager();
+
+      register(blocks);
+      document.body.appendChild(wrapper);
+      wrapper.append(...blocks.map(({ holder }) => holder));
       const handle = document.createElement("div");
 
       dragManager.setupDragHandle(handle, blocks[0]);
@@ -341,6 +348,120 @@ describe("DragManager - Component Integration", () => {
       expect(measured).not.toContain(true);
       document.dispatchEvent(createMouseEvent("mouseup"));
     });
+
+    describe("with a real target on the mouse event", () => {
+      const moveOver = (target: HTMLElement, box: DOMRect): void => {
+        (target.getBoundingClientRect as Mock).mockReturnValue(box);
+        Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: 1000 });
+        Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: 1000 });
+        vi.mocked(document.elementFromPoint).mockClear();
+        target.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 240 }));
+      };
+
+      afterEach(() => {
+        Reflect.deleteProperty(document.documentElement, "clientWidth");
+        Reflect.deleteProperty(document.documentElement, "clientHeight");
+      });
+
+      it("takes what the browser found for the event and does not search the page again", () => {
+        const target = startDrag()[3].holder;
+
+        moveOver(target, new DOMRect(0, 200, 100, 50));
+
+        expect(document.elementFromPoint).not.toHaveBeenCalled();
+        expect(target).toHaveAttribute("data-drop-indicator", "bottom");
+        document.dispatchEvent(createMouseEvent("mouseup"));
+      });
+
+      it("searches when the pointer is outside the target, as for a scroller that captured the mouse", () => {
+        const target = startDrag()[3].holder;
+
+        moveOver(target, new DOMRect(0, 500, 100, 50));
+
+        expect(document.elementFromPoint).toHaveBeenCalledWith(50, 240);
+        document.dispatchEvent(createMouseEvent("mouseup"));
+      });
+    });
+
+    it("writes nothing to the target while the drop stays the same", () => {
+      const blocks = startDrag(registerBlockArray);
+      const target = blocks[3].holder;
+
+      (target.getBoundingClientRect as Mock).mockReturnValue(rect);
+      vi.mocked(document.elementFromPoint).mockReturnValue(target);
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 240 }));
+      expect(target).toHaveAttribute("data-drop-indicator", "bottom");
+
+      const writes = new MutationObserver(() => undefined);
+
+      writes.observe(target, { attributes: true, subtree: true });
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 51, clientY: 241 }));
+
+      expect(writes.takeRecords()).toHaveLength(0);
+      expect(target).toHaveAttribute("data-drop-indicator", "bottom");
+      document.dispatchEvent(createMouseEvent("mouseup"));
+    });
+
+    it("draws the line again when a block changed its place under a still drop", () => {
+      const blocks = startDrag(registerBlockArray);
+      const target = blocks[3].holder;
+
+      (target.getBoundingClientRect as Mock).mockReturnValue(rect);
+      vi.mocked(document.elementFromPoint).mockReturnValue(target);
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 240 }));
+
+      const writes = new MutationObserver(() => undefined);
+
+      writes.observe(target, { attributes: true });
+      noteStructureChange();
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 240 }));
+
+      expect(writes.takeRecords().length).toBeGreaterThan(0);
+      document.dispatchEvent(createMouseEvent("mouseup"));
+    });
+
+    it("moves the ghost after the hit test, which then lays out nothing", () => {
+      const blocks = startDrag();
+      const place = (): string => `${preview()?.style.left} ${preview()?.style.transform}`;
+      const seen: string[] = [];
+      const before = place();
+
+      vi.mocked(document.elementFromPoint).mockImplementation(() => {
+        seen.push(place());
+
+        return blocks[3].holder;
+      });
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 240 }));
+
+      expect(seen).toEqual([before]);
+      expect(place()).not.toBe(before);
+      document.dispatchEvent(createMouseEvent("mouseup"));
+    });
+
+    it("clears the old target only after it measured the new one", () => {
+      const blocks = startDrag();
+      const [, , old, next] = blocks.map(block => block.holder);
+      const marked: boolean[] = [];
+
+      (old.getBoundingClientRect as Mock).mockReturnValue(rect);
+      vi.mocked(document.elementFromPoint).mockReturnValue(old);
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 240 }));
+      expect(old).toHaveAttribute("data-drop-indicator");
+
+      (next.getBoundingClientRect as Mock).mockImplementation(() => {
+        marked.push(old.hasAttribute("data-drop-indicator"));
+
+        return rect;
+      });
+      vi.mocked(document.elementFromPoint).mockReturnValue(next);
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 240 }));
+
+      expect(marked.length).toBeGreaterThan(0);
+      expect(marked).not.toContain(false);
+      expect(old).not.toHaveAttribute("data-drop-indicator");
+      expect(next).toHaveAttribute("data-drop-indicator");
+      document.dispatchEvent(createMouseEvent("mouseup"));
+    });
   });
 
   describe("duplicateBlocksInPlace (Cmd+D)", () => {
@@ -366,7 +487,7 @@ describe("DragManager - Component Integration", () => {
         expect.objectContaining({ tool: "paragraph", placement: { parentId: null, afterId: "block-1" } })
       );
       expect(result).toEqual([dup]);
-      expect(toolbar.moveAndOpen).toHaveBeenCalledWith(dup);
+      expect(toolbar.moveAndOpen).toHaveBeenCalledWith(dup, undefined, { place: "before-paint" });
     });
 
     it("duplicates a multi-block selection together with each block's unselected nested descendants (M9)", async () => {
@@ -4323,6 +4444,7 @@ describe("DragManager - Component Integration", () => {
         selectedBlocks: [paragraphA, paragraphB],
         clearSelection: vi.fn(),
         selectBlock: vi.fn(),
+        ...selectMany,
       };
 
       const { dragManager, wrapper } = createDragManager({
@@ -5120,6 +5242,7 @@ describe("DragManager - Component Integration", () => {
           selectedBlocks: [],
           clearSelection,
           selectBlock: vi.fn((block: Block) => Object.assign(block, { selected: true })),
+          ...selectMany,
         } as unknown as BlokModules["BlockSelection"],
       });
       const [target, source] = blocks;
@@ -5154,6 +5277,7 @@ describe("DragManager - Component Integration", () => {
           selectedBlocks: [],
           clearSelection,
           selectBlock: vi.fn((block: Block) => Object.assign(block, { selected: true })),
+          ...selectMany,
         } as unknown as BlokModules["BlockSelection"],
       });
       const [target, source] = blocks;
@@ -5188,7 +5312,7 @@ describe("DragManager - Component Integration", () => {
 
         return Promise.resolve();
       });
-      const save = vi.fn(() => Promise.resolve({ blocks: saved }));
+      const savePart = vi.fn(() => Promise.resolve(saved));
       const setup = createDragManager();
       const crumbBlock = setup.blocks[3];
       const stubRoot = crumbBlock.holder.querySelector("[data-blok-element-content] > div") as HTMLElement;
@@ -5215,11 +5339,14 @@ describe("DragManager - Component Integration", () => {
       (crumbBlock as unknown as { tool: unknown }).tool = { isLayout: false, settings };
       const bindOutsideStep = vi.fn();
 
-      Object.assign(setup.modules.BlockManager, { removeBlock });
+      const removeTogether = vi.fn((blocks: readonly Block[], { addLastBlock }: { addLastBlock: boolean }) =>
+        Promise.all(blocks.map(block => removeBlock(block, addLastBlock))).then(() => undefined));
+
+      Object.assign(setup.modules.BlockManager, { removeBlock, removeTogether });
       // The removal makes the step: before it the top is an older one.
       Object.assign(setup.modules.YjsManager, { topUndoToken: vi.fn(() => (removed.any ? token : undefined)), bindOutsideStep });
       Object.assign(setup.modules, {
-        Saver: { save },
+        Saver: { savePart },
         ReadOnly: { isEnabled: false },
       });
       document.body.appendChild(setup.wrapper);
@@ -5235,7 +5362,7 @@ describe("DragManager - Component Integration", () => {
       ((crumbBlock.holder.querySelector("[data-blok-element-content]") as HTMLElement).getBoundingClientRect as Mock).mockReturnValue(new DOMRect(0, 200, 100, 44));
       document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 222 }));
 
-      return { ...setup, crumb, crumbBlock, removeBlock, save, token, bindOutsideStep };
+      return { ...setup, crumb, crumbBlock, removeBlock, removeTogether, savePart, token, bindOutsideStep };
     };
 
     // gate r10: a dragged block's nested child went to the page and stayed here too.
@@ -5245,7 +5372,7 @@ describe("DragManager - Component Integration", () => {
         { id: "block-1", type: "paragraph", data: { text: "P" }, content: ["child"] },
         { id: "child", type: "paragraph", data: { text: "C" }, parent: "block-1" },
       ];
-      const { blocks, modules, removeBlock, crumbBlock } = crumbSetup({ loadDocument: vi.fn(() => ({ blocks: [] })), saveDocument }, saved, target);
+      const { blocks, modules, removeBlock, removeTogether, crumbBlock } = crumbSetup({ loadDocument: vi.fn(() => ({ blocks: [] })), saveDocument }, saved, target);
       const child = createBlockStub({ id: "child", parentId: "block-1" });
 
       blocks.splice(1, 0, child);
@@ -5256,6 +5383,8 @@ describe("DragManager - Component Integration", () => {
 
       expect(saveDocument).toHaveBeenCalledWith("top", { blocks: [saved[0], saved[1]] });
       expect(removeBlock.mock.calls.map(([block]) => block.id)).toEqual(["child", "block-1"]);
+      // One removal for all of them: a table that loses its lines one by one saves every cell each time.
+      expect(removeTogether).toHaveBeenCalledTimes(1);
       expect(modules.BlockManager.move).not.toHaveBeenCalled();
     });
 
@@ -5285,14 +5414,14 @@ describe("DragManager - Component Integration", () => {
       const trail = vi.fn(() => [{ pageId: "root", title: "Root" }, { pageId: "top", title: "Here" }]);
       const settings = { loadDocument, saveDocument, trail };
       const { removeBlock, crumbBlock, modules, blocks } = crumbSetup(settings, undefined, "page-link", await renderLink(settings));
-      const moveTo = vi.fn();
+      const moveAllTo = vi.fn();
 
-      Object.assign(modules.BlockManager, { moveTo });
+      Object.assign(modules.BlockManager, { moveAllTo });
       expect(crumbBlock.holder.getAttribute("data-drop-indicator")).toBe("into");
       document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 222 }));
       await vi.runAllTimersAsync();
 
-      expect(moveTo).toHaveBeenCalledWith(blocks[0], { parentId: null, afterId: blocks[blocks.length - 1].id });
+      expect(moveAllTo).toHaveBeenCalledWith([blocks[0]], { parentId: null, afterId: blocks[blocks.length - 1].id });
       expect(modules.BlockSelection.selectBlock).toHaveBeenCalledWith(blocks[0]);
       expect(loadDocument).not.toHaveBeenCalled();
       expect(saveDocument).not.toHaveBeenCalled();
@@ -5349,7 +5478,7 @@ describe("DragManager - Component Integration", () => {
     // gate r10: text typed while the host loads the page must reach the page.
     it("saves the dragged blocks as they are after the page loads, not as they were at the drop", async () => {
       const saveDocument = vi.fn(() => Promise.resolve());
-      const typed = { blocks: [{ id: "block-1", type: "paragraph", data: { text: "Alpha typed" } }] };
+      const typed = [{ id: "block-1", type: "paragraph", data: { text: "Alpha typed" } }];
       const edits: { save?: Mock } = {};
       const loadDocument = vi.fn(() => {
         // The user types while the host loads the page.
@@ -5357,9 +5486,9 @@ describe("DragManager - Component Integration", () => {
 
         return { blocks: [] };
       });
-      const { save } = crumbSetup({ loadDocument, saveDocument });
+      const { savePart } = crumbSetup({ loadDocument, saveDocument });
 
-      edits.save = save;
+      edits.save = savePart;
       document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 222 }));
       await vi.runAllTimersAsync();
 

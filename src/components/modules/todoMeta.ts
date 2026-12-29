@@ -74,7 +74,7 @@ export class TodoMeta extends Module {
     button.setAttribute('aria-label', this.Blok.I18n.t(TODO_KEYS.assigneeLabel, { names: names.filter((name) => name !== '').join(', ') }));
     button.replaceChildren(...ids.map((id, index) => {
       const person = people.find(id);
-      const avatar = personAvatar({ name: person?.name ?? '', ...(person?.avatarUrl === undefined ? {} : { avatarUrl: person.avatarUrl }) }, 18);
+      const avatar = personAvatar({ name: person?.name ?? '', ...(person?.avatarUrl === undefined ? {} : { avatarUrl: person.avatarUrl }) }, 18, { lazy: true });
 
       avatar.classList.add(RING_CLASSES, ...(index === 0 ? [] : [STACKED_CLASSES]));
 
@@ -101,7 +101,7 @@ export class TodoMeta extends Module {
   private async openDue(block: Block, anchor: HTMLElement): Promise<void> {
     this.picker?.close();
     // Loaded on the first click: the picker and its styles live with the database.
-    const [{ openDateEditor }] = await Promise.all([import('../../tools/database/cells/date-editor'), loadSheet('database')]);
+    const [{ openDateEditor }] = await Promise.all([import('../../tools/database/cells/late-editors'), loadSheet('database')]);
 
     if (!anchor.isConnected || this.isDestroyed) {
       return;
@@ -132,7 +132,7 @@ export class TodoMeta extends Module {
     }
     this.picker?.close();
     const [{ openPersonEditor }, people] = await Promise.all([
-      import('../../tools/database/cells/person-editor'),
+      import('../../tools/database/cells/late-editors'),
       mentions.load(),
       loadSheet('database'),
     ]);

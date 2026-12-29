@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { DATA_ATTR } from '../../../../src/components/constants/data-attributes';
 import { CELL_BLOCKS_ATTR } from '../../../../src/tools/table/table-cell-blocks';
 import type { TableCellBlocks } from '../../../../src/tools/table/table-cell-blocks';
-import { TableGrid, ROW_ATTR, CELL_ATTR, CELL_COL_ATTR } from '../../../../src/tools/table/table-core';
+import { TableGrid, ROW_ATTR, CELL_ATTR, CELL_COL_ATTR, ownRows } from '../../../../src/tools/table/table-core';
 import {
   applyCellColors,
   applyCellPlacements,
@@ -501,6 +501,23 @@ describe('table-operations — surviving-mutant coverage', () => {
       expect(spy).not.toHaveBeenCalled();
       expect(position).toEqual({ row: 39, col: 9 });
       spy.mockRestore();
+    });
+
+    it('reads no other row of a big table, also after rows moved', () => {
+      const gridEl = new TableGrid({ readOnly: false }).createGrid(60, 3);
+      const cells = Array.from(gridEl.querySelectorAll<HTMLElement>(`[${CELL_ATTR}]`));
+      const reads = vi.spyOn(Element.prototype, 'hasAttribute');
+
+      expect(cells.map((cell) => getCellPosition(gridEl, cell)?.row)).toEqual(cells.map((_, at) => Math.floor(at / 3)));
+      expect(reads.mock.calls.length).toBeLessThan(cells.length * 5);
+      reads.mockRestore();
+
+      // The cells still say their old row: the place counts, not the stamp.
+      const rows = ownRows(gridEl);
+
+      rows[2].after(rows[50]);
+      expect(getCellPosition(gridEl, cells[150])?.row).toBe(3);
+      expect(getCellPosition(gridEl, cells[9])?.row).toBe(4);
     });
   });
 

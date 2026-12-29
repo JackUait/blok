@@ -3,6 +3,7 @@ declare module 'ws' {
   export interface ServerSocket {
     send(data: Uint8Array): void;
     terminate(): void;
+    close(code: number, reason: string): void;
     on(event: 'message', listener: (data: Uint8Array) => void): this;
     on(event: 'close', listener: () => void): this;
   }

@@ -193,7 +193,7 @@ pub(crate) fn to_json_node(value: &Value) -> Result<Value, DataError> {
     })
 }
 
-fn has_lone_surrogate(text: &[u16]) -> bool {
+pub(crate) fn has_lone_surrogate(text: &[u16]) -> bool {
     let mut i = 0;
     while i < text.len() {
         let unit = text[i];

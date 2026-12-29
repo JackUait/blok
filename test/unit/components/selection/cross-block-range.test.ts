@@ -511,6 +511,47 @@ describe('splitRangeByEditingHost in a long document', () => {
     expect(asked.mock.calls.length).toBeLessThan(8);
   });
 
+  it('tells that a selection covers several blocks without going through them', () => {
+    const { root, hosts } = buildHosts(Array.from({ length: 80 }, (_, index) => `line ${index}`));
+    const blockOf = vi.fn((node: Node): Block => createBlockStub(String(hosts.findIndex((host) => host.contains(node))), null));
+
+    selectRange(rangeAcross(hosts[2], 1, hosts[77], 3));
+
+    const asked = vi.spyOn(Range.prototype, 'intersectsNode');
+    const resolved = resolveCrossBlockTextSelection(root, blockOf);
+
+    expect(resolved?.startBlock.id).toBe('2');
+    expect(resolved?.endBlock.id).toBe('77');
+    expect(asked).not.toHaveBeenCalled();
+    expect(blockOf.mock.calls.length).toBeLessThan(5);
+    expect(resolved?.subRanges.map(({ input }) => input)).toEqual(hosts.slice(2, 78));
+  });
+
+  it('keeps the blocks it read first, for an edit that changes the page', () => {
+    const { root, hosts } = buildHosts(['one', 'two', 'three']);
+    const blocks = hosts.map((_, index) => createBlockStub(String(index), null));
+
+    selectRange(rangeAcross(hosts[0], 1, hosts[2], 3));
+
+    const resolved = resolveCrossBlockTextSelection(root, (node) => blocks[hosts.findIndex((host) => host.contains(node))]);
+    const read = resolved?.subRanges;
+
+    hosts[1].remove();
+
+    expect(resolved?.subRanges).toBe(read);
+    expect(read).toHaveLength(3);
+  });
+
+  it('covers both blocks when one end only touches its text', () => {
+    const { root, hosts } = buildHosts(['one', 'two']);
+
+    selectRange(rangeAcross(hosts[0], 3, hosts[1], 2));
+
+    const resolved = resolveCrossBlockTextSelection(root, (node) => createBlockStub(hosts[0].contains(node) ? '0' : '1', null));
+
+    expect(resolved?.subRanges.map(({ input }) => input)).toEqual(hosts);
+  });
+
   it('keeps hosts that hold another host, on either end', () => {
     const { root, hosts } = buildHosts(['before', 'outer ', 'middle', 'last ', 'after']);
     const nest = (host: HTMLElement): HTMLElement => {

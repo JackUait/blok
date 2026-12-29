@@ -7,11 +7,14 @@ import { CriticalError } from './errors/critical';
 import type { BlokEventMap } from './events';
 import { Modules } from './modules';
 import type { Collaboration } from './modules/collaboration';
+import { editingKit } from './modules/editing';
 import type { Renderer } from './modules/renderer';
 import { LogLevels, isEmpty, isFunction, isObject, isString, log, setLogLevel } from './utils';
 import { cloneOutputBlocks } from './utils/clone-output-blocks';
-import { BOOT_SHEET_WAIT_MS, loadSheet, loadSheets, sheetsOfTools, waitAtMost, whenIdle, writeLoadedSheets, type LazySheet } from './utils/lazy-styles';
+import { isMobileScreen } from './utils/browser';
+import { BOOT_SHEET_WAIT_MS, loadSheets, sheetsForEditing, sheetsForReading, waitAtMost, writeLoadedSheets, type LazySheet } from './utils/lazy-styles';
 import { expandPersistenceConfig, unwrapPersistedDocument } from './utils/persistence';
+import { normalizeReadOnlyConfig } from './utils/readonly-config';
 import { expandServerConfig } from './utils/server-config';
 import { normalizeOutputBlocks, pageFieldsOf } from '../shared/output-data';
 import { EventsDispatcher } from './utils/events';
@@ -76,20 +79,18 @@ export class Core {
           await this.start();
           await this.render();
 
-          const { BlockManager, Caret, UI, ModificationsObserver, TabSync, Paste } = this.moduleInstances;
+          const { BlockManager, Caret, UI, ModificationsObserver, TabSync, ReadOnly } = this.moduleInstances;
 
           UI.checkEmptiness();
           // Optional: unit fixtures build Core without the module.
           void TabSync?.start({
             loadedFromPersistence: this.loadedFromPersistence,
             isEmpty: BlockManager.blocks.every((block) => block.isEmpty),
+            ...(ModificationsObserver.wasEditedBeforeReady && { edited: true }),
           });
           ModificationsObserver.enable();
 
-          // Adding a sheet makes the browser restyle the whole page; do it before the first toolbox hover.
-          whenIdle(() => void loadSheet('block-preview'));
-          // So the first paste rarely waits for the paste code. Optional: unit fixtures build Core without it.
-          whenIdle(() => Paste?.warm());
+          ReadOnly.warmEditing();
 
           /**
            * A collaboration session is still empty at this point — its blocks
@@ -445,7 +446,18 @@ export class Core {
     // Fetched beside module setup; awaited below, so no block renders before them.
     // Same check as AgentAPI.hasAssistant: the Ask AI bar and its inline menu exist only then.
     const askAi: LazySheet[] = typeof this.config.agent?.assistant?.model === 'function' ? ['askai'] : [];
-    const sheets = loadSheets(['fonts', ...askAi, ...sheetsOfTools(this.config.tools)]);
+    const reading = normalizeReadOnlyConfig(this.config.readOnly).enabled;
+    // A stored document that is still loading, or one collaboration brings, is not known yet.
+    const isKnown = reading && this.pendingPersistedLoad === null && this.config.collaboration === undefined;
+    const readerSheets = sheetsForReading(this.config, isKnown ? this.config.data?.blocks : undefined);
+    // Before the blocks: a menu opened later would restyle them all. A window made narrow later loads it in SheetForm.
+    const phone: LazySheet[] = isMobileScreen() ? ['phone-sheet'] : [];
+    const sheets = loadSheets(['fonts', ...phone, ...askAi, ...(reading ? readerSheets : sheetsForEditing(this.config.tools))]);
+
+    // Started here, so it overlaps the modules' prepare(). ReadOnly waits for it and reports a failure.
+    if (!reading) {
+      editingKit.load().catch(() => undefined);
+    }
 
     const modulesToPrepare = [
       'I18n',
@@ -454,8 +466,6 @@ export class Core {
       'BlockManager',
       'Paste',
       'BlockSelection',
-      // Listens for a touch long press, which starts a block drag.
-      'DragManager',
       'RectangleSelection',
       'CrossBlockSelection',
       'ReadOnly',

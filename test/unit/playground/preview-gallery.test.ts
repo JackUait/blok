@@ -43,7 +43,7 @@ describe('renderPreviewGallery', () => {
   it('draws one card per toolbox entry that has a preview', () => {
     renderPreviewGallery({ container, tools: { Solo, Many }, translate: (key) => `t(${key})` });
 
-    const cards = container.querySelectorAll('[data-blok-interface="block-preview"] [data-blok-preview-card]');
+    const cards = container.querySelectorAll('.blok-toolbox-preview[data-blok-interface="block-preview"] [data-blok-preview-card]');
 
     expect(cards).toHaveLength(2);
     expect(cards[0].querySelector('[data-blok-preview="solo"]')).not.toBeNull();

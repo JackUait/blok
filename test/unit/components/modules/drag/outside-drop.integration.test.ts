@@ -14,9 +14,10 @@ import type { OutputBlockData } from '../../../../../types';
 
 interface TestEditor {
   isReady: Promise<unknown>;
+  blocks: { insertMany: (blocks: OutputBlockData[], index: number) => unknown };
   destroy: () => void;
   module: {
-    blockManager: { getBlockById: (id: string) => Block | undefined };
+    blockManager: { getBlockById: (id: string) => Block | undefined; getBlockDepth: (block: Block) => number };
     dragManager: {
       outsideDropSlot: (target: Element, clientX: number, clientY: number, toolName: string, clearOwn: () => void) => TreePlacement | null;
       clearOutsideDrop: () => void;
@@ -186,6 +187,20 @@ describe('a file from outside over a list row', () => {
     // No stylesheet here, so the 6px overhang a column adds by its neighbor reads as 0.
     expect(lineUnder('m1')).toEqual({ depth: '0', left: '6px', right: '6px' });
     expect(lineUnder('t1c')).toEqual({ depth: '0', left: '6px', right: '12px' });
+  });
+
+  it('looks at no more blocks when many stand above the row', () => {
+    const depths = vi.spyOn(editor.module.blockManager, 'getBlockDepth');
+
+    over('b1c', 503, 318);
+    const few = depths.mock.calls.length;
+
+    editor.module.dragManager.clearOutsideDrop();
+    editor.blocks.insertMany(Array.from({ length: 300 }, (_, i) => ({ id: `above-${i}`, type: 'paragraph', data: { text: 'above' } })), 0);
+    depths.mockClear();
+
+    expect(over('b1c', 503, 318)).toEqual({ parentId: 'b1c', afterId: null });
+    expect(depths.mock.calls.length).toBe(few);
   });
 
   it('takes every mark off when cleared', () => {

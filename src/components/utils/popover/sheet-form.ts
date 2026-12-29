@@ -1,6 +1,7 @@
 import { DATA_ATTR } from '../../constants/data-attributes';
 import { Dom } from '../../dom';
 import { lastPointerPress, type PointerPress } from '../last-pointer-press';
+import { showWithSheets } from '../lazy-styles';
 import { openLayer, type OpenLayer } from '../open-layers';
 import { SheetDrag } from '../sheet-drag';
 import { twMerge } from '../tw';
@@ -60,6 +61,7 @@ export class SheetForm {
     popover.insertBefore(this.overlay, popover.firstChild);
     popover.addEventListener('click', this.onClick, true);
     popover.setAttribute(DATA_ATTR.popoverSheet, '');
+    showWithSheets(popover, ['phone-sheet']);
 
     this.head = Dom.make('div', [], { [DATA_ATTR.popoverSheetHead]: '' });
     this.head.append(Dom.make('div', [], {
@@ -266,4 +268,9 @@ export const markSheetCards = (parts: Iterable<Element>, isRow: (part: Element) 
       row.setAttribute(DATA_ATTR.popoverSheetRow, index === 0 ? start : end);
     });
   }
+};
+
+/** Marks the cards of a menu drawn as a sheet. An item of the host's own HTML is no row. */
+export const markMenuCards = (items: HTMLElement): void => {
+  markSheetCards(items.children, (part) => part.hasAttribute(DATA_ATTR.popoverItem) && !part.hasAttribute(DATA_ATTR.popoverItemHtml));
 };

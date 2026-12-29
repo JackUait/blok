@@ -492,6 +492,7 @@ describe('BlockManager.setBlockParent applyPlacement delegation', () => {
       parentId: options.parentId ?? null,
       contentIds: options.contentIds ?? [],
       call: vi.fn(),
+      has: vi.fn(() => true),
       tool: { isLayout: false },
     } as unknown as Block;
   };
@@ -858,6 +859,7 @@ describe('BlockManager.insertMany hierarchy reconciliation', () => {
       preservedData: {},
       preservedTunes: {},
       call: vi.fn(),
+      has: vi.fn(() => true),
       destroy: vi.fn(),
     } as unknown as Block;
   };
@@ -1030,6 +1032,7 @@ describe('BlockManager yjs-sync wiring carries config.sanitizer', () => {
         data: (setData.mock.calls.at(-1) as unknown[] | undefined)?.[0] ?? {},
       })),
       call: vi.fn(),
+      has: vi.fn(() => true),
       destroy: vi.fn(),
       name: 'paragraph',
       on: vi.fn(),

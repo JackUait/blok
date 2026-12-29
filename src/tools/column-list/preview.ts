@@ -10,6 +10,9 @@ const PAGES: Record<number, { title: string; columns: string[] }> = {
 /** Line widths per column, so neighbours never look copy-pasted. */
 const WIDTHS = [[92, 70, 84, 52], [78, 96, 58, 80], [88, 64, 90, 46], [70, 90, 76, 60], [96, 60, 82, 70]];
 
+/** The dot of each column, in order. */
+const DOTS = ['orange', 'green', 'purple', 'pink', 'teal'];
+
 /**
  * A page with `count` columns of content that split apart from one block.
  * @param count - number of columns, 2..5
@@ -19,7 +22,7 @@ export const renderColumnsPreview = (count: number): HTMLElement => {
   const columns = page.columns.map((title, index) => h(
     'div',
     { 'data-column': '', style: `--i: ${index}` },
-    h('span', { 'data-dot': '' }),
+    h('span', { 'data-dot': DOTS[index] }),
     h('div', { 'data-title': '' }, title),
     ...WIDTHS[index].map(width => h('div', { 'data-line': '', style: `width: ${width}%` }))
   ));

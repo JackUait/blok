@@ -604,6 +604,33 @@ describe('YjsManager', () => {
     });
   });
 
+  describe('runAfterSavesOf', () => {
+    it('runs work in order, once the saves of its block that were in flight have landed', () => {
+      const ran: string[] = [];
+      const work = (name: string) => (): void => {
+        ran.push(name);
+      };
+      const [firstOfA, secondOfA, ofB] = ['a', 'a', 'b'].map((id) => manager.beginPendingBlockDataWrite(id));
+
+      manager.runAfterSavesOf('a', work('a1'));
+      manager.runAfterSavesOf('b', work('b1'));
+      manager.runAfterSavesOf('a', work('a2'));
+      manager.runAfterSavesOf('c', work('c, nothing in flight'));
+      const lateOfA = manager.beginPendingBlockDataWrite('a');
+
+      firstOfA();
+      firstOfA();
+      expect(ran).toEqual(['c, nothing in flight']);
+      secondOfA();
+      expect(ran).toEqual(['c, nothing in flight', 'a1', 'a2']);
+      ofB();
+      expect(ran).toEqual(['c, nothing in flight', 'a1', 'a2', 'b1']);
+      manager.runAfterSavesOf('a', work('a3'));
+      lateOfA();
+      expect(ran).toEqual(['c, nothing in flight', 'a1', 'a2', 'b1', 'a3']);
+    });
+  });
+
   describe('destroy', () => {
     it('cleans up all resources', () => {
       manager.addBlock({ id: 'block1', type: 'paragraph', data: { text: 'Test' } });

@@ -60,6 +60,23 @@ describe('LayoutDraftSession: when a collaborator\'s draft is abandoned', () => 
     expect(session.isAbandoned('d', draft, later + LAYOUT_MAKER_ABSENCE_MS + 1)).toBe(true);
   });
 
+  it('gives the room another number only when somebody comes or goes, or the connection does', () => {
+    session.notePresence(status([row([1], true), row([MAKER])]), T0);
+    const { roomStamp } = session;
+
+    session.notePresence(status([row([1], true), { ...row([MAKER]), blockId: 'moved' }]), T0 + 1);
+    expect(session.roomStamp).toBe(roomStamp);
+
+    const stamps = [status([row([1], true)]), status([row([1], true), row([8])]), status([row([1], true)], 'offline'), status([row([1], true)])]
+      .map((next) => {
+        session.notePresence(next, T0 + 2);
+
+        return session.roomStamp;
+      });
+
+    expect(new Set([roomStamp, ...stamps]).size).toBe(5);
+  });
+
   it('judges a list complete by connections, not by rows that fold one person\'s tabs', () => {
     // 20 people with 3 tabs each: 60 connections, past the 50 the status lists.
     const rows = Array.from({ length: 20 }, (_, i) => row([100 + 3 * i, 101 + 3 * i, 102 + 3 * i], i === 0));

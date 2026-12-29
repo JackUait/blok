@@ -1,10 +1,11 @@
 import type { BlokModules } from '../../../../types-internal/blok-modules';
+import type { Slices } from '../../../utils/slices';
 
 /**
  * InlineLifecycleManager coordinates initialization with retry logic.
  *
  * Responsibilities:
- * - Schedule initialization with requestIdleCallback
+ * - Schedule initialization for when the page is idle
  * - Retry if UI wrapper not ready
  * - Mark as initialized
  * - Guard against duplicate scheduling
@@ -38,7 +39,8 @@ export class InlineLifecycleManager {
 
   constructor(
     getBlok: () => BlokModules,
-    initialize: () => void
+    initialize: () => void,
+    private readonly setup: Pick<Slices, 'add'>
   ) {
     this.getBlok = getBlok;
     this.initialize = initialize;
@@ -108,10 +110,8 @@ export class InlineLifecycleManager {
       }
     };
 
-    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-      window.requestIdleCallback(() => {
-        scheduleWithTimeout();
-      }, { timeout: 2000 });
+    if (typeof window !== 'undefined') {
+      this.setup.add(scheduleWithTimeout);
     } else {
       scheduleWithTimeout();
     }

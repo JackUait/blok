@@ -1082,7 +1082,7 @@ describe('TableRowColControls — geometry and grip state', () => {
         }
 
         Object.defineProperty(firstRow, 'offsetTop', { value: 100, configurable: true });
-        observers.forEach(callback => callback([], {} as ResizeObserver));
+        observers.forEach(callback => callback([{ target: firstRow } as unknown as ResizeObserverEntry], {} as ResizeObserver));
 
         // A row that grew under a merged cell moves its grip with it.
         expect(rowGrip.style.top).toBe('120px');
@@ -1108,6 +1108,8 @@ describe('TableRowColControls — geometry and grip state', () => {
     it('draws a horizontal dot grid on a column grip and a vertical one on a row grip', () => {
       grid = createGrid(2, 2);
       controls = new TableRowColControls(baseOptions(grid, 2, 2));
+
+      controls.restoreVisibleGrips(0, 0);
 
       const colSvg = gripsIn(grid, GRIP_COL_ATTR)[0].querySelector('svg');
       const rowSvg = gripsIn(grid, GRIP_ROW_ATTR)[0].querySelector('svg');

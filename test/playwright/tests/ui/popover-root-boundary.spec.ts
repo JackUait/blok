@@ -2,7 +2,8 @@ import type { Locator, Page } from '@playwright/test';
 
 import type { Blok } from '@/types';
 import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
-import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
+import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
+import { holdBack } from '../helpers/hold-back';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
 declare global {
@@ -428,5 +429,104 @@ test.describe('root popover boundary', () => {
         return Math.abs(menuDelta - bookmarkDelta);
       }).toBeLessThanOrEqual(2);
     });
+  });
+});
+
+const PHONE_SHEET = /\/phone-sheet-[\w-]+\.mjs/;
+
+interface Frame { styled: boolean; block: boolean; menu: boolean }
+
+/** Notes in every frame whether the sheet styles are in, and whether a block or an open menu can be seen. */
+const watchFrames = (page: Page): Promise<void> => page.evaluate(() => {
+  const frames: Frame[] = [];
+  const seen = (element: Element | null): boolean =>
+    element !== null && element.getBoundingClientRect().height > 0 && getComputedStyle(element).visibility === 'visible' && getComputedStyle(element).opacity !== '0';
+  const look = (): void => {
+    const styles = [...document.querySelectorAll('#blok-styles, style[data-blok-styles]')].map((tag) => tag.textContent ?? '').join('');
+    const menu = document.querySelector('[data-blok-popover][data-blok-popover-opened="true"]');
+
+    frames.push({
+      styled: styles.includes('data-blok-popover-sheet-pulled'),
+      block: seen(document.querySelector('[data-blok-element]')),
+      // The root has no height of its own, its card has.
+      menu: menu !== null && getComputedStyle(menu).opacity !== '0' && seen(menu.querySelector('[data-blok-popover-container]')),
+    });
+    requestAnimationFrame(look);
+  };
+
+  Object.assign(window, { sheetFrames: frames });
+  look();
+});
+const framesOf = (page: Page): Promise<Frame[]> =>
+  page.evaluate(() => (window as unknown as { sheetFrames: Frame[] }).sheetFrames);
+
+/** Starts an editor without waiting for it. */
+const startEditor = async (page: Page, readOnly: boolean): Promise<void> => {
+  await page.goto(TEST_PAGE_URL);
+  await page.waitForFunction(() => typeof window.Blok === 'function');
+  await watchFrames(page);
+  await page.evaluate((reading) => {
+    const holder = document.createElement('div');
+
+    document.body.append(holder);
+    window.blokInstance = new window.Blok({ holder, readOnly: reading, data: { blocks: [{ id: 'a', type: 'paragraph', data: { text: 'A line' } }] } });
+  }, readOnly);
+};
+
+test.describe('the look of a phone sheet is a download of its own', () => {
+  test.beforeAll(() => {
+    ensureBlokBundleBuilt();
+  });
+
+  test('a reader on a phone sees no block before it is in, so no menu can open without it', async ({ browser }) => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const release = await holdBack(page, PHONE_SHEET);
+
+    await startEditor(page, true);
+    await expect.poll(async () => (await framesOf(page)).length).toBeGreaterThan(20);
+    expect((await framesOf(page)).filter(({ block }) => block)).toEqual([]);
+    release();
+    await expect.poll(async () => (await framesOf(page)).some(({ block }) => block)).toBe(true);
+
+    expect((await framesOf(page)).filter(({ block, styled }) => block && !styled)).toEqual([]);
+    await page.close();
+  });
+
+  test('a menu in a window made narrow after the start shows in no frame before it is in', async ({ browser }) => {
+    const page = await browser.newPage({ viewport: { width: 1000, height: 844 } });
+    const release = await holdBack(page, PHONE_SHEET);
+
+    await startEditor(page, false);
+    await page.evaluate(async () => {
+      await window.blokInstance?.isReady;
+      window.blokInstance?.on('blok mobile layout toggled', () => {
+        document.body.dataset.narrow = '';
+      });
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    // The editor closes its menus when it takes the phone layout.
+    await expect.poll(() => page.evaluate(() => 'narrow' in document.body.dataset)).toBe(true);
+    await page.locator('[contenteditable="true"]').first().click();
+    await page.getByTestId('settings-toggler').click();
+    const menu = page.getByTestId('block-tunes-popover');
+
+    await expect(menu).toHaveAttribute('data-blok-popover-opened', 'true');
+    await expect(menu).toHaveCSS('opacity', '0');
+    const before = (await framesOf(page)).length;
+
+    await expect.poll(async () => (await framesOf(page)).length).toBeGreaterThan(before + 5);
+    release();
+    await expect(menu).toHaveCSS('opacity', '1');
+    const card = menu.locator('[data-blok-popover-container]').first();
+
+    await card.evaluate((node) => Promise.allSettled(node.getAnimations().map((animation) => animation.finished)));
+    const { x, y, width, height } = await requireBoundingBox(card, 'sheet');
+
+    expect([x, width, Math.round(y + height)]).toEqual([0, 390, 844]);
+    const frames = await framesOf(page);
+
+    expect(frames.some(({ menu: shown }) => shown)).toBe(true);
+    expect(frames.filter(({ menu: shown, styled }) => shown && !styled)).toEqual([]);
+    await page.close();
   });
 });

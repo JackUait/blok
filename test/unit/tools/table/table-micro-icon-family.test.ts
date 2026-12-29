@@ -92,6 +92,10 @@ describe('table micro icons in the Blok Line family', () => {
     { type: 'col', width: '14', height: '10', viewBox: '3 5 14 10', rotation: 'rotate(90 10 10)', dimension: 'height' },
   ] as const)('$type grips crop IconTableGripDots20 without thickening dots or changing pill expansion', ({ type, width, height, viewBox, rotation, dimension }) => {
     const grip = requiredElement<HTMLElement>(grid, `[data-blok-table-grip-${type}="0"]`);
+
+    // The dots are drawn when the grip first opens.
+    grip.dispatchEvent(new MouseEvent('mouseenter'));
+    grip.dispatchEvent(new MouseEvent('mouseleave'));
     const svg = requiredElement<SVGSVGElement>(grip, 'svg');
 
     expect(dotsOf(svg)).toStrictEqual(dotsOf(svgOf(IconTableGripDots20)));

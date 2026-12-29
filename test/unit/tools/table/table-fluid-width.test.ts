@@ -3,6 +3,7 @@ import { Table } from '../../../../src/tools/table';
 import { MIN_COL_WIDTH } from '../../../../src/tools/table/table-core';
 import type { TableData, TableConfig } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 /**
  * Percent-mode ("fluid") tables use `table-layout: fixed` + `width: 100%` +
@@ -18,6 +19,7 @@ const createMockAPI = (): API => {
     i18n: { t: (key: string) => key },
     blocks: {
       delete: () => {},
+      insertMany: insertManyViaInsert,
       insert: () => {
         const holder = document.createElement('div');
 

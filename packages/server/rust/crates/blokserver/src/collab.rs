@@ -42,6 +42,16 @@ pub enum CollabError {
     Room(blok_collab_room::Error),
 }
 
+/// The built-in journal keeps whatever a socket may send, up to what a
+/// record can hold. A lower message limit does not lower it: an HTTP edit is
+/// not a socket message.
+fn journal_update_limit(max_message_bytes: i64) -> i64 {
+    max_message_bytes.clamp(
+        blok_collab_journal::DEFAULT_MAX_UPDATE_BYTES,
+        blok_collab_journal::MAX_UPDATE_LENGTH as i64,
+    )
+}
+
 impl std::fmt::Display for CollabError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -302,11 +312,10 @@ impl Inner {
                 // Only the built-in journal states its append limit.
                 Some(Arc::clone(store))
             } else if self.has_journal() {
-                // The built-in journal on its default limit, as C#
-                // constructs it.
                 let local = blok_collab_journal::Store::new(
                     &o.collab_directory,
                     blok_collab_journal::StoreOptions {
+                        max_update_bytes: journal_update_limit(o.collab_max_message_bytes),
                         log: log.clone(),
                         ..Default::default()
                     },

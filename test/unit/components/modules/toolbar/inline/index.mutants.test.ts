@@ -314,6 +314,28 @@ describe('InlineToolbar (mutation coverage)', () => {
       expect(wrapper?.parentElement).toBe(uiWrapper);
     });
 
+    it('mounts before the hover toolbar, which must stay the last child', async () => {
+      const hoverToolbar = document.createElement('div');
+
+      uiWrapper.appendChild(hoverToolbar);
+      Object.assign(blok.Toolbar, { nodes: { wrapper: hoverToolbar } });
+      await toolbar.tryToShow();
+
+      expect(uiWrapper.lastElementChild).toBe(hoverToolbar);
+      expect(hoverToolbar.previousElementSibling).toBe(toolbar.nodes.wrapper);
+    });
+
+    it('mounts last while the hover toolbar is inside a block', async () => {
+      const hoverToolbar = document.createElement('div');
+
+      blockHolder.appendChild(hoverToolbar);
+      Object.assign(blok.Toolbar, { nodes: { wrapper: hoverToolbar } });
+      await toolbar.tryToShow();
+
+      expect(uiWrapper.lastElementChild).toBe(toolbar.nodes.wrapper);
+      expect(hoverToolbar.parentElement).toBe(blockHolder);
+    });
+
     it('gives the wrapper its positioning, transition and hidden-child classes', async () => {
       await toolbar.tryToShow();
 

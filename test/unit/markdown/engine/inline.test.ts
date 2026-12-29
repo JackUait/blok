@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseMarkdown } from '../../../../src/markdown/engine';
 import type { InlineContext } from '../../../../src/markdown/engine/inline';
 import { parseInline } from '../../../../src/markdown/engine/inline';
@@ -409,5 +409,43 @@ describe('parseInline', () => {
       expect(() => inline(small, context)).not.toThrow();
       expect(bestRatio(() => fastest(large) / fastest(small))).toBeLessThan(24);
     }, 60_000);
+  });
+});
+
+// The servers run this on an interpreter, where a check per character was two thirds of a Markdown import.
+describe('plain text', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** How many expressions one leaf runs. */
+  const checksFor = (raw: string): number => {
+    const spies = [vi.spyOn(RegExp.prototype, 'test'), vi.spyOn(RegExp.prototype, 'exec')];
+
+    inline(raw);
+
+    const calls = spies.reduce((sum, spy) => sum + spy.mock.calls.length, 0);
+
+    vi.restoreAllMocks();
+
+    return calls;
+  };
+
+  it('is read in one step, however long it is', () => {
+    expect(checksFor('plain words here '.repeat(200))).toBe(checksFor('plain words here '));
+  });
+
+  it('is read in one step around a link', () => {
+    expect(checksFor(`${'word '.repeat(500)}www.example.com${' word'.repeat(500)}`)).toBe(checksFor('word www.example.com word'));
+  });
+
+  it('keeps every autolink literal, wherever it starts', () => {
+    expect(inline('a.b+c@d.co (WWW.x.yz) HTTPS://q.rs')).toStrictEqual([
+      link('mailto:a.b+c@d.co', [text('a.b+c@d.co')]),
+      text(' ('),
+      link('http://WWW.x.yz', [text('WWW.x.yz')]),
+      text(') '),
+      link('HTTPS://q.rs', [text('HTTPS://q.rs')]),
+    ]);
   });
 });

@@ -2,6 +2,8 @@ import { DATA_ATTR } from '../../../constants/data-attributes';
 
 /** Blocks marked on each side, so the next one already has the cursor when the pointer or a scroll reaches it. */
 const NEIGHBORS = 40;
+/** A scroll this many px short of the last marked block marks the next ones. */
+const LEAD = 500;
 
 /**
  * Shows `grabbing` on the parts of the editor the pointer can reach next.
@@ -10,6 +12,8 @@ const NEIGHBORS = 40;
 export class DragCursor {
   private readonly marked = new Set<Element>();
   private current: Element | null = null;
+  /** The first and last root block marked around the pointer. */
+  private run: { first: Element; last: Element } | null = null;
   private pointer: { x: number; y: number } | null = null;
 
   constructor(private readonly wrapper: HTMLElement, private readonly redactor: HTMLElement) {
@@ -31,10 +35,10 @@ export class DragCursor {
 
     this.current = part;
     this.mark(part);
-    if (part.parentElement === this.redactor) {
-      this.markSiblings(part, 'previousElementSibling');
-      this.markSiblings(part, 'nextElementSibling');
-    }
+    this.run = part.parentElement !== this.redactor ? null : {
+      first: this.markSiblings(part, 'previousElementSibling'),
+      last: this.markSiblings(part, 'nextElementSibling'),
+    };
   }
 
   public clear(): void {
@@ -42,13 +46,26 @@ export class DragCursor {
     this.marked.forEach((part) => part.removeAttribute(DATA_ATTR.dragCursor));
     this.marked.clear();
     this.current = null;
+    this.run = null;
   }
 
   private readonly onScroll = (): void => {
-    if (this.pointer !== null) {
+    if (this.pointer !== null && !this.isAhead(this.pointer.y)) {
       this.moveTo(document.elementFromPoint(this.pointer.x, this.pointer.y));
     }
   };
+
+  /** Whether the marked blocks still reach well past the pointer on both sides. */
+  private isAhead(y: number): boolean {
+    if (this.run === null) {
+      return false;
+    }
+
+    const { first, last } = this.run;
+
+    return (first.previousElementSibling === null ? first.getBoundingClientRect().top <= y : first.getBoundingClientRect().top <= y - LEAD)
+      && (last.nextElementSibling === null ? last.getBoundingClientRect().bottom >= y : last.getBoundingClientRect().bottom >= y + LEAD);
+  }
 
   /** The largest part of the editor around `element` that does not hold the blocks: a root block, or a toolbar. */
   private partOf(element: Element | null): Element | null {
@@ -65,14 +82,18 @@ export class DragCursor {
     return cursor.part;
   }
 
-  private markSiblings(part: Element, direction: 'previousElementSibling' | 'nextElementSibling'): void {
-    const cursor = { part: part[direction], left: NEIGHBORS };
+  /** Marks the blocks next to `part` and returns the farthest one. */
+  private markSiblings(part: Element, direction: 'previousElementSibling' | 'nextElementSibling'): Element {
+    const cursor = { part: part[direction], left: NEIGHBORS, farthest: part };
 
     while (cursor.part !== null && cursor.left > 0) {
       this.mark(cursor.part);
+      cursor.farthest = cursor.part;
       cursor.part = cursor.part[direction];
       cursor.left--;
     }
+
+    return cursor.farthest;
   }
 
   private mark(part: Element): void {

@@ -56,6 +56,11 @@ const isSegment = (item: unknown): boolean => {
     return false;
   }
 
+  // Plain text, as most segments are: `text` is its only key.
+  if (typeof item.text === 'string' && Object.keys(item).join() === 'text') {
+    return true;
+  }
+
   return (typeof item.text === 'string' && hasOnlyKeys(item, ['text', 'marks'])) ||
     (isRecord(item.embed) && hasOnlyKeys(item, ['embed', 'marks']));
 };

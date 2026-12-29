@@ -1,12 +1,12 @@
 import type { PlaceValue, PropertyDefinition, PropertyValue } from '../types';
-import { openDateEditor } from './date-editor';
 import { openFilesEditor } from './files-editor';
-import { openPersonEditor } from './person-editor';
+import { lateEditors } from './lazy-editors';
 import { openRelationEditor } from './relation-editor';
 import { openSelectEditor } from './select-editor';
 import { openTextEditor } from './text-editor';
 import type { CellEditorContext, CellEditorHandle } from './types';
 import { isPlaceValue, placeText, verificationStatus } from '../tier3-values';
+import { openWhenLoaded } from '../../../components/utils/open-when-loaded';
 import { safeHref } from '../../../components/utils/sanitize-url';
 import { IconCross16, IconMap16 } from '../../../components/icons';
 
@@ -394,7 +394,13 @@ const openEditorFor = (
     case 'status':
       return openSelectEditor(property, value, anchor, ctx);
     case 'date':
-      return openDateEditor(property, value, anchor, ctx);
+      return openWhenLoaded({
+        part: lateEditors,
+        label: property.name,
+        anchor,
+        open: ({ openDateEditor }) => openDateEditor(property, value, anchor, ctx),
+        onClose: ctx.onClose,
+      });
     case 'title':
     case 'text':
     case 'number':
@@ -404,7 +410,15 @@ const openEditorFor = (
     case 'phone':
       return openTextEditor(property, value, anchor, ctx);
     case 'person':
-      return openPersonEditor(property, value, anchor, ctx) ?? CLOSED;
+      if (ctx.people === undefined) return CLOSED;
+
+      return openWhenLoaded({
+        part: lateEditors,
+        label: property.name,
+        anchor,
+        open: ({ openPersonEditor }) => openPersonEditor(property, value, anchor, ctx) ?? CLOSED,
+        onClose: ctx.onClose,
+      });
     case 'files':
       return openFilesEditor(property, value, anchor, ctx);
     case 'relation':

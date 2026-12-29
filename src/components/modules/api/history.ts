@@ -71,7 +71,7 @@ export class HistoryAPI extends Module {
     }
 
     const { YjsManager, I18n, Toolbar } = this.Blok;
-    const applied = direction === 'undo' ? YjsManager.undo(true) : YjsManager.redo();
+    const applied = direction === 'undo' ? YjsManager.undo(true) : YjsManager.redo(true);
 
     if (applied) {
       Toolbar.hideUntilPointerMoves();

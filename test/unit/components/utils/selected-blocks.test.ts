@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DATA_ATTR } from '../../../../src/components/constants';
 import { SelectionFakeCursor } from '../../../../src/components/selection/fake-cursor';
+import { pageSelection } from '../../../../src/components/utils/page-selection';
 import { selectOnly } from '../../../../src/components/utils/selected-blocks';
 
 interface Fake { selected: boolean; writes: boolean[] }
@@ -48,6 +49,32 @@ describe('selectOnly', () => {
     window.getSelection()?.removeAllRanges();
     document.body.replaceChildren();
     vi.restoreAllMocks();
+  });
+
+  it('asks the page for its selection once, even while a field keeps the focus', () => {
+    const field = document.createElement('div');
+
+    field.tabIndex = 0;
+    document.body.appendChild(field);
+    field.focus();
+    window.getSelection()?.removeAllRanges();
+
+    // Selecting a block looks for a caret in it, and each look lays the page out.
+    const blocks = Array.from({ length: 20 }, () => ({
+      get selected() {
+        return false;
+      },
+      set selected(_next: boolean) {
+        pageSelection();
+      },
+    }));
+    const read = vi.spyOn(window, 'getSelection');
+
+    selectOnly(blocks, new Set(blocks));
+
+    expect(read).toHaveBeenCalledTimes(1);
+    pageSelection();
+    expect(read).toHaveBeenCalledTimes(2);
   });
 
   it('leaves exactly the given blocks selected', () => {

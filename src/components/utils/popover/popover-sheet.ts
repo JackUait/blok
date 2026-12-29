@@ -1,6 +1,5 @@
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
 
-import { DATA_ATTR } from '../../constants/data-attributes';
 import { isMobileScreen } from '../browser';
 import { isKeyboardModality } from '../input-modality';
 
@@ -9,7 +8,7 @@ import type { PopoverItem } from './components/popover-item';
 import { PopoverItemDefault, PopoverItemType } from './components/popover-item';
 import { PopoverDesktop } from './popover-desktop';
 import type { PopoverDesktopParams } from './popover-desktop';
-import { markSheetCards, SHEET_EXIT_TIMEOUT, SheetForm } from './sheet-form';
+import { markMenuCards, SHEET_EXIT_TIMEOUT, SheetForm } from './sheet-form';
 
 export interface SheetHead {
   title: string;
@@ -92,21 +91,17 @@ export class PopoverSheet extends PopoverDesktop {
 
   public override toggleItemHiddenByName(name: string, isHidden: boolean): void {
     super.toggleItemHiddenByName(name, isHidden);
-    this.markCards();
+    markMenuCards(this.nodes.items);
   }
 
   public override filterItems(query: string): void {
     super.filterItems(query);
-    this.markCards();
+    markMenuCards(this.nodes.items);
   }
 
   protected override appendItemElements(): void {
     super.appendItemElements();
-    this.markCards();
-  }
-
-  private markCards(): void {
-    markSheetCards(this.nodes.items.children, (part) => part.hasAttribute(DATA_ATTR.popoverItem) && !part.hasAttribute(DATA_ATTR.popoverItemHtml));
+    markMenuCards(this.nodes.items);
   }
 
   /** A field with focus brings the keyboard over the rows. */

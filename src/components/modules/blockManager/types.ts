@@ -51,7 +51,7 @@ export interface ComposeBlockOptions {
   parentId?: string;
   /** Array of child block ids */
   contentIds?: string[];
-  /** Bind events immediately instead of deferring via requestIdleCallback */
+  /** Bind events immediately instead of when the page is idle */
   bindEventsImmediately?: boolean;
   /** Timestamp of the last edit (milliseconds since epoch) */
   lastEditedAt?: number;

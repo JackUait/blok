@@ -1,5 +1,7 @@
 import { DATA_ATTR } from '../constants/data-attributes';
 import { getElementDirection, scrollFromInlineStart } from './direction';
+import { runLayoutSteps, watchLayout } from './layout-steps';
+import type { LayoutStep } from './layout-steps';
 
 /** Options for {@link ScrollThumb}. */
 export interface ScrollThumbOptions {
@@ -23,6 +25,8 @@ export interface ScrollThumbOptions {
    * is hidden with the thumb. Content changes are not watched: call `update`.
    */
   axis?: 'x' | 'y';
+  /** False while the card is closed: `updateBeforePaint` then measures nothing. */
+  shown?: () => boolean;
 }
 
 /** A thumb stays grabbable on a very long list. */
@@ -50,8 +54,9 @@ export class ScrollThumb {
   private readonly host: HTMLElement;
   private readonly scroller: HTMLElement;
   private readonly find: () => HTMLElement | null;
+  private readonly shown: () => boolean;
   private readonly ownsThumb: boolean;
-  private readonly resizeObserver: ResizeObserver | null;
+  private readonly resizes: ReturnType<typeof watchLayout>;
   private readonly rowsObserver: MutationObserver | null;
   private readonly sideways: boolean;
   /** False when the scroller came marked: a write on it can count as an edit of its block. */
@@ -61,11 +66,13 @@ export class ScrollThumb {
   private drag: { start: number; startScroll: number; pointerId: number } | null = null;
   private activityTimeout: ReturnType<typeof setTimeout> | null = null;
   private glideFrame: number | null = null;
+  private updateFrame: number | null = null;
 
-  constructor({ host, scroller, find, thumb, axis }: ScrollThumbOptions) {
+  constructor({ host, scroller, find, thumb, axis, shown }: ScrollThumbOptions) {
     this.host = host;
     this.scroller = scroller;
     this.find = find ?? ((): HTMLElement => scroller);
+    this.shown = shown ?? ((): boolean => true);
     this.sideways = axis === 'x';
     this.ownsThumb = thumb === undefined;
     this.element = thumb ?? document.createElement('div');
@@ -88,8 +95,7 @@ export class ScrollThumb {
     scroller.addEventListener('scroll', this.handleScroll, true);
     this.element.addEventListener('pointerdown', this.startDrag);
     // A list can change size with no scroll, as when a filter hides rows.
-    this.resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.update());
-    this.resizeObserver?.observe(scroller);
+    this.resizes = watchLayout([scroller], () => this.measure());
     if (this.sideways) {
       // No rows observer: every keystroke in a big table would force a layout read.
       this.rowsObserver = null;
@@ -101,40 +107,63 @@ export class ScrollThumb {
       return;
     }
     // Rows can change under a capped height, which resizes nothing.
-    this.rowsObserver = new MutationObserver(() => this.update());
+    this.rowsObserver = new MutationObserver(() => this.updateBeforePaint());
     this.rowsObserver.observe(scroller, { childList: true, subtree: true });
+  }
+
+  /**
+   * `update` once before the next paint, however often this is called. It reads
+   * the layout: right after a change of the page, that lays the whole page out
+   * one time more than the paint needs.
+   */
+  public updateBeforePaint(): void {
+    this.updateFrame ??= requestAnimationFrame(() => {
+      this.updateFrame = null;
+      if (this.shown()) {
+        this.update();
+      }
+    });
   }
 
   /** Sizes and places the thumb from the scroller's metrics. Hides it when the content fits. */
   public update(): void {
+    runLayoutSteps([() => this.measure()]);
+  }
+
+  /** The first step of {@link update}, for {@link runLayoutSteps}. The job always ends on a writing step. */
+  public measure(): LayoutStep {
     const scroller = this.find();
 
     if (scroller === null) {
-      return;
+      return () => undefined;
     }
     if (this.sideways) {
-      this.updateSideways(scroller);
-
-      return;
+      return this.measureSideways(scroller);
     }
 
     const viewport = scroller.clientHeight;
     const content = scroller.scrollHeight;
 
     if (content <= viewport || viewport === 0) {
-      this.element.hidden = true;
+      return () => {
+        this.element.hidden = true;
 
-      return;
+        return undefined;
+      };
     }
-    this.element.hidden = false;
 
     const track = this.track(scroller);
     const height = this.thumbHeight(scroller, track.height);
     const travel = track.height - height;
     const top = (scroller.scrollTop / (content - viewport)) * travel;
 
-    this.element.style.height = `${height}px`;
-    this.element.style.transform = `translateY(${Math.round(track.top + top)}px)`;
+    return () => {
+      this.element.hidden = false;
+      this.element.style.height = `${height}px`;
+      this.element.style.transform = `translateY(${Math.round(track.top + top)}px)`;
+
+      return undefined;
+    };
   }
 
   public destroy(): void {
@@ -151,7 +180,11 @@ export class ScrollThumb {
     this.element.removeEventListener('pointerdown', this.startDrag);
     this.endDrag();
     this.stopGlide();
-    this.resizeObserver?.disconnect();
+    if (this.updateFrame !== null) {
+      cancelAnimationFrame(this.updateFrame);
+      this.updateFrame = null;
+    }
+    this.resizes.disconnect();
     this.rowsObserver?.disconnect();
     if (this.activityTimeout !== null) {
       clearTimeout(this.activityTimeout);
@@ -163,25 +196,39 @@ export class ScrollThumb {
   }
 
   /** The sideways thumb: its rail is the track, and inline start is where the scroll starts. */
-  private updateSideways(scroller: HTMLElement): void {
+  private measureSideways(scroller: HTMLElement): LayoutStep {
     const viewport = scroller.clientWidth;
     const content = scroller.scrollWidth;
     const fits = content <= viewport || viewport === 0;
 
-    this.element.hidden = fits;
-    // Before the rail is measured: a hidden rail has no width.
-    this.host.hidden = fits;
-    if (fits) {
-      return;
+    if (fits || this.host.hidden) {
+      return () => {
+        this.element.hidden = fits;
+        this.host.hidden = fits;
+
+        // Shown before it is measured: a hidden rail has no width.
+        return fits ? undefined : () => this.placeSideways(scroller);
+      };
     }
 
+    return this.placeSideways(scroller);
+  }
+
+  private placeSideways(scroller: HTMLElement): LayoutStep {
+    const viewport = scroller.clientWidth;
+    const content = scroller.scrollWidth;
     const direction = getElementDirection(scroller);
     const width = this.thumbWidth(scroller);
     const travel = this.host.clientWidth - width;
     const offset = (scrollFromInlineStart(scroller, direction) / (content - viewport)) * travel;
 
-    this.element.style.width = `${width}px`;
-    this.element.style.transform = `translateX(${Math.round(offset) * (direction === 'rtl' ? -1 : 1)}px)`;
+    return () => {
+      this.element.hidden = false;
+      this.element.style.width = `${width}px`;
+      this.element.style.transform = `translateX(${Math.round(offset) * (direction === 'rtl' ? -1 : 1)}px)`;
+
+      return undefined;
+    };
   }
 
   private thumbWidth(scroller: HTMLElement): number {

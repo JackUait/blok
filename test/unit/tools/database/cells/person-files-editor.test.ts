@@ -1,10 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { beforeAll, describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import { openCellEditor } from '../../../../../src/tools/database/cells';
 import type { CellEditorContext } from '../../../../../src/tools/database/cells/types';
 import { PopoverRegistry } from '../../../../../src/components/utils/popover/popover-registry';
 import type { PropertyValue } from '../../../../../src/tools/database/types';
-import { editorRoot, makeAnchor, makeEditorContext, makeProperty, press } from './helpers';
+import { editorRoot, makeAnchor, makeEditorContext, makeProperty, press, loadCellEditors } from './helpers';
+
+beforeAll(loadCellEditors);
 
 const PEOPLE = [
   { id: 'u1', name: 'Ada Lovelace' },

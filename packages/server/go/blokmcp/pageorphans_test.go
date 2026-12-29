@@ -91,6 +91,13 @@ type brokenRuntime struct {
 	before   func()
 }
 
+// failNext takes the lock: the open's read ahead may still use the engine.
+func (b *brokenRuntime) failNext(op string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.fail = op
+}
+
 func (b *brokenRuntime) Invoke(ctx context.Context, op, input string, timeout *time.Duration) (string, error) {
 	b.mu.Lock()
 	if op == b.beforeOp && b.before != nil {
@@ -246,7 +253,7 @@ func TestAPageMadeBeforeABrokenCreateIsReported(t *testing.T) {
 // Pages made for a batch the engine then failed are reported.
 func TestPagesMadeBeforeABrokenRunAreReported(t *testing.T) {
 	stored := brokenStoredServer(t, `{"blocks":[]}`, "page-map")
-	stored.runtime.fail = "agentExecute"
+	stored.runtime.failNext("agentExecute")
 	ran, err := stored.execute(twoPages)
 	if err != nil {
 		t.Fatal(err)
@@ -276,7 +283,7 @@ func TestPagesMadeBeforeABrokenRunAreReported(t *testing.T) {
 // nothing was saved.
 func TestPagesMadeBeforeABrokenAnswerAreReported(t *testing.T) {
 	stored := brokenStoredServer(t, `{"blocks":[]}`, "page-map")
-	stored.runtime.fail = "mcpExecuteAnswer"
+	stored.runtime.failNext("mcpExecuteAnswer")
 	ran, err := stored.execute(`[{"name":"block.insert","args":{"type":"page"}}]`)
 	if err != nil {
 		t.Fatal(err)
@@ -392,6 +399,7 @@ func liveOrphanServer(t *testing.T, parent string, page ...string) *liveOrphans 
 	if err != nil {
 		t.Fatal(err)
 	}
+	awaitReadsAhead(t, server)
 	handle, _ := structured(t, opened.answer)["handle"].(string)
 	server.handles.mu.Lock()
 	live, ok := server.handles.entries[handle].session.(*liveSession)
@@ -475,9 +483,7 @@ func (r *failsSeededRead) Read(ctx context.Context, fields []convert.RichTextHTM
 // Pages made in live mode for a batch the engine then failed are reported.
 func TestLivePagesMadeBeforeABrokenRunAreReported(t *testing.T) {
 	live := liveOrphanServer(t, `{"blocks":[]}`)
-	live.runtime.mu.Lock()
-	live.runtime.fail = "agentExecute"
-	live.runtime.mu.Unlock()
+	live.runtime.failNext("agentExecute")
 	answer := live.execute(t, pageInsert)
 	pages := orphanedIDs(answer)
 	if len(pages) != 1 || pages[0] == "" || pages[0] == "doc" {
@@ -509,6 +515,8 @@ func TestLivePagesAreNotReportedWhenTheRoomCannotBeRead(t *testing.T) {
 	live.clashBeforeTheRun(t)
 	// Reads of SEEDED: the export before the batch, then the one after the refusal.
 	live.live.room.mu.Lock()
+	// The export made right after the open may have come before this reader.
+	live.live.room.held = nil
 	live.live.room.converter.HTML = &failsSeededRead{inner: live.live.room.converter.HTML, nth: 2}
 	live.live.room.mu.Unlock()
 	answer := live.execute(t, pageInsert, clashingInsert)
@@ -525,9 +533,7 @@ func TestALiveHalfMadePageIsReported(t *testing.T) {
 	// that read breaks. The parent has none to read.
 	live := liveOrphanServer(t, `{"blocks":[]}`, `{"blocks":[{"id":"x","type":"database-row","data":{"properties":{"body":{"blocks":[`+
 		`{"id":"n","type":"paragraph","data":{"text":"<b>PAGE</b>"}}]}}}}]}`)
-	live.runtime.mu.Lock()
-	live.runtime.fail = "htmlFieldsToSegments"
-	live.runtime.mu.Unlock()
+	live.runtime.failNext("htmlFieldsToSegments")
 	answer := live.execute(t, pageInsert)
 	pages := orphanedIDs(answer)
 	if len(pages) != 1 || pages[0] == "" || pages[0] == "doc" {
@@ -550,4 +556,20 @@ func TestAStoredHalfMadePageIsReported(t *testing.T) {
 		t.Fatalf("pages %v, orphaned %v", pages, got)
 	}
 	wantOrphaned(t, structured(t, ran.answer), got)
+}
+
+// awaitReadsAhead waits for what blok_open started. It uses the server's bundle,
+// which a test may replace after it.
+func awaitReadsAhead(t *testing.T, server *Server) {
+	t.Helper()
+	for range 2000 {
+		server.reads.mu.Lock()
+		left := len(server.reads.count)
+		server.reads.mu.Unlock()
+		if left == 0 {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatal("the read ahead of the first call did not end")
 }

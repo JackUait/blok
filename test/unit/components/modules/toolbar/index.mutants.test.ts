@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { Toolbar } from '../../../../../src/components/modules/toolbar/index';
 import type { ModuleConfig } from '../../../../../src/types-internal/module-config';
 import type { Block } from '../../../../../src/components/block';
@@ -9,6 +9,8 @@ import { BlockSettingsClosed } from '../../../../../src/components/events/BlockS
 import { computeVisualContentOffset, resolveVisualContentWidth } from '../../../../../src/components/modules/toolbar/content-alignment';
 import { getUserOS, isMobileScreen } from '../../../../../src/components/utils';
 import { Toolbox } from '../../../../../src/components/ui/toolbox';
+import { stubFrames } from '../../../helpers/stub-frames';
+import { editingKit } from '../../../../../src/components/modules/editing';
 
 /**
  * Equivalence classifications used in this file (proven against the source):
@@ -261,6 +263,9 @@ vi.mock('../../../../../src/components/utils/roving-tabindex', () => ({
     }
   },
 }));
+
+// Only the toolbox: the other parts need more than the utils mock has.
+vi.mock('../../../../../src/components/modules/editing/kit', () => import('../../../../../src/components/ui/toolbox'));
 
 vi.mock('../../../../../src/components/ui/toolbox', () => ({
   ToolboxEvent: {
@@ -521,7 +526,8 @@ const createToolbar = (options: CreateToolbarOptions = {}): Harness => {
   const ToolboxCtor = Toolbox as unknown as new () => ToolboxDouble;
   const toolbox = new ToolboxCtor();
 
-  intern(toolbar).toolboxInstance = toolbox;
+  // drawUI() builds one of its own.
+  intern(toolbar).toolboxInstance = options.bareNodes === true ? null : toolbox;
 
   return { toolbar, intern: intern(toolbar), blok, dispatcher, positioner, clickDrag, plusButton, settingsToggler, toolbox, registered };
 };
@@ -645,6 +651,11 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+// The toolbox comes with the editing kit.
+beforeAll(async () => {
+  await editingKit.load();
 });
 
 describe('Toolbar constructor callbacks', () => {
@@ -872,6 +883,74 @@ describe('Toolbar block actions visibility', () => {
   });
 });
 
+describe('Toolbar move that waits for the paint', () => {
+  const waiting = (): { h: ReturnType<typeof createToolbar>; block: ReturnType<typeof makeBlock>; paint: () => void } => {
+    const frames = stubFrames();
+    const h = createToolbar();
+    const block = makeBlock({ id: 'a' });
+
+    document.body.append(block.holder);
+    h.toolbar.moveAndOpen(block, undefined, { place: 'before-paint' });
+
+    return { h, block, paint: frames.next };
+  };
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+    vi.restoreAllMocks();
+  });
+
+  it('moves in the frame, not before', () => {
+    const { h, block, paint } = waiting();
+
+    expect(block.holder.contains(h.intern.nodes.wrapper ?? null)).toBe(false);
+    paint();
+    expect(block.holder.contains(h.intern.nodes.wrapper ?? null)).toBe(true);
+    expect(h.toolbar.opened).toBe(true);
+  });
+
+  it('is dropped by a close, a newer move and a block that left', () => {
+    const closed = waiting();
+
+    closed.h.toolbar.close();
+    closed.paint();
+    expect(closed.h.toolbar.opened).toBe(false);
+
+    const moved = waiting();
+    const other = makeBlock({ id: 'b' });
+
+    moved.h.toolbar.moveAndOpen(other);
+    moved.paint();
+    expect(other.holder.contains(moved.h.intern.nodes.wrapper ?? null)).toBe(true);
+
+    const left = waiting();
+
+    left.block.holder.remove();
+    left.paint();
+    expect(left.h.toolbar.opened).toBe(false);
+  });
+
+  it('is dropped by a hide until the pointer moves', () => {
+    const { h, paint } = waiting();
+
+    Object.assign(h.blok.UI, { forgetBlockHover: vi.fn() });
+    h.toolbar.hideUntilPointerMoves();
+    paint();
+
+    expect(h.toolbar.opened).toBe(false);
+  });
+
+  it('is dropped by a gesture that leaves the pointer over no block', () => {
+    const { h, paint } = waiting();
+
+    Object.assign(h.blok.UI, { forgetBlockHover: vi.fn(), ownerAtRest: () => null });
+    h.toolbar.settleAt({ x: 1, y: 1 });
+    paint();
+
+    expect(h.toolbar.opened).toBe(false);
+  });
+});
+
 describe('Toolbar block tunes toggler', () => {
   it('hides the settings toggler for a single empty block without tunes', () => {
     const h = createToolbar();
@@ -922,28 +1001,47 @@ describe('Toolbar block tunes toggler', () => {
 });
 
 describe('Toolbar.toggleReadOnly', () => {
-  it('defers drawing to the idle callback when the toolbar has not been drawn', async () => {
-    const h = createToolbar({ bareNodes: true });
-    const idleOptions: unknown[] = [];
-    let idleCallback: (() => Promise<void>) | undefined;
+  /** Holds the idle callbacks until the test runs them. */
+  const holdIdle = (): { options: unknown[]; run: () => void } => {
+    const held: Array<() => void> = [];
+    const options: unknown[] = [];
 
-    vi.stubGlobal('requestIdleCallback', (cb: () => Promise<void>, opts?: unknown): number => {
-      idleCallback = cb;
-      idleOptions.push(opts);
+    vi.stubGlobal('requestIdleCallback', (callback: () => void, given?: unknown): number => {
+      options.push(given);
 
-      return 1;
+      return held.push(callback);
     });
 
+    return { options, run: () => held.splice(0).forEach((callback) => callback()) };
+  };
+
+  it('defers drawing to the idle callback when the toolbar has not been drawn', async () => {
+    const h = createToolbar({ bareNodes: true });
+    const idle = holdIdle();
+
+    h.blok.ReadOnly.isEnabled = true;
     h.toolbar.toggleReadOnly(true);
 
-    expect(idleOptions).toEqual([{ timeout: 2000 }]);
+    expect(idle.options).toEqual([{ timeout: 2000 }]);
     expect(h.intern.nodes.wrapper).toBeUndefined();
 
-    await idleCallback?.();
+    idle.run();
 
+    await vi.waitFor(() => expect(h.intern.nodes.plusButton?.style.display).toBe('none'));
     expect(h.intern.nodes.wrapper?.classList.contains('tb-toolbar')).toBe(true);
-    expect(h.intern.nodes.plusButton?.style.display).toBe('none');
     expect(h.dispatcher.on.mock.calls.some((args) => args[0] === BlockHovered)).toBe(true);
+  });
+
+  it('draws one toolbar, for the last mode, when the mode changes before it is drawn', async () => {
+    const h = createToolbar({ bareNodes: true });
+    const idle = holdIdle();
+
+    h.toolbar.toggleReadOnly(false);
+    h.toolbar.toggleReadOnly(true);
+    idle.run();
+
+    await vi.waitFor(() => expect(h.intern.nodes.plusButton?.style.display).toBe('none'));
+    expect(h.dispatcher.on.mock.calls.filter((args) => args[0] === BlockHovered)).toHaveLength(1);
   });
 
   it('closes an open toolbar when read-only hides controls', () => {
@@ -1048,6 +1146,53 @@ describe('Toolbar.moveAndOpen', () => {
     expect(h.positioner.setHoveredTarget).toHaveBeenCalledWith(target);
     expect(h.intern.hoveredBlock).toBe(blockA);
     expect((blockA as unknown as BlockStubInstance).setupDraggableCalls.length).toBe(1);
+  });
+
+  it('moves with the buttons hidden and starts no fade nobody can see', () => {
+    const h = createToolbar();
+    const { actions, content } = h.intern.nodes;
+
+    h.toolbar.moveAndOpen(makeBlock({ id: 'a' }), undefined, { buttons: false });
+
+    expect(h.toolbar.opened).toBe(true);
+    expect(actions?.hasAttribute('data-blok-opened')).toBe(false);
+    expect(actions?.style.pointerEvents).toBe('none');
+    expect(content?.hasAttribute('data-blok-gutter-fade')).toBe(false);
+
+    h.toolbar.moveAndOpen(makeBlock({ id: 'b' }));
+
+    expect(actions?.hasAttribute('data-blok-opened')).toBe(true);
+    expect(content?.hasAttribute('data-blok-gutter-fade')).toBe(true);
+  });
+
+  it('measures the buttons over a left-edge control before it changes any of them', () => {
+    const h = createToolbar();
+    const block = makeBlock({ id: 'h', name: 'toggle' });
+    const arrow = document.createElement('span');
+    const actions = h.intern.nodes.actions;
+
+    if (actions === undefined) {
+      throw new Error('actions missing');
+    }
+    arrow.setAttribute('data-blok-toggle-arrow', '');
+    block.holder.appendChild(arrow);
+    actions.append(document.createElement('button'), document.createElement('button'));
+
+    const parts = [actions, ...Array.from(actions.querySelectorAll<HTMLElement>('*'))];
+    const stylesWhenMeasured = new Set<string>();
+
+    expect(parts.length).toBeGreaterThan(2);
+    parts.forEach((part) => vi.spyOn(part, 'getBoundingClientRect').mockImplementation(() => {
+      stylesWhenMeasured.add(parts.map(({ style }) => style.pointerEvents).join());
+
+      return new DOMRect(0, 0, 10, 10);
+    }));
+    rectOf(arrow, 0, 0, 10, 10);
+
+    h.toolbar.moveAndOpen(block);
+
+    expect(actions.style.pointerEvents).toBe('none');
+    expect(stylesWhenMeasured.size).toBe(1);
   });
 
   it('promotes the hovered block on toolbox.open after a hover with a plain target', () => {
@@ -1168,7 +1313,7 @@ describe('Toolbar.moveAndOpen', () => {
   it('returns early when the toolbar is not initialized yet', () => {
     const h = createToolbar();
 
-    h.intern.toolboxInstance = null;
+    h.toolbar.nodes.wrapper = undefined;
 
     expect(() => h.toolbar.moveAndOpen(makeBlock({ id: 'a' }))).not.toThrow();
     expect(h.toolbar.opened).toBe(false);

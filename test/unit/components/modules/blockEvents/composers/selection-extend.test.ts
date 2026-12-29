@@ -263,4 +263,16 @@ describe('Shift+click range (RULES C1)', () => {
   it('a click in a child of the anchor keeps the anchor', () => {
     expect(range('T', 'c2')).toEqual(['T']);
   });
+
+  it('takes a range of any length, and checks each block a fixed number of times', () => {
+    const lines = Array.from({ length: 12_000 }, (_, at) => `p${at}`);
+    const { tree, get } = build([{ id: 'T', name: 'toggle' }, { id: 'c1', parent: 'T' }, ...lines.map((id) => ({ id }))]);
+    const blocks = ['T', 'c1', ...lines].map((id, at) => at < 2 ? get(id) : tree.childrenOf(null)[at - 1]);
+    const last = blocks[blocks.length - 1];
+    const asked = vi.spyOn(SelectionTree.prototype, 'parentOf');
+
+    expect(ids(rangeSelection(tree, blocks[1], last, blocks))).toEqual(['c1', ...lines]);
+    expect(ids(rangeSelection(tree, last, blocks[0], blocks))).toEqual(['T', ...lines]);
+    expect(asked.mock.calls.length).toBeLessThan(blocks.length * 10);
+  });
 });

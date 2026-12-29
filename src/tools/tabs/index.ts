@@ -19,7 +19,8 @@ import { popoverOrSheet } from '../../components/utils/popover';
 import type { PopoverDesktop } from '../../components/utils/popover';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { rovingRadioGroup, type RovingRadioGroup } from '../../components/utils/roving-radio-group';
-import { EmojiPicker } from '../callout/emoji-picker';
+import { emojiPickerCode, LateEmojiPicker } from '../../components/shared/late-emoji-picker';
+import type { OnDemand } from '../../components/utils/on-demand';
 import { mountChildBlocks } from '../nested-blocks';
 import { TABS_ATTR, TAB_TOOL } from './constants';
 import { attachPillGestures } from './pill-gestures';
@@ -55,6 +56,11 @@ interface SeedData {
  * Each tab is a `tab` child block. Which tab is open is UI state, not data.
  */
 export class TabsTool implements BlockTool, TabsHandle {
+  /** Core downloads these while an editable page is idle. */
+  public static get 'blok.editingParts'(): Array<OnDemand<unknown>> {
+    return [emojiPickerCode];
+  }
+
   public static get 'blok.runtimePartsOwner'(): string {
     return 'tabs';
   }
@@ -94,7 +100,7 @@ export class TabsTool implements BlockTool, TabsHandle {
   private indicatorBox: PillBox | null = null;
   private roving: RovingRadioGroup | null = null;
   private menu: PopoverDesktop | null = null;
-  private emojiPicker: EmojiPicker | null = null;
+  private emojiPicker: LateEmojiPicker | null = null;
   private syncQueued = false;
   private evictionScheduled = false;
   private renaming = false;
@@ -590,8 +596,7 @@ export class TabsTool implements BlockTool, TabsHandle {
     this.stripResizeObserver?.disconnect();
     this.stripResizeObserver = null;
     this.closeMenu();
-    this.emojiPicker?.close();
-    this.emojiPicker?.getElement().remove();
+    this.emojiPicker?.destroy();
     this.emojiPicker = null;
   }
 
@@ -1217,18 +1222,10 @@ export class TabsTool implements BlockTool, TabsHandle {
       },
     };
 
-    if (this.emojiPicker === null) {
-      this.emojiPicker = new EmojiPicker({ ...handlers, i18n: this.api.i18n, locale: this.api.i18n.getLocale() });
-    }
-
-    const element = this.emojiPicker.getElement();
-
-    if (!element.isConnected) {
-      document.body.appendChild(element);
-    }
+    this.emojiPicker ??= new LateEmojiPicker({ i18n: this.api.i18n, locale: this.api.i18n.getLocale() });
     const current = pill.querySelector(`[${TABS_ATTR.pillIcon}]`)?.textContent ?? '';
 
-    void this.emojiPicker.open(pill, undefined, { ...handlers, current });
+    this.emojiPicker.open(pill, undefined, { ...handlers, current });
   }
 }
 

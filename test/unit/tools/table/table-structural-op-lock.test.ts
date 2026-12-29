@@ -4,6 +4,7 @@ import { TableCellBlocks } from '../../../../src/tools/table/table-cell-blocks';
 import type { TableData, TableConfig } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions } from '../../../../types';
 import type { TableModel } from '../../../../src/tools/table/table-model';
+import { insertManyViaInsert } from '../../helpers/insert-many-via-insert';
 
 /**
  * Tests for the structural operation lock infrastructure.
@@ -34,6 +35,7 @@ const createMockAPI = (): API => {
       delete: vi.fn(),
       getChildren: vi.fn().mockReturnValue([]),
       isSyncingFromYjs: false,
+      insertMany: insertManyViaInsert,
       insert: vi.fn().mockImplementation(() => {
         insertCounter++;
         const id = `block-${insertCounter}`;

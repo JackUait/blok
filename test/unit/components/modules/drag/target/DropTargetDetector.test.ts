@@ -5,6 +5,8 @@
 import { afterEach, beforeEach, describe, it, expect, vi, type Mock } from 'vitest';
 import { DropTargetDetector } from '../../../../../../src/components/modules/drag/target/DropTargetDetector';
 import type { Block } from '../../../../../../src/components/block';
+import { fakeResizeObserver } from '../../../../helpers/fake-resize-observer';
+import { registerBlockArray } from '../../../../../../src/components/utils/block-structure';
 import { DATA_ATTR } from '../../../../../../src/components/constants';
 import type { BlockManagerAdapter, DropTarget } from '../../../../../../src/components/modules/drag/target/DropTargetDetector';
 
@@ -266,6 +268,213 @@ describe('DropTargetDetector', () => {
 
       expect(det.findBlockInGutterDropZone(730, 60)).toBe(child);
       expect(det.findBlockInGutterDropZone(730, 20)).toBe(toggle);
+    });
+
+    it('measures every block once, not on each move, while the pointer is beside all of them', () => {
+      const blocks = Array.from({ length: 200 }, (_, index) => createMockBlock(`b${index}`));
+      const reads = { count: 0 };
+
+      blocks.forEach((block, index) => {
+        vi.spyOn(block.holder, 'getBoundingClientRect').mockImplementation(() => {
+          reads.count++;
+
+          return holderRect(index * 30, index * 30 + 30);
+        });
+      });
+      mockBlockManager.blocks = blocks;
+      registerBlockArray(blocks);
+
+      const det = new DropTargetDetector({ contentRect: { left: 300, right: 700 } }, mockBlockManager);
+
+      det.setSourceBlocks(blocks);
+      expect(det.findDropTargetBlock(document.body, 200, 1000).block).toBeUndefined();
+      reads.count = 0;
+      expect(det.findDropTargetBlock(document.body, 200, 1030).block).toBeUndefined();
+      expect(reads.count).toBeLessThan(20);
+    });
+
+    describe('with blocks that come to reach further during the drag', () => {
+      /** Three rows, 300-700 wide; `widen` lets the last two reach 1500. The pointer is far right, between those two. */
+      const page = (): { blocks: Block[]; widen: () => void; at: () => Block | undefined; end: () => void } => {
+        const reach = { right: 700 };
+        const blocks = [0, 1, 2].map((index) => {
+          const block = createMockBlock(`b${index}`);
+
+          vi.spyOn(block.holder, 'getBoundingClientRect')
+            .mockImplementation(() => new DOMRect(300, index * 30, (index === 0 ? 700 : reach.right) - 300, 20));
+          document.body.appendChild(block.holder);
+
+          return block;
+        });
+
+        mockBlockManager.blocks = blocks;
+        registerBlockArray(blocks);
+
+        const det = new DropTargetDetector({ contentRect: { left: 300, right: 700 } }, mockBlockManager);
+
+        det.setSourceBlocks([blocks[0]]);
+
+        return {
+          blocks,
+          widen: () => {
+            reach.right = 1500;
+          },
+          at: () => det.findDropTargetBlock(document.body, 1200, 57).block,
+          end: () => {
+            det.setSourceBlocks([]);
+            blocks.forEach(block => block.holder.remove());
+          },
+        };
+      };
+
+      it('sees it after a scroll inside a block', () => {
+        const { blocks, widen, at, end } = page();
+
+        expect(at()).toBeUndefined();
+        widen();
+        blocks[1].holder.dispatchEvent(new Event('scroll'));
+        expect(at()).toBe(blocks[2]);
+        end();
+      });
+
+      it('sees it after a block changed size', () => {
+        const observer = fakeResizeObserver();
+
+        try {
+          const { blocks, widen, at, end } = page();
+
+          expect(at()).toBeUndefined();
+          widen();
+          observer.report(blocks[2].holder);
+          expect(at()).toBe(blocks[2]);
+          end();
+          expect(observer.watched()).toBe(0);
+        } finally {
+          observer.restore();
+        }
+      });
+
+      it('keeps the measure while the page itself scrolls', () => {
+        const { blocks, at, end } = page();
+
+        at();
+
+        const measure = vi.mocked(blocks[1].holder.getBoundingClientRect);
+
+        measure.mockClear();
+        document.dispatchEvent(new Event('scroll'));
+        at();
+        expect(measure).not.toHaveBeenCalled();
+        end();
+      });
+    });
+
+    describe('over a table', () => {
+      const CELLS = 200;
+
+      afterEach(() => {
+        document.body.innerHTML = '';
+        Reflect.deleteProperty(document, 'elementsFromPoint');
+      });
+
+      /** A paragraph, a table of 200 cells with one block each at y 100-2100, and a paragraph under it. */
+      const page = (right = 700): { all: Block[]; cells: Block[]; table: Block; reads: { count: number }; make: (dragged: Block[]) => DropTargetDetector } => {
+        const reads = { count: 0 };
+        const place = (block: Block, top: number, bottom: number): Block => {
+          vi.spyOn(block.holder, 'getBoundingClientRect').mockImplementation(() => holderRect(top, bottom));
+
+          return block;
+        };
+        const table = place(createMockBlock('t', 'table'), 100, 2100);
+        const cells = Array.from({ length: CELLS }, (_, index) => {
+          const cell = document.createElement('div');
+          const block = { ...createMockBlock(`c${index}`), parentId: 't' } as Block;
+
+          vi.spyOn(block.holder, 'getBoundingClientRect').mockImplementation(() => {
+            reads.count++;
+
+            return new DOMRect(300, 100 + index * 10, right - 300, 9);
+          });
+          cell.setAttribute('data-blok-table-cell-blocks', '');
+          cell.appendChild(block.holder);
+          table.holder.appendChild(cell);
+
+          return block;
+        });
+        const row = document.createElement('div');
+
+        row.setAttribute('data-blok-table-row', '');
+        vi.spyOn(row, 'getBoundingClientRect').mockImplementation(() => new DOMRect(300, 100, right - 300, 2000));
+        const root = document.createElement('div');
+
+        root.setAttribute('data-blok-table-root', '');
+        table.holder.appendChild(root).appendChild(row);
+
+        const all = [place(createMockBlock('a'), 0, 100), table, ...cells, place(createMockBlock('z'), 2100, 2200)];
+
+        mockBlockManager.blocks = all;
+        mockBlockManager.getBlockById = vi.fn((id: string) => all.find(block => block.id === id));
+        mockBlockManager.getBlockIndex.mockImplementation((block: Block) => all.indexOf(block));
+        all.filter(block => !cells.includes(block)).forEach(block => document.body.appendChild(block.holder));
+        registerBlockArray(all);
+
+        return {
+          all, cells, table, reads,
+          make: (dragged) => {
+            const det = new DropTargetDetector({ contentRect: { left: 300, right: 700 } }, mockBlockManager);
+
+            det.setSourceBlocks(dragged);
+
+            return det;
+          },
+        };
+      };
+
+      it('takes the table from the margin and measures no cell', () => {
+        const { all, table, reads, make } = page();
+        const det = make([all[0]]);
+
+        expect(det.findDropTargetBlock(document.body, 200, 1000).block).toBe(table);
+        det.findDropTargetBlock(document.body, 10, 1000);
+        expect(reads.count).toBe(0);
+      });
+
+      it('measures no cell of a dragged table', () => {
+        const { all, table, cells, reads, make } = page();
+        const det = make([table, ...cells]);
+
+        expect(det.ownSlotTarget(500, 2150)).toBeNull();
+        expect(det.ownSlotTarget(500, 1000)?.block).toBe(table);
+        expect(reads.count).toBe(0);
+        expect(all).toHaveLength(CELLS + 3);
+      });
+
+      it('still knows dragged cell blocks whose table stays', () => {
+        const { cells, make } = page();
+
+        expect(make(cells.slice(0, 20)).ownSlotTarget(500, 105)?.block).toBe(cells[0]);
+      });
+
+      it('still finds a cell on the part of a wide table that is scrolled out of sight', () => {
+        const { all, table, cells, make } = page(1500);
+
+        // Between the first two cells, past the margin's reach.
+        expect(make([all[0]]).findDropTargetBlock(document.body, 1200, 109.2).block).toBe(cells[0]);
+        expect(make([table, ...cells]).ownSlotTarget(1200, 105)?.block).toBe(table);
+      });
+
+      it('finds the cell under a dragged row that lies over it, measuring only that cell', () => {
+        const { all, table, cells, reads, make } = page();
+        const last = all[all.length - 1];
+
+        Object.defineProperty(document, 'elementsFromPoint', { configurable: true, value: () => [last.holder, cells[199].holder] });
+
+        const det = make([last]);
+
+        // The row's holder is hit 3px above its own box. A drop on a cell goes beside its table.
+        expect(det.determineDropTarget(last.holder, 500, 2097, last)?.block).toBe(table);
+        expect(reads.count).toBeLessThan(20);
+      });
     });
 
     it('finds the block in the left and the right margin, up to 200px out', () => {

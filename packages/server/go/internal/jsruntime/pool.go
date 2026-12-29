@@ -52,6 +52,9 @@ const (
 type Failure struct {
 	Kind Kind
 	Err  error
+	// Agent marks an agent call. Every one runs before the host writes, so
+	// its message can say that nothing was written.
+	Agent bool
 }
 
 func (f *Failure) Error() string {
@@ -169,15 +172,24 @@ func ValidatePoolSize(size *int) error {
 
 // Pool is a fixed set of engines with the bundle loaded.
 type Pool struct {
-	// free holds one token per idle engine.
-	free chan struct{}
-	mu   sync.Mutex
+	mu sync.Mutex
 	// idle is a stack: an engine keeps what the bundle built for its last
 	// call, so the one used last serves the next call fastest.
-	idle    []*Runtime
-	timeout time.Duration
-	budget  int64
-	load    func() (*Runtime, error)
+	idle []*Runtime
+	// holders has the engines of each document in known, oldest first.
+	holders map[string][]*Runtime
+	known   []string
+	// sizes has the length of each document in known, as it was brought.
+	sizes map[string]int
+	busy  map[*Runtime]work
+	// waiters are the calls that wait for an engine, oldest first.
+	waiters []*waiter
+	// patience is how long a call waits for a busy engine that holds its
+	// document, copyPatience how long for one that is getting it.
+	patience, copyPatience time.Duration
+	timeout                time.Duration
+	budget                 int64
+	load                   func() (*Runtime, error)
 }
 
 // NewPool builds every engine up front from the embedded bundle.
@@ -230,7 +242,7 @@ func newPool(program *goja.Program, size int, timeout time.Duration, budget int6
 	if budget == 0 {
 		budget = DefaultMemoryBudget
 	}
-	p := &Pool{free: make(chan struct{}, size), timeout: timeout, budget: budget}
+	p := &Pool{holders: map[string][]*Runtime{}, sizes: map[string]int{}, busy: map[*Runtime]work{}, patience: holderPatience, copyPatience: copyPatience, timeout: timeout, budget: budget}
 	p.load = func() (*Runtime, error) { return loadGuarded(program, p.timeout, p.budget) }
 	for range size {
 		engine, err := p.load()
@@ -242,27 +254,12 @@ func newPool(program *goja.Program, size int, timeout time.Duration, budget int6
 	return p, nil
 }
 
-// put never blocks: free has room for a token of every engine.
 func (p *Pool) put(engine *Runtime) {
 	p.mu.Lock()
-	p.idle = append(p.idle, engine)
-	p.mu.Unlock()
-	p.free <- struct{}{}
-}
-
-func (p *Pool) take(ctx context.Context) (*Runtime, error) {
-	select {
-	case <-p.free:
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	}
-	p.mu.Lock()
 	defer p.mu.Unlock()
-	last := len(p.idle) - 1
-	engine := p.idle[last]
-	p.idle[last] = nil
-	p.idle = p.idle[:last]
-	return engine, nil
+	delete(p.busy, engine)
+	p.idle = append(p.idle, engine)
+	p.serve()
 }
 
 func loadGuarded(program *goja.Program, timeout time.Duration, budget int64) (*Runtime, error) {
@@ -304,6 +301,17 @@ func loadGuarded(program *goja.Program, timeout time.Duration, budget int64) (*R
 // least MinimumTimeout. Errors are a *Failure, a *ConstraintError, or
 // ctx.Err().
 func (p *Pool) Invoke(ctx context.Context, op, input string, timeout *time.Duration) (string, error) {
+	return p.invoke(ctx, op, len(input), func() (string, error) { return input, nil }, timeout)
+}
+
+// InvokeBringing is Invoke for a call that brings the first of its documents
+// whole. write gives the input, of about size bytes, once an engine that lacks
+// the document is chosen: the text is large, and work for nothing otherwise.
+func (p *Pool) InvokeBringing(ctx context.Context, op string, size int, write func() (string, error), timeout *time.Duration) (string, error) {
+	return p.invoke(Bringing(ctx), op, max(size, 1), write, timeout)
+}
+
+func (p *Pool) invoke(ctx context.Context, op string, size int, write func() (string, error), timeout *time.Duration) (string, error) {
 	limit := p.timeout
 	if timeout != nil {
 		if *timeout < MinimumTimeout {
@@ -314,21 +322,74 @@ func (p *Pool) Invoke(ctx context.Context, op, input string, timeout *time.Durat
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	engine, err := p.take(ctx)
+	// An engine that lacks the document says so at once. Asking one that holds
+	// it is less work than a second copy.
+	since := time.Now()
+	for {
+		result, engine, err := p.run(ctx, since, op, size, write, limit)
+		if err != nil || result != notKept || !p.lacks(documentsOf(ctx), engine, since) {
+			return result, err
+		}
+	}
+}
+
+// run runs the call on one engine, and gives the engine that is back in the pool.
+func (p *Pool) run(ctx context.Context, since time.Time, op string, size int, write func() (string, error), limit time.Duration) (string, *Runtime, error) {
+	engine, err := p.take(ctx, size, since)
+	if errors.Is(err, errKept) {
+		return Kept, nil, nil
+	}
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 
-	result, reusable, err := engine.guardedInvoke(ctx, op, input, limit, p.budget)
+	result, reusable := "", true
+	input, err := p.written(engine, write)
+	if err == nil {
+		result, reusable, err = engine.guardedInvoke(ctx, op, input, limit, p.budget)
+	}
 	if !reusable {
 		// A slot that is not refilled is lost for good, so a failed rebuild
 		// puts the spent engine back.
 		if fresh, loadErr := p.load(); loadErr == nil {
+			p.forget(engine)
 			engine = fresh
 		}
 	}
+	if err != nil {
+		p.dropBrought(engine)
+	} else if result != notKept {
+		p.mu.Lock()
+		p.remember(documentsOf(ctx), engine)
+		p.mu.Unlock()
+	}
 	p.put(engine)
-	return result, err
+	return result, engine, err
+}
+
+// written gives the input for engine. If write panics, the engine goes back to
+// the pool and the caller gets the panic.
+func (p *Pool) written(engine *Runtime, write func() (string, error)) (string, error) {
+	ended := false
+	defer func() {
+		if !ended {
+			p.dropBrought(engine)
+			p.put(engine)
+		}
+	}()
+	input, err := write()
+	ended = true
+	return input, err
+}
+
+// dropBrought forgets the document a failed call brought: the copy may have
+// failed too.
+func (p *Pool) dropBrought(engine *Runtime) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if name := p.busy[engine].brings; name != "" {
+		p.drop([]string{name}, engine)
+	}
 }
 
 // guardedInvoke runs one call under the deadline, the memory watchdog and ctx.

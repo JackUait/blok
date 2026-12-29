@@ -2,10 +2,11 @@
 //! bundle (docs/plans/2026-11-06-csharp-mcp-research/08-bundle-contract.md);
 //! this crate only does IO.
 
+use std::borrow::Cow;
 use std::sync::Arc;
 use std::time::Duration;
 
-use blok_jsruntime::{Options, Pool};
+use blok_jsruntime::{Documents, Options, Pool};
 use serde_json::Value;
 use serde_json::value::RawValue;
 
@@ -40,6 +41,68 @@ pub struct Bundle {
     /// Tests only: this op's answer loses this top-level member.
     #[cfg(test)]
     pub(crate) drop_member: std::sync::Mutex<Option<(&'static str, &'static str)>>,
+    /// Tests only: calls on a held document, and whether each sent it whole.
+    #[cfg(test)]
+    pub(crate) held_calls: std::sync::Mutex<Vec<(String, bool)>>,
+    /// Tests only: a whole document takes this long to write out.
+    #[cfg(test)]
+    pub(crate) slow_whole: std::sync::Mutex<Option<std::time::Duration>>,
+    /// Tests only: calls that sent what changed since a kept document.
+    #[cfg(test)]
+    pub(crate) change_calls: std::sync::atomic::AtomicUsize,
+    /// Tests only: see `BusyReads`.
+    #[cfg(test)]
+    busy: std::sync::Mutex<Option<Arc<BusyReads>>>,
+}
+
+/// Tests only: no engine is free for a call that may end unneeded.
+#[cfg(test)]
+#[derive(Default)]
+pub(crate) struct BusyReads {
+    /// Reads asked for, those waiting now, and the most that waited at once.
+    state: std::sync::Mutex<(usize, usize, usize)>,
+    free: tokio::sync::watch::Sender<bool>,
+}
+
+#[cfg(test)]
+impl BusyReads {
+    pub(crate) fn counts(&self) -> (usize, usize) {
+        let state = self.state.lock().unwrap();
+        (state.0, state.1)
+    }
+
+    pub(crate) fn most(&self) -> usize {
+        self.state.lock().unwrap().2
+    }
+
+    pub(crate) fn free(&self) {
+        self.free.send_replace(true);
+    }
+
+    fn join(&self) {
+        let mut state = self.state.lock().unwrap();
+        state.0 += 1;
+        state.1 += 1;
+        state.2 = state.2.max(state.1);
+    }
+
+    async fn wait(&self) {
+        let _ = self.free.subscribe().wait_for(|free| *free).await;
+    }
+
+    fn left(&self) {
+        self.state.lock().unwrap().1 -= 1;
+    }
+}
+
+/// A client's number past f64 crosses rmcp as a stand-in (lenient.rs); the
+/// engine reads it back as Infinity. mcpCheckCall keeps it: the step it gives
+/// back would carry Infinity as null.
+fn engine_numbers<'a>(op: &str, input: &'a str) -> Cow<'a, str> {
+    if op != "mcpCheckCall" && input.contains(crate::lenient::INFINITY_STAND_IN) {
+        return crate::lenient::restore_infinities(input).into();
+    }
+    input.into()
 }
 
 // A big batch can take seconds; the pool's own 10 s default would cut it.
@@ -93,6 +156,14 @@ impl Bundle {
             fail_room_read: std::sync::atomic::AtomicBool::new(false),
             #[cfg(test)]
             drop_member: std::sync::Mutex::default(),
+            #[cfg(test)]
+            held_calls: std::sync::Mutex::default(),
+            #[cfg(test)]
+            slow_whole: std::sync::Mutex::default(),
+            #[cfg(test)]
+            change_calls: std::sync::atomic::AtomicUsize::new(0),
+            #[cfg(test)]
+            busy: std::sync::Mutex::default(),
         }
     }
 
@@ -106,25 +177,128 @@ impl Bundle {
         Arc::clone(&self.pool)
     }
 
+    #[cfg(test)]
+    pub(crate) fn busy_reads(&self) -> Arc<BusyReads> {
+        let busy = Arc::<BusyReads>::default();
+        *self.busy.lock().unwrap() = Some(busy.clone());
+        busy
+    }
+
     pub async fn call_text(&self, op: &str, input: &str) -> Result<String, BundleError> {
-        // A client's number past f64 crosses rmcp as a stand-in (lenient.rs);
-        // the engine reads it back as Infinity. mcpCheckCall keeps it: the
-        // step it gives back would carry Infinity as null.
-        let restored;
-        let input = if op != "mcpCheckCall" && input.contains(crate::lenient::INFINITY_STAND_IN) {
-            restored = crate::lenient::restore_infinities(input);
-            restored.as_str()
-        } else {
-            input
-        };
+        self.call_on(&[] as &[&str], op, input).await
+    }
+
+    /// Like `call_text`, on the engine that holds one of these documents, if
+    /// it is free.
+    async fn call_on<'a>(
+        &self,
+        documents: impl Into<Documents<'a>>,
+        op: &str,
+        input: &str,
+    ) -> Result<String, BundleError> {
+        self.call_until(std::future::pending(), documents, op, input)
+            .await
+            .expect("a call that is always needed runs")
+    }
+
+    /// Like `call_on`, but waits for an engine only until `gone` ends, and
+    /// is None then.
+    pub(crate) async fn call_until<'a>(
+        &self,
+        gone: impl Future<Output = ()>,
+        documents: impl Into<Documents<'a>>,
+        op: &str,
+        input: &str,
+    ) -> Option<Result<String, BundleError>> {
+        let input = engine_numbers(op, input);
+        let input = input.as_ref();
+        #[cfg(test)]
+        if input.contains("\"documentKey\":") {
+            self.held_calls.lock().unwrap().push((op.to_owned(), false));
+            if input.contains("\"documentChange\":{") {
+                self.change_calls
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            }
+        }
         #[cfg(test)]
         if self.fails(op, input) {
-            return Err(BundleError(format!("{op}: failed for a test")));
+            return Some(Err(BundleError(format!("{op}: failed for a test"))));
         }
-        self.pool
-            .invoke_with(op, input, Some(CALL_TIMEOUT), Some(self.budget), Some(true))
-            .await
-            .map_err(|e| BundleError(format!("{op}: {e}")))
+        let timeout = Some(CALL_TIMEOUT);
+        let answer = self
+            .pool
+            .invoke_until(
+                gone,
+                documents,
+                op,
+                input,
+                timeout,
+                Some(self.budget),
+                Some(true),
+            )
+            .await?;
+        Some(answer.map_err(|e| BundleError(format!("{op}: {e}"))))
+    }
+
+    /// Like `call_until`, for a call that brings the first of the documents
+    /// whole. `write` gives the input, of about `size` bytes, once an engine
+    /// needs it.
+    pub(crate) async fn bring_until(
+        &self,
+        gone: impl Future<Output = ()>,
+        documents: &[&str],
+        op: &str,
+        size: usize,
+        write: impl Fn() -> String,
+    ) -> Option<Result<String, BundleError>> {
+        #[cfg(test)]
+        if self.fail.lock().unwrap().is_some() && self.fails(op, &write()) {
+            return Some(Err(BundleError(format!("{op}: failed for a test"))));
+        }
+        #[cfg(test)]
+        let mut gone = std::pin::pin!(gone);
+        #[cfg(test)]
+        if op == "agentKeepDocument" {
+            let busy = self.busy.lock().unwrap().clone();
+            if let Some(busy) = busy {
+                busy.join();
+                let needed = tokio::select! {
+                    () = &mut gone => false,
+                    () = busy.wait() => true,
+                };
+                busy.left();
+                if !needed {
+                    return None;
+                }
+            }
+        }
+        let timeout = Some(CALL_TIMEOUT);
+        let answer = self
+            .pool
+            .bring_until(
+                gone,
+                documents,
+                op,
+                size,
+                || self.written(op, &write()),
+                timeout,
+                Some(self.budget),
+                Some(true),
+            )
+            .await?;
+        Some(answer.map_err(|e| BundleError(format!("{op}: {e}"))))
+    }
+
+    /// A whole document as its engine gets it.
+    fn written(&self, op: &str, input: &str) -> String {
+        #[cfg(test)]
+        {
+            self.held_calls.lock().unwrap().push((op.to_owned(), true));
+            if let Some(slow) = *self.slow_whole.lock().unwrap() {
+                std::thread::sleep(slow);
+            }
+        }
+        engine_numbers(op, input).into_owned()
     }
 
     /// Tests only: whether `fail` fails this call.
@@ -148,9 +322,37 @@ impl Bundle {
 
     /// The answer's top-level members, kept as their exact JSON text.
     pub async fn call_raw(&self, op: &str, input: &str) -> Result<RawObject, BundleError> {
-        let text = self.call_text(op, input).await?;
+        self.call_raw_on(&[] as &[&str], op, input).await
+    }
+
+    /// Like `call_raw`, on the engine that holds one of these documents, if
+    /// it is free.
+    pub(crate) async fn call_raw_on<'a>(
+        &self,
+        documents: impl Into<Documents<'a>>,
+        op: &str,
+        input: &str,
+    ) -> Result<RawObject, BundleError> {
+        self.raw_of(op, &self.call_on(documents, op, input).await?)
+    }
+
+    /// Like `call_raw_on`, for a call that brings the first of the documents
+    /// whole.
+    pub(crate) async fn bring_raw(
+        &self,
+        documents: &[&str],
+        op: &str,
+        size: usize,
+        write: impl Fn() -> String,
+    ) -> Result<RawObject, BundleError> {
+        let needed = std::future::pending();
+        let answer = self.bring_until(needed, documents, op, size, write).await;
+        self.raw_of(op, &answer.expect("a call that is always needed runs")?)
+    }
+
+    fn raw_of(&self, op: &str, text: &str) -> Result<RawObject, BundleError> {
         #[allow(unused_mut)]
-        let mut raw = RawObject::parse(&text).map_err(|e| BundleError(format!("{op}: {e}")))?;
+        let mut raw = RawObject::parse(text).map_err(|e| BundleError(format!("{op}: {e}")))?;
         #[cfg(test)]
         if let Some((dropping, member)) = *self.drop_member.lock().unwrap()
             && op == dropping
@@ -197,6 +399,15 @@ impl RawObject {
             .and_then(|raw| serde_json::from_str(raw.get()).ok())
     }
 
+    pub fn to_value(&self) -> Value {
+        Value::Object(
+            self.0
+                .iter()
+                .filter_map(|(key, raw)| Some((key.clone(), serde_json::from_str(raw.get()).ok()?)))
+                .collect(),
+        )
+    }
+
     pub fn text(&self, key: &str) -> Option<&str> {
         self.get(key).map(RawValue::get)
     }
@@ -233,12 +444,14 @@ mod members {
 #[derive(Clone, Default)]
 pub struct Obj {
     text: String,
+    next_document: Option<String>,
 }
 
 impl Obj {
     pub fn new() -> Obj {
         Obj {
             text: String::from("{"),
+            next_document: None,
         }
     }
 
@@ -271,6 +484,16 @@ impl Obj {
         self.key(key);
         self.text.push_str(raw);
         self
+    }
+
+    /// The key an engine keeps the document by that a batch leaves.
+    pub(crate) fn next_document(mut self, key: &str) -> Obj {
+        self.next_document = Some(key.to_owned());
+        self.str("nextDocumentKey", key)
+    }
+
+    pub(crate) fn take_next_document(&mut self) -> Option<String> {
+        self.next_document.take()
     }
 
     pub fn finish(mut self) -> String {

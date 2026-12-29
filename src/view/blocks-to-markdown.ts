@@ -21,11 +21,14 @@ import {
   markdownDestination,
   markdownTextEscaper,
   serializeBlocksToMarkdown,
-  withMarkdownTitle
+  withMarkdownTitle,
+  writeMarkdownPart
 } from '../markdown/blocks-to-markdown-core';
-import type { FootnoteSink, InlineBackend, MarkdownDegradation, SerializableBlock, TextEscaper } from '../markdown/blocks-to-markdown-core';
+import type { FootnoteSink, InlineBackend, MarkdownDegradation, MarkdownPart, SerializableBlock, TextEscaper } from '../markdown/blocks-to-markdown-core';
 import { walkBlocks } from './block-walk';
-import { buildDocumentModel } from './document-model';
+import { buildDocumentModel, contentIdsOf, keepsShape, normalizeViewBlock, parentIdOf } from './document-model';
+import type { ViewBlock } from './document-model';
+import { viewDataToHtml } from './rich-text-input';
 import { needsTokenizing, parseInlineFragment } from './html-text';
 
 import type { LooseOutputData, OutputData } from '../../types';
@@ -64,6 +67,12 @@ const attr = (node: HtmlChildNode, name: string): string | null => {
 
   return node.attrs.find((candidate) => candidate.name === name)?.value ?? null;
 };
+
+/** A block that stands for another page: what is under it is not shown. */
+const isLeafPage = (block: ViewBlock): boolean => block.type === 'page-link' || isPagePointer(block.type, block.data);
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isBlank = (text: string): boolean => text.trim() === '';
 
@@ -298,13 +307,85 @@ const htmlInlineBackend = (pages: PageOptions): InlineBackend => ({
   },
 });
 
+interface OpenBlock {
+  id: string;
+  content: string[];
+  /** How many children were read. */
+  read: number;
+}
+
+/**
+ * What {@link flattenModel} gives, in one walk, for a document saved the way the editor and the
+ * servers save it: current blocks, each right after its parent and in the order its parent lists.
+ * Undefined for any other, which needs the model.
+ * @param data - saved document
+ */
+const flattenInOrder = (data: OutputData | LooseOutputData | null | undefined): SerializableBlock[] | undefined => {
+  const out: SerializableBlock[] = [];
+  const ids = new Set<string>();
+  /** The parents above the next block. */
+  const open: OpenBlock[] = [];
+  /** Close every block below `parentId`. False when a child its `content` lists never came. */
+  const closeTo = (parentId: string | null): boolean => {
+    while (open.length > 0 && open[open.length - 1].id !== parentId) {
+      const closed = open.pop();
+
+      if (closed !== undefined && closed.read < closed.content.length) {
+        return false;
+      }
+    }
+
+    return parentId === null || open.length > 0;
+  };
+
+  for (const raw of (Array.isArray(data?.blocks) ? data.blocks : []) as unknown[]) {
+    const block = normalizeViewBlock(raw);
+
+    if (block === null || !isRecord(raw)) {
+      return undefined;
+    }
+    block.data = viewDataToHtml(raw, block.data);
+    if (!keepsShape(block) || (block.id !== undefined && ids.has(block.id))) {
+      return undefined;
+    }
+    const [parentId, content] = [parentIdOf(raw), contentIdsOf(raw)];
+
+    if (!closeTo(parentId)) {
+      return undefined;
+    }
+    const parent = open[open.length - 1];
+    const listed = parent !== undefined && parent.content.length > 0;
+
+    if (listed && parent.content[parent.read++] !== block.id) {
+      return undefined;
+    }
+    out.push({ parentId, tool: block.type, data: block.data, indent: open.length, ...(block.id !== undefined && { id: block.id }) });
+    // A page shows no blocks below it, and an id-less block cannot be a parent.
+    if (content.length > 0 && (block.id === undefined || isLeafPage(block))) {
+      return undefined;
+    }
+    if (block.id === undefined) {
+      continue;
+    }
+    ids.add(block.id);
+    if (!isLeafPage(block)) {
+      open.push({ id: block.id, content, read: 0 });
+    }
+  }
+
+  return closeTo(null) ? out : undefined;
+};
+
 /**
  * Flatten a saved document into the core's block list, in reading order —
  * top-level blocks then their structural descendants — stamping each block's
  * `indent` with its parent-chain depth.
  * @param data - saved document
  */
-const flattenDocument = (data: OutputData | LooseOutputData | null | undefined): SerializableBlock[] => {
+const flattenDocument = (data: OutputData | LooseOutputData | null | undefined): SerializableBlock[] =>
+  flattenInOrder(data) ?? flattenModel(data);
+
+const flattenModel = (data: OutputData | LooseOutputData | null | undefined): SerializableBlock[] => {
   const model = buildDocumentModel(data, { content: true });
   const out: SerializableBlock[] = [];
   const seen = new Set<string>();
@@ -319,15 +400,18 @@ const flattenDocument = (data: OutputData | LooseOutputData | null | undefined):
       seen.add(block.id);
     }
 
-    const leafPage = isPagePointer(block.type, block.data) || block.type === 'page-link';
+    const leafPage = isLeafPage(block);
     const unresolvedChildIds = leafPage ? [] : model.unresolvedContentOf(block.id);
 
-    out.push({ ...(block.id === undefined ? {} : { id: block.id }),
-      parentId,
-      tool: block.type,
-      data: block.data,
-      indent,
-      ...(unresolvedChildIds.length > 0 ? { unresolvedChildIds } : {}) });
+    const flat: SerializableBlock = { parentId, tool: block.type, data: block.data, indent };
+
+    if (block.id !== undefined) {
+      flat.id = block.id;
+    }
+    if (unresolvedChildIds.length > 0) {
+      flat.unresolvedChildIds = unresolvedChildIds;
+    }
+    out.push(flat);
 
     return { children: leafPage ? [] : model.childrenOf(block.id), context };
   });
@@ -366,3 +450,7 @@ export const blocksToMarkdownWithReport = (
     ? { ...report, markdown: withMarkdownTitle(report.markdown, data?.title, data?.icon) }
     : report;
 };
+
+/** The Markdown of some whole trees of a saved document, for {@link joinMarkdownParts}. */
+export const treesToMarkdownPart = (blocks: OutputData['blocks']): MarkdownPart =>
+  writeMarkdownPart(flattenDocument({ blocks }), htmlInlineBackend({}));

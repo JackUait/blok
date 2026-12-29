@@ -8,6 +8,7 @@ import type { Block } from '../../block';
 import { BlockAPI } from '../../block/api';
 import { Dom as $ } from '../../dom';
 import { BlockSettingsClosed, BlockSettingsOpened, BlokMobileLayoutToggled } from '../../events';
+import { asChangeBatch } from '../../events/ChangeBatch';
 import { Flipper } from '../../flipper';
 import { IconArrowUp20, IconColumns20, IconCopy20, IconDotsHorizontal20, IconLink20, IconMoveDown20, IconMoveTo20, IconReplace20, IconTrash20 } from '../../icons';
 import { columnsToolFor, resolveColumnWrapRoots, turnIntoColumns, wrapBlocksInColumns } from '../../../tools/column-drop';
@@ -36,7 +37,7 @@ import { prepareImportString } from '../blockManager/block-mutation';
 import { isBlockReadOnly } from '../../utils/read-only-blocks';
 import { deleteWithTrashToast, showTrashToast } from '../../utils/trash-toast';
 import { askBeforeDelete } from '../../utils/delete-confirm';
-import { assertCanMoveAll, type BlockTree } from '../api/block-placement';
+import { moveAllChecker, resolvePlacement, type BlockTree } from '../api/block-placement';
 import { PagePicker } from '../../../tools/page/page-picker';
 import { pageToolFor, turnIntoPage } from '../../../tools/page/turn-into-page';
 import { filterMoveTargets, hasMoveTarget, listMoveTargets } from './move-to';
@@ -65,6 +66,13 @@ export const SETTINGS_POPOVER_ID = 'blok-block-settings-popover';
  */
 const isModalOpen = (blocks: Block[]): boolean => Array.from(document.querySelectorAll('[aria-modal="true"], dialog[open]'))
   .some((modal) => !blocks.some((block) => modal.contains(block.holder)));
+
+/** What "Move to" asks core about, and the blocks it moves, in document order. */
+interface MoveToPlan {
+  tree: BlockTree;
+  roots: Block[];
+  rules: { moveCheckFor: (roots: readonly Block[]) => (rowId: string) => boolean; isReadOnly: (block: Block) => boolean };
+}
 
 /**
  * HTML Elements that used for BlockSettings
@@ -1002,7 +1010,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
       // A selected source makes the duplicate select its copies, as in Notion.
       if (duplicateSelected.length > 1) {
         BlockSelection.clearSelection();
-        duplicateSelected.forEach((selected) => BlockSelection.selectBlock(selected));
+        BlockSelection.selectBlocks(duplicateSelected);
       } else {
         BlockSelection.selectBlock(currentBlock);
       }
@@ -1160,7 +1168,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
           const { BlockManager, BlockSelection, Caret, Toolbar } = this.Blok;
 
           if (!BlockManager.blocks.some((block) => block.selected)) {
-            deleteSelected.forEach((block) => BlockSelection.selectBlock(block));
+            BlockSelection.selectBlocks(deleteSelected);
           }
 
           const selected = BlockManager.blocks.filter((block) => block.selected);
@@ -1204,51 +1212,53 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
   }
 
   /**
+   * What "Move to" needs for `sources`, in document order. Null when this document can hold no page.
+   * @param sources - the blocks to move, without their descendants
+   */
+  private moveToPlan(sources: Block[]): MoveToPlan | null {
+    const { BlockManager, Tools } = this.Blok;
+
+    // Only a database row holds a page body in this document.
+    if (sources.length === 0 || !Tools.blockTools.has('database-row')) {
+      return null;
+    }
+    const tree: BlockTree = { blocks: BlockManager.blocks, getBlockById: (id) => BlockManager.getBlockById(id) };
+    // The same moves moveInto makes, in its order, so a pick never throws.
+    const moveCheckFor = (roots: readonly Block[]): (rowId: string) => boolean => moveAllChecker(tree, roots);
+    const rules = { moveCheckFor, isReadOnly: (block: Block): boolean => isBlockReadOnly(block, tree.getBlockById) };
+    const roots = [...sources].sort((left, right) => BlockManager.getBlockIndex(left) - BlockManager.getBlockIndex(right));
+
+    return { tree, rules, roots };
+  }
+
+  /**
    * "Move to": a page picker over the pages this document holds, like Notion's.
    * Null when no page can take every block in `sources`.
    * @param sources - the blocks to move, without their descendants
    */
   private createMoveToItem(sources: Block[]): MenuConfigItem | null {
-    const { BlockManager, I18n, Tools } = this.Blok;
+    const plan = this.moveToPlan(sources);
 
-    // Only a database row holds a page body in this document.
-    if (!Tools.blockTools.has('database-row')) {
-      return null;
-    }
-    const tree: BlockTree = { blocks: BlockManager.blocks, getBlockById: (id) => BlockManager.getBlockById(id) };
-    const canMoveInto = (roots: readonly Block[], rowId: string): boolean => {
-      try {
-        // The same moves moveInto makes, in its order, so a pick never throws.
-        assertCanMoveAll(tree, [...roots], { parentId: rowId, position: 'end' });
-
-        return true;
-      } catch {
-        return false;
-      }
-    };
-    const rules = { canMoveInto, isReadOnly: (block: Block): boolean => isBlockReadOnly(block, tree.getBlockById) };
-    const roots = [...sources].sort((left, right) => BlockManager.getBlockIndex(left) - BlockManager.getBlockIndex(right));
-
-    if (!hasMoveTarget(tree.blocks, roots, rules)) {
+    if (plan === null || !hasMoveTarget(plan.tree.blocks, plan.roots, plan.rules)) {
       return null;
     }
 
     // Captured now: the click that opens the picker clears the block selection.
-    const rootIds = roots.map((root) => root.id);
-    const anchor = roots[0].holder;
+    const rootIds = plan.roots.map((root) => root.id);
+    const anchor = plan.roots[0].holder;
 
     return {
       icon: IconMoveTo20,
-      title: I18n.t('blockSettings.moveTo'),
+      title: this.Blok.I18n.t('blockSettings.moveTo'),
       name: 'move-to',
       secondaryLabel: beautifyShortcut('CMD+SHIFT+P'),
       closeOnActivate: true,
       onActivate: () => {
-        // Built at the pick, not at open: each page costs a walk of the whole document.
-        const targets = listMoveTargets(tree.blocks, roots, rules);
+        // Built at the pick, not at open: it walks the whole document.
+        const targets = listMoveTargets(plan.tree.blocks, plan.roots, plan.rules);
 
         this.Blok.Toolbar.close();
-        this.openMovePicker(rootIds, targets, anchor, rules);
+        this.openMovePicker(rootIds, targets, anchor, plan.rules);
       },
     };
   }
@@ -1271,15 +1281,18 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     const current = BlockManager.currentBlock;
     const caretBlock = current === undefined ? [] : [current];
     const sources = selected.length > 0 ? selectionRoots(selected) : caretBlock;
-    const item = sources.length === 0 || this.Blok.ReadOnly.isEnabled ? null : this.createMoveToItem(sources);
+    const plan = this.Blok.ReadOnly.isEnabled ? null : this.moveToPlan(sources);
+    // The list alone says whether any page can take them; asking first reads every block twice.
+    const targets = plan === null ? [] : listMoveTargets(plan.tree.blocks, plan.roots, plan.rules);
 
-    if (item === null || !('onActivate' in item) || typeof item.onActivate !== 'function') {
+    if (plan === null || targets.length === 0) {
       return false;
     }
     if (this.opened) {
       this.close();
     }
-    item.onActivate({} as PopoverItemParams);
+    this.Blok.Toolbar.close();
+    this.openMovePicker(plan.roots.map((root) => root.id), targets, plan.roots[0].holder, plan.rules);
 
     return true;
   }
@@ -1305,7 +1318,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     rootIds: string[],
     targets: ReturnType<typeof listMoveTargets>,
     anchor: HTMLElement,
-    rules: { canMoveInto: (roots: readonly Block[], rowId: string) => boolean; isReadOnly: (block: Block) => boolean }
+    rules: MoveToPlan['rules']
   ): void {
     const t = (key: string, vars?: Record<string, string | number>): string => this.Blok.I18n.t(key, vars);
     const untitled = t('tools.database.relationUntitled');
@@ -1313,7 +1326,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     const { BlockManager, BlockSelection } = this.Blok;
     const movingBlocks = (): Block[] => rootIds.map((id) => BlockManager.getBlockById(id)).filter((block): block is Block => block !== undefined);
     const stop = (): void => {
-      movingBlocks().filter((block) => block.selected).forEach((block) => BlockSelection.unselectBlock(block));
+      BlockSelection.unselectBlocks(movingBlocks());
       this.closeMovePicker = () => undefined;
     };
 
@@ -1331,7 +1344,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
 
     // After open(): the click that opened the picker cleared the selection.
     // It shows which blocks are about to move.
-    movingBlocks().forEach((block) => BlockSelection.selectBlock(block));
+    BlockSelection.selectBlocks(movingBlocks());
     if (picker.getElement() !== null) {
       this.closeMovePicker = () => picker.close();
     }
@@ -1349,24 +1362,23 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
   private moveInto(
     rootIds: string[],
     rowId: string,
-    rules: { canMoveInto: (roots: readonly Block[], rowId: string) => boolean; isReadOnly: (block: Block) => boolean }
+    rules: MoveToPlan['rules']
   ): void {
     const { BlockManager, BlockSelection } = this.Blok;
-    const blocks = this.Blok.API.methods.blocks;
     const row = BlockManager.getBlockById(rowId);
     const roots = rootIds.map((id) => BlockManager.getBlockById(id)).filter((block): block is Block => block !== undefined);
 
-    if (row === undefined || rules.isReadOnly(row) || roots.length !== rootIds.length || !rules.canMoveInto(roots, rowId)) {
+    if (row === undefined || rules.isReadOnly(row) || roots.length !== rootIds.length || !rules.moveCheckFor(roots)(rowId)) {
       return;
     }
 
     BlockSelection.clearSelection();
-    // A move group, not blocks.transact: transact records the moves as tracked
+    // A move group (moveAllTo opens it), not blocks.transact: transact records the moves as tracked
     // writes, and undo refuses to reverse those on a block another client wrote,
     // which is every block of a reopened document.
-    this.Blok.YjsManager.transactMoves(() => {
-      roots.forEach((root) => blocks.moveTo(root.id, { parentId: rowId, position: 'end' }));
-    });
+    const { afterId } = resolvePlacement({ blocks: BlockManager.blocks, getBlockById: (id) => BlockManager.getBlockById(id) }, rowId, 'end');
+
+    BlockManager.moveAllTo(roots, { parentId: rowId, afterId });
   }
 
   /**
@@ -1706,7 +1718,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
       return false;
     }
 
-    blocks.forEach((block) => this.Blok.BlockSelection.selectBlock(block));
+    this.Blok.BlockSelection.selectBlocks(blocks);
     this.releaseFocus();
     this.letGoOnFocus(blocks);
 
@@ -1718,7 +1730,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         return;
       }
 
-      blocks.filter((block) => block.selected).forEach((block) => this.Blok.BlockSelection.unselectBlock(block));
+      this.Blok.BlockSelection.unselectBlocks(blocks);
     });
 
     return true;
@@ -1732,7 +1744,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     const { BlockSelection } = this.Blok;
 
     BlockSelection.clearSelection();
-    blocks.forEach((block) => BlockSelection.selectBlock(block));
+    BlockSelection.selectBlocks(blocks);
     this.releaseFocus();
     this.letGoOnFocus(blocks);
   }
@@ -1752,7 +1764,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         return;
       }
       this.stopFocusWatch();
-      blocks.filter((block) => block.selected).forEach((block) => this.Blok.BlockSelection.unselectBlock(block));
+      this.Blok.BlockSelection.unselectBlocks(blocks);
     };
 
     document.addEventListener('focusin', onFocus, true);
@@ -1898,7 +1910,10 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     /**
      * Convert each block individually, maintaining them as separate blocks
      */
-    const converted = await holdNoSelection(() => this.convertBlocksIndividually(convertibleBlocks, targetToolName, toolboxData));
+    const converted = await asChangeBatch(
+      this.Blok.API.methods.events,
+      () => holdNoSelection(() => this.convertBlocksIndividually(convertibleBlocks, targetToolName, toolboxData))
+    );
 
     return { block: converted.at(-1) ?? null, count: converted.length, selected: converted };
   }
@@ -1994,14 +2009,8 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
      */
     const newBlock = BlockManager.replace(firstBlock, targetToolName, newBlockData);
 
-    /**
-     * Remove the remaining blocks (they've been merged into the first one)
-     */
-    const remainingBlocks = blocks.slice(1);
-
-    for (const block of remainingBlocks) {
-      await BlockManager.removeBlock(block, false);
-    }
+    // First to last: hosts hear of the removals in this order.
+    await BlockManager.removeTogether(blocks.slice(1), { addLastBlock: false });
 
     return newBlock;
   }

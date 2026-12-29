@@ -8,8 +8,9 @@ import { markdownToBlocksWithReport } from '../markdown';
 import { pagesInsert } from '../agent/guidance';
 import { approvalKey } from '../shared/agent/approval';
 import { COMMANDS } from '../shared/agent/commands';
-import { createDocumentAgentSession } from '../shared/agent/document-session';
+import { createDocumentAgentSession, revisionOf } from '../shared/agent/document-session';
 import { carriedHistory } from '../shared/agent/carried-history';
+import { deepEqual } from '../shared/deep-equal';
 import { AgentFailure, failure } from '../shared/agent/errors';
 import { readOnlyPreview } from '../shared/agent/version-history';
 import type { AgentPorts } from '../shared/agent/types';
@@ -18,14 +19,18 @@ import { readCustomToolsFile, snapshotWithCustomTools } from '../shared/custom-t
 import { approvalQuestion, canElicit, elicitationApprover, readInputResponse } from '../shared/mcp/approval';
 import { isWriteBatch, surfaceError } from '../shared/mcp/errors';
 import { errorOutcome, modelFixable } from '../shared/mcp/calls';
+import { useHostHash, useHostNesting, useHostSortKeys } from '../shared/agent/revision';
+import { DocSnapshot } from '../shared/agent/snapshot';
 import { savedFileText } from '../shared/mcp/files';
-import { tooDeepToSave } from '../shared/mcp/wire-json';
-import { buildAgentContract, buildToolManifest } from '../shared/tool-manifest';
+import { tooDeepToSave, useHostDepthScan } from '../shared/mcp/wire-json';
+import { buildAgentContract, buildToolManifest, useHostManifestHash } from '../shared/tool-manifest';
 import { UPLOAD_FAILED } from '../shared/tool-actions/upload';
 import { createHeadlessAgentSetup, createHeadlessPorts, loadStoredDocument } from './agent-runtime';
 import { mediaOriginsPort } from './media-port';
 import { blocksToHtml } from './blocks-to-html';
 import { htmlToBlocksWithReport } from './html-to-blocks';
+import { dropOldDocuments, historyOf, isSameState, keepAfter, keepChanged, keepDocument, keepLoaded, keptDocument, nameSteps, withOtherStep } from './kept-documents';
+import type { DocumentState } from './kept-documents';
 import { mcpContractFor } from './mcp-contracts';
 import { contractFlagsOf, hostError, MCP_OPERATIONS } from './mcp-runtime';
 import type { MarkdownDegradation } from './blocks-to-markdown';
@@ -847,9 +852,237 @@ const hostRevisionOf = (value: unknown): { now: string; afterWrite: string } | u
     ? { now: value.now, afterWrite: value.afterWrite }
     : undefined;
 
+/** The answer to a call that named a document this engine does not hold: the host sends the call again with it. */
+const DOCUMENT_NOT_KEPT = JSON.stringify({ documentNotKept: true });
+
+/** Characters of the ids that loading gave to blocks without one of their own. */
+const newIdsSize = (sent: OutputData, loaded: OutputData): number => loaded.blocks.reduce((sum, { id = '' }, index) =>
+  id === sent.blocks[index].id ? sum : sum + `"id":"${id}",`.length, 0);
+
+/** Characters of the links that a snapshot adds, where only the parent or only the child named the other. */
+const newLinksSize = (loaded: OutputData, made: DocSnapshot): number => loaded.blocks.reduce((sum, { id = '', parent, content }) => {
+  const block = made.get(id);
+
+  if (block === undefined || (block.content.length <= (content?.length ?? 0) && (block.parent === null || parent !== undefined))) {
+    return sum;
+  }
+
+  return sum + JSON.stringify({ parent: block.parent, content: block.content }).length;
+}, 0);
+
+/**
+ * The document a call works on and its undo steps. A host that calls again and again on one document
+ * names each state it is in (`documentKey`): the engine keeps that state, and the next call sends
+ * only the name. Undefined: this engine does not hold it.
+ */
+const documentStateOf = (input: Record<string, unknown>, callSize: number, wrong: string): DocumentState | undefined => {
+  const { documentKey: key, documentFrom: from, documentChange: change, document } = input;
+
+  if (typeof key === 'string' && document === undefined) {
+    const made = (name: string): DocumentState | undefined => isRecord(change) ? withChange(name, key, input, change) : withOtherStep(name, key);
+
+    return keptDocument(key) ?? (typeof from === 'string' ? made(from) : undefined);
+  }
+  if (!isStoredDocument(document)) {
+    throw new TypeError(wrong);
+  }
+  const { richTextFieldsFor } = isRecord(input.mcp) ? mcpSetup(input.mcp) : serverSetup(input);
+  const grown = { size: 0 };
+  const load = (raw: OutputData): OutputData => {
+    const loaded = loadStoredDocument(raw, richTextFieldsFor, (html) => {
+      const text = htmlToSegmentsNode(html);
+
+      grown.size += Math.max(0, JSON.stringify(text).length - html.length);
+
+      return text;
+    });
+
+    grown.size += newIdsSize(raw, loaded);
+
+    return loaded;
+  };
+  const read = (loaded: OutputData): DocSnapshot => {
+    const made = DocSnapshot.fromOutput(loaded, true);
+
+    grown.size += newLinksSize(loaded, made);
+
+    return made;
+  };
+  const snapshot = read(load(document));
+  const history = carriedHistory(input.history, snapshot, load, isStoredDocument);
+  const step = (entry: OutputData | 'other'): DocSnapshot | 'other' => entry === 'other' ? entry : read(entry);
+  const state: DocumentState = {
+    document: snapshot,
+    past: (history?.past ?? []).map(step),
+    future: (history?.future ?? []).map(step),
+    lost: history?.lost === true,
+    hostHasText: false,
+    linksAsSent: isRoomCall(input) && snapshot.hasLinksOf(document.blocks),
+  };
+
+  return typeof key === 'string' ? keepLoaded(key, state, callSize + grown.size) : state;
+};
+
+const isIds = (value: unknown): value is string[] => isArray(value) && value.every(id => typeof id === 'string');
+
+/**
+ * The document after a change of the room: one live undo or redo, or another person's edits. The host sends only what
+ * is different: the blocks, the root's order if it changed and the page's own fields. `exact`: loading the whole document would give the same.
+ */
+const changedDocument = (state: DocumentState, input: Record<string, unknown>, replay: Record<string, unknown>): { document: DocSnapshot; exact: boolean } | undefined => {
+  const { removed, root, page } = replay;
+  const changed: unknown = { ...(isRecord(page) && page), blocks: replay.changed };
+
+  if (!isStoredDocument(changed) || !isIds(removed) || (root !== undefined && !isIds(root))) {
+    return undefined;
+  }
+  const { richTextFieldsFor } = isRecord(input.mcp) ? mcpSetup(input.mcp) : serverSetup(input);
+  const sent = new Map(changed.blocks.map(block => [block.id, block]));
+  // Without their neighbors the blocks cannot be linked, so they load without links and get the host's after it.
+  const alone = changed.blocks.map(({ parent: _parent, content: _content, ...block }) => block);
+  const loaded = DocSnapshot.fromOutput(loadStoredDocument({ ...changed, blocks: alone }, richTextFieldsFor));
+  const linked = loaded.ids().flatMap((id) => {
+    const block = loaded.get(id);
+    const { parent = null, content = [] } = sent.get(id) ?? {};
+
+    return block === undefined ? [] : [{ ...block, parent, content: [...content] }];
+  });
+  const { document: target, fits } = state.document.rewritten(linked, removed, root, loaded);
+  const asSent = linked.length === changed.blocks.length && linked.every(({ id, type, data, tunes }) =>
+    deepEqual({ type, data, tunes }, { type: sent.get(id)?.type, data: sent.get(id)?.data, tunes: sent.get(id)?.tunes }));
+
+  return { document: target, exact: state.linksAsSent && fits && asSent };
+};
+
+/** The state `from` after other people's edits, kept as `key`. Undefined when the host must send the whole document. */
+const withChange = (from: string, key: string, input: Record<string, unknown>, change: Record<string, unknown>): DocumentState | undefined => {
+  const before = keptDocument(from);
+
+  if (before === undefined) {
+    return undefined;
+  }
+  const made = changedDocument(before, input, change);
+
+  if (made?.exact !== true) {
+    return undefined;
+  }
+
+  return keepChanged(key, {
+    document: made.document, past: [], future: [], lost: false, hostHasText: false, linksAsSent: true, madeFrom: from,
+  }, before);
+};
+
+/** Keeps what the room's replay leaves under the key of the next call. False when the call names no keys. */
+const keepReplayed = (input: Record<string, unknown>, held: DocumentState, document: DocSnapshot): boolean => {
+  const { documentKey: madeFrom, nextDocumentKey: nextKey } = input;
+
+  if (typeof nextKey !== 'string' || typeof madeFrom !== 'string') {
+    return false;
+  }
+  keepAfter(nextKey, { ...held, document, hostHasText: false, madeFrom }, held.document);
+
+  return true;
+};
+
+/** The state with that document as its one step to undo or redo, for the approval. */
+const withReplay = (state: DocumentState, target: DocSnapshot, batch: unknown): DocumentState => {
+  const [first]: unknown[] = isRecord(batch) && isArray(batch.commands) ? batch.commands : [];
+  const undo = isRecord(first) && first.name === 'history.undo';
+
+  return { ...state, lost: false, past: undo ? [target] : [], future: undo ? [] : [target] };
+};
+
+/** `{ ...session.history(), revision }` as JSON, from the texts the blocks keep. */
+const historyText = (session: ReturnType<typeof createDocumentAgentSession>): string => {
+  const { past, future, lost } = session.snapshots();
+  const list = (steps: typeof past): string => `[${steps.map(step => step === 'other' ? '"other"' : step.outputText()).join(',')}]`;
+
+  return `{"past":${list(past)},"future":${list(future)}${lost === true ? ',"lost":true' : ''},"revision":${JSON.stringify(session.contentRevision())}}`;
+};
+
+/** What a batch left of the document and of its steps, as JSON members. */
+interface LeftOver { document: string; history?: string }
+
+const UNCHANGED: LeftOver = { document: '"unchanged":true' };
+
+/** A call on a live room, from an MCP server or from a host's own executor. */
+const isRoomCall = (input: Record<string, unknown>): boolean => (isRecord(input.mcp)
+  ? input.mcp.mode === 'live'
+  : input.runtime === 'csharp-live');
+
+/**
+ * A host that names no states gets the whole document and its steps. A host that does gets them once,
+ * since loading can repair what it sent; after that it gets only what changed, and its steps by name.
+ */
+const leftOver = (
+  input: Record<string, unknown>, state: DocumentState, session: ReturnType<typeof createDocumentAgentSession>
+): LeftOver => {
+  const { documentKey: key, nextDocumentKey: nextKey } = input;
+  const { document, past, future, lost } = session.snapshots();
+  // Only a session host asks for its steps back; a plain call keeps none.
+  const whole = (): LeftOver => ({
+    document: `"document":${document.outputText()}`, ...('history' in input && { history: `"history":${historyText(session)}` }),
+  });
+
+  if (typeof key !== 'string' || typeof nextKey !== 'string') {
+    return whole();
+  }
+  const after: DocumentState = {
+    document, past, future, lost: lost === true, hostHasText: true, linksAsSent: true, madeFrom: key,
+  };
+
+  // A room holds the steps itself, and compares the document with its own.
+  if (isRoomCall(input)) {
+    if (document === state.document) {
+      return UNCHANGED;
+    }
+    keepAfter(nextKey, { ...after, past: [], future: [], lost: false, hostHasText: false }, state.document);
+
+    return whole();
+  }
+  if (state.hostHasText && isSameState(state, after)) {
+    return UNCHANGED;
+  }
+  keepDocument(nextKey, after);
+
+  return {
+    document: `"document":${document.outputText()}`,
+    history: state.hostHasText
+      ? `"historySteps":${JSON.stringify({ ...nameSteps(state, after), revision: session.contentRevision() })}`
+      : `"history":${historyText(session)}`,
+  };
+};
+
+/**
+ * Reads a document before the first call on it, and writes its texts once, so that call finds both.
+ * A document that loads as it was sent needs no copy in the first write's answer.
+ */
+const agentKeepDocumentResult = (inputJson: string): string => {
+  const input = parseRecord(inputJson);
+  const state = documentStateOf(input, inputJson.length, 'agentKeepDocument input requires a `document` with a valid `blocks` array.');
+
+  if (state === undefined) {
+    return DOCUMENT_NOT_KEPT;
+  }
+  const isLive = isRecord(input.mcp) && input.mcp.mode === 'live';
+
+  // A live room counts its revisions itself.
+  if (!isLive) {
+    revisionOf(state.document);
+  }
+  state.document.nesting();
+
+  const written = state.document.outputText();
+
+  // A live room compares the document with its own (see leftOver).
+  state.hostHasText = !isLive && written === JSON.stringify(input.document);
+
+  return '{}';
+};
+
 const createServerAgentSession = (
   input: Record<string, unknown>,
-  document: OutputData,
+  state: DocumentState,
   actor: AgentActor,
   onRestore?: (version: string) => void,
   createPage?: AgentPorts['createPageDocument'],
@@ -860,13 +1093,10 @@ const createServerAgentSession = (
   // The ticket of a read-only live handle cannot reach the preview route, so the host never asks it.
   const readOnlyLive = isRecord(input.mcp) && input.mcp.mode === 'live' && input.mcp.write !== true;
   const versionHistory = loadedVersionHistory(input.versionHistory, setup.restores ? onRestore : undefined, readOnlyLive);
-  const load = (raw: OutputData): OutputData => loadStoredDocument(raw, setup.richTextFieldsFor);
-  const loaded = load(document);
-  const history = carriedHistory(input.history, loaded, load, isStoredDocument);
   const hostRevision = hostRevisionOf(input.revision);
 
   return createDocumentAgentSession({
-    document: loaded,
+    document: state.document,
     tools: setup.tools, contract: setup.contract, actor, runtime: 'jint',
     ports: {
       ...setup.ports,
@@ -878,7 +1108,7 @@ const createServerAgentSession = (
       ...(versionHistory !== undefined && { versionHistory }),
       ...(uploader !== undefined && { uploader }),
     } }),
-    ...(history !== undefined && { history }),
+    history: historyOf(state),
     ...(hostRevision !== undefined && { hostRevision }),
   });
 };
@@ -924,11 +1154,8 @@ const documentTextOf = (form: unknown, document: OutputData): string | undefined
 
 const agentExecuteResult = async (inputJson: string): Promise<string> => {
   const input = parseRecord(inputJson);
-  const { document, actor, batch } = input;
+  const { actor, batch } = input;
 
-  if (!isStoredDocument(document)) {
-    throw new TypeError('agentExecute input requires a `document` with a valid `blocks` array.');
-  }
   if (!isAgentActor(actor)) {
     throw new TypeError('agentExecute input requires an `actor` with string `id`, string `name` and kind `agent`.');
   }
@@ -940,23 +1167,32 @@ const agentExecuteResult = async (inputJson: string): Promise<string> => {
   const restoring: { version?: string } = {};
   const pages = createsPages(input) ? createdPagesPort(input) : undefined;
   const uploads = isRecord(input.uploads) ? replayUploader(input.uploads) : undefined;
-  const session = createServerAgentSession(input, document, actor, (version) => {
+  const held = documentStateOf(input, inputJson.length, 'agentExecute input requires a `document` with a valid `blocks` array.');
+
+  if (held === undefined) {
+    return DOCUMENT_NOT_KEPT;
+  }
+  const replay = isRecord(input.replay) && isIds(input.replay.root) ? changedDocument(held, input, input.replay) : undefined;
+
+  if (isRecord(input.replay) && replay === undefined) {
+    throw new TypeError('agentExecute `replay` requires a `changed` array of blocks, and `removed` and `root` arrays of ids.');
+  }
+  const state = replay === undefined ? held : withReplay(held, replay.document, batch);
+  const session = createServerAgentSession(input, state, actor, (version) => {
     restoring.version = version;
   }, pages?.port, uploads?.service, writesPages(input) ? pageWritesPort(input) : undefined);
   const mcp = isRecord(input.mcp) ? input.mcp : undefined;
   const approval = approvalOf(input.approval);
+  // A host that names its states keeps the one it has, steps and all.
+  const untouched = typeof input.documentKey === 'string' ? { unchanged: true } : { document: input.document };
 
   try {
-    /*
-     * Not in one declaration list with the await below: the minifier would join them, and Jint
-     * then gave `before` the hash after the batch (measured).
-     */
-    const before = session.contentRevision();
+    state.document.readOrder();
     // MCP only: a write on a read-only handle never runs (src/mcp stored and live sessions).
     const writes = mcp === undefined ? undefined : mcpWrites(mcp, batch);
 
     if (mcp !== undefined && writes === true && mcp.write !== true) {
-      return JSON.stringify({ result: readOnlyRefusal(mcp.mode), document, edits: [], writes, save: false });
+      return JSON.stringify({ result: readOnlyRefusal(mcp.mode), ...untouched, edits: [], writes, save: false });
     }
     // Unchecked on purpose, as Node's dispatcher passes it: core refuses a malformed batch.
     const ran = await session.execute(batch as AgentBatch, approval?.approve === undefined ? {} : { approve: approval.approve });
@@ -973,31 +1209,40 @@ const agentExecuteResult = async (inputJson: string): Promise<string> => {
       return JSON.stringify({ upload: hostUpload });
     }
     const unused = withUnusedPages(ran, pages?.unused ?? []);
+    // Not by the hash of the content: a live room needs none, and its call would write the whole document for it.
+    const isChanged = writes === true && unused.ok && !session.snapshots().document.hasContentOf(state.document);
     // MCP only, as src/mcp/stored-session.ts: a file this deep is one no port could open again.
-    const tooDeep = mcp !== undefined && writes === true && unused.ok && session.contentRevision() !== before
-      ? tooDeepToSave(session.output())
+    const tooDeep = mcp !== undefined && isChanged
+      ? tooDeepToSave(session.nesting())
       : null;
     const result: AgentResult = tooDeep === null ? unused : { ok: false, error: tooDeep.agentError, warnings: unused.warnings };
 
     // A batch failed for an unused page, or refused as too deep, wrote nothing C# keeps: answer as if it never ran.
     if (ran.ok && !result.ok) {
       return JSON.stringify({
-        result, document, edits: [], ...('history' in input && { history: input.history }),
+        result, ...untouched, edits: [], ...('history' in input && { history: input.history }),
         ...(writes !== undefined && { writes, save: false }),
       });
     }
-    // Only a C# session asks for its steps back; a plain call keeps none.
-    const history = 'history' in input ? { history: { ...session.history(), revision: session.contentRevision() } } : {};
-    // As src/mcp/stored-session.ts: a failed, reading or unchanged batch saves nothing.
-    const save = writes === true && result.ok && session.contentRevision() !== before;
-    const text = save ? documentTextOf(input.documentText, session.output()) : undefined;
+    // The room replays the step itself, and then finds the document it leaves under the next key.
+    if (replay !== undefined) {
+      const kept = result.ok && replay.exact && keepReplayed(input, held, replay.document);
 
-    return JSON.stringify({
-      result, document: session.output(), edits: session.lastEdits(), ...history,
+      return JSON.stringify({ result, unchanged: true, edits: [], writes, ...(kept && { kept }) });
+    }
+    // As src/mcp/stored-session.ts: a failed, reading or unchanged batch saves nothing.
+    const save = result.ok && isChanged;
+    const text = save && input.documentText !== undefined ? documentTextOf(input.documentText, session.output()) : undefined;
+
+    const left = leftOver(input, state, session);
+    const rest = JSON.stringify({
       ...(result.ok && restoring.version !== undefined && { restore: restoring.version }),
       ...(writes !== undefined && { writes, save }),
       ...(text !== undefined && { documentText: text }),
-    });
+    }).slice(1, -1);
+    const members = [`"result":${JSON.stringify(result)}`, left.document, `"edits":${JSON.stringify(session.lastEdits())}`, left.history, rest];
+
+    return `{${members.filter(member => member !== undefined && member !== '').join(',')}}`;
   } finally {
     session.close();
   }
@@ -1016,12 +1261,18 @@ const mcpWrites = (mcp: Record<string, unknown>, batch: unknown): boolean => {
  */
 const mcpSessionAnswer = async (inputJson: string, tool: 'blok_read' | 'blok_describe'): Promise<string> => {
   const input = parseRecord(inputJson);
-  const { document, actor } = input;
+  const { actor } = input;
+  const wrong = `${tool} input requires \`mcp\`, a \`document\` with a valid \`blocks\` array and an agent \`actor\`.`;
 
-  if (!isStoredDocument(document) || !isAgentActor(actor) || !isRecord(input.mcp)) {
-    throw new TypeError(`${tool} input requires \`mcp\`, a \`document\` with a valid \`blocks\` array and an agent \`actor\`.`);
+  if (!isAgentActor(actor) || !isRecord(input.mcp)) {
+    throw new TypeError(wrong);
   }
-  const session = createServerAgentSession(input, document, actor);
+  const state = documentStateOf(input, inputJson.length, wrong);
+
+  if (state === undefined) {
+    return DOCUMENT_NOT_KEPT;
+  }
+  const session = createServerAgentSession(input, state, actor);
 
   try {
     const structuredContent = tool === 'blok_read'
@@ -1048,11 +1299,8 @@ const mcpSessionAnswer = async (inputJson: string, tool: 'blok_read' | 'blok_des
  */
 const agentPagesNeededResult = async (inputJson: string): Promise<string> => {
   const input = parseRecord(inputJson);
-  const { document, actor, batch } = input;
+  const { actor, batch } = input;
 
-  if (!isStoredDocument(document)) {
-    throw new TypeError('agentPagesNeeded input requires a `document` with a valid `blocks` array.');
-  }
   if (!isAgentActor(actor)) {
     throw new TypeError('agentPagesNeeded input requires an `actor` with string `id`, string `name` and kind `agent`.');
   }
@@ -1061,7 +1309,12 @@ const agentPagesNeededResult = async (inputJson: string): Promise<string> => {
   }
   const counted = { count: 0 };
   const writes: { pageId: string; batch: unknown }[] = [];
-  const session = createServerAgentSession(input, document, actor, undefined, () => {
+  const state = documentStateOf(input, inputJson.length, 'agentPagesNeeded input requires a `document` with a valid `blocks` array.');
+
+  if (state === undefined) {
+    return DOCUMENT_NOT_KEPT;
+  }
+  const session = createServerAgentSession(input, state, actor, undefined, () => {
     counted.count += 1;
 
     return Promise.resolve({ pageId: `planned-page-${counted.count}` });
@@ -1087,15 +1340,17 @@ const agentPagesNeededResult = async (inputJson: string): Promise<string> => {
 
 const agentPlanHostResult = async (inputJson: string): Promise<string> => {
   const input = parseRecord(inputJson);
-  const { document, actor, batch } = input;
+  const { actor, batch } = input;
 
-  if (!isStoredDocument(document)) {
-    throw new TypeError('agentPlanHost input requires a `document` with a valid `blocks` array.');
-  }
   if (!isAgentActor(actor)) {
     throw new TypeError('agentPlanHost input requires an `actor` with string `id`, string `name` and kind `agent`.');
   }
-  const session = createServerAgentSession(input, document, actor);
+  const state = documentStateOf(input, inputJson.length, 'agentPlanHost input requires a `document` with a valid `blocks` array.');
+
+  if (state === undefined) {
+    return DOCUMENT_NOT_KEPT;
+  }
+  const session = createServerAgentSession(input, state, actor);
 
   try {
     const planned = await session.planHost(batch);
@@ -1115,7 +1370,7 @@ const agentPlanHostResult = async (inputJson: string): Promise<string> => {
   }
 };
 
-export const invoke = async (operation: string, inputJson: string): Promise<string> => {
+const run = async (operation: string, inputJson: string): Promise<string> => {
   switch (operation) {
     case 'markdownToBlocks':
       return JSON.stringify(await markdownToBlocksWithReport(parseMarkdown(inputJson)));
@@ -1263,6 +1518,8 @@ export const invoke = async (operation: string, inputJson: string): Promise<stri
       })));
     case 'agentExecute':
       return agentExecuteResult(inputJson);
+    case 'agentKeepDocument':
+      return agentKeepDocumentResult(inputJson);
     case 'agentPlanHost':
       return agentPlanHostResult(inputJson);
     case 'agentPagesNeeded':
@@ -1282,5 +1539,62 @@ export const invoke = async (operation: string, inputJson: string): Promise<stri
     }
   }
 };
+
+export const invoke = async (operation: string, inputJson: string): Promise<string> => {
+  try {
+    return await run(operation, inputJson);
+  } finally {
+    dropOldDocuments();
+  }
+};
+
+/** Takes a function the host's engine set up as a global, and removes the global. */
+const hostFunction = (name: string): ((...args: unknown[]) => unknown) | undefined => {
+  const native: unknown = Reflect.get(globalThis, name);
+
+  if (typeof native !== 'function') {
+    return undefined;
+  }
+  Reflect.deleteProperty(globalThis, name);
+
+  return (...args) => Reflect.apply(native, undefined, args) as unknown;
+};
+
+/** A host's own version of a function from text to text. It answers undefined for a text it cannot read. */
+const hostTextFunction = (name: string): ((text: string) => string | undefined) | undefined => {
+  const native = hostFunction(name);
+
+  return native && ((text) => {
+    const answer = native(text);
+
+    return typeof answer === 'string' ? answer : undefined;
+  });
+};
+
+const hostHash = hostTextFunction('blokHashText');
+const hostManifestHash = hostTextFunction('blokHashManifest');
+const hostSortKeys = hostTextFunction('blokSortKeys');
+const hostDepthScan = hostFunction('blokNestsDeeperThan');
+const hostNesting = hostFunction('blokNesting');
+
+if (hostHash !== undefined) {
+  useHostHash(hostHash);
+}
+if (hostSortKeys !== undefined) {
+  useHostSortKeys(hostSortKeys);
+}
+if (hostNesting !== undefined) {
+  useHostNesting((text) => {
+    const levels = hostNesting(text);
+
+    return typeof levels === 'number' ? levels : undefined;
+  });
+}
+if (hostManifestHash !== undefined) {
+  useHostManifestHash(hostManifestHash);
+}
+if (hostDepthScan !== undefined) {
+  useHostDepthScan((text, limit) => hostDepthScan(text, limit) === true);
+}
 
 Reflect.set(globalThis, 'blokServerInvoke', invoke);

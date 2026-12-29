@@ -1,10 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Blok } from '../../../../src/blok';
 import { Paragraph } from '../../../../src/tools/paragraph';
 import { DatabaseTool } from '../../../../src/tools/database';
 import { DatabaseRowTool } from '../../../../src/tools/database-row';
 import type { API, OutputBlockData, OutputData } from '../../../../types';
+import { readyPicker } from '../../../../src/components/shared/late-emoji-picker';
 
 interface TestEditor {
   isReady: Promise<unknown>;
@@ -118,6 +119,11 @@ const legacyDoc = (): OutputBlockData[] => [
     },
   },
 ];
+
+// With the code there, a click opens the picker at once.
+beforeAll(async () => {
+  await readyPicker.load();
+});
 
 describe('row bodies are child blocks of the row', () => {
   beforeEach(() => {

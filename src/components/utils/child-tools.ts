@@ -64,6 +64,13 @@ export const acceptsChildren = (parent: Block | undefined | null): boolean =>
   parent?.tool?.acceptsChildren !== false;
 
 /**
+ * Whether `parent` takes a block of any tool as its child.
+ * @param parent - the prospective parent block (undefined/null = root)
+ */
+export const takesAnyChild = (parent: Block | undefined | null): boolean =>
+  acceptsChildren(parent) && getChildToolRestrictions(parent) === undefined;
+
+/**
  * Whether `toolName` may be a direct child of `parent`. Always false under a
  * parent that takes no children.
  * @param parent - the prospective parent block (undefined/null = root, always allowed)

@@ -530,3 +530,8 @@
     }
   }
 }
+
+/* A phone sheet whose styles are still loading. Not `visibility`: a hidden menu cannot take focus. */
+[data-blok-popover][data-blok-awaits-styles] {
+  opacity: 0;
+}

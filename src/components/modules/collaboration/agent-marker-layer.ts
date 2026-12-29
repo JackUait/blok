@@ -24,6 +24,8 @@ interface Drawn {
   holder: HTMLElement;
   outline: HTMLElement;
   flag: HTMLElement;
+  /** The name and color as last written: an equal write still restyles the block. */
+  painted: string;
   greetTimer: ReturnType<typeof setTimeout> | null;
 }
 
@@ -56,7 +58,15 @@ export function createAgentMarkerLayer(options: {
     entry.flag.remove();
   };
 
-  const paint = (entry: Drawn, marker: AgentMarker): void => {
+  const paint = (target: Drawn, marker: AgentMarker): void => {
+    const entry = target;
+    const painted = `${marker.color}|${marker.name}`;
+
+    if (entry.painted === painted) {
+      return;
+    }
+
+    entry.painted = painted;
     entry.outline.style.setProperty(PRESENCE_COLOR_PROPERTY, marker.color);
     entry.flag.style.setProperty(PRESENCE_COLOR_PROPERTY, marker.color);
     entry.flag.setAttribute(FLAG_ATTR, marker.name);
@@ -65,7 +75,7 @@ export function createAgentMarkerLayer(options: {
   const draw = (marker: AgentMarker, holder: HTMLElement): Drawn => {
     const outline = inert(document.createElement('div'));
     const flag = inert(document.createElement('div'));
-    const entry: Drawn = { holder, outline, flag, greetTimer: null };
+    const entry: Drawn = { holder, outline, flag, painted: '', greetTimer: null };
 
     outline.setAttribute(MARKER_ATTR, '');
     paint(entry, marker);

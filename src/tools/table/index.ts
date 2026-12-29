@@ -36,13 +36,16 @@ import {
   readCopiedTableLayout,
   readPastedCell,
 } from './table-cell-clipboard';
-import { TableGrid, ROW_ATTR, CELL_ATTR, CELL_ROW_ATTR, CELL_COL_ATTR, ownCells } from './table-core';
+import { TableGrid, ROW_ATTR, CELL_ATTR, CELL_ROW_ATTR, CELL_COL_ATTR, cellInRow, ownCells } from './table-core';
 import {
   applyCellColors,
   applyCellPlacements,
   applyFluidWidths,
   applyPixelWidths,
   computeInitialColWidth,
+  applyNewLooks,
+  findCellsToKeep,
+  findNewLooks,
   getBlockIdsInColumn,
   getBlockIdsInRow,
   mountCellBlocksReadOnly,
@@ -50,12 +53,16 @@ import {
   parsePastedTable,
   populateNewCells,
   readPixelWidths,
+  showsEveryBlock,
+  inOneWrite,
+  watchCells,
   SCROLL_OVERFLOW_CLASSES,
   setupKeyboardNavigation,
   updateHeadingColumnStyles,
   updateHeadingStyles,
   updateTextSizeStyles,
 } from './table-operations';
+import type { CellWatch } from './table-operations';
 import { cellKey, dropRacedDeletedColumns, generateTableId, isKeyedGrid, lacksTableIds, mergePaddedCells } from './table-ids';
 import { TableModel } from './table-model';
 import { remapSelectionRange } from './table-cell-selection';
@@ -64,10 +71,11 @@ import { ownPastedCells, ownPastedRows } from './table-cell-paste';
 import { registerAdditionalRestrictedTools } from './table-restrictions';
 import { TableFullscreen } from './table-fullscreen';
 import { watchTableBleed } from './table-bleed';
+import { registerTableProperties } from './table-properties';
 import { watchTableTint } from './table-selection-tint';
 import { TableSubsystems } from './table-subsystems';
 import type { TableHost } from './table-subsystems';
-import type { LegacyCellContent, TableData, TableConfig, TableTextSize } from './types';
+import type { CellContent, LegacyCellContent, TableData, TableConfig, TableTextSize } from './types';
 import { isCellWithBlocks } from './types';
 import { overrideStatic } from '../../components/utils/override-static';
 import { menuWidthPx } from '../../components/utils/popover/menu-width';
@@ -99,6 +107,11 @@ const WRAPPER_EDIT_CLASSES = [
 export class Table implements BlockTool {
   public static get 'blok.runtimePartsOwner'(): string {
     return 'table';
+  }
+
+  /** Core calls this before the first block exists. */
+  public static prepare(): void {
+    registerTableProperties();
   }
 
   public static get describe(): typeof describeTable {
@@ -145,6 +158,9 @@ export class Table implements BlockTool {
    * Prevents orphaned blocks when rapid undo/redo triggers overlapping setData calls.
    */
   private setDataGeneration = 0;
+
+  /** Open from an undo that changed only looks until its sync window closes. */
+  private cellWatch: CellWatch | null = null;
 
   /** See `TableCellBlocksOptions.repairIds`. */
   private readonly repairIds = new Set<string>();
@@ -313,6 +329,25 @@ export class Table implements BlockTool {
   }
 
   /**
+   * Fills the cells of a table this editor adds. One write for all new blocks:
+   * after each write the undo history sorts all the step's changes again.
+   */
+  private fillCellsInOneWrite(content: InitCellContent[][]): CellContent[][] | undefined {
+    const filled: { content?: CellContent[][] } = {};
+    const fill = (): void => {
+      filled.content = this.cellBlocks?.initializeCells(content);
+    };
+
+    if (this.api.blocks.isSyncingFromYjs) {
+      fill();
+    } else {
+      inOneWrite(this.api, fill);
+    }
+
+    return filled.content;
+  }
+
+  /**
    * Execute a structural operation within a Yjs transaction.
    * Combines the structural op lock (event deferral) with Yjs undo grouping.
    * Used for interactive operations that should be a single undo entry.
@@ -471,6 +506,7 @@ export class Table implements BlockTool {
     }
 
     const order = this.api.blocks.getChildren(tableId).map(child => child.id);
+    const known = new Set(order);
 
     content.flat().forEach(cell => {
       if (!isCellWithBlocks(cell) || cell.mergedInto !== undefined) {
@@ -479,9 +515,14 @@ export class Table implements BlockTool {
 
       cell.blocks.forEach((id, i) => {
         const prev = cell.blocks[i - 1];
+
+        if (i === 0 || !known.has(id) || !known.has(prev)) {
+          return;
+        }
+
         const at = order.indexOf(id);
 
-        if (i === 0 || at === -1 || !order.includes(prev) || order[at - 1] === prev) {
+        if (order[at - 1] === prev) {
           return;
         }
 
@@ -557,6 +598,7 @@ export class Table implements BlockTool {
     blockHolders: Map<string, HTMLElement>
   ): void {
     const mounted = new Set<string>();
+    const rows = Array.from(newTbody.children);
     const topLevel = new Set(content.flat().flatMap(cell => (isCellWithBlocks(cell) ? cell.blocks : [])));
     // A nested list item is mounted as a flat sibling right after its parent,
     // and only top-level ids are in the model. Read these trailers before any
@@ -586,9 +628,7 @@ export class Table implements BlockTool {
           return;
         }
 
-        const newCell = newTbody.querySelector(
-          `:scope > [${ROW_ATTR}] > [${CELL_ATTR}][${CELL_ROW_ATTR}="${r}"][${CELL_COL_ATTR}="${c}"]`
-        );
+        const newCell = rows[r] === undefined ? null : cellInRow(rows[r], c);
 
         if (!newCell) {
           return;
@@ -1054,7 +1094,7 @@ export class Table implements BlockTool {
     this.initialContent = null;
 
     const ghostIds = this.runTransactedStructuralOp(() => {
-      const initializedContent = this.cellBlocks?.initializeCells(this.withModelBlocks(content)) ?? content;
+      const initializedContent = this.fillCellsInOneWrite(this.withModelBlocks(content)) ?? content;
 
       // When a new table is created with empty content, the DOM grid already has
       // the correct dimensions but the model has zero rows. Pre-populate the
@@ -1490,6 +1530,7 @@ export class Table implements BlockTool {
    */
   public setData(newData: Partial<TableData>): void {
     this.setDataGeneration++;
+    this.stopCellWatch();
     const currentGeneration = this.setDataGeneration;
 
     // The new data is the whole record (an undo replay hands over the full
@@ -1504,7 +1545,8 @@ export class Table implements BlockTool {
 
     const normalized = normalizeTableData(incoming as TableData, this.config);
     const restoredIds = new Set<string>();
-    const contentBefore = this.model.snapshot().content;
+    const before = this.model.snapshot();
+    const contentBefore = before.content;
 
     if (this.api.blocks.isApplyingRemoteChange && this.storedGridKeyed) {
       this.rememberNamedCells();
@@ -1530,6 +1572,9 @@ export class Table implements BlockTool {
       });
     }
 
+    // Pending content means the grid on screen was never filled.
+    const isGridFilled = !this.readOnly && this.initialContent === null;
+
     this.initialContent = normalized.content;
     this.model.replaceAll(normalized);
 
@@ -1542,6 +1587,10 @@ export class Table implements BlockTool {
     const paddedCells = this.api.blocks.isSyncingFromYjs
       ? mergePaddedCells(incoming.content, this.model.snapshot().content)
       : new Set<string>();
+
+    if (isGridFilled && this.drawNewLooks(before, normalized.content, currentGeneration)) {
+      return;
+    }
 
     // Only delete cell blocks during normal updates, not Yjs undo/redo.
     // During Yjs sync, the child cell blocks are managed by Yjs and will be
@@ -1580,9 +1629,15 @@ export class Table implements BlockTool {
     this.teardownSubsystems();
 
     const oldGrid = this.gridElement;
-    const newElement = this.render();
+    const kept = isGridFilled && oldGrid !== null
+      ? findCellsToKeep(oldGrid, this.withModelBlocks(normalized.content), this.api, this.blockId ?? '')
+      : new Map<string, HTMLTableCellElement>();
 
-    oldElement.parentNode.replaceChild(newElement, oldElement);
+    if (kept.size > 0 && oldGrid !== null) {
+      this.patchGrid(oldGrid, kept);
+    } else {
+      oldElement.parentNode.replaceChild(this.render(), oldElement);
+    }
 
     const gridEl = this.gridElement;
 
@@ -1612,7 +1667,10 @@ export class Table implements BlockTool {
     const isSyncReplay = this.api.blocks.isSyncingFromYjs;
 
     this.runStructuralOp(() => {
-      const setDataContent = this.cellBlocks?.initializeCells(this.withModelBlocks(this.initialContent ?? [])) ?? this.initialContent ?? [];
+      const setDataContent = this.cellBlocks?.initializeCells(
+        this.withModelBlocks(this.initialContent ?? []),
+        new Set(kept.keys())
+      ) ?? this.initialContent ?? [];
 
       // Check generation after initializeCells — if a re-entrant setData
       // was triggered during block insertion inside initializeCells, bail
@@ -1698,17 +1756,89 @@ export class Table implements BlockTool {
       // to their original cell. Without this, multi-cell undo restoration
       // leaves cell content as orphan top-level blocks.
       this.cellBlocks?.reclaimReferencedBlocks();
-      // Yjs sometimes restores sibling blocks AFTER this sync transaction
-      // commits. Schedule a second pass on the next microtask so blocks that
-      // arrive late are still attached to their cells.
-      void Promise.resolve().then(() => {
-        if (currentGeneration !== this.setDataGeneration) {
-          return;
-        }
-        this.cellBlocks?.reclaimReferencedBlocks();
-        this.fillUnresolvedCellsAfterSync(currentGeneration, SYNC_SETTLE_MAX_FRAMES, restoredIds, paddedCells);
-      });
+      this.reclaimAfterSync(currentGeneration, restoredIds, paddedCells);
     }
+  }
+
+  /**
+   * New data with only other colors and placements draws just those cells. False when it changed more, or when a cell does not show its blocks.
+   */
+  private drawNewLooks(before: TableData, raw: LegacyCellContent[][], generation: number): boolean {
+    const gridEl = this.gridElement;
+
+    if (
+      this.api.blocks.isApplyingRemoteChange
+      || gridEl === null || !this.element?.parentNode || this.subsystems.isInUse
+    ) {
+      return false;
+    }
+
+    const after = this.model.snapshot();
+    const looks = findNewLooks(before, after);
+
+    if (looks === null || !showsEveryBlock(gridEl, raw, after.content)) {
+      return false;
+    }
+
+    this.initialContent = null;
+    applyNewLooks(gridEl, looks);
+
+    // A range drawn again is a new range: its drag start and its keyboard steps are gone.
+    const range = this.subsystems.cellSelectionSubsystem?.getSelectedRange() ?? null;
+
+    if (range !== null) {
+      this.subsystems.cellSelectionSubsystem?.selectRange(range);
+    }
+    // Blocks come late only in a replay.
+    if (!this.api.blocks.isSyncingFromYjs) {
+      return true;
+    }
+    // Every cell shows its blocks here, so the two passes below run only if one moves.
+    this.cellWatch = watchCells(gridEl);
+    this.reclaimAfterSync(generation, new Set(), new Set());
+
+    return true;
+  }
+
+  private stopCellWatch(): void {
+    this.cellWatch?.stop();
+    this.cellWatch = null;
+  }
+
+  /**
+   * Yjs sometimes restores sibling blocks after the sync transaction commits,
+   * so look for blocks that arrived late on the next microtask.
+   */
+  private reclaimAfterSync(generation: number, restoredIds: Set<string>, paddedCells: Set<string>): void {
+    void Promise.resolve().then(() => {
+      if (generation !== this.setDataGeneration) {
+        return;
+      }
+      if (this.cellWatch?.isUntouched() !== true) {
+        this.cellBlocks?.reclaimReferencedBlocks();
+      }
+      this.fillUnresolvedCellsAfterSync(generation, SYNC_SETTLE_MAX_FRAMES, restoredIds, paddedCells);
+    });
+  }
+
+  /**
+   * Draw the model on the grid already on screen. Same result as render(),
+   * but the kept cells, their lines and the wrapper stay as they are.
+   */
+  private patchGrid(gridEl: HTMLElement, kept: ReadonlyMap<string, HTMLTableCellElement>): void {
+    this.isNewTable = false;
+    this.grid.patchFromModel(gridEl, this.model, kept);
+
+    if (this.model.colWidths) {
+      applyPixelWidths(gridEl, this.model.colWidths);
+    } else {
+      applyFluidWidths(gridEl);
+    }
+    updateHeadingStyles(gridEl, this.model.withHeadings);
+    updateHeadingColumnStyles(gridEl, this.model.withHeadingColumn);
+    updateTextSizeStyles(gridEl, this.model.textSize);
+    this.initCellBlocks(gridEl);
+    this.keyboardNavCleanup = setupKeyboardNavigation(gridEl, this.cellBlocks);
   }
 
   /**
@@ -1757,12 +1887,17 @@ export class Table implements BlockTool {
       if (this.api.blocks.isSyncingFromYjs) {
         if (framesLeft > 1) {
           this.fillUnresolvedCellsAfterSync(generation, framesLeft - 1, restoredIds, paddedCells);
+        } else {
+          this.stopCellWatch();
         }
 
         return;
       }
 
-      this.cellBlocks?.fillCellsWithUnresolvedBlocks(paddedCells);
+      if (this.cellWatch?.isUntouched() !== true) {
+        this.cellBlocks?.fillCellsWithUnresolvedBlocks(paddedCells);
+      }
+      this.stopCellWatch();
       this.cellBlocks?.yieldRepairsToPeers(restoredIds);
       this.cellBlocks?.yieldLostConversion();
       this.dropBlocksOfRemovedCells();

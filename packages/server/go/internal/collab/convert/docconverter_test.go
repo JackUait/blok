@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/collabtest"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/jsruntime"
 	"github.com/JackUait/blok/packages/server/go/v3/internal/yjs"
@@ -302,7 +303,7 @@ func TestAnEditReadsHTMLForTheBlocksTypeInTheDoc(t *testing.T) {
 func TestAnEditHTMLFieldPastTheCapIsRefusedAsTooLargeBeforeAnyRead(t *testing.T) {
 	reader := &recordingReader{}
 	c := converter(t, reader)
-	atCap := strings.Repeat("x", MaxEditHTMLChars)
+	atCap := "<" + strings.Repeat("x", MaxEditHTMLChars-1)
 	if err := c.ApplyOps(context.Background(), legacyHTMLDoc(), editOps(t, `{"op":"update","id":"a","data":{"text":"`+atCap+`"}}`)); err != nil {
 		t.Fatal(err)
 	}
@@ -393,4 +394,44 @@ type countingReader struct {
 func (c *countingReader) Read(ctx context.Context, fields []RichTextHTML, timeout *time.Duration) ([][]any, error) {
 	c.fields += len(fields)
 	return c.inner.Read(ctx, fields, timeout)
+}
+
+// fixtures/plain-html.json is shared with C#, Rust and the client's reader:
+// plain HTML is its own text, and starting the engine for it costs a cold join.
+func TestPlainTextNeedsNoRuntime(t *testing.T) {
+	var fixture struct{ Plain, Markup []string }
+	collabtest.Read(t, "plain-html.json", &fixture)
+	counted := &countingReader{inner: runtimeReader(t)}
+	read, err := converter(t, counted).read(context.Background(), html(fixture.Plain...), nil)
+	if err != nil || len(fixture.Plain) == 0 || counted.fields != 0 {
+		t.Fatalf("%d plain fields read by the runtime, %v", counted.fields, err)
+	}
+	answers, err := runtimeReader(t).Read(context.Background(), html(fixture.Plain...), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, text := range fixture.Plain {
+		if got, want := stringify(t, read[HTMLKey(str(text))]), stringify(t, answers[i]); got != want {
+			t.Errorf("%q: %s, the runtime says %s", text, got, want)
+		}
+	}
+	markup := append(html(fixture.Markup...), RichTextHTML{"paragraph", "text", jsjson.Str{'a', 0xd800}}, RichTextHTML{"paragraph", "text", jsjson.Str{0xdc00, 0xd800}})
+	if _, err := converter(t, counted).read(context.Background(), markup, nil); err != nil || counted.fields != len(markup) {
+		t.Fatalf("%d of %d markup fields read by the runtime, %v", counted.fields, len(markup), err)
+	}
+}
+
+// Every minted row key is one more walk of the same row.
+func TestASeedWithoutMarkupBuildsEachBlockOnce(t *testing.T) {
+	original := GenerateRowKey
+	t.Cleanup(func() { GenerateRowKey = original })
+	minted, next := 0, rowKeyCounter("r")
+	GenerateRowKey = func() string { minted++; return next() }
+	doc := yjs.NewDoc(yjs.Options{})
+	if err := converter(t, failingReader{errors.New("read")}).Seed(context.Background(), doc, parseNode(t, `{"blocks":[{"id":"t","type":"table","data":{"content":[["a","b"],["c","d"]]}},{"id":"p","type":"paragraph","data":{"text":"plain"}}]}`)); err != nil {
+		t.Fatal(err)
+	}
+	if minted != 2 {
+		t.Fatalf("%d row keys for 2 rows", minted)
+	}
 }

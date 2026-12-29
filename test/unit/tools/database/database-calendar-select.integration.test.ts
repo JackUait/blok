@@ -1,8 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { DatabaseData, PropertyDefinition } from '../../../../src/tools/database/types';
 import { buildTool as buildHarnessTool, fakeRow, makeDoc, tableData } from './tier3-harness';
 import type { Doc } from './tier3-harness';
+import { loadCellEditors } from './cells/helpers';
+
+beforeAll(loadCellEditors);
 
 vi.mock('../../../../src/blok', () => ({
   Blok: class MockBlok {

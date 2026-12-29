@@ -48,6 +48,9 @@ export class SelectionTree {
 
   private readonly levels = new Map<string | null, Level>();
 
+  /** Place of each node in its level. Read once per level: a long range asks for every node of it. */
+  private readonly places = new Map<Level, Map<Block, number>>();
+
   constructor(private readonly source: SelectionTreeSource) {}
 
   /**
@@ -97,6 +100,16 @@ export class SelectionTree {
   }
 
   /**
+   * The nodes above `block`, the nearest first.
+   * @param block - a node
+   */
+  public ancestorsOf(block: Block): Block[] {
+    const parent = this.parentOf(block);
+
+    return parent === null ? [] : [parent, ...this.ancestorsOf(parent)];
+  }
+
+  /**
    * The next node at the same level, or an ancestor's next sibling. Never a
    * child (RULES K19).
    * @param block - a node
@@ -104,7 +117,7 @@ export class SelectionTree {
   public nextOut(block: Block): Block | null {
     const parent = this.parentOf(block);
     const level = this.childrenOf(parent);
-    const next = level[level.indexOf(block) + 1];
+    const next = level[this.placeIn(level, block) + 1];
 
     if (next !== undefined) {
       return next;
@@ -122,7 +135,7 @@ export class SelectionTree {
   public previousOrParent(block: Block): { block: Block; parent: boolean } | null {
     const parent = this.parentOf(block);
     const level = this.childrenOf(parent);
-    const previous = level[level.indexOf(block) - 1];
+    const previous = level[this.placeIn(level, block) - 1];
 
     if (previous !== undefined) {
       return { block: previous, parent: false };
@@ -192,6 +205,15 @@ export class SelectionTree {
     }
 
     return this.byParent.get(parentId) ?? [];
+  }
+
+  /** As `indexOf`: -1 when the block is not in the level. */
+  private placeIn(level: Level, block: Block): number {
+    const known = this.places.get(level) ?? new Map(level.map((node, index) => [node, index]));
+
+    this.places.set(level, known);
+
+    return known.get(block) ?? -1;
   }
 
   private flatIndex(): Map<Block, number> {

@@ -545,7 +545,7 @@ Restore is a forward edit, not a rewind. It runs inside the room, through the sa
 - It needs a `Blok-Idempotency-Key`. A retry with the same key returns the first receipt. A missing or malformed key answers 400.
 - It takes an optional `If-Match`, checked as for `edit`. A malformed tag answers 400. A stale tag answers 412 and changes nothing, even when the point no longer exists.
 - A restore that changes nothing answers 204 at the current head.
-- A restore whose update would not fit one sync frame answers 413 and changes nothing. The limit is `CollabMaxMessageBytes`. On the built-in journal it is also never above that journal's 1 MiB update limit.
+- A restore whose update would not fit one sync frame answers 413 and changes nothing. The limit is `CollabMaxMessageBytes`. The built-in journal keeps updates up to the same limit, but never above 32 MiB.
 - A planned change the converter refuses answers 422 and changes nothing.
 - A block whose `type` or `tunes` changed is removed and inserted again.
 - It also makes the `page` map (the built-in title and icon) and the `values` map (`history.track`) match the point. A key whose value differs is set to a copy. A key the point lacks is removed.

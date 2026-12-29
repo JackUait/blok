@@ -11,8 +11,9 @@ Project guidance for Claude Code (claude.ai/code) working with this repository.
 ```
 [ ] 1. Did I write tests FIRST, watch them FAIL, THEN write code? (IRON RULE)
         Bug fixes: also watch the fix PASS, then re-run the related tests.
-[ ] 2. `git pull` and `git push` succeeded
-[ ] 3. `git status` shows "up to date with origin"
+[ ] 2. Did I reuse the shared part, or move the code to one? No copies (REUSE FIRST)
+[ ] 3. `git pull` and `git push` succeeded
+[ ] 4. `git status` shows "up to date with origin"
 ```
 
 **If ANY box is unchecked:** Work is NOT complete. Do it NOW.
@@ -133,6 +134,21 @@ Before designing any new feature, ask: **"Is this a block?"** If it represents c
 - **The Saver/Renderer pipeline handles serialization.** Don't build custom save/load for entities that should be blocks.
 - **Block operations (insert, move, delete) are the API.** Don't build parallel CRUD for non-block entities.
 
+## Reuse First (Architectural Law)
+
+**Everything in Blok is built once and used everywhere (USER, 2026-12-26).** This holds for solutions, components, styles, colors, sizes, motion, icons, texts, tests and server code. It is a hard requirement, like "Everything Is a Block".
+
+1. **Look before you build.** Search for a part that does the job, starting with the map in `.claude/rules/reuse.md`. Say in the commit body which part you used or extended.
+2. **Extend, do not copy.** If a part almost fits, give it an option or widen it. Never copy it and change the copy.
+3. **Fix it where it lives.** A bug or a slow path in a shared part is fixed in that part. If the same fault can exist elsewhere, search for it and fix every place through one shared part in the same change.
+4. **Two places need it: one shared part.** The second user moves the code to a shared module. Never write it a second time.
+5. **A new part has a general name, a home next to its kind, and a line in the map.** Name who else must use it, or move them in the same change.
+6. **Remove what a shared part replaces** in the same change. Two ways to do one thing is not done.
+
+Two things that only look alike today but change for different reasons stay apart. Say why in the commit body.
+
+`test/unit/architecture/copied-code-law.test.ts` fails on a function body or style rule that is a copy of one in another file. Its list of known copies only gets shorter.
+
 ## Commands
 
 Scripts live in `package.json`. Two things it does not tell you:
@@ -152,6 +168,7 @@ DOM nesting per block: `holder` → `contentElement` → `toolRenderedElement`
 
 Detailed rules live in `.claude/rules/`. They load by themselves when you read or edit a matching file. Piped, recursive and multi-file shell reads do not load them, so read the file yourself before you work in its area. Older notes and code comments that say "CLAUDE.md" for one of these mean the rule file.
 
+- **`reuse.md`**: the map of shared parts: what exists, where it lives, what to use it for. Look here before you write a helper, component, style, color or size.
 - **`ui-look.md`**: colors, selected states, icon ink, hover, hints, menu geometry and gaps, corners, scrollbars, the block menu, speed. Never write a raw color, radius or menu number by hand; use the token. Never paint a selected state blue. Never fade an icon. Never show a pointer a hint instantly, nor on a focus that a press caused. Never let a native scrollbar show inside a rounded card. Never pair siblings with `+` or `~` where children change.
 - **`selection.md`**: selection plate, highlights, flash, drag paint, selection keys and menu. A block never paints its own selection or highlight; core does.
 - **`block-gaps.md`**: the space between blocks. Never write a gap by hand or put a vertical margin on a tool root.

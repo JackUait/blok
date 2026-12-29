@@ -2,6 +2,7 @@ import { BUILT_IN_INLINE_DESCRIPTIONS } from '../../shared/tool-descriptions/inl
 import { clearFormatSanitize } from '../../shared/tool-descriptions/sanitize/inline';
 import type { InlineTool, SanitizerConfig } from '../../../types';
 import type { MenuConfig } from '../../../types/tools';
+import { unwrapElement } from '../utils/unwrap-element';
 import { editEachHost } from '../marks/mark-engine';
 import { IconClearFormat20 } from '../icons';
 
@@ -92,7 +93,10 @@ export class ClearFormatInlineTool implements InlineTool {
       return;
     }
 
-    if (editEachHost(range, (slice) => this.clearRange(slice))) {
+    if (editEachHost(range, {
+      inRange: (part) => this.clearRange(part),
+      inHost: (host) => this.unwrapFormattingDescendants(host),
+    })) {
       return;
     }
 
@@ -132,7 +136,7 @@ export class ClearFormatInlineTool implements InlineTool {
     const firstChild = marker.firstChild;
     const lastChild = marker.lastChild;
 
-    this.unwrapElement(marker);
+    unwrapElement(marker);
 
     const cleared = firstChild && lastChild ? document.createRange() : undefined;
 
@@ -154,7 +158,9 @@ export class ClearFormatInlineTool implements InlineTool {
    * Unwrap every formatting descendant of a root node
    * @param root - The root node to process
    */
-  private unwrapFormattingDescendants(root: ParentNode): void {
+  private unwrapFormattingDescendants(root: ParentNode): boolean {
+    const hadFormatting = root.querySelector(FORMATTING_SELECTOR) !== null;
+
     for (; ;) {
       const formatted = root.querySelector(FORMATTING_SELECTOR);
 
@@ -162,28 +168,10 @@ export class ClearFormatInlineTool implements InlineTool {
         break;
       }
 
-      this.unwrapElement(formatted);
-    }
-  }
-
-  /**
-   * Unwrap an element by moving its children to the parent
-   * @param element - The element to unwrap
-   */
-  private unwrapElement(element: Element): void {
-    const parent = element.parentNode;
-
-    if (!parent) {
-      element.remove();
-
-      return;
+      unwrapElement(formatted);
     }
 
-    while (element.firstChild) {
-      parent.insertBefore(element.firstChild, element);
-    }
-
-    parent.removeChild(element);
+    return hadFormatting;
   }
 
   /**

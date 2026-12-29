@@ -40,7 +40,7 @@ const fillCrumb = (crumb: HTMLElement, page: PageSearchResult, untitled: string)
 
     icon.setAttribute('data-blok-crumb-icon', '');
     icon.setAttribute('aria-hidden', 'true');
-    icon.append(pageIconNode(page.icon));
+    icon.append(pageIconNode(page.icon, undefined, { lazy: true }));
     crumb.setAttribute('data-icon', '');
     crumb.append(icon);
   }

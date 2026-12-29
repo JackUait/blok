@@ -1,6 +1,7 @@
 import type { AudioData } from '../../../types/tools/audio';
 import { IconImage20, IconUpload16 } from '../../components/icons';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
+import { createLazyImage } from '../../components/utils/near-viewport';
 import { createInkBurst } from './error-scenes/ink-burst';
 import { pickErrorScene, type ErrorSceneName } from './error-scenes/pick';
 import { createPulledPlug } from './error-scenes/pulled-plug';
@@ -43,12 +44,7 @@ function editableLine(role: string, value: string | undefined, editable: boolean
 /** The cover's art: the picture, or with no picture an ink drop drawn and moved by cover-ink.ts. */
 export function renderCoverArt(coverUrl: string | undefined): HTMLImageElement | HTMLCanvasElement {
   if (coverUrl) {
-    const img = document.createElement('img');
-    img.setAttribute('loading', 'lazy');
-    img.src = coverUrl;
-    img.alt = '';
-
-    return img;
+    return createLazyImage(coverUrl);
   }
   const ink = document.createElement('canvas');
   ink.className = 'blok-audio-cover__ink';

@@ -10,7 +10,7 @@ import { FORMS_HOST_SERVICE } from '../../../shared/agent/approval';
 import { checkEnvelope } from '../../../shared/agent/envelope';
 import { runBatch } from '../../../shared/agent/executor';
 import { canPreviewRestore, canRestore } from '../../../shared/agent/version-history';
-import { validateAgainst } from '../../../shared/schema/validate';
+import { fixedValidator } from '../../../shared/schema/validate';
 import type { ToolRuntimeRegistry } from '../../../shared/tool-actions/runtime';
 import { buildAgentContract, buildToolManifest } from '../../../shared/tool-manifest';
 import type { BlokModules } from '../../../types-internal/blok-modules';
@@ -102,7 +102,7 @@ export const createEditorAgentSession = (
       state.cached = { revision: contract.revision, runtimes: source.runtimes(contract) };
     }
 
-    return plannerContextFrom(contract, state.cached.runtimes, ports, validateAgainst, withFormsHost(editor, services));
+    return plannerContextFrom(contract, state.cached.runtimes, ports, fixedValidator(), withFormsHost(editor, services));
   };
 
   return {
@@ -114,12 +114,21 @@ export const createEditorAgentSession = (
       checkEnvelope({ commands: [{ name: 'doc.read', args: { ...args } }] }, ctx.commands, ctx.validate);
       await applier.settle();
 
-      return buildDocumentView(applier.snapshot(), args, ctx, applier.revision(), agentAttribution(actor).by);
+      const view = buildDocumentView(applier.snapshot(), args, ctx, applier.revision(), agentAttribution(actor).by);
+
+      applier.forgetSnapshot();
+
+      return view;
     },
     describe: query => describeContract(source.contract(), query),
-    execute: (batch, opts = {}) => runBatch({
-      batch, ctx: context(), applier, actor, signal: opts.signal, approve: opts.approve, log, batchNo: ++state.batchNo,
-    }),
+    execute: (batch, { signal, approve } = {}) => runBatch({
+      batch, ctx: context(), applier, actor, signal, log, batchNo: ++state.batchNo,
+      ...(approve !== undefined && { approve: (request) => {
+        applier.forgetSnapshot();
+
+        return approve(request);
+      } }),
+    }).finally(() => applier.forgetSnapshot()),
     log: () => [...log],
     // mergeSteps 'turn': join this turn's batch steps into one native step now.
     sealSteps: () => applier.seal(),

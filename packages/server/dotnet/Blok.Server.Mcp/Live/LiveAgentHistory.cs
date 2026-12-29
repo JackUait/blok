@@ -8,9 +8,8 @@ namespace Blok.Server.Mcp.Live;
 /// <summary>
 /// The agent's undo steps on a live room, as Node keeps them: StoreApplier's
 /// steps over a <see cref="LiveUndoManager"/> (store-applier.ts), and the
-/// executor's history marks (executor.ts historyStep). Each step also keeps the
-/// document pair the bundle saw around it, so the bundle's approval gate checks
-/// what the step unlocks or shares exactly as Node recorded it.
+/// executor's history marks (executor.ts historyStep). The bundle's approval gate
+/// checks what a step unlocks or shares on a preview of its replay.
 /// </summary>
 internal sealed class LiveAgentHistory
 {
@@ -22,6 +21,9 @@ internal sealed class LiveAgentHistory
   private readonly object origin;
   private readonly Func<RichTextFields> fields;
   private LiveUndoManager undoManager;
+  // Its own cache: a room export puts the HTML it read into the blocks, and the steps compare them without.
+  private readonly YDocConverter.ExportCache cache = new();
+  private (YDoc Doc, int Count, RichTextFields Fields, IReadOnlyList<JsonObject> Blocks)? read;
   private readonly List<Step> done = [];
   private readonly List<Step> undone = [];
   private readonly List<Mark> past = [];
@@ -42,6 +44,9 @@ internal sealed class LiveAgentHistory
       undone.Clear();
     };
   }
+
+  /// <summary>How often the whole room was exported for the steps.</summary>
+  internal int Exports { get; private set; }
 
   private LiveUndoManager NewUndoManager()
   {
@@ -64,22 +69,21 @@ internal sealed class LiveAgentHistory
     internal HashSet<string> PlacedOnly { get; } = new(StringComparer.Ordinal);
     internal HashSet<string?> Parents { get; } = [];
     internal string Shape { get; set; } = "";
-    /// <summary>The bundle's document and history after the step, or after its last redo.</summary>
-    internal required JsonObject UndoGate { get; set; }
-    /// <summary>The same after its last undo.</summary>
-    internal JsonObject? RedoGate { get; set; }
+    /// <summary>The databases whose lock or sharing the step changed, as they were before and after it.</summary>
+    internal required IReadOnlyDictionary<string, (string Before, string After)> Guards { get; init; }
   }
 
   /// <summary>What to send the bundle so it checks a history command as Node's executor would.</summary>
-  internal sealed record Gate(JsonObject Document, JsonObject History, JsonObject? Refusal);
+  /// <remarks>A null document: there is a step, to be checked on its <see cref="PreviewAsync"/>.</remarks>
+  internal sealed record Gate(JsonObject? Document, JsonObject History, JsonObject? Refusal);
 
   /// <summary>
   /// A write batch with edits: <paramref name="write"/> makes its one local write under the
-  /// agent origin. <paramref name="gate"/> is the bundle's document and history after it.
+  /// agent origin, which takes the document from <paramref name="was"/> to <paramref name="becomes"/>.
   /// </summary>
-  internal void Apply(JsonArray edits, Action write, JsonObject gate)
+  internal void Apply(JsonArray edits, Action write, IReadOnlyList<JsonObject> was, IReadOnlyList<JsonObject> becomes)
   {
-    var step = new Step { UndoGate = gate };
+    var step = new Step { Guards = GuardsBetween(was, becomes) };
     var before = Blocks();
     var stacked = undoManager.UndoStack.Count;
 
@@ -148,20 +152,22 @@ internal sealed class LiveAgentHistory
       return new Gate(NoStep(), new JsonObject { ["past"] = new JsonArray("other") }, null);
     }
     var step = undo ? done.LastOrDefault() : undone.LastOrDefault();
-    var pair = step is null ? null : undo ? step.UndoGate : step.RedoGate;
 
     // No step: an empty document, so the gate asks about no locked database (Node's pendingUnlocks is []).
-    return pair is null
-        ? new Gate(NoStep(), [], null)
-        : new Gate((JsonObject)pair["document"]!.DeepClone(), (JsonObject)pair["history"]!.DeepClone(), null);
+    return new Gate(step is null ? NoStep() : null, [], null);
+  }
+
+  /// <summary>The document as replaying the top step would leave it.</summary>
+  internal async Task<JsonNode> PreviewAsync(bool undo, CollabDocConverter converter, CancellationToken cancellationToken)
+  {
+    return await converter.ExportAsync(undoManager.Preview(undo), cancellationToken);
   }
 
   /// <summary>
   /// Replays the top step once the bundle let it through (StoreApplier.undo/redo and replay).
-  /// <paramref name="gate"/> is the bundle's document and history after its own replay.
   /// Returns the refusal, or null when it ran.
   /// </summary>
-  internal JsonObject? Replay(bool undo, JsonObject gate)
+  internal JsonObject? Replay(bool undo)
   {
     var verb = undo ? "undone" : "redone";
     var step = undo ? done.LastOrDefault() : undone.LastOrDefault();
@@ -174,8 +180,8 @@ internal sealed class LiveAgentHistory
     }
     var (from, to) = undo ? (undoManager.UndoStack, undoManager.RedoStack) : (undoManager.RedoStack, undoManager.UndoStack);
 
-    // The bundle approved the lock and sharing change from the pair kept on the step; a peer's change to them since would be replayed unasked.
-    if ((undo ? step.UndoGate : step.RedoGate) is { } pair && GuardsMoved(pair, undo))
+    // A peer changed a lock or the sharing this step changed.
+    if (GuardsMoved(step.Guards, undo))
     {
       return Error("CONFLICT", $"Someone else changed the blocks this step added, removed or moved, so it can no longer be {verb}. Re-read the document before retrying.", true);
     }
@@ -203,13 +209,11 @@ internal sealed class LiveAgentHistory
     step.Shape = Shape(step);
     if (undo)
     {
-      step.RedoGate = gate;
       undone.Add(step);
       done.RemoveAt(done.Count - 1);
     }
     else
     {
-      step.UndoGate = gate;
       done.Add(step);
       undone.RemoveAt(undone.Count - 1);
     }
@@ -225,38 +229,33 @@ internal sealed class LiveAgentHistory
     return null;
   }
 
-  /// <summary>
-  /// Whether a database lock or view sharing the step changes (its pair's two sides differ)
-  /// is no longer as the pair's current side has it.
-  /// </summary>
-  private bool GuardsMoved(JsonObject pair, bool undo)
+  private static Dictionary<string, (string Before, string After)> GuardsBetween(IReadOnlyList<JsonObject> was, IReadOnlyList<JsonObject> becomes)
   {
-    var now = BlocksOf(pair["document"]);
-    var target = BlocksOf((pair["history"]?[undo ? "past" : "future"] as JsonArray)?.LastOrDefault());
-    var touched = now.Keys.Union(target.Keys).Where(id => Guard(now, id) != Guard(target, id)).ToList();
+    var (before, after) = (BlocksOf(was), BlocksOf(becomes));
 
-    if (touched.Count == 0)
+    return before.Keys.Union(after.Keys)
+        .Select(id => (Id: id, Before: Guard(before, id), After: Guard(after, id)))
+        .Where(guard => guard.Before != guard.After)
+        .ToDictionary(guard => guard.Id, guard => (guard.Before, guard.After), StringComparer.Ordinal);
+  }
+
+  /// <summary>Whether a lock or sharing the step changed is no longer as the step, or its undo, left it.</summary>
+  private bool GuardsMoved(IReadOnlyDictionary<string, (string Before, string After)> guards, bool undo)
+  {
+    if (guards.Count == 0)
     {
       return false;
     }
-    var live = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
+    var live = BlocksOf(Blocks());
 
-    foreach (var block in Blocks())
-    {
-      if (Id(block) is { } id)
-      {
-        live.TryAdd(id, block);
-      }
-    }
-
-    return touched.Any(id => Guard(now, id) != Guard(live, id));
+    return guards.Any(guard => Guard(live, guard.Key) != (undo ? guard.Value.After : guard.Value.Before));
   }
 
-  private static Dictionary<string, JsonObject> BlocksOf(JsonNode? document)
+  private static Dictionary<string, JsonObject> BlocksOf(IReadOnlyList<JsonObject> list)
   {
     var blocks = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
 
-    foreach (var block in (document?["blocks"] as JsonArray ?? []).OfType<JsonObject>())
+    foreach (var block in list)
     {
       if (Id(block) is { } id)
       {
@@ -281,9 +280,9 @@ internal sealed class LiveAgentHistory
     {
       var form = view["form"];
 
-      return new JsonArray(
+      return McpJson.Write(new JsonArray(
           view["id"]?.DeepClone(), form?["closed"]?.DeepClone(), form?["public"]?.DeepClone(), form?["anonymous"]?.DeepClone(),
-          form?["submissionAccess"]?.DeepClone(), view["calendarSync"]?.DeepClone()).ToJsonString();
+          form?["submissionAccess"]?.DeepClone(), view["calendarSync"]?.DeepClone()));
     }).Order(StringComparer.Ordinal);
 
     return $"{locked}\n{string.Join("\n", views)}";
@@ -305,7 +304,7 @@ internal sealed class LiveAgentHistory
   };
 
   /// <summary>The ids StoreApplier.applyOne adds for each structural edit.</summary>
-  private static void Track(JsonArray edits, List<JsonObject> before, Step step)
+  private static void Track(JsonArray edits, IReadOnlyList<JsonObject> before, Step step)
   {
     var children = before.Where(block => Id(block) is not null)
         .ToDictionary(block => Id(block)!, block => (block["content"] as JsonArray ?? []).Select(id => id?.GetValue<string>()).OfType<string>().ToList(), StringComparer.Ordinal);
@@ -368,8 +367,20 @@ internal sealed class LiveAgentHistory
     }
   }
 
-  private List<JsonObject> Blocks() =>
-      [.. YDocConverter.Export(room.Doc, fields(), null, out _).OfType<JsonObject>()];
+  /// <summary>The room's blocks, exported again only after a change. Never write to them.</summary>
+  private IReadOnlyList<JsonObject> Blocks()
+  {
+    var known = fields();
+
+    if (read is not { } last || !ReferenceEquals(last.Doc, room.Doc) || last.Count != room.UpdateCount || !ReferenceEquals(last.Fields, known))
+    {
+      last = (room.Doc, room.UpdateCount, known, cache.Export(room.Doc, known, null, out _));
+      read = last;
+      Exports += 1;
+    }
+
+    return last.Blocks;
+  }
 
   private static string? Id(JsonObject block) => block["id"] is JsonValue id && id.TryGetValue<string>(out var text) ? text : null;
 

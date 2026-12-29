@@ -122,6 +122,8 @@ export interface MovedTextHost {
   removeBlock: (id: string) => void;
   /** Whether nothing stands between the two blocks in the page. */
   areNeighbours: (id: string, otherId: string) => boolean;
+  /** False when only a part of the page is here: a peer's state then lists a part of the deletions. */
+  isWhole: () => boolean;
   /** This editor's undo must not bring these items back: a peer's copy stands for them. */
   forgetDeleted: (deleted: DeleteSet) => void;
 }
@@ -242,12 +244,15 @@ const unseenElements = (array: Y.Array<unknown>, path: Step[], isUnseen: (item: 
 
 /** What one transaction did, read before Yjs frees the deleted text. */
 class Change {
-  public readonly removed: string[] = [];
-  public readonly added: string[] = [];
+  public readonly removed = new Set<string>();
+  /** The blocks shown before that are gone, also when the change put a new one in their place, as an undo does. */
+  public readonly gone = new Map<string, unknown>();
+  public readonly added = new Set<string>();
   /** Live texts this transaction wrote into. */
   public readonly written: Array<Spot & { text: Y.Text }> = [];
+  private runs: Array<Spot & { units: Unit[] }> | null = null;
 
-  constructor(private readonly transaction: Y.Transaction, private readonly blocks: Y.Map<Y.Map<unknown>>) {
+  constructor(public readonly transaction: Y.Transaction, private readonly blocks: Y.Map<Y.Map<unknown>>) {
     const keys = transaction.changed.get(blocks as unknown as Y.AbstractType<Y.YEvent<Y.AbstractType<unknown>>>) ?? new Set();
 
     keys.forEach((id) => {
@@ -257,17 +262,23 @@ class Change {
         return;
       }
       if (item.deleted && Y.isDeleted(transaction.deleteSet, item.id)) {
-        this.removed.push(id);
+        this.removed.add(id);
       } else if (!item.deleted && this.isNew(item.id)) {
-        this.added.push(id);
+        this.added.add(id);
         textFieldsOf(blocks.get(id)).forEach(({ field, text }) => this.written.push({ blockId: id, field, text }));
+      }
+
+      const before = this.shownBefore(item);
+
+      if (before !== null && Y.isDeleted(transaction.deleteSet, before.id)) {
+        this.gone.set(id, before.content instanceof Y.ContentType ? before.content.type : undefined);
       }
     });
 
     transaction.changed.forEach((_keys, type) => {
       const spot = type instanceof Y.Text ? this.spotOf(type) : null;
 
-      if (spot !== null && type instanceof Y.Text && !this.added.includes(spot.blockId)) {
+      if (spot !== null && type instanceof Y.Text && !this.added.has(spot.blockId)) {
         this.written.push({ ...spot, text: type });
       }
     });
@@ -281,6 +292,17 @@ class Change {
     return this.transaction.deleteSet;
   }
 
+  /** The value an entry had before the transaction: a new value links to the one it replaced. */
+  private shownBefore(item: Y.Item | null): Y.Item | null {
+    const at = { item };
+
+    while (at.item !== null && this.isNew(at.item.id)) {
+      at.item = at.item.left;
+    }
+
+    return at.item;
+  }
+
   /** Shown before the transaction. */
   public wasShown(unit: Unit): boolean {
     return !this.isNew(unit) && (!unit.deleted || isIn(this.transaction.deleteSet, unit));
@@ -291,19 +313,14 @@ class Change {
     return !this.isNew(id) && (!deleted || isIn(this.transaction.deleteSet, id));
   }
 
-  /** The block's item as the page showed it before this transaction, if this transaction took it away. */
-  public lastShown(id: string): Y.Item | null {
-    const cursor = { item: this.blocks._map.get(id) ?? null };
+  /** Runs of live text this transaction inserted, per written text. Read once: a big change asks per removed block. */
+  public insertedRuns(): Array<Spot & { units: Unit[] }> {
+    this.runs ??= this.readRuns();
 
-    while (cursor.item !== null && this.isNew(cursor.item.id)) {
-      cursor.item = cursor.item.left;
-    }
-
-    return cursor.item !== null && Y.isDeleted(this.transaction.deleteSet, cursor.item.id) ? cursor.item : null;
+    return this.runs;
   }
 
-  /** Runs of live text this transaction inserted, per written text. */
-  public insertedRuns(): Array<Spot & { units: Unit[] }> {
+  private readRuns(): Array<Spot & { units: Unit[] }> {
     return this.written.flatMap(({ blockId, field, text }) => {
       const runs: Array<Spot & { units: Unit[] }> = [];
       const open: { run: Unit[] | null } = { run: null };
@@ -336,12 +353,16 @@ class Change {
   }
 }
 
+/** Letters in a row that do not match by chance. */
+const CLOSE_PIECE = 3;
+
 /**
  * Pairs each unit of `source` with its copy in `run`; null when `run` is not a
  * copy. A copy made elsewhere can hold more: what that person still saw in the
- * middle of the text. It can miss only units `mayMiss` allows.
+ * middle of the text. It can miss only units `mayMiss` allows; a 'close' copy
+ * can miss any, but then most of the text must be there, in longer pieces or with little in between.
  */
-const pairCopy = (source: readonly Unit[], run: readonly Unit[], mayMiss: ((unit: Unit) => boolean) | 'exact'): Map<string, Unit> | null => {
+const pairCopy = (source: readonly Unit[], run: readonly Unit[], mayMiss: ((unit: Unit) => boolean) | 'exact' | 'close'): Map<string, Unit> | null => {
   const from = project(source);
   const to = project(run);
 
@@ -362,7 +383,9 @@ const pairCopy = (source: readonly Unit[], run: readonly Unit[], mayMiss: ((unit
   const pairs = new Map<string, Unit>();
   const cursor = { from: 0, to: 0 };
   const missing: Unit[] = [];
+  const pieces: number[] = [];
   const keep = (until: number): void => {
+    pieces.push(until - cursor.from);
     for (; cursor.from < until; cursor.from += 1, cursor.to += 1) {
       pairs.set(keyOf(source[cursor.from]), run[cursor.to]);
     }
@@ -375,6 +398,14 @@ const pairCopy = (source: readonly Unit[], run: readonly Unit[], mayMiss: ((unit
     cursor.to += edit.insert.length;
   });
   keep(source.length);
+
+  if (mayMiss === 'close') {
+    // Two unrelated lines share many single letters, but few longer pieces. They count when little else was written.
+    const isMost = pairs.size >= 2 * (run.length - pairs.size);
+    const told = pieces.filter((length) => isMost || length >= CLOSE_PIECE).reduce((sum, length) => sum + length, 0);
+
+    return told > 0 && told >= source.length - told ? pairs : null;
+  }
 
   return pairs.size > 0 && pairs.size >= missing.length && missing.every(mayMiss) ? pairs : null;
 };
@@ -402,7 +433,173 @@ const carriesFor = (shown: readonly Unit[], twin: ReadonlyMap<string, Unit>, isC
   return carries;
 };
 
+/** How many of the sorted `values` are not above `limit`. */
+const countUpTo = <T>(values: readonly T[], limit: number, of: (value: T) => number): number => {
+  const range = { from: 0, to: values.length };
+
+  while (range.from < range.to) {
+    const middle = Math.floor((range.from + range.to) / 2);
+
+    if (of(values[middle]) <= limit) {
+      range.from = middle + 1;
+    } else {
+      range.to = middle;
+    }
+  }
+
+  return range.from;
+};
+
+/**
+ * What a peer knew of this editor's own writes when it wrote its text. Its
+ * delete list alone does not say: a peer that merged a block away and then
+ * received new text for it lists that text as deleted, unseen.
+ */
+class PeerSight {
+  /** Own clock after each local transaction: a peer gets all of one or nothing. */
+  private readonly ends: number[] = [];
+  /** The first thing this editor deleted, and its own clock then. */
+  private firstDeleted: { client: number; clock: number; at: number } | null = null;
+  /**
+   * By peer, oldest first: from its clock `from` on it knew the own units below
+   * `seen`. Holds the steps of its last transaction and the one before them:
+   * older ones answer nothing more.
+   */
+  private readonly known = new Map<number, Array<{ from: number; seen: number }>>();
+  /** What the noted transaction wrote. Read once: every removed block asks. */
+  private readonly texts = new Map<string, Unit[][] | 'unknown'>();
+
+  public reset(): void {
+    this.ends.length = 0;
+    this.firstDeleted = null;
+    this.known.clear();
+    this.texts.clear();
+  }
+
+  /** Call for every transaction, before Yjs frees deleted text. */
+  public note(transaction: Y.Transaction): void {
+    this.texts.clear();
+    if (transaction.local) {
+      this.noteOwn(transaction);
+    } else {
+      transaction.afterState.forEach((end, client) => this.notePeer(transaction, client, end));
+    }
+  }
+
+  /**
+   * Whether an update that lists `unit` as deleted cannot be a whole state: one
+   * from a peer that has the unit would list the older deletion too.
+   */
+  public namesOnlyItsOwn(deleted: DeleteSet, unit: Unit): boolean {
+    return this.firstDeleted !== null && unit.clock >= this.firstDeleted.at && !isIn(deleted, this.firstDeleted);
+  }
+
+  /**
+   * The texts the peers of this transaction wrote before they proved that they
+   * had the own unit at `clock`. A copy made without that unit is one of them,
+   * also when it moved on later. Null: some of it is gone, so nobody can tell.
+   */
+  public writtenBefore(transaction: Y.Transaction, clock: number): Unit[][] | null {
+    const parts = [...transaction.afterState].flatMap(([client, end]) => {
+      const start = transaction.beforeState.get(client) ?? 0;
+      const steps = this.known.get(client) ?? [];
+      const until = Math.min(end, steps[countUpTo(steps, clock, ({ seen }) => seen)]?.from ?? end);
+
+      return client === transaction.doc.clientID || until <= start ? [] : [this.textsBetween(transaction, { client, start, until })];
+    });
+
+    return parts.some((part) => part === null) ? null : parts.flatMap((part) => part ?? []);
+  }
+
+  /** The own units below this clock were on the screen of every peer of this transaction before it. */
+  public provenBefore(transaction: Y.Transaction): number {
+    const proven = [...transaction.afterState].flatMap(([client, end]) => {
+      const start = transaction.beforeState.get(client) ?? 0;
+      const steps = this.known.get(client) ?? [];
+
+      return client === transaction.doc.clientID || end === start ? [] : [steps[countUpTo(steps, start - 1, ({ from }) => from) - 1]?.seen ?? 0];
+    });
+
+    return proven.length === 0 ? 0 : Math.min(...proven);
+  }
+
+  /** What one peer wrote in a stretch of its clock, by text. */
+  private textsBetween(transaction: Y.Transaction, { client, start, until }: { client: number; start: number; until: number }): Unit[][] | null {
+    const key = `${client}:${until}`;
+
+    const found = this.texts.get(key) ?? this.readTexts(transaction, { client, start, until });
+
+    this.texts.set(key, found);
+
+    return found === 'unknown' ? null : found;
+  }
+
+  private readTexts({ doc }: Y.Transaction, { client, start, until }: { client: number; start: number; until: number }): Unit[][] | 'unknown' {
+    const structs = doc.store.clients.get(client) ?? [];
+    const written = structs.slice(Y.findIndexSS(structs, start), Y.findIndexSS(structs, until - 1) + 1);
+    const byText = new Map<unknown, Unit[]>();
+    const isGone = (struct: Y.Item | Y.GC): boolean =>
+      !(struct instanceof Y.Item) || struct.content instanceof Y.ContentDeleted && struct.parentSub === null;
+
+    if (written.some(isGone)) {
+      return 'unknown';
+    }
+    written.forEach((item) => {
+      if (item instanceof Y.Item && (item.content instanceof Y.ContentString || item.content instanceof Y.ContentEmbed)) {
+        const text = item.content instanceof Y.ContentString ? item.content.str : EMBED;
+
+        const units = byText.get(item.parent) ?? [];
+
+        text.split('').forEach((char, i) => units.push({ client, clock: item.id.clock + i, char, marks: {}, deleted: item.deleted }));
+        byText.set(item.parent, units);
+      }
+    });
+
+    return [...byText.values()];
+  }
+
+  private noteOwn(transaction: Y.Transaction): void {
+    const { clientID } = transaction.doc;
+    const at = transaction.beforeState.get(clientID) ?? 0;
+    const end = transaction.afterState.get(clientID) ?? 0;
+
+    if (end > at) {
+      this.ends.push(end);
+    }
+    if (this.firstDeleted === null) {
+      const [client, ranges] = transaction.deleteSet.clients.entries().next().value ?? [];
+
+      this.firstDeleted = client === undefined || ranges === undefined || ranges.length === 0 ? null : { client, clock: ranges[0].clock, at };
+    }
+  }
+
+  private notePeer({ beforeState, doc }: Y.Transaction, client: number, end: number): void {
+    const start = beforeState.get(client) ?? 0;
+
+    if (client === doc.clientID || end === start || !beforeState.has(doc.clientID)) {
+      return;
+    }
+
+    const structs = doc.store.clients.get(client) ?? [];
+    const steps = (this.known.get(client) ?? []).slice(-1);
+
+    structs.slice(Y.findIndexSS(structs, start)).forEach((struct) => {
+      // Text written beside a unit proves that its writer had the unit.
+      const beside = struct instanceof Y.Item ? [struct.origin, struct.rightOrigin] : [];
+      const own = beside.reduce((newest, id) => (id?.client === doc.clientID ? Math.max(newest, id.clock) : newest), -1);
+
+      if (own >= (steps.at(-1)?.seen ?? 0)) {
+        steps.push({ from: struct.id.clock, seen: this.ends[countUpTo(this.ends, own, (ended) => ended)] ?? own + 1 });
+      }
+    });
+    if (steps.length > 0) {
+      this.known.set(client, steps);
+    }
+  }
+}
+
 export class MovedText {
+  private readonly sight = new PeerSight();
   private ownMoves: OwnMove[] = [];
   /** A peer's second copy of a block → the block that stays. */
   private readonly keptFor = new Map<string, Spot>();
@@ -412,6 +609,7 @@ export class MovedText {
   private returned: LeftBehind[] = [];
   private lastDeleted: OwnMove['older'] = null;
   private incoming: Uint8Array | null = null;
+  private caretIn: string | null = null;
 
   constructor(private readonly host: MovedTextHost) {}
 
@@ -422,6 +620,7 @@ export class MovedText {
     this.leftBehind.clear();
     this.returned = [];
     this.lastDeleted = null;
+    this.sight.reset();
   }
 
   /**
@@ -429,11 +628,13 @@ export class MovedText {
    * peer's merge or split left behind.
    * @param update - the update, as handed to Y.applyUpdate
    * @param apply - applies it
+   * @param caretIn - the block the caret is in, the only one `follow` answers for when no text was carried
    */
-  public applying(update: Uint8Array, apply: () => void): MovedTextResult {
+  public applying(update: Uint8Array, apply: () => void, caretIn: string | null = null): MovedTextResult {
     this.planned = [];
     this.returned = [];
     this.incoming = update;
+    this.caretIn = caretIn;
 
     try {
       apply();
@@ -450,6 +651,7 @@ export class MovedText {
 
   /** Reads one finished transaction. Call on `afterTransaction`, before Yjs frees deleted text. */
   public observe(transaction: Y.Transaction): void {
+    this.sight.note(transaction);
     this.read(transaction);
 
     const [client, ranges] = transaction.deleteSet.clients.entries().next().value ?? [];
@@ -472,7 +674,7 @@ export class MovedText {
 
     const change = new Change(transaction, this.host.blocks());
 
-    if (change.written.length === 0 && (!remote || change.removed.length + change.added.length === 0)) {
+    if (change.written.length === 0 && (!remote || change.gone.size + change.added.size === 0)) {
       return;
     }
     if (!remote) {
@@ -493,12 +695,12 @@ export class MovedText {
     const cut = this.ownMoves.filter(({ kind }) => kind === 'split');
 
     this.planTwins(change, deletedByPeer);
-    change.removed.forEach((id) => this.planRemoved(change, id, isOwn, deletedByPeer, cut));
+    change.gone.forEach((block, id) => this.planRemoved(change, { id, block }, isOwn, deletedByPeer, cut));
     if ((doc.store.clients.get(doc.clientID)?.length ?? 0) > 0) {
-      [...change.removed, ...change.added].forEach((id) => this.keepUnseen(change, id, isOwn, deletedByPeer));
+      change.gone.forEach((block, id) => this.keepUnseen(change, { id, block }, isOwn, deletedByPeer));
     }
     change.added.forEach((id) => this.returned.push(...[this.leftBehind.get(id) ?? []].flat()));
-    if (change.added.length > 0) {
+    if (change.added.size > 0) {
       this.planSplits(change, isOwn);
     }
   }
@@ -510,17 +712,24 @@ export class MovedText {
       return;
     }
     const moves = [
-      ...change.removed.flatMap((source) => textFieldsOf(this.lastValueOf(source)).map(({ text }) => ({
+      ...[...change.removed].flatMap((source) => textFieldsOf(this.lastValueOf(source)).map(({ text }) => ({
         kind: 'merge' as const, source, from: unitsOf(text).filter((unit) => change.wasShown(unit)),
       }))),
-      ...change.written.filter(({ blockId }) => change.added.length > 0 && !change.added.includes(blockId)).map(({ blockId, text }) => ({
+      ...change.written.filter(({ blockId }) => change.added.size > 0 && !change.added.has(blockId)).map(({ blockId, text }) => ({
         kind: 'split' as const, source: blockId, from: this.cutTail(change, text)?.tail ?? [],
       })),
     ];
 
+    // A split's tail lands in a new block, a merge in an old one.
+    const texts = runs.map((run) => ({ run, text: project(run.units) }));
+    const candidates = {
+      split: texts.filter(({ run }) => change.added.has(run.blockId)),
+      merge: texts.filter(({ run }) => !change.added.has(run.blockId)),
+    };
+
     moves.forEach(({ kind, source, from }) => {
-      const target = runs.find((run) => (kind === 'split') === change.added.includes(run.blockId)
-        && run.blockId !== source && pairCopy(from, run.units, 'exact') !== null);
+      const wanted = project(from);
+      const target = wanted === '' ? undefined : candidates[kind].find(({ run, text }) => run.blockId !== source && text.includes(wanted))?.run;
       const pairs = target === undefined ? null : pairCopy(from, target.units, 'exact');
 
       if (target !== undefined && pairs !== null) {
@@ -568,8 +777,8 @@ export class MovedText {
   }
 
   /** A peer removed a block that holds text of mine it had not seen. */
-  private planRemoved(change: Change, id: string, isOwn: (unit: Unit) => boolean, deletedByPeer: () => DeleteSet, cut: readonly OwnMove[]): void {
-    textFieldsOf(this.lastValueOf(id)).forEach(({ field, text }) => {
+  private planRemoved(change: Change, { id, block }: { id: string; block: unknown }, isOwn: (unit: Unit) => boolean, deletedByPeer: () => DeleteSet, cut: readonly OwnMove[]): void {
+    textFieldsOf(block).forEach(({ field, text }) => {
       const shown = unitsOf(text).filter((unit) => change.wasShown(unit));
 
       if (shown.length === 0) {
@@ -577,21 +786,42 @@ export class MovedText {
       }
 
       const unseen = new Set(shown.filter((unit) => isOwn(unit) && !isIn(deletedByPeer(), unit)).map(keyOf));
+
       const left = shown.filter((unit) => !unseen.has(keyOf(unit)));
       // Only new text is left: the tail this editor's own split cut off shows where the block went.
       const seen = left.length > 0 ? left : cut.filter(({ source }) => source === id).reverse().flatMap(({ units }) => units.map(({ from }) => from));
+      // Listed as deleted, but maybe only because the block was gone when it arrived there: then it is kept too.
+      const unsure = left.filter((unit) => isOwn(unit) && !(this.host.isWhole() && this.sight.namesOnlyItsOwn(deletedByPeer(), unit)));
+      // Much new text in a short block hides the copy of the old text: also look for that alone.
+      const proven = unsure.length === 0 ? 0 : this.sight.provenBefore(change.transaction);
+      const older = unsure.length === 0 ? seen : seen.filter((unit) => !isOwn(unit) || unit.clock < proven);
+      const guesses = older.length === seen.length ? [seen] : [seen, older];
+      // A second copy goes away for one that was here all along, not for text of this change.
       const kept = this.keptFor.get(id);
-      const runs = change.insertedRuns().filter((run) => run.blockId !== id);
-      const places = kept === undefined ? runs : [...runs, { ...kept, units: this.liveUnits(kept) }];
-      const found = places.flatMap((place) => {
-        const twin = pairCopy(seen, place.units, isOwn);
+      const mine = new Set([...unseen, ...kept !== undefined || this.mayBeUnseen(change, unsure, guesses) ? unsure.map(keyOf) : []]);
 
-        return twin === null ? [] : [{ place, twin, exact: twin.size === seen.length }];
+      // Nothing of mine to carry and no caret to follow: skip the search through all new text.
+      if (mine.size === 0 && id !== this.caretIn) {
+        return;
+      }
+
+      const runs = change.insertedRuns();
+      const places = kept === undefined ? runs : [...runs, { ...kept, units: this.liveUnits(kept) }];
+      const copyOf = (guess: readonly Unit[], mayMiss: ((unit: Unit) => boolean) | 'close'): { place: typeof places[number]; twin: Map<string, Unit> } | undefined => places.flatMap((place) => {
+        const twin = pairCopy(guess, place.units, mayMiss);
+
+        return twin === null ? [] : [{ place, twin, exact: twin.size === guess.length }];
       }).sort((a, b) => Number(b.exact) - Number(a.exact)).at(0);
+      const close = guesses.map((guess) => copyOf(guess, isOwn)).find((copy) => copy !== undefined);
+
+      if (close === undefined && this.planLostTarget({ blockId: id, field }, { shown, unseen, seen })) {
+        return;
+      }
+
+      // The peer may have deleted text of others in the same step. A caret alone does not follow such a loose copy.
+      const found = close ?? (mine.size > 0 ? copyOf(seen, 'close') : undefined);
 
       if (found === undefined) {
-        this.planLostTarget({ blockId: id, field }, { shown, unseen, seen });
-
         return;
       }
 
@@ -600,17 +830,25 @@ export class MovedText {
 
       this.planned.push({
         from: { blockId: id, field }, to: { blockId: place.blockId, field: place.field },
-        carries: carriesFor(shown, twin, isOwn, start), drop: [], removeWhenEmpty: false,
+        carries: carriesFor(shown, twin, (unit) => mine.has(keyOf(unit)), start), drop: [], removeWhenEmpty: false,
         shown, twin, start, stays: 0, settled: null,
       });
     });
   }
 
-  /** Keeps what this editor wrote into a block that goes, as far as the peer who deleted it had not seen it. */
-  private keepUnseen(change: Change, id: string, isOwn: (unit: Unit) => boolean, deletedByPeer: () => DeleteSet): void {
-    const content = change.lastShown(id)?.content;
-    const yblock = content instanceof Y.ContentType ? content.type : undefined;
+  /** Whether the peers of this change may have copied one of `guesses` before they had all of my `units` in it. */
+  private mayBeUnseen(change: Change, units: readonly Unit[], guesses: ReadonlyArray<readonly Unit[]>): boolean {
+    if (units.length === 0) {
+      return false;
+    }
 
+    const texts = this.sight.writtenBefore(change.transaction, units.reduce((newest, { clock }) => Math.max(newest, clock), 0));
+
+    return texts === null || texts.some((text) => guesses.some((guess) => pairCopy(guess, text, () => true) !== null));
+  }
+
+  /** Keeps what this editor wrote into a block that goes, as far as the peer who deleted it had not seen it. */
+  private keepUnseen(change: Change, { id, block: yblock }: { id: string; block: unknown }, isOwn: (unit: Unit) => boolean, deletedByPeer: () => DeleteSet): void {
     if (!(yblock instanceof Y.Map)) {
       return;
     }
@@ -697,13 +935,13 @@ export class MovedText {
    * text that is gone here. That peer carries its copy to where my merge put
    * the block, and what it had not seen goes there too.
    */
-  private planLostTarget(from: Spot, { shown, unseen, seen }: { shown: Unit[]; unseen: ReadonlySet<string>; seen: readonly Unit[] }): void {
+  private planLostTarget(from: Spot, { shown, unseen, seen }: { shown: Unit[]; unseen: ReadonlySet<string>; seen: readonly Unit[] }): boolean {
     const copy = project(seen);
     const wasCopied = copy !== '' && Y.decodeUpdate(this.incoming ?? new Uint8Array()).structs.some((struct) =>
       struct instanceof Y.Item && struct.content instanceof Y.ContentString && struct.content.str.replace(NBSP, ' ').includes(copy));
 
     if (unseen.size === 0 || !wasCopied) {
-      return;
+      return false;
     }
 
     const place = this.ownMoves.filter(({ kind }) => kind === 'merge').reverse().flatMap(({ units }) => {
@@ -713,20 +951,22 @@ export class MovedText {
     }).at(0);
 
     if (place === undefined) {
-      return;
+      return false;
     }
 
     this.planned.push({
       from, to: place.spot, carries: [{ units: shown.filter((unit) => unseen.has(keyOf(unit))), after: place.copy, before: place.copy }],
       drop: [], removeWhenEmpty: false, shown, twin: new Map(), start: place.copy, stays: 0, settled: null,
     });
+
+    return true;
   }
 
   /** A peer split a block and my text stands after text that moved. */
   private planSplits(change: Change, isOwn: (unit: Unit) => boolean): void {
-    const tails = change.insertedRuns().filter((run) => change.added.includes(run.blockId));
+    const tails = change.insertedRuns().filter((run) => change.added.has(run.blockId));
 
-    change.written.filter(({ blockId }) => !change.added.includes(blockId)).forEach(({ blockId, field, text }) => {
+    change.written.filter(({ blockId }) => !change.added.has(blockId)).forEach(({ blockId, field, text }) => {
       const cut = this.cutTail(change, text);
 
       if (cut === null || cut.shown.slice(cut.from).some((unit) => !unit.deleted && !isOwn(unit))) {
@@ -798,7 +1038,7 @@ export class MovedText {
 
         copies.forEach(({ copy }) => settled.add(keyOf(copy)));
         if (run.units[0].client < copies[0].copy.client) {
-          if (change.added.includes(run.blockId)) {
+          if (change.added.has(run.blockId)) {
             this.keptFor.set(run.blockId, spot);
           }
 
@@ -857,11 +1097,11 @@ export class MovedText {
   ): boolean {
     const { move, copies, spot } = mine;
 
-    if (change.added.includes(run.blockId)) {
+    if (change.added.has(run.blockId)) {
       return this.host.areNeighbours(run.blockId, spot.blockId);
     }
     if (move.kind !== 'merge') {
-      return change.removed.includes(move.source);
+      return change.removed.has(move.source);
     }
     if (run.blockId !== spot.blockId) {
       return false;

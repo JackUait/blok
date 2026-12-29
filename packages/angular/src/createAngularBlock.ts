@@ -943,5 +943,10 @@ export function createAngularBlock<Data = BlockToolData, Config = Record<string,
     });
   }
 
+  // Core walks the blocks that can be read-only. The method stays callable, and an override in a subclass has no mark.
+  if (spec.isReadOnly === undefined) {
+    Reflect.set(AngularBlockTool.prototype.isReadOnly, Symbol.for('blok.never-read-only'), true);
+  }
+
   return AngularBlockTool;
 }

@@ -44,7 +44,7 @@ import {
 } from '../shared/inline-normalization-policy';
 import { isSafeAttribute, PLAINTEXT } from '../shared/sanitize-rules';
 import { repairSurrogates } from './html-text';
-import { hasUnsafeUrlProtocol, isScriptCarryingAttribute } from '../shared/url-policy';
+import { hasUnsafeUrlProtocol, isScriptCarryingAttribute, mayHoldUrlAttribute } from '../shared/url-policy';
 
 /**
  * Block/inline tag lists copied from the DOM cleaner — they drive its
@@ -1480,7 +1480,7 @@ const normalizeInlineMarkupFragment = (fragment: HtmlParentNode): void => {
  * rendering and exhausting the runtime's memory budget.
  * @param html - fragment markup
  */
-const needsSanitizing = (html: string): boolean => /[<>&\r\u0000\u00A0]/.test(html);
+export const needsSanitizing = (html: string): boolean => /[<>&\r\u0000\u00A0]/.test(html);
 
 /**
  * The <div> every fragment is parsed in, to match the DOM pipeline (the DOM cleaner
@@ -1511,8 +1511,6 @@ const parseInDivContext = (source: string): HtmlDocumentFragment => {
   }
 };
 
-const URL_ATTRIBUTE_NAME = /href|src/i;
-
 /** Removes the element's `href`/`src` values whose scheme can execute; true when any went. */
 const dropUnsafeUrlAttrs = (element: HtmlElement): boolean => {
   const kept = element.attrs.filter((attr) => !((attr.name === 'href' || attr.name === 'src') && hasUnsafeUrlProtocol(attr.value, attr.name)));
@@ -1533,10 +1531,8 @@ const dropUnsafeUrlAttrs = (element: HtmlElement): boolean => {
  * @param html - fragment markup
  */
 export const stripUnsafeUrlsFragment = (html: string): string => {
-  // Attribute names are never entity-decoded, so a field without these
-  // letters has no URL attribute. Skipping the parse matters on the server's
-  // interpreter, where a parse costs far more than this scan.
-  if (html.indexOf('<') === -1 || !URL_ATTRIBUTE_NAME.test(html)) {
+  // Skipping the parse matters most on the server's interpreter.
+  if (!mayHoldUrlAttribute(html)) {
     return html;
   }
 

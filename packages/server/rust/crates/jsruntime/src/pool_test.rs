@@ -281,7 +281,7 @@ async fn one_call_at_a_time_stays_on_one_engine() {
     for call in 1..=200 {
         want_count(&pool, &call.to_string()).await;
     }
-    assert_eq!(pool.free_engines().await, 3);
+    assert_eq!(pool.free_engines(), 3);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -302,6 +302,28 @@ async fn cancellation_ends_the_wait_for_an_engine() {
         start.elapsed()
     );
     busy.await.expect("join").expect("the busy call");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_call_nobody_needs_ends_only_while_it_waits() {
+    let pool = Arc::new(counting_pool(1, Duration::from_secs(30), 0));
+    let until = |ends: Duration, op: &'static str, input: &'static str| {
+        let pool = pool.clone();
+        async move {
+            let gone = tokio::time::sleep(ends);
+            pool.invoke_until(gone, &[], op, input, None, None, None)
+                .await
+        }
+    };
+    let running = tokio::spawn(until(Duration::from_millis(100), "spinFor", "600"));
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    let start = Instant::now();
+    let waiting = until(Duration::from_millis(50), "count", "").await;
+    assert!(waiting.is_none(), "{waiting:?}");
+    assert!(start.elapsed() < Duration::from_millis(400));
+    assert_eq!(running.await.unwrap().unwrap().unwrap(), "ok");
+    // The same engine serves the next call.
+    want_count(&pool, "2").await;
 }
 
 #[tokio::test]
@@ -580,7 +602,7 @@ async fn takes_the_defaults_for_zero_options() {
     assert_eq!(budget, 512 << 20);
     let want = std::thread::available_parallelism().map_or(1, |n| n.get().clamp(1, 4));
     assert_eq!(size, want);
-    assert_eq!(pool.free_engines().await, want);
+    assert_eq!(pool.free_engines(), want);
 }
 
 #[tokio::test]

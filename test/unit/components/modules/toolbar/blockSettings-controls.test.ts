@@ -10,6 +10,7 @@ import type { BlokModules } from '../../../../../src/types-internal/blok-modules
 import type { MenuConfigItem } from '../../../../../types/tools';
 import { PopoverItemType } from '../../../../../src/components/utils/popover';
 import en from '../../../../../src/components/i18n/locales/en.json';
+import { selectMany } from '../../../helpers/select-many';
 
 const translations: Record<string, string> = en;
 const settingsInstances: BlockSettings[] = [];
@@ -32,7 +33,7 @@ const createSettings = (commonTunes: MenuConfigItem[], toolTunes: MenuConfigItem
   const duplicate = vi.fn();
   const modules = {
     ReadOnly: { isEnabled: false, isControlsHidden: false },
-    BlockSelection: { selectedBlocks: [] as Block[], selectBlock: vi.fn(), clearCache: vi.fn(), unselectBlock: vi.fn() },
+    BlockSelection: { selectedBlocks: [] as Block[], selectBlock: vi.fn(), ...selectMany, clearCache: vi.fn(), unselectBlock: vi.fn() },
     BlockManager: { currentBlock: block },
     CrossBlockSelection: { isCrossBlockSelectionStarted: false },
     Tools: { blockTools: new Map<string, BlockToolAdapter>() },

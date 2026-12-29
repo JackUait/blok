@@ -208,8 +208,8 @@ func (h *sharedHandles) use(ctx context.Context, handle, principal string, fn fu
 		}
 		sess := h.server.restoreStored(record)
 		err := fn(sess, record.DocumentID)
-		if bytes.Equal(sess.document, record.Document) &&
-			bytes.Equal(sess.history, record.History) &&
+		if bytes.Equal(sess.held.document, record.Document) &&
+			bytes.Equal(sess.held.history.json(), record.History) &&
 			equalStringPtr(sess.version, record.Version) &&
 			sess.stale == record.Stale {
 			return err

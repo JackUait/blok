@@ -249,6 +249,7 @@ describe('Page tool', () => {
       const img = root.querySelector('[data-blok-testid="page-icon"] img');
 
       expect(img?.getAttribute('src')).toBe('https://cdn.test/i.png');
+      expect(img?.getAttribute('loading')).toBe('lazy');
       expect(img?.getAttribute('alt')).toBe('');
     });
 

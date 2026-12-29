@@ -1,5 +1,6 @@
 import type { API, BlockAPI, OutputBlockData, OutputData } from '../../../types';
 import type { BlockToolAdapter } from '../../components/tools/block';
+import { BlocksLeave, type BlocksLeavePayload } from '../../components/events/BlocksLeave';
 import { generateBlockId } from '../../components/utils/id-generator';
 import { logLabeled } from '../../components/utils/logger';
 import { htmlToPlainText } from '../../components/utils/plain-text';
@@ -97,6 +98,22 @@ export const catchUp = async <T extends { title: string }>(read: () => Promise<T
   await catchUp(read, config, pageId, now);
 };
 
+/** Whether somebody types in one of these blocks right now, in a field whose text the document does not have yet. */
+export const isTypedIn = (api: API, blockIds: Iterable<string>): boolean => {
+  const leaving = new Set(blockIds);
+  const answer = { kept: false };
+  const question: BlocksLeavePayload = {
+    leaves: (id) => leaving.has(id),
+    keep: () => {
+      answer.kept = true;
+    },
+  };
+
+  api.events.emit(BlocksLeave, question);
+
+  return answer.kept;
+};
+
 /** Tells the host that nothing here links to a page it just made. */
 export const discardPage = async (config: PageConfig, pageId: string): Promise<void> => {
   try {
@@ -137,7 +154,13 @@ export const turnIntoPage = async (api: API, tool: BlockToolAdapter, blockId: st
   };
 
   try {
-    await catchUp(() => readSource(api, blockId), config, pageId, source);
+    await catchUp(async () => {
+      const now = await readSource(api, blockId);
+
+      if (isTypedIn(api, now.ids)) throw new Error(`Block ${blockId} is being edited`);
+
+      return now;
+    }, config, pageId, source);
     // The host can answer in the task of a key press, or during a composition:
     // without this the link joins the typing's step, and one undo takes both.
     api.history.beginDraft();

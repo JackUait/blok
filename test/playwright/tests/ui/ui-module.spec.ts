@@ -1186,14 +1186,13 @@ test.describe('ui module', () => {
       // Release mouse - this should complete the selection
       await page.mouse.up();
 
-      // After mouse up with multiple blocks selected, toolbar should appear for multi-block selection
-      const toolbarOpenedAfter = await page.evaluate(() => {
-        const toolbar = document.querySelector('[data-blok-testid="toolbar"]');
-        return toolbar?.hasAttribute('data-blok-opened') ?? false;
-      });
+      // As in Notion, the toolbar waits for the pointer to move.
+      const toolbar = page.getByTestId('toolbar');
 
-      // Toolbar should be open after completing multi-block selection
-      expect(toolbarOpenedAfter).toBe(true);
+      await expect(toolbar).not.toHaveAttribute('data-blok-opened');
+      await firstBlock.hover();
+      await expect(toolbar).toHaveAttribute('data-blok-opened');
+      await expect(thirdBlock).toHaveAttribute('data-blok-selected', 'true');
     });
 
     test('the + and drag handle stay through a plain text drag from inside the editor, as Notion', async ({ page }) => {

@@ -86,7 +86,11 @@ const seedTable = async (page: Page, tableData: Record<string, unknown>): Promis
 };
 
 const openTableSettings = async (page: Page): Promise<void> => {
-  await page.locator(CELL_SELECTOR).first().click();
+  const cell = page.locator(CELL_SELECTOR).first();
+
+  await cell.click();
+  // The click closes an open menu, and the ⋮⋮ then stays hidden until the pointer moves.
+  await cell.hover({ position: { x: 5, y: 5 } });
   await page.locator(SETTINGS_BUTTON_SELECTOR).click();
   await expect(page.locator('[data-blok-item-name="table-fit-to-page-width"]')).toBeVisible();
 };

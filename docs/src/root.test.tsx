@@ -30,39 +30,8 @@ describe('root imports', () => {
 });
 
 describe('root links', () => {
-  // Without this the chain is HTML -> CSS -> woff2 and the first face landed
-  // over a second in. Only the upright latin subset is preloaded: the other
-  // seven faces are unicode-range gated and mostly never fetched.
-  it('preloads exactly the two font faces used above the fold', () => {
-    const fontPreloads = links().filter((l) => 'as' in l && l.as === 'font');
-
-    expect(fontPreloads).toEqual([
-      {
-        rel: 'preload',
-        as: 'font',
-        type: 'font/woff2',
-        href: '/fonts/plus-jakarta-sans-latin.woff2',
-        // Fonts are always fetched in CORS mode; without this the preload
-        // misses and the browser downloads the file a second time.
-        crossOrigin: 'anonymous',
-      },
-      {
-        rel: 'preload',
-        as: 'font',
-        type: 'font/woff2',
-        href: '/fonts/comfortaa-latin.woff2',
-        crossOrigin: 'anonymous',
-      },
-    ]);
-  });
-
-  // A rename in index.css would leave the preload pointing at a 404.
-  it('preloads a face the stylesheet actually declares', () => {
-    const [preload] = links().filter((l) => 'as' in l && l.as === 'font');
-    const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
-
-    expect(css).toContain(`url("${(preload as { href: string }).href}")`);
-    expect(existsSync(resolve(process.cwd(), 'public', (preload as { href: string }).href.slice(1)))).toBe(true);
+  it('preloads no fonts: the site uses the system ones', () => {
+    expect(links().filter((l) => 'as' in l && l.as === 'font')).toEqual([]);
   });
 });
 

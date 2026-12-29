@@ -10,7 +10,7 @@ export const Footer: React.FC = () => {
 
   return (
     <footer className="s-wrap s-foot">
-      <div className="tile t-foot">
+      <div className="t-foot">
         <div data-blok-testid="footer-brand">
           <Link to="/" className="t-foot-logo">
             <BlokLogo size={30} />

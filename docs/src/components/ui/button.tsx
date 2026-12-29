@@ -11,8 +11,6 @@ const buttonVariants = cva(
       variant: {
         default:
           "bg-foreground text-background hover:opacity-90 shadow-sm",
-        brand:
-          "bg-brand-gradient text-background shadow-sm hover:shadow-card-hover hover:brightness-105",
         primary:
           "bg-primary text-primary-foreground hover:brightness-105 shadow-sm",
         destructive:

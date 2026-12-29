@@ -19,8 +19,8 @@ describe('NotFoundPage', () => {
 
     const heading = screen.getByRole('heading', { level: 1 });
     expect(heading).toHaveTextContent('Page not found');
-    expect(heading.closest('.tile.nf')).not.toBeNull();
-    expect(container.querySelectorAll('.tile.nf')).toHaveLength(1);
+    expect(heading.closest('.nf')).not.toBeNull();
+    expect(container.querySelectorAll('.nf')).toHaveLength(1);
     expect(screen.getByText('404')).toBeInTheDocument();
   });
 
@@ -28,7 +28,7 @@ describe('NotFoundPage', () => {
     renderPage();
 
     expect(screen.getByRole('link', { name: 'Back to home' })).toHaveAttribute('href', '/');
-    expect(screen.getByRole('link', { name: 'Back to home' })).toHaveClass('btn', 'btn-ink');
+    expect(screen.getByRole('link', { name: 'Back to home' })).toHaveClass('btn', 'btn-main');
     expect(screen.getByRole('link', { name: 'Read the docs' })).toHaveClass('btn', 'btn-line');
   });
 });

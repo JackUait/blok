@@ -11,6 +11,7 @@ export default [
   route('server', './routes/server.tsx'),
   route('migration', './routes/migration.tsx'),
   route('migration/reference', './routes/migration-reference.tsx'),
+  route('roadmap', './routes/roadmap.tsx'),
   route('changelog', './routes/changelog.tsx'),
   route('articles', './routes/articles.tsx'),
   route('articles/:slug', './routes/article.tsx'),

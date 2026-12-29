@@ -13,8 +13,6 @@ export interface SavedData {
   [key: string]: unknown;
 }
 
-export type Tint = 'yellow' | 'pink' | 'blue' | 'green' | 'orange' | 'paper';
-
 /** A run of one line: a key, a text value, a plain value, or what sits between them. */
 export interface Piece {
   kind: '' | 'jk' | 'jv' | 'jl';
@@ -33,7 +31,6 @@ export interface Row {
 export interface Card {
   id: string;
   type: string;
-  tint: Tint;
   core: string;
   /** What the card held before its last change. `null` draws no marks. */
   old: string | null;
@@ -48,8 +45,6 @@ export interface Card {
 export interface Panel {
   top: string;
   cards: Card[];
-  /** The card changed last. */
-  lit: string | null;
   /** The card this save changed, if any. */
   hit: string | null;
 }
@@ -69,23 +64,6 @@ const oneLine = (v: unknown): string => {
   }
 
   return JSON.stringify(v);
-};
-
-const TINTS: Record<string, Tint> = {
-  header: 'pink',
-  paragraph: 'paper',
-  quote: 'orange',
-  callout: 'pink',
-  code: 'paper',
-  toggle: 'green',
-};
-
-export const tintOf = (block: SavedBlock): Tint => {
-  if (block.type === 'list') {
-    return isRecord(block.data) && block.data.style === 'checklist' ? 'green' : 'blue';
-  }
-
-  return Object.hasOwn(TINTS, block.type) ? TINTS[block.type] : 'yellow';
 };
 
 const LONG_LIST = 40;
@@ -214,24 +192,23 @@ export const nextPanel = (prev: Panel | null, data: SavedData): Panel => {
     const core = blockBody(block);
     const comma = k < data.blocks.length - 1 ? ',' : '';
     const was = known.get(block.id);
-    const tint = tintOf(block);
     const parent = typeof block.parent === 'string' ? block.parent : null;
 
     if (was === undefined) {
       if (prev !== null) result.hit = block.id;
 
-      return { id: block.id, type: block.type, tint, core, old: null, comma, rev: 0, fresh: prev !== null, parent };
+      return { id: block.id, type: block.type, core, old: null, comma, rev: 0, fresh: prev !== null, parent };
     }
     if (was.core !== core) result.hit = block.id;
-    if (was.core === core && was.comma === comma && !was.fresh && was.tint === tint && was.type === block.type && was.parent === parent) {
+    if (was.core === core && was.comma === comma && !was.fresh && was.type === block.type && was.parent === parent) {
       return was;
     }
     if (was.core === core && was.comma === comma) {
-      return { ...was, type: block.type, tint, fresh: false, parent };
+      return { ...was, type: block.type, fresh: false, parent };
     }
 
-    return { id: block.id, type: block.type, tint, core, old: was.core, comma, rev: was.rev + 1, fresh: false, parent };
+    return { id: block.id, type: block.type, core, old: was.core, comma, rev: was.rev + 1, fresh: false, parent };
   });
 
-  return { top: topOf(data), cards, lit: result.hit ?? prev?.lit ?? null, hit: result.hit };
+  return { top: topOf(data), cards, hit: result.hit };
 };

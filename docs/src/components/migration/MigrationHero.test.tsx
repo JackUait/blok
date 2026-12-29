@@ -29,13 +29,6 @@ describe("MigrationHero", () => {
     expect(screen.getByRole("link", { name: migratePattern })).toHaveAttribute("href", "#move");
   });
 
-  it("puts the yellow marker under the brand, once", () => {
-    renderHero();
-    const marks = screen.getByRole("heading", { level: 1 }).querySelectorAll(".ub");
-    expect(marks).toHaveLength(1);
-    expect(marks[0]).toHaveTextContent(en.migration.persuadeHeroBrand);
-  });
-
   it("has no paragraph under the headline", () => {
     const { container } = renderHero();
     expect(container.querySelector("h1 ~ p")).toBeNull();
@@ -44,7 +37,7 @@ describe("MigrationHero", () => {
   it("draws both CTAs as block buttons", () => {
     renderHero();
     const ctas = screen.getByTestId("hero-ctas").querySelectorAll("a");
-    expect(ctas[0]).toHaveClass("btn", "btn-ink");
+    expect(ctas[0]).toHaveClass("btn", "btn-main");
     expect(ctas[1]).toHaveClass("btn", "btn-line");
   });
 

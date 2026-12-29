@@ -1,112 +1,85 @@
 /* ============================================================
-   The page shell: the top bar and the footer block.
+   The page shell: the top bar and the footer.
    ============================================================ */
 
-/* The whole page lies on one rounded sheet, inset from the window.
-   No overflow clip on it: the search panel pins itself with position: fixed. */
-:root { --sheet-inset: 12px; --sheet-radius: 32px; }
-@media (max-width: 520px) { :root { --sheet-inset: 6px; --sheet-radius: 22px; } }
-body { background: var(--frame); }
-.s-sheet { margin: var(--sheet-inset); min-height: calc(100vh - 2 * var(--sheet-inset)); background: var(--canvas); border-radius: var(--sheet-radius); display: flow-root; }
-/* A window onto the site: a fixed rounded hole in the frame color. The page scrolls
-   under it, so the corners stay round at the top and bottom of the screen.
-   The window scrolls, not the sheet: scroll restore, the table of contents and search read it. */
-.s-frame { position: fixed; inset: var(--sheet-inset); z-index: 35; border-radius: var(--sheet-radius); box-shadow: 0 0 0 100vmax var(--frame); pointer-events: none; }
+:root { --bar: 60px; }
+.s-sheet { min-height: 100vh; background: var(--sheet); color: var(--ink); display: flow-root; }
 
-/* Full width, or a flex-column page (the demo) shrinks the column to its content. */
-.s-top, .s-foot { width: 100%; }
-/* Later blocks are positioned too, so without this they paint over the bar's menus.
-   Pinned under the frame's top edge; useBarFollows slides it away on scroll down.
-   flow-root keeps the bar's top margin inside, so -100% moves all of it.
-   No transform at rest: a transform would trap the search panel's position: fixed. */
-.s-top { z-index: 30; position: sticky; top: var(--sheet-inset); display: flow-root; transition: transform .22s ease; }
-.s-top[data-hidden]:not(:focus-within) { transform: translateY(calc(-100% - var(--sheet-inset))); }
-:root[data-nav-shown] .s-nav { box-shadow: 0 0 0 1px var(--line), 0 10px 30px -12px rgb(0 0 0 / .18); }
-@media (prefers-reduced-motion: reduce) { .s-top { transition: none; } }
+/* The bar sticks to its parent's edges, and this wrapper is only as tall as the bar.
+   With no box of its own, the bar sticks to the whole page instead. */
+.s-top { display: contents; }
 
-/* The bar sits in the page flow. Its menus and the search panel hang from it. */
-.s-nav { position: relative; margin-top: 16px; height: 64px; display: flex; align-items: center; gap: 36px; padding: 0 22px; border-radius: calc(var(--r) - 6px); background: var(--paper); color: var(--ink); font: 16px/1.6 var(--text); }
+/* Full width with the page column's gutters inside, so the page never shows beside it. */
+.s-nav { position: sticky; top: 0; z-index: 30; height: var(--bar); display: flex; align-items: center; gap: 2px; padding: 0 max(24px, calc((100% - 1080px) / 2)); background: var(--sheet); color: var(--ink); font: 14px/1.5 var(--text); }
 .s-nav a { color: inherit; text-decoration: none; }
 .s-nav button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-.s-nav :is(a, button):focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 6px; }
-.s-nav .nav-brand { color: var(--ink); }
+.s-nav :is(a, button):focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; border-radius: 6px; }
+.s-nav .nav-brand { color: var(--ink); margin-right: 18px; }
 
-.s-links { display: flex; gap: 26px; font-size: 14.5px; font-weight: 500; color: var(--ink2); white-space: nowrap; }
-.s-links a:hover, .s-links a.active { color: var(--ink); }
+.s-links { display: flex; gap: 2px; white-space: nowrap; }
+.s-links a, .s-nav .s-version, .s-nav .s-menu-btn { height: 32px; padding: 0 10px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px; color: var(--ink2); white-space: nowrap; }
+.s-links a:hover, .s-nav .s-version:hover, .s-nav .s-menu-btn:hover, .s-nav .s-tool:hover { background: var(--hover); }
+.s-links a.active { color: var(--ink); font-weight: 500; }
 .s-gap { flex: 1; }
 
-.s-search-slot { position: relative; flex: 0 1 250px; min-width: 0; }
-.s-nav .s-search { position: relative; width: 100%; height: 38px; border-radius: 12px; background: var(--fill); display: flex; align-items: center; gap: 9px; padding: 0 12px; color: var(--ink2); font-size: 14px; text-align: left; }
-.s-nav .s-search:focus-visible { outline-offset: 2px; border-radius: 12px; }
+.s-search-slot { position: relative; flex: 0 1 190px; min-width: 0; margin-right: 8px; }
+.s-nav .s-search { width: 100%; height: 32px; border: 1px solid var(--line-strong); border-radius: 7px; display: flex; align-items: center; gap: 8px; padding: 0 8px; color: var(--ink3); text-align: left; }
 .s-search.is-open { opacity: 0; pointer-events: none; }
 .s-search-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.s-search kbd { font: 500 11.5px var(--text); padding: 1px 6px; border-radius: 6px; background: var(--paper); color: var(--ink2); }
+.s-search kbd { font: 500 12px var(--text); }
 .s-tools svg, .s-search svg { flex: none; }
+/* The lab's field has no glass. On a phone the glass is all that is left of it. */
+.s-search svg { display: none; }
 
-/* The open panel grows out of the field: 48px tall over the 38px field, right edges together. */
-.s-search-panel { position: absolute; top: -5px; right: 0; z-index: 50; pointer-events: none; }
+/* The open panel grows out of the field, right edges together. */
+.s-search-panel { position: absolute; top: -8px; right: 0; z-index: 50; pointer-events: none; }
 .s-search-dialog { margin-left: auto; }
-/* Opened with the bar scrolled away: pinned to the screen instead. */
-.s-search-slot[data-float] .s-search-panel { position: fixed; top: 16px; right: auto; left: 50%; transform: translateX(-50%); }
-.s-search-slot[data-float] .s-search-dialog { margin-right: auto; }
 
-.s-tools { display: flex; align-items: center; gap: 16px; font-size: 14px; font-weight: 500; color: var(--ink); }
-.s-nav .s-version { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
-.s-version-menu { top: calc(100% + 16px); border-radius: 14px; font-family: var(--text); }
-/* The icon is the lab's 19px box. The pseudo-element widens what a finger can hit. */
-.s-tool { position: relative; display: grid; place-items: center; width: 19px; height: 19px; }
-.s-tool::after { content: ""; position: absolute; inset: -8px; }
+.s-tools { display: flex; align-items: center; gap: 2px; }
+.s-version-menu { top: calc(100% + 8px); border: 0; border-radius: 12px; box-shadow: var(--up); font-family: var(--text); }
+.s-nav .s-tool { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 6px; color: var(--ink2); }
 /* Both theme icons are in the markup; the attribute on <html> shows one. */
 .s-tool .s-moon, html[data-theme="dark"] .s-tool .s-sun { display: none; }
 html[data-theme="dark"] .s-tool .s-moon { display: block; }
 
-.s-burger { display: none; position: relative; }
-.s-menu { position: absolute; right: -8px; top: calc(100% + 20px); z-index: 50; min-width: 14rem; display: flex; flex-direction: column; gap: 1px; padding: 8px; border-radius: 16px; border: 1px solid var(--line); background: var(--paper); box-shadow: var(--shadow-card); animation: s-menu-in .15s ease-out; }
-.s-menu a { display: block; padding: 9px 14px; border-radius: 10px; font-size: 14.5px; font-weight: 500; color: var(--ink2); }
-.s-menu a:hover { background: var(--fill); color: var(--ink); }
-.s-menu a.active { color: var(--ink); }
-@keyframes s-menu-in { from { opacity: 0; transform: translateY(-4px); } }
-@media (prefers-reduced-motion: reduce) { .s-menu { animation: none; } }
-
-/* Narrower than the lab's column: the bar tightens before it gives anything up. */
-@media (max-width: 1179px) {
-  .s-nav { gap: 24px; }
-  .s-links { gap: 18px; }
-}
+.s-burger { display: none; }
+.s-menu { position: absolute; left: 12px; right: 12px; top: var(--bar); z-index: 50; display: grid; padding: 6px; border-radius: 12px; background: var(--raised); box-shadow: var(--up); }
+.s-menu a { display: flex; align-items: center; height: 44px; padding: 0 10px; border-radius: 6px; font-size: 16px; color: var(--ink2); }
+.s-menu a:hover { background: var(--hover); }
+.s-menu a.active { color: var(--ink); font-weight: 500; }
 
 /* The links no longer fit: they move into the menu. */
-@media (max-width: 1023px) {
+@media (max-width: 959px) {
   .s-links { display: none; }
   .s-burger { display: block; }
   .s-search-slot { position: static; }
-  .s-search-panel { top: 8px; right: auto; left: 50%; transform: translateX(-50%); }
+  .s-search-panel { top: 6px; right: auto; left: 50%; transform: translateX(-50%); }
   .s-search-dialog { margin-right: auto; }
 }
 
-/* Phones: the field folds to its icon. */
+/* Phones: the field folds to its icon, and everything in the bar takes a finger. */
 @media (max-width: 639px) {
-  .s-nav { gap: 14px; padding: 0 16px; }
-  .s-search-slot { flex: none; width: 38px; }
-  .s-nav .s-search { justify-content: center; padding: 0; }
+  .s-search-slot { flex: none; margin: 0; }
+  .s-nav .s-search { width: 40px; height: 44px; justify-content: center; padding: 0; border: 0; color: var(--ink2); }
+  .s-search svg { display: block; }
   .s-search-text, .s-search kbd { display: none; }
-  .s-tools { gap: 14px; }
+  .s-nav .s-tool { width: 40px; height: 44px; }
+  .s-nav .s-menu-btn { height: 44px; padding-right: 0; }
 }
 
-@media (max-width: 479px) {
-  .s-nav { gap: 10px; padding: 0 12px; }
-  .s-tools { gap: 12px; }
-}
-
-/* The footer block closes the page column. */
-.s-foot { padding-bottom: 16px; }
-.t-foot { padding: 40px 44px 28px; display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 24px 32px; font: 14.5px/1.6 var(--text); color: var(--ink); }
+.s-foot { width: 100%; margin-top: 104px; }
+/* The line runs from edge to edge of the page, past the column. */
+.s-foot::before { content: ""; position: absolute; top: 0; left: 50%; width: 100vw; transform: translateX(-50%); border-top: 1px solid var(--line); }
+.s-sheet { overflow-x: clip; }
+.t-foot { padding: 28px 0 48px; display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 28px 32px; font: 13px/1.5 var(--text); color: var(--ink3); }
 .t-foot a { color: inherit; text-decoration: none; }
-.t-foot-logo { display: inline-block; color: var(--ink); }
-.t-foot b { display: block; font-weight: 600; margin-bottom: 10px; }
-.t-foot > div:not(.end) > a:not(.t-foot-logo) { display: block; color: var(--ink2); padding: 4px 0; }
-.t-foot .end { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 20px; margin-top: 12px; color: var(--ink2); font-size: 13.5px; }
-.t-foot .end a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-.t-foot .end .legal { max-width: 820px; margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--ink2); }
+.t-foot a:hover { color: var(--ink); }
+.t-foot .t-foot-logo { display: inline-block; color: var(--ink); }
+.t-foot b { display: block; font-weight: 500; margin-bottom: 6px; color: var(--ink); }
+.t-foot > div:not(.end) > a:not(.t-foot-logo) { display: block; padding: 4px 0; }
+.t-foot .end { grid-column: 1 / -1; }
+.t-foot .end a { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.t-foot .end .legal { max-width: 90ch; margin: 8px 0 0; }
 .t-foot a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
 
 @media (max-width: 899px) {
@@ -115,10 +88,13 @@ html[data-theme="dark"] .s-tool .s-moon { display: block; }
 }
 
 @media (max-width: 559px) {
-  .t-foot { grid-template-columns: repeat(2, 1fr); padding: 28px 24px 24px; }
+  .s-foot { margin-top: 72px; }
+  .t-foot { grid-template-columns: repeat(2, 1fr); }
+  .t-foot > div:not(.end) > a:not(.t-foot-logo) { padding: 11px 0; }
 }
 
 /* ---------- the search panel (Search Lab, "Keys"): one wide list and keycaps that press ---------- */
+.s-sheet .s-search-dialog { background: var(--raised); }
 /* Under .s-search-dialog: the panel sits in .s-nav, whose button reset would win over a bare class. */
 /* Rows: 28px plates 4px in from the card, icon box at 12, label at 40, 1px apart. */
 .s-search-dialog .sk-top { display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 12px; border-bottom: 1px solid var(--line); transition: border-color .2s; }
@@ -133,8 +109,7 @@ html[data-theme="dark"] .s-tool .s-moon { display: block; }
 .s-search-dialog .sk-lst { height: min(64vh, 420px); padding: 4px 0; overflow-y: auto; overscroll-behavior: contain; }
 .s-search-dialog .sk-row { display: flex; align-items: center; gap: 8px; width: calc(100% - 8px); min-height: 28px; margin: 0 4px 1px; padding: 0 8px; border-radius: 6px; font: 14px var(--text); color: var(--ink); text-align: left; text-decoration: none; cursor: pointer; }
 /* A selected row is primary ink on a neutral plate, never blue. */
-.s-search-dialog .sk-row[data-selected="true"] { background: rgba(55, 53, 47, .075); }
-.dark .s-search-dialog .sk-row[data-selected="true"] { background: rgba(255, 255, 255, .08); }
+.s-search-dialog .sk-row[data-selected="true"] { background: var(--hover); }
 .s-search-dialog .sk-ic { width: 20px; height: 20px; flex: none; display: grid; place-items: center; color: var(--ink); }
 .s-search-dialog .sk-ic svg { width: 16px; height: 16px; }
 .s-search-dialog .sk-tx { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -160,10 +135,9 @@ html[data-theme="dark"] .s-tool .s-moon { display: block; }
 .s-search-dialog .sk-count { margin-right: auto; font-variant-numeric: tabular-nums; }
 .s-search-dialog .sk-grp { display: flex; align-items: center; gap: 6px; }
 /* A keycap: a thick bottom edge that shrinks while the key is held. */
-.s-search-dialog .sk-cap { --edge: #d9d7d0; display: inline-grid; place-items: center; height: 26px; min-width: 28px; padding: 0 7px 2px; border-radius: 7px; background: var(--paper); color: var(--ink); font: 600 12px var(--mono); cursor: pointer; user-select: none;
-  box-shadow: inset 0 -3px 0 var(--edge), 0 0 0 1.25px var(--ink); transition: transform 70ms ease-out, box-shadow 70ms ease-out; }
-.dark .s-search-dialog .sk-cap { --edge: #3a3a38; }
-.s-search-dialog .sk-cap[data-down="true"] { transform: translateY(2px); box-shadow: inset 0 -1px 0 var(--edge), 0 0 0 1.25px var(--ink); }
+.s-search-dialog .sk-cap { --edge: var(--line-strong); display: inline-grid; place-items: center; height: 26px; min-width: 28px; padding: 0 7px 2px; border-radius: 7px; background: var(--paper); color: var(--ink); font: 600 12px var(--mono); cursor: pointer; user-select: none;
+  box-shadow: inset 0 -3px 0 var(--edge), 0 0 0 1px var(--line-strong); transition: transform 70ms ease-out, box-shadow 70ms ease-out; }
+.s-search-dialog .sk-cap[data-down="true"] { transform: translateY(2px); box-shadow: inset 0 -1px 0 var(--edge), 0 0 0 1px var(--line-strong); }
 .s-search-dialog .sk-cap-sm { height: 22px; min-width: 24px; font-size: 11px; cursor: inherit; }
 @media (prefers-reduced-motion: reduce) { .s-search-dialog .sk-cap { transition: none; } }
 @media (max-width: 640px) { .s-search-dialog .sk-opt { display: none; } }

@@ -35,7 +35,7 @@ describe('Footer', () => {
 
     const footer = screen.getByRole('contentinfo');
     expect(footer).toHaveClass('s-wrap');
-    expect(footer.querySelector('.tile.t-foot')).not.toBeNull();
+    expect(footer.querySelector('.t-foot')).not.toBeNull();
   });
 
   it('draws the logo with 30px letters', () => {

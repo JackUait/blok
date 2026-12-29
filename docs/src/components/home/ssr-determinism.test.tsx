@@ -49,19 +49,4 @@ describe('server render determinism', () => {
 
     expect(high).toBe(low);
   });
-
-  // The tab waits on a clock and the headline is sized from its measured width.
-  // Neither may reach the markup: the stylesheet sizes the headline.
-  it('renders the hero the same whatever the clock says', () => {
-    vi.spyOn(performance, 'now').mockReturnValue(0);
-    const early = renderHome();
-
-    vi.spyOn(performance, 'now').mockReturnValue(60_000);
-    const late = renderHome();
-
-    expect(late).toBe(early);
-    expect(early).toContain('class="eyebrow tab"');
-    expect(early).toMatch(/<h1 class="poster" data-look="bar">/);
-    expect(early).not.toMatch(/<span class="hl"[^>]*style=/);
-  });
 });

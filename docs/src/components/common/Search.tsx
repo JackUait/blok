@@ -6,7 +6,6 @@ import {
   useCallback,
   useMemo,
 } from "react";
-import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
 import { Link } from "./Link";
 import { search, getSearchIndex } from "@/utils/search";
@@ -29,9 +28,6 @@ import {
 interface SearchProps {
   open: boolean;
   onClose: () => void;
-  /** Dim the page behind the panel. Driven by the same morph as the panel so
-      the tint fades in/out in lockstep with the open/close animation. */
-  tinted?: boolean;
   /**
    * The button that opened the dialog. Focus returns here when the dialog
    * closes (Escape, outside click, or selecting a result) — required so the
@@ -181,7 +177,6 @@ const MORPH_EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 export const Search: React.FC<SearchProps> = ({
   open,
   onClose,
-  tinted,
   triggerRef,
 }) => {
   const navigate = useNavigate();
@@ -790,22 +785,6 @@ export const Search: React.FC<SearchProps> = ({
 
   return (
     <>
-      {/* Page tint — fades in/out on the SAME `entered` morph (and same
-          duration + easing) as the panel, so dim and panel move together.
-          Portaled to <body> so it can sit below the nav (z-30) yet above the
-          page. Only active when the caller asks for it (scrolled state). */}
-      {createPortal(
-        <div
-          aria-hidden="true"
-          className="fixed inset-0 z-30 bg-foreground/25 backdrop-blur-[2px] motion-reduce:transition-none"
-          style={{
-            opacity: entered && tinted ? 1 : 0,
-            pointerEvents: entered && tinted ? "auto" : "none",
-            transition: `opacity ${MORPH_MS}ms ${MORPH_EASE}`,
-          }}
-        />,
-        document.body,
-      )}
 
       <div
         ref={wrapperRef}
@@ -813,14 +792,14 @@ export const Search: React.FC<SearchProps> = ({
         style={{ width: expandedWidth }}
       >
       <div
-        className="s-search-dialog pointer-events-auto overflow-hidden border border-border bg-card"
+        className="s-search-dialog pointer-events-auto overflow-hidden bg-[var(--raised)]"
         style={{
           width: dialogWidth,
           // Collapsed, it wears the bar field's corner.
-          borderRadius: entered ? "16px" : "0.75rem",
+          borderRadius: entered ? "12px" : "7px",
           boxShadow: entered
-            ? "0 1px 2px rgba(31,31,29,0.06), 0 12px 32px -12px rgba(31,31,29,0.16)"
-            : "0 2px 8px rgba(17,17,17,0.07)",
+            ? "var(--up)"
+            : "none",
           transition: `width ${MORPH_MS}ms ${MORPH_EASE}, border-radius ${MORPH_MS}ms ${MORPH_EASE}, box-shadow ${MORPH_MS}ms ${MORPH_EASE}`,
         }}
         ref={dialogRef}

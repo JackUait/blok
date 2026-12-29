@@ -30,10 +30,10 @@ const TRY_ITEMS = [
 
 /** Link labels come from the docs nav dictionary, so they can never drift. */
 const NEXT_LINKS = [
-  { to: '/docs/quick-start', labelKey: 'api.links.quickStart', descKey: 'demo.nextQuickStartDesc', flood: 'yellow' },
-  { to: '/docs/config', labelKey: 'api.links.configuration', descKey: 'demo.nextConfigDesc', flood: 'blue' },
-  { to: '/docs/output-data', labelKey: 'api.links.outputData', descKey: 'demo.nextOutputDataDesc', flood: 'orange' },
-  { to: '/docs/blok-editor', labelKey: 'api.sections.adapters', descKey: 'demo.nextAdaptersDesc', flood: 'pink' },
+  { to: '/docs/quick-start', labelKey: 'api.links.quickStart', descKey: 'demo.nextQuickStartDesc', hue: 'honey' },
+  { to: '/docs/config', labelKey: 'api.links.configuration', descKey: 'demo.nextConfigDesc', hue: 'sky' },
+  { to: '/docs/output-data', labelKey: 'api.links.outputData', descKey: 'demo.nextOutputDataDesc', hue: 'fern' },
+  { to: '/docs/blok-editor', labelKey: 'api.sections.adapters', descKey: 'demo.nextAdaptersDesc', hue: 'iris' },
 ];
 
 /** Prose the standalone /demo page carries even with JavaScript disabled. */
@@ -46,7 +46,7 @@ const DemoGuide: React.FC = () => {
       <section aria-labelledby="demo-try-heading" className="contents">
         <div className="b-sec wide">
           <h2 id="demo-try-heading">
-            {t('demo.tryTitleLead')} <u className="ub">{t('demo.tryTitleMark')}</u> {t('demo.tryTitleRest')}
+            {t('demo.tryTitle')}
           </h2>
         </div>
         <ToyTray items={TRY_ITEMS.map(({ titleKey, descKey }) => ({ title: t(titleKey), desc: t(descKey) }))} />
@@ -55,20 +55,16 @@ const DemoGuide: React.FC = () => {
       <section aria-labelledby="demo-next-heading" className="contents">
         <div className="b-sec wide">
           <h2 id="demo-next-heading">
-            {t('demo.nextTitleLead')} <u className="ub">{t('demo.nextTitleMark')}</u>
+            {t('demo.nextTitle')}
           </h2>
         </div>
-        {NEXT_LINKS.map(({ to, labelKey, descKey, flood }) => (
-          <Link key={to} to={to} className="tile fl" data-flood={flood}>
-            <span className="fl-ar">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {NEXT_LINKS.map(({ to, labelKey, descKey, hue }) => (
+          <Link key={to} to={to} className="tile wash nx-link" data-hue={hue}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M4.5 12h15M13.5 6l6 6-6 6" />
               </svg>
-            </span>
-            <div>
               <h3><Typo>{t(labelKey)}</Typo></h3>
               <span className="pg-desc block"><Typo>{t(descKey)}</Typo></span>
-            </div>
           </Link>
         ))}
       </section>

@@ -3,159 +3,10 @@
 @import "./styles/blocks.css";
 @import "./styles/blocks-pages.css";
 @import "./styles/blocks-docs.css";
-@import "./styles/blocks-slider.css";
-@import "./styles/blocks-card-services.css";
+@import "./styles/blocks-home.css";
 @import "./styles/blocks-live.css";
-@import "./styles/blocks-card-blocks.css";
-@import "./styles/blocks-toybox.css";
-@import "./styles/blocks-lower.css";
-@import "./styles/blocks-hero.css";
+@import "./styles/blocks-roadmap.css";
 @import "./styles/blocks-shell.css";
-
-/* ============================================================
-   Chrome font — Airbnb Cereal is proprietary; Plus Jakarta Sans is the closest
-   geometric-humanist match and matches the playground chrome direction.
-
-   Self-hosted from public/fonts rather than imported from fonts.googleapis.com:
-   a remote @import inside the bundled stylesheet cannot start downloading until
-   the stylesheet is parsed, so it serialises DNS + TLS + two round trips ahead
-   of the first glyph. These are the variable (wght 200–800) files, so one
-   request per subset covers every weight the site uses.
-
-   Plus Jakarta Sans is SIL OFL 1.1; the licence ships beside the fonts in
-   public/fonts/OFL.txt, as the licence requires.
-   ============================================================ */
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  font-style: normal;
-  font-weight: 200 800;
-  font-display: swap;
-  src: url("/fonts/plus-jakarta-sans-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
-    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
-    U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  font-style: normal;
-  font-weight: 200 800;
-  font-display: swap;
-  src: url("/fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
-    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
-    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  font-style: normal;
-  font-weight: 200 800;
-  font-display: swap;
-  src: url("/fonts/plus-jakarta-sans-vietnamese.woff2") format("woff2");
-  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1,
-    U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329,
-    U+1EA0-1EF9, U+20AB;
-}
-
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  font-style: normal;
-  font-weight: 200 800;
-  font-display: swap;
-  src: url("/fonts/plus-jakarta-sans-cyrillic-ext.woff2") format("woff2");
-  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F,
-    U+FE2E-FE2F;
-}
-
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  font-style: italic;
-  font-weight: 200 800;
-  font-display: swap;
-  src: url("/fonts/plus-jakarta-sans-italic-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
-    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
-    U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  font-style: italic;
-  font-weight: 200 800;
-  font-display: swap;
-  src: url("/fonts/plus-jakarta-sans-italic-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
-    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
-    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  font-style: italic;
-  font-weight: 200 800;
-  font-display: swap;
-  src: url("/fonts/plus-jakarta-sans-italic-vietnamese.woff2") format("woff2");
-  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1,
-    U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329,
-    U+1EA0-1EF9, U+20AB;
-}
-
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  font-style: italic;
-  font-weight: 200 800;
-  font-display: swap;
-  src: url("/fonts/plus-jakarta-sans-italic-cyrillic-ext.woff2") format("woff2");
-  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F,
-    U+FE2E-FE2F;
-}
-
-/* Comfortaa sets the headings, JetBrains Mono the code. Both are SIL OFL 1.1;
-   their licences are public/fonts/OFL-Comfortaa.txt and OFL-JetBrainsMono.txt. */
-@font-face {
-  font-family: "Comfortaa";
-  font-style: normal;
-  font-weight: 300 700;
-  font-display: swap;
-  src: url("/fonts/comfortaa-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
-    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
-    U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: "Comfortaa";
-  font-style: normal;
-  font-weight: 300 700;
-  font-display: swap;
-  src: url("/fonts/comfortaa-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
-    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
-    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-  font-family: "JetBrains Mono";
-  font-style: normal;
-  font-weight: 100 800;
-  font-display: swap;
-  src: url("/fonts/jetbrains-mono-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
-    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
-    U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: "JetBrains Mono";
-  font-style: normal;
-  font-weight: 100 800;
-  font-display: swap;
-  src: url("/fonts/jetbrains-mono-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
-    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
-    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -167,111 +18,96 @@
 :root[data-modality="pointer"] :focus-visible { outline: none; }
 
 /* ============================================================
-   Blok-brand design tokens
-   Pulled from the Blok noodle logo: a rose-pink wordmark (#E14B6E)
-   and a warm orange glow (#E68019), on a clean neutral canvas.
+   Design tokens. The values are blokapp's, so the site and the app read as one.
    ============================================================ */
 :root {
-  --radius: 0.875rem;
+  --radius: 0.625rem;
 
-  --background: #f1f0ec;
-  --foreground: #1f1f1d;
-  /* Around the page sheet. */
-  --frame: #e2e0da;
+  /* The yellow of the main button. The same in both themes, with the same dark ink. */
+  --main: #ffcf33;
+  --main-ink: #1f2328;
 
+  --background: #ffffff;
+  --foreground: #1f2328;
   --card: #ffffff;
-  --card-foreground: #1f1f1d;
-
+  --card-foreground: #1f2328;
   --popover: #ffffff;
-  --popover-foreground: #1f1f1d;
-
-  /* Blok rose — the logo wordmark pink */
-  --primary: #1f1f1d;
+  --popover-foreground: #1f2328;
+  --primary: #1f2328;
   --primary-foreground: #ffffff;
-
-  --secondary: #f6f5f2;
-  --secondary-foreground: #1f1f1d;
-
-  --muted: #f6f5f2;
-  --muted-foreground: #6b6a65;
-
-  --accent: #f6f5f2;
-  --accent-foreground: #1f1f1d;
-
+  --secondary: #f5f4f1;
+  --secondary-foreground: #1f2328;
+  --muted: #f5f4f1;
+  --muted-foreground: #50575f;
+  --accent: #f5f4f1;
+  --accent-foreground: #1f2328;
   --destructive: #c13515;
   --destructive-foreground: #ffffff;
+  --border: #e8e6e2;
+  --input: #d0cdc8;
+  --ring: #1f2328;
 
-  --border: #e6e5e1;
-  --input: #e6e5e1;
-  --ring: #1f1f1d;
+  --ink-3: #656c73;
+  --ground: #f6f5f3;
+  --raised: #ffffff;
+  --sunken: #f5f4f1;
+  --line-strong: #d0cdc8;
+  --hover: #1f23280d;
+  --main-line: #b27f02;
+  --card-line: 0 0 0 1px #1f232814, 0 1px 2px #1f23280a;
+  --up: 0 0 0 1px #1f232814, 0 4px 12px #1f232824, 0 24px 48px #1f23283d;
 
-  /* Brand gradient — the noodle sunset: rose-pink → orange */
-  --brand-from: #1f1f1d;
-  --brand-via: #1f1f1d;
-  --brand-to: #1f1f1d;
-
-  --chart-1: #e14b6e;
-  --chart-2: #e68019;
-  --chart-3: #ec5f4f;
-  --chart-4: #f0a046;
-  --chart-5: #767676;
-
-  /* Block colors. The same in both themes: a block keeps its color and its dark ink. */
-  --toy-yellow: #ffcf33;
-  --toy-pink: #ff86b0;
-  --toy-blue: #6db3ff;
-  --toy-green: #58d595;
-  --toy-orange: #ff9447;
-  --toy-ink: #1c1c1b;
-
-  /* Quieter inks and the fill inside a white card. */
-  --ink-3: #9b9a94;
-  --fill: #f6f5f2;
-  --tile-radius: 28px;
+  /* Hues: the base fills a pill, -i is the ink on it, -w is a pale wash. */
+  --honey: #f2d491; --honey-i: #453200; --honey-w: #faf3e3;
+  --tang: #fed2b8; --tang-i: #793800; --tang-w: #fef5ef;
+  --berry: #ffc8c6; --berry-i: #6a0016; --berry-w: #ffefef;
+  --orchid: #ffc1ec; --orchid-i: #5d084d; --orchid-w: #feeef9;
+  --iris: #d6d1ff; --iris-i: #382074; --iris-w: #f3f2fe;
+  --sky: #b7dcff; --sky-i: #00385e; --sky-w: #f1f8fe;
+  --lagoon: #9ae8e4; --lagoon-i: #013e3d; --lagoon-w: #e6f8f7;
+  --fern: #abeab3; --fern-i: #004215; --fern-w: #e9f8eb;
 }
 
 .dark {
-  --background: #111110;
-  --foreground: #f1f0ec;
-  --frame: #050505;
-
-  --card: #1c1c1b;
-  --card-foreground: #f1f0ec;
-
-  --popover: #1c1c1b;
-  --popover-foreground: #f1f0ec;
-
-  --primary: #f1f0ec;
-  --primary-foreground: #1c1c1b;
-
-  --secondary: #262625;
-  --secondary-foreground: #f1f0ec;
-
-  --muted: #262625;
-  --muted-foreground: #a3a29c;
-
-  --accent: #262625;
-  --accent-foreground: #f1f0ec;
-
+  --background: #121212;
+  --foreground: #e6e6e6;
+  --card: #121212;
+  --card-foreground: #e6e6e6;
+  --popover: #242424;
+  --popover-foreground: #e6e6e6;
+  --primary: #e6e6e6;
+  --primary-foreground: #121212;
+  --secondary: #1b1b1b;
+  --secondary-foreground: #e6e6e6;
+  --muted: #1b1b1b;
+  --muted-foreground: #bdbdbd;
+  --accent: #1b1b1b;
+  --accent-foreground: #e6e6e6;
   --destructive: #ef5d3f;
   --destructive-foreground: #ffffff;
+  --border: #2e2e2e;
+  --input: #454545;
+  --ring: #e6e6e6;
 
-  --border: #30302e;
-  --input: #30302e;
-  --ring: #f1f0ec;
+  --ink-3: #9d9d9d;
+  --ground: #181818;
+  --raised: #242424;
+  --sunken: #1b1b1b;
+  --line-strong: #454545;
+  --hover: #e6e6e60f;
+  --main-line: #ffcf33;
+  --card-line: 0 0 0 1px #f2f2f21a;
+  --up: 0 0 0 1px #f2f2f21f, 0 4px 12px #0000008f, 0 24px 48px #000000a3;
 
-  --brand-from: #f1f0ec;
-  --brand-via: #f1f0ec;
-  --brand-to: #f1f0ec;
-
-  --chart-1: #f2698a;
-  --chart-2: #f2922e;
-  --chart-3: #f47a5c;
-  --chart-4: #f5b25e;
-  --chart-5: #a3a3a8;
-
-  --ink-3: #73726d;
-  --fill: #262625;
+  /* Hues: the base fills a pill, -i is the ink on it, -w is a pale wash. */
+  --honey: #4e3a00; --honey-i: #e3cb98; --honey-w: #201b10;
+  --tang: #622c00; --tang-i: #fabf9c; --tang-w: #251811;
+  --berry: #6a2025; --berry-i: #ffb9b8; --berry-w: #281616;
+  --orchid: #5e2350; --orchid-i: #f7b6e3; --orchid-w: #251620;
+  --iris: #3e3070; --iris-i: #ccc6ff; --iris-w: #1b1928;
+  --sky: #084067; --sky-i: #a5d3fe; --sky-w: #121d26;
+  --lagoon: #004745; --lagoon-i: #a0dbd8; --lagoon-w: #111f1e;
+  --fern: #154921; --fern-i: #acdcb2; --fern-w: #141f15;
 }
 
 /* ---- Map design tokens into the Tailwind theme ---- */
@@ -304,19 +140,9 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --color-brand-from: var(--brand-from);
-  --color-brand-via: var(--brand-via);
-  --color-brand-to: var(--brand-to);
-
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-display: "Comfortaa", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -324,9 +150,8 @@
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 12px);
 
-  /* Soft Airbnb-style elevation */
-  --shadow-card: 0 6px 16px rgba(0, 0, 0, 0.12);
-  --shadow-card-hover: 0 10px 28px rgba(0, 0, 0, 0.16);
+  --shadow-card: var(--up);
+  --shadow-card-hover: var(--up);
 }
 
 @layer base {
@@ -340,7 +165,6 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -366,38 +190,6 @@
 
   ::selection {
     background-color: color-mix(in srgb, var(--primary) 22%, transparent);
-  }
-}
-
-@layer utilities {
-  /* The signature Airbnb brand gradient — for accents and CTAs */
-  .text-brand-gradient {
-    background-image: linear-gradient(
-      to right,
-      var(--brand-from),
-      var(--brand-via),
-      var(--brand-to)
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  .bg-brand-gradient {
-    background-image: linear-gradient(
-      to right,
-      var(--brand-from),
-      var(--brand-via),
-      var(--brand-to)
-    );
-  }
-
-  .shadow-card {
-    box-shadow: var(--shadow-card);
-  }
-
-  .shadow-card-hover {
-    box-shadow: var(--shadow-card-hover);
   }
 }
 

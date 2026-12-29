@@ -1,78 +1,69 @@
 /* ============================================================
-   Blocks: the look picked in the Docs Site Lab.
-   A gray page carries rounded blocks ("tiles") on a 12-column grid.
-   The class names are the lab's, so a rule here can be checked against it.
+   The shared parts of every page: the column, headings, cards,
+   buttons and code panels.
    ============================================================ */
 
 :root {
+  --sheet: var(--background);
   --paper: var(--card);
   --ink: var(--foreground);
   --ink2: var(--muted-foreground);
   --ink3: var(--ink-3);
   --line: var(--border);
-  --canvas: var(--background);
-  --r: var(--tile-radius);
+  --fill: var(--sunken);
+  --r: 12px;
   /* Written out: the @theme inline font tokens in index.css are not real variables. */
-  --disp: "Comfortaa", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --text: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
-  /* The ink of a colored or dark block. It does not flip with the theme. */
-  --dark: #1f1f1d;
+  --text: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
-/* The page column: 1100px of blocks inside 40px gutters.
-   The resets below sit in :where() so any class rule beats them. */
-.s-wrap { max-width: 1180px; margin: 0 auto; padding: 0 40px; position: relative; }
-@media (max-width: 900px) { .s-wrap { padding: 0 20px; } }
-@media (max-width: 520px) { .s-wrap { padding: 0 12px; } }
+/* The page column. The resets below sit in :where() so any class rule beats them. */
+.s-wrap { max-width: 1128px; margin: 0 auto; padding: 0 24px; position: relative; }
 
-.bento { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; padding: 16px 0; font: 16px/1.6 var(--text); color: var(--ink); }
-:where(.bento) :is(h1, h2, h3) { font-family: var(--disp); font-weight: 500; letter-spacing: -.03em; margin: 0; }
+.bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; font: 16px/1.5 var(--text); color: var(--ink); }
+:where(.bento) :is(h1, h2, h3) { font-weight: 600; letter-spacing: -.02em; margin: 0; text-wrap: balance; }
 :where(.bento) p { margin: 0; }
 :where(.bento a) { color: inherit; text-decoration: none; }
 :where(.bento button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 
-.tile { border-radius: var(--r); background: var(--paper); overflow: hidden; position: relative; }
+/* A card: the sheet color inside a thin line. */
+.tile { border-radius: var(--r); background: var(--sheet); box-shadow: var(--card-line); overflow: hidden; position: relative; }
 
-/* A section heading sits on the page, above its blocks. */
-.b-sec { grid-column: 1 / -1; padding: 64px 12px 12px; }
-.b-sec h2 { font-size: 40px; line-height: 1.12; max-width: 560px; }
-.b-sec.wide h2 { max-width: none; }
+.b-sec { grid-column: 1 / -1; padding: 72px 0 12px; }
+.b-sec h2 { font-size: 32px; line-height: 1.2; letter-spacing: -.022em; }
 
-/* The yellow marker under the key words of a heading. */
-.ub { text-decoration: none; background: linear-gradient(var(--toy-yellow), var(--toy-yellow)) left 0 bottom .04em / 100% .32em no-repeat; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 10px; font: 500 16px var(--text); white-space: nowrap; }
+.btn-main, .bento .btn-main { background: var(--main); color: var(--main-ink); box-shadow: inset 0 0 0 1px var(--main-line); }
+.btn-line { background: var(--sheet); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.btn-line:hover { background: linear-gradient(var(--hover), var(--hover)), var(--sheet); }
+.btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-.btn { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 24px; border-radius: 14px; font-weight: 600; font-size: 15.5px; white-space: nowrap; transition: transform .12s cubic-bezier(.22, 1, .36, 1); }
-.btn:active { transform: scale(.97); }
-.btn-ink { background: var(--ink); color: var(--paper); }
-.btn-line { box-shadow: inset 0 0 0 1.5px var(--ink); }
-.btn-paper { background: var(--paper); color: var(--ink); }
+.pill { display: inline-block; border-radius: 999px; padding: 2px 9px; font: 13px/1.4 var(--text); white-space: nowrap; background: var(--b); color: var(--f); }
+[data-hue="honey"] { --w: var(--honey-w); --b: var(--honey); --f: var(--honey-i); }
+[data-hue="tang"] { --w: var(--tang-w); --b: var(--tang); --f: var(--tang-i); }
+[data-hue="berry"] { --w: var(--berry-w); --b: var(--berry); --f: var(--berry-i); }
+[data-hue="orchid"] { --w: var(--orchid-w); --b: var(--orchid); --f: var(--orchid-i); }
+[data-hue="iris"] { --w: var(--iris-w); --b: var(--iris); --f: var(--iris-i); }
+[data-hue="sky"] { --w: var(--sky-w); --b: var(--sky); --f: var(--sky-i); }
+[data-hue="lagoon"] { --w: var(--lagoon-w); --b: var(--lagoon); --f: var(--lagoon-i); }
+[data-hue="fern"] { --w: var(--fern-w); --b: var(--fern); --f: var(--fern-i); }
 
-/* A block in one of the five block colors keeps dark ink in both themes. */
-[data-toy="yellow"] { background: var(--toy-yellow); }
-[data-toy="pink"] { background: var(--toy-pink); }
-[data-toy="blue"] { background: var(--toy-blue); }
-[data-toy="green"] { background: var(--toy-green); }
-[data-toy="orange"] { background: var(--toy-orange); }
-[data-toy] { color: var(--dark); }
-[data-toy] .btn-ink { background: var(--dark); color: #fff; }
-[data-toy] .btn-line { box-shadow: inset 0 0 0 1.5px var(--dark); }
+/* A card on a pale wash. */
+.wash { background: var(--w); box-shadow: none; }
 
-/* A dark block: the code window, the terminal line, the comparison table. */
-.cw { background: #1c1c1b; color: #f1f0ec; }
+/* A panel for code and commands. */
+.cw { background: var(--sunken); color: var(--ink); box-shadow: none; }
 
-/* The Copy key. Its two labels swap when the text has reached the clipboard. */
-.in-cmd { font: 15.5px var(--mono); color: #f1f0ec; white-space: nowrap; }
-.in-cmd .p { color: var(--toy-yellow); }
+.in-cmd { font: 14px/1.65 var(--mono); white-space: nowrap; }
+.in-cmd .p { color: var(--ink3); }
 /* Wide enough for "Copied", so the button does not change width when its label does. */
-.in-key { flex: none; min-width: 112px; text-align: center; height: 40px; padding: 0 16px; border-radius: 10px; font: 600 14px var(--text); background: var(--toy-yellow); color: #1c1c1b; }
-.in-key.done { background: var(--toy-green); }
-.in-key .a, .in-key .b { align-items: center; justify-content: center; gap: 8px; }
-.in-key .a { display: inline-flex; }
-.in-key .b { display: none; }
-.in-key.done .a { display: none; }
-.in-key.done .b { display: inline-flex; }
+.in-key, .bento .in-key { flex: none; min-width: 84px; height: 28px; padding: 0 9px; border-radius: 6px; font: 500 13px var(--text); color: var(--ink2); background: none; cursor: pointer; }
+.in-key:hover, .bento .in-key:hover { background: var(--hover); color: var(--ink); }
+.in-key:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.in-key span { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 
-.tcar { display: inline-block; width: .58em; height: 1.15em; margin-left: .3em; vertical-align: -.22em; background: var(--toy-yellow); animation: car 1.06s steps(1) infinite; }
-@keyframes car { 50% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .tcar { animation: none; } }
+@media (max-width: 560px) {
+  .b-sec { padding-top: 56px; }
+  .b-sec h2 { font-size: 26px; }
+  .btn { height: 44px; }
+}

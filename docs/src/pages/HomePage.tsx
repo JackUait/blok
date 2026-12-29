@@ -5,7 +5,8 @@ import { PageMain } from '../components/layout/PageMain';
 import { Footer } from '../components/layout/Footer';
 import { Hero } from '../components/home/Hero';
 import { LiveEditorSection } from '../components/home/blocks/LiveEditorSection';
-import { PosterSlider } from '../components/home/blocks/PosterSlider';
+import { FeaturesSection } from '../components/home/blocks/FeaturesSection';
+import { BoardSection } from '../components/home/blocks/BoardSection';
 import { StackSection } from '../components/home/blocks/StackSection';
 import { CompareSection } from '../components/home/blocks/CompareSection';
 import { TrustSection } from '../components/home/blocks/TrustSection';
@@ -47,16 +48,15 @@ export const HomePage: React.FC = () => {
     <>
       <Nav links={NAV_LINKS} />
       <PageMain>
-        <div className="s-wrap">
-          <div className="bento">
-            <Hero />
-            <LiveEditorSection />
-            <PosterSlider />
-            <StackSection />
-            <CompareSection />
-            <TrustSection />
-            <MigrationBanner />
-          </div>
+        <div className="home">
+          <Hero />
+          <LiveEditorSection />
+          <FeaturesSection />
+          <BoardSection />
+          <StackSection />
+          <CompareSection />
+          <TrustSection />
+          <MigrationBanner />
         </div>
       </PageMain>
       <Footer />

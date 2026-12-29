@@ -18,6 +18,7 @@ describe('PRERENDER_PATHS', () => {
       '/server',
       '/migration',
       '/migration/reference',
+      '/roadmap',
       '/changelog',
       '/articles',
       '/404',

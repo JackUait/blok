@@ -4,7 +4,8 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-const PHONE = { width: 375, height: 800 };
+/** The narrowest phone: the chain below fits on a wider one without wrapping. */
+const PHONE = { width: 320, height: 800 };
 const DOCS_CSS = readFileSync(path.resolve('docs/src/styles/blocks-docs.css'), 'utf8');
 
 /** The longest run without a space on /docs/blok-editor. */

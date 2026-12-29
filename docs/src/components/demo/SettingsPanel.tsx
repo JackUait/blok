@@ -153,8 +153,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onSettin
         aria-hidden={open ? undefined : true}
         inert={!open}
         className={cn(
-          'dm-panel fixed inset-y-3 right-3 z-40 flex w-[21.5rem] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-3xl shadow-card transition-transform duration-300 ease-out',
-          open ? 'translate-x-0' : 'translate-x-[calc(100%+0.75rem)]'
+          'dm-panel fixed inset-y-3 right-3 z-40 flex w-[21.5rem] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden transition-[translate,visibility] duration-300 ease-out',
+          open ? 'translate-x-0' : 'invisible translate-x-[calc(100%+0.75rem)]'
         )}
       >
       <div className="flex items-center justify-between gap-3 px-6 pt-5 pb-2">

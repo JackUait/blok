@@ -200,6 +200,25 @@ describe('docs deployment workflow', () => {
     expect(envs.filter((env) => 'GITHUB_SHA' in env)).toEqual([]);
   });
 
+  // A 3.0 patch is cut from main, whose docs have a newer look than 3.0 was published with.
+  it('puts the blocks docs back into a 3.0 release before it snapshots', () => {
+    const steps = workflow.jobs.snapshot.steps ?? [];
+    const index = (name: string) => steps.findIndex((step) => step.name === name);
+    const graft = steps[index('Keep the 3.0 look')];
+    // The tag's own copy of the script can be older than the pinned commits.
+    const scripts = steps.find((step) => step.with?.path === 'docs-source');
+
+    expect(graft?.run).toContain('3.0.*)');
+    expect(graft?.run).toContain('node docs-source/docs/scripts/apply-versioning-overlay.mjs --tag-docs docs --source-docs docs-source/docs');
+    expect(graft?.run).toContain('(cd docs && yarn install --immutable)');
+    expect(graft?.run).toContain('git add -A docs\n');
+    expect(graft?.run).toContain('node docs/scripts/update-lastmod-ledger.mjs');
+    expect(scripts?.with?.ref).toBeUndefined();
+    expect(scripts?.with).toMatchObject({ 'persist-credentials': false });
+    expect(index('Setup Node.js and Dependencies')).toBeLessThan(index('Keep the 3.0 look'));
+    expect(index('Keep the 3.0 look')).toBeLessThan(index('Build snapshots'));
+  });
+
   it('snapshots only stable releases, from the release tag with full history', () => {
     const job = workflow.jobs.snapshot;
     const checkout = job.steps?.find((step) => step.name === 'Checkout code');

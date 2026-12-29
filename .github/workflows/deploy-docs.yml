@@ -129,6 +129,27 @@ jobs:
         with:
           install-docs: "true"
 
+      # The workflow's own commit: a dispatched old tag has an older script.
+      - name: Checkout the docs scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: docs-source
+          persist-credentials: false
+
+      # A 3.0 patch cut from main carries the newer docs design; 3.0 keeps the blocks one.
+      # The swapped-in app has its own packages, and its page dates must match the tag.
+      - name: Keep the 3.0 look
+        run: |
+          case "$(node -p "require('./package.json').version")" in
+            3.0.*)
+              node docs-source/docs/scripts/apply-versioning-overlay.mjs --tag-docs docs --source-docs docs-source/docs
+              (cd docs && yarn install --immutable)
+              git add -A docs
+              node docs/scripts/update-lastmod-ledger.mjs
+              ;;
+          esac
+          rm -rf docs-source
+
       # No token here: build and dependency scripts would see the write token.
       - name: Build snapshots
         id: snapshots

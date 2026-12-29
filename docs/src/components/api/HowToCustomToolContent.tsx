@@ -974,11 +974,10 @@ export const HowToCustomToolContent: React.FC = () => {
       </div>
 
       <div>
-        {STEPS.map((step, index) => {
+        {STEPS.map((step) => {
           const snippet = adaptExample(step.code, framework);
           return (
             <div key={step.key} className="d-step">
-              <div className="d-num" data-n={(index + 1) % 5}>{index + 1}</div>
               <div>
                 <h2>
                   <Typo>{t(`api.howToCustomTool.steps.${step.key}.title`)}</Typo>

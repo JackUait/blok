@@ -16,12 +16,12 @@ const GRIP = (
 const cells = (n: number) => Array.from({ length: n }, (_, k) => <i key={k} />);
 
 /** Each job's color and the big drawing in its middle, in the order of the jobs. */
-const TOYS: { toy: string; art: React.ReactNode }[] = [
-  { toy: 'yellow', art: <span className="ty-key">/</span> },
-  { toy: 'pink', art: <span className="ty-dots">{cells(6)}</span> },
-  { toy: 'blue', art: <><span className="ty-table">{cells(9)}</span><span className="ty-cols">{cells(2)}</span></> },
+const TOYS: { hue: string; art: React.ReactNode }[] = [
+  { hue: 'honey', art: <span className="ty-key">/</span> },
+  { hue: 'berry', art: <span className="ty-dots">{cells(6)}</span> },
+  { hue: 'sky', art: <><span className="ty-table">{cells(9)}</span><span className="ty-cols">{cells(2)}</span></> },
   {
-    toy: 'green',
+    hue: 'fern',
     art: (
       <svg className="ty-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" />
@@ -29,7 +29,7 @@ const TOYS: { toy: string; art: React.ReactNode }[] = [
       </svg>
     ),
   },
-  { toy: 'orange', art: <span className="ty-brace">{'{ }'}</span> },
+  { hue: 'tang', art: <span className="ty-brace">{'{ }'}</span> },
 ];
 
 /** Release speed is capped, so a hard flick still settles in a moment. */
@@ -156,8 +156,8 @@ export const ToyTray: React.FC<{ items: { title: string; desc: string }[] }> = (
       {order.map((item, place) => (
         <div
           key={item}
-          className={cn('tile ty', place < 2 && 'wide', held === item && 'held')}
-          data-toy={TOYS[item]?.toy}
+          className={cn('tile wash ty', place < 2 && 'wide', held === item && 'held')}
+          data-hue={TOYS[item]?.hue}
           onPointerDown={(event) => onPointerDown(event, item)}
         >
           <div className="ty-top">

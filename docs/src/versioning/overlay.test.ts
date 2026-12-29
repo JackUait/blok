@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyOverlay } from '../../scripts/apply-versioning-overlay.mjs';
+import { applyOverlay, blocksDocsCommit } from '../../scripts/apply-versioning-overlay.mjs';
 
 const FILES = ['react-router.config.ts', 'vite.config.ts', 'src/components/layout/Nav.tsx', 'src/vite-env.d.ts'];
 // jsdom swaps the global URL class, which node's fileURLToPath rejects.
@@ -35,6 +35,16 @@ const checkoutTag = (tag: string, into: string, files: string[] = FILES): void =
 
 const read = (dir: string, file: string): string => readFileSync(join(dir, file), 'utf8');
 const count = (text: string, needle: string): number => text.split(needle).length - 1;
+
+// The archived 3.0 docs ask for these at the site root, which the newest docs own.
+describe('files archived docs load from the root', () => {
+  it.each(['plus-jakarta-sans-latin.woff2', 'comfortaa-latin.woff2', 'jetbrains-mono-latin.woff2', 'hello/alegreya.woff2', 'hello/amiri.woff2'])(
+    'keeps /fonts/%s',
+    (file) => {
+      expect(existsSync(join(repoRoot, 'docs/public/fonts', file))).toBe(true);
+    },
+  );
+});
 
 describe('applyOverlay', () => {
   let dir: string;
@@ -115,11 +125,22 @@ describe('applyOverlay', () => {
     expect(() => applyOverlay({ tagDocsDir: dir, sourceDocsDir })).toThrow(/Overlay anchor not found in .*Nav\.tsx/);
   });
 
-  // A 3.0 tag cut before the blocks design gets today's whole docs app.
-  describe('the blocks design, from 3.0.0 on', () => {
+  // Every 3.0 release shows the blocks design, also one cut after main moved to a newer look.
+  describe('the blocks design, in 3.0 only', () => {
     const DESIGN_MARKER = 'src/components/home/blocks';
-    // Some tag files (the old home page's Features.tsx) are gone from today's docs.
-    const KEPT_FILES = BRAND_FILES.filter((file) => existsSync(join(sourceDocsDir, file)));
+    let blocksDocsDir: string;
+
+    beforeEach(() => {
+      blocksDocsDir = mkdtempSync(join(tmpdir(), 'docs-frozen-'));
+      for (const file of ['package.json', 'src/root.tsx', `${DESIGN_MARKER}/Frozen.tsx`]) {
+        mkdirSync(join(blocksDocsDir, file, '..'), { recursive: true });
+        writeFileSync(join(blocksDocsDir, file), `frozen ${file}`);
+      }
+    });
+
+    afterEach(() => {
+      rmSync(blocksDocsDir, { recursive: true, force: true });
+    });
 
     const checkoutPreDesignTag = (): void => {
       checkoutTag('v3.0.0', dir, BRAND_FILES);
@@ -131,31 +152,62 @@ describe('applyOverlay', () => {
       }
     };
 
-    it.each(['3.0.0', '3.0.2', '3.1.0'])('gives a %s tag without it the current docs app', (tagVersion) => {
+    it.each(['3.0.0', '3.0.2', '3.0.3', '3.0.12'])('gives a %s tag the frozen docs app, never the current one', (tagVersion) => {
       checkoutPreDesignTag();
-      applyOverlay({ tagDocsDir: dir, sourceDocsDir, tagVersion });
+      applyOverlay({ tagDocsDir: dir, sourceDocsDir, blocksDocsDir, tagVersion });
 
-      expect(existsSync(join(dir, DESIGN_MARKER))).toBe(true);
-      for (const file of [...KEPT_FILES, 'package.json', 'yarn.lock', 'src/components/home/blocks/LiveEditorSection.tsx', 'public/favicon.ico']) {
-        expect(readFileSync(join(dir, file))).toEqual(readFileSync(join(sourceDocsDir, file)));
-      }
+      expect(read(dir, 'src/root.tsx')).toBe('frozen src/root.tsx');
+      expect(read(dir, `${DESIGN_MARKER}/Frozen.tsx`)).toContain('frozen');
+      expect(existsSync(join(dir, 'src/index.css'))).toBe(false);
       // Files of the old design must go, or the tag's tsc still compiles them.
       expect(existsSync(join(dir, 'src/components/home/OldHero.tsx'))).toBe(false);
-      expect(existsSync(join(dir, 'src/components/home/Features.tsx'))).toBe(false);
       // The tag's installed packages and build output are its own.
       expect(read(dir, 'node_modules/keep.txt')).toBe('installed');
       expect(read(dir, 'dist/keep.txt')).toBe('installed');
     });
 
-    it('is a no-op on a second run', () => {
+    it('refuses to rebuild a 3.0 tag without the frozen docs app', () => {
       checkoutPreDesignTag();
-      applyOverlay({ tagDocsDir: dir, sourceDocsDir, tagVersion: '3.0.2' });
-      const before = KEPT_FILES.map((file) => read(dir, file));
-      applyOverlay({ tagDocsDir: dir, sourceDocsDir, tagVersion: '3.0.2' });
-      expect(KEPT_FILES.map((file) => read(dir, file))).toEqual(before);
+      expect(() => applyOverlay({ tagDocsDir: dir, sourceDocsDir, tagVersion: '3.0.2' })).toThrow(/blocks docs/);
+      expect(existsSync(join(dir, 'src/components/home/OldHero.tsx'))).toBe(true);
     });
 
-    it('leaves a tag that already has it as it is', () => {
+    it('replaces a newer look in a 3.0 patch cut from main', () => {
+      checkoutPreDesignTag();
+      mkdirSync(join(dir, DESIGN_MARKER), { recursive: true });
+      writeFileSync(join(dir, DESIGN_MARKER, 'Newer.tsx'), 'export const Newer = null;\n');
+      applyOverlay({ tagDocsDir: dir, sourceDocsDir, blocksDocsDir, tagVersion: '3.0.3' });
+
+      expect(existsSync(join(dir, DESIGN_MARKER, 'Newer.tsx'))).toBe(false);
+      expect(read(dir, 'src/root.tsx')).toBe('frozen src/root.tsx');
+    });
+
+    it('rebuilds a published 3.0 release from the commit its live pages came from', () => {
+      const published = blocksDocsCommit('3.0.2');
+      expect(published).toMatch(/^[0-9a-f]{40}$/);
+      expect(blocksDocsCommit('3.0.0')).toBe(published);
+      expect(blocksDocsCommit('v3.0.1')).toBe(published);
+    });
+
+    it('builds a later 3.0 patch from the last blocks docs, which cover newer features', () => {
+      expect(blocksDocsCommit('3.0.3')).toMatch(/^[0-9a-f]{40}$/);
+      expect(blocksDocsCommit('3.0.3')).not.toBe(blocksDocsCommit('3.0.2'));
+      expect(blocksDocsCommit('3.0.12')).toBe(blocksDocsCommit('3.0.3'));
+    });
+
+    it.each(['1.16.1', '2.1.0', '3.1.0', '3.10.0', '4.0.0', undefined])('has no blocks docs for %s', (version) => {
+      expect(blocksDocsCommit(version)).toBeNull();
+    });
+
+    it('is a no-op on a second run', () => {
+      checkoutPreDesignTag();
+      applyOverlay({ tagDocsDir: dir, sourceDocsDir, blocksDocsDir, tagVersion: '3.0.2' });
+      const before = read(dir, 'src/root.tsx');
+      applyOverlay({ tagDocsDir: dir, sourceDocsDir, blocksDocsDir, tagVersion: '3.0.2' });
+      expect(read(dir, 'src/root.tsx')).toBe(before);
+    });
+
+    it('leaves 3.1 and later with the design they ship with', () => {
       checkoutTag('v1.7.0', dir);
       mkdirSync(join(dir, DESIGN_MARKER), { recursive: true });
       const before = FILES.map((file) => read(dir, file));

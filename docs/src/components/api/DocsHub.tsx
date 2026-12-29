@@ -6,9 +6,6 @@ import { localizedPath } from '../../seo/locales';
 import { getRouteMetadata } from '../../seo/route-metadata';
 import { DOCS_HUB_SUMMARIES } from './docs-hub-summaries';
 
-/** The square before a group's name takes the block colors in turn. */
-const GROUP_COLORS = ['yellow', 'blue', 'green', 'pink', 'orange'] as const;
-
 /**
  * The `/docs` landing page. It used to be a client-side redirect, which left
  * every one of the ~57 reference pages without a crawlable parent — the only
@@ -39,7 +36,7 @@ export const DocsHub: React.FC = () => {
 
   return (
     <div className="hub-main" data-blok-testid="docs-hub">
-      <div className="tile hub-top" data-toy="yellow">
+      <div className="hub-top">
         <h1>
           <Typo>{heading}</Typo>
         </h1>
@@ -53,9 +50,9 @@ export const DocsHub: React.FC = () => {
         </p>
       </div>
 
-      {sidebarSections.map((group, index) => (
+      {sidebarSections.map((group) => (
         <section key={group.title}>
-          <h2 className="hub-lbl" data-dot={GROUP_COLORS[index % GROUP_COLORS.length]}>
+          <h2 className="hub-lbl">
             <Typo>{group.title}</Typo>
           </h2>
           <ul>

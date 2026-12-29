@@ -35,7 +35,7 @@ describe('ToyTray', () => {
     const { container } = render(<ToyTray items={ITEMS} />);
     const all = blocks(container);
 
-    expect(all.map((b) => b.dataset.toy)).toEqual(['yellow', 'pink', 'blue', 'green', 'orange']);
+    expect(all.map((b) => b.dataset.hue)).toEqual(['honey', 'berry', 'sky', 'fern', 'tang']);
     expect(all.map((b) => b.classList.contains('wide'))).toEqual([true, true, false, false, false]);
     for (const [k, b] of all.entries()) {
       expect(b.querySelector('h3')).toHaveTextContent(ITEMS[k].title);

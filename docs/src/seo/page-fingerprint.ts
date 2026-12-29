@@ -19,7 +19,7 @@ import { getRouteMetadata } from './route-metadata';
  * changes no page's content.
  */
 export const STATIC_PAGES: Record<string, { files: string[]; catalog: string[] }> = {
-  // The mascot and the logo letters are drawn by the home page's cards.
+  // The logo is part of the home page.
   '/': { files: ['docs/src/pages/HomePage.tsx', 'docs/src/components/home', 'docs/src/brand'], catalog: ['home'] },
   // Blok is drawn while the editor loads.
   '/demo': {
@@ -74,6 +74,7 @@ export const STATIC_PAGES: Record<string, { files: string[]; catalog: string[] }
   },
   // CHANGELOG.md is left out: the release heading dates it (release-lastmod.ts), so a
   // release needs no ledger update.
+  '/roadmap': { files: ['docs/src/pages/RoadmapPage.tsx', 'docs/src/roadmap'], catalog: ['roadmap'] },
   '/changelog': { files: ['docs/src/pages/ChangelogPage.tsx'], catalog: ['changelog'] },
   // The list shows every article's title, description and date.
   '/articles': { files: ['docs/src/pages/ArticlesPage.tsx', 'docs/src/articles', 'docs/src/brand'], catalog: ['articles'] },

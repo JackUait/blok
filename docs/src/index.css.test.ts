@@ -21,24 +21,12 @@ describe('index.css font loading', () => {
     expect(remoteRefs).toEqual([]);
   });
 
-  it('serves every @font-face from a file that exists in public/', () => {
-    const fontUrls = [...CSS.matchAll(/url\(\s*["']?(\/fonts\/[^"')]+)/g)].map(
-      (match) => match[1],
-    );
-
-    expect(fontUrls.length).toBeGreaterThan(0);
-
-    const missing = fontUrls.filter(
-      (url) => !fs.existsSync(path.join(DOCS_ROOT, 'public', url)),
-    );
-    expect(missing).toEqual([]);
-  });
-
-  it('declares font-display: swap on every @font-face', () => {
-    const faces = CSS.match(/@font-face\s*\{[^}]*\}/g) ?? [];
-
-    expect(faces.length).toBeGreaterThan(0);
-    expect(faces.filter((face) => !/font-display:\s*swap/.test(face))).toEqual([]);
+  // System fonts paint at once, and a page never shifts when a font file lands.
+  it('loads no font files', () => {
+    expect(CSS).not.toContain('@font-face');
+    expect(CSS).toMatch(/--font-sans:\s*system-ui/);
+    expect(CSS).toMatch(/--font-display:\s*system-ui/);
+    expect(CSS).toMatch(/--font-mono:\s*ui-monospace/);
   });
 });
 
@@ -48,37 +36,38 @@ const block = (selector: string): string => {
   return CSS.slice(start, CSS.indexOf('\n}', start));
 };
 
-describe('index.css blocks palette', () => {
-  it('paints the page gray and the cards white in the light theme', () => {
+describe('index.css palette', () => {
+  it('puts ink on a white sheet in the light theme', () => {
     const root = block(':root');
 
-    expect(root).toContain('--background: #f1f0ec;');
-    expect(root).toContain('--card: #ffffff;');
-    expect(root).toContain('--foreground: #1f1f1d;');
+    expect(root).toContain('--background: #ffffff;');
+    expect(root).toContain('--foreground: #1f2328;');
+    expect(root).toContain('--ground: #f6f5f3;');
+    expect(root).toContain('--line-strong: #d0cdc8;');
   });
 
-  it('paints the page near-black in the dark theme', () => {
+  it('puts light ink on a near-black sheet in the dark theme', () => {
     const dark = block('.dark');
 
-    expect(dark).toContain('--background: #111110;');
-    expect(dark).toContain('--card: #1c1c1b;');
+    expect(dark).toContain('--background: #121212;');
+    expect(dark).toContain('--foreground: #e6e6e6;');
+    expect(dark).toContain('--raised: #242424;');
   });
 
-  it('keeps the five toy colors the same in both themes', () => {
-    const root = block(':root');
-
-    expect(root).toContain('--toy-yellow: #ffcf33;');
-    expect(root).toContain('--toy-pink: #ff86b0;');
-    expect(root).toContain('--toy-blue: #6db3ff;');
-    expect(root).toContain('--toy-green: #58d595;');
-    expect(root).toContain('--toy-orange: #ff9447;');
-    expect(block('.dark')).not.toContain('--toy-');
+  it('gives every hue a base, an ink and a wash in both themes', () => {
+    for (const hue of ['honey', 'tang', 'berry', 'orchid', 'iris', 'sky', 'lagoon', 'fern']) {
+      for (const theme of [':root', '.dark']) {
+        expect(block(theme)).toMatch(new RegExp(`--${hue}: #`));
+        expect(block(theme)).toMatch(new RegExp(`--${hue}-i: #`));
+        expect(block(theme)).toMatch(new RegExp(`--${hue}-w: #`));
+      }
+    }
   });
 
-  it('sets headings in Comfortaa and code in JetBrains Mono', () => {
-    expect(CSS).toMatch(/--font-display:\s*"Comfortaa"/);
-    expect(CSS).toMatch(/--font-mono:\s*"JetBrains Mono"/);
-    expect(CSS).toContain('url("/fonts/comfortaa-latin.woff2")');
-    expect(CSS).toContain('url("/fonts/jetbrains-mono-latin.woff2")');
+  it('keeps the main button yellow with dark ink in both themes', () => {
+    expect(block(':root')).toContain('--main: #ffcf33;');
+    expect(block(':root')).toContain('--main-ink: #1f2328;');
+    expect(block('.dark')).not.toContain('--main:');
+    expect(block('.dark')).not.toContain('--main-ink:');
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { blockBody, drawRows, nextPanel, tintOf, topOf, type Row } from './live-json';
+import { blockBody, drawRows, nextPanel, topOf, type Row } from './live-json';
 
 const textOf = (rows: Row[]): string =>
   rows.map((row) => row.pieces.map((p) => p.before + p.mark + p.after).join('') + row.tail).join('\n');
@@ -8,20 +8,6 @@ const marksOf = (rows: Row[]): string[] =>
   rows.flatMap((row) => row.pieces.map((p) => p.mark).filter((m) => m !== ''));
 
 describe('live JSON panel', () => {
-  describe('tintOf', () => {
-    it('gives each block type the color the lab gives it', () => {
-      expect(tintOf({ id: 'a', type: 'header' })).toBe('pink');
-      expect(tintOf({ id: 'a', type: 'paragraph' })).toBe('paper');
-      expect(tintOf({ id: 'a', type: 'quote' })).toBe('orange');
-      expect(tintOf({ id: 'a', type: 'callout' })).toBe('pink');
-      expect(tintOf({ id: 'a', type: 'code' })).toBe('paper');
-      expect(tintOf({ id: 'a', type: 'toggle' })).toBe('green');
-      expect(tintOf({ id: 'a', type: 'list', data: { style: 'checklist' } })).toBe('green');
-      expect(tintOf({ id: 'a', type: 'list', data: { style: 'unordered' } })).toBe('blue');
-      expect(tintOf({ id: 'a', type: 'table' })).toBe('yellow');
-    });
-  });
-
   describe('blockBody', () => {
     it('prints a block as save() returned it, with its data one field per line', () => {
       expect(blockBody({ id: 'h', type: 'header', data: { text: 'Spring launch', level: 1 } })).toBe(
@@ -110,15 +96,14 @@ describe('live JSON panel', () => {
     });
 
     it('makes one card per saved block, with a comma on all but the last', () => {
-      expect(first.cards.map((c) => [c.id, c.type, c.tint, c.comma])).toEqual([
-        ['h', 'header', 'pink', ','],
-        ['p', 'paragraph', 'paper', ''],
+      expect(first.cards.map((c) => [c.id, c.type, c.comma])).toEqual([
+        ['h', 'header', ','],
+        ['p', 'paragraph', ''],
       ]);
     });
 
     it('lights nothing on the first save', () => {
       expect(first.hit).toBeNull();
-      expect(first.lit).toBeNull();
       expect(first.cards.every((c) => !c.fresh && c.old === null)).toBe(true);
     });
 
@@ -132,7 +117,6 @@ describe('live JSON panel', () => {
       });
 
       expect(next.hit).toBe('p');
-      expect(next.lit).toBe('p');
       expect(next.cards[1].old).toBe(first.cards[1].core);
       expect(next.cards[1].rev).toBe(first.cards[1].rev + 1);
     });
@@ -149,12 +133,11 @@ describe('live JSON panel', () => {
       expect(next.cards[0]).toBe(first.cards[0]);
     });
 
-    it('keeps the last lit card lit when a save changes nothing', () => {
+    it('reports no change when a save changes nothing', () => {
       const changed = nextPanel(first, { blocks: [{ id: 'h', type: 'header', data: { text: 'Z', level: 1 } }, { id: 'p', type: 'paragraph', data: { text: 'B' } }] });
       const same = nextPanel(changed, { blocks: [{ id: 'h', type: 'header', data: { text: 'Z', level: 1 } }, { id: 'p', type: 'paragraph', data: { text: 'B' } }] });
 
       expect(same.hit).toBeNull();
-      expect(same.lit).toBe('h');
     });
 
     it('marks a block added later as new, and lights it', () => {

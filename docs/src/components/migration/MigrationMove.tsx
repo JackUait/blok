@@ -13,7 +13,7 @@ export const MigrationMove: React.FC = () => {
         <h2><Typo>{t("migration.moveHeading")}</Typo></h2>
       </div>
 
-      <div className="tile t-inst mg-run">
+      <div className="tile cw mg-run">
         <span className="in-cmd">
           <span className="p">$</span> <span>{CODEMOD_DRY_RUN_COMMAND}</span>
         </span>
@@ -27,7 +27,7 @@ export const MigrationMove: React.FC = () => {
         </div>
       ))}
 
-      <Link to="/migration/reference" className="tile pg-go" data-toy="blue">
+      <Link to="/migration/reference" className="tile pg-go">
         <span><Typo>{t("migration.moveReferenceLink")}</Typo></span>
         <svg viewBox="0 0 40 24" width="40" height="24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M3 12h33M27 4l9 8-9 8" />

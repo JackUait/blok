@@ -103,21 +103,11 @@ describe('LiveEditorSection', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders the heading with "Type." marked', () => {
+  it('renders the heading with no line under it', () => {
     const { container } = render(section);
-    const heading = screen.getByRole('heading', { level: 2, name: 'Don’t read about it. Type.' });
 
-    expect(heading.parentElement).toHaveClass('b-sec', 'live-head');
-    expect(heading.querySelector('u.ub')).toHaveTextContent('Type.');
-    expect(container.querySelector('.live-head p')).toBeNull();
-  });
-
-  it('sends the reader on to the full editor with every block, right under the tile', () => {
-    const { container } = render(section);
-    const link = screen.getByRole('link', { name: 'Try every block in the full editor' });
-
-    expect(link).toHaveAttribute('href', '/demo/');
-    expect(container.querySelector('.tile.live')?.nextElementSibling).toContainElement(link);
+    expect(screen.getByRole('heading', { level: 2, name: 'Don’t read about it. Type.' })).toBeInTheDocument();
+    expect(container.querySelector('.hs-head p')).toBeNull();
   });
 
   it('renders the tile in two parts: the sheet and the JSON panel', () => {
@@ -209,7 +199,7 @@ describe('LiveEditorSection', () => {
     await waitFor(() => expect(editor.setTheme).toHaveBeenLastCalledWith('dark'));
   });
 
-  it('renders what save() returned: the top fields, then one colored block per saved block', async () => {
+  it('renders what save() returned: the top fields, then one part per saved block', async () => {
     const { container } = render(section);
 
     await comeNear();
@@ -220,18 +210,14 @@ describe('LiveEditorSection', () => {
 
     expect(pre?.firstElementChild).toHaveClass('jx');
     expect(pre?.firstElementChild?.textContent).toBe('{  "time": 1,  "version": "3.0.0",  "blocks": [');
-    expect(cards.map((c) => [c.dataset.id, c.dataset.c, c.querySelector('.jb-h b')?.textContent])).toEqual([
-      ['h', 'pink', 'header'],
-      ['p', 'paper', 'paragraph'],
-      ['l1', 'green', 'list'],
-    ]);
+    expect(cards.map((c) => c.dataset.id)).toEqual(['h', 'p', 'l1']);
     expect(cards[0].querySelector('code')?.textContent).toBe('{  "id": "h",  "type": "header",  "data": {    "text": "Spring launch",    "level": 1  }},');
     expect(cards[2].querySelector('code')?.textContent?.endsWith('}')).toBe(true);
     expect(cards[2].nextElementSibling).toHaveClass('jx');
     expect(cards[2].nextElementSibling?.textContent).toBe('  ]}');
     expect(pre?.lastElementChild).toHaveClass('jrail');
     expect(container.querySelector('.jn')).toBeNull();
-    expect(container.querySelector('.jb.on, .jb.new')).toBeNull();
+    expect(container.querySelector('.jb.new')).toBeNull();
   });
 
   it('redraws the changed block when the editor reports a change, and marks what changed', async () => {
@@ -251,7 +237,6 @@ describe('LiveEditorSection', () => {
 
     await waitFor(() => expect(container.querySelector('.jn')).toHaveTextContent('s'));
     expect(container.querySelector('.jn')?.closest('.jb')).toHaveAttribute('data-id', 'p');
-    expect(container.querySelector('.jb.on')).toHaveAttribute('data-id', 'p');
   });
 
   it('saves again after typing in the editor', async () => {
@@ -287,7 +272,6 @@ describe('LiveEditorSection', () => {
     });
 
     await waitFor(() => expect(container.querySelector('.jb.new')).toHaveAttribute('data-id', 'q'));
-    expect(container.querySelector('.jb.new')).toHaveAttribute('data-c', 'orange');
   });
 
   it('folds and unfolds the JSON panel from the button', () => {

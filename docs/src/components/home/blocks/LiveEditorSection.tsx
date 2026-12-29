@@ -1,7 +1,7 @@
 import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from '../../common/Link';
 import { useI18n } from '../../../contexts/I18nContext';
 import { useTheme } from '../../../hooks/useTheme';
+import { HomeSection } from '../HomeSection';
 import { PANEL_END, drawRows, isSavedData, nextPanel, type Card, type Panel, type Row } from './live-json';
 
 interface LiveEditor {
@@ -85,12 +85,12 @@ const loadLive = async (): Promise<LiveModule> => {
 const PANEL_ID = 'livejson';
 /** How far from the viewport the editor bundle starts to load. */
 const NEAR = '600px';
-/** The sum of the two column shares in `.live` (1.12fr + 1fr). */
-const COLUMN_SHARES = 2.12;
+/** The sum of the two column shares in `.live` (1.25fr + 1fr). */
+const COLUMN_SHARES = 2.25;
 /** A little longer than the fold's .4s move. */
 const FOLD_DONE_MS = 450;
-/** From a card's top to the middle of its title line. */
-const RAIL_Y = 24;
+/** From a block's top to the middle of its first line. */
+const RAIL_Y = 9;
 
 const Rows: React.FC<{ rows: Row[] }> = ({ rows }) => (
   <>
@@ -116,13 +116,12 @@ const Rows: React.FC<{ rows: Row[] }> = ({ rows }) => (
   </>
 );
 
-const classOf = (card: Card, lit: boolean, link: boolean): string =>
-  ['jb', card.fresh ? 'new' : '', lit ? 'on' : '', link ? 'link' : ''].filter(Boolean).join(' ');
+const classOf = (card: Card, link: boolean): string =>
+  ['jb', card.fresh ? 'new' : '', link ? 'link' : ''].filter(Boolean).join(' ');
 
-/** One saved block. Memoized: a card that did not change keeps its DOM, so text picked in it stays picked. */
-const JsonCard = memo<{ card: Card; lit: boolean; link: boolean }>(({ card, lit, link }) => (
-  <span className={classOf(card, lit, link)} data-id={card.id} data-c={card.tint}>
-    <span className="jb-h"><b>{card.type}</b></span>
+/** One saved block. Memoized: a block that did not change keeps its DOM, so text picked in it stays picked. */
+const JsonCard = memo<{ card: Card; link: boolean }>(({ card, link }) => (
+  <span className={classOf(card, link)} data-id={card.id}>
     {/* The key remounts the lines on a change, so the marks play again. */}
     <code key={card.rev}><Rows rows={drawRows(card.core, card.old, card.comma)} /></code>
   </span>
@@ -136,7 +135,7 @@ const cardIn = (out: HTMLElement, id: string): HTMLElement | null =>
 const scrollBehavior = (): ScrollBehavior =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 
-/** The "Don't read about it. Type." heading and the real editor beside the JSON it saves. */
+/** The real editor beside the JSON it saves. */
 export const LiveEditorSection: React.FC = () => {
   const { t } = useI18n();
   const { resolvedTheme } = useTheme();
@@ -188,7 +187,7 @@ export const LiveEditorSection: React.FC = () => {
 
     const height = end.offsetTop + end.offsetHeight;
     const paths = [...byParent].map(
-      ([parent, ys]) => `M20 ${y(parent)}H10V${Math.max(...ys)}${ys.map((v) => `M10 ${v}H20`).join('')}`,
+      ([parent, ys]) => `M18 ${y(parent)}H10V${Math.max(...ys)}${ys.map((v) => `M10 ${v}H18`).join('')}`,
     );
 
     setRail((was) => (was.height === height && was.paths.join() === paths.join() ? was : { height, paths }));
@@ -422,10 +421,7 @@ export const LiveEditorSection: React.FC = () => {
   }, [toggleFold]);
 
   return (
-    <>
-      <div className="b-sec live-head">
-        <h2>{t('home.live.title')} <u className="ub">{t('home.live.titleMark')}</u></h2>
-      </div>
+    <HomeSection title={t('home.live.title')}>
       <div ref={tileRef} className={shut ? 'tile live shut' : 'tile live'}>
         <div className="live-l">
           <div ref={sheetRef} className="live-sheet">
@@ -452,7 +448,7 @@ export const LiveEditorSection: React.FC = () => {
             <pre ref={outRef} id={PANEL_ID}>
               <span className="jx"><code>{panel !== null && <Rows rows={drawRows(panel.top, null, '')} />}</code></span>
               {panel?.cards.map((card) => (
-                <JsonCard key={card.id} card={card} lit={card.id === panel.lit} link={card.id === link} />
+                <JsonCard key={card.id} card={card} link={card.id === link} />
               ))}
               <code ref={endRef} className="jx">{panel !== null && <Rows rows={drawRows(PANEL_END, null, '')} />}</code>
               <svg className="jrail" aria-hidden="true" style={rail.height > 0 ? { height: rail.height } : undefined}>
@@ -462,14 +458,6 @@ export const LiveEditorSection: React.FC = () => {
           </div>
         </div>
       </div>
-      <p className="live-more">
-        <Link to="/demo">
-          {t('home.live.more')}
-          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M3.5 8h9M8.75 4.25 12.5 8l-3.75 3.75" />
-          </svg>
-        </Link>
-      </p>
-    </>
+    </HomeSection>
   );
 };

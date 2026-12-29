@@ -7,18 +7,18 @@ export const MigrationHero: React.FC = () => {
   const { t } = useI18n();
   return (
     <>
-      <section className="tile mg-hero">
+      <section className="mg-hero">
         <h1>
           {t("migration.persuadeHeroPre")}{" "}
-          <u className="ub">{t("migration.persuadeHeroBrand")}</u>
+          {t("migration.persuadeHeroBrand")}
           {t("migration.persuadeHeroSuffix")}
         </h1>
         <div className="cta" data-blok-testid="hero-ctas">
-          <a href="#walls" className="btn btn-ink"><Typo>{t("migration.persuadeHeroCtaWalls")}</Typo></a>
+          <a href="#walls" className="btn btn-main"><Typo>{t("migration.persuadeHeroCtaWalls")}</Typo></a>
           <a href="#move" className="btn btn-line"><Typo>{t("migration.persuadeHeroCtaMigrate")}</Typo></a>
         </div>
       </section>
-      <div className="tile mg-show" data-toy="blue">
+      <div className="tile wash mg-show" data-hue="sky">
         <MigrationHeroVisual />
       </div>
     </>

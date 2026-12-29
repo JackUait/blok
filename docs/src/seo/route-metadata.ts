@@ -106,6 +106,11 @@ const STATIC_COPY: Record<string, Copy> = {
       'The complete reference: renamed APIs, plugin equivalents, CSS variable mappings, and verification steps.',
     h1: 'Migration reference',
   },
+  '/roadmap': {
+    title: 'Blok Roadmap — Features Today and What Comes Next',
+    description: 'Everything the Blok editor can do today, how it compares with Notion, and what is being built next.',
+    h1: 'Roadmap',
+  },
   '/changelog': {
     title: 'Blok Changelog — Release Notes & Versions',
     description: `Every Blok release with its features, fixes, and breaking changes. Currently on ${BLOK_VERSION}.`,

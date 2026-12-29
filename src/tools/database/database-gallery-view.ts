@@ -20,7 +20,7 @@ import { startInlineRename } from '../../components/utils/inline-rename';
 import { swallowClickAfterCancel } from './drag-click-guard';
 import { cloneForGhost, copyGhostContext, mountGhost } from './copy-ghost-radius';
 import { DatabaseDropLine } from './database-drop-line';
-import { holdTintUntilPress } from './rest-after-drop';
+import { hideRingUntilBlur, holdTintUntilPress } from './rest-after-drop';
 
 export interface GalleryGroup {
   /** '' when the gallery is not grouped. */
@@ -867,8 +867,7 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
       event.preventDefault();
       event.stopPropagation();
       swallowClickAfterCancel();
-      // The press focused the card, and a key would now show its ring. Notion's card shows none.
-      this.drag.card.blur();
+      hideRingUntilBlur(this.drag.card);
       holdTintUntilPress(this.drag.card);
     }
     this.endDrag();

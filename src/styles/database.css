@@ -15786,6 +15786,11 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   outline-offset: 2px;
 }
 
+/* Set after Escape cancels a drag, and gone once the focus leaves the card. */
+[data-blok-database-gallery-card][data-ring-held]:focus-visible {
+  outline: none;
+}
+
 /* notion-motion.md Round 53 §9E: the held card stays solid with its hover fill; a ghost and a body line (database-drop-line.ts) show the drag. */
 [data-blok-database-gallery-card]:is([data-blok-database-drag-source], [data-tint-held]) {
   background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * var(--_blok-gallery-hover-step)) / alpha);

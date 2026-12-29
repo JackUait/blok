@@ -26462,6 +26462,10 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   outline-offset: 2px;
 }
 
+[data-blok-database-gallery-card][data-ring-held]:focus-visible {
+  outline: none;
+}
+
 [data-blok-database-gallery-card]:is([data-blok-database-drag-source], [data-tint-held]) {
   background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * var(--_blok-gallery-hover-step)) / alpha);
 }

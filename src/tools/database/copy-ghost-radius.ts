@@ -15,7 +15,7 @@ export const copyGhostRadius = (source: Element, ghost: HTMLElement): void => {
 /** Marks of the card in its view. A copy sits outside the rules that hide them during a drag. */
 const VIEW_MARKS = [
   'data-blok-database-drag-source', 'data-blok-database-row-selected', 'data-blok-database-row-landed', 'data-blok-database-row-leaving',
-  'data-dragging', 'data-drop', 'data-tint-held',
+  'data-dragging', 'data-drop', 'data-tint-held', 'data-ring-held',
 ];
 
 export const cloneForGhost = (source: HTMLElement): HTMLElement => {

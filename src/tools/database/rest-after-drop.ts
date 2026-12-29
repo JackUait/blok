@@ -18,3 +18,13 @@ export const holdTintUntilPress = (card: HTMLElement | null | undefined): void =
   card.setAttribute('data-tint-held', '');
   document.addEventListener('pointerdown', () => card.removeAttribute('data-tint-held'), { once: true, capture: true });
 };
+
+/**
+ * Hides a focused card's ring until the focus leaves it: a key makes the browser show the ring of a card a press
+ * focused. The focus must stay on the card. On <body> the editor sends the next Tab or Enter to the current block.
+ */
+export const hideRingUntilBlur = (card: HTMLElement): void => {
+  if (document.activeElement !== card || card.hasAttribute('data-ring-held')) return;
+  card.setAttribute('data-ring-held', '');
+  card.addEventListener('blur', () => card.removeAttribute('data-ring-held'), { once: true });
+};

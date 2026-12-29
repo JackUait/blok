@@ -464,6 +464,8 @@ describe('database gallery and calendar styles', () => {
   it('gives no ring on a plain focus, only on keyboard focus', () => {
     expect(`${galleryCss}${calendarCss}`).not.toMatch(/:focus(?![-\w])/);
     expect(ruleBody('[data-blok-database-gallery-card]:focus-visible')).toContain('var(--blok-blue-line-focus)');
+    // r19 db-gallery-card-escape: Notion's card keeps the focus after Escape and shows no ring.
+    expect(ruleBody('[data-blok-database-gallery-card][data-ring-held]:focus-visible')).toContain('outline: none');
     expect(ruleBody('[data-blok-database-calendar-day]:focus-visible')).toContain('var(--blok-blue-line-focus)');
   });
 

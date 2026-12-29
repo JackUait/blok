@@ -1238,3 +1238,51 @@ test.describe('right-click menu at the pointer', () => {
     });
   }
 });
+
+test.describe('keys after a gallery drag cancelled with Escape', () => {
+  const tree = async (page: Page): Promise<unknown> => page.evaluate(async () =>
+    (await window.blokInstance?.save())?.blocks.map(({ id, type, parent, content, data }) => ({ id, type, parent, content, data })));
+
+  const cancelDrag = async (page: Page): Promise<unknown> => {
+    await mount(page, [
+      { id: 'p-above', type: 'paragraph', data: { text: 'Above' } },
+      ...blocks({ type: 'gallery' }),
+      { id: 'p-below', type: 'paragraph', data: { text: 'Below' } },
+    ]);
+    const before = await tree(page);
+    const from = await center(card(page, 'r3'));
+    const to = await center(card(page, 'r1'), -60);
+
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 8 });
+    await expect(page.locator('[data-blok-database-ghost]')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await expect(page.locator('[data-blok-database-ghost]')).toHaveCount(0);
+
+    return before;
+  };
+
+  test('Tab moves on inside the card, saves nothing, and coming back shows the ring', async ({ page }) => {
+    const before = await cancelDrag(page);
+
+    await expect(card(page, 'r3')).toBeFocused();
+    await expect(card(page, 'r3')).toHaveCSS('outline-style', 'none');
+    await page.keyboard.press('Tab');
+    await expect(card(page, 'r3').locator('[data-blok-database-edit-card]')).toBeFocused();
+    expect(await tree(page)).toEqual(before);
+
+    await page.keyboard.press('Shift+Tab');
+    await expect(card(page, 'r3')).toBeFocused();
+    await expect(card(page, 'r3')).toHaveCSS('outline-style', 'solid');
+  });
+
+  test('Enter opens the card and saves nothing', async ({ page }) => {
+    const before = await cancelDrag(page);
+
+    await page.keyboard.press('Enter');
+    await expect(drawer(page)).toBeVisible();
+    expect(await tree(page)).toEqual(before);
+  });
+});

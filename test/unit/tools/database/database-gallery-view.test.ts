@@ -791,8 +791,8 @@ describe('DatabaseGalleryView', () => {
       expect(handlers.moveRow).not.toHaveBeenCalled();
     });
 
-    // r19 db-gallery-card-escape: Escape makes the pressed card's focus show its ring; Notion's card shows none.
-    it('drops the card\'s focus on Escape and keeps the key from the editor', () => {
+    // On <body> the next Tab or Enter would go to the editor and change the page.
+    it('keeps the card\'s focus on Escape, hides its ring until the focus moves, and keeps the key from the editor', () => {
       const { root } = mount({ groups: three() });
       const [first] = layOut(root);
       const later = vi.fn();
@@ -806,7 +806,8 @@ describe('DatabaseGalleryView', () => {
       first.dispatchEvent(escape);
       document.removeEventListener('keydown', later);
 
-      expect(first).not.toHaveFocus();
+      expect(first).toHaveFocus();
+      expect(first.hasAttribute('data-ring-held')).toBe(true);
       expect(escape.defaultPrevented).toBe(true);
       expect(later).not.toHaveBeenCalled();
       pointer('pointerup', document, 250, 10);
@@ -814,6 +815,20 @@ describe('DatabaseGalleryView', () => {
       expect(first.hasAttribute('data-tint-held')).toBe(true);
       pointer('pointerdown', document, 700, 700);
       expect(first.hasAttribute('data-tint-held')).toBe(false);
+      first.blur();
+      expect(first.hasAttribute('data-ring-held')).toBe(false);
+    });
+
+    it('marks no ring on a cancelled card that has no focus', () => {
+      const { root } = mount({ groups: three() });
+      const [first] = layOut(root);
+
+      pointer('pointerdown', first, 10, 10);
+      pointer('pointermove', document, 250, 10);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+      expect(first.hasAttribute('data-ring-held')).toBe(false);
+      pointer('pointerup', document, 250, 10);
     });
 
     it('leaves Escape and the focus alone before the drag starts', () => {

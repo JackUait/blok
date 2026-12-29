@@ -107,6 +107,12 @@ export const snapshotExact = (page: Page): Promise<ExactSnapshot> => page.evalua
     const copy = content.cloneNode(true) as HTMLElement;
 
     copy.querySelectorAll('[data-blok-id]').forEach(nested => nested.remove());
+    // An icon can be drawn on first hover, and the line breaks in its markup would count as text.
+    copy.querySelectorAll('svg').forEach(icon => {
+      if ((icon.textContent ?? '').trim() === '') {
+        icon.remove();
+      }
+    });
     const live = Array.from(content.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea'))
       .filter(field => field.closest('[data-blok-id]') === content.closest('[data-blok-id]'));
 

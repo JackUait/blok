@@ -2,7 +2,6 @@ import type { I18n } from '../../../types/api';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { getElementDirection } from '../../components/utils/direction';
 import { hide as hideTooltip, showReadout } from '../../components/utils/tooltip';
-import { claimTouch } from '../../components/utils/touch-hold';
 import { twMerge } from '../../components/utils/tw';
 
 import type { CellColorMode } from './table-cell-color-picker';
@@ -580,7 +579,7 @@ export class TableRowColControls {
     grip.appendChild(createGripDotsSvg(type === 'col' ? 'horizontal' : 'vertical'));
 
     grip.addEventListener('pointerdown', this.boundPointerDown);
-    grip.addEventListener('touchstart', claimTouch, { passive: true });
+    this.drag.watchTouch(grip);
     grip.addEventListener('mouseenter', () => {
       if (this.overlay) {
         this.clearHideTimeout();

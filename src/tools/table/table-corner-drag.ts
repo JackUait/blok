@@ -3,11 +3,11 @@ import type { I18n } from '../../../types/api';
 import { createTooltipContent, TOOLTIP_INK } from '../../components/modules/toolbar/tooltip';
 import { show as showTooltip, showReadout, hide as hideTooltip } from '../../components/utils/tooltip';
 import { getElementDirection } from '../../components/utils/direction';
-import { claimTouch } from '../../components/utils/touch-hold';
 
 
 import { columnSteps, rowSteps } from './table-add-steps';
 import { isTableBleeding } from './table-bleed';
+import { TableControlTouch } from './table-control-touch';
 import { inlineAxis } from './table-direction';
 import type { InlineAxis } from './table-direction';
 
@@ -72,6 +72,7 @@ export class TableCornerDrag {
   private canRemoveLastColumn: () => boolean;
   private onClickAdd: (() => void) | null;
   private dragState: DragState | null = null;
+  private readonly touch = new TableControlTouch(() => this.handlePointerCancel());
   private scrollContainer: HTMLElement | null = null;
   private boundScrollHandler: (() => void) | null = null;
   private scrollContainerResizeObserver: ResizeObserver | null = null;
@@ -124,7 +125,7 @@ export class TableCornerDrag {
 
     this.hitZone.addEventListener('mouseenter', this.boundMouseEnter);
     this.hitZone.addEventListener('mouseleave', this.boundMouseLeave);
-    this.hitZone.addEventListener('touchstart', claimTouch, { passive: true });
+    this.touch.watch(this.hitZone);
     this.hitZone.addEventListener('pointerdown', this.boundPointerDown);
 
     this.wrapper.appendChild(this.hitZone);
@@ -248,7 +249,7 @@ export class TableCornerDrag {
   }
 
   /**
-   * The gesture was taken away (touch pan, device disruption). Rows/columns
+   * The gesture was taken away (touch pan, second finger, device disruption). Rows/columns
    * added during the drag are already committed one by one, so this only tears
    * the drag down — and, unlike pointerup, it must NOT fall into the
    * "tap = add a row and a column" branch: the user never released the pointer.
@@ -275,7 +276,7 @@ export class TableCornerDrag {
   }
 
   private handlePointerMove(e: PointerEvent): void {
-    if (this.dragState === null) {
+    if (this.dragState === null || this.touch.mayScroll(e)) {
       return;
     }
 
@@ -365,6 +366,7 @@ export class TableCornerDrag {
   }
 
   public destroy(): void {
+    this.touch.cancel();
     if (this.scrollContainer && this.boundScrollHandler) {
       this.scrollContainer.removeEventListener('scroll', this.boundScrollHandler);
       this.scrollContainer = null;

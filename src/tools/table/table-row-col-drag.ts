@@ -2,6 +2,7 @@ import { getElementDirection } from '../../components/utils/direction';
 import { syncPortalDirection } from '../../components/utils/portal-direction';
 
 import { BORDER_STYLE, BORDER_WIDTH, CELL_ATTR, CELL_COL_ATTR, ownRows } from './table-core';
+import { TableControlTouch } from './table-control-touch';
 import { setGridBusy } from './table-grid-busy';
 import { colEdgeX, gridX } from './table-direction';
 import type { RowColAction } from './table-row-col-controls';
@@ -171,10 +172,9 @@ export class TableRowColDrag {
 
     e.preventDefault();
     e.stopPropagation();
-    // A cancelled press is not a click, so the grip's menu stays shut.
-    this.resolveTracking?.(true);
-    this.cleanup();
+    this.cancel();
   };
+  private readonly touch = new TableControlTouch(() => this.cancel());
   private readonly preventSelect = (e: Event): void => e.preventDefault();
 
   /** Resolves when drag ends — set by beginTracking, consumed by caller */
@@ -190,7 +190,7 @@ export class TableRowColDrag {
 
     this.boundDocPointerMove = this.handleDocPointerMove.bind(this);
     this.boundDocPointerUp = this.handleDocPointerUp.bind(this);
-    this.boundDocPointerCancel = this.handleDocPointerCancel.bind(this);
+    this.boundDocPointerCancel = this.cancel.bind(this);
   }
 
   /**
@@ -220,7 +220,23 @@ export class TableRowColDrag {
     });
   }
 
+  /**
+   * Lets a finger on this grip drag once it is held.
+   * @param grip - a row or column grip
+   */
+  public watchTouch(grip: HTMLElement): void {
+    this.touch.watch(grip);
+  }
+
+  /** Ends the gesture with no move: Escape, a second finger, or the browser took the pointer (a swipe scrolls). */
+  private cancel(): void {
+    // A cancelled press is not a click, so the grip's menu stays shut.
+    this.resolveTracking?.(true);
+    this.cleanup();
+  }
+
   public cleanup(): void {
+    this.touch.cancel();
     document.removeEventListener('selectstart', this.preventSelect);
     setGridBusy(this.grid, false);
     document.body.style.cursor = '';
@@ -295,6 +311,10 @@ export class TableRowColDrag {
   }
 
   private handleDocPointerMove(e: PointerEvent): void {
+    if (this.touch.mayScroll(e)) {
+      return;
+    }
+
     const dx = Math.abs(e.clientX - this.dragStartX);
     const dy = Math.abs(e.clientY - this.dragStartY);
     const passedThreshold = dx > DRAG_THRESHOLD || dy > DRAG_THRESHOLD;
@@ -340,15 +360,6 @@ export class TableRowColDrag {
       this.resolveTracking?.(wasRejectedDrag);
     }
 
-    this.cleanup();
-  }
-
-  /**
-   * Handle pointercancel — browser aborted the pointer (touch gesture, system dialog, etc.).
-   * Cleans up without applying the move (treats as abort).
-   */
-  private handleDocPointerCancel(): void {
-    this.resolveTracking?.(this.isDragging);
     this.cleanup();
   }
 

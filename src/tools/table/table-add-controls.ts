@@ -2,7 +2,6 @@ import type { I18n } from '../../../types/api';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { IconPlus20 } from '../../components/icons';
 import { createTooltipContent, TOOLTIP_INK } from '../../components/modules/toolbar/tooltip';
-import { claimTouch } from '../../components/utils/touch-hold';
 import { hide as hideTooltip, onHover, show as showTooltip, showReadout } from '../../components/utils/tooltip';
 import { twMerge } from '../../components/utils/tw';
 import { getElementDirection } from '../../components/utils/direction';
@@ -10,6 +9,7 @@ import type { TextDirection } from '../../components/utils/direction';
 
 import { inlineAxis, scrollToInlineEnd } from './table-direction';
 import type { InlineAxis } from './table-direction';
+import { TableControlTouch } from './table-control-touch';
 import { isTableBleeding } from './table-bleed';
 import { columnSteps, rowSteps } from './table-add-steps';
 import { revealBottom } from './table-scroll-port';
@@ -130,6 +130,7 @@ export class TableAddControls {
   private dragState: DragState | null = null;
   private hints = new Map<HTMLElement, HTMLElement>();
   private dropFrame: number | null = null;
+  private readonly touch = new TableControlTouch(() => this.handlePointerCancel());
 
   private boundMouseMove: (e: MouseEvent) => void;
   private boundDocumentMouseMove: (e: MouseEvent) => void;
@@ -144,7 +145,7 @@ export class TableAddControls {
   private onDragEnd: () => void;
   private boundPointerMove: (e: PointerEvent) => void;
   private boundPointerUp: (e: PointerEvent) => void;
-  private boundPointerCancel: (e: PointerEvent) => void;
+  private boundPointerCancel: () => void;
   private boundRowPointerDown: (e: PointerEvent) => void;
   private boundColPointerDown: (e: PointerEvent) => void;
   private getTableSize: () => { rows: number; cols: number };
@@ -230,7 +231,7 @@ export class TableAddControls {
     document.addEventListener('pointermove', this.boundTrackPointer, { capture: true, passive: true });
     document.addEventListener('pointerup', this.boundTrackPointerUp, { capture: true, passive: true });
 
-    [this.addRowBtn, this.addColBtn].forEach(btn => btn.addEventListener('touchstart', claimTouch, { passive: true }));
+    [this.addRowBtn, this.addColBtn].forEach(btn => this.touch.watch(btn));
     this.addRowBtn.addEventListener('pointerdown', this.boundRowPointerDown);
     this.addColBtn.addEventListener('pointerdown', this.boundColPointerDown);
   }
@@ -456,6 +457,7 @@ export class TableAddControls {
   }
 
   public destroy(): void {
+    this.touch.cancel();
     this.clearScrollQuiet();
     if (this.pageScrollTimeout !== null) {
       clearTimeout(this.pageScrollTimeout);
@@ -554,7 +556,7 @@ export class TableAddControls {
   }
 
   private handlePointerMove(e: PointerEvent): void {
-    if (!this.dragState) {
+    if (!this.dragState || this.touch.mayScroll(e)) {
       return;
     }
 
@@ -652,10 +654,10 @@ export class TableAddControls {
   }
 
   /**
-   * Handle pointercancel — browser aborted the pointer (touch gesture, system dialog, etc.).
+   * The browser aborted the pointer (touch gesture, system dialog, etc.), or a second finger landed.
    * Cleans up drag state without triggering click or commit actions.
    */
-  private handlePointerCancel(_e: PointerEvent): void {
+  private handlePointerCancel(): void {
     if (!this.dragState) {
       return;
     }

@@ -291,10 +291,6 @@
  * from tokens here, which every theme sets. These un-layered rules beat the
  * layered utilities.
  */
-/* Each starts its own drag on the press: a scroll there would cancel the pointer mid-drag. */
-:is([data-blok-table-grip], [data-blok-table-add-row], [data-blok-table-add-col], [data-blok-table-corner-drag]) {
-  touch-action: none;
-}
 /* Notion: the idle pill's page-colored ring and the open handle's border sit inside the box. */
 [data-blok-table-grip]:not(.bg-gray-200):not(.bg-blue-500) {
   background-color: var(--blok-icon-faint);

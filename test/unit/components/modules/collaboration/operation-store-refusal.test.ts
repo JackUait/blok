@@ -224,10 +224,10 @@ describe('one refused change in the outbox', () => {
     const other = await openTab(locks);
     const [refused] = await append(writer, 1, 2);
 
-    expect(await writer.wasRefusedElsewhere()).toBe(false);
+    expect(await writer.wasRefusedElsewhere()).toBeNull();
     await other.refuseOne(refused, 'invalid-update', bytesOf(9));
 
-    expect(await writer.wasRefusedElsewhere()).toBe(true);
+    expect(markOf(await writer.wasRefusedElsewhere()), 'the refused change itself').toBe(1);
     expect((await writer.heldRows()).map(({ bytes }) => markOf(bytes))).toEqual([2]);
     await append(writer, 3);
     expect(await other.oldestPending(), 'an edit on top of a refused one was sent').toBeNull();

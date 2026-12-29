@@ -552,9 +552,9 @@ Refusing an unrecognised code has a liveness hole with no way out. A newer
 server sends a seventh code; an older client treats the frame as malformed;
 it therefore never learns the operation was rejected; the row stays in its
 outbox; it is redriven on the next reconnect and rejected again, forever. So a
-receiver MUST treat an unrecognised code as a **final** rejection — the same
-handling as `read-only`: quarantine the operation and the remaining lineage
-tail rather than retrying it.
+receiver MUST treat an unrecognised code as a **final** rejection: quarantine
+the operation rather than retrying it, and handle the remaining lineage tail as
+described below for a refused change.
 
 | Code | Meaning |
 | --- | --- |
@@ -566,11 +566,20 @@ tail rather than retrying it.
 | `operation-id-conflict` | The same `operationId` was already committed with different bytes. |
 
 `invalid-update`, `oversized-update`, `read-only` and `operation-id-conflict`
-are **final**: the client quarantines the rejected operation and the remaining
-lineage tail, because later Yjs updates in that lineage may depend on it. It
-never silently drops them. `read-only` is on that list deliberately — a write
-verdict that flips mid-typing must leave the typed content recoverable rather
-than lost.
+are **final**: the client quarantines the rejected operation. Later Yjs updates
+in that lineage, the lineage tail, may depend on it, so the client MUST NOT send
+them as they are. It has two ways to handle them:
+
+- Quarantine the tail too. After `read-only` this is the only way.
+- After any other final code, keep the tail in the outbox, ask for the whole
+  document with a SyncStep1 that has an empty state vector, and write the tail
+  anew on that document without the rejected change. What it writes anew are new
+  operations with new operation IDs. What hangs only on the rejected change goes
+  to quarantine.
+
+It never silently drops any of them. `read-only` is on that list deliberately —
+a write verdict that flips mid-typing must leave the typed content recoverable
+rather than lost.
 
 A server whose host limits what a writer may change can also send
 `change-not-allowed`: the update does more than this writer may do, or the

@@ -254,7 +254,7 @@ public sealed class CollabAfterReceivedTests
       membership = await JoinAsync(lost);
       lost.Allowed = false;
       // Its access check holds the document.
-      joined = manager.JoinAsync(DocId, joining).AsTask();
+      joined = manager.JoinAsync(DocId, joining, CancellationToken.None).AsTask();
       await entered.Task;
       changed.SetResult();
     });

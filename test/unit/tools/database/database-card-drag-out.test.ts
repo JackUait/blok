@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DatabaseCardDrag, pageSlotAt } from '../../../../src/tools/database/database-card-drag';
+import { GUTTER_HOLD_EVENT, type GutterHoldDetail } from '../../../../src/components/utils/gutter-hold';
 import type { CardDragResult, CardPageSlot, PageBlockBox } from '../../../../src/tools/database/database-card-drag';
 
 const rect = (left: number, top: number, width: number, height: number): DOMRect => DOMRect.fromRect({ x: left, y: top, width, height });
@@ -128,6 +129,25 @@ describe('DatabaseCardDrag onto the page', () => {
 
     expect(onPageDrop).toHaveBeenCalledWith('row-0', slot);
     expect(onDrop).not.toHaveBeenCalled();
+  });
+
+  // The drop can redraw the board, which destroys the drag before the release is done with it.
+  it.each([
+    { where: 'on the page', y: -30, redraws: false, rest: undefined },
+    { where: 'on the page, with a redraw', y: -30, redraws: true, rest: undefined },
+    { where: 'in the board', y: 110, redraws: false, rest: { x: 50, y: 110 } },
+  ])('names the resting pointer to the gutter only for a drop in the board: $where', ({ y, redraws, rest }) => {
+    const seen: GutterHoldDetail[] = [];
+    const listen = (event: Event): void => { seen.push((event as CustomEvent<GutterHoldDetail>).detail); };
+
+    onPageDrop.mockImplementation(() => { if (redraws) drag.destroy(); });
+    document.addEventListener(GUTTER_HOLD_EVENT, listen);
+    drag.beginTracking('row-0', 50, 30);
+    document.dispatchEvent(new PointerEvent('pointermove', { clientX: 50, clientY: y }));
+    document.dispatchEvent(new PointerEvent('pointerup', { clientX: 50, clientY: y }));
+    document.removeEventListener(GUTTER_HOLD_EVENT, listen);
+
+    expect(seen).toEqual([{ on: true }, rest === undefined ? { on: false } : { on: false, rest }]);
   });
 
   it('goes back to the board line once the pointer is over the board again', () => {

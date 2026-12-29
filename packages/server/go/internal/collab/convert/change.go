@@ -25,10 +25,7 @@ var errChangeDone = errors.New("collab: a change is read only while it is checke
 func DescribeChange(doc *yjs.Doc, update *yjs.DecodedUpdate, write func(any) ([]byte, error)) (change *auth.Change, done func(), err error) {
 	d := &changeReader{blocks: doc.GetMap(str(blocksRoot)), touched: map[string]*touchedBlock{}, page: map[string]bool{}}
 	// Typed before the trial: a root typed during it could not be put back.
-	doc.GetArray(str(orderRoot))
-	for _, name := range PageMaps {
-		doc.GetMap(str(name))
-	}
+	TypeRoots(doc)
 	after := map[string]*auth.Block{}
 	open := true
 	export := func(id string) (json.RawMessage, error) {
@@ -126,6 +123,16 @@ func DescribeChange(doc *yjs.Doc, update *yjs.DecodedUpdate, write func(any) ([]
 		})
 	}
 	return change, func() { open = false }, nil
+}
+
+// TypeRoots gives every root of a document its type. A trial cannot take that
+// back, so it comes before one.
+func TypeRoots(doc *yjs.Doc) {
+	doc.GetMap(str(blocksRoot))
+	doc.GetArray(str(orderRoot))
+	for _, name := range PageMaps {
+		doc.GetMap(str(name))
+	}
 }
 
 type touchedBlock struct {

@@ -279,6 +279,21 @@ func (c *Conn) Done() <-chan struct{} { return c.done }
 // not close it.
 func (c *Conn) PeerGone() <-chan struct{} { return c.ahead.gone }
 
+// Received is how many bytes came from the peer so far, read by Receive or
+// not. The read-ahead stops at its limit, so there may be more on the way.
+func (c *Conn) Received() int64 {
+	c.ahead.mu.Lock()
+	defer c.ahead.mu.Unlock()
+	return c.ahead.came
+}
+
+// Passed closes its channel once the caller of Receive is done with every
+// whole message in the first upTo bytes: it called Receive again. It does not
+// close when the connection ends first; see Done. stop gives the wait up.
+func (c *Conn) Passed(upTo int64) (passed <-chan struct{}, stop func()) {
+	return c.ahead.wait(upTo)
+}
+
 func (c *Conn) writeFrame(opcode byte, payload []byte) error {
 	header := make([]byte, 0, 10+len(payload))
 	header = append(header, 0x80|opcode)

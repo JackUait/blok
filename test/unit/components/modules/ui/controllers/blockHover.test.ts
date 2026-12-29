@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BlockHoverController } from '../../../../../../src/components/modules/uiControllers/controllers/blockHover';
 import { BlockHovered } from '../../../../../../src/components/events/BlockHovered';
+import { holdGutter, releaseGutter } from '../../../../../../src/components/utils/gutter-hold';
 import type { Block } from '../../../../../../src/components/block';
 import type { BlokModules } from '../../../../../../src/types-internal/blok-modules';
 import type { BlokConfig } from '../../../../../../types';
@@ -18,6 +19,7 @@ const createBlokStub = (): BlokModules => {
       opened: false,
       close: vi.fn(),
       closeOnHoverLeave: vi.fn(),
+      settleAt: vi.fn(),
       toolbox: { opened: false },
     },
     BlockSettings: {
@@ -151,6 +153,52 @@ describe('BlockHoverController', () => {
           blockHoveredState: { lastHoveredBlockId: string | null };
         }).blockHoveredState.lastHoveredBlockId
       ).toBeNull();
+    });
+  });
+
+  describe('a tool that holds the gutter', () => {
+    const setUp = (): ReturnType<typeof createBlockHoverController> & { move: () => void } => {
+      const harness = createBlockHoverController();
+      const block = createMockBlock('block-1', 100, 200);
+      const wrapper = document.createElement('div');
+
+      wrapper.setAttribute('data-blok-testid', 'block-wrapper');
+      document.body.appendChild(wrapper);
+      (harness.controller as unknown as { enable: () => void }).enable();
+      (harness.blok.BlockManager as { blocks: Block[] }).blocks = [block];
+      vi.mocked(harness.blok.BlockManager.getBlockByChildNode).mockReturnValue(block);
+
+      return {
+        ...harness,
+        move: () => {
+          wrapper.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 150, clientY: 150 }));
+          vi.advanceTimersByTime(50);
+        },
+      };
+    };
+
+    it('answers no hover until the tool lets go', () => {
+      const { eventsDispatcher, move } = setUp();
+
+      holdGutter();
+      move();
+      expect(eventsDispatcher.emit).not.toHaveBeenCalled();
+
+      releaseGutter();
+      move();
+      expect(eventsDispatcher.emit).toHaveBeenCalledWith(BlockHovered, expect.objectContaining({ block: expect.objectContaining({ id: 'block-1' }) }));
+    });
+
+    it('places the gutter at the point the tool names, and nowhere without one', () => {
+      const { blok } = setUp();
+
+      holdGutter();
+      releaseGutter();
+      expect(blok.Toolbar.settleAt).not.toHaveBeenCalled();
+
+      holdGutter();
+      releaseGutter({ x: 12, y: 34 });
+      expect(blok.Toolbar.settleAt).toHaveBeenCalledWith({ x: 12, y: 34 });
     });
   });
 

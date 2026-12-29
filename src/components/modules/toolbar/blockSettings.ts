@@ -14,6 +14,7 @@ import { columnsToolFor, resolveColumnWrapRoots, turnIntoColumns, wrapBlocksInCo
 import { SelectionUtils } from '../../selection/index';
 import type { BlockToolAdapter } from '../../tools/block';
 import { isMobileScreen, keyCodes } from '../../utils';
+import { isKeyboardModality } from '../../utils/input-modality';
 import { beautifyShortcut } from '../../utils/string';
 import { getCaretOffset } from '../../utils/caret/selection';
 import { findCommonNestedContainer, scheduleCaretIntoNestedContainer } from '../../utils/nested-container-caret';
@@ -201,6 +202,9 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
   /** True during an Escape press, so its close keeps the block selected (Notion U109). */
   private escapePressed = false;
 
+  /** A key opened the menu. A rebuild keeps the answer of the first open. */
+  private openedByKeyboard = false;
+
   /** Closes the open "Move to" picker. */
   private closeMovePicker: () => void = () => undefined;
 
@@ -319,6 +323,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
      * the flag stays true and the toolbar permanently stops appearing on hover.
      */
     this.isOpening = true;
+    this.openedByKeyboard = inPlace ? this.openedByKeyboard : isKeyboardModality();
     this.stopFocusWatch();
 
     try {
@@ -644,6 +649,8 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     }
 
     this.close();
+    // Notion shows no + and ⋮⋮ after the menu until the pointer moves.
+    this.Blok.Toolbar.hideUntilPointerMoves();
   }
 
   private readonly noteEscape = (event: KeyboardEvent): void => {
@@ -1548,6 +1555,8 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
    */
   private onPopoverClose = (): void => {
     const trigger = this.settingsTrigger;
+    // Read before close(), which forgets it.
+    const escaped = this.escapePressed;
 
     this.closeKeptSelection = false;
     this.close();
@@ -1560,6 +1569,12 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
      */
     if (trigger !== null && !this.closeKeptSelection && document.activeElement === document.body) {
       trigger.focus();
+    }
+
+    // As after a press outside. Opened by a key it stays in sight: the popover
+    // registry focuses the ⋮⋮ after this.
+    if (escaped && !this.openedByKeyboard) {
+      this.Blok.Toolbar.hideUntilPointerMoves({ keepFocusable: true });
     }
   };
 

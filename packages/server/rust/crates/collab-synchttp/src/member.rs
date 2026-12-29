@@ -39,6 +39,11 @@ pub trait Socket: Send + Sync {
     fn peer_gone(&self) -> BoxFuture<'_, ()> {
         Box::pin(std::future::pending())
     }
+    /// The connection, which tells what came and what is worked through. None
+    /// by default: nothing is waited for.
+    fn conn(&self) -> Option<blok_ws::Conn> {
+        None
+    }
     /// Resolves once the socket is disposed, a keep-alive timeout included.
     /// Never, by default.
     fn done(&self) -> BoxFuture<'_, ()> {
@@ -69,6 +74,10 @@ impl Socket for blok_ws::Conn {
 
     fn done(&self) -> BoxFuture<'_, ()> {
         Box::pin(blok_ws::Conn::done(self))
+    }
+
+    fn conn(&self) -> Option<blok_ws::Conn> {
+        Some(self.clone())
     }
 }
 
@@ -135,6 +144,10 @@ pub struct SocketMember {
     requested_close: Mutex<Option<CloseFrame>>,
     queue: Mutex<Queue>,
     signal: Notify,
+    /// The connection while run reads it.
+    reading: Mutex<Option<blok_ws::Conn>>,
+    /// True once nothing more is read.
+    read: watch::Sender<bool>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -161,6 +174,8 @@ impl SocketMember {
             requested_close: Mutex::new(None),
             queue: Mutex::new(Queue::default()),
             signal: Notify::new(),
+            reading: Mutex::new(None),
+            read: watch::Sender::new(false),
         }
     }
 
@@ -234,6 +249,7 @@ impl SocketMember {
         max_message_bytes: usize,
         lease: Option<&Lease>,
     ) {
+        *lock(&self.reading) = socket.conn();
         let receiving = Canceller::new();
         let pump = self.pump(socket, &receiving);
         tokio::pin!(pump);
@@ -269,6 +285,9 @@ impl SocketMember {
                 }
             }
         }
+
+        lock(&self.reading).take();
+        self.read.send_replace(true);
 
         if let Some(membership) = membership {
             membership.leave();
@@ -426,6 +445,25 @@ impl Member for SocketMember {
             Some(recheck) => recheck(),
             None => Box::pin(async { Ok(true) }),
         }
+    }
+
+    fn received(&self) -> u64 {
+        lock(&self.reading)
+            .as_ref()
+            .map_or(0, blok_ws::Conn::received)
+    }
+
+    fn worked_through(&self, mark: u64) -> BoxFuture<'_, ()> {
+        let conn = lock(&self.reading).clone();
+        Box::pin(async move {
+            let Some(conn) = conn else { return };
+            let mut read = self.read.subscribe();
+            tokio::select! {
+                () = conn.passed(mark) => {}
+                () = conn.done() => {}
+                _ = read.wait_for(|read| *read) => {}
+            }
+        })
     }
 
     /// Admits a frame while the backlog queued BEFORE it is within budget,

@@ -19,6 +19,8 @@ export const PAGE_WRAPPER_CLASSES = SHARED_WRAPPER_CLASSES.join(' ');
  */
 export const PAGE_LINK_CLASSES = [
   ...SHARED_LINK_CLASSES,
+  // The row's min height: the toolbar puts the handle on the middle of this line. The title and the icon set their own.
+  'leading-7',
   // Two page rows close up: the next holder overlaps this row's bottom. Lifted, the row keeps its hover and click there.
   'relative z-1',
   'rounded-(--blok-radius-in-tab,var(--blok-radius-control)) select-none',

@@ -83,6 +83,7 @@ const createBlokStub = (): BlokModules => {
     },
     Toolbar: {
       moveAndOpen: vi.fn(),
+      hideUntilPointerMoves: vi.fn(),
       close: vi.fn(),
       nodes: {
         wrapper: toolbarWrapper,

@@ -170,6 +170,9 @@ export class Toolbar extends Module<ToolbarNodes> {
   /** Pending frame from {@link scheduleReposition}. */
   private repositionFrame: number | null = null;
 
+  /** The frame {@link settleAt} waits for. */
+  private settleFrame: number | null = null;
+
   /**
    * A newly-inserted empty block created by the plus button click (not a reused block).
    * If the user dismisses the toolbox without selecting a tool, this block is removed.
@@ -1107,6 +1110,69 @@ export class Toolbar extends Module<ToolbarNodes> {
     if (blockContentElement) {
       this.syncContentToBlock(targetBlockHolder, blockContentElement);
     }
+  }
+
+  /**
+   * Put the toolbar where a gesture left the pointer: beside the block now under
+   * it, or nowhere. Waits a frame, so the page has settled: an emptied column or
+   * a page the blocks went into changes the layout after the gesture's own code.
+   * @param point - the resting pointer
+   */
+  public settleAt(point: { x: number; y: number }): void {
+    this.cancelSettle();
+    // A page or a copy can land after the editor is gone.
+    if (this.isDestroyed) {
+      return;
+    }
+    // A move of the gesture still waiting names the element that was there before the page changed.
+    this.Blok.UI.forgetBlockHover();
+    this.settleFrame = requestAnimationFrame(() => {
+      this.settleFrame = null;
+
+      const { BlockSettings, BlockSelection, DragManager, UI } = this.Blok;
+
+      if (BlockSettings.opened || BlockSettings.isOpening || DragManager.isDragging || this.toolboxInstance?.opened === true) {
+        return;
+      }
+
+      const owner = UI.ownerAtRest(point);
+
+      if (owner === null) {
+        this.hideUntilPointerMoves();
+      } else if (owner.block === this.hoveredBlock && this.opened) {
+        this.repositionToolbar();
+      } else if (BlockSelection.selectedBlocks.length > 1 && owner.block.selected) {
+        this.moveAndOpenForMultipleBlocks(owner.block);
+      } else {
+        this.moveAndOpen(owner.block, owner.target);
+      }
+    });
+  }
+
+  private cancelSettle(): void {
+    if (this.settleFrame !== null) {
+      cancelAnimationFrame(this.settleFrame);
+      this.settleFrame = null;
+    }
+  }
+
+  /**
+   * Hide the + and ⋮⋮; the next pointer move shows them again, also on the same block.
+   * @param options - keepFocusable: hide them by opacity only. A closed toolbar takes no
+   *   focus, so a menu that gives focus back to the ⋮⋮ would drop it on the page.
+   */
+  public hideUntilPointerMoves({ keepFocusable = false } = {}): void {
+    this.cancelSettle();
+    // An open block menu hangs on the ⋮⋮.
+    if (this.Blok.BlockSettings.opened) {
+      return;
+    }
+    if (keepFocusable) {
+      this.hideBlockActions();
+    } else if (this.opened) {
+      this.close({ setExplicitlyClosed: false });
+    }
+    this.Blok.UI.forgetBlockHover();
   }
 
   /**
@@ -2355,6 +2421,7 @@ export class Toolbar extends Module<ToolbarNodes> {
    * It is used in Read-Only mode
    */
   private destroy(): void {
+    this.cancelSettle();
     this.cancelScheduledReposition();
     this.stopRiding();
     this.ridingHolder?.removeAttribute(DATA_ATTR.toolbarTarget);

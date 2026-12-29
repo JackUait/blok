@@ -1,6 +1,7 @@
 import type { AutoScroll } from '../../components/modules/drag/utils/AutoScroll';
 import { findScrollableAncestor } from '../../components/modules/drag/utils/findScrollableAncestor';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
+import { holdGutter, releaseGutter } from '../../components/utils/gutter-hold';
 import { copyGhostContext, mountGhost } from './copy-ghost-radius';
 import { createDatabaseAutoScroll, rowAutoScrollSpeed } from './database-auto-scroll';
 import { disarm, swallowClickAfterCancel, swallowReleaseClick } from './drag-click-guard';
@@ -198,6 +199,9 @@ export class DatabaseTableColumnDrag {
     // Sliding keeps the slot empty; with frozen columns Notion keeps the header there at the press fill.
     header.setAttribute(this.edgeMode ? 'data-drag-held' : 'data-dragging', '');
     this.grid.setAttribute('data-column-dragging', '');
+    if (!this.edgeMode) {
+      holdGutter();
+    }
     this.state.busy = true;
   }
 
@@ -306,6 +310,7 @@ export class DatabaseTableColumnDrag {
     this.edgeMode = false;
     if (this.ghost !== null) {
       this.state.busy = false;
+      releaseGutter();
     }
     this.ghost = null;
     this.slots = [];

@@ -1,4 +1,5 @@
 import type { AutoScroll } from '../../components/modules/drag/utils/AutoScroll';
+import { holdGutter, releaseGutter } from '../../components/utils/gutter-hold';
 import { TouchHold } from '../../components/utils/touch-hold';
 import type { HeldPoint } from '../../components/utils/touch-hold';
 import { copyGhostContext, copyGhostRadius, mountGhost } from './copy-ghost-radius';
@@ -221,6 +222,8 @@ export class DatabaseCardDrag {
   }
 
   public cleanup(): void {
+    const rest = this.isDragging ? this.lastPointer : null;
+
     document.removeEventListener('pointermove', this.boundPointerMove);
     document.removeEventListener('pointerup', this.boundPointerUp);
     document.removeEventListener('pointercancel', this.boundPointerCancel);
@@ -251,6 +254,9 @@ export class DatabaseCardDrag {
       this.sourceCard = null;
     }
 
+    if (this.isDragging) {
+      releaseGutter(rest === null ? undefined : { x: rest.clientX, y: rest.clientY });
+    }
     this.isDragging = false;
     this.rowId = '';
     this.ghostOffsetX = 0;
@@ -328,6 +334,7 @@ export class DatabaseCardDrag {
     }
 
     this.wrapper.setAttribute('data-blok-database-dragging', '');
+    holdGutter();
     this.createGhost(e);
     this.carrySelected(e);
     // Several cards have no single page to become.
@@ -616,6 +623,8 @@ export class DatabaseCardDrag {
     const slot = this.pageSlot(e);
 
     if (slot !== null && !this.pageRefuses) {
+      // Before onDrop, which can redraw the board and end this drag: with no resting point the + and ⋮⋮ wait for a move, as in Notion.
+      this.lastPointer = null;
       this.pageDrop?.onDrop(this.rowId, slot);
 
       return;

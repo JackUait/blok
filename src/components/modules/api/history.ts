@@ -70,8 +70,12 @@ export class HistoryAPI extends Module {
       return;
     }
 
-    const { YjsManager, I18n } = this.Blok;
+    const { YjsManager, I18n, Toolbar } = this.Blok;
     const applied = direction === 'undo' ? YjsManager.undo(true) : YjsManager.redo();
+
+    if (applied) {
+      Toolbar.hideUntilPointerMoves();
+    }
 
     announceHistoryPress((key) => I18n.t(key), direction, applied);
   }

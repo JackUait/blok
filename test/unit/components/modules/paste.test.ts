@@ -133,6 +133,7 @@ type ToolsMock = {
 type ToolbarMock = {
   close: ReturnType<typeof vi.fn<() => void>>;
   moveAndOpen: ReturnType<typeof vi.fn<() => void>>;
+  hideUntilPointerMoves: ReturnType<typeof vi.fn<() => void>>;
 };
 
 type DragManagerMock = {
@@ -219,6 +220,7 @@ const createPaste = (options?: CreatePasteOptions): { paste: Paste; mocks: Paste
   const toolbar: ToolbarMock = {
     close: vi.fn<() => void>(),
     moveAndOpen: vi.fn<() => void>(),
+    hideUntilPointerMoves: vi.fn<() => void>(),
   };
 
   const dragManager: DragManagerMock = {

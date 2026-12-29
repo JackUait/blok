@@ -91,6 +91,7 @@ describe('EmojiPicker category tooltips (inline picker)', () => {
     const expected = document.createElement('div');
 
     expected.innerHTML = String(markup);
+    expected.querySelector('svg')?.setAttribute('data-emoji-nav-icon', '');
     expect(nav(id).innerHTML.trim()).toBe(expected.innerHTML.trim());
   });
 

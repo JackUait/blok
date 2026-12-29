@@ -1845,6 +1845,8 @@ export class EmojiPicker {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.innerHTML = catIcon;
+      // The styles of the current category find its icon by this mark.
+      btn.querySelector('svg')?.setAttribute('data-emoji-nav-icon', '');
 
       if (this._inline) {
         onHover(btn, catLabel, { placement: 'bottom', align: 'start' });

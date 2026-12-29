@@ -344,7 +344,7 @@
   transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-[data-blok-emoji-picker] [data-emoji-nav][aria-current='true'] svg {
+[data-blok-emoji-picker] [data-emoji-nav][aria-current='true'] [data-emoji-nav-icon] {
   transform: translateY(-1px);
 }
 
@@ -597,7 +597,7 @@
   height: 20px;
 }
 
-[data-blok-emoji-picker]:not([data-emoji-picker-inline]) [data-emoji-nav][aria-current='true'] svg {
+[data-blok-emoji-picker]:not([data-emoji-picker-inline]) [data-emoji-nav][aria-current='true'] [data-emoji-nav-icon] {
   transform: none;
 }
 

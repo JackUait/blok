@@ -71,7 +71,7 @@ describe('tools and playground — icon sizes', () => {
   });
 
   it('the current emoji category does not scale its drawing', () => {
-    const body = block(read('styles/emoji-picker.css'), "[data-blok-emoji-picker] [data-emoji-nav][aria-current='true'] svg");
+    const body = block(read('styles/emoji-picker.css'), "[data-blok-emoji-picker] [data-emoji-nav][aria-current='true'] [data-emoji-nav-icon]");
 
     expect(body).not.toBeNull();
     expect(body).not.toContain('scale(');

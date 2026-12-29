@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 const SRC = resolve(__dirname, '../../../src');
 const TOKEN = 'var(--blok-touch-text)';
 
-/** Nobody types in it: a file picker, a slider, a tick box. */
+/** Nobody sees text in it: a file picker, a slider, a tick box, a hidden field of 16px. */
 const UNTYPED = 'untyped';
 /** No size of its own: it takes the one of `input` and `textarea` in preflight.css. */
 const PLAIN = 'plain';
@@ -36,6 +36,7 @@ const FIELDS: Record<string, string[]> = {
   'components/utils/inline-rename.ts': ['data-blok-database-card-title-input|data-blok-database-gallery-title-input|data-blok-database-list-title-input|data-blok-database-tab-rename-input|data-blok-database-timeline-title-input|data-blok-tabs-rename-input'],
   'components/utils/media-empty-state.ts': ['blok-media-empty__embed-input', UNTYPED],
   'components/utils/notifier/draw.ts': [CLASSES],
+  'components/utils/open-when-loaded.ts': [UNTYPED],
   'components/utils/popover/components/search-input/search-input.ts': [PLAIN],
   'tools/audio/controls.ts': [UNTYPED, UNTYPED],
   'tools/audio/ui.ts': [UNTYPED],

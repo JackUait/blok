@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach, afterAll } from 'vitest';
+import { beforeAll, describe, it, expect, vi, beforeEach, afterEach, afterAll } from 'vitest';
 
 import { DatabaseCardDrawer } from '../../../../src/tools/database/database-card-drawer';
 import type { CardDrawerOptions } from '../../../../src/tools/database/database-card-drawer';
@@ -6,6 +6,9 @@ import { cellText } from '../../../../src/tools/database/database-table-clipboar
 import { readPropertyValue } from '../../../../src/tools/database/property-values';
 import { PopoverRegistry } from '../../../../src/components/utils/popover/popover-registry';
 import type { DatabaseRow, PropertyDefinition, SelectOption } from '../../../../src/tools/database/types';
+import { loadCellEditors } from './cells/helpers';
+
+beforeAll(loadCellEditors);
 
 vi.mock('../../../../src/blok', () => ({
   Blok: vi.fn(function stubBlok() {

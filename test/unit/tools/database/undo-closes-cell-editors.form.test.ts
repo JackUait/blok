@@ -1,7 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PropertyDefinition } from '../../../../src/tools/database/types';
 import { buildTool, fakeRow, makeDoc, tableData } from './tier3-harness';
+import { loadCellEditors } from './cells/helpers';
+
+beforeAll(loadCellEditors);
 
 /** A form answer is no row value: an undo of the database must not drop it. */
 

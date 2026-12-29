@@ -1,12 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { beforeAll, describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import { DatabaseTableView, createTableState } from '../../../../src/tools/database/database-table-view';
 import type { TableHandlers, DatabaseTableViewOptions } from '../../../../src/tools/database/database-table-view';
 import { PopoverRegistry } from '../../../../src/components/utils/popover/popover-registry';
 import type { DatabaseRow, PropertyDefinition } from '../../../../src/tools/database/types';
+import { loadCellEditors } from './cells/helpers';
+
+beforeAll(loadCellEditors);
 
 // research/16 §4: URL, Email and Phone cells in a table.
 const schema: PropertyDefinition[] = [

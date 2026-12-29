@@ -1,7 +1,10 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { beforeAll, describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { DatabaseData, PropertyDefinition } from '../../../../src/tools/database/types';
 import { buildDatabase, destroyBuiltDatabases, makeDoc, rowSeed } from './structure-harness';
 import { PopoverRegistry } from '../../../../src/components/utils/popover/popover-registry';
+import { loadCellEditors } from './cells/helpers';
+
+beforeAll(loadCellEditors);
 
 vi.mock('../../../../src/blok', () => ({
   Blok: class MockBlok {

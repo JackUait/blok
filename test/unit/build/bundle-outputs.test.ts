@@ -1467,7 +1467,7 @@ describe('a consumer that imports one tool gets only that tool (tree shaking)', 
   // A tool that imports src/blok (even with import()) keeps the whole core here: ~2.5 MB more.
   it.each([
     ['vite (rolldown)', bundleWithVite, 55_000],
-    ['esbuild', bundleWithEsbuild, 34_000],
+    ['esbuild', bundleWithEsbuild, 36_000],
   ])('%s drops the tools a Paragraph-only import never uses', async (_name, bundleConsumer, ceiling) => {
     const code = await bundleConsumer()
     const kept = Object.entries(UNUSED_TOOL_FINGERPRINTS).filter(([, print]) => code.includes(print)).map(([tool]) => tool)

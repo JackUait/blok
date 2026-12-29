@@ -18,7 +18,8 @@ const DATA = {
   },
   aliases: {},
 };
-const download: { arrive: () => void; failures: number; count: number } = { arrive: () => undefined, failures: 0, count: 0 };
+/** `arrive` ends the download. It is null until one waits for it. */
+const download: { arrive: (() => void) | null; failures: number; count: number } = { arrive: null, failures: 0, count: 0 };
 const landed: string[] = [];
 
 const later = async <T>(original: () => Promise<T>): Promise<T> => {
@@ -41,9 +42,9 @@ const settle = (): Promise<void> => new Promise((resolve) => {
 });
 
 const arrive = async (): Promise<void> => {
-  await vi.waitFor(() => expect(download.count).toBeGreaterThan(0));
+  await vi.waitFor(() => expect(download.arrive).not.toBeNull());
   await settle();
-  download.arrive();
+  download.arrive?.();
   await settle();
 };
 
@@ -91,7 +92,7 @@ const type = (text: string): void => {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.resetModules();
-  Object.assign(download, { arrive: () => undefined, failures: 0, count: 0 });
+  Object.assign(download, { arrive: null, failures: 0, count: 0 });
   landed.length = 0;
   vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   vi.doMock(GRID, async () => (await import('../utils/emoji/emoji-data.fixture')).emojiGridModule(DATA));
@@ -172,10 +173,10 @@ describe('the emoji picker while its code downloads', () => {
     await settle();
     expect(picker()).toBeNull();
     expect(button).toHaveFocus();
-    download.count = 0;
     click(button);
     await arrive();
 
+    expect(download.count).toBe(2);
     expect(picker()).not.toBeNull();
   });
 
@@ -206,9 +207,9 @@ describe('the emoji picker while its code downloads', () => {
 
   it('every tool that opens it asks core to download it early', async () => {
     const { emojiPickerCode } = await import('../../../../src/components/shared/late-emoji-picker');
-    const { Callout, Tabs, Page, Database } = await import('../../../../src/tools');
+    const { Callout, TabsTool, Page, Database } = await import('../../../../src/tools');
 
-    [Callout, Tabs, Page, Database].forEach((tool) => {
+    [Callout, TabsTool, Page, Database].forEach((tool) => {
       expect(Reflect.get(tool, 'blok.editingParts')).toContain(emojiPickerCode);
     });
   });

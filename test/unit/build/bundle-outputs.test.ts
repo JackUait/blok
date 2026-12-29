@@ -1028,6 +1028,17 @@ describe('dist weight (consumer parse cost)', () => {
     expect(codeBytes).toBeLessThan(16.5 * 1024 * 1024)
   })
 
+  it('writes a long block of style rules once per file', () => {
+    // The color tokens repeat under every theme and contrast query. share-repeated-rules.mjs keeps one copy.
+    const repeats = esFiles.flatMap((file) => {
+      const blocks = [...readFileSync(file, 'utf-8').matchAll(/\{(--blok-[^{}`]{1000,})\}/g)].map(([, block]) => block)
+
+      return blocks.filter((block, index) => blocks.indexOf(block) !== index).map((block) => `${relative(dist, file)}: ${block.slice(0, 60)}`)
+    })
+
+    expect(repeats).toEqual([])
+  })
+
   // Minifiers keep the newlines inside string and template literals (the SVG
   // icon strings are multi-line), so only newlines in the code itself count.
   const codeLineCount = (code: string): number => {

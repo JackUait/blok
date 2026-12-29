@@ -1131,7 +1131,7 @@ test.describe('ui module', () => {
       expect(toolbarBlockId3).toBe('block-hover-3');
     });
 
-    test('rubber band selection works from the left margin, and the toolbar comes back when the pointer moves', async ({ page }) => {
+    test('rubber band selection works and toolbar does not close when starting from left margin', async ({ page }) => {
       const threeBlocksData: OutputData = {
         blocks: [
           { id: 'block-rubber-1', type: 'paragraph', data: { text: 'First block' } },
@@ -1186,13 +1186,13 @@ test.describe('ui module', () => {
       // Release mouse - this should complete the selection
       await page.mouse.up();
 
-      // The buttons wait for the pointer to move, so none pops up under a resting one.
-      const toolbar = page.locator('[data-blok-testid="toolbar"]');
+      // As in Notion, the toolbar waits for the pointer to move.
+      const toolbar = page.getByTestId('toolbar');
 
       await expect(toolbar).not.toHaveAttribute('data-blok-opened');
-      await thirdBlock.hover();
+      await firstBlock.hover();
       await expect(toolbar).toHaveAttribute('data-blok-opened');
-      await expect(firstBlock).toHaveAttribute('data-blok-selected', 'true');
+      await expect(thirdBlock).toHaveAttribute('data-blok-selected', 'true');
     });
 
     test('the + and drag handle stay through a plain text drag from inside the editor, as Notion', async ({ page }) => {

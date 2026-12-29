@@ -1,6 +1,10 @@
 import type { OutputBlockData, OutputData } from '../../../../../types';
 import type { OutsideResult, OutsideStepEffects } from '../../yjs/types';
+import { withoutAnnotations } from '../../../../shared/annotation-blocks';
+import { numberedCopyOf } from '../../../../shared/database/linked-source';
 import { logLabeled } from '../../../utils/logger';
+import { withFreshBlockIds } from '../../../utils/unique-block-ids';
+import type { CopyAsLinkResolver } from '../operations/DragOperations';
 
 /** The page tool hooks a drop into another page's document needs. */
 export interface PageDropHost {
@@ -98,6 +102,47 @@ export const blocksForPage = (saved: readonly OutputBlockData[], ids: ReadonlySe
 
       return top;
     });
+};
+
+/**
+ * Copies of the dragged blocks for another page, by the rules of an Alt drop
+ * here: new ids, comment threads left behind, a numbered database, and the
+ * form a tool gives its copy.
+ * @param saved - this document's saved blocks
+ * @param ids - the dragged blocks
+ * @param copyForm - what a block copies as: null as it is, false not at all
+ */
+export const copiesForPage = (
+  saved: readonly OutputBlockData[],
+  ids: ReadonlySet<string>,
+  copyForm: CopyAsLinkResolver
+): OutputBlockData[] => {
+  const copies = withoutAnnotations(blocksForPage(saved, ids)).flatMap((block): OutputBlockData[] => {
+    const form = copyForm(block.type, block.data);
+
+    if (form === false) {
+      return [];
+    }
+    if (form !== null) {
+      return [{
+        id: block.id,
+        type: form.tool,
+        data: form.data,
+        ...(block.parent === undefined ? {} : { parent: block.parent }),
+        // A link holds nothing; the tool's own copy keeps its children.
+        ...(form.tool === block.type && block.content !== undefined ? { content: block.content } : {}),
+      }];
+    }
+
+    return [{ ...block, data: block.parent === undefined ? numberedCopyOf(block.type, block.data) : block.data }];
+  });
+  const kept = new Set(copies.map((block) => block.id));
+
+  return withFreshBlockIds(copies.map(({ parent, content, ...block }) => ({
+    ...block,
+    ...(parent !== undefined && kept.has(parent) ? { parent } : {}),
+    ...(content === undefined ? {} : { content: content.filter((id) => kept.has(id)) }),
+  })));
 };
 
 /**

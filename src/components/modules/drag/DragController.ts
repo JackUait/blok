@@ -16,7 +16,7 @@ import { SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
 import { INDENT_PER_LEVEL } from '../../../tools/list/constants';
 import { LIST_TEST_IDS } from '../../../tools/list/dom-builder';
 import { DragA11y } from './a11y/DragA11y';
-import { DragOperations } from './operations/DragOperations';
+import { DragOperations, type CopyAsLinkResolver } from './operations/DragOperations';
 import { DragPreview } from './preview/DragPreview';
 import { DragStateMachine, isActuallyDragging, isDragActive } from './state/DragStateMachine';
 import { DropTargetDetector, type DragSource, type DropTarget } from './target/DropTargetDetector';
@@ -52,7 +52,7 @@ import {
   resolveMoveDestination,
 } from './utils/moveDestination';
 import { dropCaretOnBodyPress, surfaceOwnsPress } from './utils/dragSurface';
-import { blocksForPage, pageDropHost, pageMoveEffects, pageVerdict, type PageDropHost } from './utils/pageDrop';
+import { blocksForPage, copiesForPage, pageDropHost, pageMoveEffects, pageVerdict, type PageDropHost } from './utils/pageDrop';
 import type { OutputBlockData, OutputData } from '../../../../types';
 import { movedDatabases } from '../../../tools/page/database-page-move';
 import { logLabeled } from '../../utils/logger';
@@ -293,31 +293,8 @@ export class DragController extends Module {
       this.Blok.BlockManager,
       this.Blok.YjsManager,
       this.Blok.BlockSelection,
-      (toolName, data) => {
-        // The copy lands in this document: another entry point to the same page.
-        if (isPagePointer(toolName, data)) {
-          return null;
-        }
-
-        const tool = this.Blok.Tools.blockTools.get(toolName);
-        const copy = tool?.duplicateData?.(data);
-
-        if (copy !== undefined) {
-          return { tool: toolName, data: copy };
-        }
-
-        const link = tool?.copyAsLink(data);
-
-        if (link === undefined) {
-          return null;
-        }
-
-        if (link === null) {
-          return false;
-        }
-
-        return linkToBlock(link, this.Blok.Tools.defaultTool);
-      }
+      // The copy lands in this document: another entry point to the same page.
+      (toolName, data) => (isPagePointer(toolName, data) ? null : this.copyForm(toolName, data))
     );
 
     this.a11y = new DragA11y(
@@ -328,6 +305,28 @@ export class DragController extends Module {
 
     this.listItemDescendants = new ListItemDescendants(this.Blok.BlockManager);
   }
+
+  /** What a copied block is written as: its tool's own copy, its link, null as it is, or false when it must not be copied. */
+  private readonly copyForm: CopyAsLinkResolver = (toolName, data) => {
+    const tool = this.Blok.Tools.blockTools.get(toolName);
+    const copy = tool?.duplicateData?.(data);
+
+    if (copy !== undefined) {
+      return { tool: toolName, data: copy };
+    }
+
+    const link = tool?.copyAsLink(data);
+
+    if (link === undefined) {
+      return null;
+    }
+
+    if (link === null) {
+      return false;
+    }
+
+    return linkToBlock(link, this.Blok.Tools.defaultTool);
+  };
 
   public cancelTracking(): void {
     if (isDragActive(this.stateMachine.getState()) && !isActuallyDragging(this.stateMachine.getState())) {
@@ -1297,12 +1296,12 @@ export class DragController extends Module {
    * @param owner - the page block or the breadcrumb
    * @param page - the page and the crumb that shows it
    * @param sourceBlocks - the dragged blocks
-   * @param isDuplicate - Alt is held: no page is offered
+   * @param isDuplicate - Alt is held: a page block takes a copy, a crumb offers nothing
    */
   private showPageDrop(owner: Block, page: { pageId: string; part: HTMLElement | null }, sourceBlocks: Block[], isDuplicate: boolean): void {
     this.parentTint.show(null);
-    // A copy into another page is not measured in Notion: Alt offers no page.
-    if (isDuplicate) {
+    // A copy onto a crumb is not measured in Notion.
+    if (isDuplicate && page.part !== null) {
       this.stateMachine.updateTarget(null, null);
 
       return;
@@ -1415,6 +1414,68 @@ export class DragController extends Module {
       }
     }
     this.selectDropped(rootIds);
+  }
+
+  /**
+   * Alt drop on a page block: writes copies of the dragged blocks at the end of
+   * that page. Here nothing changes and nothing stays selected (Notion r14);
+   * the undo step takes the copies out again.
+   * @param owner - the page block whose tool holds the hooks
+   * @param pageId - the page the copies go into
+   * @param sourceBlocks - the dragged blocks, descendants included
+   */
+  private async duplicateIntoPage(owner: Block, pageId: string, sourceBlocks: Block[]): Promise<void> {
+    const host = pageDropHost(owner.tool?.settings);
+
+    if (host === null) {
+      return;
+    }
+    try {
+      const verdict = await pageVerdict(host, pageId);
+
+      if (verdict === 'refused') {
+        return;
+      }
+      if (verdict === 'shown') {
+        await this.duplicateToPageEnd(sourceBlocks);
+
+        return;
+      }
+      const original = await host.loadDocument(pageId);
+      const saved = original === null || original === undefined ? undefined : await this.Blok.Saver.save();
+      const copies = saved === undefined
+        ? []
+        : copiesForPage(saved.blocks, new Set(sourceBlocks.map(block => block.id)), this.copyForm);
+
+      if (original === null || original === undefined || copies.length === 0) {
+        return;
+      }
+      await host.saveDocument(pageId, { ...original, blocks: [...original.blocks, ...copies] });
+
+      const { BlockSelection, YjsManager } = this.Blok;
+
+      sourceBlocks.filter(block => block.selected).forEach(block => BlockSelection.unselectBlock(block));
+      // Undo selects the originals.
+      YjsManager.markBlocksBefore(dragRoots(sourceBlocks).map(block => block.id));
+      YjsManager.recordOutsideStep(pageMoveEffects(host, pageId, copies));
+    } catch (error) {
+      logLabeled(`Copy into a page failed; nothing was copied. ${String(error)}`, 'warn');
+    }
+  }
+
+  /**
+   * Alt drop on a link to the page shown here: the copies land at its end.
+   * @param sourceBlocks - the dragged blocks, descendants included
+   */
+  private async duplicateToPageEnd(sourceBlocks: Block[]): Promise<void> {
+    const last = [...this.Blok.BlockManager.blocks].reverse().find(block => block.parentId === null);
+
+    if (last === undefined) {
+      return;
+    }
+    // After the last block, never into it.
+    this.dropAfter = true;
+    await this.handleDuplicate(sourceBlocks, last, 'bottom');
   }
 
   /**
@@ -2066,7 +2127,9 @@ export class DragController extends Module {
 
     if (pageDrop !== null) {
       this.stateMachine.drop();
-      this.settleGutterAfter(this.moveIntoPage(targetBlock, pageDrop.pageId, sourceBlocks));
+      this.settleGutterAfter(e.altKey && pageDrop.part === null
+        ? this.duplicateIntoPage(targetBlock, pageDrop.pageId, sourceBlocks)
+        : this.moveIntoPage(targetBlock, pageDrop.pageId, sourceBlocks));
       this.cleanup();
 
       return;

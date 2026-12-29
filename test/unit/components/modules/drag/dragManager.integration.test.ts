@@ -1228,6 +1228,8 @@ describe("DragManager - Component Integration", () => {
 
       expect(dragManager.isDragging).toBe(false);
 
+      const ghost = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-blok-testid="drag-preview"]');
+
       vi.advanceTimersByTime(1);
       vi.mocked(document.elementFromPoint).mockReturnValue(blocks[2].holder);
       touch("touchmove", 50, 140, press);
@@ -5502,7 +5504,58 @@ describe("DragManager - Component Integration", () => {
       expect(removeBlock).not.toHaveBeenCalled();
     });
 
-    it("offers no page with Alt held: a copy into another page is not Notion-measured", async () => {
+    // Notion r14 (block-drop-alt-onto-page): the plate stays, the copy goes to the page, nothing is selected here.
+    it.each(["page", "page-link"] as const)("copies the block into the page with new ids on an Alt drop on a %s", async (target) => {
+      const store = { blocks: [{ id: "old", type: "paragraph", data: { text: "Old" } }] };
+      const saveDocument = vi.fn((_id: string, data: typeof store) => {
+        store.blocks = data.blocks;
+
+        return Promise.resolve();
+      });
+      const settings = { loadDocument: vi.fn(() => ({ ...store })), saveDocument };
+      const { crumbBlock, removeBlock, modules, bindOutsideStep, blocks } = crumbSetup(settings, undefined, target);
+      const recordOutsideStep = vi.fn();
+      const markBlocksBefore = vi.fn();
+
+      Object.assign(modules.YjsManager, { recordOutsideStep, markBlocksBefore });
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 223, altKey: true }));
+      expect(crumbBlock.holder).toHaveAttribute("data-drop-indicator", "into");
+
+      vi.mocked(modules.BlockSelection.selectBlock).mockClear();
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 223, altKey: true }));
+      await vi.runAllTimersAsync();
+
+      expect(store.blocks).toHaveLength(2);
+      expect(store.blocks[1]).toMatchObject({ type: "paragraph", data: { text: "Alpha" } });
+      expect(store.blocks[1].id).not.toBe(blocks[0].id);
+      expect(removeBlock).not.toHaveBeenCalled();
+      expect(bindOutsideStep).not.toHaveBeenCalled();
+      expect(modules.BlockSelection.selectBlock).not.toHaveBeenCalled();
+      expect(markBlocksBefore).toHaveBeenCalledWith([blocks[0].id]);
+
+      const effects = recordOutsideStep.mock.calls[0][0] as { undo: () => Promise<string>; redo: () => Promise<string> };
+      const copyId = store.blocks[1].id;
+
+      await expect(effects.undo()).resolves.toBe("applied");
+      expect(store.blocks.map((block) => block.id)).toEqual(["old"]);
+      await expect(effects.redo()).resolves.toBe("applied");
+      expect(store.blocks.map((block) => block.id)).toEqual(["old", copyId]);
+    });
+
+    it("makes no undo step when the page cannot take the copy", async () => {
+      const { modules, removeBlock } = crumbSetup({ loadDocument: vi.fn(() => ({ blocks: [] })), saveDocument: vi.fn(() => Promise.reject(new Error("offline"))) }, undefined, "page");
+      const recordOutsideStep = vi.fn();
+
+      Object.assign(modules.YjsManager, { recordOutsideStep, markBlocksBefore: vi.fn() });
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 50, clientY: 223, altKey: true }));
+      document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 223, altKey: true }));
+      await vi.runAllTimersAsync();
+
+      expect(recordOutsideStep).not.toHaveBeenCalled();
+      expect(removeBlock).not.toHaveBeenCalled();
+    });
+
+    it("offers no crumb with Alt held: a copy onto a crumb is not Notion-measured", async () => {
       const saveDocument = vi.fn();
       const { crumb, removeBlock } = crumbSetup({ loadDocument: vi.fn(() => ({ blocks: [] })), saveDocument });
 

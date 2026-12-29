@@ -2015,6 +2015,27 @@ export class UndoHistory {
   }
 
   /**
+   * Record a step that changed only another document (a copy into another
+   * page). In this one it is an empty move group: it keeps its place between
+   * the other steps and changes nothing.
+   * @param effects - the other document's undo and redo
+   */
+  public recordOutsideStep(effects: OutsideStepEffects): void {
+    this.flushPendingWritesHook();
+    this.applyHeldAfter();
+    this.recordMoveForUndo([], true);
+    this.finalizeCaretEntry();
+    // No doc change clears it.
+    this.nothingUndoable = false;
+
+    const token = this.topUndoToken();
+
+    if (token !== undefined) {
+      this.bindOutsideStep(token, effects);
+    }
+  }
+
+  /**
    * Runs the other document's half of a step, then this one's.
    * @param token - the step on top
    * @param direction - undo or redo
@@ -2324,7 +2345,8 @@ export class UndoHistory {
 
       // A move the peer has since overruled is no longer ours to reverse —
       // see `groupWasDisplacedSince`.
-      if (group !== undefined && group.length > 0 && !this.groupWasDisplacedSince(group, 'to') && !this.movesReadOnly(group)) {
+      // An empty group is another document's step: it applies only after that document's half (runOutside).
+      if (group !== undefined && (group.length > 0 || this.passOutside) && !this.groupWasDisplacedSince(group, 'to') && !this.movesReadOnly(group)) {
         this.undoMoveGroup();
 
         return true;
@@ -2689,7 +2711,7 @@ export class UndoHistory {
     if (nextIsMove) {
       const pending = this.moveRedoStack[this.moveRedoStack.length - 1];
 
-      if (expectedToken !== undefined && (pending === undefined || pending.length === 0)) {
+      if (expectedToken !== undefined && (pending === undefined || (pending.length === 0 && !this.passOutside))) {
         return false;
       }
       // Same law as undo, read against `from`: the undo put the block back
@@ -2708,7 +2730,7 @@ export class UndoHistory {
 
     const lastMoveGroup = nextIsMove ? this.moveRedoStack.pop() : undefined;
 
-    if (lastMoveGroup !== undefined && lastMoveGroup.length > 0) {
+    if (lastMoveGroup !== undefined) {
       // Push back to undo stack
       this.moveUndoStack.push(lastMoveGroup);
 
@@ -3939,8 +3961,9 @@ export class UndoHistory {
       return false;
     }
 
-    return this.walkOrder('undo').some(({ group, item }) => group !== undefined
-      ? group.length > 0 && !this.groupWasDisplacedSince(group, 'to') && !this.movesReadOnly(group)
+    // An empty group (recordOutsideStep) applies only from the top.
+    return this.walkOrder('undo').some(({ group, item }, index) => group !== undefined
+      ? (group.length > 0 || index === 0) && !this.groupWasDisplacedSince(group, 'to') && !this.movesReadOnly(group)
       : item !== undefined && this.itemWouldApply(item, 'undo'));
   }
 
@@ -4185,7 +4208,7 @@ export class UndoHistory {
    */
   private redoVerdict(group: MoveHistoryEntry | undefined, item: StackItem | undefined): boolean | null {
     if (group !== undefined) {
-      return group.length > 0 && !this.groupWasDisplacedSince(group, 'from') && !this.movesReadOnly(group) ? true : null;
+      return !this.groupWasDisplacedSince(group, 'from') && !this.movesReadOnly(group) ? true : null;
     }
     if (item === undefined) {
       return null;

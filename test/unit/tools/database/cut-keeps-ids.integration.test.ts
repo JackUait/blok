@@ -10,7 +10,7 @@ import { DatabaseTool } from '../../../../src/tools/database';
 import { DatabaseRowTool } from '../../../../src/tools/database-row';
 import { Table } from '../../../../src/tools/table';
 import { ToggleItem } from '../../../../src/tools/toggle';
-import type { API, OutputBlockData, OutputData } from '../../../../types';
+import type { API, BlocksCutPastedPayload, OutputBlockData, OutputData } from '../../../../types';
 
 /**
  * Linked views, relations, links to a heading, comments and forms name a block
@@ -21,6 +21,7 @@ interface TestEditor {
   isReady: Promise<unknown>;
   save: () => Promise<OutputData>;
   destroy: () => void;
+  on: (name: 'blocks:cutPasted', listener: (payload: BlocksCutPastedPayload) => void) => void;
   caret: API['caret'];
   blocks: API['blocks'];
   module: {
@@ -284,5 +285,76 @@ describe('ids of blocks that are cut and pasted', () => {
     const back = await saved(editor);
 
     expect([...idsOf(back)].sort()).toEqual(['before', ...moved].sort());
+  });
+});
+
+describe('what the host hears of a cut that is pasted under new ids', () => {
+  const listen = (editor: TestEditor): BlocksCutPastedPayload[] => {
+    const heard: BlocksCutPastedPayload[] = [];
+
+    editor.on('blocks:cutPasted', (payload) => heard.push(payload));
+
+    return heard;
+  };
+
+  it('names every block and every view, old to new', async () => {
+    const editor = await make();
+    const written = await take(editor, all, true);
+    const other = await make(here());
+    const heard = listen(other);
+
+    await paste(other, written);
+
+    const now = await saved(other);
+    const [database] = databases(now);
+
+    expect(heard).toHaveLength(1);
+    expect(heard[0].cut).toBe((JSON.parse(written.get('application/x-blok') ?? '[]') as { cut: string }[])[0].cut);
+    expect(Object.keys(heard[0].blocks).sort()).toEqual([...moved].sort());
+    expect(Object.values(heard[0].blocks).sort()).toEqual(idsOf(now).filter((id) => id !== 'before').sort());
+    expect(heard[0].blocks.db).toBe(database.id);
+    expect(now.find((block) => block.id === heard[0].blocks.inrow)?.parent).toBe(heard[0].blocks.r1);
+    expect(heard[0].views).toEqual({ db: { v1: viewsOf(database)[0], v2: viewsOf(database)[1] } });
+  });
+
+  it('names the same cut again for a second paste', async () => {
+    const editor = await make();
+    const written = await take(editor, all, true);
+    const other = await make(here());
+    const heard = listen(other);
+
+    await paste(other, written);
+    await paste(other, written);
+
+    expect(heard).toHaveLength(2);
+    expect(heard[1].cut).toBe(heard[0].cut);
+    expect(heard[1].blocks.db).not.toBe(heard[0].blocks.db);
+  });
+
+  it('says nothing for a copy, or for a cut that keeps its ids', async () => {
+    const editor = await make();
+    const heard = listen(editor);
+    const written = await take(editor, all, false);
+    const other = await make(here());
+    const heardThere = listen(other);
+
+    await paste(other, written);
+    await paste(editor, await take(editor, all, true));
+
+    expect(heardThere).toEqual([]);
+    expect(heard).toEqual([]);
+  });
+
+  it('a listener that throws does not stop the paste', async () => {
+    const editor = await make();
+    const written = await take(editor, all, true);
+    const other = await make(here());
+
+    other.on('blocks:cutPasted', () => {
+      throw new Error('host');
+    });
+    await paste(other, written);
+
+    expect(databases(await saved(other))).toHaveLength(1);
   });
 });

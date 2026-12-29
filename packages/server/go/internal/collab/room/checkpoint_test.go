@@ -159,7 +159,8 @@ func TestPendingYjsStatePreventsCheckpointAdvancement(t *testing.T) {
 	second := updateAppending(author, "b")
 
 	sendOperation(t, membership, writer, opOne, updateAppending(other, "z"))
-	sendOperation(t, membership, writer, opTwo, second)
+	// Protocol 1: over protocol 2 it is refused.
+	receiveV1(t, manager, second)
 	manager.Settle()
 
 	if got := r.operations.Checkpoint(testDoc); got != nil {

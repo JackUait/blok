@@ -25,7 +25,7 @@ const mount = async (page: Page, closedText: string): Promise<void> => {
     container.style.margin = '160px 40px';
     document.body.appendChild(container);
 
-    const own = window as unknown as { BlokParagraph: new (...options: unknown[]) => object; BlokAnnotation: unknown };
+    const own = window as unknown as { BlokParagraph: new (...options: unknown[]) => Record<string, unknown>; BlokAnnotation: unknown };
 
     class ClosedParagraph extends own.BlokParagraph {
       public isReadOnly(): boolean {
@@ -37,7 +37,7 @@ const mount = async (page: Page, closedText: string): Promise<void> => {
       public static isInline = true;
       public static isReadOnlySupported = true;
 
-      public render(): object {
+      public render(): Record<string, unknown> {
         return { name: 'note', title: 'Note', onActivate: (): void => undefined };
       }
     }
@@ -140,7 +140,7 @@ test.describe('text of a block that acts read-only', () => {
       await selectFrom(block(page, 'open'));
       await expect(item(page, 'bold')).toBeVisible();
       await page.keyboard.press('ControlOrMeta+b');
-      await expect(block(page, 'open').locator('strong, b')).toHaveText('An open line');
+      await expect(block(page, 'open').getByRole('strong')).toHaveText('An open line');
 
       expect(await text.innerHTML()).toBe(before);
       expect(await savedText(page, 'closed')).toEqual(saved);
@@ -150,7 +150,7 @@ test.describe('text of a block that acts read-only', () => {
   test('offers to copy a link and not to edit it', async ({ page }) => {
     await mount(page, RICH);
 
-    await block(page, 'closed').locator('a').hover();
+    await block(page, 'closed').getByRole('link').hover();
     await expect(page.getByTestId('link-hover-card-copy')).toBeVisible();
     await expect(page.getByTestId('link-hover-card-edit')).toBeHidden();
   });
@@ -168,7 +168,7 @@ test.describe('text of a block that acts read-only', () => {
 
     await block(page, 'closed').locator('[data-latex]').click();
     // The card of the link comes later than an editor would.
-    await block(page, 'closed').locator('a').hover();
+    await block(page, 'closed').getByRole('link').hover();
     await expect(page.getByTestId('link-hover-card-copy')).toBeVisible();
     await expect(page.getByTestId('inline-equation-input')).toHaveCount(0);
   });

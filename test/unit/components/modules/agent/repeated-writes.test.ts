@@ -4,8 +4,15 @@ import { withoutRepeatedWrites } from '../../../../../src/components/modules/age
 
 import type { Edit } from '../../../../../types/agent';
 
-const parents: Record<string, string | null> = { a: 'table', b: 'table', top: null };
-const left = (edits: Edit[]): Edit[] => withoutRepeatedWrites(edits, id => parents[id]);
+const blocks: Record<string, { name: string; parentId: string | null }> = {
+  table: { name: 'table', parentId: null },
+  a: { name: 'paragraph', parentId: 'table' },
+  b: { name: 'paragraph', parentId: 'table' },
+  top: { name: 'paragraph', parentId: null },
+  row: { name: 'database-row', parentId: 'database' },
+  text: { name: 'paragraph', parentId: 'row' },
+};
+const left = (edits: Edit[]): Edit[] => withoutRepeatedWrites(edits, id => blocks[id]);
 const write = (id: string, patch: Record<string, unknown>): Edit => ({ op: 'setData', id, patch });
 const remove = (id: string): Edit => ({ op: 'remove', id, withChildren: true });
 
@@ -18,6 +25,16 @@ describe('writes a later write covers', () => {
 
   it('keeps a write with a field the later write does not have', () => {
     const edits = [write('table', { content: 1, width: 5 }), remove('b'), write('table', { content: 2 })];
+
+    expect(left(edits)).toEqual(edits);
+  });
+
+  // Its database takes each write for an edit and tells the host.
+  it.each<[string, Edit[]]>([
+    ['one right after the other', []],
+    ['with a line of the row deleted in between', [remove('text')]],
+  ])('keeps both writes of a database row, %s', (_name, between) => {
+    const edits = [write('row', { properties: 1 }), ...between, write('row', { properties: 2, position: 'a1' })];
 
     expect(left(edits)).toEqual(edits);
   });

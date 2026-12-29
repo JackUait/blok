@@ -571,7 +571,7 @@ export class EditorApplier implements AgentApplier {
       const filled = new Set(plan.edits.flatMap(edit =>
         (edit.op === 'insert' || edit.op === 'move') && edit.parentId !== null ? [edit.parentId] : []));
 
-      const edits = withoutRepeatedWrites(plan.edits, id => this.Blok.BlockManager.getBlockById(id)?.parentId);
+      const edits = withoutRepeatedWrites(plan.edits, id => BlockManager.getBlockById(id));
 
       await asChangeBatch(this.Blok.API.methods.events, () => this.applyEdits(edits, filled));
 

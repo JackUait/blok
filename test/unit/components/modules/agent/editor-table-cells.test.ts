@@ -104,7 +104,7 @@ describe('an agent action on many cells of a table', () => {
   });
 
   const cells = (rows: number): string[] => Array.from({ length: rows }, (_, row) => [`r${row}c0`, `r${row}c1`]).flat();
-  const onRange = (name: string, args: Record<string, unknown> = {}) => (rows: number): AgentCommand[] =>
+  const onRange = (name: AgentCommand['name'], args: Record<string, unknown> = {}) => (rows: number): AgentCommand[] =>
     [{ name, args: { id: 'tbl', range: { fromRow: 0, fromCol: 0, toRow: rows - 1, toCol: 1 }, ...args } }];
 
   it.each([

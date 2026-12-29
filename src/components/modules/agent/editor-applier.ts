@@ -624,50 +624,66 @@ export class EditorApplier implements AgentApplier {
   private applyWithoutPause(edits: readonly Edit[], start: number, filled: ReadonlySet<string>, removals: Promise<void>[]): number {
     // Removed in a row, they leave the document in one write.
     const leaving: Block[] = [];
-    const removeLeaving = (): void => {
-      const blocks = leaving.splice(0);
-
-      if (blocks.length > 0) {
-        removals.push(this.Blok.BlockManager.removeTogether(blocks, { addLastBlock: false }));
-      }
-    };
 
     try {
-      for (const [offset, edit] of edits.slice(start).entries()) {
-        const removed = edit.op === 'remove' ? this.wholeRemoval(edit) : undefined;
-
-        if (removed === undefined && leaving.length > 0) {
-          const inLayout = leaving.some(block => this.isInLayout(block));
-
-          removeLeaving();
-          if (inLayout) {
-            return start + offset;
-          }
-        }
-        if (removed === undefined && edit.op !== 'insert' && edit.op !== 'move') {
-          return start + offset;
-        }
-        // Checked live, edit by edit: an earlier edit can move a block into or out of a read-only subtree.
-        this.refuseReadOnlyTarget(edit);
-        if (edit.op === 'insert') {
-          this.applyInsert(edit, filled);
-        } else if (edit.op === 'move') {
-          const moved = this.Blok.BlockManager.getBlockById(edit.id);
-          const inLayout = moved !== undefined && this.isInLayout(moved);
-
-          this.applyMove(edit);
-          if (inLayout) {
-            return start + offset + 1;
-          }
-        } else {
-          appendAll(leaving, removed ?? []);
-        }
-      }
-
-      return edits.length;
+      return this.applyUntilPause(edits, start, filled, { leaving, removals });
     } finally {
-      removeLeaving();
+      this.removeLeaving(leaving, removals);
     }
+  }
+
+  private applyUntilPause(
+    edits: readonly Edit[],
+    start: number,
+    filled: ReadonlySet<string>,
+    { leaving, removals }: { leaving: Block[]; removals: Promise<void>[] }
+  ): number {
+    for (const [offset, edit] of edits.slice(start).entries()) {
+      const removed = edit.op === 'remove' ? this.wholeRemoval(edit) : undefined;
+
+      // The next edit is no removal: what was collected goes now.
+      if (removed === undefined && this.removeLeaving(leaving, removals)) {
+        return start + offset;
+      }
+      if (removed === undefined && edit.op !== 'insert' && edit.op !== 'move') {
+        return start + offset;
+      }
+      // Checked live, edit by edit: an earlier edit can move a block into or out of a read-only subtree.
+      this.refuseReadOnlyTarget(edit);
+      appendAll(leaving, removed ?? []);
+      if (edit.op === 'insert') {
+        this.applyInsert(edit, filled);
+      }
+      if (edit.op === 'move' && this.applyMoveInLayout(edit)) {
+        return start + offset + 1;
+      }
+    }
+
+    return edits.length;
+  }
+
+  /** Removes the collected blocks. True when one stood in a layout, which has to settle before the next edit. */
+  private removeLeaving(leaving: Block[], removals: Promise<void>[]): boolean {
+    const blocks = leaving.splice(0);
+
+    if (blocks.length === 0) {
+      return false;
+    }
+    const inLayout = blocks.some(block => this.isInLayout(block));
+
+    removals.push(this.Blok.BlockManager.removeTogether(blocks, { addLastBlock: false }));
+
+    return inLayout;
+  }
+
+  /** Moves the block. True when it stood in a layout. */
+  private applyMoveInLayout(edit: Extract<Edit, { op: 'move' }>): boolean {
+    const moved = this.Blok.BlockManager.getBlockById(edit.id);
+    const inLayout = moved !== undefined && this.isInLayout(moved);
+
+    this.applyMove(edit);
+
+    return inLayout;
   }
 
   private get tree(): BlockTree {

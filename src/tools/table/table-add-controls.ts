@@ -157,7 +157,7 @@ export class TableAddControls {
   private ownScrollFrame: number | null = null;
   private scrollContainerResizeObserver: ResizeObserver | null = null;
   /** A scroll fires no mouse event, so the bars are checked against the last spot seen. Null once the pointer leaves the window or a finger lifts. */
-  private lastPointer: { clientX: number; clientY: number } | null = null;
+  private lastPointer: { clientX: number; clientY: number; isFinger?: boolean } | null = null;
   /** Runs SCROLL_QUIET_MS after the page (or any box around the table) last scrolled. */
   private pageScrollTimeout: ReturnType<typeof setTimeout> | null = null;
   private boundPageScroll: (e: Event) => void;
@@ -191,7 +191,7 @@ export class TableAddControls {
     this.boundPageScroll = this.handlePageScroll.bind(this);
     // A press that calls preventDefault (a + drag, the scroll thumb) sends no mouse events while held.
     this.boundTrackPointer = (e: PointerEvent): void => {
-      this.lastPointer = { clientX: e.clientX, clientY: e.clientY };
+      this.lastPointer = { clientX: e.clientX, clientY: e.clientY, isFinger: e.pointerType === 'touch' };
     };
     this.boundTrackPointerUp = (e: PointerEvent): void => {
       // A lifted finger points at nothing.
@@ -400,7 +400,8 @@ export class TableAddControls {
     this.addRowBtn.style.display = display;
     this.addColBtn.style.display = display;
 
-    if (!visible) {
+    // A finger hovers nothing: a second one ends a drag while the first is still down.
+    if (!visible || this.lastPointer?.isFinger === true) {
       return;
     }
 

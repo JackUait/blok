@@ -75,6 +75,7 @@ test('a second finger ends a row drag', async ({ page }) => {
   await finger.up();
 
   await expect(ghost(page)).toHaveCount(0);
+  await expect(addRow(page)).toHaveCSS('opacity', '0');
   expect(await firstColumn(page)).toEqual(['a1', 'a2', 'a3']);
 });
 

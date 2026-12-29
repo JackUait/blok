@@ -137,6 +137,14 @@ describe('the hints and the readout of the add bars', () => {
     expect(bars.row.style.opacity).toBe(opacity);
   });
 
+  it('shows no bar under a finger still down when a second one ends a row drag', () => {
+    controls.setDisplay(false);
+    pointer(document.body, 'pointermove', 200, 255, 'touch');
+    controls.setDisplay(true);
+
+    expect(bars.row.style.opacity).toBe('0');
+  });
+
   it('reads no layout on a release that ends no block drag', () => {
     vi.mocked(grid.getBoundingClientRect).mockClear();
     pointer(document.body, 'pointerup', 200, 255);

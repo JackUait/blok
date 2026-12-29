@@ -145,6 +145,18 @@ describe('the hints and the readout of the add bars', () => {
     expect(bars.row.style.opacity).toBe('0');
   });
 
+  it.each([['touch', '1'], ['mouse', '0']])('after a press by %s, a leave at 0,0 ends with the bar at opacity %s', (pointerType, opacity) => {
+    pointer(document.body, 'pointerup', 200, 255, pointerType);
+    document.body.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 200, clientY: 255 }));
+    expect(bars.row.style.opacity).toBe('1');
+
+    // Chrome on Linux sends this right after the click of a tap.
+    wrapper.dispatchEvent(new MouseEvent('mouseleave', { clientX: 0, clientY: 0 }));
+    vi.advanceTimersByTime(400);
+
+    expect(bars.row.style.opacity).toBe(opacity);
+  });
+
   it('reads no layout on a release that ends no block drag', () => {
     vi.mocked(grid.getBoundingClientRect).mockClear();
     pointer(document.body, 'pointerup', 200, 255);

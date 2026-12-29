@@ -157,7 +157,9 @@ export class TableAddControls {
   private ownScrollFrame: number | null = null;
   private scrollContainerResizeObserver: ResizeObserver | null = null;
   /** A scroll fires no mouse event, so the bars are checked against the last spot seen. Null once the pointer leaves the window or a finger lifts. */
-  private lastPointer: { clientX: number; clientY: number; isFinger?: boolean } | null = null;
+  private lastPointer: { clientX: number; clientY: number } | null = null;
+  /** Whether the last pointer event came from a finger. */
+  private isByFinger = false;
   /** Runs SCROLL_QUIET_MS after the page (or any box around the table) last scrolled. */
   private pageScrollTimeout: ReturnType<typeof setTimeout> | null = null;
   private boundPageScroll: (e: Event) => void;
@@ -191,11 +193,13 @@ export class TableAddControls {
     this.boundPageScroll = this.handlePageScroll.bind(this);
     // A press that calls preventDefault (a + drag, the scroll thumb) sends no mouse events while held.
     this.boundTrackPointer = (e: PointerEvent): void => {
-      this.lastPointer = { clientX: e.clientX, clientY: e.clientY, isFinger: e.pointerType === 'touch' };
+      this.isByFinger = e.pointerType === 'touch';
+      this.lastPointer = { clientX: e.clientX, clientY: e.clientY };
     };
     this.boundTrackPointerUp = (e: PointerEvent): void => {
+      this.isByFinger = e.pointerType === 'touch';
       // A lifted finger points at nothing.
-      this.lastPointer = e.pointerType === 'touch' ? null : { clientX: e.clientX, clientY: e.clientY };
+      this.lastPointer = this.isByFinger ? null : { clientX: e.clientX, clientY: e.clientY };
 
       // Capture phase: the thumb still says it is held. Its release ends a scroll.
       if (this.wrapper.querySelector(HELD_THUMB_SELECTOR) !== null) {
@@ -401,7 +405,7 @@ export class TableAddControls {
     this.addColBtn.style.display = display;
 
     // A finger hovers nothing: a second one ends a drag while the first is still down.
-    if (!visible || this.lastPointer?.isFinger === true) {
+    if (!visible || this.isByFinger) {
       return;
     }
 
@@ -770,6 +774,10 @@ export class TableAddControls {
    * one with no move after it, so hiding here would drop a bar still in reach.
    */
   private handleMouseLeave(e: MouseEvent): void {
+    // After a tap Chrome on Linux sends a leave at 0,0. A finger never hovers, so it cannot leave.
+    if (this.isByFinger) {
+      return;
+    }
     this.handleOutsideMove(e);
   }
 

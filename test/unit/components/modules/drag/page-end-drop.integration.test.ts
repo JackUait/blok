@@ -27,6 +27,7 @@ interface TestEditor {
       lazyInit: () => void;
       getHierarchyDescendants: (block: Block) => Block[];
       moveIntoPage: (owner: Block, pageId: string, sources: Block[]) => Promise<void>;
+      duplicateIntoPage: (owner: Block, pageId: string, sources: Block[]) => Promise<void>;
     };
   };
 }
@@ -193,4 +194,30 @@ describe('a drop on a link to the shown page', () => {
     expect(shape(undone)).toEqual(shape(before));
     expect(undone.blocks[0].data).toEqual(before.blocks[0].data);
   }, 30_000);
+
+  it('with Alt, copies the block to the end of this page as one undo step', async () => {
+    const instance = await boot([
+      P('a'),
+      { id: 'pl', type: 'page-link', data: { pageId: 'here' } },
+      { id: 'cl', type: 'column_list', data: {}, content: ['c1', 'c2'] },
+      { id: 'c1', type: 'column', data: {}, parent: 'cl', content: ['x'] },
+      { id: 'c2', type: 'column', data: {}, parent: 'cl', content: ['y'] },
+      P('x', 'c1'),
+      P('y', 'c2'),
+    ]);
+    const { dragManager, yjsManager } = instance.module;
+    const text = '[{"text":"a"}]';
+    const topLevel = async (): Promise<unknown[]> => (await instance.save()).blocks
+      .filter(block => block.parent === undefined)
+      .map(block => (block.type === 'paragraph' ? JSON.stringify(block.data.text) : block.id));
+
+    dragManager.lazyInit();
+    await dragManager.duplicateIntoPage(blockOf(instance, 'pl'), 'here', [blockOf(instance, 'a')]);
+    await settle();
+    expect(await topLevel()).toEqual([text, 'pl', 'cl', text]);
+
+    yjsManager.undo();
+    await settle();
+    expect(await topLevel()).toEqual([text, 'pl', 'cl']);
+  });
 });

@@ -31,6 +31,8 @@ import { openDayPages } from './database-calendar-day';
 import type { NoDateControl } from './database-no-date';
 import type { DatabasePanel } from './database-panel';
 import { prefersReducedMotion } from '../../components/utils/reduced-motion';
+import { promoteToTopLayer } from '../../components/utils/top-layer';
+import { hideRingUntilBlur, holdTintUntilPress } from './rest-after-drop';
 
 export interface CalendarHandlers {
   openRow: (rowId: string) => void;
@@ -1042,7 +1044,8 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
     document.addEventListener('pointermove', this.onPointerMove);
     document.addEventListener('pointerup', this.onPointerUp);
     document.addEventListener('pointercancel', this.cancelDrag);
-    document.addEventListener('keydown', this.onDragKeyDown);
+    // Window capture: the keys of picked events listen on document in capture and would take Escape first.
+    window.addEventListener('keydown', this.onDragKeyDown, true);
   }
 
   /** Notion tints no day while the pointer is over the "No date" popover that covers the grid. */
@@ -1128,9 +1131,12 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
         drag.carried = drag.carried.map(({ rowId: carriedId }) => {
           const at = this.eventParts(carriedId)[0]?.getBoundingClientRect();
 
-          this.eventParts(carriedId).forEach((el) => el.setAttribute('data-dragging', ''));
+          this.eventParts(carriedId).forEach((el) => el.setAttribute('data-dragging', 'carried'));
+          const ghost = this.createGhost(carriedId);
 
-          return { rowId: carriedId, ghost: this.createGhost(carriedId), dx: (at?.left ?? 0) - (from?.left ?? 0), dy: (at?.top ?? 0) - (from?.top ?? 0) };
+          ghost?.setAttribute('data-carried', '');
+
+          return { rowId: carriedId, ghost, dx: (at?.left ?? 0) - (from?.left ?? 0), dy: (at?.top ?? 0) - (from?.top ?? 0) };
         });
       }
     }
@@ -1154,15 +1160,17 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
       }
       drag.overDay = over;
     }
-    // Notion tints a day only once the event leaves the day it was picked up from.
-    if (over !== null && over !== drag.grabDay) {
-      this.dayCell(over)?.setAttribute('data-drop', '');
-    }
+    if (over === null) return;
+    // Notion tints the pickup day only while Alt is held, which would leave a copy there.
+    const tinted = over !== drag.grabDay || (drag.mode === 'move' && event.altKey);
+    const cell = this.dayCell(over);
+
+    if (cell !== null && cell.hasAttribute('data-drop') !== tinted) cell.toggleAttribute('data-drop', tinted);
   };
 
   /** A copy of the pressed "No date" row, kept under the pointer where it was grabbed. */
   private createRowGhost(rowId: string, startX: number, startY: number): { ghost: HTMLElement; grabOffset: { x: number; y: number } } | null {
-    const source = document.querySelector<HTMLElement>(`[data-blok-database-no-date-row][data-row-id="${CSS.escape(rowId)}"]`);
+    const source = noDateRow(rowId);
     const grid = this.root?.querySelector('[data-blok-database-calendar-grid]');
 
     if (source === null || grid === null || grid === undefined) {
@@ -1177,6 +1185,9 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
     ghost.style.height = `${box.height}px`;
     ghost.append(...[...source.childNodes].map((node) => node.cloneNode(true)));
     grid.appendChild(ghost);
+    source.setAttribute('data-dragging', '');
+    // The row's popover is in the top layer, so its copy goes there too, over it.
+    promoteToTopLayer(ghost);
 
     return { ghost, grabOffset: { x: startX - box.left, y: startY - box.top } };
   }
@@ -1205,7 +1216,8 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
 
   private placeGhost(drag: DragState, x: number, y: number): void {
     const ghost = drag.ghost;
-    const origin = ghost?.parentElement?.getBoundingClientRect();
+    // A copy of a "No date" row is fixed in the window.
+    const origin = drag.mode === 'place' ? { left: 0, top: 0 } : ghost?.parentElement?.getBoundingClientRect();
 
     if (ghost === null || origin === undefined) {
       return;
@@ -1331,15 +1343,26 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
       event.preventDefault();
     }
     if (event.key === 'Escape') {
+      if (this.drag?.active === true) event.stopPropagation();
       this.cancelDrag();
     }
   };
 
   private readonly cancelDrag = (): void => {
-    const wasActive = this.drag?.active === true;
+    const drag = this.drag;
+    const wasActive = drag?.active === true;
 
     this.endDrag();
     this.guardNextClick(wasActive);
+    if (!wasActive || drag.mode === 'place') return;
+    this.hidePlusUntilMove();
+    const pressed = this.eventParts(drag.rowId)[0];
+
+    if (pressed === undefined) return;
+    // A stretch redraws the event, which drops its focus.
+    if (document.activeElement === document.body) pressed.focus({ preventScroll: true });
+    hideRingUntilBlur(pressed);
+    if (drag.mode === 'move') holdTintUntilPress(pressed);
   };
 
   private endDrag(): void {
@@ -1350,6 +1373,7 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
         this.dayCell(drag.overDay)?.removeAttribute('data-drop');
       }
       drag.ghost?.remove();
+      if (drag.mode === 'place') noDateRow(drag.rowId)?.removeAttribute('data-dragging');
       drag.carried.forEach((item) => {
         item.ghost?.remove();
         this.eventParts(item.rowId).forEach((el) => el.removeAttribute('data-dragging'));
@@ -1365,7 +1389,7 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
     document.removeEventListener('pointermove', this.onPointerMove);
     document.removeEventListener('pointerup', this.onPointerUp);
     document.removeEventListener('pointercancel', this.cancelDrag);
-    document.removeEventListener('keydown', this.onDragKeyDown);
+    window.removeEventListener('keydown', this.onDragKeyDown, true);
   }
 
   /**
@@ -1411,6 +1435,10 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
       });
   }
 }
+
+/** The row's line in the open "No date" popover. */
+const noDateRow = (rowId: string): HTMLElement | null =>
+  document.querySelector<HTMLElement>(`[data-blok-database-no-date-row][data-row-id="${CSS.escape(rowId)}"]`);
 
 /** Days to add past `day` (a weekend day) to reach a weekday going in `direction`. */
 const weekendSkip = (day: string, direction: number): number => {

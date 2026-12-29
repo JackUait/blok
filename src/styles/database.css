@@ -16498,14 +16498,20 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   outline: 2px solid var(--blok-blue-line-focus);
 }
 
-/* findings C01/C02: the dragged event stays opaque with its hover fill; a move drags a faded ghost. */
-[data-blok-database-calendar-event][data-dragging] {
-  background-color: hsl(from var(--blok-calendar-item-fill) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
+/* Set after Escape cancels a drag, and gone once the focus leaves the event. */
+[data-blok-database-calendar-event][data-ring-held]:focus-visible {
+  outline: none;
 }
 
-/* r8-notion.md §4: an event being resized keeps its hover fill, from the press to after the release. */
-[data-blok-database-calendar]:is([data-dragging="start"], [data-dragging="end"]) [data-blok-database-calendar-event][data-dragging] {
+/* Notion: the pressed event keeps its hover fill while it moves or stretches, and after Escape.
+   The other picked events a move carries stay on their resting fill. */
+[data-blok-database-calendar-event]:is([data-dragging=""], [data-tint-held]) {
   background-color: var(--blok-calendar-item-hover-fill);
+}
+
+/* Notion's moving events show no pick halo. */
+[data-blok-database-calendar][data-dragging="move"] [data-blok-database-calendar-event][data-dragging]::after {
+  content: none;
 }
 
 [data-blok-database-calendar-ghost] {
@@ -16522,15 +16528,22 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   white-space: nowrap;
   /* The event it carries is a bar, not a card. */
   border-radius: var(--blok-radius-control);
-  background-color: var(--blok-calendar-item-fill);
+  background-color: var(--blok-calendar-item-hover-fill);
   box-shadow: var(--blok-shadow-outline-sm);
   color: var(--blok-text);
   opacity: 0.4;
   pointer-events: none;
 }
 
+[data-blok-database-calendar-ghost][data-carried] {
+  background-color: var(--blok-calendar-item-fill);
+}
+
 /* Notion: a "No date" row is carried as the row itself, on the row hover fill, faded as the event copy is. */
 [data-blok-database-calendar-ghost="row"] {
+  position: fixed;
+  font-size: 14px;
+  line-height: 20px;
   flex-wrap: nowrap;
   gap: var(--blok-space-1-5);
   padding: 0 var(--blok-space-1-5);
@@ -16641,14 +16654,15 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   cursor: default;
 }
 
-/* r8-notion.md §4: no resize cursor on the page while an edge is dragged. */
+/* r8-notion.md §4: no resize cursor on the page while an edge is dragged: `pointer` over the event, `default` past it. */
 [data-blok-database-calendar][data-dragging="start"],
-[data-blok-database-calendar][data-dragging="end"],
-[data-blok-database-calendar][data-dragging="start"] [data-blok-database-calendar-event],
-[data-blok-database-calendar][data-dragging="end"] [data-blok-database-calendar-event],
+[data-blok-database-calendar][data-dragging="end"] {
+  cursor: default;
+}
+
 [data-blok-database-calendar][data-dragging="start"] [data-blok-database-calendar-resize],
 [data-blok-database-calendar][data-dragging="end"] [data-blok-database-calendar-resize] {
-  cursor: default;
+  cursor: pointer;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -18177,7 +18191,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   margin-block-start: var(--blok-space-0-25);
 }
 
-[data-blok-database-no-date-row]:hover {
+[data-blok-database-no-date-row]:hover,
+[data-blok-database-no-date-row][data-dragging] {
   background-color: var(--blok-fill-row-hover-overlay);
 }
 

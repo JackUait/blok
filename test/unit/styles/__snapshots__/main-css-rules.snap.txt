@@ -27067,12 +27067,16 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   outline: 2px solid var(--blok-blue-line-focus);
 }
 
-[data-blok-database-calendar-event][data-dragging] {
-  background-color: hsl(from var(--blok-calendar-item-fill) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
+[data-blok-database-calendar-event][data-ring-held]:focus-visible {
+  outline: none;
 }
 
-[data-blok-database-calendar]:is([data-dragging="start"], [data-dragging="end"]) [data-blok-database-calendar-event][data-dragging] {
+[data-blok-database-calendar-event]:is([data-dragging=""], [data-tint-held]) {
   background-color: var(--blok-calendar-item-hover-fill);
+}
+
+[data-blok-database-calendar][data-dragging="move"] [data-blok-database-calendar-event][data-dragging]::after {
+  content: none;
 }
 
 [data-blok-database-calendar-ghost] {
@@ -27088,14 +27092,21 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   overflow: hidden;
   white-space: nowrap;
   border-radius: var(--blok-radius-control);
-  background-color: var(--blok-calendar-item-fill);
+  background-color: var(--blok-calendar-item-hover-fill);
   box-shadow: var(--blok-shadow-outline-sm);
   color: var(--blok-text);
   opacity: 0.4;
   pointer-events: none;
 }
 
+[data-blok-database-calendar-ghost][data-carried] {
+  background-color: var(--blok-calendar-item-fill);
+}
+
 [data-blok-database-calendar-ghost="row"] {
+  position: fixed;
+  font-size: 14px;
+  line-height: 20px;
   flex-wrap: nowrap;
   gap: var(--blok-space-1-5);
   padding: 0 var(--blok-space-1-5);
@@ -27198,8 +27209,12 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   cursor: default;
 }
 
-[data-blok-database-calendar][data-dragging="start"], [data-blok-database-calendar][data-dragging="end"], [data-blok-database-calendar][data-dragging="start"] [data-blok-database-calendar-event], [data-blok-database-calendar][data-dragging="end"] [data-blok-database-calendar-event], [data-blok-database-calendar][data-dragging="start"] [data-blok-database-calendar-resize], [data-blok-database-calendar][data-dragging="end"] [data-blok-database-calendar-resize] {
+[data-blok-database-calendar][data-dragging="start"], [data-blok-database-calendar][data-dragging="end"] {
   cursor: default;
+}
+
+[data-blok-database-calendar][data-dragging="start"] [data-blok-database-calendar-resize], [data-blok-database-calendar][data-dragging="end"] [data-blok-database-calendar-resize] {
+  cursor: pointer;
 }
 
 [@media (prefers-reduced-motion: reduce)] [data-blok-database-calendar-nav] button, [data-blok-database-calendar-day-number], [data-blok-database-calendar-event] {
@@ -28487,7 +28502,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   margin-block-start: var(--blok-space-0-25);
 }
 
-[data-blok-database-no-date-row]:hover {
+[data-blok-database-no-date-row]:hover, [data-blok-database-no-date-row][data-dragging] {
   background-color: var(--blok-fill-row-hover-overlay);
 }
 

@@ -255,6 +255,16 @@ export class BlockYjsSync {
    */
   private activeOperationDepth = 0;
 
+  /**
+   * Null until a person acts while a window is open. What changes after that,
+   * outside of a body, is their edit. Only the blocks in this set stay the
+   * document's: the ones rewritten since, and the ones a peer rewrote before.
+   */
+  private notTheActors: Set<string> | null = null;
+
+  /** Blocks a peer's change rewrote, while a window still holds them. */
+  private readonly rewrittenByPeer = new Set<string>();
+
   /** How many undo, redo or peer events are being applied right now. */
   private replayHandlerDepth = 0;
 
@@ -548,6 +558,12 @@ export class BlockYjsSync {
    */
   private markRewrittenFromDocument(blockId: string, appliedData: BlockToolData): void {
     this.rewrittenFromDocument.set(blockId, appliedData);
+    this.notTheActors?.add(blockId);
+    if (this.peerMaterializeDepth > 0) {
+      this.rewrittenByPeer.add(blockId);
+    } else {
+      this.rewrittenByPeer.delete(blockId);
+    }
   }
 
   /**
@@ -646,6 +662,52 @@ export class BlockYjsSync {
     if (this.isReconciling(block)) {
       this.userTypedWhileReconciling.add(block.id);
     }
+  }
+
+  /**
+   * A person starts to do something. Only counts while a window is open: what
+   * they change from now on is not the rewrite that opened it. A tool may
+   * still finish a peer's rewrite late, so of those blocks only the ones they
+   * act in become theirs.
+   * @param blocks - the blocks they act in
+   */
+  public noteUserAct(blocks: ReadonlyArray<Block | undefined>): void {
+    if (this.yjsSyncCount === 0) {
+      return;
+    }
+    this.notTheActors = new Set(Array.from(this.rewrittenByPeer).filter((id) => {
+      const only = new Set([id]);
+
+      return !blocks.some((block) => this.isInOrUnder(block, only));
+    }));
+  }
+
+  /** Whether a person acted while a window was open, and it is still open. */
+  public get isUserActing(): boolean {
+    return this.notTheActors !== null;
+  }
+
+  /**
+   * Take a change inside an open window for the user's, when they acted after
+   * the window opened and nothing else could have made it.
+   * @param block - the block that changed
+   */
+  public claimForUser(block: Block): void {
+    const { notTheActors } = this;
+
+    if (notTheActors === null || this.activeOperationDepth > 0 || block.isDerivedChange || this.isInOrUnder(block, notTheActors)) {
+      return;
+    }
+    this.userTypedWhileReconciling.add(block.id);
+  }
+
+  private isInOrUnder(block: Block | undefined, ids: ReadonlySet<string>, visited = new Set<string>()): boolean {
+    if (block === undefined || visited.has(block.id)) {
+      return false;
+    }
+    visited.add(block.id);
+
+    return ids.has(block.id) || (block.parentId !== null && this.isInOrUnder(this.repository.getBlockById(block.parentId), ids, visited));
   }
 
   /**
@@ -1045,6 +1107,8 @@ export class BlockYjsSync {
       }
       this.trackScope(blockId, -1);
       if (this.yjsSyncCount === 0) {
+        this.notTheActors = null;
+        this.rewrittenByPeer.clear();
         this.addedLocallyDuringSync.clear();
       }
       releaseHold?.();
@@ -1188,6 +1252,10 @@ export class BlockYjsSync {
 
         for (const capture of captures) {
           this.handlers.onBlockReplayed?.(capture);
+        }
+        if (event.origin !== 'remote') {
+          // The act was the undo itself.
+          this.notTheActors = null;
         }
         this.replayHandlerDepth++;
         try {

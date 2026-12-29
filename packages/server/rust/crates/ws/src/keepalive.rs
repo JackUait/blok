@@ -1,5 +1,7 @@
 //! KeepAlivePingState: a ping carries a counter, only an 8-byte pong with
 //! that counter answers it, and data received pushes the next ping back.
+//! Unlike .NET's, it does not take a client for dead because the server is
+//! busy: see KeepAlive::busy.
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -18,9 +20,34 @@ pub(crate) struct KeepAlive {
     // the write is held until the write returns.
     ping_written: bool,
     early_pong: bool,
+    ping_at: Instant,
     ping_deadline: Option<Instant>,
     next_ping: Instant,
     pub(crate) fault: Option<Error>,
+}
+
+impl KeepAlive {
+    /// Keeps a live client while nobody receives, because its pong then lies
+    /// unread behind earlier messages. Any byte since the ping answers it.
+    /// With a full read-ahead the server itself has stopped reading, so
+    /// silence says nothing and the time for the answer starts anew. receive
+    /// sees the pong itself, and nothing else will do then. A ping that is
+    /// not written yet has no answer: a peer that reads nothing is cut as
+    /// ever.
+    fn busy(&mut self, last_came: Option<Instant>, full: bool, now: Instant) {
+        if let Some(came) = last_came {
+            self.next_ping = self.next_ping.max(came + self.delay);
+        }
+        if !self.ping_sent || !self.ping_written {
+            return;
+        }
+        if last_came.is_some_and(|came| came > self.ping_at) {
+            self.ping_sent = false;
+            self.ping_deadline = None;
+        } else if full {
+            self.ping_deadline = Some(now + self.timeout);
+        }
+    }
 }
 
 impl Conn {
@@ -36,6 +63,7 @@ impl Conn {
                 ping_sent: false,
                 ping_written: false,
                 early_pong: false,
+                ping_at: Instant::now(),
                 ping_deadline: None,
                 next_ping: Instant::now() + delay,
                 fault: None,
@@ -58,7 +86,15 @@ impl Conn {
         });
     }
 
+    /// None while somebody receives.
+    fn unread(&self) -> Option<(Option<Instant>, bool)> {
+        // receive holds its lock all the time that it runs.
+        let _idle = self.inner.receive.try_lock().ok()?;
+        self.inner.ahead.as_ref().map(|ahead| ahead.life())
+    }
+
     fn heartbeat(&self) {
+        let unread = self.unread();
         let send = {
             let mut guard = lock(&self.inner.keep_alive);
             let Some(k) = guard.as_mut() else {
@@ -85,6 +121,9 @@ impl Conn {
                 return;
             }
             let now = Instant::now();
+            if let Some((last_came, full)) = unread {
+                k.busy(last_came, full, now);
+            }
             if k.ping_sent {
                 if k.ping_deadline.is_some_and(|deadline| now > deadline) {
                     k.fault = Some(Error::KeepAliveTimeout);
@@ -98,6 +137,7 @@ impl Conn {
                 k.ping_sent = true;
                 k.ping_written = false;
                 k.early_pong = false;
+                k.ping_at = now;
                 k.ping_deadline = Some(now + k.timeout);
                 k.payload += 1;
                 Some(k.payload)

@@ -20,8 +20,9 @@ func (r *trial) onUndo(step func()) { r.undo = append(r.undo, step) }
 
 // Try puts update in place, calls look, and takes it back: nothing is
 // emitted, collected or parked. look must only read, and a root it reads
-// must have its type before the call. An update that would leave a part
-// waiting, or let a waiting one in, is ErrIncomplete, and look is not called.
+// must have its type before the call. An update that would leave a new part
+// waiting (ParksNew), or let a waiting one in, is ErrIncomplete, and look is
+// not called. look does not see the parts that wait here already.
 func (d *Doc) Try(update *DecodedUpdate, look func(*Transaction) error) (err error) {
 	defer recoverEngine(&err)
 	if d.current != nil {
@@ -30,7 +31,9 @@ func (d *Doc) Try(update *DecodedUpdate, look func(*Transaction) error) (err err
 	store := d.store
 	t, takeBack := d.beginTrial(false)
 	defer takeBack()
-	if integrateStructs(t, store, toRuntimeStructs(update)) != nil || update.DeleteSet.apply(t, store) != nil || store.freesParked() {
+	structs, deletes := integrateStructs(t, store, toRuntimeStructs(update)), update.DeleteSet.apply(t, store)
+	waits := structs != nil || deletes != nil
+	if store.freesParked() || waits && (!d.HasPending() || d.ParksNew(update)) {
 		return ErrIncomplete
 	}
 	return look(t)

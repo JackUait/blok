@@ -141,6 +141,8 @@ mod migration_test;
 #[cfg(test)]
 mod ordered_test;
 #[cfg(test)]
+mod parked_test;
+#[cfg(test)]
 mod purge_test;
 #[cfg(test)]
 mod replaced_test;

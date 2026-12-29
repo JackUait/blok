@@ -5,6 +5,7 @@ import { convertStringToBlockData } from '../../components/utils/blocks';
 import { linkToHtml } from '../../components/utils/copy-as-link';
 import { getElementDirection, logicalArrow } from '../../components/utils/direction';
 import { parseUntrustedHtml } from '../../components/utils/inert-html';
+import { oncePerTask } from '../../components/utils/once-per-task';
 import { restoreScroll } from '../../components/utils/reveal-block';
 import {
   isCaretAtStartOfInput,
@@ -248,6 +249,13 @@ export class TableCellBlocks {
 
   /** Keys like fallbackTexts, for a peer's cell: that peer writes the text, so this editor adds nothing. */
   private readonly peerFallbackCells = new Set<string>();
+
+  private readonly containersToStrip = new Set<HTMLElement>();
+
+  private readonly stripWaitingContainers = oncePerTask(() => {
+    this.containersToStrip.forEach(container => this.stripPlaceholders(container));
+    this.containersToStrip.clear();
+  });
 
   private readonly repairIds: Set<string>;
 
@@ -1821,6 +1829,13 @@ export class TableCellBlocks {
     });
   }
 
+  /** {@link stripPlaceholders} for a cell that may get many blocks: the new one now, the rest once per task. */
+  private stripAddedPlaceholders(container: HTMLElement, holder: HTMLElement): void {
+    this.stripPlaceholders(holder);
+    this.containersToStrip.add(container);
+    this.stripWaitingContainers();
+  }
+
   private mountOrKeep(container: HTMLElement, blockIds: string[], isKept: boolean): ReturnType<TableCellBlocks['mountBlocksInCell']> {
     if (!isKept) {
       return this.mountBlocksInCell(container, blockIds);
@@ -2031,7 +2046,7 @@ export class TableCellBlocks {
     // insertBefore(el, null) is equivalent to appendChild
     container.insertBefore(block.holder, nextSiblingHolder);
     this.api.blocks.setBlockParent(blockId, this.tableBlockId);
-    this.stripPlaceholders(container);
+    this.stripAddedPlaceholders(container, block.holder);
   }
 
   /**
@@ -2454,8 +2469,9 @@ export class TableCellBlocks {
 
     const existingContainer = holder.closest<HTMLElement>(`[${CELL_BLOCKS_ATTR}]`);
 
-    if (existingContainer) {
-      this.stripPlaceholders(existingContainer);
+    // Another table's cell is that table's: a big paste puts all its lines in one cell first.
+    if (existingContainer && this.gridElement.contains(existingContainer)) {
+      this.stripAddedPlaceholders(existingContainer, holder);
     }
 
     // Sync to model if holder landed in a cell but isn't tracked yet (e.g.
@@ -3248,6 +3264,8 @@ export class TableCellBlocks {
     this._activeCellWithBlocks = null;
     this.cellsPendingCheck.clear();
     this.removedBlockCells.clear();
+    this.stripWaitingContainers.cancel();
+    this.containersToStrip.clear();
     this.deferredEvents.length = 0;
     this.isDestroyed = true;
   }

@@ -1769,6 +1769,62 @@ describe('TableCellBlocks — routing block lifecycle events into cells', () => 
     expect(editable.hasAttribute('data-blok-placeholder-active')).toBe(false);
   });
 
+  it("never searches another table's cell for a block added there", () => {
+    const fixture = setup({ rows: 1, cols: 1 });
+    const other = setup({ rows: 1, cols: 1 });
+    const created = fixture.store.add('typed', 'paragraph', {}, 'table-2');
+    const container = other.grid.container(0, 0);
+
+    container.appendChild(created.holder);
+
+    const search = vi.spyOn(container, 'querySelectorAll');
+
+    fixture.store.eventHandler()(blockAddedEvent('typed', created.holder, 1));
+
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it('searches a cell once for all the blocks added to it in one task', async () => {
+    const fixture = setup({ rows: 1, cols: 1 });
+    const container = fixture.grid.container(0, 0);
+    const handler = fixture.store.eventHandler();
+    const older = document.createElement('div');
+
+    older.setAttribute('data-blok-placeholder-active', 'true');
+    container.appendChild(older);
+
+    const search = vi.spyOn(container, 'querySelectorAll');
+    const searches = (): number => search.mock.calls.filter(([selector]) => selector.includes('placeholder-active')).length;
+
+    ['one', 'two', 'three'].forEach((id, at) => {
+      const { holder } = fixture.store.add(id);
+
+      container.appendChild(holder);
+      handler(blockAddedEvent(id, holder, at + 1));
+    });
+
+    expect(searches()).toBe(0);
+    await Promise.resolve();
+    expect(searches()).toBe(1);
+    expect(older.hasAttribute('data-blok-placeholder-active')).toBe(false);
+  });
+
+  it('leaves a cell alone when the table goes in the same task as the added block', async () => {
+    const fixture = setup({ rows: 1, cols: 1 });
+    const container = fixture.grid.container(0, 0);
+    const { holder } = fixture.store.add('one');
+
+    container.appendChild(holder);
+    fixture.store.eventHandler()(blockAddedEvent('one', holder, 1));
+
+    const search = vi.spyOn(container, 'querySelectorAll');
+
+    fixture.instance.destroy();
+    await Promise.resolve();
+
+    expect(search).not.toHaveBeenCalled();
+  });
+
   it('does not steal parentage from a block another container already owns', () => {
     const fixture = setup({ rows: 1, cols: 1 });
     const created = fixture.store.add('typed', 'paragraph', {}, 'other-owner');

@@ -10,6 +10,24 @@ const defaultOutDir = path.resolve(root, 'packages/server/dotnet/Blok.Server/Gen
 // Committed: go:embed cannot read a gitignored file or one outside the module.
 const defaultGoDir = path.resolve(root, 'packages/server/go/internal/jsruntime');
 
+// The editor keeps two equal tables so that neither loads up front
+// (scripts/generate-html-entities.mjs). An engine loads all at once: one is enough.
+const oneEntityTable = {
+  name: 'one-entity-table',
+  enforce: 'pre',
+  load(id) {
+    return id === path.resolve(root, 'src/markdown/engine/entities.ts')
+      ? "export { NAMED_ENTITIES as PACKED_ENTITIES } from '../../html/entities';"
+      : null;
+  },
+  transform(code, id) {
+    // Rolldown copies a plain string to its use and leaves the first one too. It does not copy a call.
+    return id === path.resolve(root, 'src/html/entities.ts')
+      ? { code: code.replace(/= (".*");/g, '= String($1);'), map: null }
+      : null;
+  },
+};
+
 /**
  * Build the JavaScript resource embedded by Blok.Server.
  *
@@ -29,6 +47,7 @@ export async function buildServerRuntime(outDir = defaultOutDir) {
   try {
     await build({
       configFile: false,
+      plugins: [oneEntityTable],
       build: {
         copyPublicDir: false,
         emptyOutDir: true,

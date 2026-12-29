@@ -54,6 +54,13 @@ internal sealed class SyncSocketMember : ICollabMember
   /// <summary>How long a peer gets to answer our close before the socket is torn down.</summary>
   private static readonly TimeSpan DefaultCloseGrace = TimeSpan.FromSeconds(5);
 
+  /// <summary>
+  /// How long our close may wait behind a message the peer does not take. The
+  /// default keep-alive gives a silent peer as long. Sooner would cut a slow
+  /// one in the middle of a message it is still taking.
+  /// </summary>
+  private static readonly TimeSpan DefaultStuckClose = TimeSpan.FromSeconds(45);
+
   private readonly Channel<Outbound> outbound = Channel.CreateUnbounded<Outbound>(
       new UnboundedChannelOptions { SingleReader = true, SingleWriter = false });
   private readonly Channel<Inbound> ahead = Channel.CreateUnbounded<Inbound>(
@@ -66,9 +73,11 @@ internal sealed class SyncSocketMember : ICollabMember
   private bool serving;
   private readonly long maxQueuedBytes;
   private readonly TimeSpan closeGrace;
+  private readonly TimeSpan stuckClose;
   private readonly TimeProvider time;
   private readonly SyncInboundBudget? inbound;
   private readonly Func<CancellationToken, ValueTask<bool>>? recheckAccess;
+  private readonly TaskCompletionSource closing = new(TaskCreationOptions.RunContinuationsAsynchronously);
   private long queuedBytes;
   private StrongBox<SyncCloseFrame>? requestedClose;
 
@@ -82,13 +91,15 @@ internal sealed class SyncSocketMember : ICollabMember
       CollabOperationSource protocolSource = CollabOperationSource.ClientV1,
       Func<CancellationToken, ValueTask<bool>>? recheckAccess = null,
       TimeProvider? time = null,
-      bool followsAccess = false)
+      bool followsAccess = false,
+      TimeSpan? stuckClose = null)
   {
     CanWrite = canWrite;
     AcceptsControlFrames = acceptsControlFrames;
     this.maxQueuedBytes = maxQueuedBytes;
     this.inbound = inbound;
     this.closeGrace = closeGrace ?? DefaultCloseGrace;
+    this.stuckClose = stuckClose ?? DefaultStuckClose;
     ActorId = actorId;
     ProtocolSource = protocolSource;
     FollowsAccess = followsAccess;
@@ -171,6 +182,7 @@ internal sealed class SyncSocketMember : ICollabMember
 
     outbound.Writer.TryWrite(new Outbound(null, close));
     outbound.Writer.TryComplete();
+    closing.TrySetResult();
   }
 
   /// <summary>
@@ -189,6 +201,7 @@ internal sealed class SyncSocketMember : ICollabMember
   {
     using var receiving = CancellationTokenSource.CreateLinkedTokenSource(requestAborted);
     var pump = PumpAsync(socket, receiving, requestAborted);
+    _ = CutWhenTheCloseIsStuckAsync(pump, receiving);
     var faulted = false;
 
     try
@@ -251,6 +264,23 @@ internal sealed class SyncSocketMember : ICollabMember
     }
     catch (OperationCanceledException)
     {
+    }
+  }
+
+  private async Task CutWhenTheCloseIsStuckAsync(Task pump, CancellationTokenSource receiving)
+  {
+    if (await Task.WhenAny(closing.Task, pump) == pump)
+    {
+      return;
+    }
+
+    try
+    {
+      await pump.WaitAsync(stuckClose, CancellationToken.None);
+    }
+    catch (TimeoutException)
+    {
+      TryCancel(receiving, TimeSpan.Zero);
     }
   }
 

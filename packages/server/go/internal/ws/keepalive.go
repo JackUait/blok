@@ -8,6 +8,9 @@ import (
 // keepAlive is KeepAlivePingState: a ping carries a counter, only an
 // 8-byte pong with that counter answers it, and data received pushes the
 // next ping back. Guarded by Conn.stateMu.
+//
+// Unlike .NET's, it does not take a client for dead because the server is
+// busy: see busyLocked.
 type keepAlive struct {
 	delay, timeout time.Duration
 	payload        int64
@@ -15,7 +18,7 @@ type keepAlive struct {
 	// A pong answers only a ping that was written; one that races ahead of
 	// the write is held until the write returns.
 	pingWritten, earlyPong bool
-	pingDeadline           time.Time
+	pingAt, pingDeadline   time.Time
 	nextPing               time.Time
 	fault                  error
 }
@@ -42,6 +45,28 @@ func (c *Conn) startKeepAlive(delay, timeout time.Duration) {
 	}()
 }
 
+// busyLocked keeps a live client while nobody receives, because its pong
+// then lies unread behind earlier messages. Any byte since the ping
+// answers it. With a full read-ahead the server itself has stopped reading,
+// so silence says nothing and the time for the answer starts anew. Receive
+// sees the pong itself, and nothing else will do then. A ping that is not
+// written yet has no answer: a peer that reads nothing is cut as ever.
+func (k *keepAlive) busyLocked(ahead *readAhead, now time.Time) {
+	lastCame, full := ahead.life()
+	if next := lastCame.Add(k.delay); next.After(k.nextPing) {
+		k.nextPing = next
+	}
+	if !k.pingSent || !k.pingWritten {
+		return
+	}
+	if lastCame.After(k.pingAt) {
+		k.pingSent = false
+		k.pingDeadline = time.Time{}
+	} else if full {
+		k.pingDeadline = now.Add(k.timeout)
+	}
+}
+
 func (c *Conn) heartbeat() {
 	if c.keepAlive == nil {
 		// .NET queues one pong per tick behind a stuck send; one waiting
@@ -61,6 +86,9 @@ func (c *Conn) heartbeat() {
 		return
 	}
 	now := time.Now()
+	if !c.receiving.Load() {
+		k.busyLocked(c.ahead, now)
+	}
 	send := false
 	if k.pingSent {
 		if now.After(k.pingDeadline) {
@@ -73,7 +101,7 @@ func (c *Conn) heartbeat() {
 	} else if now.After(k.nextPing) {
 		k.pingSent = true
 		k.pingWritten, k.earlyPong = false, false
-		k.pingDeadline = now.Add(k.timeout)
+		k.pingAt, k.pingDeadline = now, now.Add(k.timeout)
 		k.payload++
 		send = true
 	}

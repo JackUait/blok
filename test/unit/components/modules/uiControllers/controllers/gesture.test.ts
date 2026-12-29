@@ -14,6 +14,7 @@ describe('GestureController', () => {
   let blockMenu: HTMLElement | null;
   let noteUserInput: ReturnType<typeof vi.fn>;
   let landHeldUserEdits: ReturnType<typeof vi.fn>;
+  let noteUserAct: ReturnType<typeof vi.fn>;
 
   const key = (init: KeyboardEventInit): void => {
     input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, ...init }));
@@ -44,13 +45,14 @@ describe('GestureController', () => {
     yjs = { beginGesture: vi.fn(), holdCapture: vi.fn(), releaseCapture: vi.fn(), stepHeld: false };
     noteUserInput = vi.fn();
     landHeldUserEdits = vi.fn();
+    noteUserAct = vi.fn();
     controller = new GestureController({ config: {}, eventsDispatcher: {} } as unknown as ModuleConfig);
     controller.state = {
       YjsManager: yjs,
       BlockSelection: { get anyBlockSelected() {
         return selectedBlocks;
       } },
-      BlockManager: { getBlockByChildNode: () => ({ inputs: [input], tool: { isLineBreaksEnabled: lineBreaks } }), noteUserInput, landHeldUserEdits },
+      BlockManager: { getBlockByChildNode: () => ({ inputs: [input], tool: { isLineBreaksEnabled: lineBreaks } }), noteUserInput, noteUserAct, landHeldUserEdits },
       BlockSettings: { contains: (node: HTMLElement) => blockMenu?.contains(node) === true },
       // Bold defers to the browser at a caret; code writes a placeholder.
       Tools: { inlineTools: new Map([
@@ -142,6 +144,23 @@ describe('GestureController', () => {
     }
     expect(noteUserInput).toHaveBeenCalledTimes(6);
     expect(noteUserInput).toHaveBeenCalledWith(input);
+  });
+
+  it.each(['paste', 'cut', 'drop', 'click', 'pointerdown', 'compositionstart', 'beforeinput', 'input'])('tells that a person acts on a %s before the editor handles it', (type) => {
+    const seen: number[] = [];
+
+    input.addEventListener(type, () => seen.push(noteUserAct.mock.calls.length), { once: true });
+    input.dispatchEvent(new Event(type, { bubbles: true }));
+
+    expect(seen).toEqual([1]);
+  });
+
+  it('tells that a person acts on any key but one that only moves or modifies', () => {
+    [{ key: 'b', metaKey: true }, { key: 'Enter' }, { key: 'x' }].forEach(key);
+    expect(noteUserAct).toHaveBeenCalledTimes(3);
+
+    [{ key: 'Meta' }, { key: 'ArrowLeft' }].forEach(key);
+    expect(noteUserAct).toHaveBeenCalledTimes(3);
   });
 
   // The last key's edit is still held in the frame after an undo. It belongs
@@ -483,7 +502,7 @@ describe('GestureController', () => {
     controller.state = {
       YjsManager: yjs,
       BlockSelection: { anyBlockSelected: false },
-      BlockManager: { getBlockByChildNode: () => undefined, noteUserInput, landHeldUserEdits },
+      BlockManager: { getBlockByChildNode: () => undefined, noteUserInput, noteUserAct, landHeldUserEdits },
       PageTitle: { titleElement: title },
     } as unknown as BlokModules;
 

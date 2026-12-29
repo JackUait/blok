@@ -219,7 +219,7 @@ impl Room {
             LookupOutcome::Conflict => return reject("operation-id-conflict"),
             LookupOutcome::NotCommitted => {}
         }
-        let Some(applied) = self.apply_remote_locked(st, update) else {
+        let Some(applied) = self.apply_whole_locked(st, update) else {
             return reject("invalid-update");
         };
         // A reload's residual round resends the whole delete set (see the v1

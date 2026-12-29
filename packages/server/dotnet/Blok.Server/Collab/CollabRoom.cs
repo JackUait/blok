@@ -504,25 +504,96 @@ internal sealed class CollabRoom : IDisposable
 
       var access = await MemberAccessLockedAsync(membership.Member, cancellationToken);
 
-      if (access != MemberAccess.Allowed)
+      if (!KeepsPlaceLocked(membership, access, wrote))
       {
-        ExpelLocked(
-            membership,
-            access == MemberAccess.Unknown ? CollabCloseReason.AccessUnknown : CollabCloseReason.Forbidden);
         expelled++;
-
-        continue;
-      }
-
-      var writes = membership.Member.CanWrite;
-
-      if (writes != wrote && membership.Member.FollowsAccess)
-      {
-        Send(membership, SyncWire.Encode(new AccessFrame(writes)));
       }
     }
 
     return expelled;
+  }
+
+  /// <summary>Waits for the document without a limit: a member that is not asked would keep its old right.</summary>
+  internal Task<(int Expelled, Exception? Failure)> RecheckEverybodyAsync(Exception? earlier)
+  {
+    return RunAsync(() => RecheckEverybodyLockedAsync(earlier), CancellationToken.None);
+  }
+
+  /// <summary>Closes every member that is not checked in time. The failure is added to an earlier one.</summary>
+  private async Task<(int Expelled, Exception? Failure)> RecheckEverybodyLockedAsync(Exception? earlier)
+  {
+    if (state != RoomState.Ready)
+    {
+      return (0, earlier);
+    }
+
+    var expelled = 0;
+    var failure = await CollabHostChange.RunAsync(
+        async limit =>
+        {
+          var late = false;
+
+          foreach (var membership in members.ToArray())
+          {
+            var wrote = membership.Member.CanWrite;
+            var access = await MemberAccessInTimeAsync(membership.Member, limit);
+            late |= access is null;
+
+            if (!KeepsPlaceLocked(membership, access ?? MemberAccess.Unknown, wrote))
+            {
+              expelled++;
+            }
+          }
+
+          if (late)
+          {
+            limit.ThrowIfCancellationRequested();
+          }
+        },
+        timeProvider,
+        earlier);
+
+    return (expelled, failure);
+  }
+
+  /// <summary>Null when the time is over. Does not wait for a check that ignores its token.</summary>
+  private async Task<MemberAccess?> MemberAccessInTimeAsync(ICollabMember member, CancellationToken limit)
+  {
+    if (limit.IsCancellationRequested)
+    {
+      return null;
+    }
+
+    try
+    {
+      return await MemberAccessLockedAsync(member, limit).WaitAsync(limit);
+    }
+    catch (OperationCanceledException) when (limit.IsCancellationRequested)
+    {
+      return null;
+    }
+  }
+
+  /// <summary>Closes a member without access; tells one that stays when its right to write changed.</summary>
+  private bool KeepsPlaceLocked(CollabMembership membership, MemberAccess access, bool wrote)
+  {
+    if (access != MemberAccess.Allowed)
+    {
+      ExpelLocked(
+          membership,
+          access == MemberAccess.Unknown ? CollabCloseReason.AccessUnknown : CollabCloseReason.Forbidden);
+
+      return false;
+    }
+
+    var writes = membership.Member.CanWrite;
+
+    if (writes != wrote && membership.Member.FollowsAccess)
+    {
+      Send(membership, SyncWire.Encode(new AccessFrame(writes)));
+    }
+
+    return true;
   }
 
   /// <summary>
@@ -553,13 +624,10 @@ internal sealed class CollabRoom : IDisposable
 
     try
     {
-      var expelled = 0;
       var failure = await CollabHostChange.RunAsync(change, timeProvider);
-      // Also after a failure: the change may have been made all the same.
-      failure = await CollabHostChange.RunAsync(
-          async limit => expelled = await RecheckAccessLockedAsync(limit), timeProvider, failure);
 
-      return (expelled, failure);
+      // Also after a failure: the change may have been made all the same.
+      return await RecheckEverybodyLockedAsync(failure);
     }
     finally
     {
@@ -2491,8 +2559,12 @@ internal sealed class CollabRoom : IDisposable
   /// update is applied like any other (Locked Decision 9). Answers the
   /// engine's own account of what the apply did, or null when nothing was
   /// applied.
+  ///
+  /// <paramref name="whole"/> also refuses an update that would only wait: a
+  /// v2 client drops its copy on the acknowledgement. A v1 peer gets none,
+  /// and may send the base later.
   /// </summary>
-  private ApplyResult? ApplyRemoteLocked(byte[] update)
+  private ApplyResult? ApplyRemoteLocked(byte[] update, bool whole = false)
   {
     var inspection = UpdateInspector.Inspect(update);
 
@@ -2506,6 +2578,14 @@ internal sealed class CollabRoom : IDisposable
 
     try
     {
+      if (whole && doc!.ParksNew(inspection.Decoded))
+      {
+        log?.Invoke(
+            $"collab: room \"{DocId}\" dropped an update that needs changes it does not have");
+
+        return null;
+      }
+
       var applied = doc!.ApplyUpdate(inspection.Decoded);
 
       return applied.Outcome == ApplyOutcome.Applied ? applied : null;
@@ -2933,7 +3013,7 @@ internal sealed class CollabRoom : IDisposable
         break;
     }
 
-    if (ApplyRemoteLocked(operation.Update) is not { } applied)
+    if (ApplyRemoteLocked(operation.Update, whole: true) is not { } applied)
     {
       RejectLocked(membership, operation, "invalid-update");
 

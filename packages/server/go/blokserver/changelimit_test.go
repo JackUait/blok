@@ -104,7 +104,7 @@ type limitedApp struct {
 	hook   *limitedHook
 }
 
-func startLimited(t testing.TB, document string, journal bool) *limitedApp {
+func startLimited(t testing.TB, document string, journal bool, configure ...func(*Options)) *limitedApp {
 	t.Helper()
 	host := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet {
@@ -123,6 +123,9 @@ func startLimited(t testing.TB, document string, journal bool) *limitedApp {
 	o.CollabInboundFramesPerSecond = &off
 	o.RateLimitPerMinute = 100000
 	o.Authorization = hook
+	for _, change := range configure {
+		change(&o)
+	}
 	server, err := New(o)
 	if err != nil {
 		t.Fatal(err)
@@ -486,6 +489,67 @@ func TestAnUpdateWithMissingPartsIsRefusedToALimitedWriter(t *testing.T) {
 	if document, _ := a.state(); strings.Count(document, `"type":"database"`) != 1 {
 		t.Errorf("the refused part came back: %s", document)
 	}
+}
+
+// The room sends what it holds parked to everyone who joins, and their
+// closing sync sends it back. Refused, a client takes the room again and
+// sends it again, without end.
+func TestAWriterUnderARuleWorksInARoomThatHoldsAParkedPart(t *testing.T) {
+	a := startLimited(t, limitedDocument, true)
+	ada := a.join("ada", "blok-sync.v1")
+	_ = ada.ops(`[{"op":"insert","id":"new1","after":"text","block":{"type":"paragraph","data":{}}}]`)
+	ada.send(wire.SyncUpdate{Update: ada.raw(func(tx *yjs.Transaction) {
+		ada.block("new1").Set(tx, jsjson.FromString("type"), jsjson.FromString("toggle"))
+	})})
+	ada.settle()
+
+	ben := a.join("ben", "blok-sync.v2")
+	if !ben.doc.HasPending() {
+		t.Fatal("the room holds nothing parked")
+	}
+	vector := ben.doc.EncodeStateVector()
+	back := func() []byte {
+		update, err := ben.doc.EncodeStateAsUpdate(vector)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return update
+	}
+	a.refuses(t, func() {
+		if code := ben.submit(back()); code != "" {
+			t.Errorf("the closing sync was refused: %s", code)
+		}
+	})
+	insert := func(id string) string {
+		return `[{"op":"insert","id":"` + id + `","after":"text","block":{"type":"paragraph","data":{}}}]`
+	}
+	if code := ben.submit(ben.ops(insert("ben1"))); code != "" {
+		t.Errorf("a normal edit was refused: %s", code)
+	}
+	_ = ben.ops(insert("ben2"))
+	if code := ben.submit(back()); code != "" {
+		t.Errorf("new words beside the parked part were refused: %s", code)
+	}
+	if document, _ := a.state(); !strings.Contains(document, "ben1") || !strings.Contains(document, "ben2") {
+		t.Errorf("an edit is missing: %s", document)
+	}
+
+	// The rule still holds for what comes with it.
+	a.refuses(t, func() {
+		_ = ben.ops(replaceBase)
+		if code := ben.submit(back()); code != "change-not-allowed" {
+			t.Errorf("a refused change beside the parked part got %q", code)
+		}
+	})
+	eve := a.join("ben", "blok-sync.v2")
+	_ = eve.ops(insert("eve1"))
+	a.refuses(t, func() {
+		if code := eve.submit(eve.raw(func(tx *yjs.Transaction) {
+			eve.block("eve1").Set(tx, jsjson.FromString("type"), jsjson.FromString("database"))
+		})); code != "change-not-allowed" {
+			t.Errorf("a newly parked part got %q", code)
+		}
+	})
 }
 
 // An offline edit is judged by the rights at the time it arrives.

@@ -23,7 +23,11 @@ public interface ICollabRoomManager
   /// <summary>
   /// Closes revoked members of a live document and returns their count. A client
   /// that offered blok-sync.access and may still read is not closed when it
-  /// loses or regains write: it is told, and stays.
+  /// loses or regains write: it is told, and stays. A check that fails closes
+  /// its member with 4503, and the client comes back to be checked again.
+  ///
+  /// When the token ends first, the members that were not asked yet keep their
+  /// rights, and the call throws. Call it again then.
   /// </summary>
   ValueTask<int> RecheckAccessAsync(
       string documentId,
@@ -39,6 +43,10 @@ public interface ICollabRoomManager
   /// <paramref name="change"/>, where the host commits the new rights, and
   /// rechecks every connection as <see cref="RecheckAccessAsync"/> does. No
   /// message is served between the change and the recheck.
+  ///
+  /// The recheck has 5 seconds for all connections together. Who is not checked
+  /// by then is closed with 4503 and comes back to be checked again. The call
+  /// then throws an <see cref="OperationCanceledException"/>.
   ///
   /// What comes after the call does not lengthen the wait, and a connection
   /// that ended is not waited for. The server reads about 1 MiB ahead for each

@@ -516,4 +516,41 @@ test.describe('read-only toggle coordination with controllers', () => {
 
     expect(blocksCountReadOnly).toBe(2);
   });
+
+  test.describe('at the end of a long page', () => {
+    const long: OutputData = {
+      blocks: Array.from({ length: 80 }, (_, index) => ({ type: 'paragraph',
+        data: { text: `Line ${index}` } })),
+    };
+    /** Switches the open page, waits until it is drawn, and tells where the last line stands. */
+    const placeAfter = (page: Page, readOnly?: boolean): Promise<number> => page.evaluate(async ({ state, selector }) => {
+      if (state !== null) {
+        await window.blokInstance?.readOnly.set(state);
+      }
+      await new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      });
+
+      return [...document.querySelectorAll(selector)].at(-1)?.getBoundingClientRect().top ?? NaN;
+    }, { state: readOnly ?? null,
+      selector: PARAGRAPH_SELECTOR });
+
+    test('a switch to reading and back leaves the page where it is', async ({ page }) => {
+      await createBlok(page, { data: long,
+        readOnly: false });
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const before = await placeAfter(page);
+
+      expect(await page.evaluate(() => window.scrollY), 'the page is too short to scroll').toBeGreaterThan(300);
+      expect(Math.abs(await placeAfter(page, true) - before), 'after the switch to reading').toBeLessThanOrEqual(1);
+      expect(Math.abs(await placeAfter(page, false) - before), 'after the switch back').toBeLessThanOrEqual(1);
+    });
+
+    test('a page opened for reading has no empty room under its text', async ({ page }) => {
+      await createBlok(page, { data: long,
+        readOnly: true });
+
+      expect(await page.locator(BOTTOM_ZONE_SELECTOR).evaluate((zone) => zone.getBoundingClientRect().height)).toBe(0);
+    });
+  });
 });

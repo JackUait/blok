@@ -321,8 +321,14 @@
   .pe-0\.5 {
     padding-inline-end: calc(var(--spacing) * 0.5);
   }
+  .pe-1\.5 {
+    padding-inline-end: calc(var(--spacing) * 1.5);
+  }
   .pe-\[0\.9em\] {
     padding-inline-end: 0.9em;
+  }
+  .pe-\[7\.6px\] {
+    padding-inline-end: 7.6px;
   }
   .pt-\[var\(--blok-block-padding-top\,0px\)\] {
     padding-top: var(--blok-block-padding-top,0px);
@@ -1488,10 +1494,12 @@
 }
 :where([data-blok-interface=blok]) {
   --_blok-indent-step-default: 30px;
+  --_blok-end-step: 6px;
   --_blok-slot-indent-step: var(--blok-block-indent-step, var(--_blok-indent-step-default));
 }
 :where([data-blok-element]) {
   margin-inline-start: calc(var(--_blok-block-depth, 0) * var(--blok-block-indent-step, var(--_blok-indent-step-default)) + var(--_blok-slot-depth, 0) * var(--_blok-slot-indent-step, 0px));
+  margin-inline-end: calc(var(--_blok-block-depth, 0) * min(var(--_blok-end-step), var(--blok-block-indent-step, var(--_blok-indent-step-default))) + var(--_blok-slot-depth, 0) * min(var(--_blok-end-step), var(--_blok-slot-indent-step, 0px)) + var(--_blok-end-depth, 0) * var(--_blok-end-step));
 }
 :where([data-blok-nested-blocks]) {
   --blok-block-indent-step: 0px;
@@ -1630,7 +1638,7 @@
   }
 }
 [data-blok-columns] {
-  --blok-column-gutter: min(46px, 4vw);
+  --blok-column-gutter: calc(min(46px, 4vw) + 12px);
 }
 @media (hover: hover) {
   [data-blok-tabs]:hover {

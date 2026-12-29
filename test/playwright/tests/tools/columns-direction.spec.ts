@@ -314,10 +314,30 @@ for (const dir of ['ltr', 'rtl'] as const) {
       expect(savedColumnTexts(await saveBlok(page))).toEqual(expected);
       expect(inStartOrder(await columnsLeftToRight(page), dir)).toEqual(expected);
       expect(bar).not.toBeNull();
-      // Notion: between-column bar is 4px wide with outer edge 8px out of the next column's content box (center at 6px).
-      const expectedBarCenter = dir === 'ltr' ? (bar?.contentLeft ?? 0) - 6 : (bar?.contentRight ?? 0) + 6;
+      // Notion: the bar is 4px wide, its outer edge 8px out of the next column's box, which is 6px out of the content.
+      const expectedBarCenter = dir === 'ltr' ? (bar?.contentLeft ?? 0) - 12 : (bar?.contentRight ?? 0) + 12;
 
       expect(Math.abs((bar?.center ?? 0) - expectedBarCenter)).toBeLessThan(2);
+    });
+
+    test('the line band before a column stacks into that column, in the lower half of its last block too', async ({ page }) => {
+      await createBlok(page, dir, twoColumns());
+
+      const from = await handleOf(page, 'Newcomer');
+      const gutter = await page.getByTestId('column-resizer').first().boundingBox();
+      const target = await page.getByText('Col B', { exact: true }).boundingBox();
+
+      if (!gutter || !target) {
+        throw new Error('missing box');
+      }
+
+      await startDrag(page, from, dir === 'ltr' ? gutter.x + gutter.width - 10 : gutter.x + 10, target.y + target.height * 0.8);
+      await finishDrag(page);
+
+      const saved = await saveBlok(page);
+
+      expect(saved.blocks.filter(block => block.type === 'column').map(block => block.id)).toEqual(['c1', 'c2']);
+      expect(saved.blocks.find(block => block.id === 'n')?.parent).toBe('c2');
     });
 
     test('dragging the divider right grows the column on its left', async ({ page }) => {

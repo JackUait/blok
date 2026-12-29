@@ -843,9 +843,11 @@ export class DropTargetDetector {
         : undefined;
     }
     const child = span(contentOf(firstChild));
+    // The end of the child's block box.
+    const childEnd = child.end + DRAG_CONFIG.blockBoxOutset;
     const endEdge = isRtl ? 'left' : 'right';
 
-    if (x <= child.end) {
+    if (x <= childEnd) {
       // A toggle's child line: Notion's code reach (r10: 28 out is a child's; r7: 2px into the box under the last row).
       // A callout's or quote's: r9's walk beside a callout (25-28 out).
       // Beside a short toggle's earlier rows, r9's 27 (Notion's 3px walk: root line at 377, child line at 380).
@@ -871,7 +873,7 @@ export class DropTargetDetector {
     }
     // A callout's or quote's child keeps its own bar past its block box: Blok's
     // columns in a container (USER 12-10). Notion shows the container's zones there.
-    const childBar = isToggle || (!pastBox && x > child.end + DRAG_CONFIG.blockBoxOutset);
+    const childBar = isToggle || (!pastBox && x > childEnd + DRAG_CONFIG.blockBoxOutset);
 
     if (childBar && this.besideChildRow(container, clientY)) {
       return undefined;
@@ -1104,9 +1106,8 @@ export class DropTargetDetector {
       ? box.right + DRAG_CONFIG.blockBoxOutset - child * step
       : box.left - DRAG_CONFIG.blockBoxOutset + child * step;
     // Left to right, past the child line's end the pointer is out of its band
-    // (Notion r6 item 12). The line ends 6px in from the row's box per level:
-    // on the content's edge on the page, 6px inside it in a callout.
-    const [left, right] = isRtl ? [box.left, lineStart] : [lineStart, box.right - this.wrappingLevels(block) * NEST_END_STEP];
+    // (Notion r6 item 12). It ends one 6px step in from the row's box: on the content's edge.
+    const [left, right] = isRtl ? [box.left, lineStart] : [lineStart, box.right];
     const inBand = clientX >= left - DRAG_CONFIG.lineBandReach && clientX <= right;
 
     return inBand ? child : byX;
@@ -1125,7 +1126,7 @@ export class DropTargetDetector {
     }
 
     const isRtl = getElementDirection(content) === 'rtl';
-    const line = block.name === 'quote' ? this.intoQuoteLine(holder, isRtl) : this.childSlotLine(block, content, sourceBlock, isRtl);
+    const line = block.name === 'quote' ? this.intoQuoteLine(holder) : this.childSlotLine(block, content, sourceBlock, isRtl);
 
     if (line === null) {
       return null;
@@ -1157,8 +1158,8 @@ export class DropTargetDetector {
     return middle - NESTED_LINE_LEAD;
   }
 
-  /** A childless quote's into-quote line: from 6px out of its children slot's start to the slot's end (one nested step in). */
-  private intoQuoteLine(holder: HTMLElement, isRtl: boolean): NestedLine | null {
+  /** A childless quote's into-quote line: the box a child would have, 6px out of the slot's content on both sides. */
+  private intoQuoteLine(holder: HTMLElement): NestedLine | null {
     const slot = findOwn(holder, `[${DATA_ATTR.nestedBlocks}]`);
     const rect = slot instanceof HTMLElement ? slot.getBoundingClientRect() : null;
 
@@ -1166,9 +1167,13 @@ export class DropTargetDetector {
       return null;
     }
 
-    return isRtl
-      ? { left: rect.left, right: rect.right + DRAG_CONFIG.blockBoxOutset, top: rect.top }
-      : { left: rect.left - DRAG_CONFIG.blockBoxOutset, right: rect.right, top: rect.top };
+    const style = slot instanceof HTMLElement ? getComputedStyle(slot) : null;
+
+    return {
+      left: rect.left + (parseFloat(style?.paddingLeft ?? '') || 0) - DRAG_CONFIG.blockBoxOutset,
+      right: rect.right - (parseFloat(style?.paddingRight ?? '') || 0) + DRAG_CONFIG.blockBoxOutset,
+      top: rect.top,
+    };
   }
 
   /** A list row's child slot line, or null where nothing may nest under it. */
@@ -1544,8 +1549,9 @@ export class DropTargetDetector {
   ): DropTarget | null {
     const parent = targetBlock.parentId === null ? undefined : this.blockManager.getBlockById(targetBlock.parentId);
 
+    // A column is not stepped out of here: its line band lies left of the child's start.
     // A callout's card pads its children: its bottom line is not beside them (Notion).
-    if (isTopHalf || parent === undefined || !parent.holder.contains(blockHolder) || findOwn(parent.holder, `[${DATA_ATTR.frameSpans}]`) !== null) {
+    if (isTopHalf || parent === undefined || parent.name === 'column' || !parent.holder.contains(blockHolder) || findOwn(parent.holder, `[${DATA_ATTR.frameSpans}]`) !== null) {
       return null;
     }
 
@@ -1812,10 +1818,17 @@ export class DropTargetDetector {
     const outermost = this.outermostContainerOf(targetBlock);
     const outerContent = outermost.holder.querySelector('[data-blok-element-content]');
     const outerRect = (outerContent instanceof HTMLElement ? outerContent : outermost.holder).getBoundingClientRect();
-    // A toggle's child row ends one nest step in from the toggle's box (Notion: bar from 1090).
-    const inToggle = this.isToggleChildRow(targetBlock, outermost);
-    const left = inToggle && direction === 'rtl' ? Math.max(rect.left, outerRect.left + NEST_END_STEP) : rect.left;
-    const right = inToggle && direction !== 'rtl' ? Math.min(rect.right, outerRect.right - NEST_END_STEP) : rect.right;
+    // Notion's side of a flat nested child (a list item's child, an indented
+    // paragraph) is its root parent's: the column takes the whole subtree.
+    const root = this.flatRootOf(targetBlock);
+    const rootContent = root === targetBlock ? null : root.holder.querySelector('[data-blok-element-content]');
+    const ownRect = rootContent instanceof HTMLElement ? rootContent.getBoundingClientRect() : rect;
+    // A toggle's child row keeps its own end, one nest step in from the toggle's
+    // (Notion: bar from 1090). Deeper rows take the bar past the outermost toggle's.
+    const outerEnd = outermost !== targetBlock && isToggleBlock(outermost) && !this.isToggleChildRow(targetBlock, outermost);
+    const endRect = outerEnd ? outerRect : ownRect;
+    const left = direction === 'rtl' ? endRect.left : rect.left;
+    const right = direction === 'rtl' ? rect.right : endRect.right;
     const edge = outsideSideEdge(new DOMRect(left, holderRect.top, right - left, holderRect.height), clientX, clientY, direction);
 
     if (edge === null) {
@@ -1830,10 +1843,6 @@ export class DropTargetDetector {
         ? { block: outermost, edge, depth: 0, parentId: this.findEnclosingColumnId(outermost) }
         : null;
     }
-
-    // Notion's side of a flat nested child (a list item's child, an indented
-    // paragraph) is its root parent's: the column takes the whole subtree.
-    const root = this.flatRootOf(targetBlock);
 
     return {
       block: root,
@@ -2292,12 +2301,13 @@ export class DropTargetDetector {
     };
     const right = boxOf(rightChild);
     const left = boxOf(leftChild);
+    const reach = DRAG_CONFIG.blockBoxOutset + DRAG_CONFIG.sideLineReach;
 
     if (isRtl) {
-      return clientX >= (left?.left ?? Infinity) || clientX <= (right === null ? -Infinity : right.right + DRAG_CONFIG.sideLineReach);
+      return clientX >= (left === null ? Infinity : left.left - DRAG_CONFIG.blockBoxOutset) || clientX <= (right === null ? -Infinity : right.right + reach);
     }
 
-    return clientX <= (left?.right ?? -Infinity) || clientX >= (right === null ? Infinity : right.left - DRAG_CONFIG.sideLineReach);
+    return clientX <= (left === null ? -Infinity : left.right + DRAG_CONFIG.blockBoxOutset) || clientX >= (right === null ? Infinity : right.left - reach);
   }
 
   /**
@@ -2321,10 +2331,13 @@ export class DropTargetDetector {
       .filter(({ rect }) => rect.width > 0);
     const isRtl = getElementDirection(columnList.holder) === 'rtl';
     const distance = ({ rect }: { rect: DOMRect }): number => {
-      const start = isRtl ? rect.right + DRAG_CONFIG.sideLineReach : rect.left - DRAG_CONFIG.sideLineReach;
-      const inBand = isRtl ? clientX <= start && clientX >= rect.left : clientX >= start && clientX <= rect.right;
+      const left = rect.left - DRAG_CONFIG.blockBoxOutset;
+      const right = rect.right + DRAG_CONFIG.blockBoxOutset;
+      const inBand = isRtl
+        ? clientX <= right + DRAG_CONFIG.sideLineReach && clientX >= left
+        : clientX >= left - DRAG_CONFIG.sideLineReach && clientX <= right;
 
-      return inBand ? 0 : Math.min(Math.abs(clientX - rect.left), Math.abs(clientX - rect.right));
+      return inBand ? 0 : Math.min(Math.abs(clientX - left), Math.abs(clientX - right));
     };
     const nearest = columns.reduce<{ column: Block; rect: DOMRect } | null>(
       (best, entry) => (best === null || distance(entry) < distance(best) ? entry : best),
@@ -2590,8 +2603,7 @@ export class DropTargetDetector {
    */
   private deepestLineReaching(clientX: number, direction: TextDirection, slot: { left: number; right: number } | null = null): number {
     const { left, right } = slot ?? this.ui.contentRect;
-    // A slot's children are one level in already: their box ends on the slot's edge.
-    const room = (direction === 'rtl' ? clientX - left : right - clientX) + (slot === null ? DRAG_CONFIG.blockBoxOutset : 0);
+    const room = (direction === 'rtl' ? clientX - left : right - clientX) + DRAG_CONFIG.blockBoxOutset;
 
     return Math.max(0, Math.floor(room / NEST_END_STEP));
   }
@@ -2616,19 +2628,6 @@ export class DropTargetDetector {
     const right = rect.right - (parseFloat(style.paddingRight) || 0);
 
     return new DOMRect(left, rect.top, right - left, rect.height);
-  }
-
-  /** How many non-layout ancestors wrap the block's holder (toggle, callout, quote). */
-  private wrappingLevels(block: Block, seen: Set<string> = new Set()): number {
-    const parent = block.parentId === null || seen.has(block.id) ? undefined : this.blockManager.getBlockById(block.parentId);
-
-    if (parent === undefined) {
-      return 0;
-    }
-
-    const wraps = !LAYOUT_TOOLS.has(parent.name) && parent.holder !== block.holder && parent.holder.contains(block.holder);
-
-    return (wraps ? 1 : 0) + this.wrappingLevels(parent, seen.add(block.id));
   }
 
   /** The nearest non-list ancestor whose holder wraps the block's, unless it is layout. */

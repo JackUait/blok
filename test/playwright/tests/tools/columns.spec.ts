@@ -1689,10 +1689,9 @@ test.describe('Columns tool', () => {
 
     await page.mouse.up();
 
-    // Notion: the bar is 4px wide and its outer edge sits 8px left of the next
-    // column's content box (right edge 4px left of content).
+    // The content starts 6px into the box.
     expect(bar).not.toBeNull();
-    expect(Math.abs((bar?.nextLeft ?? 0) - 4 - (bar?.right ?? 0))).toBeLessThan(1);
+    expect(Math.abs((bar?.nextLeft ?? 0) - 6 - 4 - (bar?.right ?? 0))).toBeLessThan(1);
   });
 
   test('the between-column indicator stays on ONE anchor while the cursor is on the gutter (no flicker)', async ({ page }) => {
@@ -1741,8 +1740,8 @@ test.describe('Columns tool', () => {
     await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2);
     await page.mouse.down();
 
-    // Near the LEFT edge of the between-column strip.
-    await page.mouse.move(gutterBox.x + 4, midY, { steps: 10 });
+    // Near the LEFT edge of the between-column strip, which starts 6px in, on the first column's box.
+    await page.mouse.move(gutterBox.x + 8, midY, { steps: 10 });
     await page.waitForFunction(
       () => document.querySelector('[data-blok-interface=blok]')?.getAttribute('data-blok-dragging') === 'true',
       { timeout: 2000 }
@@ -1750,7 +1749,7 @@ test.describe('Columns tool', () => {
     const nearLeft = await sampleIndicator();
 
     // Near the RIGHT edge of the between-column strip (before the next column's 27px line band).
-    await page.mouse.move(gutterBox.x + 14, midY, { steps: 10 });
+    await page.mouse.move(gutterBox.x + 17, midY, { steps: 10 });
     const nearRight = await sampleIndicator();
 
     await page.mouse.up();

@@ -2337,6 +2337,56 @@ describe('BlockHierarchy', () => {
     });
   });
 
+  describe('updateBlockIndentation() — where a nested list item ends', () => {
+    const END = '--_blok-end-depth';
+    const addSlot = (owner: Block): HTMLElement => {
+      const slot = document.createElement('div');
+
+      slot.setAttribute('data-blok-toggle-children', '');
+      slot.setAttribute('data-blok-nested-blocks', '');
+      owner.holder.appendChild(slot);
+
+      return slot;
+    };
+
+    it('counts its flat levels up to the slot or column that holds it', () => {
+      repository = createRepositoryWithBlocks([
+        { id: 'a', parentId: null, contentIds: ['b'], name: 'list' },
+        { id: 'b', parentId: 'a', contentIds: ['c'], name: 'list' },
+        { id: 'c', parentId: 'b', contentIds: [], name: 'list' },
+        { id: 't', parentId: null, contentIds: ['ta'] },
+        { id: 'ta', parentId: 't', contentIds: ['tb'], name: 'list' },
+        { id: 'tb', parentId: 'ta', contentIds: [], name: 'list' },
+      ]);
+      hierarchy = hierarchyOf(repository);
+
+      const [a, b, c, t, ta, tb] = ['a', 'b', 'c', 't', 'ta', 'tb'].map(requireBlock);
+
+      addSlot(t).append(ta.holder, tb.holder);
+      workingArea.append(a.holder, b.holder, c.holder, t.holder);
+      [a, b, c, ta, tb].forEach(block => hierarchy.updateBlockIndentation(block));
+
+      expect([a, b, c, ta, tb].map(block => block.holder.style.getPropertyValue(END))).toEqual(['', '1', '2', '', '1']);
+    });
+
+    it('drops the count when the item moves to the top level', () => {
+      repository = createRepositoryWithBlocks([
+        { id: 'a', parentId: null, contentIds: ['b'], name: 'list' },
+        { id: 'b', parentId: 'a', contentIds: [], name: 'list' },
+      ]);
+      hierarchy = hierarchyOf(repository);
+
+      const [a, b] = ['a', 'b'].map(requireBlock);
+
+      workingArea.append(a.holder, b.holder);
+      hierarchy.updateBlockIndentation(b);
+      expect(b.holder.style.getPropertyValue(END)).toBe('1');
+
+      hierarchy.setBlockParent(b, null);
+      expect(b.holder.style.getPropertyValue(END)).toBe('');
+    });
+  });
+
   describe('setBlockParent() — cost', () => {
     afterEach(() => {
       vi.restoreAllMocks();

@@ -675,11 +675,11 @@ test.describe('drop line look', () => {
     }
 
     await startDrag(page);
-    // A nested line ends 6px further in per level; the root line runs to the block box's end, 6px past the content.
-    await page.mouse.move(content.x + content.width - 3, child.y + child.height - 9, { steps: 15 });
+    // The nested line ends on its row's box, 6px past the content; the root line 6px further out.
+    await page.mouse.move(content.x + content.width + 3, child.y + child.height - 9, { steps: 15 });
     await expect(page.locator('[data-blok-id="b1"]')).toHaveAttribute('data-blok-drop-parent', '');
 
-    await page.mouse.move(content.x + content.width + 3, child.y + child.height - 9, { steps: 4 });
+    await page.mouse.move(content.x + content.width + 9, child.y + child.height - 9, { steps: 4 });
     await expect(page.locator('[data-blok-drop-parent]')).toHaveCount(0);
     await expect(page.locator('[data-drop-indicator]')).toHaveCount(1);
 
@@ -1070,6 +1070,31 @@ test.describe('drop line look', () => {
     expect(bar.bottom).toBeCloseTo(holder.y + holder.height, 1);
     expect(bar.background).toBe(LINE_BG);
     expect(bar.radius).toBe('0px');
+
+    await page.mouse.up();
+  });
+
+  test('a side bar beside a list row is as tall as the row box, 30px, as Notion\'s', async ({ page }) => {
+    await createBlok(page, {
+      blocks: [
+        { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
+        { id: 'p2', type: 'paragraph', data: { text: 'Second' } },
+        { id: 'l1', type: 'list', data: { text: 'One', style: 'unordered' } },
+        { id: 'l2', type: 'list', data: { text: 'Two', style: 'unordered' } },
+        { id: 'l3', type: 'list', data: { text: 'Three', style: 'unordered' } },
+        { id: 'end', type: 'paragraph', data: { text: 'End' } },
+      ],
+    });
+    const row = await contentBox(page, 'l2');
+
+    await startDrag(page);
+    await page.mouse.move(row.x + row.width + 20, row.y + row.height / 2, { steps: 15 });
+    await expect(page.locator('[data-blok-id="l2"]')).toHaveAttribute('data-drop-indicator', 'right');
+
+    const bar = await pseudoBox(page, '[data-blok-id="l2"]', '::before');
+
+    expect(Math.abs(bar.bottom - bar.top - 30)).toBeLessThanOrEqual(1);
+    expect(Math.abs((bar.top + bar.bottom) / 2 - (row.y + row.height / 2))).toBeLessThanOrEqual(1);
 
     await page.mouse.up();
   });
@@ -1612,11 +1637,11 @@ test.describe('drop under the last list row of a container', () => {
     expect(child.left).toBeCloseTo(text.x - 6 + 30, 0);
     expect(child.rise).toBeLessThan(-4);
 
-    // The child line ends 6px before the row's box; past its end, the callout-level line.
+    // The child line ends 6px before the row's box, on its content's end; past it, the callout-level line.
     const end = text.x + text.width;
 
-    expect(await stateAt(page, end - 7, y)).toMatchObject({ id: 'cb2', tint: 'cb2' });
-    expect(await stateAt(page, end - 4, y)).toMatchObject({ id: 'cb2', tint: 'C', rise: 0 });
+    expect(await stateAt(page, end - 1, y)).toMatchObject({ id: 'cb2', tint: 'cb2' });
+    expect(await stateAt(page, end + 2, y)).toMatchObject({ id: 'cb2', tint: 'C', rise: 0 });
 
     await page.mouse.move(text.x + 200, y, { steps: 3 });
 
@@ -1977,7 +2002,8 @@ test.describe('the gutter beside a tall container', () => {
     const c1 = await holder(page, 'c1');
     const c6 = await holder(page, 'c6');
 
-    await expectThreeZones(page, child.x + child.width + 6, 'co', 'above-co:bottom', 'co:right');
+    // Past the child's block box, 6px out of its content.
+    await expectThreeZones(page, child.x + child.width + 12, 'co', 'above-co:bottom', 'co:right');
 
     // Past a child's block box its own bar stays (Blok's columns in a callout); the padding keeps the zones.
     expect(await shown(page, box.right - 4, box.top + 4)).toEqual(['above-co:bottom']);
@@ -2005,7 +2031,7 @@ test.describe('the gutter beside a tall container', () => {
 
     expect(await shown(page, box.left - 15, Math.round((box.top + box.bottom) / 2))).toEqual(['qt:left']);
     await expectThreeZones(page, box.left - 15, 'qt', 'below-tg:bottom', 'qt:left');
-    await expectThreeZones(page, child.x + child.width + 6, 'qt', 'below-tg:bottom', 'qt:right');
+    await expectThreeZones(page, child.x + child.width + 12, 'qt', 'below-tg:bottom', 'qt:right');
   });
 
   test('the gutter bar shows right after a press beside it, as Notion\'s (bar 4px from the press)', async ({ page }) => {

@@ -55,7 +55,7 @@ describe('shared tool classes mutants', () => {
     });
 
     it('gives the children container its full set', () => {
-      expect(CALLOUT_CHILDREN_CLASSES).toStrictEqual(['flex-1', 'min-w-0']);
+      expect(CALLOUT_CHILDREN_CLASSES).toStrictEqual(['flex-1', 'min-w-0', 'pe-1.5']);
     });
 
     // The wrapper is the only place the callout scale may be applied: the child
@@ -194,8 +194,8 @@ describe('shared tool classes mutants', () => {
       ]);
     });
 
-    it('indents the children container 32px, 2px past the title text', () => {
-      expect(TOGGLE_CHILDREN_CLASSES).toStrictEqual(['ps-8']);
+    it('indents the children container 32px, 2px past the title text, and ends it 6px in', () => {
+      expect(TOGGLE_CHILDREN_CLASSES).toStrictEqual(['ps-8', 'pe-1.5']);
     });
 
     it('leaves the contenteditable focus-ring suppression at the call site', () => {

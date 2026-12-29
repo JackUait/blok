@@ -117,9 +117,10 @@ describe('block drop line follows Notion', () => {
     expect(declOf(main, '[data-drop-indicator="into"]::before', '--_blok-plate-pull-bottom')).toBe('inherit');
   });
 
-  it('a side bar spans the whole block, not the content line', () => {
-    expect(declOf(main, '[data-drop-indicator="left"]::before', 'top')).toBe('var(--drop-indicator-side-top, 0px)');
-    expect(declOf(main, '[data-drop-indicator="left"]::before', 'bottom')).toBe('var(--drop-indicator-side-bottom, 0px)');
+  it('a side bar spans the block box: the holder without what a list sibling overlaps', () => {
+    expect(declOf(main, '[data-drop-indicator="left"]::before', 'top')).toBe('var(--drop-indicator-side-top, var(--_blok-plate-pull-top))');
+    expect(declOf(main, '[data-drop-indicator="left"]::before', 'bottom')).toBe('var(--drop-indicator-side-bottom, max(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)))');
+    expect(declOf(main, '[data-drop-indicator="left"]::before', '--_blok-plate-pull-bottom')).toBe('inherit');
   });
 
   it('shallower depths show blue hint lines, not a grey lead-in', () => {

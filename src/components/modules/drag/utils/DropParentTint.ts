@@ -1,7 +1,6 @@
 import { DATA_ATTR } from '../../../constants';
 import { getElementDirection } from '../../../utils/direction';
 import type { Block } from '../../../block';
-import { NEST_END_STEP } from './nestLevel';
 
 /** Must match the `blok-drop-parent-out` animation in main.css. */
 export const DROP_PARENT_FADE_OUT_MS = 100;
@@ -58,12 +57,11 @@ export class DropParentTint {
   /**
    * Shows the tint on `holder`, or on nothing when it is null.
    * @param holder - the drop parent's holder
-   * @param level - how many blocks the container is nested in: Notion's box ends 6px further in per level
    * @param startIndent - how far in from its content the container's own box starts (a list item's row)
    * @param extendBottom - how far below the holder the box ends (a list item's flat children)
    * @param box - the halo's own insets from the holder's top and bottom, where they are not the plate's
    */
-  public show(holder: HTMLElement | null, level = 0, startIndent = 0, extendBottom = 0, box?: { top?: number; bottom?: number }): void {
+  public show(holder: HTMLElement | null, startIndent = 0, extendBottom = 0, box?: { top?: number; bottom?: number }): void {
     if (holder === this.current) {
       return;
     }
@@ -89,11 +87,10 @@ export class DropParentTint {
     const holderRect = holder.getBoundingClientRect();
     const contentRect = content instanceof HTMLElement ? content.getBoundingClientRect() : holderRect;
 
-    const endInset = level * NEST_END_STEP;
     const isRtl = getElementDirection(holder) === 'rtl';
 
-    holder.style.setProperty('--drop-parent-left', `${contentRect.left - holderRect.left + (isRtl ? endInset : startIndent)}px`);
-    holder.style.setProperty('--drop-parent-right', `${holderRect.right - contentRect.right + (isRtl ? startIndent : endInset)}px`);
+    holder.style.setProperty('--drop-parent-left', `${contentRect.left - holderRect.left + (isRtl ? 0 : startIndent)}px`);
+    holder.style.setProperty('--drop-parent-right', `${holderRect.right - contentRect.right + (isRtl ? startIndent : 0)}px`);
     holder.style.setProperty('--drop-parent-extend', `${extendBottom}px`);
     if (box?.top === undefined) {
       holder.style.removeProperty('--drop-parent-top');

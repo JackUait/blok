@@ -23,6 +23,14 @@ const walkAncestors = (block: Block, getById: Lookup, counts: (parent: Block, ch
 };
 
 /**
+ * How many flat levels a holder's box already ends in by: the multipliers of
+ * its margin-inline-end (hierarchy.ts, main.css).
+ */
+export const drawnFlatDepth = (holder: HTMLElement): number =>
+  ['--_blok-block-depth', '--_blok-slot-depth', '--_blok-end-depth']
+    .reduce((sum, name) => sum + (parseFloat(holder.style.getPropertyValue(name)) || 0), 0);
+
+/**
  * Non-layout ancestors whose holder wraps the block's holder (toggle, callout, quote).
  * Columns and tabs are layout, not a level.
  */

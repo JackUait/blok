@@ -39,4 +39,4 @@ export const TOGGLE_READ_ONLY_TITLE_CLASS = 'cursor-pointer';
 
 /** Indent on the container holding a toggle's child blocks. */
 /** Children start 2px past the title text (30px), as in Notion. */
-export const TOGGLE_CHILDREN_CLASSES: readonly string[] = ['ps-8'];
+export const TOGGLE_CHILDREN_CLASSES: readonly string[] = ['ps-8', 'pe-1.5'];

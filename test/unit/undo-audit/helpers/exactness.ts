@@ -118,6 +118,7 @@ export const VOLATILE_ATTRS = new Set([
   'data-blok-plate-join',
   'data-blok-plate-cover',
   'data-blok-plate-reach',
+  'data-blok-plate-end',
   'data-blok-plate-indent',
   'data-blok-plate-bottom',
 ]);
@@ -228,6 +229,7 @@ const domSnapshot = (root: HTMLElement): unknown[] => {
       // Written by hierarchy.ts reindent; main.css indents with them and reads unset as 0.
       blockDepth: holder.style.getPropertyValue('--_blok-block-depth').replace(/^0$/, ''),
       slotDepth: holder.style.getPropertyValue('--_blok-slot-depth').replace(/^0$/, ''),
+      endDepth: holder.style.getPropertyValue('--_blok-end-depth').replace(/^0$/, ''),
       hidden: holder.hidden || holder.classList.contains('hidden') || holder.style.display === 'none',
       toolRoot: toolRoot?.tagName ?? null,
       attrs,

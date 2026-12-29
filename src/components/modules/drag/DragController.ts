@@ -24,7 +24,7 @@ import { AutoScroll, notionEdgeScrollSpeed } from './utils/AutoScroll';
 import { DragCursor } from './utils/dragCursor';
 import { DropParentTint, HALO_INSET, nestedToggleHalo } from './utils/DropParentTint';
 import { fadeFrozen, freezePaint } from './utils/frozenPaint';
-import { ancestorLevel, boxLevel, containerLevel, NEST_END_STEP } from './utils/nestLevel';
+import { ancestorLevel, boxLevel, containerLevel, drawnFlatDepth, NEST_END_STEP } from './utils/nestLevel';
 import { tableGridRect } from './utils/tableGrid';
 import { finishColumnDropAnimations } from './utils/ColumnDropAnimation';
 import { DRAG_CONFIG, hasPassedThreshold } from './utils/drag.constants';
@@ -856,10 +856,9 @@ export class DragController extends Module {
     if (verticalEdge !== null) {
       if (dropTarget.parentId === dropTarget.block.id && !dropsInto) {
         this.applyChildSlotLine(dropTarget.block);
+      } else if (!dropsInto) {
+        this.applyNestedLineEnd(dropTarget.block, dropTarget.depth);
       }
-      this.applyNestedLineEnd(dropTarget.block, slotLevel);
-    } else {
-      this.applyColumnGapBar(dropTarget.block, dropTarget.edge);
     }
 
     // In a column_list the side bar spans the whole row (USER 2026-12-15).
@@ -889,7 +888,6 @@ export class DragController extends Module {
 
       this.parentTint.show(
         tinted?.holder ?? null,
-        tinted === null ? 0 : this.levelOf(tinted),
         rowIndent,
         subtree === null ? 0 : subtree.extent,
         tinted === null ? undefined : nestedToggleHalo(tinted, id => this.Blok.BlockManager.getBlockById(id)) ?? this.liftNestedHalo(tinted, subtree?.halo ?? this.listRowHalo(tinted), subtree?.last ?? tinted)
@@ -1054,7 +1052,7 @@ export class DragController extends Module {
    * on a parent row covers its whole subtree. The halo is the rows' box 2px in,
    * as Notion's; null when the row has no flat children.
    */
-  private flatSubtree(parent: Block): { extent: number; last: Block; halo: { top: number; bottom: number } } | null {
+  private flatSubtree(parent: Block): { extent: number; last: Block; barBottom: number; halo: { top: number; bottom: number } } | null {
     const { BlockManager } = this.Blok;
     const isUnder = (block: Block, seen: Set<string> = new Set()): boolean => {
       const up = block.parentId === null || seen.has(block.id) ? undefined : BlockManager.getBlockById(block.parentId);
@@ -1076,6 +1074,8 @@ export class DragController extends Module {
     return {
       extent,
       last,
+      // The same bottom as the CSS gives a bar beside one block, but from the last child's box.
+      barBottom: Math.max(0, pull(last, '--_blok-plate-pull-bottom') - pull(last, '--_blok-plate-nest')) - extent,
       halo: {
         top: pull(parent, '--_blok-plate-pull-top') + HALO_INSET,
         bottom: pull(last, '--_blok-plate-pull-bottom') + HALO_INSET - extent,
@@ -1143,47 +1143,17 @@ export class DragController extends Module {
   }
 
   /**
-   * Notion's nested block box ends 6px further in per level, and a column's box
-   * stops at the column's content on a side that faces another column.
+   * Notion's nested block box ends 6px further in per level. The target's own
+   * box already does, so only the levels the drop adds or takes back move the line.
    */
-  private applyNestedLineEnd(block: Block, level: number): void {
+  private applyNestedLineEnd(block: Block, depth: number): void {
     // A list item runs in its own text's direction, which may oppose the editor's.
     const item = findOwn(block.holder, '[role="listitem"]');
     const isRtl = getElementDirection(item instanceof HTMLElement ? item : block.holder) === 'rtl';
-    const endName = isRtl ? '--drop-indicator-side-left' : '--drop-indicator-side-right';
-    const startName = isRtl ? '--drop-indicator-side-right' : '--drop-indicator-side-left';
-    const read = (name: string): number => parseFloat(block.holder.style.getPropertyValue(name)) || 0;
-    const inner = this.innerColumnSides(block);
-    const overhang = inner.start || inner.end
-      ? parseFloat(getComputedStyle(block.holder).getPropertyValue('--blok-dnd-drop-indicator-overhang')) || 0
-      : 0;
-    const end = read(endName) + level * NEST_END_STEP + (inner.end ? overhang : 0);
-
-    block.holder.style.setProperty(endName, `${end}px`);
-
-    if (inner.start) {
-      block.holder.style.setProperty(startName, `${read(startName) + overhang}px`);
-    }
-  }
-
-  /**
-   * A bar in the gap between two columns sits 8px out of the column's box, as
-   * Notion's does, and on that side the box is the column's content, not 6px past it.
-   */
-  private applyColumnGapBar(block: Block, edge: 'top' | 'bottom' | 'left' | 'right'): void {
-    const isRtl = getElementDirection(block.holder) === 'rtl';
-    const inner = this.innerColumnSides(block);
-    const facesColumn = (edge === 'left') !== isRtl ? inner.start : inner.end;
-
-    if (!facesColumn) {
-      return;
-    }
-
-    const name = edge === 'left' ? '--drop-indicator-side-left' : '--drop-indicator-side-right';
+    const name = isRtl ? '--drop-indicator-side-left' : '--drop-indicator-side-right';
     const current = parseFloat(block.holder.style.getPropertyValue(name)) || 0;
-    const overhang = parseFloat(getComputedStyle(block.holder).getPropertyValue('--blok-dnd-drop-indicator-overhang')) || 0;
 
-    block.holder.style.setProperty(name, `${current + overhang}px`);
+    block.holder.style.setProperty(name, `${current + (depth - drawnFlatDepth(block.holder)) * NEST_END_STEP}px`);
   }
 
   /**
@@ -1199,29 +1169,14 @@ export class DragController extends Module {
     }
 
     const holderRect = block.holder.getBoundingClientRect();
+    const padding = slot instanceof HTMLElement ? getComputedStyle(slot) : null;
+    const left = slotRect.left + (parseFloat(padding?.paddingLeft ?? '') || 0);
+    const right = slotRect.right - (parseFloat(padding?.paddingRight ?? '') || 0);
 
-    // The CSS adds the block box's overhang; the child's box starts that far out of the slot too.
-    block.holder.style.setProperty('--drop-indicator-side-left', `${slotRect.left - holderRect.left}px`);
-    block.holder.style.setProperty('--drop-indicator-side-right', `${holderRect.right - slotRect.right}px`);
+    // The CSS adds the block box's overhang; the child's box starts that far out of the slot's content too.
+    block.holder.style.setProperty('--drop-indicator-side-left', `${left - holderRect.left}px`);
+    block.holder.style.setProperty('--drop-indicator-side-right', `${holderRect.right - right}px`);
     block.holder.style.setProperty('--drop-indicator-depth', '0');
-  }
-
-  /** Which inline sides of a block in a column face another column. */
-  private innerColumnSides(block: Block): { start: boolean; end: boolean } {
-    const column = block.holder.closest('[data-blok-column]')?.closest(`[${DATA_ATTR.element}]`);
-
-    if (!(column instanceof HTMLElement)) {
-      return { start: false, end: false };
-    }
-
-    const isColumn = (element: Element | null): boolean => element !== null && element.matches(`[${DATA_ATTR.element}]`) && element.querySelector('[data-blok-column]') !== null;
-    const siblingColumn = (element: Element, next: boolean): boolean => {
-      const sibling = next ? element.nextElementSibling : element.previousElementSibling;
-
-      return sibling !== null && (isColumn(sibling) || siblingColumn(sibling, next));
-    };
-
-    return { start: siblingColumn(column, false), end: siblingColumn(column, true) };
   }
 
   /**
@@ -1260,17 +1215,8 @@ export class DragController extends Module {
     }
 
     // A toggle has no border or icon on that side: as Notion's, the bar sits 8px
-    // out of the child's block box, which ends 6px further in per level.
+    // out of the child's block box.
     if (isOpenToggleBlock(parent) && findOwn(parent.holder, `[${DATA_ATTR.frameSpans}]`) === null) {
-      const isStart = (edge === 'left') !== (getElementDirection(block.holder) === 'rtl');
-
-      if (!isStart) {
-        const name = edge === 'left' ? '--drop-indicator-side-left' : '--drop-indicator-side-right';
-        const current = parseFloat(block.holder.style.getPropertyValue(name)) || 0;
-
-        block.holder.style.setProperty(name, `${current + this.levelOf(block) * NEST_END_STEP}px`);
-      }
-
       return;
     }
 
@@ -1903,7 +1849,7 @@ export class DragController extends Module {
       const subtree = this.flatSubtree(block);
 
       if (subtree !== null) {
-        block.holder.style.setProperty('--drop-indicator-side-bottom', `${-subtree.extent}px`);
+        block.holder.style.setProperty('--drop-indicator-side-bottom', `${subtree.barBottom}px`);
       }
 
       return;

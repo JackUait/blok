@@ -89,8 +89,8 @@ describe('ARROW_STYLES (fixed-size pill, first-line aligned)', () => {
 
 describe('TOGGLE_CHILDREN_STYLES (title alignment)', () => {
   // The title text starts 30px in (2px + 24px arrow + 4px margin); children start 2px past it, as in Notion.
-  it('uses ps-8 to start children 32px in', () => {
-    expect(TOGGLE_CHILDREN_STYLES).toBe('ps-8');
+  it('starts children 32px in and ends them 6px in', () => {
+    expect(TOGGLE_CHILDREN_STYLES).toBe('ps-8 pe-1.5');
   });
 
   it('does not use an em-based indent', () => {

@@ -4196,6 +4196,46 @@ describe('DropTargetDetector', () => {
       document.body.removeChild(columns);
     });
 
+    it('beside a separator, each column keeps its own box and its 27px line band (Notion)', () => {
+      const source = createSideTestBlock({ id: 'source' });
+      const list = createSideTestBlock({ id: 'list', name: 'column_list' });
+      const leftColumn = createSideTestBlock({ id: 'col-left', name: 'column', parentId: 'list' });
+      const leftChild = createSideTestBlock({ id: 'left-child', parentId: 'col-left' });
+      const rightColumn = createSideTestBlock({ id: 'col-right', name: 'column', parentId: 'list' });
+      const rightChild = createSideTestBlock({ id: 'right-child', parentId: 'col-right' });
+      const { columns, resizer } = buildColumnRow(leftColumn, leftChild, rightColumn, rightChild);
+
+      // Contents 300..500 and 558..758, so the boxes end at 506 and start at 552.
+      for (const [column, child, left] of [[leftColumn, leftChild, 300], [rightColumn, rightChild, 558]] as const) {
+        vi.spyOn(column.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(left, 100, 200, 40));
+        stubChildContent(child, 100, 140, left, left + 200);
+        vi.spyOn(child.holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(left, 100, 200, 40));
+      }
+      stubChildContent(list, 100, 200, 300, 758);
+      list.holder.querySelector('[data-blok-element-content]')?.appendChild(columns);
+
+      const det = new DropTargetDetector(
+        createSideUIAdapter(),
+        createSideBlockManager([list, leftColumn, leftChild, rightColumn, rightChild, source])
+      );
+
+      det.setSourceBlocks([source]);
+      document.body.appendChild(list.holder);
+
+      const at = (x: number): string => {
+        const target = det.determineDropTarget(resizer, x, 110, source);
+
+        return target === null ? 'none' : `${target.block.id} ${target.edge}`;
+      };
+
+      expect(at(505)).toBe('left-child top');
+      expect(at(508)).toBe('right-child left');
+      expect(at(523)).toBe('right-child left');
+      expect(at(526)).toBe('right-child top');
+
+      list.holder.remove();
+    });
+
     it('does NOT redirect a gutter drop below 651px (columns stack, no separators)', () => {
       Object.defineProperty(window, 'innerWidth', { value: 650, writable: true, configurable: true });
 

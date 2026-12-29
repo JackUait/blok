@@ -4,8 +4,7 @@
 @import "./styles/blocks-pages.css";
 @import "./styles/blocks-docs.css";
 @import "./styles/blocks-home.css";
-@import "./styles/blocks-live.css";
-@import "./styles/blocks-roadmap.css";
+@import "./styles/blocks-film.css";
 @import "./styles/blocks-shell.css";
 
 @custom-variant dark (&:where(.dark, .dark *));

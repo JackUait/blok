@@ -4,13 +4,16 @@ import { Nav } from '../components/layout/Nav';
 import { PageMain } from '../components/layout/PageMain';
 import { Footer } from '../components/layout/Footer';
 import { Hero } from '../components/home/Hero';
-import { LiveEditorSection } from '../components/home/blocks/LiveEditorSection';
-import { FeaturesSection } from '../components/home/blocks/FeaturesSection';
-import { BoardSection } from '../components/home/blocks/BoardSection';
+import { SaySection } from '../components/home/blocks/SaySection';
+import { ViewsSection } from '../components/home/blocks/ViewsSection';
+import { CellSection } from '../components/home/blocks/CellSection';
+import { PartsSection } from '../components/home/blocks/PartsSection';
+import { NumbersSection } from '../components/home/blocks/NumbersSection';
 import { StackSection } from '../components/home/blocks/StackSection';
 import { CompareSection } from '../components/home/blocks/CompareSection';
 import { TrustSection } from '../components/home/blocks/TrustSection';
-import { MigrationBanner } from '../components/home/blocks/MigrationBanner';
+import { EndSection } from '../components/film/EndSection';
+import { FilmPage } from '../components/film/FilmPage';
 import { useLocalizedHref } from '../contexts/I18nContext';
 import { NAV_LINKS } from '../utils/constants';
 
@@ -48,16 +51,18 @@ export const HomePage: React.FC = () => {
     <>
       <Nav links={NAV_LINKS} />
       <PageMain>
-        <div className="home">
+        <FilmPage>
           <Hero />
-          <LiveEditorSection />
-          <FeaturesSection />
-          <BoardSection />
+          <SaySection />
+          <ViewsSection />
+          <CellSection />
+          <PartsSection />
+          <NumbersSection />
           <StackSection />
           <CompareSection />
           <TrustSection />
-          <MigrationBanner />
-        </div>
+          <EndSection />
+        </FilmPage>
       </PageMain>
       <Footer />
     </>

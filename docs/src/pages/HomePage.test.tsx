@@ -7,19 +7,15 @@ import { HomePage } from './HomePage';
 import { I18nProvider } from '../contexts/I18nContext';
 
 // The sections are other files' business. A marker each shows where the page puts them.
-vi.mock('../components/home/blocks/LiveEditorSection', () => ({
-  LiveEditorSection: () => <div data-blok-testid="live-editor-section" />,
-}));
-vi.mock('../components/home/blocks/FeaturesSection', () => ({ FeaturesSection: () => <div data-blok-testid="features-section" /> }));
-vi.mock('../components/home/blocks/BoardSection', () => ({ BoardSection: () => <div data-blok-testid="board-section" /> }));
+vi.mock('../components/home/blocks/SaySection', () => ({ SaySection: () => <div data-blok-testid="say-section" /> }));
+vi.mock('../components/home/blocks/ViewsSection', () => ({ ViewsSection: () => <div data-blok-testid="views-section" /> }));
+vi.mock('../components/home/blocks/CellSection', () => ({ CellSection: () => <div data-blok-testid="cell-section" /> }));
+vi.mock('../components/home/blocks/PartsSection', () => ({ PartsSection: () => <div data-blok-testid="parts-section" /> }));
+vi.mock('../components/home/blocks/NumbersSection', () => ({ NumbersSection: () => <div data-blok-testid="numbers-section" /> }));
 vi.mock('../components/home/blocks/StackSection', () => ({ StackSection: () => <div data-blok-testid="stack-section" /> }));
-vi.mock('../components/home/blocks/CompareSection', () => ({
-  CompareSection: () => <div data-blok-testid="compare-section" />,
-}));
+vi.mock('../components/home/blocks/CompareSection', () => ({ CompareSection: () => <div data-blok-testid="compare-section" /> }));
 vi.mock('../components/home/blocks/TrustSection', () => ({ TrustSection: () => <div data-blok-testid="trust-section" /> }));
-vi.mock('../components/home/blocks/MigrationBanner', () => ({
-  MigrationBanner: () => <div data-blok-testid="migration-banner" />,
-}));
+vi.mock('../components/film/EndSection', () => ({ EndSection: () => <div data-blok-testid="end-section" /> }));
 
 /** The whole streamed document, deferred Suspense segments included. */
 const renderToStream = (element: React.ReactElement): Promise<string> =>
@@ -75,13 +71,15 @@ describe('HomePage', () => {
 
     expect([...(home?.children ?? [])].map((child) => child.getAttribute('data-blok-testid'))).toEqual([
       'hero-content',
-      'live-editor-section',
-      'features-section',
-      'board-section',
+      'say-section',
+      'views-section',
+      'cell-section',
+      'parts-section',
+      'numbers-section',
       'stack-section',
       'compare-section',
       'trust-section',
-      'migration-banner',
+      'end-section',
     ]);
   });
 

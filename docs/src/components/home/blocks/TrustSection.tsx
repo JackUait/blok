@@ -5,9 +5,11 @@ export const TrustSection: React.FC = () => {
   const { t } = useI18n();
 
   return (
-    <section className="hs s-wrap trust">
-      <blockquote>{t('home.trusted.quote')}</blockquote>
-      <p>{t('home.trusted.stats')}</p>
+    <section className="f-trust" data-blok-testid="trust-section">
+      <div className="f-wrap">
+        <blockquote>{t('home.trusted.quote')}</blockquote>
+        <p>{t('home.trusted.stats')}</p>
+      </div>
     </section>
   );
 };

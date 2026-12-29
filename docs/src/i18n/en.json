@@ -23,7 +23,9 @@
     "pressSlashToSearch": "Press / to focus search",
     "docsSections": "Documentation sections",
     "copy": "Copy",
-    "copied": "Copied"
+    "copied": "Copied",
+    "previous": "Previous",
+    "next": "Next"
   },
   "api": {
     "filterLabel": "Filter API sections",
@@ -1840,61 +1842,131 @@
     "hero": {
       "title": "Editor people know from Notion, inside your own app",
       "ctaGetStarted": "Get started",
-      "ctaTryItOut": "Try it out"
+      "ctaTryItOut": "Try it out",
+      "pageAlt": "A page in Blok with a board inside"
     },
-    "live": {
-      "title": "Don’t read about it. Type.",
-      "loading": "Loading the editor…",
-      "failed": "The editor could not be loaded here.",
-      "hideJson": "Hide the JSON",
-      "showJson": "Show the JSON",
-      "sampleTitle": "Spring launch",
-      "sampleText": "The plan for <b>Atlas 2.0</b>. Change this line and watch the right side.",
-      "sampleTask1": "Book the launch call",
-      "sampleTask2": "Record the demo video"
+    "say": "Text is a block. A picture is a block. A whole database is a block. Move them, nest them, turn one into another.",
+    "views": {
+      "title": "One set of rows. Eleven ways to see it.",
+      "groupLabel": "View",
+      "alt": "A Blok database shown as: {view}",
+      "names": {
+        "table": "Table",
+        "board": "Board",
+        "timeline": "Timeline",
+        "calendar": "Calendar",
+        "gallery": "Gallery",
+        "list": "List",
+        "chart": "Chart",
+        "dashboard": "Dashboard",
+        "map": "Map",
+        "feed": "Feed",
+        "form": "Form"
+      }
     },
-    "features": {
-      "title": "Everything a page needs",
-      "cards": {
-        "text": {
-          "title": "Text that behaves",
-          "text": "Headings, lists, callouts, code and formulas. Type / to add any of them."
+    "cell": {
+      "title": "Every cell is a small editor.",
+      "note": "To-dos, lists, images and code. Inside a cell.",
+      "alt": "A Blok table with to-dos, lists and code inside its cells"
+    },
+    "parts": {
+      "title": "Small parts. All finished.",
+      "label": "Blocks",
+      "items": {
+        "callout": {
+          "title": "Callouts",
+          "text": "A colored box that holds other blocks."
         },
-        "databases": {
-          "title": "Databases",
-          "text": "One set of rows as a table, board, calendar, timeline or chart."
+        "todo": {
+          "title": "To-dos",
+          "text": "Check them off, or nest one inside another."
         },
-        "tables": {
+        "table": {
           "title": "Tables",
-          "text": "Every cell is a small editor. Put lists, images or code inside."
+          "text": "Merge cells, color them, drag rows around."
         },
-        "files": {
-          "title": "Files and embeds",
-          "text": "Images, video, audio and files. Paste a link and it opens in place."
+        "toggle": {
+          "title": "Toggles",
+          "text": "Fold the details. Press the arrow."
         },
-        "together": {
-          "title": "Writing together",
-          "text": "See who is on the page and where they type."
+        "audio": {
+          "title": "Audio",
+          "text": "A drawn waveform with a cover and a title."
         },
-        "ai": {
-          "title": "AI and agents",
-          "text": "Bring your own model. Agents can read and edit pages too."
+        "video": {
+          "title": "Video",
+          "text": "Speed, loop, theater and picture-in-picture."
+        },
+        "tabs": {
+          "title": "Tabs",
+          "text": "Sections across the top or down the side."
+        },
+        "code": {
+          "title": "Code",
+          "text": "Highlighted. Blok guesses the language."
+        },
+        "marks": {
+          "title": "Text styles",
+          "text": "Bold, code, highlights and nine colors."
+        },
+        "heads": {
+          "title": "Folding headings",
+          "text": "Any heading can hide what sits under it."
+        },
+        "mermaid": {
+          "title": "Diagrams",
+          "text": "Type Mermaid and get a picture."
+        },
+        "latex": {
+          "title": "Formulas",
+          "text": "Write LaTeX and see it drawn."
+        },
+        "quote": {
+          "title": "Quotes",
+          "text": "In two sizes."
+        },
+        "columns": {
+          "title": "Columns",
+          "text": "Two to five, side by side."
+        },
+        "image": {
+          "title": "Images",
+          "text": "Crop, straighten and draw on them."
+        },
+        "lists": {
+          "title": "Numbered lists",
+          "text": "They count for you."
+        },
+        "toc": {
+          "title": "Table of contents",
+          "text": "Built from your headings."
+        },
+        "bookmark": {
+          "title": "Bookmarks",
+          "text": "A link becomes a card."
+        },
+        "file": {
+          "title": "Files",
+          "text": "Read them in place, without a download."
         }
-      },
+      }
+    },
+    "numbers": {
+      "title": "All of it is in the box.",
       "blocksValue": "25",
       "blocksLabel": "blocks, built in",
+      "blocksList": "Text, Headings, Lists, To-dos, Toggles, Quotes, Callouts, Code, Tables, Columns, Tabs, Images, Video, Audio, Files, Embeds, Bookmarks, Databases",
       "languagesValue": "69",
-      "languagesLabel": "languages included",
+      "languagesLabel": "interface languages",
       "viewsValue": "11",
-      "viewsLabel": "ways to view a database"
-    },
-    "board": {
-      "title": "See it work",
-      "lead": "A real Blok database, inside a page.",
-      "alt": "A Blok database shown as a board of launch tasks"
+      "viewsLabel": "ways to view a database",
+      "propertiesValue": "24",
+      "propertiesLabel": "property types, from dates to formulas",
+      "embedsValue": "100+",
+      "embedsLabel": "services that open in place when you paste a link"
     },
     "frameworks": {
-      "title": "Drop Blok into your stack",
+      "title": "Drop it into your stack.",
       "vanillaName": "JavaScript",
       "reactName": "React",
       "vueName": "Vue",
@@ -1902,10 +1974,14 @@
       "solidName": "Solid",
       "angularName": "Angular",
       "cdnName": "CDN",
-      "groupLabel": "Framework"
+      "groupLabel": "Framework",
+      "copyCode": "Copy the code",
+      "copyCommand": "Copy the install command",
+      "noInstall": "Nothing to install",
+      "tryLabel": "A Blok editor you can type in"
     },
     "whyBlok": {
-      "title": "Everything the others leave to you",
+      "title": "Everything the others leave to you.",
       "yes": "Yes",
       "tips": {
         "typedJson": "Your content is saved as plain data. Every block has a fixed shape, so your code knows what to expect.",
@@ -1953,10 +2029,8 @@
       "quote": "Blok powers the internal knowledge base behind one of the world’s largest pizza chains.",
       "stats": "1,800+ stores in 25+ countries"
     },
-    "migrationCard": {
-      "title": "Coming from Editor.js?",
-      "text": "Tools convert your saved pages and help change your code.",
-      "viewGuide": "View migration guide"
+    "end": {
+      "title": "Put him to work."
     }
   },
   "footer": {
@@ -2238,21 +2312,25 @@
   "roadmap": {
     "title": "Roadmap",
     "lead": "What Blok can do today, and what we are building next.",
-    "comingLabel": "Coming",
     "status": {
       "building": "In progress",
       "planned": "Planned",
       "new": "New"
     },
-    "comparisonTitle": "Better than in Notion",
+    "comparisonTitle": "Better than in Notion.",
     "source": "Source",
-    "featuresTitle": "All features",
+    "featuresTitle": "All {count} features.",
     "filterLabel": "Show",
     "filter": {
       "all": "All",
       "new": "New"
     },
-    "needsSetup": "Needs setup in your app."
+    "needsSetup": "Needs setup in your app.",
+    "boardAlt": "The Blok roadmap as a Blok board",
+    "newTitle": "New in this release.",
+    "newLabel": "New features",
+    "notion": "Notion: {text}.",
+    "offline": "Offline"
   },
   "changelog": {
     "badge": "Version History",

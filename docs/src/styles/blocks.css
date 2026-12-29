@@ -3,7 +3,8 @@
    buttons and code panels.
    ============================================================ */
 
-:root {
+/* On .dark too: a dark part of a light page must work these out again from its own colors. */
+:root, .dark {
   --sheet: var(--background);
   --paper: var(--card);
   --ink: var(--foreground);

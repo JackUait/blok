@@ -1,6 +1,5 @@
 import { useId } from 'react';
 import { useI18n } from '../../../contexts/I18nContext';
-import { HomeSection } from '../HomeSection';
 
 /** A key under home.whyBlok.cells, or `true` for "Yes". */
 type CellValue = string | true;
@@ -49,7 +48,9 @@ export const CompareSection: React.FC = () => {
   };
 
   return (
-    <HomeSection title={t('home.whyBlok.title')}>
+    <section className="f-pad" data-blok-testid="compare-section">
+      <div className="f-wrap">
+      <h2>{t('home.whyBlok.title')}</h2>
       <div className="cx" role="table">
         {/* The hint is drawn from data-tip and has no text of its own. These carry it to a screen reader. */}
         <div hidden>
@@ -82,6 +83,7 @@ export const CompareSection: React.FC = () => {
           </div>
         ))}
       </div>
-    </HomeSection>
+      </div>
+    </section>
   );
 };

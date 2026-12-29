@@ -31,7 +31,7 @@ describe('RoadmapPage', () => {
   it('starts with what is coming, each with its stage', () => {
     renderRoadmap();
 
-    const coming = within(screen.getByRole('region', { name: 'Coming' })).getAllByRole('listitem');
+    const coming = within(screen.getByTestId('coming-section')).getAllByRole('listitem');
     expect(coming.map((item) => item.querySelector('h2')?.textContent)).toEqual(COMING.map((item) => item.title));
     expect(coming.map((item) => item.querySelector('.pill')?.textContent)).toEqual(['In progress', 'In progress', 'Planned', 'Planned']);
   });
@@ -58,6 +58,15 @@ describe('RoadmapPage', () => {
 
     expect(titles()).toEqual(ALL.filter((feature) => feature.status === 'new').map((feature) => feature.title));
     expect(screen.getByRole('button', { name: 'New' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('counts its features and puts the new ones in a row', () => {
+    renderRoadmap();
+
+    expect(screen.getByRole('heading', { level: 2, name: `All ${ALL.length} features.` })).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'New features' })).getAllByRole('heading').map((heading) => heading.textContent)).toEqual(
+      ALL.filter((feature) => feature.status === 'new').map((feature) => feature.title),
+    );
   });
 
   it('names each feature once', () => {

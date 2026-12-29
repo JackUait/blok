@@ -24,13 +24,18 @@ describe('Hero', () => {
     expect(headline()).toBe(getRouteMetadata('/')?.h1);
   });
 
-  it('is Blok, the headline and the buttons, with no line of text under the headline', () => {
+  it('is the headline and the buttons, with no line of text under the headline', () => {
     renderHero();
 
-    const hero = screen.getByTestId('hero-content');
-    expect([...hero.children].map((child) => child.tagName.toLowerCase())).toEqual(['svg', 'h1', 'div']);
-    expect(hero.querySelector('p')).toBeNull();
-    expect(hero.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    const text = screen.getByTestId('hero-content').querySelector('.f-hero-text');
+    expect([...(text?.children ?? [])].map((child) => child.tagName.toLowerCase())).toEqual(['h1', 'div']);
+  });
+
+  it('shows a live page as a picture with words for it', () => {
+    renderHero();
+
+    const picture = screen.getByRole('img', { name: 'A page in Blok with a board inside' });
+    expect(picture.querySelector('[data-demo="page"]')).toHaveAttribute('inert');
   });
 
   it('sends "Get started", the one yellow button, to the quick start', () => {

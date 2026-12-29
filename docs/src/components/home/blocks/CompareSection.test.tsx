@@ -38,7 +38,7 @@ describe('CompareSection', () => {
   it('renders the heading', () => {
     renderCompare();
 
-    expect(screen.getByRole('heading', { level: 2, name: 'Everything the others leave to you' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Everything the others leave to you.' })).toBeInTheDocument();
   });
 
   it('is a table with Blok and the three others as columns', () => {

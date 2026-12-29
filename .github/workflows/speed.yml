@@ -24,7 +24,7 @@ jobs:
           - part: long document
             files: test/playwright/tests/speed/heavy-document.spec.ts
           - part: the rest
-            files: test/playwright/tests/speed/offscreen-media.spec.ts test/playwright/tests/speed/people.spec.ts test/playwright/tests/speed/reader-start.spec.ts test/playwright/tests/speed/table-gestures.spec.ts test/playwright/tests/speed/undo-in-container.spec.ts
+            files: test/playwright/tests/speed/offscreen-media.spec.ts test/playwright/tests/speed/people.spec.ts test/playwright/tests/speed/remote-changes.spec.ts test/playwright/tests/speed/reader-start.spec.ts test/playwright/tests/speed/table-gestures.spec.ts test/playwright/tests/speed/undo-in-container.spec.ts
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

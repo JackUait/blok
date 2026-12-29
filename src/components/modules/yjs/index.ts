@@ -469,6 +469,13 @@ export class YjsManager extends Module {
     return this.documentStore.toJSON();
   }
 
+  /** See `DocumentStore.keptBlocks`: for reading only. */
+  public keptBlocks(): YjsOutputBlockData[] {
+    this.flushPendingBlockWrites();
+
+    return this.documentStore.keptBlocks();
+  }
+
   /**
    * The ids `toJSON` would emit, in order, without serializing block data.
    * Same barrier as `toJSON` so the reconciler keeps its flush timing.

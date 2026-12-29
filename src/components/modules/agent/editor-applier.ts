@@ -20,7 +20,7 @@ import { isSelfPlacedParent } from '../blockManager/new-block-placement';
 import { adjustCaretOffset, captureCaretAcrossRewrite } from '../blockManager/remote-edit-caret';
 import { readCaretPosition, resolveCaretRange } from '../collaboration/caret-position';
 import type { CaretHistoryEntry } from '../yjs/types';
-import { createRevisionCounter, editorSnapshot } from './editor-snapshot';
+import { createRevisionCounter, KeptSnapshot } from './editor-snapshot';
 import { withoutRepeatedWrites } from './repeated-writes';
 import { isBlockReadOnly, carriesReadOnly } from '../../utils/read-only-blocks';
 import { unconvertibleTools } from '../../utils/tools';
@@ -53,6 +53,7 @@ const rollbackRefused = (error: unknown): Error => {
 export class EditorApplier implements AgentApplier {
   public readonly runtime: 'editor' = 'editor';
   private readonly counter: ReturnType<typeof createRevisionCounter>;
+  private readonly kept: KeptSnapshot;
   /**
    * mergeSteps 'turn': this turn's batch steps, oldest first, still separate so history.undo
    * takes back one batch, as in MCP. seal() joins them into one native step.
@@ -83,6 +84,7 @@ export class EditorApplier implements AgentApplier {
     }
   ) {
     this.counter = createRevisionCounter(Blok);
+    this.kept = new KeptSnapshot(Blok, () => this.revision());
     // Once the user acts or presses Cmd+Z, the turn so far is one step.
     this.stopListening = options.mergeSteps === 'turn'
       ? Blok.YjsManager.onBeforeUserStep(() => {
@@ -189,7 +191,12 @@ export class EditorApplier implements AgentApplier {
   }
 
   public snapshot(): DocSnapshot {
-    return editorSnapshot(this.Blok);
+    return this.kept.read();
+  }
+
+  /** See `KeptSnapshot.forget`. */
+  public forgetSnapshot(): void {
+    this.kept.forget();
   }
 
   public revision(): string {
@@ -552,6 +559,7 @@ export class EditorApplier implements AgentApplier {
   public dispose(): void {
     this.seal();
     this.stopListening();
+    this.kept.stop();
     this.counter.dispose();
   }
 

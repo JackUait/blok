@@ -232,6 +232,16 @@ export class DocumentStore {
 
   private readonly readMoves = (transaction: Y.Transaction): void => this.movedText.observe(transaction);
 
+  /** What `keptBlocks` read from each block's map, until something in that map changes. */
+  private readonly readOutputs = new WeakMap<object, YjsOutputBlockData | null>();
+
+  private readonly forgetReadOutputs = (transaction: Y.Transaction): void => {
+    // Holds every type that contains a change, so also the map of the block around it.
+    for (const type of transaction.changedParentTypes.keys()) {
+      this.readOutputs.delete(type);
+    }
+  };
+
   /** Runs a carried-text write; the undo history replaces it to join the step that typed `typedIn`. */
   public carriedTextWriter: (write: () => void, typedIn: { client: number; clock: number } | null) => void = (write) => write();
 
@@ -240,6 +250,7 @@ export class DocumentStore {
 
   constructor(serializer: YBlockSerializer) {
     this.serializer = serializer;
+    this.ydoc.on('afterTransaction', this.forgetReadOutputs);
     this.ydoc.on('afterTransaction', this.readMoves);
   }
 
@@ -487,11 +498,36 @@ export class DocumentStore {
    * contradicts the parent link (or a child listed under two parents).
    */
   public toJSON(): YjsOutputBlockData[] {
+    return this.outputBlocks((yblock) => this.serializer.yBlockToOutputData(yblock));
+  }
+
+  /**
+   * As `toJSON`, but a block nothing wrote to since the last call is not read
+   * again. Its `data` and `tunes` are the same objects as then: never write to
+   * them, nor give them to a tool or a host.
+   */
+  public keptBlocks(): YjsOutputBlockData[] {
+    // A block already written to in an open transaction is forgotten only at its end.
+    if (this.ydoc._transaction !== null) {
+      return this.toJSON();
+    }
+
+    return this.outputBlocks((yblock) => {
+      const known = this.readOutputs.get(yblock);
+      const block = known === undefined ? this.serializer.yBlockToOutputData(yblock) : known;
+
+      this.readOutputs.set(yblock, block);
+
+      return block;
+    });
+  }
+
+  private outputBlocks(read: (yblock: Y.Map<unknown>) => YjsOutputBlockData | null): YjsOutputBlockData[] {
     const hierarchy = this.hierarchyView();
 
     return this.deriveOrderedIds(hierarchy).flatMap((id) => {
       const yblock = this.yBlocksMap.get(id);
-      const block = yblock instanceof Y.Map ? this.serializer.yBlockToOutputData(yblock) : null;
+      const block = yblock instanceof Y.Map ? read(yblock) : null;
 
       // A peer can write any shape; the readers run inside the observer, so a
       // malformed block is skipped (order slot included), never thrown on.
@@ -3094,6 +3130,7 @@ export class DocumentStore {
     this.orders = new OrderMirror(this.ydoc, this.yBlocksMap, this.yRootOrder);
     this.isPartial = false;
     this.movedText.reset();
+    this.ydoc.on('afterTransaction', this.forgetReadOutputs);
     this.ydoc.on('afterTransaction', this.readMoves);
 
     previous.destroy();

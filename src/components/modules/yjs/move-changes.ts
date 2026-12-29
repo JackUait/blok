@@ -29,18 +29,22 @@ interface Fate extends Range { shift: number | null }
 
 type Deleted = Map<number, Range[]>;
 
+const addTo = <T>(byClient: Map<number, T[]>, client: number, one: T): void => {
+  const known = byClient.get(client);
+
+  if (known === undefined) {
+    byClient.set(client, [one]);
+  } else {
+    known.push(one);
+  }
+};
+
 /** Ranges come in rising order: changes are in the order they were made. */
 class Fates {
   private readonly byClient = new Map<number, Fate[]>();
 
   public add(client: number, fate: Fate): void {
-    const known = this.byClient.get(client);
-
-    if (known === undefined) {
-      this.byClient.set(client, [fate]);
-    } else {
-      known.push(fate);
-    }
+    addTo(this.byClient, client, fate);
   }
 
   /** The first range that ends after `clock`. */
@@ -68,16 +72,6 @@ class Fates {
   }
 }
 
-const addRange = (deleted: Deleted, client: number, range: Range): void => {
-  const known = deleted.get(client);
-
-  if (known === undefined) {
-    deleted.set(client, [range]);
-  } else {
-    known.push(range);
-  }
-};
-
 const encodeChange = (structs: readonly Y.Item[], deleted: Deleted): Uint8Array | null => {
   if (structs.length === 0 && deleted.size === 0) {
     return null;
@@ -87,10 +81,7 @@ const encodeChange = (structs: readonly Y.Item[], deleted: Deleted): Uint8Array 
   const encoder = new Y.UpdateEncoderV1();
   const byClient = new Map<number, Y.Item[]>();
 
-  structs.forEach((struct) => {
-    byClient.set(struct.id.client, byClient.get(struct.id.client) ?? []);
-    byClient.get(struct.id.client)?.push(struct);
-  });
+  structs.forEach((struct) => addTo(byClient, struct.id.client, struct));
   encoder.writeLen(byClient.size);
   byClient.forEach((own, client) => {
     // A number is a gap: the letters in between went with the other half.
@@ -260,11 +251,11 @@ export const moveChanges = ({ room, refused, changes, clientID }: ChangesToMove)
         const to = Math.min(from + len, inside ? fate.to : fate?.from ?? Infinity);
 
         if (!inside) {
-          addRange(kept, client, { from: at.clock, to });
+          addTo(kept, client, { from: at.clock, to });
         } else if (fate.shift === null) {
-          addRange(gone, client, { from: at.clock, to });
+          addTo(gone, client, { from: at.clock, to });
         } else {
-          addRange(kept, clientID, { from: at.clock + fate.shift, to: to + fate.shift });
+          addTo(kept, clientID, { from: at.clock + fate.shift, to: to + fate.shift });
         }
         at.clock = to;
       }

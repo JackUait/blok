@@ -602,17 +602,20 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
     return closed;
   };
 
-  const quarantineRow = (store: IDBObjectStore, row: PendingOperation, reason: string, bytes = row.bytes): void => {
+  const quarantineRow = (store: IDBObjectStore, row: PendingOperation, reason: string, quarantinedAt = Date.now()): void => {
     store.add({
       kind: 'operation',
       lineage: row.lineage,
       reason,
       operationId: row.operationId,
       localOrder: row.localOrder,
-      bytes,
-      quarantinedAt: Date.now(),
+      bytes: row.bytes,
+      quarantinedAt,
     });
   };
+
+  const addRow = (store: IDBObjectStore, { operationId, lineage, format, bytes, createdAt }: PendingOperation, writer: string): IDBRequest<IDBValidKey> =>
+    store.add({ operationId, lineage, format, bytes, createdAt, writer });
 
   /**
    * Walks every outbox row inside one transaction.
@@ -864,14 +867,7 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
           bytes: operation.bytes,
         });
       }
-      allocated.request = outboxStore.add({
-        operationId: operation.operationId,
-        lineage: operation.lineage,
-        format: operation.format,
-        bytes: operation.bytes,
-        createdAt: operation.createdAt,
-        writer: state.writer,
-      });
+      allocated.request = addRow(outboxStore, operation, state.writer);
       commitNow(updatesStore.transaction);
     });
 
@@ -1366,48 +1362,18 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
       const counter = { moved: 0 };
 
       await commitTogether(outboxStore.transaction, (fail) => {
-        const walk = outboxStore.openCursor();
-
-        walk.onsuccess = () => {
-          try {
-            const cursor = walk.result;
-
-            if (cursor === null) {
-              // The recovery snapshot rides the SAME transaction as the rows it
-              // is the recovery for: a snapshot without them, or them without
-              // it, is an unrecoverable half-move.
-              quarantineStore.add({
-                kind: 'snapshot',
-                lineage,
-                reason,
-                bytes: snapshot,
-                quarantinedAt,
-              });
-
-              return;
-            }
-
-            const row = toPendingOperation(cursor.key, cursor.value);
-
-            if (row !== null && moves(row)) {
-              quarantineStore.add({
-                kind: 'operation',
-                lineage,
-                reason,
-                operationId: row.operationId,
-                localOrder: row.localOrder,
-                bytes: row.bytes,
-                quarantinedAt,
-              });
-              cursor.delete();
-              counter.moved += 1;
-            }
-
-            cursor.continue();
-          } catch (error) {
-            fail(error);
+        walkRows(outboxStore, fail, (row, cursor) => {
+          if (moves(row)) {
+            quarantineRow(quarantineStore, row, reason, quarantinedAt);
+            cursor.delete();
+            counter.moved += 1;
           }
-        };
+        }, () => {
+          // The recovery snapshot rides the SAME transaction as the rows it
+          // is the recovery for: a snapshot without them, or them without
+          // it, is an unrecoverable half-move.
+          quarantineStore.add({ kind: 'snapshot', lineage, reason, bytes: snapshot, quarantinedAt });
+        });
       });
 
       notify();
@@ -1538,7 +1504,7 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
               const row = rewritten.get(operationId);
 
               if (row !== undefined) {
-                added.push({ row, request: outboxStore.add({ operationId: row.operationId, lineage: row.lineage, format: row.format, bytes: row.bytes, createdAt: row.createdAt, writer: nextWriter }) });
+                added.push({ row, request: addRow(outboxStore, row, nextWriter) });
               }
               if (aside !== null) {
                 quarantineRow(quarantineStore, { operationId, lineage: state.lineage ?? '', format: SUPPORTED_FORMAT, localOrder: 0, bytes: aside, createdAt: 0 }, reason);

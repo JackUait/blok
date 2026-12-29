@@ -748,7 +748,7 @@ describe('DatabaseTabBar — surviving-mutant coverage', () => {
 
       expect(tabMenu.params.width).toBe(menuWidthPx('database-view-tab-menu', locale));
       tabMenu.fireClosed();
-      const more = bar.createTitleMoreButton();
+      const more = bar.titleMoreButton();
 
       document.body.appendChild(more);
       more.click();

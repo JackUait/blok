@@ -67,6 +67,22 @@ test('the arrow after the name opens the menu of the database', async ({ page })
   await expect(page.locator('[data-blok-item-name="database-title-duplicate"], [data-blok-item-name="database-title-edit"]').first()).toBeVisible();
 });
 
+for (const count of [1, 4]) {
+  test(`${count} views: a reader opens the database from the arrow after the name`, async ({ page }) => {
+    await openBlok(page, views(count), 0);
+    await page.evaluate(() => window.blokInstance?.readOnly.set(true));
+    const arrow = page.locator('[data-blok-database-title-more]');
+
+    await expect(arrow).toBeVisible();
+    await expect(arrow).toHaveCSS('opacity', '1');
+    await arrow.tap();
+    await expect(page.locator('[data-blok-item-name^="database-title-"]')).toHaveCount(1);
+    await page.locator('[data-blok-item-name="database-title-view-database"]').tap();
+    await expect(page.locator('[data-blok-database-full-open]')).toHaveCount(1);
+    await expect(arrow).toBeHidden();
+  });
+}
+
 test('an open search takes the row, and leaves it when it closes empty', async ({ page }) => {
   await openBlok(page, views(2), 0);
   await tool(page, 'search').tap();

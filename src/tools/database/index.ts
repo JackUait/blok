@@ -153,6 +153,7 @@ import type { DrawerBacklink, LayoutTab, LayoutTabsDraft, LayoutTabsHost } from 
 import { relatedTabSources, thisPageFilter } from './layout-tab-relations';
 import { DatabaseKeyboard } from './database-keyboard';
 import { DatabaseTabBar, VIEW_ICONS } from './database-tab-bar';
+import type { TabBarOptions } from './database-tab-bar';
 import { isMobileScreen, watchMobileScreen } from '../../components/utils/browser';
 import { foldTitleRow } from './database-view-bar-fold';
 import { IconArrowDiagonal20, IconCalendar20, IconReplace20, IconCreditCard20, IconCurrency20, IconDatabase20, IconDatabaseInline20, IconDatabaseLinked20, IconFolderQuestion20, IconFanDeck20, IconPackage20, IconPaintBrush20, IconTicket20, IconEmojiFlag20, IconEmojiLightbulb20, IconEmojiSmile20, IconFileDoc20, IconMap20, IconMessage20, IconTrash20, IconCheck20, IconChevronRight20, IconDownload20, IconImage20, IconForm20, IconViewForm20, IconMergeCells20, IconLock20, IconPencil20, IconExpandDiagonal20, IconPageLayout20, IconTable20, IconTimeline20, IconUpload20, IconWand20, IconInfo20, IconReturn16, IconTrash16, IconCheck16, IconTimeline16, IconWand16, IconFileDoc16, IconEmojiLightbulb16, IconCalendar16, IconEmojiFlag16, IconMessage16, IconEmojiSmile16, IconMap16, IconDatabase16, IconTicket16, IconCurrency16, IconCreditCard16, IconPaintBrush16, IconPackage16, IconFanDeck16 } from '../../components/icons';
@@ -372,6 +373,9 @@ const ICON_GLYPHS_16: Record<DatabaseIcon['glyph'], string> = {
   ticket: IconTicket16, feed: IconMessage16, currency: IconCurrency16, card: IconCreditCard16, paintBrush: IconPaintBrush16, package: IconPackage16, fanDeck: IconFanDeck16,
 };
 const ICON_COLORS: ReadonlySet<string> = new Set<DatabaseIcon['color']>(['green', 'blue', 'gray', 'red', 'orange', 'yellow', 'purple', 'pink']);
+
+/** Rows of the title menu that need a right. */
+type TitleActions = Pick<TabBarOptions, 'onEditIcon' | 'onEditLayout' | 'onDataSourceTitlesToggle'>;
 
 /** A saved icon Blok can draw, else undefined. */
 const iconOf = (data: Partial<DatabaseData> | undefined): DatabaseIcon | undefined => {
@@ -2730,15 +2734,7 @@ export class DatabaseTool implements BlockTool {
     boardContainer.style.position = 'relative';
     this.boardContainer = boardContainer;
     wrapper.appendChild(boardContainer);
-    this.fileDrop?.destroy();
-    const canUpload = !this.readOnly && this.cellContext().uploadFile !== undefined;
-
-    this.fileDrop = this.readOnly ? null : new DatabaseFileDrop({
-      container: boardContainer,
-      filesCell: (propertyId) => canUpload && this.model.getProperty(propertyId)?.type === 'files',
-      onRow: (files, place) => this.dropFilesAsRows(files, place),
-      onCell: (rowId, propertyId, files) => this.dropFilesOnCell(rowId, propertyId, files),
-    });
+    this.syncFileDrop();
 
     this.syncRowsFromBlocks();
     this.initialProjectionPending &&= this.model.getOrderedRows().length === 0;
@@ -2749,6 +2745,21 @@ export class DatabaseTool implements BlockTool {
     this.controls.refresh();
 
     return wrapper;
+  }
+
+  /** Rows and cells take a dropped file only while they can be written. */
+  private syncFileDrop(): void {
+    this.fileDrop?.destroy();
+    this.fileDrop = null;
+    if (this.readOnly || this.boardContainer === null) return;
+    const canUpload = this.cellContext().uploadFile !== undefined;
+
+    this.fileDrop = new DatabaseFileDrop({
+      container: this.boardContainer,
+      filesCell: (propertyId) => canUpload && this.model.getProperty(propertyId)?.type === 'files',
+      onRow: (files, place) => this.dropFilesAsRows(files, place),
+      onCell: (rowId, propertyId, files) => this.dropFilesOnCell(rowId, propertyId, files),
+    });
   }
 
   /**
@@ -3264,6 +3275,7 @@ export class DatabaseTool implements BlockTool {
     }
     // On load the holder is not known at render time.
     if (this.isHeldSource() && this.boardContainer !== null) this.dropChrome();
+    this.syncTitleMore();
     this.mountRows();
 
     // The insert wrote the raw seed into the shared document; one save
@@ -3593,9 +3605,11 @@ export class DatabaseTool implements BlockTool {
       this.titleElement.setAttribute('contenteditable', this.titleEditable() ? 'true' : 'false');
     }
     this.descriptionElement?.setAttribute('contenteditable', this.readOnly ? 'false' : 'true');
+    if (this.iconElement !== null) this.iconElement.disabled = !this.titleEditable();
 
     this.tabBar?.setReadOnly(this.viewsReadOnly || this.structureLocked());
     this.syncTitleRowAddBtn();
+    this.syncFileDrop();
     this.scheduleDue();
 
     this.rerenderView();
@@ -6100,39 +6114,57 @@ export class DatabaseTool implements BlockTool {
     this.titleRowElement.toggleAttribute('data-single-view', single);
     tabBarEl?.parentElement?.toggleAttribute('data-single-view', single);
     if (single) {
-      this.titleRowElement.appendChild(toolbar);
+      // Only when it is not there: a move takes the focus out of an open search.
+      if (toolbar.parentElement !== this.titleRowElement) this.titleRowElement.appendChild(toolbar);
     } else if (tabBarEl !== null && tabBarEl.nextElementSibling !== toolbar) {
       tabBarEl.after(toolbar);
     }
 
-    this.titleRowElement.querySelector(':scope > [data-blok-database-title-more]')?.remove();
+    const writes = !this.viewsReadOnly && !this.structureLocked();
+    // Up to 650 px the toolbar has no ⤢ (database.css), so there the menu also shows without the right to change views.
+    const more = writes || (isMobileScreen() && !this.linked && !this.fullPage) ? this.tabBar.titleMoreButton(!single || !writes) : null;
+
+    this.titleRowElement.querySelectorAll(':scope > [data-blok-database-title-more]').forEach((el) => {
+      if (el !== more) el.remove();
+    });
     // A rebuild makes a new button; the old one stays in the title row unless it goes here.
     this.titleRowElement.querySelectorAll('[data-blok-database-add-view]').forEach((el) => {
       el.remove();
     });
-    if (single && !this.viewsReadOnly && !this.structureLocked() && addBtn !== null) {
+    if (single && writes && more !== null && addBtn !== null) {
       this.titleRowElement.insertBefore(addBtn, toolbar);
-      this.titleRowElement.insertBefore(this.tabBar.createTitleMoreButton(), toolbar);
+      if (toolbar.previousElementSibling !== more) this.titleRowElement.insertBefore(more, toolbar);
       if (tabBarEl instanceof HTMLElement) {
         tabBarEl.style.display = 'none';
       }
     } else {
-      if (!this.viewsReadOnly && !this.structureLocked() && addBtn !== null && tabBarEl !== null && !tabBarEl.contains(addBtn)) {
+      if (writes && addBtn !== null && tabBarEl !== null && !tabBarEl.contains(addBtn)) {
         tabBarEl.appendChild(addBtn);
       }
       // notion-motion.md Round 110 §1 #2: several views keep the ⋯, right after the title, shown on hover.
       // After a second source's title too: paintSourceTitle puts that right after the block's own title.
       const lastTitle = this.sourceTitleElement ?? this.titleElement;
 
-      if (!this.viewsReadOnly && !this.structureLocked() && lastTitle !== null) {
-        lastTitle.after(this.tabBar.createTitleMoreButton(true));
-      }
+      // Only when it is not there: a move takes its focus.
+      if (more !== null && lastTitle !== null && lastTitle.nextElementSibling !== more) lastTitle.after(more);
       if (tabBarEl instanceof HTMLElement) {
         tabBarEl.style.display = views.length >= 2 || phone ? '' : 'none';
       }
     }
     this.syncTitleRowFold(single);
     this.syncTitleRowShown();
+    this.syncTitleMore();
+  }
+
+  /** Without the right to change views its one row is "View database", so it hides while there is nothing to open. */
+  private syncTitleMore(): void {
+    const more = this.titleRowElement?.querySelector<HTMLElement>(':scope > [data-blok-database-title-more]') ?? null;
+
+    if (more === null) return;
+    const writes = !this.viewsReadOnly && !this.structureLocked();
+    const display = writes || this.fullPageOpener() !== undefined ? '' : 'none';
+
+    if (more.style.display !== display) more.style.display = display;
   }
 
   /**
@@ -6182,11 +6214,16 @@ export class DatabaseTool implements BlockTool {
     window.getSelection()?.addRange(range);
   }
 
-  /** The title row's "Edit layout" runs "Customize page layout", where that exists. */
-  private editLayoutOption(): { onEditLayout?: () => void } {
-    const action = this.customizeLayoutAction();
-
-    return action === undefined ? {} : { onEditLayout: action.onClick };
+  /** The bar asks each time a menu opens: setReadOnly keeps the bar. */
+  private titleActions(): TitleActions {
+    return {
+      // The ⋮⋮ menu's Edit icon gate (renderSettings).
+      ...(this.isLocked() || !this.titleEditable() ? {} : { onEditIcon: (trigger, row) => this.openIconPicker(trigger, row) }),
+      // "Edit layout" runs "Customize page layout", where that exists.
+      onEditLayout: this.customizeLayoutAction()?.onClick,
+      // A full-page database never shows its title, so there is nothing to toggle.
+      ...(this.viewsReadOnly || this.structureLocked() || this.fullPage ? {} : { onDataSourceTitlesToggle: () => this.toggleDataSourceTitles() }),
+    };
   }
 
   /**
@@ -6219,6 +6256,8 @@ export class DatabaseTool implements BlockTool {
   }
 
   private createTabBar(): DatabaseTabBar {
+    const titleActions = (): TitleActions => this.titleActions();
+
     return new DatabaseTabBar({
       views: this.tabViews(),
       activeViewId: this.activeViewId,
@@ -6237,18 +6276,16 @@ export class DatabaseTool implements BlockTool {
       onCopyLink: (viewId) => this.copyViewLink(viewId),
       openFullPage: () => (this.fullPageOpener() === undefined ? undefined : (viewId) => this.openFullPage(viewId)),
       onEditTitle: () => this.focusTitle(),
-      // The ⋮⋮ menu's Edit icon gate (renderSettings).
-      ...(this.isLocked() || !this.titleEditable() ? {} : { onEditIcon: (trigger, row) => this.openIconPicker(trigger, row) }),
+      get onEditIcon() { return titleActions().onEditIcon; },
+      get onEditLayout() { return titleActions().onEditLayout; },
+      get onDataSourceTitlesToggle() { return titleActions().onDataSourceTitlesToggle; },
       sourceTitle: () => (this.title.trim() === '' ? this.api.i18n.t('tools.database.titlePlaceholder') : this.title.trim()),
-      ...this.editLayoutOption(),
       display: this.tabDisplay.get(),
       onDisplayChange: (display) => {
         this.tabDisplay.set(display);
         this.rebuildTabBar();
       },
       dataSourceTitlesHidden: this.sourceTitlesHidden,
-      // A full-page database never shows its title, so there is nothing to toggle.
-      ...(this.viewsReadOnly || this.structureLocked() || this.fullPage ? {} : { onDataSourceTitlesToggle: () => this.toggleDataSourceTitles() }),
       // The bar hides it while read-only or locked; it flips in place (setReadOnly), so this is not gated here.
       ...(this.linked ? {} : { onNewDataSource: () => this.newDataSourceWithPanel() }),
       api: this.api,
@@ -10718,6 +10755,7 @@ export class DatabaseTool implements BlockTool {
     this.fullOpen ??= new DatabasePageTakeover(this.element);
     this.fullOpen.enter(this.block.id);
     this.viewControls?.syncFullPage();
+    this.syncTitleMore();
   }
 
   /** Back leaves the full page; Forward, a reload or a typed `#<id>?full` opens it. */
@@ -10735,6 +10773,7 @@ export class DatabaseTool implements BlockTool {
     }
     this.fullOpen?.leave();
     this.viewControls?.syncFullPage();
+    this.syncTitleMore();
   };
 
   /** Back closes a full row page; Forward (or a typed `#rowId?full`) opens it again. */

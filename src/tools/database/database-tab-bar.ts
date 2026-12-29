@@ -157,6 +157,8 @@ export class DatabaseTabBar {
   private element: HTMLElement | null = null;
   private barEl: HTMLElement | null = null;
   private addBtnEl: HTMLElement | null = null;
+  private titleMoreEl: HTMLElement | null = null;
+  private titleMoreSeveral = false;
   private readOnly: boolean;
   private viewPopover: DatabaseViewPopover | null = null;
   private contextPopover: PopoverDesktop | null = null;
@@ -1006,8 +1008,12 @@ export class DatabaseTabBar {
       onSelect: (viewId, byKeyboard) => {
         this.activateTab(viewId, byKeyboard);
       },
-      onReorder: (viewId, afterId, beforeId) => this.reorderBetween(viewId, afterId, beforeId),
+      // The list can outlive the right to change views: setReadOnly keeps it open.
+      onReorder: (viewId, afterId, beforeId) => {
+        if (!this.readOnly) this.reorderBetween(viewId, afterId, beforeId);
+      },
       onMenu: (button, viewId, row) => {
+        if (this.readOnly) return;
         const tab = this.element?.querySelector<HTMLElement>(`[data-blok-database-tab][data-view-id="${CSS.escape(viewId)}"]`);
 
         this.showViewMenu(button, viewId, {
@@ -1296,6 +1302,9 @@ export class DatabaseTabBar {
     }
 
     if (state) {
+      // Their rows change views. The "N more…" list stays: it also picks one.
+      this.closeContextPopover();
+      this.closeViewPopover();
       this.addBtnEl.remove();
     } else {
       // Only re-attach to bar if the button isn't already placed elsewhere (e.g. title row)
@@ -1331,25 +1340,36 @@ export class DatabaseTabBar {
   /**
    * The title row's "…" (feel/findings-toolbar V03): Notion's items that Blok
    * can back, in Notion's order (notion-motion.md Round 112 §1 #2). With several
-   * views Notion drops the view rows (Round 111 §1 #2).
+   * views Notion drops the view rows (Round 111 §1 #2). One per bar, so its open menu and focus outlive setReadOnly.
    */
-  createTitleMoreButton(several = false): HTMLElement {
+  titleMoreButton(several = false): HTMLElement {
+    this.titleMoreSeveral = several;
+    this.titleMoreEl ??= this.createTitleMoreButton();
+
+    return this.titleMoreEl;
+  }
+
+  private createTitleMoreButton(): HTMLElement {
     const button = document.createElement('button');
     const viewId = this.options.activeViewId;
     const t = this.t.bind(this);
 
     button.type = 'button';
     button.setAttribute('data-blok-database-title-more', '');
+    // Hiding and showing it is not an edit.
+    button.setAttribute(DATA_ATTR.mutationFree, 'true');
     // Not the title row: its title is a text field that keeps Blok's keys.
     button.setAttribute(DATA_ATTR.keyboardOwner, '');
     button.setAttribute('aria-label', t('tools.database.tableMoreActions', 'More actions'));
     button.innerHTML = isMobileScreen() ? IconChevronDown20 : IconDotsHorizontal20;
     button.addEventListener('click', () => {
       if (this.contextPopover !== null) return;
-      const { onCopyLink, onEditTitle, onEditLayout, onEditIcon, onDataSourceTitlesToggle } = this.options;
+      // Without the right to change views only "View database" is left.
+      const rights: Partial<TabBarOptions> = this.readOnly ? {} : this.options;
+      const { onCopyLink, onEditTitle, onEditLayout, onEditIcon, onDataSourceTitlesToggle } = rights;
       const hidden = this.options.dataSourceTitlesHidden === true;
       const openFullPage = this.options.openFullPage?.();
-      const view: PopoverItemParams[] = several ? [] : [
+      const view: PopoverItemParams[] = this.titleMoreSeveral || this.readOnly ? [] : [
         ...(onCopyLink === undefined ? [] : [{
           icon: IconLink20,
           name: 'database-title-copy-link',

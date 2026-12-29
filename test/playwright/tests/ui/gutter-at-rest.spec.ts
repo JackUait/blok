@@ -56,7 +56,9 @@ const mount = async (page: Page, blocks: OutputBlockData[], pages = false): Prom
       data: { blocks: data },
       ...(withPages
         ? { tools: { page: { class: pageClass, config: {
+          databasePages: true,
           resolve: () => ({ title: 'Sub page' }),
+          create: () => Promise.resolve({ pageId: 'made' }),
           loadDocument: () => Promise.resolve({ blocks: [] }),
           saveDocument: () => Promise.resolve(),
         } } } }
@@ -365,6 +367,26 @@ test.describe('while something in a database drags', () => {
     await page.mouse.move(card.x + 300, card.y + card.height / 2, { steps: 6 });
     await page.mouse.up();
     await expect.poll(() => gutterBlock(page)).toBe('db');
+  });
+
+  test('a board card dropped on the page leaves no gutter until the pointer moves', async ({ page }) => {
+    await mount(page, database('board'), true);
+    const card = await page.locator('[data-blok-database-card][data-row-id="r1"]').boundingBox();
+    const above = await box(page, 'above');
+
+    if (card === null) throw new Error('no card');
+    const x = above.x + 200;
+    const y = above.y + above.height * 0.75;
+
+    await page.mouse.move(card.x + 40, card.y + card.height / 2, { steps: 3 });
+    await page.mouse.down();
+    await page.mouse.move(x, y, { steps: 12 });
+    await page.mouse.up();
+    await expect(page.getByTestId('page-link')).toHaveCount(1);
+    await rest(page);
+    expect(await gutterBlock(page)).toBeNull();
+    await page.mouse.move(x + 4, y);
+    await expect.poll(() => gutterBlock(page)).toBe('above');
   });
 
   test('a table column hides the database\'s gutter until the pointer moves again', async ({ page }) => {

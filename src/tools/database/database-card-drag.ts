@@ -623,6 +623,8 @@ export class DatabaseCardDrag {
     const slot = this.pageSlot(e);
 
     if (slot !== null && !this.pageRefuses) {
+      // Before onDrop, which can redraw the board and end this drag: with no resting point the + and ⋮⋮ wait for a move, as in Notion.
+      this.lastPointer = null;
       this.pageDrop?.onDrop(this.rowId, slot);
 
       return;

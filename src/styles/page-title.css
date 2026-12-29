@@ -137,6 +137,10 @@
 [data-blok-page-add-icon]:hover,
 [data-blok-page-add-cover]:hover,
 [data-blok-page-header-action]:hover { background: var(--blok-fill-row-hover-overlay); color: var(--blok-text); }
+/* The mark is on the header only while a block is dragged. */
+@media (hover: hover) {
+  [data-blok-page-header][data-blok-drag-cursor] :is([data-blok-page-add-icon], [data-blok-page-add-cover], [data-blok-page-header-action]) { visibility: hidden; }
+}
 @media (hover: none) {
   :is([data-blok-page-add-icon], [data-blok-page-add-cover], [data-blok-page-header-action]) { position: relative; opacity: 1; }
   /* 44px for a finger: up to the picture, and down only as far as the title's own leading. */

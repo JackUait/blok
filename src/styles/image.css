@@ -314,6 +314,13 @@
   opacity: 1;
 }
 
+/* A picture dragged by itself keeps the toolbar and side grips it was pressed
+ * under, in place and in the ghost; dragged by the ⋮⋮ it shows none (Notion).
+ * main.css hides them on every other picture. */
+[data-blok-drag-source="surface"] > [data-blok-element-content] > [data-blok-tool="image"] .blok-image-inner:not([data-loading="true"]) > :is([data-role="image-overlay"], [data-role="resize-handle"]) {
+  opacity: 1;
+}
+
 /* ----- Fullscreen lightbox ----- */
 /*
   The lightbox mounts directly on `<body>`, outside [data-blok-interface],

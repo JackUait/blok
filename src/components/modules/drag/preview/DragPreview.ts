@@ -9,6 +9,9 @@ import { twMerge } from '../../../utils/tw';
 import { DRAG_CONFIG, PREVIEW_STYLES } from '../utils/drag.constants';
 import { tableGridRect } from '../utils/tableGrid';
 
+/** Notion's ghost is fainter on a phone. */
+const TOUCH_GHOST_OPACITY = 0.25;
+
 /** The selection plate and flash draw from these marks (main.css); a copy keeps them, so the ghost would show a plate. */
 const PLATE_MARKS = ['data-blok-plate', 'data-blok-plate-cover', 'data-blok-flash'];
 
@@ -233,6 +236,20 @@ export class DragPreview {
     // The grab was measured from the content; the ghost starts at the block box.
     this.element.style.left = `${clientX - this.grabX - this.boxX}px`;
     this.element.style.top = `${clientY - this.grabY - this.boxY}px`;
+  }
+
+  /**
+   * A touch drag's ghost rides on a card (main.css): page-colored and a little
+   * larger while the finger holds still, a faint outline once it moves.
+   * @param state - whether the finger holds still or moves
+   */
+  setTouchCard(state: 'held' | 'moving'): void {
+    if (!this.element) {
+      return;
+    }
+
+    this.element.setAttribute('data-blok-touch-card', state);
+    this.element.style.opacity = state === 'held' ? '1' : String(TOUCH_GHOST_OPACITY);
   }
 
   /**

@@ -1231,6 +1231,12 @@ describe("DragManager - Component Integration", () => {
       const ghost = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-blok-testid="drag-preview"]');
 
       vi.advanceTimersByTime(1);
+      // Notion lifts the block at once: an opaque card at its place, before any move.
+      expect(ghost()?.style.display).toBe("block");
+      expect(ghost()?.style.opacity).toBe("1");
+      expect(ghost()).toHaveAttribute("data-blok-touch-card", "held");
+      expect(dragManager.isDragging).toBe(false);
+
       vi.mocked(document.elementFromPoint).mockReturnValue(blocks[2].holder);
       touch("touchmove", 50, 140, press);
 
@@ -1238,6 +1244,7 @@ describe("DragManager - Component Integration", () => {
       expect(blocks[2].holder).toHaveAttribute("data-drop-indicator");
       // Notion's ghost is fainter on a phone.
       expect(document.querySelector<HTMLElement>('[data-blok-testid="drag-preview"]')?.style.opacity).toBe("0.25");
+      expect(ghost()).toHaveAttribute("data-blok-touch-card", "moving");
 
       vi.mocked(modules.BlockSelection.clearSelection).mockClear();
       touch("touchend", 50, 140, press);

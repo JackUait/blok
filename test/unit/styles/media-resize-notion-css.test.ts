@@ -84,9 +84,9 @@ describe('column gutter line, as Notion', () => {
 describe('a dragged page row, as Notion', () => {
   const main = read('src/styles/main.css');
 
-  // Notion's carried row measures 232: its hover fill pressed (alpha x2), not 244 at rest.
-  it('keeps its pressed fill while it is carried', () => {
-    expect(valueOf(main, '[data-blok-drag-source] > [data-blok-element-content] > [data-blok-tool="page"] a[data-blok-page-state]', 'background-color'))
+  // Notion's row dragged by itself measures 232: its hover fill pressed (alpha x2). Dragged by the ⋮⋮ it is plain.
+  it('keeps its pressed fill while it is carried by itself', () => {
+    expect(valueOf(main, '[data-blok-element][data-blok-drag-source="surface"] > [data-blok-element-content] > [data-blok-tool="page"] a[data-blok-page-state]', 'background-color'))
       .toBe('hsl(from var(--blok-fill-row-hover-overlay) h s l / calc(alpha * 2))');
   });
 });

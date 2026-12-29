@@ -347,8 +347,36 @@
  * bars' opacity is an inline style (table-add-controls.ts), so this hides by
  * visibility. */
 [data-blok-interface][data-blok-dragging="true"] :is([data-blok-table-add-row], [data-blok-table-add-col], [data-blok-table-grip]),
-[data-blok-interface][data-blok-dragging="true"] :is([data-role="image-overlay"], [data-action="alt-edit"], [data-role="resize-handle"]) {
+[data-blok-interface="drag-preview"] [data-blok-table-grip],
+[data-blok-interface][data-blok-dragging="true"] [data-action="alt-edit"],
+[data-blok-interface][data-blok-dragging="true"] :is([data-role="image-overlay"], [data-role="resize-handle"]):not([data-blok-drag-source="surface"] [data-role]) {
   visibility: hidden;
+}
+
+/* No hover fill on a page row under a drag. */
+[data-blok-interface][data-blok-dragging="true"] a[data-blok-page-state]:hover {
+  background-color: transparent;
+}
+
+/* A touch drag's card, as Notion's phone. Only the held one is filled: a fill
+ * on the moving one would fade the drop line and the text under it. */
+[data-blok-interface="drag-preview"][data-blok-touch-card] {
+  border-radius: var(--blok-radius-block-fill);
+  box-shadow: var(--blok-shadow-outline-lg);
+}
+
+[data-blok-interface="drag-preview"][data-blok-touch-card="held"] {
+  background-color: var(--blok-fill-page);
+  transform: scale(1.05);
+  animation: blok-touch-card-lift 200ms ease-out;
+}
+
+@keyframes blok-touch-card-lift {
+  from { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-blok-interface="drag-preview"][data-blok-touch-card="held"] { animation: none; }
 }
 
 /*
@@ -900,8 +928,8 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   display: none;
 }
 
-/* Notion keeps a page row pressed while it is carried: its hover fill, alpha x2. */
-[data-blok-drag-source] > [data-blok-element-content] > [data-blok-tool="page"] a[data-blok-page-state] {
+/* Notion keeps a page row pressed while it is carried by itself, not by the ⋮⋮: its hover fill, alpha x2. */
+[data-blok-element][data-blok-drag-source="surface"] > [data-blok-element-content] > [data-blok-tool="page"] a[data-blok-page-state] {
   background-color: hsl(from var(--blok-fill-row-hover-overlay) h s l / calc(alpha * 2));
 }
 

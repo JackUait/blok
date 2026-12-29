@@ -10596,8 +10596,27 @@
   cursor: auto;
 }
 
-[data-blok-interface][data-blok-dragging="true"] :is([data-blok-table-add-row], [data-blok-table-add-col], [data-blok-table-grip]), [data-blok-interface][data-blok-dragging="true"] :is([data-role="image-overlay"], [data-action="alt-edit"], [data-role="resize-handle"]) {
+[data-blok-interface][data-blok-dragging="true"] :is([data-blok-table-add-row], [data-blok-table-add-col], [data-blok-table-grip]), [data-blok-interface="drag-preview"] [data-blok-table-grip], [data-blok-interface][data-blok-dragging="true"] [data-action="alt-edit"], [data-blok-interface][data-blok-dragging="true"] :is([data-role="image-overlay"], [data-role="resize-handle"]):not([data-blok-drag-source="surface"] [data-role]) {
   visibility: hidden;
+}
+
+[data-blok-interface][data-blok-dragging="true"] a[data-blok-page-state]:hover {
+  background-color: transparent;
+}
+
+[data-blok-interface="drag-preview"][data-blok-touch-card] {
+  border-radius: var(--blok-radius-block-fill);
+  box-shadow: var(--blok-shadow-outline-lg);
+}
+
+[data-blok-interface="drag-preview"][data-blok-touch-card="held"] {
+  background-color: var(--blok-fill-page);
+  transform: scale(1.05);
+  animation: blok-touch-card-lift 200ms ease-out;
+}
+
+[@media (prefers-reduced-motion: reduce)] [data-blok-interface="drag-preview"][data-blok-touch-card="held"] {
+  animation: none;
 }
 
 [data-drop-indicator-lead]::after {
@@ -10869,7 +10888,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   display: none;
 }
 
-[data-blok-drag-source] > [data-blok-element-content] > [data-blok-tool="page"] a[data-blok-page-state] {
+[data-blok-element][data-blok-drag-source="surface"] > [data-blok-element-content] > [data-blok-tool="page"] a[data-blok-page-state] {
   background-color: hsl(from var(--blok-fill-row-hover-overlay) h s l / calc(alpha * 2));
 }
 
@@ -34557,6 +34576,10 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   opacity: 1;
 }
 
+[data-blok-drag-source="surface"] > [data-blok-element-content] > [data-blok-tool="image"] .blok-image-inner:not([data-loading="true"]) > :is([data-role="image-overlay"], [data-role="resize-handle"]) {
+  opacity: 1;
+}
+
 .blok-image-lightbox__backdrop {
   position: absolute;
   inset: 0;
@@ -39820,6 +39843,10 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 [data-blok-page-add-icon]:hover, [data-blok-page-add-cover]:hover, [data-blok-page-header-action]:hover {
   background: var(--blok-fill-row-hover-overlay);
   color: var(--blok-text);
+}
+
+[@media (hover: hover)] [data-blok-page-header][data-blok-drag-cursor] :is([data-blok-page-add-icon], [data-blok-page-add-cover], [data-blok-page-header-action]) {
+  visibility: hidden;
 }
 
 [@media (hover: none)] :is([data-blok-page-add-icon], [data-blok-page-add-cover], [data-blok-page-header-action]) {

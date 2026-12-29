@@ -66,10 +66,6 @@ interface BoundHandlers {
   onRightPress: (e: MouseEvent) => void;
 }
 
-/** `node` and its ancestors, up to but not including `stop`. */
-const TOUCH_GHOST_OPACITY = 0.25;
-
-
 /** Notion's side bar beside a table: its outer edge this far out of the grid. */
 const TABLE_BAR_GAP = 8;
 /** Notion's line under a table: its top 4px under the grid (`bottom: -8px`, 4 tall). */
@@ -194,6 +190,9 @@ export class DragController extends Module {
     }
   };
 
+  /** The block whose own body was pressed. It keeps the look it had under that press (main.css). */
+  private surfaceBlock: Block | null = null;
+
   /** The running drag came from a long press. */
   private touchDrag = false;
 
@@ -219,8 +218,10 @@ export class DragController extends Module {
         this.startDragTracking(new MouseEvent('mousedown', { clientX: point.clientX, clientY: point.clientY }), block);
         this.touchDrag = true;
         this.targetDetector?.setTouchDrag(true);
-        // Notion's ghost is fainter on a phone.
-        this.preview.getElement()?.style.setProperty('opacity', String(TOUCH_GHOST_OPACITY));
+        // Notion lifts the held block at once, before the finger moves.
+        this.preview.setTouchCard('held');
+        this.preview.updatePosition(point.clientX, point.clientY);
+        this.preview.show();
       },
       onMove: (point) => {
         // A held touch that does not move keeps the platform's text selection.
@@ -367,7 +368,9 @@ export class DragController extends Module {
       }
 
       // A drag surface (a page title link, a picture, a card) must not start a text selection.
-      if (dragHandle.hasAttribute(DATA_ATTR.dragSurface)) {
+      const fromSurface = dragHandle.hasAttribute(DATA_ATTR.dragSurface);
+
+      if (fromSurface) {
         if (!surfaceOwnsPress(dragHandle, e.target)) {
           return;
         }
@@ -405,12 +408,12 @@ export class DragController extends Module {
           return;
         }
 
-        this.startDragTracking(e, liveBlock);
+        this.startDragTracking(e, liveBlock, fromSurface);
 
         return;
       }
 
-      this.startDragTracking(e, block);
+      this.startDragTracking(e, block, fromSurface);
     };
 
     dragHandle.addEventListener('mousedown', onMouseDown);
@@ -478,7 +481,12 @@ export class DragController extends Module {
       .map(block => block.id);
   }
 
-  private startDragTracking(e: MouseEvent, block: Block): void {
+  /**
+   * @param e - the press
+   * @param block - the pressed block
+   * @param fromSurface - the press was on the block's own body (a picture, a page row), not on the ⋮⋮
+   */
+  private startDragTracking(e: MouseEvent, block: Block, fromSurface = false): void {
     // Initialize dependencies lazily on first drag
     this.lazyInit();
 
@@ -544,6 +552,11 @@ export class DragController extends Module {
     const previewElement = this.preview.getElement();
     if (previewElement) {
       overlayMountFor(block.holder).appendChild(previewElement);
+    }
+
+    this.surfaceBlock = fromSurface ? block : null;
+    if (fromSurface) {
+      previewElement?.setAttribute(DATA_ATTR.dragSource, 'surface');
     }
 
     this.shownAtPickup = this.shownBesideHidden();
@@ -658,6 +671,9 @@ export class DragController extends Module {
     this.Blok.Toolbar.skipNextSettingsToggle();
 
     // Show preview
+    if (this.touchDrag) {
+      this.preview.setTouchCard('moving');
+    }
     this.preview.show();
 
     // Set global dragging state
@@ -665,6 +681,12 @@ export class DragController extends Module {
     wrapper.setAttribute(DATA_ATTR.dragging, 'true');
     this.dragCursor = new DragCursor(wrapper, this.Blok.UI.nodes.redactor);
     this.dragCursor.moveTo(this.stateMachine.getSourceBlock()?.holder ?? null);
+
+    const header = this.Blok.PageTitle?.headerElement;
+
+    if (header) {
+      this.dragCursor.mark(header);
+    }
 
     // Notion keeps `grabbing` over the whole page, outside the editor too. An
     // inline value on the root, not a mark: no stylesheet rule hangs off it.
@@ -676,7 +698,7 @@ export class DragController extends Module {
       wrapper.setAttribute(DATA_ATTR.draggingMulti, 'true');
     }
 
-    this.stateMachine.getSourceBlocks()?.forEach(block => block.holder.setAttribute(DATA_ATTR.dragSource, ''));
+    this.stateMachine.getSourceBlocks()?.forEach(block => block.holder.setAttribute(DATA_ATTR.dragSource, block === this.surfaceBlock ? 'surface' : ''));
 
     // Clear selection for single-block drags only
     if (blockCount === 1) {

@@ -77,6 +77,8 @@ type Conn struct {
 	raw    net.Conn
 	reader *bufio.Reader
 	ahead  *readAhead
+	// receiving is true inside Receive.
+	receiving atomic.Bool
 
 	sendMu sync.Mutex
 	// stateMu guards the close flags and the keep-alive state.
@@ -454,6 +456,8 @@ func (h *frameHeader) unmask(b []byte) {
 // the frame); an empty frame is one receive of 0. Pings, pongs and the
 // peer's close are handled inside.
 func (c *Conn) Receive(buf []byte) (n int, messageType MessageType, endOfMessage bool, err error) {
+	c.receiving.Store(true)
+	defer c.receiving.Store(false)
 	// An aborted socket serves no frame, not even one framing has buffered.
 	select {
 	case <-c.done:

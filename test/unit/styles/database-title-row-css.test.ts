@@ -170,6 +170,10 @@ describe('title row "+" and "…" (V02, V03)', () => {
   });
 });
 
+it('"…" always shows where nothing can hover', () => {
+  expect(database).toContain('@media (hover: none) { [data-blok-database-title-more] { opacity: 1; } }');
+});
+
 // notion-motion.md Round 23 §4 "Title row": "+" shows and hides at once; "⋯" fades in 200ms ease and goes at once.
 describe('title row "+" and "…" fades (notion-motion.md Round 23 §4)', () => {
   const shown = '[data-blok-database-title-row]:hover [data-blok-database-add-view], [data-blok-database-title-row]:has([data-blok-database-add-view][data-popover-open], [data-blok-database-title-more][aria-expanded="true"]) [data-blok-database-add-view], [data-blok-database-title-row]:hover [data-blok-database-title-more], [data-blok-database-title-row]:has([data-blok-database-add-view][data-popover-open], [data-blok-database-title-more][aria-expanded="true"]) [data-blok-database-title-more], [data-blok-database-title-more]:focus-visible';

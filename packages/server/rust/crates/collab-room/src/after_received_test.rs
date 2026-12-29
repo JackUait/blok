@@ -3,9 +3,12 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use blok_collab::CloseReason;
+use blok_collab_wire::Message;
 use tokio::sync::oneshot;
 
-use crate::test_support::{FakeMember, join, test_manager};
+use crate::test_support::{
+    FakeMember, Gate, Joined, client_update, join, lock, receive, test_manager,
+};
 use crate::{Error, Manager, Options};
 
 const SHORT: Duration = Duration::from_millis(50);
@@ -193,4 +196,153 @@ async fn changes_a_document_that_nobody_has_open() {
     assert_eq!(member.closed(), [CloseReason::Forbidden]);
     let empty = manager.after_received("", LONG, must_not_run).await;
     assert!(matches!(empty, Err(Error::EmptyDocId)), "{empty:?}");
+}
+
+/// What the member still sends reaches nobody.
+async fn assert_writes_nothing(manager: &Manager, membership: &Joined) {
+    let later = FakeMember::v1(true);
+    let _later = join(manager, "doc", &later).await;
+    let update = client_update(9, "stolen");
+    receive(membership, Message::SyncUpdate { update }).await;
+    manager.settle().await;
+    assert!(
+        !later
+            .messages()
+            .iter()
+            .any(|message| matches!(message, Message::SyncUpdate { .. })),
+        "a member that lost its right wrote"
+    );
+}
+
+// One check that does not end in time must not keep the members after it in
+// the document unchecked.
+async fn closes_everybody_it_could_not_check(opened_meanwhile: bool) {
+    let manager = manager();
+    let (slow, lost) = (FakeMember::v1(true), FakeMember::v1(true));
+    let (m, s, l) = (manager.clone(), slow.clone(), lost.clone());
+    let enter = async move {
+        let _slow = join(&m, "doc", &s).await;
+        join(&m, "doc", &l).await
+    };
+    let (mut before, mut meanwhile) = (None, None);
+    if opened_meanwhile {
+        meanwhile = Some(enter);
+    } else {
+        before = Some(enter.await);
+    }
+    let (hangs, revoked) = (slow.clone(), lost.clone());
+    let (entered, has_entered) = oneshot::channel();
+
+    let answer = manager
+        .after_received("doc", LONG, move || async move {
+            if let Some(enter) = meanwhile {
+                let _ = entered.send(enter.await);
+            }
+            *lock(&hangs.check_gate) = Some(Gate::new());
+            revoked.revoke(None);
+            Ok(())
+        })
+        .await;
+
+    assert!(matches!(answer, Err(Error::DeadlineExceeded)), "{answer:?}");
+    assert_eq!(slow.closed(), [CloseReason::AccessUnknown]);
+    assert_eq!(lost.closed(), [CloseReason::AccessUnknown]);
+    if opened_meanwhile {
+        before = has_entered.await.ok();
+    }
+    assert_writes_nothing(&manager, &before.expect("a membership")).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn closes_everybody_it_could_not_check_in_time() {
+    closes_everybody_it_could_not_check(false).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn closes_everybody_it_could_not_check_in_a_document_opened_meanwhile() {
+    closes_everybody_it_could_not_check(true).await;
+}
+
+async fn goes_on_after(fail: impl FnOnce(&FakeMember) + Send + 'static) {
+    let manager = manager();
+    let (failing, lost) = (FakeMember::v1(true), FakeMember::v1(true));
+    let allowed = FakeMember::v1(true);
+    let _failing = join(&manager, "doc", &failing).await;
+    let membership = join(&manager, "doc", &lost).await;
+    let _allowed = join(&manager, "doc", &allowed).await;
+    let (fails, revoked) = (failing.clone(), lost.clone());
+
+    let closed = manager
+        .after_received("doc", LONG, move || async move {
+            fail(&fails);
+            revoked.revoke(None);
+            Ok(())
+        })
+        .await
+        .expect("the change");
+
+    assert_eq!(closed, 2);
+    assert_eq!(failing.closed(), [CloseReason::AccessUnknown]);
+    assert_eq!(lost.closed(), [CloseReason::Forbidden]);
+    assert!(allowed.closed().is_empty(), "the allowed member was closed");
+    assert_writes_nothing(&manager, &membership).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn goes_on_after_a_check_that_fails() {
+    goes_on_after(|member| member.revoke(Some("the policy failed"))).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn goes_on_after_a_check_that_panics() {
+    goes_on_after(|member| member.check_panics.store(true, Ordering::SeqCst)).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn closes_nobody_whose_check_is_fine() {
+    let manager = manager();
+    let (first, second) = (FakeMember::v1(true), FakeMember::v1(true));
+    let _first = join(&manager, "doc", &first).await;
+    let _second = join(&manager, "doc", &second).await;
+
+    let closed = manager
+        .after_received("doc", LONG, || async { Ok(()) })
+        .await
+        .expect("the change");
+
+    assert_eq!(closed, 0);
+    assert!(first.closed().is_empty() && second.closed().is_empty());
+}
+
+// The time limit is for the checks. A document that is busy for longer must
+// not keep its members unchecked.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn waits_for_a_busy_document_opened_meanwhile() {
+    let manager = manager();
+    let (lost, joining) = (FakeMember::v1(true), FakeMember::v1(true));
+    let gate = Gate::new();
+    *lock(&joining.check_gate) = Some(gate.clone());
+    let (m, revoked) = (manager.clone(), lost.clone());
+    let (entered, has_entered) = oneshot::channel();
+
+    let closed = manager
+        .after_received("doc", LONG, move || async move {
+            let _ = entered.send(join(&m, "doc", &revoked).await);
+            revoked.revoke(None);
+            // Its access check holds the document.
+            tokio::spawn(async move { m.join("doc", joining).await.map(|_| ()) });
+            tokio::time::sleep(SHORT).await;
+            tokio::spawn(async move {
+                tokio::time::sleep(Duration::from_millis(5500)).await;
+                gate.open();
+            });
+            Ok(())
+        })
+        .await
+        .expect("the change");
+
+    assert_eq!(closed, 1);
+    assert_eq!(lost.closed(), [CloseReason::Forbidden]);
+    let membership = has_entered.await.expect("a membership");
+    assert_writes_nothing(&manager, &membership).await;
 }

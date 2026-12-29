@@ -4,6 +4,7 @@ import { nanoid } from 'nanoid';
 import { menuWidth } from '../../components/utils/popover/menu-width';
 import { IconSearch20, IconSliders20, IconLock20, IconLockOpen20, IconPencilLine20, IconPlus20, IconChevronDown20, IconFilter20, IconSort20, IconPreview20, IconBolt20, IconWand20, IconCross20, IconChevronDoubleRight20, IconPageLayout20, IconExpandDiagonal20, IconArrowUp16, IconFilter16, IconPlus16, IconSort16 } from '../../components/icons';
 import { isMobileScreen } from '../../components/utils/browser';
+import { moveElementBefore } from '../../components/utils/html';
 import { openDatabaseConfirm } from './database-confirm-dialog';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { propertyGlyph16 } from './database-property-types';
@@ -188,6 +189,37 @@ const SEARCH_CLOSE_FALLBACK_MS = 250;
 /** notion-motion.md Round 100 §1 #8 (r100-n-search-fold-motion.raw): the tabs fold ~170ms into the field's 200ms grow. */
 const SEARCH_FOLD_DELAY_MS = 170;
 
+/** What a chip shows through attributes. Others on a kept chip, such as an open popover's mark, are not its look. */
+const CHIP_LOOK = ['data-active', 'data-direction', 'data-blok-database-sort-arrow'];
+
+/** Gives `kept` the look of `drawn`, a new drawing of the same control. */
+const takeLook = (kept: HTMLElement, drawn: HTMLElement): void => {
+  for (const name of CHIP_LOOK) {
+    if (!drawn.hasAttribute(name)) kept.removeAttribute(name);
+  }
+  for (const { name, value } of drawn.attributes) {
+    if (kept.getAttribute(name) !== value) kept.setAttribute(name, value);
+  }
+  // Same content stays: a press that began on it must end on it to be a click.
+  if (kept.innerHTML !== drawn.innerHTML) kept.replaceChildren(...drawn.childNodes);
+};
+
+/** Makes `wanted` the only children of `parent`. One that is in its place is not touched, so it keeps its focus. */
+const showOnly = (parent: HTMLElement, wanted: HTMLElement[]): void => {
+  for (const child of [...parent.children]) {
+    if (!wanted.some((el) => el === child)) child.remove();
+  }
+  wanted.forEach((el, index) => {
+    const there = parent.children.item(index);
+
+    if (there === null) {
+      parent.appendChild(el);
+    } else if (there !== el) {
+      moveElementBefore(el, there);
+    }
+  });
+};
+
 const hasTransition = (el: HTMLElement): boolean =>
   getComputedStyle(el).transitionDuration.split(',').some((part) => parseFloat(part) > 0);
 
@@ -212,6 +244,8 @@ const iconButton = (testId: string, label: string, icon: string): HTMLButtonElem
 export class DatabaseViewControls {
   readonly toolbar: HTMLElement;
   readonly filterBar: HTMLElement;
+  /** The filter bar's elements by name. A popover hangs from them and focus sits on them, so a redraw keeps them. */
+  private barParts = new Map<string, HTMLElement>();
   private readonly host: ViewControlsHost;
   private readonly personal: PersonalViewEdits;
   private readonly filterButton: HTMLButtonElement;
@@ -616,7 +650,7 @@ export class DatabaseViewControls {
     this.toolbar.hidden = hidden;
     this.filterBar.hidden = hidden;
     if (saved === undefined || hidden) {
-      this.filterBar.replaceChildren();
+      this.clearFilterBar();
 
       return;
     }
@@ -693,7 +727,7 @@ export class DatabaseViewControls {
     }
     this.toolbar.removeAttribute('data-minimized');
     this.filterBar.hidden = true;
-    this.filterBar.replaceChildren();
+    this.clearFilterBar();
   }
 
   /** notion-motion.md Round 31 §1, Round 32 §4: a form takes answers, so it has no Filter, Sort, Search or New. */
@@ -702,7 +736,7 @@ export class DatabaseViewControls {
       if (control !== null) control.hidden = true;
     }
     this.filterBar.hidden = true;
-    this.filterBar.replaceChildren();
+    this.clearFilterBar();
     // notion-motion.md Round 41 Part B: a form has no filter bar, so » has nothing to fold.
     this.syncMinimize();
   }
@@ -1423,7 +1457,37 @@ export class DatabaseViewControls {
     });
   }
 
+  private clearFilterBar(): void {
+    this.barParts.clear();
+    this.filterBar.replaceChildren();
+  }
+
   private renderFilterBar(view: DatabaseViewConfig): void {
+    const before = this.barParts;
+    const parts = new Map<string, HTMLElement>();
+    /** The element already shown under `key`, looking as `drawn` does, else `drawn` itself. Only a new one is wired. */
+    const part = (key: string, drawn: HTMLElement, wire?: (el: HTMLElement) => void): HTMLElement => {
+      const kept = before.get(key);
+
+      if (kept === undefined) {
+        wire?.(drawn);
+      } else {
+        takeLook(kept, drawn);
+      }
+      parts.set(key, kept ?? drawn);
+
+      return kept ?? drawn;
+    };
+    /** As {@link part}, for a box of parts. */
+    const box = (key: string, attribute: string, children: HTMLElement[]): HTMLElement => {
+      const el = before.get(key) ?? document.createElement('div');
+
+      el.setAttribute(attribute, '');
+      showOnly(el, children);
+      parts.set(key, el);
+
+      return el;
+    };
     const schema = this.host.schema();
     const t = (key: string, vars?: Record<string, string | number>): string => this.host.i18n.t(key, vars);
     const pills: HTMLElement[] = [];
@@ -1439,8 +1503,10 @@ export class DatabaseViewControls {
       pill.setAttribute('data-direction', view.sorts[0].direction);
       pill.toggleAttribute('data-blok-database-sort-arrow', view.sorts.length === 1);
       pill.setAttribute('data-active', '');
-      pill.addEventListener('click', () => this.openSortPanel(pill));
-      pills.push(pill, chipPart('data-blok-database-chip-divider', {}));
+      pills.push(
+        part('sort', pill, (el) => el.addEventListener('click', () => this.openSortPanel(el))),
+        part('divider', chipPart('data-blok-database-chip-divider', {}))
+      );
     }
     // notion-motion.md Round 18 §2 (r18-adv-bar.raw): the advanced chip goes before the simple ones.
     // Round 19 §1 (r19-adv-group2-bar.raw): the chip counts top-level items; a group counts once.
@@ -1449,8 +1515,7 @@ export class DatabaseViewControls {
       const pill = filterChip('database-advanced-pill', label, { glyph: IconFilter16, name: label });
 
       pill.setAttribute('data-active', '');
-      pill.addEventListener('click', () => this.openAdvanced(pill));
-      pills.push(pill);
+      pills.push(part('advanced', pill, (el) => el.addEventListener('click', () => this.openAdvanced(el))));
     }
     const locale = editorLocale(this.host.i18n);
 
@@ -1466,11 +1531,12 @@ export class DatabaseViewControls {
 
       pill.setAttribute('data-filter-id', filter.id);
       pill.toggleAttribute('data-active', value !== '');
-      pill.addEventListener('click', () => this.openPill(filter.id, pill));
-      if (!this.host.locked() && !this.host.readOnly()) {
-        pill.addEventListener('pointerdown', (event) => this.startPillDrag(event, filter.id, pill));
-      }
-      pills.push(pill);
+      pills.push(part(`filter:${filter.id}`, pill, (el) => {
+        el.addEventListener('click', () => this.openPill(filter.id, el));
+        el.addEventListener('pointerdown', (event) => {
+          if (!this.host.locked() && !this.host.readOnly()) this.startPillDrag(event, filter.id, el);
+        });
+      }));
     }
     const personal = this.personal.has(view.id);
 
@@ -1484,7 +1550,7 @@ export class DatabaseViewControls {
     this.barShown = this.barOpen ?? (pills.length > 0 || personal);
     this.syncMinimize();
     if (!this.barShown) {
-      this.filterBar.replaceChildren();
+      this.clearFilterBar();
       this.filterBar.hidden = true;
 
       return;
@@ -1492,32 +1558,24 @@ export class DatabaseViewControls {
     const add = button('database-filter-bar-add', this.t('filterAdd'), { icon: IconPlus16, text: this.t('settingsFilter') });
 
     add.setAttribute('data-blok-database-filter-add', '');
-    add.addEventListener('click', () => this.openFilterPicker(add));
+    pills.push(part('add', add, (el) => el.addEventListener('click', () => this.openFilterPicker(el))));
 
-    const scroller = document.createElement('div');
-
-    scroller.setAttribute('data-blok-database-filter-pills', '');
-    scroller.append(...pills, add);
-
-    const children: HTMLElement[] = [scroller];
+    const children = [box('pills', 'data-blok-database-filter-pills', pills)];
 
     if (personal) {
-      const actions = document.createElement('div');
       const reset = button('database-view-reset', this.t('viewReset'), { text: this.t('viewReset') });
+      const actions = [part('reset', reset, (el) => el.addEventListener('click', () => this.reset()))];
 
-      actions.setAttribute('data-blok-database-filter-actions', '');
-      reset.addEventListener('click', () => this.reset());
-      actions.appendChild(reset);
       if (!this.host.locked()) {
         const save = button('database-view-save', this.t('viewSaveForEveryone'), { text: this.t('viewSaveForEveryone') });
 
         save.setAttribute('data-blok-database-filter-save', '');
-        save.addEventListener('click', () => this.saveForEveryone());
-        actions.appendChild(save);
+        actions.push(part('save', save, (el) => el.addEventListener('click', () => this.saveForEveryone())));
       }
-      children.push(actions);
+      children.push(box('actions', 'data-blok-database-filter-actions', actions));
     }
+    this.barParts = parts;
     this.filterBar.hidden = false;
-    this.filterBar.replaceChildren(...children);
+    showOnly(this.filterBar, children);
   }
 }

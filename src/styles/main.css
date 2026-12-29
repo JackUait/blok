@@ -982,6 +982,18 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   initial-value: 0;
 }
 
+/* Not in the late sheets: @property brings an @layer there, and that lays out the whole page. */
+@property --blok-image-mend-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --_blok-image-mend-surface { syntax: '<color>'; inherits: false; initial-value: transparent; }
+/* Registered so the window's tint blends from one scene's colour to the next. */
+@property --_blok-embed-window-tone { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --_blok-database-header-tint { syntax: '<color>'; inherits: false; initial-value: transparent; }
+@property --blok-database-frozen-shadow-on { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --_blok-database-landed-tint { syntax: '<color>'; inherits: false; initial-value: transparent; }
+/* An integer, so the clock can animate it. */
+@property --blok-preview-video-second { syntax: '<integer>'; inherits: false; initial-value: 0; }
+@property --blok-assistant-aura-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
 [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover]),
 [data-blok-element-content][data-blok-flash] {
   --_blok-plate-top: inherit;

@@ -113,7 +113,9 @@ describe('table column header hover', () => {
   // research/08:263, 21:71, 33:658: Notion's header takes a 0.051 fill on hover; notion-motion.md
   // "Popovers": it fades in over 20ms ease-in. A gradient cannot transition, so its colour is a typed property.
   it('registers the tint as a colour, so it can transition', () => {
-    expect(database).toMatch(/@property --_blok-database-header-tint \{ syntax: '<color>'; inherits: false; initial-value: transparent; \}/);
+    const main = readFileSync(resolve(__dirname, '../../../src/styles/main.css'), 'utf8');
+
+    expect(main).toMatch(/@property --_blok-database-header-tint \{ syntax: '<color>'; inherits: false; initial-value: transparent; \}/);
   });
 
   it('paints the tint over its opaque fill and fades it over 20ms ease-in', () => {

@@ -165,13 +165,6 @@
 }
 
 /* --blok-embed-window-tone tints the window and its drawing; each kind picks its hue. */
-/* Registered so the window's tint blends from one scene's colour to the next. */
-@property --_blok-embed-window-tone {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: transparent;
-}
-
 .blok-embed-window {
   --_blok-embed-window-tone: var(--blok-icon-faint);
   position: relative;

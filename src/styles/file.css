@@ -2583,7 +2583,9 @@
 .blok-file-preview-thumb[aria-current="true"] {
   color: var(--blok-text);
 }
-.blok-file-preview-thumb[aria-current="true"] > div {
+/* By [inert], which each slide in the strip has. A plain `div` here restyles every div in a
+   table that is selected: core sets aria-current on the block. */
+.blok-file-preview-thumb[aria-current="true"] > [inert] {
   outline: 2px solid var(--blok-line-accent);
   outline-offset: 1px;
 }

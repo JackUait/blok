@@ -124,11 +124,10 @@ test('Cmd+Shift+P on a selected block with no page to move to restyles almost no
 
 /*
  * The table's Escape ladder (selection lab RULES C6) on a 10x5 table between
- * 100 paragraphs, about 1,500 elements. Measured in Chromium 159: 5 (cell),
- * 40 (row), 928 (table). Selecting the table by an arrow costs 828 too: a
- * selected table restyles its cell blocks, whichever way it got selected.
+ * 100 paragraphs, about 1,500 elements. A selected table may restyle the text
+ * of each cell, but not the boxes around it: that is 200 elements more.
  */
-const LADDER_BUDGETS = { cell: 20, row: 80, tableOverArrow: 200 };
+const LADDER_BUDGETS = { cell: 20, row: 80, table: 250 };
 
 test('Escape in a table cell climbs cell, row, table and restyles only the table', async ({ page }) => {
   await page.evaluate(async ({ holder, blocks }) => {
@@ -186,7 +185,7 @@ test('Escape in a table cell climbs cell, row, table and restyles only the table
 
   expect(await selectedIds(page)).toEqual([ 'tbl' ]);
 
-  // The reference for the last rung: the same table selected by an arrow, not by the ladder.
+  // The same table selected by an arrow, not by the ladder.
   await page.keyboard.press('Escape');
   await pause();
   const arrowStyled = await countStyled(page, async () => {
@@ -199,7 +198,8 @@ test('Escape in a table cell climbs cell, row, table and restyles only the table
   expect(total).toBeGreaterThan(LADDER_BUDGETS.row * 10);
   expect(cellStyled).toBeLessThanOrEqual(LADDER_BUDGETS.cell);
   expect(rowStyled).toBeLessThanOrEqual(LADDER_BUDGETS.row);
-  expect(tableStyled).toBeLessThanOrEqual(arrowStyled + LADDER_BUDGETS.tableOverArrow);
+  expect(tableStyled).toBeLessThanOrEqual(LADDER_BUDGETS.table);
+  expect(arrowStyled).toBeLessThanOrEqual(LADDER_BUDGETS.table);
 });
 
 /** A press 2px inside p50's top edge: its box, off the text line (RULES E2). */

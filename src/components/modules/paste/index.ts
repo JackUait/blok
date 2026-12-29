@@ -1246,7 +1246,8 @@ export class Paste extends Module {
   /**
    * An empty block right after `block` and its children, at its level.
    * A table or database places its children itself, so under one the insert
-   * keeps the flat-index path; a placement there misses the cell's indent.
+   * keeps the flat index and names the parent. The index alone names none in a
+   * database row, and past the last cell it means "after the table".
    * @param block - the block to land after
    */
   private insertAfterSubtree(block: Block): Block {
@@ -1264,7 +1265,7 @@ export class Paste extends Module {
     const start = BlockManager.getBlockIndex(block) + 1;
     const end = BlockManager.blocks.slice(start).findIndex(candidate => !isUnder(candidate));
 
-    return BlockManager.insert({ index: end === -1 ? BlockManager.blocks.length : start + end, inferParent: true });
+    return BlockManager.insertInsideParent(parent.id, end === -1 ? BlockManager.blocks.length : start + end);
   }
 
   /**

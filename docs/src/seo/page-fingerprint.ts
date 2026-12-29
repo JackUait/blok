@@ -20,7 +20,7 @@ import { getRouteMetadata } from './route-metadata';
  */
 export const STATIC_PAGES: Record<string, { files: string[]; catalog: string[] }> = {
   // The logo is part of the home page.
-  '/': { files: ['docs/src/pages/HomePage.tsx', 'docs/src/components/home', 'docs/src/components/film', 'docs/src/brand'], catalog: ['home'] },
+  '/': { files: ['docs/src/pages/HomePage.tsx', 'docs/src/components/home', 'docs/src/components/film', 'docs/src/roadmap', 'docs/src/brand'], catalog: ['home', 'common.previous', 'common.next', 'common.copied'] },
   // Blok is drawn while the editor loads.
   '/demo': {
     files: ['docs/src/pages/DemoPage.tsx', 'docs/src/components/demo', 'docs/src/brand'],
@@ -74,7 +74,7 @@ export const STATIC_PAGES: Record<string, { files: string[]; catalog: string[] }
   },
   // CHANGELOG.md is left out: the release heading dates it (release-lastmod.ts), so a
   // release needs no ledger update.
-  '/roadmap': { files: ['docs/src/pages/RoadmapPage.tsx', 'docs/src/components/film', 'docs/src/roadmap'], catalog: ['roadmap'] },
+  '/roadmap': { files: ['docs/src/pages/RoadmapPage.tsx', 'docs/src/components/film', 'docs/src/roadmap'], catalog: ['roadmap', 'home.end', 'home.hero', 'common.previous', 'common.next'] },
   '/changelog': { files: ['docs/src/pages/ChangelogPage.tsx'], catalog: ['changelog'] },
   // The list shows every article's title, description and date.
   '/articles': { files: ['docs/src/pages/ArticlesPage.tsx', 'docs/src/articles', 'docs/src/brand'], catalog: ['articles'] },

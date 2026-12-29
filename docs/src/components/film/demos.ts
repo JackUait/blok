@@ -24,7 +24,8 @@ export type ViewName = (typeof VIEWS)[number];
 
 const p = (id: string, text: string, parent?: string): DemoBlock => ({ id, type: 'paragraph', data: { text }, ...(parent === undefined ? {} : { parent }) });
 const li = (id: string, text: string, style = 'unordered', more: Record<string, unknown> = {}): DemoBlock => ({ id, type: 'list', data: { style, text, ...more } });
-const code = (language: string, text: string): DemoBlock[] => [{ id: 'x', type: 'code', data: { language, code: text } }];
+const codeData = (language: string, text: string): Record<string, unknown> => ({ language, code: text });
+const code = (language: string, text: string): DemoBlock[] => [{ id: 'x', type: 'code', data: codeData(language, text) }];
 const nest = (id: string, type: string, data: Record<string, unknown>, kids: DemoBlock[]): DemoBlock[] => [
   { id, type, data, content: kids.map((kid) => kid.id) },
   ...kids.map((kid) => ({ ...kid, parent: id })),
@@ -179,7 +180,7 @@ const rich = (): DemoBlock[] => {
     [rc([P('<b>Team</b>')]), rc([P('<b>This week</b>')]), rc([P('<b>Notes</b>')])],
     [rc([P('Design')]), rc([T('Final icons', true), T('Store screenshots', true), T('Launch film')], 'pink'), rc([P('Dark theme is in review. <mark style="color: var(--blok-color-red-text); background-color: transparent">Two shots left.</mark>')])],
     [rc([P('Mobile')]), rc([T('Offline mode', true), T('Beta build')], 'blue'), rc([U('Works on a plane'), U('Syncs on landing')])],
-    [rc([P('Web')]), rc([T('Pricing page', true), T('Landing page')], 'green'), rc([['code', { language: 'javascript', code: 'await editor.save();' }]])],
+    [rc([P('Web')]), rc([T('Pricing page', true), T('Landing page')], 'green'), rc([['code', codeData('javascript', 'await editor.save();')]])],
   ];
 
   return [{ id: 'rt', type: 'table', data: { withHeadings: true, content, colWidths: [160, 330, 370] }, content: kids.map((kid) => kid.id) }, ...kids];

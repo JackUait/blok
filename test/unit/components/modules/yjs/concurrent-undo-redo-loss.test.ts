@@ -305,7 +305,7 @@ describe('redo of a deletion nobody else wrote in', () => {
     history.undo();
     expect(idsOf(store)).toEqual(['b1']);
 
-    const search = vi.spyOn(UndoHistory.prototype as unknown as { holdsPeerItem: () => boolean }, 'holdsPeerItem');
+    const search = vi.spyOn(UndoHistory.prototype as unknown as { itemsOf: () => unknown[] }, 'itemsOf');
 
     history.redo();
     expect(dataOf(store, 'l').items).toHaveLength(300);
@@ -313,5 +313,54 @@ describe('redo of a deletion nobody else wrote in', () => {
 
     expect(idsOf(store)).toEqual(['b1']);
     expect(search.mock.calls.length).toBeLessThan(1000);
+  });
+
+  /** How many parts the search for a peer goes through while a long list is taken away and put back. */
+  const partsSearched = (count: number, write: (peer: DocumentStore) => void, act: (history: UndoHistory) => void): number => {
+    const store = createStore(1);
+    const peer = createStore(2);
+    const history = new UndoHistory(store.undoScope, createMockBlok());
+    const items = Array.from({ length: count }, (_, index) => ({ content: `item ${index}` }));
+
+    store.fromJSON([paragraph('b1', 'First')]);
+    store.addBlock({ id: 'l', type: 'list', data: { style: 'unordered', items } });
+    sync(store, peer);
+    write(peer);
+    sync(store, peer);
+
+    const walk = vi.spyOn(UndoHistory.prototype as unknown as { itemsOf: () => unknown[] }, 'itemsOf');
+
+    act(history);
+    const parts = walk.mock.results.reduce((sum, { value }) => sum + (value as unknown[]).length, 0);
+
+    walk.mockRestore();
+    sync(store, peer);
+    expect(peer.toJSON()).toEqual(store.toJSON());
+
+    return parts;
+  };
+
+  it('searches a block once per replay when a peer wrote in another one', () => {
+    const act = (history: UndoHistory): void => {
+      history.undo();
+      history.redo();
+      history.undo();
+    };
+    const write = (peer: DocumentStore): void => peer.updateBlockData('b1', 'text', 'First, changed');
+
+    expect(partsSearched(400, write, act)).toBeLessThan(5 * partsSearched(100, write, act));
+  });
+
+  it('searches a block once per replay when a peer wrote in it, and leaves it whole', () => {
+    const seen: unknown[] = [];
+    const write = (peer: DocumentStore): void => {
+      peer.addBlock({ id: 'x', type: 'paragraph', data: { text: 'Peer' }, parent: 'l' });
+    };
+    const act = (history: UndoHistory): void => {
+      seen.push(history.undo());
+    };
+
+    expect(partsSearched(400, write, act)).toBeLessThan(5 * partsSearched(100, write, act));
+    expect(seen).toHaveLength(2);
   });
 });

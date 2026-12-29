@@ -24,6 +24,7 @@ import {
 } from './grid-padding';
 import { CAPTURE_TIMEOUT_MS, TYPING_WINDOW_MS } from './serializer';
 import { putBackOrder } from './put-back-order';
+import { isFilledByTool } from './tool-filled';
 import type { BlockPlacement, CaretSnapshot, CaretHistoryEntry, MoveHistoryEntry, MoveReplayCallback, OutsideResult, OutsideStepEffects, SingleMoveEntry, UndoScopeType } from './types';
 import { structureStamp } from '../../utils/block-structure';
 import { logLabeled } from '../../utils/logger';
@@ -220,6 +221,12 @@ const contentSpans = (type: Y.AbstractType<unknown>): ClockSpan[] => {
   return spans;
 };
 
+/** One search for a peer's item: the blocks it went through, and the peer items it did not count as content. */
+interface PeerSearch {
+  visited: Set<string>;
+  passedOver: Y.Item[];
+}
+
 /**
  * Whether a delete set covers any clock of `span`. Yjs merges neighboring
  * items, so one item can hold clocks two steps wrote: test the whole range.
@@ -265,6 +272,13 @@ export class UndoHistory {
    * {@link scanTopEntry}. Empty outside an in-flight undo or redo.
    */
   private blocksReplacedInPoppedEntry = new Set<string>();
+
+  /**
+   * For each block asked about during one replay, an item a peer has in it, or
+   * null when there is none. A replay asks once for each item it deletes, and
+   * each answer walks the whole block. Null outside a replay.
+   */
+  private peerItemOfBlock: Map<string, Y.Item | null> | null = null;
 
   /**
    * The blocks the last replay moved back or rewrote, to show (lab 3 answer 4).
@@ -717,7 +731,7 @@ export class UndoHistory {
 
     // A kept grid row or cell keeps its own keys (`id`, its column order…):
     // without them it reads back as a husk, not a row.
-    if (isGridEntry(item.parent) && this.holdsPeerItem(item.parent, new Set())) {
+    if (isGridEntry(item.parent) && this.holdsPeerItem(item.parent)) {
       return false;
     }
 
@@ -742,7 +756,7 @@ export class UndoHistory {
       return true;
     }
 
-    return !this.holdsPeerItem(value, new Set());
+    return !this.holdsPeerItem(value);
   }
 
   /**
@@ -1435,19 +1449,38 @@ export class UndoHistory {
    * Whether the block (or, through `contentIds`, one of its descendants) holds
    * live content authored by a client other than this document's own.
    * @param blockId - id of the block to inspect
-   * @param visited - ids already inspected, so a cyclic contentIds cannot loop
    */
-  private blockHoldsPeerContent(blockId: string, visited = new Set<string>()): boolean {
+  private blockHoldsPeerContent(blockId: string): boolean {
+    const known = this.peerItemOfBlock?.get(blockId);
+
+    if (known === null || known?.deleted === false) {
+      return known !== null;
+    }
+
+    const search: PeerSearch = { visited: new Set(), passedOver: [] };
+    const found = this.peerItemOf(blockId, search);
+
+    if (found !== null) {
+      this.peerItemOfBlock?.set(blockId, found);
+    } else if (search.passedOver.length === 0) {
+      // A replay only takes items away, so all of them stay without one.
+      search.visited.forEach((id) => this.peerItemOfBlock?.set(id, null));
+    }
+
+    return found !== null;
+  }
+
+  private peerItemOf(blockId: string, search: PeerSearch): Y.Item | null {
     const blocks = this.blocksScope;
 
-    if (blocks === null || visited.has(blockId) || this.isAllOurs(blocks.doc)) {
-      return false;
+    if (blocks === null || search.visited.has(blockId) || this.isAllOurs(blocks.doc)) {
+      return null;
     }
-    visited.add(blockId);
+    search.visited.add(blockId);
 
     const block = blocks.get(blockId);
 
-    return block instanceof Y.Map && this.holdsPeerItem(block, visited);
+    return block instanceof Y.Map ? this.peerItemIn(block, search) : null;
   }
 
   /**
@@ -1504,53 +1537,88 @@ export class UndoHistory {
     return items;
   }
 
+  private holdsPeerItem<T>(type: Y.AbstractType<T>): boolean {
+    return this.peerItemIn(type, { visited: new Set(), passedOver: [] }) !== null;
+  }
+
   /**
    * Walk one shared type's live items looking for a foreign author, following
    * nested types and the child blocks a `contentIds` array names.
+   * @returns the item that must stay, or the item that names it
    */
-  private holdsPeerItem<T>(type: Y.AbstractType<T>, visited: Set<string>): boolean {
+  private peerItemIn<T>(type: Y.AbstractType<T>, search: PeerSearch): Y.Item | null {
     const local = type.doc?.clientID;
 
     if (local === undefined) {
-      return false;
+      return null;
     }
 
     // Child blocks live in the blocks map, not below this type: the ids in a
     // `contentIds` array are the only link, so they are followed.
     const namesChildBlocks = type instanceof Y.Array && (type._item?.parentSub === 'contentIds' || isCellBlockList(type));
 
-    return this.itemsOf(type).some((node) => {
-      // A deleted item's children are deleted with it, so nothing below it is
-      // live content worth protecting.
-      if (node.deleted) {
-        return false;
+    for (const node of this.itemsOf(type)) {
+      const found = this.peerItemAt(node, local, namesChildBlocks, search);
+
+      if (found !== null) {
+        return found;
+      }
+    }
+
+    return null;
+  }
+
+  private peerItemAt(node: Y.Item, local: number, namesChildBlocks: boolean, search: PeerSearch): Y.Item | null {
+    // A deleted item's children are deleted with it, so nothing below it is
+    // live content worth protecting.
+    if (node.deleted) {
+      return null;
+    }
+
+    if (node.id.client !== local) {
+      // Not passed over: nothing this replay deletes makes it content.
+      if (isFilledByTool(node)) {
+        return null;
       }
 
-      if (node.id.client !== local) {
-        return !isPaddingCell((node.content as { type?: unknown }).type, this.isFiller)
-          && !namesOnlyPaddingCells(node, this.isFiller)
-          && !this.isCellIdentity(node)
-          // It stays after the peer took back what they typed.
-          && !isEditMetadata(node);
+      const isContent = !isPaddingCell((node.content as { type?: unknown }).type, this.isFiller)
+        && !namesOnlyPaddingCells(node, this.isFiller)
+        && !this.isCellIdentity(node)
+        // It stays after the peer took back what they typed.
+        && !isEditMetadata(node);
+
+      if (!isContent) {
+        search.passedOver.push(node);
       }
 
-      const value = (node.content as { type?: unknown }).type;
+      return isContent ? node : null;
+    }
 
-      if (value instanceof Y.AbstractType) {
-        return this.holdsPeerItem(value, visited);
+    const value = (node.content as { type?: unknown }).type;
+
+    if (value instanceof Y.AbstractType) {
+      return this.peerItemIn(value, search);
+    }
+
+    if (!namesChildBlocks) {
+      return null;
+    }
+
+    for (const childId of node.content.getContent()) {
+      // A moved child leaves this subtree in the same replay.
+      const id = typeof childId === 'string' && !this.blocksReplacedInPoppedEntry.has(childId) ? childId : null;
+
+      if (id !== null && this.isUncapturedAnnotation(id)) {
+        return node;
       }
+      const found = id === null ? null : this.peerItemOf(id, search);
 
-      if (namesChildBlocks) {
-        return node.content
-          .getContent()
-          .some((childId) => typeof childId === 'string'
-            // A moved child leaves this subtree in the same replay.
-            && !this.blocksReplacedInPoppedEntry.has(childId)
-            && (this.isUncapturedAnnotation(childId) || this.blockHoldsPeerContent(childId, visited)));
+      if (found !== null) {
+        return found;
       }
+    }
 
-      return false;
-    });
+    return null;
   }
 
   /**
@@ -2421,6 +2489,7 @@ export class UndoHistory {
     this.replayCarriers = new Set([...scan.replaced, ...scan.resurrected]);
     this.poppedInsertions = item?.insertions ?? null;
     this.sparesTextOfBornBlocks = direction === 'redo';
+    this.peerItemOfBlock = new Map();
     const insertions = item?.insertions;
     // As insertions, yjs deletes the live ones in this same replay, so the opposite step
     // brings them back, and lets the deleted ones not stand in the way of what it brings back.
@@ -2447,6 +2516,7 @@ export class UndoHistory {
       this.blocksReplacedInPoppedEntry = new Set();
       this.poppedInsertions = null;
       this.sparesTextOfBornBlocks = false;
+      this.peerItemOfBlock = null;
     }
 
     this.putBackRestoredBlocks(direction);
@@ -4008,6 +4078,7 @@ export class UndoHistory {
     const born = this.blocksBornInPoppedEntry;
     const replaced = this.blocksReplacedInPoppedEntry;
     const spares = this.sparesTextOfBornBlocks;
+    const peerItems = this.peerItemOfBlock;
     const deletable: Y.Item[] = [];
     const toRedo = new Set<Y.Item>();
     const canBringBack = (item: Y.Item): boolean => {
@@ -4023,6 +4094,7 @@ export class UndoHistory {
     this.blocksBornInPoppedEntry = probeScan.born;
     this.blocksReplacedInPoppedEntry = probeScan.replaced;
     this.sparesTextOfBornBlocks = direction === 'redo';
+    this.peerItemOfBlock = new Map();
     try {
       doc.transact((transaction) => {
         Y.iterateDeletedStructs(transaction, stackItem.insertions, (struct) => {
@@ -4040,6 +4112,7 @@ export class UndoHistory {
       this.blocksBornInPoppedEntry = born;
       this.blocksReplacedInPoppedEntry = replaced;
       this.sparesTextOfBornBlocks = spares;
+      this.peerItemOfBlock = peerItems;
     }
 
     return deletable.length > 0 || [...toRedo].some(canBringBack) || this.pageKeysToEmpty(stackItem).length > 0;

@@ -63,6 +63,8 @@ const KEY_CODES: Record<string, string> = {
   '.': 'Period',
   '[': 'BracketLeft',
   ']': 'BracketRight',
+  'BACKSLASH': 'Backslash',
+  'SLASH': 'Slash',
 };
 
 type ModifierKey = keyof typeof SUPPORTED_COMMANDS;
@@ -233,6 +235,8 @@ export class Shortcut {
 
     return event.shiftKey === SHIFT
       && event.altKey === ALT
+      // AltGr writes a character. With Ctrl held, Linux reports it without altKey.
+      && (ALT || !event.getModifierState?.('AltGraph'))
       && (CMD || CTRL ? holdsNamedCommand(event, CMD, CTRL) : !event.metaKey && !event.ctrlKey);
   }
 

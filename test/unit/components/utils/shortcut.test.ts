@@ -89,4 +89,41 @@ describe('shortcut names on each system', () => {
       expect(fires('CMD+ALT+E', altGr())).toBe(true);
     });
   });
+
+  describe('keys named by a word', () => {
+    it.each([
+      ['BACKSLASH', 'Backslash', '\\'],
+      ['SLASH', 'Slash', '/'],
+    ])('%s is a key of its own, with Command on a Mac and Ctrl elsewhere', (name, code, key) => {
+      usePlatform('mac');
+      expect(fires(`CMD+${name}`, new KeyboardEvent('keydown', { code, key, ...CMD }))).toBe(true);
+      expect(fires(`CMD+${name}`, new KeyboardEvent('keydown', { code, key, ...CTRL }))).toBe(false);
+      usePlatform('windows');
+      expect(fires(`CMD+${name}`, new KeyboardEvent('keydown', { code, key, ...CTRL }))).toBe(true);
+      expect(fires(`CMD+${name}`, new KeyboardEvent('keydown', { code: 'KeyB', key: 'b', ...CTRL }))).toBe(false);
+    });
+  });
+
+  describe('AltGr writes a character, so it runs no shortcut without ALT', () => {
+    const runs = (init: KeyboardEventInit): boolean => {
+      const callback = vi.fn();
+      const element = document.createElement('div');
+
+      new Shortcut({ name: 'CMD+BACKSLASH', on: element, callback });
+      element.dispatchEvent(new KeyboardEvent('keydown', init));
+
+      return callback.mock.calls.length > 0;
+    };
+
+    it.each([
+      ['Windows, German: AltGr and the key right of 0', { key: '\\', code: 'Minus', ctrlKey: true, altKey: true, modifierAltGraph: true }],
+      ['Windows: AltGr and the backslash key', { key: '|', code: 'Backslash', ctrlKey: true, altKey: true, modifierAltGraph: true }],
+      ['Linux: AltGr alone', { key: '\\', code: 'Backslash', modifierAltGraph: true }],
+      ['Linux: AltGr with Ctrl, which reports no Alt', { key: '\\', code: 'Backslash', ctrlKey: true, modifierAltGraph: true }],
+    ])('%s', (_name, init) => {
+      usePlatform('windows');
+      expect(runs(init)).toBe(false);
+      expect(runs({ key: '\\', code: 'Backslash', ctrlKey: true })).toBe(true);
+    });
+  });
 });

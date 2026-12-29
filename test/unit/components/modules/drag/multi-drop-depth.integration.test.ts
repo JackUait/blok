@@ -85,7 +85,7 @@ const drawnDepth = (instance: TestEditor, id: string): string | null | undefined
   blockOf(instance, id).holder.querySelector('[data-list-depth]')?.getAttribute('data-list-depth');
 
 const shape = (data: OutputData): string[] =>
-  data.blocks.map(({ id, type, parent, data: saved }) => [id, parent ?? '', type === 'list' ? saved.depth ?? 0 : ''].join('|'));
+  data.blocks.map(({ id, type, parent, data: saved }) => [id, parent ?? '', type === 'list' ? Number(saved.depth ?? 0) : ''].join('|'));
 
 describe('a selection from several parents dropped at the top level', () => {
   beforeEach(() => {

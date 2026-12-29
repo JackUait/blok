@@ -20,6 +20,7 @@ import { buildFontSizeVarLines } from '../utils/font-size-tokens';
 import { ensureBlokStyles } from '../utils/blok-styles';
 import { AnnotationCard } from '../utils/annotation-card';
 import { LinkHoverCard } from '../utils/link-hover-card';
+import { isElementReadOnly } from '../utils/read-only-text';
 import { resolveLoaderConfig } from '../utils/loader-config';
 import { LoadingController } from '../utils/loading-controller';
 import { log, logLabeled } from '../utils/logger';
@@ -1491,7 +1492,7 @@ export class UI extends Module<UINodes> {
     const target = event.target as Element | null;
     const chip = target?.closest?.(`span[${EQUATION_SOURCE_ATTR}]`);
 
-    if (chip instanceof HTMLElement && event.button === 0 && !this.Blok.ReadOnly.isEnabled && this.nodes.redactor.contains(chip)) {
+    if (chip instanceof HTMLElement && event.button === 0 && !isElementReadOnly(this.Blok, chip) && this.nodes.redactor.contains(chip)) {
       void this.Blok.InlineToolbar.editEquation(chip);
 
       return;
@@ -1503,7 +1504,7 @@ export class UI extends Module<UINodes> {
     // A link inside a hint keeps its click; anywhere else on the hint pins the card.
     if (hint !== null && event.button === 0 && Selection.isCollapsed && !(anchor instanceof HTMLAnchorElement && hint.contains(anchor))) {
       // A writer with the tool edits the hint; everyone else reads it.
-      if (!this.Blok.ReadOnly.isEnabled && this.Blok.Tools.inlineTools.has('annotation')) {
+      if (!isElementReadOnly(this.Blok, hint) && this.Blok.Tools.inlineTools.has('annotation')) {
         this.annotationCard?.hide();
         void this.Blok.InlineToolbar.editAnnotation(hint);
 
@@ -1678,7 +1679,7 @@ export class UI extends Module<UINodes> {
             void this.Blok.InlineToolbar.editLink(anchor);
           },
         },
-        canEdit: (): boolean => !this.Blok.ReadOnly.isEnabled,
+        canEdit: (anchor): boolean => !isElementReadOnly(this.Blok, anchor),
       });
     }
 

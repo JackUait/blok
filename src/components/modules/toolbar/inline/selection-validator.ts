@@ -3,6 +3,7 @@ import { Dom as $ } from '../../../dom';
 import { isInsidePlainTextField } from '../../../inline-tools/services/inline-tool-event-manager';
 import { SelectionUtils } from '../../../selection/index';
 import type { InlineToolAdapter } from '../../../tools/inline';
+import { isTextReadOnly } from '../../../utils/read-only-text';
 
 import type { SelectionValidationResult } from './types';
 
@@ -141,7 +142,7 @@ export class InlineSelectionValidator {
    * Returns tools that are available for current block
    */
   private getTools(): InlineToolAdapter[] {
-    const { BlockManager, ReadOnly } = this.getBlok();
+    const { BlockManager } = this.getBlok();
     const currentBlock = BlockManager.currentBlock
       ?? (() => {
         const selection = this.resolveSelection();
@@ -164,9 +165,9 @@ export class InlineSelectionValidator {
       return [];
     }
 
-    return Array.from(currentBlock.tool.inlineTools.values()).filter((tool) => {
-      return !(ReadOnly.isEnabled && !tool.isReadOnlySupported);
-    });
+    const readOnly = isTextReadOnly(this.getBlok(), this.resolveSelection());
+
+    return Array.from(currentBlock.tool.inlineTools.values()).filter((tool) => !readOnly || tool.isReadOnlySupported);
   }
 
   /**

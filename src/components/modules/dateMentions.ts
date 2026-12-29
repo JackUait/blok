@@ -12,6 +12,7 @@ import { applyDateDisplayChange, formatDateDisplay, HOUR_CYCLES } from '../../to
 import type { CellEditorHandle } from '../../tools/database/cells/types';
 import { mayAddMatch } from '../utils/added-match';
 import { loadSheet } from '../utils/lazy-styles';
+import { isElementReadOnly } from '../utils/read-only-text';
 import { DateMentionCard } from '../ui/date-mention-card';
 import { PERSON_MENTION_ATTR } from '../../shared/person-mention';
 import { PERSON_CHIP_SELECTOR } from './personMentions';
@@ -92,7 +93,7 @@ export class DateMentions extends Module {
     this.listeners.on(wrapper, 'click', (event: Event) => {
       const chip = this.chipAt(event.target);
 
-      if (chip !== null && !this.Blok.ReadOnly.isEnabled) {
+      if (chip !== null && !isElementReadOnly(this.Blok, chip)) {
         event.preventDefault();
         void this.openPicker(chip);
       }

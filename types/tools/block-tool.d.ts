@@ -269,7 +269,8 @@ export interface BlockTool extends BaseTool {
   /**
    * True when this block and every block under it must act read-only while
    * the editor stays editable, for example a database whose host denies
-   * editing. The block menu then shows its read-only items. A selection
+   * editing. The block menu then shows its read-only items, and the toolbar over
+   * selected text only the inline tools with `isReadOnlySupported`. A selection
    * delete, drag, drop, Cmd+D, keyboard move, Tab, Backspace or Delete never
    * moves, removes or merges these blocks or puts a block under them. Undo
    * and redo steps that would write them wait until they open again. Agent

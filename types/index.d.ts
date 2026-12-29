@@ -20,6 +20,7 @@ import {
   Agent,
   Blocks,
   Caret,
+  Collaboration,
   Events,
   History,
   InlineToolbar,
@@ -293,6 +294,8 @@ export {
   InsertAtOptions,
   MoveToTarget,
   Agent,
+  Collaboration,
+  CollaborationConnectResult,
   AgentTurn,
   AgentToolsOptions,
   AgentAnthropicTool,
@@ -383,6 +386,11 @@ export interface API {
    * Every editor has it; optional so hand-built API objects need not add it.
    */
   agent?: Agent;
+  /**
+   * The connection of a `collaboration` editor (see {@link Collaboration}).
+   * Every editor has it; optional so hand-built API objects need not add it.
+   */
+  collaboration?: Collaboration;
   /** Runtime setter for the live callback config (see {@link Handlers}). */
   handlers: Handlers;
   /**
@@ -900,9 +908,10 @@ export class Blok {
  * These namespaces exist only once `isReady` resolves; before that, type the
  * reference as {@link PendingBlok}.
  */
-// `agent` is optional on API only so hand-built API objects need not add it; a live editor always has it.
-export interface Blok extends Omit<API, 'i18n' | 'agent'> {
+// `agent` and `collaboration` are optional on API only so hand-built API objects need not add them; a live editor always has them.
+export interface Blok extends Omit<API, 'i18n' | 'agent' | 'collaboration'> {
   agent: Agent;
+  collaboration: Collaboration;
 }
 
 export { Blok as EditorJS };

@@ -143,6 +143,13 @@ describe('a page that only receives', { timeout: 120000 }, () => {
       () => peer.addBlockAt({ id: 'copy', type: 'table', data: { withHeadings: false, content: named(NEW_LINES) } }, { parentId: null, afterId: 'table' }),
       () => NEW_LINES.forEach((id) => peer.addBlock({ id, type: 'paragraph', data: { text: id }, parent: 'copy' })),
     ]],
+    ['the grid names lines that come later, each apart from its parent', (peer) => [
+      () => peer.addBlockAt({ id: 'copy', type: 'table', data: { withHeadings: false, content: named(NEW_LINES) } }, { parentId: null, afterId: 'table' }),
+      ...NEW_LINES.flatMap((id) => [
+        () => peer.addBlock({ id, type: 'paragraph', data: { text: id } }),
+        () => peer.moveBlockTo(id, { parentId: 'copy', afterId: null }),
+      ]),
+    ]],
     ['the old lines go before the new ones come', (peer) => [
       () => GRID.flat().forEach((id) => peer.removeBlock(id)),
       () => NEW_LINES.forEach((id) => peer.addBlock({ id, type: 'paragraph', data: { text: id }, parent: 'table' })),
@@ -202,6 +209,103 @@ describe('a page that only receives', { timeout: 120000 }, () => {
     await calmDown(server, [newcomer]);
 
     expect(stored(server)).toHaveLength(withTables(2).blocks);
+  });
+
+  describe('after a line the grid named first has come', () => {
+    const relay = (server: DocumentStore, update: Uint8Array, clients: LiveClient[]): void => {
+      server.applyRemoteUpdate(update);
+      clients.forEach((client) => client.receive(update));
+    };
+    /** Names in a saved table of blocks that are gone or belong to another parent. */
+    const strangersIn = async (client: LiveClient): Promise<string[]> => {
+      const blocks = (await client.core.moduleInstances.Saver.save())?.blocks ?? [];
+      const parents = new Map(blocks.map(({ id, parent }) => [id, parent]));
+
+      return blocks.filter(({ type }) => type === 'table').flatMap(({ id, data }) =>
+        (data as { content: Array<Array<{ blocks: string[] }>> }).content.flat().flatMap((cell) => cell.blocks).filter((line) => parents.get(line) !== id));
+    };
+
+    describe.each<[string, (peer: DocumentStore) => Array<() => void>]>([
+      ['with its parent', (peer) => [() => NEW_LINES.forEach((id) => peer.addBlock({ id, type: 'paragraph', data: { text: id }, parent: 'copy' }))]],
+      ['before its parent', (peer) => [
+        () => NEW_LINES.forEach((id) => peer.addBlock({ id, type: 'paragraph', data: { text: id } })),
+        () => NEW_LINES.forEach((id) => peer.moveBlockTo(id, { parentId: 'copy', afterId: null })),
+      ]],
+    ])('%s', (_way, arrive) => {
+    it.each<[string, (peer: DocumentStore, reader: LiveClient) => void]>([
+      ['the other person deletes it', (peer) => peer.removeBlock('new-r0c0')],
+      ['the other person moves it to the page', (peer) => peer.moveBlockTo('new-r0c0', { parentId: null, afterId: 'before' })],
+      ['the other person moves it to another table', (peer) => peer.moveBlockTo('new-r0c0', { parentId: 'table', afterId: 'r0c0' })],
+      ['this user deletes it', (_, { core }) => {
+        void core.moduleInstances.API.methods.blocks.delete(core.moduleInstances.BlockManager.blocks.findIndex(({ id }) => id === 'new-r0c0'));
+      }],
+      ['this user moves it to the page', (_, { core }) => core.moduleInstances.API.methods.blocks.setBlockParent('new-r0c0', null)],
+      ['this user moves it to another table', (_, { core }) => core.moduleInstances.API.methods.blocks.setBlockParent('new-r0c0', 'table')],
+    ])('save() names no line that left the table when %s', async (_, leave) => {
+      const server = roomWith(documentWithTable());
+      const pages = [await bootLive(server, 'reader'), await bootLive(server, 'other')];
+
+      await calmDown(server, pages);
+
+      const peer = rawPeer(server);
+
+      for (const change of [
+        () => peer.store.addBlockAt({ id: 'copy', type: 'table', data: { withHeadings: false, content: named(NEW_LINES) } }, { parentId: null, afterId: 'table' }),
+        ...arrive(peer.store),
+        () => leave(peer.store, pages[0]),
+      ]) {
+        relay(server, peer.write(change), pages);
+        await settle();
+      }
+      await calmDown(server, pages);
+
+      expect(await Promise.all(pages.map(strangersIn))).toEqual([[], []]);
+      server.destroy();
+    });
+    });
+  });
+
+  it.each<[string, string[]]>([
+    ['its grid names lines that never came', NEW_LINES],
+    ['its grid still names the lines of the table it was copied from', GRID.flat()],
+  ])('gives a host data that loads again when the other person left halfway: %s', async (_, names) => {
+    const save = async ({ core }: LiveClient): Promise<OutputBlockData[]> => (await core.moduleInstances.API.methods.saver.save())?.blocks ?? [];
+    const texts = (blocks: OutputBlockData[]): string[] => blocks.filter(({ type }) => type === 'paragraph')
+      .map(({ data }) => JSON.stringify((data as { text: unknown }).text)).filter((text) => /[a-z]/.test(text)).sort();
+    const server = roomWith(documentWithTable());
+    const reader = await bootLive(server, 'reader');
+
+    await calmDown(server, [reader]);
+
+    const before = texts(await save(reader));
+    const peer = rawPeer(server);
+    const arrived = names === NEW_LINES ? NEW_LINES.slice(0, 4) : [];
+
+    reader.receive(peer.write(() => {
+      peer.store.addBlockAt({ id: 'copy', type: 'table', data: { withHeadings: false, content: named(names) } }, { parentId: null, afterId: 'table' });
+      arrived.forEach((id) => peer.store.addBlock({ id, type: 'paragraph', data: { text: `Text ${id}` }, parent: 'copy' }));
+    }));
+    await settle();
+
+    const saved = await save(reader);
+    const parents = new Map(saved.map(({ id, parent }) => [id, parent]));
+    const cells = (saved.find(({ id }) => id === 'copy')?.data as { content: Array<Array<{ blocks: string[] }>> }).content.flat();
+
+    expect(before).toHaveLength(11);
+    expect(texts(saved)).toHaveLength(11 + arrived.length);
+    expect(cells.flatMap(({ blocks }) => blocks).filter((id) => parents.get(id) !== 'copy')).toEqual([]);
+
+    const next = roomWith(saved);
+    const host = await bootLive(next, 'host');
+
+    await calmDown(next, [host]);
+
+    const loaded = await save(host);
+
+    expect(texts(loaded)).toEqual(texts(saved));
+    expect(shapeOf(loaded)).toEqual(withTables(2));
+    server.destroy();
+    next.destroy();
   });
 
   describe('a cell whose line never comes', () => {

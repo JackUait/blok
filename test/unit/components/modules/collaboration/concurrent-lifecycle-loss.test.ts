@@ -1669,6 +1669,33 @@ describe('collaboration lifecycle — losing work across connect, disconnect and
       expect((await wordsAside('twice')).join('')).toBe('R@');
     }, 30_000);
 
+    it('keeps what was sent all at once as the page was left, when it comes back and the first is refused', async () => {
+      const { room, peer } = await joined('left-and-back');
+      const refusals: string[] = [];
+
+      room.refuses = (update) => {
+        const known = Y.decodeStateVector(room.doc.getStateVector());
+        // The room lacks what this change was written on.
+        const hasNoBase = [...Y.parseUpdateMeta(update).from].some(([client, clock]) => clock > (known.get(client) ?? 0));
+        const code = adds(update, 'R') || hasNoBase ? 'invalid-update' : null;
+
+        refusals.push(...(code === null ? [] : [code]));
+
+        return code;
+      };
+      addLine(peer, 'refused', 'R');
+      yjsOf(peer).updateBlockData('b1', 'text', 'shared and more');
+      addLine(peer, 'new', 'a new line');
+      window.dispatchEvent(new Event('pagehide'));
+      expect(refusals.length, 'nothing was sent on top of the refused change').toBeGreaterThan(1);
+      await converge(room, () => room.texts().includes('a new line'), 'the words to reach the room');
+
+      expect(room.texts()).toEqual(['shared and more', 'a new line', 'below']);
+      expect(docTexts(peer.core)).toEqual(room.texts());
+      expect(isOpen(peer), 'a late refusal closed the page').toBe(true);
+      expect((await wordsAside('left-and-back')).join('')).toBe('R');
+    }, 30_000);
+
     it('asks for one whole copy when a hundred changes in a row are refused', async () => {
       const { room, peer } = await joined('many');
       const joining = room.wholeCopies;

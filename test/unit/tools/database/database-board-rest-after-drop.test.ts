@@ -53,7 +53,11 @@ describe('a board after a card drop', () => {
   });
 
   // r19 db-board-card-between-lanes: Notion keeps the ⋯ and + of the lane and column the card landed in, until the pointer moves.
-  it('keeps the drop\'s lane header and column head marked until the pointer moves', () => {
+  // A finger that taps sends no pointermove first.
+  it.each([
+    ['the pointer moves', 'pointermove'],
+    ['the next press', 'pointerdown'],
+  ])('keeps the drop\'s lane header and column head marked until %s', (_label, type) => {
     const [view] = data.views;
     const laned: DatabaseData = {
       ...data,
@@ -73,7 +77,7 @@ describe('a board after a card drop', () => {
     drag.onDrop({ rowId: 'r1', toOptionId: 'b', toSubGroup: 'y', beforeRowId: null, afterRowId: 'r2' });
 
     expect(marked()).toEqual(['b', 'y']);
-    document.dispatchEvent(new Event('pointermove'));
+    document.dispatchEvent(new Event(type));
     expect(marked()).toEqual([]);
   });
 

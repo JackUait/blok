@@ -12870,7 +12870,14 @@ export class DatabaseTool implements BlockTool {
     ].join()) ?? []];
 
     heads.forEach((head) => head.setAttribute('data-drop-target', ''));
-    document.addEventListener('pointermove', () => heads.forEach((head) => head.removeAttribute('data-drop-target')), { once: true, capture: true });
+    const done = new AbortController();
+    const clear = (): void => {
+      done.abort();
+      heads.forEach((head) => head.removeAttribute('data-drop-target'));
+    };
+
+    // The press too: a finger taps without moving first.
+    ['pointermove', 'pointerdown'].forEach((type) => document.addEventListener(type, clear, { capture: true, signal: done.signal }));
   }
 
   private handleRowDrop(result: CardDragResult): void {

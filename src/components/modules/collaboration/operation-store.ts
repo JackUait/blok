@@ -201,7 +201,7 @@ export interface OperationStore {
   replaceHeld: (replacements: readonly HeldReplacement[], reason: string) => Promise<void>;
 
   /** See `CollabOutbox.wasRefusedElsewhere`. */
-  wasRefusedElsewhere: () => Promise<boolean>;
+  wasRefusedElsewhere: () => Promise<Uint8Array | null>;
 
   stats: () => Promise<OperationStoreStats>;
 
@@ -1345,6 +1345,10 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
       if (state.lineage === lineage && keepFormat === undefined) {
         dropSession();
       }
+      if (keepFormat === undefined) {
+        state.holding = false;
+        state.takenOver = [];
+      }
 
       const db = state.db;
 
@@ -1472,7 +1476,7 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
             updatesStore.clear();
             metaStore.delete(META_KEY);
             if (!isMine && writer !== null) {
-              metaStore.put(true, refusedKey(writer));
+              metaStore.put((value as PendingOperation).bytes, refusedKey(writer));
             }
           });
         });
@@ -1559,13 +1563,15 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
       const db = state.db;
 
       if (db === null || state.holding) {
-        return false;
+        return null;
       }
 
       const [reading] = idb.transact(db, [META_STORE], 'readonly');
 
-      if (await read(reading.get(refusedKey(state.writer))) === undefined) {
-        return false;
+      const refused = toBytes(await read(reading.get(refusedKey(state.writer)) as IDBRequest<unknown>));
+
+      if (refused === null) {
+        return null;
       }
 
       const [outboxStore, metaStore] = idb.transact(db, [OUTBOX_STORE, META_STORE]);
@@ -1585,7 +1591,7 @@ export const createOperationStore = (options: OperationStoreOptions): OperationS
       state.own = state.own.filter((row) => row.localOrder === 0 || waiting.has(row.operationId));
       startHolding();
 
-      return true;
+      return refused;
     }),
 
     stats: async () => {

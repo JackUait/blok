@@ -1,3 +1,4 @@
+import type { MovedChanges } from '../yjs/move-changes';
 import type { CollaborationTerminalReason } from '../../events/CollaborationStatusChanged';
 import type { AwarenessChange } from '../yjs/types';
 
@@ -93,6 +94,14 @@ export interface CollabOutboxRow {
   bytes: Uint8Array;
 }
 
+/** What `CollabDocSeam.takeRoom` needs. */
+export interface RoomToTake {
+  /** The room's whole document and every update since. */
+  room: readonly Uint8Array[];
+  refused: readonly Uint8Array[];
+  changes: readonly Uint8Array[];
+}
+
 /** What became of one held row; null when nothing is left of that half. */
 export interface HeldReplacement {
   operationId: string;
@@ -149,8 +158,8 @@ export interface CollabOutbox {
   heldRows?(): CollabOutboxRow[];
   /** Swaps held rows for what they became. A row that is gone by then stays gone. */
   replaceHeld?(replacements: readonly HeldReplacement[], reason: string): Promise<void>;
-  /** Whether another tab got the refusal of a change of this one. If so, this tab's rows are held now. */
-  wasRefusedElsewhere?(): Promise<boolean>;
+  /** The change of this tab whose refusal another tab got, or null. This tab's rows are held from then on. */
+  wasRefusedElsewhere?(): Promise<Uint8Array | null>;
   /** Lossy hint that another tab committed something. Never fires for this tab. */
   onCommitted(listener: () => void): () => void;
 }
@@ -237,6 +246,18 @@ export interface CollabDocSeam {
    * headless member must not end its session. Defaults to that method.
    */
   rebuildFromRoom?(): void;
+
+  /**
+   * Swap in the room's document after it refused a local change, with this
+   * person's later changes written anew on top. Unlike `rebuildFromRoom` the
+   * page stays: only blocks that differ are drawn. Awareness subscriptions do
+   * not survive, as in {@link resetForRelineage}.
+   * @returns what became of each change, for the outbox
+   */
+  takeRoom?(changes: RoomToTake): MovedChanges;
+
+  /** Resolves when nobody composes a letter and every save has reached the write buffer. */
+  whenCalm?(): Promise<void>;
 
   /**
    * Flush the coalescing block-write buffer, so the last thing typed exists as
@@ -404,6 +425,9 @@ export interface CollabProviderOptions {
    * quarantine it belongs to.
    */
   onOperationAcknowledged?: (serverSequence: string) => void;
+
+  /** Every change that waited behind a refused one has its answer, so the document can be copied again. */
+  onCaughtUp?: () => void;
 
   /**
    * The room's full client-id-to-verified-actor-id map, sent on join and

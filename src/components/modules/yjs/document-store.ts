@@ -6,7 +6,9 @@ import { GRID_ORDER_KEY, GRID_ROWS_KEY, isDiffableTextKey, isListSlotMapKey, isO
 import { OrderMirror } from './order-mirror';
 import { StructureWatch } from './structure-watch';
 import type { StructuralSnapshot, TreeOrder } from './structure-watch';
+import { moveChanges, type MovedChanges } from './move-changes';
 import { MovedText, type MovedTextResult } from './moved-text';
+import type { RoomToTake } from '../collaboration/types';
 import { writeRichText } from './rich-text-write';
 import { diffText } from './text-diff';
 import { readPageFields, writePageField, type PageFields } from './page-fields';
@@ -2924,6 +2926,42 @@ export class DocumentStore {
    * `YjsManager.resetForRelineage`), and the rendered DOM.
    */
   public resetForRelineage(): void {
+    this.swapDocument(() => undefined);
+  }
+
+  /**
+   * Replaces the document with the room's own, and writes this person's later
+   * changes anew on it.
+   * @param changes - what the room has, what it refused, and what waits
+   * @param rebind - binds the undo manager to the new types; what follows it is one undo step
+   * @returns what became of each waiting change
+   */
+  public takeRoom({ room, refused, changes }: RoomToTake, rebind: () => void): MovedChanges {
+    const whole = Y.mergeUpdates([...room]);
+    const answer: { moved: MovedChanges | null } = { moved: null };
+
+    this.swapDocument((doc) => {
+      // The new document's own id would clash with its next letters.
+      const { clientID } = new Y.Doc();
+      const moved = moveChanges({ room: whole, refused, changes, clientID });
+
+      Y.applyUpdate(doc, whole, REMOTE_APPLY_ORIGIN);
+      rebind();
+      moved.moved.forEach((update) => {
+        if (update !== null) {
+          Y.applyUpdate(doc, update, 'local');
+        }
+      });
+      answer.moved = moved;
+    });
+
+    return answer.moved ?? { moved: [], aside: [] };
+  }
+
+  /**
+   * @param fill - writes the new document before anything listens, so none of it is sent or drawn
+   */
+  private swapDocument(fill: (doc: Y.Doc) => void): void {
     for (const handler of this.updateHandlers) {
       this.ydoc.off('update', handler);
     }
@@ -2946,6 +2984,7 @@ export class DocumentStore {
     this.structure = new StructureWatch(this.ydoc, this.yBlocksMap, this.yRootOrder);
     this.orders = new OrderMirror(this.ydoc, this.yBlocksMap, this.yRootOrder);
     this.movedText.reset();
+    fill(this.ydoc);
     this.ydoc.on('afterTransaction', this.readMoves);
 
     previous.destroy();

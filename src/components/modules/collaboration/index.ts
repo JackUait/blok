@@ -19,6 +19,7 @@ import {
 } from './presence';
 import { createPresenceRenderer } from './presence-renderer';
 import { normalizeUserId } from '../userDirectory';
+import type { MovedChanges } from '../yjs/move-changes';
 import { createOperationStore, type OperationStore, type OperationStoreStats } from './operation-store';
 import { createCollabProvider, RELINEAGE_REASON, STALE_LINEAGE_REASON, STALE_FORMAT_REASON } from './provider';
 import type {
@@ -30,6 +31,7 @@ import type {
   CollabStatusDetail,
   CollabTicketSource,
   SessionProtocol,
+  RoomToTake,
 } from './types';
 
 /**
@@ -364,6 +366,13 @@ export class Collaboration extends Module {
    */
   private quarantineRejected = false;
 
+  private composing = false;
+
+  /** The listeners go with the wrapper. */
+  private readonly noteComposition = (event: Event): void => {
+    this.composing = event.type === 'compositionstart';
+  };
+
   /**
    * Attached only in memory mode, and only while rows are waiting. An offline
    * session keeps its rows on disk, so a reload loses nothing and a confirm
@@ -532,6 +541,19 @@ export class Collaboration extends Module {
 
           return moved;
         }),
+      refuseOne: (operationId, reason, snapshot) => store.refuseOne(operationId, reason, snapshot).then((isMine) => {
+        this.quarantineRejected = true;
+        // The store dropped the copy: it held the refused change.
+        this.cacheSeeded = false;
+        void this.refreshSave();
+
+        return isMine;
+      }),
+      heldRows: () => store.heldRows(),
+      replaceHeld: (replacements, reason) => store.replaceHeld(replacements, reason).then(() => {
+        void this.refreshSave();
+      }),
+      wasRefusedElsewhere: () => store.wasRefusedElsewhere(),
       onCommitted: (listener) => store.onCommitted(listener),
     };
   }
@@ -810,6 +832,8 @@ export class Collaboration extends Module {
       this.provider?.announceDeparture();
     };
     window.addEventListener('pagehide', this.flushOnPageHide);
+    this.Blok.UI.nodes.wrapper.addEventListener('compositionstart', this.noteComposition);
+    this.Blok.UI.nodes.wrapper.addEventListener('compositionend', this.noteComposition);
     // No goodbye here: the person can still choose to stay.
     this.flushOnLeave = createLeaveListener(flush);
     this.bufferedWritesUnhook = this.Blok.YjsManager.onBufferedWritesChange((waiting) => {
@@ -920,6 +944,10 @@ export class Collaboration extends Module {
       rejoinAfterRefusal: true,
       onOperationAcknowledged: (serverSequence) => {
         this.serverSequence = serverSequence;
+      },
+      onCaughtUp: () => {
+        this.cacheSeeded = false;
+        this.recordCacheMeta('connected');
       },
       // REPLACE, never merge: the frame is the room's whole map, sent again
       // on every change, so an id missing from a later frame means the room
@@ -1232,6 +1260,8 @@ export class Collaboration extends Module {
       applyAwarenessUpdate: (update, origin) => yjs.applyAwarenessUpdate(update, origin),
       clearRemoteAwarenessStates: () => yjs.clearRemoteAwarenessStates(),
       resetForRelineage: () => this.resetForRelineage(),
+      takeRoom: (changes) => this.takeRoom(changes),
+      whenCalm: () => this.whenCalm(),
       // The relineage quarantine walks the outbox, so the last thing typed has
       // to be a row before it runs — this is the same flush `destroy` performs.
       flushPendingWrites: () => yjs.flushPendingBlockWrites(),
@@ -1291,6 +1321,45 @@ export class Collaboration extends Module {
     }
     this.resetGeneration += 1;
     void this.applyArbitration();
+  }
+
+  /** Both hang on the Awareness, and a new document has a new one. */
+  private takeRoom(changes: RoomToTake): MovedChanges {
+    const { YjsManager } = this.Blok;
+
+    this.presence?.stop();
+    this.awarenessUnhook?.();
+
+    const answer = YjsManager.takeRoom(changes);
+
+    this.awarenessUnhook = YjsManager.onAwarenessChange(() => this.emitStatus());
+    this.presence?.start();
+
+    return answer;
+  }
+
+  /** A block that is drawn while a letter is composed ends the composition and loses the letter. */
+  private async whenCalm(): Promise<void> {
+    const { wrapper } = this.Blok.UI.nodes;
+
+    while (!this.isDestroyed && this.composing) {
+      await new Promise<void>((resolve) => {
+        wrapper.addEventListener('compositionend', () => resolve(), { once: true });
+      });
+      // The tool reads the composed text after this event.
+      await new Promise((resolve) => {
+        window.setTimeout(resolve, 0);
+      });
+    }
+    await Promise.race([
+      new Promise<void>((resolve) => this.Blok.YjsManager.onPendingBlockWritesSettled(resolve)),
+      new Promise((resolve) => {
+        window.setTimeout(resolve, INFLIGHT_WRITE_GRACE_MS);
+      }),
+    ]);
+
+    // A new one can start while the save ran.
+    return this.composing ? this.whenCalm() : undefined;
   }
 
   /**

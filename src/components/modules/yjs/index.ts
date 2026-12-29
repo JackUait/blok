@@ -7,9 +7,13 @@ import type { Attribution } from '../../../shared/agent/attribution';
 import { modificationsObserverBatchTimeout } from '../../constants';
 import { Module } from '../../__module';
 import { logLabeled } from '../../utils';
+import { equals } from '../../utils/object';
+import type { RoomToTake } from '../collaboration/types';
 
 import { BlockObserver } from './block-observer';
+import { changesBetween } from './document-diff';
 import { DocumentStore, type DataKeySnapshot } from './document-store';
+import type { MovedChanges } from './move-changes';
 import { cleanPageField, readPageFields, writePageField, type PageFieldKey, type PageFieldValue, type PageFields } from './page-fields';
 import { YBlockSerializer, type YjsOutputBlockData } from './serializer';
 import type { AwarenessChange, BlockChangeCallback, BlockPlacement, CaretHistoryEntry, CaretSnapshot, OutsideStepEffects } from './types';
@@ -325,6 +329,44 @@ export class YjsManager extends Module {
 
     this.undoHistory.rebindScope(this.documentStore.undoScope);
     this.observeDocument();
+  }
+
+  /**
+   * The room refused a change of this person. Takes the room's document, puts
+   * the later changes on it, and tells the page only what differs. Undo keeps
+   * the later changes as one step and forgets everything before them.
+   * @returns what became of each later change
+   */
+  public takeRoom(changes: RoomToTake): MovedChanges {
+    this.flushPendingBlockWrites();
+
+    const before = this.documentStore.toJSON();
+    const pageBefore = readPageFields(this.documentStore.page);
+    const valuesBefore = new Map([...this.valueListeners.keys()].map((key) => [key, this.documentStore.values.get(key)]));
+
+    this.undoHistory.clear();
+    this.blockObserver.unobserve();
+
+    const answer = this.documentStore.takeRoom(changes, () => this.undoHistory.rebindScope(this.documentStore.undoScope));
+
+    this.undoHistory.stopCapturing();
+    this.observeDocument();
+    this.blockObserver.announce(changesBetween(before, this.documentStore.toJSON()));
+
+    const page = readPageFields(this.documentStore.page);
+
+    (['title', 'icon', 'cover'] as const).filter((key) => !equals(page[key], pageBefore[key])).forEach((key) => {
+      this.pageListeners.forEach((listener) => listener(key, 'remote'));
+    });
+    this.valueListeners.forEach((listener, key) => {
+      const value = this.documentStore.values.get(key);
+
+      if (!equals(value, valuesBefore.get(key))) {
+        listener(value, 'remote');
+      }
+    });
+
+    return answer;
   }
 
   /**

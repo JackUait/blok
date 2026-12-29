@@ -2939,6 +2939,9 @@ export class DocumentStore {
   public takeRoom({ room, refused, changes }: RoomToTake, rebind: () => void): MovedChanges {
     const whole = Y.mergeUpdates([...room]);
     const answer: { moved: MovedChanges | null } = { moved: null };
+    // They tell their state again only every few seconds, so it is carried over.
+    const others = [...(this.awareness?.states.keys() ?? [])].filter((client) => client !== this.awareness?.clientID);
+    const theirs = this.awareness === null || others.length === 0 ? null : encodeAwarenessUpdate(this.awareness, others);
 
     this.swapDocument((doc) => {
       // The new document's own id would clash with its next letters.
@@ -2954,6 +2957,10 @@ export class DocumentStore {
       });
       answer.moved = moved;
     });
+
+    if (this.awareness !== null && theirs !== null) {
+      applyAwarenessUpdate(this.awareness, theirs, REMOTE_APPLY_ORIGIN);
+    }
 
     return answer.moved ?? { moved: [], aside: [] };
   }

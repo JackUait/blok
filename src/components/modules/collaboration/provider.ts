@@ -1269,6 +1269,8 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
 
     const held = outbox.heldRows();
 
+    // The new document has a new presence id. Others would keep the old one for 30 s.
+    announceDeparture();
     state.unhookDoc?.();
     state.unhookAwareness?.();
 
@@ -1276,6 +1278,9 @@ export function createCollabProvider(options: CollabProviderOptions): CollabProv
 
     if (origin !== null) {
       hookSeam(origin);
+      state.awarenessClients.clear();
+      state.awarenessJoin = true;
+      scheduleAwareness(false);
     }
     state.gap = null;
 

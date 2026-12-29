@@ -7,6 +7,7 @@ import { getRestrictedTools } from '../../../../tools/table/table-restrictions';
 import { Dom } from '../../../dom';
 import { pastesAfterCollapsed } from '../../blockManager/new-block-placement';
 import { SelectionUtils } from '../../../selection/index';
+import { inOneUndoStep } from '../../../utils/one-undo-step';
 import { clean } from '../../../utils/sanitizer';
 import type { SanitizerConfigBuilder } from '../sanitizer-config';
 import type { ToolRegistry } from '../tool-registry';
@@ -278,25 +279,11 @@ export abstract class BasePasteHandler implements PasteHandler {
   }
 
   /**
-   * Run `fn` as one undo group held across its awaits. Older test mocks may
-   * not expose the group API.
+   * Run `fn` as one undo group held across its awaits.
    * @param fn - the paste work
    */
   protected async inOneUndoGroup(fn: () => Promise<void>): Promise<void> {
-    const { BlockManager } = this.Blok;
-    const holdsGroup = typeof BlockManager.beginToolTransaction === 'function';
-
-    if (holdsGroup) {
-      BlockManager.beginToolTransaction();
-    }
-
-    try {
-      await fn();
-    } finally {
-      if (holdsGroup) {
-        BlockManager.endToolTransaction();
-      }
-    }
+    await inOneUndoStep(this.Blok.BlockManager, fn);
   }
 
   protected async insertPasteData(

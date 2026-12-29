@@ -17,6 +17,12 @@
 [data-blok-tool="image"][data-align="left"]   { text-align: left; }
 [data-blok-tool="image"][data-align="center"] { text-align: center; }
 [data-blok-tool="image"][data-align="right"]  { text-align: right; }
+/* No side saved: Notion centers a picture on the page and starts one inside a
+   toggle, callout, quote, list or column. The nearest slot decides. */
+[data-blok-tool="image"][data-align-default] { text-align: var(--_blok-image-default-align, center); }
+:where([data-blok-nested-blocks], [data-blok-redactor] > [data-blok-depth]:not([data-blok-depth="0"])) { --_blok-image-default-align: start; }
+/* A tab, a row's page and a table cell are not nesting: after the rule above, so they win. */
+:where([data-blok-tab-children], [data-blok-database-row-body], [data-blok-table-cell-blocks]) { --_blok-image-default-align: center; }
 
 [data-blok-tool="image"] .blok-image-inner {
   display: inline-block;
@@ -223,6 +229,7 @@
 [data-blok-tool="image"] .blok-image-inner:hover .blok-image-toolbar,
 [data-blok-selected="true"] > [data-blok-element-content] > [data-blok-tool="image"] .blok-image-toolbar,
 [data-blok-tool="image"][data-settings-open="true"] .blok-image-toolbar,
+[data-blok-tool="image"][data-chrome-held] .blok-image-toolbar,
 [data-blok-tool="image"][data-align-open="true"] .blok-image-toolbar,
 [data-blok-tool="image"][data-alt-open="true"] .blok-image-toolbar {
   opacity: 1;
@@ -302,6 +309,7 @@
 [data-blok-tool="image"][data-alt-open="true"] [data-role="resize-handle"],
 [data-blok-tool="image"][data-settings-open="true"] [data-role="resize-handle"],
 [data-blok-tool="image"][data-align-open="true"] [data-role="resize-handle"],
+[data-blok-tool="image"][data-chrome-held] [data-role="resize-handle"],
 [data-blok-tool="image"][data-resizing="true"] [data-role="resize-handle"] {
   opacity: 1;
 }
@@ -329,6 +337,13 @@
 /* .blok-image-lightbox.is-dragging, .blok-image-lightbox__image, and
    .blok-image-lightbox.is-dragging .blok-image-lightbox__image live in main.css
    so direct readFileSync audits find them. */
+/* Notion's idle preview: the bar shows at once on a move, and fades when the pointer rests.
+   See-through only: a pointer over it, or a screen reader, still finds its buttons. */
+.blok-image-lightbox[data-idle] { cursor: none; }
+.blok-image-lightbox[data-idle] .blok-image-lightbox__bar {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
 .blok-image-lightbox.is-wheel-zooming .blok-image-lightbox__image {
   transition: none;
 }
@@ -1160,5 +1175,12 @@
   .blok-image-error[data-sending="true"] .blok-image-error__msg,
   .blok-image-error[data-resent="true"] :is(.blok-image-error__msg, .blok-image-error__attempt) {
     animation: none;
+  }
+}
+
+/* The bar opens under a resting pointer. On a phone the menu of the block has its rows. */
+@media (hover: none) and (pointer: coarse) and (max-width: 650px) {
+  [data-blok-tool="image"] .blok-image-inner .blok-image-toolbar {
+    display: none;
   }
 }

@@ -4,6 +4,7 @@ import type { Blok, OutputBlockData } from '../../../types';
 import { createBlocksApiForEditor } from '../../../src/components/utils/blocks-api';
 import { DocumentStore } from '../../../src/components/modules/yjs/document-store';
 import { YBlockSerializer } from '../../../src/components/modules/yjs/serializer';
+import { DatabaseTool } from '../../../src/tools/database';
 import { bootExact, expectExactUndo, P, settle, sleep, type Booted } from './helpers/exactness';
 
 /**
@@ -235,6 +236,9 @@ describe('peer-seeded documents: undo exactness', () => {
     peers.push(peer);
     pullPeer(b, peer);
     peer.fromJSON(structuredClone(seed));
+    vi.spyOn(DatabaseTool.prototype, 'render').mockImplementation(() => {
+      throw new Error('cannot draw');
+    });
     await pushPeer(b, peer);
 
     const shown = (b.editor as unknown as { module: { blockManager: { blocks: Array<{ id: string; name: string }> } } })

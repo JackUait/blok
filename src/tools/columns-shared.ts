@@ -266,6 +266,8 @@ const startColumnResize = (
     leftEl.style.flexGrow = startGrow.left;
     rightEl.style.flexGrow = startGrow.right;
     updateResizerAria(resizer, leftEl, rightEl);
+    // The captured pointer still counts as over the gutter: the mark hides its line until the release.
+    resizer.setAttribute('data-resize-cancelled', '');
     resizer.removeAttribute('data-dragging');
   };
 
@@ -299,6 +301,7 @@ const startColumnResize = (
   const onEnd = (endEvent: PointerEvent): void => {
     resizer.releasePointerCapture(endEvent.pointerId);
     resizer.removeAttribute('data-dragging');
+    resizer.removeAttribute('data-resize-cancelled');
     resizer.removeEventListener('pointermove', onMove);
     resizer.removeEventListener('pointerup', onEnd);
     resizer.removeEventListener('pointercancel', onEnd);

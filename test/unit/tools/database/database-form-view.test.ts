@@ -898,6 +898,12 @@ describe('DatabaseFormView header', () => {
     expect(root.firstElementChild?.nextElementSibling?.hasAttribute('data-blok-database-form-access')).toBe(true);
   });
 
+  it('the access line\'s button carries the name its styles use', () => {
+    const { root } = builder({});
+
+    expect(root.querySelector('[data-blok-database-form-access] > button')?.hasAttribute('data-blok-database-form-access-change')).toBe(true);
+  });
+
   it('a change saves the title or description in the form settings; an empty one removes it', () => {
     const { root, update } = builder({ title: 'Signup' });
 

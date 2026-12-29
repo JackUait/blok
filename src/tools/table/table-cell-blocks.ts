@@ -156,6 +156,9 @@ export class TableCellBlocks {
   private cellsPendingCheck = new Set<HTMLElement>();
   private pendingCheckScheduled = false;
 
+  /** Of the cells above, those the user's own delete emptied: no replay will put a line back in them. */
+  private readonly cellsEmptiedHere = new Set<HTMLElement>();
+
   /**
    * Maps a removed block's ID to the cell it was in and its flat-list index
    * when block-removed fired.
@@ -2325,7 +2328,11 @@ export class TableCellBlocks {
   /**
    * Handle a block-removed event: update the model and schedule an empty-cell check.
    */
-  private handleBlockRemoved(detail: { target: { id: string; holder: HTMLElement; contentIds?: readonly string[] }; index?: number }): void {
+  private handleBlockRemoved(detail: {
+    target: { id: string; holder: HTMLElement; contentIds?: readonly string[] };
+    index?: number;
+    replaySource?: 'history' | 'remote';
+  }): void {
     this.blocksAwaitingCell.delete(detail.target.id);
     this.recordRemovedBlockCell(detail);
     const blockId = detail.target.id;
@@ -2337,15 +2344,20 @@ export class TableCellBlocks {
       return;
     }
 
-    this.dropBlockFromCell(cellPos.row, cellPos.col, blockId, detail.target.contentIds ?? []);
+    const cell = this.dropBlockFromCell(cellPos.row, cellPos.col, blockId, detail.target.contentIds ?? []);
+
+    if (cell !== null && detail.replaySource === undefined) {
+      this.cellsEmptiedHere.add(cell);
+    }
   }
 
   /**
    * Take a block out of its cell's model and queue the cell for a stand-in
    * line, so a cell never ends up with nothing to type in.
    * @param promoted - children core lifted out of a removed container
+   * @returns the cell it was in
    */
-  private dropBlockFromCell(row: number, col: number, blockId: string, promoted: readonly string[] = []): void {
+  private dropBlockFromCell(row: number, col: number, blockId: string, promoted: readonly string[] = []): HTMLElement | null {
     this.model.removeBlockFromCell(row, col, blockId);
     this.signalCellReferenceDropped();
     const affectedCell = this.getCell(row, col);
@@ -2356,6 +2368,8 @@ export class TableCellBlocks {
     }
 
     this.schedulePendingCellCheck();
+
+    return affectedCell;
   }
 
   /**
@@ -2704,17 +2718,22 @@ export class TableCellBlocks {
     queueMicrotask(() => {
       this.pendingCheckScheduled = false;
 
-      // During a Yjs undo/redo sync, cell blocks are restored by initializeCells()
-      // which runs shortly after. Inserting a phantom block here would race with
-      // that restoration and leave the cell with a duplicate/wrong block.
-      if (!this.api.blocks.isSyncingFromYjs) {
-        // Tracked: the fill must join the step that emptied the cell, or undo cannot restore it.
-        for (const cell of this.cellsPendingCheck) {
-          this.ensureCellHasBlock(cell, { track: true, standIn: true });
-        }
+      // An undo or redo puts its lines back itself, through initializeCells() soon after:
+      // a line made here would be a second one. The user's own delete (a join of two
+      // lines) opens the same window, and there nothing else fills the cell.
+      const isWindowOpen = this.api.blocks.isSyncingFromYjs;
+      const cells = [...this.cellsPendingCheck].filter(cell =>
+        (!isWindowOpen || this.cellsEmptiedHere.has(cell)) && cell.querySelector(`[${CELL_BLOCKS_ATTR}] [data-blok-id]`) === null);
+
+      // Tracked: the fill must join the step that emptied the cell, or undo cannot restore it.
+      cells.forEach(cell => this.ensureCellHasBlock(cell, { track: true, standIn: true }));
+      // The window holds back the write that would name the new lines.
+      if (isWindowOpen && cells.length > 0) {
+        this.signalCellReferenceDropped();
       }
 
       this.cellsPendingCheck.clear();
+      this.cellsEmptiedHere.clear();
       this.removedBlockCells.clear();
     });
   }

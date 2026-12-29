@@ -2,6 +2,7 @@ package blokserver
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/binary"
 	"encoding/json"
@@ -781,5 +782,42 @@ func (p *peer) drain() {
 		if head[0]&15 == 8 || len(payload) > 1 && payload[0] == 0 && payload[1] == 1 {
 			return
 		}
+	}
+}
+
+func TestAJudgedEditReachesNobodyUntilItIsMade(t *testing.T) {
+	a := startLimited(t, limitedDocument, true)
+	watcher := a.join("ada", "blok-sync.v2")
+	edit := func(id, ops string) int {
+		status, _, _ := a.request("ben", "POST", "/sync/doc/edit", `{"ops":`+ops+`}`, "Content-Type", "application/json", "Blok-Idempotency-Key", strings.Repeat("0", 32-len(id))+id)
+		return status
+	}
+	const inserted = `{"op":"insert","id":"new1","after":"text","block":{"type":"paragraph","data":{}}}`
+	a.refuses(t, func() {
+		if status := edit("a1", replaceBase); status != 403 {
+			t.Errorf("a forbidden edit answered %d", status)
+		}
+		if status := edit("a2", `[`+inserted+`,{"op":"remove","id":"nothing"}]`); status < 400 {
+			t.Errorf("an impossible edit answered %d", status)
+		}
+	})
+	if status := edit("a3", `[`+inserted+`]`); status != 204 {
+		t.Fatalf("an allowed edit answered %d", status)
+	}
+	for heard := false; !heard; {
+		if m, ok := watcher.read().(wire.SyncUpdate); ok {
+			watcher.apply(m.Update)
+			heard = true
+		}
+	}
+	if watcher.block("new1") == nil {
+		t.Error("the first thing another window heard was not the edit that was made")
+	}
+	stored, _ := a.state()
+	fresh := a.join("ada", "blok-sync.v2")
+	left, _ := watcher.doc.EncodeStateAsUpdate(nil)
+	right, _ := fresh.doc.EncodeStateAsUpdate(nil)
+	if !bytes.Equal(left, right) {
+		t.Errorf("the other window does not hold the page %s", stored)
 	}
 }

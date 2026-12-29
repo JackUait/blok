@@ -61,6 +61,8 @@ export const CORE_DATABASE_KEYS = [
   'tools.database.formWhoNone',
   'tools.database.formWhoPublic',
   'tools.database.formWhoWorkspaceGeneric',
+  'tools.database.layoutMoveDown',
+  'tools.database.layoutMoveUp',
   'tools.database.lockedButton',
   'tools.database.movedToTrash',
   'tools.database.optionDeleteCancel',

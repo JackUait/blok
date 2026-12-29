@@ -4,7 +4,7 @@ import type { InlinePositioningOptions } from '../../../../../../src/components/
 import type { BlokModules } from '../../../../../../src/types-internal/blok-modules';
 import { SelectionUtils } from '../../../../../../src/components/selection/index';
 import { DATA_ATTR } from '../../../../../../src/components/constants';
-import { isMobileScreen } from '../../../../../../src/components/utils';
+import { isPhoneTouch } from '../../../../../../src/components/utils/touch-hold';
 import { IconDotsHorizontal20 } from '../../../../../../src/components/icons';
 
 /**
@@ -33,6 +33,11 @@ vi.mock('../../../../../../src/components/modules/toolbar/inline/positioner', ()
   InlinePositioner: class MockPositioner {
     apply = vi.fn(() => positionerHolder.side);
   },
+}));
+
+vi.mock('../../../../../../src/components/utils/touch-hold', async (original) => ({
+  ...await original<Record<string, unknown>>(),
+  isPhoneTouch: vi.fn(() => false),
 }));
 
 const ghostHolder = vi.hoisted(() => ({ mount: vi.fn() }));
@@ -294,17 +299,27 @@ describe('InlineToolbar.tryToShow error recovery', () => {
       popoverHolder.factory = () => ({ hide: vi.fn(), destroy: vi.fn(), show: vi.fn(), getElement: () => card, getMountElement: () => card, size: { width: 200 } });
     });
 
-    it('places the open card again, for the layout of the new size', async () => {
+    it('places the open card again', async () => {
       await inlineToolbar.tryToShow();
       const before = (inlineToolbar as unknown as { positioner: unknown }).positioner;
 
-      vi.mocked(isMobileScreen).mockReturnValue(true);
       window.dispatchEvent(new Event('resize'));
-      vi.mocked(isMobileScreen).mockReturnValue(false);
 
       expect((inlineToolbar as unknown as { positioner: unknown }).positioner).not.toBe(before);
       expect(placed()).toHaveLength(1);
       expect(placed()[0]).toMatchObject({ popoverWidth: 220, popoverHeight: 90 });
+    });
+
+    it('opens the tools again in the place of the bar when the window becomes a phone\'s', async () => {
+      await inlineToolbar.tryToShow();
+      expect(inlineToolbar.standsInBar).toBe(false);
+
+      vi.mocked(isPhoneTouch).mockReturnValue(true);
+      window.dispatchEvent(new Event('resize'));
+      await vi.waitFor(() => expect(inlineToolbar.standsInBar).toBe(true));
+      vi.mocked(isPhoneTouch).mockReturnValue(false);
+
+      expect(inlineToolbar.opened).toBe(true);
     });
 
     it('measures the card, as the popover around it keeps its old height', async () => {

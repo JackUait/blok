@@ -84,7 +84,7 @@ describe('a cell editor that is still downloading', () => {
 
     await arrive();
 
-    expect(editorRoot()?.querySelector('[data-blok-database-date-editor]')).not.toBeNull();
+    expect(editorRoot()?.hasAttribute('data-blok-database-date-editor')).toBe(true);
     expect(handle.isOpen).toBe(true);
 
     handle.close();

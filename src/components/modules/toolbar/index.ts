@@ -1126,6 +1126,8 @@ export class Toolbar extends Module<ToolbarNodes> {
     }
     // A move of the gesture still waiting names the element that was there before the page changed.
     this.Blok.UI.forgetBlockHover();
+    const before = this.Blok.UI.lastPointer;
+
     this.settleFrame = requestAnimationFrame(() => {
       this.settleFrame = null;
 
@@ -1135,7 +1137,9 @@ export class Toolbar extends Module<ToolbarNodes> {
         return;
       }
 
-      const owner = UI.ownerAtRest(point);
+      // A move that came while this waited wins: no other may follow it.
+      const moved = UI.lastPointer;
+      const owner = UI.ownerAtRest(moved !== null && moved !== before ? moved : point);
 
       if (owner === null) {
         this.hideUntilPointerMoves();

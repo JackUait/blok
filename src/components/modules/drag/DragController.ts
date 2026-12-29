@@ -1345,9 +1345,9 @@ export class DragController extends Module {
    * @param host - the page tool's hooks
    * @param pageId - the page
    * @param ids - the dragged blocks
-   * @returns the page as it was, and the blocks it now holds
+   * @returns the page as it was, the blocks moved, and what was written for them
    */
-  private async copyIntoPage(host: PageDropHost, pageId: string, ids: ReadonlySet<string>): Promise<{ original: OutputData; moved: OutputBlockData[] } | null> {
+  private async copyIntoPage(host: PageDropHost, pageId: string, ids: ReadonlySet<string>): Promise<{ original: OutputData; moved: OutputBlockData[]; written: OutputBlockData[] } | null> {
     const original = await host.loadDocument(pageId);
 
     if (original === null || original === undefined) {
@@ -1355,7 +1355,24 @@ export class DragController extends Module {
     }
     const moved = await this.savePageCopy(host, pageId, original, ids, [], PAGE_SAVE_TRIES);
 
-    return moved.length === 0 ? null : { original, moved };
+    return moved.length === 0 ? null : { original, moved, written: this.pageForm(moved) };
+  }
+
+  /**
+   * This document's blocks, flat. A host save of an old nested document folds
+   * children into their parent's data, where a drop cannot find them.
+   */
+  private async flatBlocks(): Promise<OutputBlockData[]> {
+    return (await this.Blok.Saver.save({ dialect: 'internal' }))?.blocks ?? [];
+  }
+
+  /**
+   * Flat blocks as a page's document stores them: nested only for a host that
+   * asks for the old format. A page in any format loads flat blocks.
+   * @param blocks - blocks from {@link flatBlocks}
+   */
+  private pageForm(blocks: OutputBlockData[]): OutputBlockData[] {
+    return this.Blok.Saver.blocksForHost(blocks, this.config.dataModel === 'legacy');
   }
 
   /**
@@ -1368,7 +1385,7 @@ export class DragController extends Module {
    * @param ids - the dragged blocks
    * @param last - the blocks the last save wrote
    * @param triesLeft - saves still allowed
-   * @returns the blocks the page holds
+   * @returns the blocks the page holds, flat
    */
   private async savePageCopy(
     host: PageDropHost,
@@ -1378,8 +1395,7 @@ export class DragController extends Module {
     last: OutputBlockData[],
     triesLeft: number
   ): Promise<OutputBlockData[]> {
-    const saved = await this.Blok.Saver.save();
-    const snapshot = saved === undefined ? [] : blocksForPage(saved.blocks, ids);
+    const snapshot = blocksForPage(await this.flatBlocks(), ids);
     const there = new Set(original.blocks.map(block => block.id));
 
     if (snapshot.length === 0 || JSON.stringify(snapshot) === JSON.stringify(last)) {
@@ -1392,7 +1408,7 @@ export class DragController extends Module {
 
       return last;
     }
-    await host.saveDocument(pageId, { ...original, blocks: [...original.blocks, ...snapshot] });
+    await host.saveDocument(pageId, { ...original, blocks: [...original.blocks, ...this.pageForm(snapshot)] });
 
     // A later save that fails leaves this one in place: these blocks still leave this page.
     return triesLeft > 1
@@ -1464,12 +1480,13 @@ export class DragController extends Module {
         return;
       }
       const original = await host.loadDocument(pageId);
-      const saved = original === null || original === undefined ? undefined : await this.Blok.Saver.save();
-      const copies = saved === undefined
-        ? []
-        : copiesForPage(saved.blocks, new Set(sourceBlocks.map(block => block.id)), this.copyForm);
 
-      if (original === null || original === undefined || copies.length === 0) {
+      if (original === null || original === undefined) {
+        return;
+      }
+      const copies = this.pageForm(copiesForPage(await this.flatBlocks(), new Set(sourceBlocks.map(block => block.id)), this.copyForm));
+
+      if (copies.length === 0) {
         return;
       }
       await host.saveDocument(pageId, { ...original, blocks: [...original.blocks, ...copies] });
@@ -1552,16 +1569,16 @@ export class DragController extends Module {
 
       return;
     }
-    const written = await this.copyIntoPage(host, pageId, new Set(sourceBlocks.map(block => block.id))).catch((error: unknown) => {
+    const result = await this.copyIntoPage(host, pageId, new Set(sourceBlocks.map(block => block.id))).catch((error: unknown) => {
       logLabeled(`Drop into a page failed; nothing moved. ${String(error)}`, 'warn');
 
       return null;
     });
 
-    if (written === null) {
+    if (result === null) {
       return;
     }
-    const { original, moved } = written;
+    const { original, moved } = result;
 
     // Read-only turned on during the save: this page cannot change, so the page goes back.
     if (this.Blok.ReadOnly.isEnabled) {
@@ -1593,7 +1610,7 @@ export class DragController extends Module {
     // Notion's undo restores both pages: the step takes the blocks back out of the page first.
     // Only a step the removal made: an older one would carry the page effect too.
     if (token !== undefined && token !== before) {
-      YjsManager.bindOutsideStep(token, pageMoveEffects(host, pageId, moved));
+      YjsManager.bindOutsideStep(token, pageMoveEffects(host, pageId, result.written));
     }
   }
 

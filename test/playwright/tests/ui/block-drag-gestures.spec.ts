@@ -141,6 +141,30 @@ test('Alt over a page shows the plate, copies the block in, and undo and redo re
   expect(await savedIds(page)).toEqual(['p1', 'pg', 'p2']);
 });
 
+test('Alt copies a toggle from an old nested document into a page with new ids inside it', async ({ page }) => {
+  await mount(page, [
+    { id: 'pg', type: 'page', data: { pageId: 'other' } },
+    { id: 'tg', type: 'toggleList', data: { title: 'Tog', body: { blocks: [{ id: 'k1', type: 'paragraph', data: { text: 'Inside' } }] } } },
+    text('z', 'Last'),
+  ]);
+  const target = await box(page, 'pg');
+
+  await pressGrip(page, 'tg');
+  await page.keyboard.down('Alt');
+  await page.mouse.move(target.x + 200, target.y + target.height / 2, { steps: 12 });
+  await expect(page.locator('[data-blok-id="pg"]')).toHaveAttribute('data-drop-indicator', 'into');
+  await page.mouse.up();
+  await page.keyboard.up('Alt');
+
+  await expect.poll(async () => JSON.stringify(await otherTexts(page))).toContain('Inside');
+  const [toggle, kid, ...rest] = await page.evaluate(() => (window as unknown as GestureWindow).otherPage.blocks.slice(1));
+
+  expect(rest).toEqual([]);
+  expect([toggle.id, kid.id].some((id) => id === 'tg' || id === 'k1')).toBe(false);
+  expect(kid.parent).toBe(toggle.id);
+  expect(await savedIds(page)).toEqual(['pg', 'tg', 'z']);
+});
+
 test('a page row keeps its hover fill under a drag, and one dragged by its handle has no pressed fill', async ({ page }) => {
   await mount(page, PAGES);
   const row = '[data-blok-id="pg"] a[data-blok-page-state]';

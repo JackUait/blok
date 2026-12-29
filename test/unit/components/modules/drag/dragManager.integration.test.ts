@@ -5258,7 +5258,7 @@ describe("DragManager - Component Integration", () => {
       // The removal makes the step: before it the top is an older one.
       Object.assign(setup.modules.YjsManager, { topUndoToken: vi.fn(() => (removed.any ? token : undefined)), bindOutsideStep });
       Object.assign(setup.modules, {
-        Saver: { save },
+        Saver: { save, blocksForHost: (list: unknown) => list },
         ReadOnly: { isEnabled: false },
       });
       document.body.appendChild(setup.wrapper);

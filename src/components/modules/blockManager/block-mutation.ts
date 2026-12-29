@@ -48,6 +48,9 @@ const SAME_TOOL_KEPT_FIELDS: Readonly<Record<string, readonly string[]>> = {
   list: ['depth', 'start'],
 };
 
+/** Values of the document. One nobody wrote to is the same object, so a big grid is not written out. */
+const isSameValue = (one: unknown, other: unknown): boolean => one === other || JSON.stringify(one) === JSON.stringify(other);
+
 /** A caret read before a keyboard move. */
 interface MovedCaret {
   input: HTMLElement;
@@ -496,12 +499,7 @@ export class BlockMutation {
    * @returns the block's data as a plain object, or undefined when the document has no such block
    */
   private readDocumentData(blockId: string): Record<string, unknown> | undefined {
-    const yblock = this.dependencies.YjsManager.getBlockById(blockId);
-    const yData = yblock?.get('data');
-
-    return yData === undefined || yData === null
-      ? undefined
-      : this.dependencies.YjsManager.yMapToObject(yData as Parameters<typeof this.dependencies.YjsManager.yMapToObject>[0]);
+    return this.dependencies.YjsManager.keptData(blockId);
   }
 
   /**
@@ -528,8 +526,9 @@ export class BlockMutation {
     const drift: Record<string, unknown> = {};
 
     for (const key of Object.keys(after)) {
-      if (JSON.stringify(after[key]) !== JSON.stringify(before[key])) {
-        drift[key] = after[key];
+      if (!isSameValue(after[key], before[key])) {
+        // The kept value is shared, and a tool gets this one.
+        drift[key] = structuredClone(after[key]);
       }
     }
 
@@ -717,7 +716,7 @@ export class BlockMutation {
     // A key the document moved since `before` is someone's edit (a peer's
     // keystroke can land while setData is awaited); `composed` is stale there.
     const settled = (key: string): boolean => (patch == null || !(key in patch))
-      && JSON.stringify(current[key]) === JSON.stringify(before[key]);
+      && isSameValue(current[key], before[key]);
     const block = this.repository.getBlockById(blockId);
     const derived = block === undefined ? new Set<string>() : derivedDataKeys(block, this.repository);
     // A block another client authored gets no default from this editor.

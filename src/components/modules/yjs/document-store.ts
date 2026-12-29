@@ -2,6 +2,7 @@ import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate, removeAwareness
 import * as Y from 'yjs';
 
 import { getUnixTime } from './clock';
+import { KeptReads } from './kept-reads';
 import { GRID_ORDER_KEY, GRID_ROWS_KEY, isDiffableTextKey, isListSlotMapKey, isOrderedIdArrayKey, stripNul, toSerializableValue, type YBlockSerializer, type YjsOutputBlockData, stripNulIfString } from './serializer';
 import { OrderMirror } from './order-mirror';
 import { StructureWatch } from './structure-watch';
@@ -232,15 +233,7 @@ export class DocumentStore {
 
   private readonly readMoves = (transaction: Y.Transaction): void => this.movedText.observe(transaction);
 
-  /** What `keptBlocks` read from each block's map, until something in that map changes. */
-  private readonly readOutputs = new WeakMap<object, YjsOutputBlockData | null>();
-
-  private readonly forgetReadOutputs = (transaction: Y.Transaction): void => {
-    // Holds every type that contains a change, so also the map of the block around it.
-    for (const type of transaction.changedParentTypes.keys()) {
-      this.readOutputs.delete(type);
-    }
-  };
+  private readonly keptReads = new KeptReads();
 
   /** Runs a carried-text write; the undo history replaces it to join the step that typed `typedIn`. */
   public carriedTextWriter: (write: () => void, typedIn: { client: number; clock: number } | null) => void = (write) => write();
@@ -250,7 +243,7 @@ export class DocumentStore {
 
   constructor(serializer: YBlockSerializer) {
     this.serializer = serializer;
-    this.ydoc.on('afterTransaction', this.forgetReadOutputs);
+    this.keptReads.watch(this.ydoc);
     this.ydoc.on('afterTransaction', this.readMoves);
   }
 
@@ -507,19 +500,14 @@ export class DocumentStore {
    * them, nor give them to a tool or a host.
    */
   public keptBlocks(): YjsOutputBlockData[] {
-    // A block already written to in an open transaction is forgotten only at its end.
-    if (this.ydoc._transaction !== null) {
-      return this.toJSON();
-    }
+    return this.outputBlocks((yblock) => this.keptReads.read(yblock, () => this.serializer.yBlockToOutputData(yblock, this.keptReads)));
+  }
 
-    return this.outputBlocks((yblock) => {
-      const known = this.readOutputs.get(yblock);
-      const block = known === undefined ? this.serializer.yBlockToOutputData(yblock) : known;
+  /** The data of a block as plain values. For comparing only: see `KeptReads`. */
+  public keptData(id: string): Record<string, unknown> | undefined {
+    const ydata = this.getBlockById(id)?.get('data');
 
-      this.readOutputs.set(yblock, block);
-
-      return block;
-    });
+    return ydata instanceof Y.Map ? this.serializer.yMapToObject(ydata, 0, this.keptReads) : undefined;
   }
 
   private outputBlocks(read: (yblock: Y.Map<unknown>) => YjsOutputBlockData | null): YjsOutputBlockData[] {
@@ -1740,7 +1728,7 @@ export class DocumentStore {
     // per row. Runs BEFORE the Y.Map branch below — a grid IS a Y.Map, and
     // deep-merging an array onto it would rewrite the wrapper's own keys.
     if (Array.isArray(value) && this.serializer.isGridMap(currentValue)) {
-      if (equals(this.serializer.gridMapToPlain(currentValue), value)) {
+      if (equals(this.serializer.yValueToPlain(currentValue, 1, this.keptReads), value)) {
         return false;
       }
 
@@ -2255,7 +2243,7 @@ export class DocumentStore {
     const rows = target.get(GRID_ROWS_KEY) as Y.Map<unknown>;
     const order = target.get(GRID_ORDER_KEY) as Y.Array<string>;
     const currentKeys = this.serializer.gridRowKeys(target);
-    const currentRows = currentKeys.map((key) => this.serializer.yValueToPlain(rows.get(key)));
+    const currentRows = currentKeys.map((key) => this.serializer.yValueToPlain(rows.get(key), 2, this.keptReads));
     // NOT order-preserving: a crossing pair is exactly what this wrapper
     // exists to express. A grid records a move in the `__rowKeys` order array,
     // so a row that crossed its neighbours keeps its container; rejecting the
@@ -3130,7 +3118,7 @@ export class DocumentStore {
     this.orders = new OrderMirror(this.ydoc, this.yBlocksMap, this.yRootOrder);
     this.isPartial = false;
     this.movedText.reset();
-    this.ydoc.on('afterTransaction', this.forgetReadOutputs);
+    this.keptReads.watch(this.ydoc);
     this.ydoc.on('afterTransaction', this.readMoves);
 
     previous.destroy();

@@ -8,6 +8,7 @@ import { deltaToSegments, normalizeMarkValue, segmentsToDeltaOps, type ReadDelta
 import { CURRENT_RICH_TEXT_FIELDS } from '../../../shared/rich-text/fields';
 import { isRichText } from '../../../shared/rich-text/guards';
 import { segmentsToHtml } from '../../../shared/rich-text/segments-to-html';
+import type { KeptReads } from './kept-reads';
 
 /** The NUL character. Kept as a code-point so no raw NUL byte lives in source. */
 const NUL_CHAR = String.fromCharCode(0);
@@ -535,7 +536,7 @@ export class YBlockSerializer {
    * Convert a Y.Map block to YjsOutputBlockData, or null for a malformed one
    * (see `isWellFormedBlock`).
    */
-  public yBlockToOutputData(yblock: Y.Map<unknown>): YjsOutputBlockData | null {
+  public yBlockToOutputData(yblock: Y.Map<unknown>, kept?: KeptReads): YjsOutputBlockData | null {
     if (!this.isWellFormedBlock(yblock)) {
       return null;
     }
@@ -543,7 +544,7 @@ export class YBlockSerializer {
     const block: YjsOutputBlockData = {
       id: yblock.get('id') as string,
       type: yblock.get('type') as string,
-      data: this.yMapToObject(yblock.get('data') as Y.Map<unknown>),
+      data: this.yMapToObject(yblock.get('data') as Y.Map<unknown>, 0, kept),
     };
 
     const tunes = yblock.get('tunes');
@@ -895,10 +896,10 @@ export class YBlockSerializer {
    * Read a keyed grid wrapper back as a plain array of rows. The grid is one
    * level (`depth`); its rows are the next.
    */
-  public gridMapToPlain(gridMap: Y.Map<unknown>, depth = 0): unknown[] {
+  public gridMapToPlain(gridMap: Y.Map<unknown>, depth = 0, kept?: KeptReads): unknown[] {
     const rows = gridMap.get(GRID_ROWS_KEY) as Y.Map<unknown>;
 
-    return this.gridRowKeys(gridMap).map((key) => this.yValueToPlain(rows.get(key), depth + 1));
+    return this.gridRowKeys(gridMap).map((key) => this.yValueToPlain(rows.get(key), depth + 1, kept));
   }
 
   /**
@@ -1003,12 +1004,12 @@ export class YBlockSerializer {
    * `objectToYMap` writes it into the doc — the C# converter mirroring this
    * file keeps it, and read-back must too or the two sides disagree.
    */
-  public yMapToObject(ymap: Y.Map<unknown>, depth = 0): Record<string, unknown> {
+  public yMapToObject(ymap: Y.Map<unknown>, depth = 0, kept?: KeptReads): Record<string, unknown> {
     const obj: Record<string, unknown> = {};
 
     ymap.forEach((value, key) => {
       Object.defineProperty(obj, key, {
-        value: this.yValueToPlain(value, depth + 1),
+        value: this.yValueToPlain(value, depth + 1, kept),
         writable: true,
         enumerable: true,
         configurable: true,
@@ -1025,10 +1026,15 @@ export class YBlockSerializer {
    * still read back through `yArrayToPlain`.
    * @param depth - this value's level (see `MAX_VALUE_DEPTH`); past the cap
    *   the value reads as null instead of recursing
+   * @param kept - keeps what is read of the value, and of each row when it is a grid
    */
-  public yValueToPlain(value: unknown, depth = 0): unknown {
+  public yValueToPlain(value: unknown, depth = 0, kept?: KeptReads): unknown {
     if (depth > MAX_VALUE_DEPTH) {
       return null;
+    }
+
+    if (kept !== undefined && value instanceof Y.AbstractType) {
+      return kept.read(value, () => this.isGridMap(value) ? this.gridMapToPlain(value, depth, kept) : this.yValueToPlain(value, depth));
     }
 
     if (this.isGridMap(value)) {

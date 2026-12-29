@@ -109,6 +109,32 @@ describe('what an agent command reads of the document', () => {
     expect(await readsOf(12)).toBe(few);
   }, 60_000);
 
+  it('coloring two cells reads each other cell once, for the write', async () => {
+    const readsOf = async (rows: number): Promise<number> => {
+      const { editor, agent } = await boot(rows);
+      const color = (name: string): Promise<unknown> => agent.execute({ commands: [
+        { name: 'table.styleCells', args: { id: 'tbl', range: { fromRow: 0, fromCol: 0, toRow: 0, toCol: 1 }, color: name } },
+      ] });
+
+      await color('red');
+      await settle(editor);
+      const read = vi.spyOn(YBlockSerializer.prototype, 'yMapToObject');
+
+      expect(await color('orange')).toMatchObject({ ok: true });
+      await settle(editor);
+      const reads = read.mock.calls.length;
+
+      read.mockRestore();
+      close();
+
+      return reads;
+    };
+    const few = await readsOf(3);
+    const cellsInNineRows = 27;
+
+    expect(await readsOf(12) - few).toBe(cellsInNineRows);
+  }, 60_000);
+
   it('plans a command once when nobody changed the document meanwhile', async () => {
     const { agent } = await boot(3);
 

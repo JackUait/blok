@@ -45,7 +45,7 @@ export async function repaintBlocks(Blok: BlokModules): Promise<void> {
      * expresses nesting only as nested `items[]`, so rendering it back drops
      * every list item nested by the flat `data.depth` carrier.
      */
-    const savedBlocks = await Saver.save({ dialect: 'internal' });
+    const savedBlocks = await Saver.save({ dialect: 'internal', everyBlock: true });
 
     if (savedBlocks === undefined) {
       return;

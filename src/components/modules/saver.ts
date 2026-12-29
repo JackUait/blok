@@ -175,9 +175,13 @@ export class Saver extends Module {
    *   its output back into `render()` drops every flat `data.depth` carrier —
    *   fine for an export the host stores, wrong for a round-trip the editor
    *   performs on itself (see `repaintBlocks`).
+   * @param options.everyBlock - internal only: also return the blocks a host
+   *   never gets, such as an empty paragraph. A page rebuilt without them loses
+   *   blocks the document still has, with all that an undo, a running upload or
+   *   another tab puts in them later.
    * @returns {OutputData | undefined}
    */
-  public async save({ dialect = 'host' }: { dialect?: 'host' | 'internal' } = {}): Promise<OutputData | undefined> {
+  public async save({ dialect = 'host', everyBlock = false }: { dialect?: 'host' | 'internal'; everyBlock?: boolean } = {}): Promise<OutputData | undefined> {
     if (this.isDestroyed) {
       return undefined;
     }
@@ -187,7 +191,7 @@ export class Saver extends Module {
      * neither be served by nor handed to a host-facing one.
      */
     if (dialect === 'internal') {
-      return this.doSave({ dialect });
+      return this.doSave({ dialect, everyBlock });
     }
 
     if (this.pendingSave !== null) {
@@ -336,8 +340,9 @@ export class Saver extends Module {
    * @param options.outlivesTeardown - see {@link Saver.saveBeforeTeardown}
    * @returns {OutputData | undefined}
    */
-  private async doSave({ dialect, outlivesTeardown = false }: {
+  private async doSave({ dialect, outlivesTeardown = false, everyBlock = false }: {
     dialect: 'host' | 'internal';
+    everyBlock?: boolean;
     outlivesTeardown?: boolean;
   }): Promise<OutputData | undefined> {
     // Wait for any in-progress render to complete before reading blocks
@@ -352,7 +357,7 @@ export class Saver extends Module {
       return undefined;
     }
 
-    const plan = this.planSave();
+    const plan = this.planSave(everyBlock);
 
     if (plan.kind === 'empty') {
       return plan.output;
@@ -379,7 +384,11 @@ export class Saver extends Module {
 
       const extractedData = await Promise.all(chainData);
 
-      return this.serializeExtracted(extractedData, dialect, outlivesTeardown);
+      return this.serializeExtracted(
+        everyBlock ? extractedData.map((block) => ({ ...block, isValid: true })) : extractedData,
+        dialect,
+        outlivesTeardown
+      );
     } catch (error: unknown) {
       this.lastSaveError = error;
 
@@ -405,7 +414,7 @@ export class Saver extends Module {
    * Shared by the async and the sync save.
    * @returns the empty-document output, or the tree to serialize
    */
-  private planSave(): { kind: 'empty'; output: OutputData } | {
+  private planSave(everyBlock = false): { kind: 'empty'; output: OutputData } | {
     kind: 'tree';
     treeOrdered: Block[];
     effectiveParentId: Map<string, string | null>;
@@ -420,7 +429,7 @@ export class Saver extends Module {
      * If there is only one block and it is empty and it's the default tool, return empty blocks array.
      * Non-default blocks (like headers or lists created via shortcuts) should be preserved even when empty.
      */
-    const shouldFilterSingleBlock = blocks.length === 1 && blocks[0].isEmpty && blocks[0].tool.isDefault;
+    const shouldFilterSingleBlock = !everyBlock && blocks.length === 1 && blocks[0].isEmpty && blocks[0].tool.isDefault;
 
     if (shouldFilterSingleBlock) {
       return {

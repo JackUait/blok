@@ -273,7 +273,7 @@ export class ReadOnly extends Module {
        * `items[]`, so it would drop every list item nested by the flat
        * `data.depth` carrier — a read-only toggle would flatten the document.
        */
-      const savedBlocks = await this.Blok.Saver.save({ dialect: 'internal' });
+      const savedBlocks = await this.Blok.Saver.save({ dialect: 'internal', everyBlock: true });
 
       if (savedBlocks === undefined) {
         return this.readOnlyEnabled;

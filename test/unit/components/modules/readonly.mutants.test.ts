@@ -410,7 +410,7 @@ describe('ReadOnly mutants', () => {
 
     await readOnly.toggle(true);
 
-    expect(mocks.saver.save).toHaveBeenCalledWith({ dialect: 'internal' });
+    expect(mocks.saver.save).toHaveBeenCalledWith({ dialect: 'internal', everyBlock: true });
   });
 
   it('marks the render boundaries exactly once around the re-render', async () => {

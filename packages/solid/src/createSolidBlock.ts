@@ -409,5 +409,10 @@ export function createSolidBlock<Data = BlockToolData, Config = Record<string, u
     Object.defineProperty(SolidBlock, key, { value, writable: true, enumerable: true, configurable: true });
   }
 
+  // Core walks the blocks that can be read-only. The method stays callable, and an override in a subclass has no mark.
+  if (spec.isReadOnly === undefined) {
+    Reflect.set(SolidBlock.prototype.isReadOnly, Symbol.for('blok.never-read-only'), true);
+  }
+
   return SolidBlock;
 }

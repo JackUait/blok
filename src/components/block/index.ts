@@ -51,6 +51,9 @@ const isPageHeaderAction = (value: unknown): value is PageHeaderAction => {
     && (action.icon === undefined || typeof action.icon === 'string');
 };
 
+/** On an adapter's isReadOnly that always says no. A symbol, because an adapter may run with another version of core. */
+const NEVER_READ_ONLY = Symbol.for('blok.never-read-only');
+
 /** Tags that hold media content. */
 const MEDIA_SELECTOR = ['img', 'iframe', 'video', 'audio', 'source', 'input', 'textarea', 'twitterwidget'].join(',');
 
@@ -1287,9 +1290,11 @@ export class Block extends EventsDispatcher<BlockEvents> {
     return this.selectionManager.selected;
   }
 
-  /** Whether the tool has a read-only answer at all. {@link readOnlyAskers} lists these blocks. */
+  /** Whether the tool can ever say that it is read-only. {@link readOnlyAskers} lists these blocks. */
   public get canBeReadOnly(): boolean {
-    return isFunction(this.toolInstance.isReadOnly);
+    const { isReadOnly } = this.toolInstance;
+
+    return isFunction(isReadOnly) && Reflect.get(isReadOnly, NEVER_READ_ONLY) !== true;
   }
 
   /** The tool's own read-only answer (BlockTool.isReadOnly). Ancestors are not asked here. */

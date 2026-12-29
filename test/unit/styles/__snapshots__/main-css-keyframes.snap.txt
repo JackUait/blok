@@ -196,6 +196,10 @@
   to { opacity: 0 }
 }
 
+@keyframes blok-database-leaving-plate {
+  from { opacity: 1 }
+}
+
 @keyframes blok-database-leaving-tint {
   from { --_blok-database-landed-tint: var(--_blok-pick-tint, var(--blok-fill-strong-overlay)) }
 }

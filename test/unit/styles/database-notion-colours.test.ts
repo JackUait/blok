@@ -519,6 +519,16 @@ describe('pass 2: research/33 §4 colour dump', () => {
     expect(ruleBody('[data-blok-database-view-toolbar] > button:active')).toContain('background-color: rgb(from var(--blok-fill-row-hover-overlay) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)))');
   });
 
+  // r19 db-gallery-card-reorder: rgba(55, 53, 47, 0.04) on white, rgb(47, 47, 47) in dark.
+  it('hover: a gallery card takes Notion\'s fill in both themes', () => {
+    const steps = [...readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8').matchAll(/--_blok-gallery-hover-step: (\d+);/g)].map((m) => Number(m[1]));
+
+    expect(steps).toEqual([3, 6, 6]);
+    expect(ruleBody('[data-blok-database-gallery-card]:hover')).toContain('* var(--_blok-gallery-hover-step)');
+    expect(hovered('light', '--blok-fill-raised', 3)).toEqual([247, 247, 247]);
+    expect(hovered('media', '--blok-fill-raised', 6)).toEqual([47, 47, 47]);
+  });
+
   it('pressed: a gallery card takes the press of its own fill', () => {
     const body = ruleBody('[data-blok-database-gallery-card]:active');
     const step = ruleStep(body, 'background-color');

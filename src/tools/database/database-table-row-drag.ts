@@ -4,6 +4,7 @@ import { createDatabaseAutoScroll, rowAutoScrollSpeed } from './database-auto-sc
 import { prefersReducedMotion } from '../../components/utils/reduced-motion';
 import { drawPictures } from '../../components/utils/picture-when-shown';
 import { DatabaseDropLine, DROP_LINE_FADE_MS } from './database-drop-line';
+import { PageDropCursor } from './database-card-drag';
 import type { CardPageDrop, CardPageSlot } from './database-card-drag';
 import type { TableState } from './database-table-grid';
 
@@ -51,6 +52,7 @@ export class DatabaseTableRowDrag {
   private readonly onCancel: (() => void) | undefined;
   private readonly pageDrop: CardPageDrop | undefined;
   private readonly pageLine: DatabaseDropLine;
+  private readonly pageCursor: PageDropCursor;
   private pageSlotFinder: ReturnType<CardPageDrop['measure']> = null;
   private pageRefuses = false;
   /** Where on the page the row would land, while the pointer is off the database. */
@@ -88,6 +90,7 @@ export class DatabaseTableRowDrag {
     this.onCancel = options.onCancel;
     this.pageDrop = options.pageDrop;
     this.pageLine = new DatabaseDropLine(this.grid);
+    this.pageCursor = new PageDropCursor(this.grid);
     this.grid.addEventListener('pointerdown', this.handleDown);
   }
 
@@ -137,6 +140,7 @@ export class DatabaseTableRowDrag {
     this.lastX = event.clientX;
     this.lastY = event.clientY;
     this.track(event.clientX, event.clientY);
+    if (this.pageSlot !== null && !this.pageRefuses) this.pageCursor.follow(event);
     this.autoScroll?.start(event.clientY);
   };
 
@@ -222,6 +226,7 @@ export class DatabaseTableRowDrag {
     this.pageSlot = slot;
     if (slot === null) {
       this.pageLine.hide();
+      this.pageCursor.clear();
 
       return false;
     }
@@ -436,6 +441,7 @@ export class DatabaseTableRowDrag {
     this.moving.forEach((el) => el.removeAttribute('data-dragging'));
     this.grid.removeAttribute('data-row-dragging');
     this.pageLine.hide();
+    this.pageCursor.clear();
     this.pageSlotFinder = null;
     this.pageRefuses = false;
     this.pageSlot = null;

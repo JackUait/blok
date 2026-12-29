@@ -45,7 +45,13 @@ describe('database gallery and calendar styles', () => {
   it('fills a hovered "+ New page" tile with the measured row hover, not the card hover', () => {
     expect(ruleBody('[data-blok-database-gallery-new]:hover')).toContain('background-color: var(--blok-fill-row-hover-overlay)');
     expect(themed('var(--blok-fill-row-hover-overlay)')[0]).toBe('rgba(33, 27, 23, 0.051)');
-    expect(ruleBody('[data-blok-database-gallery-card]:hover')).toContain('background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha)');
+    expect(ruleBody('[data-blok-database-gallery-card]:hover')).toContain('background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * var(--_blok-gallery-hover-step)) / alpha)');
+  });
+
+  // r19 db-gallery-card-reorder: Notion reads `default` on the preview and `pointer` on the title and properties.
+  it('shows the default cursor on a card preview and pointer on the rest of the card', () => {
+    expect(ruleBody('[data-blok-database-gallery-preview]')).toContain('cursor: default');
+    expect(css).toMatch(/\[data-blok-database-gallery-card\],\s*\[data-blok-database-gallery-new\] \{[^}]*cursor: pointer/);
   });
 
   it('uses the measured gallery grid gap and title type', () => {
@@ -329,9 +335,12 @@ describe('database gallery and calendar styles', () => {
 
   // notion-motion.md Round 53 §9E: the held card stays solid with its hover fill; the line is a body element in the gap, not the card's edge.
   it('keeps a held gallery card solid and draws no drop line on the card itself', () => {
-    const held = ruleBody('[data-blok-database-gallery-card][data-dragging]');
+    const held = ruleBody('[data-blok-database-gallery-card]:is([data-blok-database-drag-source], [data-tint-held])');
 
-    expect(held).toContain('background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha)');
+    // Same specificity as the press fill: a card still held after Escape must not darken.
+    expect(css.indexOf('[data-blok-database-gallery-card]:is([data-blok-database-drag-source], [data-tint-held])')).toBeGreaterThan(css.indexOf('[data-blok-database-gallery-card]:active'));
+
+    expect(held).toContain('background-color: hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * var(--_blok-gallery-hover-step)) / alpha)');
     expect(held).not.toContain('opacity');
     expect(css).not.toContain('[data-blok-database-gallery-card][data-drop]');
   });
@@ -341,11 +350,12 @@ describe('database gallery and calendar styles', () => {
     expect(ruleBody('[data-blok-database-ghost][data-card-layout="compact"] [data-blok-database-gallery-properties]')).toContain('flex-direction: row');
   });
 
-  // notion-motion.md Round 54 §6: the moving copy keeps the hover state (buttons, 0.06 fill); the held card hides its buttons.
-  it('shows the hover buttons and the drag fill on the gallery ghost, and hides the held card\'s buttons', () => {
-    expect(ruleBody('[data-blok-database-ghost] > [data-blok-database-gallery-card]')).toContain('background-color: var(--_blok-card-drag-fill, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha))');
-    expect(ruleBody('[data-blok-database-ghost] > [data-blok-database-gallery-card] [data-blok-database-card-actions]')).toContain('opacity: 1');
-    expect(ruleBody('[data-blok-database-gallery-card][data-dragging] [data-blok-database-card-actions]')).toContain('opacity: 0');
+  // notion-motion.md Round 54 §6: the moving copy keeps the hover state (buttons, 0.06 fill). The held card shows its
+  // buttons only while the pointer is over it (dnd lab db-gallery-card-escape f1 and mid), as a board card does.
+  it('shows the hover buttons and the drag fill on the gallery ghost, and leaves the held card\'s buttons to hover', () => {
+    expect(ruleBody('[data-blok-database-ghost] > [data-blok-database-gallery-card]')).toContain('background-color: var(--_blok-card-drag-fill, hsl(from var(--blok-fill-raised) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * var(--_blok-gallery-hover-step)) / alpha))');
+    expect(ruleBody('[data-blok-database-ghost]:not([data-carried]) > [data-blok-database-gallery-card] [data-blok-database-card-actions]')).toContain('opacity: 1');
+    expect(css).not.toContain('[data-blok-database-gallery-card][data-dragging] [data-blok-database-card-actions]');
   });
 
   // Notion: a drop day takes the selection plate's blue (rgba(35,131,226,0.14)), as a drop into a block does
@@ -454,6 +464,8 @@ describe('database gallery and calendar styles', () => {
   it('gives no ring on a plain focus, only on keyboard focus', () => {
     expect(`${galleryCss}${calendarCss}`).not.toMatch(/:focus(?![-\w])/);
     expect(ruleBody('[data-blok-database-gallery-card]:focus-visible')).toContain('var(--blok-blue-line-focus)');
+    // r19 db-gallery-card-escape: Notion's card keeps the focus after Escape and shows no ring.
+    expect(ruleBody('[data-blok-database-gallery-card][data-ring-held]:focus-visible')).toContain('outline: none');
     expect(ruleBody('[data-blok-database-calendar-day]:focus-visible')).toContain('var(--blok-blue-line-focus)');
   });
 

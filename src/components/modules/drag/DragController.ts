@@ -2451,6 +2451,8 @@ export class DragController extends Module {
     // structural reparent must keep the depth its in-move moved() already computed
     // (re-firing would re-run the flat maxAllowedDepth cap and collapse a subtree).
     const reparentedListIds = new Set<string>();
+    // List rows taken out of a list parent: each lands as its own group root.
+    const leftListIds = new Set<string>();
 
     for (const movedBlock of result.movedBlocks) {
       // Skip blocks whose parent is also being moved — their internal hierarchy is preserved
@@ -2483,7 +2485,12 @@ export class DragController extends Module {
       }
       this.Blok.BlockManager.setBlockParent(movedBlock, newParentId);
       reparentedBlocks.push(movedBlock);
-      if (newParentId !== null && movedBlock.name === 'list') {
+      const leftList = oldParentId !== null && this.Blok.BlockManager.getBlockById(oldParentId)?.name === 'list';
+
+      if (movedBlock.name === 'list' && leftList) {
+        leftListIds.add(movedBlock.id);
+      }
+      if (movedBlock.name === 'list' && (newParentId !== null || leftList)) {
         reparentedListIds.add(movedBlock.id);
       }
     }
@@ -2494,7 +2501,7 @@ export class DragController extends Module {
     // (toggle/column) already got their parent above. Blocks dropped at "root"
     // with dropDepth > 0 are re-homed under the preceding block at dropDepth-1.
     if (newParentId === null) {
-      this.applyStructuralDropDepth(reparentedBlocks, dropDepth, movedBlockIds, affectedParentIds, reparentedListIds);
+      this.applyStructuralDropDepth(reparentedBlocks, dropDepth, movedBlockIds, affectedParentIds, reparentedListIds, leftListIds);
     } else if (!isMultiBlockDrag) {
       this.nestDeeperInListParent(sourceBlock, newParentId, dropDepth, movedBlockIds, affectedParentIds, reparentedListIds);
     }
@@ -2521,6 +2528,11 @@ export class DragController extends Module {
     for (const movedBlock of result.movedBlocks) {
       if (movedBlock.name !== 'list') {
         continue;
+      }
+
+      // A row under a moved row counts its depth from it.
+      if (movedBlock.parentId !== null && reparentedListIds.has(movedBlock.parentId)) {
+        reparentedListIds.add(movedBlock.id);
       }
 
       const isPrimary = movedBlock.id === sourceBlock.id;
@@ -2747,7 +2759,8 @@ export class DragController extends Module {
     dropDepth: number,
     movingIds: Set<string>,
     affectedParentIds: Set<string>,
-    reparentedListIds: Set<string>
+    reparentedListIds: Set<string>,
+    leftListIds: Set<string>
   ): void {
     // Process in document order so a subtree's shallower members are seen before
     // their descendants (needed to link each descendant to its within-group parent).
@@ -2760,7 +2773,7 @@ export class DragController extends Module {
     const flatDepthOf = new Map<string, number>();
 
     for (const block of ordered) {
-      flatDepthOf.set(block.id, getListItemDepth(block) ?? 0);
+      flatDepthOf.set(block.id, leftListIds.has(block.id) ? 0 : getListItemDepth(block) ?? 0);
     }
 
     // parentByFlatDepth[d] = id of the most recent processed group member at flat

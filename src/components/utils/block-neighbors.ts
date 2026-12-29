@@ -153,6 +153,13 @@ const listInset = (holder: HTMLElement, sibling: HTMLElement | undefined, parent
   return LIST_LIKE.has(toolOf(parent ?? null) ?? '') ? '0' : null;
 };
 
+/**
+ * A list item that ends a list item or toggle: Notion's box ends on its row, not in the space under it.
+ * Where the next holder closes up on it, that overlap already takes the space.
+ */
+const endsOnRow = (holder: HTMLElement, isLast: boolean, inset: string | null, below: string | null): boolean =>
+  isLast && inset === '0' && below === null && toolOf(holder) === 'list';
+
 /** Each holder's next tree sibling: the next holder at its level before the list climbs above it. */
 const nextSiblingsOf = (holders: HTMLElement[], levels: number[]): Array<HTMLElement | undefined> => {
   const next: Array<HTMLElement | undefined> = [];
@@ -194,7 +201,7 @@ const joinOf = (top: boolean, bottom: boolean): string | null => {
 
 /**
  * Marks for the selection plate (main.css):
- * - plate-top / plate-bottom: a list item's edge inset (1 or 0; no mark is 2);
+ * - plate-top / plate-bottom: a list item's edge inset (1 or 0; no mark is 2; "row" is a last row's bottom);
  * - precedes: the follows mark of the holder right below, whose margin overlaps this one;
  * - plate-join, plate-cover, plate-reach, plate-end: a selected parent and its flat children read as one plate.
  *   Delete and copy take a parent's flat children with it, so they are under its plate too.
@@ -246,7 +253,9 @@ const markPlates = (list: Element, holders: HTMLElement[], levels: number[], mar
     const endReach = top ? levels[index] - levels[rootOf[index]] : 0;
     const next = marks[index + 1] ?? null;
 
-    put(holder, PLATE_BOTTOM, join === 'end' ? bottoms[rootOf[index]] : bottoms[index]);
+    const bottom = join === 'end' ? bottoms[rootOf[index]] : bottoms[index];
+
+    put(holder, PLATE_BOTTOM, endsOnRow(holder, nextSiblings[index] === undefined, bottom, next) ? 'row' : bottom);
     put(holder, PRECEDES, next === 'parent' && PAGE_ROWS.has(toolOf(holders[index + 1]) ?? '') ? 'parent-page' : next);
     put(holder, PLATE_JOIN, join);
     const cover = covered ? stateOf[index] : null;

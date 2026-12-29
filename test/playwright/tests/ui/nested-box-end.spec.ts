@@ -53,7 +53,7 @@ const ENDS: Record<string, number> = {
   l1: 0, l2: 6, l3: 12, lp: 12, p1: 0, p2: 6, p3: 12, end: 0,
 };
 
-const mount = async (page: Page, options: { width: number; align: 'left' | 'center' | 'right'; dir?: 'rtl' }): Promise<void> => {
+const mount = async (page: Page, options: { width: number; align: 'left' | 'center' | 'right'; dir?: 'rtl' }, doc: OutputData = options.dir === undefined ? DOC : HEBREW_DOC): Promise<void> => {
   await page.evaluate(async ({ data, width, align, dir }) => {
     await window.blokInstance?.destroy?.();
     document.getElementById('blok')?.remove();
@@ -74,8 +74,8 @@ const mount = async (page: Page, options: { width: number; align: 'left' | 'cent
 
     window.blokInstance = blok;
     await blok.isReady;
-  }, { data: options.dir === undefined ? DOC : HEBREW_DOC, ...options });
-  await openFixtureToggles(page, DOC);
+  }, { data: doc, ...options });
+  await openFixtureToggles(page, doc);
 };
 
 /** How far in from the top level's inline end each block's content ends. */
@@ -206,4 +206,82 @@ test.describe('a nested block ends 6px further in per level, as in Notion', () =
       expect(line.right).toBeCloseTo(target.x + target.width + 6, 0);
     });
   }
+});
+
+const LAST_ROWS: OutputData = {
+  blocks: [
+    { id: 'src', type: 'paragraph', data: { text: 'Source' } },
+    { id: 'bul', type: 'list', data: { text: 'A bullet', style: 'unordered' }, content: ['bulKid'] },
+    { id: 'bulKid', type: 'list', data: { text: 'Last in a bullet', style: 'unordered', depth: 1 }, parent: 'bul' },
+    { id: 'mid', type: 'paragraph', data: { text: 'Between' } },
+    { id: 'tog', type: 'toggle', data: { text: 'A toggle', isOpen: true }, content: ['togOne', 'togKid'] },
+    { id: 'togOne', type: 'list', data: { text: 'First in a toggle', style: 'unordered' }, parent: 'tog' },
+    { id: 'togKid', type: 'list', data: { text: 'Last in a toggle', style: 'unordered' }, parent: 'tog' },
+    { id: 'end', type: 'paragraph', data: { text: 'After' } },
+  ],
+};
+
+test.describe('a list row that ends a list item or a toggle is its 30px row, as in Notion', () => {
+  test.beforeAll(() => {
+    ensureBlokBundleBuilt();
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await gotoTestPage(page);
+    await page.waitForFunction(() => typeof window.Blok === 'function');
+    await page.setViewportSize({ width: 1300, height: 1200 });
+    await mount(page, { width: 1100, align: 'center' }, LAST_ROWS);
+  });
+
+  for (const id of ['bulKid', 'togKid']) {
+    test(`the plate of ${id}`, async ({ page }) => {
+      await page.evaluate(wanted => window.blokInstance?.blocks.scrollToBlock?.(wanted, { select: true }), id);
+
+      const holder = page.locator(`[data-blok-id="${id}"]`);
+
+      await expect(holder).toHaveAttribute('data-blok-selected', 'true');
+
+      const height = await holder.evaluate(element =>
+        parseFloat(getComputedStyle(element.querySelector(':scope > [data-blok-element-content]') ?? element, '::after').height));
+
+      // Notion: 678x30 under a bullet, the 682x29 row under a toggle.
+      expect(height).toBeGreaterThanOrEqual(28.5);
+      expect(height).toBeLessThanOrEqual(30.5);
+    });
+  }
+
+  // A bullet's nested row is a flat child: its side belongs to the bullet, so only the toggle's row has a bar.
+  test('the side bar beside the last row of a toggle', async ({ page }) => {
+    const handle = page.getByTestId('settings-toggler');
+    const contentOf = (id: string): ReturnType<ReturnType<Page['locator']>['boundingBox']> =>
+      page.locator(`[data-blok-id="${id}"]`).locator('[data-blok-element-content]').first().boundingBox();
+
+    await page.locator('[data-blok-id="src"]').hover();
+    await expect(handle).toBeVisible();
+
+    const grip = await handle.boundingBox();
+    const target = await contentOf('togKid');
+    const column = await contentOf('src');
+
+    if (grip === null || target === null || column === null) {
+      throw new Error('missing box');
+    }
+
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(column.x + column.width + 14, target.y + target.height / 2, { steps: 12 });
+
+    const holder = page.locator('[data-blok-id="togKid"]');
+
+    await expect(holder).toHaveAttribute('data-drop-indicator', 'right');
+
+    const height = await holder.evaluate(element => parseFloat(getComputedStyle(element, '::before').height));
+
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+
+    // Notion: 29.
+    expect(height).toBeGreaterThanOrEqual(28.5);
+    expect(height).toBeLessThanOrEqual(30.5);
+  });
 });

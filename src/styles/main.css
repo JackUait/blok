@@ -411,6 +411,14 @@
   bottom: var(--drop-indicator-side-bottom, max(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)));
 }
 
+/* The last row of a toggle ends where its plate does. */
+[data-blok-plate-bottom="row"][data-drop-indicator="left"]::before,
+[data-blok-plate-bottom="row"][data-drop-indicator="right"]::before {
+  --_blok-plate-bottom: inherit;
+
+  bottom: var(--drop-indicator-side-bottom, var(--_blok-plate-bottom));
+}
+
 /* The offset is the bar's centre. No transform: a box read from computed style
  * would then sit half a bar away from the paint. */
 [data-drop-indicator="left"]::before {
@@ -1126,6 +1134,11 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 
 [data-blok-plate-bottom="0"] {
   --_blok-plate-bottom: 0px;
+}
+
+/* The last row of a list item or toggle ends on its row: the space another row would take is left out. */
+[data-blok-plate-bottom="row"] {
+  --_blok-plate-bottom: calc((var(--blok-gap-list-above) + var(--blok-gap-list-below) - var(--blok-gap-list-row)) / 2);
 }
 
 /* A page row (a sub-page or a link to page): Notion's halo is its 28px row with 4px around it.

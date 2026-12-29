@@ -123,6 +123,13 @@ describe('block drop line follows Notion', () => {
     expect(declOf(main, '[data-drop-indicator="left"]::before', '--_blok-plate-pull-bottom')).toBe('inherit');
   });
 
+  it('a side bar beside the last row of a toggle ends on that row', () => {
+    const bar = '[data-blok-plate-bottom="row"][data-drop-indicator="right"]::before';
+
+    expect(declOf(main, bar, '--_blok-plate-bottom')).toBe('inherit');
+    expect(declOf(main, bar, 'bottom')).toBe('var(--drop-indicator-side-bottom, var(--_blok-plate-bottom))');
+  });
+
   it('shallower depths show blue hint lines, not a grey lead-in', () => {
     expect(declOf(main, '[data-drop-indicator-lead]::after', 'background')).toBe('var(--drop-hint-layers, none)');
     expect(declOf(main, '[data-drop-indicator-lead]::after', 'left')).toBe('calc(-1 * var(--drop-hint-reach, 0px))');

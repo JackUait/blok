@@ -1607,7 +1607,10 @@
 [data-blok-table-root] {
   --_blok-table-reads-reach: 1;
 }
-:where([data-blok-nested-blocks], [data-blok-redactor] > [data-blok-depth]:not([data-blok-depth="0"])) {
+:where([data-blok-nested-blocks]) {
+  --_blok-image-default-align: start;
+}
+:where([data-blok-redactor] > [data-blok-depth]:not([data-blok-depth="0"]) > [data-blok-element-content] > [data-blok-tool="image"]) {
   --_blok-image-default-align: start;
 }
 :where([data-blok-tab-children], [data-blok-database-row-body], [data-blok-table-cell-blocks]) {

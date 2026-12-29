@@ -1,4 +1,6 @@
 // spec: a new nesting depth restyles the block's holder, not everything inside the block
+import type { Locator, Page } from '@playwright/test';
+
 import type { Blok, OutputBlockData } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
@@ -14,7 +16,7 @@ const WORDS = 600;
 
 test.beforeAll(ensureBlokBundleBuilt);
 
-test('Tab restyles a long line with many marks once, not again for its new depth', async ({ page }) => {
+const longLine = async (page: Page): Promise<Locator> => {
   await gotoTestPage(page);
   await page.evaluate(async (text) => {
     const holder = document.createElement('div');
@@ -30,21 +32,38 @@ test('Tab restyles a long line with many marks once, not again for its new depth
   const block = page.locator('[data-blok-id="b"]');
 
   await block.getByText('w0', { exact: true }).click();
-  // The first Tab warms up what a key press loads.
-  await page.keyboard.press('Tab');
-  await expect(block).toHaveAttribute('data-blok-depth', '1');
-  await page.keyboard.press('Shift+Tab');
-  await expect(block).toHaveAttribute('data-blok-depth', '0');
 
-  const styled = await countStyled(page, async () => {
-    await page.keyboard.press('Tab');
-    await expect(block).toHaveAttribute('data-blok-depth', '1');
-    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  return block;
+};
+
+const DEPTH_KEYS = [
+  { name: 'Tab', before: ['Tab', 'Shift+Tab'], key: 'Tab', from: '0', to: '1' },
+  { name: 'Shift+Tab', before: ['Tab'], key: 'Shift+Tab', from: '1', to: '0' },
+  { name: 'Undo of a Tab', before: ['Tab'], key: 'ControlOrMeta+z', from: '1', to: '0' },
+  { name: 'Redo of a Tab', before: ['Tab', 'ControlOrMeta+z'], key: 'ControlOrMeta+Shift+z', from: '0', to: '1' },
+] as const;
+
+for (const { name, before, key, from, to } of DEPTH_KEYS) {
+  test(`${name} restyles a long line with many marks once, not again for its new depth`, async ({ page }) => {
+    const block = await longLine(page);
+
+    // The first press warms up what a key press loads.
+    for (const press of before) {
+      await page.keyboard.press(press);
+      await expect(block).toHaveAttribute('data-blok-depth', press === 'Tab' ? '1' : '0');
+    }
+    await expect(block).toHaveAttribute('data-blok-depth', from);
+
+    const styled = await countStyled(page, async () => {
+      await page.keyboard.press(key);
+      await expect(block).toHaveAttribute('data-blok-depth', to);
+      await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    });
+
+    // The move into or out of the parent styles each word and its mark once. The new depth must not do it again.
+    expect(styled).toBeLessThan(WORDS * 3);
   });
-
-  // The move into the parent styles each word and its mark once. The new depth must not do it again.
-  expect(styled).toBeLessThan(WORDS * 3);
-});
+}
 
 const text = (id: string, parent?: string, content?: string[]): OutputBlockData => ({
   id, type: 'paragraph', data: { text: `Line ${id}` }, ...(parent ? { parent } : {}), ...(content ? { content } : {}),

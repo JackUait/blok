@@ -122,6 +122,25 @@ describe('moving unsent changes off a refused one', () => {
     expect(lettersIn(kept(moved)), 'the same words went to the room as well').toBe(' beside');
   });
 
+  it('puts letters aside in a line of the old shape, which the refused letter had rewritten', () => {
+    const { room, mine } = start();
+    const data = room.getBlockById('p')?.get('data');
+
+    if (data instanceof Y.Map) {
+      data.set('text', new Y.Text(TEXT));
+    }
+    mine.applyRemoteUpdate(room.encodeStateAsUpdate());
+
+    const refused = changeOf(mine, () => mine.updateBlockData('p', 'text', `${TEXT}#`));
+    const changes = [changeOf(mine, () => mine.updateBlockData('p', 'text', `${TEXT}# abc`))];
+    const { moved, aside } = moveChanges({ room: room.encodeStateAsUpdate(), refused: [refused], changes, clientID: 501 });
+
+    kept(moved).forEach((update) => room.applyRemoteUpdate(update));
+
+    expect(textOf(room, 'p')).toBe(TEXT);
+    expect(lettersIn(kept(aside))).toBe(' abc');
+  });
+
   it('leaves a line that the refused change had deleted, and the letters typed elsewhere', () => {
     const { room, mine } = start();
     const refused = changeOf(mine, () => mine.removeBlock('l'));

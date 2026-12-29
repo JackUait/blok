@@ -9,27 +9,13 @@ import { YBlockSerializer, type YjsOutputBlockData } from '../../../../src/compo
 
 const PARAGRAPH = '[data-blok-component="paragraph"] [contenteditable="true"]';
 
-/** Puts lines into a room, in the shape the editor writes. */
-const fill = (lines: readonly string[]) => (doc: Y.Doc): void => {
-  const blocks = doc.getMap<Y.Map<unknown>>('blocks');
-
-  lines.forEach((text, index) => {
-    const block = new Y.Map<unknown>();
-    const data = new Y.Map<unknown>();
-
-    data.set('text', new Y.Text(text));
-    block.set('id', `line-${index}`);
-    block.set('type', 'paragraph');
-    block.set('data', data);
-    block.set('tunes', new Y.Map());
-    block.set('contentIds', new Y.Array());
-    blocks.set(`line-${index}`, block);
-  });
-  doc.getArray<string>('root').push(lines.map((_, index) => `line-${index}`));
-};
+/** Text as segments: HTML can only be read in a browser. */
+const paragraph = (id: string, text: string): YjsOutputBlockData => ({ id,
+  type: 'paragraph',
+  data: { text: text === '' ? [] : [{ text }] } });
 
 const DATABASE: YjsOutputBlockData[] = [
-  { id: 'line-0', type: 'paragraph', data: { text: 'Plan' } },
+  paragraph('line-0', 'Plan'),
   { id: 'db-1',
     type: 'database',
     data: {
@@ -44,7 +30,7 @@ const DATABASE: YjsOutputBlockData[] = [
   { id: 'r1', type: 'database-row', parent: 'db-1', data: { position: 'a0', properties: { 'p-title': 'Alpha', 'p-notes': 'old' } } },
 ];
 
-/** The same blocks as an editor stores them. */
+/** Puts blocks into a room as an editor stores them. In another shape the first letter would rewrite the whole line. */
 const fillWith = (blocks: YjsOutputBlockData[]) => (doc: Y.Doc): void => {
   const store = new DocumentStore(new YBlockSerializer());
 
@@ -52,6 +38,9 @@ const fillWith = (blocks: YjsOutputBlockData[]) => (doc: Y.Doc): void => {
   Y.applyUpdate(doc, store.encodeStateAsUpdate());
   store.destroy();
 };
+
+const fill = (texts: readonly string[]): ((doc: Y.Doc) => void) =>
+  fillWith(texts.map((text, index) => paragraph(`line-${index}`, text)));
 
 const textOf = (doc: Y.Doc, id: string): Y.Text => {
   const data = doc.getMap<Y.Map<unknown>>('blocks').get(id)?.get('data');
@@ -64,10 +53,10 @@ const textOf = (doc: Y.Doc, id: string): Y.Text => {
   return text;
 };
 
-const join = async (page: Page, room: SyncRoom): Promise<void> => {
+const join = async (page: Page, room: SyncRoom, offline: { offline?: boolean; offlineScope?: string } = {}): Promise<void> => {
   await page.goto(TEST_PAGE_URL);
   await page.waitForFunction(() => typeof window.Blok === 'function');
-  await page.evaluate(async (server) => {
+  await page.evaluate(async ({ server, stored }) => {
     const holder = document.createElement('div');
 
     holder.id = 'editor';
@@ -76,10 +65,12 @@ const join = async (page: Page, room: SyncRoom): Promise<void> => {
 
     const editor = new window.Blok({ holder: 'editor',
       server,
-      collaboration: { doc: 'page' } });
+      collaboration: { doc: 'page',
+        ...stored } });
 
     await editor.isReady;
-  }, room.url);
+  }, { server: room.url,
+    stored: offline });
   await expect(page.getByTestId('editor').locator('[data-blok-collab="connected"]')).toHaveCount(1);
 };
 
@@ -112,6 +103,63 @@ const withRoom = async (content: readonly string[] | ((doc: Y.Doc) => void), run
     await room.close();
   }
 };
+
+const randomFrom = (seed: number): (() => number) => {
+  const state = { value: seed + 1 };
+
+  return () => {
+    state.value = (state.value * 48271) % 2147483647;
+
+    return state.value / 2147483647;
+  };
+};
+
+/** Notes every letter that a field of the editor takes. */
+const noteTyping = async (page: Page): Promise<() => Promise<string>> => {
+  await page.evaluate(() => {
+    const seen = { letters: '' };
+
+    document.getElementById('editor')?.addEventListener('beforeinput', (event) => {
+      seen.letters += event.data ?? '';
+    });
+    Object.assign(window, { typed: seen });
+  });
+
+  return () => page.evaluate(() => (window as unknown as { typed: { letters: string } }).typed.letters);
+};
+
+/** The letters in the changes that this browser keeps to offer them. */
+const offeredLetters = async (page: Page): Promise<string> => {
+  const changes = await page.evaluate(async () => {
+    const answer = <T>(request: IDBRequest<T>): Promise<T> => new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(new Error('the browser store gave no answer'));
+    });
+    const names = (await indexedDB.databases()).flatMap(({ name }) => (name?.startsWith('blok-ops-') === true ? [name] : []));
+    const rows = await Promise.all(names.map(async (name) => {
+      const db = await answer(indexedDB.open(name));
+      const kept = await answer(db.transaction('quarantine').objectStore('quarantine').getAll() as IDBRequest<{ kind: string; bytes: Uint8Array }[]>);
+
+      db.close();
+
+      return kept;
+    }));
+
+    return rows.flat().filter(({ kind }) => kind === 'operation').map(({ bytes }) => [...bytes]);
+  });
+
+  return changes.flatMap((bytes) => Y.decodeUpdate(new Uint8Array(bytes)).structs)
+    .map((struct) => (struct instanceof Y.Item && struct.content instanceof Y.ContentString ? struct.content.str : ''))
+    .join('');
+};
+
+/** Lines with text, in no order. */
+const written = (texts: readonly string[]): string[] => texts.filter((text) => text !== '').sort();
+
+const roomLines = (room: SyncRoom): string[] =>
+  written(Object.values(JSON.parse(room.text()) as Record<string, { data: { text: string } }>).map(({ data }) => data.text));
+
+const lettersOf = (text: string): string => [...text.replace(/[^A-Za-z0-9]/g, '')].sort().join('');
 
 test.describe('Typing after the room refused a change', () => {
   test('goes on in the same line, with the caret where it was', async ({ page }) => {
@@ -197,13 +245,13 @@ test.describe('Typing after the room refused a change', () => {
     });
   });
 
-  test('keeps an open menu', async ({ page }) => {
+  test('keeps an open menu in another line', async ({ page }) => {
     await withRoom(['Plan', ''], async (room) => {
       await join(page, room);
       await getRefused(page, room);
       await lines(page).nth(1).click();
       await page.keyboard.type('/');
-      const menu = page.locator('[data-blok-testid="toolbox-popover"][data-blok-popover-opened="true"]');
+      const menu = page.getByTestId('toolbox-popover').getByTestId('popover-container');
 
       await expect(menu).toBeVisible();
       await takeCopy(page, room);
@@ -339,6 +387,58 @@ test.describe('Typing after the room refused a change', () => {
       await expect.poll(room.text).toContain('Alpha one two');
     });
   });
+
+  for (const seed of [1, 2, 3]) {
+    test(`loses and doubles no letter when changes are refused at random moments, seed ${seed}`, async ({ page }) => {
+      test.setTimeout(60_000);
+      // Each letter once, so a missing or a doubled one shows.
+      const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+      const random = randomFrom(seed);
+      const chance = (share: number): boolean => random() < share;
+
+      await withRoom(['((', '))', '!!'], async (room) => {
+        await join(page, room, { offline: true,
+          offlineScope: 'me' });
+        const typed = await noteTyping(page);
+        const asked = room.wholeCopies();
+
+        for (const [index, letter] of [...letters].entries()) {
+          // A line whose Enter was refused leaves with the caret in it.
+          const isOut = await page.evaluate(() => document.activeElement?.closest('#editor') === null);
+
+          if (isOut || chance(0.15)) {
+            await lines(page).nth(Math.floor(random() * 3)).click();
+            await page.keyboard.press(chance(0.5) ? 'Home' : 'End');
+          }
+          if (chance(0.08)) {
+            await page.keyboard.press('End');
+            await page.keyboard.press('Enter');
+          }
+          if (chance(0.15)) {
+            room.refuseNext();
+          }
+          if (chance(0.15)) {
+            room.holdCopies();
+          }
+          if (chance(0.2)) {
+            room.releaseCopies();
+          }
+          if (chance(0.1)) {
+            room.write((doc) => textOf(doc, `line-${index % 3}`).insert(0, '+'));
+          }
+          await page.keyboard.type(letter, { delay: Math.floor(random() * 60) });
+        }
+        room.releaseCopies();
+
+        const taken = lettersOf(await typed());
+
+        expect(taken.length, 'the page took few letters').toBeGreaterThan(50);
+        expect(room.wholeCopies() - asked, 'nothing was refused').toBeGreaterThan(0);
+        await expect.poll(async () => lettersOf(`${roomLines(room).join('')}${await offeredLetters(page)}`)).toBe(taken);
+        await expect.poll(async () => written(await lines(page).allTextContents())).toEqual(roomLines(room));
+      });
+    });
+  }
 
   test.describe('on a phone', () => {
     test.skip(({ browserName }) => browserName !== 'chromium', 'Only this browser can type as an on-screen keyboard does.');

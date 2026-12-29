@@ -186,6 +186,24 @@ describe('a page that only receives', { timeout: 120000 }, () => {
     server.destroy();
   });
 
+  // A known limit. Loading a table that names another table's lines copies them, which is
+  // how a damaged document is repaired, and a copy halfway in looks the same. Editors that
+  // send a copy as one write never leave this state; older ones do.
+  it.fails('writes nothing when somebody opens the page while an older editor\'s copy is halfway in', async () => {
+    const server = roomWith(documentWithTable());
+    const { store } = rawPeer(server);
+
+    NEW_LINES.forEach((id) => store.addBlock({ id, type: 'paragraph', data: { text: id }, parent: 'copy' }));
+    store.addBlockAt({ id: 'copy', type: 'table', data: { withHeadings: false, content: named(GRID.flat()) } }, { parentId: null, afterId: 'table' });
+    server.applyRemoteUpdate(store.encodeStateAsUpdate());
+
+    const newcomer = await bootLive(server, 'newcomer');
+
+    await calmDown(server, [newcomer]);
+
+    expect(stored(server)).toHaveLength(withTables(2).blocks);
+  });
+
   describe('a cell whose line never comes', () => {
     const MISSING = GRID.flat().map((id) => (id === 'r0c0' ? 'never' : id));
     const cellOf = (client: LiveClient): HTMLElement => {

@@ -108,6 +108,9 @@ export class API extends Module {
       contrast: this.Blok.ContrastAPI.methods,
       viewState: this.Blok.ViewStateAPI.methods,
       agent: this.Blok.AgentAPI.methods,
+      collaboration: {
+        connect: () => this.Blok.Collaboration.connectNow(),
+      },
       config: {
         get linkPaste() {
           return apiConfig.linkPaste;

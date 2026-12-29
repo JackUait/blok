@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DatabaseCardDrag, pageSlotAt } from '../../../../src/tools/database/database-card-drag';
+import { GUTTER_HOLD_EVENT, type GutterHoldDetail } from '../../../../src/components/utils/gutter-hold';
 import type { CardDragResult, CardPageSlot, PageBlockBox } from '../../../../src/tools/database/database-card-drag';
 
 const rect = (left: number, top: number, width: number, height: number): DOMRect => DOMRect.fromRect({ x: left, y: top, width, height });
@@ -121,6 +122,58 @@ describe('DatabaseCardDrag onto the page', () => {
     expect([lines[0].style.left, lines[0].style.top, lines[0].style.width, lines[0].style.height]).toEqual(['375px', '-42px', '720px', '4px']);
   });
 
+  describe('the cursor over the page', () => {
+    let host: HTMLElement;
+    let above: HTMLElement;
+
+    /** The page of an editor: a block above the one that holds the board. */
+    beforeEach(() => {
+      host = document.createElement('div');
+      host.setAttribute('data-blok-interface', 'blok');
+      const redactor = document.createElement('div');
+
+      redactor.setAttribute('data-blok-redactor', '');
+      above = document.createElement('div');
+      const block = document.createElement('div');
+
+      block.appendChild(wrapper);
+      redactor.append(above, block);
+      host.appendChild(redactor);
+      document.body.appendChild(host);
+    });
+
+    afterEach(() => {
+      host.remove();
+    });
+
+    const move = (target: Element, y: number): void => {
+      target.dispatchEvent(new PointerEvent('pointermove', { clientX: 50, clientY: y, bubbles: true }));
+    };
+    const grabbing = (): number => document.querySelectorAll('[data-blok-drag-cursor]').length;
+
+    // r19 db-card-drag-out-to-page: Notion shows `grabbing` over the page, and a card's own cursor inside the database.
+    it('is grabbing at a page slot and gone back in the database', () => {
+      drag.beginTracking('row-0', 50, 30);
+      move(above, -30);
+      expect(above.hasAttribute('data-blok-drag-cursor')).toBe(true);
+
+      move(wrapper, 80);
+      expect(grabbing()).toBe(0);
+    });
+
+    it('is gone after the drop and after Escape', () => {
+      drag.beginTracking('row-0', 50, 30);
+      move(above, -30);
+      above.dispatchEvent(new PointerEvent('pointerup', { clientX: 50, clientY: -30, bubbles: true }));
+      expect(grabbing()).toBe(0);
+
+      drag.beginTracking('row-0', 50, 30);
+      move(above, -30);
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(grabbing()).toBe(0);
+    });
+  });
+
   it('hands the row to the page on release there, and moves nothing in the board', () => {
     drag.beginTracking('row-0', 50, 30);
     document.dispatchEvent(new PointerEvent('pointermove', { clientX: 50, clientY: -30 }));
@@ -128,6 +181,25 @@ describe('DatabaseCardDrag onto the page', () => {
 
     expect(onPageDrop).toHaveBeenCalledWith('row-0', slot);
     expect(onDrop).not.toHaveBeenCalled();
+  });
+
+  // The drop can redraw the board, which destroys the drag before the release is done with it.
+  it.each([
+    { where: 'on the page', y: -30, redraws: false, rest: undefined },
+    { where: 'on the page, with a redraw', y: -30, redraws: true, rest: undefined },
+    { where: 'in the board', y: 110, redraws: false, rest: { x: 50, y: 110 } },
+  ])('names the resting pointer to the gutter only for a drop in the board: $where', ({ y, redraws, rest }) => {
+    const seen: GutterHoldDetail[] = [];
+    const listen = (event: Event): void => { seen.push((event as CustomEvent<GutterHoldDetail>).detail); };
+
+    onPageDrop.mockImplementation(() => { if (redraws) drag.destroy(); });
+    document.addEventListener(GUTTER_HOLD_EVENT, listen);
+    drag.beginTracking('row-0', 50, 30);
+    document.dispatchEvent(new PointerEvent('pointermove', { clientX: 50, clientY: y }));
+    document.dispatchEvent(new PointerEvent('pointerup', { clientX: 50, clientY: y }));
+    document.removeEventListener(GUTTER_HOLD_EVENT, listen);
+
+    expect(seen).toEqual([{ on: true }, rest === undefined ? { on: false } : { on: false, rest }]);
   });
 
   it('goes back to the board line once the pointer is over the board again', () => {

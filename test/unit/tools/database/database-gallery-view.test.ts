@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { GUTTER_HOLD_EVENT } from '../../../../src/components/utils/gutter-hold';
 import type { Mock } from 'vitest';
 
 import { DatabaseGalleryView } from '../../../../src/tools/database/database-gallery-view';
@@ -567,6 +568,21 @@ describe('DatabaseGalleryView', () => {
         expect(document.querySelectorAll('[data-blok-database-ghost]')).toHaveLength(0);
       });
 
+      // r19 db-gallery-multi-card-drag: Notion's copies show no plate, only the pressed one keeps the hover fill and the buttons.
+      it('leaves the selection mark off every copy, and marks the unpressed one as carried', () => {
+        const { root } = mount({ groups: four() });
+        const all = pickFirstTwo(root);
+
+        pointer('pointerdown', all[1], 130, 10);
+        pointer('pointermove', document, 300, 50);
+        const ghosts = [...document.querySelectorAll<HTMLElement>('[data-blok-database-ghost]')];
+
+        expect(ghosts.map((ghost) => ghost.querySelector('[data-blok-database-row-selected]'))).toEqual([null, null]);
+        expect(ghosts.map((ghost) => ghost.hasAttribute('data-carried'))).toEqual([true, false]);
+        expect(all.map((card) => card.hasAttribute('data-blok-database-drag-source'))).toEqual([false, true, false, false]);
+        pointer('pointerup', document, 300, 50);
+      });
+
       it('moves only the pressed card when it is not selected', () => {
         const { root, handlers } = mount({ groups: four() });
         const all = pickFirstTwo(root);
@@ -740,6 +756,29 @@ describe('DatabaseGalleryView', () => {
       expect(handlers.moveRow).toHaveBeenCalledWith({ rowId: 'r1', afterRowId: null, beforeRowId: null, groupKey: 'g2', fromGroupKey: 'g1' });
     });
 
+    // Notion: the database's handle is back at once after a drop and after Escape, before the button is up.
+    it.each(['Escape', 'drop'])('hides the block gutter during a drag and gives it back at the pointer on %s', (end) => {
+      const { root } = mount({ groups: three() });
+      const [first] = layOut(root);
+      const heard: unknown[] = [];
+      const listen = (event: Event): void => {
+        heard.push((event as CustomEvent<unknown>).detail);
+      };
+
+      document.addEventListener(GUTTER_HOLD_EVENT, listen);
+      pointer('pointerdown', first, 10, 10);
+      expect(heard).toEqual([]);
+      pointer('pointermove', document, 250, 12);
+      expect(heard).toEqual([{ on: true }]);
+      if (end === 'Escape') {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      } else {
+        pointer('pointerup', document, 250, 12);
+      }
+      expect(heard).toEqual([{ on: true }, { on: false, rest: { x: 250, y: 12 } }]);
+      document.removeEventListener(GUTTER_HOLD_EVENT, listen);
+    });
+
     it('cancels on Escape', () => {
       const { root, handlers } = mount({ groups: three() });
       const [first] = layOut(root);
@@ -750,6 +789,61 @@ describe('DatabaseGalleryView', () => {
       pointer('pointerup', document, 250, 10);
 
       expect(handlers.moveRow).not.toHaveBeenCalled();
+    });
+
+    // On <body> the next Tab or Enter would go to the editor and change the page.
+    it('keeps the card\'s focus on Escape, hides its ring until the focus moves, and keeps the key from the editor', () => {
+      const { root } = mount({ groups: three() });
+      const [first] = layOut(root);
+      const later = vi.fn();
+
+      document.addEventListener('keydown', later);
+      first.focus();
+      pointer('pointerdown', first, 10, 10);
+      pointer('pointermove', document, 250, 10);
+      const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+
+      first.dispatchEvent(escape);
+      document.removeEventListener('keydown', later);
+
+      expect(first).toHaveFocus();
+      expect(first.hasAttribute('data-ring-held')).toBe(true);
+      expect(escape.defaultPrevented).toBe(true);
+      expect(later).not.toHaveBeenCalled();
+      pointer('pointerup', document, 250, 10);
+      // Notion keeps the card's fill until the next press.
+      expect(first.hasAttribute('data-tint-held')).toBe(true);
+      pointer('pointerdown', document, 700, 700);
+      expect(first.hasAttribute('data-tint-held')).toBe(false);
+      first.blur();
+      expect(first.hasAttribute('data-ring-held')).toBe(false);
+    });
+
+    it('marks no ring on a cancelled card that has no focus', () => {
+      const { root } = mount({ groups: three() });
+      const [first] = layOut(root);
+
+      pointer('pointerdown', first, 10, 10);
+      pointer('pointermove', document, 250, 10);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+      expect(first.hasAttribute('data-ring-held')).toBe(false);
+      pointer('pointerup', document, 250, 10);
+    });
+
+    it('leaves Escape and the focus alone before the drag starts', () => {
+      const { root } = mount({ groups: three() });
+      const [first] = layOut(root);
+
+      first.focus();
+      pointer('pointerdown', first, 10, 10);
+      const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+
+      first.dispatchEvent(escape);
+
+      expect(first).toHaveFocus();
+      expect(escape.defaultPrevented).toBe(false);
+      pointer('pointerup', document, 10, 10);
     });
 
     // notion-motion.md Round 53 §9E: Escape, then a release on the card itself, opens nothing.

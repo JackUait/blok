@@ -147,7 +147,7 @@ interface BlockManagerMock {
 
 interface ToolbarMock {
   close: Mock<() => void>;
-  moveAndOpenForMultipleBlocks: Mock<() => void>;
+  hideUntilPointerMoves: Mock<() => void>;
 }
 
 interface HarnessOptions {
@@ -474,7 +474,7 @@ const createHarness = (options: HarnessOptions = {}): Harness => {
 
   const toolbar: ToolbarMock = {
     close: vi.fn<() => void>(),
-    moveAndOpenForMultipleBlocks: vi.fn<() => void>(),
+    hideUntilPointerMoves: vi.fn<() => void>(),
   };
 
   const rect = new RectangleSelection({
@@ -837,7 +837,7 @@ describe('RectangleSelection — surviving mutants', () => {
       h.mouseUp(940, 400);
 
       expect(h.blockSelection.selectBlockByIndex.mock.calls).toEqual([ [ 1 ], [ 2 ] ]);
-      expect(h.toolbar.moveAndOpenForMultipleBlocks).toHaveBeenCalledTimes(1);
+      expect(h.toolbar.hideUntilPointerMoves).toHaveBeenCalledTimes(1);
     });
 
     it('selects nothing for a press and release with no move between them', () => {

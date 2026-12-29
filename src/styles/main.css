@@ -672,6 +672,12 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   scroll-timeline: --blok-toolbar-ride inline;
 }
 
+/* Notion moves the handle of a block in a quote 19px out, past the quote's bar. Padding, not a margin: over the
+   gap the pointer stays on the toolbar, so the quote does not take it on the way. Before "right" below, which wins. */
+:where([data-blok-tool="quote"] > [data-blok-nested-blocks] > * > [data-blok-toolbar]) [data-blok-toolbar-actions] {
+  padding-inline-end: 35px;
+}
+
 /* Notion fades the gutter in over 200ms ease-out, again on each new block, and the old one out where it was.
    Two names, so a flip of the attribute restarts the fade without a layout read. On the content, not the
    actions: the actions' own animation slot rides a sideways scroller. */
@@ -975,6 +981,18 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   inherits: false;
   initial-value: 0;
 }
+
+/* Not in the late sheets: @property brings an @layer there, and that lays out the whole page. */
+@property --blok-image-mend-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --_blok-image-mend-surface { syntax: '<color>'; inherits: false; initial-value: transparent; }
+/* Registered so the window's tint blends from one scene's colour to the next. */
+@property --_blok-embed-window-tone { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --_blok-database-header-tint { syntax: '<color>'; inherits: false; initial-value: transparent; }
+@property --blok-database-frozen-shadow-on { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --_blok-database-landed-tint { syntax: '<color>'; inherits: false; initial-value: transparent; }
+/* An integer, so the clock can animate it. */
+@property --blok-preview-video-second { syntax: '<integer>'; inherits: false; initial-value: 0; }
+@property --blok-assistant-aura-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 
 [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover]),
 [data-blok-element-content][data-blok-flash] {

@@ -80,19 +80,21 @@ const readSource = async (api: API, blockId: string): Promise<PageSource> => {
 };
 
 /**
- * Waits until the page holds what the block holds. Newer words go to the page
- * through `rename`; anything else that changed cannot, so it rejects.
+ * Waits until the page holds what the block holds. A newer title goes to the
+ * page through `rename`; anything else that changed cannot, so it rejects.
+ * @param read - reads what the page would be made of now
+ * @param known - what the page was made of
  */
-const catchUp = async (api: API, config: PageConfig, pageId: string, blockId: string, known: PageSource): Promise<void> => {
-  const now = await readSource(api, blockId);
+export const catchUp = async <T extends { title: string }>(read: () => Promise<T>, config: PageConfig, pageId: string, known: T): Promise<void> => {
+  const now = await read();
 
   if (JSON.stringify(now) === JSON.stringify(known)) return;
   if (config.rename === undefined || JSON.stringify({ ...now, title: known.title }) !== JSON.stringify(known)) {
-    throw new Error(`Block ${blockId} changed while its page was made`);
+    throw new Error(`The content of page ${pageId} changed while the page was made`);
   }
   await config.rename(pageId, now.title);
   // More may have been typed while the host renamed the page.
-  await catchUp(api, config, pageId, blockId, now);
+  await catchUp(read, config, pageId, now);
 };
 
 /** Tells the host that nothing here links to a page it just made. */
@@ -135,7 +137,7 @@ export const turnIntoPage = async (api: API, tool: BlockToolAdapter, blockId: st
   };
 
   try {
-    await catchUp(api, config, pageId, blockId, source);
+    await catchUp(() => readSource(api, blockId), config, pageId, source);
     // The host can answer in the task of a key press, or during a composition:
     // without this the link joins the typing's step, and one undo takes both.
     api.history.beginDraft();

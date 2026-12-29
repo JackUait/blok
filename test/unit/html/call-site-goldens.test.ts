@@ -42,8 +42,9 @@ const runGroup = (group: GoldenGroup, inputs: unknown[]): string[][] =>
 describe('call-site goldens', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // htmlToBlocks stamps Date.now() into the ids it mints.
+    // htmlToBlocks puts the time and a random part into the ids it mints.
     vi.spyOn(Date, 'now').mockReturnValue(0);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
   });
 
   afterEach(() => {

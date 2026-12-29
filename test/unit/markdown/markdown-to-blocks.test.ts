@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { markdownToBlocks as markdownToSegmentBlocks, markdownToBlocksWithReport as markdownToSegmentBlocksWithReport } from '../../../src/markdown/index';
 import type { MarkdownImportConfig, MarkdownImportResult } from '../../../src/markdown/index';
 import type { InternalMarkdownImportConfig } from '../../../src/markdown/types';
@@ -753,5 +753,22 @@ describe('markdownToBlocks — nested lists are a tree', () => {
 
     expect(b?.parent).toBe(blocks[0].id);
     expect(b?.data.depth).toBe(1);
+  });
+});
+
+describe('block ids', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('differ between two conversions made at the same moment', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1);
+    const both = [...await markdownToBlocks('# one\n\ntwo'), ...await markdownToBlocks('# one\n\ntwo')];
+
+    expect(new Set(both.map(({ id }) => id)).size).toBe(4);
   });
 });

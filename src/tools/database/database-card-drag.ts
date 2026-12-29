@@ -1,10 +1,13 @@
 import type { AutoScroll } from '../../components/modules/drag/utils/AutoScroll';
+import { DragCursor } from '../../components/modules/drag/utils/dragCursor';
+import { holdGutter, releaseGutter } from '../../components/utils/gutter-hold';
 import { TouchHold } from '../../components/utils/touch-hold';
 import type { HeldPoint } from '../../components/utils/touch-hold';
-import { copyGhostContext, copyGhostRadius, mountGhost } from './copy-ghost-radius';
+import { cloneForGhost, copyGhostContext, copyGhostRadius, mountGhost } from './copy-ghost-radius';
 import { cardAutoScrollSpeed, cardVerticalAutoScrollSpeed, createDatabaseAutoScroll } from './database-auto-scroll';
 import { DatabaseDropLine } from './database-drop-line';
 import { swallowClickAfterCancel, swallowReleaseClick } from './drag-click-guard';
+import { holdTintUntilPress } from './rest-after-drop';
 
 /** Notion starts a card drag once the pointer is more than 6px away. */
 const DRAG_THRESHOLD = 6;
@@ -25,6 +28,9 @@ const PAGE_REST_MS = 300;
 
 /** The most time one scroll step makes up for under a finger. */
 const LONGEST_STEP_MS = 50;
+
+/** What a card takes from its board and column; its copy leaves both. */
+const CARD_CONTEXT = ['--blok-database-card-preview-height', '--_blok-group-tint', '--_blok-group-card', '--_blok-group-ring', '--_blok-group-accent'];
 
 /** Half the 8px gap between cards, so the line sits in the gap. */
 const HALF_GAP = 4;
@@ -107,6 +113,34 @@ export interface CardPageDrop {
   onDrop: (rowId: string, slot: CardPageSlot) => void;
 }
 
+/**
+ * Shows `grabbing` over the page while a row dragged out of its database has a place there. Inside the
+ * database Notion keeps the cursor of whatever is under the pointer.
+ */
+export class PageDropCursor {
+  private cursor: DragCursor | null = null;
+
+  constructor(private readonly database: HTMLElement) {}
+
+  /** @param event - the drag's last move; its target is what the pointer is over */
+  public follow(event: PointerEvent): void {
+    this.cursor ??= this.create();
+    this.cursor?.moveTo(event.target instanceof Element ? event.target : null, { x: event.clientX, y: event.clientY });
+  }
+
+  public clear(): void {
+    this.cursor?.clear();
+    this.cursor = null;
+  }
+
+  private create(): DragCursor | null {
+    const editor = this.database.closest<HTMLElement>('[data-blok-interface=blok]');
+    const redactor = editor?.querySelector<HTMLElement>('[data-blok-redactor]') ?? null;
+
+    return editor === null || redactor === null ? null : new DragCursor(editor, redactor);
+  }
+}
+
 export interface CardDragOptions {
   wrapper: HTMLElement;
   onDrop: (result: CardDragResult) => void;
@@ -143,6 +177,7 @@ export class DatabaseCardDrag {
   /** Where the card sat when the drag began, as a drop would describe it. */
   private origin: Omit<CardDragResult, 'rowId'> | null = null;
   private readonly dropLine: DatabaseDropLine;
+  private readonly pageCursor: PageDropCursor;
   private autoScroll: AutoScroll | null = null;
   private pageAutoScroll: AutoScroll | null = null;
   private lastPointer: HeldPoint | null = null;
@@ -160,6 +195,7 @@ export class DatabaseCardDrag {
     this.onDrop = options.onDrop;
     this.pageDrop = options.pageDrop;
     this.dropLine = new DatabaseDropLine(options.wrapper);
+    this.pageCursor = new PageDropCursor(options.wrapper);
 
     this.boundPointerMove = this.handlePointerMove.bind(this);
     this.boundPointerUp = this.handlePointerUp.bind(this);
@@ -221,6 +257,8 @@ export class DatabaseCardDrag {
   }
 
   public cleanup(): void {
+    const rest = this.isDragging ? this.lastPointer : null;
+
     document.removeEventListener('pointermove', this.boundPointerMove);
     document.removeEventListener('pointerup', this.boundPointerUp);
     document.removeEventListener('pointercancel', this.boundPointerCancel);
@@ -243,6 +281,7 @@ export class DatabaseCardDrag {
     this.carried = [];
 
     this.dropLine.hide();
+    this.pageCursor.clear();
     this.markDropTargets(null);
     this.wrapper.removeAttribute('data-blok-database-dragging');
 
@@ -251,6 +290,9 @@ export class DatabaseCardDrag {
       this.sourceCard = null;
     }
 
+    if (this.isDragging) {
+      releaseGutter(rest === null ? undefined : { x: rest.clientX, y: rest.clientY });
+    }
     this.isDragging = false;
     this.rowId = '';
     this.ghostOffsetX = 0;
@@ -284,7 +326,8 @@ export class DatabaseCardDrag {
     if (this.isDragging) {
       this.lastPointer = e;
       this.updateGhostPosition(e);
-      this.updateDropIndicator(e);
+      // A finger has no cursor.
+      if (this.updateDropIndicator(e) && e instanceof PointerEvent) this.pageCursor.follow(e);
       this.autoScroll?.start(e.clientX);
       this.pageAutoScroll?.start(e.clientY);
     }
@@ -312,6 +355,7 @@ export class DatabaseCardDrag {
       e.preventDefault();
       e.stopPropagation();
       swallowClickAfterCancel();
+      holdTintUntilPress(this.sourceCard);
     }
     this.touchHold.cancel();
     this.cleanup();
@@ -328,6 +372,7 @@ export class DatabaseCardDrag {
     }
 
     this.wrapper.setAttribute('data-blok-database-dragging', '');
+    holdGutter();
     this.createGhost(e);
     this.carrySelected(e);
     // Several cards have no single page to become.
@@ -365,15 +410,14 @@ export class DatabaseCardDrag {
     style.overflow = 'hidden';
 
     if (this.sourceCard) {
-      const clone = this.sourceCard.cloneNode(true) as HTMLElement;
+      const clone = cloneForGhost(this.sourceCard);
 
       clone.style.opacity = '';
-      clone.removeAttribute('data-blok-database-drag-source');
       ghost.appendChild(clone);
 
       copyGhostRadius(this.sourceCard, ghost);
       copyGhostContext(this.sourceCard, this.sourceCard.closest('[data-blok-database-board]'), ghost, {
-        properties: ['--blok-database-card-preview-height', '--_blok-group-tint', '--_blok-group-ring', '--_blok-group-accent'],
+        properties: CARD_CONTEXT,
         attributes: ['data-fit-image'],
       });
 
@@ -417,11 +461,9 @@ export class DatabaseCardDrag {
       if (ghost === undefined) {
         return;
       }
-      const clone = card.cloneNode(true) as HTMLElement;
-
-      clone.removeAttribute('data-blok-database-row-selected');
       ghost.setAttribute('data-carried', '');
-      ghost.appendChild(clone);
+      ghost.appendChild(cloneForGhost(card));
+      copyGhostContext(card, null, ghost, { properties: CARD_CONTEXT });
       ghost.style.width = `${rect.width}px`;
       mountGhost(card, ghost);
       this.extraGhosts.push({ el: ghost, dx: rect.left - origin.left, dy: rect.top - origin.top });
@@ -495,7 +537,8 @@ export class DatabaseCardDrag {
     }
   }
 
-  private updateDropIndicator(e: HeldPoint): void {
+  /** Returns true when the page takes the card. */
+  private updateDropIndicator(e: HeldPoint): boolean {
     this.waitForPage(e);
     const slot = this.pageRefuses ? null : this.pageSlot(e);
 
@@ -503,8 +546,15 @@ export class DatabaseCardDrag {
       this.markDropTargets(null);
       this.dropLine.showHorizontal({ left: slot.left, centerY: slot.centerY, width: slot.width, slot: `page:${slot.afterId ?? ''}` });
 
-      return;
+      return true;
     }
+    this.pageCursor.clear();
+    this.showBoardLine(e);
+
+    return false;
+  }
+
+  private showBoardLine(e: HeldPoint): void {
     const targetColumn = this.findTargetColumn(e.clientX, e.clientY);
 
     this.markDropTargets(targetColumn);
@@ -616,6 +666,8 @@ export class DatabaseCardDrag {
     const slot = this.pageSlot(e);
 
     if (slot !== null && !this.pageRefuses) {
+      // Before onDrop, which can redraw the board and end this drag: with no resting point the + and ⋮⋮ wait for a move, as in Notion.
+      this.lastPointer = null;
       this.pageDrop?.onDrop(this.rowId, slot);
 
       return;

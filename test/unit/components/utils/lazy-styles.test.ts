@@ -24,7 +24,10 @@ const marker = (name: string): string => `[data-blok-sheet=${name}]{--blok-sheet
 
 const lazyStyles = async (): Promise<typeof LazyStyles> => import('../../../../src/components/utils/lazy-styles');
 
-const sheetText = (): string | null | undefined => document.getElementById('blok-styles')?.textContent;
+const styleParts = (): HTMLStyleElement[] => [...document.querySelectorAll<HTMLStyleElement>('#blok-styles, style[data-blok-styles]')];
+
+/** Blok's CSS in cascade order. */
+const sheetText = (): string => styleParts().map((tag) => tag.textContent).join('');
 
 describe('lazy stylesheets', () => {
   beforeEach(() => {
@@ -90,7 +93,7 @@ describe('lazy stylesheets', () => {
     mountStyles(`.a{}${marker('media')}.b{}`, undefined);
     await loadSheet('media');
 
-    expect(sheetText()).toBe('.a{}.m1{}.b{}\n.m2{}\n.m3{}');
+    expect(sheetText()).toBe('.a{}.m1{}.b{}.m2{}.m3{}');
   });
 
   it('loads the Ask AI sheet', async () => {
@@ -119,21 +122,113 @@ describe('lazy stylesheets', () => {
     mountStyles('.ignored{}', undefined);
     await loadSheet('database');
 
-    expect(sheetText()).toBe('.a{}\n.db{}');
+    expect(sheetText()).toBe('.a{}.db{}');
   });
 
-  it('writes sheets loaded together in one go, so the browser parses the CSS once', async () => {
+  /** Every text put into a <style> while `run` runs: the browser parses each one. */
+  const parsedDuring = async (run: () => Promise<void> | void): Promise<string[]> => {
+    const write = vi.spyOn(Node.prototype, 'textContent', 'set');
+
+    await run();
+    const texts = write.mock.calls.map(([text]) => text ?? '');
+
+    write.mockRestore();
+
+    return texts;
+  };
+
+  it('has the browser parse each sheet once, however many arrive after each other', async () => {
+    const { mountStyles, loadSheet } = await lazyStyles();
+
+    mountStyles(`.a{}${marker('fonts')}.b{}${marker('database')}.c{}${marker('presence')}.d{}`, undefined);
+
+    expect(await parsedDuring(() => loadSheet('database'))).toEqual(['.db{}']);
+    expect(await parsedDuring(() => loadSheet('presence'))).toEqual(['.pr{}']);
+    expect(await parsedDuring(() => loadSheet('fonts'))).toEqual(['@font-face{font-family:Probe}']);
+  });
+
+  it('leaves the other elements alone when a sheet arrives', async () => {
+    const { mountStyles, loadSheet } = await lazyStyles();
+
+    mountStyles(`.a{}${marker('database')}.b{}${marker('presence')}.c{}`, undefined);
+    const before = styleParts().map((tag) => [tag, tag.firstChild] as const);
+
+    await loadSheet('presence');
+
+    const changed = before.filter(([tag, text]) => tag.firstChild !== text).map(([tag]) => tag.textContent);
+
+    expect(styleParts()).toEqual(before.map(([tag]) => tag));
+    expect(changed).toEqual(['.pr{}']);
+  });
+
+  it.each([
+    [['fonts', 'database', 'media', 'presence']],
+    [['presence', 'media', 'database', 'fonts']],
+    [['media', 'presence', 'fonts', 'database']],
+  ] as const)('keeps the order of the rules when sheets arrive as %j', async (order) => {
+    const { mountStyles, loadSheet } = await lazyStyles();
+
+    mountStyles(
+      `${marker('fonts')}.a{}${marker('media')}.b{}${marker('database')}${marker('media-2')}.c{}${marker('media-3')}${marker('presence')}.d{}`,
+      undefined
+    );
+    for (const name of order) {
+      await loadSheet(name);
+    }
+
+    expect(sheetText()).toBe('@font-face{font-family:Probe}.a{}.m1{}.b{}.db{}.m2{}.c{}.m3{}.pr{}.d{}');
+  });
+
+  it('keeps every part before the styles of the host, with the nonce', async () => {
+    const { mountStyles, loadSheet } = await lazyStyles();
+    const host = document.createElement('style');
+
+    host.id = 'host';
+    document.head.append(host);
+    mountStyles(`.a{}${marker('database')}.b{}`, 'n0nce');
+    await loadSheet('database');
+    // No marker: this one gets an element of its own after the others.
+    await loadSheet('presence');
+
+    const all = [...document.head.querySelectorAll('style')];
+
+    expect(all[0]?.id).toBe('blok-styles');
+    expect(all.at(-1)).toBe(host);
+    expect(all.slice(0, -1).map((tag) => tag.getAttribute('nonce'))).toEqual(all.slice(0, -1).map(() => 'n0nce'));
+    expect(sheetText()).toBe('.a{}.db{}.b{}.pr{}');
+  });
+
+  it('a second editor adds and rewrites nothing', async () => {
+    const { mountStyles, loadSheet } = await lazyStyles();
+    const css = `.a{}${marker('database')}.b{}`;
+
+    mountStyles(css, undefined);
+    await loadSheet('database');
+    const before = styleParts();
+
+    expect(await parsedDuring(() => mountStyles(css, undefined))).toEqual([]);
+    expect(styleParts()).toEqual(before);
+  });
+
+  it('starts over when the page has removed #blok-styles, with no part twice', async () => {
+    const { mountStyles, loadSheet } = await lazyStyles();
+    const css = `.a{}${marker('database')}.b{}`;
+
+    mountStyles(css, undefined);
+    await loadSheet('database');
+    document.getElementById('blok-styles')?.remove();
+    mountStyles(css, undefined);
+
+    expect(sheetText()).toBe('.a{}.db{}.b{}');
+  });
+
+  it('writes sheets loaded together in one go, each into its own element', async () => {
     const { mountStyles, loadSheets } = await lazyStyles();
 
     mountStyles(`${marker('fonts')}${marker('database')}${marker('presence')}.end{}`, undefined);
-    const write = vi.spyOn(Node.prototype, 'textContent', 'set');
 
-    await loadSheets(['fonts', 'database', 'presence']);
-    const writes = write.mock.calls.length;
-
-    write.mockRestore();
-    expect(writes).toBe(1);
-    expect(document.getElementById('blok-styles')?.textContent).toBe('@font-face{font-family:Probe}.db{}.pr{}.end{}');
+    expect(await parsedDuring(() => loadSheets(['fonts', 'database', 'presence']))).toEqual(['@font-face{font-family:Probe}', '.db{}', '.pr{}']);
+    expect(sheetText()).toBe('@font-face{font-family:Probe}.db{}.pr{}.end{}');
   });
 
   it('shares one load between callers', async () => {

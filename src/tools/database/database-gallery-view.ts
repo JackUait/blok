@@ -14,11 +14,13 @@ import type { CommentBadges } from './database-comment-badge';
 import { getElementDirection } from '../../components/utils/direction';
 import { IconDotsHorizontal16, IconPencil16, IconPlus16 } from '../../components/icons';
 import { onHover } from '../../components/utils/tooltip';
+import { holdGutter, releaseGutter } from '../../components/utils/gutter-hold';
 import { onPropertyHover } from './property-hint';
 import { startInlineRename } from '../../components/utils/inline-rename';
 import { swallowClickAfterCancel } from './drag-click-guard';
-import { copyGhostContext, mountGhost } from './copy-ghost-radius';
+import { cloneForGhost, copyGhostContext, mountGhost } from './copy-ghost-radius';
 import { DatabaseDropLine } from './database-drop-line';
+import { hideRingUntilBlur, holdTintUntilPress } from './rest-after-drop';
 
 export interface GalleryGroup {
   /** '' when the gallery is not grouped. */
@@ -78,6 +80,8 @@ export interface DatabaseGalleryViewOptions {
 
 /** Painted by the tool's paintRowSelection; the gallery reads the selection back from it. */
 const SELECTED_ATTR = 'data-blok-database-row-selected';
+/** The pressed card of a drag. Every carried card has `data-dragging`; only this one keeps its fill. */
+const SOURCE_ATTR = 'data-blok-database-drag-source';
 const CARD = '[data-blok-database-gallery-card]';
 /** The card's hover buttons; the tool opens the row menu from "•••". */
 const CARD_ACTIONS = '[data-blok-database-card-actions]';
@@ -93,6 +97,8 @@ interface DragState {
   fromGroupKey: string;
   startX: number;
   startY: number;
+  /** Where the last pointer move was. */
+  pointer: { x: number; y: number };
   active: boolean;
   /** A card and a side, or an empty group's grid (`inside`). */
   target: { card: HTMLElement; side: 'before' | 'after' | 'inside' } | null;
@@ -636,6 +642,7 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
       rowId,
       fromGroupKey: card.getAttribute('data-group-key') ?? '',
       startX: event.clientX,
+      pointer: { x: event.clientX, y: event.clientY },
       startY: event.clientY,
       active: false,
       target: null,
@@ -648,7 +655,8 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
     document.addEventListener('pointermove', this.onPointerMove);
     document.addEventListener('pointerup', this.onPointerUp);
     document.addEventListener('pointercancel', this.cancelDrag);
-    document.addEventListener('keydown', this.onDragKeyDown);
+    // Window capture runs before Blok's own keydown capture on document, so its Escape never enters navigation mode.
+    window.addEventListener('keydown', this.onDragKeyDown, true);
   };
 
   private readonly onPointerMove = (event: PointerEvent): void => {
@@ -665,10 +673,13 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
       drag.active = true;
       drag.carried = this.carriedCards(drag.card);
       drag.carried.forEach((card) => card.setAttribute('data-dragging', ''));
+      drag.card.setAttribute(SOURCE_ATTR, '');
       drag.card.closest('[data-blok-database-gallery]')?.setAttribute('data-blok-database-dragging', '');
+      holdGutter();
       Object.assign(drag, this.createGhosts(drag));
     }
 
+    drag.pointer = { x: event.clientX, y: event.clientY };
     drag.copies.forEach((copy) => {
       Object.assign(copy.el.style, { left: `${event.clientX - drag.grabX + copy.dx}px`, top: `${event.clientY - drag.grabY + copy.dy}px` });
     });
@@ -695,7 +706,11 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
     const copies = drag.carried.map((card) => {
       const own = card === drag.card ? box : card.getBoundingClientRect();
 
-      return { el: this.createGhost(card, own), dx: own.left - box.left, dy: own.top - box.top };
+      const el = this.createGhost(card, own);
+
+      el.toggleAttribute('data-carried', card !== drag.card);
+
+      return { el, dx: own.left - box.left, dy: own.top - box.top };
     });
 
     return {
@@ -708,10 +723,8 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
 
   private createGhost(card: HTMLElement, box: DOMRect): HTMLElement {
     const ghost = document.createElement('div');
-    const clone = card.cloneNode(true) as HTMLElement;
+    const clone = cloneForGhost(card);
 
-    clone.removeAttribute('data-dragging');
-    clone.removeAttribute('data-drop');
     clone.style.blockSize = '100%';
     ghost.appendChild(clone);
     ghost.setAttribute('data-blok-database-ghost', '');
@@ -851,7 +864,11 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
       return;
     }
     if (this.drag?.active === true) {
+      event.preventDefault();
+      event.stopPropagation();
       swallowClickAfterCancel();
+      hideRingUntilBlur(this.drag.card);
+      holdTintUntilPress(this.drag.card);
     }
     this.endDrag();
   };
@@ -864,16 +881,22 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
   };
 
   private endDrag(): void {
+    const drag = this.drag;
+
     this.drag?.target?.card.removeAttribute('data-drop');
     this.drag?.carried.forEach((card) => card.removeAttribute('data-dragging'));
+    this.drag?.card.removeAttribute(SOURCE_ATTR);
     this.drag?.card.closest('[data-blok-database-gallery]')?.removeAttribute('data-blok-database-dragging');
     this.drag?.copies.forEach(({ el }) => el.remove());
     this.dropLine?.hide();
     this.drag = null;
+    if (drag?.active === true) {
+      releaseGutter(drag.pointer);
+    }
     document.removeEventListener('pointermove', this.onPointerMove);
     document.removeEventListener('pointerup', this.onPointerUp);
     document.removeEventListener('pointercancel', this.cancelDrag);
-    document.removeEventListener('keydown', this.onDragKeyDown);
+    window.removeEventListener('keydown', this.onDragKeyDown, true);
   }
 
   /**

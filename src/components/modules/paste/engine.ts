@@ -18,7 +18,7 @@ import { BlokDataHandler } from './handlers/blok-data-handler';
 import { FilesHandler } from './handlers/files-handler';
 import { HtmlHandler } from './handlers/html-handler';
 import { hasMarkdownSignals, MarkdownHandler } from '../../../markdown/markdown-handler';
-import { isMarkdownLoaded } from './paste-code';
+import { importMarkdown, isMarkdownLoaded } from './paste-code';
 import { PatternHandler } from './handlers/pattern-handler';
 import { PlainGridHandler } from './handlers/plain-grid-handler';
 import { TableCellsHandler } from './handlers/table-cells-handler';
@@ -26,10 +26,12 @@ import { TextHandler } from './handlers/text-handler';
 import { SanitizerConfigBuilder } from './sanitizer-config';
 import type { ToolRegistry } from './tool-registry';
 import type { HandlerContext } from './types';
+import type { PageConfig } from '../../../tools/page/types';
 import type { TreePlacement } from '../../utils/tree-order';
 import { pasteHtmlAsBlocks } from './html-import';
-import { htmlWithConfirmedPageReferences } from './pasted-page-gate';
-import { parseUntrustedHtml } from '../../utils/inert-html';
+import { HostAnswers } from './host-answers';
+import { htmlWithConfirmedPageReferences, livePageIds, pageReferenceIds } from './pasted-page-gate';
+import { parseUntrustedDocument, parseUntrustedHtml } from '../../utils/inert-html';
 
 /**
  * The paste pipeline: handlers, preprocessors and importers. The Paste module
@@ -38,6 +40,12 @@ import { parseUntrustedHtml } from '../../utils/inert-html';
 export class PasteEngine {
   private readonly sanitizerBuilder: SanitizerConfigBuilder;
   private readonly handlers: PasteHandler[];
+  private readonly blokData: BlokDataHandler;
+  private readonly tableCells: TableCellsHandler;
+  private readonly html: HtmlHandler;
+  private readonly markdown: MarkdownHandler;
+  /** What is known of each paste before it lands, by its clipboard. */
+  private readonly pastes = new WeakMap<DataTransfer, PreparedPaste>();
 
   constructor(
     private readonly Blok: BlokModules,
@@ -52,14 +60,18 @@ export class PasteEngine {
     // text/plain twin, and routing picks the first eligible handler in this
     // list. Trying HTML first keeps images, links and other structure that the
     // markdown twin drops; markdown still wins when no usable HTML is present.
+    this.blokData = new BlokDataHandler(Blok, toolRegistry, this.sanitizerBuilder, config);
+    this.tableCells = new TableCellsHandler(Blok, toolRegistry, this.sanitizerBuilder);
+    this.html = new HtmlHandler(Blok, toolRegistry, this.sanitizerBuilder, config);
+    this.markdown = new MarkdownHandler(Blok, toolRegistry, this.sanitizerBuilder);
     this.handlers = [
-      new BlokDataHandler(Blok, toolRegistry, this.sanitizerBuilder, config),
-      new TableCellsHandler(Blok, toolRegistry, this.sanitizerBuilder),
+      this.blokData,
+      this.tableCells,
       new FilesHandler(Blok, toolRegistry, this.sanitizerBuilder),
       new PatternHandler(Blok, toolRegistry, this.sanitizerBuilder, config),
-      new HtmlHandler(Blok, toolRegistry, this.sanitizerBuilder, config),
+      this.html,
       new PlainGridHandler(Blok, toolRegistry, this.sanitizerBuilder),
-      new MarkdownHandler(Blok, toolRegistry, this.sanitizerBuilder),
+      this.markdown,
       new TextHandler(Blok, toolRegistry, this.sanitizerBuilder, config),
     ];
   }
@@ -76,11 +88,183 @@ export class PasteEngine {
   }
 
   /**
-   * Whether a paste of `clipboard` may stop to load the Markdown converter.
+   * Whether a paste of `clipboard` can land now: all its code is loaded and it
+   * asks the host nothing. When not, {@link prepareFor} comes first, so the
+   * paste never waits once it has changed the document.
    * @param clipboard - what is pasted
+   * @param trustPageIds - see {@link processDataTransfer}
    */
-  public waitsForMarkdown(clipboard: DataTransfer): boolean {
+  public isReadyFor(clipboard: DataTransfer, trustPageIds = false): boolean {
+    if (this.pastes.get(clipboard)?.isPrepared === true) {
+      return true;
+    }
+    if (this.waitsForMarkdown(clipboard)) {
+      return false;
+    }
+    // Runs the host's onBeforePaste, so it always sees the page before the paste changes it.
+    const paste = this.pasteOf(clipboard);
+
+    if (this.pageConfig?.resolve === undefined) {
+      return true;
+    }
+
+    // Only the converter finds the links in Markdown, and it is async.
+    if (paste.markdown === undefined && /https?:/i.test(clipboard.getData('text/plain')) && this.takerOf(clipboard, paste, paste.html) === this.markdown) {
+      return false;
+    }
+
+    return this.questionsOf(clipboard, paste, paste.html, trustPageIds).every(pageId => paste.answers.has(pageId));
+  }
+
+  /**
+   * Does all the waiting a paste of `clipboard` may need, and changes nothing in the document.
+   * @param clipboard - what is pasted
+   * @param trustPageIds - see {@link processDataTransfer}
+   */
+  public async prepareFor(clipboard: DataTransfer, trustPageIds = false): Promise<void> {
+    const paste = this.pasteOf(clipboard);
+
+    if (this.waitsForMarkdown(clipboard)) {
+      // Without it the pipeline pastes the text as it is.
+      await importMarkdown().catch(() => undefined);
+    }
+
+    const ask = async (html: string): Promise<void> => {
+      await Promise.all(this.questionsOf(clipboard, paste, html, trustPageIds).map(pageId => paste.answers.ask(pageId)));
+    };
+
+    await ask(paste.html);
+    const html = await this.confirmedHtml(paste, trustPageIds);
+
+    // A mention the host refused can leave a plain link, which has its own question.
+    await ask(html);
+
+    if (this.takerOf(clipboard, paste, html) === this.markdown) {
+      paste.markdown = isMarkdownLoaded() ? await this.markdown.convert(clipboard.getData('text/plain'), paste.answers) : null;
+    }
+    paste.isPrepared = true;
+  }
+
+  private waitsForMarkdown(clipboard: DataTransfer): boolean {
     return !isMarkdownLoaded() && hasMarkdownSignals(clipboard.getData('text/plain'));
+  }
+
+  private get pageConfig(): PageConfig | undefined {
+    return this.Blok.Tools.blockTools.get('page')?.settings;
+  }
+
+  private pasteOf(clipboard: DataTransfer): PreparedPaste {
+    const before = this.pastes.get(clipboard);
+
+    if (before !== undefined) {
+      return before;
+    }
+
+    // Give consumers a chance to transform or drop the raw clipboard HTML
+    // before any Blok preprocessing/sanitization runs. Returning a string
+    // replaces the HTML for the rest of the pipeline; returning null aborts the
+    // HTML paste path entirely (an empty string makes HtmlHandler bail, so the
+    // paste falls through to the plain-text handler).
+    const clipboardHtml = clipboard.getData('text/html');
+    const html = clipboardHtml && this.config.onBeforePaste
+      ? this.config.onBeforePaste(clipboardHtml) ?? ''
+      : clipboardHtml;
+    // Native Blok clipboard data always wins. When absent, fall back to the
+    // lossless proprietary flavours of other editors (web→web paste): they
+    // carry full block state (checked, language, nesting, colour…) that the
+    // HTML flavour cannot. We translate them into the Blok clipboard shape so
+    // they flow through the existing BlokDataHandler two-pass hierarchy builder.
+    const nativeBlokData = clipboard.getData(BLOK_MIME_TYPE);
+    const paste: PreparedPaste = {
+      answers: new HostAnswers(this.pageConfig),
+      html,
+      blokData: nativeBlokData || this.readNotionBlocksV3(clipboard) || this.readNextSpaceBlocks(clipboard),
+      fromBlokClipboard: nativeBlokData !== '',
+      cleaned: new Map(),
+      isPrepared: false,
+      takers: new Map(),
+    };
+
+    this.pastes.set(clipboard, paste);
+
+    return paste;
+  }
+
+  /** The html with every page the host did not confirm as text. */
+  private async confirmedHtml(paste: PreparedPaste, trustPageIds: boolean): Promise<string> {
+    // Awaited only for a mention the paste will use: block data wins over the
+    // html, and BlokDataHandler checks its own pages.
+    return namesPagesToConfirm(paste, trustPageIds)
+      ? htmlWithConfirmedPageReferences(this.Blok, paste.html, paste.answers)
+      : paste.html;
+  }
+
+  /** The handler that will take the paste, in the order of {@link routeToHandlers}. */
+  private takerOf(clipboard: DataTransfer, paste: PreparedPaste, html: string): PasteHandler | undefined {
+    if (paste.takers.has(html)) {
+      return paste.takers.get(html);
+    }
+
+    const flavours = this.flavoursOf(clipboard, paste, html);
+    const context: HandlerContext = {
+      canReplaceCurrentBlock: false,
+      currentBlock: this.Blok.BlockManager.currentBlock ?? undefined,
+    };
+
+    const taker = this.handlers.find((handler) => {
+      const data = this.getDataForHandler(handler, flavours);
+
+      return data !== undefined && handler.canHandle(data) > 0 && handler.claims?.(data, context) !== false;
+    });
+
+    paste.takers.set(html, taker);
+
+    return taker;
+  }
+
+  /** The pages a paste asks the host about. */
+  private questionsOf(clipboard: DataTransfer, paste: PreparedPaste, html: string, trustPageIds: boolean): string[] {
+    if (this.pageConfig?.resolve === undefined) {
+      return [];
+    }
+    const taker = this.takerOf(clipboard, paste, html);
+    const toConfirm = new Set(namesPagesToConfirm(paste, trustPageIds) ? pageReferenceIds(parseUntrustedDocument(paste.html)) : []);
+
+    if (taker === this.blokData) {
+      this.blokData.pagesToConfirm(paste.blokData).forEach(pageId => toConfirm.add(pageId));
+    }
+    if (taker === this.tableCells && !trustPageIds) {
+      this.tableCells.pagesToConfirm(html).forEach(pageId => toConfirm.add(pageId));
+    }
+    if (toConfirm.size > 0) {
+      const live = livePageIds(this.Blok);
+
+      [...toConfirm].filter(pageId => live.has(pageId)).forEach(pageId => paste.answers.live.add(pageId));
+    }
+
+    return [
+      ...[...toConfirm].filter(pageId => !paste.answers.live.has(pageId)),
+      ...(taker === this.html ? this.html.pagesToAskAbout(this.cleanedHtml(paste, html)) : []),
+    ];
+  }
+
+  private cleanedHtml(paste: PreparedPaste, html: string): string {
+    const before = paste.cleaned.get(html);
+    const cleaned = before ?? this.cleanPastedHtml(html);
+
+    paste.cleaned.set(html, cleaned);
+
+    return cleaned;
+  }
+
+  private flavoursOf(dataTransfer: DataTransfer, paste: PreparedPaste, rawHtmlData: string): ClipboardFlavours {
+    return {
+      dataTransfer,
+      plainData: dataTransfer.getData('text/plain'),
+      rawHtmlData,
+      blokData: paste.blokData,
+      cleanHtml: () => this.cleanedHtml(paste, rawHtmlData),
+    };
   }
 
   /**
@@ -129,33 +313,8 @@ export class PasteEngine {
    *   checks on the result, and in its hidden editor every live page looks unknown
    */
   public async processDataTransfer(dataTransfer: DataTransfer, pasteTarget?: Element, trustPageIds = false, dropPlacement?: TreePlacement): Promise<void> {
-    const plainData = dataTransfer.getData('text/plain');
-
-    // Give consumers a chance to transform or drop the raw clipboard HTML
-    // before any Blok preprocessing/sanitization runs. Returning a string
-    // replaces the HTML for the rest of the pipeline; returning null aborts the
-    // HTML paste path entirely (an empty string makes HtmlHandler bail, so the
-    // paste falls through to the plain-text handler).
-    const clipboardHtml = dataTransfer.getData('text/html');
-    const hookedHtml = clipboardHtml && this.config.onBeforePaste
-      ? this.config.onBeforePaste(clipboardHtml) ?? ''
-      : clipboardHtml;
-    // Native Blok clipboard data always wins. When absent, fall back to the
-    // lossless proprietary flavours of other editors (web→web paste): they
-    // carry full block state (checked, language, nesting, colour…) that the
-    // HTML flavour cannot. We translate them into the Blok clipboard shape so
-    // they flow through the existing BlokDataHandler two-pass hierarchy builder.
-    const nativeBlokData = dataTransfer.getData(BLOK_MIME_TYPE);
-    const blokData =
-      nativeBlokData ||
-      this.readNotionBlocksV3(dataTransfer) ||
-      this.readNextSpaceBlocks(dataTransfer);
-
-    // Awaited only for a mention the paste will use: block data wins over the
-    // html, and BlokDataHandler checks its own pages.
-    const rawHtmlData = !trustPageIds && mayHoldPageReference(hookedHtml) && !isBlockList(blokData)
-      ? await htmlWithConfirmedPageReferences(this.Blok, hookedHtml)
-      : hookedHtml;
+    const paste = this.pasteOf(dataTransfer);
+    const flavours = this.flavoursOf(dataTransfer, paste, await this.confirmedHtml(paste, trustPageIds));
 
     // The host's resolve may be slow: the editor can be gone by now.
     if (this.destroyed) {
@@ -163,14 +322,14 @@ export class PasteEngine {
     }
 
     // Route to handlers based on data type
-    const handled = await this.routeToHandlers(dataTransfer, plainData, rawHtmlData, blokData, pasteTarget, nativeBlokData !== '', trustPageIds, dropPlacement);
+    const handled = await this.routeToHandlers(flavours, paste, pasteTarget, trustPageIds, dropPlacement);
 
     if (handled) {
       return;
     }
 
     // Fallback: process as plain text
-    await this.processAsText(plainData);
+    await this.processAsText(flavours.plainData);
   }
 
   /**
@@ -248,12 +407,9 @@ export class PasteEngine {
    * Route paste data to handlers in priority order.
    */
   private async routeToHandlers(
-    dataTransfer: DataTransfer,
-    plainData: string,
-    rawHtmlData: string,
-    blokData: string,
+    flavours: ClipboardFlavours,
+    paste: PreparedPaste,
     pasteTarget?: Element,
-    fromBlokClipboard = false,
     trustPageIds = false,
     dropPlacement?: TreePlacement
   ): Promise<boolean> {
@@ -270,20 +426,15 @@ export class PasteEngine {
     const context: HandlerContext = {
       canReplaceCurrentBlock,
       currentBlock: currentBlock ?? undefined,
-      plainData,
+      plainData: flavours.plainData,
       pasteTarget,
-      fromBlokClipboard,
+      fromBlokClipboard: paste.fromBlokClipboard,
       trustPageIds,
+      answers: paste.answers,
+      // A prepared paste holds an undo step open by now, so it must not start a load.
+      markdown: paste.markdown === undefined && paste.isPrepared && !isMarkdownLoaded() ? null : paste.markdown,
       dropPlacement,
     };
-
-    const memo: { cleaned?: string } = {};
-    const cleanHtml = (): string => {
-      memo.cleaned ??= this.cleanPastedHtml(rawHtmlData);
-
-      return memo.cleaned;
-    };
-    const flavours: ClipboardFlavours = { dataTransfer, plainData, rawHtmlData, blokData, cleanHtml };
 
     // Try handlers in priority order
     for (const handler of this.handlers) {
@@ -442,6 +593,25 @@ const isBlockList = (data: string): boolean => {
     return false;
   }
 };
+
+/** What is known of a paste before it lands. */
+interface PreparedPaste {
+  answers: HostAnswers;
+  /** text/html after the host's `onBeforePaste`, which runs once a paste. */
+  html: string;
+  blokData: string;
+  fromBlokClipboard: boolean;
+  /** The cleaned html by its raw form. */
+  cleaned: Map<string, string>;
+  /** Set by prepareFor when the paste is Markdown; null when it cannot be converted. */
+  markdown?: OutputBlockData[] | null;
+  isPrepared: boolean;
+  /** The handler that takes the paste, by its html. Read when the paste is made: the caret may move later. */
+  takers: Map<string, PasteHandler | undefined>;
+}
+
+const namesPagesToConfirm = (paste: PreparedPaste, trustPageIds: boolean): boolean =>
+  !trustPageIds && mayHoldPageReference(paste.html) && !isBlockList(paste.blokData);
 
 /** Every clipboard flavour of one paste. */
 interface ClipboardFlavours {

@@ -41,6 +41,10 @@ export class FilesHandler extends BasePasteHandler implements PasteHandler {
     return this.containsFiles(data) ? 80 : 0;
   }
 
+  claims(data: unknown): boolean {
+    return isDataTransfer(data) && this.extractFiles(data).length > 0;
+  }
+
   async handle(data: unknown, context: HandlerContext): Promise<boolean> {
     if (!isDataTransfer(data)) {
       return false;

@@ -9,11 +9,12 @@ import { BlockAPI } from '../../block/api';
 import { Dom as $ } from '../../dom';
 import { BlockSettingsClosed, BlockSettingsOpened, BlokMobileLayoutToggled } from '../../events';
 import { Flipper } from '../../flipper';
-import { IconColumns20, IconCopy20, IconDotsHorizontal20, IconLink20, IconMoveDown20, IconMoveTo20, IconReplace20, IconTrash20 } from '../../icons';
+import { IconArrowUp20, IconColumns20, IconCopy20, IconDotsHorizontal20, IconLink20, IconMoveDown20, IconMoveTo20, IconReplace20, IconTrash20 } from '../../icons';
 import { columnsToolFor, resolveColumnWrapRoots, turnIntoColumns, wrapBlocksInColumns } from '../../../tools/column-drop';
 import { SelectionUtils } from '../../selection/index';
 import type { BlockToolAdapter } from '../../tools/block';
 import { isMobileScreen, keyCodes } from '../../utils';
+import { isKeyboardModality } from '../../utils/input-modality';
 import { beautifyShortcut } from '../../utils/string';
 import { getCaretOffset } from '../../utils/caret/selection';
 import { findCommonNestedContainer, scheduleCaretIntoNestedContainer } from '../../utils/nested-container-caret';
@@ -201,6 +202,9 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
   /** True during an Escape press, so its close keeps the block selected (Notion U109). */
   private escapePressed = false;
 
+  /** A key opened the menu. A rebuild keeps the answer of the first open. */
+  private openedByKeyboard = false;
+
   /** Closes the open "Move to" picker. */
   private closeMovePicker: () => void = () => undefined;
 
@@ -319,6 +323,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
      * the flag stays true and the toolbar permanently stops appearing on hover.
      */
     this.isOpening = true;
+    this.openedByKeyboard = inPlace ? this.openedByKeyboard : isKeyboardModality();
     this.stopFocusWatch();
 
     try {
@@ -644,6 +649,8 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     }
 
     this.close();
+    // Notion shows no + and ⋮⋮ after the menu until the pointer moves.
+    this.Blok.Toolbar.hideUntilPointerMoves();
   }
 
   private readonly noteEscape = (event: KeyboardEvent): void => {
@@ -1059,17 +1066,24 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         : tune)
       : commonTunes;
 
+    const insert = (above: boolean): void => {
+      this.Blok.BlockManager.currentBlock = currentBlock;
+      this.Blok.Toolbar.insertBesideCurrent(above);
+    };
     // Only where no plus stands beside the block.
-    const insertBelow: MenuConfigItem[] = isPhoneTouch()
+    const insertBeside: MenuConfigItem[] = isPhoneTouch()
       ? [{
+        icon: IconArrowUp20,
+        title: this.Blok.I18n.t('tools.table.insertRowAbove'),
+        name: 'insert-above',
+        closeOnActivate: true,
+        onActivate: () => insert(true),
+      }, {
         icon: IconMoveDown20,
         title: this.Blok.I18n.t('tools.table.insertRowBelow'),
         name: 'insert-below',
         closeOnActivate: true,
-        onActivate: () => {
-          this.Blok.BlockManager.currentBlock = currentBlock;
-          this.Blok.Toolbar.insertBelowCurrent();
-        },
+        onActivate: () => insert(false),
       }]
       : [];
 
@@ -1102,7 +1116,8 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
       );
 
       if (locked) {
-        items.push(...actionTunes.filter((_tune, index) => index !== deleteIndex));
+        // A new block beside it leaves the locked one as it is.
+        items.push(...actionTunes.filter((_tune, index) => index !== deleteIndex), ...insertBeside);
       } else if (deleteIndex === -1) {
         items.push(...actionTunes);
       } else if (blockMenu?.trash === true) {
@@ -1112,7 +1127,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         items.push(
           ...actionTunes.filter((_tune, index) => index !== deleteIndex),
           duplicateItem,
-          ...insertBelow,
+          ...insertBeside,
           ...columnsMenu,
           ...moveTo,
           blockMenu.trashToast === false ? trash : this.withTrashToast(trash, currentBlock)
@@ -1121,7 +1136,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         items.push(
           ...actionTunes.filter((_tune, index) => index !== deleteIndex),
           duplicateItem,
-          ...insertBelow,
+          ...insertBeside,
           ...columnsMenu,
           ...moveTo,
           { type: PopoverItemType.Separator },
@@ -1548,6 +1563,8 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
    */
   private onPopoverClose = (): void => {
     const trigger = this.settingsTrigger;
+    // Read before close(), which forgets it.
+    const escaped = this.escapePressed;
 
     this.closeKeptSelection = false;
     this.close();
@@ -1560,6 +1577,12 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
      */
     if (trigger !== null && !this.closeKeptSelection && document.activeElement === document.body) {
       trigger.focus();
+    }
+
+    // As after a press outside. Opened by a key it stays in sight: the popover
+    // registry focuses the ⋮⋮ after this.
+    if (escaped && !this.openedByKeyboard) {
+      this.Blok.Toolbar.hideUntilPointerMoves({ keepFocusable: true });
     }
   };
 

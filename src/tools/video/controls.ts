@@ -29,6 +29,7 @@ import { SPEED_PEGS, nearestPeg, rateToFraction } from './speed-scale';
 import { createPegWire } from './peg-wire';
 import { attachVideoContextMenu } from './context-menu';
 import type { I18nInstance } from '../../components/utils/tools';
+import { openLayer, type OpenLayer } from '../../components/utils/open-layers';
 
 /** Minimal storage seam (localStorage-shaped) for volume + position persistence. */
 export interface VideoStorage {
@@ -1196,9 +1197,14 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
       done: finalize,
     });
   };
+  const opened: { layer: OpenLayer | null } = { layer: null };
   const setTheater = (on: boolean): void => {
     if (on === theater.on) return;
     theater.on = on;
+    opened.layer?.end();
+    opened.layer = on
+      ? openLayer({ kind: 'preview', coversWindow: true, element: figure, from: [figure], close: () => setTheater(false) })
+      : null;
     theaterBtn.setAttribute('aria-pressed', String(on));
     theaterBtn.setAttribute('aria-label', on ? i18nLabel('theaterExit', 'Exit theater mode') : i18nLabel('theater', 'Theater mode'));
     if (on) {
@@ -1489,6 +1495,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
     document.removeEventListener('mousedown', onMenuOutside);
     detachReadOnlyContextMenu?.();
     window.removeEventListener('keydown', onTheaterKey, true);
+    opened.layer?.end();
     window.removeEventListener('storage', onStorage);
     speedWire.destroy();
     stopSeekLoop();

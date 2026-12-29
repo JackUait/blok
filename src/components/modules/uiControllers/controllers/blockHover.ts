@@ -4,6 +4,7 @@ import { blocksBetween } from '../../../utils/blocks-between';
 import { getElementDirection } from '../../../utils/direction';
 import { BlockHovered } from '../../../events/BlockHovered';
 import { throttle } from '../../../utils';
+import { GUTTER_HOLD_EVENT, type GutterHoldDetail } from '../../../utils/gutter-hold';
 import { resolveHoveredBlockWrapper } from '../hovered-block-resolution';
 
 import { Controller } from './_base';
@@ -17,6 +18,19 @@ import { Controller } from './_base';
  * single editor. With one entry, arbitration is a no-op.
  */
 const enabledHoverControllers = new Set<BlockHoverController>();
+
+/** Where the pointer is, and what it is over. */
+interface HoverPoint {
+  target: Element | null;
+  clientX: number;
+  clientY: number;
+}
+
+/** Which block owns the + and ⋮⋮ for a pointer: a block, none, or no change. */
+type HoverOwner =
+  | { kind: 'block'; block: Block; target: Element; displayOnly: boolean }
+  | { kind: 'none' }
+  | { kind: 'keep' };
 
 /**
  * BlockHoverController detects when user hovers over blocks or finds nearest block.
@@ -45,6 +59,12 @@ export class BlockHoverController extends Controller {
 
   /** A column resize drives the hover, until its release. */
   private hoverFromResize = false;
+
+  /** A tool's drag hides the controls until it ends. */
+  private heldByTool = false;
+
+  /** Where the last pointer move was. */
+  private pointer: { x: number; y: number } | null = null;
 
   /** The last hover came from a resting column resizer, so its controls must not take a press. */
   private lastHoverDisplayOnly = false;
@@ -102,6 +122,7 @@ export class BlockHoverController extends Controller {
     }
 
     this.isEnabled = true;
+    this.heldByTool = false;
     enabledHoverControllers.add(this);
     /**
      * Local function that handles block hover detection
@@ -118,173 +139,11 @@ export class BlockHoverController extends Controller {
        * like cross-block selection, where throttled mousemove events may still
        * be in the event queue.
        */
-      if (Date.now() < this.hoverDisabledUntil) {
+      if (this.heldByTool || Date.now() < this.hoverDisabledUntil) {
         return;
       }
 
-      /**
-       * Blok's promoted floating chrome (link hover card, popovers, tooltips)
-       * lives in document.body, outside any block-wrapper. When the pointer
-       * rests on it, the closest-block lookup below fails and nearest-block
-       * detection would "leak through" the popup, moving the block toolbar onto
-       * whatever block sits behind it. Bail out so hovering our own floating UI
-       * never drives block hover. A top-layer panel that holds blocks (a
-       * database peek) is not chrome: its blocks hover as usual.
-       */
-      const closestBlockWrapper = (event.target as Element | null)?.closest('[data-blok-testid="block-wrapper"]');
-      const topLayer = (event.target as Element | null)?.closest('[data-blok-top-layer]');
-
-      if (topLayer && !(closestBlockWrapper && topLayer.contains(closestBlockWrapper))) {
-        return;
-      }
-
-      /**
-       * The pointer is over a block of a different editor on this page. That
-       * editor answers the hover; this one stands down so the page never shows
-       * two sets of block controls at once.
-       */
-      if (closestBlockWrapper && this.belongsToAnotherEditor(closestBlockWrapper)) {
-        this.releaseHover();
-
-        return;
-      }
-
-      /**
-       * The toolbar is what the pointer is traveling toward. Re-resolving from
-       * under its icons is how the menu escapes the cursor, so hover detection
-       * stands down entirely while the pointer is over it.
-       */
-      if ((event.target as Element | null)?.closest('[data-blok-testid="toolbar"]')) {
-        return;
-      }
-
-      /**
-       * A part that shows its own + and ⋮⋮ (a database row) owns the gutter while
-       * the pointer is on it: the block's toolbar hides, so only one set shows.
-       * So does its floating copy, which lies outside every block.
-       */
-      const ownControls = (event.target as Element | null)?.closest(`[${DATA_ATTR.ownControls}]`);
-
-      if (ownControls && (!closestBlockWrapper || closestBlockWrapper.contains(ownControls))) {
-        this.releaseHover();
-
-        return;
-      }
-
-      const resizeTarget = BlockHoverController.resizeHoverTarget(event);
-      const resizerDragging = BlockHoverController.resizerDragging(event);
-
-      if (resizerDragging) {
-        this.hoverFromResize = true;
-      }
-
-      // Off the column, mid-resize, nothing owns the controls (Notion).
-      if (resizeTarget === null) {
-        this.releaseHover();
-
-        return;
-      }
-
-      const displayOnly = resizeTarget !== undefined && !resizerDragging;
-
-      const resolution = resolveHoveredBlockWrapper(resizeTarget ?? event.target as Element | null, {
-        x: event.clientX,
-        y: event.clientY,
-      });
-
-      /**
-       * Pointer is in a container's own chrome with no block on that line —
-       * the toolbar stays where it is.
-       */
-      if (resolution.kind === 'keep') {
-        return;
-      }
-
-      /**
-       * Over a container's empty hint no block owns the toolbar. Releasing also
-       * clears the last hovered id, so leaving the hint for its own block's
-       * line counts as a new hover.
-       */
-      if (resolution.kind === 'stand-in') {
-        this.releaseHover();
-
-        return;
-      }
-
-      const hoveredBlockElement = resolution.kind === 'block' ? resolution.wrapper : null;
-
-      /**
-       * If no block element found directly, find the nearest block by Y distance
-       * but only if the cursor is within the extended hover zone (100px from content edges).
-       */
-      if (!hoveredBlockElement) {
-        /**
-         * Outside every block, the gutter/gap hover belongs to whichever editor
-         * the pointer is closest to — only that one runs nearest-block detection.
-         */
-        if (!this.isNearestEditorToPointer(event.clientX, event.clientY)) {
-          this.releaseHover();
-
-          return;
-        }
-
-        /**
-         * The pointer left the editor: drop the controls instead of parking
-         * them on the nearest block. A held button means a drag gesture
-         * crossed the edge — closing would cut it.
-         */
-        const isAway = !this.isWithinHoverZone(event.clientX, event.clientY);
-
-        if (isAway && event.buttons === 0) {
-          this.releaseHover();
-        }
-
-        if (isAway) {
-          return;
-        }
-
-        this.emitNearestBlockHovered(event.clientX, event.clientY);
-
-        return;
-      }
-
-      const block = this.Blok.BlockManager.getBlockByChildNode(hoveredBlockElement);
-
-      if (!block) {
-        return;
-      }
-
-      /**
-       * Layout pieces are not selectable blocks: none ever gets a toolbar, only
-       * the blocks inside them. Over a column's empty area Notion shows no ⋮⋮
-       * at all, so the last block's controls go too. The column list itself is
-       * a block (RULES C5): its own padding shows its ⋮⋮.
-       */
-      if (this.isLayoutPiece(block)) {
-        this.releaseHover();
-
-        return;
-      }
-
-      /**
-       * For multi-block selection, still emit 'block-hovered' event so toolbar can follow the hovered block.
-       * The toolbar module will handle the logic of whether to move or not.
-       */
-      // One way only: once a plain hover made the controls clickable, the resizer never takes that back.
-      const becomesClickable = this.lastHoverDisplayOnly && !displayOnly;
-
-      if (this.blockHoveredState.lastHoveredBlockId === block.id && !becomesClickable) {
-        return;
-      }
-
-      this.blockHoveredState.lastHoveredBlockId = block.id;
-      this.lastHoverDisplayOnly = displayOnly;
-
-      this.eventsDispatcher.emit(BlockHovered, {
-        block,
-        target: event.target as Element,
-        ...(displayOnly ? { displayOnly } : {}),
-      });
+      this.applyHover(event);
     };
 
     this.throttledHandleBlockHovered = throttle(
@@ -297,9 +156,16 @@ export class BlockHoverController extends Controller {
      * When cursor is not directly on a block, finds the nearest block by Y distance.
      */
     this.readOnlyMutableListeners.on(document, 'mousemove', (event: Event) => {
+      const { clientX, clientY } = event as MouseEvent;
+
+      this.pointer = { x: clientX, y: clientY };
       this.throttledHandleBlockHovered?.(event);
     }, {
       passive: true,
+    });
+
+    this.readOnlyMutableListeners.on(document, GUTTER_HOLD_EVENT, (event: Event) => {
+      this.onGutterHold((event as CustomEvent<GutterHoldDetail>).detail);
     });
 
     // The controls a column resize drove go with its release, as on main.
@@ -325,6 +191,267 @@ export class BlockHoverController extends Controller {
     }, {
       passive: true,
     });
+  }
+
+  /**
+   * Which block gets the + and ⋮⋮ once the page has settled under a pointer
+   * that did not move: a drop shifted the blocks, and no mouse event follows.
+   * The hover rules, except that past the text's far side no block gets them.
+   * @param clientX - the resting pointer
+   * @param clientY - the resting pointer
+   */
+  public ownerAtRest(clientX: number, clientY: number): { block: Block; target: Element } | null {
+    const point = { target: document.elementFromPoint(clientX, clientY), clientX, clientY };
+    const owner = this.resolveOwner(point);
+
+    if (owner !== null) {
+      return owner.kind === 'block' && !owner.displayOnly ? { block: owner.block, target: owner.target } : null;
+    }
+
+    const block = this.isNearestEditorToPointer(clientX, clientY) && this.isInGutter(clientX, clientY)
+      ? this.findNearestBlock(clientX, clientY)
+      : null;
+
+    return block === null ? null : { block, target: block.holder };
+  }
+
+  /** Where the last pointer move was, or null before the first one. */
+  public get lastPointer(): { x: number; y: number } | null {
+    return this.pointer;
+  }
+
+  /**
+   * A tool's drag started or ended.
+   * @param detail - see {@link GutterHoldDetail}
+   */
+  private onGutterHold({ on, rest }: GutterHoldDetail): void {
+    this.heldByTool = on;
+    // A move still waiting would run after the switch.
+    this.throttledHandleBlockHovered?.cancel();
+
+    if (on) {
+      this.releaseHover();
+    } else if (rest !== undefined) {
+      this.Blok.Toolbar.settleAt(rest);
+    }
+  }
+
+  /**
+   * Answers one pointer move.
+   * @param event - the move
+   */
+  private applyHover(event: MouseEvent): void {
+    const target = event.target instanceof Element ? event.target : null;
+    const resizerDragging = BlockHoverController.resizerDragging(event);
+
+    if (resizerDragging) {
+      this.hoverFromResize = true;
+    }
+
+    const owner = this.resolveOwner({ target, clientX: event.clientX, clientY: event.clientY });
+
+    if (owner === null) {
+      this.hoverOutsideBlocks(event);
+
+      return;
+    }
+
+    if (owner.kind === 'keep') {
+      return;
+    }
+
+    if (owner.kind === 'none') {
+      this.releaseHover();
+
+      return;
+    }
+
+    const { block, displayOnly } = owner;
+
+    /**
+     * For multi-block selection, still emit 'block-hovered' event so toolbar can follow the hovered block.
+     * The toolbar module will handle the logic of whether to move or not.
+     */
+    // One way only: once a plain hover made the controls clickable, the resizer never takes that back.
+    const becomesClickable = this.lastHoverDisplayOnly && !displayOnly;
+
+    if (this.blockHoveredState.lastHoveredBlockId === block.id && !becomesClickable) {
+      return;
+    }
+
+    this.blockHoveredState.lastHoveredBlockId = block.id;
+    this.lastHoverDisplayOnly = displayOnly;
+
+    this.eventsDispatcher.emit(BlockHovered, {
+      block,
+      target: owner.target,
+      ...(displayOnly ? { displayOnly } : {}),
+    });
+  }
+
+  /**
+   * The pointer is over no block: the nearest one takes the controls while the
+   * pointer is within 100px of the text.
+   * @param event - the move
+   */
+  private hoverOutsideBlocks(event: MouseEvent): void {
+    /**
+     * Outside every block, the gutter/gap hover belongs to whichever editor
+     * the pointer is closest to — only that one runs nearest-block detection.
+     */
+    if (!this.isNearestEditorToPointer(event.clientX, event.clientY)) {
+      this.releaseHover();
+
+      return;
+    }
+
+    /**
+     * The pointer left the editor: drop the controls instead of parking
+     * them on the nearest block. A held button means a drag gesture
+     * crossed the edge — closing would cut it.
+     */
+    const isAway = !this.isWithinHoverZone(event.clientX, event.clientY);
+
+    if (isAway && event.buttons === 0) {
+      this.releaseHover();
+    }
+
+    if (isAway) {
+      return;
+    }
+
+    this.emitNearestBlockHovered(event.clientX, event.clientY);
+  }
+
+  /**
+   * Which block owns the controls for a pointer.
+   * @param point - the pointer and the element under it
+   * @returns null when the pointer is over no block of this page
+   */
+  private resolveOwner(point: HoverPoint): HoverOwner | null {
+    const { target } = point;
+    /**
+     * Blok's promoted floating chrome (link hover card, popovers, tooltips)
+     * lives in document.body, outside any block-wrapper. When the pointer
+     * rests on it, the closest-block lookup below fails and nearest-block
+     * detection would "leak through" the popup, moving the block toolbar onto
+     * whatever block sits behind it. Bail out so hovering our own floating UI
+     * never drives block hover. A top-layer panel that holds blocks (a
+     * database peek) is not chrome: its blocks hover as usual.
+     */
+    const closestBlockWrapper = target?.closest('[data-blok-testid="block-wrapper"]') ?? null;
+    const topLayer = target?.closest('[data-blok-top-layer]') ?? null;
+
+    if (topLayer !== null && !(closestBlockWrapper !== null && topLayer.contains(closestBlockWrapper))) {
+      return { kind: 'keep' };
+    }
+
+    /**
+     * The pointer is over a block of a different editor on this page. That
+     * editor answers the hover; this one stands down so the page never shows
+     * two sets of block controls at once.
+     */
+    if (closestBlockWrapper !== null && this.belongsToAnotherEditor(closestBlockWrapper)) {
+      return { kind: 'none' };
+    }
+
+    /**
+     * The toolbar is what the pointer is traveling toward. Re-resolving from
+     * under its icons is how the menu escapes the cursor, so hover detection
+     * stands down entirely while the pointer is over it.
+     */
+    if (target?.closest('[data-blok-testid="toolbar"]')) {
+      return { kind: 'keep' };
+    }
+
+    /**
+     * A part that shows its own + and ⋮⋮ (a database row) owns the gutter while
+     * the pointer is on it: the block's toolbar hides, so only one set shows.
+     * So does its floating copy, which lies outside every block.
+     */
+    const ownControls = target?.closest(`[${DATA_ATTR.ownControls}]`) ?? null;
+
+    if (ownControls !== null && (closestBlockWrapper === null || closestBlockWrapper.contains(ownControls))) {
+      return { kind: 'none' };
+    }
+
+    const resizeTarget = BlockHoverController.resizeHoverTarget(point);
+
+    // Off the column, mid-resize, nothing owns the controls (Notion).
+    if (resizeTarget === null) {
+      return { kind: 'none' };
+    }
+
+    const displayOnly = resizeTarget !== undefined && !BlockHoverController.resizerDragging(point);
+    const resolution = resolveHoveredBlockWrapper(resizeTarget ?? target, { x: point.clientX, y: point.clientY });
+
+    /**
+     * Pointer is in a container's own chrome with no block on that line —
+     * the toolbar stays where it is.
+     */
+    if (resolution.kind === 'keep') {
+      return { kind: 'keep' };
+    }
+
+    /**
+     * Over a container's empty hint no block owns the toolbar. Releasing also
+     * clears the last hovered id, so leaving the hint for its own block's
+     * line counts as a new hover.
+     */
+    if (resolution.kind === 'stand-in') {
+      return { kind: 'none' };
+    }
+
+    if (resolution.kind === 'none') {
+      return null;
+    }
+
+    const block = this.Blok.BlockManager.getBlockByChildNode(resolution.wrapper);
+
+    if (!block) {
+      return { kind: 'keep' };
+    }
+
+    /**
+     * Layout pieces are not selectable blocks: none ever gets a toolbar, only
+     * the blocks inside them. Over a column's empty area Notion shows no ⋮⋮
+     * at all, so the last block's controls go too. The column list itself is
+     * a block (RULES C5): its own padding shows its ⋮⋮.
+     */
+    return this.isLayoutPiece(block)
+      ? { kind: 'none' }
+      : { kind: 'block', block, target: target ?? block.holder, displayOnly };
+  }
+
+  /**
+   * Whether the pointer is beside the text on the side of the + and ⋮⋮, level
+   * with the blocks.
+   * @param clientX - Cursor X position
+   * @param clientY - Cursor Y position
+   */
+  private isInGutter(clientX: number, clientY: number): boolean {
+    if (this.wrapperElement === null || !this.isWithinHoverZone(clientX, clientY)) {
+      return false;
+    }
+
+    const { first, last } = this.topLevelEnds();
+
+    if (first === undefined || last === undefined) {
+      return false;
+    }
+
+    const top = first.holder.getBoundingClientRect();
+    const isRight = this.Blok.Toolbar.isDockedPhysicallyRight;
+    const beside = isRight ? clientX > top.right : clientX < top.left;
+
+    return beside && clientY >= top.top && clientY <= last.holder.getBoundingClientRect().bottom;
+  }
+
+  /** The first and last block that sit on the page itself. */
+  private topLevelEnds(): { first: Block | undefined; last: Block | undefined } {
+    const roots = this.Blok.BlockManager.blocks.filter(block => block.parentId === null);
+
+    return { first: roots[0], last: roots[roots.length - 1] };
   }
 
   /**
@@ -360,13 +487,12 @@ export class BlockHoverController extends Controller {
    * hit area moves along with the pointer. The block on the pointer's line in the
    * column before the resizer takes the controls, while the pointer is over that
    * column or the resizer.
-   * @param event - the mouse event
+   * @param event - the pointer
    * @returns undefined when the pointer is not on a resizer, or a resting one has no
    * block on the pointer's line; null when no block takes the controls
    */
-  private static resizeHoverTarget(event: MouseEvent): Element | null | undefined {
-    const target = event.target instanceof Element ? event.target : null;
-    const resizer = target?.closest(`[${DATA_ATTR.columnResizer}]`) ?? null;
+  private static resizeHoverTarget(event: HoverPoint): Element | null | undefined {
+    const resizer = event.target?.closest(`[${DATA_ATTR.columnResizer}]`) ?? null;
 
     if (resizer === null) {
       return undefined;
@@ -399,7 +525,7 @@ export class BlockHoverController extends Controller {
    * Whether the pointer drags a column resizer.
    * @param event - the mouse event
    */
-  private static resizerDragging(event: MouseEvent): boolean {
+  private static resizerDragging(event: Pick<MouseEvent, 'target'> | HoverPoint): boolean {
     return event.target instanceof Element && event.target.closest(`[${DATA_ATTR.columnResizer}][data-dragging]`) !== null;
   }
 
@@ -654,6 +780,12 @@ export class BlockHoverController extends Controller {
     this.throttledHandleBlockHovered = null;
     this.isEnabled = false;
     enabledHoverControllers.delete(this);
+  }
+
+  /** Forget the hover, and a move still waiting for its turn: only a new move shows the controls. */
+  public forgetHover(): void {
+    this.throttledHandleBlockHovered?.cancel();
+    this.resetHoverState();
   }
 
   /**

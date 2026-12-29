@@ -399,12 +399,6 @@
 }
 
 /* Turns the gradient, not the box: a rotated pill would swing its glow off its edges. */
-@property --blok-assistant-aura-angle {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
-
 @keyframes blok-assistant-turn {
   to {
     --blok-assistant-aura-angle: 360deg;

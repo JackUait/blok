@@ -2,7 +2,7 @@ import type { Block } from '../../../block';
 import type { GestureKind } from '../../yjs/undo-history';
 import { DATA_ATTR } from '../../../constants';
 import { isCaretAtEndOfInput, isCaretAtStartOfInput } from '../../../utils/caret/boundaries';
-import { isPasteContinuation } from '../../../utils/paste-continuation';
+import { isPasteContinuation, LATE_PASTE_EVENT } from '../../../utils/paste-continuation';
 import { matchesShortcut } from '../../../utils/shortcut';
 
 import { Controller } from './_base';
@@ -168,6 +168,7 @@ export class GestureController extends Controller {
     on(window, 'beforeinput', this.beforeinputHandler, true);
     on(window, 'pointerdown', this.pointerdownHandler, true);
     on(window, 'paste', this.discreteHandler, true);
+    on(window, LATE_PASTE_EVENT, this.discreteHandler, true);
     on(window, 'cut', this.discreteHandler, true);
     on(window, 'drop', this.dropHandler, true);
     on(window, 'compositionstart', this.compositionstartHandler, true);

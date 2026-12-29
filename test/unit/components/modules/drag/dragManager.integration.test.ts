@@ -169,6 +169,7 @@ const createDragManager = (
   const toolbar = {
     close: vi.fn(),
     moveAndOpen: vi.fn(),
+    settleAt: vi.fn(),
     skipNextSettingsToggle: vi.fn(),
   };
 
@@ -1469,7 +1470,7 @@ describe("DragManager - Component Integration", () => {
       });
     });
 
-    it("reopens the + and handle beside the block under the pointer after a drop, as Notion does", () => {
+    it("asks for the + and handle at the resting pointer after a drop, not beside a block it picked itself", () => {
       const { dragManager, blocks, wrapper, modules } = createDragManager();
 
       document.body.appendChild(wrapper);
@@ -1486,7 +1487,8 @@ describe("DragManager - Component Integration", () => {
       (modules.Toolbar.moveAndOpen as Mock).mockClear();
       document.dispatchEvent(createMouseEvent("mouseup", { clientX: 50, clientY: 140 }));
 
-      expect(modules.Toolbar.moveAndOpen).toHaveBeenLastCalledWith(blocks[2]);
+      expect(modules.Toolbar.settleAt).toHaveBeenLastCalledWith({ x: 50, y: 140 });
+      expect(modules.Toolbar.moveAndOpen).not.toHaveBeenCalled();
     });
 
     it("fires the moved() hook on a same-slot drop so list items can re-nest (regression)", () => {
@@ -1669,10 +1671,9 @@ describe("DragManager - Component Integration", () => {
       expect(modules.BlockManager.move).not.toHaveBeenCalled();
       // No parent re-assignment — resolveParentForDrop must NOT leak side effects
       expect(modules.BlockManager.setBlockParent).not.toHaveBeenCalled();
-      // handleDrop's own Toolbar.moveAndOpen must NOT fire. `cleanup()` still
-      // calls it once post-drop to restore the toolbar on the source — so the
-      // expected total is exactly 1, not 2 (the pre-Layer-13 count).
-      expect(modules.Toolbar.moveAndOpen).toHaveBeenCalledTimes(1);
+      // The refused drop still places the + and handle at the pointer, once.
+      expect(modules.Toolbar.settleAt).toHaveBeenCalledTimes(1);
+      expect(modules.Toolbar.moveAndOpen).not.toHaveBeenCalled();
       // Drag state still cleaned up
       expect(dragManager.isDragging).toBe(false);
     });

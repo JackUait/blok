@@ -82,6 +82,9 @@ test.describe('plus button after block tunes', () => {
     await page.keyboard.press('Escape');
     await expect(blockTunesPopover).toBeHidden();
 
+    // After Escape the + stays hidden until the pointer moves.
+    await block.hover();
+
     const plusButton = page.locator(PLUS_BUTTON_SELECTOR);
 
     await expect(plusButton).toBeVisible();
